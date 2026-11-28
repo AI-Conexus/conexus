@@ -91,7 +91,10 @@ async function open(deps: Deps, person: Person, input: Opening) {
       companyId,
       action: 'useConversations',
     })
-    if (projectId === undefined || (await liveProjectOf(tx, { companyId, projectId })) === undefined)
+    if (
+      projectId === undefined ||
+      (await liveProjectOf(tx, { companyId, projectId })) === undefined
+    )
       throw new Failure('NOT_FOUND', { details: { reason: 'NO_PROJECT' } })
     await transactionLock(tx, `conexus.conversation:${companyId}:${person.id}:${input.attemptKey}`)
     const replay = await replayOf(tx, person, input)
@@ -123,10 +126,7 @@ async function find(
       .select(COLUMNS)
       .from(conversation)
       .where(
-        and(
-          eq(conversation.id, input.conversationId),
-          eq(conversation.companyId, input.companyId),
-        ),
+        and(eq(conversation.id, input.conversationId), eq(conversation.companyId, input.companyId)),
       ),
   )
   return row === undefined ? undefined : ownedOf(row)
@@ -192,10 +192,8 @@ async function release(deps: Deps, scope: ConversationReleaseScope) {
 export function createConversations(deps: Deps) {
   return Object.freeze({
     open: (person: Person, input: Opening) => open(deps, person, input),
-    find: (
-      person: Person,
-      input: { companyId: CompanyId; conversationId: ConversationId },
-    ) => find(deps, person, input),
+    find: (person: Person, input: { companyId: CompanyId; conversationId: ConversationId }) =>
+      find(deps, person, input),
     list: (
       person: Person,
       input: { companyId: CompanyId; projectId: ProjectId | undefined; agent: ConversationAgent },

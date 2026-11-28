@@ -32,7 +32,9 @@ async function laboratory(t: TestContext, registered = true) {
   })
   const mastra = new Mastra({
     storage,
-    ...(registered ? { agents: { builder: agent }, agentControllers: { builder: controller } } : {}),
+    ...(registered
+      ? { agents: { builder: agent }, agentControllers: { builder: controller } }
+      : {}),
   })
   await storage.init()
   if (registered) await controller.init()
@@ -76,7 +78,9 @@ async function seed(lab: Lab, id: string) {
       runId: randomUUID(),
       status: 'suspended',
       value: {},
-      context: { input: { messageListState: { memoryInfo: { threadId: id, resourceId: RESOURCE } } } },
+      context: {
+        input: { messageListState: { memoryInfo: { threadId: id, resourceId: RESOURCE } } },
+      },
       serializedStepGraph: [],
       activePaths: [],
       activeStepsPath: {},

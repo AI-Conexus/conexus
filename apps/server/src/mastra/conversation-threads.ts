@@ -29,9 +29,10 @@ async function forgetSuspendedRuns(
     threadId: conversation.id,
   })
   for (const run of runs) {
-    if (getSnapshotMemoryInfo(
-      typeof run.snapshot === 'string' ? undefined : run.snapshot,
-    )?.threadId !== conversation.id)
+    if (
+      getSnapshotMemoryInfo(typeof run.snapshot === 'string' ? undefined : run.snapshot)
+        ?.threadId !== conversation.id
+    )
       continue
     await workflows.deleteWorkflowRunById({ runId: run.runId, workflowName: run.workflowName })
   }

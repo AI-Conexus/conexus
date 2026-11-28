@@ -68,7 +68,12 @@ const rows = (hub: Hub, where = 'true') =>
 
 test('open é idempotente pela chave, recusa a mesma chave noutro Projeto e o Projeto que sai', async (t) => {
   const { hub, conversations, ana, companyId, pedidos, vendas } = await world(t)
-  const input = { companyId, projectId: pedidos, agent: 'builder', attemptKey: 'tentativa-1' } as const
+  const input = {
+    companyId,
+    projectId: pedidos,
+    agent: 'builder',
+    attemptKey: 'tentativa-1',
+  } as const
   const first = await conversations.open(ana, input)
   const again = await conversations.open(ana, input)
   assert.equal(first.created, true)
@@ -86,9 +91,12 @@ test('open é idempotente pela chave, recusa a mesma chave noutro Projeto e o Pr
   await assert.rejects(conversations.open(ana, { ...input, projectId: vendas, attemptKey: 'k2' }), {
     code: 'NOT_FOUND',
   })
-  await assert.rejects(conversations.open(ana, { ...input, projectId: undefined, attemptKey: 'k3' }), {
-    code: 'NOT_FOUND',
-  })
+  await assert.rejects(
+    conversations.open(ana, { ...input, projectId: undefined, attemptKey: 'k3' }),
+    {
+      code: 'NOT_FOUND',
+    },
+  )
   assert.equal((await rows(hub)).length, 1)
 })
 
@@ -154,10 +162,7 @@ test('release solta as linhas do Projeto, thread antes da linha, e repete até t
     (await rows(hub)).map((row) => row.id),
     [other.id],
   )
-  assert.deepEqual(
-    calls.map((call) => call.id).sort(),
-    [one.id, second].sort(),
-  )
+  assert.deepEqual(calls.map((call) => call.id).sort(), [one.id, second].sort())
   const forgotten = calls.find((call) => call.id === one.id)
   assert.equal(forgotten?.agent, 'builder')
   assert.equal(forgotten?.resourceId, resourceIdOf(one))
