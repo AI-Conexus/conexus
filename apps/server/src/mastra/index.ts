@@ -7,6 +7,7 @@ import type { FailureLog } from '../platform/failure.ts'
 import { HubLogger } from './logger.ts'
 import { RETENTION_WORKFLOW, retentionOf } from './workflows/retention.ts'
 
+export { conversationThreads } from './conversation-threads.ts'
 export { HubLogger } from './logger.ts'
 export { createMastraStorage, RETENTION_DAYS } from './storage.ts'
 export { COPY_WORKFLOW, RETENTION_WORKFLOW, retentionOf, storageOf } from './workflows/retention.ts'

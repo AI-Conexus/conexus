@@ -570,6 +570,10 @@
       "name": "empresa marcada"
     },
     {
+      "file": "apps/server/src/hub/conversations/conversations.test.ts",
+      "name": "a pessoa só alcança as conversas dela"
+    },
+    {
       "file": "apps/server/src/hub/projects/projects.test.ts",
       "name": "criar: membro de outra empresa, quem não é membro e a Central recebem 404 nas quatro rotas"
     },
