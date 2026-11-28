@@ -1,7 +1,7 @@
 import type { ConversationStart, ModelAccountId, ModelId } from '@conexus/hub-api'
 import { ModelDefault } from '@conexus/hub-api'
 import { and, eq } from 'drizzle-orm'
-import type { ReadTx, Scope } from '../../platform/database.ts'
+import type { ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { Access } from './access.ts'
 import { accessOf } from './access.ts'
@@ -9,7 +9,7 @@ import type { AccountRow, Context } from './accounts.ts'
 import { accountsOf, inOrder } from './accounts.ts'
 import { isChoosable, STARTER_MODELS } from './providers.ts'
 import type { QueueDeps } from './queue.ts'
-import { admitted, hasAccount, providerOf } from './queue.ts'
+import { hasAccount, providerOf } from './queue.ts'
 import { companyModel, personModelDefault } from './tables.ts'
 import { effortFor } from './thinking.ts'
 import type { AccountTurn } from './turn.ts'
@@ -103,10 +103,8 @@ export async function conversationStart(
   who: Who,
   asked: ModelId | undefined,
 ): Promise<ModelDefault> {
-  const scope: Scope = { kind: 'COMPANY', ...who }
-  return deps.database.read(scope, async (tx) => {
+  return deps.identity.readAs(who, 'useConversations', async (tx) => {
     const asker = { ...who, tried: new Set<ModelAccountId>() }
-    await admitted(deps, tx, asker)
     if (asked === undefined) {
       const { start } = await startsOf(tx, who)
       if (start === null) throw new Failure('MODEL_NO_ACCOUNT')

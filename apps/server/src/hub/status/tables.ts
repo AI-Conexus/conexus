@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm'
-import { bigint, check, pgSchema, text, timestamp } from 'drizzle-orm/pg-core'
+import { bigint, check, pgPolicy, pgSchema, text, timestamp } from 'drizzle-orm/pg-core'
+import { RUNTIME_LOGIN } from '../../platform/database.ts'
 
 export const hub = pgSchema('hub')
 
@@ -12,5 +13,12 @@ export const starts = hub.table(
   },
   (table) => [
     check('starts_version_format', sql`${table.version} ~ '^v[0-9]+\\.[0-9]+\\.[0-9]+$'`),
+    // The login alone records and reads the starts, outside any scope.
+    pgPolicy('runtime_all', {
+      for: 'all',
+      to: RUNTIME_LOGIN,
+      using: sql`true`,
+      withCheck: sql`true`,
+    }),
   ],
 )

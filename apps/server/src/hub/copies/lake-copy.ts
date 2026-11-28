@@ -9,7 +9,6 @@ import { Failure } from '../../platform/failure.ts'
 import type { LakeArea } from '../../platform/lake-areas.ts'
 import type { CopyColumn, CopySource, CopyTable } from '../connectors/public.ts'
 import type { IdentityPorts } from '../identity/public.ts'
-import type { CompanyScope } from './lake-close.ts'
 import { companyScope, lakeOf } from './lake-close.ts'
 import type { Added, Plan, Row } from './lake-copy-write.ts'
 import { dropCopy, writePlan } from './lake-copy-write.ts'
@@ -205,33 +204,10 @@ function dictionaryColumns(read: Awaited<ReturnType<CopySource['columns']>>) {
   return read.kind === 'READ' ? read.columns : new Map<string, readonly CopyColumn[]>()
 }
 
-async function written(
-  deps: LakeCopyDeps,
-  scope: CompanyScope & { personId: PersonId },
-  at: Marker,
-  plan: Plan,
-  columns: ReadonlyMap<string, readonly CopyColumn[]>,
-  connector: ConnectorId,
-) {
+/** A name another of the company's tables holds, and a connection gone meanwhile, as a person reads them. */
+async function refusedIfTaken<T>(work: () => Promise<T>): Promise<T> {
   try {
-    return await deps.database.command(scope, async (tx) => {
-      await transactionLock(tx, `conexus.lake-copy:${at.connectionId}`)
-      await deps.identity.admitMember({
-        tx,
-        personId: at.person,
-        companyId: at.companyId,
-        action: 'manageCopies',
-      })
-      const state = await stateOf(tx, at)
-      if (plan.remove.length > 0 && state.runOpen) throw new Failure('COPY_RUN_OPEN')
-      const kept = state.tables.length - plan.remove.length + plan.add.length
-      if (kept === 0) {
-        await dropCopy(tx, at.connectionId, state.copy)
-        return { kept, copy: undefined }
-      }
-      const copy = await writePlan(tx, { at, plan, existing: state.copy, connector }, columns)
-      return { kept, copy }
-    })
+    return await work()
   } catch (error) {
     if (violatedConstraint(error) === 'lake_table_name_key')
       throw new Failure('COPY_NAME_TAKEN', { cause: error })
@@ -239,6 +215,22 @@ async function written(
       throw new Failure('NOT_FOUND', { details: { reason: 'CONNECTION' }, cause: error })
     throw error
   }
+}
+
+async function written(
+  tx: CommandTx,
+  at: Marker,
+  plan: Plan,
+  state: State,
+  write: Readonly<{ columns: ReadonlyMap<string, readonly CopyColumn[]>; connector: ConnectorId }>,
+) {
+  const kept = state.tables.length - plan.remove.length + plan.add.length
+  if (kept === 0) {
+    await dropCopy(tx, at.connectionId, state.copy)
+    return undefined
+  }
+  const existing = state.copy
+  return writePlan(tx, { at, plan, existing, connector: write.connector }, write.columns)
 }
 
 async function dictionaryOf(deps: LakeCopyDeps, at: Marker, plan: Plan) {
@@ -253,30 +245,29 @@ async function dropUnmarked(deps: LakeCopyDeps, at: Marker, state: State, plan: 
 }
 
 /**
- * Writes a connection's copy: the request checked, the unmarked tables
- * dropped in AWS, then the copy and its rows in one transaction; after it, the clock (none under
- * MANUAL) and, if a table was born, one round that reads only it whole. Changing only the
- * date or the interval starts nothing. The last table unmarked takes the copy and its clock.
+ * Writes a connection's copy in one transaction that holds the person's role (security S8): the
+ * request checked, the unmarked tables dropped in AWS, then the copy and its rows; after it, the
+ * clock (none under MANUAL) and, if a table was born, one round that reads only it whole. Changing
+ * only the date or the interval starts nothing. The last table unmarked takes the copy and its clock.
  */
 export function createLakeCopy(deps: LakeCopyDeps) {
   const now = deps.now ?? (() => new Date())
   return Object.freeze({
     async set(at: Marker, body: SetLakeCopy, found: Declared): Promise<void> {
-      const scope = { kind: 'COMPANY', companyId: at.companyId, personId: at.person } as const
-      const state = await deps.database.command(scope, async (tx) => {
-        await deps.identity.admitMember({
-          tx,
-          personId: at.person,
-          companyId: at.companyId,
-          action: 'manageCopies',
-        })
-        return stateOf(tx, at)
-      })
-      const plan = planOf(deps.source, state, found, body, todayOf(now()))
-      if (plan.add.length > 0) await ensureReady(deps, at, state.lake)
-      await dropUnmarked(deps, at, state, plan)
-      const dictionary = await dictionaryOf(deps, at, plan)
-      const done = await written(deps, scope, at, plan, dictionary, found.connector)
+      const who = { personId: at.person, companyId: at.companyId }
+      const done = await refusedIfTaken(() =>
+        deps.identity.commandAs(who, 'manageCopies', async (tx) => {
+          await transactionLock(tx, `conexus.lake-copy:${at.connectionId}`)
+          const state = await stateOf(tx, at)
+          const plan = planOf(deps.source, state, found, body, todayOf(now()))
+          if (plan.add.length > 0) await ensureReady(deps, at, state.lake)
+          await dropUnmarked(deps, at, state, plan)
+          const columns = await dictionaryOf(deps, at, plan)
+          const copy = await written(tx, at, plan, state, { columns, connector: found.connector })
+          return { plan, copy }
+        }),
+      )
+      const { plan } = done
       if (done.copy === undefined) {
         await deps.clock.remove(at.connectionId)
         return

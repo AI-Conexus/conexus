@@ -137,6 +137,10 @@ type ActionBy<By extends ActionRule['by']> = {
   [A in Action]: (typeof ACTIONS)[A]['by'] extends By ? A : never
 }[Action]
 export type MemberAction = ActionBy<'MEMBER'>
+/** A member action that holds no row, the only kind a read-only transaction can admit. */
+export type MemberReadAction = {
+  [A in MemberAction]: (typeof ACTIONS)[A]['locks'] extends false ? A : never
+}[MemberAction]
 export type CompanyAction = ActionBy<'COMPANY'>
 type InstallationAction = ActionBy<'OPERATOR'>
 

@@ -17,13 +17,13 @@ import {
   INVITATION_REFUSALS,
   inviterOf,
   LIVE,
-  lockCompany,
   lockedInviter,
   OF_COMPANY,
   pending,
   pendingOf,
   Status,
 } from './invitations.ts'
+import { lockCompany } from './member-doors.ts'
 import { invitation, session } from './tables.ts'
 
 type Manage = {

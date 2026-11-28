@@ -6,7 +6,6 @@ import type {
   AppWorker,
   CompanyId,
   MigrationCause,
-  Person,
   PersonId,
   ProjectId,
 } from '@conexus/hub-api'
@@ -14,7 +13,7 @@ import { appLogin, appWorkerOf, AppVersionId as VersionId } from '@conexus/hub-a
 import { eq } from 'drizzle-orm'
 import type { CloudflareApps, WorkerFile } from '../../platform/cloudflare.ts'
 import type { CommandTx, ReadTx, Scope } from '../../platform/database.ts'
-import { databaseFailure } from '../../platform/database.ts'
+import { databaseFailure, memberScope } from '../../platform/database.ts'
 import { Failure, logFailure } from '../../platform/failure.ts'
 import type { IdentityPorts } from '../identity/public.ts'
 import type { RecordAppRead } from './app-data-record.ts'
@@ -39,54 +38,28 @@ type Sending = Ids & { scope: Scope; versionId: AppVersionId; received: Received
 
 type Admitting = Pick<SendDeps, 'identity' | 'projects'>
 
-type VersionAction =
-  | 'publishAppVersion'
-  | 'readAppVersions'
-  | 'sendBuilderVersion'
-  | 'useConversations'
-  | 'viewAppData'
-
 /**
  * Every member's Builder turn sends its version (step 14.1, X1), holding the membership until the
  * send's write commits (S8); no one else sends.
  */
 const SEND_ACTION = 'sendBuilderVersion'
 
-async function admitTo(
-  deps: Admitting,
-  tx: ReadTx,
-  input: Ids & { personId: PersonId; action: VersionAction },
-) {
-  const { personId, companyId, action } = input
-  await deps.identity.admitMember({ tx, personId, companyId, action })
-  const found = await deps.projects.liveProjectOf(tx, input)
+/** The live Projeto of the person the transaction admitted; one gone or marked for deletion is not found. */
+export async function liveProject(deps: Admitting, tx: ReadTx, ids: Ids) {
+  const found = await deps.projects.liveProjectOf(tx, ids)
   if (found === undefined) throw new Failure('NOT_FOUND', { details: { reason: 'NO_PROJECT' } })
   return found
 }
 
-/** Admits the person of a Builder turn as a send does, holding the membership (S8); the Projeto. */
-export function admitSender(deps: Admitting, tx: CommandTx, input: Ids & { personId: PersonId }) {
-  return admitTo(deps, tx, { ...input, action: SEND_ACTION })
-}
-
-/** Admits a member to publish a version, holding their membership (S8). */
-export function admitPublisher(deps: Admitting, tx: CommandTx, input: Ids & { person: Person }) {
-  return admitTo(deps, tx, { ...input, personId: input.person.id, action: 'publishAppVersion' })
-}
-
-/** Admits a member to read the versions of a Projeto not marked for deletion. */
-export function admitReader(deps: Admitting, tx: ReadTx, input: Ids & { person: Person }) {
-  return admitTo(deps, tx, { ...input, personId: input.person.id, action: 'readAppVersions' })
-}
-
-/** Admits a member to read the tables and rows of a Projeto not marked for deletion, holding no row. */
-export function admitDataReader(deps: Admitting, tx: ReadTx, input: Ids & { person: Person }) {
-  return admitTo(deps, tx, { ...input, personId: input.person.id, action: 'viewAppData' })
-}
-
-/** Admits a member who converses with the Builder in a Projeto not marked for deletion, holding no row. */
-export function admitConversant(deps: Admitting, tx: ReadTx, input: Ids & { personId: PersonId }) {
-  return admitTo(deps, tx, { ...input, action: 'useConversations' })
+/** Admits the person of a Builder turn as a send does, holding the membership (S8), and the Projeto. */
+export function sendAs<T>(
+  deps: Admitting,
+  input: Ids & { personId: PersonId },
+  work: (tx: CommandTx, project: Awaited<ReturnType<typeof liveProject>>) => Promise<T>,
+): Promise<T> {
+  return deps.identity.commandAs(input, SEND_ACTION, async (tx) =>
+    work(tx, await liveProject(deps, tx, input)),
+  )
 }
 
 /**
@@ -198,9 +171,7 @@ async function stop(deps: SendDeps, sending: Sending, why: 'LOST' | 'GONE'): Pro
  * deletion, under the admission read again (security S8).
  */
 function finish(deps: SendDeps, sending: Sending & { personId: PersonId }) {
-  return deps.database.command(sending.scope, async (tx) => {
-    const { personId, companyId } = sending
-    await deps.identity.admitMember({ tx, personId, companyId, action: SEND_ACTION })
+  return deps.identity.commandAs(sending, SEND_ACTION, async (tx) => {
     if ((await deps.projects.liveProjectOf(tx, sending)) === undefined)
       return { kind: 'GONE' } as const
     const held = await lockApp(tx, sending)
@@ -240,9 +211,8 @@ export async function sendVersion(
 ): Promise<void> {
   const received = receiveVersion(input)
   const { personId, companyId, projectId } = input
-  const scope: Scope = { kind: 'COMPANY', companyId, personId }
-  const stored = await deps.database.command(scope, async (tx) => {
-    await admitTo(deps, tx, { ...input, action: SEND_ACTION })
+  const scope = memberScope({ companyId, personId })
+  const stored = await sendAs(deps, input, async (tx) => {
     return storeAppVersion({
       tx,
       ids: { companyId, projectId },

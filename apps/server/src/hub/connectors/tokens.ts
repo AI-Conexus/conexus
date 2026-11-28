@@ -5,13 +5,14 @@ import type { CompanyId, ConnectionId } from '@conexus/hub-api'
 import { GRANT_DEADLINE_MS } from '@conexus/hub-api'
 import { and, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm'
 import { z } from 'zod'
+import { memberScope } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { Credential, open, seal } from '../../platform/seal.ts'
 import type { OAuthConnector } from './apps.ts'
 import { appKeysOf, isOAuth } from './apps.ts'
 import type { LoginFailure, OpenedConnection } from './executor.ts'
 import type { Deps, Viewer } from './rows.ts'
-import { ofCompany, scopeOf, sealContext, sealedOf } from './rows.ts'
+import { ofCompany, sealContext, sealedOf, whoOf } from './rows.ts'
 import { connection } from './tables.ts'
 
 // How long one refresh holds its connection (data D25), past the refresh's own 10 s deadline; a
@@ -74,7 +75,7 @@ function ofRevision(g: Ground, revision: number) {
 }
 
 async function reserve(g: Ground): Promise<boolean> {
-  const reserved = await g.deps.database.command(scopeOf(g.viewer), (tx) =>
+  const reserved = await g.deps.database.command(memberScope(whoOf(g.viewer)), (tx) =>
     tx
       .update(connection)
       .set({ refreshUntil: sql`statement_timestamp() + ${`${LEASE_MS} milliseconds`}::interval` })
@@ -94,7 +95,7 @@ async function reserve(g: Ground): Promise<boolean> {
 async function store(g: Ground, tokens: ConnectionTokens) {
   const row = { id: g.opened.id, companyId: g.viewer.companyId, connector: g.connector }
   const sealed = sealTokens(g.deps, row, tokens)
-  await g.deps.database.command(scopeOf(g.viewer), (tx) =>
+  await g.deps.database.command(memberScope(whoOf(g.viewer)), (tx) =>
     tx
       .update(connection)
       .set({
@@ -112,14 +113,14 @@ async function release(g: Ground, refused: boolean) {
   const set = refused
     ? { refreshUntil: null, state: 'NEEDS_REAUTH' as const }
     : { refreshUntil: null }
-  await g.deps.database.command(scopeOf(g.viewer), (tx) =>
+  await g.deps.database.command(memberScope(whoOf(g.viewer)), (tx) =>
     tx.update(connection).set(set).where(ofRevision(g, g.from.revision)),
   )
 }
 
 /** The row as it is now; its seal opened only when its revision is not the one already held. */
 function reread(g: Ground) {
-  return g.deps.database.read(scopeOf(g.viewer), async (tx) => {
+  return g.deps.database.read(memberScope(whoOf(g.viewer)), async (tx) => {
     const [row] = await tx
       .select({
         revision: connection.revision,

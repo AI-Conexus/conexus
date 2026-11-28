@@ -10,13 +10,12 @@ import {
 import { and, eq, inArray, ne, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
-import { transactionLock } from '../../platform/database.ts'
+import { memberScope, transactionLock } from '../../platform/database.ts'
 import type { Scalar } from '../../platform/failure.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { Principal } from '../access/public.ts'
 import type { Declared } from '../identity/public.ts'
 import type { Deps } from './rows.ts'
-import { scopeOf } from './rows.ts'
 import type { TurnKey } from './scope.ts'
 import { connectorWrite } from './tables.ts'
 import type { Returned } from './wrote.ts'
@@ -219,8 +218,7 @@ async function heldBy(deps: Deps, tx: CommandTx, a: WriteRequest, put: Put) {
  * and only then the row is inserted.
  */
 export async function register(deps: Deps, a: WriteRequest, put: Put): Promise<Registered> {
-  const viewer = { person: { id: a.scope.personId }, companyId: a.scope.companyId }
-  return deps.database.command(scopeOf(viewer), async (tx) => {
+  return deps.database.command(memberScope(a.scope), async (tx) => {
     await transactionLock(
       tx,
       `conexus.connector-write:${a.scope.companyId}:${a.threadId}:${a.connectionId}:${a.operation}`,
@@ -295,8 +293,7 @@ async function openRows(tx: ReadTx, key: OpenWritesKey): Promise<readonly OpenWr
 
 /** The conversation's open writes, read on their own (step 24.5): what a write's rule and the card's notice read. */
 export function openWritesOf(deps: Deps, key: OpenWritesKey): Promise<readonly OpenWrite[]> {
-  const viewer = { person: { id: key.scope.personId }, companyId: key.scope.companyId }
-  return deps.database.read(scopeOf(viewer), (tx) => openRows(tx, key))
+  return deps.database.read(memberScope(key.scope), (tx) => openRows(tx, key))
 }
 
 /** What the system said of a refused write, as stored; none for any other end. */
@@ -329,11 +326,10 @@ export async function finish(
   written: Written,
   connector: string,
 ): Promise<void> {
-  const viewer = { person: { id: a.scope.personId }, companyId: a.scope.companyId }
   const state =
     written.kind === 'OK' || written.kind === 'WRITE_UNCERTAIN' ? STATES[written.kind] : 'REFUSED'
   try {
-    await deps.database.command(scopeOf(viewer), (tx) =>
+    await deps.database.command(memberScope(a.scope), (tx) =>
       tx
         .update(connectorWrite)
         .set({ state, answer: storable(written) })

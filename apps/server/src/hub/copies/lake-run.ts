@@ -12,7 +12,7 @@ import type {
 } from '../../platform/aws.ts'
 import { bucketName, RunParameter, runParameterName, writerRoleArn } from '../../platform/aws.ts'
 import type { AwsConfig } from '../../platform/config-aws.ts'
-import type { Database } from '../../platform/database.ts'
+import type { Database, Writer } from '../../platform/database.ts'
 import { databaseFailure, violatedConstraint } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { logFailure } from '../../platform/failure.ts'
@@ -251,13 +251,9 @@ async function start(deps: LakeRunDeps, line: Line, started: Started) {
   await line.inLine(() => launch(deps, line, started, { where, writer, spec }))
 }
 
-async function opened(
-  deps: LakeRunDeps,
-  at: CompanyScope,
-  row: Omit<typeof lakeRun.$inferInsert, 'startedAt'>,
-) {
+async function opened(write: Writer, row: Omit<typeof lakeRun.$inferInsert, 'startedAt'>) {
   try {
-    await deps.database.command(at, (tx) =>
+    await write((tx) =>
       tx.insert(lakeRun).values({ ...row, startedAt: sql`statement_timestamp()` }),
     )
     return true
@@ -289,7 +285,8 @@ async function scheduled(deps: LakeRunDeps): Promise<ScheduledCopy[]> {
  * The one start of a connection's round, for its clock and for Rodar agora (Relógio): the sweep of
  * its open round, the round opened (the open-round index refuses a second), then the start in the
  * line, with the company's writer role and the round's token, and the task's ARN kept. It answers
- * when the start is in the line, never waiting for the copy.
+ * when the start is in the line, never waiting for the copy. The round is opened by `write`: the
+ * clock's in the company's scope, a person's inside the admission that holds their role (S8).
  */
 export function createLakeRuns(input: LakeRunDeps) {
   const consumer = createLakeQueue(input)
@@ -303,6 +300,7 @@ export function createLakeRuns(input: LakeRunDeps) {
     connection: ConnectionId,
     cause: 'CLOCK' | 'NOW',
     whole = false,
+    write: Writer = (work) => deps.database.command(at, work),
   ): Promise<StartAnswer> {
     const fields = { companyId: at.companyId, connectionId: connection, cause }
     const copy = await readCopy(deps.database, at, connection)
@@ -314,7 +312,7 @@ export function createLakeRuns(input: LakeRunDeps) {
     await sweep(deps, { at, connection, where, starting, staleSeconds: RUN_STALE_MS / 1_000 })
     const run = LakeRunId.parse(randomUUID())
     const row = { id: run, companyId: at.companyId, connectionId: connection, whole, attempt: 1 }
-    if (!(await opened(deps, at, row))) {
+    if (!(await opened(write, row))) {
       deps.log.info({ ...fields, reason: 'ALREADY_RUNNING' }, 'COPY_RUN_SKIPPED')
       return { kind: 'ALREADY_RUNNING' }
     }

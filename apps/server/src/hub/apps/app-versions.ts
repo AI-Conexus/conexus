@@ -5,7 +5,7 @@ import { Failure, logFailure } from '../../platform/failure.ts'
 import type { PublishDeps } from './live.ts'
 import { publishVersion } from './live.ts'
 import type { SendDeps } from './send.ts'
-import { admitReader, sendVersion } from './send.ts'
+import { liveProject, sendVersion } from './send.ts'
 import type { VersionFolder } from './versions.ts'
 import { listVersions } from './versions.ts'
 
@@ -59,10 +59,11 @@ export function createAppVersions(deps: SendDeps & PublishDeps) {
     sendFromBuilder: (input: BuilderVersion) => sendFromBuilder(deps, input),
     publish: (input: Parameters<typeof publishVersion>[1]) => publishVersion(deps, input),
     list: (input: OfProject) =>
-      deps.database.read(
-        { kind: 'COMPANY', companyId: input.companyId, personId: input.person.id },
+      deps.identity.readAs(
+        { companyId: input.companyId, personId: input.person.id },
+        'readAppVersions',
         async (tx) => {
-          await admitReader(deps, tx, input)
+          await liveProject(deps, tx, input)
           return listVersions(tx, input)
         },
       ),

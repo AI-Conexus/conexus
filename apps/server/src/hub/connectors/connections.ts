@@ -11,7 +11,7 @@ import type {
 import { ConnectionId, ConnectionName } from '@conexus/hub-api'
 import { and, asc, eq, sql } from 'drizzle-orm'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
-import { transactionLock, violatedConstraint } from '../../platform/database.ts'
+import { memberScope, transactionLock, violatedConstraint } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { Credential, open, seal } from '../../platform/seal.ts'
 import type { OAuthConnector } from './apps.ts'
@@ -21,16 +21,7 @@ import type { OpenedConnection } from './executor.ts'
 import { bearerOf } from './executor.ts'
 import { notesOf } from './notes.ts'
 import type { Deps, OfConnection, Viewer } from './rows.ts'
-import {
-  admitted,
-  columns,
-  connectorIn,
-  ofCompany,
-  scopeOf,
-  sealContext,
-  sealedOf,
-  viewOf,
-} from './rows.ts'
+import { columns, connectorIn, ofCompany, sealContext, sealedOf, viewOf, whoOf } from './rows.ts'
 import { connection } from './tables.ts'
 import { opened } from './testing.ts'
 import { sessionFor, statusOf } from './tokens.ts'
@@ -39,8 +30,7 @@ const NAME_KEY = 'connection_name_key'
 
 /** Every member reads the catalog and the company's connections; nothing of a credential (S41). */
 export function list(deps: Deps, viewer: Viewer): Promise<ConnectionList> {
-  return deps.database.read(scopeOf(viewer), async (tx) => {
-    const member = await admitted(deps, tx, viewer, 'readConnections')
+  return deps.identity.readAs(whoOf(viewer), 'readConnections', async (tx, member) => {
     const rows = await tx
       .select(columns)
       .from(connection)
@@ -91,15 +81,17 @@ export async function link(deps: Deps, input: Link) {
   // Before the transaction opens: a name the company must fix needs no lock and no admission.
   const name = ConnectionName.safeParse(input.name)
   if (!name.success) throw new Failure('CONNECTION_NAME_INVALID')
-  return deps.database.command(scopeOf(input), async (tx) => {
+  return deps.identity.commandAs(whoOf(input), 'manageConnections', async (tx) => {
     await lockAttempt(tx, input.companyId, input.attemptKey)
     return linkIn(deps, tx, input, name.data)
   })
 }
 
-/** The rest of `link` inside a transaction that holds the attempt's lock, for the one that also holds a link's (U20). */
+/**
+ * The rest of `link` inside a transaction that holds the attempt's lock, for the one that also holds
+ * a link's (U20). The caller admitted `manageConnections` in it.
+ */
 export async function linkIn(deps: Deps, tx: CommandTx, input: Link, name: string) {
-  await admitted(deps, tx, input, 'manageConnections')
   const { connector, auth } = pastedLogin(input.connector)
   const pasted = pastedOf(auth, input.credential)
   const [found] = await tx
@@ -155,38 +147,41 @@ export async function reconnect(
   deps: Deps,
   input: OfConnection & { credential: Record<string, string> },
 ): Promise<Connection> {
-  const reconnected = await deps.database.command(scopeOf(input), async (tx) => {
-    await admitted(deps, tx, input, 'manageConnections')
-    const [row] = await tx
-      .select({ connector: connection.connectorId })
-      .from(connection)
-      .where(ofCompany(input, input.connectionId))
-    if (row === undefined) throw new Failure('CONNECTION_NOT_FOUND')
-    const { connector, auth } = pastedLogin(row.connector)
-    const pasted = pastedOf(auth, input.credential)
-    const id = input.connectionId
-    const sealed = seal(
-      deps.sealKeys,
-      sealContext({ id, companyId: input.companyId, connector }),
-      Credential.parse(JSON.stringify(pasted)),
-    )
-    const [updated] = await tx
-      .update(connection)
-      .set({
-        sealed: Buffer.from(sealed.blob),
-        keyId: sealed.keyId,
-        state: 'NEW',
-        revision: sql`${connection.revision} + 1`,
-        linkedBy: input.person.id,
-        linkedAt: sql`statement_timestamp()`,
-        testedAt: null,
-        testedBy: null,
-      })
-      .where(ofCompany(input, id))
-      .returning(columns)
-    if (updated === undefined) throw new Failure('CONNECTION_NOT_FOUND')
-    return viewOf(updated)
-  })
+  const reconnected = await deps.identity.commandAs(
+    whoOf(input),
+    'manageConnections',
+    async (tx) => {
+      const [row] = await tx
+        .select({ connector: connection.connectorId })
+        .from(connection)
+        .where(ofCompany(input, input.connectionId))
+      if (row === undefined) throw new Failure('CONNECTION_NOT_FOUND')
+      const { connector, auth } = pastedLogin(row.connector)
+      const pasted = pastedOf(auth, input.credential)
+      const id = input.connectionId
+      const sealed = seal(
+        deps.sealKeys,
+        sealContext({ id, companyId: input.companyId, connector }),
+        Credential.parse(JSON.stringify(pasted)),
+      )
+      const [updated] = await tx
+        .update(connection)
+        .set({
+          sealed: Buffer.from(sealed.blob),
+          keyId: sealed.keyId,
+          state: 'NEW',
+          revision: sql`${connection.revision} + 1`,
+          linkedBy: input.person.id,
+          linkedAt: sql`statement_timestamp()`,
+          testedAt: null,
+          testedBy: null,
+        })
+        .where(ofCompany(input, id))
+        .returning(columns)
+      if (updated === undefined) throw new Failure('CONNECTION_NOT_FOUND')
+      return viewOf(updated)
+    },
+  )
   // The old keys' token is logged out after the write, as a warning if it fails (the executor logs it).
   await deps.limits.forget(input.connectionId)
   return reconnected
@@ -209,7 +204,7 @@ async function viewIn(tx: ReadTx, viewer: Viewer, id: ConnectionId): Promise<Con
 
 /** Where the grant stands at the provider after Desligar's try; each but REVOKED is also a named log line. */
 async function revoked(deps: Deps, input: OfConnection): Promise<Revocation> {
-  const [row] = await deps.database.read(scopeOf(input), (tx) =>
+  const [row] = await deps.database.read(memberScope(whoOf(input)), (tx) =>
     tx
       .select({ connector: connection.connectorId })
       .from(connection)
@@ -300,31 +295,32 @@ function whereOf(input: OfConnection, connector: Connector) {
 
 /**
  * Removes a connection and its seal; removing one already gone answers the same (criterion 13).
- * The lake copy leaves first (criterion 47; AWS out is a 503), then the provider is asked to take
- * the authorization back, and its refusal never stops the removal, made in one transaction.
+ * One transaction holds the person's role through it all (security S8): the lake copy leaves first
+ * (criterion 47; AWS out is a 503), then the provider is asked to take the authorization back, and
+ * its refusal never stops the removal.
  */
 export async function unlink(deps: Deps, input: Viewer & { connectionId: ConnectionId }) {
-  await deps.database.command(scopeOf(input), (tx) =>
-    admitted(deps, tx, input, 'manageConnections'),
+  const who = { personId: input.person.id, companyId: input.companyId }
+  const { removed, revocation } = await deps.identity.commandAs(
+    who,
+    'manageConnections',
+    async (tx) => {
+      await deps.leaveCopy(input)
+      const revocation = await revoked(deps, input)
+      const rows = await tx
+        .delete(connection)
+        .where(ofCompany(input, input.connectionId))
+        .returning({ id: connection.id })
+      return { removed: rows.length > 0, revocation }
+    },
   )
-  await deps.leaveCopy(input)
-  const revocation = await revoked(deps, input)
-  const removed = await deps.database.command(scopeOf(input), async (tx) => {
-    await admitted(deps, tx, input, 'manageConnections')
-    const rows = await tx
-      .delete(connection)
-      .where(ofCompany(input, input.connectionId))
-      .returning({ id: connection.id })
-    return rows.length > 0
-  })
   await deps.limits.forget(input.connectionId)
   return { removed, revocation: removed ? revocation : ('NONE' as const) }
 }
 
 /** One connection, as every member reads it. */
 export function detail(deps: Deps, input: OfConnection): Promise<ConnectionDetail> {
-  return deps.database.read(scopeOf(input), async (tx) => {
-    await admitted(deps, tx, input, 'readConnections')
+  return deps.identity.readAs(whoOf(input), 'readConnections', async (tx) => {
     return {
       connection: await viewIn(tx, input, input.connectionId),
       notes: await notesOf(tx, input),

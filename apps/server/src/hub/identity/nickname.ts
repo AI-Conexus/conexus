@@ -7,7 +7,7 @@ import { violatedConstraint } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { admit } from './admission.ts'
 import { companyDetailOf } from './companies.ts'
-import { lockCompany } from './invitations.ts'
+import { lockCompany } from './member-doors.ts'
 import { company } from './tables.ts'
 
 const TAKEN = 'company_nickname_key'

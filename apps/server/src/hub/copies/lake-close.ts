@@ -13,14 +13,13 @@ import { z } from 'zod'
 import type { CopyTasks, Where } from '../../platform/aws.ts'
 import { LakeId, RunParameter, runParameterName } from '../../platform/aws.ts'
 import { AwsAccount, AwsRegion } from '../../platform/config-aws.ts'
-import type { CommandTx, Database, ReadTx, Scope } from '../../platform/database.ts'
+import type { CommandTx, CompanyScope, Database, ReadTx } from '../../platform/database.ts'
 import { databaseFailure } from '../../platform/database.ts'
 import type { FailureLog, Scalar } from '../../platform/failure.ts'
 import { logFailure } from '../../platform/failure.ts'
 import { lakeRun, lakeTable, lakeTableRun } from './tables.ts'
 
-/** The Hub's own work on one company: its login, no person (data D20). */
-export type CompanyScope = Extract<Scope, { kind: 'COMPANY' }>
+export type { CompanyScope }
 
 export function companyScope(companyId: CompanyId): CompanyScope {
   return { kind: 'COMPANY', companyId, personId: null }

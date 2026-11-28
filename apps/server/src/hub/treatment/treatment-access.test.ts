@@ -14,6 +14,7 @@ import {
   plantCompany,
   post,
 } from '../identity/test-hub.ts'
+import { demote, revokedMidway } from '../identity/test-races.ts'
 import { ATENDENTE } from '../identity/test-roles.ts'
 import type { TreatmentOn } from './test-treatment.ts'
 import { OF_NOTAS, treatmentOn } from './test-treatment.ts'
@@ -136,4 +137,36 @@ test('outra empresa: o modelo dela não se lê, não muda e não se liga', async
   assert.equal((await on.listed()).tables.filter((table) => table.layer === 'negocio').length, 0)
   const [version] = await on.rows(`select approved_at from treatment.version`)
   assert.deepEqual(version, { approved_at: null })
+})
+
+test('Tratar agora e parar com o papel tirado ao mesmo tempo: a retirada espera; tirado antes, 404 e nada abre nem para', async (t) => {
+  const on = await treatmentOn(t)
+  const venda = await on.proposed(OF_NOTAS)
+  await on.approved(venda.id, venda.version)
+  await on.markCopiedWithoutRun('sankhya_notas', 'sankhya_parceiros')
+  const bia = await memberOn(on.hub, on.companyId, BRUNO, 'admin')
+  const caio = await memberOn(on.hub, on.companyId, CARLA, 'admin')
+  const runs = { text: 'lock table treatment.run in share mode' }
+
+  const [opened, taken] = await revokedMidway(
+    on.hub,
+    runs,
+    () => on.treatNow(bia),
+    () => demote(on.hub, on.ana, on.companyId, bia),
+  )
+  assert.deepEqual([opened.statusCode, taken.statusCode], [202, 200], opened.body)
+  await on.hub.treatment.idle()
+  const refused = await on.treatNow(bia)
+  assert.deepEqual([refused.statusCode, codeOf(refused)], [404, 'NOT_FOUND'])
+  assert.equal((await on.treatRuns()).length, 1, 'no second run opened')
+
+  const [stopped, takenToo] = await revokedMidway(
+    on.hub,
+    runs,
+    () => on.stopRun(caio),
+    () => demote(on.hub, on.ana, on.companyId, caio),
+  )
+  assert.deepEqual([stopped.statusCode, takenToo.statusCode], [202, 200], stopped.body)
+  const late = await on.stopRun(caio)
+  assert.deepEqual([late.statusCode, codeOf(late)], [404, 'NOT_FOUND'])
 })

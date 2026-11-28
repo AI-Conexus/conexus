@@ -2,7 +2,7 @@ import type { PersonId, StopTreatmentRunAnswer } from '@conexus/hub-api'
 import { TreatmentRunId } from '@conexus/hub-api'
 import { and, eq, isNull, sql } from 'drizzle-orm'
 import type { CopyTasks } from '../../platform/aws.ts'
-import type { Database } from '../../platform/database.ts'
+import type { Database, Writer } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import type { CompanyScope } from '../copies/public.ts'
 import { lakeOf, requestTaskStop } from '../copies/public.ts'
@@ -18,15 +18,17 @@ export type TreatmentStopDeps = Readonly<{
 
 /**
  * The copy's stop (`lake-stop.ts`) for the company's open treatment run: who asks first stays in
- * `stopped_by`, the task is asked to stop and the answer does not wait for it. With no task to
- * stop, the run ends here, and a start still on its way undoes its own task (decision F14).
+ * `stopped_by`, marked by `write` inside the admission that holds their role (security S8); the
+ * task is asked to stop and the answer does not wait for it. With no task to stop, the run ends
+ * here, and a start still on its way undoes its own task (decision F14).
  */
 export async function stopTreatment(
   deps: TreatmentStopDeps,
   at: CompanyScope,
   by: PersonId,
+  write: Writer,
 ): Promise<StopTreatmentRunAnswer> {
-  const [asked] = await deps.database.command(at, (tx) =>
+  const [asked] = await write((tx) =>
     tx
       .update(treatmentRun)
       .set({ stoppedBy: sql`coalesce(${treatmentRun.stoppedBy}, ${by})` })

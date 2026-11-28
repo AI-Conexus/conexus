@@ -4,13 +4,14 @@ import type { CompanyId, ConversationId, ProjectId } from '@conexus/hub-api'
 import { ConnectorId, OperationId } from '@conexus/hub-api'
 import { and, eq, sql } from 'drizzle-orm'
 import type { z } from 'zod'
+import { memberScope } from '../../platform/database.ts'
 import type { Consumer } from '../access/public.ts'
 import type { Speaker } from '../identity/public.ts'
 import { roleOfSpeaker } from '../identity/public.ts'
 import type { OpenedConnection } from './executor.ts'
 import { bearerOf } from './executor.ts'
 import type { Deps, Viewer } from './rows.ts'
-import { scopeOf } from './rows.ts'
+import { whoOf } from './rows.ts'
 import { connection } from './tables.ts'
 import type { TokenFailure } from './tokens.ts'
 import { sessionFor } from './tokens.ts'
@@ -80,7 +81,7 @@ export function issuesOf(error: z.ZodError): string {
 
 /** The key the provider refused is the company's to connect again: the next call is NOT_GRANTED until they do. */
 function needsReauth(deps: Deps, a: ReadRequest) {
-  return deps.database.command(scopeOf(a.viewer), (tx) =>
+  return deps.database.command(memberScope(whoOf(a.viewer)), (tx) =>
     tx
       .update(connection)
       .set({ state: 'NEEDS_REAUTH' })

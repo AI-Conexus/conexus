@@ -8,7 +8,7 @@ import {
   stopTreatmentRun,
 } from '@conexus/hub-api'
 import type { FastifyInstance } from 'fastify'
-import type { ReadTx } from '../../platform/database.ts'
+import type { ReadTx, Writer } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { answer, answerAs, serve } from '../../platform/http.ts'
 import { companyScope } from '../copies/public.ts'
@@ -17,22 +17,24 @@ import type { TreatmentRuns } from './treatment-run.ts'
 import type { TreatmentStopDeps } from './treatment-stop.ts'
 import { stopTreatment } from './treatment-stop.ts'
 import type { Asked, VersionDeps } from './versions.ts'
-import { addVersion, admit, approveVersion, createModel, scopeOf } from './versions.ts'
+import { addVersion, approveVersion, createModel, whoOf } from './versions.ts'
 
 export type TreatmentRouteDeps = VersionDeps &
   Omit<TreatmentStopDeps, 'runs'> &
   Readonly<{ runs: Pick<TreatmentRuns, 'now' | 'close'> }>
 
 function readAs<T>(deps: TreatmentRouteDeps, at: Asked, work: (tx: ReadTx) => Promise<T>) {
-  return deps.database.read(scopeOf(at), async (tx) => {
-    await admit(deps, tx, at, 'readTreatment')
-    return work(tx)
-  })
+  return deps.identity.readAs(whoOf(at), 'readTreatment', (tx) => work(tx))
+}
+
+/** The write of a person's run or stop, inside the admission that holds their role (S8). */
+function writerOf(deps: TreatmentRouteDeps, at: Asked): Writer {
+  return (work) => deps.identity.commandAs(whoOf(at), 'approveTreatment', (tx) => work(tx))
 }
 
 async function runNow(deps: TreatmentRouteDeps, at: Asked) {
-  await deps.database.command(scopeOf(at), (tx) => admit(deps, tx, at, 'approveTreatment'))
-  const opened = await deps.runs.now(companyScope(at.companyId))
+  await writerOf(deps, at)(async () => undefined)
+  const opened = await deps.runs.now(companyScope(at.companyId), writerOf(deps, at))
   switch (opened.kind) {
     case 'OPENED':
       return { run: opened.run }
@@ -53,8 +55,7 @@ async function runNow(deps: TreatmentRouteDeps, at: Asked) {
 }
 
 async function stopNow(deps: TreatmentRouteDeps, at: Asked) {
-  await deps.database.command(scopeOf(at), (tx) => admit(deps, tx, at, 'approveTreatment'))
-  return stopTreatment(deps, companyScope(at.companyId), at.person)
+  return stopTreatment(deps, companyScope(at.companyId), at.person, writerOf(deps, at))
 }
 
 export function registerTreatmentRoutes(app: FastifyInstance, deps: TreatmentRouteDeps): void {

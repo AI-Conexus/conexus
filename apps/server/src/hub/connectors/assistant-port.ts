@@ -20,7 +20,6 @@ import type { NotInRole } from './read.ts'
 import { readThrough } from './read.ts'
 import { fixedFieldsOf } from './role-kit.ts'
 import type { Deps } from './rows.ts'
-import { scopeOf } from './rows.ts'
 import type { TurnKey } from './scope.ts'
 import { idsOf } from './scope.ts'
 import { markedFor, mayUseNotebook, notebooksOf, visibleTo } from './speaking.ts'
@@ -116,43 +115,45 @@ export type AssistantConnectors = {
 }
 
 /**
- * Whether the person may ask now: admission reads their role on every call (S10), the same way as
- * the Assistant's routes. A refusal is `false` for the caller and its reason in the log only.
+ * Runs `use` for the person if they may ask now: admission reads their role on every call (S10),
+ * the same way as the Assistant's routes. A refusal gives `otherwise` to the caller and its reason
+ * to the log only; a refusal `use` itself throws is not one.
  */
-async function mayAsk(deps: Deps, tx: ReadTx, scope: Principal): Promise<Speaker | undefined> {
+async function whenMayAsk<T, F>(
+  deps: Deps,
+  scope: Principal,
+  use: (tx: ReadTx, speaker: Speaker) => Promise<T>,
+  otherwise: F,
+): Promise<T | F> {
+  let admitted = false
   try {
-    const admitted = await deps.identity.admitMember({
-      tx,
-      personId: scope.personId,
-      companyId: scope.companyId,
-      action: 'askAssistant',
+    return await deps.identity.readAs(scope, 'askAssistant', (tx, proof) => {
+      admitted = true
+      const person = personOf(scope.personId, proof.role)
+      return use(tx, scope.declared === undefined ? person : withinVersion(person, scope.declared))
     })
-    const person = personOf(scope.personId, admitted.role)
-    return scope.declared === undefined ? person : withinVersion(person, scope.declared)
   } catch (error) {
-    if (!(error instanceof Failure) || error.code !== 'NOT_FOUND') throw error
+    if (admitted || !(error instanceof Failure) || error.code !== 'NOT_FOUND') throw error
     const reason = String(error.details.reason ?? 'NOT_FOUND')
     const { companyId, personId } = scope
     deps.log.info({ companyId, personId, reason }, 'ASSISTANT_NOT_ADMITTED')
-    return undefined
+    return otherwise
   }
 }
 
 /** What the conversation's place offers to a person who may ask now, whether chosen or not, in one short transaction. */
 function offered(deps: Deps, scope: Principal) {
-  return deps.database.read(scopeOf(viewerOf(scope)), async (tx) =>
-    (await mayAsk(deps, tx, scope)) ? offeredIn(tx, idsOf(scope)) : [],
-  )
+  return whenMayAsk(deps, scope, (tx) => offeredIn(tx, idsOf(scope)), [])
 }
 
 /** The same rows, with who speaks for the conversation: none for a person who may not ask. */
 function offeredTo(deps: Deps, scope: Principal) {
-  return deps.database.read(scopeOf(viewerOf(scope)), async (tx) => {
-    const speaker = await mayAsk(deps, tx, scope)
-    return speaker === undefined
-      ? undefined
-      : { speaker, rows: await offeredWithTables(tx, idsOf(scope)) }
-  })
+  return whenMayAsk(
+    deps,
+    scope,
+    async (tx, speaker) => ({ speaker, rows: await offeredWithTables(tx, idsOf(scope)) }),
+    undefined,
+  )
 }
 
 /** Why the conversation may not read a connection: the caller hears NOT_GRANTED alone (S10). */
@@ -171,14 +172,17 @@ async function readable<T>(
   use: (tx: ReadTx, row: { notes: unknown; connector: string }, speaker: Speaker) => Promise<T>,
 ): Promise<{ kind: 'OK'; value: T } | { kind: Refusal }> {
   if (!chosenIn(scope.choice, connectionId)) return { kind: 'NOT_CHOSEN' }
-  return deps.database.read(scopeOf(viewerOf(scope)), async (tx) => {
-    const speaker = await mayAsk(deps, tx, scope)
-    if (speaker === undefined) return { kind: 'NOT_ADMITTED' }
-    const [row] = await offeredIn(tx, idsOf(scope), connectionId)
-    return row === undefined
-      ? { kind: 'NOT_OFFERED' }
-      : { kind: 'OK', value: await use(tx, row, speaker) }
-  })
+  return whenMayAsk(
+    deps,
+    scope,
+    async (tx, speaker) => {
+      const [row] = await offeredIn(tx, idsOf(scope), connectionId)
+      return row === undefined
+        ? ({ kind: 'NOT_OFFERED' } as const)
+        : ({ kind: 'OK', value: await use(tx, row, speaker) } as const)
+    },
+    { kind: 'NOT_ADMITTED' } as const,
+  )
 }
 
 /** A refusal of the Assistant's read, notebook or note, its reason in the log (S10: the model hears NOT_GRANTED). */

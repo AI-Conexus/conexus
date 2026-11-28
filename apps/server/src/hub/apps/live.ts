@@ -12,7 +12,7 @@ import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { SendDeps } from './send.ts'
-import { admitPublisher } from './send.ts'
+import { liveProject } from './send.ts'
 import { app } from './tables.ts'
 import { keptVersionOf, lockApp, versionView } from './versions.ts'
 
@@ -96,9 +96,9 @@ export function publishVersion(
   input: { person: Person; companyId: CompanyId; projectId: ProjectId; number: number },
 ): Promise<AppVersion> {
   const { companyId, projectId, number } = input
-  const scope = { kind: 'COMPANY', companyId, personId: input.person.id } as const
-  return deps.database.command(scope, async (tx) => {
-    await admitPublisher(deps, tx, input)
+  const who = { companyId, personId: input.person.id }
+  return deps.identity.commandAs(who, 'publishAppVersion', async (tx) => {
+    await liveProject(deps, tx, input)
     return publishIn(tx, deps, { companyId, projectId, number, by: input.person.id })
   })
 }

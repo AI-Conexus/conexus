@@ -209,3 +209,10 @@ test('registros: entrar, recusa, limite e sair deixam cada um o seu código, sem
   assert.doesNotMatch(output, /ana@example\.test/)
   assert.doesNotMatch(output, new RegExp(PASSWORD))
 })
+
+test('a porta da identidade: nenhuma admissão solta; só as portas que admitem na transação do trabalho', async (t) => {
+  const hub = await hubWithAna(t)
+  assert.equal(Object.hasOwn(hub.identity, 'admitMember'), false)
+  for (const door of ['commandAs', 'libraryCommandAs', 'readAs'])
+    assert.equal(typeof Reflect.get(hub.identity, door), 'function', door)
+})

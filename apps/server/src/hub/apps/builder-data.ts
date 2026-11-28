@@ -6,7 +6,7 @@ import { checkAppRead } from './app-check.ts'
 import { recordedAppRead } from './app-data-record.ts'
 import { readAppData } from './app-database.ts'
 import type { SendDeps } from './send.ts'
-import { admitConversant } from './send.ts'
+import { liveProject } from './send.ts'
 
 type Ids = { companyId: CompanyId; projectId: ProjectId; personId: PersonId }
 
@@ -37,8 +37,8 @@ export function createBuilderData(deps: SendDeps): BuilderData {
   async function access(ids: Ids): Promise<BuilderDataAccess> {
     const { companyId, personId } = ids
     try {
-      await deps.database.read({ kind: 'COMPANY', companyId, personId }, (tx) =>
-        admitConversant(deps, tx, ids),
+      await deps.identity.readAs({ companyId, personId }, 'useConversations', (tx) =>
+        liveProject(deps, tx, ids),
       )
       return { kind: 'ADMITTED' }
     } catch (error) {

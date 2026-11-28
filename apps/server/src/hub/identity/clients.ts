@@ -14,11 +14,11 @@ import {
   CompanyPendingRow,
   checkOwnerNotOperator,
   LIVE,
-  lockCompany,
   pending,
   pendingOf,
   Status,
 } from './invitations.ts'
+import { lockCompany } from './member-doors.ts'
 import type { RoleSet } from './roles.ts'
 import { company, invitation, member, user } from './tables.ts'
 

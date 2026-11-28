@@ -14,7 +14,7 @@ import { Failure } from '../../platform/failure.ts'
 import { personNameColumn } from '../identity/public.ts'
 import { liveProjectOf } from '../projects/public.ts'
 import type { Deps, Viewer } from './rows.ts'
-import { admitted, columns, scopeOf, usable, viewOf } from './rows.ts'
+import { columns, usable, viewOf, whoOf } from './rows.ts'
 import { connection, projectConnection } from './tables.ts'
 
 export type OfGrant = Viewer & OfProject & { connectionId: ConnectionId }
@@ -64,8 +64,7 @@ function accessOf(row: {
 
 /** The company's connections by connector, each with what the Projeto can do with it: every member reads it. */
 export function list(deps: Deps, input: Viewer & OfProject): Promise<ProjectConnections> {
-  return deps.database.read(scopeOf(input), async (tx) => {
-    await admitted(deps, tx, input, 'readConnections')
+  return deps.identity.readAs(whoOf(input), 'readConnections', async (tx) => {
     await liveProject(tx, input)
     const rows = await tx
       .select({ ...columns, ...GRANT_COLUMNS, usable: sql<boolean>`${usable}` })
@@ -166,8 +165,7 @@ async function existingGrant(tx: CommandTx, input: OfGrant): Promise<Grant> {
  * refuse a second.
  */
 export function grant(deps: Deps, input: OfGrant): Promise<Grant> {
-  return deps.database.command(scopeOf(input), async (tx) => {
-    await admitted(deps, tx, input, 'manageConnections')
+  return deps.identity.commandAs(whoOf(input), 'manageConnections', async (tx) => {
     await liveProject(tx, input)
     const [found] = await tx
       .select({ connector: connection.connectorId, usable: sql<boolean>`${usable}` })
@@ -183,16 +181,14 @@ export function grant(deps: Deps, input: OfGrant): Promise<Grant> {
 
 /** Whether the person may release connections to a Projeto (`manageConnections`), asked before any grant (step 24.3.2). */
 export function mayGrant(deps: Deps, viewer: Viewer): Promise<boolean> {
-  return deps.database.read(scopeOf(viewer), async (tx) => {
-    const member = await admitted(deps, tx, viewer, 'readConnections')
-    return deps.identity.allows(member.role, 'manageConnections')
-  })
+  return deps.identity.readAs(whoOf(viewer), 'readConnections', async (_tx, member) =>
+    deps.identity.allows(member.role, 'manageConnections'),
+  )
 }
 
 /** Takes the grant; taking one already gone answers the same. A call already admitted finishes, the next is NOT_GRANTED. */
 export async function revoke(deps: Deps, input: OfGrant): Promise<boolean> {
-  const taken = await deps.database.command(scopeOf(input), async (tx) => {
-    await admitted(deps, tx, input, 'manageConnections')
+  const taken = await deps.identity.commandAs(whoOf(input), 'manageConnections', async (tx) => {
     return tx
       .delete(projectConnection)
       .where(
