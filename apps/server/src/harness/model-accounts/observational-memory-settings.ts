@@ -1,6 +1,7 @@
 import type {
   CompanyId,
   ModelAccountId,
+  ModelId,
   ObservationalMemoryRole,
   Person,
   PersonId,
@@ -18,8 +19,14 @@ import { isChoosable } from './providers.ts'
 import type { QueueDeps } from './queue.ts'
 import { hasAccount } from './queue.ts'
 import { observationalMemoryModels } from './tables.ts'
-import type { MemoryChoice, MemoryModels } from './turn.ts'
-import { FOLLOW_CONVERSATION } from './turn.ts'
+
+/**
+ * The models the company chose for Mastra's own memory calls. `null` follows the conversation's
+ * model; `'auto'` is the cheap model of the conversation's provider.
+ */
+export type MemoryChoice = ModelId | 'auto' | null
+export type MemoryModels = { observer: MemoryChoice; reflector: MemoryChoice }
+const FOLLOW_CONVERSATION: MemoryModels = { observer: null, reflector: null }
 
 type Deps = Pick<QueueDeps, 'database' | 'identity' | 'log'>
 type InCompany = { person: Person; params: { companyId: CompanyId } }

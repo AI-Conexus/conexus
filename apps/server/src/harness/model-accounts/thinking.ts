@@ -10,12 +10,10 @@ import type { ModelId } from '@conexus/hub-api'
 import { Effort, runningEffort } from '@conexus/hub-api'
 import type { ModelReasoningOption } from '@mastra/core/llm'
 import { getModelReasoningOptions, PROVIDER_REGISTRY, parseModelString } from '@mastra/core/llm'
-import type { ProcessInputStepResult } from '@mastra/core/processors'
 import type { z } from 'zod'
 
 const ActiveEffort = Effort.exclude(['off'])
 type Active = z.infer<typeof ActiveEffort>
-export type ProviderOptions = NonNullable<ProcessInputStepResult['providerOptions']>
 
 const ACTIVE = ActiveEffort.options
 const BUDGET_TOKENS = {
@@ -28,15 +26,10 @@ type ThinkingProvider = (typeof THINKING_PROVIDERS)[number]
 
 /** How a model reasons, as Mastra's data (`getModelReasoningOptions`) lists it. */
 type Reasoning = {
-  provider: ThinkingProvider
   /** The levels the model takes, in order: the efforts it lists, or else one per budget. */
   levels: readonly [Active, ...Active[]]
-  /** The model lists `effort` values, so the provider takes the level itself. */
-  byEffort: boolean
-  /** The tokens a level thinks with, when the model lists a token budget. */
-  tokens: ((level: Active) => number) | undefined
-  /** What turns its reasoning off, and `null` for a model that always reasons. */
-  off: { asked: ProviderOptions | undefined } | null
+  /** Whether the model can stop reasoning; one that always reasons cannot. */
+  canStop: boolean
 }
 
 function isThinking(provider: string | null): provider is ThinkingProvider {
@@ -62,40 +55,30 @@ function reasoningOf(model: ModelId): Reasoning | undefined {
       : ACTIVE.filter((level) => ACTIVE.find((each) => tokens(each) === tokens(level)) === level)
   const [first, ...rest] = efforts.length > 0 ? efforts : budgets
   if (first === undefined) return undefined
-  return {
-    provider,
-    levels: [first, ...rest],
-    byEffort: efforts.length > 0,
-    tokens,
-    off: offOf(model, provider, options, listed),
-  }
+  return { levels: [first, ...rest], canStop: canStop(model, provider, options, listed) }
 }
 
 /**
- * How the model stops reasoning. Claude has no default to lean on: a model that thinks unless told
- * otherwise (Haiku 5.5) keeps thinking when `thinking` is absent, so it is told `disabled`, and a
- * model the provider says rejects `disabled` always reasons. OpenAI lists a `none` effort; Gemini
- * takes a zero budget when Mastra's data gives it a toggle or its budget starts at zero.
+ * Whether the model can stop reasoning. A Claude model the provider says rejects `disabled` always
+ * reasons. OpenAI lists a `none` effort; Gemini takes a zero budget when Mastra's data gives it a
+ * toggle or its budget starts at zero.
  */
-function offOf(
+function canStop(
   model: ModelId,
   provider: ThinkingProvider,
   options: readonly ModelReasoningOption[],
   listed: readonly string[],
-): Reasoning['off'] {
+): boolean {
   switch (provider) {
     case 'anthropic':
-      return getModelCapabilities(parseModelString(model).modelId).rejectsThinkingDisabled
-        ? null
-        : { asked: { anthropic: { thinking: { type: 'disabled' } } } }
+      return !getModelCapabilities(parseModelString(model).modelId).rejectsThinkingDisabled
     case 'openai':
-      return listed.includes('none') ? { asked: { openai: { reasoningEffort: 'none' } } } : null
+      return listed.includes('none')
     case 'google': {
-      const zero = options.some(
+      return options.some(
         (option) =>
           option.type === 'toggle' || (option.type === 'budget_tokens' && option.min === 0),
       )
-      return zero ? { asked: { google: { thinkingConfig: { thinkingBudget: 0 } } } } : null
     }
     default:
       return provider satisfies never
@@ -138,7 +121,7 @@ export function effortsOf(model: ModelId): [Effort, ...Effort[]] {
 }
 
 function effortsIn(reasoning: Reasoning): [Effort, ...Effort[]] {
-  return reasoning.off === null ? [...reasoning.levels] : ['off', ...reasoning.levels]
+  return reasoning.canStop ? ['off', ...reasoning.levels] : [...reasoning.levels]
 }
 
 /**
@@ -148,57 +131,4 @@ function effortsIn(reasoning: Reasoning): [Effort, ...Effort[]] {
  */
 export function effortFor(model: ModelId, wanted: Effort): Effort {
   return runningEffort(effortsOf(model), wanted)
-}
-
-/**
- * What one step asks the provider so the model reasons at `effort`, or at the level it runs at
- * instead (`runningEffort`: another model after the automatic switch may take fewer, or always
- * reason).
- */
-export function providerOptionsOf(model: ModelId, effort: Effort): ProviderOptions | undefined {
-  const reasoning = reasoningOf(model)
-  if (reasoning === undefined) {
-    if (!isProxied(model)) return undefined
-    const asked = runningEffort(effortsOf(model), effort)
-    return asked === 'off' ? undefined : { google: { reasoningEffort: asked } }
-  }
-  const level = runningEffort(effortsIn(reasoning), effort)
-  if (level === 'off') return reasoning.off?.asked
-  const { tokens, byEffort } = reasoning
-  switch (reasoning.provider) {
-    case 'anthropic':
-      // Adaptive thinking is Claude 4.6's and later's; a model that still lists a budget gets it.
-      return tokens === undefined
-        ? {
-            anthropic: {
-              // A thinking block is bound to the tools list that produced it; the Assistant adds tools
-              // mid-turn, so on an API key the next request would be refused with 400. Drop the block.
-              thinking: {
-                type: 'adaptive',
-                display: 'summarized',
-                blockBinding: { prefixMismatchBehavior: 'drop_block' },
-              },
-              effort: level,
-            },
-          }
-        : {
-            anthropic: {
-              thinking: { type: 'enabled', budgetTokens: tokens(level) },
-              ...(byEffort && { effort: level }),
-            },
-          }
-    case 'google':
-      return {
-        google: {
-          thinkingConfig:
-            byEffort || tokens === undefined
-              ? { thinkingLevel: level }
-              : { thinkingBudget: tokens(level) },
-        },
-      }
-    case 'openai':
-      return { openai: { reasoningEffort: level } }
-    default:
-      return reasoning.provider satisfies never
-  }
 }

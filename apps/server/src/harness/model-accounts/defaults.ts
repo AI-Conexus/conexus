@@ -9,16 +9,15 @@ import type { AccountRow, Context } from './accounts.ts'
 import { accountsOf, inOrder } from './accounts.ts'
 import { isChoosable, STARTER_MODELS } from './providers.ts'
 import type { QueueDeps } from './queue.ts'
+import type { Asker } from './queue.ts'
 import { hasAccount, providerOf } from './queue.ts'
 import { companyModel, personModelDefault } from './tables.ts'
 import { effortFor } from './thinking.ts'
-import type { AccountTurn } from './turn.ts'
 
-type Who = { companyId: AccountTurn['companyId']; personId: AccountTurn['personId'] }
 type Step = ModelDefault & { from: ConversationStart['from'] }
 
 /** The company's default and the person's own, as saved; either may be none. */
-export async function savedDefaults(tx: ReadTx, who: Who) {
+export async function savedDefaults(tx: ReadTx, who: Asker) {
   const [mine] = await tx
     .select({ model: personModelDefault.model, effort: personModelDefault.effort })
     .from(personModelDefault)
@@ -77,7 +76,7 @@ function starters(): Step[] {
  * for the person, their default, the company's, then the first starter model; for the company's
  * people alike, the company's, then the starters, over the accounts given to all (`firstStep`).
  */
-export async function startsOf(tx: ReadTx, who: Who) {
+export async function startsOf(tx: ReadTx, who: Asker) {
   const saved = await savedDefaults(tx, who)
   const { rows, context } = await accountsOf(tx, who.companyId)
   const company: Step[] = saved.company === null ? [] : [{ ...saved.company, from: 'company' }]
@@ -100,7 +99,7 @@ export async function startsOf(tx: ReadTx, who: Who) {
  */
 export async function conversationStart(
   deps: QueueDeps,
-  who: Who,
+  who: Asker,
   asked: ModelId | undefined,
 ): Promise<ModelDefault> {
   return deps.identity.readAs(who, 'useConversations', async (tx) => {
