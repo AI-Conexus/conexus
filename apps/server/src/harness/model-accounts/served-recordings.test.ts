@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { z } from 'zod'
+import type { z } from 'zod'
 import { LEAK, RECORDINGS, Recording } from '../../platform/test-recordings.ts'
 import { AnthropicPage, GooglePage, OpenAiList } from './public.ts'
 

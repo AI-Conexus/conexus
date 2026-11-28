@@ -72,8 +72,9 @@ export function patch(hub: Hub, person: Person, url: string, body: object) {
 
 /** The queue's doors on a Hub of `hubWithLog`, its lines the log. */
 export function queueDeps(hub: Awaited<ReturnType<typeof hubWithLog>>): QueueDeps {
-  const log = (fields: Record<string, unknown>, message: string) =>
+  function log(fields: Record<string, unknown>, message: string) {
     hub.lines.push({ fields, message })
+  }
   return {
     database: hub.test.database,
     identity: hub.identity,

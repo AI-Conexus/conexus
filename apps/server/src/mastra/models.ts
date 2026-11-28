@@ -17,12 +17,12 @@ export const FOLLOW = 'conexus:follow'
 export const AUTO = 'conexus:auto'
 
 export type HubModels = {
-  defaultFor(owner: { resourceId: string; sessionId: string }): Promise<ModelId>
+  defaultFor(owner: { resource: string; session: string }): Promise<ModelId>
   resolve(
-    modelId: string,
-    call: { resourceId: string; requestContext: RequestContext },
+    asked: string,
+    call: { resource: string; requestContext: RequestContext },
   ): Promise<ModelWithRetries[]>
-  memoryFor(owner: { resourceId: string }): Promise<{ observer: string; reflector: string }>
+  memoryFor(owner: { resource: string }): Promise<{ observer: string; reflector: string }>
 }
 
 const Controller = z.object({ session: z.object({ modelId: z.string() }) })
@@ -62,14 +62,14 @@ export function hubModels(deps: QueueDeps): HubModels {
   }
 
   return {
-    defaultFor: async ({ resourceId }) =>
-      (await conversationStart(deps, ownerOf(resourceId), undefined)).model,
-    resolve: async (asked, { resourceId, requestContext }) => {
-      const owner = ownerOf(resourceId)
+    defaultFor: async ({ resource }) =>
+      (await conversationStart(deps, ownerOf(resource), undefined)).model,
+    resolve: async (asked, { resource, requestContext }) => {
+      const owner = ownerOf(resource)
       return accountModels(deps, owner, await concrete(owner, asked, requestContext))
     },
-    memoryFor: async ({ resourceId }) => {
-      const chosen = await memoryModelsFor(deps, ownerOf(resourceId))
+    memoryFor: async ({ resource }) => {
+      const chosen = await memoryModelsFor(deps, ownerOf(resource))
       return { observer: alias(chosen.observer), reflector: alias(chosen.reflector) }
     },
   }

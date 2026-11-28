@@ -10,8 +10,8 @@ import type { Credential } from '../../platform/seal.ts'
 import { accessOf, ENDS } from './access.ts'
 import type { AccountRow } from './accounts.ts'
 import { credentialOf, inOrder, usableInOrder } from './accounts.ts'
-import { refreshAnthropicTokens } from './claude/sign-in.ts'
 import { subscriptionModel } from './claude/models.ts'
+import { refreshAnthropicTokens } from './claude/sign-in.ts'
 import { callFailureOf } from './errors.ts'
 import { CodexTokens, codexModel } from './openai/models.ts'
 import { codexRenewal } from './openai/sign-in.ts'
@@ -89,7 +89,9 @@ async function markFailure(account: Account, error: unknown): Promise<void> {
 /** The provider's error, marked on the account and thrown again for `ModelWithRetries[]` to move on. */
 function marking(account: Account): LanguageModelMiddleware {
   async function failed(error: unknown): Promise<never> {
-    await markFailure(account, error).catch(() => undefined)
+    await markFailure(account, error).catch(() =>
+      account.deps.log.error({ accountId: account.row.id }, 'MODEL_ACCOUNT_MARK_FAILED'),
+    )
     throw error
   }
   return {

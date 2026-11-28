@@ -4,7 +4,6 @@
   ".github/workflows/ci.yml": 14,
   ".github/workflows/publish.yml": 4,
   ".github/workflows/rollback.yml": 1,
-  "apps/server/src/harness/model-accounts/google/calls.ts": 1,
   "apps/server/src/harness/routes/mastra-login.test.ts": 1,
   "apps/server/src/hub/access/principal.test.ts": 2,
   "apps/server/src/hub/apps/versions.ts": 3,

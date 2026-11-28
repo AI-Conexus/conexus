@@ -92,7 +92,9 @@ async function setup(t: TestContext, answer: (sent: Sent) => Reply) {
 test('accountModels recusa o que não dá conta, e nada chega ao provedor (T9)', async (t) => {
   const { deps, owner, anthropic, key, hub } = await setup(t, () => TEXT_B)
   const first = await key('A', KEY_A)
-  const refused = (model: string) => accountModels(deps, owner, ModelId.parse(model))
+  function refused(model: string) {
+    return accountModels(deps, owner, ModelId.parse(model))
+  }
   await assert.rejects(refused('anthropic/claude-sonnet-1'), { code: 'MODEL_UNKNOWN' })
   await assert.rejects(refused('openai/gpt-5.6-luna'), { code: 'MODEL_NO_ACCOUNT' })
   await hub.test.asOwner(

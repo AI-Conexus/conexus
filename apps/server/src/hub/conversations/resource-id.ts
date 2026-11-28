@@ -31,8 +31,8 @@ const RESOURCE = /^company:([^:]+)(?::project:([^:]+))?:person:([^:]+)$/
  * The inverse of `resourceIdOf`. A resource id is born on the server, so one that does not match is a
  * defect of the Hub, never a client's input.
  */
-export function ownerOf(resourceId: string): ConversationOwner {
-  const [, company, project, person] = RESOURCE.exec(resourceId) ?? []
+export function ownerOf(resource: string): ConversationOwner {
+  const [, company, project, person] = RESOURCE.exec(resource) ?? []
   const owner = z
     .object({
       companyId: CompanyId,
