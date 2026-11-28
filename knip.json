@@ -5,7 +5,6 @@
       "project": ["scripts/**/*.ts", "tests/e2e/**/*.ts"],
       "ignoreBinaries": ["openssl"],
       "ignoreDependencies": [
-        "jscpd",
         "agent-browser",
         "@mastra/core",
         "@mastra/memory",

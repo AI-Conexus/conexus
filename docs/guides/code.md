@@ -78,8 +78,7 @@ Owners next door: [architecture](../architecture.md) for concepts and compositio
   behavior; consumers derive it rather than inferring it from timing, text or a stream ending. A value a script
   produces and the Hub reads, such as the template's name, is built by the Hub's own rule, imported.
   A run's result comes from server settlement. Failure: two role maps diverge between server and
-  screen, or a second state map contradicts the library's persisted state. A change **must** add
-  no jscpd clone with a side in its changed lines. [review; `npm run quality`]
+  screen, or a second state map contradicts the library's persisted state. [review]
 
 ## 5. Boundaries and the contract
 

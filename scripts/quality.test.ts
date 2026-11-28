@@ -39,20 +39,6 @@ function nested(name: string, depth: number): string {
   ].join('\n')
 }
 
-function clone(name: string): string {
-  const lines = Array.from(
-    { length: 12 },
-    (_, i) => `  const value${i} = input.field${i} * ${i + 3} + offset${i}`,
-  )
-  return [
-    `export function ${name}(input: Record<string, number>, offset: number): number {`,
-    ...lines,
-    '  return value0',
-    '}',
-    '',
-  ].join('\n')
-}
-
 function quality(
   before: Record<string, string>,
   after: Record<string, string>,
@@ -99,18 +85,6 @@ test('ignora uma função acima de 15 que a mudança não toca', () => {
     { [FILE]: nested('h', 6) },
     { [FILE]: `${nested('h', 6)}export const b = 2\n` },
   )
-  assert.equal(run.status, 0, run.stderr)
-})
-
-test('recusa um clone novo com um lado nas linhas mudadas', () => {
-  const run = quality({ [FILE]: clone('one') }, { 'apps/web/src/b.ts': clone('two') })
-  assert.equal(run.status, 1)
-  assert.match(run.stderr, /^quality: new clone: apps\/web\/src\/.\.ts:/m)
-})
-
-test('não conta como novo um clone que já existia', () => {
-  const both = { [FILE]: clone('one'), 'apps/web/src/b.ts': clone('two') }
-  const run = quality(both, { 'apps/web/src/b.ts': `${clone('two')}export const c = 3\n` })
   assert.equal(run.status, 0, run.stderr)
 })
 

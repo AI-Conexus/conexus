@@ -19,8 +19,7 @@ changes, reread the line it names.
   `wrangler/wrangler-dist/cli.js` itself, turns 128 plus a signal from `npm run` into a red step,
   and refuses uncommitted work before `--changed`.
 - **Why.** [Delivery L29](../guides/delivery.md): a step the machine's memory guard ended must be
-  red, and the check reads the commit to be pushed. `jscpd/run-jscpd.js:71` raises the signal again
-  and needs nothing. `quality --fast` also starts Biome through the launcher
+  red, and the check reads the commit to be pushed. `quality --fast` also starts Biome through the launcher
   (`scripts/quality-complexity.ts:101`) and reads no status, which would be 0: a killed Biome leaves
   no report, so reading it at line 105 fails the step, as an ordinary exit that does not run again.
   The planted cases in `scripts/check-local-steps.test.ts` cover the killed step. CI's `lint` and
