@@ -5,9 +5,9 @@ Rule: [delivery](../guides/delivery.md) L19. The reviewer is an agent that built
 ## Measure
 
 1. List the last 10 completed `main` runs of `ci.yml` with `gh run list --workflow ci.yml --branch main --status completed`. Skip the cancelled ones: the concurrency rule cancels a run that a newer push overtakes. Skip the runs whose summary says `Run: code=false` too: a push of documents only skips the suites, so no shard ran.
-2. For each run, read the "Jobs contra o orçamento" table of its summary: the minutes each job used against its `timeout-minutes`. Take the largest `server` shard (the job, not only the test step) and the sum of the `npm test` step of all the shards (their count is the `server-plan` job's, from the recorded seconds).
+2. For each run, open its page: GitHub shows the time of every job and step. Take the largest `server` shard (the job, not only the test step) and the sum of the `npm test` step of all the shards (their count is the `strategy.job-total` of the matrix).
 3. Take the median of each over the 10 runs. Put them beside the medians of the last review; the first review compares with the numbers the "Saúde do CI" line of `docs/approvals/saude-do-ci.md` records.
-4. A median above 70% of a job's limit already shows as `::warning::` in every run (the job `ci`), and above 85% in the three latest runs opens the issue "CI acima do orçamento" (`.github/workflows/ci-budget.yml`).
+4. A job whose median passes 70% of its `timeout-minutes` is the first suspect. The limit is the job's own `timeout-minutes` in `.github/workflows/ci.yml`.
 
 5. Measure the runs the second round saved: the runs of that window whose suites ended green only on the second round, over all the runs that ran suites. Each flaky record is an open issue with the label `flaky` (`scripts/flaky-issues.ts`), one link to a run in its body or comments; count the distinct runs, not the issues. The goal is below 2%. On 2026-11-14 to 16 it was 26 of 218 runs, 12%, with 15 `flaky` issues open and none closed; five tests were 19 of the 28 occurrences. Set the figure beside the last review's.
 
@@ -25,4 +25,4 @@ Rule: [delivery](../guides/delivery.md) L19. The reviewer is an agent that built
 
 ## Report
 
-One report to firstmate, outside the repository: the medians against the last review, each jump with its cause and its measured gain, and the fixes in two lists, root now and bridge with a date. Close the issue "CI acima do orçamento" when the median of the largest shard is back under 85%.
+One report to firstmate, outside the repository: the medians against the last review, each jump with its cause and its measured gain, and the fixes in two lists, root now and bridge with a date. Say whether the median of the largest shard is back under 85% of its limit.

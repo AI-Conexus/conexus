@@ -1,6 +1,5 @@
 {
   ".github/actions/test-database/action.yml": 1,
-  ".github/workflows/ci-budget.yml": 1,
   ".github/workflows/ci.yml": 14,
   ".github/workflows/publish.yml": 4,
   ".github/workflows/rollback.yml": 1,
