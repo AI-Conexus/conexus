@@ -21,7 +21,7 @@ const Agent = z.enum(['builder'])
 
 type Deps = {
   database: Database
-  identity: Pick<IdentityPorts, 'admitMember'>
+  identity: Pick<IdentityPorts, 'commandAs'>
   threads: ConversationThreads
 }
 
@@ -77,36 +77,37 @@ async function replayOf(tx: CommandTx, person: Person, input: Opening) {
 
 async function open(deps: Deps, person: Person, input: Opening) {
   const { companyId, projectId } = input
-  return deps.database.command(scopeOf(person, companyId), async (tx) => {
-    await deps.identity.admitMember({
-      tx,
-      personId: person.id,
-      companyId,
-      action: 'useConversations',
-    })
-    if (
-      projectId === undefined ||
-      (await liveProjectOf(tx, { companyId, projectId })) === undefined
-    )
-      throw new Failure('NOT_FOUND', { details: { reason: 'NO_PROJECT' } })
-    await transactionLock(tx, `conexus.conversation:${companyId}:${person.id}:${input.attemptKey}`)
-    const replay = await replayOf(tx, person, input)
-    if (replay !== undefined) return { conversation: ownedOf(replay), created: false }
-    const [row] = await tx
-      .insert(conversation)
-      .values({
-        id: randomUUID(),
-        companyId,
-        projectId,
-        personId: person.id,
-        agent: input.agent,
-        attemptKey: input.attemptKey,
-        createdAt: sql`statement_timestamp()`,
-      })
-      .returning(COLUMNS)
-    if (row === undefined) throw new Failure('INTERNAL_UNEXPECTED')
-    return { conversation: ownedOf(row), created: true }
-  })
+  return deps.identity.commandAs(
+    { personId: person.id, companyId },
+    'useConversations',
+    async (tx) => {
+      if (
+        projectId === undefined ||
+        (await liveProjectOf(tx, { companyId, projectId })) === undefined
+      )
+        throw new Failure('NOT_FOUND', { details: { reason: 'NO_PROJECT' } })
+      await transactionLock(
+        tx,
+        `conexus.conversation:${companyId}:${person.id}:${input.attemptKey}`,
+      )
+      const replay = await replayOf(tx, person, input)
+      if (replay !== undefined) return { conversation: ownedOf(replay), created: false }
+      const [row] = await tx
+        .insert(conversation)
+        .values({
+          id: randomUUID(),
+          companyId,
+          projectId,
+          personId: person.id,
+          agent: input.agent,
+          attemptKey: input.attemptKey,
+          createdAt: sql`statement_timestamp()`,
+        })
+        .returning(COLUMNS)
+      if (row === undefined) throw new Failure('INTERNAL_UNEXPECTED')
+      return { conversation: ownedOf(row), created: true }
+    },
+  )
 }
 
 async function find(
