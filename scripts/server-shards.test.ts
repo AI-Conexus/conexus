@@ -103,9 +103,9 @@ test('o tempo limite do job server em ci.yml é o que a contagem de fatias supõ
 })
 
 test('a matriz do job server em ci.yml tem ao menos as fatias que o registro pede', () => {
-  const workflow = parse(
+  const workflow: { jobs: { server: { strategy: { matrix: { shard: number[] } } } } } = parse(
     readFileSync(join(import.meta.dirname, '../.github/workflows/ci.yml'), 'utf8'),
-  ) as { jobs: { server: { strategy: { matrix: { shard: number[] } } } } }
+  )
   const record: Record<string, number> = JSON.parse(
     readFileSync(join(import.meta.dirname, 'server-test-seconds.json'), 'utf8'),
   )
