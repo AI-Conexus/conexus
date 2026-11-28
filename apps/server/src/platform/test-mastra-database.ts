@@ -40,7 +40,7 @@ export const TEST_IDLE_MS = 250
 /** A test pool's timings: production's read deadline, a short idle time; a test of the deadline passes its own. */
 export const TEST_POOL_TIMINGS = { ...POOL_TIMINGS, idleTimeoutMillis: TEST_IDLE_MS }
 
-const QUIET = { info: () => undefined, error: () => undefined }
+export const QUIET = { info: () => undefined, error: () => undefined }
 
 /** The pool of Mastra's login a test Hub converses through, ended with the test. */
 export function testMastraPool(
