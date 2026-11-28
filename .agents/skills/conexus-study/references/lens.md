@@ -26,4 +26,4 @@ Search the same folders for each. Record file and line, and whether the system s
 5. A disabled test: `.skip`, `.todo`, `skip: true`.
 
 A case the system still needs stays, with the reason written. A case the recommendation makes
-unnecessary goes on the list of what `main` deletes (step 6).
+unnecessary goes on the recommendation's list of what `main` deletes.
