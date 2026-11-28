@@ -79,10 +79,7 @@ export async function createHub(
   return app
 }
 
-function hubRoutes(
-  app: FastifyInstance,
-  deps: Parameters<typeof createHub>[1],
-): void {
+function hubRoutes(app: FastifyInstance, deps: Parameters<typeof createHub>[1]): void {
   registerHealth(app)
   serve(app, getStatus, async () => answer(await deps.status.read()))
   deps.identity.routes(app, {

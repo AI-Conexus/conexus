@@ -99,7 +99,8 @@ export function installAccess(
     if (navigation) checkNavigation(request)
     else checkSite(request)
     if (request.method !== 'GET') checkWrite(request, deps.publicOrigin)
-    if (clientAddress && !request.headers[CLIENT_ADDRESS_HEADER]) throw new Failure('REQUEST_MALFORMED')
+    if (clientAddress && !request.headers[CLIENT_ADDRESS_HEADER])
+      throw new Failure('REQUEST_MALFORMED')
     if (session === 'none') return
     const read = await deps.readSession({ headers: headersOf(request) })
     if (read.kind === 'SIGNED_OUT') {

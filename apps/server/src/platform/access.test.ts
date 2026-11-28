@@ -93,7 +93,11 @@ const NAVIGATIONS: [string, Record<string, string>, number | string][] = [
 for (const [name, headers, expected] of NAVIGATIONS) {
   test(`passagem: só uma navegação de documento; ${name}: ${expected}`, async () => {
     let handled = false
-    const route = { method: 'GET', url: '/apps/open', config: { session: 'optional', navigation: true } } as const
+    const route = {
+      method: 'GET',
+      url: '/apps/open',
+      config: { session: 'optional', navigation: true },
+    } as const
     const app = await start(route, () => {
       handled = true
     })
@@ -127,7 +131,11 @@ const WRITE = {
 } as const
 
 test('entrada: a escrita da página do Hub, em JSON e com o endereço do cliente, passa', async () => {
-  const app = await start({ method: 'PUT', url: '/api/entry', config: { session: 'none', clientAddress: true } })
+  const app = await start({
+    method: 'PUT',
+    url: '/api/entry',
+    config: { session: 'none', clientAddress: true },
+  })
   const response = await app.inject(WRITE)
   assert.equal(response.statusCode, 200)
 })
@@ -167,7 +175,11 @@ for (const [name, access, site, expected] of READS_BY_SITE) {
     let handled = false
     const url = access === 'page' ? '/login' : '/api/read'
     const config: FastifyContextConfig = { session: access === 'session' ? 'required' : 'none' }
-    const app = await start({ method: 'GET', url, config }, () => (handled = true), access === 'page')
+    const app = await start(
+      { method: 'GET', url, config },
+      () => (handled = true),
+      access === 'page',
+    )
     const response = await app.inject({ method: 'GET', url, headers: { 'sec-fetch-site': site } })
     if (typeof expected === 'number') {
       assert.equal(response.statusCode, expected)

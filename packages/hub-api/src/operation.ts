@@ -5,7 +5,6 @@ import type { FailureCode } from './failures.ts'
 export const ATTEMPT_KEY_HEADER = 'Idempotency-Key'
 export const AttemptKey = z.uuid()
 
-
 export type Operation = {
   id: string
   summary: string
