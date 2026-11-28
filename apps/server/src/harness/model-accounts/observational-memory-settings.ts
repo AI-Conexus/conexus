@@ -1,6 +1,5 @@
 import type {
   CompanyId,
-  ModelAccountId,
   ModelId,
   ObservationalMemoryRole,
   Person,
@@ -63,12 +62,11 @@ export async function memoryModelsFor(
 ): Promise<MemoryModels> {
   try {
     return await deps.identity.readAs(owner, 'useConversations', async (tx) => {
-      const who = { ...owner, tried: new Set<ModelAccountId>() }
       const chosen = await rowOf(tx, owner.companyId)
       // Automatic is checked per call, against the cheap model of the conversation's provider.
       async function usable(choice: MemoryChoice) {
         if (choice === null || choice === 'auto') return choice
-        return isChoosable(choice) && (await hasAccount(tx, who, choice)) ? choice : null
+        return isChoosable(choice) && (await hasAccount(tx, owner, choice)) ? choice : null
       }
       return { observer: await usable(chosen.observer), reflector: await usable(chosen.reflector) }
     })
@@ -96,11 +94,7 @@ async function setModel(
   await deps.identity.commandAs(whoOf(input), 'manageModelAccounts', async (tx) => {
     if (body.model !== null && body.model !== 'auto') {
       if (!isChoosable(body.model)) throw new Failure('MODEL_UNKNOWN')
-      const who = {
-        companyId: params.companyId,
-        personId: person.id,
-        tried: new Set<ModelAccountId>(),
-      }
+      const who = { companyId: params.companyId, personId: person.id }
       if (!(await hasAccount(tx, who, body.model))) throw new Failure('MODEL_NO_ACCOUNT')
     }
     await tx

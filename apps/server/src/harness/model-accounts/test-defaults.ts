@@ -15,6 +15,7 @@ import {
 import { plantAnthropic } from '../../platform/test-anthropic.ts'
 import { TEST_ORIGIN } from '../../platform/test-database.ts'
 import { listKeyProviders } from './providers.ts'
+import type { QueueDeps } from './queue.ts'
 
 /** A Groq chat model the installed registry lists and has not retired, read from it. */
 export const GROQ_MODEL = (() => {
@@ -67,4 +68,16 @@ export function patch(hub: Hub, person: Person, url: string, body: object) {
     headers: { origin: TEST_ORIGIN, cookie: person.cookie, 'content-type': 'application/json' },
     payload: JSON.stringify(body),
   })
+}
+
+/** The queue's doors on a Hub of `hubWithLog`, its lines the log. */
+export function queueDeps(hub: Awaited<ReturnType<typeof hubWithLog>>): QueueDeps {
+  const log = (fields: Record<string, unknown>, message: string) =>
+    hub.lines.push({ fields, message })
+  return {
+    database: hub.test.database,
+    identity: hub.identity,
+    sealKeys: hub.config.sealKeys,
+    log: { info: log, error: log },
+  }
 }

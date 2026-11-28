@@ -1,4 +1,4 @@
-import type { ConversationStart, ModelAccountId, ModelId } from '@conexus/hub-api'
+import type { ConversationStart, ModelId } from '@conexus/hub-api'
 import { ModelDefault } from '@conexus/hub-api'
 import { and, eq } from 'drizzle-orm'
 import type { ReadTx } from '../../platform/database.ts'
@@ -103,14 +103,13 @@ export async function conversationStart(
   asked: ModelId | undefined,
 ): Promise<ModelDefault> {
   return deps.identity.readAs(who, 'useConversations', async (tx) => {
-    const asker = { ...who, tried: new Set<ModelAccountId>() }
     if (asked === undefined) {
       const { start } = await startsOf(tx, who)
       if (start === null) throw new Failure('MODEL_NO_ACCOUNT')
       return { model: start.model, effort: start.effort }
     }
     if (!isChoosable(asked)) throw new Failure('MODEL_UNKNOWN')
-    if (!(await hasAccount(tx, asker, asked))) throw new Failure('MODEL_NO_ACCOUNT')
+    if (!(await hasAccount(tx, who, asked))) throw new Failure('MODEL_NO_ACCOUNT')
     const saved = await savedDefaults(tx, who)
     const kept = [saved.mine, saved.company].find((each) => each?.model === asked)
     return { model: asked, effort: effortFor(asked, kept?.effort ?? 'off') }

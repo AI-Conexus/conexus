@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
-import { CompanyId, ModelId } from '@conexus/hub-api'
+import { CompanyId, ModelId, PersonId } from '@conexus/hub-api'
 import { Agent } from '@mastra/core/agent'
 import { RequestContext } from '@mastra/core/request-context'
 import { ANA_OWNER, hubWithLog, personOn, plantCompany, post } from '../../hub/identity/test-hub.ts'
@@ -34,7 +34,7 @@ async function setup(t: TestContext, answer: (sent: Sent) => Reply) {
     sealKeys: hub.config.sealKeys,
     log,
   }
-  const owner = { companyId, personId: ana.id }
+  const owner = { companyId, personId: PersonId.parse(ana.id) }
   async function key(label: string, secret: string) {
     const linked = await post(hub, ana, accounts, {
       owner: 'company',
