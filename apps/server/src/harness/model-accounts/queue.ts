@@ -36,7 +36,7 @@ export function providerName(provider: string): string {
 
 export type Asker = { companyId: CompanyId; personId: PersonId }
 
-async function providerRows(tx: ReadTx, asker: Asker, model: ModelId) {
+export async function providerRows(tx: ReadTx, asker: Asker, model: ModelId) {
   const rows = await tx
     .select(columns)
     .from(modelAccount)
