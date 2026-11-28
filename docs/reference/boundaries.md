@@ -624,16 +624,20 @@ changes, reread the line it names.
 - **Library line.** `fastify/types/type-provider.d.ts:9-13` and `:69-77`. A type provider types a
   request's parts from the route's schema, and `setValidatorCompiler` and `setSerializerCompiler`
   (`fastify/fastify.js:727`, `:740`) let a Zod schema validate the body and serialize the reply.
-- **Hand-made piece.** `serve` and `partsOf` in `apps/server/src/platform/http.ts`. `partsOf` parses
-  the path parameters first and refuses them with `NOT_FOUND`, then the `Idempotency-Key`, the query
-  and the body, each refused with `REQUEST_MALFORMED`; `serve` parses the reply with `success.body`
-  before it sends it, and sets the reply's cookies from the handler's `Answer`.
+- **Hand-made piece.** `serve` in `apps/server/src/platform/http.ts` and `routeOf` in
+  `apps/server/src/platform/operation-route.ts`. `routeOf` builds the route's Fastify `schema` from
+  the operation (path parameters, query, body, the `Idempotency-Key` header and a reply per status)
+  and `fastify-type-provider-zod` 7.0.0 validates it: `baseServer` sets its `validatorCompiler` and
+  `serializerCompiler`. Fastify reads the path parameters first and the route's `errorHandler`
+  answers them with `NOT_FOUND`; the header, query and body fail as `REQUEST_MALFORMED` through
+  `failureOf`, and a reply the schema refuses is a `ResponseSerializationError`, answered as
+  `INTERNAL_UNEXPECTED`. `serve` sets the reply's cookies from the handler's `Answer`.
 - **Why.** [Code C31 and C14](../guides/code.md). Through the generic `serve`, the provider types
   the body as `unknown`, and it has nothing for the `person` of the `session` access kind, the
-  `Headers` or the cookies of an `Answer`. The compilers would replace only `bodyOf` and the reply's
-  parse, at about the same number of lines. The tests "corpo fora do esquema" and "o corpo lido pelo
-  esquema da operação volta" in `http.test.ts` cover it, and "fora: o membro" in `companies.test.ts`
-  covers a malformed path parameter answering `NOT_FOUND`.
+  `Headers` or the cookies of an `Answer`; the types of the handler's input stay `serve`'s. The
+  tests "corpo fora do esquema" and "o corpo lido pelo esquema da operação volta" in `http.test.ts`
+  cover it, and "fora: o membro" in `companies.test.ts` covers a malformed path parameter
+  answering `NOT_FOUND`.
 
 ### A write's signal follows the reply, not the request
 
@@ -871,37 +875,35 @@ changes, reread the line it names.
 
 ### The OpenAPI document, emitted from the operations
 
-- **Library line.** `z.toJSONSchema(schema, { io })` converts one schema and throws on one it cannot
-  express. Two packages build whole documents. Both were read from the npm registry, not installed:
-  `zod-openapi` 6.0.2 (`createDocument`, peer `zod ^4.0.0`), whose `requestParams` expands a
-  `z.object` into path, query and header parameters; and `@asteasolutions/zod-to-openapi` 9.1.0
-  (`OpenApiGeneratorV31` over a `registerPath` registry, peer `zod ^4.0.0`, with `openapi3-ts` as a
-  dependency).
+- **Library line.** `@fastify/swagger` 9.9.5 reads the `schema` of every route (`app.swagger()`)
+  and `fastify-type-provider-zod` 7.0.0 converts the Zod schemas (`jsonSchemaTransform`,
+  `jsonSchemaTransformObject`; peers `fastify ^5.5.0`, `zod >=4.1.5`).
 - **Hand-made piece.** `defineOperation` in `packages/hub-api/src/operation.ts` and
   `scripts/emit-openapi.ts`. `defineOperation` marks an operation with the `DECLARED` symbol; the
-  emitter emits only the exports `isDeclaredOperation` accepts, and `serve` in
-  `apps/server/src/platform/http.ts` takes only a `DeclaredOperation`. The mark opts an operation
-  in; it does not register it: a declared operation passed to `serve` but not exported by
-  `@conexus/hub-api` answers and is not in the document. The emitter maps each declared operation to
-  a path item: `operationId`, `security` from the operation's access (the `cookieSession` apiKey
-  scheme for `session`, `security: []` for every other access), parameters, the `Idempotency-Key`
-  header of an attempt-keyed write, the request body, the success, and the failures grouped by their
-  status in the failure table, with one `Problem` component. The failures are the operation's own
-  and the platform's (`failuresOf` in `packages/hub-api/src/operation.ts`: origin, malformed
-  request, media type, size and unexpected error, for every operation). It stops with the
-  operation's id and exit code 1 on a schema `z.toJSONSchema` cannot express (a planted `z.date()`
-  in `emit-openapi.test.ts`); a transform under `io: 'input'` converts without error and is not
-  refused. It does not emit `bodyLimit`: OpenAPI 3.1 has no field for it.
+  emitter registers only the exports `isDeclaredOperation` accepts, each through `routeOf` (the
+  same route `serve` registers) on a Fastify with no handlers, and prints `app.swagger()`. The mark
+  opts an operation in; it does not register it: a declared operation passed to `serve` but not
+  exported by `@conexus/hub-api` answers and is not in the document. The route's `schema` carries the
+  `operationId`, the `security` from the operation's access (the `cookieSession` apiKey scheme for
+  `session`, `security: []` for every other access), the parameters, the request body, the success
+  and the failures grouped by their status in the failure table, with one `Problem` component. A
+  reply with no body is added by the emitter, since Fastify has no schema to check for it. The failures are the operation's
+  own and the platform's (`failuresOf` in `packages/hub-api/src/operation.ts`: origin, malformed
+  request, media type, size and unexpected error, for every operation). The plugin turns a schema
+  with no JSON form into `{}`; the emitter passes `unrepresentable: 'throw'` and stops with the
+  operation's id and exit code 1 (a planted `z.date()` in `emit-openapi.test.ts`); a transform
+  under `io: 'input'` converts without error and is not refused. It does not emit `bodyLimit`:
+  OpenAPI 3.1 has no field for it. The document names the header `idempotency-key`: Fastify lowers
+  header names, and HTTP header names are case-insensitive.
 - **Why.** [Code C28 and C29](../guides/code.md): the document is read from the one declaration of
-  each operation. Either package would still need the mapping from our `Operation` to its path
-  object, the failure grouping, the header and the `Problem` component. It would remove only
-  `schema` and `parameters`, a small part of the file, for one more dependency. The tests in
-  `scripts/emit-openapi.test.ts` (one `operationId` per declared operation, an export of the same
-  shape that did not pass through `defineOperation`, the `security` of each access, the refused
-  schema) and `apps/server/src/openapi-contract.test.ts` (a real Hub's success, 401, 403, 413, 415
-  and 400 matched to the document's status and media type) cover it, and `npm run typecheck` fails
-  on `apps/server/src/platform/http.check.ts` when `serve` takes an operation `defineOperation` did
-  not declare. Revalidate by 2027-04-16, the only date, or when the Operation type gains a field.
+  each operation, through the route that validates it, so the document and the validation cannot
+  drift. The tests in `scripts/emit-openapi.test.ts` (one `operationId` per declared operation, an
+  export of the same shape that did not pass through `defineOperation`, the `security` of each
+  access, the refused schema) and `apps/server/src/openapi-contract.test.ts` (a real Hub's success,
+  401, 403, 413, 415 and 400 matched to the document's status and media type) cover it, and
+  `npm run typecheck` fails on `apps/server/src/platform/http.check.ts` when `serve` takes an
+  operation `defineOperation` did not declare. Revalidate by 2027-04-16, the only date, or when the
+  Operation type gains a field.
 
 ## @neon/sdk 7.3.0
 
