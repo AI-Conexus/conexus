@@ -6,7 +6,7 @@ import { isChoosable } from './providers.ts'
 /**
  * The cheap models for the Observer and Reflector where Mastra's own pick is not the one to use:
  * Anthropic's Haiku the picker lists, where Mastra's (`claude-haiku-4-5`) is the previous one, and
- * Google's `gemini-3.5-flash-lite`, which both Google paths serve and the picker lists, where
+ * Google's `gemini-3.5-flash-lite`, which Google serves and the picker lists, where
  * Mastra's `gemini-2.5-flash` is retired (`@mastra/memory` 1.41.3 `dist/src-C6oJP8WI.js:24170`) and
  * would fall to the conversation's model. Every other provider keeps Mastra's pick, as Mastra Code
  * does (`packs.ts:338-353`).

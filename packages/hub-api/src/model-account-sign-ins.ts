@@ -16,7 +16,6 @@ const OfSignIn = InCompany.extend({ signInId: SignInId })
 /** How each sign-in kind comes back: a pasted code, or a code typed on the vendor's page. One owner. */
 export const SIGN_IN_ENTRY = {
   claude_subscription: 'paste',
-  google_cliproxy: 'paste',
   openai_codex: 'device',
 } as const satisfies Record<SignInKind, 'paste' | 'device'>
 
@@ -74,8 +73,6 @@ export const startModelAccountSignIn = defineOperation({
     'MODEL_ACCOUNT_KIND_OFF',
     'MODEL_ACCOUNT_REFUSED',
     'MODEL_ACCOUNT_UNAVAILABLE',
-    'CLIPROXY_BINARY_REFUSED',
-    'CLIPROXY_UNAVAILABLE',
   ],
 })
 
@@ -96,7 +93,6 @@ export const completeModelAccountSignIn = defineOperation({
     'MODEL_ACCOUNT_SIGN_IN_EXPIRED',
     'MODEL_ACCOUNT_SIGN_IN_WRONG_ENTRY',
     'MODEL_ACCOUNT_UNAVAILABLE',
-    'CLIPROXY_UNAVAILABLE',
   ],
 })
 

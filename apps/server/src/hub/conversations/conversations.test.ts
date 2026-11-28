@@ -15,7 +15,7 @@ import {
   plantCompany,
 } from '../identity/test-hub.ts'
 import type { ConversationThreads } from './public.ts'
-import { createConversations, resourceIdOf } from './public.ts'
+import { createConversations, ownerOf, resourceIdOf } from './public.ts'
 
 type Forgotten = Parameters<ConversationThreads['forget']>[0]
 
@@ -215,7 +215,7 @@ test('list traz as mais novas primeiro, só do Projeto e do agente pedidos', asy
   )
 })
 
-test('resourceIdOf tem duas formas, com e sem Projeto', () => {
+test('resourceIdOf tem duas formas, com e sem Projeto, e ownerOf lê as duas de volta', () => {
   const companyId = CompanyId.parse('c'.repeat(32))
   const personId = PersonId.parse('p1')
   const projectId = ProjectId.parse('j'.repeat(32))
@@ -227,4 +227,16 @@ test('resourceIdOf tem duas formas, com e sem Projeto', () => {
     resourceIdOf({ companyId, projectId, personId }),
     `company:${companyId}:project:${projectId}:person:p1`,
   )
+  for (const owner of [
+    { companyId, projectId: null, personId },
+    { companyId, projectId, personId },
+  ])
+    assert.deepEqual(ownerOf(resourceIdOf(owner)), owner)
+  for (const wrong of [
+    'company:x',
+    `company:${companyId}`,
+    `company:${companyId}:person:`,
+    `company:c:person:p1`,
+  ])
+    assert.throws(() => ownerOf(wrong), { code: 'INTERNAL_UNEXPECTED' }, wrong)
 })

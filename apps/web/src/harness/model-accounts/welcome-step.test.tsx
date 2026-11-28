@@ -83,18 +83,3 @@ test('Passo 2, assinatura Claude: o código troca por uma conta ligada e aparece
   expect(await screen.findByText('Time 2 · Assinatura Claude · ligada')).toBeTruthy()
   expect(await screen.findByRole('link', { name: 'Continuar' })).toBeTruthy()
 })
-
-test('Passo 2, assinatura Google: o campo pede o endereço de retorno inteiro', async () => {
-  open(['claude_subscription', 'google_cliproxy'])
-  await openPanel()
-  fireEvent.click(screen.getByRole('button', { name: 'Entrar com assinatura' }))
-  await choose(await screen.findByLabelText('Tipo de assinatura'), 'Google')
-  fireEvent.change(screen.getByLabelText('Nome da conta'), { target: { value: 'Time G' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Gerar endereço de entrada' }))
-  fireEvent.change(await screen.findByLabelText('Endereço de retorno do Google'), {
-    target: { value: 'http://localhost:51121/oauth-callback?state=abc&code=xyz' },
-  })
-  fireEvent.click(screen.getByRole('button', { name: 'Entrar' }))
-  expect(await screen.findByText('Time G · Google · ligada')).toBeTruthy()
-  expect(await screen.findByRole('link', { name: 'Continuar' })).toBeTruthy()
-})

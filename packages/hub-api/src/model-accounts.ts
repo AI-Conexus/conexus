@@ -17,12 +17,7 @@ export const Owner = z.enum(['company', 'me'])
 export type Owner = z.infer<typeof Owner>
 
 /** The kinds of account, as a tuple the Builder's table columns read too. */
-export const ACCOUNT_KINDS = [
-  'api_key',
-  'claude_subscription',
-  'google_cliproxy',
-  'openai_codex',
-] as const
+export const ACCOUNT_KINDS = ['api_key', 'claude_subscription', 'openai_codex'] as const
 export const AccountKind = z.enum(ACCOUNT_KINDS)
 export type AccountKind = z.infer<typeof AccountKind>
 

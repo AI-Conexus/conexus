@@ -8,8 +8,7 @@ import type { FailureLog } from '../../platform/failure.ts'
 import { Failure, logFailure } from '../../platform/failure.ts'
 import type { SealKeys } from '../../platform/seal.ts'
 import { AccountRow, columns, credentialOf } from './accounts.ts'
-import type { GoogleCalls } from './google/port.ts'
-import { isChoosable, isListed } from './providers.ts'
+import { isChoosable } from './providers.ts'
 import { modelAccount } from './tables.ts'
 
 // The models each provider says a credential can call, read when the credential changes (card
@@ -69,21 +68,7 @@ export type ListRequest = {
 }
 
 /** The provider's list as one request for its first page, or none for a kind with no reader here. */
-export function listRequest(
-  target: ServedTarget,
-  secret: string,
-  via?: string,
-): ListRequest | undefined {
-  if (target.kind === 'google_cliproxy') {
-    // CLIProxyAPI lists the names it calls the models by, which are not always the registry's
-    // (`servesModel`).
-    if (via === undefined) return undefined
-    return {
-      reader: 'openai',
-      url: new URL(`${via}/models`),
-      headers: new Headers({ authorization: `Bearer ${secret}` }),
-    }
-  }
+export function listRequest(target: ServedTarget, secret: string): ListRequest | undefined {
   if (target.kind !== 'api_key') return undefined
   switch (target.provider) {
     case 'anthropic':
@@ -140,49 +125,30 @@ async function googleList(first: URL, headers: Headers): Promise<string[]> {
 
 /** Whether a list of this kind of account can be read here. */
 function hasReader(target: ServedTarget): boolean {
-  return listRequest(target, '', 'http://127.0.0.1') !== undefined
+  return listRequest(target, '') !== undefined
 }
 
 /**
  * The model ids the provider lists for this credential, or none when the kind has no reader here.
- * `secret` is the API key; for a Google sign-in it is the key of the CLIProxyAPI process at `via`. A failed read throws.
+ * `secret` is the API key. A failed read throws.
  */
-async function readServed(
-  target: ServedTarget,
-  secret: string,
-  via?: string,
-): Promise<string[] | undefined> {
-  const request = listRequest(target, secret, via)
+async function readServed(target: ServedTarget, secret: string): Promise<string[] | undefined> {
+  const request = listRequest(target, secret)
   if (request === undefined) return undefined
   const { reader, url, headers } = request
   if (reader === 'anthropic') return anthropicList(url, headers)
   if (reader === 'google') return googleList(url, headers)
-  if (target.kind === 'google_cliproxy') return cliProxyList(url, headers)
   return (await getJson(url, headers, OpenAiList)).data.map((one) => one.id)
 }
 
 /**
- * CLIProxyAPI answers its list empty until it has fetched the login's models from Google (v8.0.33),
- * which the process's start waits for (`launch`): an empty list is one not loaded, never kept.
- */
-async function cliProxyList(url: URL, headers: Headers): Promise<string[]> {
-  const ids = (await getJson(url, headers, OpenAiList)).data.map((one) => one.id)
-  if (ids.length === 0) {
-    throw new Failure('MODEL_ACCOUNT_UNAVAILABLE', { details: { reason: 'LIST_EMPTY' } })
-  }
-  return ids
-}
-
-/**
  * Whether the account serves the model, under the name the account calls it by: one of the ids its
- * list holds once read, among the registry's chat models, or for a Google sign-in, among the Google
- * chat models CLIProxy names its own way (`gemini-3.8-flash-high`). An account never read serves
- * what the registry offers.
+ * list holds once read, among the registry's chat models. An account never read serves what the
+ * registry offers.
  */
 export function servesModel(row: Pick<AccountRow, 'kind' | 'served'>, model: ModelId): boolean {
-  if (row.served === null) return isListed(model)
-  const offered = row.kind === 'google_cliproxy' ? isChoosable(model) : isListed(model)
-  return offered && row.served.includes(parseModelString(model).modelId)
+  if (row.served === null) return isChoosable(model)
+  return isChoosable(model) && row.served.includes(parseModelString(model).modelId)
 }
 
 type Keeping = {
@@ -200,10 +166,9 @@ export async function keepServed(
   scope: Scope,
   account: ServedTarget & { id: AccountRow['id']; companyId: CompanyId },
   secret: string,
-  via?: string,
 ): Promise<void> {
   try {
-    const ids = await readServed(account, secret, via)
+    const ids = await readServed(account, secret)
     if (ids === undefined) return
     await deps.database.command(scope, (tx) =>
       tx
@@ -226,7 +191,6 @@ export async function keepServed(
 export type ReadingDeps = {
   database: Database
   sealKeys: SealKeys
-  googleCalls: GoogleCalls
   log: FailureLog
 }
 
@@ -253,19 +217,6 @@ async function readThrowing(
   if (found === undefined || !hasReader(found.account)) return
   const { account, credential } = found
   const target = { id: account.id, kind: account.kind, provider: account.provider, companyId }
-  if (account.kind === 'google_cliproxy') {
-    const { url, apiKey, hold } = await deps.googleCalls(
-      { ...account, companyId, credential },
-      scope,
-    )
-    const release = hold()
-    try {
-      await keepServed(deps, scope, target, apiKey, url)
-    } finally {
-      release()
-    }
-    return
-  }
   await keepServed(deps, scope, target, credential.reveal())
 }
 
@@ -293,8 +244,7 @@ export async function readServedOf(
 
 /**
  * The accounts of every company whose list was never read, which are the ones linked before the
- * list was read at link, or was kept empty, as a Google sign-in's was while CLIProxy still loaded
- * it, read now one by one, outside any transaction. A read that fails leaves
+ * list was read at link, read now one by one, outside any transaction. A read that fails leaves
  * the account unread, as before, and the next start tries it again.
  */
 export async function readUnserved(deps: ReadingDeps): Promise<number> {

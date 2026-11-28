@@ -13,7 +13,7 @@ import {
   toolResultsOf,
 } from './test-recordings.ts'
 
-// Claude's four cases and Gemini's interruption, reasoning and automation proposal, as `record-provider.ts` names them,
+// Claude's four cases, as `record-provider.ts` names them,
 // and the ChatGPT subscription's calls of a refused write and a refused read, with the closing of the write turn only,
 // as `openai-failure.eval.test.ts` records them.
 const EXPECTED = [
@@ -21,10 +21,6 @@ const EXPECTED = [
   'anthropic-cited',
   'anthropic-thinking',
   'anthropic-tool-error',
-  'google-abort',
-  'google-propose-automation-weekly-no-days',
-  'google-propose-automation',
-  'google-thinking',
   'openai-refused-read-call',
   'openai-refused-write-call',
   'openai-refused-write-closing',

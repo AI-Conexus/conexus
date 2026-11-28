@@ -180,25 +180,8 @@ test('Entrar com assinatura só oferece os tipos abertos', async () => {
   ])
 })
 
-test('Entrar com Google: o campo pede o endereço de retorno inteiro e o Hub recebe o que se colou', async () => {
-  const sent = open(['claude_subscription', 'google_cliproxy'])
-  await openPanel()
-  fireEvent.click(screen.getByRole('button', { name: 'Entrar com assinatura' }))
-  await choose(await screen.findByLabelText('Tipo de assinatura'), 'Google')
-  fireEvent.change(screen.getByLabelText('Nome da conta'), { target: { value: 'Time G' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Gerar endereço de entrada' }))
-  const field = await screen.findByLabelText('Endereço de retorno do Google')
-  expect(screen.queryByLabelText(/código do Google/)).toBeNull()
-  expect(screen.getByText(/Cole aqui o endereço inteiro dessa página/)).toBeTruthy()
-  const address = 'http://localhost:51121/oauth-callback?state=abc&code=xyz'
-  fireEvent.change(field, { target: { value: address } })
-  fireEvent.click(screen.getByRole('button', { name: 'Entrar' }))
-  expect(await screen.findByText('Time G')).toBeTruthy()
-  expect(sent.at(-1)?.body).toEqual({ code: address })
-})
-
 test('Entrar com assinatura: o endereço e o campo do código, "Entrando…" e a conta ligada', async () => {
-  const sent = open(['claude_subscription', 'google_cliproxy'])
+  const sent = open(['claude_subscription'])
   await openPanel()
   fireEvent.click(screen.getByRole('button', { name: 'Entrar com assinatura' }))
   fireEvent.change(await screen.findByLabelText('Nome da conta'), { target: { value: 'Time 2' } })
