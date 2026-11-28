@@ -148,7 +148,6 @@ export const listAutomations = defineOperation({
   id: 'listAutomations',
   summary:
     'Lists the person’s own automations of the Assistant, in the company’s Início or in one Projeto.',
-  access: 'session',
   method: 'GET',
   path: BASE,
   bodyLimit: 1024,
@@ -160,7 +159,6 @@ export const listAutomations = defineOperation({
 export const createAutomation = defineOperation({
   id: 'createAutomation',
   summary: `Creates an automation of the person, keyed by ${ATTEMPT_KEY_HEADER}: the Assistant asks its prompt in a new conversation at each time of its cadence, in the Início or in one Projeto, reading the connections its place offers.`,
-  access: 'session',
   method: 'POST',
   path: BASE,
   bodyLimit: 32_768,
@@ -173,7 +171,6 @@ export const createAutomation = defineOperation({
 export const pauseAutomation = defineOperation({
   id: 'pauseAutomation',
   summary: 'Pauses one of the person’s automations: it does not run at its next times.',
-  access: 'session',
   method: 'POST',
   path: `${BASE}/{automationId}/pause`,
   bodyLimit: 1024,
@@ -185,7 +182,6 @@ export const pauseAutomation = defineOperation({
 export const resumeAutomation = defineOperation({
   id: 'resumeAutomation',
   summary: 'Resumes one of the person’s paused automations from its next time.',
-  access: 'session',
   method: 'POST',
   path: `${BASE}/{automationId}/resume`,
   bodyLimit: 1024,
@@ -198,7 +194,6 @@ export const runAutomation = defineOperation({
   id: 'runAutomation',
   summary:
     'Runs one of the person’s automations now, paused or not, unless a run of it is running.',
-  access: 'session',
   method: 'POST',
   path: `${BASE}/{automationId}/run`,
   bodyLimit: 1024,
@@ -211,7 +206,6 @@ export const deleteAutomation = defineOperation({
   id: 'deleteAutomation',
   summary:
     'Deletes one of the person’s automations and its runs; the conversations its runs opened stay.',
-  access: 'session',
   method: 'DELETE',
   path: `${BASE}/{automationId}`,
   bodyLimit: 1024,
@@ -223,7 +217,6 @@ export const deleteAutomation = defineOperation({
 export const listAutomationRuns = defineOperation({
   id: 'listAutomationRuns',
   summary: 'Lists the runs of one of the person’s automations, newest first.',
-  access: 'session',
   method: 'GET',
   path: `${BASE}/{automationId}/runs`,
   bodyLimit: 1024,

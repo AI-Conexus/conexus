@@ -64,7 +64,6 @@ const OfGrant = OfProject.extend({ connectionId: ConnectionId })
 export const listProjectConnections = defineOperation({
   id: 'listProjectConnections',
   summary: "Lists the company's connections by connector with what the Projeto may read.",
-  access: 'session',
   method: 'GET',
   path: '/api/companies/{companyId}/projects/{projectId}/connections',
   bodyLimit: 1024,
@@ -76,7 +75,6 @@ export const listProjectConnections = defineOperation({
 export const grantProjectConnection = defineOperation({
   id: 'grantProjectConnection',
   summary: 'Lets the Projeto read a connection, whole; granting it again answers the same grant.',
-  access: 'session',
   method: 'PUT',
   path: '/api/companies/{companyId}/projects/{projectId}/connections/{connectionId}',
   bodyLimit: 1024,
@@ -93,7 +91,6 @@ export const grantProjectConnection = defineOperation({
 export const revokeProjectConnection = defineOperation({
   id: 'revokeProjectConnection',
   summary: 'Takes the Projeto’s permission to read a connection; taking it again answers the same.',
-  access: 'session',
   method: 'DELETE',
   path: '/api/companies/{companyId}/projects/{projectId}/connections/{connectionId}',
   bodyLimit: 1024,
@@ -106,7 +103,6 @@ export const deleteConnectionNote = defineOperation({
   id: 'deleteConnectionNote',
   summary:
     "Erases one of the Builder's notes about a connection; erasing it again answers the same.",
-  access: 'session',
   method: 'DELETE',
   path: '/api/companies/{companyId}/connections/{connectionId}/notes/{concept}',
   bodyLimit: 1024,
@@ -130,7 +126,7 @@ const APP_CALL_FAILURES = [
 export const callAppConnector = defineOperation({
   id: 'callAppConnector',
   summary: "Reads through a connector for an app: the app's session, then the Projeto's grant.",
-  access: 'edge',
+  edge: true,
   method: 'POST',
   path: '/api/app-connector-calls',
   bodyLimit: 64 * 1024,
@@ -149,7 +145,7 @@ export const callAppConnector = defineOperation({
 export const listAppConnections = defineOperation({
   id: 'listAppConnections',
   summary: "Names the connections of a connector the app's Projeto may read.",
-  access: 'edge',
+  edge: true,
   method: 'GET',
   path: '/api/app-connector-calls/connections',
   bodyLimit: 1024,
@@ -172,7 +168,7 @@ export type ToolDataAnswer = z.infer<typeof ToolDataAnswer>
 export const callToolConnector = defineOperation({
   id: 'callToolConnector',
   summary: "Reads through a connector for a saved tool's Worker, by the Hub's live call of it.",
-  access: 'edge',
+  edge: true,
   method: 'POST',
   path: '/api/tool-connector-calls',
   bodyLimit: 64 * 1024,

@@ -7,7 +7,7 @@ export type Health = z.infer<typeof Health>
 export const getHealth = defineOperation({
   id: 'getHealth',
   summary: 'Says the program is alive, without touching any database.',
-  access: 'public',
+  session: 'none',
   method: 'GET',
   path: '/api/health',
   bodyLimit: 1024,

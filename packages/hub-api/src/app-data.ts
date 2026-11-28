@@ -50,7 +50,6 @@ export type AppRows = z.infer<typeof AppRows>
 export const listAppTables = defineOperation({
   id: 'listAppTables',
   summary: 'Lists the tables of a Projeto’s app with their row counts, for who builds.',
-  access: 'session',
   method: 'GET',
   path: '/api/companies/{companyId}/projects/{projectId}/tables',
   bodyLimit: 1024,
@@ -62,7 +61,6 @@ export const listAppTables = defineOperation({
 export const listAppRows = defineOperation({
   id: 'listAppRows',
   summary: 'Lists one page of a table of a Projeto’s app, each cell as text, for who builds.',
-  access: 'session',
   method: 'GET',
   path: '/api/companies/{companyId}/projects/{projectId}/tables/{table}/rows',
   bodyLimit: 1024,

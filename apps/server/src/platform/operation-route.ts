@@ -42,7 +42,7 @@ function schemaOf(operation: Operation) {
   return {
     operationId: operation.id,
     summary: operation.summary,
-    security: operation.access === 'session' ? [{ [SESSION_SCHEME]: [] }] : [],
+    security: operation.session === undefined && !operation.edge ? [{ [SESSION_SCHEME]: [] }] : [],
     // Fastify warns of a part declared as `undefined`, so an absent part is left out.
     ...(params && { params }),
     ...(query && { querystring: query }),
@@ -64,7 +64,12 @@ export function routeOf(operation: Operation) {
     method: operation.method,
     url: operation.path.replaceAll(/\{(\w+)\}/g, ':$1'),
     bodyLimit: operation.bodyLimit,
-    config: { access: operation.access, failures: failuresOf(operation) },
+    config: {
+      session: operation.session ?? 'required',
+      clientAddress: operation.clientAddress,
+      edge: operation.edge,
+      failures: failuresOf(operation),
+    },
     schema: schemaOf(operation),
     errorHandler: (error: unknown) => {
       if (hasZodFastifySchemaValidationErrors(error) && error.validationContext === 'params') {

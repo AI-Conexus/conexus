@@ -61,7 +61,6 @@ export const listRoles = defineOperation({
   id: 'listRoles',
   summary:
     'Lists the four fixed roles and the company’s own, with what each uses of each connector.',
-  access: 'session',
   method: 'GET',
   path: '/api/companies/{companyId}/roles',
   bodyLimit: 1024,
@@ -73,7 +72,6 @@ export const listRoles = defineOperation({
 export const createRole = defineOperation({
   id: 'createRole',
   summary: 'Creates a role of the company, with what it uses of each connector.',
-  access: 'session',
   method: 'POST',
   path: '/api/companies/{companyId}/roles',
   bodyLimit: 8192,
@@ -94,7 +92,6 @@ export const updateRole = defineOperation({
   id: 'updateRole',
   summary:
     'Changes what a role uses of each connector; the owner and the administrator never change.',
-  access: 'session',
   method: 'PUT',
   path: '/api/companies/{companyId}/roles/{role}',
   bodyLimit: 8192,
@@ -113,7 +110,6 @@ export const updateRole = defineOperation({
 export const deleteRole = defineOperation({
   id: 'deleteRole',
   summary: 'Deletes a role of the company that no person and no open invitation uses.',
-  access: 'session',
   method: 'DELETE',
   path: '/api/companies/{companyId}/roles/{role}',
   bodyLimit: 1024,

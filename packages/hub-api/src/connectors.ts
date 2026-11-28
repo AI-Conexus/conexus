@@ -166,7 +166,6 @@ export const READ_FAILURES = ['NOT_FOUND', 'SESSION_REQUIRED', 'DATABASE_UNAVAIL
 export const listConnections = defineOperation({
   id: 'listConnections',
   summary: 'Lists the connectors a company may link and its connections, with no credential.',
-  access: 'session',
   method: 'GET',
   path: '/api/companies/{companyId}/connections',
   bodyLimit: 1024,
@@ -179,7 +178,6 @@ export const linkConnection = defineOperation({
   id: 'linkConnection',
   summary:
     'Links the company to a connector by the fields it pastes, sealing them, with no call to the provider.',
-  access: 'session',
   method: 'POST',
   path: '/api/companies/{companyId}/connections',
   bodyLimit: 16 * 1024,
@@ -218,7 +216,6 @@ export const TEST_LONGEST_MS = 2 * (GRANT_DEADLINE_MS + CALL_DEADLINE_MS)
 export const testConnection = defineOperation({
   id: 'testConnection',
   summary: "Gets the connection's token and sends the connector's one check read.",
-  access: 'session',
   method: 'POST',
   path: '/api/companies/{companyId}/connections/{connectionId}/test',
   bodyLimit: 1024,
@@ -256,7 +253,6 @@ export type ConnectionDetail = z.infer<typeof ConnectionDetail>
 export const getConnection = defineOperation({
   id: 'getConnection',
   summary: 'Reads one connection, with no credential.',
-  access: 'session',
   method: 'GET',
   path: '/api/companies/{companyId}/connections/{connectionId}',
   bodyLimit: 1024,
@@ -277,7 +273,6 @@ export const unlinkConnection = defineOperation({
   id: 'unlinkConnection',
   summary:
     'Removes a connection and its sealed fields, after asking the provider to take the authorization back when the connector can; removing it again answers the same.',
-  access: 'session',
   method: 'DELETE',
   path: '/api/companies/{companyId}/connections/{connectionId}',
   bodyLimit: 1024,
@@ -290,7 +285,6 @@ export const startConnectionSignIn = defineOperation({
   id: 'startConnectionSignIn',
   summary:
     'Starts an authorization at an OAuth connector, for a new connection or to connect one again, and gives the address to open.',
-  access: 'session',
   method: 'POST',
   path: '/api/companies/{companyId}/connection-sign-ins',
   bodyLimit: 1024,
@@ -330,7 +324,6 @@ export const completeConnectionSignIn = defineOperation({
   id: 'completeConnectionSignIn',
   summary:
     'Completes an authorization with the code the provider sent back, or ends it when the person refused or the provider sent an error back; spent once.',
-  access: 'session',
   method: 'POST',
   path: '/api/companies/{companyId}/connection-sign-ins/{signInId}',
   bodyLimit: 4096,
@@ -361,7 +354,6 @@ export const reconnectConnection = defineOperation({
   id: 'reconnectConnection',
   summary:
     'Replaces the pasted fields of a connection, keeping its id and name, with no call to the provider.',
-  access: 'session',
   method: 'PUT',
   path: '/api/companies/{companyId}/connections/{connectionId}/credential',
   bodyLimit: 16 * 1024,

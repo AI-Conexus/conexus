@@ -19,7 +19,7 @@ export type HubStatus = z.infer<typeof HubStatus>
 export const getStatus = defineOperation({
   id: 'getStatus',
   summary: 'Reads the version of the Hub that is live and its last two starts.',
-  access: 'public',
+  session: 'none',
   method: 'GET',
   path: '/api/status',
   bodyLimit: 1024,

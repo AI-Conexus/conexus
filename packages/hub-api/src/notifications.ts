@@ -107,7 +107,6 @@ export const listNotifications = defineOperation({
   id: 'listNotifications',
   summary:
     'Lists the person’s own notifications in the company, newest first, with how many are unread.',
-  access: 'session',
   method: 'GET',
   path: '/api/companies/{companyId}/notifications',
   bodyLimit: 1024,
@@ -126,7 +125,6 @@ export const listNotifications = defineOperation({
 export const markNotificationsRead = defineOperation({
   id: 'markNotificationsRead',
   summary: 'Marks some of the person’s own notifications read, or all of them.',
-  access: 'session',
   method: 'POST',
   path: '/api/companies/{companyId}/notifications/read',
   bodyLimit: 8192,
