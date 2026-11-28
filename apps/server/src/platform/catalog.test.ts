@@ -71,7 +71,14 @@ async function snapshotOf(test: Dumped): Promise<string> {
   const owner = decodeURIComponent(url.username)
   const objects = await dump(test, 'pg_dump', ['--create', '--schema-only', database])
   const mastra = new URL(test.mastraUrl.reveal()).pathname.slice(1)
-  const mastraObjects = await dump(test, 'pg_dump', ['--create', '--schema-only', mastra])
+  // Mastra's tables are born with the template and belong to its login, which the owner cannot read;
+  // the snapshot is of the database's own grants, so the `mastra` schema stays out of the dump.
+  const mastraObjects = await dump(test, 'pg_dump', [
+    '--create',
+    '--schema-only',
+    '--exclude-schema=mastra',
+    mastra,
+  ])
   const roles = await dump(test, 'pg_dumpall', ['--roles-only', '--no-role-passwords'])
   function harness(line: string): boolean {
     return new RegExp(`^(CREATE|ALTER) ROLE (${owner}|${SUPERUSER})\\b`).test(line)

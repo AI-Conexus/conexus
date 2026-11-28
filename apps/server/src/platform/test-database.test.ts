@@ -95,6 +95,21 @@ test('modelo: uma migração mudada, acrescentada ou apagada leva a outro modelo
   assert.equal(new Set([shipped, changed, added, removed]).size, 4)
 })
 
+test('modelo: outra versão do @mastra/pg leva a outro modelo, e a mesma versão ao mesmo', () => {
+  assert.equal(templateNameOf(undefined, '1.38.0'), templateNameOf(undefined, '1.38.0'))
+  assert.notEqual(templateNameOf(undefined, '1.38.0'), templateNameOf(undefined, '1.39.0'))
+  assert.match(templateNameOf(undefined, '1.38.0'), /^conexus_template_[0-9a-f]{12}$/)
+})
+
+test('banco do Mastra: nasce do modelo com as tabelas feitas, de dono o login do Mastra (mastra_runtime)', async (t) => {
+  const { mastraPool } = await createTestDatabase(t)
+  const { rows } = await mastraPool.query(
+    "select count(*)::int as tables, bool_and(tableowner = 'mastra_runtime') as owned from pg_tables where schemaname = 'mastra'",
+  )
+  assert.ok(rows[0].tables > 0, 'no Mastra table in a fresh database')
+  assert.equal(rows[0].owned, true)
+})
+
 const databases = [
   ['createTestDatabase', async (t: Lifetime) => (await createTestDatabase(t)).ownerUrl],
   ['createCompanyDatabase', createCompanyDatabase],
