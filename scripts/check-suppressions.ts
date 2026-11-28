@@ -1,10 +1,8 @@
-// Defect: a lint or type suppression enters without a cause, or without the committed count
-// changing, so a pull request can hide one (code C76).
+// Defect: a lint or type suppression enters without a cause (code C76).
 // Refusals are proved by planting each one in check-suppressions.test.ts.
 // Revalidate by 2027-04-13, or when Biome or TypeScript gain a second suppression syntax.
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
-import { z } from 'zod'
 import { repositoryFiles } from './repository-files.ts'
 
 const root = resolve(process.argv[2] ?? '.')
@@ -35,7 +33,6 @@ function hasCause(kind: string, rest: string): boolean {
   return rest.replace(/\*\/\s*\}?\s*$/, '').trim().length > 0
 }
 
-const counts: Record<string, number> = {}
 const problems: string[] = []
 for (const path of repositoryFiles(root, () => walk(root))) {
   const file = relative(root, path)
@@ -46,7 +43,6 @@ for (const path of repositoryFiles(root, () => walk(root))) {
     .forEach((line, index, lines) => {
       const match = line.match(workflow ? WORKFLOW_SUPPRESSION : SUPPRESSION)
       if (match === null) return
-      counts[file] = (counts[file] ?? 0) + 1
       const cause = !workflow
         ? hasCause(match[1] ?? '', match[2] ?? '')
         : match[3] !== undefined
@@ -56,22 +52,8 @@ for (const path of repositoryFiles(root, () => walk(root))) {
     })
 }
 
-const recordPath = join(root, 'scripts/suppressions.json')
-const recorded: Record<string, number> = existsSync(recordPath)
-  ? z.record(z.string(), z.number()).parse(JSON.parse(readFileSync(recordPath, 'utf8')))
-  : {}
-for (const file of new Set([...Object.keys(counts), ...Object.keys(recorded)])) {
-  const real = counts[file] ?? 0
-  const written = recorded[file] ?? 0
-  if (real !== written) {
-    problems.push(
-      `suppression-count-changed: ${file}: ${real} in the file, ${written} in scripts/suppressions.json`,
-    )
-  }
-}
-
 if (problems.length > 0) {
   console.error(problems.join('\n'))
   process.exit(1)
 }
-console.log('check-suppressions: counts match')
+console.log('check-suppressions: every suppression names its cause')

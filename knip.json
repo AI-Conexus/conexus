@@ -4,13 +4,7 @@
     ".": {
       "project": ["scripts/**/*.ts", "tests/e2e/**/*.ts"],
       "ignoreBinaries": ["openssl"],
-      "ignoreDependencies": [
-        "jscpd",
-        "agent-browser",
-        "@mastra/core",
-        "@mastra/memory",
-        "@mastra/pg"
-      ]
+      "ignoreDependencies": ["agent-browser", "@mastra/core", "@mastra/memory", "@mastra/pg"]
     },
     "apps/server": {
       "entry": ["src/**/*.check.ts"],

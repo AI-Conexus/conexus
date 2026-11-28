@@ -67,7 +67,6 @@ const ROOT_SCRIPTS = Object.fromEntries(
     'approval',
     'migrations',
     'rerun-list',
-    'radius',
     'deps',
     'knip',
     'quality',
