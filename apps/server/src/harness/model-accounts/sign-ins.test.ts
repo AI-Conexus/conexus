@@ -6,8 +6,10 @@ import {
   call,
   codeOf,
   companyOn,
+  demote,
   memberOn,
   post,
+  revokedMidway,
 } from '../../hub/identity/test-hub.ts'
 
 test('tipo desligado: start e complete dão 422 MODEL_ACCOUNT_KIND_OFF, na fila da empresa e na pessoal', async (t) => {
@@ -74,4 +76,27 @@ test('entrar: só dono e administrador pela empresa (404), o nome é conferido',
     (await call(hub, ana, 'GET', `/api/companies/${companyId}/model-accounts`)).statusCode,
     200,
   )
+})
+
+test('entrar com o papel tirado ao mesmo tempo: a retirada espera a gravação; tirado antes, 404 e nenhuma linha', async (t) => {
+  const { hub, ana, companyId } = await companyOn(t)
+  const bruno = await memberOn(hub, companyId, BRUNO, 'admin')
+  await hub.test.asOwner(
+    `insert into builder.company_account_kind (company_id, kind) values ($1, 'claude_subscription')`,
+    [companyId],
+  )
+  const signIns = `/api/companies/${companyId}/model-account-sign-ins`
+  const body = { owner: 'company', kind: 'claude_subscription', label: 'Time' }
+  const [started, taken] = await revokedMidway(
+    hub,
+    { text: 'lock table builder.model_account_sign_in in share mode' },
+    () => post(hub, bruno, signIns, body),
+    () => demote(hub, ana, companyId, bruno),
+  )
+  assert.deepEqual([started.statusCode, taken.statusCode], [201, 200], started.body)
+
+  const refused = await post(hub, bruno, signIns, body)
+  assert.deepEqual([refused.statusCode, codeOf(refused)], [404, 'NOT_FOUND'])
+  const rows = await hub.test.asOwner(`select id from builder.model_account_sign_in`)
+  assert.equal(rows.length, 1, 'no row for the refused sign-in')
 })

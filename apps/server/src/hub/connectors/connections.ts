@@ -300,23 +300,25 @@ function whereOf(input: OfConnection, connector: Connector) {
 
 /**
  * Removes a connection and its seal; removing one already gone answers the same (criterion 13).
- * The lake copy leaves first (criterion 47; AWS out is a 503), then the provider is asked to take
- * the authorization back, and its refusal never stops the removal, made in one transaction.
+ * One transaction holds the person's role through it all (security S8): the lake copy leaves first
+ * (criterion 47; AWS out is a 503), then the provider is asked to take the authorization back, and
+ * its refusal never stops the removal.
  */
 export async function unlink(deps: Deps, input: Viewer & { connectionId: ConnectionId }) {
-  await deps.database.command(scopeOf(input), (tx) =>
-    admitted(deps, tx, input, 'manageConnections'),
+  const who = { personId: input.person.id, companyId: input.companyId }
+  const { removed, revocation } = await deps.identity.commandAs(
+    who,
+    'manageConnections',
+    async (tx) => {
+      await deps.leaveCopy(input)
+      const revocation = await revoked(deps, input)
+      const rows = await tx
+        .delete(connection)
+        .where(ofCompany(input, input.connectionId))
+        .returning({ id: connection.id })
+      return { removed: rows.length > 0, revocation }
+    },
   )
-  await deps.leaveCopy(input)
-  const revocation = await revoked(deps, input)
-  const removed = await deps.database.command(scopeOf(input), async (tx) => {
-    await admitted(deps, tx, input, 'manageConnections')
-    const rows = await tx
-      .delete(connection)
-      .where(ofCompany(input, input.connectionId))
-      .returning({ id: connection.id })
-    return rows.length > 0
-  })
   await deps.limits.forget(input.connectionId)
   return { removed, revocation: removed ? revocation : ('NONE' as const) }
 }

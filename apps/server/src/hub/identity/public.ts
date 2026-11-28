@@ -4,8 +4,8 @@ import type { Config } from '../../platform/config.ts'
 import type { Database } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import type { SendMail } from '../../platform/mail.ts'
-import type { OperatorProof } from './admission.ts'
-import { admit, admitAppUser, admitOperator, allows } from './admission.ts'
+import type { Member, OperatorProof } from './admission.ts'
+import { admit, admitAppUser, admitOperator, allows, memberDoors } from './admission.ts'
 import type { ProjectApps } from './app-invitations.ts'
 import { cancelAppInvitationsOf, openAppInvitations } from './app-invitations.ts'
 import { createAuth, libraryCommandOn } from './auth.ts'
@@ -47,7 +47,7 @@ export type { RoleKit } from './roles.ts'
 // person's name, for the version that person sent, or a member's, for the request they decided.
 // The tables themselves leave by `public-tables.ts`, for the foreign keys (code C8).
 export { ADMINISTRATOR, memberNameColumn, personNameColumn, policy } from './tables.ts'
-export type { OperatorProof }
+export type { Member, OperatorProof }
 export type Identity = ReturnType<typeof createIdentity>
 export type IdentityPorts = Identity['ports']
 
@@ -100,6 +100,8 @@ export function createIdentity(deps: {
     ports: Object.freeze({
       libraryCommand,
       lockCompany,
+      // A member's work on their company, admitted in the transaction that does it (S8).
+      ...memberDoors(database),
       admitMember: admit,
       allows,
       companyRoleRows,

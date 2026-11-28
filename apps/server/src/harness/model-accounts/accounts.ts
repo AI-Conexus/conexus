@@ -93,8 +93,13 @@ export function admitFor(deps: Deps, tx: ReadTx, viewer: Viewer, owner: Owner) {
     tx,
     personId: viewer.person.id,
     companyId: viewer.companyId,
-    action: owner === 'company' ? 'manageModelAccounts' : 'manageOwnModelAccounts',
+    action: actionFor(owner),
   })
+}
+
+/** What managing an account of this owner asks of the member: the company's, or their own. */
+export function actionFor(owner: Owner) {
+  return owner === 'company' ? 'manageModelAccounts' : 'manageOwnModelAccounts'
 }
 
 export function ownerOf(row: { personId: PersonId | null }): Owner {

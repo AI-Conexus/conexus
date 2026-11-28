@@ -68,6 +68,23 @@ export type Scope =
   | { kind: 'INVITATION'; invitationId: InvitationId; personId: PersonId | null }
   | { kind: 'OPERATOR'; personId: PersonId; companyId: CompanyId | null }
 
+/** The Hub's own work on one company: its login, no person (data D20). */
+export type CompanyScope = Extract<Scope, { kind: 'COMPANY' }>
+
+/** A member's work on their company: the scope of the person and the company of the session. */
+export function memberScope(who: {
+  personId: PersonId
+  companyId: CompanyId
+}): CompanyScope & { personId: PersonId } {
+  return { kind: 'COMPANY', companyId: who.companyId, personId: who.personId }
+}
+
+/**
+ * Who opens the transaction a write runs in: the clock, in the company's scope, or a route, inside
+ * the admission that holds the person's role until it commits (security S8).
+ */
+export type Writer = <T>(work: (tx: CommandTx) => Promise<T>) => Promise<T>
+
 // Constants of the program, so the role is never a value from outside (data D20).
 export const SCOPE_ROLES = {
   COMPANY: 'hub_company',

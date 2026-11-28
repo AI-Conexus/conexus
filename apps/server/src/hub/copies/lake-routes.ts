@@ -6,6 +6,8 @@ import {
   stopLakeCopyRun,
 } from '@conexus/hub-api'
 import type { FastifyInstance } from 'fastify'
+import type { Writer } from '../../platform/database.ts'
+import { memberScope } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { answer, answerAs, serve } from '../../platform/http.ts'
 import { companyScope } from './lake-close.ts'
@@ -30,20 +32,23 @@ export function createLakeCopies(deps: LakeCopyDeps) {
   const dados = createLakeList(deps)
   const stopRound = createLakeStop(deps)
 
+  function memberOf(at: Asked) {
+    return { personId: at.person, companyId: at.companyId }
+  }
+
   async function admit(at: Asked, action: 'readConnections' | 'manageCopies') {
-    const scope = { kind: 'COMPANY', companyId: at.companyId, personId: at.person } as const
-    await deps.database.command(scope, async (tx) => {
-      await deps.identity.admitMember({
-        tx,
-        personId: at.person,
-        companyId: at.companyId,
-        action,
-      })
-    })
+    const who = memberOf(at)
+    if (action === 'readConnections') await deps.identity.readAs(who, action, async () => {})
+    else await deps.identity.commandAs(who, action, async () => {})
     const found = await deps.source.connection(at)
     if (found.kind === 'GONE') throw new Failure('NOT_FOUND', { details: { reason: 'CONNECTION' } })
     const { connector, name, unavailable, tables } = found
-    return { scope, connector, name, unavailable, tables }
+    return { scope: memberScope(who), connector, name, unavailable, tables }
+  }
+
+  /** The write of a person's run or stop, inside the admission that holds their role (S8). */
+  function writerOf(at: Asked): Writer {
+    return (work) => deps.identity.commandAs(memberOf(at), 'manageCopies', (tx) => work(tx))
   }
 
   async function list(at: Asked) {
@@ -60,7 +65,7 @@ export function createLakeCopies(deps: LakeCopyDeps) {
   async function run(at: Asked, whole: boolean) {
     await admit(at, 'manageCopies')
     const scope = companyScope(at.companyId)
-    const started = await deps.runs.iniciarRodada(scope, at.connectionId, 'NOW', whole)
+    const started = await deps.runs.iniciarRodada(scope, at.connectionId, 'NOW', whole, writerOf(at))
     if (started.kind === 'NO_COPY')
       throw new Failure('NOT_FOUND', { details: { reason: 'NO_COPY' } })
     return { already: started.kind === 'ALREADY_RUNNING' }
@@ -69,7 +74,7 @@ export function createLakeCopies(deps: LakeCopyDeps) {
   async function stop(at: Asked) {
     await admit(at, 'manageCopies')
     const { person, ...of } = at
-    return stopRound(of, person)
+    return stopRound(of, person, writerOf(at))
   }
 
   function routes(app: FastifyInstance) {

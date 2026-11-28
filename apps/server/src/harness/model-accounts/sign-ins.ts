@@ -15,7 +15,7 @@ import { Failure } from '../../platform/failure.ts'
 import type { Credential } from '../../platform/seal.ts'
 import { open, seal } from '../../platform/seal.ts'
 import type { Deps, Viewer } from './accounts.ts'
-import { accountView, admitFor, insertAccount, labelOf, scopeOf } from './accounts.ts'
+import { accountView, actionFor, admitFor, insertAccount, labelOf, scopeOf } from './accounts.ts'
 import { openKindsOf } from './kinds.ts'
 import type { ReadingDeps } from './served.ts'
 import { readServedOf } from './served.ts'
@@ -82,13 +82,20 @@ export async function admitOpen(
   kind: SignInKind,
 ) {
   await admitFor(deps, tx, viewer, owner)
-  if (!(await openKindsOf(tx, viewer.companyId)).has(kind))
+  await refuseIfOff(tx, viewer.companyId, kind)
+}
+
+async function refuseIfOff(tx: Parameters<typeof admitFor>[1], companyId: CompanyId, kind: SignInKind) {
+  if (!(await openKindsOf(tx, companyId)).has(kind))
     throw new Failure('MODEL_ACCOUNT_KIND_OFF', { details: { kind } })
 }
 
 type Waiting = { provider: ProviderId; seconds: number }
 
-/** Seals what the flow keeps and inserts the sign-in, due to be asked at once (`poll_at` defaults to now). */
+/**
+ * Seals what the flow keeps and inserts the sign-in, due to be asked at once (`poll_at` defaults to
+ * now), admitted again in the transaction that inserts it (security S8).
+ */
 async function insertSignIn(
   deps: Deps,
   input: Viewer & { owner: Owner; kind: SignInKind },
@@ -103,7 +110,9 @@ async function insertSignIn(
     kind: input.kind,
   }
   const sealed = seal(deps.sealKeys, sealContext(signIn, flow.provider), pending)
-  const [row] = await deps.database.command(scopeOf(input), async (tx) => {
+  const who = { personId: input.person.id, companyId: input.companyId }
+  const [row] = await deps.identity.commandAs(who, actionFor(input.owner), async (tx) => {
+    await refuseIfOff(tx, input.companyId, input.kind)
     // The person's sign-ins that ran out leave as a new one comes (security S22).
     await tx
       .delete(modelAccountSignIn)
