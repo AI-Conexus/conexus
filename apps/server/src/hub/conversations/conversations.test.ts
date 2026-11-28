@@ -63,8 +63,9 @@ async function world(t: TestContext, fail?: (call: Forgotten) => boolean) {
   }
 }
 
-const rows = (hub: Hub, where = 'true') =>
-  hub.test.asOwner(`select id, project_id, person_id from projects.conversation where ${where}`)
+function rows(hub: Hub) {
+  return hub.test.asOwner('select id, project_id, person_id from projects.conversation')
+}
 
 test('open é idempotente pela chave, recusa a chave reusada com um Projeto diferente e o Projeto que sai', async (t) => {
   const { hub, conversations, ana, companyId, pedidos, vendas } = await world(t)
@@ -116,8 +117,9 @@ test('open recusa quem não é da empresa', async (t) => {
 
 test('a linha sai em cascata com o Projeto, com a pessoa e com a empresa', async (t) => {
   const { hub, conversations, ana, bruno, companyId, pedidos, vendas } = await world(t)
-  const open = (person: Person, projectId: ProjectId, attemptKey: string) =>
-    conversations.open(person, { companyId, projectId, agent: 'builder', attemptKey })
+  function open(person: Person, projectId: ProjectId, attemptKey: string) {
+    return conversations.open(person, { companyId, projectId, agent: 'builder', attemptKey })
+  }
   await open(ana, pedidos, 'a')
   await open(ana, vendas, 'b')
   await open(bruno, vendas, 'c')
@@ -142,8 +144,9 @@ test('release solta as linhas do Projeto, thread antes da linha, e repete até t
     t,
     (call) => failing && call.id === second,
   )
-  const open = (person: Person, projectId: ProjectId, attemptKey: string) =>
-    conversations.open(person, { companyId, projectId, agent: 'builder', attemptKey })
+  function open(person: Person, projectId: ProjectId, attemptKey: string) {
+    return conversations.open(person, { companyId, projectId, agent: 'builder', attemptKey })
+  }
   const one = (await open(ana, pedidos, 'a')).conversation
   second = (await open(bruno, pedidos, 'b')).conversation.id
   const other = (await open(ana, vendas, 'c')).conversation
@@ -199,8 +202,9 @@ test('a pessoa só alcança as conversas dela, por find, por list e pela políti
 
 test('list traz as mais novas primeiro, só do Projeto e do agente pedidos', async (t) => {
   const { conversations, ana, companyId, pedidos, vendas } = await world(t)
-  const open = (projectId: ProjectId, attemptKey: string) =>
-    conversations.open(ana, { companyId, projectId, agent: 'builder', attemptKey })
+  function open(projectId: ProjectId, attemptKey: string) {
+    return conversations.open(ana, { companyId, projectId, agent: 'builder', attemptKey })
+  }
   const old = (await open(pedidos, 'a')).conversation
   const recent = (await open(pedidos, 'b')).conversation
   await open(vendas, 'c')

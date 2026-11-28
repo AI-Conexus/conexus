@@ -8,14 +8,14 @@ import { transactionLock } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { IdentityPorts } from '../identity/public.ts'
 import { liveProjectOf } from '../projects/public.ts'
+import { resourceIdOf } from './resource-id.ts'
+import { conversation } from './tables.ts'
 import type {
   ConversationAgent,
   ConversationReleaseScope,
   ConversationThreads,
   OwnedConversation,
 } from './types.ts'
-import { resourceIdOf } from './resource-id.ts'
-import { conversation } from './tables.ts'
 
 const Agent = z.enum(['builder'])
 
@@ -41,24 +41,17 @@ const COLUMNS = {
   createdAt: conversation.createdAt,
 }
 
-type Row = {
-  id: string
-  companyId: string
-  projectId: string | null
-  personId: string
-  agent: string
-  createdAt: Date
-}
+const Owned = z.object({
+  id: ConversationId,
+  companyId: CompanyId,
+  projectId: ProjectId.nullable(),
+  personId: PersonId,
+  agent: Agent,
+  createdAt: z.date(),
+})
 
-function ownedOf(row: Row): OwnedConversation {
-  return {
-    id: ConversationId.parse(row.id),
-    companyId: CompanyId.parse(row.companyId),
-    projectId: row.projectId === null ? null : ProjectId.parse(row.projectId),
-    personId: PersonId.parse(row.personId),
-    agent: Agent.parse(row.agent),
-    createdAt: row.createdAt,
-  }
+function ownedOf(row: unknown): OwnedConversation {
+  return Owned.parse(row)
 }
 
 function scopeOf(person: Person, companyId: CompanyId): Scope {

@@ -2,15 +2,20 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
-import { ConversationId } from '@conexus/hub-api'
+import { CompanyId, ConversationId, PersonId, ProjectId } from '@conexus/hub-api'
 import { Agent } from '@mastra/core/agent'
 import { AgentController } from '@mastra/core/agent-controller'
 import { Mastra } from '@mastra/core/mastra'
 import { Memory } from '@mastra/memory'
+import { resourceIdOf } from '../hub/conversations/public.ts'
 import { createTestDatabase } from '../platform/test-database.ts'
 import { conversationThreads, createMastraStorage } from './index.ts'
 
-const RESOURCE = 'company:c:project:p:person:x'
+const RESOURCE = resourceIdOf({
+  companyId: CompanyId.parse('c'.repeat(32)),
+  projectId: ProjectId.parse('p'.repeat(32)),
+  personId: PersonId.parse('person-x'),
+})
 
 async function laboratory(t: TestContext, registered = true) {
   const { mastraPool } = await createTestDatabase(t)
@@ -115,7 +120,9 @@ async function seed(lab: Lab, id: string) {
   })
 }
 
-const quoted = (name: string) => `"${name.replaceAll('"', '""')}"`
+function quoted(name: string) {
+  return `"${name.replaceAll('"', '""')}"`
+}
 
 /**
  * Rows that name `id` in every table of Mastra's schema that has a thread or a resource column, read

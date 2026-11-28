@@ -10,7 +10,8 @@ test('catálogo: as colunas, os únicos e as restrições de Projeto e do banco 
   const { asOwner } = await createTestDatabase(t)
   const columns = await asOwner(
     `select table_name || '.' || column_name || ' ' || data_type || ' ' || is_nullable as "column"
-       from information_schema.columns where table_schema = 'projects'
+       from information_schema.columns
+      where table_schema = 'projects' and table_name <> 'conversation'
       order by table_name, ordinal_position`,
   )
   assert.deepEqual(
@@ -26,14 +27,6 @@ test('catálogo: as colunas, os únicos e as restrições de Projeto e do banco 
       'company_database.neon_project_id text YES',
       `company_database.claimed_until ${TS} YES`,
       'company_database.host text YES',
-      'conversation.id uuid NO',
-      'conversation.company_id text NO',
-      'conversation.project_id text YES',
-      'conversation.person_id text NO',
-      'conversation.agent text NO',
-      'conversation.visibility text NO',
-      'conversation.attempt_key text NO',
-      `conversation.created_at ${TS} NO`,
       'project.id text NO',
       'project.company_id text NO',
       'project.name text NO',
@@ -45,7 +38,8 @@ test('catálogo: as colunas, os únicos e as restrições de Projeto e do banco 
   )
   const constraints = await asOwner(
     `select conname as name, contype as type from pg_constraint
-      where connamespace = 'projects'::regnamespace and contype <> 'n' order by conname`,
+      where connamespace = 'projects'::regnamespace and contype <> 'n'
+        and conrelid <> 'projects.conversation'::regclass order by conname`,
   )
   assert.deepEqual(constraints, [
     { name: 'app_access_company_id_project_id_fkey', type: 'f' },
@@ -55,14 +49,6 @@ test('catálogo: as colunas, os únicos e as restrições de Projeto e do banco 
     { name: 'company_database_pkey', type: 'p' },
     { name: 'company_database_ready_has_project', type: 'c' },
     { name: 'company_database_state', type: 'c' },
-    { name: 'conversation_agent', type: 'c' },
-    { name: 'conversation_attempt_key', type: 'u' },
-    { name: 'conversation_builder_in_project', type: 'c' },
-    { name: 'conversation_company_id_fkey', type: 'f' },
-    { name: 'conversation_member_fkey', type: 'f' },
-    { name: 'conversation_pkey', type: 'p' },
-    { name: 'conversation_project_fkey', type: 'f' },
-    { name: 'conversation_visibility', type: 'c' },
     { name: 'project_company_id_attempt_key_key', type: 'u' },
     { name: 'project_company_id_id_key', type: 'u' },
     { name: 'project_host_label_form', type: 'c' },

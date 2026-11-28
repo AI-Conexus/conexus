@@ -1,4 +1,5 @@
 import type { CompanyId, ConversationId, PersonId, ProjectId } from '@conexus/hub-api'
+import type { ResourceId } from './resource-id.ts'
 
 export type ConversationAgent = 'builder'
 
@@ -16,7 +17,7 @@ export type ConversationThreads = {
   forget(conversation: {
     id: ConversationId
     agent: ConversationAgent
-    resourceId: string
+    resourceId: ResourceId
   }): Promise<void>
 }
 

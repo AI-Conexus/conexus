@@ -156,7 +156,7 @@ export function subjectsOf(deps: SubjectDeps) {
   const owned = createConversations({
     ...{ database, identity, threads: conversationThreads(conversations.mastra) },
   })
-  const releaseConversations = async (scope: ConversationReleaseScope) => {
+  async function releaseConversations(scope: ConversationReleaseScope) {
     await owned.release(scope)
     await conversations.release(scope)
   }
