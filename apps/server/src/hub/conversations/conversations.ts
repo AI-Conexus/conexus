@@ -13,7 +13,7 @@ import type {
   ConversationReleaseScope,
   ConversationThreads,
   OwnedConversation,
-} from './public.ts'
+} from './types.ts'
 import { resourceIdOf } from './resource-id.ts'
 import { conversation } from './tables.ts'
 
@@ -201,5 +201,3 @@ export function createConversations(deps: Deps) {
     release: (scope: ConversationReleaseScope) => release(deps, scope),
   })
 }
-
-export type Conversations = ReturnType<typeof createConversations>

@@ -2,14 +2,13 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
+import { ConversationId } from '@conexus/hub-api'
 import { Agent } from '@mastra/core/agent'
 import { AgentController } from '@mastra/core/agent-controller'
 import { Mastra } from '@mastra/core/mastra'
 import { Memory } from '@mastra/memory'
-import { ConversationId } from '@conexus/hub-api'
 import { createTestDatabase } from '../platform/test-database.ts'
-import { conversationThreads } from './conversation-threads.ts'
-import { createMastraStorage } from './storage.ts'
+import { conversationThreads, createMastraStorage } from './index.ts'
 
 const RESOURCE = 'company:c:project:p:person:x'
 
@@ -79,7 +78,15 @@ async function seed(lab: Lab, id: string) {
       status: 'suspended',
       value: {},
       context: {
-        input: { messageListState: { memoryInfo: { threadId: id, resourceId: RESOURCE } } },
+        'agentic-loop': {
+          status: 'suspended',
+          payload: {},
+          suspendPayload: {
+            __streamState: { messageList: { memoryInfo: { threadId: id, resourceId: RESOURCE } } },
+          },
+          startedAt: Date.now(),
+          suspendedAt: Date.now(),
+        },
       },
       serializedStepGraph: [],
       activePaths: [],

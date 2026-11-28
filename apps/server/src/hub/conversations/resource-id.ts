@@ -1,4 +1,4 @@
-import type { OwnedConversation } from './public.ts'
+import type { OwnedConversation } from './types.ts'
 
 /**
  * The key a conversation's Mastra memory is kept under: the person's, inside their company and, when
