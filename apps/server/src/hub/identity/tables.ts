@@ -15,6 +15,7 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/pg-core'
 import { RUNTIME_LOGIN, SCOPE_ROLES, scoped } from '../../platform/database.ts'
+import { invitedOrSignedIn, OPEN, policy, RUNTIME_ALL } from './policies.ts'
 
 // The models of @better-auth/core 1.7.28 (db/get-tables) and of its organization() and admin()
 // plugins: object keys are the library's field names.
@@ -27,7 +28,6 @@ function instant(name: string) {
 // The row policies of decision 0039: each scope's role reaches only the rows its transaction's
 // scope names, and admission still decides what the person may do with them (security S7).
 const { companyId, personId, invitationId } = scoped
-const OPEN = sql`true`
 
 /**
  * The operator's policies hold only for an installation administrator (security S11), answered by
@@ -36,18 +36,6 @@ const OPEN = sql`true`
  */
 export const ADMINISTRATOR = sql`auth.is_installation_administrator(${personId})`
 const ADMINISTRATORS = 'hub_administrators'
-
-type Rows = ReturnType<typeof sql>
-type Verb = 'select' | 'insert' | 'update' | 'delete'
-
-/** A role's policy for one verb: the rows it reads or changes, and the rows it may leave. */
-export function policy(role: string, verb: Verb | 'all', rows: Rows) {
-  const name = `${role.replace('hub_', '')}_${verb}`
-  if (verb === 'select' || verb === 'delete')
-    return pgPolicy(name, { for: verb, to: role, using: rows })
-  if (verb === 'insert') return pgPolicy(name, { for: verb, to: role, withCheck: rows })
-  return pgPolicy(name, { for: verb, to: role, using: rows, withCheck: rows })
-}
 
 export const user = auth.table(
   'user',
@@ -125,7 +113,7 @@ export const session = auth.table(
   (table) => [
     index('session_user_id_idx').on(table.userId),
     // The login reads and signs sessions in for the library, outside any scope.
-    pgPolicy('runtime_all', { for: 'all', to: RUNTIME_LOGIN, using: OPEN, withCheck: OPEN }),
+    RUNTIME_ALL,
     // A company's routes reach only the acting person's sessions (issue 57); the link's scope
     // reaches the invited person's, never the person who invited.
     policy(SCOPE_ROLES.COMPANY, 'all', sql`user_id = ${personId}`),
@@ -158,7 +146,14 @@ export const account = auth.table(
     createdAt: instant('created_at').notNull().defaultNow(),
     updatedAt: instant('updated_at').notNull(),
   },
-  (table) => [index('account_user_id_idx').on(table.userId)],
+  (table) => [
+    index('account_user_id_idx').on(table.userId),
+    // The login reads and writes accounts for the library, outside any scope.
+    RUNTIME_ALL,
+    // The link sets the invited person's password: it reaches that person's account, or the
+    // signed-in person's, never another's hash (decision A of the admission card).
+    policy(SCOPE_ROLES.INVITATION, 'all', invitedOrSignedIn(sql`account.user_id`)),
+  ],
 )
 
 export const verification = auth.table(
@@ -171,15 +166,25 @@ export const verification = auth.table(
     createdAt: instant('created_at').notNull().defaultNow(),
     updatedAt: instant('updated_at').notNull().defaultNow(),
   },
-  (table) => [index('verification_identifier_idx').on(table.identifier)],
+  (table) => [
+    index('verification_identifier_idx').on(table.identifier),
+    RUNTIME_ALL,
+    // A reset code's value is its person's id (better-auth 1.7.28 password.mjs): the link reaches
+    // the invited person's code, or the signed-in person's.
+    policy(SCOPE_ROLES.INVITATION, 'all', invitedOrSignedIn(sql`verification.value`)),
+  ],
 )
 
-export const rateLimit = auth.table('rate_limit', {
-  id: text('id').primaryKey(),
-  key: text('key').notNull().unique(),
-  count: integer('count').notNull(),
-  lastRequest: bigint('last_request', { mode: 'number' }).notNull(),
-})
+export const rateLimit = auth.table(
+  'rate_limit',
+  {
+    id: text('id').primaryKey(),
+    key: text('key').notNull().unique(),
+    count: integer('count').notNull(),
+    lastRequest: bigint('last_request', { mode: 'number' }).notNull(),
+  },
+  () => [RUNTIME_ALL],
+)
 
 // The plugin's model "organization", named "company" by its own modelName option. The attempt key
 // is the create's Idempotency-Key (code C37), and the slug is that key too. The nickname names the

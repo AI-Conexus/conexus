@@ -45,8 +45,9 @@ export { passwordLinkText } from './messages.ts'
 // The row policies' pieces, for the Central's own table and the Hub session's table, and a
 // person's name, for the version that person sent, or a member's, for the request they decided.
 // The tables themselves leave by `public-tables.ts`, for the foreign keys (code C8).
+export { policy } from './policies.ts'
 export type { RoleKit } from './roles.ts'
-export { ADMINISTRATOR, memberNameColumn, personNameColumn, policy } from './tables.ts'
+export { ADMINISTRATOR, memberNameColumn, personNameColumn } from './tables.ts'
 export type { MemberProof, OperatorProof }
 export type Identity = ReturnType<typeof createIdentity>
 export type IdentityPorts = Identity['ports']

@@ -226,16 +226,7 @@ test('o login do Hub tem os verbos da lista de e-mails de aviso', async (t) => {
 // The tables that hold no company data, or are reached only through a proof, so they have no policy
 // (`drizzle.__drizzle_migrations` is migrate's own bookkeeping).
 // A table not listed here and without one fails this test: say why it may go without, or police it.
-const WITHOUT_POLICY = [
-  'apps.app_session',
-  'apps.check_session',
-  'apps.handoff',
-  'auth.account',
-  'auth.rate_limit',
-  'auth.verification',
-  'drizzle.__drizzle_migrations',
-  'hub.starts',
-]
+const WITHOUT_POLICY = ['drizzle.__drizzle_migrations']
 
 test('toda tabela de todo esquema tem política por linha, sem FORCE, salvo as da lista', async (t) => {
   const { asOwner } = await createTestDatabase(t)
