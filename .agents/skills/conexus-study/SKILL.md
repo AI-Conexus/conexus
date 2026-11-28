@@ -1,74 +1,77 @@
 ---
 name: conexus-study
-description: "Studies a Conexus roadmap step before its card: reads the vision and the founder's recorded decisions before main; writes the reference table, one row per piece the use script touches, with what the founder already decided, main's file, how the references do it at the versions Conexus installs, and a verdict nativo, embrulhado or remendo; runs the references and records their native shapes; tests the repository's own decisions against them; recommends what they converge on. Use at the start of every step, including one that brings code."
+description: "Studies a Conexus roadmap step before its card: finds how the installed libraries and the references (Mastra Code and Factory, airbyte-platform for the lake, vibesdk) already do each piece the use script touches, criticises every earlier decision against them, proves by running any claim that the native path does not fit, and recommends the fewest lines that stay correct, in a reference table the card copies. Use at the start of every step, including one that brings code."
 ---
 
 # Study
 
-## When to use
+The study decides what the card builds, in a [report](references/report.md).
 
-Every roadmap step's start, before `conexus-scope`.
+## The goal
 
-## What it receives
+For each piece the use script touches, the fewest lines that stay correct, counted in `main` before
+and in the recommendation after.
 
-The step's line in [the roadmap](../../../docs/roadmap.md), [the vision](../../../VISION.md), the
-founder's words and his decisions on the subject ([delivery L6](../../../docs/guides/delivery.md)),
-its [knowledge page](../../../docs/conhecimento/README.md), reused before researching, the base
-commit; for brought code, the entry sheets and the old code at its frozen commit.
+## What weighs most
 
-## Steps
+1. The installed library's native feature at the pinned version, and the North Star: Mastra Code
+   and Factory for agents, airbyte-platform for the lake, vibesdk for the AI build flow.
+2. A decision whose own reason still holds at the installed version.
+3. A decision resting only on "decided before", "implemented so" or "only tested so". It never
+   outweighs 1.
 
-1. Write each question as what a person sees, one sentence, with its premise.
-2. **The reference table** ([report](references/report.md), section 3; verdicts by
-   [code C75](../../../docs/guides/code.md)). One row per piece the use script touches. Fill
-   "O que o fundador já decidiu" first, from the vision and his decisions, read before `main`;
-   then "Hoje no main": every file of `main` the use script runs through, inherited ones included.
-   Then "Referência": three to six closest analogs (for the AI build flow, AI app builders first),
-   the library's own products, the native feature and the old product, read at the installed
-   version, each with its situation and match label ([sources](references/sources.md)). Name where
-   you searched. **Trace** each built row in the closest reference's source, `file:line`, **lido**.
-3. **Run** the old product for anything it did, and one reference wherever the step changes what a
-   person sees; a screen follows [screens](references/screens.md). A one-way door gets a
-   [proof](references/proof.md). For every library stream, stored row or tool result the step's
-   code will read, record the native flow once with `npm run record`
-   ([testing T26](../../../docs/guides/testing.md)).
-4. **Verdicts.** Each row nativo, embrulhado or remendo. A remendo row without its proof, or a row the references
-   leave open, goes back to research, never to the founder as theory; a gap names the exact platform
-   test ([delivery L28](../../../docs/guides/delivery.md)).
-5. **Then the repository.** Read [architecture](../../../docs/architecture.md), the subject's
-   decision records, the guide [`docs/index.md`](../../../docs/index.md) names, and the `next-card`
-   issues. Test the premise of each decision and boundaries entry the step leans on, `main`'s
-   included, against its row at the installed version; a failed one goes to its decider (delivery L6), quoting
-   the decision.
-   Then [lens](references/lens.md).
-6. **Recommend** what you would write from zero (pstack `poteto-mode`), and list what of `main` it
-   deletes. Where references diverge, the options are theirs, each with its how
-   ([report](references/report.md), section 4); without it, it is not brought.
-7. **Reopen** every reader line, or label it relay; never relay on the founder's page.
-8. **The verification pass** ([sources](references/sources.md)).
+Decisions of the founder and firstmate, records, guide rules and the brief are input read beside
+the references, never the table's frame. Criticise each as a senior engineer would: what it solved,
+whether the library at our version already solves it, what it costs in lines. One the native
+contradicts goes to its decider with the native how beside it
+([delivery L6](../../../docs/guides/delivery.md)); a product choice stays the founder's.
 
-**The study rule**: a decision whose only basis is "implemented so",
-"only tested so" or "decided before" is dropped, or defended in writing with a reason of its own.
-A piece of `main` stays in the design only citing the founder's decision or reference that
-justifies it, else it leaves. A part is brought only if it would be written that way from nothing.
-Its measure: lines brought and changed until the criteria pass, old tests passing unchanged through
-the public door, session hours.
-Past a third of its brought lines changed, it is written new.
+## The study rule
 
-## What it produces
+Native wins until a run says otherwise. A claim that the native path does not fit, conflicts with
+a policy, guard or table, or costs more, is proven by the smallest prototype that settles it, an
+hour or so in a throwaway copy outside the repository, or it falls. Its command, output and line
+count are the row's proof; the verdict follows ([code C75](../../../docs/guides/code.md)).
 
-The report ([template](references/report.md)), naming what it reused, whose reference table the
-card copies; its knowledge line; for a one-way door, a decision record "proposed" with its Criterion.
+A piece of `main` stays only citing that proof or a decision whose reason holds; **herdado** alone
+takes it out. A brought part stays only if written that way from nothing; past a third of its lines
+changed, it is written new. Its measure: lines brought and changed until the criteria pass, old
+tests passing unchanged through the public door, session hours.
+
+The failure this prevents: a 4,800-line auth wrapper kept on an unrun "conflict with the row-level
+policies"; an hour's prototype closed it in 25 lines and removed 3,800.
+
+## How to work
+
+- Start from the question a person asks and its premise, the step's
+  [knowledge page](../../../docs/conhecimento/README.md), and each touched library's maintainers'
+  skill ([stack](../../../docs/reference/stack.md)); read sources as [sources](references/sources.md)
+  says.
+- Per row, read together the closest reference traced end to end, what `main` has, and what was
+  decided and why.
+- Run what a verdict hinges on: the prototype, the old product for what it did, one reference where
+  what a person sees changes ([screens](references/screens.md)). Record a library shape the code
+  reads ([testing T26](../../../docs/guides/testing.md)).
+- Find the special cases ([lens](references/lens.md)); a one-way door gets a
+  [proof](references/proof.md).
+- Recommend what you would write from zero and what of `main` it deletes; where references diverge,
+  each option with its how.
+
+## Guardrails
+
+- No verdict, conflict or cost from reading alone when a run could settle it.
+- Our own code, or a reference in another situation, never grounds a verdict.
+- No theory to the founder: an open row names the platform test that closes it
+  ([delivery L28](../../../docs/guides/delivery.md)).
+- A reader that wrote none of it runs the verification pass before the report is final.
 
 ## Stop and ask
 
-- A product choice, or references diverging on what a person sees: ask the founder through
-  firstmate, with an example and a recommendation.
-- A remendo row has no cheap proof.
-- A guide rule the step must follow rests only on "implemented so".
+Through firstmate, with an example and a recommendation: a product choice, or references diverging
+on what a person sees; a remendo with no cheap prototype; a guide rule the step needs that rests
+only on "implemented so". A correct native solution stays against a guide (code C75).
 
 ## When it closes
 
-When every cell of the reference table is filled at a pin and the report's coverage list holds.
-A study opened after the card's approval reopens the card before any
-unit it touches builds.
+When every cell holds at a pin and the coverage list holds. A study opened after the card's
+approval reopens the card before any unit it touches builds.
