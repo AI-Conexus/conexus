@@ -58,7 +58,7 @@ the section does not name.
 
 ## Before the push
 
-`npm run check:local -- --unit U<k> --card <card> [test files]` passes on the commit (L29). It is
+`npm run check:local -- [test files]` passes on the commit (L29). It is
 your one typecheck; name only tests not yet green since your last edit, and run it in the background.
 The section's proofs are green and a changed screen was looked at in the states it changes (T23).
 

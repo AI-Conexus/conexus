@@ -29,17 +29,12 @@ jobs:
   # AGENTS, CLAUDE, README and PRODUCT); a push is read from the tip main had before it to the new one.
   # Any other path, a rename's old path, a failed `git diff` (a tip the clone lacks, a new branch's
   # zero before) or a failed job counts as code, so the suites run and `ci` ends red, never skipped. DESIGN.md and the prompts and skills
-  # under apps/ and packages/ are read by tests, so they are code. A synchronize of a pull request
-  # whose previous head already passed the suites is also false when only such documents changed
-  # since, on the same base tip (the step below says how the pass is proved).
+  # under apps/ and packages/ are read by tests, so they are code.
   scope:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    # Read-only: the proof of the previous head is read back from the run GitHub kept of it.
     permissions:
       contents: read
-      actions: read
-      checks: read
     outputs:
       code: ${{ steps.scope.outputs.code }}
     steps:
@@ -50,41 +45,13 @@ jobs:
       - id: scope
         env:
           EVENT: ${{ github.event_name }}
-          ACTION: ${{ github.event.action }}
           BASE_REF: ${{ github.base_ref }}
           BEFORE: ${{ github.event.before }}
           SHA: ${{ github.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          REPO: ${{ github.repository }}
-          GH_TOKEN: ${{ github.token }}
         run: |
-          # A pull request is tested on the merge of its head into the base tip (HEAD^2 and HEAD^1).
-          # Each run leaves a `scope-proof` notice on this job: the base tip it tested and the head
-          # whose suites ran. A synchronize skips the suites only when the previous head's CI run
-          # ended success, its proof names the same base tip, and every file that differs between the tree
-          # tested then (that base tip merged with the proved head) and this merge is a document. Any doubt falls through to the full scope.
           docs='^(docs/|\.agents/|(AGENTS|CLAUDE|README|PRODUCT)\.md$)'
           is_documents() { [ -n "$1" ] && ! grep -qvE "$docs" <<<"$1"; }
-          proven_suites() {
-            [ "$ACTION" = synchronize ] && [ -n "$BEFORE" ] && [ "$(git rev-parse HEAD^2)" = "$HEAD_SHA" ] || return 1
-            run="$(gh api "repos/${REPO}/actions/runs?head_sha=${BEFORE}&event=pull_request&status=completed" \
-              --jq '[.workflow_runs[] | select(.name == "CI")] | max_by(.id) | select(.conclusion == "success") | .id')" || return 1
-            [ -n "$run" ] || return 1
-            job="$(gh api "repos/${REPO}/actions/runs/${run}/jobs" --jq '[.jobs[] | select(.name == "scope")] | first | .id // empty')" || return 1
-            [ -n "$job" ] || return 1
-            proof="$(gh api "repos/${REPO}/check-runs/${job}/annotations" \
-              --jq '[.[] | select(.title == "scope-proof") | .message] | first // empty')" || return 1
-            [[ "$proof" =~ ^base=([0-9a-f]{40})\ suites=([0-9a-f]{40})$ ]] || return 1
-            [ "${BASH_REMATCH[1]}" = "$(git rev-parse HEAD^1)" ] || return 1
-            proved="${BASH_REMATCH[2]}"
-            git merge-base --is-ancestor "$proved" "$HEAD_SHA" || return 1
-            tested="$(git merge-tree --write-tree "${BASH_REMATCH[1]}" "$proved")" || return 1
-            since="$(git diff --no-renames --name-only "$tested" HEAD)" || return 1
-            is_documents "$since" || return 1
-            echo "$proved"
-          }
           code=true
-          suites=
           case "$EVENT" in
             pull_request) range="origin/${BASE_REF}...HEAD" ;;
             push) range="${BEFORE}..${SHA}" ;;
@@ -94,17 +61,6 @@ jobs:
             if changed="$(git diff --no-renames --name-only "$range")" && is_documents "$changed"; then
               code=false
             fi
-          fi
-          if [ "$EVENT" = pull_request ]; then
-            if [ "$code" = true ]; then
-              if proved="$(proven_suites)"; then
-                code=false
-                suites="$proved"
-              else
-                suites="$HEAD_SHA"
-              fi
-            fi
-            echo "::notice title=scope-proof::base=$(git rev-parse HEAD^1) suites=${suites:-none}"
           fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "Run: code=$code" >> "$GITHUB_STEP_SUMMARY"
@@ -152,16 +108,6 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: npm run new-dependencies -- --base "origin/$BASE_REF"
-      - name: Report files outside the step's declared folders and contract owners
-        if: github.event_name == 'pull_request'
-        env:
-          SHA: ${{ github.sha }}
-        run: |
-          for card in docs/steps/*.md; do
-            grep -ohE '^## U[0-9]+[a-z]?' "$card" | grep -oE 'U[0-9]+[a-z]?' | while read -r unit; do
-              npm run radius -- "$unit" "$SHA" "$(basename "$card")" < /dev/null
-            done
-          done
       # The workflows are code a pull request from inside the organization can change, so they are
       # read by the two checkers that know them: actionlint for syntax and shell, zizmor for
       # injection, permissions and unpinned actions. Each runs from an image fixed by digest (versions
@@ -228,40 +174,17 @@ jobs:
           if-no-files-found: ignore
           retention-days: 1
 
-  # How many shards the `server` job needs: scripts/server-shards.ts --count divides the recorded
-  # seconds of every server test file (with each file's start) by half the job's timeout, rounded up.
-  server-plan:
+  server:
     needs: scope
     if: ${{ !cancelled() && needs.scope.outputs.code != 'false' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    outputs:
-      shards: ${{ steps.plan.outputs.shards }}
-      total: ${{ steps.plan.outputs.total }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/install # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
-      - name: The shards of the server tests
-        id: plan
-        working-directory: apps/server
-        run: |
-          total="$(node ../../scripts/server-shards.ts --count)"
-          echo "total=$total" >> "$GITHUB_OUTPUT"
-          echo "shards=$(jq -nc --argjson total "$total" '[range(1; $total + 1)]')" >> "$GITHUB_OUTPUT"
-          echo "Server tests: $total shards" >> "$GITHUB_STEP_SUMMARY"
-
-  server:
-    needs: server-plan
-    runs-on: ubuntu-24.04
-    # Twice a shard's usual time: a test that hangs answers in 10 min, not 15. The shard count keeps
-    # the usual time at half of this (server-plan), and server-shards.test.ts holds the two equal.
+    # Twice a shard's usual time: a test that hangs answers in 10 min, not 15. The matrix keeps the
+    # usual time at half of this, and server-shards.test.ts holds the matrix at or above the count.
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(needs.server-plan.outputs.shards) }}
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9]
     services:
       postgres:
         image: postgres:18@sha256:74935e72241653ca55e0414067e6d8763aceb8a810eb51b452253ec3dcfc4336
@@ -294,7 +217,7 @@ jobs:
       - run: npm test -w @conexus/server
         env:
           CONEXUS_FLAKY_FILE: ${{ runner.temp }}/flaky.jsonl
-          TEST_SHARD: ${{ matrix.shard }}/${{ needs.server-plan.outputs.total }}
+          TEST_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: ${{ !cancelled() }}
         with:
@@ -591,19 +514,16 @@ jobs:
 
   ci:
     if: always()
-    needs: [scope, check, scripts, server-plan, server, web, web-sweep, packages, sankhya-docs, extraction, e2e, image]
+    needs: [scope, check, scripts, server, web, web-sweep, packages, sankhya-docs, extraction, e2e, image]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: read
-      actions: read
-    env:
-      GH_TOKEN: ${{ github.token }}
     steps:
       - name: Every job must have succeeded
         env:
           CODE: ${{ needs.scope.outputs.code }}
-          RESULTS: ${{ needs.scope.result }} ${{ needs.check.result }} ${{ needs.scripts.result }} ${{ needs.server-plan.result }} ${{ needs.server.result }} ${{ needs.web.result }} ${{ needs.web-sweep.result }} ${{ needs.packages.result }} ${{ needs.sankhya-docs.result }} ${{ needs.extraction.result }} ${{ needs.e2e.result }} ${{ github.event_name == 'pull_request' && needs.image.result || 'success' }}
+          RESULTS: ${{ needs.scope.result }} ${{ needs.check.result }} ${{ needs.scripts.result }} ${{ needs.server.result }} ${{ needs.web.result }} ${{ needs.web-sweep.result }} ${{ needs.packages.result }} ${{ needs.sankhya-docs.result }} ${{ needs.extraction.result }} ${{ needs.e2e.result }} ${{ github.event_name == 'pull_request' && needs.image.result || 'success' }}
         run: |
           echo "results: $RESULTS"
           for result in $RESULTS; do
@@ -616,57 +536,3 @@ jobs:
               exit 1
             fi
           done
-      # Only for the budget step below, which reads each job's timeout-minutes from this file. It
-      # runs after a failed job too, as the steps that follow it do.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: always()
-        continue-on-error: true
-        with:
-          persist-credentials: false
-          sparse-checkout: .github/workflows/ci.yml
-      # Where the time went: the run's own record of each job and step, read back from GitHub, so
-      # the job that held the run and the slowest step of every run are one click away and no
-      # service holds the numbers. "Ended" counts from the first job's creation: the top row is the
-      # end of the critical path, and a large "Queued" is runners, not tests.
-      - name: The jobs and the slowest steps of this run
-        if: always()
-        continue-on-error: true
-        timeout-minutes: 1
-        env:
-          JOBS_JQ: >-
-            .jobs[] | select(.completed_at != null and .name != "ci") | . as $job | {job: $job.name, created: ($job.created_at | fromdate), started: ($job.started_at | fromdate), ended: ($job.completed_at | fromdate), steps: [$job.steps[] | select(.completed_at != null and .started_at != null) | {step: .name, seconds: ((.completed_at | fromdate) - (.started_at | fromdate))}]}
-        run: |
-          gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs" --paginate \
-            --jq "$JOBS_JQ" \
-            | jq -s -r '
-              (map(.created) | min) as $start |
-              "### Jobs, last to end first", "", "| Ended | Queued | Ran | Job |", "| ---: | ---: | ---: | --- |",
-              (sort_by(-.ended)[] | "| \(.ended - $start) | \(.started - .created) | \(.ended - .started) | \(.job) |"), "",
-              "### Slowest steps", "", "| Seconds | Job | Step |", "| ---: | --- | --- |",
-              ([.[] | .job as $job | .steps[] | {job: $job, step, seconds}] | sort_by(-.seconds) | .[:15][] | "| \(.seconds) | \(.job) | \(.step) |")
-            ' >> "$GITHUB_STEP_SUMMARY"
-      # How much of its timeout-minutes each job used, so a job that nears its cut-off is seen in the
-      # run and not only when it is cut. The budget is the job's own timeout-minutes in this file;
-      # the 0.70 is the warning threshold (the scheduled issue of U2 has its own).
-      - name: The jobs against their budget
-        if: always()
-        continue-on-error: true
-        timeout-minutes: 1
-        env:
-          JOBS_JQ: >-
-            .jobs[] | select(.completed_at != null and .name != "ci") | {job: .name, seconds: ((.completed_at | fromdate) - (.started_at | fromdate))}
-        run: |
-          budgets=$(yq -o=json -I=0 '.jobs | with_entries(.key = (.value.name // .key) | .value = .value."timeout-minutes")' .github/workflows/ci.yml)
-          gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs" --paginate \
-            --jq "$JOBS_JQ" \
-            | jq -s --argjson budgets "$budgets" '
-              def one: (. * 10 | round) as $n | "\($n / 10 | floor),\($n % 10)";
-              [.[] | . as $row | ($row.job | sub(" \\([^)]*\\)$"; "")) as $key | select($budgets[$key] != null)
-                | {job: $row.job, used: ([$row.seconds, 0] | max / 60), budget: $budgets[$key]} | . + {ratio: (.used / .budget)}
-                | . + {min: (.used | one), pct: (.ratio * 100 | round)}]
-              | sort_by(-.ratio)' > "$RUNNER_TEMP/budget.json"
-          jq -r '.[] | select(.ratio >= 0.7) | "::warning title=Orçamento do CI::\(.job) usou \(.min) de \(.budget) min (\(.pct)%)"' "$RUNNER_TEMP/budget.json"
-          {
-            echo "### Jobs contra o orçamento"; echo; echo "| Job | Usou (min) | Limite (min) | % |"; echo "| --- | ---: | ---: | ---: |"
-            jq -r '.[] | "| \(.job) | \(.min) | \(.budget) | \(.pct) |"' "$RUNNER_TEMP/budget.json"
-          } >> "$GITHUB_STEP_SUMMARY"

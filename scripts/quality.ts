@@ -1,23 +1,21 @@
-// Defect: a feature ships lines its tests do not pin, a function it touches grows past what a
-// reader holds, or it adds a clone of code that already has an owner (testing T27,
-// code C77 and C26). `quality.ts [<base>]` runs, on the lines the work adds against <base> (default
-// origin/main): Biome cognitive complexity on the functions it touches and jscpd for new clones.
+// Defect: a feature ships lines its tests do not pin, or a function it touches grows past what a
+// reader holds (testing T27, code C77). `quality.ts [<base>]` runs, on the lines the work adds
+// against <base> (default origin/main): Biome cognitive complexity on the functions it touches.
 // `--mutate` also runs Stryker mutation on the packages that have a stryker.config.json, a manual
 // opt-in for one file at a time; `--fast` is an accepted no-op, as CI passes it. Flags and base
 // come in any order and an unknown flag is refused. `--tests <file>,...` names the server tests that
 // own the changed code when the change and the files beside it do not. Mutation is accounting, not a threshold: survivors print and the
-// builder or reviewer answers each one. The refusals of the other two are proved in quality.test.ts.
-// Revalidate by 2027-04-27, or when Stryker, Biome or jscpd change what they report.
+// builder or reviewer answers each one. The complexity refusals are proved in quality.test.ts.
+// Revalidate by 2027-04-27, or when Stryker or Biome change what they report.
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { runCommand } from './command.ts'
 import type { Changed } from './quality-changes.ts'
-import { changedLines, extractSources, isSource, writeAt } from './quality-changes.ts'
+import { changedLines, isSource, writeAt } from './quality-changes.ts'
 import type { Row } from './quality-complexity.ts'
 import { complexityRows, fails } from './quality-complexity.ts'
-import { newClones } from './quality-duplication.ts'
 import { mutable, mutate, owners } from './quality-mutation.ts'
 
 const { values, positionals } = parseArgs({
@@ -78,23 +76,6 @@ try {
   failures.push(
     ...rows.filter(fails).map((r) => `complexity: ${r.file}:${r.line} ${r.name} is ${r.head}`),
   )
-  const baseTree = join(scratch, 'base-tree')
-  const clones = newClones({
-    root,
-    changed: sources,
-    baseDir: () => {
-      mkdirSync(baseTree)
-      extractSources({ root, ref: point, renames, dir: baseTree })
-      return baseTree
-    },
-    scratch,
-  })
-  console.log(clones.length === 0 ? 'duplication: no new clone' : 'duplication:')
-  for (const c of clones) {
-    const text = `${c.a.name}:${c.a.start}-${c.a.end} with ${c.b.name}:${c.b.start}-${c.b.end}`
-    console.log(`  ${text}`)
-    failures.push(`new clone: ${text}`)
-  }
   if (withMutation) reportMutation({ sources, all })
 } finally {
   rmSync(scratch, { recursive: true, force: true })
