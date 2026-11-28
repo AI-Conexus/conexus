@@ -138,7 +138,6 @@ export type Config = BaseConfig & {
   toolsOrigin: ToolsOrigin
   toolsAccess: ToolsAccess
   sealKeys: SealKeys
-  cliProxy: CliProxy
   gitRoot: string
   gitCopyBucket: GitCopyBucket
   gitCopyKey: GitCopyKey
@@ -157,28 +156,6 @@ export type Config = BaseConfig & {
   installationId: InstallationId
   aws: AwsConfig
 }
-/**
- * CLIProxyAPI's program for Google's sign-in, the sha256 it must have to run, and how long it keeps
- * a login open (decision 0049).
- */
-export type CliProxy = Readonly<{
-  binary: string
-  sha256: string
-  loginSeconds: number
-  /** How long an account's process runs with no call through it before it stops. */
-  idleSeconds: number
-}>
-
-// v8.0.33 (2422c6b0), as hub.Dockerfile installs it and the step's live proof ran it.
-const CLIPROXY: CliProxy = {
-  binary: '/opt/cliproxy/cli-proxy-api',
-  sha256: 'e78e2ea753a1f6f020b3f9558081a0f433968b86e500fcb8c556365ee13c90dc',
-  // An Antigravity login fails after five minutes
-  // (internal/api/handlers/management/auth_files_provider_oauth.go:402).
-  loginSeconds: 300,
-  idleSeconds: 10 * 60,
-}
-
 type MigrateConfig = BaseConfig & { migrationDatabaseUrl: DatabaseUrl }
 
 const Port = z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().min(1).max(65535))
@@ -301,7 +278,6 @@ export function readConfig(mode: 'serve' | 'migrate', env = process.env, templat
     toolsNamespace: serve.HUB_TOOLS_NAMESPACE,
     ...toolsConfigOf(serve, readSecretFile),
     sealKeys: readSecret('HUB_SEAL_KEYS_FILE', serve.HUB_SEAL_KEYS_FILE, parseSealKeys),
-    cliProxy: CLIPROXY,
     gitRoot: serve.HUB_GIT_ROOT,
     gitCopyBucket: serve.HUB_GIT_COPY_BUCKET,
     gitCopyKey: readSecret('HUB_GIT_COPY_KEY_FILE', serve.HUB_GIT_COPY_KEY_FILE, GitCopyKey.parse),

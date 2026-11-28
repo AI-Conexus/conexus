@@ -8,8 +8,8 @@
 // all the shards, since a file's time does not depend on the shard it ran in.
 // `server-shards.ts --count` prints how many shards the `server` job of ci.yml needs: the rule of that
 // job is a timeout of twice a shard's usual time, so a shard may carry half the timeout, and the count
-// is the seconds of every file (weighed as above) over that half, rounded up. The `server-plan` job
-// runs it, so the count follows the suite instead of a number written in the workflow.
+// is the seconds of every file (weighed as above) over that half, rounded up. The matrix of the `server` job
+// is held at or above it by server-shards.test.ts.
 // The assignment and the count are proved in server-shards.test.ts.
 // Revalidate by 2027-04-20, or when the shards drift apart again.
 import { globSync, readFileSync, writeFileSync } from 'node:fs'

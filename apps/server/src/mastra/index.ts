@@ -9,6 +9,7 @@ import { RETENTION_WORKFLOW, retentionOf } from './workflows/retention.ts'
 
 export { conversationThreads } from './conversation-threads.ts'
 export { HubLogger } from './logger.ts'
+export { AUTO, FOLLOW, hubModels } from './models.ts'
 export { createMastraStorage, RETENTION_DAYS } from './storage.ts'
 export { COPY_WORKFLOW, RETENTION_WORKFLOW, retentionOf, storageOf } from './workflows/retention.ts'
 

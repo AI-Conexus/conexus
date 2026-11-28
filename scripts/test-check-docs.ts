@@ -52,4 +52,4 @@ export function stack(...pieces: string[]): string {
   return ['| Piece | Used in |', '| --- | --- |', ...rows, ''].join('\n')
 }
 
-export const OTHER = ['PostgreSQL', 'Node', 'Docker', 'cloudflared', 'CLIProxyAPI', 'uv']
+export const OTHER = ['PostgreSQL', 'Node', 'Docker', 'cloudflared', 'uv']

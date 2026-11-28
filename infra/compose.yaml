@@ -82,8 +82,7 @@ services:
       MASTRA_OFFLINE: "1"
       # Mastra's usage telemetry never leaves: no allowlist covers it (security S42).
       MASTRA_TELEMETRY_DISABLED: "1"
-    # CLIProxyAPI's processes (a Google sign-in's, a Google account's calls) keep their config and
-    # login folder under /tmp, in memory, never on disk (S36).
+    # What the Hub writes under /tmp stays in memory, never on disk (S36).
     tmpfs:
       - /tmp:mode=1777,size=64m
     healthcheck:

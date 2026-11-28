@@ -44,12 +44,6 @@ for (const [field, changed, typechecked] of DEPENDENTS) {
   })
 }
 
-test('a unidade nomeada leva o raio do commit', () => {
-  const run = check(repository([]), ['--unit', 'U3', '--card', 'a.md'])
-  assert.equal(run.status, 0, run.stderr)
-  assert.equal(run.calls[6], 'radius . U3 HEAD a.md')
-})
-
 test('cada teste nomeado roda com o comando e as opções do seu pacote', () => {
   const tests = [
     'apps/server/src/a.test.ts',
@@ -99,7 +93,6 @@ const ESLINT_TYPECHECK = JSON.stringify({
 })
 
 const REFUSED: [what: string, repo: () => string, args: string[], why: RegExp][] = [
-  ['--card sem --unit', () => repository([]), ['--card', 'a.md'], /--card needs --unit/],
   [
     'um teste fora de todo pacote',
     () => repository(['solto/a.test.ts']),
