@@ -5,7 +5,7 @@ import { RequestContext } from '@mastra/core/request-context'
 import { call } from '../hub/identity/test-hub.ts'
 import { resourceIdOf } from '../hub/conversations/public.ts'
 import { company, connect, queueDeps } from '../harness/model-accounts/test-defaults.ts'
-import { AUTO, FOLLOW, hubModels } from './models.ts'
+import { AUTO, FOLLOW, hubModels } from './index.ts'
 
 const SONNET = 'anthropic/claude-sonnet-4-6'
 const STARTER = 'anthropic/claude-sonnet-5-5'

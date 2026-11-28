@@ -7,8 +7,8 @@ import { RequestContext } from '@mastra/core/request-context'
 import { ANA_OWNER, hubWithLog, personOn, plantCompany, post } from '../../hub/identity/test-hub.ts'
 import type { Reply, Sent } from '../../platform/test-anthropic.ts'
 import { plantAnthropic } from '../../platform/test-anthropic.ts'
+import type { QueueDeps } from './public.ts'
 import { accountModels } from './public.ts'
-import type { QueueDeps } from './queue.ts'
 
 const MODEL = ModelId.parse('anthropic/claude-sonnet-4-6')
 const KEY_A = 'sk-ant-account-a-0001'
