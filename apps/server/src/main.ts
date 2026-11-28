@@ -15,6 +15,8 @@ import type { Apps, CloseRequests, Ungranted } from './hub/apps/public.ts'
 import { appAccessOf, createAppRemoval, createApps, versionNumbersOf } from './hub/apps/public.ts'
 import type { Connectors, ConnectorTuning } from './hub/connectors/public.ts'
 import { createConnectors, roleKit } from './hub/connectors/public.ts'
+import type { ConversationReleaseScope } from './hub/conversations/public.ts'
+import { createConversations } from './hub/conversations/public.ts'
 import type { StartClock } from './hub/copies/public.ts'
 import { lakeCopiesOf } from './hub/copies/public.ts'
 import type { DataDeps } from './hub/data/public.ts'
@@ -27,6 +29,7 @@ import { requestsOf } from './hub/requests/public.ts'
 import type { Status } from './hub/status/public.ts'
 import { createStatus } from './hub/status/public.ts'
 import { createTreatment } from './hub/treatment/public.ts'
+import { conversationThreads } from './mastra/index.ts'
 import type { CopyQueue, CopyTasks, LakeStacks, LakeTables } from './platform/aws.ts'
 import { createAws, subjectPortsOf } from './platform/aws.ts'
 import type { CloudflareApps } from './platform/cloudflare.ts'
@@ -65,7 +68,7 @@ const SHUTDOWN_LOGOUT_MS = 5_000
 /** `webRoot` is where the built screens are; without them `/` answers 404. */
 export async function createHub(
   config: Config,
-  deps: Omit<Subjects, 'data' | 'access' | 'lakeRuns' | 'lakeClock'> & {
+  deps: Omit<Subjects, 'data' | 'access' | 'lakeRuns' | 'lakeClock' | 'ownedConversations'> & {
     status: Status
     identity: Identity
     webRoot?: string
@@ -78,7 +81,7 @@ export async function createHub(
   registerHealth(app)
   serve(app, getStatus, async () => answer(await deps.status.read()))
   deps.identity.routes(app, {
-    releaseConversations: deps.conversations.release,
+    releaseConversations: deps.releaseConversations,
     apps: deps.projects.appInvitations,
   })
   for (const part of [
@@ -150,15 +153,22 @@ export function subjectsOf(deps: SubjectDeps) {
     ...{ google, log, mastraPool: deps.mastraPool, automationClock: config.automationClock },
     lakeRuns: () => lakeRuns,
   })
+  const owned = createConversations({
+    ...{ database, identity, threads: conversationThreads(conversations.mastra) },
+  })
+  const releaseConversations = async (scope: ConversationReleaseScope) => {
+    await owned.release(scope)
+    await conversations.release(scope)
+  }
   const projects = createProjects({
     ...{ database, identity, neon, log, appsDomain, appRemoval, appVersionsOf: versionNumbersOf },
-    ...{ releaseConversations: conversations.release, ...appAccessOf(database) },
+    ...{ releaseConversations, ...appAccessOf(database) },
     // The requests come below, after the apps they publish through; a Projeto's read comes long after.
     publishRequestOf: (tx, input) => requests.publishRequestOf(tx, input),
   })
   const { lakes, operations } = centralOf({
     ...{ database, identity, config, log, aws: deps.lakeStacks, projects: projects.ports },
-    ...{ appRemoval, releaseConversations: conversations.release, tables: deps.lakeTables },
+    ...{ appRemoval, releaseConversations, tables: deps.lakeTables },
     eraseCopies: (company) => lakeCopies.erase(company),
   })
   // The connectors come below, after the apps whose door they read; a publish comes long after.
@@ -194,6 +204,7 @@ export function subjectsOf(deps: SubjectDeps) {
   return {
     ...{ projects, operations, lakes, apps, modelAccounts, requests, access, dataReads },
     ...{ conversations, notifications, connectors, data },
+    ...{ ownedConversations: owned, releaseConversations },
     ...{ lakeRuns, lakeClock, lakeCopies, network, treatment },
   }
 }

@@ -119,6 +119,7 @@ ALTER TABLE operations.client OWNER TO test_owner;
 -- Step 18 (D11, founder 2026-10-28, "aPROVO PAGINA"): who uses an app and the Projects of one person.
 ALTER TABLE projects.app_access OWNER TO test_owner;
 ALTER TABLE projects.company_database OWNER TO test_owner;
+ALTER TABLE projects.conversation OWNER TO test_owner;
 ALTER TABLE projects.project OWNER TO test_owner;
 ALTER TABLE requests.request OWNER TO test_owner;
 ALTER TABLE treatment.model OWNER TO test_owner;
@@ -502,6 +503,9 @@ GRANT UPDATE(claimed_until) ON TABLE projects.company_database TO hub_company;
 -- Step 9, founder 2026-10-18 ("Tudo A"): a company's routes record its database's host, and mark a
 -- Projeto being deleted, whose mark the host lookup reads.
 GRANT UPDATE(host) ON TABLE projects.company_database TO hub_company;
+-- U4 of the harness, founder 2026-11-29: a company's routes read, write and delete the owners of its
+-- conversations.
+GRANT SELECT,INSERT,DELETE ON TABLE projects.conversation TO hub_company;
 GRANT SELECT,INSERT,DELETE ON TABLE projects.project TO hub_company;
 GRANT SELECT,DELETE ON TABLE projects.project TO hub_operator;
 -- Step 18 (D11, founder 2026-10-28, "aPROVO PAGINA"): who uses an app and the Projects of one person.
