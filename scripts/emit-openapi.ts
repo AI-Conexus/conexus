@@ -17,10 +17,10 @@
 // invented. Revalidation date: the Zod row of docs/reference/boundaries.md.
 import { writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
-import swagger from '@fastify/swagger'
 import type { Operation } from '@conexus/hub-api'
 import * as api from '@conexus/hub-api'
 import { isDeclaredOperation, Problem, SESSION_COOKIE } from '@conexus/hub-api'
+import swagger from '@fastify/swagger'
 import Fastify from 'fastify'
 import {
   createJsonSchemaTransform,
@@ -32,6 +32,7 @@ import { z } from 'zod'
 import { routeOf, SESSION_SCHEME } from '../apps/server/src/platform/operation-route.ts'
 
 type Json = Record<string, unknown>
+const Named = z.object({ operationId: z.string() })
 
 z.globalRegistry.add(Problem, { id: 'Problem' })
 // The plugin turns a schema with no JSON form into `{}` unless it is told to refuse it.
@@ -57,7 +58,7 @@ export async function emitOpenApi(list: readonly Operation[] = operations()): Pr
       },
     },
     transform: (document) => {
-      const id = (document.schema as { operationId?: string } | undefined)?.operationId
+      const id = Named.safeParse(document.schema).data?.operationId
       try {
         const { schema, url } = jsonSchemaTransform(document)
         const operation = list.find((one) => one.id === id)
@@ -79,7 +80,7 @@ export async function emitOpenApi(list: readonly Operation[] = operations()): Pr
   })
   for (const operation of list) app.route({ ...routeOf(operation), handler: () => undefined })
   await app.ready()
-  return JSON.parse(JSON.stringify(app.swagger()))
+  return z.record(z.string(), z.unknown()).parse(app.swagger())
 }
 
 /** The `npm run openapi` command; a throw from the emitter is its exit code 1. */

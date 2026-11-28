@@ -27,8 +27,8 @@ import { databaseFailure } from './database.ts'
 import type { FailureLog, Named } from './failure.ts'
 import { Failure, logFailure } from './failure.ts'
 import { logDestination } from './lifecycle.ts'
-import { untilClientLeaves, whenReplyEnds } from './reply-lifetime.ts'
 import { routeOf } from './operation-route.ts'
+import { untilClientLeaves, whenReplyEnds } from './reply-lifetime.ts'
 import { installPages, sendPage } from './screens.ts'
 
 const REQUEST_TIMEOUT_MS = 30_000

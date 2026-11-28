@@ -7,6 +7,7 @@ import { Failure } from './failure.ts'
 
 declare module 'fastify' {
   /** What a route declares about itself: its access kind and the failures it answers. */
+  // biome-ignore lint/style/useConsistentTypeDefinitions: a module augmentation merges only an interface
   interface FastifyContextConfig {
     access?: AccessKind
     failures?: readonly FailureCode[]
