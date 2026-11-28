@@ -127,7 +127,7 @@ async function stateOfAddress(panel: Locator): Promise<string> {
 /** Starts a subscription sign-in of `kind` and pastes what the vendor would show. */
 export async function linkSignIn(
   page: Page,
-  kind: 'Assinatura Claude' | 'Google',
+  kind: 'Assinatura Claude',
   label: string,
   pasted: (state: string) => string,
   part: Part = 'Contas da empresa',
@@ -139,7 +139,6 @@ export async function linkSignIn(
   await panel.getByLabel('Nome da conta').fill(label)
   await panel.getByRole('button', { name: 'Gerar endereço de entrada' }).click()
   const state = await stateOfAddress(panel)
-  const field = kind === 'Google' ? 'Endereço de retorno do Google' : 'Código da Anthropic'
-  await panel.getByLabel(field).fill(pasted(state))
+  await panel.getByLabel('Código da Anthropic').fill(pasted(state))
   await panel.getByRole('button', { name: 'Entrar', exact: true }).click()
 }

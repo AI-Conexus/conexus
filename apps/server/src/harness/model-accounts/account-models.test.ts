@@ -3,6 +3,7 @@ import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import { CompanyId, ModelId, PersonId } from '@conexus/hub-api'
 import { Agent } from '@mastra/core/agent'
+import { Mastra } from '@mastra/core/mastra'
 import { RequestContext } from '@mastra/core/request-context'
 import { ANA_OWNER, hubWithLog, personOn, plantCompany, post } from '../../hub/identity/test-hub.ts'
 import type { Reply, Sent } from '../../platform/test-anthropic.ts'
@@ -76,6 +77,7 @@ async function setup(t: TestContext, answer: (sent: Sent) => Reply) {
       errorProcessorDefaults: false,
       model: () => accountModels(deps, owner, MODEL),
     })
+    new Mastra({ agents: { conta: agent }, logger: false })
     const result = await agent.generate('oi', { requestContext })
     return { result, requestContext }
   }
