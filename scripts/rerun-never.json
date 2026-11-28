@@ -726,10 +726,6 @@
       "name": "find devolve só o final exato"
     },
     {
-      "file": "apps/web/frame.layout.test.ts",
-      "name": "a faixa da caixa: "
-    },
-    {
       "file": "apps/web/src/hub/connectors/integrations-states.test.tsx",
       "name": "a página de uma ligação que não existe \\(desligada ou de outra empresa\\): a frase e a volta à lista"
     },

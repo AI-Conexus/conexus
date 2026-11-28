@@ -103,6 +103,37 @@ test('o tempo de um corredor compartilhado: a tabela traz o arquivo que rodou, n
   assert.ok(Number(rows.find((row) => row[2] === 'a.test.ts')?.[1]) >= 0.3, result.stdout)
 })
 
+function runRelative(files: Record<string, string>) {
+  const dir = directory()
+  for (const [name, source] of Object.entries(files)) writeFileSync(join(dir, name), source)
+  const { NODE_TEST_CONTEXT: _outer, GITHUB_STEP_SUMMARY: _summary, ...env } = process.env
+  return spawnSync(
+    'node',
+    ['--test', '--test-concurrency=1', `--test-reporter=${REPORTER}`, ...Object.keys(files)],
+    {
+      encoding: 'utf8',
+      cwd: dir,
+      timeout: 120_000,
+      env: { ...env, GITHUB_STEP_SUMMARY: join(dir, 'summary.md'), npm_package_name: '@conexus/x' },
+    },
+  )
+}
+
+const PASSING = "import test from 'node:test'\ntest('t', () => {})\n"
+
+test('arquivos por caminho relativo: a tabela lista todos, como a CI os passa', () => {
+  const result = runRelative({ 'a.test.ts': PASSING, 'b.test.ts': PASSING, 'c.test.ts': PASSING })
+  assert.equal(result.status, 0, result.stderr)
+  const rows = [...result.stdout.matchAll(/^\| \d+\.\d \| (\S+\.test\.ts) \|$/gm)]
+  assert.deepEqual(rows.map((row) => row[1]).toSorted(), ['a.test.ts', 'b.test.ts', 'c.test.ts'])
+})
+
+test('arquivos por caminho relativo: o arquivo sem teste falha o job', () => {
+  const result = runRelative({ 'a.test.ts': PASSING, 'empty.test.ts': 'export {}\n' })
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /^zero-tests: no test ran in .*empty\.test\.ts$/m)
+})
+
 test('recusa zero testes', () => {
   const result = run('export {}\n')
   assert.equal(result.status, 1)
