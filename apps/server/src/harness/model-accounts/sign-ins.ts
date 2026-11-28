@@ -67,8 +67,8 @@ export type SignInFlows = {
   readonly device: Readonly<Record<DeviceKind, DeviceSignInFlow>>
 }
 
-/** What the sign-in routes hold: the flows, and the means to read a Google account's list once linked. */
-export type SignInDeps = { flows: SignInFlows; googleCalls: ReadingDeps['googleCalls'] }
+/** What the sign-in routes hold: the flows. */
+export type SignInDeps = { flows: SignInFlows }
 
 export type SignIn = { id: SignInId; companyId: CompanyId; personId: PersonId; kind: SignInKind }
 
@@ -249,8 +249,5 @@ export async function completeSignIn(
   const made = await deps.identity.commandAs(whoOf(input), actionFor(taken.owner), async (tx) => ({
     account: await linkAccount(deps, tx, input, taken, { provider: flow.provider, credential }),
   }))
-  if (kind === 'google_cliproxy') {
-    await readServedOf(deps, memberScope(whoOf(input)), input.companyId, made.account.id)
-  }
   return made
 }

@@ -1,12 +1,9 @@
 import type { FastifyInstance } from 'fastify'
 import type { IdentityPorts } from '../../hub/identity/public.ts'
-import type { CliProxy } from '../../platform/config.ts'
 import type { Database } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import type { SealKeys } from '../../platform/seal.ts'
 import { claudeSignIn } from './claude/sign-in.ts'
-import { googleCalls } from './google/calls.ts'
-import { googleSignIn } from './google/google.ts'
 import { codexSignIn } from './openai/sign-in.ts'
 import { reseal } from './reseal.ts'
 import { registerModelAccountRoutes } from './routes.ts'
@@ -35,7 +32,6 @@ export function createModelAccounts(deps: {
   identity: IdentityPorts
   sealKeys: SealKeys
   flows: SignInFlows
-  googleCalls: ReadingDeps['googleCalls']
   log: FailureLog
 }) {
   const store = createModelAccountStore(deps)
@@ -52,20 +48,9 @@ export function resealModelAccounts(deps: { database: Database; sealKeys: SealKe
 }
 
 /** The installation's sign-in flows, one per kind the operators open (decision 0049). */
-export function signInFlows(deps: { cliProxy: CliProxy; log: FailureLog }): SignInFlows {
+export function signInFlows(): SignInFlows {
   return {
-    paste: { claude_subscription: claudeSignIn(), google_cliproxy: googleSignIn(deps) },
+    paste: { claude_subscription: claudeSignIn() },
     device: { openai_codex: codexSignIn() },
   }
-}
-
-/** Google's calls, one CLIProxyAPI per account; `stop()` ends them with the program (step 12 U10). */
-export function openGoogleCalls(deps: {
-  cliProxy: CliProxy
-  log: FailureLog
-  database: Database
-  sealKeys: SealKeys
-}) {
-  const calls = googleCalls(deps)
-  return { googleCalls: calls.open, stop: calls.stop }
 }

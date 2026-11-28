@@ -11,7 +11,6 @@ import type { Access } from './access.ts'
 import { accessOf } from './access.ts'
 import { AccountRow, columns, contextOf, inOrder } from './accounts.ts'
 import type { AccountFailure } from './errors.ts'
-import type { GoogleCalls } from './google/port.ts'
 import { isChoosable } from './providers.ts'
 import { readServedOf } from './served.ts'
 import { modelAccount } from './tables.ts'
@@ -20,7 +19,6 @@ export type QueueDeps = {
   database: Database
   identity: IdentityPorts
   sealKeys: SealKeys
-  googleCalls: GoogleCalls
   log: FailureLog
 }
 

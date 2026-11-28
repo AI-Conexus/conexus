@@ -1,6 +1,5 @@
 import type { LakeClock } from './harness/copy-clock/public.ts'
 import { copyClockWorkflow, createLakeClock } from './harness/copy-clock/public.ts'
-import type { openGoogleCalls } from './harness/model-accounts/public.ts'
 import type { LakeRuns } from './hub/copies/public.ts'
 import { COPY_WORKFLOW, createMastra, createMastraStorage, storageOf } from './mastra/index.ts'
 import type { Config } from './platform/config.ts'
@@ -8,7 +7,6 @@ import type { MastraPool } from './platform/database.ts'
 import type { FailureLog } from './platform/failure.ts'
 
 type ConversationsDeps = {
-  google: ReturnType<typeof openGoogleCalls>
   mastraPool: MastraPool
   automationClock: Config['automationClock']
   lakeRuns: () => LakeRuns
@@ -58,7 +56,6 @@ export function conversationsOf(deps: ConversationsDeps) {
     },
     async close(): Promise<void> {
       await mastra.shutdown()
-      await deps.google.stop()
       await deps.lakeRuns().queue.stop()
     },
   })

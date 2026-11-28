@@ -134,4 +134,3 @@ change.
 | Node | everything | `nodejs.org/llms.txt` | `node` | — | 0002 | — |
 | Docker | `infra/hub.Dockerfile`, `infra/compose.yaml` | `docs.docker.com/llms.txt` | none | — | 0007, 0044 | — |
 | cloudflared | `infra/compose.yaml` | `developers.cloudflare.com` Tunnel pages | none | — | 0007 | — |
-| CLIProxyAPI | `infra/hub.Dockerfile` | its release's README | none | — | 0049 | — |

@@ -1,6 +1,0 @@
-{
-  "provider": "google",
-  "api": "Chat Completions through CLIProxyAPI v8.0.33, streamed, with propose_automation declared flat",
-  "sdk": "CLIProxyAPI 8.0.33 answering a plain Chat Completions call (a minimal call with the flattened declaration of propose_automation; model asked for: gemini-3.8-flash-high, served as gemini-3.8-flash-n)",
-  "recordedAt": "2026-11-05"
-}

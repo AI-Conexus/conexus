@@ -42,12 +42,6 @@ const CODE_FIELDS = {
     help: 'Depois de entrar, a Anthropic mostra um código. Cole-o aqui.',
     invalid: 'Cole o código.',
   },
-  google_cliproxy: {
-    label: 'Endereço de retorno do Google',
-    help: 'Depois de entrar, o navegador para numa página que não abre (http://localhost:51121/oauth-callback?...). Cole aqui o endereço inteiro dessa página, copiado da barra do navegador.',
-    invalid:
-      'Cole o endereço inteiro em que o navegador parou, começando em http://localhost:51121/oauth-callback?',
-  },
 } as const satisfies Record<PasteKind, { label: string; help: string; invalid: string }>
 
 function isSecure(url: string): boolean {

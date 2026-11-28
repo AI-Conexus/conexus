@@ -4,11 +4,7 @@ import type { FastifyInstance } from 'fastify'
 import { centralOf } from './central-of.ts'
 import { runFirstPerson, runMigrate } from './commands.ts'
 import { conversationsOf } from './conversations-of.ts'
-import {
-  createModelAccounts,
-  openGoogleCalls,
-  signInFlows,
-} from './harness/model-accounts/public.ts'
+import { createModelAccounts, signInFlows } from './harness/model-accounts/public.ts'
 import { createNetwork } from './harness/network/public.ts'
 import { createAccess } from './hub/access/public.ts'
 import type { Apps, CloseRequests, Ungranted } from './hub/apps/public.ts'
@@ -146,11 +142,10 @@ export function subjectsOf(deps: SubjectDeps) {
   const identity = deps.identity.ports
   const { appsDomain, sealKeys } = config
   const appRemoval = createAppRemoval(deps)
-  const google = openGoogleCalls({ cliProxy: config.cliProxy, log, database, sealKeys })
   const network = createNetwork({ database, identity, log })
   const notifications = notificationsOf({ ...deps, identity, publicOrigin: config.publicOrigin })
   const { conversations, lakeClock } = conversationsOf({
-    ...{ google, log, mastraPool: deps.mastraPool, automationClock: config.automationClock },
+    ...{ log, mastraPool: deps.mastraPool, automationClock: config.automationClock },
     lakeRuns: () => lakeRuns,
   })
   const owned = createConversations({
@@ -181,9 +176,9 @@ export function subjectsOf(deps: SubjectDeps) {
   })
   const { noticeRequests } = notifications
   const requests = requestsOf({ database, identity, ungranted, noticeRequests, log })
-  const flows = signInFlows({ cliProxy: config.cliProxy, log })
+  const flows = signInFlows()
   const modelAccounts = createModelAccounts({
-    ...{ database, identity, sealKeys, flows, log, googleCalls: google.googleCalls },
+    ...{ database, identity, sealKeys, flows, log },
   })
   const connectors = createConnectors({
     ...{ ...deps, identity, door: apps.connectorCall, recordRead: recordRead(deps) },

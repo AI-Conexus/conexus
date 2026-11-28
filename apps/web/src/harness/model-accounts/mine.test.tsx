@@ -131,7 +131,7 @@ test('Tipos de conta: "Chave de API" sempre ligada, e cada assinatura manda a li
   const { sent } = open(shown, `/operations/clients/${ACTIVE_CLIENT.companyId}`)
   expect(await screen.findByRole('heading', { name: 'Tipos de conta' })).toBeTruthy()
   expect(screen.getByText('Chave de API · sempre ligada')).toBeTruthy()
-  expect(screen.getAllByRole('checkbox')).toHaveLength(3)
+  expect(screen.getAllByRole('checkbox')).toHaveLength(2)
   expect(screen.getByRole('checkbox', { name: 'Assinatura ChatGPT' })).toHaveProperty(
     'checked',
     false,
@@ -144,9 +144,12 @@ test('Tipos de conta: "Chave de API" sempre ligada, e cada assinatura manda a li
       true,
     ),
   )
-  fireEvent.click(screen.getByRole('checkbox', { name: 'Google' }))
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Assinatura ChatGPT' }))
   await waitFor(() =>
-    expect(screen.getByRole('checkbox', { name: 'Google' })).toHaveProperty('checked', true),
+    expect(screen.getByRole('checkbox', { name: 'Assinatura ChatGPT' })).toHaveProperty(
+      'checked',
+      true,
+    ),
   )
   fireEvent.click(screen.getByRole('checkbox', { name: 'Assinatura Claude' }))
   await waitFor(() =>
@@ -157,7 +160,7 @@ test('Tipos de conta: "Chave de API" sempre ligada, e cada assinatura manda a li
   )
   expect(sent.map((one) => one.body)).toEqual([
     { kinds: ['claude_subscription'] },
-    { kinds: ['claude_subscription', 'google_cliproxy'] },
-    { kinds: ['google_cliproxy'] },
+    { kinds: ['claude_subscription', 'openai_codex'] },
+    { kinds: ['openai_codex'] },
   ])
 })

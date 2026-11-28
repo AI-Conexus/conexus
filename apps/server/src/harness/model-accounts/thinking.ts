@@ -9,7 +9,7 @@ import { getModelCapabilities } from '@ai-sdk/anthropic/internal'
 import type { ModelId } from '@conexus/hub-api'
 import { Effort, runningEffort } from '@conexus/hub-api'
 import type { ModelReasoningOption } from '@mastra/core/llm'
-import { getModelReasoningOptions, PROVIDER_REGISTRY, parseModelString } from '@mastra/core/llm'
+import { getModelReasoningOptions, parseModelString } from '@mastra/core/llm'
 import type { z } from 'zod'
 
 const ActiveEffort = Effort.exclude(['off'])
@@ -85,39 +85,13 @@ function canStop(
   }
 }
 
-// CLIProxy names a Gemini model with the level it was built for (`gemini-3.8-flash-high`), but one
-// name takes every level: its OpenAI-compatible route reasons only when the request carries
-// `reasoning_effort`, and answers no reasoning without it (card 14.2, criterion 20, recorded in
-// `google-thinking`). So the name is one model, and the level rides in the request.
-const PROXY_LEVELS = ['low', 'medium', 'high'] as const satisfies readonly Active[]
-const PROXY_NAME = new RegExp(`-(${PROXY_LEVELS.join('|')})$`)
-const LISTED: ReadonlySet<string> = new Set(
-  Object.entries(PROVIDER_REGISTRY).flatMap(([id, config]) =>
-    config.models.map((model) => `${id}/${model}`),
-  ),
-)
-
-/** A Google model under the name CLIProxy serves it by, which the registry lacks. */
-function isProxied(model: ModelId): boolean {
-  return (
-    !LISTED.has(model) && parseModelString(model).provider === 'google' && PROXY_NAME.test(model)
-  )
-}
-
-/** The name CLIProxy serves a model by, without the level it carries: the model it is one of. */
-export function proxiedBase(model: ModelId): string {
-  return isProxied(model) ? model.replace(PROXY_NAME, '') : model
-}
-
 /**
  * The efforts a model accepts, from Mastra's reasoning data, lowest first: `off` only when the
- * model can stop reasoning. A Gemini model under CLIProxy's name takes every level it serves, and
- * `off` as no request for one; a model with no reasoning control takes `off` alone.
+ * model can stop reasoning; a model with no reasoning control takes `off` alone.
  */
 export function effortsOf(model: ModelId): [Effort, ...Effort[]] {
   const reasoning = reasoningOf(model)
-  if (reasoning !== undefined) return effortsIn(reasoning)
-  return isProxied(model) ? ['off', ...PROXY_LEVELS] : ['off']
+  return reasoning === undefined ? ['off'] : effortsIn(reasoning)
 }
 
 function effortsIn(reasoning: Reasoning): [Effort, ...Effort[]] {
