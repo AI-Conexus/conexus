@@ -228,40 +228,17 @@ jobs:
           if-no-files-found: ignore
           retention-days: 1
 
-  # How many shards the `server` job needs: scripts/server-shards.ts --count divides the recorded
-  # seconds of every server test file (with each file's start) by half the job's timeout, rounded up.
-  server-plan:
+  server:
     needs: scope
     if: ${{ !cancelled() && needs.scope.outputs.code != 'false' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    outputs:
-      shards: ${{ steps.plan.outputs.shards }}
-      total: ${{ steps.plan.outputs.total }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/install # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
-      - name: The shards of the server tests
-        id: plan
-        working-directory: apps/server
-        run: |
-          total="$(node ../../scripts/server-shards.ts --count)"
-          echo "total=$total" >> "$GITHUB_OUTPUT"
-          echo "shards=$(jq -nc --argjson total "$total" '[range(1; $total + 1)]')" >> "$GITHUB_OUTPUT"
-          echo "Server tests: $total shards" >> "$GITHUB_STEP_SUMMARY"
-
-  server:
-    needs: server-plan
-    runs-on: ubuntu-24.04
-    # Twice a shard's usual time: a test that hangs answers in 10 min, not 15. The shard count keeps
-    # the usual time at half of this (server-plan), and server-shards.test.ts holds the two equal.
+    # Twice a shard's usual time: a test that hangs answers in 10 min, not 15. The matrix keeps the
+    # usual time at half of this, and server-shards.test.ts holds the matrix at or above the count.
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(needs.server-plan.outputs.shards) }}
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9]
     services:
       postgres:
         image: postgres:18@sha256:74935e72241653ca55e0414067e6d8763aceb8a810eb51b452253ec3dcfc4336
@@ -294,7 +271,7 @@ jobs:
       - run: npm test -w @conexus/server
         env:
           CONEXUS_FLAKY_FILE: ${{ runner.temp }}/flaky.jsonl
-          TEST_SHARD: ${{ matrix.shard }}/${{ needs.server-plan.outputs.total }}
+          TEST_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: ${{ !cancelled() }}
         with:
@@ -591,7 +568,7 @@ jobs:
 
   ci:
     if: always()
-    needs: [scope, check, scripts, server-plan, server, web, web-sweep, packages, sankhya-docs, extraction, e2e, image]
+    needs: [scope, check, scripts, server, web, web-sweep, packages, sankhya-docs, extraction, e2e, image]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -600,7 +577,7 @@ jobs:
       - name: Every job must have succeeded
         env:
           CODE: ${{ needs.scope.outputs.code }}
-          RESULTS: ${{ needs.scope.result }} ${{ needs.check.result }} ${{ needs.scripts.result }} ${{ needs.server-plan.result }} ${{ needs.server.result }} ${{ needs.web.result }} ${{ needs.web-sweep.result }} ${{ needs.packages.result }} ${{ needs.sankhya-docs.result }} ${{ needs.extraction.result }} ${{ needs.e2e.result }} ${{ github.event_name == 'pull_request' && needs.image.result || 'success' }}
+          RESULTS: ${{ needs.scope.result }} ${{ needs.check.result }} ${{ needs.scripts.result }} ${{ needs.server.result }} ${{ needs.web.result }} ${{ needs.web-sweep.result }} ${{ needs.packages.result }} ${{ needs.sankhya-docs.result }} ${{ needs.extraction.result }} ${{ needs.e2e.result }} ${{ github.event_name == 'pull_request' && needs.image.result || 'success' }}
         run: |
           echo "results: $RESULTS"
           for result in $RESULTS; do

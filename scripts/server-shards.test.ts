@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { test } from 'node:test'
+import { parse } from 'yaml'
 import { SERVER_TIMEOUT_MINUTES, secondsIn, shardCount, shardsOf } from './server-shards.ts'
 
 const SHARDS = resolve(import.meta.dirname, 'server-shards.ts')
@@ -99,6 +100,21 @@ test('o tempo limite do job server em ci.yml é o que a contagem de fatias supõ
   const workflow = readFileSync(join(import.meta.dirname, '../.github/workflows/ci.yml'), 'utf8')
   const job = /^ {2}server:\n(?:(?: {4}.*)?\n)*/m.exec(workflow)?.[0] ?? ''
   assert.equal(/^ {4}timeout-minutes: (\d+)$/m.exec(job)?.[1], String(SERVER_TIMEOUT_MINUTES))
+})
+
+test('a matriz do job server em ci.yml tem ao menos as fatias que o registro pede', () => {
+  const workflow = parse(
+    readFileSync(join(import.meta.dirname, '../.github/workflows/ci.yml'), 'utf8'),
+  ) as { jobs: { server: { strategy: { matrix: { shard: number[] } } } } }
+  const record: Record<string, number> = JSON.parse(
+    readFileSync(join(import.meta.dirname, 'server-test-seconds.json'), 'utf8'),
+  )
+  const matrix = workflow.jobs.server.strategy.matrix.shard
+  assert.deepEqual(
+    matrix,
+    matrix.map((_, index) => index + 1),
+  )
+  assert.ok(matrix.length >= shardCount(Object.keys(record), record, SERVER_TIMEOUT_MINUTES))
 })
 
 test('a linha de comando imprime a fatia, e todos com "all"', () => {
