@@ -10,9 +10,9 @@ import {
 } from '@conexus/hub-api'
 import { and, asc, eq, isNull, max, sql } from 'drizzle-orm'
 import { z } from 'zod'
-import type { IdentityPorts } from '../../hub/identity/public.ts'
+import type { IdentityPorts, MemberProof } from '../../hub/identity/public.ts'
 import { personNameColumn } from '../../hub/identity/public.ts'
-import type { CommandTx, Database, ReadTx, Scope } from '../../platform/database.ts'
+import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'
 import { transactionLock } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { Failure } from '../../platform/failure.ts'
@@ -72,8 +72,9 @@ export const columns = {
   served: modelAccount.servedModels,
 }
 
-export function scopeOf(viewer: Viewer): Scope {
-  return { kind: 'COMPANY', companyId: viewer.companyId, personId: viewer.person.id }
+/** The person and the company of the session, who the admission door takes. */
+export function whoOf(viewer: Viewer) {
+  return { personId: viewer.person.id, companyId: viewer.companyId }
 }
 
 /** A name as stored: trimmed, in normal form C, 1 to 60 characters, or the form's 422. */
@@ -85,16 +86,16 @@ export function labelOf(typed: string): string {
 }
 
 /**
- * Admits the viewer for an account of this owner: every member for their own, an owner or an
- * administrator for the company's; anyone else gets the same not-found (security S10).
+ * Refuses the admitted role an account of this owner: every member may manage their own, an owner
+ * or an administrator the company's; anyone else gets the same not-found (security S10).
  */
-export function admitFor(deps: Deps, tx: ReadTx, viewer: Viewer, owner: Owner) {
-  return deps.identity.admitMember({
-    tx,
-    personId: viewer.person.id,
-    companyId: viewer.companyId,
-    action: actionFor(owner),
-  })
+export function refuseUnlessMay(
+  deps: Pick<Deps, 'identity'>,
+  role: MemberProof['role'],
+  owner: Owner,
+) {
+  if (!deps.identity.allows(role, actionFor(owner)))
+    throw new Failure('NOT_FOUND', { details: { reason: 'FORBIDDEN' } })
 }
 
 /** What managing an account of this owner asks of the member: the company's, or their own. */
@@ -347,18 +348,19 @@ export async function credentialOf(
 }
 
 /**
- * The visible account, held, and the admission for its owner: a member asking for the company's, or
+ * The visible account, held, and the check for its owner: a member asking for the company's, or
  * anyone for an account that is not there or not theirs, gets the same not-found (security S10).
+ * The caller opened the transaction with `manageOwnModelAccounts`, which holds the membership.
  */
-export async function heldFor(deps: Deps, tx: CommandTx, viewer: Viewer, id: ModelAccountId) {
-  await deps.identity.admitMember({
-    tx,
-    personId: viewer.person.id,
-    companyId: viewer.companyId,
-    action: 'readModelAccounts',
-  })
+export async function heldFor(
+  deps: Deps,
+  tx: CommandTx,
+  proof: Pick<MemberProof, 'role'>,
+  viewer: Viewer,
+  id: ModelAccountId,
+) {
   const row = await lockedRow(tx, viewer, id)
   if (row === undefined) return undefined
-  await admitFor(deps, tx, viewer, ownerOf(row))
+  refuseUnlessMay(deps, proof.role, ownerOf(row))
   return row
 }

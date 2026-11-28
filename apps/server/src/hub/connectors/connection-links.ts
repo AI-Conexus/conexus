@@ -13,13 +13,15 @@ import {
 import { and, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CommandTx } from '../../platform/database.ts'
+import { memberScope } from '../../platform/database.ts'
 import type { Scalar } from '../../platform/failure.ts'
 import { Failure } from '../../platform/failure.ts'
 import { Credential, open, seal } from '../../platform/seal.ts'
+import type { MemberProof } from '../identity/public.ts'
 import { personNameColumn } from '../identity/public.ts'
 import { linkIn, lockAttempt } from './connections.ts'
 import type { Deps, Viewer } from './rows.ts'
-import { admitted, scopeOf } from './rows.ts'
+import { whoOf } from './rows.ts'
 import { connection, connectionLink } from './tables.ts'
 import { test } from './testing.ts'
 
@@ -82,8 +84,7 @@ export async function createLink(
   input: Viewer & { connector: string; name: string; asked: string[]; filled: Fields },
 ): Promise<ConnectionLink> {
   const name = ConnectionName.safeParse(input.name)
-  const created = await deps.database.command(scopeOf(input), async (tx) => {
-    await admitted(deps, tx, input, 'manageConnections')
+  const created = await deps.identity.commandAs(whoOf(input), 'manageConnections', async (tx) => {
     if (!name.success) throw new Failure('CONNECTION_NAME_INVALID')
     const { connector, auth } = fieldsLoginOf(input.connector)
     const filled = filledOf(auth, input)
@@ -143,17 +144,23 @@ async function findLink(deps: Deps, secret: string): Promise<Found> {
   return { id: row.id, companyId: row.company_id, createdBy: row.created_by }
 }
 
-/** Who asked still may: one who lost `manageConnections` makes the link answer as one that is gone. */
-async function askerAdmitted(deps: Deps, tx: CommandTx, link: Found) {
+/**
+ * The link's work in the name of who asked, admitted in its transaction: one who lost
+ * `manageConnections` makes the link answer as one that is gone.
+ */
+async function asAsker<T>(
+  deps: Deps,
+  link: Found,
+  work: (tx: CommandTx, proof: MemberProof) => Promise<T>,
+): Promise<T> {
+  let admitted = false
   try {
-    return await admitted(
-      deps,
-      tx,
-      { person: { id: link.createdBy }, companyId: link.companyId },
-      'manageConnections',
-    )
+    return await deps.identity.commandAs(whoOf(askerOf(link)), 'manageConnections', (tx, proof) => {
+      admitted = true
+      return work(tx, proof)
+    })
   } catch (error) {
-    if (error instanceof Failure && error.code === 'NOT_FOUND')
+    if (!admitted && error instanceof Failure && error.code === 'NOT_FOUND')
       throw refused(deps, 'ASKER_LOST', link)
     throw error
   }
@@ -173,8 +180,7 @@ function loginOfLink(deps: Deps, link: Found, id: string) {
 /** The page of a link: who asked, the company, the system, and the asked fields alone. */
 export async function readLink(deps: Deps, secret: string): Promise<ConnectionLinkPage> {
   const link = await findLink(deps, secret)
-  return deps.database.command(scopeOf(askerOf(link)), async (tx) => {
-    const proof = await askerAdmitted(deps, tx, link)
+  return asAsker(deps, link, async (tx, proof) => {
     const [row] = await tx
       .select({
         connector: connectionLink.connectorId,
@@ -208,7 +214,7 @@ type Born = { connectionId: ConnectionId }
  * ones sealed with the link, and the connection is linked in the name of who asked.
  */
 async function born(deps: Deps, link: Found, sent: Fields): Promise<Born> {
-  return deps.database.command(scopeOf(askerOf(link)), async (tx) => {
+  return asAsker(deps, link, async (tx) => {
     await lockAttempt(tx, link.companyId, link.id)
     const [row] = await tx
       .select({
@@ -232,7 +238,6 @@ async function born(deps: Deps, link: Found, sent: Fields): Promise<Born> {
       .from(connection)
       .where(and(eq(connection.companyId, link.companyId), eq(connection.attemptKey, link.id)))
     if (taken !== undefined) throw refused(deps, 'SPENT', link)
-    await askerAdmitted(deps, tx, link)
     const { connector } = loginOfLink(deps, link, row.connector)
     const given = Object.keys(sent).sort().join()
     if (given !== [...row.asked].sort().join()) throw new Failure('CONNECTION_CREDENTIAL_INVALID')
@@ -259,7 +264,7 @@ async function born(deps: Deps, link: Found, sent: Fields): Promise<Born> {
 
 /** Takes a connection out that the link made and did not keep, with the token it opened. */
 async function undone(deps: Deps, link: Found, connectionId: ConnectionId): Promise<void> {
-  await deps.database.command(scopeOf(askerOf(link)), (tx) =>
+  await deps.database.command(memberScope(whoOf(askerOf(link))), (tx) =>
     tx
       .delete(connection)
       .where(and(eq(connection.id, connectionId), eq(connection.companyId, link.companyId))),
@@ -269,7 +274,7 @@ async function undone(deps: Deps, link: Found, connectionId: ConnectionId): Prom
 
 /** The link is spent when the connection is kept; one send alone gets here, by the link's lock and the connection's attempt key. */
 async function spent(deps: Deps, link: Found): Promise<void> {
-  await deps.database.command(scopeOf(askerOf(link)), (tx) =>
+  await deps.database.command(memberScope(whoOf(askerOf(link))), (tx) =>
     tx
       .delete(connectionLink)
       .where(and(eq(connectionLink.id, link.id), eq(connectionLink.companyId, link.companyId))),

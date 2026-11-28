@@ -20,6 +20,20 @@ import { lakeTablesOf } from './lake-view.ts'
 
 type Asked = Readonly<{ person: PersonId; companyId: CompanyId; connectionId: ConnectionId }>
 
+function memberOf(at: Asked) {
+  return { personId: at.person, companyId: at.companyId }
+}
+
+async function admitted(deps: LakeCopyDeps, at: Asked, action: 'readConnections' | 'manageCopies') {
+  const who = memberOf(at)
+  if (action === 'readConnections') await deps.identity.readAs(who, action, async () => undefined)
+  else await deps.identity.commandAs(who, action, async () => undefined)
+  const found = await deps.source.connection(at)
+  if (found.kind === 'GONE') throw new Failure('NOT_FOUND', { details: { reason: 'CONNECTION' } })
+  const { connector, name, unavailable, tables } = found
+  return { scope: memberScope(who), connector, name, unavailable, tables }
+}
+
 /**
  * The routes of a connection's lake copy: the list, the writing of the copy, the run now and its
  * stop. Each admits the person first (the list: who reads the connections; the others: who manages
@@ -32,47 +46,39 @@ export function createLakeCopies(deps: LakeCopyDeps) {
   const dados = createLakeList(deps)
   const stopRound = createLakeStop(deps)
 
-  function memberOf(at: Asked) {
-    return { personId: at.person, companyId: at.companyId }
-  }
-
-  async function admit(at: Asked, action: 'readConnections' | 'manageCopies') {
-    const who = memberOf(at)
-    if (action === 'readConnections') await deps.identity.readAs(who, action, async () => {})
-    else await deps.identity.commandAs(who, action, async () => {})
-    const found = await deps.source.connection(at)
-    if (found.kind === 'GONE') throw new Failure('NOT_FOUND', { details: { reason: 'CONNECTION' } })
-    const { connector, name, unavailable, tables } = found
-    return { scope: memberScope(who), connector, name, unavailable, tables }
-  }
-
   /** The write of a person's run or stop, inside the admission that holds their role (S8). */
   function writerOf(at: Asked): Writer {
     return (work) => deps.identity.commandAs(memberOf(at), 'manageCopies', (tx) => work(tx))
   }
 
   async function list(at: Asked) {
-    const { scope, ...found } = await admit(at, 'readConnections')
+    const { scope, ...found } = await admitted(deps, at, 'readConnections')
     return lakeTablesOf(deps, scope, at, found)
   }
 
   async function set(at: Asked, body: Parameters<typeof copy.set>[1]) {
-    const { scope, ...found } = await admit(at, 'manageCopies')
+    const { scope, ...found } = await admitted(deps, at, 'manageCopies')
     await copy.set(at, body, found)
     return lakeTablesOf(deps, scope, at, found)
   }
 
   async function run(at: Asked, whole: boolean) {
-    await admit(at, 'manageCopies')
+    await admitted(deps, at, 'manageCopies')
     const scope = companyScope(at.companyId)
-    const started = await deps.runs.iniciarRodada(scope, at.connectionId, 'NOW', whole, writerOf(at))
+    const started = await deps.runs.iniciarRodada(
+      scope,
+      at.connectionId,
+      'NOW',
+      whole,
+      writerOf(at),
+    )
     if (started.kind === 'NO_COPY')
       throw new Failure('NOT_FOUND', { details: { reason: 'NO_COPY' } })
     return { already: started.kind === 'ALREADY_RUNNING' }
   }
 
   async function stop(at: Asked) {
-    await admit(at, 'manageCopies')
+    await admitted(deps, at, 'manageCopies')
     const { person, ...of } = at
     return stopRound(of, person, writerOf(at))
   }

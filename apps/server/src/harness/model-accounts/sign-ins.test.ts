@@ -6,11 +6,10 @@ import {
   call,
   codeOf,
   companyOn,
-  demote,
   memberOn,
   post,
-  revokedMidway,
 } from '../../hub/identity/test-hub.ts'
+import { demote, revokedMidway } from '../../hub/identity/test-races.ts'
 
 test('tipo desligado: start e complete dão 422 MODEL_ACCOUNT_KIND_OFF, na fila da empresa e na pessoal', async (t) => {
   const { hub, ana, companyId } = await companyOn(t)

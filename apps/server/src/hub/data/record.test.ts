@@ -7,6 +7,7 @@ import { unreachableDatabase } from '../../platform/test-database.ts'
 import type { Place } from '../access/public.ts'
 import { createAccess, principalFor } from '../access/public.ts'
 import { readerAt } from '../access/test-principal.ts'
+import { memberDoorsOver } from '../identity/test-races.ts'
 import { createCompanyData } from './public.ts'
 import type { CompanyOn, RolesWorld } from './test-company.ts'
 import { rolesWorld } from './test-company.ts'
@@ -101,11 +102,12 @@ test('cada recusa deixa uma linha sem contagem', async (t) => {
     assert.equal(answer.kind, kind, JSON.stringify(answer))
   }
   const sources = { systems: w.on.hub.connectors.access.systems }
+  const unreachable = await unreachableDatabase(t)
   const silent = createCompanyData({
     ...{ database: w.on.hub.test.database, identity: w.on.hub.identity, log: logOf(w.on) },
     access: createAccess({
-      database: await unreachableDatabase(t),
-      identity: w.on.hub.identity,
+      database: unreachable,
+      identity: { ...w.on.hub.identity, ...memberDoorsOver(unreachable) },
       sources,
     }),
     projects: w.on.hub.projects.ports,

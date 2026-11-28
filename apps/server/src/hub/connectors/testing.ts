@@ -8,16 +8,7 @@ import type { Checked } from './check.ts'
 import { checked } from './check.ts'
 import type { OpenedConnection } from './executor.ts'
 import type { Deps, OfConnection } from './rows.ts'
-import {
-  admitted,
-  columns,
-  connectorIn,
-  ofCompany,
-  scopeOf,
-  sealContext,
-  sealedOf,
-  viewOf,
-} from './rows.ts'
+import { columns, connectorIn, ofCompany, sealContext, sealedOf, viewOf, whoOf } from './rows.ts'
 import { connection } from './tables.ts'
 import { sessionFor } from './tokens.ts'
 
@@ -27,8 +18,7 @@ import { sessionFor } from './tokens.ts'
  * as the database wrote it, to tell the same row from one linked again meanwhile.
  */
 export function opened(deps: Deps, input: OfConnection): Promise<OpenedConnection> {
-  return deps.database.command(scopeOf(input), async (tx) => {
-    await admitted(deps, tx, input, 'manageConnections')
+  return deps.identity.commandAs(whoOf(input), 'manageConnections', async (tx) => {
     return openedIn(deps, tx, input)
   })
 }
@@ -79,8 +69,7 @@ function writtenBy(check: Written, tester: Pick<Person, 'id'>) {
  * refused key change the state: the others say nothing about the key.
  */
 function recorded(deps: Deps, input: OfConnection, opened: OpenedConnection, check: Checked) {
-  return deps.database.command(scopeOf(input), async (tx) => {
-    await admitted(deps, tx, input, 'manageConnections')
+  return deps.identity.commandAs(whoOf(input), 'manageConnections', async (tx) => {
     const same = and(
       ofCompany(input, input.connectionId),
       sql`${connection.linkedAt} = ${opened.linkedAt}::timestamptz`,

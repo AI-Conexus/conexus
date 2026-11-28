@@ -15,12 +15,10 @@ import { fakeCloudflare } from '../../platform/test-cloudflare.ts'
 import type { TestDatabase } from '../../platform/test-database.ts'
 import {
   createTestDatabase,
-  queued,
   silent,
   TEST_ORIGIN,
   testConfig,
   testWebRoot,
-  withOwnerLock,
   WRITE_HEADERS,
 } from '../../platform/test-database.ts'
 import { mailServer, testMail } from '../../platform/test-mail.ts'
@@ -334,41 +332,6 @@ export async function memberOn(hub: Hub, companyId: string, who: Who, role: stri
     [id(), companyId, person.id, role],
   )
   return person
-}
-
-type Answer = Awaited<ReturnType<typeof call>>
-
-/** The owner makes an administrator a member, by the route a person uses. */
-export function demote(hub: Hub, owner: Person, companyId: string, admin: Person) {
-  const url = `/api/companies/${companyId}/members/${admin.id}`
-  return call(hub, owner, 'PUT', url, { role: 'member', from: 'admin' })
-}
-
-/**
- * A request held on the owner's lock while its asker's role is taken (security S8): the taking
- * queues behind the request's admission and answers only after the lock is let go.
- */
-export function revokedMidway(
-  hub: Hub,
-  lock: Readonly<{ text: string; values?: unknown[] }>,
-  request: () => Promise<Answer>,
-  revoke: () => Promise<Answer>,
-) {
-  return withOwnerLock(hub.test, lock.text, lock.values ?? [], async (release) => {
-    const answered = { request: false, revoke: false }
-    const asked = request().finally(() => {
-      answered.request = true
-    })
-    await queued(hub.test, 1, asked)
-    assert.equal(answered.request, false, 'the request waits on the lock')
-    const revoking = revoke().finally(() => {
-      answered.revoke = true
-    })
-    await queued(hub.test, 2, revoking)
-    assert.equal(answered.revoke, false, 'the role is taken only after the request ends')
-    await release()
-    return Promise.all([asked, revoking])
-  })
 }
 
 /**

@@ -3,7 +3,8 @@ import type { LanguageModel, MastraModelConfig } from '@mastra/core/llm'
 import { PROVIDER_REGISTRY, parseModelString, resolveModelConfig } from '@mastra/core/llm'
 import { and, asc, eq } from 'drizzle-orm'
 import type { IdentityPorts } from '../../hub/identity/public.ts'
-import type { Database, ReadTx, Scope } from '../../platform/database.ts'
+import type { Database, ReadTx } from '../../platform/database.ts'
+import { memberScope } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { Failure, logFailure } from '../../platform/failure.ts'
 import type { Credential, SealKeys } from '../../platform/seal.ts'
@@ -56,10 +57,6 @@ export function providerName(provider: string): string {
   return Object.entries(PROVIDER_REGISTRY).find(([id]) => id === provider)?.[1].name ?? provider
 }
 
-function scopeOf(turn: AccountTurn): Scope {
-  return { kind: 'COMPANY', companyId: turn.companyId, personId: turn.personId }
-}
-
 export type Asker = {
   companyId: AccountTurn['companyId']
   personId: AccountTurn['personId']
@@ -100,19 +97,7 @@ async function accessIn(tx: ReadTx, asker: Asker, model: ModelId): Promise<Acces
 
 /** The access at the turn's end, read in a transaction that admits the person (security S32). */
 export function accessNow(deps: QueueDeps, turn: AccountTurn, model: ModelId): Promise<Access> {
-  return deps.database.read(scopeOf(turn), async (tx) => {
-    await admitted(deps, tx, turn)
-    return accessIn(tx, turn, model)
-  })
-}
-
-export function admitted(deps: Pick<QueueDeps, 'identity'>, tx: ReadTx, asker: Asker) {
-  return deps.identity.admitMember({
-    tx,
-    personId: asker.personId,
-    companyId: asker.companyId,
-    action: 'useConversations',
-  })
+  return deps.identity.readAs(turn, 'useConversations', (tx) => accessIn(tx, turn, model))
 }
 
 /**
@@ -120,8 +105,7 @@ export function admitted(deps: Pick<QueueDeps, 'identity'>, tx: ReadTx, asker: A
  * admits the person (security S32). Nothing is called and no key is read from the environment.
  */
 async function nextRow(deps: QueueDeps, turn: AccountTurn, model: ModelId) {
-  return deps.database.read(scopeOf(turn), async (tx) => {
-    await admitted(deps, tx, turn)
+  return deps.identity.readAs(turn, 'useConversations', async (tx) => {
     const [first] = await queuedRows(tx, turn, model)
     if (first === undefined) return undefined
     const credential = await credentialOf(deps, tx, { ...first, companyId: turn.companyId })
@@ -146,10 +130,8 @@ export async function conversationModel(
   asker: { companyId: AccountTurn['companyId']; personId: AccountTurn['personId'] },
   asked: ModelId,
 ): Promise<ModelId> {
-  const scope: Scope = { kind: 'COMPANY', ...asker }
-  return deps.database.read(scope, async (tx) => {
+  return deps.identity.readAs(asker, 'useConversations', async (tx) => {
     const who = { ...asker, tried: new Set<ModelAccountId>() }
-    await admitted(deps, tx, who)
     if (!isChoosable(asked)) throw new Failure('MODEL_UNKNOWN')
     if (!(await hasAccount(tx, who, asked))) throw new Failure('MODEL_NO_ACCOUNT')
     return asked
@@ -178,7 +160,7 @@ async function pickedOf(
   function access(kind: SubscriptionKind, renew: Renewal) {
     const account = { ...row, kind, companyId: turn.companyId, credential }
     return subscriptionAccess(
-      { ...deps, scope: scopeOf(turn) },
+      { ...deps, scope: memberScope(turn) },
       account,
       renew,
       turn.refreshed.has(row.id),
@@ -197,7 +179,7 @@ async function pickedOf(
     case 'google_cliproxy': {
       const { url, apiKey, hold } = await deps.googleCalls(
         { ...row, companyId: turn.companyId, credential },
-        scopeOf(turn),
+        memberScope(turn),
       )
       turn.hold(hold())
       const model = await callModel({ ...target, url, apiKey })
@@ -258,7 +240,7 @@ export async function markAccount(
       ? { limitedUntil: failure.until, limitReason: failure.reason }
       : { state: 'refused' as const }
   try {
-    await deps.database.command(scopeOf(turn), (tx) =>
+    await deps.database.command(memberScope(turn), (tx) =>
       tx
         .update(modelAccount)
         .set(set)
@@ -278,7 +260,7 @@ export async function markAccount(
  * whether the queue keeps it for this one.
  */
 async function readServedAgain(deps: QueueDeps, turn: AccountTurn, accountId: ModelAccountId) {
-  await readServedOf(deps, scopeOf(turn), turn.companyId, accountId, (tx) =>
-    admitted(deps, tx, turn),
+  await readServedOf(deps, memberScope(turn), turn.companyId, accountId, (work) =>
+    deps.identity.readAs(turn, 'useConversations', work),
   )
 }

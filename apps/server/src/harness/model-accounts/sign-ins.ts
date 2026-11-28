@@ -6,16 +6,25 @@ import type {
   PasteKind,
   PersonId,
   ProviderId,
+  Role,
   SignInKind,
 } from '@conexus/hub-api'
 import { isDeviceKind, SignInId } from '@conexus/hub-api'
 import { and, eq, lte, sql } from 'drizzle-orm'
-import type { CommandTx } from '../../platform/database.ts'
+import type { CommandTx, ReadTx } from '../../platform/database.ts'
+import { memberScope } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { Credential } from '../../platform/seal.ts'
 import { open, seal } from '../../platform/seal.ts'
 import type { Deps, Viewer } from './accounts.ts'
-import { accountView, actionFor, admitFor, insertAccount, labelOf, scopeOf } from './accounts.ts'
+import {
+  accountView,
+  actionFor,
+  insertAccount,
+  labelOf,
+  refuseUnlessMay,
+  whoOf,
+} from './accounts.ts'
 import { openKindsOf } from './kinds.ts'
 import type { ReadingDeps } from './served.ts'
 import { readServedOf } from './served.ts'
@@ -74,18 +83,19 @@ export function sealContext(signIn: SignIn, provider: ProviderId) {
   } as const
 }
 
-export async function admitOpen(
+/** The admitted role may link an account of this owner, and the operators keep the kind open. */
+export async function checkOpen(
   deps: Deps,
-  tx: Parameters<typeof admitFor>[1],
-  viewer: Viewer,
+  tx: ReadTx,
+  admitted: { role: Role; companyId: CompanyId },
   owner: Owner,
   kind: SignInKind,
 ) {
-  await admitFor(deps, tx, viewer, owner)
-  await refuseIfOff(tx, viewer.companyId, kind)
+  refuseUnlessMay(deps, admitted.role, owner)
+  await refuseIfOff(tx, admitted.companyId, kind)
 }
 
-async function refuseIfOff(tx: Parameters<typeof admitFor>[1], companyId: CompanyId, kind: SignInKind) {
+async function refuseIfOff(tx: ReadTx, companyId: CompanyId, kind: SignInKind) {
   if (!(await openKindsOf(tx, companyId)).has(kind))
     throw new Failure('MODEL_ACCOUNT_KIND_OFF', { details: { kind } })
 }
@@ -148,8 +158,8 @@ export async function startSignIn(
   deps: Deps & { flows: SignInFlows },
   input: Viewer & { owner: Owner; kind: SignInKind; label: string },
 ) {
-  await deps.database.command(scopeOf(input), (tx) =>
-    admitOpen(deps, tx, input, input.owner, input.kind),
+  await deps.identity.commandAs(whoOf(input), actionFor(input.owner), (tx) =>
+    refuseIfOff(tx, input.companyId, input.kind),
   )
   const label = labelOf(input.label)
   if (isDeviceKind(input.kind)) {
@@ -164,19 +174,10 @@ export async function startSignIn(
   return { entry: 'paste' as const, ...made, url }
 }
 
-/** The person is a member of the company, who may read its model accounts. */
-export function admitReader(deps: Deps, tx: Parameters<typeof admitFor>[1], viewer: Viewer) {
-  return deps.identity.admitMember({
-    tx,
-    personId: viewer.person.id,
-    companyId: viewer.companyId,
-    action: 'readModelAccounts',
-  })
-}
-
 /**
  * Seals the credential a finished sign-in gave to a new account at the end of its queue, in the
- * transaction that holds the sign-in, and shows it as the person sees it.
+ * transaction that holds the sign-in, and shows it as the person sees it. The caller opened the
+ * transaction with the action of the sign-in's owner.
  */
 export async function linkAccount(
   deps: Deps,
@@ -185,7 +186,7 @@ export async function linkAccount(
   taken: { owner: Owner; kind: SignInKind; label: string },
   made: { provider: ProviderId; credential: Credential },
 ) {
-  await admitOpen(deps, tx, input, taken.owner, taken.kind)
+  await refuseIfOff(tx, input.companyId, taken.kind)
   const id = await insertAccount(deps, tx, input, {
     ...taken,
     ...made,
@@ -201,8 +202,7 @@ export async function linkAccount(
  * and keeps it; a late one leaves, and it is 410.
  */
 function take(deps: Deps, input: Viewer & { signInId: SignInId }) {
-  return deps.database.command(scopeOf(input), async (tx) => {
-    await admitReader(deps, tx, input)
+  return deps.identity.commandAs(whoOf(input), 'manageOwnModelAccounts', async (tx, admitted) => {
     const [taken] = await tx
       .delete(modelAccountSignIn)
       .where(
@@ -222,7 +222,7 @@ function take(deps: Deps, input: Viewer & { signInId: SignInId }) {
       })
     if (taken === undefined || !taken.live || taken.kind === 'api_key') return undefined
     if (isDeviceKind(taken.kind)) throw new Failure('MODEL_ACCOUNT_SIGN_IN_WRONG_ENTRY')
-    await admitOpen(deps, tx, input, taken.owner, taken.kind)
+    await checkOpen(deps, tx, admitted, taken.owner, taken.kind)
     return { ...taken, kind: taken.kind }
   })
 }
@@ -246,11 +246,11 @@ export async function completeSignIn(
     blob: taken.sealed,
   })
   const credential = await flow.complete(pending, input.code)
-  const made = await deps.database.command(scopeOf(input), async (tx) => ({
+  const made = await deps.identity.commandAs(whoOf(input), actionFor(taken.owner), async (tx) => ({
     account: await linkAccount(deps, tx, input, taken, { provider: flow.provider, credential }),
   }))
   if (kind === 'google_cliproxy') {
-    await readServedOf(deps, scopeOf(input), input.companyId, made.account.id)
+    await readServedOf(deps, memberScope(whoOf(input)), input.companyId, made.account.id)
   }
   return made
 }

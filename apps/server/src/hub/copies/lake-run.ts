@@ -253,7 +253,9 @@ async function start(deps: LakeRunDeps, line: Line, started: Started) {
 
 async function opened(write: Writer, row: Omit<typeof lakeRun.$inferInsert, 'startedAt'>) {
   try {
-    await write((tx) => tx.insert(lakeRun).values({ ...row, startedAt: sql`statement_timestamp()` }))
+    await write((tx) =>
+      tx.insert(lakeRun).values({ ...row, startedAt: sql`statement_timestamp()` }),
+    )
     return true
   } catch (error) {
     if (violatedConstraint(error) === 'lake_run_open_key') return false

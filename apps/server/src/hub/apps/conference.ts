@@ -9,14 +9,14 @@ import type {
 import { AppSessionToken, appCheckLogin, appCheckWorkerOf, appHostOf } from '@conexus/hub-api'
 import { eq, sql } from 'drizzle-orm'
 import type { AppsDomain } from '../../platform/config.ts'
-import type { Database, Scope } from '../../platform/database.ts'
-import { databaseFailure } from '../../platform/database.ts'
+import type { Database } from '../../platform/database.ts'
+import { databaseFailure, memberScope } from '../../platform/database.ts'
 import { logFailure } from '../../platform/failure.ts'
 import type { Result } from '../../platform/result.ts'
 import { migrateApp, openAppDatabase } from './app-database.ts'
 import { hashOf, secret } from './handoff.ts'
 import type { SendDeps } from './send.ts'
-import { admitSender, projectLive, uploadVersion } from './send.ts'
+import { projectLive, sendAs, uploadVersion } from './send.ts'
 import { checkSession } from './tables.ts'
 import type { VersionFolder } from './versions.ts'
 import { lockApp, receiveVersion } from './versions.ts'
@@ -44,9 +44,8 @@ function ok(conference: Conference): Opened {
   return { ok: true, value: conference }
 }
 
-function admitted(deps: ConferenceDeps, scope: Scope, input: Opening) {
-  return deps.database.command(scope, async (tx) => {
-    const project = await admitSender(deps, tx, input)
+function admitted(deps: ConferenceDeps, input: Opening) {
+  return sendAs(deps, input, async (tx, project) => {
     if (project.hostLabel === null) return { kind: 'NO_ADDRESS' } as const
     const { databaseReady } = await lockApp(tx, input)
     return { kind: 'HELD', hostLabel: project.hostLabel, databaseReady } as const
@@ -76,7 +75,7 @@ async function sessionFor(
  */
 async function conference(deps: ConferenceDeps, input: Opening): Promise<Opened> {
   const { companyId, projectId, personId } = input
-  const scope: Scope = { kind: 'COMPANY', companyId, personId }
+  const scope = memberScope({ companyId, personId })
   function live() {
     return deps.database.read(scope, (tx) => projectLive(deps, tx, input))
   }
@@ -91,7 +90,7 @@ async function conference(deps: ConferenceDeps, input: Opening): Promise<Opened>
     return PLATFORM_FAILED
   }
   const received = receiveVersion(input.folder)
-  const held = await admitted(deps, scope, input)
+  const held = await admitted(deps, input)
   if (held.kind === 'NO_ADDRESS') return ok(held)
   const worker = appCheckWorkerOf(projectId)
   const uploaded = await uploadVersion(deps.cloudflare, { ...input, ...received, worker })

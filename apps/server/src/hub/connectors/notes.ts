@@ -10,7 +10,7 @@ import { readOf } from './grants.ts'
 import type { NotInRole, ReadAnswer, ReadRequest } from './read.ts'
 import { readThrough } from './read.ts'
 import type { Deps, OfConnection, Viewer } from './rows.ts'
-import { admitted, ofCompany, scopeOf } from './rows.ts'
+import { ofCompany, whoOf } from './rows.ts'
 import { connection } from './tables.ts'
 
 /** What the Builder or the Assistant proved about one concept of a company's system: names and codes, the query that proved it, never a value (founder, J1); `approvedBy` is absent on a note from before the yes. */
@@ -97,17 +97,16 @@ async function save(
 ): Promise<'SAVED' | 'NOTE_INVALID' | 'GONE' | 'NOT_GRANTED'> {
   const note = Note.parse(input.note)
   try {
-    const written = await deps.database.command(scopeOf(input), async (tx) => {
-      const approver = { person: { id: input.approvedBy }, companyId: input.companyId }
-      await admitted(deps, tx, approver, 'manageConnections')
-      return tx
+    const approver = { personId: input.approvedBy, companyId: input.companyId }
+    const written = await deps.identity.commandAs(approver, 'manageConnections', async (tx) =>
+      tx
         .update(connection)
         .set({
           notes: sql`${connection.notes} || jsonb_build_object(${input.concept}::text, ${JSON.stringify(note)}::jsonb)`,
         })
         .where(ofCompany(input, input.connectionId))
-        .returning({ id: connection.id })
-    })
+        .returning({ id: connection.id }),
+    )
     return written.length === 0 ? 'GONE' : 'SAVED'
   } catch (error) {
     if (violatedCheck(error) === 'connection_notes') return 'NOTE_INVALID'
@@ -176,8 +175,7 @@ export async function provedAndSaved(
 
 /** Erases one concept; erasing one already gone answers the same. */
 export function erase(deps: Deps, input: OfConnection & { concept: string }): Promise<void> {
-  return deps.database.command(scopeOf(input), async (tx) => {
-    await admitted(deps, tx, input, 'manageConnections')
+  return deps.identity.commandAs(whoOf(input), 'manageConnections', async (tx) => {
     await tx
       .update(connection)
       .set({ notes: sql`${connection.notes} - ${input.concept}::text` })

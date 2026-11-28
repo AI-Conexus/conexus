@@ -24,13 +24,13 @@ import {
   INVITATION_REFUSALS,
   inviterOf,
   LIVE,
-  lockCompany,
   lockedInviter,
   PendingRow,
   PROJECT_KEY,
   pending,
   Status,
 } from './invitations.ts'
+import { lockCompany } from './member-doors.ts'
 import type { InvitationGives } from './messages.ts'
 import { invitation } from './tables.ts'
 

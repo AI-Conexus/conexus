@@ -20,12 +20,7 @@ type InCompany = { companyId: CompanyId; personId: PersonId }
 
 const DataReadId = z.uuid()
 
-/** Only an owner or an administrator reads the Registro; anyone else gets the not-found of S10. */
-async function admitted(deps: ReadsDeps, tx: ReadTx, input: InCompany) {
-  const { companyId, personId } = input
-  await deps.identity.admitMember({ tx, companyId, personId, action: 'readDataReads' })
-}
-
+// Only an owner or an administrator reads the Registro; anyone else gets the not-found of S10.
 /**
  * The page's rows as the contract says them, with the names of their people and Projetos read in
  * one batch each (criterion 73). Identity deletes no account, so every person has a name; a
@@ -62,14 +57,16 @@ async function entriesOf(deps: ReadsDeps, tx: ReadTx, companyId: CompanyId, rows
   })
 }
 
-/** One page of the company's reads, newest first, 50 at most. */
+/**
+ * One page of the company's reads, newest first, 50 at most. Only an owner or an administrator reads
+ * the Registro; anyone else gets the not-found of S10.
+ */
 export async function listDataReads(
   deps: ReadsDeps,
   input: InCompany & { filters: DataReadFilters; page: string | undefined },
 ): Promise<{ reads: DataReadEntry[]; next: Next }> {
   const { companyId, personId, filters } = input
-  return deps.database.read({ kind: 'COMPANY', companyId, personId }, async (tx) => {
-    await admitted(deps, tx, input)
+  return deps.identity.readAs({ companyId, personId }, 'readDataReads', async (tx) => {
     const after = pageKey(input.page, DataReadId)
     const rows = await pageOfReads(tx, { companyId, filters, after, limit: PAGE_SIZE + 1 })
     const page = pageOf(rows, (row) => row.id)
@@ -83,8 +80,7 @@ export async function exportDataReads(
   input: InCompany & { filters: DataReadFilters; from: string; to: string },
 ): Promise<{ reads: DataReadEntry[]; complete: boolean }> {
   const { companyId, personId, filters } = input
-  return deps.database.read({ kind: 'COMPANY', companyId, personId }, async (tx) => {
-    await admitted(deps, tx, input)
+  return deps.identity.readAs({ companyId, personId }, 'readDataReads', async (tx) => {
     const period = { from: new Date(input.from), to: new Date(input.to) }
     const limit = DATA_READS_EXPORT_MAX + 1
     const rows = await periodOfReads(tx, { companyId, filters, ...period, limit })

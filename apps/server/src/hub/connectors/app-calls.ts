@@ -4,12 +4,13 @@ import type { AppHost } from '@conexus/hub-api'
 import { CALL_DEADLINE_MS, ConnectionId, OperationId } from '@conexus/hub-api'
 import { and, asc, eq } from 'drizzle-orm'
 import type { ReadTx } from '../../platform/database.ts'
+import { memberScope } from '../../platform/database.ts'
 import type { ConnectorCall } from '../apps/public.ts'
 import { readOf } from './grants.ts'
 import type { ReadAnswer } from './read.ts'
 import { readThrough } from './read.ts'
 import type { Deps } from './rows.ts'
-import { scopeOf, usable } from './rows.ts'
+import { usable } from './rows.ts'
 import { connection, projectConnection } from './tables.ts'
 import { openedIn } from './testing.ts'
 
@@ -49,7 +50,7 @@ type Granting = Extract<ConnectorCall, { kind: 'CALL' }>
 /** The Projeto's connections of a connector that are ACTIVE, oldest first. */
 function grantedTo(call: Granting, connector: string) {
   const { companyId, projectId } = call.ids
-  const scope = scopeOf({ person: { id: call.caller.personId }, companyId })
+  const scope = memberScope({ personId: call.caller.personId, companyId })
   function rows(tx: ReadTx) {
     return tx
       .select({ id: connection.id, name: connection.name })

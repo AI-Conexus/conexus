@@ -1,8 +1,7 @@
 import type { CompanyId, Email, PersonId } from '@conexus/hub-api'
 import { fixedNameOf, fixedRole, OPERATOR_INVITES_AS, Role } from '@conexus/hub-api'
 import { and, eq } from 'drizzle-orm'
-import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'
-import { memberScope } from '../../platform/database.ts'
+import type { ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { storedAddress } from './auth.ts'
 import { roleNamesOf } from './role-rows.ts'
@@ -139,7 +138,7 @@ type ActionBy<By extends ActionRule['by']> = {
 }[Action]
 export type MemberAction = ActionBy<'MEMBER'>
 /** A member action that holds no row, the only kind a read-only transaction can admit. */
-type MemberReadAction = {
+export type MemberReadAction = {
   [A in MemberAction]: (typeof ACTIONS)[A]['locks'] extends false ? A : never
 }[MemberAction]
 export type CompanyAction = ActionBy<'COMPANY'>
@@ -360,37 +359,6 @@ export async function admit(input: CompanyInput & { action: MemberAction }): Pro
   const admitted = admitMember(input, role, input.action)
   await refuseIfDeleting(input)
   return admitted
-}
-
-/** The person and the company of the session, the only scope a member's work runs in. */
-export type Member = Readonly<{ personId: PersonId; companyId: CompanyId }>
-
-/**
- * The one door of a member's work on their company: the admission and the work in one transaction,
- * in the member's scope, so the role that decided is held until the work commits (security S7, S8).
- * A read admits only an action that holds no row, which a read-only transaction cannot hold.
- */
-export function memberDoors(database: Database) {
-  return Object.freeze({
-    commandAs<T>(
-      who: Member,
-      action: MemberAction,
-      work: (tx: CommandTx, proof: MemberProof) => Promise<T>,
-    ): Promise<T> {
-      return database.command(memberScope(who), async (tx) =>
-        work(tx, await admit({ tx, ...who, action })),
-      )
-    },
-    readAs<T>(
-      who: Member,
-      action: MemberReadAction,
-      work: (tx: ReadTx, proof: MemberProof) => Promise<T>,
-    ): Promise<T> {
-      return database.read(memberScope(who), async (tx) =>
-        work(tx, await admit({ tx, ...who, action })),
-      )
-    },
-  })
 }
 
 /**

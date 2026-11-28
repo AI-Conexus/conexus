@@ -13,7 +13,7 @@ import { appRowsOf } from './app-rows.ts'
 import type { AppReadInput, AppTable } from './app-tables.ts'
 import { appTablesOf, rowCountsOf } from './app-tables.ts'
 import type { SendDeps } from './send.ts'
-import { admitDataReader } from './send.ts'
+import { liveProject } from './send.ts'
 
 export type AppDataDeps = SendDeps & {
   /** The tests' deadline for one look at the app's database; the apps' call limit by default. */
@@ -39,8 +39,8 @@ async function summariesOf(deps: AppDataDeps, read: AppReadInput, app: readonly 
 export function createAppData(deps: AppDataDeps) {
   async function admit(input: OfProject & { signal: AbortSignal }) {
     const { person, companyId, projectId } = input
-    await deps.database.read({ kind: 'COMPANY', companyId, personId: person.id }, (tx) =>
-      admitDataReader(deps, tx, input),
+    await deps.identity.readAs({ companyId, personId: person.id }, 'viewAppData', (tx) =>
+      liveProject(deps, tx, input),
     )
     return {
       scope: { companyId, personId: person.id },

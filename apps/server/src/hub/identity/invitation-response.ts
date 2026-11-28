@@ -16,7 +16,8 @@ import {
   storedAddress,
 } from './auth.ts'
 import { companyById } from './companies.ts'
-import { LIVE, lockCompany, PendingRow, pending, Status } from './invitations.ts'
+import { LIVE, PendingRow, pending, Status } from './invitations.ts'
+import { lockCompany } from './member-doors.ts'
 import { invitation, member, session } from './tables.ts'
 
 const InvitationTarget = z.object({ email: Email, companyId: CompanyId })

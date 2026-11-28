@@ -9,13 +9,12 @@ import {
   CARLA,
   call,
   codeOf,
-  demote,
   memberOn,
   PASSWORD,
   plantCompany,
   post,
-  revokedMidway,
 } from '../identity/test-hub.ts'
+import { demote, revokedMidway } from '../identity/test-races.ts'
 import { ATENDENTE } from '../identity/test-roles.ts'
 import type { TreatmentOn } from './test-treatment.ts'
 import { OF_NOTAS, treatmentOn } from './test-treatment.ts'

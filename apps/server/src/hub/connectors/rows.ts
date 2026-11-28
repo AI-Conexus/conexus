@@ -10,7 +10,7 @@ import type {
 import { CONNECTION_STATES, ConnectionId, PersonId } from '@conexus/hub-api'
 import { and, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
-import type { Database, ReadTx, Scope } from '../../platform/database.ts'
+import type { Database, ReadTx } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { SealKeys } from '../../platform/seal.ts'
@@ -128,22 +128,9 @@ export function viewOf(found: unknown): Connection {
   }
 }
 
-export function scopeOf(viewer: Viewer): Scope {
-  return { kind: 'COMPANY', companyId: viewer.companyId, personId: viewer.person.id }
-}
-
-export function admitted(
-  deps: Deps,
-  tx: ReadTx,
-  viewer: Viewer,
-  action: 'readConnections' | 'manageConnections',
-) {
-  return deps.identity.admitMember({
-    tx,
-    personId: viewer.person.id,
-    companyId: viewer.companyId,
-    action,
-  })
+/** The person and the company of the session, who the admission door takes. */
+export function whoOf(viewer: Viewer) {
+  return { personId: viewer.person.id, companyId: viewer.companyId }
 }
 
 export function ofCompany(viewer: Viewer, id: ConnectionId) {

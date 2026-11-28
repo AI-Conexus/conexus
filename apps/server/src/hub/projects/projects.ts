@@ -4,13 +4,18 @@ import { HostLabel, hostLabelOf, PAGE_SIZE, ProjectId } from '@conexus/hub-api'
 import { and, asc, eq, ilike, isNull, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { AppsDomain } from '../../platform/config.ts'
-import type { CommandTx, Database, ReadTx, Scope } from '../../platform/database.ts'
-import { databaseFailure, transactionLock, violatedConstraint } from '../../platform/database.ts'
+import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'
+import {
+  databaseFailure,
+  memberScope,
+  transactionLock,
+  violatedConstraint,
+} from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { Failure, logFailure } from '../../platform/failure.ts'
 import type { NeonProjects } from '../../platform/neon.ts'
 import { after, pageKey, pageOf } from '../../platform/pages.ts'
-import type { IdentityPorts } from '../identity/public.ts'
+import type { IdentityPorts, MemberProof } from '../identity/public.ts'
 import { claimDatabase, markReady, prepareDatabase, releaseClaim } from './company-database.ts'
 import { addressesOf } from './hosts.ts'
 import { finishMarkedProject, ofProject } from './marked.ts'
@@ -49,10 +54,6 @@ const columns = {
   name: project.name,
   createdAt: project.createdAt,
   hostLabel: project.hostLabel,
-}
-
-function scopeOf(person: Person, companyId: CompanyId): Scope {
-  return { kind: 'COMPANY', companyId, personId: person.id }
 }
 
 type Versions = Pick<Project, 'appVersion' | 'publishedVersion'>
@@ -142,19 +143,13 @@ type Creation = { person: Person; companyId: CompanyId; name: ProjectName; attem
 type Created = { project: Project; created: boolean; databaseCreated: boolean }
 
 /**
- * The company's lock, the attempt's, then the admission: the order every creation keeps, so two at
- * once, or a creation and a deletion of the company, meet in one place (code C65, S8). A new attempt
+ * The company's lock, the admission, then the attempt's: the order every creation keeps, so two at
+ * once, or a creation and a deletion of the company, meet in one place (code C65, S8). The door
+ * takes the company's lock before it admits, the order a role's removal takes them in. A new attempt
  * learns its address here, before any call to Neon.
  */
-async function enterCreation(deps: Deps, tx: CommandTx, input: Creation) {
-  await deps.identity.lockCompany(tx, input.companyId)
+async function enterCreation(deps: Deps, tx: CommandTx, input: Creation, admitted: MemberProof) {
   await transactionLock(tx, `conexus.project:${input.companyId}:${input.attemptKey}`)
-  const admitted = await deps.identity.admitMember({
-    tx,
-    personId: input.person.id,
-    companyId: input.companyId,
-    action: 'createProject',
-  })
   const rights = rightsOf(deps, admitted.role)
   const replay = await replayOf(tx, { ...input })
   if (replay !== undefined) {
@@ -170,11 +165,20 @@ async function enterCreation(deps: Deps, tx: CommandTx, input: Creation) {
  * transaction, calls Neon with none open, and records the database with the Project in a second
  * (data D22): a claim that ends without the Project lets the next attempt find the database by its key.
  */
+function creating<T>(
+  deps: Deps,
+  input: Creation,
+  work: (tx: CommandTx, admitted: MemberProof) => Promise<T>,
+) {
+  const who = { personId: input.person.id, companyId: input.companyId }
+  return deps.identity.commandAs(who, 'createProject', work, { lockCompany: true })
+}
+
 async function create(deps: Deps, input: Creation): Promise<Created> {
   const { database } = deps
-  const scope = scopeOf(input.person, input.companyId)
-  const started = await database.command(scope, async (tx) => {
-    const entered = await enterCreation(deps, tx, input)
+  const scope = memberScope({ personId: input.person.id, companyId: input.companyId })
+  const started = await creating(deps, input, async (tx, admitted) => {
+    const entered = await enterCreation(deps, tx, input, admitted)
     const { rights } = entered
     if (entered.kind === 'REPLAY') {
       const { row, app } = entered
@@ -199,8 +203,8 @@ async function create(deps: Deps, input: Creation): Promise<Created> {
     throw new Failure('COMPANY_DATABASE_UNAVAILABLE')
   }
   try {
-    return await database.command(scope, async (tx) => {
-      const entered = await enterCreation(deps, tx, input)
+    return await creating(deps, input, async (tx, admitted) => {
+      const entered = await enterCreation(deps, tx, input, admitted)
       const { rights } = entered
       if (entered.kind === 'REPLAY') {
         return {
@@ -238,15 +242,10 @@ type OfProject = { person: Person; companyId: CompanyId; projectId: ProjectId }
  * removal could not finish stays marked for the repair at start; the same request resumes it.
  */
 async function remove(deps: Deps, input: OfProject & { name: ProjectName }) {
-  const scope = scopeOf(input.person, input.companyId)
+  const who = { personId: input.person.id, companyId: input.companyId }
+  const scope = memberScope(who)
   const ids = { companyId: input.companyId, projectId: input.projectId }
-  await deps.database.command(scope, async (tx) => {
-    await deps.identity.admitMember({
-      tx,
-      personId: input.person.id,
-      companyId: input.companyId,
-      action: 'deleteProject',
-    })
+  await deps.identity.commandAs(who, 'deleteProject', async (tx) => {
     const [row] = await tx
       .select({ name: project.name, deletingSince: project.deletingSince })
       .from(project)
@@ -266,13 +265,8 @@ async function remove(deps: Deps, input: OfProject & { name: ProjectName }) {
 }
 
 function get(deps: Deps, input: OfProject) {
-  return deps.database.read(scopeOf(input.person, input.companyId), async (tx) => {
-    const admitted = await deps.identity.admitMember({
-      tx,
-      personId: input.person.id,
-      companyId: input.companyId,
-      action: 'readProjects',
-    })
+  const who = { personId: input.person.id, companyId: input.companyId }
+  return deps.identity.readAs(who, 'readProjects', async (tx, admitted) => {
     const [row] = await tx
       .select(columns)
       .from(project)
@@ -295,49 +289,47 @@ function list(
   deps: Deps,
   input: { person: Person; companyId: CompanyId; page: string | undefined; q: string | undefined },
 ) {
-  return deps.database.read(scopeOf(input.person, input.companyId), async (tx) => {
-    const { companyId } = input
-    await deps.identity.admitMember({
-      tx,
-      personId: input.person.id,
-      companyId,
-      action: 'readProjects',
-    })
-    const key = pageKey(input.page, ProjectId)
-    const rows = await tx
-      .select(columns)
-      .from(project)
-      .where(
-        and(
-          eq(project.companyId, companyId),
-          isNull(project.deletingSince),
-          input.q === undefined ? undefined : ilike(project.name, `%${likeText(input.q)}%`),
-          after(sql`(${project.name}, ${project.id})`, key, (id) =>
-            tx
-              .select({ name: project.name, id: project.id })
-              .from(project)
-              .where(and(eq(project.id, id), eq(project.companyId, companyId))),
+  const { companyId } = input
+  return deps.identity.readAs(
+    { personId: input.person.id, companyId },
+    'readProjects',
+    async (tx) => {
+      const key = pageKey(input.page, ProjectId)
+      const rows = await tx
+        .select(columns)
+        .from(project)
+        .where(
+          and(
+            eq(project.companyId, companyId),
+            isNull(project.deletingSince),
+            input.q === undefined ? undefined : ilike(project.name, `%${likeText(input.q)}%`),
+            after(sql`(${project.name}, ${project.id})`, key, (id) =>
+              tx
+                .select({ name: project.name, id: project.id })
+                .from(project)
+                .where(and(eq(project.id, id), eq(project.companyId, companyId))),
+            ),
           ),
-        ),
+        )
+        .orderBy(asc(project.name), asc(project.id))
+        .limit(PAGE_SIZE + 1)
+      const listed = pageOf(
+        rows.map((row) => ProjectRow.parse(row)),
+        (row) => row.id,
       )
-      .orderBy(asc(project.name), asc(project.id))
-      .limit(PAGE_SIZE + 1)
-    const listed = pageOf(
-      rows.map((row) => ProjectRow.parse(row)),
-      (row) => row.id,
-    )
-    const ids = listed.rows.map((row) => row.id)
-    const versions = await deps.appVersionsOf(tx, ids)
-    const [ready] = await tx
-      .select({ companyId: companyDatabase.companyId })
-      .from(companyDatabase)
-      .where(and(eq(companyDatabase.companyId, companyId), eq(companyDatabase.state, 'ready')))
-    return {
-      projects: listed.rows.map((row) => summaryOf(row, versions.get(row.id))),
-      next: listed.next,
-      databaseReady: ready !== undefined,
-    }
-  })
+      const ids = listed.rows.map((row) => row.id)
+      const versions = await deps.appVersionsOf(tx, ids)
+      const [ready] = await tx
+        .select({ companyId: companyDatabase.companyId })
+        .from(companyDatabase)
+        .where(and(eq(companyDatabase.companyId, companyId), eq(companyDatabase.state, 'ready')))
+      return {
+        projects: listed.rows.map((row) => summaryOf(row, versions.get(row.id))),
+        next: listed.next,
+        databaseReady: ready !== undefined,
+      }
+    },
+  )
 }
 
 export function createProjectStore(deps: Deps) {

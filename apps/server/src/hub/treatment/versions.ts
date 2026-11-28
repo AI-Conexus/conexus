@@ -20,14 +20,9 @@ export type VersionDeps = TreatmentReads & Readonly<{ database: Database; identi
 
 export type Asked = Readonly<{ person: PersonId; companyId: CompanyId }>
 export type OfModel = Asked & Readonly<{ modelId: TreatmentModelId }>
-type Action = 'readTreatment' | 'proposeTreatment' | 'approveTreatment'
 
-export function scopeOf(at: Asked) {
-  return { kind: 'COMPANY', companyId: at.companyId, personId: at.person } as const
-}
-
-export function admit(deps: Pick<VersionDeps, 'identity'>, tx: ReadTx, at: Asked, action: Action) {
-  return deps.identity.admitMember({ tx, personId: at.person, companyId: at.companyId, action })
+export function whoOf(at: Asked) {
+  return { personId: at.person, companyId: at.companyId }
 }
 
 function lockCompanyProposals(tx: CommandTx, companyId: CompanyId) {
@@ -73,8 +68,7 @@ async function insertVersion(
 
 export function createModel(deps: VersionDeps, at: Asked, body: ProposeTreatment) {
   return refusedIfTaken(() =>
-    deps.database.command(scopeOf(at), async (tx) => {
-      await admit(deps, tx, at, 'proposeTreatment')
+    deps.identity.commandAs(whoOf(at), 'proposeTreatment', async (tx) => {
       await lockCompanyProposals(tx, at.companyId)
       const read = await checkedProposal(deps, tx, at, body.sql)
       const { name, description } = body
@@ -93,8 +87,7 @@ export function createModel(deps: VersionDeps, at: Asked, body: ProposeTreatment
 
 export function addVersion(deps: VersionDeps, at: OfModel, body: ProposeTreatmentVersion) {
   return refusedIfTaken(() =>
-    deps.database.command(scopeOf(at), async (tx) => {
-      await admit(deps, tx, at, 'proposeTreatment')
+    deps.identity.commandAs(whoOf(at), 'proposeTreatment', async (tx) => {
       await lockCompanyProposals(tx, at.companyId)
       const model = await businessModelOf(tx, at.modelId)
       const read = await checkedProposal(deps, tx, at, body.sql)
@@ -110,8 +103,7 @@ export function addVersion(deps: VersionDeps, at: OfModel, body: ProposeTreatmen
 }
 
 export function approveVersion(deps: VersionDeps, at: OfModel, number: number, hash: string) {
-  return deps.database.command(scopeOf(at), async (tx) => {
-    await admit(deps, tx, at, 'approveTreatment')
+  return deps.identity.commandAs(whoOf(at), 'approveTreatment', async (tx) => {
     await businessModelOf(tx, at.modelId)
     const newest = tx
       .select({ number: max(treatmentVersion.number) })

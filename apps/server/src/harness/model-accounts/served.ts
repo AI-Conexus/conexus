@@ -230,15 +230,18 @@ export type ReadingDeps = {
   log: FailureLog
 }
 
+/** How the read transaction opens: the scope's own, or an admission's for the caller's person. */
+export type Reader = <T>(work: (tx: ReadTx) => Promise<T>) => Promise<T>
+
 async function readThrowing(
   deps: ReadingDeps,
   scope: Scope,
   companyId: CompanyId,
   accountId: ModelAccountId,
-  before?: (tx: ReadTx) => Promise<unknown>,
+  reader?: Reader,
 ): Promise<void> {
-  const found = await deps.database.read(scope, async (tx) => {
-    await before?.(tx)
+  const read: Reader = reader ?? ((work) => deps.database.read(scope, work))
+  const found = await read(async (tx) => {
     const [row] = await tx
       .select(columns)
       .from(modelAccount)
@@ -268,7 +271,7 @@ async function readThrowing(
 
 /**
  * Reads one account's list now with its own credential, whatever its kind, and keeps it (card
- * 12.3). `before` runs in the transaction that reads the row, for the caller's admission. A kind
+ * 12.3). `reader` opens the transaction that reads the row, for the caller's admission. A kind
  * with no reader, or an account gone, is left as it is, and a read that fails is logged and leaves
  * the list as it was: it never fails what the caller is doing.
  */
@@ -277,10 +280,10 @@ export async function readServedOf(
   scope: Scope,
   companyId: CompanyId,
   accountId: ModelAccountId,
-  before?: (tx: ReadTx) => Promise<unknown>,
+  reader?: Reader,
 ): Promise<void> {
   try {
-    await readThrowing(deps, scope, companyId, accountId, before)
+    await readThrowing(deps, scope, companyId, accountId, reader)
   } catch (error) {
     const failure =
       error instanceof Failure ? error : new Failure('INTERNAL_UNEXPECTED', { cause: error })

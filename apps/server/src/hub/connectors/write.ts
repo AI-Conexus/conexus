@@ -2,6 +2,7 @@ import type { WriteOperation } from '@conexus/connectors'
 import { connectorOf } from '@conexus/connectors'
 import { ConnectorId, OperationId } from '@conexus/hub-api'
 import type { z } from 'zod'
+import { memberScope } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { chosenIn } from '../access/public.ts'
 import { roleOfSpeaker, speakerOf, withinVersion } from '../identity/public.ts'
@@ -10,7 +11,6 @@ import type { OpenedConnection } from './executor.ts'
 import { bearerOf } from './executor.ts'
 import { issuesOf } from './read.ts'
 import type { Deps } from './rows.ts'
-import { scopeOf } from './rows.ts'
 import { idsOf } from './scope.ts'
 import { openedIn } from './testing.ts'
 import type { TokenFailure } from './tokens.ts'
@@ -81,8 +81,7 @@ async function admitted(deps: Deps, a: WriteRequest): Promise<Admitted> {
     return { kind }
   }
   if (!chosenIn(scope.choice, a.connectionId)) return refused('NOT_GRANTED', 'NOT_CHOSEN')
-  const viewer = { person: { id: scope.personId }, companyId: scope.companyId }
-  const found = await deps.database.read(scopeOf(viewer), async (tx) => {
+  const found = await deps.database.read(memberScope(scope), async (tx) => {
     const person = await speakerOf(tx, scope.companyId, scope.personId)
     const [row] = await offeredIn(tx, idsOf(scope), a.connectionId)
     return person === undefined || row === undefined

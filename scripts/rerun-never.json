@@ -14,6 +14,7 @@
     "apps/server/src/hub/data/live.test.ts",
     "apps/server/src/hub/data/record.test.ts",
     "apps/server/src/hub/data/reads.test.ts",
+    "apps/server/src/hub/projects/app-access-races.test.ts",
     "apps/server/src/hub/projects/app-access.test.ts",
     "apps/server/src/hub/treatment/tables.test.ts",
     "apps/server/src/hub/treatment/treatment-access.test.ts",
