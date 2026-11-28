@@ -10,7 +10,7 @@
     "pretest": "npm run build",
     "generate": "drizzle-kit generate",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "MASTRA_AGENT_THREAD_LEASE_TTL_MS=3000 node ../../scripts/test-run.ts --test-concurrency=1 --test-timeout=120000 --test-reporter=../../scripts/test-reporter.ts $(node ../../scripts/server-shards.ts ${TEST_SHARD:-all})"
+    "test": "node ../../scripts/test-run.ts --test-concurrency=1 --test-timeout=120000 --test-reporter=../../scripts/test-reporter.ts $(node ../../scripts/server-shards.ts ${TEST_SHARD:-all})"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "3.0.133",
