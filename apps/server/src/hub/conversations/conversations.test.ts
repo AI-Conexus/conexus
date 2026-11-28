@@ -66,7 +66,7 @@ async function world(t: TestContext, fail?: (call: Forgotten) => boolean) {
 const rows = (hub: Hub, where = 'true') =>
   hub.test.asOwner(`select id, project_id, person_id from projects.conversation where ${where}`)
 
-test('open é idempotente pela chave, recusa a mesma chave noutro Projeto e o Projeto que sai', async (t) => {
+test('open é idempotente pela chave, recusa a chave reusada com um Projeto diferente e o Projeto que sai', async (t) => {
   const { hub, conversations, ana, companyId, pedidos, vendas } = await world(t)
   const input = {
     companyId,
