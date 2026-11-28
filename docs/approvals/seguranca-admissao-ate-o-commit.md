@@ -1,0 +1,3 @@
+# Segurança: a admissão segura o papel até o commit
+
+Cartão curto "Segurança: a admissão segura o papel até o commit" (`docs/steps/seguranca-admissao-ate-o-commit.md`) aprovado em 2026-11-29 (commit 2ca3b4b1225ecbd693a80ddaa35101d70fcbc793), na página do fundador: "3. A / BA". Lido pelo firstmate como a aprovação da página do cartão, com as unidades U1 a U3, e as duas decisões da página: A (a), a leitura de `auth.account` e `auth.verification` pelo papel `hub_invitation` fica, com a regra por linha limitada à pessoa do convite; B (a), a admissão fica aberta durante os efeitos fora do banco (AWS e provedor) de remover a ligação, salvar a cópia e parar a cópia.
