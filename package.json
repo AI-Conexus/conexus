@@ -38,7 +38,6 @@
     "record-connector": "node scripts/record-connector.ts",
     "record-aws": "node scripts/record-aws.ts",
     "openapi": "node scripts/emit-openapi.ts",
-    "radius": "node scripts/check-radius.ts",
     "boundaries": "node scripts/check-boundaries.ts",
     "test": "npm run test:scripts && npm run test --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",

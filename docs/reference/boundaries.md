@@ -7,12 +7,6 @@ installed: remark-validate-links 13.1.0, the Cloudflare SDK 7.3.0, zod-openapi 6
 and @asteasolutions/zod-to-openapi 9.1.0. When the library
 changes, reread the line it names.
 
-## GitHub Actions and git
-
-- **Native candidates.** GitHub Actions' `$GITHUB_STEP_SUMMARY` and `git diff --numstat` can display a changed file list, but neither resolves the card's per-unit folders and contract owners.
-- **Hand-made piece.** `scripts/check-radius.ts` reads the declared radius and reports departures without failing.
-- **Why.** Delivery L7 says radius departures are reported rather than stopped. The native candidates cannot resolve card-specific unit boundaries without this parser. The check appends to the native step summary; it is not a gate.
-
 ## Biome 2.5.14 and wrangler 4.151.1
 
 ### The local check starts the program, not its launcher
@@ -854,17 +848,6 @@ changes, reread the line it names.
   and without spaces around `:`, and a single escaped key accepted) and the nested case in
   `apps/server/src/platform/test-database.test.ts` cover it. Revalidate by 2027-04-13,
   or when `JSON.parse` reports duplicate keys.
-
-### Radius: the card's grammar over Node's matcher
-
-- **Library line.** `node:path` `matchesGlob(path, pattern)`, stable since Node 24.8.0. It reads
-  `**`, `?`, classes and extglobs, treats `\` as no escape, and `*` skips dotfiles.
-- **Hand-made piece.** `globOf` in `scripts/check-radius.ts`. It translates a cell of the card's
-  radius table (`*`, `<placeholder>`, `{a,b}`, trailing `/`) into a pattern. The card parser, the
-  `ambiguous-row` policy and the brace refusals stay ours.
-- **Why.** [Delivery L7](../guides/delivery.md): the card names what a unit may touch, and a pattern
-  that reads more than the card would let a change pass. The fixtures in
-  `scripts/check-radius.test.ts` (dotfiles, literal metacharacters, `**`) cover the translation.
 
 ## remark-validate-links 13.1.0
 

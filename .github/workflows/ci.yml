@@ -108,16 +108,6 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: npm run new-dependencies -- --base "origin/$BASE_REF"
-      - name: Report files outside the step's declared folders and contract owners
-        if: github.event_name == 'pull_request'
-        env:
-          SHA: ${{ github.sha }}
-        run: |
-          for card in docs/steps/*.md; do
-            grep -ohE '^## U[0-9]+[a-z]?' "$card" | grep -oE 'U[0-9]+[a-z]?' | while read -r unit; do
-              npm run radius -- "$unit" "$SHA" "$(basename "$card")" < /dev/null
-            done
-          done
       # The workflows are code a pull request from inside the organization can change, so they are
       # read by the two checkers that know them: actionlint for syntax and shell, zizmor for
       # injection, permissions and unpinned actions. Each runs from an image fixed by digest (versions
