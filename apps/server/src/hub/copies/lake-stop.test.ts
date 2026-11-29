@@ -9,7 +9,7 @@ import type { Person } from '../identity/test-hub.ts'
 import { ANA_OWNER, call, codeOf, personOn } from '../identity/test-hub.ts'
 import type { LakeCopyOn } from './test-lake-copy.ts'
 import { DAILY, finished, lakeCopyOn, NOTAS, PARCEIROS, runsOf, wholeOf } from './test-lake-copy.ts'
-import { drained, result, finished as taskExited } from './test-lake-queue.ts'
+import { drained, leave, result } from './test-lake-queue.ts'
 
 const SILENT = { kind: 'NO_ANSWER' } as const
 
@@ -242,19 +242,18 @@ test('a tarefa que sai sozinha depois do pedido de parar fecha INTERRUPTED, não
   )
 })
 
-test('a rodada parada conta o que gravou: o resultado interrompido vale depois do evento da ECS, e a primeira carga recomeça', async (t) => {
+test('a rodada parada conta o que gravou: o resultado interrompido deixado antes da saída vale, e a primeira carga recomeça', async (t) => {
   const on = await lakeCopyOn(t)
   const { connection, run, arn } = await openRound(on)
   on.aws.lagStops(1_000)
   assert.equal((await stop(on, connection)).statusCode, 202)
 
-  taskExited(on, { run, arn }, 'UserInitiated')
+  const counts = { read: 20, written: 10, rounded: 0, rows: null, whole: true }
+  leave(on, run, result(run, { kind: 'INTERRUPTED' }, [{ name: 'sankhya_notas', ...counts }]))
+  on.aws.endTask(arn, 'STOPPED_BY_HUB')
   t.after(() => on.hub.lakeRuns.queue.stop())
   await on.hub.lakeRuns.queue.start()
   await drained(on)
-  assert.deepEqual(await rowOf(on, run), { ...OPEN, stopped_by: on.ana.id })
-  const counts = { read: 20, written: 10, rounded: 0, rows: null, whole: true }
-  on.aws.enqueue(result(run, { kind: 'INTERRUPTED' }, [{ name: 'sankhya_notas', ...counts }]))
   await until(async () => (await rowOf(on, run))?.outcome !== null, 'the result closed the round')
 
   const view = on.viewOf(await on.get(connection))
@@ -269,14 +268,15 @@ test('a rodada parada conta o que gravou: o resultado interrompido vale depois d
   assert.deepEqual(wholeOf(on, next?.id), { sankhya_notas: true, sankhya_parceiros: true })
 })
 
-test('o resultado que chega depois do pedido de parar vale: o erro da tarefa continua erro', async (t) => {
+test('o resultado deixado depois do pedido de parar vale: o erro da tarefa continua erro', async (t) => {
   const on = await lakeCopyOn(t)
-  const { connection, run } = await openRound(on)
+  const { connection, run, arn } = await openRound(on)
   on.aws.lagStops(1_000)
   assert.equal((await stop(on, connection)).statusCode, 202)
 
   const failed = { kind: 'ERROR', code: 'COPY_LAKE_WRITE_FAILED', table: null, system: null }
-  on.aws.enqueue(result(run, failed))
+  leave(on, run, result(run, failed))
+  on.aws.endTask(arn, 'EXITED', 1)
   await consumed(t, on, run)
 
   const row = await rowOf(on, run)

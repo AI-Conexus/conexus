@@ -4,7 +4,6 @@ import { test } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
 import type { TreatmentRunId } from '@conexus/hub-api'
 import { until } from '../../platform/test-until.ts'
-import { finished } from '../copies/test-lake-queue.ts'
 import type { TreatmentEnd, TreatmentOn } from './test-treatment.ts'
 import { built, closedIn, TreatTaskResult, treatmentOn, treatResult } from './test-treatment.ts'
 
@@ -94,26 +93,42 @@ async function consuming(t: TestContext, on: TreatmentOn) {
   await on.hub.lakeRuns.queue.start()
 }
 
-test('a parada da tarefa com saída 0 chega antes do resultado: a rodada espera, e o resultado a fecha DONE com os modelos', async (t) => {
+test('a parada da tarefa fecha pelo objeto: com saída 0 a rodada fecha DONE com os modelos; o sucesso com saída diferente de 0 fecha TREAT_TASK_STOPPED sem gravar modelo', async (t) => {
   const on = await treatmentOn(t)
-  const run = await openRun(on)
-  finished(on, { run: run.id, arn: on.taskOf(run.id).arn })
+  const crashed = await openRun(on)
+  on.leaves(
+    crashed.id,
+    treatResult(
+      crashed.id,
+      BOTH.map((name) => built(name)),
+    ),
+    1,
+  )
   await consuming(t, on)
-  await until(() => on.aws.queued() === 0, 'the stop was read')
+  await until(async () => (await on.treatRuns()).every((run) => run.state !== 'RUNNING'), 'closed')
+  const [failed] = await on.treatRuns()
+  assert.deepEqual(
+    [failed?.id, failed?.state, failed?.failure],
+    [crashed.id, 'FAILED', 'TREAT_TASK_STOPPED'],
+  )
+  assert.deepEqual(await on.rows(`select name from treatment.model_run`), [])
 
-  on.aws.enqueue(
+  await on.copyEnded(['sankhya_notas'])
+  const [, run] = await on.treatRuns()
+  assert.ok(run !== undefined)
+  on.leaves(
+    run.id,
     treatResult(
       run.id,
       BOTH.map((name) => built(name)),
     ),
   )
-  await until(async () => {
-    const [row] = await on.rows(`select ended_at from treatment.run where id = $1`, [run.id])
-    return row?.ended_at !== null
-  }, 'the run closed')
+  await until(
+    async () => (await on.treatRuns()).every((each) => each.state !== 'RUNNING'),
+    'closed',
+  )
   await on.hub.treatment.idle()
-
-  const [closed] = await on.treatRuns()
+  const [, closed] = await on.treatRuns()
   assert.deepEqual([closed?.id, closed?.state, closed?.failure], [run.id, 'DONE', null])
   const modelRuns = await on.rows(`select name, status from treatment.model_run order by name`)
   assert.deepEqual(

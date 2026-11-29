@@ -17,10 +17,9 @@ from pyiceberg.catalog import load_catalog
 from conexus_extraction import entry
 from conexus_extraction.contract import Lake, TreatModel, TreatSpec
 from tests.athena_double import AthenaDouble, Refusal
-from tests.conftest import COMPANY, QUEUE, REGION, Aws
+from tests.conftest import COMPANY, REGION, STATE, Aws
 
 BUCKET = "conexus-k3x9a0b1c2d3"
-STATE = "conexus-estado-111122223333-us-east-2"
 PEOPLE = (
     "select codparc as parceiro, nomeparc as nome, cast(limite as decimal(15,2)) as limite, "
     'dtcad as cadastrado_em from "current"."sankhya_parceiros"'
@@ -59,16 +58,17 @@ class Treatment:
     athena: AthenaDouble
 
     def spec(self, *models: TreatModel, select: tuple[str, ...] | None = None) -> TreatSpec:
+        run = str(uuid.uuid4())
         return {
             "version": 1,
-            "runId": str(uuid.uuid4()),
+            "runId": run,
             "attempt": 1,
             "companyId": COMPANY,
             "lake": {
                 "bucketArn": f"arn:aws:s3tables:{REGION}:111122223333:bucket/{BUCKET}",
                 "region": REGION,
             },
-            "queueUrl": QUEUE,
+            "resultObject": f"s3://{STATE}/{COMPANY}/runs/{run}.json",
             "models": list(models),
             "select": list(select or (each["name"] for each in models)),
         }
@@ -336,7 +336,7 @@ def test_with_no_address_to_answer_the_task_only_fails(
 ) -> None:
     spec = treat.spec(model("tratado", "parceiros", PEOPLE))
 
-    assert treat.run({**spec, "queueUrl": None}) == 1
+    assert treat.run({**spec, "resultObject": None}) == 1
     treat.aws.objects.clear()
     monkeypatch.delenv(entry.RUN_PARAMETER, raising=False)
     unread = {**os.environ, entry.TREAT_OBJECT: f"s3://{STATE}/tratamento/nada.json"}

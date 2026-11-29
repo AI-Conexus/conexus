@@ -94,7 +94,7 @@ test('dublê da AWS: a rodada, do parâmetro à mensagem do fim', async (t) => {
   assert.deepEqual(await aws.tasks.stop(AT, first.value), { kind: 'DONE', value: undefined })
   assert.deepEqual(await aws.tasks.state(AT, first.value), {
     kind: 'DONE',
-    value: { kind: 'STOPPED', stoppedAt: new Date(1_795_000_000_000) },
+    value: { kind: 'STOPPED', exitCode: 1 },
   })
   assert.deepEqual(await aws.tasks.find(AT, RUN), { kind: 'DONE', value: first.value })
   const heard = await aws.queue.receive(new AbortController().signal)

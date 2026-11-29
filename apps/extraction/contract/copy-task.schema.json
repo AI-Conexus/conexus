@@ -98,7 +98,7 @@
         "required": ["bucketArn", "region"],
         "additionalProperties": false
       },
-      "queueUrl": {
+      "resultObject": {
         "type": "string",
         "format": "uri"
       }
@@ -115,7 +115,7 @@
       "credential",
       "tables",
       "lake",
-      "queueUrl"
+      "resultObject"
     ],
     "additionalProperties": false
   },

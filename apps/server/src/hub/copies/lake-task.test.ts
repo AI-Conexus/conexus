@@ -53,7 +53,8 @@ test('a especificação pede ao menos uma tabela', () => {
     credential: { usuario: 'inventado' },
     tables: [{ source: 'TGFCAB', name: 'sankhya_notas', whole: true }],
     lake: { bucketArn: 'arn:aws:s3tables:us-east-2:111122223333:bucket/x', region: 'us-east-2' },
-    queueUrl: 'https://sqs.us-east-2.amazonaws.com/111122223333/conexus-copia-fim',
+    resultObject:
+      's3://conexus-estado-111122223333-us-east-2/EmpresaTesteA0000000000000000001/runs/00000000-0000-4000-8000-000000000001.json',
   }
   assert.equal(CopyTaskSpec.safeParse(spec).success, true)
   assert.equal(CopyTaskSpec.safeParse({ ...spec, tables: [] }).success, false)

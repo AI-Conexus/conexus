@@ -11,7 +11,6 @@ import type {
   Where,
 } from '../../platform/aws.ts'
 import { bucketName, RunParameter, runParameterName, writerRoleArn } from '../../platform/aws.ts'
-import type { AwsConfig } from '../../platform/config-aws.ts'
 import type { Database, Writer } from '../../platform/database.ts'
 import { databaseFailure, violatedConstraint } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
@@ -79,7 +78,6 @@ export type LakeRunDeps = {
   tasks: CopyTasks
   tables: Pick<LakeTables, 'forget'>
   source: CopySource
-  copy: AwsConfig['copy']
   log: FailureLog
   /** The companies with a connection, read by the Hub's own login, for the clocks at start. */
   companies: () => Promise<readonly CompanyId[]>

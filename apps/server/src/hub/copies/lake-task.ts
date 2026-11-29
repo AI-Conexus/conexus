@@ -30,11 +30,12 @@ export const CopyTaskSpec = z.object({
     .array(z.object({ source: SourceTableId, name: LakeTableName, whole: z.boolean() }))
     .min(1),
   lake: z.object({ bucketArn: z.string(), region: AwsRegion }),
-  queueUrl: z.url(),
+  /** Where the task writes its result before it exits: the Hub reads it when ECS reports the stop. */
+  resultObject: z.url(),
 })
 export type CopyTaskSpec = z.infer<typeof CopyTaskSpec>
 
-/** The one message the task sends to the queue at the end of its round; never a row's content. */
+/** The one object the task writes at the end of its round; never a row's content. */
 export const CopyTaskResult = z.object({
   type: z.literal('RESULT'),
   version: z.literal(1),

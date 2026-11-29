@@ -64,6 +64,9 @@ export function stateBucket(account: string, region: string): string {
 /** The root of the treatment rounds' specifications in the state bucket: tratamento/<companyId>/. */
 export const TREAT_SPEC_ROOT = 'tratamento'
 
+/** Where a round's task leaves its result in the company's prefix of the state bucket: <companyId>/runs/<runId>.json. */
+export const RUN_RESULT_ROOT = 'runs'
+
 /** The templates bucket, one per account and region, in the region of the stacks. */
 export function templateBucket(account: string, region: string): string {
   return `conexus-receitas-${account}-${region}`

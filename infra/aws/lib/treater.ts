@@ -6,7 +6,7 @@ import {
 } from 'aws-cdk-lib'
 import { catalogChain, TREAT_AREAS, TREAT_CHANGE_ACTIONS, TREAT_READS } from './actions.ts'
 import {
-  COPY_QUEUE,
+  RUN_RESULT_ROOT,
   stateBucket,
   TREAT_SPEC_ROOT,
   TREAT_WORKGROUP_SUFFIX,
@@ -90,9 +90,9 @@ function treaterStatements(stack: Stack, name: string, company: string): iam.Pol
       resources: [`${state}/${TREAT_SPEC_ROOT}/${company}/*`],
     }),
     new iam.PolicyStatement({
-      sid: 'SendTheResult',
-      actions: ['sqs:SendMessage'],
-      resources: [arn('sqs', COPY_QUEUE)],
+      sid: 'WriteTheRunResults',
+      actions: ['s3:PutObject'],
+      resources: [`${state}/${company}/${RUN_RESULT_ROOT}/*`],
     }),
   ]
 }

@@ -17,6 +17,7 @@ import type { CommandTx, CompanyScope, Database, ReadTx } from '../../platform/d
 import { databaseFailure } from '../../platform/database.ts'
 import type { FailureLog, Scalar } from '../../platform/failure.ts'
 import { logFailure } from '../../platform/failure.ts'
+import { CopyTaskResult } from './lake-task.ts'
 import { lakeRun, lakeTable, lakeTableRun } from './tables.ts'
 
 export type { CompanyScope }
@@ -26,15 +27,6 @@ export function companyScope(companyId: CompanyId): CompanyScope {
 }
 
 const RUNS_KEPT = 100
-
-/**
- * How long a round whose task exited waits for its result before it is lost: exit 0 comes only
- * after the result was sent, but a standard queue may hand the stop first. It covers the result's
- * own redeliveries (three at the queue's 30 s visibility, `infra/aws/lib/copy.ts`) and the 64 s
- * delay the end-on-AWS study measured, with room. The consumer counts it from the stop it reads;
- * the sweep, from ECS's `stoppedAt`.
- */
-export const RESULT_GRACE_MS = 5 * 60_000
 
 export type RunEnd =
   | Readonly<{ kind: 'COMPLETE' }>
@@ -133,10 +125,12 @@ export type TreatmentHooks = Readonly<{
   afterCopy(companyId: CompanyId, copied: readonly LakeTableName[]): Promise<unknown>
   openRuns(): Promise<ReadonlyMap<string, CompanyId>>
   companyOf(run: string): Promise<CompanyId | undefined>
-  /** The result, read by the treatment's own contract; `UNREADABLE` when it is not one. */
-  closeResult(companyId: CompanyId, result: unknown): Promise<'DONE' | 'UNREADABLE'>
-  /** The round's task stopped and no result came. */
-  closeLost(companyId: CompanyId, run: string): Promise<void>
+  /** The round's task stopped: closed by the result it left, read by the treatment's own contract, or lost. */
+  closeStopped(
+    companyId: CompanyId,
+    run: string,
+    stopped: Readonly<{ exitCode: number | null; result: unknown }>,
+  ): Promise<void>
 }>
 
 export type CloseDeps = {
@@ -206,6 +200,33 @@ export type CloseAnswer = Readonly<{ kind: 'CLOSED' | 'ALREADY_CLOSED'; paramete
 type ParameterDeps = Readonly<{ tasks: Pick<CopyTasks, 'deleteRun'>; log: FailureLog }>
 
 export type RunFields = Record<string, Scalar> & { companyId: CompanyId; runId: LakeRunId }
+
+/**
+ * The end of a round whose task stopped: the result it left in the state bucket, unless it says
+ * complete and the container did not exit 0, since the task writes it before it exits and a task
+ * that did not exit cleanly is not a complete copy. A container with no exit code counts as
+ * having exited 0: the sweep finds none for a task ECS no longer knows. With no result the task is
+ * lost, and `closeLakeRun` turns that into interrupted when the Hub asked for the stop (`stoppedBy`
+ * is the one owner of that). The result closes it as `RESULT`, the rest as `via`.
+ */
+export function stoppedEnd(
+  stopped: Readonly<{
+    exitCode: number | null
+    result: unknown
+    reason: string | null
+  }>,
+  via: 'ECS_STOPPED' | 'SWEEP',
+) {
+  const read = CopyTaskResult.safeParse(stopped.result)
+  if (read.success && (read.data.outcome.kind !== 'COMPLETE' || (stopped.exitCode ?? 0) === 0)) {
+    const { outcome: end, tables, machine = null } = read.data
+    return { end, tables, cause: 'RESULT', machine } as const
+  }
+  const system =
+    stopped.reason === null ? null : { status: null, code: null, message: stopped.reason }
+  const end: RunEnd = { kind: 'ERROR', code: 'COPY_TASK_LOST', table: null, system }
+  return { end, tables: [], cause: via, machine: null } as const
+}
 
 /**
  * A stop takes the round's parameter, so its task may leave by itself before ECS stops it: the task

@@ -5,18 +5,22 @@ import type { AwsAnswer, CopyTasks, Where } from '../../platform/aws.ts'
 import { TaskArn } from '../../platform/aws.ts'
 import type { Database, ReadTx } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
-import type { CompanyScope, RunEnd } from './lake-close.ts'
-import { closeLakeRun, deleteParameter, lastClosedOf, RESULT_GRACE_MS } from './lake-close.ts'
+import type { CompanyScope } from './lake-close.ts'
+import { closeLakeRun, deleteParameter, lastClosedOf, stoppedEnd } from './lake-close.ts'
 import { lakeRun } from './tables.ts'
 
-const LOST: RunEnd = { kind: 'ERROR', code: 'COPY_TASK_LOST', table: null, system: null }
+const LOST = {
+  end: { kind: 'ERROR', code: 'COPY_TASK_LOST', table: null, system: null },
+  tables: [],
+  cause: 'SWEEP',
+} as const
+
+type SweepEnd = typeof LOST | ReturnType<typeof stoppedEnd>
 
 export type SweepDeps = {
   database: Database
   tasks: CopyTasks
   log: FailureLog
-  /** The clock the grace is counted on; the machine's by default. */
-  clock?: Readonly<{ now(): number }>
 }
 
 type Sweeping = Readonly<{
@@ -51,10 +55,11 @@ async function leftParameter(deps: SweepDeps, a: Sweeping, last: { id: string } 
 
 /**
  * Closes the connection's open round as lost when its task is unknown to AWS (found by its
- * `startedBy` when the Hub fell before keeping the ARN), stopped longer ago than the result's
- * grace, or open longer than `staleSeconds`. A round still in this Hub's line, or one AWS does
- * not answer about, is left alone; the line and the row are read again after AWS answers, since a
- * start may have entered the line or kept its task meanwhile. Two sweeps close a round once.
+ * `startedBy` when the Hub fell before keeping the ARN) or open longer than `staleSeconds`, and by
+ * what the task left in the state bucket when it stopped or AWS has forgotten it (`stoppedEnd`).
+ * A round still in this Hub's line, or one AWS does not answer about, is left alone; the line and
+ * the row are read again after AWS answers, since a start may have entered the line or kept its
+ * task meanwhile. Two sweeps close a round once.
  */
 export async function sweep(deps: SweepDeps, a: Sweeping): Promise<void> {
   const { at, connection, where } = a
@@ -71,14 +76,20 @@ export async function sweep(deps: SweepDeps, a: Sweeping): Promise<void> {
     const [now] = await deps.database.read(at, (tx) => openOf(tx, a))
     return now?.id === run && now.taskArn === taskArn
   }
-  async function swept(reason: string) {
+  async function swept(reason: string, end: SweepEnd = LOST) {
     if (!(await unchanged())) return
-    const closed = await closeLakeRun(deps, at, { run, end: LOST, tables: [], cause: 'SWEEP' })
+    const closed = await closeLakeRun(deps, at, { run, ...end })
     if (closed.kind === 'CLOSED')
       deps.log.info(
         { companyId: at.companyId, connectionId: connection, runId: run, reason },
         'COPY_RUN_SWEPT',
       )
+  }
+  async function sweptStopped(reason: string, on: Where, exitCode: number | null) {
+    const found = await deps.tasks.result(on, run)
+    if (found.kind !== 'DONE') return
+    const stopped = { exitCode, result: found.value, reason: null }
+    return swept(reason, stoppedEnd(stopped, 'SWEEP'))
   }
   if (open.stale) return swept('STALE')
   if (where === null) return
@@ -91,9 +102,6 @@ export async function sweep(deps: SweepDeps, a: Sweeping): Promise<void> {
   const state = await deps.tasks.state(where, task.value)
   if (state.kind !== 'DONE') return
   const read = state.value
-  if (read.kind === 'MISSING') return swept('MISSING')
-  if (read.kind === 'STOPPED' && read.stoppedAt !== null) {
-    const now = (deps.clock ?? Date).now()
-    if (read.stoppedAt.getTime() + RESULT_GRACE_MS <= now) return swept('STOPPED')
-  }
+  if (read.kind === 'MISSING') return sweptStopped('MISSING', where, null)
+  if (read.kind === 'STOPPED') return sweptStopped('STOPPED', where, read.exitCode)
 }

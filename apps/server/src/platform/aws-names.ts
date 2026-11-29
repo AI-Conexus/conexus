@@ -29,6 +29,8 @@ export const RUN_PARAMETER_VARIABLE = 'CONEXUS_RUN_PARAMETER'
 export const TREAT_OBJECT_VARIABLE = 'CONEXUS_TREAT_OBJECT'
 /** The root of the treatment rounds' specifications in the state bucket (`infra/aws/lib/names.ts` `TREAT_SPEC_ROOT`). */
 const TREAT_SPEC_ROOT = 'tratamento'
+/** Where a round's task leaves its result, under the company's prefix (`infra/aws/lib/names.ts` `RUN_RESULT_ROOT`). */
+const RUN_RESULT_ROOT = 'runs'
 
 const WRITER_SUFFIX = '-escritor'
 const TREATER_SUFFIX = '-tratador'
@@ -73,6 +75,19 @@ export function stateBucketName(account: string, region: string): string {
 /** A treatment round's specification, outside the `<company>/` prefix the writer writes and deletes (decision 4.2, fix 4). */
 export function treatSpecKey(company: string, run: string, attempt: number): string {
   return `${TREAT_SPEC_ROOT}/${company}/${run}-${attempt}.json`
+}
+
+/** A round's result, written by its task before it exits: `<company>/runs/<run>.json`. */
+export function runResultKey(company: string, run: string): string {
+  return `${company}/${RUN_RESULT_ROOT}/${run}.json`
+}
+
+/** The address the task writes the round's result to, in the region's state bucket. */
+export function runResultObject(
+  at: Readonly<{ company: string; account: string; region: string }>,
+  run: string,
+) {
+  return `s3://${stateBucketName(at.account, at.region)}/${runResultKey(at.company, run)}`
 }
 
 /** The connection's state file, where the task's Meltano keeps it: `<company>/<connection>/<state id>/state.json`. */

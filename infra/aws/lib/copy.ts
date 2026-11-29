@@ -25,7 +25,6 @@ import {
   COPY_TASK_FAMILY,
   stateBucket,
 } from './names.ts'
-import type { Place } from './place.ts'
 
 export type CopyPlatform = {
   cluster: ecs.Cluster
@@ -39,9 +38,9 @@ export type CopyPlatform = {
  * the one task definition of 1 vCPU and 2 GB on x86 with no task role (the Hub passes the company's
  * writer or treatment role on each `RunTask`) and one environment value, the stopping points'
  * bucket, pointing by digest at the image the Release published to the preparation's repository, and
- * the queue where the task's result and the rule's `STOPPED` event meet.
+ * the queue where the rule's `STOPPED` event waits for the Hub.
  */
-export function copyPlatform(stack: Stack, place: Place): CopyPlatform {
+export function copyPlatform(stack: Stack): CopyPlatform {
   const digest = new CfnParameter(stack, 'CopyImageDigest', {
     type: 'String',
     allowedPattern: '^sha256:[a-f0-9]{64}$',
@@ -88,7 +87,7 @@ export function copyPlatform(stack: Stack, place: Place): CopyPlatform {
       },
     ],
   })
-  const queue = copyQueue(stack, place, cluster)
+  const queue = copyQueue(stack, cluster)
   new CfnOutput(stack, 'CopyClusterArn', { value: cluster.clusterArn })
   new CfnOutput(stack, 'CopyTaskFamily', { value: COPY_TASK_FAMILY })
   new CfnOutput(stack, 'CopyQueueUrl', { value: queue.queueUrl })
@@ -135,11 +134,11 @@ function copyNetwork(stack: Stack): { network: ec2.Vpc; outbound: ec2.SecurityGr
 }
 
 /**
- * Where the task's result and its `STOPPED` event meet: the rule sends the cluster's stops, the
- * companies' task roles send the result, and a message the Hub fails three times goes to the dead
- * letters (T.14).
+ * Where the cluster's stops wait for the Hub: the rule is the only sender, and a message the Hub
+ * fails three times goes to the dead letters (T.14). The task's result is not here: it waits in the
+ * state bucket, under the company's `runs/` prefix.
  */
-function copyQueue(stack: Stack, place: Place, cluster: ecs.Cluster): sqs.Queue {
+function copyQueue(stack: Stack, cluster: ecs.Cluster): sqs.Queue {
   const deadLetters = new sqs.Queue(stack, 'CopyDeadLetters', {
     queueName: COPY_DEAD_LETTERS,
     retentionPeriod: Duration.days(14),
@@ -153,7 +152,7 @@ function copyQueue(stack: Stack, place: Place, cluster: ecs.Cluster): sqs.Queue 
     enforceSSL: true,
     deadLetterQueue: { queue: deadLetters, maxReceiveCount: 3 },
   })
-  const stopped = new events.Rule(stack, 'CopyStopped', {
+  new events.Rule(stack, 'CopyStopped', {
     eventPattern: {
       source: ['aws.ecs'],
       detailType: ['ECS Task State Change'],
@@ -161,29 +160,5 @@ function copyQueue(stack: Stack, place: Place, cluster: ecs.Cluster): sqs.Queue 
     },
     targets: [new targets.SqsQueue(queue, { deadLetterQueue: deadLetters })],
   })
-  const senders = [place.writers, place.treaters]
-  queue.addToResourcePolicy(
-    new iam.PolicyStatement({
-      sid: 'TheTaskRolesSendTheResult',
-      principals: [new iam.AccountRootPrincipal()],
-      actions: ['sqs:SendMessage'],
-      resources: [queue.queueArn],
-      conditions: { ArnLike: { 'aws:PrincipalArn': senders } },
-    }),
-  )
-  queue.addToResourcePolicy(
-    new iam.PolicyStatement({
-      sid: 'OnlyTheRuleAndTheTaskRoles',
-      effect: iam.Effect.DENY,
-      principals: [new iam.AnyPrincipal()],
-      actions: ['sqs:SendMessage'],
-      resources: [queue.queueArn],
-      // A negated operator with two values holds only when the principal matches neither.
-      conditions: {
-        ArnNotLike: { 'aws:PrincipalArn': senders },
-        ArnNotEquals: { 'aws:SourceArn': stopped.ruleArn },
-      },
-    }),
-  )
   return queue
 }

@@ -43,7 +43,8 @@ async function builtAll(t: TestContext, on: TreatmentOn) {
   const open = runs.find((run) => run.state === 'RUNNING')
   assert.ok(open !== undefined, 'a run is open')
   const select = z.array(z.string()).parse(open.select)
-  on.aws.enqueue(
+  on.leaves(
+    open.id,
     treatResult(
       open.id,
       select.map((name) => built(name)),
@@ -71,13 +72,16 @@ test('o fim completo de uma cópia abre a rodada da empresa: os modelos nunca gr
     [spec.runId, spec.companyId, spec.select, spec.models.map((model) => model.name)],
     [run.id, on.companyId, BOTH, BOTH],
   )
-  assert.equal(spec.queueUrl, on.config.aws.copy.queueUrl)
+  const { account, region } = on.config.aws
+  assert.equal(
+    spec.resultObject,
+    `s3://conexus-estado-${account}-${region}/${on.companyId}/runs/${run.id}.json`,
+  )
   const task = on.taskOf(run.id)
   assert.equal(run.task, task.arn)
   const request = RunTask.parse(
     JSON.parse(on.aws.requests().find((each) => each.includes(run.id)) ?? ''),
   )
-  const { account, region } = on.config.aws
   assert.deepEqual(
     [request.startedBy, request.clientToken, request.overrides.taskRoleArn],
     [run.id, `${run.id}-1`, `arn:aws:iam::${account}:role/conexus-${TEST_LAKE}-tratador`],
@@ -97,7 +101,7 @@ test('o fim completo de uma cópia abre a rodada da empresa: os modelos nunca gr
   ])
 })
 
-test('o resultado fecha a rodada e grava cada modelo; repetido, não muda nada; a próxima cópia só pede o que está abaixo do copiado, e nada abre sem modelo a tratar', async (t) => {
+test('o objeto deixado fecha a rodada e grava cada modelo; o aviso de parada repetido não muda nada; a próxima cópia só pede o que está abaixo do copiado, e nada abre sem modelo a tratar', async (t) => {
   const on = await treatmentOn(t)
   await on.copyEnded()
   const [run] = await on.treatRuns()
@@ -109,8 +113,8 @@ test('o resultado fecha a rodada e grava cada modelo; repetido, não muda nada; 
     line: 2,
   }
   const sent = treatResult(run.id, [built('tratado__sankhya_notas', 7), failed])
-  on.aws.enqueue(sent)
-  on.aws.enqueue(sent)
+  on.leaves(run.id, sent)
+  on.aws.endTask(on.taskOf(run.id).arn, 'EXITED', 0)
   await consuming(t, on)
   await closedRun(on, run.id)
   await until(() => on.aws.queued() === 0, 'the queue emptied')
@@ -222,7 +226,7 @@ test('a partida recusada pela AWS fecha a rodada com TREAT_START_FAILED, e a pr�
   assert.deepEqual([again?.state, again?.select], ['RUNNING', BOTH])
 })
 
-test('a fila separa os dois resultados: o da cópia fecha a cópia e o do tratamento a rodada; a parada da tarefa de cada um fecha o seu, e a do tratamento sem resultado é TREAT_TASK_STOPPED', async (t) => {
+test('a parada da tarefa do tratamento sem objeto fecha a rodada dele como TREAT_TASK_STOPPED, e a rodada de cópia da empresa segue aberta', async (t) => {
   const on = await treatmentOn(t)
   const venda = await on.proposed(OF_NOTAS)
   await on.approved(venda.id, venda.version)

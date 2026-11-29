@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import signal
@@ -33,7 +32,7 @@ TAP_DOUBLE = REPO / "apps/extraction/tap/src/test-double.ts"
 REGION = "us-east-2"
 COMPANY = "Aa0Bb1Cc2Dd3Ee4Ff5Gg6Hh7Ii8Jj9Kk"
 FIXTURES = Path(__file__).parent / "fixtures"
-QUEUE = f"https://sqs.{REGION}.amazonaws.com/111122223333/conexus-copia-fim"
+STATE = f"conexus-estado-111122223333-{REGION}"
 
 
 def recording(name: str) -> dict[str, t.Any]:
@@ -135,6 +134,12 @@ class Aws:
     athena: AthenaDouble | None = None
     objects: dict[str, str] = field(default_factory=dict)
 
+    def put(self, path: str, text: str) -> tuple[dict[str, t.Any], str]:
+        self.objects[path] = text
+        if "/runs/" in path:
+            self.sent.append(json.loads(text))
+        return recording("put-object"), ""
+
     def object(self, path: str) -> tuple[dict[str, t.Any], str]:
         found = self.objects.get(path)
         if found is None:
@@ -162,11 +167,7 @@ class Aws:
             body = json.loads(found["body"])
             body["Parameter"].update(Name=request["Name"], Value=value)
             return found, json.dumps(body)
-        sent = recording("send-message")
-        self.sent.append(json.loads(request["MessageBody"]))
-        body = json.loads(sent["body"])
-        body["MD5OfMessageBody"] = hashlib.md5(request["MessageBody"].encode()).hexdigest()
-        return sent, json.dumps(body)
+        raise AssertionError(f"no recorded answer for {target}")
 
 
 @pytest.fixture
@@ -177,6 +178,11 @@ def aws(monkeypatch: pytest.MonkeyPatch) -> Iterator[Aws]:
         def do_GET(self) -> None:
             path = urllib.parse.unquote(urllib.parse.urlsplit(self.path).path).lstrip("/")
             self._send(*state.object(path))
+
+        def do_PUT(self) -> None:
+            path = urllib.parse.unquote(urllib.parse.urlsplit(self.path).path).lstrip("/")
+            body = self.rfile.read(int(self.headers["Content-Length"])).decode()
+            self._send(*state.put(path, body))
 
         def do_POST(self) -> None:
             sent = self.rfile.read(int(self.headers["Content-Length"]))
@@ -202,7 +208,6 @@ def aws(monkeypatch: pytest.MonkeyPatch) -> Iterator[Aws]:
     origin = f"http://127.0.0.1:{server.server_address[1]}"
     for name, value in {
         "AWS_ENDPOINT_URL_SSM": origin,
-        "AWS_ENDPOINT_URL_SQS": origin,
         "AWS_ENDPOINT_URL_ATHENA": origin,
         "AWS_ENDPOINT_URL_GLUE": origin,
         "AWS_ENDPOINT_URL_STS": origin,
@@ -257,9 +262,10 @@ class Task:
         whole: bool = True,
         connection: str | None = None,
     ) -> Spec:
+        run = str(uuid.uuid4())
         return {
             "version": 1,
-            "runId": str(uuid.uuid4()),
+            "runId": run,
             "attempt": 1,
             "companyId": COMPANY,
             "connector": "sankhya",
@@ -272,7 +278,7 @@ class Task:
                 "bucketArn": f"arn:aws:s3tables:{REGION}:111122223333:bucket/x",
                 "region": REGION,
             },
-            "queueUrl": QUEUE,
+            "resultObject": f"s3://{STATE}/{COMPANY}/runs/{run}.json",
         }
 
     def run(self, spec: Spec) -> int:

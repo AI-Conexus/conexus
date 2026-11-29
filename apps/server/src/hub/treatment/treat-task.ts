@@ -35,7 +35,7 @@ export const TreatTaskSpec = z
     attempt: z.int().min(1),
     companyId: CompanyId,
     lake: z.object({ bucketArn: z.string(), region: AwsRegion }),
-    queueUrl: z.url(),
+    resultObject: z.url(),
     models: z.array(TreatModel).min(1).max(200),
     select: z.array(ModelName).min(1),
   })

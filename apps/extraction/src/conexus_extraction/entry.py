@@ -357,13 +357,19 @@ def run(environ: Mapping[str, str], catalog_of: CatalogOf) -> int:
         signal.signal(signal.SIGTERM, previous)
 
 
-def _send(aws: boto3.session.Session, queue: str, result: Result | TreatResult) -> int:
+def _put(aws: boto3.session.Session, address: str, result: Result | TreatResult) -> int:
+    where = urllib.parse.urlsplit(address)
     try:
-        aws.client("sqs").send_message(QueueUrl=queue, MessageBody=json.dumps(result))
+        aws.client("s3").put_object(
+            Bucket=where.netloc,
+            Key=where.path.lstrip("/"),
+            Body=json.dumps(result),
+            ContentType="application/json",
+        )
     except (BotoCoreError, ClientError) as error:
-        log("RESULT_NOT_SENT", runId=result["runId"], error=type(error).__name__)
+        log("RESULT_NOT_WRITTEN", runId=result["runId"], error=type(error).__name__)
         return 1
-    log("RESULT_SENT", runId=result["runId"], outcome=result["outcome"]["kind"])
+    log("RESULT_WRITTEN", runId=result["runId"], outcome=result["outcome"]["kind"])
     return 0
 
 
@@ -383,7 +389,9 @@ def _treatment(environ: Mapping[str, str], stopping: Stopping) -> int:
     except SpecInvalid as invalid:
         log("TREAT_SPEC_INVALID", field=str(invalid))
         answerable = reply_address(text)
-        return 1 if answerable is None else _send(aws, answerable["queueUrl"], refused(answerable))
+        return (
+            1 if answerable is None else _put(aws, answerable["resultObject"], refused(answerable))
+        )
     bucket = spec["lake"]["bucketArn"].rsplit("/", 1)[-1]
     athena = Athena(aws.client("athena"), workgroup_of(bucket), database_of(bucket))
     with tempfile.TemporaryDirectory(prefix="tratamento-") as work:
@@ -391,7 +399,7 @@ def _treatment(environ: Mapping[str, str], stopping: Stopping) -> int:
     if stopping.asked:
         log("RUN_STOPPED", runId=spec["runId"])
         return 1
-    return _send(aws, spec["queueUrl"], result)
+    return _put(aws, spec["resultObject"], result)
 
 
 def _open(ssm: t.Any, parameter: str) -> bool:
@@ -434,7 +442,7 @@ def _round(environ: Mapping[str, str], catalog_of: CatalogOf, stopping: Stopping
         if stopping.asked:
             log("RUN_STOPPED", runId=spec["runId"])
         return 1
-    return _send(aws, spec["queueUrl"], _measured(result, machine))
+    return _put(aws, spec["resultObject"], _measured(result, machine))
 
 
 def main() -> int:

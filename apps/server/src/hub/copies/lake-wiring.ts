@@ -35,7 +35,7 @@ export function lakeCopiesOf(deps: {
 }) {
   const { database, log, source } = deps
   const lakeRuns = createLakeRuns({
-    ...{ database, log, source, tasks: deps.copyTasks, copy: deps.config.aws.copy },
+    ...{ database, log, source, tasks: deps.copyTasks },
     tables: deps.lakeTables,
     ...{ queue: deps.copyQueue, companies: () => companiesWithConnections(database) },
     treatment: deps.treatment,

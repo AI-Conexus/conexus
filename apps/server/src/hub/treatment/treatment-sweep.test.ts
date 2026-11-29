@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { RESULT_GRACE_MS } from '../copies/public.ts'
 import type { TreatmentOn } from './test-treatment.ts'
-import { treatmentOn } from './test-treatment.ts'
+import { built, treatmentOn, treatResult } from './test-treatment.ts'
 
 async function open(on: TreatmentOn) {
   await on.copyEnded()
@@ -32,22 +31,54 @@ test('o varredor: a tarefa que a AWS não conhece fecha a rodada com TREAT_TASK_
   assert.deepEqual(reasons(on), ['MISSING'])
 })
 
-test('o varredor: a tarefa parada dentro da espera do resultado deixa a rodada aberta', async (t) => {
+test('o varredor: a tarefa parada com o objeto deixado fecha a rodada com o resultado dele', async (t) => {
   const on = await treatmentOn(t)
-  const { run, arn } = await open(on)
-  on.aws.endTask(arn, 'EXITED', new Date())
+  const { run } = await open(on)
+  on.leaves(
+    run,
+    treatResult(
+      run,
+      ['tratado__sankhya_notas', 'tratado__sankhya_parceiros'].map((name) => built(name)),
+    ),
+  )
   await on.hub.treatment.sweepAll()
-  assert.deepEqual(await stateOf(on, run), { state: 'RUNNING', failure: null })
-  assert.deepEqual(reasons(on), [])
+  assert.deepEqual(await stateOf(on, run), { state: 'DONE', failure: null })
+  assert.deepEqual(reasons(on), ['STOPPED'])
 })
 
-test('o varredor: a tarefa parada há mais que a espera do resultado fecha a rodada com TREAT_TASK_STOPPED', async (t) => {
+test('o varredor não fecha pelo objeto que a AWS não respondeu: a rodada segue aberta e o varredor seguinte a fecha com o resultado', async (t) => {
+  const on = await treatmentOn(t)
+  const { run } = await open(on)
+  on.leaves(
+    run,
+    treatResult(
+      run,
+      ['tratado__sankhya_notas', 'tratado__sankhya_parceiros'].map((name) => built(name)),
+    ),
+  )
+  on.aws.silenceObjectReads(3)
+  await on.hub.treatment.sweepAll()
+  assert.deepEqual(await stateOf(on, run), { state: 'RUNNING', failure: null })
+
+  on.aws.silenceObjectReads(0)
+  await on.hub.treatment.sweepAll()
+  assert.deepEqual(await stateOf(on, run), { state: 'DONE', failure: null })
+})
+
+test('o varredor: a tarefa parada sem objeto, ou com o sucesso e a saída diferente de 0, fecha a rodada com TREAT_TASK_STOPPED', async (t) => {
   const on = await treatmentOn(t)
   const { run, arn } = await open(on)
-  on.aws.endTask(arn, 'EXITED', new Date(Date.now() - RESULT_GRACE_MS - 60_000))
+  on.aws.endTask(arn, 'EXITED')
   await on.hub.treatment.sweepAll()
   assert.deepEqual(await stateOf(on, run), { state: 'FAILED', failure: 'TREAT_TASK_STOPPED' })
   assert.deepEqual(reasons(on), ['STOPPED'])
+
+  await on.copyEnded(['sankhya_notas'])
+  const [, next] = await on.treatRuns()
+  assert.ok(next !== undefined)
+  on.leaves(next.id, treatResult(next.id, [built('tratado__sankhya_notas')]), 1)
+  await on.hub.treatment.sweepAll()
+  assert.deepEqual(await stateOf(on, next.id), { state: 'FAILED', failure: 'TREAT_TASK_STOPPED' })
 })
 
 test('o varredor da cópia, ao abrir a rodada da ligação, não fecha a rodada de tratamento da empresa', async (t) => {

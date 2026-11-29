@@ -2,8 +2,13 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { isDeepStrictEqual } from 'node:util'
-import { BUCKET_PREFIX, TREAT_SPEC_ROOT, TREATER_SUFFIX } from '../../../../infra/aws/lib/names.ts'
-import { LakeId, treaterRoleArn, treatSpecKey } from './aws-names.ts'
+import {
+  BUCKET_PREFIX,
+  RUN_RESULT_ROOT,
+  TREAT_SPEC_ROOT,
+  TREATER_SUFFIX,
+} from '../../../../infra/aws/lib/names.ts'
+import { LakeId, runResultKey, treaterRoleArn, treatSpecKey } from './aws-names.ts'
 import { TEST_AWS_ACCOUNT } from './test-aws.ts'
 
 const LAKE_TEMPLATE = new URL('../../../../infra/aws/lake.template.json', import.meta.url)
@@ -25,6 +30,10 @@ test('aws: o nome do papel que trata bate com a receita', () => {
 
 test('aws: a especificação de uma rodada de tratamento fica na raiz que o Hub grava e o tratamento lê', () => {
   assert.equal(treatSpecKey('empresa', 'rodada', 2), `${TREAT_SPEC_ROOT}/empresa/rodada-2.json`)
+})
+
+test('aws: o resultado de uma rodada fica na pasta da empresa, onde o que escreve e o que trata gravam e o Hub lê', () => {
+  assert.equal(runResultKey('empresa', 'rodada'), `empresa/${RUN_RESULT_ROOT}/rodada.json`)
 })
 
 test('aws: a receita da imagem tem as áreas do tratamento, e por isso trata (cartão F15)', () => {

@@ -35,7 +35,7 @@
         "required": ["bucketArn", "region"],
         "additionalProperties": false
       },
-      "queueUrl": {
+      "resultObject": {
         "type": "string",
         "format": "uri"
       },
@@ -90,7 +90,7 @@
       "attempt",
       "companyId",
       "lake",
-      "queueUrl",
+      "resultObject",
       "models",
       "select"
     ],
