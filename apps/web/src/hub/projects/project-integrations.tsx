@@ -1,5 +1,5 @@
 import type { CompanyId, ProjectConnections, ProjectId } from '@conexus/hub-api'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { HubFailure, sentenceOf } from '../../platform/hub.ts'
@@ -16,7 +16,6 @@ import {
   NO_COMPANY_CONNECTIONS,
   oneAtATimeText,
   PROJECT_LEAD,
-  projectConnectionsKey,
   projectConnectionsQuery,
   REVOKE,
   readingText,
@@ -36,12 +35,7 @@ type Line = Group['connections'][number]
 function Revoke(props: Scope & { line: Line; connectorName: string }) {
   const { companyId, projectId, line } = props
   const [open, setOpen] = useState(false)
-  const queryClient = useQueryClient()
-  const revoke = useMutation({
-    ...sendRevoke,
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: projectConnectionsKey(companyId, projectId) }),
-  })
+  const revoke = useMutation(sendRevoke)
   return (
     <ActionDialog
       open={open}

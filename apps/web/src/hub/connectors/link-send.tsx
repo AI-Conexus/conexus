@@ -8,6 +8,7 @@ import { sentenceOf, sentenceOfCode } from '../../platform/hub.ts'
 import { Alert } from '../../ui/alert.tsx'
 import { Button } from '../../ui/button.tsx'
 import { Checkbox } from '../../ui/checkbox.tsx'
+import { CodeBlockCopyButton } from '../../ui/code-block.tsx'
 import { Field, FieldError, FieldLabel } from '../../ui/field.tsx'
 import { Input } from '../../ui/input.tsx'
 import {
@@ -28,23 +29,19 @@ import { sendConnectionLink } from './queries.ts'
 /** The address the other person opens, given once, with the time it stops working. */
 function Made(props: { link: ConnectionLink }) {
   const may = useMay()
-  const copy = useMutation({
-    mutationFn: (text: string) => navigator.clipboard.writeText(text),
-  })
   return (
     <div role="status" className="flex flex-col gap-sm rounded-control border border-line p-md">
       <p className="break-all font-mono text-fact">{props.link.url}</p>
       <p className="flex flex-wrap items-center gap-x-md gap-y-xs">
-        <Button size="sm" onClick={() => copy.mutate(props.link.url)}>
+        <CodeBlockCopyButton value={props.link.url} size="sm">
           <CopyIcon aria-hidden="true" />
           {COPY_LINK}
-        </Button>
+        </CodeBlockCopyButton>
         <span className="text-text-2 tabular-nums">
           {linkValidText(props.link.expiresAt, clockOf)}
         </span>
       </p>
       <p className="max-w-message text-text-2">{linkNextText(may.manageCopies)}</p>
-      {copy.error !== null && <Alert tone="danger">{sentenceOf(copy.error)}</Alert>}
     </div>
   )
 }

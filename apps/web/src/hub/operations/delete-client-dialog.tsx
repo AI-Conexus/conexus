@@ -1,6 +1,6 @@
 import type { Client } from '@conexus/hub-api'
 import { FAILURES } from '@conexus/hub-api'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { HubFailure, unconfirmedText } from '../../platform/hub.ts'
 import { AlertDialog, AlertDialogContent, AlertDialogTrigger } from '../../ui/alert-dialog.tsx'
@@ -8,7 +8,7 @@ import { Button } from '../../ui/button.tsx'
 import { Form, FormAlert, setServerError, TextField } from '../../ui/form.tsx'
 import { undecided, useNameConfirmation } from './client-fields.tsx'
 import { useLeaveClient } from './leave-client.ts'
-import { clientQuery, sendDeletion } from './queries.ts'
+import { sendDeletion } from './queries.ts'
 
 const UNCONFIRMED = unconfirmedText('a exclusão', 'Veja a lista antes de tentar de novo.')
 const LOST =
@@ -24,7 +24,6 @@ function Confirm({ ready, pending }: { ready: boolean; pending: boolean }) {
 }
 
 function DeleteForm({ client, onCancel }: { client: Client; onCancel: () => void }) {
-  const queryClient = useQueryClient()
   const leave = useLeaveClient(client.companyId)
   const send = useMutation(sendDeletion)
   const { form, ready } = useNameConfirmation(client.name)
@@ -36,8 +35,7 @@ function DeleteForm({ client, onCancel }: { client: Client; onCancel: () => void
       await leave('deleted')
     } catch (error) {
       if (error instanceof HubFailure && error.code === 'CLIENT_DELETION_PENDING') {
-        // The company is marked now: the page reads again and offers to finish.
-        await queryClient.invalidateQueries({ queryKey: clientQuery(client.companyId).queryKey })
+        // The company is marked now: the page reads again (the write's central invalidation) and offers to finish.
         onCancel()
       } else if (undecided(error))
         form.setError('root.server', { type: 'server', message: UNCONFIRMED })
@@ -46,7 +44,6 @@ function DeleteForm({ client, onCancel }: { client: Client; onCancel: () => void
       else if (error.code === 'CLIENT_NAME_MISMATCH') setServerError(form, error, 'name')
       else if (error.code === 'CLIENT_STALE') {
         form.setError('root.server', { type: 'server', message: FAILURES.CLIENT_STALE.phrase })
-        await queryClient.invalidateQueries({ queryKey: clientQuery(client.companyId).queryKey })
       } else setServerError(form, error)
     }
   }

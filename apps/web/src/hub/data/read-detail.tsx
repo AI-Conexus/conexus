@@ -1,47 +1,21 @@
 import type { DataReadEntry } from '@conexus/hub-api'
-import type { ReactNode } from 'react'
-import { useState } from 'react'
-import { Button } from '../../ui/button.tsx'
+import { count } from '../../platform/dates.ts'
+import { CodeBlockCopyButton } from '../../ui/code-block.tsx'
+import { Fact } from '../../ui/fact.tsx'
 import { QueryBlock } from '../copies/public.ts'
 import type { ReadNames } from './text.ts'
 import { agentOf, placeOf, resultWord, whatOf, whenOf } from './text.ts'
 
-type Copied = 'IDLE' | 'DONE' | 'FAILED'
-
 /** The query whole, and the button that copies it. */
 function Query({ sql }: { sql: string }) {
-  const [copied, setCopied] = useState<Copied>('IDLE')
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(sql)
-      setCopied('DONE')
-    } catch (cause) {
-      console.error('READ_QUERY_NOT_COPIED', cause)
-      setCopied('FAILED')
-    }
-  }
   return (
     <div className="flex min-w-0 flex-col gap-sm">
       <QueryBlock query={sql} />
       <div className="flex flex-wrap items-center gap-sm">
-        <Button size="sm" onClick={() => void copy()}>
-          {copied === 'DONE' ? 'Consulta copiada' : 'Copiar a consulta'}
-        </Button>
-        {copied === 'FAILED' && (
-          <p className="text-fact text-text-2">
-            Não deu para copiar. Selecione a consulta e copie.
-          </p>
-        )}
+        <CodeBlockCopyButton value={sql} size="sm" done="Consulta copiada">
+          Copiar a consulta
+        </CodeBlockCopyButton>
       </div>
-    </div>
-  )
-}
-
-function Fact({ term, children }: { term: string; children: ReactNode }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-xs">
-      <dt className="text-label text-text-2">{term}</dt>
-      <dd className="min-w-0 wrap-anywhere">{children}</dd>
     </div>
   )
 }
@@ -59,28 +33,28 @@ export function ReadDetail(props: { read: DataReadEntry; names: ReadNames }) {
   const { read, names } = props
   const live = read.verb === 'LIVE'
   return (
-    <dl className="flex flex-col gap-lg">
-      <Fact term="Quem">{read.person.name}</Fact>
-      <Fact term="Agente">{agentOf(read)}</Fact>
-      {read.threadId !== null && <Fact term="Conversa">{placeOf(read.project)}</Fact>}
+    <dl className="flex flex-col">
+      <Fact label="Quem">{read.person.name}</Fact>
+      <Fact label="Agente">{agentOf(read)}</Fact>
+      {read.threadId !== null && <Fact label="Conversa">{placeOf(read.project)}</Fact>}
       {read.threadId === null && read.project !== null && (
-        <Fact term="Projeto">{placeOf(read.project)}</Fact>
+        <Fact label="Projeto">{placeOf(read.project)}</Fact>
       )}
       {(live || read.tables.length > 0) && (
-        <Fact term={live ? 'Operação' : 'Tabelas'}>
+        <Fact label={live ? 'Operação' : 'Tabelas'} stacked={!live}>
           <span className={live ? undefined : 'font-mono'}>{whatOf(read, names)}</span>
         </Fact>
       )}
       {read.query !== null && (
-        <Fact term="Consulta">
+        <Fact label="Consulta" stacked>
           <Query sql={read.query} />
         </Fact>
       )}
-      <Fact term="Resultado">
+      <Fact label="Resultado">
         <span title={read.outcome}>{resultWord(read.outcome)}</span>
       </Fact>
-      <Fact term="Linhas">{read.rows === null ? '–' : read.rows.toLocaleString('pt-BR')}</Fact>
-      <Fact term="Tempo">{`${read.ms.toLocaleString('pt-BR')} ms`}</Fact>
+      <Fact label="Linhas">{read.rows === null ? '–' : count(read.rows)}</Fact>
+      <Fact label="Tempo">{`${count(read.ms)} ms`}</Fact>
     </dl>
   )
 }

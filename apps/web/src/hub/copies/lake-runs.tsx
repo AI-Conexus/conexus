@@ -1,8 +1,10 @@
 import type { CompanyId, LakeRun, LakeTableId } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronDownIcon } from 'lucide-react'
+import { count } from '../../platform/dates.ts'
 import { Button } from '../../ui/button.tsx'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../../ui/collapsible.tsx'
+import { Fact } from '../../ui/fact.tsx'
 import { Skeleton } from '../../ui/skeleton.tsx'
 import { Empty, ReadFailure } from '../../ui/states.tsx'
 import { FramedTable, TableBody, TableCell, TableRow } from '../../ui/table.tsx'
@@ -32,28 +34,17 @@ import {
 
 type Ended = Exclude<LakeRun, { outcome: 'RUNNING' }>
 
-function Measure(props: { label: string; children: string }) {
-  return (
-    <div className="flex flex-col gap-xs">
-      <dt className="text-text-2">{props.label}</dt>
-      <dd className="tabular-nums">{props.children}</dd>
-    </div>
-  )
-}
-
 /** What the machine spent in the round, said for the round and never for one table; a round that was not measured says so. */
 function MachineBody(props: { run: Ended; tables: number }) {
   const { machine } = props.run
   if (machine === null) return <p className="text-text-2">{NO_MACHINE}</p>
   return (
     <div className="flex flex-col gap-sm">
-      <dl className="grid gap-md sm:grid-cols-2 lg:grid-cols-4">
-        <Measure label={MACHINE_SIZE}>{machineSizeText(machine)}</Measure>
-        <Measure label={MACHINE_LENGTH}>
-          {lengthText(props.run.startedAt, props.run.endedAt)}
-        </Measure>
-        <Measure label={MACHINE_MEMORY}>{memoryPeakText(machine)}</Measure>
-        <Measure label={MACHINE_CPU}>{cpuPeakText(machine)}</Measure>
+      <dl className="flex flex-col">
+        <Fact label={MACHINE_SIZE}>{machineSizeText(machine)}</Fact>
+        <Fact label={MACHINE_LENGTH}>{lengthText(props.run.startedAt, props.run.endedAt)}</Fact>
+        <Fact label={MACHINE_MEMORY}>{memoryPeakText(machine)}</Fact>
+        <Fact label={MACHINE_CPU}>{cpuPeakText(machine)}</Fact>
       </dl>
       <p className="text-text-2">{wholeRoundText(props.tables)}</p>
     </div>
@@ -85,7 +76,7 @@ function kindOf(run: LakeRun): string {
 }
 
 function readOf(run: LakeRun): string {
-  return run.outcome === 'RUNNING' ? NO_VALUE : run.read.toLocaleString('pt-BR')
+  return run.outcome === 'RUNNING' ? NO_VALUE : count(run.read)
 }
 
 function RunRows(props: { run: LakeRun; system: string; tables: number }) {

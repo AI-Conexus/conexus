@@ -1,4 +1,5 @@
-import { CONNECTORS, SANKHYA_DISCOVERY, sankhyaFake } from '@conexus/connectors'
+import { CONNECTORS } from '@conexus/connectors'
+import { SANKHYA_DISCOVERY, sankhyaFake } from '@conexus/connectors/testing'
 
 export { SANKHYA_DISCOVERY, sankhyaFake }
 

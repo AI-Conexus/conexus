@@ -135,6 +135,16 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
     '../../../../packages/connectors/src/sankhya/definition.ts',
     { 'packages/connectors/src/sankhya/definition.ts': PUBLIC },
   ],
+  'adapter-tests-read-the-kit-index-and-testing': [
+    'apps/extraction/tap/src/test-read.ts',
+    '../../../../packages/connectors/src/sankhya/definition.ts',
+    { 'packages/connectors/src/sankhya/definition.ts': PUBLIC },
+  ],
+  'kit-doubles-only-in-tests': [
+    'apps/server/src/hub/connectors/uses-double.ts',
+    '../../../../../packages/connectors/src/testing.ts',
+    { 'packages/connectors/src/testing.ts': PUBLIC },
+  ],
   'adapter-names-no-connector': [
     'apps/extraction/tap/src/name.ts',
     '@conexus/connectors/hubspot',

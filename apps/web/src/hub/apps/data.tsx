@@ -3,6 +3,7 @@ import { ROW_COUNT_CAP } from '@conexus/hub-api'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { Link, useParams } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
+import { count } from '../../platform/dates.ts'
 import { List, PageTitle, Row } from '../../ui/list.tsx'
 import { SidebarMenuButton } from '../../ui/sidebar.tsx'
 import { Empty } from '../../ui/states.tsx'
@@ -20,9 +21,9 @@ const TABLES_HEADING = 'data-Tabelas-do-app'
 export function countText(rows: RowCount): string {
   switch (rows.kind) {
     case 'EXACT':
-      return rows.rows.toLocaleString('pt-BR')
+      return count(rows.rows)
     case 'OVER':
-      return `mais de ${ROW_COUNT_CAP.toLocaleString('pt-BR')}`
+      return `mais de ${count(ROW_COUNT_CAP)}`
     case 'UNKNOWN':
       return 'indisponível'
     default:

@@ -2,7 +2,7 @@ import { z } from 'zod'
 import type { CredentialClass } from './credential-class.ts'
 import type { OAuth2CodeAuth } from './oauth.ts'
 import type { Native, ProviderAnswer, ProviderRequest, TokenRequest } from './operation.ts'
-import { locateOf } from './operation.ts'
+import { isOk, locateOf } from './operation.ts'
 
 /** `help`: one line and a public page on where the key comes from, shown in Ligar; `visible`: shown while pasted (an id), else masked. */
 type Fields = Readonly<
@@ -97,8 +97,7 @@ export function logoutRequest(auth: ClientCredentialsAuth): ProviderRequest | nu
 export function loggedOutBy(auth: ClientCredentialsAuth, answer: ProviderAnswer): boolean {
   return (
     auth.logout !== undefined &&
-    answer.status >= 200 &&
-    answer.status < 300 &&
+    isOk(answer.status) &&
     auth.logout.ended.safeParse(answer.body).success
   )
 }
@@ -113,7 +112,7 @@ export function readToken(auth: ClientCredentialsAuth, answer: ProviderAnswer): 
   const native = { status: answer.status, ...locateOf(answer.body), body: answer.body }
   if (answer.status === 400 || answer.status === 401 || answer.status === 403)
     return { kind: 'AUTH_REFUSED', native }
-  if (answer.status < 200 || answer.status >= 300) return { kind: 'UNREADABLE', native }
+  if (!isOk(answer.status)) return { kind: 'UNREADABLE', native }
   const token = auth.answer.safeParse(answer.body)
   return token.success
     ? { kind: 'OK', ...token.data }

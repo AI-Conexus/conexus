@@ -1,4 +1,5 @@
 import type { LakeRun, LakeTableSummary } from '@conexus/hub-api'
+import { count } from '../../platform/dates.ts'
 import { ColumnsTable } from '../../ui/columns-table.tsx'
 import { Fact } from '../../ui/fact.tsx'
 import { Empty } from '../../ui/states.tsx'
@@ -82,7 +83,7 @@ export function Overview(props: { table: LakeTableSummary; system: string }) {
         )}
       </Fact>
       <Fact label={LAKE_ROWS}>
-        <span className="tabular-nums">{table.rows?.toLocaleString('pt-BR') ?? NO_VALUE}</span>
+        <span className="tabular-nums">{table.rows === null ? NO_VALUE : count(table.rows)}</span>
       </Fact>
       <Fact label={COLUMNS_FACT}>
         <span className="tabular-nums">{table.columns.length}</span>

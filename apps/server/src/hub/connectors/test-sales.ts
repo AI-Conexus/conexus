@@ -1,6 +1,6 @@
 import { createServer } from 'node:http'
 import type { TestContext } from 'node:test'
-import { PADARIA_SOL_FILIAL, PADARIA_SOL_MATRIZ, sankhyaFake } from '@conexus/connectors'
+import { PADARIA_SOL_FILIAL, PADARIA_SOL_MATRIZ, sankhyaFake } from '@conexus/connectors/testing'
 import { z } from 'zod'
 
 /** The Filial's own X-Token, so the router in front of the two doubles knows whose login it is. */
@@ -83,7 +83,7 @@ export async function salesSankhya(
   }
 }
 
-export type { SalesSet } from '@conexus/connectors'
+export type { SalesSet } from '@conexus/connectors/testing'
 export {
   changedOn,
   PADARIA_SOL_FILIAL,
@@ -91,4 +91,4 @@ export {
   salesDatabase,
   sankhyaFake,
   soldBy,
-} from '@conexus/connectors'
+} from '@conexus/connectors/testing'

@@ -6,6 +6,7 @@ import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { dayOf } from '../../platform/dates.ts'
 import { Button } from '../../ui/button.tsx'
+import { Fact } from '../../ui/fact.tsx'
 import { PageTitle } from '../../ui/list.tsx'
 import { CompanyPeople } from '../identity/public.ts'
 import { maskedCnpj } from './cnpj.ts'
@@ -25,19 +26,20 @@ const STATE_TEXT = {
 } as const
 
 function Data({ client }: { client: ClientRecord }) {
-  const rows = [
+  const rows: (readonly [string, string])[] = [
     ['CNPJ', maskedCnpj(client.cnpj)],
     ['Razão social', client.legalName],
     ['Cadastrado em', dayOf(client.registeredAt)],
-    ...(client.state.kind === 'ACTIVE' ? [['Ativo desde', dayOf(client.state.activeSince)]] : []),
+    ...(client.state.kind === 'ACTIVE'
+      ? [['Ativo desde', dayOf(client.state.activeSince)] as const]
+      : []),
   ]
   return (
-    <dl className="grid grid-cols-[auto_1fr] gap-x-lg gap-y-xs">
+    <dl className="flex flex-col">
       {rows.map(([term, value]) => (
-        <div key={term} className="contents">
-          <dt className="text-text-2">{term}</dt>
-          <dd className="min-w-0 break-words">{value}</dd>
-        </div>
+        <Fact key={term} label={term}>
+          {value}
+        </Fact>
       ))}
     </dl>
   )

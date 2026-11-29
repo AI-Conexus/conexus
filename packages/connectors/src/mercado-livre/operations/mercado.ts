@@ -1,7 +1,8 @@
 import { z } from 'zod'
+import { ExactNumber } from '../../kernel/exact-json.ts'
 import { get, valueAt } from '../../kernel/operation.ts'
 import { anunciosDetalhe } from './anuncios.ts'
-import { chain, Decimal, defineRoute, firstRowWith, PathId } from './route.ts'
+import { chain, defineRoute, firstRowWith, PathId } from './route.ts'
 
 export const tendencias = defineRoute({
   id: 'tendencias',
@@ -51,7 +52,7 @@ export const tarifaDeVenda = defineRoute({
       'body.category_id',
       'body.listing_type_id',
     ])
-    const price = Decimal.safeParse(row && valueAt(row, 'body.price')).data
+    const price = ExactNumber.safeParse(row && valueAt(row, 'body.price')).data
     const categoryId = row && valueAt(row, 'body.category_id')
     const listingTypeId = row && valueAt(row, 'body.listing_type_id')
     return price !== undefined &&

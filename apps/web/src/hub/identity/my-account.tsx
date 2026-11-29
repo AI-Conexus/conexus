@@ -1,4 +1,5 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
+import { Fact } from '../../ui/fact.tsx'
 import { SettingsSection } from '../../ui/settings-section.tsx'
 import { sessionQuery } from './queries.ts'
 
@@ -13,15 +14,9 @@ export function MyAccount() {
       title="Perfil"
       description="Como você aparece para as pessoas da empresa."
     >
-      <dl className="grid gap-lg sm:grid-cols-2">
-        <div className="flex flex-col gap-xs">
-          <dt className="text-label text-text-2">Nome</dt>
-          <dd className="break-words">{person.name}</dd>
-        </div>
-        <div className="flex flex-col gap-xs">
-          <dt className="text-label text-text-2">E-mail</dt>
-          <dd className="break-words">{person.email}</dd>
-        </div>
+      <dl className="flex flex-col">
+        <Fact label="Nome">{person.name}</Fact>
+        <Fact label="E-mail">{person.email}</Fact>
       </dl>
     </SettingsSection>
   )

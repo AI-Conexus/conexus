@@ -114,11 +114,3 @@ export function firstRowWith(
 ): Record<string, unknown> | undefined {
   return rowsOf(earlier, read).find((row) => paths.every((path) => valueAt(row, path) != null))
 }
-
-export const Decimal = z.union([
-  z.number(),
-  z
-    .string()
-    .regex(/^-?\d+(\.\d+)?([eE][+-]?\d+)?$/)
-    .transform(Number),
-])

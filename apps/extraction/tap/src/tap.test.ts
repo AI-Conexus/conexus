@@ -1,12 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { ExpectedTable } from '@conexus/connectors'
-import {
-  HUBSPOT_DISCOVERY,
-  SANKHYA_DISCOVERY,
-  sankhyaFake,
-  tablePrefixOf,
-} from '@conexus/connectors'
+import { tablePrefixOf } from '@conexus/connectors'
+import type { ExpectedTable } from '@conexus/connectors/testing'
+import { HUBSPOT_DISCOVERY, SANKHYA_DISCOVERY, sankhyaFake } from '@conexus/connectors/testing'
 import { z } from 'zod'
 import type { Double } from './test-tap.ts'
 import { hubspotDouble, lastState, recordsOf, sankhyaDouble, selected, tap } from './test-tap.ts'

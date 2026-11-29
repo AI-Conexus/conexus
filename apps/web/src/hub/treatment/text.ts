@@ -1,6 +1,6 @@
 import type { ModelRunView, RunView, TableRef } from '@conexus/hub-api'
 import { TreatmentRunFailure } from '@conexus/hub-api'
-import { clockOf, dayAndMonth, dayMonthAndHour } from '../../platform/dates.ts'
+import { clockOf, count, dayAndMonth, dayMonthAndHour } from '../../platform/dates.ts'
 
 /** The words of the Tratado and Negócio screens; the founder approves them at the step's end. */
 export const READ_FAILED =
@@ -89,7 +89,7 @@ function failedText(code: string, line: number | null): string {
 }
 
 function rowsText(rows: number, at: string): string {
-  return `${rows.toLocaleString('pt-BR')} linhas · tratada às ${clockOf(at)}`
+  return `${count(rows)} linhas · tratada às ${clockOf(at)}`
 }
 
 /** A stopped run whose stopper is not known: no name is made up. */

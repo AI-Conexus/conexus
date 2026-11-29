@@ -63,6 +63,12 @@ for (const [state, text] of [
   })
 }
 
+test('o convite diz até quando vale, na hora de quem lê', async () => {
+  hub({ kind: 'NEW', email: DAVI.email, ...DETAILS, expiresAt: '2026-10-17T12:00:00.000Z' })
+  open()
+  expect(await screen.findByText('Válido até 17/10/2026, 09:00.')).toBeTruthy()
+})
+
 test('o primeiro dono de um cliente lê a frase de P5: Conexus o convida para ser o primeiro dono', async () => {
   const firstOwner = {
     ...DETAILS,

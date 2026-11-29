@@ -210,7 +210,7 @@ async function waited(g: Ground, refused: Native | null): Promise<Turned> {
 /**
  * An OAuth connection's tokens: the sealed one while the session's margin allows it, else one
  * refresh leased in the database, since the provider serves a refresh once (an EXCLUSIVE credential,
- * 0077). Each step is a short command, no transaction open during a call (D22).
+ * 0077). Each step is a short command: no transaction open during a call (D22) and no session lock (D25).
  */
 function oauthSource(
   deps: Deps,

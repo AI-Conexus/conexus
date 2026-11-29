@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ExactNumber } from '../kernel/exact-json.ts'
 import { defineOperation } from '../kernel/operation.ts'
 import { foundAnswer } from './answers.ts'
 import { QueriedRows, queryRequest } from './door.ts'
@@ -66,15 +67,7 @@ export function Codes(most: number) {
 }
 export const Limit = z.number().int().min(1).max(100)
 
-/** A number column as the DbExplorer sends it: a number, or its digits as text. */
-export const Num = z.union([
-  z.number(),
-  z
-    .string()
-    .regex(/^-?\d+(\.\d+)?$/)
-    .transform(Number),
-])
-export const Whole = Num.pipe(z.number().int())
+export const Whole = ExactNumber.pipe(z.number().int())
 export const Text = z.string().nullable()
 export const Flag = Text.transform((value) => value === 'S')
 
