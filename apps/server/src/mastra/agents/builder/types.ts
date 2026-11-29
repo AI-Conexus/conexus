@@ -7,12 +7,13 @@ import type { WorkspaceFilesystem, WorkspaceSandbox } from '@mastra/core/workspa
 export const HARNESS_APP_ID_KEY = 'conexus-harness.appId'
 
 /** A máquina de um app: o sandbox e o disco dele. O pacote não importa nenhum provedor. */
-export interface AppMachine {
+export type AppMachine = {
   sandbox: WorkspaceSandbox
   filesystem: WorkspaceFilesystem
 }
 
 /** Cria a máquina de um app sem ligá-la. O Mastra liga na primeira ferramenta. */
+// biome-ignore lint/plugin: the app id is the host's opaque key into its machines (C23)
 export type AppMachineFactory = (ctx: { appId: string }) => AppMachine
 
 /** Ferramentas a mais que o host dá ao Construtor, como o `publish` vindo do MCP do Hub. */
@@ -24,11 +25,13 @@ export type HarnessTools =
 export type ModelId = string
 
 /** Dono de uma chamada de modelo. O `resourceId` é o que o host deu à sessão (no Hub, `company:<c>:person:<p>`). */
-interface ModelOwner {
+type ModelOwner = {
+  // biome-ignore lint/plugin: Mastra's resource id is a plain string; the host parses it into its own owner (C23)
   readonly resourceId: string
 }
 
 export interface ConversationOwner extends ModelOwner {
+  // biome-ignore lint/plugin: Mastra's session id is a plain string, read and never written by the host (C23)
   readonly sessionId: string
 }
 
@@ -45,12 +48,12 @@ export interface ModelCall extends ModelOwner {
  */
 export type HarnessModel = MastraModelConfig | ModelWithRetries[]
 
-interface MemoryModels {
+type MemoryModels = {
   readonly observer: ModelId
   readonly reflector: ModelId
 }
 
-export interface HarnessModels {
+export type HarnessModels = {
   /** Modelo de uma conversa nova. Padrão: "anthropic/claude-sonnet-5-5". */
   defaultFor?: (owner: ConversationOwner) => ModelId | Promise<ModelId>
   /** Id para modelo e chave. Lança erro se o id não for permitido. Padrão: o próprio id, que vai ao roteador. */

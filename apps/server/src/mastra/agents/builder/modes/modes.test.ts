@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 import { WORKSPACE_TOOLS } from '@mastra/core/workspace'
 import { APP_DIR } from './build.ts'
-import { BUILD_MODE_ID, PLAN_MODE_ID, createBuilderModes } from './index.ts'
+import { BUILD_MODE_ID, createBuilderModes, PLAN_MODE_ID } from './index.ts'
 import { PLAN_MODE_AVAILABLE_TOOLS } from './plan.ts'
 
 const modes = createBuilderModes({ plansDir: '.conexus/plans' })

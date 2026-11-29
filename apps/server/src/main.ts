@@ -155,7 +155,7 @@ export function subjectsOf(deps: SubjectDeps) {
       machine: e2bMachines({
         apiKey: config.e2bApiKey.reveal(),
         template: config.machineTemplate,
-        installationId: config.installationId,
+        sandboxPrefix: `conexus-${config.installationId}`,
       }),
       models: hubModels({ database, identity, sealKeys, log }),
     },

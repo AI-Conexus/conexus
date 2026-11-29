@@ -3,13 +3,14 @@ import type {
   AgentControllerRequestContext,
   Session,
 } from '@mastra/core/agent-controller'
-import { MASTRA_RESOURCE_ID_KEY } from '@mastra/core/request-context'
 import type { RequestContext } from '@mastra/core/request-context'
+import { MASTRA_RESOURCE_ID_KEY } from '@mastra/core/request-context'
 import type { DynamicArgument } from '@mastra/core/types'
 import type { HarnessModel, HarnessModels, ModelId } from './types.ts'
 
 type Models = Required<HarnessModels>
 
+// biome-ignore lint/plugin: Mastra's resource id is a plain string in its request context, and the host parses it into its own owner (C23)
 function ownerOf(requestContext: RequestContext): { resourceId: string } {
   const resourceId = requestContext.get(MASTRA_RESOURCE_ID_KEY)
   if (typeof resourceId !== 'string' || resourceId === '') {
@@ -36,13 +37,13 @@ export function memoryModels({ resolve, memoryFor }: Pick<Models, 'resolve' | 'm
   observer: DynamicArgument<HarnessModel>
   reflector: DynamicArgument<HarnessModel>
 } {
-  const modelOf =
-    (role: 'observer' | 'reflector'): DynamicArgument<HarnessModel> =>
-    async ({ requestContext }: { requestContext: RequestContext }) => {
+  function modelOf(role: 'observer' | 'reflector'): DynamicArgument<HarnessModel> {
+    return async ({ requestContext }: { requestContext: RequestContext }) => {
       const { resourceId } = ownerOf(requestContext)
       const models = await memoryFor({ resourceId })
       return resolve(models[role], { resourceId, requestContext })
     }
+  }
   return { observer: modelOf('observer'), reflector: modelOf('reflector') }
 }
 
@@ -63,7 +64,8 @@ export function seedConversationModels(
       }
       session.subscribe((event) => {
         if (event.type !== 'thread_created' || session.model.hasSelection()) return
-        seed(session, defaultFor(owner)).catch(() => {})
+        // biome-ignore lint/plugin: a seed that failed leaves the thread without a model, and the next message fails with Mastra's own "no model" error, which names the cause (C53)
+        seed(session, defaultFor(owner)).catch(() => undefined)
       })
       if (!session.model.hasSelection()) await seed(session, defaultFor(owner))
     },

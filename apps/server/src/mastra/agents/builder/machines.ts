@@ -4,15 +4,15 @@ import type { AppMachineFactory } from './types.ts'
 /** How long E2B keeps a Project's machine alive between uses; `stop()` pauses it sooner. */
 const MACHINE_LIFETIME_MS = 30 * 60 * 1000
 
-/** The machine of each Project: one E2B sandbox named after the installation and the app, from the template `infra/e2b` builds. */
+/** The machine of each Project: one E2B sandbox named after the installation (`sandboxPrefix`) and the app, from the template `e2b/build-template.ts` builds. */
 export function e2bMachines(deps: {
   apiKey: string
   template: string
-  installationId: string
+  sandboxPrefix: string
 }): AppMachineFactory {
   return ({ appId }) => {
     const sandbox = new E2BSandbox({
-      id: `conexus-${deps.installationId}-app-${appId}`,
+      id: `${deps.sandboxPrefix}-app-${appId}`,
       template: deps.template,
       apiKey: deps.apiKey,
       timeout: MACHINE_LIFETIME_MS,

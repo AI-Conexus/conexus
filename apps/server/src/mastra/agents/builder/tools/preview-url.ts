@@ -1,6 +1,6 @@
 import { RequestContext } from '@mastra/core/request-context'
-import { supportsNetworking } from '@mastra/core/workspace'
 import { createTool } from '@mastra/core/tools'
+import { supportsNetworking } from '@mastra/core/workspace'
 import { z } from 'zod'
 
 export const previewUrlTool = createTool({

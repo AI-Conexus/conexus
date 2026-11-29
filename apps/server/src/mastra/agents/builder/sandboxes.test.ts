@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import { after, before, describe, test } from 'node:test'
 import { RequestContext } from '@mastra/core/request-context'
 import { AppSandboxes, appIdFrom } from './sandboxes.ts'
-import { createLocalMachines, stoppable } from './testing/local-machines.ts'
 import type { LocalMachines } from './testing/local-machines.ts'
+import { createLocalMachines, stoppable } from './testing/local-machines.ts'
 import { HARNESS_APP_ID_KEY } from './types.ts'
 
 let machines: LocalMachines

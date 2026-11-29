@@ -1,4 +1,4 @@
-import { Workspace, WORKSPACE_TOOLS } from '@mastra/core/workspace'
+import { WORKSPACE_TOOLS, Workspace } from '@mastra/core/workspace'
 import type { AppSandboxes } from './sandboxes.ts'
 import { appIdFrom } from './sandboxes.ts'
 

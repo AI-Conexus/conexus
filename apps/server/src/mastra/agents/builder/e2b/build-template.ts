@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { resolve } from 'node:path'
-import { Template, defaultBuildLogger } from 'e2b'
+import { defaultBuildLogger, Template } from 'e2b'
 import { templateLine, templateName } from '../../../../../../../infra/e2b/name.ts'
 import { builderTemplate } from './builder-template.ts'
 

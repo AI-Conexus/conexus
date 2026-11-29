@@ -2,11 +2,11 @@ import type { Agent } from '@mastra/core/agent'
 import { AgentController } from '@mastra/core/agent-controller'
 import { createCodingAgent } from '@mastra/core/coding-agent'
 import { createBuilderMemory } from './memory.ts'
-import { BUILD_MODE_ID, createBuilderModes } from './modes/index.ts'
 import { builderModel, memoryModels, seedConversationModels } from './model.ts'
+import { BUILD_MODE_ID, createBuilderModes } from './modes/index.ts'
 import { instructions } from './prompt.ts'
 import { AppSandboxes } from './sandboxes.ts'
-import { CONTROLLER_BUILTIN_TOOL_IDS, builderTools } from './tools/index.ts'
+import { builderTools, CONTROLLER_BUILTIN_TOOL_IDS } from './tools/index.ts'
 import type { AppMachineFactory, HarnessModels, HarnessTools } from './types.ts'
 import { createBuilderWorkspace } from './workspace.ts'
 
@@ -16,7 +16,7 @@ const MAX_STEPS = 1_000
 
 const DEFAULT_PLANS_DIR = '.conexus/plans'
 
-export interface BuilderDeps {
+export type BuilderDeps = {
   machine: AppMachineFactory
   models: Required<HarnessModels>
   tools?: HarnessTools

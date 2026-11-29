@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 import { RequestContext } from '@mastra/core/request-context'
-import { LocalSandbox, Workspace } from '@mastra/core/workspace'
 import type { WorkspaceSandbox } from '@mastra/core/workspace'
+import { LocalSandbox, Workspace } from '@mastra/core/workspace'
 import { previewUrlTool } from './preview-url.ts'
 
 function workspaceWith(sandbox: WorkspaceSandbox): Workspace {

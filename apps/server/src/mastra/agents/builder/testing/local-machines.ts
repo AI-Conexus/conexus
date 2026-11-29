@@ -2,19 +2,23 @@ import assert from 'node:assert/strict'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { LocalFilesystem, LocalSandbox } from '@mastra/core/workspace'
 import type { WorkspaceFilesystem, WorkspaceSandbox } from '@mastra/core/workspace'
+import { LocalFilesystem, LocalSandbox } from '@mastra/core/workspace'
 import type { AppMachine } from '../types.ts'
 
-export interface LocalMachines {
+export type LocalMachines = {
   root: string
   created: string[]
+  // biome-ignore lint/plugin: it stands for AppMachineFactory (C23)
   factory: (ctx: { appId: string }) => AppMachine
   dispose: () => Promise<void>
 }
 
-export function stoppable(sandbox: WorkspaceSandbox): WorkspaceSandbox & { stop: () => Promise<void> } {
+export function stoppable(
+  sandbox: WorkspaceSandbox,
+): WorkspaceSandbox & { stop: () => Promise<void> } {
   assert.ok(sandbox.stop, 'the local sandbox implements stop')
+  // biome-ignore lint/nursery/noUnsafeTypeAssertion: the assert above proves `stop` exists; the interface types it optional
   return sandbox as WorkspaceSandbox & { stop: () => Promise<void> }
 }
 

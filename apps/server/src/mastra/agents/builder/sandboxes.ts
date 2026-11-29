@@ -1,5 +1,5 @@
-import { HARNESS_APP_ID_KEY } from './types.ts'
 import type { AppMachine, AppMachineFactory } from './types.ts'
+import { HARNESS_APP_ID_KEY } from './types.ts'
 
 /** Uma máquina por app. Estado da instância, não do módulo: dois harness no mesmo processo não dividem máquinas. */
 export class AppSandboxes {
@@ -11,6 +11,7 @@ export class AppSandboxes {
   }
 
   /** A máquina do app, criada na primeira vez e reusada depois. Não liga a máquina. */
+  // biome-ignore lint/plugin: the app id is the host's opaque key into its machines; the Hub gives Mastra's request context a plain string (C23)
   forApp(appId: string): AppMachine {
     const existing = this.machines.get(appId)
     if (existing) return existing
