@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { CompanyId, testAppOf } from '@conexus/hub-api'
 import { ANA_OWNER, hubWithMail, personOn, plantCompany, post } from '../identity/test-hub.ts'
-import { hostLabelOfProject } from './hosts.ts'
+import { hostLabelOfProject } from './public.ts'
 
 test('o endereço que nomeia o link de teste: o do Projeto vivo da empresa, e nada para o que não é', async (t) => {
   const hub = await hubWithMail(t)
