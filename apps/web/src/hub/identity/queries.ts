@@ -1,4 +1,4 @@
-import type { ListedInvitation, Member, Next } from '@conexus/hub-api'
+import type { ListedInvitation, Next } from '@conexus/hub-api'
 import {
   acceptInvitation,
   CAPACITY,
