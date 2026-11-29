@@ -77,6 +77,11 @@ export function failure(code: FailureCode): Reply {
   return { status: row.status, json: problemOf(code) }
 }
 
+/** A refusal of the library's own endpoint: its status and its `code`. */
+export function libraryFailure(code: string, status = 400): Reply {
+  return { status, json: { code, message: code } }
+}
+
 /** The library's session read: its session and user for a person, or null for nobody. */
 export function sessionReply(
   person: { id: string; name: string; email: string } | undefined,

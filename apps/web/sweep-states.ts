@@ -1,6 +1,6 @@
-import { getInvitation, listInvitations } from '@conexus/hub-api'
+import { getInvitation } from '@conexus/hub-api'
 import type { Page } from 'playwright-core'
-import { failure, ok } from './layout-harness.ts'
+import { failure, libraryFailure, ok } from './layout-harness.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
 import { ACCOUNT_STATES } from './sweep-accounts-states.ts'
 import { APP_STATES } from './sweep-app-states.ts'
@@ -22,6 +22,7 @@ import {
   companies,
   INVITATION,
   INVITATION_DETAILS,
+  INVITE_MEMBER,
   LONG_EMAIL,
   LONG_NAME,
   MEMBER,
@@ -172,10 +173,7 @@ export const STATES: State[] = [
     path: `/companies/${COMPANY.id}/settings/people`,
     replies: {
       ...OWNER,
-      [`GET /api/companies/${COMPANY.id}/invitations`]: ok(listInvitations, {
-        invitations: [],
-        next: { kind: 'END' },
-      }),
+      'GET /api/auth/organization/list-invitations': { status: 200, json: [] },
     },
     settle: (p) => waitFor(p, 'Nenhum convite pendente.'),
   },
@@ -217,7 +215,7 @@ export const STATES: State[] = [
     path: `/companies/${COMPANY.id}/settings/people`,
     replies: {
       ...WITH_EXPIRED,
-      [`POST /api/companies/${COMPANY.id}/invitations`]: failure('MEMBER_EXISTS'),
+      [INVITE_MEMBER]: libraryFailure('USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION'),
     },
     settle: async (page) => {
       await page
@@ -271,7 +269,7 @@ export const STATES: State[] = [
     path: `/companies/${COMPANY.id}/settings/people`,
     replies: {
       ...OWNER,
-      [`POST /api/companies/${COMPANY.id}/invitations`]: failure('MEMBER_EXISTS'),
+      [INVITE_MEMBER]: libraryFailure('USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION'),
     },
     settle: (page) => inviteRefused(page, 'Essa pessoa já está na empresa.'),
   },
@@ -286,7 +284,7 @@ export const STATES: State[] = [
     path: `/companies/${COMPANY.id}/settings/people`,
     replies: {
       ...OWNER,
-      [`POST /api/companies/${COMPANY.id}/invitations`]: failure('MAIL_UNAVAILABLE'),
+      [INVITE_MEMBER]: failure('MAIL_UNAVAILABLE'),
     },
     settle: (page) => inviteRefused(page, 'O e-mail não pôde ser enviado agora.'),
   },

@@ -2,12 +2,12 @@ import type { Provider } from '@conexus/hub-api'
 import { getStatus, listModelAccounts, listModelProviders, ModelAccount } from '@conexus/hub-api'
 import type { Page } from 'playwright-core'
 import type { z } from 'zod'
-import { failure, ok } from './layout-harness.ts'
+import { libraryFailure, ok } from './layout-harness.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
 import type { State } from './sweep-kit.ts'
 import { waitFor } from './sweep-kit.ts'
 import { networkFilled } from './sweep-network.ts'
-import { central, MEMBER, OWNER } from './sweep-replies.ts'
+import { central, INVITE_MEMBER, MEMBER, OWNER } from './sweep-replies.ts'
 
 const HOME = `/companies/${COMPANY.id}`
 const SETTINGS = `${HOME}/settings`
@@ -159,7 +159,7 @@ export const HOUSE_STATES: State[] = [
     path: `${WELCOME}/team`,
     replies: {
       ...OWNER,
-      [`POST /api/companies/${COMPANY.id}/invitations`]: failure('MEMBER_EXISTS'),
+      [INVITE_MEMBER]: libraryFailure('USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION'),
     },
     settle: async (page) => {
       await page.getByLabel('E-mail').fill('davi@example.test')
