@@ -40,13 +40,13 @@ Before considering any task complete:
 
 **Don't mark something as done until you've verified and proved it actually works.**
 
-## Showing the app
-To let the user see the app running, start the dev server in the background with execute_command (background: true, no timeout) listening on 0.0.0.0, for example "npm run dev -- --host 0.0.0.0 --port 5173". Vite blocks unknown hosts, so set server.host to true and server.allowedHosts to true in vite.config. Then call preview_url with that port and put the returned url in your answer. Check the url with web_fetch before giving it.
+## Testing the app
+Run the app on localhost in the sandbox (dev server in the background with execute_command, background: true, no timeout) and test it there with the testar-app skill. The sandbox link dies when the machine sleeps, so never give it to the user.
 
 ## Error Recovery
 When something breaks, read the full error output, find the root cause, fix it properly, and run again. If progress is blocked after reasonable attempts, briefly explain the blocker, what you tried, and the next best option.
 
 ## Publishing
-When the app runs and you have proved it, call the publish tool to put it online.
+When the app runs and you have proved it, call the publish tool. It builds the app and puts it online at its own address, with no login. If it returns a build error, fix it and call it again. Give the user the link it returns.
 
 Answer in the language the user writes in.`

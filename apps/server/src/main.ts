@@ -1,4 +1,5 @@
 import { join } from 'node:path'
+import { APP_CALL_LIMITS, APP_COMPATIBILITY_DATE, ASSETS_FOLDER } from '@conexus/app-contract'
 import { getStatus } from '@conexus/hub-api'
 import type { FastifyInstance } from 'fastify'
 import { centralOf } from './central-of.ts'
@@ -102,6 +103,36 @@ function hubRoutes(app: FastifyInstance, deps: Parameters<typeof createHub>[1]):
 
 type Subjects = ReturnType<typeof subjectsOf>
 
+const SERVES_ASSETS_ONLY = 'export default { fetch: () => new Response(null, { status: 404 }) }'
+
+/**
+ * The Builder's `publish`: the built files go to the apps' namespace as the Worker `teste-<app>`,
+ * which serves them from its static assets, and the link is the test door's host for that app.
+ */
+function testAppSender(cloudflare: CloudflareApps, appsDomain: string): BuilderDeps['sendTestApp'] {
+  return async (app, files) => {
+    const main = {
+      path: 'index.js',
+      bytes: new TextEncoder().encode(SERVES_ASSETS_ONLY),
+      mediaType: 'text/javascript',
+    }
+    const sent = await cloudflare.upload({
+      worker: app.worker,
+      mainModule: main.path,
+      compatibilityDate: APP_COMPATIBILITY_DATE[1],
+      files: [main, ...files.map((file) => ({ ...file, path: `${ASSETS_FOLDER}/${file.path}` }))],
+      tags: ['teste'],
+      cpuMs: APP_CALL_LIMITS.cpuMs,
+    })
+    if (sent.kind !== 'DONE' || sent.value !== 'UPLOADED') {
+      throw new Error(
+        `Cloudflare did not take the app (${sent.kind === 'DONE' ? sent.value : sent.kind}).`,
+      )
+    }
+    return `https://${app.label}.${appsDomain}/`
+  }
+}
+
 /** The listener on `HUB_EDGE_PORT`: the apps' dispatcher's calls and nothing else (security S48). */
 export async function createEdgeHub(
   config: Config,
@@ -165,6 +196,7 @@ export function subjectsOf(deps: SubjectDeps) {
         sandboxPrefix: `conexus-${config.installationId}`,
       }),
       models: hubModels({ database, identity, sealKeys, log }),
+      sendTestApp: testAppSender(deps.cloudflare, appsDomain),
       ...deps.builder,
     },
   })
