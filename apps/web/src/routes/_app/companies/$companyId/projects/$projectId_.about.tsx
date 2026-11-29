@@ -15,8 +15,6 @@ export const Route = createFileRoute('/_app/companies/$companyId/projects/$proje
   params: projectParams,
   validateSearch: z.object({ part: AboutPart.optional().catch(undefined) }),
   loader: ({ context, params }) =>
-    readOrNotFound(
-      context.queryClient.ensureQueryData(projectQuery(params.companyId, params.projectId)),
-    ),
+    readOrNotFound(context.queryClient.query(projectQuery(params.companyId, params.projectId))),
   component: AboutPage,
 })

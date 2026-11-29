@@ -32,15 +32,13 @@ export const Route = createFileRoute('/_app/companies/$companyId_/settings/peopl
   loaderDeps: ({ search }) => search,
   loader: async ({ context, params, deps }) => {
     const { queryClient } = context
-    const company = await readOrNotFound(
-      queryClient.ensureQueryData(companyQuery(params.companyId)),
-    )
+    const company = await readOrNotFound(queryClient.query(companyQuery(params.companyId)))
     await readOrNotFound(
       Promise.all([
-        queryClient.ensureQueryData(membersQuery(params.companyId, deps.members)),
-        queryClient.ensureQueryData(companyAppAccessQuery(params.companyId, deps.apps)),
+        queryClient.query(membersQuery(params.companyId, deps.members)),
+        queryClient.query(companyAppAccessQuery(params.companyId, deps.apps)),
         ...(company.mayInviteAs.length > 0
-          ? [queryClient.ensureQueryData(invitationsQuery(params.companyId, deps.invitations))]
+          ? [queryClient.query(invitationsQuery(params.companyId, deps.invitations))]
           : []),
       ]),
     )

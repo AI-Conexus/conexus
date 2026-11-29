@@ -7,9 +7,7 @@ export const Route = createFileRoute('/_app/companies/$companyId/projects/$proje
   staticData: { place: 'Quem usa o app' },
   params: projectParams,
   loader: ({ context, params }) =>
-    readOrNotFound(
-      context.queryClient.ensureQueryData(projectQuery(params.companyId, params.projectId)),
-    ),
+    readOrNotFound(context.queryClient.query(projectQuery(params.companyId, params.projectId))),
   component: AccessPage,
 })
 

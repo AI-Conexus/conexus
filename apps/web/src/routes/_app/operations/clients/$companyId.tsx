@@ -25,9 +25,7 @@ export const Route = createFileRoute('/_app/operations/clients/$companyId')({
   },
   loader: async ({ context, params, deps }) => {
     const { queryClient } = context
-    const { client } = await readOrNotFound(
-      queryClient.ensureQueryData(clientQuery(params.companyId)),
-    )
+    const { client } = await readOrNotFound(queryClient.query(clientQuery(params.companyId)))
     if (client.state.kind === 'DELETING') return
     // The lake's own read, not waited for: the block shows its skeleton until AWS's answer comes
     // back, and says so when it fails; the page stands either way (QA of PR 1248, finding 1).
@@ -35,9 +33,9 @@ export const Route = createFileRoute('/_app/operations/clients/$companyId')({
     if (client.state.kind !== 'ACTIVE') return
     await readOrNotFound(
       Promise.all([
-        queryClient.ensureQueryData(kindsQuery(params.companyId)),
-        queryClient.ensureQueryData(membersQuery(params.companyId, deps.members)),
-        queryClient.ensureQueryData(invitationsQuery(params.companyId, deps.invitations)),
+        queryClient.query(kindsQuery(params.companyId)),
+        queryClient.query(membersQuery(params.companyId, deps.members)),
+        queryClient.query(invitationsQuery(params.companyId, deps.invitations)),
       ]),
     )
   },
