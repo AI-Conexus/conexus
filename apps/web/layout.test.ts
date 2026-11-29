@@ -7,7 +7,6 @@ import {
   createHarness,
   DESKTOP,
   failure,
-  ok,
   PHONE,
   presses,
   SMALL_PHONE,

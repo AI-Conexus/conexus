@@ -5,7 +5,6 @@ import {
   createHarness,
   DESKTOP,
   focusDrawn,
-  ok,
   PHONE,
   presses,
   sessionReply,

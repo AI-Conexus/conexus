@@ -18,6 +18,7 @@ export const authClient = createAuthClient({
   plugins: [
     {
       id: 'have-i-been-pwned',
+      // biome-ignore lint/nursery/noUnsafeTypeAssertion: the plugin has no client side; this only types the server plugin's error codes
       $InferServerPlugin: {} as ReturnType<typeof haveIBeenPwned>,
     },
   ],

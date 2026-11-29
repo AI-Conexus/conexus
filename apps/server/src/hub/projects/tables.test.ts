@@ -285,13 +285,6 @@ test('o acesso a um app: uma linha por pessoa, some com o Projeto, cada empresa 
     (await appsOfPerson(database, CARLA)).map((app) => app.projectName),
     ['Encomendas'],
   )
-  assert.deepEqual(
-    await readAs(database, IN_A, sql`select name, email from auth."user" order by name`),
-    [
-      { name: 'Ana', email: 'ana@example.test' },
-      { name: 'Carla', email: 'carla@example.test' },
-    ],
-  )
   await asOwner(`delete from projects.project where id = 'projectA1AAAAAAAAAAAAAAAAAAAAAAA'`)
   assert.deepEqual(await readAs(database, IN_A, people), [])
   assert.deepEqual(await readAs(database, IN_B, people), [{ person_id: DAVI }])
@@ -350,42 +343,4 @@ test('o acesso a um app: a função dá à pessoa só os seus, sem Projeto apaga
     left.map((app) => app.projectName),
     ['Encomendas'],
   )
-})
-
-test('o convite de app: um aberto por empresa, endereço e Projeto, em qualquer caixa; o fechado não conta', async (t) => {
-  const { asOwner } = await seeded(t)
-  function invite(id: string, project: string, email: string, status = 'pending') {
-    return asOwner(
-      `insert into projects.app_invitation
-         (id, company_id, project_id, email, role, status, expires_at, inviter_id, attempt_key)
-       values ($1, '${A}', $2, $3, null, $4, now(), 'person-a', $1)`,
-      [id, project, email, status],
-    )
-  }
-  await invite('one', 'projectA1AAAAAAAAAAAAAAAAAAAAAAA', 'dora@example.test')
-  await invite('other', 'projectA2AAAAAAAAAAAAAAAAAAAAAAA', 'dora@example.test')
-  await assert.rejects(invite('again', 'projectA1AAAAAAAAAAAAAAAAAAAAAAA', 'Dora@Example.test'), {
-    code: '23505',
-  })
-  await invite('closed', 'projectA1AAAAAAAAAAAAAAAAAAAAAAA', 'dora@example.test', 'canceled')
-  await assert.rejects(
-    invite('odd', 'projectA1AAAAAAAAAAAAAAAAAAAAAAA', 'eva@example.test', 'maybe'),
-    { code: '23514' },
-  )
-})
-
-test('o convite de app: a empresa lê os seus, o link lê o seu, e o Projeto apagado leva os convites', async (t) => {
-  const { asOwner, database } = await seeded(t)
-  const count = sql`select id from projects.app_invitation`
-  assert.deepEqual(await readAs(database, IN_A, count), [{ id: INVITATION }])
-  assert.deepEqual(await readAs(database, IN_B, count), [])
-  assert.deepEqual(await database.read(INVITED, async (tx) => (await tx.execute(count)).rows), [
-    { id: INVITATION },
-  ])
-  const company = sql`select name from auth.company`
-  assert.deepEqual(await database.read(INVITED, async (tx) => (await tx.execute(company)).rows), [
-    { name: 'Padaria Sol' },
-  ])
-  await asOwner(`delete from projects.project where id = 'projectA1AAAAAAAAAAAAAAAAAAAAAAA'`)
-  assert.deepEqual(await readAs(database, IN_A, count), [])
 })

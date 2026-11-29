@@ -2,7 +2,8 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 import type { GenericEndpointContext } from '@better-auth/core'
 import * as libraryContext from '@better-auth/core/context'
 import { drizzleAdapter } from '@better-auth/drizzle-adapter/relations-v2'
-import { COOKIE_PREFIX, Email, PASSWORD_LENGTH, PersonId, SESSION_COOKIE } from '@conexus/hub-api'
+import type { PersonId } from '@conexus/hub-api'
+import { COOKIE_PREFIX, Email, PASSWORD_LENGTH, SESSION_COOKIE } from '@conexus/hub-api'
 import { betterAuth } from 'better-auth'
 import { createAuthEndpoint } from 'better-auth/api'
 import { admin, organization } from 'better-auth/plugins'
@@ -16,13 +17,8 @@ import type { FailureLog } from '../../platform/failure.ts'
 import { Failure, logFailure } from '../../platform/failure.ts'
 import type { SendMail } from '../../platform/mail.ts'
 import { CLOSED_PATHS } from './auth-closed-paths.ts'
-import {
-  type Asking,
-  afterHook,
-  beforeHook,
-  REQUEST_RESET_PATH,
-  SIGN_IN_PATH,
-} from './auth-hooks.ts'
+import type { Asking } from './auth-hooks.ts'
+import { afterHook, beforeHook, REQUEST_RESET_PATH, SIGN_IN_PATH } from './auth-hooks.ts'
 import { PASSWORD_LINK_SECONDS, recoveryMail, SET_PASSWORD_PAGE } from './messages.ts'
 import { ORGANIZATION, organizationWith } from './organization.ts'
 import { relations } from './relations.ts'
