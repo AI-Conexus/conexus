@@ -1373,8 +1373,14 @@ reference tool checks a read against its documentation.
   respondeu", "as 100 mais novas", "a tarefa que morreu", "o parâmetro sai no fim", "o parâmetro que a
   AWS não apagou", "o banco fora", "o banco que dorme"; `lake-sweep.test.ts` "a varredura lê o objeto da
   tarefa parada"; `treatment-sweep.test.ts` and `treatment-close.test.ts` for the treatment; the object's
-  answers are the recorded `get-object` and `get-object-ausente` (T29). On AWS the question "the object
-  is there when `STOPPED` arrives" rests on the two facts above and is not yet proved by a lab run.
+  answers are the recorded `get-object` and `get-object-ausente` (T29). Laboratory, 2026-11-29: with the
+  Hub's role and the company's tag, a `GetObject` of a key that does not exist answers `NoSuchKey` (404),
+  not `AccessDenied`, so the role's `ListBucket` under the `s3:prefix` condition covers that check and
+  an absent result reads as none. Four rounds with the Hub's real code, real calls to ECS, EventBridge,
+  the queue and S3, and a stand-in task that writes the object and exits: the Hub down mid-copy and
+  back, a task stopped from outside before writing (interrupted), a task that exits 3 without writing
+  (lost), and the Hub down 8 minutes past the old 5-minute grace (closed 3 s after it came back, with
+  the counts). Not run there: the real copy image's `put_object` and the treater's new `PutObject`.
 - **Revisit when** the queue or the rule changes, or the task writes its result after it could exit.
 
 ## dbt-athena 1.11.2: a treated table is dropped and created again (O primeiro modelo vira tabela tratada)
