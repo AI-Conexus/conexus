@@ -1,6 +1,6 @@
+import type { TestApp } from '@conexus/app-contract'
 import { APP_CALL_LIMITS, APP_COMPATIBILITY_DATE, ASSETS_FOLDER } from '@conexus/app-contract'
-import type { BuilderDeps } from './mastra/index.ts'
-import type { CloudflareApps } from './platform/cloudflare.ts'
+import type { CloudflareApps, WorkerFile } from './cloudflare.ts'
 
 const SERVES_ASSETS_ONLY = 'export default { fetch: () => new Response(null, { status: 404 }) }'
 
