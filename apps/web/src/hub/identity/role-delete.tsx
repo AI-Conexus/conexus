@@ -5,6 +5,8 @@ import { HubFailure } from '../../platform/hub.ts'
 import { ActionDialog } from './member-actions.tsx'
 import { deleteCompanyRole, everyInvitationQuery, everyMemberQuery } from './queries.ts'
 
+/** The library's refusals of a role someone uses: its people, and the Hub's for an open invitation. */
+const IN_USE = new Set(['ROLE_IS_ASSIGNED_TO_MEMBERS', 'ROLE_HELD_BY_INVITATION'])
 const ASK_TO_CHANGE = 'Quem tem o papel precisa trocar antes.'
 const ASK_TO_CANCEL = ' O convite aberto com ele precisa ser cancelado.'
 
@@ -44,18 +46,18 @@ export function DeleteRole(props: {
 }) {
   const [open, setOpen] = useState(false)
   const send = useMutation(deleteCompanyRole)
-  const inUse = send.error instanceof HubFailure && send.error.code === 'ROLE_IN_USE'
+  const inUse = send.error instanceof HubFailure && IN_USE.has(send.error.authCode ?? '')
   const who = useWhoUses(props.companyId, props.role)
   function remove() {
     send.mutate(
-      { params: { companyId: props.companyId, role: props.role } },
+      { companyId: props.companyId, role: props.role },
       {
         onSuccess: () => {
           setOpen(false)
           props.onDeleted()
         },
         onError: (error) => {
-          if (error instanceof HubFailure && error.code === 'ROLE_NOT_FOUND') {
+          if (error instanceof HubFailure && error.authCode === 'ROLE_NOT_FOUND') {
             setOpen(false)
             props.onDeleted()
           }

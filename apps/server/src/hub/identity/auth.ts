@@ -19,6 +19,9 @@ import { CLOSED_PATHS } from './auth-closed-paths.ts'
 import type { Asking } from './auth-hooks.ts'
 import { afterHook, beforeHook, REQUEST_RESET_PATH, SIGN_IN_PATH } from './auth-hooks.ts'
 import { invitationHooks } from './invitation-hooks.ts'
+import { memberHooks } from './member-hooks.ts'
+import type { PersonConversationRelease } from './memberships.ts'
+import { roleHooks } from './role-hooks.ts'
 import type { CreatePerson } from './invitation-plugin.ts'
 import {
   INVITATION_DECLINE_PATH,
@@ -227,8 +230,14 @@ export function createAuth(deps: {
   sendMail: SendMail
   /** Projects is made after identity, so its invitations come when the first request does. */
   apps: () => ProjectApps
+  /** The Builder comes with the routes too, so its release is asked for when a request does. */
+  releaseConversations: () => PersonConversationRelease
 }) {
   const asking: Asking = new Map()
+  const log = () => requestLog.getStore() ?? deps.log
+  const members = memberHooks({ ...deps, log })
+  const roleOf = roleHooks(deps.roles)
+  const invitations = invitationHooks({ ...deps, log })
   // The invitation's password route needs the auth it is part of, which exists only after it.
   const handover: { createPerson?: CreatePerson } = {}
   const auth = betterAuth({
@@ -253,8 +262,8 @@ export function createAuth(deps: {
     },
     databaseHooks: { session: { update: { before: capAtTotalLifetime } } },
     hooks: {
-      before: beforeHook(deps.database, asking),
-      after: afterHook(() => requestLog.getStore() ?? deps.log),
+      before: beforeHook({ database: deps.database, asking, members, roles: roleOf }),
+      after: afterHook(log, members),
     },
     disabledPaths: CLOSED_PATHS,
     verification: { storeIdentifier: 'hashed' },
@@ -289,7 +298,8 @@ export function createAuth(deps: {
       invitationPlugin({ createPerson: () => handover.createPerson ?? noPerson() }),
       organization({
         ...organizationWith(deps.roles),
-        ...invitationHooks({ ...deps, log: () => requestLog.getStore() ?? deps.log }),
+        ...invitations,
+        organizationHooks: { ...invitations.organizationHooks, ...members.organizationHooks },
       }),
       admin(),
       haveIBeenPwned(),

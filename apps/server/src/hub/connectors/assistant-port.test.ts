@@ -5,7 +5,7 @@ import { connectorOf } from '@conexus/connectors'
 import { CompanyId, ConnectionId, PersonId, ProjectId } from '@conexus/hub-api'
 import { z } from 'zod'
 import { chooserAt } from '../access/test-principal.ts'
-import { call, plantCompany } from '../identity/test-hub.ts'
+import { call, plantCompany, removeMemberOf } from '../identity/test-hub.ts'
 import { TurnKey } from './public.ts'
 import { appCalls, CONNECTOR_CALLS_PER_TURN, TURNS_KEPT } from './test-app-calls.ts'
 import { linkSankhya, testOf } from './test-connections.ts'
@@ -256,13 +256,8 @@ test('50 por turno: passado o limite de turnos lembrados o mais antigo é esquec
 test('quem saiu da empresa recebe a lista vazia e NOT_GRANTED, como quem não pode perguntar', async (t) => {
   const on = await assistantOn(t)
   assert.equal((await on.ask(on.bruno)).kind, 'OK', 'Bruno reads while he is a member')
-  const left = await call(
-    on.hub,
-    on.ana,
-    'DELETE',
-    `/api/companies/${on.companyId}/members/${on.bruno.id}`,
-  )
-  assert.equal(left.statusCode, 204, left.body)
+  const left = await removeMemberOf(on.hub, on.ana, on.companyId, on.bruno.id)
+  assert.equal(left.statusCode, 200, left.body)
   assert.deepEqual(await on.port.connections(on.scope(on.bruno)), [])
   assert.deepEqual(await on.ask(on.bruno), { kind: 'NOT_GRANTED' })
   assert.equal(await on.port.notes(on.scope(on.bruno), on.matriz), null)

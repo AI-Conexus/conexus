@@ -2,26 +2,24 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { ConnectionId, ProjectId } from '@conexus/hub-api'
 import { principalFor } from '../access/public.ts'
-import { call, plantCompany, post } from '../identity/test-hub.ts'
+import { createRoleOf, plantCompany, post, updateRoleOf } from '../identity/test-hub.ts'
 import { linkSankhya } from './test-connections.ts'
 import { writing } from './test-write.ts'
 
 test('as permissões do papel também se leem na hora: tirar a escrita do papel pela rota faz a próxima recusar, sem pedido ao dublê', async (t) => {
   const on = await writing(t)
-  const route = `/api/companies/${on.companyId}/roles`
-  const made = await post(on.hub, on.ana, route, {
+  const made = await createRoleOf(on.hub, on.ana, on.companyId, {
     label: 'Escritor',
     connectors: { sankhya: ['pedidos', 'lancarPedido'] },
   })
-  assert.equal(made.statusCode, 201)
+  assert.equal(made.statusCode, 200)
   await on.hub.test.asOwner(
     "update auth.member set role = 'escritor' where company_id = $1 and user_id = $2",
     [on.companyId, on.carla.id],
   )
   assert.equal((await on.ask(on.byCarla())).kind, 'OK')
-  const changed = await call(on.hub, on.ana, 'PUT', `${route}/escritor`, {
-    connectors: { sankhya: ['pedidos'] },
-    unattended: false,
+  const changed = await updateRoleOf(on.hub, on.ana, on.companyId, 'escritor', {
+    sankhya: ['pedidos'],
   })
   assert.equal(changed.statusCode, 200)
   assert.deepEqual(await on.ask(on.byCarla()), { kind: 'NOT_IN_ROLE' })

@@ -104,7 +104,12 @@ export type PeoplePages = {
 }
 type Company = { id: CompanyId; name: string }
 
-function Members({ company, page }: { company: Company; page: string | undefined }) {
+function Members(props: {
+  company: Company
+  page: string | undefined
+  door: 'LIBRARY' | 'OPERATOR'
+}) {
+  const { company, page, door } = props
   const { data } = useSuspenseQuery(membersQuery(company.id, page))
   const { data: session } = useSuspenseQuery(sessionQuery)
   const me = session.state === 'SIGNED_IN' ? session.person.id : undefined
@@ -126,6 +131,7 @@ function Members({ company, page }: { company: Company; page: string | undefined
                 companyName={company.name}
                 member={member}
                 self={member.personId === me}
+                door={door}
               />
             </Cells>
           </TableRow>
@@ -308,7 +314,7 @@ export function CompanyPeople(props: {
   const door = props.door ?? 'OPERATOR'
   return (
     <RoleLabels companyId={company.id} known={props.readsRoles ?? false}>
-      <Members company={company} page={pages.members} />
+      <Members company={company} page={pages.members} door={door} />
       {mayInviteAs.length > 0 && (
         <>
           {door === 'OPERATOR' ? (

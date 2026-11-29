@@ -85,7 +85,7 @@ async function setUp(w: Windows, mail: Mailbox) {
 async function takeOut(w: Windows) {
   await w.davi.reload()
   await confirm(w.davi, 'Sair da empresa', 'Sair da empresa')
-  await w.davi.getByText(/A empresa precisa de pelo menos um dono\./).waitFor()
+  await w.davi.getByText(/A empresa ficaria sem dono\./).waitFor()
   await w.davi.getByRole('button', { name: 'Cancelar' }).click()
   await w.davi.getByRole('button', { name: `Tirar da empresa: ${CARLA.name}` }).click()
   const dialog = w.davi.getByRole('alertdialog')

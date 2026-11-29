@@ -10,7 +10,14 @@ import { AlertDialog, AlertDialogContent, AlertDialogTrigger } from '../../ui/al
 import { Button } from '../../ui/button.tsx'
 import { Field, FieldLabel } from '../../ui/field.tsx'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../ui/select.tsx'
-import { changePersonRole, forgetCompany, removePerson } from './queries.ts'
+import {
+  changeByOperator,
+  changePersonRole,
+  forgetCompany,
+  leaveCompany,
+  removeByOperator,
+  removePerson,
+} from './queries.ts'
 import { useRoleLabel } from './role-labels.tsx'
 
 const UNCONFIRMED = unconfirmedText('a mudança', 'Veja a lista.')
@@ -87,18 +94,24 @@ export function ActionDialog(props: {
   )
 }
 
-type Subject = { companyId: CompanyId; companyName: string; member: Member }
+type Door = 'LIBRARY' | 'OPERATOR'
+type Subject = { companyId: CompanyId; companyName: string; member: Member; door: Door }
 
-function RemoveMember({ companyId, companyName, member }: Subject) {
+function RemoveMember({ companyId, companyName, member, door }: Subject) {
   const [open, setOpen] = useState(false)
-  const send = useMutation(removePerson)
+  const library = useMutation(removePerson)
+  const operator = useMutation(removeByOperator)
+  const send = door === 'OPERATOR' ? operator : library
 
   function remove() {
-    const vars = { params: { companyId, personId: member.personId } }
-    send.mutate(vars, {
+    const vars = { companyId, personId: member.personId }
+    const options = {
       onSuccess: () => setOpen(false),
-      onError: (error) => isGone(error) && setOpen(false),
-    })
+      onError: (error: unknown) => isGone(error) && setOpen(false),
+    }
+    if (door === 'OPERATOR') {
+      operator.mutate({ params: { companyId, personId: member.personId } }, options)
+    } else library.mutate(vars, options)
   }
 
   return (
@@ -121,7 +134,7 @@ function RemoveMember({ companyId, companyName, member }: Subject) {
 
 function LeaveCompany({ companyId, companyName, member }: Subject) {
   const [open, setOpen] = useState(false)
-  const send = useMutation(removePerson)
+  const send = useMutation(leaveCompany)
   const router = useRouter()
   const queryClient = useQueryClient()
 
@@ -132,8 +145,7 @@ function LeaveCompany({ companyId, companyName, member }: Subject) {
   }
 
   function leave() {
-    const vars = { params: { companyId, personId: member.personId } }
-    send.mutate(vars, { onSuccess: left, onError: (error) => isGone(error) && left() })
+    send.mutate({ companyId }, { onSuccess: left, onError: (error) => isGone(error) && left() })
   }
 
   return (
@@ -156,10 +168,12 @@ function rank(role: Role): number {
   return fixed === undefined ? FIXED_ROLES.length : FIXED_ROLES.indexOf(fixed)
 }
 
-function ChangeRole({ companyId, member }: Pick<Subject, 'companyId' | 'member'>) {
+function ChangeRole({ companyId, member, door }: Pick<Subject, 'companyId' | 'member' | 'door'>) {
   const [open, setOpen] = useState(false)
   const [picked, setPicked] = useState<Role>(member.role)
-  const send = useMutation(changePersonRole)
+  const library = useMutation(changePersonRole)
+  const operator = useMutation(changeByOperator)
+  const send = door === 'OPERATOR' ? operator : library
   const id = useId()
   const roleLabel = useRoleLabel()
   // The current role is on offer so it shows marked; the Hub's list says which others.
@@ -167,14 +181,14 @@ function ChangeRole({ companyId, member }: Pick<Subject, 'companyId' | 'member'>
   const role = roles.includes(picked) ? picked : member.role
 
   function change() {
-    const vars = {
-      params: { companyId, personId: member.personId },
-      body: { role, from: member.role },
-    }
-    send.mutate(vars, {
+    const options = {
       onSuccess: () => setOpen(false),
-      onError: (error) => isGone(error) && setOpen(false),
-    })
+      onError: (error: unknown) => isGone(error) && setOpen(false),
+    }
+    if (door === 'OPERATOR') {
+      const body = { role, from: member.role }
+      operator.mutate({ params: { companyId, personId: member.personId }, body }, options)
+    } else library.mutate({ companyId, personId: member.personId, role }, options)
   }
 
   return (

@@ -1,4 +1,4 @@
-import type { INVITATION_CODES } from '@conexus/hub-api'
+import type { COMPANY_CODES, INVITATION_CODES } from '@conexus/hub-api'
 import type { BetterAuthClientPlugin } from 'better-auth/client'
 import { organizationClient } from 'better-auth/client/plugins'
 import type { haveIBeenPwned } from 'better-auth/plugins'
@@ -11,6 +11,20 @@ type InvitationPasswordBody = InvitationBody & { name: string; password: string 
 type InvitationErrors = {
   [K in keyof typeof INVITATION_CODES]: { readonly code: K; message: string }
 }
+
+type CompanyErrors = {
+  [K in keyof typeof COMPANY_CODES]: { readonly code: K; message: string }
+}
+
+/**
+ * The codes the Hub's hooks on the library's member and role endpoints add: they have no endpoint
+ * of their own, so this only types what those endpoints can refuse with.
+ */
+const companyClient = {
+  id: 'conexus-company',
+  // biome-ignore lint/nursery/noUnsafeTypeAssertion: the hooks have no client side; this only types their error codes
+  $InferServerPlugin: {} as { id: 'conexus-company'; $ERROR_CODES: CompanyErrors },
+} satisfies BetterAuthClientPlugin
 
 /**
  * The Hub's invitation plugin (`/api/auth/invitation/*`): what an invitee with no account does with
@@ -52,5 +66,6 @@ export const authClient = createAuthClient({
     },
     organizationClient({ dynamicAccessControl: { enabled: true } }),
     invitationClient,
+    companyClient,
   ],
 })

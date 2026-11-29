@@ -4,20 +4,16 @@ import {
   changeMemberRole,
   createInvitation,
   createInvitationPassword,
-  createRole,
   declineInvitation,
-  deleteRole,
   getCompany,
   getInvitation,
   listCompanies,
   listInvitations,
   listMembers,
-  listRoles,
   removeMember,
   renewInvitation,
   setCompanyNickname,
   setMemberProfile,
-  updateRole,
 } from '@conexus/hub-api'
 import type { InvitationId } from '@conexus/hub-api'
 import type { FastifyInstance } from 'fastify'
@@ -28,12 +24,6 @@ import { answer, serve } from '../../platform/http.ts'
 import type { SendMail } from '../../platform/mail.ts'
 import type { Auth, LibraryCommand } from './auth.ts'
 import { readCompany, readMemberships } from './companies.ts'
-import {
-  createRoleCommand,
-  deleteRoleCommand,
-  listRolesCommand,
-  updateRoleCommand,
-} from './company-roles.ts'
 import { createInvitationCommand } from './invitation-create.ts'
 import { deliveredOrRefused, mailInvitation } from './invitation-mail.ts'
 import { cancelInvitationCommand, renewInvitationCommand } from './invitation-management.ts'
@@ -214,46 +204,10 @@ function registerMemberships(app: FastifyInstance, deps: Deps): void {
   })
 }
 
-/** A role's change names who acted and on which role, never the operations it holds (S41). */
-function registerRoles(app: FastifyInstance, deps: Deps): void {
-  const list = listRolesCommand(deps)
-  const create = createRoleCommand(deps)
-  const update = updateRoleCommand(deps)
-  const remove = deleteRoleCommand(deps)
-  serve(app, listRoles, async ({ person, headers, params }) =>
-    answer({ roles: await list({ person, headers, ...params }) }),
-  )
-  serve(app, createRole, async ({ person, headers, params, body, attemptKey, log }) => {
-    const made = await create({ person, headers, ...params, body, attemptKey })
-    if (made.created) log.info({ ...params, role: made.role.role, by: person.id }, 'ROLE_CREATED')
-    return answer({ role: made.role })
-  })
-  serve(app, updateRole, async ({ person, headers, params, body, log }) => {
-    const { role, ...company } = params
-    const changed = await update({ person, headers, ...company, role, body })
-    log.info(
-      {
-        ...params,
-        by: person.id,
-        added: changed.actions.added.join(),
-        removed: changed.actions.removed.join(),
-      },
-      'ROLE_UPDATED',
-    )
-    return answer({ role: changed.role })
-  })
-  serve(app, deleteRole, async ({ person, headers, params, log }) => {
-    await remove({ person, headers, log, ...params })
-    log.info({ ...params, by: person.id }, 'ROLE_DELETED')
-    return answer(undefined)
-  })
-}
-
 export function registerCompanyRoutes(app: FastifyInstance, deps: Deps): void {
   registerReads(app, deps)
   registerWrites(app, deps)
   registerAppLink(app, deps)
   registerManagement(app, deps)
   registerMemberships(app, deps)
-  registerRoles(app, deps)
 }

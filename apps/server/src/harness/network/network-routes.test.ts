@@ -6,6 +6,7 @@ import {
   BRUNO,
   call,
   codeOf,
+  createRoleOf,
   memberOn,
   personOn,
   plantCompany,
@@ -65,8 +66,8 @@ test('todo membro lê a lista; fora da empresa, 404', async (t) => {
 
 test('só dono e administrador adicionam', async (t) => {
   const { hub, ana, bruno, carla, davi, companyId, path, rows } = await networkCompany(t)
-  const made = await post(hub, ana, `/api/companies/${companyId}/roles`, ATENDENTE)
-  assert.equal(made.statusCode, 201, made.body)
+  const made = await createRoleOf(hub, ana, companyId, ATENDENTE)
+  assert.equal(made.statusCode, 200, made.body)
   const edu = await memberOn(hub, companyId, EDU, 'atendente')
 
   for (const person of [carla, davi, edu]) {

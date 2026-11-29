@@ -193,10 +193,14 @@ export async function peopleNamed(tx: ReadTx, personIds: readonly PersonId[]) {
 
 type OfMember = { person: Person; companyId: CompanyId; personId: PersonId }
 
-/** The company's lock, then the admission, then the member the action names: the order of every change of people. */
+/**
+ * The company's lock, then the admission, then the member the action names: the order of every
+ * change of people. These routes are the Central's: a member takes a person out, changes a role
+ * and leaves through the library's own endpoints, and here is refused as an outsider is.
+ */
 async function admittedTarget(
   tx: CommandTx,
-  input: OfMember & { action: 'removeMember' | 'leaveCompany' | 'changeRole' },
+  input: OfMember & { action: 'removeMember' | 'changeRole' },
 ) {
   await lockCompany(tx, input.companyId)
   const admitted = await admitCompany({
@@ -205,6 +209,7 @@ async function admittedTarget(
     companyId: input.companyId,
     action: input.action,
   })
+  if (admitted.kind !== 'COMPANY_OPERATOR') throw refused()
   return { admitted, target: await memberRow(tx, input) }
 }
 
@@ -236,17 +241,14 @@ export type PersonConversationRelease = (scope: {
 
 /** The member the removal takes out, after its checks, or nothing if they are already out. */
 async function removable(tx: CommandTx, input: OfMember) {
-  const leaving = input.person.id === input.personId
-  const action = leaving ? 'leaveCompany' : 'removeMember'
-  const { admitted, target } = await admittedTarget(tx, { ...input, action })
+  const { target } = await admittedTarget(tx, { ...input, action: 'removeMember' })
   if (target === undefined) return undefined
-  if (!leaving && !rankAllows(actorOf(admitted), target.role)) throw refused()
   await keepOwner(tx, { companyId: input.companyId, leaving: target.role })
   return target
 }
 
 /**
- * Takes a person out of the company, or the person out of theirs; a person already out stays out.
+ * The Central takes a person out of a client; a person already out stays out.
  * Their pending invitations go with them, and so do the rows that gave them an app before they
  * joined, inert while they were a member (step 18): no access outlives the removal (S13), and their
  * sessions in those apps end after the commit. Their conversations go first, with no transaction open

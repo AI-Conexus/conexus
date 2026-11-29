@@ -1,5 +1,6 @@
 import type { Connector } from '@conexus/connectors'
 import { CONNECTORS, connectorOf } from '@conexus/connectors'
+import { connectorResource } from '@conexus/hub-api'
 import { operationsOf } from './catalog-subjects.ts'
 
 /** Every operation the kit gives a connector: the read door's and the reads (`operationsOf`) and the writes. */
@@ -15,7 +16,7 @@ function kitOperationsOf(connector: Connector) {
 export function roleKit() {
   return CONNECTORS.map((connector) => ({
     id: connector.id,
-    resource: `connector_${connector.id}`,
+    resource: connectorResource(connector.id),
     operations: kitOperationsOf(connector).map((operation) => ({
       id: operation.id,
       class: operation.class,

@@ -11,6 +11,7 @@ import {
   libraryCall,
   memberOn,
   personOn,
+  removeMemberOf,
 } from '../identity/test-hub.ts'
 import { appCompany, ROLES } from './test-app-company.ts'
 import {
@@ -94,8 +95,8 @@ test('quem sai da empresa leva os convites de app que mandou', async (t) => {
   const made = await c.invite(davi, CARLA.email, 'vendedor')
   assert.equal(made.statusCode, 201, made.body)
   await invited(c, EDU.email)
-  const removed = await call(hub, ana, 'DELETE', `/api/companies/${companyId}/members/${davi.id}`)
-  assert.equal(removed.statusCode, 204, removed.body)
+  const removed = await removeMemberOf(hub, ana, companyId, davi.id)
+  assert.equal(removed.statusCode, 200, removed.body)
   const rows = await hub.test.asOwner(
     `select email, status from projects.app_invitation order by email`,
   )

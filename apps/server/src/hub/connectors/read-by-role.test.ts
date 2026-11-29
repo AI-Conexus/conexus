@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import { CompanyId, ConnectionId, PersonId, ProjectId, RunId } from '@conexus/hub-api'
 import { chooserAt } from '../access/test-principal.ts'
 import type { Person } from '../identity/test-hub.ts'
-import { call, post } from '../identity/test-hub.ts'
+import { call, post, updateRoleOf } from '../identity/test-hub.ts'
 import { TurnKey } from './public.ts'
 import { appCalls } from './test-app-calls.ts'
 import { linkMercadoLivre, mercadoLivreOn, testOf } from './test-connections.ts'
@@ -31,10 +31,7 @@ async function withRole(
   const projectId = ProjectId.parse(Object(made.json()).project.id)
   const grant = `${company}/projects/${projectId}/connections/${connectionId}`
   assert.equal((await call(on.hub, on.ana, 'PUT', grant)).statusCode, 200)
-  const role = await call(on.hub, on.ana, 'PUT', `${company}/roles/member`, {
-    connectors: reads,
-    unattended: false,
-  })
+  const role = await updateRoleOf(on.hub, on.ana, on.companyId, 'member', reads)
   assert.equal(role.statusCode, 200, role.body)
   const companyId = CompanyId.parse(on.companyId)
   async function read(reader: Reader, operation: string, input: unknown) {
@@ -62,10 +59,7 @@ async function sankhyaOn(t: TestContext) {
   const companyId = CompanyId.parse(on.companyId)
   const projectId = ProjectId.parse(on.projectId)
   const reads = { sankhya: ['buscarParceiros'] }
-  const role = await call(on.hub, on.ana, 'PUT', `/api/companies/${companyId}/roles/member`, {
-    connectors: reads,
-    unattended: false,
-  })
+  const role = await updateRoleOf(on.hub, on.ana, on.companyId, 'member', reads)
   assert.equal(role.statusCode, 200, role.body)
   function ask(person: Person, operation: string, input: unknown) {
     const scope = chooserAt(
@@ -115,9 +109,8 @@ test('o membro com a leitura buscarParceiros recebe o parceiro com o documento',
 
 test('o membro sem a leitura recebe NOT_IN_ROLE', async (t) => {
   const on = await sankhyaOn(t)
-  const role = await call(on.hub, on.ana, 'PUT', `/api/companies/${on.companyId}/roles/member`, {
-    connectors: { sankhya: ['consultar'] },
-    unattended: false,
+  const role = await updateRoleOf(on.hub, on.ana, on.companyId, 'member', {
+    sankhya: ['consultar'],
   })
   assert.equal(role.statusCode, 200, role.body)
   const refused = await on.ask(on.carla, 'buscarParceiros', PARTNER)

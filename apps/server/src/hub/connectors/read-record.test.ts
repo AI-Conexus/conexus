@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import { CompanyId, ConnectionId, OperationId, PersonId, ProjectId, RunId } from '@conexus/hub-api'
 import { principalFor } from '../access/public.ts'
 import { chooserAt, versionAt } from '../access/test-principal.ts'
-import { call, post } from '../identity/test-hub.ts'
+import { call, post, updateRoleOf } from '../identity/test-hub.ts'
 import { TurnKey } from './public.ts'
 import { appCalls } from './test-app-calls.ts'
 import { linkMercadoLivre, mercadoLivreOn, testOf } from './test-connections.ts'
@@ -20,9 +20,8 @@ async function shopOn(t: TestContext, reads: string[]) {
   const projectId = ProjectId.parse(Object(made.json()).project.id)
   const grant = `${company}/projects/${projectId}/connections/${connectionId}`
   assert.equal((await call(on.hub, on.ana, 'PUT', grant)).statusCode, 200)
-  const role = await call(on.hub, on.ana, 'PUT', `${company}/roles/member`, {
-    connectors: { 'mercado-livre': reads },
-    unattended: false,
+  const role = await updateRoleOf(on.hub, on.ana, on.companyId, 'member', {
+    'mercado-livre': reads,
   })
   assert.equal(role.statusCode, 200, role.body)
   const companyId = CompanyId.parse(on.companyId)

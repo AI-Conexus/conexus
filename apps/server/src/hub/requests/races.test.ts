@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { queued, withOwnerLock } from '../../platform/test-database.ts'
-import { call, memberOn } from '../identity/test-hub.ts'
+import { memberOn, removeMemberOf } from '../identity/test-hub.ts'
 import type { Pedidos } from './test-requests.ts'
 import { pedidos, refusal } from './test-requests.ts'
 
@@ -113,14 +113,14 @@ for (const [name, published, deciding] of leaving) {
     const answers = await withOwnerLock(hub.test, held, [one], async (release) => {
       const decision = deciding(on, one)
       await queued(hub.test, 1)
-      const removal = call(hub, ana, 'DELETE', `${company}/members/${asker.id}`)
+      const removal = removeMemberOf(hub, ana, on.companyId, asker.id)
       await queued(hub.test, 2)
       await release()
       return Promise.all([decision, removal])
     })
     assert.deepEqual(
       answers.map((answer) => answer.statusCode),
-      [200, 204],
+      [200, 200],
     )
     assert.deepEqual(await on.requests(), [])
     assert.equal(await on.published(), published)

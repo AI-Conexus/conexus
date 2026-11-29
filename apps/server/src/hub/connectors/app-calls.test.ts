@@ -7,7 +7,7 @@ import { createCompanyDatabase } from '../../platform/test-company-postgres.ts'
 import { opened } from '../apps/test-conference.ts'
 import { PEDIDOS_PREVIA, sessionOf } from '../apps/test-handoff.ts'
 import { folder } from '../apps/test-versions.ts'
-import { call } from '../identity/test-hub.ts'
+import { call, updateRoleOf } from '../identity/test-hub.ts'
 import { appCalls, READS, readOf, sankhyaDoor } from './test-app-calls.ts'
 import { testOf } from './test-connections.ts'
 
@@ -139,16 +139,9 @@ test('o app recebe só status, código e mensagem da recusa do sistema, nunca o 
 test('o app lê como o Projeto: a dona da sessão sem empresas no papel ainda recebe OK', async (t) => {
   const on = await appCalls(t, { declared: [{ connector: 'sankhya', operations: ['empresas'] }] })
   await on.connect('Matriz')
-  const narrowed = await call(
-    on.hub,
-    on.ana,
-    'PUT',
-    `/api/companies/${on.companyId}/roles/member`,
-    {
-      connectors: { sankhya: ['pedidos'] },
-      unattended: false,
-    },
-  )
+  const narrowed = await updateRoleOf(on.hub, on.ana, on.companyId, 'member', {
+    sankhya: ['pedidos'],
+  })
   assert.equal(narrowed.statusCode, 200, narrowed.body)
   await on.hub.test.asOwner(
     "update auth.member set role = 'member' where company_id = $1 and user_id = $2",

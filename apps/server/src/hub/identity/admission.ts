@@ -120,7 +120,6 @@ const ACTIONS = {
   readInvitations: { by: 'COMPANY', statement: INVITE, locks: false },
   invite: { by: 'COMPANY', statement: INVITE, locks: true },
   removeMember: { by: 'COMPANY', statement: REMOVE, locks: true },
-  leaveCompany: { by: 'COMPANY', statement: undefined, locks: true },
   changeRole: { by: 'COMPANY', statement: CHANGE_ROLE, locks: true },
   operateClients: { by: 'OPERATOR', locks: false },
   registerClient: { by: 'OPERATOR', locks: true },

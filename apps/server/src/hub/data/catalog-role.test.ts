@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { Catalog, OperationId, PersonId } from '@conexus/hub-api'
 import type { Place, Principal } from '../access/public.ts'
 import { readerAt, versionAt } from '../access/test-principal.ts'
-import { call, memberOn, post } from '../identity/test-hub.ts'
+import { call, createRoleOf, memberOn, post, updateRoleOf } from '../identity/test-hub.ts'
 import type { CompanyOn } from './test-company.ts'
 import { rolesWorld } from './test-company.ts'
 
@@ -28,11 +28,12 @@ function readsOf(
 
 /** A person in a role of the company's own made with no connector, and the role's name. */
 async function outsideTheSystem(on: CompanyOn) {
-  const made = await post(on.hub, on.ana, `/api/companies/${on.companyId}/roles`, {
-    ...{ label: 'Recepção', connectors: {} },
+  const made = await createRoleOf(on.hub, on.ana, on.companyId, {
+    label: 'Recepção',
+    connectors: {},
   })
-  assert.equal(made.statusCode, 201, made.body)
-  const role = String(Object(made.json()).role.role)
+  assert.equal(made.statusCode, 200, made.body)
+  const role = String(Object(made.json()).roleData.role)
   const dora = await memberOn(on.hub, on.companyId, DORA, role)
   return { role, personId: PersonId.parse(dora.id) }
 }
@@ -80,9 +81,8 @@ test('o papel que não usa o sistema não recebe o sistema', async (t) => {
   const outside = await outsideTheSystem(w.on)
   const scope = scopeOf(w.on, outside.personId, { kind: 'COMPANY' })
   assert.deepEqual(await systemsOf(w.on, scope), [])
-  const url = `/api/companies/${w.on.companyId}/roles/${outside.role}`
-  const changed = await call(w.on.hub, w.on.ana, 'PUT', url, {
-    connectors: { sankhya: ['pedidos'] },
+  const changed = await updateRoleOf(w.on.hub, w.on.ana, w.on.companyId, outside.role, {
+    sankhya: ['pedidos'],
   })
   assert.equal(changed.statusCode, 200, changed.body)
   assert.deepEqual(readsOf(await systemsOf(w.on, scope)), [`${w.on.connectionId}:pedidos`])

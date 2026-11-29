@@ -16,7 +16,7 @@ import {
 import { z } from 'zod'
 import type { Principal } from '../access/public.ts'
 import { principalFor } from '../access/public.ts'
-import { post } from '../identity/test-hub.ts'
+import { createRoleOf } from '../identity/test-hub.ts'
 import type { WriteRequest } from './public.ts'
 import { TurnKey } from './public.ts'
 import { appCalls } from './test-app-calls.ts'
@@ -156,15 +156,14 @@ export async function writing(
     ...(a.clock === undefined ? {} : { clock: a.clock }),
   })
   const matriz = ConnectionId.parse(await on.connect('Matriz'))
-  const companyRoute = `/api/companies/${on.companyId}`
   assert.equal(
     (
-      await post(on.hub, on.ana, `${companyRoute}/roles`, {
+      await createRoleOf(on.hub, on.ana, on.companyId, {
         label: 'Atendente',
         connectors: { sankhya: ['pedidos'] },
       })
     ).statusCode,
-    201,
+    200,
   )
   await on.hub.test.asOwner(
     "update auth.member set role = 'atendente' where company_id = $1 and user_id = $2",

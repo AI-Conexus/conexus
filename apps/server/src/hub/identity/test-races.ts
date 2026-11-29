@@ -3,14 +3,13 @@ import type { Database } from '../../platform/database.ts'
 import { queued, withOwnerLock } from '../../platform/test-database.ts'
 import { memberDoors } from './member-doors.ts'
 import type { Hub, Person } from './test-hub.ts'
-import { call } from './test-hub.ts'
+import { changeRoleOf } from './test-hub.ts'
 
-type Answer = Awaited<ReturnType<typeof call>>
+type Answer = Awaited<ReturnType<typeof changeRoleOf>>
 
 /** The owner makes an administrator a member, by the route a person uses. */
 export function demote(hub: Hub, owner: Person, companyId: string, admin: Person) {
-  const url = `/api/companies/${companyId}/members/${admin.id}`
-  return call(hub, owner, 'PUT', url, { role: 'member', from: 'admin' })
+  return changeRoleOf(hub, owner, companyId, admin.id, 'member')
 }
 
 /**

@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
-import type { Member } from '@conexus/hub-api'
 import {
   ANA_OWNER,
   BRUNO,
-  CARLA,
   call,
+  CARLA,
+  changeRoleOf,
   codeOf,
+  createRoleOf,
   hubWithMail,
   inviteMember,
   memberOn,
@@ -41,34 +42,24 @@ async function roleOf(on: Awaited<ReturnType<typeof company>>, email: string): P
   return String(Object(row).role)
 }
 
-test('o desenvolvedor: o dono e o administrador dão o papel e o veem nas opções de cada pessoa; o desenvolvedor e o membro, 404', async (t) => {
+test('o desenvolvedor: o dono e o administrador dão o papel pela biblioteca; o desenvolvedor e o membro, recusados', async (t) => {
   const on = await company(t)
-  const { hub, ana, bruno, carla, davi, base } = on
-  function change(who: typeof ana, role: string, from: string) {
-    return call(hub, who, 'PUT', `${base}/members/${davi.id}`, { role, from })
-  }
-  assert.equal((await change(ana, 'developer', 'member')).statusCode, 200)
+  const { hub, ana, bruno, carla, davi, companyId } = on
+  const change = (who: typeof ana, role: string) => changeRoleOf(hub, who, companyId, davi.id, role)
+  assert.equal((await change(ana, 'developer')).statusCode, 200)
   assert.equal(await roleOf(on, DAVI.email), 'developer')
-  assert.equal((await change(bruno, 'member', 'developer')).statusCode, 200)
-  assert.equal((await change(bruno, 'developer', 'member')).statusCode, 200)
-  assert.equal((await change(ana, 'member', 'developer')).statusCode, 200)
-
-  const listed = await call(hub, ana, 'GET', `${base}/members`)
-  const options = Object.fromEntries(
-    Object(listed.json()).members.map((each: Member) => [each.name, each.mayChangeTo]),
-  )
-  assert.deepEqual(options['Carla Dias'], ['owner', 'admin', 'member'])
-  assert.deepEqual(options['Davi Costa'], ['owner', 'admin', 'developer'])
+  assert.equal((await change(bruno, 'member')).statusCode, 200)
+  assert.equal((await change(bruno, 'developer')).statusCode, 200)
+  assert.equal((await change(ana, 'member')).statusCode, 200)
 
   for (const who of [carla, davi]) {
-    const refused = await change(who, 'developer', 'member')
-    assert.deepEqual([refused.statusCode, codeOf(refused)], [404, 'NOT_FOUND'])
+    const refused = await change(who, 'developer')
+    assert.deepEqual(
+      [refused.statusCode, codeOf(refused)],
+      [403, 'YOU_ARE_NOT_ALLOWED_TO_UPDATE_THIS_MEMBER'],
+    )
   }
   assert.equal(await roleOf(on, DAVI.email), 'member')
-  const byDeveloper = await call(hub, carla, 'GET', `${base}/members`)
-  for (const each of Object(byDeveloper.json()).members) {
-    assert.deepEqual(each.mayChangeTo, [], each.name)
-  }
 })
 
 test('convidar desenvolvedor: o administrador convida com o papel e o convite o guarda; o desenvolvedor, 403 e nenhuma linha', async (t) => {
@@ -135,7 +126,7 @@ test('o que a pessoa pode: a empresa diz, para cada um dos quatro papéis, o que
 
 test('o que a pessoa pode: um papel próprio da empresa cai em membro e não vê o banco do app', async (t) => {
   const { hub, ana, base, companyId } = await company(t)
-  await post(hub, ana, `${base}/roles`, ATENDENTE)
+  await createRoleOf(hub, ana, companyId, ATENDENTE)
   const edu = await memberOn(hub, companyId, EDU, 'atendente')
   const read = await call(hub, edu, 'GET', base)
   assert.equal(read.statusCode, 200, read.body)

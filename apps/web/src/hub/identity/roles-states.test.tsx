@@ -1,11 +1,10 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { http } from 'msw'
 import { expect, test } from 'vitest'
-import { COMPANY } from '../../platform/fixtures.ts'
-import { refusal } from '../../platform/test-hub.tsx'
+import { libraryRefusal } from '../../platform/test-hub.tsx'
 import { ATENDENTE, customRole, FIXED, hub, open, server } from './test-roles.tsx'
 
-const ROLES = `*/api/companies/${COMPANY.id}/roles`
+const DELETE_ROLE = '*/api/auth/organization/delete-role'
 
 test('o nome do papel tem limite de 40 letras no campo, e a frase o diz', async () => {
   hub({ as: 'owner' })
@@ -32,7 +31,7 @@ test('apagar: o diálogo só fala de convite quando há um, e Apagar fica parado
       { personId: 'person-bruno', name: 'Bruno Souza', email: 'b@example.test', role: 'atendente' },
     ],
   })
-  server.use(http.delete(`${ROLES}/atendente`, () => refusal('ROLE_IN_USE')))
+  server.use(http.post(DELETE_ROLE, () => libraryRefusal('ROLE_IS_ASSIGNED_TO_MEMBERS')))
   open('/settings/roles?role=atendente')
   fireEvent.click(await screen.findByRole('button', { name: 'Apagar papel: Atendente' }))
   const dialog = within(await screen.findByRole('alertdialog'))

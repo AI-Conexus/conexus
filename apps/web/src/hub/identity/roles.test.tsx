@@ -1,12 +1,14 @@
-import { ATTEMPT_KEY_HEADER, createRole } from '@conexus/hub-api'
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import { COMPANY } from '../../platform/fixtures.ts'
-import { refusal } from '../../platform/test-hub.tsx'
+import { libraryRefusal } from '../../platform/test-hub.tsx'
 import { ATENDENTE, customRole, FIXED, hub, open, server } from './test-roles.tsx'
 
-const ROLES = `*/api/companies/${COMPANY.id}/roles`
+const LIST_ROLES = '*/api/auth/organization/list-roles'
+const CREATE_ROLE = '*/api/auth/organization/create-role'
+const UPDATE_ROLE = '*/api/auth/organization/update-role'
+const DELETE_ROLE = '*/api/auth/organization/delete-role'
 
 test('a lista: os quatro papéis de hoje dizem o que usam, e a empresa ainda não criou papéis', async () => {
   hub({ as: 'owner' })
@@ -26,12 +28,13 @@ test('criar um papel: o dono cria "Atendente", marca Vendas, deixa só Pedidos, 
   const { roles } = hub({ as: 'owner' })
   const bodies: unknown[] = []
   server.use(
-    http.post(ROLES, async ({ request }) => {
-      const body = createRole.input.body.parse(await request.json())
+    http.post(CREATE_ROLE, async ({ request }) => {
+      const body = Object(await request.json())
       bodies.push(body)
-      const made = customRole(body.label, 'atendente', Object.values(body.connectors).flat())
-      roles.push(made)
-      return HttpResponse.json({ role: made }, { status: 201 })
+      roles.push(
+        customRole(body.additionalFields.label, 'atendente', body.permission.connector_sankhya),
+      )
+      return HttpResponse.json({ success: true })
     }),
   )
   open()
@@ -53,22 +56,24 @@ test('criar um papel: o dono cria "Atendente", marca Vendas, deixa só Pedidos, 
   )
   fireEvent.click(screen.getByRole('button', { name: 'Criar papel' }))
   expect(await screen.findByText('Sankhya: 1 operação de Vendas')).toBeTruthy()
-  expect(bodies).toEqual([{ label: 'Atendente', connectors: { sankhya: ['pedidos'] } }])
+  expect(bodies).toEqual([
+    {
+      organizationId: COMPANY.id,
+      role: 'Atendente',
+      permission: { connector_sankhya: ['pedidos'] },
+      additionalFields: { label: 'Atendente' },
+    },
+  ])
   expect(screen.queryByText('Sua empresa ainda não criou papéis.')).toBeNull()
 })
 
-test('a resposta de criar o papel se perde: tocar de novo leva a mesma chave e mostra o papel criado, não "Já existe"', async () => {
-  const { roles } = hub({ as: 'owner' })
-  const keys: (string | null)[] = []
+test('a resposta de criar o papel se perde: o aviso não confirma, e tocar de novo mostra o nome tomado no campo', async () => {
+  hub({ as: 'owner' })
+  let calls = 0
   server.use(
-    http.post(ROLES, async ({ request }) => {
-      const key = request.headers.get(ATTEMPT_KEY_HEADER)
-      const repeated = keys.includes(key)
-      keys.push(key)
-      const body = createRole.input.body.parse(await request.json())
-      if (repeated) return HttpResponse.json({ role: roles.at(-1) }, { status: 201 })
-      roles.push(customRole(body.label, 'atendente', []))
-      return keys.length === 1 ? HttpResponse.error() : refusal('ROLE_NAME_TAKEN')
+    http.post(CREATE_ROLE, () => {
+      calls += 1
+      return calls === 1 ? HttpResponse.error() : libraryRefusal('ROLE_NAME_IS_ALREADY_TAKEN')
     }),
   )
   open('/settings/roles?new=true')
@@ -80,44 +85,39 @@ test('a resposta de criar o papel se perde: tocar de novo leva a mesma chave e m
     await screen.findByText('Não confirmamos a gravação. Veja a lista de papéis.'),
   ).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Criar papel' }))
-  await waitFor(() => expect(keys).toHaveLength(2))
-  expect(keys[0]).not.toBeNull()
-  expect(keys[1]).toBe(keys[0])
-  expect(await screen.findByRole('heading', { name: 'Papéis da empresa' })).toBeTruthy()
-  expect(await screen.findByText('Atendente')).toBeTruthy()
-  expect(screen.queryByText(/Já existe um papel com esse nome/)).toBeNull()
+  expect(await screen.findByText(/A empresa já tem um papel com esse nome/)).toBeTruthy()
+  expect(calls).toBe(2)
 })
 
 test('o nome tomado fica no campo, com o que foi marcado', async () => {
   hub({ as: 'owner' })
-  server.use(http.post(ROLES, () => refusal('ROLE_NAME_TAKEN')))
+  server.use(http.post(CREATE_ROLE, () => libraryRefusal('ROLE_NAME_IS_ALREADY_TAKEN')))
   open('/settings/roles?new=true')
   fireEvent.change(await screen.findByLabelText('Nome do papel'), { target: { value: 'Membro' } })
   const sankhya = within(screen.getByRole('region', { name: 'Sankhya' }))
   fireEvent.click(sankhya.getByRole('checkbox', { name: /Financeiro/ }))
   fireEvent.click(screen.getByRole('button', { name: 'Criar papel' }))
-  expect(await screen.findByText(/Já existe um papel com esse nome/)).toBeTruthy()
+  expect(await screen.findByText(/A empresa já tem um papel com esse nome/)).toBeTruthy()
   expect(sankhya.getByRole('checkbox', { name: /Financeiro/ }).getAttribute('aria-checked')).toBe(
     'true',
   )
 })
 
 test('mudar o Membro: desmarca Financeiro e a Porta de leitura e salva só os conectores', async () => {
-  hub({ as: 'owner' })
-  const bodies: unknown[] = []
-  server.use(
-    http.put(`${ROLES}/member`, async ({ request }) => {
-      bodies.push(await request.json())
-      return HttpResponse.json({ role: FIXED[3] })
-    }),
-  )
+  const { written } = hub({ as: 'owner' })
   open('/settings/roles?role=member')
   const sankhya = within(await screen.findByRole('region', { name: 'Sankhya' }))
   fireEvent.click(sankhya.getByRole('checkbox', { name: /Financeiro/ }))
   fireEvent.click(sankhya.getByRole('checkbox', { name: /Porta de leitura/ }))
   fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
   await waitFor(() =>
-    expect(bodies).toEqual([{ connectors: { sankhya: ['pedidos'] }, unattended: false }]),
+    expect(written.map((one) => one.body)).toEqual([
+      {
+        organizationId: COMPANY.id,
+        roleName: 'member',
+        data: { permission: { connector_sankhya: ['pedidos'] } },
+      },
+    ]),
   )
 })
 
@@ -157,21 +157,18 @@ test('a ação da escrita sozinha: marcada e fixa no Dono e no Administrador, ed
     expect(screen.queryByRole('checkbox', { name: new RegExp(action) })).toBeNull()
     cleanup()
   }
-  const bodies: unknown[] = []
-  server.use(
-    http.put(`${ROLES}/developer`, async ({ request }) => {
-      bodies.push(await request.json())
-      return HttpResponse.json({ role: FIXED[2] })
-    }),
-  )
+  const { written } = hub({ as: 'owner' })
   open('/settings/roles?role=developer')
   await screen.findByRole('heading', { name: 'Agentes' })
   expect(checkbox().getAttribute('aria-checked')).toBe('false')
   expect(checkbox().hasAttribute('disabled')).toBe(false)
   fireEvent.click(checkbox())
   fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
-  await waitFor(() => expect(bodies).toHaveLength(1))
-  expect(bodies[0]).toMatchObject({ unattended: true })
+  await waitFor(() => expect(written).toHaveLength(1))
+  expect(written[0]?.body).toMatchObject({
+    roleName: 'developer',
+    data: { permission: { agent: ['publishUnattendedWrite'] } },
+  })
 })
 
 test('um papel apagado: "Este papel não existe mais."', async () => {
@@ -200,18 +197,16 @@ test('apagar um papel em uso mostra quem o usa e não apaga (critério 14)', asy
     ],
   })
   server.use(
-    http.delete(`${ROLES}/atendente`, ({ request }) => {
+    http.post(DELETE_ROLE, ({ request }) => {
       deletes.push(new URL(request.url).pathname)
-      return refusal('ROLE_IN_USE')
+      return libraryRefusal('ROLE_IS_ASSIGNED_TO_MEMBERS')
     }),
   )
   open('/settings/roles?role=atendente')
   fireEvent.click(await screen.findByRole('button', { name: 'Apagar papel: Atendente' }))
   const dialog = within(await screen.findByRole('alertdialog'))
   fireEvent.click(dialog.getByRole('button', { name: 'Apagar papel' }))
-  expect(
-    await dialog.findByText(/Uma pessoa ou um convite aberto ainda usa este papel/),
-  ).toBeTruthy()
+  expect(await dialog.findByText(/Há pessoas com este papel/)).toBeTruthy()
   const who = await dialog.findByRole('list', { name: 'Quem usa este papel' })
   expect(who.textContent).toContain('Bruno Souza')
   expect(who.textContent).toContain('Convite para dora@example.test')
@@ -227,9 +222,9 @@ test('apagar um papel sem ninguém: apaga e volta à lista sem ele', async () =>
     roles: [...FIXED, customRole('Estagiário', 'estagiario', ['pedidos'])],
   })
   server.use(
-    http.delete(`${ROLES}/estagiario`, () => {
+    http.post(DELETE_ROLE, () => {
       roles.pop()
-      return new HttpResponse(null, { status: 204 })
+      return HttpResponse.json({ success: true })
     }),
   )
   open('/settings/roles?role=estagiario')
@@ -261,11 +256,13 @@ test('o dono vê o item Papéis em Configurações', async () => {
 test('a lista de papéis não abre: "Não deu para carregar os papéis." e Tentar de novo lê outra vez', async () => {
   hub({ as: 'owner' })
   let fail = true
-  server.use(http.get(ROLES, () => (fail ? new HttpResponse(null, { status: 500 }) : undefined)))
+  server.use(
+    http.get(LIST_ROLES, () => (fail ? new HttpResponse(null, { status: 500 }) : undefined)),
+  )
   open('/settings/roles')
   expect(await screen.findByText('Não deu para carregar os papéis.')).toBeTruthy()
   fail = false
-  server.use(http.get(ROLES, () => HttpResponse.json({ roles: FIXED })))
+  server.use(http.get(LIST_ROLES, () => HttpResponse.json([])))
   fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
   expect(await screen.findByText('Papéis de fábrica')).toBeTruthy()
 })

@@ -1,4 +1,4 @@
-import { FAILURES } from '@conexus/hub-api'
+import { COMPANY_CODES, FAILURES } from '@conexus/hub-api'
 import { expect, test } from 'vitest'
 import {
   AUTH_FAILURES,
@@ -48,6 +48,23 @@ test('as linhas dos convites: cada código da biblioteca e do plugin tem a sua f
   expect(sentenceOf(failureOfAuth({ status: 429 }, INVITE_TOO_MANY))).toBe(
     'Muitos convites seguidos. Espere um pouco e tente de novo.',
   )
+})
+
+test('os membros e os papéis: cada recusa da biblioteca e dos ganchos do Hub tem a sua frase, e a escrita fica decidida', () => {
+  for (const code of Object.keys(COMPANY_CODES)) {
+    expect(Object.hasOwn(AUTH_FAILURES, code), code).toBe(true)
+  }
+  const sentence = (code: string, status = 400) => sentenceOf(failureOfAuth({ status, code }))
+  expect(sentence('YOU_CANNOT_LEAVE_THE_ORGANIZATION_AS_THE_ONLY_OWNER')).toBe(
+    'A empresa ficaria sem dono. Passe a posse de dono a outra pessoa antes.',
+  )
+  expect(sentence('YOU_ARE_NOT_ALLOWED_TO_DELETE_THIS_MEMBER', 401)).toBe(
+    'Você não pode tirar essa pessoa da empresa.',
+  )
+  expect(sentence('ROLE_IS_ASSIGNED_TO_MEMBERS')).toBe(
+    'Há pessoas com este papel. Quem tem o papel precisa trocar antes.',
+  )
+  expect(failureOfAuth({ status: 503, code: 'PERSON_REMOVAL_PENDING' }).outcomeUnknown).toBe(false)
 })
 
 test('o 429 da biblioteca não traz código: o status diz, com a frase da tela que pediu', () => {

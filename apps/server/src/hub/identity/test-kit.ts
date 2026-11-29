@@ -91,3 +91,8 @@ export const NO_MAIL: SendMail = async () => {
 export const NO_APPS = (): ProjectApps => {
   throw new Error('this test uses no apps')
 }
+
+/** The conversations port for a test that builds the library alone and never takes a person out. */
+export const NO_RELEASE = (): never => {
+  throw new Error('this test releases no conversations')
+}

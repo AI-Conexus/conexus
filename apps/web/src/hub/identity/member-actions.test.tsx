@@ -1,11 +1,11 @@
-import { changeMemberRole, getCompany, listInvitations, listMembers } from '@conexus/hub-api'
+import { getCompany, listInvitations, listMembers } from '@conexus/hub-api'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import { Conexus, createConexus } from '../../main.tsx'
 import { ANA, COMPANY } from '../../platform/fixtures.ts'
-import { hubServer, memberView, refusal, sessionRead } from '../../platform/test-hub.tsx'
+import { hubServer, libraryRefusal, memberView, sessionRead } from '../../platform/test-hub.tsx'
 import { COMPANY_ACCESS_NONE } from '../../platform/test-hub-access.tsx'
 import { mayOf } from '../../platform/test-may.ts'
 
@@ -18,7 +18,9 @@ const UNCONFIRMED = 'Não confirmamos a mudança. Veja a lista.'
  * Ana, owner with Davi, a member she may promote or take out; she may also leave. Every write is
  * recorded, the people list is read again from `members` after a 204 or a 200.
  */
-function hub(answers: { remove?: () => Response; change?: () => Response } = {}) {
+function hub(
+  answers: { remove?: () => Response; change?: () => Response; leave?: () => Response } = {},
+) {
   const members = [
     memberView({
       ...ANA,
@@ -58,20 +60,32 @@ function hub(answers: { remove?: () => Response; change?: () => Response } = {})
         listInvitations.success.body.parse({ invitations: [], next: { kind: 'END' } }),
       ),
     ),
-    http.delete(`*/api/companies/${COMPANY.id}/members/:personId`, ({ request, params }) => {
-      writes.push({ method: 'DELETE', url: String(params.personId) })
-      void request
-      return (answers.remove ?? (() => new HttpResponse(null, { status: 204 })))()
+    http.get('*/api/auth/organization/list-roles', () => HttpResponse.json([])),
+    http.get('*/api/auth/organization/list-members', ({ request }) => {
+      const value = new URL(request.url).searchParams.get('filterValue')
+      return HttpResponse.json({
+        members: [{ id: `member-of-${value}`, role: 'member' }],
+        total: 1,
+      })
     }),
-    http.put(`*/api/companies/${COMPANY.id}/members/:personId`, async ({ request, params }) => {
-      writes.push({ method: 'PUT', url: String(params.personId), body: await request.json() })
-      return (
-        answers.change ??
-        (() =>
-          HttpResponse.json(
-            changeMemberRole.success.body.parse({ member: { ...members[1], role: 'admin' } }),
-          ))
-      )()
+    http.post('*/api/auth/organization/remove-member', async ({ request }) => {
+      const body = Object(await request.json())
+      writes.push({ method: 'remove-member', url: String(body.memberIdOrEmail) })
+      return (answers.remove ?? (() => HttpResponse.json({ member: {} })))()
+    }),
+    http.post('*/api/auth/organization/leave', async ({ request }) => {
+      const body = Object(await request.json())
+      writes.push({ method: 'leave', url: String(body.organizationId) })
+      return (answers.leave ?? (() => HttpResponse.json({ id: 'member' })))()
+    }),
+    http.post('*/api/auth/organization/update-member-role', async ({ request }) => {
+      const body = Object(await request.json())
+      writes.push({
+        method: 'update-member-role',
+        url: String(body.memberId),
+        body: { role: body.role },
+      })
+      return (answers.change ?? (() => HttpResponse.json({ member: {} })))()
     }),
   )
   return { writes }
@@ -117,7 +131,7 @@ test('cada linha oferece só o que o Hub diz: Davi pode mudar e sair; Ana, a don
   }
 })
 
-test('tirar: a confirmação diz que a conta continua e quantos convites cancelam; confirmar manda o DELETE', async () => {
+test('tirar: a confirmação diz que a conta continua e quantos convites cancelam; confirmar manda o remove-member', async () => {
   const { writes } = hub()
   open()
   fireEvent.click(await screen.findByRole('button', { name: 'Tirar da empresa: Davi Costa' }))
@@ -128,10 +142,10 @@ test('tirar: a confirmação diz que a conta continua e quantos convites cancela
   )
   fireEvent.click(screen.getByRole('button', { name: 'Tirar da empresa' }))
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
-  expect(writes).toEqual([{ method: 'DELETE', url: DAVI.personId }])
+  expect(writes).toEqual([{ method: 'remove-member', url: `member-of-${DAVI.personId}` }])
 })
 
-test('mudar papel: a lista traz o atual e os que o Hub oferece, e o PUT leva o papel lido', async () => {
+test('mudar papel: a lista traz o atual e os que o Hub oferece, e o update-member-role leva o papel lido', async () => {
   const { writes } = hub()
   open()
   fireEvent.click(await screen.findByRole('button', { name: 'Mudar papel: Davi Costa' }))
@@ -141,22 +155,22 @@ test('mudar papel: a lista traz o atual e os que o Hub oferece, e o PUT leva o p
   fireEvent.click(screen.getByRole('button', { name: 'Mudar papel' }))
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
   expect(writes).toEqual([
-    { method: 'PUT', url: DAVI.personId, body: { role: 'admin', from: 'member' } },
+    { method: 'update-member-role', url: `member-of-${DAVI.personId}`, body: { role: 'admin' } },
   ])
 })
 
-test('recusa nomeada: a frase do Hub no diálogo, que fica aberto', async () => {
-  hub({ change: () => refusal('MEMBER_STALE') })
+test('recusa nomeada: a frase da biblioteca no diálogo, que fica aberto', async () => {
+  hub({ change: () => libraryRefusal('YOU_ARE_NOT_ALLOWED_TO_UPDATE_THIS_MEMBER', 403) })
   open()
   fireEvent.click(await screen.findByRole('button', { name: 'Mudar papel: Davi Costa' }))
   await pickAdmin()
   fireEvent.click(screen.getByRole('button', { name: 'Mudar papel' }))
-  expect(await screen.findByText(/Esta pessoa mudou de papel enquanto você olhava\./)).toBeTruthy()
+  expect(await screen.findByText(/Você não pode mudar o papel dessa pessoa\./)).toBeTruthy()
   expect(screen.getByRole('alertdialog')).toBeTruthy()
 })
 
 test('resposta que não se confirma: a frase de não confirmado, nunca a do Hub', async () => {
-  hub({ remove: () => refusal('DATABASE_UNAVAILABLE') })
+  hub({ remove: () => new HttpResponse(null, { status: 503 }) })
   open()
   fireEvent.click(await screen.findByRole('button', { name: 'Tirar da empresa: Davi Costa' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Tirar da empresa' }))
@@ -171,12 +185,12 @@ test('sair: a dona sai, a página da empresa vai embora e a tela inicial abre', 
   const dialog = await screen.findByRole('alertdialog')
   fireEvent.click(within(dialog).getByRole('button', { name: 'Sair da empresa' }))
   await waitFor(() => expect(router.state.location.pathname).toBe('/'))
-  expect(writes).toEqual([{ method: 'DELETE', url: ANA.id }])
+  expect(writes).toEqual([{ method: 'leave', url: COMPANY.id }])
 })
 
-test('o último dono: a recusa LAST_OWNER diz a frase e a ação no diálogo', async () => {
-  hub({ remove: () => refusal('LAST_OWNER') })
+test('o último dono: a recusa da biblioteca diz a frase e a ação no diálogo', async () => {
+  hub({ leave: () => libraryRefusal('YOU_CANNOT_LEAVE_THE_ORGANIZATION_AS_THE_ONLY_OWNER') })
   open()
   await confirmLeaving()
-  expect(await screen.findByText(/A empresa precisa de pelo menos um dono\./)).toBeTruthy()
+  expect(await screen.findByText(/A empresa ficaria sem dono\./)).toBeTruthy()
 })

@@ -302,6 +302,14 @@ export const INVITE_MEMBER = '/api/auth/organization/invite-member'
 export const ACCEPT_INVITATION = '/api/auth/organization/accept-invitation'
 export const CANCEL_INVITATION = '/api/auth/organization/cancel-invitation'
 export const LIST_INVITATIONS = '/api/auth/organization/list-invitations'
+export const REMOVE_MEMBER = '/api/auth/organization/remove-member'
+export const UPDATE_MEMBER_ROLE = '/api/auth/organization/update-member-role'
+export const LEAVE = '/api/auth/organization/leave'
+export const LIST_MEMBERS = '/api/auth/organization/list-members'
+export const LIST_ROLES = '/api/auth/organization/list-roles'
+export const CREATE_ROLE = '/api/auth/organization/create-role'
+export const UPDATE_ROLE = '/api/auth/organization/update-role'
+export const DELETE_ROLE = '/api/auth/organization/delete-role'
 export const INVITATION_PASSWORD = '/api/auth/invitation/password'
 export const INVITATION_DECLINE = '/api/auth/invitation/decline'
 
@@ -415,4 +423,84 @@ export async function companyOn(t: TestContext) {
     return String(Object(response.json()).id)
   }
   return { hub, ana, companyId, invite }
+}
+
+/** The library's id of the person's membership in the company: the endpoints of members name it. */
+export async function memberIdOf(hub: Hub, companyId: string, personId: string): Promise<string> {
+  const rows = await hub.test.asOwner(
+    'select id from auth.member where company_id = $1 and user_id = $2',
+    [companyId, personId],
+  )
+  return String(Object(rows[0]).id ?? id())
+}
+
+/** The person takes another out of the company through the library's endpoint, as the screen does. */
+export async function removeMemberOf(hub: Hub, actor: Person, companyId: string, personId: string) {
+  return libraryCall(hub, actor, {
+    method: 'POST',
+    url: REMOVE_MEMBER,
+    body: {
+      memberIdOrEmail: await memberIdOf(hub, companyId, personId),
+      organizationId: companyId,
+    },
+  })
+}
+
+/** The person creates a role through the library's endpoint with what the screen sends: the label and the connectors' statements. */
+export function createRoleOf(
+  hub: Hub,
+  person: Person,
+  companyId: string,
+  input: { label: string; connectors: Record<string, readonly string[]> },
+) {
+  const permission = Object.fromEntries(
+    Object.entries(input.connectors).map(([key, operations]) => [
+      `connector_${key}`,
+      [...operations],
+    ]),
+  )
+  return libraryCall(hub, person, {
+    method: 'POST',
+    url: CREATE_ROLE,
+    body: {
+      organizationId: companyId,
+      role: input.label,
+      permission,
+      additionalFields: { label: input.label },
+    },
+  })
+}
+
+/** The person changes a role's connectors through the library's endpoint. */
+export function updateRoleOf(
+  hub: Hub,
+  person: Person,
+  companyId: string,
+  roleName: string,
+  connectors: Record<string, readonly string[]>,
+  more: Record<string, unknown> = {},
+) {
+  const permission = Object.fromEntries(
+    Object.entries(connectors).map(([key, operations]) => [`connector_${key}`, [...operations]]),
+  )
+  return libraryCall(hub, person, {
+    method: 'POST',
+    url: UPDATE_ROLE,
+    body: { organizationId: companyId, roleName, data: { permission, ...more } },
+  })
+}
+
+/** The person changes another's role through the library's endpoint. */
+export async function changeRoleOf(
+  hub: Hub,
+  actor: Person,
+  companyId: string,
+  personId: string,
+  role: string,
+) {
+  return libraryCall(hub, actor, {
+    method: 'POST',
+    url: UPDATE_MEMBER_ROLE,
+    body: { memberId: await memberIdOf(hub, companyId, personId), role, organizationId: companyId },
+  })
 }

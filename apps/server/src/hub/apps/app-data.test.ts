@@ -4,7 +4,14 @@ import { test } from 'node:test'
 import { AppTables, CELL_CHARACTERS, ProjectId } from '@conexus/hub-api'
 import { schemasOfAppLogins } from '../../platform/test-company-postgres.ts'
 import { unreachableDatabaseUrl } from '../../platform/test-database.ts'
-import { codeOf, memberOn, personOn, plantCompany, post } from '../identity/test-hub.ts'
+import {
+  codeOf,
+  createRoleOf,
+  memberOn,
+  personOn,
+  plantCompany,
+  post,
+} from '../identity/test-hub.ts'
 import { ATENDENTE } from '../identity/test-roles.ts'
 import { CLIENTES, DORA, dataOn, QUOTED, WIDE_COLUMNS, WIDE_TEXT } from './test-data.ts'
 
@@ -23,7 +30,7 @@ function withoutTrace(response: { json(): unknown }) {
 test('dados: quem vê e quem recebe não encontrado', async (t) => {
   const on = await dataOn(t)
   const { hub, base } = on
-  await post(hub, on.ana, `${base}/roles`, ATENDENTE)
+  await createRoleOf(hub, on.ana, on.companyId, ATENDENTE)
   const davi = await memberOn(hub, on.companyId, DAVI, 'member')
   const atendente = await memberOn(
     hub,

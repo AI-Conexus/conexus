@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import type { GenericEndpointContext } from '@better-auth/core'
-import { CompanyId, listRoles, PersonId } from '@conexus/hub-api'
+import { CompanyId, PersonId } from '@conexus/hub-api'
 import { hasPermission } from 'better-auth/plugins'
 import type { TestDatabase } from '../../platform/test-database.ts'
 import { silent, testConfig } from '../../platform/test-database.ts'
@@ -13,17 +13,22 @@ import {
   ANA_OWNER,
   BRUNO,
   CARLA,
-  call,
+  CREATE_ROLE,
+  DELETE_ROLE,
   hubWithMail,
+  LIST_ROLES,
+  libraryCall,
+  UPDATE_ROLE,
   memberOn,
   personOn,
   plantCompany,
   TEST_ROLES,
 } from './test-hub.ts'
-import { NO_APPS, NO_MAIL, SANKHYA_READS } from './test-kit.ts'
+import { NO_APPS, NO_MAIL, NO_RELEASE, SANKHYA_READS } from './test-kit.ts'
 
 export const OPERATOR = { name: 'Central Conexus', email: 'central@example.test', role: 'admin' }
 export const ATENDENTE = { label: 'Atendente', connectors: { sankhya: ['pedidos'] } }
+export const UNATTENDED = 'publishUnattendedWrite'
 export const FINANCEIRO = ['contasAReceber', 'contasAPagar']
 
 export async function world(t: TestContext) {
@@ -43,16 +48,73 @@ export async function world(t: TestContext) {
 }
 export type World = Awaited<ReturnType<typeof world>>
 
-export async function roles(w: World, person: Person = w.ana) {
-  const response = await call(w.hub, person, 'GET', `${w.base}/roles`)
-  assert.equal(response.statusCode, 200)
-  return listRoles.success.body.parse(response.json()).roles
+/** The statements of a role's connectors as the library keeps them: the resource is the kit's, `connector_` and the id. */
+export function statementsOf(connectors: Record<string, readonly string[]>) {
+  return Object.fromEntries(
+    Object.entries(connectors).map(([id, operations]) => [`connector_${id}`, [...operations]]),
+  )
 }
 
-export function roleOf(list: Awaited<ReturnType<typeof roles>>, name: string) {
+/** A role as the library lists it. */
+export type RoleRow = { role: string; label: string; permission: Record<string, string[]> }
+
+export async function roles(w: World, person: Person = w.ana): Promise<RoleRow[]> {
+  const response = await libraryCall(w.hub, person, {
+    method: 'GET',
+    url: `${LIST_ROLES}?organizationId=${w.companyId}`,
+  })
+  assert.equal(response.statusCode, 200, response.body)
+  return Object.values(response.json()).map((row) => {
+    const one = Object(row)
+    return { role: one.role, label: one.label, permission: one.permission }
+  })
+}
+
+export function roleOf(list: RoleRow[], name: string) {
   const found = list.find((one) => one.role === name)
   assert.ok(found, name)
   return found
+}
+
+/** What the web sends to create a role: the label, which the Hub's hook turns into the name, and the connectors' statements. */
+export function createRole(
+  w: World,
+  person: Person,
+  input: { label: string; connectors: Record<string, readonly string[]> },
+  more: Record<string, unknown> = {},
+) {
+  return libraryCall(w.hub, person, {
+    method: 'POST',
+    url: CREATE_ROLE,
+    body: {
+      organizationId: w.companyId,
+      role: input.label,
+      permission: { ...statementsOf(input.connectors), ...more },
+      additionalFields: { label: input.label },
+    },
+  })
+}
+
+export function updateRole(
+  w: World,
+  person: Person,
+  roleName: string,
+  permission: Record<string, string[]>,
+  more: Record<string, unknown> = {},
+) {
+  return libraryCall(w.hub, person, {
+    method: 'POST',
+    url: UPDATE_ROLE,
+    body: { organizationId: w.companyId, roleName, data: { permission, ...more } },
+  })
+}
+
+export function deleteRole(w: World, person: Person, roleName: string) {
+  return libraryCall(w.hub, person, {
+    method: 'POST',
+    url: DELETE_ROLE,
+    body: { organizationId: w.companyId, roleName },
+  })
 }
 
 /** What the test kit offers, written out so a change of the kit's code moves nothing here (T6). */
@@ -76,6 +138,7 @@ export async function memberMay(database: TestDatabase, companyId: string, owner
     log: silent,
     sendMail: NO_MAIL,
     apps: NO_APPS,
+    releaseConversations: NO_RELEASE,
   })
   const command = libraryCommandOn(auth, database.database)
   const context = await auth.$context
@@ -109,6 +172,7 @@ export async function promoteThroughPlugin(w: World, personId: string) {
     log: silent,
     sendMail: NO_MAIL,
     apps: NO_APPS,
+    releaseConversations: NO_RELEASE,
   })
   const scope = {
     kind: 'COMPANY',

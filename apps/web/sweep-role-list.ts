@@ -1,4 +1,4 @@
-import { listDataReads, listRoles } from '@conexus/hub-api'
+import { listDataReads } from '@conexus/hub-api'
 import type { Replies } from './layout-harness.ts'
 import { ok } from './layout-harness.ts'
 import { KIT_SANKHYA as SANKHYA } from './src/platform/test-kit.ts'
@@ -59,8 +59,27 @@ const ROLES = [
 ]
 
 /** The company's roles, which only whoever manages them reads. */
-function rolesPage(id: string, mayManage: boolean): Replies {
-  return mayManage ? { [`GET /api/companies/${id}/roles`]: ok(listRoles, { roles: ROLES }) } : {}
+function rolesPage(_id: string, mayManage: boolean): Replies {
+  if (!mayManage) return {}
+  // The library's own list-roles keeps a row for each role but the owner's and the administrator's.
+  const rows = ROLES.filter((one) => one.kind !== 'ALL').map((one) => ({
+    role: one.role,
+    label: one.label,
+    permission: { connector_sankhya: one.connectors.sankhya },
+  }))
+  const people = ROLES.flatMap((one) =>
+    Array.from({ length: one.members }, (_, index) => ({
+      id: `${one.role}-${index}`,
+      role: one.role,
+    })),
+  )
+  return {
+    'GET /api/auth/organization/list-roles': { status: 200, json: rows },
+    'GET /api/auth/organization/list-members': {
+      status: 200,
+      json: { members: people, total: people.length },
+    },
+  }
 }
 
 /** The Registro de dados, which only whoever manages the company reads: empty. */

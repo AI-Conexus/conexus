@@ -2,15 +2,33 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { createTestDatabase } from '../../platform/test-database.ts'
-import { call, codeOf, id, plantCompany, post } from './test-hub.ts'
+import {
+  call,
+  CREATE_ROLE,
+  codeOf,
+  DELETE_ROLE,
+  id,
+  LIST_ROLES,
+  libraryCall,
+  memberIdOf,
+  personOn,
+  plantCompany,
+  post,
+  UPDATE_MEMBER_ROLE,
+  UPDATE_ROLE,
+} from './test-hub.ts'
 import {
   ATENDENTE,
-  everyOperation,
+  createRole,
+  deleteRole,
   everyRead,
   FINANCEIRO,
   memberMay,
   roleOf,
   roles,
+  statementsOf,
+  UNATTENDED,
+  updateRole,
   world,
 } from './test-roles.ts'
 
@@ -36,97 +54,43 @@ test('a soma da linha semeada: o Better Auth soma a linha da empresa ao papel fi
   assert.equal(await permitted({ assistant: ['ask'] }), true)
 })
 
-test('a lista dos papéis: os quatro fixos, Dono e Administrador com toda operação, Desenvolvedor e Membro com toda leitura', async (t) => {
+test('a lista dos papéis: a biblioteca lista as linhas da empresa, Desenvolvedor e Membro com toda leitura, a quem é da empresa', async (t) => {
   const w = await world(t)
   const list = await roles(w)
   assert.deepEqual(
-    list.map((one) => [one.role, one.label, one.kind, one.members]),
+    list.map((one) => [one.role, one.label]),
     [
-      ['owner', 'Dono', 'ALL', 1],
-      ['admin', 'Administrador', 'ALL', 1],
-      ['developer', 'Desenvolvedor', 'EDITABLE', 1],
-      ['member', 'Membro', 'EDITABLE', 1],
+      ['developer', 'Desenvolvedor'],
+      ['member', 'Membro'],
     ],
   )
-  assert.deepEqual(roleOf(list, 'owner').connectors, everyOperation)
-  assert.deepEqual(roleOf(list, 'admin').connectors, everyOperation)
-  assert.deepEqual(roleOf(list, 'developer').connectors, everyRead)
-  assert.deepEqual(roleOf(list, 'member').connectors, everyRead)
+  assert.deepEqual(roleOf(list, 'developer').permission, statementsOf(everyRead))
+  assert.deepEqual(roleOf(list, 'member').permission, statementsOf(everyRead))
   assert.deepEqual(await roles(w, w.admin), list)
-})
-
-test('criar um papel de novo: a mesma chave devolve o mesmo papel, uma linha só, mesmo com a resposta perdida; outro nome ou outros conectores com a chave, 409 IDEMPOTENCY_CONFLICT', async (t) => {
-  const w = await world(t)
-  const key = randomUUID()
-  const first = await post(w.hub, w.ana, `${w.base}/roles`, ATENDENTE, key)
-  const lost = await post(w.hub, w.ana, `${w.base}/roles`, ATENDENTE, key)
-  assert.deepEqual([first.statusCode, lost.statusCode], [201, 201])
-  assert.deepEqual(lost.json(), first.json())
-  const renamed = await post(w.hub, w.ana, `${w.base}/roles`, { ...ATENDENTE, label: 'Outro' }, key)
-  assert.deepEqual([renamed.statusCode, codeOf(renamed)], [409, 'IDEMPOTENCY_CONFLICT'])
-  const narrowed = await post(
-    w.hub,
-    w.ana,
-    `${w.base}/roles`,
-    { ...ATENDENTE, connectors: {} },
-    key,
-  )
-  assert.deepEqual([narrowed.statusCode, codeOf(narrowed)], [409, 'IDEMPOTENCY_CONFLICT'])
-  const more = { sankhya: ['pedidos', ...FINANCEIRO] }
-  const widened = await post(
-    w.hub,
-    w.ana,
-    `${w.base}/roles`,
-    { ...ATENDENTE, connectors: more },
-    key,
-  )
-  assert.deepEqual([widened.statusCode, codeOf(widened)], [409, 'IDEMPOTENCY_CONFLICT'])
-  const other = await post(w.hub, w.ana, `${w.base}/roles`, ATENDENTE)
-  assert.deepEqual([other.statusCode, codeOf(other)], [409, 'ROLE_NAME_TAKEN'])
-  assert.equal((await roles(w)).filter((one) => one.kind === 'CUSTOM').length, 1)
-})
-
-test('criar um papel: duas tentativas ao mesmo tempo com uma chave fazem um papel só', async (t) => {
-  const w = await world(t)
-  const key = randomUUID()
-  const both = await Promise.all([
-    post(w.hub, w.ana, `${w.base}/roles`, ATENDENTE, key),
-    post(w.hub, w.admin, `${w.base}/roles`, ATENDENTE, key),
-  ])
+  assert.deepEqual(await roles(w, w.bruno), list)
+  const outsider = await personOn(w.hub, { name: 'Fabi Reis', email: 'fabi@example.test' })
+  const refused = await libraryCall(w.hub, outsider, {
+    method: 'GET',
+    url: `${LIST_ROLES}?organizationId=${w.companyId}`,
+  })
   assert.deepEqual(
-    both.map((one) => one.statusCode),
-    [201, 201],
+    [refused.statusCode, codeOf(refused)],
+    [403, 'YOU_ARE_NOT_A_MEMBER_OF_THIS_ORGANIZATION'],
   )
-  assert.deepEqual(both[0]?.json(), both[1]?.json())
-  assert.equal((await roles(w)).filter((one) => one.kind === 'CUSTOM').length, 1)
 })
 
-test('criar um papel: dono ou administrador cria Atendente, a lista o traz, e a segunda criação igual não grava', async (t) => {
+test('criar um papel: o nome sai do rótulo, a base do membro entra com os conectores, e uma segunda criação igual é recusada', async (t) => {
   const w = await world(t)
-  const created = await post(w.hub, w.ana, `${w.base}/roles`, ATENDENTE)
-  assert.equal(created.statusCode, 201)
-  assert.deepEqual(Object(created.json()).role, {
-    role: 'atendente',
-    label: 'Atendente',
-    kind: 'CUSTOM',
-    connectors: { sankhya: ['pedidos'] },
-    unattended: false,
-    members: 0,
-  })
-  const again = await post(w.hub, w.admin, `${w.base}/roles`, {
-    ...ATENDENTE,
-    label: ' atendente ',
-  })
-  assert.equal(again.statusCode, 409)
-  assert.equal(codeOf(again), 'ROLE_NAME_TAKEN')
-  const list = await roles(w)
-  assert.equal(list.filter((one) => one.kind === 'CUSTOM').length, 1)
-  assert.deepEqual(roleOf(list, 'atendente').connectors, { sankhya: ['pedidos'] })
-  const accented = await post(w.hub, w.admin, `${w.base}/roles`, {
-    label: 'Gerência Ágil',
-    connectors: {},
-  })
-  assert.equal(Object(accented.json()).role.role, 'gerencia-agil')
+  const created = await createRole(w, w.ana, ATENDENTE)
+  assert.equal(created.statusCode, 200, created.body)
+  const made = Object(created.json()).roleData
+  assert.deepEqual([made.role, made.label], ['atendente', 'Atendente'])
+  assert.deepEqual(made.permission.connector_sankhya, ['pedidos'])
+  assert.deepEqual(made.permission.assistant, ['ask'])
+  const again = await createRole(w, w.admin, { ...ATENDENTE, label: ' atendente ' })
+  assert.deepEqual([again.statusCode, codeOf(again)], [400, 'ROLE_NAME_IS_ALREADY_TAKEN'])
+  const accented = await createRole(w, w.admin, { label: 'Gerência Ágil', connectors: {} })
+  assert.equal(Object(accented.json()).roleData.role, 'gerencia-agil')
   assert.equal(
     (
       await w.hub.test.asOwner(
@@ -136,53 +100,65 @@ test('criar um papel: dono ou administrador cria Atendente, a lista o traz, e a 
     )[0]?.n,
     4,
   )
-
-  await call(w.hub, w.ana, 'PUT', `${w.base}/members/${w.bruno.id}`, {
-    role: 'atendente',
-    from: 'member',
+  const given = await libraryCall(w.hub, w.ana, {
+    method: 'POST',
+    url: UPDATE_MEMBER_ROLE,
+    body: {
+      memberId: await memberIdOf(w.hub, w.companyId, w.bruno.id),
+      role: 'atendente',
+      organizationId: w.companyId,
+    },
   })
+  assert.equal(given.statusCode, 200, given.body)
   const project = await post(w.hub, w.bruno, `${w.base}/projects`, { name: 'Vendas' })
   assert.equal(project.statusCode, 201)
-  const projectId = Object(project.json()).project.id
-  const publishing = await post(w.hub, w.bruno, `${w.base}/projects/${projectId}/publish-request`, {
-    number: 1,
-    message: 'pode publicar',
-  })
-  assert.equal(codeOf(publishing), 'APP_VERSION_NOT_FOUND')
   const company = await call(w.hub, w.bruno, 'GET', w.base)
   assert.equal(Object(company.json()).role, 'atendente')
-  assert.deepEqual(Object(company.json()).mayInviteAs, [])
 })
 
-test('o papel recusado: quem não gerencia recebe NOT_FOUND, o que o kit não tem é malformado, o nome de um fixo é tomado, Dono e Administrador não mudam, e nada muda', async (t) => {
+test('o papel recusado: quem não gerencia, 403; o que o kit não tem e o que não é conector, recusado pelo gancho; o nome de um fixo é tomado; Dono e Administrador não mudam; e nada muda', async (t) => {
   const w = await world(t)
   const before = await roles(w)
-  const refused = [
-    post(w.hub, w.developer, `${w.base}/roles`, ATENDENTE),
-    post(w.hub, w.bruno, `${w.base}/roles`, ATENDENTE),
-    call(w.hub, w.developer, 'PUT', `${w.base}/roles/member`, {
-      connectors: {},
-      unattended: false,
-    }),
-    call(w.hub, w.bruno, 'PUT', `${w.base}/roles/member`, { connectors: {}, unattended: false }),
-    call(w.hub, w.developer, 'DELETE', `${w.base}/roles/member`),
-    call(w.hub, w.bruno, 'DELETE', `${w.base}/roles/member`),
-    call(w.hub, w.bruno, 'GET', `${w.base}/roles`),
-  ]
-  for (const response of await Promise.all(refused)) {
-    assert.equal(response.statusCode, 404)
-    assert.equal(codeOf(response), 'NOT_FOUND')
+  const denied = [
+    [CREATE_ROLE, 'YOU_ARE_NOT_ALLOWED_TO_CREATE_A_ROLE'],
+    [UPDATE_ROLE, 'YOU_ARE_NOT_ALLOWED_TO_UPDATE_A_ROLE'],
+    [DELETE_ROLE, 'YOU_ARE_NOT_ALLOWED_TO_DELETE_A_ROLE'],
+  ] as const
+  for (const person of [w.developer, w.bruno]) {
+    for (const [url, code] of denied) {
+      const response = await libraryCall(w.hub, person, {
+        method: 'POST',
+        url,
+        body: {
+          organizationId: w.companyId,
+          role: 'x',
+          roleName: 'member',
+          permission: {},
+          data: { permission: {} },
+          additionalFields: { label: 'X' },
+        },
+      })
+      assert.deepEqual([response.statusCode, codeOf(response)], [403, code], url)
+    }
   }
-  const malformed = [
-    { label: 'Atendente', connectors: { nenhum: ['pedidos'] } },
-    { label: 'Atendente', connectors: { sankhya: ['naoExiste'] } },
-    { label: 'Atendente', connectors: { 'mercado-livre': ['consultar'] } },
-    { label: '!!!', connectors: {} },
+  const refusals: [Record<string, unknown>, string][] = [
+    [{ connectors: { nenhum: ['pedidos'] } }, 'ROLE_CONNECTOR_UNKNOWN'],
+    [{ connectors: { sankhya: ['naoExiste'] } }, 'ROLE_CONNECTOR_UNKNOWN'],
+    [{ connectors: { 'mercado-livre': ['consultar'] } }, 'ROLE_CONNECTOR_UNKNOWN'],
+    [{ label: '!!!' }, 'ROLE_LABEL_INVALID'],
+    [{ label: 'x'.repeat(41) }, 'ROLE_LABEL_INVALID'],
   ]
-  for (const body of malformed) {
-    const response = await post(w.hub, w.ana, `${w.base}/roles`, body)
-    assert.equal(response.statusCode, 400, JSON.stringify(body))
-    assert.equal(codeOf(response), 'REQUEST_MALFORMED')
+  for (const [change, code] of refusals) {
+    const response = await createRole(w, w.ana, { ...ATENDENTE, ...change } as typeof ATENDENTE)
+    assert.deepEqual([response.statusCode, codeOf(response)], [400, code], JSON.stringify(change))
+  }
+  for (const more of [
+    { ac: ['delete'] },
+    { member: ['delete'] },
+    { project: ['create', 'delete'] },
+  ]) {
+    const response = await createRole(w, w.ana, ATENDENTE, more)
+    assert.deepEqual([response.statusCode, codeOf(response)], [400, 'ROLE_PERMISSION_REFUSED'])
   }
   for (const label of [
     'Owner',
@@ -194,112 +170,105 @@ test('o papel recusado: quem não gerencia recebe NOT_FOUND, o que o kit não te
     'Desenvolvedor',
     'Membro',
   ]) {
-    const response = await post(w.hub, w.ana, `${w.base}/roles`, { label, connectors: {} })
-    assert.equal(codeOf(response), 'ROLE_NAME_TAKEN', label)
-  }
-  for (const fixed of ['owner', 'admin']) {
-    const change = await call(w.hub, w.ana, 'PUT', `${w.base}/roles/${fixed}`, {
-      connectors: {},
-      unattended: false,
-    })
-    assert.equal(change.statusCode, 409)
-    assert.equal(codeOf(change), 'ROLE_FIXED')
-    assert.equal(
-      codeOf(await call(w.hub, w.ana, 'DELETE', `${w.base}/roles/${fixed}`)),
-      'ROLE_FIXED',
+    const response = await createRole(w, w.ana, { label, connectors: {} })
+    assert.deepEqual(
+      [response.statusCode, codeOf(response)],
+      [400, 'ROLE_NAME_IS_ALREADY_TAKEN'],
+      label,
     )
   }
-  assert.equal(codeOf(await call(w.hub, w.ana, 'DELETE', `${w.base}/roles/member`)), 'ROLE_FIXED')
-  assert.equal(
-    codeOf(
-      await call(w.hub, w.ana, 'PUT', `${w.base}/roles/fantasma`, {
-        connectors: {},
-        unattended: false,
-      }),
-    ),
-    'ROLE_NOT_FOUND',
-  )
+  for (const fixed of ['owner', 'admin']) {
+    const change = await updateRole(w, w.ana, fixed, {})
+    assert.deepEqual([change.statusCode, codeOf(change)], [400, 'ROLE_NOT_FOUND'], fixed)
+  }
+  for (const fixed of ['owner', 'admin', 'developer', 'member']) {
+    const response = await deleteRole(w, w.ana, fixed)
+    assert.deepEqual(
+      [response.statusCode, codeOf(response)],
+      [400, 'CANNOT_DELETE_A_PRE_DEFINED_ROLE'],
+      fixed,
+    )
+  }
+  const missing = await updateRole(w, w.ana, 'fantasma', {})
+  assert.deepEqual([missing.statusCode, codeOf(missing)], [400, 'ROLE_NOT_FOUND'])
+  const renamed = await updateRole(w, w.ana, 'member', statementsOf(everyRead), {
+    roleName: 'outro',
+  })
+  assert.deepEqual([renamed.statusCode, codeOf(renamed)], [400, 'ROLE_NAME_CHANGE_REFUSED'])
   assert.deepEqual(await roles(w), before)
 })
 
-test('mudar o Membro: tirar o Financeiro some da lista, e um papel próprio muda sem perder a base', async (t) => {
+test('mudar o Membro: tirar o Financeiro some, e um papel próprio muda sem perder a base', async (t) => {
   const w = await world(t)
   const without = {
     ...everyRead,
     sankhya: (everyRead.sankhya ?? []).filter((one) => !FINANCEIRO.includes(one)),
   }
-  const changed = await call(w.hub, w.admin, 'PUT', `${w.base}/roles/member`, {
-    connectors: without,
-    unattended: false,
-  })
-  assert.equal(changed.statusCode, 200)
-  assert.deepEqual(Object(changed.json()).role.connectors, without)
+  const changed = await updateRole(w, w.admin, 'member', statementsOf(without))
+  assert.equal(changed.statusCode, 200, changed.body)
   const list = await roles(w)
-  assert.deepEqual(roleOf(list, 'member').connectors, without)
-  assert.deepEqual(roleOf(list, 'developer').connectors, everyRead)
+  assert.deepEqual(roleOf(list, 'member').permission, statementsOf(without))
+  assert.deepEqual(roleOf(list, 'developer').permission, statementsOf(everyRead))
 
-  await post(w.hub, w.ana, `${w.base}/roles`, ATENDENTE)
-  const own = await call(w.hub, w.ana, 'PUT', `${w.base}/roles/atendente`, {
-    connectors: { sankhya: ['clientes', 'pedidos'], 'mercado-livre': ['anuncios'] },
-    unattended: false,
-  })
-  assert.equal(own.statusCode, 200)
-  assert.deepEqual(roleOf(await roles(w), 'atendente').connectors, {
-    sankhya: ['clientes', 'pedidos'],
-    'mercado-livre': ['anuncios'],
-  })
-  const [row] = await w.hub.test.asOwner(
-    `select permission from auth.organization_role where company_id = $1 and role = 'atendente'`,
-    [w.companyId],
+  await createRole(w, w.ana, ATENDENTE)
+  const own = await updateRole(
+    w,
+    w.ana,
+    'atendente',
+    statementsOf({ sankhya: ['clientes', 'pedidos'], 'mercado-livre': ['anuncios'] }),
   )
-  assert.deepEqual(Object(JSON.parse(String(Object(row).permission))).assistant, ['ask'])
+  assert.equal(own.statusCode, 200, own.body)
+  const held = roleOf(await roles(w), 'atendente').permission
+  assert.deepEqual(held.connector_sankhya, ['clientes', 'pedidos'])
+  assert.deepEqual(held['connector_mercado-livre'], ['anuncios'])
+  assert.deepEqual(held.assistant, ['ask'])
 })
 
-test('a ação da escrita sozinha (D1-a): só o Desenvolvedor a recebe pela linha da empresa, a tela dele a lê, e o Membro e um papel próprio a recusam', async (t) => {
+test('a ação da escrita sozinha (D1-a): só o Desenvolvedor a recebe pela linha da empresa, e o Membro e um papel próprio a recusam', async (t) => {
   const w = await world(t)
   async function may() {
     const read = await call(w.hub, w.developer, 'GET', w.base)
     return Object(Object(read.json()).may).publishUnattendedWrite
   }
   assert.equal(await may(), false)
-  assert.equal(roleOf(await roles(w), 'developer').unattended, false)
-  const given = await call(w.hub, w.ana, 'PUT', `${w.base}/roles/developer`, {
-    connectors: everyRead,
-    unattended: true,
+  const given = await updateRole(w, w.ana, 'developer', {
+    ...statementsOf(everyRead),
+    agent: [UNATTENDED],
   })
-  assert.equal(given.statusCode, 200)
-  assert.equal(roleOf(await roles(w), 'developer').unattended, true)
+  assert.equal(given.statusCode, 200, given.body)
   assert.equal(await may(), true)
-  const [row] = await w.hub.test.asOwner(
-    `select permission from auth.organization_role where company_id = $1 and role = 'developer'`,
-    [w.companyId],
-  )
-  assert.deepEqual(Object(JSON.parse(String(Object(row).permission))).agent, [
-    'publishUnattendedWrite',
-  ])
-  const taken = await call(w.hub, w.admin, 'PUT', `${w.base}/roles/developer`, {
-    connectors: everyRead,
-    unattended: false,
-  })
+  const taken = await updateRole(w, w.admin, 'developer', statementsOf(everyRead))
   assert.equal(taken.statusCode, 200)
   assert.equal(await may(), false)
-  assert.equal(roleOf(await roles(w), 'developer').unattended, false)
-})
-
-test('a ação da escrita sozinha: pedida para o Membro ou para um papel próprio, 400 REQUEST_MALFORMED; ao criar, o papel próprio não a tem', async (t) => {
-  const w = await world(t)
-  const created = await post(w.hub, w.ana, `${w.base}/roles`, { ...ATENDENTE, unattended: true })
-  assert.equal(created.statusCode, 201)
-  assert.equal(roleOf(await roles(w), 'atendente').unattended, false)
+  await createRole(w, w.ana, ATENDENTE)
   for (const role of ['member', 'atendente']) {
-    const change = await call(w.hub, w.ana, 'PUT', `${w.base}/roles/${role}`, {
-      connectors: {},
-      unattended: true,
-    })
-    assert.deepEqual([change.statusCode, codeOf(change)], [400, 'REQUEST_MALFORMED'], role)
+    const change = await updateRole(w, w.ana, role, { agent: [UNATTENDED] })
+    assert.deepEqual([change.statusCode, codeOf(change)], [400, 'UNATTENDED_NOT_BUILDER'], role)
   }
-  assert.deepEqual(
-    (await roles(w)).filter((one) => one.unattended).map((one) => one.role),
-    ['owner', 'admin'],
+  const created = await createRole(
+    w,
+    w.ana,
+    { label: 'Outro', connectors: {} },
+    { agent: [UNATTENDED] },
   )
+  assert.deepEqual([created.statusCode, codeOf(created)], [400, 'UNATTENDED_NOT_BUILDER'])
+  const viaId = await libraryCall(w.hub, w.ana, {
+    method: 'POST',
+    url: UPDATE_ROLE,
+    body: {
+      organizationId: w.companyId,
+      roleId: String(
+        Object(
+          (
+            await w.hub.test.asOwner(
+              `select id from auth.organization_role where company_id = $1 and role = 'member'`,
+              [w.companyId],
+            )
+          )[0],
+        ).id,
+      ),
+      data: { permission: { agent: [UNATTENDED] } },
+    },
+  })
+  assert.deepEqual([viaId.statusCode, codeOf(viaId)], [400, 'UNATTENDED_NOT_BUILDER'])
 })

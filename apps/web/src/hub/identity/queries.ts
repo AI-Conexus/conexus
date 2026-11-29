@@ -1,4 +1,4 @@
-import type { ListedInvitation, Member } from '@conexus/hub-api'
+import type { ListedInvitation, Member, RoleView } from '@conexus/hub-api'
 import {
   acceptInvitation,
   CAPACITY,
@@ -7,10 +7,11 @@ import {
   CompanyId,
   createInvitation,
   createInvitationPassword,
-  createRole,
   declineInvitation,
-  deleteRole,
+  connectorResource,
   Email,
+  FIXED_ROLES,
+  fixedRole,
   getCompany,
   getInvitation,
   InvitationId,
@@ -19,15 +20,16 @@ import {
   listInvitations,
   listMembers,
   listMyApps,
-  listRoles,
   Person,
   removeMember,
   renewInvitation,
+  ROLE_LABELS,
   Role,
+  RoleConnectors,
+  readsAll,
   revokeAllAppAccess,
   setCompanyNickname,
   setMemberProfile,
-  updateRole,
 } from '@conexus/hub-api'
 import type { QueryClient, QueryFunctionContext } from '@tanstack/react-query'
 import { z } from 'zod'
@@ -37,7 +39,7 @@ import {
   RECOVERY_TOO_MANY,
   SIGN_IN_TOO_MANY,
 } from '../../platform/auth-failures.ts'
-import { authData, hubMutation, hubQuery, hubQueryPrefix } from '../../platform/hub.ts'
+import { authData, HubFailure, hubMutation, hubQuery, hubQueryPrefix } from '../../platform/hub.ts'
 
 // A session write replaces the cache itself (web W28), so it keeps the cache the others refresh.
 const KEEP_CACHE = { keepCache: true } as const
@@ -217,15 +219,189 @@ export const acceptCompanyInvitation = {
   },
 }
 
-export function rolesQuery(companyId: CompanyId) {
-  return hubQuery(listRoles, { params: { companyId } })
-}
-export const createCompanyRole = hubMutation(createRole)
-export const changeCompanyRole = hubMutation(updateRole)
-export const deleteCompanyRole = hubMutation(deleteRole)
+const LibraryRoles = z.array(
+  z.object({
+    role: Role,
+    label: z.string(),
+    permission: z.record(z.string(), z.array(z.string())),
+  }),
+)
+const LibraryMembers = z.object({
+  members: z.array(z.object({ id: z.string(), role: z.string() })),
+})
+const UNATTENDED = 'publishUnattendedWrite'
 
-export const removePerson = hubMutation(removeMember)
-export const changePersonRole = hubMutation(changeMemberRole)
+/** What a role's statements say it uses of each connector, by the connector's id. */
+function connectorsOf(permission: Record<string, string[]>) {
+  const prefix = connectorResource('')
+  return RoleConnectors.parse(
+    Object.fromEntries(
+      Object.entries(permission)
+        .filter(([resource]) => resource.startsWith(prefix))
+        .map(([resource, operations]) => [resource.slice(prefix.length), operations]),
+    ),
+  )
+}
+
+/** The statements the library keeps for a role's connectors. */
+function statementsOf(connectors: Record<string, readonly string[]>) {
+  return Object.fromEntries(
+    Object.entries(connectors).map(([id, operations]) => [connectorResource(id), [...operations]]),
+  )
+}
+
+/**
+ * The company's roles as its screens list them, from the library's own list of the rows and of the
+ * people: the four fixed first (the owner and the administrator keep no row, and use all), then
+ * the company's own by label. Only those who may manage roles read it.
+ */
+export function rolesQuery(companyId: CompanyId) {
+  return {
+    queryKey: ['roles', companyId] as const,
+    queryFn: async ({ signal }: QueryFunctionContext): Promise<{ roles: RoleView[] }> => {
+      const fetchOptions = { signal }
+      const rows = LibraryRoles.parse(
+        (await authData(
+          authClient.organization.listRoles({ query: { organizationId: companyId }, fetchOptions }),
+        )) ?? [],
+      )
+      const people = LibraryMembers.parse(
+        await authData(
+          authClient.organization.listMembers({
+            query: { organizationId: companyId, limit: CAPACITY.members },
+            fetchOptions,
+          }),
+        ),
+      )
+      const held = (role: string) => people.members.filter((one) => one.role === role).length
+      const stored = new Map(rows.map((row) => [row.role, row]))
+      const fixed = FIXED_ROLES.map((name): RoleView => {
+        const role = fixedRole(name)
+        const permission = stored.get(role)?.permission ?? {}
+        const all = readsAll(name)
+        return {
+          role,
+          label: ROLE_LABELS[name],
+          kind: all ? 'ALL' : 'EDITABLE',
+          connectors: all ? {} : connectorsOf(permission),
+          unattended: all || permission.agent?.includes(UNATTENDED) === true,
+          members: held(role),
+        }
+      })
+      const own = rows
+        .filter((row) => !FIXED_ROLES.some((name) => fixedRole(name) === row.role))
+        .toSorted((a, b) => a.label.localeCompare(b.label) || a.role.localeCompare(b.role))
+        .map(
+          (row): RoleView => ({
+            role: row.role,
+            label: row.label,
+            kind: 'CUSTOM',
+            connectors: connectorsOf(row.permission),
+            unattended: false,
+            members: held(row.role),
+          }),
+        )
+      return { roles: [...fixed, ...own] }
+    },
+  }
+}
+
+export const createCompanyRole = {
+  mutationKey: ['createRole'],
+  mutationFn: async (input: {
+    companyId: CompanyId
+    label: string
+    connectors: Record<string, readonly string[]>
+  }) =>
+    authData(
+      authClient.organization.createRole({
+        organizationId: input.companyId,
+        role: input.label,
+        permission: statementsOf(input.connectors),
+        additionalFields: { label: input.label },
+      }),
+    ),
+}
+export const changeCompanyRole = {
+  mutationKey: ['updateRole'],
+  mutationFn: async (input: {
+    companyId: CompanyId
+    role: Role
+    connectors: Record<string, readonly string[]>
+    unattended: boolean | undefined
+  }) =>
+    authData(
+      authClient.organization.updateRole({
+        organizationId: input.companyId,
+        roleName: input.role,
+        data: {
+          permission: {
+            ...statementsOf(input.connectors),
+            ...(input.unattended === true ? { agent: [UNATTENDED] } : {}),
+          },
+        },
+      }),
+    ),
+}
+export const deleteCompanyRole = {
+  mutationKey: ['deleteRole'],
+  mutationFn: async (input: { companyId: CompanyId; role: Role }) =>
+    authData(
+      authClient.organization.deleteRole({
+        organizationId: input.companyId,
+        roleName: input.role,
+      }),
+    ),
+}
+
+/** The library's id of a person's membership, which its write endpoints take in place of the person. */
+async function memberIdOf(companyId: CompanyId, personId: string): Promise<string> {
+  const data = await authData(
+    authClient.organization.listMembers({
+      query: {
+        organizationId: companyId,
+        filterField: 'userId',
+        filterOperator: 'eq',
+        filterValue: personId,
+        limit: 1,
+      },
+    }),
+  )
+  const found = LibraryMembers.parse(data).members[0]
+  if (found === undefined) throw new HubFailure('NOT_FOUND', { outcomeUnknown: false })
+  return found.id
+}
+
+/** The Central's door: it is no member, so the library's endpoints refuse it and the Hub's own routes serve it. */
+export const removeByOperator = hubMutation(removeMember)
+export const changeByOperator = hubMutation(changeMemberRole)
+
+export const removePerson = {
+  mutationKey: ['removeMember'],
+  mutationFn: async (input: { companyId: CompanyId; personId: string }) =>
+    authData(
+      authClient.organization.removeMember({
+        memberIdOrEmail: await memberIdOf(input.companyId, input.personId),
+        organizationId: input.companyId,
+      }),
+    ),
+}
+export const leaveCompany = {
+  mutationKey: ['leaveCompany'],
+  mutationFn: async (input: { companyId: CompanyId }) =>
+    authData(authClient.organization.leave({ organizationId: input.companyId })),
+}
+export const changePersonRole = {
+  mutationKey: ['changeMemberRole'],
+  mutationFn: async (input: { companyId: CompanyId; personId: string; role: Role }) =>
+    authData(
+      authClient.organization.updateMemberRole({
+        memberId: await memberIdOf(input.companyId, input.personId),
+        role: input.role,
+        organizationId: input.companyId,
+      }),
+    ),
+}
 export const writeMemberProfile = hubMutation(setMemberProfile)
 
 /** What the cache holds of a company the person has left: its page, its people and its invitations. */
@@ -234,4 +410,5 @@ export function forgetCompany(queryClient: QueryClient, companyId: CompanyId): v
     queryClient.removeQueries({ queryKey: hubQueryPrefix(read, { companyId }) })
   }
   queryClient.removeQueries({ queryKey: ['libraryInvitations', companyId] })
+  queryClient.removeQueries({ queryKey: ['roles', companyId] })
 }

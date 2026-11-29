@@ -17,7 +17,7 @@ import {
   testOf,
 } from '../connectors/test-connections.ts'
 import { personOf } from '../identity/public.ts'
-import { call } from '../identity/test-hub.ts'
+import { updateRoleOf } from '../identity/test-hub.ts'
 import type { DataDeps } from './public.ts'
 import { recordedData, sourcesFor } from './recorded.ts'
 import type { RolesWorld } from './test-company.ts'
@@ -97,9 +97,8 @@ async function companyWorld(t: TestContext, at: Place['kind']) {
   const ml = await mercadoLivreServed(t)
   const w = await rolesWorld(t, ml.change)
   const { on } = w
-  const role = `/api/companies/${on.companyId}/roles/${w.vendas}`
   const connectors = { sankhya: REACH, 'mercado-livre': ['pedidos', 'anuncios'] }
-  const reach = await call(on.hub, on.ana, 'PUT', role, { connectors })
+  const reach = await updateRoleOf(on.hub, on.ana, on.companyId, w.vendas, connectors)
   assert.equal(reach.statusCode, 200, reach.body)
   const sankhya = await sankhyaKit(w)
   if (at === 'PROJECT') {

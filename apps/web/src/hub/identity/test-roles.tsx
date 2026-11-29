@@ -4,7 +4,6 @@ import {
   listInvitations,
   listMembers,
   listProjects,
-  listRoles,
   RoleView,
 } from '@conexus/hub-api'
 import { createMemoryHistory } from '@tanstack/react-router'
@@ -152,12 +151,49 @@ export function hub(view: View) {
         }),
       ),
     ),
-    http.get(`*/api/companies/${COMPANY.id}/roles`, () =>
-      HttpResponse.json(listRoles.success.body.parse({ roles })),
+    http.get('*/api/auth/organization/list-roles', () =>
+      HttpResponse.json(
+        roles
+          .filter((one) => one.kind !== 'ALL')
+          .map((one) => ({
+            role: one.role,
+            label: one.label,
+            permission: {
+              connector_sankhya: Object.values(one.connectors).flat(),
+              ...(one.unattended ? { agent: ['publishUnattendedWrite'] } : {}),
+            },
+          })),
+      ),
     ),
-    http.put(`*/api/companies/${COMPANY.id}/roles/:role`, async ({ request, params }) => {
-      written.push({ method: 'PUT', path: `roles/${params.role}`, body: await request.json() })
-      return HttpResponse.json({ role: roles.find((one) => one.role === params.role) })
+    http.get('*/api/auth/organization/list-members', ({ request }) => {
+      const asked = new URL(request.url).searchParams
+      if (asked.get('filterField') === 'userId') {
+        return HttpResponse.json({
+          members: [{ id: `member-of-${asked.get('filterValue')}`, role: 'member' }],
+          total: 1,
+        })
+      }
+      const people = roles.flatMap((one) =>
+        Array.from({ length: one.members }, (_, index) => ({
+          id: `${one.role}-${index}`,
+          role: one.role,
+        })),
+      )
+      return HttpResponse.json({ members: people, total: people.length })
+    }),
+    http.post('*/api/auth/organization/update-role', async ({ request }) => {
+      const body = await request.json()
+      written.push({ method: 'POST', path: 'update-role', body })
+      return HttpResponse.json({ success: true })
+    }),
+    http.post('*/api/auth/organization/create-role', async ({ request }) => {
+      const body = await request.json()
+      written.push({ method: 'POST', path: 'create-role', body })
+      return HttpResponse.json({ success: true })
+    }),
+    http.post('*/api/auth/organization/delete-role', async ({ request }) => {
+      written.push({ method: 'POST', path: 'delete-role', body: await request.json() })
+      return HttpResponse.json({ success: true })
     }),
   )
   return { roles, written, server }

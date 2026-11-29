@@ -103,7 +103,18 @@ export function createIdentity(deps: {
       throw new Failure('INTERNAL_UNEXPECTED', { details: { reason: 'no apps' } })
     return handed
   }
-  const auth = createAuth({ ...deps, roles, apps })
+  let releasing: PersonConversationRelease | undefined
+  const releaseConversations: PersonConversationRelease = (scope) => {
+    if (releasing === undefined)
+      throw new Failure('INTERNAL_UNEXPECTED', { details: { reason: 'no release' } })
+    return releasing(scope)
+  }
+  const auth = createAuth({
+    ...deps,
+    roles,
+    apps,
+    releaseConversations: () => releaseConversations,
+  })
   const libraryCommand = libraryCommandOn(auth, deps.database)
   const readSession = createSessionReader({ auth })
   return Object.freeze({
@@ -158,6 +169,7 @@ export function createIdentity(deps: {
       later: { releaseConversations: PersonConversationRelease; apps: ProjectApps },
     ) => {
       handed = later.apps
+      releasing = later.releaseConversations
       registerAuthRoute(app, { auth, config: deps.config })
       registerCompanyRoutes(app, { ...deps, ...later, auth, libraryCommand, roles })
     },

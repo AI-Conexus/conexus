@@ -1,12 +1,11 @@
 import type { CompanyId, ConnectorEntry, RoleView } from '@conexus/hub-api'
-import { createRole, ROLE_LABEL_MAX, RoleConnectors, updateRole } from '@conexus/hub-api'
+import { RoleChange, RoleCreate, ROLE_LABEL_MAX, RoleConnectors } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ArrowLeftIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useController, useFormContext } from 'react-hook-form'
-import { useAttemptKey } from '../../platform/attempt-key.ts'
-import { unconfirmedText } from '../../platform/hub.ts'
+import { HubFailure, unconfirmedText } from '../../platform/hub.ts'
 import { buttonVariants } from '../../ui/button.tsx'
 import { cn } from '../../ui/cn.ts'
 import {
@@ -75,8 +74,7 @@ type Common = {
 /** "Novo papel": the name, then what the role uses of each connector. */
 export function NewRole({ companyId, kit, logo, onDone }: Common) {
   const send = useMutation(createCompanyRole)
-  const attempt = useAttemptKey()
-  const form = useSchemaForm(createRole.input.body, {
+  const form = useSchemaForm(RoleCreate, {
     label: '',
     connectors: {},
   })
@@ -88,12 +86,12 @@ export function NewRole({ companyId, kit, logo, onDone }: Common) {
         form={form}
         onSubmit={async (values) => {
           try {
-            await attempt((attemptKey) =>
-              send.mutateAsync({ params: { companyId }, body: values, attemptKey }),
-            )
+            await send.mutateAsync({ companyId, ...values })
             onDone()
           } catch (error) {
-            setWriteError(form, error, UNCONFIRMED, { ROLE_NAME_TAKEN: 'label' })
+            if (error instanceof HubFailure && error.authCode === 'ROLE_NAME_IS_ALREADY_TAKEN')
+              form.setError('label', { type: 'server', message: error.text })
+            else setWriteError(form, error, UNCONFIRMED)
           }
         }}
       >
@@ -117,10 +115,17 @@ export function NewRole({ companyId, kit, logo, onDone }: Common) {
 export function OpenRole({ companyId, kit, logo, role, onDone }: Common & { role: RoleView }) {
   const send = useMutation(changeCompanyRole)
   const fixed = role.kind === 'ALL'
-  const form = useSchemaForm(updateRole.input.body, {
-    connectors: Object.fromEntries(
-      Object.entries(role.connectors).map(([id, operations]) => [id, [...operations]]),
-    ),
+  const form = useSchemaForm(RoleChange, {
+    connectors: fixed
+      ? Object.fromEntries(
+          kit.map((entry) => [
+            entry.id,
+            entry.subjects.flatMap((subject) => subject.operations.map((one) => one.id)),
+          ]),
+        )
+      : Object.fromEntries(
+          Object.entries(role.connectors).map(([id, operations]) => [id, [...operations]]),
+        ),
     unattended: role.unattended,
   })
   return (
@@ -137,11 +142,10 @@ export function OpenRole({ companyId, kit, logo, role, onDone }: Common & { role
         onSubmit={async (values) => {
           try {
             await send.mutateAsync({
-              params: { companyId, role: role.role },
-              body: {
-                connectors: RoleConnectors.parse(values.connectors),
-                unattended: values.unattended,
-              },
+              companyId,
+              role: role.role,
+              connectors: RoleConnectors.parse(values.connectors),
+              unattended: values.unattended,
             })
             onDone()
           } catch (error) {

@@ -21,6 +21,7 @@ import {
   personOn,
   plantCompany,
   post,
+  removeMemberOf,
 } from '../identity/test-hub.ts'
 import {
   browser,
@@ -194,8 +195,8 @@ test('quem sai da empresa leva a linha que estava inerte', async (t) => {
   assert.deepEqual(await accessOf(hub, PEDIDOS, session), { kind: 'BUILDER' })
 
   // Taken out of the company, she takes the row with her: no session, and no new pass.
-  const removed = await call(hub, ana, 'DELETE', `/api/companies/${companyId}/members/${carla.id}`)
-  assert.equal(removed.statusCode, 204, removed.body)
+  const removed = await removeMemberOf(hub, ana, companyId, carla.id)
+  assert.equal(removed.statusCode, 200, removed.body)
   assert.deepEqual(refused(await check(hub, PEDIDOS, session)), [401, 'APP_SESSION_INVALID'])
   const again = await handoff(hub, carla, { host: PEDIDOS, binding: browser().hash })
   assert.equal(again.statusCode, 404)

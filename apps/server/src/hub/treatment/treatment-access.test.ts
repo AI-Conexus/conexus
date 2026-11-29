@@ -6,9 +6,10 @@ import { spawnHub } from '../../platform/test-hub-process.ts'
 import type { Person } from '../identity/test-hub.ts'
 import {
   BRUNO,
-  CARLA,
   call,
+  CARLA,
   codeOf,
+  createRoleOf,
   memberOn,
   PASSWORD,
   plantCompany,
@@ -46,7 +47,7 @@ async function without(on: TreatmentOn) {
     { name: 'Davi Costa', email: 'davi@example.test' },
     'member',
   )
-  await post(on.hub, on.ana, `/api/companies/${on.companyId}/roles`, ATENDENTE)
+  await createRoleOf(on.hub, on.ana, on.companyId, ATENDENTE)
   const edu = await memberOn(
     on.hub,
     on.companyId,

@@ -4,7 +4,7 @@ import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import { CompanyId, ConversationId, NetworkDomain, PersonId } from '@conexus/hub-api'
 import { sql } from 'drizzle-orm'
-import { call, hubOn, personOn, plantCompany } from '../../hub/identity/test-hub.ts'
+import { call, hubOn, personOn, plantCompany, removeMemberOf } from '../../hub/identity/test-hub.ts'
 import { clientOn } from '../../hub/lake/test-lake.ts'
 import { queued, silent, withOwnerLock } from '../../platform/test-database.ts'
 import { createNetwork } from './public.ts'
@@ -243,13 +243,8 @@ test('ao apagar: quem liberou', async (t) => {
   await on.grant('CONVERSATION', on.ana, conversation(), ['c.exemplo.com'])
   await on.store.openAll({ companyId: on.companyId, personId: PersonId.parse(on.bruno.id) })
 
-  const left = await call(
-    on.hub,
-    on.ana,
-    'DELETE',
-    `/api/companies/${on.companyId}/members/${on.bruno.id}`,
-  )
-  assert.equal(left.statusCode, 204, left.body)
+  const left = await removeMemberOf(on.hub, on.ana, on.companyId, on.bruno.id)
+  assert.equal(left.statusCode, 200, left.body)
   assert.deepEqual(
     (await on.stored()).conversation.map(({ domain }) => domain),
     ['c.exemplo.com'],

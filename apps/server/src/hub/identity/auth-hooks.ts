@@ -5,7 +5,10 @@ import { and, eq, gt } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CommandTx, Database } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
+import type { memberHooks } from './member-hooks.ts'
+import { LEAVE_PATH } from './member-hooks.ts'
 import { relations } from './relations.ts'
+import type { roleHooks } from './role-hooks.ts'
 import { verification } from './tables.ts'
 
 export const SIGN_IN_PATH = '/sign-in/email'
@@ -85,11 +88,18 @@ async function answerResetRequest(ctx: GenericEndpointContext, database: Databas
  * with no password, gets the library's own answer and no link, and a new link ends the earlier
  * ones.
  */
-export function beforeHook(database: Database, asking: Asking) {
+export function beforeHook(deps: {
+  database: Database
+  asking: Asking
+  members: ReturnType<typeof memberHooks>
+  roles: ReturnType<typeof roleHooks>
+}) {
   return createAuthMiddleware(async (ctx) => {
     if (ctx.path === '/sign-out') return deleteSessionOf(ctx)
     if (ctx.path === REQUEST_RESET_PATH && ctx.request !== undefined)
-      return answerResetRequest(ctx, database, asking)
+      return answerResetRequest(ctx, deps.database, deps.asking)
+    if (ctx.path === LEAVE_PATH) return deps.members.beforeLeave(ctx)
+    return deps.roles[ctx.path]?.(ctx)
   })
 }
 
@@ -109,6 +119,12 @@ function afterSessionRead(ctx: GenericEndpointContext, returned: unknown) {
 function noteRefusal(path: string, refused: APIError, log: FailureLog) {
   if (path === SIGN_IN_PATH && refused.statusCode === 401) log.info({}, 'SIGN_IN_FAILED')
 }
+
+const MEMBER_PATHS = new Set([
+  '/organization/remove-member',
+  '/organization/update-member-role',
+  LEAVE_PATH,
+])
 
 const ENDED: Record<string, string> = {
   '/sign-out': 'SESSION_ENDED',
@@ -130,13 +146,14 @@ function noteEnd(path: string, log: FailureLog) {
 // that hold it. `auth.api.getSession` and `signInEmail` keep it for the server. The same hook writes
 // the line that says a session began or ended, or a sign-in was refused, or a password was set, or an
 // invitation was made, canceled, accepted, declined or given its password.
-export function afterHook(log: () => FailureLog) {
+export function afterHook(log: () => FailureLog, members: ReturnType<typeof memberHooks>) {
   return createAuthMiddleware(async (ctx) => {
     if (ctx.request === undefined) return
     const returned = ctx.context.returned
     if (returned instanceof APIError) return noteRefusal(ctx.path, returned, log())
     if (ctx.path === SIGN_IN_PATH) return afterSignIn(ctx, returned, log())
     if (ctx.path === '/get-session') return afterSessionRead(ctx, returned)
+    if (MEMBER_PATHS.has(ctx.path)) return members.after(ctx, log())
     noteEnd(ctx.path, log())
   })
 }

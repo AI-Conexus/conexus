@@ -362,3 +362,8 @@ export function projectsRead(view: ProjectsView) {
     }),
   ]
 }
+
+/** A refusal of the library's own endpoint: its status and its `code`. */
+export function libraryRefusal(code: string, status = 400) {
+  return HttpResponse.json({ code, message: code }, { status })
+}

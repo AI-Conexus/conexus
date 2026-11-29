@@ -416,20 +416,16 @@
       "name": "cargo e área: quem é de outra empresa, quem não é membro e quem não entrou recebem a recusa da tabela"
     },
     {
-      "file": "apps/server/src/hub/identity/memberships-invitations.test.ts",
-      "name": "convites do tirado"
-    },
-    {
-      "file": "apps/server/src/hub/identity/memberships-race.test.ts",
-      "name": "último dono sob corrida"
-    },
-    {
       "file": "apps/server/src/hub/identity/memberships.test.ts",
-      "name": "papel: a resposta"
+      "name": "papel: cada célula"
     },
     {
       "file": "apps/server/src/hub/identity/memberships.test.ts",
       "name": "quem tira quem"
+    },
+    {
+      "file": "apps/server/src/hub/identity/roles-members.test.ts",
+      "name": "o papel de outra empresa não vale aqui"
     },
     {
       "file": "apps/server/src/hub/identity/nickname.test.ts",
@@ -486,10 +482,6 @@
     {
       "file": "apps/server/src/hub/identity/password-write.test.ts",
       "name": "senha que não grava"
-    },
-    {
-      "file": "apps/server/src/hub/identity/roles-members.test.ts",
-      "name": "o papel de outra empresa não vale aqui: trocar, convidar, mudar e apagar dão ROLE_NOT_FOUND, e o papel de lá fica"
     },
     {
       "file": "apps/server/src/hub/identity/session.test.ts",

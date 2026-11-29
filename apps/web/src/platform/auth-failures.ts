@@ -55,6 +55,82 @@ export const AUTH_FAILURES = {
     phrase: `A empresa já tem ${CAPACITY.members} pessoas.`,
     action: 'Fale com quem convidou você.',
   },
+  YOU_ARE_NOT_ALLOWED_TO_DELETE_THIS_MEMBER: {
+    phrase: 'Você não pode tirar essa pessoa da empresa.',
+    action: '',
+  },
+  YOU_ARE_NOT_ALLOWED_TO_UPDATE_THIS_MEMBER: {
+    phrase: 'Você não pode mudar o papel dessa pessoa.',
+    action: '',
+  },
+  YOU_CANNOT_LEAVE_THE_ORGANIZATION_AS_THE_ONLY_OWNER: {
+    phrase: 'A empresa ficaria sem dono.',
+    action: 'Passe a posse de dono a outra pessoa antes.',
+  },
+  YOU_CANNOT_LEAVE_THE_ORGANIZATION_WITHOUT_AN_OWNER: {
+    phrase: 'A empresa ficaria sem dono.',
+    action: 'Passe a posse de dono a outra pessoa antes.',
+  },
+  MEMBER_NOT_FOUND: {
+    phrase: 'Essa pessoa já não está na empresa.',
+    action: 'Veja a lista.',
+  },
+  PERSON_REMOVAL_PENDING: {
+    phrase: 'As conversas da pessoa ainda não foram liberadas.',
+    action: 'Tente de novo em instantes.',
+  },
+  ROLE_NOT_FOUND: {
+    phrase: 'Este papel não existe mais.',
+    action: 'Veja a lista de papéis.',
+  },
+  ROLE_NAME_IS_ALREADY_TAKEN: {
+    phrase: 'A empresa já tem um papel com esse nome.',
+    action: 'Escolha outro nome.',
+  },
+  CANNOT_DELETE_A_PRE_DEFINED_ROLE: {
+    phrase: 'Os papéis de fábrica não se apagam.',
+    action: '',
+  },
+  ROLE_IS_ASSIGNED_TO_MEMBERS: {
+    phrase: 'Há pessoas com este papel.',
+    action: 'Quem tem o papel precisa trocar antes.',
+  },
+  ROLE_HELD_BY_INVITATION: {
+    phrase: 'Há um convite aberto com este papel.',
+    action: 'Cancele o convite antes.',
+  },
+  ROLE_LABEL_INVALID: {
+    phrase: 'O nome do papel está vazio ou longo demais.',
+    action: 'Escreva um nome mais curto.',
+  },
+  ROLE_CONNECTOR_UNKNOWN: {
+    phrase: 'O papel nomeia um conector ou uma operação que não existe.',
+    action: 'Recarregue a página.',
+  },
+  ROLE_PERMISSION_REFUSED: {
+    phrase: 'Um papel só usa o que os conectores oferecem.',
+    action: '',
+  },
+  UNATTENDED_NOT_BUILDER: {
+    phrase: 'Só o Desenvolvedor publica agente que escreve sozinho.',
+    action: '',
+  },
+  ROLE_NAME_CHANGE_REFUSED: {
+    phrase: 'O nome guardado de um papel não muda.',
+    action: '',
+  },
+  YOU_ARE_NOT_ALLOWED_TO_CREATE_A_ROLE: {
+    phrase: 'Você não pode criar papéis.',
+    action: '',
+  },
+  YOU_ARE_NOT_ALLOWED_TO_UPDATE_A_ROLE: {
+    phrase: 'Você não pode mudar papéis.',
+    action: '',
+  },
+  YOU_ARE_NOT_ALLOWED_TO_DELETE_A_ROLE: {
+    phrase: 'Você não pode apagar papéis.',
+    action: '',
+  },
 } as const satisfies Partial<Record<AuthCode, Sentence>>
 
 /**

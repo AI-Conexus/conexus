@@ -25,3 +25,22 @@ export const INVITATION_CODES = {
   INVITATION_CLOSED: 'This invitation is no longer open',
   INVITATION_PASSWORD_EXISTS: 'This e-mail already has a password',
 } as const
+
+/**
+ * The codes the Hub's hooks on the library's member and role endpoints add to the library's own,
+ * with the messages they send: the server throws them and the web reads them by code.
+ */
+export const COMPANY_CODES = {
+  PERSON_REMOVAL_PENDING: 'The conversations of the person could not be released yet',
+  ROLE_LABEL_INVALID: 'The role name is empty or too long',
+  ROLE_CONNECTOR_UNKNOWN: 'The role names a connector or an operation the kit does not have',
+  ROLE_PERMISSION_REFUSED: 'A role holds only what connectors offer',
+  UNATTENDED_NOT_BUILDER: 'Only the developer role may publish a write that runs without asking',
+  ROLE_NAME_CHANGE_REFUSED: 'The stored name of a role does not change',
+  ROLE_HELD_BY_INVITATION: 'An open invitation uses this role',
+} as const
+
+/** A connector's resource in a role's statements: the one name the screen and the server share. */
+export function connectorResource(connectorId: string): string {
+  return `connector_${connectorId}`
+}

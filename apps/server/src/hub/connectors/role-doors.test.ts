@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { CompanyId, ConnectionId, OperationId, PersonId, ProjectId, RunId } from '@conexus/hub-api'
 import { chooserAt, versionAt } from '../access/test-principal.ts'
-import { call, post } from '../identity/test-hub.ts'
+import { call, createRoleOf, post, updateRoleOf } from '../identity/test-hub.ts'
 import { SANKHYA_READS } from '../identity/test-kit.ts'
 import { operationLabel, TurnKey } from './public.ts'
 import { appCalls } from './test-app-calls.ts'
@@ -16,7 +16,7 @@ async function atendenteOn(t: Parameters<typeof appCalls>[0]) {
   const on = await appCalls(t)
   const matriz = ConnectionId.parse(await on.connect('Matriz'))
   const base = `/api/companies/${on.companyId}`
-  assert.equal((await post(on.hub, on.ana, `${base}/roles`, ATENDENTE)).statusCode, 201)
+  assert.equal((await createRoleOf(on.hub, on.ana, on.companyId, ATENDENTE)).statusCode, 200)
   await on.hub.test.asOwner(
     "update auth.member set role = 'atendente' where company_id = $1 and user_id = $2",
     [on.companyId, on.carla.id],
@@ -69,9 +69,8 @@ test('o papel na leitura: o Assistente de um Atendente recebe só pedidos, e out
 test('o papel muda: tirar a operação no meio da conversa faz a próxima chamada recusar', async (t) => {
   const on = await atendenteOn(t)
   assert.equal((await on.ask('pedidos', { pagina: 1 })).kind === 'NOT_IN_ROLE', false)
-  const changed = await call(on.hub, on.ana, 'PUT', `${on.base}/roles/atendente`, {
-    connectors: { sankhya: ['empresas'] },
-    unattended: false,
+  const changed = await updateRoleOf(on.hub, on.ana, on.companyId, 'atendente', {
+    sankhya: ['empresas'],
   })
   assert.equal(changed.statusCode, 200)
   assert.equal((await on.ask('pedidos', { pagina: 1 })).kind, 'NOT_IN_ROLE')
@@ -119,9 +118,8 @@ test('a prova do caderno pelo papel: sem consultar, gravar e ler o caderno dá N
 
 test('o funil: a versão lê só o que declara: com consultar no papel do Atendente, a que não a declarou recebe NOT_IN_ROLE com o papel, sem pedido ao dublê', async (t) => {
   const on = await atendenteOn(t)
-  const widened = await call(on.hub, on.ana, 'PUT', `${on.base}/roles/atendente`, {
-    connectors: { sankhya: ['pedidos', 'consultar'] },
-    unattended: false,
+  const widened = await updateRoleOf(on.hub, on.ana, on.companyId, 'atendente', {
+    sankhya: ['pedidos', 'consultar'],
   })
   assert.equal(widened.statusCode, 200, widened.body)
   const declared = [{ connectionId: on.matriz, operation: OperationId.parse('pedidos') }]
@@ -146,16 +144,9 @@ test('publicar pelo papel: quem publica o app precisa poder cada operação que 
     "update auth.member set role = 'developer' where company_id = $1 and user_id = $2",
     [on.companyId, on.bruno.id],
   )
-  const changed = await call(
-    on.hub,
-    on.ana,
-    'PUT',
-    `/api/companies/${on.companyId}/roles/developer`,
-    {
-      connectors: { sankhya: ['pedidos'] },
-      unattended: false,
-    },
-  )
+  const changed = await updateRoleOf(on.hub, on.ana, on.companyId, 'developer', {
+    sankhya: ['pedidos'],
+  })
   assert.equal(changed.statusCode, 200, changed.body)
   const route = `/api/companies/${on.companyId}/projects/${on.projectId}/published-version`
   const refused = await call(on.hub, on.bruno, 'PUT', route, { number: 1 })
@@ -172,9 +163,8 @@ test('mudar o Membro: sem o Financeiro, o Assistente do Membro não traz contasA
   const matriz = ConnectionId.parse(await on.connect('Matriz'))
   const base = `/api/companies/${on.companyId}`
   const financeiro = ['contasAReceber', 'contasAPagar']
-  const changed = await call(on.hub, on.ana, 'PUT', `${base}/roles/member`, {
-    connectors: { sankhya: SANKHYA_READS.filter((read) => !financeiro.includes(read)) },
-    unattended: false,
+  const changed = await updateRoleOf(on.hub, on.ana, on.companyId, 'member', {
+    sankhya: SANKHYA_READS.filter((read) => !financeiro.includes(read)),
   })
   assert.equal(changed.statusCode, 200, changed.body)
   const scope = chooserAt(
@@ -217,9 +207,8 @@ test('o caderno do agente segue o papel de quem roda: sem consultar, NOT_IN_ROLE
   const refused = await on.hub.connectors.assistant.notes(version, on.matriz)
   assert.deepEqual(refused, { kind: 'NOT_IN_ROLE', role: 'atendente', operation: 'consultar' })
   assert.deepEqual(await on.hub.connectors.assistant.notebooks(version), [])
-  const widened = await call(on.hub, on.ana, 'PUT', `${on.base}/roles/atendente`, {
-    connectors: { sankhya: ['pedidos', 'consultar'] },
-    unattended: false,
+  const widened = await updateRoleOf(on.hub, on.ana, on.companyId, 'atendente', {
+    sankhya: ['pedidos', 'consultar'],
   })
   assert.equal(widened.statusCode, 200, widened.body)
   const notes = await on.hub.connectors.assistant.notes(version, on.matriz)
@@ -234,10 +223,7 @@ test('o papel muda no meio: tirada pedidos de quem roda a versão que a declara,
   ])
   assert.notEqual((await on.ask('pedidos', { pagina: 1 }, version)).kind, 'NOT_IN_ROLE')
   const before = on.called()
-  const narrowed = await call(on.hub, on.ana, 'PUT', `${on.base}/roles/atendente`, {
-    connectors: {},
-    unattended: false,
-  })
+  const narrowed = await updateRoleOf(on.hub, on.ana, on.companyId, 'atendente', {})
   assert.equal(narrowed.statusCode, 200, narrowed.body)
   const refused = await on.ask('pedidos', { pagina: 1 }, version)
   assert.deepEqual(refused, { kind: 'NOT_IN_ROLE', role: 'atendente', operation: 'pedidos' })

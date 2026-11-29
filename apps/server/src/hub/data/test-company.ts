@@ -12,8 +12,10 @@ import { sankhyaFake } from '../connectors/test-sales.ts'
 import {
   ANA_OWNER,
   BRUNO,
-  CARLA,
   call,
+  CARLA,
+  changeRoleOf,
+  createRoleOf,
   hubWithLog,
   memberOn,
   personOn,
@@ -62,12 +64,9 @@ export async function companyOn(
 export type CompanyOn = Awaited<ReturnType<typeof companyOn>>
 
 async function roleOn(on: CompanyOn, label: string) {
-  const made = await post(on.hub, on.ana, `/api/companies/${on.companyId}/roles`, {
-    ...ATENDENTE,
-    label,
-  })
-  assert.equal(made.statusCode, 201, made.body)
-  return String(Object(made.json()).role.role)
+  const made = await createRoleOf(on.hub, on.ana, on.companyId, { ...ATENDENTE, label })
+  assert.equal(made.statusCode, 200, made.body)
+  return String(Object(made.json()).roleData.role)
 }
 
 /** The company with the Vendas and Financeiro roles, Bruno in Vendas and Carla moved to Financeiro. */
@@ -76,8 +75,7 @@ export async function rolesWorld(t: TestContext, also?: Parameters<typeof compan
   const vendas = await roleOn(on, 'Vendas')
   const financeiro = await roleOn(on, 'Financeiro')
   const bruno = await memberOn(on.hub, on.companyId, BRUNO, vendas)
-  const url = `/api/companies/${on.companyId}/members/${on.carla.id}`
-  const moved = await call(on.hub, on.ana, 'PUT', url, { role: financeiro, from: 'member' })
+  const moved = await changeRoleOf(on.hub, on.ana, on.companyId, on.carla.id, financeiro)
   assert.equal(moved.statusCode, 200, moved.body)
   return {
     ...{ on, vendas, financeiro },

@@ -5,7 +5,7 @@ import type { CatalogSystem } from '@conexus/hub-api'
 import { Catalog, ConnectionId, OperationId } from '@conexus/hub-api'
 import type { RolesWorld } from '../data/test-company.ts'
 import { rolesWorld } from '../data/test-company.ts'
-import { call } from '../identity/test-hub.ts'
+import { updateRoleOf } from '../identity/test-hub.ts'
 import type { Consumer, ConsumerContext } from './public.ts'
 import { operationLeaf, principalFor } from './public.ts'
 
@@ -98,8 +98,7 @@ async function revoke(
 ): Promise<ConsumerContext> {
   switch (path) {
     case 'ROLE': {
-      const url = `/api/companies/${w.on.companyId}/roles/${w.vendas}`
-      const changed = await call(w.on.hub, w.on.ana, 'PUT', url, { connectors: {} })
+      const changed = await updateRoleOf(w.on.hub, w.on.ana, w.on.companyId, w.vendas, {})
       assert.equal(changed.statusCode, 200, changed.body)
       return context
     }
