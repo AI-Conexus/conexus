@@ -1377,7 +1377,7 @@ reference tool checks a read against its documentation.
   Hub's role and the company's tag, a `GetObject` of a key that does not exist answers `NoSuchKey` (404),
   not `AccessDenied`, so the role's `ListBucket` under the `s3:prefix` condition covers that check and
   an absent result reads as none. Four rounds with the Hub's real code, real calls to ECS, EventBridge,
-  the queue and S3, and a stand-in task that writes the object and exits: the Hub down mid-copy and
+  the queue and `S3`, and a stand-in task that writes the object and exits: the Hub down mid-copy and
   back, a task stopped from outside before writing (interrupted), a task that exits 3 without writing
   (lost), and the Hub down 8 minutes past the old 5-minute grace (closed 3 s after it came back, with
   the counts). Not run there: the real copy image's `put_object` and the treater's new `PutObject`.
