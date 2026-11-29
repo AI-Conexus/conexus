@@ -171,7 +171,7 @@ async function resultOf(
   }
   try {
     const found = await clients.state.send(new GetObjectCommand(object), { abortSignal })
-    return JSON.parse((await found.Body?.transformToString()) ?? '')
+    return z.json().parse(JSON.parse((await found.Body?.transformToString()) ?? ''))
   } catch (error) {
     if (isNamed(error, 'NoSuchKey') || error instanceof SyntaxError) return null
     throw error

@@ -32,10 +32,7 @@
             "pattern": "^[a-z]{2}-[a-z]+-[0-9]$"
           }
         },
-        "required": [
-          "bucketArn",
-          "region"
-        ],
+        "required": ["bucketArn", "region"],
         "additionalProperties": false
       },
       "resultObject": {
@@ -55,10 +52,7 @@
             },
             "layer": {
               "type": "string",
-              "enum": [
-                "tratado",
-                "negocio"
-              ]
+              "enum": ["tratado", "negocio"]
             },
             "table": {
               "type": "string",
@@ -77,13 +71,7 @@
               }
             }
           },
-          "required": [
-            "name",
-            "layer",
-            "table",
-            "sql",
-            "after"
-          ],
+          "required": ["name", "layer", "table", "sql", "after"],
           "additionalProperties": false
         }
       },
@@ -140,9 +128,7 @@
                 "const": "COMPLETE"
               }
             },
-            "required": [
-              "kind"
-            ],
+            "required": ["kind"],
             "additionalProperties": false
           },
           {
@@ -154,16 +140,10 @@
               },
               "code": {
                 "type": "string",
-                "enum": [
-                  "TREAT_SPEC_INVALID",
-                  "TREAT_ENGINE_FAILED"
-                ]
+                "enum": ["TREAT_SPEC_INVALID", "TREAT_ENGINE_FAILED"]
               }
             },
-            "required": [
-              "kind",
-              "code"
-            ],
+            "required": ["kind", "code"],
             "additionalProperties": false
           }
         ]
@@ -189,11 +169,7 @@
                   "maximum": 9007199254740991
                 }
               },
-              "required": [
-                "name",
-                "status",
-                "rows"
-              ],
+              "required": ["name", "status", "rows"],
               "additionalProperties": false
             },
             {
@@ -224,12 +200,7 @@
                   ]
                 }
               },
-              "required": [
-                "name",
-                "status",
-                "failure",
-                "line"
-              ],
+              "required": ["name", "status", "failure", "line"],
               "additionalProperties": false
             },
             {
@@ -244,24 +215,14 @@
                   "const": "SKIPPED"
                 }
               },
-              "required": [
-                "name",
-                "status"
-              ],
+              "required": ["name", "status"],
               "additionalProperties": false
             }
           ]
         }
       }
     },
-    "required": [
-      "type",
-      "version",
-      "runId",
-      "attempt",
-      "outcome",
-      "models"
-    ],
+    "required": ["type", "version", "runId", "attempt", "outcome", "models"],
     "additionalProperties": false
   }
 }

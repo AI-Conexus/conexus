@@ -20,7 +20,7 @@ import {
   silentOnce,
   stopTaskOf,
 } from './test-lake-queue.ts'
-import { completed, lakeRunOn } from './test-lake-run.ts'
+import { lakeRunOn } from './test-lake-run.ts'
 
 test('o resultado e a parada: o objeto deixado antes da saída fecha com as contagens, rows e o código, esteja o aviso na frente ou atrás dele, com o Hub fora; o aviso repetido não muda nada; sem objeto, a parada fecha perdida', async (t) => {
   const on = await lakeRunOn(t)

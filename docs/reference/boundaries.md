@@ -1349,8 +1349,8 @@ reference tool checks a read against its documentation.
 
 ### The end: the result in the state bucket, read when ECS reports the stop
 
-- **Library line.** S3 gives "strong read-after-write consistency for PUT and DELETE requests of
-  objects" in every Region (S3 User Guide, Welcome), and ECS emits `STOPPED` only after the container
+- **Library line.** `S3` gives "strong read-after-write consistency for PUT and DELETE requests of
+  objects" in every Region (the `S3` User Guide, Welcome), and ECS emits `STOPPED` only after the container
   exited. The EventBridge rule sends that event to the queue, where a standard queue keeps no order and
   delivers at least once (`@aws-sdk/client-sqs` 3.1175.0 `dist-types/models/models_0.d.ts:1373`). The
   same shape is Airbyte's: the job writes its output to object storage before it marks the status
@@ -1364,7 +1364,7 @@ reference tool checks a read against its documentation.
   is none, or interrupted when the Hub stopped the task. The message leaves the queue after the close is
   written. `UPDATE ... WHERE ended_at IS NULL` keeps the first close the only one, so a repeated `STOPPED`
   changes nothing. The two sweeps read the same object in place of waiting. There is no clock: the object
-  waits in S3 and the stop waits in the queue for 14 days, so a Hub that was down for hours closes with
+  waits in `S3` and the stop waits in the queue for 14 days, so a Hub that was down for hours closes with
   the real counts.
 - **Why.** The result lives where it can be asked for by the round's id. A message that vanishes when
   read, on a path apart from the stop, needed a guessed wait to meet it, and a wait that ends marks lost
