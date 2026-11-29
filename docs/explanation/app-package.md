@@ -57,16 +57,10 @@ content security policy: `main.tsx` tells Base UI not to write style elements, a
 
 The starter's files were committed as "Start the app" in a Git repository per Project, and a version's number counted the commits after that one, so the starter was version 0; that repository left with the old Builder.
 
-The E2B template runs `npm ci`
-on the starter's lockfile once at template build time, so a machine's npm cache already holds the
-starter's packages and an install fetches only what the app added (`infra/e2b/template.ts`).
 
 ## The check
 
-The template installs the check at `/opt/conexus/check`, read-only for the machine's user, with
-copies of `packages/app`, `packages/app-contract` and `packages/connectors`, Wrangler, a headless
-Chromium and prebuilt type declarations (`infra/e2b/template.ts`). The model cannot edit the
-check or loosen its options. The check's TypeScript programs carry their own compiler options and
+The Builder's E2B template no longer installs the check (the founder's decision of 2026-11-29: the Builder verifies through its native agent). The program stays in `packages/app/src/check/` until that verification replaces it. The check's TypeScript programs carry their own compiler options and
 ignore the app's `tsconfig.json` (`packages/app/src/check/program.ts`).
 
 It runs six steps in order (`STEP_NAMES` in `packages/app/src/check/report.ts`). A step that

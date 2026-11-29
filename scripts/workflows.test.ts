@@ -177,7 +177,7 @@ test('o template nasce do commit do merge numa máquina nova do GitHub, depois d
   assert.deepEqual(job?.permissions, { contents: 'read' })
   assert.equal(job?.outputs?.template, ['${{', 'steps.build.outputs.template', '}}'].join(' '))
   const build = job?.steps.find((step) => step.id === 'build')
-  assert.match(build?.run ?? '', /node infra\/e2b\/template\.ts/)
+  assert.match(build?.run ?? '', /node apps\/server\/src\/mastra\/agents\/builder\/e2b\/build-template\.ts/)
   assert.match(build?.run ?? '', /\^HUB_E2B_TEMPLATE=\(conexus-builder:\[0-9a-f\]\{7,40\}\)\$/)
 })
 

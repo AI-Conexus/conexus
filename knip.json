@@ -11,10 +11,8 @@
       "ignoreDependencies": [
         "@stryker-mutator/command-runner",
         "@conexus/app",
-        "@mastra/e2b",
         "@mastra/fastify",
         "@mastra/server",
-        "e2b",
         "@mastra/evals"
       ],
       "ignoreIssues": {

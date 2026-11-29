@@ -1,7 +1,6 @@
 import { Template } from 'e2b'
 
-export const TEMPLATE_NAME = 'conexus-harness-builder'
-export const AGENT_BROWSER_VERSION = '0.45.0'
+const AGENT_BROWSER_VERSION = '0.45.0'
 
 export const builderTemplate = Template({ fileContextPath: import.meta.dirname })
   .fromNodeImage('24')
