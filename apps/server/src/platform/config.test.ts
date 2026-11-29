@@ -138,7 +138,7 @@ test('configuração: a chave do E2B vem de arquivo e o molde nomeia a variável
   ]) {
     refusal({ ...env, HUB_E2B_TEMPLATE: value }, 'HUB_E2B_TEMPLATE')
   }
-  // The line `node infra/e2b/template.ts` prints, as the how-to tells to write it.
+  // The line the Builder template build prints, as the how-to tells to write it.
   assert.equal(
     readConfig('serve', { ...env, HUB_E2B_TEMPLATE: templateName('0b2d667') }).machineTemplate,
     'conexus-builder:0b2d667',
