@@ -179,6 +179,13 @@ seção. / 3. Aprovado". Depois do estudo (`LL`), respondeu "Decisão 1: A / 2: 
 3. **O gasto da U1: sim.** A prova roda na conta de laboratório, com dado gerado, teto de US$ 1. Uma
    consulta custa cerca de US$ 0,00005 em us-east-2 (`EST:288`).
 
+**O que mudou nesta emenda (2026-11-29).** Só o lugar da porta MCP no código, sem mudar nenhuma decisão sua
+(`D1` a, `D2` a). O harness antigo saiu (#1523) e o Construtor virou a pasta `apps/server/src/mastra/`
+(U6, pull request da `conexus-construcao`), então a porta passa de `harness/mcp/` para
+`apps/server/src/mastra/mcp/`, registrada no `new Mastra` do Hub por `mcpServers`. As duas ferramentas
+(`data_describe`, `data_query`) não existem mais no `main`; elas nascem na U5, na pasta da porta, e deixam
+a U4. Para você, o roteiro é o mesmo.
+
 ## As unidades
 
 | Grupo | Unidade | O que entrega | Pastas | Guia além do de código | Depende de |
@@ -186,9 +193,9 @@ seção. / 3. Aprovado". Depois do estudo (`LL`), respondeu "Decisão 1: A / 2: 
 | antes | U1 A prova no laboratório | As concessões do leitor de tudo e do leitor por papel, o catálogo do Glue filtrado, a bateria da #1226, os tempos, e as gravações | `apps/server/src/platform/recordings/aws/` (os arquivos entram no commit da U3) | testing | a página |
 | G1 | U2 Os dois leitores e a permissão do Hub | O leitor de tudo na pilha, as áreas novas no leitor por papel, o Hub entrando nos dois, a receita nova | `infra/aws/`, `apps/server/src/platform/config-aws.ts`, `docs/decisions/0078-*.md` | security | U1 |
 | G2 | U3 O lago no adaptador da AWS | A sessão do leitor, o catálogo do Glue, a consulta no Athena com prazo e teto, o mapa de recusas | `apps/server/src/platform/` | data | U2 |
-| G2 | U4 A fonte `lake` do contrato | O catálogo com as tabelas e o dialeto, a resposta `ROWS` com a origem, a recusa `QUERY_REFUSED`, as ferramentas com o texto novo | `packages/hub-api/src/`, `apps/server/src/hub/data/`, `apps/server/src/hub/access/`, `apps/server/src/hub/copies/public.ts`, `apps/server/src/hub/treatment/public.ts`, `apps/server/migrations/`, `apps/web/src/hub/data/`, `apps/server/src/harness/tools/data/` | data | U3 |
-| G2 | U5 A porta MCP | O `MCPServer` na rota da empresa, o token do Better Auth, as duas ferramentas sobre o `CompanyData` de quem chamou | `apps/server/src/harness/mcp/`, `apps/server/src/platform/access.ts`, `apps/server/src/platform/http.ts`, `packages/hub-api/src/operation.ts`, `apps/server/src/hub/identity/`, `.dependency-cruiser.cjs`, `apps/server/src/main.ts` | security | U4 |
-| G2 | U7 A publicação pela porta | A ferramenta `publish` na porta MCP, sobre as funções de hoje do envio e do botão Publicar | `apps/server/src/harness/mcp/`, `apps/server/src/hub/apps/public.ts` | security | U5 |
+| G2 | U4 A fonte `lake` do contrato | O catálogo com as tabelas e o dialeto, a resposta `ROWS` com a origem, a recusa `QUERY_REFUSED` | `packages/hub-api/src/`, `apps/server/src/hub/data/`, `apps/server/src/hub/access/`, `apps/server/src/hub/copies/public.ts`, `apps/server/src/hub/treatment/public.ts`, `apps/server/migrations/`, `apps/web/src/hub/data/` | data | U3 |
+| G2 | U5 A porta MCP | O `MCPServer` na pasta `mastra/mcp/`, registrado no `new Mastra` do Hub (`mcpServers`) e servido na rota da empresa, o token do Better Auth, as duas ferramentas (com o texto novo) sobre o `CompanyData` de quem chamou | `apps/server/src/mastra/mcp/`, `apps/server/src/mastra/index.ts`, `apps/server/src/platform/access.ts`, `apps/server/src/platform/http.ts`, `packages/hub-api/src/operation.ts`, `apps/server/src/hub/identity/`, `.dependency-cruiser-mastra.cjs`, `apps/server/src/main.ts` | security | U4 e o pull request da U6 do `main` (a pasta `mastra/`) |
+| G2 | U7 A publicação pela porta | A ferramenta `publish` na porta MCP, sobre as funções de hoje do envio e do botão Publicar | `apps/server/src/mastra/mcp/`, `apps/server/src/hub/apps/public.ts` | security | U5 |
 | G3 | U6 O Assistente no `conexus-studio` | O agente com o `MCPClient`, as instruções sem nome de tabela, o `.env.example` | `conexus-studio`: `src/mastra/agents/assistant/` | — | U5 publicada |
 
 O G1 é um pull request só dele, com a palavra de merge do fundador (permissão nova na AWS, F11). O G2
@@ -216,9 +223,9 @@ O G1 é um pull request só dele, com a palavra de merge do fundador (permissão
 | 13 | U4 | Para Membro, uma tabela que só Dono lê e uma que não existe dão a mesma resposta, `NOT_IN_CATALOG`, em `read({kind:'TABLE'})` e em `read({kind:'QUERY'})`, sem nome nem coluna | conformidade, a lei 3 reescrita | must |
 | 14 | U4 | Cada leitura do lago grava a sua linha no registro antes de responder, com o SQL, as tabelas do plano e quem pediu; sem a linha, a resposta é `TABLE_UNAVAILABLE` | `packages/hub-api/src/company-data-record-conformance.ts` | must |
 | 14a | U4 | O Registro de dados mostra a leitura pela porta com quem leu "Agente de fora (MCP)", e o filtro por quem leu a acha | `apps/server/src/hub/data/routes.test.ts`; `apps/web/src/hub/data/read-detail.test.tsx` | must |
-| 15 | U4 | O texto de `data_describe` e de `data_query` não nomeia tabela nem dialeto: remete ao campo do catálogo (code C80); "PostgreSQL" e "No table is kept yet" saem | `apps/server/src/harness/tools/data/tools.test.ts` | must |
+| 15 | U5 | O texto de `data_describe` e de `data_query` não nomeia tabela nem dialeto: remete ao campo do catálogo (code C80); "PostgreSQL" e "No table is kept yet" saem | `apps/server/src/mastra/mcp/tools.test.ts` | must |
 | 16 | U4 | A origem só aceita os estados de uma rodada terminada e `NONE` (a #1124, item 1) | `packages/hub-api/src/company-data.test.ts` | must |
-| 17 | U5 | Um `POST` em `/api/companies/<empresa>/mcp` com `Authorization: Bearer <sessão>` de uma pessoa da empresa lista `data_describe` e `data_query`, e cada uma responde pelo `CompanyData` daquela pessoa, daquela empresa | `apps/server/src/harness/mcp/mcp.test.ts`, com o `MCPClient` 2.11.0 do lado de lá | must |
+| 17 | U5 | Um `POST` em `/api/companies/<empresa>/mcp` com `Authorization: Bearer <sessão>` de uma pessoa da empresa lista `data_describe` e `data_query`, e cada uma responde pelo `CompanyData` daquela pessoa, daquela empresa | `apps/server/src/mastra/mcp/mcp.test.ts`, com o `MCPClient` 2.11.0 do lado de lá | must |
 | 18 | U5 | Sem token, com token vencido, ou com o token de quem não é da empresa da URL, a porta responde 401 e não chama o contrato | `mcp.test.ts` | must |
 | 19 | U5 | Uma rota de sessão, uma de `entry` com sessão opcional e a de `handoff`, com só `Authorization: Bearer` e sem cookie, respondem como sem sessão: o token só vale na porta MCP | `apps/server/src/platform/access.test.ts` | must |
 | 20 | U5 | A porta não lê cookie: com só o cookie da sessão e sem `Authorization`, responde 401 | `mcp.test.ts` | must |
@@ -227,7 +234,7 @@ O G1 é um pull request só dele, com a palavra de merge do fundador (permissão
 | 23 | U6 | O `conexus-studio` não tem nome de tabela, URL do Hub, token nem caminho de máquina; o `.env.example` só tem `CONEXUS_MCP_URL` e `CONEXUS_MCP_TOKEN` | leitura do pull request; `git grep` no G3 | must |
 | 24 | U6 | Com as duas variáveis, o Studio lista o Assistente com `conexus_data_describe` e `conexus_data_query`, vindas da porta; sem elas, o Assistente sobe sem ferramentas e diz que a porta não está configurada | `src/mastra/agents/assistant/assistant.test.ts` no `conexus-studio` | must |
 | 25 | todas | O roteiro de uso, passos 1 a 5, no Hub publicado e no Studio local, com a resposta e a data no passo 3, a recusa no passo 4 e o app no ar no passo 5 | a conferência ao vivo do firstmate (delivery L17) e o uso do fundador | must |
-| 26 | U7 | `publish` com o id de um Projeto da empresa e uma pasta válida, pela Dona, envia a versão (o Worker na Cloudflare, `uploadVersion`), a publica pela função do botão e responde o número e o endereço do app; a aba Versões a mostra publicada | `apps/server/src/harness/mcp/mcp.test.ts`, com o dublê da Cloudflare (`apps/server/src/platform/test-cloudflare.ts`) | must |
+| 26 | U7 | `publish` com o id de um Projeto da empresa e uma pasta válida, pela Dona, envia a versão (o Worker na Cloudflare, `uploadVersion`), a publica pela função do botão e responde o número e o endereço do app; a aba Versões a mostra publicada | `apps/server/src/mastra/mcp/mcp.test.ts`, com o dublê da Cloudflare (`apps/server/src/platform/test-cloudflare.ts`) | must |
 | 27 | U7 | Uma pessoa sem a ação `publishAppVersion` recebe `isError` com `NOT_IN_ROLE`, e nada é enviado nem publicado: a admissão vem antes do envio | `mcp.test.ts` | must |
 | 28 | U7 | A mesma pasta mandada duas vezes, ou repetida pelo cliente depois de uma resposta perdida, gera uma versão só, e a segunda resposta é igual à primeira | `mcp.test.ts` | must |
 | 29 | U7 | Um Projeto de outra empresa, apagado ou inexistente responde `NOT_FOUND`, igual nos três | `mcp.test.ts` | must |
@@ -276,7 +283,7 @@ são da porta e vêm do estudo Data & Context (`DC:101-110`) e dos estudos da Ne
 | 6 | O catálogo (Descrever) | dados.md, o catálogo montado de cada cópia; 1 B | `catalogOf` só com sistemas (`apps/server/src/hub/data/catalog.ts:7-19`); `lake_table` com nome, rótulo e colunas (`apps/server/src/hub/copies/tables.ts:137-175`) | Glue `GetTables` filtrado pelo Lake Formation, como o `information_schema` medido (`EST:126`, `fase1b:169`); Nekt `list_tables` (`TN:383`) | nativo | U1, critério 2 | U3 `platform/aws.ts`; U4 `apps/server/src/hub/data/lake-source.ts` |
 | 7 | A consulta (Ler, `QUERY`) | 0079 | `ReadRequest.QUERY` com até 4.000 caracteres e nada que o sirva (`packages/hub-api/src/company-data.ts:40-52,150`) | Athena v3, plano e consulta em paralelo, medido (`EST:125`) | nativo | — | U3 `platform/aws.ts`; U4 `lake-source.ts` |
 | 8 | A recusa igual | "1 B"; S10 | — | a tabela sem concessão e a inexistente dão `TABLE_NOT_FOUND`, medido (`EST:126`); Nekt "could also be a table this token cannot see" (`TN:385`) | nativo, mais o mapa de erros | U1, critério 1 (a bateria P4) | U3 `platform/aws.ts` |
-| 9 | O dialeto e o nome a escrever | 0079 | "one PostgreSQL SELECT" (`apps/server/src/harness/tools/data/tools.ts:57-58`) | os 9 SQL do Postgres falham (`EST:127`); devolver o nome pronto para copiar (`NK/conexus-agente-ferramentas-de-dados-referencias/report.md:259-263`) | nativo | — | U4 |
+| 9 | O dialeto e o nome a escrever | 0079 | "one PostgreSQL SELECT" (o `tools.ts` do harness antigo, apagado na #1523, `3b6bf936e`; no `main` as ferramentas não existem mais) | os 9 SQL do Postgres falham (`EST:127`); devolver o nome pronto para copiar (`NK/conexus-agente-ferramentas-de-dados-referencias/report.md:259-263`) | nativo | — | U4 (`dialect` e `ref` no catálogo), U5 `apps/server/src/mastra/mcp/tools.ts` (o texto) |
 | 10 | De quando é | a tela A e "copiado <quando>" (2026-11-16) | `lake_table.last_run_id` e `lake_run.ended_at`, `outcome` (`copies/tables.ts:70-78,148`); a rodada do tratamento (`apps/server/src/hub/treatment/tables.ts:92,135`) | nenhuma referência mostra pela porta (`TN:383`; `round3-databricks.md`) | embrulhado, já aprovado na etapa da origem | o precedente aprovado (L28 cumprido em 2026-11-16) | U4 `lake-source.ts` |
 | 11 | As ferramentas | duas ferramentas (`EST:129`) | `dataTools({data})` (`tools.ts:79-98`) | Mastra `createTool`; o modelo `template-text-to-sql` (`EST:129`); Nekt `list_tables` e `execute_sql` (`NK/...referencias/report.md:122-129`) | nativo | — | U4 `tools.ts` |
 | 12 | Code Mode | — | só nos agentes salvos | `EST:130` | nativo | — | fica de fora: o Studio não liga o Code Mode |
@@ -287,15 +294,15 @@ são da porta e vêm do estudo Data & Context (`DC:101-110`) e dos estudos da Ne
 | 17 | O placar com modelo de verdade | C80, T30 | `apps/server/src/agents/assistant/assistant.scorecard.test.ts` | — | nativo | — | fica de fora: o modelo do Studio é a prova (critério 25) |
 | 18 | As áreas lidas | decisão 2 | `lake.ts:53-68` cria as quatro | a camada como fronteira de permissão, na Nekt (`LL:234-252`); a bronze reservada a quem trata dado, no Databricks (`LL:258-262`) | nativo (decisão 2 (a)) | — | U2, U4 |
 | 19 | O papel da pessoa no leitor | 0078: "a person's role" | `roleOf` lê o nome guardado em `member.role` (`apps/server/src/hub/identity/admission.ts:312-324`); `READS_ALL` (`packages/hub-api/src/roles.ts:8`) | — | nativo (o dono de hoje) | — | U3, U4 |
-| 20 | A porta MCP | `D2` a | nenhuma | `MCPServer.startHTTP`, Streamable HTTP sem estado, com `req` e `res` do Node e o corpo em `req.body` (`@mastra/mcp@2.11.0 dist/index.js:25259-25277`; `dist/docs/references/reference-tools-mcp-server.md:397-446`); Nekt `mcp.nekt.com/mcp` (`NK/conexus-nekt-structure-study/notes/round3-nekt.md:52-53`); Databricks `/api/2.0/mcp/sql` (`round3-databricks.md:41-43`) | nativo | — | U5 `apps/server/src/harness/mcp/mcp.ts` |
-| 21 | A porta no Fastify | — | `ConversationServer` do `@mastra/fastify` (`apps/server/src/harness/routes/stream.ts:163`) | `reply.hijack()` (`fastify@5.12.5 docs/Reference/Reply.md:637-645`); o exemplo do `startHTTP` num servidor Node (`reference-tools-mcp-server.md:427-443`) | nativo | — | U5 `mcp.ts` |
+| 20 | A porta MCP | `D2` a | nenhuma | `MCPServer` registrado no `new Mastra` por `mcpServers: { <chave>: server }`, que dá o id estável (`@mastra/mcp@2.11.0 dist/docs/references/reference-tools-mcp-server.md:286,1857-1863`; o aviso de id gerado em `dist/index.js:25364`), e servido por `MCPServer.startHTTP`, Streamable HTTP sem estado, com `req` e `res` do Node e o corpo em `req.body` (`@mastra/mcp@2.11.0 dist/index.js:25259-25277`; `dist/docs/references/reference-tools-mcp-server.md:397-446`); Nekt `mcp.nekt.com/mcp` (`NK/conexus-nekt-structure-study/notes/round3-nekt.md:52-53`); Databricks `/api/2.0/mcp/sql` (`round3-databricks.md:41-43`) | nativo | — | U5 `apps/server/src/mastra/mcp/mcp.ts` |
+| 21 | A porta no Fastify | — | o `new Mastra` do Hub em `apps/server/src/mastra/index.ts` (`createMastra`), sem rota do Mastra montada; o Studio local monta `@mastra/fastify` só atrás do cookie (0084) | `reply.hijack()` (`fastify@5.12.5 docs/Reference/Reply.md:637-645`); o exemplo do `startHTTP` num servidor Node (`reference-tools-mcp-server.md:427-443`) | nativo | — | U5 `mcp.ts` |
 | 22 | O token da fase 1 | `D2` a: o token do Better Auth | Better Auth sem `bearer` (`apps/server/src/hub/identity/auth.ts:348-354`) | o plugin `bearer` com `requireSignature` (`better-auth@1.7.8 dist/plugins/bearer/index.mjs:28-36`); Nekt, o token de uma pessoa, com as permissões dela (`round2-n3-permissions.md:22`) | nativo | — | U5 `auth.ts`, `platform/access.ts` |
-| 23 | Quem chama, dentro da ferramenta | o contrato "already bound to who asks and where" (`company-data.ts:8-14`) | o `CompanyData` montado por rodada (`apps/server/src/agents/assistant/assistant.ts:107`) | o que a rota põe em `req.auth` chega como `context.mcp.extra.authInfo` (`@modelcontextprotocol/node@2.1.2 dist/index.mjs:311`; `@mastra/mcp@2.11.0 dist/index.js:20114-20125`; `reference-tools-mcp-server.md:224-235,1070-1077`) | nativo | — | U5 `mcp.ts` |
+| 23 | Quem chama, dentro da ferramenta | o contrato "already bound to who asks and where" (`company-data.ts:8-14`) | nenhum: o Assistente que montava o `CompanyData` por rodada saiu na #1523, e a porta o monta por chamada | o que a rota põe em `req.auth` chega como `context.mcp.extra.authInfo` (`@modelcontextprotocol/node@2.1.2 dist/index.mjs:311`; `@mastra/mcp@2.11.0 dist/index.js:20114-20125`; `reference-tools-mcp-server.md:224-235,1070-1077`) | nativo | — | U5 `mcp.ts` |
 | 24 | A recusa pela porta | — | `DataRefused` lançado (`tools.ts:14-28`) | o erro da ferramenta vira `isError: true`, com o texto do `MastraError` em JSON (`@mastra/mcp@2.11.0 dist/index.js:24338-24343`, o ajudante em `:25540-25547`) | nativo | — | U5 |
 | 25 | O cliente no agente | `D1` a; `D2` a | nenhum | `MCPClient` com `requestInit.headers` (`@mastra/mcp@2.11.0 dist/client/types.d.ts:554,575-582`; `reference-tools-mcp-client.md:247`) | nativo | — | U6 `src/mastra/agents/assistant/conexus.ts` |
 | 26 | A empresa da porta | a empresa nunca vem do agente (`DC:126-128`) | as rotas `/api/companies/{companyId}/...` (`packages/hub-api/src/data-reads.ts:100`) | Databricks, um caminho por recurso (`round3-databricks.md:41-43`) | nativo | — | U5 |
 | 27 | A forma da consulta: SQL ou métrica tipada | 0078: "The agent writes free SQL, so the lake itself must refuse"; Q5 (a) da `T1`: a métrica é peça da Ontologia | `data_query` com um `SELECT` (`tools.ts:91-97`) | `template-genui-data-explorer` do Mastra em `949c592b`: a ferramenta `analyze` recebe uma métrica tipada, "Never submit SQL" (`src/mastra/agent.ts:42-44`), validada antes de abrir a fonte (`docs/architecture.md:51-58`), com 5 s, 1.000 linhas e 1 MiB (`:68-69`); as métricas são escritas à mão para um conjunto de dados só (`data-sources/sales/churn-metrics.ts`, `opportunity-metrics.ts`), e o template diz "No public deployment or multi-tenant isolation" (`:144`). Nekt `execute_sql` e o DBSQL MCP do Databricks recebem SQL (linha 20) | nativo (SQL, F10) | — | U4; a métrica tipada fica para a Ontologia |
-| 28 | Publicar um app pelo agente | "Okay publicacao pelo hub"; "Publicar é do Conexus, ferramenta do agente e botão chamam a mesma função" | o botão chama a rota `publishAppVersion` (`PUT /api/companies/{companyId}/projects/{projectId}/published-version`, `packages/hub-api/src/apps.ts:226-230`), que chama `publishVersion` (`apps/server/src/hub/apps/live.ts:93-104`, por `app-versions.ts:60`); a versão chega à Cloudflare antes, por `sendVersion` (`send.ts:233`), que sobe o Worker com `uploadVersion` (`send.ts:96-111`), as marcas da empresa e do Projeto (0043) | o Hub de hoje | nativo | — | U7 `apps/server/src/harness/mcp/publish.ts` |
+| 28 | Publicar um app pelo agente | "Okay publicacao pelo hub"; "Publicar é do Conexus, ferramenta do agente e botão chamam a mesma função" | o botão chama a rota `publishAppVersion` (`PUT /api/companies/{companyId}/projects/{projectId}/published-version`, `packages/hub-api/src/apps.ts:226-230`), que chama `publishVersion` (`apps/server/src/hub/apps/live.ts:93-104`, por `app-versions.ts:60`); a versão chega à Cloudflare antes, por `sendVersion` (`send.ts:233`), que sobe o Worker com `uploadVersion` (`send.ts:96-111`), as marcas da empresa e do Projeto (0043) | o Hub de hoje | nativo | — | U7 `apps/server/src/mastra/mcp/publish.ts` |
 | 29 | Uma escrita como ferramenta MCP | `D2` a | nenhuma | a ferramenta do `MCPServer` é uma `createTool` com `execute` (`reference-tools-mcp-server.md:220-235`); o erro vira `isError` (linha 24) | nativo | — | U7 |
 
 **A medida do transplante.** Nada vem do produto antigo. O caminho Postgres antigo (`f5225013^`) não
@@ -312,7 +319,7 @@ volta: o lago o substitui.
 
 | # | Decisão reversível ([delivery L6](../guides/delivery.md)) | Por quê, com a evidência | Como desfazer |
 | --- | --- | --- | --- |
-| F1 | A porta mora em `apps/server/src/harness/mcp/`, e não em `apps/server/src/hub/mcp/`, como o estudo escreveu (`DC:253`) | O `@mastra/*` só entra em `harness/` e `agents/` (`.dependency-cruiser.cjs:189-197`, W7, 0033), e o `hub/` não importa `harness/` (`:131-135`). A porta usa o `MCPServer`, então ela é do `harness`, e recebe o `CompanyData` injetado, como o Assistente (`main.ts:242`) | mudar a regra W7 por pull request de método, e mover a pasta |
+| F1 | A porta mora em `apps/server/src/mastra/mcp/`, e não em `apps/server/src/hub/mcp/`, como o estudo escreveu (`DC:253`), nem em `harness/mcp/`, como a primeira versão deste cartão escreveu | O harness antigo saiu (#1523) e a pasta `mastra/` é a casa do `@mastra/*` no servidor, com uma porta só, o `index.ts` (C4, a exceção do fundador de 2026-11-29; `mastra-only-through-index` e `mastra-only-in-harness-and-its-folder` em `.dependency-cruiser.cjs`). O `hub/` não importa `mastra/` (`hub-does-not-import-harness`, o `main.ts` entrega), então a porta recebe o `CompanyData` e a leitura da sessão injetados pelo `main.ts`, como o Construtor recebe o que é do Hub (`createBuilder(deps)`, `builder-knows-no-hub`). O `MCPServer` entra no `new Mastra` por `mcpServers`, em `createMastra` | mover a pasta de novo e mudar a regra por pull request de método |
 | F2 | O catálogo das tabelas vem do Glue, na sessão do leitor de quem pergunta, e o banco do Hub só junta a origem | Um dono só para "quem lê o quê": o Lake Formation (C26). Montar a lista do banco do Hub repetiria a regra "Dono e Administrador leem tudo" num segundo lugar (L12, dois donos) | montar do banco do Hub quando Quem lê guardar as marcas |
 | F3 | A etiqueta `conexus-leitor` leva o papel guardado em `member.role` (`owner`, `admin`, `developer`, `member` ou o da empresa) | É o que `roleOf` já lê (`admission.ts:312-324`); os dois papéis que leem tudo não têm linha em `auth.organization_role` (`apps/server/src/hub/identity/tables.ts:297`), então o id da 0078 não existe para eles. Nenhuma concessão por papel nasce nesta etapa | Quem lê troca pelo `RoleId` antes da primeira concessão |
 | F4 | A empresa vai no caminho da porta, `/api/companies/<empresa>/mcp`, e o Hub confere que a pessoa do token é dela | Uma pessoa pode estar em mais de uma empresa; o caminho é o das rotas de hoje | a empresa ativa da sessão do Better Auth |
@@ -320,7 +327,7 @@ volta: o lago o substitui.
 | F6 | Plano e consulta em paralelo, sempre | É o que coube em 5 s (`EST:228`) | o plano depois da consulta |
 | F7 | As instruções do Assistente dizem "não encontrei no que você pode ler" e, se a pessoa insistir, sugerem falar com quem administra o Conexus; nunca confirmam que a tabela existe | É o jeito da Nekt (`TN:385`) e a E3 (a) do estudo (`EST:76-80`); cumpre o "1 B" | a resposta vazia do Genie |
 | F8 | A data é o fim da última rodada que escreveu a tabela, pelo banco do Hub | A manutenção do `S3 Tables` também faz commits no Iceberg (`EST:243-245`) | o `committed_at` do snapshot de `append` |
-| F9 | As ferramentas seguem lançando `DataRefused`; pela porta, a recusa chega como `isError: true` | É a convenção do dono de hoje (`tools.ts:14-28`) e o que o `MCPServer` faz com um erro (linha 24) | devolver a recusa como resultado |
+| F9 | As ferramentas seguem lançando `DataRefused`; pela porta, a recusa chega como `isError: true` | É a convenção do contrato (`DataRefused`) e o que o `MCPServer` faz com um erro (linha 24) | devolver a recusa como resultado |
 | F10 | O primeiro passo usa SQL (`data_query`), e não a métrica tipada do `template-genui-data-explorer` | Uma métrica tipada pede alguém que a escreva para cada tabela; o template tem um conjunto de dados fixo com as métricas escritas à mão (linha 27), e o Conexus lê qualquer tabela que qualquer conector copiou. Quem recusa aqui é o Lake Formation, e não o texto da ferramenta (0078), então o SQL livre não abre leitura nova. Os limites do template batem com os nossos: 5 s, 1 MiB, e 200 linhas contra 1.000. A métrica tipada é a peça da Ontologia (Q5 (a) da `T1`) e entra como terceira ferramenta na etapa do Negócio | trocar `data_query` pela métrica tipada quando a Ontologia tiver as métricas |
 | F11 | O G1 é um pull request só dele, embora a delivery L9 peça o menor número de pull requests | A permissão nova do Hub na AWS é segurança, que o fundador guarda (delivery L6), e o estudo pediu a palavra de merge dele num pull request só dela (`EST:239-240`); lido sozinho, o diff da AWS fica do tamanho de uma revisão | juntar a U2 ao G2 |
 | F12 | O prazo de uma consulta é 5 s, do pedido à resposta, num dono só na U3; cada chamada à AWS segue com o prazo de 3 s da porta de hoje (`aws-session.ts:47`), e a espera do `GetQueryExecution` é uma série de chamadas curtas dentro dos 5 s | É o que coube nas medidas do servidor, mediana de 2,1 a 3,8 s (`EST:125`), e o mesmo limite do `template-genui-data-explorer` (`docs/architecture.md:68`) | outro valor na constante |
@@ -540,7 +547,7 @@ plano (`catalog`, `schema`, `table`), e uma saída que não passa vira `UNAVAILA
 
 As linhas 6, 7, 8, 9, 10, 11, 18, 19. Ler `packages/hub-api/src/company-data.ts` inteiro,
 `company-data-conformance.ts:100-140`, `apps/server/src/hub/data/recorded.ts:33-109`,
-`apps/server/src/hub/access/public.ts:37-60` e `apps/server/src/harness/tools/data/tools.ts`.
+`apps/server/src/hub/access/public.ts:37-60`.
 
 ### O raio da mudança
 
@@ -553,7 +560,6 @@ As linhas 6, 7, 8, 9, 10, 11, 18, 19. Ler `packages/hub-api/src/company-data.ts`
 | `apps/server/src/hub/data/tables.ts`, `apps/server/migrations/<data>_data_read_mcp/` | Muda: o `CHECK` `data_read_agent` (`tables.ts:73`), por migração | o registro |
 | `apps/web/src/hub/data/text.ts`, `read-detail.tsx` | Muda: `MCP: 'Agente de fora (MCP)'` em `AGENT_WORD` (`text.ts:15`) | a página Registro de dados |
 | `apps/server/src/hub/copies/public.ts`, `apps/server/src/hub/treatment/public.ts` | Muda: a leitura da última rodada por nome de tabela, pela porta pública (C8) | `lake-source.ts` |
-| `apps/server/src/harness/tools/data/tools.ts`, `order.ts` | Muda: o texto, o resultado `ROWS` | o Assistente, o Builder, a U5 |
 
 ### Os contratos que a unidade cria
 
@@ -605,15 +611,12 @@ linhas `@mastra/core` e `zod` do `docs/reference/stack.md`; o guia data.
 3. **O registro.** Critérios: 14, 14a. `entryOf` (`recorded.ts:33`) grava as tabelas do plano no
    `ROWS`; `MCP` entra em `DATA_READ_AGENTS`, no `CHECK` por migração (`npm run migrations`) e no nome
    da tela.
-4. **As ferramentas.** Critério: 15. O texto remete a `dialect` e a `ref` (C80); `data_query` devolve
-   `ROWS` com a origem. `dataTools` passa a receber `data: (context) => CompanyData`, para a U5 usar a
-   mesma definição.
+4. **A prova do catálogo.**
    - **Mutações à mão:** devolver a lista sem filtro do Glue no dublê; o critério 13 fica vermelho.
 
 ### Como se prova
 
-A conformidade no dublê e no banco real (`apps/server/src/hub/data/conformance.test.ts`), e
-`tools.test.ts`.
+A conformidade no dublê e no banco real (`apps/server/src/hub/data/conformance.test.ts`).
 
 ### Parar se
 
@@ -621,11 +624,11 @@ A conformidade no dublê e no banco real (`apps/server/src/hub/data/conformance.
 
 ## U5 A porta MCP
 
-**Base e modelo.** O commit da U4. Opus: segurança e uma rota fora do padrão de sessão.
+**Base e modelo.** O commit da U4, com o pull request da U6 (a pasta `apps/server/src/mastra/`) já no `main`. Opus: segurança e uma rota fora do padrão de sessão.
 
 ### As linhas da tabela
 
-As linhas 20 a 24, 26. Ler `apps/server/src/platform/access.ts:37-160`,
+As linhas 20 a 24, 26. Ler `apps/server/src/mastra/index.ts` inteiro (`createMastra`) e `.dependency-cruiser-mastra.cjs`, `apps/server/src/platform/access.ts:37-160`,
 `apps/server/src/hub/identity/session.ts:15-34`, `auth.ts:295-364`, e no `@mastra/mcp` 2.11.0
 `reference-tools-mcp-server.md:200-330,395-500,1060-1080`.
 
@@ -633,13 +636,14 @@ As linhas 20 a 24, 26. Ler `apps/server/src/platform/access.ts:37-160`,
 
 | Pasta, ou dono de um contrato | Cria, muda ou apaga | Quem importa ou chama |
 | --- | --- | --- |
-| `apps/server/src/harness/mcp/` | Cria `mcp.ts`, `public.ts`, `mcp.test.ts` | `main.ts` |
+| `apps/server/src/mastra/mcp/` | Cria `mcp.ts` (o `MCPServer` e o `startHTTP`), `tools.ts` (`data_describe` e `data_query`, `createTool`), `tools.test.ts`, `mcp.test.ts` | `mastra/index.ts` |
+| `apps/server/src/mastra/index.ts` | Muda: `createMastra` recebe `mcpServers` e `index.ts` exporta `createConexusMcp` | `main.ts` |
 | `packages/hub-api/src/operation.ts` | Muda: `mcp` em `AccessKind` (`:13`) | `access.ts`, `http.ts` |
 | `apps/server/src/platform/access.ts`, `http.ts` | Muda: o tipo `mcp` em `AccessConfig` (`access.ts:9`) e `ALLOWED` (`:37`); a leitura sem `Authorization` para os outros tipos; o ramo de `http.ts:306` | todas as rotas |
-| `apps/server/src/hub/identity/public.ts` | Muda: exporta a leitura da sessão por token e `admitMember` para a porta | `harness/mcp/` |
-| `.dependency-cruiser.cjs` | Muda: `harness/mcp/` entra em `AGENTS_AND_APPS` (`:22`), para a porta chegar ao dado só pelo contrato | `npm run deps` |
+| `apps/server/src/hub/identity/public.ts` | Muda: exporta a leitura da sessão por token e `admitMember`, que o `main.ts` entrega à porta | `main.ts` |
+| `.dependency-cruiser-mastra.cjs`, `scripts/rules.test.ts` | Muda: `builder-knows-no-hub` passa a valer também para `mastra/mcp/` (o `from.path` cobre `mastra/agents/` e `mastra/mcp/`), para a porta chegar ao dado só pelo contrato que o `main.ts` entrega; o teste das regras planta um arquivo em `mcp/` que importa `hub/data/public.ts` | `npm run deps` |
 | `apps/server/src/hub/identity/auth.ts`, `session.ts` | Muda: o plugin `bearer`; a leitura da sessão por token | `access.ts` |
-| `apps/server/src/main.ts` | Muda: monta a porta com `createCompanyData` | — |
+| `apps/server/src/main.ts` | Muda: monta a porta com `createCompanyData` e a leitura da sessão, e passa o `MCPServer` a `createMastra` | — |
 | `apps/server/package.json`, `package-lock.json`, `docs/reference/stack.md` | Muda: `@mastra/mcp` 2.11.0 | — |
 
 ### Os contratos que a unidade cria
@@ -649,7 +653,9 @@ As linhas 20 a 24, 26. Ler `apps/server/src/platform/access.ts:37-160`,
 - `type McpCaller = Readonly<{ companyId: CompanyId; personId: PersonId }>`, posto em `req.auth.extra`
   pela rota depois de ler a sessão e conferir `admitMember`; a ferramenta lê de
   `context.mcp.extra.authInfo` e monta o `CompanyData` com o consumidor `mcp`.
-- O `MCPServer` tem `data_describe` e `data_query`, da definição da U4, e a `publish` da U7.
+- O `MCPServer` (`id` estável, registrado em `new Mastra({ mcpServers: { conexus: server } })`) tem `data_describe` e
+  `data_query`, `createTool` de `tools.ts` com o texto que remete a `dialect` e a `ref` (C80), e a `publish` da U7.
+  `createMastra` ganha `mcpServers`; `mastra/index.ts` exporta `createConexusMcp(deps)`, a única porta da pasta.
 
 ### As skills e a leitura
 
@@ -661,11 +667,11 @@ As linhas 20 a 24, 26. Ler `apps/server/src/platform/access.ts:37-160`,
 1. **O token.** Critérios: 18, 19, 20. O plugin `bearer({ requireSignature: true })`; o tipo `mcp` em
    `ALLOWED` (`access.ts:37-45`) lê só `Authorization`, e todo outro tipo passa a ler a sessão sem ele
    (F5).
-2. **A rota.** Critério: 17. Fastify com `reply.hijack()`, `request.raw.body = request.body`,
+2. **A rota.** Critério: 17. O `main.ts` chama a porta pelo `mastra/index.ts`, nunca por um arquivo de `mcp/`. Fastify com `reply.hijack()`, `request.raw.body = request.body`,
    `request.raw.auth = { token, clientId: personId, scopes: [], extra: caller }` (o `AuthInfo` pede
    `scopes`), e
    `server.startHTTP({ url, httpPath, req: request.raw, res: reply.raw })`.
-3. **As ferramentas.** Critérios: 21, 22.
+3. **As ferramentas.** Critérios: 15, 21, 22. O texto remete a `dialect` e a `ref`; `data_query` devolve `ROWS` com a origem; cada ferramenta recebe `data: (authInfo) => CompanyData`, injetado pelo `main.ts`.
    - **Mutações à mão:** montar o `CompanyData` com a empresa da URL sem conferir a pessoa; o
      critério 18 fica vermelho.
 
@@ -676,6 +682,7 @@ As linhas 20 a 24, 26. Ler `apps/server/src/platform/access.ts:37-160`,
 ### Parar se
 
 - A borda (`apps/edge`) corta a resposta em fluxo do MCP: voltar ao firstmate com a medida.
+- O servidor do Mastra expõe em `/api/mcp` o que está registrado no `Mastra` (`@mastra/mcp@2.11.0 dist/docs/references/docs-server-mcp.md:7`). No Studio local (`HUB_STUDIO=1`, 0084) essas rotas ficam atrás do cookie do Hub, mas a porta da empresa é só a do `main.ts`: provar que o `MCPServer` registrado não abre outro caminho sem o token da U5 fora do Studio, ou voltar ao firstmate.
 - O `startHTTP` não aceita o `req` do Fastify depois do `hijack`: o firstmate traz o caso ao fundador
   antes de qualquer adaptador próprio (delivery L28).
 
@@ -692,9 +699,9 @@ As linhas 28 e 29. Ler `apps/server/src/hub/apps/live.ts:56-104`, `send.ts:53-11
 
 | Pasta, ou dono de um contrato | Cria, muda ou apaga | Quem importa ou chama |
 | --- | --- | --- |
-| `apps/server/src/harness/mcp/` | Cria `publish.ts`; muda `mcp.ts`, `mcp.test.ts` | o `MCPServer` da U5 |
-| `apps/server/src/hub/apps/public.ts` | Muda: exporta para a porta o envio e a publicação de hoje, sem mudar as duas funções | `harness/mcp/` |
-| `apps/server/src/main.ts` | Muda: passa as versões dos apps à porta | — |
+| `apps/server/src/mastra/mcp/` | Cria `publish.ts`; muda `mcp.ts`, `mcp.test.ts` | o `MCPServer` da U5 |
+| `apps/server/src/hub/apps/public.ts` | Muda: exporta para a porta o envio e a publicação de hoje, sem mudar as duas funções, que o `main.ts` entrega | `main.ts` |
+| `apps/server/src/main.ts` | Muda: passa as versões dos apps à porta, por `mastra/index.ts` | — |
 
 ### Os contratos que a unidade cria
 
