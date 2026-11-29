@@ -23,10 +23,10 @@ const SEED = `
     ('member-b', '${B}', 'person-b', 'owner', now());
   insert into projects.project(id, company_id, name, attempt_key, created_at) values
     ('project-a', '${A}', 'Encomendas', 'p-a', now()), ('project-b', '${B}', 'Vendas', 'p-b', now());
-  insert into builder.conversation(id, company_id, project_id, person_id, attempt_key, body_hash,
-    created_at) values ('${ANAS}', '${A}', 'project-a', 'person-a', 'c-a', 'h', now());`
+  insert into projects.conversation(id, company_id, project_id, person_id, agent, attempt_key,
+    created_at) values ('${ANAS}', '${A}', 'project-a', 'person-a', 'builder', 'c-a', now());`
 
-const IDS = sql`select coalesce(array_agg(id::text), '{}') as ids from builder.conversation`
+const IDS = sql`select coalesce(array_agg(id::text), '{}') as ids from projects.conversation`
 
 function refusedWith(sqlstate: string) {
   return (error: unknown) => {
@@ -47,7 +47,7 @@ test('conversas: sem filtro, a Empresa B e Diego não leem nem gravam a conversa
       return database.command(scope, (tx) => tx.execute(statement))
     }
     assert.deepEqual((await run(IDS)).rows, [{ ids: [] }])
-    await run(sql`delete from builder.conversation where id = ${ANAS}`)
+    await run(sql`delete from projects.conversation where id = ${ANAS}`)
   }
   const ana = { kind: 'COMPANY', companyId: A, personId: ANA } as const
   assert.deepEqual((await database.read(ana, (tx) => tx.execute(IDS))).rows, [{ ids: [ANAS] }])
