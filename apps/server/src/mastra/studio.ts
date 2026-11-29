@@ -1,4 +1,4 @@
-import { MastraAuthBetterAuth } from '@mastra/auth-better-auth'
+import type { MastraAuthBetterAuth } from '@mastra/auth-better-auth'
 import type { Mastra } from '@mastra/core/mastra'
 import { MastraServer } from '@mastra/fastify'
 import type { FastifyInstance } from 'fastify'
@@ -11,7 +11,13 @@ import { STUDIO_ORIGIN } from '../platform/config-studio.ts'
  * every thread is the person of the session in the company of development, whatever `resource` the
  * client sends (Mastra's routes let it choose).
  */
-export function studioAuth(auth: Identity['auth'], company: string): MastraAuthBetterAuth {
+export async function studioAuth(
+  auth: Identity['auth'],
+  company: string,
+): Promise<MastraAuthBetterAuth> {
+  // Loaded only when the Studio is on: the library drags in libsql's native binary, which the
+  // image (installed `--omit=dev --omit=optional`) does not carry.
+  const { MastraAuthBetterAuth } = await import('@mastra/auth-better-auth')
   return new MastraAuthBetterAuth({
     // @ts-expect-error: better-auth 1.7.28 types `Auth` invariantly in its options, so no configured instance matches the provider's parameter; the provider reads only `api.getSession` (`@mastra/auth-better-auth` 1.1.13).
     auth,
@@ -26,8 +32,15 @@ export function studioAuth(auth: Identity['auth'], company: string): MastraAuthB
  * not read `server.cors`, so the Studio's origin is given here; `@fastify/cors` is a development
  * dependency, loaded only when the Studio is on.
  */
-export async function mountStudio(app: FastifyInstance, deps: { mastra: Mastra }): Promise<void> {
+export async function mountStudio(
+  app: FastifyInstance,
+  deps: { mastra: Mastra; auth: Identity['auth']; company: string },
+): Promise<void> {
   const { default: cors } = await import('@fastify/cors')
+  deps.mastra.setServer({
+    ...deps.mastra.getServer(),
+    auth: await studioAuth(deps.auth, deps.company),
+  })
   await app.register(async (studio) => {
     await studio.register(cors, {
       origin: STUDIO_ORIGIN,
