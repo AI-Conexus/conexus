@@ -27,9 +27,10 @@ servidor valer o mesmo papel até a gravação. Não cruza nenhuma linha.
 estudo de pacotes): é ela que obriga o papel `hub_invitation` a ler `auth.account`; trocá-la é
 mudança de login, com cartão próprio. Os outros achados do estudo (A3 a A10, B1, B3 a B8, E1 a E4,
 E9). As admissões do operador (`admitOperator`), que já agem na mesma transação. As árvores que a
-limpeza do harness antigo (https://github.com/developmentconexus-ops/conexus/pull/1523) apagou (`agents/**` e
-`harness/{machine,routes,spec,tools,turn,prompt}`): três delas tinham o mesmo defeito e saíram com
-ela. A limpeza entrou, e nenhuma dessas pastas existe mais.
+limpeza do harness antigo (https://github.com/developmentconexus-ops/conexus/pull/1523) apaga (`agents/**` e
+`harness/{machine,routes,spec,tools,turn,prompt}`): três delas têm o mesmo defeito
+(`agents/agent-builder/routes.ts:29`, `agents/saved-agent/conversation-routes.ts:46`,
+`harness/spec/admission.ts:19`) e saem com ela. A etapa se constrói depois que essa limpeza entra.
 
 **As decisões suas nesta etapa.**
 
