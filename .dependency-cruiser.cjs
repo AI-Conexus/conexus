@@ -23,6 +23,7 @@ const DATA = `^(${SERVER}/hub/(connectors|copies|ontology|data)/|packages/connec
 const AGENTS_AND_APPS = `^(${SERVER}/harness/memory/|packages/app(-contract)?/)`
 // C56: each SDK of a provider only in its adapter.
 const ADAPTERS = require('./.dependency-cruiser-adapters.cjs')
+const DOUBLES = require('./.dependency-cruiser-doubles.cjs')
 // The connectors the kit holds: each folder of packages/connectors/src but the kernel.
 const CONNECTORS = readdirSync(join(__dirname, 'packages/connectors/src'), { withFileTypes: true })
   .filter((entry) => entry.isDirectory() && entry.name !== 'kernel')
@@ -172,6 +173,7 @@ module.exports = {
       to: { path: '(^|node_modules/)(pg|drizzle-orm/node-postgres)(/|$)' },
     },
     ...ADAPTERS,
+    ...DOUBLES,
     {
       name: 'mastra-only-in-harness-and-its-folder',
       comment:
@@ -249,16 +251,6 @@ module.exports = {
         path: '^packages/connectors/',
         pathNot: '^packages/connectors/src/(index|testing)\\.ts$',
       },
-    },
-    {
-      name: 'kit-doubles-only-in-tests',
-      comment:
-        "The kit's doubles (@conexus/connectors/testing) load in tests and the recorder, never in a production file (decision 0071, security S36).",
-      severity: 'error',
-      from: {
-        pathNot: ['(^|/)test-[^/]+\\.ts$', '\\.test\\.ts$', '^tests/', '^scripts/record'],
-      },
-      to: { path: '^packages/connectors/src/testing\\.ts$' },
     },
     {
       name: 'adapter-names-no-connector',

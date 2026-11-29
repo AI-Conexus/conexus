@@ -8,7 +8,7 @@ import { Button } from '../../ui/button.tsx'
 import { Form, FormAlert, setServerError, TextField } from '../../ui/form.tsx'
 import { undecided, useNameConfirmation } from './client-fields.tsx'
 import { useLeaveClient } from './leave-client.ts'
-import { clientQuery, sendDeletion } from './queries.ts'
+import { sendDeletion } from './queries.ts'
 
 const UNCONFIRMED = unconfirmedText('a exclusão', 'Veja a lista antes de tentar de novo.')
 const LOST =
