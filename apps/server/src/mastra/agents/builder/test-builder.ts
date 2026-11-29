@@ -59,6 +59,8 @@ export async function boot(given: HarnessModels = {}) {
     agents: { [BUILDER_ID]: built.agent },
     agentControllers: { [BUILDER_ID]: built.controller },
     storage: new InMemoryStore(),
+    // The test reporter refuses raw output; what a test needs from a log it reads from the result.
+    logger: false,
   })
   await built.controller.init()
   return built
