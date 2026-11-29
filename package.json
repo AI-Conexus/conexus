@@ -13,7 +13,7 @@
     "node": ">=24.21.0"
   },
   "scripts": {
-    "studio": "MASTRA_TELEMETRY_DISABLED=true mastra studio --server-port $HUB_PORT",
+    "studio": "MASTRA_TELEMETRY_DISABLED=true mastra studio --server-port $HUB_PORT --request-context-presets studio-presets.json",
     "verify": "npm run lint && npm run typecheck && npm run deps && npm run knip && npm run docs && npm run openapi > /dev/null && npm run suppressions && npm run test && npm run build",
     "check": "git fetch -q origin main && NODE_OPTIONS=--max-old-space-size=4096 npm run lint && npm run typecheck && npm run deps && npm run knip && npm run docs && npm run openapi > /dev/null && npm run suppressions && npm run rerun-list && npm run quality -- origin/main --fast && npm run boundaries && npm run second-card && npm run approval -- --base origin/main && npm run method-freeze -- --base origin/main --labels \"$CONEXUS_LABELS\" && npm run migrations -- --base origin/main && npm run check:workflows",
     "check:local": "node scripts/check-local.ts",
