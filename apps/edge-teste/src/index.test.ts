@@ -34,34 +34,35 @@ describe('the test door', () => {
   test('opens the Worker teste-<app> with the path and query untouched', async () => {
     const seen: string[] = []
     const { open } = doorWith({
-      'teste-tarefas': (request) => {
+      'teste-tarefas--acme': (request) => {
         seen.push(request.url)
         return new Response('app', { status: 200 })
       },
     })
 
-    const response = await open('https://tarefas--teste.conexusapp.tech/rotas/a?x=1')
+    const response = await open('https://tarefas--acme--teste.conexusapp.tech/rotas/a?x=1')
 
     assert.equal(await response.text(), 'app')
-    assert.deepEqual(seen, ['https://tarefas--teste.conexusapp.tech/rotas/a?x=1'])
+    assert.deepEqual(seen, ['https://tarefas--acme--teste.conexusapp.tech/rotas/a?x=1'])
   })
 
   test('answers 404 for an app that was never published', async () => {
     const { open } = doorWith({})
 
-    assert.equal((await open('https://nada--teste.conexusapp.tech/')).status, 404)
+    assert.equal((await open('https://nada--acme--teste.conexusapp.tech/')).status, 404)
   })
 
   test('never asks the namespace for what is not a test host', async () => {
-    const { open, asked } = doorWith({ 'teste-tarefas': () => new Response('app') })
+    const { open, asked } = doorWith({ 'teste-tarefas--acme': () => new Response('app') })
 
     for (const url of [
       'https://tarefas.conexusapp.tech/',
-      'https://x.tarefas--teste.conexusapp.tech/',
+      'https://x.tarefas--acme--teste.conexusapp.tech/',
       'https://--teste.conexusapp.tech/',
-      'https://tarefas-teste.other.tech/',
-      'https://tarefas-teste.conexusapp.tech/',
+      'https://tarefas--acme-teste.other.tech/',
+      'https://tarefas--acme-teste.conexusapp.tech/',
       'https://estoque--acme-teste.conexusapp.tech/',
+      'https://tarefas--teste.conexusapp.tech/',
     ]) {
       assert.equal((await open(url)).status, 404, url)
     }
@@ -70,11 +71,11 @@ describe('the test door', () => {
 
   test('lets any other error out instead of hiding it as a missing app', async () => {
     const { open } = doorWith({
-      'teste-tarefas': () => {
+      'teste-tarefas--acme': () => {
         throw new Error('boom')
       },
     })
 
-    await assert.rejects(open('https://tarefas--teste.conexusapp.tech/'), /boom/)
+    await assert.rejects(open('https://tarefas--acme--teste.conexusapp.tech/'), /boom/)
   })
 })

@@ -3,39 +3,60 @@ import { describe, test } from 'node:test'
 import { testAppOf, testAppOfHost } from './test-app.ts'
 
 describe('testAppOf', () => {
-  test('names the Worker and the host label of a plain app id', () => {
-    assert.deepEqual(testAppOf('tarefas'), { worker: 'teste-tarefas', label: 'tarefas--teste' })
+  test('names the Worker and the host label of a Projeto address', () => {
+    assert.deepEqual(testAppOf('tarefas--acme'), {
+      worker: 'teste-tarefas--acme',
+      label: 'tarefas--acme--teste',
+    })
   })
 
-  test('refuses an id that would reach another Worker or another host', () => {
-    for (const id of ['x/../v-abc', 'a.b', 'A', '', '-a', 'a-', 'a--b', 'a b', 'a'.repeat(57)]) {
-      assert.equal(testAppOf(id), undefined, id)
+  test('gives two companies with an app of one name two hosts', () => {
+    assert.notEqual(testAppOf('tarefas--acme')?.label, testAppOf('tarefas--beta')?.label)
+    assert.notEqual(testAppOf('tarefas--acme')?.worker, testAppOf('tarefas--beta')?.worker)
+  })
+
+  test('refuses what is not a two-part address that reaches only its own Worker', () => {
+    for (const label of [
+      'x/../v-abc--acme',
+      'a.b--acme',
+      'tarefas',
+      'tarefas--acme--previa',
+      'A--acme',
+      '',
+      '--acme',
+      'a--',
+      '-a--acme',
+      'a b--acme',
+    ]) {
+      assert.equal(testAppOf(label), undefined, label)
     }
   })
 
-  test('takes the longest id that still fits a host label', () => {
-    assert.notEqual(testAppOf('a'.repeat(56)), undefined)
+  test('takes the longest address that still fits a host label', () => {
+    const fits = testAppOf(`${'a'.repeat(50)}--acme`)
+    assert.equal(fits?.label.length, 63)
+    assert.equal(testAppOf(`${'a'.repeat(51)}--acme`), undefined)
   })
 })
 
 describe('testAppOfHost', () => {
-  test('reads the app from <app>--teste.<domain>', () => {
-    assert.deepEqual(testAppOfHost('tarefas--teste.conexusapp.tech', 'conexusapp.tech'), {
-      worker: 'teste-tarefas',
-      label: 'tarefas--teste',
+  test('reads the app from <name>--<nickname>--teste.<domain>', () => {
+    assert.deepEqual(testAppOfHost('tarefas--acme--teste.conexusapp.tech', 'conexusapp.tech'), {
+      worker: 'teste-tarefas--acme',
+      label: 'tarefas--acme--teste',
     })
   })
 
   test('refuses what is not exactly one test label under the domain', () => {
     for (const host of [
       'conexusapp.tech',
-      'tarefas.conexusapp.tech',
+      'tarefas--acme.conexusapp.tech',
+      'tarefas--teste.conexusapp.tech',
       'tarefas-teste.conexusapp.tech',
-      'x.tarefas--teste.conexusapp.tech',
-      '--teste.conexusapp.tech',
-      'empresa--teste.conexusapp.tech.evil.test',
-      'tarefas--teste.other.tech',
-      `tarefas--teste${'x'.repeat('.conexusapp.tech'.length)}`,
+      'x.tarefas--acme--teste.conexusapp.tech',
+      '--acme--teste.conexusapp.tech',
+      'tarefas--acme--teste.conexusapp.tech.evil.test',
+      'tarefas--acme--teste.other.tech',
     ]) {
       assert.equal(testAppOfHost(host, 'conexusapp.tech'), undefined, host)
     }

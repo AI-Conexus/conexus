@@ -6,6 +6,9 @@ import type { WorkspaceFilesystem, WorkspaceSandbox } from '@mastra/core/workspa
 /** Chave do RequestContext com o app da requisição. O host põe; o pacote só lê. */
 export const HARNESS_APP_ID_KEY = 'conexus-harness.appId'
 
+/** Chave com o endereço do app, `<nome>--<apelido>`, que o Hub guardou no nascimento. O host põe; o publish lê. */
+export const HARNESS_APP_LABEL_KEY = 'conexus-harness.appLabel'
+
 /** A máquina de um app: o sandbox e o disco dele. O pacote não importa nenhum provedor. */
 export type AppMachine = {
   sandbox: WorkspaceSandbox

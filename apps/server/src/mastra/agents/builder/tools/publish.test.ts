@@ -3,9 +3,11 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
+import { CompanyNickname, hostLabelOf } from '@conexus/hub-api'
 import { RequestContext } from '@mastra/core/request-context'
 import { LocalFilesystem, LocalSandbox, Workspace } from '@mastra/core/workspace'
-import { HARNESS_APP_ID_KEY } from '../types.ts'
+import { HARNESS_APP_LABEL_KEY } from '../types.ts'
+import { testAppOfHost } from '@conexus/app-contract'
 import type { SendTestApp, TestAppFile } from './publish.ts'
 import { publishTool } from './publish.ts'
 
@@ -31,13 +33,13 @@ before(async () => {
 
 after(() => rm(root, { recursive: true, force: true }))
 
-async function publish(appId: string, script: string, send: SendTestApp = async () => 'https://x') {
+async function publish(label: string, script: string, send: SendTestApp = async () => 'https://x') {
   await writeFile(
     join(root, APP_DIR, 'package.json'),
     JSON.stringify({ scripts: { build: script } }),
   )
   const requestContext = new RequestContext()
-  requestContext.set(HARNESS_APP_ID_KEY, appId)
+  requestContext.set(HARNESS_APP_LABEL_KEY, label)
   const execute = publishTool(send, APP_DIR).execute
   if (!execute) throw new Error('publish has no execute')
   return execute({}, { workspace, requestContext })
@@ -47,24 +49,39 @@ describe('publish', () => {
   test('builds the app and sends dist/ to the test host of the app', async () => {
     const sent: { worker: string; files: readonly TestAppFile[] }[] = []
 
-    const answer = await publish('tarefas', 'node build.mjs', async (app, files) => {
+    const answer = await publish('tarefas--acme', 'node build.mjs', async (app, files) => {
       sent.push({ worker: app.worker, files })
       return `https://${app.label}.conexusapp.tech/`
     })
 
-    assert.deepEqual(answer, { url: 'https://tarefas--teste.conexusapp.tech/' })
-    assert.equal(sent[0]?.worker, 'teste-tarefas')
+    assert.deepEqual(answer, { url: 'https://tarefas--acme--teste.conexusapp.tech/' })
+    assert.equal(sent[0]?.worker, 'teste-tarefas--acme')
     const byPath = Object.fromEntries((sent[0]?.files ?? []).map((file) => [file.path, file]))
     assert.deepEqual(Object.keys(byPath).sort(), ['assets/app.js', 'index.html'])
     assert.equal(byPath['index.html']?.mediaType, 'text/html')
     assert.equal(new TextDecoder().decode(byPath['assets/app.js']?.bytes), 'console.log(1)')
   })
 
+  test('links a name with accents, spaces and a long length to a host the door serves', async () => {
+    const nickname = CompanyNickname.parse('acme')
+    const label = hostLabelOf({ name: `Controle de Estoque Ação ${'x'.repeat(80)}`, nickname })
+    assert.ok(label)
+
+    const answer = await publish(label, 'node build.mjs', async (app) => {
+      return `https://${app.label}.conexusapp.tech/`
+    })
+
+    const host = new URL(answer.url).hostname
+    assert.match(host, /^controle-de-estoque-acao-x+--acme--teste\./)
+    assert.ok(host.split('.')[0]?.length <= 63)
+    assert.equal(testAppOfHost(host, 'conexusapp.tech')?.worker, `teste-${label}`)
+  })
+
   test('gives the build error back and sends nothing', async () => {
     let calls = 0
     await assert.rejects(
       publish(
-        'tarefas',
+        'tarefas--acme',
         'node -e "console.error(\'boom-no-build\'); process.exit(3)"',
         async () => {
           calls += 1
@@ -76,14 +93,14 @@ describe('publish', () => {
     assert.equal(calls, 0)
   })
 
-  test('refuses an app id that would name another Worker, before building', async () => {
+  test('refuses an address that would name another Worker, before building', async () => {
     let calls = 0
     await assert.rejects(
-      publish('x/../v-abc', 'node build.mjs', async () => {
+      publish('x/../v-abc--acme', 'node build.mjs', async () => {
         calls += 1
         return 'https://x'
       }),
-      /cannot name a test app/,
+      /address cannot name a test app/,
     )
     assert.equal(calls, 0)
   })
@@ -91,6 +108,6 @@ describe('publish', () => {
   test('refuses a build that leaves no files', async () => {
     await rm(join(root, APP_DIR, 'dist'), { recursive: true, force: true })
     const emptyDist = `node -e "require('node:fs').mkdirSync('dist', { recursive: true })"`
-    await assert.rejects(publish('tarefas', emptyDist), /no files/)
+    await assert.rejects(publish('tarefas--acme', emptyDist), /no files/)
   })
 })

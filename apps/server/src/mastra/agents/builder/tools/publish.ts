@@ -5,7 +5,7 @@ import { createTool } from '@mastra/core/tools'
 import type { WorkspaceFilesystem, WorkspaceSandbox } from '@mastra/core/workspace'
 import { z } from 'zod'
 import { APP_DIR } from '../modes/build.ts'
-import { appIdFrom } from '../sandboxes.ts'
+import { HARNESS_APP_LABEL_KEY } from '../types.ts'
 
 /** A built file by its path under `dist/`. */
 export type TestAppFile = Readonly<{ path: string; bytes: Uint8Array; mediaType: string }>
@@ -25,8 +25,8 @@ export function publishTool(send: SendTestApp, appDir: string = APP_DIR) {
     outputSchema: z.object({ url: z.string() }),
     execute: async (_input, context) => {
       const requestContext = context.requestContext ?? new RequestContext()
-      const app = testAppOf(appIdFrom(requestContext))
-      if (!app) throw new Error('This app id cannot name a test app.')
+      const app = testAppOf(String(requestContext.get(HARNESS_APP_LABEL_KEY)))
+      if (!app) throw new Error('This app address cannot name a test app.')
       const sandbox = await context.workspace?.resolveSandbox({ requestContext })
       const filesystem = await context.workspace?.resolveFilesystem({ requestContext })
       if (!sandbox || !filesystem) throw new Error('This app has no machine.')
