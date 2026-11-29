@@ -12,8 +12,11 @@ test('cada linha do library lê pelo seu error.code, com a frase e o que fazer',
   }
 })
 
+function read(row: { phrase: string; action: string }) {
+  return `${row.phrase} ${row.action}`
+}
+
 test('o 429 da biblioteca não traz código: o status diz, com a frase da tela que pediu', () => {
-  const read = (row: { phrase: string; action: string }) => `${row.phrase} ${row.action}`
   expect(sentenceOf(failureOfAuth({ status: 429 }))).toBe(read(TOO_MANY))
   expect(sentenceOf(failureOfAuth({ status: 429 }, SIGN_IN_TOO_MANY))).toBe(
     'Muitas tentativas de entrada deste endereço. Espere um minuto e tente de novo.',

@@ -101,7 +101,6 @@ function registerWrites(app: FastifyInstance, deps: Deps): void {
   const invite = createInvitationCommand(deps)
   const password = passwordCommand(deps)
   const decline = declineCommand(deps)
-  const accept = acceptCommand(deps)
   const { link } = deps.apps
 
   serve(
@@ -163,6 +162,11 @@ function registerWrites(app: FastifyInstance, deps: Deps): void {
     if (made.chosen) log.info({ companyId: params.companyId }, 'COMPANY_NICKNAME_CHOSEN')
     return answer({ company: made.company })
   })
+}
+
+function registerAcceptance(app: FastifyInstance, deps: Deps): void {
+  const accept = acceptCommand(deps)
+  const { link } = deps.apps
 
   serve(app, acceptInvitation, async ({ person, sessionToken, headers, params, body, log }) => {
     if (await link.owns(params.invitationId)) {
@@ -262,6 +266,7 @@ function registerRoles(app: FastifyInstance, deps: Deps): void {
 export function registerCompanyRoutes(app: FastifyInstance, deps: Deps): void {
   registerReads(app, deps)
   registerWrites(app, deps)
+  registerAcceptance(app, deps)
   registerManagement(app, deps)
   registerMemberships(app, deps)
   registerRoles(app, deps)
