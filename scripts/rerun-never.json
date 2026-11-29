@@ -320,40 +320,8 @@
       "name": "limite: a 11ª tentativa"
     },
     {
-      "file": "apps/server/src/hub/identity/invitation-acceptance.test.ts",
-      "name": "acceptance replay requires the current membership"
-    },
-    {
-      "file": "apps/server/src/hub/identity/invitation-acceptance.test.ts",
-      "name": "aceitar: 200 e um membro"
-    },
-    {
-      "file": "apps/server/src/hub/identity/invitation-acceptance.test.ts",
-      "name": "aceitar: com um re-convite ao mesmo tempo"
-    },
-    {
-      "file": "apps/server/src/hub/identity/invitation-journey.test.ts",
-      "name": "native invitation attempt counters"
-    },
-    {
-      "file": "apps/server/src/hub/identity/invitation-lifecycle.test.ts",
-      "name": "a late send cannot mark"
-    },
-    {
-      "file": "apps/server/src/hub/identity/invitation-lifecycle.test.ts",
-      "name": "accepted or declined never become canceled"
-    },
-    {
-      "file": "apps/server/src/hub/identity/invitation-lifecycle.test.ts",
-      "name": "binds the complete replay payload"
-    },
-    {
       "file": "apps/server/src/hub/identity/invitation-link.test.ts",
-      "name": "empty name"
-    },
-    {
-      "file": "apps/server/src/hub/identity/invitation-replay.test.ts",
-      "name": "o Hub parou entre o convite e o e-mail"
+      "name": "o link com a sessão do convidado"
     },
     {
       "file": "apps/server/src/hub/identity/invitations.test.ts",
@@ -478,6 +446,10 @@
     {
       "file": "apps/server/src/hub/identity/password-recovery.test.ts",
       "name": "sessões: trocar a senha"
+    },
+    {
+      "file": "apps/server/src/hub/identity/password-write.test.ts",
+      "name": "as escritas do convite recusam"
     },
     {
       "file": "apps/server/src/hub/identity/password-write.test.ts",
