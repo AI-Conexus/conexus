@@ -44,14 +44,14 @@ export const Route = createFileRoute('/_app/companies/$companyId_/settings/data-
   loader: async ({ context, params, deps }) => {
     const { queryClient } = context
     const { companyId } = params
-    const { may } = await readOrNotFound(queryClient.ensureQueryData(companyQuery(companyId)))
+    const { may } = await readOrNotFound(queryClient.query(companyQuery(companyId)))
     if (!may.readDataReads) throw notFound()
     const { page, ...shown } = deps
     await readOrNotFound(
       Promise.all([
-        queryClient.ensureQueryData(dataReadsQuery(companyId, shown, page)),
-        queryClient.ensureQueryData(everyMemberQuery(companyId)),
-        queryClient.ensureQueryData(connectionsQuery(companyId)),
+        queryClient.query(dataReadsQuery(companyId, shown, page)),
+        queryClient.query(everyMemberQuery(companyId)),
+        queryClient.query(connectionsQuery(companyId)),
       ]),
     )
   },

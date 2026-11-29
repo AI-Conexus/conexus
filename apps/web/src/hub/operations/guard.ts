@@ -7,6 +7,6 @@ import { companiesQuery } from '../identity/public.ts'
  * every read and write of the Central to anyone else.
  */
 export async function operatorOnly({ context }: { context: { queryClient: QueryClient } }) {
-  const companies = await context.queryClient.ensureQueryData(companiesQuery(undefined))
+  const companies = await context.queryClient.query(companiesQuery(undefined))
   if (!companies.mayOperate) throw notFound()
 }
