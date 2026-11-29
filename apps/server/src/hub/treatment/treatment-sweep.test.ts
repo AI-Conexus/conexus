@@ -46,6 +46,25 @@ test('o varredor: a tarefa parada com o objeto deixado fecha a rodada com o resu
   assert.deepEqual(reasons(on), ['STOPPED'])
 })
 
+test('o varredor não fecha pelo objeto que a AWS não respondeu: a rodada segue aberta e o varredor seguinte a fecha com o resultado', async (t) => {
+  const on = await treatmentOn(t)
+  const { run } = await open(on)
+  on.leaves(
+    run,
+    treatResult(
+      run,
+      ['tratado__sankhya_notas', 'tratado__sankhya_parceiros'].map((name) => built(name)),
+    ),
+  )
+  on.aws.silenceObjectReads(3)
+  await on.hub.treatment.sweepAll()
+  assert.deepEqual(await stateOf(on, run), { state: 'RUNNING', failure: null })
+
+  on.aws.silenceObjectReads(0)
+  await on.hub.treatment.sweepAll()
+  assert.deepEqual(await stateOf(on, run), { state: 'DONE', failure: null })
+})
+
 test('o varredor: a tarefa parada sem objeto, ou com o sucesso e a saída diferente de 0, fecha a rodada com TREAT_TASK_STOPPED', async (t) => {
   const on = await treatmentOn(t)
   const { run, arn } = await open(on)

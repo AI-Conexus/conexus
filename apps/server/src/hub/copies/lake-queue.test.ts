@@ -149,11 +149,12 @@ test('as 100 mais novas: o fim deixa as 100 rodadas mais novas da ligação, e a
   assert.equal(counts?.n, 0, 'its counts went with it')
 })
 
-test('a tarefa que morreu: a parada do ECS sem objeto fecha ERROR COPY_TASK_LOST; a tarefa parada pelo Hub fecha INTERRUPTED', async (t) => {
+test('a tarefa que morreu: a parada do ECS sem objeto fecha ERROR COPY_TASK_LOST; a tarefa que o Hub pediu para parar (stoppedBy) fecha INTERRUPTED, e a parada de fora é tarefa perdida', async (t) => {
   const on = await lakeRunOn(t)
   const died = await running(on)
   const stopped = await running(on, [PARCEIROS], 'Filial')
   on.aws.endTask(died.arn, 'EXITED')
+  await on.rows(`update copies.lake_run set stopped_by = 'a-person' where id = $1`, [stopped.run])
   assert.deepEqual(await stopTaskOf(on, stopped.arn), { kind: 'DONE', value: undefined })
 
   await on.queue.start()

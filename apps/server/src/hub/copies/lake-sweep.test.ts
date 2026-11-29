@@ -80,6 +80,31 @@ test('a varredura lê o objeto da tarefa parada: o resultado deixado fecha a rod
   assert.equal(on.lines.filter(({ message }) => message === 'COPY_RUN_SWEPT').length, 2)
 })
 
+test('a varredura não fecha pelo objeto que a AWS não respondeu: a rodada segue aberta e a varredura seguinte a fecha com o resultado', async (t) => {
+  const on = await lakeRunOn(t)
+  const done = await running(on, [NOTAS], 'Matriz')
+  leave(on, done.run, result(done.run))
+  on.aws.endTask(done.arn, 'EXITED', 0)
+
+  on.aws.silenceObjectReads(3)
+  assert.equal(
+    (await on.runs.iniciarRodada(on.at, done.connection, 'CLOCK')).kind,
+    'ALREADY_RUNNING',
+  )
+  await on.runs.idle()
+  assert.deepEqual(
+    (await roundsOf(on, done.connection)).map(({ outcome }) => outcome),
+    [null],
+    'a read AWS did not answer closed nothing',
+  )
+
+  on.aws.silenceObjectReads(0)
+  queued(await on.runs.iniciarRodada(on.at, done.connection, 'CLOCK'))
+  await on.runs.idle()
+  const [first] = await roundsOf(on, done.connection)
+  assert.deepEqual([first?.id, first?.outcome], [done.run, 'COMPLETE'])
+})
+
 test('o parâmetro que o fecho da partida deixou: a varredura do disparo seguinte o apaga', async (t) => {
   const on = await lakeRunOn(t)
   const connection = await on.copied([NOTAS])

@@ -23,7 +23,6 @@ const EcsStopped = z
       lastStatus: z.literal('STOPPED'),
       startedBy: z.uuid(),
       taskArn: TaskArn,
-      stopCode: z.string(),
       stoppedReason: z.string().optional(),
       containers: z.array(
         z.object({ name: z.string(), exitCode: z.int().optional(), reason: z.string().optional() }),
@@ -37,7 +36,6 @@ const EcsStopped = z
     )
     return {
       runId: detail.startedBy,
-      stopCode: detail.stopCode,
       exitCode: container?.exitCode ?? null,
       /** ECS's own sentence for the stop, with the container's when it gives one. */
       stoppedReason:
@@ -46,8 +44,6 @@ const EcsStopped = z
   })
 type Stop = z.infer<typeof EcsStopped>
 
-/** ECS's `stopCode` for a `StopTask`: only the Hub stops a copy's task. */
-const STOPPED_BY_THE_HUB = 'UserInitiated'
 const RECEIVE_RETRY_MS = 5_000
 
 function readEntry(body: string): Stop | null {
@@ -137,10 +133,7 @@ async function handle(held: Held, message: { handle: string; entry: Stop | null 
   const stopped = { exitCode: entry.exitCode, result: found?.value ?? null }
   if (round.kind === 'TREATMENT') await deps.treatment?.().closeStopped(companyId, run, stopped)
   else {
-    const end = stoppedEnd(
-      { ...stopped, byHub: entry.stopCode === STOPPED_BY_THE_HUB, reason: entry.stoppedReason },
-      'ECS_STOPPED',
-    )
+    const end = stoppedEnd({ ...stopped, reason: entry.stoppedReason }, 'ECS_STOPPED')
     const closed = await closeLakeRun(held.closing, companyScope(companyId), {
       ...{ run: LakeRunId.parse(run), ...end },
     })

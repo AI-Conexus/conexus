@@ -53,6 +53,7 @@ class AwsState {
   readonly tasks = new Map<string, ServedTask>()
   readonly tables = new Set<string>()
   readonly objects = new Map<string, string>()
+  readonly silent = { gets: 0 }
   readonly queue: { handle: string; body: string }[] = []
   readonly start = new CopyStart()
   creation: Creation = 'SUCCEEDS'
@@ -221,7 +222,14 @@ class AwsState {
           : 'get-table-bucket-nunca-existiu',
       )
     }
-    return objectAnswer(this.objects, method, decodeURIComponent(path.slice(1)), text, this.calls)
+    return objectAnswer(
+      this.objects,
+      method,
+      decodeURIComponent(path.slice(1)),
+      text,
+      this.calls,
+      this.silent,
+    )
   }
 
   private listTables(): WireAnswer {
@@ -290,6 +298,10 @@ export async function awsServer(t: TestContext, options: { creation?: Creation }
     tables: () => [...state.tables],
     objects: () => new Map(state.objects),
     putObject: (key: string, text: string) => state.objects.set(key, text),
+    /** The next reads of an object answer 500, as many as `reads`; 0 lets them through. */
+    silenceObjectReads: (reads: number) => {
+      state.silent.gets = reads
+    },
     /** A message in the queue that is not ECS's stop. */
     enqueue: (body: string) => state.queue.push({ handle: randomUUID(), body }),
     /** The task ends: its STOPPED event reaches the queue, as the Hub's stop or as the container's exit (`exitCode` says it). */

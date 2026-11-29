@@ -88,7 +88,7 @@ export async function sweep(deps: SweepDeps, a: Sweeping): Promise<void> {
   async function sweptStopped(reason: string, on: Where, exitCode: number | null) {
     const found = await deps.tasks.result(on, run)
     if (found.kind !== 'DONE') return
-    const stopped = { exitCode, result: found.value, byHub: false, reason: null }
+    const stopped = { exitCode, result: found.value, reason: null }
     return swept(reason, stoppedEnd(stopped, 'SWEEP'))
   }
   if (open.stale) return swept('STALE')

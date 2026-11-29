@@ -78,6 +78,7 @@ test('a máquina da rodada: a parada do ECS sem resultado grava a frase da AWS; 
   const stopped = await running(on, [PARCEIROS], 'Filial')
   on.aws.endTask(died.arn, 'EXITED')
   on.aws.endTask(stopped.arn)
+  await on.rows(`update copies.lake_run set stopped_by = 'a-person' where id = $1`, [stopped.run])
   await on.queue.start()
   await drained(on)
 

@@ -204,14 +204,15 @@ export type RunFields = Record<string, Scalar> & { companyId: CompanyId; runId: 
 /**
  * The end of a round whose task stopped: the result it left in the state bucket, unless it says
  * complete and the container did not exit 0, since the task writes it before it exits and a task
- * that did not exit cleanly is not a complete copy. With no result the task is lost, or
- * interrupted when the Hub stopped it. The result closes it as `RESULT`, the rest as `via`.
+ * that did not exit cleanly is not a complete copy. A container with no exit code counts as
+ * having exited 0: the sweep finds none for a task ECS no longer knows. With no result the task is
+ * lost, and `closeLakeRun` turns that into interrupted when the Hub asked for the stop (`stoppedBy`
+ * is the one owner of that). The result closes it as `RESULT`, the rest as `via`.
  */
 export function stoppedEnd(
   stopped: Readonly<{
     exitCode: number | null
     result: unknown
-    byHub: boolean
     reason: string | null
   }>,
   via: 'ECS_STOPPED' | 'SWEEP',
@@ -223,9 +224,7 @@ export function stoppedEnd(
   }
   const system =
     stopped.reason === null ? null : { status: null, code: null, message: stopped.reason }
-  const end: RunEnd = stopped.byHub
-    ? { kind: 'INTERRUPTED' }
-    : { kind: 'ERROR', code: 'COPY_TASK_LOST', table: null, system }
+  const end: RunEnd = { kind: 'ERROR', code: 'COPY_TASK_LOST', table: null, system }
   return { end, tables: [], cause: via, machine: null } as const
 }
 
