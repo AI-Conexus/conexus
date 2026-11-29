@@ -1,7 +1,12 @@
 import { APIError } from '@better-auth/core/error'
 import { defineErrorCodes } from '@better-auth/core/utils/error-codes'
-import type { Email } from '@conexus/hub-api'
-import { INVITATION_CODES, InvitationId, PASSWORD_LENGTH, PersonName } from '@conexus/hub-api'
+import {
+  Email,
+  INVITATION_CODES,
+  InvitationId,
+  PASSWORD_LENGTH,
+  PersonName,
+} from '@conexus/hub-api'
 import { createAuthEndpoint } from 'better-auth/api'
 import { z } from 'zod'
 import { Failure } from '../../platform/failure.ts'
@@ -20,7 +25,7 @@ export type CreatePerson = (input: {
 }) => Promise<{ cookies: string[] }>
 
 const InvitationRow = z.object({
-  email: z.string().min(1),
+  email: Email,
   status: z.string(),
   expiresAt: z.date(),
 })
@@ -50,7 +55,7 @@ export function invitationPlugin(deps: { createPerson: () => CreatePerson }) {
           if (found.status !== 'pending' || found.expiresAt < new Date()) throw closed()
           const created = await deps
             .createPerson()({
-              email: found.email as Email,
+              email: found.email,
               name: ctx.body.name,
               password: ctx.body.password,
               headers: ctx.headers ?? new Headers(),
@@ -93,7 +98,7 @@ type Adapter = {
   findOne(query: { model: string; where: { field: string; value: string }[] }): Promise<unknown>
 }
 
-async function invitationOf(adapter: Adapter, invitationId: string) {
+async function invitationOf(adapter: Adapter, invitationId: InvitationId) {
   const row = await adapter.findOne({
     model: 'invitation',
     where: [{ field: 'id', value: invitationId }],

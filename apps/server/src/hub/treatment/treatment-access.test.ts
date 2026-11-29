@@ -6,8 +6,8 @@ import { spawnHub } from '../../platform/test-hub-process.ts'
 import type { Person } from '../identity/test-hub.ts'
 import {
   BRUNO,
-  call,
   CARLA,
+  call,
   codeOf,
   createRoleOf,
   memberOn,

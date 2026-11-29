@@ -51,8 +51,12 @@ test('o convite da empresa cancela os de app', async (t) => {
   const renewed = await call(hub, ana, 'PUT', `${invitations}/${forPedidos}`, { revision: 0 })
   const canceled = await call(hub, ana, 'DELETE', `${invitations}/${forPedidos}`, { revision: 0 })
   assert.deepEqual([renewed, canceled].map(refused), Array(2).fill([404, 'NOT_FOUND']))
-  const list = () =>
-    libraryCall(hub, ana, { method: 'GET', url: `${LIST_INVITATIONS}?organizationId=${companyId}` })
+  function list() {
+    return libraryCall(hub, ana, {
+      method: 'GET',
+      url: `${LIST_INVITATIONS}?organizationId=${companyId}`,
+    })
+  }
   assert.deepEqual((await list()).json(), [])
 
   // The company's invitation for the same e-mail takes the app's invitations out (E1).

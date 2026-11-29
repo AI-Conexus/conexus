@@ -3,8 +3,8 @@ import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { createTestDatabase } from '../../platform/test-database.ts'
 import {
-  call,
   CREATE_ROLE,
+  call,
   codeOf,
   DELETE_ROLE,
   id,
@@ -116,7 +116,7 @@ test('criar um papel: o nome sai do rótulo, a base do membro entra com os conec
   assert.equal(Object(company.json()).role, 'atendente')
 })
 
-test('o papel recusado: quem não gerencia, 403; o que o kit não tem e o que não é conector, recusado pelo gancho; o nome de um fixo é tomado; Dono e Administrador não mudam; e nada muda', async (t) => {
+test('o papel recusado: quem não gerencia, 403, e nada muda', async (t) => {
   const w = await world(t)
   const before = await roles(w)
   const denied = [
@@ -141,16 +141,22 @@ test('o papel recusado: quem não gerencia, 403; o que o kit não tem e o que n�
       assert.deepEqual([response.statusCode, codeOf(response)], [403, code], url)
     }
   }
-  const refusals: [Record<string, unknown>, string][] = [
-    [{ connectors: { nenhum: ['pedidos'] } }, 'ROLE_CONNECTOR_UNKNOWN'],
-    [{ connectors: { sankhya: ['naoExiste'] } }, 'ROLE_CONNECTOR_UNKNOWN'],
-    [{ connectors: { 'mercado-livre': ['consultar'] } }, 'ROLE_CONNECTOR_UNKNOWN'],
-    [{ label: '!!!' }, 'ROLE_LABEL_INVALID'],
-    [{ label: 'x'.repeat(41) }, 'ROLE_LABEL_INVALID'],
+  assert.deepEqual(await roles(w), before)
+})
+
+test('o papel recusado: o que o kit não tem e o que não é conector, recusado pelo gancho; o nome de um fixo é tomado; Dono e Administrador não mudam; e nada muda', async (t) => {
+  const w = await world(t)
+  const before = await roles(w)
+  const refusals: [Parameters<typeof createRole>[2], string][] = [
+    [{ ...ATENDENTE, connectors: { nenhum: ['pedidos'] } }, 'ROLE_CONNECTOR_UNKNOWN'],
+    [{ ...ATENDENTE, connectors: { sankhya: ['naoExiste'] } }, 'ROLE_CONNECTOR_UNKNOWN'],
+    [{ ...ATENDENTE, connectors: { 'mercado-livre': ['consultar'] } }, 'ROLE_CONNECTOR_UNKNOWN'],
+    [{ ...ATENDENTE, label: '!!!' }, 'ROLE_LABEL_INVALID'],
+    [{ ...ATENDENTE, label: 'x'.repeat(41) }, 'ROLE_LABEL_INVALID'],
   ]
-  for (const [change, code] of refusals) {
-    const response = await createRole(w, w.ana, { ...ATENDENTE, ...change } as typeof ATENDENTE)
-    assert.deepEqual([response.statusCode, codeOf(response)], [400, code], JSON.stringify(change))
+  for (const [input, code] of refusals) {
+    const response = await createRole(w, w.ana, input)
+    assert.deepEqual([response.statusCode, codeOf(response)], [400, code], JSON.stringify(input))
   }
   for (const more of [
     { ac: ['delete'] },

@@ -1,3 +1,4 @@
+import type { InvitationId } from '@conexus/hub-api'
 import {
   acceptInvitation,
   cancelInvitation,
@@ -15,7 +16,6 @@ import {
   setCompanyNickname,
   setMemberProfile,
 } from '@conexus/hub-api'
-import type { InvitationId } from '@conexus/hub-api'
 import type { FastifyInstance } from 'fastify'
 import type { Config } from '../../platform/config.ts'
 import type { Database } from '../../platform/database.ts'

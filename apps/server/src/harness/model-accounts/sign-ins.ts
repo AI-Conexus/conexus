@@ -10,11 +10,11 @@ import type {
 } from '@conexus/hub-api'
 import { isDeviceKind, SignInId } from '@conexus/hub-api'
 import { and, eq, lte, sql } from 'drizzle-orm'
+import type { MemberProof } from '../../hub/identity/public.ts'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { Credential } from '../../platform/seal.ts'
 import { open, seal } from '../../platform/seal.ts'
-import type { MemberProof } from '../../hub/identity/public.ts'
 import type { Deps, Viewer } from './accounts.ts'
 import {
   accountView,

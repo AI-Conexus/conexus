@@ -9,8 +9,8 @@ import { z } from 'zod'
 import { createCompanyDatabase } from '../../platform/test-company-postgres.ts'
 import type { Hub, Person } from '../identity/test-hub.ts'
 import {
-  acceptInvitation,
   ANA_OWNER,
+  acceptInvitation,
   BRUNO,
   CARLA,
   call,

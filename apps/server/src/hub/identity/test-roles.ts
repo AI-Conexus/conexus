@@ -18,11 +18,11 @@ import {
   hubWithMail,
   LIST_ROLES,
   libraryCall,
-  UPDATE_ROLE,
   memberOn,
   personOn,
   plantCompany,
   TEST_ROLES,
+  UPDATE_ROLE,
 } from './test-hub.ts'
 import { NO_APPS, NO_MAIL, NO_PERSON, NO_RELEASE, SANKHYA_READS } from './test-kit.ts'
 

@@ -150,7 +150,7 @@ test('primeiro dono: convite e e-mail dizem Conexus, Dono e "primeiro dono"; ace
   )
   const davi = await passwordFrom(hub, first)
   async function accept(invitationId: string) {
-    const response = await acceptInvitation(hub, { cookie: davi } as Person, invitationId)
+    const response = await acceptInvitation(hub, { id: '', cookie: davi }, invitationId)
     assert.equal(response.statusCode, 200)
   }
   await accept(first)

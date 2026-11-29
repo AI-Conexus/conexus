@@ -47,7 +47,6 @@ const Member = z.object({ userId: z.string(), role: z.string() })
 export function memberHooks(deps: Deps) {
   // What the before step took, for the after step of the same removal to end the sessions of.
   const taken = new Map<string, readonly ProjectId[]>()
-  const keyOf = (who: Who) => `${who.companyId}:${who.personId}`
 
   async function releaseAccess(who: Who): Promise<void> {
     try {
@@ -77,10 +76,15 @@ export function memberHooks(deps: Deps) {
       .catch(() => deps.log().error(who, 'APP_SESSIONS_NOT_ENDED'))
   }
 
-  const whoOf = (data: { member: { userId: string; organizationId: string } }): Who => ({
-    companyId: CompanyId.parse(data.member.organizationId),
-    personId: PersonId.parse(data.member.userId),
-  })
+  /** The session of the request, or none; a failure to read it is a line in the log. */
+  async function sessionOf(ctx: HookContext) {
+    try {
+      return await getSessionFromCtx(ctx)
+    } catch {
+      deps.log().error({ path: ctx.path }, 'SESSION_NOT_READ')
+      return null
+    }
+  }
 
   /**
    * `leave` runs no organization hook (`crud-members.mjs:404-434`), so the Hub's `hooks.before`
@@ -89,7 +93,7 @@ export function memberHooks(deps: Deps) {
    */
   async function beforeLeave(ctx: HookContext): Promise<void> {
     const body = LeaveBody.safeParse(ctx.body)
-    const session = await getSessionFromCtx(ctx).catch(() => null)
+    const session = await sessionOf(ctx)
     if (!body.success || session === null) return
     const companyId = CompanyId.parse(body.data.organizationId)
     const members = z.array(Member).parse(
@@ -119,9 +123,9 @@ export function memberHooks(deps: Deps) {
     const changed = Changed.safeParse(ctx.context.returned)
     if (!changed.success) return
     const row = 'member' in changed.data ? changed.data.member : changed.data
-    const who = whoOf({ member: row })
+    const who = whoOf(row)
     if (ctx.path === LEAVE_PATH) await endSessions(who)
-    const actor = await getSessionFromCtx(ctx).catch(() => null)
+    const actor = await sessionOf(ctx)
     const by = ctx.path === LEAVE_PATH ? who.personId : actor?.user.id
     const line = LINES[ctx.path]
     if (line !== undefined && by !== undefined) log.info({ ...who, by, role: row.role }, line)
@@ -129,12 +133,16 @@ export function memberHooks(deps: Deps) {
 
   return {
     organizationHooks: {
-      beforeRemoveMember: async (data: Parameters<typeof whoOf>[0]) => releaseAccess(whoOf(data)),
-      afterRemoveMember: async (data: Parameters<typeof whoOf>[0]) => endSessions(whoOf(data)),
+      beforeRemoveMember: async (data: unknown) => releaseAccess(whoOf(Removal.parse(data).member)),
+      afterRemoveMember: async (data: unknown) => endSessions(whoOf(Removal.parse(data).member)),
     },
     beforeLeave,
     after,
   }
+}
+
+function keyOf(who: Who) {
+  return `${who.companyId}:${who.personId}`
 }
 
 const LINES: Record<string, string> = {
@@ -143,5 +151,10 @@ const LINES: Record<string, string> = {
   [LEAVE_PATH]: 'MEMBER_LEFT',
 }
 
-const MemberRow = z.object({ userId: z.string(), organizationId: z.string(), role: z.string() })
-const Changed = z.union([MemberRow, z.object({ member: MemberRow })])
+const MemberRow = z.object({ userId: PersonId, organizationId: CompanyId, role: z.string() })
+const Removal = z.object({ member: MemberRow })
+const Changed = z.union([MemberRow, Removal])
+
+function whoOf(row: { userId: PersonId; organizationId: CompanyId }): Who {
+  return { companyId: row.organizationId, personId: row.userId }
+}

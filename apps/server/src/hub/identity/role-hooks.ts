@@ -1,6 +1,7 @@
 import { APIError } from '@better-auth/core/error'
 import {
   COMPANY_CODES,
+  CompanyId,
   FIXED_ROLES,
   isFixedRole,
   ROLE_LABEL_MAX,
@@ -45,13 +46,13 @@ const Target = z.union([
   z.object({ roleId: z.string().min(1) }).transform((one) => ({ field: 'id', value: one.roleId })),
 ])
 const Create = z.object({
-  organizationId: z.string().optional(),
+  organizationId: CompanyId.optional(),
   permission: Permission,
   additionalFields: z.object({ label: z.string() }),
 })
 const Update = z
   .object({
-    organizationId: z.string().optional(),
+    organizationId: CompanyId.optional(),
     data: z.object({
       permission: Permission.optional(),
       roleName: z.unknown().optional(),
@@ -59,7 +60,7 @@ const Update = z
     }),
   })
   .and(Target)
-const Delete = z.object({ organizationId: z.string().optional() }).and(Target)
+const Delete = z.object({ organizationId: CompanyId.optional() }).and(Target)
 const Row = z.object({ role: z.string() })
 const Invited = z.object({ role: z.string(), expiresAt: z.date() })
 
@@ -92,10 +93,11 @@ function checked(set: RoleSet, permission: Statements, target: string | undefine
   return { ...base, ...permission }
 }
 
-async function organizationOf(ctx: HookContext, given: string | undefined) {
-  const session = await getSessionFromCtx(ctx).catch(() => null)
-  const organizationId = given ?? session?.session.activeOrganizationId
-  if (session === null || organizationId === undefined || organizationId === null) return undefined
+async function organizationOf(ctx: HookContext, given: CompanyId | undefined) {
+  const session = await getSessionFromCtx(ctx)
+  const active = session?.session.activeOrganizationId
+  const organizationId = given ?? (active == null ? undefined : CompanyId.parse(active))
+  if (session === null || organizationId === undefined) return undefined
   const member = await ctx.context.adapter.findOne({
     model: 'member',
     where: [
@@ -108,7 +110,7 @@ async function organizationOf(ctx: HookContext, given: string | undefined) {
 
 async function roleRowOf(
   ctx: HookContext,
-  organizationId: string,
+  organizationId: CompanyId,
   target: { field: string; value: string },
 ) {
   const found = await ctx.context.adapter.findOne({

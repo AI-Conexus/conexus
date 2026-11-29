@@ -1,8 +1,8 @@
 import type { Config } from '../../platform/config.ts'
 import type { Database } from '../../platform/database.ts'
 import type { SendMail } from '../../platform/mail.ts'
-import type { ProjectApps } from './project-apps.ts'
 import { silent } from '../../platform/test-database.ts'
+import type { ProjectApps } from './project-apps.ts'
 import { createIdentity } from './public.ts'
 import type { RoleKit } from './roles.ts'
 import { rolesFor } from './roles.ts'
@@ -88,16 +88,16 @@ export const NO_MAIL: SendMail = async () => {
 }
 
 /** The apps port for a test that builds the library alone and never writes an invitation. */
-export const NO_APPS = (): ProjectApps => {
+export function NO_APPS(): ProjectApps {
   throw new Error('this test uses no apps')
 }
 
 /** The conversations port for a test that builds the library alone and never takes a person out. */
-export const NO_RELEASE = (): never => {
+export function NO_RELEASE(): never {
   throw new Error('this test releases no conversations')
 }
 
 /** The person port for a test that builds the library alone and never takes an invitation's password. */
-export const NO_PERSON = (): never => {
+export function NO_PERSON(): never {
   throw new Error('this test makes no person with a password')
 }

@@ -3,7 +3,6 @@ import { ROLE_LABELS } from '@conexus/hub-api'
 import type { Config } from '../../platform/config.ts'
 import type { Database } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
-import { Failure } from '../../platform/failure.ts'
 import type { SendMail } from '../../platform/mail.ts'
 import type { MemberProof, OperatorProof } from './admission.ts'
 import { admitAppUser, admitOperator } from './admission.ts'
@@ -22,6 +21,7 @@ import { companyById } from './companies.ts'
 import { registerCompanyRoutes } from './company-routes.ts'
 import { createFirstPerson } from './first-person.ts'
 import { mailInvitation } from './invitation-mail.ts'
+import { lateBinding } from './late-binding.ts'
 import { createMayUse } from './may-use.ts'
 import { lockCompany, memberDoors } from './member-doors.ts'
 import type { PersonConversationRelease } from './member-hooks.ts'
@@ -98,27 +98,15 @@ export function createIdentity(deps: {
 }) {
   const { config, database } = deps
   const roles = rolesFor(deps.kit)
-  // Projects is made after identity; the library asks for it only when a request does.
-  let handed: ProjectApps | undefined
-  const apps = () => {
-    if (handed === undefined)
-      throw new Failure('INTERNAL_UNEXPECTED', { details: { reason: 'no apps' } })
-    return handed
+  const late = lateBinding()
+  function createPersonWithPassword(input: PersonWithPassword) {
+    return createPersonWithPasswordOn(auth)(input)
   }
-  let releasing: PersonConversationRelease | undefined
-  const releaseConversations: PersonConversationRelease = (scope) => {
-    if (releasing === undefined)
-      throw new Failure('INTERNAL_UNEXPECTED', { details: { reason: 'no release' } })
-    return releasing(scope)
-  }
-  // The invitation's password route needs the auth it is part of, which exists only after it.
-  const createPersonWithPassword = (input: PersonWithPassword) =>
-    createPersonWithPasswordOn(auth)(input)
   const auth = createAuth({
     ...deps,
     roles,
-    apps,
-    releaseConversations: () => releaseConversations,
+    apps: late.apps,
+    releaseConversations: late.releaseConversations,
     createPerson: () => createPersonWithPassword,
   })
   const libraryCommand = libraryCommandOn(auth, deps.database)
@@ -175,8 +163,7 @@ export function createIdentity(deps: {
       app: Parameters<typeof registerAuthRoute>[0],
       later: { releaseConversations: PersonConversationRelease; apps: ProjectApps },
     ) => {
-      handed = later.apps
-      releasing = later.releaseConversations
+      late.hand(later)
       registerAuthRoute(app, { auth, config: deps.config })
       registerCompanyRoutes(app, { ...deps, ...later, auth, libraryCommand, permits })
     },

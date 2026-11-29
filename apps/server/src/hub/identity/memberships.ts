@@ -12,7 +12,8 @@ import { z } from 'zod'
 import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { after, pageKey, pageOf } from '../../platform/pages.ts'
-import type { Actor, CompanyProof, MemberAction } from './admission.ts'
+import type { MemberAction } from './actions.ts'
+import type { Actor, CompanyProof } from './admission.ts'
 import {
   actorOf,
   admitCompany,

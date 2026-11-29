@@ -4,8 +4,8 @@ import { test } from 'node:test'
 import { CAPACITY } from '@conexus/hub-api'
 import type { MailHub, Person } from './test-hub.ts'
 import {
-  acceptInvitation,
   ANA_OWNER,
+  acceptInvitation,
   BRUNO,
   CANCEL_INVITATION,
   CARLA,
