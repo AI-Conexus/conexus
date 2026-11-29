@@ -32,7 +32,7 @@ import type { OAuthConnector } from './apps.ts'
 import type { ExecutorDeps, Where } from './send.ts'
 import { send, sendRead, sendUntil, unreachableAt, whereOf } from './send.ts'
 import type { Unreadable } from './wire.ts'
-import { nativeOf } from './wire.ts'
+import { keptNativeOf } from './wire.ts'
 import type { Wrote } from './wrote.ts'
 import { wroteOf } from './wrote.ts'
 
@@ -190,7 +190,7 @@ async function revoked(
   if (sent.status === 429) return unreachableAt(deps, where, sent.status, sent.body)
   return isOk(sent.status)
     ? { kind: 'REVOKED' }
-    : { kind: 'REFUSED', native: nativeOf(sent.status, sent.body) }
+    : { kind: 'REFUSED', native: keptNativeOf(sent.status, sent.body) }
 }
 
 function logEnded(
@@ -341,10 +341,10 @@ export function createExecutor(deps: ExecutorDeps): Executor {
       if ('kind' in sent) return sent
       if (sent.status === 429) return unreachableAt(deps, where, sent.status, sent.body)
       if (!isOk(sent.status))
-        return { kind: 'UNREADABLE', native: nativeOf(sent.status, sent.body) }
+        return { kind: 'UNREADABLE', native: keptNativeOf(sent.status, sent.body) }
       const account = who.answer.safeParse(sent.body)
       // A 2xx outside the schema keeps none of its body: it is the person's own profile.
-      if (!account.success) return { kind: 'UNREADABLE', native: nativeOf(sent.status, null) }
+      if (!account.success) return { kind: 'UNREADABLE', native: keptNativeOf(sent.status, null) }
       return { kind: 'OK', account: account.data }
     },
   }

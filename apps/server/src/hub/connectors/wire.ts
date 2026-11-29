@@ -61,13 +61,14 @@ export function answerOf(
   }
 }
 
-export function nativeOf(status: number, body: unknown): Native {
+/** What the provider said as the screen keeps it, the body whatever its status; the kit's `nativeOf` reads only a refusal. */
+export function keptNativeOf(status: number, body: unknown): Native {
   return { status, ...locateOf(body), body }
 }
 
 /** An answer the kit never sees: past the cap (`bytes` null, nothing kept), or a 2xx in text that is not JSON; the screen says which. */
 export function unreadable(status: number, bytes: Uint8Array | null, reading: Reading): Unreadable {
-  const native = nativeOf(status, null)
+  const native = keptNativeOf(status, null)
   if (bytes === null)
     return {
       kind: 'UNREADABLE',

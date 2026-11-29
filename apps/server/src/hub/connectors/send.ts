@@ -5,7 +5,7 @@ import { z } from 'zod'
 import type { FailureLog } from '../../platform/failure.ts'
 import { retryAfterMs } from '../../platform/retry-after.ts'
 import type { Reading, Unreadable } from './wire.ts'
-import { answerOf, bodyOf, nativeOf, unreadable } from './wire.ts'
+import { answerOf, bodyOf, keptNativeOf, unreadable } from './wire.ts'
 
 /**
  * The provider could not be reached (or answered 5xx): `native` is what it said, when it said anything.
@@ -117,7 +117,7 @@ export function unreachableAt(
   body: unknown,
 ): Unreachable {
   deps.log.info({ ...where, status }, 'CONNECTOR_UNREACHABLE')
-  return { kind: 'UNREACHABLE', native: nativeOf(status, body) }
+  return { kind: 'UNREACHABLE', native: keptNativeOf(status, body) }
 }
 
 /** Whose connection a call is about, for the log. */

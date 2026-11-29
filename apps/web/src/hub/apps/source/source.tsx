@@ -22,9 +22,9 @@ import { fileQuery, highlightQuery, sourceQuery } from './queries.ts'
 
 const route = getRouteApi('/_app/companies/$companyId/projects/$projectId')
 
-function Code(props: { path: string; text: string }) {
-  const { path, text } = props
-  const painted = useQuery(highlightQuery(path, text))
+function Code(props: { commit: string; path: string; text: string }) {
+  const { commit, path, text } = props
+  const painted = useQuery(highlightQuery(commit, path, text))
   const lines =
     painted.data ??
     text
@@ -57,7 +57,7 @@ function FileText(props: { commit: string; path: string }) {
         <FileIcon aria-hidden="true" className="size-4 shrink-0" />
         <CodeBlockTitle>{props.path}</CodeBlockTitle>
       </CodeBlockHeader>
-      <Code path={props.path} text={text.data.text} />
+      <Code commit={props.commit} path={props.path} text={text.data.text} />
     </CodeBlock>
   )
 }

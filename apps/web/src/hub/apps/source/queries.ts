@@ -18,10 +18,10 @@ export function fileQuery(input: {
   return hubQuery(readProjectFile, { params, query: { commit, path } })
 }
 
-/** A file's lines as colour tokens, `null` when it stays plain: the same text paints the same, so it is read once. */
-export function highlightQuery(path: string, text: string) {
+/** A file's lines as colour tokens, `null` when it stays plain: a commit's file never changes, so it paints once. */
+export function highlightQuery(commit: string, path: string, text: string) {
   return {
-    queryKey: ['highlight', path, text],
+    queryKey: ['highlight', commit, path],
     queryFn: () => highlighted(path, text),
     staleTime: Number.POSITIVE_INFINITY,
   }
