@@ -110,6 +110,9 @@ export const scoped = {
   invitationId: setting(SETTINGS.invitationId),
 }
 
+/** The row policy of a company's own rows: the scope's company, and no other. */
+export const COMPANY_ROW = sql`company_id = ${scoped.companyId}`
+
 export type Database = Readonly<{
   read<T>(scope: Scope, work: (tx: ReadTx) => Promise<T>): Promise<T>
   command<T>(scope: Scope, work: (tx: CommandTx) => Promise<T>): Promise<T>

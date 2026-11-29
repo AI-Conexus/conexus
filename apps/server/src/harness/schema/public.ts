@@ -1,1 +1,1 @@
-export { authored, builder, instant, OWN, OWN_COMPANY } from './tables.ts'
+export { authored, builder, instant, OWN } from './tables.ts'

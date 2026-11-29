@@ -13,11 +13,11 @@ import {
   unique,
   uuid,
 } from 'drizzle-orm/pg-core'
-import { authored, builder, instant, OWN, OWN_COMPANY } from '../harness/schema/public.ts'
+import { authored, builder, instant, OWN } from '../harness/schema/public.ts'
 import { policy } from '../hub/identity/public.ts'
 import { company, member } from '../hub/identity/public-tables.ts'
 import { project } from '../hub/projects/public-tables.ts'
-import { SCOPE_ROLES } from '../platform/database.ts'
+import { COMPANY_ROW, SCOPE_ROLES } from '../platform/database.ts'
 
 // The definitions of the nine tables of the old agents (conversations, saved agents and tools).
 // Their code left with the old harness; the tables stay until the contract migration that drops
@@ -56,7 +56,7 @@ export const tool = builder.table(
       'tool_operation_by_kind',
       sql`(${table.kind} = 'PRESET') = (${table.operation} is not null)`,
     ),
-    policy(SCOPE_ROLES.COMPANY, 'all', OWN_COMPANY),
+    policy(SCOPE_ROLES.COMPANY, 'all', COMPANY_ROW),
   ],
 )
 
@@ -85,7 +85,7 @@ export const toolVersion = builder.table(
     // The keys an agent's choice points at: the version of that tool, of that company.
     unique('tool_version_tool_id_id_key').on(table.toolId, table.id),
     unique('tool_version_company_id_id_key').on(table.companyId, table.id),
-    policy(SCOPE_ROLES.COMPANY, 'all', OWN_COMPANY),
+    policy(SCOPE_ROLES.COMPANY, 'all', COMPANY_ROW),
   ],
 )
 
@@ -133,7 +133,7 @@ export const agent = builder.table(
       foreignColumns: [agentVersion.companyId, agentVersion.agentId, agentVersion.number],
     }),
     check('agent_revision_positive', sql`${table.revision} > 0`),
-    policy(SCOPE_ROLES.COMPANY, 'all', OWN_COMPANY),
+    policy(SCOPE_ROLES.COMPANY, 'all', COMPANY_ROW),
     // The function behind the start's load reads the companies with a published agent (migration
     // e243_agents_grants); its role reads two columns and cannot log in.
     pgPolicy('agent_companies_select', { for: 'select', to: AGENT_COMPANIES, using: sql`true` }),
@@ -168,7 +168,7 @@ export const agentVersion = builder.table(
       table.number,
     ),
     check('agent_version_number_positive', sql`${table.number} > 0`),
-    policy(SCOPE_ROLES.COMPANY, 'all', OWN_COMPANY),
+    policy(SCOPE_ROLES.COMPANY, 'all', COMPANY_ROW),
   ],
 )
 
@@ -205,7 +205,7 @@ export const agentTool = builder.table(
       columns: [table.companyId, table.toolVersionId],
       foreignColumns: [toolVersion.companyId, toolVersion.id],
     }),
-    policy(SCOPE_ROLES.COMPANY, 'all', OWN_COMPANY),
+    policy(SCOPE_ROLES.COMPANY, 'all', COMPANY_ROW),
   ],
 )
 
@@ -236,7 +236,7 @@ export const agentVersionTool = builder.table(
       columns: [table.companyId, table.toolVersionId],
       foreignColumns: [toolVersion.companyId, toolVersion.id],
     }),
-    policy(SCOPE_ROLES.COMPANY, 'all', OWN_COMPANY),
+    policy(SCOPE_ROLES.COMPANY, 'all', COMPANY_ROW),
   ],
 )
 

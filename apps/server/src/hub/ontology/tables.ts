@@ -16,7 +16,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
-import { SCOPE_ROLES, scoped } from '../../platform/database.ts'
+import { COMPANY_ROW, SCOPE_ROLES } from '../../platform/database.ts'
 import { policy } from '../identity/public.ts'
 import { company } from '../identity/public-tables.ts'
 
@@ -27,7 +27,6 @@ import { company } from '../identity/public-tables.ts'
 export const ontology = pgSchema('ontology')
 
 const KEY = '^[a-z][a-z0-9_]{0,39}$'
-export const COMPANY_ROW = sql`company_id = ${scoped.companyId}`
 export const STATES = ['EXPERIMENTAL', 'ACTIVE', 'DEPRECATED'] as const
 
 function instant(name: string) {

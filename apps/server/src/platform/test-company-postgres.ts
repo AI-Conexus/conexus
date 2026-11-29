@@ -1,14 +1,9 @@
 import { createHash, randomUUID } from 'node:crypto'
+import type { Statement } from '@conexus/app-contract'
 import type { ProjectId } from '@conexus/hub-api'
 import { appLogin, appLoginPassword } from '@conexus/hub-api'
 import pg from 'pg'
-import type {
-  ReadResult,
-  SqlAnswer,
-  SqlRead,
-  SqlStatement,
-  SqlTransport,
-} from './company-postgres.ts'
+import type { ReadResult, SqlAnswer, SqlRead, SqlTransport } from './company-postgres.ts'
 import { answerOf, createCompanyPostgres, errorName } from './company-postgres.ts'
 import { readTestDatabase } from './config.ts'
 import type { AppLoginKey } from './config-apps.ts'
@@ -28,18 +23,18 @@ await loadMigrationRule()
  */
 export function pgTransport(
   url: DatabaseUrl,
-  statements: readonly SqlStatement[],
+  statements: readonly Statement[],
   signal: AbortSignal,
 ): Promise<SqlAnswer>
 export function pgTransport(
   url: DatabaseUrl,
-  statements: readonly SqlStatement[],
+  statements: readonly Statement[],
   signal: AbortSignal,
   options: Readonly<{ readOnly: true }>,
 ): Promise<Exclude<SqlAnswer, { kind: 'DONE' }> | SqlRead>
 export async function pgTransport(
   url: DatabaseUrl,
-  statements: readonly SqlStatement[],
+  statements: readonly Statement[],
   signal: AbortSignal,
   options?: Readonly<{ readOnly: true }>,
 ): Promise<SqlAnswer | SqlRead> {
@@ -82,18 +77,18 @@ export async function pgTransport(
 export function countingTransport(onCall: () => void): SqlTransport {
   function counting(
     url: DatabaseUrl,
-    statements: readonly SqlStatement[],
+    statements: readonly Statement[],
     signal: AbortSignal,
   ): Promise<SqlAnswer>
   function counting(
     url: DatabaseUrl,
-    statements: readonly SqlStatement[],
+    statements: readonly Statement[],
     signal: AbortSignal,
     options: Readonly<{ readOnly: true }>,
   ): ReturnType<typeof pgTransport>
   function counting(
     url: DatabaseUrl,
-    statements: readonly SqlStatement[],
+    statements: readonly Statement[],
     signal: AbortSignal,
     options?: Readonly<{ readOnly: true }>,
   ) {

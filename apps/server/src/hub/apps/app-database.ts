@@ -1,4 +1,4 @@
-import type { Manifest } from '@conexus/app-contract'
+import type { Manifest, Statement } from '@conexus/app-contract'
 import type {
   AppLogins,
   AppVersionFailure,
@@ -8,12 +8,7 @@ import type {
   ProjectId,
 } from '@conexus/hub-api'
 import { eq } from 'drizzle-orm'
-import type {
-  AppRead,
-  AppReadAnswer,
-  CompanyPostgres,
-  SqlStatement,
-} from '../../platform/company-postgres.ts'
+import type { AppRead, AppReadAnswer, CompanyPostgres } from '../../platform/company-postgres.ts'
 import type { Database, DatabaseUrl, Scope } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import type { NeonProjects } from '../../platform/neon.ts'
@@ -152,7 +147,7 @@ export async function askApp(
   input: {
     scope: { companyId: CompanyId; personId: PersonId }
     projectId: ProjectId
-    statements: readonly SqlStatement[]
+    statements: readonly Statement[]
     signal: AbortSignal
   },
 ): Promise<ReadAnswered> {
@@ -189,7 +184,7 @@ export async function readAppData(
   input: {
     scope: { companyId: CompanyId; personId: PersonId }
     projectId: ProjectId
-    statement: SqlStatement
+    statement: Statement
     signal: AbortSignal
   },
 ): Promise<AppRead> {

@@ -1,5 +1,6 @@
+import type { Statement } from '@conexus/app-contract'
 import type { AgentId, CompanyId, ConversationId, PersonId, ProjectId } from '@conexus/hub-api'
-import type { AppRead, SqlStatement } from '../../platform/company-postgres.ts'
+import type { AppRead } from '../../platform/company-postgres.ts'
 
 /**
  * What a read of the app's schema, by an agent or by the app itself, hands the Registry's writer:
@@ -43,7 +44,7 @@ export type AppReader = Readonly<{
 export async function recordedAppRead(
   record: RecordAppRead,
   who: AppReader,
-  statement: SqlStatement,
+  statement: Statement,
   read: () => Promise<AppRead>,
 ): Promise<AppRead> {
   const started = performance.now()
