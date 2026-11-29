@@ -77,7 +77,8 @@ adaptado. Ordem: Construtor validado no Studio; subida do `@mastra/core` do Cone
 Construtor plugado no Conexus enquanto o Assistente é validado no Studio; Assistente plugado.
 
 A etapa 1 do harness, `A1` e a etapa 2 ("Uma sala e os nomes certos") fecharam. A etapa 3, "A rede e o navegador
-sob pedido", está congelada sem o fechamento, porque o código dela vai ser apagado. Mais na
+sob pedido", foi congelada em 2026-11-28 sem o G4 (o G1, o G1b e o G2 entraram no `main`), e o cartão foi
+apagado: o texto está no histórico do `main`, no commit `f10e8a07`. A vaga fica para o `conexus-harness`. Mais na
 [trilha Agentes e Apps](steps/trilhas/agentes-e-apps.md).
 
 **Trilha Redesenho:** [`R1` a `R6`](steps/trilhas/redesenho.md).

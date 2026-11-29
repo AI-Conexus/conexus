@@ -41,7 +41,7 @@ behavior and [testing T6](testing.md) tests beside the owner.
 - **W5.** `ui/`, `platform/` and `brand/` **must not** import a subject or a route; `ui/` **may**
   import `platform/`. [dependency-cruiser]
 - **W6.** `routes/` **must** reach a subject only through its `public.ts`. [dependency-cruiser]
-- **W7.** `@mastra/*` **must** be imported only inside `harness/`; only `harness/room/` **may**
+- **W7.** `@mastra/*` **must** be imported only inside `harness/`; only `harness/` **may**
   import Mastra's client, with the `fetch` of `platform/hub.ts`. [dependency-cruiser, review]
 - **W8.** A screen **must** read route parameters and data through `getRouteApi`, never by importing
   the route. A piece drawn above the route that owns the parameter, such as the Workbench drawn by
