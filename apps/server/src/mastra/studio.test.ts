@@ -7,7 +7,7 @@ import { hashPassword } from 'better-auth/crypto'
 import Fastify from 'fastify'
 import type { Hub } from '../hub/identity/test-hub.ts'
 import { ANA_ACCOUNT, hubWithLog, PASSWORD, SESSIONS, signedIn } from '../hub/identity/test-hub.ts'
-import { mountStudio, studioAuth } from './studio.ts'
+import { mountStudio, studioAuth } from './index.ts'
 
 async function studioHub(t: Parameters<typeof hubWithLog>[0]): Promise<Hub> {
   const hub = await hubWithLog(t, (config) => ({ ...config, studio: { company: 'dev' } }))
@@ -39,6 +39,13 @@ test('estúdio: sem o cookie do Hub as rotas do Mastra dão 401; com ele, 200 e 
     headers: { cookie },
   })
   assert.equal(controllers.statusCode, 200)
+})
+
+test('estúdio: com a configuração de produção nenhuma rota do Mastra existe', async (t) => {
+  const hub = await hubWithLog(t)
+  for (const url of ['/api/agents', '/api/agent-controller', '/api/auth/capabilities']) {
+    assert.equal((await hub.app.inject({ method: 'GET', url })).statusCode, 404, url)
+  }
 })
 
 test('estúdio: o login do estúdio não oferece cadastro', async (t) => {

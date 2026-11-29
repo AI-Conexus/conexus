@@ -17,7 +17,7 @@ export { conversationThreads } from './conversation-threads.ts'
 export { HubLogger } from './logger.ts'
 export { AUTO, FOLLOW, hubModels } from './models.ts'
 export { createMastraStorage, RETENTION_DAYS } from './storage.ts'
-export { mountStudio, STUDIO_ORIGIN, studioAuth } from './studio.ts'
+export { mountStudio, studioAuth } from './studio.ts'
 export { COPY_WORKFLOW, RETENTION_WORKFLOW, retentionOf, storageOf } from './workflows/retention.ts'
 
 /** The messages of a step the trace keeps whole. */

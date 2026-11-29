@@ -5,7 +5,7 @@ import type { FastifyInstance } from 'fastify'
 import type { Identity } from '../hub/identity/public.ts'
 
 /** Where `npm run studio` serves the Studio: the CLI's own default. */
-export const STUDIO_ORIGIN = 'http://localhost:3000'
+const STUDIO_ORIGIN = 'http://localhost:3000'
 
 /**
  * The Studio's login: the Hub's own Better Auth, so the cookie of the Hub is the Studio's. Sign-up

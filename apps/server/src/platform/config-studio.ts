@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isLocalOrigin } from './config-origin.ts'
 import { Failure } from './failure.ts'
 
 /**
@@ -17,12 +18,6 @@ export type StudioConfig = Readonly<{ company: string }>
 
 function refused(variables: string, reason: string): Failure {
   return new Failure('CONFIG_INVALID', { details: { variables, reason } })
-}
-
-/** The address of a Hub run on this machine: plain http, to `localhost` only. */
-export function isLocalOrigin(origin: string): boolean {
-  const url = URL.parse(origin)
-  return url?.protocol === 'http:' && url.hostname === 'localhost'
 }
 
 /**
