@@ -72,11 +72,12 @@ export function createProjects(deps: {
   releaseConversations: ProjectConversationRelease
   publishedRolesOf: PublishedRolesOf
   endAppSessions: AppSessionsEnd
+  publicOrigin: string
 }) {
   const store = createProjectStore(deps)
   return Object.freeze({
     routes: (app: FastifyInstance) => registerProjectRoutes(app, store, deps),
-    /** What an app's invitation reaches Projects through, handed to identity's routes (step 18). */
+    /** What a member's removal and a company invitation reach Projects through, handed to identity's routes (step 18). */
     appInvitations: projectAppsOf(deps),
     /** One pass at start: each company's Neon project takes its `<nickname>-<companyId>` (0048). */
     nameDatabases: () => nameDatabases(deps),

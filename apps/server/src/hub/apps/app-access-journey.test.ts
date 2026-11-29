@@ -76,9 +76,8 @@ async function appCompany(t: TestContext) {
     const invited = await invite(email, role, id)
     assert.equal(invited.statusCode, 201, invited.body)
     const invitationId = String(Object(invited.json()).invitation.id)
-    const accepted = await call(hub, person, 'PUT', `/api/invitations/${invitationId}/acceptance`, {
-      revision: 0,
-    })
+    const url = `/api/app-invitations/${invitationId}/acceptance`
+    const accepted = await call(hub, person, 'PUT', url, { revision: 0 })
     assert.equal(accepted.statusCode, 200, accepted.body)
     return invitationId
   }
@@ -238,7 +237,7 @@ test('empresa marcada e Projeto apagado', async (t) => {
   await hub.test.asOwner(`update auth.company set deleting_since = null where id = $1`, [companyId])
   assert.equal((await check(hub, PEDIDOS, session)).statusCode, 200)
 
-  // A pending invitation to a Projeto marked, and to one deleted, is closed to accept.
+  // A pending invitation to a Projeto marked, and to one deleted, gives nothing to accept.
   const toEstoque = await c.invite(EDU.email, 'vendedor', estoqueId)
   const toPedidos = await c.invite(DAVI.email, 'gerente')
   await hub.test.asOwner(`update projects.project set deleting_since = now() where id = $1`, [
@@ -249,16 +248,15 @@ test('empresa marcada e Projeto apagado', async (t) => {
   assert.deepEqual(await hub.test.asOwner(`select count(*)::int as n from projects.app_access`), [
     { n: 0 },
   ])
+  // The Projeto deleted takes its invitations with it; the one marked still answers closed.
   const accepted = [
-    [edu, toEstoque],
-    [davi, toPedidos],
+    [edu, toEstoque, [422, 'INVITATION_CLOSED']],
+    [davi, toPedidos, [404, 'NOT_FOUND']],
   ] as const
-  for (const [person, invited] of accepted) {
+  for (const [person, invited, answer] of accepted) {
     const id = String(Object(invited.json()).invitation.id)
-    const closed = await call(hub, person, 'PUT', `/api/invitations/${id}/acceptance`, {
-      revision: 0,
-    })
-    assert.deepEqual(refused(closed), [422, 'INVITATION_CLOSED'])
+    const url = `/api/app-invitations/${id}/acceptance`
+    assert.deepEqual(refused(await call(hub, person, 'PUT', url, { revision: 0 })), answer)
   }
   const apps = await call(hub, carla, 'GET', '/api/apps')
   assert.deepEqual(Object(apps.json()).apps, [])

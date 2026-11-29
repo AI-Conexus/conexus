@@ -54,7 +54,7 @@ test('dar acesso: quem pode, e as recusas', async (t) => {
   assert.deepEqual(invitation, { email: CARLA.email, role: 'vendedor' })
   assert.equal(mail.sent.length, 1)
   assert.equal(mail.sent[0]?.to, CARLA.email)
-  assert.ok(mail.sent[0]?.text.includes(`https://hub.example.test/invitations/${id}`))
+  assert.ok(mail.sent[0]?.text.includes(`https://hub.example.test/app-invitations/${id}`))
   assert.match(String(mail.sent[0]?.text), /ninguém usa o app sem a sua resposta/)
   assert.equal((await invite(admin, EDU.email, 'gerente')).statusCode, 201)
 
@@ -258,7 +258,7 @@ test('a lista da empresa e o tirar de todos', async (t) => {
   assert.deepEqual(refused(await checkSession(hub, PEDIDOS, session)), [401, 'APP_SESSION_INVALID'])
   const link = await hub.app.inject({
     method: 'GET',
-    url: `/api/invitations/${pendingId}`,
+    url: `/api/app-invitations/${pendingId}`,
     headers: { cookie: carla.cookie },
   })
   assert.equal(Object(link.json()).invitation.kind, 'CLOSED')

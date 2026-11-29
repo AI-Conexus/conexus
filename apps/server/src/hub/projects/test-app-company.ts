@@ -55,9 +55,8 @@ export async function appCompany(t: TestContext) {
     return post(hub, by, `${at}/invitations`, { email, role }, key)
   }
   async function accept(person: Person, invitationId: string) {
-    const accepted = await call(hub, person, 'PUT', `/api/invitations/${invitationId}/acceptance`, {
-      revision: 0,
-    })
+    const url = `/api/app-invitations/${invitationId}/acceptance`
+    const accepted = await call(hub, person, 'PUT', url, { revision: 0 })
     assert.equal(accepted.statusCode, 200, accepted.body)
   }
   /** The person is invited to the Projeto by Ana and accepts. */

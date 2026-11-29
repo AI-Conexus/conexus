@@ -1,4 +1,4 @@
-import type { AppEntry, Person, PersonId } from '@conexus/hub-api'
+import type { Person, PersonId } from '@conexus/hub-api'
 import {
   CompanyId,
   InvitationId,
@@ -12,22 +12,12 @@ import type { Database, ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { after, pageKey, pageOf } from '../../platform/pages.ts'
 import { admitCompany, INSTALLATION_ADMINISTRATOR } from './admission.ts'
-import type { ProjectApps } from './app-invitations.ts'
 import { storedAddress } from './auth.ts'
-import {
-  CompanyPendingRow,
-  LIVE,
-  OF_COMPANY,
-  PendingRow,
-  pending,
-  pendingOf,
-  Status,
-} from './invitations.ts'
+import { LIVE, PendingRow, pending, pendingOf, Status } from './invitations.ts'
 import { CONEXUS } from './messages.ts'
 import { account, company, invitation, member, user } from './tables.ts'
 
-// "Convites pendentes" lists the company's own invitations; an app's shows in its Projeto's list.
-const ListedRow = CompanyPendingRow.extend({ live: z.boolean() })
+const ListedRow = PendingRow.extend({ live: z.boolean() })
 const ReceivedRow = PendingRow.and(
   z.object({
     live: z.boolean(),
@@ -57,7 +47,6 @@ export function readInvitations(
         and(
           eq(invitation.organizationId, admitted.companyId),
           eq(invitation.status, 'pending'),
-          OF_COMPANY,
           after(sql`(${invitation.createdAt}, ${invitation.id})`, key, (id) =>
             tx
               .select({ createdAt: invitation.createdAt, id: invitation.id })
@@ -95,8 +84,6 @@ export function stateOf(status: z.infer<typeof Status>, live: boolean) {
 }
 
 type Received = z.infer<typeof ReceivedRow>
-/** What the invitation gives: the company, or one of its apps, `gone` once its Projeto is. */
-type Given = { joined: boolean; app: AppEntry | null; gone: boolean }
 
 async function receivedRow(tx: ReadTx, person: Person | undefined, invitationId: InvitationId) {
   const [found] = await tx
@@ -128,34 +115,16 @@ async function receivedRow(tx: ReadTx, person: Person | undefined, invitationId:
   return row
 }
 
-/** An app's invitation reads its Projeto, and whether the person uses the app, from Projects (C4). */
-async function givenOf(
-  apps: ProjectApps,
-  tx: ReadTx,
-  input: { row: Received; person: Person | undefined },
-): Promise<Given> {
-  const { row, person } = input
-  if (row.kind === 'COMPANY') return { joined: row.joined, app: null, gone: false }
-  const ids = { companyId: row.companyId, projectId: row.projectId }
-  const joined = person !== undefined && (await apps.uses(tx, { ...ids, personId: person.id }))
-  const opened = await apps.appOf(tx, ids)
-  if (opened === undefined) return { joined, app: null, gone: true }
-  return { joined, app: { ...opened, companyName: row.companyName }, gone: false }
-}
-
-function viewOf(row: Received, person: Person | undefined, given: Given) {
+function viewOf(row: Received, person: Person | undefined) {
   const targetCompany = { id: row.companyId, name: row.companyName }
-  if (row.status === 'accepted' && person !== undefined && given.joined) {
-    return InvitationView.parse({ kind: 'JOINED', company: targetCompany, app: given.app })
+  if (row.status === 'accepted' && person !== undefined && row.joined) {
+    return InvitationView.parse({ kind: 'JOINED', company: targetCompany })
   }
   const state = row.superseded ? 'EXPIRED' : stateOf(row.status, row.live)
   if (state !== 'PENDING') return InvitationView.parse({ kind: 'CLOSED', state })
-  // The Projeto deleted or marked since the invitation: it gives nothing now (D17).
-  if (given.gone) return InvitationView.parse({ kind: 'CLOSED', state: 'CANCELED' })
   const details = {
     company: targetCompany,
-    role: row.kind === 'COMPANY' ? row.role : null,
-    app: given.app === null ? null : { projectName: given.app.projectName },
+    role: row.role,
     // The Operations Central invites as Conexus, where no one is a member yet and after (steps 4.2, 6).
     inviterName: row.inviterIsOperator ? CONEXUS : row.inviterName,
     firstOwner: row.firstOwner,
@@ -170,21 +139,18 @@ function viewOf(row: Received, person: Person | undefined, given: Given) {
   })
 }
 
-/**
- * The invitation its link names, as the person who opens it reads it: into the company, or to use
- * one of its apps, whose Projeto Projects reads (code C4).
- */
+/** The invitation its link names, as the person who opens it reads it. */
 export function readReceived(
-  deps: { database: Database; apps: ProjectApps },
+  database: Database,
   person: Person | undefined,
   invitationId: InvitationId,
 ) {
   const scope = { kind: 'INVITATION', invitationId, personId: person?.id ?? null } as const
-  return deps.database.read(scope, async (tx) => {
+  return database.read(scope, async (tx) => {
     const row = await receivedRow(tx, person, invitationId)
     if (person !== undefined && row.email !== storedAddress(person.email)) {
       return InvitationView.parse({ kind: 'OTHER', signedInAs: person.email })
     }
-    return viewOf(row, person, await givenOf(deps.apps, tx, { row, person }))
+    return viewOf(row, person)
   })
 }

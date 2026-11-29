@@ -118,6 +118,7 @@ ALTER VIEW ontology.source OWNER TO test_owner;
 ALTER TABLE operations.client OWNER TO test_owner;
 -- Step 18 (D11, founder 2026-10-28, "aPROVO PAGINA"): who uses an app and the Projects of one person.
 ALTER TABLE projects.app_access OWNER TO test_owner;
+ALTER TABLE projects.app_invitation OWNER TO test_owner;
 ALTER TABLE projects.company_database OWNER TO test_owner;
 ALTER TABLE projects.conversation OWNER TO test_owner;
 ALTER TABLE projects.project OWNER TO test_owner;
@@ -492,6 +493,8 @@ GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE projects.app_access TO hub_company;
 GRANT SELECT,INSERT ON TABLE projects.app_access TO hub_invitation;
 GRANT SELECT(project_id) ON TABLE projects.app_access TO hub_app_people;
 GRANT SELECT(person_id) ON TABLE projects.app_access TO hub_app_people;
+GRANT SELECT,INSERT,UPDATE ON TABLE projects.app_invitation TO hub_company;
+GRANT SELECT,UPDATE ON TABLE projects.app_invitation TO hub_invitation;
 -- Step 7, founder 2026-10-17 ("A"): a company's routes read, create and delete Projects, and read,
 -- create and mark ready the company's database; the Central, deleting a company, reads and deletes
 -- both of that company's.

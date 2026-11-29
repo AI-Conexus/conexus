@@ -6,8 +6,6 @@ import type { FailureLog } from '../../platform/failure.ts'
 import type { SendMail } from '../../platform/mail.ts'
 import type { MemberProof, OperatorProof } from './admission.ts'
 import { admitAppUser, admitOperator, allows } from './admission.ts'
-import type { ProjectApps } from './app-invitations.ts'
-import { cancelAppInvitationsOf, openAppInvitations } from './app-invitations.ts'
 import { createAuth, libraryCommandOn } from './auth.ts'
 import {
   companyNameOf,
@@ -19,6 +17,7 @@ import {
   renameCompanyOn,
 } from './clients.ts'
 import { registerCompanyRoutes } from './company-routes.ts'
+import { companyById } from './companies.ts'
 import { createFirstPerson } from './first-person.ts'
 import { mailInvitation } from './invitation-mail.ts'
 import { createMayUse } from './may-use.ts'
@@ -27,14 +26,28 @@ import { memberProfileOf } from './member-profile.ts'
 import type { PersonConversationRelease } from './memberships.ts'
 import { companyMembersOf, holdMember, membersAllowed, peopleNamed } from './memberships.ts'
 import { companyNicknameOf } from './nickname.ts'
+import { checkPassword } from './password-check.ts'
 import { createPasswordRecovery } from './password-recovery.ts'
+import { createPersonWithPasswordOn } from './person-with-password.ts'
 import { companyRoleRows, roleMembers } from './role-rows.ts'
 import type { RoleKit } from './roles.ts'
 import { rolesFor } from './roles.ts'
-import { connectionLinkCounter, registerIdentityRoutes } from './routes.ts'
-import { addressOf, createSessionReader, liveHubSession, personNameOf } from './session.ts'
+import {
+  connectionLinkCounter,
+  invitationAttemptCounter,
+  registerIdentityRoutes,
+} from './routes.ts'
+import type { ProjectApps } from './project-apps.ts'
+import {
+  addressOf,
+  createSessionReader,
+  holdSession,
+  liveHubSession,
+  personIdOfAddress,
+  personNameOf,
+} from './session.ts'
 
-export type { ProjectApps } from './app-invitations.ts'
+export type { ProjectApps } from './project-apps.ts'
 // The library's own configuration, for its tests: nothing routes to its sign-up, so only a direct
 // call can prove the sign-up stays closed (criterion 18).
 export { createAuth } from './auth.ts'
@@ -45,6 +58,9 @@ export { passwordLinkText } from './messages.ts'
 // The row policies' pieces, for the Central's own table and the Hub session's table, and a
 // person's name, for the version that person sent, or a member's, for the request they decided.
 // The tables themselves leave by `public-tables.ts`, for the foreign keys (code C8).
+export { invitationExpiry } from './auth.ts'
+export { deliveredOrRefused } from './invitation-mail.ts'
+export { INVITATION_PACE } from './invitations.ts'
 export { policy } from './policies.ts'
 export type { RoleKit } from './roles.ts'
 export { ADMINISTRATOR, memberNameColumn, personNameColumn } from './tables.ts'
@@ -116,9 +132,8 @@ export function createIdentity(deps: {
       admitAppUser,
       companyMembersOf,
       peopleNamed,
-      openAppInvitations,
       addressOf,
-      cancelAppInvitations: cancelAppInvitationsOf(auth),
+      personIdOfAddress,
       admitOperator,
       registerCompany: registerCompanyOn(auth, roles),
       renameCompany: renameCompanyOn(auth),
@@ -132,6 +147,14 @@ export function createIdentity(deps: {
       personNameOf,
       memberProfileOf,
       mailOwnerInvitation: ownerMailer(deps),
+      // What the invitation to an app, which Projects owns, asks of identity: the person made with
+      // their password, the e-mail, the counted attempts, the company's name and a held session.
+      createPersonWithPassword: createPersonWithPasswordOn(auth),
+      mailInvitation: (input: Parameters<typeof mailInvitation>[1]) => mailInvitation(deps, input),
+      countInvitationAttempt: invitationAttemptCounter({ auth, config }),
+      checkPassword,
+      companyOf: companyById,
+      holdSession,
       countConnectionLinkAttempt: connectionLinkCounter({ auth, config }),
     }),
     // The Builder's release and the Projetos' apps come with the routes: identity exists before

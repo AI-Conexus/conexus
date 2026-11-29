@@ -18,6 +18,8 @@ import { answer, serve } from '../../platform/http.ts'
 import type { Auth } from './auth.ts'
 import {
   CONNECTION_LINK_PATH,
+  INVITATION_DECLINATION_PATH,
+  INVITATION_PASSWORD_PATH,
   inLibrary,
   PASSWORD_RECOVERY_PATH,
   RESET_PASSWORD_PATH,
@@ -69,6 +71,17 @@ export function connectionLinkCounter(deps: { auth: Auth; config: Config }) {
     countAttempt(deps, {
       ...input,
       path: CONNECTION_LINK_PATH,
+      exceeded: 'SIGN_IN_ATTEMPTS_EXCEEDED',
+    })
+}
+
+/** The port an invitation's password and declination count through: past the limit, 429 (S29). */
+export function invitationAttemptCounter(deps: { auth: Auth; config: Config }) {
+  return (input: { headers: Headers; log: FailureLog; step: 'PASSWORD' | 'DECLINATION' }) =>
+    countAttempt(deps, {
+      headers: input.headers,
+      log: input.log,
+      path: input.step === 'PASSWORD' ? INVITATION_PASSWORD_PATH : INVITATION_DECLINATION_PATH,
       exceeded: 'SIGN_IN_ATTEMPTS_EXCEEDED',
     })
 }

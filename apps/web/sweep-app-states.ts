@@ -1,4 +1,4 @@
-import { getCompany, getInvitation, listAppAccess, listMyApps } from '@conexus/hub-api'
+import { getAppInvitation, getCompany, listAppAccess, listMyApps } from '@conexus/hub-api'
 import type { Page } from 'playwright-core'
 import { failure, ok } from './layout-harness.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
@@ -140,14 +140,17 @@ export const APP_STATES: State[] = [
   },
   {
     name: 'convite de um app',
-    path: `/invitations/${INVITATION}`,
+    path: `/app-invitations/${INVITATION}`,
     replies: {
       ...SIGNED_OUT,
-      [`GET /api/invitations/${INVITATION}`]: ok(getInvitation, {
+      [`GET /api/app-invitations/${INVITATION}`]: ok(getAppInvitation, {
         invitation: {
           kind: 'NEW',
           email: LONG_EMAIL,
-          ...INVITATION_DETAILS,
+          company: INVITATION_DETAILS.company,
+          inviterName: INVITATION_DETAILS.inviterName,
+          revision: INVITATION_DETAILS.revision,
+          expiresAt: INVITATION_DETAILS.expiresAt,
           app: { projectName: LONG_NAME },
         },
       }),

@@ -1,8 +1,8 @@
 import { RoleName } from '@conexus/app-contract'
 import { z } from 'zod'
 import { AppEntry } from './address.ts'
-import { CompanyId, InvitationId, Next, Page } from './companies.ts'
-import { Email, PersonId } from './identity.ts'
+import { Company, CompanyId, InvitationId, Next, Page, PersonName, Revision } from './companies.ts'
+import { Email, Password, PersonId } from './identity.ts'
 import { ProjectId } from './library-ids.ts'
 import { defineOperation } from './operation.ts'
 
@@ -182,4 +182,101 @@ export const listMyApps = defineOperation({
   input: {},
   success: { status: 200, body: z.object({ apps: z.array(AppEntry) }) },
   failures: ['SESSION_REQUIRED', 'DATABASE_UNAVAILABLE'],
+})
+
+const OfAppInvitation = z.object({ invitationId: InvitationId })
+
+const AppOpenInvitation = z.object({
+  company: Company,
+  app: z.object({ projectName: z.string().min(1) }),
+  inviterName: z.string().min(1),
+  expiresAt: z.iso.datetime(),
+  revision: z.number().int().nonnegative(),
+})
+
+/** What the link of an invitation to an app shows its reader, who need not be signed in. */
+export const AppInvitationView = z.discriminatedUnion('kind', [
+  AppOpenInvitation.extend({ kind: z.literal('NEW'), email: Email }),
+  AppOpenInvitation.extend({ kind: z.literal('HAS_PASSWORD'), email: Email }),
+  AppOpenInvitation.extend({ kind: z.literal('INVITED') }),
+  z.object({ kind: z.literal('OTHER'), signedInAs: Email }),
+  z.object({
+    kind: z.literal('CLOSED'),
+    state: z.enum(['EXPIRED', 'ACCEPTED', 'DECLINED', 'CANCELED']),
+  }),
+  z.object({ kind: z.literal('JOINED'), company: Company, app: AppEntry }),
+])
+export type AppInvitationView = z.infer<typeof AppInvitationView>
+
+export const getAppInvitation = defineOperation({
+  id: 'getAppInvitation',
+  summary: 'Reads the invitation to an app admitted by its secret link and the optional session.',
+  access: 'public',
+  method: 'GET',
+  path: '/api/app-invitations/{invitationId}',
+  bodyLimit: 1024,
+  input: { params: OfAppInvitation },
+  success: { status: 200, body: z.object({ invitation: AppInvitationView }) },
+  failures: ['NOT_FOUND', 'DATABASE_UNAVAILABLE'],
+})
+
+export const createAppInvitationPassword = defineOperation({
+  id: 'createAppInvitationPassword',
+  summary: 'Creates the password and session of a person invited to an app who has no account.',
+  access: 'entry',
+  method: 'PUT',
+  path: '/api/app-invitations/{invitationId}/password',
+  bodyLimit: 4096,
+  input: {
+    params: OfAppInvitation,
+    body: Revision.extend({ name: PersonName, password: Password }),
+  },
+  success: { status: 204 },
+  failures: [
+    'NOT_FOUND',
+    'INVITATION_PASSWORD_EXISTS',
+    'INVITATION_STALE',
+    'INVITATION_CLOSED',
+    'PASSWORD_COMPROMISED',
+    'PASSWORD_CHECK_UNAVAILABLE',
+    'SIGN_IN_ATTEMPTS_EXCEEDED',
+    'DATABASE_UNAVAILABLE',
+  ],
+})
+
+export const declineAppInvitation = defineOperation({
+  id: 'declineAppInvitation',
+  summary: 'Declines an invitation to an app by its link without requiring an account.',
+  access: 'entry',
+  method: 'PUT',
+  path: '/api/app-invitations/{invitationId}/declination',
+  bodyLimit: 1024,
+  input: { params: OfAppInvitation, body: Revision },
+  success: { status: 204 },
+  failures: [
+    'NOT_FOUND',
+    'INVITATION_STALE',
+    'INVITATION_CLOSED',
+    'SIGN_IN_ATTEMPTS_EXCEEDED',
+    'DATABASE_UNAVAILABLE',
+  ],
+})
+
+export const acceptAppInvitation = defineOperation({
+  id: 'acceptAppInvitation',
+  summary:
+    'Accepts an invitation to an app sent to the signed-in person’s e-mail, with no place in the company.',
+  access: 'session',
+  method: 'PUT',
+  path: '/api/app-invitations/{invitationId}/acceptance',
+  bodyLimit: 1024,
+  input: { params: OfAppInvitation, body: Revision },
+  success: { status: 200, body: z.object({ company: Company, app: AppEntry }) },
+  failures: [
+    'NOT_FOUND',
+    'INVITATION_CLOSED',
+    'INVITATION_STALE',
+    'SESSION_REQUIRED',
+    'DATABASE_UNAVAILABLE',
+  ],
 })

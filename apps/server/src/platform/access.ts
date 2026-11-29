@@ -26,7 +26,7 @@ type SignedIn = { person: Person; sessionToken: string }
 // Written once per request by the onRequest hook below, before any handler runs.
 const signedIn = new WeakMap<FastifyRequest, SignedIn>()
 
-const INVITATION_ACCESS = /^\/api\/invitations\/[^/]+(?:\/(?:password|declination))?$/
+const INVITATION_ACCESS = /^\/api\/(?:app-)?invitations\/[^/]+(?:\/(?:password|declination))?$/
 
 /** The session read for a route that may go without one: an invitation's, or the handoff. */
 export function optionalSessionOf(request: FastifyRequest): SignedIn | undefined {

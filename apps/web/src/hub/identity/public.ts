@@ -4,7 +4,7 @@ export { CompanyGeneral } from './company-general.tsx'
 export { CompanySwitcher } from './company-switcher.tsx'
 export { companyEntry, enterHouse, enterWelcome, lastCompanyOf } from './enter-company.ts'
 export { ForgotPasswordForm } from './forgot-password-form.tsx'
-export { InvitationEntry, InvitationNotFound } from './invitation.tsx'
+export { AppInvitationEntry, InvitationEntry, InvitationNotFound } from './invitation.tsx'
 export { InviteFields } from './invite-fields.tsx'
 export { ActionDialog, isGone } from './member-actions.tsx'
 export { MyProfile } from './member-profile.tsx'
@@ -21,6 +21,7 @@ export {
   invitationsQuery,
   membersQuery,
   myAppsQuery,
+  receivedAppInvitationQuery,
   receivedInvitationQuery,
   rolesQuery,
   sessionQuery,

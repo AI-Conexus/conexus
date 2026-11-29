@@ -1,11 +1,10 @@
-import type { AppEntry, InvitationId } from '@conexus/hub-api'
-import { CompanyId, Email, Person, ProjectId } from '@conexus/hub-api'
+import type { InvitationId } from '@conexus/hub-api'
+import { CompanyId, Email, Person } from '@conexus/hub-api'
 import { and, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CommandTx } from '../../platform/database.ts'
 import { transactionLock } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
-import type { ProjectApps } from './app-invitations.ts'
 import type { Auth, LibraryCommand } from './auth.ts'
 import {
   forgetLinks,
@@ -18,14 +17,10 @@ import {
 import { companyById } from './companies.ts'
 import { LIVE, PendingRow, pending, Status } from './invitations.ts'
 import { lockCompany } from './member-doors.ts'
-import { invitation, member, session } from './tables.ts'
+import { holdSession } from './session.ts'
+import { invitation, member } from './tables.ts'
 
 const InvitationTarget = z.object({ email: Email, companyId: CompanyId })
-// The acceptance also reads what the invitation gives: the company, or a Projeto's app and its role.
-const AcceptedTarget = InvitationTarget.extend({
-  projectId: ProjectId.nullable(),
-  appRole: z.string().nullable(),
-})
 const ActionRow = PendingRow.and(z.object({ status: Status, live: z.boolean() }))
 const JoinedRow = z.object({
   status: Status,
@@ -143,33 +138,6 @@ type Acceptance = {
   sessionToken: string
 }
 
-/**
- * Accepts an app's invitation: the row and the `accepted` in one transaction (D22), never the
- * library's acceptance, which would make the person a member (better-auth 1.7.28
- * crud-invites.mjs:329). The Hub checks the deadline the library's acceptance would (`:272`), and
- * a Projeto deleted or marked since gives nothing. A repeat finds the row and gives the same app.
- */
-async function acceptedApp(
-  tx: CommandTx,
-  apps: ProjectApps,
-  input: Acceptance & { ids: { companyId: CompanyId; projectId: ProjectId }; role: string | null },
-  joined: z.infer<typeof JoinedRow> | undefined,
-): Promise<{ app: AppEntry; accepted: boolean }> {
-  const { ids } = input
-  const personId = input.person.id
-  const found = await apps.appOf(tx, ids)
-  if (found === undefined) throw new Failure('INVITATION_CLOSED')
-  const app = { ...found, companyName: (await companyById(tx, ids.companyId)).name }
-  if (joined?.status === 'accepted' && (await apps.uses(tx, { ...ids, personId }))) {
-    return { app, accepted: false }
-  }
-  if (joined?.status !== 'pending' || !joined.live) throw new Failure('INVITATION_CLOSED')
-  checkRevision(joined.revision, input.revision)
-  await apps.grant(tx, { ...ids, personId, role: input.role })
-  await closeAccepted(tx, input.invitationId)
-  return { app, accepted: true }
-}
-
 /** Joins the company through the plugin's endpoint; one accepted already answers the same. */
 async function acceptedCompany(
   auth: Auth,
@@ -189,39 +157,19 @@ async function acceptedCompany(
   return true
 }
 
-export function acceptCommand(deps: {
-  auth: Auth
-  libraryCommand: LibraryCommand
-  apps: ProjectApps
-}) {
+export function acceptCommand(deps: { auth: Auth; libraryCommand: LibraryCommand }) {
   return (input: Acceptance) =>
     deps.libraryCommand(invitationScope(input), async (tx) => {
       const [listed] = await tx
-        .select({
-          companyId: invitation.organizationId,
-          email: invitation.email,
-          projectId: invitation.projectId,
-          appRole: invitation.appRole,
-        })
+        .select({ companyId: invitation.organizationId, email: invitation.email })
         .from(invitation)
         .where(eq(invitation.id, input.invitationId))
-      const found = AcceptedTarget.optional().parse(listed)
+      const found = InvitationTarget.optional().parse(listed)
       if (found === undefined || found.email !== storedAddress(input.person.email)) {
         throw new Failure('NOT_FOUND', { details: { reason: 'OUTSIDER' } })
       }
       await lockCompany(tx, found.companyId)
-      const [active] = await tx
-        .select({ id: session.id })
-        .from(session)
-        .where(
-          and(
-            eq(session.token, input.sessionToken),
-            eq(session.userId, input.person.id),
-            sql`${session.expiresAt} > statement_timestamp()`,
-          ),
-        )
-        .for('share')
-      if (active === undefined) throw new Failure('SESSION_REQUIRED')
+      await holdSession(tx, { sessionToken: input.sessionToken, personId: input.person.id })
       const [row] = await tx
         .select({
           status: invitation.status,
@@ -239,16 +187,8 @@ export function acceptCommand(deps: {
         )
         .where(eq(invitation.id, input.invitationId))
       const joined = JoinedRow.optional().parse(row)
-      // The company is read after the checks: one deleted first answers `INVITATION_CLOSED`.
-      if (found.projectId !== null) {
-        const ids = { companyId: found.companyId, projectId: found.projectId }
-        const given = { ...input, ids, role: found.appRole }
-        const made = await acceptedApp(tx, deps.apps, given, joined)
-        const company = await companyById(tx, found.companyId)
-        return { company, ...made, projectId: found.projectId }
-      }
       const accepted = await acceptedCompany(deps.auth, tx, input, joined)
       const company = await companyById(tx, found.companyId)
-      return { company, app: null, projectId: null, accepted }
+      return { company, accepted }
     })
 }

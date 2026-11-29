@@ -14,7 +14,7 @@ import { Failure } from '../../platform/failure.ts'
 import { after, pageKey, pageOf } from '../../platform/pages.ts'
 import type { Actor, CompanyProof, MemberAction } from './admission.ts'
 import { actorOf, admitCompany, allows, rankAllows } from './admission.ts'
-import type { ProjectApps } from './app-invitations.ts'
+import type { ProjectApps } from './project-apps.ts'
 import type { Auth, LibraryCommand } from './auth.ts'
 import { organizationAdapter } from './auth.ts'
 import { checkRoleExists } from './company-roles.ts'
@@ -278,6 +278,7 @@ export function removeMemberCommand(deps: {
         userId: personId,
       })
       await cancelSentBy(tx, { companyId, personId })
+      await deps.apps.cancelSentBy(tx, { companyId, personId })
       const projectIds = await deps.apps.takeAccess(tx, { companyId, personId })
       return { role: target.role, projectIds }
     })

@@ -20,6 +20,11 @@ import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { after, pageKey, pageOf } from '../../platform/pages.ts'
 import type { IdentityPorts, ProjectApps } from '../identity/public.ts'
+import {
+  cancelAppInvitationsSentBy,
+  cancelOpenAppInvitations,
+  openAppInvitations,
+} from './app-invitation-rows.ts'
 import { liveProjectOf } from './hosts.ts'
 import type { AppSessionsEnd, PublishedRolesOf } from './ports.ts'
 import { appAccess, project } from './tables.ts'
@@ -30,33 +35,34 @@ export type AccessDeps = {
   appsDomain: AppsDomain
   publishedRolesOf: PublishedRolesOf
   endAppSessions: AppSessionsEnd
+  publicOrigin: string
 }
 
-type Roles = readonly { name: string; label: string }[]
+export type Roles = readonly { name: string; label: string }[]
 
 /**
  * Whether the role names one the published version declares; an app that declares none takes no
  * role. A role it stops declaring stays on the row, inert (step 18).
  */
-function declared(roles: Roles, role: string | null): boolean {
+export function declared(roles: Roles, role: string | null): boolean {
   if (role === null) return roles.length === 0
   return roles.some((one) => one.name === role)
 }
 
 /** The published version's roles, or `APP_NOT_PUBLISHED` before the first Publicar. */
-async function publishedRoles(deps: AccessDeps, tx: ReadTx, projectId: ProjectId) {
+export async function publishedRoles(deps: AccessDeps, tx: ReadTx, projectId: ProjectId) {
   const published = await deps.publishedRolesOf(tx, projectId)
   if (!published.published) throw new Failure('APP_NOT_PUBLISHED', { details: { projectId } })
   return published.roles
 }
 
-async function liveProject(tx: ReadTx, ids: OfProject) {
+export async function liveProject(tx: ReadTx, ids: OfProject) {
   const live = await liveProjectOf(tx, ids)
   if (live === undefined) throw new Failure('NOT_FOUND', { details: { reason: 'NO_PROJECT' } })
   return live
 }
 
-async function uses(tx: ReadTx, ids: { projectId: ProjectId; personId: PersonId }) {
+export async function uses(tx: ReadTx, ids: { projectId: ProjectId; personId: PersonId }) {
   const [row] = await tx
     .select({ personId: appAccess.personId })
     .from(appAccess)
@@ -64,39 +70,31 @@ async function uses(tx: ReadTx, ids: { projectId: ProjectId; personId: PersonId 
   return row !== undefined
 }
 
-/** What an app's invitation asks of Projects, under the company's lock identity holds (code C4). */
+/** The app of a Projeto still there: its name, and the address it opens at. */
+export async function appOf(deps: AccessDeps, tx: ReadTx, ids: OfProject) {
+  const [row] = await tx
+    .select({ name: project.name, label: project.hostLabel })
+    .from(project)
+    .where(
+      and(
+        eq(project.id, ids.projectId),
+        eq(project.companyId, ids.companyId),
+        isNull(project.deletingSince),
+      ),
+    )
+  if (row?.label == null) return undefined
+  const label = HostLabel.parse(row.label)
+  const address = appHostOf({ label, appsDomain: deps.appsDomain })
+  return { projectName: row.name, address }
+}
+
+/** What a member's removal and a company invitation ask of Projects, in the caller's transaction (code C4). */
 export function projectAppsOf(deps: AccessDeps): ProjectApps {
   return Object.freeze({
-    async checkInvitation(tx, input) {
-      await liveProject(tx, input)
-      const roles = await publishedRoles(deps, tx, input.projectId)
-      if (!declared(roles, input.role)) throw new Failure('APP_ROLE_UNKNOWN')
-      const { personId } = input
-      if (personId !== undefined && (await uses(tx, { ...input, personId })))
-        throw new Failure('APP_ACCESS_EXISTS')
-    },
-    async appOf(tx, ids) {
-      const [row] = await tx
-        .select({ name: project.name, label: project.hostLabel })
-        .from(project)
-        .where(
-          and(
-            eq(project.id, ids.projectId),
-            eq(project.companyId, ids.companyId),
-            isNull(project.deletingSince),
-          ),
-        )
-      if (row?.label == null) return undefined
-      const label = HostLabel.parse(row.label)
-      const address = appHostOf({ label, appsDomain: deps.appsDomain })
-      return { projectName: row.name, address }
-    },
-    uses,
-    async grant(tx, row) {
-      await tx.insert(appAccess).values(row)
-    },
     takeAccess,
     endSessions: (ids) => endSessions(deps, ids),
+    cancelOpenAppInvitations,
+    cancelSentBy: cancelAppInvitationsSentBy,
   })
 }
 
@@ -124,7 +122,7 @@ async function endSessions(deps: AccessDeps, ids: Parameters<ProjectApps['endSes
     await deps.endAppSessions({ projectId, personId: ids.personId })
 }
 
-function whoOf(input: { person: Person; companyId: CompanyId }) {
+export function whoOf(input: { person: Person; companyId: CompanyId }) {
   return { personId: input.person.id, companyId: input.companyId }
 }
 
@@ -172,14 +170,14 @@ export function readProjectAccess(deps: AccessDeps, input: OfProject & { person:
       published,
       members,
       people: await rowsOf(deps, tx, { rows: granted, roles }),
-      invitations: await deps.identity.openAppInvitations(tx, input),
+      invitations: await openAppInvitations(tx, input),
       mayManage: deps.identity.allows(admitted.role, 'manageAppAccess'),
     }
   })
 }
 
 /** The company's lock, then the capability to manage who uses its apps: every change's order. */
-const MANAGER_ORDER = { lockCompany: true } as const
+export const MANAGER_ORDER = { lockCompany: true } as const
 
 /** Changes the role of a person given the app to one the published version declares. */
 export function changeAccess(
@@ -234,8 +232,7 @@ export async function revokeAccess(
     'manageAppAccess',
     async (tx) => {
       if (projectId !== undefined) await liveProject(tx, { companyId, projectId })
-      if (email !== undefined)
-        await deps.identity.cancelAppInvitations(tx, { companyId, email, projectId })
+      if (email !== undefined) await cancelOpenAppInvitations(tx, { companyId, email, projectId })
       return takeAccess(tx, { companyId, personId, projectId })
     },
     MANAGER_ORDER,

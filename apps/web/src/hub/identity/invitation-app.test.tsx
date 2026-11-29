@@ -1,4 +1,4 @@
-import { acceptInvitation, getInvitation } from '@conexus/hub-api'
+import { acceptAppInvitation, getAppInvitation, getInvitation } from '@conexus/hub-api'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
@@ -13,10 +13,8 @@ const ID = 'i'.repeat(32)
 const SOL = { ...COMPANY, name: 'Padaria Sol' }
 const FOR_APP = {
   company: SOL,
-  role: null,
   app: { projectName: 'Encomendas' },
   inviterName: 'Ana Lima',
-  firstOwner: false,
   expiresAt: '2026-10-20T12:00:00.000Z',
   revision: 0,
 } as const
@@ -24,13 +22,13 @@ const server = hubServer()
 
 function hub(invitation: unknown) {
   server.use(
-    http.get(`*/api/invitations/${ID}`, () =>
-      HttpResponse.json(getInvitation.success.body.parse({ invitation })),
+    http.get(`*/api/app-invitations/${ID}`, () =>
+      HttpResponse.json(getAppInvitation.success.body.parse({ invitation })),
     ),
   )
   render(
     <Conexus
-      conexus={createConexus(createMemoryHistory({ initialEntries: [`/invitations/${ID}`] }))}
+      conexus={createConexus(createMemoryHistory({ initialEntries: [`/app-invitations/${ID}`] }))}
     />,
   )
 }
@@ -42,8 +40,8 @@ test('o convite de um app diz o app e a empresa; aceitar leva o navegador ao end
   vi.spyOn(globalThis, 'location', 'get').mockReturnValue({ ...globalThis.location, assign })
   server.use(
     sessionRead(() => DAVI),
-    http.put(`*/api/invitations/${ID}/acceptance`, () =>
-      HttpResponse.json(acceptInvitation.success.body.parse({ company: SOL, app: ENCOMENDAS })),
+    http.put(`*/api/app-invitations/${ID}/acceptance`, () =>
+      HttpResponse.json(acceptAppInvitation.success.body.parse({ company: SOL, app: ENCOMENDAS })),
     ),
   )
   hub({ kind: 'INVITED', ...FOR_APP })
@@ -65,7 +63,18 @@ test('quem já usa o app abre o app, sem aceitar de novo', async () => {
 })
 
 test('quem já é da empresa lê que já faz parte dela, não do app', async () => {
-  hub({ kind: 'JOINED', company: SOL, app: null })
+  server.use(
+    http.get(`*/api/invitations/${ID}`, () =>
+      HttpResponse.json(
+        getInvitation.success.body.parse({ invitation: { kind: 'JOINED', company: SOL } }),
+      ),
+    ),
+  )
+  render(
+    <Conexus
+      conexus={createConexus(createMemoryHistory({ initialEntries: [`/invitations/${ID}`] }))}
+    />,
+  )
   expect(
     await screen.findByRole('heading', { name: 'Você já faz parte de Padaria Sol.' }),
   ).toBeTruthy()

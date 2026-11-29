@@ -263,7 +263,13 @@ type Input<O extends Operation> = {
   (O['attemptKey'] extends true ? { attemptKey: string } : unknown) &
   (O['access'] extends 'session'
     ? { person: Person; sessionToken: string }
-    : O['id'] extends 'getInvitation' | 'createInvitationPassword' | 'declineInvitation'
+    : O['id'] extends
+          | 'getInvitation'
+          | 'createInvitationPassword'
+          | 'declineInvitation'
+          | 'getAppInvitation'
+          | 'createAppInvitationPassword'
+          | 'declineAppInvitation'
       ? { person: Person | undefined }
       : unknown)
 type Handler<O extends Operation> = (input: Input<O>) => Answer<Body<O>> | Promise<Answer<Body<O>>>

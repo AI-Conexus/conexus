@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { AppEntry, CompanyNickname } from './address.ts'
+import { CompanyNickname } from './address.ts'
 import { Email, Password, PersonId } from './identity.ts'
 import { LIBRARY_ID } from './library-ids.ts'
 import { Member } from './members.ts'
@@ -46,11 +46,10 @@ export const ListedInvitation = PendingInvitation.extend({
 })
 export type ListedInvitation = z.infer<typeof ListedInvitation>
 
-/** An open invitation: to the company with `role`, or to use one of its apps, `app`, with no `role`. */
+/** An open invitation into the company with `role`; an app's has its own view (Projects). */
 const OpenInvitation = z.object({
   company: Company,
-  role: Role.nullable(),
-  app: z.object({ projectName: z.string().min(1) }).nullable(),
+  role: Role,
   inviterName: z.string().min(1),
   /** The company has no member yet: Conexus invites its first owner (step 4.2). */
   firstOwner: z.boolean(),
@@ -63,7 +62,7 @@ export const InvitationView = z.discriminatedUnion('kind', [
   OpenInvitation.extend({ kind: z.literal('INVITED') }),
   z.object({ kind: z.literal('OTHER'), signedInAs: Email }),
   z.object({ kind: z.literal('CLOSED'), state: InvitationState.exclude(['PENDING']) }),
-  z.object({ kind: z.literal('JOINED'), company: Company, app: AppEntry.nullable() }),
+  z.object({ kind: z.literal('JOINED'), company: Company }),
 ])
 export type InvitationView = z.infer<typeof InvitationView>
 
@@ -83,7 +82,7 @@ export const PAGE_SIZE = 50
 /** The longest company name, in characters. */
 export const COMPANY_NAME_MAX_LENGTH = 100
 export const CompanyName = z.string().trim().min(1).max(COMPANY_NAME_MAX_LENGTH)
-const PersonName = z.string().trim().min(1).max(100)
+export const PersonName = z.string().trim().min(1).max(100)
 export const Page = z.object({ page: PageToken.optional() })
 export const InCompany = z.object({ companyId: CompanyId })
 const OfInvitation = z.object({ invitationId: InvitationId })
@@ -315,13 +314,13 @@ export const declineInvitation = defineOperation({
 
 export const acceptInvitation = defineOperation({
   id: 'acceptInvitation',
-  summary: 'Accepts an invitation sent to the signed-in person’s e-mail: the company, or one app.',
+  summary: 'Accepts an invitation into the company sent to the signed-in person’s e-mail.',
   access: 'session',
   method: 'PUT',
   path: '/api/invitations/{invitationId}/acceptance',
   bodyLimit: 1024,
   input: { params: OfInvitation, body: Revision },
-  success: { status: 200, body: z.object({ company: Company, app: AppEntry.nullable() }) },
+  success: { status: 200, body: z.object({ company: Company }) },
   failures: [
     'NOT_FOUND',
     'INVITATION_CLOSED',

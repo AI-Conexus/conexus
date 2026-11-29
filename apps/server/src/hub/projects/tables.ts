@@ -3,6 +3,7 @@ import { sql } from 'drizzle-orm'
 import {
   check,
   foreignKey,
+  integer,
   pgPolicy,
   pgSchema,
   primaryKey,
@@ -66,7 +67,7 @@ export const project = projects.table(
     policy(
       SCOPE_ROLES.INVITATION,
       'select',
-      sql`exists (select 1 from auth.invitation i where i.id = ${invitationId}
+      sql`exists (select 1 from projects.app_invitation i where i.id = ${invitationId}
         and i.company_id = project.company_id and i.project_id = project.id)`,
     ),
   ],
@@ -105,23 +106,66 @@ export const appAccess = projects.table(
     policy(
       SCOPE_ROLES.INVITATION,
       'insert',
-      sql`exists (select 1 from auth.invitation i
+      sql`exists (select 1 from projects.app_invitation i
         join auth."user" u on lower(u.email) = lower(i.email)
         where i.id = ${invitationId} and i.company_id = app_access.company_id
-          and i.project_id = app_access.project_id and i.app_role is not distinct from app_access.role
+          and i.project_id = app_access.project_id and i.role is not distinct from app_access.role
           and u.id = app_access.person_id)`,
     ),
     // The acceptance reads the row it wrote, to answer a repeat with the same end.
     policy(
       SCOPE_ROLES.INVITATION,
       'select',
-      sql`exists (select 1 from auth.invitation i
+      sql`exists (select 1 from projects.app_invitation i
         join auth."user" u on lower(u.email) = lower(i.email)
         where i.id = ${invitationId} and i.project_id = app_access.project_id
           and u.id = app_access.person_id)`,
     ),
     // The function behind appsOfPerson reads the rows, as hosts_select does for the Projects.
     pgPolicy('app_people_select', { for: 'select', to: APP_PEOPLE, using: sql`true` }),
+  ],
+)
+
+/**
+ * An open or closed invitation to use a Projeto's app, for a person who is not a member. The link
+ * reads it by its own id, as the invitation scope; the company's routes read the company's.
+ * `inviter_id` points at no person, as `app_access.person_id` does (data D17).
+ */
+export const appInvitation = projects.table(
+  'app_invitation',
+  {
+    id: text('id').primaryKey(),
+    companyId: text('company_id').notNull(),
+    projectId: text('project_id').notNull(),
+    email: text('email').notNull(),
+    role: text('role'),
+    status: text('status').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    inviterId: text('inviter_id').notNull(),
+    // The create's Idempotency-Key (code C37).
+    attemptKey: text('attempt_key').notNull(),
+    // When the provider answered the e-mail; NULL until then, so a replay sends it (C64).
+    mailedAt: timestamp('mailed_at', { withTimezone: true }),
+    revision: integer('revision').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'app_invitation_company_id_project_id_fkey',
+      columns: [table.companyId, table.projectId],
+      foreignColumns: [project.companyId, project.id],
+    }).onDelete('cascade'),
+    check(
+      'app_invitation_status',
+      sql`${table.status} in ('pending', 'accepted', 'rejected', 'canceled')`,
+    ),
+    unique('app_invitation_company_id_attempt_key_key').on(table.companyId, table.attemptKey),
+    // One open invitation per company, address and Projeto: the second of two at once is refused.
+    uniqueIndex('app_invitation_pending_key')
+      .on(table.companyId, sql`lower(${table.email})`, table.projectId)
+      .where(sql`${table.status} = 'pending'`),
+    policy(SCOPE_ROLES.COMPANY, 'all', OWN_COMPANY),
+    policy(SCOPE_ROLES.INVITATION, 'all', sql`id = ${invitationId}`),
   ],
 )
 

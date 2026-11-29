@@ -69,7 +69,9 @@ export const user = auth.table(
       'all',
       sql`id = ${personId}
         or exists (select 1 from auth.invitation i where i.id = ${invitationId}
-          and (i.inviter_id = "user".id or lower(i.email) = "user".email))`,
+          and (i.inviter_id = "user".id or lower(i.email) = "user".email))
+        or exists (select 1 from projects.app_invitation a where a.id = ${invitationId}
+          and (a.inviter_id = "user".id or lower(a.email) = "user".email))`,
     ),
     // The function behind ADMINISTRATOR reads only the administrators.
     pgPolicy('administrators_select', {
@@ -218,7 +220,8 @@ export const company = auth.table(
     policy(
       SCOPE_ROLES.INVITATION,
       'all',
-      sql`exists (select 1 from auth.invitation i where i.id = ${invitationId} and i.company_id = company.id)`,
+      sql`exists (select 1 from auth.invitation i where i.id = ${invitationId} and i.company_id = company.id)
+        or exists (select 1 from projects.app_invitation a where a.id = ${invitationId} and a.company_id = company.id)`,
     ),
     // The Central reads and creates any company; it changes or deletes only its scope's company.
     policy(SCOPE_ROLES.OPERATOR, 'select', ADMINISTRATOR),
@@ -324,10 +327,6 @@ export const invitation = auth.table(
       .references(() => company.id, { onDelete: 'restrict' }),
     email: text('email').notNull(),
     role: text('role'),
-    // The Projeto whose app the invitation gives, and the role in it; NULL for a company
-    // invitation. No foreign key: projects/tables.ts imports this file (code C6).
-    projectId: text('project_id'),
-    appRole: text('app_role'),
     status: text('status').notNull(),
     expiresAt: instant('expires_at').notNull(),
     createdAt: instant('created_at').notNull(),
@@ -342,12 +341,11 @@ export const invitation = auth.table(
     replaces: jsonb('replaces'),
   },
   (table) => [
-    // One open invitation per company, address and Projeto (none for the company's own): the
-    // plugin checks before it writes, so two invitations at once would both pass without this index.
+    // One open invitation per company and address: the plugin checks before it writes, so two
+    // invitations at once would both pass without this index.
     uniqueIndex('invitation_pending_email_key')
-      .on(table.organizationId, sql`lower(${table.email})`, sql`coalesce(${table.projectId}, '')`)
+      .on(table.organizationId, sql`lower(${table.email})`)
       .where(sql`${table.status} = 'pending'`),
-    check('invitation_kind', sql`(${table.projectId} is null) = (${table.role} is not null)`),
     unique('invitation_company_id_attempt_key_key').on(table.organizationId, table.attemptKey),
     index('invitation_email_idx').on(table.email),
     policy(SCOPE_ROLES.COMPANY, 'all', sql`company_id = ${companyId}`),

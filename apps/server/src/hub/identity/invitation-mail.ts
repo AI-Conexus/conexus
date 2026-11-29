@@ -7,9 +7,10 @@ import type { InvitationGives, Inviter } from './messages.ts'
 import { invitationMail } from './messages.ts'
 import { invitation } from './tables.ts'
 
-/** The invitation an e-mail carries, of either kind, at the revision it was written. */
-type Sent = { id: InvitationId; email: Email; expiresAt: string; revision: number }
+/** The invitation an e-mail carries, at the revision it was written. */
+export type Sent = { id: InvitationId; email: Email; expiresAt: string; revision: number }
 
+/** The company's invitation, marked mailed; Projects marks its app invitations its own way. */
 async function markMailed(tx: CommandTx, sent: Sent): Promise<void> {
   await tx
     .update(invitation)
@@ -41,6 +42,7 @@ export async function mailInvitation(
     inviter: Inviter
     link: string
     signal: AbortSignal
+    mark?: (tx: CommandTx, sent: Sent) => Promise<void>
   },
 ): Promise<MailOutcome> {
   const { invitation: sent, signal } = input
@@ -53,7 +55,7 @@ export async function mailInvitation(
     link: input.link,
   })
   async function mark(): Promise<void> {
-    await deps.database.command(input.scope, (tx) => markMailed(tx, sent))
+    await deps.database.command(input.scope, (tx) => (input.mark ?? markMailed)(tx, sent))
   }
   try {
     await deps.sendMail(message, signal)

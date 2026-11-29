@@ -1,5 +1,11 @@
 import {
+  acceptAppInvitation,
+  cancelAppInvitation,
   changeAppAccess,
+  createAppInvitationPassword,
+  declineAppInvitation,
+  getAppInvitation,
+  inviteToApp,
   createProject,
   deleteProject,
   getProject,
@@ -12,9 +18,21 @@ import {
 } from '@conexus/hub-api'
 import type { FastifyInstance } from 'fastify'
 import type { FailureLog } from '../../platform/failure.ts'
+import { memberScope } from '../../platform/database.ts'
+import { deliveredOrRefused } from '../identity/public.ts'
 import { answer, serve } from '../../platform/http.ts'
 import type { AccessDeps } from './app-access.ts'
 import { changeAccess, readCompanyAccess, readProjectAccess, revokeAccess } from './app-access.ts'
+import {
+  acceptAppInvitationCommand,
+  appInvitationOf,
+  cancelAppInvitationCommand,
+  createAppInvitationPassword as passwordCommand,
+  declineAppInvitationCommand,
+  inviteToAppCommand,
+  markAppInvitationMailed,
+  readAppInvitation,
+} from './app-invitations.ts'
 import { appsOfPerson } from './hosts.ts'
 import type { ProjectStore } from './projects.ts'
 
@@ -45,12 +63,69 @@ function registerAccessRoutes(app: FastifyInstance, deps: AccessDeps): void {
   )
 }
 
+/** An invitation to use one app, the e-mail after the commit as for the company's (step 18, I). */
+function registerAppInvitationRoutes(app: FastifyInstance, deps: AccessDeps): void {
+  const invite = inviteToAppCommand(deps)
+  const cancel = cancelAppInvitationCommand(deps)
+  const password = passwordCommand(deps)
+  const decline = declineAppInvitationCommand(deps)
+  const accept = acceptAppInvitationCommand(deps)
+  serve(app, inviteToApp, async ({ person, params, body, attemptKey, log, signal }) => {
+    const made = await invite({ person, ...params, ...body, attemptKey })
+    const { companyId, projectId } = params
+    if (made.created) log.info({ companyId, projectId }, 'APP_INVITATION_CREATED')
+    if (made.mail !== undefined) {
+      const link = `${deps.publicOrigin}/app-invitations/${made.row.id}`
+      const scope = memberScope({ personId: person.id, companyId })
+      const mail = { scope, invitation: made.mail.sent, ...made.mail, link, signal }
+      deliveredOrRefused(
+        await deps.identity.mailInvitation({ ...mail, mark: markAppInvitationMailed }),
+      )
+    }
+    return answer({ invitation: appInvitationOf(made.row) })
+  })
+
+  serve(app, cancelAppInvitation, async ({ person, params, log }) => {
+    if (await cancel({ person, ...params }))
+      log.info({ companyId: params.companyId, projectId: params.projectId }, 'INVITATION_CANCELED')
+    return answer(undefined)
+  })
+
+  serve(app, getAppInvitation, async ({ person, params }) =>
+    answer({ invitation: await readAppInvitation(deps, { person, ...params }) }),
+  )
+
+  serve(app, createAppInvitationPassword, async ({ person, params, body, headers, log }) => {
+    await deps.identity.countInvitationAttempt({ headers, log, step: 'PASSWORD' })
+    await deps.identity.checkPassword(body.password)
+    const cookies = await password({ person, headers, ...params, ...body })
+    log.info({}, 'INVITATION_PASSWORD_SET')
+    return answer(undefined, cookies)
+  })
+
+  serve(app, declineAppInvitation, async ({ person, params, body, headers, log }) => {
+    await deps.identity.countInvitationAttempt({ headers, log, step: 'DECLINATION' })
+    if (await decline({ person, ...params, ...body })) log.info({}, 'INVITATION_DECLINED')
+    return answer(undefined)
+  })
+
+  serve(app, acceptAppInvitation, async ({ person, sessionToken, params, body, log }) => {
+    const made = await accept({ person, sessionToken, ...params, ...body })
+    if (made.accepted) {
+      const fields = { companyId: made.company.id, personId: person.id, projectId: made.projectId }
+      log.info(fields, 'APP_INVITATION_ACCEPTED')
+    }
+    return answer({ company: made.company, app: made.app })
+  })
+}
+
 export function registerProjectRoutes(
   app: FastifyInstance,
   projects: ProjectStore,
   access: AccessDeps,
 ): void {
   registerAccessRoutes(app, access)
+  registerAppInvitationRoutes(app, access)
   serve(app, listProjects, async ({ person, params, query }) =>
     answer(await projects.list({ person, ...params, page: query.page, q: query.q })),
   )

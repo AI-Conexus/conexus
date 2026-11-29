@@ -11,7 +11,7 @@ import { companyById } from './companies.ts'
 import { seedRoles } from './company-roles.ts'
 import { stateOf } from './invitation-reads.ts'
 import {
-  CompanyPendingRow,
+  PendingRow,
   checkOwnerNotOperator,
   LIVE,
   pending,
@@ -26,7 +26,7 @@ import { company, invitation, member, user } from './tables.ts'
 // transaction. The operator's proof comes from `admitOperator`; nothing here checks a role again.
 
 // A client's first owner's invitation, an invitation into the company.
-const SentRow = CompanyPendingRow.extend({ status: Status, unmailed: z.boolean() })
+const SentRow = PendingRow.extend({ status: Status, unmailed: z.boolean() })
 
 /**
  * Creates a client's company with no member and the invitation of its first owner, through the
@@ -78,7 +78,7 @@ export function registerCompanyOn(auth: Auth, roles: RoleSet) {
       user: input.admitted.inviter,
     })
     const [row] = await tx.select(pending).from(invitation).where(eq(invitation.id, invited.id))
-    return { company: created, mail: pendingOf(CompanyPendingRow.parse(row)), created: true }
+    return { company: created, mail: pendingOf(PendingRow.parse(row)), created: true }
   }
 }
 
@@ -166,7 +166,7 @@ export function deleteCompanyOn(auth: Auth) {
 
 export type OperatedCompany = { name: string; state: Client['state'] }
 
-const InvitationRow = CompanyPendingRow.extend({
+const InvitationRow = PendingRow.extend({
   status: Status,
   live: z.boolean(),
   companyId: z.string(),
