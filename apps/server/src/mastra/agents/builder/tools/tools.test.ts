@@ -2,7 +2,7 @@ import { RequestContext } from '@mastra/core/request-context';
 import { createTool } from '@mastra/core/tools';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { builderTools } from './index.js';
+import { builderTools } from './index.ts';
 
 function fakeTool(id: string) {
   return createTool({ id, description: id, inputSchema: z.object({}), execute: async () => ({}) });

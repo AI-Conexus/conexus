@@ -1,7 +1,7 @@
-import type { AgentControllerMode } from '@mastra/core/agent-controller';
+import type { AgentControllerMode } from '@mastra/core/agent-controller'
 
-export const BUILD_MODE_ID = 'build';
-export const APP_DIR = '/home/user/app';
+export const BUILD_MODE_ID = 'build'
+export const APP_DIR = '/home/user/app'
 
 export function createBuildMode(): AgentControllerMode {
   return {
@@ -13,5 +13,5 @@ export function createBuildMode(): AgentControllerMode {
 - Build the app in ${APP_DIR}. If an approved plan exists, follow it step by step.
 - Work in small steps and run each one before moving on.`,
     metadata: { default: true },
-  };
+  }
 }

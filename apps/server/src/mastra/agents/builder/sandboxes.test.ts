@@ -1,9 +1,9 @@
 import { RequestContext } from '@mastra/core/request-context';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { HARNESS_APP_ID_KEY } from './config.js';
-import { AppSandboxes, appIdFrom } from './sandboxes.js';
-import { createLocalMachines } from './testing/local-machines.js';
-import type { LocalMachines } from './testing/local-machines.js';
+import { HARNESS_APP_ID_KEY } from './types.ts';
+import { AppSandboxes, appIdFrom } from './sandboxes.ts';
+import { createLocalMachines } from './testing/local-machines.ts';
+import type { LocalMachines } from './testing/local-machines.ts';
 
 let machines: LocalMachines;
 

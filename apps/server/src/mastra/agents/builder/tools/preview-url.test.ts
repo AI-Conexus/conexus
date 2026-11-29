@@ -2,7 +2,7 @@ import { RequestContext } from '@mastra/core/request-context';
 import { LocalSandbox, Workspace } from '@mastra/core/workspace';
 import type { WorkspaceSandbox } from '@mastra/core/workspace';
 import { describe, expect, it } from 'vitest';
-import { previewUrlTool } from './preview-url.js';
+import { previewUrlTool } from './preview-url.ts';
 
 function workspaceWith(sandbox: WorkspaceSandbox): Workspace {
   return new Workspace({ id: 'preview-test', sandbox: () => sandbox });

@@ -1,35 +1,49 @@
-import type { Agent } from '@mastra/core/agent';
-import { AgentController } from '@mastra/core/agent-controller';
-import { createCodingAgent } from '@mastra/core/coding-agent';
-import type { Workspace } from '@mastra/core/workspace';
-import type { Memory } from '@mastra/memory';
-import type { HarnessModels, HarnessTools } from '../../config.js';
-import { BUILD_MODE_ID, createBuilderModes } from './modes/index.js';
-import { builderModel } from './model.js';
-import { instructions } from './prompt.js';
-import { CONTROLLER_BUILTIN_TOOL_IDS, builderTools } from './tools/index.js';
+import type { Agent } from '@mastra/core/agent'
+import { AgentController } from '@mastra/core/agent-controller'
+import { createCodingAgent } from '@mastra/core/coding-agent'
+import { createBuilderMemory } from './memory.ts'
+import { BUILD_MODE_ID, createBuilderModes } from './modes/index.ts'
+import { builderModel, memoryModels, seedConversationModels } from './model.ts'
+import { instructions } from './prompt.ts'
+import { AppSandboxes } from './sandboxes.ts'
+import { CONTROLLER_BUILTIN_TOOL_IDS, builderTools } from './tools/index.ts'
+import type { AppMachineFactory, HarnessModels, HarnessTools } from './types.ts'
+import { createBuilderWorkspace } from './workspace.ts'
 
-export const BUILDER_ID = 'builder';
+export const BUILDER_ID = 'builder'
 
-const MAX_STEPS = 1_000;
+const MAX_STEPS = 1_000
+
+const DEFAULT_PLANS_DIR = '.conexus/plans'
 
 export interface BuilderDeps {
-  model: Pick<Required<HarnessModels>, 'resolve'>;
-  memory: Memory;
-  workspace: Workspace;
-  tools?: HarnessTools;
-  plansDir: string;
+  machine: AppMachineFactory
+  models: Required<HarnessModels>
+  tools?: HarnessTools
+  plansDir?: string
 }
 
-export function createBuilder(deps: BuilderDeps): { agent: Agent; controller: AgentController } {
+/**
+ * The Builder: its agent and its controller, registered by the host's one `new Mastra`. The host
+ * calls `controller.init()` once that exists (Mastra's own routes call it too, and it is idempotent)
+ * and `stop()` when it shuts down, which pauses the machines `Mastra.shutdown()` does not know.
+ */
+export function createBuilder(deps: BuilderDeps): {
+  agent: Agent
+  controller: AgentController
+  stop: () => Promise<void>
+} {
+  const sandboxes = new AppSandboxes(deps.machine)
+  const memory = createBuilderMemory(memoryModels(deps.models))
+  const workspace = createBuilderWorkspace(sandboxes)
   const agent = createCodingAgent({
     id: BUILDER_ID,
     name: 'Builder',
     instructions,
-    model: builderModel(deps.model),
+    model: builderModel(deps.models),
     tools: builderTools(deps.tools),
-    memory: deps.memory,
-    workspace: deps.workspace,
+    memory,
+    workspace,
     defaultOptions: {
       maxSteps: MAX_STEPS,
       providerOptions: {
@@ -39,16 +53,27 @@ export function createBuilder(deps: BuilderDeps): { agent: Agent; controller: Ag
         },
       },
     },
-  });
+  })
   const controller = new AgentController({
     id: BUILDER_ID,
     agent,
-    modes: createBuilderModes({ plansDir: deps.plansDir }),
+    modes: createBuilderModes({ plansDir: deps.plansDir ?? DEFAULT_PLANS_DIR }),
     defaultModeId: BUILD_MODE_ID,
-    memory: deps.memory,
-    workspace: deps.workspace,
+    memory,
+    workspace,
     initialState: { yolo: true },
     disableBuiltinTools: [...CONTROLLER_BUILTIN_TOOL_IDS],
-  });
-  return { agent, controller };
+  })
+  seedConversationModels(controller, deps.models.defaultFor)
+  return {
+    agent,
+    controller,
+    async stop() {
+      try {
+        await sandboxes.stopAll()
+      } finally {
+        workspace.clearSandboxCache()
+      }
+    },
+  }
 }

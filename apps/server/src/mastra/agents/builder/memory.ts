@@ -1,10 +1,10 @@
-import type { DynamicArgument } from '@mastra/core/types';
-import { Memory } from '@mastra/memory';
-import type { HarnessModel } from '../../config.js';
+import type { DynamicArgument } from '@mastra/core/types'
+import { Memory } from '@mastra/memory'
+import type { HarnessModel } from './types.ts'
 
 export function createBuilderMemory(models: {
-  observer: DynamicArgument<HarnessModel>;
-  reflector: DynamicArgument<HarnessModel>;
+  observer: DynamicArgument<HarnessModel>
+  reflector: DynamicArgument<HarnessModel>
 }): Memory {
   return new Memory({
     options: {
@@ -24,5 +24,5 @@ export function createBuilderMemory(models: {
         },
       },
     },
-  });
+  })
 }

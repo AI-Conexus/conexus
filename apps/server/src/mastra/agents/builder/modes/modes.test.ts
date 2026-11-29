@@ -1,8 +1,8 @@
 import { WORKSPACE_TOOLS } from '@mastra/core/workspace';
 import { describe, expect, it } from 'vitest';
-import { APP_DIR } from './build.js';
-import { BUILD_MODE_ID, PLAN_MODE_ID, createBuilderModes } from './index.js';
-import { PLAN_MODE_AVAILABLE_TOOLS } from './plan.js';
+import { APP_DIR } from './build.ts';
+import { BUILD_MODE_ID, PLAN_MODE_ID, createBuilderModes } from './index.ts';
+import { PLAN_MODE_AVAILABLE_TOOLS } from './plan.ts';
 
 const modes = createBuilderModes({ plansDir: '.conexus/plans' });
 const plan = modes.find((mode) => mode.id === PLAN_MODE_ID);

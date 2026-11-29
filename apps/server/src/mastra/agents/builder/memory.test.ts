@@ -3,9 +3,9 @@ import { RequestContext, MASTRA_RESOURCE_ID_KEY } from '@mastra/core/request-con
 import { InMemoryStore } from '@mastra/core/storage';
 import type { DynamicArgument } from '@mastra/core/types';
 import { describe, expect, it } from 'vitest';
-import type { HarnessModel } from '../../config.js';
-import { createBuilderMemory } from './memory.js';
-import { memoryModels } from './model.js';
+import type { HarnessModel } from './types.ts';
+import { createBuilderMemory } from './memory.ts';
+import { memoryModels } from './model.ts';
 
 const noModels = { resolve: (modelId: string) => modelId, memoryFor: () => ({ observer: 'o', reflector: 'r' }) };
 

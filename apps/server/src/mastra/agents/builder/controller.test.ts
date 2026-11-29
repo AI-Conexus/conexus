@@ -8,17 +8,17 @@ import { createMockModel } from '@mastra/core/test-utils/llm-mock';
 import { createTool, submitPlanTool } from '@mastra/core/tools';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { HARNESS_APP_ID_KEY } from '../../config.js';
-import type { ConversationOwner, HarnessModels, ModelCall } from '../../config.js';
-import { ConexusHarness } from '../../harness.js';
-import { AppSandboxes } from '../../sandboxes.js';
-import { createLocalMachines } from '../../testing/local-machines.js';
-import type { LocalMachines } from '../../testing/local-machines.js';
-import { BUILDER_ID, createBuilder } from './controller.js';
-import { createBuilderMemory } from './memory.js';
-import { memoryModels } from './model.js';
-import { PLAN_MODE_AVAILABLE_TOOLS } from './modes/plan.js';
-import { createBuilderWorkspace } from './workspace.js';
+import { HARNESS_APP_ID_KEY } from './types.ts';
+import type { ConversationOwner, HarnessModels, ModelCall } from './types.ts';
+import { ConexusHarness } from '../../harness.ts';
+import { AppSandboxes } from '../../sandboxes.ts';
+import { createLocalMachines } from '../../testing/local-machines.ts';
+import type { LocalMachines } from '../../testing/local-machines.ts';
+import { BUILDER_ID, createBuilder } from './controller.ts';
+import { createBuilderMemory } from './memory.ts';
+import { memoryModels } from './model.ts';
+import { PLAN_MODE_AVAILABLE_TOOLS } from './modes/plan.ts';
+import { createBuilderWorkspace } from './workspace.ts';
 
 let machines: LocalMachines;
 

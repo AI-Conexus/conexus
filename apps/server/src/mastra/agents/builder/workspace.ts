@@ -1,9 +1,9 @@
-import { Workspace, WORKSPACE_TOOLS } from '@mastra/core/workspace';
-import type { AppSandboxes } from '../../sandboxes.js';
-import { appIdFrom } from '../../sandboxes.js';
+import { Workspace, WORKSPACE_TOOLS } from '@mastra/core/workspace'
+import type { AppSandboxes } from '../../sandboxes.ts'
+import { appIdFrom } from '../../sandboxes.ts'
 
 /** Destino do `copy('skills', ...)` em e2b/builder-template.ts. Um teste confere que os dois batem. */
-export const SKILLS_DIR = '/home/user/skills';
+export const SKILLS_DIR = '/home/user/skills'
 
 export function createBuilderWorkspace(sandboxes: AppSandboxes): Workspace {
   return new Workspace({
@@ -15,5 +15,5 @@ export function createBuilderWorkspace(sandboxes: AppSandboxes): Workspace {
     tools: {
       [WORKSPACE_TOOLS.SANDBOX.EXECUTE_COMMAND]: { backgroundProcesses: { abortSignal: null } },
     },
-  });
+  })
 }

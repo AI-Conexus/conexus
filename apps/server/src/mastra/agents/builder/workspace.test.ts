@@ -4,11 +4,11 @@ import { RequestContext } from '@mastra/core/request-context';
 import { Template } from 'e2b';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { builderTemplate } from '../../../../e2b/builder-template.ts';
-import { HARNESS_APP_ID_KEY } from '../../config.js';
-import { AppSandboxes } from '../../sandboxes.js';
-import { createLocalMachines } from '../../testing/local-machines.js';
-import type { LocalMachines } from '../../testing/local-machines.js';
-import { SKILLS_DIR, createBuilderWorkspace } from './workspace.js';
+import { HARNESS_APP_ID_KEY } from './types.ts';
+import { AppSandboxes } from '../../sandboxes.ts';
+import { createLocalMachines } from '../../testing/local-machines.ts';
+import type { LocalMachines } from '../../testing/local-machines.ts';
+import { SKILLS_DIR, createBuilderWorkspace } from './workspace.ts';
 
 let machines: LocalMachines;
 

@@ -1,7 +1,7 @@
-import { Template } from 'e2b';
+import { Template } from 'e2b'
 
-export const TEMPLATE_NAME = 'conexus-harness-builder';
-export const AGENT_BROWSER_VERSION = '0.45.0';
+export const TEMPLATE_NAME = 'conexus-harness-builder'
+export const AGENT_BROWSER_VERSION = '0.45.0'
 
 export const builderTemplate = Template({ fileContextPath: import.meta.dirname })
   .fromNodeImage('24')
@@ -10,4 +10,4 @@ export const builderTemplate = Template({ fileContextPath: import.meta.dirname }
   .runCmd('agent-browser install')
   .copy('skills', '/home/user/skills')
   .makeDir('/.mastracode/plans', { user: 'root' })
-  .runCmd('chown -R user:user /.mastracode', { user: 'root' });
+  .runCmd('chown -R user:user /.mastracode', { user: 'root' })
