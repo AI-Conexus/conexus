@@ -1,8 +1,9 @@
+import assert from 'node:assert/strict'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { LocalFilesystem, LocalSandbox } from '@mastra/core/workspace'
-import type { WorkspaceFilesystem } from '@mastra/core/workspace'
+import type { WorkspaceFilesystem, WorkspaceSandbox } from '@mastra/core/workspace'
 import type { AppMachine } from '../types.ts'
 
 export interface LocalMachines {
@@ -10,6 +11,11 @@ export interface LocalMachines {
   created: string[]
   factory: (ctx: { appId: string }) => AppMachine
   dispose: () => Promise<void>
+}
+
+export function stoppable(sandbox: WorkspaceSandbox): WorkspaceSandbox & { stop: () => Promise<void> } {
+  assert.ok(sandbox.stop, 'the local sandbox implements stop')
+  return sandbox as WorkspaceSandbox & { stop: () => Promise<void> }
 }
 
 function rootedAt(basePath: string): WorkspaceFilesystem {

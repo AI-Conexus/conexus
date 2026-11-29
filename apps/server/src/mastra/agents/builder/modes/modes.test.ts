@@ -1,49 +1,53 @@
-import { WORKSPACE_TOOLS } from '@mastra/core/workspace';
-import { describe, expect, it } from 'vitest';
-import { APP_DIR } from './build.ts';
-import { BUILD_MODE_ID, PLAN_MODE_ID, createBuilderModes } from './index.ts';
-import { PLAN_MODE_AVAILABLE_TOOLS } from './plan.ts';
+import assert from 'node:assert/strict'
+import { describe, test } from 'node:test'
+import { WORKSPACE_TOOLS } from '@mastra/core/workspace'
+import { APP_DIR } from './build.ts'
+import { BUILD_MODE_ID, PLAN_MODE_ID, createBuilderModes } from './index.ts'
+import { PLAN_MODE_AVAILABLE_TOOLS } from './plan.ts'
 
-const modes = createBuilderModes({ plansDir: '.conexus/plans' });
-const plan = modes.find((mode) => mode.id === PLAN_MODE_ID);
-const build = modes.find((mode) => mode.id === BUILD_MODE_ID);
+const modes = createBuilderModes({ plansDir: '.conexus/plans' })
+const plan = modes.find((mode) => mode.id === PLAN_MODE_ID)
+const build = modes.find((mode) => mode.id === BUILD_MODE_ID)
 
 describe('builder modes', () => {
-  it('has a plan mode and a build mode, and build is the default', () => {
-    expect(modes.map((mode) => mode.id).sort()).toEqual(['build', 'plan']);
-    expect(build?.metadata).toMatchObject({ default: true });
-    expect(plan?.metadata).toMatchObject({ default: false });
-  });
+  test('has a plan mode and a build mode, and build is the default', () => {
+    assert.deepEqual(modes.map((mode) => mode.id).sort(), ['build', 'plan'])
+    assert.equal(Object(build?.metadata).default, true)
+    assert.equal(Object(plan?.metadata).default, false)
+  })
 
-  it('transitions from plan to build on approval', () => {
-    expect(plan?.transitionsTo).toBe(BUILD_MODE_ID);
-  });
+  test('transitions from plan to build on approval', () => {
+    assert.equal(plan?.transitionsTo, BUILD_MODE_ID)
+  })
 
-  it('gives the plan mode no way to run commands or delete files', () => {
-    expect(plan?.availableTools).toEqual(PLAN_MODE_AVAILABLE_TOOLS);
-    expect(PLAN_MODE_AVAILABLE_TOOLS).not.toContain(WORKSPACE_TOOLS.SANDBOX.EXECUTE_COMMAND);
-    expect(PLAN_MODE_AVAILABLE_TOOLS).not.toContain(WORKSPACE_TOOLS.FILESYSTEM.DELETE);
-    expect(PLAN_MODE_AVAILABLE_TOOLS).toContain('submit_plan');
-  });
+  test('gives the plan mode no way to run commands or delete files', () => {
+    assert.deepEqual(plan?.availableTools, PLAN_MODE_AVAILABLE_TOOLS)
+    assert.ok(!PLAN_MODE_AVAILABLE_TOOLS.includes(WORKSPACE_TOOLS.SANDBOX.EXECUTE_COMMAND))
+    assert.ok(!PLAN_MODE_AVAILABLE_TOOLS.includes(WORKSPACE_TOOLS.FILESYSTEM.DELETE))
+    assert.ok(PLAN_MODE_AVAILABLE_TOOLS.includes('submit_plan'))
+  })
 
-  it('leaves the build mode unrestricted', () => {
-    expect(build?.availableTools).toBeUndefined();
-  });
+  test('leaves the build mode unrestricted', () => {
+    assert.equal(build?.availableTools, undefined)
+  })
 
-  it('tells the model to write the plan in the plans directory it is given', () => {
-    expect(plan?.instructions).toContain('.conexus/plans/<slug>.md');
+  test('tells the model to write the plan in the plans directory it is given', () => {
+    assert.ok(plan?.instructions?.includes('.conexus/plans/<slug>.md'))
     const custom = createBuilderModes({ plansDir: 'custom/plans' }).find(
       (mode) => mode.id === PLAN_MODE_ID,
-    );
-    expect(custom?.instructions).toContain('custom/plans/<slug>.md');
-    expect(custom?.instructions).not.toContain('.conexus/plans');
-  });
+    )
+    assert.ok(custom?.instructions?.includes('custom/plans/<slug>.md'))
+    assert.ok(!custom?.instructions?.includes('.conexus/plans'))
+  })
 
-  it('builds in the app directory', () => {
-    expect(build?.instructions).toContain(APP_DIR);
-  });
+  test('builds in the app directory', () => {
+    assert.ok(build?.instructions?.includes(APP_DIR))
+  })
 
-  it('leaves the model out of both modes so a new conversation starts on the host default', () => {
-    expect(modes.map((mode) => mode.defaultModelId)).toEqual([undefined, undefined]);
-  });
-});
+  test('leaves the model out of both modes so a new conversation starts on the host default', () => {
+    assert.deepEqual(
+      modes.map((mode) => mode.defaultModelId),
+      [undefined, undefined],
+    )
+  })
+})

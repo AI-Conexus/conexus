@@ -1,4 +1,4 @@
-import { APP_DIR } from './modes/build.ts';
+import { APP_DIR } from './modes/build.ts'
 
 export const instructions = `You are the Conexus app builder. You turn what the user describes into a small, working web app.
 
@@ -49,4 +49,4 @@ When something breaks, read the full error output, find the root cause, fix it p
 ## Publishing
 When the app runs and you have proved it, call the publish tool to put it online.
 
-Answer in the language the user writes in.`;
+Answer in the language the user writes in.`

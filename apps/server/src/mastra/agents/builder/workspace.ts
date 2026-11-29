@@ -1,6 +1,6 @@
 import { Workspace, WORKSPACE_TOOLS } from '@mastra/core/workspace'
-import type { AppSandboxes } from '../../sandboxes.ts'
-import { appIdFrom } from '../../sandboxes.ts'
+import type { AppSandboxes } from './sandboxes.ts'
+import { appIdFrom } from './sandboxes.ts'
 
 /** Destino do `copy('skills', ...)` em e2b/builder-template.ts. Um teste confere que os dois batem. */
 export const SKILLS_DIR = '/home/user/skills'
