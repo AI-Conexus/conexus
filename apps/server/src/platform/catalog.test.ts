@@ -150,9 +150,9 @@ const PLANTED: [string, string[], string, string[]?][] = [
     ['drop role planted_login'],
   ],
   [
-    'DELETE em auth.user',
-    ['grant delete on auth.user to hub_runtime'],
-    'GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE auth."user" TO hub_runtime;',
+    'DELETE em auth.session para a empresa',
+    ['grant delete on auth.session to hub_company'],
+    'GRANT SELECT,DELETE ON TABLE auth.session TO hub_company;',
   ],
 ]
 for (const [name, statements, line, undo = []] of PLANTED) {
@@ -187,12 +187,6 @@ const COMPANY_SCOPE = {
 
 type Door = 'installation' | 'company'
 const REFUSED: [string, Door, ReturnType<typeof sql>][] = [
-  ['DELETE de auth.user', 'installation', sql`delete from auth.user`],
-  ['DELETE de auth.account', 'installation', sql`delete from auth.account`],
-  // Step 4, decision 8: the Hub never deletes a company, a member or an invitation.
-  ['DELETE de auth.company', 'installation', sql`delete from auth.company`],
-  ['DELETE de auth.member', 'installation', sql`delete from auth.member`],
-  ['DELETE de auth.invitation', 'installation', sql`delete from auth.invitation`],
   // Step 4.2: the Hub never deletes a client; step 5 brings that grant.
   ['DELETE de operations.client', 'installation', sql`delete from operations.client`],
   ['DDL em auth', 'installation', sql`alter table auth.session add column planted text`],

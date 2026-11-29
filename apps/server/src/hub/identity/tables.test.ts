@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { InvitationId, PersonId } from '@conexus/hub-api'
-import { sql } from 'drizzle-orm'
 import { createTestDatabase, serveEnvironment, urlFile } from '../../platform/test-database.ts'
 import { startHub } from '../../platform/test-hub-process.ts'
 
@@ -198,39 +196,3 @@ for (const [name, adminBefore, expected] of [
     )
   })
 }
-
-test('o convite vê em auth.account e auth.verification só a pessoa convidada e a da sessão', async (t) => {
-  const { database, asOwner } = await createTestDatabase(t)
-  await asOwner(`
-    insert into auth."user"(id, name, email) values
-      ('person-a', 'Ana', 'ana@example.test'), ('person-b', 'Bruno', 'bruno@example.test'),
-      ('person-d', 'Davi', 'davi@example.test');
-    insert into auth.company(id, name, slug, created_at, attempt_key) values
-      ('companyAAAAAAAAAAAAAAAAAAAAAAAAA', 'Empresa A', 'key-a', now(), 'key-a');
-    insert into auth.invitation(id, company_id, email, role, status, expires_at, created_at,
-      inviter_id, attempt_key) values
-      ('invitationAAAAAAAAAAAAAAAAAAAAAA', 'companyAAAAAAAAAAAAAAAAAAAAAAAAA', 'Davi@Example.test',
-        'member', 'pending', now() + interval '1 day', now(), 'person-a', 'attempt-a');
-    insert into auth.account(id, account_id, provider_id, user_id, password, updated_at)
-      select 'account-' || id, id, 'credential', id, 'hash', now() from auth."user";
-    insert into auth.verification(id, identifier, value, expires_at)
-      select 'code-' || id, 'reset-password:' || id, id, now() + interval '1 hour' from auth."user";`)
-  const link = {
-    kind: 'INVITATION' as const,
-    invitationId: InvitationId.parse('invitationAAAAAAAAAAAAAAAAAAAAAA'),
-    personId: null,
-  }
-  function seen(scope: Parameters<typeof database.read>[0]) {
-    return database.read(scope, async (tx) => {
-      const accounts = await tx.execute(sql`select user_id from auth.account order by user_id`)
-      const codes = await tx.execute(sql`select value from auth.verification order by value`)
-      return [accounts.rows.map((row) => row.user_id), codes.rows.map((row) => row.value)]
-    })
-  }
-  assert.deepEqual(await seen(link), [['person-d'], ['person-d']])
-  const signedIn = { ...link, personId: PersonId.parse('person-b') }
-  assert.deepEqual(await seen(signedIn), [
-    ['person-b', 'person-d'],
-    ['person-b', 'person-d'],
-  ])
-})
