@@ -35,7 +35,11 @@ test('o disparo: abre a rodada, grava o parâmetro com o selo aberto e inicia a 
     spec.tables.map(({ source, name }) => ({ source, name })),
     [NOTAS, PARCEIROS],
   )
-  assert.equal(spec.queueUrl, on.config.aws.copy.queueUrl)
+  const { account, region } = on.config.aws
+  assert.equal(
+    spec.resultObject,
+    `s3://conexus-estado-${account}-${region}/${on.companyId}/runs/${run}.json`,
+  )
   assert.equal(spec.lake.bucketArn.endsWith(`:bucket/conexus-${TEST_LAKE}`), true)
 
   const [sent, ...more] = sentOf(on, run)

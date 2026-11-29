@@ -8,7 +8,7 @@ import {
   VersionView,
 } from '@conexus/hub-api'
 import { z } from 'zod'
-import { treatSpecKey } from '../../platform/aws.ts'
+import { runResultKey, treatSpecKey } from '../../platform/aws.ts'
 import { stateBucketName } from '../../platform/aws-names.ts'
 import { TEST_ORIGIN } from '../../platform/test-database.ts'
 import type { LakeCopyOn } from '../copies/test-lake-copy.ts'
@@ -84,7 +84,13 @@ function runsOf(on: LakeCopyOn, connection: string, base: string) {
     assert.ok(task !== undefined, 'the run has its task')
     return task
   }
-  return { copyEnded, treatRuns, specIn, taskOf, bare, treatNow, stopRun }
+  /** The run's task leaves its result in the state bucket and exits, as it does before ECS reports the stop. */
+  function leaves(run: string, text: string, exitCode = 0) {
+    const { account, region } = on.config.aws
+    on.aws.putObject(`${stateBucketName(account, region)}/${runResultKey(on.companyId, run)}`, text)
+    on.aws.endTask(taskOf(run).arn, 'EXITED', exitCode)
+  }
+  return { copyEnded, treatRuns, specIn, taskOf, leaves, bare, treatNow, stopRun }
 }
 
 export async function treatmentOn(t: TestContext, options: Options = {}) {
@@ -149,7 +155,7 @@ export async function treatmentOn(t: TestContext, options: Options = {}) {
 
 export type TreatmentOn = Awaited<ReturnType<typeof treatmentOn>>
 
-/** The message a treatment task sends at its end, read by the contract before it is sent. */
+/** The result a treatment task writes at its end, read by the contract before it is written. */
 export function treatResult(
   run: string,
   models: object[],

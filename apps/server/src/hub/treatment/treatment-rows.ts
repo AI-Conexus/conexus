@@ -12,8 +12,7 @@ import { tablesAwaitingFirstCopy, treatModelsOf, treatmentLakeOf } from './model
 import type { LastStatus } from './select.ts'
 import { awaitingFirstCopy, selection } from './select.ts'
 import { treatmentModel, treatmentModelRun, treatmentRun, treatmentVersion } from './tables.ts'
-import type { TreatTaskResult } from './treat-task.ts'
-import { ModelName, modelNameOf } from './treat-task.ts'
+import { ModelName, modelNameOf, TreatTaskResult } from './treat-task.ts'
 
 type AfterCopy = (
   companyId: CompanyId,
@@ -36,6 +35,20 @@ export type TreatmentEnd =
   | Readonly<{ kind: 'LOST'; cause: 'ECS_STOPPED' | 'SWEEP' }>
   | Readonly<{ kind: 'START_FAILED' }>
   | Readonly<{ kind: 'PERSON' }>
+
+/**
+ * The end of a run whose task stopped: the result it left in the state bucket, unless it says
+ * complete and the container did not exit 0 (the task writes it before it exits); else lost.
+ */
+export function stoppedEnd(
+  stopped: Readonly<{ exitCode: number | null; result: unknown }>,
+  via: 'ECS_STOPPED' | 'SWEEP',
+): TreatmentEnd {
+  const read = TreatTaskResult.safeParse(stopped.result)
+  const whole =
+    read.success && (read.data.outcome.kind !== 'COMPLETE' || (stopped.exitCode ?? 0) === 0)
+  return whole ? { kind: 'RESULT', result: read.data } : { kind: 'LOST', cause: via }
+}
 
 type Closed = Readonly<{
   state: 'DONE' | 'FAILED' | 'STOPPED'

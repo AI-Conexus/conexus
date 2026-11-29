@@ -1,4 +1,4 @@
-// The test door: `<app>--teste.conexusapp.tech` opens the Builder's test app `teste-<app>` from the apps'
+// The test door: `<name>--<nickname>--teste.conexusapp.tech` opens the Builder's test app `teste-<name>--<nickname>` from the apps'
 // namespace, with no login. A route pattern may begin with `*`, and the most specific route wins, so this
 // one takes `*--teste` hosts from the production dispatcher's `*.conexusapp.tech/*` without touching it.
 {

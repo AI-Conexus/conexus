@@ -15,8 +15,6 @@ import {
 
 const platform = readable('platform')
 const LAKE_BUCKETS = `arn:aws:s3tables:${REGION}:${ACCOUNT}:bucket/conexus-*`
-const WRITERS = `arn:aws:iam::${ACCOUNT}:role/conexus-*-escritor`
-const TREATERS = `arn:aws:iam::${ACCOUNT}:role/conexus-*-tratador`
 
 test('a plataforma da cópia', () => {
   assert.deepEqual(find(platform, 'CopyTask').Properties, {
@@ -128,7 +126,6 @@ test('o teto deixa o que escreve e nada de IAM', () => {
       'ChangeTheCopiedTables',
       'ChangeTheTreatedTables',
       'ReadTheRunParameters',
-      'SendTheResult',
       'TheStoppingPoints',
       'ListTheStoppingPoints',
     ].map((sid) => resourcesOf(bySid(boundary, sid))),
@@ -153,7 +150,6 @@ test('o teto deixa o que escreve e nada de IAM', () => {
         `arn:aws:glue:${REGION}:${ACCOUNT}:table/s3tablescatalog/conexus-*/negocio/*`,
       ],
       [`arn:aws:ssm:${REGION}:${ACCOUNT}:parameter/conexus/copia/*`],
-      [`arn:aws:sqs:${REGION}:${ACCOUNT}:conexus-copia-fim`],
       [`${state}/*`],
       [state],
     ],
@@ -193,7 +189,7 @@ test('o teto deixa atualizar a tabela das quatro áreas de um lago do Conexus, e
   ])
 })
 
-test('a fila da cópia ouve só a regra, os que escrevem e os que tratam, e passa a de mortos na terceira falha', () => {
+test('a fila da cópia ouve só a regra, e passa a de mortos na terceira falha', () => {
   assert.partialDeepStrictEqual(find(platform, 'CopyQueue').Properties, {
     QueueName: 'conexus-copia-fim',
     SqsManagedSseEnabled: true,
@@ -222,31 +218,16 @@ test('a fila da cópia ouve só a regra, os que escrevem e os que tratam, e pass
         { Service: 'events.amazonaws.com' },
         { ArnEquals: { 'aws:SourceArn': '<CopyStopped.Arn>' } },
       ],
-      [
-        { AWS: `arn:aws:iam::${ACCOUNT}:root` },
-        { ArnLike: { 'aws:PrincipalArn': [WRITERS, TREATERS] } },
-      ],
     ],
   )
-  assert.deepEqual(bySid(queuePolicy, 'OnlyTheRuleAndTheTaskRoles'), {
-    Sid: 'OnlyTheRuleAndTheTaskRoles',
-    Effect: 'Deny',
-    Principal: { AWS: '*' },
-    Action: 'sqs:SendMessage',
-    Resource: '<CopyQueue.Arn>',
-    Condition: {
-      ArnNotLike: { 'aws:PrincipalArn': [WRITERS, TREATERS] },
-      ArnNotEquals: { 'aws:SourceArn': '<CopyStopped.Arn>' },
-    },
-  })
-  for (const [role, sends] of [
-    ['conexus-lagodeaaaaaa-escritor', true],
-    ['conexus-lagodeaaaaaa-tratador', true],
-    ['conexus-lagodeaaaaaa-leitor', false],
-    ['conexus-hub', false],
-  ] as const) {
+  for (const role of [
+    'conexus-lagodeaaaaaa-escritor',
+    'conexus-lagodeaaaaaa-tratador',
+    'conexus-lagodeaaaaaa-leitor',
+    'conexus-hub',
+  ]) {
     const principal = `arn:aws:iam::${ACCOUNT}:role/${role}`
     const call = asked('sqs:SendMessage', '<CopyQueue.Arn>', principal)
-    assert.equal(allows(queuePolicy, call), sends, role)
+    assert.equal(allows(queuePolicy, call), false, role)
   }
 })

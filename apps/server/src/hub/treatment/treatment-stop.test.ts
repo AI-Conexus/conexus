@@ -147,7 +147,8 @@ test('o resultado que chega depois do pedido vale; a rodada parada não abre a p
   const on = await treatmentOn(t)
   const { run } = await running(on)
   assert.deepEqual(await answerOf(on.stopRun()), [202, { stopping: true }])
-  on.aws.enqueue(
+  on.leaves(
+    run,
     treatResult(
       run,
       BOTH.map((name) => built(name)),

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { drained, PARCEIROS, result, roundOf, running } from './test-lake-queue.ts'
+import { drained, leave, PARCEIROS, result, roundOf, running } from './test-lake-queue.ts'
 import { lakeRunOn } from './test-lake-run.ts'
 
 const MACHINE = {
@@ -23,13 +23,14 @@ function machineOf(on: Awaited<ReturnType<typeof lakeRunOn>>, run: string) {
   )
 }
 
-test('a máquina da rodada: o resultado grava as cinco colunas, sem machine ficam nulas, e a parada tardia não reescreve', async (t) => {
+test('a máquina da rodada: o resultado grava as cinco colunas, sem machine ficam nulas, e o aviso repetido não reescreve', async (t) => {
   const on = await lakeRunOn(t)
   const measured = await running(on)
   const bare = await running(on, [PARCEIROS], 'Filial')
-  on.aws.enqueue(result(measured.run, { kind: 'COMPLETE' }, [], MACHINE))
-  on.aws.enqueue(result(bare.run))
-  on.aws.endTask(measured.arn, 'EXITED')
+  leave(on, measured.run, result(measured.run, { kind: 'COMPLETE' }, [], MACHINE))
+  leave(on, bare.run, result(bare.run))
+  on.aws.endTask(measured.arn, 'EXITED', 0)
+  on.aws.endTask(bare.arn, 'EXITED', 0)
   await on.queue.start()
   await drained(on)
 
@@ -50,10 +51,14 @@ test('a máquina da rodada: o resultado grava as cinco colunas, sem machine fica
   assert.equal((await roundOf(on, measured.run))?.outcome, 'COMPLETE')
 
   await running(on, [{ source: 'TGFITE', name: 'sankhya_itens' }], 'Outra')
-  on.aws.enqueue(
+  leave(
+    on,
+    measured.run,
     result(measured.run, { kind: 'COMPLETE' }, [], { ...MACHINE, peak: { vcpu: 1, memoryMib: 9 } }),
   )
-  on.aws.enqueue(result(bare.run, { kind: 'COMPLETE' }, [], MACHINE))
+  leave(on, bare.run, result(bare.run, { kind: 'COMPLETE' }, [], MACHINE))
+  on.aws.endTask(measured.arn, 'EXITED', 0)
+  on.aws.endTask(bare.arn, 'EXITED', 0)
   await drained(on)
   assert.equal(
     (await machineOf(on, measured.run))[0]?.memory_peak_mib,
@@ -73,6 +78,7 @@ test('a máquina da rodada: a parada do ECS sem resultado grava a frase da AWS; 
   const stopped = await running(on, [PARCEIROS], 'Filial')
   on.aws.endTask(died.arn, 'EXITED')
   on.aws.endTask(stopped.arn)
+  await on.rows(`update copies.lake_run set stopped_by = 'a-person' where id = $1`, [stopped.run])
   await on.queue.start()
   await drained(on)
 

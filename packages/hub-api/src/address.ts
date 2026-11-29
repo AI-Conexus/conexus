@@ -9,6 +9,9 @@ const SEPARATOR = '--'
 /** The Prévia's mark, a third part after the app's label (decision 0024). */
 const PREVIEW_MARK = 'previa'
 const PREVIEW_SUFFIX = `${SEPARATOR}${PREVIEW_MARK}`
+/** The test door's mark, a third part after the app's label like the Prévia's. */
+const TEST_MARK = 'teste'
+const TEST_SUFFIX = `${SEPARATOR}${TEST_MARK}`
 /** The longest label a host name takes (RFC 1035). */
 const LABEL_MAX_LENGTH = 63
 /** The fewest letters or digits a Projeto's part keeps, so no label starts like `ab--`, an IDNA form. */
@@ -30,7 +33,7 @@ export const RESERVED_NICKNAMES: readonly string[] = [
   'suporte',
   'mail',
   'preview',
-  // The test door's mark (`<app>--teste`): a company with this nickname would own that host.
+  // The test door's route `*--teste` would take a company's host `<name>--teste`, and the door answers 404 there.
   'teste',
 ]
 
@@ -56,18 +59,23 @@ export type HostLabel = z.infer<typeof HostLabel>
 export const AppEnvironment = z.enum(['preview', 'published'])
 export type AppEnvironment = z.infer<typeof AppEnvironment>
 
+function markedHost(mark: string) {
+  return z
+    .string()
+    .max(LABEL_MAX_LENGTH)
+    .refine((host) => {
+      const parts = host.split(SEPARATOR)
+      return parts.length === 3 && parts.at(-1) === mark && parts.every((part) => PART.test(part))
+    })
+}
+
 /** The Prévia's host: the app's label and the mark. */
-export const PreviewHost = z
-  .string()
-  .max(LABEL_MAX_LENGTH)
-  .refine((host) => {
-    const parts = host.split(SEPARATOR)
-    return (
-      parts.length === 3 && parts.at(-1) === PREVIEW_MARK && parts.every((part) => PART.test(part))
-    )
-  })
-  .brand('PreviewHost')
+export const PreviewHost = markedHost(PREVIEW_MARK).brand('PreviewHost')
 export type PreviewHost = z.infer<typeof PreviewHost>
+
+/** The test door's host: the app's label and the mark. */
+export const TestHost = markedHost(TEST_MARK).brand('TestHost')
+export type TestHost = z.infer<typeof TestHost>
 
 /** Any host the browser opens an app at: the published app's label or its Prévia's. */
 export const AppHost = z.union([HostLabel, PreviewHost])
@@ -119,6 +127,25 @@ export function hostLabelOf(input: {
   const part = partOf(input.name, room)
   if (part.replaceAll('-', '').length < NAME_MIN_CHARACTERS) return undefined
   return HostLabel.parse(`${part}${SEPARATOR}${input.nickname}`)
+}
+
+/** A Builder's test app in the apps' namespace: its Worker and the label of its host on the test door. */
+export type TestApp = Readonly<{ worker: string; label: TestHost }>
+
+/** The test app of a Projeto, or none when the label leaves no room for the mark. */
+export function testAppOf(label: HostLabel): TestApp | undefined {
+  const host = TestHost.safeParse(`${label}${TEST_SUFFIX}`)
+  return host.success ? { worker: `teste-${label}`, label: host.data } : undefined
+}
+
+/** The test app a request's host names: exactly `<name>--<nickname>--teste.<domain>`, one label deep. The door has no database, so the Worker is read from the host. */
+export function testAppOfHost(hostname: string, domain: string): TestApp | undefined {
+  const tail = `.${domain}`
+  if (!hostname.endsWith(tail)) return undefined
+  const host = TestHost.safeParse(hostname.slice(0, -tail.length))
+  if (!host.success) return undefined
+  const label = HostLabel.safeParse(host.data.slice(0, -TEST_SUFFIX.length))
+  return label.success ? testAppOf(label.data) : undefined
 }
 
 /** An app's host name, published or the Prévia's, which the browser shows. */

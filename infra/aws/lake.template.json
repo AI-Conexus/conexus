@@ -865,31 +865,6 @@
                   "Sid": "ReadTheCompanyRunParameters"
                 },
                 {
-                  "Action": "sqs:SendMessage",
-                  "Effect": "Allow",
-                  "Resource": {
-                    "Fn::Join": [
-                      "",
-                      [
-                        "arn:",
-                        {
-                          "Ref": "AWS::Partition"
-                        },
-                        ":sqs:",
-                        {
-                          "Ref": "AWS::Region"
-                        },
-                        ":",
-                        {
-                          "Ref": "AWS::AccountId"
-                        },
-                        ":conexus-copia-fim"
-                      ]
-                    ]
-                  },
-                  "Sid": "SendTheResult"
-                },
-                {
                   "Action": [
                     "s3:GetObject",
                     "s3:PutObject",
@@ -1383,7 +1358,7 @@
                   "Sid": "ReadTheCompanyTreatment"
                 },
                 {
-                  "Action": "sqs:SendMessage",
+                  "Action": "s3:PutObject",
                   "Effect": "Allow",
                   "Resource": {
                     "Fn::Join": [
@@ -1393,19 +1368,23 @@
                         {
                           "Ref": "AWS::Partition"
                         },
-                        ":sqs:",
-                        {
-                          "Ref": "AWS::Region"
-                        },
-                        ":",
+                        ":s3:::conexus-estado-",
                         {
                           "Ref": "AWS::AccountId"
                         },
-                        ":conexus-copia-fim"
+                        "-",
+                        {
+                          "Ref": "AWS::Region"
+                        },
+                        "/",
+                        {
+                          "Ref": "CompanyId"
+                        },
+                        "/runs/*"
                       ]
                     ]
                   },
-                  "Sid": "SendTheResult"
+                  "Sid": "WriteTheRunResults"
                 }
               ],
               "Version": "2012-10-17"

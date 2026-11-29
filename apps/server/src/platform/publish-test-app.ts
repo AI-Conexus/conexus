@@ -1,5 +1,5 @@
-import type { TestApp } from '@conexus/app-contract'
 import { APP_CALL_LIMITS, APP_COMPATIBILITY_DATE, ASSETS_FOLDER } from '@conexus/app-contract'
+import type { TestApp } from '@conexus/hub-api'
 import type { CloudflareApps, WorkerFile } from './cloudflare.ts'
 
 const SERVES_ASSETS_ONLY = 'export default { fetch: () => new Response(null, { status: 404 }) }'

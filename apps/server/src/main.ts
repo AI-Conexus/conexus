@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { getStatus } from '@conexus/hub-api'
+import { CompanyId, getStatus } from '@conexus/hub-api'
 import type { FastifyInstance } from 'fastify'
 import { centralOf } from './central-of.ts'
 import { runFirstPerson, runMigrate } from './commands.ts'
@@ -20,7 +20,7 @@ import { createCompanyData, createDataReads, recordRead } from './hub/data/publi
 import type { Identity } from './hub/identity/public.ts'
 import { createIdentity } from './hub/identity/public.ts'
 import { notificationsOf } from './hub/notifications/public.ts'
-import { createProjects } from './hub/projects/public.ts'
+import { createProjects, hostLabelOfProject } from './hub/projects/public.ts'
 import { requestsOf } from './hub/requests/public.ts'
 import type { Status } from './hub/status/public.ts'
 import { createStatus } from './hub/status/public.ts'
@@ -142,6 +142,14 @@ type SubjectDeps = {
   builder?: Partial<BuilderDeps>
 }
 
+/** Only the Studio opens the Builder today, and it works on its configured company's Projetos. */
+function studioLabelOf(config: Config, database: Database): BuilderDeps['testAppLabelOf'] {
+  return async (appId) =>
+    config.studio === undefined
+      ? undefined
+      : hostLabelOfProject(database, { companyId: CompanyId.parse(config.studio.company), appId })
+}
+
 /**
  * The subjects past identity, each reaching another only through its ports (code C4), and Neon,
  * the companies' databases and Cloudflare only through the ports it is given (C56). Deleting a
@@ -167,6 +175,7 @@ export function subjectsOf(deps: SubjectDeps) {
       }),
       models: hubModels({ database, identity, sealKeys, log }),
       sendTestApp: testAppSender(deps.cloudflare, appsDomain),
+      testAppLabelOf: studioLabelOf(config, database),
       ...deps.builder,
     },
   })
@@ -211,7 +220,7 @@ export function subjectsOf(deps: SubjectDeps) {
   const { lakeRuns, lakeCopies } = lakeCopiesOf({ ...lake, treatment: () => treatment.hooks })
   const treatment = createTreatment({
     ...{ database, identity, log, source: connectors.copies, tasks: deps.copyTasks },
-    ...{ copy: config.aws.copy, treatable: config.aws.treatable, watch: () => lakeRuns.watch },
+    ...{ treatable: config.aws.treatable, watch: () => lakeRuns.watch },
   })
   const access = createAccess({ database, identity, sources: connectors.access })
   const { data, dataReads } = dataOf({

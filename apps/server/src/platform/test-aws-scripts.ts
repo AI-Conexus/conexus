@@ -19,8 +19,8 @@ export type ServedTask = {
   token: string
   request: string
   stopped: boolean
-  /** ECS's `stoppedAt` in ms; null keeps the recording's. */
-  stoppedAt: number | null
+  /** The container's exit code; null keeps the recording's. */
+  exitCode: number | null
   /** After a `StopTask`, the reads of its state still RUNNING before it stops; null when not stopping. */
   stopping: number | null
 }
@@ -91,15 +91,18 @@ export function aboutTask(recording: string, task: { arn: string; startedBy: str
   )
 }
 
-const RECORDED_STOPPED_AT = '"stoppedAt":1.795E9'
+const EXIT_CODE = /"exitCode":\d+/
+
+/** A recorded stop with the container's exit code said as asked (value only, T29). */
+export function exitingWith(body: string, exitCode: number | null): string {
+  if (exitCode === null) return body
+  if (!EXIT_CODE.test(body)) throw new Error('the recording lost its exitCode')
+  return body.replace(EXIT_CODE, `"exitCode":${exitCode}`)
+}
 
 export function stoppedTask(task: ServedTask): WireAnswer {
   const answer = aboutTask('describe-tasks-parada', task)
-  if (!answer.body.includes(RECORDED_STOPPED_AT))
-    throw new Error('the recording lost its stoppedAt')
-  if (task.stoppedAt === null) return answer
-  const at = `"stoppedAt":${task.stoppedAt / 1000}`
-  return { ...answer, body: answer.body.replace(RECORDED_STOPPED_AT, at) }
+  return { ...answer, body: exitingWith(answer.body, task.exitCode) }
 }
 
 export const TASK_PATH = /task\/conexus-copia\/[0-9a-f]{32}/

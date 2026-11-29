@@ -171,6 +171,19 @@ test('aws copia: a especificação do tratamento vai ao depósito de estado da r
   assert.equal(put?.body, '{"version":1}')
 })
 
+test('aws copia: o resultado da rodada é lido do depósito de estado, na pasta runs/ da empresa; sem o objeto, nulo', async (t) => {
+  const { tasks, received } = await awsAt(t, inOrder('get-object', 'get-object-ausente'))
+  const found = await tasks.result(AT, RUN)
+  assert.equal(found.kind, 'DONE')
+  assert.deepEqual(found.kind === 'DONE' && Object.keys(Object(found.value)), ['completed'])
+  assert.deepEqual(await tasks.result(AT, RUN), { kind: 'DONE', value: null })
+  const [get] = received.filter((r) => r.action.startsWith('GET '))
+  assert.equal(
+    get?.action,
+    `GET /conexus-estado-${TEST_AWS_ACCOUNT}-${TEST_AWS_REGION}/${AT.company}/runs/${RUN}.json?x-id=GetObject`,
+  )
+})
+
 test('aws copia: a repetição leva o mesmo clientToken e o mesmo pedido, e a AWS devolve a mesma tarefa', async (t) => {
   const { tasks, received } = await awsAt(t, inOrder('run-task', 'run-task-mesma-chave'))
   const first = await tasks.start(AT, START)
@@ -239,7 +252,7 @@ test('aws copia: o estado da tarefa tem três valores', async (t) => {
   assert.deepEqual(await tasks.state(AT, TASK), { kind: 'DONE', value: { kind: 'RUNNING' } })
   assert.deepEqual(await tasks.state(AT, TASK), {
     kind: 'DONE',
-    value: { kind: 'STOPPED', stoppedAt: new Date(1_795_000_000_000) },
+    value: { kind: 'STOPPED', exitCode: 1 },
   })
   assert.deepEqual(await tasks.state(AT, TASK), { kind: 'DONE', value: { kind: 'MISSING' } })
   assert.deepEqual(sentBody(received.find((r) => r.action === 'DescribeTasks')?.body ?? '').tasks, [

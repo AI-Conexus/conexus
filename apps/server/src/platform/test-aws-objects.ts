@@ -3,15 +3,16 @@ import { awsRecording } from './test-aws.ts'
 
 /**
  * The state bucket as S3 answers a GET and a PUT of one key (T29): the recorded answers, with the
- * body the double holds for the key, or the recorded missing key.
+ * body the double holds for the key, or the recorded missing key. `silent.gets` reads of a key answer
+ * 500 first, as an S3 that does not answer.
  */
 export function objectAnswer(
-  objects: Map<string, string>,
+  state: { objects: Map<string, string>; calls: string[]; silent: { gets: number } },
   method: string,
   key: string,
   text: string,
-  calls: string[],
 ): WireAnswer {
+  const { objects, calls, silent } = state
   if (!key.includes('/')) return { status: 501, body: '' }
   if (method === 'PUT') {
     calls.push('PutObject')
@@ -20,6 +21,10 @@ export function objectAnswer(
   }
   if (method !== 'GET') return { status: 501, body: '' }
   calls.push('GetObject')
+  if (silent.gets > 0) {
+    silent.gets -= 1
+    return { status: 500, body: '' }
+  }
   const held = objects.get(key)
   return held === undefined
     ? awsRecording('get-object-ausente')
