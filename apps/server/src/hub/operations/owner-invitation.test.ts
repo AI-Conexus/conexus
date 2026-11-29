@@ -134,8 +134,8 @@ async function passwordFrom(hub: Hub, invitationId: string): Promise<string> {
   })
   assert.equal(set.statusCode, 204)
   const signedIn = await hub.app.inject({
-    method: 'PUT',
-    url: '/api/sessions/current',
+    method: 'POST',
+    url: '/api/auth/sign-in/email',
     headers: ENTRY,
     payload: JSON.stringify({ email: OWNER.email, password: password.password }),
   })

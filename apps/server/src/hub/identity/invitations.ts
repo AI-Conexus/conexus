@@ -1,14 +1,5 @@
-import { RoleName } from '@conexus/app-contract'
 import type { CompanyId, Person, PersonId } from '@conexus/hub-api'
-import {
-  AppAccessInvitation,
-  Email,
-  InvitationId,
-  OPERATOR_INVITES_AS,
-  PendingInvitation,
-  ProjectId,
-  Role,
-} from '@conexus/hub-api'
+import { Email, InvitationId, OPERATOR_INVITES_AS, PendingInvitation, Role } from '@conexus/hub-api'
 import { and, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CommandTx, Database } from '../../platform/database.ts'
@@ -21,21 +12,14 @@ import type { Inviter } from './messages.ts'
 import { invitation, user } from './tables.ts'
 
 // The founder's number, step 4 answer 6: invitations per person and minute.
-const INVITATION_PACE = { most: 10, window: sql`interval '1 minute'` }
+export const INVITATION_PACE = { most: 10, window: sql`interval '1 minute'` }
 export const Status = z.enum(['pending', 'accepted', 'rejected', 'canceled'])
 
-/**
- * The library's invitation row, of either kind (step 18, I): the company's carries its role there;
- * an app's carries its Projeto and the role in the app, `role` being NULL in the library's column.
- */
+/** The library's invitation row, with the role it gives in the company. */
 export const pending = {
   id: invitation.id,
   email: invitation.email,
-  kind: sql<string>`case when ${invitation.projectId} is null then 'COMPANY' else 'APP' end`.as(
-    'kind',
-  ),
-  role: sql<string | null>`coalesce(${invitation.role}, ${invitation.appRole})`.as('role'),
-  projectId: invitation.projectId,
+  role: invitation.role,
   expiresAt: invitation.expiresAt,
   revision: invitation.revision,
 }
@@ -43,41 +27,22 @@ export const pending = {
 /** Still open by the database's clock; the plugin's own check reads the application's. */
 export const LIVE = sql`${invitation.expiresAt} > statement_timestamp()`
 export const ADDRESS = sql`lower(${invitation.email})`
-/** An invitation's Projeto as a key, the company's own being none, as the unique index reads it. */
-export const PROJECT_KEY = sql`coalesce(${invitation.projectId}, '')`
-/** The company's own invitations, the only ones its routes and the library's endpoints see. */
-export const OF_COMPANY = sql`${invitation.projectId} is null`
 
-const PendingBase = z.object({
+export const PendingRow = z.object({
   id: InvitationId,
   email: Email,
+  role: Role,
   expiresAt: z.date(),
   revision: z.number().int().nonnegative(),
 })
-/** An invitation into the company, with the role there. */
-export const CompanyPendingRow = PendingBase.extend({ kind: z.literal('COMPANY'), role: Role })
-/** An invitation to use a Projeto's app, with the role in it, none for an app without roles. */
-export const AppPendingRow = PendingBase.extend({
-  kind: z.literal('APP'),
-  projectId: ProjectId,
-  role: RoleName.nullable(),
-})
-export const PendingRow = z.discriminatedUnion('kind', [CompanyPendingRow, AppPendingRow])
 export type PendingRow = z.infer<typeof PendingRow>
-export type Invited =
-  | Pick<z.infer<typeof CompanyPendingRow>, 'kind' | 'role'>
-  | Pick<z.infer<typeof AppPendingRow>, 'kind' | 'projectId' | 'role'>
 
-export function pendingOf(row: z.infer<typeof CompanyPendingRow>) {
+export function pendingOf(row: PendingRow) {
   return PendingInvitation.parse({
     ...row,
     state: 'PENDING',
     expiresAt: row.expiresAt.toISOString(),
   })
-}
-
-export function appInvitationOf(row: z.infer<typeof AppPendingRow>) {
-  return AppAccessInvitation.parse({ ...row, expiresAt: row.expiresAt.toISOString() })
 }
 
 /** A company route's scope: the company its address names, for the person of the session. */
@@ -131,8 +96,8 @@ export async function checkOwnerNotOperator(tx: CommandTx, email: Email): Promis
 
 /**
  * Cancels an invitation: a member's into the company through the plugin's endpoint, which checks
- * their permission; the operator's, who is no member, and an app's, which the plugin does not know,
- * through its adapter, the Hub's admission having decided (docs/reference/boundaries.md).
+ * their permission; the operator's, who is no member, through its adapter, the Hub's admission
+ * having decided (docs/reference/boundaries.md).
  */
 export async function cancelThrough(
   auth: Auth,
@@ -140,11 +105,10 @@ export async function cancelThrough(
     admitted: CompanyProof
     headers: Headers
     invitationId: InvitationId
-    kind: Invited['kind']
   },
 ): Promise<void> {
   const { invitationId } = input
-  if (input.admitted.kind === 'MEMBER' && input.kind === 'COMPANY') {
+  if (input.admitted.kind === 'MEMBER') {
     await auth.api.cancelInvitation({ headers: input.headers, body: { invitationId } })
     return
   }

@@ -108,6 +108,7 @@ ALTER VIEW ontology.source OWNER TO test_owner;
 ALTER TABLE operations.client OWNER TO test_owner;
 -- Step 18 (D11, founder 2026-10-28, "aPROVO PAGINA"): who uses an app and the Projects of one person.
 ALTER TABLE projects.app_access OWNER TO test_owner;
+ALTER TABLE projects.app_invitation OWNER TO test_owner;
 ALTER TABLE projects.company_database OWNER TO test_owner;
 ALTER TABLE projects.conversation OWNER TO test_owner;
 ALTER TABLE projects.project OWNER TO test_owner;
@@ -210,7 +211,9 @@ GRANT SELECT,INSERT,DELETE ON TABLE apps.handoff TO hub_runtime;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE apps.version_file TO hub_company;
 GRANT SELECT,DELETE ON TABLE apps.version_file TO hub_operator;
 -- Step 3, founder 2026-10-14 ("0 Aprovo"): the Hub never deletes a person or a stored password.
-GRANT SELECT,INSERT,UPDATE ON TABLE auth.account TO hub_runtime;
+-- Card auth-do-zero, U2 (founder 2026-11-29): the nine library tables have no row policy and the login holds select,
+-- insert, update and delete on them, for the library's own handler; it checks membership in each endpoint.
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE auth.account TO hub_runtime;
 GRANT SELECT,INSERT ON TABLE auth.account TO hub_invitation;
 -- Step 4, founder 2026-10-15 (decision 8, "Aprovo"): the Hub never deletes a company, a member or an
 -- invitation.
@@ -221,6 +224,7 @@ GRANT SELECT ON TABLE auth.company TO hub_person;
 GRANT SELECT ON TABLE auth.company TO hub_invitation;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE auth.company TO hub_operator;
 -- Step 18 (D11, founder 2026-10-28, "aPROVO PAGINA"): who uses an app and the Projects of one person.
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE auth.company TO hub_runtime;
 GRANT SELECT(id) ON TABLE auth.company TO hub_app_people;
 GRANT SELECT(name) ON TABLE auth.company TO hub_app_people;
 GRANT UPDATE(created_at) ON TABLE auth.company TO hub_company;
@@ -235,10 +239,12 @@ GRANT SELECT,UPDATE ON TABLE auth.invitation TO hub_invitation;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE auth.invitation TO hub_operator;
 -- Step 6, founder 2026-10-17 ("Aprovo"): a company's routes delete a member and change its role, and
 -- the invitation link deletes the invited person's sessions.
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE auth.invitation TO hub_runtime;
 GRANT SELECT,DELETE ON TABLE auth.member TO hub_company;
 GRANT SELECT ON TABLE auth.member TO hub_person;
 GRANT SELECT,INSERT ON TABLE auth.member TO hub_invitation;
 GRANT SELECT,DELETE ON TABLE auth.member TO hub_operator;
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE auth.member TO hub_runtime;
 GRANT UPDATE(role) ON TABLE auth.member TO hub_company;
 GRANT UPDATE(created_at) ON TABLE auth.member TO hub_company;
 -- Alinhamento do Assistente, U8, founder 2026-11-11 ("Decisões: A - A"): a company's routes write a
@@ -249,6 +255,7 @@ GRANT UPDATE(department) ON TABLE auth.member TO hub_company;
 -- change and delete the roles of their company, and the Central seeds a new company's two editable roles.
 GRANT SELECT,INSERT,DELETE ON TABLE auth.organization_role TO hub_company;
 GRANT INSERT ON TABLE auth.organization_role TO hub_operator;
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE auth.organization_role TO hub_runtime;
 GRANT UPDATE(permission) ON TABLE auth.organization_role TO hub_company;
 GRANT UPDATE(updated_at) ON TABLE auth.organization_role TO hub_company;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE auth.rate_limit TO hub_runtime;
@@ -256,7 +263,7 @@ GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE auth.session TO hub_runtime;
 GRANT SELECT ON TABLE auth.session TO hub_company;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE auth.session TO hub_invitation;
 GRANT UPDATE(updated_at) ON TABLE auth.session TO hub_company;
-GRANT SELECT,INSERT,UPDATE ON TABLE auth."user" TO hub_runtime;
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE auth."user" TO hub_runtime;
 GRANT SELECT ON TABLE auth."user" TO hub_company;
 GRANT SELECT ON TABLE auth."user" TO hub_person;
 GRANT SELECT,INSERT ON TABLE auth."user" TO hub_invitation;
@@ -465,6 +472,8 @@ GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE projects.app_access TO hub_company;
 GRANT SELECT,INSERT ON TABLE projects.app_access TO hub_invitation;
 GRANT SELECT(project_id) ON TABLE projects.app_access TO hub_app_people;
 GRANT SELECT(person_id) ON TABLE projects.app_access TO hub_app_people;
+GRANT SELECT,INSERT,UPDATE ON TABLE projects.app_invitation TO hub_company;
+GRANT SELECT,UPDATE ON TABLE projects.app_invitation TO hub_invitation;
 -- Step 7, founder 2026-10-17 ("A"): a company's routes read, create and delete Projects, and read,
 -- create and mark ready the company's database; the Central, deleting a company, reads and deletes
 -- both of that company's.

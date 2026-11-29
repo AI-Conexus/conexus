@@ -14,13 +14,13 @@ import { Failure } from '../../platform/failure.ts'
 import { after, pageKey, pageOf } from '../../platform/pages.ts'
 import type { Actor, CompanyProof, MemberAction } from './admission.ts'
 import { actorOf, admitCompany, allows, rankAllows } from './admission.ts'
-import type { ProjectApps } from './app-invitations.ts'
 import type { Auth, LibraryCommand } from './auth.ts'
 import { organizationAdapter } from './auth.ts'
 import { checkRoleExists } from './company-roles.ts'
 import { cancelSentBy } from './invitation-management.ts'
 import { companyScope, LIVE } from './invitations.ts'
 import { lockCompany } from './member-doors.ts'
+import type { ProjectApps } from './project-apps.ts'
 import { roleNamesOf } from './role-rows.ts'
 import { invitation, member, user } from './tables.ts'
 
@@ -181,7 +181,7 @@ export async function holdMember(
     .for('key share')
 }
 
-/** The name and address of each person the scope reads among `personIds`. */
+/** The name and address of each of `personIds`, which the caller read from its company's rows. */
 export async function peopleNamed(tx: ReadTx, personIds: readonly PersonId[]) {
   if (personIds.length === 0) return new Map<PersonId, z.infer<typeof Named>>()
   const rows = await tx
@@ -278,6 +278,7 @@ export function removeMemberCommand(deps: {
         userId: personId,
       })
       await cancelSentBy(tx, { companyId, personId })
+      await deps.apps.cancelSentBy(tx, { companyId, personId })
       const projectIds = await deps.apps.takeAccess(tx, { companyId, personId })
       return { role: target.role, projectIds }
     })

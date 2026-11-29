@@ -13,10 +13,8 @@ const ID = 'i'.repeat(32)
 const SOL = { ...COMPANY, name: 'Padaria Sol' }
 const FOR_APP = {
   company: SOL,
-  role: null,
   app: { projectName: 'Encomendas' },
   inviterName: 'Ana Lima',
-  firstOwner: false,
   expiresAt: '2026-10-20T12:00:00.000Z',
   revision: 0,
 } as const
@@ -37,7 +35,7 @@ function hub(invitation: unknown) {
 
 afterEach(() => vi.restoreAllMocks())
 
-test('o convite de um app diz o app e a empresa; aceitar leva o navegador ao endereço do app', async () => {
+test('o convite de um app abre no link de sempre, diz o app e a empresa; aceitar leva ao endereço do app', async () => {
   const assign = vi.fn()
   vi.spyOn(globalThis, 'location', 'get').mockReturnValue({ ...globalThis.location, assign })
   server.use(
@@ -65,7 +63,7 @@ test('quem já usa o app abre o app, sem aceitar de novo', async () => {
 })
 
 test('quem já é da empresa lê que já faz parte dela, não do app', async () => {
-  hub({ kind: 'JOINED', company: SOL, app: null })
+  hub({ kind: 'JOINED', company: SOL })
   expect(
     await screen.findByRole('heading', { name: 'Você já faz parte de Padaria Sol.' }),
   ).toBeTruthy()

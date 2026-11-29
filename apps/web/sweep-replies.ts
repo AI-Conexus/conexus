@@ -5,7 +5,6 @@ import {
   getCompany,
   getInvitation,
   getProject,
-  getSession,
   getStatus,
   listClients,
   listCompanies,
@@ -18,7 +17,7 @@ import {
   listProjects,
 } from '@conexus/hub-api'
 import type { Replies } from './layout-harness.ts'
-import { ok } from './layout-harness.ts'
+import { ok, sessionReply } from './layout-harness.ts'
 import { ANA, COMPANY } from './src/platform/fixtures.ts'
 import { mayOf } from './src/platform/test-may.ts'
 import { modelAccountsPage } from './sweep-model-accounts.ts'
@@ -39,10 +38,10 @@ const LIVE_INVITATION = {
   state: 'PENDING',
 } as const
 export const SIGNED_OUT: Replies = {
-  'GET /api/sessions/current': ok(getSession, { state: 'SIGNED_OUT' }),
+  'GET /api/auth/get-session': sessionReply(undefined),
 }
 export const SIGNED_IN: Replies = {
-  'GET /api/sessions/current': ok(getSession, { state: 'SIGNED_IN', person: ANA }),
+  'GET /api/auth/get-session': sessionReply(ANA),
   'GET /api/status': ok(getStatus, {
     version: 'v0.3.0',
     lastStart: { state: 'NONE' },
@@ -228,7 +227,6 @@ export const PROJECT_NAME = PROJECT.name
 export const INVITATION_DETAILS = {
   company: { id: COMPANY.id, name: LONG_NAME },
   role: 'admin',
-  app: null,
   inviterName: 'Ana Lima',
   firstOwner: false,
   revision: 0,
@@ -238,7 +236,7 @@ export const INVITATION_DETAILS = {
 export function received(state: 'PENDING' | 'EXPIRED' | 'ACCEPTED' | 'CANCELED'): Replies {
   const views = {
     PENDING: { kind: 'INVITED', ...INVITATION_DETAILS },
-    ACCEPTED: { kind: 'JOINED', company: INVITATION_DETAILS.company, app: null },
+    ACCEPTED: { kind: 'JOINED', company: INVITATION_DETAILS.company },
     EXPIRED: { kind: 'CLOSED', state: 'EXPIRED' },
     CANCELED: { kind: 'CLOSED', state: 'CANCELED' },
   } as const

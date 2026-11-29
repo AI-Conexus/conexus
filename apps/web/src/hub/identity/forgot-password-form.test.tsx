@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import { Conexus, createConexus } from '../../main.tsx'
-import { hubServer, refusal, undecided } from '../../platform/test-hub.tsx'
+import { authRefusal, hubServer, undecided } from '../../platform/test-hub.tsx'
 
 const server = hubServer()
 const SENT = 'Se houver uma conta com esse e-mail, enviamos um link. Ele vale por 1 hora.'
@@ -19,12 +19,12 @@ async function ask(email: string) {
   fireEvent.click(screen.getByRole('button', { name: 'Enviar o link' }))
 }
 
-test('vazio: o campo de e-mail e o botão; 202 mostra "Se houver uma conta…" e o caminho de volta', async () => {
+test('vazio: o campo de e-mail e o botão; 200 mostra "Se houver uma conta…" e o caminho de volta', async () => {
   const sent: unknown[] = []
   server.use(
-    http.post('*/api/password-recoveries', async ({ request }) => {
+    http.post('*/api/auth/request-password-reset', async ({ request }) => {
       sent.push(await request.json())
-      return new HttpResponse(null, { status: 202 })
+      return HttpResponse.json({ status: true, message: 'sent' })
     }),
   )
   open('/forgot-password')
@@ -39,9 +39,9 @@ test('vazio: o campo de e-mail e o botão; 202 mostra "Se houver uma conta…" e
 test('carregando: o botão diz "Enviando…" até o Hub responder', async () => {
   const release = Promise.withResolvers<void>()
   server.use(
-    http.post('*/api/password-recoveries', async () => {
+    http.post('*/api/auth/request-password-reset', async () => {
       await release.promise
-      return new HttpResponse(null, { status: 202 })
+      return HttpResponse.json({ status: true, message: 'sent' })
     }),
   )
   open('/forgot-password')
@@ -54,9 +54,9 @@ test('carregando: o botão diz "Enviando…" até o Hub responder', async () => 
 test('e-mail que não é e-mail: a frase no campo, nada enviado', async () => {
   let sent = 0
   server.use(
-    http.post('*/api/password-recoveries', () => {
+    http.post('*/api/auth/request-password-reset', () => {
       sent++
-      return new HttpResponse(null, { status: 202 })
+      return HttpResponse.json({ status: true, message: 'sent' })
     }),
   )
   open('/forgot-password')
@@ -65,8 +65,8 @@ test('e-mail que não é e-mail: a frase no campo, nada enviado', async () => {
   expect(sent).toBe(0)
 })
 
-test('429 RECOVERY_ATTEMPTS_EXCEEDED: a frase e o que fazer, e o formulário continua', async () => {
-  server.use(http.post('*/api/password-recoveries', () => refusal('RECOVERY_ATTEMPTS_EXCEEDED')))
+test('429 do limite da biblioteca, sem código: a frase e o que fazer, e o formulário continua', async () => {
+  server.use(http.post('*/api/auth/request-password-reset', () => authRefusal(undefined, 429)))
   open('/forgot-password')
   await ask('ana@example.test')
   expect((await screen.findByRole('alert')).textContent).toBe(
@@ -77,7 +77,7 @@ test('429 RECOVERY_ATTEMPTS_EXCEEDED: a frase e o que fazer, e o formulário con
 
 for (const [name, answer] of undecided('{"pers')) {
   test(`${name}: o texto do enviado, igual ao de uma conta que não existe`, async () => {
-    server.use(http.post('*/api/password-recoveries', answer))
+    server.use(http.post('*/api/auth/request-password-reset', answer))
     open('/forgot-password')
     await ask('ana@example.test')
     expect((await screen.findByRole('status')).textContent).toBe(SENT)

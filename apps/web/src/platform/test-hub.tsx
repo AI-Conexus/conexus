@@ -12,7 +12,6 @@ import {
   Member,
   PROBLEM_MEDIA_TYPE,
   ProjectSummary,
-  SessionState,
 } from '@conexus/hub-api'
 import { HttpResponse, http } from 'msw'
 import { setupServer } from 'msw/node'
@@ -31,14 +30,29 @@ const STATUS = {
   previousStart: { state: 'NONE' },
 } as const
 
-/** The session read: the person `signedIn` returns, or nobody when it returns undefined. */
+const AUTH = '*/api/auth'
+
+/** The library's session read: its session and user for the person `signedIn` returns, or null for nobody. */
 export function sessionRead(signedIn: () => typeof ANA | undefined) {
-  return http.get('*/api/sessions/current', () => {
+  return http.get(`${AUTH}/get-session`, () => {
     const person = signedIn()
     return HttpResponse.json(
-      SessionState.parse(person ? { state: 'SIGNED_IN', person } : { state: 'SIGNED_OUT' }),
+      person
+        ? {
+            session: { id: 'session-1', userId: person.id, token: 'token-1' },
+            user: { ...person, emailVerified: true },
+          }
+        : null,
     )
   })
+}
+
+/** What the library answers a refusal with: its `code` and `message`, and a status. */
+export function authRefusal(code: string | undefined, status: number) {
+  return HttpResponse.json(
+    { ...(code === undefined ? {} : { code }), message: 'refused' },
+    { status },
+  )
 }
 
 type MemberFields = {
@@ -100,9 +114,9 @@ export function homeHub(
 ) {
   return [
     sessionRead(() => (state.signedIn ? ANA : undefined)),
-    http.put('*/api/sessions/current', () => {
+    http.post(`${AUTH}/sign-in/email`, () => {
       state.signedIn = true
-      return HttpResponse.json({ person: ANA })
+      return HttpResponse.json({ redirect: false, token: 'token-1', user: ANA })
     }),
     http.get('*/api/status', () => HttpResponse.json(STATUS)),
     http.get('*/api/companies', ({ request }) => {

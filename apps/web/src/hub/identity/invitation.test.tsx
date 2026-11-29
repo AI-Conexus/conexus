@@ -1,11 +1,5 @@
 import type { InvitationView } from '@conexus/hub-api'
-import {
-  acceptInvitation,
-  FAILURES,
-  getInvitation,
-  listProjects,
-  SessionState,
-} from '@conexus/hub-api'
+import { acceptInvitation, FAILURES, getInvitation, listProjects } from '@conexus/hub-api'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
@@ -21,7 +15,6 @@ const ENTRY = `/invitations/${ID}`
 const DETAILS = {
   company: COMPANY,
   role: 'admin',
-  app: null,
   inviterName: 'Ana Lima',
   firstOwner: false,
   expiresAt: '2026-10-20T12:00:00.000Z',
@@ -89,9 +82,9 @@ test('o primeiro dono de um cliente lê a frase de P5: Conexus o convida para se
 test('another session sees only its address and can sign out to read the invitation', async () => {
   const state = hub({ kind: 'OTHER', signedInAs: DAVI.email })
   server.use(
-    http.delete('*/api/sessions/current', () => {
+    http.post('*/api/auth/sign-out', () => {
       state.invitation = { kind: 'NEW', email: DAVI.email, ...DETAILS }
-      return new HttpResponse(null, { status: 204 })
+      return HttpResponse.json({ success: true })
     }),
   )
   open()
@@ -105,11 +98,14 @@ test('password confirmation waits for blur and success remains while session and
   const refreshing = Promise.withResolvers<void>()
   const release = Promise.withResolvers<void>()
   server.use(
-    http.get('*/api/sessions/current', async () => {
-      if (state.invitation.kind !== 'INVITED') return HttpResponse.json({ state: 'SIGNED_OUT' })
+    http.get('*/api/auth/get-session', async () => {
+      if (state.invitation.kind !== 'INVITED') return HttpResponse.json(null)
       refreshing.resolve()
       await release.promise
-      return HttpResponse.json(SessionState.parse({ state: 'SIGNED_IN', person: DAVI }))
+      return HttpResponse.json({
+        session: { id: 'session-1', userId: DAVI.id, token: 'token-1' },
+        user: { ...DAVI, emailVerified: true },
+      })
     }),
     http.put(`*/api/invitations/${ID}/password`, async ({ request }) => {
       sent.push(await request.json())
@@ -194,7 +190,7 @@ test('acceptance is explicit and sends its revision before opening the company',
     sessionRead(() => DAVI),
     http.put(`*/api/invitations/${ID}/acceptance`, async ({ request }) => {
       sent.push(await request.json())
-      return HttpResponse.json(acceptInvitation.success.body.parse({ company: COMPANY, app: null }))
+      return HttpResponse.json(acceptInvitation.success.body.parse({ company: COMPANY }))
     }),
   )
   const router = open()
@@ -211,7 +207,7 @@ test('o membro convidado aceita e cai no Início, sem passos nem cartão; a empr
     sessionRead(() => DAVI),
     ...companyRead({ role: 'member', members: [] }),
     http.put(`*/api/invitations/${ID}/acceptance`, () =>
-      HttpResponse.json(acceptInvitation.success.body.parse({ company: COMPANY, app: null })),
+      HttpResponse.json(acceptInvitation.success.body.parse({ company: COMPANY })),
     ),
   )
   const router = open()
@@ -262,8 +258,8 @@ test('acceptance does not flash the joined invitation while the company is still
     sessionRead(() => DAVI),
     http.put(`*/api/invitations/${ID}/acceptance`, () => {
       accepted = true
-      state.invitation = { kind: 'JOINED', company: COMPANY, app: null }
-      return HttpResponse.json(acceptInvitation.success.body.parse({ company: COMPANY, app: null }))
+      state.invitation = { kind: 'JOINED', company: COMPANY }
+      return HttpResponse.json(acceptInvitation.success.body.parse({ company: COMPANY }))
     }),
     http.get(`*/api/companies/${COMPANY.id}/projects`, async () => {
       await held
@@ -299,7 +295,7 @@ test('acceptance does not flash the joined invitation while the company is still
 })
 
 test('a current member opens the joined company without accepting again', async () => {
-  hub({ kind: 'JOINED', company: COMPANY, app: null })
+  hub({ kind: 'JOINED', company: COMPANY })
   open()
   expect(await screen.findByRole('link', { name: 'Abrir empresa' })).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Aceitar convite' })).toBeNull()

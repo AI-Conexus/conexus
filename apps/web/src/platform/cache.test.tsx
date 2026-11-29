@@ -32,11 +32,9 @@ test('montar a página e ler uma resposta do Hub não compilam código em tempo 
 
 test('401: uma leitura que acha a sessão terminada leva a /login com "Sua sessão terminou." e o endereço de volta', async () => {
   const { ANA } = await import('./fixtures.ts')
-  const { refusal } = await import('./test-hub.tsx')
+  const { refusal, sessionRead } = await import('./test-hub.tsx')
   const server = setupServer(
-    http.get('*/api/sessions/current', () =>
-      HttpResponse.json({ state: 'SIGNED_IN', person: ANA }),
-    ),
+    sessionRead(() => ANA),
     http.get('*/api/companies', () =>
       HttpResponse.json({ companies: [], mayOperate: false, next: { kind: 'END' } }),
     ),
@@ -64,12 +62,10 @@ test('401: uma leitura que acha a sessão terminada leva a /login com "Sua sess�
 
 test('401: duas leituras que acham a sessão terminada em momentos diferentes levam a um só /login, com a página de origem', async () => {
   const { ANA } = await import('./fixtures.ts')
-  const { refusal } = await import('./test-hub.tsx')
+  const { refusal, sessionRead } = await import('./test-hub.tsx')
   const here = `/companies/${'a'.repeat(32)}/projects`
   const server = setupServer(
-    http.get('*/api/sessions/current', () =>
-      HttpResponse.json({ state: 'SIGNED_IN', person: ANA }),
-    ),
+    sessionRead(() => ANA),
     http.get('*/api/companies', () =>
       HttpResponse.json({ companies: [], mayOperate: false, next: { kind: 'END' } }),
     ),

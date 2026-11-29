@@ -26,7 +26,7 @@ function refusedWith(sqlstate: string) {
   }
 }
 
-test('apps: sem filtro, a empresa grava só o próprio apelido e endereço, e não alcança passagens', async (t) => {
+test('apps: sem filtro, a empresa não muda o próprio nome nem grava o endereço de outra, e não alcança passagens', async (t) => {
   const { database, asOwner } = await createTestDatabase(t)
   await asOwner(SEED)
   function inA(statement: ReturnType<typeof sql>) {
@@ -34,8 +34,6 @@ test('apps: sem filtro, a empresa grava só o próprio apelido e endereço, e n�
       tx.execute(statement),
     )
   }
-  const named = await inA(sql`update auth.company set nickname = 'empresa-a' returning id`)
-  assert.deepEqual(named.rows, [{ id: A }])
   await assert.rejects(
     inA(sql`update auth.company set name = 'Outra' where id = ${A}`),
     refusedWith('42501'),
@@ -54,9 +52,8 @@ test('apps: sem filtro, a empresa grava só o próprio apelido e endereço, e n�
     inA(sql`select * from projects.project_of_host('pedidos--empresa-b')`),
     refusedWith('42501'),
   )
-  assert.deepEqual(await asOwner(`select id, nickname from auth.company order by id`), [
-    { id: A, nickname: 'empresa-a' },
-    { id: B, nickname: 'empresa-b' },
+  assert.deepEqual(await asOwner(`select id, host_label from projects.project`), [
+    { id: 'project-b', host_label: 'pedidos--empresa-b' },
   ])
 })
 
@@ -71,10 +68,6 @@ test('apps: a função dá ao login do Hub só o Projeto e a empresa de um ender
   const unknown = await asHub(sql`select * from projects.project_of_host('vendas--empresa-b')`)
   assert.deepEqual(unknown.rows, [])
   await assert.rejects(asHub(sql`select name from projects.project`), refusedWith('42501'))
-  await assert.rejects(
-    asHub(sql`update auth.company set nickname = 'tomado' where id = ${A}`),
-    refusedWith('42501'),
-  )
 })
 
 test('apps: um apelido e um endereço valem para uma só empresa e um só Projeto', async (t) => {

@@ -1,11 +1,11 @@
 import { LakeRun, LakeRunMachine, LakeTableName, SystemMessage } from '@conexus/hub-api'
 import { getTableColumns } from 'drizzle-orm'
-import { personNameColumn } from '../identity/public.ts'
+import { memberNameColumn } from '../identity/public.ts'
 import { lakeRun } from './tables.ts'
 
 export const RUN_COLUMNS = {
   ...getTableColumns(lakeRun),
-  stoppedByName: personNameColumn(lakeRun.stoppedBy),
+  stoppedByName: memberNameColumn(lakeRun.companyId, lakeRun.stoppedBy),
 }
 
 type RunRow = typeof lakeRun.$inferSelect & Readonly<{ stoppedByName: string | null }>

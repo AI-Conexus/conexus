@@ -26,8 +26,8 @@ async function ownerOn(test: TestDatabase, base: string) {
       values ($1, $2, 'credential', $2, $3, now())`,
     [id(), personId, await hashPassword(PASSWORD)],
   )
-  const signedIn = await fetch(`${base}/api/sessions/current`, {
-    method: 'PUT',
+  const signedIn = await fetch(`${base}/api/auth/sign-in/email`, {
+    method: 'POST',
     headers: { ...WRITE, 'cf-connecting-ip': '198.51.100.9' },
     body: JSON.stringify({ email: ANA_OWNER.email, password: PASSWORD }),
   })

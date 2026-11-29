@@ -1,4 +1,4 @@
-import { APP_OPEN_PATH, createSession, FAILURES } from '@conexus/hub-api'
+import { APP_OPEN_PATH, Email, FAILURES, PASSWORD_LENGTH } from '@conexus/hub-api'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useRouter } from '@tanstack/react-router'
 import { z } from 'zod'
@@ -14,6 +14,8 @@ import {
 import { PageTitle } from '../../ui/list.tsx'
 import { Notice } from '../../ui/notice.tsx'
 import { sessionQuery, signIn } from './queries.ts'
+
+const SIGN_IN = z.object({ email: Email, password: z.string().min(1).max(PASSWORD_LENGTH.max) })
 
 const ANY_ORIGIN = 'https://conexus.invalid'
 
@@ -77,11 +79,11 @@ export function SignInForm(props: {
   const queryClient = useQueryClient()
   const router = useRouter()
   const send = useMutation(signIn)
-  const form = useSchemaForm(createSession.input.body, { email: props.email ?? '', password: '' })
+  const form = useSchemaForm(SIGN_IN, { email: props.email ?? '', password: '' })
 
-  async function submit(values: z.output<typeof createSession.input.body>) {
+  async function submit(values: z.output<typeof SIGN_IN>) {
     try {
-      await send.mutateAsync({ body: values })
+      await send.mutateAsync(values)
     } catch (error) {
       setServerError(form, error)
       return

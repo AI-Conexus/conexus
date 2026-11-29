@@ -1,0 +1,182 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { appHostOf, HostLabel } from '@conexus/hub-api'
+import { PEDIDOS } from '../apps/test-handoff.ts'
+import type { Hub } from '../identity/test-hub.ts'
+import { CARLA, call, memberOn, personOn, post } from '../identity/test-hub.ts'
+import { appCompany, ROLES } from './test-app-company.ts'
+import {
+  accept,
+  count,
+  createdPassword,
+  DAVI,
+  EDU,
+  ENTRY,
+  invited,
+  link,
+  refused,
+} from './test-app-invitations.ts'
+
+function declined(hub: Hub, invitationId: string, revision = 0) {
+  return hub.app.inject({
+    method: 'PUT',
+    url: `/api/invitations/${invitationId}/declination`,
+    headers: ENTRY,
+    payload: JSON.stringify({ revision }),
+  })
+}
+
+test('o convite da empresa cancela os de app', async (t) => {
+  const c = await appCompany(t)
+  const { hub, ana, companyId } = c
+  const estoqueId = await c.projectNamed('Estoque')
+  await c.release(estoqueId, ROLES)
+  const carla = await personOn(hub, CARLA)
+  const forPedidos = await invited(c, CARLA.email)
+  // Another app's invitation for the same address leaves the first open.
+  const forEstoque = await invited(c, CARLA.email, 'gerente', `${c.projects}/${estoqueId}/access`)
+  assert.equal((await link(hub, carla, forPedidos)).kind, 'INVITED')
+
+  // The company's own routes do not see an app's invitation.
+  const invitations = `/api/companies/${companyId}/invitations`
+  const renewed = await call(hub, ana, 'PUT', `${invitations}/${forPedidos}`, { revision: 0 })
+  const canceled = await call(hub, ana, 'DELETE', `${invitations}/${forPedidos}`, { revision: 0 })
+  assert.deepEqual([renewed, canceled].map(refused), Array(2).fill([404, 'NOT_FOUND']))
+  const listed = await call(hub, ana, 'GET', invitations)
+  assert.deepEqual(Object(listed.json()).invitations, [])
+
+  // The company's invitation for the same e-mail takes the app's invitations out (E1).
+  const company = await post(hub, ana, invitations, { email: CARLA.email, role: 'member' })
+  assert.equal(company.statusCode, 201, company.body)
+  for (const id of [forPedidos, forEstoque]) {
+    assert.deepEqual(await link(hub, carla, id), { kind: 'CLOSED', state: 'CANCELED' })
+  }
+  assert.deepEqual(
+    await hub.test.asOwner(`select status from projects.app_invitation order by project_id`),
+    [{ status: 'canceled' }, { status: 'canceled' }],
+  )
+  const after = await call(hub, ana, 'GET', invitations)
+  assert.deepEqual(
+    Object(after.json()).invitations.map((each: { email: string }) => each.email),
+    [CARLA.email],
+  )
+})
+
+test('tirar o acesso fecha o convite pendente', async (t) => {
+  const c = await appCompany(t)
+  const { hub, ana, access } = c
+  const carla = await personOn(hub, CARLA)
+  const invitationId = await invited(c, CARLA.email)
+  assert.equal((await link(hub, carla, invitationId)).kind, 'INVITED')
+  const taken = await call(hub, ana, 'DELETE', `${access}/${carla.id}`)
+  assert.equal(taken.statusCode, 204)
+  assert.deepEqual(await link(hub, carla, invitationId), { kind: 'CLOSED', state: 'CANCELED' })
+  assert.deepEqual(refused(await accept(hub, carla, invitationId)), [422, 'INVITATION_CLOSED'])
+  assert.deepEqual(await count(hub, 'projects.app_access'), [{ n: 0 }])
+})
+
+test('quem sai da empresa leva os convites de app que mandou', async (t) => {
+  const c = await appCompany(t)
+  const { hub, ana, companyId } = c
+  const davi = await memberOn(hub, companyId, DAVI, 'admin')
+  const made = await c.invite(davi, CARLA.email, 'vendedor')
+  assert.equal(made.statusCode, 201, made.body)
+  await invited(c, EDU.email)
+  const removed = await call(hub, ana, 'DELETE', `/api/companies/${companyId}/members/${davi.id}`)
+  assert.equal(removed.statusCode, 204, removed.body)
+  const rows = await hub.test.asOwner(
+    `select email, status from projects.app_invitation order by email`,
+  )
+  assert.deepEqual(rows, [
+    { email: CARLA.email, status: 'canceled' },
+    { email: EDU.email, status: 'pending' },
+  ])
+})
+
+test('Seus apps', async (t) => {
+  const c = await appCompany(t)
+  const { hub } = c
+  const address = appHostOf({ label: HostLabel.parse(PEDIDOS), appsDomain: hub.config.appsDomain })
+  const estoqueId = await c.projectNamed('Estoque')
+  await c.release(estoqueId, ROLES)
+  const carla = await personOn(hub, CARLA)
+  async function apps() {
+    return Object((await call(hub, carla, 'GET', '/api/apps')).json())
+  }
+  assert.deepEqual(await apps(), { apps: [] })
+  assert.equal((await accept(hub, carla, await invited(c, CARLA.email))).statusCode, 200)
+  assert.deepEqual(await apps(), {
+    apps: [{ projectName: 'Pedidos', companyName: 'Empresa A', address }],
+  })
+  const forEstoque = await invited(c, CARLA.email, 'gerente', `${c.projects}/${estoqueId}/access`)
+  assert.equal((await accept(hub, carla, forEstoque)).statusCode, 200)
+  const { apps: both } = await apps()
+  assert.deepEqual(both.map((app: { projectName: string }) => app.projectName).sort(), [
+    'Estoque',
+    'Pedidos',
+  ])
+  const signedOut = await hub.app.inject({ method: 'GET', url: '/api/apps' })
+  assert.equal(signedOut.statusCode, 401)
+})
+
+test('o convite de app vencido não dá o app', async (t) => {
+  const c = await appCompany(t)
+  const { hub } = c
+  const carla = await personOn(hub, CARLA)
+  const forCarla = await invited(c, CARLA.email)
+  const forDavi = await invited(c, DAVI.email)
+  await hub.test.asOwner(
+    `update projects.app_invitation set expires_at = now() - interval '1 second' where id = any($1)`,
+    [[forCarla, forDavi]],
+  )
+  assert.deepEqual(await link(hub, carla, forCarla), { kind: 'CLOSED', state: 'EXPIRED' })
+  assert.deepEqual(await link(hub, undefined, forDavi), { kind: 'CLOSED', state: 'EXPIRED' })
+  assert.deepEqual(refused(await accept(hub, carla, forCarla)), [422, 'INVITATION_CLOSED'])
+  assert.deepEqual(refused(await createdPassword(hub, DAVI.name, forDavi)), [
+    422,
+    'INVITATION_CLOSED',
+  ])
+  assert.deepEqual(await count(hub, 'projects.app_access'), [{ n: 0 }])
+  const users = await hub.test.asOwner(
+    `select count(*)::int as n from auth.user where email = $1`,
+    [DAVI.email],
+  )
+  assert.deepEqual(users, [{ n: 0 }])
+})
+
+test('a senha do convidado: com conta, 409; o revision velho, 412; recusar fecha o link', async (t) => {
+  const c = await appCompany(t)
+  const { hub } = c
+  await personOn(hub, CARLA)
+  const forCarla = await invited(c, CARLA.email)
+  const forDavi = await invited(c, DAVI.email)
+  assert.deepEqual(refused(await createdPassword(hub, 'Carla', forCarla)), [
+    409,
+    'INVITATION_PASSWORD_EXISTS',
+  ])
+  assert.deepEqual(refused(await createdPassword(hub, DAVI.name, forDavi, 7)), [
+    412,
+    'INVITATION_STALE',
+  ])
+  const users = `auth."user" where email = '${DAVI.email}'`
+  assert.deepEqual(await count(hub, users), [{ n: 0 }])
+  assert.equal((await createdPassword(hub, DAVI.name, forDavi)).statusCode, 204)
+  // The password moved the revision on: the link read before is stale.
+  assert.deepEqual(refused(await declined(hub, forDavi, 0)), [412, 'INVITATION_STALE'])
+  assert.equal((await declined(hub, forDavi, 1)).statusCode, 204)
+  assert.equal((await declined(hub, forDavi, 1)).statusCode, 204)
+  assert.deepEqual(await link(hub, undefined, forDavi), { kind: 'CLOSED', state: 'DECLINED' })
+})
+
+test('o convite de app: o ritmo e as tentativas do link', async (t) => {
+  const c = await appCompany(t)
+  const { hub } = c
+  for (let i = 0; i < 10; i += 1) await invited(c, `pessoa${i}@example.test`)
+  const eleventh = await c.invite(c.ana, 'pessoa10@example.test', 'vendedor')
+  assert.deepEqual(refused(eleventh), [429, 'INVITATIONS_EXCEEDED'])
+  const target = String(
+    (await hub.test.asOwner(`select id from projects.app_invitation limit 1`))[0]?.id,
+  )
+  for (let i = 0; i < 10; i += 1) assert.equal((await declined(hub, target)).statusCode, 204)
+  assert.deepEqual(refused(await declined(hub, target)), [429, 'SIGN_IN_ATTEMPTS_EXCEEDED'])
+})

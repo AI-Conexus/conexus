@@ -21,8 +21,8 @@ test('a chave plantada não sai no log, na resposta nem na falha, nem quando o l
   const json = { origin: TEST_ORIGIN, 'content-type': 'application/json' }
   const bodies: string[] = []
   try {
-    const signedIn = await fetch(`http://127.0.0.1:${spawned.port}/api/sessions/current`, {
-      method: 'PUT',
+    const signedIn = await fetch(`http://127.0.0.1:${spawned.port}/api/auth/sign-in/email`, {
+      method: 'POST',
       headers: { ...json, 'cf-connecting-ip': '203.0.113.9' },
       body: JSON.stringify({ email: ANA_OWNER.email, password: PASSWORD }),
     })

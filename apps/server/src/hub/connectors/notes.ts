@@ -4,7 +4,7 @@ import { z } from 'zod'
 import type { ReadTx } from '../../platform/database.ts'
 import { violatedCheck } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
-import { personNameColumn } from '../identity/public.ts'
+import { memberNameColumn } from '../identity/public.ts'
 import { Listed } from './cut.ts'
 import { readOf } from './grants.ts'
 import type { NotInRole, ReadAnswer, ReadRequest } from './read.ts'
@@ -60,7 +60,10 @@ export async function notesOf(tx: ReadTx, input: OfConnection): Promise<Connecti
       sql`, `,
     )
     const read = await tx
-      .select({ id: sql<string>`writer.id`, name: personNameColumn(sql`writer.id`) })
+      .select({
+        id: sql<string>`writer.id`,
+        name: memberNameColumn(sql`${input.companyId}`, sql`writer.id`),
+      })
       .from(sql`unnest(array[${listed}]::text[]) as writer(id)`)
     for (const { id, name } of read) names.set(id, name)
   }

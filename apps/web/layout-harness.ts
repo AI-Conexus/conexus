@@ -77,6 +77,27 @@ export function failure(code: FailureCode): Reply {
   return { status: row.status, json: problemOf(code) }
 }
 
+/** The library's session read: its session and user for a person, or null for nobody. */
+export function sessionReply(
+  person: { id: string; name: string; email: string } | undefined,
+): Reply {
+  return {
+    status: 200,
+    json:
+      person === undefined
+        ? null
+        : {
+            session: { id: 'session-1', userId: person.id, token: 'token-1' },
+            user: { ...person, emailVerified: true },
+          },
+  }
+}
+
+/** A refusal in the library's own shape: its `code` (none for its rate limit) and a status. */
+export function authFailure(code: string | undefined, status: number): Reply {
+  return { status, json: { ...(code === undefined ? {} : { code }), message: 'refused' } }
+}
+
 /**
  * Replies by "METHOD /path", or by "METHOD /path?query" as the browser sends the query, which wins
  * over the path alone; a request with none is recorded as unanswered and answered 500.

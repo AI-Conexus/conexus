@@ -216,9 +216,9 @@ test('sessão vencida: o login leva o endereço inteiro e, depois de entrar, a l
   server.use(
     sessionRead(() => (signedIn ? ANA : undefined)),
     ...hub.handlers,
-    http.put('*/api/sessions/current', () => {
+    http.post('*/api/auth/sign-in/email', () => {
       signedIn = true
-      return HttpResponse.json({ person: ANA })
+      return HttpResponse.json({ redirect: false, token: 'token-1', user: ANA })
     }),
   )
   const history = open(`?code=abc&state=${STATE}`)

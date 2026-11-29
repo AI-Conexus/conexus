@@ -34,7 +34,7 @@ for (const [who, signedIn, arrival] of [
 }
 
 test('a leitura da sessão falha: "Não foi possível abrir o Conexus" com a frase da falha', async () => {
-  server.use(http.get('*/api/sessions/current', () => refusal('DATABASE_UNAVAILABLE')))
+  server.use(http.get('*/api/auth/get-session', () => refusal('DATABASE_UNAVAILABLE')))
   open()
   expect(
     await screen.findByRole('heading', { name: 'Não foi possível abrir o Conexus' }),

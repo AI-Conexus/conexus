@@ -177,7 +177,7 @@ export function subjectsOf(deps: SubjectDeps) {
   }
   const projects = createProjects({
     ...{ database, identity, neon, log, appsDomain, appRemoval, appVersionsOf: versionNumbersOf },
-    ...{ releaseConversations, ...appAccessOf(database) },
+    ...{ releaseConversations, ...appAccessOf(database), publicOrigin: config.publicOrigin },
     // The requests come below, after the apps they publish through; a Projeto's read comes long after.
     publishRequestOf: (tx, input) => requests.publishRequestOf(tx, input),
   })

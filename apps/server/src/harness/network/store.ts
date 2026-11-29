@@ -10,7 +10,7 @@ import { CompanyNetworkOpen, NetworkDomain, NetworkDomainId } from '@conexus/hub
 import { and, asc, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import type { IdentityPorts } from '../../hub/identity/public.ts'
-import { personNameColumn } from '../../hub/identity/public.ts'
+import { memberNameColumn } from '../../hub/identity/public.ts'
 import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { Failure } from '../../platform/failure.ts'
@@ -74,7 +74,7 @@ const columns = {
   id: companyNetworkDomain.id,
   domain: companyNetworkDomain.domain,
   reason: companyNetworkDomain.reason,
-  grantedBy: personNameColumn(companyNetworkDomain.grantedBy),
+  grantedBy: memberNameColumn(companyNetworkDomain.companyId, companyNetworkDomain.grantedBy),
   grantedAt: companyNetworkDomain.grantedAt,
 }
 
@@ -148,7 +148,7 @@ function domainsIn(tx: ReadTx, companyId: CompanyId, conversationId: Conversatio
 async function openAllOf(tx: ReadTx, companyId: CompanyId): Promise<CompanyNetworkOpen | null> {
   const [row] = await tx
     .select({
-      openedBy: personNameColumn(companyNetworkOpen.openedBy),
+      openedBy: memberNameColumn(companyNetworkOpen.companyId, companyNetworkOpen.openedBy),
       openedAt: companyNetworkOpen.openedAt,
     })
     .from(companyNetworkOpen)

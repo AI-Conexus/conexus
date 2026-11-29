@@ -9,7 +9,7 @@ import { CLOUDFLARE_DEADLINE_MS } from '../../platform/cloudflare.ts'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { NEON_CALL_BUDGET_MS, NEON_PREPARE_BUDGET_MS } from '../../platform/neon.ts'
-import { personNameColumn } from '../identity/public.ts'
+import { memberNameColumn } from '../identity/public.ts'
 import { app, appVersion, blob, versionFile } from './tables.ts'
 
 /** Past the calls a send makes with no transaction open, so its claim outlives them (0043). */
@@ -62,7 +62,7 @@ const VERSION_VIEW = {
   state: appVersion.state,
   failure: appVersion.failure,
   sentBy: appVersion.sentBy,
-  sentByName: personNameColumn(appVersion.sentBy),
+  sentByName: memberNameColumn(appVersion.companyId, appVersion.sentBy),
   createdAt: appVersion.createdAt,
 }
 type VersionRow = Pick<

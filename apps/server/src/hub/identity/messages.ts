@@ -1,8 +1,11 @@
 import type { Email } from '@conexus/hub-api'
 import type { MailMessage } from '../../platform/mail.ts'
-import { PASSWORD_LINK_SECONDS } from './auth.ts'
 import type { InvitedAs } from './invitation-render.mjs'
 import { renderInvitation, renderPasswordRecovery } from './invitation-render.mjs'
+
+/** Every password link lives an hour, the first person's and a recovery's (step 6, P2). */
+export const PASSWORD_LINK_SECONDS = 3600
+export const SET_PASSWORD_PAGE = '/set-password'
 
 const LINK_VALIDITY = new Intl.NumberFormat('pt-BR', {
   style: 'unit',

@@ -6,9 +6,8 @@ import type { FailureLog } from '../../platform/failure.ts'
 import type { SendMail } from '../../platform/mail.ts'
 import type { MemberProof, OperatorProof } from './admission.ts'
 import { admitAppUser, admitOperator, allows } from './admission.ts'
-import type { ProjectApps } from './app-invitations.ts'
-import { cancelAppInvitationsOf, openAppInvitations } from './app-invitations.ts'
 import { createAuth, libraryCommandOn } from './auth.ts'
+import { registerAuthRoute } from './auth-route.ts'
 import {
   companyNameOf,
   deleteCompanyOn,
@@ -18,6 +17,7 @@ import {
   registerCompanyOn,
   renameCompanyOn,
 } from './clients.ts'
+import { companyById } from './companies.ts'
 import { registerCompanyRoutes } from './company-routes.ts'
 import { createFirstPerson } from './first-person.ts'
 import { mailInvitation } from './invitation-mail.ts'
@@ -27,28 +27,39 @@ import { memberProfileOf } from './member-profile.ts'
 import type { PersonConversationRelease } from './memberships.ts'
 import { companyMembersOf, holdMember, membersAllowed, peopleNamed } from './memberships.ts'
 import { companyNicknameOf } from './nickname.ts'
-import { createPasswordRecovery } from './password-recovery.ts'
+import { createPersonWithPasswordOn } from './person-with-password.ts'
+import type { ProjectApps } from './project-apps.ts'
 import { companyRoleRows, roleMembers } from './role-rows.ts'
 import type { RoleKit } from './roles.ts'
 import { rolesFor } from './roles.ts'
-import { connectionLinkCounter, registerIdentityRoutes } from './routes.ts'
-import { addressOf, createSessionReader, liveHubSession, personNameOf } from './session.ts'
+import {
+  addressOf,
+  createSessionReader,
+  holdSession,
+  liveHubSession,
+  personIdOfAddress,
+  personNameOf,
+} from './session.ts'
 
-export type { ProjectApps } from './app-invitations.ts'
 // The library's own configuration, for its tests: nothing routes to its sign-up, so only a direct
 // call can prove the sign-up stays closed (criterion 18).
-export { createAuth } from './auth.ts'
+// The row policies' pieces, for the Central's own table and the Hub session's table, and a
+// person's name, for the version that person sent, or a member's, for the request they decided.
+// The tables themselves leave by `public-tables.ts`, for the foreign keys (code C8).
+export { createAuth, invitationExpiry } from './auth.ts'
+export { deliveredOrRefused } from './invitation-mail.ts'
+export { INVITATION_PACE } from './invitations.ts'
 export type { Declared, PersonSpeaker, Speaker } from './may-use.ts'
 export { personOf, roleOfSpeaker, speakerOf, withinVersion } from './may-use.ts'
 export type { PersonConversationRelease } from './memberships.ts'
 export { passwordLinkText } from './messages.ts'
-// The row policies' pieces, for the Central's own table and the Hub session's table, and a
-// person's name, for the version that person sent, or a member's, for the request they decided.
-// The tables themselves leave by `public-tables.ts`, for the foreign keys (code C8).
 export { policy } from './policies.ts'
+export type { AppInvitationLink, ProjectApps } from './project-apps.ts'
 export type { RoleKit } from './roles.ts'
-export { ADMINISTRATOR, memberNameColumn, personNameColumn } from './tables.ts'
+export { ADMINISTRATOR, memberNameColumn } from './tables.ts'
 export type { MemberProof, OperatorProof }
+
+/** The port an invitation's password and declination count through: past the limit, 429 (S29). */
 export type Identity = ReturnType<typeof createIdentity>
 export type IdentityPorts = Identity['ports']
 
@@ -82,17 +93,11 @@ export function createIdentity(deps: {
   sendMail: SendMail
   kit: RoleKit
 }) {
-  const { config, database, sendMail } = deps
+  const { config, database } = deps
   const roles = rolesFor(deps.kit)
   const auth = createAuth({ ...deps, roles })
   const libraryCommand = libraryCommandOn(auth, deps.database)
   const readSession = createSessionReader({ auth })
-  const recovery = createPasswordRecovery({
-    auth,
-    database,
-    publicOrigin: config.publicOrigin,
-    sendMail,
-  })
   return Object.freeze({
     auth,
     readSession,
@@ -116,9 +121,8 @@ export function createIdentity(deps: {
       admitAppUser,
       companyMembersOf,
       peopleNamed,
-      openAppInvitations,
       addressOf,
-      cancelAppInvitations: cancelAppInvitationsOf(auth),
+      personIdOfAddress,
       admitOperator,
       registerCompany: registerCompanyOn(auth, roles),
       renameCompany: renameCompanyOn(auth),
@@ -132,15 +136,20 @@ export function createIdentity(deps: {
       personNameOf,
       memberProfileOf,
       mailOwnerInvitation: ownerMailer(deps),
-      countConnectionLinkAttempt: connectionLinkCounter({ auth, config }),
+      // What the invitation to an app, which Projects owns, asks of identity: the person made with
+      // their password, the e-mail, the company's name and a held session.
+      createPersonWithPassword: createPersonWithPasswordOn(auth),
+      mailInvitation: (input: Parameters<typeof mailInvitation>[1]) => mailInvitation(deps, input),
+      companyOf: companyById,
+      holdSession,
     }),
     // The Builder's release and the Projetos' apps come with the routes: identity exists before
     // either (code C4).
     routes: (
-      app: Parameters<typeof registerIdentityRoutes>[0],
+      app: Parameters<typeof registerAuthRoute>[0],
       later: { releaseConversations: PersonConversationRelease; apps: ProjectApps },
     ) => {
-      registerIdentityRoutes(app, { auth, config: deps.config, readSession, recovery })
+      registerAuthRoute(app, { auth, config: deps.config })
       registerCompanyRoutes(app, { ...deps, ...later, auth, libraryCommand, roles })
     },
   })

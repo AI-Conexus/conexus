@@ -16,7 +16,7 @@ import { Failure } from '../../platform/failure.ts'
 import type { SealKeys } from '../../platform/seal.ts'
 import type { Consumer } from '../access/public.ts'
 import type { IdentityPorts } from '../identity/public.ts'
-import { personNameColumn } from '../identity/public.ts'
+import { memberNameColumn } from '../identity/public.ts'
 import type { ConnectorApps } from './apps.ts'
 import type { Executor } from './executor.ts'
 import type { Limits } from './limits.ts'
@@ -86,11 +86,11 @@ export const columns = {
   connectorVersion: connection.connectorVersion,
   state: connection.state,
   linkedById: connection.linkedBy,
-  linkedByName: personNameColumn(connection.linkedBy),
+  linkedByName: memberNameColumn(connection.companyId, connection.linkedBy),
   linkedAt: connection.linkedAt,
   testedAt: connection.testedAt,
   testedById: connection.testedBy,
-  testedByName: personNameColumn(connection.testedBy),
+  testedByName: memberNameColumn(connection.companyId, connection.testedBy),
   accountLabel: connection.accountLabel,
 }
 

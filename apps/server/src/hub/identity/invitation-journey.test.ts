@@ -31,8 +31,8 @@ test('do convite à empresa: o convite, o e-mail novo cria a senha, entra, aceit
   })
   assert.equal(set.statusCode, 204)
   const signedIn = await hub.app.inject({
-    method: 'PUT',
-    url: '/api/sessions/current',
+    method: 'POST',
+    url: '/api/auth/sign-in/email',
     headers: entry,
     payload: JSON.stringify({ email: INVITEE, password: 'senha-nova-1' }),
   })
@@ -198,7 +198,7 @@ function clientOf(port: number) {
 
 async function walk(hub: MailHub, send: ReturnType<typeof clientOf>, companyId: string) {
   async function signIn(email: string, password = PASSWORD) {
-    return (await send('PUT', '/api/sessions/current', undefined, { email, password })).cookie
+    return (await send('POST', '/api/auth/sign-in/email', undefined, { email, password })).cookie
   }
   const ana = await signIn(ANA_OWNER.email)
   const bruno = await signIn('bruno@example.test')

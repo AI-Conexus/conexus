@@ -87,3 +87,19 @@ test('login do Mastra: banco fora, ninguém e sem lançar', async (t) => {
   const down = identityOn(await unreachableDatabase(t))
   assert.equal(await who(mastraLogin(down.auth), cookie), null)
 })
+
+test('login do Mastra: o token cru de uma sessão, dado como bearer, abre a pessoa, e por isso nenhum corpo HTTP o entrega', async (t) => {
+  const hub = await hubWithAna(t)
+  const cookie = await signedIn(hub)
+  const [row] = await hub.test.asOwner('select token from auth.session')
+  const token = String(row?.token)
+  const bare = new Request('http://localhost/api/agents')
+  const opened = await mastraLogin(hub.auth).authenticateToken(token, bare)
+  assert.equal(opened?.user.id, ANA_ACCOUNT.id)
+  const read = await hub.app.inject({
+    method: 'GET',
+    url: '/api/auth/get-session',
+    headers: { cookie },
+  })
+  assert.equal(read.body.includes(token), false)
+})

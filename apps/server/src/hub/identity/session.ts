@@ -1,10 +1,11 @@
-import type { PersonId } from '@conexus/hub-api'
-import { Person } from '@conexus/hub-api'
+import { Person, PersonId } from '@conexus/hub-api'
 import { and, eq, gt, sql } from 'drizzle-orm'
 import type { SessionReader } from '../../platform/access.ts'
-import type { ReadTx } from '../../platform/database.ts'
+import type { CommandTx, ReadTx } from '../../platform/database.ts'
+import { Failure } from '../../platform/failure.ts'
 import type { Auth } from './auth.ts'
-import { endOfLifetime, inLibrary } from './auth.ts'
+import { endOfLifetime } from './auth.ts'
+import { inLibrary } from './auth-refusals.ts'
 import { session, user } from './tables.ts'
 
 /**
@@ -68,4 +69,35 @@ export async function addressOf(tx: ReadTx, personId: PersonId): Promise<string 
 export async function personNameOf(tx: ReadTx, personId: PersonId): Promise<string | undefined> {
   const [row] = await tx.select({ name: user.name }).from(user).where(eq(user.id, personId))
   return row?.name
+}
+
+/**
+ * Holds the person's live session, by its token, until the commit, so a session revoked meanwhile
+ * cannot finish the write: a refusal is `SESSION_REQUIRED`.
+ */
+export async function holdSession(
+  tx: CommandTx,
+  input: { sessionToken: string; personId: PersonId },
+): Promise<void> {
+  const [active] = await tx
+    .select({ id: session.id })
+    .from(session)
+    .where(
+      and(
+        eq(session.token, input.sessionToken),
+        eq(session.userId, input.personId),
+        sql`${session.expiresAt} > statement_timestamp()`,
+      ),
+    )
+    .for('share')
+  if (active === undefined) throw new Failure('SESSION_REQUIRED')
+}
+
+/** The person an address belongs to, in any company: callers check what that person holds in theirs. */
+export async function personIdOfAddress(tx: ReadTx, email: string): Promise<PersonId | undefined> {
+  const [row] = await tx
+    .select({ id: user.id })
+    .from(user)
+    .where(eq(user.email, email.toLowerCase()))
+  return row === undefined ? undefined : PersonId.parse(row.id)
 }
