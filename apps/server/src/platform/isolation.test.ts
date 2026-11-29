@@ -71,8 +71,6 @@ async function everything(tx: Pick<CommandTx, 'execute'>) {
   }
 }
 
-const NOTHING = { projects: [], invitations: [] }
-
 function refusedWith(sqlstate: string) {
   return (error: unknown) => {
     assert.ok(error instanceof Error && error.cause instanceof Error && 'code' in error.cause)
