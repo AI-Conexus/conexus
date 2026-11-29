@@ -17,7 +17,7 @@ const SIGNED_OUT: SessionReader = async () => ({ kind: 'SIGNED_OUT' })
 /** A route of the Hub's API scope, or a page outside it. */
 async function start(route: Route, onHandle: () => void = () => undefined, page = false) {
   const app = Fastify({ exposeHeadRoutes: false })
-  const handler = async () => {
+  async function handler() {
     onHandle()
     return { ok: true }
   }
