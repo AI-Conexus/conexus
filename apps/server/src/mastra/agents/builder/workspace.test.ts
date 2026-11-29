@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict'
+import { existsSync, readFileSync } from 'node:fs'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
 import { RequestContext } from '@mastra/core/request-context'
-import { Template } from 'e2b'
-import { builderTemplate } from './e2b/builder-template.ts'
 import { AppSandboxes } from './sandboxes.ts'
 import { createLocalMachines } from './testing/local-machines.ts'
 import type { LocalMachines } from './testing/local-machines.ts'
@@ -88,12 +87,11 @@ describe('createBuilderWorkspace', () => {
   })
 })
 
-describe('E2B builder template', () => {
-  test('copies the testar-app skill to the directory the workspace reads skills from', async () => {
-    const { steps } = JSON.parse(await Template.toJSON(builderTemplate))
-    const copySkills = steps.find(
-      (step: { type: string; args: string[] }) => step.type === 'COPY' && step.args[0] === 'skills',
-    )
-    assert.equal(copySkills?.args[1], SKILLS_DIR)
+describe('E2B template', () => {
+  test('copies the Builder skills to the directory the workspace reads skills from', () => {
+    const source = readFileSync(join(import.meta.dirname, '../../../../../../infra/e2b/template.ts'), 'utf8')
+    assert.ok(source.includes(`const SKILLS_DIR = '${SKILLS_DIR}'`))
+    assert.ok(source.includes('.copy(SKILLS_FROM, SKILLS_DIR)'))
+    assert.ok(existsSync(join(import.meta.dirname, 'skills/testar-app/SKILL.md')))
   })
 })

@@ -22,6 +22,9 @@ const BROWSERS = `${OPT}/browsers`
 const SDK_FOLDERS = ['packages/app', 'packages/app-contract', 'packages/connectors'] as const
 /** The template's own ignore patterns; E2B adds the repository's `.dockerignore` to them. */
 const IGNORED = ['**/node_modules']
+/** The Builder's skills; workspace.ts reads them from SKILLS_DIR, and workspace.test.ts holds the two equal. */
+const SKILLS_FROM = 'apps/server/src/mastra/agents/builder/skills'
+const SKILLS_DIR = '/home/user/skills'
 
 const Versions = z.object({
   dependencies: z.record(z.string(), z.string()).optional(),
@@ -91,6 +94,7 @@ const template = SDK_FOLDERS.reduce(
     .fromNodeImage('24')
     .aptInstall(['git', 'python3-pip', 'poppler-utils', 'pandoc']),
 )
+  .copy(SKILLS_FROM, SKILLS_DIR)
   .runCmd(
     [
       `printf '${PIP_CONFIG.replace(/\n/g, '\\n')}' > /etc/pip.conf`,

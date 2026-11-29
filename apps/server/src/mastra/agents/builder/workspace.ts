@@ -2,7 +2,7 @@ import { Workspace, WORKSPACE_TOOLS } from '@mastra/core/workspace'
 import type { AppSandboxes } from './sandboxes.ts'
 import { appIdFrom } from './sandboxes.ts'
 
-/** Destino do `copy('skills', ...)` em e2b/builder-template.ts. Um teste confere que os dois batem. */
+/** Destino do `copy` das skills em infra/e2b/template.ts. Um teste confere que os dois batem. */
 export const SKILLS_DIR = '/home/user/skills'
 
 export function createBuilderWorkspace(sandboxes: AppSandboxes): Workspace {

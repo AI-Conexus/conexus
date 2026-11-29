@@ -24,7 +24,7 @@ export type HarnessTools =
 export type ModelId = string
 
 /** Dono de uma chamada de modelo. O `resourceId` é o que o host deu à sessão (no Hub, `company:<c>:person:<p>`). */
-export interface ModelOwner {
+interface ModelOwner {
   readonly resourceId: string
 }
 
@@ -45,7 +45,7 @@ export interface ModelCall extends ModelOwner {
  */
 export type HarnessModel = MastraModelConfig | ModelWithRetries[]
 
-export interface MemoryModels {
+interface MemoryModels {
   readonly observer: ModelId
   readonly reflector: ModelId
 }
