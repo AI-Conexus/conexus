@@ -50,7 +50,7 @@ function citedPaths(text: string, file: string, moves: ReadonlyMap<string, strin
       const moved = moves.get(`${OLD}/${cited.replace(/^builder\//, '')}`)
       return moved === undefined ? cited : moved.slice(`${SRC}/`.length)
     })
-  const bare = file.startsWith('apps/web/') || file === 'knip.json'
+  const bare = file.startsWith('apps/web/') || file === 'knip.jsonc'
   const pattern = bare
     ? /(?:apps\/web\/)?src\/builder\/[\w.$/-]*\w/g
     : /apps\/web\/src\/builder\/[\w.$/-]*\w/g
