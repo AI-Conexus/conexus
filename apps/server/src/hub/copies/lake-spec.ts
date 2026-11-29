@@ -2,7 +2,7 @@ import type { ConnectionId } from '@conexus/hub-api'
 import { LakeTableName, SourceTableId } from '@conexus/hub-api'
 import { and, eq } from 'drizzle-orm'
 import type { Where } from '../../platform/aws.ts'
-import type { AwsConfig } from '../../platform/config-aws.ts'
+import { runResultObject } from '../../platform/aws.ts'
 import type { Database } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import type { CopySource } from '../connectors/public.ts'
@@ -94,7 +94,7 @@ export async function writeColumns(
  * round, and the connection's fields opened from their seal (S8). Null: the connection left.
  */
 export async function specOf(
-  deps: { source: CopySource; copy: AwsConfig['copy'] },
+  deps: { source: CopySource },
   started: Started,
   lake: Readonly<{ where: Where; bucket: string }>,
 ): Promise<Readonly<{ spec: string; reread: readonly LakeTableName[] }> | null> {
@@ -121,7 +121,7 @@ export async function specOf(
       whole: table.firstLoad || reread.includes(table),
     })),
     lake: { bucketArn: `arn:aws:s3tables:${region}:${account}:bucket/${lake.bucket}`, region },
-    queueUrl: deps.copy.queueUrl,
+    resultObject: runResultObject(lake.where, started.run),
   })
   return { spec: JSON.stringify(spec), reread: reread.map((table) => table.name) }
 }

@@ -8,14 +8,7 @@ import {
   WRITER_GRANTS,
   WRITER_TABLE_ACTIONS,
 } from './actions.ts'
-import {
-  BOUNDARY,
-  COPY_QUEUE,
-  RUN_PARAMETER_PREFIX,
-  stateBucket,
-  TAG_COMPANY,
-  WRITER_SUFFIX,
-} from './names.ts'
+import { BOUNDARY, RUN_PARAMETER_PREFIX, stateBucket, TAG_COMPANY, WRITER_SUFFIX } from './names.ts'
 
 /**
  * The writer the copy task runs as: only ECS tasks of this account assume it, with the boundary.
@@ -115,11 +108,6 @@ function writerStatements(
       sid: 'ReadTheCompanyRunParameters',
       actions: ['ssm:GetParameter'],
       resources: [arn('ssm', `parameter${RUN_PARAMETER_PREFIX}${company}/*`)],
-    }),
-    new iam.PolicyStatement({
-      sid: 'SendTheResult',
-      actions: ['sqs:SendMessage'],
-      resources: [arn('sqs', COPY_QUEUE)],
     }),
     new iam.PolicyStatement({
       sid: 'TheCompanyStoppingPoints',

@@ -18,6 +18,7 @@ import {
   aboutTask,
   CopyStart,
   EXITED,
+  exitingWith,
   RECORDED_TASK,
   receiveFrom,
   reply,
@@ -97,16 +98,16 @@ class AwsState {
     return { status: 200, body: stackReply('create-stack-mesma-chave', id, asked) }
   }
 
-  end(task: ServedTask, how: TaskStop = 'STOPPED_BY_HUB', stoppedAt: Date | null = null): void {
+  end(task: ServedTask, how: TaskStop = 'STOPPED_BY_HUB', exitCode: number | null = null): void {
     task.stopped = true
     task.stopping = null
-    task.stoppedAt = stoppedAt?.getTime() ?? null
+    task.exitCode = exitCode
     const recorded = how === 'EXITED' ? EXITED : STOPPED_BY_HUB
     if (recorded === undefined) throw new Error(`no recorded stop ${how}`)
     const body = recorded.body
       .replaceAll(recorded.taskArn, task.arn)
       .replaceAll(recorded.startedBy, task.startedBy)
-    this.queue.push({ handle: randomUUID(), body })
+    this.queue.push({ handle: randomUUID(), body: exitingWith(body, exitCode) })
   }
 
   json(target: string, text: string): WireAnswer {
@@ -161,7 +162,7 @@ class AwsState {
       token: request.clientToken,
       request: text,
       stopped: false,
-      stoppedAt: null,
+      exitCode: null,
       stopping: null,
     }
     this.tasks.set(request.clientToken, task)
@@ -238,7 +239,7 @@ class AwsState {
  * answers, for a Hub that runs as a program and the QA (T14, card L.17): a stack finishes at the
  * second read, as does a deletion, or fails as a recorded diary did (`creation`); a parameter,
  * a task and a table are kept by name; a stopped task puts its recorded STOPPED event in the queue,
- * and `enqueue` puts a message the task sent.
+ * and `putObject` keeps what the task wrote in the state bucket.
  */
 export async function awsServer(t: TestContext, options: { creation?: Creation } = {}) {
   const state = new AwsState()
@@ -289,13 +290,13 @@ export async function awsServer(t: TestContext, options: { creation?: Creation }
     tables: () => [...state.tables],
     objects: () => new Map(state.objects),
     putObject: (key: string, text: string) => state.objects.set(key, text),
-    /** A message the task sent to the queue. */
+    /** A message in the queue that is not ECS's stop. */
     enqueue: (body: string) => state.queue.push({ handle: randomUUID(), body }),
-    /** The task ends: its STOPPED event reaches the queue, as the Hub's stop or as the container's exit. */
-    endTask: (arn: string, how?: TaskStop, stoppedAt?: Date) => {
+    /** The task ends: its STOPPED event reaches the queue, as the Hub's stop or as the container's exit (`exitCode` says it). */
+    endTask: (arn: string, how?: TaskStop, exitCode?: number) => {
       const task = [...state.tasks.values()].find((each) => each.arn === arn)
       if (task === undefined) throw new Error(`no task ${arn}`)
-      state.end(task, how, stoppedAt)
+      state.end(task, how, exitCode)
     },
     /** How many reads of a task's state stay RUNNING after its `StopTask` (0: it stops at once). */
     lagStops: (reads: number) => {

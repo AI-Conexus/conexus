@@ -1,5 +1,5 @@
 import { setTimeout as sleep } from 'node:timers/promises'
-import type { CompanyId, LakeRunMachine } from '@conexus/hub-api'
+import type { CompanyId } from '@conexus/hub-api'
 import { LakeRunId, SYSTEM_MESSAGE_MAX } from '@conexus/hub-api'
 import { eq, isNull } from 'drizzle-orm'
 import { z } from 'zod'
@@ -10,33 +10,11 @@ import type { Database } from '../../platform/database.ts'
 import { databaseFailure } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { logFailure } from '../../platform/failure.ts'
-import type { CloseCause, RunEnd, RunTableCounts, TreatmentHooks } from './lake-close.ts'
-import { closeLakeRun, companyScope, RESULT_GRACE_MS } from './lake-close.ts'
-import { CopyTaskResult } from './lake-task.ts'
+import type { TreatmentHooks } from './lake-close.ts'
+import { closeLakeRun, companyScope, lakeOf, stoppedEnd } from './lake-close.ts'
 import { lakeRun } from './tables.ts'
 
-/** A treatment round's result as the queue sees it: its run, the rest read by the treatment. */
-const TreatResultEnvelope = z.looseObject({ type: z.literal('TREAT_RESULT'), runId: z.uuid() })
-
-/**
- * What reaches the queue, once read: a copy's or a treatment's result, or ECS's stop of a round's
- * task, whose `runId` is the round of either.
- */
-const CopyQueueMessage = z.discriminatedUnion('type', [
-  CopyTaskResult,
-  TreatResultEnvelope,
-  z.object({
-    type: z.literal('ECS_STOPPED'),
-    runId: z.uuid(),
-    task: TaskArn,
-    stopCode: z.string(),
-    exitCode: z.int().nullable(),
-    /** ECS's own sentence for the stop, with the container's when it gives one. */
-    stoppedReason: z.string().nullable(),
-  }),
-])
-type CopyQueueMessage = z.infer<typeof CopyQueueMessage>
-
+/** ECS's stop of a round's task, whose `runId` is the round of either kind. */
 const EcsStopped = z
   .object({
     source: z.literal('aws.ecs'),
@@ -52,71 +30,34 @@ const EcsStopped = z
       ),
     }),
   })
-  .transform(({ detail }): CopyQueueMessage => {
+  .transform(({ detail }) => {
     const container = detail.containers.find(({ name }) => name === COPY_CONTAINER)
     const sentences = [detail.stoppedReason, container?.reason].filter(
       (sentence) => sentence !== undefined,
     )
     return {
-      type: 'ECS_STOPPED',
       runId: detail.startedBy,
-      task: detail.taskArn,
       stopCode: detail.stopCode,
       exitCode: container?.exitCode ?? null,
+      /** ECS's own sentence for the stop, with the container's when it gives one. */
       stoppedReason:
         sentences.length === 0 ? null : sentences.join(': ').slice(0, SYSTEM_MESSAGE_MAX),
     }
   })
-
-const QueueEntry = z.union([CopyTaskResult, TreatResultEnvelope, EcsStopped])
+type Stop = z.infer<typeof EcsStopped>
 
 /** ECS's `stopCode` for a `StopTask`: only the Hub stops a copy's task. */
 const STOPPED_BY_THE_HUB = 'UserInitiated'
-const LOST: RunEnd = { kind: 'ERROR', code: 'COPY_TASK_LOST', table: null, system: null }
 const RECEIVE_RETRY_MS = 5_000
 
-function readEntry(body: string): CopyQueueMessage | null {
+function readEntry(body: string): Stop | null {
   try {
-    const read = QueueEntry.safeParse(JSON.parse(body))
+    const read = EcsStopped.safeParse(JSON.parse(body))
     return read.success ? read.data : null
   } catch (error) {
     if (!(error instanceof SyntaxError)) throw error
     return null
   }
-}
-
-type RoundMessage = Exclude<CopyQueueMessage, { type: 'TREAT_RESULT' }>
-
-function endOf(message: RoundMessage): Readonly<{
-  end: RunEnd
-  tables: readonly RunTableCounts[]
-  cause: CloseCause
-  machine?: LakeRunMachine | null
-}> {
-  if (message.type === 'RESULT') {
-    const { outcome: end, tables, machine = null } = message
-    return { end, tables, cause: 'RESULT', machine }
-  }
-  const lost: RunEnd = {
-    kind: 'ERROR',
-    code: 'COPY_TASK_LOST',
-    table: null,
-    system:
-      message.stoppedReason === null
-        ? null
-        : { status: null, code: null, message: message.stoppedReason },
-  }
-  const end: RunEnd = message.stopCode === STOPPED_BY_THE_HUB ? { kind: 'INTERRUPTED' } : lost
-  return { end, tables: [], cause: 'ECS_STOPPED' }
-}
-
-function exitedWell(message: CopyQueueMessage): boolean {
-  return message.type === 'ECS_STOPPED' && message.exitCode === 0
-}
-
-/** Within one batch the results go first: a standard queue keeps no order between them. */
-function stopsLast(a: { entry: CopyQueueMessage | null }, b: { entry: CopyQueueMessage | null }) {
-  return Number(a.entry?.type === 'ECS_STOPPED') - Number(b.entry?.type === 'ECS_STOPPED')
 }
 
 type Kind = 'COPY' | 'TREATMENT'
@@ -134,8 +75,6 @@ export type LakeQueueDeps = {
   log: FailureLog
   /** The companies with a connection, read by the Hub's own login. */
   companies: () => Promise<readonly CompanyId[]>
-  /** The clock of the result's grace; the machine's by default. */
-  clock?: Readonly<{ now(): number }>
   /** The treatment's rounds, read from the same queue; none in a Hub without the treatment. */
   treatment?: () => TreatmentHooks
 }
@@ -169,25 +108,15 @@ type Held = Readonly<{
   deps: LakeQueueDeps
   closing: LakeQueueDeps & { watch: RunWatch }
   open: Map<string, Open>
-  resultDeadlines: Map<string, number>
 }>
 
-/** A result reaches only a round of its own kind; ECS's stop, either. */
-function ofKind(kind: Kind, entry: CopyQueueMessage): boolean {
-  if (entry.type === 'ECS_STOPPED') return true
-  return (entry.type === 'TREAT_RESULT') === (kind === 'TREATMENT')
-}
-
-async function treatmentEnd(held: Held, round: Open, entry: CopyQueueMessage) {
-  const treatment = held.deps.treatment?.()
-  if (treatment === undefined) return
-  if (entry.type !== 'TREAT_RESULT') return treatment.closeLost(round.companyId, entry.runId)
-  const read = await treatment.closeResult(round.companyId, entry)
-  if (read === 'UNREADABLE') held.deps.log.error({ runId: entry.runId }, 'COPY_QUEUE_UNREADABLE')
-}
-
-async function handle(held: Held, message: { handle: string; entry: CopyQueueMessage | null }) {
-  const { deps, open, resultDeadlines } = held
+/**
+ * The stop of a round's task closes it by what the task left in the state bucket: it wrote the
+ * object before it exited, so before ECS reported the stop. AWS not answering about the object
+ * leaves the message for the queue's redelivery.
+ */
+async function handle(held: Held, message: { handle: string; entry: Stop | null }) {
+  const { deps, open } = held
   const { entry } = message
   if (entry === null) {
     deps.log.error({}, 'COPY_QUEUE_UNREADABLE')
@@ -195,57 +124,30 @@ async function handle(held: Held, message: { handle: string; entry: CopyQueueMes
     return
   }
   const run = entry.runId
-  if (open.has(run) && exitedWell(entry)) {
-    if (!resultDeadlines.has(run))
-      resultDeadlines.set(run, (deps.clock ?? Date).now() + RESULT_GRACE_MS)
-    await deps.queue.acknowledge(message.handle)
-    return
-  }
   const round = open.get(run) ?? (await roundOf(deps, run))
-  if (round === undefined || !ofKind(round.kind, entry)) {
-    deps.log.info({ runId: run, type: entry.type }, 'COPY_QUEUE_RUN_UNKNOWN')
+  if (round === undefined) {
+    deps.log.info({ runId: run }, 'COPY_QUEUE_RUN_UNKNOWN')
     await deps.queue.acknowledge(message.handle)
     return
   }
-  if (round.kind === 'TREATMENT') {
-    await treatmentEnd(held, round, entry)
-    open.delete(run)
-    resultDeadlines.delete(run)
-    await deps.queue.acknowledge(message.handle)
-    return
-  }
-  if (entry.type === 'TREAT_RESULT') return
   const { companyId } = round
-  const closed = await closeLakeRun(held.closing, companyScope(companyId), {
-    ...{ run: LakeRunId.parse(run), ...endOf(entry) },
-  })
-  if (closed.parameter === 'LEFT') {
-    open.set(run, round)
-    resultDeadlines.set(run, (deps.clock ?? Date).now() + RESULT_GRACE_MS)
-    return
+  const lake = await deps.database.read(companyScope(companyId), (tx) => lakeOf(tx, companyId))
+  const found = lake === null ? null : await deps.tasks.result(lake.where, run)
+  if (found !== null && found.kind !== 'DONE') return
+  const stopped = { exitCode: entry.exitCode, result: found?.value ?? null }
+  if (round.kind === 'TREATMENT') await deps.treatment?.().closeStopped(companyId, run, stopped)
+  else {
+    const end = stoppedEnd(
+      { ...stopped, byHub: entry.stopCode === STOPPED_BY_THE_HUB, reason: entry.stoppedReason },
+      'ECS_STOPPED',
+    )
+    const closed = await closeLakeRun(held.closing, companyScope(companyId), {
+      ...{ run: LakeRunId.parse(run), ...end },
+    })
+    if (closed.parameter === 'LEFT') return
   }
   open.delete(run)
-  resultDeadlines.delete(run)
   await deps.queue.acknowledge(message.handle)
-}
-
-async function closeOverdue({ deps, closing, open, resultDeadlines }: Held): Promise<void> {
-  const now = (deps.clock ?? Date).now()
-  for (const [run, until] of resultDeadlines) {
-    const round = open.get(run)
-    if (until > now || round === undefined) continue
-    try {
-      if (round.kind === 'TREATMENT') await deps.treatment?.().closeLost(round.companyId, run)
-      else
-        await closeLakeRun(closing, companyScope(round.companyId), {
-          ...{ run: LakeRunId.parse(run), end: LOST, tables: [], cause: 'ECS_STOPPED' },
-        })
-      open.delete(run)
-      resultDeadlines.delete(run)
-    } catch (error) {
-      logFailure(deps.log, databaseFailure(error))
-    }
-  }
 }
 
 async function waitToRetry(signal: AbortSignal): Promise<void> {
@@ -255,29 +157,24 @@ async function waitToRetry(signal: AbortSignal): Promise<void> {
 }
 
 async function handleBatch(held: Held, bodies: readonly { handle: string; body: string }[]) {
-  const read = bodies.map(({ handle, body }) => ({ handle, entry: readEntry(body) }))
-  for (const message of read.sort(stopsLast)) {
+  for (const { handle: receipt, body } of bodies) {
     try {
-      await handle(held, message)
+      await handle(held, { handle: receipt, entry: readEntry(body) })
     } catch (error) {
       logFailure(held.deps.log, databaseFailure(error))
     }
   }
-  await closeOverdue(held)
 }
 
 /**
  * The end of the rounds that run outside the Hub: the queue is read only while a round the Hub
  * knows is open (data D27). A message leaves the queue only after `closeLakeRun` wrote the close
- * and deleted the round's parameter; a stop of a task that exited 0 does not close, and the round
- * waits `RESULT_GRACE_MS` in memory for its result, since three deliveries at the queue's
- * visibility end before the grace. A parameter AWS did not delete keeps the message for the queue's
- * redelivery and the round read for one grace more, whose end deletes it once again; past that the
+ * and deleted the round's parameter; a parameter AWS did not delete keeps the message for the
+ * queue's redelivery, which the next read of the queue closes again, and past three deliveries the
  * next start's sweep deletes it.
  */
 export function createLakeQueue(deps: LakeQueueDeps) {
   const open = new Map<string, Open>()
-  const resultDeadlines = new Map<string, number>()
   const stopping = new AbortController()
   let started = false
   let reading: Promise<void> | null = null
@@ -289,10 +186,9 @@ export function createLakeQueue(deps: LakeQueueDeps) {
     },
     ended(run) {
       open.delete(run)
-      resultDeadlines.delete(run)
     },
   }
-  const held: Held = { deps, closing: { ...deps, watch }, open, resultDeadlines }
+  const held: Held = { deps, closing: { ...deps, watch }, open }
 
   async function read(): Promise<void> {
     const { signal } = stopping

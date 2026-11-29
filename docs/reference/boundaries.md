@@ -1347,33 +1347,35 @@ reference tool checks a read against its documentation.
   (https://github.com/developmentconexus-ops/conexus/pull/1369).
 - **Revisit when** `@aws-sdk/client-ecs` or Mastra's schedules change, or SSM's default rate does.
 
-### The end: the result and the stop in one queue; the first to arrive closes
+### The end: the result in the state bucket, read when ECS reports the stop
 
-- **Library line.** `@aws-sdk/client-sqs` 3.1175.0 `dist-types/models/models_0.d.ts:1373` (a standard
-  queue delivers at least once and keeps no order). The EventBridge rule sends ECS's `STOPPED` to the same
-  queue; ECS keeps no record of why a Conexus task ended.
-- **Hand-made piece.** `lake-queue.ts` reads the queue only while a round is open, and closes a round
-  through `closeLakeRun` in `lake-close.ts`: `UPDATE ... WHERE ended_at IS NULL`, so the first to
-  arrive writes the counts, the table's rows and the last run, and the message leaves the queue after
-  the close is written. A stop with exit 0 does not close at once: it waits `RESULT_GRACE_MS` for the
-  result, which the task sends before it exits (`apps/extraction/src/conexus_extraction/entry.py`), and
-  the sweep honours the same wait from the `stoppedAt` ECS gives. Any other stop closes at once.
-- **Why.** A standard queue may deliver the stop before the result; marking lost a copy that ended
-  is the one error the end must not make. The grace has one owner, `lake-close.ts`.
-- **Proof.** `lake-queue.test.ts` "o resultado e a parada", "as 100 mais novas", "a tarefa que
-  morreu", "o parâmetro sai no fim", "o banco fora", "o banco que dorme";
-  `lake-queue-order.test.ts` "a parada antes do resultado" and "a parada sem resultado depois da
-  graça"; `lake-sweep.test.ts` "a varredura espera a graça". The chain with its lines:
-  `prova-ordem-resultado-parada` in the pull request of group G4. On AWS, L.3 (the four ends).
-- **The grace's base (laboratory, 2026-11-25).** From the `stoppedAt` ECS gives to the stop event in
-  the queue: 0.12 s to 0.16 s, read by `ReceiveMessage` 0.34 s to 0.38 s (5 tasks). ECS keeps the task
-  about 24.5 s between its exit and `STOPPED`, so the result, which the task sends before it exits,
-  arrives about 25 s before the stop on the normal path. The grace does not cover that delay: it covers
-  the result's own redeliveries while the database is down, 3 receptions of 30 s plus the 20 s long
-  poll, about 110 s, with the margin to 300 s. The delay of a result sent late could not be measured:
-  the laboratory has no writer role, and the queue's policy denies the send to anyone else.
-- **Revisit when** the queue or the rule changes, or a measured delay of the result exceeds the
-  grace.
+- **Library line.** S3 gives "strong read-after-write consistency for PUT and DELETE requests of
+  objects" in every Region (S3 User Guide, Welcome), and ECS emits `STOPPED` only after the container
+  exited. The EventBridge rule sends that event to the queue, where a standard queue keeps no order and
+  delivers at least once (`@aws-sdk/client-sqs` 3.1175.0 `dist-types/models/models_0.d.ts:1373`). The
+  same shape is Airbyte's: the job writes its output to object storage before it marks the status
+  (`airbyte-platform@63d665f ReplicationJobOrchestrator.kt:97-98`) and the platform reads it when the
+  status is terminal (`CommandService.kt:1105-1133`).
+- **Hand-made piece.** The task writes `<company>/runs/<run>.json` in the state bucket and only then
+  exits (`apps/extraction/src/conexus_extraction/entry.py`, `_put`); its address comes in the spec
+  (`resultObject`). `lake-queue.ts` reads the queue only while a round is open and, for each `STOPPED`,
+  reads that object and closes the round through `closeLakeRun` in `lake-close.ts` (`stoppedEnd`): the
+  result when there is one, unless it says complete and the container did not exit 0; lost when there
+  is none, or interrupted when the Hub stopped the task. The message leaves the queue after the close is
+  written. `UPDATE ... WHERE ended_at IS NULL` keeps the first close the only one, so a repeated `STOPPED`
+  changes nothing. The two sweeps read the same object in place of waiting. There is no clock: the object
+  waits in S3 and the stop waits in the queue for 14 days, so a Hub that was down for hours closes with
+  the real counts.
+- **Why.** The result lives where it can be asked for by the round's id. A message that vanishes when
+  read, on a path apart from the stop, needed a guessed wait to meet it, and a wait that ends marks lost
+  a copy that ended.
+- **Proof.** `lake-queue.test.ts` "o resultado e a parada", "o código de saída", "o objeto que a AWS não
+  respondeu", "as 100 mais novas", "a tarefa que morreu", "o parâmetro sai no fim", "o parâmetro que a
+  AWS não apagou", "o banco fora", "o banco que dorme"; `lake-sweep.test.ts` "a varredura lê o objeto da
+  tarefa parada"; `treatment-sweep.test.ts` and `treatment-close.test.ts` for the treatment; the object's
+  answers are the recorded `get-object` and `get-object-ausente` (T29). On AWS the question "the object
+  is there when `STOPPED` arrives" rests on the two facts above and is not yet proved by a lab run.
+- **Revisit when** the queue or the rule changes, or the task writes its result after it could exit.
 
 ## dbt-athena 1.11.2: a treated table is dropped and created again (O primeiro modelo vira tabela tratada)
 

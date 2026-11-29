@@ -1,13 +1,11 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import type { LakeRunId } from '@conexus/hub-api'
-import { z } from 'zod'
-import type { CopyQueue } from '../../platform/aws.ts'
-import { RunParameter, TaskArn } from '../../platform/aws.ts'
+import type { CopyQueue, CopyTasks } from '../../platform/aws.ts'
+import { RunParameter, runResultKey, stateBucketName, TaskArn } from '../../platform/aws.ts'
 import type { Database } from '../../platform/database.ts'
 import { DatabaseUrl, openDatabase } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
-import { awsRecording } from '../../platform/test-aws.ts'
 import { silent } from '../../platform/test-database.ts'
 import { until } from '../../platform/test-until.ts'
 import { createLakeQueue } from './lake-queue.ts'
@@ -18,34 +16,17 @@ import { queued } from './test-lake-run.ts'
 export const NOTAS = { source: 'TGFCAB', name: 'sankhya_notas' }
 export const PARCEIROS = { source: 'TGFPAR', name: 'sankhya_parceiros' }
 
-const Batch = z.object({ Messages: z.array(z.object({ Body: z.string() })) })
-const Stop = z.object({ detail: z.object({ taskArn: z.string(), startedBy: z.string() }) })
-
-type StopCode = 'EssentialContainerExited' | 'UserInitiated'
-
-/**
- * ECS's stop of a task whose container exited 0, after its result: the recorded stop of an exit 1
- * said of this task and round, with the exit code changed, and the stop code when asked (values
- * only, T29).
- */
-export function finished(
-  on: Pick<LakeRunOn, 'aws'>,
-  task: { run: string; arn: string },
-  stopCode: StopCode = 'EssentialContainerExited',
+/** What the task left in the state bucket before it exited, under the company's `runs/` prefix. */
+export function leave(
+  on: Pick<LakeRunOn, 'aws' | 'companyId' | 'config'>,
+  run: string,
+  text: string,
 ) {
-  const [, exited] = Batch.parse(JSON.parse(awsRecording('receive-message-lote').body)).Messages
-  assert.ok(exited !== undefined, 'the recording holds the exit 1')
-  const { detail } = Stop.parse(JSON.parse(exited.Body))
-  const body = exited.Body.replaceAll(detail.taskArn, task.arn)
-    .replaceAll(detail.startedBy, task.run)
-    .replace('"exitCode":1', '"exitCode":0')
-    .replace('"stopCode":"EssentialContainerExited"', `"stopCode":"${stopCode}"`)
-  assert.ok(body.includes('"exitCode":0'), 'the exit code changed')
-  assert.ok(body.includes(`"stopCode":"${stopCode}"`), 'the stop code is the asked one')
-  on.aws.enqueue(body)
+  const { account, region } = on.config.aws
+  on.aws.putObject(`${stateBucketName(account, region)}/${runResultKey(on.companyId, run)}`, text)
 }
 
-/** The message the task sends at the end of its round, read by the contract before it is sent. */
+/** The result the task writes at the end of its round, read by the contract before it is written. */
 export function result(
   run: LakeRunId,
   outcome: object = { kind: 'COMPLETE' },
@@ -87,7 +68,6 @@ export function endedLines(on: LakeRunOn, run: string) {
   )
 }
 
-export { RESULT_GRACE_MS } from './lake-close.ts'
 export type { CopyQueue }
 
 function whereOf(on: LakeRunOn) {
@@ -118,14 +98,30 @@ export function silenceDelete(on: Pick<LakeRunOn, 'aws'>) {
 }
 
 /** A consumer of its own, on another database or queue than the Hub's. */
-export function consumerOn(on: LakeRunOn, ports: { database?: Database; queue?: CopyQueue } = {}) {
+export function consumerOn(
+  on: LakeRunOn,
+  ports: { database?: Database; queue?: CopyQueue; tasks?: CopyTasks } = {},
+) {
   return createLakeQueue({
     database: ports.database ?? on.hub.test.database,
-    tasks: on.ports.tasks,
+    tasks: ports.tasks ?? on.ports.tasks,
     queue: ports.queue ?? on.ports.queue,
     log: silent,
     companies: on.companies,
   })
+}
+
+/** The Hub's tasks port whose first read of a result goes unanswered: AWS silent about the object. */
+export function silentOnce(on: LakeRunOn): CopyTasks {
+  let asked = false
+  return {
+    ...on.ports.tasks,
+    result(...args) {
+      if (asked) return on.ports.tasks.result(...args)
+      asked = true
+      return Promise.resolve({ kind: 'NO_ANSWER' })
+    },
+  }
 }
 
 /** The Hub's database whose first `left` commands meet the database out. */

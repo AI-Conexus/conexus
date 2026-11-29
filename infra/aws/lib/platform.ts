@@ -24,7 +24,6 @@ import { hubRole } from './hub.ts'
 import {
   BOUNDARY,
   BUCKET_PREFIX,
-  COPY_QUEUE,
   HUB_KEY_USER,
   LAKE_FORMATION_ROLE,
   PLATFORM_ROLES,
@@ -88,7 +87,7 @@ export class PlatformStack extends Stack {
     new CfnOutput(this, 'TemplatesPrefix', { value: TEMPLATE_PREFIX })
     const boundary = boundaryPolicy(this, place)
     const service = serviceRole(this, place, boundary)
-    const copy = copyPlatform(this, place)
+    const copy = copyPlatform(this)
     hubRole(this, place, { service, templates, copy, sourceIp: hubSourceIp.valueAsString })
     new lakeformation.CfnDataLakeSettings(this, 'ServiceRoleAdministersTheLake', {
       admins: [{ dataLakePrincipalIdentifier: service.roleArn }],
@@ -153,11 +152,6 @@ function boundaryPolicy(stack: Stack, place: Place): iam.ManagedPolicy {
         sid: 'ReadTheRunParameters',
         actions: ['ssm:GetParameter'],
         resources: [place.runParameters],
-      }),
-      new iam.PolicyStatement({
-        sid: 'SendTheResult',
-        actions: ['sqs:SendMessage'],
-        resources: [place.arn('sqs', COPY_QUEUE)],
       }),
       new iam.PolicyStatement({
         sid: 'TheStoppingPoints',

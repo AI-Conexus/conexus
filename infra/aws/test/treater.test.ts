@@ -71,9 +71,9 @@ test('o papel que trata tem só as permissões da lista medida', () => {
         undefined,
       ],
       [
-        'SendTheResult',
-        ['sqs:SendMessage'],
-        [`arn:aws:sqs:${REGION}:${ACCOUNT}:conexus-copia-fim`],
+        'WriteTheRunResults',
+        ['s3:PutObject'],
+        [`arn:aws:s3:::conexus-estado-${ACCOUNT}-${REGION}/{CompanyId}/runs/*`],
         undefined,
       ],
     ],

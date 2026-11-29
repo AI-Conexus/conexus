@@ -9,6 +9,7 @@ import {
   drained,
   endedLines,
   flakyDatabase,
+  leave,
   NOTAS,
   namedDatabase,
   PARCEIROS,
@@ -16,22 +17,29 @@ import {
   roundOf,
   running,
   silenceDelete,
+  silentOnce,
   stopTaskOf,
 } from './test-lake-queue.ts'
 import { completed, lakeRunOn } from './test-lake-run.ts'
 
-test('o resultado e a parada: o resultado fecha com as contagens, rows e o código; a parada que chega depois e a reentrega não mudam nada; a parada de saída 1 lida antes fecha', async (t) => {
+test('o resultado e a parada: o objeto deixado antes da saída fecha com as contagens, rows e o código, esteja o aviso na frente ou atrás dele, com o Hub fora; o aviso repetido não muda nada; sem objeto, a parada fecha perdida', async (t) => {
   const on = await lakeRunOn(t)
   const first = await running(on, [NOTAS, PARCEIROS])
   const counts = [
     { name: NOTAS.name, read: 12, written: 12, rounded: 0, rows: 40, whole: false },
     { name: PARCEIROS.name, read: 3, written: 3, rounded: 0, rows: null, whole: true },
   ]
-  on.aws.enqueue(result(first.run, { kind: 'COMPLETE' }, counts))
-  on.aws.endTask(first.arn)
+  leave(on, first.run, result(first.run, { kind: 'COMPLETE' }, counts))
+  on.aws.endTask(first.arn, 'EXITED', 0)
+  on.aws.endTask(first.arn, 'EXITED', 0)
+
+  const after = await running(on, [{ source: 'TGFVEN', name: 'sankhya_vendedores' }], 'Terceira')
+  on.aws.endTask(after.arn, 'EXITED', 0)
+  leave(on, after.run, result(after.run))
 
   const lost = await running(on, [{ source: 'TGFITE', name: 'sankhya_itens' }], 'Filial')
   on.aws.endTask(lost.arn, 'EXITED')
+  const awake = await running(on, [{ source: 'TGFPRO', name: 'sankhya_produtos' }], 'Quarta')
 
   await on.queue.start()
   await drained(on)
@@ -55,32 +63,51 @@ test('o resultado e a parada: o resultado fecha com as contagens, rows e o códi
       ...{ read: 3, written: 3, run_rows: '0', whole: true },
     },
   ])
-  assert.equal(endedLines(on, first.run).length, 1, 'the stop after the result closed nothing')
-
+  assert.equal(endedLines(on, first.run).length, 1, 'the repeated stop closed nothing')
+  assert.equal(endedLines(on, first.run)[0]?.fields.cause, 'RESULT')
+  assert.equal((await roundOf(on, after.run))?.outcome, 'COMPLETE')
   assert.deepEqual(await roundOf(on, lost.run), {
     ...{ outcome: 'ERROR', code: 'COPY_TASK_LOST', failed_table: null, ended: true },
   })
-
-  const fell = await running(on, [{ source: 'TGFPRO', name: 'sankhya_produtos' }], 'Outra')
-  assert.equal((await completed(on, fell.run)).kind, 'CLOSED')
-  const awake = await running(on, [{ source: 'TGFVEN', name: 'sankhya_vendedores' }], 'Quarta')
-  on.aws.enqueue(
-    result(fell.run, { kind: 'ERROR', code: 'COPY_SOURCE_UNREACHABLE', table: null, system: null }),
-  )
-  on.aws.enqueue(result(lost.run))
-  await drained(on)
-  assert.equal((await roundOf(on, lost.run))?.code, 'COPY_TASK_LOST')
-  assert.equal(endedLines(on, lost.run).length, 1, 'the result after the stop closed nothing')
-  assert.deepEqual(await roundOf(on, fell.run), {
-    ...{ outcome: 'COMPLETE', code: null, failed_table: null, ended: true },
-  })
-  assert.equal(endedLines(on, fell.run).length, 1)
+  assert.equal(endedLines(on, lost.run)[0]?.fields.cause, 'ECS_STOPPED')
   assert.equal((await roundOf(on, awake.run))?.ended, false)
+})
+
+test('o código de saída: o sucesso que a tarefa deixou com saída diferente de 0 fecha perdida; o erro deixado vale com qualquer saída', async (t) => {
+  const on = await lakeRunOn(t)
+  const crashed = await running(on)
+  const failed = await running(on, [PARCEIROS], 'Filial')
+  leave(on, crashed.run, result(crashed.run))
+  on.aws.endTask(crashed.arn, 'EXITED', 1)
+  const error = { kind: 'ERROR', code: 'COPY_SOURCE_UNREACHABLE', table: null, system: null }
+  leave(on, failed.run, result(failed.run, error))
+  on.aws.endTask(failed.arn, 'EXITED', 1)
+
+  await on.queue.start()
+  await drained(on)
+  assert.deepEqual(await roundOf(on, crashed.run), {
+    ...{ outcome: 'ERROR', code: 'COPY_TASK_LOST', failed_table: null, ended: true },
+  })
+  assert.deepEqual(await roundOf(on, failed.run), {
+    ...{ outcome: 'ERROR', code: 'COPY_SOURCE_UNREACHABLE', failed_table: null, ended: true },
+  })
+})
+
+test('o objeto que a AWS não respondeu: a mensagem fica na fila, e lida de novo fecha com o resultado', async (t) => {
+  const on = await lakeRunOn(t)
+  const { run, arn } = await running(on)
+  leave(on, run, result(run))
+  on.aws.endTask(arn, 'EXITED', 0)
+  const queue = consumerOn(on, { tasks: silentOnce(on) })
+  t.after(() => queue.stop())
+  await queue.start()
+  await drained(on)
+  assert.equal((await roundOf(on, run))?.outcome, 'COMPLETE')
 })
 
 test('as 100 mais novas: o fim deixa as 100 rodadas mais novas da ligação, e as contagens das outras saem com elas', async (t) => {
   const on = await lakeRunOn(t)
-  const { connection, run } = await running(on)
+  const { connection, run, arn } = await running(on)
   const [table] = await on.rows(`select id from copies.lake_table where connection_id = $1`, [
     connection,
   ])
@@ -98,7 +125,8 @@ test('as 100 mais novas: o fim deixa as 100 rodadas mais novas da ligação, e a
         [old, table?.id, on.companyId],
       )
   }
-  on.aws.enqueue(result(run))
+  leave(on, run, result(run))
+  on.aws.endTask(arn, 'EXITED', 0)
   await on.queue.start()
   await drained(on)
 
@@ -121,7 +149,7 @@ test('as 100 mais novas: o fim deixa as 100 rodadas mais novas da ligação, e a
   assert.equal(counts?.n, 0, 'its counts went with it')
 })
 
-test('a tarefa que morreu: a parada do ECS sem resultado fecha ERROR COPY_TASK_LOST; a tarefa parada pelo Hub fecha INTERRUPTED', async (t) => {
+test('a tarefa que morreu: a parada do ECS sem objeto fecha ERROR COPY_TASK_LOST; a tarefa parada pelo Hub fecha INTERRUPTED', async (t) => {
   const on = await lakeRunOn(t)
   const died = await running(on)
   const stopped = await running(on, [PARCEIROS], 'Filial')
@@ -152,8 +180,10 @@ test('o parâmetro sai no fim: a rodada fechada apaga o parâmetro dela; um par�
   )
   assert.equal((await deleteParameterOf(on, gone.run)).kind, 'DONE')
 
-  on.aws.enqueue(result(kept.run))
-  on.aws.enqueue(result(gone.run))
+  for (const each of [kept, gone]) {
+    leave(on, each.run, result(each.run))
+    on.aws.endTask(each.arn, 'EXITED', 0)
+  }
   await on.queue.start()
   await drained(on)
   assert.deepEqual(on.aws.parameters(), [])
@@ -164,21 +194,27 @@ test('o parâmetro sai no fim: a rodada fechada apaga o parâmetro dela; um par�
   )
 })
 
-test('o parâmetro que a AWS não apagou: a mensagem fica na fila, é relida, e o parâmetro sai', async (t) => {
+test('o parâmetro que a AWS não apagou: a mensagem fica na fila com o consumidor dormindo, e a leitura seguinte fecha de novo e apaga o parâmetro', async (t) => {
   const on = await lakeRunOn(t)
-  const { run } = await running(on)
+  const { run, arn } = await running(on)
   silenceDelete(on)
-  on.aws.enqueue(result(run))
+  leave(on, run, result(run))
+  on.aws.endTask(arn, 'EXITED', 0)
   await on.queue.start()
-  await drained(on)
+  await until(() => !on.queue.reading(), 'the consumer sleeps with no round open')
   assert.equal((await roundOf(on, run))?.outcome, 'COMPLETE')
+  assert.equal(on.aws.queued(), 1, 'the message waits for the parameter')
+  assert.deepEqual(on.aws.parameters(), [`/conexus/copia/${on.companyId}/${run}`])
+
+  const next = await running(on, [PARCEIROS], 'Filial')
+  await drained(on)
   assert.equal(endedLines(on, run).length, 1, 'the second reading closed nothing')
   assert.equal(
     on.lines.filter(({ message }) => message === 'COPY_PARAMETER_LEFT').length,
     1,
     'the first delete went unanswered',
   )
-  assert.deepEqual(on.aws.parameters(), [])
+  assert.deepEqual(on.aws.parameters(), [`/conexus/copia/${on.companyId}/${next.run}`])
 })
 
 test('o que o registro leva: COPY_RUN_ENDED com as contagens e a ligação; nem ele nem a fila levam o segredo; a mensagem ilegível sai da fila com COPY_QUEUE_UNREADABLE', async (t) => {
@@ -190,8 +226,8 @@ test('o que o registro leva: COPY_RUN_ENDED com as contagens e a ligação; nem 
   ]
   on.aws.enqueue('não é JSON')
   on.aws.enqueue(JSON.stringify({ type: 'RESULT', runId: run }))
-  on.aws.enqueue(result(run, { kind: 'COMPLETE' }, counts))
-  on.aws.endTask(arn, 'EXITED')
+  leave(on, run, result(run, { kind: 'COMPLETE' }, counts))
+  on.aws.endTask(arn, 'EXITED', 0)
   const secrets = Object.values(on.fake.credential)
   const queuedBodies = on.aws.messages().join('\n')
   assert.equal(
@@ -220,11 +256,12 @@ test('o que o registro leva: COPY_RUN_ENDED com as contagens e a ligação; nem 
 
 test('o banco fora: a mensagem fica na fila e, lida de novo, fecha a rodada', async (t) => {
   const on = await lakeRunOn(t)
-  const { run } = await running(on)
+  const { run, arn } = await running(on)
   const refusals = { left: 1 }
   const queue = consumerOn(on, { database: flakyDatabase(on, refusals) })
   t.after(() => queue.stop())
-  on.aws.enqueue(result(run))
+  leave(on, run, result(run))
+  on.aws.endTask(arn, 'EXITED', 0)
   await queue.start()
   await drained(on)
   assert.equal(refusals.left, 0, 'the first close met the database out')
@@ -262,7 +299,7 @@ test('o banco que dorme: sem rodada aberta o Hub não chama a AWS; com uma, o co
   assert.equal(idle.reading(), false)
   await idle.stop()
 
-  const { run } = await running(on)
+  const { run, arn } = await running(on)
   const awake = consumer()
   t.after(() => awake.stop())
   await awake.start()
@@ -271,7 +308,8 @@ test('o banco que dorme: sem rodada aberta o Hub não chama a AWS; com uma, o co
   await until(() => polls >= before + 3, 'three long polls more')
   assert.equal(await connections(), 0, 'the long polls opened no connection')
 
-  on.aws.enqueue(result(run))
+  leave(on, run, result(run))
+  on.aws.endTask(arn, 'EXITED', 0)
   await drained(on)
   assert.equal((await roundOf(on, run))?.outcome, 'COMPLETE')
   await until(() => !awake.reading(), 'the consumer sleeps once the round closed')

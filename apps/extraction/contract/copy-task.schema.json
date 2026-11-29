@@ -80,7 +80,11 @@
               "type": "boolean"
             }
           },
-          "required": ["source", "name", "whole"],
+          "required": [
+            "source",
+            "name",
+            "whole"
+          ],
           "additionalProperties": false
         }
       },
@@ -95,10 +99,13 @@
             "pattern": "^[a-z]{2}-[a-z]+-[0-9]$"
           }
         },
-        "required": ["bucketArn", "region"],
+        "required": [
+          "bucketArn",
+          "region"
+        ],
         "additionalProperties": false
       },
-      "queueUrl": {
+      "resultObject": {
         "type": "string",
         "format": "uri"
       }
@@ -115,7 +122,7 @@
       "credential",
       "tables",
       "lake",
-      "queueUrl"
+      "resultObject"
     ],
     "additionalProperties": false
   },
@@ -151,7 +158,9 @@
                 "const": "COMPLETE"
               }
             },
-            "required": ["kind"],
+            "required": [
+              "kind"
+            ],
             "additionalProperties": false
           },
           {
@@ -224,7 +233,11 @@
                         ]
                       }
                     },
-                    "required": ["status", "code", "message"],
+                    "required": [
+                      "status",
+                      "code",
+                      "message"
+                    ],
                     "additionalProperties": false
                   },
                   {
@@ -233,7 +246,12 @@
                 ]
               }
             },
-            "required": ["kind", "code", "table", "system"],
+            "required": [
+              "kind",
+              "code",
+              "table",
+              "system"
+            ],
             "additionalProperties": false
           },
           {
@@ -244,7 +262,9 @@
                 "const": "INTERRUPTED"
               }
             },
-            "required": ["kind"],
+            "required": [
+              "kind"
+            ],
             "additionalProperties": false
           }
         ]
@@ -289,7 +309,14 @@
               "type": "boolean"
             }
           },
-          "required": ["name", "read", "written", "rounded", "rows", "whole"],
+          "required": [
+            "name",
+            "read",
+            "written",
+            "rounded",
+            "rows",
+            "whole"
+          ],
           "additionalProperties": false
         }
       },
@@ -311,7 +338,10 @@
                     "maximum": 9007199254740991
                   }
                 },
-                "required": ["vcpu", "memoryMib"],
+                "required": [
+                  "vcpu",
+                  "memoryMib"
+                ],
                 "additionalProperties": false
               },
               "peak": {
@@ -327,7 +357,10 @@
                     "maximum": 9007199254740991
                   }
                 },
-                "required": ["vcpu", "memoryMib"],
+                "required": [
+                  "vcpu",
+                  "memoryMib"
+                ],
                 "additionalProperties": false
               },
               "everySeconds": {
@@ -357,7 +390,12 @@
                 }
               }
             },
-            "required": ["allocated", "peak", "everySeconds", "samples"],
+            "required": [
+              "allocated",
+              "peak",
+              "everySeconds",
+              "samples"
+            ],
             "additionalProperties": false
           },
           {
@@ -366,7 +404,14 @@
         ]
       }
     },
-    "required": ["type", "version", "runId", "attempt", "outcome", "tables"],
+    "required": [
+      "type",
+      "version",
+      "runId",
+      "attempt",
+      "outcome",
+      "tables"
+    ],
     "additionalProperties": false
   }
 }

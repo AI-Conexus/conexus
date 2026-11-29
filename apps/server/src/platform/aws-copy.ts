@@ -5,7 +5,7 @@ import {
   RunTaskCommand,
   StopTaskCommand,
 } from '@aws-sdk/client-ecs'
-import { PutObjectCommand } from '@aws-sdk/client-s3'
+import { GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3'
 import type { PutParameterCommandInput } from '@aws-sdk/client-ssm'
 import { DeleteParameterCommand, PutParameterCommand } from '@aws-sdk/client-ssm'
 import type { LakeRunId, TreatmentRunId } from '@conexus/hub-api'
@@ -14,6 +14,7 @@ import {
   COPY_CONTAINER,
   RUN_PARAMETER_PREFIX,
   RUN_PARAMETER_VARIABLE,
+  runResultKey,
   stateBucketName,
   TREAT_OBJECT_VARIABLE,
 } from './aws-names.ts'
@@ -29,10 +30,10 @@ export type RunParameter = z.infer<typeof RunParameter>
 /** A round's machine, as Fargate's task sizes count it: `cpu` in units of 1/1024 vCPU, `memory` in MiB. */
 type Machine = Readonly<{ cpu: number; memory: number }>
 
-/** A task as ECS describes it: stopped with the time ECS gives, or unknown to it. */
+/** A task as ECS describes it: stopped with the exit of its container, or unknown to it. */
 type TaskState =
   | Readonly<{ kind: 'RUNNING' }>
-  | Readonly<{ kind: 'STOPPED'; stoppedAt: Date | null }>
+  | Readonly<{ kind: 'STOPPED'; exitCode: number | null }>
   | Readonly<{ kind: 'MISSING' }>
 
 export type CopyTasks = {
@@ -62,6 +63,8 @@ export type CopyTasks = {
   ): Promise<AwsAnswer<TaskArn>>
   /** A treatment round's specification, written in the region's state bucket under `key`. */
   putTreat(at: Where, spec: { key: string; spec: string }): Promise<AwsAnswer<void>>
+  /** What a round's task left in the state bucket: its result as JSON, or null when it left none or not JSON. */
+  result(at: Where, run: string): Promise<AwsAnswer<unknown>>
   /** A task AWS does not have, or has stopped, counts as stopped. */
   stop(at: Where, task: TaskArn): Promise<AwsAnswer<void>>
   state(at: Where, task: TaskArn): Promise<AwsAnswer<TaskState>>
@@ -74,7 +77,16 @@ const Started = z.object({
   failures: z.array(z.object({ reason: z.string().optional() })).optional(),
 })
 const Described = z.object({
-  tasks: z.array(z.object({ lastStatus: z.string(), stoppedAt: z.date().optional() })).optional(),
+  tasks: z
+    .array(
+      z.object({
+        lastStatus: z.string(),
+        containers: z
+          .array(z.object({ name: z.string(), exitCode: z.int().optional() }))
+          .optional(),
+      }),
+    )
+    .optional(),
 })
 const Listed = z.object({ taskArns: z.array(TaskArn).optional() })
 
@@ -144,7 +156,26 @@ async function taskState(
   const found = read.tasks?.[0]
   if (found === undefined) return { kind: 'MISSING' }
   if (found.lastStatus !== 'STOPPED') return { kind: 'RUNNING' }
-  return { kind: 'STOPPED', stoppedAt: found.stoppedAt ?? null }
+  const container = found.containers?.find(({ name }) => name === COPY_CONTAINER)
+  return { kind: 'STOPPED', exitCode: container?.exitCode ?? null }
+}
+
+async function resultOf(
+  { clients, abortSignal }: Session,
+  at: Where,
+  run: string,
+): Promise<unknown> {
+  const object = {
+    Bucket: stateBucketName(at.account, at.region),
+    Key: runResultKey(at.company, run),
+  }
+  try {
+    const found = await clients.state.send(new GetObjectCommand(object), { abortSignal })
+    return JSON.parse((await found.Body?.transformToString()) ?? '')
+  } catch (error) {
+    if (isNamed(error, 'NoSuchKey') || error instanceof SyntaxError) return null
+    throw error
+  }
 }
 
 async function findTask(
@@ -227,6 +258,7 @@ export function copyTasks(attempt: Attempt, copy: AwsConfig['copy']): CopyTasks 
         const object = { Bucket, Key: key, Body: spec, ContentType: 'application/json' }
         await clients.state.send(new PutObjectCommand(object), { abortSignal })
       }),
+    result: (at, run) => attempt('GetObject', at, (session) => resultOf(session, at, run)),
     stop: (at, task) => attempt('StopTask', at, (session) => stopTask(session, copy, task)),
     state: (at, task) => attempt('DescribeTasks', at, (session) => taskState(session, copy, task)),
     find: (at, startedBy) =>

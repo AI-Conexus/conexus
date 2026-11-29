@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { RESULT_GRACE_MS, silenceDelete } from './test-lake-queue.ts'
-import { completed, heldStart, lakeRunOn, queued, roundsOf, testClock } from './test-lake-run.ts'
+import { leave, PARCEIROS, result, running, silenceDelete } from './test-lake-queue.ts'
+import { completed, heldStart, lakeRunOn, queued, roundsOf } from './test-lake-run.ts'
 
 const NOTAS = { source: 'TGFCAB', name: 'sankhya_notas' }
 
@@ -51,28 +51,33 @@ test('a varredura: a rodada aberta cuja tarefa parou, que a AWS não conhece ou 
   assert.equal(on.lines.filter(({ message }) => message === 'COPY_RUN_SWEPT').length, 3)
 })
 
-test('a varredura espera a graça: a tarefa parada há menos da graça segue aberta; parada há mais, fecha COPY_TASK_LOST', async (t) => {
-  const clock = testClock()
-  const on = await lakeRunOn(t, clock)
-  const connection = await on.copied([{ ...NOTAS, done: true }])
-  const run = queued(await on.runs.iniciarRodada(on.at, connection, 'NOW'))
-  await on.runs.idle()
-  const [task] = on.aws.tasks()
-  assert.ok(task !== undefined)
-  on.aws.endTask(task.arn, 'EXITED', new Date(clock.now() - RESULT_GRACE_MS + 60_000))
+test('a varredura lê o objeto da tarefa parada: o resultado deixado fecha a rodada com ele; o sucesso com saída diferente de 0 fecha COPY_TASK_LOST', async (t) => {
+  const on = await lakeRunOn(t)
+  const whole = await running(on, [NOTAS], 'Matriz')
+  const crashed = await running(on, [PARCEIROS], 'Filial')
+  leave(on, whole.run, result(whole.run))
+  on.aws.endTask(whole.arn, 'EXITED', 0)
+  leave(on, crashed.run, result(crashed.run))
+  on.aws.endTask(crashed.arn, 'EXITED', 1)
 
-  assert.deepEqual(await on.runs.iniciarRodada(on.at, connection, 'NOW'), {
-    kind: 'ALREADY_RUNNING',
-  })
-  const open = (await roundsOf(on, connection)).find((row) => row.id === run)
-  assert.equal(open?.outcome, null, 'a late result may still close it')
-
-  await clock.sleep(60_000)
-  const next = queued(await on.runs.iniciarRodada(on.at, connection, 'NOW'))
+  for (const connection of [whole.connection, crashed.connection]) {
+    queued(await on.runs.iniciarRodada(on.at, connection, 'CLOCK'))
+  }
   await on.runs.idle()
-  const rounds = new Map((await roundsOf(on, connection)).map((row) => [row.id, row]))
-  assert.deepEqual([rounds.get(run)?.outcome, rounds.get(run)?.code], ['ERROR', 'COPY_TASK_LOST'])
-  assert.equal(rounds.get(next)?.outcome, null, 'the new round opened')
+  const rounds = new Map(
+    [...(await roundsOf(on, whole.connection)), ...(await roundsOf(on, crashed.connection))].map(
+      (row) => [row.id, row],
+    ),
+  )
+  assert.deepEqual(
+    [rounds.get(whole.run)?.outcome, rounds.get(whole.run)?.code],
+    ['COMPLETE', null],
+  )
+  assert.deepEqual(
+    [rounds.get(crashed.run)?.outcome, rounds.get(crashed.run)?.code],
+    ['ERROR', 'COPY_TASK_LOST'],
+  )
+  assert.equal(on.lines.filter(({ message }) => message === 'COPY_RUN_SWEPT').length, 2)
 })
 
 test('o parâmetro que o fecho da partida deixou: a varredura do disparo seguinte o apaga', async (t) => {

@@ -108,7 +108,7 @@ export async function lakeRunOn(t: TestContext, clock = testClock()) {
     return [companyId]
   }
   const runs = createLakeRuns({
-    ...{ database: hub.test.database, source: hub.connectors.copies, copy: config.aws.copy },
+    ...{ database: hub.test.database, source: hub.connectors.copies },
     ...{ tasks: ports.tasks, tables: ports.tables, queue: ports.queue, log, clock, companies },
   })
   t.after(() => runs.queue.stop())
@@ -228,7 +228,7 @@ function heldDatabase(on: LakeRunOn) {
 export function heldStart(t: TestContext, on: LakeRunOn) {
   const held = heldDatabase(on)
   const runs = createLakeRuns({
-    ...{ database: held.database, source: on.hub.connectors.copies, copy: on.config.aws.copy },
+    ...{ database: held.database, source: on.hub.connectors.copies },
     ...{ queue: on.ports.queue, log: silent, clock: testClock(), companies: on.companies },
     tables: on.ports.tables,
     tasks: {

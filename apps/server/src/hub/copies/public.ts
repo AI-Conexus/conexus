@@ -1,5 +1,5 @@
 export type { CompanyScope, TreatmentHooks } from './lake-close.ts'
-export { companyScope, lakeOf, RESULT_GRACE_MS } from './lake-close.ts'
+export { companyScope, lakeOf } from './lake-close.ts'
 export { COPY_TIMEZONE } from './lake-copy.ts'
 export { markedTablesOf } from './lake-marked.ts'
 export type { LakeRuns, ScheduledCopy, StartAnswer, StartClock } from './lake-run.ts'

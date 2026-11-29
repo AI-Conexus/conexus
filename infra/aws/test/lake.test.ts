@@ -128,7 +128,6 @@ test('o papel que escreve', () => {
         `arn:aws:ssm:${REGION}:${ACCOUNT}:parameter/conexus/copia/{CompanyId}/*`,
         undefined,
       ],
-      ['SendTheResult', `arn:aws:sqs:${REGION}:${ACCOUNT}:conexus-copia-fim`, undefined],
       ['TheCompanyStoppingPoints', `${state}/{CompanyId}/*`, undefined],
       ['ListTheCompanyStoppingPoints', state, { StringLike: { 's3:prefix': '{CompanyId}/*' } }],
     ],

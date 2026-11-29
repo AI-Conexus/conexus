@@ -209,7 +209,7 @@ export function subjectsOf(deps: SubjectDeps) {
   const { lakeRuns, lakeCopies } = lakeCopiesOf({ ...lake, treatment: () => treatment.hooks })
   const treatment = createTreatment({
     ...{ database, identity, log, source: connectors.copies, tasks: deps.copyTasks },
-    ...{ copy: config.aws.copy, treatable: config.aws.treatable, watch: () => lakeRuns.watch },
+    ...{ treatable: config.aws.treatable, watch: () => lakeRuns.watch },
   })
   const access = createAccess({ database, identity, sources: connectors.access })
   const { data, dataReads } = dataOf({

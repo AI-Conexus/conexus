@@ -2,8 +2,7 @@ import type { CompanyId, TreatmentRunId } from '@conexus/hub-api'
 import { and, eq, isNull } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CopyTasks, TaskArn, Where } from '../../platform/aws.ts'
-import { bucketName, treaterRoleArn, treatSpecKey } from '../../platform/aws.ts'
-import type { AwsConfig } from '../../platform/config-aws.ts'
+import { bucketName, runResultObject, treaterRoleArn, treatSpecKey } from '../../platform/aws.ts'
 import type { Database } from '../../platform/database.ts'
 import { databaseFailure } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
@@ -20,7 +19,6 @@ export type TreatmentRunDeps = TreatmentReads &
     database: Database
     tasks: CopyTasks
     log: FailureLog
-    copy: AwsConfig['copy']
     /** The copies' queue consumer, which reads the queue while a run is open (data D27). */
     watch: () => Readonly<{
       opened(companyId: CompanyId, run: string, kind: 'TREATMENT'): void
@@ -73,7 +71,7 @@ async function specOf(deps: TreatmentRunDeps, at: CompanyScope, run: TreatmentRu
         bucketArn: `arn:aws:s3tables:${region}:${account}:bucket/${bucketName(lake.lakeId)}`,
         region,
       },
-      queueUrl: deps.copy.queueUrl,
+      resultObject: runResultObject(lake.where, run),
       models,
       select: select.filter((name) => names.has(name)),
     })

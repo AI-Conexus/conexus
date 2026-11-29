@@ -13,7 +13,7 @@ _RESULT = Draft202012Validator(_SCHEMA["result"], format_checker=FormatChecker()
 _TREAT = json.loads((PROJECT / "contract" / "treat-task.schema.json").read_text())
 _TREAT_SPEC = Draft202012Validator(_TREAT["spec"], format_checker=FormatChecker())
 _TREAT_RESULT = Draft202012Validator(_TREAT["result"], format_checker=FormatChecker())
-_ADDRESS = ("runId", "attempt", "queueUrl")
+_ADDRESS = ("runId", "attempt", "resultObject")
 _REPLY_ADDRESS = Draft202012Validator(
     {
         "type": "object",
@@ -47,7 +47,7 @@ class Spec(t.TypedDict):
     credential: dict[str, str]
     tables: list[SpecTable]
     lake: Lake
-    queueUrl: str
+    resultObject: str
 
 
 class SystemMessage(t.TypedDict):
@@ -121,7 +121,7 @@ class TreatSpec(t.TypedDict):
     attempt: int
     companyId: str
     lake: Lake
-    queueUrl: str
+    resultObject: str
     models: list[TreatModel]
     select: list[str]
 
@@ -129,7 +129,7 @@ class TreatSpec(t.TypedDict):
 class ReplyAddress(t.TypedDict):
     runId: str
     attempt: int
-    queueUrl: str
+    resultObject: str
 
 
 class TreatError(t.TypedDict):
