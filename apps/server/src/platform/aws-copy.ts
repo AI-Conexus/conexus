@@ -88,6 +88,8 @@ const Described = z.object({
     )
     .optional(),
 })
+/** What the task wrote: a JSON object, which `CopyTaskResult` or `TreatTaskResult` then reads. */
+const Written = z.record(z.string(), z.unknown())
 const Listed = z.object({ taskArns: z.array(TaskArn).optional() })
 
 type TaskRun = Readonly<{ token: string; startedBy: string; role: string; machine: Machine }>
@@ -171,7 +173,8 @@ async function resultOf(
   }
   try {
     const found = await clients.state.send(new GetObjectCommand(object), { abortSignal })
-    return z.json().parse(JSON.parse((await found.Body?.transformToString()) ?? ''))
+    const read = Written.safeParse(JSON.parse((await found.Body?.transformToString()) ?? ''))
+    return read.success ? read.data : null
   } catch (error) {
     if (isNamed(error, 'NoSuchKey') || error instanceof SyntaxError) return null
     throw error
