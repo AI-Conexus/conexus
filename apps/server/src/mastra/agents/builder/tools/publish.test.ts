@@ -6,7 +6,7 @@ import { after, before, describe, test } from 'node:test'
 import { RequestContext } from '@mastra/core/request-context'
 import { LocalFilesystem, LocalSandbox, Workspace } from '@mastra/core/workspace'
 import { HARNESS_APP_ID_KEY } from '../types.ts'
-import type { TestAppFile } from './publish.ts'
+import type { SendTestApp, TestAppFile } from './publish.ts'
 import { publishTool } from './publish.ts'
 
 const APP_DIR = 'app'
@@ -31,7 +31,7 @@ before(async () => {
 
 after(() => rm(root, { recursive: true, force: true }))
 
-async function publish(appId: string, script: string, send = async () => 'https://x') {
+async function publish(appId: string, script: string, send: SendTestApp = async () => 'https://x') {
   await writeFile(
     join(root, APP_DIR, 'package.json'),
     JSON.stringify({ scripts: { build: script } }),

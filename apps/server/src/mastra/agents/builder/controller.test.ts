@@ -14,6 +14,7 @@ import {
   modelsOf,
   requestContextFor,
   requestContextInATurn,
+  sendTestApp,
 } from './test-builder.ts'
 import { stoppable } from './testing/local-machines.ts'
 
@@ -79,6 +80,7 @@ describe('createBuilder', () => {
     const stopped: string[] = []
     const factory = machines.factory
     const { controller, stop } = createBuilder({
+      sendTestApp,
       machine: (ctx) => {
         const machine = factory(ctx)
         t.mock.method(stoppable(machine.sandbox), 'stop', async () => {

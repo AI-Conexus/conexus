@@ -5,7 +5,9 @@ import { createTool } from '@mastra/core/tools'
 import { z } from 'zod'
 import { builderTools } from './index.ts'
 
-const sendTestApp = async () => 'https://x-teste.example.test/'
+async function sendTestApp() {
+  return 'https://x-teste.example.test/'
+}
 
 function fakeTool(id: string) {
   return createTool({ id, description: id, inputSchema: z.object({}), execute: async () => ({}) })

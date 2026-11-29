@@ -46,6 +46,7 @@ async function studioWithBuilder(t: { after: (fn: () => Promise<void>) => void }
   const model = createMockModel({ mockText: 'ola', version: 'v2' })
   Object.defineProperty(model, 'provider', { value: 'anthropic' })
   const builder = createBuilder({
+    sendTestApp: async () => 'https://x-teste.example.test/',
     machine: ({ appId }) => ({
       sandbox: new LocalSandbox({ id: appId, workingDirectory: join(root, appId) }),
       filesystem: rootedAt(join(root, appId)),

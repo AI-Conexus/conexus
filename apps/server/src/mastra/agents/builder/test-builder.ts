@@ -30,7 +30,9 @@ export const hostTool = createTool({
   execute: async () => ({ ok: true }),
 })
 
-export const sendTestApp = async () => 'https://test-teste.example.test/'
+export async function sendTestApp() {
+  return 'https://test-teste.example.test/'
+}
 
 export function modelsOf(given: HarnessModels = {}): Required<HarnessModels> {
   return {
