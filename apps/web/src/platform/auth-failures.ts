@@ -103,6 +103,14 @@ export const AUTH_FAILURES = {
     phrase: 'O nome do papel está vazio ou longo demais.',
     action: 'Escreva um nome mais curto.',
   },
+  ROLE_REQUEST_INVALID: {
+    phrase: 'O pedido do papel veio incompleto.',
+    action: 'Recarregue a página e tente de novo.',
+  },
+  ROLE_LIST_REFUSED: {
+    phrase: 'Cada pessoa tem um papel só.',
+    action: 'Escolha um papel.',
+  },
   ROLE_CONNECTOR_UNKNOWN: {
     phrase: 'O papel nomeia um conector ou uma operação que não existe.',
     action: 'Recarregue a página.',

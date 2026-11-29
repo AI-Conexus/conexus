@@ -66,6 +66,10 @@ test('os membros e os papéis: cada recusa da biblioteca e dos ganchos do Hub te
   expect(sentence('ROLE_IS_ASSIGNED_TO_MEMBERS')).toBe(
     'Há pessoas com este papel. Quem tem o papel precisa trocar antes.',
   )
+  expect(sentence('ROLE_REQUEST_INVALID')).toBe(
+    'O pedido do papel veio incompleto. Recarregue a página e tente de novo.',
+  )
+  expect(sentence('ROLE_LIST_REFUSED')).toBe('Cada pessoa tem um papel só. Escolha um papel.')
   expect(failureOfAuth({ status: 503, code: 'PERSON_REMOVAL_PENDING' }).outcomeUnknown).toBe(false)
 })
 

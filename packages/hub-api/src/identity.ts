@@ -33,6 +33,8 @@ export const INVITATION_CODES = {
 export const COMPANY_CODES = {
   PERSON_REMOVAL_PENDING: 'The conversations of the person could not be released yet',
   ROLE_LABEL_INVALID: 'The role name is empty or too long',
+  ROLE_REQUEST_INVALID: 'The role request does not have the shape the Hub reads',
+  ROLE_LIST_REFUSED: 'A person holds one role, not a list',
   ROLE_CONNECTOR_UNKNOWN: 'The role names a connector or an operation the kit does not have',
   ROLE_PERMISSION_REFUSED: 'A role holds only what connectors offer',
   UNATTENDED_NOT_BUILDER: 'Only the developer role may publish a write that runs without asking',

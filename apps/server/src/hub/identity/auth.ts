@@ -31,7 +31,7 @@ import { PASSWORD_LINK_SECONDS, recoveryMail, SET_PASSWORD_PAGE } from './messag
 import { ORGANIZATION, organizationWith } from './organization.ts'
 import type { ProjectApps } from './project-apps.ts'
 import { relations } from './relations.ts'
-import { roleHooks } from './role-hooks.ts'
+import { oneRoleHooks, roleHooks } from './role-hooks.ts'
 import type { RoleSet } from './roles.ts'
 import {
   account,
@@ -273,7 +273,11 @@ export function createAuth(deps: {
       organization({
         ...organizationWith(deps.roles),
         ...invitations,
-        organizationHooks: { ...invitations.organizationHooks, ...members.organizationHooks },
+        organizationHooks: {
+          ...invitations.organizationHooks,
+          ...members.organizationHooks,
+          ...oneRoleHooks,
+        },
       }),
       admin(),
       haveIBeenPwned(),

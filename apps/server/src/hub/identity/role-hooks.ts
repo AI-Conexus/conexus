@@ -24,6 +24,20 @@ function refused(code: Code | 'ROLE_NAME_IS_ALREADY_TAKEN'): never {
   throw APIError.from('BAD_REQUEST', { code, message })
 }
 
+/** The Hub keeps one role per person: the library's list of roles, comma-joined, is refused. */
+export function refuseRoleList(role: unknown): void {
+  if (String(role).includes(','))
+    throw APIError.from('BAD_REQUEST', {
+      code: 'ROLE_LIST_REFUSED',
+      message: COMPANY_CODES.ROLE_LIST_REFUSED,
+    })
+}
+
+/** The library's member endpoint, before it writes: one role per person. */
+export const oneRoleHooks = {
+  beforeUpdateMemberRole: async (data: { newRole: unknown }) => refuseRoleList(data.newRole),
+}
+
 /** The stored name of a role: its label, lowercase and without accent or space. */
 function roleNameOf(label: string): string {
   return label
@@ -130,7 +144,7 @@ async function roleRowOf(
 export function roleHooks(set: RoleSet) {
   function beforeCreate(ctx: HookContext) {
     const body = Create.safeParse(ctx.body)
-    if (!body.success) return
+    if (!body.success) refused('ROLE_REQUEST_INVALID')
     const label = Label.safeParse(body.data.additionalFields.label)
     const role = label.success ? roleNameOf(label.data) : ''
     if (!label.success || role === '') refused('ROLE_LABEL_INVALID')
@@ -141,11 +155,15 @@ export function roleHooks(set: RoleSet) {
 
   async function beforeUpdate(ctx: HookContext) {
     const body = Update.safeParse(ctx.body)
-    if (!body.success) return
+    if (!body.success) refused('ROLE_REQUEST_INVALID')
     const { data } = body.data
     if (data.roleName !== undefined) refused('ROLE_NAME_CHANGE_REFUSED')
-    if (data.label !== undefined && !Label.safeParse(data.label).success)
-      refused('ROLE_LABEL_INVALID')
+    if (data.label !== undefined) {
+      const label = Label.safeParse(data.label)
+      const role = label.success ? roleNameOf(label.data) : ''
+      if (role === '') refused('ROLE_LABEL_INVALID')
+      if (FIXED_NAMES.has(role)) refused('ROLE_NAME_IS_ALREADY_TAKEN')
+    }
     const organizationId = await organizationOf(ctx, body.data.organizationId)
     if (organizationId === undefined) return
     const row = await roleRowOf(ctx, organizationId, body.data)
@@ -156,7 +174,7 @@ export function roleHooks(set: RoleSet) {
 
   async function beforeDelete(ctx: HookContext) {
     const body = Delete.safeParse(ctx.body)
-    if (!body.success) return
+    if (!body.success) refused('ROLE_REQUEST_INVALID')
     const organizationId = await organizationOf(ctx, body.data.organizationId)
     if (organizationId === undefined) return
     const row = await roleRowOf(ctx, organizationId, body.data)

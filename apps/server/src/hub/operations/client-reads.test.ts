@@ -157,7 +157,9 @@ async function holdCompany(hub: Hub, companyId: string) {
   }
 }
 
-test('corrigir: contra o aceite que chega antes, 409 CLIENT_ACTIVE e o nome não muda; o lock da empresa decide', async (t) => {
+// The library marks the invitation accepted before it adds the member, so the accepted invitation
+// decides, whichever of the two takes the company's lock first.
+test('corrigir: contra o aceite que chega antes, 409 CLIENT_ACTIVE e o nome não muda; quem decide é o convite aceito', async (t) => {
   const hub = await hubWithMail(t)
   const ana = await personOn(hub, ANA)
   const davi = await personOn(hub, OWNER)
@@ -170,6 +172,21 @@ test('corrigir: contra o aceite que chega antes, 409 CLIENT_ACTIVE e o nome não
   await release()
   assert.equal((await accepted).statusCode, 200)
   const refused = await corrected
+  assert.deepEqual([refused.statusCode, codeOf(refused)], [409, 'CLIENT_ACTIVE'])
+  assert.deepEqual(await hub.test.asOwner('select name from auth.company'), [
+    { name: 'Empresa Teste' },
+  ])
+})
+
+test('corrigir: convite aceito sem membro ainda já é empresa ativa, 409 CLIENT_ACTIVE e o nome não muda', async (t) => {
+  const hub = await hubWithMail(t)
+  const ana = await personOn(hub, ANA)
+  const client = await registered(hub, ana)
+  await hub.test.asOwner(`update auth.invitation set status = 'accepted' where id = $1`, [
+    client.state.ownerInvitation.id,
+  ])
+  assert.deepEqual(await hub.test.asOwner('select count(*)::int as n from auth.member'), [{ n: 0 }])
+  const refused = await correct(hub, ana, client.companyId, { name: 'Nome Corrigido' })
   assert.deepEqual([refused.statusCode, codeOf(refused)], [409, 'CLIENT_ACTIVE'])
   assert.deepEqual(await hub.test.asOwner('select name from auth.company'), [
     { name: 'Empresa Teste' },

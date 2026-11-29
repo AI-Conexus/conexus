@@ -140,3 +140,38 @@ test('o papel de outra empresa não vale aqui: trocar, convidar, mudar e apagar 
   )
   assert.equal(rows.length, 1)
 })
+
+test('um papel só por pessoa: lista de papéis em update-member-role e em invite-member é recusada, e o papel do membro segue um só', async (t) => {
+  const w = await world(t)
+  await createRole(w, w.ana, ATENDENTE)
+  const memberId = await memberIdOf(w.hub, w.companyId, w.bruno.id)
+  const change = await libraryCall(w.hub, w.admin, {
+    method: 'POST',
+    url: UPDATE_MEMBER_ROLE,
+    body: { memberId, role: 'member,developer', organizationId: w.companyId },
+  })
+  assert.deepEqual([change.statusCode, codeOf(change)], [400, 'ROLE_LIST_REFUSED'])
+  const listed = await libraryCall(w.hub, w.admin, {
+    method: 'POST',
+    url: UPDATE_MEMBER_ROLE,
+    body: { memberId, role: ['member', 'atendente'], organizationId: w.companyId },
+  })
+  assert.deepEqual([listed.statusCode, codeOf(listed)], [400, 'ROLE_LIST_REFUSED'])
+  assert.deepEqual(
+    await w.hub.test.asOwner('select role from auth.member where user_id = $1', [w.bruno.id]),
+    [{ role: 'member' }],
+  )
+  const invite = await inviteMember(w.hub, w.admin, {
+    email: INVITEE,
+    role: 'member,developer',
+    organizationId: w.companyId,
+  })
+  assert.deepEqual([invite.statusCode, codeOf(invite)], [400, 'ROLE_LIST_REFUSED'])
+  assert.deepEqual(
+    await w.hub.test.asOwner(`select count(*)::int as n from auth.invitation where email = $1`, [
+      INVITEE,
+    ]),
+    [{ n: 0 }],
+  )
+  assert.equal(w.hub.mail.sent.length, 0)
+})

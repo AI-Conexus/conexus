@@ -8,6 +8,7 @@ import type { SendMail } from '../../platform/mail.ts'
 import { roleLabelOf } from './company-roles.ts'
 import { invitationMail } from './messages.ts'
 import type { ProjectApps } from './project-apps.ts'
+import { refuseRoleList } from './role-hooks.ts'
 import { invitation } from './tables.ts'
 
 type Deps = {
@@ -65,10 +66,11 @@ function sendInvitationEmailBy(deps: Deps) {
  */
 function cancelOpenOf(deps: Deps) {
   return async (data: {
-    invitation: { email: string }
+    invitation: { email: string; role: unknown }
     inviter: { id: string }
     organization: { id: string }
   }) => {
+    refuseRoleList(data.invitation.role)
     const companyId = CompanyId.parse(data.organization.id)
     const email = data.invitation.email.toLowerCase()
     const personId = PersonId.parse(data.inviter.id)

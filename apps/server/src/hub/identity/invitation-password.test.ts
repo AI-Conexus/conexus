@@ -173,3 +173,31 @@ test('recusar sem conta: 204, repetir 204, o convite fica rejected; fechado, 422
     429,
   )
 })
+
+test('convite vencido (pending no banco, expiresAt no passado): a senha e a recusa dão 422 INVITATION_CLOSED, sem pessoa criada e o convite segue pending', async (t) => {
+  const { hub, invite } = await companyOn(t)
+  const invitationId = await invite()
+  await hub.test.asOwner(
+    `update auth.invitation set expires_at = now() - interval '1 hour' where id = $1`,
+    [invitationId],
+  )
+  const password = await plugin(hub, INVITATION_PASSWORD, {
+    invitationId,
+    name: 'Davi',
+    password: 'senha-nova-1',
+  })
+  assert.deepEqual([password.statusCode, codeOf(password)], [422, 'INVITATION_CLOSED'])
+  assert.deepEqual([password.headers['set-cookie']].flat().filter(Boolean), [])
+  const decline = await plugin(hub, INVITATION_DECLINE, { invitationId })
+  assert.deepEqual([decline.statusCode, codeOf(decline)], [422, 'INVITATION_CLOSED'])
+  assert.deepEqual(
+    await hub.test.asOwner('select count(*)::int as n from auth."user" where email = $1', [
+      INVITEE,
+    ]),
+    [{ n: 0 }],
+  )
+  assert.deepEqual(
+    await hub.test.asOwner('select status from auth.invitation where id = $1', [invitationId]),
+    [{ status: 'pending' }],
+  )
+})
