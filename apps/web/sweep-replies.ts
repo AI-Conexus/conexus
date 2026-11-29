@@ -9,6 +9,7 @@ import {
   listClients,
   listCompanies,
   listCompanyAppAccess,
+  listInvitations,
   listMembers,
   listModelAccounts,
   listMyApps,
@@ -139,6 +140,11 @@ function companyPage(role: string, mayInviteAs: string[], id = COMPANY.id, name 
       next: { kind: 'END' },
     }),
     [LIST_INVITATIONS]: invitationRows([LIVE_INVITATION]),
+    // The Central, which is no member, reads a company's invitations through the Hub's own route.
+    [`GET /api/companies/${id}/invitations`]: ok(listInvitations, {
+      invitations: [LIVE_INVITATION],
+      next: { kind: 'END' },
+    }),
     [`GET /api/companies/${id}/app-access`]: ok(listCompanyAppAccess, {
       people: [
         {
