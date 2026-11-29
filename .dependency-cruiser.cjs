@@ -30,6 +30,7 @@ const CONNECTORS = readdirSync(join(__dirname, 'packages/connectors/src'), { wit
   .map((entry) => entry.name)
 // The extraction's tests and the helpers they share (test-*.ts) may take the kit's doubles.
 const EXTRACTION_TEST = '^apps/extraction/.*(/test-[^/]+|\\.test)\\.ts$'
+const MASTRA = require('./.dependency-cruiser-mastra.cjs')
 const CONTRACT_MIGRATION = require('./.dependency-cruiser-migration.cjs')
   .map((file) => `${SERVER}/${file}\\.ts$`)
   .concat('^packages/app/src/connectors\\.ts$')
@@ -145,7 +146,7 @@ module.exports = {
       comment:
         'T5: a server test imports main.ts, a public.ts or the test database, never the inside.',
       severity: 'error',
-      from: { path: `${SERVER}/(?!platform/).*\\.test\\.tsx?$` },
+      from: { path: `${SERVER}/(?!platform/|mastra/agents/).*\\.test\\.tsx?$` },
       to: { path: `${SERVER}/`, pathNot: [`${SERVER}/main\\.ts$`, PUBLIC_DOOR, TEST_HELPER] },
     },
     {
@@ -174,6 +175,7 @@ module.exports = {
     },
     ...ADAPTERS,
     ...DOUBLES,
+    ...MASTRA,
     {
       name: 'mastra-only-in-harness-and-its-folder',
       comment:

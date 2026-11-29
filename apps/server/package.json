@@ -54,6 +54,7 @@
     "zod": "4.6.5"
   },
   "devDependencies": {
+    "@fastify/cors": "11.4.3",
     "@mastra/auth-better-auth": "1.1.13",
     "@mastra/evals": "1.10.12",
     "@react-email/render": "2.1.0",
