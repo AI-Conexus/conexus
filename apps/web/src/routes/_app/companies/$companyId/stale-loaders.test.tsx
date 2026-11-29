@@ -20,11 +20,8 @@ test('depois de uma gravação, o endereço de um Projeto apagado é "não encon
 
   view.projects = []
   await queryClient.invalidateQueries({ refetchType: 'none' })
-  await router.navigate({ to: '/companies/$companyId/projects', params: { companyId: COMPANY.id } })
-  await router.navigate({
-    to: '/companies/$companyId/projects/$projectId/about',
-    params: { companyId: COMPANY.id, projectId: PEDIDOS.id },
-  })
+  await router.navigate({ href: `/companies/${COMPANY.id}/projects` })
+  await router.navigate({ href: `/companies/${COMPANY.id}/projects/${PEDIDOS.id}/about` })
 
   expect(
     await screen.findByRole('heading', { name: 'Não encontramos o que você procurou.' }),
