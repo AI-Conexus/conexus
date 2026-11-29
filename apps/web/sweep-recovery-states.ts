@@ -1,6 +1,6 @@
 import type { Page } from 'playwright-core'
 import { authFailure } from './layout-harness.ts'
-import { AUTH_FAILURES, TOO_MANY } from './src/platform/auth-failures.ts'
+import { AUTH_FAILURES, RECOVERY_TOO_MANY } from './src/platform/auth-failures.ts'
 import type { State } from './sweep-kit.ts'
 import { waitFor } from './sweep-kit.ts'
 import { SIGNED_OUT } from './sweep-replies.ts'
@@ -78,7 +78,7 @@ export const RECOVERY_STATES: State[] = [
     },
     settle: async (page) => {
       await askForLink(page)
-      await waitFor(page, TOO_MANY.phrase)
+      await waitFor(page, RECOVERY_TOO_MANY.phrase)
     },
   },
 ]
