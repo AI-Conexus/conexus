@@ -106,6 +106,16 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
     '../../mastra/storage.ts',
     { 'apps/server/src/mastra/storage.ts': PUBLIC },
   ],
+  'builder-knows-no-hub': [
+    'apps/server/src/mastra/agents/builder/x.ts',
+    '../../../hub/projects/public.ts',
+    { 'apps/server/src/hub/projects/public.ts': PUBLIC },
+  ],
+  'agent-test-enters-through-its-folder': [
+    'apps/server/src/mastra/agents/builder/x.test.ts',
+    '../../storage.ts',
+    { 'apps/server/src/mastra/storage.ts': PUBLIC },
+  ],
   'e2b-only-in-the-machine': ['apps/server/src/hub/a/sandbox.ts', 'e2b', {}],
   'aws-sdk-only-in-the-aws-adapter': [
     'apps/server/src/hub/a/stacks.ts',

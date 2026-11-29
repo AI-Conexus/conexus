@@ -27,6 +27,7 @@ const ADAPTERS = require('./.dependency-cruiser-adapters.cjs')
 const CONNECTORS = readdirSync(join(__dirname, 'packages/connectors/src'), { withFileTypes: true })
   .filter((entry) => entry.isDirectory() && entry.name !== 'kernel')
   .map((entry) => entry.name)
+const MASTRA = require('./.dependency-cruiser-mastra.cjs')
 const CONTRACT_MIGRATION = require('./.dependency-cruiser-migration.cjs')
   .map((file) => `${SERVER}/${file}\\.ts$`)
   .concat('^packages/app/src/connectors\\.ts$')
@@ -142,7 +143,7 @@ module.exports = {
       comment:
         'T5: a server test imports main.ts, a public.ts or the test database, never the inside.',
       severity: 'error',
-      from: { path: `${SERVER}/(?!platform/).*\\.test\\.tsx?$` },
+      from: { path: `${SERVER}/(?!platform/|mastra/agents/).*\\.test\\.tsx?$` },
       to: { path: `${SERVER}/`, pathNot: [`${SERVER}/main\\.ts$`, PUBLIC_DOOR, TEST_HELPER] },
     },
     {
@@ -170,6 +171,7 @@ module.exports = {
       to: { path: '(^|node_modules/)(pg|drizzle-orm/node-postgres)(/|$)' },
     },
     ...ADAPTERS,
+    ...MASTRA,
     {
       name: 'mastra-only-in-harness-and-its-folder',
       comment:

@@ -1,3 +1,5 @@
+import type { Agent } from '@mastra/core/agent'
+import type { AgentController } from '@mastra/core/agent-controller'
 import { Mastra } from '@mastra/core/mastra'
 import { SpanType } from '@mastra/core/observability'
 import type { MastraCompositeStore } from '@mastra/core/storage'
@@ -7,10 +9,15 @@ import type { FailureLog } from '../platform/failure.ts'
 import { HubLogger } from './logger.ts'
 import { RETENTION_WORKFLOW, retentionOf } from './workflows/retention.ts'
 
+export type { BuilderDeps } from './agents/builder/controller.ts'
+export { BUILDER_ID, createBuilder } from './agents/builder/controller.ts'
+export { e2bMachines } from './agents/builder/machines.ts'
+export { HARNESS_APP_ID_KEY } from './agents/builder/types.ts'
 export { conversationThreads } from './conversation-threads.ts'
 export { HubLogger } from './logger.ts'
 export { AUTO, FOLLOW, hubModels } from './models.ts'
 export { createMastraStorage, RETENTION_DAYS } from './storage.ts'
+export { mountStudio, studioAuth } from './studio.ts'
 export { COPY_WORKFLOW, RETENTION_WORKFLOW, retentionOf, storageOf } from './workflows/retention.ts'
 
 /** The messages of a step the trace keeps whole. */
@@ -39,12 +46,16 @@ export function createMastra(deps: {
   storage: MastraCompositeStore
   log: FailureLog
   workflows: Readonly<Record<string, AnyWorkflow>>
+  agents?: Record<string, Agent>
+  agentControllers?: Record<string, AgentController>
   schedulerTickMs: number | undefined
 }): Mastra {
   return new Mastra({
     logger: new HubLogger(deps.log),
     storage: deps.storage,
     workflows: { ...deps.workflows, [RETENTION_WORKFLOW]: retentionOf({ log: deps.log }) },
+    agents: deps.agents,
+    agentControllers: deps.agentControllers,
     scheduler: schedulerOf(deps.log, deps.schedulerTickMs),
     // `startWorkers()` starts a loop that restarts the runs a dead process left RUNNING, which
     // re-issues their paid model calls and reads the schedule table every minute (D27); the Hub

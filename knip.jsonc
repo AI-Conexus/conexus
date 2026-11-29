@@ -5,17 +5,15 @@
       "project": ["scripts/**/*.ts", "tests/e2e/**/*.ts"],
       "ignoreBinaries": ["openssl"],
       // infra/e2b/template.ts and the CI workflow read this version from package.json to install the CLI.
-      "ignoreDependencies": ["agent-browser"]
+      "ignoreDependencies": ["agent-browser", "@mastra/memory", "@mastra/pg"]
     },
     "apps/server": {
       "entry": ["src/**/*.check.ts"],
-      // The Studio step's card owns the @mastra/* and e2b entries (decision D2); stryker.config.json names the command-runner.
+      // The Studio step's card owns the @mastra/* entries (decision D2); stryker.config.json names the command-runner.
       "ignoreDependencies": [
         "@stryker-mutator/command-runner",
-        "@mastra/e2b",
-        "@mastra/fastify",
+        "@conexus/app",
         "@mastra/server",
-        "e2b",
         "@mastra/evals"
       ],
       "ignoreIssues": {
