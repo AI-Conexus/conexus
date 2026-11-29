@@ -1,18 +1,14 @@
 import type { CompanyId, InvitationId, ListedInvitation, Member } from '@conexus/hub-api'
 import {
-  acceptAppInvitation,
   acceptInvitation,
   CAPACITY,
   cancelInvitation,
   changeMemberRole,
-  createAppInvitationPassword,
   createInvitation,
   createInvitationPassword,
   createRole,
-  declineAppInvitation,
   declineInvitation,
   deleteRole,
-  getAppInvitation,
   getCompany,
   getInvitation,
   listCompanies,
@@ -133,10 +129,6 @@ export function receivedInvitationQuery(invitationId: InvitationId) {
   return hubQuery(getInvitation, { params: { invitationId } })
 }
 
-export function receivedAppInvitationQuery(invitationId: InvitationId) {
-  return hubQuery(getAppInvitation, { params: { invitationId } })
-}
-
 export const chooseNickname = hubMutation(setCompanyNickname)
 export const inviteToCompany = hubMutation(createInvitation)
 export const cancelCompanyInvitation = hubMutation(cancelInvitation)
@@ -144,12 +136,6 @@ export const renewCompanyInvitation = hubMutation(renewInvitation)
 export const createReceivedPassword = { ...hubMutation(createInvitationPassword), meta: KEEP_CACHE }
 export const declineReceivedInvitation = hubMutation(declineInvitation)
 export const acceptReceivedInvitation = hubMutation(acceptInvitation)
-export const createReceivedAppPassword = {
-  ...hubMutation(createAppInvitationPassword),
-  meta: KEEP_CACHE,
-}
-export const declineReceivedAppInvitation = hubMutation(declineAppInvitation)
-export const acceptReceivedAppInvitation = hubMutation(acceptAppInvitation)
 
 export function rolesQuery(companyId: CompanyId) {
   return hubQuery(listRoles, { params: { companyId } })

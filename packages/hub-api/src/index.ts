@@ -5,14 +5,9 @@ export {
   AppAccessInvitation,
   AppAccessList,
   AppAccessRow,
-  AppInvitationView,
-  acceptAppInvitation,
   CompanyAppPerson,
   cancelAppInvitation,
   changeAppAccess,
-  createAppInvitationPassword,
-  declineAppInvitation,
-  getAppInvitation,
   inviteToApp,
   listAppAccess,
   listCompanyAppAccess,
@@ -60,6 +55,7 @@ export * from './assistant.ts'
 export * from './automation-api.ts'
 export { CAPACITY } from './capacity.ts'
 export {
+  AppInvitationView,
   acceptInvitation,
   COMPANY_NAME_MAX_LENGTH,
   Company,

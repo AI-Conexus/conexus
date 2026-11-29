@@ -47,7 +47,6 @@ export const PAGES = [
   '/operations/clients/new',
   '/operations/clients/$companyId',
   '/invitations/$invitationId',
-  '/app-invitations/$invitationId',
   '/connection-links/$secret',
   '/integrations/return',
 ] as const

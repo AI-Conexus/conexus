@@ -19,6 +19,7 @@ import { and, eq, isNull, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CommandTx, ReadTx, Scope } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
+import type { AppInvitationLink } from '../identity/public.ts'
 import type { AccessDeps } from './app-access.ts'
 import { appOf, MANAGER_ORDER, uses, whoOf } from './app-access.ts'
 import { LIVE } from './app-invitation-rows.ts'
@@ -142,11 +143,22 @@ function stateOf(row: z.infer<typeof LinkRow>) {
   return STATES[row.status]
 }
 
+/** Whether the link names an invitation to an app, not one to the company. */
+function ownsAppInvitation(deps: AccessDeps, invitationId: InvitationId) {
+  return deps.database.read(linkScope({ invitationId, person: undefined }), async (tx) => {
+    const [found] = await tx
+      .select({ id: appInvitation.id })
+      .from(appInvitation)
+      .where(eq(appInvitation.id, invitationId))
+    return found !== undefined
+  })
+}
+
 /**
  * The invitation its link names, as the person who opens it reads it: the app, the company's name
  * and who invited, never a place in the company. Another person's session sees only its own address.
  */
-export function readAppInvitation(deps: AccessDeps, input: OfLink) {
+function readAppInvitation(deps: AccessDeps, input: OfLink) {
   const { person, invitationId } = input
   return deps.database.read(linkScope(input), async (tx): Promise<AppInvitationView> => {
     const row = await linkRow(tx, invitationId)
@@ -221,7 +233,7 @@ function advance(tx: CommandTx, invitationId: InvitationId, status?: 'accepted' 
  * The person is made by the library outside this transaction, so the link is checked first and its
  * revision advances after: a second use of the same revision is refused.
  */
-export function createAppInvitationPassword(deps: AccessDeps) {
+function createAppInvitationPassword(deps: AccessDeps) {
   return async (
     input: OfLink & { revision: number; name: string; password: string; headers: Headers },
   ) => {
@@ -242,7 +254,7 @@ export function createAppInvitationPassword(deps: AccessDeps) {
 }
 
 /** Declines by the link: the first answers true, a repeat false, and a closed one is refused. */
-export function declineAppInvitationCommand(deps: AccessDeps) {
+function declineAppInvitationCommand(deps: AccessDeps) {
   return (input: OfLink & { revision: number }) =>
     deps.database.command(linkScope(input), async (tx) => {
       const row = await lockedOpen(deps, tx, input)
@@ -258,7 +270,7 @@ export function declineAppInvitationCommand(deps: AccessDeps) {
  * in the company. A repeat finds the row and gives the same app; a Projeto deleted or marked since
  * gives nothing.
  */
-export function acceptAppInvitationCommand(deps: AccessDeps) {
+function acceptAppInvitationCommand(deps: AccessDeps) {
   return (input: {
     person: Person
     sessionToken: string
@@ -302,4 +314,15 @@ export async function markAppInvitationMailed(
         isNull(appInvitation.mailedAt),
       ),
     )
+}
+
+/** The link's steps, handed to identity's routes at the company invitation's addresses. */
+export function appInvitationLinkOf(deps: AccessDeps): AppInvitationLink {
+  return Object.freeze({
+    owns: (invitationId: InvitationId) => ownsAppInvitation(deps, invitationId),
+    read: (input: OfLink) => readAppInvitation(deps, input),
+    createPassword: createAppInvitationPassword(deps),
+    decline: declineAppInvitationCommand(deps),
+    accept: acceptAppInvitationCommand(deps),
+  })
 }

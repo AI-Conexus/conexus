@@ -85,9 +85,14 @@ function registerReads(app: FastifyInstance, deps: Deps): void {
     answer(await readInvitations(database, { personId: person.id, ...params }, query.page)),
   )
 
-  serve(app, getInvitation, async ({ person, params }) =>
-    answer({ invitation: await readReceived(database, person, params.invitationId) }),
-  )
+  // Each link names one invitation, to the company or to an app; Projects owns the app's.
+  serve(app, getInvitation, async ({ person, params }) => {
+    const { invitationId } = params
+    const invitation = (await deps.apps.link.owns(invitationId))
+      ? await deps.apps.link.read({ person, invitationId })
+      : await readReceived(database, person, invitationId)
+    return answer({ invitation })
+  })
 }
 
 /** The e-mail leaves after the commit: a refused one answers its failure, and the rows stay. */
@@ -97,6 +102,7 @@ function registerWrites(app: FastifyInstance, deps: Deps): void {
   const password = passwordCommand(deps)
   const decline = declineCommand(deps)
   const accept = acceptCommand(deps)
+  const { link } = deps.apps
 
   serve(
     app,
@@ -128,7 +134,10 @@ function registerWrites(app: FastifyInstance, deps: Deps): void {
       path: INVITATION_PASSWORD_PATH,
       exceeded: 'SIGN_IN_ATTEMPTS_EXCEEDED',
     })
-    const cookies = await password({ person, headers, ...params, ...body })
+    const input = { person, headers, ...params, ...body }
+    const cookies = (await link.owns(params.invitationId))
+      ? await link.createPassword(input)
+      : await password(input)
     log.info({}, 'INVITATION_PASSWORD_CREATED')
     return answer(undefined, cookies)
   })
@@ -140,7 +149,10 @@ function registerWrites(app: FastifyInstance, deps: Deps): void {
       path: INVITATION_DECLINATION_PATH,
       exceeded: 'SIGN_IN_ATTEMPTS_EXCEEDED',
     })
-    const changed = await decline({ person, ...params, ...body })
+    const input = { person, ...params, ...body }
+    const changed = (await link.owns(params.invitationId))
+      ? await link.decline(input)
+      : await decline(input)
     if (changed) log.info({}, 'INVITATION_DECLINED')
     return answer(undefined)
   })
@@ -153,6 +165,12 @@ function registerWrites(app: FastifyInstance, deps: Deps): void {
   })
 
   serve(app, acceptInvitation, async ({ person, sessionToken, headers, params, body, log }) => {
+    if (await link.owns(params.invitationId)) {
+      const made = await link.accept({ person, sessionToken, ...params, ...body })
+      const fields = { companyId: made.company.id, personId: person.id, projectId: made.projectId }
+      if (made.accepted) log.info(fields, 'APP_INVITATION_ACCEPTED')
+      return answer({ company: made.company, app: made.app })
+    }
     const made = await accept({ person, sessionToken, headers, ...params, ...body })
     const { company } = made
     if (made.accepted)

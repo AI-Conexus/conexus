@@ -3,7 +3,6 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 import { z } from 'zod'
 import {
   goBack,
-  receivedAppInvitationQuery,
   receivedInvitationQuery,
   SameOriginPath,
   SignInForm,
@@ -30,12 +29,11 @@ export const Route = createFileRoute('/_public/login')({
   },
   loaderDeps: ({ search }) => ({ redirect: search.redirect }),
   loader: async ({ context, deps }) => {
-    const link = deps.redirect?.match(/^\/(app-)?invitations\/([A-Za-z0-9]{32})$/)
-    const id = InvitationId.safeParse(link?.[2])
+    const id = InvitationId.safeParse(
+      deps.redirect?.match(/^\/invitations\/([A-Za-z0-9]{32})$/)?.[1],
+    )
     if (!id.success) return { email: '' }
-    const { invitation } = await (link?.[1] === undefined
-      ? context.queryClient.fetchQuery(receivedInvitationQuery(id.data))
-      : context.queryClient.fetchQuery(receivedAppInvitationQuery(id.data)))
+    const { invitation } = await context.queryClient.fetchQuery(receivedInvitationQuery(id.data))
     return {
       email:
         invitation.kind === 'NEW' || invitation.kind === 'HAS_PASSWORD' ? invitation.email : '',

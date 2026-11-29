@@ -130,6 +130,27 @@ test('aceitar dá o app e não a empresa', async (t) => {
   assert.deepEqual(await count(hub, 'projects.app_access'), [{ n: 2 }])
 })
 
+test('o link mandado antes da mudança de dono abre o convite de app migrado', async (t) => {
+  const c = await appCompany(t)
+  const { hub, companyId, projectId } = c
+  const carla = await personOn(hub, CARLA)
+  // The row as the copy of 20261128235041 leaves it: the id of the e-mail already sent.
+  const mailed = 'MigradoDeAuthInvitation000000001'
+  await hub.test.asOwner(
+    `insert into projects.app_invitation
+      (id, company_id, project_id, email, role, status, expires_at, inviter_id, attempt_key, mailed_at)
+      values ($1, $2, $3, $4, 'vendedor', 'pending', now() + interval '1 day', $5, 'antes', now())`,
+    [mailed, companyId, projectId, CARLA.email, c.ana.id],
+  )
+  assert.equal((await link(hub, undefined, mailed)).kind, 'HAS_PASSWORD')
+  const open = await link(hub, carla, mailed)
+  assert.deepEqual([open.kind, open.app], ['INVITED', { projectName: 'Pedidos' }])
+  const accepted = await accept(hub, carla, mailed)
+  assert.equal(accepted.statusCode, 200, accepted.body)
+  assert.equal(Object(accepted.json()).app.projectName, 'Pedidos')
+  assert.deepEqual(await count(hub, 'projects.app_access'), [{ n: 1 }])
+})
+
 test('o link de outro e-mail não abre', async (t) => {
   const c = await appCompany(t)
   const { hub, projects, projectId } = c
@@ -141,7 +162,7 @@ test('o link de outro e-mail não abre', async (t) => {
   assert.deepEqual(refused(await accept(hub, davi, forCarla)), [404, 'NOT_FOUND'])
   const asDavi = await hub.app.inject({
     method: 'PUT',
-    url: `/api/app-invitations/${forCarla}/declination`,
+    url: `/api/invitations/${forCarla}/declination`,
     headers: { ...ENTRY, cookie: davi.cookie },
     payload: JSON.stringify({ revision: 0 }),
   })
@@ -149,7 +170,7 @@ test('o link de outro e-mail não abre', async (t) => {
   // A link that names no invitation, and an id of the company's own invitations, is not found.
   const unknown = await hub.app.inject({
     method: 'GET',
-    url: `/api/app-invitations/${'a'.repeat(32)}`,
+    url: `/api/invitations/${'a'.repeat(32)}`,
   })
   assert.deepEqual(refused(unknown), [404, 'NOT_FOUND'])
   assert.deepEqual(await hub.test.asOwner(`select status from projects.app_invitation`), [

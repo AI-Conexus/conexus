@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { CompanyNickname } from './address.ts'
+import { AppEntry, CompanyNickname } from './address.ts'
 import { Email, Password, PersonId } from './identity.ts'
 import { LIBRARY_ID } from './library-ids.ts'
 import { Member } from './members.ts'
@@ -46,7 +46,7 @@ export const ListedInvitation = PendingInvitation.extend({
 })
 export type ListedInvitation = z.infer<typeof ListedInvitation>
 
-/** An open invitation into the company with `role`; an app's has its own view (Projects). */
+/** An open invitation into the company with `role`; an app's is `AppInvitationView` (Projects). */
 const OpenInvitation = z.object({
   company: Company,
   role: Role,
@@ -66,6 +66,25 @@ export const InvitationView = z.discriminatedUnion('kind', [
 ])
 export type InvitationView = z.infer<typeof InvitationView>
 
+const AppOpenInvitation = z.object({
+  company: Company,
+  app: z.object({ projectName: z.string().min(1) }),
+  inviterName: z.string().min(1),
+  expiresAt: z.iso.datetime(),
+  revision: z.number().int().nonnegative(),
+})
+
+/** What the link of an invitation to an app shows its reader, who need not be signed in. */
+export const AppInvitationView = z.discriminatedUnion('kind', [
+  AppOpenInvitation.extend({ kind: z.literal('NEW'), email: Email }),
+  AppOpenInvitation.extend({ kind: z.literal('HAS_PASSWORD'), email: Email }),
+  AppOpenInvitation.extend({ kind: z.literal('INVITED') }),
+  z.object({ kind: z.literal('OTHER'), signedInAs: Email }),
+  z.object({ kind: z.literal('CLOSED'), state: InvitationState.exclude(['PENDING']) }),
+  z.object({ kind: z.literal('JOINED'), company: Company, app: AppEntry }),
+])
+export type AppInvitationView = z.infer<typeof AppInvitationView>
+
 /** Where the next page starts, opaque to the client (code C44); only the Hub reads it. */
 const PageToken = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/)
 
@@ -82,7 +101,7 @@ export const PAGE_SIZE = 50
 /** The longest company name, in characters. */
 export const COMPANY_NAME_MAX_LENGTH = 100
 export const CompanyName = z.string().trim().min(1).max(COMPANY_NAME_MAX_LENGTH)
-export const PersonName = z.string().trim().min(1).max(100)
+const PersonName = z.string().trim().min(1).max(100)
 export const Page = z.object({ page: PageToken.optional() })
 export const InCompany = z.object({ companyId: CompanyId })
 const OfInvitation = z.object({ invitationId: InvitationId })
@@ -215,7 +234,11 @@ export const getInvitation = defineOperation({
   path: '/api/invitations/{invitationId}',
   bodyLimit: 1024,
   input: { params: OfInvitation },
-  success: { status: 200, body: z.object({ invitation: InvitationView }) },
+  // The app's view first: the company's would strip `app` from a JOINED one.
+  success: {
+    status: 200,
+    body: z.object({ invitation: z.union([AppInvitationView, InvitationView]) }),
+  },
   failures: ['NOT_FOUND', 'DATABASE_UNAVAILABLE'],
 })
 
@@ -311,7 +334,7 @@ export const acceptInvitation = defineOperation({
   path: '/api/invitations/{invitationId}/acceptance',
   bodyLimit: 1024,
   input: { params: OfInvitation, body: Revision },
-  success: { status: 200, body: z.object({ company: Company }) },
+  success: { status: 200, body: z.object({ company: Company, app: AppEntry.optional() }) },
   failures: [
     'NOT_FOUND',
     'INVITATION_CLOSED',

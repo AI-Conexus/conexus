@@ -30,13 +30,13 @@ export async function invited(
 }
 
 export function accept(hub: Hub, person: Person, invitationId: string, revision = 0) {
-  return call(hub, person, 'PUT', `/api/app-invitations/${invitationId}/acceptance`, { revision })
+  return call(hub, person, 'PUT', `/api/invitations/${invitationId}/acceptance`, { revision })
 }
 
 export async function link(hub: Hub, person: Person | undefined, invitationId: string) {
   const read = await hub.app.inject({
     method: 'GET',
-    url: `/api/app-invitations/${invitationId}`,
+    url: `/api/invitations/${invitationId}`,
     headers: person ? { cookie: person.cookie } : {},
   })
   assert.equal(read.statusCode, 200, read.body)
@@ -46,7 +46,7 @@ export async function link(hub: Hub, person: Person | undefined, invitationId: s
 export function createdPassword(hub: Hub, name: string, invitationId: string, revision = 0) {
   return hub.app.inject({
     method: 'PUT',
-    url: `/api/app-invitations/${invitationId}/password`,
+    url: `/api/invitations/${invitationId}/password`,
     headers: ENTRY,
     payload: JSON.stringify({ name, password: 'senha-nova-1', revision }),
   })

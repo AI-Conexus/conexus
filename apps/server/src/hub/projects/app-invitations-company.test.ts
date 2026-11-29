@@ -20,7 +20,7 @@ import {
 function declined(hub: Hub, invitationId: string, revision = 0) {
   return hub.app.inject({
     method: 'PUT',
-    url: `/api/app-invitations/${invitationId}/declination`,
+    url: `/api/invitations/${invitationId}/declination`,
     headers: ENTRY,
     payload: JSON.stringify({ revision }),
   })

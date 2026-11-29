@@ -76,7 +76,7 @@ async function appCompany(t: TestContext) {
     const invited = await invite(email, role, id)
     assert.equal(invited.statusCode, 201, invited.body)
     const invitationId = String(Object(invited.json()).invitation.id)
-    const url = `/api/app-invitations/${invitationId}/acceptance`
+    const url = `/api/invitations/${invitationId}/acceptance`
     const accepted = await call(hub, person, 'PUT', url, { revision: 0 })
     assert.equal(accepted.statusCode, 200, accepted.body)
     return invitationId
@@ -255,7 +255,7 @@ test('empresa marcada e Projeto apagado', async (t) => {
   ] as const
   for (const [person, invited, answer] of accepted) {
     const id = String(Object(invited.json()).invitation.id)
-    const url = `/api/app-invitations/${id}/acceptance`
+    const url = `/api/invitations/${id}/acceptance`
     assert.deepEqual(refused(await call(hub, person, 'PUT', url, { revision: 0 })), answer)
   }
   const apps = await call(hub, carla, 'GET', '/api/apps')

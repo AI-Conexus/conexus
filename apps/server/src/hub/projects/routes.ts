@@ -1,12 +1,8 @@
 import {
-  acceptAppInvitation,
   cancelAppInvitation,
   changeAppAccess,
-  createAppInvitationPassword,
   createProject,
-  declineAppInvitation,
   deleteProject,
-  getAppInvitation,
   getProject,
   inviteToApp,
   listAppAccess,
@@ -25,13 +21,9 @@ import type { AccessDeps } from './app-access.ts'
 import { changeAccess, readCompanyAccess, readProjectAccess, revokeAccess } from './app-access.ts'
 import { inviteToAppCommand } from './app-invitation-invite.ts'
 import {
-  acceptAppInvitationCommand,
   appInvitationOf,
   cancelAppInvitationCommand,
-  declineAppInvitationCommand,
   markAppInvitationMailed,
-  createAppInvitationPassword as passwordCommand,
-  readAppInvitation,
 } from './app-invitations.ts'
 import { appsOfPerson } from './hosts.ts'
 import type { ProjectStore } from './projects.ts'
@@ -67,15 +59,12 @@ function registerAccessRoutes(app: FastifyInstance, deps: AccessDeps): void {
 function registerAppInvitationRoutes(app: FastifyInstance, deps: AccessDeps): void {
   const invite = inviteToAppCommand(deps)
   const cancel = cancelAppInvitationCommand(deps)
-  const password = passwordCommand(deps)
-  const decline = declineAppInvitationCommand(deps)
-  const accept = acceptAppInvitationCommand(deps)
   serve(app, inviteToApp, async ({ person, params, body, attemptKey, log, signal }) => {
     const made = await invite({ person, ...params, ...body, attemptKey })
     const { companyId, projectId } = params
     if (made.created) log.info({ companyId, projectId }, 'APP_INVITATION_CREATED')
     if (made.mail !== undefined) {
-      const link = `${deps.publicOrigin}/app-invitations/${made.row.id}`
+      const link = `${deps.publicOrigin}/invitations/${made.row.id}`
       const scope = memberScope({ personId: person.id, companyId })
       const mail = { scope, invitation: made.mail.sent, ...made.mail, link, signal }
       deliveredOrRefused(
@@ -89,32 +78,6 @@ function registerAppInvitationRoutes(app: FastifyInstance, deps: AccessDeps): vo
     if (await cancel({ person, ...params }))
       log.info({ companyId: params.companyId, projectId: params.projectId }, 'INVITATION_CANCELED')
     return answer(undefined)
-  })
-
-  serve(app, getAppInvitation, async ({ person, params }) =>
-    answer({ invitation: await readAppInvitation(deps, { person, ...params }) }),
-  )
-
-  serve(app, createAppInvitationPassword, async ({ person, params, body, headers, log }) => {
-    await deps.identity.countInvitationAttempt({ headers, log, step: 'PASSWORD' })
-    const cookies = await password({ person, headers, ...params, ...body })
-    log.info({}, 'INVITATION_PASSWORD_SET')
-    return answer(undefined, cookies)
-  })
-
-  serve(app, declineAppInvitation, async ({ person, params, body, headers, log }) => {
-    await deps.identity.countInvitationAttempt({ headers, log, step: 'DECLINATION' })
-    if (await decline({ person, ...params, ...body })) log.info({}, 'INVITATION_DECLINED')
-    return answer(undefined)
-  })
-
-  serve(app, acceptAppInvitation, async ({ person, sessionToken, params, body, log }) => {
-    const made = await accept({ person, sessionToken, ...params, ...body })
-    if (made.accepted) {
-      const fields = { companyId: made.company.id, personId: person.id, projectId: made.projectId }
-      log.info(fields, 'APP_INVITATION_ACCEPTED')
-    }
-    return answer({ company: made.company, app: made.app })
   })
 }
 

@@ -6,14 +6,7 @@ import type { FailureLog } from '../../platform/failure.ts'
 import type { SendMail } from '../../platform/mail.ts'
 import type { MemberProof, OperatorProof } from './admission.ts'
 import { admitAppUser, admitOperator, allows } from './admission.ts'
-import { countAttempt } from './attempts.ts'
-import type { Auth } from './auth.ts'
-import {
-  createAuth,
-  INVITATION_DECLINATION_PATH,
-  INVITATION_PASSWORD_PATH,
-  libraryCommandOn,
-} from './auth.ts'
+import { createAuth, libraryCommandOn } from './auth.ts'
 import { registerAuthRoute } from './auth-route.ts'
 import {
   companyNameOf,
@@ -61,22 +54,12 @@ export { personOf, roleOfSpeaker, speakerOf, withinVersion } from './may-use.ts'
 export type { PersonConversationRelease } from './memberships.ts'
 export { passwordLinkText } from './messages.ts'
 export { policy } from './policies.ts'
-export type { ProjectApps } from './project-apps.ts'
+export type { AppInvitationLink, ProjectApps } from './project-apps.ts'
 export type { RoleKit } from './roles.ts'
 export { ADMINISTRATOR, memberNameColumn } from './tables.ts'
 export type { MemberProof, OperatorProof }
 
 /** The port an invitation's password and declination count through: past the limit, 429 (S29). */
-function invitationAttemptCounter(deps: { auth: Auth; config: Config }) {
-  return (input: { headers: Headers; log: FailureLog; step: 'PASSWORD' | 'DECLINATION' }) =>
-    countAttempt(deps, {
-      headers: input.headers,
-      log: input.log,
-      path: input.step === 'PASSWORD' ? INVITATION_PASSWORD_PATH : INVITATION_DECLINATION_PATH,
-      exceeded: 'SIGN_IN_ATTEMPTS_EXCEEDED',
-    })
-}
-
 export type Identity = ReturnType<typeof createIdentity>
 export type IdentityPorts = Identity['ports']
 
@@ -154,10 +137,9 @@ export function createIdentity(deps: {
       memberProfileOf,
       mailOwnerInvitation: ownerMailer(deps),
       // What the invitation to an app, which Projects owns, asks of identity: the person made with
-      // their password, the e-mail, the counted attempts, the company's name and a held session.
+      // their password, the e-mail, the company's name and a held session.
       createPersonWithPassword: createPersonWithPasswordOn(auth),
       mailInvitation: (input: Parameters<typeof mailInvitation>[1]) => mailInvitation(deps, input),
-      countInvitationAttempt: invitationAttemptCounter({ auth, config }),
       companyOf: companyById,
       holdSession,
     }),

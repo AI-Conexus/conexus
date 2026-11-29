@@ -14,7 +14,6 @@ import { Route as AppCompaniesCompanyIdRouteRouteImport } from './routes/_app/co
 import { Route as AppIntegrationsReturnRouteImport } from './routes/_app/integrations/return.tsx'
 import { Route as AppOperationsIndexRouteImport } from './routes/_app/operations/index.tsx'
 import { Route as AppOperationsStatusRouteImport } from './routes/_app/operations/status.tsx'
-import { Route as PublicAppInvitationsInvitationIdRouteImport } from './routes/_public/app-invitations/$invitationId.tsx'
 import { Route as PublicAppsOpenRouteImport } from './routes/_public/apps/open.tsx'
 import { Route as PublicConnectionLinksSecretRouteImport } from './routes/_public/connection-links/$secret.tsx'
 import { Route as PublicInvitationsInvitationIdRouteImport } from './routes/_public/invitations/$invitationId.tsx'
@@ -112,12 +111,6 @@ const AppOperationsStatusRoute = AppOperationsStatusRouteImport.update({
   path: '/status',
   getParentRoute: () => AppOperationsRouteRoute,
 } as any)
-const PublicAppInvitationsInvitationIdRoute =
-  PublicAppInvitationsInvitationIdRouteImport.update({
-    id: '/app-invitations/$invitationId',
-    path: '/app-invitations/$invitationId',
-    getParentRoute: () => PublicRouteRoute,
-  } as any)
 const PublicAppsOpenRoute = PublicAppsOpenRouteImport.update({
   id: '/apps/open',
   path: '/apps/open',
@@ -378,7 +371,6 @@ export interface FileRoutesByFullPath {
   '/companies/$companyId': typeof AppCompaniesCompanyIdRouteRouteWithChildren
   '/integrations/return': typeof AppIntegrationsReturnRoute
   '/operations/status': typeof AppOperationsStatusRoute
-  '/app-invitations/$invitationId': typeof PublicAppInvitationsInvitationIdRoute
   '/apps/open': typeof PublicAppsOpenRoute
   '/connection-links/$secret': typeof PublicConnectionLinksSecretRoute
   '/invitations/$invitationId': typeof PublicInvitationsInvitationIdRoute
@@ -430,7 +422,6 @@ export interface FileRoutesByTo {
   '/set-password': typeof PublicSetPasswordRoute
   '/integrations/return': typeof AppIntegrationsReturnRoute
   '/operations/status': typeof AppOperationsStatusRoute
-  '/app-invitations/$invitationId': typeof PublicAppInvitationsInvitationIdRoute
   '/apps/open': typeof PublicAppsOpenRoute
   '/connection-links/$secret': typeof PublicConnectionLinksSecretRoute
   '/invitations/$invitationId': typeof PublicInvitationsInvitationIdRoute
@@ -484,7 +475,6 @@ export interface FileRoutesById {
   '/_app/companies/$companyId': typeof AppCompaniesCompanyIdRouteRouteWithChildren
   '/_app/integrations/return': typeof AppIntegrationsReturnRoute
   '/_app/operations/status': typeof AppOperationsStatusRoute
-  '/_public/app-invitations/$invitationId': typeof PublicAppInvitationsInvitationIdRoute
   '/_public/apps/open': typeof PublicAppsOpenRoute
   '/_public/connection-links/$secret': typeof PublicConnectionLinksSecretRoute
   '/_public/invitations/$invitationId': typeof PublicInvitationsInvitationIdRoute
@@ -540,7 +530,6 @@ export interface FileRouteTypes {
     | '/companies/$companyId'
     | '/integrations/return'
     | '/operations/status'
-    | '/app-invitations/$invitationId'
     | '/apps/open'
     | '/connection-links/$secret'
     | '/invitations/$invitationId'
@@ -592,7 +581,6 @@ export interface FileRouteTypes {
     | '/set-password'
     | '/integrations/return'
     | '/operations/status'
-    | '/app-invitations/$invitationId'
     | '/apps/open'
     | '/connection-links/$secret'
     | '/invitations/$invitationId'
@@ -645,7 +633,6 @@ export interface FileRouteTypes {
     | '/_app/companies/$companyId'
     | '/_app/integrations/return'
     | '/_app/operations/status'
-    | '/_public/app-invitations/$invitationId'
     | '/_public/apps/open'
     | '/_public/connection-links/$secret'
     | '/_public/invitations/$invitationId'
@@ -774,13 +761,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/operations/status'
       preLoaderRoute: typeof AppOperationsStatusRouteImport
       parentRoute: typeof AppOperationsRouteRoute
-    }
-    '/_public/app-invitations/$invitationId': {
-      id: '/_public/app-invitations/$invitationId'
-      path: '/app-invitations/$invitationId'
-      fullPath: '/app-invitations/$invitationId'
-      preLoaderRoute: typeof PublicAppInvitationsInvitationIdRouteImport
-      parentRoute: typeof PublicRouteRoute
     }
     '/_public/apps/open': {
       id: '/_public/apps/open'
@@ -1273,7 +1253,6 @@ interface PublicRouteRouteChildren {
   PublicForgotPasswordRoute: typeof PublicForgotPasswordRoute
   PublicLoginRoute: typeof PublicLoginRoute
   PublicSetPasswordRoute: typeof PublicSetPasswordRoute
-  PublicAppInvitationsInvitationIdRoute: typeof PublicAppInvitationsInvitationIdRoute
   PublicAppsOpenRoute: typeof PublicAppsOpenRoute
   PublicConnectionLinksSecretRoute: typeof PublicConnectionLinksSecretRoute
   PublicInvitationsInvitationIdRoute: typeof PublicInvitationsInvitationIdRoute
@@ -1283,7 +1262,6 @@ const PublicRouteRouteChildren: PublicRouteRouteChildren = {
   PublicForgotPasswordRoute: PublicForgotPasswordRoute,
   PublicLoginRoute: PublicLoginRoute,
   PublicSetPasswordRoute: PublicSetPasswordRoute,
-  PublicAppInvitationsInvitationIdRoute: PublicAppInvitationsInvitationIdRoute,
   PublicAppsOpenRoute: PublicAppsOpenRoute,
   PublicConnectionLinksSecretRoute: PublicConnectionLinksSecretRoute,
   PublicInvitationsInvitationIdRoute: PublicInvitationsInvitationIdRoute,

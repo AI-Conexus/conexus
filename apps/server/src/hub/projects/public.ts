@@ -7,6 +7,7 @@ import { Failure } from '../../platform/failure.ts'
 import type { NeonProjects } from '../../platform/neon.ts'
 import type { IdentityPorts } from '../identity/public.ts'
 import { projectAppsOf } from './app-access.ts'
+import { appInvitationLinkOf } from './app-invitations.ts'
 import { nameDatabases, readyDatabaseOf, recordDatabaseHost } from './company-database.ts'
 import {
   deleteCompanyProjects,
@@ -78,7 +79,7 @@ export function createProjects(deps: {
   return Object.freeze({
     routes: (app: FastifyInstance) => registerProjectRoutes(app, store, deps),
     /** What a member's removal and a company invitation reach Projects through, handed to identity's routes (step 18). */
-    appInvitations: projectAppsOf(deps),
+    appInvitations: Object.freeze({ ...projectAppsOf(deps), link: appInvitationLinkOf(deps) }),
     /** One pass at start: each company's Neon project takes its `<nickname>-<companyId>` (0048). */
     nameDatabases: () => nameDatabases(deps),
     // What the Operations Central reaches Projects through when it deletes a company (code C4).
