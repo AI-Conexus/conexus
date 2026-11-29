@@ -30,4 +30,7 @@ DROP TABLE "builder"."conversation";--> statement-breakpoint
 DROP TABLE "builder"."tool";--> statement-breakpoint
 DROP TABLE "builder"."tool_version";--> statement-breakpoint
 REVOKE ALL ON SCHEMA builder FROM hub_agent_companies;--> statement-breakpoint
-DROP ROLE hub_agent_companies;
+DO $$ BEGIN
+  DROP ROLE hub_agent_companies;
+EXCEPTION WHEN dependent_objects_still_exist THEN NULL;
+END $$;
