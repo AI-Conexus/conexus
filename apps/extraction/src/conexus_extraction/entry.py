@@ -389,7 +389,9 @@ def _treatment(environ: Mapping[str, str], stopping: Stopping) -> int:
     except SpecInvalid as invalid:
         log("TREAT_SPEC_INVALID", field=str(invalid))
         answerable = reply_address(text)
-        return 1 if answerable is None else _put(aws, answerable["resultObject"], refused(answerable))
+        return (
+            1 if answerable is None else _put(aws, answerable["resultObject"], refused(answerable))
+        )
     bucket = spec["lake"]["bucketArn"].rsplit("/", 1)[-1]
     athena = Athena(aws.client("athena"), workgroup_of(bucket), database_of(bucket))
     with tempfile.TemporaryDirectory(prefix="tratamento-") as work:
