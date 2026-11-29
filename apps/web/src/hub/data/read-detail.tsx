@@ -41,12 +41,12 @@ export function ReadDetail(props: { read: DataReadEntry; names: ReadNames }) {
         <Fact label="Projeto">{placeOf(read.project)}</Fact>
       )}
       {(live || read.tables.length > 0) && (
-        <Fact label={live ? 'Operação' : 'Tabelas'}>
+        <Fact label={live ? 'Operação' : 'Tabelas'} stacked={!live}>
           <span className={live ? undefined : 'font-mono'}>{whatOf(read, names)}</span>
         </Fact>
       )}
       {read.query !== null && (
-        <Fact label="Consulta">
+        <Fact label="Consulta" stacked>
           <Query sql={read.query} />
         </Fact>
       )}
