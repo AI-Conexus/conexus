@@ -7,7 +7,7 @@ import {
 } from '@conexus/hub-api'
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { useFollowRun } from '../../platform/follow-run.ts'
-import { hubMutation, hubQuery, hubQueryPrefix } from '../../platform/hub.ts'
+import { hubMutation, hubQuery } from '../../platform/hub.ts'
 
 /** A connection's tables. `useLakeTables` is the one reader that follows a round. */
 export function lakeTablesQuery(companyId: CompanyId, connectionId: ConnectionId) {
@@ -35,11 +35,6 @@ export function useLakeTables(companyId: CompanyId, connectionId: ConnectionId) 
     ...lakeTablesQuery(companyId, connectionId),
     refetchInterval,
   })
-}
-
-/** The reads of one connection's tables: what a Salvar, a Rodar agora or the end of a round makes stale. */
-export function lakeTablesPrefix(companyId: CompanyId, connectionId: ConnectionId) {
-  return hubQueryPrefix(getLakeTablesOfConnection, { companyId, connectionId })
 }
 
 export const sendLakeCopy = hubMutation(setLakeCopy)

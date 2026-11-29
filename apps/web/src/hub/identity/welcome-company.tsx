@@ -10,6 +10,7 @@ import {
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi, useRouter } from '@tanstack/react-router'
 import { HubFailure } from '../../platform/hub.ts'
+import { Fact } from '../../ui/fact.tsx'
 import {
   Form,
   FormAlert,
@@ -69,9 +70,8 @@ export function WelcomeCompany() {
       <p className="text-text-2">
         O apelido vai no endereço dos apps da empresa. Depois de salvo, não dá para trocar.
       </p>
-      <dl className="flex flex-col gap-xs">
-        <dt className="text-label text-text-2">Nome da empresa</dt>
-        <dd className="text-text">{company.name}</dd>
+      <dl className="flex flex-col">
+        <Fact label="Nome da empresa">{company.name}</Fact>
       </dl>
       <Form form={form} onSubmit={submit}>
         <TextField

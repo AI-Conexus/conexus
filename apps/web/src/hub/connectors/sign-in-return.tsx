@@ -1,6 +1,6 @@
 import type { SignInCompleted } from '@conexus/hub-api'
 import { CompanyId, ConnectionSignInId } from '@conexus/hub-api'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link, useNavigate, useRouter } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import { ConexusWordmark } from '../../brand/mark.tsx'
@@ -8,7 +8,7 @@ import { HubFailure, sentenceOf } from '../../platform/hub.ts'
 import { Alert } from '../../ui/alert.tsx'
 import { buttonVariants } from '../../ui/button.tsx'
 import { ReadFailure } from '../../ui/states.tsx'
-import { connectionsPrefix, connectionsQuery, sendSignInEnd } from './queries.ts'
+import { connectionsQuery, sendSignInEnd } from './queries.ts'
 import { Said } from './said.tsx'
 import {
   BACK_TO_INTEGRATIONS,
@@ -123,10 +123,9 @@ function Ended(props: {
  * its page, which tests it.
  */
 export function SignInReturn() {
-  const search = route.useSearch()
   const router = useRouter()
   const navigate = useNavigate()
-  const queryClient = useQueryClient()
+  const search = route.useSearch()
   const [arrival] = useState(() => arrivalOf(search))
   const end = useMutation(sendSignInEnd)
   const started = useRef(false)
@@ -142,7 +141,6 @@ export function SignInReturn() {
       {
         onSuccess: (answer) => {
           if (answer.result !== 'LINKED') return
-          void queryClient.invalidateQueries({ queryKey: connectionsPrefix(companyId) })
           void navigate({
             to: '/companies/$companyId/integrations/$connectionId',
             params: { companyId, connectionId: answer.connection.id },
@@ -152,7 +150,7 @@ export function SignInReturn() {
         },
       },
     )
-  }, [arrival, end.mutate, navigate, queryClient, router])
+  }, [arrival, end.mutate, navigate, router])
 
   const companyId = arrival.kind === 'KNOWN' ? arrival.companyId : null
   if (arrival.kind === 'UNKNOWN' || isNotOurs(end.error)) {

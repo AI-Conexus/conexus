@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import type { CredentialClass } from './credential-class.ts'
 import type { Native, ProviderAnswer, ProviderRequest, TokenRequest } from './operation.ts'
-import { locateOf } from './operation.ts'
+import { isOk, locateOf } from './operation.ts'
 
 /** The token answer of RFC 6749 §5.1: the key, the renewal key when one comes, and the seconds the key lasts. */
 export const rfc6749Answer = z
@@ -160,7 +160,7 @@ function errorOf(body: unknown): string | null {
 
 /** A 2xx in the schema is `OK`; a 2xx outside it carries no body (it may hold a token); a refusal is read by the body's `error`, as the connector lists it (RFC 6749 §5.2). */
 export function readGrant(auth: OAuth2CodeAuth, answer: ProviderAnswer): GrantAnswered {
-  if (answer.status >= 200 && answer.status < 300) {
+  if (isOk(answer.status)) {
     const token = auth.answer.safeParse(answer.body)
     if (token.success)
       return {

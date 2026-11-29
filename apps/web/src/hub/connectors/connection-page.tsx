@@ -6,7 +6,7 @@ import type {
   ConnectionNote,
   ConnectorEntry,
 } from '@conexus/hub-api'
-import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
+import { useMutation, useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router'
 import { ArrowLeftIcon, MoreHorizontalIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -21,6 +21,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '../../ui/dropdown-menu.tsx'
+import { Fact } from '../../ui/fact.tsx'
 import { PageTitle, SectionTitle } from '../../ui/list.tsx'
 import { RouteReadFailure } from '../../ui/states.tsx'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../ui/tabs.tsx'
@@ -30,7 +31,7 @@ import { OVERVIEW, TABLES_TAB } from './lake-text.ts'
 import { ReconnectButton } from './link-dialog.tsx'
 import { ConnectorLogo } from './logo.tsx'
 import { Notebook } from './notes.tsx'
-import { connectionKeys, connectionQuery, connectionsQuery, sendTest } from './queries.ts'
+import { connectionQuery, connectionsQuery, sendTest } from './queries.ts'
 import { TestRefusal } from './said.tsx'
 import {
   accountText,
@@ -174,14 +175,11 @@ function Facts(props: { name: string; connection: Connection }) {
   return (
     <section aria-label="A ligação" className="flex flex-col gap-md">
       <SectionTitle>A ligação</SectionTitle>
-      <dl className="flex flex-col gap-xs">
-        <div className="flex flex-wrap gap-x-md">
-          <dt className="text-text-2">Conector</dt>
-          <dd>
-            {props.name}{' '}
-            <span className="font-mono text-fact">{props.connection.connectorVersion}</span>
-          </dd>
-        </div>
+      <dl className="flex flex-col">
+        <Fact label="Conector">
+          {props.name}{' '}
+          <span className="font-mono text-fact">{props.connection.connectorVersion}</span>
+        </Fact>
       </dl>
     </section>
   )
@@ -291,16 +289,8 @@ export function ConnectionPage() {
   const { testar } = route.useSearch()
   const { connectors, mayManage } = useSuspenseQuery(connectionsQuery(companyId)).data
   const detail = useSuspenseQuery(connectionQuery(companyId, connectionId)).data
-  const queryClient = useQueryClient()
   const [unlinking, setUnlinking] = useState(false)
-  const test = useMutation({
-    ...sendTest,
-    onSettled: () => {
-      for (const queryKey of connectionKeys(companyId, connectionId)) {
-        void queryClient.invalidateQueries({ queryKey })
-      }
-    },
-  })
+  const test = useMutation(sendTest)
   // Someone else unlinked it: the sentence stays, and so does the way back, but there is nothing left to do here.
   const gone = isGone(test.error)
   const entry = connectors.find((one) => one.id === detail.connection.connector)

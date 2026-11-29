@@ -6,7 +6,6 @@ import type {
   LakeTablesOfConnection,
 } from '@conexus/hub-api'
 import { LAKE_INTERVAL_DEFAULT } from '@conexus/hub-api'
-import type { QueryClient } from '@tanstack/react-query'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useAttemptKey } from '../../platform/attempt-key.ts'
@@ -14,10 +13,10 @@ import { HubFailure, sentenceOf, unconfirmedText } from '../../platform/hub.ts'
 import { setServerError, setWriteError, useSchemaForm } from '../../ui/form.tsx'
 import type { Picks } from './lake-pick.ts'
 import { copyBody, NO_PICKS, prefixOf } from './lake-pick.ts'
-import { lakeTablesPrefix, lakeTablesQuery, sendLakeCopy } from './lake-queries.ts'
+import { lakeTablesQuery, sendLakeCopy } from './lake-queries.ts'
 import { NAME, schemaOf, suggestedName } from './link-fields.tsx'
 import { useMay } from './may.ts'
-import { connectionKeys, connectionsPrefix, sendLink, sendReconnect, sendTest } from './queries.ts'
+import { sendLink, sendReconnect, sendTest } from './queries.ts'
 import type { Refusal } from './said.tsx'
 
 type Lake = LakeTablesOfConnection
@@ -34,7 +33,6 @@ export type Stage =
 
 const UNCONFIRMED = unconfirmedText('a ligação', 'Tente de novo.')
 const NAME_REFUSALS: ReadonlySet<string> = new Set(['COPY_NAME_INVALID', 'COPY_NAME_TAKEN'])
-const LIST_CHANGED: ReadonlySet<string> = new Set(['CONNECTION_NAME_TAKEN', 'CONNECTOR_UNKNOWN'])
 
 export function barOf(stage: Stage): number | null {
   switch (stage.step) {
@@ -88,12 +86,6 @@ function useWindowState(props: Props) {
 
 type State = ReturnType<typeof useWindowState>
 
-function markStale(queryClient: QueryClient, companyId: CompanyId, target: Connection) {
-  for (const queryKey of [...connectionKeys(companyId, target.id), connectionsPrefix(companyId)]) {
-    void queryClient.invalidateQueries({ queryKey })
-  }
-}
-
 /** The access: the keys sealed by the Hub, the test, and the read of what the system offers. */
 function useAccess(props: Props, state: State) {
   const { companyId, entry } = props
@@ -143,9 +135,6 @@ function useAccess(props: Props, state: State) {
     try {
       target = await keys(values)
     } catch (failure) {
-      if (failure instanceof HubFailure && LIST_CHANGED.has(failure.code)) {
-        void queryClient.invalidateQueries({ queryKey: connectionsPrefix(companyId) })
-      }
       setWriteError(form, failure, UNCONFIRMED, {
         CONNECTION_NAME_INVALID: NAME,
         CONNECTION_NAME_TAKEN: NAME,
@@ -153,11 +142,9 @@ function useAccess(props: Props, state: State) {
       return
     }
     setConnection(target)
-    markStale(queryClient, companyId, target)
     setStage({ step: 'TESTING', phase: 'TEST' })
     try {
       const answer = await test.mutateAsync({ params: { companyId, connectionId: target.id } })
-      markStale(queryClient, companyId, target)
       if (answer.result !== 'WORKING') {
         setStage({ step: 'REFUSED', answer })
         return
@@ -176,7 +163,6 @@ function useAccess(props: Props, state: State) {
 function useFinish(props: Props, state: State) {
   const { companyId, entry } = props
   const { connection, picks, interval, since, setStage, setError, setNameRefusal } = state
-  const queryClient = useQueryClient()
   const save = useMutation(sendLakeCopy)
 
   async function finish(lake: Lake) {
@@ -197,7 +183,6 @@ function useFinish(props: Props, state: State) {
       setError(sentenceOf(failure))
       return
     }
-    void queryClient.invalidateQueries({ queryKey: lakeTablesPrefix(companyId, connection.id) })
     const tables = lake.tables.filter((one) => picks.marked.has(one.source)).length
     setStage({ step: 'LINKED', outcome: 'STARTED', tables })
   }

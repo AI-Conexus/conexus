@@ -1,7 +1,8 @@
+import type { Statement } from '@conexus/app-contract'
 import { APP_CALL_LIMITS } from '@conexus/app-contract'
 import type { ProjectId } from '@conexus/hub-api'
 import { appLogin, appLoginPassword } from '@conexus/hub-api'
-import type { Context, ReadResult, SqlAnswer, SqlStatement } from './app-sql.ts'
+import type { Context, ReadResult, SqlAnswer } from './app-sql.ts'
 import { LEDGER, missingLogins, quoted, REPLY_CAP_BYTES } from './app-sql.ts'
 import { DatabaseUrl } from './database.ts'
 import { COMPANY_DATABASE, NEON_CALL_BUDGET_MS } from './neon.ts'
@@ -38,7 +39,7 @@ export async function readAddress(context: Context, host: string, projectId: Pro
  * The read login's own settings, set by the owner: the app's schema and call limits, and read-only
  * transactions as its default, which is depth: the barrier is that it holds only `SELECT`.
  */
-export function readSettings(projectId: ProjectId): SqlStatement[] {
+export function readSettings(projectId: ProjectId): Statement[] {
   const { schema, readLogin } = appLogin(projectId)
   const [s, read] = [schema, readLogin].map(quoted)
   return [
@@ -55,7 +56,7 @@ export function readSettings(projectId: ProjectId): SqlStatement[] {
  * What the read login holds, granted by the migration login, the schema's owner: `USAGE` and
  * `SELECT` on every table, today's and later ones, and never the ledger of the migrations.
  */
-export function readGrants(projectId: ProjectId): SqlStatement[] {
+export function readGrants(projectId: ProjectId): Statement[] {
   const { schema, readLogin } = appLogin(projectId)
   const [s, read] = [schema, readLogin].map(quoted)
   return [
@@ -114,7 +115,7 @@ const TIMED_OUT = new Set(['57014', '25P04'])
 export async function readApp(
   context: Context,
   read: DatabaseUrl,
-  statements: readonly SqlStatement[],
+  statements: readonly Statement[],
   signal: AbortSignal,
 ): Promise<AppReadAnswer> {
   const answer = await context.transport(read, statements, signal, { readOnly: true })

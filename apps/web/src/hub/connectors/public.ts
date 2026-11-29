@@ -18,7 +18,6 @@ export {
   connectionLinkQuery,
   connectionQuery,
   connectionsQuery,
-  projectConnectionsKey,
   projectConnectionsQuery,
   sendGrant,
   sendRevoke,

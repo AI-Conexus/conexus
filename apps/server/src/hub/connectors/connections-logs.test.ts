@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import { sankhyaFake } from '@conexus/connectors'
+import { sankhyaFake } from '@conexus/connectors/testing'
 import { serveEnvironment, TEST_ORIGIN } from '../../platform/test-database.ts'
 import { spawnHub } from '../../platform/test-hub-process.ts'
 import { ANA_OWNER, hubWithMail, PASSWORD, personOn } from '../identity/test-hub.ts'

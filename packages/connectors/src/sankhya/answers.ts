@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { Answered, Failure, Native, ProviderAnswer } from '../kernel/operation.ts'
-import { failedBy, shapeOf } from '../kernel/operation.ts'
+import { failedBy, isOk, nativeOf, shapeOf } from '../kernel/operation.ts'
 import type { Rows } from '../kernel/rows.ts'
 import { CONCURRENT_CALL, listOf } from '../kernel/rows.ts'
 
@@ -56,8 +56,8 @@ function unreadable(answer: ProviderAnswer, error: z.ZodError, body: unknown): F
 
 /** A status outside 2xx, with what Sankhya said; null for a 2xx. */
 function failureOf(answer: ProviderAnswer): Failure | null {
-  if (answer.status >= 200 && answer.status < 300) return null
-  const native: Native = { status: answer.status, ...located(answer.body), body: answer.body }
+  if (isOk(answer.status)) return null
+  const native = nativeOf(answer, located)
   // Every call carries the bearer, so a 401 is a token ended early (logged out); the keys are judged at the login.
   if (answer.status === 401 || (answer.status === 403 && native.code === 'GTW3403'))
     return { kind: 'TOKEN_EXPIRED', native }

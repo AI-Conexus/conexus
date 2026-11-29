@@ -68,9 +68,11 @@ Em 2026-11-28, o fundador decidiu que a parte agêntica inteira passa para o rep
 `conexus-harness`, construído sobre as peças nativas do Mastra, e que o código de agentes que o
 Conexus tem hoje é apagado, não adaptado; o texto está no [roteiro](../../roadmap.md). Os cartões
 antigos do harness que esperavam aprovação foram fechados como substituídos. A etapa 3,
-"A rede e o navegador sob pedido", ficou congelada sem o fechamento, porque o código dela vai ser
-apagado; o [arquivo de aprovação](../../approvals/rede-e-navegador-sob-pedido.md) guarda as palavras
-dele. Antes fecharam Um escopo e a fábrica de ferramentas, em 2026-11-17
+"A rede e o navegador sob pedido", foi congelada em 2026-11-28 sem o G4, porque o código dela vai ser
+apagado. O G1, o G1b e o G2 entraram no `main`. O cartão foi apagado, e seu texto está no histórico do
+`main`, no commit `f10e8a07`, o último que o mudou. As pastas `H/machine`, `H/spec`, `Ag/` e `Wr/` que ele nomeava saíram na limpeza do harness antigo (PR 1523). A vaga da trilha fica
+para o `conexus-harness`. As issues 1333 e 1335 ficam no repositório Conexus, com o cartão U6 como dono.
+O [arquivo de aprovação](../../approvals/rede-e-navegador-sob-pedido.md) guarda as palavras do fundador. Antes fecharam Um escopo e a fábrica de ferramentas, em 2026-11-17
 ([aprovação](../../approvals/um-escopo-e-a-fabrica-de-ferramentas.md)), e a fundação do front-end,
 em 2026-11-22 ([aprovação](../../approvals/fundacao-do-front-end.md)). A ordem dos marcos não muda.
 
@@ -83,14 +85,14 @@ cartão do marco da trilha que a pedir, com a aprovação dele.
 
 ## O que a trilha possui
 
-- `apps/server/src/agents/` (menos `app-builder/runs/` e `app-builder/git/`) e, em
-  `apps/server/src/harness/`, `spec/`, `turn/`, `memory/`, `prompt/`, `routes/` e `tools/`, como a
-  regra `AGENTS_AND_APPS` do `dependency-cruiser` já diz (`.dependency-cruiser.cjs`).
+- `apps/server/src/harness/memory/`, como a regra `AGENTS_AND_APPS` do `dependency-cruiser` diz
+  (`.dependency-cruiser.cjs`). As pastas de agentes, de especificação, de turno, de prompt e de ferramentas
+  saíram na limpeza do harness antigo (PR 1523).
 - `packages/app/` e `packages/app-contract/`.
 - As telas de conversa.
 
 A trilha consome o contrato de acesso e não é dona dele. Toda pasta que nenhuma página de trilha
-nomeia é da Plataforma, como `harness/mastra/`, `harness/model-accounts/` e `harness/machine/`. A Plataforma não é trilha: um defeito nela
+nomeia é da Plataforma, como `mastra/` e `harness/model-accounts/`. A Plataforma não é trilha: um defeito nela
 entra na frente da fila de quem o achou (delivery L4).
 
 ## A interface: o contrato de acesso
@@ -113,7 +115,7 @@ contrato.
 A auditoria de 2026-11-14 deixou seis passos abertos. Cada um entra num marco desta trilha; os
 passos 3 e 8 fecharam com a etapa 2 do harness.
 
-- **Passo 3, fechado.** A sala única de conversa na web (`apps/web/src/harness/room/`) serve os quatro agentes: cada cartão desenhado pelo resultado de uma ferramenta sai de uma linha do registro por ferramenta, e cada agente diz o que é seu. O plano na conversa fica com o `conexus-harness`.
+- **Passo 3, fechado.** A sala única de conversa na web (a pasta da sala, apagada na limpeza do harness antigo) serviu os quatro agentes: cada cartão desenhado pelo resultado de uma ferramenta sai de uma linha do registro por ferramenta, e cada agente diz o que é seu. O plano na conversa fica com o `conexus-harness`.
 - **Passo 4.** As regras de prompt trocadas por mecanismo do Mastra ficam com o `conexus-harness`, que usa as peças nativas do Mastra.
 - **Passo 5.** O modo de plano nativo do Mastra (`build` e `plan`) vem no `conexus-harness`.
 - **Passo 6.** Do dono do conhecimento da empresa, o significado vai para `D4`, na trilha Dados. A memória do Projeto no Knowledge vai com o item 5 da lista do Brain, na página da [trilha Dados](dados.md), e o `conexus-harness` fica sem ela.

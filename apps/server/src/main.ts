@@ -56,6 +56,7 @@ import { migrateExitCode } from './platform/migrate.ts'
 import { loadMigrationRule } from './platform/migration-rule.ts'
 import type { NeonProjects } from './platform/neon.ts'
 import { createNeonProjects } from './platform/neon.ts'
+import { testAppSender } from './platform/publish-test-app.ts'
 import { runReseal } from './reseal.ts'
 
 const WEB_ROOT = join(import.meta.dirname, '..', '..', 'web', 'dist')
@@ -165,6 +166,7 @@ export function subjectsOf(deps: SubjectDeps) {
         sandboxPrefix: `conexus-${config.installationId}`,
       }),
       models: hubModels({ database, identity, sealKeys, log }),
+      sendTestApp: testAppSender(deps.cloudflare, appsDomain),
       ...deps.builder,
     },
   })

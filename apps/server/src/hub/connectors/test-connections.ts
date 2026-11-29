@@ -4,14 +4,15 @@ import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { TestContext } from 'node:test'
-import type { AppKeys, Connector, OAuthFake } from '@conexus/connectors'
+import type { AppKeys, Connector } from '@conexus/connectors'
+import { connectorOf } from '@conexus/connectors'
+import type { OAuthFake } from '@conexus/connectors/testing'
 import {
-  connectorOf,
   hubspotFake,
   MERCADO_LIVRE_FACTS,
   mercadoLivreFake,
   sankhyaFake,
-} from '@conexus/connectors'
+} from '@conexus/connectors/testing'
 
 export { hubspotFake, MERCADO_LIVRE_FACTS, mercadoLivreFake }
 

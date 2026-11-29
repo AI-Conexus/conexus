@@ -57,6 +57,11 @@ export type Failure =
 /** An operation's outcome as data: a refusal is never an empty list (architecture §1), and carries what the provider said. `empty` marks an OK read that had nothing to look at. */
 export type Answered<O> = Readonly<{ kind: 'OK'; value: O; empty?: true }> | Failure
 
+/** Whether a status is a 2xx. */
+export function isOk(status: number): boolean {
+  return status >= 200 && status < 300
+}
+
 /** What a status outside 2xx means when the connector documents no exception: the key is refused, the request is, or the answer is not understood. */
 export function outcomeOf(status: number): 'AUTH_REFUSED' | 'REFUSED' | 'UNREADABLE' {
   if (status === 401) return 'AUTH_REFUSED'
@@ -77,6 +82,18 @@ export function deniesAccess(native: Native): boolean {
 export function failedBy(answer: ProviderAnswer, native: Native): Failure {
   if (answer.status === 429) return { kind: 'BUSY', native, waitMs: answer.retryAfterMs ?? null }
   return { kind: outcomeOf(answer.status), native }
+}
+
+/**
+ * What the provider said, with the code and message `locate` finds in the body. A 2xx carries none
+ * of its body: it is the company's data, and it may hold a success phrase (security S41).
+ */
+export function nativeOf(
+  answer: ProviderAnswer,
+  locate: (body: unknown) => Pick<Native, 'code' | 'message'>,
+): Native {
+  if (isOk(answer.status)) return { status: answer.status, code: null, message: null, body: null }
+  return { status: answer.status, ...locate(answer.body), body: answer.body }
 }
 
 /** Where a body usually keeps its code and message, for the logins and the connectors that declare no better place. */

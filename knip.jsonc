@@ -4,10 +4,12 @@
     ".": {
       "project": ["scripts/**/*.ts", "tests/e2e/**/*.ts"],
       "ignoreBinaries": ["openssl"],
+      // infra/e2b/template.ts and the CI workflow read this version from package.json to install the CLI.
       "ignoreDependencies": ["agent-browser", "@mastra/memory", "@mastra/pg"]
     },
     "apps/server": {
       "entry": ["src/**/*.check.ts"],
+      // The Studio step's card owns the @mastra/* entries (decision D2); stryker.config.json names the command-runner.
       "ignoreDependencies": [
         "@stryker-mutator/command-runner",
         "@conexus/app",
@@ -20,6 +22,7 @@
     },
     "apps/web": {
       "entry": ["src/ui/pieces-fixture.tsx"],
+      // The Studio step's card owns these (decision D2).
       "ignoreDependencies": [
         "@mastra/client-js",
         "mermaid",
@@ -34,6 +37,7 @@
     "packages/app": {
       "entry": ["src/**/*.check.ts", "src/check/program.ts"],
       "ignore": ["starter/**", "skills/**"],
+      // The starter template, which knip does not read, imports these.
       "ignoreDependencies": [
         "@hookform/resolvers",
         "@tanstack/react-table",
@@ -47,6 +51,7 @@
     },
     "apps/edge": {
       "entry": ["clone/worker.ts"],
+      // `cloudflare:workers` is the runtime's module, not a package.
       "ignoreDependencies": ["cloudflare"]
     }
   }

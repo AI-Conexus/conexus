@@ -1,9 +1,9 @@
 import { desc, sql } from 'drizzle-orm'
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import { check, foreignKey, integer, jsonb, primaryKey, text, uuid } from 'drizzle-orm/pg-core'
-import { SCOPE_ROLES } from '../../../platform/database.ts'
+import { COMPANY_ROW, SCOPE_ROLES } from '../../../platform/database.ts'
 import { policy } from '../../identity/public.ts'
-import { COMPANY_ROW, keyCheck, ontology, proofRun, revision, STATES } from '../tables.ts'
+import { keyCheck, ontology, proofRun, revision, STATES } from '../tables.ts'
 
 // The versions: one immutable row per element and revision, and the views that read the newest of
 // each key (A Ontologia da empresa, U1).

@@ -6,7 +6,7 @@ import type {
   LakeTablesOfConnection,
 } from '@conexus/hub-api'
 import { LAKE_INTERVAL_DEFAULT } from '@conexus/hub-api'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { ChevronDownIcon } from 'lucide-react'
 import { useState } from 'react'
 import { HubFailure, sentenceOf } from '../../platform/hub.ts'
@@ -18,7 +18,7 @@ import { CopiedRow } from './lake-copied-row.tsx'
 import type { Picks, Table } from './lake-pick.ts'
 import { copyBody, groupsOf, isMarked, picksOfCopied, prefixOf } from './lake-pick.ts'
 import { Group, LakePicker } from './lake-picker.tsx'
-import { lakeTablesPrefix, sendLakeCopy, sendLakeRun, sendLakeStop } from './lake-queries.ts'
+import { sendLakeCopy, sendLakeRun, sendLakeStop } from './lake-queries.ts'
 import { LeaveDialog, ReadAgainDialog, readAgainTables } from './lake-read-again.tsx'
 import {
   dateEffectText,
@@ -67,7 +67,6 @@ function useCopyWrites(props: Props, edit: Edit) {
   const [note, setNote] = useState<string | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
   const [nameRefusal, setNameRefusal] = useState<string | null>(null)
-  const queryClient = useQueryClient()
   const save = useMutation(sendLakeCopy)
   const run = useMutation(sendLakeRun)
   const stop = useMutation(sendLakeStop)
@@ -77,10 +76,6 @@ function useCopyWrites(props: Props, edit: Edit) {
   const running = round !== null || run.isPending
   // The Hub may keep an ask whose request it refused, so that round offers the stop again.
   const stopping = round?.stopping === true && round.id !== refusedStop
-
-  function stale() {
-    void queryClient.invalidateQueries({ queryKey: lakeTablesPrefix(companyId, connectionId) })
-  }
 
   async function submit() {
     setFailure(null)
@@ -103,7 +98,6 @@ function useCopyWrites(props: Props, edit: Edit) {
       return
     }
     setNote(dateEffectText(savedSince, since))
-    stale()
   }
 
   async function start(whole: boolean) {
@@ -114,7 +108,6 @@ function useCopyWrites(props: Props, edit: Edit) {
       setFailure(sentenceOf(error))
     }
     setReading(false)
-    stale()
   }
 
   async function stopRound() {

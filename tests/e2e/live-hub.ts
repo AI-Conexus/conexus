@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs'
 import { createServer, get } from 'node:http'
 import { join } from 'node:path'
 import type { TestContext } from 'node:test'
-import { mercadoLivreFake, sankhyaFake } from '@conexus/connectors'
+import { mercadoLivreFake, sankhyaFake } from '@conexus/connectors/testing'
 import {
   ATTEMPT_KEY_HEADER,
   createProject as createProjectOperation,

@@ -1,9 +1,6 @@
+import type { Row, Statement } from '@conexus/app-contract'
 import { appLoginPassword } from '@conexus/hub-api'
 import type { DatabaseUrl } from './database.ts'
-
-export type SqlStatement = Readonly<{ text: string; values?: readonly unknown[] }>
-
-export type Row = Readonly<Record<string, unknown>>
 
 /** What PostgreSQL said to one transaction: a SQLSTATE left no effect; silence may have left it. */
 export type SqlAnswer =
@@ -30,10 +27,10 @@ export type SqlRead = { kind: 'READ'; results: ReadResult[] }
 
 /** Runs the statements in one transaction as the URL's login, all or none; a read-only one answers with its columns. */
 export type SqlTransport = {
-  (url: DatabaseUrl, statements: readonly SqlStatement[], signal: AbortSignal): Promise<SqlAnswer>
+  (url: DatabaseUrl, statements: readonly Statement[], signal: AbortSignal): Promise<SqlAnswer>
   (
     url: DatabaseUrl,
-    statements: readonly SqlStatement[],
+    statements: readonly Statement[],
     signal: AbortSignal,
     options: Readonly<{ readOnly: true }>,
   ): Promise<Exclude<SqlAnswer, { kind: 'DONE' }> | SqlRead>
@@ -77,7 +74,7 @@ export async function missingLogins(
 ) {
   const roles = await existingRoles(context, owner, logins, signal)
   if (roles.kind !== 'DONE') return roles
-  const created: SqlStatement[] = []
+  const created: Statement[] = []
   for (const login of logins) {
     if (roles.names.has(login)) continue
     const password = await appLoginPassword({ key: context.key, login })

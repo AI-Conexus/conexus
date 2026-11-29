@@ -6,7 +6,7 @@ export { APP_FAILURE_CODES, type AppFailureCode } from './failures.ts'
 export { APP_CALL_LIMITS, APP_COMPATIBILITY_DATE, APP_LIMITS } from './limits.ts'
 export { ASSETS_FOLDER, FilePath, Manifest, RoleName, versionFiles } from './manifest.ts'
 export { appContentSecurityPolicy, mediaTypeOf } from './page.ts'
-export { type AppProps, type Caller, CallerAccess, type ToolProps } from './props.ts'
+export { type AppProps, Caller, CallerAccess, type ToolProps } from './props.ts'
 export {
   type Context,
   type Handler,
@@ -15,3 +15,4 @@ export {
   type Roles,
   serveApp,
 } from './runtime.ts'
+export { type TestApp, testAppOf, testAppOfHost } from './test-app.ts'

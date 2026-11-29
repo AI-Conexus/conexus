@@ -6,7 +6,6 @@ import {
   discoverTables,
   lakeNameOf,
   readTablePage,
-  sankhyaFake,
   startDateLimits,
   tableCeiling,
   tableMonths,
@@ -14,6 +13,7 @@ import {
 } from '../index.ts'
 import { sendTo, tableReachOf, walkTable } from '../kernel/conformance-tables.ts'
 import { defineConnector } from '../kernel/definition.ts'
+import { sankhyaFake } from '../testing.ts'
 import { sankhya } from './definition.ts'
 import {
   LARGE_XML_BYTES,

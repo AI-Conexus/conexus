@@ -1,4 +1,4 @@
-import type { ListedInvitation, Member } from '@conexus/hub-api'
+import type { ListedInvitation, Member, Next } from '@conexus/hub-api'
 import {
   acceptInvitation,
   CAPACITY,
@@ -86,24 +86,33 @@ export function companyQuery(companyId: CompanyId) {
 export function membersQuery(companyId: CompanyId, page: string | undefined) {
   return hubQuery(listMembers, { params: { companyId }, query: { page } })
 }
-/**
- * Every member of a company, page after page up to the company's capacity, for a screen that
- * names or picks people and cannot stop at the first page.
- */
+type Paged<Item> = { items: Item[]; next: Next }
+
+/** Every item of a list, page after page up to its capacity: what a screen that names or picks cannot stop short of. */
+async function everyPage<Item>(
+  read: (page: string | undefined) => Promise<Paged<Item>>,
+  capacity: number,
+): Promise<Item[]> {
+  const items: Item[] = []
+  let page: string | undefined
+  do {
+    const one = await read(page)
+    items.push(...one.items)
+    page = one.next.kind === 'MORE' ? one.next.page : undefined
+  } while (page !== undefined && items.length < capacity)
+  return items
+}
+
+/** Every member of a company, for a screen that names or picks people and cannot stop at the first page. */
 export function everyMemberQuery(companyId: CompanyId) {
   const first = membersQuery(companyId, undefined)
   return {
     queryKey: [...hubQueryPrefix(listMembers, { companyId }), 'every'],
-    queryFn: async (context: Parameters<typeof first.queryFn>[0]) => {
-      const members: Member[] = []
-      let page: string | undefined
-      do {
+    queryFn: (context: Parameters<typeof first.queryFn>[0]) =>
+      everyPage(async (page) => {
         const read = await membersQuery(companyId, page).queryFn(context)
-        members.push(...read.members)
-        page = read.next.kind === 'MORE' ? read.next.page : undefined
-      } while (page !== undefined && members.length < CAPACITY.members)
-      return members
-    },
+        return { items: read.members, next: read.next }
+      }, CAPACITY.members),
   }
 }
 export function companyAppAccessQuery(companyId: CompanyId, page: string | undefined) {

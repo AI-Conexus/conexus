@@ -82,3 +82,10 @@ export function greetingOf(now: Date, fullName: string): string {
   const first = fullName.trim().split(/\s+/)[0] ?? ''
   return first === '' ? part : `${part}, ${first}`
 }
+
+const COUNT = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 })
+
+/** A number as a person reads it in Portuguese, "1.234" or "1,5": row counts, sizes. */
+export function count(value: number): string {
+  return COUNT.format(value)
+}

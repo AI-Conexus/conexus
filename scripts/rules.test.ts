@@ -61,6 +61,8 @@ const GOOD_IMPORTS: Record<string, string> = {
   'apps/server/src/hub/connectors/executor.ts': '@conexus/connectors',
   'tests/e2e/live-hub.ts': '@conexus/connectors',
   'apps/extraction/tap/src/ok.ts': '@conexus/connectors',
+  'apps/extraction/tap/src/ok.test.ts': '@conexus/connectors/testing',
+  'apps/extraction/tap/src/test-ok.ts': '@conexus/connectors/testing',
 }
 
 /** The one way an app's SDK reads the kit: its types, from the calls entry. */
@@ -73,9 +75,11 @@ before(() => {
       '{"name":"@conexus/hub-api","type":"module","exports":{".":"./src/index.ts"}}',
     'packages/hub-api/src/index.ts': PUBLIC,
     'packages/connectors/package.json':
-      '{"name":"@conexus/connectors","type":"module","exports":{".":"./src/index.ts","./calls":"./src/calls.ts"}}',
+      '{"name":"@conexus/connectors","type":"module","exports":{".":"./src/index.ts","./calls":"./src/calls.ts","./testing":"./src/testing.ts"}}',
     'packages/connectors/src/index.ts': PUBLIC,
     'packages/connectors/src/calls.ts': PUBLIC,
+    'packages/connectors/src/testing.ts': PUBLIC,
+    'apps/extraction/tap/src/uses-double.ts': importing('@conexus/connectors/testing'),
   }
   for (const [file, target, extra] of Object.values(BAD_IMPORTS)) {
     files[file] = importing(target)
@@ -139,6 +143,16 @@ test('dependency-cruiser recusa o driver de PostgreSQL por outro caminho de impo
       (violation) =>
         violation.rule.name === 'driver-only-in-the-database-modules' &&
         violation.from === 'apps/server/src/hub/a/mapper.ts',
+    ),
+  )
+})
+
+test('dependency-cruiser recusa os dublês do kit fora dos testes do adaptador', () => {
+  assert.ok(
+    violations.some(
+      (violation) =>
+        violation.rule.name === 'adapter-reads-only-the-kit-index' &&
+        violation.from === 'apps/extraction/tap/src/uses-double.ts',
     ),
   )
 })

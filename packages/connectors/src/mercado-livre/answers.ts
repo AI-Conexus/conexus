@@ -1,18 +1,12 @@
 import { z } from 'zod'
 import type { Answered, Native, ProviderAnswer } from '../kernel/operation.ts'
-import { failedBy, locateOf, shapeOf } from '../kernel/operation.ts'
+import { failedBy, isOk, locateOf, nativeOf, shapeOf } from '../kernel/operation.ts'
 import { listOf, Rows } from '../kernel/rows.ts'
 
-function nativeOf(answer: ProviderAnswer): Native {
-  const located = locateOf(answer.body)
-  const error = z.looseObject({ error: z.string() }).safeParse(answer.body).data?.error
-  return {
-    status: answer.status,
-    code: located.code ?? error ?? null,
-    message: located.message,
-    // A 2xx body is the seller's data: it never rides along on an unreadable answer.
-    body: answer.status >= 200 && answer.status < 300 ? null : answer.body,
-  }
+function located(body: unknown): Pick<Native, 'code' | 'message'> {
+  const found = locateOf(body)
+  const error = z.looseObject({ error: z.string() }).safeParse(body).data?.error
+  return { code: found.code ?? error ?? null, message: found.message }
 }
 
 const Row = z.union([
@@ -107,7 +101,7 @@ export function rowsAnswer({
     return z.NEVER
   })
   function answer(answer: ProviderAnswer): Answered<Rows> {
-    const native = nativeOf(answer)
+    const native = nativeOf(answer, located)
     if (answer.status === 401) return { kind: 'TOKEN_EXPIRED', native }
     if (answer.status === 403) return { kind: 'REFUSED', native }
     if (
@@ -116,7 +110,7 @@ export function rowsAnswer({
       NothingFound.safeParse(answer.body).success
     )
       return { kind: 'OK', value: { linhas: [], temMais: false }, empty: true }
-    if (answer.status < 200 || answer.status >= 300) return failedBy(answer, native)
+    if (!isOk(answer.status)) return failedBy(answer, native)
     const built = build(answer.body, answer.status === 206)
     return built.success
       ? { kind: 'OK', value: built.data }

@@ -6,6 +6,7 @@ import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
+import { dayAndHour } from '../../platform/dates.ts'
 import { sentenceOf } from '../../platform/hub.ts'
 import { Alert } from '../../ui/alert.tsx'
 import { Button, buttonVariants } from '../../ui/button.tsx'
@@ -261,13 +262,7 @@ export function InvitationEntry() {
       content = (
         <>
           <PageTitle>{invitationTitle(invitation)}</PageTitle>
-          <p className="text-text-2">
-            Válido até{' '}
-            {new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(
-              new Date(invitation.expiresAt),
-            )}
-            .
-          </p>
+          <p className="text-text-2">Válido até {dayAndHour(invitation.expiresAt)}.</p>
           {invitation.kind === 'NEW' && (
             <InvitationPassword
               invitation={invitation}

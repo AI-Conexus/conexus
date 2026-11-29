@@ -3,6 +3,7 @@ import { CompanyId as CompanyIdSchema } from '@conexus/hub-api'
 import { parseModelString } from '@mastra/core/llm'
 import { and, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
+import { cappedBytes } from '../../platform/capped-text.ts'
 import type { Database, ReadTx, Scope } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { Failure, logFailure } from '../../platform/failure.ts'
@@ -33,31 +34,16 @@ export const GooglePage = z.object({
   nextPageToken: z.string().optional(),
 })
 
-/** The body as text, stopped at `MAX_BYTES` (code C59). */
-async function cappedText(response: Response): Promise<string> {
-  const reader = response.body?.getReader()
-  if (reader === undefined) return ''
-  const decoder = new TextDecoder()
-  let text = ''
-  let bytes = 0
-  for (;;) {
-    const { done, value } = await reader.read()
-    if (done) return text + decoder.decode()
-    bytes += value.byteLength
-    if (bytes > MAX_BYTES) {
-      await reader.cancel()
-      throw new Failure('MODEL_ACCOUNT_UNAVAILABLE', { details: { reason: 'LIST_TOO_LARGE' } })
-    }
-    text += decoder.decode(value, { stream: true })
-  }
-}
-
 async function getJson<T>(url: URL, headers: Headers, schema: z.ZodType<T>): Promise<T> {
   const response = await fetch(url, { headers, signal: AbortSignal.timeout(READ_TIMEOUT_MS) })
   if (!response.ok) {
     throw new Failure('MODEL_ACCOUNT_UNAVAILABLE', { details: { status: response.status } })
   }
-  return schema.parse(JSON.parse(await cappedText(response)))
+  const bytes = await cappedBytes(response.body, MAX_BYTES)
+  if (bytes === null) {
+    throw new Failure('MODEL_ACCOUNT_UNAVAILABLE', { details: { reason: 'LIST_TOO_LARGE' } })
+  }
+  return schema.parse(JSON.parse(Buffer.from(bytes).toString('utf8')))
 }
 
 export type ServedTarget = { kind: AccountRow['kind']; provider: string }
