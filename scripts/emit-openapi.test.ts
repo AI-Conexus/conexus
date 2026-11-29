@@ -87,19 +87,23 @@ test('o comando emite JSON válido e sai com zero', () => {
   assert.equal(Document.parse(JSON.parse(result.stdout)).openapi, '3.1.0')
 })
 
-test('o acesso declarado vira security: sessão exige o cookie, público e entrada vão sem', async () => {
+test('o acesso declarado vira security: sem marca exige o cookie, opcional e nenhuma vão sem', async () => {
   const document = Document.parse(await emitOpenApi())
   const emitted = new Map(
     Object.values(document.paths).flatMap((item) =>
       Object.values(item).map((operation) => [operation.operationId, operation.security] as const),
     ),
   )
-  const accessOf = new Map(operations().map((operation) => [operation.id, operation.access]))
-  assert.ok(new Set(accessOf.values()).has('session'))
-  assert.ok(new Set(accessOf.values()).has('public'))
-  assert.ok(new Set(accessOf.values()).has('entry'))
+  const requiresSession = new Map(
+    operations().map((operation) => [
+      operation.id,
+      operation.session === undefined && !operation.edge,
+    ]),
+  )
+  assert.ok(new Set(requiresSession.values()).has(true))
+  assert.ok(new Set(requiresSession.values()).has(false))
   for (const [id, security] of emitted) {
-    assert.deepEqual(security, accessOf.get(id) === 'session' ? [{ cookieSession: [] }] : [], id)
+    assert.deepEqual(security, requiresSession.get(id) ? [{ cookieSession: [] }] : [], id)
   }
   assert.deepEqual(Z_SCHEMES.parse(await emitOpenApi()).components.securitySchemes, {
     cookieSession: { type: 'apiKey', in: 'cookie', name: '__Host-conexus_session' },
@@ -113,7 +117,6 @@ const Z_SCHEMES = z.object({
 const PLANTED = {
   id: 'planted',
   summary: 'A planted operation.',
-  access: 'session',
   method: 'POST',
   path: '/api/planted',
   bodyLimit: 1024,
@@ -130,7 +133,7 @@ test('o comando recusa um esquema sem forma JSON: sai com 1 e nada vai à saída
   const program = `
     import { z } from 'zod'
     import { emitCommand } from ${JSON.stringify(SCRIPT)}
-    await emitCommand([], [{ id: 'planted', summary: 'x', access: 'session', method: 'POST',
+    await emitCommand([], [{ id: 'planted', summary: 'x', method: 'POST',
       path: '/api/planted', bodyLimit: 1, input: { body: z.object({ when: z.date() }) },
       success: { status: 204 }, failures: [] }])
   `
@@ -148,7 +151,7 @@ test('um export que não passou por defineOperation não é emitido, ainda que t
   const stray = {
     id: 'strayRead',
     summary: 'A stray export shaped like an operation.',
-    access: 'public',
+    session: 'none',
     method: 'GET',
     path: '/api/stray',
     bodyLimit: 1,

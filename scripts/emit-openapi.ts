@@ -11,8 +11,8 @@
 // and the platform's (`failuresOf`). A real Hub's success (`getHealth`) and its 401, 403, 413, 415
 // and 400 refusals are checked against the document through `app.inject`, no socket, by
 // apps/server/src/openapi-contract.test.ts.
-// Each operation's access is its `security`: `session` requires the cookie session, every other
-// access (`public`, `entry`, `page`) carries `security: []`. The body limit
+// Each operation's access is its `security`: one with no `session` mark requires the cookie
+// session, every other (`optional`, `none`, `edge`) carries `security: []`. The body limit
 // (`bodyLimit`) is not emitted: OpenAPI 3.1 has no field for it and an `x-` extension would be
 // invented. Revalidation date: the Zod row of docs/reference/boundaries.md.
 import { writeFileSync } from 'node:fs'
