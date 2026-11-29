@@ -8,11 +8,8 @@ const SERVES_ASSETS_ONLY = 'export default { fetch: () => new Response(null, { s
  * The Builder's `publish`: the built files go to the apps' namespace as the Worker `teste-<app>`,
  * which serves them from its static assets, and the link is the test door's host for that app.
  */
-export function testAppSender(
-  cloudflare: CloudflareApps,
-  appsDomain: string,
-): BuilderDeps['sendTestApp'] {
-  return async (app, files) => {
+export function testAppSender(cloudflare: CloudflareApps, appsDomain: string) {
+  return async (app: TestApp, files: readonly WorkerFile[]): Promise<string> => {
     const main = {
       path: 'index.js',
       bytes: new TextEncoder().encode(SERVES_ASSETS_ONLY),
