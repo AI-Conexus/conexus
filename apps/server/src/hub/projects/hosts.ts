@@ -187,6 +187,24 @@ export async function liveProjectOf(
   return { name: row.name, hostLabel }
 }
 
+/**
+ * The address label a company's live Projeto has, from an app id the Builder was given: none when
+ * the id names no live Projeto of the company, or one with no address yet (code C4).
+ */
+export async function hostLabelOfProject(
+  database: Database,
+  // biome-ignore lint/plugin: the app id is the Builder's opaque key, parsed to a ProjectId here (C23)
+  input: { companyId: CompanyId; appId: string },
+): Promise<HostLabel | undefined> {
+  const projectId = ProjectId.safeParse(input.appId)
+  if (!projectId.success) return undefined
+  const found = await database.read(
+    { kind: 'COMPANY', companyId: input.companyId, personId: null },
+    (tx) => liveProjectOf(tx, { companyId: input.companyId, projectId: projectId.data }),
+  )
+  return found?.hostLabel ?? undefined
+}
+
 /** The names of the company's live Projetos among `ids`, by id; a Projeto deleted or marked is left out. */
 export async function liveProjectNamesOf(
   tx: ReadTx,

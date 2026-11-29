@@ -7,7 +7,7 @@ import { BUILD_MODE_ID, createBuilderModes } from './modes/index.ts'
 import { instructions } from './prompt.ts'
 import { AppSandboxes } from './sandboxes.ts'
 import { builderTools, CONTROLLER_BUILTIN_TOOL_IDS } from './tools/index.ts'
-import type { SendTestApp } from './tools/publish.ts'
+import type { SendTestApp, TestAppLabelOf } from './tools/publish.ts'
 import type { AppMachineFactory, HarnessModels, HarnessTools } from './types.ts'
 import { createBuilderWorkspace } from './workspace.ts'
 
@@ -23,6 +23,8 @@ export type BuilderDeps = {
   tools?: HarnessTools
   /** How `publish` reaches the platform: the host owns the credential, the machine never sees it. */
   sendTestApp: SendTestApp
+  /** The address the Hub gave the app's Projeto: it names the test link. */
+  testAppLabelOf: TestAppLabelOf
   plansDir?: string
 }
 
@@ -44,7 +46,7 @@ export function createBuilder(deps: BuilderDeps): {
     name: 'Builder',
     instructions,
     model: builderModel(deps.models),
-    tools: builderTools(deps.tools, deps.sendTestApp),
+    tools: builderTools(deps.tools, deps.sendTestApp, deps.testAppLabelOf),
     memory,
     workspace,
     defaultOptions: {

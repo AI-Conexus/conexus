@@ -8,7 +8,7 @@
     "test": "node ../../scripts/test-run.ts --test-timeout=60000 --test-reporter=../../scripts/test-reporter.ts \"src/**/*.test.ts\""
   },
   "dependencies": {
-    "@conexus/app-contract": "*"
+    "@conexus/hub-api": "*"
   },
   "devDependencies": {
     "wrangler": "4.151.1"

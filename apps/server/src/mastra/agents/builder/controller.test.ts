@@ -81,6 +81,7 @@ describe('createBuilder', () => {
     const factory = machines.factory
     const { controller, stop } = createBuilder({
       sendTestApp,
+      testAppLabelOf: async () => undefined,
       machine: (ctx) => {
         const machine = factory(ctx)
         t.mock.method(stoppable(machine.sandbox), 'stop', async () => {

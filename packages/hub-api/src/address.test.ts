@@ -10,6 +10,9 @@ import {
   PreviewHost,
   previewHostOf,
   suggestedNickname,
+  TestHost,
+  testAppOf,
+  testAppOfHost,
 } from './address.ts'
 
 const NICK = CompanyNickname.parse('empresa-a')
@@ -86,6 +89,53 @@ test('Prévia: cada esquema recusa o host do outro ambiente e as formas fora da 
   assert.equal(PreviewHost.safeParse('estoque--metal-nobre').success, false)
   assert.equal(AppHost.safeParse('estoque--metal-nobre').success, true)
   assert.equal(AppHost.safeParse('estoque--metal-nobre--previa').success, true)
+})
+
+test('teste: o host é o rótulo e a marca; o nome com acento e espaço vira slug e dois apelidos não colidem', () => {
+  const acme = hostLabelOf({
+    name: 'Controle de Estoque Ação',
+    nickname: CompanyNickname.parse('acme'),
+  })
+  const beta = hostLabelOf({
+    name: 'Controle de Estoque Ação',
+    nickname: CompanyNickname.parse('beta'),
+  })
+  assert.ok(acme && beta)
+  assert.deepEqual(testAppOf(acme), {
+    worker: 'teste-controle-de-estoque-acao--acme',
+    label: 'controle-de-estoque-acao--acme--teste',
+  })
+  assert.notEqual(testAppOf(acme)?.label, testAppOf(beta)?.label)
+  assert.notEqual(testAppOf(acme)?.worker, testAppOf(beta)?.worker)
+})
+
+test('teste: todo rótulo que o Hub grava cabe com a marca em 63, e a porta lê o mesmo Worker do host', () => {
+  const nickname = CompanyNickname.parse('a'.repeat(30))
+  const label = hostLabelOf({ name: 'x'.repeat(200), nickname })
+  assert.ok(label)
+  const app = testAppOf(label)
+  assert.ok(app)
+  assert.ok(app.label.length <= 63)
+  assert.deepEqual(testAppOfHost(`${app.label}.conexusapp.tech`, 'conexusapp.tech'), app)
+  assert.equal(testAppOf(HostLabel.parse(`${'x'.repeat(46)}--empresa-a`)), undefined)
+})
+
+test('teste: a porta só lê um host de três partes com a marca, um nível abaixo do domínio', () => {
+  for (const host of [
+    'conexusapp.tech',
+    'tarefas--acme.conexusapp.tech',
+    'tarefas--teste.conexusapp.tech',
+    'tarefas--acme--previa.conexusapp.tech',
+    'x.tarefas--acme--teste.conexusapp.tech',
+    '--acme--teste.conexusapp.tech',
+    'tarefas--acme--teste.conexusapp.tech.evil.test',
+    'tarefas--acme--teste.other.tech',
+    'a--b--c--teste.conexusapp.tech',
+  ]) {
+    assert.equal(testAppOfHost(host, 'conexusapp.tech'), undefined, host)
+  }
+  assert.equal(TestHost.safeParse('estoque--acme--previa').success, false)
+  assert.equal(AppHost.safeParse('estoque--acme--teste').success, false)
 })
 
 test('apelido: a sugestão vem do nome da empresa; os reservados são os doze da lista', () => {

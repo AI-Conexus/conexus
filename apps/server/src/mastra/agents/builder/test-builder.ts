@@ -52,6 +52,7 @@ export function build(given: HarnessModels = {}) {
     models: modelsOf(given),
     tools: { lookup: hostTool },
     sendTestApp,
+    testAppLabelOf: async () => undefined,
     plansDir: '.conexus/plans',
   })
   stops.push(built.stop)

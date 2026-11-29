@@ -1,4 +1,4 @@
-import { testAppOfHost } from '@conexus/app-contract'
+import { testAppOfHost } from '@conexus/hub-api'
 
 /** Only a Worker `teste-<app>` is reachable here, so no production version or tool can be opened from this door. */
 export default {

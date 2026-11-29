@@ -1,11 +1,12 @@
-import type { TestApp } from '@conexus/app-contract'
-import { mediaTypeOf, testAppOf } from '@conexus/app-contract'
+import { mediaTypeOf } from '@conexus/app-contract'
+import type { HostLabel, TestApp } from '@conexus/hub-api'
+import { testAppOf } from '@conexus/hub-api'
 import { RequestContext } from '@mastra/core/request-context'
 import { createTool } from '@mastra/core/tools'
 import type { WorkspaceFilesystem, WorkspaceSandbox } from '@mastra/core/workspace'
 import { z } from 'zod'
 import { APP_DIR } from '../modes/build.ts'
-import { HARNESS_APP_LABEL_KEY } from '../types.ts'
+import { appIdFrom } from '../sandboxes.ts'
 
 /** A built file by its path under `dist/`. */
 export type TestAppFile = Readonly<{ path: string; bytes: Uint8Array; mediaType: string }>
@@ -13,10 +14,14 @@ export type TestAppFile = Readonly<{ path: string; bytes: Uint8Array; mediaType:
 /** The host's door to the platform: puts the files on the app's test host and answers its link. */
 export type SendTestApp = (app: TestApp, files: readonly TestAppFile[]) => Promise<string>
 
+/** The address label the Hub stored for the Projeto an app id names, none when it names no live Projeto with an address. */
+// biome-ignore lint/plugin: the app id is the host's opaque key into its machines (C23)
+export type TestAppLabelOf = (appId: string) => Promise<HostLabel | undefined>
+
 const BUILD_TIMEOUT_MS = 5 * 60 * 1000
 const ERROR_CHARS = 4000
 
-export function publishTool(send: SendTestApp, appDir: string = APP_DIR) {
+export function publishTool(send: SendTestApp, labelOf: TestAppLabelOf, appDir: string = APP_DIR) {
   return createTool({
     id: 'publish',
     description:
@@ -25,8 +30,10 @@ export function publishTool(send: SendTestApp, appDir: string = APP_DIR) {
     outputSchema: z.object({ url: z.string() }),
     execute: async (_input, context) => {
       const requestContext = context.requestContext ?? new RequestContext()
-      const app = testAppOf(String(requestContext.get(HARNESS_APP_LABEL_KEY)))
-      if (!app) throw new Error('This app address cannot name a test app.')
+      const label = await labelOf(appIdFrom(requestContext))
+      const app = label === undefined ? undefined : testAppOf(label)
+      if (!app)
+        throw new Error('This app is no live Projeto with an address, so it has no test link.')
       const sandbox = await context.workspace?.resolveSandbox({ requestContext })
       const filesystem = await context.workspace?.resolveFilesystem({ requestContext })
       if (!sandbox || !filesystem) throw new Error('This app has no machine.')

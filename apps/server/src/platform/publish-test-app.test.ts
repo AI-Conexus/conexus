@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { HostLabel, testAppOf } from '@conexus/hub-api'
 import { testAppSender } from './publish-test-app.ts'
 import { fakeCloudflare } from './test-cloudflare.ts'
 
-const APP = { worker: 'teste-tarefas--acme', label: 'tarefas--acme--teste' }
+const LABEL = HostLabel.parse('tarefas--acme')
+const APP = testAppOf(LABEL)
+if (!APP) throw new Error('the label has no test app')
 const FILES = [{ path: 'app.js', bytes: new Uint8Array([1]), mediaType: 'text/javascript' }]
 
 test('uploads the built files under assets/ as the Worker teste-<app> and answers the host link', async () => {

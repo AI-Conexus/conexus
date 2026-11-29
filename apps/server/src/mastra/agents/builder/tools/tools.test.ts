@@ -9,6 +9,10 @@ async function sendTestApp() {
   return 'https://x-teste.example.test/'
 }
 
+async function labelOf() {
+  return undefined
+}
+
 function fakeTool(id: string) {
   return createTool({ id, description: id, inputSchema: z.object({}), execute: async () => ({}) })
 }
@@ -20,6 +24,7 @@ describe('builderTools', () => {
     const tools = await builderTools(
       { lookup },
       sendTestApp,
+      labelOf,
     )({ requestContext: new RequestContext() })
 
     assert.equal(tools.lookup, lookup)
@@ -32,10 +37,14 @@ describe('builderTools', () => {
     requestContext.set('company', 'acme')
     const seen: unknown[] = []
 
-    const tools = await builderTools(({ requestContext: received }) => {
-      seen.push(received.get('company'))
-      return { lookup: fakeTool('lookup') }
-    }, sendTestApp)({ requestContext })
+    const tools = await builderTools(
+      ({ requestContext: received }) => {
+        seen.push(received.get('company'))
+        return { lookup: fakeTool('lookup') }
+      },
+      sendTestApp,
+      labelOf,
+    )({ requestContext })
 
     assert.deepEqual(seen, ['acme'])
     assert.ok(Object.keys(tools).includes('lookup'))
@@ -45,6 +54,7 @@ describe('builderTools', () => {
     const tools = await builderTools(
       undefined,
       sendTestApp,
+      labelOf,
     )({ requestContext: new RequestContext() })
 
     assert.ok(Object.keys(tools).includes('submit_plan'))
@@ -56,6 +66,7 @@ describe('builderTools', () => {
         builderTools(
           { [name]: fakeTool(name) },
           sendTestApp,
+          labelOf,
         )({
           requestContext: new RequestContext(),
         }),
