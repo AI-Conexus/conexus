@@ -173,7 +173,7 @@ changes, reread the line it names.
   canceled by `projects/app-invitations.ts`; the library's `auth.invitation` row keeps only the
   company's invitation. A company invitation closes the address's open app invitations through
   `ProjectApps.cancelOpenAppInvitations`, and a person leaving the company closes the ones they sent
-  (`cancelSentBy`). The link is `/app-invitations/{id}`; the first password goes through
+  (`cancelSentBy`). The link is `/invitations/{id}`, served by identity's routes, which pass an app invitation to Projects; the first password goes through
   `createPersonWithPassword` in `identity/person-with-password.ts`.
 - **Why.** Step 18, the founder's `I1` (2026-10-28): a person given an app is not a member (`E1`,
   `C`), may hold one invitation per app at once, and a company invitation replaces them. The row
