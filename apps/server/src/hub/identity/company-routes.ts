@@ -34,8 +34,8 @@ import { writeMemberProfile } from './member-profile.ts'
 import type { PersonConversationRelease } from './memberships.ts'
 import { changeMemberRoleCommand, readMembers, removeMemberCommand } from './memberships.ts'
 import { chooseNickname } from './nickname.ts'
+import type { Permits } from './permits.ts'
 import type { ProjectApps } from './project-apps.ts'
-import type { RoleSet } from './roles.ts'
 
 type Deps = {
   auth: Auth
@@ -45,12 +45,12 @@ type Deps = {
   sendMail: SendMail
   releaseConversations: PersonConversationRelease
   apps: ProjectApps
-  roles: RoleSet
+  permits: Permits
 }
 
 function registerReads(app: FastifyInstance, deps: Deps): void {
-  const { database } = deps
-  const mayUse = createMayUse(deps.auth, database, deps.roles)
+  const { database, permits } = deps
+  const mayUse = createMayUse(database, permits)
   serve(app, listCompanies, async ({ person, query }) =>
     answer(await readMemberships(database, person.id, query.page)),
   )
@@ -60,6 +60,7 @@ function registerReads(app: FastifyInstance, deps: Deps): void {
     return answer(
       await readCompany(
         database,
+        permits,
         { personId: person.id, ...params, appsDomain },
         mayUse.mayPublishUnattended,
       ),
@@ -67,7 +68,7 @@ function registerReads(app: FastifyInstance, deps: Deps): void {
   })
 
   serve(app, listMembers, async ({ person, params, query }) =>
-    answer(await readMembers(database, { personId: person.id, ...params }, query.page)),
+    answer(await readMembers(database, permits, { personId: person.id, ...params }, query.page)),
   )
 
   // The Central's: a member lists the company's invitations through the library (U4).
@@ -114,7 +115,12 @@ function registerWrites(app: FastifyInstance, deps: Deps): void {
 
   serve(app, setCompanyNickname, async ({ person, params, body, log }) => {
     const { appsDomain } = deps.config
-    const made = await chooseNickname(deps.database, { person, ...params, ...body, appsDomain })
+    const made = await chooseNickname(deps.database, deps.permits, {
+      person,
+      ...params,
+      ...body,
+      appsDomain,
+    })
     if (made.chosen) log.info({ companyId: params.companyId }, 'COMPANY_NICKNAME_CHOSEN')
     return answer({ company: made.company })
   })
@@ -198,7 +204,11 @@ function registerMemberships(app: FastifyInstance, deps: Deps): void {
     return answer({ member: changed })
   })
   serve(app, setMemberProfile, async ({ person, params, body, log }) => {
-    const written = await writeMemberProfile(deps.database, { person, ...params, ...body })
+    const written = await writeMemberProfile(deps.database, deps.permits, {
+      person,
+      ...params,
+      ...body,
+    })
     log.info({ ...params, by: person.id }, 'MEMBER_PROFILE_SET')
     return answer({ member: written })
   })

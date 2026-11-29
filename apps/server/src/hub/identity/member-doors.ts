@@ -4,7 +4,7 @@ import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'
 import { memberScope } from '../../platform/database.ts'
 import type { MemberAction, MemberProof, MemberReadAction } from './admission.ts'
 import { admit } from './admission.ts'
-import type { LibraryCommand } from './auth.ts'
+import type { Permits } from './permits.ts'
 import { company } from './tables.ts'
 
 /**
@@ -31,14 +31,13 @@ export type DoorOrder = Readonly<{ lockCompany?: true }>
 
 /**
  * The one door of a member's work on their company: the admission and the work in one transaction,
- * in the member's scope, so the role that decided is held until the work commits (security S7, S8).
- * A read admits only an action that holds no row, which a read-only transaction cannot hold; the
- * library's command is the transaction the library's own adapter joins.
+ * in the member's scope, so the rows that decided are held until the work commits (security S7,
+ * S8). A read admits only an action that holds no row, which a read-only transaction cannot hold.
  */
-export function memberDoors(database: Database, libraryCommand: LibraryCommand) {
+export function memberDoors(database: Database, permits: Permits) {
   async function admitted(tx: CommandTx, who: Member, action: MemberAction, order?: DoorOrder) {
     if (order?.lockCompany === true) await lockCompany(tx, who.companyId)
-    return admit({ tx, ...who, action })
+    return admit({ tx, permits, ...who, action })
   }
   return Object.freeze({
     commandAs<T>(
@@ -51,23 +50,13 @@ export function memberDoors(database: Database, libraryCommand: LibraryCommand) 
         work(tx, await admitted(tx, who, action, order)),
       )
     },
-    libraryCommandAs<T>(
-      who: Member,
-      action: MemberAction,
-      work: (tx: CommandTx, proof: MemberProof) => Promise<T>,
-      order?: DoorOrder,
-    ): Promise<T> {
-      return libraryCommand(memberScope(who), async (tx) =>
-        work(tx, await admitted(tx, who, action, order)),
-      )
-    },
     readAs<T>(
       who: Member,
       action: MemberReadAction,
       work: (tx: ReadTx, proof: MemberProof) => Promise<T>,
     ): Promise<T> {
       return database.read(memberScope(who), async (tx) =>
-        work(tx, await admit({ tx, ...who, action })),
+        work(tx, await admit({ tx, permits, ...who, action })),
       )
     },
   })

@@ -11,7 +11,7 @@ import { getOrgAdapter } from 'better-auth/plugins/organization'
 import { z } from 'zod'
 import { CLIENT_ADDRESS_HEADER } from '../../platform/access.ts'
 import type { Config } from '../../platform/config.ts'
-import type { CommandTx, Database, Scope } from '../../platform/database.ts'
+import type { CommandTx, Database, ReadTx, Scope } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { Failure, logFailure } from '../../platform/failure.ts'
 import type { SendMail } from '../../platform/mail.ts'
@@ -120,54 +120,23 @@ function adapterFor(db: Parameters<typeof drizzleAdapter>[0]) {
   })
 }
 
-/**
- * Each call of the library's adapter goes to the transaction open on this request, as its internal
- * adapter's do: the plugin's resend writes through the plain adapter (`crud-invites.mjs:139-149`),
- * which would leave the scope's transaction for the Hub's login.
- */
-function joiningTransaction(adapter: ReturnType<typeof adapterFor>): ReturnType<typeof adapterFor> {
-  return (options) => {
-    const base = adapter(options)
-    const joining = new Proxy(base, {
-      get(target, key) {
-        const value = Reflect.get(target, key)
-        if (typeof value !== 'function') return value
-        return async (...args: unknown[]) => {
-          // Outside a transaction the library stores this adapter itself as the current one.
-          const found = await libraryContext.getCurrentAdapter(target)
-          const current = found === joining ? target : found
-          return Reflect.apply(Reflect.get(current, key), current, args)
-        }
-      },
-    })
-    return joining
-  }
-}
-
 export type LibraryCommand = <T>(scope: Scope, work: (tx: CommandTx) => Promise<T>) => Promise<T>
 
+/** The library's own adapter over a transaction of ours, so what it reads and writes is in that transaction. */
+export function adapterOver(auth: Auth, tx: ReadTx) {
+  return adapterFor(tx)(auth.options)
+}
+
 /**
- * One command the library joins, in the scope the caller entered: it runs on our transaction as its
- * own, so the plugin's accept, which opens a transaction of its own, writes there too instead of on
- * another connection (D22), and every query of its adapter meets the same row policies.
+ * A command the library joins as its transaction (`runWithTransaction`), in the scope the caller
+ * entered: the plugin's adapter, which the Central writes through, writes there too instead of on
+ * another connection (D22).
  */
 export function libraryCommandOn(auth: Auth, database: Database): LibraryCommand {
   return (scope, work) =>
-    database.libraryCommand(
-      relations,
+    database.command(
       scope,
-      async (tx) =>
-        await libraryContext.runWithTransaction(adapterFor(tx)(auth.options), () => work(tx)),
-    )
-}
-
-/** The first administrator's command, which no person can scope yet. */
-export function libraryInstallationOn(auth: Auth, database: Database) {
-  return <T>(work: (tx: CommandTx) => Promise<T>) =>
-    database.libraryInstallation(
-      relations,
-      async (tx) =>
-        await libraryContext.runWithTransaction(adapterFor(tx)(auth.options), () => work(tx)),
+      async (tx) => await libraryContext.runWithTransaction(adapterOver(auth, tx), () => work(tx)),
     )
 }
 
@@ -245,7 +214,7 @@ export function createAuth(deps: {
     basePath: BASE_PATH,
     baseURL: deps.config.publicOrigin,
     secret: deps.config.sessionSecret.reveal(),
-    database: joiningTransaction(adapterFor(deps.database.libraryOrm(relations))),
+    database: adapterFor(deps.database.libraryOrm(relations)),
     emailAndPassword: {
       enabled: true,
       disableSignUp: true,

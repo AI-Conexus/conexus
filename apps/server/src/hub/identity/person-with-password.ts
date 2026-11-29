@@ -1,10 +1,18 @@
 import { APIError, BASE_ERROR_CODES } from '@better-auth/core/error'
 import type { Email } from '@conexus/hub-api'
 import { PASSWORD_LENGTH, Person } from '@conexus/hub-api'
+import { z } from 'zod'
 import { violatedConstraint } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { Auth } from './auth.ts'
-import { inLibrary, refusedAs } from './auth-refusals.ts'
+import { inLibrary } from './auth-refusals.ts'
+
+// The library's refusals of `createUser` this caller names, translated where the call is made.
+const REFUSED: Partial<Record<string, 'INVITATION_PASSWORD_EXISTS' | 'PASSWORD_COMPROMISED'>> = {
+  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: 'INVITATION_PASSWORD_EXISTS',
+  PASSWORD_COMPROMISED: 'PASSWORD_COMPROMISED',
+}
+const Refusal = z.object({ body: z.object({ code: z.string() }) })
 
 /**
  * Creates the person with their password and signs them in, in the library's own calls: the admin
@@ -19,14 +27,14 @@ export function createPersonWithPasswordOn(auth: Auth) {
       throw APIError.from('BAD_REQUEST', BASE_ERROR_CODES.PASSWORD_TOO_SHORT)
     }
     const created = await inLibrary(() =>
-      refusedAs(
-        () =>
-          auth.api.createUser({ body: { email, name, password, data: { emailVerified: true } } }),
-        {
-          USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: 'INVITATION_PASSWORD_EXISTS',
-          PASSWORD_COMPROMISED: 'PASSWORD_COMPROMISED',
-        },
-      ),
+      auth.api
+        .createUser({ body: { email, name, password, data: { emailVerified: true } } })
+        .catch((error: unknown) => {
+          const reason = Refusal.safeParse(error).data?.body.code ?? ''
+          const code = REFUSED[reason]
+          if (code === undefined) throw error
+          throw new Failure(code, { details: { reason }, cause: error })
+        }),
     ).catch((error: unknown) => {
       // Two at once pass the library's check; the loser meets the unique address.
       if (violatedConstraint(error) !== undefined) {

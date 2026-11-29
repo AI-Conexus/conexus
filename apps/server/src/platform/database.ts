@@ -50,12 +50,9 @@ export const DatabaseUrl = {
 }
 
 type Orm<R extends AnyRelations = EmptyRelations> = NodePgDatabase<R> & { $client: pg.Pool }
-type Transaction<R extends AnyRelations = EmptyRelations> = Parameters<
-  Parameters<Orm<R>['transaction']>[0]
->[0]
+type Transaction = Parameters<Parameters<Orm['transaction']>[0]>[0]
 export type ReadTx = Pick<Transaction, 'select' | 'selectDistinct' | 'selectDistinctOn' | 'execute'>
 export type CommandTx = Transaction
-type LibraryTx<R extends AnyRelations> = Transaction<R>
 
 /**
  * Whose rows a transaction reaches (decision 0039): its kind sets the role, and its ids the values
@@ -64,7 +61,6 @@ type LibraryTx<R extends AnyRelations> = Transaction<R>
  */
 export type Scope =
   | { kind: 'COMPANY'; companyId: CompanyId; personId: PersonId | null }
-  | { kind: 'PERSON'; personId: PersonId }
   | { kind: 'INVITATION'; invitationId: InvitationId; personId: PersonId | null }
   | { kind: 'OPERATOR'; personId: PersonId; companyId: CompanyId | null }
 
@@ -88,7 +84,6 @@ export type Writer = <T>(work: (tx: CommandTx) => Promise<T>) => Promise<T>
 // Constants of the program, so the role is never a value from outside (data D20).
 export const SCOPE_ROLES = {
   COMPANY: 'hub_company',
-  PERSON: 'hub_person',
   INVITATION: 'hub_invitation',
   OPERATOR: 'hub_operator',
 } as const satisfies Record<Scope['kind'], string>
@@ -119,26 +114,10 @@ export type Database = Readonly<{
    * library's, so its joins run as one query each.
    */
   libraryOrm<R extends AnyRelations>(relations: R): Orm<R>
-  /** A command whose transaction carries the library's relations, for its adapter to join on. */
-  libraryCommand<R extends AnyRelations, T>(
-    relations: R,
-    scope: Scope,
-    work: (tx: LibraryTx<R>) => Promise<T>,
-  ): Promise<T>
-  /**
-   * The person's own scope inside a company command, and back, for the invitation pace, which counts
-   * what the person sent in every company.
-   */
-  asPerson<T>(tx: CommandTx, work: (tx: CommandTx) => Promise<T>): Promise<T>
   /** The installation's own rows, in the Hub's login: its starts, and the checks of the boot. */
   installation<T>(work: (tx: CommandTx) => Promise<T>): Promise<T>
   /** The installation's own rows, read only: the status page's starts. */
   installationRead<T>(work: (tx: ReadTx) => Promise<T>): Promise<T>
-  /** The installation's first administrator, before any person exists to scope a command. */
-  libraryInstallation<R extends AnyRelations, T>(
-    relations: R,
-    work: (tx: LibraryTx<R>) => Promise<T>,
-  ): Promise<T>
   close(): Promise<void>
 }>
 
@@ -216,7 +195,6 @@ export async function transactionLock(tx: CommandTx, key: string): Promise<void>
   await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${key}, 0))`)
 }
 
-const NO_RELATIONS: EmptyRelations = {}
 const READ = { isolationLevel: 'repeatable read', accessMode: 'read only' } as const
 const WRITE = { isolationLevel: 'read committed', accessMode: 'read write' } as const
 
@@ -233,32 +211,6 @@ async function enter(tx: CommandTx, scope: Scope): Promise<void> {
     // Nothing runs outside its scope: a transaction that cannot enter it ends here.
     throw new Failure('DATABASE_UNAVAILABLE', { cause: error })
   }
-}
-
-/**
- * Runs `work` as the person of the company scope `tx` entered, then enters that scope again. After a
- * database error the transaction is aborted, re-entry fails, and the first failure is the one that
- * tells why; otherwise a caller that goes on is back in the company's scope.
- */
-async function asPersonIn<T>(
-  scope: Scope | undefined,
-  tx: CommandTx,
-  work: (tx: CommandTx) => Promise<T>,
-): Promise<T> {
-  if (scope?.kind !== 'COMPANY' || scope.personId === null) {
-    throw new Failure('INTERNAL_UNEXPECTED', { details: { reason: 'asPerson outside COMPANY' } })
-  }
-  await enter(tx, { kind: 'PERSON', personId: scope.personId })
-  let result: T
-  try {
-    result = await work(tx)
-  } catch (error) {
-    // biome-ignore lint/plugin: the work's own error is rethrown next; a failed restore must not replace it (C53)
-    await enter(tx, scope).catch(() => undefined)
-    throw error
-  }
-  await enter(tx, scope)
-  return result
 }
 
 export function openDatabase(deps: {
@@ -289,18 +241,15 @@ export function openDatabase(deps: {
     deadlines.delete(client)
   })
   let closing: Promise<void> | undefined
-  // The scope each open transaction entered, for asPerson to come back to.
-  const scopes = new WeakMap<CommandTx, Scope>()
 
   /**
    * The connection is lost where it is lost: the pool cannot connect, or the client emits `error`,
    * which pg does for a dropped socket before it rejects the query, a stalled one included; the
    * client never returns to the pool.
    */
-  async function inTransaction<R extends AnyRelations, T>(
-    relations: R,
+  async function inTransaction<T>(
     scope: Scope | undefined,
-    work: (tx: LibraryTx<R>) => Promise<T>,
+    work: (tx: CommandTx) => Promise<T>,
     config: typeof READ | typeof WRITE,
   ): Promise<T> {
     let client: pg.PoolClient
@@ -316,10 +265,8 @@ export function openDatabase(deps: {
     }
     client.on('error', onError)
     try {
-      return await drizzle({ client, relations }).transaction(async (tx) => {
-        if (scope === undefined) return work(tx)
-        await enter(tx, scope)
-        scopes.set(tx, scope)
+      return await drizzle({ client }).transaction(async (tx) => {
+        if (scope !== undefined) await enter(tx, scope)
         return work(tx)
       }, config)
     } catch (error) {
@@ -334,14 +281,11 @@ export function openDatabase(deps: {
   }
 
   return Object.freeze({
-    read: (scope, work) => inTransaction(NO_RELATIONS, scope, work, READ),
-    command: (scope, work) => inTransaction(NO_RELATIONS, scope, work, WRITE),
+    read: (scope, work) => inTransaction(scope, work, READ),
+    command: (scope, work) => inTransaction(scope, work, WRITE),
     libraryOrm: (relations) => drizzle({ client: pool, relations }),
-    libraryCommand: (relations, scope, work) => inTransaction(relations, scope, work, WRITE),
-    asPerson: (tx, work) => asPersonIn(scopes.get(tx), tx, work),
-    installation: (work) => inTransaction(NO_RELATIONS, undefined, work, WRITE),
-    installationRead: (work) => inTransaction(NO_RELATIONS, undefined, work, READ),
-    libraryInstallation: (relations, work) => inTransaction(relations, undefined, work, WRITE),
+    installation: (work) => inTransaction(undefined, work, WRITE),
+    installationRead: (work) => inTransaction(undefined, work, READ),
     close: () => {
       closing ??= pool.end()
       return closing

@@ -89,12 +89,8 @@ export function labelOf(typed: string): string {
  * Refuses the admitted role an account of this owner: every member may manage their own, an owner
  * or an administrator the company's; anyone else gets the same not-found (security S10).
  */
-export function refuseUnlessMay(
-  deps: Pick<Deps, 'identity'>,
-  role: MemberProof['role'],
-  owner: Owner,
-) {
-  if (!deps.identity.allows(role, actionFor(owner)))
+export function refuseUnlessMay(admitted: MemberProof, owner: Owner) {
+  if (!admitted.may(actionFor(owner)))
     throw new Failure('NOT_FOUND', { details: { reason: 'FORBIDDEN' } })
 }
 
@@ -353,14 +349,13 @@ export async function credentialOf(
  * The caller opened the transaction with `manageOwnModelAccounts`, which holds the membership.
  */
 export async function heldFor(
-  deps: Deps,
   tx: CommandTx,
-  proof: Pick<MemberProof, 'role'>,
+  proof: MemberProof,
   viewer: Viewer,
   id: ModelAccountId,
 ) {
   const row = await lockedRow(tx, viewer, id)
   if (row === undefined) return undefined
-  refuseUnlessMay(deps, proof.role, ownerOf(row))
+  refuseUnlessMay(proof, ownerOf(row))
   return row
 }

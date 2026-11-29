@@ -212,6 +212,19 @@ for (const [name, door, statement] of REFUSED) {
   })
 }
 
+test('o escopo da pessoa saiu com as políticas da biblioteca: set role hub_person falha, o papel não existe', async (t) => {
+  const { database, asOwner } = await createTestDatabase(t)
+  await assert.rejects(
+    database.installation((tx) => tx.execute(sql`set local role hub_person`)),
+    (error: unknown) => {
+      assert.ok(error instanceof Error && error.cause instanceof Error && 'code' in error.cause)
+      assert.equal(error.cause.code, '22023')
+      return true
+    },
+  )
+  assert.deepEqual(await asOwner(`select 1 from pg_roles where rolname = 'hub_person'`), [])
+})
+
 test('o login do Hub tem os verbos da lista de e-mails de aviso', async (t) => {
   const { database } = await createTestDatabase(t)
   const statements = [

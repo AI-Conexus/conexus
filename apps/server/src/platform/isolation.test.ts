@@ -259,12 +259,15 @@ test('conexão reciclada: A, B e sem contexto, com commit, rollback e savepoint,
   // A membership belongs to the whole server, so it is taken and given back inside the lock.
   let ran = false
   await withRoleLock(async () => {
-    await asOwner('revoke hub_person from hub_runtime')
+    await asOwner('revoke hub_invitation from hub_runtime')
     try {
       await assert.rejects(
-        database.read({ kind: 'PERSON', personId: ANA }, async () => {
-          ran = true
-        }),
+        database.read(
+          { kind: 'INVITATION', invitationId: INVITATION_B, personId: ANA },
+          async () => {
+            ran = true
+          },
+        ),
         (error: unknown) => {
           assert.ok(error instanceof Error && 'code' in error)
           assert.equal(error.code, 'DATABASE_UNAVAILABLE')
@@ -272,7 +275,7 @@ test('conexão reciclada: A, B e sem contexto, com commit, rollback e savepoint,
         },
       )
     } finally {
-      await asOwner('grant hub_person to hub_runtime with inherit false, set true')
+      await asOwner('grant hub_invitation to hub_runtime with inherit false, set true')
     }
   })
   assert.equal(ran, false, 'nothing runs outside its scope')

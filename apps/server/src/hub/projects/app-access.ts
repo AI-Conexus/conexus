@@ -171,7 +171,7 @@ export function readProjectAccess(deps: AccessDeps, input: OfProject & { person:
       members,
       people: await rowsOf(deps, tx, { rows: granted, roles }),
       invitations: await openAppInvitations(tx, input),
-      mayManage: deps.identity.allows(admitted.role, 'manageAppAccess'),
+      mayManage: admitted.may('manageAppAccess'),
     }
   })
 }
@@ -227,7 +227,7 @@ export async function revokeAccess(
 ): Promise<ProjectId[]> {
   const { companyId, personId, projectId } = input
   const email = await deps.database.installationRead((tx) => deps.identity.addressOf(tx, personId))
-  const taken = await deps.identity.libraryCommandAs(
+  const taken = await deps.identity.commandAs(
     whoOf(input),
     'manageAppAccess',
     async (tx) => {
@@ -303,7 +303,7 @@ export function readCompanyAccess(
         ]
       }),
       next: listed.next,
-      mayManage: deps.identity.allows(admitted.role, 'manageAppAccess'),
+      mayManage: admitted.may('manageAppAccess'),
     }
   })
 }

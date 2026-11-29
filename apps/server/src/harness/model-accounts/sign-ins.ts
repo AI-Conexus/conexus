@@ -6,7 +6,6 @@ import type {
   PasteKind,
   PersonId,
   ProviderId,
-  Role,
   SignInKind,
 } from '@conexus/hub-api'
 import { isDeviceKind, SignInId } from '@conexus/hub-api'
@@ -16,6 +15,7 @@ import { memberScope } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { Credential } from '../../platform/seal.ts'
 import { open, seal } from '../../platform/seal.ts'
+import type { MemberProof } from '../../hub/identity/public.ts'
 import type { Deps, Viewer } from './accounts.ts'
 import {
   accountView,
@@ -84,14 +84,8 @@ export function sealContext(signIn: SignIn, provider: ProviderId) {
 }
 
 /** The admitted role may link an account of this owner, and the operators keep the kind open. */
-export async function checkOpen(
-  deps: Deps,
-  tx: ReadTx,
-  admitted: { role: Role; companyId: CompanyId },
-  owner: Owner,
-  kind: SignInKind,
-) {
-  refuseUnlessMay(deps, admitted.role, owner)
+export async function checkOpen(tx: ReadTx, admitted: MemberProof, owner: Owner, kind: SignInKind) {
+  refuseUnlessMay(admitted, owner)
   await refuseIfOff(tx, admitted.companyId, kind)
 }
 
@@ -222,7 +216,7 @@ function take(deps: Deps, input: Viewer & { signInId: SignInId }) {
       })
     if (taken === undefined || !taken.live || taken.kind === 'api_key') return undefined
     if (isDeviceKind(taken.kind)) throw new Failure('MODEL_ACCOUNT_SIGN_IN_WRONG_ENTRY')
-    await checkOpen(deps, tx, admitted, taken.owner, taken.kind)
+    await checkOpen(tx, admitted, taken.owner, taken.kind)
     return { ...taken, kind: taken.kind }
   })
 }

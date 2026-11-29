@@ -60,7 +60,8 @@ const BUILD = {
  * 2026-11-21, D1 (a)), and opens and closes the domains of the company's internet list; a developer
  * opens a domain for a conversation only, and only the owner turns the whole internet on or off
  * (the network step). Only the owner chooses the company's nickname (step 8, N1).
- * `allows` in admission reads these, so who may do what lives here alone (code C26).
+ * The library's `hasPermission` reads these joined with the company's stored roles, for the Hub's
+ * admission and the plugin's routes alike, so who may do what lives here alone (code C26).
  */
 export function rolesFor(kit: RoleKit) {
   const allOperations: Record<string, string[]> = Object.fromEntries(
@@ -133,6 +134,5 @@ export function rolesFor(kit: RoleKit) {
 
 export type RoleSet = ReturnType<typeof rolesFor>
 
-/** The roles with no connector: `allows` reads only actions that name none (code C26). */
+/** The roles with no connector, for the readers that ask only actions that name none (code C26). */
 export const NO_KIT_ROLES = rolesFor([])
-export const COMPANY_ROLES = NO_KIT_ROLES.roles

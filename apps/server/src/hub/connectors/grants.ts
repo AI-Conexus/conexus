@@ -182,7 +182,7 @@ export function grant(deps: Deps, input: OfGrant): Promise<Grant> {
 /** Whether the person may release connections to a Projeto (`manageConnections`), asked before any grant (step 24.3.2). */
 export function mayGrant(deps: Deps, viewer: Viewer): Promise<boolean> {
   return deps.identity.readAs(whoOf(viewer), 'readConnections', async (_tx, member) =>
-    deps.identity.allows(member.role, 'manageConnections'),
+    member.may('manageConnections'),
   )
 }
 

@@ -8,6 +8,7 @@ import { Failure } from '../../platform/failure.ts'
 import { admit } from './admission.ts'
 import { companyDetailOf } from './companies.ts'
 import { lockCompany } from './member-doors.ts'
+import type { Permits } from './permits.ts'
 import { company } from './tables.ts'
 
 const TAKEN = 'company_nickname_key'
@@ -31,6 +32,7 @@ export async function companyNicknameOf(
  */
 export function chooseNickname(
   database: Database,
+  permits: Permits,
   input: {
     person: Person
     companyId: CompanyId
@@ -43,6 +45,7 @@ export function chooseNickname(
     await lockCompany(tx, input.companyId)
     await admit({
       tx,
+      permits,
       personId: input.person.id,
       companyId: input.companyId,
       action: 'chooseNickname',

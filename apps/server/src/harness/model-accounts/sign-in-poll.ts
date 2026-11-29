@@ -17,7 +17,7 @@ import { checkOpen, linkAccount, sealContext } from './sign-ins.ts'
 import { modelAccount, modelAccountSignIn } from './tables.ts'
 
 type Poll = { status: 'waiting'; retryMs: number } | { status: 'linked'; account: ModelAccount }
-type Admitted = Parameters<typeof checkOpen>[2]
+type Admitted = Parameters<typeof checkOpen>[1]
 type Held = { kind: DeviceKind; owner: Owner; label: string; sealed: Buffer; keyId: string }
 
 /** The pause a sign-in another ask holds waits before it is asked again. */
@@ -32,12 +32,7 @@ function ofSignIn(input: Viewer & { signInId: SignInId }) {
 }
 
 /** Reserves the sign-in for this ask: `poll_at` moves to the end of its window, so a second ask finds it held. */
-async function hold(
-  deps: Deps,
-  tx: CommandTx,
-  admitted: Admitted,
-  input: Viewer & { signInId: SignInId },
-) {
+async function hold(tx: CommandTx, admitted: Admitted, input: Viewer & { signInId: SignInId }) {
   const [held] = await tx
     .update(modelAccountSignIn)
     .set({ pollAt: modelAccountSignIn.expiresAt })
@@ -59,13 +54,12 @@ async function hold(
   if (held === undefined) return undefined
   const kind = SignInKindSchema.parse(held.kind)
   if (!isDeviceKind(kind)) throw new Failure('INTERNAL_UNEXPECTED')
-  await checkOpen(deps, tx, admitted, held.owner, kind)
+  await checkOpen(tx, admitted, held.owner, kind)
   return { ...held, kind }
 }
 
 /** A live sign-in another ask holds, or one not yet due, answers `waiting` with what is left. */
 async function waitingOn(
-  deps: Deps,
   tx: CommandTx,
   admitted: Admitted,
   input: Viewer & { signInId: SignInId },
@@ -85,7 +79,7 @@ async function waitingOn(
   const kind = SignInKindSchema.parse(entry.kind)
   if (!isDeviceKind(kind)) throw new Failure('MODEL_ACCOUNT_SIGN_IN_WRONG_ENTRY')
   if (!entry.live) throw new Failure('MODEL_ACCOUNT_SIGN_IN_EXPIRED')
-  await checkOpen(deps, tx, admitted, entry.owner, kind)
+  await checkOpen(tx, admitted, entry.owner, kind)
   const held = entry.pollAt.getTime() >= entry.expiresAt.getTime()
   return { status: 'waiting', retryMs: held ? HELD_RETRY_MS : Math.max(entry.waitMs, 1) } as const
 }
@@ -119,10 +113,10 @@ function reserve(
   input: Viewer & { signInId: SignInId },
 ): Promise<{ held: Held } | { answer: Poll }> {
   return deps.identity.commandAs(whoOf(input), 'manageOwnModelAccounts', async (tx, admitted) => {
-    const held = await hold(deps, tx, admitted, input)
+    const held = await hold(tx, admitted, input)
     if (held !== undefined) return { held }
     return {
-      answer: (await waitingOn(deps, tx, admitted, input)) ?? (await linkedBy(tx, input)),
+      answer: (await waitingOn(tx, admitted, input)) ?? (await linkedBy(tx, input)),
     }
   })
 }

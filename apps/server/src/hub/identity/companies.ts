@@ -6,7 +6,8 @@ import type { AppsDomain } from '../../platform/config.ts'
 import type { Database, ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { after, pageKey, pageOf } from '../../platform/pages.ts'
-import { admit, allows, mayInviteAs, mayOperate } from './admission.ts'
+import { admit, mayInviteAs, mayOperate } from './admission.ts'
+import type { Permits } from './permits.ts'
 import { company, member, user } from './tables.ts'
 
 const PersonRole = z.object({ role: z.string().nullable() })
@@ -17,8 +18,12 @@ const PersonRole = z.object({ role: z.string().nullable() })
  */
 const opens = or(eq(member.role, 'owner'), isNotNull(company.nickname))
 
+/**
+ * The person's companies. The library's tables carry no row policy, so the read needs no scope: the
+ * filter by the person is the guard (card auth-do-zero, U6).
+ */
 export function readMemberships(database: Database, personId: PersonId, page: string | undefined) {
-  return database.read({ kind: 'PERSON', personId }, async (tx) => {
+  return database.installationRead(async (tx) => {
     const key = pageKey(page, CompanyId)
     const rows = await tx
       .select({ id: company.id, name: company.name, role: member.role })
@@ -75,18 +80,19 @@ export async function companyDetailOf(
 
 /**
  * The company, the caller's role in it, the roles the caller may invite with and what the role may
- * do. `may` is read from `allows`, the table the routes admit by (code C26), except the action
- * that publishes a write that runs without asking: a role's stored row adds it, so the library
- * answers it, as it does when the publication checks (step 24.5).
+ * do. `may` is what the admission read, the answers the routes admit by (code C26); the action
+ * that publishes a write that runs without asking is no route's, and the library answers it as it
+ * does when the publication checks (step 24.5).
  */
 export async function readCompany(
   database: Database,
+  permits: Permits,
   input: { personId: PersonId; companyId: CompanyId; appsDomain: AppsDomain },
   mayPublishUnattended: (companyId: CompanyId, role: Role) => Promise<boolean>,
 ) {
   const { appsDomain, ...scope } = input
   const read = await database.read({ kind: 'COMPANY', ...scope }, async (tx) => {
-    const admitted = await admit({ tx, ...scope, action: 'readCompany' })
+    const admitted = await admit({ tx, permits, ...scope, action: 'readCompany' })
     const detail = await companyDetailOf(tx, { companyId: admitted.companyId, appsDomain })
     if (detail.nickname === null && admitted.role !== 'owner') {
       throw new Failure('NOT_FOUND', { details: { reason: 'NO_NICKNAME' } })
@@ -96,17 +102,17 @@ export async function readCompany(
       role: admitted.role,
       mayInviteAs: await mayInviteAs(tx, admitted),
       may: {
-        manageAgents: allows(admitted.role, 'manageAgents'),
-        manageAutomations: allows(admitted.role, 'manageAutomations'),
-        manageCopies: allows(admitted.role, 'manageCopies'),
-        manageNetwork: allows(admitted.role, 'manageNetwork'),
-        openAllNetwork: allows(admitted.role, 'openAllNetwork'),
-        openConversationNetwork: allows(admitted.role, 'openConversationNetwork'),
-        proposeTreatment: allows(admitted.role, 'proposeTreatment'),
-        approveTreatment: allows(admitted.role, 'approveTreatment'),
-        manageRoles: allows(admitted.role, 'manageRoles'),
-        readDataReads: allows(admitted.role, 'readDataReads'),
-        viewAppData: allows(admitted.role, 'viewAppData'),
+        manageAgents: admitted.may('manageAgents'),
+        manageAutomations: admitted.may('manageAutomations'),
+        manageCopies: admitted.may('manageCopies'),
+        manageNetwork: admitted.may('manageNetwork'),
+        openAllNetwork: admitted.may('openAllNetwork'),
+        openConversationNetwork: admitted.may('openConversationNetwork'),
+        proposeTreatment: admitted.may('proposeTreatment'),
+        approveTreatment: admitted.may('approveTreatment'),
+        manageRoles: admitted.may('manageRoles'),
+        readDataReads: admitted.may('readDataReads'),
+        viewAppData: admitted.may('viewAppData'),
       },
     }
   })

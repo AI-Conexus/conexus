@@ -6,13 +6,9 @@ import type {
   PersonId,
   Role,
 } from '@conexus/hub-api'
-import { hasPermission } from 'better-auth/plugins'
 import type { Database, ReadTx } from '../../platform/database.ts'
 import { roleOf } from './admission.ts'
-import type { Auth, LibraryCommand } from './auth.ts'
-import { libraryCommandOn } from './auth.ts'
-import { organizationWith } from './organization.ts'
-import type { RoleSet } from './roles.ts'
+import type { Asked, Permits } from './permits.ts'
 
 /** What a published version declares it reads and writes, each on one connection. */
 export type Declared = readonly Readonly<{ connectionId: ConnectionId; operation: OperationId }>[]
@@ -73,50 +69,24 @@ function declares(declared: Declared, target: Target): boolean {
 
 /**
  * Whether the speaker may use the operation, read now: the library's own `hasPermission` (not its
- * route, which needs a session) over the company's stored roles, with no cache of ours and the
- * library's memory cache off for each call's first target, so a role changed answers differently on
- * the next call. The library
- * reads in a short transaction of its own, never the caller's.
+ * route, which needs a session) over the company's stored roles, with no cache of ours, so a role
+ * changed answers differently on the next call. The roles are read in a short transaction of their
+ * own, never the caller's.
  */
-export function createMayUse(auth: Auth, database: Database, roles: RoleSet) {
-  const options = organizationWith(roles)
-  const command: LibraryCommand = libraryCommandOn(auth, database)
-
-  /** The library's `hasPermission` over the company's roles, the one call both questions make. */
-  function permitted(
-    context: Awaited<Auth['$context']>,
-    asked: Omit<Parameters<typeof hasPermission>[0], 'options'>,
-  ) {
-    return hasPermission(
-      { options, ...asked },
-      // @ts-expect-error: better-auth 1.7.28 types the context parameter with an options type no configured auth's context matches (invariant); the function reads only context.adapter and context.logger.
-      { context },
+export function createMayUse(database: Database, permits: Permits) {
+  function asked(companyId: CompanyId, role: Role, statements: readonly Asked[]) {
+    return database.read({ kind: 'COMPANY', companyId, personId: null }, (tx) =>
+      permits(tx, { companyId, role, statements }),
     )
   }
 
-  async function permittedEach(
-    companyId: CompanyId,
-    role: Role,
-    targets: readonly Target[],
-  ): Promise<boolean[]> {
-    if (targets.length === 0) return []
-    const context = await auth.$context
-    return command({ kind: 'COMPANY', companyId, personId: null }, async () => {
-      const answers: boolean[] = []
-      for (const [index, target] of targets.entries()) {
-        answers.push(
-          await permitted(context, {
-            organizationId: companyId,
-            role,
-            // The first target reads the roles and the library keeps them for the company; the rest of
-            // this call take that read, so a long list is one read, and the next call reads again.
-            useMemoryCache: index > 0,
-            permissions: { [`connector_${target.connectorId}`]: [target.operationId] },
-          }),
-        )
-      }
-      return answers
-    })
+  function permittedEach(companyId: CompanyId, role: Role, targets: readonly Target[]) {
+    if (targets.length === 0) return Promise.resolve([])
+    return asked(
+      companyId,
+      role,
+      targets.map((target) => ({ [`connector_${target.connectorId}`]: [target.operationId] })),
+    )
   }
 
   async function mayUseEach(
@@ -149,15 +119,8 @@ export function createMayUse(auth: Auth, database: Database, roles: RoleSet) {
 
   /** Whether the role publishes a write that runs without asking (step 24.5), read now as `mayUse` reads. */
   async function mayPublishUnattended(companyId: CompanyId, role: Role): Promise<boolean> {
-    const context = await auth.$context
-    return command({ kind: 'COMPANY', companyId, personId: null }, () =>
-      permitted(context, {
-        organizationId: companyId,
-        role,
-        useMemoryCache: false,
-        permissions: { agent: ['publishUnattendedWrite'] },
-      }),
-    )
+    const [answer] = await asked(companyId, role, [{ agent: ['publishUnattendedWrite'] }])
+    return answer === true
   }
   return { mayUse, mayUseEach, mayPublishUnattended }
 }

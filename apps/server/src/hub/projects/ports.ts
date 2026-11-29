@@ -1,4 +1,4 @@
-import type { CompanyId, PersonId, ProjectId, PublishRequest, Role } from '@conexus/hub-api'
+import type { CompanyId, PersonId, ProjectId, PublishRequest } from '@conexus/hub-api'
 import type { CommandTx, ReadTx, Scope } from '../../platform/database.ts'
 
 /**
@@ -43,5 +43,5 @@ export type AppSessionsEnd = (ids: { projectId: ProjectId; personId: PersonId })
 
 export type PublishRequestOf = (
   tx: ReadTx,
-  input: { companyId: CompanyId; projectId: ProjectId; personId: PersonId; role: Role },
+  input: { companyId: CompanyId; projectId: ProjectId; personId: PersonId; decides: boolean },
 ) => Promise<PublishRequest | null>

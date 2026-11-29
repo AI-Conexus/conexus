@@ -1,12 +1,12 @@
 import type { CompanyId, Email, PersonId } from '@conexus/hub-api'
-import { fixedNameOf, fixedRole, OPERATOR_INVITES_AS, Role } from '@conexus/hub-api'
+import { fixedRole, OPERATOR_INVITES_AS, Role } from '@conexus/hub-api'
 import { and, eq } from 'drizzle-orm'
 import type { ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { storedAddress } from './auth.ts'
+import type { Asked, Permits } from './permits.ts'
 import { roleNamesOf } from './role-rows.ts'
-import { COMPANY_ROLES } from './roles.ts'
-import { company, member, user } from './tables.ts'
+import { company, member, organizationRole, user } from './tables.ts'
 
 const INVITE = { invitation: ['create'] } as const
 const REMOVE = { member: ['delete'] } as const
@@ -35,19 +35,15 @@ const OPEN_CONVERSATION_NETWORK = { network: ['open'] } as const
 const OPEN_ALL_NETWORK = { network: ['openAll'] } as const
 const PROPOSE_TREATMENT = { treatment: ['propose'] } as const
 const APPROVE_TREATMENT = { treatment: ['approve'] } as const
-type ActionRule = {
-  by: 'MEMBER' | 'COMPANY' | 'OPERATOR'
-  locks: boolean
-  statement?: Parameters<(typeof COMPANY_ROLES)['member']['authorize']>[0]
-}
+type ActionRule = { by: 'MEMBER' | 'COMPANY' | 'OPERATOR'; locks: boolean; statement?: Asked }
 
 /**
  * Each action, who takes it and what it needs (security S6). A member's needs the statement the
- * plugin's role must allow, and none needs only the membership. The operator's is a fact of the
- * person, not a company role (S11). A `COMPANY` action also admits the operator on that company,
- * with or without a member, as `COMPANY_OPERATOR`: it invites only with `OPERATOR_INVITES_AS`,
- * and the rank table decides what it may do to a member. `locks` holds the row that decided until
- * the write commits (S8).
+ * library's `hasPermission` must grant the role, and none needs only the membership. The operator's
+ * is a fact of the person, not a company role (S11). A `COMPANY` action also admits the operator on
+ * that company, with or without a member, as `COMPANY_OPERATOR`: it invites only with
+ * `OPERATOR_INVITES_AS`, and the rank table decides what it may do to a member. `locks` holds the
+ * rows that decided until the write commits (S8).
  */
 const ACTIONS = {
   readCompany: { by: 'MEMBER', statement: undefined, locks: false },
@@ -150,15 +146,30 @@ export const INSTALLATION_ADMINISTRATOR = 'admin'
 
 type RoleAction = MemberAction | CompanyAction
 
-/**
- * Whether the role takes the action, read from the roles the plugin is given (auth.ts). A role of
- * the company's own holds the member's base besides its connectors, which no action here reads.
- */
-export function allows(role: Role, action: RoleAction): boolean {
+function isRoleAction(key: string): key is RoleAction {
+  return Object.hasOwn(ACTIONS, key) && Reflect.get(ACTIONS, key).by !== 'OPERATOR'
+}
+const ROLE_ACTIONS = Object.keys(ACTIONS).filter(isRoleAction)
+// The actions any member takes, and those whose statement the library is asked about.
+const FREE = ROLE_ACTIONS.filter((action) => ACTIONS[action].statement === undefined)
+const ASKED = ROLE_ACTIONS.flatMap((action) => {
   const { statement } = ACTIONS[action]
+  return statement === undefined ? [] : [{ action, statement }]
+})
+
+/** Whether the role takes the action in the company, asked of the library as the admission asks. */
+export async function roleTakes(input: {
+  tx: ReadTx
+  permits: Permits
+  companyId: CompanyId
+  role: Role
+  action: RoleAction
+}): Promise<boolean> {
+  const { statement } = ACTIONS[input.action]
   if (statement === undefined) return true
-  const held = COMPANY_ROLES[fixedNameOf(role) ?? 'member']
-  return held.authorize(statement).success
+  const { tx, companyId, role } = input
+  const [answer] = await input.permits(tx, { companyId, role, statements: [statement] })
+  return answer === true
 }
 
 /** Who acts on a member: the role of a member of the company, or the operator, who has none. */
@@ -177,7 +188,12 @@ export function rankAllows(actor: Actor, target: Role, next?: Role): boolean {
   return false
 }
 
-let sealMember: (companyId: CompanyId, personId: PersonId, role: Role) => MemberProof
+let sealMember: (
+  companyId: CompanyId,
+  personId: PersonId,
+  role: Role,
+  allowed: ReadonlySet<RoleAction>,
+) => MemberProof
 let sealCompanyOperator: (
   companyId: CompanyId,
   personId: PersonId,
@@ -192,22 +208,38 @@ export type OperatorRow = typeof user.$inferSelect
 // Each proof is nominal: its constructor is private and its private member keeps an object of the
 // same shape from passing as one, so only this file makes a proof (security S7, code C16).
 
-/** A member of the company, by the role the membership holds. */
+/**
+ * A member of the company, by the role the membership holds, with every action that role took when
+ * it was admitted: the answers of the one read that decided, so a screen's flag and the write agree.
+ */
 export class MemberProof {
   readonly kind = 'MEMBER'
   readonly companyId: CompanyId
   readonly personId: PersonId
   readonly role: Role
+  readonly #allowed: ReadonlySet<RoleAction>
   declare private readonly nominal: never
 
-  private constructor(companyId: CompanyId, personId: PersonId, role: Role) {
+  private constructor(
+    companyId: CompanyId,
+    personId: PersonId,
+    role: Role,
+    allowed: ReadonlySet<RoleAction>,
+  ) {
     this.companyId = companyId
     this.personId = personId
     this.role = role
+    this.#allowed = allowed
+  }
+
+  /** Whether the member's role takes the action, as the admission read it. */
+  may(action: RoleAction): boolean {
+    return this.#allowed.has(action)
   }
 
   static {
-    sealMember = (companyId, personId, role) => new MemberProof(companyId, personId, role)
+    sealMember = (companyId, personId, role, allowed) =>
+      new MemberProof(companyId, personId, role, allowed)
   }
 }
 
@@ -290,7 +322,7 @@ async function operatorRow(tx: ReadTx, personId: PersonId, locks: boolean) {
  * The operator on an existing company, read under the company's lock the caller holds, so an accept
  * cannot add the first owner between this read and the write (security S8).
  */
-async function admitCompanyOperator(input: CompanyInput, action: CompanyAction) {
+async function admitCompanyOperator(input: Omit<CompanyInput, 'permits'>, action: CompanyAction) {
   const operator = await operatorRow(input.tx, input.personId, ACTIONS[action].locks)
   if (operator === undefined) return undefined
   const [found] = await input.tx
@@ -306,7 +338,7 @@ async function admitCompanyOperator(input: CompanyInput, action: CompanyAction) 
   return sealCompanyOperator(input.companyId, input.personId, operator, anyone === undefined)
 }
 
-type CompanyInput = { tx: ReadTx; personId: PersonId; companyId: CompanyId }
+type CompanyInput = { tx: ReadTx; permits: Permits; personId: PersonId; companyId: CompanyId }
 
 /**
  * The role a person holds in the company now, read in the caller's transaction, shared-locked when
@@ -326,13 +358,30 @@ export async function roleOf(
   return row === undefined ? undefined : Role.parse(row.role)
 }
 
-function membershipOf(input: CompanyInput, action: RoleAction) {
+function membershipOf(input: Omit<CompanyInput, 'permits'>, action: RoleAction) {
   return roleOf(input.tx, input.companyId, input.personId, ACTIONS[action].locks)
 }
 
-function admitMember(input: CompanyInput, role: Role, action: RoleAction): MemberProof {
-  if (!allows(role, action)) throw new Failure('NOT_FOUND', { details: { reason: 'FORBIDDEN' } })
-  return sealMember(input.companyId, input.personId, role)
+/**
+ * Lock and ask: an action that locks holds the member's row, already, and the row the company stores
+ * for the role, before the library answers from it, so a role changed meanwhile waits for the write
+ * to commit, and one changed before is what the library reads (S8).
+ */
+async function admitMember(input: CompanyInput, role: Role, action: RoleAction) {
+  const { tx, companyId } = input
+  if (ACTIONS[action].locks) {
+    await tx
+      .select({ id: organizationRole.id })
+      .from(organizationRole)
+      .where(and(eq(organizationRole.organizationId, companyId), eq(organizationRole.role, role)))
+      .for('share')
+  }
+  const statements = ASKED.map((one) => one.statement)
+  const answers = await input.permits(tx, { companyId, role, statements })
+  const granted = ASKED.filter((_, at) => answers[at] === true).map((one) => one.action)
+  const allowed = new Set<RoleAction>([...FREE, ...granted])
+  if (!allowed.has(action)) throw new Failure('NOT_FOUND', { details: { reason: 'FORBIDDEN' } })
+  return sealMember(companyId, input.personId, role, allowed)
 }
 
 /**
@@ -340,7 +389,7 @@ function admitMember(input: CompanyInput, role: Role, action: RoleAction): Membe
  * any other, with the reason only in the log (security S10). The mark is read after the caller's
  * company lock, so a deletion that has marked the company is seen (S8).
  */
-async function refuseIfDeleting(input: Omit<CompanyInput, 'personId'>): Promise<void> {
+async function refuseIfDeleting(input: { tx: ReadTx; companyId: CompanyId }): Promise<void> {
   const [row] = await input.tx
     .select({ since: company.deletingSince })
     .from(company)
@@ -355,7 +404,7 @@ async function refuseIfDeleting(input: Omit<CompanyInput, 'personId'>): Promise<
 export async function admit(input: CompanyInput & { action: MemberAction }): Promise<MemberProof> {
   const role = await membershipOf(input, input.action)
   if (role === undefined) throw new Failure('NOT_FOUND', { details: { reason: 'OUTSIDER' } })
-  const admitted = admitMember(input, role, input.action)
+  const admitted = await admitMember(input, role, input.action)
   await refuseIfDeleting(input)
   return admitted
 }
@@ -397,7 +446,21 @@ export async function admitCompany(
   const admitted =
     role === undefined
       ? await admitCompanyOperator(input, input.action)
-      : admitMember(input, role, input.action)
+      : await admitMember(input, role, input.action)
+  if (admitted === undefined) throw new Failure('NOT_FOUND', { details: { reason: 'OUTSIDER' } })
+  await refuseIfDeleting(input)
+  return admitted
+}
+
+/**
+ * Admits only the operator on the company, for the Central's routes: a member is refused with
+ * `admit`'s not-found before any role is asked, as an outsider is.
+ */
+export async function admitOperatorOnCompany(
+  input: Omit<CompanyInput, 'permits'> & { action: CompanyAction },
+): Promise<CompanyOperatorProof> {
+  const role = await membershipOf(input, input.action)
+  const admitted = role === undefined ? await admitCompanyOperator(input, input.action) : undefined
   if (admitted === undefined) throw new Failure('NOT_FOUND', { details: { reason: 'OUTSIDER' } })
   await refuseIfDeleting(input)
   return admitted
@@ -421,7 +484,7 @@ export async function admitOperator(input: {
 export async function mayInviteAs(tx: ReadTx, admitted: CompanyProof): Promise<Role[]> {
   switch (admitted.kind) {
     case 'MEMBER': {
-      if (!allows(admitted.role, 'invite')) return []
+      if (!admitted.may('invite')) return []
       const all = await roleNamesOf(tx, admitted.companyId)
       return all.filter((role) => role !== CREATOR || admitted.role === CREATOR)
     }

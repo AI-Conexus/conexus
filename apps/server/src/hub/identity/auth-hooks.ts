@@ -7,7 +7,6 @@ import type { CommandTx, Database } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import type { memberHooks } from './member-hooks.ts'
 import { LEAVE_PATH } from './member-hooks.ts'
-import { relations } from './relations.ts'
 import type { roleHooks } from './role-hooks.ts'
 import { verification } from './tables.ts'
 
@@ -70,7 +69,7 @@ async function answerResetRequest(ctx: GenericEndpointContext, database: Databas
   const began = asking.get(personId)
   if (began !== undefined && Date.now() - began < ASKING_MS) return ctx.json(RESET_REQUESTED)
   asking.set(personId, Date.now())
-  const given = await database.libraryInstallation(relations, async (tx) => {
+  const given = await database.installation(async (tx) => {
     if (await givenWithinPace(tx, personId)) return true
     await forgetLinks(tx, personId)
     return false

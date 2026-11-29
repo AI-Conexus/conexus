@@ -13,13 +13,20 @@ import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { after, pageKey, pageOf } from '../../platform/pages.ts'
 import type { Actor, CompanyProof, MemberAction } from './admission.ts'
-import { actorOf, admitCompany, allows, rankAllows } from './admission.ts'
+import {
+  actorOf,
+  admitCompany,
+  admitOperatorOnCompany,
+  rankAllows,
+  roleTakes,
+} from './admission.ts'
 import type { Auth, LibraryCommand } from './auth.ts'
 import { organizationAdapter } from './auth.ts'
 import { checkRoleExists } from './company-roles.ts'
 import { cancelSentBy } from './invitation-management.ts'
 import { companyScope, LIVE } from './invitations.ts'
 import { lockCompany } from './member-doors.ts'
+import type { Permits } from './permits.ts'
 import type { ProjectApps } from './project-apps.ts'
 import { roleNamesOf } from './role-rows.ts'
 import { invitation, member, user } from './tables.ts'
@@ -75,7 +82,7 @@ async function viewerOf(tx: ReadTx, admitted: CompanyProof, personId: PersonId) 
     actor: actorOf(admitted),
     personId,
     roles: await rolesOf(tx, admitted.companyId),
-    editsOthers: admitted.kind === 'COMPANY_OPERATOR' || allows(admitted.role, 'changeRole'),
+    editsOthers: admitted.kind === 'COMPANY_OPERATOR' || admitted.may('changeRole'),
   }
 }
 
@@ -101,11 +108,12 @@ export async function memberViewed(
 
 export function readMembers(
   database: Database,
+  permits: Permits,
   input: { personId: PersonId; companyId: CompanyId },
   page: string | undefined,
 ) {
   return database.read({ kind: 'COMPANY', ...input }, async (tx) => {
-    const admitted = await admitCompany({ tx, ...input, action: 'readMembers' })
+    const admitted = await admitCompany({ tx, permits, ...input, action: 'readMembers' })
     const key = pageKey(page, Listed.shape.id)
     const rows = await tx
       .select(columns)
@@ -150,19 +158,27 @@ export async function companyMembersOf(tx: ReadTx, companyId: CompanyId) {
 /**
  * The members of the company whose role takes the action, held with `for key share` until the
  * caller commits, so a person who leaves meanwhile waits for what the caller writes for them (S8).
+ * Each role is asked of the library once, as the admission asks it.
  */
-export async function membersAllowed(
-  tx: CommandTx,
-  input: { companyId: CompanyId; action: MemberAction },
-): Promise<PersonId[]> {
-  const rows = await tx
-    .select({ personId: member.userId, role: member.role })
-    .from(member)
-    .where(eq(member.organizationId, input.companyId))
-    .for('key share')
-  return rows
-    .filter((row) => allows(Role.parse(row.role), input.action))
-    .map((row) => PersonIdSchema.parse(row.personId))
+export function membersAllowedBy(permits: Permits) {
+  return async (
+    tx: CommandTx,
+    input: { companyId: CompanyId; action: MemberAction },
+  ): Promise<PersonId[]> => {
+    const rows = await tx
+      .select({ personId: member.userId, role: member.role })
+      .from(member)
+      .where(eq(member.organizationId, input.companyId))
+      .for('key share')
+    const taking = new Set<string>()
+    for (const role of new Set(rows.map((row) => Role.parse(row.role)))) {
+      if (await roleTakes({ tx, permits, companyId: input.companyId, role, action: input.action }))
+        taking.add(role)
+    }
+    return rows
+      .filter((row) => taking.has(row.role))
+      .map((row) => PersonIdSchema.parse(row.personId))
+  }
 }
 
 /**
@@ -203,13 +219,12 @@ async function admittedTarget(
   input: OfMember & { action: 'removeMember' | 'changeRole' },
 ) {
   await lockCompany(tx, input.companyId)
-  const admitted = await admitCompany({
+  const admitted = await admitOperatorOnCompany({
     tx,
     personId: input.person.id,
     companyId: input.companyId,
     action: input.action,
   })
-  if (admitted.kind !== 'COMPANY_OPERATOR') throw refused()
   return { admitted, target: await memberRow(tx, input) }
 }
 

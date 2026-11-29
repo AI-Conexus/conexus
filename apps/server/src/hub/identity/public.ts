@@ -6,7 +6,7 @@ import type { FailureLog } from '../../platform/failure.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { SendMail } from '../../platform/mail.ts'
 import type { MemberProof, OperatorProof } from './admission.ts'
-import { admitAppUser, admitOperator, allows } from './admission.ts'
+import { admitAppUser, admitOperator } from './admission.ts'
 import { createAuth, libraryCommandOn } from './auth.ts'
 import { registerAuthRoute } from './auth-route.ts'
 import {
@@ -26,8 +26,9 @@ import { createMayUse } from './may-use.ts'
 import { lockCompany, memberDoors } from './member-doors.ts'
 import { memberProfileOf } from './member-profile.ts'
 import type { PersonConversationRelease } from './memberships.ts'
-import { companyMembersOf, holdMember, membersAllowed, peopleNamed } from './memberships.ts'
+import { companyMembersOf, holdMember, membersAllowedBy, peopleNamed } from './memberships.ts'
 import { companyNicknameOf } from './nickname.ts'
+import { permitsOn } from './permits.ts'
 import { createPersonWithPasswordOn } from './person-with-password.ts'
 import type { ProjectApps } from './project-apps.ts'
 import { companyRoleRows, roleMembers } from './role-rows.ts'
@@ -116,6 +117,7 @@ export function createIdentity(deps: {
     releaseConversations: () => releaseConversations,
   })
   const libraryCommand = libraryCommandOn(auth, deps.database)
+  const permits = permitsOn(auth, roles)
   const readSession = createSessionReader({ auth })
   return Object.freeze({
     auth,
@@ -126,14 +128,14 @@ export function createIdentity(deps: {
       libraryCommand,
       lockCompany,
       // A member's work on their company, admitted in the transaction that does it (S8).
-      ...memberDoors(database, libraryCommand),
-      allows,
+      ...memberDoors(database, permits),
+      permits,
       companyRoleRows,
       roleMembers,
-      ...createMayUse(auth, deps.database, roles),
+      ...createMayUse(database, permits),
       // Who a request to publish tells, the members who decide it, and its asker held while it
       // is decided (step 24.3.4).
-      membersAllowed,
+      membersAllowed: membersAllowedBy(permits),
       holdMember,
       // What a person's access to an app reaches identity through (step 18): the company being
       // deleted refuses them; the members, who use every app; names; the app's invitations.
@@ -171,7 +173,7 @@ export function createIdentity(deps: {
       handed = later.apps
       releasing = later.releaseConversations
       registerAuthRoute(app, { auth, config: deps.config })
-      registerCompanyRoutes(app, { ...deps, ...later, auth, libraryCommand, roles })
+      registerCompanyRoutes(app, { ...deps, ...later, auth, libraryCommand, permits })
     },
   })
 }

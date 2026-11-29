@@ -131,7 +131,6 @@ GRANT USAGE ON SCHEMA auth TO hub_runtime;
 -- commands use; UPDATE on one column where a command only locks a row. Founder's word pending on
 -- this list (D11).
 GRANT USAGE ON SCHEMA auth TO hub_company;
-GRANT USAGE ON SCHEMA auth TO hub_person;
 GRANT USAGE ON SCHEMA auth TO hub_invitation;
 GRANT USAGE ON SCHEMA auth TO hub_operator;
 GRANT USAGE ON SCHEMA auth TO hub_administrators;
@@ -220,7 +219,6 @@ GRANT SELECT,INSERT ON TABLE auth.account TO hub_invitation;
 -- Step 5, second phase (U7): the Hub's login keeps no grant on a company's tables; each scope's role
 -- reaches them. Founder's word pending on this list (D11).
 GRANT SELECT ON TABLE auth.company TO hub_company;
-GRANT SELECT ON TABLE auth.company TO hub_person;
 GRANT SELECT ON TABLE auth.company TO hub_invitation;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE auth.company TO hub_operator;
 -- Step 18 (D11, founder 2026-10-28, "aPROVO PAGINA"): who uses an app and the Projects of one person.
@@ -234,14 +232,12 @@ GRANT SELECT(deleting_since) ON TABLE auth.company TO hub_app_people;
 -- Step 8, founder 2026-10-17 ("Grant A"): a company's routes record its nickname.
 GRANT UPDATE(nickname) ON TABLE auth.company TO hub_company;
 GRANT SELECT,INSERT,UPDATE ON TABLE auth.invitation TO hub_company;
-GRANT SELECT ON TABLE auth.invitation TO hub_person;
 GRANT SELECT,UPDATE ON TABLE auth.invitation TO hub_invitation;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE auth.invitation TO hub_operator;
 -- Step 6, founder 2026-10-17 ("Aprovo"): a company's routes delete a member and change its role, and
 -- the invitation link deletes the invited person's sessions.
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE auth.invitation TO hub_runtime;
 GRANT SELECT,DELETE ON TABLE auth.member TO hub_company;
-GRANT SELECT ON TABLE auth.member TO hub_person;
 GRANT SELECT,INSERT ON TABLE auth.member TO hub_invitation;
 GRANT SELECT,DELETE ON TABLE auth.member TO hub_operator;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE auth.member TO hub_runtime;
@@ -265,7 +261,6 @@ GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE auth.session TO hub_invitation;
 GRANT UPDATE(updated_at) ON TABLE auth.session TO hub_company;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE auth."user" TO hub_runtime;
 GRANT SELECT ON TABLE auth."user" TO hub_company;
-GRANT SELECT ON TABLE auth."user" TO hub_person;
 GRANT SELECT,INSERT ON TABLE auth."user" TO hub_invitation;
 GRANT SELECT ON TABLE auth."user" TO hub_operator;
 GRANT SELECT(id) ON TABLE auth."user" TO hub_administrators;
@@ -560,8 +555,6 @@ CREATE ROLE hub_model_seals;
 ALTER ROLE hub_model_seals WITH NOSUPERUSER NOINHERIT NOCREATEROLE NOCREATEDB NOLOGIN NOREPLICATION NOBYPASSRLS;
 CREATE ROLE hub_operator;
 ALTER ROLE hub_operator WITH NOSUPERUSER NOINHERIT NOCREATEROLE NOCREATEDB NOLOGIN NOREPLICATION NOBYPASSRLS;
-CREATE ROLE hub_person;
-ALTER ROLE hub_person WITH NOSUPERUSER NOINHERIT NOCREATEROLE NOCREATEDB NOLOGIN NOREPLICATION NOBYPASSRLS;
 CREATE ROLE hub_runtime;
 ALTER ROLE hub_runtime WITH NOSUPERUSER NOINHERIT NOCREATEROLE NOCREATEDB LOGIN NOREPLICATION NOBYPASSRLS;
 -- Step 12: Mastra's login, which enters only Mastra's database.
@@ -587,8 +580,6 @@ GRANT hub_links TO test_owner WITH ADMIN OPTION, INHERIT FALSE, SET FALSE GRANTE
 GRANT hub_model_seals TO test_owner WITH ADMIN OPTION, INHERIT FALSE, SET FALSE GRANTED BY test_superuser;
 GRANT hub_operator TO test_owner WITH ADMIN OPTION, INHERIT FALSE, SET FALSE GRANTED BY test_superuser;
 GRANT hub_operator TO hub_runtime WITH INHERIT FALSE GRANTED BY test_owner;
-GRANT hub_person TO test_owner WITH ADMIN OPTION, INHERIT FALSE, SET FALSE GRANTED BY test_superuser;
-GRANT hub_person TO hub_runtime WITH INHERIT FALSE GRANTED BY test_owner;
 -- PostgreSQL grants the role that creates hub_runtime (the migration owner) the right to administer it. Neon does the same.
 GRANT hub_runtime TO test_owner WITH ADMIN OPTION, INHERIT FALSE, SET FALSE GRANTED BY test_superuser;
 GRANT mastra_runtime TO test_owner WITH ADMIN OPTION, INHERIT FALSE, SET FALSE GRANTED BY test_superuser;

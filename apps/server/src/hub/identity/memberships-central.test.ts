@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Member } from '@conexus/hub-api'
 import { act, change, remove, rolesOf, world } from './test-members.ts'
-import { codeOf, post } from './test-hub.ts'
+import { codeOf, id, post } from './test-hub.ts'
 
 test('Central: sem virar membro, lista pessoas e convites de empresa ativa, muda papéis, tira e convida dono; outro, 404', async (t) => {
   const w = await world(t)
@@ -46,6 +46,23 @@ test('as rotas de pessoas do Hub são da Central: um membro, mesmo dono, recebe 
   for (const answer of [
     await remove(w, ana, davi),
     await change(w, ana, davi, 'admin', 'member'),
+  ]) {
+    assert.deepEqual([answer.statusCode, codeOf(answer)], [404, 'NOT_FOUND'])
+  }
+  assert.deepEqual(await rolesOf(w), before)
+})
+
+test('a porta da Central recusa um membro antes do operador: o operador plantado como membro recebe 404 e ninguém muda', async (t) => {
+  const w = await world(t)
+  const { central, davi } = w.people
+  await w.hub.test.asOwner(
+    `insert into auth.member (id, company_id, user_id, role, created_at) values ($1, $2, $3, 'member', now())`,
+    [id(), w.companyId, central.id],
+  )
+  const before = await rolesOf(w)
+  for (const answer of [
+    await remove(w, central, davi),
+    await change(w, central, davi, 'admin', 'member'),
   ]) {
     assert.deepEqual([answer.statusCode, codeOf(answer)], [404, 'NOT_FOUND'])
   }

@@ -5,7 +5,7 @@ import { z } from 'zod'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { CompanyOperatorProof } from './admission.ts'
-import { admitCompany, isOperator } from './admission.ts'
+import { admitOperatorOnCompany, isOperator } from './admission.ts'
 import type { Auth } from './auth.ts'
 import { organizationAdapter } from './auth.ts'
 import type { Inviter } from './messages.ts'
@@ -58,11 +58,7 @@ export async function admitInvitingOperator(
   tx: ReadTx,
   input: { personId: PersonId; companyId: CompanyId; action: 'invite' | 'readInvitations' },
 ): Promise<CompanyOperatorProof> {
-  const admitted = await admitCompany({ tx, ...input })
-  if (admitted.kind !== 'COMPANY_OPERATOR') {
-    throw new Failure('NOT_FOUND', { details: { reason: 'OUTSIDER' } })
-  }
-  return admitted
+  return admitOperatorOnCompany({ tx, ...input })
 }
 
 /** The operator invites as Conexus, a company's first owner or another (steps 4.2 and 6). */

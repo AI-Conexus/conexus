@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict'
-import type { Database } from '../../platform/database.ts'
 import { queued, withOwnerLock } from '../../platform/test-database.ts'
-import { memberDoors } from './member-doors.ts'
 import type { Hub, Person } from './test-hub.ts'
 import { changeRoleOf } from './test-hub.ts'
 
@@ -37,9 +35,4 @@ export function revokedMidway(
     await release()
     return Promise.all([asked, revoking])
   })
-}
-
-/** The member's doors over another database, for a test that silences the Hub's own; no library command opens. */
-export function memberDoorsOver(database: Database) {
-  return memberDoors(database, () => Promise.reject(new Error('no library command in this test')))
 }

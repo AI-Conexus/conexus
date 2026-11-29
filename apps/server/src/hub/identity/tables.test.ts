@@ -58,7 +58,7 @@ test('catálogo: as colunas de empresa, membro e convite, e as dos plugins em pe
       `invitation.expires_at ${ts} NO`,
       `invitation.created_at ${ts} NO`,
       'invitation.inviter_id text NO',
-      'invitation.attempt_key text NO',
+      'invitation.attempt_key text YES',
       `invitation.mailed_at ${ts} YES`,
       'invitation.revision integer NO default 0',
       `invitation.superseded_at ${ts} YES`,

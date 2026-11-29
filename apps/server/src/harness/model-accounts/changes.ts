@@ -49,7 +49,7 @@ export type Change = Viewer & {
 /** Renames, pauses or resumes, at the revision read (code C38); a refused account is linked again. */
 export function change(deps: Deps, input: Change) {
   return deps.identity.commandAs(whoOf(input), 'manageOwnModelAccounts', async (tx, proof) => {
-    const row = await heldFor(deps, tx, proof, input, input.accountId)
+    const row = await heldFor(tx, proof, input, input.accountId)
     if (row === undefined) throw new Failure('NOT_FOUND')
     if (row.revision !== input.revision) throw new Failure('MODEL_ACCOUNT_STALE')
     if (input.state !== undefined && row.state === 'refused')
@@ -203,7 +203,7 @@ export function order(
 /** Removes an account with its credential; one already gone answers the same (criterion 15). */
 export function remove(deps: Deps, input: Viewer & { accountId: ModelAccountId }) {
   return deps.identity.commandAs(whoOf(input), 'manageOwnModelAccounts', async (tx, proof) => {
-    const row = await heldFor(deps, tx, proof, input, input.accountId)
+    const row = await heldFor(tx, proof, input, input.accountId)
     if (row === undefined) return { removed: undefined }
     await tx.delete(modelAccount).where(ofCompany(input, row.id))
     return { removed: { provider: row.provider } }

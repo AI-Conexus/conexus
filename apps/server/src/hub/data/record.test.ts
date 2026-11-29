@@ -7,7 +7,7 @@ import { unreachableDatabase } from '../../platform/test-database.ts'
 import type { Place } from '../access/public.ts'
 import { createAccess, principalFor } from '../access/public.ts'
 import { readerAt } from '../access/test-principal.ts'
-import { memberDoorsOver } from '../identity/test-races.ts'
+import { memberDoors } from '../identity/member-doors.ts'
 import { createCompanyData } from './public.ts'
 import type { CompanyOn, RolesWorld } from './test-company.ts'
 import { rolesWorld } from './test-company.ts'
@@ -107,7 +107,7 @@ test('cada recusa deixa uma linha sem contagem', async (t) => {
     ...{ database: w.on.hub.test.database, identity: w.on.hub.identity, log: logOf(w.on) },
     access: createAccess({
       database: unreachable,
-      identity: { ...w.on.hub.identity, ...memberDoorsOver(unreachable) },
+      identity: { ...w.on.hub.identity, ...memberDoors(unreachable, w.on.hub.identity.permits) },
       sources,
     }),
     projects: w.on.hub.projects.ports,
