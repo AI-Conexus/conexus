@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { companyWithMember } from '../projects/test-company-with-member.ts'
 import type { Hub } from './test-hub.ts'
-import { CARLA, call, id, libraryCall, memberOn, post } from './test-hub.ts'
+import { CARLA, call, id, post } from './test-hub.ts'
+import { libraryCall, memberOn } from './test-library.ts'
 
 const HAS_PERMISSION = '/api/auth/organization/has-permission'
 

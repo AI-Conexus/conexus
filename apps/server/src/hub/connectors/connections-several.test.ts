@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { call, codeOf, personOn, plantCompany } from '../identity/test-hub.ts'
+import { call, personOn } from '../identity/test-hub.ts'
+import { codeOf, plantCompany } from '../identity/test-library.ts'
 import { connectionsOn, linkSankhya, testOf } from './test-connections.ts'
 
 function idOf(linked: { json(): unknown }): string {

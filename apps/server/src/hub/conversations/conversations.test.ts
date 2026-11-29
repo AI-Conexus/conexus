@@ -5,15 +5,8 @@ import type { Person } from '@conexus/hub-api'
 import { CompanyId, Email, PersonId, ProjectId } from '@conexus/hub-api'
 import { sql } from 'drizzle-orm'
 import type { Hub } from '../identity/test-hub.ts'
-import {
-  ANA_OWNER,
-  BRUNO,
-  hubOn,
-  id,
-  memberOn,
-  personOn,
-  plantCompany,
-} from '../identity/test-hub.ts'
+import { ANA_OWNER, BRUNO, hubOn, id, personOn } from '../identity/test-hub.ts'
+import { memberOn, plantCompany } from '../identity/test-library.ts'
 import type { ConversationThreads } from './public.ts'
 import { createConversations, ownerOf, resourceIdOf } from './public.ts'
 

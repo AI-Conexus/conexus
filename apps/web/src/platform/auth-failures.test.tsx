@@ -18,12 +18,15 @@ test('cada linha do library lê pelo seu error.code, com a frase e o que fazer',
   }
 })
 
+function sentence(code: string, status = 400) {
+  return sentenceOf(failureOfAuth({ status, code }))
+}
+
 function read(row: { phrase: string; action: string }) {
   return `${row.phrase} ${row.action}`
 }
 
 test('as linhas dos convites: cada código da biblioteca e do plugin tem a sua frase', () => {
-  const sentence = (code: string, status = 400) => sentenceOf(failureOfAuth({ status, code }))
   expect(sentence('INVITATION_CLOSED', 422)).toBe(
     'Este convite não vale mais. Peça um novo a quem convidou você.',
   )
@@ -54,7 +57,6 @@ test('os membros e os papéis: cada recusa da biblioteca e dos ganchos do Hub te
   for (const code of Object.keys(COMPANY_CODES)) {
     expect(Object.hasOwn(AUTH_FAILURES, code), code).toBe(true)
   }
-  const sentence = (code: string, status = 400) => sentenceOf(failureOfAuth({ status, code }))
   expect(sentence('YOU_CANNOT_LEAVE_THE_ORGANIZATION_AS_THE_ONLY_OWNER')).toBe(
     'A empresa ficaria sem dono. Passe a posse de dono a outra pessoa antes.',
   )

@@ -13,14 +13,8 @@ import {
 import { testMail } from '../../platform/test-mail.ts'
 import { createStatus } from '../status/public.ts'
 import { createIdentity } from './public.ts'
-import {
-  codeOf,
-  companyOn,
-  INVITATION_PASSWORD,
-  INVITEE,
-  libraryCall,
-  TEST_KIT,
-} from './test-hub.ts'
+import { INVITEE, TEST_KIT } from './test-hub.ts'
+import { codeOf, companyOn, INVITATION_PASSWORD, libraryCall } from './test-library.ts'
 
 const LEAKED = '123456789'
 const CLEAN = 'uma-senha-que-ninguem-vazou-7'

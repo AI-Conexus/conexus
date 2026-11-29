@@ -83,74 +83,9 @@ type View = {
 
 type Written = { method: string; path: string; body?: unknown }[]
 
-/** The Hub as one person sees it; the roles written are kept, and each write recorded. */
-export function hub(view: View) {
-  const roles = [...(view.roles ?? FIXED)]
-  const written: Written = []
-  server.use(
-    sessionRead(() => ANA),
-    companyAppAccessRead(undefined, view.as !== 'member'),
-    http.get(`*/api/companies/${COMPANY.id}`, () =>
-      HttpResponse.json(
-        getCompany.success.body.parse({
-          company: COMPANY,
-          role: view.as,
-          mayInviteAs:
-            view.mayInviteAs ??
-            (view.as === 'owner' || view.as === 'admin' ? ['admin', 'member'] : []),
-          may: mayOf(view.as),
-        }),
-      ),
-    ),
-    http.get(`*/api/companies/${COMPANY.id}/members`, () =>
-      HttpResponse.json(
-        listMembers.success.body.parse({
-          members: (view.people ?? []).map((one) => memberView(one)),
-          next: { kind: 'END' },
-        }),
-      ),
-    ),
-    libraryInvitations(() =>
-      (view.invitationPages ?? []).flat().map((one, index) => ({
-        id: `${index}`.padEnd(32, 'i'),
-        state: 'PENDING' as const,
-        ...one,
-      })),
-    ),
-    http.get(`*/api/companies/${COMPANY.id}/invitations`, ({ request }) => {
-      const pages = view.invitationPages ?? [[]]
-      const at = Number(new URL(request.url).searchParams.get('page') ?? 0)
-      return HttpResponse.json(
-        listInvitations.success.body.parse({
-          invitations: (pages[at] ?? []).map((one, index) => ({
-            id: `${at}${index}`.padEnd(32, 'i'),
-            expiresAt: '2026-10-17T12:00:00.000Z',
-            revision: 0,
-            state: 'PENDING',
-            ...one,
-          })),
-          next: at + 1 < pages.length ? { kind: 'MORE', page: String(at + 1) } : { kind: 'END' },
-        }),
-      )
-    }),
-    http.get(`*/api/companies/${COMPANY.id}/projects`, () =>
-      HttpResponse.json(
-        listProjects.success.body.parse({
-          projects: [],
-          next: { kind: 'END' },
-          databaseReady: true,
-        }),
-      ),
-    ),
-    http.get(`*/api/companies/${COMPANY.id}/connections`, () =>
-      HttpResponse.json(
-        listConnections.success.body.parse({
-          connectors: [SANKHYA],
-          connections: [],
-          mayManage: true,
-        }),
-      ),
-    ),
+/** The library's role and member endpoints over the roles a test holds; each write is recorded. */
+function libraryRoleHandlers(roles: RoleView[], written: Written) {
+  return [
     http.get('*/api/auth/organization/list-roles', () =>
       HttpResponse.json(
         roles
@@ -195,6 +130,82 @@ export function hub(view: View) {
       written.push({ method: 'POST', path: 'delete-role', body: await request.json() })
       return HttpResponse.json({ success: true })
     }),
+  ]
+}
+
+/** The Hub's own page of open invitations, one list for each page it answers. */
+function invitationsRead(pages: { email: string; role: string }[][]) {
+  return http.get(`*/api/companies/${COMPANY.id}/invitations`, ({ request }) => {
+    const at = Number(new URL(request.url).searchParams.get('page') ?? 0)
+    return HttpResponse.json(
+      listInvitations.success.body.parse({
+        invitations: (pages[at] ?? []).map((one, index) => ({
+          id: `${at}${index}`.padEnd(32, 'i'),
+          expiresAt: '2026-10-17T12:00:00.000Z',
+          revision: 0,
+          state: 'PENDING',
+          ...one,
+        })),
+        next: at + 1 < pages.length ? { kind: 'MORE', page: String(at + 1) } : { kind: 'END' },
+      }),
+    )
+  })
+}
+
+/** The Hub as one person sees it; the roles written are kept, and each write recorded. */
+export function hub(view: View) {
+  const roles = [...(view.roles ?? FIXED)]
+  const written: Written = []
+  server.use(
+    sessionRead(() => ANA),
+    companyAppAccessRead(undefined, view.as !== 'member'),
+    http.get(`*/api/companies/${COMPANY.id}`, () =>
+      HttpResponse.json(
+        getCompany.success.body.parse({
+          company: COMPANY,
+          role: view.as,
+          mayInviteAs:
+            view.mayInviteAs ??
+            (view.as === 'owner' || view.as === 'admin' ? ['admin', 'member'] : []),
+          may: mayOf(view.as),
+        }),
+      ),
+    ),
+    http.get(`*/api/companies/${COMPANY.id}/members`, () =>
+      HttpResponse.json(
+        listMembers.success.body.parse({
+          members: (view.people ?? []).map((one) => memberView(one)),
+          next: { kind: 'END' },
+        }),
+      ),
+    ),
+    libraryInvitations(() =>
+      (view.invitationPages ?? []).flat().map((one, index) => ({
+        id: `${index}`.padEnd(32, 'i'),
+        state: 'PENDING' as const,
+        ...one,
+      })),
+    ),
+    invitationsRead(view.invitationPages ?? [[]]),
+    http.get(`*/api/companies/${COMPANY.id}/projects`, () =>
+      HttpResponse.json(
+        listProjects.success.body.parse({
+          projects: [],
+          next: { kind: 'END' },
+          databaseReady: true,
+        }),
+      ),
+    ),
+    http.get(`*/api/companies/${COMPANY.id}/connections`, () =>
+      HttpResponse.json(
+        listConnections.success.body.parse({
+          connectors: [SANKHYA],
+          connections: [],
+          mayManage: true,
+        }),
+      ),
+    ),
+    ...libraryRoleHandlers(roles, written),
   )
   return { roles, written, server }
 }

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import { call, codeOf, memberOn, plantCompany, post } from '../identity/test-hub.ts'
+import { call, post } from '../identity/test-hub.ts'
+import { codeOf, memberOn, plantCompany } from '../identity/test-library.ts'
 import { bellOf, endedRun, notifying } from './test-notifications.ts'
 
 const BIA = { name: 'Bia Souza', email: 'bia@example.test' }

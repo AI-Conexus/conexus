@@ -1,20 +1,15 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
+import { ANA_OWNER, BRUNO, CARLA, call, hubWithMail, personOn } from './test-hub.ts'
 import {
-  ANA_OWNER,
-  BRUNO,
-  CARLA,
-  call,
   changeRoleOf,
   codeOf,
   createRoleOf,
-  hubWithMail,
   inviteMember,
   memberOn,
-  personOn,
   plantCompany,
-} from './test-hub.ts'
+} from './test-library.ts'
 import { ATENDENTE } from './test-roles.ts'
 
 const DAVI = { name: 'Davi Costa', email: 'davi@example.test' }

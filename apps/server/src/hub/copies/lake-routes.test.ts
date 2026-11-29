@@ -4,7 +4,8 @@ import { PersonId } from '@conexus/hub-api'
 import { readerAt } from '../access/test-principal.ts'
 import { linkMercadoLivre, mercadoLivreOn, testOf } from '../connectors/test-connections.ts'
 import { SANKHYA_DISCOVERY, SANKHYA_GROUPS } from '../connectors/test-copy-source.ts'
-import { call, codeOf, personOn } from '../identity/test-hub.ts'
+import { call, personOn } from '../identity/test-hub.ts'
+import { codeOf } from '../identity/test-library.ts'
 import { DAILY, finished, lakeCopyOn, NOTAS, PARCEIROS } from './test-lake-copy.ts'
 
 function point(value: string) {

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { acceptInvitation, codeOf, companyOn, INVITEE, id, personOn } from './test-hub.ts'
+import { INVITEE, id, personOn } from './test-hub.ts'
+import { acceptInvitation, codeOf, companyOn } from './test-library.ts'
 
 async function view(
   hub: Awaited<ReturnType<typeof companyOn>>['hub'],

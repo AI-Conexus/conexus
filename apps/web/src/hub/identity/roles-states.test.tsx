@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { http } from 'msw'
 import { expect, test } from 'vitest'
-import { libraryRefusal } from '../../platform/test-hub.tsx'
+import { libraryRefusal } from '../../platform/fixtures.ts'
 import { ATENDENTE, customRole, FIXED, hub, open, server } from './test-roles.tsx'
 
 const DELETE_ROLE = '*/api/auth/organization/delete-role'

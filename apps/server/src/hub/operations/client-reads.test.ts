@@ -4,17 +4,8 @@ import { test } from 'node:test'
 import { queued, TEST_ORIGIN } from '../../platform/test-database.ts'
 import { until } from '../../platform/test-until.ts'
 import type { Hub, Person } from '../identity/test-hub.ts'
-import {
-  ANA,
-  acceptInvitation,
-  BRUNO,
-  CARLA,
-  codeOf,
-  hubWithMail,
-  id,
-  personOn,
-  post,
-} from '../identity/test-hub.ts'
+import { ANA, BRUNO, CARLA, hubWithMail, id, personOn, post } from '../identity/test-hub.ts'
+import { acceptInvitation, codeOf } from '../identity/test-library.ts'
 
 const OWNER = { name: 'Davi Costa', email: 'davi@example.test' }
 const BODY = {

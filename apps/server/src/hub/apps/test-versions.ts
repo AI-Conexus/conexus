@@ -6,16 +6,8 @@ import { AppVersion, CompanyId, PersonId, PreviewData, ProjectId, RunId } from '
 import { z } from 'zod'
 import { createCompanyDatabase } from '../../platform/test-company-postgres.ts'
 import type { Hub, Person } from '../identity/test-hub.ts'
-import {
-  ANA_OWNER,
-  BRUNO,
-  call,
-  hubWithLog,
-  memberOn,
-  personOn,
-  plantCompany,
-  post,
-} from '../identity/test-hub.ts'
+import { ANA_OWNER, BRUNO, call, hubWithLog, personOn, post } from '../identity/test-hub.ts'
+import { memberOn, plantCompany } from '../identity/test-library.ts'
 
 import type { Folder } from './test-version-folder.ts'
 import { folder, MIGRATION } from './test-version-folder.ts'

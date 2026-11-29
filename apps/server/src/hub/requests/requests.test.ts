@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import { call, memberOn, personOn, removeMemberOf } from '../identity/test-hub.ts'
+import { call, personOn } from '../identity/test-hub.ts'
+import { memberOn, removeMemberOf } from '../identity/test-library.ts'
 import { pedidos, refusal } from './test-requests.ts'
 
 const FABIO = { name: 'Fábio Nunes', email: 'fabio@example.test' }

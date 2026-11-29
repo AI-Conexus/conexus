@@ -1,16 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { ANA_OWNER, hubWithMail, INVITEE, personOn } from './test-hub.ts'
 import {
-  ANA_OWNER,
-  hubWithMail,
   INVITATION_PASSWORD,
-  INVITEE,
   inviteMember,
   libraryCall,
   mailed,
-  personOn,
   plantCompany,
-} from './test-hub.ts'
+} from './test-library.ts'
 
 test('invitation mail renders the generated module at send time with escaped HTML, plain text, button, fallback and expiry', async (t) => {
   const hub = await hubWithMail(t)

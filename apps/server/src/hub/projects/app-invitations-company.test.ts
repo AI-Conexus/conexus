@@ -3,16 +3,14 @@ import { test } from 'node:test'
 import { appHostOf, HostLabel } from '@conexus/hub-api'
 import { PEDIDOS } from '../apps/test-handoff.ts'
 import type { Hub } from '../identity/test-hub.ts'
+import { CARLA, call, personOn } from '../identity/test-hub.ts'
 import {
-  CARLA,
-  call,
   inviteMember,
   LIST_INVITATIONS,
   libraryCall,
   memberOn,
-  personOn,
   removeMemberOf,
-} from '../identity/test-hub.ts'
+} from '../identity/test-library.ts'
 import { appCompany, ROLES } from './test-app-company.ts'
 import {
   accept,

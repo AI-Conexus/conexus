@@ -4,15 +4,8 @@ import type { TestContext } from 'node:test'
 import { AppHost, appOfHost } from '@conexus/hub-api'
 import { TEST_ORIGIN } from '../../platform/test-database.ts'
 import type { Hub, Person } from '../identity/test-hub.ts'
-import {
-  ANA_OWNER,
-  BRUNO,
-  hubWithMail,
-  memberOn,
-  personOn,
-  plantCompany,
-  post,
-} from '../identity/test-hub.ts'
+import { ANA_OWNER, BRUNO, hubWithMail, personOn, post } from '../identity/test-hub.ts'
+import { memberOn, plantCompany } from '../identity/test-library.ts'
 
 export const PEDIDOS = 'pedidos--empresa-a'
 export const ESTOQUE = 'estoque--empresa-a'

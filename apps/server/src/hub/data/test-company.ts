@@ -9,18 +9,8 @@ import {
 import type { Config } from '../../platform/config.ts'
 import { linkSankhya, testOf } from '../connectors/test-connections.ts'
 import { sankhyaFake } from '../connectors/test-sales.ts'
-import {
-  ANA_OWNER,
-  BRUNO,
-  CARLA,
-  changeRoleOf,
-  createRoleOf,
-  hubWithLog,
-  memberOn,
-  personOn,
-  plantCompany,
-  post,
-} from '../identity/test-hub.ts'
+import { ANA_OWNER, BRUNO, CARLA, hubWithLog, personOn, post } from '../identity/test-hub.ts'
+import { changeRoleOf, createRoleOf, memberOn, plantCompany } from '../identity/test-library.ts'
 import { ATENDENTE } from '../identity/test-roles.ts'
 
 /** A company with Ana, its owner, Carla, a member, a Projeto, and the Sankhya double linked and tested. */

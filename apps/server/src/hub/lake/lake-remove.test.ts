@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { DAILY, finished, lakeCopyOn, NOTAS, PARCEIROS } from '../copies/test-lake-copy.ts'
-import { call, codeOf, personOn } from '../identity/test-hub.ts'
+import { call, personOn } from '../identity/test-hub.ts'
+import { codeOf } from '../identity/test-library.ts'
 import {
   createLake,
   deleteLake,

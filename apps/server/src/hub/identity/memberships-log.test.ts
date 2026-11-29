@@ -3,17 +3,8 @@ import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import { serveEnvironment, TEST_ORIGIN } from '../../platform/test-database.ts'
 import { spawnHub } from '../../platform/test-hub-process.ts'
-import {
-  ANA_OWNER,
-  BRUNO,
-  CARLA,
-  hubWithMail,
-  id,
-  memberIdOf,
-  PASSWORD,
-  personOn,
-  plantCompany,
-} from './test-hub.ts'
+import { ANA_OWNER, BRUNO, CARLA, hubWithMail, id, PASSWORD, personOn } from './test-hub.ts'
+import { memberIdOf, plantCompany } from './test-library.ts'
 
 const DAVI = { name: 'Davi Costa', email: 'davi@example.test' }
 

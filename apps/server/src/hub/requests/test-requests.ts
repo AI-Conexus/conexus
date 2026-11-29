@@ -4,7 +4,8 @@ import type { TestContext } from 'node:test'
 import { TEST_ORIGIN } from '../../platform/test-database.ts'
 import { companyForVersions, folder, send } from '../apps/test-versions.ts'
 import type { Person } from '../identity/test-hub.ts'
-import { CARLA, call, codeOf, memberOn, post } from '../identity/test-hub.ts'
+import { CARLA, call, post } from '../identity/test-hub.ts'
+import { codeOf, memberOn } from '../identity/test-library.ts'
 
 const DIEGO = { name: 'Diego Reis', email: 'diego@example.test' }
 

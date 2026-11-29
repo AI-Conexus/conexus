@@ -1,8 +1,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
-import { COMPANY } from '../../platform/fixtures.ts'
-import { libraryRefusal } from '../../platform/test-hub.tsx'
+import { COMPANY, libraryRefusal } from '../../platform/fixtures.ts'
 import { ATENDENTE, customRole, FIXED, hub, open, server } from './test-roles.tsx'
 
 const LIST_ROLES = '*/api/auth/organization/list-roles'

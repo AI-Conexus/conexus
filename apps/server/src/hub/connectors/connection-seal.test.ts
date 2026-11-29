@@ -7,7 +7,8 @@ import { test } from 'node:test'
 import { sankhyaFake } from '@conexus/connectors'
 import { serveEnvironment, testSealKeyLine } from '../../platform/test-database.ts'
 import { startHub } from '../../platform/test-hub-process.ts'
-import { codeOf, hubWithLog, personOn, plantCompany } from '../identity/test-hub.ts'
+import { hubWithLog, personOn } from '../identity/test-hub.ts'
+import { codeOf, plantCompany } from '../identity/test-library.ts'
 import { connectionsOn, linkSankhya, sealingWith, testOf } from './test-connections.ts'
 
 function keysFile(t: TestContext, ...lines: string[]): string {

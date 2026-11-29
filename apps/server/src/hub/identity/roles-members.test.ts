@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Person } from './test-hub.ts'
+import { personOn } from './test-hub.ts'
 import {
   acceptInvitation,
   codeOf,
@@ -8,10 +9,9 @@ import {
   libraryCall,
   mailed,
   memberIdOf,
-  personOn,
   plantCompany,
   UPDATE_MEMBER_ROLE,
-} from './test-hub.ts'
+} from './test-library.ts'
 import { ATENDENTE, createRole, deleteRole, roles, updateRole, world } from './test-roles.ts'
 
 const INVITEE = 'davi@example.test'

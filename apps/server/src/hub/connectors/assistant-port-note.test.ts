@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { CompanyId, ConnectionId, PersonId, ProjectId } from '@conexus/hub-api'
 import { chooserAt } from '../access/test-principal.ts'
-import { memberOn } from '../identity/test-hub.ts'
+import { memberOn } from '../identity/test-library.ts'
 import { TurnKey } from './public.ts'
 import { appCalls, CONNECTOR_CALLS_PER_TURN } from './test-app-calls.ts'
 

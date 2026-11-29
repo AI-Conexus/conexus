@@ -1,16 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Hub } from '../identity/test-hub.ts'
-import {
-  BRUNO,
-  CARLA,
-  codeOf,
-  companyOn,
-  memberOn,
-  personOn,
-  plantCompany,
-  post,
-} from '../identity/test-hub.ts'
+import { BRUNO, CARLA, personOn, post } from '../identity/test-hub.ts'
+import { codeOf, companyOn, memberOn, plantCompany } from '../identity/test-library.ts'
 
 async function twoMembers(t: Parameters<typeof companyOn>[0]) {
   const { hub, companyId } = await companyOn(t)

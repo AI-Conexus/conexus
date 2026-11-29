@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { memberOn, post } from '../identity/test-hub.ts'
+import { post } from '../identity/test-hub.ts'
+import { memberOn } from '../identity/test-library.ts'
 import { demote, revokedMidway } from '../identity/test-races.ts'
 import { companyWithMember } from './test-company-with-member.ts'
 

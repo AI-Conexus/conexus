@@ -4,8 +4,8 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import { Conexus, createConexus } from '../../main.tsx'
-import { ANA, COMPANY } from '../../platform/fixtures.ts'
-import { hubServer, libraryRefusal, memberView, sessionRead } from '../../platform/test-hub.tsx'
+import { ANA, COMPANY, libraryRefusal } from '../../platform/fixtures.ts'
+import { hubServer, memberView, sessionRead } from '../../platform/test-hub.tsx'
 import { COMPANY_ACCESS_NONE } from '../../platform/test-hub-access.tsx'
 import { mayOf } from '../../platform/test-may.ts'
 

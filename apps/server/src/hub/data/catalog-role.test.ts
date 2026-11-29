@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { Catalog, OperationId, PersonId } from '@conexus/hub-api'
 import type { Place, Principal } from '../access/public.ts'
 import { readerAt, versionAt } from '../access/test-principal.ts'
-import { createRoleOf, memberOn, updateRoleOf } from '../identity/test-hub.ts'
+import { createRoleOf, memberOn, updateRoleOf } from '../identity/test-library.ts'
 import type { CompanyOn } from './test-company.ts'
 import { rolesWorld } from './test-company.ts'
 

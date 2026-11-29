@@ -2,17 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Email } from '@conexus/hub-api'
 import type { Hub } from './test-hub.ts'
-import {
-  acceptInvitation,
-  codeOf,
-  companyOn,
-  Failure,
-  hubOn,
-  INVITEE,
-  id,
-  libraryCall,
-  SESSION_COOKIE,
-} from './test-hub.ts'
+import { Failure, hubOn, INVITEE, id, SESSION_COOKIE } from './test-hub.ts'
+import { acceptInvitation, codeOf, companyOn, libraryCall } from './test-library.ts'
 
 const DAVI = Email.parse('davi@example.test')
 

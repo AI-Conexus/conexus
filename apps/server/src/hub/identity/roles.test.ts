@@ -2,21 +2,18 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { createTestDatabase } from '../../platform/test-database.ts'
+import { call, id, personOn, post } from './test-hub.ts'
 import {
   CREATE_ROLE,
-  call,
   codeOf,
   DELETE_ROLE,
-  id,
   LIST_ROLES,
   libraryCall,
   memberIdOf,
-  personOn,
   plantCompany,
-  post,
   UPDATE_MEMBER_ROLE,
   UPDATE_ROLE,
-} from './test-hub.ts'
+} from './test-library.ts'
 import {
   ATENDENTE,
   createRole,

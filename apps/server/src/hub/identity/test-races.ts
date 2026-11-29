@@ -3,7 +3,7 @@ import type { Database } from '../../platform/database.ts'
 import { queued, withOwnerLock } from '../../platform/test-database.ts'
 import { memberDoors } from './member-doors.ts'
 import type { Hub, Person } from './test-hub.ts'
-import { changeRoleOf } from './test-hub.ts'
+import { changeRoleOf } from './test-library.ts'
 
 type Answer = Awaited<ReturnType<typeof changeRoleOf>>
 

@@ -9,22 +9,17 @@ import { libraryCommandOn, organizationAdapter } from './auth.ts'
 import { organizationWith } from './organization.ts'
 import { createAuth } from './public.ts'
 import type { Person } from './test-hub.ts'
+import { ANA_OWNER, BRUNO, CARLA, hubWithMail, personOn, TEST_ROLES } from './test-hub.ts'
+import { NO_APPS, NO_MAIL, NO_PERSON, NO_RELEASE, SANKHYA_READS } from './test-kit.ts'
 import {
-  ANA_OWNER,
-  BRUNO,
-  CARLA,
   CREATE_ROLE,
   DELETE_ROLE,
-  hubWithMail,
   LIST_ROLES,
   libraryCall,
   memberOn,
-  personOn,
   plantCompany,
-  TEST_ROLES,
   UPDATE_ROLE,
-} from './test-hub.ts'
-import { NO_APPS, NO_MAIL, NO_PERSON, NO_RELEASE, SANKHYA_READS } from './test-kit.ts'
+} from './test-library.ts'
 
 export const OPERATOR = { name: 'Central Conexus', email: 'central@example.test', role: 'admin' }
 export const ATENDENTE = { label: 'Atendente', connectors: { sankhya: ['pedidos'] } }

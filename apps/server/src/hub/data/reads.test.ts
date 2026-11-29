@@ -11,7 +11,8 @@ import {
   ProjectId,
 } from '@conexus/hub-api'
 import type { Person } from '../identity/test-hub.ts'
-import { call, plantCompany, post } from '../identity/test-hub.ts'
+import { call, post } from '../identity/test-hub.ts'
+import { plantCompany } from '../identity/test-library.ts'
 import type { Registry } from './test-reads.ts'
 import {
   exportUrl,

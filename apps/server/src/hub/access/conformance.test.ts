@@ -5,7 +5,7 @@ import type { CatalogSystem } from '@conexus/hub-api'
 import { Catalog, ConnectionId, OperationId } from '@conexus/hub-api'
 import type { RolesWorld } from '../data/test-company.ts'
 import { rolesWorld } from '../data/test-company.ts'
-import { updateRoleOf } from '../identity/test-hub.ts'
+import { updateRoleOf } from '../identity/test-library.ts'
 import type { Consumer, ConsumerContext } from './public.ts'
 import { operationLeaf, principalFor } from './public.ts'
 

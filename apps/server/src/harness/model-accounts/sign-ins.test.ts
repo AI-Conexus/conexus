@@ -1,14 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import {
-  BRUNO,
-  CARLA,
-  call,
-  codeOf,
-  companyOn,
-  memberOn,
-  post,
-} from '../../hub/identity/test-hub.ts'
+import { BRUNO, CARLA, call, post } from '../../hub/identity/test-hub.ts'
+import { codeOf, companyOn, memberOn } from '../../hub/identity/test-library.ts'
 import { demote, revokedMidway } from '../../hub/identity/test-races.ts'
 
 test('tipo desligado: start e complete dão 422 MODEL_ACCOUNT_KIND_OFF, na fila da empresa e na pessoal', async (t) => {

@@ -4,14 +4,8 @@ import { test } from 'node:test'
 import { AppTables, CELL_CHARACTERS, ProjectId } from '@conexus/hub-api'
 import { schemasOfAppLogins } from '../../platform/test-company-postgres.ts'
 import { unreachableDatabaseUrl } from '../../platform/test-database.ts'
-import {
-  codeOf,
-  createRoleOf,
-  memberOn,
-  personOn,
-  plantCompany,
-  post,
-} from '../identity/test-hub.ts'
+import { personOn, post } from '../identity/test-hub.ts'
+import { codeOf, createRoleOf, memberOn, plantCompany } from '../identity/test-library.ts'
 import { ATENDENTE } from '../identity/test-roles.ts'
 import { CLIENTES, DORA, dataOn, QUOTED, WIDE_TEXT } from './test-data.ts'
 

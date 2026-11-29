@@ -3,23 +3,17 @@ import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import { CAPACITY } from '@conexus/hub-api'
 import type { MailHub, Person } from './test-hub.ts'
+import { ANA_OWNER, BRUNO, CARLA, hubWithMail, INVITEE, id, personOn } from './test-hub.ts'
 import {
-  ANA_OWNER,
   acceptInvitation,
-  BRUNO,
   CANCEL_INVITATION,
-  CARLA,
   codeOf,
-  hubWithMail,
-  INVITEE,
-  id,
   inviteMember,
   LIST_INVITATIONS,
   libraryCall,
   mailed,
-  personOn,
   plantCompany,
-} from './test-hub.ts'
+} from './test-library.ts'
 
 /** Ana owns Empresa Teste; Bruno is its administrator, Carla its member. */
 async function companyOn(t: TestContext) {

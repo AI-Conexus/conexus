@@ -11,7 +11,8 @@ import {
 import { MailApiUrl } from '../../platform/config.ts'
 import { mailServer } from '../../platform/test-mail.ts'
 import type { Hub, Person } from '../identity/test-hub.ts'
-import { ANA_OWNER, call, hubWithLog, personOn, plantCompany } from '../identity/test-hub.ts'
+import { ANA_OWNER, call, hubWithLog, personOn } from '../identity/test-hub.ts'
+import { plantCompany } from '../identity/test-library.ts'
 
 type Ran = Parameters<Hub['notify']['automationRan']>[0]
 type Next = { kind: 'END' } | { kind: 'MORE'; page: string }

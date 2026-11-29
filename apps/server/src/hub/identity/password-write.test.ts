@@ -12,20 +12,16 @@ import { spawnHub } from '../../platform/test-hub-process.ts'
 import { testMail } from '../../platform/test-mail.ts'
 import { createIdentity } from './public.ts'
 
+import { INVITEE, personOn, signIn, signOut, TEST_KIT } from './test-hub.ts'
 import {
   codeOf,
   companyOn,
   INVITATION_PASSWORD,
-  INVITEE,
   inviteMember,
   libraryCall,
   mailed,
-  personOn,
   plantCompany,
-  signIn,
-  signOut,
-  TEST_KIT,
-} from './test-hub.ts'
+} from './test-library.ts'
 
 /** The invitation's password through the Hub's plugin, from a network address of its own. */
 function writePassword(

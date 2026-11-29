@@ -3,18 +3,8 @@ import { test } from 'node:test'
 import { TEST_APPS_DOMAIN } from '../../platform/test-database.ts'
 import { companyForVersions, folder, send } from '../apps/test-versions.ts'
 import type { Person } from '../identity/test-hub.ts'
-import {
-  ANA_OWNER,
-  BRUNO,
-  CARLA,
-  call,
-  codeOf,
-  hubWithMail,
-  memberOn,
-  personOn,
-  plantCompany,
-  post,
-} from '../identity/test-hub.ts'
+import { ANA_OWNER, BRUNO, CARLA, call, hubWithMail, personOn, post } from '../identity/test-hub.ts'
+import { codeOf, memberOn, plantCompany } from '../identity/test-library.ts'
 import { companyWithMember } from './test-company-with-member.ts'
 
 test('criar: o membro cria, só o primeiro Projeto chama o Neon e o banco da empresa fica pronto', async (t) => {

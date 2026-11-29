@@ -2,16 +2,13 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { TEST_ORIGIN } from '../../platform/test-database.ts'
 import type { Hub, Person } from '../identity/test-hub.ts'
+import { ANA, hubWithMail, personOn, post } from '../identity/test-hub.ts'
 import {
-  ANA,
   acceptInvitation,
   codeOf,
-  hubWithMail,
   INVITATION_PASSWORD,
   libraryCall,
-  personOn,
-  post,
-} from '../identity/test-hub.ts'
+} from '../identity/test-library.ts'
 
 const OWNER = { name: 'Davi Costa', email: 'davi@example.test' }
 const BODY = {

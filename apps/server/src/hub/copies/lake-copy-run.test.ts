@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { bodyOfStatus, runLakeCopy } from '@conexus/hub-api'
-import { codeOf } from '../identity/test-hub.ts'
+import { codeOf } from '../identity/test-library.ts'
 import {
   counts,
   finished,

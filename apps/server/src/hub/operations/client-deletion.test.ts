@@ -4,17 +4,8 @@ import { test } from 'node:test'
 import { serveEnvironment, TEST_ORIGIN, WRITE_HEADERS } from '../../platform/test-database.ts'
 import { spawnHub } from '../../platform/test-hub-process.ts'
 import type { Hub, Person } from '../identity/test-hub.ts'
-import {
-  ANA,
-  acceptInvitation,
-  BRUNO,
-  codeOf,
-  hubWithMail,
-  PASSWORD,
-  personOn,
-  post,
-  signIn,
-} from '../identity/test-hub.ts'
+import { ANA, BRUNO, hubWithMail, PASSWORD, personOn, post, signIn } from '../identity/test-hub.ts'
+import { acceptInvitation, codeOf } from '../identity/test-library.ts'
 
 const DAVI = { name: 'Davi Costa', email: 'davi@example.test' }
 const EDU = { name: 'Edu Lima', email: 'edu@example.test' }

@@ -2,16 +2,8 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import type { TestContext } from 'node:test'
 import type { Hub, Person } from '../../hub/identity/test-hub.ts'
-import {
-  ANA_OWNER,
-  CARLA,
-  call,
-  hubWithLog,
-  memberOn,
-  personOn,
-  plantCompany,
-  post,
-} from '../../hub/identity/test-hub.ts'
+import { ANA_OWNER, CARLA, call, hubWithLog, personOn, post } from '../../hub/identity/test-hub.ts'
+import { memberOn, plantCompany } from '../../hub/identity/test-library.ts'
 import { plantAnthropic } from '../../platform/test-anthropic.ts'
 import { TEST_ORIGIN } from '../../platform/test-database.ts'
 import { listKeyProviders } from './providers.ts'

@@ -3,7 +3,8 @@ import type { TestContext } from 'node:test'
 import { CompanyId } from '@conexus/hub-api'
 import { LakeId, StackId } from '../../platform/aws.ts'
 import type { Hub, Person } from '../identity/test-hub.ts'
-import { ANA, call, hubWithLog, personOn, plantCompany, post } from '../identity/test-hub.ts'
+import { ANA, call, hubWithLog, personOn, post } from '../identity/test-hub.ts'
+import { plantCompany } from '../identity/test-library.ts'
 
 export const DAVI = { name: 'Davi Costa', email: 'davi@example.test' }
 const BEATRIZ = { name: 'Beatriz Lopes', email: 'beatriz@example.test' }

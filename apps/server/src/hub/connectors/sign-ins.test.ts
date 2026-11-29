@@ -3,7 +3,8 @@ import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { REDIRECT_PATH } from '@conexus/hub-api'
 import { TEST_ORIGIN } from '../../platform/test-database.ts'
-import { call, codeOf, personOn, plantCompany } from '../identity/test-hub.ts'
+import { call, personOn } from '../identity/test-hub.ts'
+import { codeOf, plantCompany } from '../identity/test-library.ts'
 import {
   completeOf,
   consentAt,

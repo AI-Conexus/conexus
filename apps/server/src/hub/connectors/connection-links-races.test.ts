@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { counts, DAILY, finished, lakeCopyOn, NOTAS } from '../copies/test-lake-copy.ts'
-import { call, codeOf } from '../identity/test-hub.ts'
+import { call } from '../identity/test-hub.ts'
+import { codeOf } from '../identity/test-library.ts'
 import { demote, revokedMidway } from '../identity/test-races.ts'
 
 test('remover uma ligação com o papel tirado ao mesmo tempo: a retirada espera a remoção; tirado antes, 404, a cópia do lago fica e o provedor não é chamado', async (t) => {

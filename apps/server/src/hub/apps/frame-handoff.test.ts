@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { TEST_ORIGIN } from '../../platform/test-database.ts'
 import type { Hub } from '../identity/test-hub.ts'
-import { CARLA, call, codeOf, personOn, plantCompany } from '../identity/test-hub.ts'
+import { CARLA, call, personOn } from '../identity/test-hub.ts'
+import { codeOf, plantCompany } from '../identity/test-library.ts'
 import {
   browser,
   companyWithApps,

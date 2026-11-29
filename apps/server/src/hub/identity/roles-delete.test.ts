@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { codeOf, inviteMember, libraryCall, memberIdOf, UPDATE_MEMBER_ROLE } from './test-hub.ts'
+import {
+  codeOf,
+  inviteMember,
+  libraryCall,
+  memberIdOf,
+  UPDATE_MEMBER_ROLE,
+} from './test-library.ts'
 import { ATENDENTE, createRole, deleteRole, roles, world } from './test-roles.ts'
 
 test('apagar um papel: em uso por uma pessoa ou por um convite aberto não apaga, um convite vencido não conta; sem ninguém apaga e a lista não o traz', async (t) => {

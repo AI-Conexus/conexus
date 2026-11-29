@@ -1,17 +1,16 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Hub, Person } from './test-hub.ts'
+import { call, id } from './test-hub.ts'
 import {
-  call,
   codeOf,
-  id,
   LEAVE,
   LIST_MEMBERS,
   libraryCall,
   memberIdOf,
   REMOVE_MEMBER,
   UPDATE_MEMBER_ROLE,
-} from './test-hub.ts'
+} from './test-library.ts'
 import type { World } from './test-members.ts'
 import { FULL, rolesOf, world } from './test-members.ts'
 

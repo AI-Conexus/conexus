@@ -4,17 +4,8 @@ import { test } from 'node:test'
 import { serveEnvironment, TEST_ORIGIN } from '../../platform/test-database.ts'
 import { spawnHub } from '../../platform/test-hub-process.ts'
 import type { Person } from '../identity/test-hub.ts'
-import {
-  BRUNO,
-  CARLA,
-  call,
-  codeOf,
-  createRoleOf,
-  memberOn,
-  PASSWORD,
-  plantCompany,
-  post,
-} from '../identity/test-hub.ts'
+import { BRUNO, CARLA, call, PASSWORD, post } from '../identity/test-hub.ts'
+import { codeOf, createRoleOf, memberOn, plantCompany } from '../identity/test-library.ts'
 import { demote, revokedMidway } from '../identity/test-races.ts'
 import { ATENDENTE } from '../identity/test-roles.ts'
 import type { TreatmentOn } from './test-treatment.ts'

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Member } from '@conexus/hub-api'
-import { codeOf, id, post } from './test-hub.ts'
+import { id, post } from './test-hub.ts'
+import { codeOf } from './test-library.ts'
 import { act, change, remove, rolesOf, world } from './test-members.ts'
 
 test('Central: sem virar membro, lista pessoas e convites de empresa ativa, muda papéis, tira e convida dono; outro, 404', async (t) => {

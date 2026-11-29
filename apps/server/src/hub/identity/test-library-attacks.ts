@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import type { Hub, Person } from './test-hub.ts'
-import { ANA_OWNER, BRUNO, CARLA, call, id, memberOn, personOn, plantCompany } from './test-hub.ts'
+import { ANA_OWNER, BRUNO, CARLA, call, id, personOn } from './test-hub.ts'
+import { memberOn, plantCompany } from './test-library.ts'
 
 async function invitedTo(hub: Hub, companyId: string, email: string, inviterId: string) {
   const invitationId = id()

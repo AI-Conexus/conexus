@@ -5,15 +5,15 @@ import { LakeRun, LakeRunId, LakeTableSummary } from '@conexus/hub-api'
 import { z } from 'zod'
 import { queued, TEST_ORIGIN, withOwnerLock } from '../../platform/test-database.ts'
 import { until } from '../../platform/test-until.ts'
-import type { Person } from '../identity/test-hub.ts'
-import { ANA_OWNER, call, codeOf, personOn } from '../identity/test-hub.ts'
+import { ANA_OWNER, call, personOn } from '../identity/test-hub.ts'
+import { codeOf } from '../identity/test-library.ts'
 import type { LakeCopyOn } from './test-lake-copy.ts'
 import { DAILY, finished, lakeCopyOn, NOTAS, PARCEIROS, runsOf, wholeOf } from './test-lake-copy.ts'
 import { drained, result, finished as taskExited } from './test-lake-queue.ts'
 
 const SILENT = { kind: 'NO_ANSWER' } as const
 
-function stop(on: LakeCopyOn, connection: string, who: Person = on.ana) {
+function stop(on: LakeCopyOn, connection: string, who = on.ana) {
   return on.hub.app.inject({
     method: 'POST',
     url: `${on.base}/${connection}/lake-copy/run/stop`,

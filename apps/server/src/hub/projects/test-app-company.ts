@@ -4,16 +4,8 @@ import type { TestContext } from 'node:test'
 import { createCompanyDatabase } from '../../platform/test-company-postgres.ts'
 import { folder, send } from '../apps/test-versions.ts'
 import type { Person } from '../identity/test-hub.ts'
-import {
-  ANA_OWNER,
-  BRUNO,
-  call,
-  hubWithMail,
-  memberOn,
-  personOn,
-  plantCompany,
-  post,
-} from '../identity/test-hub.ts'
+import { ANA_OWNER, BRUNO, call, hubWithMail, personOn, post } from '../identity/test-hub.ts'
+import { memberOn, plantCompany } from '../identity/test-library.ts'
 
 export const ROLES = [
   { name: 'vendedor', label: 'Vendedor' },

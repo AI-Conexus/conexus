@@ -5,15 +5,12 @@ import {
   ANA_OWNER,
   BRUNO,
   call,
-  codeOf,
-  createRoleOf,
-  memberOn,
   personOn,
-  plantCompany,
   post,
   problem,
   refusal,
 } from '../../hub/identity/test-hub.ts'
+import { codeOf, createRoleOf, memberOn, plantCompany } from '../../hub/identity/test-library.ts'
 import { ATENDENTE } from '../../hub/identity/test-roles.ts'
 import { queued, withOwnerLock } from '../../platform/test-database.ts'
 import { EDU, networkCompany } from './test-network.ts'

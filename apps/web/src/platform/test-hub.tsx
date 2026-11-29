@@ -16,7 +16,8 @@ import {
 import { HttpResponse, http } from 'msw'
 import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll } from 'vitest'
-import { ANA, COMPANY, problemOf } from './fixtures.ts'
+import type { LibraryRow } from './fixtures.ts'
+import { ANA, COMPANY, FUTURE, PAST, problemOf } from './fixtures.ts'
 import { mayOf } from './test-may.ts'
 
 export const NO_COMPANIES = listCompanies.success.body.parse({
@@ -201,30 +202,17 @@ export function centralHub(clients: Client[]) {
   ]
 }
 
-/** A row of the library's invitation list: `EXPIRED` is past its date, `PENDING` is not. */
-export type LibraryRow = {
-  id: string
-  email: string
-  role: string
-  state: string
-  expiresAt?: string
-}
-
 /** The library's own `list-invitations`, as a person with the right to read it sees it (U4). */
 export function libraryInvitations(rows: () => readonly LibraryRow[], onRead?: () => void) {
   return http.get('*/api/auth/organization/list-invitations', () => {
     onRead?.()
     return HttpResponse.json(
-      rows().map((row) => ({
-        id: row.id,
-        email: row.email,
-        role: row.role,
+      rows().map(({ state, ...row }) => ({
+        ...row,
         status: 'pending',
         organizationId: 'company',
         inviterId: 'person',
-        expiresAt:
-          row.expiresAt ??
-          (row.state === 'EXPIRED' ? '2020-01-01T00:00:00.000Z' : '2099-01-01T00:00:00.000Z'),
+        expiresAt: row.expiresAt ?? (state === 'EXPIRED' ? PAST : FUTURE),
       })),
     )
   })
@@ -361,9 +349,4 @@ export function projectsRead(view: ProjectsView) {
         : refusal('NOT_FOUND')
     }),
   ]
-}
-
-/** A refusal of the library's own endpoint: its status and its `code`. */
-export function libraryRefusal(code: string, status = 400) {
-  return HttpResponse.json({ code, message: code }, { status })
 }

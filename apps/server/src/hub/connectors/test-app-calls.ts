@@ -8,17 +8,8 @@ import { z } from 'zod'
 import { browser, handoff } from '../apps/test-handoff.ts'
 import { folder } from '../apps/test-versions.ts'
 import type { Person } from '../identity/test-hub.ts'
-import {
-  ANA_OWNER,
-  BRUNO,
-  CARLA,
-  call,
-  hubWithLog,
-  memberOn,
-  personOn,
-  plantCompany,
-  post,
-} from '../identity/test-hub.ts'
+import { ANA_OWNER, BRUNO, CARLA, call, hubWithLog, personOn, post } from '../identity/test-hub.ts'
+import { memberOn, plantCompany } from '../identity/test-library.ts'
 import { forward, linkSankhya, testOf } from './test-connections.ts'
 
 export { CONNECTOR_CALLS_PER_TURN, described, TURNS_KEPT } from './builder-port.ts'

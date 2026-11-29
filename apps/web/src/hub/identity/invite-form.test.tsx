@@ -3,8 +3,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import { Conexus, createConexus } from '../../main.tsx'
+import type { LibraryRow } from '../../platform/fixtures.ts'
 import { ANA, COMPANY } from '../../platform/fixtures.ts'
-import type { LibraryRow } from '../../platform/test-hub.tsx'
 import {
   companyRead,
   hubServer,

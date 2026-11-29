@@ -16,7 +16,7 @@ import {
 import { z } from 'zod'
 import type { Principal } from '../access/public.ts'
 import { principalFor } from '../access/public.ts'
-import { createRoleOf } from '../identity/test-hub.ts'
+import { createRoleOf } from '../identity/test-library.ts'
 import type { WriteRequest } from './public.ts'
 import { TurnKey } from './public.ts'
 import { appCalls } from './test-app-calls.ts'

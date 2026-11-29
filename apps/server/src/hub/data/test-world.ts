@@ -17,7 +17,7 @@ import {
   testOf,
 } from '../connectors/test-connections.ts'
 import { personOf } from '../identity/public.ts'
-import { updateRoleOf } from '../identity/test-hub.ts'
+import { updateRoleOf } from '../identity/test-library.ts'
 import type { DataDeps } from './public.ts'
 import { recordedData, sourcesFor } from './recorded.ts'
 import type { RolesWorld } from './test-company.ts'

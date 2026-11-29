@@ -1,14 +1,8 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import {
-  ANA,
-  BRUNO,
-  call,
-  hubWithMail,
-  personOn,
-  plantCompany,
-} from '../../hub/identity/test-hub.ts'
+import { ANA, BRUNO, call, hubWithMail, personOn } from '../../hub/identity/test-hub.ts'
+import { plantCompany } from '../../hub/identity/test-library.ts'
 
 test('só o operador muda os tipos; o dono dá 404; a chave sempre ligada; desligado mostra a conta e religar a devolve', async (t) => {
   const hub = await hubWithMail(t)

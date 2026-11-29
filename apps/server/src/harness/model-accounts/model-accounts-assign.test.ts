@@ -1,15 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import {
-  BRUNO,
-  CARLA,
-  call,
-  codeOf,
-  companyOn,
-  id,
-  memberOn,
-  post,
-} from '../../hub/identity/test-hub.ts'
+import { BRUNO, CARLA, call, id, post } from '../../hub/identity/test-hub.ts'
+import { codeOf, companyOn, memberOn } from '../../hub/identity/test-library.ts'
 
 const KEY = 'sk-assign-key-for-tests-0001'
 const DAVI = { name: 'Davi Souza', email: 'davi@example.test' }
