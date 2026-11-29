@@ -1,0 +1,36 @@
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
+import { headersOf } from '../../platform/access.ts'
+import type { Config } from '../../platform/config.ts'
+import type { Auth } from './auth.ts'
+import { inLibrary } from './auth.ts'
+
+const BASE_PATH = '/api/auth/*'
+
+/**
+ * Hands every request under /api/auth to the library's own handler, as its Fastify guide shows
+ * (integrations/fastify.mdx): the library answers its endpoints, and `disabledPaths` in `auth.ts`
+ * closes the ones no screen uses. A read declares `public` and a write `entry`: neither reads a
+ * session before the handler, which asks for the cookie itself.
+ */
+export function registerAuthRoute(app: FastifyInstance, deps: { auth: Auth; config: Config }): void {
+  async function handle(request: FastifyRequest, reply: FastifyReply) {
+    const hasBody = request.method !== 'GET' && request.method !== 'HEAD'
+    const answer = await inLibrary(() =>
+      deps.auth.handler(
+        new Request(`${deps.config.publicOrigin}${request.url}`, {
+          method: request.method,
+          headers: headersOf(request),
+          body: hasBody ? JSON.stringify(request.body) : undefined,
+        }),
+      ),
+    )
+    reply.status(answer.status)
+    for (const [name, value] of answer.headers) {
+      if (name !== 'set-cookie') reply.header(name, value)
+    }
+    reply.header('set-cookie', answer.headers.getSetCookie())
+    return answer.body === null ? null : await answer.text()
+  }
+  app.get(BASE_PATH, { config: { access: 'public' } }, handle)
+  app.post(BASE_PATH, { config: { access: 'entry' } }, handle)
+}

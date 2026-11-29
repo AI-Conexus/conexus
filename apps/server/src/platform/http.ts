@@ -14,6 +14,7 @@ import {
   phraseOf,
 } from '@conexus/hub-api'
 import fastifyHelmet from '@fastify/helmet'
+import fastifyRateLimit from '@fastify/rate-limit'
 import fastifyStatic from '@fastify/static'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import Fastify, { LogController } from 'fastify'
@@ -21,7 +22,13 @@ import { serializerCompiler, validatorCompiler } from 'fastify-type-provider-zod
 import helmet from 'helmet'
 import { z } from 'zod'
 import type { SessionReader } from './access.ts'
-import { enforceAccess, headersOf, optionalSessionOf, sessionOf } from './access.ts'
+import {
+  CLIENT_ADDRESS_HEADER,
+  enforceAccess,
+  headersOf,
+  optionalSessionOf,
+  sessionOf,
+} from './access.ts'
 import type { AppsDomain, Config } from './config.ts'
 import { databaseFailure } from './database.ts'
 import type { FailureLog, Named } from './failure.ts'
@@ -211,6 +218,13 @@ export async function createServer(
   if (!built) app.log.warn('WEB_PAGE_MISSING')
   const { publicOrigin } = config
   enforceAccess(app, { kind: 'PUBLIC', publicOrigin, readSession: deps.readSession })
+  // A route turns a limit on with `scope.rateLimit(...)`; the count is per client address, and the
+  // plugin's memory is the Hub's one process (architecture §7).
+  await app.register(fastifyRateLimit, {
+    global: false,
+    keyGenerator: (request) => String(request.headers[CLIENT_ADDRESS_HEADER] ?? request.ip),
+    errorResponseBuilder: () => new Failure('SIGN_IN_ATTEMPTS_EXCEEDED'),
+  })
   installErrorHandling(app, { built })
   installPages(app)
   return app

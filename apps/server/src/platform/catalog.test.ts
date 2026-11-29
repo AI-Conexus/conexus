@@ -231,9 +231,22 @@ test('o login do Hub tem os verbos da lista de e-mails de aviso', async (t) => {
 })
 
 // The tables that hold no company data, or are reached only through a proof, so they have no policy
-// (`drizzle.__drizzle_migrations` is migrate's own bookkeeping).
+// (`drizzle.__drizzle_migrations` is migrate's own bookkeeping). The nine library tables of `auth` are
+// the library's: its handler checks membership and permission in every endpoint, and the Hub's login
+// reaches them (card auth-do-zero, U2; decision 0039 held there only for the code of the Hub itself).
 // A table not listed here and without one fails this test: say why it may go without, or police it.
-const WITHOUT_POLICY = ['drizzle.__drizzle_migrations']
+const WITHOUT_POLICY = [
+  'auth.account',
+  'auth.company',
+  'auth.invitation',
+  'auth.member',
+  'auth.organization_role',
+  'auth.rate_limit',
+  'auth.session',
+  'auth.user',
+  'auth.verification',
+  'drizzle.__drizzle_migrations',
+]
 
 test('toda tabela de todo esquema tem política por linha, sem FORCE, salvo as da lista', async (t) => {
   const { asOwner } = await createTestDatabase(t)
@@ -261,7 +274,7 @@ test('toda tabela de todo esquema tem política por linha, sem FORCE, salvo as d
 
 test('o login do Hub não lê nem grava as tabelas de empresa', async (t) => {
   const { database } = await createTestDatabase(t)
-  for (const table of ['auth.company', 'auth.member', 'auth.invitation', 'operations.client']) {
+  for (const table of ['operations.client']) {
     await assert.rejects(
       database.installation((tx) => tx.execute(sql.raw(`select 1 from ${table}`))),
       (error: unknown) => {

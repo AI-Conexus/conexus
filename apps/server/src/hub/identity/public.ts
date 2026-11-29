@@ -32,8 +32,8 @@ import { createPersonWithPasswordOn } from './person-with-password.ts'
 import { companyRoleRows, roleMembers } from './role-rows.ts'
 import type { RoleKit } from './roles.ts'
 import { rolesFor } from './roles.ts'
+import { registerAuthRoute } from './auth-route.ts'
 import {
-  connectionLinkCounter,
   invitationAttemptCounter,
   registerIdentityRoutes,
 } from './routes.ts'
@@ -155,7 +155,6 @@ export function createIdentity(deps: {
       checkPassword,
       companyOf: companyById,
       holdSession,
-      countConnectionLinkAttempt: connectionLinkCounter({ auth, config }),
     }),
     // The Builder's release and the Projetos' apps come with the routes: identity exists before
     // either (code C4).
@@ -163,6 +162,7 @@ export function createIdentity(deps: {
       app: Parameters<typeof registerIdentityRoutes>[0],
       later: { releaseConversations: PersonConversationRelease; apps: ProjectApps },
     ) => {
+      registerAuthRoute(app, { auth, config: deps.config })
       registerIdentityRoutes(app, { auth, config: deps.config, readSession, recovery })
       registerCompanyRoutes(app, { ...deps, ...later, auth, libraryCommand, roles })
     },

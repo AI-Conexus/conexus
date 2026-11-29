@@ -106,20 +106,27 @@ export function registerConnectionRoutes(app: FastifyInstance, deps: Deps): void
   })
 }
 
-/** The link for another person (U20): made with a session; read and answered with none, each counted against the address. */
+/** The ten a minute the old counter allowed (`SIGN_IN_ATTEMPTS`), for the read and the answer together. */
+const CONNECTION_LINK_LIMIT = { max: 10, timeWindow: '1 minute' } as const
+
+/**
+ * The link for another person (U20): made with a session; read and answered with none, and the two
+ * public routes share one count per address (S29). The scope holds the limit's hook, so a read and
+ * an answer weigh on the same counter.
+ */
 function registerLinkRoutes(app: FastifyInstance, deps: Deps): void {
   serve(app, createConnectionLink, async ({ person, params, body }) =>
     answer(await createLink(deps, { person, ...params, ...body })),
   )
 
-  serve(app, readConnectionLink, async ({ params, headers, log }) => {
-    await deps.identity.countConnectionLinkAttempt({ headers, log })
-    return answer(await readLink(deps, params.secret))
-  })
-
-  serve(app, answerConnectionLink, async ({ params, body, headers, log }) => {
-    await deps.identity.countConnectionLinkAttempt({ headers, log })
-    return answer(await answerLink(deps, { secret: params.secret, fields: body.fields }))
+  app.register(async (scope) => {
+    scope.addHook('onRequest', scope.rateLimit(CONNECTION_LINK_LIMIT))
+    serve(scope, readConnectionLink, async ({ params }) =>
+      answer(await readLink(deps, params.secret)),
+    )
+    serve(scope, answerConnectionLink, async ({ params, body }) =>
+      answer(await answerLink(deps, { secret: params.secret, fields: body.fields })),
+    )
   })
 }
 

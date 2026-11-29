@@ -1,26 +1,7 @@
-import { sql } from 'drizzle-orm'
+import type { sql } from 'drizzle-orm'
 import { pgPolicy } from 'drizzle-orm/pg-core'
-import { RUNTIME_LOGIN, scoped } from '../../platform/database.ts'
-
-const { personId, invitationId } = scoped
-export const OPEN = sql`true`
-
-/** The login's policy on a table the library reads and writes outside any scope. */
-export const RUNTIME_ALL = pgPolicy('runtime_all', {
-  for: 'all',
-  to: RUNTIME_LOGIN,
-  using: OPEN,
-  withCheck: OPEN,
-})
 
 type Rows = ReturnType<typeof sql>
-
-/** The rows of the person an invitation names, by its address, or of the transaction's person. */
-export function invitedOrSignedIn(person: Rows): Rows {
-  return sql`${person} = ${personId}
-    or exists (select 1 from auth.invitation i join auth."user" u on u.email = lower(i.email)
-      where i.id = ${invitationId} and u.id = ${person})`
-}
 
 type Verb = 'select' | 'insert' | 'update' | 'delete'
 

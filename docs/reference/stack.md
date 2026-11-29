@@ -49,6 +49,7 @@ change.
 | `fastify` | `apps/server/src` | `node_modules/fastify/docs/`; skill; `fastify.dev/llms.txt` | `fastify-best-practices` | OS `apps/hub/src` | 0004 | — |
 | `@fastify/helmet` | `apps/server/src/platform` | README | none | — | security | — |
 | `helmet` | `apps/server/src/platform` | README | none | — | security | — |
+| `@fastify/rate-limit` | `apps/server/src/platform` | README | none | — | security | One count per address and scope: `scope.rateLimit(...)` as an `onRequest` hook; a route-level `config.rateLimit` with `groupId` counts each route alone |
 | `@fastify/static` | `apps/server/src/platform` | README | none | — | — | — |
 | `@fastify/swagger` | `scripts/emit-openapi.ts` | README; skill | `fastify-best-practices` | — | — | — |
 | `fastify-type-provider-zod` | `apps/server/src/platform` | README | `fastify-best-practices` | — | — | — |

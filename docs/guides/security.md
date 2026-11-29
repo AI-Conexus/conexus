@@ -35,10 +35,12 @@ Owners next door: [architecture](../architecture.md) for execution zones, hosts 
 - **S10.** Unknown subjects and subjects the caller cannot know about **should** return the same
   not-found, with the reason (`OUTSIDER`, `FORBIDDEN`, `INACTIVE`) only in diagnostic logs. Failure:
   403 for an existing id and 404 for an absent one allow company enumeration. [review]
-- **S11.** Administration **should** retain at least one active company owner and one installation
-  administrator, even under concurrent removals; installation authority is not a company role, and
-  the operator is never a member of a client's company. Failure: two transactions each see two
-  owners and together remove both. [review]
+- **S11.** Administration **should** retain at least one active company owner, by refusing the
+  request that would remove the last one, and at least one installation administrator, even under
+  concurrent removals; installation authority is not a company role, and the operator is never a
+  member of a client's company. Two requests at once can still remove both owners of a company: the
+  library's defect (better-auth/better-auth#13035), accepted by the founder on 2026-11-29 and not
+  tested by the Hub. Failure: one request removes the last owner. [review]
 - **S12.** Entry **should** be granted only to the invited e-mail verified by sign-in and with the
   role an authorized issuer stored, never a permission field from sign-up. Failure: forwarding a
   link to another e-mail transfers a role never granted to that person. [review]

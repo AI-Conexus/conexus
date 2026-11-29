@@ -5,7 +5,7 @@ import { drizzleAdapter } from '@better-auth/drizzle-adapter/relations-v2'
 import type { FailureCode, PersonId } from '@conexus/hub-api'
 import { COOKIE_PREFIX, PASSWORD_LENGTH, SESSION_COOKIE } from '@conexus/hub-api'
 import { betterAuth } from 'better-auth'
-import { createAuthEndpoint } from 'better-auth/api'
+import { createAuthEndpoint, createAuthMiddleware } from 'better-auth/api'
 import { admin, organization } from 'better-auth/plugins'
 import { getOrgAdapter } from 'better-auth/plugins/organization'
 import { eq } from 'drizzle-orm'
@@ -38,7 +38,6 @@ const BASE_PATH = '/api/auth'
 export const INVITATION_PASSWORD_PATH = '/invitation-password-attempt'
 export const INVITATION_DECLINATION_PATH = '/invitation-declination-attempt'
 export const PASSWORD_RECOVERY_PATH = '/password-recovery-attempt'
-export const CONNECTION_LINK_PATH = '/connection-link-attempt'
 const INVITATION_ATTEMPTS = {
   id: 'invitation-attempts',
   endpoints: {
@@ -66,17 +65,81 @@ const RECOVERY_ATTEMPTS = {
     ),
   },
 }
-// The two public routes of a connection link count here: the address that reads or answers too often is refused.
-const CONNECTION_LINK_ATTEMPTS = {
-  id: 'connection-link-attempts',
-  endpoints: {
-    connectionLinkAttempt: createAuthEndpoint(
-      CONNECTION_LINK_PATH,
-      { method: 'POST' },
-      async () => new Response(null, { status: 204 }),
-    ),
-  },
-}
+// The library routes every endpoint of its plugins under /api/auth. A screen calls only the paths left
+// open: sign-in, sign-out, the session read and the password link. The rest answer 404, measured one by
+// one over HTTP at 1.7.28 with the Hub's options (card auth-do-zero, U2). `disabledPaths` matches the
+// literal path, so `/callback/:id` and `/reset-password/:token` cannot be named; both stay inert (no
+// provider is configured, and the link only redirects to this origin). The company's invitation, member
+// and role paths open with the screens that use them (U4, U5); a path a new plugin adds is
+// refused by `library-isolation.test.ts` until it is listed here or opened on purpose.
+export const CLOSED_PATHS = [
+  '/sign-up/email',
+  '/sign-in/social',
+  '/verify-password',
+  '/verify-email',
+  '/send-verification-email',
+  '/change-email',
+  '/change-password',
+  '/update-user',
+  '/update-session',
+  '/delete-user',
+  '/delete-user/callback',
+  '/list-sessions',
+  '/revoke-session',
+  '/revoke-sessions',
+  '/revoke-other-sessions',
+  '/link-social',
+  '/unlink-account',
+  '/list-accounts',
+  '/account-info',
+  '/refresh-token',
+  '/get-access-token',
+  '/ok',
+  '/error',
+  '/admin/ban-user',
+  '/admin/create-user',
+  '/admin/get-user',
+  '/admin/has-permission',
+  '/admin/impersonate-user',
+  '/admin/list-user-sessions',
+  '/admin/list-users',
+  '/admin/remove-user',
+  '/admin/revoke-user-session',
+  '/admin/revoke-user-sessions',
+  '/admin/set-role',
+  '/admin/set-user-password',
+  '/admin/stop-impersonating',
+  '/admin/unban-user',
+  '/admin/update-user',
+  '/organization/accept-invitation',
+  '/organization/cancel-invitation',
+  '/organization/check-slug',
+  '/organization/create',
+  '/organization/create-role',
+  '/organization/delete',
+  '/organization/delete-role',
+  '/organization/get-active-member',
+  '/organization/get-active-member-role',
+  '/organization/get-full-organization',
+  '/organization/get-invitation',
+  '/organization/get-organization',
+  '/organization/get-role',
+  '/organization/has-permission',
+  '/organization/invite-member',
+  '/organization/leave',
+  '/organization/list',
+  '/organization/list-invitations',
+  '/organization/list-members',
+  '/organization/list-roles',
+  '/organization/list-user-invitations',
+  '/organization/reject-invitation',
+  '/organization/remove-member',
+  '/organization/set-active',
+  '/organization/update',
+  '/organization/update-member-role',
+  '/organization/update-role',
+]
+
 const LIFETIMES = { idleSeconds: 1800, renewAfterSeconds: 60, totalSeconds: 8 * 60 * 60 }
 const SIGN_IN_ATTEMPTS = { window: 60, max: 10 }
 const RECOVERY_REQUESTS = { window: 60, max: 3 }
@@ -114,6 +177,22 @@ async function deliverLink({ token }: { token: string }): Promise<void> {
   if (deliver === undefined) throw new Error('a password link was asked outside linkTokenOf')
   deliver(token)
 }
+
+// The session's token is the bearer `MastraAuthBetterAuth` accepts, so no HTTP body carries it: a hook
+// that runs only for a request (`auth.api` called by the Hub has none) takes it out of the two answers
+// that hold it. `auth.api.getSession` and `signInEmail` keep it for the server.
+const withoutToken = createAuthMiddleware(async (ctx) => {
+  if (ctx.request === undefined) return
+  const returned = ctx.context.returned
+  if (ctx.path === '/sign-in/email' && returned instanceof Object && 'token' in returned) {
+    const { token: _token, ...rest } = returned
+    return ctx.json(rest)
+  }
+  if (ctx.path === '/get-session' && returned instanceof Object && 'session' in returned) {
+    const { token: _token, ...session } = Object(returned.session)
+    return ctx.json({ ...returned, session })
+  }
+})
 
 /** The Hub's code for each library refusal a call expects, by the library's code or by status. */
 type Refusals = Partial<Record<string, FailureCode>>
@@ -319,6 +398,8 @@ export function createAuth(deps: {
       cookieCache: { enabled: false },
     },
     databaseHooks: { session: { update: { before: capAtTotalLifetime } } },
+    hooks: { after: withoutToken },
+    disabledPaths: CLOSED_PATHS,
     verification: { storeIdentifier: 'hashed' },
     rateLimit: {
       enabled: true,
@@ -328,7 +409,6 @@ export function createAuth(deps: {
         [INVITATION_PASSWORD_PATH]: SIGN_IN_ATTEMPTS,
         [INVITATION_DECLINATION_PATH]: SIGN_IN_ATTEMPTS,
         [PASSWORD_RECOVERY_PATH]: RECOVERY_REQUESTS,
-        [CONNECTION_LINK_PATH]: SIGN_IN_ATTEMPTS,
       },
     },
     advanced: {
@@ -348,7 +428,6 @@ export function createAuth(deps: {
     plugins: [
       INVITATION_ATTEMPTS,
       RECOVERY_ATTEMPTS,
-      CONNECTION_LINK_ATTEMPTS,
       organization(organizationWith(deps.roles)),
       admin(),
     ],
