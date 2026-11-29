@@ -27,14 +27,12 @@ export const Route = createFileRoute('/_app/companies/$companyId_/settings/roles
   validateSearch: Search,
   loader: async ({ context, params }) => {
     const { queryClient } = context
-    const { may } = await readOrNotFound(
-      queryClient.ensureQueryData(companyQuery(params.companyId)),
-    )
+    const { may } = await readOrNotFound(queryClient.query(companyQuery(params.companyId)))
     if (!may.manageRoles) throw notFound()
     await readOrNotFound(
       Promise.all([
-        queryClient.ensureQueryData(rolesQuery(params.companyId)),
-        queryClient.ensureQueryData(connectionsQuery(params.companyId)),
+        queryClient.query(rolesQuery(params.companyId)),
+        queryClient.query(connectionsQuery(params.companyId)),
       ]),
     )
   },
