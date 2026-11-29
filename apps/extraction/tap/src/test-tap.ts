@@ -3,17 +3,17 @@ import { createHash, randomBytes } from 'node:crypto'
 import { mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { Connector, Fake } from '@conexus/connectors'
+import type { Connector } from '@conexus/connectors'
 import {
   authorizeUrl,
   codeRequest,
   connectorOf,
-  hubspotFake,
   parseJson,
   readGrant,
-  sankhyaFake,
   toRequest,
 } from '@conexus/connectors'
+import type { Fake } from '@conexus/connectors/testing'
+import { hubspotFake, sankhyaFake } from '@conexus/connectors/testing'
 import { z } from 'zod'
 import type { TapState } from './messages.ts'
 import type { TapDeps } from './tap.ts'

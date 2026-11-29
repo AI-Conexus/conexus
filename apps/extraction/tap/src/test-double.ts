@@ -1,6 +1,6 @@
 import { once } from 'node:events'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { sankhyaFake } from '@conexus/connectors'
+import { sankhyaFake } from '@conexus/connectors/testing'
 import { REQUEST_TIMEOUT_MS, runTap, writeLine } from './tap.ts'
 
 async function served(): Promise<number> {

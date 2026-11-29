@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { hubspotFake } from '@conexus/connectors'
+import { hubspotFake } from '@conexus/connectors/testing'
 import { recordLine, schemaOf } from './messages.ts'
 import type { Double, TapRun } from './test-tap.ts'
 import {

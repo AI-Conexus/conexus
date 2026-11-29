@@ -1,5 +1,6 @@
 import type { Native, Numbers, ProviderAnswer, Unread } from '@conexus/connectors'
-import { locateOf, parseJson } from '@conexus/connectors'
+import { isOk, locateOf, parseJson } from '@conexus/connectors'
+import { cappedBytes } from '../../platform/capped-text.ts'
 
 /**
  * A provider's answer is read up to this many bytes and no further. Measured on a real Sankhya
@@ -16,21 +17,8 @@ const RESPONSE_CAP_BYTES = 2 * 1024 * 1024
 export type Unreadable = Readonly<{ kind: 'UNREADABLE'; native: Native; text?: string }>
 
 /** The body, read in pieces up to the cap; past it the read is cancelled, nothing is kept and the result is null. */
-export async function bodyOf(response: Response): Promise<Uint8Array | null> {
-  const chunks: Uint8Array[] = []
-  let bytes = 0
-  const reader = response.body?.getReader()
-  if (reader === undefined) return new Uint8Array()
-  for (;;) {
-    const { done, value } = await reader.read()
-    if (done) return Buffer.concat(chunks)
-    bytes += value.byteLength
-    if (bytes > RESPONSE_CAP_BYTES) {
-      await reader.cancel()
-      return null
-    }
-    chunks.push(value)
-  }
+export function bodyOf(response: Response): Promise<Uint8Array | null> {
+  return cappedBytes(response.body, RESPONSE_CAP_BYTES)
 }
 
 const REDACTED = '[redacted]'
@@ -47,10 +35,6 @@ function redacted(text: string, secrets: readonly string[]): string {
     .filter((secret) => secret !== '')
     .flatMap((secret) => [secret, JSON.stringify(secret).slice(1, -1)])
     .reduce((safe, secret) => safe.replaceAll(secret, REDACTED), text)
-}
-
-export function isOk(status: number): boolean {
-  return status >= 200 && status < 300
 }
 
 /**

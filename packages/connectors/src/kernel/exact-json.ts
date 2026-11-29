@@ -21,6 +21,15 @@ export function parseExact(text: string): unknown {
   )
 }
 
+/** A number as the `EXACT` reader leaves it: a number, or its digits as text. Not `z.coerce.number()`, which turns `""` into 0. */
+export const ExactNumber = z.union([
+  z.number(),
+  z
+    .string()
+    .regex(/^-?\d+(\.\d+)?([eE][+-]?\d+)?$/)
+    .transform(Number),
+])
+
 /** A provider's JSON answer, read as the connector declares its numbers. */
 export function parseJson(text: string, numbers: Numbers): unknown {
   return numbers === 'EXACT' ? parseExact(text) : z.unknown().parse(JSON.parse(text))

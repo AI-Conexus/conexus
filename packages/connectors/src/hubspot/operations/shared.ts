@@ -1,27 +1,23 @@
 import { z } from 'zod'
 import type { Answered, Failure, Native, ProviderAnswer } from '../../kernel/operation.ts'
-import { defineOperation, failedBy, get, shapeOf } from '../../kernel/operation.ts'
+import { defineOperation, failedBy, get, isOk, nativeOf, shapeOf } from '../../kernel/operation.ts'
 import type { Rows } from '../../kernel/rows.ts'
 
 /** An error body of HubSpot: `{ status: "error", message, category, correlationId }`. */
 const Refusal = z.looseObject({ message: z.string().optional(), category: z.string().optional() })
 
-function nativeOf(answer: ProviderAnswer): Native {
-  if (answer.status >= 200 && answer.status < 300)
-    return { status: answer.status, code: null, message: null, body: null }
-  const found = Refusal.safeParse(answer.body)
+function located(body: unknown): Pick<Native, 'code' | 'message'> {
+  const found = Refusal.safeParse(body)
   return {
-    status: answer.status,
     code: found.success ? (found.data.category ?? null) : null,
     message: found.success ? (found.data.message ?? null) : null,
-    body: answer.body,
   }
 }
 
 /** A status outside 2xx: a 401 is a token ended early, the Hub renews once and repeats; the rest is the kernel's table. */
 export function failureOf(answer: ProviderAnswer): Failure | null {
-  if (answer.status >= 200 && answer.status < 300) return null
-  const native = nativeOf(answer)
+  if (isOk(answer.status)) return null
+  const native = nativeOf(answer, located)
   return answer.status === 401 ? { kind: 'TOKEN_EXPIRED', native } : failedBy(answer, native)
 }
 
@@ -48,7 +44,7 @@ function answer(answer: ProviderAnswer): Answered<Rows> {
   if (!parsed.success)
     return {
       kind: 'UNREADABLE',
-      native: { ...nativeOf(answer), reason: shapeOf(parsed.error, answer.body) },
+      native: { ...nativeOf(answer, located), reason: shapeOf(parsed.error, answer.body) },
     }
   return parsed.data.linhas.length === 0
     ? { kind: 'OK', value: parsed.data, empty: true }

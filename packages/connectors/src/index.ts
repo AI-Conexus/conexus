@@ -12,7 +12,6 @@ export function connectorOf(id: string): Connector | undefined {
   return parsed.success ? CONNECTORS.find((connector) => connector.id === parsed.data) : undefined
 }
 
-export { hubspotFake } from './hubspot/fake.ts'
 export {
   type Auth,
   type ClientCredentialsAuth,
@@ -22,7 +21,6 @@ export {
   readToken,
   tokenRequest,
 } from './kernel/auth.ts'
-export type { CredentialFake, Fake, OAuthFake } from './kernel/conformance-session.ts'
 export { CredentialClass } from './kernel/credential-class.ts'
 export type { Connector, ConnectorId, ConnectorSkill, ReadDoor } from './kernel/definition.ts'
 export { toolNameOf } from './kernel/definition.ts'
@@ -57,6 +55,7 @@ export {
   AccountRef,
   deniesAccess,
   Instant,
+  isOk,
   listInputNames,
   locateOf,
   requestOf,
@@ -108,12 +107,6 @@ export {
   tableFailureOf,
 } from './kernel/tables-call.ts'
 export {
-  DISCOVERED_TYPES,
-  type ExpectedTable,
-  HUBSPOT_DISCOVERY,
-  SANKHYA_DISCOVERY,
-} from './kernel/tables-fixture.ts'
-export {
   discoverTables,
   readTablePage,
   tableCeiling,
@@ -128,15 +121,4 @@ export {
   treatedSelect,
 } from './kernel/tables-treated.ts'
 export { treatedColumnType } from './kernel/tables-treated-type.ts'
-export { mercadoLivreFake } from './mercado-livre/fake.ts'
-export { MERCADO_LIVRE_FACTS } from './mercado-livre/fake-facts.ts'
-export { sankhyaFake } from './sankhya/fake.ts'
-export type { SalesSet } from './sankhya/fake-sales.ts'
-export {
-  changedOn,
-  PADARIA_SOL_FILIAL,
-  PADARIA_SOL_MATRIZ,
-  salesDatabase,
-  soldBy,
-} from './sankhya/fake-sales.ts'
 export { SEARCH_PAGE_ROWS } from './sankhya/search.ts'

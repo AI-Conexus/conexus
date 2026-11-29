@@ -17,6 +17,7 @@ import type {
 } from '@conexus/connectors'
 import {
   credentialsSource,
+  isOk,
   readGrant,
   requestOf,
   revokeRequest,
@@ -31,7 +32,7 @@ import type { OAuthConnector } from './apps.ts'
 import type { ExecutorDeps, Where } from './send.ts'
 import { send, sendRead, sendUntil, unreachableAt, whereOf } from './send.ts'
 import type { Unreadable } from './wire.ts'
-import { isOk, nativeOf } from './wire.ts'
+import { nativeOf } from './wire.ts'
 import type { Wrote } from './wrote.ts'
 import { wroteOf } from './wrote.ts'
 

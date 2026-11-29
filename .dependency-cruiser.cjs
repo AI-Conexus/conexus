@@ -27,6 +27,8 @@ const ADAPTERS = require('./.dependency-cruiser-adapters.cjs')
 const CONNECTORS = readdirSync(join(__dirname, 'packages/connectors/src'), { withFileTypes: true })
   .filter((entry) => entry.isDirectory() && entry.name !== 'kernel')
   .map((entry) => entry.name)
+// The extraction's tests and the helpers they share (test-*.ts) may take the kit's doubles.
+const EXTRACTION_TEST = '^apps/extraction/.*(/test-[^/]+|\\.test)\\.ts$'
 const CONTRACT_MIGRATION = require('./.dependency-cruiser-migration.cjs')
   .map((file) => `${SERVER}/${file}\\.ts$`)
   .concat('^packages/app/src/connectors\\.ts$')
@@ -234,8 +236,19 @@ module.exports = {
       comment:
         "Decision 0071: the extraction's adapter imports the kit through its index alone (@conexus/connectors), so it holds no line of one connector.",
       severity: 'error',
-      from: { path: '^apps/extraction/' },
+      from: { path: '^apps/extraction/', pathNot: EXTRACTION_TEST },
       to: { path: '^packages/connectors/', pathNot: '^packages/connectors/src/index\\.ts$' },
+    },
+    {
+      name: 'adapter-tests-read-the-kit-index-and-testing',
+      comment:
+        "Decision 0071: the adapter's tests also take the kit's doubles, through its testing entry (@conexus/connectors/testing).",
+      severity: 'error',
+      from: { path: EXTRACTION_TEST },
+      to: {
+        path: '^packages/connectors/',
+        pathNot: '^packages/connectors/src/(index|testing)\\.ts$',
+      },
     },
     {
       name: 'adapter-names-no-connector',

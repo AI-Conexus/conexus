@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import { Codes, defineSearch, inList, NonNegative, Num, Text, Whole } from '../search.ts'
+import { ExactNumber } from '../../kernel/exact-json.ts'
+import { Codes, defineSearch, inList, NonNegative, Text, Whole } from '../search.ts'
 
 /** The most lines one stock read returns; the list of codes is the cut, so there is no cursor. */
 const STOCK_LINES = 200
@@ -24,9 +25,9 @@ export const estoqueDosProdutos = defineSearch({
     controle: Text,
     tipo: Text,
     codigoParceiro: Whole.nullable(),
-    estoque: Num,
-    reservado: Num,
-    disponivel: Num,
+    estoque: ExactNumber,
+    reservado: ExactNumber,
+    disponivel: ExactNumber,
   }),
   columns: {
     codigoProduto: 'E.CODPROD',

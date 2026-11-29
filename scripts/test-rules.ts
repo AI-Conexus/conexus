@@ -125,6 +125,11 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
     '../../../../packages/connectors/src/sankhya/definition.ts',
     { 'packages/connectors/src/sankhya/definition.ts': PUBLIC },
   ],
+  'adapter-tests-read-the-kit-index-and-testing': [
+    'apps/extraction/tap/src/test-read.ts',
+    '../../../../packages/connectors/src/sankhya/definition.ts',
+    { 'packages/connectors/src/sankhya/definition.ts': PUBLIC },
+  ],
   'adapter-names-no-connector': [
     'apps/extraction/tap/src/name.ts',
     '@conexus/connectors/hubspot',
