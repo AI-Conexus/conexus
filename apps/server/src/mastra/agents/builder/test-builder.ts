@@ -24,11 +24,15 @@ after(async () => {
 })
 
 export const hostTool = createTool({
-  id: 'publish',
-  description: 'Test publish',
+  id: 'lookup',
+  description: 'Test host tool',
   inputSchema: z.object({}),
   execute: async () => ({ ok: true }),
 })
+
+export async function sendTestApp() {
+  return 'https://test-teste.example.test/'
+}
 
 export function modelsOf(given: HarnessModels = {}): Required<HarnessModels> {
   return {
@@ -46,7 +50,8 @@ export function build(given: HarnessModels = {}) {
   const built = createBuilder({
     machine: machines.factory,
     models: modelsOf(given),
-    tools: { publish: hostTool },
+    tools: { lookup: hostTool },
+    sendTestApp,
     plansDir: '.conexus/plans',
   })
   stops.push(built.stop)

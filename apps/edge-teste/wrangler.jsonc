@@ -1,0 +1,21 @@
+// The test door: `<app>--teste.conexusapp.tech` opens the Builder's test app `teste-<app>` from the apps'
+// namespace, with no login. A route pattern may begin with `*`, and the most specific route wins, so this
+// one takes `*--teste` hosts from the production dispatcher's `*.conexusapp.tech/*` without touching it.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "conexus-apps-teste",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-18",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "*--teste.conexusapp.tech/*", "zone_name": "conexusapp.tech" }],
+  "dispatch_namespaces": [
+    {
+      "binding": "DISPATCHER",
+      "namespace": "conexus-apps",
+      "outbound": { "service": "conexus-outbound" }
+    }
+  ],
+  "vars": { "APPS_DOMAIN": "conexusapp.tech" },
+  "observability": { "enabled": true, "redact_query_string": true }
+}

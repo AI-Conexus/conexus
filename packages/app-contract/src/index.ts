@@ -15,3 +15,4 @@ export {
   type Roles,
   serveApp,
 } from './runtime.ts'
+export { type TestApp, testAppOf, testAppOfHost } from './test-app.ts'

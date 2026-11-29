@@ -16,7 +16,7 @@ export type AppMachine = {
 // biome-ignore lint/plugin: the app id is the host's opaque key into its machines (C23)
 export type AppMachineFactory = (ctx: { appId: string }) => AppMachine
 
-/** Ferramentas a mais que o host dá ao Construtor, como o `publish` vindo do MCP do Hub. */
+/** Ferramentas a mais que o host dá ao Construtor. */
 export type HarnessTools =
   | ToolsInput
   | ((args: { requestContext: RequestContext }) => ToolsInput | Promise<ToolsInput>)

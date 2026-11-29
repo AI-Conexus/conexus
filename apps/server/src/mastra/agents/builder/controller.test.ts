@@ -14,11 +14,12 @@ import {
   modelsOf,
   requestContextFor,
   requestContextInATurn,
+  sendTestApp,
 } from './test-builder.ts'
 import { stoppable } from './testing/local-machines.ts'
 
 describe('createBuilder', () => {
-  test('gives the agent the controller tools, the web tools, preview_url and the host tools', async () => {
+  test('gives the agent the controller tools, the web tools, publish and the host tools', async () => {
     const { agent } = build()
 
     const tools = await agent.listTools({ requestContext: requestContextInATurn('a') })
@@ -34,8 +35,8 @@ describe('createBuilder', () => {
         'task_check',
         'web_search',
         'web_fetch',
-        'preview_url',
         'publish',
+        'lookup',
       ].sort(),
     )
   })
@@ -79,6 +80,7 @@ describe('createBuilder', () => {
     const stopped: string[] = []
     const factory = machines.factory
     const { controller, stop } = createBuilder({
+      sendTestApp,
       machine: (ctx) => {
         const machine = factory(ctx)
         t.mock.method(stoppable(machine.sandbox), 'stop', async () => {
@@ -150,8 +152,8 @@ describe('createBuilder in a controller session', () => {
       'submit_plan',
       'task_write',
       'web_fetch',
-      'preview_url',
       'publish',
+      'lookup',
       'skill',
       'mastra_workspace_write_file',
       'mastra_workspace_execute_command',
@@ -166,7 +168,6 @@ describe('createBuilder in a controller session', () => {
     assert.ok(names.includes('submit_plan'))
     assert.ok(names.includes('mastra_workspace_write_file'))
     assert.ok(!names.includes('mastra_workspace_execute_command'))
-    assert.ok(!names.includes('preview_url'))
     assert.ok(!names.includes('publish'))
     assert.ok(names.every((name) => PLAN_MODE_AVAILABLE_TOOLS.includes(name)))
   })
