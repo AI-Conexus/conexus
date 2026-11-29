@@ -648,9 +648,9 @@ changes, reread the line it names.
   its list is. Only the pair is hand-written.
 - **Why.** [Code C44](../guides/code.md): a page that does not shift when a row arrives is a keyset
   on a unique tie-break, and names repeat, so a single-column `gt` cannot express it. The test
-  "lista: só as empresas de quem pede" in `companies.test.ts` covers the anchor's scope. Since
-  step 5 the person scope's member policy holds the same rule, so removing the anchor's filter
-  alone changes nothing; `isolation.test.ts` "positivo" fails when that policy opens.
+  "lista: só as empresas de quem pede" in `companies.test.ts` covers the anchor's scope. The
+  library's tables hold no row policy since the auth card's U2, so the anchor's own filter is the
+  only guard there.
 
 ### Every transaction opens in a scope
 
@@ -691,7 +691,7 @@ changes, reread the line it names.
   founder's word, beside the U2 list.
 - **Why.** The card's rule that every operator policy needs an installation administrator
   (security S11) with the Central's owners in auth.user. "operador sem papel" in
-  `isolation.test.ts` fails without the check on auth.member.
+  `isolation.test.ts` fails without the check on operations.client.
 
 ### A deadline on every checkout of a database connection
 
