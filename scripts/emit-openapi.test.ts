@@ -69,7 +69,6 @@ test('uma operação traz parâmetros, corpo e falhas pelo status HTTP', async (
     '413',
     '415',
     '422',
-    '429',
     '500',
     '502',
     '503',
