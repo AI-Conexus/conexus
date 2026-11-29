@@ -1,7 +1,7 @@
+import type { Statement } from '@conexus/app-contract'
 import type { RowCount } from '@conexus/hub-api'
 import { ROW_COUNT_CAP } from '@conexus/hub-api'
 import { z } from 'zod'
-import type { SqlStatement } from '../../platform/company-postgres.ts'
 import { columnTypeName } from '../../platform/company-postgres.ts'
 import type { AppDatabaseDeps } from './app-database.ts'
 import { askApp } from './app-database.ts'
@@ -27,7 +27,7 @@ export type AppCheck =
 const Counted = z.tuple([z.tuple([z.coerce.number().int().min(0)])])
 
 /** The read counted past the cap by one row, so that "over" is known without reading the rest. */
-function countOf(statement: SqlStatement): SqlStatement {
+function countOf(statement: Statement): Statement {
   return {
     ...statement,
     text: `select count(*) from (select 1 from (\n${statement.text}\n) leitura limit ${ROW_COUNT_CAP + 1}) contada`,
@@ -39,7 +39,7 @@ function countOf(statement: SqlStatement): SqlStatement {
  * deep as the count does, so text that closes both parentheses of the count is still one text to
  * PostgreSQL here, and reaches `NOT_A_COUNT` rather than a syntax error of this statement.
  */
-function columnsOf(statement: SqlStatement): SqlStatement {
+function columnsOf(statement: Statement): Statement {
   return {
     ...statement,
     text: `select * from (select * from (\n${statement.text}\n) leitura limit 0) contada`,
@@ -55,7 +55,7 @@ function columnsOf(statement: SqlStatement): SqlStatement {
  */
 export async function checkAppRead(
   deps: AppDatabaseDeps,
-  input: AppReadInput & { statement: SqlStatement },
+  input: AppReadInput & { statement: Statement },
 ): Promise<AppCheck> {
   const { projectId } = input
   const { companyId } = input.scope

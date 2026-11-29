@@ -104,6 +104,22 @@ test('aws copia: listar as tabelas do lago, página por página', async (t) => {
   assert.match(second?.action ?? '', /continuationToken=/)
 })
 
+test('aws copia: a lista que passa do prazo da chamada, antes do da requisição, termina sem resposta', async (t) => {
+  const deadlines = { connectionMs: 5_000, requestMs: 5_000, callMs: 200 }
+  const quiet = await awsAt(
+    t,
+    ({ action }) => (action === 'AssumeRole' ? session() : 'SILENT'),
+    deadlines,
+  )
+  assert.deepEqual(await quiet.tables.list(AT, LAKE), { kind: 'NO_ANSWER' })
+  assert.deepEqual(quiet.lines, [
+    {
+      message: 'AWS_CALL_FAILED',
+      fields: { call: 'ListTables', code: 'AbortError', status: 0, attempts: 0 },
+    },
+  ])
+})
+
 test('aws copia: tabela fora das duas áreas, recusa e silêncio ao listar', async (t) => {
   const { status, body, contentType } = awsRecording('list-tables')
   const stray = { status, contentType, body: body.replace('"raw"', '"outra"') }

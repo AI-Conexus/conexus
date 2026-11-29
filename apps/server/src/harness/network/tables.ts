@@ -4,8 +4,8 @@ import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import { check, foreignKey, primaryKey, text, unique, uuid } from 'drizzle-orm/pg-core'
 import { policy } from '../../hub/identity/public.ts'
 import { company, member, user } from '../../hub/identity/public-tables.ts'
-import { SCOPE_ROLES } from '../../platform/database.ts'
-import { builder, instant, OWN, OWN_COMPANY } from '../schema/public.ts'
+import { COMPANY_ROW, SCOPE_ROLES } from '../../platform/database.ts'
+import { builder, instant, OWN } from '../schema/public.ts'
 
 const REASON_MAX = sql.raw(String(NETWORK_LIMITS.reason))
 
@@ -36,7 +36,7 @@ export const companyNetworkDomain = builder.table(
     }).onDelete('set null'),
     unique('company_network_domain_company_id_domain_key').on(table.companyId, table.domain),
     reasonLength('company_network_domain_reason', table.reason),
-    policy(SCOPE_ROLES.COMPANY, 'all', OWN_COMPANY),
+    policy(SCOPE_ROLES.COMPANY, 'all', COMPANY_ROW),
   ],
 )
 
@@ -58,7 +58,7 @@ export const companyNetworkOpen = builder.table(
       columns: [table.openedBy],
       foreignColumns: [user.id],
     }).onDelete('set null'),
-    policy(SCOPE_ROLES.COMPANY, 'all', OWN_COMPANY),
+    policy(SCOPE_ROLES.COMPANY, 'all', COMPANY_ROW),
   ],
 )
 

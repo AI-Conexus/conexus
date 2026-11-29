@@ -1,5 +1,6 @@
+import type { Statement } from '@conexus/app-contract'
 import type { CompanyId, ConversationId, PersonId, ProjectId } from '@conexus/hub-api'
-import type { AppRead, SqlStatement } from '../../platform/company-postgres.ts'
+import type { AppRead } from '../../platform/company-postgres.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { AppCheck } from './app-check.ts'
 import { checkAppRead } from './app-check.ts'
@@ -20,11 +21,11 @@ export type BuilderData = {
   access(ids: Ids): Promise<BuilderDataAccess>
   read(
     ids: Ids,
-    statement: SqlStatement,
+    statement: Statement,
     signal: AbortSignal,
     thread: ConversationId | null,
   ): Promise<AppRead | NotFound>
-  check(ids: Ids, statement: SqlStatement, signal: AbortSignal): Promise<AppCheck | NotFound>
+  check(ids: Ids, statement: Statement, signal: AbortSignal): Promise<AppCheck | NotFound>
 }
 
 /**

@@ -56,9 +56,8 @@ services:
       HUB_CLOUDFLARE_API_URL: https://api.cloudflare.com/client/v4
       HUB_CLOUDFLARE_APPS_TOKEN_FILE: /run/secrets/hub_cloudflare_apps_token
       HUB_APPS_NAMESPACE: conexus-apps
-      # The saved tools (step 24.4): their namespace, on the same token, and their host on the edge,
+      # The saved tools (step 24.4): their host on the edge,
       # behind Cloudflare Access, which the Hub passes with the service token's two halves.
-      HUB_TOOLS_NAMESPACE: conexus-tools
       HUB_TOOLS_ORIGIN: https://tools.conexusapp.tech
       HUB_TOOLS_ACCESS_CLIENT_ID_FILE: /run/secrets/hub_tools_access_client_id
       HUB_TOOLS_ACCESS_CLIENT_SECRET_FILE: /run/secrets/hub_tools_access_client_secret

@@ -281,16 +281,17 @@ async function exists(api: Api, worker: string): Promise<CloudflareAnswer<boolea
   return { kind: 'DONE', value: script.success && script.data.script != null }
 }
 
-/** The adapter over one dispatch namespace: only it holds the token, which leaves only in its requests (C56, S36). */
-function namespaceAdapter(
-  deps: { config: Config; log: FailureLog },
-  namespace: Config['appsNamespace'],
-): CloudflareApps {
-  const { cloudflareApiUrl, cloudflareAccountId, cloudflareAppsToken } = deps.config
+/**
+ * The one adapter to Cloudflare's API for the apps: a version is a Worker `v-<id>` in the namespace,
+ * with its static files served before it (decision 0043). Only it holds the token, which leaves only
+ * in its requests (C56, S36).
+ */
+export function createCloudflareApps(deps: { config: Config; log: FailureLog }): CloudflareApps {
+  const { cloudflareApiUrl, cloudflareAccountId, cloudflareAppsToken, appsNamespace } = deps.config
   const account = `${cloudflareApiUrl}/accounts/${cloudflareAccountId}`
   const api: Api = {
     account,
-    scripts: `${account}/workers/dispatch/namespaces/${namespace}/scripts`,
+    scripts: `${account}/workers/dispatch/namespaces/${appsNamespace}/scripts`,
     token: cloudflareAppsToken.reveal(),
     log: deps.log,
   }
@@ -299,22 +300,6 @@ function namespaceAdapter(
     remove: (worker: string, signal?: AbortSignal) => remove(api, worker, signal),
     exists: (worker: string) => exists(api, worker),
   })
-}
-
-/**
- * The one adapter to Cloudflare's API for the apps: a version is a Worker `v-<id>` in the namespace,
- * with its static files served before it (decision 0043).
- */
-export function createCloudflareApps(deps: { config: Config; log: FailureLog }): CloudflareApps {
-  return namespaceAdapter(deps, deps.config.appsNamespace)
-}
-
-/**
- * The same adapter over the saved tools' namespace (step 24.4): a `CODE` version is a Worker
- * `t-<id>`, on the same token, which already edits every Worker of the account.
- */
-export function createCloudflareTools(deps: { config: Config; log: FailureLog }): CloudflareApps {
-  return namespaceAdapter(deps, deps.config.toolsNamespace)
 }
 
 /**

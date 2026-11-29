@@ -552,6 +552,22 @@ changes, reread the line it names.
   total, and every case fails to compile without `auth` in the object. The 401 for a database that
   is down is the provider's, not the Hub's 503.
 
+### The seal of a stored credential
+
+- **Library line.** `better-auth/crypto` 1.7.28 has `symmetricEncrypt` and `symmetricDecrypt`, with
+  versioned keys (`SecretConfig`, an envelope of the form `$ba$<version>$`). A prototype showed that
+  a version 1 blob opens under a current version 2 configuration, so rotation exists. Its cipher is
+  `managedNonce(xchacha20poly1305)` with no associated data: a blob sealed for company A's row
+  opened with no context and returned the plaintext.
+- **Hand-made piece.** `seal.ts` (AES-256-GCM from `node:crypto`, the seal bound to its row),
+  `secret.ts` (the value that never prints) and `reseal.ts` (moves one sealed value to the current
+  key), all in `apps/server/src/platform/`. `apps/server/src/reseal.ts` runs it after each deploy's
+  migrations.
+- **Why.** [Security S32](../guides/security.md): copying the ciphertext to another row must change
+  its identity, and the library does not bind a blob to a row. Carrying the context inside the
+  plaintext would be hand-written code again and would change the format of every sealed row. The
+  rotation the library has is not the gap. Revalidate when `symmetricEncrypt` takes associated data.
+
 ## TanStack Router 1.170.44: stable public-page data
 
 - **Native.** Route `loader` supplies a snapshot through `useLoaderData`; `beforeLoad` supplies
@@ -760,17 +776,28 @@ changes, reread the line it names.
 ### The apps' Workers through Cloudflare's API
 
 - **Library line.** The Cloudflare SDK 7.3.0 has the namespace's script upload and the asset upload
-  session, and takes `maxRetries: 0`, a `timeout` and a caller's `signal`, but it reads each reply
-  whole: a reply with no declared size has no cap. `wrangler` 4.151.1 uploads from a command line,
+  session, and takes `maxRetries: 0`, a `timeout`, a caller's `signal` and per-call `headers`. It
+  also takes a `fetch` option (`client.d.ts:183`), so a cap on the reply would pass through it, as
+  `capReplies` does for Neon ([the Neon entry](#the-size-of-a-reply)). A prototype against a local
+  server confirmed it: a reply with no `Content-Length` that grew to 50 MiB ended with an error at
+  about 1 MiB. The upload does not fit. `scripts.update`
+  (`resources/workers-for-platforms/dispatch/namespaces/scripts/scripts.mjs:38-45`) forces
+  `Content-Type: application/javascript` on a multipart body with no `boundary`, and spreads the
+  metadata into fields (`metadata[main_module]`, `metadata[tags][]`). The code sends one `metadata`
+  part with JSON, the shape decision 0043 measured. `wrangler` 4.151.1 uploads from a command line,
   not from the Hub's process.
 - **Hand-made piece.** `createCloudflareApps` in `apps/server/src/platform/cloudflare.ts`: the asset
   upload session, its buckets and the script's multipart `PUT`, the `GET` and the `DELETE`, over
   `fetch` with one `AbortSignal` per call and `cappedText` at 1 MiB. A `10021` is a version that
   does not start (decision 0046); a `10007` is a script already gone.
-- **Why.** [Code C57, C59](../guides/code.md) and no dependency for three calls (decision 0043 read
-  them by the API). The tests in `cloudflare.test.ts` cover the cap and check each
+- **Why.** [Code C57, C59](../guides/code.md). The repository does not depend on the SDK, and
+  changing only the other three calls would leave two transports in one adapter, for about 40
+  lines. The upload is the reason to stay: the SDK's `PUT` of the script does not send the form
+  that the code sends today. The prototype did not call Cloudflare, so that Cloudflare would refuse
+  the SDK's form is inferred, not run. The tests in `cloudflare.test.ts` cover the cap and check each
   request's shape and the asset hash, the SHA-256 of the base64 and the extension as Cloudflare's
-  direct-upload guide writes it. Revalidate when the SDK caps a reply.
+  direct-upload guide writes it. Revalidate when the SDK's `update` sends the metadata as one JSON
+  part.
 
 ## TanStack Query 5.104.0, Better Auth 1.7.28 and the browser's `fetch`
 

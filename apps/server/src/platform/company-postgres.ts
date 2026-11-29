@@ -1,12 +1,12 @@
 import { createHash } from 'node:crypto'
-import type { Manifest } from '@conexus/app-contract'
+import type { Manifest, Row, Statement } from '@conexus/app-contract'
 import { APP_CALL_LIMITS } from '@conexus/app-contract'
 import type { AppLogins, ProjectId } from '@conexus/hub-api'
 import { appCheckLogin, appLogin, appLoginPassword } from '@conexus/hub-api'
 import { NeonDbError, neon, neonConfig, types } from '@neondatabase/serverless'
 import type { AppReadAnswer } from './app-read.ts'
 import { ensureReadLogin, readAddress, readApp, readGrants, readSettings } from './app-read.ts'
-import type { Context, Row, SqlAnswer, SqlRead, SqlStatement, SqlTransport } from './app-sql.ts'
+import type { Context, SqlAnswer, SqlRead, SqlTransport } from './app-sql.ts'
 import { existingRoles, LEDGER, missingLogins, quoted, REPLY_CAP_BYTES } from './app-sql.ts'
 import { cappedText } from './capped-text.ts'
 import type { AppLoginKey } from './config-apps.ts'
@@ -17,7 +17,7 @@ import { ruleBreak } from './migration-rule.ts'
 import { NEON_CALL_BUDGET_MS } from './neon.ts'
 
 export type { AppRead, AppReadAnswer } from './app-read.ts'
-export type { ReadResult, SqlAnswer, SqlRead, SqlStatement, SqlTransport } from './app-sql.ts'
+export type { ReadResult, SqlAnswer, SqlRead, SqlTransport } from './app-sql.ts'
 
 // Classes 08 and 57P0: the connection or the server went away, and the commit may have happened.
 const CONNECTION_LOST = /^(08|57P0)/
@@ -90,18 +90,18 @@ export function columnTypeName(typeId: number): string {
 /** The program's transport: Neon's HTTP proxy, one request per transaction (decision 0043). */
 export function neonTransport(
   url: DatabaseUrl,
-  statements: readonly SqlStatement[],
+  statements: readonly Statement[],
   signal: AbortSignal,
 ): Promise<SqlAnswer>
 export function neonTransport(
   url: DatabaseUrl,
-  statements: readonly SqlStatement[],
+  statements: readonly Statement[],
   signal: AbortSignal,
   options: Readonly<{ readOnly: true }>,
 ): Promise<Exclude<SqlAnswer, { kind: 'DONE' }> | SqlRead>
 export async function neonTransport(
   url: DatabaseUrl,
-  statements: readonly SqlStatement[],
+  statements: readonly Statement[],
   signal: AbortSignal,
   options?: Readonly<{ readOnly: true }>,
 ): Promise<SqlAnswer | SqlRead> {
@@ -143,7 +143,7 @@ export type CompanyPostgres = {
   /** The statements as the read login, in one read-only transaction, whose address `readAddress` gives: the Hub never needs the company. */
   readApp(
     read: DatabaseUrl,
-    statements: readonly SqlStatement[],
+    statements: readonly Statement[],
     signal: AbortSignal,
   ): Promise<AppReadAnswer>
   /** The read login's address on the company's host, its password derived here and never kept. */
@@ -186,8 +186,8 @@ async function asLogin(context: Context, owner: DatabaseUrl, login: string): Pro
  */
 function schemaStatements(
   logins: AppLogins,
-  read: Readonly<{ settings: SqlStatement[]; grants: SqlStatement[] }>,
-): SqlStatement[] {
+  read: Readonly<{ settings: Statement[]; grants: Statement[] }>,
+): Statement[] {
   const [s, run, migrate] = [logins.schema, logins.runLogin, logins.migrateLogin].map(quoted)
   return [
     { text: `GRANT ${migrate} TO CURRENT_USER WITH INHERIT FALSE, SET TRUE` },
@@ -228,7 +228,7 @@ async function ensureApp(
 }
 
 /** Drops the schema as its owner, the migration login, which the server's owner holds by SET. */
-function schemaDropped(logins: AppLogins): SqlStatement[] {
+function schemaDropped(logins: AppLogins): Statement[] {
   return [
     { text: `SET LOCAL ROLE ${quoted(logins.migrateLogin)}` },
     { text: `DROP SCHEMA IF EXISTS ${quoted(logins.schema)} CASCADE` },

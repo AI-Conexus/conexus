@@ -1,4 +1,4 @@
-import { DeleteTableCommand, ListTablesCommand } from '@aws-sdk/client-s3tables'
+import { DeleteTableCommand, paginateListTables } from '@aws-sdk/client-s3tables'
 import { DeleteMessageCommand, ReceiveMessageCommand } from '@aws-sdk/client-sqs'
 import type { ConnectionId } from '@conexus/hub-api'
 import { z } from 'zod'
@@ -37,7 +37,6 @@ const ListedTables = z.object({
       }),
     )
     .optional(),
-  continuationToken: z.string().optional(),
 })
 
 function tableBucketArn(at: Where, lake: LakeId): string {
@@ -46,18 +45,13 @@ function tableBucketArn(at: Where, lake: LakeId): string {
 
 async function listTables({ clients, abortSignal }: Session, at: Where, lake: LakeId) {
   const tables: LakeTable[] = []
-  let continuationToken: string | undefined
-  do {
-    const read = ListedTables.parse(
-      await clients.tables.send(
-        new ListTablesCommand({ tableBucketARN: tableBucketArn(at, lake), continuationToken }),
-        { abortSignal },
-      ),
-    )
-    for (const { namespace, name } of read.tables ?? [])
+  for await (const page of paginateListTables(
+    { client: clients.tables },
+    { tableBucketARN: tableBucketArn(at, lake) },
+    { abortSignal },
+  ))
+    for (const { namespace, name } of ListedTables.parse(page).tables ?? [])
       tables.push({ namespace: namespace[0], name })
-    continuationToken = read.continuationToken
-  } while (continuationToken !== undefined)
   return tables
 }
 
