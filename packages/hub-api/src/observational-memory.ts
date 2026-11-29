@@ -10,7 +10,6 @@ import { defineOperation } from './operation.ts'
  * never chose reads `'auto'`.
  */
 const ObservationalMemoryChoice = z.union([z.literal('auto'), ModelId]).nullable()
-type ObservationalMemoryChoice = z.infer<typeof ObservationalMemoryChoice>
 
 export const ObservationalMemoryModels = z.object({
   observer: ObservationalMemoryChoice,
@@ -31,7 +30,6 @@ const READ_FAILURES = [
 export const readObservationalMemoryModels = defineOperation({
   id: 'readObservationalMemoryModels',
   summary: 'Reads the company’s Observer and Reflector model selections.',
-  access: 'session',
   method: 'GET',
   path: '/api/companies/{companyId}/observational-memory-models',
   bodyLimit: 1024,
@@ -43,7 +41,6 @@ export const readObservationalMemoryModels = defineOperation({
 export const setObservationalMemoryModel = defineOperation({
   id: 'setObservationalMemoryModel',
   summary: 'Sets or resets one of the company’s observational-memory models.',
-  access: 'session',
   method: 'PUT',
   path: '/api/companies/{companyId}/observational-memory-models',
   bodyLimit: 1024,

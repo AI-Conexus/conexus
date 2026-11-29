@@ -30,7 +30,7 @@ import {
 } from './model-accounts-journey.ts'
 
 // Step 11's journey in Chromium: the Conexus opens kinds for Empresa A, its owner links an API key,
-// a Claude subscription and a Google account, orders and pauses them, gives one to a member, who
+// a Claude subscription, orders and pauses them, gives one to a member, who
 // reads her order and links a key of her own, and the owner removes the first key.
 const ANA = { name: 'Ana Lima', email: 'ana@example.test', role: 'admin' }
 const DAVI = { name: 'Davi Costa', email: 'davi@example.test' }
@@ -42,22 +42,22 @@ async function openKinds(ana: Page, companyA: string, companyB: string) {
   await signIn(ana, ANA.email, PASSWORD)
   await ana.getByRole('link', { name: /Empresa A/ }).click()
   const kinds = ana.getByRole('region', { name: 'Tipos de conta' })
-  for (const kind of ['Assinatura Claude', 'Google']) {
+  for (const kind of ['Assinatura Claude', 'Assinatura ChatGPT']) {
     await kinds.getByLabel(kind).click()
     await kinds.getByRole('checkbox', { name: kind, checked: true }).waitFor()
   }
   await ana.reload()
   assert.equal(await kinds.getByLabel('Assinatura Claude').isChecked(), true)
-  assert.equal(await kinds.getByLabel('Google').isChecked(), true)
+  assert.equal(await kinds.getByLabel('Assinatura ChatGPT').isChecked(), true)
   await ana.goto(`${TEST_ORIGIN}/operations/clients/${companyB}`)
   await kinds.getByText('Chave de API · sempre ligada').waitFor()
   assert.equal(await kinds.getByLabel('Assinatura Claude').count(), 1)
   assert.equal(await kinds.getByLabel('Assinatura Claude').isChecked(), false)
-  assert.equal(await kinds.getByLabel('Google').isChecked(), false)
+  assert.equal(await kinds.getByLabel('Assinatura ChatGPT').isChecked(), false)
   assert.ok(companyA)
 }
 
-/** Steps 2 and 3: a key, the Claude subscription's code and Google's sign-in, all in Empresa A. */
+/** Steps 2 and 3: a key, and the Claude subscription's code, all in Empresa A. */
 async function linkAccounts(owner: Page, companyA: string) {
   await enter(owner, DAVI.email, `/companies/${companyA}/settings/model-accounts`)
   await owner.getByText('Nenhuma conta ligada').waitFor()
@@ -65,13 +65,6 @@ async function linkAccounts(owner: Page, companyA: string) {
   await owner.getByText('Time 1', { exact: true }).first().waitFor()
   await linkSignIn(owner, 'Assinatura Claude', 'Time 2', (state) => `codigo-1#${state}`)
   await owner.getByText('Time 2', { exact: true }).first().waitFor()
-  await linkSignIn(
-    owner,
-    'Google',
-    'Google 1',
-    (state) => `http://localhost:51121/oauth-callback?state=${state}&code=c-1`,
-  )
-  await owner.getByText('Google 1', { exact: true }).first().waitFor()
 }
 
 /** Step 4: Time 2 goes up and Time 1 pauses. */
@@ -126,7 +119,7 @@ async function removeFirst(owner: Page) {
   await owner.getByRole('button', { name: 'Mais ações para Time 1' }).waitFor({ state: 'detached' })
 }
 
-test('o roteiro da conta de modelo: tipos, chave, assinatura Claude, Google, fila, padrão, dar a uma pessoa e remover', async (t) => {
+test('o roteiro da conta de modelo: tipos, chave, assinatura Claude, fila, padrão, dar a uma pessoa e remover', async (t) => {
   anthropicTokens(t)
   const browser: Browser = await chromium.launch()
   t.after(() => closeBrowser(browser))

@@ -7,6 +7,7 @@ import type { Place } from '../access/public.ts'
 import { createAccess } from '../access/public.ts'
 import { readerAt } from '../access/test-principal.ts'
 import { memberOn } from '../identity/test-hub.ts'
+import { memberDoorsOver } from '../identity/test-races.ts'
 import { createCompanyData } from './public.ts'
 import type { CompanyOn } from './test-company.ts'
 import { companyOn } from './test-company.ts'
@@ -79,7 +80,11 @@ test('o Hub calado dá CATALOG_UNAVAILABLE', async (t) => {
   const silent = createCompanyData({
     ...{
       identity: on.hub.identity,
-      access: createAccess({ database, identity: on.hub.identity, sources }),
+      access: createAccess({
+        database,
+        identity: { ...on.hub.identity, ...memberDoorsOver(database) },
+        sources,
+      }),
     },
     ...{ log: logOf(on), projects: on.hub.projects.ports },
     ...{ database, connectors: () => on.hub.connectors },

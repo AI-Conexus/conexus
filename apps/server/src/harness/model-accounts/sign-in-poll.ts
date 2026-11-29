@@ -7,15 +7,17 @@ import {
 } from '@conexus/hub-api'
 import { and, eq, gt, inArray, lte, sql } from 'drizzle-orm'
 import type { CommandTx } from '../../platform/database.ts'
+import { memberScope } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { open } from '../../platform/seal.ts'
 import type { Deps, Viewer } from './accounts.ts'
-import { accountView, scopeOf } from './accounts.ts'
+import { accountView, actionFor, whoOf } from './accounts.ts'
 import type { DevicePoll, SignInDeps } from './sign-ins.ts'
-import { admitOpen, admitReader, linkAccount, sealContext } from './sign-ins.ts'
+import { checkOpen, linkAccount, sealContext } from './sign-ins.ts'
 import { modelAccount, modelAccountSignIn } from './tables.ts'
 
 type Poll = { status: 'waiting'; retryMs: number } | { status: 'linked'; account: ModelAccount }
+type Admitted = Parameters<typeof checkOpen>[2]
 type Held = { kind: DeviceKind; owner: Owner; label: string; sealed: Buffer; keyId: string }
 
 /** The pause a sign-in another ask holds waits before it is asked again. */
@@ -30,7 +32,12 @@ function ofSignIn(input: Viewer & { signInId: SignInId }) {
 }
 
 /** Reserves the sign-in for this ask: `poll_at` moves to the end of its window, so a second ask finds it held. */
-async function hold(deps: Deps, tx: CommandTx, input: Viewer & { signInId: SignInId }) {
+async function hold(
+  deps: Deps,
+  tx: CommandTx,
+  admitted: Admitted,
+  input: Viewer & { signInId: SignInId },
+) {
   const [held] = await tx
     .update(modelAccountSignIn)
     .set({ pollAt: modelAccountSignIn.expiresAt })
@@ -52,12 +59,17 @@ async function hold(deps: Deps, tx: CommandTx, input: Viewer & { signInId: SignI
   if (held === undefined) return undefined
   const kind = SignInKindSchema.parse(held.kind)
   if (!isDeviceKind(kind)) throw new Failure('INTERNAL_UNEXPECTED')
-  await admitOpen(deps, tx, input, held.owner, kind)
+  await checkOpen(deps, tx, admitted, held.owner, kind)
   return { ...held, kind }
 }
 
 /** A live sign-in another ask holds, or one not yet due, answers `waiting` with what is left. */
-async function waitingOn(deps: Deps, tx: CommandTx, input: Viewer & { signInId: SignInId }) {
+async function waitingOn(
+  deps: Deps,
+  tx: CommandTx,
+  admitted: Admitted,
+  input: Viewer & { signInId: SignInId },
+) {
   const [entry] = await tx
     .select({
       kind: modelAccountSignIn.kind,
@@ -73,7 +85,7 @@ async function waitingOn(deps: Deps, tx: CommandTx, input: Viewer & { signInId: 
   const kind = SignInKindSchema.parse(entry.kind)
   if (!isDeviceKind(kind)) throw new Failure('MODEL_ACCOUNT_SIGN_IN_WRONG_ENTRY')
   if (!entry.live) throw new Failure('MODEL_ACCOUNT_SIGN_IN_EXPIRED')
-  await admitOpen(deps, tx, input, entry.owner, kind)
+  await checkOpen(deps, tx, admitted, entry.owner, kind)
   const held = entry.pollAt.getTime() >= entry.expiresAt.getTime()
   return { status: 'waiting', retryMs: held ? HELD_RETRY_MS : Math.max(entry.waitMs, 1) } as const
 }
@@ -106,18 +118,19 @@ function reserve(
   deps: Deps,
   input: Viewer & { signInId: SignInId },
 ): Promise<{ held: Held } | { answer: Poll }> {
-  return deps.database.command(scopeOf(input), async (tx) => {
-    await admitReader(deps, tx, input)
-    const held = await hold(deps, tx, input)
+  return deps.identity.commandAs(whoOf(input), 'manageOwnModelAccounts', async (tx, admitted) => {
+    const held = await hold(deps, tx, admitted, input)
     if (held !== undefined) return { held }
-    return { answer: (await waitingOn(deps, tx, input)) ?? (await linkedBy(tx, input)) }
+    return {
+      answer: (await waitingOn(deps, tx, admitted, input)) ?? (await linkedBy(tx, input)),
+    }
   })
 }
 
 /** Gives the sign-in back after a failed ask: refused ends it, a vendor that did not answer lets it be asked again. */
 async function settle(deps: Deps, input: Viewer & { signInId: SignInId }, error: unknown) {
   if (!(error instanceof Failure)) return
-  await deps.database.command(scopeOf(input), async (tx) => {
+  await deps.database.command(memberScope(whoOf(input)), async (tx) => {
     if (error.code === 'MODEL_ACCOUNT_REFUSED') {
       await tx.delete(modelAccountSignIn).where(ofSignIn(input))
     } else if (error.code === 'MODEL_ACCOUNT_UNAVAILABLE') {
@@ -156,7 +169,7 @@ export async function pollSignIn(
     throw error
   }
   if (polled.status === 'waiting') {
-    await deps.database.command(scopeOf(input), (tx) =>
+    await deps.database.command(memberScope(whoOf(input)), (tx) =>
       tx
         .update(modelAccountSignIn)
         .set({ pollAt: sql`statement_timestamp() + ${`${polled.retryMs} milliseconds`}::interval` })
@@ -166,17 +179,21 @@ export async function pollSignIn(
   }
   const { credential } = polled
   try {
-    return await deps.database.command(scopeOf(input), async (tx) => {
-      await tx.delete(modelAccountSignIn).where(ofSignIn(input))
-      const account = await linkAccount(deps, tx, input, reserved.held, {
-        provider: flow.provider,
-        credential,
-      })
-      return { status: 'linked', account }
-    })
+    return await deps.identity.commandAs(
+      whoOf(input),
+      actionFor(reserved.held.owner),
+      async (tx) => {
+        await tx.delete(modelAccountSignIn).where(ofSignIn(input))
+        const account = await linkAccount(deps, tx, input, reserved.held, {
+          provider: flow.provider,
+          credential,
+        })
+        return { status: 'linked', account }
+      },
+    )
   } catch (error) {
     // The grant is spent, so the sign-in cannot be asked again: end it, and the next ask says it expired.
-    await deps.database.command(scopeOf(input), (tx) =>
+    await deps.database.command(memberScope(whoOf(input)), (tx) =>
       tx.delete(modelAccountSignIn).where(ofSignIn(input)),
     )
     throw error

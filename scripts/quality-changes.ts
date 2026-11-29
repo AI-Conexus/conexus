@@ -1,6 +1,5 @@
 // The lines a change adds, from `git diff -U0`, and the source files they belong to.
-import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { runCommand } from './command.ts'
 
@@ -13,8 +12,6 @@ export type Diff = { lines: Changed; renames: Map<string, string> }
 const SOURCE = /^(?:(?:apps|packages)\/[^/]+\/src\/|scripts\/).*\.tsx?$/
 const NOT_SOURCE =
   /\.(?:test|check)\.tsx?$|\.d\.ts$|(?:^|\/)(?:test-[^/]*|[^/]*fixtures?)\.tsx?$|routeTree\.gen\.ts$|\/(?:recordings|starter)\//
-
-const TREE = /^(?:apps|packages)\/[^/]+\/src\/.*\.tsx?$/
 
 export function isSource(path: string): boolean {
   return SOURCE.test(path) && !NOT_SOURCE.test(path)
@@ -89,28 +86,5 @@ export function writeAt(args: {
     }
     mkdirSync(dirname(join(dir, file)), { recursive: true })
     writeFileSync(join(dir, file), text)
-  }
-}
-
-/** The code trees the duplication run reads, as of `ref`, under `dir`. */
-export function extractSources(args: {
-  root: string
-  ref: string
-  renames: Map<string, string>
-  dir: string
-}): void {
-  const { root, ref, renames, dir } = args
-  const all = runCommand('git', ['ls-tree', '-r', '--name-only', ref], { cwd: root })
-  const files = all.split('\n').filter((file) => TREE.test(file))
-  const archive = execFileSync('git', ['archive', '--format=tar', ref, '--', ...files], {
-    cwd: root,
-    maxBuffer: 256 * 1024 * 1024,
-    timeout: 60_000,
-  })
-  execFileSync('tar', ['-x', '-C', dir], { input: archive, timeout: 60_000 })
-  for (const [now, before] of renames) {
-    if (!existsSync(join(dir, before))) continue
-    mkdirSync(dirname(join(dir, now)), { recursive: true })
-    renameSync(join(dir, before), join(dir, now))
   }
 }

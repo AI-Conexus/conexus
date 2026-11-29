@@ -19,7 +19,7 @@ import { Secret } from '../../platform/secret.ts'
 import type { OAuthConnector } from './apps.ts'
 import { appKeysOf, isOAuth } from './apps.ts'
 import type { Deps, Viewer } from './rows.ts'
-import { admitted, columns, ofCompany, scopeOf, viewOf } from './rows.ts'
+import { columns, ofCompany, viewOf, whoOf } from './rows.ts'
 import { connection, connectionSignIn } from './tables.ts'
 import type { ConnectionTokens } from './tokens.ts'
 import { sealTokens, statusOf } from './tokens.ts'
@@ -100,8 +100,7 @@ export async function startSignIn(
   const named = 'name' in input ? ConnectionName.safeParse(input.name) : null
   if (named?.success === false) throw new Failure('CONNECTION_NAME_INVALID')
   const given = named === null ? input : { ...input, name: named.data }
-  return deps.database.command(scopeOf(input), async (tx) => {
-    await admitted(deps, tx, input, 'manageConnections')
+  return deps.identity.commandAs(whoOf(input), 'manageConnections', async (tx) => {
     const target = await targetOf(tx, given)
     const { connector } = target
     const app = appKeysOf(deps.apps, connector)
@@ -148,8 +147,7 @@ export async function startSignIn(
  * removal commits before the provider is called (D22): any attempt spends it.
  */
 async function take(deps: Deps, input: Viewer & { signInId: ConnectionSignInId }) {
-  const taken = await deps.database.command(scopeOf(input), async (tx) => {
-    await admitted(deps, tx, input, 'manageConnections')
+  const taken = await deps.identity.commandAs(whoOf(input), 'manageConnections', async (tx) => {
     const [row] = await tx
       .delete(connectionSignIn)
       .where(
@@ -296,8 +294,7 @@ async function written(
     ...{ accountRef: got.account.ref, accountLabel: got.account.label },
     ...{ linkedBy: viewer.person.id, linkedAt: sql`statement_timestamp()` },
   }
-  return deps.database.command(scopeOf(viewer), async (tx) => {
-    await admitted(deps, tx, viewer, 'manageConnections')
+  return deps.identity.commandAs(whoOf(viewer), 'manageConnections', async (tx) => {
     try {
       if (target.connectionId === null)
         await tx.insert(connection).values({

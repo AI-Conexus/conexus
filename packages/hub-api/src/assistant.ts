@@ -155,7 +155,6 @@ export const listAssistantConversations = defineOperation({
   id: 'listAssistantConversations',
   summary:
     'Lists the person’s own conversations with the Assistant, newest first, all of them or those of one Projeto, one place (Início or Automações) or whose title holds a text, without accent or case.',
-  access: 'session',
   method: 'GET',
   path: BASE,
   bodyLimit: 1024,
@@ -177,7 +176,6 @@ export const listAssistantConversations = defineOperation({
 export const createAssistantConversation = defineOperation({
   id: 'createAssistantConversation',
   summary: `Starts a conversation of the person with the Assistant, keyed by ${ATTEMPT_KEY_HEADER}, in the company or in one of its Projetos, with the connections it chose and the model chosen or the company’s default.`,
-  access: 'session',
   method: 'POST',
   path: BASE,
   bodyLimit: 4096,
@@ -208,7 +206,6 @@ export const readAssistantConversation = defineOperation({
   id: 'readAssistantConversation',
   summary:
     'Reads one of the person’s conversations with the Assistant: its title, its Projeto and each connection its place offers, chosen or not.',
-  access: 'session',
   method: 'GET',
   path: `${BASE}/{conversationId}`,
   bodyLimit: 1024,
@@ -221,7 +218,6 @@ export const setAssistantConnections = defineOperation({
   id: 'setAssistantConnections',
   summary:
     'Changes the connections a conversation with the Assistant reads, for its next answers; keeps only those its place offers.',
-  access: 'session',
   method: 'PUT',
   path: `${BASE}/{conversationId}/connections`,
   bodyLimit: 4096,
@@ -240,7 +236,6 @@ export const deleteAssistantConversation = defineOperation({
   id: 'deleteAssistantConversation',
   summary:
     'Deletes one of the person’s own Assistant conversations: its answer stops, its machine is killed, its messages and files go. The Projeto, its app and its versions stay.',
-  access: 'session',
   method: 'DELETE',
   path: `${BASE}/{conversationId}`,
   bodyLimit: 1024,
@@ -253,7 +248,6 @@ export const listAssistantConnections = defineOperation({
   id: 'listAssistantConnections',
   summary:
     'Lists the connections a new conversation with the Assistant may choose, in the company or in one of its Projetos.',
-  access: 'session',
   method: 'GET',
   path: '/api/companies/{companyId}/assistant/connections',
   bodyLimit: 1024,

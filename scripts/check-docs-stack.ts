@@ -13,8 +13,8 @@ import { withoutFences } from './check-docs-method.ts'
 import { PYTHON_PROJECT, pythonDependencies } from './check-docs-python.ts'
 
 const STACK = 'docs/reference/stack.md'
-/** What the repository runs that no package.json declares: the database, the runtime, the images, the Hub image's Google sign-in binary and the Python project's package manager. */
-const OTHER_PIECES = ['PostgreSQL', 'Node', 'Docker', 'cloudflared', 'CLIProxyAPI', 'uv']
+/** What the repository runs that no package.json declares: the database, the runtime, the images and the Python project's package manager. */
+const OTHER_PIECES = ['PostgreSQL', 'Node', 'Docker', 'cloudflared', 'uv']
 
 const SECTIONS = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies']
 const Manifest = z.looseObject({

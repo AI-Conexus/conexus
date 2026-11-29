@@ -6,7 +6,6 @@ import { defineOperation } from './operation.ts'
 export const setCompanyNickname = defineOperation({
   id: 'setCompanyNickname',
   summary: 'Sets, once, the nickname the company’s apps’ addresses carry; only its owner sets it.',
-  access: 'session',
   method: 'PUT',
   path: '/api/companies/{companyId}/nickname',
   bodyLimit: 1024,

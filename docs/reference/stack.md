@@ -40,6 +40,7 @@ change.
 | `@mastra/observability` | `apps/server/src/harness/mastra` | `node_modules/@mastra/core/dist/docs/references/` (observability, storage retention); `node_modules/@mastra/observability/dist/`; skill | `mastra` | Mastra Code `mastracode/sdk/src/index.ts:807-856` (`@mastra/core@1.83.0`) | 0068 | `PostgresStoreVNext` prints a raw warning on a pool it shares: the v-next domain goes in by the composite store. A list keeps its first 50 items unless `serializationOptions` says more. A logger of our own reaches the trace only through `__attachObservability` |
 | `@mastra/server` | `apps/server/src/harness/routes` | `node_modules/@mastra/server/dist/docs/`; skill | `mastra` | Mastra 1.83 (`mastra-1.83`) `mastracode/factory-ui/src/ui/domains/chat/services/runtime.ts`; OS `apps/hub/src/builder/mastra-session-routes.ts` | 0050, S39 | `SERVER_ROUTES` holds every route: the Hub registers only the fixed list (`guard.ts`) |
 | `@mastra/fastify` | `apps/server/src/harness/routes` | `node_modules/@mastra/server/dist/docs/`; README | `mastra` | OS `apps/hub/src/builder/mastra-session-routes.ts` | 0050 | A stream ends only when its request leaves: the Hub's close ends the open ones |
+| `@mastra/auth-better-auth` | `apps/server/src/harness/routes` | `node_modules/@mastra/auth-better-auth/README.md`; `node_modules/@mastra/auth-better-auth/dist/index.js` | `mastra`, `better-auth-best-practices` | — | — | With the Hub's own `auth` it builds nothing and migrates nothing (`init` returns at once); `authenticateToken` answers `null` for every failure, a database that is down included |
 | `@mastra/client-js` | `apps/web/src/harness/room` | `node_modules/@mastra/client-js/dist/docs/`; skill | `mastra` | Mastra 1.83 (`mastra-1.83`) `mastracode/factory-ui/src/ui/domains/chat/services/agentControllerClient.ts` | 0050 | `subscribe` takes no signal: unsubscribe when the screen leaves |
 | `ai` | `apps/server/src/harness/model-accounts`, `apps/server/src/agents/agent-builder`, `scripts` | `node_modules/ai/docs/`; `ai-sdk.dev/docs/*.md` | none | vibesdk `worker/agents/think/ask-questions-tool.ts:31` | 0027, T24 | — |
 | `@ai-sdk/anthropic` | `apps/server/src/harness/model-accounts`, `apps/server/src/harness/spec` | `node_modules/@ai-sdk/anthropic/docs/05-anthropic.mdx` | none | — | 0049, 0053, T24 | Models think adaptively unless sent `thinking: {type:'disabled'}` (PR 188). The stream sends one text block per cited span (PR 191); the reference line cited before is gone in 1.82, — until a study reopens it |
@@ -49,6 +50,8 @@ change.
 | `@fastify/helmet` | `apps/server/src/platform` | README | none | — | security | — |
 | `helmet` | `apps/server/src/platform` | README | none | — | security | — |
 | `@fastify/static` | `apps/server/src/platform` | README | none | — | — | — |
+| `@fastify/swagger` | `scripts/emit-openapi.ts` | README; skill | `fastify-best-practices` | — | — | — |
+| `fastify-type-provider-zod` | `apps/server/src/platform` | README | `fastify-best-practices` | — | — | — |
 | `close-with-grace` | `apps/server/src/platform` | `node_modules/close-with-grace/AGENTS.md` | none | — | — | — |
 | `pino` | `apps/server/src/platform` | `node_modules/pino/docs/asynchronous.md`; `node_modules/pino/docs/api.md` | none | — | — | Fastify already brings it; we import it for `pino.destination({ sync: true })`, the one stream the Hub log and the boot log share: `process.stdout` loses lines on `process.exit` with a full pipe |
 | `drizzle-orm` | `apps/server/src` | `orm.drizzle.team/llms.txt` (not `llms-full.txt`, 3.7 MB) | none | — | 0005, 0037, data | — |
@@ -112,7 +115,6 @@ change.
 | `dependency-cruiser` | `.dependency-cruiser.cjs` | `dependency-cruiser.js.org` | none | — | W4, W7 | — |
 | `@stryker-mutator/core` | `scripts/quality.ts`, `apps/*/stryker.config.json` | `node_modules/@stryker-mutator/core/README.md`; `stryker-mutator.io/docs` | none | — | L20, C26 | `inPlace` with `tempDirName` on another filesystem fails to restore the files: keep it inside the repository |
 | `@stryker-mutator/vitest-runner` | `apps/web/stryker.config.json` | `node_modules/@stryker-mutator/vitest-runner/README.md` | none | — | L20 | It mutates in Node, so code that only a Vite build into a browser runs gets a verdict from the unit tests alone |
-| `jscpd` | `scripts/quality.ts`, `.jscpd.json` | `node_modules/jscpd/README.md` | none | — | L20, C26 | Without `--absolute`, the file names are relative to a root that depends on how many paths it reads |
 | `meltano` | `apps/extraction` | `docs.meltano.com` (4.4.1) | none | 4.4.1 `core/plugin/singer/tap.py:147`, `cli/run.py:48-126` | 0071, 0074 | 4.4.1. One `meltano run` takes the tables the catalog marks selected. Its ready taps stay out until a system asks (0071) |
 | `singer-sdk` | `apps/extraction` | `sdk.meltano.com` (0.54.9) | none | 0.54.9 `target_base.py:479-492`, `sinks/core.py:135`, `singerlib/json.py:40-44` | 0071, 0074 | 0.54.9. The target is ours: the ready ones stored money as `double`. Its test battery runs over the adapter's raw output |
 | `pyiceberg` | `apps/extraction` | `py.iceberg.apache.org` (0.12.0) | none | 0.12.0 `table/__init__.py:1705-1724`, `:1123-1158` | 0074 | 0.12.0. The `S3 Tables` catalog is its REST catalog with SigV4; a new column enters by `update_schema().union_by_name` |
@@ -133,4 +135,3 @@ change.
 | Node | everything | `nodejs.org/llms.txt` | `node` | — | 0002 | — |
 | Docker | `infra/hub.Dockerfile`, `infra/compose.yaml` | `docs.docker.com/llms.txt` | none | — | 0007, 0044 | — |
 | cloudflared | `infra/compose.yaml` | `developers.cloudflare.com` Tunnel pages | none | — | 0007 | — |
-| CLIProxyAPI | `infra/hub.Dockerfile` | its release's README | none | — | 0049 | — |

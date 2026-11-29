@@ -95,7 +95,6 @@ export const listDataReads = defineOperation({
   id: 'listDataReads',
   summary:
     'Lists the reads of the company’s data, newest first, a page at a time, for an owner or an administrator.',
-  access: 'session',
   method: 'GET',
   path: '/api/companies/{companyId}/data-reads',
   bodyLimit: 1024,
@@ -125,7 +124,6 @@ export const exportDataReads = defineOperation({
   id: 'exportDataReads',
   summary:
     'Answers the reads of the filter in a period of at most 31 days, newest first, up to 5,000, for a file.',
-  access: 'session',
   method: 'GET',
   path: '/api/companies/{companyId}/data-reads/export',
   bodyLimit: 1024,

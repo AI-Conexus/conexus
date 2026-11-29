@@ -11,19 +11,21 @@ const REGISTRY = Object.entries(PROVIDER_REGISTRY)
 const URL_TEMPLATE = /\$\{[A-Z0-9_]+\}/
 // Only the models.dev gateway resolves a provider from its key alone: Netlify's needs a site too.
 const KEY_GATEWAY = 'models.dev'
-// Mastra 1.83.0 says nothing of what a model outputs: its capabilities are attachments,
-// temperature, structured output and reasoning. So a model that draws, films, speaks, hears,
-// embeds, ranks, guards, reads scans or talks live is left out by a word of its name, as the old Hub
-// did (Conexus OS `model-accounts.ts`, 729bdc5d); the words come from every key provider's list.
+// Mastra 1.86.0 says nothing of what a model outputs: its capabilities are attachments,
+// temperature, structured output and reasoning (`@mastra/core` `llm/model/capability-file.d.ts:1-8`).
+// So a model that draws, films, speaks, hears, embeds, ranks, guards, reads scans or talks live is
+// left out by a word of its name, as the old Hub did (Conexus OS `model-accounts.ts`, 729bdc5d); the
+// words come from every key provider's list.
 const NOT_CHAT = new RegExp(
   `(^|[-_./:@])(${[
     'image|imagen|imagine|dall-e|flux|sdxl|stable-diffusion|stablediffusionxl|seedream|recraft|ideogram',
     'video|veo|sora|seedance|kling|wan|wanx|t2v|i2v|r2v|heygen',
-    'audio|music|lyria|tts|speech|voice|voicechat|studiovoice|orpheus|elevenlabs|voxtral|whisper|transcribe|asr|stt',
+    'audio|music|lyria|tts|speech|voice|voicechat|studiovoice|orpheus|elevenlabs|voxtral|whisper|transcribe|asr|stt|stepaudio',
     'embed|embedding|embedcode|bge|e5|rerank|reranker',
     'guard|safeguard|gliguard|assguard|qwen3guard|moderation|detector',
-    'ocr|paddleocr|deepseek-ocr|lightonocr',
-    'realtime|live|computer-use|deep-research|gemini-omni',
+    'ocr|paddleocr|deepseek-ocr|lightonocr|olmocr',
+    'realtime|live|computer-use|deep-research|hyperresearch|gemini-omni',
+    'command-a-translate',
   ].join('|')})(?=$|[-_./:@\\d])`,
   'i',
 )
@@ -71,44 +73,17 @@ const LISTED: ReadonlySet<string> = new Set(
   [...KEY_PROVIDERS.values()].flatMap((provider) => provider.models.map((model) => model.id)),
 )
 
-// The families of Google's chat models, the first word of their ids (`gemini`, `gemma`): Google's
-// sign-in goes through CLIProxy, which names them its own way, and a name of one of them is
-// Google's own model, not one of the Claude or GPT models the same proxy also serves.
-const PROXIED = 'google'
-const FAMILIES: ReadonlySet<string> = new Set(
-  [...LISTED].filter((model) => model.startsWith(`${PROXIED}/`)).map(familyOf),
-)
-
-function familyOf(model: string): string {
-  const { provider, modelId } = parseModelString(model)
-  return `${provider}/${modelId.split(/[-.]/)[0]}`
-}
-
-/** Whether `provider/model` is one of the registry's chat models the picker offers. */
-export function isListed(model: string): boolean {
+/** Whether `provider/model` is a model a person may choose: one of the registry's chat models the picker offers. */
+export function isChoosable(model: string): boolean {
   return LISTED.has(model)
 }
 
 /**
- * Whether `provider/model` is a model a person may choose: one of the registry's, or a Google chat
- * model under the name CLIProxy serves it by, such as `gemini-3.8-flash-high` for the registry's
- * `gemini-3.8-flash`. Which account serves it decides the rest (`servesModel`).
- */
-export function isChoosable(model: string): boolean {
-  return (
-    LISTED.has(model) ||
-    (FAMILIES.has(familyOf(model)) && !NOT_CHAT.test(parseModelString(model).modelId))
-  )
-}
-
-/**
  * The models a conversation starts on when neither the person nor the company chose one (P3): the
- * first with a usable account. Google's sign-in serves Gemini 3.8 Flash under CLIProxy's name;
- * a Google key, which serves the registry's names, starts on Gemini 3.5 Flash Lite.
+ * first with a usable account.
  */
 export const STARTER_MODELS: readonly ModelId[] = [
   ModelId.parse('anthropic/claude-sonnet-5-5'),
   ModelId.parse('openai/gpt-5.6-luna'),
-  ModelId.parse('google/gemini-3.8-flash-high'),
   ModelId.parse('google/gemini-3.5-flash-lite'),
 ]

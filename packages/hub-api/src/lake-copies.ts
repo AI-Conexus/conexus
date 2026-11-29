@@ -202,7 +202,6 @@ export const getLakeTablesOfConnection = defineOperation({
   id: 'getLakeTablesOfConnection',
   summary:
     "Lists a connection's tables the kit declares, with the lake copy's marks, interval, start date and last run.",
-  access: 'session',
   method: 'GET',
   path: '/api/companies/{companyId}/connections/{connectionId}/lake-tables',
   bodyLimit: 1024,
@@ -215,7 +214,6 @@ export const setLakeCopy = defineOperation({
   id: 'setLakeCopy',
   summary:
     'Sets which tables of a connection the lake copies, under which names, how often and from which date; saving never starts a run.',
-  access: 'session',
   method: 'PUT',
   path: '/api/companies/{companyId}/connections/{connectionId}/lake-copy',
   bodyLimit: 16 * 1024,
@@ -238,7 +236,6 @@ export const runLakeCopy = defineOperation({
   id: 'runLakeCopy',
   summary:
     "Starts a run of a connection's lake copy now, also under MANUAL; with a run open it answers `already` and writes nothing.",
-  access: 'session',
   method: 'POST',
   path: '/api/companies/{companyId}/connections/{connectionId}/lake-copy/run',
   bodyLimit: 1024,
@@ -252,7 +249,6 @@ export const stopLakeCopyRun = defineOperation({
   id: 'stopLakeCopyRun',
   summary:
     "Asks the open run of a connection's lake copy to stop and answers before it ends; with no run open it writes nothing.",
-  access: 'session',
   method: 'POST',
   path: '/api/companies/{companyId}/connections/{connectionId}/lake-copy/run/stop',
   bodyLimit: 1024,
@@ -265,7 +261,6 @@ export const stopLakeCopyRun = defineOperation({
 export const listLakeTables = defineOperation({
   id: 'listLakeTables',
   summary: "Lists the company's lake tables of the connections the viewer reads.",
-  access: 'session',
   method: 'GET',
   path: '/api/companies/{companyId}/lake-tables',
   bodyLimit: 1024,
@@ -277,7 +272,6 @@ export const listLakeTables = defineOperation({
 export const listLakeTableRuns = defineOperation({
   id: 'listLakeTableRuns',
   summary: "Lists the runs of a connection's copy that carried one lake table, with its counts.",
-  access: 'session',
   method: 'GET',
   path: '/api/companies/{companyId}/lake-tables/{tableId}/runs',
   bodyLimit: 1024,

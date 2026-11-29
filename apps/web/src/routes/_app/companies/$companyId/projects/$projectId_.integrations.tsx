@@ -20,9 +20,9 @@ export const Route = createFileRoute(
     const { companyId, projectId } = params
     return readOrNotFound(
       Promise.all([
-        queryClient.ensureQueryData(projectQuery(companyId, projectId)),
-        queryClient.ensureQueryData(projectConnectionsQuery(companyId, projectId)),
-        queryClient.ensureQueryData(connectionsQuery(companyId)),
+        queryClient.query(projectQuery(companyId, projectId)),
+        queryClient.query(projectConnectionsQuery(companyId, projectId)),
+        queryClient.query(connectionsQuery(companyId)),
       ]),
     )
   },

@@ -1,5 +1,6 @@
 import type { CompanyId } from '@conexus/hub-api'
 import { TreatmentRunId } from '@conexus/hub-api'
+import type { Writer } from '../../platform/database.ts'
 import { databaseFailure } from '../../platform/database.ts'
 import { logFailure } from '../../platform/failure.ts'
 import { companiesWithConnections } from '../connectors/public.ts'
@@ -62,11 +63,16 @@ function told(line: Line, at: CompanyScope, cause: OpenCause, answer: OpenAnswer
   return answer
 }
 
-async function opened(line: Line, at: CompanyScope, ask: OpenAsk): Promise<OpenAnswer> {
+async function opened(
+  line: Line,
+  at: CompanyScope,
+  ask: OpenAsk,
+  write: Writer = (work) => line.deps.database.command(at, work),
+): Promise<OpenAnswer> {
   const { deps } = line
   await swept(line, at)
   for (let attempt = 1; ; attempt += 1) {
-    const answer = await deps.database.command(at, (tx) => openIn(deps, tx, at.companyId, ask))
+    const answer = await write((tx) => openIn(deps, tx, at.companyId, ask))
     if (answer !== null) return told(line, at, ask.cause, answer)
     if (attempt === OPEN_TRIES) {
       deps.log.error({ companyId: at.companyId, attempts: attempt }, 'TREATMENT_RUN_NOT_OPENED')
@@ -150,8 +156,8 @@ export function createTreatmentRuns(deps: TreatmentRunDeps) {
   const line: Line = { deps, clock, starting: new Set(), pending: new Set() }
   return Object.freeze({
     hooks: hooksOf(line),
-    /** Tratar agora: a run of every model of the company. */
-    now: (at: CompanyScope) => opened(line, at, { cause: 'NOW' }),
+    /** Tratar agora: a run of every model of the company, opened by the person's admission (S8). */
+    now: (at: CompanyScope, write: Writer) => opened(line, at, { cause: 'NOW' }, write),
     close: (at: CompanyScope, run: TreatmentRunId, end: TreatmentEnd) => close(line, at, run, end),
     /** The runs whose task the Hub lost while it was down; a failure is logged, never thrown. */
     sweepAll: () =>

@@ -78,22 +78,19 @@ const columns = {
   grantedAt: companyNetworkDomain.grantedAt,
 }
 
-function scopeOf({ companyId, personId }: Asker) {
-  return { kind: 'COMPANY', companyId, personId } as const
-}
-
 function hubScopeOf(companyId: CompanyId) {
   return { kind: 'COMPANY', companyId, personId: null } as const
 }
 
-async function admitWriter(
+/** Admits the writer and runs the work in that transaction; a role without the action is not in role. */
+async function writeAs<T>(
   identity: IdentityPorts,
-  tx: CommandTx,
   who: Asker,
   action: keyof typeof REFUSED_AS,
-): Promise<void> {
+  work: (tx: CommandTx) => Promise<T>,
+): Promise<T> {
   try {
-    await identity.admitMember({ tx, ...who, action })
+    return await identity.commandAs(who, action, work)
   } catch (error) {
     if (error instanceof Failure && error.details.reason === 'FORBIDDEN')
       throw new Failure('NOT_IN_ROLE', { named: { operation: REFUSED_AS[action] }, cause: error })
@@ -171,11 +168,10 @@ function logGranted(
 
 type DomainList = Pick<CompanyList, 'list' | 'add' | 'remove'>
 
-function companyList({ database, identity, log }: Deps, removals: Removals): DomainList {
+function companyList({ identity, log }: Deps, removals: Removals): DomainList {
   return {
     list(who) {
-      return database.read(scopeOf(who), async (tx) => {
-        await identity.admitMember({ tx, ...who, action: 'readNetwork' })
+      return identity.readAs(who, 'readNetwork', async (tx) => {
         const rows = await tx
           .select(columns)
           .from(companyNetworkDomain)
@@ -186,8 +182,7 @@ function companyList({ database, identity, log }: Deps, removals: Removals): Dom
     },
 
     async add(who, input) {
-      const added = await database.command(scopeOf(who), async (tx) => {
-        await admitWriter(identity, tx, who, 'manageNetwork')
+      const added = await writeAs(identity, who, 'manageNetwork', async (tx) => {
         // A removal may commit between the insert that found the domain and the read of it.
         for (;;) {
           await insertCompany(tx, who, [input.domain], input.reason)
@@ -208,8 +203,7 @@ function companyList({ database, identity, log }: Deps, removals: Removals): Dom
     },
 
     async remove(who, id) {
-      await database.command(scopeOf(who), async (tx) => {
-        await admitWriter(identity, tx, who, 'manageNetwork')
+      await writeAs(identity, who, 'manageNetwork', async (tx) => {
         const gone = await tx
           .delete(companyNetworkDomain)
           .where(
@@ -227,19 +221,17 @@ function companyList({ database, identity, log }: Deps, removals: Removals): Dom
 
 type OpenAllSwitch = Pick<CompanyList, 'readOpenAll' | 'openAll' | 'closeAll'>
 
-function openAllSwitch({ database, identity, log }: Deps, removals: Removals): OpenAllSwitch {
+function openAllSwitch({ identity, log }: Deps, removals: Removals): OpenAllSwitch {
   return {
     readOpenAll(who) {
-      return database.read(scopeOf(who), async (tx) => {
-        await identity.admitMember({ tx, ...who, action: 'readNetwork' })
+      return identity.readAs(who, 'readNetwork', async (tx) => {
         return openAllOf(tx, who.companyId)
       })
     },
 
     async openAll(who) {
       const { companyId, personId: openedBy } = who
-      const opened = await database.command(scopeOf(who), async (tx) => {
-        await admitWriter(identity, tx, who, 'openAllNetwork')
+      const opened = await writeAs(identity, who, 'openAllNetwork', async (tx) => {
         // A close may commit between the insert that found the row and the read of it.
         for (;;) {
           await tx
@@ -256,8 +248,7 @@ function openAllSwitch({ database, identity, log }: Deps, removals: Removals): O
 
     async closeAll(who) {
       const { companyId } = who
-      await database.command(scopeOf(who), async (tx) => {
-        await admitWriter(identity, tx, who, 'openAllNetwork')
+      await writeAs(identity, who, 'openAllNetwork', async (tx) => {
         await tx.delete(companyNetworkOpen).where(eq(companyNetworkOpen.companyId, companyId))
       })
       log.info({ companyId }, 'NETWORK_ALL_CLOSED')
@@ -282,20 +273,20 @@ function machineSide({ database, identity, log }: Deps, removals: Removals): Net
 
     async grant({ scope, companyId, conversationId, personId, domains, reason }) {
       const who = { companyId, personId }
-      await database.command(scopeOf(who), async (tx) => {
-        switch (scope) {
-          case 'COMPANY':
-            await admitWriter(identity, tx, who, 'manageNetwork')
+      switch (scope) {
+        case 'COMPANY':
+          await writeAs(identity, who, 'manageNetwork', async (tx) => {
             await insertCompany(tx, who, domains, reason)
-            return
-          case 'CONVERSATION':
-            await admitWriter(identity, tx, who, 'openConversationNetwork')
+          })
+          break
+        case 'CONVERSATION':
+          await writeAs(identity, who, 'openConversationNetwork', async (tx) => {
             await insertConversation(tx, { ...who, conversationId }, domains, reason)
-            return
-          default:
-            return scope satisfies never
-        }
-      })
+          })
+          break
+        default:
+          return scope satisfies never
+      }
       logGranted(log, companyId, scope, domains.length)
     },
 

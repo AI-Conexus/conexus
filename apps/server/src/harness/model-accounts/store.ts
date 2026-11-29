@@ -1,14 +1,14 @@
 import type { ModelAccountId, Owner, ProviderId, ProviderOrder } from '@conexus/hub-api'
 import { ModelFallback } from '@conexus/hub-api'
 import { and, asc, eq } from 'drizzle-orm'
-import { transactionLock } from '../../platform/database.ts'
+import { memberScope, transactionLock } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { Credential } from '../../platform/seal.ts'
 import type { Context, Deps, Viewer } from './accounts.ts'
 import {
   AccountRow,
   accountView,
-  admitFor,
+  actionFor,
   columns,
   contextOf,
   credentialOf,
@@ -16,9 +16,9 @@ import {
   insertAccount,
   labelOf,
   ownerOf,
-  scopeOf,
   usableInOrder,
   viewOf,
+  whoOf,
 } from './accounts.ts'
 import type { Change } from './changes.ts'
 import {
@@ -59,13 +59,7 @@ function usableProviders(viewer: Viewer, rows: AccountRow[], context: Context): 
 
 /** What the viewer reads of the company's accounts and their own; no one reads another's (D4). */
 function list(deps: Deps, viewer: Viewer) {
-  return deps.database.read(scopeOf(viewer), async (tx) => {
-    const admitted = await deps.identity.admitMember({
-      tx,
-      personId: viewer.person.id,
-      companyId: viewer.companyId,
-      action: 'readModelAccounts',
-    })
+  return deps.identity.readAs(whoOf(viewer), 'readModelAccounts', async (tx, admitted) => {
     const rows = (
       await tx
         .select(columns)
@@ -74,7 +68,7 @@ function list(deps: Deps, viewer: Viewer) {
         .orderBy(asc(modelAccount.provider), asc(modelAccount.position))
     ).map((row) => AccountRow.parse(row))
     const context = await contextOf(tx, viewer.companyId)
-    const who = { companyId: viewer.companyId, personId: viewer.person.id }
+    const who = whoOf(viewer)
     const { mine, company } = await savedDefaults(tx, who)
     const [switched] = await tx
       .select({
@@ -127,15 +121,14 @@ async function connect(deps: Deps, input: Connection) {
   if (made.created) {
     const { id, kind, provider } = made.account
     const account = { id, kind, provider, companyId: input.companyId }
-    await keepServed(deps, scopeOf(input), account, input.key.trim())
+    await keepServed(deps, memberScope(whoOf(input)), account, input.key.trim())
   }
   return made
 }
 
 async function linked(deps: Deps, input: Connection) {
-  return deps.database.command(scopeOf(input), async (tx) => {
+  return deps.identity.commandAs(whoOf(input), actionFor(input.owner), async (tx) => {
     await transactionLock(tx, `conexus.model-account:${input.companyId}:${input.attemptKey}`)
-    await admitFor(deps, tx, input, input.owner)
     const parsed = parsedConnection(input)
     const [found] = await tx
       .select(columns)

@@ -9,20 +9,13 @@ import {
   CARLA,
   call,
   codeOf,
-  companyOn,
   hubWithMail,
   memberOn,
   personOn,
   plantCompany,
   post,
 } from '../identity/test-hub.ts'
-
-/** Empresa Teste with Ana its owner and Bruno a member. */
-async function companyWithMember(t: Parameters<typeof companyOn>[0]) {
-  const { hub, ana, companyId } = await companyOn(t)
-  const bruno = await memberOn(hub, companyId, BRUNO, 'member')
-  return { hub, ana, bruno, companyId, projects: `/api/companies/${companyId}/projects` }
-}
+import { companyWithMember } from './test-company-with-member.ts'
 
 test('criar: o membro cria, só o primeiro Projeto chama o Neon e o banco da empresa fica pronto', async (t) => {
   const { hub, bruno, companyId, projects } = await companyWithMember(t)

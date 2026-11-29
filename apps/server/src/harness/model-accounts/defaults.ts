@@ -1,24 +1,22 @@
-import type { ConversationStart, ModelAccountId, ModelId } from '@conexus/hub-api'
+import type { ConversationStart, ModelId } from '@conexus/hub-api'
 import { ModelDefault } from '@conexus/hub-api'
 import { and, eq } from 'drizzle-orm'
-import type { ReadTx, Scope } from '../../platform/database.ts'
+import type { ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { Access } from './access.ts'
 import { accessOf } from './access.ts'
 import type { AccountRow, Context } from './accounts.ts'
 import { accountsOf, inOrder } from './accounts.ts'
 import { isChoosable, STARTER_MODELS } from './providers.ts'
-import type { QueueDeps } from './queue.ts'
-import { admitted, hasAccount, providerOf } from './queue.ts'
+import type { Asker, QueueDeps } from './queue.ts'
+import { hasAccount, providerOf } from './queue.ts'
 import { companyModel, personModelDefault } from './tables.ts'
 import { effortFor } from './thinking.ts'
-import type { AccountTurn } from './turn.ts'
 
-type Who = { companyId: AccountTurn['companyId']; personId: AccountTurn['personId'] }
 type Step = ModelDefault & { from: ConversationStart['from'] }
 
 /** The company's default and the person's own, as saved; either may be none. */
-export async function savedDefaults(tx: ReadTx, who: Who) {
+export async function savedDefaults(tx: ReadTx, who: Asker) {
   const [mine] = await tx
     .select({ model: personModelDefault.model, effort: personModelDefault.effort })
     .from(personModelDefault)
@@ -77,7 +75,7 @@ function starters(): Step[] {
  * for the person, their default, the company's, then the first starter model; for the company's
  * people alike, the company's, then the starters, over the accounts given to all (`firstStep`).
  */
-export async function startsOf(tx: ReadTx, who: Who) {
+export async function startsOf(tx: ReadTx, who: Asker) {
   const saved = await savedDefaults(tx, who)
   const { rows, context } = await accountsOf(tx, who.companyId)
   const company: Step[] = saved.company === null ? [] : [{ ...saved.company, from: 'company' }]
@@ -100,20 +98,17 @@ export async function startsOf(tx: ReadTx, who: Who) {
  */
 export async function conversationStart(
   deps: QueueDeps,
-  who: Who,
+  who: Asker,
   asked: ModelId | undefined,
 ): Promise<ModelDefault> {
-  const scope: Scope = { kind: 'COMPANY', ...who }
-  return deps.database.read(scope, async (tx) => {
-    const asker = { ...who, tried: new Set<ModelAccountId>() }
-    await admitted(deps, tx, asker)
+  return deps.identity.readAs(who, 'useConversations', async (tx) => {
     if (asked === undefined) {
       const { start } = await startsOf(tx, who)
       if (start === null) throw new Failure('MODEL_NO_ACCOUNT')
       return { model: start.model, effort: start.effort }
     }
     if (!isChoosable(asked)) throw new Failure('MODEL_UNKNOWN')
-    if (!(await hasAccount(tx, asker, asked))) throw new Failure('MODEL_NO_ACCOUNT')
+    if (!(await hasAccount(tx, who, asked))) throw new Failure('MODEL_NO_ACCOUNT')
     const saved = await savedDefaults(tx, who)
     const kept = [saved.mine, saved.company].find((each) => each?.model === asked)
     return { model: asked, effort: effortFor(asked, kept?.effort ?? 'off') }

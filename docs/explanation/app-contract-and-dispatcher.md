@@ -68,7 +68,7 @@ or versions; it asks the Hub on every call (`apps/edge/src/dispatch.ts`):
    described below.
 3. With one, it asks the Hub `GET /api/app-sessions/current` over Workers VPC. `hubOf` is the
    only code that touches that binding (`apps/edge/src/hub.ts`). On the server, a second
-   Fastify listener serves the routes marked `access: 'edge'` and nothing else
+   Fastify listener serves the routes marked `edge: true` and nothing else
    (`apps/server/src/platform/edge-server.ts`).
 4. The Hub checks everything again, now (`admitCall` in `apps/server/src/hub/apps/handoff.ts`).
    The session's hash and host must match a row. The Hub session it hangs from must still be
@@ -171,8 +171,7 @@ follows no redirect, redacts secrets from the reply and turns it into the kit's 
 An app reaches reads only. The types offer no write. Publishing refuses a version that declares
 an operation that is not a read (`ungranted()` in the Hub's grants). Every call checks again. The
 app speaks as its version, held to its manifest, not as the person calling; the role check
-happened at publish. Writes exist only for Project agents, behind approval
-([agents and automations](agents-and-automations.md)).
+happened at publish. Writes exist only for Project agents, behind approval.
 
 ## The outbound wall
 

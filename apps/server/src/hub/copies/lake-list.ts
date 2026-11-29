@@ -11,24 +11,13 @@ import { lakeCopy, lakeRun, lakeTable, lakeTableRun } from './tables.ts'
 type Viewer = Readonly<{ person: PersonId; companyId: CompanyId }>
 type Deps = Pick<LakeCopyDeps, 'database' | 'identity' | 'source' | 'clock' | 'log'>
 type Found = Extract<Awaited<ReturnType<Deps['source']['connection']>>, { kind: 'FOUND' }>
-type Tx = Parameters<Deps['identity']['admitMember']>[0]['tx']
 
-function scopeOf(viewer: Viewer) {
-  return { kind: 'COMPANY', companyId: viewer.companyId, personId: viewer.person } as const
-}
-
-function admit(deps: Deps, tx: Tx, viewer: Viewer) {
-  return deps.identity.admitMember({
-    tx,
-    personId: viewer.person,
-    companyId: viewer.companyId,
-    action: 'readConnections',
-  })
+function whoOf(viewer: Viewer) {
+  return { personId: viewer.person, companyId: viewer.companyId }
 }
 
 function storedOf(deps: Deps, viewer: Viewer) {
-  return deps.database.read(scopeOf(viewer), async (tx) => {
-    await admit(deps, tx, viewer)
+  return deps.identity.readAs(whoOf(viewer), 'readConnections', async (tx) => {
     const marked = await tx
       .select({
         id: lakeTable.id,
@@ -98,8 +87,7 @@ function summaryOf(stored: Stored, row: Stored['marked'][number], found: Found, 
  * creation bounds how far back such rounds count.
  */
 function runsOf(deps: Deps, viewer: Viewer, tableId: LakeTableId) {
-  return deps.database.read(scopeOf(viewer), async (tx) => {
-    await admit(deps, tx, viewer)
+  return deps.identity.readAs(whoOf(viewer), 'readConnections', async (tx) => {
     const [table] = await tx
       .select({
         connectionId: lakeTable.connectionId,

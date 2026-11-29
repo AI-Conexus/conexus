@@ -124,8 +124,8 @@ async function endSessions(deps: AccessDeps, ids: Parameters<ProjectApps['endSes
     await deps.endAppSessions({ projectId, personId: ids.personId })
 }
 
-function scopeOf(input: { person: Person; companyId: CompanyId }) {
-  return { kind: 'COMPANY', companyId: input.companyId, personId: input.person.id } as const
+function whoOf(input: { person: Person; companyId: CompanyId }) {
+  return { personId: input.person.id, companyId: input.companyId }
 }
 
 type Granted = Pick<typeof appAccess.$inferSelect, 'personId' | 'role' | 'grantedAt'>
@@ -144,15 +144,8 @@ async function rowsOf(deps: AccessDeps, tx: ReadTx, input: { rows: Granted[]; ro
 
 /** Who uses a Projeto's app, for any member (B2); only who may manage it gets the controls. */
 export function readProjectAccess(deps: AccessDeps, input: OfProject & { person: Person }) {
-  return deps.database.read(scopeOf(input), async (tx) => {
+  return deps.identity.readAs(whoOf(input), 'readAppAccess', async (tx, admitted) => {
     const { companyId, projectId } = input
-    const personId = input.person.id
-    const admitted = await deps.identity.admitMember({
-      tx,
-      personId,
-      companyId,
-      action: 'readAppAccess',
-    })
     await liveProject(tx, input)
     const { published, roles } = await deps.publishedRolesOf(tx, projectId)
     const members = await deps.identity.companyMembersOf(tx, companyId)
@@ -186,46 +179,41 @@ export function readProjectAccess(deps: AccessDeps, input: OfProject & { person:
 }
 
 /** The company's lock, then the capability to manage who uses its apps: every change's order. */
-async function admittedManager(
-  deps: AccessDeps,
-  tx: CommandTx,
-  input: { person: Person; companyId: CompanyId },
-) {
-  await deps.identity.lockCompany(tx, input.companyId)
-  const { companyId } = input
-  const personId = input.person.id
-  await deps.identity.admitMember({ tx, personId, companyId, action: 'manageAppAccess' })
-}
+const MANAGER_ORDER = { lockCompany: true } as const
 
 /** Changes the role of a person given the app to one the published version declares. */
 export function changeAccess(
   deps: AccessDeps,
   input: OfProject & { person: Person; personId: PersonId; role: string },
 ) {
-  return deps.database.command(scopeOf(input), async (tx) => {
-    await admittedManager(deps, tx, input)
-    await liveProject(tx, input)
-    const roles = await publishedRoles(deps, tx, input.projectId)
-    if (!declared(roles, input.role)) throw new Failure('APP_ROLE_UNKNOWN')
-    const changed = await tx
-      .update(appAccess)
-      .set({ role: input.role })
-      .where(
-        and(
-          eq(appAccess.projectId, input.projectId),
-          eq(appAccess.companyId, input.companyId),
-          eq(appAccess.personId, input.personId),
-        ),
-      )
-      .returning({
-        personId: appAccess.personId,
-        role: appAccess.role,
-        grantedAt: appAccess.grantedAt,
-      })
-    const [person] = await rowsOf(deps, tx, { rows: changed, roles })
-    if (person === undefined) throw new Failure('NOT_FOUND')
-    return person
-  })
+  return deps.identity.commandAs(
+    whoOf(input),
+    'manageAppAccess',
+    async (tx) => {
+      await liveProject(tx, input)
+      const roles = await publishedRoles(deps, tx, input.projectId)
+      if (!declared(roles, input.role)) throw new Failure('APP_ROLE_UNKNOWN')
+      const changed = await tx
+        .update(appAccess)
+        .set({ role: input.role })
+        .where(
+          and(
+            eq(appAccess.projectId, input.projectId),
+            eq(appAccess.companyId, input.companyId),
+            eq(appAccess.personId, input.personId),
+          ),
+        )
+        .returning({
+          personId: appAccess.personId,
+          role: appAccess.role,
+          grantedAt: appAccess.grantedAt,
+        })
+      const [person] = await rowsOf(deps, tx, { rows: changed, roles })
+      if (person === undefined) throw new Failure('NOT_FOUND')
+      return person
+    },
+    MANAGER_ORDER,
+  )
 }
 
 /**
@@ -241,13 +229,17 @@ export async function revokeAccess(
 ): Promise<ProjectId[]> {
   const { companyId, personId, projectId } = input
   const email = await deps.database.installationRead((tx) => deps.identity.addressOf(tx, personId))
-  const taken = await deps.identity.libraryCommand(scopeOf(input), async (tx) => {
-    await admittedManager(deps, tx, input)
-    if (projectId !== undefined) await liveProject(tx, { companyId, projectId })
-    if (email !== undefined)
-      await deps.identity.cancelAppInvitations(tx, { companyId, email, projectId })
-    return takeAccess(tx, { companyId, personId, projectId })
-  })
+  const taken = await deps.identity.libraryCommandAs(
+    whoOf(input),
+    'manageAppAccess',
+    async (tx) => {
+      if (projectId !== undefined) await liveProject(tx, { companyId, projectId })
+      if (email !== undefined)
+        await deps.identity.cancelAppInvitations(tx, { companyId, email, projectId })
+      return takeAccess(tx, { companyId, personId, projectId })
+    },
+    MANAGER_ORDER,
+  )
   // A revoke repeated after its sessions failed to end finds no row, and ends them still.
   await endSessions(deps, { projectIds: projectId === undefined ? taken : [projectId], personId })
   return taken
@@ -259,14 +251,8 @@ export function readCompanyAccess(
   input: { person: Person; companyId: CompanyId },
   page: string | undefined,
 ) {
-  return deps.database.read(scopeOf(input), async (tx) => {
-    const { companyId, person } = input
-    const admitted = await deps.identity.admitMember({
-      tx,
-      personId: person.id,
-      companyId,
-      action: 'readAppAccess',
-    })
+  return deps.identity.readAs(whoOf(input), 'readAppAccess', async (tx, admitted) => {
+    const { companyId } = input
     const members = (await deps.identity.companyMembersOf(tx, companyId)).map((one) => one.personId)
     const key = pageKey(page, PersonIdSchema)
     const live = and(

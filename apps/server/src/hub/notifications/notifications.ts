@@ -37,14 +37,14 @@ export type AutomationRan = {
 }
 
 /** What the Hub tells a person when an automation's run ends (step 24.2). */
-export type Notify = {
+type Notify = {
   /** One notification per run; mails the owner only for a new one fired by the schedule, or a pause. */
   automationRan(ran: AutomationRan): Promise<void>
 }
 
 type Deps = {
   database: Database
-  identity: Pick<IdentityPorts, 'admitMember' | 'peopleNamed'>
+  identity: Pick<IdentityPorts, 'commandAs' | 'readAs' | 'peopleNamed'>
   sendMail: SendMail
   publicOrigin: PublicOrigin
   log: FailureLog
@@ -179,18 +179,9 @@ const NOTIFICATIONS_PER_PAGE = 30
 
 type Of = { person: Person; companyId: CompanyId }
 
-function scopeOf(input: Of): Scope {
-  return { kind: 'COMPANY', companyId: input.companyId, personId: input.person.id }
-}
-
 /** The person is a member of the company, who converses in it (the bell is theirs); else the same 404 (S10). */
-async function admitted(deps: Deps, tx: ReadTx, input: Of): Promise<void> {
-  await deps.identity.admitMember({
-    tx,
-    personId: input.person.id,
-    companyId: input.companyId,
-    action: 'useConversations',
-  })
+function whoOf(input: Of) {
+  return { personId: input.person.id, companyId: input.companyId }
 }
 
 type Mine = typeof notification | typeof requestNotice
@@ -225,8 +216,7 @@ function newestFirst(a: Shown, b: Shown): number {
 
 /** Each table is read a full page deep after the same anchor, so the merged page misses no row of either. */
 async function list(deps: Deps, input: Of & { after: NotificationId | undefined }) {
-  return deps.database.read(scopeOf(input), async (tx) => {
-    await admitted(deps, tx, input)
+  return deps.identity.readAs(whoOf(input), 'useConversations', async (tx) => {
     const last = input.after === undefined ? undefined : await anchorOf(tx, input, input.after)
     function after(table: Mine) {
       if (last === undefined) return mine(table, input)
@@ -283,8 +273,7 @@ async function list(deps: Deps, input: Of & { after: NotificationId | undefined 
 }
 
 async function markRead(deps: Deps, input: Of & { ids: readonly NotificationId[] | 'ALL' }) {
-  await deps.database.command(scopeOf(input), async (tx) => {
-    await admitted(deps, tx, input)
+  await deps.identity.commandAs(whoOf(input), 'useConversations', async (tx) => {
     for (const table of [notification, requestNotice]) {
       await tx
         .update(table)

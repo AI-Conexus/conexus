@@ -10,7 +10,8 @@ test('catálogo: as colunas, os únicos e as restrições de Projeto e do banco 
   const { asOwner } = await createTestDatabase(t)
   const columns = await asOwner(
     `select table_name || '.' || column_name || ' ' || data_type || ' ' || is_nullable as "column"
-       from information_schema.columns where table_schema = 'projects'
+       from information_schema.columns
+      where table_schema = 'projects' and table_name <> 'conversation'
       order by table_name, ordinal_position`,
   )
   assert.deepEqual(
@@ -37,7 +38,8 @@ test('catálogo: as colunas, os únicos e as restrições de Projeto e do banco 
   )
   const constraints = await asOwner(
     `select conname as name, contype as type from pg_constraint
-      where connamespace = 'projects'::regnamespace and contype <> 'n' order by conname`,
+      where connamespace = 'projects'::regnamespace and contype <> 'n'
+        and conrelid <> 'projects.conversation'::regclass order by conname`,
   )
   assert.deepEqual(constraints, [
     { name: 'app_access_company_id_project_id_fkey', type: 'f' },
@@ -81,6 +83,7 @@ test('catálogo: as políticas de linha, e o mesmo nome em outra caixa é recusa
       'company_database company_all {hub_company} ALL',
       'company_database operator_delete {hub_operator} DELETE',
       'company_database operator_select {hub_operator} SELECT',
+      'conversation company_all {hub_company} ALL',
       'project app_people_select {hub_app_people} SELECT',
       'project company_all {hub_company} ALL',
       'project hosts_select {hub_hosts} SELECT',
@@ -96,6 +99,7 @@ test('catálogo: as políticas de linha, e o mesmo nome em outra caixa é recusa
   assert.deepEqual(secured, [
     { name: 'app_access', secured: true },
     { name: 'company_database', secured: true },
+    { name: 'conversation', secured: true },
     { name: 'project', secured: true },
   ])
   function plant(id: string, company: string, name: string) {

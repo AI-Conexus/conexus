@@ -9,6 +9,7 @@ import { LakeRunId } from '@conexus/hub-api'
 import { and, eq, isNull, sql } from 'drizzle-orm'
 import type { AwsAnswer, CopyTasks, Where } from '../../platform/aws.ts'
 import { RunParameter, runParameterName, TaskArn } from '../../platform/aws.ts'
+import type { Writer } from '../../platform/database.ts'
 import { companyScope, lakeOf, openRoundOf } from './lake-close.ts'
 import type { LakeCopyDeps } from './lake-copy.ts'
 import { awsDown } from './lake-copy.ts'
@@ -42,28 +43,32 @@ export async function requestTaskStop(
   return task.value
 }
 
-/** With no task to stop, the round ends here, and a start still on its way undoes its own task. */
+/**
+ * The writer silenced and the stop marked by `write`, inside the admission that holds the person's
+ * role (security S8); with no task to stop, the round ends here, and a start still on its way
+ * undoes its own task.
+ */
 export function createLakeStop(deps: LakeCopyDeps) {
-  return async function stop(at: Of, by: PersonId): Promise<StopLakeCopyRunAnswer> {
+  return async function stop(at: Of, by: PersonId, write: Writer): Promise<StopLakeCopyRunAnswer> {
     const scope = companyScope(at.companyId)
-    const { open, lake } = await deps.database.read(scope, async (tx) => ({
-      open: await openRoundOf(tx, at.connectionId),
-      lake: await lakeOf(tx, at.companyId),
-    }))
-    if (open === undefined) return { stopping: false }
-    const run = LakeRunId.parse(open.id)
-    if (lake !== null) await silenceWriter(deps, at, lake.where, run)
-    const [asked] = await deps.database.command(scope, (tx) =>
-      tx
+    const marked = await write(async (tx) => {
+      const open = await openRoundOf(tx, at.connectionId)
+      if (open === undefined) return undefined
+      const lake = await lakeOf(tx, at.companyId)
+      const run = LakeRunId.parse(open.id)
+      if (lake !== null) await silenceWriter(deps, at, lake.where, run)
+      const [asked] = await tx
         .update(lakeRun)
         .set({ stoppedBy: sql`coalesce(${lakeRun.stoppedBy}, ${by})` })
         .where(and(eq(lakeRun.id, run), isNull(lakeRun.endedAt)))
-        .returning({ taskArn: lakeRun.taskArn }),
-    )
-    if (asked === undefined) return { stopping: false }
+        .returning({ taskArn: lakeRun.taskArn })
+      return asked === undefined ? undefined : { run, lake, taskArn: asked.taskArn }
+    })
+    if (marked === undefined) return { stopping: false }
+    const { run, lake } = marked
     deps.log.info({ by, ...at, runId: run }, 'LAKE_COPY_STOP_ASKED')
     const task =
-      lake === null ? null : await requestTaskStop(deps, at, lake.where, run, asked.taskArn)
+      lake === null ? null : await requestTaskStop(deps, at, lake.where, run, marked.taskArn)
     if (task === null)
       await deps.runs.closeLakeRun(scope, {
         run,

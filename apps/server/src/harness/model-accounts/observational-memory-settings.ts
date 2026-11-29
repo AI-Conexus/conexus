@@ -1,6 +1,6 @@
 import type {
   CompanyId,
-  ModelAccountId,
+  ModelId,
   ObservationalMemoryRole,
   Person,
   PersonId,
@@ -16,16 +16,22 @@ import { Failure, logFailure } from '../../platform/failure.ts'
 import { answer, serve } from '../../platform/http.ts'
 import { isChoosable } from './providers.ts'
 import type { QueueDeps } from './queue.ts'
-import { admitted, hasAccount } from './queue.ts'
+import { hasAccount } from './queue.ts'
 import { observationalMemoryModels } from './tables.ts'
-import type { MemoryChoice, MemoryModels } from './turn.ts'
-import { FOLLOW_CONVERSATION } from './turn.ts'
+
+/**
+ * The models the company chose for Mastra's own memory calls. `null` follows the conversation's
+ * model; `'auto'` is the cheap model of the conversation's provider.
+ */
+export type MemoryChoice = ModelId | 'auto' | null
+export type MemoryModels = { observer: MemoryChoice; reflector: MemoryChoice }
+const FOLLOW_CONVERSATION: MemoryModels = { observer: null, reflector: null }
 
 type Deps = Pick<QueueDeps, 'database' | 'identity' | 'log'>
 type InCompany = { person: Person; params: { companyId: CompanyId } }
 
-function scopeOf(input: InCompany) {
-  return { kind: 'COMPANY' as const, companyId: input.params.companyId, personId: input.person.id }
+function whoOf(input: InCompany) {
+  return { personId: input.person.id, companyId: input.params.companyId }
 }
 
 async function rowOf(tx: Parameters<typeof hasAccount>[0], companyId: CompanyId) {
@@ -55,14 +61,12 @@ export async function memoryModelsFor(
   owner: { companyId: CompanyId; personId: PersonId },
 ): Promise<MemoryModels> {
   try {
-    return await deps.database.read({ kind: 'COMPANY', ...owner }, async (tx) => {
-      const who = { ...owner, tried: new Set<ModelAccountId>() }
-      await admitted(deps, tx, who)
+    return await deps.identity.readAs(owner, 'useConversations', async (tx) => {
       const chosen = await rowOf(tx, owner.companyId)
       // Automatic is checked per call, against the cheap model of the conversation's provider.
       async function usable(choice: MemoryChoice) {
         if (choice === null || choice === 'auto') return choice
-        return isChoosable(choice) && (await hasAccount(tx, who, choice)) ? choice : null
+        return isChoosable(choice) && (await hasAccount(tx, owner, choice)) ? choice : null
       }
       return { observer: await usable(chosen.observer), reflector: await usable(chosen.reflector) }
     })
@@ -74,13 +78,7 @@ export async function memoryModelsFor(
 }
 
 async function readModels(deps: Deps, input: InCompany) {
-  return deps.database.read(scopeOf(input), async (tx) => {
-    await deps.identity.admitMember({
-      tx,
-      personId: input.person.id,
-      companyId: input.params.companyId,
-      action: 'readModelAccounts',
-    })
+  return deps.identity.readAs(whoOf(input), 'readModelAccounts', async (tx) => {
     return rowOf(tx, input.params.companyId)
   })
 }
@@ -93,20 +91,10 @@ async function setModel(
   },
 ) {
   const { person, params, body } = input
-  await deps.database.command(scopeOf(input), async (tx) => {
-    await deps.identity.admitMember({
-      tx,
-      personId: person.id,
-      companyId: params.companyId,
-      action: 'manageModelAccounts',
-    })
+  await deps.identity.commandAs(whoOf(input), 'manageModelAccounts', async (tx) => {
     if (body.model !== null && body.model !== 'auto') {
       if (!isChoosable(body.model)) throw new Failure('MODEL_UNKNOWN')
-      const who = {
-        companyId: params.companyId,
-        personId: person.id,
-        tried: new Set<ModelAccountId>(),
-      }
+      const who = { companyId: params.companyId, personId: person.id }
       if (!(await hasAccount(tx, who, body.model))) throw new Failure('MODEL_NO_ACCOUNT')
     }
     await tx

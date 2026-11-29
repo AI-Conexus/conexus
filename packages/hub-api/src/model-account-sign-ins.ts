@@ -16,7 +16,6 @@ const OfSignIn = InCompany.extend({ signInId: SignInId })
 /** How each sign-in kind comes back: a pasted code, or a code typed on the vendor's page. One owner. */
 export const SIGN_IN_ENTRY = {
   claude_subscription: 'paste',
-  google_cliproxy: 'paste',
   openai_codex: 'device',
 } as const satisfies Record<SignInKind, 'paste' | 'device'>
 
@@ -37,7 +36,6 @@ export const startModelAccountSignIn = defineOperation({
   id: 'startModelAccountSignIn',
   summary:
     'Starts a subscription sign-in for an account of the company or of the person, and gives the address to open.',
-  access: 'session',
   method: 'POST',
   path: '/api/companies/{companyId}/model-account-sign-ins',
   bodyLimit: 1024,
@@ -74,8 +72,6 @@ export const startModelAccountSignIn = defineOperation({
     'MODEL_ACCOUNT_KIND_OFF',
     'MODEL_ACCOUNT_REFUSED',
     'MODEL_ACCOUNT_UNAVAILABLE',
-    'CLIPROXY_BINARY_REFUSED',
-    'CLIPROXY_UNAVAILABLE',
   ],
 })
 
@@ -83,7 +79,6 @@ export const completeModelAccountSignIn = defineOperation({
   id: 'completeModelAccountSignIn',
   summary:
     'Completes a sign-in with the code or address the vendor showed, sealing what it returns as a new account.',
-  access: 'session',
   method: 'POST',
   path: '/api/companies/{companyId}/model-account-sign-ins/{signInId}',
   bodyLimit: 16 * 1024,
@@ -96,7 +91,6 @@ export const completeModelAccountSignIn = defineOperation({
     'MODEL_ACCOUNT_SIGN_IN_EXPIRED',
     'MODEL_ACCOUNT_SIGN_IN_WRONG_ENTRY',
     'MODEL_ACCOUNT_UNAVAILABLE',
-    'CLIPROXY_UNAVAILABLE',
   ],
 })
 
@@ -104,7 +98,6 @@ export const pollModelAccountSignIn = defineOperation({
   id: 'pollModelAccountSignIn',
   summary:
     'Asks once whether the person has typed the code the vendor showed, and links the account when they have.',
-  access: 'session',
   method: 'POST',
   path: '/api/companies/{companyId}/model-account-sign-ins/{signInId}/poll',
   bodyLimit: 1024,

@@ -52,7 +52,6 @@ export const setDefaultModel = defineOperation({
   id: 'setDefaultModel',
   summary:
     'Sets the company’s default model and reasoning level, for a provider the company has connected.',
-  access: 'session',
   method: 'PUT',
   path: '/api/companies/{companyId}/default-model',
   bodyLimit: 1024,
@@ -65,7 +64,6 @@ export const setMyModelDefault = defineOperation({
   id: 'setMyModelDefault',
   summary:
     'Sets the person’s own default model and reasoning level, for a provider they or the company gave them connected.',
-  access: 'session',
   method: 'PUT',
   path: '/api/companies/{companyId}/my-model-default',
   bodyLimit: 1024,
@@ -77,7 +75,6 @@ export const setMyModelDefault = defineOperation({
 export const clearMyModelDefault = defineOperation({
   id: 'clearMyModelDefault',
   summary: 'Clears the person’s own default; clearing it again answers the same.',
-  access: 'session',
   method: 'DELETE',
   path: '/api/companies/{companyId}/my-model-default',
   bodyLimit: 1024,

@@ -5,8 +5,8 @@ import {
   ToolCallId,
 } from '@conexus/hub-api'
 import { and, eq } from 'drizzle-orm'
+import { memberScope } from '../../platform/database.ts'
 import type { Deps } from './rows.ts'
-import { scopeOf } from './rows.ts'
 import { connectorWrite } from './tables.ts'
 import type { OpenWritesKey } from './write-record.ts'
 import { markOf, refusedMessageOf } from './write-record.ts'
@@ -26,8 +26,7 @@ export type WrittenRecord = Readonly<{
 
 /** Every write of the conversation, oldest first, as the record keeps it: the card's outcome after a reload (step 24.5, U5). */
 export function writesOf(deps: Deps, key: OpenWritesKey): Promise<readonly WrittenRecord[]> {
-  const viewer = { person: { id: key.scope.personId }, companyId: key.scope.companyId }
-  return deps.database.read(scopeOf(viewer), async (tx) => {
+  return deps.database.read(memberScope(key.scope), async (tx) => {
     const rows = await tx
       .select({
         toolCallId: connectorWrite.toolCallId,

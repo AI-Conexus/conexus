@@ -10,7 +10,7 @@ import { operationLeaf } from './reach.ts'
 import type { AccessView } from './view.ts'
 import { viewOf } from './view.ts'
 
-export type { AccessSources, Choice, Consumer, ConsumerContext, Place } from './model.ts'
+export type { AccessSources, Consumer, ConsumerContext, Place } from './model.ts'
 export { chosenIn } from './model.ts'
 export { Principal, principalFor } from './principal.ts'
 export { operationLeaf } from './reach.ts'
@@ -18,7 +18,7 @@ export type { AccessView } from './view.ts'
 
 export type AccessDeps = Readonly<{
   database: Database
-  identity: Pick<IdentityPorts, 'admitMember' | 'mayUseEach'>
+  identity: Pick<IdentityPorts, 'readAs' | 'mayUseEach'>
   sources: AccessSources
 }>
 
@@ -36,15 +36,15 @@ function targetsOf(systems: readonly CatalogSystem[]) {
 export function createAccess(deps: AccessDeps) {
   async function viewFor(principal: Principal): Promise<AccessView> {
     const { companyId, personId, place } = principal
-    const read = await deps.database.read({ kind: 'COMPANY', companyId, personId }, async (tx) => {
-      const proof = await deps.identity.admitMember({
-        ...{ tx, companyId, personId },
-        action: 'readCompany',
-      })
-      const systems = await deps.sources.systems(tx, { companyId, place })
-      const chosen = systems.filter((system) => chosenIn(principal.choice, system.connection))
-      return { role: proof.role, systems: chosen }
-    })
+    const read = await deps.identity.readAs(
+      { companyId, personId },
+      'readCompany',
+      async (tx, proof) => {
+        const systems = await deps.sources.systems(tx, { companyId, place })
+        const chosen = systems.filter((system) => chosenIn(principal.choice, system.connection))
+        return { role: proof.role, systems: chosen }
+      },
+    )
     const person = personOf(personId, read.role)
     const speaker =
       principal.declared === undefined ? person : withinVersion(person, principal.declared)

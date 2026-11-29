@@ -26,7 +26,6 @@ import { migrate } from './migrate.ts'
 import { parseSealKeys } from './seal.ts'
 import { testAws, testAwsEnvironment } from './test-aws.ts'
 import { testBuilderConfig, testGitRoot } from './test-builder-config.ts'
-import { testCliProxy } from './test-cliproxy-binary.ts'
 import {
   NO_CLOUDFLARE_SERVER,
   TEST_ACCOUNT,
@@ -119,7 +118,6 @@ export function testConfig(
     ...testNeon(neonApiUrl),
     ...testAppsConfig(cloudflareApiUrl),
     sealKeys: parseSealKeys(testSealKeyLine()),
-    cliProxy: testCliProxy(),
     ...testBuilderConfig(databaseUrl),
     aws: testAws(),
   }
@@ -192,11 +190,15 @@ export async function createTestDatabase(t: Lifetime, locale?: 'C'): Promise<Tes
     }
   })
   await asAdmin(serverUrl, async (admin) => {
-    const source = locale
-      ? `template template0 encoding 'UTF8' lc_collate '${locale}' lc_ctype '${locale}'`
-      : `template ${await withRoleLock(() => hubTemplate(admin, serverUrl, runtimePassword))}`
-    await admin.query(`create database ${name} ${source}`)
-    if (!locale) await grantCloned(admin, name)
+    if (locale) {
+      await admin.query(
+        `create database ${name} template template0 encoding 'UTF8' lc_collate '${locale}' lc_ctype '${locale}'`,
+      )
+      return
+    }
+    const template = await withRoleLock(() => hubTemplate(admin, serverUrl, runtimePassword))
+    await admin.query(`create database ${name} template ${template}`)
+    await grantCloned(admin, name, template)
   })
   const database = openDatabase({ url: runtimeUrl, log: silent, timings: TEST_POOL_TIMINGS })
   const mastraPool = openMastraPool({ url: mastraUrl, log: silent, timings: TEST_POOL_TIMINGS })

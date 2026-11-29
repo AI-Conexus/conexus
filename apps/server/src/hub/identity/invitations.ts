@@ -18,7 +18,7 @@ import { isOperator } from './admission.ts'
 import type { Auth } from './auth.ts'
 import { organizationAdapter } from './auth.ts'
 import type { Inviter } from './messages.ts'
-import { company, invitation, user } from './tables.ts'
+import { invitation, user } from './tables.ts'
 
 // The founder's number, step 4 answer 6: invitations per person and minute.
 const INVITATION_PACE = { most: 10, window: sql`interval '1 minute'` }
@@ -78,18 +78,6 @@ export function pendingOf(row: z.infer<typeof CompanyPendingRow>) {
 
 export function appInvitationOf(row: z.infer<typeof AppPendingRow>) {
   return AppAccessInvitation.parse({ ...row, expiresAt: row.expiresAt.toISOString() })
-}
-
-/**
- * Inviting and accepting first lock the company, so the two serialize in one order and never
- * deadlock (C65, D23). The lock leaves foreign keys free: a new member still references the row.
- */
-export async function lockCompany(tx: CommandTx, companyId: CompanyId): Promise<void> {
-  await tx
-    .select({ id: company.id })
-    .from(company)
-    .where(eq(company.id, companyId))
-    .for('no key update')
 }
 
 /** A company route's scope: the company its address names, for the person of the session. */

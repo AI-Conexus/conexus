@@ -7,12 +7,6 @@ installed: remark-validate-links 13.1.0, the Cloudflare SDK 7.3.0, zod-openapi 6
 and @asteasolutions/zod-to-openapi 9.1.0. When the library
 changes, reread the line it names.
 
-## GitHub Actions and git
-
-- **Native candidates.** GitHub Actions' `$GITHUB_STEP_SUMMARY` and `git diff --numstat` can display a changed file list, but neither resolves the card's per-unit folders and contract owners.
-- **Hand-made piece.** `scripts/check-radius.ts` reads the declared radius and reports departures without failing.
-- **Why.** Delivery L7 says radius departures are reported rather than stopped. The native candidates cannot resolve card-specific unit boundaries without this parser. The check appends to the native step summary; it is not a gate.
-
 ## Biome 2.5.14 and wrangler 4.151.1
 
 ### The local check starts the program, not its launcher
@@ -25,31 +19,30 @@ changes, reread the line it names.
   `wrangler/wrangler-dist/cli.js` itself, turns 128 plus a signal from `npm run` into a red step,
   and refuses uncommitted work before `--changed`.
 - **Why.** [Delivery L29](../guides/delivery.md): a step the machine's memory guard ended must be
-  red, and the check reads the commit to be pushed. `jscpd/run-jscpd.js:71` raises the signal again
-  and needs nothing. `quality --fast` also starts Biome through the launcher
+  red, and the check reads the commit to be pushed. `quality --fast` also starts Biome through the launcher
   (`scripts/quality-complexity.ts:101`) and reads no status, which would be 0: a killed Biome leaves
   no report, so reading it at line 105 fails the step, as an ordinary exit that does not run again.
   The planted cases in `scripts/check-local-steps.test.ts` cover the killed step. CI's `lint` and
   `typecheck` still start the launchers
   ([issue 1453](https://github.com/developmentconexus-ops/conexus/issues/1453)).
 
-## Better Auth 1.7.8
+## Better Auth 1.7.28
 
 ### The session's total lifetime
 
-- **Library line.** `better-auth/dist/api/routes/session.mjs:178-200`. `getSession` renews a
+- **Library line.** `better-auth/dist/api/routes/session.mjs:180-202`. `getSession` renews a
   session once `updateAge` (60 s) has passed since the last renewal, to `expiresIn` (1800 s) from
-  now. The library has no total deadline. It tests the stored expiry (`session.mjs:155`) before it
+  now. The library has no total deadline. It tests the stored expiry (`session.mjs:156`) before it
   renews, so a renewal it shortens into the past still returns the session it read.
 - **Hand-made piece.** `capAtTotalLifetime` in `apps/server/src/hub/identity/auth.ts`, the
   library's own `databaseHooks.session.update.before`. It caps a renewal's `expiresAt` at
-  `createdAt` plus 8 h; the library then ends the session on its idle deadline (`session.mjs:155`).
+  `createdAt` plus 8 h; the library then ends the session on its idle deadline (`session.mjs:156`).
   `createSessionReader` in `session.ts` also answers "signed out" to a session read at `createdAt`
   plus 8 h or later. Both read the total from `endOfLifetime`.
 - **Why.** The founder's 8 hours in total (step 3, answer "4. A"). The test "prazo total" in
   `session.test.ts`, a session read every 25 min through the library, fails without the hook: the
   row stays. The cost: once `expiresAt` is capped, the library's
-  renewal test (`session.mjs:180`) holds on every read, so each read writes the row from
+  renewal test (`session.mjs:182`) holds on every read, so each read writes the row from
   `createdAt` plus 7 h 31 min, the last 29 minutes (`expiresIn` minus `updateAge`, 1740 s). Before
   that, a read writes at most once a minute. The idle deadline and the renewal stay the library's,
   by the founder's answer of 2026-10-15 ("1. A").
@@ -65,13 +58,15 @@ changes, reread the line it names.
 
 ### A failure inside the library reads as the database's
 
-- **Library line.** `better-auth/dist/api/routes/session.mjs:231-232`. `getSession` turns a failed
-  query into a 500 `APIError` and drops its cause. `auth.handler` throws a raw query error, because
+- **Library line.** `better-auth/dist/api/routes/session.mjs:233-235`. `getSession` turns a failed
+  query into a 500 `APIError` that keeps the error as its `cause`, which `databaseFailure` reads for
+  a SQLSTATE; a refused connection carries none. `auth.handler` throws a raw query error, because
   `onAPIError: { throw: true }` keeps the router from printing it, row values and all, to stderr
-  (`better-call/dist/router.mjs:93`).
+  (`better-call/dist/router.mjs:94`).
 - **Hand-made piece.** `inLibrary` in `apps/server/src/hub/identity/auth.ts`. It wraps the session
   read (`session.ts`) and the route calls (`routes.ts`), mapping a failure through
-  `databaseFailure` and a 5xx it cannot name to `DATABASE_UNAVAILABLE`. A library command goes
+  `databaseFailure` and a 5xx it cannot name, a refused connection among them, to
+  `DATABASE_UNAVAILABLE`. A library command goes
   through `libraryCommand`, which `databaseFailure` maps in the database module.
 - **Why.** [Code C50 and C52](../guides/code.md): the database is the library's one outside system;
   unavailable SQLSTATEs map to 503 (`DATABASE_UNAVAILABLE`), while a refused write or unexpected
@@ -81,9 +76,10 @@ changes, reread the line it names.
 
 ### A library refusal becomes the Hub's code by one reader
 
-- **Library line.** `better-call/dist/error.mjs:97-116`. `auth.api` throws an `APIError` with
+- **Library line.** `better-call/dist/error.mjs:97-122`. `auth.api` throws an `APIError` with
   `statusCode` and `body.code`, while `auth.handler` answers a `Response` with the same body. The
-  library maps neither to the Hub's failure codes.
+  library maps neither to the Hub's failure codes. A `cause` given to it stays on the error and out
+  of the body (`:112-120`).
 - **Hand-made piece.** `refusalOf` in `apps/server/src/hub/identity/auth.ts`, with its two entry
   points, `refusedAs` for a thrown refusal and `refusedReply` for a refused reply. Each call names
   the refusals it expects, by the library's code or by status.
@@ -94,10 +90,10 @@ changes, reread the line it names.
 
 ### Every library write joins one Hub transaction
 
-- **Library line.** `@better-auth/core/dist/context/transaction.mjs:65`. `runWithTransaction` opens
+- **Library line.** `@better-auth/core/dist/context/transaction.mjs:69`. `runWithTransaction` opens
   the library's own unit of work. The organization plugin's accept opens one more on
   `ctx.context.adapter`, the library's own connection
-  (`better-auth/dist/plugins/organization/routes/crud-invites.mjs:291`), and on a failure resets the
+  (`better-auth/dist/plugins/organization/routes/crud-invites.mjs:295`), and on a failure resets the
   invitation in a second write (`:332-339`).
 - **Hand-made piece.** `libraryCommandOn` in `apps/server/src/hub/identity/auth.ts`. It opens one
   `database.libraryCommand` in the caller's scope and runs the work in `runWithTransaction` on an
@@ -119,7 +115,7 @@ changes, reread the line it names.
 - **Library line.** `@better-auth/core/context` exports `getCurrentAdapter`, which the internal
   adapter and the organization plugin's adapter call to reach the open transaction. The invitation
   endpoint's `resend` branch does not: it writes the new expiry through `ctx.context.adapter`
-  (`better-auth/dist/plugins/organization/routes/crud-invites.mjs:135-143`), on the library's own
+  (`better-auth/dist/plugins/organization/routes/crud-invites.mjs:139-149`), on the library's own
   connection, as the Hub's login, outside the scope.
 - **Hand-made piece.** `joiningTransaction` in `apps/server/src/hub/identity/auth.ts` wraps the
   adapter `createAuth` gives the library, so each of its calls goes to `getCurrentAdapter`.
@@ -132,8 +128,8 @@ changes, reread the line it names.
 - **Library line.** `better-auth/dist/plugins/organization/routes/crud-org.mjs:74-100`.
   `createOrganization` always writes the caller as a member with `creatorRole`. The invitation
   endpoints admit only a member of the company (`routes/crud-invites.mjs:93-100` to create and
-  resend, `:430-434` to cancel). `getOrgAdapter`, exported by the plugin (`index.mjs:1-4`), writes
-  the same rows without those checks (`adapter.mjs:141`, `:352`, `:728`, `:793`), on
+  resend, `:435-439` to cancel). `getOrgAdapter`, exported by the plugin (`index.mjs:1-5`), writes
+  the same rows without those checks (`adapter.mjs:142`, `:358`, `:736`, `:802`), on
   `getCurrentAdapter`, so inside `runWithTransaction` on the Hub's transaction.
 - **Hand-made piece.** `organizationAdapter` in `apps/server/src/hub/identity/auth.ts`, on the
   operator's path, and for an app's invitation (the entry below): `registerCompanyOn` and `renameCompanyOn` in `clients.ts`, and an owner's
@@ -169,10 +165,10 @@ changes, reread the line it names.
 
 ### An invitation to use one app: the library's invitation row, written, accepted and canceled by the Hub
 
-- **Library line.** `better-auth/dist/plugins/organization/routes/crud-invites.mjs:128-132`:
+- **Library line.** `better-auth/dist/plugins/organization/routes/crud-invites.mjs:131-135`:
   `createInvitation` refuses an address with any open invitation in the company
-  (`findPendingInvitation`, `adapter.mjs:753-768`), so one person cannot hold a company invitation
-  and an app's, or two apps', at once. `:268`: the acceptance checks the deadline. `:324`: the
+  (`findPendingInvitation`, `adapter.mjs:762-777`), so one person cannot hold a company invitation
+  and an app's, or two apps', at once. `:272`: the acceptance checks the deadline. `:329`: the
   acceptance always writes the member. The library knows no invitation that does not make a member.
 - **Hand-made piece.** The invitation row carries two Hub fields, `project_id` and `app_role`
   (`additionalFields` in `auth.ts`), and an app's invitation has `role` NULL; the check
@@ -201,8 +197,8 @@ changes, reread the line it names.
 
 ### A person given one app: the Hub's own table, since the library's teams need a member
 
-- **Library line.** `better-auth/dist/plugins/organization/routes/crud-team.mjs:637-640`: adding a
-  person to a team refuses one who is not a member of the company. `crud-invites.mjs:324`: an
+- **Library line.** `better-auth/dist/plugins/organization/routes/crud-team.mjs:639-642`: adding a
+  person to a team refuses one who is not a member of the company. `crud-invites.mjs:329`: an
   accepted invitation always writes the member. The library keeps no (person, app, role) pair for
   someone outside the company.
 - **Hand-made piece.** `projects.app_access`, one row per Projeto and person (primary key
@@ -219,7 +215,7 @@ changes, reread the line it names.
 
 - **Library line.** `organization/routes/crud-org.mjs:255`: with `disableOrganizationDeletion`
   the endpoint answers `ORGANIZATION_DELETION_DISABLED` before it reads the session. The adapter's
-  `deleteOrganization` (`adapter.mjs:370`) deletes the members, the invitations and the company
+  `deleteOrganization` (`adapter.mjs:377`) deletes the members, the invitations and the company
   and returns the id whether or not a row was there.
 - **Hand-made piece.** `deleteCompanyOn` in `identity/clients.ts`, called by `remove` in
   `operations/clients.ts` after the client's row is deleted. No check follows: the adapter returns
@@ -234,15 +230,15 @@ changes, reread the line it names.
 ### Taking a person out and changing a role: the plugin's adapter, with the native routes unused
 
 - **Library line.** `better-auth/dist/plugins/organization/routes/crud-members.mjs:139` (remove),
-  `:236` (update the role) and `:406` (leave). Each admits only a caller who is a member of the
+  `:234` (update the role) and `:404` (leave). Each admits only a caller who is a member of the
   company (`:178`), which the operator is not. Each counts the owners and then writes, with no lock:
-  the step 4 proof left 0 owners in 20 of 20 races (`:197-200`, `:293-302`, `:419-427`). An
+  the step 4 proof left 0 owners in 20 of 20 races (`:197-198`, `:291-298`, `:417-425`). An
   administrator who removes an owner is answered with the code of the last owner (`:195-196`), and
   leaving calls no hook.
 - **Hand-made piece.** `removeMemberCommand` and `changeMemberRoleCommand` in
   `apps/server/src/hub/identity/memberships.ts` take the company's lock, admit the caller (a member
   or the operator, `admitCompany`), decide by `rankAllows` in `admission.ts` and write through
-  `deleteMember` and `updateMember` of the plugin's adapter (`organization/adapter.mjs:305`, `:295`),
+  `deleteMember` and `updateMember` of the plugin's adapter (`organization/adapter.mjs:311`, `:301`),
   from `organizationAdapter`. `keepOwner` counts the owners under that lock, and
   `cancelSentBy` cancels the invitations the removed person sent, in the same transaction. Each
   action carries the plugin's statement in `ACTIONS` (`member:delete` to remove, `member:update`
@@ -259,7 +255,7 @@ changes, reread the line it names.
 
 ### Sign-in and the first password reach the library through a request we build
 
-- **Library line.** `better-auth/dist/api/index.mjs:165-173`. The attempt limit runs in the
+- **Library line.** `better-auth/dist/api/index.mjs:168-176`. The attempt limit runs in the
   router's `onRequest`, so an `auth.api` call skips it.
 - **Hand-made piece.** `libraryRequest` in `apps/server/src/hub/identity/routes.ts`. It builds the
   `Request` for `auth.handler` from the Hub's own route, with only `origin`, `cf-connecting-ip`,
@@ -270,7 +266,7 @@ changes, reread the line it names.
 
 ### An earlier link stops working when a new one is given
 
-- **Library line.** `better-auth/dist/db/internal-adapter.mjs:775`. The library deletes a link only
+- **Library line.** `better-auth/dist/db/internal-adapter.mjs:853`. The library deletes a link only
   by its identifier, which it stores as a hash of the token, so a link whose token is gone cannot be
   addressed.
 - **Hand-made piece.** `forgetLinks` in `apps/server/src/hub/identity/auth.ts`. It deletes the
@@ -293,8 +289,8 @@ changes, reread the line it names.
 
 ### Who may act on a company: admission over the plugin's roles
 
-- **Library line.** `better-auth/dist/plugins/organization/has-permission.mjs:7`, which decides at
-  `:31` through `hasPermissionFn` (`permission.mjs:2`). The plugin checks a role inside each of its
+- **Library line.** `better-auth/dist/plugins/organization/has-permission.mjs:24`, which decides at
+  `:50` through `hasPermissionFn` (`permission.mjs:3`). The plugin checks a role inside each of its
   own endpoints, and its reads (`/organization/list-members`,
   `/organization/list-invitations`) answer an outsider 403 and read the company's whole roster.
 - **Hand-made piece.** `admit`, `admitInviter` and `admitOperator` in
@@ -314,17 +310,17 @@ changes, reread the line it names.
 
 ### The lists the Hub reads itself, 50 rows a page
 
-- **Library line.** `@better-auth/core/dist/db/adapter/factory.mjs:603`. A `findMany` without a
+- **Library line.** `@better-auth/core/dist/db/adapter/factory.mjs:608`. A `findMany` without a
   limit reads `defaultFindManyLimit`, 100 rows. The plugin's `listInvitations` reads a company's
-  invitations that way, in no order (`better-auth/dist/plugins/organization/adapter.mjs:784`), and
-  `listMembers` pages by offset (`:186`).
+  invitations that way, in no order (`better-auth/dist/plugins/organization/adapter.mjs:793`), and
+  `listMembers` pages by offset (`:188`).
 - **Hand-made piece.** `readMemberships` and `readMembers` in
   `apps/server/src/hub/identity/companies.ts`, `readInvitations` and `readReceived` in
   `invitation-reads.ts`, with `pageOf` and `pageKey` of `platform/pages.ts`. Each reads in a fixed order, 51 rows for a page of 50, and the next page
   starts after the last row's id.
 - **Why.** A list past 100 rows would lose rows silently, and a page by offset shifts when a row
   arrives. The plugin's `getInvitation` also refuses an invitation that is no longer pending
-  (`crud-invites.mjs:503`), and the screen must say it expired or was accepted. The test "fora: a
+  (`crud-invites.mjs:508`), and the screen must say it expired or was accepted. The test "fora: a
   segunda página" in `companies.test.ts` reads past the first 50 rows.
 
 ### An app's rows, 50 a page by offset (Capacidade 1)
@@ -353,9 +349,9 @@ changes, reread the line it names.
 
 ### Open invitations are counted under the company's lock
 
-- **Library line.** `better-auth/dist/plugins/organization/routes/crud-invites.mjs:167-172`.
+- **Library line.** `better-auth/dist/plugins/organization/routes/crud-invites.mjs:171-176`.
   `invitationLimit` counts `findPendingInvitations`, which reads at most 100 pending rows in no
-  order and drops the expired ones in JavaScript (`adapter.mjs:772`). Two invites at once both
+  order and drops the expired ones in JavaScript (`adapter.mjs:781`). Two invites at once both
   count before either writes.
 - **Hand-made piece.** `checkRoom` in `apps/server/src/hub/identity/invitations.ts`, with
   `invitationLimit` set to infinity. After `lockCompany` takes the company row `FOR NO KEY UPDATE`,
@@ -367,9 +363,9 @@ changes, reread the line it names.
 
 ### Renewing a live invitation and reissuing an expired one
 
-- **Library line.** `better-auth/dist/plugins/organization/adapter.mjs:753-770` drops expired rows
+- **Library line.** `better-auth/dist/plugins/organization/adapter.mjs:762-779` drops expired rows
   from `findPendingInvitation`. Native `resend: true` extends only a live invitation
-  (`routes/crud-invites.mjs:128-160`); cancel writes even a terminal status (`:428-450`).
+  (`routes/crud-invites.mjs:131-165`); cancel writes even a terminal status (`:433-455`).
 - **Hand-made piece.** `openOf` in `invitations.ts` finds the pending row without a clock. An
   explicit expired replacement compares its id/revision/email/role under the company lock, cancels
   through the plugin (a member's by the endpoint, the operator's by the adapter), stamps
@@ -389,11 +385,12 @@ changes, reread the line it names.
 
 ### Three reads through the library's internal adapter
 
-- **Library line.** `better-auth/dist/db/internal-adapter.mjs:583`, `:667` and `:227`.
+- **Library line.** `better-auth/dist/db/internal-adapter.mjs:652`, `:732` and `:275`.
   `findUserByEmail`, `findCredentialAccount` and `listUsers` belong to the adapter the library
   gives its plugins, and the Hub reaches them through `auth.$context`, which the library documents
   for no application. Creating a person has the public `auth.api.createUser` of the admin plugin
-  (`better-auth/dist/plugins/admin/routes.mjs:195-201`), and the Hub uses it.
+  (`better-auth/dist/plugins/admin/routes.mjs:196-214`, which runs inside `runWithTransaction` and so
+  joins the command's open transaction), and the Hub uses it.
 - **Hand-made piece.** `createFirstPerson` in `apps/server/src/hub/identity/first-person.ts`,
   `passwordCommand` in `invitation-response.ts` and `hasPassword` in `auth.ts`. They read the person by
   e-mail, whether she has a password, and whether the installation has anyone, inside the command's
@@ -421,7 +418,7 @@ changes, reread the line it names.
 
 ### The invitation's e-mail leaves after the commit and is marked when answered
 
-- **Library line.** `better-auth/dist/plugins/organization/routes/crud-invites.mjs:226`. The plugin
+- **Library line.** `better-auth/dist/plugins/organization/routes/crud-invites.mjs:230`. The plugin
   sends through `sendInvitationEmail` inside its own call, so inside the Hub's transaction, and it
   keeps no record that an e-mail left.
 - **Hand-made piece.** `mailInvitation` in `apps/server/src/hub/identity/invitation-mail.ts` sends
@@ -446,7 +443,7 @@ changes, reread the line it names.
 
 ### The pace of invitations
 
-- **Library line.** `better-auth/dist/api/index.mjs:165-173`. The library limits attempts only in
+- **Library line.** `better-auth/dist/api/index.mjs:168-176`. The library limits attempts only in
   its router's `onRequest`, which `auth.api` skips, and it keys them by address and path
   (`api/rate-limiter/index.mjs:248`).
 - **Hand-made piece.** `checkPace` in `apps/server/src/hub/identity/invitations.ts` counts the
@@ -458,11 +455,11 @@ changes, reread the line it names.
 
 ### The library writes its timestamps with the application's clock
 
-- **Library line.** `better-auth/dist/plugins/organization/adapter.mjs:730-735` writes an
+- **Library line.** `better-auth/dist/plugins/organization/adapter.mjs:738-743` writes an
   invitation's `expires_at` from `getDate` (`utils/date.mjs`, `Date.now()`) and its `created_at`
-  from `new Date()`; `better-auth/dist/db/internal-adapter.mjs:720` writes a password link's
+  from `new Date()`; `better-auth/dist/db/internal-adapter.mjs:785` writes a password link's
   `created_at` the same way. The plugin tests its own deadline with `new Date()`
-  (`crud-invites.mjs:268`, `:503`).
+  (`crud-invites.mjs:272`, `:508`).
 - **Hand-made piece.** None. The Hub's own comparisons of those columns run in SQL against
   `statement_timestamp()`, the database's clock, and `mailed_at` is written with it
   (`invitations.ts`, `invitation-mail.ts`).
@@ -474,7 +471,7 @@ changes, reread the line it names.
 
 ### Accepting: the recipient first, then the company's lock
 
-- **Library line.** `better-auth/dist/plugins/organization/routes/crud-invites.mjs:268-279`. The
+- **Library line.** `better-auth/dist/plugins/organization/routes/crud-invites.mjs:272-283`. The
   accept checks the invitation's state before its recipient, so another person learns whether it
   is open, and it counts the members with no lock, so two accepts at once both pass the limit.
 - **Hand-made piece.** `acceptCommand` in `apps/server/src/hub/identity/invitation-response.ts`. It
@@ -487,7 +484,7 @@ changes, reread the line it names.
 
 ### Public invitation responses and terminal replay
 
-- **Library line.** `better-auth/dist/plugins/organization/routes/crud-invites.mjs:268,352-396,503`.
+- **Library line.** `better-auth/dist/plugins/organization/routes/crud-invites.mjs:272,357-401,508`.
   Reads require a signed-in recipient and refuse terminal invitations; rejection requires a session;
   acceptance refuses an already accepted invitation. The default opaque id proves delivery to the
   invited address (`:29-36`).
@@ -503,7 +500,7 @@ changes, reread the line it names.
 
 ### Invitation attempts counted by the native router outside the business transaction
 
-- **Library line.** `better-auth/dist/api/index.mjs:165-173` invokes rate limiting from the router;
+- **Library line.** `better-auth/dist/api/index.mjs:168-176` invokes rate limiting from the router;
   `auth.api` skips it. `api/rate-limiter/index.mjs:262-278` applies custom path rules.
 - **Hand-made piece.** The `invitation-attempts` plugin declares two native endpoints with
   `createAuthEndpoint`; `countAttempt` calls them through `auth.handler` before opening
@@ -549,6 +546,26 @@ changes, reread the line it names.
   (`tests/e2e/invitation-image.test.ts`) blocks the host with `--add-host` and sets the password in
   the database; the review found it reaching the service. The password-check tests cover the
   protections.
+
+### The Mastra login receives the Hub's own Better Auth instance, typed once
+
+- **Library line.** `@mastra/auth-better-auth/dist/index.d.ts:31` (`auth?: Auth`) and
+  `dist/index.js:520`, `:552`, `:855-880`. Given an `auth`, `init` returns at once and the provider
+  migrates nothing, so it builds no libsql dialect and writes no table. `authenticateToken` reads
+  only the request's `Cookie` header, asks `auth.api.getSession`, and answers `null` for every
+  failure, a database that is down included. It reads neither the 8 h total nor the renewed
+  `set-cookie`. The option's type is the bare `Auth`, to which no configured instance is assignable,
+  its `$context.adapter` being invariant there (`tsc` at `@mastra/core` 1.83 and
+  `better-auth` 1.7.28).
+- **Hand-made piece.** `auth` in the object `createIdentity` returns, read only by the Mastra host,
+  never by a subject. `harness/routes/mastra-login.test.ts` builds the provider over it with one
+  `@ts-expect-error` at that boundary, as `auth.ts` does for `getOrgAdapter`; it breaks the day the
+  library's type fits, and then goes.
+- **Why.** [Code C75](../guides/code.md): the native provider reads the session the Hub already
+  keeps, so no second login is written. The cases of that test read what the provider
+  returns: "prazo total" fails without `capAtTotalLifetime`, since the provider does not read the
+  total, and every case fails to compile without `auth` in the object. The 401 for a database that
+  is down is the provider's, not the Hub's 503.
 
 ## TanStack Router 1.170.44: stable public-page data
 
@@ -607,16 +624,20 @@ changes, reread the line it names.
 - **Library line.** `fastify/types/type-provider.d.ts:9-13` and `:69-77`. A type provider types a
   request's parts from the route's schema, and `setValidatorCompiler` and `setSerializerCompiler`
   (`fastify/fastify.js:727`, `:740`) let a Zod schema validate the body and serialize the reply.
-- **Hand-made piece.** `serve` and `partsOf` in `apps/server/src/platform/http.ts`. `partsOf` parses
-  the path parameters first and refuses them with `NOT_FOUND`, then the `Idempotency-Key`, the query
-  and the body, each refused with `REQUEST_MALFORMED`; `serve` parses the reply with `success.body`
-  before it sends it, and sets the reply's cookies from the handler's `Answer`.
+- **Hand-made piece.** `serve` in `apps/server/src/platform/http.ts` and `routeOf` in
+  `apps/server/src/platform/operation-route.ts`. `routeOf` builds the route's Fastify `schema` from
+  the operation (path parameters, query, body, the `Idempotency-Key` header and a reply per status)
+  and `fastify-type-provider-zod` 7.0.0 validates it: `baseServer` sets its `validatorCompiler` and
+  `serializerCompiler`. Fastify reads the path parameters first and the route's `errorHandler`
+  answers them with `NOT_FOUND`; the header, query and body fail as `REQUEST_MALFORMED` through
+  `failureOf`, and a reply the schema refuses is a `ResponseSerializationError`, answered as
+  `INTERNAL_UNEXPECTED`. `serve` sets the reply's cookies from the handler's `Answer`.
 - **Why.** [Code C31 and C14](../guides/code.md). Through the generic `serve`, the provider types
-  the body as `unknown`, and it has nothing for the `person` of the `session` access kind, the
-  `Headers` or the cookies of an `Answer`. The compilers would replace only `bodyOf` and the reply's
-  parse, at about the same number of lines. The tests "corpo fora do esquema" and "o corpo lido pelo
-  esquema da operação volta" in `http.test.ts` cover it, and "fora: o membro" in `companies.test.ts`
-  covers a malformed path parameter answering `NOT_FOUND`.
+  the body as `unknown`, and it has nothing for the `person` of a route that requires a session, the
+  `Headers` or the cookies of an `Answer`; the types of the handler's input stay `serve`'s. The
+  tests "corpo fora do esquema" and "o corpo lido pelo esquema da operação volta" in `http.test.ts`
+  cover it, and "fora: o membro" in `companies.test.ts` covers a malformed path parameter
+  answering `NOT_FOUND`.
 
 ### A write's signal follows the reply, not the request
 
@@ -766,7 +787,7 @@ changes, reread the line it names.
   request's shape and the asset hash, the SHA-256 of the base64 and the extension as Cloudflare's
   direct-upload guide writes it. Revalidate when the SDK caps a reply.
 
-## TanStack Query 5.104.0, Better Auth 1.7.8 and the browser's `fetch`
+## TanStack Query 5.104.0, Better Auth 1.7.28 and the browser's `fetch`
 
 ### The Hub client: one address, one reply schema, one closed failure table
 
@@ -831,17 +852,6 @@ changes, reread the line it names.
   `apps/server/src/platform/test-database.test.ts` cover it. Revalidate by 2027-04-13,
   or when `JSON.parse` reports duplicate keys.
 
-### Radius: the card's grammar over Node's matcher
-
-- **Library line.** `node:path` `matchesGlob(path, pattern)`, stable since Node 24.8.0. It reads
-  `**`, `?`, classes and extglobs, treats `\` as no escape, and `*` skips dotfiles.
-- **Hand-made piece.** `globOf` in `scripts/check-radius.ts`. It translates a cell of the card's
-  radius table (`*`, `<placeholder>`, `{a,b}`, trailing `/`) into a pattern. The card parser, the
-  `ambiguous-row` policy and the brace refusals stay ours.
-- **Why.** [Delivery L7](../guides/delivery.md): the card names what a unit may touch, and a pattern
-  that reads more than the card would let a change pass. The fixtures in
-  `scripts/check-radius.test.ts` (dotfiles, literal metacharacters, `**`) cover the translation.
-
 ## remark-validate-links 13.1.0
 
 ### Documents: links, fragments and the Conexus policy
@@ -865,37 +875,35 @@ changes, reread the line it names.
 
 ### The OpenAPI document, emitted from the operations
 
-- **Library line.** `z.toJSONSchema(schema, { io })` converts one schema and throws on one it cannot
-  express. Two packages build whole documents. Both were read from the npm registry, not installed:
-  `zod-openapi` 6.0.2 (`createDocument`, peer `zod ^4.0.0`), whose `requestParams` expands a
-  `z.object` into path, query and header parameters; and `@asteasolutions/zod-to-openapi` 9.1.0
-  (`OpenApiGeneratorV31` over a `registerPath` registry, peer `zod ^4.0.0`, with `openapi3-ts` as a
-  dependency).
+- **Library line.** `@fastify/swagger` 9.9.5 reads the `schema` of every route (`app.swagger()`)
+  and `fastify-type-provider-zod` 7.0.0 converts the Zod schemas (`jsonSchemaTransform`,
+  `jsonSchemaTransformObject`; peers `fastify ^5.5.0`, `zod >=4.1.5`).
 - **Hand-made piece.** `defineOperation` in `packages/hub-api/src/operation.ts` and
   `scripts/emit-openapi.ts`. `defineOperation` marks an operation with the `DECLARED` symbol; the
-  emitter emits only the exports `isDeclaredOperation` accepts, and `serve` in
-  `apps/server/src/platform/http.ts` takes only a `DeclaredOperation`. The mark opts an operation
-  in; it does not register it: a declared operation passed to `serve` but not exported by
-  `@conexus/hub-api` answers and is not in the document. The emitter maps each declared operation to
-  a path item: `operationId`, `security` from the operation's access (the `cookieSession` apiKey
-  scheme for `session`, `security: []` for every other access), parameters, the `Idempotency-Key`
-  header of an attempt-keyed write, the request body, the success, and the failures grouped by their
-  status in the failure table, with one `Problem` component. The failures are the operation's own
-  and the platform's (`failuresOf` in `packages/hub-api/src/operation.ts`: origin, malformed
-  request, media type, size and unexpected error, for every operation). It stops with the
-  operation's id and exit code 1 on a schema `z.toJSONSchema` cannot express (a planted `z.date()`
-  in `emit-openapi.test.ts`); a transform under `io: 'input'` converts without error and is not
-  refused. It does not emit `bodyLimit`: OpenAPI 3.1 has no field for it.
+  emitter registers only the exports `isDeclaredOperation` accepts, each through `routeOf` (the
+  same route `serve` registers) on a Fastify with no handlers, and prints `app.swagger()`. The mark
+  opts an operation in; it does not register it: a declared operation passed to `serve` but not
+  exported by `@conexus/hub-api` answers and is not in the document. The route's `schema` carries the
+  `operationId`, the `security` from the operation's access (the `cookieSession` apiKey scheme for
+  `session`, `security: []` for every other access), the parameters, the request body, the success
+  and the failures grouped by their status in the failure table, with one `Problem` component. A
+  reply with no body is added by the emitter, since Fastify has no schema to check for it. The failures are the operation's
+  own and the platform's (`failuresOf` in `packages/hub-api/src/operation.ts`: origin, malformed
+  request, media type, size and unexpected error, for every operation). The plugin turns a schema
+  with no JSON form into `{}`; the emitter passes `unrepresentable: 'throw'` and stops with the
+  operation's id and exit code 1 (a planted `z.date()` in `emit-openapi.test.ts`); a transform
+  under `io: 'input'` converts without error and is not refused. It does not emit `bodyLimit`:
+  OpenAPI 3.1 has no field for it. The document names the header `idempotency-key`: Fastify lowers
+  header names, and HTTP header names are case-insensitive.
 - **Why.** [Code C28 and C29](../guides/code.md): the document is read from the one declaration of
-  each operation. Either package would still need the mapping from our `Operation` to its path
-  object, the failure grouping, the header and the `Problem` component. It would remove only
-  `schema` and `parameters`, a small part of the file, for one more dependency. The tests in
-  `scripts/emit-openapi.test.ts` (one `operationId` per declared operation, an export of the same
-  shape that did not pass through `defineOperation`, the `security` of each access, the refused
-  schema) and `apps/server/src/openapi-contract.test.ts` (a real Hub's success, 401, 403, 413, 415
-  and 400 matched to the document's status and media type) cover it, and `npm run typecheck` fails
-  on `apps/server/src/platform/http.check.ts` when `serve` takes an operation `defineOperation` did
-  not declare. Revalidate by 2027-04-16, the only date, or when the Operation type gains a field.
+  each operation, through the route that validates it, so the document and the validation cannot
+  drift. The tests in `scripts/emit-openapi.test.ts` (one `operationId` per declared operation, an
+  export of the same shape that did not pass through `defineOperation`, the `security` of each
+  access, the refused schema) and `apps/server/src/openapi-contract.test.ts` (a real Hub's success,
+  401, 403, 413, 415 and 400 matched to the document's status and media type) cover it, and
+  `npm run typecheck` fails on `apps/server/src/platform/http.check.ts` when `serve` takes an
+  operation `defineOperation` did not declare. Revalidate by 2027-04-16, the only date, or when the
+  Operation type gains a field.
 
 ## @neon/sdk 7.3.0
 
@@ -977,196 +985,9 @@ changes, reread the line it names.
   kind, on a table-bucket quota refusal no live lake explains, or when CloudFormation deletes what a
   failed creation began.
 
-## The Builder's clocks and its eval gate (step 13)
+## Mastra 1.86.0: a step's answer without the body of its request
 
-- **Clocks.** `setTimeout` and `setInterval` are refused in `apps/server/src/harness/` and `apps/server/src/agents/` except in the
-  owner `agents/app-builder/runs/copy-retry.ts`, and so are `node:timers` and
-  `node:timers/promises` (decision 0051; `biome.json`). Three step 11 files keep their timers out of the rule, with the reason that they
-  were written before it: `model-accounts/google/{calls,google}.ts` and `subscription-store.ts`. A change
-  that touches their timers moves each to a named owner.
-- **Eval gate.** `agents/app-builder/builder.eval.test.ts` drives the real Builder through the Hub with
-  a scripted model and the test machine, then scores what Mastra saved with `checks.calledTool` and
-  `checks.noToolErrors` from `@mastra/evals/checks`, and requires the only tool called to be the
-  write tool. It does not use `runEvals`: the Builder's `Agent` is private to its controller, and
-  `runEvals` takes no tool mocks nor `unmockedToolPolicy` at 1.83.0 (`evals/run/index.d.ts`;
-  `ItemToolMock` and `unmockedToolPolicy` live on dataset items, `datasets/experiment/types.d.ts:60-63`).
-  The scripted model keys on facts the setup must give it (the app folder, the skill, the tools),
-  not on the instructions' sentences. A second case has a person paste a password: it proves the
-  secrets rule reaches the model and that the gate fails without it, not that a real model obeys.
-  Revisit when `runEvals` takes tool mocks, or the Builder's agent can be a target.
-
-## Mastra 1.83.0: the Builder's end of the turn, open tasks (step 14.2)
-
-- **The end of the turn is Mastra's `isTaskComplete`.** `agents/app-builder/builder.ts` gives the Builder's
-  `defaultOptions.isTaskComplete` one code scorer, `conexus-check` (`agents/app-builder/processors.ts`
-  `conexusCheck`), which finds the machine by the conversation in `customContext.controller`. It first
-  reads the thread's task list from Mastra's `threadState` store, as `task_check` reads it
-  (`tools/builtin/task-tools.ts:385-391` at `6a465f9d`); a turn that ends with tasks open, or with a
-  failed app check, scores 0 and Mastra gives the scorer's reason to the model and calls it again
-  (`formatCompletionFeedback`, the `task_complete_evaluation` event reaches the screen). Mastra's loop
-  has no cap of its own for this, so ends with tasks open and failed checks each count up to `CHECK_LIMITS.checks`, kept by the run
-  (`Runs.round`, by kind); at the limit the scorer passes and the version is saved `unfinished` or `failed`.
-  Mastra's own `goal` judges completion with a model, not the list (`agent/goal/scorer.ts:14-28`), so
-  it does not serve. Proof: `conversation-check.test.ts`, criterion 15 of step 14.2.
-
-## Mastra 1.83.0: a tool call the model streamed unparseable (defect after v0.20.8)
-
-- **Library line.** Mastra's in-process loop persists a tool call whose JSON it cannot parse with
-  `args: undefined` (after `tryRepairJson`, which does not repair truncation), and replays it with
-  `input: invocation.args`. `@ai-sdk/anthropic` writes `input: part.input`, `JSON.stringify` drops
-  the undefined field, and Anthropic answers 400 `tool_use.input: Field required` to every later
-  request of the conversation. Since `@mastra/core` 1.80.0 (PR #28332) the rule is Mastra's own:
-  `tool-call-empty-input`, in `DEFAULT_COMPAT_RULES` (`dist/stream-Coth7KQ4.js:3189-3200`), sends a
-  `tool-call` whose input is missing or `null` as `{}` in the outbound prompt only; the stored
-  message is not touched, so a conversation already broken recovers on its next message. Mastra's
-  in-process engine also scores an errored iteration through `isTaskComplete` (the durable engine
-  skips it, Mastra issue #21897).
-- **Hand-made piece.** `judge` in `agents/app-builder/processors.ts` returns finished once the queue has
-  ended the turn (`turnIn(requestContext)?.outcome`), so a failed turn is not called again and no
-  false `MODEL_NO_ACCOUNT` is stored. Visible change: the version of a failed turn with open tasks
-  has no check verdict, like a turn that stopped on a question; before, it read "unfinished" only
-  because of those false calls.
-- **Why.** One bad tool call must never leave a conversation broken. Proof: in
-  `conversation-tool-input.test.ts`, "guardou sem argumentos" (an `ask_user` call streamed truncated,
-  then two more turns, against a double that answers the 400 and records each replayed `tool_use`
-  input) proves Mastra's rule at the installed version, and "não volta ao modelo" (a call that fails
-  with tasks open, through the public door) fails without the check. Not done:
-  `toolStreaming: false` (changes card streaming for every call and leaves other providers exposed).
-
-## Mastra 1.83.0 and @mastra/fastify 1.5.27: session routes behind the Hub's guard (step 14.2)
-
-- **A fixed list, one guard.** `harness/routes/guard.ts` registers nine of Mastra's own
-  agent-controller routes (a session's state, stream, message, Parar, a card's answer, a write's approval, transcript,
-  the change of model, a conversation's rename; `FIXED_LIST`)
-  through `@mastra/fastify`'s `registerRoute`, each declared `access: 'session'`; every other route
-  of `SERVER_ROUTES` is not registered, so it is a 404 (decision 0050, S39). Mastra's `server.auth`
-  stays off: the guard reads the Hub's session, finds the thread's owner in its `resourceId` and the
-  Hub's index (S10), refuses a browser `requestContext` with 400, and sets the message's author.
-  Proof: `conversation-routes.test.ts`, criteria 3, 30 and 31 of step 14.2.
-- **The change of model is Mastra's own route.** `POST …/sessions/:sessionId/model`
-  (`@mastra/server` 1.83.0 `agent-controller.js:869-890`, the Factory UI's `switchModel`) behind the
-  same guard, which is stricter than Mastra's body: it asks the effort too, refuses a field more,
-  asks the account (`conversationModel`) and the effort the model offers (`effortsOf`), and writes the
-  agent's log line (from its ficha) only after Mastra's `{ ok: true }`; an agent whose ficha says the
-  model is the version's (a saved agent) is a 404. Proof: `guard.test.ts` ("a troca de modelo…"),
-  `lines.test.ts`.
-- **Renomear is Mastra's own route too.** `PUT …/sessions/:sessionId/threads/:threadId`
-  (`@mastra/server` 1.83.0 `agent-controller.js:1244-1269`, `session.renameThread`), whose body is
-  any `{ title }`: the guard trims and checks it (`RenameBody`, one to `CONVERSATION_TITLE_MAX`
-  characters) and puts the trimmed body in `request.body`, which `@mastra/fastify` 1.5.27 reads
-  (`dist/index.js:198`). A `threadId` that is not the session's is a 404 (Mastra would switch the
-  session's active thread). Mastra's `rename` pins the title (`titlePinned`) against the memory's own
-  and keeps the thread's other metadata, so the marks that say whose a conversation is stay. The
-  line `CONVERSATION_RENAMED` names the conversation and the agent, never the title, and waits for
-  Mastra's `{ ok: true }`. Proof: `rename.test.ts` (four agents, refusals, after a restart),
-  `assistant/rename.test.ts` (the memory's title does not replace it). Issue 655 (the first answer's
-  automatic title can erase a rename made during it) stays open.
-- **The Hub's close closes the open streams.** Mastra's stream route ends only when its request
-  leaves (`@mastra/server` `dist/server/handlers/agent-controller.js:577-666` at 1.83.0, `abortSignal` at `:651-655`), so the guard keeps each open stream's
-  response and the close destroys them once the runs have said their end, which `@mastra/fastify`
-  reads as the request leaving; a session Mastra deletes
-  with its Projeto ends its run without an `agent_end`, so `end.ts` lets it go on
-  `onSessionDeleted`. Proof: `conversation-stream.test.ts`. Revisit when Mastra's server ends its
-  streams on shutdown.
-
-## Mastra 1.83.0: the stream sends the screen what it reads (memory, pace)
-
-- **Library line.** `@mastra/core` 1.83.0 `agent-controller/session.ts` sends the session's whole
-  display state after every event (the turn's message and every tool's input and result), which grows
-  with the square of a turn's length. The stream route's `displayState: false` (`@mastra/server`
-  1.80.0, PR #28527) cuts all of it, and the screen reads a part (`isRunning`, `pendingSuspensions`,
-  `omProgress`), so there is still no option to send a subset.
-- **Hand-made piece.** `slim` and `paced` in `apps/server/src/harness/routes/stream.ts`. `slim`
-  keeps of a `display_state_changed` event only what the screen reads (`DISPLAY_READ`); every other
-  event goes as Mastra sent it. `paced` writes each event once the response can take more and ends
-  the stream of a page 8 MiB behind, which reads the transcript and the session again when it opens
-  a new stream.
-- **Why.** The screen draws no more than `DISPLAY_READ`; sending the rest cost the Hub's heap and
-  bytes on a long turn.
-- **Memory failure events go as Mastra sends them.** `om_observation_failed` and
-  `om_reflection_failed` reach the browser with Mastra's own `error`; `slim` does not touch them
-  (founder, 2026-10-31, "manter original"). The text is the library's output and is not rewritten
-  here.
-- **Proof.** `conversation-stream-paced.test.ts`: "um turno de 96 passos…" fails without `slim`;
-  "uma página 8 MiB atrás perde o stream…" fails without `paced`. "uma página que lê devagar…" holds
-  the order of events for a slow page and passes with Mastra's own adapter too, so it proves neither.
-- **Revisit when** Mastra lets a stream send a subset of the display state, beyond `displayState: false`.
-
-## Mastra 1.83.0: the turn's place in the queue of model accounts (Uma ficha por agente)
-
-- **Library line.** `@mastra/core` 1.83.0 (`d60ba71b`) has no queue of model accounts and no
-  several accounts for one person. Mastra Code reads one credential per organization and keeps no
-  line (`mastracode/sdk/src/index.ts:1413-1416`, `resolveTenantSessionModel`); neither it nor the
-  Factory has the piece (searched in both).
-- **Hand-made piece.** `turnProcessor` and `sessionTurns` in
-  `apps/server/src/harness/spec/turns.ts`: the one input processor that takes a run's
-  `AccountTurn` for the account queue and puts it on the request context, and the way a session holds that
-  turn until `agent_end`. Each agent's ficha chooses by its `turn` field: `SESSION` (the Assistant,
-  the Construtor, a Project agent's conversation) or `RUN` (the Builder, and the version the
-  Construtor tests, which have no session to hold it). Before the step it was three copies.
-- **Why.** Decisions [0049](../decisions/0049-model-accounts-keys-sign-ins-queues.md) and
-  [0050](../decisions/0050-conversation-on-the-agent-controller.md): a person's accounts, in order,
-  one turn on one account at a time. Proof: the criteria of `model-accounts/` and the requests of
-  each agent, which hold the same bytes before and after the join.
-- **Revisit when** Mastra gains an account queue or several credentials for one person.
-
-## Mastra 1.83.0: the Project's lock as the Builder's `take` (Uma ficha por agente)
-
-- **Library line.** `@mastra/core` 1.83.0 locks by conversation only (`threadLock`,
-  `@mastra/core/dist/agent-controller/types.d.ts:316-325`): two conversations
-  of one Project run at the same time.
-- **Hand-made piece.** `projectTurn` in `apps/server/src/agents/app-builder/turn-of.ts`, the
-  Builder ficha's `take` (`turnOf`): the run takes the Project's lock (`Runs.take`) before any model
-  call, or ends `RUN_BUSY` with the name of whose run holds it, and frees it at the run's end
-  (`onEnd`).
-- **Why.** A Builder run moves the app's Git reference, and that is the Project's, not the
-  conversation's (decision [0027](../decisions/0027-mastra-builder-engine.md): the run engine is
-  Conexus code). Proof: `conversation-turns.test.ts`, the case of two conversations at once in one
-  Project: the second ends `RUN_BUSY` without calling the model; it fails when `projectTurn` stops
-  refusing a lock that is taken.
-- **Revisit when** Mastra can lock by a key other than the conversation.
-
-## Mastra 1.83.0: the Builder's refused turn kept beside the run (Uma sala e os nomes certos)
-
-- **Library line.** A processor's `abort` ends the run with `finishReason: 'tripwire'`. The agent
-  controller folds the processor's id and reason into the text of its `error` event and passes no
-  `processorId` (`@mastra/core` 1.83.0 `dist/agent-controller-BhkzVgCi.js:1186-1197`, emitted at
-  `:738-746`), so nothing typed carries the code or the name of whose run holds the Project.
-- **Hand-made piece.** `createRefusals` in `apps/server/src/agents/app-builder/turn-of.ts`, a map
-  by conversation in the Hub's memory. `projectTurn` clears it, then records `RUN_BUSY` with the
-  holder's name before it refuses; `builderEnds` (`end.ts`) reads it once, and
-  `harness/turn/end.ts` takes it only for an `error` event with `finishReason: 'tripwire'`.
-- **Why.** [Code C52](../guides/code.md): a failure is told by its code, never read from its text.
-  A restart loses the map, and the refusal is only of a live turn.
-- **Proof.** `turn.test.ts`, "o evento error do controlador, na 1.83.0, traz finishReason tripwire
-  e não traz processorId…", which fails when an upgrade passes the field;
-  `conversation-turns.test.ts`, a second conversation of the Project ending `RUN_BUSY` with the
-  name.
-- **Revisit when** Mastra's `error` event carries the processor's id or a typed payload.
-
-## Mastra 1.83.0: a read never asks, by its own rule, not the session's `allow` (step 24.5)
-
-- **Library line.** `@mastra/core` 1.83.0 (`d60ba71b`): the session's native "never ask" is the `allow`
-  policy, which suspends the call and approves it at once
-  (`packages/core/src/agent-controller/session.ts:4808-4829`, `:5019-5030` and `:6638-6642`). With `@mastra/pg`
-  1.36.0 the approval loses the resume race (Mastra #27831, closed there without a fix; the cause is
-  at `packages/core/src/agent/agent.ts:8757`).
-- **Hand-made piece.** `requireApproval: NEVER_ASKS` (`apps/server/src/harness/spec/mount.ts`) in
-  `askingOnlyByOwnRule` (same file), which a ficha with the regime `THE_WRITE_ASKS` runs over its
-  tools: every tool whose rule is not a function (the reads, the shared ones, the web's, the code's)
-  goes on a copy with `NEVER_ASKS`, and the given objects stay as they are; and the same
-  `NEVER_ASKS` on the Computador's workspace in `apps/server/src/harness/machine/conversation.ts`.
-  A tool's own rule runs before the session's policy, so the call is never suspended.
-- **Why.** With `allow`, 12 of 200 reads were lost on Postgres; with the rule on each tool, 0 of 200
-  (the study of step 24.5; Papéis P1).
-- **Proof.** Covered, not fails without: `approval.test.ts`, "a escrita espera, o resto não", reads
-  every tool of an agent running without asking while a write in Pergunta antes waits. No test
-  swaps the rule for `allow` against Postgres, and nothing else protects it.
-- **Revisit when** Mastra fixes the approval race, or `allow` stops suspending.
-
-## Mastra 1.83.0: a step's answer without the body of its request
-
-- **Library line.** `@mastra/core` 1.83.0 keeps every step's output, `request.body` included, until
+- **Library line.** `@mastra/core` 1.86.0 keeps every step's output, `request.body` included, until
   the session's next run (`MastraModelOutput` `#bufferedSteps[].request`, `dist/stream-Coth7KQ4.js:6999`;
   it joins equal requests only when it serializes, `:4730-4760`), so a conversation's last
   turn holds every prompt it sent. Nothing of ours or Mastra's reads the body back. The AI SDK's
@@ -1180,45 +1001,18 @@ changes, reread the line it names.
 - **Proof.** `prompt-cache.test.ts` "cada passo do modelo da conta volta sem o corpo do pedido…".
 - **Revisit when** Mastra passes an include option to its loop, or stops keeping the request.
 
-## Mastra 1.83.0: the store's domains log, and a model's output is read from its name
+## Mastra 1.86.0: a model's output is read from its name
 
-- **Library line.** `Mastra` gives its logger to the store, but `MastraCompositeStore` does not pass
-  it on to the store's domains (the class at `dist/filesystem-versioned-CeCxYq38.js:250` has no
-  `__setLogger` of its own), and each domain logs its own failures. The provider registry says of a model only
-  `attachment`, `temperature`, `structuredOutput` and `reasoning` (`dist/capabilities/*.json`),
+- **Library line.** The provider registry says of a model only `attachment`, `temperature`,
+  `structuredOutput` and `reasoning` (`@mastra/core` 1.86.0 `dist/llm/model/capability-file.d.ts:1-8`),
   nothing of what the model outputs.
-- **Hand-made piece.** `apps/server/src/harness/mastra/mastra.ts` gives each domain the Hub's logger
-  by the same `__setLogger`. `NOT_CHAT` in `apps/server/src/harness/model-accounts/providers.ts`
-  leaves out a model whose name says it draws, films, speaks, hears, embeds, ranks, guards, reads
-  scans or talks live.
-- **Why.** A domain's failure would log nowhere the Hub reads; the model picker would list models
-  that cannot hold a conversation.
+- **Hand-made piece.** `NOT_CHAT` in `apps/server/src/harness/model-accounts/providers.ts` leaves out
+  a model whose name says it draws, films, speaks, hears, embeds, ranks, guards, reads scans or talks
+  live.
+- **Why.** The model picker would list models that cannot hold a conversation.
 - **Proof.** `providers.test.ts` "em todo fornecedor por chave, um nome que sugere mídia…" fails when
-  a new such name enters the registry unread. No test fails without the logger line.
-- **Revisit when** the composite store passes its logger to its domains, or the registry says what a
-  model outputs.
-
-## e2b 2.63.0: the version folder read without following a link (step 14.1)
-
-- **Library line.** `e2b@2.63.0` `files.read(path)` reads by path and
-  follows a link: `FilesystemReadOpts` has no `nofollow` (`dist/index.d.ts:5794-5807`). `files.list` (`:5972`)
-  shows a link's `symlinkTarget`, but a link swapped in between the list and the read still passes.
-  Mastra 1.83.0 `WorkspaceFilesystem.readFile` has the same shape.
-- **Hand-made piece.** `packIn` in `apps/server/src/harness/machine/pack.ts` runs one Node program
-  on the machine, while the run still holds it. The program opens every folder and file of
-  `node_modules/.conexus/version` with `O_NOFOLLOW` through `/proc/self/fd`, refuses a link or a
-  file that is not regular with `NOT_REGULAR`, counts every file against `APP_LIMITS` before reading
-  any, and answers the folder in one reply.
-- **Why.** The machine runs what the model wrote, so the version folder can hold a link out of it
-  (S2, C59). Step 14 approved this patch (criterion 14 at `05b006ba`).
-- **Proof.** `pack.test.ts` "Machines.pack: um link ou um arquivo que não é regular é NOT_REGULAR";
-  `preview-send.test.ts` "pasta recusada", step 14.1 criterion 11. Live on 2026-10-25: three turns
-  of the branch's Hub on real E2B machines (template `conexus-builder:0b2d667`) packed the starter's
-  ~1 MB build in about 2 s with the release, and sent it to a real Cloudflare namespace. From the
-  end of the turn to "Prévia pronta": 12.5, 16.3 and 20.5 s, of which the Cloudflare upload took 9.5
-  to 17.1 s (about 0.3 s of bytes and about 9.7 s of Cloudflare's processing over five sequential
-  calls).
-  Revisit when e2b's read takes a no-follow option.
+  a new such name enters the registry unread.
+- **Revisit when** the registry says what a model outputs.
 
 ## Connectors (step 19): the kit's definition and the one executor
 
@@ -1491,78 +1285,9 @@ reference tool checks a read against its documentation.
   declared table does so today.
 - **Revisit when** the kit can be read from Python, or Meltano changes how it calls a tap.
 
-## Mastra 1.83.0: a conversation's changing state lives in a Hub table (step 24.1)
+## Mastra 1.86.0: the sign-in kinds an operator opens to a company (Assinatura ChatGPT)
 
-- **Library line.** At `@mastra/pg` version 1.36.0 and `@mastra/memory` version 1.41.1 (the lockfile's),
-  `@mastra/pg` `updateThread` (`dist/index.js:12411-12446`) now locks the thread row while it reads
-  and merges the metadata it is given (pg #29150). Observational memory still writes the thread title
-  through `patchThread` with the full metadata it read earlier, outside that lock
-  (`@mastra/memory` `dist/src-MUc-jGgr.js:33712-33728`). That write can put back a value that
-  another request changed in between. Reported to Mastra (feedback, 2026-11-01).
-- **Hand-made piece.** The Assistant's chosen connections and its place live in
-  `builder.assistant_conversation`, which only the Hub writes (`apps/server/src/agents/assistant/chosen.ts`,
-  `context.ts`; founder's D11 word, 2026-11-01: "Aprovo as permissoes do b1"). The thread's metadata
-  keeps only marks set once at `createSession({ tags })`.
-- **Why.** The step's B1: a change of connections made while Mastra saved the title came back on
-  the next turn. The Builder's own metadata has the same exposure; per-conversation state that
-  changes after creation goes in a Hub table, never in the thread's metadata.
-- **Proof.** `instructions.test.ts` "trocar a escolha enquanto o Mastra grava o título": the next
-  turn reads only the new choice, and the title stays.
-
-## Mastra 1.83.0: the list of conversations narrowed by title and place (step 24.3.3)
-
-- **Library line.** At `@mastra/core` version 1.83.0 and `@mastra/pg` version 1.36.0 (the lockfile's),
-  `listThreads` filters by `resourceId` and by metadata equality only (`@mastra/core` `dist/storage/types.d.ts:183-209`;
-  `@mastra/pg` `dist/index.js:12169-12260`, a `@>` containment). It has no title search, no "the key is
-  missing" and no "any value of the key".
-- **Hand-made piece.** `listedPage` in `apps/server/src/agents/assistant/search.ts`. With a text or a
-  place it reads all the person's threads (`perPage: false`) and filters here: the title composed, without
-  accent and without case; `HOME` as the missing project mark and `AUTOMATIONS` as the present automation
-  mark; then it pages 30 at a time under the same token. Without text or place it is Mastra's own page.
-- **Why.** The founder's A a and B a on the list (2026-11-03): the search is on the title, and the filter
-  has Todas, Início, each Projeto and Automações. The step measured 500 threads of one person through the
-  whole Hub: a read of all of them took about 10 ms, so the read stays whole until a person holds
-  thousands of threads. That is the trigger to revisit: a title column or a search index of the Hub's own.
-- **Proof.** `list-search.test.ts` "a busca" (accent, case, spaces, nothing found) and "o lugar" (the
-  marks, with and without a text): each fails when its comparison or its mark is taken out.
-
-## CLIProxyAPI v8.0.33: unions flattened on the Google sign-in (fix, PR 764)
-
-- **Library line.** At CLIProxyAPI v8.0.33 (`infra/hub.Dockerfile`; unchanged in v8.0.56),
-  `internal/util/gemini_schema.go:73-83`, `:941` and `:957-971` drop every `enum` from a tool's
-  schema for the Antigravity path and keep a multi-branch `anyOf`; `antigravity_executor_request.go:70-77`
-  sends the same cleaned schema to Gemini (commits `7d55d0da` and `5efe9758`).
-- **Hand-made piece.** `forCliProxy` in `apps/server/src/harness/model-accounts/google/flat-unions.ts`,
-  called by `accountPick` only when the account is `google_cliproxy`. For that step it declares flat
-  any tool whose input has a union of objects told apart by a fixed-value field (`cadence` of
-  `propose_automation`); `execute` and the validation stay the tool's own, so the card, the route and
-  storage see only the correct `Cadence`. Founder, 2026-11-05: "B, mas apenas para o Gemini via CLI PRoxy".
-- **Why.** Through the proxy the four branches of `cadence` reach Gemini differing only by a text hint,
-  and Gemini never called the tool. With `cadence` flat it called it correctly 6 of 6 in a local proof
-  of 18 calls to the company's Google login.
-- **Proof.** `google/flat-unions.test.ts` "sem união": the declaration the proxy receives has no union.
-- **Revisit when** CLIProxyAPI keeps the tools' `enum` for Gemini, or the `google_cliproxy` path leaves
-  the product. Then delete the file, its test, the lines in `processors.ts` and this entry.
-
-## `@mastra/memory` 1.41.1 and CLIProxyAPI v8.0.33: the Automático model on the Google sign-in (fix)
-
-- **Library line.** `@mastra/memory` 1.41.1 picks `gemini-2.5-flash` for Google as the Automático model
-  (`src-*.js:23677`), which the proxy does not list, so the memory's calls fell to the conversation's model.
-- **Hand-made piece.** `CLIPROXY_AUTO_MODELS` in `auto-memory-model.ts`, read by `modelOf` with the turn's
-  account kind, picks the cheap model the proxy serves (`gemini-3.5-flash-lite`) as Mastra's `autoModels`
-  option allows. Founder, 2026-11-09: only on the `google_cliproxy` path.
-- **Why.** A conversation on `gemini-3.8-flash-high` through the sign-in showed Memória 100% and "O modelo
-  não respondeu". The local reproduction showed the Observer asking a model the proxy does not list. The
-  fix covers that reproduced cause; the real error of production was not read, and a provider 429 is not
-  resolved by it. The trace of a failed call is the `MASTRA_ERROR` line, with the error's name and status.
-- **Proof.** `agents/assistant/assistant-memory-cliproxy.test.ts`: the observer's request asks
-  `gemini-3.5-flash-lite`, or the conversation's model when the proxy does not serve it.
-- **Revisit when** the proxy lists `gemini-2.5-flash`, or the `google_cliproxy` path leaves the product.
-  Then delete the constant, the `kind` argument, the test and this entry.
-
-## Mastra 1.83.0: the sign-in kinds an operator opens to a company (Assinatura ChatGPT)
-
-- **Library line.** None. At `@mastra/core` 1.83.0 the model router reaches every provider of
+- **Library line.** None. At `@mastra/core` 1.86.0 the model router reaches every provider of
   `dist/provider-registry.json`, and Mastra Code's `auth/storage.ts` (`@mastra/code-sdk` 1.18.0)
   keeps one person's credentials. Neither has a switch per company for a kind of sign-in, and the
   Codex CLI has no company at all.
@@ -1580,75 +1305,13 @@ reference tool checks a read against its documentation.
   OpenAI"; `openai/sign-in.test.ts` "tipo desligado no meio".
 - **Revisit when** Mastra or an auth library ships a per-tenant switch of providers or sign-in kinds.
 
-## Mastra 1.83.0: the company's memory through one file (Alinhamento do Assistente)
-
-- **Library line.** `Knowledge` is experimental in `@mastra/core` 1.83.0: the API can change without
-  notice, its storage has no migration (`KNOWLEDGE_STORAGE_SCHEMA_VERSION` 4,
-  `dist/knowledge/`), a new Mastra that changes the format asks to drop its tables, and
-  `knowledgeMemoryScopes` (`dist/evented-execution-4C5qBV8d.js:20944`) makes every run an editor of its
-  tenant. The library's pinned text still names the write tool
-  (`PinnedStateProcessor`, `dist/evented-execution-4C5qBV8d.js:32477`); its `instructions` option changes
-  only the usage block.
-- **Hand-made piece.** `apps/server/src/agents/assistant/company-memory.ts` is the only file that
-  talks to `Knowledge`. Its scopes make a run a viewer of its thread, its resource and its company
-  (`org:$orgId`), and the tool set is the closed `COMPANY_MEMORY_TOOLS` (search, read, list: the
-  model never writes, it proposes with `propose_company_memory` and a person who may saves from the
-  card, decision 0064). The company's instructions are a page declared and pinned by the
-  configuration, written by the host through `PUT .../instructions`. The Mastra navigation routes
-  stay off by default and the Hub exposes only its own (`harness/routes/guard.ts`, S39). The
-  permission "Memória da empresa" is the Hub's, in `hub/identity/admission.ts`.
-- **Why.** A model that may write to the company's memory by the library's own tools would bypass
-  the roles; one file and one test keep an experimental storage from spreading.
-- **Proof.** `company-memory.test.ts` "o formato do Knowledge" (fails when a Mastra changes the
-  schema version: export the pages with `readKnowledgePage` and `listKnowledgeTreeChildren`,
-  write them back with `upsertPage` after the reset).
-- **Revisit when** Mastra takes `Knowledge` out of experimental, or adds a migration or a way to
-  rewrite the pinned text.
-
-## Mastra 1.83.0: the research helper's account, tools and numbered files (Alinhamento do Assistente)
-
-- **Library line.** `AgentController` runs a subagent as a new `Agent` with no processors; its model
-  comes only from the synchronous `resolveSubagentModel`, its context is a new object with an empty
-  `resourceId`, and the controller's tools are copied from the main agent's
-  (`@mastra/core@1.83.0` `dist/agent-controller-BhkzVgCi.js:9120`, `resolveSubagentModel`). Mastra's own
-  `subagent` tool takes `forked` and `modelId` from the model; `forked: true` runs the main agent
-  itself. No tool file is numbered by the library: the name `reads/<turn>-<n>.json` is ours.
-- **Hand-made piece.** `apps/server/src/agents/assistant/research.ts`: the one type `pesquisar`
-  with the four read tools of the machine and `connector_read`; `researchOnly`, a processor that
-  closes the `subagent` tool to `agentType` and `task` and always calls Mastra's `execute` not
-  forked; `researchReads`, the helper's `connector_read` built for each run with the conversation of
-  whoever asks, through the same door as the main agent (the 50 calls count by the turn);
-  `subagentModel` (`model-accounts/side-calls.ts`, handed to `resolveSubagentModel` by
-  `harness/spec/factories.ts`) returns the model of the account the turn is calling, as the
-  conversation's title does; and
-  `readsFiles` (`agents/assistant/connector-access.ts`) counts the files by the turn's key, because the
-  helper's context is another object and its first file would overwrite the turn's first.
-- **Why.** The helper must read with the asker's scope and the turn's account, write nothing and never
-  open another helper; a count per context object loses the file of one of them.
-- **Proof.** `research.test.ts` "o ajudante só lê", "a porta, as 50 e o arquivo", "a conta da
-  conversa" and "a falha da conta".
-- **Revisit when** Mastra lets a subagent run the input processors, take its tools from the asker's
-  context, or report its usage (today a subagent emits none, `:6898-6931`).
-
-## The ceiling of 50 reads per answer (Alinhamento do Assistente)
-
-- **Library line.** Nothing in `@mastra/core` 1.83.0 counts a turn's calls to a system outside the
-  model: `stopWhen` sees only the model's loop, and no reference has such a ceiling.
-- **Hand-made piece.** `CONNECTOR_CALLS_PER_TURN` and `createSpending` (`hub/connectors/builder-port.ts`):
-  a synchronous counter by key (a run for the Builder, a turn for the Assistant), the oldest key
-  forgotten past `TURNS_KEPT`, at the Hub's door. It counts the typed reads, the notebook's saves and
-  the research helper's reads together, with the tools in parallel.
-- **Why.** It protects the company's system; the door is where every read passes.
-- **Proof.** `hub/connectors/tool-door.test.ts` "50 por turno" and `assistant-port-note.test.ts`; the
-  helper's share in `agents/assistant/research.test.ts` "a porta, as 50 e o arquivo".
-
-## @aws-sdk/client-ecs, client-ssm and client-sqs 3.1175.0, Mastra 1.83.0: the lake copy's start and its end (A primeira cópia chega ao lago)
+## @aws-sdk/client-ecs, client-ssm and client-sqs 3.1175.0, Mastra 1.86.0: the lake copy's start and its end (A primeira cópia chega ao lago)
 
 ### The start: one door, `iniciarRodada`, with a start line of its own
 
 - **Library line.** `@aws-sdk/client-ecs` 3.1175.0 `dist-types/models/models_1.d.ts:3243-3343`
   (`RunTask`, its `clientToken` and `overrides`) and `:2858`. The library runs a task; it keeps no schedule, no run record and no pace.
-  `@mastra/core` 1.83.0 `mastra.schedules` keeps a cron per workflow id, and runs the workflow's step.
+  `@mastra/core` 1.86.0 `mastra.schedules` keeps a cron per workflow id, and runs the workflow's step.
   The eight systems the study of the clock read keep the schedule in their own control plane, not in
   a cloud scheduler. SSM `PutParameter` answers at most 3 writes a second by default (the study of
   the start).

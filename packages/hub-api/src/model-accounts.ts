@@ -17,12 +17,7 @@ export const Owner = z.enum(['company', 'me'])
 export type Owner = z.infer<typeof Owner>
 
 /** The kinds of account, as a tuple the Builder's table columns read too. */
-export const ACCOUNT_KINDS = [
-  'api_key',
-  'claude_subscription',
-  'google_cliproxy',
-  'openai_codex',
-] as const
+export const ACCOUNT_KINDS = ['api_key', 'claude_subscription', 'openai_codex'] as const
 export const AccountKind = z.enum(ACCOUNT_KINDS)
 export type AccountKind = z.infer<typeof AccountKind>
 
@@ -163,7 +158,6 @@ export const listModelAccounts = defineOperation({
   id: 'listModelAccounts',
   summary:
     'Lists the company’s model accounts and the person’s own, their order per provider, the open kinds, the defaults and the connected providers.',
-  access: 'session',
   method: 'GET',
   path: '/api/companies/{companyId}/model-accounts',
   bodyLimit: 1024,
@@ -175,7 +169,6 @@ export const listModelAccounts = defineOperation({
 export const listModelProviders = defineOperation({
   id: 'listModelProviders',
   summary: 'Lists the providers whose accounts link by an API key alone, with their models.',
-  access: 'session',
   method: 'GET',
   path: '/api/model-providers',
   bodyLimit: 1024,
@@ -187,7 +180,6 @@ export const connectModelAccount = defineOperation({
   id: 'connectModelAccount',
   summary:
     'Links an account by its API key at the end of its provider’s queue, sealing the key, with no call to the provider.',
-  access: 'session',
   method: 'POST',
   path: '/api/companies/{companyId}/model-accounts',
   bodyLimit: 16 * 1024,
@@ -206,7 +198,6 @@ export const connectModelAccount = defineOperation({
 export const changeModelAccount = defineOperation({
   id: 'changeModelAccount',
   summary: 'Renames, pauses or resumes an account, at the revision the person read.',
-  access: 'session',
   method: 'PATCH',
   path: '/api/companies/{companyId}/model-accounts/{accountId}',
   bodyLimit: 1024,
@@ -224,7 +215,6 @@ export const assignModelAccount = defineOperation({
   id: 'assignModelAccount',
   summary:
     'Gives a company account to these people, or to everyone with none; the list sent is the final one.',
-  access: 'session',
   method: 'PUT',
   path: '/api/companies/{companyId}/model-accounts/{accountId}/assignees',
   bodyLimit: 16 * 1024,
@@ -239,7 +229,6 @@ export const assignModelAccount = defineOperation({
 export const orderModelAccounts = defineOperation({
   id: 'orderModelAccounts',
   summary: 'Orders one queue, one owner and one provider, by every one of its account ids.',
-  access: 'session',
   method: 'PUT',
   path: '/api/companies/{companyId}/model-account-orders/{owner}/{provider}',
   bodyLimit: 16 * 1024,
@@ -252,7 +241,6 @@ export const setModelFallback = defineOperation({
   id: 'setModelFallback',
   summary:
     'Turns the company’s automatic model switch on or off and sets its chain, at the revision the person read.',
-  access: 'session',
   method: 'PUT',
   path: '/api/companies/{companyId}/model-fallback',
   bodyLimit: 16 * 1024,
@@ -264,7 +252,6 @@ export const setModelFallback = defineOperation({
 export const removeModelAccount = defineOperation({
   id: 'removeModelAccount',
   summary: 'Removes an account and its sealed credential; removing it again answers the same.',
-  access: 'session',
   method: 'DELETE',
   path: '/api/companies/{companyId}/model-accounts/{accountId}',
   bodyLimit: 1024,
@@ -279,7 +266,6 @@ const OfClient = z.object({ companyId: CompanyId })
 export const getAccountKinds = defineOperation({
   id: 'getAccountKinds',
   summary: 'Reads which sign-in kinds a client’s company may link, for the operator.',
-  access: 'session',
   method: 'GET',
   path: '/api/clients/{companyId}/account-kinds',
   bodyLimit: 1024,
@@ -292,7 +278,6 @@ export const setAccountKinds = defineOperation({
   id: 'setAccountKinds',
   summary:
     'Sets which sign-in kinds a client’s company may link, for the operator; the list sent is the final one.',
-  access: 'session',
   method: 'PUT',
   path: '/api/clients/{companyId}/account-kinds',
   bodyLimit: 1024,

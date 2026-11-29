@@ -1,6 +1,6 @@
 // Defect: the local check does not fit the machine, so it is skipped or killed, and a killed step
 // passes: Biome's and wrangler's launchers answer 0 when the program they start dies by a signal.
-// `npm run check:local -- [--unit U<k>] [--card <card.md>] [<test file>...]` runs, one step at a
+// `npm run check:local -- [<test file>...]` runs, one step at a
 // time and on the committed work only, the light checks whole, Biome on the files changed since
 // origin/main, the typecheck of the projects those files are in and of the workspaces that declare
 // one of them, and the test files named (delivery L29). The full typecheck and the suites are CI's.
@@ -49,8 +49,6 @@ const Manifest = z.looseObject({
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
-    unit: { type: 'string' },
-    card: { type: 'string' },
     root: { type: 'string' },
     'step-deadline': { type: 'string' },
   },
@@ -86,8 +84,6 @@ function npm(name: string, ...args: string[]): Step {
 }
 
 function lightSteps(changed: string[]): Step[] {
-  const card = values.card === undefined ? [] : [values.card]
-  const radius = values.unit === undefined ? [] : [npm('radius', values.unit, 'HEAD', ...card)]
   const design = {
     name: 'lint:design',
     command: 'npm',
@@ -100,7 +96,6 @@ function lightSteps(changed: string[]): Step[] {
     npm('approval', '--base', BASE),
     npm('migrations', '--base', BASE),
     npm('rerun-list'),
-    ...radius,
     npm('deps'),
     npm('knip'),
     npm('quality', BASE, '--fast'),
@@ -261,7 +256,6 @@ async function redBecause(step: Step): Promise<string | undefined> {
 const named = positionals.map((file) => relative(root, resolve(root, file)))
 const missing = named.filter((file) => !/\.test\.tsx?$/.test(file) || !existsSync(join(root, file)))
 if (missing.length > 0) refuse(`not a test file: ${missing.join(', ')}`)
-if (values.card !== undefined && values.unit === undefined) refuse('--card needs --unit')
 const uncommitted = git('status', '--porcelain', '--untracked-files=normal')
 if (uncommitted !== '') {
   refuse(`the checks read the commit to be pushed; commit or move aside:\n${uncommitted}`)

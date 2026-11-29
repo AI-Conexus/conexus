@@ -9,7 +9,7 @@ import { HubFailure, unconfirmedText } from '../../platform/hub.ts'
 import { AlertDialog, AlertDialogContent, AlertDialogTrigger } from '../../ui/alert-dialog.tsx'
 import { Button } from '../../ui/button.tsx'
 import { Form, FormAlert, setServerError, TextField, useSchemaForm } from '../../ui/form.tsx'
-import { allProjectsQueryKey, projectQuery, sendProjectDeletion } from './queries.ts'
+import { projectQuery, sendProjectDeletion } from './queries.ts'
 
 const UNCONFIRMED = unconfirmedText('a exclusão', 'Veja a lista.')
 
@@ -30,12 +30,8 @@ function DeleteForm(props: { companyId: CompanyId; project: Project; onCancel: (
   const form = useSchemaForm(z.object({ name: z.literal(project.name) }), { name: '' })
   const ready = form.watch('name') === project.name
 
-  // The Project is gone, deleted now or before: its page leaves, the list is read again.
+  // The Project is gone, deleted now or before: its page leaves, and the list's loader reads it fresh.
   async function leave(notice?: 'deleted') {
-    await queryClient.invalidateQueries({
-      queryKey: allProjectsQueryKey(companyId),
-      refetchType: 'all',
-    })
     await router.navigate({
       to: '/companies/$companyId/projects',
       params: { companyId },

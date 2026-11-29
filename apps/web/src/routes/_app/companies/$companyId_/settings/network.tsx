@@ -25,9 +25,9 @@ export const Route = createFileRoute('/_app/companies/$companyId_/settings/netwo
     const { queryClient } = context
     await readOrNotFound(
       Promise.all([
-        queryClient.ensureQueryData(companyQuery(params.companyId)),
-        queryClient.ensureQueryData(networkDomainsQuery(params.companyId)),
-        queryClient.ensureQueryData(openAllNetworkQuery(params.companyId)),
+        queryClient.query(companyQuery(params.companyId)),
+        queryClient.query(networkDomainsQuery(params.companyId)),
+        queryClient.query(openAllNetworkQuery(params.companyId)),
       ]),
     )
   },

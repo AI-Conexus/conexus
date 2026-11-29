@@ -22,7 +22,8 @@ export const Password = z.string().min(PASSWORD_LENGTH.min).max(PASSWORD_LENGTH.
 export const createSession = defineOperation({
   id: 'createSession',
   summary: 'Signs a person in with e-mail and password and sets this browser’s session.',
-  access: 'entry',
+  session: 'none',
+  clientAddress: true,
   method: 'PUT',
   path: '/api/sessions/current',
   bodyLimit: 4096,
@@ -43,7 +44,7 @@ export type SessionState = z.infer<typeof SessionState>
 export const getSession = defineOperation({
   id: 'getSession',
   summary: 'Reads who is signed in on this browser, or that nobody is.',
-  access: 'public',
+  session: 'none',
   method: 'GET',
   path: '/api/sessions/current',
   bodyLimit: 1024,
@@ -54,7 +55,6 @@ export const getSession = defineOperation({
 export const deleteSession = defineOperation({
   id: 'deleteSession',
   summary: 'Ends this browser’s session on the server, then expires its cookie.',
-  access: 'session',
   method: 'DELETE',
   path: '/api/sessions/current',
   bodyLimit: 1024,
@@ -65,7 +65,8 @@ export const deleteSession = defineOperation({
 export const setPassword = defineOperation({
   id: 'setPassword',
   summary: 'Sets a person’s first password with the token of their one-use link.',
-  access: 'entry',
+  session: 'none',
+  clientAddress: true,
   method: 'PUT',
   path: '/api/passwords',
   bodyLimit: 4096,
@@ -87,7 +88,8 @@ export const setPassword = defineOperation({
 export const requestPasswordRecovery = defineOperation({
   id: 'requestPasswordRecovery',
   summary: 'Asks for a password link by e-mail; the answer is the same whether or not it is sent.',
-  access: 'entry',
+  session: 'none',
+  clientAddress: true,
   method: 'POST',
   path: '/api/password-recoveries',
   bodyLimit: 1024,

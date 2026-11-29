@@ -49,8 +49,8 @@ export const Route = createFileRoute('/_app/companies/$companyId_/welcome/model-
     const { queryClient } = context
     await readOrNotFound(
       Promise.all([
-        queryClient.ensureQueryData(accountsQuery(params.companyId)),
-        queryClient.ensureQueryData(providersQuery),
+        queryClient.query(accountsQuery(params.companyId)),
+        queryClient.query(providersQuery),
       ]),
     )
   },

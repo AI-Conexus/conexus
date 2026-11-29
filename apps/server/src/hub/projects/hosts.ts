@@ -4,13 +4,13 @@ import {
   appHostOf,
   CompanyId as CompanyIdSchema,
   HostLabel as HostLabelSchema,
-  PAGE_SIZE,
   ProjectId,
   previewHostOf,
 } from '@conexus/hub-api'
-import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm'
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Database, ReadTx } from '../../platform/database.ts'
+import { memberScope } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { IdentityPorts } from '../identity/public.ts'
 import { appAccess, project } from './tables.ts'
@@ -77,30 +77,24 @@ export type AppAdmission =
   | Refused
   | { kind: 'NOT_FOUND' }
 
+type Asked = {
+  personId: PersonId
+  companyId: CompanyId
+  projectId: ProjectId
+  environment: AppEnvironment
+}
+
 /**
- * How the person holds the app, or why not, by the reason the member's admission refused. A member
- * builds it and holds every role, in the Prévia and the published app (E1); a person given the app
- * holds the role of their row, read now (S8), in the published app only; anyone else is refused.
+ * A person given the published app holds the role of their row, read now (S8); without a row, the
+ * member admission's refusal stands.
  */
-async function accessOf(
+async function appUserOf(
   deps: { identity: IdentityPorts },
   tx: ReadTx,
-  input: {
-    personId: PersonId
-    companyId: CompanyId
-    projectId: ProjectId
-    environment: AppEnvironment
-  },
+  input: Asked,
+  refused: Refused,
 ): Promise<CallerAccess | Refused> {
   const { personId, companyId, projectId } = input
-  let refused: Refused
-  try {
-    await deps.identity.admitMember({ tx, personId, companyId, action: 'readProjects' })
-    return { kind: 'BUILDER' }
-  } catch (error) {
-    refused = refusalOf(error)
-  }
-  if (refused.reason !== 'OUTSIDER' || input.environment !== 'published') return refused
   const [row] = await tx
     .select({ role: appAccess.role })
     .from(appAccess)
@@ -120,6 +114,21 @@ async function accessOf(
   return { kind: 'USER', role: row.role }
 }
 
+async function projectIn(tx: ReadTx, input: Asked, access: CallerAccess): Promise<AppAdmission> {
+  const [row] = await tx
+    .select({ name: project.name })
+    .from(project)
+    .where(
+      and(
+        eq(project.id, input.projectId),
+        eq(project.companyId, input.companyId),
+        isNull(project.deletingSince),
+      ),
+    )
+  if (row === undefined) return { kind: 'NOT_FOUND' } as const
+  return { kind: 'ADMITTED', projectName: row.name, access } as const
+}
+
 type Refused = { kind: 'REFUSED'; reason: string }
 
 /** Admission refuses with the same not-found for every reason (S10); the log keeps which. */
@@ -132,33 +141,26 @@ function refusalOf(error: unknown): Refused {
 /**
  * Admission first, then the Projeto: a person taken out, or a company being deleted, is refused
  * even for a Projeto still there; a Projeto deleted is not found for whoever may open it. The one
- * rule of who opens an app, a member before any row (step 18), lives here.
+ * rule of who opens an app lives here: a member builds it and holds every role, in the Prévia and
+ * the published app (E1, step 18); an outsider of the company may still be given the published app.
  */
-export function admitToApp(
+export async function admitToApp(
   deps: { database: Database; identity: IdentityPorts },
-  input: {
-    personId: PersonId
-    companyId: CompanyId
-    projectId: ProjectId
-    environment: AppEnvironment
-  },
+  input: Asked,
 ): Promise<AppAdmission> {
-  const scope = { kind: 'COMPANY', companyId: input.companyId, personId: input.personId } as const
-  return deps.database.read(scope, async (tx) => {
-    const access = await accessOf(deps, tx, input)
-    if (access.kind === 'REFUSED') return access
-    const [row] = await tx
-      .select({ name: project.name })
-      .from(project)
-      .where(
-        and(
-          eq(project.id, input.projectId),
-          eq(project.companyId, input.companyId),
-          isNull(project.deletingSince),
-        ),
-      )
-    if (row === undefined) return { kind: 'NOT_FOUND' } as const
-    return { kind: 'ADMITTED', projectName: row.name, access } as const
+  const who = { personId: input.personId, companyId: input.companyId }
+  let refused: Refused
+  try {
+    return await deps.identity.readAs(who, 'readProjects', (tx) =>
+      projectIn(tx, input, { kind: 'BUILDER' }),
+    )
+  } catch (error) {
+    refused = refusalOf(error)
+  }
+  if (refused.reason !== 'OUTSIDER' || input.environment !== 'published') return refused
+  return deps.database.read(memberScope(who), async (tx) => {
+    const access = await appUserOf(deps, tx, input, refused)
+    return access.kind === 'REFUSED' ? access : projectIn(tx, input, access)
   })
 }
 
@@ -202,33 +204,4 @@ export async function liveProjectNamesOf(
       ),
     )
   return new Map(rows.map((row) => [ProjectId.parse(row.id), row.name]))
-}
-
-/** The ids of every live Projeto of the company: what a list across Projetos is limited to. */
-export async function liveProjectIdsOf(tx: ReadTx, companyId: CompanyId): Promise<ProjectId[]> {
-  const rows = await tx
-    .select({ id: project.id })
-    .from(project)
-    .where(and(eq(project.companyId, companyId), isNull(project.deletingSince)))
-  return rows.map((row) => ProjectId.parse(row.id))
-}
-
-/**
- * The company's live Projetos by name, at most a page of them, and whether it has more: what the
- * Assistant tells of the company (step 24.1).
- */
-export async function liveProjectsOf(
-  tx: ReadTx,
-  companyId: CompanyId,
-): Promise<{ projects: { projectId: ProjectId; name: string }[]; more: boolean }> {
-  const rows = await tx
-    .select({ id: project.id, name: project.name })
-    .from(project)
-    .where(and(eq(project.companyId, companyId), isNull(project.deletingSince)))
-    .orderBy(asc(project.name), asc(project.id))
-    .limit(PAGE_SIZE + 1)
-  const projects = rows
-    .slice(0, PAGE_SIZE)
-    .map((row) => ({ projectId: ProjectId.parse(row.id), name: row.name }))
-  return { projects, more: rows.length > PAGE_SIZE }
 }

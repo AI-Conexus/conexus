@@ -14,7 +14,7 @@ import type { Deps, Viewer } from './accounts.ts'
 import {
   AccountRow,
   accountView,
-  admitFor,
+  actionFor,
   columns,
   contextOf,
   heldFor,
@@ -23,8 +23,8 @@ import {
   lockQueue,
   ofCompany,
   ofQueue,
-  scopeOf,
   viewOf,
+  whoOf,
 } from './accounts.ts'
 import { choicesIn } from './choices.ts'
 import { isChoosable } from './providers.ts'
@@ -48,8 +48,8 @@ export type Change = Viewer & {
 
 /** Renames, pauses or resumes, at the revision read (code C38); a refused account is linked again. */
 export function change(deps: Deps, input: Change) {
-  return deps.database.command(scopeOf(input), async (tx) => {
-    const row = await heldFor(deps, tx, input, input.accountId)
+  return deps.identity.commandAs(whoOf(input), 'manageOwnModelAccounts', async (tx, proof) => {
+    const row = await heldFor(deps, tx, proof, input, input.accountId)
     if (row === undefined) throw new Failure('NOT_FOUND')
     if (row.revision !== input.revision) throw new Failure('MODEL_ACCOUNT_STALE')
     if (input.state !== undefined && row.state === 'refused')
@@ -71,8 +71,7 @@ export function assign(
   deps: Deps,
   input: Viewer & { accountId: ModelAccountId; personIds: PersonId[] },
 ) {
-  return deps.database.command(scopeOf(input), async (tx) => {
-    await admitFor(deps, tx, input, 'company')
+  return deps.identity.commandAs(whoOf(input), 'manageModelAccounts', async (tx) => {
     const row = await lockedRow(tx, input, input.accountId)
     if (row === undefined) throw new Failure('NOT_FOUND')
     if (row.personId !== null) throw new Failure('MODEL_ACCOUNT_PERSONAL')
@@ -118,8 +117,7 @@ async function assertDefaultAllowed(
 
 /** Sets the company's default model and level: the final state, the last write wins. */
 export function setDefault(deps: Deps, input: Viewer & ModelDefault) {
-  return deps.database.command(scopeOf(input), async (tx) => {
-    await admitFor(deps, tx, input, 'company')
+  return deps.identity.commandAs(whoOf(input), 'manageModelAccounts', async (tx) => {
     const { model, effort } = input
     await assertDefaultAllowed(tx, input, 'company', { model, effort })
     await tx
@@ -132,8 +130,7 @@ export function setDefault(deps: Deps, input: Viewer & ModelDefault) {
 
 /** Sets the person's own default model and level: the final state, the last write wins. */
 export function setMine(deps: Deps, input: Viewer & ModelDefault) {
-  return deps.database.command(scopeOf(input), async (tx) => {
-    await admitFor(deps, tx, input, 'me')
+  return deps.identity.commandAs(whoOf(input), 'manageOwnModelAccounts', async (tx) => {
     const { model, effort } = input
     await assertDefaultAllowed(tx, input, 'me', { model, effort })
     await tx
@@ -149,8 +146,7 @@ export function setMine(deps: Deps, input: Viewer & ModelDefault) {
 
 /** Clears the person's own default; with none it changes nothing and answers the same. */
 export function clearMine(deps: Deps, input: Viewer) {
-  return deps.database.command(scopeOf(input), async (tx) => {
-    await admitFor(deps, tx, input, 'me')
+  return deps.identity.commandAs(whoOf(input), 'manageOwnModelAccounts', async (tx) => {
     await tx
       .delete(personModelDefault)
       .where(
@@ -171,8 +167,7 @@ export function order(
   deps: Deps,
   input: Viewer & { owner: Owner; provider: ProviderId; ids: ModelAccountId[] },
 ) {
-  return deps.database.command(scopeOf(input), async (tx) => {
-    await admitFor(deps, tx, input, input.owner)
+  return deps.identity.commandAs(whoOf(input), actionFor(input.owner), async (tx) => {
     const queue = {
       companyId: input.companyId,
       personId: input.owner === 'company' ? null : input.person.id,
@@ -207,8 +202,8 @@ export function order(
 
 /** Removes an account with its credential; one already gone answers the same (criterion 15). */
 export function remove(deps: Deps, input: Viewer & { accountId: ModelAccountId }) {
-  return deps.database.command(scopeOf(input), async (tx) => {
-    const row = await heldFor(deps, tx, input, input.accountId)
+  return deps.identity.commandAs(whoOf(input), 'manageOwnModelAccounts', async (tx, proof) => {
+    const row = await heldFor(deps, tx, proof, input, input.accountId)
     if (row === undefined) return { removed: undefined }
     await tx.delete(modelAccount).where(ofCompany(input, row.id))
     return { removed: { provider: row.provider } }
@@ -220,8 +215,7 @@ export function remove(deps: Deps, input: Viewer & { accountId: ModelAccountId }
  * revision 1 and loses to a concurrent first write; a later one updates only the revision it read.
  */
 export function setFallback(deps: Deps, input: Viewer & ModelFallback) {
-  return deps.database.command(scopeOf(input), async (tx) => {
-    await admitFor(deps, tx, input, 'company')
+  return deps.identity.commandAs(whoOf(input), 'manageModelAccounts', async (tx) => {
     if (!input.chain.every(isChoosable)) throw new Failure('MODEL_UNKNOWN')
     const { enabled, chain, revision } = input
     const written =

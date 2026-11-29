@@ -91,7 +91,6 @@ const OfInvitation = z.object({ invitationId: InvitationId })
 export const listCompanies = defineOperation({
   id: 'listCompanies',
   summary: 'Lists the companies the person can open.',
-  access: 'session',
   method: 'GET',
   path: '/api/companies',
   bodyLimit: 1024,
@@ -107,7 +106,6 @@ export const getCompany = defineOperation({
   id: 'getCompany',
   summary:
     'Reads a company the person belongs to, the role, the roles it may invite as and what it may do.',
-  access: 'session',
   method: 'GET',
   path: '/api/companies/{companyId}',
   bodyLimit: 1024,
@@ -127,7 +125,6 @@ export const getCompany = defineOperation({
 export const listMembers = defineOperation({
   id: 'listMembers',
   summary: 'Lists the people of a company the person belongs to.',
-  access: 'session',
   method: 'GET',
   path: '/api/companies/{companyId}/members',
   bodyLimit: 1024,
@@ -143,7 +140,6 @@ const MEMBER_READ_FAILURES = ['NOT_FOUND', 'SESSION_REQUIRED', 'DATABASE_UNAVAIL
 export const removeMember = defineOperation({
   id: 'removeMember',
   summary: 'Removes a person from a company, or the person from theirs when it is their own.',
-  access: 'session',
   method: 'DELETE',
   path: '/api/companies/{companyId}/members/{personId}',
   bodyLimit: 1024,
@@ -155,7 +151,6 @@ export const removeMember = defineOperation({
 export const changeMemberRole = defineOperation({
   id: 'changeMemberRole',
   summary: 'Changes the role of a person of a company, read at the role it names.',
-  access: 'session',
   method: 'PUT',
   path: '/api/companies/{companyId}/members/{personId}',
   bodyLimit: 1024,
@@ -167,7 +162,6 @@ export const changeMemberRole = defineOperation({
 export const listInvitations = defineOperation({
   id: 'listInvitations',
   summary: 'Lists the pending invitations of a company, live or expired, for those who may invite.',
-  access: 'session',
   method: 'GET',
   path: '/api/companies/{companyId}/invitations',
   bodyLimit: 1024,
@@ -182,7 +176,6 @@ export const listInvitations = defineOperation({
 export const createInvitation = defineOperation({
   id: 'createInvitation',
   summary: 'Invites an e-mail into a company with a role and sends the invitation.',
-  access: 'session',
   method: 'POST',
   path: '/api/companies/{companyId}/invitations',
   bodyLimit: 4096,
@@ -218,7 +211,7 @@ export const createInvitation = defineOperation({
 export const getInvitation = defineOperation({
   id: 'getInvitation',
   summary: 'Reads the invitation admitted by its secret link and the optional session.',
-  access: 'public',
+  session: 'optional',
   method: 'GET',
   path: '/api/invitations/{invitationId}',
   bodyLimit: 1024,
@@ -235,7 +228,6 @@ const CompanyInvitation = InCompany.extend({ invitationId: InvitationId })
 export const cancelInvitation = defineOperation({
   id: 'cancelInvitation',
   summary: 'Cancels an open invitation for a current company administrator.',
-  access: 'session',
   method: 'DELETE',
   path: '/api/companies/{companyId}/invitations/{invitationId}',
   bodyLimit: 1024,
@@ -253,7 +245,6 @@ export const cancelInvitation = defineOperation({
 export const renewInvitation = defineOperation({
   id: 'renewInvitation',
   summary: 'Renews a live invitation without changing its link and sends it again.',
-  access: 'session',
   method: 'PUT',
   path: '/api/companies/{companyId}/invitations/{invitationId}',
   bodyLimit: 1024,
@@ -277,7 +268,8 @@ export const renewInvitation = defineOperation({
 export const createInvitationPassword = defineOperation({
   id: 'createInvitationPassword',
   summary: 'Creates the invited person’s password and session without accepting the invitation.',
-  access: 'entry',
+  session: 'optional',
+  clientAddress: true,
   method: 'PUT',
   path: '/api/invitations/{invitationId}/password',
   bodyLimit: 4096,
@@ -298,7 +290,8 @@ export const createInvitationPassword = defineOperation({
 export const declineInvitation = defineOperation({
   id: 'declineInvitation',
   summary: 'Declines an invitation by its link without requiring an account.',
-  access: 'entry',
+  session: 'optional',
+  clientAddress: true,
   method: 'PUT',
   path: '/api/invitations/{invitationId}/declination',
   bodyLimit: 1024,
@@ -316,7 +309,6 @@ export const declineInvitation = defineOperation({
 export const acceptInvitation = defineOperation({
   id: 'acceptInvitation',
   summary: 'Accepts an invitation sent to the signed-in person’s e-mail: the company, or one app.',
-  access: 'session',
   method: 'PUT',
   path: '/api/invitations/{invitationId}/acceptance',
   bodyLimit: 1024,

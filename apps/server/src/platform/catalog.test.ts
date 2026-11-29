@@ -71,7 +71,14 @@ async function snapshotOf(test: Dumped): Promise<string> {
   const owner = decodeURIComponent(url.username)
   const objects = await dump(test, 'pg_dump', ['--create', '--schema-only', database])
   const mastra = new URL(test.mastraUrl.reveal()).pathname.slice(1)
-  const mastraObjects = await dump(test, 'pg_dump', ['--create', '--schema-only', mastra])
+  // Mastra's tables are born with the template and belong to its login, which the owner cannot read;
+  // the snapshot is of the database's own grants, so the `mastra` schema stays out of the dump.
+  const mastraObjects = await dump(test, 'pg_dump', [
+    '--create',
+    '--schema-only',
+    '--exclude-schema=mastra',
+    mastra,
+  ])
   const roles = await dump(test, 'pg_dumpall', ['--roles-only', '--no-role-passwords'])
   function harness(line: string): boolean {
     return new RegExp(`^(CREATE|ALTER) ROLE (${owner}|${SUPERUSER})\\b`).test(line)
@@ -226,16 +233,7 @@ test('o login do Hub tem os verbos da lista de e-mails de aviso', async (t) => {
 // The tables that hold no company data, or are reached only through a proof, so they have no policy
 // (`drizzle.__drizzle_migrations` is migrate's own bookkeeping).
 // A table not listed here and without one fails this test: say why it may go without, or police it.
-const WITHOUT_POLICY = [
-  'apps.app_session',
-  'apps.check_session',
-  'apps.handoff',
-  'auth.account',
-  'auth.rate_limit',
-  'auth.verification',
-  'drizzle.__drizzle_migrations',
-  'hub.starts',
-]
+const WITHOUT_POLICY = ['drizzle.__drizzle_migrations']
 
 test('toda tabela de todo esquema tem política por linha, sem FORCE, salvo as da lista', async (t) => {
   const { asOwner } = await createTestDatabase(t)

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { CompanyId, Decision, Person } from '@conexus/hub-api'
 import { PersonId, ProjectId, RequestId } from '@conexus/hub-api'
 import { and, eq, sql } from 'drizzle-orm'
-import type { CommandTx, Database, ReadTx, Scope } from '../../platform/database.ts'
+import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'
 import { violatedConstraint } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { Failure } from '../../platform/failure.ts'
@@ -27,7 +27,7 @@ export type NoticeRequests = (
 
 export type RequestDeps = {
   database: Database
-  identity: Pick<IdentityPorts, 'admitMember' | 'allows' | 'membersAllowed' | 'holdMember'>
+  identity: Pick<IdentityPorts, 'commandAs' | 'allows' | 'membersAllowed' | 'holdMember'>
   ungranted: Ungranted
   noticeRequests: NoticeRequests
   log: FailureLog
@@ -35,10 +35,6 @@ export type RequestDeps = {
 
 const OPEN_KEY = 'request_open_key'
 const ATTEMPT_KEY = 'request_attempt_key'
-
-function scopeOf(person: Person, companyId: CompanyId): Scope {
-  return { kind: 'COMPANY', companyId, personId: person.id }
-}
 
 type Asking = {
   person: Person
@@ -98,13 +94,8 @@ async function insertRequest(tx: CommandTx, input: Asking): Promise<Row> {
  */
 async function ask(deps: RequestDeps, input: Asking) {
   const { companyId, projectId } = input
-  return deps.database.command(scopeOf(input.person, companyId), async (tx) => {
-    const admitted = await deps.identity.admitMember({
-      tx,
-      personId: input.person.id,
-      companyId,
-      action: 'requestPublish',
-    })
+  const who = { personId: input.person.id, companyId }
+  return deps.identity.commandAs(who, 'requestPublish', async (tx, admitted) => {
     if ((await liveProjectOf(tx, input)) === undefined)
       throw new Failure('NOT_FOUND', { details: { reason: 'NO_PROJECT' } })
     if (deps.identity.allows(admitted.role, 'publishAppVersion'))
@@ -181,26 +172,24 @@ function outcomeOf(decision: Decision) {
  */
 async function decide(deps: RequestDeps, input: OfRequest & { decision: Decision }) {
   const { companyId, requestId, person } = input
-  return deps.database.command(scopeOf(person, companyId), async (tx) => {
-    await deps.identity.admitMember({
-      tx,
-      personId: person.id,
-      companyId,
-      action: 'decideRequest',
-    })
-    const { projectId, asker, number } = await heldToDecide(deps, tx, input)
-    const { state, reason } = outcomeOf(input.decision)
-    await tx
-      .update(request)
-      .set({ state, decidedBy: person.id, reason })
-      .where(eq(request.id, requestId))
-    if (state === 'APPROVED')
-      await publishIn(tx, publishDeps(deps), { companyId, projectId, number, by: person.id })
-    await deps.noticeRequests(tx, [
-      { companyId, personId: asker, requestId, kind: 'REQUEST_DECIDED' },
-    ])
-    return { state, projectId, number }
-  })
+  return deps.identity.commandAs(
+    { personId: person.id, companyId },
+    'decideRequest',
+    async (tx) => {
+      const { projectId, asker, number } = await heldToDecide(deps, tx, input)
+      const { state, reason } = outcomeOf(input.decision)
+      await tx
+        .update(request)
+        .set({ state, decidedBy: person.id, reason })
+        .where(eq(request.id, requestId))
+      if (state === 'APPROVED')
+        await publishIn(tx, publishDeps(deps), { companyId, projectId, number, by: person.id })
+      await deps.noticeRequests(tx, [
+        { companyId, personId: asker, requestId, kind: 'REQUEST_DECIDED' },
+      ])
+      return { state, projectId, number }
+    },
+  )
 }
 
 /**
@@ -209,13 +198,7 @@ async function decide(deps: RequestDeps, input: OfRequest & { decision: Decision
  */
 async function cancel(deps: RequestDeps, input: OfRequest) {
   const { companyId, person } = input
-  await deps.database.command(scopeOf(person, companyId), async (tx) => {
-    await deps.identity.admitMember({
-      tx,
-      personId: person.id,
-      companyId,
-      action: 'cancelRequest',
-    })
+  await deps.identity.commandAs({ personId: person.id, companyId }, 'cancelRequest', async (tx) => {
     const row = await heldRequest(tx, input)
     if (row === undefined || row.requestedBy !== person.id)
       throw new Failure('NOT_FOUND', { details: { reason: 'NO_REQUEST' } })

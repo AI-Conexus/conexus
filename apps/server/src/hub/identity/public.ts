@@ -4,8 +4,8 @@ import type { Config } from '../../platform/config.ts'
 import type { Database } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import type { SendMail } from '../../platform/mail.ts'
-import type { OperatorProof } from './admission.ts'
-import { admit, admitAppUser, admitOperator, allows } from './admission.ts'
+import type { MemberProof, OperatorProof } from './admission.ts'
+import { admitAppUser, admitOperator, allows } from './admission.ts'
 import type { ProjectApps } from './app-invitations.ts'
 import { cancelAppInvitationsOf, openAppInvitations } from './app-invitations.ts'
 import { createAuth, libraryCommandOn } from './auth.ts'
@@ -21,8 +21,8 @@ import {
 import { registerCompanyRoutes } from './company-routes.ts'
 import { createFirstPerson } from './first-person.ts'
 import { mailInvitation } from './invitation-mail.ts'
-import { lockCompany } from './invitations.ts'
 import { createMayUse } from './may-use.ts'
+import { lockCompany, memberDoors } from './member-doors.ts'
 import { memberProfileOf } from './member-profile.ts'
 import type { PersonConversationRelease } from './memberships.ts'
 import { companyMembersOf, holdMember, membersAllowed, peopleNamed } from './memberships.ts'
@@ -42,12 +42,13 @@ export type { Declared, PersonSpeaker, Speaker } from './may-use.ts'
 export { personOf, roleOfSpeaker, speakerOf, withinVersion } from './may-use.ts'
 export type { PersonConversationRelease } from './memberships.ts'
 export { passwordLinkText } from './messages.ts'
-export type { RoleKit } from './roles.ts'
 // The row policies' pieces, for the Central's own table and the Hub session's table, and a
 // person's name, for the version that person sent, or a member's, for the request they decided.
 // The tables themselves leave by `public-tables.ts`, for the foreign keys (code C8).
-export { ADMINISTRATOR, memberNameColumn, personNameColumn, policy } from './tables.ts'
-export type { OperatorProof }
+export { policy } from './policies.ts'
+export type { RoleKit } from './roles.ts'
+export { ADMINISTRATOR, memberNameColumn, personNameColumn } from './tables.ts'
+export type { MemberProof, OperatorProof }
 export type Identity = ReturnType<typeof createIdentity>
 export type IdentityPorts = Identity['ports']
 
@@ -93,13 +94,15 @@ export function createIdentity(deps: {
     sendMail,
   })
   return Object.freeze({
+    auth,
     readSession,
     firstPerson: createFirstPerson({ auth, database, publicOrigin: config.publicOrigin }),
     // What the Operations Central reaches identity through (code C4), in the caller's transaction.
     ports: Object.freeze({
       libraryCommand,
       lockCompany,
-      admitMember: admit,
+      // A member's work on their company, admitted in the transaction that does it (S8).
+      ...memberDoors(database, libraryCommand),
       allows,
       companyRoleRows,
       roleMembers,

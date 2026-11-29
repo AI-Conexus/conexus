@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify'
-import { enforceAccess } from './access.ts'
+import { installEdgeAccess } from './access.ts'
 import type { Config } from './config.ts'
 import { baseServer, installErrorHandling } from './http.ts'
 
@@ -9,7 +9,7 @@ import { baseServer, installErrorHandling } from './http.ts'
  */
 export async function createEdgeServer(config: Config): Promise<FastifyInstance> {
   const app = await baseServer(config)
-  enforceAccess(app, { kind: 'EDGE' })
+  installEdgeAccess(app)
   installErrorHandling(app, { built: false })
   return app
 }

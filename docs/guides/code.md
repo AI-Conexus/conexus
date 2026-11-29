@@ -21,7 +21,8 @@ Owners next door: [architecture](../architecture.md) for concepts and compositio
   `public.ts`), and the Hub **must not** import the Builder. The rule holds for the files at the
   root of the server too. The contract (`@conexus/hub-api`) is the common vocabulary of the programs
   and the subjects: the Hub may use its types, the Builder's included, without that counting as
-  importing the Builder. [dependency-cruiser]
+  importing the Builder. The one exception is `apps/server/src/mastra/`, whose door is `index.ts`
+  (founder, 2026-11-29). [dependency-cruiser]
 - **C5.** Between programs, code **must** import by package name, such as `@conexus/hub-api`, never
   by path. [dependency-cruiser]
 - **C6.** There **must not** be an import cycle, or a file loose in `hub/`, `harness/` or `agents/` outside
@@ -77,8 +78,7 @@ Owners next door: [architecture](../architecture.md) for concepts and compositio
   behavior; consumers derive it rather than inferring it from timing, text or a stream ending. A value a script
   produces and the Hub reads, such as the template's name, is built by the Hub's own rule, imported.
   A run's result comes from server settlement. Failure: two role maps diverge between server and
-  screen, or a second state map contradicts the library's persisted state. A change **must** add
-  no jscpd clone with a side in its changed lines. [review; `npm run quality`]
+  screen, or a second state map contradicts the library's persisted state. [review]
 
 ## 5. Boundaries and the contract
 
@@ -103,13 +103,17 @@ Owners next door: [architecture](../architecture.md) for concepts and compositio
 
 ## 6. The API
 
-- **C33.** Every route **must** declare one access kind, and the server **must** refuse to start with
-  a route that has none, two, or one that does not exist. Only the access module **may**
-  read credential cookies and the `Origin`, `Cookie` and `Sec-Fetch-*` headers. [boot check, review]
+- **C33.** Every route of the Hub's API scope **must** require a session unless it declares
+  otherwise (`session: 'optional'` or `'none'`, security S48): a route that forgets to say is
+  closed, not open. One `onRequest` hook of that scope reads the session and decorates the request;
+  the screens, the edge listener and Mastra's routes live in sibling scopes and get none of it.
+  Only the access module **may** read credential cookies and the `Origin`, `Cookie` and
+  `Sec-Fetch-*` headers. Founder, 2026-11-29: deny by default replaces the boot refusal of access
+  kinds, as Fastify, Infisical and the Better Auth Fastify guide do. [`access.test.ts`, review]
 - **C35.** Paths **must** live under `/api/`, name resources with plural nouns and ids, and **must
   not** select an operation. [CI]
 - **C36.** `GET` and `HEAD` **should** have no business side effects. Failure: a browser's link
-  prefetch confirms an action the person never requested. The `handoff` kind of security S48
+  prefetch confirms an action the person never requested. The `navigation` route of security S48
   writes a one-use pass on `GET`, as an OAuth authorization endpoint does; a prefetch makes at most
   a pass that expires unused. [review]
 - **C37.** A creation attempt **should** keep one `Idempotency-Key`, scoped to operation and subject;
@@ -224,7 +228,7 @@ Owners next door: [architecture](../architecture.md) for concepts and compositio
   word, and the test world never names a table after that word. Failure: the data tools taught
   `sync.sankhya_vendas`, the model copied it where the live copy is `vendas`, and its first query
   failed, while the test world used the same name and saw nothing.
-  [`harness/tools/data/order.test.ts`, review]
+  [review]
 - **C81.** Every list of data or of connections that the Assistant, the Builder or an agent reads **must**
   come from the access door, `hub/access` (`principalFor`, then `AccessView.list`), and a new
   consumer is a new scenario of its conformance test, never a filter of its own beside the door.
@@ -259,8 +263,7 @@ Owners next door: [architecture](../architecture.md) for concepts and compositio
   ([delivery L7](delivery.md)). Failure: using `internalAdapter` when `auth.api` already serves
   creates an unnecessary private dependency. [review, check-docs-method for the table's shape, check-boundaries for the
   pinned versions]
-- **C76.** A lint suppression **must** name its cause, and the count of suppressions **must** live
-  in a committed file that CI compares. [CI]
+- **C76.** A lint suppression **must** name its cause. [CI]
 - **C77.** Line width and function and file size **must** have maxima in the Biome configuration,
   applied without suppression. A function a change touches **must** not exceed Biome cognitive
   complexity 15, nor raise its score if it already does. [Biome noExcessiveLinesPerFunction,

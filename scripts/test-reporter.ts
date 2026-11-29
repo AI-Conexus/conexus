@@ -17,7 +17,7 @@
 // file table, since its times are not the files'.
 // Revalidate by 2027-04-13, or when Node changes the test event stream.
 import { appendFileSync } from 'node:fs'
-import { relative } from 'node:path'
+import { relative, resolve } from 'node:path'
 import { Readable } from 'node:stream'
 import type { TestEvent } from 'node:test/reporters'
 import { spec } from 'node:test/reporters'
@@ -93,6 +93,11 @@ function recordFailure(
   )
 }
 
+/** Node names a file's own event with the path it was given, relative or not, and sets `file` absolute. */
+function isFileEvent({ name, file }: { name: string; file?: string }): boolean {
+  return file !== undefined && resolve(name) === file
+}
+
 function isLogLine(line: string): boolean {
   return parseLogLine(line) !== undefined
 }
@@ -115,7 +120,7 @@ async function* watched(source: AsyncIterable<TestEvent>): AsyncGenerator<TestEv
         }
       }
     }
-    if (event.type === 'test:enqueue' && event.data.name === event.data.file) {
+    if (event.type === 'test:enqueue' && isFileEvent(event.data)) {
       queued.add(relative(process.cwd(), event.data.file ?? ''))
     }
     if (event.type === 'test:start') {
@@ -126,10 +131,10 @@ async function* watched(source: AsyncIterable<TestEvent>): AsyncGenerator<TestEv
       recordFailure(relative(process.cwd(), event.data.file ?? ''), event, started)
     if (event.type === 'test:pass' || event.type === 'test:fail') {
       const { name, file, details } = event.data
-      if (details.type !== 'suite' && name !== file) {
+      if (details.type !== 'suite' && !isFileEvent(event.data)) {
         timed.push({ name, file: relative(process.cwd(), file ?? ''), ms: details.duration_ms })
       }
-      if (event.data.nesting === 0 && name !== file) {
+      if (event.data.nesting === 0 && !isFileEvent(event.data)) {
         const key = relative(process.cwd(), file ?? '')
         files.set(key, (files.get(key) ?? 0) + details.duration_ms)
       }
@@ -141,7 +146,7 @@ async function* watched(source: AsyncIterable<TestEvent>): AsyncGenerator<TestEv
         process.exitCode = 1
       }
     }
-    if (event.type === 'test:pass' && event.data.name === event.data.file) {
+    if (event.type === 'test:pass' && isFileEvent(event.data)) {
       process.stderr.write(`zero-tests: no test ran in ${event.data.file}\n`)
       process.exitCode = 1
     }

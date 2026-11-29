@@ -122,20 +122,4 @@ export const MODEL_ACCOUNT_FAILURES = {
     action: 'Entre de novo daqui a pouco.',
     actionKind: 'NONE',
   },
-  CLIPROXY_BINARY_REFUSED: {
-    category: 'SYSTEM',
-    settles: true,
-    status: 500,
-    phrase: 'O programa do login Google não confere.',
-    action: 'O erro foi registrado. Avise quem cuida do Conexus.',
-    actionKind: 'NONE',
-  },
-  CLIPROXY_UNAVAILABLE: {
-    category: 'THIRD_PARTY',
-    settles: true,
-    status: 502,
-    phrase: 'O login Google não respondeu agora.',
-    action: 'Entre de novo daqui a pouco.',
-    actionKind: 'NONE',
-  },
 } as const satisfies Record<string, FailureRow>

@@ -16,7 +16,7 @@ import {
   timestamp,
   unique,
 } from 'drizzle-orm/pg-core'
-import { SCOPE_ROLES, scoped } from '../../platform/database.ts'
+import { RUNTIME_LOGIN, SCOPE_ROLES, scoped } from '../../platform/database.ts'
 import { ADMINISTRATOR, policy } from '../identity/public.ts'
 import { session } from '../identity/public-tables.ts'
 import { project } from '../projects/public-tables.ts'
@@ -26,6 +26,14 @@ import { project } from '../projects/public-tables.ts'
 // reads them with no scope, as it reads auth.session: it finds a row by its hash before it knows the
 // company. Each row lives no longer than the Hub session it came from (data D17).
 export const apps = pgSchema('apps')
+
+// The login alone reads and writes the handoffs and app sessions, outside any scope.
+const RUNTIME_ONLY = pgPolicy('runtime_all', {
+  for: 'all',
+  to: RUNTIME_LOGIN,
+  using: sql`true`,
+  withCheck: sql`true`,
+})
 
 function instant(name: string) {
   return timestamp(name, { withTimezone: true })
@@ -49,6 +57,7 @@ export const handoff = apps.table(
       columns: [table.hubSessionId],
       foreignColumns: [session.id],
     }).onDelete('cascade'),
+    RUNTIME_ONLY,
   ],
 )
 
@@ -75,6 +84,7 @@ export const appSession = apps.table(
       columns: [table.hubSessionId],
       foreignColumns: [session.id],
     }).onDelete('cascade'),
+    RUNTIME_ONLY,
   ],
 )
 
@@ -93,6 +103,7 @@ export const checkSession = apps.table(
       columns: [table.projectId],
       foreignColumns: [project.id],
     }).onDelete('cascade'),
+    RUNTIME_ONLY,
   ],
 )
 export type CallEnvironment = AppEnvironment | 'check'

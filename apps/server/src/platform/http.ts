@@ -5,9 +5,10 @@ import type { Socket } from 'node:net'
 import { join } from 'node:path'
 import type { DeclaredOperation, FailureCode, Operation, Person } from '@conexus/hub-api'
 import {
+  ATTEMPT_KEY_HEADER,
+  AttemptKey,
   bodyOfStatus,
   FAILURES,
-  failuresOf,
   PROBLEM_MEDIA_TYPE,
   Problem,
   phraseOf,
@@ -16,17 +17,18 @@ import fastifyHelmet from '@fastify/helmet'
 import fastifyStatic from '@fastify/static'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import Fastify, { LogController } from 'fastify'
+import { serializerCompiler, validatorCompiler } from 'fastify-type-provider-zod'
 import helmet from 'helmet'
 import { z } from 'zod'
 import type { SessionReader } from './access.ts'
-import { enforceAccess, headersOf, optionalSessionOf, sessionOf } from './access.ts'
+import { headersOf, installAccess } from './access.ts'
 import type { AppsDomain, Config } from './config.ts'
 import { databaseFailure } from './database.ts'
 import type { FailureLog, Named } from './failure.ts'
 import { Failure, logFailure } from './failure.ts'
 import { logDestination } from './lifecycle.ts'
+import { routeOf } from './operation-route.ts'
 import { untilClientLeaves, whenReplyEnds } from './reply-lifetime.ts'
-import { partsOf } from './request-parts.ts'
 import { installPages, sendPage } from './screens.ts'
 
 const REQUEST_TIMEOUT_MS = 30_000
@@ -49,7 +51,6 @@ function helmetOptions(appsDomain: AppsDomain) {
         fontSrc: ["'self'"],
         manifestSrc: ["'self'"],
         connectSrc: ["'self'"],
-        // 'self' is the conversation's drawing frame, the one page the Hub frames from itself (S24).
         frameSrc: ["'self'", `https://*.${appsDomain}`],
         objectSrc: ["'none'"],
         baseUri: ["'self'"],
@@ -163,6 +164,12 @@ export function installErrorHandling(app: FastifyInstance, page: { built: boolea
     replyWithFailure(request, reply, failureOf(error))
   })
   app.addHook('onResponse', async (request, reply) => logServed(request, reply))
+  // A write to no route is refused before its body is read.
+  app.addHook('onRequest', async (request) => {
+    if (request.is404 && request.method !== 'GET' && request.method !== 'HEAD') {
+      throw new Failure('NOT_FOUND')
+    }
+  })
 }
 
 /**
@@ -191,6 +198,8 @@ export async function baseServer(config: Config): Promise<FastifyInstance> {
     return503OnClosing: false,
     clientErrorHandler: (error, socket) => answerClientError(app, securityHeaders, error, socket),
   })
+  app.setValidatorCompiler(validatorCompiler)
+  app.setSerializerCompiler(serializerCompiler)
   // Fastify answers 415 for a body with no parser; JSON is left the only one (security S25).
   app.removeContentTypeParser('text/plain')
   await app.register(fastifyHelmet, options)
@@ -199,7 +208,7 @@ export async function baseServer(config: Config): Promise<FastifyInstance> {
 
 export async function createServer(
   config: Config,
-  deps: { webRoot: string; readSession: SessionReader },
+  deps: { webRoot: string; readSession: SessionReader; routes?: (api: FastifyInstance) => void },
 ): Promise<FastifyInstance> {
   const app = await baseServer(config)
   const built = existsSync(join(deps.webRoot, 'index.html'))
@@ -207,8 +216,11 @@ export async function createServer(
   await app.register(fastifyStatic, { root: deps.webRoot, serve: false, suppressWarning: true })
   if (!built) app.log.warn('WEB_PAGE_MISSING')
   const { publicOrigin } = config
-  enforceAccess(app, { kind: 'PUBLIC', publicOrigin, readSession: deps.readSession })
   installErrorHandling(app, { built })
+  await app.register(async (api) => {
+    installAccess(api, { publicOrigin, readSession: deps.readSession })
+    deps.routes?.(api)
+  })
   installPages(app)
   return app
 }
@@ -262,11 +274,13 @@ type Input<O extends Operation> = {
   Parsed<O, 'query'> &
   Parsed<O, 'body'> &
   (O['attemptKey'] extends true ? { attemptKey: string } : unknown) &
-  (O['access'] extends 'session'
-    ? { person: Person; sessionToken: string }
-    : O['id'] extends 'getInvitation' | 'createInvitationPassword' | 'declineInvitation'
-      ? { person: Person | undefined }
-      : unknown)
+  (O['session'] extends 'none'
+    ? unknown
+    : O['edge'] extends true
+      ? unknown
+      : O['session'] extends 'optional'
+        ? { person: Person | undefined }
+        : { person: Person; sessionToken: string })
 type Handler<O extends Operation> = (input: Input<O>) => Answer<Body<O>> | Promise<Answer<Body<O>>>
 
 /** The parts are parsed with the operation's schemas, and the reply checked before it is sent. */
@@ -292,20 +306,20 @@ export function serve(
   }) => Answer<unknown> | Promise<Answer<unknown>>,
 ): void {
   app.route({
-    method: operation.method,
-    url: operation.path.replaceAll(/\{(\w+)\}/g, ':$1'),
-    bodyLimit: operation.bodyLimit,
-    config: { access: operation.access, failures: failuresOf(operation) },
+    ...routeOf(operation),
     handler: async (request, reply) => {
       const input = {
         headers: headersOf(request),
         log: request.log,
         traceId: request.id,
         signal: untilClientLeaves(reply),
-        ...partsOf(operation, request),
-        ...(operation.access === 'session'
-          ? sessionOf(request)
-          : (optionalSessionOf(request) ?? { person: undefined, sessionToken: undefined })),
+        params: request.params,
+        query: request.query,
+        body: request.body,
+        attemptKey: operation.attemptKey
+          ? AttemptKey.parse(request.headers[ATTEMPT_KEY_HEADER.toLowerCase()])
+          : undefined,
+        ...(request.signedIn ?? { person: undefined, sessionToken: undefined }),
       }
       const { body, setCookie, afterReply, status } = await handler(input)
       if (setCookie.length > 0) reply.header('set-cookie', setCookie)
@@ -314,11 +328,9 @@ export function serve(
       })
       const { success } = operation
       const code = status ?? success.status
-      const schema = bodyOfStatus(operation, code)
-      if (schema) return reply.code(code).send(schema.parse(body))
-      if (code !== success.status)
+      if (code !== success.status && bodyOfStatus(operation, code) === undefined)
         throw new Error(`${operation.id} does not declare a ${code} answer`)
-      return reply.code(code).send()
+      return reply.code(code).send(body)
     },
   })
 }

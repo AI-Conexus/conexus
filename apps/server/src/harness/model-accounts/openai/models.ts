@@ -14,7 +14,6 @@ import { createOpenAI } from '@ai-sdk/openai'
 import type { LanguageModelMiddleware } from 'ai'
 import { wrapLanguageModel } from 'ai'
 import { z } from 'zod'
-import { bodylessMiddleware } from '../bodyless.ts'
 import { SubscriptionTokens } from '../subscription-store.ts'
 import { ORIGINATOR } from './sign-in.ts'
 
@@ -214,6 +213,6 @@ export function codexModel(name: string, tokens: Pick<CodexTokens, 'access' | 'a
   })
   return wrapLanguageModel({
     model: provider.responses(name),
-    middleware: [codexMiddleware, bodylessMiddleware],
+    middleware: codexMiddleware,
   })
 }

@@ -12,7 +12,6 @@ import {
   recordAppRead,
 } from '@conexus/hub-api'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
-import { optionalSessionOf } from '../../platform/access.ts'
 import { Failure, logFailure } from '../../platform/failure.ts'
 import { answer, serve } from '../../platform/http.ts'
 import { sendPage } from '../../platform/screens.ts'
@@ -48,15 +47,15 @@ export function registerHandoffRoute(app: FastifyInstance, door: AppDoor): void 
     method: 'GET',
     url: APP_OPEN_PATH,
     // The one problem it answers: a request that is no navigation reads JSON (security S48).
-    config: { access: 'handoff', failures: ['REQUEST_ORIGIN_REFUSED'] },
+    config: { session: 'optional', navigation: true, failures: ['REQUEST_ORIGIN_REFUSED'] },
     errorHandler: answerNavigationFailure,
     handler: async (request, reply) => {
       const query = AppOpenQuery.safeParse(request.query)
       if (!query.success) {
         throw new Failure('NOT_FOUND', { details: { reason: 'MALFORMED' }, cause: query.error })
       }
-      const session = optionalSessionOf(request)
-      if (session === undefined) throw new Failure('SESSION_REQUIRED')
+      const session = request.signedIn
+      if (session === null) throw new Failure('SESSION_REQUIRED')
       const made = await door.createHandoff({ ...session, ...query.data })
       const { companyId, projectId } = made
       request.log.info({ companyId, projectId }, 'APP_HANDOFF_CREATED')

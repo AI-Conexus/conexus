@@ -13,7 +13,6 @@ export const setMemberProfile = defineOperation({
   id: 'setMemberProfile',
   summary:
     'Replaces the job title and the department of a member of a company, as the person wrote them or an administrator for another.',
-  access: 'session',
   method: 'PUT',
   path: '/api/companies/{companyId}/members/{personId}/profile',
   bodyLimit: 1024,

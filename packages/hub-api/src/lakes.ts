@@ -31,7 +31,6 @@ const Answer = z.object({ lake: ClientLake })
 export const getClientLake = defineOperation({
   id: 'getClientLake',
   summary: "Reads a client's data lake, for the operator; a moving one is read from its stack.",
-  access: 'session',
   method: 'GET',
   path: '/api/clients/{companyId}/lake',
   bodyLimit: 1024,
@@ -44,7 +43,6 @@ export const createClientLake = defineOperation({
   id: 'createClientLake',
   summary:
     "Starts creating a client's data lake, for the operator; a second click answers the same.",
-  access: 'session',
   method: 'POST',
   path: '/api/clients/{companyId}/lake',
   bodyLimit: 1024,
@@ -56,7 +54,6 @@ export const createClientLake = defineOperation({
 export const deleteClientLake = defineOperation({
   id: 'deleteClientLake',
   summary: "Starts deleting a client's data lake, at once and for good, by the company's name.",
-  access: 'session',
   method: 'DELETE',
   path: '/api/clients/{companyId}/lake',
   bodyLimit: 1024,
