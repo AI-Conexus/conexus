@@ -1,3 +1,4 @@
+import type { MastraAuthBetterAuth } from '@mastra/auth-better-auth'
 import type { Agent } from '@mastra/core/agent'
 import type { AgentController } from '@mastra/core/agent-controller'
 import { Mastra } from '@mastra/core/mastra'
@@ -16,6 +17,7 @@ export { conversationThreads } from './conversation-threads.ts'
 export { HubLogger } from './logger.ts'
 export { AUTO, FOLLOW, hubModels } from './models.ts'
 export { createMastraStorage, RETENTION_DAYS } from './storage.ts'
+export { mountStudio, studioAuth } from './studio.ts'
 export { COPY_WORKFLOW, RETENTION_WORKFLOW, retentionOf, storageOf } from './workflows/retention.ts'
 
 /** The messages of a step the trace keeps whole. */
@@ -46,6 +48,8 @@ export function createMastra(deps: {
   workflows: Readonly<Record<string, AnyWorkflow>>
   agents?: Record<string, Agent>
   agentControllers?: Record<string, AgentController>
+  /** The login of the Studio, only when it is on (`HUB_STUDIO`). */
+  studioAuth?: MastraAuthBetterAuth
   schedulerTickMs: number | undefined
 }): Mastra {
   return new Mastra({
@@ -54,6 +58,7 @@ export function createMastra(deps: {
     workflows: { ...deps.workflows, [RETENTION_WORKFLOW]: retentionOf({ log: deps.log }) },
     agents: deps.agents,
     agentControllers: deps.agentControllers,
+    server: deps.studioAuth === undefined ? undefined : { auth: deps.studioAuth },
     scheduler: schedulerOf(deps.log, deps.schedulerTickMs),
     // `startWorkers()` starts a loop that restarts the runs a dead process left RUNNING, which
     // re-issues their paid model calls and reads the schedule table every minute (D27); the Hub

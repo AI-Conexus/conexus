@@ -1,7 +1,7 @@
 import type { LakeClock } from './harness/copy-clock/public.ts'
 import { copyClockWorkflow, createLakeClock } from './harness/copy-clock/public.ts'
 import type { LakeRuns } from './hub/copies/public.ts'
-import type { BuilderDeps } from './mastra/index.ts'
+import type { BuilderDeps, studioAuth } from './mastra/index.ts'
 import {
   BUILDER_ID,
   COPY_WORKFLOW,
@@ -20,6 +20,7 @@ type ConversationsDeps = {
   lakeRuns: () => LakeRuns
   log: FailureLog
   builder: BuilderDeps
+  studioAuth?: ReturnType<typeof studioAuth>
 }
 
 function lakeClockRun(deps: Pick<ConversationsDeps, 'lakeRuns' | 'log'>) {
@@ -48,6 +49,7 @@ export function conversationsOf(deps: ConversationsDeps) {
     log,
     agents: { [BUILDER_ID]: builder.agent },
     agentControllers: { [BUILDER_ID]: builder.controller },
+    studioAuth: deps.studioAuth,
     workflows: { [COPY_WORKFLOW]: lakeClockRun(deps) },
     schedulerTickMs: deps.automationClock?.schedulerTickMs,
   })

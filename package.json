@@ -13,6 +13,7 @@
     "node": ">=24.21.0"
   },
   "scripts": {
+    "studio": "MASTRA_TELEMETRY_DISABLED=true mastra studio --server-port $HUB_PORT",
     "verify": "npm run lint && npm run typecheck && npm run deps && npm run knip && npm run docs && npm run openapi > /dev/null && npm run suppressions && npm run test && npm run build",
     "check": "git fetch -q origin main && NODE_OPTIONS=--max-old-space-size=4096 npm run lint && npm run typecheck && npm run deps && npm run knip && npm run docs && npm run openapi > /dev/null && npm run suppressions && npm run rerun-list && npm run quality -- origin/main --fast && npm run boundaries && npm run second-card && npm run approval -- --base origin/main && npm run method-freeze -- --base origin/main --labels \"$CONEXUS_LABELS\" && npm run migrations -- --base origin/main && npm run check:workflows",
     "check:local": "node scripts/check-local.ts",
@@ -71,6 +72,7 @@
     "fastify": "5.12.5",
     "fastify-type-provider-zod": "7.0.0",
     "knip": "6.38.0",
+    "mastra": "1.40.2",
     "playwright-core": "1.63.0",
     "smol-toml": "1.9.1",
     "typescript": "6.0.3",

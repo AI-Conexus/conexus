@@ -25,7 +25,13 @@ import { requestsOf } from './hub/requests/public.ts'
 import type { Status } from './hub/status/public.ts'
 import { createStatus } from './hub/status/public.ts'
 import { createTreatment } from './hub/treatment/public.ts'
-import { conversationThreads, e2bMachines, hubModels } from './mastra/index.ts'
+import {
+  conversationThreads,
+  e2bMachines,
+  hubModels,
+  mountStudio,
+  studioAuth,
+} from './mastra/index.ts'
 import type { CopyQueue, CopyTasks, LakeStacks, LakeTables } from './platform/aws.ts'
 import { createAws, subjectPortsOf } from './platform/aws.ts'
 import type { CloudflareApps } from './platform/cloudflare.ts'
@@ -75,6 +81,7 @@ export async function createHub(
     readSession: deps.identity.readSession,
     routes: (api) => hubRoutes(api, deps),
   })
+  if (config.studio) await mountStudio(app, { mastra: deps.conversations.mastra })
   await app.ready()
   return app
 }
@@ -159,6 +166,7 @@ export function subjectsOf(deps: SubjectDeps) {
       }),
       models: hubModels({ database, identity, sealKeys, log }),
     },
+    studioAuth: config.studio && studioAuth(deps.identity.auth, config.studio.company),
   })
   const owned = createConversations({
     ...{ database, identity, threads: conversationThreads(conversations.mastra) },
