@@ -3,9 +3,7 @@ import type { Mastra } from '@mastra/core/mastra'
 import { MastraServer } from '@mastra/fastify'
 import type { FastifyInstance } from 'fastify'
 import type { Identity } from '../hub/identity/public.ts'
-
-/** Where `npm run studio` serves the Studio: the CLI's own default. */
-const STUDIO_ORIGIN = 'http://localhost:3000'
+import { STUDIO_ORIGIN } from '../platform/config-studio.ts'
 
 /**
  * The Studio's login: the Hub's own Better Auth, so the cookie of the Hub is the Studio's. Sign-up
@@ -31,7 +29,11 @@ export function studioAuth(auth: Identity['auth'], company: string): MastraAuthB
 export async function mountStudio(app: FastifyInstance, deps: { mastra: Mastra }): Promise<void> {
   const { default: cors } = await import('@fastify/cors')
   await app.register(async (studio) => {
-    await studio.register(cors, { origin: STUDIO_ORIGIN, credentials: true })
+    await studio.register(cors, {
+      origin: STUDIO_ORIGIN,
+      credentials: true,
+      allowedHeaders: ['content-type', 'authorization', 'x-mastra-client-type'],
+    })
     await new MastraServer({ app: studio, mastra: deps.mastra }).init()
   })
 }

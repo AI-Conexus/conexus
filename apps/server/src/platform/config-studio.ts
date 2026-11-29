@@ -14,6 +14,9 @@ export const StudioEnvironment = z.object({
   MASTRA_DEV: z.string().optional(),
 })
 
+/** Where `npm run studio` serves the Studio: the CLI's own default. */
+export const STUDIO_ORIGIN = 'http://localhost:3000'
+
 export type StudioConfig = Readonly<{ company: string }>
 
 function refused(variables: string, reason: string): Failure {

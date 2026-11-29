@@ -58,6 +58,39 @@ test('estúdio: o login do estúdio não oferece cadastro', async (t) => {
   )
 })
 
+test('estúdio: o login do estúdio entra pela origem localhost:3000, sem cadastro, e a CORS o deixa ler a resposta', async (t) => {
+  const hub = await studioHub(t)
+  const headers = { origin: 'http://localhost:3000', 'content-type': 'application/json' }
+  const payload = JSON.stringify({ email: ANA_ACCOUNT.email, password: PASSWORD })
+  const login = await hub.app.inject({
+    method: 'POST',
+    url: '/api/auth/credentials/sign-in',
+    headers,
+    payload,
+  })
+  assert.equal(login.statusCode, 200, login.body)
+  assert.match(String(login.headers['set-cookie']), /__Host-conexus_session=/)
+  const signUp = await hub.app.inject({
+    method: 'POST',
+    url: '/api/auth/credentials/sign-up',
+    headers,
+    payload: JSON.stringify({ email: 'novo@example.test', password: PASSWORD, name: 'Novo' }),
+  })
+  assert.ok(signUp.statusCode >= 400, `sign-up answered ${signUp.statusCode}`)
+  const preflight = await hub.app.inject({
+    method: 'OPTIONS',
+    url: '/api/agents',
+    headers: {
+      origin: 'http://localhost:3000',
+      'access-control-request-method': 'GET',
+      'access-control-request-headers': 'x-mastra-client-type,authorization',
+    },
+  })
+  assert.equal(preflight.headers['access-control-allow-origin'], 'http://localhost:3000')
+  assert.equal(preflight.headers['access-control-allow-credentials'], 'true')
+  assert.match(String(preflight.headers['access-control-allow-headers']), /x-mastra-client-type/)
+})
+
 test('estúdio: o Hub continua dono do que é dele ao lado das rotas do Mastra', async (t) => {
   const hub = await studioHub(t)
   const cookie = await signedIn(hub)
