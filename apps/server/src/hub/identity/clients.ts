@@ -94,8 +94,14 @@ export function renameCompanyOn(auth: Auth) {
   ): Promise<{ ok: true } | { ok: false; reason: 'ACTIVE' }> => {
     await lockCompany(tx, input.companyId)
     if (await markedDeleting(tx, input.companyId)) throw new Failure('NOT_FOUND')
+    // The library marks the invitation accepted before it adds the member, in two transactions
+    // (organization/routes/crud-invites.mjs, accept-invitation), so an accepted one already means active.
     const members = await tx.$count(member, eq(member.organizationId, input.companyId))
-    if (members > 0) return { ok: false, reason: 'ACTIVE' }
+    const accepted = await tx.$count(
+      invitation,
+      and(eq(invitation.organizationId, input.companyId), eq(invitation.status, 'accepted')),
+    )
+    if (members > 0 || accepted > 0) return { ok: false, reason: 'ACTIVE' }
     if ((await companyById(tx, input.companyId)).name !== input.name) {
       const adapter = await organizationAdapter(auth)
       await adapter.updateOrganization(input.companyId, { name: input.name })
