@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { Conexus, createConexus } from '../../../../main.tsx'
 import { COMPANY } from '../../../../platform/fixtures.ts'
-import { PEDIDOS, hubServer, projectsRead } from '../../../../platform/test-hub.tsx'
+import { hubServer, PEDIDOS, projectsRead } from '../../../../platform/test-hub.tsx'
 
 const server = hubServer()
 
