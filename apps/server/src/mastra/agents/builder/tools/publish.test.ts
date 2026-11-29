@@ -67,13 +67,17 @@ describe('publish', () => {
     const label = hostLabelOf({ name: `Controle de Estoque Ação ${'x'.repeat(80)}`, nickname })
     assert.ok(label)
 
-    const answer = await publish(label, 'node build.mjs', async (app) => {
-      return `https://${app.label}.conexusapp.tech/`
+    const links: string[] = []
+    await publish(label, 'node build.mjs', async (app) => {
+      const link = `https://${app.label}.conexusapp.tech/`
+      links.push(link)
+      return link
     })
 
-    const host = new URL(answer.url).hostname
-    assert.match(host, /^controle-de-estoque-acao-x+--acme--teste\./)
-    assert.ok(host.split('.')[0]?.length <= 63)
+    const host = new URL(links[0] ?? '').hostname
+    const first = host.split('.')[0] ?? ''
+    assert.match(first, /^controle-de-estoque-acao-x+--acme--teste$/)
+    assert.ok(first.length <= 63)
     assert.equal(testAppOfHost(host, 'conexusapp.tech')?.worker, `teste-${label}`)
   })
 
