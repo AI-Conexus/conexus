@@ -93,7 +93,10 @@ export function passwordCommand(deps: { auth: Auth; libraryCommand: LibraryComma
         inLibrary(() => deps.auth.api.requestPasswordReset({ body: { email: open.email } })),
       )
       await inLibrary(() =>
-        deps.auth.api.resetPassword({ body: { token, newPassword: input.password } }),
+        refusedAs(
+          () => deps.auth.api.resetPassword({ body: { token, newPassword: input.password } }),
+          { PASSWORD_COMPROMISED: 'PASSWORD_COMPROMISED' },
+        ),
       )
       await forgetLinks(tx, person.id)
       const signedIn = await inLibrary(() =>

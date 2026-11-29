@@ -31,7 +31,9 @@ import { TEST_ROLES, testIdentity } from './test-kit.ts'
 export { TEST_KIT, TEST_ROLES, testIdentity } from './test-kit.ts'
 
 export const PASSWORD = 'senha-certa-1'
-export const SESSIONS = '/api/sessions/current'
+export const SIGN_IN = '/api/auth/sign-in/email'
+export const SESSION_READ = '/api/auth/get-session'
+export const SIGN_OUT = '/api/auth/sign-out'
 export const SESSION_COOKIE =
   /^__Host-conexus_session=([^;]+); Max-Age=1800; Path=\/; HttpOnly; Secure; SameSite=Lax$/
 export const ANA_ACCOUNT = { id: 'person-ana', name: 'Ana Lima', email: 'ana@example.test' }
@@ -175,8 +177,8 @@ export async function hubWithAna(t: TestContext): Promise<Hub> {
 
 export function signIn(hub: Hub, body: unknown, headers: Record<string, string> = {}) {
   return hub.app.inject({
-    method: 'PUT',
-    url: SESSIONS,
+    method: 'POST',
+    url: SIGN_IN,
     headers: { ...WRITE_HEADERS, ...headers },
     payload: JSON.stringify(body),
   })
@@ -188,15 +190,23 @@ export async function signedIn(hub: Hub): Promise<string> {
   return String(response.headers['set-cookie']).split(';')[0] ?? ''
 }
 
+/** The session read: the library answers `null` for nobody, else the person and the session. */
 export function read(hub: Hub, cookie?: string) {
-  return hub.app.inject({ method: 'GET', url: SESSIONS, headers: cookie ? { cookie } : {} })
+  return hub.app.inject({ method: 'GET', url: SESSION_READ, headers: cookie ? { cookie } : {} })
+}
+
+/** Who a session read answered, or `undefined` for nobody. */
+export function signedAs(response: { json(): unknown }): string | undefined {
+  const body = response.json()
+  return body === null ? undefined : String(Object(Object(body).user).id)
 }
 
 export function signOut(hub: Hub, cookie: string, headers: Record<string, string> = {}) {
   return hub.app.inject({
-    method: 'DELETE',
-    url: SESSIONS,
-    headers: { origin: TEST_ORIGIN, cookie, ...headers },
+    method: 'POST',
+    url: SIGN_OUT,
+    headers: { ...WRITE_HEADERS, cookie, ...headers },
+    payload: '{}',
   })
 }
 
@@ -231,8 +241,8 @@ export async function personOn(hub: Hub, who: Who) {
     [id(), personId, await hashPassword(PASSWORD)],
   )
   const response = await hub.app.inject({
-    method: 'PUT',
-    url: SESSIONS,
+    method: 'POST',
+    url: SIGN_IN,
     headers: {
       origin: TEST_ORIGIN,
       'content-type': 'application/json',

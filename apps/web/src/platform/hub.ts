@@ -11,6 +11,7 @@ import type { QueryFunctionContext, QueryKey } from '@tanstack/react-query'
 import { mutationOptions } from '@tanstack/react-query'
 import { notFound } from '@tanstack/react-router'
 import { z } from 'zod'
+import { authTextOf, TOO_MANY } from '../hub/identity/auth-failures.ts'
 
 const DEADLINE_MS = 10_000
 
@@ -33,6 +34,9 @@ export class HubFailure extends Error {
   /** The table a treatment refusal names, and where the SQL stops parsing, for the screen to show. */
   readonly table: string | undefined
   readonly position: ProblemPosition | undefined
+  /** The library's own `error.code` and the sentence of its row, for the failures the library's endpoints answer. */
+  readonly authCode: string | undefined
+  readonly text: string | undefined
 
   constructor(
     code: FailureCode,
@@ -46,6 +50,8 @@ export class HubFailure extends Error {
       agents?: ProblemAgents
       table?: string
       position?: ProblemPosition
+      authCode?: string
+      text?: string
     } = {},
   ) {
     super(code, options)
@@ -59,6 +65,8 @@ export class HubFailure extends Error {
     this.agents = options.agents
     this.table = options.table
     this.position = options.position
+    this.authCode = options.authCode
+    this.text = options.text
   }
 }
 
@@ -76,6 +84,36 @@ async function bodyOf(response: Response): Promise<unknown> {
  */
 async function failureOf(response: Response): Promise<HubFailure> {
   return failureOfProblem(await bodyOf(response))
+}
+
+/**
+ * The failure of a library endpoint's answer, as the auth client read it: the Hub's own Problem
+ * when the Hub answered in the library's place, the sentence of the library's code, 429 by its
+ * status, anything else the generic failure.
+ */
+export function failureOfAuth(error: { status: number; code?: string | undefined }): HubFailure {
+  if (Problem.safeParse(error).success) return failureOfProblem(error)
+  const text = error.status === 429 ? TOO_MANY : authTextOf(error.code)
+  if (text === undefined) return new HubFailure('INTERNAL_UNEXPECTED', { cause: error })
+  return new HubFailure('INTERNAL_UNEXPECTED', {
+    outcomeUnknown: false,
+    authCode: error.code,
+    text: `${text.phrase} ${text.action}`,
+  })
+}
+
+type AuthResult<T> = {
+  data: T | null
+  error: { status: number; code?: string | undefined } | null
+}
+
+/** What a call of the auth client gives: its data, or the failure its error says; a cut is the generic failure. */
+export async function authData<T>(call: Promise<AuthResult<T>>): Promise<T | null> {
+  const { data, error } = await call.catch((cause: unknown) => {
+    throw new HubFailure('INTERNAL_UNEXPECTED', { cause })
+  })
+  if (error) throw failureOfAuth(error)
+  return data
 }
 
 /** The failure a Problem body says, for a library client that read the Hub's answer itself. */
@@ -247,6 +285,7 @@ export function sentenceOfCode(code: FailureCode, person?: string, operation?: s
 
 /** What a person reads for a failure: its phrase and what to do, from the failure table (V43). */
 export function sentenceOf(error: unknown): string {
+  if (error instanceof HubFailure && error.text !== undefined) return error.text
   return error instanceof HubFailure
     ? sentenceOfCode(error.code, error.person, error.operation)
     : sentenceOfCode('INTERNAL_UNEXPECTED')

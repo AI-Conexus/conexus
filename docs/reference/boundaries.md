@@ -240,16 +240,17 @@ changes, reread the line it names.
   The plugin's `organizationHooks` for members are none today; one turned on later would be bypassed
   here. When the library changes, reread `deleteMember` and `updateMember`.
 
-### Sign-in and the first password reach the library through a request we build
+### Sign-in and sign-out are the library's endpoints, served by one catch-all route
 
 - **Library line.** `better-auth/dist/api/index.mjs:168-176`. The attempt limit runs in the
-  router's `onRequest`, so an `auth.api` call skips it.
-- **Hand-made piece.** `libraryRequest` in `apps/server/src/hub/identity/routes.ts`. It builds the
-  `Request` for `auth.handler` from the Hub's own route, with only `origin`, `cf-connecting-ip`,
-  `user-agent` and `cookie`.
-- **Why.** The library's routes are not mounted (criterion 18), and the limit of
-  [security S30](../guides/security.md) must still apply. The test "limite: a 11ª tentativa" in
-  `identity.test.ts` fails when sign-in goes through `auth.api` instead.
+  router's `onRequest`; `customRules` sets sign-in to 10 per minute per address.
+- **Hand-made piece.** `registerAuthRoute` in `apps/server/src/hub/identity/auth-route.ts` hands the
+  `/api/auth/*` request to `auth.handler`; `hooks.before` for `/sign-out` deletes the session row
+  first and fails loud when the database is down, and `hooks.after` logs the session's life without
+  the token.
+- **Why.** The Hub has no session routes of its own, and the limit of
+  [security S30](../guides/security.md) applies in the library's router. The test "limite: a 11ª
+  tentativa" in `sign-in.test.ts` fails when the rule goes.
 
 ### An earlier link stops working when a new one is given
 
@@ -496,43 +497,39 @@ changes, reread the line it names.
 - **Why.** [Security S28](../guides/security.md) and the card's A6. The native counter test in `invitation-journey.test.ts`
   reaches 429 after ten refused transactions, independently for both paths.
 
-### Password recovery: the library's reset link, asked inside our transaction
+### Password recovery: the library's reset link, with a hook for the pace
 
 - **Library line.** `better-auth/dist/api/routes/password.mjs:21-85` (`requestPasswordReset`
   creates the link and hands the token to `sendResetPassword`; for an unknown address it only
   simulates a lookup) and `utils/password.mjs:34` (`revokeSessionsOnPasswordReset` deletes the
-  person's sessions in the transaction that spends the link and writes the password). The library
-  limits a path only in its router, which `auth.api` skips.
-- **Hand-made piece.** `createPasswordRecovery` in `identity/password-recovery.ts`. The route
-  counts the attempt on `/password-recovery-attempt` (3 per 60 s per address, the pattern above),
-  then, in one installation transaction under the address lock, asks for a link only for a person
-  who has a password and no link younger than a minute (the library stamps links with the
-  application's clock, so the pace reads that clock), forgetting the earlier link. The e-mail is
-  sent after the commit and after the answer, with `Answer.afterReply` (run by `whenReplyEnds` in `platform/reply-lifetime.ts`):
-  the answer is 202 and empty whether or not a mail leaves, and an unavailable provider is logged
-  as `MAIL_UNAVAILABLE`, never answered. The library has no per-person pace and no way to ask for
-  a link without sending it.
-- **Why.** Founder, step 6: 3A (202 always the same, mail after commit), P2 (every link 1 hour), P3
-  (one mail per person per minute), 4A (a recovery ends the other sessions). The tests in
-  `password-recovery.test.ts` fail without each piece. A mail still in flight when the Hub stops is
-  lost; the person asks again.
+  person's sessions in the transaction that spends the link and writes the password). The Hub
+  serves the endpoints themselves, `/api/auth/request-password-reset` and `/api/auth/reset-password`,
+  and the library's router counts them (`customRules`: 3 requests per 60 s per address).
+- **Hand-made piece.** `hooks.before` for `/request-password-reset` in `identity/auth.ts`: for a
+  person with no password, or with a link younger than a minute, or already being asked, the hook
+  answers the library's own reply and creates nothing; otherwise it forgets the earlier link in the
+  library's transaction. `sendResetPassword` hands the link to the command that waits for it
+  (`linkTokenOf`, the first person) or sends the recovery e-mail, which the library's background
+  task runs after the answer; an unavailable provider is logged as `MAIL_UNAVAILABLE`, never
+  answered. The library has no per-person pace.
+- **Why.** Founder, step 6: 3A (the answer is the same whether or not a mail leaves), P2 (every
+  link 1 hour), P3 (one mail per person per minute), 4A (a recovery ends the other sessions). The
+  tests in `password-recovery.test.ts` fail without each piece. A mail still in flight when the Hub
+  stops is lost; the person asks again.
 
-### The leaked-password check is the library's function, run before the transaction
+### The leaked-password check is the library's plugin
 
-- **Library line.** The `haveIBeenPwned` plugin checks inside the sign-up and reset endpoints and
-  sends the first five characters of the password's SHA-1 hash to `api.pwnedpasswords.com`. Its
-  `isPasswordCompromised` (`plugins/haveibeenpwned/index.mjs`) takes no `signal`, so a request past
-  its deadline runs on alone, and any failure comes back as one `INTERNAL_SERVER_ERROR`.
-- **Hand-made piece.** `checkPassword` in `apps/server/src/hub/identity/password-check.ts`. It calls
-  that function against a 3 second deadline, before the route opens a transaction, and answers
-  `PASSWORD_COMPROMISED` or, for an error or the deadline, `PASSWORD_CHECK_UNAVAILABLE`. The plugin
-  is not installed: its check would run inside the transaction that spends the link.
+- **Library line.** The `haveIBeenPwned` plugin checks inside the reset endpoint (and the
+  administrator's create-user) and sends the first five characters of the password's SHA-1 hash to
+  `api.pwnedpasswords.com`. Its `isPasswordCompromised` (`plugins/haveibeenpwned/index.mjs`) takes
+  no `signal`, and any failure of the service comes back as one 500 with no code.
+- **Hand-made piece.** None: `haveIBeenPwned()` is installed as is. The Hub maps the library's
+  `PASSWORD_COMPROMISED` to its own failure for the invitation's password, which it writes itself.
 - **Why.** [Security S36, S41](../guides/security.md). No test reaches the real service. In-process
   tests use the `fetch` that `createTestDatabase` plants (`platform/test-password-service.ts`).
   Hubs that tests spawn load `platform/test-password-preload.ts`. The Docker image test
   (`tests/e2e/invitation-image.test.ts`) blocks the host with `--add-host` and sets the password in
-  the database; the review found it reaching the service. The password-check tests cover the
-  protections.
+  the database. The password-check tests cover the protections.
 
 ### The Mastra login receives the Hub's own Better Auth instance, typed once
 

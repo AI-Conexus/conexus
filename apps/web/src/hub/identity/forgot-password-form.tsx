@@ -1,7 +1,8 @@
-import { requestPasswordRecovery } from '@conexus/hub-api'
+import { Email } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
+import { z } from 'zod'
 import { HubFailure } from '../../platform/hub.ts'
 import { buttonVariants } from '../../ui/button.tsx'
 import {
@@ -16,6 +17,7 @@ import { PageTitle } from '../../ui/list.tsx'
 import { Notice } from '../../ui/notice.tsx'
 import { requestRecovery } from './queries.ts'
 
+const RECOVERY = z.object({ email: Email })
 const SENT = 'Se houver uma conta com esse e-mail, enviamos um link. Ele vale por 1 hora.'
 
 function BackToSignIn() {
@@ -28,18 +30,18 @@ function BackToSignIn() {
 
 /**
  * The answer is the same whether or not an account exists, so anything but the limit on requests
- * reads as sent: a cut or a 502 or 503 would otherwise tell the two apart.
+ * (the one failure with a sentence and no library code) reads as sent: a cut or a 502 or 503 would otherwise tell the two apart.
  */
 export function ForgotPasswordForm() {
   const send = useMutation(requestRecovery)
-  const form = useSchemaForm(requestPasswordRecovery.input.body, { email: '' })
+  const form = useSchemaForm(RECOVERY, { email: '' })
   const [sent, setSent] = useState(false)
 
   async function submit(values: { email: string }) {
     try {
-      await send.mutateAsync({ body: values })
+      await send.mutateAsync(values)
     } catch (error) {
-      if (error instanceof HubFailure && error.code === 'RECOVERY_ATTEMPTS_EXCEEDED') {
+      if (error instanceof HubFailure && error.authCode === undefined && error.text !== undefined) {
         setServerError(form, error)
         return
       }

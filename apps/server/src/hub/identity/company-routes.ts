@@ -45,9 +45,8 @@ import type { PersonConversationRelease } from './memberships.ts'
 import type { ProjectApps } from './project-apps.ts'
 import { changeMemberRoleCommand, readMembers, removeMemberCommand } from './memberships.ts'
 import { chooseNickname } from './nickname.ts'
-import { checkPassword } from './password-check.ts'
 import type { RoleSet } from './roles.ts'
-import { countAttempt } from './routes.ts'
+import { countAttempt } from './public.ts'
 
 type Deps = {
   auth: Auth
@@ -129,7 +128,6 @@ function registerWrites(app: FastifyInstance, deps: Deps): void {
       path: INVITATION_PASSWORD_PATH,
       exceeded: 'SIGN_IN_ATTEMPTS_EXCEEDED',
     })
-    await checkPassword(body.password)
     const cookies = await password({ person, headers, ...params, ...body })
     log.info({}, 'INVITATION_PASSWORD_CREATED')
     return answer(undefined, cookies)

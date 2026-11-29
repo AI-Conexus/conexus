@@ -1,4 +1,4 @@
-import { FAILURES, PASSWORD_LENGTH, setPassword } from '@conexus/hub-api'
+import { PASSWORD_LENGTH } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
 import { Link, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
@@ -15,16 +15,19 @@ import {
   useSchemaForm,
 } from '../../ui/form.tsx'
 import { PageTitle } from '../../ui/list.tsx'
+import { AUTH_FAILURES } from './auth-failures.ts'
 import { choosePassword } from './queries.ts'
 
-const PASSWORD = setPassword.input.body
-  .pick({ password: true })
-  .extend({ confirmation: z.string() })
+const PASSWORD = z
+  .object({
+    password: z.string().min(PASSWORD_LENGTH.min).max(PASSWORD_LENGTH.max),
+    confirmation: z.string(),
+  })
   .refine((values) => values.password === values.confirmation, { path: ['confirmation'] })
 const DIFFERENT = 'As senhas não são iguais.'
 const CHOOSE = `Escolha uma senha de ${PASSWORD_LENGTH.min} caracteres ou mais.`
 const TOO_SHORT = `A senha precisa de ${PASSWORD_LENGTH.min} caracteres ou mais.`
-const LINK_INVALID = `${FAILURES.PASSWORD_LINK_INVALID.phrase} ${FAILURES.PASSWORD_LINK_INVALID.action}`
+const LINK_INVALID = `${AUTH_FAILURES.INVALID_TOKEN.phrase} ${AUTH_FAILURES.INVALID_TOKEN.action}`
 
 /** The first person's link and a recovery's differ only in the words and in where the person goes next. */
 export type PasswordLinkKind = 'first' | 'recovery'
@@ -83,9 +86,9 @@ function ChoosePassword(props: {
 
   async function submit({ password }: { password: string }) {
     try {
-      await send.mutateAsync({ body: { token: props.token, password } })
+      await send.mutateAsync({ token: props.token, newPassword: password })
     } catch (error) {
-      setLinkLost(error instanceof HubFailure && error.code === 'PASSWORD_LINK_INVALID')
+      setLinkLost(error instanceof HubFailure && error.authCode === 'INVALID_TOKEN')
       setServerError(form, error)
       return
     }

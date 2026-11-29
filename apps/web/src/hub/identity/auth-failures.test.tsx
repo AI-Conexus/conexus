@@ -1,0 +1,35 @@
+import { FAILURES } from '@conexus/hub-api'
+import { expect, test } from 'vitest'
+import { failureOfAuth, sentenceOf } from '../../platform/hub.ts'
+import { AUTH_FAILURES, TOO_MANY } from './auth-failures.ts'
+
+test('cada linha do library lê pelo seu error.code, com a frase e o que fazer', () => {
+  for (const [code, row] of Object.entries(AUTH_FAILURES)) {
+    const failure = failureOfAuth({ status: 400, code })
+    expect(sentenceOf(failure)).toBe(`${row.phrase} ${row.action}`)
+    expect(failure.authCode).toBe(code)
+    expect(failure.outcomeUnknown).toBe(false)
+  }
+})
+
+test('o 429 da biblioteca não traz código: o status diz', () => {
+  expect(sentenceOf(failureOfAuth({ status: 429 }))).toBe(`${TOO_MANY.phrase} ${TOO_MANY.action}`)
+})
+
+test('um código que nenhuma linha diz, ou nenhum, lê como a falha genérica', () => {
+  const generic = `${FAILURES.INTERNAL_UNEXPECTED.phrase} ${FAILURES.INTERNAL_UNEXPECTED.action}`
+  expect(sentenceOf(failureOfAuth({ status: 400, code: 'USER_ALREADY_EXISTS' }))).toBe(generic)
+  expect(sentenceOf(failureOfAuth({ status: 500 }))).toBe(generic)
+  expect(failureOfAuth({ status: 500 }).outcomeUnknown).toBe(true)
+})
+
+test('o Problem que o Hub manda no lugar da biblioteca lê pela sua linha do Hub', () => {
+  const failure = failureOfAuth(
+    Object.assign(
+      { type: 'urn:x', title: 't', traceId: 'x' },
+      { status: 503, code: 'DATABASE_UNAVAILABLE' },
+    ),
+  )
+  expect(failure.code).toBe('DATABASE_UNAVAILABLE')
+  expect(failure.authCode).toBeUndefined()
+})

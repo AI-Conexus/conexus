@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { APP_SESSION_HEADER } from '@conexus/hub-api'
 import { queued, TEST_ORIGIN, withOwnerLock } from '../../platform/test-database.ts'
 import type { Hub } from '../identity/test-hub.ts'
-import { call, codeOf, personOn, post } from '../identity/test-hub.ts'
+import { call, codeOf, personOn, post, signOut } from '../identity/test-hub.ts'
 import {
   browser,
   codeFor,
@@ -113,8 +113,8 @@ test('checagem: 200 com quem chama; outro host e sem sessão 401; sessão do Hub
     [missing, elsewhere].map((response) => [response.statusCode, codeOf(response)]),
     Array(2).fill([401, 'APP_SESSION_INVALID']),
   )
-  const signedOut = await call(hub, bruno, 'DELETE', '/api/sessions/current')
-  assert.equal(signedOut.statusCode, 204)
+  const signedOut = await signOut(hub, bruno.cookie)
+  assert.equal(signedOut.statusCode, 200)
   assert.equal((await check(hub, PEDIDOS_PREVIA, session)).statusCode, 401)
   assert.deepEqual(await hub.test.asOwner(`select count(*)::int as n from apps.app_session`), [
     { n: 0 },

@@ -66,8 +66,8 @@ function declined(hub: Hub, invitationId: string, revision = 0) {
 
 async function signedInAs(hub: Hub, email: string): Promise<Person> {
   const signed = await hub.app.inject({
-    method: 'PUT',
-    url: '/api/sessions/current',
+    method: 'POST',
+    url: '/api/auth/sign-in/email',
     headers: ENTRY,
     payload: JSON.stringify({ email, password: 'senha-nova-1' }),
   })

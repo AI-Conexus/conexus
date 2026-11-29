@@ -97,7 +97,6 @@ function registerAppInvitationRoutes(app: FastifyInstance, deps: AccessDeps): vo
 
   serve(app, createAppInvitationPassword, async ({ person, params, body, headers, log }) => {
     await deps.identity.countInvitationAttempt({ headers, log, step: 'PASSWORD' })
-    await deps.identity.checkPassword(body.password)
     const cookies = await password({ person, headers, ...params, ...body })
     log.info({}, 'INVITATION_PASSWORD_SET')
     return answer(undefined, cookies)

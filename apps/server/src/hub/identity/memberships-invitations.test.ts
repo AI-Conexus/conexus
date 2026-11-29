@@ -172,7 +172,7 @@ test('log: tirar e mudar papel deixam MEMBER_REMOVED e MEMBER_ROLE_CHANGED com i
     return { status: response.status, cookie: entered }
   }
   // The spawned Hub signs its own cookies, so Ana enters through it.
-  const ana = await send('PUT', '/api/sessions/current', undefined, {
+  const ana = await send('POST', '/api/auth/sign-in/email', undefined, {
     email: ANA_OWNER.email,
     password: PASSWORD,
   })

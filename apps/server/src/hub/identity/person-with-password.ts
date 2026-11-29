@@ -22,7 +22,10 @@ export function createPersonWithPasswordOn(auth: Auth) {
       refusedAs(
         () =>
           auth.api.createUser({ body: { email, name, password, data: { emailVerified: true } } }),
-        { USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: 'INVITATION_PASSWORD_EXISTS' },
+        {
+          USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: 'INVITATION_PASSWORD_EXISTS',
+          PASSWORD_COMPROMISED: 'PASSWORD_COMPROMISED',
+        },
       ),
     ).catch((error: unknown) => {
       // Two at once pass the library's check; the loser meets the unique address.

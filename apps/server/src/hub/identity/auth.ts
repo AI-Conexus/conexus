@@ -2,21 +2,24 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 import type { GenericEndpointContext } from '@better-auth/core'
 import * as libraryContext from '@better-auth/core/context'
 import { drizzleAdapter } from '@better-auth/drizzle-adapter/relations-v2'
-import type { FailureCode, PersonId } from '@conexus/hub-api'
-import { COOKIE_PREFIX, PASSWORD_LENGTH, SESSION_COOKIE } from '@conexus/hub-api'
+import type { FailureCode } from '@conexus/hub-api'
+import { COOKIE_PREFIX, Email, PASSWORD_LENGTH, PersonId, SESSION_COOKIE } from '@conexus/hub-api'
 import { betterAuth } from 'better-auth'
-import { createAuthEndpoint, createAuthMiddleware } from 'better-auth/api'
+import { APIError, createAuthEndpoint, createAuthMiddleware } from 'better-auth/api'
 import { admin, organization } from 'better-auth/plugins'
+import { haveIBeenPwned } from 'better-auth/plugins/haveibeenpwned'
 import { getOrgAdapter } from 'better-auth/plugins/organization'
-import { eq } from 'drizzle-orm'
+import { and, eq, gt } from 'drizzle-orm'
 import { z } from 'zod'
 import { CLIENT_ADDRESS_HEADER } from '../../platform/access.ts'
 import type { Config } from '../../platform/config.ts'
 import type { CommandTx, Database, Scope } from '../../platform/database.ts'
 import { databaseFailure } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
-import { Failure } from '../../platform/failure.ts'
+import { Failure, logFailure } from '../../platform/failure.ts'
 import { statusOf } from '../../platform/http.ts'
+import type { SendMail } from '../../platform/mail.ts'
+import { PASSWORD_LINK_SECONDS, recoveryMail, SET_PASSWORD_PAGE } from './messages.ts'
 import { ORGANIZATION, organizationWith } from './organization.ts'
 import { relations } from './relations.ts'
 import type { RoleSet } from './roles.ts'
@@ -32,12 +35,11 @@ import {
   verification,
 } from './tables.ts'
 
-export const SIGN_IN_PATH = '/sign-in/email'
-export const RESET_PASSWORD_PATH = '/reset-password'
+const SIGN_IN_PATH = '/sign-in/email'
+const REQUEST_RESET_PATH = '/request-password-reset'
 const BASE_PATH = '/api/auth'
 export const INVITATION_PASSWORD_PATH = '/invitation-password-attempt'
 export const INVITATION_DECLINATION_PATH = '/invitation-declination-attempt'
-export const PASSWORD_RECOVERY_PATH = '/password-recovery-attempt'
 const INVITATION_ATTEMPTS = {
   id: 'invitation-attempts',
   endpoints: {
@@ -48,18 +50,6 @@ const INVITATION_ATTEMPTS = {
     ),
     invitationDeclinationAttempt: createAuthEndpoint(
       INVITATION_DECLINATION_PATH,
-      { method: 'POST' },
-      async () => new Response(null, { status: 204 }),
-    ),
-  },
-}
-// A counting path: the recovery goes through `auth.api`, which skips the router's limit, so
-// the route counts its attempts here, as the invitation's do.
-const RECOVERY_ATTEMPTS = {
-  id: 'password-recovery-attempts',
-  endpoints: {
-    passwordRecoveryAttempt: createAuthEndpoint(
-      PASSWORD_RECOVERY_PATH,
       { method: 'POST' },
       async () => new Response(null, { status: 204 }),
     ),
@@ -143,8 +133,7 @@ export const CLOSED_PATHS = [
 const LIFETIMES = { idleSeconds: 1800, renewAfterSeconds: 60, totalSeconds: 8 * 60 * 60 }
 const SIGN_IN_ATTEMPTS = { window: 60, max: 10 }
 const RECOVERY_REQUESTS = { window: 60, max: 3 }
-// Every password link lives an hour, the first person's and a recovery's (step 6, P2).
-export const PASSWORD_LINK_SECONDS = 3600
+const LINK_PACE_MS = 60_000
 
 /** When an invitation renewed now ends, from the plugin's own option, as `getDate` computes it. */
 export function invitationExpiry(): Date {
@@ -158,7 +147,7 @@ export function withRequestLog<T>(log: FailureLog, work: () => Promise<T>): Prom
   return requestLog.run(log, work)
 }
 
-// The one-use link goes back to the command that asked for it, never to an e-mail or a log (S35).
+// The one-use link goes back to the command that asked for it, never to an e-mail or a log (S36).
 const linkDelivery = new AsyncLocalStorage<(token: string) => void>()
 
 /** Runs `work`, which asks the library for a reset link, and returns the token it delivered. */
@@ -172,27 +161,128 @@ export async function linkTokenOf(work: () => Promise<unknown>): Promise<string>
   return token
 }
 
-async function deliverLink({ token }: { token: string }): Promise<void> {
-  const deliver = linkDelivery.getStore()
-  if (deliver === undefined) throw new Error('a password link was asked outside linkTokenOf')
-  deliver(token)
+/**
+ * The library hands every reset link here: to the command that asked for it through `linkTokenOf`,
+ * else to the person by e-mail, after the answer (the library does not wait for it).
+ */
+function sendResetPasswordBy(
+  deps: { config: Config; log: FailureLog; sendMail: SendMail },
+  asking: Asking,
+) {
+  return async ({
+    user,
+    token,
+  }: {
+    user: { id: string; name: string; email: string }
+    token: string
+  }) => {
+    asking.delete(user.id)
+    const deliver = linkDelivery.getStore()
+    if (deliver !== undefined) return deliver(token)
+    const link = `${deps.config.publicOrigin}${SET_PASSWORD_PAGE}#token=${token}&kind=recovery`
+    try {
+      await deps.sendMail(
+        await recoveryMail({ to: Email.parse(user.email), name: user.name, link }),
+      )
+    } catch (error) {
+      if (error instanceof Failure) logFailure(deps.log, error)
+      else throw error
+    }
+  }
+}
+
+/**
+ * The people whose reset request is being served, with when it began: a second request meanwhile is
+ * inside the minute of the first, and the Hub runs one process (architecture §7), so this closes the
+ * gap between the pace check and the library writing its link. A request that fails before its
+ * link goes stale after `ASKING_SECONDS`.
+ */
+type Asking = Map<string, number>
+const ASKING_MS = 10_000
+
+const RESET_REQUESTED = {
+  status: true,
+  message: 'If this email exists in our system, check your email for the reset link',
+}
+
+// The library stamps a link with the application's clock, so the pace reads it with that clock.
+async function givenWithinPace(tx: CommandTx, personId: PersonId): Promise<boolean> {
+  const [recent] = await tx
+    .select({ id: verification.id })
+    .from(verification)
+    .where(
+      and(
+        eq(verification.value, personId),
+        gt(verification.createdAt, new Date(Date.now() - LINK_PACE_MS)),
+      ),
+    )
+    .limit(1)
+  return recent !== undefined
+}
+
+/**
+ * Sign-out: the session row goes before the library expires the cookie, and a failed delete fails
+ * the request with the cookie kept (S13); the library's own sign-out swallows it. A reset request:
+ * one link at a time, one a minute per person (C64), so a request inside the minute, or for someone
+ * with no password, gets the library's own answer and no link, and a new link ends the earlier
+ * ones.
+ */
+function beforeHook(database: Database, asking: Asking) {
+  return createAuthMiddleware(async (ctx) => {
+    if (ctx.path === '/sign-out') {
+      const name = ctx.context.authCookies.sessionToken.name
+      const token = await ctx.getSignedCookie(name, ctx.context.secret)
+      if (token) await ctx.context.internalAdapter.deleteSession(token)
+      return
+    }
+    if (ctx.path !== REQUEST_RESET_PATH || ctx.request === undefined) return
+    const { email } = z.object({ email: z.string() }).parse(ctx.body)
+    const found = await ctx.context.internalAdapter.findUserByEmail(email)
+    if (found === null) return
+    const personId = PersonId.parse(found.user.id)
+    const credential = await ctx.context.internalAdapter.findCredentialAccount(personId)
+    if (!credential?.password) return ctx.json(RESET_REQUESTED)
+    const began = asking.get(personId)
+    if (began !== undefined && Date.now() - began < ASKING_MS) return ctx.json(RESET_REQUESTED)
+    asking.set(personId, Date.now())
+    const given = await database.libraryInstallation(relations, async (tx) => {
+      if (await givenWithinPace(tx, personId)) return true
+      await forgetLinks(tx, personId)
+      return false
+    })
+    if (given) {
+      asking.delete(personId)
+      return ctx.json(RESET_REQUESTED)
+    }
+  })
 }
 
 // The session's token is the bearer `MastraAuthBetterAuth` accepts, so no HTTP body carries it: a hook
 // that runs only for a request (`auth.api` called by the Hub has none) takes it out of the two answers
-// that hold it. `auth.api.getSession` and `signInEmail` keep it for the server.
-const withoutToken = createAuthMiddleware(async (ctx) => {
-  if (ctx.request === undefined) return
-  const returned = ctx.context.returned
-  if (ctx.path === '/sign-in/email' && returned instanceof Object && 'token' in returned) {
-    const { token: _token, ...rest } = returned
-    return ctx.json(rest)
-  }
-  if (ctx.path === '/get-session' && returned instanceof Object && 'session' in returned) {
-    const { token: _token, ...session } = Object(returned.session)
-    return ctx.json({ ...returned, session })
-  }
-})
+// that hold it. `auth.api.getSession` and `signInEmail` keep it for the server. The same hook writes
+// the line that says a session began or ended, or a sign-in was refused, or a password was set.
+function afterHook(log: () => FailureLog) {
+  return createAuthMiddleware(async (ctx) => {
+    if (ctx.request === undefined) return
+    const returned = ctx.context.returned
+    if (returned instanceof APIError) {
+      if (ctx.path === SIGN_IN_PATH && returned.statusCode === 401)
+        log().info({}, 'SIGN_IN_REFUSED')
+      return
+    }
+    if (ctx.path === SIGN_IN_PATH && returned instanceof Object && 'token' in returned) {
+      const { token: _token, ...rest } = returned
+      log().info({ personId: String(Object(Reflect.get(rest, 'user')).id) }, 'SESSION_CREATED')
+      return ctx.json(rest)
+    }
+    if (ctx.path === '/get-session' && returned instanceof Object && 'session' in returned) {
+      const { token: _token, ...session } = Object(returned.session)
+      return ctx.json({ ...returned, session })
+    }
+    if (ctx.path === '/sign-out') log().info({}, 'SESSION_ENDED')
+    if (ctx.path === '/reset-password') log().info({}, 'PASSWORD_SET')
+  })
+}
 
 /** The Hub's code for each library refusal a call expects, by the library's code or by status. */
 type Refusals = Partial<Record<string, FailureCode>>
@@ -376,7 +466,9 @@ export function createAuth(deps: {
   config: Config
   log: FailureLog
   roles: RoleSet
+  sendMail: SendMail
 }) {
+  const asking: Asking = new Map()
   return betterAuth({
     appName: 'Conexus',
     basePath: BASE_PATH,
@@ -390,7 +482,7 @@ export function createAuth(deps: {
       maxPasswordLength: PASSWORD_LENGTH.max,
       resetPasswordTokenExpiresIn: PASSWORD_LINK_SECONDS,
       revokeSessionsOnPasswordReset: true,
-      sendResetPassword: deliverLink,
+      sendResetPassword: sendResetPasswordBy(deps, asking),
     },
     session: {
       expiresIn: LIFETIMES.idleSeconds,
@@ -398,7 +490,10 @@ export function createAuth(deps: {
       cookieCache: { enabled: false },
     },
     databaseHooks: { session: { update: { before: capAtTotalLifetime } } },
-    hooks: { after: withoutToken },
+    hooks: {
+      before: beforeHook(deps.database, asking),
+      after: afterHook(() => requestLog.getStore() ?? deps.log),
+    },
     disabledPaths: CLOSED_PATHS,
     verification: { storeIdentifier: 'hashed' },
     rateLimit: {
@@ -408,7 +503,7 @@ export function createAuth(deps: {
         [SIGN_IN_PATH]: SIGN_IN_ATTEMPTS,
         [INVITATION_PASSWORD_PATH]: SIGN_IN_ATTEMPTS,
         [INVITATION_DECLINATION_PATH]: SIGN_IN_ATTEMPTS,
-        [PASSWORD_RECOVERY_PATH]: RECOVERY_REQUESTS,
+        [REQUEST_RESET_PATH]: RECOVERY_REQUESTS,
       },
     },
     advanced: {
@@ -420,6 +515,8 @@ export function createAuth(deps: {
         dont_remember: hostCookie('dont_remember'),
       },
       ipAddress: { ipAddressHeaders: [CLIENT_ADDRESS_HEADER] },
+      // The reset e-mail goes out after the answer, so the answer is the same in time whether or not it is sent (T3A).
+      backgroundTasks: { handler: (promise) => void promise },
     },
     // The router would print an error it cannot answer, row values and all, to stderr (the
     // `# SERVER_ERROR` line of better-call's dist/router.mjs); thrown, it reaches inLibrary and
@@ -427,9 +524,9 @@ export function createAuth(deps: {
     onAPIError: { throw: true },
     plugins: [
       INVITATION_ATTEMPTS,
-      RECOVERY_ATTEMPTS,
       organization(organizationWith(deps.roles)),
       admin(),
+      haveIBeenPwned(),
     ],
     telemetry: { enabled: false },
     logger: {

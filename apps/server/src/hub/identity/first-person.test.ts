@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { promisify } from 'node:util'
 import { Email } from '@conexus/hub-api'
 import { createHub, subjectsOf } from '../../main.ts'
@@ -17,7 +18,7 @@ import {
   testConfig,
   WRITE_HEADERS,
 } from '../../platform/test-database.ts'
-import { testMail } from '../../platform/test-mail.ts'
+import { mailServer, testMail } from '../../platform/test-mail.ts'
 import { createStatus } from '../status/public.ts'
 import { createIdentity } from './public.ts'
 import { TEST_KIT } from './test-hub.ts'
@@ -83,18 +84,19 @@ function setPassword(
   body: unknown,
   headers: Record<string, string> = WRITE_HEADERS,
 ) {
+  const { token, password } = Object(body)
   return app.inject({
-    method: 'PUT',
-    url: '/api/passwords',
+    method: 'POST',
+    url: '/api/auth/reset-password',
     headers,
-    payload: JSON.stringify(body),
+    payload: JSON.stringify({ token, newPassword: password }),
   })
 }
 
 function signIn(app: Awaited<ReturnType<typeof hubOn>>, password: string) {
   return app.inject({
-    method: 'PUT',
-    url: '/api/sessions/current',
+    method: 'POST',
+    url: '/api/auth/sign-in/email',
     headers: WRITE_HEADERS,
     payload: JSON.stringify({ email: ANA.email, password }),
   })
@@ -103,6 +105,8 @@ function signIn(app: Awaited<ReturnType<typeof hubOn>>, password: string) {
 function codeOf(response: { json(): unknown }): unknown {
   return Object(response.json()).code
 }
+
+const INVALID_TOKEN = 'INVALID_TOKEN'
 
 test('sem pessoa: cria a pessoa sem senha, administradora da instalação, e grava o link no resumo; nenhuma linha de registro traz o token', async (t) => {
   const test = await createTestDatabase(t)
@@ -132,9 +136,9 @@ test('com a pessoa ainda sem senha, dá um link novo e o antigo deixa de valer',
   const app = await hubOn(t, test)
   assert.equal(
     codeOf(await setPassword(app, { token: old, password: 'senha-nova-1' })),
-    'PASSWORD_LINK_INVALID',
+    INVALID_TOKEN,
   )
-  assert.equal((await setPassword(app, { token: fresh, password: 'senha-nova-1' })).statusCode, 204)
+  assert.equal((await setPassword(app, { token: fresh, password: 'senha-nova-1' })).statusCode, 200)
 })
 
 test('com outro e-mail, ou com a pessoa já com senha: sai com 1, FIRST_PERSON_EXISTS e a frase no resumo', async (t) => {
@@ -142,7 +146,7 @@ test('com outro e-mail, ou com a pessoa já com senha: sai com 1, FIRST_PERSON_E
   const app = await hubOn(t, test)
   const token = tokenOf((await firstPerson(t, test, ANA)).summary)
   const other = await firstPerson(t, test, { name: 'Bruno Reis', email: 'bruno@example.test' })
-  assert.equal((await setPassword(app, { token, password: 'senha-nova-1' })).statusCode, 204)
+  assert.equal((await setPassword(app, { token, password: 'senha-nova-1' })).statusCode, 200)
   const same = await firstPerson(t, test, ANA)
   for (const refused of [other, same]) {
     assert.equal(refused.code, 1)
@@ -154,13 +158,13 @@ test('com outro e-mail, ou com a pessoa já com senha: sai com 1, FIRST_PERSON_E
   ])
 })
 
-test('senha pelo link: 204 e a pessoa entra; nenhuma coluna guarda o token; o mesmo token ou o valor guardado no banco, 422', async (t) => {
+test('senha pelo link: 200 e a pessoa entra; nenhuma coluna guarda o token; o mesmo token ou o valor guardado no banco, 400 INVALID_TOKEN', async (t) => {
   const test = await createTestDatabase(t)
   const app = await hubOn(t, test)
   const token = tokenOf((await firstPerson(t, test, ANA)).summary)
   const short = await setPassword(app, { token, password: 'curta' })
   assert.equal(short.statusCode, 400)
-  assert.equal(codeOf(short), 'REQUEST_MALFORMED')
+  assert.equal(codeOf(short), 'PASSWORD_TOO_SHORT')
   const stored = await test.asOwner('select identifier, value from auth.verification')
   // A copy of the database alone opens nothing: the token is stored only as its hash (S16).
   assert.deepEqual(
@@ -171,36 +175,27 @@ test('senha pelo link: 204 e a pessoa entra; nenhuma coluna guarda o token; o me
     for (const guess of [String(row.identifier), String(row.value)]) {
       assert.equal(
         codeOf(await setPassword(app, { token: guess, password: 'senha-nova-1' })),
-        'PASSWORD_LINK_INVALID',
+        INVALID_TOKEN,
       )
     }
   }
   const set = await setPassword(app, { token, password: 'senha-nova-1' })
-  assert.equal(set.statusCode, 204)
-  assert.equal(set.body, '')
+  assert.equal(set.statusCode, 200)
+  assert.deepEqual(set.json(), { status: true })
   assert.equal((await signIn(app, 'senha-nova-1')).statusCode, 200)
   const reused = await setPassword(app, { token, password: 'outra-senha-1' })
-  assert.equal(reused.statusCode, 422)
-  assert.deepEqual(
-    { ...Object(reused.json()), traceId: undefined },
-    {
-      type: 'urn:conexus:problem:PASSWORD_LINK_INVALID',
-      title: 'Este link já foi usado ou venceu.',
-      status: 422,
-      code: 'PASSWORD_LINK_INVALID',
-      traceId: undefined,
-    },
-  )
+  assert.equal(reused.statusCode, 400)
+  assert.deepEqual(reused.json(), { code: INVALID_TOKEN, message: 'Invalid token' })
 })
 
-test('senha pelo link: o link vencido, 422 PASSWORD_LINK_INVALID', async (t) => {
+test('senha pelo link: o link vencido, 400 INVALID_TOKEN', async (t) => {
   const test = await createTestDatabase(t)
   const app = await hubOn(t, test)
   const token = tokenOf((await firstPerson(t, test, ANA)).summary)
   await test.asOwner(`update auth.verification set expires_at = now() - interval '1 second'`)
   const late = await setPassword(app, { token, password: 'senha-nova-1' })
-  assert.equal(late.statusCode, 422)
-  assert.equal(codeOf(late), 'PASSWORD_LINK_INVALID')
+  assert.equal(late.statusCode, 400)
+  assert.equal(codeOf(late), INVALID_TOKEN)
 })
 
 const REFUSALS: [string, Record<string, string | null>, number, string][] = [
@@ -228,7 +223,7 @@ const REFUSALS: [string, Record<string, string | null>, number, string][] = [
   ['endereço: sem cf-connecting-ip', { 'cf-connecting-ip': null }, 400, 'REQUEST_MALFORMED'],
 ]
 for (const [name, change, status, code] of REFUSALS) {
-  test(`${name}: PUT /api/passwords, ${status} ${code}, e o link continua valendo`, async (t) => {
+  test(`${name}: POST /api/auth/reset-password, ${status} ${code}, e o link continua valendo`, async (t) => {
     const test = await createTestDatabase(t)
     const app = await hubOn(t, test)
     const token = tokenOf((await firstPerson(t, test, ANA)).summary)
@@ -239,31 +234,21 @@ for (const [name, change, status, code] of REFUSALS) {
     const refused = await setPassword(app, { token, password: 'senha-nova-1' }, headers)
     assert.equal(refused.statusCode, status)
     assert.equal(codeOf(refused), code)
-    assert.equal((await setPassword(app, { token, password: 'senha-nova-1' })).statusCode, 204)
+    assert.equal((await setPassword(app, { token, password: 'senha-nova-1' })).statusCode, 200)
   })
 }
 
-test('mídia: JSON inválido 400 e corpo acima de 4 KiB 413 em PUT /api/passwords', async (t) => {
+test('mídia: JSON inválido, 400 REQUEST_MALFORMED em POST /api/auth/reset-password', async (t) => {
   const test = await createTestDatabase(t)
   const app = await hubOn(t, test)
-  const cases: [string, number, string][] = [
-    ['{"token":', 400, 'REQUEST_MALFORMED'],
-    [
-      JSON.stringify({ token: 'x'.repeat(4200), password: 'senha-nova-1' }),
-      413,
-      'REQUEST_TOO_LARGE',
-    ],
-  ]
-  for (const [payload, status, code] of cases) {
-    const response = await app.inject({
-      method: 'PUT',
-      url: '/api/passwords',
-      headers: WRITE_HEADERS,
-      payload,
-    })
-    assert.equal(response.statusCode, status)
-    assert.equal(codeOf(response), code)
-  }
+  const response = await app.inject({
+    method: 'POST',
+    url: '/api/auth/reset-password',
+    headers: WRITE_HEADERS,
+    payload: '{"token":',
+  })
+  assert.equal(response.statusCode, 400)
+  assert.equal(codeOf(response), 'REQUEST_MALFORMED')
 })
 
 function identityOn(test: TestDatabase) {
@@ -305,7 +290,24 @@ test('ao mesmo tempo, a mesma pessoa duas vezes: uma pessoa e um só link que va
     const token = link.split('#token=')[1]
     answers.push((await setPassword(app, { token, password: 'senha-nova-1' })).statusCode)
   }
-  assert.deepEqual(answers.sort(), [204, 422])
+  assert.deepEqual(answers.sort(), [200, 400])
+})
+
+test('o link volta ao comando e nunca vai por e-mail: nenhuma mensagem sai e o resumo é a única saída', async (t) => {
+  const test = await createTestDatabase(t)
+  const mail = await mailServer(t)
+  const config = testConfig(test.runtimeUrl, mail.url)
+  const identity = createIdentity({
+    kit: TEST_KIT,
+    database: test.database,
+    config,
+    log: silent,
+    sendMail: testMail(config),
+  })
+  const { link } = await identity.firstPerson({ name: ANA.name, email: Email.parse(ANA.email) })
+  assert.match(link, /^https:\/\/hub\.example\.test\/set-password#token=[A-Za-z0-9]+$/)
+  await sleep(300)
+  assert.deepEqual(mail.sent, [])
 })
 
 test('sem poder gravar o link, a pessoa também não fica: uma só unidade de trabalho', async (t) => {

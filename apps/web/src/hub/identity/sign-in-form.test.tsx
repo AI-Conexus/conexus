@@ -5,7 +5,7 @@ import { HttpResponse, http } from 'msw'
 import { afterEach, expect, test, vi } from 'vitest'
 import { Conexus, createConexus } from '../../main.tsx'
 import { ANA, COMPANY } from '../../platform/fixtures.ts'
-import { companyRead, homeHub, hubServer, refusal } from '../../platform/test-hub.tsx'
+import { authRefusal, companyRead, homeHub, hubServer } from '../../platform/test-hub.tsx'
 
 const server = hubServer()
 
@@ -29,7 +29,7 @@ async function fill(email: string, password: string) {
 test('campos vazios: os erros em português, sob cada campo, e nenhum pedido ao Hub', async () => {
   let sent = 0
   server.use(
-    http.put('*/api/sessions/current', () => {
+    http.post('*/api/auth/sign-in/email', () => {
       sent++
       return HttpResponse.json({})
     }),
@@ -45,8 +45,10 @@ test('campos vazios: os erros em português, sob cada campo, e nenhum pedido ao 
   expect(sent).toBe(0)
 })
 
-test('401: a recusa fica no formulário, sem dizer qual campo errou', async () => {
-  server.use(http.put('*/api/sessions/current', () => refusal('SIGN_IN_REFUSED')))
+test('401 INVALID_EMAIL_OR_PASSWORD: a recusa fica no formulário, sem dizer qual campo errou', async () => {
+  server.use(
+    http.post('*/api/auth/sign-in/email', () => authRefusal('INVALID_EMAIL_OR_PASSWORD', 401)),
+  )
   const form = await fill('ana@example.test', 'senha-errada')
   expect((await screen.findByRole('alert')).textContent).toBe(
     'E-mail ou senha não conferem. Confira o e-mail e a senha.',
@@ -55,20 +57,20 @@ test('401: a recusa fica no formulário, sem dizer qual campo errou', async () =
   expect(form.password.getAttribute('aria-invalid')).toBeNull()
 })
 
-test('429: a frase das tentativas, com a espera', async () => {
-  server.use(http.put('*/api/sessions/current', () => refusal('SIGN_IN_ATTEMPTS_EXCEEDED')))
+test('429 da biblioteca, sem código: a frase das tentativas, com a espera', async () => {
+  server.use(http.post('*/api/auth/sign-in/email', () => authRefusal(undefined, 429)))
   await fill('ana@example.test', 'senha-certa-1')
   expect((await screen.findByRole('alert')).textContent).toBe(
-    'Muitas tentativas de entrada deste endereço. Espere um minuto e tente de novo.',
+    'Muitas tentativas deste computador ou rede. Espere um minuto e tente de novo.',
   )
 })
 
 test('enquanto envia, o botão fica desabilitado com "Entrando…"', async () => {
   const answer = Promise.withResolvers<void>()
   server.use(
-    http.put('*/api/sessions/current', async () => {
+    http.post('*/api/auth/sign-in/email', async () => {
       await answer.promise
-      return refusal('SIGN_IN_REFUSED')
+      return authRefusal('INVALID_EMAIL_OR_PASSWORD', 401)
     }),
   )
   await fill('ana@example.test', 'senha-certa-1')

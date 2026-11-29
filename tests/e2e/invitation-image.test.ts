@@ -125,7 +125,7 @@ test('final image executes the mail bundle through HTTP without a runtime mail t
       select $1, id, 'credential', id, $2, now() from auth.user where email = 'ana@example.test'`,
     [randomUUID(), await hashPassword(PASSWORD)],
   )
-  const login = await client.put('/api/sessions/current', {
+  const login = await client.post('/api/auth/sign-in/email', {
     data: { email: 'ana@example.test', password: PASSWORD },
   })
   assert.equal(login.status(), 200)

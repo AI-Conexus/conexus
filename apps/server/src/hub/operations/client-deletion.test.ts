@@ -222,8 +222,8 @@ test('log: CLIENT_DELETED leva o trace e os ids, nunca o nome, o CNPJ ou o e-mai
   const base = `http://127.0.0.1:${port}`
   const json = { origin: TEST_ORIGIN, 'content-type': 'application/json' }
   try {
-    const signedIn = await fetch(`${base}/api/sessions/current`, {
-      method: 'PUT',
+    const signedIn = await fetch(`${base}/api/auth/sign-in/email`, {
+      method: 'POST',
       headers: { ...json, 'cf-connecting-ip': '203.0.113.9' },
       body: JSON.stringify({ email: ANA.email, password: PASSWORD }),
     })

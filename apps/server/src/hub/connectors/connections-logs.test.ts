@@ -21,8 +21,8 @@ test('o log do Testar leva o status e o código do fornecedor, nunca o corpo', a
   const connections = `${origin}/api/companies/${companyId}/connections`
   const json = { origin: TEST_ORIGIN, 'content-type': 'application/json' }
   try {
-    const signedIn = await fetch(`${origin}/api/sessions/current`, {
-      method: 'PUT',
+    const signedIn = await fetch(`${origin}/api/auth/sign-in/email`, {
+      method: 'POST',
       headers: { ...json, 'cf-connecting-ip': '203.0.113.9' },
       body: JSON.stringify({ email: ANA_OWNER.email, password: PASSWORD }),
     })

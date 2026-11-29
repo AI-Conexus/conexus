@@ -5,7 +5,6 @@ import {
   getCompany,
   getInvitation,
   getProject,
-  getSession,
   getStatus,
   listClients,
   listCompanies,
@@ -18,7 +17,7 @@ import {
   listProjects,
 } from '@conexus/hub-api'
 import type { Replies } from './layout-harness.ts'
-import { ok } from './layout-harness.ts'
+import { ok, sessionReply } from './layout-harness.ts'
 import { ANA, COMPANY } from './src/platform/fixtures.ts'
 import { mayOf } from './src/platform/test-may.ts'
 import { modelAccountsPage } from './sweep-model-accounts.ts'
@@ -39,10 +38,10 @@ const LIVE_INVITATION = {
   state: 'PENDING',
 } as const
 export const SIGNED_OUT: Replies = {
-  'GET /api/sessions/current': ok(getSession, { state: 'SIGNED_OUT' }),
+  'GET /api/auth/get-session': sessionReply(undefined),
 }
 export const SIGNED_IN: Replies = {
-  'GET /api/sessions/current': ok(getSession, { state: 'SIGNED_IN', person: ANA }),
+  'GET /api/auth/get-session': sessionReply(ANA),
   'GET /api/status': ok(getStatus, {
     version: 'v0.3.0',
     lastStart: { state: 'NONE' },

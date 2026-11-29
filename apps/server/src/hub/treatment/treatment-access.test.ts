@@ -97,7 +97,7 @@ test('permissão: o registro do 404 diz FORBIDDEN em cada rota', async (t) => {
         signal: AbortSignal.timeout(10_000),
       })
     }
-    const signedIn = await send('PUT', '/api/sessions/current', '', {
+    const signedIn = await send('POST', '/api/auth/sign-in/email', '', {
       email: CARLA.email,
       password: PASSWORD,
     })

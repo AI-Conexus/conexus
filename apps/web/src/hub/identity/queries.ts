@@ -9,15 +9,13 @@ import {
   createInvitation,
   createInvitationPassword,
   createRole,
-  createSession,
+  Person,
   declineAppInvitation,
   declineInvitation,
   deleteRole,
-  deleteSession,
   getAppInvitation,
   getCompany,
   getInvitation,
-  getSession,
   listCompanies,
   listCompanyAppAccess,
   listInvitations,
@@ -26,24 +24,56 @@ import {
   listRoles,
   removeMember,
   renewInvitation,
-  requestPasswordRecovery,
   revokeAllAppAccess,
   setCompanyNickname,
   setMemberProfile,
-  setPassword,
   updateRole,
 } from '@conexus/hub-api'
-import type { QueryClient } from '@tanstack/react-query'
-import { hubMutation, hubQuery, hubQueryPrefix } from '../../platform/hub.ts'
+import type { QueryClient, QueryFunctionContext } from '@tanstack/react-query'
+import { authClient } from '../../lib/auth-client.ts'
+import { authData, hubMutation, hubQuery, hubQueryPrefix } from '../../platform/hub.ts'
 
 // A session write replaces the cache itself (web W28), so it keeps the cache the others refresh.
 const KEEP_CACHE = { keepCache: true } as const
 
-export const sessionQuery = hubQuery(getSession)
-export const signIn = { ...hubMutation(createSession), meta: KEEP_CACHE }
-export const signOut = { ...hubMutation(deleteSession), meta: KEEP_CACHE }
-export const choosePassword = hubMutation(setPassword)
-export const requestRecovery = hubMutation(requestPasswordRecovery)
+/** Who is in, as the library's own session read says it: nobody is an answer, not a failure. */
+export type SessionState = { state: 'SIGNED_IN'; person: Person } | { state: 'SIGNED_OUT' }
+
+export const sessionQuery = {
+  queryKey: ['session'] as const,
+  queryFn: async ({ signal }: QueryFunctionContext): Promise<SessionState> => {
+    const data = await authData(authClient.getSession({ fetchOptions: { signal } }))
+    return data === null
+      ? { state: 'SIGNED_OUT' }
+      : { state: 'SIGNED_IN', person: Person.parse(data.user) }
+  },
+}
+export const signIn = {
+  mutationKey: ['signIn'],
+  mutationFn: async (values: { email: string; password: string }) => {
+    await authData(authClient.signIn.email(values))
+  },
+  meta: KEEP_CACHE,
+}
+export const signOut = {
+  mutationKey: ['signOut'],
+  mutationFn: async () => {
+    await authData(authClient.signOut())
+  },
+  meta: KEEP_CACHE,
+}
+export const choosePassword = {
+  mutationKey: ['choosePassword'],
+  mutationFn: async (values: { token: string; newPassword: string }) => {
+    await authData(authClient.resetPassword(values))
+  },
+}
+export const requestRecovery = {
+  mutationKey: ['requestRecovery'],
+  mutationFn: async (values: { email: string }) => {
+    await authData(authClient.requestPasswordReset(values))
+  },
+}
 
 export function companiesQuery(page: string | undefined) {
   return hubQuery(listCompanies, { query: { page } })

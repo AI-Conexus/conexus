@@ -1,12 +1,22 @@
-import type { Company, PendingInvitation } from '@conexus/hub-api'
+import type { Company, FailureCode, PendingInvitation } from '@conexus/hub-api'
 import { ROLE_LABELS } from '@conexus/hub-api'
+import { CLIENT_ADDRESS_HEADER } from '../../platform/access.ts'
 import type { Config } from '../../platform/config.ts'
 import type { Database } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import type { SendMail } from '../../platform/mail.ts'
 import type { MemberProof, OperatorProof } from './admission.ts'
 import { admitAppUser, admitOperator, allows } from './admission.ts'
-import { createAuth, libraryCommandOn } from './auth.ts'
+import type { Auth } from './auth.ts'
+import {
+  createAuth,
+  INVITATION_DECLINATION_PATH,
+  INVITATION_PASSWORD_PATH,
+  inLibrary,
+  libraryCommandOn,
+  refusedReply,
+  withRequestLog,
+} from './auth.ts'
 import {
   companyNameOf,
   deleteCompanyOn,
@@ -26,14 +36,11 @@ import { memberProfileOf } from './member-profile.ts'
 import type { PersonConversationRelease } from './memberships.ts'
 import { companyMembersOf, holdMember, membersAllowed, peopleNamed } from './memberships.ts'
 import { companyNicknameOf } from './nickname.ts'
-import { checkPassword } from './password-check.ts'
-import { createPasswordRecovery } from './password-recovery.ts'
 import { createPersonWithPasswordOn } from './person-with-password.ts'
 import { companyRoleRows, roleMembers } from './role-rows.ts'
 import type { RoleKit } from './roles.ts'
 import { rolesFor } from './roles.ts'
 import { registerAuthRoute } from './auth-route.ts'
-import { invitationAttemptCounter, registerIdentityRoutes } from './routes.ts'
 import type { ProjectApps } from './project-apps.ts'
 import {
   addressOf,
@@ -62,6 +69,38 @@ export { policy } from './policies.ts'
 export type { RoleKit } from './roles.ts'
 export { ADMINISTRATOR, memberNameColumn, personNameColumn } from './tables.ts'
 export type { MemberProof, OperatorProof }
+const FORWARDED = ['origin', CLIENT_ADDRESS_HEADER, 'user-agent', 'cookie']
+
+/** Counts one attempt on `path` against the caller's address; the limit answers `exceeded`. */
+export async function countAttempt(
+  deps: { auth: Auth; config: Config },
+  input: { headers: Headers; log: FailureLog; path: string; exceeded: FailureCode },
+): Promise<void> {
+  const sent = new Headers({ 'content-type': 'application/json' })
+  for (const name of FORWARDED) {
+    const value = input.headers.get(name)
+    if (value !== null) sent.set(name, value)
+  }
+  const request = new Request(`${deps.config.publicOrigin}/api/auth${input.path}`, {
+    method: 'POST',
+    headers: sent,
+    body: '{}',
+  })
+  const reply = await withRequestLog(input.log, () => inLibrary(() => deps.auth.handler(request)))
+  if (!reply.ok) throw await refusedReply(reply, { 429: input.exceeded })
+}
+
+/** The port an invitation's password and declination count through: past the limit, 429 (S29). */
+function invitationAttemptCounter(deps: { auth: Auth; config: Config }) {
+  return (input: { headers: Headers; log: FailureLog; step: 'PASSWORD' | 'DECLINATION' }) =>
+    countAttempt(deps, {
+      headers: input.headers,
+      log: input.log,
+      path: input.step === 'PASSWORD' ? INVITATION_PASSWORD_PATH : INVITATION_DECLINATION_PATH,
+      exceeded: 'SIGN_IN_ATTEMPTS_EXCEEDED',
+    })
+}
+
 export type Identity = ReturnType<typeof createIdentity>
 export type IdentityPorts = Identity['ports']
 
@@ -100,12 +139,6 @@ export function createIdentity(deps: {
   const auth = createAuth({ ...deps, roles })
   const libraryCommand = libraryCommandOn(auth, deps.database)
   const readSession = createSessionReader({ auth })
-  const recovery = createPasswordRecovery({
-    auth,
-    database,
-    publicOrigin: config.publicOrigin,
-    sendMail,
-  })
   return Object.freeze({
     auth,
     readSession,
@@ -149,18 +182,16 @@ export function createIdentity(deps: {
       createPersonWithPassword: createPersonWithPasswordOn(auth),
       mailInvitation: (input: Parameters<typeof mailInvitation>[1]) => mailInvitation(deps, input),
       countInvitationAttempt: invitationAttemptCounter({ auth, config }),
-      checkPassword,
       companyOf: companyById,
       holdSession,
     }),
     // The Builder's release and the Projetos' apps come with the routes: identity exists before
     // either (code C4).
     routes: (
-      app: Parameters<typeof registerIdentityRoutes>[0],
+      app: Parameters<typeof registerAuthRoute>[0],
       later: { releaseConversations: PersonConversationRelease; apps: ProjectApps },
     ) => {
       registerAuthRoute(app, { auth, config: deps.config })
-      registerIdentityRoutes(app, { auth, config: deps.config, readSession, recovery })
       registerCompanyRoutes(app, { ...deps, ...later, auth, libraryCommand, roles })
     },
   })

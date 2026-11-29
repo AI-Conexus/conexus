@@ -102,7 +102,13 @@ async function scenario(t: TestContext) {
 
   async function signedIn(email: string, ip: string) {
     const jar = new Jar()
-    const reply = await hub('PUT', '/api/sessions/current', jar, { email, password: PASSWORD }, ip)
+    const reply = await hub(
+      'POST',
+      '/api/auth/sign-in/email',
+      jar,
+      { email, password: PASSWORD },
+      ip,
+    )
     assert.equal(reply.status, 200)
     return jar
   }

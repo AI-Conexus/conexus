@@ -280,7 +280,6 @@ export const createInvitationPassword = defineOperation({
     'INVITATION_STALE',
     'INVITATION_CLOSED',
     'PASSWORD_COMPROMISED',
-    'PASSWORD_CHECK_UNAVAILABLE',
     'SIGN_IN_ATTEMPTS_EXCEEDED',
     'DATABASE_UNAVAILABLE',
   ],

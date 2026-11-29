@@ -1,4 +1,4 @@
-import type { SessionState } from '@conexus/hub-api'
+import type { SessionState } from '../hub/identity/queries.ts'
 import { getRouteApi } from '@tanstack/react-router'
 
 type InitialAction = { to: '/login'; label: 'Entrar' } | { to: '/'; label: 'Voltar ao início' }

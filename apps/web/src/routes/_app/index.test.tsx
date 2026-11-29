@@ -275,7 +275,7 @@ test('depois do foco no título, uma nova renderização não o puxa de volta', 
 })
 
 test('o Hub sem banco ao ler a sessão: "Não foi possível abrir o Conexus" com a frase, sem "Tentar de novo"', async () => {
-  server.use(http.get('*/api/sessions/current', () => refusal('DATABASE_UNAVAILABLE')))
+  server.use(http.get('*/api/auth/get-session', () => refusal('DATABASE_UNAVAILABLE')))
   open()
   expect(
     await screen.findByRole('heading', { name: 'Não foi possível abrir o Conexus' }),
@@ -289,7 +289,7 @@ test('o Hub sem banco ao ler a sessão: "Não foi possível abrir o Conexus" com
 test('uma falha que o Hub manda tentar de novo mostra "Tentar de novo", que lê a sessão outra vez', async () => {
   let reads = 0
   server.use(
-    http.get('*/api/sessions/current', () => {
+    http.get('*/api/auth/get-session', () => {
       reads += 1
       return refusal('REQUEST_MALFORMED')
     }),

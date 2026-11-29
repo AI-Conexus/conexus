@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
-import { getSession } from '@conexus/hub-api'
 import type { Locator } from 'playwright-core'
 import { atRest } from './at-rest.ts'
 import type { Replies, Viewport } from './layout-harness.ts'
@@ -12,6 +11,7 @@ import {
   PHONE,
   presses,
   SMALL_PHONE,
+  sessionReply,
   ZOOMED_PHONE,
 } from './layout-harness.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
@@ -20,13 +20,13 @@ import { companies, OWNER, PROJECT_ID } from './sweep-replies.ts'
 
 const WIDE_PHONE = { width: 600, height: 900 }
 const SIGNED_OUT: Replies = {
-  'GET /api/sessions/current': ok(getSession, { state: 'SIGNED_OUT' }),
+  'GET /api/auth/get-session': sessionReply(undefined),
 }
 // One company Ana owns: "/" opens its Início, in the company's frame.
 const HOUSE = companies([{ name: 'Empresa Teste', role: 'owner' }], false)
 const COMPANY_ID = '0'.repeat(32)
 const PROJECT = `/companies/${COMPANY_ID}/projects/${PROJECT_ID}`
-const UNAVAILABLE: Replies = { 'GET /api/sessions/current': failure('DATABASE_UNAVAILABLE') }
+const UNAVAILABLE: Replies = { 'GET /api/auth/get-session': failure('DATABASE_UNAVAILABLE') }
 
 const harness = createHarness(import.meta.dirname)
 before(() => harness.start())
