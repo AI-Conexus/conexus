@@ -7,15 +7,14 @@ import { RequestContext } from '@mastra/core/request-context'
 import { createMockModel } from '@mastra/core/test-utils/llm-mock'
 import type { WorkspaceFilesystem } from '@mastra/core/workspace'
 import { LocalFilesystem, LocalSandbox } from '@mastra/core/workspace'
-import { conversationsOf } from './conversations-of.ts'
-import { createIdentity } from './hub/identity/public.ts'
-import { TEST_KIT } from './hub/identity/test-hub.ts'
-import { subjectsOf } from './main.ts'
-import { BUILDER_ID, HARNESS_APP_ID_KEY } from './mastra/index.ts'
-import { testAppPorts } from './platform/test-app-ports.ts'
-import type { TestDatabase } from './platform/test-database.ts'
-import { createTestDatabase, silent, testConfig } from './platform/test-database.ts'
-import { testMail } from './platform/test-mail.ts'
+import { createIdentity } from '../hub/identity/public.ts'
+import { TEST_KIT } from '../hub/identity/test-hub.ts'
+import { subjectsOf } from '../main.ts'
+import { testAppPorts } from '../platform/test-app-ports.ts'
+import type { TestDatabase } from '../platform/test-database.ts'
+import { createTestDatabase, silent, testConfig } from '../platform/test-database.ts'
+import { testMail } from '../platform/test-mail.ts'
+import { BUILDER_ID, HARNESS_APP_ID_KEY } from './index.ts'
 
 // The workspace reads skills at absolute paths; a local filesystem refuses them, as the Builder's own
 // tests do (`builder/testing/local-machines.ts`), so the double takes them relative to its root.
@@ -56,22 +55,16 @@ test('fechar o Hub pausa as máquinas que as conversas do Construtor abriram', a
     log: silent,
     sendMail: testMail(config),
   })
-  const { lakeRuns } = subjectsOf({
+  const stopped: string[] = []
+  const model = createMockModel({ mockText: 'ok', version: 'v2' })
+  Object.defineProperty(model, 'provider', { value: 'anthropic' })
+  const { conversations } = subjectsOf({
     mastraPool: shared.mastraPool,
     database: shared.database,
     config,
     identity,
     sendMail: testMail(config),
     ...testAppPorts(config),
-    log: silent,
-  })
-  const stopped: string[] = []
-  const model = createMockModel({ mockText: 'ok', version: 'v2' })
-  Object.defineProperty(model, 'provider', { value: 'anthropic' })
-  const { conversations } = conversationsOf({
-    mastraPool: shared.mastraPool,
-    automationClock: undefined,
-    lakeRuns: () => lakeRuns,
     log: silent,
     builder: {
       machine: ({ appId }) => {
