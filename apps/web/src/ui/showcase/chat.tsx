@@ -1,4 +1,4 @@
-import { AlertTriangleIcon, FileTextIcon } from 'lucide-react'
+import { FileTextIcon } from 'lucide-react'
 import {
   Attachment,
   AttachmentAction,
@@ -8,7 +8,6 @@ import {
   AttachmentTitle,
 } from '../attachment.tsx'
 import { Bubble, BubbleContent } from '../bubble.tsx'
-import { Marker, MarkerContent, MarkerIcon } from '../marker.tsx'
 import { Message, MessageContent, MessageFooter, MessageHeader } from '../message.tsx'
 import {
   MessageScroller,
@@ -91,14 +90,6 @@ export const CHAT: readonly ShowcaseEntry[] = [
       ],
     ],
   ),
-  entry('marker.tsx', 'Conversa', 'Um aviso do sistema no meio da conversa.', () => (
-    <Marker>
-      <MarkerIcon>
-        <AlertTriangleIcon aria-hidden="true" />
-      </MarkerIcon>
-      <MarkerContent>As contas do modelo estão indisponíveis.</MarkerContent>
-    </Marker>
-  )),
   entry('message.tsx', 'Conversa', 'Uma mensagem com quem fala e a hora.', () => (
     <Message>
       <MessageContent>
