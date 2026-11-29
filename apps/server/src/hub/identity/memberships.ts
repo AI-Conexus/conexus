@@ -181,7 +181,7 @@ export async function holdMember(
     .for('key share')
 }
 
-/** The name and address of each person the scope reads among `personIds`. */
+/** The name and address of each of `personIds`, which the caller read from its company's rows. */
 export async function peopleNamed(tx: ReadTx, personIds: readonly PersonId[]) {
   if (personIds.length === 0) return new Map<PersonId, z.infer<typeof Named>>()
   const rows = await tx

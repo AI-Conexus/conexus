@@ -11,7 +11,7 @@ import { and, asc, eq, sql } from 'drizzle-orm'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import { violatedConstraint, violatedReference } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
-import { personNameColumn } from '../identity/public.ts'
+import { memberNameColumn } from '../identity/public.ts'
 import { liveProjectOf } from '../projects/public.ts'
 import type { Deps, Viewer } from './rows.ts'
 import { columns, usable, viewOf, whoOf } from './rows.ts'
@@ -41,7 +41,7 @@ function isRead(
 }
 
 const GRANT_COLUMNS = {
-  grantedByName: personNameColumn(projectConnection.grantedBy),
+  grantedByName: memberNameColumn(projectConnection.companyId, projectConnection.grantedBy),
   grantedAt: projectConnection.grantedAt,
 }
 

@@ -93,7 +93,7 @@ export async function holdSession(
   if (active === undefined) throw new Failure('SESSION_REQUIRED')
 }
 
-/** The person an address belongs to, as far as the transaction's scope can see. */
+/** The person an address belongs to, in any company: callers check what that person holds in theirs. */
 export async function personIdOfAddress(tx: ReadTx, email: string): Promise<PersonId | undefined> {
   const [row] = await tx
     .select({ id: user.id })

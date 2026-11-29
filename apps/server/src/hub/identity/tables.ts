@@ -46,14 +46,6 @@ export const user = auth.table('user', {
   banExpires: instant('ban_expires'),
 })
 
-/**
- * A person's name, read beside another subject's row: the company scope's policy shows only the
- * company's people, so one who left reads null.
- */
-export function personNameColumn(personId: SQLWrapper) {
-  return sql<string | null>`(select ${user.name} from ${user} where ${user.id} = ${personId})`
-}
-
 export const session = auth.table(
   'session',
   {
@@ -195,9 +187,12 @@ export const organizationRole = auth.table(
  * one who has left is no longer named.
  */
 export function memberNameColumn(companyId: SQLWrapper, personId: SQLWrapper) {
-  return sql<string | null>`case when exists (select 1 from ${member}
-    where ${member.organizationId} = ${companyId} and ${member.userId} = ${personId})
-    then ${personNameColumn(personId)} end`
+  // Nested, so a select from one table keeps every column qualified: Drizzle strips the table only
+  // from a selected field's own columns, and a bare "company_id" here would name auth.member's.
+  const named = sql`(select ${user.name} from ${member}
+    join ${user} on ${user.id} = ${member.userId}
+    where ${member.organizationId} = ${companyId} and ${member.userId} = ${personId})`
+  return sql<string | null>`${named}`
 }
 
 export const invitation = auth.table(

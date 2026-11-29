@@ -63,7 +63,7 @@ export { passwordLinkText } from './messages.ts'
 export { policy } from './policies.ts'
 export type { ProjectApps } from './project-apps.ts'
 export type { RoleKit } from './roles.ts'
-export { ADMINISTRATOR, memberNameColumn, personNameColumn } from './tables.ts'
+export { ADMINISTRATOR, memberNameColumn } from './tables.ts'
 export type { MemberProof, OperatorProof }
 
 /** The port an invitation's password and declination count through: past the limit, 429 (S29). */
