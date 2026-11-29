@@ -99,6 +99,8 @@ export async function lakeRunOn(t: TestContext, clock = testClock()) {
     connectorOrigins: new Map([['sankhya', sankhya.origin]]),
     aws: testAws(aws.endpoint.href, aws.credentialsFile),
   }))
+  // The Hub reads the queue from its start; the test's consumers are the ones under watch.
+  await hub.lakeRuns.queue.stop()
   const ana = await personOn(hub, ANA_OWNER)
   const companyId = CompanyIdSchema.parse(await plantCompany(hub.test, ana.id))
   const { config } = hub

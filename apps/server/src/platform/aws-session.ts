@@ -34,6 +34,7 @@ type AwsCall =
   | 'ListTasks'
   | 'ReceiveMessage'
   | 'DeleteMessage'
+  | 'ChangeMessageVisibility'
   | 'ListTables'
   | 'DeleteTable'
   | 'ForgetStoppingPoint'

@@ -9,7 +9,7 @@ import type { Person } from '../identity/test-hub.ts'
 import { ANA_OWNER, call, codeOf, personOn } from '../identity/test-hub.ts'
 import type { LakeCopyOn } from './test-lake-copy.ts'
 import { DAILY, finished, lakeCopyOn, NOTAS, PARCEIROS, runsOf, wholeOf } from './test-lake-copy.ts'
-import { drained, result, finished as taskExited } from './test-lake-queue.ts'
+import { result, finished as taskExited } from './test-lake-queue.ts'
 
 const SILENT = { kind: 'NO_ANSWER' } as const
 
@@ -251,7 +251,7 @@ test('a rodada parada conta o que gravou: o resultado interrompido vale depois d
   taskExited(on, { run, arn }, 'UserInitiated')
   t.after(() => on.hub.lakeRuns.queue.stop())
   await on.hub.lakeRuns.queue.start()
-  await drained(on)
+  await until(() => on.aws.calls().includes('ChangeMessageVisibility'), 'the stop is hidden')
   assert.deepEqual(await rowOf(on, run), { ...OPEN, stopped_by: on.ana.id })
   const counts = { read: 20, written: 10, rounded: 0, rows: null, whole: true }
   on.aws.enqueue(result(run, { kind: 'INTERRUPTED' }, [{ name: 'sankhya_notas', ...counts }]))

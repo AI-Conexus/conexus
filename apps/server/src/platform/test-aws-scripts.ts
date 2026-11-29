@@ -102,12 +102,22 @@ export function stoppedTask(task: ServedTask): WireAnswer {
   return { ...answer, body: answer.body.replace(RECORDED_STOPPED_AT, at) }
 }
 
+const RECORDED_STOPPED = /"stoppedAt":"[^"]*"/
+
+/** A recorded stop event said to have happened at `at`: the one value the grace is counted from. */
+export function stoppedAt(body: string, at: number): string {
+  if (!RECORDED_STOPPED.test(body)) throw new Error('the recorded stop lost its stoppedAt')
+  return body.replace(RECORDED_STOPPED, `"stoppedAt":"${new Date(at).toISOString()}"`)
+}
+
 export const TASK_PATH = /task\/conexus-copia\/[0-9a-f]{32}/
 
 /** One long poll: what waits in the queue, or, after a short wait, nothing. */
 export async function receiveFrom(
-  queue: readonly { handle: string; body: string }[],
+  entries: readonly { handle: string; body: string; hiddenUntil: number }[],
+  now: number,
 ): Promise<WireAnswer> {
+  const queue = entries.filter(({ hiddenUntil }) => hiddenUntil <= now)
   if (queue.length === 0) {
     await new Promise((resolve) => setTimeout(resolve, 250))
     return awsRecording('receive-message-vazio')

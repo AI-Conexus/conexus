@@ -1,5 +1,9 @@
 import { DeleteTableCommand, paginateListTables } from '@aws-sdk/client-s3tables'
-import { DeleteMessageCommand, ReceiveMessageCommand } from '@aws-sdk/client-sqs'
+import {
+  ChangeMessageVisibilityCommand,
+  DeleteMessageCommand,
+  ReceiveMessageCommand,
+} from '@aws-sdk/client-sqs'
 import type { ConnectionId } from '@conexus/hub-api'
 import { z } from 'zod'
 import type { LakeId } from './aws-names.ts'
@@ -16,6 +20,8 @@ export type CopyQueue = {
   /** One long poll, never the database. Aborting `signal` ends it with no answer. */
   receive(signal: AbortSignal): Promise<AwsAnswer<readonly { handle: string; body: string }[]>>
   acknowledge(handle: string): Promise<AwsAnswer<void>>
+  /** Hides a message just received for `seconds`: the queue gives it back, a Hub that fell meanwhile included. */
+  defer(handle: string, seconds: number): Promise<AwsAnswer<void>>
 }
 export type LakeTables = {
   list(at: Where, lake: LakeId): Promise<AwsAnswer<readonly LakeTable[]>>
@@ -103,6 +109,15 @@ export function copyQueuePorts(
         attempt.queue('DeleteMessage', null, async ({ clients, abortSignal }) => {
           await clients.sqs.send(
             new DeleteMessageCommand({ QueueUrl: copy.queueUrl, ReceiptHandle: handle }),
+            { abortSignal },
+          )
+        }),
+      defer: (handle, seconds) =>
+        attempt.queue('ChangeMessageVisibility', null, async ({ clients, abortSignal }) => {
+          await clients.sqs.send(
+            new ChangeMessageVisibilityCommand({
+              ...{ QueueUrl: copy.queueUrl, ReceiptHandle: handle, VisibilityTimeout: seconds },
+            }),
             { abortSignal },
           )
         }),

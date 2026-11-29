@@ -49,7 +49,7 @@ async function builtAll(t: TestContext, on: TreatmentOn) {
       select.map((name) => built(name)),
     ),
   )
-  if (!on.hub.lakeRuns.queue.reading()) await consuming(t, on)
+  await consuming(t, on)
   await closedRun(on, open.id)
   await on.hub.treatment.idle()
   return open.id

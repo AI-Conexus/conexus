@@ -1352,19 +1352,28 @@ reference tool checks a read against its documentation.
 - **Library line.** `@aws-sdk/client-sqs` 3.1175.0 `dist-types/models/models_0.d.ts:1373` (a standard
   queue delivers at least once and keeps no order). The EventBridge rule sends ECS's `STOPPED` to the same
   queue; ECS keeps no record of why a Conexus task ended.
-- **Hand-made piece.** `lake-queue.ts` reads the queue only while a round is open, and closes a round
-  through `closeLakeRun` in `lake-close.ts`: `UPDATE ... WHERE ended_at IS NULL`, so the first to
-  arrive writes the counts, the table's rows and the last run, and the message leaves the queue after
-  the close is written. A stop with exit 0 does not close at once: it waits `RESULT_GRACE_MS` for the
-  result, which the task sends before it exits (`apps/extraction/src/conexus_extraction/entry.py`), and
-  the sweep honours the same wait from the `stoppedAt` ECS gives. Any other stop closes at once.
+- **Hand-made piece.** `lake-queue.ts` reads the queue from the Hub's start to its stop, with no
+  memory of the rounds, and closes a round through `closeLakeRun` in `lake-close.ts`:
+  `UPDATE ... WHERE ended_at IS NULL`, so the first to arrive writes the counts, the table's rows and
+  the last run, and the message leaves the queue after the close is written. A stop with exit 0 of a
+  round still open does not close at once: the consumer hides the message with
+  `ChangeMessageVisibility` until `RESULT_GRACE_MS` after the `stoppedAt` ECS gives, the result being
+  sent before the task exits (`apps/extraction/src/conexus_extraction/entry.py`), and the message that
+  comes back to a round still open closes it lost. The sweep honours the same wait from the same
+  `stoppedAt`. Any other stop closes at once. The queue holds the wait, so a Hub that restarts inside
+  it loses nothing.
 - **Why.** A standard queue may deliver the stop before the result; marking lost a copy that ended
-  is the one error the end must not make. The grace has one owner, `lake-close.ts`.
+  is the one error the end must not make. The grace has one owner, `lake-close.ts`. The wait in the
+  Hub's memory left a round "running" when the Hub restarted inside it (study of the lake's
+  orchestration, 2026-11-29).
 - **Proof.** `lake-queue.test.ts` "o resultado e a parada", "as 100 mais novas", "a tarefa que
   morreu", "o parâmetro sai no fim", "o banco fora", "o banco que dorme";
-  `lake-queue-order.test.ts` "a parada antes do resultado" and "a parada sem resultado depois da
-  graça"; `lake-sweep.test.ts` "a varredura espera a graça". The chain with its lines:
-  `prova-ordem-resultado-parada` in the pull request of group G4. On AWS, L.3 (the four ends).
+  `lake-queue-order.test.ts` "a parada antes do resultado", "a parada sem resultado depois da
+  graça" and "o Hub que reinicia dentro da graça"; `lake-sweep.test.ts` "a varredura espera a
+  graça"; `aws-copy-queue.test.ts` "esconder uma mensagem recebida". The chain with its lines:
+  `prova-ordem-resultado-parada` in the pull request of group G4. On AWS, L.3 (the four ends), and
+  the visibility call, laboratory P3 of 2026-11-28 (the message came back 45 s after, count 2, the
+  reader dead meanwhile); its recording is the API reference's empty 200, not a laboratory capture.
 - **The grace's base (laboratory, 2026-11-25).** From the `stoppedAt` ECS gives to the stop event in
   the queue: 0.12 s to 0.16 s, read by `ReceiveMessage` 0.34 s to 0.38 s (5 tasks). ECS keeps the task
   about 24.5 s between its exit and `STOPPED`, so the result, which the task sends before it exits,

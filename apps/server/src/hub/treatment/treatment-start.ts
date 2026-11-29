@@ -21,11 +21,6 @@ export type TreatmentRunDeps = TreatmentReads &
     tasks: CopyTasks
     log: FailureLog
     copy: AwsConfig['copy']
-    /** The copies' queue consumer, which reads the queue while a run is open (data D27). */
-    watch: () => Readonly<{
-      opened(companyId: CompanyId, run: string, kind: 'TREATMENT'): void
-      ended(run: string): void
-    }>
     clock?: StartClock
   }>
 

@@ -1,0 +1,10 @@
+{
+  "service": "sqs",
+  "api": "ChangeMessageVisibility",
+  "sdk": "@aws-sdk/client-sqs 3.1175.0",
+  "recordedAt": "2026-11-29",
+  "source": "not recorded by scripts/record-aws.ts: the API reference (API_ChangeMessageVisibility, JSON protocol example) says a success is HTTP 200 with an empty body, as DeleteMessage's recording shows; the lake-end study's P3 ran the call on the laboratory account and the message came back on time",
+  "status": 200,
+  "contentType": "application/x-amz-json-1.0",
+  "body": ""
+}

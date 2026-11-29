@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { setTimeout as sleep } from 'node:timers/promises'
 import { until } from '../../platform/test-until.ts'
 import type { CopyQueue } from './test-lake-queue.ts'
 import {
@@ -136,7 +135,6 @@ test('a tarefa que morreu: a parada do ECS sem resultado fecha ERROR COPY_TASK_L
   assert.deepEqual(await roundOf(on, stopped.run), {
     ...{ outcome: 'INTERRUPTED', code: null, failed_table: null, ended: true },
   })
-  await until(() => !on.queue.reading(), 'the consumer sleeps with no round open')
 })
 
 test('o parâmetro sai no fim: a rodada fechada apaga o parâmetro dela; um parâmetro que a AWS não tem conta como apagado', async (t) => {
@@ -231,21 +229,18 @@ test('o banco fora: a mensagem fica na fila e, lida de novo, fecha a rodada', as
   assert.equal((await roundOf(on, run))?.outcome, 'COMPLETE')
 })
 
-test('o banco que dorme: sem rodada aberta o Hub não chama a AWS; com uma, o consumidor lê a fila sem conexão com o banco até chegar mensagem (D27)', async (t) => {
+test('o banco que dorme: o consumidor lê a fila sem conexão com o banco até chegar mensagem (D27)', async (t) => {
   const on = await lakeRunOn(t)
   let polls = 0
   const counted: CopyQueue = {
+    ...on.ports.queue,
     receive: (signal) => {
       polls += 1
       return on.ports.queue.receive(signal)
     },
-    acknowledge: (handle) => on.ports.queue.acknowledge(handle),
   }
   const app = `lake-queue-${crypto.randomUUID().slice(0, 8)}`
   const database = namedDatabase(t, on, app)
-  function consumer() {
-    return consumerOn(on, { database, queue: counted })
-  }
   async function connections(): Promise<number> {
     const [row] = await on.rows(
       `select count(*)::int as n from pg_stat_activity where application_name = $1`,
@@ -254,28 +249,14 @@ test('o banco que dorme: sem rodada aberta o Hub não chama a AWS; com uma, o co
     return Number(row?.n)
   }
 
-  const idle = consumer()
-  t.after(() => idle.stop())
-  await idle.start()
-  await sleep(1_000)
-  assert.equal(polls, 0, 'no round open: no call to AWS')
-  assert.equal(idle.reading(), false)
-  await idle.stop()
-
   const { run } = await running(on)
-  const awake = consumer()
-  t.after(() => awake.stop())
-  await awake.start()
-  await until(async () => (await connections()) === 0, 'the consumer holds no connection')
-  const before = polls
-  await until(() => polls >= before + 3, 'three long polls more')
+  const consumer = consumerOn(on, { database, queue: counted })
+  t.after(() => consumer.stop())
+  consumer.start()
+  await until(() => polls >= 3, 'three long polls')
   assert.equal(await connections(), 0, 'the long polls opened no connection')
 
   on.aws.enqueue(result(run))
   await drained(on)
   assert.equal((await roundOf(on, run))?.outcome, 'COMPLETE')
-  await until(() => !awake.reading(), 'the consumer sleeps once the round closed')
-  const after = polls
-  await sleep(1_000)
-  assert.equal(polls, after, 'no poll with no round open')
 })

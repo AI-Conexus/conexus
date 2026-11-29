@@ -234,26 +234,18 @@ export async function closedIn(
   return { state, next }
 }
 
-/** Every open run, by company: the queue consumer's round on the Hub's start. */
-export async function openRunsOf(database: Database): Promise<ReadonlyMap<string, CompanyId>> {
-  const found = new Map<string, CompanyId>()
-  for (const companyId of await companiesWithConnections(database)) {
-    const rows = await database.read(companyScope(companyId), (tx) =>
-      tx.select({ id: treatmentRun.id }).from(treatmentRun).where(isNull(treatmentRun.endedAt)),
-    )
-    for (const row of rows) found.set(row.id, companyId)
-  }
-  return found
-}
-
-export async function companyOfRun(database: Database, run: string) {
+/** The treatment round's company and whether it is still open, by its id; none when it is not one of ours. */
+export async function treatmentRoundOf(database: Database, run: string) {
   const parsed = TreatmentRunId.safeParse(run)
   if (!parsed.success) return undefined
   for (const companyId of await companiesWithConnections(database)) {
     const [row] = await database.read(companyScope(companyId), (tx) =>
-      tx.select({ id: treatmentRun.id }).from(treatmentRun).where(eq(treatmentRun.id, parsed.data)),
+      tx
+        .select({ endedAt: treatmentRun.endedAt })
+        .from(treatmentRun)
+        .where(eq(treatmentRun.id, parsed.data)),
     )
-    if (row !== undefined) return companyId
+    if (row !== undefined) return { companyId, open: row.endedAt === null }
   }
   return undefined
 }

@@ -1,7 +1,7 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 import type { CompanyId, LakeRunMachine } from '@conexus/hub-api'
 import { LakeRunId, SYSTEM_MESSAGE_MAX } from '@conexus/hub-api'
-import { eq, isNull } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CopyQueue, CopyTasks } from '../../platform/aws.ts'
 import { TaskArn } from '../../platform/aws.ts'
@@ -31,6 +31,8 @@ const CopyQueueMessage = z.discriminatedUnion('type', [
     task: TaskArn,
     stopCode: z.string(),
     exitCode: z.int().nullable(),
+    /** When ECS stopped the task, in ms: the clock of the result's grace. */
+    stoppedAt: z.number(),
     /** ECS's own sentence for the stop, with the container's when it gives one. */
     stoppedReason: z.string().nullable(),
   }),
@@ -46,6 +48,7 @@ const EcsStopped = z
       startedBy: z.uuid(),
       taskArn: TaskArn,
       stopCode: z.string(),
+      stoppedAt: z.iso.datetime(),
       stoppedReason: z.string().optional(),
       containers: z.array(
         z.object({ name: z.string(), exitCode: z.int().optional(), reason: z.string().optional() }),
@@ -63,6 +66,7 @@ const EcsStopped = z
       task: detail.taskArn,
       stopCode: detail.stopCode,
       exitCode: container?.exitCode ?? null,
+      stoppedAt: Date.parse(detail.stoppedAt),
       stoppedReason:
         sentences.length === 0 ? null : sentences.join(': ').slice(0, SYSTEM_MESSAGE_MAX),
     }
@@ -72,7 +76,6 @@ const QueueEntry = z.union([CopyTaskResult, TreatResultEnvelope, EcsStopped])
 
 /** ECS's `stopCode` for a `StopTask`: only the Hub stops a copy's task. */
 const STOPPED_BY_THE_HUB = 'UserInitiated'
-const LOST: RunEnd = { kind: 'ERROR', code: 'COPY_TASK_LOST', table: null, system: null }
 const RECEIVE_RETRY_MS = 5_000
 
 function readEntry(body: string): CopyQueueMessage | null {
@@ -110,7 +113,9 @@ function endOf(message: RoundMessage): Readonly<{
   return { end, tables: [], cause: 'ECS_STOPPED' }
 }
 
-function exitedWell(message: CopyQueueMessage): boolean {
+function exitedWell(
+  message: CopyQueueMessage,
+): message is Extract<CopyQueueMessage, { type: 'ECS_STOPPED' }> {
   return message.type === 'ECS_STOPPED' && message.exitCode === 0
 }
 
@@ -120,12 +125,7 @@ function stopsLast(a: { entry: CopyQueueMessage | null }, b: { entry: CopyQueueM
 }
 
 type Kind = 'COPY' | 'TREATMENT'
-type Open = Readonly<{ companyId: CompanyId; kind: Kind }>
-
-type RunWatch = Readonly<{
-  opened(companyId: CompanyId, run: string, kind?: Kind): void
-  ended(run: string): void
-}>
+type Round = Readonly<{ companyId: CompanyId; kind: Kind; open: boolean }>
 
 export type LakeQueueDeps = {
   database: Database
@@ -140,37 +140,17 @@ export type LakeQueueDeps = {
   treatment?: () => TreatmentHooks
 }
 
-async function openRuns(deps: LakeQueueDeps): Promise<Map<string, Open>> {
-  const found = new Map<string, Open>()
-  for (const companyId of await deps.companies()) {
-    const rows = await deps.database.read(companyScope(companyId), (tx) =>
-      tx.select({ id: lakeRun.id }).from(lakeRun).where(isNull(lakeRun.endedAt)),
-    )
-    for (const row of rows) found.set(row.id, { companyId, kind: 'COPY' })
-  }
-  for (const [run, companyId] of (await deps.treatment?.().openRuns()) ?? [])
-    found.set(run, { companyId, kind: 'TREATMENT' })
-  return found
-}
-
 /** The round's company, by its id in the copy's rounds and then in the treatment's. */
-async function roundOf(deps: LakeQueueDeps, run: string): Promise<Open | undefined> {
+async function roundOf(deps: LakeQueueDeps, run: string): Promise<Round | undefined> {
   for (const companyId of await deps.companies()) {
     const [row] = await deps.database.read(companyScope(companyId), (tx) =>
-      tx.select({ id: lakeRun.id }).from(lakeRun).where(eq(lakeRun.id, run)),
+      tx.select({ endedAt: lakeRun.endedAt }).from(lakeRun).where(eq(lakeRun.id, run)),
     )
-    if (row !== undefined) return { companyId, kind: 'COPY' }
+    if (row !== undefined) return { companyId, kind: 'COPY', open: row.endedAt === null }
   }
-  const companyId = await deps.treatment?.().companyOf(run)
-  return companyId === undefined ? undefined : { companyId, kind: 'TREATMENT' }
+  const treated = await deps.treatment?.().roundOf(run)
+  return treated === undefined ? undefined : { ...treated, kind: 'TREATMENT' }
 }
-
-type Held = Readonly<{
-  deps: LakeQueueDeps
-  closing: LakeQueueDeps & { watch: RunWatch }
-  open: Map<string, Open>
-  resultDeadlines: Map<string, number>
-}>
 
 /** A result reaches only a round of its own kind; ECS's stop, either. */
 function ofKind(kind: Kind, entry: CopyQueueMessage): boolean {
@@ -178,16 +158,18 @@ function ofKind(kind: Kind, entry: CopyQueueMessage): boolean {
   return (entry.type === 'TREAT_RESULT') === (kind === 'TREATMENT')
 }
 
-async function treatmentEnd(held: Held, round: Open, entry: CopyQueueMessage) {
-  const treatment = held.deps.treatment?.()
+async function treatmentEnd(deps: LakeQueueDeps, round: Round, entry: CopyQueueMessage) {
+  const treatment = deps.treatment?.()
   if (treatment === undefined) return
   if (entry.type !== 'TREAT_RESULT') return treatment.closeLost(round.companyId, entry.runId)
   const read = await treatment.closeResult(round.companyId, entry)
-  if (read === 'UNREADABLE') held.deps.log.error({ runId: entry.runId }, 'COPY_QUEUE_UNREADABLE')
+  if (read === 'UNREADABLE') deps.log.error({ runId: entry.runId }, 'COPY_QUEUE_UNREADABLE')
 }
 
-async function handle(held: Held, message: { handle: string; entry: CopyQueueMessage | null }) {
-  const { deps, open, resultDeadlines } = held
+async function handle(
+  deps: LakeQueueDeps,
+  message: { handle: string; entry: CopyQueueMessage | null },
+) {
   const { entry } = message
   if (entry === null) {
     deps.log.error({}, 'COPY_QUEUE_UNREADABLE')
@@ -195,57 +177,28 @@ async function handle(held: Held, message: { handle: string; entry: CopyQueueMes
     return
   }
   const run = entry.runId
-  if (open.has(run) && exitedWell(entry)) {
-    if (!resultDeadlines.has(run))
-      resultDeadlines.set(run, (deps.clock ?? Date).now() + RESULT_GRACE_MS)
-    await deps.queue.acknowledge(message.handle)
-    return
-  }
-  const round = open.get(run) ?? (await roundOf(deps, run))
+  const round = await roundOf(deps, run)
   if (round === undefined || !ofKind(round.kind, entry)) {
     deps.log.info({ runId: run, type: entry.type }, 'COPY_QUEUE_RUN_UNKNOWN')
     await deps.queue.acknowledge(message.handle)
     return
   }
-  if (round.kind === 'TREATMENT') {
-    await treatmentEnd(held, round, entry)
-    open.delete(run)
-    resultDeadlines.delete(run)
-    await deps.queue.acknowledge(message.handle)
-    return
-  }
-  if (entry.type === 'TREAT_RESULT') return
-  const { companyId } = round
-  const closed = await closeLakeRun(held.closing, companyScope(companyId), {
-    ...{ run: LakeRunId.parse(run), ...endOf(entry) },
-  })
-  if (closed.parameter === 'LEFT') {
-    open.set(run, round)
-    resultDeadlines.set(run, (deps.clock ?? Date).now() + RESULT_GRACE_MS)
-    return
-  }
-  open.delete(run)
-  resultDeadlines.delete(run)
-  await deps.queue.acknowledge(message.handle)
-}
-
-async function closeOverdue({ deps, closing, open, resultDeadlines }: Held): Promise<void> {
-  const now = (deps.clock ?? Date).now()
-  for (const [run, until] of resultDeadlines) {
-    const round = open.get(run)
-    if (until > now || round === undefined) continue
-    try {
-      if (round.kind === 'TREATMENT') await deps.treatment?.().closeLost(round.companyId, run)
-      else
-        await closeLakeRun(closing, companyScope(round.companyId), {
-          ...{ run: LakeRunId.parse(run), end: LOST, tables: [], cause: 'ECS_STOPPED' },
-        })
-      open.delete(run)
-      resultDeadlines.delete(run)
-    } catch (error) {
-      logFailure(deps.log, databaseFailure(error))
+  if (round.open && exitedWell(entry)) {
+    const left = entry.stoppedAt + RESULT_GRACE_MS - (deps.clock ?? Date).now()
+    if (left > 0) {
+      await deps.queue.defer(message.handle, Math.ceil(left / 1_000))
+      return
     }
   }
+  if (round.kind === 'TREATMENT') await treatmentEnd(deps, round, entry)
+  else {
+    if (entry.type === 'TREAT_RESULT') return
+    const { parameter } = await closeLakeRun(deps, companyScope(round.companyId), {
+      ...{ run: LakeRunId.parse(run), ...endOf(entry) },
+    })
+    if (parameter === 'LEFT') return
+  }
+  await deps.queue.acknowledge(message.handle)
 }
 
 async function waitToRetry(signal: AbortSignal): Promise<void> {
@@ -254,80 +207,58 @@ async function waitToRetry(signal: AbortSignal): Promise<void> {
   })
 }
 
-async function handleBatch(held: Held, bodies: readonly { handle: string; body: string }[]) {
+async function handleBatch(
+  deps: LakeQueueDeps,
+  bodies: readonly { handle: string; body: string }[],
+) {
   const read = bodies.map(({ handle, body }) => ({ handle, entry: readEntry(body) }))
   for (const message of read.sort(stopsLast)) {
     try {
-      await handle(held, message)
+      await handle(deps, message)
     } catch (error) {
-      logFailure(held.deps.log, databaseFailure(error))
+      logFailure(deps.log, databaseFailure(error))
     }
   }
-  await closeOverdue(held)
 }
 
 /**
- * The end of the rounds that run outside the Hub: the queue is read only while a round the Hub
- * knows is open (data D27). A message leaves the queue only after `closeLakeRun` wrote the close
- * and deleted the round's parameter; a stop of a task that exited 0 does not close, and the round
- * waits `RESULT_GRACE_MS` in memory for its result, since three deliveries at the queue's
- * visibility end before the grace. A parameter AWS did not delete keeps the message for the queue's
- * redelivery and the round read for one grace more, whose end deletes it once again; past that the
- * next start's sweep deletes it.
+ * The end of the rounds that run outside the Hub: the queue is read from the Hub's start to its
+ * stop, with no memory of the rounds (the long poll does not touch the database, data D27). A
+ * message leaves the queue only after `closeLakeRun` wrote the close and deleted the round's
+ * parameter. The stop of a task that exited 0 does not close an open round: the queue hides it
+ * until `RESULT_GRACE_MS` after ECS's `stoppedAt`, so the grace outlives a Hub that restarts, and
+ * the message that comes back to a round still open closes it lost. A parameter AWS did not delete
+ * keeps the message for the queue's redelivery, whose close deletes it once again; past three
+ * deliveries the next start's sweep deletes it.
  */
 export function createLakeQueue(deps: LakeQueueDeps) {
-  const open = new Map<string, Open>()
-  const resultDeadlines = new Map<string, number>()
   const stopping = new AbortController()
-  let started = false
   let reading: Promise<void> | null = null
-
-  const watch: RunWatch = {
-    opened(companyId, run, kind = 'COPY') {
-      open.set(run, { companyId, kind })
-      wake()
-    },
-    ended(run) {
-      open.delete(run)
-      resultDeadlines.delete(run)
-    },
-  }
-  const held: Held = { deps, closing: { ...deps, watch }, open, resultDeadlines }
 
   async function read(): Promise<void> {
     const { signal } = stopping
-    while (open.size > 0 && !signal.aborted) {
-      const batch = await deps.queue.receive(signal)
-      if (signal.aborted) return
-      if (batch.kind !== 'DONE') await waitToRetry(signal)
-      else await handleBatch(held, batch.value)
+    while (!signal.aborted) {
+      try {
+        const batch = await deps.queue.receive(signal)
+        if (signal.aborted) return
+        if (batch.kind === 'DONE') await handleBatch(deps, batch.value)
+        else await waitToRetry(signal)
+      } catch (error) {
+        logFailure(deps.log, databaseFailure(error))
+        await waitToRetry(signal)
+      }
     }
   }
 
-  function wake(): void {
-    if (!started || reading !== null || stopping.signal.aborted || open.size === 0) return
-    reading = read()
-      .catch((error: unknown) => logFailure(deps.log, databaseFailure(error)))
-      .finally(() => {
-        reading = null
-        wake()
-      })
-  }
-
   return Object.freeze({
-    watch,
-    /** Reads the open rounds once, then the queue while one is open. */
-    async start(): Promise<void> {
-      for (const [run, round] of await openRuns(deps)) open.set(run, round)
-      started = true
-      wake()
+    /** Reads the queue until `stop`. */
+    start(): void {
+      reading ??= read()
     },
     /** Ends the long poll in flight and waits for the message being closed. */
     async stop(): Promise<void> {
       stopping.abort()
       await reading
     },
-    /** Whether a long poll is going on: a test's view of a consumer that sleeps. */
-    reading: () => reading !== null,
   })
 }

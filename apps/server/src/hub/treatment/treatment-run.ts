@@ -8,7 +8,7 @@ import type { CompanyScope, StartClock, TreatmentHooks } from '../copies/public.
 import { companyScope, MACHINE_CLOCK } from '../copies/public.ts'
 import { TreatTaskResult } from './treat-task.ts'
 import type { OpenAnswer, OpenAsk, OpenCause, TreatmentEnd } from './treatment-rows.ts'
-import { closedIn, companyOfRun, openIn, openRunsOf } from './treatment-rows.ts'
+import { closedIn, openIn, treatmentRoundOf } from './treatment-rows.ts'
 import type { TreatmentRunDeps } from './treatment-start.ts'
 import { startRun } from './treatment-start.ts'
 import { sweepTreatment } from './treatment-sweep.ts'
@@ -33,7 +33,6 @@ function fieldsOf(companyId: CompanyId, run: TreatmentRunId) {
 }
 
 function launched(line: Line, at: CompanyScope, run: TreatmentRunId) {
-  line.deps.watch().opened(at.companyId, run, 'TREATMENT')
   line.starting.add(run)
   const starting = {
     ...line,
@@ -101,7 +100,6 @@ async function close(
     closedIn(deps, tx, { companyId, run, end }),
   )
   if (closed === null) return 'ALREADY_CLOSED'
-  deps.watch().ended(run)
   deps.log.info(
     {
       ...fieldsOf(companyId, run),
@@ -125,8 +123,7 @@ function hooksOf(line: Line): TreatmentHooks {
         cause: 'COPY',
         changed: copied.map((table) => ({ layer: 'current', table })),
       }),
-    openRuns: () => openRunsOf(line.deps.database),
-    companyOf: (run) => companyOfRun(line.deps.database, run),
+    roundOf: (run) => treatmentRoundOf(line.deps.database, run),
     async closeResult(companyId, body) {
       const read = TreatTaskResult.safeParse(body)
       if (!read.success) return 'UNREADABLE'

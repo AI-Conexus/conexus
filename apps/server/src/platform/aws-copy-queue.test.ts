@@ -88,6 +88,15 @@ test('aws copia: confirmar uma mensagem; um recibo que não vale é recusado', a
   })
 })
 
+test('aws copia: esconder uma mensagem recebida pelo prazo pedido', async (t) => {
+  const { queue, received, config } = await awsAt(t, inOrder('change-message-visibility'))
+  assert.deepEqual(await queue.defer('recibo', 45), { kind: 'DONE', value: undefined })
+  assert.deepEqual(
+    sentBody(received.find((r) => r.action === 'ChangeMessageVisibility')?.body ?? ''),
+    { QueueUrl: config.aws.copy.queueUrl, ReceiptHandle: 'recibo', VisibilityTimeout: 45 },
+  )
+})
+
 const BUCKET = `arn:aws:s3tables:${TEST_AWS_REGION}:${TEST_AWS_ACCOUNT}:bucket/conexus-${LAKE}`
 
 test('aws copia: listar as tabelas do lago, página por página', async (t) => {

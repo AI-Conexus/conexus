@@ -31,8 +31,8 @@ const RUNS_KEPT = 100
  * How long a round whose task exited waits for its result before it is lost: exit 0 comes only
  * after the result was sent, but a standard queue may hand the stop first. It covers the result's
  * own redeliveries (three at the queue's 30 s visibility, `infra/aws/lib/copy.ts`) and the 64 s
- * delay the end-on-AWS study measured, with room. The consumer counts it from the stop it reads;
- * the sweep, from ECS's `stoppedAt`.
+ * delay the end-on-AWS study measured, with room. The consumer and the sweep both count it from
+ * ECS's `stoppedAt`.
  */
 export const RESULT_GRACE_MS = 5 * 60_000
 
@@ -131,8 +131,8 @@ function columnsOf(end: RunEnd) {
  */
 export type TreatmentHooks = Readonly<{
   afterCopy(companyId: CompanyId, copied: readonly LakeTableName[]): Promise<unknown>
-  openRuns(): Promise<ReadonlyMap<string, CompanyId>>
-  companyOf(run: string): Promise<CompanyId | undefined>
+  /** The round's company and whether it is open; none when the id is not a treatment round's. */
+  roundOf(run: string): Promise<Readonly<{ companyId: CompanyId; open: boolean }> | undefined>
   /** The result, read by the treatment's own contract; `UNREADABLE` when it is not one. */
   closeResult(companyId: CompanyId, result: unknown): Promise<'DONE' | 'UNREADABLE'>
   /** The round's task stopped and no result came. */
@@ -143,8 +143,6 @@ export type CloseDeps = {
   database: Database
   tasks: CopyTasks
   log: FailureLog
-  /** The queue's consumer, told of each round closed (`lake-queue.ts`). */
-  watch?: Readonly<{ ended(run: LakeRunId): void }>
   /** The treatment, told of each copy that ends complete. */
   treatment?: () => Pick<TreatmentHooks, 'afterCopy'>
 }
@@ -260,7 +258,6 @@ export async function closeLakeRun(
     const parameter = await parameterGone(deps, closed.lake, of)
     return { kind: 'ALREADY_CLOSED', parameter }
   }
-  deps.watch?.ended(close.run)
   const { connectionId, end, by } = closed.won
   const fields = { ...of, connectionId, cause: close.cause }
   const parameter = await parameterGone(deps, closed.lake, fields)

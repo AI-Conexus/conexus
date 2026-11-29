@@ -99,7 +99,7 @@ test('a parada da tarefa com saída 0 chega antes do resultado: a rodada espera,
   const run = await openRun(on)
   finished(on, { run: run.id, arn: on.taskOf(run.id).arn })
   await consuming(t, on)
-  await until(() => on.aws.queued() === 0, 'the stop was read')
+  await until(() => on.aws.calls().includes('ChangeMessageVisibility'), 'the stop was read')
 
   on.aws.enqueue(
     treatResult(

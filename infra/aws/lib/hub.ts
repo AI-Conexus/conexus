@@ -164,7 +164,7 @@ function copyStatements(stack: Stack, place: Place, copy: CopyPlatform): iam.Pol
     }),
     new iam.PolicyStatement({
       sid: 'HearTheCopyQueue',
-      actions: ['sqs:ReceiveMessage', 'sqs:DeleteMessage'],
+      actions: ['sqs:ReceiveMessage', 'sqs:DeleteMessage', 'sqs:ChangeMessageVisibility'],
       resources: [copy.queue.queueArn],
     }),
     new iam.PolicyStatement({

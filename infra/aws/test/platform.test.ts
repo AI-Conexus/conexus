@@ -89,6 +89,7 @@ test('o Hub só cria da receita, pelo papel de serviço, na própria empresa', (
     's3tables:GetTableBucket',
     's3tables:ListNamespaces',
     's3tables:ListTables',
+    'sqs:ChangeMessageVisibility',
     'sqs:DeleteMessage',
     'sqs:ReceiveMessage',
     'ssm:DeleteParameter',
@@ -122,7 +123,11 @@ test('os poderes do Hub', () => {
       ['ssm:PutParameter', 'ssm:DeleteParameter'],
       `arn:aws:ssm:${REGION}:${ACCOUNT}:parameter/conexus/copia/*`,
     ],
-    ['HearTheCopyQueue', ['sqs:ReceiveMessage', 'sqs:DeleteMessage'], '<CopyQueue.Arn>'],
+    [
+      'HearTheCopyQueue',
+      ['sqs:ReceiveMessage', 'sqs:DeleteMessage', 'sqs:ChangeMessageVisibility'],
+      '<CopyQueue.Arn>',
+    ],
     [
       'ListAndDeleteLakeTables',
       ['s3tables:ListTables', 's3tables:DeleteTable'],

@@ -8,6 +8,7 @@ import type { Database } from '../../platform/database.ts'
 import { DatabaseUrl, openDatabase } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { awsRecording } from '../../platform/test-aws.ts'
+import { stoppedAt } from '../../platform/test-aws-scripts.ts'
 import { silent } from '../../platform/test-database.ts'
 import { until } from '../../platform/test-until.ts'
 import { createLakeQueue } from './lake-queue.ts'
@@ -42,7 +43,7 @@ export function finished(
     .replace('"stopCode":"EssentialContainerExited"', `"stopCode":"${stopCode}"`)
   assert.ok(body.includes('"exitCode":0'), 'the exit code changed')
   assert.ok(body.includes(`"stopCode":"${stopCode}"`), 'the stop code is the asked one')
-  on.aws.enqueue(body)
+  on.aws.enqueue(stoppedAt(body, on.aws.start.now()))
 }
 
 /** The message the task sends at the end of its round, read by the contract before it is sent. */
@@ -124,6 +125,7 @@ export function consumerOn(on: LakeRunOn, ports: { database?: Database; queue?: 
     tasks: on.ports.tasks,
     queue: ports.queue ?? on.ports.queue,
     log: silent,
+    clock: { now: on.aws.start.now },
     companies: on.companies,
   })
 }

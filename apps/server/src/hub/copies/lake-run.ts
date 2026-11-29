@@ -290,7 +290,7 @@ async function scheduled(deps: LakeRunDeps): Promise<ScheduledCopy[]> {
  */
 export function createLakeRuns(input: LakeRunDeps) {
   const consumer = createLakeQueue(input)
-  const deps = { ...input, watch: consumer.watch }
+  const deps = input
   const line = startLine(deps.clock ?? MACHINE_CLOCK)
   const starting = new Set<string>()
   const pending = new Set<Promise<void>>()
@@ -316,7 +316,6 @@ export function createLakeRuns(input: LakeRunDeps) {
       deps.log.info({ ...fields, reason: 'ALREADY_RUNNING' }, 'COPY_RUN_SKIPPED')
       return { kind: 'ALREADY_RUNNING' }
     }
-    deps.watch.opened(at.companyId, run)
     starting.add(run)
     const job: Promise<void> = start(deps, line, { at, connection, run, whole, copy })
       .then(() => undefined)
@@ -337,10 +336,8 @@ export function createLakeRuns(input: LakeRunDeps) {
       closeLakeRun(deps, at, close),
     /** Every copy of a connection, of every company with a connection, for the clocks at start. */
     scheduled: () => scheduled(deps),
-    /** The rounds' end: `start` reads the open rounds once, then the queue while one is open (D27). */
-    queue: { start: consumer.start, stop: consumer.stop, reading: consumer.reading },
-    /** The consumer told of a treatment round opened and closed, so it reads the queue meanwhile. */
-    watch: consumer.watch,
+    /** The rounds' end: `start` reads the queue until `stop`. */
+    queue: { start: consumer.start, stop: consumer.stop },
     /** Resolves when every start in the line has ended: a test's wait, and the Hub's end. */
     async idle(): Promise<void> {
       while (pending.size > 0) await Promise.all(pending)

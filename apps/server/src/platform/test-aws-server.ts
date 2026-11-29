@@ -23,6 +23,7 @@ import {
   reply,
   STOPPED_BY_HUB,
   scripted,
+  stoppedAt as stoppedAtOf,
   stoppedTask,
   TASK_PATH,
 } from './test-aws-scripts.ts'
@@ -42,6 +43,7 @@ const Asked = z.looseObject({
   desiredStatus: z.string().optional(),
   taskDefinition: z.string().optional(),
   ReceiptHandle: z.string().optional(),
+  VisibilityTimeout: z.number().optional(),
 })
 const Tables = z.looseObject({ tables: z.array(z.looseObject({})) })
 
@@ -52,7 +54,7 @@ class AwsState {
   readonly tasks = new Map<string, ServedTask>()
   readonly tables = new Set<string>()
   readonly objects = new Map<string, string>()
-  readonly queue: { handle: string; body: string }[] = []
+  readonly queue: { handle: string; body: string; hiddenUntil: number }[] = []
   readonly start = new CopyStart()
   creation: Creation = 'SUCCEEDS'
   stopLag = 0
@@ -106,7 +108,8 @@ class AwsState {
     const body = recorded.body
       .replaceAll(recorded.taskArn, task.arn)
       .replaceAll(recorded.startedBy, task.startedBy)
-    this.queue.push({ handle: randomUUID(), body })
+    const at = stoppedAt?.getTime() ?? this.start.now()
+    this.queue.push({ handle: randomUUID(), body: stoppedAtOf(body, at), hiddenUntil: 0 })
   }
 
   json(target: string, text: string): WireAnswer {
@@ -124,6 +127,8 @@ class AwsState {
         return this.taskRead(target, asked)
       case 'DeleteMessage':
         return this.acknowledge(asked)
+      case 'ChangeMessageVisibility':
+        return this.defer(asked)
       default:
         return { status: 501, body: '' }
     }
@@ -196,6 +201,13 @@ class AwsState {
     if (this.stopLag === 0) this.end(task)
     else task.stopping ??= this.stopLag
     return aboutTask('stop-task', task)
+  }
+
+  private defer(asked: z.infer<typeof Asked>): WireAnswer {
+    const message = this.queue.find(({ handle }) => handle === asked.ReceiptHandle)
+    if (message === undefined) return awsRecording('delete-message-invalido')
+    message.hiddenUntil = this.start.now() + (asked.VisibilityTimeout ?? 0) * 1_000
+    return awsRecording('change-message-visibility')
   }
 
   private acknowledge(asked: z.infer<typeof Asked>): WireAnswer {
@@ -290,7 +302,7 @@ export async function awsServer(t: TestContext, options: { creation?: Creation }
     objects: () => new Map(state.objects),
     putObject: (key: string, text: string) => state.objects.set(key, text),
     /** A message the task sent to the queue. */
-    enqueue: (body: string) => state.queue.push({ handle: randomUUID(), body }),
+    enqueue: (body: string) => state.queue.push({ handle: randomUUID(), body, hiddenUntil: 0 }),
     /** The task ends: its STOPPED event reaches the queue, as the Hub's stop or as the container's exit. */
     endTask: (arn: string, how?: TaskStop, stoppedAt?: Date) => {
       const task = [...state.tasks.values()].find((each) => each.arn === arn)
@@ -320,7 +332,7 @@ async function answerOf(
 ): Promise<WireAnswer> {
   if (typeof target === 'string') {
     const operation = target.split('.').pop() ?? ''
-    if (operation === 'ReceiveMessage') return receiveFrom(state.queue)
+    if (operation === 'ReceiveMessage') return receiveFrom(state.queue, state.start.now())
     return scripted(state.start.scripts, operation, () => state.json(operation, text))
   }
   if (method === 'POST' && new URLSearchParams(text).has('Action')) {
