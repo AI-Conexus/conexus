@@ -52,7 +52,7 @@ describe('publish', () => {
       return `https://${app.label}.conexusapp.tech/`
     })
 
-    assert.deepEqual(answer, { url: 'https://tarefas-teste.conexusapp.tech/' })
+    assert.deepEqual(answer, { url: 'https://tarefas--teste.conexusapp.tech/' })
     assert.equal(sent[0]?.worker, 'teste-tarefas')
     const byPath = Object.fromEntries((sent[0]?.files ?? []).map((file) => [file.path, file]))
     assert.deepEqual(Object.keys(byPath).sort(), ['assets/app.js', 'index.html'])

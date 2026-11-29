@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { testAppSender } from './publish-test-app.ts'
 import { fakeCloudflare } from './test-cloudflare.ts'
 
-const APP = { worker: 'teste-tarefas', label: 'tarefas-teste' }
+const APP = { worker: 'teste-tarefas', label: 'tarefas--teste' }
 const FILES = [{ path: 'app.js', bytes: new Uint8Array([1]), mediaType: 'text/javascript' }]
 
 test('uploads the built files under assets/ as the Worker teste-<app> and answers the host link', async () => {
@@ -11,7 +11,7 @@ test('uploads the built files under assets/ as the Worker teste-<app> and answer
 
   const url = await testAppSender(cloudflare, 'conexusapp.tech')(APP, FILES)
 
-  assert.equal(url, 'https://tarefas-teste.conexusapp.tech/')
+  assert.equal(url, 'https://tarefas--teste.conexusapp.tech/')
   const sent = upload('teste-tarefas')
   assert.deepEqual(
     sent?.files.map((file) => file.path),

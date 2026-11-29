@@ -88,11 +88,13 @@ test('Prévia: cada esquema recusa o host do outro ambiente e as formas fora da 
   assert.equal(AppHost.safeParse('estoque--metal-nobre--previa').success, true)
 })
 
-test('apelido: a sugestão vem do nome da empresa; os reservados são os onze da lista', () => {
+test('apelido: a sugestão vem do nome da empresa; os reservados são os doze da lista', () => {
   assert.equal(suggestedNickname('Metal Nobre Ltda.'), 'metal-nobre-ltda')
   assert.equal(suggestedNickname('Empresa A'), 'empresa-a')
   assert.equal(suggestedNickname('AB'), '')
   assert.equal(suggestedNickname('Uma Empresa de Nome Muito Comprido S.A.').length, 30)
   assert.equal(isReservedNickname(CompanyNickname.parse('conexus')), true)
+  assert.equal(isReservedNickname(CompanyNickname.parse('teste')), true)
+  assert.equal(isReservedNickname(CompanyNickname.parse('acme-teste')), false)
   assert.equal(isReservedNickname(NICK), false)
 })

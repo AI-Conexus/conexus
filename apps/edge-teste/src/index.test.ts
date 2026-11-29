@@ -40,16 +40,16 @@ describe('the test door', () => {
       },
     })
 
-    const response = await open('https://tarefas-teste.conexusapp.tech/rotas/a?x=1')
+    const response = await open('https://tarefas--teste.conexusapp.tech/rotas/a?x=1')
 
     assert.equal(await response.text(), 'app')
-    assert.deepEqual(seen, ['https://tarefas-teste.conexusapp.tech/rotas/a?x=1'])
+    assert.deepEqual(seen, ['https://tarefas--teste.conexusapp.tech/rotas/a?x=1'])
   })
 
   test('answers 404 for an app that was never published', async () => {
     const { open } = doorWith({})
 
-    assert.equal((await open('https://nada-teste.conexusapp.tech/')).status, 404)
+    assert.equal((await open('https://nada--teste.conexusapp.tech/')).status, 404)
   })
 
   test('never asks the namespace for what is not a test host', async () => {
@@ -57,9 +57,11 @@ describe('the test door', () => {
 
     for (const url of [
       'https://tarefas.conexusapp.tech/',
-      'https://x.tarefas-teste.conexusapp.tech/',
-      'https://-teste.conexusapp.tech/',
+      'https://x.tarefas--teste.conexusapp.tech/',
+      'https://--teste.conexusapp.tech/',
       'https://tarefas-teste.other.tech/',
+      'https://tarefas-teste.conexusapp.tech/',
+      'https://estoque--acme-teste.conexusapp.tech/',
     ]) {
       assert.equal((await open(url)).status, 404, url)
     }
@@ -73,6 +75,6 @@ describe('the test door', () => {
       },
     })
 
-    await assert.rejects(open('https://tarefas-teste.conexusapp.tech/'), /boom/)
+    await assert.rejects(open('https://tarefas--teste.conexusapp.tech/'), /boom/)
   })
 })
