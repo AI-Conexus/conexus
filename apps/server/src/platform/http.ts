@@ -22,13 +22,7 @@ import { serializerCompiler, validatorCompiler } from 'fastify-type-provider-zod
 import helmet from 'helmet'
 import { z } from 'zod'
 import type { SessionReader } from './access.ts'
-import {
-  CLIENT_ADDRESS_HEADER,
-  enforceAccess,
-  headersOf,
-  optionalSessionOf,
-  sessionOf,
-} from './access.ts'
+import { CLIENT_ADDRESS_HEADER, headersOf, installAccess } from './access.ts'
 import type { AppsDomain, Config } from './config.ts'
 import { databaseFailure } from './database.ts'
 import type { FailureLog, Named } from './failure.ts'
@@ -171,6 +165,12 @@ export function installErrorHandling(app: FastifyInstance, page: { built: boolea
     replyWithFailure(request, reply, failureOf(error))
   })
   app.addHook('onResponse', async (request, reply) => logServed(request, reply))
+  // A write to no route is refused before its body is read.
+  app.addHook('onRequest', async (request) => {
+    if (request.is404 && request.method !== 'GET' && request.method !== 'HEAD') {
+      throw new Failure('NOT_FOUND')
+    }
+  })
 }
 
 /**
@@ -209,7 +209,7 @@ export async function baseServer(config: Config): Promise<FastifyInstance> {
 
 export async function createServer(
   config: Config,
-  deps: { webRoot: string; readSession: SessionReader },
+  deps: { webRoot: string; readSession: SessionReader; routes?: (api: FastifyInstance) => void },
 ): Promise<FastifyInstance> {
   const app = await baseServer(config)
   const built = existsSync(join(deps.webRoot, 'index.html'))
@@ -217,7 +217,7 @@ export async function createServer(
   await app.register(fastifyStatic, { root: deps.webRoot, serve: false, suppressWarning: true })
   if (!built) app.log.warn('WEB_PAGE_MISSING')
   const { publicOrigin } = config
-  enforceAccess(app, { kind: 'PUBLIC', publicOrigin, readSession: deps.readSession })
+  installErrorHandling(app, { built })
   // A route turns a limit on with `scope.rateLimit(...)`; the count is per client address, and the
   // plugin's memory is the Hub's one process (architecture §7).
   await app.register(fastifyRateLimit, {
@@ -225,7 +225,10 @@ export async function createServer(
     keyGenerator: (request) => String(request.headers[CLIENT_ADDRESS_HEADER] ?? request.ip),
     errorResponseBuilder: () => new Failure('SIGN_IN_ATTEMPTS_EXCEEDED'),
   })
-  installErrorHandling(app, { built })
+  await app.register(async (api) => {
+    installAccess(api, { publicOrigin, readSession: deps.readSession })
+    deps.routes?.(api)
+  })
   installPages(app)
   return app
 }
@@ -279,17 +282,13 @@ type Input<O extends Operation> = {
   Parsed<O, 'query'> &
   Parsed<O, 'body'> &
   (O['attemptKey'] extends true ? { attemptKey: string } : unknown) &
-  (O['access'] extends 'session'
-    ? { person: Person; sessionToken: string }
-    : O['id'] extends
-          | 'getInvitation'
-          | 'createInvitationPassword'
-          | 'declineInvitation'
-          | 'getAppInvitation'
-          | 'createAppInvitationPassword'
-          | 'declineAppInvitation'
-      ? { person: Person | undefined }
-      : unknown)
+  (O['session'] extends 'none'
+    ? unknown
+    : O['edge'] extends true
+      ? unknown
+      : O['session'] extends 'optional'
+        ? { person: Person | undefined }
+        : { person: Person; sessionToken: string })
 type Handler<O extends Operation> = (input: Input<O>) => Answer<Body<O>> | Promise<Answer<Body<O>>>
 
 /** The parts are parsed with the operation's schemas, and the reply checked before it is sent. */
@@ -328,9 +327,7 @@ export function serve(
         attemptKey: operation.attemptKey
           ? AttemptKey.parse(request.headers[ATTEMPT_KEY_HEADER.toLowerCase()])
           : undefined,
-        ...(operation.access === 'session'
-          ? sessionOf(request)
-          : (optionalSessionOf(request) ?? { person: undefined, sessionToken: undefined })),
+        ...(request.signedIn ?? { person: undefined, sessionToken: undefined }),
       }
       const { body, setCookie, afterReply, status } = await handler(input)
       if (setCookie.length > 0) reply.header('set-cookie', setCookie)

@@ -168,7 +168,6 @@ export const listTreatedTables = defineOperation({
   id: 'listTreatedTables',
   summary:
     "Lists the company's treated and business tables, with the lake's recipe and the last treatment run.",
-  access: 'session',
   method: 'GET',
   path: '/api/companies/{companyId}/data/treated',
   bodyLimit: 1024,
@@ -180,7 +179,6 @@ export const listTreatedTables = defineOperation({
 export const getTreatmentModel = defineOperation({
   id: 'getTreatmentModel',
   summary: "Reads one treatment of the company's own, with its versions and its newest runs.",
-  access: 'session',
   method: 'GET',
   path: '/api/companies/{companyId}/data/treated/models/{modelId}',
   bodyLimit: 1024,
@@ -192,7 +190,6 @@ export const getTreatmentModel = defineOperation({
 export const proposeTreatment = defineOperation({
   id: 'proposeTreatment',
   summary: 'Creates a treatment with its first version as a proposal; nothing runs.',
-  access: 'session',
   method: 'POST',
   path: '/api/companies/{companyId}/data/treated/models',
   bodyLimit: PROPOSAL_BODY,
@@ -205,7 +202,6 @@ export const proposeTreatmentVersion = defineOperation({
   id: 'proposeTreatmentVersion',
   summary:
     "Adds a version to a treatment as a proposal and sets the treatment's description; the active version stays.",
-  access: 'session',
   method: 'POST',
   path: '/api/companies/{companyId}/data/treated/models/{modelId}/versions',
   bodyLimit: PROPOSAL_BODY,
@@ -218,7 +214,6 @@ export const approveTreatmentVersion = defineOperation({
   id: 'approveTreatmentVersion',
   summary:
     "Makes the newest proposal the treatment's active version, if its hash is the one the person read.",
-  access: 'session',
   method: 'POST',
   path: '/api/companies/{companyId}/data/treated/models/{modelId}/versions/{number}/approve',
   bodyLimit: 1024,
@@ -234,7 +229,6 @@ export const runTreatmentNow = defineOperation({
   id: 'runTreatmentNow',
   summary:
     'Opens a treatment run of every treatment of the company and answers before it ends; with a run open it refuses.',
-  access: 'session',
   method: 'POST',
   path: '/api/companies/{companyId}/data/treated/run',
   bodyLimit: 1024,
@@ -256,7 +250,6 @@ export const stopTreatmentRun = defineOperation({
   id: 'stopTreatmentRun',
   summary:
     "Asks the company's open treatment run to stop and answers before it ends; with no run open it writes nothing.",
-  access: 'session',
   method: 'POST',
   path: '/api/companies/{companyId}/data/treated/run/stop',
   bodyLimit: 1024,

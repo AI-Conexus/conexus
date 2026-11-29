@@ -26,7 +26,6 @@ export type ProjectSource = z.infer<typeof ProjectSource>
 export const readProjectSource = defineOperation({
   id: 'readProjectSource',
   summary: 'Reads the files of the Projeto’s current version: their paths and sizes.',
-  access: 'session',
   method: 'GET',
   path: BASE,
   bodyLimit: 1024,
@@ -38,7 +37,6 @@ export const readProjectSource = defineOperation({
 export const readProjectFile = defineOperation({
   id: 'readProjectFile',
   summary: 'Reads one file of a saved version of the Projeto as text, up to 1 MiB.',
-  access: 'session',
   method: 'GET',
   path: `${BASE}/file`,
   bodyLimit: 1024,

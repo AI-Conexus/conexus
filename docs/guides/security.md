@@ -74,11 +74,11 @@ choice, including the guarantee that a database copy alone opens no Hub session.
 
 - **S24.** The Hub **should** enforce its same-origin boundary in `onRequest`, before reading the
   body or running a handler: no CORS or credentialed cross-origin API. The browser leaves the Hub's
-  origin only for an app: at the top level through the `handoff` kind of S48, the single cross-site
+  origin only for an app: at the top level through the `navigation` mark of S48, the single cross-site
   door, and inside the Prévia's frame, whose entry page posts `{type: 'conexus-entry', host,
   binding}` to the Hub's origin only; the Hub's page hears it only from that frame's window and the
   app's origin, and asks for the same pass with `createAppFrameHandoff`, a `session` write on its
-  own origin. Writes carry the exact `Origin` their access kind names, and API requests accept
+  own origin. Writes carry the exact `Origin` of the Hub, and API requests accept
   `Sec-Fetch-Site` only as `same-origin` or absent, without a CSRF token. Writes refuse form-encoded
   and multipart bodies; routes have body limits. The Hub's responses keep CSP `script-src 'self'`
   without `unsafe-inline`, strict `Referrer-Policy`, `frame-src` only `'self'` and `https://*.<apps domain>` (`'self'`
@@ -93,18 +93,21 @@ choice, including the guarantee that a database copy alone opens no Hub session.
   `Lax` in the tab, `SameSite=None; Partitioned` in the frame (step 14.1). Failure: a cross-site authenticated GET
   discloses the person, or a form post bypasses admission. Existing configuration and header tests
   stay; Fastify does not supply this policy automatically. [review]
-- **S48.** The six access kinds of [code C33](code.md) mean: `page`, a read of any address outside
-  `/api/` but `/apps/open`, where an unknown one gets the screens' page with 404, shown in
-  Portuguese (founder, 2026-10-15: "1 A 2. A"); `public`, an API `GET` with no session; `entry`, a write with no
-  session that also needs `cf-connecting-ip` (S29); `session`, a request whose session is read
-  first; `edge`, a route that exists only on the `HUB_EDGE_PORT` listener, which only the dispatcher
-  reaches, and that reads no session or cookie and does not check `Origin` or `Sec-Fetch-Site`;
-  `handoff`, a top-level `GET` of `/apps/open` on the public listener, the only route that accepts a
-  navigation from another site: `Sec-Fetch-Site` may be any value when `Sec-Fetch-Mode` is
-  `navigate` and `Sec-Fetch-Dest` is `document`, each or absent; its session is read first and may
-  be absent; it answers a 303 or the screens' page with 404, never a body that names the person.
-  Writes follow S24.
-  [`access.test.ts`, `http.test.ts`]
+- **S48.** The Hub's API scope (code C33) denies by default: a route with no mark reads the session
+  first and answers `SESSION_REQUIRED` without one. A route says otherwise with `session: 'optional'`
+  (the session is read and may be absent) or `session: 'none'` (no session is read: the public `GET`s
+  and the entries). `clientAddress`, on a write with no session, also needs `cf-connecting-ip`
+  (S29). `navigation` marks the `handoff`, a top-level `GET` of `/apps/open`, the only route that
+  accepts a navigation from another site: `Sec-Fetch-Site` may be any value when `Sec-Fetch-Mode`
+  is `navigate` and `Sec-Fetch-Dest` is `document`, each or absent; it answers a 303 or the screens'
+  page with 404, never a body that names the person. `edge` marks a route that exists only on the
+  `HUB_EDGE_PORT` listener, which only the dispatcher reaches, and that reads no session or cookie
+  and does not check `Origin` or `Sec-Fetch-Site`; the public listener refuses one at boot and the
+  edge listener refuses a route without it. The screens' pages sit outside the scope: a read of any
+  address outside `/api/` but `/apps/open`, where an unknown one gets the screens' page with 404,
+  shown in Portuguese (founder, 2026-10-15: "1 A 2. A"). A write to a path with no route is refused
+  before its body is read. Writes follow S24. Founder, 2026-11-29: deny by default replaces the six
+  access kinds. [`access.test.ts`, `http.test.ts`]
 
 ## 5. Abuse
 

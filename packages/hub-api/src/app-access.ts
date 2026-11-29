@@ -70,7 +70,6 @@ const OfPerson = OfProject.extend({ personId: PersonId })
 export const listAppAccess = defineOperation({
   id: 'listAppAccess',
   summary: 'Lists who uses a Projeto’s app, for any member, and whether the viewer may change it.',
-  access: 'session',
   method: 'GET',
   path: '/api/companies/{companyId}/projects/{projectId}/access',
   bodyLimit: 1024,
@@ -83,7 +82,6 @@ export const inviteToApp = defineOperation({
   id: 'inviteToApp',
   summary:
     'Invites an e-mail from outside the company to use a Projeto’s app with a role, and sends the invitation.',
-  access: 'session',
   method: 'POST',
   path: '/api/companies/{companyId}/projects/{projectId}/access/invitations',
   bodyLimit: 4096,
@@ -110,7 +108,6 @@ export const inviteToApp = defineOperation({
 export const changeAppAccess = defineOperation({
   id: 'changeAppAccess',
   summary: 'Changes the role a person from outside the company holds in a Projeto’s app.',
-  access: 'session',
   method: 'PUT',
   path: '/api/companies/{companyId}/projects/{projectId}/access/{personId}',
   bodyLimit: 1024,
@@ -123,7 +120,6 @@ export const revokeAppAccess = defineOperation({
   id: 'revokeAppAccess',
   summary:
     'Takes a person’s access to a Projeto’s app, with their open invitation to it and their sessions in it.',
-  access: 'session',
   method: 'DELETE',
   path: '/api/companies/{companyId}/projects/{projectId}/access/{personId}',
   bodyLimit: 1024,
@@ -135,7 +131,6 @@ export const revokeAppAccess = defineOperation({
 export const cancelAppInvitation = defineOperation({
   id: 'cancelAppInvitation',
   summary: 'Cancels an open invitation to a Projeto’s app.',
-  access: 'session',
   method: 'DELETE',
   path: '/api/companies/{companyId}/projects/{projectId}/access/invitations/{invitationId}',
   bodyLimit: 1024,
@@ -147,7 +142,6 @@ export const cancelAppInvitation = defineOperation({
 export const listCompanyAppAccess = defineOperation({
   id: 'listCompanyAppAccess',
   summary: 'Lists the people from outside the company who use its apps, for any member.',
-  access: 'session',
   method: 'GET',
   path: '/api/companies/{companyId}/app-access',
   bodyLimit: 1024,
@@ -163,7 +157,6 @@ export const revokeAllAppAccess = defineOperation({
   id: 'revokeAllAppAccess',
   summary:
     'Takes a person’s access to every app of the company, with their open invitations and sessions.',
-  access: 'session',
   method: 'DELETE',
   path: '/api/companies/{companyId}/app-access/{personId}',
   bodyLimit: 1024,
@@ -175,7 +168,6 @@ export const revokeAllAppAccess = defineOperation({
 export const listMyApps = defineOperation({
   id: 'listMyApps',
   summary: 'Lists the apps the person uses without being a member of their company.',
-  access: 'session',
   method: 'GET',
   path: '/api/apps',
   bodyLimit: 1024,
@@ -211,7 +203,7 @@ export type AppInvitationView = z.infer<typeof AppInvitationView>
 export const getAppInvitation = defineOperation({
   id: 'getAppInvitation',
   summary: 'Reads the invitation to an app admitted by its secret link and the optional session.',
-  access: 'public',
+  session: 'optional',
   method: 'GET',
   path: '/api/app-invitations/{invitationId}',
   bodyLimit: 1024,
@@ -223,7 +215,8 @@ export const getAppInvitation = defineOperation({
 export const createAppInvitationPassword = defineOperation({
   id: 'createAppInvitationPassword',
   summary: 'Creates the password and session of a person invited to an app who has no account.',
-  access: 'entry',
+  session: 'optional',
+  clientAddress: true,
   method: 'PUT',
   path: '/api/app-invitations/{invitationId}/password',
   bodyLimit: 4096,
@@ -247,7 +240,8 @@ export const createAppInvitationPassword = defineOperation({
 export const declineAppInvitation = defineOperation({
   id: 'declineAppInvitation',
   summary: 'Declines an invitation to an app by its link without requiring an account.',
-  access: 'entry',
+  session: 'optional',
+  clientAddress: true,
   method: 'PUT',
   path: '/api/app-invitations/{invitationId}/declination',
   bodyLimit: 1024,
@@ -266,7 +260,6 @@ export const acceptAppInvitation = defineOperation({
   id: 'acceptAppInvitation',
   summary:
     'Accepts an invitation to an app sent to the signed-in person’s e-mail, with no place in the company.',
-  access: 'session',
   method: 'PUT',
   path: '/api/app-invitations/{invitationId}/acceptance',
   bodyLimit: 1024,

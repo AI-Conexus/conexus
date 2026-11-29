@@ -620,7 +620,7 @@ changes, reread the line it names.
   `failureOf`, and a reply the schema refuses is a `ResponseSerializationError`, answered as
   `INTERNAL_UNEXPECTED`. `serve` sets the reply's cookies from the handler's `Answer`.
 - **Why.** [Code C31 and C14](../guides/code.md). Through the generic `serve`, the provider types
-  the body as `unknown`, and it has nothing for the `person` of the `session` access kind, the
+  the body as `unknown`, and it has nothing for the `person` of a route that requires a session, the
   `Headers` or the cookies of an `Answer`; the types of the handler's input stay `serve`'s. The
   tests "corpo fora do esquema" and "o corpo lido pelo esquema da operação volta" in `http.test.ts`
   cover it, and "fora: o membro" in `companies.test.ts` covers a malformed path parameter

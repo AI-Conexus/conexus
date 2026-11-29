@@ -53,7 +53,6 @@ export const createAppFrameHandoff = defineOperation({
   id: 'createAppFrameHandoff',
   summary:
     'Gives the Prévia a pass to the app on the host, for the browser whose binding hash it names.',
-  access: 'session',
   method: 'POST',
   path: '/api/apps/frame-handoff',
   bodyLimit: 1024,
@@ -65,7 +64,7 @@ export const createAppFrameHandoff = defineOperation({
 export const createAppSession = defineOperation({
   id: 'createAppSession',
   summary: 'Trades a pass, once, for a session of the app on the host and browser it was made for.',
-  access: 'edge',
+  edge: true,
   method: 'POST',
   path: '/api/app-sessions',
   bodyLimit: 1024,
@@ -120,7 +119,7 @@ export const checkAppCall = defineOperation({
   id: 'checkAppCall',
   summary:
     'Checks a call to an app against its session, the Hub session, the member and the Projeto.',
-  access: 'edge',
+  edge: true,
   method: 'GET',
   path: '/api/app-sessions/current',
   bodyLimit: 1024,
@@ -147,7 +146,7 @@ export type AppSessionToken = z.infer<typeof AppSessionToken>
 export const recordAppRead = defineOperation({
   id: 'recordAppRead',
   summary: "Records an app's query in the Registro de dados, for the person of its session.",
-  access: 'edge',
+  edge: true,
   method: 'POST',
   path: '/api/app-reads',
   bodyLimit: 16 * 1024,
@@ -209,7 +208,6 @@ export type VersionFileInput = z.infer<typeof VersionFileInput>
 export const listAppVersions = defineOperation({
   id: 'listAppVersions',
   summary: 'Lists the kept versions of a Projeto’s app, for any member.',
-  access: 'session',
   method: 'GET',
   path: '/api/companies/{companyId}/projects/{projectId}/versions',
   bodyLimit: 1024,
@@ -222,7 +220,6 @@ export const publishAppVersion = defineOperation({
   id: 'publishAppVersion',
   summary:
     'Publishes a kept version of a Projeto’s app: who opens the app sees it; the Prévia stays.',
-  access: 'session',
   method: 'PUT',
   path: '/api/companies/{companyId}/projects/{projectId}/published-version',
   bodyLimit: 1024,

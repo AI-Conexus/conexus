@@ -103,13 +103,17 @@ Owners next door: [architecture](../architecture.md) for concepts and compositio
 
 ## 6. The API
 
-- **C33.** Every route **must** declare one access kind, and the server **must** refuse to start with
-  a route that has none, two, or one that does not exist. Only the access module **may**
-  read credential cookies and the `Origin`, `Cookie` and `Sec-Fetch-*` headers. [boot check, review]
+- **C33.** Every route of the Hub's API scope **must** require a session unless it declares
+  otherwise (`session: 'optional'` or `'none'`, security S48): a route that forgets to say is
+  closed, not open. One `onRequest` hook of that scope reads the session and decorates the request;
+  the screens, the edge listener and Mastra's routes live in sibling scopes and get none of it.
+  Only the access module **may** read credential cookies and the `Origin`, `Cookie` and
+  `Sec-Fetch-*` headers. Founder, 2026-11-29: deny by default replaces the boot refusal of access
+  kinds, as Fastify, Infisical and the Better Auth Fastify guide do. [`access.test.ts`, review]
 - **C35.** Paths **must** live under `/api/`, name resources with plural nouns and ids, and **must
   not** select an operation. [CI]
 - **C36.** `GET` and `HEAD` **should** have no business side effects. Failure: a browser's link
-  prefetch confirms an action the person never requested. The `handoff` kind of security S48
+  prefetch confirms an action the person never requested. The `navigation` route of security S48
   writes a one-use pass on `GET`, as an OAuth authorization endpoint does; a prefetch makes at most
   a pass that expires unused. [review]
 - **C37.** A creation attempt **should** keep one `Idempotency-Key`, scoped to operation and subject;

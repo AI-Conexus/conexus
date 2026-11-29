@@ -222,7 +222,6 @@ export {
 } from './observational-memory.ts'
 export * from './ontology.ts'
 export {
-  type AccessKind,
   ATTEMPT_KEY_HEADER,
   AttemptKey,
   bodyOfStatus,

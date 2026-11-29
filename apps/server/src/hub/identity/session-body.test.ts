@@ -11,7 +11,11 @@ test('o token da sessão não sai em corpo HTTP, e o servidor o mantém', async 
   const [row] = await hub.test.asOwner('select token from auth.session')
   const token = String(row?.token)
 
-  const read = await hub.app.inject({ method: 'GET', url: '/api/auth/get-session', headers: { cookie } })
+  const read = await hub.app.inject({
+    method: 'GET',
+    url: '/api/auth/get-session',
+    headers: { cookie },
+  })
   assert.equal(read.statusCode, 200)
   assert.equal(read.json().user.id, ANA_ACCOUNT.id)
   assert.equal(read.body.includes(token), false)

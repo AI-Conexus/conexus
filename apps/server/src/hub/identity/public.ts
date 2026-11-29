@@ -33,10 +33,7 @@ import { companyRoleRows, roleMembers } from './role-rows.ts'
 import type { RoleKit } from './roles.ts'
 import { rolesFor } from './roles.ts'
 import { registerAuthRoute } from './auth-route.ts'
-import {
-  invitationAttemptCounter,
-  registerIdentityRoutes,
-} from './routes.ts'
+import { invitationAttemptCounter, registerIdentityRoutes } from './routes.ts'
 import type { ProjectApps } from './project-apps.ts'
 import {
   addressOf,

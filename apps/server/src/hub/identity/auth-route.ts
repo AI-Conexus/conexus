@@ -9,10 +9,13 @@ const BASE_PATH = '/api/auth/*'
 /**
  * Hands every request under /api/auth to the library's own handler, as its Fastify guide shows
  * (integrations/fastify.mdx): the library answers its endpoints, and `disabledPaths` in `auth.ts`
- * closes the ones no screen uses. A read declares `public` and a write `entry`: neither reads a
- * session before the handler, which asks for the cookie itself.
+ * closes the ones no screen uses. Neither reads a session before the handler, which asks for the cookie
+ * itself, and a write is limited by the client's address.
  */
-export function registerAuthRoute(app: FastifyInstance, deps: { auth: Auth; config: Config }): void {
+export function registerAuthRoute(
+  app: FastifyInstance,
+  deps: { auth: Auth; config: Config },
+): void {
   async function handle(request: FastifyRequest, reply: FastifyReply) {
     const hasBody = request.method !== 'GET' && request.method !== 'HEAD'
     const answer = await inLibrary(() =>
@@ -31,6 +34,6 @@ export function registerAuthRoute(app: FastifyInstance, deps: { auth: Auth; conf
     reply.header('set-cookie', answer.headers.getSetCookie())
     return answer.body === null ? null : await answer.text()
   }
-  app.get(BASE_PATH, { config: { access: 'public' } }, handle)
-  app.post(BASE_PATH, { config: { access: 'entry' } }, handle)
+  app.get(BASE_PATH, { config: { session: 'none' } }, handle)
+  app.post(BASE_PATH, { config: { session: 'none', clientAddress: true } }, handle)
 }

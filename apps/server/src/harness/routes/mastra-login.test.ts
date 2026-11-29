@@ -96,6 +96,10 @@ test('login do Mastra: o token cru de uma sessão, dado como bearer, abre a pess
   const bare = new Request('http://localhost/api/agents')
   const opened = await mastraLogin(hub.auth).authenticateToken(token, bare)
   assert.equal(opened?.user.id, ANA_ACCOUNT.id)
-  const read = await hub.app.inject({ method: 'GET', url: '/api/auth/get-session', headers: { cookie } })
+  const read = await hub.app.inject({
+    method: 'GET',
+    url: '/api/auth/get-session',
+    headers: { cookie },
+  })
   assert.equal(read.body.includes(token), false)
 })

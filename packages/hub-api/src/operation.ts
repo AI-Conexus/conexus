@@ -5,18 +5,15 @@ import type { FailureCode } from './failures.ts'
 export const ATTEMPT_KEY_HEADER = 'Idempotency-Key'
 export const AttemptKey = z.uuid()
 
-/**
- * `entry` is a write made without a session; `session` reads the session first; `edge` exists only
- * on the listener the apps' dispatcher alone reaches; `handoff` is the one route a navigation from
- * another site reaches (security S48).
- */
-export type AccessKind = 'page' | 'public' | 'entry' | 'session' | 'edge' | 'handoff'
-
 export type Operation = {
   id: string
   summary: string
-  /** The `handoff` route answers a navigation, never JSON, so no operation declares it. */
-  access: Exclude<AccessKind, 'handoff'>
+  /** Absent, the session is read first and required; `optional` reads it, `none` does not (S48). */
+  session?: 'optional' | 'none'
+  /** A write with no session, limited by the Tunnel's client address (security S29). */
+  clientAddress?: true
+  /** Served only on the listener the apps' dispatcher alone reaches, with no session (S48). */
+  edge?: true
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   /** A path parameter is written `{name}` and read by `input.params`. */
   path: `/api/${string}`

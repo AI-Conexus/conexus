@@ -51,7 +51,6 @@ export const createConnectionLink = defineOperation({
   id: 'createConnectionLink',
   summary:
     'Makes the link another person opens to fill the fields of a new connection by fields, and gives its address once.',
-  access: 'session',
   method: 'POST',
   path: '/api/companies/{companyId}/connection-links',
   bodyLimit: 16 * 1024,
@@ -77,7 +76,7 @@ export const createConnectionLink = defineOperation({
 export const readConnectionLink = defineOperation({
   id: 'readConnectionLink',
   summary: 'Reads the page of a link by its secret, with no session.',
-  access: 'public',
+  session: 'none',
   method: 'GET',
   path: '/api/connection-links/{secret}',
   bodyLimit: 1024,
@@ -90,7 +89,8 @@ export const answerConnectionLink = defineOperation({
   id: 'answerConnectionLink',
   summary:
     'Sends the fields a link asks, with no session: creates the connection for whoever asked and tests it once.',
-  access: 'entry',
+  session: 'none',
+  clientAddress: true,
   method: 'POST',
   path: '/api/connection-links/{secret}',
   bodyLimit: 16 * 1024,
