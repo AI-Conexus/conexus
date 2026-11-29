@@ -10,6 +10,9 @@ remoção do harness antigo; o que está aqui é o histórico do que se decidiu.
 - [0027](../decisions/0027-mastra-builder-engine.md): o Mastra é o motor do Builder e dos agentes; o motor da execução é nosso.
 - [0050](../decisions/0050-conversation-on-the-agent-controller.md), aceito em 2026-10-19: a conversa no controlador de agente do Mastra, a fila em dois
   processadores.
+- [0084](../decisions/0084-the-builder-is-a-server-folder-the-studio-is-for-development.md): o Construtor é a pasta `mastra/agents/builder/` do servidor; o Studio só no Hub local.
+  `createBuilder({ machine, models, tools? })` devolve `{ agent, controller, stop }`; `models` são três funções
+  (`defaultFor`, `resolve`, `memoryFor`).
 - [0061](../decisions/0061-turn-carries-its-activation-as-a-scope.md), aceito em 2026-11-08: o turno leva a sua ativação como escopo do agente do Mastra.
 - [0062](../decisions/0062-a-write-declares-its-provider-facts.md), aceito em 2026-11-08: a escrita declara o que só o fornecedor sabe.
 - [0068](../decisions/0068-mastra-tracing-in-its-own-database.md), aceito em 2026-11-13: o rastreio nativo do Mastra, no banco do Mastra. Substituiu a [0052](../decisions/0052-one-tracing-path-builder-to-grafana.md).
