@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Operation } from '@conexus/hub-api'
 import {
-  createSession,
+  answerConnectionLink,
   getConnection,
   getHealth,
   linkConnection,
@@ -89,7 +89,7 @@ test('a recusa de origem de uma escrita sai com o status e o tipo que o document
 })
 
 test('o tipo de corpo recusado sai com o status e o tipo que o documento declara', async (t) => {
-  const response = await refusal(t, createSession, {
+  const response = await refusal(t, answerConnectionLink, {
     headers: { ...WRITE_HEADERS, 'content-type': 'text/plain' },
     payload: 'ana@example.test',
   })
@@ -98,18 +98,15 @@ test('o tipo de corpo recusado sai com o status e o tipo que o documento declara
 })
 
 test('o corpo acima do limite e o pedido malformado saem como o documento declara', async (t) => {
-  const large = await refusal(t, createSession, {
+  const large = await refusal(t, answerConnectionLink, {
     headers: WRITE_HEADERS,
-    payload: JSON.stringify({
-      email: 'ana@example.test',
-      password: 'x'.repeat(createSession.bodyLimit),
-    }),
+    payload: JSON.stringify({ fields: { name: 'x'.repeat(answerConnectionLink.bodyLimit) } }),
   })
   assert.equal(large.statusCode, 413)
   assert.equal(large.json().code, 'REQUEST_TOO_LARGE')
-  const malformed = await refusal(t, createSession, {
+  const malformed = await refusal(t, answerConnectionLink, {
     headers: WRITE_HEADERS,
-    payload: '{"email":',
+    payload: '{"fields":',
   })
   assert.equal(malformed.statusCode, 400)
   assert.equal(malformed.json().code, 'REQUEST_MALFORMED')

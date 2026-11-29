@@ -114,7 +114,7 @@ export const APP_STATES: State[] = [
   {
     name: 'abrir app, sessão sem banco',
     path: OPEN,
-    replies: { 'GET /api/sessions/current': failure('DATABASE_UNAVAILABLE') },
+    replies: { 'GET /api/auth/get-session': failure('DATABASE_UNAVAILABLE') },
     settle: (p) => waitFor(p, 'O banco do Conexus não respondeu.'),
   },
   {
@@ -147,7 +147,10 @@ export const APP_STATES: State[] = [
         invitation: {
           kind: 'NEW',
           email: LONG_EMAIL,
-          ...INVITATION_DETAILS,
+          company: INVITATION_DETAILS.company,
+          inviterName: INVITATION_DETAILS.inviterName,
+          revision: INVITATION_DETAILS.revision,
+          expiresAt: INVITATION_DETAILS.expiresAt,
           app: { projectName: LONG_NAME },
         },
       }),

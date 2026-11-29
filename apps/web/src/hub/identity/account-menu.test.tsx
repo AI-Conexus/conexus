@@ -39,8 +39,8 @@ function signedIn(options: { mayOperate?: boolean; signOut?: () => Promise<Respo
       ),
     ),
     http.get('*/api/clients', () => HttpResponse.json({ clients: [], next: { kind: 'END' } })),
-    http.delete('*/api/sessions/current', async () => {
-      const answer = await (options.signOut?.() ?? new HttpResponse(null, { status: 204 }))
+    http.post('*/api/auth/sign-out', async () => {
+      const answer = await (options.signOut?.() ?? HttpResponse.json({ success: true }))
       if (answer.ok) state.signedIn = false
       return answer
     }),

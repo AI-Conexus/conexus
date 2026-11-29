@@ -4,7 +4,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import { Conexus, createConexus } from '../../main.tsx'
-import { hubServer, refusal } from '../../platform/test-hub.tsx'
+import { authRefusal, hubServer } from '../../platform/test-hub.tsx'
 
 const server = hubServer()
 
@@ -22,12 +22,12 @@ async function choose(password: string, confirmation = password) {
   return field
 }
 
-test('o token vem do fragmento do link; 204 leva a /login com "Senha criada. Entre com ela."', async () => {
+test('o token vem do fragmento do link; 200 leva a /login com "Senha criada. Entre com ela."', async () => {
   const sent: unknown[] = []
   server.use(
-    http.put('*/api/passwords', async ({ request }) => {
+    http.post('*/api/auth/reset-password', async ({ request }) => {
       sent.push(await request.json())
-      return new HttpResponse(null, { status: 204 })
+      return HttpResponse.json({ status: true })
     }),
   )
   const router = open('/set-password#token=tok-123')
@@ -36,7 +36,7 @@ test('o token vem do fragmento do link; 204 leva a /login com "Senha criada. Ent
   expect(await screen.findByRole('heading', { name: 'Entrar no Conexus' })).toBeTruthy()
   expect(screen.getByRole('status').textContent).toBe('Senha criada. Entre com ela.')
   expect(router.state.location.pathname).toBe('/login')
-  expect(sent).toEqual([{ token: 'tok-123', password: 'senha-nova-1' }])
+  expect(sent).toEqual([{ token: 'tok-123', newPassword: 'senha-nova-1' }])
 })
 
 test('um token na consulta, e não no fragmento, não vale: só a frase do link, sem título nem campo', async () => {
@@ -52,9 +52,9 @@ for (const password of ['curta', '']) {
   test(`senha curta ("${password}"): o formulário diz no campo, antes de enviar ao Hub`, async () => {
     let sent = 0
     server.use(
-      http.put('*/api/passwords', () => {
+      http.post('*/api/auth/reset-password', () => {
         sent++
-        return new HttpResponse(null, { status: 204 })
+        return HttpResponse.json({ status: true })
       }),
     )
     open('/set-password#token=tok-123')
@@ -66,8 +66,8 @@ for (const password of ['curta', '']) {
   })
 }
 
-test('422 PASSWORD_LINK_INVALID: "Este link já foi usado ou venceu."', async () => {
-  server.use(http.put('*/api/passwords', () => refusal('PASSWORD_LINK_INVALID')))
+test('400 INVALID_TOKEN: "Este link já foi usado ou venceu."', async () => {
+  server.use(http.post('*/api/auth/reset-password', () => authRefusal('INVALID_TOKEN', 400)))
   const router = open('/set-password#token=tok-usado')
   await choose('senha-nova-1')
   expect((await screen.findByRole('alert')).textContent).toBe(
@@ -76,8 +76,8 @@ test('422 PASSWORD_LINK_INVALID: "Este link já foi usado ou venceu."', async ()
   expect(router.state.location.pathname).toBe('/set-password')
 })
 
-test('vindo de um convite, 204 leva a /login com o convite de volta (W16)', async () => {
-  server.use(http.put('*/api/passwords', () => new HttpResponse(null, { status: 204 })))
+test('vindo de um convite, 200 leva a /login com o convite de volta (W16)', async () => {
+  server.use(http.post('*/api/auth/reset-password', () => HttpResponse.json({ status: true })))
   const router = open('/set-password?redirect=%2Finvitations%2Fabc#token=tok-123')
   await choose('senha-nova-1')
   expect(await screen.findByRole('heading', { name: 'Entrar no Conexus' })).toBeTruthy()
@@ -90,7 +90,7 @@ test('password saved before slow navigation never renders an invalid-link alert'
   const entered = Promise.withResolvers<void>()
   const release = Promise.withResolvers<void>()
   server.use(
-    http.put('*/api/passwords', () => new HttpResponse(null, { status: 204 })),
+    http.post('*/api/auth/reset-password', () => HttpResponse.json({ status: true })),
     http.get('*/api/invitations/:id', async () => {
       entered.resolve()
       await release.promise
@@ -124,8 +124,8 @@ for (const hostile of [
   'https://evil.example.test/',
   '/\\evil.example.test',
 ]) {
-  test(`um endereço de volta fora do Hub (${hostile}) é ignorado: 204 leva a /login sem ele`, async () => {
-    server.use(http.put('*/api/passwords', () => new HttpResponse(null, { status: 204 })))
+  test(`um endereço de volta fora do Hub (${hostile}) é ignorado: 200 leva a /login sem ele`, async () => {
+    server.use(http.post('*/api/auth/reset-password', () => HttpResponse.json({ status: true })))
     const router = open(`/set-password?redirect=${encodeURIComponent(hostile)}#token=tok-123`)
     await choose('senha-nova-1')
     expect(await screen.findByRole('heading', { name: 'Entrar no Conexus' })).toBeTruthy()
@@ -133,8 +133,8 @@ for (const hostile of [
   })
 }
 
-test('um link de recuperação diz "Criar senha nova" e 204 leva a /login com "Senha trocada."', async () => {
-  server.use(http.put('*/api/passwords', () => new HttpResponse(null, { status: 204 })))
+test('um link de recuperação diz "Criar senha nova" e 200 leva a /login com "Senha trocada."', async () => {
+  server.use(http.post('*/api/auth/reset-password', () => HttpResponse.json({ status: true })))
   const router = open('/set-password#token=tok-123&kind=recovery')
   expect(await screen.findByRole('heading', { name: 'Criar senha nova' })).toBeTruthy()
   await choose('senha-nova-1')
@@ -146,9 +146,9 @@ test('um link de recuperação diz "Criar senha nova" e 204 leva a /login com "S
 test('a confirmação diferente da senha é recusada no campo, antes de enviar ao Hub', async () => {
   let sent = 0
   server.use(
-    http.put('*/api/passwords', () => {
+    http.post('*/api/auth/reset-password', () => {
       sent++
-      return new HttpResponse(null, { status: 204 })
+      return HttpResponse.json({ status: true })
     }),
   )
   open('/set-password#token=tok-123&kind=recovery')
@@ -159,8 +159,8 @@ test('a confirmação diferente da senha é recusada no campo, antes de enviar a
   expect(sent).toBe(0)
 })
 
-test('422 PASSWORD_LINK_INVALID oferece "Pedir outro link", que leva a /forgot-password', async () => {
-  server.use(http.put('*/api/passwords', () => refusal('PASSWORD_LINK_INVALID')))
+test('400 INVALID_TOKEN oferece "Pedir outro link", que leva a /forgot-password', async () => {
+  server.use(http.post('*/api/auth/reset-password', () => authRefusal('INVALID_TOKEN', 400)))
   const router = open('/set-password#token=tok-usado&kind=recovery')
   await choose('senha-nova-1')
   const ask = await screen.findByRole('link', { name: 'Pedir outro link' })
@@ -177,13 +177,25 @@ test('um link sem token também oferece "Pedir outro link"', async () => {
   expect(await screen.findByRole('link', { name: 'Pedir outro link' })).toBeTruthy()
 })
 
-for (const code of ['PASSWORD_COMPROMISED', 'PASSWORD_CHECK_UNAVAILABLE'] as const) {
-  test(`${code}: a frase do Hub fica no formulário, o link continua e o campo mantém o que foi escrito`, async () => {
-    server.use(http.put('*/api/passwords', () => refusal(code)))
+const PASSWORD_REFUSALS = [
+  [
+    'PASSWORD_COMPROMISED',
+    authRefusal('PASSWORD_COMPROMISED', 400),
+    'Esta senha apareceu em vazamentos de dados. Escolha outra senha.',
+  ],
+  [
+    'sem código, o 500 do serviço de senhas',
+    authRefusal(undefined, 500),
+    `${FAILURES.INTERNAL_UNEXPECTED.phrase} ${FAILURES.INTERNAL_UNEXPECTED.action}`,
+  ],
+] as const
+for (const [name, answer, text] of PASSWORD_REFUSALS) {
+  test(`${name}: a frase fica no formulário, o link continua e o campo mantém o que foi escrito`, async () => {
+    server.use(http.post('*/api/auth/reset-password', () => answer.clone()))
     const router = open('/set-password#token=tok-123&kind=recovery')
     const field = await choose('123456789')
     const alert = await screen.findByRole('alert')
-    expect(alert.textContent).toBe(`${FAILURES[code].phrase} ${FAILURES[code].action}`)
+    expect(alert.textContent).toBe(text)
     expect(screen.queryByRole('link', { name: 'Pedir outro link' })).toBeNull()
     expect(router.state.location.pathname).toBe('/set-password')
     expect(field).toHaveProperty('value', '123456789')

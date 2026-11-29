@@ -270,8 +270,8 @@ test('o Client Secret plantado não sai no log do Hub, na resposta nem na falha'
   const json = { origin: TEST_ORIGIN, 'content-type': 'application/json' }
   const bodies: string[] = []
   try {
-    const signedIn = await fetch(`${origin}/api/sessions/current`, {
-      method: 'PUT',
+    const signedIn = await fetch(`${origin}/api/auth/sign-in/email`, {
+      method: 'POST',
       headers: { ...json, 'cf-connecting-ip': '203.0.113.9' },
       body: JSON.stringify({ email: ANA_OWNER.email, password: PASSWORD }),
     })

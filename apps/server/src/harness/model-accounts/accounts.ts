@@ -11,7 +11,7 @@ import {
 import { and, asc, eq, isNull, max, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { IdentityPorts, MemberProof } from '../../hub/identity/public.ts'
-import { personNameColumn } from '../../hub/identity/public.ts'
+import { memberNameColumn } from '../../hub/identity/public.ts'
 import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'
 import { transactionLock } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
@@ -65,7 +65,7 @@ export const columns = {
     ),
   limitReason: modelAccount.limitReason,
   hint: modelAccount.hint,
-  linkedBy: personNameColumn(modelAccount.linkedBy),
+  linkedBy: memberNameColumn(modelAccount.companyId, modelAccount.linkedBy),
   linkedAt: modelAccount.linkedAt,
   revision: modelAccount.revision,
   attemptKey: modelAccount.attemptKey,

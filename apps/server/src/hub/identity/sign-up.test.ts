@@ -4,6 +4,7 @@ import { hashPassword } from 'better-auth/crypto'
 import { createTestDatabase, silent, testConfig } from '../../platform/test-database.ts'
 import { createAuth } from './public.ts'
 import { ANA, BRUNO, hubOn, PASSWORD, personOn, plantCompany, TEST_ROLES } from './test-hub.ts'
+import { NO_MAIL } from './test-kit.ts'
 
 test('cadastro fechado: signUpEmail no servidor é recusado e ninguém é criado', async (t) => {
   const test = await createTestDatabase(t)
@@ -12,6 +13,7 @@ test('cadastro fechado: signUpEmail no servidor é recusado e ninguém é criado
     database: test.database,
     config: testConfig(test.runtimeUrl),
     log: silent,
+    sendMail: NO_MAIL,
   })
   const body = { name: 'Ana Lima', email: 'ana@example.test', password: 'senha-certa-1' }
   await assert.rejects(auth.api.signUpEmail({ body }), (error: unknown) => {
@@ -30,6 +32,7 @@ test('empresa só pela Central: createOrganization direto é recusado ao operado
     database: test.database,
     config: testConfig(test.runtimeUrl),
     log: silent,
+    sendMail: NO_MAIL,
   })
   for (const [index, role] of ['admin', 'user'].entries()) {
     const email = `pessoa${index}@example.test`
@@ -72,6 +75,7 @@ test('apagar só pela Central: deleteOrganization direto é recusado ao dono e a
     database: hub.test.database,
     config: testConfig(hub.test.runtimeUrl),
     log: silent,
+    sendMail: NO_MAIL,
   })
   for (const person of [owner, operator]) {
     const headers = new Headers({ cookie: person.cookie })

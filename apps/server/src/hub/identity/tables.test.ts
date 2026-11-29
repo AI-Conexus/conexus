@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { InvitationId, PersonId } from '@conexus/hub-api'
-import { sql } from 'drizzle-orm'
 import { createTestDatabase, serveEnvironment, urlFile } from '../../platform/test-database.ts'
 import { startHub } from '../../platform/test-hub-process.ts'
 
@@ -65,8 +63,6 @@ test('catálogo: as colunas de empresa, membro e convite, e as dos plugins em pe
       'invitation.revision integer NO default 0',
       `invitation.superseded_at ${ts} YES`,
       'invitation.replaces jsonb YES',
-      'invitation.project_id text YES',
-      'invitation.app_role text YES',
       'member.id text NO',
       'member.company_id text NO',
       'member.user_id text NO',
@@ -114,7 +110,7 @@ test('catálogo: os únicos, as chaves estrangeiras RESTRICT das novas tabelas e
   assert.deepEqual(pending, [
     {
       indexdef:
-        "CREATE UNIQUE INDEX invitation_pending_email_key ON auth.invitation USING btree (company_id, lower(email), COALESCE(project_id, ''::text)) WHERE (status = 'pending'::text)",
+        "CREATE UNIQUE INDEX invitation_pending_email_key ON auth.invitation USING btree (company_id, lower(email)) WHERE (status = 'pending'::text)",
     },
   ])
   const keys = await asOwner(
@@ -163,35 +159,6 @@ test('catálogo: um só convite pendente por empresa e endereço, em qualquer ca
   await invite('i4', 'bruno@example.test', 'pending')
 })
 
-test('catálogo: um convite aberto por empresa, endereço e Projeto', async (t) => {
-  const { asOwner } = await createTestDatabase(t)
-  await asOwner(`insert into auth.user (id, name, email) values ('p1', 'Ana', 'ana@example.test');
-    insert into auth.company (id, name, slug, created_at, attempt_key)
-      values ('c1', 'Empresa', 'k1', now(), 'k1')`)
-  function invite(
-    id: string,
-    project: string | null,
-    role: string | null,
-    appRole: string | null,
-    status = 'pending',
-  ) {
-    return asOwner(
-      `insert into auth.invitation
-         (id, company_id, email, role, project_id, app_role, status, expires_at, created_at, inviter_id, attempt_key)
-       values ($1, 'c1', 'carla@example.test', $2, $3, $4, $5, now(), now(), 'p1', $1)`,
-      [id, role, project, appRole, status],
-    )
-  }
-  await invite('company', null, 'member', null)
-  await invite('app-1', 'projectA', null, 'vendedor')
-  await invite('app-2', 'projectB', null, null)
-  await assert.rejects(invite('again', 'projectA', null, 'gerente'), { code: '23505' })
-  await assert.rejects(invite('again', null, 'admin', null), { code: '23505' })
-  await invite('canceled', 'projectA', null, 'gerente', 'canceled')
-  await assert.rejects(invite('both', 'projectC', 'member', 'vendedor'), { code: '23514' })
-  await assert.rejects(invite('neither', null, null, null), { code: '23514' })
-})
-
 for (const [name, adminBefore, expected] of [
   [
     'ninguém é administrador: a pessoa mais antiga passa a ser',
@@ -229,39 +196,3 @@ for (const [name, adminBefore, expected] of [
     )
   })
 }
-
-test('o convite vê em auth.account e auth.verification só a pessoa convidada e a da sessão', async (t) => {
-  const { database, asOwner } = await createTestDatabase(t)
-  await asOwner(`
-    insert into auth."user"(id, name, email) values
-      ('person-a', 'Ana', 'ana@example.test'), ('person-b', 'Bruno', 'bruno@example.test'),
-      ('person-d', 'Davi', 'davi@example.test');
-    insert into auth.company(id, name, slug, created_at, attempt_key) values
-      ('companyAAAAAAAAAAAAAAAAAAAAAAAAA', 'Empresa A', 'key-a', now(), 'key-a');
-    insert into auth.invitation(id, company_id, email, role, status, expires_at, created_at,
-      inviter_id, attempt_key) values
-      ('invitationAAAAAAAAAAAAAAAAAAAAAA', 'companyAAAAAAAAAAAAAAAAAAAAAAAAA', 'Davi@Example.test',
-        'member', 'pending', now() + interval '1 day', now(), 'person-a', 'attempt-a');
-    insert into auth.account(id, account_id, provider_id, user_id, password, updated_at)
-      select 'account-' || id, id, 'credential', id, 'hash', now() from auth."user";
-    insert into auth.verification(id, identifier, value, expires_at)
-      select 'code-' || id, 'reset-password:' || id, id, now() + interval '1 hour' from auth."user";`)
-  const link = {
-    kind: 'INVITATION' as const,
-    invitationId: InvitationId.parse('invitationAAAAAAAAAAAAAAAAAAAAAA'),
-    personId: null,
-  }
-  function seen(scope: Parameters<typeof database.read>[0]) {
-    return database.read(scope, async (tx) => {
-      const accounts = await tx.execute(sql`select user_id from auth.account order by user_id`)
-      const codes = await tx.execute(sql`select value from auth.verification order by value`)
-      return [accounts.rows.map((row) => row.user_id), codes.rows.map((row) => row.value)]
-    })
-  }
-  assert.deepEqual(await seen(link), [['person-d'], ['person-d']])
-  const signedIn = { ...link, personId: PersonId.parse('person-b') }
-  assert.deepEqual(await seen(signedIn), [
-    ['person-b', 'person-d'],
-    ['person-b', 'person-d'],
-  ])
-})

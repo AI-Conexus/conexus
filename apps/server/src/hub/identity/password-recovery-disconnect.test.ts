@@ -16,7 +16,7 @@ test('desconexão: quem some antes da resposta ainda recebe o link, e o próximo
   await new Promise((resolve) => socket.once('connect', resolve))
   socket.write(
     [
-      'POST /api/password-recoveries HTTP/1.1',
+      'POST /api/auth/request-password-reset HTTP/1.1',
       'Host: 127.0.0.1',
       `Origin: ${TEST_ORIGIN}`,
       'Content-Type: application/json',

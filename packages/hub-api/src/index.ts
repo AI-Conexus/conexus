@@ -55,6 +55,7 @@ export * from './assistant.ts'
 export * from './automation-api.ts'
 export { CAPACITY } from './capacity.ts'
 export {
+  AppInvitationView,
   acceptInvitation,
   COMPANY_NAME_MAX_LENGTH,
   Company,
@@ -145,21 +146,16 @@ export {
   TurnFailureCode,
 } from './conversations.ts'
 export * from './data-reads.ts'
+export type { FailureRow } from './failure-row.ts'
 export { FAILURES, type FailureCode, PROBLEM_MEDIA_TYPE, Problem, phraseOf } from './failures.ts'
 export { getHealth, Health } from './health.ts'
 export {
   COOKIE_PREFIX,
-  createSession,
-  deleteSession,
   Email,
-  getSession,
   PASSWORD_LENGTH,
   Person,
   PersonId,
-  requestPasswordRecovery,
   SESSION_COOKIE,
-  SessionState,
-  setPassword,
 } from './identity.ts'
 export * from './lake-copies.ts'
 export { ClientLake, createClientLake, deleteClientLake, getClientLake } from './lakes.ts'

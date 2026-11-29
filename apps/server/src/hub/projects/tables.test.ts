@@ -22,6 +22,18 @@ test('catálogo: as colunas, os únicos e as restrições de Projeto e do banco 
       'app_access.person_id text NO',
       'app_access.role text YES',
       `app_access.granted_at ${TS} NO`,
+      'app_invitation.id text NO',
+      'app_invitation.company_id text NO',
+      'app_invitation.project_id text NO',
+      'app_invitation.email text NO',
+      'app_invitation.role text YES',
+      'app_invitation.status text NO',
+      `app_invitation.expires_at ${TS} NO`,
+      'app_invitation.inviter_id text NO',
+      'app_invitation.attempt_key text NO',
+      `app_invitation.mailed_at ${TS} YES`,
+      'app_invitation.revision integer NO',
+      `app_invitation.created_at ${TS} NO`,
       'company_database.company_id text NO',
       'company_database.state text NO',
       'company_database.neon_project_id text YES',
@@ -44,6 +56,10 @@ test('catálogo: as colunas, os únicos e as restrições de Projeto e do banco 
   assert.deepEqual(constraints, [
     { name: 'app_access_company_id_project_id_fkey', type: 'f' },
     { name: 'app_access_pkey', type: 'p' },
+    { name: 'app_invitation_company_id_attempt_key_key', type: 'u' },
+    { name: 'app_invitation_company_id_project_id_fkey', type: 'f' },
+    { name: 'app_invitation_pkey', type: 'p' },
+    { name: 'app_invitation_status', type: 'c' },
     { name: 'company_database_creating_has_claim', type: 'c' },
     { name: 'company_database_neon_project_id_key', type: 'u' },
     { name: 'company_database_pkey', type: 'p' },
@@ -80,6 +96,8 @@ test('catálogo: as políticas de linha, e o mesmo nome em outra caixa é recusa
       'app_access company_all {hub_company} ALL',
       'app_access invitation_insert {hub_invitation} INSERT',
       'app_access invitation_select {hub_invitation} SELECT',
+      'app_invitation company_all {hub_company} ALL',
+      'app_invitation invitation_all {hub_invitation} ALL',
       'company_database company_all {hub_company} ALL',
       'company_database operator_delete {hub_operator} DELETE',
       'company_database operator_select {hub_operator} SELECT',
@@ -98,6 +116,7 @@ test('catálogo: as políticas de linha, e o mesmo nome em outra caixa é recusa
   )
   assert.deepEqual(secured, [
     { name: 'app_access', secured: true },
+    { name: 'app_invitation', secured: true },
     { name: 'company_database', secured: true },
     { name: 'conversation', secured: true },
     { name: 'project', secured: true },
@@ -181,10 +200,11 @@ const SEED = `
     ('projectA1AAAAAAAAAAAAAAAAAAAAAAA', 'companyAAAAAAAAAAAAAAAAAAAAAAAAA', 'Encomendas', 'a1', now(), 'encomendas--sol'),
     ('projectA2AAAAAAAAAAAAAAAAAAAAAAA', 'companyAAAAAAAAAAAAAAAAAAAAAAAAA', 'Estoque', 'a2', now(), 'estoque--sol'),
     ('projectB1BBBBBBBBBBBBBBBBBBBBBBB', 'companyBBBBBBBBBBBBBBBBBBBBBBBBB', 'Vendas', 'b1', now(), 'vendas--lua');
-  insert into auth.invitation(id, company_id, email, role, project_id, app_role, status, expires_at,
+  insert into projects.app_invitation(id, company_id, project_id, email, role, status, expires_at,
     created_at, inviter_id, attempt_key) values
-    ('invitationAAAAAAAAAAAAAAAAAAAAAA', 'companyAAAAAAAAAAAAAAAAAAAAAAAAA', 'carla@example.test', null,
-      'projectA1AAAAAAAAAAAAAAAAAAAAAAA', 'vendedor', 'pending', now() + interval '1 day', now(), 'person-a', 'attempt-a');`
+    ('invitationAAAAAAAAAAAAAAAAAAAAAA', 'companyAAAAAAAAAAAAAAAAAAAAAAAAA',
+      'projectA1AAAAAAAAAAAAAAAAAAAAAAA', 'carla@example.test', 'vendedor', 'pending',
+      now() + interval '1 day', now(), 'person-a', 'attempt-a');`
 
 function grant(project: string, company: string, person: string, role: string | null = 'vendedor') {
   return sql`insert into projects.app_access(company_id, project_id, person_id, role)
@@ -264,13 +284,6 @@ test('o acesso a um app: uma linha por pessoa, some com o Projeto, cada empresa 
   assert.deepEqual(
     (await appsOfPerson(database, CARLA)).map((app) => app.projectName),
     ['Encomendas'],
-  )
-  assert.deepEqual(
-    await readAs(database, IN_A, sql`select name, email from auth."user" order by name`),
-    [
-      { name: 'Ana', email: 'ana@example.test' },
-      { name: 'Carla', email: 'carla@example.test' },
-    ],
   )
   await asOwner(`delete from projects.project where id = 'projectA1AAAAAAAAAAAAAAAAAAAAAAA'`)
   assert.deepEqual(await readAs(database, IN_A, people), [])

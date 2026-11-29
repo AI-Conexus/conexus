@@ -6,7 +6,14 @@ import { InMemoryStore } from '@mastra/core/storage'
 import { hashPassword } from 'better-auth/crypto'
 import Fastify from 'fastify'
 import type { Hub } from '../hub/identity/test-hub.ts'
-import { ANA_ACCOUNT, hubWithLog, PASSWORD, SESSIONS, signedIn } from '../hub/identity/test-hub.ts'
+import {
+  ANA_ACCOUNT,
+  hubWithLog,
+  PASSWORD,
+  read,
+  SIGN_OUT,
+  signedIn,
+} from '../hub/identity/test-hub.ts'
 import { mountStudio, studioAuth } from './index.ts'
 
 // Mastra's auth warns once, with `console.warn`, that its enterprise login runs unlicensed for local
@@ -109,11 +116,13 @@ test('estúdio: o login do estúdio entra pela origem localhost:3000, sem cadast
 test('estúdio: o Hub continua dono do que é dele ao lado das rotas do Mastra', async (t) => {
   const hub = await studioHub(t)
   const cookie = await signedIn(hub)
-  assert.equal(
-    (await hub.app.inject({ method: 'GET', url: SESSIONS, headers: { cookie } })).statusCode,
-    200,
-  )
-  const noOrigin = await hub.app.inject({ method: 'DELETE', url: SESSIONS, headers: { cookie } })
+  assert.equal((await read(hub, cookie)).statusCode, 200)
+  const noOrigin = await hub.app.inject({
+    method: 'POST',
+    url: SIGN_OUT,
+    headers: { cookie, 'content-type': 'application/json' },
+    payload: '{}',
+  })
   assert.equal(noOrigin.statusCode, 403)
   assert.equal((await hub.app.inject({ method: 'GET', url: '/api/nao-existe' })).statusCode, 404)
 })

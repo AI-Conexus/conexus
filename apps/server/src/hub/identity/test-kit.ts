@@ -80,3 +80,8 @@ export const TEST_ROLES = rolesFor(TEST_KIT)
 export function testIdentity(deps: { database: Database; config: Config; sendMail: SendMail }) {
   return createIdentity({ ...deps, kit: TEST_KIT, log: silent })
 }
+
+/** A mail port for a test that builds the library alone and must send nothing. */
+export const NO_MAIL: SendMail = async () => {
+  throw new Error('this test sends no mail')
+}

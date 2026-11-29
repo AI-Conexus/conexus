@@ -58,12 +58,4 @@ export const PEOPLE_FAILURES = {
     action: 'Tente de novo em alguns minutos.',
     actionKind: 'RETRY',
   },
-  PASSWORD_CHECK_UNAVAILABLE: {
-    category: 'THIRD_PARTY',
-    settles: false,
-    status: 503,
-    phrase: 'Não conseguimos conferir a senha agora.',
-    action: 'Tente de novo em alguns minutos.',
-    actionKind: 'RETRY',
-  },
 } as const satisfies Record<string, FailureRow>

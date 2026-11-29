@@ -200,7 +200,7 @@ test('all invitation writes refuse absent or foreign origins and form media; rev
     })
     assert.equal(media.statusCode, 415)
   }
-  assert.equal((await signOut(hub, davi.cookie)).statusCode, 204)
+  assert.equal((await signOut(hub, davi.cookie)).statusCode, 200)
   const revoked = await hub.app.inject({
     method: 'PUT',
     url: `/api/invitations/${id}/acceptance`,
@@ -229,10 +229,10 @@ test('senha que n√£o grava: 503, nenhuma senha, o link continua valendo, e a sa√
   const token = link.split('#token=')[1]
   const { port, lines, stop } = await spawnHub(t, serveEnvironment(t, test.runtimeUrl))
   function setPassword() {
-    return fetch(`http://127.0.0.1:${port}/api/passwords`, {
-      method: 'PUT',
+    return fetch(`http://127.0.0.1:${port}/api/auth/reset-password`, {
+      method: 'POST',
       headers: WRITE_HEADERS,
-      body: JSON.stringify({ token, password: 'senha-nova-1' }),
+      body: JSON.stringify({ token, newPassword: 'senha-nova-1' }),
     })
   }
 
@@ -246,7 +246,7 @@ test('senha que n√£o grava: 503, nenhuma senha, o link continua valendo, e a sa√
   assert.deepEqual(left, [{ accounts: 0, links: 1 }])
 
   await test.asOwner('grant insert on auth.account to hub_runtime')
-  assert.equal((await setPassword()).status, 204)
+  assert.equal((await setPassword()).status, 200)
   await stop()
 
   const [person] = await test.asOwner('select id from auth.user')

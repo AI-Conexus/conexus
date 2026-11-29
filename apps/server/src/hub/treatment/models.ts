@@ -14,7 +14,7 @@ import { Failure } from '../../platform/failure.ts'
 import type { CopySource } from '../connectors/public.ts'
 import { treatedColumnType } from '../connectors/public.ts'
 import { lakeOf, markedTablesOf } from '../copies/public.ts'
-import { personNameColumn } from '../identity/public.ts'
+import { memberNameColumn } from '../identity/public.ts'
 import { treatmentModel, treatmentModelRun, treatmentRun, treatmentVersion } from './tables.ts'
 import { modelNameOf, TreatModel } from './treat-task.ts'
 
@@ -26,8 +26,8 @@ export type TreatmentReads = Readonly<{
 
 const VERSION_COLUMNS = {
   ...getTableColumns(treatmentVersion),
-  proposedByName: personNameColumn(treatmentVersion.proposedBy),
-  approvedByName: personNameColumn(treatmentVersion.approvedBy),
+  proposedByName: memberNameColumn(treatmentVersion.companyId, treatmentVersion.proposedBy),
+  approvedByName: memberNameColumn(treatmentVersion.companyId, treatmentVersion.approvedBy),
 }
 
 type VersionRow = typeof treatmentVersion.$inferSelect &
@@ -227,7 +227,7 @@ async function lastRunOf(tx: ReadTx, lakeId: LakeId | null): Promise<RunView | n
   const [row] = await tx
     .select({
       ...getTableColumns(treatmentRun),
-      stoppedByName: personNameColumn(treatmentRun.stoppedBy),
+      stoppedByName: memberNameColumn(treatmentRun.companyId, treatmentRun.stoppedBy),
     })
     .from(treatmentRun)
     .where(eq(treatmentRun.lakeId, lakeId))

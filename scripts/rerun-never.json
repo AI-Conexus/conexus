@@ -14,6 +14,7 @@
     "apps/server/src/hub/data/live.test.ts",
     "apps/server/src/hub/data/record.test.ts",
     "apps/server/src/hub/data/reads.test.ts",
+    "apps/server/src/hub/identity/library-isolation.test.ts",
     "apps/server/src/hub/projects/app-access-races.test.ts",
     "apps/server/src/hub/projects/app-access.test.ts",
     "apps/server/src/hub/treatment/tables.test.ts",
@@ -557,6 +558,10 @@
     {
       "file": "apps/server/src/hub/operations/owner-invitation.test.ts",
       "name": "empresa ativa"
+    },
+    {
+      "file": "apps/server/src/hub/projects/app-invitations.test.ts",
+      "name": "o link de outro e-mail não abre"
     },
     {
       "file": "apps/server/src/hub/projects/projects-delete.test.ts",

@@ -1,4 +1,4 @@
-import type { AppEntry, InvitationView } from '@conexus/hub-api'
+import type { AppEntry, AppInvitationView, InvitationView } from '@conexus/hub-api'
 import { createInvitationPassword, roleLabel } from '@conexus/hub-api'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { getRouteApi, Link, useRouter } from '@tanstack/react-router'
@@ -30,6 +30,8 @@ import {
 } from './queries.ts'
 
 const entryRoute = getRouteApi('/_public/invitations/$invitationId')
+/** The company's invitation and an app's share this link; the Hub answers whichever it names. */
+type Shown = Exclude<InvitationView | AppInvitationView, { kind: 'JOINED' }>
 const PasswordForm = createInvitationPassword.input.body
   .omit({ revision: true })
   .extend({ confirm: z.string() })
@@ -37,14 +39,12 @@ const PasswordForm = createInvitationPassword.input.body
     path: ['confirm'],
     message: 'As senhas não são iguais.',
   })
-type OpenInvitation = Extract<InvitationView, { kind: 'NEW' | 'HAS_PASSWORD' | 'INVITED' }>
-
-type OpenView = Extract<InvitationView, { kind: 'NEW' | 'HAS_PASSWORD' | 'INVITED' }>
+type OpenInvitation = Extract<Shown, { kind: 'NEW' | 'HAS_PASSWORD' | 'INVITED' }>
 
 /** What the invitation gives, in one sentence: an app of the company, or a place in it. */
-function invitationTitle(invitation: OpenView): string {
+function invitationTitle(invitation: OpenInvitation): string {
   const { inviterName, company } = invitation
-  if (invitation.app !== null)
+  if ('app' in invitation)
     return `${inviterName} convidou você para usar o app ${invitation.app.projectName}, da ${company.name}.`
   if (invitation.firstOwner)
     return `${inviterName} convidou você para ser o primeiro dono de ${company.name}.`
@@ -58,7 +58,7 @@ function openApp(app: AppEntry) {
 }
 
 function InvitationPassword(props: {
-  invitation: Extract<InvitationView, { kind: 'NEW' }>
+  invitation: Extract<Shown, { kind: 'NEW' }>
   onCreated: () => void
 }) {
   const { invitationId } = entryRoute.useParams()
@@ -121,7 +121,7 @@ function InvitationActions({ invitation }: { invitation: OpenInvitation }) {
   const accept = useMutation({
     ...acceptReceivedInvitation,
     onSuccess: ({ company, app }) => {
-      if (app !== null) return openApp(app)
+      if (app !== undefined) return openApp(app)
       return router.navigate({ to: '/companies/$companyId', params: { companyId: company.id } })
     },
   })
@@ -186,6 +186,35 @@ const CLOSED = {
   CANCELED: 'Este convite foi cancelado.',
 }
 
+/** What a link whose reader already has it shows: the company's, or the app's. */
+function Joined(props: {
+  invitation: Extract<InvitationView | AppInvitationView, { kind: 'JOINED' }>
+}) {
+  const { invitation } = props
+  if ('app' in invitation) {
+    return (
+      <>
+        <PageTitle>{`Você já usa o app ${invitation.app.projectName}.`}</PageTitle>
+        <a href={`https://${invitation.app.address}/`} className={buttonVariants()}>
+          Abrir app
+        </a>
+      </>
+    )
+  }
+  return (
+    <>
+      <PageTitle>{`Você já faz parte de ${invitation.company.name}.`}</PageTitle>
+      <Link
+        to="/companies/$companyId"
+        params={{ companyId: invitation.company.id }}
+        className={buttonVariants()}
+      >
+        Abrir empresa
+      </Link>
+    </>
+  )
+}
+
 export function InvitationEntry() {
   const { invitationId } = entryRoute.useParams()
   const { invitation } = entryRoute.useLoaderData()
@@ -201,28 +230,7 @@ export function InvitationEntry() {
       content = <OtherSession signedInAs={invitation.signedInAs} />
       break
     case 'JOINED':
-      content = (
-        <>
-          <PageTitle>
-            {invitation.app === null
-              ? `Você já faz parte de ${invitation.company.name}.`
-              : `Você já usa o app ${invitation.app.projectName}.`}
-          </PageTitle>
-          {invitation.app === null ? (
-            <Link
-              to="/companies/$companyId"
-              params={{ companyId: invitation.company.id }}
-              className={buttonVariants()}
-            >
-              Abrir empresa
-            </Link>
-          ) : (
-            <a href={`https://${invitation.app.address}/`} className={buttonVariants()}>
-              Abrir app
-            </a>
-          )}
-        </>
-      )
+      content = <Joined invitation={invitation} />
       break
     case 'NEW':
     case 'HAS_PASSWORD':

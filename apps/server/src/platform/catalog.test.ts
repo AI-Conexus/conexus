@@ -150,9 +150,9 @@ const PLANTED: [string, string[], string, string[]?][] = [
     ['drop role planted_login'],
   ],
   [
-    'DELETE em auth.user',
-    ['grant delete on auth.user to hub_runtime'],
-    'GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE auth."user" TO hub_runtime;',
+    'DELETE em auth.session para a empresa',
+    ['grant delete on auth.session to hub_company'],
+    'GRANT SELECT,DELETE ON TABLE auth.session TO hub_company;',
   ],
 ]
 for (const [name, statements, line, undo = []] of PLANTED) {
@@ -187,12 +187,6 @@ const COMPANY_SCOPE = {
 
 type Door = 'installation' | 'company'
 const REFUSED: [string, Door, ReturnType<typeof sql>][] = [
-  ['DELETE de auth.user', 'installation', sql`delete from auth.user`],
-  ['DELETE de auth.account', 'installation', sql`delete from auth.account`],
-  // Step 4, decision 8: the Hub never deletes a company, a member or an invitation.
-  ['DELETE de auth.company', 'installation', sql`delete from auth.company`],
-  ['DELETE de auth.member', 'installation', sql`delete from auth.member`],
-  ['DELETE de auth.invitation', 'installation', sql`delete from auth.invitation`],
   // Step 4.2: the Hub never deletes a client; step 5 brings that grant.
   ['DELETE de operations.client', 'installation', sql`delete from operations.client`],
   ['DDL em auth', 'installation', sql`alter table auth.session add column planted text`],
@@ -231,9 +225,22 @@ test('o login do Hub tem os verbos da lista de e-mails de aviso', async (t) => {
 })
 
 // The tables that hold no company data, or are reached only through a proof, so they have no policy
-// (`drizzle.__drizzle_migrations` is migrate's own bookkeeping).
+// (`drizzle.__drizzle_migrations` is migrate's own bookkeeping). The nine library tables of `auth` are
+// the library's: its handler checks membership and permission in every endpoint, and the Hub's login
+// reaches them (card auth-do-zero, U2; decision 0039 held there only for the code of the Hub itself).
 // A table not listed here and without one fails this test: say why it may go without, or police it.
-const WITHOUT_POLICY = ['drizzle.__drizzle_migrations']
+const WITHOUT_POLICY = [
+  'auth.account',
+  'auth.company',
+  'auth.invitation',
+  'auth.member',
+  'auth.organization_role',
+  'auth.rate_limit',
+  'auth.session',
+  'auth.user',
+  'auth.verification',
+  'drizzle.__drizzle_migrations',
+]
 
 test('toda tabela de todo esquema tem política por linha, sem FORCE, salvo as da lista', async (t) => {
   const { asOwner } = await createTestDatabase(t)
@@ -261,7 +268,7 @@ test('toda tabela de todo esquema tem política por linha, sem FORCE, salvo as d
 
 test('o login do Hub não lê nem grava as tabelas de empresa', async (t) => {
   const { database } = await createTestDatabase(t)
-  for (const table of ['auth.company', 'auth.member', 'auth.invitation', 'operations.client']) {
+  for (const table of ['operations.client']) {
     await assert.rejects(
       database.installation((tx) => tx.execute(sql.raw(`select 1 from ${table}`))),
       (error: unknown) => {

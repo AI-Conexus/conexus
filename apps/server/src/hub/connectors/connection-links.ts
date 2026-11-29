@@ -18,7 +18,7 @@ import type { Scalar } from '../../platform/failure.ts'
 import { Failure } from '../../platform/failure.ts'
 import { Credential, open, seal } from '../../platform/seal.ts'
 import type { MemberProof } from '../identity/public.ts'
-import { personNameColumn } from '../identity/public.ts'
+import { memberNameColumn } from '../identity/public.ts'
 import { linkIn, lockAttempt } from './connections.ts'
 import type { Deps, Viewer } from './rows.ts'
 import { whoOf } from './rows.ts'
@@ -185,7 +185,7 @@ export async function readLink(deps: Deps, secret: string): Promise<ConnectionLi
       .select({
         connector: connectionLink.connectorId,
         asked: connectionLink.asked,
-        askedBy: personNameColumn(connectionLink.createdBy),
+        askedBy: memberNameColumn(connectionLink.companyId, connectionLink.createdBy),
       })
       .from(connectionLink)
       .where(and(eq(connectionLink.id, link.id), eq(connectionLink.companyId, link.companyId)))

@@ -283,8 +283,8 @@ export function appsFileOf(t: TestContext, apps: Record<string, AppKeys>): strin
 export async function spawnedSession(port: number, companyId: string) {
   const origin = `http://127.0.0.1:${port}`
   const json = { origin: TEST_ORIGIN, 'content-type': 'application/json' }
-  const signedIn = await fetch(`${origin}/api/sessions/current`, {
-    method: 'PUT',
+  const signedIn = await fetch(`${origin}/api/auth/sign-in/email`, {
+    method: 'POST',
     headers: { ...json, 'cf-connecting-ip': '203.0.113.9' },
     body: JSON.stringify({ email: ANA_OWNER.email, password: PASSWORD }),
   })

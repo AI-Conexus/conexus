@@ -24,7 +24,9 @@ import { TEST_KIT } from './test-hub.ts'
 type Config = ReturnType<typeof testConfig>
 const ANA = { id: 'person-ana', name: 'Ana Lima', email: 'ana@example.test' }
 const PASSWORD = 'senha-certa-1'
-const SESSIONS = '/api/sessions/current'
+const SIGN_IN = '/api/auth/sign-in/email'
+const SESSION_READ = '/api/auth/get-session'
+const SIGN_OUT = '/api/auth/sign-out'
 const UNAVAILABLE = {
   type: 'urn:conexus:problem:DATABASE_UNAVAILABLE',
   title: 'O banco do Conexus não respondeu.',
@@ -99,8 +101,8 @@ async function liveCookie(t: TestContext, config: Config): Promise<string> {
     [ANA.id, await hashPassword(PASSWORD)],
   )
   const signed = await live.inject({
-    method: 'PUT',
-    url: SESSIONS,
+    method: 'POST',
+    url: SIGN_IN,
     headers: WRITE_HEADERS,
     payload: JSON.stringify({ email: ANA.email, password: PASSWORD }),
   })
@@ -121,13 +123,18 @@ test('banco fora: entrar, ler a sessão, sair e gravar o cargo e a área respond
   const app = await hubOn(t, await unreachableDatabase(t), config)
   const answers = [
     await app.inject({
-      method: 'PUT',
-      url: SESSIONS,
+      method: 'POST',
+      url: SIGN_IN,
       headers: WRITE_HEADERS,
       payload: JSON.stringify({ email: ANA.email, password: PASSWORD }),
     }),
-    await app.inject({ method: 'GET', url: SESSIONS, headers: { cookie } }),
-    await app.inject({ method: 'DELETE', url: SESSIONS, headers: { origin: TEST_ORIGIN, cookie } }),
+    await app.inject({ method: 'GET', url: SESSION_READ, headers: { cookie } }),
+    await app.inject({
+      method: 'POST',
+      url: SIGN_OUT,
+      headers: { ...WRITE_HEADERS, cookie },
+      payload: '{}',
+    }),
     await app.inject({
       method: 'PUT',
       url: `/api/companies/${'a'.repeat(32)}/members/${'b'.repeat(32)}/profile`,

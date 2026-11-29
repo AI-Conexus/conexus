@@ -11,7 +11,6 @@ import {
   WRITE_HEADERS,
 } from '../../platform/test-database.ts'
 import { testMail } from '../../platform/test-mail.ts'
-import { until } from '../../platform/test-until.ts'
 import { createStatus } from '../status/public.ts'
 import { createIdentity } from './public.ts'
 import { codeOf, companyOn, INVITEE, TEST_KIT } from './test-hub.ts'
@@ -50,43 +49,32 @@ async function linked(t: TestContext) {
   })
   const token = String(link.match(TOKEN)?.[1])
   test.passwords.leaked.add(LEAKED)
-  function set(password: string) {
+  function reset(token: string, newPassword: string) {
     return app.inject({
-      method: 'PUT',
-      url: '/api/passwords',
+      method: 'POST',
+      url: '/api/auth/reset-password',
       headers: WRITE_HEADERS,
-      payload: JSON.stringify({ token, password }),
+      payload: JSON.stringify({ token, newPassword }),
     })
   }
-  function tokenWith(other: string) {
-    return app.inject({
-      method: 'PUT',
-      url: '/api/passwords',
-      headers: WRITE_HEADERS,
-      payload: JSON.stringify({ token: other, password: CLEAN }),
-    })
+  return {
+    test,
+    set: (password: string) => reset(token, password),
+    tokenWith: (other: string) => reset(other, CLEAN),
   }
-  async function openTransactions() {
-    const rows = await test.asOwner(
-      `select count(*)::int as open from pg_stat_activity
-        where datname = current_database() and state like 'idle in transaction%'`,
-    )
-    return rows[0]?.open
-  }
-  return { test, set, tokenWith, openTransactions }
 }
 
-test('vazada em PUT /api/passwords: 422 PASSWORD_COMPROMISED, o link continua e a senha limpa passa', async (t) => {
+test('vazada ao redefinir: 400 PASSWORD_COMPROMISED, o link continua e a senha limpa passa', async (t) => {
   const { test: db, set } = await linked(t)
   const refused = await set(LEAKED)
-  assert.deepEqual([refused.statusCode, codeOf(refused)], [422, 'PASSWORD_COMPROMISED'])
+  assert.deepEqual([refused.statusCode, codeOf(refused)], [400, 'PASSWORD_COMPROMISED'])
   assert.deepEqual(
     await db.asOwner(
       `select count(*)::int as accounts from auth.account where provider_id = 'credential'`,
     ),
     [{ accounts: 0 }],
   )
-  assert.equal((await set(CLEAN)).statusCode, 204)
+  assert.equal((await set(CLEAN)).statusCode, 200)
   // Only the first five characters of the hash leave the server.
   assert.deepEqual(
     db.passwords.asked.map((prefix) => /^[0-9A-F]{5}$/.test(prefix)),
@@ -119,37 +107,28 @@ test('vazada no convite: 422 PASSWORD_COMPROMISED, o convite fica na revisão e 
   assert.equal((await create(CLEAN)).statusCode, 204)
 })
 
-test('fora: o serviço com erro dá 503 PASSWORD_CHECK_UNAVAILABLE e o link continua', async (t) => {
+test('fora: com o serviço fora do ar a senha não é aceita, o link continua e, de volta, a senha limpa passa', async (t) => {
   const { test: db, set } = await linked(t)
   db.passwords.mode = 'DOWN'
   const refused = await set(CLEAN)
-  assert.deepEqual([refused.statusCode, codeOf(refused)], [503, 'PASSWORD_CHECK_UNAVAILABLE'])
+  // The library's check answers its own 500, with no code: the screen reads it as the generic failure.
+  assert.deepEqual([refused.statusCode, codeOf(refused)], [500, undefined])
+  assert.deepEqual(
+    await db.asOwner(
+      `select count(*)::int as accounts from auth.account where provider_id = 'credential'`,
+    ),
+    [{ accounts: 0 }],
+  )
   db.passwords.mode = 'CLEAN'
-  assert.equal((await set(CLEAN)).statusCode, 204)
+  assert.equal((await set(CLEAN)).statusCode, 200)
 })
 
-test('fora: sem resposta em 3 s dá 503 e, enquanto espera, nenhuma transação está aberta', async (t) => {
-  const { test: db, set, openTransactions } = await linked(t)
-  db.passwords.mode = 'HANG'
-  // A real 3 s wait: the check's deadline is its own production timer, with nothing to inject.
-  const started = Date.now()
-  const pending = set(CLEAN)
-  await until(() => db.passwords.asked.length > 0, 'the password service was asked')
-  assert.equal(await openTransactions(), 0)
-  const refused = await pending
-  assert.deepEqual([refused.statusCode, codeOf(refused)], [503, 'PASSWORD_CHECK_UNAVAILABLE'])
-  const waited = Date.now() - started
-  assert.ok(waited >= 2900 && waited < 6000, `the deadline is 3 seconds, not ${waited} ms`)
-  db.passwords.mode = 'CLEAN'
-  assert.equal((await set(CLEAN)).statusCode, 204)
-})
-
-test('link primeiro: um token inventado ou vencido dá PASSWORD_LINK_INVALID sem perguntar ao serviço de senhas vazadas', async (t) => {
+test('link primeiro: um token inventado ou vencido dá INVALID_TOKEN sem perguntar ao serviço de senhas vazadas', async (t) => {
   const { test: db, set, tokenWith } = await linked(t)
   const made = await tokenWith('inventado')
-  assert.deepEqual([made.statusCode, codeOf(made)], [422, 'PASSWORD_LINK_INVALID'])
+  assert.deepEqual([made.statusCode, codeOf(made)], [400, 'INVALID_TOKEN'])
   await db.asOwner(`update auth.verification set expires_at = now() - interval '1 minute'`)
   const expired = await set(CLEAN)
-  assert.deepEqual([expired.statusCode, codeOf(expired)], [422, 'PASSWORD_LINK_INVALID'])
+  assert.deepEqual([expired.statusCode, codeOf(expired)], [400, 'INVALID_TOKEN'])
   assert.deepEqual(db.passwords.asked, [])
 })

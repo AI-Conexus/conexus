@@ -3,7 +3,7 @@ import { PublishRequest } from '@conexus/hub-api'
 import { and, eq, inArray } from 'drizzle-orm'
 import type { ReadTx } from '../../platform/database.ts'
 import type { IdentityPorts } from '../identity/public.ts'
-import { memberNameColumn, personNameColumn } from '../identity/public.ts'
+import { memberNameColumn } from '../identity/public.ts'
 import { projectNameColumn } from '../projects/public.ts'
 import { request } from './tables.ts'
 
@@ -19,7 +19,7 @@ const NOTICE_VIEW = {
   number: request.number,
   state: request.state,
   reason: request.reason,
-  requestedByName: personNameColumn(request.requestedBy),
+  requestedByName: memberNameColumn(request.companyId, request.requestedBy),
   decidedByName: memberNameColumn(request.companyId, request.decidedBy),
 }
 
@@ -37,7 +37,7 @@ export const VIEW = {
   number: request.number,
   message: request.message,
   requestedBy: request.requestedBy,
-  requestedByName: personNameColumn(request.requestedBy),
+  requestedByName: memberNameColumn(request.companyId, request.requestedBy),
   createdAt: request.createdAt,
 }
 

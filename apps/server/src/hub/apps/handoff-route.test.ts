@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { queued, TEST_ORIGIN, TEST_PAGE, withOwnerLock } from '../../platform/test-database.ts'
-import { CARLA, call, codeOf, personOn, plantCompany } from '../identity/test-hub.ts'
+import { CARLA, call, codeOf, personOn, plantCompany, signOut } from '../identity/test-hub.ts'
 import {
   browser,
   companyWithApps,
@@ -92,8 +92,8 @@ test('passagem: sem sessão, ou sessão saída, 303 a Entrar com o endereço de 
   const back = `/login?${new URLSearchParams({ redirect: openPath(body) })}`
   const anonymous = await handoff(hub, undefined, body)
   assert.deepEqual([anonymous.statusCode, anonymous.headers.location], [303, back])
-  const signedOut = await call(hub, bruno, 'DELETE', '/api/sessions/current')
-  assert.equal(signedOut.statusCode, 204)
+  const signedOut = await signOut(hub, bruno.cookie)
+  assert.equal(signedOut.statusCode, 200)
   const ended = await handoff(hub, bruno, body)
   assert.deepEqual([ended.statusCode, ended.headers.location], [303, back])
   assert.equal(await passes(hub), 0)

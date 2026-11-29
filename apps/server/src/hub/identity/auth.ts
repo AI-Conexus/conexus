@@ -2,21 +2,24 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 import type { GenericEndpointContext } from '@better-auth/core'
 import * as libraryContext from '@better-auth/core/context'
 import { drizzleAdapter } from '@better-auth/drizzle-adapter/relations-v2'
-import type { FailureCode, PersonId } from '@conexus/hub-api'
-import { COOKIE_PREFIX, PASSWORD_LENGTH, SESSION_COOKIE } from '@conexus/hub-api'
+import type { PersonId } from '@conexus/hub-api'
+import { COOKIE_PREFIX, Email, PASSWORD_LENGTH, SESSION_COOKIE } from '@conexus/hub-api'
 import { betterAuth } from 'better-auth'
 import { createAuthEndpoint } from 'better-auth/api'
 import { admin, organization } from 'better-auth/plugins'
+import { haveIBeenPwned } from 'better-auth/plugins/haveibeenpwned'
 import { getOrgAdapter } from 'better-auth/plugins/organization'
-import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { CLIENT_ADDRESS_HEADER } from '../../platform/access.ts'
 import type { Config } from '../../platform/config.ts'
 import type { CommandTx, Database, Scope } from '../../platform/database.ts'
-import { databaseFailure } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
-import { Failure } from '../../platform/failure.ts'
-import { statusOf } from '../../platform/http.ts'
+import { Failure, logFailure } from '../../platform/failure.ts'
+import type { SendMail } from '../../platform/mail.ts'
+import { CLOSED_PATHS } from './auth-closed-paths.ts'
+import type { Asking } from './auth-hooks.ts'
+import { afterHook, beforeHook, REQUEST_RESET_PATH, SIGN_IN_PATH } from './auth-hooks.ts'
+import { PASSWORD_LINK_SECONDS, recoveryMail, SET_PASSWORD_PAGE } from './messages.ts'
 import { ORGANIZATION, organizationWith } from './organization.ts'
 import { relations } from './relations.ts'
 import type { RoleSet } from './roles.ts'
@@ -32,13 +35,9 @@ import {
   verification,
 } from './tables.ts'
 
-export const SIGN_IN_PATH = '/sign-in/email'
-export const RESET_PASSWORD_PATH = '/reset-password'
 const BASE_PATH = '/api/auth'
 export const INVITATION_PASSWORD_PATH = '/invitation-password-attempt'
 export const INVITATION_DECLINATION_PATH = '/invitation-declination-attempt'
-export const PASSWORD_RECOVERY_PATH = '/password-recovery-attempt'
-export const CONNECTION_LINK_PATH = '/connection-link-attempt'
 const INVITATION_ATTEMPTS = {
   id: 'invitation-attempts',
   endpoints: {
@@ -54,34 +53,9 @@ const INVITATION_ATTEMPTS = {
     ),
   },
 }
-// A counting path: the recovery goes through `auth.api`, which skips the router's limit, so
-// the route counts its attempts here, as the invitation's do.
-const RECOVERY_ATTEMPTS = {
-  id: 'password-recovery-attempts',
-  endpoints: {
-    passwordRecoveryAttempt: createAuthEndpoint(
-      PASSWORD_RECOVERY_PATH,
-      { method: 'POST' },
-      async () => new Response(null, { status: 204 }),
-    ),
-  },
-}
-// The two public routes of a connection link count here: the address that reads or answers too often is refused.
-const CONNECTION_LINK_ATTEMPTS = {
-  id: 'connection-link-attempts',
-  endpoints: {
-    connectionLinkAttempt: createAuthEndpoint(
-      CONNECTION_LINK_PATH,
-      { method: 'POST' },
-      async () => new Response(null, { status: 204 }),
-    ),
-  },
-}
 const LIFETIMES = { idleSeconds: 1800, renewAfterSeconds: 60, totalSeconds: 8 * 60 * 60 }
 const SIGN_IN_ATTEMPTS = { window: 60, max: 10 }
 const RECOVERY_REQUESTS = { window: 60, max: 3 }
-// Every password link lives an hour, the first person's and a recovery's (step 6, P2).
-export const PASSWORD_LINK_SECONDS = 3600
 
 /** When an invitation renewed now ends, from the plugin's own option, as `getDate` computes it. */
 export function invitationExpiry(): Date {
@@ -95,7 +69,7 @@ export function withRequestLog<T>(log: FailureLog, work: () => Promise<T>): Prom
   return requestLog.run(log, work)
 }
 
-// The one-use link goes back to the command that asked for it, never to an e-mail or a log (S35).
+// The one-use link goes back to the command that asked for it, never to an e-mail or a log (S36).
 const linkDelivery = new AsyncLocalStorage<(token: string) => void>()
 
 /** Runs `work`, which asks the library for a reset link, and returns the token it delivered. */
@@ -109,64 +83,33 @@ export async function linkTokenOf(work: () => Promise<unknown>): Promise<string>
   return token
 }
 
-async function deliverLink({ token }: { token: string }): Promise<void> {
-  const deliver = linkDelivery.getStore()
-  if (deliver === undefined) throw new Error('a password link was asked outside linkTokenOf')
-  deliver(token)
-}
-
-/** The Hub's code for each library refusal a call expects, by the library's code or by status. */
-type Refusals = Partial<Record<string, FailureCode>>
-const RefusalBody = z.object({ code: z.string() })
-const Thrown = z.object({ body: z.unknown() })
-
-/** One reader of a refusal, thrown by `auth.api` or answered by `auth.handler` (code C52). */
-function refusalOf(refusals: Refusals, status: number, body: unknown) {
-  const named = RefusalBody.safeParse(body)
-  const reason = named.success ? named.data.code : String(status)
-  const code = (named.success ? refusals[named.data.code] : undefined) ?? refusals[status]
-  return code === undefined ? undefined : { code, reason }
-}
-
 /**
- * Runs a library call inside a command: a refusal the call names becomes the Hub's failure, and
- * any other error goes on to the command, which maps it.
+ * The library hands every reset link here: to the command that asked for it through `linkTokenOf`,
+ * else to the person by e-mail, after the answer (the library does not wait for it).
  */
-export async function refusedAs<T>(work: () => Promise<T>, refusals: Refusals): Promise<T> {
-  try {
-    return await work()
-  } catch (error) {
-    const thrown = Thrown.safeParse(error)
-    const refusal = refusalOf(refusals, statusOf(error), thrown.success ? thrown.data.body : null)
-    if (refusal === undefined) throw error
-    throw new Failure(refusal.code, { details: { reason: refusal.reason }, cause: error })
-  }
-}
-
-/**
- * The failure of a reply `auth.handler` refused: a refusal the call names, else a malformed request,
- * or the database for a 5xx, its one outside system.
- */
-export async function refusedReply(reply: Response, refusals: Refusals): Promise<Failure> {
-  // biome-ignore lint/plugin: an unreadable body is a refusal with no code, and refusalOf parses what it reads (C27, C53)
-  const body: unknown = await reply.json().catch(() => null)
-  const refusal = refusalOf(refusals, reply.status, body)
-  if (refusal !== undefined)
-    return new Failure(refusal.code, { details: { reason: refusal.reason } })
-  return new Failure(reply.status < 500 ? 'REQUEST_MALFORMED' : 'DATABASE_UNAVAILABLE')
-}
-
-/**
- * Runs a call into the library. Its one outside system is the database, so a failure it cannot
- * name, such as a 500 whose cause holds no SQLSTATE, is the database's (code C50, C52).
- */
-export async function inLibrary<T>(work: () => Promise<T>): Promise<T> {
-  try {
-    return await work()
-  } catch (error) {
-    const failure = databaseFailure(error)
-    if (failure.code !== 'INTERNAL_UNEXPECTED' || statusOf(error) < 500) throw failure
-    throw new Failure('DATABASE_UNAVAILABLE', { cause: error })
+function sendResetPasswordBy(
+  deps: { config: Config; log: FailureLog; sendMail: SendMail },
+  asking: Asking,
+) {
+  return async ({
+    user,
+    token,
+  }: {
+    user: { id: string; name: string; email: string }
+    token: string
+  }) => {
+    asking.delete(user.id)
+    const deliver = linkDelivery.getStore()
+    if (deliver !== undefined) return deliver(token)
+    const link = `${deps.config.publicOrigin}${SET_PASSWORD_PAGE}#token=${token}&kind=recovery`
+    try {
+      await deps.sendMail(
+        await recoveryMail({ to: Email.parse(user.email), name: user.name, link }),
+      )
+    } catch (error) {
+      if (error instanceof Failure) logFailure(deps.log, error)
+      else throw error
+    }
   }
 }
 
@@ -233,14 +176,6 @@ export function libraryInstallationOn(auth: Auth, database: Database) {
     )
 }
 
-/**
- * An earlier link of the same person stops working when a new one is given (C64). The library
- * stores each link under a hash of its token, so only the person's id, the stored value, finds it.
- */
-export async function forgetLinks(tx: CommandTx, personId: PersonId): Promise<void> {
-  await tx.delete(verification).where(eq(verification.value, personId))
-}
-
 const CredentialRow = z.object({ password: z.string().min(1).nullable() }).nullable()
 
 /** An address as the library stores it: it lowercases every e-mail it writes. */
@@ -297,7 +232,9 @@ export function createAuth(deps: {
   config: Config
   log: FailureLog
   roles: RoleSet
+  sendMail: SendMail
 }) {
+  const asking: Asking = new Map()
   return betterAuth({
     appName: 'Conexus',
     basePath: BASE_PATH,
@@ -311,7 +248,7 @@ export function createAuth(deps: {
       maxPasswordLength: PASSWORD_LENGTH.max,
       resetPasswordTokenExpiresIn: PASSWORD_LINK_SECONDS,
       revokeSessionsOnPasswordReset: true,
-      sendResetPassword: deliverLink,
+      sendResetPassword: sendResetPasswordBy(deps, asking),
     },
     session: {
       expiresIn: LIFETIMES.idleSeconds,
@@ -319,6 +256,11 @@ export function createAuth(deps: {
       cookieCache: { enabled: false },
     },
     databaseHooks: { session: { update: { before: capAtTotalLifetime } } },
+    hooks: {
+      before: beforeHook(deps.database, asking),
+      after: afterHook(() => requestLog.getStore() ?? deps.log),
+    },
+    disabledPaths: CLOSED_PATHS,
     verification: { storeIdentifier: 'hashed' },
     rateLimit: {
       enabled: true,
@@ -327,8 +269,7 @@ export function createAuth(deps: {
         [SIGN_IN_PATH]: SIGN_IN_ATTEMPTS,
         [INVITATION_PASSWORD_PATH]: SIGN_IN_ATTEMPTS,
         [INVITATION_DECLINATION_PATH]: SIGN_IN_ATTEMPTS,
-        [PASSWORD_RECOVERY_PATH]: RECOVERY_REQUESTS,
-        [CONNECTION_LINK_PATH]: SIGN_IN_ATTEMPTS,
+        [REQUEST_RESET_PATH]: RECOVERY_REQUESTS,
       },
     },
     advanced: {
@@ -340,6 +281,8 @@ export function createAuth(deps: {
         dont_remember: hostCookie('dont_remember'),
       },
       ipAddress: { ipAddressHeaders: [CLIENT_ADDRESS_HEADER] },
+      // The reset e-mail goes out after the answer, so the answer is the same in time whether or not it is sent (T3A).
+      backgroundTasks: { handler: (promise) => void promise },
     },
     // The router would print an error it cannot answer, row values and all, to stderr (the
     // `# SERVER_ERROR` line of better-call's dist/router.mjs); thrown, it reaches inLibrary and
@@ -347,10 +290,9 @@ export function createAuth(deps: {
     onAPIError: { throw: true },
     plugins: [
       INVITATION_ATTEMPTS,
-      RECOVERY_ATTEMPTS,
-      CONNECTION_LINK_ATTEMPTS,
       organization(organizationWith(deps.roles)),
       admin(),
+      haveIBeenPwned(),
     ],
     telemetry: { enabled: false },
     logger: {

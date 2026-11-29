@@ -85,7 +85,7 @@ changes, reread the line it names.
   the refusals it expects, by the library's code or by status.
 - **Why.** [Code C52](../guides/code.md): a failure is mapped by its code or status, never by its
   message, and each route answers only the codes its operation declares. The tests "convidar: o
-  administrador pedindo dono" in `invitations.test.ts` and "sair falha" in `session.test.ts` cover
+  administrador pedindo dono" in `invitations.test.ts` and "sair com o banco fora" in `session.test.ts` cover
   it.
 
 ### Every library write joins one Hub transaction
@@ -132,7 +132,7 @@ changes, reread the line it names.
   the same rows without those checks (`adapter.mjs:142`, `:358`, `:736`, `:802`), on
   `getCurrentAdapter`, so inside `runWithTransaction` on the Hub's transaction.
 - **Hand-made piece.** `organizationAdapter` in `apps/server/src/hub/identity/auth.ts`, on the
-  operator's path, and for an app's invitation (the entry below): `registerCompanyOn` and `renameCompanyOn` in `clients.ts`, and an owner's
+  operator's path: `registerCompanyOn` and `renameCompanyOn` in `clients.ts`, and an owner's
   invitation, its cancel and its renewal when the admission is the operator's
   (`CompanyOperatorProof`) in `invitations.ts` and `invitation-management.ts`. The Hub's admission
   decides who writes (`admitOperator`, `admitCompany`), the role is only owner
@@ -163,37 +163,24 @@ changes, reread the line it names.
   through `runWithTransaction` and `joiningTransaction` alike, so no single test proves either. When
   the library changes, reread `getOrgAdapter`'s signature and these four methods.
 
-### An invitation to use one app: the library's invitation row, written, accepted and canceled by the Hub
+### An invitation to use one app: the Hub's own table, since the library's invitation makes a member
 
 - **Library line.** `better-auth/dist/plugins/organization/routes/crud-invites.mjs:131-135`:
   `createInvitation` refuses an address with any open invitation in the company
-  (`findPendingInvitation`, `adapter.mjs:762-777`), so one person cannot hold a company invitation
-  and an app's, or two apps', at once. `:272`: the acceptance checks the deadline. `:329`: the
-  acceptance always writes the member. The library knows no invitation that does not make a member.
-- **Hand-made piece.** The invitation row carries two Hub fields, `project_id` and `app_role`
-  (`additionalFields` in `auth.ts`), and an app's invitation has `role` NULL; the check
-  `invitation_kind` and the unique index on company, address and Projeto keep the two kinds apart
-  (migration `e18_app_access`). `PendingRow` in `identity/invitations.ts` reads the row as a union
-  by `kind`, and each reader chooses by it. The Hub writes an app's invitation through
-  `organizationAdapter` (`inviteToAppCommand`), after the admission `manageAppAccess` and Projects'
-  refusals; the write carries one `@ts-expect-error`, the adapter typing `role` as a string. It
-  accepts one without the library (`acceptedApp` in `invitation-response.ts`): it checks the
-  deadline and the status itself, writes the row of `projects.app_access` and the `accepted` in one
-  transaction, and never calls `acceptInvitation`. It cancels one through the adapter
-  (`cancelAppInvitationCommand`, `cancelAppInvitations`), the capability deciding, not the
-  plugin's `invitation: cancel`. A company invitation cancels the address's open app invitations
-  first, through the adapter, since the endpoint would refuse the address. The link, the e-mail
-  and the password page are the company invitation's. The company's invitation routes and its
-  list read only the rows with no Projeto (`OF_COMPANY`).
+  (`findPendingInvitation`, `adapter.mjs:762-777`). `:329`: the acceptance always writes the
+  member. The library knows no invitation that does not make a member.
+- **Hand-made piece.** `projects.app_invitation` (`projects/tables.ts`), written, read, accepted and
+  canceled by `projects/app-invitations.ts`; the library's `auth.invitation` row keeps only the
+  company's invitation. A company invitation closes the address's open app invitations through
+  `ProjectApps.cancelOpenAppInvitations`, and a person leaving the company closes the ones they sent
+  (`cancelSentBy`). The link is `/invitations/{id}`, served by identity's routes, which pass an app invitation to Projects; the first password goes through
+  `createPersonWithPassword` in `identity/person-with-password.ts`.
 - **Why.** Step 18, the founder's `I1` (2026-10-28): a person given an app is not a member (`E1`,
-  `C`), may hold one invitation per app at once, and a company invitation replaces them. The other
-  forms, one open invitation per address, or a table of invitations of our own, took the second
-  app from the owner or repeated the link, the mail and the password. "o convite de um app:
-  aceitar não faz membro, e leva ao app" in `invitation-app.test.ts` fails if the acceptance
-  writes a member; "o convite da empresa com um de app aberto" fails if the company invitation
-  meets the library's refusal; "o convite de app vencido não dá o app" fails without the Hub's own
-  deadline check. When the library changes, reread `createInvitation`'s pending check, the
-  acceptance's member write and `getOrgAdapter`'s invitation methods.
+  `C`), may hold one invitation per app at once, and a company invitation replaces them. The row
+  moved out of the library's table so that no field of Projects lives in the identity table.
+  "aceitar dá o app e não a empresa" in `projects/app-invitations.test.ts` fails if the acceptance
+  writes a member; "o convite da empresa cancela os de app" fails without the cancel; "o convite de
+  app vencido não dá o app" fails without the deadline check.
 
 ### A person given one app: the Hub's own table, since the library's teams need a member
 
@@ -253,25 +240,27 @@ changes, reread the line it names.
   The plugin's `organizationHooks` for members are none today; one turned on later would be bypassed
   here. When the library changes, reread `deleteMember` and `updateMember`.
 
-### Sign-in and the first password reach the library through a request we build
+### Sign-in and sign-out are the library's endpoints, served by one catch-all route
 
 - **Library line.** `better-auth/dist/api/index.mjs:168-176`. The attempt limit runs in the
-  router's `onRequest`, so an `auth.api` call skips it.
-- **Hand-made piece.** `libraryRequest` in `apps/server/src/hub/identity/routes.ts`. It builds the
-  `Request` for `auth.handler` from the Hub's own route, with only `origin`, `cf-connecting-ip`,
-  `user-agent` and `cookie`.
-- **Why.** The library's routes are not mounted (criterion 18), and the limit of
-  [security S30](../guides/security.md) must still apply. The test "limite: a 11ª tentativa" in
-  `identity.test.ts` fails when sign-in goes through `auth.api` instead.
+  router's `onRequest`; `customRules` sets sign-in to 10 per minute per address.
+- **Hand-made piece.** `registerAuthRoute` in `apps/server/src/hub/identity/auth-route.ts` hands the
+  `/api/auth/*` request to `auth.handler`; `hooks.before` for `/sign-out` deletes the session row
+  first and fails loud when the database is down, and `hooks.after` logs the session's life without
+  the token.
+- **Why.** The Hub has no session routes of its own, and the limit of
+  [security S30](../guides/security.md) applies in the library's router. The test "limite: a 11ª
+  tentativa" in `sign-in.test.ts` fails when the rule goes.
 
 ### An earlier link stops working when a new one is given
 
 - **Library line.** `better-auth/dist/db/internal-adapter.mjs:853`. The library deletes a link only
   by its identifier, which it stores as a hash of the token, so a link whose token is gone cannot be
   addressed.
-- **Hand-made piece.** `forgetLinks` in `apps/server/src/hub/identity/auth.ts`. It deletes the
-  person's links by their stored value, the person's id, with Drizzle's `delete` in the same
-  transaction as the new one.
+- **Hand-made piece.** `forgetLinks` in `apps/server/src/hub/identity/auth-hooks.ts`. It deletes the
+  person's links by their stored value, the person's id, with Drizzle's `delete`, in the caller's
+  transaction: the reset hook's own, which commits before the library writes the new link, or the
+  invitation command's.
 - **Why.** [Code C37](../guides/code.md). The test "com a pessoa ainda sem senha" in
   `first-person.test.ts` fails without it. The
   invitation password command consumes its reset token in the same transaction; it sends no link.
@@ -280,12 +269,12 @@ changes, reread the line it names.
 
 - **Library line.** `better-auth/dist/api/routes/sign-out.mjs:49-54`. `signOut` logs and swallows a
   failed delete of the session row, then expires the cookies anyway.
-- **Hand-made piece.** `apps/server/src/hub/identity/routes.ts`, `deleteSession`. It calls
-  `revokeSession` first, which fails loudly when the database refuses. Only after that does it call
-  `signOut`, which expires the cookies.
+- **Hand-made piece.** `apps/server/src/hub/identity/auth-hooks.ts`, `beforeHook`. It deletes
+  the session row first, which fails the request when the database refuses. Only after that does the
+  library's `signOut` run, which expires the cookies.
 - **Why.** [Security S13](../guides/security.md). With the library's order, a database failure
-  answers "signed out" to a session that is still alive. The test "sair falha" in
-  `session.test.ts` fails without the piece.
+  answers "signed out" to a session that is still alive. The test "sair com o banco
+  fora" in `session.test.ts` fails without the piece.
 
 ### Who may act on a company: admission over the plugin's roles
 
@@ -509,43 +498,39 @@ changes, reread the line it names.
 - **Why.** [Security S28](../guides/security.md) and the card's A6. The native counter test in `invitation-journey.test.ts`
   reaches 429 after ten refused transactions, independently for both paths.
 
-### Password recovery: the library's reset link, asked inside our transaction
+### Password recovery: the library's reset link, with a hook for the pace
 
 - **Library line.** `better-auth/dist/api/routes/password.mjs:21-85` (`requestPasswordReset`
   creates the link and hands the token to `sendResetPassword`; for an unknown address it only
   simulates a lookup) and `utils/password.mjs:34` (`revokeSessionsOnPasswordReset` deletes the
-  person's sessions in the transaction that spends the link and writes the password). The library
-  limits a path only in its router, which `auth.api` skips.
-- **Hand-made piece.** `createPasswordRecovery` in `identity/password-recovery.ts`. The route
-  counts the attempt on `/password-recovery-attempt` (3 per 60 s per address, the pattern above),
-  then, in one installation transaction under the address lock, asks for a link only for a person
-  who has a password and no link younger than a minute (the library stamps links with the
-  application's clock, so the pace reads that clock), forgetting the earlier link. The e-mail is
-  sent after the commit and after the answer, with `Answer.afterReply` (run by `whenReplyEnds` in `platform/reply-lifetime.ts`):
-  the answer is 202 and empty whether or not a mail leaves, and an unavailable provider is logged
-  as `MAIL_UNAVAILABLE`, never answered. The library has no per-person pace and no way to ask for
-  a link without sending it.
-- **Why.** Founder, step 6: 3A (202 always the same, mail after commit), P2 (every link 1 hour), P3
-  (one mail per person per minute), 4A (a recovery ends the other sessions). The tests in
-  `password-recovery.test.ts` fail without each piece. A mail still in flight when the Hub stops is
-  lost; the person asks again.
+  person's sessions in the transaction that spends the link and writes the password). The Hub
+  serves the endpoints themselves, `/api/auth/request-password-reset` and `/api/auth/reset-password`,
+  and the library's router counts them (`customRules`: 3 requests per 60 s per address).
+- **Hand-made piece.** `beforeHook` for `/request-password-reset` in `identity/auth-hooks.ts`: for a
+  person with no password, or with a link younger than a minute, or already being asked, the hook
+  answers the library's own reply and creates nothing; otherwise it forgets the earlier link in its own
+  transaction (`database.libraryInstallation`), committed before the library writes the new one. `sendResetPassword` hands the link to the command that waits for it
+  (`linkTokenOf`, the first person) or sends the recovery e-mail, which the library's background
+  task runs after the answer; an unavailable provider is logged as `MAIL_UNAVAILABLE`, never
+  answered. The library has no per-person pace.
+- **Why.** Founder, step 6: 3A (the answer is the same whether or not a mail leaves), P2 (every
+  link 1 hour), P3 (one mail per person per minute), 4A (a recovery ends the other sessions). The
+  tests in `password-recovery.test.ts` fail without each piece. A mail still in flight when the Hub
+  stops is lost; the person asks again.
 
-### The leaked-password check is the library's function, run before the transaction
+### The leaked-password check is the library's plugin
 
-- **Library line.** The `haveIBeenPwned` plugin checks inside the sign-up and reset endpoints and
-  sends the first five characters of the password's SHA-1 hash to `api.pwnedpasswords.com`. Its
-  `isPasswordCompromised` (`plugins/haveibeenpwned/index.mjs`) takes no `signal`, so a request past
-  its deadline runs on alone, and any failure comes back as one `INTERNAL_SERVER_ERROR`.
-- **Hand-made piece.** `checkPassword` in `apps/server/src/hub/identity/password-check.ts`. It calls
-  that function against a 3 second deadline, before the route opens a transaction, and answers
-  `PASSWORD_COMPROMISED` or, for an error or the deadline, `PASSWORD_CHECK_UNAVAILABLE`. The plugin
-  is not installed: its check would run inside the transaction that spends the link.
+- **Library line.** The `haveIBeenPwned` plugin checks inside the reset endpoint (and the
+  administrator's create-user) and sends the first five characters of the password's SHA-1 hash to
+  `api.pwnedpasswords.com`. Its `isPasswordCompromised` (`plugins/haveibeenpwned/index.mjs`) takes
+  no `signal`, and any failure of the service comes back as one 500 with no code.
+- **Hand-made piece.** None: `haveIBeenPwned()` is installed as is. The Hub maps the library's
+  `PASSWORD_COMPROMISED` to its own failure for the invitation's password, which it writes itself.
 - **Why.** [Security S36, S41](../guides/security.md). No test reaches the real service. In-process
   tests use the `fetch` that `createTestDatabase` plants (`platform/test-password-service.ts`).
   Hubs that tests spawn load `platform/test-password-preload.ts`. The Docker image test
   (`tests/e2e/invitation-image.test.ts`) blocks the host with `--add-host` and sets the password in
-  the database; the review found it reaching the service. The password-check tests cover the
-  protections.
+  the database. The password-check tests cover the protections.
 
 ### The Mastra login receives the Hub's own Better Auth instance, typed once
 
@@ -680,9 +665,9 @@ changes, reread the line it names.
   its list is. Only the pair is hand-written.
 - **Why.** [Code C44](../guides/code.md): a page that does not shift when a row arrives is a keyset
   on a unique tie-break, and names repeat, so a single-column `gt` cannot express it. The test
-  "lista: só as empresas de quem pede" in `companies.test.ts` covers the anchor's scope. Since
-  step 5 the person scope's member policy holds the same rule, so removing the anchor's filter
-  alone changes nothing; `isolation.test.ts` "positivo" fails when that policy opens.
+  "lista: só as empresas de quem pede" in `companies.test.ts` covers the anchor's scope. The
+  library's tables hold no row policy since the auth card's U2, so the anchor's own filter is the
+  only guard there.
 
 ### Every transaction opens in a scope
 
@@ -723,7 +708,7 @@ changes, reread the line it names.
   founder's word, beside the U2 list.
 - **Why.** The card's rule that every operator policy needs an installation administrator
   (security S11) with the Central's owners in auth.user. "operador sem papel" in
-  `isolation.test.ts` fails without the check on auth.member.
+  `isolation.test.ts` fails without the check on operations.client.
 
 ### A deadline on every checkout of a database connection
 

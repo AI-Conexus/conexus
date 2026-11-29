@@ -46,11 +46,10 @@ export const ListedInvitation = PendingInvitation.extend({
 })
 export type ListedInvitation = z.infer<typeof ListedInvitation>
 
-/** An open invitation: to the company with `role`, or to use one of its apps, `app`, with no `role`. */
+/** An open invitation into the company with `role`; an app's is `AppInvitationView` (Projects). */
 const OpenInvitation = z.object({
   company: Company,
-  role: Role.nullable(),
-  app: z.object({ projectName: z.string().min(1) }).nullable(),
+  role: Role,
   inviterName: z.string().min(1),
   /** The company has no member yet: Conexus invites its first owner (step 4.2). */
   firstOwner: z.boolean(),
@@ -63,9 +62,28 @@ export const InvitationView = z.discriminatedUnion('kind', [
   OpenInvitation.extend({ kind: z.literal('INVITED') }),
   z.object({ kind: z.literal('OTHER'), signedInAs: Email }),
   z.object({ kind: z.literal('CLOSED'), state: InvitationState.exclude(['PENDING']) }),
-  z.object({ kind: z.literal('JOINED'), company: Company, app: AppEntry.nullable() }),
+  z.object({ kind: z.literal('JOINED'), company: Company }),
 ])
 export type InvitationView = z.infer<typeof InvitationView>
+
+const AppOpenInvitation = z.object({
+  company: Company,
+  app: z.object({ projectName: z.string().min(1) }),
+  inviterName: z.string().min(1),
+  expiresAt: z.iso.datetime(),
+  revision: z.number().int().nonnegative(),
+})
+
+/** What the link of an invitation to an app shows its reader, who need not be signed in. */
+export const AppInvitationView = z.discriminatedUnion('kind', [
+  AppOpenInvitation.extend({ kind: z.literal('NEW'), email: Email }),
+  AppOpenInvitation.extend({ kind: z.literal('HAS_PASSWORD'), email: Email }),
+  AppOpenInvitation.extend({ kind: z.literal('INVITED') }),
+  z.object({ kind: z.literal('OTHER'), signedInAs: Email }),
+  z.object({ kind: z.literal('CLOSED'), state: InvitationState.exclude(['PENDING']) }),
+  z.object({ kind: z.literal('JOINED'), company: Company, app: AppEntry }),
+])
+export type AppInvitationView = z.infer<typeof AppInvitationView>
 
 /** Where the next page starts, opaque to the client (code C44); only the Hub reads it. */
 const PageToken = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/)
@@ -216,7 +234,11 @@ export const getInvitation = defineOperation({
   path: '/api/invitations/{invitationId}',
   bodyLimit: 1024,
   input: { params: OfInvitation },
-  success: { status: 200, body: z.object({ invitation: InvitationView }) },
+  // The app's view first: the company's would strip `app` from a JOINED one.
+  success: {
+    status: 200,
+    body: z.object({ invitation: z.union([AppInvitationView, InvitationView]) }),
+  },
   failures: ['NOT_FOUND', 'DATABASE_UNAVAILABLE'],
 })
 
@@ -281,7 +303,6 @@ export const createInvitationPassword = defineOperation({
     'INVITATION_STALE',
     'INVITATION_CLOSED',
     'PASSWORD_COMPROMISED',
-    'PASSWORD_CHECK_UNAVAILABLE',
     'SIGN_IN_ATTEMPTS_EXCEEDED',
     'DATABASE_UNAVAILABLE',
   ],
@@ -313,7 +334,7 @@ export const acceptInvitation = defineOperation({
   path: '/api/invitations/{invitationId}/acceptance',
   bodyLimit: 1024,
   input: { params: OfInvitation, body: Revision },
-  success: { status: 200, body: z.object({ company: Company, app: AppEntry.nullable() }) },
+  success: { status: 200, body: z.object({ company: Company, app: AppEntry.optional() }) },
   failures: [
     'NOT_FOUND',
     'INVITATION_CLOSED',

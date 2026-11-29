@@ -53,7 +53,6 @@ test('read: the invitee sees the pending details; another session sees only itse
     revision: 0,
     company: { id: companyId, name: 'Empresa Teste' },
     role: 'admin',
-    app: null,
     inviterName: 'Ana Lima',
     firstOwner: false,
   })
@@ -86,7 +85,6 @@ test('aceitar: 200 e um membro; de novo, a mesma resposta; outra pessoa, 404 sem
   assert.equal(accepted.statusCode, 200)
   assert.deepEqual(accepted.json(), {
     company: { id: companyId, name: 'Empresa Teste' },
-    app: null,
   })
   const again = await accept(hub, davi, invitationId)
   assert.deepEqual([again.statusCode, again.body], [200, accepted.body])
