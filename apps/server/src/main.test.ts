@@ -84,6 +84,35 @@ const NOT_FOUND = {
   code: 'NOT_FOUND',
 }
 
+test('o Builder fica registrado no Mastra do Hub, inicia no prepare e para no fechamento', async (t) => {
+  const config = testConfig(shared.runtimeUrl)
+  const identity = createIdentity({
+    kit: TEST_KIT,
+    database: shared.database,
+    config,
+    log: silent,
+    sendMail: testMail(config),
+  })
+  const { conversations } = subjectsOf({
+    mastraPool: shared.mastraPool,
+    database: shared.database,
+    config,
+    identity,
+    sendMail: testMail(config),
+    ...testAppPorts(config),
+    log: silent,
+  })
+  const { mastra } = conversations
+  assert.equal(mastra.getAgentById('builder').id, 'builder')
+  const controller = mastra.getAgentController('builder')
+  assert.ok(controller)
+  const init = t.mock.method(controller, 'init')
+
+  await conversations.prepare()
+  assert.equal(init.mock.callCount(), 1)
+  await conversations.close()
+})
+
 test('saúde', async () => {
   const response = await (await hub()).inject({ method: 'GET', url: '/api/health' })
   assert.equal(response.statusCode, 200)

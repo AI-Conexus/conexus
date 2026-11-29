@@ -56,6 +56,7 @@ const GOOD_IMPORTS: Record<string, string> = {
   'apps/server/src/mastra/index.ts': '@mastra/core/mastra',
   'apps/server/src/mastra/storage.test.ts': './index.ts',
   'infra/e2b/template.ts': 'e2b',
+  'apps/server/src/mastra/agents/builder/machines.ts': '@mastra/e2b',
   'apps/web/src/harness/a/conversation.ts': '@mastra/client-js',
   'apps/server/src/hub/connectors/executor.ts': '@conexus/connectors',
   'tests/e2e/live-hub.ts': '@conexus/connectors',

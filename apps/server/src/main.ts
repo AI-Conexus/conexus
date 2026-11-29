@@ -25,7 +25,7 @@ import { requestsOf } from './hub/requests/public.ts'
 import type { Status } from './hub/status/public.ts'
 import { createStatus } from './hub/status/public.ts'
 import { createTreatment } from './hub/treatment/public.ts'
-import { conversationThreads } from './mastra/index.ts'
+import { conversationThreads, e2bMachines, hubModels } from './mastra/index.ts'
 import type { CopyQueue, CopyTasks, LakeStacks, LakeTables } from './platform/aws.ts'
 import { createAws, subjectPortsOf } from './platform/aws.ts'
 import type { CloudflareApps } from './platform/cloudflare.ts'
@@ -151,6 +151,14 @@ export function subjectsOf(deps: SubjectDeps) {
   const { conversations, lakeClock } = conversationsOf({
     ...{ log, mastraPool: deps.mastraPool, automationClock: config.automationClock },
     lakeRuns: () => lakeRuns,
+    builder: {
+      machine: e2bMachines({
+        apiKey: config.e2bApiKey.reveal(),
+        template: config.machineTemplate,
+        installationId: config.installationId,
+      }),
+      models: hubModels({ database, identity, sealKeys, log }),
+    },
   })
   const owned = createConversations({
     ...{ database, identity, threads: conversationThreads(conversations.mastra) },
