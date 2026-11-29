@@ -25,7 +25,8 @@ import { requestsOf } from './hub/requests/public.ts'
 import type { Status } from './hub/status/public.ts'
 import { createStatus } from './hub/status/public.ts'
 import { createTreatment } from './hub/treatment/public.ts'
-import { conversationThreads } from './mastra/index.ts'
+import type { BuilderDeps } from './mastra/index.ts'
+import { conversationThreads, e2bMachines, hubModels, mountStudio } from './mastra/index.ts'
 import type { CopyQueue, CopyTasks, LakeStacks, LakeTables } from './platform/aws.ts'
 import { createAws, subjectPortsOf } from './platform/aws.ts'
 import type { CloudflareApps } from './platform/cloudflare.ts'
@@ -75,6 +76,10 @@ export async function createHub(
     readSession: deps.identity.readSession,
     routes: (api) => hubRoutes(api, deps),
   })
+  if (config.studio) {
+    const { company } = config.studio
+    await mountStudio(app, { mastra: deps.conversations.mastra, auth: deps.identity.auth, company })
+  }
   await app.ready()
   return app
 }
@@ -132,6 +137,8 @@ type SubjectDeps = {
   pruneBudgetMs?: number
   /** The tests' deadline for one look at an app's database (`test-hub.ts`); the apps' call limit by default. */
   appDataDeadlineMs?: number
+  /** The tests' machines and models for the Builder (`mastra/conversations-close.test.ts`). */
+  builder?: Partial<BuilderDeps>
 }
 
 /**
@@ -151,6 +158,15 @@ export function subjectsOf(deps: SubjectDeps) {
   const { conversations, lakeClock } = conversationsOf({
     ...{ log, mastraPool: deps.mastraPool, automationClock: config.automationClock },
     lakeRuns: () => lakeRuns,
+    builder: {
+      machine: e2bMachines({
+        apiKey: config.e2bApiKey.reveal(),
+        template: config.machineTemplate,
+        sandboxPrefix: `conexus-${config.installationId}`,
+      }),
+      models: hubModels({ database, identity, sealKeys, log }),
+      ...deps.builder,
+    },
   })
   const owned = createConversations({
     ...{ database, identity, threads: conversationThreads(conversations.mastra) },

@@ -4,17 +4,14 @@
     ".": {
       "project": ["scripts/**/*.ts", "tests/e2e/**/*.ts"],
       "ignoreBinaries": ["openssl"],
-      "ignoreDependencies": ["agent-browser", "@mastra/core", "@mastra/memory", "@mastra/pg"]
+      "ignoreDependencies": ["agent-browser", "@mastra/memory", "@mastra/pg"]
     },
     "apps/server": {
       "entry": ["src/**/*.check.ts"],
       "ignoreDependencies": [
         "@stryker-mutator/command-runner",
         "@conexus/app",
-        "@mastra/e2b",
-        "@mastra/fastify",
         "@mastra/server",
-        "e2b",
         "@mastra/evals"
       ],
       "ignoreIssues": {

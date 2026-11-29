@@ -26,7 +26,7 @@ async function modelsOf(t: Parameters<typeof company>[0]) {
 test('defaultFor: o padrão da pessoa, o da empresa, o modelo inicial, e rejeita sem conta (T8)', async (t) => {
   const { hub, ana, base, mine, resourceId, models } = await modelsOf(t)
   function defaultFor() {
-    return models.defaultFor({ resource: resourceId, session: 'sessao' })
+    return models.defaultFor({ resourceId, sessionId: 'sessao' })
   }
   assert.equal(await defaultFor(), SONNET)
   const own = { model: HAIKU, effort: 'off' }
@@ -51,7 +51,7 @@ test('memoryFor devolve o id da empresa, AUTO ou FOLLOW; resolve de FOLLOW e AUT
       `insert into builder.observational_memory_models (company_id, observer, reflector) values ($1, $2, $3)`,
       [companyId, observer, reflector],
     )
-    return models.memoryFor({ resource: resourceId })
+    return models.memoryFor({ resourceId })
   }
   assert.deepEqual(await chose(GPT, 'auto'), { observer: GPT, reflector: AUTO })
   assert.deepEqual(await chose(null, HAIKU), { observer: FOLLOW, reflector: HAIKU })
@@ -59,7 +59,7 @@ test('memoryFor devolve o id da empresa, AUTO ou FOLLOW; resolve de FOLLOW e AUT
   assert.deepEqual(await chose(GPT, null), { observer: FOLLOW, reflector: FOLLOW })
 
   async function idsOf(asked: string, requestContext: RequestContext) {
-    const entries = await models.resolve(asked, { resource: resourceId, requestContext })
+    const entries = await models.resolve(asked, { resourceId, requestContext })
     return entries.map((entry) => String(entry.id).split(':')[0])
   }
   const inConversation = new RequestContext()

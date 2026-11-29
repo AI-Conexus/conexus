@@ -9,6 +9,9 @@ import type { GitCopyBucket } from './config-git.ts'
 import { GitCopyKey, GitEnvironment } from './config-git.ts'
 import type { InstallationId, MachineTemplate } from './config-machine.ts'
 import { E2bApiKey, MachineEnvironment } from './config-machine.ts'
+import { PublicOrigin } from './config-origin.ts'
+import type { StudioConfig } from './config-studio.ts'
+import { StudioEnvironment, studioConfigOf } from './config-studio.ts'
 import type { ToolsAccess, ToolsOrigin } from './config-tools.ts'
 import { ToolsEnvironment, toolsConfigOf } from './config-tools.ts'
 import { DatabaseUrl } from './database.ts'
@@ -22,13 +25,6 @@ const LOG_LEVELS = ['error', 'warn', 'info', 'debug'] as const
 type LogLevel = (typeof LOG_LEVELS)[number]
 
 const SESSION_SECRET_MIN_LENGTH = 32
-
-/** The Hub's address as the browser sees it, the only `Origin` its writes accept (security S24). */
-export const PublicOrigin = z
-  .string()
-  .refine((value) => URL.parse(value)?.protocol === 'https:' && URL.parse(value)?.origin === value)
-  .brand('PublicOrigin')
-export type PublicOrigin = z.infer<typeof PublicOrigin>
 
 /** Signs the session cookie: a copy of the database without it opens no session (security S16). */
 export type SessionSecret = Secret<'SessionSecret'>
@@ -117,6 +113,8 @@ type BaseConfig = {
   databaseUrl: DatabaseUrl
   mastraDatabaseUrl: DatabaseUrl
 }
+
+export { PublicOrigin }
 export type Config = BaseConfig & {
   edgePort: number
   appsDomain: AppsDomain
@@ -155,6 +153,8 @@ export type Config = BaseConfig & {
   machineTemplate: MachineTemplate
   installationId: InstallationId
   aws: AwsConfig
+  /** The Mastra Studio of a Hub run on this machine; never set in production. */
+  studio?: StudioConfig
 }
 type MigrateConfig = BaseConfig & { migrationDatabaseUrl: DatabaseUrl }
 
@@ -192,6 +192,7 @@ const ServeEnvironment = z.object({
   HUB_CONNECTOR_APPS_FILE: z.string().min(1).optional(),
   ...MachineEnvironment.shape,
   ...AwsEnvironment.shape,
+  ...StudioEnvironment.shape,
 })
 
 function invalid(variables: string, reason?: string): Failure {
@@ -298,7 +299,13 @@ export function readConfig(mode: 'serve' | 'migrate', env = process.env, templat
     machineTemplate: serve.HUB_E2B_TEMPLATE,
     installationId: serve.HUB_INSTALLATION_ID,
     aws: awsConfigOf(serve, env, template),
+    ...studioOf(serve),
   }
+}
+
+function studioOf(serve: z.output<typeof ServeEnvironment>): { studio?: StudioConfig } {
+  const studio = studioConfigOf(serve, serve.HUB_PUBLIC_ORIGIN)
+  return studio === undefined ? {} : { studio }
 }
 
 const TestEnvironment = z.object({
