@@ -11,7 +11,8 @@ import {
   webSearchTool,
 } from '@mastra/core/tools'
 import type { HarnessTools } from '../types.ts'
-import { previewUrlTool } from './preview-url.ts'
+import type { SendTestApp } from './publish.ts'
+import { publishTool } from './publish.ts'
 
 export const CONTROLLER_BUILTIN_TOOL_IDS = [
   'ask_user',
@@ -31,16 +32,16 @@ const ownTools: ToolsInput = {
   task_check: taskCheckTool,
   web_search: webSearchTool,
   web_fetch: webFetchTool,
-  preview_url: previewUrlTool,
 }
 
 export function builderTools(
   hostTools: HarnessTools | undefined,
+  sendTestApp: SendTestApp,
 ): (args: { requestContext: RequestContext }) => Promise<ToolsInput> {
   return async ({ requestContext }) => {
     const host =
       typeof hostTools === 'function' ? await hostTools({ requestContext }) : (hostTools ?? {})
-    const tools: ToolsInput = { ...ownTools }
+    const tools: ToolsInput = { ...ownTools, publish: publishTool(sendTestApp) }
     for (const [name, tool] of Object.entries(host)) {
       if (name in tools)
         throw new Error(`The host tool "${name}" would replace a tool the Builder already has.`)

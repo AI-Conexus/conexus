@@ -30,6 +30,8 @@ export const RESERVED_NICKNAMES: readonly string[] = [
   'suporte',
   'mail',
   'preview',
+  // The test door's mark (`<app>--teste`): a company with this nickname would own that host.
+  'teste',
 ]
 
 export const CompanyNickname = z

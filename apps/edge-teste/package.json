@@ -1,0 +1,16 @@
+{
+  "name": "@conexus/edge-teste",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "scripts": {
+    "typecheck": "wrangler types --check && tsc -p tsconfig.json",
+    "test": "node ../../scripts/test-run.ts --test-timeout=60000 --test-reporter=../../scripts/test-reporter.ts \"src/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@conexus/app-contract": "*"
+  },
+  "devDependencies": {
+    "wrangler": "4.151.1"
+  }
+}
