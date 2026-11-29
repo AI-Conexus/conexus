@@ -10,7 +10,6 @@ export const Route = createFileRoute('/_app/operations/clients/')({
     .extend({ notice: z.enum(['deleted', 'gone', 'unconfirmed']).optional().catch(undefined) })
     .catch({}),
   loaderDeps: ({ search }) => ({ page: search.page }),
-  loader: ({ context, deps }) =>
-    readOrNotFound(context.queryClient.ensureQueryData(clientsQuery(deps.page))),
+  loader: ({ context, deps }) => readOrNotFound(context.queryClient.query(clientsQuery(deps.page))),
   component: Clients,
 })

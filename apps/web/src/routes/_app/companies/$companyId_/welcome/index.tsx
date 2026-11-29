@@ -14,9 +14,9 @@ export const Route = createFileRoute('/_app/companies/$companyId_/welcome/')({
     const { queryClient } = context
     const [accounts, members, invitations] = await readOrNotFound(
       Promise.all([
-        queryClient.ensureQueryData(accountsQuery(params.companyId)),
-        queryClient.ensureQueryData(everyMemberQuery(params.companyId)),
-        queryClient.ensureQueryData(invitationsQuery(params.companyId, undefined)),
+        queryClient.query(accountsQuery(params.companyId)),
+        queryClient.query(everyMemberQuery(params.companyId)),
+        queryClient.query(invitationsQuery(params.companyId, undefined)),
       ]),
     )
     const done = preparationOf({

@@ -6,7 +6,7 @@ import { RouteReadFailure } from '../../../../ui/states.tsx'
 export const Route = createFileRoute('/_app/companies/$companyId/integrations/')({
   staticData: { place: 'Integrações' },
   loader: ({ context, params }) =>
-    readOrNotFound(context.queryClient.ensureQueryData(connectionsQuery(params.companyId))),
+    readOrNotFound(context.queryClient.query(connectionsQuery(params.companyId))),
   errorComponent: RouteReadFailure,
   component: Integrations,
 })

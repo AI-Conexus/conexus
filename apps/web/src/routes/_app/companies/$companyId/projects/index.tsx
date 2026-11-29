@@ -11,6 +11,6 @@ export const Route = createFileRoute('/_app/companies/$companyId/projects/')({
     .catch({}),
   loaderDeps: ({ search }) => ({ page: search.page }),
   loader: ({ context, params, deps }) =>
-    readOrNotFound(context.queryClient.ensureQueryData(projectsQuery(params.companyId, deps.page))),
+    readOrNotFound(context.queryClient.query(projectsQuery(params.companyId, deps.page))),
   component: Projects,
 })
