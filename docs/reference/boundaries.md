@@ -358,8 +358,8 @@ changes, reread the line it names.
   for no application. Creating a person has the public `auth.api.createUser` of the admin plugin
   (`better-auth/dist/plugins/admin/routes.mjs:196-214`, which runs inside `runWithTransaction` and so
   joins the command's open transaction), and the Hub uses it.
-- **Hand-made piece.** `createFirstPerson` in `apps/server/src/hub/identity/first-person.ts`,
-  `passwordCommand` in `invitation-response.ts` and `hasPassword` in `auth.ts`. They read the person by
+- **Hand-made piece.** `createFirstPerson` in `apps/server/src/hub/identity/first-person.ts` and `hasPassword` in
+  `auth.ts`. They read the person by
   e-mail, whether she has a password, and whether the installation has anyone, inside the command's
   transaction, and parse each row as [code C27](../guides/code.md) says: a person against the
   contract's `Person`, an account against its password.
@@ -441,13 +441,13 @@ changes, reread the line it names.
 - **Library line.** `better-auth/dist/plugins/organization/routes/crud-invites.mjs:272-283`. The
   accept checks the invitation's state before its recipient, so another person learns whether it
   is open, and it counts the members with no lock, so two accepts at once both pass the limit.
-- **Hand-made piece.** `acceptCommand` in `apps/server/src/hub/identity/invitation-response.ts`. It
-  answers 404 to anyone but the recipient, locks the company row, and answers an invitation she
-  already accepted with its company; otherwise it calls the plugin's accept.
-- **Why.** [Security S10](../guides/security.md), [code C37 and C65](../guides/code.md). In
-  `invitation-acceptance.test.ts`, "aceitar: 200 e um membro" fails when the recipient is not
-  checked first, "aceitar: com um re-convite ao mesmo tempo"
-  fails without the lock, and "aceitar: dois juntos" covers it.
+- **Hand-made piece.** None. A company's invitation is accepted by the library's own
+  `/organization/accept-invitation`, with no Hub route, recipient check or company lock in front of
+  it, as the founder decided on 2026-11-29. The library's two limits stay open: another person
+  learns whether the invitation is open, and two accepts at once can both pass the member limit.
+  The Operations Central keeps its own locks.
+- **Why.** Native before custom ([code C75](../guides/code.md)). `invitations.test.ts` covers the
+  library's accept through the Hub's door.
 
 ### Public invitation responses and terminal replay
 
@@ -456,25 +456,22 @@ changes, reread the line it names.
   acceptance refuses an already accepted invitation. The default opaque id proves delivery to the
   invited address (`:29-36`).
 - **Hand-made piece.** `readReceived` returns the card's `InvitationView`, without company details
-  for terminal anonymous links or another session. `invitation-response.ts` creates the first
-  password with native createUser/resetPassword/signInEmail, under company then address locks;
-  declination writes rejected under the company lock. Terminal replay precedes revision checks
-  only for the same operation and currently admitted recipient. Acceptance locks the live session
-  row through commit, so revocation while waiting cannot replay successfully.
-- **Why.** The approved 4.1 matrix and separate acceptance. `invitation-journey.test.ts`,
-  `password-write.test.ts` and `invitation-acceptance.test.ts` cover the matrix, original-revision
-  replay, competing responses, cross-company password races and transaction rollback.
+  for terminal anonymous links or another session. `invitation-plugin.ts` declares the two endpoints
+  the library lacks for an invitee with no session: `/invitation/password` creates the person with
+  their password (`person-with-password.ts`) and `/invitation/decline` writes `rejected`; a
+  declined invitation answers the same again, and a closed one answers `INVITATION_CLOSED`.
+- **Why.** An invitee with no account has no session, so the library's accept and reject cannot
+  serve them. `invitation-password.test.ts` and `invitation-link.test.ts` cover the endpoints.
 
 ### Invitation attempts counted by the native router outside the business transaction
 
 - **Library line.** `better-auth/dist/api/index.mjs:168-176` invokes rate limiting from the router;
   `auth.api` skips it. `api/rate-limiter/index.mjs:262-278` applies custom path rules.
-- **Hand-made piece.** The `invitation-attempts` plugin declares two native endpoints with
-  `createAuthEndpoint`; `countAttempt` calls them through `auth.handler` before opening
-  the business transaction. They are not mounted as public Hub routes. The native database
-  counter persists independently from a refused password or declination.
-- **Why.** [Security S28](../guides/security.md) and the card's A6. The native counter test in `invitation-journey.test.ts`
-  reaches 429 after ten refused transactions, independently for both paths.
+- **Hand-made piece.** None. `auth.ts` gives `/invite-member`, `/invitation/password` and
+  `/invitation/decline` a `customRules` entry each, so the library's router counts them by address,
+  before the business work and apart from whether the request is refused.
+- **Why.** [Security S28](../guides/security.md). The tests for the paced endpoints in
+  `invitation-password.test.ts` and `invitations.test.ts` reach 429 after the allowed attempts.
 
 ### Password recovery: the library's reset link, with a hook for the pace
 

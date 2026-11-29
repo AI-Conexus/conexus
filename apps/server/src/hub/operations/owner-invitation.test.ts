@@ -2,7 +2,16 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { TEST_ORIGIN } from '../../platform/test-database.ts'
 import type { Hub, Person } from '../identity/test-hub.ts'
-import { ANA, codeOf, hubWithMail, personOn, post } from '../identity/test-hub.ts'
+import {
+  ANA,
+  acceptInvitation,
+  codeOf,
+  hubWithMail,
+  INVITATION_PASSWORD,
+  libraryCall,
+  personOn,
+  post,
+} from '../identity/test-hub.ts'
 
 const OWNER = { name: 'Davi Costa', email: 'davi@example.test' }
 const BODY = {
@@ -87,12 +96,7 @@ test('o operador convida de novo um convite de dono vencido, pelo mesmo link de 
 test('empresa ativa: o operador convida outro dono, reenvia e cancela, também sem ser membro', async (t) => {
   const { hub, ana, invitations, first } = await awaiting(t)
   const davi = await personOn(hub, OWNER)
-  const accepted = await hub.app.inject({
-    method: 'PUT',
-    url: `/api/invitations/${first}/acceptance`,
-    headers: { origin: TEST_ORIGIN, cookie: davi.cookie, 'content-type': 'application/json' },
-    payload: JSON.stringify({ revision: 0 }),
-  })
+  const accepted = await acceptInvitation(hub, davi, first)
   assert.equal(accepted.statusCode, 200)
   const invited = await post(hub, ana, invitations, { email: 'edu@example.test', role: 'owner' })
   assert.equal(invited.statusCode, 201)
@@ -108,12 +112,6 @@ test('empresa ativa: o operador convida outro dono, reenvia e cancela, também s
   ])
 })
 
-const ENTRY = {
-  origin: TEST_ORIGIN,
-  'content-type': 'application/json',
-  'cf-connecting-ip': '203.0.113.9',
-}
-
 function received(hub: Hub, invitationId: string, cookie?: string) {
   const headers = cookie === undefined ? {} : { cookie }
   return hub.app.inject({ method: 'GET', url: `/api/invitations/${invitationId}`, headers })
@@ -125,19 +123,17 @@ function companiesOf(hub: Hub, cookie: string) {
 
 /** The owner creates a password in the invitation and signs in: their session cookie. */
 async function passwordFrom(hub: Hub, invitationId: string): Promise<string> {
-  const password = { name: OWNER.name, password: 'senha-nova-1', revision: 0 }
-  const set = await hub.app.inject({
-    method: 'PUT',
-    url: `/api/invitations/${invitationId}/password`,
-    headers: ENTRY,
-    payload: JSON.stringify(password),
+  const password = { name: OWNER.name, password: 'senha-nova-1' }
+  const set = await libraryCall(hub, undefined, {
+    method: 'POST',
+    url: INVITATION_PASSWORD,
+    body: { invitationId, ...password },
   })
-  assert.equal(set.statusCode, 204)
-  const signedIn = await hub.app.inject({
+  assert.equal(set.statusCode, 200)
+  const signedIn = await libraryCall(hub, undefined, {
     method: 'POST',
     url: '/api/auth/sign-in/email',
-    headers: ENTRY,
-    payload: JSON.stringify({ email: OWNER.email, password: password.password }),
+    body: { email: OWNER.email, password: password.password },
   })
   return String(signedIn.headers['set-cookie']).split(';')[0] ?? ''
 }
@@ -153,16 +149,11 @@ test('primeiro dono: convite e e-mail dizem Conexus, Dono e "primeiro dono"; ace
     ['NEW', 'Conexus', 'owner', true],
   )
   const davi = await passwordFrom(hub, first)
-  async function accept(invitationId: string, revision: number) {
-    const response = await hub.app.inject({
-      method: 'PUT',
-      url: `/api/invitations/${invitationId}/acceptance`,
-      headers: { ...ENTRY, cookie: davi },
-      payload: JSON.stringify({ revision }),
-    })
+  async function accept(invitationId: string) {
+    const response = await acceptInvitation(hub, { cookie: davi } as Person, invitationId)
     assert.equal(response.statusCode, 200)
   }
-  await accept(first, 1)
+  await accept(first)
   const other = { ...BODY, cnpj: '11222333000181', legalName: 'Outra Ltda', name: 'Outra Empresa' }
   const second = Object((await post(hub, ana, '/api/clients', other)).json()).client
   const invited = Object((await received(hub, second.state.ownerInvitation.id, davi)).json())
@@ -170,7 +161,7 @@ test('primeiro dono: convite e e-mail dizem Conexus, Dono e "primeiro dono"; ace
     [invited.invitation.kind, invited.invitation.inviterName, invited.invitation.role],
     ['INVITED', 'Conexus', 'owner'],
   )
-  await accept(second.state.ownerInvitation.id, 0)
+  await accept(second.state.ownerInvitation.id)
   const owned = Object((await companiesOf(hub, davi)).json()).companies
   assert.deepEqual(
     owned

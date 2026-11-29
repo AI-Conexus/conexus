@@ -6,6 +6,7 @@ import { spawnHub } from '../../platform/test-hub-process.ts'
 import type { Hub, Person } from '../identity/test-hub.ts'
 import {
   ANA,
+  acceptInvitation,
   BRUNO,
   codeOf,
   hubWithMail,
@@ -55,10 +56,6 @@ async function register(hub: Hub, ana: Person, body: object) {
   return Object(response.json()).client
 }
 
-function accept(hub: Hub, person: Person, invitationId: string) {
-  return call(hub, person, 'PUT', `/api/invitations/${invitationId}/acceptance`, { revision: 0 })
-}
-
 /** Two clients of Ana, the operator: A owned by Davi, B by Edu, both active. */
 async function twoClients(t: TestContext) {
   const hub = await hubWithMail(t)
@@ -67,8 +64,8 @@ async function twoClients(t: TestContext) {
   const edu = await personOn(hub, EDU)
   const a = await register(hub, ana, BODY_A)
   const b = await register(hub, ana, BODY_B)
-  assert.equal((await accept(hub, davi, a.state.ownerInvitation.id)).statusCode, 200)
-  assert.equal((await accept(hub, edu, b.state.ownerInvitation.id)).statusCode, 200)
+  assert.equal((await acceptInvitation(hub, davi, a.state.ownerInvitation.id)).statusCode, 200)
+  assert.equal((await acceptInvitation(hub, edu, b.state.ownerInvitation.id)).statusCode, 200)
   return { hub, ana, davi, edu, a, b }
 }
 
@@ -172,7 +169,7 @@ test('apagar: concorrência, contra aceite, reenvio, correção e outro apagar, 
   const body = { name: 'Empresa A', revision: 0 }
   const [deleted, accepted] = await Promise.all([
     remove(hub, ana, awaiting.companyId, body),
-    accept(hub, davi, invitation),
+    acceptInvitation(hub, davi, invitation),
   ])
   assert.equal(deleted.statusCode, 204)
   // The accept that waited on the lock finds its invitation gone and answers 4.1's closed link.

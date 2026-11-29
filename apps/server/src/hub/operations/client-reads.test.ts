@@ -4,7 +4,17 @@ import { test } from 'node:test'
 import { queued, TEST_ORIGIN } from '../../platform/test-database.ts'
 import { until } from '../../platform/test-until.ts'
 import type { Hub, Person } from '../identity/test-hub.ts'
-import { ANA, BRUNO, CARLA, codeOf, hubWithMail, id, personOn, post } from '../identity/test-hub.ts'
+import {
+  ANA,
+  acceptInvitation,
+  BRUNO,
+  CARLA,
+  codeOf,
+  hubWithMail,
+  id,
+  personOn,
+  post,
+} from '../identity/test-hub.ts'
 
 const OWNER = { name: 'Davi Costa', email: 'davi@example.test' }
 const BODY = {
@@ -38,10 +48,6 @@ function correct(hub: Hub, ana: Person, companyId: string, changes: object) {
   return call(hub, ana, 'PUT', `/api/clients/${companyId}`, { ...data, revision: 0, ...changes })
 }
 
-function accept(hub: Hub, person: Person, invitationId: string) {
-  return call(hub, person, 'PUT', `/api/invitations/${invitationId}/acceptance`, { revision: 0 })
-}
-
 test('corrigir: aguardando dá 200 com a revisão +1 e o nome novo no convite; revisão velha, 412 CLIENT_STALE; CNPJ de outro, 409 CLIENT_EXISTS; ativo, 409 CLIENT_ACTIVE', async (t) => {
   const hub = await hubWithMail(t)
   const ana = await personOn(hub, ANA)
@@ -59,7 +65,7 @@ test('corrigir: aguardando dá 200 com a revisão +1 e o nome novo no convite; r
   const taken = await correct(hub, ana, Object(other.json()).client.companyId, changes)
   assert.deepEqual([taken.statusCode, codeOf(taken)], [409, 'CLIENT_EXISTS'])
   const davi = await personOn(hub, OWNER)
-  assert.equal((await accept(hub, davi, invitationId)).statusCode, 200)
+  assert.equal((await acceptInvitation(hub, davi, invitationId)).statusCode, 200)
   const active = await correct(hub, ana, client.companyId, { revision: 1 })
   assert.deepEqual([active.statusCode, codeOf(active)], [409, 'CLIENT_ACTIVE'])
   assert.deepEqual(
@@ -166,7 +172,7 @@ test('corrigir: contra o aceite que chega antes, 409 CLIENT_ACTIVE e o nome não
   const davi = await personOn(hub, OWNER)
   const client = await registered(hub, ana)
   const release = await holdCompany(hub, client.companyId)
-  const accepted = accept(hub, davi, client.state.ownerInvitation.id)
+  const accepted = acceptInvitation(hub, davi, client.state.ownerInvitation.id)
   await queued(hub.test, 1)
   const corrected = correct(hub, ana, client.companyId, { name: 'Nome Corrigido' })
   await queued(hub.test, 2)

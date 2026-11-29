@@ -1,1 +1,2 @@
+-- contract: this only relaxes the column, so every row and insert the previous image makes still passes (it keeps writing attempt_key); the library's invitations of this release carry none (data D6).
 ALTER TABLE "auth"."invitation" ALTER COLUMN "attempt_key" DROP NOT NULL;
