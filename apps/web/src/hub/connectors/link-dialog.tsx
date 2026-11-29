@@ -1,5 +1,5 @@
 import type { CompanyId, Connection, ConnectorEntry } from '@conexus/hub-api'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useFormContext } from 'react-hook-form'
@@ -10,11 +10,10 @@ import { cn } from '../../ui/cn.ts'
 import { Dialog, DialogBody, DialogContent, DialogFooter } from '../../ui/dialog.tsx'
 import { Form, FormAlert, SubmitButton, setWriteError, useSchemaForm } from '../../ui/form.tsx'
 import { Fields, NAME, schemaOf, suggestedName } from './link-fields.tsx'
-import { connectionKeys, connectionsPrefix, sendReconnect, sendSignInStart } from './queries.ts'
+import { sendReconnect, sendSignInStart } from './queries.ts'
 import { continueText, RECONNECT, signInWindowText } from './text.ts'
 
 const UNCONFIRMED = unconfirmedText('a ligação', 'Tente de novo.')
-const LIST_CHANGED: ReadonlySet<string> = new Set(['CONNECTION_NAME_TAKEN', 'CONNECTOR_UNKNOWN'])
 
 function Buttons(props: { entry: ConnectorEntry; leaving: boolean; onClose: () => void }) {
   const { entry, leaving } = props
@@ -55,7 +54,6 @@ function LinkForm(props: {
   const oauth = entry.auth === 'oauth2_code'
   const [leaving, setLeaving] = useState(false)
   const navigate = useNavigate()
-  const queryClient = useQueryClient()
   const form = useSchemaForm(schemaOf(entry), {
     [NAME]: reconnecting?.name ?? suggestedName(entry, props.connections),
     ...Object.fromEntries(entry.fields.map((field) => [field.name, ''])),
@@ -68,9 +66,6 @@ function LinkForm(props: {
     })
     form.reset()
     props.onClose()
-    for (const queryKey of connectionKeys(companyId, target.id)) {
-      void queryClient.invalidateQueries({ queryKey })
-    }
     await navigate({
       to: '/companies/$companyId/integrations/$connectionId',
       params: { companyId, connectionId: target.id },
@@ -91,10 +86,6 @@ function LinkForm(props: {
         throw new RangeError('A first link by keys opens the window Ligar')
       await reconnect(reconnecting, credential)
     } catch (error) {
-      // Someone changed the list meanwhile: it is read again behind the window.
-      if (error instanceof HubFailure && LIST_CHANGED.has(error.code)) {
-        void queryClient.invalidateQueries({ queryKey: connectionsPrefix(companyId) })
-      }
       setWriteError(form, error, UNCONFIRMED, {
         CONNECTION_NAME_INVALID: NAME,
         CONNECTION_NAME_TAKEN: NAME,

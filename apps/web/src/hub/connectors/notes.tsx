@@ -1,10 +1,10 @@
 import type { CompanyId, ConnectionId, ConnectionNote } from '@conexus/hub-api'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { SectionTitle } from '../../ui/list.tsx'
 import { Empty } from '../../ui/states.tsx'
 import { ActionDialog, isGone } from '../identity/public.ts'
-import { connectionKeys, sendNoteDeletion } from './queries.ts'
+import { sendNoteDeletion } from './queries.ts'
 import {
   approvedText,
   EMPTY_NOTEBOOK,
@@ -22,15 +22,7 @@ function Entry(props: {
 }) {
   const { companyId, connectionId, note } = props
   const [open, setOpen] = useState(false)
-  const queryClient = useQueryClient()
-  const erase = useMutation({
-    ...sendNoteDeletion,
-    onSettled: () => {
-      for (const queryKey of connectionKeys(companyId, connectionId)) {
-        void queryClient.invalidateQueries({ queryKey })
-      }
-    },
-  })
+  const erase = useMutation(sendNoteDeletion)
   return (
     <li className="flex flex-wrap items-start justify-between gap-x-md gap-y-sm border-b border-line px-sm py-md last:border-b-0">
       <span className="flex min-w-0 flex-col gap-xs">

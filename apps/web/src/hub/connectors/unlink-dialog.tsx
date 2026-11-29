@@ -1,12 +1,12 @@
 import type { CompanyId, Connection, Revocation } from '@conexus/hub-api'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { unconfirmedText, writeFailureText } from '../../platform/hub.ts'
 import { AlertDialog, AlertDialogContent } from '../../ui/alert-dialog.tsx'
 import { Button } from '../../ui/button.tsx'
 import { FieldError } from '../../ui/field.tsx'
-import { connectionKeys, sendUnlink } from './queries.ts'
+import { sendUnlink } from './queries.ts'
 
 const UNCONFIRMED = unconfirmedText('o desligamento', 'Veja a lista.')
 
@@ -29,7 +29,6 @@ export function UnlinkDialog(props: {
   const { companyId, connection } = props
   const send = useMutation(sendUnlink)
   const navigate = useNavigate()
-  const queryClient = useQueryClient()
   const [kept, setKept] = useState<string | undefined>()
 
   function changeOpen(next: boolean) {
@@ -40,9 +39,6 @@ export function UnlinkDialog(props: {
 
   async function leave() {
     await navigate({ to: '/companies/$companyId/integrations', params: { companyId } })
-    for (const queryKey of connectionKeys(companyId, connection.id)) {
-      void queryClient.invalidateQueries({ queryKey })
-    }
   }
 
   function unlink() {

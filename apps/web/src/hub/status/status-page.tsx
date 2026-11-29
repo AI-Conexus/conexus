@@ -2,6 +2,7 @@ import type { Start } from '@conexus/hub-api'
 import { FAILURES } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
 import { HubFailure } from '../../platform/hub.ts'
+import { Fact } from '../../ui/fact.tsx'
 import { PageTitle } from '../../ui/list.tsx'
 import { statusQuery } from './queries.ts'
 
@@ -25,10 +26,9 @@ function when(start: Start): string {
 
 function StartRow(props: { label: string; start: Start }) {
   return (
-    <div className="flex gap-md">
-      <dt className="text-text-2">{props.label}</dt>
-      <dd className="font-mono tabular-nums">{when(props.start)}</dd>
-    </div>
+    <Fact label={props.label}>
+      <span className="font-mono tabular-nums">{when(props.start)}</span>
+    </Fact>
   )
 }
 
@@ -49,7 +49,7 @@ export function StatusPage() {
       {status.data && (
         <>
           <p className="font-mono text-fact tabular-nums text-text-2">{status.data.version}</p>
-          <dl className="flex flex-col gap-xs text-fact text-text-2">
+          <dl className="flex flex-col text-fact text-text-2">
             <StartRow label="Último início" start={status.data.lastStart} />
             <StartRow label="Início anterior" start={status.data.previousStart} />
           </dl>

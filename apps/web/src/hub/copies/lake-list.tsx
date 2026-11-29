@@ -1,5 +1,6 @@
 import type { CompanyId, LakeTableSummary } from '@conexus/hub-api'
 import { Link } from '@tanstack/react-router'
+import { count } from '../../platform/dates.ts'
 import type { FramedColumn } from '../../ui/table.tsx'
 import { FramedTable, TableBody, TableCell, TableRow } from '../../ui/table.tsx'
 import { useIsMobile } from '../../ui/use-mobile.ts'
@@ -15,7 +16,7 @@ const COLUMNS: FramedColumn[] = [
 ]
 
 function rowsText(rows: number | null): string {
-  return rows === null ? NO_VALUE : rows.toLocaleString('pt-BR')
+  return rows === null ? NO_VALUE : count(rows)
 }
 
 /** The table's label first, as a link to its page; under it its name in the lake and where it came from. */

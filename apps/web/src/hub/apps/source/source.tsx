@@ -2,7 +2,7 @@ import type { ProjectSource } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { FileIcon, FolderTreeIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { dayAndHour } from '../../../platform/dates.ts'
 import { sentenceOf } from '../../../platform/hub.ts'
 import { Alert } from '../../../ui/alert.tsx'
@@ -18,31 +18,19 @@ import { Sheet, SheetContent } from '../../../ui/sheet.tsx'
 import { Empty, Loading, ReadFailure } from '../../../ui/states.tsx'
 import { useIsMobile } from '../../../ui/use-mobile.ts'
 import { FileTree, firstShown, treeOf } from './file-tree.tsx'
-import type { Token } from './highlight.ts'
-import { highlighted } from './highlight.ts'
-import { fileQuery, sourceQuery } from './queries.ts'
+import { fileQuery, highlightQuery, sourceQuery } from './queries.ts'
 
 const route = getRouteApi('/_app/companies/$companyId/projects/$projectId')
 
 function Code(props: { path: string; text: string }) {
   const { path, text } = props
-  const [painted, setPainted] = useState<{ path: string; text: string; lines: Token[][] }>()
-  useEffect(() => {
-    let current = true
-    void highlighted(path, text).then(
-      (lines) => current && lines && setPainted({ path, text, lines }),
-    )
-    return () => {
-      current = false
-    }
-  }, [path, text])
+  const painted = useQuery(highlightQuery(path, text))
   const lines =
-    painted?.path === path && painted.text === text
-      ? painted.lines
-      : text
-          .replace(/\n$/, '')
-          .split('\n')
-          .map((line) => [{ text: line, className: '' }])
+    painted.data ??
+    text
+      .replace(/\n$/, '')
+      .split('\n')
+      .map((line) => [{ text: line, className: '' }])
   return (
     <CodeBlockContent>
       {[...lines.entries()].map(([at, tokens]) => (

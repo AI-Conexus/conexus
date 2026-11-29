@@ -1,4 +1,5 @@
 import type { LakeRun } from '@conexus/hub-api'
+import { count } from '../../platform/dates.ts'
 
 /** The words of the Dados screens (Capacidade 2, U4); the founder approves them at the step's end. */
 export const DATA_TITLE = 'Dados'
@@ -105,15 +106,14 @@ export function systemAnswered(code: Extract<LakeRun, { outcome: 'ERROR' }>['cod
   return code.startsWith('COPY_SOURCE_')
 }
 
-export function columnsCountText(count: number): string {
-  return count === 1 ? '1 coluna' : `${count} colunas`
+export function columnsCountText(columns: number): string {
+  return columns === 1 ? '1 coluna' : `${columns} colunas`
 }
 
 export function stoppedAtText(table: string): string {
   return `Parou em ${table}.`
 }
 
-const NUMBER = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 })
 const ONE_DECIMAL = new Intl.NumberFormat('pt-BR', {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
@@ -132,16 +132,16 @@ type Machine = {
 
 /** The machine the round asked for: "1 vCPU · 2 GB". */
 export function machineSizeText(machine: Machine): string {
-  const gb = NUMBER.format(machine.allocated.memoryMib / MIB_PER_GB)
-  return `${NUMBER.format(machine.allocated.vcpu)} vCPU · ${gb} GB`
+  const gb = count(machine.allocated.memoryMib / MIB_PER_GB)
+  return `${count(machine.allocated.vcpu)} vCPU · ${gb} GB`
 }
 
 /** The memory peak and its share of the machine's: "771 MB · 38% de 2 GB". */
 export function memoryPeakText(machine: Machine): string {
   const { allocated, peak } = machine
   const share = percent(peak.memoryMib, allocated.memoryMib)
-  const size = NUMBER.format(allocated.memoryMib / MIB_PER_GB)
-  return `${NUMBER.format(peak.memoryMib)} MB · ${share}% de ${size} GB`
+  const size = count(allocated.memoryMib / MIB_PER_GB)
+  return `${count(peak.memoryMib)} MB · ${share}% de ${size} GB`
 }
 
 /** The CPU peak and its share of the machine's: "1,0 vCPU · 100%". */

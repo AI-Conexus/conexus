@@ -1,12 +1,12 @@
 import type { CompanyId, ConnectionId, ProjectId } from '@conexus/hub-api'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
-import { GRANT, grantText, projectConnectionsKey, sendGrant } from '../connectors/public.ts'
+import { GRANT, grantText, sendGrant } from '../connectors/public.ts'
 import { ActionDialog } from '../identity/public.ts'
 
 /**
- * "Liberar para ler": the confirmation says what the grant gives, the whole connection, and the
- * list is read again whether it was granted or refused, since a refusal says the list was stale.
+ * "Liberar para ler": the confirmation says what the grant gives, the whole connection. The list is
+ * read again whether it was granted or refused (the cache's central invalidation, web W12).
  */
 export function GrantDialog(props: {
   companyId: CompanyId
@@ -17,12 +17,7 @@ export function GrantDialog(props: {
 }) {
   const { companyId, projectId, connectionId } = props
   const [open, setOpen] = useState(false)
-  const queryClient = useQueryClient()
-  const grant = useMutation({
-    ...sendGrant,
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: projectConnectionsKey(companyId, projectId) }),
-  })
+  const grant = useMutation(sendGrant)
   return (
     <ActionDialog
       open={open}

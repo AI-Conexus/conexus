@@ -3,6 +3,7 @@ import { DataReadAgent, DataReadResult } from '@conexus/hub-api'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { useState } from 'react'
+import { count } from '../../platform/dates.ts'
 import { Button } from '../../ui/button.tsx'
 import { cn } from '../../ui/cn.ts'
 import { Drawer, DrawerContent, DrawerTrigger } from '../../ui/drawer.tsx'
@@ -166,7 +167,7 @@ function ReadRow(props: { read: DataReadEntry; names: ReadNames; phone: boolean;
   )
   const agent = agentOf(read)
   const place = read.project === null ? null : placeOf(read.project)
-  const rows = read.rows === null ? '–' : read.rows.toLocaleString('pt-BR')
+  const rows = read.rows === null ? '–' : count(read.rows)
   const result = <span title={read.outcome}>{resultWord(read.outcome)}</span>
   const what = <span className="font-mono wrap-anywhere">{whatOf(read, names)}</span>
   if (phone) {
