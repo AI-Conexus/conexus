@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { pgSchema, text, timestamp } from 'drizzle-orm/pg-core'
+import { pgSchema, timestamp } from 'drizzle-orm/pg-core'
 import { scoped } from '../../platform/database.ts'
 
 // The Builder's own schema in the Hub's database (decision 0011, data D1), shared by every table
@@ -14,14 +14,4 @@ export const OWN = sql`company_id = ${scoped.companyId}
 
 export function instant(name: string) {
   return timestamp(name, { withTimezone: true })
-}
-
-// Who wrote a row of the company's library or agents, the hash of the body that wrote it (a retry
-// with the same key and another body is refused) and when. The author is only an id (data D17).
-export function authored() {
-  return {
-    createdBy: text('created_by'),
-    bodyHash: text('body_hash').notNull(),
-    createdAt: instant('created_at').notNull().defaultNow(),
-  }
 }

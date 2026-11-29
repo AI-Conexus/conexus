@@ -65,16 +65,13 @@ Brain estão na [trilha Dados](steps/trilhas/dados.md).
 | --- | --- | --- |
 | `A1`. O Builder vê o que construiu | Menos apps "prontos" que não funcionam | Um teste planta um defeito visível e o Builder o corrige sem ninguém avisar. A conferência falha quando uma tela não está ligada. O estudo curto que compara máquina e Worker de verdade está feito antes |
 
-**Agentes: o conexus-harness.** A parte agêntica inteira do Conexus vive no repositório `conexus-harness`. Ele é
-construído do jeito certo, pelas referências do Mastra. Ele publica no npm um pacote com uma classe,
-`ConexusHarness`, no padrão do `MastraFactory`: `new ConexusHarness(config)`, `await prepare()`, o `new Mastra` no
-host e `await finalize()`. O host passa a fábrica da máquina E2B por app, o login, o modelo e as ferramentas do Hub
-(o `publish` pela porta MCP). O banco, a observabilidade e o logger ficam no `new Mastra` do host. O Mastra Studio é
-só uma entrada de teste dentro do repositório. Ele valida cada agente com o ciclo completo antes de ele subir: pedir
-um app, planejar, aprovar, construir na E2B, abrir o link, publicar e abrir. O Conexus instala o pacote numa versão
-fixa e escreve as três linhas no seu servidor Fastify. O código de agentes que o Conexus tem hoje é apagado, não
-adaptado. Ordem: Construtor validado no Studio; subida do `@mastra/core` do Conexus para a linha do pacote;
-Construtor plugado no Conexus enquanto o Assistente é validado no Studio; Assistente plugado.
+**Agentes: o Construtor na pasta do servidor.** O Construtor vive em `apps/server/src/mastra/agents/builder/`, com o
+histórico do `conexus-harness` importado. O host chama `createBuilder({ machine, models, tools? })`, registra o agente e o
+controlador no seu `new Mastra` e chama `controller.init()` e `stop()`. A máquina E2B por app, o login, os três modelos e as
+ferramentas vêm do Hub. O Mastra Studio roda só num Hub local (`HUB_STUDIO=1`, `npm run studio`), atrás do cookie do Hub, e
+nunca em produção ([0084](decisions/0084-the-builder-is-a-server-folder-the-studio-is-for-development.md)). O código de
+agentes antigo foi apagado, não adaptado. Ordem: Construtor na pasta e no Hub; subida do `@mastra/core`; Assistente
+validado no Studio local e plugado.
 
 A etapa 1 do harness, `A1` e a etapa 2 ("Uma sala e os nomes certos") fecharam. A etapa 3, "A rede e o navegador
 sob pedido", foi congelada em 2026-11-28 sem o G4 (o G1, o G1b e o G2 entraram no `main`), e o cartão foi
