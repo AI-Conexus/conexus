@@ -4,8 +4,8 @@ import { test } from 'node:test'
 import {
   ANA_OWNER,
   BRUNO,
-  call,
   CARLA,
+  call,
   changeRoleOf,
   codeOf,
   createRoleOf,
@@ -14,7 +14,6 @@ import {
   memberOn,
   personOn,
   plantCompany,
-  post,
 } from './test-hub.ts'
 import { ATENDENTE } from './test-roles.ts'
 
@@ -45,7 +44,9 @@ async function roleOf(on: Awaited<ReturnType<typeof company>>, email: string): P
 test('o desenvolvedor: o dono e o administrador dão o papel pela biblioteca; o desenvolvedor e o membro, recusados', async (t) => {
   const on = await company(t)
   const { hub, ana, bruno, carla, davi, companyId } = on
-  const change = (who: typeof ana, role: string) => changeRoleOf(hub, who, companyId, davi.id, role)
+  function change(who: typeof ana, role: string) {
+    return changeRoleOf(hub, who, companyId, davi.id, role)
+  }
   assert.equal((await change(ana, 'developer')).statusCode, 200)
   assert.equal(await roleOf(on, DAVI.email), 'developer')
   assert.equal((await change(bruno, 'member')).statusCode, 200)

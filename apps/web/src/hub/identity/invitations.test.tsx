@@ -2,7 +2,6 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import { COMPANY } from '../../platform/fixtures.ts'
-import { refusal } from '../../platform/test-hub.tsx'
 import { bodyRows, EXPIRED, hub, open, PENDING, sectionOf, server } from './test-people.tsx'
 
 test('sem convites pendentes: a frase "Nenhum convite pendente."', async () => {

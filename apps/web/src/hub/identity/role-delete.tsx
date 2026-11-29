@@ -3,7 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { HubFailure } from '../../platform/hub.ts'
 import { ActionDialog } from './member-actions.tsx'
-import { deleteCompanyRole, everyInvitationQuery, everyMemberQuery } from './queries.ts'
+import { deleteCompanyRole, everyMemberQuery, libraryInvitationsQuery } from './queries.ts'
 
 /** The library's refusals of a role someone uses: its people, and the Hub's for an open invitation. */
 const IN_USE = new Set(['ROLE_IS_ASSIGNED_TO_MEMBERS', 'ROLE_HELD_BY_INVITATION'])
@@ -13,7 +13,7 @@ const ASK_TO_CANCEL = ' O convite aberto com ele precisa ser cancelado.'
 /** Who still uses the role, read from the lists the Hub already gives: the people and the open invitations. */
 function useWhoUses(companyId: CompanyId, role: Role) {
   const people = useQuery(everyMemberQuery(companyId))
-  const invited = useQuery(everyInvitationQuery(companyId))
+  const invited = useQuery(libraryInvitationsQuery(companyId))
   return {
     names: (people.data ?? []).filter((one) => one.role === role),
     invitations: (invited.data ?? []).filter((one) => one.role === role),

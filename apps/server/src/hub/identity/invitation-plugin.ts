@@ -9,7 +9,7 @@ import { Failure } from '../../platform/failure.ts'
 export const INVITATION_PASSWORD_PATH = '/invitation/password'
 export const INVITATION_DECLINE_PATH = '/invitation/decline'
 
-export const INVITATION_ERROR_CODES = defineErrorCodes(INVITATION_CODES)
+const INVITATION_ERROR_CODES = defineErrorCodes(INVITATION_CODES)
 
 /** The person made with their password, signed in: the cookies of the session just opened. */
 export type CreatePerson = (input: {

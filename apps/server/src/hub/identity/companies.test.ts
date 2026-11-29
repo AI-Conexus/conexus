@@ -81,11 +81,12 @@ test('fora: o membro lê a empresa e as pessoas; os convites, só dono e adminis
   assert.deepEqual(Object(owner.json()).mayInviteAs, ['owner', 'admin', 'developer', 'member'])
   const members = await call(hub, bruno, 'GET', `/api/companies/${companyId}/members`)
   assert.deepEqual(members.json(), peopleSeenBy({ ana, bruno }))
-  const listed = (by: Person) =>
-    libraryCall(hub, by, {
+  function listed(by: Person) {
+    return libraryCall(hub, by, {
       method: 'GET',
       url: `${LIST_INVITATIONS}?organizationId=${companyId}`,
     })
+  }
   assert.deepEqual((await listed(ana)).json(), [])
   await hub.test.asOwner(`update auth.member set role = 'admin' where user_id = $1`, [bruno.id])
   const asAdmin = await call(hub, bruno, 'GET', `/api/companies/${companyId}`)

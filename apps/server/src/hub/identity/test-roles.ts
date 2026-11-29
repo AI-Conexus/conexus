@@ -24,7 +24,7 @@ import {
   plantCompany,
   TEST_ROLES,
 } from './test-hub.ts'
-import { NO_APPS, NO_MAIL, NO_RELEASE, SANKHYA_READS } from './test-kit.ts'
+import { NO_APPS, NO_MAIL, NO_PERSON, NO_RELEASE, SANKHYA_READS } from './test-kit.ts'
 
 export const OPERATOR = { name: 'Central Conexus', email: 'central@example.test', role: 'admin' }
 export const ATENDENTE = { label: 'Atendente', connectors: { sankhya: ['pedidos'] } }
@@ -139,6 +139,7 @@ export async function memberMay(database: TestDatabase, companyId: string, owner
     sendMail: NO_MAIL,
     apps: NO_APPS,
     releaseConversations: NO_RELEASE,
+    createPerson: () => NO_PERSON,
   })
   const command = libraryCommandOn(auth, database.database)
   const context = await auth.$context
@@ -173,6 +174,7 @@ export async function promoteThroughPlugin(w: World, personId: string) {
     sendMail: NO_MAIL,
     apps: NO_APPS,
     releaseConversations: NO_RELEASE,
+    createPerson: () => NO_PERSON,
   })
   const scope = {
     kind: 'COMPANY',

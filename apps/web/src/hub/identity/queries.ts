@@ -33,7 +33,7 @@ import {
 } from '@conexus/hub-api'
 import type { QueryClient, QueryFunctionContext } from '@tanstack/react-query'
 import { z } from 'zod'
-import { authClient } from '../../lib/auth-client.ts'
+import { authClient } from '../../platform/auth-client.ts'
 import {
   INVITE_TOO_MANY,
   RECOVERY_TOO_MANY,
@@ -162,9 +162,6 @@ export function libraryInvitationsQuery(companyId: CompanyId) {
     },
   }
 }
-/** Every open invitation of the company, for what must not miss one. */
-export const everyInvitationQuery = libraryInvitationsQuery
-
 export function receivedInvitationQuery(invitationId: InvitationId) {
   return hubQuery(getInvitation, { params: { invitationId } })
 }

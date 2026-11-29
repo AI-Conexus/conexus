@@ -6,9 +6,14 @@ import { getSessionFromCtx } from 'better-auth/api'
 import { z } from 'zod'
 import type { Database } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
-import { cancelSentBy } from './invitation-management.ts'
-import type { PersonConversationRelease } from './memberships.ts'
+import { cancelSentBy } from './invitations-sent.ts'
 import type { ProjectApps } from './project-apps.ts'
+
+/** What taking a person out asks of the Builder (code C4): their conversations' threads and memory. */
+export type PersonConversationRelease = (scope: {
+  companyId: CompanyId
+  personId: PersonId
+}) => Promise<void>
 
 export const LEAVE_PATH = '/organization/leave'
 

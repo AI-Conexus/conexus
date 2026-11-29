@@ -14,6 +14,13 @@ const REFUSED: Partial<Record<string, 'INVITATION_PASSWORD_EXISTS' | 'PASSWORD_C
 }
 const Refusal = z.object({ body: z.object({ code: z.string() }) })
 
+export type PersonWithPassword = {
+  email: Email
+  name: string
+  password: string
+  headers: Headers
+}
+
 /**
  * Creates the person with their password and signs them in, in the library's own calls: the admin
  * plugin's `createUser` writes person and account together, with no reset link. It checks the
@@ -21,7 +28,7 @@ const Refusal = z.object({ body: z.object({ code: z.string() }) })
  * as the library's own sign-up would, before the call.
  */
 export function createPersonWithPasswordOn(auth: Auth) {
-  return async (input: { email: Email; name: string; password: string; headers: Headers }) => {
+  return async (input: PersonWithPassword) => {
     const { email, name, password } = input
     if (password.length < PASSWORD_LENGTH.min) {
       throw APIError.from('BAD_REQUEST', BASE_ERROR_CODES.PASSWORD_TOO_SHORT)

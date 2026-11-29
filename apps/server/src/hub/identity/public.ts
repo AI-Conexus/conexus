@@ -24,11 +24,12 @@ import { createFirstPerson } from './first-person.ts'
 import { mailInvitation } from './invitation-mail.ts'
 import { createMayUse } from './may-use.ts'
 import { lockCompany, memberDoors } from './member-doors.ts'
+import type { PersonConversationRelease } from './member-hooks.ts'
 import { memberProfileOf } from './member-profile.ts'
-import type { PersonConversationRelease } from './memberships.ts'
 import { companyMembersOf, holdMember, membersAllowedBy, peopleNamed } from './memberships.ts'
 import { companyNicknameOf } from './nickname.ts'
 import { permitsOn } from './permits.ts'
+import type { PersonWithPassword } from './person-with-password.ts'
 import { createPersonWithPasswordOn } from './person-with-password.ts'
 import type { ProjectApps } from './project-apps.ts'
 import { companyRoleRows, roleMembers } from './role-rows.ts'
@@ -53,7 +54,7 @@ export { deliveredOrRefused } from './invitation-mail.ts'
 export { INVITATION_PACE } from './invitations.ts'
 export type { Declared, PersonSpeaker, Speaker } from './may-use.ts'
 export { personOf, roleOfSpeaker, speakerOf, withinVersion } from './may-use.ts'
-export type { PersonConversationRelease } from './memberships.ts'
+export type { PersonConversationRelease } from './member-hooks.ts'
 export { passwordLinkText } from './messages.ts'
 export { policy } from './policies.ts'
 export type { AppInvitationLink, ProjectApps } from './project-apps.ts'
@@ -110,11 +111,15 @@ export function createIdentity(deps: {
       throw new Failure('INTERNAL_UNEXPECTED', { details: { reason: 'no release' } })
     return releasing(scope)
   }
+  // The invitation's password route needs the auth it is part of, which exists only after it.
+  const createPersonWithPassword = (input: PersonWithPassword) =>
+    createPersonWithPasswordOn(auth)(input)
   const auth = createAuth({
     ...deps,
     roles,
     apps,
     releaseConversations: () => releaseConversations,
+    createPerson: () => createPersonWithPassword,
   })
   const libraryCommand = libraryCommandOn(auth, deps.database)
   const permits = permitsOn(auth, roles)
@@ -159,7 +164,7 @@ export function createIdentity(deps: {
       mailOwnerInvitation: ownerMailer(deps),
       // What the invitation to an app, which Projects owns, asks of identity: the person made with
       // their password, the e-mail, the company's name and a held session.
-      createPersonWithPassword: createPersonWithPasswordOn(auth),
+      createPersonWithPassword,
       mailInvitation: (input: Parameters<typeof mailInvitation>[1]) => mailInvitation(deps, input),
       companyOf: companyById,
       holdSession,

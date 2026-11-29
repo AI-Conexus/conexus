@@ -19,20 +19,19 @@ import { CLOSED_PATHS } from './auth-closed-paths.ts'
 import type { Asking } from './auth-hooks.ts'
 import { afterHook, beforeHook, REQUEST_RESET_PATH, SIGN_IN_PATH } from './auth-hooks.ts'
 import { invitationHooks } from './invitation-hooks.ts'
-import { memberHooks } from './member-hooks.ts'
-import type { PersonConversationRelease } from './memberships.ts'
-import { roleHooks } from './role-hooks.ts'
 import type { CreatePerson } from './invitation-plugin.ts'
 import {
   INVITATION_DECLINE_PATH,
   INVITATION_PASSWORD_PATH,
   invitationPlugin,
 } from './invitation-plugin.ts'
+import type { PersonConversationRelease } from './member-hooks.ts'
+import { memberHooks } from './member-hooks.ts'
 import { PASSWORD_LINK_SECONDS, recoveryMail, SET_PASSWORD_PAGE } from './messages.ts'
 import { ORGANIZATION, organizationWith } from './organization.ts'
-import { createPersonWithPasswordOn } from './person-with-password.ts'
 import type { ProjectApps } from './project-apps.ts'
 import { relations } from './relations.ts'
+import { roleHooks } from './role-hooks.ts'
 import type { RoleSet } from './roles.ts'
 import {
   account,
@@ -191,6 +190,31 @@ function hostCookie(name: string) {
   return { name: `${COOKIE_PREFIX}${name}` }
 }
 
+const RATE_LIMIT = {
+  enabled: true,
+  storage: 'database' as const,
+  customRules: {
+    [SIGN_IN_PATH]: SIGN_IN_ATTEMPTS,
+    [INVITATION_PASSWORD_PATH]: SIGN_IN_ATTEMPTS,
+    [INVITATION_DECLINE_PATH]: SIGN_IN_ATTEMPTS,
+    [INVITE_PATH]: SIGN_IN_ATTEMPTS,
+    [REQUEST_RESET_PATH]: RECOVERY_REQUESTS,
+  },
+}
+
+const ADVANCED = {
+  // __Host- comes from the names below; the library would otherwise prefix __Secure-.
+  useSecureCookies: false,
+  cookies: {
+    session_token: { name: SESSION_COOKIE },
+    session_data: hostCookie('session_data'),
+    dont_remember: hostCookie('dont_remember'),
+  },
+  ipAddress: { ipAddressHeaders: [CLIENT_ADDRESS_HEADER] },
+  // The reset e-mail goes out after the answer, so the answer is the same in time whether or not it is sent (T3A).
+  backgroundTasks: { handler: (promise: Promise<unknown>) => void promise },
+}
+
 export function createAuth(deps: {
   database: Database
   config: Config
@@ -201,14 +225,16 @@ export function createAuth(deps: {
   apps: () => ProjectApps
   /** The Builder comes with the routes too, so its release is asked for when a request does. */
   releaseConversations: () => PersonConversationRelease
+  /** Made from the auth this builds, so the caller hands it over when the invitation's password route runs. */
+  createPerson: () => CreatePerson
 }) {
   const asking: Asking = new Map()
-  const log = () => requestLog.getStore() ?? deps.log
+  function log() {
+    return requestLog.getStore() ?? deps.log
+  }
   const members = memberHooks({ ...deps, log })
   const roleOf = roleHooks(deps.roles)
   const invitations = invitationHooks({ ...deps, log })
-  // The invitation's password route needs the auth it is part of, which exists only after it.
-  const handover: { createPerson?: CreatePerson } = {}
   const auth = betterAuth({
     appName: 'Conexus',
     basePath: BASE_PATH,
@@ -236,35 +262,14 @@ export function createAuth(deps: {
     },
     disabledPaths: CLOSED_PATHS,
     verification: { storeIdentifier: 'hashed' },
-    rateLimit: {
-      enabled: true,
-      storage: 'database',
-      customRules: {
-        [SIGN_IN_PATH]: SIGN_IN_ATTEMPTS,
-        [INVITATION_PASSWORD_PATH]: SIGN_IN_ATTEMPTS,
-        [INVITATION_DECLINE_PATH]: SIGN_IN_ATTEMPTS,
-        [INVITE_PATH]: SIGN_IN_ATTEMPTS,
-        [REQUEST_RESET_PATH]: RECOVERY_REQUESTS,
-      },
-    },
-    advanced: {
-      // __Host- comes from the names below; the library would otherwise prefix __Secure-.
-      useSecureCookies: false,
-      cookies: {
-        session_token: { name: SESSION_COOKIE },
-        session_data: hostCookie('session_data'),
-        dont_remember: hostCookie('dont_remember'),
-      },
-      ipAddress: { ipAddressHeaders: [CLIENT_ADDRESS_HEADER] },
-      // The reset e-mail goes out after the answer, so the answer is the same in time whether or not it is sent (T3A).
-      backgroundTasks: { handler: (promise) => void promise },
-    },
+    rateLimit: RATE_LIMIT,
+    advanced: ADVANCED,
     // The router would print an error it cannot answer, row values and all, to stderr (the
     // `# SERVER_ERROR` line of better-call's dist/router.mjs); thrown, it reaches inLibrary and
     // leaves as a code (S41).
     onAPIError: { throw: true },
     plugins: [
-      invitationPlugin({ createPerson: () => handover.createPerson ?? noPerson() }),
+      invitationPlugin({ createPerson: deps.createPerson }),
       organization({
         ...organizationWith(deps.roles),
         ...invitations,
@@ -283,12 +288,7 @@ export function createAuth(deps: {
       },
     },
   })
-  handover.createPerson = createPersonWithPasswordOn(auth)
   return auth
-}
-
-function noPerson(): never {
-  throw new Failure('INTERNAL_UNEXPECTED', { details: { reason: 'no auth' } })
 }
 
 export type Auth = ReturnType<typeof createAuth>

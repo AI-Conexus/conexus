@@ -7,7 +7,6 @@ import { ATENDENTE, customRole, FIXED, hub, open, server } from './test-roles.ts
 
 const LIST_ROLES = '*/api/auth/organization/list-roles'
 const CREATE_ROLE = '*/api/auth/organization/create-role'
-const UPDATE_ROLE = '*/api/auth/organization/update-role'
 const DELETE_ROLE = '*/api/auth/organization/delete-role'
 
 test('a lista: os quatro papéis de hoje dizem o que usam, e a empresa ainda não criou papéis', async () => {

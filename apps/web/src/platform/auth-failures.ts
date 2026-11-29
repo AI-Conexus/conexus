@@ -1,5 +1,5 @@
 import { CAPACITY, FAILURES, PASSWORD_LENGTH } from '@conexus/hub-api'
-import type { authClient } from '../lib/auth-client.ts'
+import type { authClient } from './auth-client.ts'
 
 type AuthCode = keyof typeof authClient.$ERROR_CODES
 /** What a person reads: the sentence and what to do. */

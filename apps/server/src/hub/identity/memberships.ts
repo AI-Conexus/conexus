@@ -23,9 +23,10 @@ import {
 import type { Auth, LibraryCommand } from './auth.ts'
 import { organizationAdapter } from './auth.ts'
 import { checkRoleExists } from './company-roles.ts'
-import { cancelSentBy } from './invitation-management.ts'
 import { companyScope, LIVE } from './invitations.ts'
+import { cancelSentBy } from './invitations-sent.ts'
 import { lockCompany } from './member-doors.ts'
+import type { PersonConversationRelease } from './member-hooks.ts'
 import type { Permits } from './permits.ts'
 import type { ProjectApps } from './project-apps.ts'
 import { roleNamesOf } from './role-rows.ts'
@@ -247,12 +248,6 @@ async function keepOwner(
 function refused(): Failure {
   return new Failure('NOT_FOUND', { details: { reason: 'FORBIDDEN' } })
 }
-
-/** What taking a person out asks of the Builder (code C4): their conversations' threads and memory. */
-export type PersonConversationRelease = (scope: {
-  companyId: CompanyId
-  personId: PersonId
-}) => Promise<void>
 
 /** The member the removal takes out, after its checks, or nothing if they are already out. */
 async function removable(tx: CommandTx, input: OfMember) {

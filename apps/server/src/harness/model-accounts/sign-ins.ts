@@ -11,7 +11,6 @@ import type {
 import { isDeviceKind, SignInId } from '@conexus/hub-api'
 import { and, eq, lte, sql } from 'drizzle-orm'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
-import { memberScope } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { Credential } from '../../platform/seal.ts'
 import { open, seal } from '../../platform/seal.ts'
@@ -26,8 +25,6 @@ import {
   whoOf,
 } from './accounts.ts'
 import { openKindsOf } from './kinds.ts'
-import type { ReadingDeps } from './served.ts'
-import { readServedOf } from './served.ts'
 import { modelAccountSignIn } from './tables.ts'
 
 /**

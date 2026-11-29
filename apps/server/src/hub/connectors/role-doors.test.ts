@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { CompanyId, ConnectionId, OperationId, PersonId, ProjectId, RunId } from '@conexus/hub-api'
 import { chooserAt, versionAt } from '../access/test-principal.ts'
-import { call, createRoleOf, post, updateRoleOf } from '../identity/test-hub.ts'
+import { call, createRoleOf, updateRoleOf } from '../identity/test-hub.ts'
 import { SANKHYA_READS } from '../identity/test-kit.ts'
 import { operationLabel, TurnKey } from './public.ts'
 import { appCalls } from './test-app-calls.ts'
@@ -161,7 +161,6 @@ test('publicar pelo papel: quem publica o app precisa poder cada operação que 
 test('mudar o Membro: sem o Financeiro, o Assistente do Membro não traz contasAReceber e a leitura dá NOT_IN_ROLE com o papel, sem pedido ao dublê', async (t) => {
   const on = await appCalls(t)
   const matriz = ConnectionId.parse(await on.connect('Matriz'))
-  const base = `/api/companies/${on.companyId}`
   const financeiro = ['contasAReceber', 'contasAPagar']
   const changed = await updateRoleOf(on.hub, on.ana, on.companyId, 'member', {
     sankhya: SANKHYA_READS.filter((read) => !financeiro.includes(read)),

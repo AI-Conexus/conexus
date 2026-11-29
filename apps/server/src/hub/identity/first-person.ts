@@ -13,6 +13,19 @@ import { SET_PASSWORD_PAGE } from './messages.ts'
 
 export type FirstPerson = (input: { name: string; email: Email }) => Promise<{ link: string }>
 
+/** The person already there who has not set a password yet, or nothing; anyone else refuses. */
+async function waitingPerson(auth: Auth, email: Email) {
+  const { internalAdapter } = await auth.$context
+  const people = Person.array().parse(await internalAdapter.listUsers(2))
+  const [only] = people
+  const same = only?.email === storedAddress(email) ? only : undefined
+  const withPassword = same ? await hasPassword(auth, same.id) : false
+  if (people.length > 1 || (only !== undefined && (same === undefined || withPassword))) {
+    throw new Failure('FIRST_PERSON_EXISTS')
+  }
+  return same
+}
+
 export function createFirstPerson(deps: {
   auth: Auth
   database: Database
@@ -25,14 +38,7 @@ export function createFirstPerson(deps: {
         await runWithTransaction(adapterOver(deps.auth, tx), async () => {
           // Two runs at once would each see an empty installation; the second waits here.
           await transactionLock(tx, 'conexus.first-person')
-          const { internalAdapter } = await deps.auth.$context
-          const people = Person.array().parse(await internalAdapter.listUsers(2))
-          const [only] = people
-          const same = only?.email === storedAddress(email) ? only : undefined
-          const withPassword = same ? await hasPassword(deps.auth, same.id) : false
-          if (people.length > 1 || (only !== undefined && (same === undefined || withPassword))) {
-            throw new Failure('FIRST_PERSON_EXISTS')
-          }
+          const same = await waitingPerson(deps.auth, email)
           if (same === undefined) {
             await deps.auth.api.createUser({
               body: { name, email, role: INSTALLATION_ADMINISTRATOR },

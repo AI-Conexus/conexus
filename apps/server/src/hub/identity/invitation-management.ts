@@ -1,4 +1,4 @@
-import type { CompanyId, InvitationId, Person, PersonId } from '@conexus/hub-api'
+import type { CompanyId, InvitationId, Person } from '@conexus/hub-api'
 import { and, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CommandTx } from '../../platform/database.ts'
@@ -74,27 +74,6 @@ async function admittedInvitation(tx: CommandTx, input: Manage) {
 function current(row: z.infer<typeof ManagedRow>, input: Manage): void {
   if (row.status !== 'pending') throw new Failure('INVITATION_CLOSED')
   if (row.revision !== input.revision) throw new Failure('INVITATION_STALE')
-}
-
-/**
- * Cancels what a person sent to a company when they leave it, as a cancel does: the status closes
- * and the revision advances, so a screen reading the old one meets INVITATION_STALE. An expired one
- * still holds its address in the unique index, so it is canceled too (data D15).
- */
-export async function cancelSentBy(
-  tx: CommandTx,
-  input: { companyId: CompanyId; personId: PersonId },
-): Promise<void> {
-  await tx
-    .update(invitation)
-    .set({ status: 'canceled', revision: sql`${invitation.revision} + 1` })
-    .where(
-      and(
-        eq(invitation.organizationId, input.companyId),
-        eq(invitation.inviterId, input.personId),
-        eq(invitation.status, 'pending'),
-      ),
-    )
 }
 
 export function cancelInvitationCommand(deps: { auth: Auth; libraryCommand: LibraryCommand }) {

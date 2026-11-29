@@ -100,7 +100,7 @@ const leaving = [
 for (const [name, published, deciding] of leaving) {
   test(`${name} enquanto quem pediu sai da empresa`, async (t) => {
     const on = await pedidos(t, 2)
-    const { hub, ana, company } = on
+    const { hub, ana } = on
     const held = 'select 1 from requests.request where id = $1 for update'
     const asker = await memberOn(
       hub,

@@ -96,3 +96,8 @@ export const NO_APPS = (): ProjectApps => {
 export const NO_RELEASE = (): never => {
   throw new Error('this test releases no conversations')
 }
+
+/** The person port for a test that builds the library alone and never takes an invitation's password. */
+export const NO_PERSON = (): never => {
+  throw new Error('this test makes no person with a password')
+}

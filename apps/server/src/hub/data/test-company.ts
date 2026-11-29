@@ -12,7 +12,6 @@ import { sankhyaFake } from '../connectors/test-sales.ts'
 import {
   ANA_OWNER,
   BRUNO,
-  call,
   CARLA,
   changeRoleOf,
   createRoleOf,

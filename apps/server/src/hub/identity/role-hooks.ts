@@ -10,11 +10,10 @@ import { getSessionFromCtx } from 'better-auth/api'
 import { z } from 'zod'
 import type { HookContext } from './member-hooks.ts'
 import type { RoleSet, Statements } from './roles.ts'
-import { UNATTENDED_ACTION } from './role-statements.ts'
 
-export const CREATE_ROLE_PATH = '/organization/create-role'
-export const UPDATE_ROLE_PATH = '/organization/update-role'
-export const DELETE_ROLE_PATH = '/organization/delete-role'
+const CREATE_ROLE_PATH = '/organization/create-role'
+const UPDATE_ROLE_PATH = '/organization/update-role'
+const DELETE_ROLE_PATH = '/organization/delete-role'
 
 type Code = keyof typeof COMPANY_CODES
 
@@ -25,7 +24,7 @@ function refused(code: Code | 'ROLE_NAME_IS_ALREADY_TAKEN'): never {
 }
 
 /** The stored name of a role: its label, lowercase and without accent or space. */
-export function roleNameOf(label: string): string {
+function roleNameOf(label: string): string {
   return label
     .normalize('NFD')
     .replaceAll(/\p{M}/gu, '')
