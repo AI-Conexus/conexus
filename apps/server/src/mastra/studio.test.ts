@@ -1,6 +1,6 @@
 // biome-ignore-all lint/nursery/noUnsafeTypeAssertion: the Fastify instance, the session and the auth are doubles of what the Mastra provider reads (`api.getSession`, `user.id`); their library types are far wider
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { after, before, mock, test } from 'node:test'
 import { Mastra } from '@mastra/core/mastra'
 import { InMemoryStore } from '@mastra/core/storage'
 import { hashPassword } from 'better-auth/crypto'
@@ -8,6 +8,21 @@ import Fastify from 'fastify'
 import type { Hub } from '../hub/identity/test-hub.ts'
 import { ANA_ACCOUNT, hubWithLog, PASSWORD, SESSIONS, signedIn } from '../hub/identity/test-hub.ts'
 import { mountStudio, studioAuth } from './index.ts'
+
+// Mastra's auth warns once, with `console.warn`, that its enterprise login runs unlicensed for local
+// development (`@mastra/core` `ee-iTj2bRDt-By_B9ngH.js:303-306`, raised by `/api/auth/capabilities`).
+// It concerns the local Studio only: the Hub's production never mounts these routes, and the API's auth
+// does not read the license. The raw line fails the CI reporter, so the file reads it and expects only it.
+const warned = mock.method(console, 'warn', () => undefined)
+before(() => warned.mock.resetCalls())
+after(() => {
+  const lines = warned.mock.calls.map((call) => String(call.arguments[0]))
+  warned.mock.restore()
+  assert.ok(
+    lines.every((line) => line.includes('MASTRA_LICENSE_KEY')),
+    lines.join('\n'),
+  )
+})
 
 async function studioHub(t: Parameters<typeof hubWithLog>[0]): Promise<Hub> {
   const hub = await hubWithLog(t, (config) => ({ ...config, studio: { company: 'dev' } }))
@@ -103,8 +118,8 @@ test('estúdio: o Hub continua dono do que é dele ao lado das rotas do Mastra',
   assert.equal((await hub.app.inject({ method: 'GET', url: '/api/nao-existe' })).statusCode, 404)
 })
 
-test('estúdio: a conversa fica com a pessoa da sessão na empresa do estúdio, seja qual for o resource do cliente', () => {
-  const provider = studioAuth(Fastify() as never, 'dev')
+test('estúdio: a conversa fica com a pessoa da sessão na empresa do estúdio, seja qual for o resource do cliente', async () => {
+  const provider = await studioAuth(Fastify() as never, 'dev')
   const user = { user: { id: 'person-ana' }, session: {} } as never
   assert.equal(provider.mapUserToResourceId?.(user), 'company:dev:person:person-ana')
 })
@@ -117,11 +132,8 @@ test('estúdio: toda rota que o escopo do estúdio registra responde 401 sem coo
     for (const method of [route.method].flat()) routes.push({ method, url: route.url })
   })
   const auth = { api: { getSession: async () => null }, $context: Promise.resolve({}) }
-  const mastra = new Mastra({
-    storage: new InMemoryStore(),
-    server: { auth: studioAuth(auth as never, 'dev') },
-  })
-  await mountStudio(app, { mastra })
+  const mastra = new Mastra({ storage: new InMemoryStore() })
+  await mountStudio(app, { mastra, auth: auth as never, company: 'dev' })
   await app.ready()
   const guarded = routes.filter(
     ({ method, url }) => method !== 'HEAD' && method !== 'OPTIONS' && !url.startsWith('/api/auth/'),

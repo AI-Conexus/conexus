@@ -30,7 +30,6 @@
     "@fastify/helmet": "13.1.1",
     "@fastify/static": "10.1.5",
     "@fastify/swagger": "9.9.5",
-    "@mastra/auth-better-auth": "1.1.13",
     "@mastra/core": "1.86.0",
     "@mastra/e2b": "0.18.1",
     "@mastra/fastify": "1.5.30",
@@ -56,6 +55,7 @@
   },
   "devDependencies": {
     "@fastify/cors": "11.4.3",
+    "@mastra/auth-better-auth": "1.1.13",
     "@mastra/evals": "1.10.12",
     "@react-email/render": "2.1.0",
     "@types/pg": "8.23.1",
