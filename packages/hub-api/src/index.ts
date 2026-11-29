@@ -78,6 +78,7 @@ export {
   Next,
   PAGE_SIZE,
   PendingInvitation,
+  PersonName,
   removeMember,
   renewInvitation,
 } from './companies.ts'
@@ -152,6 +153,7 @@ export { getHealth, Health } from './health.ts'
 export {
   COOKIE_PREFIX,
   Email,
+  INVITATION_CODES,
   PASSWORD_LENGTH,
   Person,
   PersonId,

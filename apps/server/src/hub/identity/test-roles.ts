@@ -20,7 +20,7 @@ import {
   plantCompany,
   TEST_ROLES,
 } from './test-hub.ts'
-import { NO_MAIL, SANKHYA_READS } from './test-kit.ts'
+import { NO_APPS, NO_MAIL, SANKHYA_READS } from './test-kit.ts'
 
 export const OPERATOR = { name: 'Central Conexus', email: 'central@example.test', role: 'admin' }
 export const ATENDENTE = { label: 'Atendente', connectors: { sankhya: ['pedidos'] } }
@@ -75,6 +75,7 @@ export async function memberMay(database: TestDatabase, companyId: string, owner
     config: testConfig(database.runtimeUrl),
     log: silent,
     sendMail: NO_MAIL,
+    apps: NO_APPS,
   })
   const command = libraryCommandOn(auth, database.database)
   const context = await auth.$context
@@ -107,6 +108,7 @@ export async function promoteThroughPlugin(w: World, personId: string) {
     config: testConfig(w.hub.test.runtimeUrl),
     log: silent,
     sendMail: NO_MAIL,
+    apps: NO_APPS,
   })
   const scope = {
     kind: 'COMPANY',

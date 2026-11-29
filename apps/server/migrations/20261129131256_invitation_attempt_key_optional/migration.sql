@@ -1,0 +1,1 @@
+ALTER TABLE "auth"."invitation" ALTER COLUMN "attempt_key" DROP NOT NULL;

@@ -1,4 +1,3 @@
-import { createInvitation, FAILURES, listInvitations } from '@conexus/hub-api'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
@@ -8,53 +7,33 @@ import { ANA, COMPANY } from '../../platform/fixtures.ts'
 import {
   companyRead,
   hubServer,
-  refusal,
+  type LibraryRow,
+  libraryInvitations,
   sessionRead,
-  undecided,
 } from '../../platform/test-hub.tsx'
 
 const server = hubServer()
 
-function accepted(email: string, role: string) {
-  const invitation = {
-    state: 'PENDING',
-    id: 'i'.repeat(32),
-    email,
-    role,
-    expiresAt: '2026-10-17T12:00:00.000Z',
-    revision: 0,
-  }
-  return HttpResponse.json(createInvitation.success.body.parse({ invitation }), { status: 201 })
+/** The library's invitation row, as its `invite-member` answers it. */
+function accepted() {
+  return HttpResponse.json({ id: 'i'.repeat(32), status: 'pending' })
 }
 
-const UNDECIDED = undecided('{"invitation":{"id":"iii')
+function refused(code: string, status: number) {
+  return HttpResponse.json({ code, message: code }, { status })
+}
 
-type Sent = { key: string | null; body: unknown }
+type Sent = { body: unknown }
 
 /** The Hub as a person of Empresa Teste sees it; `answer` replies to each invitation written. */
-function hub(
-  mayInviteAs: string[],
-  answer: (body: Sent) => Response,
-  listed: {
-    id: string
-    email: string
-    role: string
-    expiresAt: string
-    state: string
-    revision: number
-  }[] = [],
-) {
+function hub(mayInviteAs: string[], answer: (body: Sent) => Response, listed: LibraryRow[] = []) {
   const sent: Sent[] = []
   server.use(
     sessionRead(() => ANA),
     ...companyRead({ role: 'owner', mayInviteAs }),
-    http.get(`*/api/companies/${COMPANY.id}/invitations`, () =>
-      HttpResponse.json(
-        listInvitations.success.body.parse({ invitations: listed, next: { kind: 'END' } }),
-      ),
-    ),
-    http.post(`*/api/companies/${COMPANY.id}/invitations`, async ({ request }) => {
-      const one = { key: request.headers.get('idempotency-key'), body: await request.json() }
+    libraryInvitations(() => listed),
+    http.post('*/api/auth/organization/invite-member', async ({ request }) => {
+      const one = { body: await request.json() }
       sent.push(one)
       return answer(one)
     }),
@@ -88,7 +67,7 @@ function send() {
 }
 
 test('o dono escolhe entre os três papéis; o administrador, entre dois', async () => {
-  hub(['owner', 'admin', 'member'], () => refusal('INTERNAL_UNEXPECTED'))
+  hub(['owner', 'admin', 'member'], () => refused('X', 500))
   const { role } = await open()
   fireEvent.click(role)
   expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual([
@@ -99,7 +78,7 @@ test('o dono escolhe entre os três papéis; o administrador, entre dois', async
 })
 
 test('o administrador só vê Administrador e Membro, e começa no menos privilegiado', async () => {
-  hub(['admin', 'member'], () => refusal('INTERNAL_UNEXPECTED'))
+  hub(['admin', 'member'], () => refused('X', 500))
   const { role } = await open()
   expect(role.textContent).toBe('Membro')
   fireEvent.click(role)
@@ -110,13 +89,13 @@ test('o administrador só vê Administrador e Membro, e começa no menos privile
 })
 
 test('começa no menos privilegiado mesmo que o Hub liste os papéis em outra ordem', async () => {
-  hub(['member', 'owner', 'admin'], () => refusal('INTERNAL_UNEXPECTED'))
+  hub(['member', 'owner', 'admin'], () => refused('X', 500))
   const { role } = await open()
   expect(role.textContent).toBe('Membro')
 })
 
-test('201: "Convite enviado para {e-mail}.", o formulário limpo e o pedido com e-mail, papel e chave', async () => {
-  const sent = hub(['owner', 'admin', 'member'], () => accepted('davi@example.test', 'admin'))
+test('200: "Convite enviado para {e-mail}.", o formulário limpo e o pedido da biblioteca com e-mail, papel e empresa', async () => {
+  const sent = hub(['owner', 'admin', 'member'], accepted)
   const { email } = await open()
   fireEvent.change(email, { target: { value: 'davi@example.test' } })
   await choose('Administrador')
@@ -124,13 +103,14 @@ test('201: "Convite enviado para {e-mail}.", o formulário limpo e o pedido com 
   expect((await screen.findByRole('status')).textContent).toBe(
     'Convite enviado para davi@example.test.',
   )
-  expect(sent.map((one) => one.body)).toEqual([{ email: 'davi@example.test', role: 'admin' }])
-  expect(sent[0]?.key).toMatch(/^[0-9a-f-]{36}$/)
+  expect(sent.map((one) => one.body)).toEqual([
+    { email: 'davi@example.test', role: 'admin', organizationId: COMPANY.id },
+  ])
   await waitFor(() => expect(screen.getByLabelText('E-mail')).toHaveProperty('value', ''))
 })
 
 test('depois de um envio, um segundo envio com o e-mail vazio mostra o erro e não o aviso antigo', async () => {
-  const sent = hub(['admin', 'member'], () => accepted('davi@example.test', 'member'))
+  const sent = hub(['admin', 'member'], accepted)
   const { email } = await open()
   fireEvent.change(email, { target: { value: 'davi@example.test' } })
   send()
@@ -145,7 +125,7 @@ test('depois de um envio, um segundo envio com o e-mail vazio mostra o erro e n�
 })
 
 test('e-mail inválido: o erro no campo e nenhum pedido', async () => {
-  const sent = hub(['admin', 'member'], () => accepted('x@example.test', 'member'))
+  const sent = hub(['admin', 'member'], accepted)
   const { email } = await open()
   fireEvent.change(email, { target: { value: 'sem-arroba' } })
   send()
@@ -154,8 +134,8 @@ test('e-mail inválido: o erro no campo e nenhum pedido', async () => {
   expect(sent).toEqual([])
 })
 
-test('409 MEMBER_EXISTS: a frase fica no campo do e-mail', async () => {
-  hub(['admin', 'member'], () => refusal('MEMBER_EXISTS'))
+test('USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION: a frase fica no campo do e-mail', async () => {
+  hub(['admin', 'member'], () => refused('USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION', 400))
   const { email } = await open()
   fireEvent.change(email, { target: { value: 'davi@example.test' } })
   send()
@@ -163,8 +143,8 @@ test('409 MEMBER_EXISTS: a frase fica no campo do e-mail', async () => {
   expect(email.getAttribute('aria-invalid')).toBe('true')
 })
 
-test('403 INVITATION_ROLE_REFUSED: a frase fica no campo do papel', async () => {
-  hub(['admin', 'member'], () => refusal('INVITATION_ROLE_REFUSED'))
+test('YOU_ARE_NOT_ALLOWED_TO_INVITE_USER_WITH_THIS_ROLE: a frase fica no campo do papel', async () => {
+  hub(['admin', 'member'], () => refused('YOU_ARE_NOT_ALLOWED_TO_INVITE_USER_WITH_THIS_ROLE', 403))
   const { email, role } = await open()
   fireEvent.change(email, { target: { value: 'davi@example.test' } })
   send()
@@ -177,52 +157,26 @@ test('403 INVITATION_ROLE_REFUSED: a frase fica no campo do papel', async () => 
   expect(sentence.id).not.toBe('')
 })
 
-test('502 MAIL_UNAVAILABLE: a frase fica no formulário, e o aviso de envio não aparece', async () => {
-  hub(['admin', 'member'], () => refusal('MAIL_UNAVAILABLE'))
+test('INVITATION_LIMIT_REACHED: a frase fica no formulário', async () => {
+  hub(['admin', 'member'], () => refused('INVITATION_LIMIT_REACHED', 403))
   const { email } = await open()
   fireEvent.change(email, { target: { value: 'davi@example.test' } })
   send()
   expect((await screen.findByRole('alert')).textContent).toBe(
-    'O e-mail não pôde ser enviado agora. Tente de novo daqui a pouco.',
+    'A empresa já tem 100 convites pendentes. Espere aceitarem.',
   )
-  expect(screen.queryByRole('status')).toBeNull()
 })
 
-for (const [name, reply] of UNDECIDED) {
-  test(`${name}: a nova tentativa leva a mesma chave`, async () => {
-    let calls = 0
-    const sent = hub(['admin', 'member'], () =>
-      ++calls === 1 ? reply() : accepted('davi@example.test', 'member'),
-    )
-    const { email } = await open()
-    fireEvent.change(email, { target: { value: 'davi@example.test' } })
-    send()
-    await screen.findByRole('alert')
-    send()
-    await screen.findByRole('status')
-    expect(sent.length).toBe(2)
-    expect(sent[1]?.key).toBe(sent[0]?.key)
-  })
-}
-
-test('502 MAIL_UNAVAILABLE: o convite foi gravado, então a nova tentativa leva outra chave', async () => {
-  let calls = 0
-  const sent = hub(['admin', 'member'], () =>
-    ++calls === 1 ? refusal('MAIL_UNAVAILABLE') : accepted('davi@example.test', 'member'),
-  )
+test('429 do ritmo por endereço: "Muitos convites seguidos."', async () => {
+  hub(['admin', 'member'], () => new HttpResponse(null, { status: 429 }))
   const { email } = await open()
   fireEvent.change(email, { target: { value: 'davi@example.test' } })
   send()
-  await screen.findByRole('alert')
-  send()
-  await screen.findByRole('status')
-  expect(sent[1]?.key).not.toBe(sent[0]?.key)
+  expect((await screen.findByRole('alert')).textContent).toContain('Muitos convites seguidos.')
 })
 
-const PENDING_LIST = /^Convites pendentes$/
-
-test('201: a lista de convites pendentes mostra o convite sem recarregar a página', async () => {
-  const listed: Parameters<typeof hub>[2] = []
+test('200: a lista de convites pendentes mostra o convite sem recarregar a página', async () => {
+  const listed: LibraryRow[] = []
   hub(
     ['admin', 'member'],
     () => {
@@ -230,16 +184,14 @@ test('201: a lista de convites pendentes mostra o convite sem recarregar a pági
         id: 'i'.repeat(32),
         email: 'davi@example.test',
         role: 'member',
-        expiresAt: '2026-10-17T12:00:00.000Z',
-        revision: 0,
         state: 'PENDING',
       })
-      return accepted('davi@example.test', 'member')
+      return accepted()
     },
     listed,
   )
   const { email } = await open()
-  await screen.findByRole('heading', { name: PENDING_LIST })
+  await screen.findByRole('heading', { name: /^Convites pendentes$/ })
   expect(screen.getByText('Nenhum convite pendente.')).toBeTruthy()
   fireEvent.change(email, { target: { value: 'davi@example.test' } })
   send()
@@ -247,30 +199,3 @@ test('201: a lista de convites pendentes mostra o convite sem recarregar a pági
   expect(await screen.findByText('davi@example.test', { selector: 'span' })).toBeTruthy()
   expect(screen.queryByText('Nenhum convite pendente.')).toBeNull()
 })
-
-for (const code of ['MAIL_UNAVAILABLE', 'MAIL_BOUNCED'] as const) {
-  test(`${code}: o convite ficou gravado, então a lista de convites pendentes o mostra`, async () => {
-    const listed: Parameters<typeof hub>[2] = []
-    hub(
-      ['admin', 'member'],
-      () => {
-        listed.push({
-          id: 'i'.repeat(32),
-          email: 'davi@example.test',
-          role: 'member',
-          expiresAt: '2026-10-17T12:00:00.000Z',
-          revision: 0,
-          state: 'PENDING',
-        })
-        return refusal(code)
-      },
-      listed,
-    )
-    const { email } = await open()
-    await screen.findByText('Nenhum convite pendente.')
-    fireEvent.change(email, { target: { value: 'davi@example.test' } })
-    send()
-    await screen.findByText(FAILURES[code].phrase, { exact: false })
-    expect(await screen.findByText('davi@example.test', { selector: 'span' })).toBeTruthy()
-  })
-}

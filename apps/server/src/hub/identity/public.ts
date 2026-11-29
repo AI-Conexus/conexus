@@ -3,6 +3,7 @@ import { ROLE_LABELS } from '@conexus/hub-api'
 import type { Config } from '../../platform/config.ts'
 import type { Database } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
+import { Failure } from '../../platform/failure.ts'
 import type { SendMail } from '../../platform/mail.ts'
 import type { MemberProof, OperatorProof } from './admission.ts'
 import { admitAppUser, admitOperator, allows } from './admission.ts'
@@ -95,7 +96,14 @@ export function createIdentity(deps: {
 }) {
   const { config, database } = deps
   const roles = rolesFor(deps.kit)
-  const auth = createAuth({ ...deps, roles })
+  // Projects is made after identity; the library asks for it only when a request does.
+  let handed: ProjectApps | undefined
+  const apps = () => {
+    if (handed === undefined)
+      throw new Failure('INTERNAL_UNEXPECTED', { details: { reason: 'no apps' } })
+    return handed
+  }
+  const auth = createAuth({ ...deps, roles, apps })
   const libraryCommand = libraryCommandOn(auth, deps.database)
   const readSession = createSessionReader({ auth })
   return Object.freeze({
@@ -149,6 +157,7 @@ export function createIdentity(deps: {
       app: Parameters<typeof registerAuthRoute>[0],
       later: { releaseConversations: PersonConversationRelease; apps: ProjectApps },
     ) => {
+      handed = later.apps
       registerAuthRoute(app, { auth, config: deps.config })
       registerCompanyRoutes(app, { ...deps, ...later, auth, libraryCommand, roles })
     },

@@ -1,5 +1,5 @@
 import type { InvitationView } from '@conexus/hub-api'
-import { acceptInvitation, FAILURES, getInvitation, listProjects } from '@conexus/hub-api'
+import { FAILURES, getInvitation, listProjects } from '@conexus/hub-api'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
@@ -18,8 +18,11 @@ const DETAILS = {
   inviterName: 'Ana Lima',
   firstOwner: false,
   expiresAt: '2026-10-20T12:00:00.000Z',
-  revision: 0,
 } as const
+
+function library(code: string, status: number) {
+  return HttpResponse.json({ code, message: code }, { status })
+}
 const server = hubServer()
 
 function hub(initial: z.input<typeof InvitationView>) {
@@ -107,10 +110,10 @@ test('password confirmation waits for blur and success remains while session and
         user: { ...DAVI, emailVerified: true },
       })
     }),
-    http.put(`*/api/invitations/${ID}/password`, async ({ request }) => {
+    http.post('*/api/auth/invitation/password', async ({ request }) => {
       sent.push(await request.json())
-      state.invitation = { kind: 'INVITED', ...DETAILS, revision: 1 }
-      return new HttpResponse(null, { status: 204 })
+      state.invitation = { kind: 'INVITED', ...DETAILS }
+      return HttpResponse.json(null)
     }),
   )
   const router = open()
@@ -133,7 +136,7 @@ test('password confirmation waits for blur and success remains while session and
   }
   expect(await screen.findByRole('button', { name: 'Aceitar convite' })).toBeTruthy()
   expect(screen.getByRole('status').textContent).toBe('Senha criada. Você já entrou.')
-  expect(sent).toEqual([{ name: DAVI.name, password: 'senha-nova-1', revision: 0 }])
+  expect(sent).toEqual([{ invitationId: ID, name: DAVI.name, password: 'senha-nova-1' }])
   expect(screen.queryByRole('alert')).toBeNull()
   const next = 'n'.repeat(32)
   server.use(
@@ -148,7 +151,7 @@ test('password confirmation waits for blur and success remains while session and
 
 test('password refusal preserves entered fields', async () => {
   hub({ kind: 'NEW', email: DAVI.email, ...DETAILS })
-  server.use(http.put(`*/api/invitations/${ID}/password`, () => refusal('DATABASE_UNAVAILABLE')))
+  server.use(http.post('*/api/auth/invitation/password', () => library('INVITATION_CLOSED', 422)))
   open()
   fireEvent.change(await screen.findByLabelText('Nome'), { target: { value: DAVI.name } })
   for (const label of ['Senha', 'Confirmar senha'])
@@ -166,11 +169,11 @@ test('existing password offers sign-in with the invited address and return path'
   expect(router.state.location.search).toEqual({ redirect: ENTRY })
 })
 
-test('declination is public, sends its revision and stays on the closed link', async () => {
+test('declination is public, names the link and stays on the closed link', async () => {
   const state = hub({ kind: 'NEW', email: DAVI.email, ...DETAILS })
   const sent: unknown[] = []
   server.use(
-    http.put(`*/api/invitations/${ID}/declination`, async ({ request }) => {
+    http.post('*/api/auth/invitation/decline', async ({ request }) => {
       sent.push(await request.json())
       state.invitation = { kind: 'CLOSED', state: 'DECLINED' }
       return new HttpResponse(null, { status: 204 })
@@ -179,24 +182,24 @@ test('declination is public, sends its revision and stays on the closed link', a
   const router = open()
   fireEvent.click(await screen.findByRole('button', { name: 'Recusar convite' }))
   expect(await screen.findByRole('heading', { name: 'Este convite foi recusado.' })).toBeTruthy()
-  expect(sent).toEqual([{ revision: 0 }])
+  expect(sent).toEqual([{ invitationId: ID }])
   expect(router.state.location.pathname).toBe(ENTRY)
 })
 
-test('acceptance is explicit and sends its revision before opening the company', async () => {
+test('acceptance is explicit and the library takes it before opening the company', async () => {
   hub({ kind: 'INVITED', ...DETAILS })
   const sent: unknown[] = []
   server.use(
     sessionRead(() => DAVI),
-    http.put(`*/api/invitations/${ID}/acceptance`, async ({ request }) => {
+    http.post('*/api/auth/organization/accept-invitation', async ({ request }) => {
       sent.push(await request.json())
-      return HttpResponse.json(acceptInvitation.success.body.parse({ company: COMPANY }))
+      return HttpResponse.json({ invitation: { organizationId: COMPANY.id }, member: {} })
     }),
   )
   const router = open()
   fireEvent.click(await screen.findByRole('button', { name: 'Aceitar convite' }))
   await waitFor(() => expect(router.state.location.pathname).toBe(`/companies/${COMPANY.id}`))
-  expect(sent).toEqual([{ revision: 0 }])
+  expect(sent).toEqual([{ invitationId: ID }])
 })
 
 afterEach(() => localStorage.clear())
@@ -206,8 +209,8 @@ test('o membro convidado aceita e cai no Início, sem passos nem cartão; a empr
   server.use(
     sessionRead(() => DAVI),
     ...companyRead({ role: 'member', members: [] }),
-    http.put(`*/api/invitations/${ID}/acceptance`, () =>
-      HttpResponse.json(acceptInvitation.success.body.parse({ company: COMPANY })),
+    http.post('*/api/auth/organization/accept-invitation', () =>
+      HttpResponse.json({ invitation: { organizationId: COMPANY.id }, member: {} }),
     ),
   )
   const router = open()
@@ -223,7 +226,11 @@ test('o membro convidado aceita e cai no Início, sem passos nem cartão; a empr
 
 test('acceptance refusal preserves its actions and shows the company-capacity failure', async () => {
   hub({ kind: 'INVITED', ...DETAILS })
-  server.use(http.put(`*/api/invitations/${ID}/acceptance`, () => refusal('COMPANY_FULL')))
+  server.use(
+    http.post('*/api/auth/organization/accept-invitation', () =>
+      library('ORGANIZATION_MEMBERSHIP_LIMIT_REACHED', 403),
+    ),
+  )
   open()
   fireEvent.click(await screen.findByRole('button', { name: 'Aceitar convite' }))
   expect((await screen.findByRole('alert')).textContent).toBe(
@@ -256,10 +263,10 @@ test('acceptance does not flash the joined invitation while the company is still
   })
   server.use(
     sessionRead(() => DAVI),
-    http.put(`*/api/invitations/${ID}/acceptance`, () => {
+    http.post('*/api/auth/organization/accept-invitation', () => {
       accepted = true
       state.invitation = { kind: 'JOINED', company: COMPANY }
-      return HttpResponse.json(acceptInvitation.success.body.parse({ company: COMPANY }))
+      return HttpResponse.json({ invitation: { organizationId: COMPANY.id }, member: {} })
     }),
     http.get(`*/api/companies/${COMPANY.id}/projects`, async () => {
       await held

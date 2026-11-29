@@ -110,15 +110,26 @@ function noteRefusal(path: string, refused: APIError, log: FailureLog) {
   if (path === SIGN_IN_PATH && refused.statusCode === 401) log.info({}, 'SIGN_IN_FAILED')
 }
 
+const ENDED: Record<string, string> = {
+  '/sign-out': 'SESSION_ENDED',
+  '/reset-password': 'PASSWORD_SET',
+  '/organization/invite-member': 'INVITATION_CREATED',
+  '/organization/cancel-invitation': 'INVITATION_CANCELED',
+  '/organization/accept-invitation': 'INVITATION_ACCEPTED',
+  '/invitation/password': 'INVITATION_PASSWORD_CREATED',
+  '/invitation/decline': 'INVITATION_DECLINED',
+}
+
 function noteEnd(path: string, log: FailureLog) {
-  if (path === '/sign-out') log.info({}, 'SESSION_ENDED')
-  if (path === '/reset-password') log.info({}, 'PASSWORD_SET')
+  const line = ENDED[path]
+  if (line !== undefined) log.info({}, line)
 }
 
 // The session's token is the bearer `MastraAuthBetterAuth` accepts, so no HTTP body carries it: a hook
 // that runs only for a request (`auth.api` called by the Hub has none) takes it out of the two answers
 // that hold it. `auth.api.getSession` and `signInEmail` keep it for the server. The same hook writes
-// the line that says a session began or ended, or a sign-in was refused, or a password was set.
+// the line that says a session began or ended, or a sign-in was refused, or a password was set, or an
+// invitation was made, canceled, accepted, declined or given its password.
 export function afterHook(log: () => FailureLog) {
   return createAuthMiddleware(async (ctx) => {
     if (ctx.request === undefined) return

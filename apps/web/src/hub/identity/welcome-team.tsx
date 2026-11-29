@@ -18,7 +18,7 @@ export function WelcomeTeam() {
   const invited = useTeamDone(companyId) === true
   return (
     <div className="flex flex-col gap-lg">
-      <InviteForm companyId={companyId} roles={mayInviteAs} />
+      <InviteForm companyId={companyId} roles={mayInviteAs} door="LIBRARY" />
       <div className="flex justify-end">
         <Link
           to="/companies/$companyId"

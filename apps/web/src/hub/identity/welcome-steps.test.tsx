@@ -1,6 +1,6 @@
 import { FAILURES } from '@conexus/hub-api'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
-import { http } from 'msw'
+import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import { COMPANY } from '../../platform/fixtures.ts'
 import { hubServer, refusal } from '../../platform/test-hub.tsx'
@@ -83,9 +83,14 @@ test('Passo 3, convite: um e-mail inválido é recusado no campo; o convite envi
   expect(await screen.findByRole('heading', { name: GREETING })).toBeTruthy()
 })
 
-test('Passo 3, recusa do Hub: MEMBER_EXISTS fica no campo do e-mail', async () => {
+test('Passo 3, recusa da biblioteca: USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION fica no campo do e-mail', async () => {
   server.use(
-    http.post(`*/api/companies/${COMPANY.id}/invitations`, () => refusal('MEMBER_EXISTS')),
+    http.post('*/api/auth/organization/invite-member', () =>
+      HttpResponse.json(
+        { code: 'USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION', message: 'x' },
+        { status: 400 },
+      ),
+    ),
     ...companyHub(ready()).handlers,
   )
   openAt(`${WELCOME}/team`)
@@ -93,7 +98,7 @@ test('Passo 3, recusa do Hub: MEMBER_EXISTS fica no campo do e-mail', async () =
     target: { value: 'davi@example.test' },
   })
   fireEvent.click(screen.getByRole('button', { name: 'Enviar convite' }))
-  expect((await screen.findByText(FAILURES.MEMBER_EXISTS.phrase)).getAttribute('role')).toBe(
+  expect((await screen.findByText('Essa pessoa já está na empresa.')).getAttribute('role')).toBe(
     'alert',
   )
   await waitFor(() =>

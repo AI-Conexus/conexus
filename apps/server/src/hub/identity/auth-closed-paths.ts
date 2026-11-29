@@ -2,9 +2,10 @@
 // open: sign-in, sign-out, the session read and the password link. The rest answer 404, measured one by
 // one over HTTP at 1.7.28 with the Hub's options (card auth-do-zero, U2). `disabledPaths` matches the
 // literal path, so `/callback/:id` and `/reset-password/:token` cannot be named; both stay inert (no
-// provider is configured, and the link only redirects to this origin). The company's invitation, member
-// and role paths open with the screens that use them (U4, U5); a path a new plugin adds is
-// refused by `library-isolation.test.ts` until it is listed here or opened on purpose.
+// provider is configured, and the link only redirects to this origin). The company's invitation paths
+// are open (U4: invite, cancel, list, accept); the member and role paths open with the screens that use
+// them (U5); a path a new plugin adds is refused by `library-isolation.test.ts` until it is listed here
+// or opened on purpose.
 export const CLOSED_PATHS = [
   '/sign-up/email',
   '/sign-in/social',
@@ -44,8 +45,6 @@ export const CLOSED_PATHS = [
   '/admin/stop-impersonating',
   '/admin/unban-user',
   '/admin/update-user',
-  '/organization/accept-invitation',
-  '/organization/cancel-invitation',
   '/organization/check-slug',
   '/organization/create',
   '/organization/create-role',
@@ -58,10 +57,8 @@ export const CLOSED_PATHS = [
   '/organization/get-organization',
   '/organization/get-role',
   '/organization/has-permission',
-  '/organization/invite-member',
   '/organization/leave',
   '/organization/list',
-  '/organization/list-invitations',
   '/organization/list-members',
   '/organization/list-roles',
   '/organization/list-user-invitations',

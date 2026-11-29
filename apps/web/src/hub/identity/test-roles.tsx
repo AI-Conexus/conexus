@@ -12,7 +12,7 @@ import { render } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { Conexus, createConexus } from '../../main.tsx'
 import { ANA, COMPANY } from '../../platform/fixtures.ts'
-import { memberView, sessionRead } from '../../platform/test-hub.tsx'
+import { libraryInvitations, memberView, sessionRead } from '../../platform/test-hub.tsx'
 import { companyAppAccessRead } from '../../platform/test-hub-access.tsx'
 import { KIT_SANKHYA as SANKHYA } from '../../platform/test-kit.ts'
 import { mayOf } from '../../platform/test-may.ts'
@@ -110,6 +110,13 @@ export function hub(view: View) {
           next: { kind: 'END' },
         }),
       ),
+    ),
+    libraryInvitations(() =>
+      (view.invitationPages ?? []).flat().map((one, index) => ({
+        id: `${index}`.padEnd(32, 'i'),
+        state: 'PENDING' as const,
+        ...one,
+      })),
     ),
     http.get(`*/api/companies/${COMPANY.id}/invitations`, ({ request }) => {
       const pages = view.invitationPages ?? [[]]

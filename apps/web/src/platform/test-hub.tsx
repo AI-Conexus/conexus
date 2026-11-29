@@ -197,7 +197,37 @@ export function centralHub(clients: Client[]) {
         listInvitations.success.body.parse({ invitations: [], next: { kind: 'END' } }),
       ),
     ),
+    libraryInvitations(() => []),
   ]
+}
+
+/** A row of the library's invitation list: `EXPIRED` is past its date, `PENDING` is not. */
+export type LibraryRow = {
+  id: string
+  email: string
+  role: string
+  state: string
+  expiresAt?: string
+}
+
+/** The library's own `list-invitations`, as a person with the right to read it sees it (U4). */
+export function libraryInvitations(rows: () => readonly LibraryRow[], onRead?: () => void) {
+  return http.get('*/api/auth/organization/list-invitations', () => {
+    onRead?.()
+    return HttpResponse.json(
+      rows().map((row) => ({
+        id: row.id,
+        email: row.email,
+        role: row.role,
+        status: 'pending',
+        organizationId: 'company',
+        inviterId: 'person',
+        expiresAt:
+          row.expiresAt ??
+          (row.state === 'EXPIRED' ? '2020-01-01T00:00:00.000Z' : '2099-01-01T00:00:00.000Z'),
+      })),
+    )
+  })
 }
 
 /**

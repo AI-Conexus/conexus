@@ -298,6 +298,61 @@ export function call(
   })
 }
 
+export const INVITE_MEMBER = '/api/auth/organization/invite-member'
+export const ACCEPT_INVITATION = '/api/auth/organization/accept-invitation'
+export const CANCEL_INVITATION = '/api/auth/organization/cancel-invitation'
+export const LIST_INVITATIONS = '/api/auth/organization/list-invitations'
+export const INVITATION_PASSWORD = '/api/auth/invitation/password'
+export const INVITATION_DECLINE = '/api/auth/invitation/decline'
+
+/**
+ * A request to the library's own endpoints as a person: from a fresh address unless `address` says,
+ * so the limiter counts only what a test sends from one.
+ */
+export function libraryCall(
+  hub: Hub,
+  person: Person | undefined,
+  input: { method: 'GET' | 'POST'; url: string; body?: unknown; address?: string },
+) {
+  const address = input.address ?? `203.0.113.${Math.floor(Math.random() * 250) + 1}`
+  return hub.app.inject({
+    method: input.method,
+    url: input.url,
+    headers: {
+      ...WRITE_HEADERS,
+      'cf-connecting-ip': address,
+      ...(person === undefined ? {} : { cookie: person.cookie }),
+    },
+    ...(input.method === 'POST' ? { payload: JSON.stringify(input.body ?? {}) } : {}),
+  })
+}
+
+/** The person invites into the company through the library's endpoint; the answer is its row. */
+export function inviteMember(
+  hub: Hub,
+  person: Person,
+  body: { email: string; role: string; organizationId: string; resend?: boolean },
+  address?: string,
+) {
+  return libraryCall(hub, person, { method: 'POST', url: INVITE_MEMBER, body, address })
+}
+
+/** The library does not wait for the e-mail, so a test waits until the mail server holds `count`. */
+export async function mailed(hub: MailHub, count = 1) {
+  for (let waited = 0; hub.mail.sent.length < count && waited < 5_000; waited += 20) {
+    await setTimeout(20)
+  }
+  return hub.mail.sent
+}
+
+export function acceptInvitation(hub: Hub, person: Person, invitationId: string) {
+  return libraryCall(hub, person, {
+    method: 'POST',
+    url: ACCEPT_INVITATION,
+    body: { invitationId },
+  })
+}
+
 export function codeOf(response: { json(): unknown }): unknown {
   return Object(response.json()).code
 }
@@ -353,11 +408,11 @@ export async function companyOn(t: TestContext) {
   const hub = await hubWithMail(t)
   const ana = await personOn(hub, ANA_OWNER)
   const companyId = await plantCompany(hub.test, ana.id)
-  async function invite(email = INVITEE, key?: string): Promise<string> {
-    const body = { email, role: 'admin' }
-    const response = await post(hub, ana, `/api/companies/${companyId}/invitations`, body, key)
-    assert.equal(response.statusCode, 201)
-    return String(Object(response.json()).invitation.id)
+  async function invite(email = INVITEE): Promise<string> {
+    const body = { email, role: 'admin', organizationId: companyId }
+    const response = await inviteMember(hub, ana, body)
+    assert.equal(response.statusCode, 200, response.body)
+    return String(Object(response.json()).id)
   }
   return { hub, ana, companyId, invite }
 }

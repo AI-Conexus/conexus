@@ -6,7 +6,7 @@ import { buttonVariants } from '../../ui/button.tsx'
 import { Card } from '../../ui/card.tsx'
 import { cn } from '../../ui/cn.ts'
 import { preparationOf, teamDone } from './preparation.ts'
-import { everyMemberQuery, invitationsQuery } from './queries.ts'
+import { everyMemberQuery, libraryInvitationsQuery } from './queries.ts'
 
 export const NO_SHARED_ACCOUNT =
   'A empresa ainda não tem conta de modelo compartilhada. Só quem ligou a própria conta consegue conversar.'
@@ -14,9 +14,9 @@ export const NO_SHARED_ACCOUNT =
 /** The company's people and its first page of invitations, once both are read. */
 function useTeamReads(companyId: CompanyId) {
   const members = useQuery(everyMemberQuery(companyId))
-  const invitations = useQuery(invitationsQuery(companyId, undefined))
+  const invitations = useQuery(libraryInvitationsQuery(companyId))
   if (members.data === undefined || invitations.data === undefined) return undefined
-  return { members: members.data, invitations: invitations.data.invitations }
+  return { members: members.data, invitations: invitations.data }
 }
 
 /** Whether the company has a team yet, or undefined while its reads load. */

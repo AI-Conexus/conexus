@@ -28,7 +28,7 @@ test('dono: os membros com o papel, os convites pendentes e o formulário "Convi
     sectionOf(await screen.findByRole('heading', { name: 'Convites pendentes' })),
   )
   expect(bodyRows(pending).map((row) => row.textContent)).toEqual([
-    'bia@example.testVence em 17/10/2026, 09:00AdministradorReenviarCancelar',
+    'bia@example.testVence em 17/10/2099, 09:00AdministradorReenviarCancelar',
   ])
   expect(screen.getByRole('heading', { name: 'Convidar pessoa' })).toBeTruthy()
 })

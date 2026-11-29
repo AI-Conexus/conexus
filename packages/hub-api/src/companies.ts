@@ -54,7 +54,6 @@ const OpenInvitation = z.object({
   /** The company has no member yet: Conexus invites its first owner (step 4.2). */
   firstOwner: z.boolean(),
   expiresAt: z.iso.datetime(),
-  revision: z.number().int().nonnegative(),
 })
 export const InvitationView = z.discriminatedUnion('kind', [
   OpenInvitation.extend({ kind: z.literal('NEW'), email: Email }),
@@ -101,7 +100,7 @@ export const PAGE_SIZE = 50
 /** The longest company name, in characters. */
 export const COMPANY_NAME_MAX_LENGTH = 100
 export const CompanyName = z.string().trim().min(1).max(COMPANY_NAME_MAX_LENGTH)
-const PersonName = z.string().trim().min(1).max(100)
+export const PersonName = z.string().trim().min(1).max(100)
 export const Page = z.object({ page: PageToken.optional() })
 export const InCompany = z.object({ companyId: CompanyId })
 const OfInvitation = z.object({ invitationId: InvitationId })
@@ -179,7 +178,8 @@ export const changeMemberRole = defineOperation({
 
 export const listInvitations = defineOperation({
   id: 'listInvitations',
-  summary: 'Lists the pending invitations of a company, live or expired, for those who may invite.',
+  summary:
+    'Lists the pending invitations of a client company, live or expired, for the Operations Central.',
   method: 'GET',
   path: '/api/companies/{companyId}/invitations',
   bodyLimit: 1024,
@@ -193,7 +193,8 @@ export const listInvitations = defineOperation({
 
 export const createInvitation = defineOperation({
   id: 'createInvitation',
-  summary: 'Invites an e-mail into a company with a role and sends the invitation.',
+  summary:
+    'Invites an e-mail as a client’s owner and sends the invitation, for the Operations Central; a member invites through the library.',
   method: 'POST',
   path: '/api/companies/{companyId}/invitations',
   bodyLimit: 4096,
@@ -210,15 +211,11 @@ export const createInvitation = defineOperation({
   failures: [
     'NOT_FOUND',
     'INVITATION_ROLE_REFUSED',
-    'ROLE_NOT_FOUND',
     'INVITATION_STALE',
     'INVITATION_CLOSED',
-    'MEMBER_EXISTS',
     'OWNER_INVITATION_OPEN',
     'CLIENT_OWNER_IS_OPERATOR',
-    'INVITATIONS_FULL',
     'IDEMPOTENCY_CONFLICT',
-    'INVITATIONS_EXCEEDED',
     'MAIL_BOUNCED',
     'MAIL_UNAVAILABLE',
     'SESSION_REQUIRED',
@@ -228,7 +225,8 @@ export const createInvitation = defineOperation({
 
 export const getInvitation = defineOperation({
   id: 'getInvitation',
-  summary: 'Reads the invitation admitted by its secret link and the optional session.',
+  summary:
+    'Reads the invitation, to the company or to an app, admitted by its secret link and the optional session.',
   session: 'optional',
   method: 'GET',
   path: '/api/invitations/{invitationId}',
@@ -249,7 +247,7 @@ const CompanyInvitation = InCompany.extend({ invitationId: InvitationId })
 
 export const cancelInvitation = defineOperation({
   id: 'cancelInvitation',
-  summary: 'Cancels an open invitation for a current company administrator.',
+  summary: 'Cancels an open invitation of a client’s owner, for the Operations Central.',
   method: 'DELETE',
   path: '/api/companies/{companyId}/invitations/{invitationId}',
   bodyLimit: 1024,
@@ -266,7 +264,8 @@ export const cancelInvitation = defineOperation({
 
 export const renewInvitation = defineOperation({
   id: 'renewInvitation',
-  summary: 'Renews a live invitation without changing its link and sends it again.',
+  summary:
+    'Renews a live owner invitation without changing its link and sends it again, for the Operations Central.',
   method: 'PUT',
   path: '/api/companies/{companyId}/invitations/{invitationId}',
   bodyLimit: 1024,
@@ -277,10 +276,6 @@ export const renewInvitation = defineOperation({
     'SESSION_REQUIRED',
     'INVITATION_STALE',
     'INVITATION_CLOSED',
-    'INVITATION_ROLE_REFUSED',
-    'ROLE_NOT_FOUND',
-    'MEMBER_EXISTS',
-    'INVITATIONS_EXCEEDED',
     'MAIL_BOUNCED',
     'MAIL_UNAVAILABLE',
     'DATABASE_UNAVAILABLE',
@@ -289,7 +284,8 @@ export const renewInvitation = defineOperation({
 
 export const createInvitationPassword = defineOperation({
   id: 'createInvitationPassword',
-  summary: 'Creates the invited person’s password and session without accepting the invitation.',
+  summary:
+    'Creates the password and session of a person invited to an app, without accepting the invitation.',
   session: 'optional',
   clientAddress: true,
   method: 'PUT',
@@ -310,7 +306,7 @@ export const createInvitationPassword = defineOperation({
 
 export const declineInvitation = defineOperation({
   id: 'declineInvitation',
-  summary: 'Declines an invitation by its link without requiring an account.',
+  summary: 'Declines an invitation to an app by its link without requiring an account.',
   session: 'optional',
   clientAddress: true,
   method: 'PUT',
@@ -329,7 +325,7 @@ export const declineInvitation = defineOperation({
 
 export const acceptInvitation = defineOperation({
   id: 'acceptInvitation',
-  summary: 'Accepts an invitation sent to the signed-in person’s e-mail: the company, or one app.',
+  summary: 'Accepts an invitation to an app sent to the signed-in person’s e-mail.',
   method: 'PUT',
   path: '/api/invitations/{invitationId}/acceptance',
   bodyLimit: 1024,
@@ -339,7 +335,6 @@ export const acceptInvitation = defineOperation({
     'NOT_FOUND',
     'INVITATION_CLOSED',
     'INVITATION_STALE',
-    'COMPANY_FULL',
     'SESSION_REQUIRED',
     'DATABASE_UNAVAILABLE',
   ],

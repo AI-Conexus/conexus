@@ -19,6 +19,7 @@ export {
   companyQuery,
   everyMemberQuery,
   invitationsQuery,
+  libraryInvitationsQuery,
   membersQuery,
   myAppsQuery,
   receivedInvitationQuery,

@@ -210,7 +210,8 @@ export const invitation = auth.table(
     inviterId: text('inviter_id')
       .notNull()
       .references(() => user.id, { onDelete: 'restrict' }),
-    attemptKey: text('attempt_key').notNull(),
+    // Only the Central's owner invitation carries one; a member's, written by the library, has none.
+    attemptKey: text('attempt_key'),
     // When the provider answered the invitation's e-mail; NULL until then, so a replay sends it (C64).
     mailedAt: instant('mailed_at'),
     revision: integer('revision').notNull().default(0),

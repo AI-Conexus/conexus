@@ -1,6 +1,7 @@
 import type { Config } from '../../platform/config.ts'
 import type { Database } from '../../platform/database.ts'
 import type { SendMail } from '../../platform/mail.ts'
+import type { ProjectApps } from './project-apps.ts'
 import { silent } from '../../platform/test-database.ts'
 import { createIdentity } from './public.ts'
 import type { RoleKit } from './roles.ts'
@@ -84,4 +85,9 @@ export function testIdentity(deps: { database: Database; config: Config; sendMai
 /** A mail port for a test that builds the library alone and must send nothing. */
 export const NO_MAIL: SendMail = async () => {
   throw new Error('this test sends no mail')
+}
+
+/** The apps port for a test that builds the library alone and never writes an invitation. */
+export const NO_APPS = (): ProjectApps => {
+  throw new Error('this test uses no apps')
 }

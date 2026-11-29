@@ -9,12 +9,14 @@ import { z } from 'zod'
 import { createCompanyDatabase } from '../../platform/test-company-postgres.ts'
 import type { Hub, Person } from '../identity/test-hub.ts'
 import {
+  acceptInvitation,
   ANA_OWNER,
   BRUNO,
   CARLA,
   call,
   codeOf,
   hubWithMail,
+  inviteMember,
   memberOn,
   personOn,
   plantCompany,
@@ -180,15 +182,14 @@ test('quem sai da empresa leva a linha que estava inerte', async (t) => {
   const session = await sessionOf(hub, carla, PEDIDOS)
 
   // A member: the row stays, inert, and the session calls as a member.
-  const invited = await post(hub, ana, `/api/companies/${companyId}/invitations`, {
+  const invited = await inviteMember(hub, ana, {
     email: CARLA.email,
     role: 'member',
+    organizationId: companyId,
   })
-  assert.equal(invited.statusCode, 201, invited.body)
-  const invitationId = String(Object(invited.json()).invitation.id)
-  const joined = await call(hub, carla, 'PUT', `/api/invitations/${invitationId}/acceptance`, {
-    revision: 0,
-  })
+  assert.equal(invited.statusCode, 200, invited.body)
+  const invitationId = String(Object(invited.json()).id)
+  const joined = await acceptInvitation(hub, carla, invitationId)
   assert.equal(joined.statusCode, 200, joined.body)
   assert.deepEqual(await accessOf(hub, PEDIDOS, session), { kind: 'BUILDER' })
 

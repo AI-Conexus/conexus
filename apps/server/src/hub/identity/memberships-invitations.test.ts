@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict'
-import { randomUUID } from 'node:crypto'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import { serveEnvironment, TEST_ORIGIN } from '../../platform/test-database.ts'
@@ -11,10 +10,12 @@ import {
   codeOf,
   hubWithMail,
   id,
+  inviteMember,
+  LIST_INVITATIONS,
+  libraryCall,
   PASSWORD,
   personOn,
   plantCompany,
-  post,
 } from './test-hub.ts'
 
 const DAVI = { name: 'Davi Costa', email: 'davi@example.test' }
@@ -41,9 +42,12 @@ async function company(t: TestContext) {
   const members = `/api/companies/${companyId}/members`
   async function invite(sender: typeof bruno, emails: string[]) {
     for (const email of emails) {
-      const body = { email, role: 'member' }
-      const response = await post(hub, sender, `/api/companies/${companyId}/invitations`, body)
-      assert.equal(response.statusCode, 201)
+      const response = await inviteMember(hub, sender, {
+        email,
+        role: 'member',
+        organizationId: companyId,
+      })
+      assert.equal(response.statusCode, 200, response.body)
     }
   }
   async function pending() {
@@ -62,9 +66,9 @@ test('convites do tirado: quem é tirado cancela o que enviou, a revisão avanç
   await c.invite(c.bruno, ['erin@example.test', 'fred@example.test'])
   await c.hub.test.asOwner(
     `insert into auth.invitation (id, company_id, email, role, status, expires_at, created_at,
-      inviter_id, attempt_key) values ($1, $2, 'velha@example.test', 'member', 'pending',
-      now() - interval '1 hour', now() - interval '1 day', $3, $4)`,
-    [id(), c.companyId, c.bruno.id, randomUUID()],
+      inviter_id) values ($1, $2, 'velha@example.test', 'member', 'pending',
+      now() - interval '1 hour', now() - interval '1 day', $3)`,
+    [id(), c.companyId, c.bruno.id],
   )
   const listed = await c.hub.app.inject({
     method: 'GET',
@@ -112,12 +116,14 @@ test('convites do tirado: quem é tirado cancela o que enviou, a revisão avanç
       ['canceled', 1],
     ],
   )
-  const open = await c.hub.app.inject({
+  const open = await libraryCall(c.hub, c.ana, {
     method: 'GET',
-    url: `/api/companies/${c.companyId}/invitations`,
-    headers: c.withHeaders(c.ana),
+    url: `${LIST_INVITATIONS}?organizationId=${c.companyId}`,
   })
-  assert.deepEqual(open.json(), { invitations: [], next: { kind: 'END' } })
+  assert.deepEqual(
+    Object.values(open.json()).filter((row) => Object(row).status === 'pending'),
+    [],
+  )
 })
 
 test('sair: quem sai cancela o que enviou, mesmo com a sessão apontando a empresa; o campo fica; o único dono não sai', async (t) => {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { call, codeOf, post } from './test-hub.ts'
+import { call, codeOf, inviteMember, post } from './test-hub.ts'
 import { ATENDENTE, roleOf, roles, world } from './test-roles.ts'
 
 test('apagar um papel: em uso por uma pessoa ou por um convite aberto não apaga, um convite vencido não conta; sem ninguém apaga e a lista não o traz', async (t) => {
@@ -21,11 +21,12 @@ test('apagar um papel: em uso por uma pessoa ou por um convite aberto não apaga
     role: 'member',
     from: 'atendente',
   })
-  const invited = await post(w.hub, w.ana, `${w.base}/invitations`, {
+  const invited = await inviteMember(w.hub, w.ana, {
     email: 'davi@example.test',
     role: 'atendente',
+    organizationId: w.companyId,
   })
-  assert.equal(invited.statusCode, 201)
+  assert.equal(invited.statusCode, 200, invited.body)
   assert.equal(codeOf(await call(w.hub, w.ana, 'DELETE', url)), 'ROLE_IN_USE')
   assert.ok(roleOf(await roles(w), 'atendente'))
 

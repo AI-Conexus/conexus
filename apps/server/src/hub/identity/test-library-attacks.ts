@@ -53,7 +53,7 @@ function readsAndInvite({ hub, ana, beta }: World): Attack[] {
       () =>
         api.createInvitation({
           headers: headers(ana),
-          body: { email: 'x@example.test', role: 'member', organizationId: beta, attemptKey: id() },
+          body: { email: 'x@example.test', role: 'member', organizationId: beta },
         }),
     ],
   ]

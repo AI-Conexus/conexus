@@ -5,7 +5,6 @@ import { drizzleAdapter } from '@better-auth/drizzle-adapter/relations-v2'
 import type { PersonId } from '@conexus/hub-api'
 import { COOKIE_PREFIX, Email, PASSWORD_LENGTH, SESSION_COOKIE } from '@conexus/hub-api'
 import { betterAuth } from 'better-auth'
-import { createAuthEndpoint } from 'better-auth/api'
 import { admin, organization } from 'better-auth/plugins'
 import { haveIBeenPwned } from 'better-auth/plugins/haveibeenpwned'
 import { getOrgAdapter } from 'better-auth/plugins/organization'
@@ -19,8 +18,17 @@ import type { SendMail } from '../../platform/mail.ts'
 import { CLOSED_PATHS } from './auth-closed-paths.ts'
 import type { Asking } from './auth-hooks.ts'
 import { afterHook, beforeHook, REQUEST_RESET_PATH, SIGN_IN_PATH } from './auth-hooks.ts'
+import { invitationHooks } from './invitation-hooks.ts'
+import type { CreatePerson } from './invitation-plugin.ts'
+import {
+  INVITATION_DECLINE_PATH,
+  INVITATION_PASSWORD_PATH,
+  invitationPlugin,
+} from './invitation-plugin.ts'
 import { PASSWORD_LINK_SECONDS, recoveryMail, SET_PASSWORD_PAGE } from './messages.ts'
 import { ORGANIZATION, organizationWith } from './organization.ts'
+import { createPersonWithPasswordOn } from './person-with-password.ts'
+import type { ProjectApps } from './project-apps.ts'
 import { relations } from './relations.ts'
 import type { RoleSet } from './roles.ts'
 import {
@@ -36,25 +44,9 @@ import {
 } from './tables.ts'
 
 const BASE_PATH = '/api/auth'
-export const INVITATION_PASSWORD_PATH = '/invitation-password-attempt'
-export const INVITATION_DECLINATION_PATH = '/invitation-declination-attempt'
-const INVITATION_ATTEMPTS = {
-  id: 'invitation-attempts',
-  endpoints: {
-    invitationPasswordAttempt: createAuthEndpoint(
-      INVITATION_PASSWORD_PATH,
-      { method: 'POST' },
-      async () => new Response(null, { status: 204 }),
-    ),
-    invitationDeclinationAttempt: createAuthEndpoint(
-      INVITATION_DECLINATION_PATH,
-      { method: 'POST' },
-      async () => new Response(null, { status: 204 }),
-    ),
-  },
-}
 const LIFETIMES = { idleSeconds: 1800, renewAfterSeconds: 60, totalSeconds: 8 * 60 * 60 }
 const SIGN_IN_ATTEMPTS = { window: 60, max: 10 }
+const INVITE_PATH = '/organization/invite-member'
 const RECOVERY_REQUESTS = { window: 60, max: 3 }
 
 /** When an invitation renewed now ends, from the plugin's own option, as `getDate` computes it. */
@@ -233,9 +225,13 @@ export function createAuth(deps: {
   log: FailureLog
   roles: RoleSet
   sendMail: SendMail
+  /** Projects is made after identity, so its invitations come when the first request does. */
+  apps: () => ProjectApps
 }) {
   const asking: Asking = new Map()
-  return betterAuth({
+  // The invitation's password route needs the auth it is part of, which exists only after it.
+  const handover: { createPerson?: CreatePerson } = {}
+  const auth = betterAuth({
     appName: 'Conexus',
     basePath: BASE_PATH,
     baseURL: deps.config.publicOrigin,
@@ -268,7 +264,8 @@ export function createAuth(deps: {
       customRules: {
         [SIGN_IN_PATH]: SIGN_IN_ATTEMPTS,
         [INVITATION_PASSWORD_PATH]: SIGN_IN_ATTEMPTS,
-        [INVITATION_DECLINATION_PATH]: SIGN_IN_ATTEMPTS,
+        [INVITATION_DECLINE_PATH]: SIGN_IN_ATTEMPTS,
+        [INVITE_PATH]: SIGN_IN_ATTEMPTS,
         [REQUEST_RESET_PATH]: RECOVERY_REQUESTS,
       },
     },
@@ -289,8 +286,11 @@ export function createAuth(deps: {
     // leaves as a code (S41).
     onAPIError: { throw: true },
     plugins: [
-      INVITATION_ATTEMPTS,
-      organization(organizationWith(deps.roles)),
+      invitationPlugin({ createPerson: () => handover.createPerson ?? noPerson() }),
+      organization({
+        ...organizationWith(deps.roles),
+        ...invitationHooks({ ...deps, log: () => requestLog.getStore() ?? deps.log }),
+      }),
       admin(),
       haveIBeenPwned(),
     ],
@@ -304,6 +304,12 @@ export function createAuth(deps: {
       },
     },
   })
+  handover.createPerson = createPersonWithPasswordOn(auth)
+  return auth
+}
+
+function noPerson(): never {
+  throw new Failure('INTERNAL_UNEXPECTED', { details: { reason: 'no auth' } })
 }
 
 export type Auth = ReturnType<typeof createAuth>

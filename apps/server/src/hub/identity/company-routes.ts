@@ -19,14 +19,14 @@ import {
   setMemberProfile,
   updateRole,
 } from '@conexus/hub-api'
+import type { InvitationId } from '@conexus/hub-api'
 import type { FastifyInstance } from 'fastify'
 import type { Config } from '../../platform/config.ts'
 import type { Database } from '../../platform/database.ts'
+import { Failure } from '../../platform/failure.ts'
 import { answer, serve } from '../../platform/http.ts'
 import type { SendMail } from '../../platform/mail.ts'
-import { countAttempt } from './attempts.ts'
 import type { Auth, LibraryCommand } from './auth.ts'
-import { INVITATION_DECLINATION_PATH, INVITATION_PASSWORD_PATH } from './auth.ts'
 import { readCompany, readMemberships } from './companies.ts'
 import {
   createRoleCommand,
@@ -38,7 +38,6 @@ import { createInvitationCommand } from './invitation-create.ts'
 import { deliveredOrRefused, mailInvitation } from './invitation-mail.ts'
 import { cancelInvitationCommand, renewInvitationCommand } from './invitation-management.ts'
 import { readInvitations, readReceived } from './invitation-reads.ts'
-import { acceptCommand, declineCommand, passwordCommand } from './invitation-response.ts'
 import { companyScope, pendingOf } from './invitations.ts'
 import { createMayUse } from './may-use.ts'
 import { writeMemberProfile } from './member-profile.ts'
@@ -81,6 +80,7 @@ function registerReads(app: FastifyInstance, deps: Deps): void {
     answer(await readMembers(database, { personId: person.id, ...params }, query.page)),
   )
 
+  // The Central's: a member lists the company's invitations through the library (U4).
   serve(app, listInvitations, async ({ person, params, query }) =>
     answer(await readInvitations(database, { personId: person.id, ...params }, query.page)),
   )
@@ -95,65 +95,31 @@ function registerReads(app: FastifyInstance, deps: Deps): void {
   })
 }
 
-/** The e-mail leaves after the commit: a refused one answers its failure, and the rows stay. */
+/**
+ * The Central's owner invitation: the e-mail leaves after the commit, a refused one answers its
+ * failure, and the rows stay. A member invites through the library's own endpoint (U4).
+ */
 function registerWrites(app: FastifyInstance, deps: Deps): void {
   const origin = deps.config.publicOrigin
   const invite = createInvitationCommand(deps)
-  const password = passwordCommand(deps)
-  const decline = declineCommand(deps)
-  const { link } = deps.apps
 
-  serve(
-    app,
-    createInvitation,
-    async ({ person, headers, params, body, attemptKey, log, signal }) => {
-      const made = await invite({ person, headers, ...params, ...body, attemptKey })
-      const invitation = pendingOf(made.row)
-      // The address's open app invitations give way to the company's, a member using every app.
-      for (const projectId of made.canceled) {
-        log.info({ companyId: params.companyId, projectId }, 'INVITATION_CANCELED')
-      }
-      if (made.created) {
-        log.info({ companyId: params.companyId }, 'INVITATION_CREATED')
-      }
-      if (made.mail !== undefined) {
-        const scope = companyScope({ person, ...params })
-        const link = `${origin}/invitations/${invitation.id}`
-        const mail = { scope, invitation: made.mail.sent, ...made.mail, link, signal }
-        deliveredOrRefused(await mailInvitation(deps, mail))
-      }
-      return answer({ invitation })
-    },
-  )
-
-  serve(app, createInvitationPassword, async ({ person, params, body, headers, log }) => {
-    await countAttempt(deps, {
-      headers,
-      log,
-      path: INVITATION_PASSWORD_PATH,
-      exceeded: 'SIGN_IN_ATTEMPTS_EXCEEDED',
-    })
-    const input = { person, headers, ...params, ...body }
-    const cookies = (await link.owns(params.invitationId))
-      ? await link.createPassword(input)
-      : await password(input)
-    log.info({}, 'INVITATION_PASSWORD_CREATED')
-    return answer(undefined, cookies)
-  })
-
-  serve(app, declineInvitation, async ({ person, params, body, headers, log }) => {
-    await countAttempt(deps, {
-      headers,
-      log,
-      path: INVITATION_DECLINATION_PATH,
-      exceeded: 'SIGN_IN_ATTEMPTS_EXCEEDED',
-    })
-    const input = { person, ...params, ...body }
-    const changed = (await link.owns(params.invitationId))
-      ? await link.decline(input)
-      : await decline(input)
-    if (changed) log.info({}, 'INVITATION_DECLINED')
-    return answer(undefined)
+  serve(app, createInvitation, async ({ person, params, body, attemptKey, log, signal }) => {
+    const made = await invite({ person, ...params, ...body, attemptKey })
+    const invitation = pendingOf(made.row)
+    // The address's open app invitations give way to the company's, a member using every app.
+    for (const projectId of made.canceled) {
+      log.info({ companyId: params.companyId, projectId }, 'INVITATION_CANCELED')
+    }
+    if (made.created) {
+      log.info({ companyId: params.companyId }, 'INVITATION_CREATED')
+    }
+    if (made.mail !== undefined) {
+      const scope = companyScope({ person, ...params })
+      const link = `${origin}/invitations/${invitation.id}`
+      const mail = { scope, invitation: made.mail.sent, ...made.mail, link, signal }
+      deliveredOrRefused(await mailInvitation(deps, mail))
+    }
+    return answer({ invitation })
   })
 
   serve(app, setCompanyNickname, async ({ person, params, body, log }) => {
@@ -164,46 +130,66 @@ function registerWrites(app: FastifyInstance, deps: Deps): void {
   })
 }
 
-function registerAcceptance(app: FastifyInstance, deps: Deps): void {
-  const accept = acceptCommand(deps)
-  const { link } = deps.apps
+/** The ten a minute a link's password or declination allowed, per address and per route. */
+const APP_LINK_LIMIT = { max: 10, timeWindow: '1 minute' } as const
 
-  serve(app, acceptInvitation, async ({ person, sessionToken, headers, params, body, log }) => {
-    if (await link.owns(params.invitationId)) {
-      const made = await link.accept({ person, sessionToken, ...params, ...body })
-      const fields = { companyId: made.company.id, personId: person.id, projectId: made.projectId }
-      if (made.accepted) log.info(fields, 'APP_INVITATION_ACCEPTED')
-      return answer({ company: made.company, app: made.app })
-    }
-    const made = await accept({ person, sessionToken, headers, ...params, ...body })
-    const { company } = made
-    if (made.accepted)
-      log.info({ companyId: company.id, personId: person.id }, 'INVITATION_ACCEPTED')
-    return answer({ company })
+/**
+ * The link of an invitation to an app, which Projects owns, answers at the same addresses as the
+ * company's link: a company's invitation is the library's (U4), so an id Projects does not own is
+ * not found here. The password and the declination each count per address.
+ */
+function registerAppLink(app: FastifyInstance, deps: Deps): void {
+  const { link } = deps.apps
+  async function owned(invitationId: InvitationId) {
+    if (!(await link.owns(invitationId))) throw new Failure('NOT_FOUND')
+  }
+
+  app.register(async (scope) => {
+    scope.addHook('onRequest', scope.rateLimit(APP_LINK_LIMIT))
+    serve(scope, createInvitationPassword, async ({ person, params, body, headers, log }) => {
+      await owned(params.invitationId)
+      const cookies = await link.createPassword({ person, headers, ...params, ...body })
+      log.info({}, 'INVITATION_PASSWORD_CREATED')
+      return answer(undefined, cookies)
+    })
+  })
+
+  app.register(async (scope) => {
+    scope.addHook('onRequest', scope.rateLimit(APP_LINK_LIMIT))
+    serve(scope, declineInvitation, async ({ person, params, body, log }) => {
+      await owned(params.invitationId)
+      if (await link.decline({ person, ...params, ...body })) log.info({}, 'INVITATION_DECLINED')
+      return answer(undefined)
+    })
+  })
+
+  serve(app, acceptInvitation, async ({ person, sessionToken, params, body, log }) => {
+    await owned(params.invitationId)
+    const made = await link.accept({ person, sessionToken, ...params, ...body })
+    const fields = { companyId: made.company.id, personId: person.id, projectId: made.projectId }
+    if (made.accepted) log.info(fields, 'APP_INVITATION_ACCEPTED')
+    return answer({ company: made.company, app: made.app })
   })
 }
 
+/** The Central's: a member cancels and resends through the library (U4). */
 function registerManagement(app: FastifyInstance, deps: Deps): void {
   const cancel = cancelInvitationCommand(deps)
   const renew = renewInvitationCommand(deps)
-  serve(app, cancelInvitation, async ({ person, sessionToken, headers, params, body, log }) => {
-    if (await cancel({ person, sessionToken, headers, ...params, ...body }))
+  serve(app, cancelInvitation, async ({ person, sessionToken, params, body, log }) => {
+    if (await cancel({ person, sessionToken, ...params, ...body }))
       log.info({ companyId: params.companyId }, 'INVITATION_CANCELED')
     return answer(undefined)
   })
-  serve(
-    app,
-    renewInvitation,
-    async ({ person, sessionToken, headers, params, body, signal, log }) => {
-      const result = await renew({ person, sessionToken, headers, ...params, ...body })
-      log.info({ companyId: params.companyId }, 'INVITATION_RENEWED')
-      const link = `${deps.config.publicOrigin}/invitations/${result.invitation.id}`
-      const scope = companyScope({ person, ...params })
-      const gives = { kind: 'COMPANY', roleLabel: result.roleLabel } as const
-      deliveredOrRefused(await mailInvitation(deps, { scope, ...result, gives, link, signal }))
-      return answer({ invitation: result.invitation })
-    },
-  )
+  serve(app, renewInvitation, async ({ person, sessionToken, params, body, signal, log }) => {
+    const result = await renew({ person, sessionToken, ...params, ...body })
+    log.info({ companyId: params.companyId }, 'INVITATION_RENEWED')
+    const link = `${deps.config.publicOrigin}/invitations/${result.invitation.id}`
+    const scope = companyScope({ person, ...params })
+    const gives = { kind: 'COMPANY', roleLabel: result.roleLabel } as const
+    deliveredOrRefused(await mailInvitation(deps, { scope, ...result, gives, link, signal }))
+    return answer({ invitation: result.invitation })
+  })
 }
 
 /** A change of people names who acted and on whom, by ids and the role, never by name (S41). */
@@ -266,7 +252,7 @@ function registerRoles(app: FastifyInstance, deps: Deps): void {
 export function registerCompanyRoutes(app: FastifyInstance, deps: Deps): void {
   registerReads(app, deps)
   registerWrites(app, deps)
-  registerAcceptance(app, deps)
+  registerAppLink(app, deps)
   registerManagement(app, deps)
   registerMemberships(app, deps)
   registerRoles(app, deps)

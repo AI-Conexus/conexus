@@ -9,6 +9,7 @@ import {
   call,
   codeOf,
   hubWithMail,
+  inviteMember,
   memberOn,
   personOn,
   plantCompany,
@@ -70,20 +71,26 @@ test('o desenvolvedor: o dono e o administrador dão o papel e o veem nas opçõ
   }
 })
 
-test('convidar desenvolvedor: o administrador convida com o papel e o convite o guarda; o desenvolvedor, 404 e nenhuma linha', async (t) => {
-  const { hub, bruno, carla, base } = await company(t)
-  const refused = await post(hub, carla, `${base}/invitations`, {
+test('convidar desenvolvedor: o administrador convida com o papel e o convite o guarda; o desenvolvedor, 403 e nenhuma linha', async (t) => {
+  const { hub, bruno, carla, companyId } = await company(t)
+  const organizationId = companyId
+  const refused = await inviteMember(hub, carla, {
     email: EDU.email,
     role: 'developer',
+    organizationId,
   })
-  assert.deepEqual([refused.statusCode, codeOf(refused)], [404, 'NOT_FOUND'])
+  assert.deepEqual(
+    [refused.statusCode, codeOf(refused)],
+    [403, 'YOU_ARE_NOT_ALLOWED_TO_INVITE_USERS_TO_THIS_ORGANIZATION'],
+  )
   assert.deepEqual(await hub.test.asOwner('select id from auth.invitation'), [])
-  const invited = await post(hub, bruno, `${base}/invitations`, {
+  const invited = await inviteMember(hub, bruno, {
     email: EDU.email,
     role: 'developer',
+    organizationId,
   })
-  assert.equal(invited.statusCode, 201, invited.body)
-  assert.equal(Object(invited.json()).invitation.role, 'developer')
+  assert.equal(invited.statusCode, 200, invited.body)
+  assert.equal(Object(invited.json()).role, 'developer')
   const saved = await hub.test.asOwner('select role from auth.invitation where email = $1', [
     EDU.email,
   ])

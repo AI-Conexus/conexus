@@ -1,16 +1,19 @@
-import type { CompanyId, InvitationId, ListedInvitation, Member } from '@conexus/hub-api'
+import type { ListedInvitation, Member } from '@conexus/hub-api'
 import {
   acceptInvitation,
   CAPACITY,
   cancelInvitation,
   changeMemberRole,
+  CompanyId,
   createInvitation,
   createInvitationPassword,
   createRole,
   declineInvitation,
   deleteRole,
+  Email,
   getCompany,
   getInvitation,
+  InvitationId,
   listCompanies,
   listCompanyAppAccess,
   listInvitations,
@@ -20,14 +23,20 @@ import {
   Person,
   removeMember,
   renewInvitation,
+  Role,
   revokeAllAppAccess,
   setCompanyNickname,
   setMemberProfile,
   updateRole,
 } from '@conexus/hub-api'
 import type { QueryClient, QueryFunctionContext } from '@tanstack/react-query'
+import { z } from 'zod'
 import { authClient } from '../../lib/auth-client.ts'
-import { RECOVERY_TOO_MANY, SIGN_IN_TOO_MANY } from '../../platform/auth-failures.ts'
+import {
+  INVITE_TOO_MANY,
+  RECOVERY_TOO_MANY,
+  SIGN_IN_TOO_MANY,
+} from '../../platform/auth-failures.ts'
 import { authData, hubMutation, hubQuery, hubQueryPrefix } from '../../platform/hub.ts'
 
 // A session write replaces the cache itself (web W28), so it keeps the cache the others refresh.
@@ -109,24 +118,74 @@ export const revokeEveryApp = hubMutation(revokeAllAppAccess)
 export function invitationsQuery(companyId: CompanyId, page: string | undefined) {
   return hubQuery(listInvitations, { params: { companyId }, query: { page } })
 }
-/** Every open invitation of the company, all the pages of the list, for what must not miss one. */
-export function everyInvitationQuery(companyId: CompanyId) {
+/** A row of the invitation list, from either door: the library's has no revision (U4). */
+export type ListedRow = Pick<ListedInvitation, 'id' | 'email' | 'role' | 'state' | 'expiresAt'> & {
+  revision?: number
+}
+
+const LibraryInvitations = z.array(
+  z.object({
+    id: InvitationId,
+    email: Email,
+    role: Role,
+    status: z.string(),
+    expiresAt: z.coerce.date(),
+  }),
+)
+
+/**
+ * The company's open invitations through the library's own list, all of them and unpaged; one past
+ * its date reads as expired.
+ */
+export function libraryInvitationsQuery(companyId: CompanyId) {
   return {
-    queryKey: [...hubQueryPrefix(listInvitations, { companyId }), 'every'],
-    queryFn: async (context: Parameters<ReturnType<typeof invitationsQuery>['queryFn']>[0]) => {
-      const invitations: ListedInvitation[] = []
-      let page: string | undefined
-      do {
-        const read = await invitationsQuery(companyId, page).queryFn(context)
-        invitations.push(...read.invitations)
-        page = read.next.kind === 'MORE' ? read.next.page : undefined
-      } while (page !== undefined && invitations.length < CAPACITY.openInvitations)
-      return invitations
+    queryKey: ['libraryInvitations', companyId],
+    queryFn: async ({ signal }: QueryFunctionContext): Promise<ListedRow[]> => {
+      const data = await authData(
+        authClient.organization.listInvitations({
+          query: { organizationId: companyId },
+          fetchOptions: { signal },
+        }),
+      )
+      const now = Date.now()
+      return LibraryInvitations.parse(data ?? [])
+        .filter((row) => row.status === 'pending')
+        .map((row) => ({
+          id: row.id,
+          email: row.email,
+          role: row.role,
+          state: row.expiresAt.getTime() > now ? ('PENDING' as const) : ('EXPIRED' as const),
+          expiresAt: row.expiresAt.toISOString(),
+        }))
     },
   }
 }
+/** Every open invitation of the company, for what must not miss one. */
+export const everyInvitationQuery = libraryInvitationsQuery
+
 export function receivedInvitationQuery(invitationId: InvitationId) {
   return hubQuery(getInvitation, { params: { invitationId } })
+}
+
+export const inviteThroughLibrary = {
+  mutationKey: ['inviteMember'],
+  mutationFn: async (input: {
+    companyId: CompanyId
+    email: string
+    role: string
+    resend?: boolean
+  }) => {
+    const { companyId, ...rest } = input
+    return authData(
+      authClient.organization.inviteMember({ ...rest, organizationId: companyId }),
+      INVITE_TOO_MANY,
+    )
+  },
+}
+export const cancelThroughLibrary = {
+  mutationKey: ['cancelInvitation'],
+  mutationFn: async (input: { invitationId: InvitationId }) =>
+    authData(authClient.organization.cancelInvitation(input)),
 }
 
 export const chooseNickname = hubMutation(setCompanyNickname)
@@ -136,6 +195,27 @@ export const renewCompanyInvitation = hubMutation(renewInvitation)
 export const createReceivedPassword = { ...hubMutation(createInvitationPassword), meta: KEEP_CACHE }
 export const declineReceivedInvitation = hubMutation(declineInvitation)
 export const acceptReceivedInvitation = hubMutation(acceptInvitation)
+/** A company's invitation is the library's: the plugin takes the password and the refusal, the library the acceptance. */
+export const createCompanyPassword = {
+  mutationKey: ['invitationPassword'],
+  meta: KEEP_CACHE,
+  mutationFn: async (input: { invitationId: InvitationId; name: string; password: string }) => {
+    await authData(authClient.invitation.password(input))
+  },
+}
+export const declineCompanyInvitation = {
+  mutationKey: ['invitationDecline'],
+  mutationFn: async (input: { invitationId: InvitationId }) => {
+    await authData(authClient.invitation.decline(input))
+  },
+}
+export const acceptCompanyInvitation = {
+  mutationKey: ['acceptInvitation'],
+  mutationFn: async (input: { invitationId: InvitationId }) => {
+    const data = await authData(authClient.organization.acceptInvitation(input))
+    return data === null ? undefined : CompanyId.parse(data.invitation.organizationId)
+  },
+}
 
 export function rolesQuery(companyId: CompanyId) {
   return hubQuery(listRoles, { params: { companyId } })
@@ -153,4 +233,5 @@ export function forgetCompany(queryClient: QueryClient, companyId: CompanyId): v
   for (const read of [getCompany, listMembers, listInvitations]) {
     queryClient.removeQueries({ queryKey: hubQueryPrefix(read, { companyId }) })
   }
+  queryClient.removeQueries({ queryKey: ['libraryInvitations', companyId] })
 }

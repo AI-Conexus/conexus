@@ -1,5 +1,4 @@
 import {
-  createInvitation,
   getAccountKinds,
   getCompany,
   listInvitations,
@@ -16,7 +15,7 @@ import type { HttpHandler } from 'msw'
 import { HttpResponse, http } from 'msw'
 import { Conexus, createConexus } from '../../main.tsx'
 import { ANA, COMPANY } from '../../platform/fixtures.ts'
-import { memberView, refusal, sessionRead } from '../../platform/test-hub.tsx'
+import { libraryInvitations, memberView, refusal, sessionRead } from '../../platform/test-hub.tsx'
 import { mayOf } from '../../platform/test-may.ts'
 
 const BASE = `*/api/companies/${COMPANY.id}`
@@ -68,6 +67,7 @@ function peopleOf(view: CompanyView, invited: unknown[]): HttpHandler[] {
         }),
       ),
     ),
+    libraryInvitations(() => view.invitations),
     http.get(`${BASE}/invitations`, () =>
       HttpResponse.json(
         listInvitations.success.body.parse({
@@ -80,17 +80,12 @@ function peopleOf(view: CompanyView, invited: unknown[]): HttpHandler[] {
         }),
       ),
     ),
-    http.post(`${BASE}/invitations`, async ({ request }) => {
-      const body = createInvitation.input.body.parse(await request.json())
-      invited.push(body)
-      const invitation = { ...body, state: 'PENDING', id: 'i'.repeat(32) }
-      view.invitations.push(invitation)
-      return HttpResponse.json(
-        createInvitation.success.body.parse({
-          invitation: { ...invitation, expiresAt: '2026-10-30T12:00:00.000Z', revision: 0 },
-        }),
-        { status: 201 },
-      )
+    http.post('*/api/auth/organization/invite-member', async ({ request }) => {
+      const body = Object(await request.json())
+      const one = { email: String(body.email), role: String(body.role) }
+      invited.push(one)
+      view.invitations.push({ ...one, state: 'PENDING', id: 'i'.repeat(32) })
+      return HttpResponse.json({ id: 'i'.repeat(32), status: 'pending' })
     }),
   ]
 }

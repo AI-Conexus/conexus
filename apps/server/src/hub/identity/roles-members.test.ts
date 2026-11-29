@@ -1,9 +1,17 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { listRoles } from '@conexus/hub-api'
-import { TEST_ORIGIN } from '../../platform/test-database.ts'
 import type { Person } from './test-hub.ts'
-import { call, codeOf, personOn, plantCompany, post } from './test-hub.ts'
+import {
+  acceptInvitation,
+  call,
+  codeOf,
+  inviteMember,
+  mailed,
+  personOn,
+  plantCompany,
+  post,
+} from './test-hub.ts'
 import { ATENDENTE, roles, world } from './test-roles.ts'
 
 const INVITEE = 'davi@example.test'
@@ -57,28 +65,41 @@ test('papel próprio no membro: dá-se e tira-se como um fixo, fica abaixo do ad
 
 test('convite com papel próprio: o administrador convida como Atendente, o e-mail diz o rótulo, quem aceita entra com ele; um nome que a empresa não tem, ROLE_NOT_FOUND', async (t) => {
   const w = await world(t)
-  const url = `${w.base}/invitations`
   await post(w.hub, w.ana, `${w.base}/roles`, ATENDENTE)
+  const organizationId = w.companyId
 
-  const unknown = await post(w.hub, w.admin, url, { email: INVITEE, role: 'fantasma' })
-  assert.deepEqual([unknown.statusCode, codeOf(unknown)], [404, 'ROLE_NOT_FOUND'])
-  const refused = await post(w.hub, w.bruno, url, { email: INVITEE, role: 'atendente' })
-  assert.deepEqual([refused.statusCode, codeOf(refused)], [404, 'NOT_FOUND'])
+  const unknown = await inviteMember(w.hub, w.admin, {
+    email: INVITEE,
+    role: 'fantasma',
+    organizationId,
+  })
+  // The library answers 400 with its own text and no code; the screen offers only roles the company has.
+  assert.equal(unknown.statusCode, 400)
+  assert.match(String(Object(unknown.json()).message), /fantasma/)
+  const refused = await inviteMember(w.hub, w.bruno, {
+    email: INVITEE,
+    role: 'atendente',
+    organizationId,
+  })
+  assert.deepEqual(
+    [refused.statusCode, codeOf(refused)],
+    [403, 'YOU_ARE_NOT_ALLOWED_TO_INVITE_USERS_TO_THIS_ORGANIZATION'],
+  )
   assert.equal(w.hub.mail.sent.length, 0)
 
-  const response = await post(w.hub, w.admin, url, { email: INVITEE, role: 'atendente' })
-  assert.equal(response.statusCode, 201)
-  const { invitation } = Object(response.json())
+  const response = await inviteMember(w.hub, w.admin, {
+    email: INVITEE,
+    role: 'atendente',
+    organizationId,
+  })
+  assert.equal(response.statusCode, 200, response.body)
+  const invitation = Object(response.json())
   assert.equal(invitation.role, 'atendente')
-  assert.ok(w.hub.mail.sent[0]?.text.includes('Atendente'), w.hub.mail.sent[0]?.text)
+  const [sent] = await mailed(w.hub)
+  assert.ok(sent?.text.includes('Atendente'), sent?.text)
 
   const davi = await personOn(w.hub, { name: 'Davi Costa', email: INVITEE })
-  const accepted = await w.hub.app.inject({
-    method: 'PUT',
-    url: `/api/invitations/${invitation.id}/acceptance`,
-    headers: { origin: TEST_ORIGIN, 'content-type': 'application/json', cookie: davi.cookie },
-    payload: { revision: 0 },
-  })
+  const accepted = await acceptInvitation(w.hub, davi, invitation.id)
   assert.equal(accepted.statusCode, 200)
   assert.deepEqual(
     await w.hub.test.asOwner('select role from auth.member where user_id = $1', [davi.id]),
@@ -100,16 +121,19 @@ test('o papel de outra empresa não vale aqui: trocar, convidar, mudar e apagar 
     role: 'contador',
     from: 'member',
   })
-  const invited = await post(w.hub, w.ana, `${w.base}/invitations`, {
+  const invited = await inviteMember(w.hub, w.ana, {
     email: INVITEE,
     role: 'contador',
+    organizationId: w.companyId,
   })
   const changed = await call(w.hub, w.ana, 'PUT', `${w.base}/roles/contador`, {
     connectors: {},
     unattended: false,
   })
   const deleted = await call(w.hub, w.ana, 'DELETE', `${w.base}/roles/contador`)
-  for (const response of [swapped, invited, changed, deleted])
+  assert.equal(invited.statusCode, 400)
+  assert.match(String(Object(invited.json()).message), /contador/)
+  for (const response of [swapped, changed, deleted])
     assert.deepEqual([response.statusCode, codeOf(response)], [404, 'ROLE_NOT_FOUND'])
   assert.equal(
     (await roles(w)).some((one) => one.role === 'contador'),

@@ -5,7 +5,13 @@ import { render } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { Conexus, createConexus } from '../../main.tsx'
 import { ANA, COMPANY } from '../../platform/fixtures.ts'
-import { hubServer, memberView, refusal, sessionRead } from '../../platform/test-hub.tsx'
+import {
+  hubServer,
+  libraryInvitations,
+  memberView,
+  refusal,
+  sessionRead,
+} from '../../platform/test-hub.tsx'
 import { companyAppAccessRead } from '../../platform/test-hub-access.tsx'
 import { mayOf } from '../../platform/test-may.ts'
 
@@ -16,7 +22,7 @@ export const PENDING = {
   id: 'p'.repeat(32),
   email: 'bia@example.test',
   role: 'admin',
-  expiresAt: '2026-10-17T12:00:00.000Z',
+  expiresAt: '2099-10-17T12:00:00.000Z',
   revision: 0,
   state: 'PENDING',
 }
@@ -35,6 +41,7 @@ export type View = {
   membersNext?: unknown
   invitations?: (typeof PENDING)[]
   answer?: () => Response
+  cancel?: () => Response
 }
 
 /**
@@ -69,6 +76,10 @@ export function hub(view: View) {
         }),
       )
     }),
+    libraryInvitations(
+      () => view.invitations ?? [PENDING],
+      () => reads.push('invitations'),
+    ),
     http.get(`*/api/companies/${COMPANY.id}/invitations`, ({ request }) => {
       reads.push(`invitations${new URL(request.url).search}`)
       return HttpResponse.json(
@@ -90,6 +101,14 @@ export function hub(view: View) {
     http.post(`*/api/companies/${COMPANY.id}/invitations`, async ({ request }) => {
       sent.push({ key: request.headers.get('idempotency-key'), body: await request.json() })
       return view.answer?.() ?? refusal('INTERNAL_UNEXPECTED')
+    }),
+    http.post('*/api/auth/organization/invite-member', async ({ request }) => {
+      sent.push({ key: null, body: await request.json() })
+      return view.answer?.() ?? refusal('INTERNAL_UNEXPECTED')
+    }),
+    http.post('*/api/auth/organization/cancel-invitation', async ({ request }) => {
+      sent.push({ key: null, body: await request.json() })
+      return view.cancel?.() ?? HttpResponse.json({ status: 'canceled' })
     }),
   )
   return { reads, sent }

@@ -1,4 +1,4 @@
-import { FAILURES, PASSWORD_LENGTH } from '@conexus/hub-api'
+import { CAPACITY, FAILURES, PASSWORD_LENGTH } from '@conexus/hub-api'
 import type { authClient } from '../lib/auth-client.ts'
 
 type AuthCode = keyof typeof authClient.$ERROR_CODES
@@ -27,6 +27,34 @@ export const AUTH_FAILURES = {
     phrase: `A senha pode ter até ${PASSWORD_LENGTH.max} caracteres.`,
     action: 'Escolha outra senha.',
   },
+  INVITATION_CLOSED: {
+    phrase: 'Este convite não vale mais.',
+    action: 'Peça um novo a quem convidou você.',
+  },
+  INVITATION_NOT_FOUND: {
+    phrase: 'Este convite não vale mais.',
+    action: 'Peça um novo a quem convidou você.',
+  },
+  INVITATION_PASSWORD_EXISTS: {
+    phrase: 'Este e-mail já tem senha.',
+    action: 'Entre com a sua senha.',
+  },
+  USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION: {
+    phrase: 'Essa pessoa já está na empresa.',
+    action: '',
+  },
+  YOU_ARE_NOT_ALLOWED_TO_INVITE_USER_WITH_THIS_ROLE: {
+    phrase: 'Você não pode convidar com esse papel.',
+    action: '',
+  },
+  INVITATION_LIMIT_REACHED: {
+    phrase: `A empresa já tem ${CAPACITY.openInvitations} convites pendentes.`,
+    action: 'Espere aceitarem.',
+  },
+  ORGANIZATION_MEMBERSHIP_LIMIT_REACHED: {
+    phrase: `A empresa já tem ${CAPACITY.members} pessoas.`,
+    action: 'Fale com quem convidou você.',
+  },
 } as const satisfies Partial<Record<AuthCode, Sentence>>
 
 /**
@@ -38,6 +66,7 @@ export const TOO_MANY: Sentence = {
   action: 'Espere um minuto e tente de novo.',
 }
 export const SIGN_IN_TOO_MANY: Sentence = FAILURES.SIGN_IN_ATTEMPTS_EXCEEDED
+export const INVITE_TOO_MANY: Sentence = FAILURES.INVITATIONS_EXCEEDED
 export const RECOVERY_TOO_MANY: Sentence = {
   phrase: 'Muitos pedidos deste computador ou rede.',
   action: 'Espere um minuto e tente de novo.',

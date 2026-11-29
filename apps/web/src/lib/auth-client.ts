@@ -1,11 +1,40 @@
+import type { INVITATION_CODES } from '@conexus/hub-api'
+import type { BetterAuthClientPlugin } from 'better-auth/client'
+import { organizationClient } from 'better-auth/client/plugins'
 import type { haveIBeenPwned } from 'better-auth/plugins'
 import { createAuthClient } from 'better-auth/react'
 
 const DEADLINE_MS = 10_000
 
+type InvitationBody = { invitationId: string }
+type InvitationPasswordBody = InvitationBody & { name: string; password: string }
+type InvitationErrors = {
+  [K in keyof typeof INVITATION_CODES]: { readonly code: K; message: string }
+}
+
 /**
- * The library's own client, same origin and with cookies: the screens of sign-in, sign-out and the
- * password talk to the library's endpoints through it, never to a route of the Hub's own.
+ * The Hub's invitation plugin (`/api/auth/invitation/*`): what an invitee with no account does with
+ * the link, which the library's own endpoints refuse without a session. Its codes are typed from
+ * the contract the server defines them with.
+ */
+const invitationClient = {
+  id: 'conexus-invitation',
+  // biome-ignore lint/nursery/noUnsafeTypeAssertion: the server plugin has no client side; this only types its error codes
+  $InferServerPlugin: {} as { id: 'conexus-invitation'; $ERROR_CODES: InvitationErrors },
+  getActions: ($fetch) => ({
+    invitation: {
+      password: (body: InvitationPasswordBody) =>
+        $fetch<null>('/invitation/password', { method: 'POST', body }),
+      decline: (body: InvitationBody) =>
+        $fetch<null>('/invitation/decline', { method: 'POST', body }),
+    },
+  }),
+} satisfies BetterAuthClientPlugin
+
+/**
+ * The library's own client, same origin and with cookies: the screens of sign-in, sign-out, the
+ * password and the company's invitations talk to the library's endpoints through it, never to a
+ * route of the Hub's own.
  */
 export const authClient = createAuthClient({
   baseURL: globalThis.location.origin,
@@ -21,5 +50,7 @@ export const authClient = createAuthClient({
       // biome-ignore lint/nursery/noUnsafeTypeAssertion: the plugin has no client side; this only types the server plugin's error codes
       $InferServerPlugin: {} as ReturnType<typeof haveIBeenPwned>,
     },
+    organizationClient({ dynamicAccessControl: { enabled: true } }),
+    invitationClient,
   ],
 })

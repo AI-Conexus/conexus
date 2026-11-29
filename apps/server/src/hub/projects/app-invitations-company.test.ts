@@ -3,7 +3,15 @@ import { test } from 'node:test'
 import { appHostOf, HostLabel } from '@conexus/hub-api'
 import { PEDIDOS } from '../apps/test-handoff.ts'
 import type { Hub } from '../identity/test-hub.ts'
-import { CARLA, call, memberOn, personOn, post } from '../identity/test-hub.ts'
+import {
+  CARLA,
+  call,
+  inviteMember,
+  LIST_INVITATIONS,
+  libraryCall,
+  memberOn,
+  personOn,
+} from '../identity/test-hub.ts'
 import { appCompany, ROLES } from './test-app-company.ts'
 import {
   accept,
@@ -42,12 +50,17 @@ test('o convite da empresa cancela os de app', async (t) => {
   const renewed = await call(hub, ana, 'PUT', `${invitations}/${forPedidos}`, { revision: 0 })
   const canceled = await call(hub, ana, 'DELETE', `${invitations}/${forPedidos}`, { revision: 0 })
   assert.deepEqual([renewed, canceled].map(refused), Array(2).fill([404, 'NOT_FOUND']))
-  const listed = await call(hub, ana, 'GET', invitations)
-  assert.deepEqual(Object(listed.json()).invitations, [])
+  const list = () =>
+    libraryCall(hub, ana, { method: 'GET', url: `${LIST_INVITATIONS}?organizationId=${companyId}` })
+  assert.deepEqual((await list()).json(), [])
 
   // The company's invitation for the same e-mail takes the app's invitations out (E1).
-  const company = await post(hub, ana, invitations, { email: CARLA.email, role: 'member' })
-  assert.equal(company.statusCode, 201, company.body)
+  const company = await inviteMember(hub, ana, {
+    email: CARLA.email,
+    role: 'member',
+    organizationId: companyId,
+  })
+  assert.equal(company.statusCode, 200, company.body)
   for (const id of [forPedidos, forEstoque]) {
     assert.deepEqual(await link(hub, carla, id), { kind: 'CLOSED', state: 'CANCELED' })
   }
@@ -55,9 +68,8 @@ test('o convite da empresa cancela os de app', async (t) => {
     await hub.test.asOwner(`select status from projects.app_invitation order by project_id`),
     [{ status: 'canceled' }, { status: 'canceled' }],
   )
-  const after = await call(hub, ana, 'GET', invitations)
   assert.deepEqual(
-    Object(after.json()).invitations.map((each: { email: string }) => each.email),
+    Object.values((await list()).json()).map((each) => Object(each).email),
     [CARLA.email],
   )
 })

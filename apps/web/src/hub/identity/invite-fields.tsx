@@ -1,4 +1,3 @@
-import type { FailureCode } from '@conexus/hub-api'
 import { useState } from 'react'
 import type { DefaultValues, Path } from 'react-hook-form'
 import { Controller, useFormContext } from 'react-hook-form'
@@ -58,7 +57,7 @@ export function InviteFields<I extends { email: string; role: string | null }, O
   schema: z.ZodType<O, I>
   defaults: DefaultValues<I>
   options: readonly RoleOption[]
-  fieldOf: Partial<Record<FailureCode, Path<I>>>
+  fieldOf: Partial<Record<string, Path<I>>>
   send: (values: O, attemptKey: string) => Promise<{ email: string }>
   idle: string
 }) {
@@ -72,7 +71,8 @@ export function InviteFields<I extends { email: string; role: string | null }, O
       form.reset({ ...values, email: '' }, { keepIsSubmitSuccessful: true })
       setSentTo(done.email)
     } catch (error) {
-      const field = error instanceof HubFailure ? props.fieldOf[error.code] : undefined
+      const field =
+        error instanceof HubFailure ? props.fieldOf[error.authCode ?? error.code] : undefined
       setServerError(form, error, field)
     }
   }
