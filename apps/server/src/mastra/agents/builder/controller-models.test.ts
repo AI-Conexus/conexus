@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { describe, test } from 'node:test'
+import { describe, mock, test } from 'node:test'
 import type { ModelWithRetries } from '@mastra/core/agent'
 import type { AgentController } from '@mastra/core/agent-controller'
 import type { MastraModelConfig } from '@mastra/core/llm'
@@ -171,6 +171,8 @@ test('refuses to run a model that resolve rejects, with the error resolve threw'
 })
 
 test('runs nothing when the default could not seed the conversation', async () => {
+  // Mastra's controller reports the listener's error with `console.error`; the raw line fails the reporter.
+  const reported = mock.method(console, 'error', () => undefined)
   const { controller, seen } = await bootBuilder({
     defaultFor: () => {
       throw new Error('no account serves a model')
@@ -182,6 +184,8 @@ test('runs nothing when the default could not seed the conversation', async () =
   assert.equal(session.model.hasSelection(), false)
   await assert.rejects(talk(session, requestContext), /no model/)
   assert.deepEqual(seen.calls, [])
+  assert.match(String(reported.mock.calls[0]?.arguments[1]), /no account serves a model/)
+  reported.mock.restore()
 })
 
 test('hands resolve the id and the owner of the conversation', async () => {
