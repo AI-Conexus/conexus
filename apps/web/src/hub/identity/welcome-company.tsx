@@ -40,12 +40,7 @@ export function WelcomeCompany() {
   const typed = CompanyNickname.safeParse(form.watch('nickname'))
   const example = typed.success ? hostLabelOf({ name: 'pedidos', nickname: typed.data }) : undefined
 
-  // The company's guards read it again, with its nickname, before the next step opens.
   async function next() {
-    await queryClient.invalidateQueries({
-      queryKey: companyQuery(companyId).queryKey,
-      refetchType: 'all',
-    })
     await router.navigate({
       to: '/companies/$companyId/welcome/model-account',
       params: { companyId },

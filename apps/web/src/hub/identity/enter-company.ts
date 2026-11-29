@@ -14,7 +14,7 @@ const companyParams = {
 }
 
 async function readCompany(context: { queryClient: QueryClient }, companyId: CompanyId) {
-  return readOrNotFound(context.queryClient.ensureQueryData(companyQuery(companyId)))
+  return readOrNotFound(context.queryClient.query(companyQuery(companyId)))
 }
 
 /**

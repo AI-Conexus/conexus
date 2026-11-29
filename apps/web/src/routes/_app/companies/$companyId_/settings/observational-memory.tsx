@@ -22,8 +22,8 @@ export const Route = createFileRoute('/_app/companies/$companyId_/settings/obser
     const { queryClient } = context
     await readOrNotFound(
       Promise.all([
-        queryClient.ensureQueryData(observationalMemoryModelsQuery(params.companyId)),
-        queryClient.ensureQueryData(accountsQuery(params.companyId)),
+        queryClient.query(observationalMemoryModelsQuery(params.companyId)),
+        queryClient.query(accountsQuery(params.companyId)),
       ]),
     )
   },

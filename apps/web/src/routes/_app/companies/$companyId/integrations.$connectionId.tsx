@@ -22,8 +22,8 @@ export const Route = createFileRoute('/_app/companies/$companyId/integrations/$c
   loader: ({ context, params }) =>
     readOrNotFound(
       Promise.all([
-        context.queryClient.ensureQueryData(connectionsQuery(params.companyId)),
-        context.queryClient.ensureQueryData(connectionQuery(params.companyId, params.connectionId)),
+        context.queryClient.query(connectionsQuery(params.companyId)),
+        context.queryClient.query(connectionQuery(params.companyId, params.connectionId)),
       ]),
     ),
   errorComponent: ConnectionReadFailure,
