@@ -18,7 +18,7 @@ const Document = z.object({
       z.object({
         operationId: z.string(),
         security: z.array(z.record(z.string(), z.array(z.string()))),
-        parameters: z.array(z.object({ name: z.string(), in: z.string() })),
+        parameters: z.array(z.object({ name: z.string(), in: z.string() })).default([]),
         requestBody: z.unknown().optional(),
         responses: z.record(z.string(), z.unknown()),
       }),
@@ -26,18 +26,18 @@ const Document = z.object({
   ),
 })
 
-test('o documento tem um operationId por operação declarada, sem repetir', () => {
+test('o documento tem um operationId por operação declarada, sem repetir', async () => {
   const declared = operations().map((operation) => operation.id)
   assert.ok(declared.length > 0)
-  const emitted = Object.values(Document.parse(emitOpenApi()).paths).flatMap((item) =>
+  const emitted = Object.values(Document.parse(await emitOpenApi()).paths).flatMap((item) =>
     Object.values(item).map((operation) => operation.operationId),
   )
   assert.deepEqual([...emitted].sort(), [...declared].sort())
   assert.equal(new Set(emitted).size, emitted.length)
 })
 
-test('a passagem ao app é uma navegação, não uma operação: o documento não a traz', () => {
-  const document = Document.parse(emitOpenApi())
+test('a passagem ao app é uma navegação, não uma operação: o documento não a traz', async () => {
+  const document = Document.parse(await emitOpenApi())
   const ids = Object.values(document.paths).flatMap((item) =>
     Object.values(item).map((operation) => operation.operationId),
   )
@@ -48,14 +48,14 @@ test('a passagem ao app é uma navegação, não uma operação: o documento nã
   )
 })
 
-test('uma operação traz parâmetros, corpo e falhas pelo status HTTP', () => {
-  const document = Document.parse(emitOpenApi())
+test('uma operação traz parâmetros, corpo e falhas pelo status HTTP', async () => {
+  const document = Document.parse(await emitOpenApi())
   const operation = document.paths['/api/companies/{companyId}/invitations']?.post
   assert.equal(document.openapi, '3.1.0')
   assert.equal(operation?.operationId, 'createInvitation')
   assert.deepEqual(
     operation?.parameters.map((p) => `${p.in}:${p.name}`),
-    ['path:companyId', 'header:Idempotency-Key'],
+    ['path:companyId', 'header:idempotency-key'],
   )
   assert.ok(operation?.requestBody)
   assert.deepEqual(Object.keys(operation?.responses ?? {}), [
@@ -87,8 +87,8 @@ test('o comando emite JSON válido e sai com zero', () => {
   assert.equal(Document.parse(JSON.parse(result.stdout)).openapi, '3.1.0')
 })
 
-test('o acesso declarado vira security: sessão exige o cookie, público e entrada vão sem', () => {
-  const document = Document.parse(emitOpenApi())
+test('o acesso declarado vira security: sessão exige o cookie, público e entrada vão sem', async () => {
+  const document = Document.parse(await emitOpenApi())
   const emitted = new Map(
     Object.values(document.paths).flatMap((item) =>
       Object.values(item).map((operation) => [operation.operationId, operation.security] as const),
@@ -101,7 +101,7 @@ test('o acesso declarado vira security: sessão exige o cookie, público e entra
   for (const [id, security] of emitted) {
     assert.deepEqual(security, accessOf.get(id) === 'session' ? [{ cookieSession: [] }] : [], id)
   }
-  assert.deepEqual(Z_SCHEMES.parse(emitOpenApi()).components.securitySchemes, {
+  assert.deepEqual(Z_SCHEMES.parse(await emitOpenApi()).components.securitySchemes, {
     cookieSession: { type: 'apiKey', in: 'cookie', name: '__Host-conexus_session' },
   })
 })
@@ -122,15 +122,15 @@ const PLANTED = {
   failures: [],
 } satisfies Operation
 
-test('um esquema sem forma JSON recusa o documento, nomeando a operação', () => {
-  assert.throws(() => emitOpenApi([PLANTED]), /^Error: planted has a schema with no JSON form$/)
+test('um esquema sem forma JSON recusa o documento, nomeando a operação', async () => {
+  await assert.rejects(emitOpenApi([PLANTED]), /^Error: planted has a schema with no JSON form$/)
 })
 
 test('o comando recusa um esquema sem forma JSON: sai com 1 e nada vai à saída', () => {
   const program = `
     import { z } from 'zod'
     import { emitCommand } from ${JSON.stringify(SCRIPT)}
-    emitCommand([], [{ id: 'planted', summary: 'x', access: 'session', method: 'POST',
+    await emitCommand([], [{ id: 'planted', summary: 'x', access: 'session', method: 'POST',
       path: '/api/planted', bodyLimit: 1, input: { body: z.object({ when: z.date() }) },
       success: { status: 204 }, failures: [] }])
   `
@@ -144,7 +144,7 @@ test('o comando recusa um esquema sem forma JSON: sai com 1 e nada vai à saída
   assert.match(result.stderr, /planted has a schema with no JSON form/)
 })
 
-test('um export que não passou por defineOperation não é emitido, ainda que tenha a forma', () => {
+test('um export que não passou por defineOperation não é emitido, ainda que tenha a forma', async () => {
   const stray = {
     id: 'strayRead',
     summary: 'A stray export shaped like an operation.',
@@ -162,7 +162,7 @@ test('um export que não passou por defineOperation não é emitido, ainda que t
     operations().map((operation) => operation.id),
   )
   assert.ok(!ids.includes('strayRead'))
-  const paths = Object.keys(Document.parse(emitOpenApi(operations(intruders))).paths)
+  const paths = Object.keys(Document.parse(await emitOpenApi(operations(intruders))).paths)
   assert.ok(!paths.includes('/api/stray') && !paths.includes('/api/other'))
   const declared = api.defineOperation(stray)
   assert.deepEqual(
@@ -171,9 +171,10 @@ test('um export que não passou por defineOperation não é emitido, ainda que t
   )
 })
 
-test('um corpo de sucesso é application/json, uma falha é application/problem+json', () => {
-  const responses = Document.parse(emitOpenApi()).paths['/api/companies/{companyId}/invitations']
-    ?.post?.responses
+test('um corpo de sucesso é application/json, uma falha é application/problem+json', async () => {
+  const responses = Document.parse(await emitOpenApi()).paths[
+    '/api/companies/{companyId}/invitations'
+  ]?.post?.responses
   function contentTypes(status: string) {
     return Object.keys(Z_CONTENT.parse(responses?.[status]).content)
   }
@@ -183,13 +184,13 @@ test('um corpo de sucesso é application/json, uma falha é application/problem+
 
 const Z_CONTENT = z.object({ content: z.record(z.string(), z.unknown()) })
 
-test('o limite do corpo não é emitido, e uma transformação em entrada converte sem recusa', () => {
+test('o limite do corpo não é emitido, e uma transformação em entrada converte sem recusa', async () => {
   const transformed = {
     ...PLANTED,
     bodyLimit: 7_654_321,
     input: { body: z.string().transform((text) => text.length) },
   } satisfies Operation
-  const text = JSON.stringify(emitOpenApi([transformed]))
+  const text = JSON.stringify(await emitOpenApi([transformed]))
   assert.match(text, /"\/api\/planted"/)
   assert.doesNotMatch(text, /bodyLimit|7654321|"x-/)
 })

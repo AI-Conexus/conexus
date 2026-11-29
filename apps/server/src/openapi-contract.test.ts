@@ -33,8 +33,10 @@ const Document = z.object({
   ),
 })
 
-function declared(operation: Operation, status: number): string[] {
-  const item = Document.parse(emitOpenApi()).paths[operation.path]?.[operation.method.toLowerCase()]
+async function declared(operation: Operation, status: number): Promise<string[]> {
+  const item = Document.parse(await emitOpenApi()).paths[operation.path]?.[
+    operation.method.toLowerCase()
+  ]
   return Object.keys(item?.responses[String(status)]?.content ?? {})
 }
 
@@ -42,7 +44,7 @@ test('a resposta de sucesso sai com o status e o tipo que o documento declara', 
   const { app } = await hubOn(t)
   const response = await app.inject({ method: 'GET', url: getHealth.path })
   assert.equal(response.statusCode, 200)
-  assert.deepEqual(declared(getHealth, response.statusCode), ['application/json'])
+  assert.deepEqual(await declared(getHealth, response.statusCode), ['application/json'])
   assert.equal(String(response.headers['content-type']).split(';')[0], 'application/json')
 })
 
@@ -55,7 +57,7 @@ test('a falha sai com o status e o tipo que o documento declara', async (t) => {
   })
   assert.equal(response.statusCode, 401)
   assert.equal(response.json().code, 'SESSION_REQUIRED')
-  assert.deepEqual(declared(listCompanies, response.statusCode), ['application/problem+json'])
+  assert.deepEqual(await declared(listCompanies, response.statusCode), ['application/problem+json'])
   assert.equal(String(response.headers['content-type']).split(';')[0], 'application/problem+json')
 })
 
@@ -72,7 +74,7 @@ async function refusal(
     url: operation.path,
     ...request,
   })
-  assert.deepEqual(declared(operation, response.statusCode), [PROBLEM])
+  assert.deepEqual(await declared(operation, response.statusCode), [PROBLEM])
   assert.equal(String(response.headers['content-type']).split(';')[0], PROBLEM)
   return response
 }
@@ -113,20 +115,20 @@ test('o corpo acima do limite e o pedido malformado saem como o documento declar
   assert.equal(malformed.json().code, 'REQUEST_MALFORMED')
 })
 
-test('as rotas das ligações estão no documento, com o seu sucesso e as suas falhas', () => {
-  assert.deepEqual(declared(listConnections, 200), ['application/json'])
-  assert.deepEqual(declared(linkConnection, 201), ['application/json'])
-  assert.deepEqual(declared(linkConnection, 409), [PROBLEM])
-  assert.deepEqual(declared(linkConnection, 422), [PROBLEM])
-  assert.deepEqual(declared(getConnection, 200), ['application/json'])
-  assert.deepEqual(declared(getConnection, 404), [PROBLEM])
-  assert.deepEqual(declared(testConnection, 200), ['application/json'])
-  assert.deepEqual(declared(testConnection, 500), [PROBLEM])
-  assert.deepEqual(declared(unlinkConnection, 404), [PROBLEM])
+test('as rotas das ligações estão no documento, com o seu sucesso e as suas falhas', async () => {
+  assert.deepEqual(await declared(listConnections, 200), ['application/json'])
+  assert.deepEqual(await declared(linkConnection, 201), ['application/json'])
+  assert.deepEqual(await declared(linkConnection, 409), [PROBLEM])
+  assert.deepEqual(await declared(linkConnection, 422), [PROBLEM])
+  assert.deepEqual(await declared(getConnection, 200), ['application/json'])
+  assert.deepEqual(await declared(getConnection, 404), [PROBLEM])
+  assert.deepEqual(await declared(testConnection, 200), ['application/json'])
+  assert.deepEqual(await declared(testConnection, 500), [PROBLEM])
+  assert.deepEqual(await declared(unlinkConnection, 404), [PROBLEM])
 })
 
-test('rodar a cópia agora declara 202 e 200, os dois com o corpo { already }', () => {
-  const item = Document.parse(emitOpenApi()).paths[runLakeCopy.path]?.post
+test('rodar a cópia agora declara 202 e 200, os dois com o corpo { already }', async () => {
+  const item = Document.parse(await emitOpenApi()).paths[runLakeCopy.path]?.post
   assert.deepEqual(
     Object.keys(item?.responses ?? {}).filter((status) => status.startsWith('2')),
     ['200', '202'],

@@ -5,9 +5,10 @@ import type { Socket } from 'node:net'
 import { join } from 'node:path'
 import type { DeclaredOperation, FailureCode, Operation, Person } from '@conexus/hub-api'
 import {
+  ATTEMPT_KEY_HEADER,
+  AttemptKey,
   bodyOfStatus,
   FAILURES,
-  failuresOf,
   PROBLEM_MEDIA_TYPE,
   Problem,
   phraseOf,
@@ -16,6 +17,7 @@ import fastifyHelmet from '@fastify/helmet'
 import fastifyStatic from '@fastify/static'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import Fastify, { LogController } from 'fastify'
+import { serializerCompiler, validatorCompiler } from 'fastify-type-provider-zod'
 import helmet from 'helmet'
 import { z } from 'zod'
 import type { SessionReader } from './access.ts'
@@ -25,8 +27,8 @@ import { databaseFailure } from './database.ts'
 import type { FailureLog, Named } from './failure.ts'
 import { Failure, logFailure } from './failure.ts'
 import { logDestination } from './lifecycle.ts'
+import { routeOf } from './operation-route.ts'
 import { untilClientLeaves, whenReplyEnds } from './reply-lifetime.ts'
-import { partsOf } from './request-parts.ts'
 import { installPages, sendPage } from './screens.ts'
 
 const REQUEST_TIMEOUT_MS = 30_000
@@ -190,6 +192,8 @@ export async function baseServer(config: Config): Promise<FastifyInstance> {
     return503OnClosing: false,
     clientErrorHandler: (error, socket) => answerClientError(app, securityHeaders, error, socket),
   })
+  app.setValidatorCompiler(validatorCompiler)
+  app.setSerializerCompiler(serializerCompiler)
   // Fastify answers 415 for a body with no parser; JSON is left the only one (security S25).
   app.removeContentTypeParser('text/plain')
   await app.register(fastifyHelmet, options)
@@ -297,17 +301,19 @@ export function serve(
   }) => Answer<unknown> | Promise<Answer<unknown>>,
 ): void {
   app.route({
-    method: operation.method,
-    url: operation.path.replaceAll(/\{(\w+)\}/g, ':$1'),
-    bodyLimit: operation.bodyLimit,
-    config: { access: operation.access, failures: failuresOf(operation) },
+    ...routeOf(operation),
     handler: async (request, reply) => {
       const input = {
         headers: headersOf(request),
         log: request.log,
         traceId: request.id,
         signal: untilClientLeaves(reply),
-        ...partsOf(operation, request),
+        params: request.params,
+        query: request.query,
+        body: request.body,
+        attemptKey: operation.attemptKey
+          ? AttemptKey.parse(request.headers[ATTEMPT_KEY_HEADER.toLowerCase()])
+          : undefined,
         ...(operation.access === 'session'
           ? sessionOf(request)
           : (optionalSessionOf(request) ?? { person: undefined, sessionToken: undefined })),
@@ -319,11 +325,9 @@ export function serve(
       })
       const { success } = operation
       const code = status ?? success.status
-      const schema = bodyOfStatus(operation, code)
-      if (schema) return reply.code(code).send(schema.parse(body))
-      if (code !== success.status)
+      if (code !== success.status && bodyOfStatus(operation, code) === undefined)
         throw new Error(`${operation.id} does not declare a ${code} answer`)
-      return reply.code(code).send()
+      return reply.code(code).send(body)
     },
   })
 }

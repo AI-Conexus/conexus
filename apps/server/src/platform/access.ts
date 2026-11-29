@@ -1,9 +1,18 @@
-import type { AccessKind, Person } from '@conexus/hub-api'
+import type { AccessKind, FailureCode, Person } from '@conexus/hub-api'
 import { APP_OPEN_PATH } from '@conexus/hub-api'
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import type { PublicOrigin } from './config.ts'
 import { Failure } from './failure.ts'
+
+declare module 'fastify' {
+  /** What a route declares about itself: its access kind and the failures it answers. */
+  // biome-ignore lint/style/useConsistentTypeDefinitions: a module augmentation merges only an interface
+  interface FastifyContextConfig {
+    access?: AccessKind
+    failures?: readonly FailureCode[]
+  }
+}
 
 const AccessConfig = z.looseObject({
   access: z.enum(['page', 'public', 'entry', 'session', 'edge', 'handoff']).optional(),
