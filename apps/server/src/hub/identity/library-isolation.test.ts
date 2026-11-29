@@ -21,7 +21,6 @@ const OPEN = new Set([
   '/reset-password',
   '/invitation-password-attempt',
   '/invitation-declination-attempt',
-  '/password-recovery-attempt',
   '/callback/:id',
   '/reset-password/:token',
 ])
@@ -104,7 +103,8 @@ test('21 ataques, 21 recusas: com as tabelas sem política, a biblioteca ainda r
       await attack()
       passed.push(name)
     } catch (error) {
-      assert.ok(Number(Object(error).statusCode) >= 400, `${name}: ${String(error)}`)
+      const code = Number(Object(error).statusCode)
+      assert.ok(code >= 400 && code < 500, `${name}: ${String(error)}`)
     }
   }
   assert.deepEqual(passed, [])

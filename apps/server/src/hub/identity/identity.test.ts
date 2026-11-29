@@ -67,7 +67,7 @@ test('registros: entrar, recusa e sair deixam cada um o seu código, sempre com 
     assert.match(String(line.traceId), /^[0-9a-f-]{36}$/, JSON.stringify(line))
   }
   const codes = new Set(served.map((line) => line.msg))
-  for (const code of ['SESSION_CREATED', 'SIGN_IN_REFUSED', 'SESSION_ENDED']) {
+  for (const code of ['SESSION_CREATED', 'SIGN_IN_FAILED', 'SESSION_ENDED']) {
     assert.ok(codes.has(code), code)
   }
   const output = JSON.stringify(lines)

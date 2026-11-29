@@ -56,7 +56,9 @@ async function deleteSessionOf(ctx: GenericEndpointContext) {
 }
 
 async function answerResetRequest(ctx: GenericEndpointContext, database: Database, asking: Asking) {
-  const { email } = z.object({ email: z.string() }).parse(ctx.body)
+  const body = z.object({ email: z.string() }).safeParse(ctx.body)
+  if (!body.success) return
+  const { email } = body.data
   const found = await ctx.context.internalAdapter.findUserByEmail(email)
   if (found === null) return
   const personId = PersonId.parse(found.user.id)
@@ -105,7 +107,7 @@ function afterSessionRead(ctx: GenericEndpointContext, returned: unknown) {
 }
 
 function noteRefusal(path: string, refused: APIError, log: FailureLog) {
-  if (path === SIGN_IN_PATH && refused.statusCode === 401) log.info({}, 'SIGN_IN_REFUSED')
+  if (path === SIGN_IN_PATH && refused.statusCode === 401) log.info({}, 'SIGN_IN_FAILED')
 }
 
 function noteEnd(path: string, log: FailureLog) {

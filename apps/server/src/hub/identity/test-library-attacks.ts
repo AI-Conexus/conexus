@@ -184,8 +184,9 @@ export async function worldOn(hub: Hub): Promise<World> {
   const ana = await personOn(hub, ANA_OWNER)
   const carla = await personOn(hub, CARLA)
   const davi = await personOn(hub, { name: 'Davi', email: 'davi@example.test' })
-  const bruno = await personOn(hub, BRUNO)
   const acme = await plantCompany(hub.test, ana.id, 'Acme')
+  const bruno = await memberOn(hub, acme, BRUNO, 'member')
+  await hub.test.asOwner('delete from auth.member where user_id = $1', [bruno.id])
   const beta = await plantCompany(hub.test, carla.id, 'Beta')
   await memberOn(hub, acme, { name: 'Eva', email: 'eva@example.test' }, 'member')
   const [carlaRow] = await hub.test.asOwner('select id from auth.member where user_id = $1', [

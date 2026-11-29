@@ -1,6 +1,6 @@
 import { FAILURES } from '@conexus/hub-api'
 import { expect, test } from 'vitest'
-import { AUTH_FAILURES, TOO_MANY } from './auth-failures.ts'
+import { AUTH_FAILURES, RECOVERY_TOO_MANY, SIGN_IN_TOO_MANY, TOO_MANY } from './auth-failures.ts'
 import { failureOfAuth, sentenceOf } from './hub.ts'
 
 test('cada linha do library lê pelo seu error.code, com a frase e o que fazer', () => {
@@ -12,8 +12,15 @@ test('cada linha do library lê pelo seu error.code, com a frase e o que fazer',
   }
 })
 
-test('o 429 da biblioteca não traz código: o status diz', () => {
-  expect(sentenceOf(failureOfAuth({ status: 429 }))).toBe(`${TOO_MANY.phrase} ${TOO_MANY.action}`)
+test('o 429 da biblioteca não traz código: o status diz, com a frase da tela que pediu', () => {
+  const read = (row: { phrase: string; action: string }) => `${row.phrase} ${row.action}`
+  expect(sentenceOf(failureOfAuth({ status: 429 }))).toBe(read(TOO_MANY))
+  expect(sentenceOf(failureOfAuth({ status: 429 }, SIGN_IN_TOO_MANY))).toBe(
+    'Muitas tentativas de entrada deste endereço. Espere um minuto e tente de novo.',
+  )
+  expect(sentenceOf(failureOfAuth({ status: 429 }, RECOVERY_TOO_MANY))).toBe(
+    'Muitos pedidos deste computador ou rede. Espere um minuto e tente de novo.',
+  )
 })
 
 test('um código que nenhuma linha diz, ou nenhum, lê como a falha genérica', () => {

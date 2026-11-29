@@ -70,7 +70,7 @@ test('429 do limite da biblioteca, sem código: a frase e o que fazer, e o formu
   open('/forgot-password')
   await ask('ana@example.test')
   expect((await screen.findByRole('alert')).textContent).toBe(
-    'Muitas tentativas deste computador ou rede. Espere um minuto e tente de novo.',
+    'Muitos pedidos deste computador ou rede. Espere um minuto e tente de novo.',
   )
   expect(screen.getByLabelText('E-mail')).toBeTruthy()
 })

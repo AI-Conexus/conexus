@@ -61,7 +61,7 @@ test('429 da biblioteca, sem código: a frase das tentativas, com a espera', asy
   server.use(http.post('*/api/auth/sign-in/email', () => authRefusal(undefined, 429)))
   await fill('ana@example.test', 'senha-certa-1')
   expect((await screen.findByRole('alert')).textContent).toBe(
-    'Muitas tentativas deste computador ou rede. Espere um minuto e tente de novo.',
+    'Muitas tentativas de entrada deste endereço. Espere um minuto e tente de novo.',
   )
 })
 

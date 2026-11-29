@@ -31,6 +31,7 @@ import {
 } from '@conexus/hub-api'
 import type { QueryClient, QueryFunctionContext } from '@tanstack/react-query'
 import { authClient } from '../../lib/auth-client.ts'
+import { RECOVERY_TOO_MANY, SIGN_IN_TOO_MANY } from '../../platform/auth-failures.ts'
 import { authData, hubMutation, hubQuery, hubQueryPrefix } from '../../platform/hub.ts'
 
 // A session write replaces the cache itself (web W28), so it keeps the cache the others refresh.
@@ -51,7 +52,7 @@ export const sessionQuery = {
 export const signIn = {
   mutationKey: ['signIn'],
   mutationFn: async (values: { email: string; password: string }) => {
-    await authData(authClient.signIn.email(values))
+    await authData(authClient.signIn.email(values), SIGN_IN_TOO_MANY)
   },
   meta: KEEP_CACHE,
 }
@@ -71,7 +72,7 @@ export const choosePassword = {
 export const requestRecovery = {
   mutationKey: ['requestRecovery'],
   mutationFn: async (values: { email: string }) => {
-    await authData(authClient.requestPasswordReset(values))
+    await authData(authClient.requestPasswordReset(values), RECOVERY_TOO_MANY)
   },
 }
 

@@ -257,9 +257,10 @@ changes, reread the line it names.
 - **Library line.** `better-auth/dist/db/internal-adapter.mjs:853`. The library deletes a link only
   by its identifier, which it stores as a hash of the token, so a link whose token is gone cannot be
   addressed.
-- **Hand-made piece.** `forgetLinks` in `apps/server/src/hub/identity/auth.ts`. It deletes the
-  person's links by their stored value, the person's id, with Drizzle's `delete` in the same
-  transaction as the new one.
+- **Hand-made piece.** `forgetLinks` in `apps/server/src/hub/identity/auth-hooks.ts`. It deletes the
+  person's links by their stored value, the person's id, with Drizzle's `delete`, in the caller's
+  transaction: the reset hook's own, which commits before the library writes the new link, or the
+  invitation command's.
 - **Why.** [Code C37](../guides/code.md). The test "com a pessoa ainda sem senha" in
   `first-person.test.ts` fails without it. The
   invitation password command consumes its reset token in the same transaction; it sends no link.
@@ -505,10 +506,10 @@ changes, reread the line it names.
   person's sessions in the transaction that spends the link and writes the password). The Hub
   serves the endpoints themselves, `/api/auth/request-password-reset` and `/api/auth/reset-password`,
   and the library's router counts them (`customRules`: 3 requests per 60 s per address).
-- **Hand-made piece.** `hooks.before` for `/request-password-reset` in `identity/auth.ts`: for a
+- **Hand-made piece.** `beforeHook` for `/request-password-reset` in `identity/auth-hooks.ts`: for a
   person with no password, or with a link younger than a minute, or already being asked, the hook
-  answers the library's own reply and creates nothing; otherwise it forgets the earlier link in the
-  library's transaction. `sendResetPassword` hands the link to the command that waits for it
+  answers the library's own reply and creates nothing; otherwise it forgets the earlier link in its own
+  transaction (`database.libraryInstallation`), committed before the library writes the new one. `sendResetPassword` hands the link to the command that waits for it
   (`linkTokenOf`, the first person) or sends the recovery e-mail, which the library's background
   task runs after the answer; an unavailable provider is logged as `MAIL_UNAVAILABLE`, never
   answered. The library has no per-person pace.

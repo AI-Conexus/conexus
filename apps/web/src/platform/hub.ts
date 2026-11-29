@@ -11,7 +11,7 @@ import type { QueryFunctionContext, QueryKey } from '@tanstack/react-query'
 import { mutationOptions } from '@tanstack/react-query'
 import { notFound } from '@tanstack/react-router'
 import { z } from 'zod'
-import { authTextOf, TOO_MANY } from './auth-failures.ts'
+import { authTextOf, type Sentence, TOO_MANY } from './auth-failures.ts'
 
 const DEADLINE_MS = 10_000
 
@@ -89,11 +89,14 @@ async function failureOf(response: Response): Promise<HubFailure> {
 /**
  * The failure of a library endpoint's answer, as the auth client read it: the Hub's own Problem
  * when the Hub answered in the library's place, the sentence of the library's code, 429 by its
- * status, anything else the generic failure.
+ * status (the sentence of the screen that asked), anything else the generic failure.
  */
-export function failureOfAuth(error: { status: number; code?: string | undefined }): HubFailure {
+export function failureOfAuth(
+  error: { status: number; code?: string | undefined },
+  tooMany: Sentence = TOO_MANY,
+): HubFailure {
   if (Problem.safeParse(error).success) return failureOfProblem(error)
-  const text = error.status === 429 ? TOO_MANY : authTextOf(error.code)
+  const text = error.status === 429 ? tooMany : authTextOf(error.code)
   if (text === undefined) return new HubFailure('INTERNAL_UNEXPECTED', { cause: error })
   return new HubFailure('INTERNAL_UNEXPECTED', {
     outcomeUnknown: false,
@@ -108,11 +111,14 @@ type AuthResult<T> = {
 }
 
 /** What a call of the auth client gives: its data, or the failure its error says; a cut is the generic failure. */
-export async function authData<T>(call: Promise<AuthResult<T>>): Promise<T | null> {
+export async function authData<T>(
+  call: Promise<AuthResult<T>>,
+  tooMany?: Sentence,
+): Promise<T | null> {
   const { data, error } = await call.catch((cause: unknown) => {
     throw new HubFailure('INTERNAL_UNEXPECTED', { cause })
   })
-  if (error) throw failureOfAuth(error)
+  if (error) throw failureOfAuth(error, tooMany)
   return data
 }
 

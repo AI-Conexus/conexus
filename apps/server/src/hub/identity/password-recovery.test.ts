@@ -9,6 +9,7 @@ import {
   ANA_OWNER,
   BRUNO,
   CARLA,
+  hubWithLog,
   hubWithMail,
   id,
   PASSWORD,
@@ -134,6 +135,21 @@ test('limite: o quarto pedido da mesma rede em 60 s é 429, mesmo para e-mail se
   assert.equal(fourth.statusCode, 429)
   assert.equal(fourth.json().code, undefined)
   assert.equal((await ask(hub, CARLA.email, '198.51.100.249')).statusCode, 200)
+})
+
+test('pedido malformado: sem e-mail ou com e-mail que não é texto, a biblioteca responde 400 e nada falha no Hub', async (t) => {
+  const hub = await hubWithLog(t)
+  for (const payload of ['{}', '{"email":5}']) {
+    const answer = await hub.app.inject({
+      method: 'POST',
+      url: RECOVERIES,
+      headers: { ...WRITE_HEADERS, 'cf-connecting-ip': '198.51.100.248' },
+      payload,
+    })
+    assert.equal(answer.statusCode, 400, payload)
+    assert.notEqual(answer.json().code, 'DATABASE_UNAVAILABLE', payload)
+  }
+  assert.deepEqual(hub.errors, [])
 })
 
 test('correio: o e-mail sai depois da resposta', async (t) => {
