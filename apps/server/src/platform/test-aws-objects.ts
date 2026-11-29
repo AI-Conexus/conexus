@@ -7,13 +7,12 @@ import { awsRecording } from './test-aws.ts'
  * 500 first, as an S3 that does not answer.
  */
 export function objectAnswer(
-  objects: Map<string, string>,
+  state: { objects: Map<string, string>; calls: string[]; silent: { gets: number } },
   method: string,
   key: string,
   text: string,
-  calls: string[],
-  silent: { gets: number },
 ): WireAnswer {
+  const { objects, calls, silent } = state
   if (!key.includes('/')) return { status: 501, body: '' }
   if (method === 'PUT') {
     calls.push('PutObject')
