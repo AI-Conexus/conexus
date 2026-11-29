@@ -21,6 +21,7 @@ import {
   RECORDED_TASK,
   receiveFrom,
   reply,
+  ServedQueue,
   STOPPED_BY_HUB,
   scripted,
   stoppedAt as stoppedAtOf,
@@ -54,7 +55,7 @@ class AwsState {
   readonly tasks = new Map<string, ServedTask>()
   readonly tables = new Set<string>()
   readonly objects = new Map<string, string>()
-  readonly queue: { handle: string; body: string; hiddenUntil: number }[] = []
+  readonly queue = new ServedQueue()
   readonly start = new CopyStart()
   creation: Creation = 'SUCCEEDS'
   stopLag = 0
@@ -109,7 +110,7 @@ class AwsState {
       .replaceAll(recorded.taskArn, task.arn)
       .replaceAll(recorded.startedBy, task.startedBy)
     const at = stoppedAt?.getTime() ?? this.start.now()
-    this.queue.push({ handle: randomUUID(), body: stoppedAtOf(body, at), hiddenUntil: 0 })
+    this.queue.put(stoppedAtOf(body, at))
   }
 
   json(target: string, text: string): WireAnswer {
@@ -126,9 +127,9 @@ class AwsState {
       case 'StopTask':
         return this.taskRead(target, asked)
       case 'DeleteMessage':
-        return this.acknowledge(asked)
+        return this.queue.acknowledge(asked.ReceiptHandle)
       case 'ChangeMessageVisibility':
-        return this.defer(asked)
+        return this.queue.defer(asked.ReceiptHandle, asked.VisibilityTimeout, this.start.now())
       default:
         return { status: 501, body: '' }
     }
@@ -201,20 +202,6 @@ class AwsState {
     if (this.stopLag === 0) this.end(task)
     else task.stopping ??= this.stopLag
     return aboutTask('stop-task', task)
-  }
-
-  private defer(asked: z.infer<typeof Asked>): WireAnswer {
-    const message = this.queue.find(({ handle }) => handle === asked.ReceiptHandle)
-    if (message === undefined) return awsRecording('delete-message-invalido')
-    message.hiddenUntil = this.start.now() + (asked.VisibilityTimeout ?? 0) * 1_000
-    return awsRecording('change-message-visibility')
-  }
-
-  private acknowledge(asked: z.infer<typeof Asked>): WireAnswer {
-    const at = this.queue.findIndex(({ handle }) => handle === asked.ReceiptHandle)
-    if (at < 0) return awsRecording('delete-message-invalido')
-    this.queue.splice(at, 1)
-    return awsRecording('delete-message')
   }
 
   rest(method: string, path: string, text = ''): WireAnswer {
@@ -302,7 +289,7 @@ export async function awsServer(t: TestContext, options: { creation?: Creation }
     objects: () => new Map(state.objects),
     putObject: (key: string, text: string) => state.objects.set(key, text),
     /** A message the task sent to the queue. */
-    enqueue: (body: string) => state.queue.push({ handle: randomUUID(), body, hiddenUntil: 0 }),
+    enqueue: (body: string) => state.queue.put(body),
     /** The task ends: its STOPPED event reaches the queue, as the Hub's stop or as the container's exit. */
     endTask: (arn: string, how?: TaskStop, stoppedAt?: Date) => {
       const task = [...state.tasks.values()].find((each) => each.arn === arn)
@@ -316,8 +303,8 @@ export async function awsServer(t: TestContext, options: { creation?: Creation }
     /** The calls of the rounds' actions it answered, in order (DeleteParameter, StopTask, DescribeTasks, DeleteTable...). */
     calls: () => [...state.calls],
     /** How many messages wait in the queue, and their bodies, as a consumer reads them. */
-    queued: () => state.queue.length,
-    messages: () => state.queue.map(({ body }) => body),
+    queued: () => state.queue.entries.length,
+    messages: () => state.queue.entries.map(({ body }) => body),
     /** The copy's start: the parameters' arrivals and the scripted answers. */
     start: state.start,
   }
@@ -332,7 +319,7 @@ async function answerOf(
 ): Promise<WireAnswer> {
   if (typeof target === 'string') {
     const operation = target.split('.').pop() ?? ''
-    if (operation === 'ReceiveMessage') return receiveFrom(state.queue, state.start.now())
+    if (operation === 'ReceiveMessage') return receiveFrom(state.queue.entries, state.start.now())
     return scripted(state.start.scripts, operation, () => state.json(operation, text))
   }
   if (method === 'POST' && new URLSearchParams(text).has('Action')) {

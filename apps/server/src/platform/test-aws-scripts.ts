@@ -112,6 +112,29 @@ export function stoppedAt(body: string, at: number): string {
 
 export const TASK_PATH = /task\/conexus-copia\/[0-9a-f]{32}/
 
+/** What waits in the queue, and until when a deferred message stays hidden from a read. */
+export class ServedQueue {
+  readonly entries: { handle: string; body: string; hiddenUntil: number }[] = []
+
+  put(body: string): void {
+    this.entries.push({ handle: randomUUID(), body, hiddenUntil: 0 })
+  }
+
+  acknowledge(handle: string | undefined): WireAnswer {
+    const at = this.entries.findIndex((entry) => entry.handle === handle)
+    if (at < 0) return awsRecording('delete-message-invalido')
+    this.entries.splice(at, 1)
+    return awsRecording('delete-message')
+  }
+
+  defer(handle: string | undefined, seconds: number | undefined, now: number): WireAnswer {
+    const entry = this.entries.find((each) => each.handle === handle)
+    if (entry === undefined) return awsRecording('delete-message-invalido')
+    entry.hiddenUntil = now + (seconds ?? 0) * 1_000
+    return awsRecording('change-message-visibility')
+  }
+}
+
 /** One long poll: what waits in the queue, or, after a short wait, nothing. */
 export async function receiveFrom(
   entries: readonly { handle: string; body: string; hiddenUntil: number }[],

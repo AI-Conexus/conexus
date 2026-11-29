@@ -69,6 +69,9 @@ test('o Hub só cria da receita, pelo papel de serviço, na própria empresa', (
     Resource: '<ServiceRole.Arn>',
     Condition: { StringEquals: { 'iam:PassedToService': 'cloudformation.amazonaws.com' } },
   })
+})
+
+test('o Hub tem só estes poderes', () => {
   assert.deepEqual([...new Set(allowed(hub))].sort(), [
     'cloudformation:CreateStack',
     'cloudformation:DeleteStack',
@@ -97,6 +100,7 @@ test('o Hub só cria da receita, pelo papel de serviço, na própria empresa', (
   ])
 })
 
+const HEARD = ['sqs:ReceiveMessage', 'sqs:DeleteMessage', 'sqs:ChangeMessageVisibility']
 const ECS = `arn:aws:ecs:${REGION}:${ACCOUNT}`
 const LAKE_BUCKETS = `arn:aws:s3tables:${REGION}:${ACCOUNT}:bucket/conexus-*`
 const WRITERS = `arn:aws:iam::${ACCOUNT}:role/conexus-*-escritor`
@@ -123,11 +127,7 @@ test('os poderes do Hub', () => {
       ['ssm:PutParameter', 'ssm:DeleteParameter'],
       `arn:aws:ssm:${REGION}:${ACCOUNT}:parameter/conexus/copia/*`,
     ],
-    [
-      'HearTheCopyQueue',
-      ['sqs:ReceiveMessage', 'sqs:DeleteMessage', 'sqs:ChangeMessageVisibility'],
-      '<CopyQueue.Arn>',
-    ],
+    ['HearTheCopyQueue', HEARD, '<CopyQueue.Arn>'],
     [
       'ListAndDeleteLakeTables',
       ['s3tables:ListTables', 's3tables:DeleteTable'],
