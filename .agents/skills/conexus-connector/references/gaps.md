@@ -36,6 +36,7 @@ not proved). The founder chose to prove it on TOTVS. It depends on the conforman
 | Copying an exclusive credential | No OAuth connector copies to the lake until the task can ask the Hub to renew | stage 5 of the roadmap |
 | The session by `credentialClass` | The lake copy and the conformance read it; the Hub picks the live session by login kind | no card yet |
 | A reader for `callLimit` | Declared and checked, read by nothing since the old engine left | the first copy that counts by app |
+| One reader of an exact number back to a number | `Decimal` in `mercado-livre/operations/route.ts` and `Num` in `sankhya/search.ts` do the same thing | the kit, beside `parseExact`, with the next `EXACT` connector |
 
 ## Stays out
 
