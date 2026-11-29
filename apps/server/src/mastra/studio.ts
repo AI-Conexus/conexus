@@ -1,0 +1,37 @@
+import { MastraAuthBetterAuth } from '@mastra/auth-better-auth'
+import type { Mastra } from '@mastra/core/mastra'
+import { MastraServer } from '@mastra/fastify'
+import type { FastifyInstance } from 'fastify'
+import type { Identity } from '../hub/identity/public.ts'
+
+/** Where `npm run studio` serves the Studio: the CLI's own default. */
+export const STUDIO_ORIGIN = 'http://localhost:3000'
+
+/**
+ * The Studio's login: the Hub's own Better Auth, so the cookie of the Hub is the Studio's. Sign-up
+ * stays off (the default would show "Sign up" and create people in the Hub's auth), and the owner of
+ * every thread is the person of the session in the company of development, whatever `resource` the
+ * client sends (Mastra's routes let it choose).
+ */
+export function studioAuth(auth: Identity['auth'], company: string): MastraAuthBetterAuth {
+  return new MastraAuthBetterAuth({
+    // @ts-expect-error: better-auth 1.7.28 types `Auth` invariantly in its options, so no configured instance matches the provider's parameter; the provider reads only `api.getSession` (`@mastra/auth-better-auth` 1.1.13).
+    auth,
+    signUpEnabled: false,
+    mapUserToResourceId: ({ user }) => `company:${company}:person:${user.id}`,
+  })
+}
+
+/**
+ * Mastra's routes, in a scope beside the Hub's (card u6-construcao, decision B): the Hub's access
+ * hook lives in its own `api` scope, so these routes carry Mastra's auth instead. The adapter does
+ * not read `server.cors`, so the Studio's origin is given here; `@fastify/cors` is a development
+ * dependency, loaded only when the Studio is on.
+ */
+export async function mountStudio(app: FastifyInstance, deps: { mastra: Mastra }): Promise<void> {
+  const { default: cors } = await import('@fastify/cors')
+  await app.register(async (studio) => {
+    await studio.register(cors, { origin: STUDIO_ORIGIN, credentials: true })
+    await new MastraServer({ app: studio, mastra: deps.mastra }).init()
+  })
+}

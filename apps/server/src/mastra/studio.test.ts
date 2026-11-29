@@ -1,0 +1,103 @@
+// biome-ignore-all lint/nursery/noUnsafeTypeAssertion: the Fastify instance, the session and the auth are doubles of what the Mastra provider reads (`api.getSession`, `user.id`); their library types are far wider
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { Mastra } from '@mastra/core/mastra'
+import { InMemoryStore } from '@mastra/core/storage'
+import { hashPassword } from 'better-auth/crypto'
+import Fastify from 'fastify'
+import type { Hub } from '../hub/identity/test-hub.ts'
+import { ANA_ACCOUNT, hubWithLog, PASSWORD, SESSIONS, signedIn } from '../hub/identity/test-hub.ts'
+import { mountStudio, studioAuth } from './studio.ts'
+
+async function studioHub(t: Parameters<typeof hubWithLog>[0]): Promise<Hub> {
+  const hub = await hubWithLog(t, (config) => ({ ...config, studio: { company: 'dev' } }))
+  await hub.test.asOwner(`insert into auth.user (id, name, email) values ($1, $2, $3)`, [
+    ANA_ACCOUNT.id,
+    ANA_ACCOUNT.name,
+    ANA_ACCOUNT.email,
+  ])
+  await hub.test.asOwner(
+    `insert into auth.account (id, account_id, provider_id, user_id, password, updated_at)
+      values ('account-ana', $1, 'credential', $1, $2, now())`,
+    [ANA_ACCOUNT.id, await hashPassword(PASSWORD)],
+  )
+  return hub
+}
+
+test('estúdio: sem o cookie do Hub as rotas do Mastra dão 401; com ele, 200 e o Builder na lista', async (t) => {
+  const hub = await studioHub(t)
+  for (const url of ['/api/agents', '/api/agent-controller']) {
+    assert.equal((await hub.app.inject({ method: 'GET', url })).statusCode, 401)
+  }
+  const cookie = await signedIn(hub)
+  const agents = await hub.app.inject({ method: 'GET', url: '/api/agents', headers: { cookie } })
+  assert.equal(agents.statusCode, 200)
+  assert.ok('builder' in Object(agents.json()))
+  const controllers = await hub.app.inject({
+    method: 'GET',
+    url: '/api/agent-controller',
+    headers: { cookie },
+  })
+  assert.equal(controllers.statusCode, 200)
+})
+
+test('estúdio: o login do estúdio não oferece cadastro', async (t) => {
+  const hub = await studioHub(t)
+  const response = await hub.app.inject({ method: 'GET', url: '/api/auth/capabilities' })
+  assert.equal(response.statusCode, 200)
+  assert.equal(
+    Reflect.get(Object(Reflect.get(Object(response.json()), 'login')), 'signUpEnabled'),
+    false,
+  )
+})
+
+test('estúdio: o Hub continua dono do que é dele ao lado das rotas do Mastra', async (t) => {
+  const hub = await studioHub(t)
+  const cookie = await signedIn(hub)
+  assert.equal(
+    (await hub.app.inject({ method: 'GET', url: SESSIONS, headers: { cookie } })).statusCode,
+    200,
+  )
+  const noOrigin = await hub.app.inject({ method: 'DELETE', url: SESSIONS, headers: { cookie } })
+  assert.equal(noOrigin.statusCode, 403)
+  assert.equal((await hub.app.inject({ method: 'GET', url: '/api/nao-existe' })).statusCode, 404)
+})
+
+test('estúdio: a conversa fica com a pessoa da sessão na empresa do estúdio, seja qual for o resource do cliente', () => {
+  const provider = studioAuth(Fastify() as never, 'dev')
+  const user = { user: { id: 'person-ana' }, session: {} } as never
+  assert.equal(provider.mapUserToResourceId?.(user), 'company:dev:person:person-ana')
+})
+
+test('estúdio: toda rota que o escopo do estúdio registra responde 401 sem cookie, salvo /api/auth/*', async (t) => {
+  const app = Fastify()
+  t.after(() => app.close())
+  const routes: { method: string; url: string }[] = []
+  app.addHook('onRoute', (route) => {
+    for (const method of [route.method].flat()) routes.push({ method, url: route.url })
+  })
+  const auth = { api: { getSession: async () => null }, $context: Promise.resolve({}) }
+  const mastra = new Mastra({
+    storage: new InMemoryStore(),
+    server: { auth: studioAuth(auth as never, 'dev') },
+  })
+  await mountStudio(app, { mastra })
+  await app.ready()
+  const guarded = routes.filter(
+    ({ method, url }) => method !== 'HEAD' && method !== 'OPTIONS' && !url.startsWith('/api/auth/'),
+  )
+  assert.ok(guarded.length > 50, `the scope registered ${guarded.length} guarded routes`)
+  const open: string[] = []
+  for (const { method, url } of guarded) {
+    const response = await app.inject({
+      method: method as 'GET',
+      url: url.replace(/:[A-Za-z]+/g, 'x'),
+    })
+    if (response.statusCode !== 401) open.push(`${method} ${url}`)
+  }
+  // RFC 9728 metadata that names the MCP route and holds no data of the Hub; the one deviation from criterion 6.
+  assert.deepEqual(open, [
+    'GET /.well-known/oauth-protected-resource',
+    'GET /.well-known/oauth-protected-resource/api/mcp',
+  ])
+})
