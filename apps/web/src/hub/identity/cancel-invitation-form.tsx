@@ -1,5 +1,4 @@
 import type { CompanyId } from '@conexus/hub-api'
-import type { ListedRow } from './queries.ts'
 import { useMutation } from '@tanstack/react-query'
 import { z } from 'zod'
 import { Button } from '../../ui/button.tsx'
@@ -11,6 +10,7 @@ import {
   TextField,
   useSchemaForm,
 } from '../../ui/form.tsx'
+import type { ListedRow } from './queries.ts'
 import { cancelCompanyInvitation, cancelThroughLibrary } from './queries.ts'
 
 /** Cancels an open invitation once the person types its e-mail back (step 4.1). */

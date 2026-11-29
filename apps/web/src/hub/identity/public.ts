@@ -23,9 +23,9 @@ export {
   membersQuery,
   myAppsQuery,
   receivedInvitationQuery,
-  rolesQuery,
   sessionQuery,
 } from './queries.ts'
+export { rolesQuery } from './role-queries.ts'
 export { Roles } from './roles.tsx'
 export { type PasswordLinkKind, SetPasswordForm } from './set-password-form.tsx'
 export { goBack, SameOriginPath, SignInForm } from './sign-in-form.tsx'

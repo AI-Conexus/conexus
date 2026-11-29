@@ -1,5 +1,5 @@
 import type { CompanyId, ConnectorEntry, RoleView } from '@conexus/hub-api'
-import { RoleChange, RoleCreate, ROLE_LABEL_MAX, RoleConnectors } from '@conexus/hub-api'
+import { ROLE_LABEL_MAX, RoleChange, RoleConnectors, RoleCreate } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ArrowLeftIcon } from 'lucide-react'
@@ -17,9 +17,9 @@ import {
   useSchemaForm,
 } from '../../ui/form.tsx'
 import { SettingsPageTitle } from '../../ui/list.tsx'
-import { changeCompanyRole, createCompanyRole } from './queries.ts'
 import { DeleteRole } from './role-delete.tsx'
 import { ConnectorPicker } from './role-picker.tsx'
+import { changeCompanyRole, createCompanyRole } from './role-queries.ts'
 import { UnattendedAction } from './role-unattended.tsx'
 
 const UNCONFIRMED = unconfirmedText('a gravação', 'Veja a lista de papéis.')

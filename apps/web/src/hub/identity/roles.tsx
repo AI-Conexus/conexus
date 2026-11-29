@@ -6,8 +6,8 @@ import type { ReactNode } from 'react'
 import { buttonVariants } from '../../ui/button.tsx'
 import { List, Row, rowBody, SectionTitle } from '../../ui/list.tsx'
 import { Empty } from '../../ui/states.tsx'
-import { rolesQuery } from './queries.ts'
 import { Back, NewRole, OpenRole } from './role-editor.tsx'
+import { rolesQuery } from './role-queries.ts'
 import { summaryOf } from './role-text.ts'
 
 const route = getRouteApi('/_app/companies/$companyId_/settings/roles')

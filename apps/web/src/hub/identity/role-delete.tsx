@@ -3,7 +3,8 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { HubFailure } from '../../platform/hub.ts'
 import { ActionDialog } from './member-actions.tsx'
-import { deleteCompanyRole, everyMemberQuery, libraryInvitationsQuery } from './queries.ts'
+import { everyMemberQuery, libraryInvitationsQuery } from './queries.ts'
+import { deleteCompanyRole } from './role-queries.ts'
 
 /** The library's refusals of a role someone uses: its people, and the Hub's for an open invitation. */
 const IN_USE = new Set(['ROLE_IS_ASSIGNED_TO_MEMBERS', 'ROLE_HELD_BY_INVITATION'])

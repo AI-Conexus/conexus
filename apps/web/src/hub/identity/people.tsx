@@ -19,12 +19,12 @@ import { InviteForm } from './invite-form.tsx'
 import { MemberActions } from './member-actions.tsx'
 import { profileLine } from './member-fields.ts'
 import { EditProfile } from './member-profile.tsx'
+import type { ListedRow } from './queries.ts'
 import {
   companyQuery,
   invitationsQuery,
   inviteThroughLibrary,
   inviteToCompany,
-  type ListedRow,
   libraryInvitationsQuery,
   membersQuery,
   renewCompanyInvitation,

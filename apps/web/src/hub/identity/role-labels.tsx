@@ -3,7 +3,7 @@ import { fixedNameOf, ROLE_LABELS } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { createContext, useContext } from 'react'
-import { rolesQuery } from './queries.ts'
+import { rolesQuery } from './role-queries.ts'
 import { wordsOfStoredName } from './role-text.ts'
 
 type Labels = (role: Role) => string

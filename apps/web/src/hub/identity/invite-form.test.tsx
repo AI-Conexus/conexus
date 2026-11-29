@@ -4,10 +4,10 @@ import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import { Conexus, createConexus } from '../../main.tsx'
 import { ANA, COMPANY } from '../../platform/fixtures.ts'
+import type { LibraryRow } from '../../platform/test-hub.tsx'
 import {
   companyRead,
   hubServer,
-  type LibraryRow,
   libraryInvitations,
   sessionRead,
 } from '../../platform/test-hub.tsx'
