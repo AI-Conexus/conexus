@@ -73,7 +73,13 @@ export async function createHub(
   const app = await createServer(config, {
     webRoot: deps.webRoot ?? WEB_ROOT,
     readSession: deps.identity.readSession,
+    routes: (api) => hubRoutes(api, deps),
   })
+  await app.ready()
+  return app
+}
+
+function hubRoutes(app: FastifyInstance, deps: Parameters<typeof createHub>[1]): void {
   registerHealth(app)
   serve(app, getStatus, async () => answer(await deps.status.read()))
   deps.identity.routes(app, {
@@ -87,8 +93,6 @@ export async function createHub(
   ]) {
     part.routes(app)
   }
-  await app.ready()
-  return app
 }
 
 type Subjects = ReturnType<typeof subjectsOf>

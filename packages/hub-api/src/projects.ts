@@ -53,7 +53,6 @@ export const listProjects = defineOperation({
   id: 'listProjects',
   summary:
     'Lists the Projects of a company the person belongs to, all of them or those whose name holds a text, without case, and whether its database exists.',
-  access: 'session',
   method: 'GET',
   path: '/api/companies/{companyId}/projects',
   bodyLimit: 1024,
@@ -72,7 +71,6 @@ export const listProjects = defineOperation({
 export const getProject = defineOperation({
   id: 'getProject',
   summary: 'Reads a Project of a company the person belongs to, and whether they may delete it.',
-  access: 'session',
   method: 'GET',
   path: '/api/companies/{companyId}/projects/{projectId}',
   bodyLimit: 1024,
@@ -85,7 +83,6 @@ export const createProject = defineOperation({
   id: 'createProject',
   summary:
     'Creates a Project in a company, preparing the company’s database first when it has none.',
-  access: 'session',
   method: 'POST',
   path: '/api/companies/{companyId}/projects',
   bodyLimit: 1024,
@@ -110,7 +107,6 @@ export const deleteProject = defineOperation({
   id: 'deleteProject',
   summary:
     'Deletes a Project with its app, the app’s data and versions, for an owner or administrator who typed its name; the company’s database stays.',
-  access: 'session',
   method: 'DELETE',
   path: '/api/companies/{companyId}/projects/{projectId}',
   bodyLimit: 1024,

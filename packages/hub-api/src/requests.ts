@@ -44,7 +44,6 @@ export const requestPublish = defineOperation({
   id: 'requestPublish',
   summary:
     'Asks an owner or an administrator to publish a kept version of a Projeto’s app, for a member who does not publish.',
-  access: 'session',
   method: 'POST',
   path: '/api/companies/{companyId}/projects/{projectId}/publish-request',
   bodyLimit: 2048,
@@ -73,7 +72,6 @@ export const decidePublishRequest = defineOperation({
   id: 'decidePublishRequest',
   summary:
     'Approves a request, publishing its version, or declines it with an optional reason; for an owner or an administrator who did not ask.',
-  access: 'session',
   method: 'POST',
   path: '/api/companies/{companyId}/requests/{requestId}/decision',
   bodyLimit: 2048,
@@ -97,7 +95,6 @@ export const decidePublishRequest = defineOperation({
 export const cancelPublishRequest = defineOperation({
   id: 'cancelPublishRequest',
   summary: 'Withdraws an open request, for the person who asked.',
-  access: 'session',
   method: 'POST',
   path: '/api/companies/{companyId}/requests/{requestId}/cancel',
   bodyLimit: 1024,

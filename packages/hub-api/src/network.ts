@@ -119,7 +119,6 @@ export const listNetworkDomains = defineOperation({
   id: 'listNetworkDomains',
   summary:
     'Lists the domains every machine of the company may reach beyond the package registries, with why, who opened each and when.',
-  access: 'session',
   method: 'GET',
   path: DOMAINS,
   bodyLimit: 1024,
@@ -132,7 +131,6 @@ export const addNetworkDomain = defineOperation({
   id: 'addNetworkDomain',
   summary:
     'Opens a domain to every machine of the company; a domain already open answers its row, unchanged.',
-  access: 'session',
   method: 'POST',
   path: DOMAINS,
   bodyLimit: 2 * 1024,
@@ -144,7 +142,6 @@ export const addNetworkDomain = defineOperation({
 export const removeNetworkDomain = defineOperation({
   id: 'removeNetworkDomain',
   summary: 'Closes a domain of the company’s list.',
-  access: 'session',
   method: 'DELETE',
   path: `${DOMAINS}/{domainId}`,
   bodyLimit: 1024,
@@ -157,7 +154,6 @@ export const readOpenAllNetwork = defineOperation({
   id: 'readOpenAllNetwork',
   summary:
     'Reads whether every machine of the company may reach any domain: who turned the whole internet on and when, or nothing while it is off.',
-  access: 'session',
   method: 'GET',
   path: OPEN_ALL,
   bodyLimit: 1024,
@@ -170,7 +166,6 @@ export const openAllNetwork = defineOperation({
   id: 'openAllNetwork',
   summary:
     'Lets every machine of the company reach any domain; already on answers who turned it on, unchanged.',
-  access: 'session',
   method: 'PUT',
   path: OPEN_ALL,
   bodyLimit: 1024,
@@ -183,7 +178,6 @@ export const closeAllNetwork = defineOperation({
   id: 'closeAllNetwork',
   summary:
     'Sends every machine of the company back to its lists, whether the whole internet was on or not.',
-  access: 'session',
   method: 'DELETE',
   path: OPEN_ALL,
   bodyLimit: 1024,

@@ -70,7 +70,6 @@ const OfClient = z.object({ companyId: CompanyId })
 export const listClients = defineOperation({
   id: 'listClients',
   summary: 'Lists the clients registered in the Operations Central, for the operator.',
-  access: 'session',
   method: 'GET',
   path: '/api/clients',
   bodyLimit: 1024,
@@ -82,7 +81,6 @@ export const listClients = defineOperation({
 export const getClient = defineOperation({
   id: 'getClient',
   summary: 'Reads one client of the Operations Central, for the operator.',
-  access: 'session',
   method: 'GET',
   path: '/api/clients/{companyId}',
   bodyLimit: 1024,
@@ -95,7 +93,6 @@ export const registerClient = defineOperation({
   id: 'registerClient',
   summary:
     'Registers a client company with no member and invites its administrator as first owner.',
-  access: 'session',
   method: 'POST',
   path: '/api/clients',
   bodyLimit: 4096,
@@ -118,7 +115,6 @@ export const registerClient = defineOperation({
 export const correctClient = defineOperation({
   id: 'correctClient',
   summary: 'Corrects a client’s data while it still awaits its administrator.',
-  access: 'session',
   method: 'PUT',
   path: '/api/clients/{companyId}',
   bodyLimit: 1024,
@@ -141,7 +137,6 @@ export const deleteClient = defineOperation({
   id: 'deleteClient',
   summary:
     'Deletes a client with its company, members, invitations, Projects and database; its people stay.',
-  access: 'session',
   method: 'DELETE',
   path: '/api/clients/{companyId}',
   bodyLimit: 1024,

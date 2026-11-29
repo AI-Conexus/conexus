@@ -248,7 +248,6 @@ export const listTools = defineOperation({
   id: 'listTools',
   summary:
     'Lists the tools of the company’s library this Projeto may use, and the ready reads of its connections not in the library yet.',
-  access: 'session',
   method: 'GET',
   path: TOOLS,
   bodyLimit: 1024,
@@ -263,7 +262,6 @@ export const listTools = defineOperation({
 export const createTool = defineOperation({
   id: 'createTool',
   summary: `Saves a tool in the company’s library at version 1, keyed by ${ATTEMPT_KEY_HEADER}: one read of a connection this Projeto received, with fixed values and the fields the model fills.`,
-  access: 'session',
   method: 'POST',
   path: TOOLS,
   bodyLimit: 32_768,
@@ -276,7 +274,6 @@ export const createTool = defineOperation({
 export const getTool = defineOperation({
   id: 'getTool',
   summary: 'Reads one tool this Projeto may use, with its versions.',
-  access: 'session',
   method: 'GET',
   path: `${TOOLS}/{toolId}`,
   bodyLimit: 1024,
@@ -288,7 +285,6 @@ export const getTool = defineOperation({
 export const createToolVersion = defineOperation({
   id: 'createToolVersion',
   summary: `Saves the next version of a tool, keyed by ${ATTEMPT_KEY_HEADER}; the earlier versions, and the agents that hold them, do not change.`,
-  access: 'session',
   method: 'POST',
   path: `${TOOLS}/{toolId}/versions`,
   bodyLimit: 32_768,
@@ -302,7 +298,6 @@ export const deleteTool = defineOperation({
   id: 'deleteTool',
   summary:
     'Deletes a tool of the library and its versions, unless a draft or a published version of an agent uses it.',
-  access: 'session',
   method: 'DELETE',
   path: `${TOOLS}/{toolId}`,
   bodyLimit: 1024,
