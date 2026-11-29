@@ -1,6 +1,6 @@
 import type { FailureRow } from '@conexus/hub-api'
 import { PASSWORD_LENGTH } from '@conexus/hub-api'
-import type { authClient } from '../../lib/auth-client.ts'
+import type { authClient } from '../lib/auth-client.ts'
 
 type AuthCode = keyof typeof authClient.$ERROR_CODES
 const USER = { category: 'USER', settles: true, actionKind: 'NONE' } as const

@@ -28,6 +28,7 @@ import { createStatus } from '../status/public.ts'
 import { seededRoles } from './company-roles.ts'
 import { TEST_ROLES, testIdentity } from './test-kit.ts'
 
+export { Failure } from '../../platform/failure.ts'
 export { TEST_KIT, TEST_ROLES, testIdentity } from './test-kit.ts'
 
 export const PASSWORD = 'senha-certa-1'

@@ -2,7 +2,8 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { headersOf } from '../../platform/access.ts'
 import type { Config } from '../../platform/config.ts'
 import type { Auth } from './auth.ts'
-import { inLibrary, withRequestLog } from './auth.ts'
+import { withRequestLog } from './auth.ts'
+import { inLibrary } from './auth-refusals.ts'
 
 const BASE_PATH = '/api/auth/*'
 

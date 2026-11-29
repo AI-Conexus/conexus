@@ -1,9 +1,8 @@
-import type { SessionState } from '../hub/identity/queries.ts'
 import { getRouteApi } from '@tanstack/react-router'
 
 type InitialAction = { to: '/login'; label: 'Entrar' } | { to: '/'; label: 'Voltar ao início' }
 
-export function initialActionOf(session: SessionState): InitialAction {
+export function initialActionOf(session: { state: 'SIGNED_IN' | 'SIGNED_OUT' }): InitialAction {
   return session.state === 'SIGNED_OUT'
     ? { to: '/login', label: 'Entrar' }
     : { to: '/', label: 'Voltar ao início' }

@@ -6,14 +6,9 @@ import { transactionLock } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { INSTALLATION_ADMINISTRATOR } from './admission.ts'
 import type { Auth } from './auth.ts'
+import { hasPassword, libraryInstallationOn, linkTokenOf, storedAddress } from './auth.ts'
+import { forgetLinks } from './auth-hooks.ts'
 import { SET_PASSWORD_PAGE } from './messages.ts'
-import {
-  forgetLinks,
-  hasPassword,
-  libraryInstallationOn,
-  linkTokenOf,
-  storedAddress,
-} from './auth.ts'
 
 export type FirstPerson = (input: { name: string; email: Email }) => Promise<{ link: string }>
 

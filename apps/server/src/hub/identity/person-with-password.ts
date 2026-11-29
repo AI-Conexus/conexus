@@ -4,7 +4,7 @@ import { PASSWORD_LENGTH, Person } from '@conexus/hub-api'
 import { violatedConstraint } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { Auth } from './auth.ts'
-import { inLibrary, refusedAs } from './auth.ts'
+import { inLibrary, refusedAs } from './auth-refusals.ts'
 
 /**
  * Creates the person with their password and signs them in, in the library's own calls: the admin

@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Email } from '@conexus/hub-api'
-import { Failure } from '../../platform/failure.ts'
-import { hubOn, SESSION_COOKIE } from './test-hub.ts'
+import { Failure, hubOn, SESSION_COOKIE } from './test-hub.ts'
 
 const DAVI = Email.parse('davi@example.test')
 

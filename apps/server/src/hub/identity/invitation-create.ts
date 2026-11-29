@@ -7,7 +7,8 @@ import { Failure } from '../../platform/failure.ts'
 import type { CompanyProof } from './admission.ts'
 import { admitCompany } from './admission.ts'
 import type { Auth, LibraryCommand } from './auth.ts'
-import { organizationAdapter, refusedAs, storedAddress } from './auth.ts'
+import { organizationAdapter, storedAddress } from './auth.ts'
+import { refusedAs } from './auth-refusals.ts'
 import { companyById } from './companies.ts'
 import { checkRoleExists, roleLabelOf } from './company-roles.ts'
 import {
@@ -47,7 +48,7 @@ type Invite = {
   attemptKey: string
 }
 /** An invitation into the company; `replaces` names the expired one it renews (4.1 decision B). */
-export type CompanyInvite = Invite & { role: Role; replaces?: z.infer<typeof Replacement> }
+type CompanyInvite = Invite & { role: Role; replaces?: z.infer<typeof Replacement> }
 
 async function attemptOf(tx: CommandTx, admitted: CompanyProof, attemptKey: string) {
   const [same] = await tx
@@ -148,7 +149,6 @@ async function cancelOpen(auth: Auth, tx: CommandTx, input: Open) {
  */
 async function written(
   auth: Auth,
-  tx: CommandTx,
   input: { admitted: CompanyProof; invite: Inviting; email: string },
 ) {
   const { admitted, invite, email } = input
@@ -269,7 +269,7 @@ export function createInvitationCommand(deps: InviteDeps) {
         email,
       })
       await checkPace(deps.database, tx, input.person.id)
-      const created = await written(deps.auth, tx, { admitted, invite: input, email })
+      const created = await written(deps.auth, { admitted, invite: input, email })
       if (input.replaces !== undefined)
         await tx
           .update(invitation)

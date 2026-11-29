@@ -11,7 +11,7 @@ import type { QueryFunctionContext, QueryKey } from '@tanstack/react-query'
 import { mutationOptions } from '@tanstack/react-query'
 import { notFound } from '@tanstack/react-router'
 import { z } from 'zod'
-import { authTextOf, TOO_MANY } from '../hub/identity/auth-failures.ts'
+import { authTextOf, TOO_MANY } from './auth-failures.ts'
 
 const DEADLINE_MS = 10_000
 

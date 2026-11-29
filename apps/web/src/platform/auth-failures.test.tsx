@@ -1,7 +1,7 @@
 import { FAILURES } from '@conexus/hub-api'
 import { expect, test } from 'vitest'
-import { failureOfAuth, sentenceOf } from '../../platform/hub.ts'
 import { AUTH_FAILURES, TOO_MANY } from './auth-failures.ts'
+import { failureOfAuth, sentenceOf } from './hub.ts'
 
 test('cada linha do library lê pelo seu error.code, com a frase e o que fazer', () => {
   for (const [code, row] of Object.entries(AUTH_FAILURES)) {

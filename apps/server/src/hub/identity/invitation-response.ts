@@ -6,14 +6,9 @@ import type { CommandTx } from '../../platform/database.ts'
 import { transactionLock } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { Auth, LibraryCommand } from './auth.ts'
-import {
-  forgetLinks,
-  hasPassword,
-  inLibrary,
-  linkTokenOf,
-  refusedAs,
-  storedAddress,
-} from './auth.ts'
+import { hasPassword, linkTokenOf, storedAddress } from './auth.ts'
+import { forgetLinks } from './auth-hooks.ts'
+import { inLibrary, refusedAs } from './auth-refusals.ts'
 import { companyById } from './companies.ts'
 import { LIVE, PendingRow, pending, Status } from './invitations.ts'
 import { lockCompany } from './member-doors.ts'
@@ -124,13 +119,6 @@ export function declineCommand(deps: { libraryCommand: LibraryCommand }) {
         .where(eq(invitation.id, input.invitationId))
       return true
     })
-}
-
-async function closeAccepted(tx: CommandTx, invitationId: InvitationId): Promise<void> {
-  await tx
-    .update(invitation)
-    .set({ status: 'accepted', revision: sql`${invitation.revision} + 1` })
-    .where(eq(invitation.id, invitationId))
 }
 
 type Acceptance = {

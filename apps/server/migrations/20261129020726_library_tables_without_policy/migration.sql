@@ -1,3 +1,4 @@
+-- contract: the nine library tables lose their row policies on purpose; the library's own checks and the Hub's admission decide who reads them (card auth-do-zero U2, founder 2026-11-29, data D6).
 DROP POLICY "runtime_all" ON "auth"."account";--> statement-breakpoint
 DROP POLICY "invitation_all" ON "auth"."account";--> statement-breakpoint
 DROP POLICY "company_all" ON "auth"."company";--> statement-breakpoint

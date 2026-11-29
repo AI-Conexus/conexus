@@ -85,7 +85,7 @@ changes, reread the line it names.
   the refusals it expects, by the library's code or by status.
 - **Why.** [Code C52](../guides/code.md): a failure is mapped by its code or status, never by its
   message, and each route answers only the codes its operation declares. The tests "convidar: o
-  administrador pedindo dono" in `invitations.test.ts` and "sair falha" in `session.test.ts` cover
+  administrador pedindo dono" in `invitations.test.ts` and "sair com o banco fora" in `session.test.ts` cover
   it.
 
 ### Every library write joins one Hub transaction
@@ -268,12 +268,12 @@ changes, reread the line it names.
 
 - **Library line.** `better-auth/dist/api/routes/sign-out.mjs:49-54`. `signOut` logs and swallows a
   failed delete of the session row, then expires the cookies anyway.
-- **Hand-made piece.** `apps/server/src/hub/identity/routes.ts`, `deleteSession`. It calls
-  `revokeSession` first, which fails loudly when the database refuses. Only after that does it call
-  `signOut`, which expires the cookies.
+- **Hand-made piece.** `apps/server/src/hub/identity/auth-hooks.ts`, `beforeHook`. It deletes
+  the session row first, which fails the request when the database refuses. Only after that does the
+  library's `signOut` run, which expires the cookies.
 - **Why.** [Security S13](../guides/security.md). With the library's order, a database failure
-  answers "signed out" to a session that is still alive. The test "sair falha" in
-  `session.test.ts` fails without the piece.
+  answers "signed out" to a session that is still alive. The test "sair com o banco
+  fora" in `session.test.ts` fails without the piece.
 
 ### Who may act on a company: admission over the plugin's roles
 

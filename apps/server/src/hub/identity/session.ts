@@ -4,7 +4,8 @@ import type { SessionReader } from '../../platform/access.ts'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { Auth } from './auth.ts'
-import { endOfLifetime, inLibrary } from './auth.ts'
+import { endOfLifetime } from './auth.ts'
+import { inLibrary } from './auth-refusals.ts'
 import { session, user } from './tables.ts'
 
 /**

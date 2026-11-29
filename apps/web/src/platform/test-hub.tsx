@@ -55,13 +55,6 @@ export function authRefusal(code: string | undefined, status: number) {
   )
 }
 
-/** The library's sign-in endpoint, answering the person it signs in. */
-export function signInOk(person: typeof ANA = ANA) {
-  return http.post(`${AUTH}/sign-in/email`, () =>
-    HttpResponse.json({ redirect: false, token: 'token-1', user: person }),
-  )
-}
-
 type MemberFields = {
   personId: string
   name: string

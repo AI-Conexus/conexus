@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query'
 import { Link, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 import { z } from 'zod'
+import { AUTH_FAILURES } from '../../platform/auth-failures.ts'
 import { HubFailure } from '../../platform/hub.ts'
 import { Alert } from '../../ui/alert.tsx'
 import { buttonVariants } from '../../ui/button.tsx'
@@ -15,7 +16,6 @@ import {
   useSchemaForm,
 } from '../../ui/form.tsx'
 import { PageTitle } from '../../ui/list.tsx'
-import { AUTH_FAILURES } from './auth-failures.ts'
 import { choosePassword } from './queries.ts'
 
 const PASSWORD = z
