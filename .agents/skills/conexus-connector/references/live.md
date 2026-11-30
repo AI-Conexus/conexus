@@ -33,7 +33,7 @@ connector's `check`; `write.ts` runs a write with `session.once`, after the appr
 | The Builder | `builder-port.ts` | the skill through `connectorSkill`, the `list` declarations, the reads as typed tools |
 | A saved tool | `tool-door.ts` | the operation it was saved with |
 | A published app | `app-calls.ts`, `apps.ts` | the reads its manifest declares; the types come from `packages/connectors/src/calls.ts` |
-| Roles | `hub/identity/may-use.ts`, `grants.ts` | `connector: use`, held by the owner and the administrator until the company's grants of data exist |
+| Roles | `role-kit.ts`, `grants.ts` | one resource per connector and one action per operation |
 | The model's share | `cut.ts` | what of an answer reaches the model |
 
 An agent finds a connector's tools with Mastra's `search_tools` and `load_tool`. The Builder names
