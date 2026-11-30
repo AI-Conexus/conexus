@@ -37,7 +37,7 @@ const TREE: Record<string, string> = {
   'apps/c/package.json': JSON.stringify({ name: '@conexus/c' }),
   [`${CODE}public.ts`]: '',
   [PAGE]: page(),
-  [INDEX]: '# Conexus knowledge\n\n- [Lake](knowledge/data/lake.md): The lake on AWS.\n',
+  [INDEX]: '# Conexus knowledge\n\n- [Lake](data/lake.md): The lake on AWS.\n',
 }
 
 function refused(changes: Record<string, string>, line: string) {
@@ -147,6 +147,12 @@ test('recusa knowledge-index-stale: um README de pacote novo', () => {
   refused({ 'packages/a/README.md': '# A\n' }, STALE)
 })
 
+test('recusa knowledge-index-stale: um README de pacote, sem página nem índice', () => {
+  const run = check({ 'packages/a/README.md': '# A\n' })
+  assert.equal(run.status, 1, run.stdout)
+  assert.equal(run.stderr, `${STALE}\n`)
+})
+
 function generate(dir: string) {
   return spawnSync('node', [GENERATOR, dir], { encoding: 'utf8', timeout: 120_000 })
 }
@@ -157,17 +163,17 @@ test('o gerador ordena por caminho, lista os READMEs dos pacotes, deixa o da pas
     'knowledge/README.md': '# Knowledge\n',
     'knowledge/overview.md': page({ title: 'title: Overview' }),
     'knowledge/agents/builder.md': page({ title: 'title: Builder' }),
-    'packages/b/README.md': '\n# Package B\n\nText.\n',
+    'packages/b/README.md': '\n# Package B [beta]\n\nText.\n',
     'packages/a/README.md': 'Package A\n',
   })
   const expected = [
     '# Conexus knowledge',
     '',
-    '- [Builder](knowledge/agents/builder.md): The lake on AWS.',
-    '- [Lake](knowledge/data/lake.md): The lake on AWS.',
-    '- [Overview](knowledge/overview.md): The lake on AWS.',
-    '- [Package A](packages/a/README.md)',
-    '- [Package B](packages/b/README.md)',
+    '- [Builder](agents/builder.md): The lake on AWS.',
+    '- [Lake](data/lake.md): The lake on AWS.',
+    '- [Overview](overview.md): The lake on AWS.',
+    '- [Package A](../packages/a/README.md)',
+    '- [Package B \\[beta\\]](../packages/b/README.md)',
     '',
   ].join('\n')
   for (const _ of [1, 2]) {
@@ -177,6 +183,15 @@ test('o gerador ordena por caminho, lista os READMEs dos pacotes, deixa o da pas
   }
   const checked = checkTree(dir)
   assert.equal(checked.status, 0, checked.stderr)
+})
+
+test('o colchete e a barra invertida de um título não quebram o link do índice', () => {
+  const dir = plant({ ...TREE, [PAGE]: page({ title: "title: 'A ] b [ c \\'" }) })
+  assert.equal(generate(dir).status, 0)
+  assert.equal(
+    readFileSync(join(dir, INDEX), 'utf8'),
+    '# Conexus knowledge\n\n- [A \\] b \\[ c \\\\](data/lake.md): The lake on AWS.\n',
+  )
 })
 
 test('sem nenhuma página, nem a pasta, o gerador a cria com um índice de uma linha', () => {
@@ -245,4 +260,16 @@ test('com --base, um diff fora das pastas cobertas não nomeia página', () => {
   const run = checkTree(dir, '--base', 'base')
   assert.equal(run.status, 0, run.stderr)
   assert.doesNotMatch(run.stdout, /pages covering/)
+})
+
+test('com --base que o git não conhece, diz numa linha e não reprova', () => {
+  const run = checkTree(committed(), '--base', 'nao-existe')
+  assert.equal(run.status, 0, run.stderr)
+  assert.equal(run.stderr, '')
+  assert.ok(
+    run.stdout
+      .split('\n')
+      .includes('pages covering changed files: not listed, git cannot diff nao-existe...HEAD'),
+    run.stdout,
+  )
 })

@@ -10,11 +10,17 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { parse } from 'yaml'
-import { methodProblems, RULE_DEFINITION, withoutFences, words } from './check-docs-method.ts'
+import {
+  methodProblems,
+  RULE_DEFINITION,
+  splitFrontmatter,
+  withoutFences,
+  words,
+} from './check-docs-method.ts'
 import { pathProblems, suffixesOf } from './check-docs-paths.ts'
 import { stackProblems, workspaceNames } from './check-docs-stack.ts'
 import { runCommand } from './command.ts'
-import { KNOWLEDGE_INDEX, knowledgeIndex, knowledgePages } from './knowledge-index.ts'
+import { EMPTY_INDEX, KNOWLEDGE_INDEX, knowledgeIndex, knowledgePages } from './knowledge-index.ts'
 import { repositoryFiles } from './repository-files.ts'
 
 const args = parseArgs({ options: { base: { type: 'string' } }, allowPositionals: true })
@@ -82,7 +88,7 @@ function withoutCode(text: string): string {
 
 function body(file: string, text: string): string {
   if (!file.endsWith('/SKILL.md')) return text
-  return text.replace(/^---\n[\s\S]*?\n---\n/, '')
+  return splitFrontmatter(text).body
 }
 
 function checkCeiling(file: string, text: string) {
@@ -96,8 +102,7 @@ function checkCeiling(file: string, text: string) {
 
 function checkSkillHeader(file: string, text: string) {
   if (!file.endsWith('/SKILL.md')) return
-  const header = text.match(/^---\n([\s\S]*?)\n---\n/)?.[1] ?? ''
-  const fields: unknown = parse(header)
+  const fields: unknown = parse(splitFrontmatter(text).header)
   const name =
     typeof fields === 'object' && fields !== null && 'name' in fields ? fields.name : undefined
   const folder = basename(dirname(file))
@@ -114,7 +119,7 @@ const NOT_A_PARAGRAPH = /^(?: {4}|\s*(?:#|>|[-+*][ \t]|\d+[.)][ \t]|(?:=+|-+)[ \
 
 /** The text of each heading, ATX or Setext, as written. A Setext underline needs a paragraph line directly above it. */
 function headingTitles(text: string): string[] {
-  const lines = withoutFences(text.replace(/^---\n[\s\S]*?\n---\n/, '')).split('\n')
+  const lines = withoutFences(splitFrontmatter(text).body).split('\n')
   const titles: string[] = []
   lines.forEach((line, i) => {
     const atx = line.match(ATX_HEADING)?.[1]
@@ -253,11 +258,13 @@ function checkKnowledge() {
 }
 
 function checkKnowledgeIndex() {
+  if (knowledge.problems.length > 0) return
   const path = join(root, KNOWLEDGE_INDEX)
   const written = existsSync(path) ? readFileSync(path, 'utf8') : undefined
-  const absent = written === undefined && knowledge.pages.length === 0
-  if (absent || knowledge.problems.length > 0) return
-  if (written !== knowledgeIndex(root, knowledge.pages)) {
+  const expected = knowledgeIndex(root, knowledge.pages)
+  // A repository with nothing to list needs no index file.
+  if (written === undefined && expected === EMPTY_INDEX) return
+  if (written !== expected) {
     fail('knowledge-index-stale', KNOWLEDGE_INDEX, 'run npm run knowledge')
   }
 }
@@ -265,7 +272,14 @@ function checkKnowledgeIndex() {
 function reportCoveringPages(base: string) {
   // --no-renames keeps the path a moved file left, which is the one a page still names.
   const diff = ['diff', '--name-only', '--no-renames', '-z', `${base}...HEAD`]
-  const changed = runCommand('git', diff, { cwd: root }).split('\0').filter(Boolean)
+  let output: string
+  try {
+    output = runCommand('git', diff, { cwd: root })
+  } catch {
+    console.log(`pages covering changed files: not listed, git cannot diff ${base}...HEAD`)
+    return
+  }
+  const changed = output.split('\0').filter(Boolean)
   for (const { path, page } of knowledge.pages) {
     for (const code of page.code) {
       if (changed.some((file) => covers(code, file))) {

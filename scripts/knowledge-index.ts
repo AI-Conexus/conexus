@@ -1,11 +1,13 @@
 // Reads the pages of knowledge/ and writes knowledge/llms.txt from their frontmatter and the
 // packages' READMEs; check-docs.ts reads them the same way and refuses a stale index.
 import { globSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
 import { parse } from 'yaml'
 import { z } from 'zod'
+import { splitFrontmatter } from './check-docs-method.ts'
 
 export const KNOWLEDGE_INDEX = 'knowledge/llms.txt'
+export const EMPTY_INDEX = '# Conexus knowledge\n'
 /** The map of the folder, which carries no frontmatter. */
 const MAP = 'knowledge/README.md'
 
@@ -24,7 +26,7 @@ type Readme = { path: string; firstLine: string }
 function frontmatter(path: string, text: string): Page | string[] {
   let fields: unknown
   try {
-    fields = parse(text.match(/^---\n([\s\S]*?)\n---\n/)?.[1] ?? '') ?? {}
+    fields = parse(splitFrontmatter(text).header) ?? {}
   } catch {
     return ['yaml']
   }
@@ -51,13 +53,18 @@ export function knowledgePages(root: string): { pages: Page[]; problems: string[
   return { pages, problems }
 }
 
+/** A Markdown link from the index, relative to the folder it lives in. */
+function link(text: string, path: string): string {
+  const escaped = text.replace(/[[\]\\]/g, '\\$&')
+  return `[${escaped}](${relative(dirname(KNOWLEDGE_INDEX), path)})`
+}
+
 function renderIndex(pages: readonly Page[], readmes: readonly Readme[]): string {
   const entries = [
-    ...pages.map(({ path, page }) => `- [${page.title}](${path}): ${page.description}`),
-    ...readmes.map(({ path, firstLine }) => `- [${firstLine}](${path})`),
+    ...pages.map(({ path, page }) => `- ${link(page.title, path)}: ${page.description}`),
+    ...readmes.map(({ path, firstLine }) => `- ${link(firstLine, path)}`),
   ]
-  const lines = ['# Conexus knowledge', ...(entries.length > 0 ? ['', ...entries] : [])]
-  return `${lines.join('\n')}\n`
+  return entries.length > 0 ? `${EMPTY_INDEX}\n${entries.join('\n')}\n` : EMPTY_INDEX
 }
 
 export function knowledgeIndex(root: string, pages: readonly Page[]): string {
