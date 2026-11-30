@@ -1,24 +1,41 @@
-# 0003. One tree, seven packages, walls checked by a machine
+# 0003. One tree, a package per owned subject, walls checked by a machine
 
 ## Context
 
-The old code had folder rules written in prose and broken in practice. The founder asked for the folder structure, the imports and the need for packages to be studied against references.
+The old code's folder rules were prose, broken in practice. The founder asked for the structure, imports and packages to be studied against references. The first rule (two consumers or a versioned contract) no longer fits.
 
 ## Decision
 
-One repository with seven `package.json`: `apps/server`, `apps/web`, `apps/edge`, `packages/hub-api`, `packages/app-contract`, `packages/app` and `packages/connectors` (the last two came with the generated apps and the connector kit). The Hub, the Builder and `platform` are folders. dependency-cruiser enforces the import law in CI, including the walls between subjects inside the Hub and the Builder. Basis: Purpose: a package only where something forces it (two consumers, or a versioned contract); the three app packages have a weak reason, stated: each runs in one place with its own dependencies.
+**The rule.** A package exists where it gives a subject its own owner, door (`exports`) and documentation, even before a second consumer; a Hub subject becomes a package only after its dependency audit; publishing outside the repository is the founder's call.
+
+**Today.** One npm workspace tree, one lockfile, twelve `package.json`:
+
+- root: scripts and shared tools.
+- `apps/server`, `apps/web`, `apps/edge` (dispatcher, outbound wall), `apps/edge-teste` (the test link's door).
+- `apps/extraction/tap`: the extraction's adapter over the kit; the rest of `apps/extraction` is Python [0074].
+- `infra/aws`: the CDK platform [0073].
+- `packages/hub-api` (the Hub's routes), `packages/app-contract` (the generated app's versioned contract), `packages/connectors` (the connector kit).
+- `packages/app`: the app SDK, checker, skills and starter; nothing outside imports it. `packages/app/starter`, a new app's template, is outside the workspaces.
+
+The Hub, the Builder and `platform` are folders. dependency-cruiser enforces the import law, subject walls included. A new package enters this list in the pull request that creates it.
+
+**Other repositories.** None is method or architecture source; their code enters only by a card.
+
+- `conexus-os`: historic, read only at commit `e0353c36`.
+- `conexus-hq`: historic, the former supervisor's home; it points to `conexus-os`.
+- `conexus-harness`: active, the Builder's reference lab; not product, not a Conexus package.
 
 ## Criterion
 
-None written before. Brought from earlier work.
+None written before.
 
 ## Result
 
-Seven rules refused eight wrong imports among toy files in a local trial. Not run on real code; step 1 runs them.
+The walls run in CI (`npm run deps`).
 
 ## Consequences
 
-No published package, no package per subject, no import alias.
+No published package: `exports` point at `.ts` source, so publishing needs a build and amends [0002]. No import alias.
 
 ## Reopens when
 
@@ -26,7 +43,8 @@ The checker cannot express a rule the guides need, or a subject needs to be depl
 
 ## State
 
-Brought. Founder, 2026-10-13: "5. B", "6. A", "7. A". Amended by
-[0073](0073-platform-by-cdk-one-stack-per-company.md) and
-[0074](0074-python-for-extraction-in-apps-extraction.md): `infra/aws/` and the Python project
-`apps/extraction/` join the tree.
+Brought. Founder, 2026-10-13: "5. B", "6. A", "7. A". Amended by [0073], [0074]. Rule rewritten 2026-11-30. Founder: "1. Aprovo". "5. Sim": the founder archives `conexus-os` and `conexus-hq` on GitHub.
+
+[0002]: 0002-typescript-node-24-run-directly.md
+[0073]: 0073-platform-by-cdk-one-stack-per-company.md
+[0074]: 0074-python-for-extraction-in-apps-extraction.md
