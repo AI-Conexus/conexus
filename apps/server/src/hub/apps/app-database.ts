@@ -52,7 +52,7 @@ export async function openAppDatabase(
     )
   }
   if (!input.databaseReady) {
-    const made = await deps.companyPostgres.ensureApp(owner.value, projectId)
+    const made = await deps.companyPostgres.ensureApp(owner.value, { companyId, projectId })
     if (made.kind !== 'DONE') {
       const code = made.kind === 'REFUSED' ? made.code : 'NO_ANSWER'
       deps.log.error({ companyId, projectId, code }, 'APP_DATABASE_FAILED')
@@ -163,7 +163,7 @@ export async function askApp(
   if (answer.kind === 'NO_LOGIN') {
     const owner = await deps.neon.ownerConnection(found.neonProjectId)
     if (owner.kind !== 'DONE') return silent(`OWNER_${owner.kind}`)
-    const made = await deps.companyPostgres.ensureReadLogin(owner.value, projectId)
+    const made = await deps.companyPostgres.ensureReadLogin(owner.value, { companyId, projectId })
     if (made.kind !== 'DONE') {
       const code = made.kind === 'REFUSED' ? made.code : made.kind
       deps.log.error({ companyId, projectId, code }, 'APP_READ_LOGIN_FAILED')

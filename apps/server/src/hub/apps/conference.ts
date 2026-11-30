@@ -101,7 +101,7 @@ async function conference(deps: ConferenceDeps, input: Opening): Promise<Opened>
   const opened = await openAppDatabase(deps, { ...input, scope, databaseReady: held.databaseReady })
   if (opened.kind === 'FAILED') return PLATFORM_FAILED
   if (!(await live())) return stopped()
-  const reset = await deps.companyPostgres.resetCheck(opened.owner, projectId)
+  const reset = await deps.companyPostgres.resetCheck(opened.owner, { companyId, projectId })
   if (reset.kind !== 'DONE') {
     const code = reset.kind === 'REFUSED' ? reset.code : reset.kind
     deps.log.error({ companyId, projectId, code }, 'APP_DATABASE_FAILED')

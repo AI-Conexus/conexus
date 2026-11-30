@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import { AppTables, CELL_CHARACTERS, ProjectId } from '@conexus/hub-api'
+import { AppTables, CELL_CHARACTERS, ProjectId, dataSchema } from '@conexus/hub-api'
 import { schemasOfAppLogins } from '../../platform/test-company-postgres.ts'
 import { unreachableDatabaseUrl } from '../../platform/test-database.ts'
 import { personOn, post } from '../identity/test-hub.ts'
@@ -69,8 +69,13 @@ test('dados: sem liberação de cópia', async (t) => {
   const on = await dataOn(t)
   const { schema, logins } = await schemasOfAppLogins(on.owner, ProjectId.parse(on.projectId))
   assert.equal(logins.length, 2, 'the run and the read logins')
+  // Its own tables, its own published lake data and nothing of another app.
   for (const { login, schemas } of logins)
-    assert.deepEqual(schemas, [schema, 'public'].sort(), login)
+    assert.deepEqual(
+      schemas,
+      [schema, dataSchema(ProjectId.parse(on.projectId)), 'public'].sort(),
+      login,
+    )
   const listed = AppTables.parse((await on.tables(on.ana)).json())
   assert.ok(listed.kind === 'TABLES')
   assert.ok(

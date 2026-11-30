@@ -1,4 +1,4 @@
-import type { ProjectId } from './library-ids.ts'
+import type { CompanyId, ProjectId } from './library-ids.ts'
 
 /**
  * The schema and the three logins of a Projeto's app in its company's database (decision 0021): one
@@ -28,6 +28,19 @@ export function appCheckLogin(projectId: ProjectId): AppLogins {
     runLogin: `app_${projectId}_check_run`,
     migrateLogin: `app_${projectId}_check_migrate`,
   })
+}
+
+/**
+ * The login that owns every published table of one company's database; the company id keeps its
+ * derived password from opening another company's database.
+ */
+export function publishLogin(companyId: CompanyId): string {
+  return `conexus_publish_${companyId}`
+}
+
+/** The schema of a Projeto's published lake data, owned by the database owner. */
+export function dataSchema(projectId: ProjectId): string {
+  return `dados_${projectId}`
 }
 
 function base64Url(bytes: ArrayBuffer): string {
