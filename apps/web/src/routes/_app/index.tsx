@@ -7,9 +7,7 @@ import { companiesQuery, lastCompanyOf, myAppsQuery, NoCompany } from '../../hub
  */
 export const Route = createFileRoute('/_app/')({
   beforeLoad: async ({ context }) => {
-    const { companies, mayOperate } = await context.queryClient.ensureQueryData(
-      companiesQuery(undefined),
-    )
+    const { companies, mayOperate } = await context.queryClient.query(companiesQuery(undefined))
     const last = lastCompanyOf(context.person.id)
     const opened = companies.find(({ company }) => company.id === last) ?? companies[0]
     if (opened !== undefined) {
