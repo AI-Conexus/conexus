@@ -50,7 +50,7 @@ flowchart LR
   DBT --> NE[(negocio)]
 ```
 
-## The pieces
+## Where it lives
 
 | Piece | What it does | Code |
 | --- | --- | --- |
@@ -58,7 +58,7 @@ flowchart LR
 | Copy | A person with `manageCopies` marks a connection's tables, an interval and a start date | [`hub/copies`](../../apps/server/src/hub/copies/) |
 | Clock | One Mastra schedule per copy that is not `MANUAL`; it fires the workflow `conexus-copy-run` | [`harness/copy-clock`](../../apps/server/src/harness/copy-clock/) |
 | Round | One `lake_run` row per run, at most one open per connection; the Hub starts the task and keeps its ARN | [`lake-run.ts`](../../apps/server/src/hub/copies/lake-run.ts), [`hub/runs`](../../apps/server/src/hub/runs/) |
-| Task | The container `conexus-copy`: reads its parameter, runs Meltano, refreshes `current`, writes a result | [`entry.py`](../../apps/extraction/src/conexus_extraction/entry.py), [`Dockerfile`](../../apps/extraction/Dockerfile) |
+| Task | The `conexus-copia` task family; its image's entrypoint `conexus-copy` reads its parameter, runs Meltano, refreshes `current`, writes a result | [`entry.py`](../../apps/extraction/src/conexus_extraction/entry.py), [`Dockerfile`](../../apps/extraction/Dockerfile) |
 | Tap | A Singer tap in TypeScript over `@conexus/connectors` | [`apps/extraction/tap`](../../apps/extraction/tap/) |
 | Target | A Singer target on singer-sdk that appends to `raw` through PyIceberg and the `S3 Tables` REST catalog | [`target.py`](../../apps/extraction/src/conexus_extraction/target.py) |
 | Updater | Brings `current` up to `raw`, round by round, with Athena `MERGE` | [`update.py`](../../apps/extraction/src/conexus_extraction/update.py) |
@@ -67,9 +67,9 @@ flowchart LR
 | Treatment | SQL models proposed and approved in the Hub, built by a dbt-athena task | [`hub/treatment`](../../apps/server/src/hub/treatment/), [`treat.py`](../../apps/extraction/src/conexus_extraction/treat.py) |
 
 The task image pins Python 3.13, Node 24, Meltano 4.4.1, singer-sdk 0.54.9, PyIceberg 0.12.0
-and dbt-athena 1.11.2 ([`pyproject.toml`](../../apps/extraction/pyproject.toml)).
+and dbt-athena 1.11.2 ([`pyproject.toml`](../../apps/extraction/pyproject.toml), [`Dockerfile`](../../apps/extraction/Dockerfile)).
 
-## How a round runs
+## How it works
 
 1. The clock's workflow, or a person's "run now", calls `iniciarRodada`. It inserts the round
    and answers `QUEUED` without waiting.

@@ -38,7 +38,7 @@ This page is the map. Each module has its own pages: [the Builder](../agents/bui
 ```mermaid
 flowchart LR
   accTitle: Conexus in one figure
-  accDescr: A person's browser reaches the server through the Cloudflare Tunnel. The server talks to Neon, E2B, AWS and Cloudflare. Apps run on Cloudflare and call back to the server's second port.
+  accDescr: A person's browser reaches the server through the Cloudflare Tunnel. The server talks to Neon, E2B, AWS and Cloudflare. Apps run on Cloudflare behind the dispatcher, which calls the server's second port.
   B[Browser] -->|Cloudflare Tunnel| S[Server program: Hub and Builder]
   S --> HDB[(Hub database)]
   S --> MDB[(Mastra database)]
@@ -62,9 +62,10 @@ each subject in `subjectsOf`, prepares Mastra and then opens two Fastify listene
 | `createEdgeHub` | `HUB_EDGE_PORT` | Only the routes the apps' dispatcher calls (security S48) |
 
 The program refuses to start when the two ports are equal
-([`config.ts`](../../apps/server/src/platform/config.ts)). The same file also runs three commands
-instead of the server: `migrate`, `reseal` and `first-person`. The deploy runs `migrate` as its own
-container before the Hub ([`compose.yaml`](../../infra/compose.yaml)).
+([`config.ts`](../../apps/server/src/platform/config.ts)). `main.ts` also runs three commands
+instead of the server: `migrate`, `reseal` and `first-person`. When a release's image carries the
+`conexus.migrate` label, the deploy runs `migrate` in its own container before the Hub
+([`deploy.sh`](../../infra/deploy.sh), [`compose.yaml`](../../infra/compose.yaml)).
 
 ## The path of a request
 
@@ -142,14 +143,14 @@ The Hub never imports the Builder. Two files wire them:
 [`conversations-of.ts`](../../apps/server/src/conversations-of.ts) builds the one `Mastra`
 instance. That instance registers the Builder's agent and controller, and the workflow behind the
 lake's copy clock. The Builder reaches the Hub only through the ports `subjectsOf` hands it: a
-machine, the models, and the sender of a test app.
+machine, the models, the sender of a test app and the lookup of a Projeto's address.
 
 Mastra's lifecycle follows the server's. `prepare` creates Mastra's tables and starts the
 Builder's controller before the listeners open. `start` reconciles the lake clock's schedules and
 calls `mastra.startWorkers()`. On a signal, `settle` stops the scheduler, and `close` pauses the
 Builder's machines and then calls `mastra.shutdown()`.
 
-## Where each part runs
+## Where it lives
 
 | Part | Runs on | Code |
 | --- | --- | --- |

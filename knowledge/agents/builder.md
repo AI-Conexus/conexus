@@ -98,9 +98,9 @@ A conversation runs in one of two modes, both in
 | Mode | What it may do | Ends with |
 | --- | --- | --- |
 | `build` | Every tool: read, write, run commands, publish. Its instructions say to build in `/home/user/app` and follow an approved plan | A test link |
-| `plan` | Read, search, ask, and write Markdown plan files in `.conexus/plans`. No commands, no delete, no `publish` | `submit_plan` |
+| `plan` | Read, search, ask, write and edit files. No commands, no delete, no `publish`. Its instructions limit writing to Markdown plans in `.conexus/plans` | `submit_plan` |
 
-Plan mode is a whitelist of tool names, `PLAN_MODE_AVAILABLE_TOOLS` in
+Plan mode is a whitelist of tool names; the plan folder is an instruction, not a check. The list is `PLAN_MODE_AVAILABLE_TOOLS` in
 [`plan.ts`](../../packages/agents/src/builder/modes/plan.ts). Its `transitionsTo: 'build'` tells
 Mastra to switch to build when the person approves the plan. No Conexus code switches modes.
 
@@ -147,7 +147,7 @@ const sandbox = new E2BSandbox({
   first request for an app and reuses it after. It does not start it: Mastra starts it on the
   first tool call.
 - A request without an app id fails. Two Projetos never share a machine.
-- E2B keeps a machine 30 minutes between uses. The Builder's `stop` pauses every machine it made,
+- Each machine is created with a 30-minute E2B timeout, after which `@mastra/e2b` pauses it. The Builder's `stop` pauses every machine it made,
   because `Mastra.shutdown()` does not know them.
 - The template is `conexus-builder:<commit>`, built by
   [`build-template.ts`](../../packages/agents/src/e2b/build-template.ts): Node 24, the
@@ -160,8 +160,8 @@ const sandbox = new E2BSandbox({
 
 1. It asks the host for the Projeto's address label. Without one it fails with "This app is no live
    Projeto with an address, so it has no test link."
-2. It runs `npm run build` in `/home/user/app`, with a five-minute limit. A failed build returns
-   the end of its output to the model, which fixes the code and tries again.
+2. It runs `npm run build` in `/home/user/app`, with a five-minute limit. A failed build throws
+   the last 4,000 characters of its output, so the model sees the error and can fix it.
 3. It reads every file under `dist/`.
 4. The Hub's [`testAppSender`](../../apps/server/src/platform/publish-test-app.ts) uploads them as
    the Worker `teste-<label>` in the apps' namespace, served from its static assets.
@@ -196,6 +196,17 @@ origin is local ([`config-studio.ts`](../../apps/server/src/platform/config-stud
 with the Hub's own Better Auth, with sign-up off, and maps each user to
 `company:<company>:person:<id>`. The Hub refuses to start when `MASTRA_DEV` is on, because that
 flag lets unauthenticated requests through.
+
+## Where it lives
+
+| Piece | File |
+| --- | --- |
+| Agent, controller, `stop` | [`builder/controller.ts`](../../packages/agents/src/builder/controller.ts) |
+| Modes | [`builder/modes/`](../../packages/agents/src/builder/modes/) |
+| Tools and `publish` | [`builder/tools/`](../../packages/agents/src/builder/tools/) |
+| Machines | [`builder/sandboxes.ts`](../../packages/agents/src/builder/sandboxes.ts), [`e2b/`](../../packages/agents/src/e2b/) |
+| The Hub's `Mastra`, models, storage, Studio | [`apps/server/src/mastra/`](../../apps/server/src/mastra/) |
+| Upload of the test app | [`platform/publish-test-app.ts`](../../apps/server/src/platform/publish-test-app.ts) |
 
 ## What exists today
 
