@@ -10,15 +10,15 @@ estão no [roteiro](../../roadmap.md).
 A trilha Dados entrega para a trilha Agentes e Apps e para a pessoa que liga os sistemas da empresa.
 Ela é dona do contrato de acesso e mede o sucesso em sistemas reais que passam na mesma prova.
 
-## O primeiro marco
+## O que esta página guarda
 
-| Marco | O que a pessoa vê | Pronto quando |
-| --- | --- | --- |
-| **`D1`. O primeiro sistema de catálogo** | Liga o HubSpot ou o Gmail pela tela do Conexus, sem colar chave | Numa empresa de teste, a conexão nasce pelo login do nosso kit. O Construtor lê. Sankhya e Mercado Livre seguem funcionando. |
+O que já está construído, a ordem do que falta e as decisões do fundador. Os conectores novos são do
+sócio, e esta página não os planeja. O fundador, 2026-11-30, à decisão `D3` da triagem das regras:
+`"D3 A"`. A opção escolhida: "O `dados-spec` vai para o repositório dos estudos (`conexus-estudos`)
+como história, e a página da trilha fica só com o que vale hoje: o que já está construído, a ordem
+do que falta e as suas decisões, sem a NF-e e sem os conectores do sócio."
 
-Depois de `D1`, a trilha segue o método leve da fila do molde (delivery L27).
-
-## O cartão de hoje
+## O que já está construído
 
 O primeiro modelo vira tabela tratada, a `T1` do tratamento do lago, fechou em 2026-11-27, na
 v0.24.137, e a linha de uso está no [arquivo de
@@ -73,37 +73,32 @@ novo é a exceção: ela é uma seção do cartão da etapa 2, porque fica entre
   conector, sem o Assistente perder as leituras ao vivo.
 - **Uma tabela por ligação** no lago (`conexus-n5-duas-ligacoes`).
 
-A janela Ligar, com o fluxo da Nekt, e o link de 30 minutos (spec 02) entram na etapa 2. O
-fundador, 2026-11-23: "Sim, é esse" e "Já no Lago 2". A descrição do sistema (spec 02, `C1`) fica
+A janela Ligar, com o fluxo da Nekt, e o link de 30 minutos entram na etapa 2. O
+fundador, 2026-11-23: "Sim, é esse" e "Já no Lago 2". A descrição do sistema fica
 para a etapa que a pedir.
 
 A ordem mudou em 2026-11-25. No quadro do estudo do tratamento do lago, o fundador respondeu "Q8: a:
 Lago 2, `T1`, `T2`, `T3`, etapas de entrada (3a, XML, 5, 6, 7), `T4`, Negócio, Brain, Lago 3, Lago 4" e
 "Q9: a: duas portas para o mesmo tratamento: Explorer com Salvar como tratamento (T3a) e o agente
-(T3b)" ([aprovação](../../approvals/o-primeiro-modelo-vira-tabela-tratada.md)). Lago 2, 3 e 4 são as
-etapas 2, 3 e 4 da tabela. Em 2026-11-26, sobre a ordem, o fundador respondeu "A": a `T1` primeiro,
+(T3b)" ([aprovação](../../approvals/o-primeiro-modelo-vira-tabela-tratada.md)). O passo XML dessa
+lista saiu com a NF-e (`"D3 A"`). Lago 2, 3 e 4 são as etapas 2, 3 e 4 da tabela. Em 2026-11-26, sobre a ordem, o fundador respondeu "A": a `T1` primeiro,
 depois A passada inteira agendada, com o cartão no pull request
 https://github.com/developmentconexus-ops/conexus/pull/1463. A tabela segue essa ordem; a etapa que
 ainda não está nela entra com o seu cartão.
 
+As etapas 1 e 2, O conector no padrão novo e a `T1` fecharam. A próxima é A passada inteira
+agendada. Das que faltam, estas já têm pergunta e prova:
+
 | Etapa | A pergunta que o fundador responde na tela | Prova com |
 | --- | --- | --- |
-| 1. O lago da empresa nasce e some | O Conexus cria e apaga sozinho o lago isolado de uma empresa, sem ninguém abrir o console da AWS? | Nenhum conector |
-| 2. A primeira cópia chega ao lago | Eu ligo o Sankhya numa janela só, escolho as tabelas e quando copiar, elas chegam inteiras ao lago, a mudança de hoje aparece na rodada seguinte, e eu vejo isso na página Dados? | O Sankhya completo, núcleo, fiscal e contábil, e o XML da NF-e; o dublê do HubSpot na mesma bateria, para o adaptador não aprender um sistema só |
-| O conector no padrão novo, entre a parte 0 e a parte 1 da etapa 2 | O Assistente continua lendo o Sankhya e o Mercado Livre enquanto cada conector é refeito, e cada um nasce de uma definição só, com a sua skill e a classe da credencial? | O Sankhya e o Mercado Livre, um pull request por conector |
-| `T1`. O primeiro modelo vira tabela tratada | Depois de cada cópia, o Conexus grava a tabela Notas tratada e a Venda com a regra que eu liguei, e eu vejo em Dados as três camadas e de onde cada tabela veio? | O Sankhya, nas quatro tabelas de venda |
 | 3a. O arquivo chega ao lago, ligado à sua linha | Pergunto ao Assistente por uma linha e abro o arquivo ligado a ela, e quem não lê a tabela não abre o arquivo? | Uma leitura de API que baixa o arquivo (um documento ou anexo do Mercado Livre, se a prova PM1 confirmar; senão, o dublê do HubSpot) e uma coluna binária grande de banco (um anexo do Sankhya, se a sonda PS1 achar) |
-| O XML lido em linhas, depois da 3a | Pergunto ao Assistente se a nota que lançamos bate com o XML do fornecedor, e ele responde item por item, com as duas origens? | O XML da NF-e do Sankhya, guardado na etapa 2, lido em `nfe_notas` e `nfe_itens`; o dublê do conector NF-e |
 | 5. A segunda classe pelo mesmo caminho | Uma lista de um sistema de outro tipo entra pelo mesmo caminho, sem código novo no adaptador? | O Mercado Livre, a lista de vendas. O estudo usa o conector dele numa plataforma de referência e o que já rodamos |
 | 6. Escolher o que copiar | Eu acho no dicionário uma tabela que o kit não declara e escolho os campos de cada tabela, e nada vem marcado? A escolha das tabelas do kit, na janela, entra na etapa 2 | O Sankhya pelo dicionário, o Mercado Livre pela lista declarada |
 | 7. A tabela grande e sem coluna de alteração | A primeira carga termina numa tarde, e o que sumiu da fonte some do lago? As fiscais e as contábeis já entram na etapa 2 | As fiscais e contábeis do Sankhya; as listas do Mercado Livre sem filtro de alteração |
 | 3. O agente responde pelo lago | Pergunto ao Assistente e ele responde do lago, diz de quando é, e recusa o que o meu papel não lê? É o `D2` | Qualquer tabela copiada |
 | 4. O app lê o que foi publicado | Um app publicado mostra o dado do lago sem nunca ver uma tabela pela metade? | Qualquer tabela copiada |
 
-Antes da etapa 1 entrou a mudança de método que dá ao
-repositório regra, teste e conferência para Python, para a infraestrutura da AWS e para testar o
-Hub sem a AWS (delivery L20); nela a regra D25 é reescrita pelo motivo dela, sem exceção. Antes de
-qualquer outra empresa entra a etapa da conta oficial da AWS, que está no
+Antes de qualquer outra empresa entra a etapa da conta oficial da AWS, que está no
 [roteiro](../../roadmap.md): até lá o lago roda na conta de laboratório, que é provisória
 ([0072](../../decisions/0072-the-lab-aws-account-is-provisional.md)), só com dado gerado e com o da
 empresa do fundador.
@@ -121,26 +116,16 @@ A etapa 1 deixa às seguintes o que o estudo dela achou e o cartão não constru
 
 A etapa 2 deixa às seguintes:
 
-- **A NF-e lida inteira a cada rodada.** As decisões do fundador de 2026-11-26 (as notas novas pelo
-  número em cada rodada, o resto numa passada inteira agendada, opção por ligação, e a nota
-  cancelada saindo nela) e o que falta decidir estão na
+- **A passada inteira agendada.** As decisões do fundador de 2026-11-26 sobre ela, entre elas a
+  opção por ligação, e o que falta decidir estão na
   [issue 1460](https://github.com/developmentconexus-ops/conexus/issues/1460).
 - **Para a etapa 5.** A tarefa só provou a renovação da credencial no Sankhya: o dublê do HubSpot
   invalida a chave anterior a cada renovação, e a bateria não a renova.
 - **Para medir depois.** A imagem em ARM (T.6 do cartão).
-- O `connector_read` genérico do ajudante de pesquisa, do Builder e do Construtor fica ao lado das
-  leituras tipadas do Assistente (`EST/ao-vivo-estudo:149`), e a H2b da outra trilha segue aberta.
 
-Depois da etapa 7 vêm duas frentes, cada etapa com estudo e cartão próprios:
-
-- **Os conectores por classe**, nesta ordem: o TOTVS, criado pela Fábrica, como fonte do lago; o
-  Gmail com a Agenda e o Drive como ferramenta do agente, que é o `D1`; a planilha do Drive no lago;
-  o e-mail e a agenda do Outlook; o SharePoint; a NF-e; e o Sicoob. O TOTVS espera o fundador dizer
-  qual e de que empresa vem o acesso; o Google e a Microsoft esperam o app de login de cada um.
-- **A porta de fora**, para sistemas e agentes de fora lerem o lago pelo Hub (2026-11-21: "P3
-  sim"). Ela é desenhada quando chegar; chave de API, por ora, não entra.
-
-A ordem entre as duas frentes é decidida quando a etapa 7 fechar.
+Depois da etapa 7 vem a porta de fora, para sistemas e agentes de fora lerem o lago pelo Hub
+(2026-11-21: "P3 sim"), com estudo e cartão próprios. Ela é desenhada quando chegar; chave de API,
+por ora, não entra.
 
 O aviso de cópia parada, que saiu do Registro e conformidade (2026-11-21, "R1 a R2 a"), tem cartão
 próprio, logo depois do da etapa 2, pelo tamanho dela. A unidade é a parada, e não a rodada, com um
@@ -151,18 +136,10 @@ página da ligação. Isso substitui a lista de e-mails da empresa em Configura�
 2026-11-21 e de 2026-11-23). As tabelas `copy_follower` e `copy_notice` saem na parte 0 da etapa 2;
 `alert_recipient` fica sem uso até o cartão do aviso.
 
-O motor de cópias de hoje sai inteiro na parte 0 da etapa 2, antes de o padrão novo entrar, porque o
-lago é a única fonte e nenhuma tabela mora em dois lugares. O fundador, 2026-11-23: "nao e pra ter
-essa opcao [...] nossa fonte e o lago"; "o que a gente tem atualmente... do Legacy, de Sunk, Mercado
+O lago é a única fonte do dado copiado, e nenhuma tabela mora em dois lugares. A parte 0 da etapa 2
+tirou o motor de cópias antigo. O fundador, 2026-11-23: "nao e pra ter essa opcao [...] nossa fonte e o lago"; "o que a gente tem atualmente... do Legacy, de Sunk, Mercado
 Livre, tem que ser desfeito para entrar o novo jeito"; e, ao estudo do conector no estilo novo, "sim"
-para tirar na parte 0 também o que lê o banco da empresa. Saem na parte 0:
-
-- o que cria cópia no banco da empresa;
-- a leitura do contrato pelo banco da empresa, a Amostra e os logins de leitura por papel;
-- a liberação a Projetos, o esquema `sync` e os logins `conexus_sync` e `conexus_read`;
-- as tabelas das cópias no banco do Hub.
-
-Até a etapa 3, o Assistente lê os sistemas só ao vivo; até a etapa 4, os apps ficam sem a tabela
+para tirar na parte 0 também o que lê o banco da empresa. Até a etapa 4, os apps ficam sem a tabela
 copiada.
 
 No lago, o nome de uma tabela é de negócio, em português, declarado no kit: `sankhya_notas`, com o
@@ -189,16 +166,10 @@ do lago (a etapa 3a), e o texto vai para o Knowledge, na etapa das fontes de con
 O lago guarda também arquivos. O fundador, 2026-11-23: "Pra mim e totalmente errado lakehouse nao e
 so dados [...] ter o XML e crucial ( nao so ele)". Da regra de 2026-11-19 ("Anexos, índices, logs e
 cópias de backup datadas ficam fora") sai a parte dos anexos: anexos e colunas de arquivo entram no
-lago; índices, logs e cópias de backup datadas continuam fora (`conexus-arquivos-no-lago`). O XML da
-NF-e entra na etapa 2 ("Já no Lago 2, como a Nekt") como uma coluna de texto da tabela dos dados da
-NF-e (`sankhya_notas_nfe`, a `TGFNFE`), e não numa tabela própria (2026-11-23, à recomendação do
-firstmate: "E, não, beleza"). A tabela fica sem histórico (2026-11-24: "vamos deixar sem o
-histórico, porque eu acho que o jeito que você está querendo montar o histórico não é como as
-referências fazem"). Vale para todo conector
+lago; índices, logs e cópias de backup datadas continuam fora (`conexus-arquivos-no-lago`). Vale para todo conector
 uma regra só, pelo tipo que a descoberta lê: texto longo (`CLOB`, `NCLOB`, `LONG`) vira texto, e
 binário (`BLOB`, `RAW`, `LONG RAW`) vira o tipo binário do Iceberg; ninguém marca arquivo à mão, e o
-kit pode declarar o significado de uma coluna só como metadado. O XML é lido em `nfe_notas` e
-`nfe_itens` numa etapa própria depois da 3 ("Etapa própria, depois da 3").
+kit pode declarar o significado de uma coluna só como metadado.
 
 O lakehouse guarda tabelas e arquivos, como fundação (`conexus-lakehouse-arquivos`). O fundador,
 2026-11-23: "Pra mim e totalmente errado lakehouse nao e so dados [...] a Next, por exemplo, dava a
@@ -206,7 +177,7 @@ possibilidade da gente já linkar os anexos. Google Drive é a mesma coisa com i
 perguntas do estudo, "F1. A F2. A":
 
 - **F1 (a).** Os arquivos entram numa etapa própria, a 3a, "O arquivo chega ao lago, ligado à sua
-  linha", logo depois da 3 e antes do XML lido em linhas. A etapa 2 segue no seu escopo e não fecha
+  linha", logo depois da 3. A etapa 2 segue no seu escopo e não fecha
   nenhuma porta para os arquivos. O desenho está no registro
   [0082](../../decisions/0082-the-lake-holds-tables-and-files.md), que emenda a 0070, a 0071, a 0073,
   a 0078 e a 0080: os arquivos moram num depósito `S3` de uso geral da empresa, na mesma pilha, cada um com a sua linha numa tabela do lago; o kit
@@ -226,8 +197,6 @@ As decisões do fundador que chegam com a etapa delas, e não antes:
 | --- | --- |
 | Por onde a tarefa pede ao Hub a credencial exclusiva ([0077](../../decisions/0077-how-a-credential-reaches-the-copy-task.md)) | O estudo da etapa 5 |
 | A fila justa de consultas no Hub, peça nossa sem referência (delivery L28) | Quando a segunda empresa entrar |
-| A ligação por pessoa: cada funcionário liga o próprio Gmail ao agente | O estudo da etapa do Google |
-| Qual TOTVS, Protheus ou RM, e de qual empresa | O estudo da etapa do TOTVS |
 | Com a permissão de quem o agente lê quando roda sozinho | O marco `D5` |
 | A coluna por leitor e a linha por pessoa no lago | A etapa que pedir, com prova ou estudo antes |
 
@@ -257,8 +226,6 @@ As respostas da entrevista, que o cartão da etapa 2 segue:
   framework agora;
 - a primeira carga: "Na hora, com prova antes" (uma sonda num dia útil de guarda);
 - o usuário de integração do Sankhya: "Seguir como está";
-- o XML: "Já no Lago 2, como a Nekt", "Etapa própria, depois da 3", ao histórico, "Okay", e, à
-  coluna de texto no lugar da tabela própria, "E, não, beleza" (acima);
 - os arquivos no lakehouse: "F1. A F2. A" (acima).
 
 ## O que a trilha possui
@@ -269,11 +236,11 @@ As respostas da entrevista, que o cartão da etapa 2 segue:
 - `infra/aws/`, a plataforma em CDK e o modelo da pilha de cada empresa
   ([0073](../../decisions/0073-platform-by-cdk-one-stack-per-company.md)).
 - `apps/server/src/hub/connectors/`, `apps/server/src/hub/copies/`, `apps/server/src/hub/ontology/`, `apps/server/src/hub/data/`, `apps/server/src/hub/lake/` e `apps/server/src/hub/treatment/`, o lago de cada empresa e o tratamento dele.
-- `apps/server/src/harness/copy-clock/` e `apps/server/src/platform/copy-sql.ts`.
+- `apps/server/src/harness/copy-clock/`.
 - As telas de Integrações, Dados (que toma o lugar de Cópias, resposta E1a) e Conhecimento.
 - O contrato de acesso, com o teste de conformidade dele.
 
-A Plataforma (identidade, Projetos, publicação, `apps/server/src/platform/` menos `copy-sql.ts`, e
+A Plataforma (identidade, Projetos, publicação, `apps/server/src/platform/` e
 `apps/edge/`) não é trilha. É manutenção: um defeito ali entra na frente da fila da trilha que o
 achou (delivery L4). Toda pasta que nenhuma página de trilha nomeia é da Plataforma.
 
@@ -285,7 +252,7 @@ contrato só, com três verbos, em `packages/hub-api/`, com o teste de conformid
 | Verbo | O que responde | De onde vem |
 | --- | --- | --- |
 | **Descrever** | Quais sistemas estão ligados, quais tabelas e ações existem, o que cada coluna significa, quando cada cópia rodou e se foi parcial | Um catálogo que a plataforma monta sozinha de cada cópia. A Ontologia acrescenta o significado aprovado por cima |
-| **Ler** | Linhas | Da cópia quando há cópia: hoje no banco da empresa, no lago a partir da etapa 3 do lago, com o dialeto vindo do catálogo. Do sistema ao vivo quando não há. Quem decide é o contrato, pelo catálogo, nunca uma frase de prompt |
+| **Ler** | Linhas | Da cópia quando há cópia, no lago a partir da etapa 3 do lago, com o dialeto vindo do catálogo; até lá, do sistema ao vivo. Do sistema ao vivo também quando não há cópia. Quem decide é o contrato, pelo catálogo, nunca uma frase de prompt |
 | **Agir** | O resultado de uma escrita ou de uma ação ao vivo | Sempre pelo funil de escrita; a aprovação é da ferramenta do agente |
 
 Quem lê o quê no lago o Hub decide e a AWS impõe, por etiqueta de quem lê
@@ -300,18 +267,15 @@ ligado hoje já serve pelo catálogo.
 Uma regra do `dependency-cruiser` proíbe a trilha Agentes e Apps de importar de dados qualquer coisa
 que não seja o contrato.
 
-## A spec da camada de dados
+## O escopo da camada de dados
 
-A spec do armazenar e do interagir, no formato do Kiro (`requirements.md`, `design.md` e `tasks.md`
-por parte), está em [dados-spec/](dados-spec/README.md). Ela cobre as partes 1 a 4: o dado guardado e
-o catálogo, o conector, a leitura para análise e a governança mínima. O motor que ela descreve é o
-banco da empresa; o lago o substitui para o dado copiado, e cada cartão do lago troca a sua parte
-(fundador, 2026-11-20: "5 sim"). O fundador aprovou o escopo
-em 2026-11-14 ("Aprovado", E1a a E5a) e respondeu às três perguntas da spec: P1 ("P1 OKAY"), P2 ("P2
-Okay") e P3, a fonte única de conectores, o kit (decisão
+O fundador aprovou o escopo em 2026-11-14 ("Aprovado", E1a a E5a) e respondeu a três perguntas: P1
+("P1 OKAY"), P2 ("P2 Okay") e P3, a fonte única de conectores, o kit (decisão
 [0069](../../decisions/0069-connectors-one-source-the-kit.md)). A entrada conversada entra pelo
 cartão em rascunho do PR 982 (E2a). A consulta fica visível a quem lê a tabela, recolhida (E3a). O
 Registro de dados é só do dono e do administrador, sem prazo por ora (E4a; 2026-11-21, `"D1 a D2 a"`).
+A spec escrita sobre esse escopo, quando a cópia morava no banco da empresa, é história e está no
+repositório privado `conexus-estudos`, em `historico/dados-spec/`.
 
 ## Como a outra trilha pede uma mudança no contrato
 
@@ -321,15 +285,10 @@ Registro de dados é só do dono e do administrador, sem prazo por ora (E4a; 202
    conformidade.
 3. O consumidor entra depois, em outro pull request da trilha Agentes e Apps.
 
-## Os sistemas de `D3`
+## O kit de conectores
 
-O fundador, 2026-11-23: "Conector eu quero: - Sankhya - Mercado Livre - Hubspot - TOTVS - Gmail com
-Agenda - Outlook email - Outlook Calendar - google drive - Sharepoint - NF-e - Sicoob". São onze, e a
-lista substitui a da antiga fila do molde (2026-10-30: "1. Sim 2. Sim 3. Sim") e a que o estudo do ao
-vivo recomendava. Os de fora (Bling, Omie, Conta Azul, Shopee, Nuvemshop, os extratos de banco e a
-Jet) voltam quando um cliente pedir, como declaração do kit. O nosso kit
-de conectores é a única definição de cada sistema e pode ser uma camada sobre código aberto, hoje o
-Singer (decisão
+O nosso kit de conectores é a única definição de cada sistema e pode ser uma camada sobre código
+aberto, hoje o Singer (decisão
 [0069](../../decisions/0069-connectors-one-source-the-kit.md), emendada pela
 [0071](../../decisions/0071-connectors-kit-live-copies-singer.md)): o kit serve o ao vivo, a
 escrita, o login e a renovação, e a cópia de todo sistema de API roda como um tap Singer gerado do
@@ -337,13 +296,6 @@ kit por um adaptador só, que lê a declaração de cópia de cada tabela
 ([0080](../../decisions/0080-copy-declared-per-table-raw-appends.md)). A Fábrica de conectores gera
 declarações do kit, escritas pela IA a partir da documentação do sistema e conferidas com uma
 leitura de teste.
-
-1. O Sankhya e o Mercado Livre, refeitos no padrão novo na etapa 2.
-2. O HubSpot, no `D1`.
-3. O TOTVS, feito pela Fábrica.
-4. O Gmail com a Agenda e o Google Drive.
-5. O e-mail e a agenda do Outlook, e o SharePoint.
-6. A NF-e e o Sicoob.
 
 Em espera: 19.2 Central de Ajuda.
 

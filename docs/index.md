@@ -17,7 +17,7 @@ One line each.
 - [how-to/hub-company-databases.md](how-to/hub-company-databases.md): companies' Neon key; [AWS-lab](how-to/aws-conta-de-laboratorio.md), [copy](how-to/aws-segunda-preparacao.md), [state](how-to/aws-terceira-preparacao.md).
 - [how-to/local-database.md](how-to/local-database.md): test PostgreSQL 18; [CI health](how-to/ci-health.md).
 - [how-to/rastro-de-uma-conversa.md](how-to/rastro-de-uma-conversa.md): traces.
-- [steps/](steps/): cards; [Data spec](steps/trilhas/dados-spec/README.md).
+- [steps/](steps/): cards, tracks.
 - [conhecimento/](conhecimento/): decided, proved, read.
 - [reference/boundaries.md](reference/boundaries.md): hand-made mechanisms.
 - [reference/stack.md](reference/stack.md): sources, skills, traps.
