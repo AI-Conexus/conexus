@@ -240,15 +240,7 @@ async function connectorCall(
   input: { host: AppHost; headers: Headers },
 ): Promise<ConnectorCall> {
   const { ids, caller, environment } = await admitCall(deps, input)
-  switch (environment) {
-    case 'check':
-      return { kind: 'CHECK' }
-    case 'preview':
-    case 'published':
-      break
-    default:
-      return environment satisfies never
-  }
+  if (environment === 'check') return { kind: 'CHECK' }
   const scope = { kind: 'COMPANY', companyId: ids.companyId, personId: caller.personId } as const
   const [row] = await deps.database.read(scope, (tx) =>
     tx
