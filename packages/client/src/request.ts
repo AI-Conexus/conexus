@@ -1,5 +1,5 @@
 import type { Operation } from '@conexus/hub-api'
-import { z } from 'zod'
+import type { z } from 'zod'
 
 type Part = 'params' | 'query' | 'body'
 type PartOf<O extends Operation, K extends Part> = O['input'] extends {
@@ -19,7 +19,7 @@ export type RequestParts<O extends Operation> = (Has<O, 'params'> extends true
 
 /**
  * `undefined` for an operation that takes nothing. Code that holds an operation only as `Operation`,
- * such as a binding over every operation, passes any object, which `Sent` reads.
+ * such as a binding over every operation, passes any object.
  */
 export type CallVariables<O extends Operation> = Operation extends O
   ? object | undefined
@@ -31,15 +31,16 @@ export type Output<O extends Operation> = O['success'] extends { body: infer S e
   ? z.output<S>
   : undefined
 
-// A call's implementation signature cannot be related to its typed overload, so what it sends is
-// read through this parse.
-export const Sent = z.object({
-  params: z.record(z.string(), z.string()).optional(),
-  query: z.record(z.string(), z.string().optional()).optional(),
-  body: z.unknown().optional(),
-  attemptKey: z.string().optional(),
-})
-export type Sent = z.infer<typeof Sent>
+/**
+ * What `addressOf` and the request read from a call's variables. The overload types them, and the
+ * Hub alone validates them: a send never parses them again.
+ */
+export type Sent = {
+  params?: Record<string, string | number>
+  query?: Record<string, string | number | undefined>
+  body?: unknown
+  attemptKey?: string
+}
 
 export function addressOf(operation: Operation, sent: Sent): string {
   const path = operation.path.replaceAll(/\{(\w+)\}/g, (_, name: string) =>
@@ -47,7 +48,7 @@ export function addressOf(operation: Operation, sent: Sent): string {
   )
   const query = new URLSearchParams()
   for (const [name, value] of Object.entries(sent.query ?? {})) {
-    if (value !== undefined) query.set(name, value)
+    if (value !== undefined) query.set(name, String(value))
   }
   return query.size === 0 ? path : `${path}?${query}`
 }

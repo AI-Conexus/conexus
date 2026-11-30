@@ -49,6 +49,8 @@ headers in its own `fetch`.
 - A call ends in the operation's success body, parsed by its schema, or in a thrown `HubFailure`.
 - `outcomeUnknown` is `false` only when a whole Hub answer settles what happened: its `Problem` row
   says `settles`.
+- A send does not validate what it is given: the operation's types check it at compile time and the
+  Hub at run time. A number in `params` or `query` goes into the address as text.
 - A call has a 10 s deadline over the whole answer unless it names another, or `null`.
 
 [0003]: ../../docs/decisions/0003-repository-shape.md

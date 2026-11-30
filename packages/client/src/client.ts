@@ -1,8 +1,8 @@
 import type { Operation } from '@conexus/hub-api'
 import { ATTEMPT_KEY_HEADER } from '@conexus/hub-api'
 import { bodyOf, failureOf, HubFailure } from './failure.ts'
-import type { CallVariables, Output } from './request.ts'
-import { addressOf, Sent } from './request.ts'
+import type { CallVariables, Output, Sent } from './request.ts'
+import { addressOf } from './request.ts'
 
 const DEADLINE_MS = 10_000
 
@@ -21,17 +21,7 @@ export type CallOptions = {
   deadlineMs?: number | null | undefined
 }
 
-export type HubClient = {
-  /**
-   * Sends `operation` and gives its success body, parsed with the operation's schema. Every other
-   * end is a thrown `HubFailure`.
-   */
-  call<O extends Operation>(
-    operation: O,
-    variables: CallVariables<O>,
-    options?: CallOptions,
-  ): Promise<Output<O>>
-}
+export type HubClient = ReturnType<typeof createHubClient>
 
 function signalOf({ signal, deadlineMs = DEADLINE_MS }: CallOptions): AbortSignal {
   return AbortSignal.any([
@@ -58,7 +48,7 @@ async function parsed(operation: Operation, response: Response): Promise<unknown
   return result.data
 }
 
-export function createHubClient(client: HubClientOptions): HubClient {
+export function createHubClient(client: HubClientOptions) {
   const { baseUrl, credentials = 'same-origin' } = client
 
   async function answerOf(url: URL, init: RequestInit): Promise<Response> {
@@ -71,6 +61,10 @@ export function createHubClient(client: HubClientOptions): HubClient {
     }
   }
 
+  /**
+   * Sends `operation` and gives its success body, parsed with the operation's schema. Every other
+   * end is a thrown `HubFailure`.
+   */
   function call<O extends Operation>(
     operation: O,
     variables: CallVariables<O>,
@@ -78,10 +72,10 @@ export function createHubClient(client: HubClientOptions): HubClient {
   ): Promise<Output<O>>
   async function call(
     operation: Operation,
-    variables: unknown,
+    variables: Sent | undefined,
     options: CallOptions = {},
   ): Promise<unknown> {
-    const sent = Sent.parse(variables ?? {})
+    const sent = variables ?? {}
     const response = await answerOf(new URL(addressOf(operation, sent), baseUrl), {
       ...requestOf(operation.method, sent),
       credentials,

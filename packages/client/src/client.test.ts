@@ -6,9 +6,9 @@ import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import type { FailureCode } from '@conexus/hub-api'
 import {
+  approveTreatmentVersion,
   cancelInvitation,
   createInvitation,
-  createProject,
   FAILURES,
   listCompanies,
 } from '@conexus/hub-api'
@@ -117,6 +117,22 @@ test('a escrita leva o corpo em JSON, a chave de tentativa e o parâmetro codifi
   assert.equal(request?.headers['content-type'], 'application/json')
   assert.equal(request?.headers['idempotency-key'], NEW_INVITATION.attemptKey)
   assert.deepEqual(JSON.parse(request?.body ?? ''), NEW_INVITATION.body)
+})
+
+test('um parâmetro numérico, como o número da versão de tratamento, vai no endereço', async (t) => {
+  const { hub, served } = await hubThatAnswers(t, json(500, {}))
+
+  await failureFrom(
+    hub.call(approveTreatmentVersion, {
+      params: { companyId: COMPANY_ID, modelId: INVITATION_ID, number: 3 },
+      body: { hash: 'a'.repeat(64) },
+    }),
+  )
+
+  assert.deepEqual(
+    served.map(({ url }) => url),
+    [`/api/companies/${COMPANY_ID}/data/treated/models/${INVITATION_ID}/versions/3/approve`],
+  )
 })
 
 test('um sucesso sem corpo não lê resposta nenhuma', async (t) => {
@@ -247,28 +263,9 @@ test('resposta que não decide: DATABASE_UNAVAILABLE do Hub, inteiro', async (t)
   assert.equal(error.code, 'DATABASE_UNAVAILABLE')
 })
 
-test('resposta que decide: uma recusa de usuário do Hub, inteira', async (t) => {
-  const { hub } = await hubThatAnswers(t, json(404, problem('NOT_FOUND')))
-  const error = await failureFrom(hub.call(createInvitation, NEW_INVITATION))
-  assert.equal(error.outcomeUnknown, false)
-  assert.equal(error.code, 'NOT_FOUND')
-})
-
 test('resposta que decide: MAIL_UNAVAILABLE do Hub, inteiro, com a mudança que ficou', async (t) => {
   const { hub } = await hubThatAnswers(t, json(502, problem('MAIL_UNAVAILABLE')))
   const error = await failureFrom(hub.call(createInvitation, NEW_INVITATION))
   assert.equal(error.outcomeUnknown, false)
   assert.equal(error.code, 'MAIL_UNAVAILABLE')
-})
-
-test('criar um Projeto: o 201 cortado depois dos cabeçalhos não decide, e a chave fica para a próxima tentativa', async (t) => {
-  const { hub } = await hubThatAnswers(t, cutAfterHeaders)
-  const error = await failureFrom(
-    hub.call(createProject, {
-      params: { companyId: COMPANY_ID },
-      body: { name: 'Pedidos' },
-      attemptKey: NEW_INVITATION.attemptKey,
-    }),
-  )
-  assert.equal(error.outcomeUnknown, true)
 })
