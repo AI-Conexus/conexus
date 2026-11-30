@@ -67,7 +67,7 @@ trilha ou numa decisão gravada.
 | `C1` | Ligar os seus sistemas pela tela, sem colar chave, e ver cada um funcionando ou parado | parte: Sankhya, Mercado Livre e HubSpot ligam; o login pelo kit é o `D1` | `D1`, `D3` (onze sistemas com a mesma prova) |
 | `C2` | Ver todo o dado copiado num catálogo só: cada tabela com nome, descrição, colunas, de quando é e quem lê | tem: Dados, com Visão geral, Colunas, Amostra, Rodadas e Quem lê | `D2` |
 | `C3` | Dar nome ao que a empresa chama de pedido, cliente, margem: os conceitos, cada um ligado às tabelas e provado com uma consulta | falta: a pasta Negócio existe, vazia | a etapa do Negócio e `D4`; decisões 0064 e 0067 |
-| `C4` | Guardar como a empresa opera: as regras, os processos, as exceções, em páginas que todo agente segue | parte: Memória da empresa, hoje nas Configurações | o Brain, decisão 0065 |
+| `C4` | Guardar como a empresa opera: as regras, os processos, as exceções, em páginas que todo agente segue | falta | o Brain, decisão 0065 |
 | `C5` | Ver o contexto aprender: um agente ou uma pessoa propõe um conceito ou uma nota, e ele vale quando alguém aprova | falta | 0064 (`B1`: "nothing counts before a person approves it"); a revisão semanal, que só propõe |
 | `C6` | Saber quem leu o quê, e decidir o que cada papel lê | parte: Papéis e Quem lê; o Registro de dados está em construção | o Registro e a conformidade |
 | `C7` | Confiar no que vê: a prova de cada conceito refeita todo dia, com aviso quando quebra | falta | a saúde da Ontologia (trilha Dados, item 3) |
@@ -76,11 +76,11 @@ trilha ou numa decisão gravada.
 
 | # | A empresa consegue | Hoje | Marco ou decisão |
 | --- | --- | --- | --- |
-| G1 | Perguntar na própria língua e receber a resposta com de qual sistema veio e de quando é | parte: o Assistente responde; o bloco Fontes foi redesenhado em 2026-11-16 | `D2`, `A6` |
+| G1 | Perguntar na própria língua e receber a resposta com de qual sistema veio e de quando é | falta: o Assistente saiu com o harness antigo | `D2`, `A6` |
 | G2 | Perguntar pelo conceito da empresa, e não pelo nome da tabela | falta | `D4` |
-| G3 | Analisar: o Assistente lê as linhas, calcula e mostra o arquivo ao lado da conversa | tem | `A6` |
-| G4 | Criar um agente para um trabalho da empresa, conversando, com as ferramentas e as ligações que ele pode usar | tem: o Construtor, os agentes e as ferramentas do Projeto | `A5` |
-| G5 | Automatizar: um horário inicia o trabalho | tem: Automações | 24.6, congelada |
+| G3 | Analisar: o Assistente lê as linhas, calcula e mostra o arquivo ao lado da conversa | falta | `A6` |
+| G4 | Criar um agente para um trabalho da empresa, conversando, com as ferramentas e as ligações que ele pode usar | falta: os agentes do Projeto saíram com o harness antigo | `A5` |
+| G5 | Automatizar: um horário inicia o trabalho | falta | 24.6, congelada |
 | G6 | Automatizar por acontecimento: um registro novo no sistema inicia o trabalho | falta | `D5` |
 | G7 | Deixar o agente escrever no sistema, com aprovação por padrão ou sozinho, como quem o constrói decidir | falta: o kit escreve; a ferramenta de agente saiu com o harness antigo | `D1` |
 | G8 | Ter todo agente seguindo o mesmo conhecimento da empresa | falta | trilha Dados, item 7 |

@@ -82,7 +82,7 @@ Fica fora da entrada: documentos (item 8 e 0065 `C1`), o inventário ao ligar (F
 
 | Faixa | Chegar e entrar | Preparar a empresa | Ajustar | Acompanhar e operar |
 | --- | --- | --- | --- | --- |
-| **Hoje** | Entrar, Esqueci a senha, Criar senha, Convite, Abrir app recusado, Seus apps | Primeira entrada em 4 passos; o que foi pulado vira cartão no Início | Configurações em dois grupos (Você, a empresa); Contas de modelo com dois donos; Memória da empresa nas Configurações | Central com Clientes, Cadastrar cliente, Cliente, Estado do Hub |
+| **Hoje** | Entrar, Esqueci a senha, Criar senha, Convite, Abrir app recusado, Seus apps | Primeira entrada em 4 passos; o que foi pulado vira cartão no Início | Configurações em dois grupos (Você, a empresa); Contas de modelo com dois donos | Central com Clientes, Cadastrar cliente, Cliente, Estado do Hub |
 | **Marco seguinte** | A recusa diz a quem pedir, sem nome (E3 b) | Os consertos de TB9 (link para a chave), TB10 (lista dos convites enviados) e TB11 (o app deixa de ser o único fim) | Mapa 6.4, com Você; Empresa com Geral, Pessoas e acesso, Modelos; Contas de modelo em duas páginas; Memória da empresa vai para Conhecimento | Sem mudança |
 | **Depois** | (H) Segurança da conta (sem marco) | O alvo de JB5, com o item 6 do Brain, depois da Ontologia; Identidade da empresa (`A2`, "3B") | Registro de dados (U9); Chaves para agentes de fora (`docs/steps/trilhas/dados.md`); Limites por provedor (etapa 20, decisão 0058); Avisos (etapa 2 do lago); Uso (`D6`); Atividade (21.1); Plano e cobrança (etapa 23) | (H) busca e última atividade na lista de clientes (uma referência, sem marco) |
 
@@ -105,7 +105,7 @@ Conhecimento. Quem só usa um app e quem opera a instalação não passam aqui.
 
 | Faixa | Ligar o sistema | Ver que funciona | Copiar o dado | Ver o dado | Decidir quem lê | Liberar ao Projeto | Dar sentido | Guardar como a empresa opera | Ver o contexto aprender |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **Hoje** | Janela Ligar, chaves coladas ou login OAuth (Sankhya, Mercado Livre, HubSpot) | Funcionando ou chaves recusadas; Testar; Caderno | Nenhuma: o motor que cria cópia saiu no G0a e a cópia do lago ainda não chegou | Dados com árvore, tabela, Colunas, Amostra, Rodadas | Aba Quem lê | Liberar ligação e cópia no Projeto | Pasta Negócio vazia | Memória da empresa nas Configurações | Cartão de proposta do Assistente (salva quem gerencia) |
+| **Hoje** | Janela Ligar, chaves coladas ou login OAuth (Sankhya, Mercado Livre, HubSpot) | Funcionando ou chaves recusadas; Testar; Caderno | A cópia chega ao lago ([a primeira cópia](../approvals/a-primeira-copia-chega-ao-lago.md)) | Dados com árvore, tabela, Colunas, Amostra, Rodadas | Aba Quem lê | Liberar ligação e cópia no Projeto | Pasta Negócio vazia | Não existe | Não existe |
 | **Marco seguinte** | `D1`, login do kit no HubSpot e no Gmail | `D3`, onze sistemas com data do teste | O aviso de cópia parada (etapa 2 do lago) | `D2`, o Assistente cita a hora da cópia | Registro de dados (Registro) | `D2`, o mesmo contrato para app e agente | Etapa do Negócio e `D4` | Conhecimento nasce no trilho (mapa 3.1) | (H) propostas à espera em Conhecimento |
 | **Depois** | `D3`, onze sistemas com a mesma prova | (H) saúde do sistema refeita todo dia | `D5`, gatilho por acontecimento | (H) Mapa e busca por significado | (H) chaves para agentes de fora | (H) conceitos liberados ao app (`A5`) | Ligações e duas fontes (trilha, item 4) | O Brain, fontes de conhecimento (trilha, itens 5 e 8) | Saúde da Ontologia, revisão semanal (trilha, itens 3 e 9) |
 
@@ -121,7 +121,7 @@ A tela é o Início. Não há tela de conversas nem de automações.
 
 | Faixa | Perguntar | Analisar e propor | Criar agente | Ferramentas e ligações | Publicar e versionar | Automatizar | Acompanhar |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| **Hoje** | Não existe | Arquivo ao lado (G3); cartões de app, automação e memória | Não existe | Não existe | Não existe | Não existe | Não existe |
+| **Hoje** | Não existe | Não existe | Não existe | Não existe | Não existe | Não existe | Não existe |
 | **Marco seguinte** | `D2`, fonte e hora na resposta; `A6`, Assistente e Supervisor | `A3`, plano na conversa (de Apps, mesma casca) | Sem marco (24.6 congelada) | `D1`, ligação pelo login do kit | `D1`, prova da escrita | `D5`, por acontecimento (G6) | (H) sem marco antes de `21.1` |
 | **Depois** | `D4`, perguntar pelo conceito (G2) | (H) sem marco | (H) modelos de agente (as referências oferecem) | (H) limite por agente (uma referência) | (H) "Adicionar à biblioteca" (uma referência) | `24.6` workflows (congelada) | `21.1`, Atividade (G9); G8, todo agente com o mesmo conhecimento (trilha Dados, item 7) |
 

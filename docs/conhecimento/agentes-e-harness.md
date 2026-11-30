@@ -54,6 +54,12 @@ remoção do harness antigo; o que está aqui é o histórico do que se decidiu.
 
 ## Superado
 
+- O Assistente, o Supervisor, os agentes do Projeto, a escrita por ferramenta de agente e as
+  automações como parte do produto no ar: o código saiu do `main` em 2026-11-28
+  (https://github.com/developmentconexus-ops/conexus/pull/1523). As aprovações `e241`, `e243`,
+  `e245` e as do Assistente dizem o que foi construído e aprovado, não o que o `main` tem hoje.
+- A falha do observador da memória pelo CLIProxy (`conexus-assistant-om-gemini`): o CLIProxy e o
+  login do Google saíram em 2026-11-28 (commit `500506c36`).
 - O caminho de rastreio da [0052](../decisions/0052-one-tracing-path-builder-to-grafana.md): a [0068](../decisions/0068-mastra-tracing-in-its-own-database.md) pôs o rastreio no banco do Mastra.
 - O desenho de passos com código (`conexus-code-steps-study`): a etapa 24.6 está congelada.
 
@@ -67,7 +73,6 @@ remoção do harness antigo; o que está aqui é o histórico do que se decidiu.
   (`conexus-automation-run-study`, 2026-11-02).
 - A etapa 24.7, o agente no Telegram (`conexus-e247-card`).
 - Voltar e Ramificar uma conversa (`conexus-rewind-analysis`): duas perguntas ao fundador.
-- A causa da falha do observador da memória pelo CLIProxy (`conexus-assistant-om-gemini`).
 
 ## Estudos de origem
 
