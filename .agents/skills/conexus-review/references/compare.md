@@ -1,6 +1,6 @@
 # Compare with the references
 
-Read in step 5, for every built piece.
+Read in step 5, for every built piece, and for every finding.
 
 - Open the reference's own code at the trace (`file:line` at the shelf commit the card names), never
   a summary of it. Compare the logic: what the reference does that ours lacks (an empty page ending
@@ -15,11 +15,14 @@ Read in step 5, for every built piece.
 - Practice: judge with the loaded principles (poteto-mode, typescript-best-practices). Each finding
   names its principle.
 - A piece that uses Mastra (agent, tool, approval, memory, workspace, sandbox, workflow, request
-  context, routes) is a finding unless the study or the card cites guidance from Mastra's AI for it.
-- Platform or app: a piece that puts in the platform a rule on how an app behaves (confirming,
-  approving, who sees what inside the app) is a finding; the Builder makes that behaviour when
-  whoever builds the app asks.
-- The rule any finding of the review cites points to the founder's words, a reference with code or a
-  guide's rule identifier; a rule with no such origin supports no finding.
+  context, routes) is a finding unless the study or the card quotes
+  [Mastra's AI](../../conexus-study/references/sources.md#where-each-source-is-read) on it.
+- Platform or app: a piece that puts in the platform a rule on the app's own behaviour inside the
+  app (confirming a button, who sees what inside the app) is a finding; the Builder makes that
+  behaviour when whoever builds the app asks. The rules [the vision](../../../../VISION.md) gives the
+  platform (approval of what an agent learns, isolation between companies and the rest) still hold
+  and are no finding.
+- The rule a finding cites points to the founder's words, a quoted vision line, a card criterion, a
+  reference with code or a guide's rule identifier; a rule with no such origin supports no finding.
 - Fill the verdict's "Comparação com as referências": one line per built piece, the reference
   `file:line` opened, same or differs (why the card records it, or the finding).

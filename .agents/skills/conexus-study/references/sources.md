@@ -22,6 +22,8 @@ connector kind).
 - **A non-official source** (a leaked system prompt, Kiro, Mitra, G4 OS): **não oficial**. It shows
   a shape, never a behavior to claim; a remendo row never rests on it alone, and no text from it
   enters the repository.
+- **Mastra's AI**, for a piece that uses Mastra: before the plan, ask the AI chat on Mastra's
+  documentation site (mastra.ai) for the native way, and quote its answers in the study.
 
 The report's search line says how each source was read (code, docs, run) and how much of it; a
 "nenhuma faz" counts only beside it.
