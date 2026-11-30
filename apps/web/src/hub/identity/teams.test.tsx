@@ -50,24 +50,52 @@ function group(name: string) {
   return within(screen.getByRole('region', { name }))
 }
 
-test('quem não administra vê os grupos e quem está neles, sem botão de escrever', async () => {
+test('quem não administra vê os botões desligados e a frase de quem pode', async () => {
   for (const role of ['member', 'developer']) {
-    groupsHub(role, two)
+    const sent = groupsHub(role, two)
     const view = open()
     expect(await screen.findByRole('region', { name: 'Vendas' }), role).toBeTruthy()
     expect(group('Vendas').getByText('Davi Costa')).toBeTruthy()
     expect(group('Loja').getByText('Ninguém neste grupo.')).toBeTruthy()
-    for (const name of [/Criar grupo/, /Renomear/, /Apagar/, /^Tirar /, /Pôr no grupo/]) {
-      expect(screen.queryByRole('button', { name }), `${role} ${name}`).toBeNull()
+    expect(
+      screen.getByText(
+        'Só o dono ou um administrador cria, renomeia e apaga grupos, e põe ou tira pessoas.',
+      ),
+      role,
+    ).toBeTruthy()
+    for (const name of [
+      'Criar grupo',
+      'Renomear o grupo Vendas',
+      'Apagar o grupo Vendas',
+      'Tirar Davi Costa de Vendas',
+      'Pôr no grupo Vendas',
+      'Pôr no grupo Loja',
+    ]) {
+      const button = screen.getByRole('button', { name })
+      expect(button.hasAttribute('disabled'), `${role} ${name}`).toBe(true)
+      fireEvent.click(button)
     }
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(screen.queryByRole('combobox')).toBeNull()
+    expect(sent, role).toEqual([])
     view.unmount()
   }
+})
+
+test('sem nenhum grupo, quem não administra lê quem cria e vê o botão desligado', async () => {
+  groupsHub('member', [])
+  open()
+  expect(await screen.findByText('Nenhum grupo ainda.')).toBeTruthy()
+  expect(screen.getByText(/^Só o dono ou um administrador cria/)).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Criar grupo' }).hasAttribute('disabled')).toBe(true)
 })
 
 test('quem administra cria, renomeia, apaga, e tira pessoa pelas rotas da biblioteca', async () => {
   const sent = groupsHub('admin', two)
   open()
   await screen.findByRole('region', { name: 'Vendas' })
+  expect(screen.queryByText(/^Só o dono ou um administrador/)).toBeNull()
 
   fireEvent.click(screen.getByRole('button', { name: 'Criar grupo' }))
   const dialog = within(await screen.findByRole('dialog', { name: 'Criar grupo' }))

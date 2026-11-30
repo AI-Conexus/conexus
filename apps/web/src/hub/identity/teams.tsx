@@ -1,6 +1,7 @@
 import type { CompanyId, PersonId, TeamView } from '@conexus/hub-api'
 import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
+import type { ComponentProps } from 'react'
 import { useState } from 'react'
 import { z } from 'zod'
 import { sentenceOf } from '../../platform/hub.ts'
@@ -35,6 +36,8 @@ export const TEAMS_TEXT = {
   emptyForReader: 'Nenhum grupo ainda.',
   nobody: 'Ninguém neste grupo.',
   failed: 'Não deu para ler os grupos. Tente de novo.',
+  onlyManager:
+    'Só o dono ou um administrador cria, renomeia e apaga grupos, e põe ou tira pessoas.',
 } as const
 
 const route = getRouteApi('/_app/companies/$companyId_/settings/teams')
@@ -101,6 +104,11 @@ function NameForm(props: {
   )
 }
 
+/** An action outside the person's role: in sight and off, as the page's sentence says who can (V29). */
+function Off(props: Omit<ComponentProps<typeof Button>, 'disabled'>) {
+  return <Button size="sm" {...props} disabled />
+}
+
 /** "Pôr no grupo": the company's people who are not in it yet. */
 function AddPerson({ companyId, team }: { companyId: CompanyId; team: TeamView }) {
   const members = useQuery(everyMemberQuery(companyId))
@@ -155,19 +163,15 @@ function People(props: { companyId: CompanyId; team: TeamView; mayManage: boolea
         {team.members.map((member) => (
           <li key={member.personId} className="flex min-w-0 items-center justify-between gap-sm">
             <span className="wrap-anywhere">{member.name}</span>
-            {mayManage && (
-              <Button
-                size="sm"
-                variant="ghost"
-                aria-label={`Tirar ${member.name} de ${team.name}`}
-                disabled={take.isPending}
-                onClick={() =>
-                  take.mutate({ companyId, teamId: team.id, personId: member.personId })
-                }
-              >
-                Tirar
-              </Button>
-            )}
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-label={`Tirar ${member.name} de ${team.name}`}
+              disabled={!mayManage || take.isPending}
+              onClick={() => take.mutate({ companyId, teamId: team.id, personId: member.personId })}
+            >
+              Tirar
+            </Button>
           </li>
         ))}
       </ul>
@@ -205,21 +209,36 @@ function Group(props: { companyId: CompanyId; team: TeamView; mayManage: boolean
           <SectionTitle>
             <span className="wrap-anywhere">{team.name}</span>
           </SectionTitle>
-          {mayManage && (
-            <span className="flex gap-sm">
-              <NameDialog
-                trigger={{ label: 'Renomear', name: `Renomear o grupo ${team.name}` }}
-                title={`Renomear ${team.name}`}
-                start={team.name}
-                send={(name) => rename.mutateAsync({ companyId, teamId: team.id, name })}
-                confirm={{ idle: 'Salvar', pending: 'Salvando…' }}
-              />
-              <RemoveGroup companyId={companyId} team={team} />
-            </span>
-          )}
+          <span className="flex gap-sm">
+            {mayManage ? (
+              <>
+                <NameDialog
+                  trigger={{ label: 'Renomear', name: `Renomear o grupo ${team.name}` }}
+                  title={`Renomear ${team.name}`}
+                  start={team.name}
+                  send={(name) => rename.mutateAsync({ companyId, teamId: team.id, name })}
+                  confirm={{ idle: 'Salvar', pending: 'Salvando…' }}
+                />
+                <RemoveGroup companyId={companyId} team={team} />
+              </>
+            ) : (
+              <>
+                <Off aria-label={`Renomear o grupo ${team.name}`}>Renomear</Off>
+                <Off variant="danger" aria-label={`Apagar o grupo ${team.name}`}>
+                  Apagar
+                </Off>
+              </>
+            )}
+          </span>
         </div>
         <People {...props} />
-        {mayManage && <AddPerson companyId={companyId} team={team} />}
+        {mayManage ? (
+          <AddPerson companyId={companyId} team={team} />
+        ) : (
+          <Off className="self-start" aria-label={`Pôr no grupo ${team.name}`}>
+            Pôr no grupo
+          </Off>
+        )}
       </section>
     </Row>
   )
@@ -227,7 +246,8 @@ function Group(props: { companyId: CompanyId; team: TeamView; mayManage: boolean
 
 /**
  * Configurações, **Grupos**: every member reads the company's groups and who is in them; who the
- * Hub says manages them creates, renames, deletes, and puts and takes people.
+ * Hub says manages them creates, renames, deletes, and puts and takes people. The others see
+ * those actions off, with who can (web W34, design V29).
  */
 export function Teams() {
   const { companyId } = route.useParams()
@@ -237,6 +257,7 @@ export function Teams() {
   const mayManage = may.manageTeams
   return (
     <div className="flex max-w-column flex-col items-start gap-lg">
+      {!mayManage && <p className="text-text-2">{TEAMS_TEXT.onlyManager}</p>}
       {teams.length === 0 ? (
         <Empty>{mayManage ? TEAMS_TEXT.empty : TEAMS_TEXT.emptyForReader}</Empty>
       ) : (
@@ -248,7 +269,7 @@ export function Teams() {
           </List>
         </div>
       )}
-      {mayManage && (
+      {mayManage ? (
         <NameDialog
           trigger={{ label: 'Criar grupo', name: 'Criar grupo', primary: true }}
           title="Criar grupo"
@@ -256,6 +277,10 @@ export function Teams() {
           send={(name) => create.mutateAsync({ companyId, name })}
           confirm={{ idle: 'Criar grupo', pending: 'Criando…' }}
         />
+      ) : (
+        <Off variant="primary" size="default">
+          Criar grupo
+        </Off>
       )}
     </div>
   )
