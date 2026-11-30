@@ -51,11 +51,8 @@ for (const width of [1280, 390]) {
     await page.keyboard.press('Escape')
     await dialog.waitFor({ state: 'hidden' })
     assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Ampliar')
-    assert.equal(
-      await page.locator('.diagram-dialog [id]').count(),
-      0,
-      'the closed copy keeps its ids',
-    )
+    // The dialog is hidden before its `close` event, which removes the copy, runs.
+    await page.locator('.diagram-dialog [id]').first().waitFor({ state: 'detached' })
     await page.close()
   })
 }
