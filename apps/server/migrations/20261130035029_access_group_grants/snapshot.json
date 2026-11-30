@@ -9530,6 +9530,19 @@
       "table": "team_member"
     },
     {
+      "nameExplicit": false,
+      "columns": ["user_id"],
+      "schemaTo": "auth",
+      "tableTo": "user",
+      "columnsTo": ["id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "RESTRICT",
+      "name": "team_member_user_id_user_id_fkey",
+      "entityType": "fks",
+      "schema": "auth",
+      "table": "team_member"
+    },
+    {
       "nameExplicit": true,
       "columns": ["company_id"],
       "schemaTo": "auth",

@@ -146,6 +146,7 @@ test('catálogo: os únicos, as chaves estrangeiras RESTRICT das novas tabelas e
       'session.user_id CASCADE',
       'team.company_id CASCADE',
       'team_member.team_id CASCADE',
+      'team_member.user_id RESTRICT',
     ],
   )
   const dates = await asOwner(
