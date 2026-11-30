@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { changeRoleOf, codeOf } from '../identity/test-library.ts'
 import { answering } from './test-reassign.ts'
+import { plantLakeTable } from './test-versions.ts'
 
 test('passar o app: recusa quem não publica ou não alcança; aceito, grava a linha e o app volta a ler', async (t) => {
   const on = await answering(t)
@@ -75,4 +76,20 @@ test('rebaixado: quem publicou perde o papel que publica, o app para e o Projeto
   assert.equal((await on.pass(ana, ana.id)).statusCode, 204)
   assert.deepEqual(await on.view(carla), { unanswered: false, mayReassign: false })
   assert.equal(await on.carlaReads(), 'OK')
+})
+
+test('passar o app: quem tem a ligação mas não a tabela do lago que o app lê é recusado', async (t) => {
+  const on = await answering(t)
+  const { ana, bruno, dora } = on
+  await on.grants.set(ana, { kind: 'PERSON', personId: dora.id }, on.connectionId, {
+    kind: 'READ',
+  })
+  await plantLakeTable(on, 'sankhya_tgfcab', ['nunota'])
+  await on.hub.test.asOwner(
+    `update apps.app_version set manifest = manifest || jsonb_build_object('data', $1::jsonb)`,
+    [JSON.stringify([{ alias: 'notas', table: 'sankhya_tgfcab', columns: ['nunota'] }])],
+  )
+  const answer = await on.pass(bruno, dora.id)
+  assert.deepEqual([answer.statusCode, codeOf(answer)], [409, 'APP_PUBLISHER_NOT_REACHED'])
+  assert.deepEqual(await on.lines('APP_REASSIGNED'), [])
 })
