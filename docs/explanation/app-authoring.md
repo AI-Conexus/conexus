@@ -5,6 +5,29 @@ with. The package's only door is its `"."` export, which gives the folders an ag
 (`packages/app-authoring/src/index.ts`). The SDK the app's code imports is another package
 ([the app package](app-package.md)).
 
+## The skills
+
+`packages/app-authoring/skills/`, `skillsDir` in the door, holds three Agent Skills:
+
+- `conexus-app-plan` plans a new app or a change and gets it approved before any code.
+- `conexus-app-build` builds in small steps, each proved by `npm run check` and by using the app in a
+  browser (`references/browser.md` covers `agent-browser`), then publishes when the host can.
+- `conexus-app-screens` is how screens look and are built, with complete example files in
+  `references/`.
+
+They name actions, such as "ask the person" or "publish", never one host's tools: the Builder names
+its own in its instructions, and Claude Code uses its own. An app saves nothing today, so the skills
+say to keep sample data in a typed module the screens read through TanStack Query. There is no skill
+for the app's server until the Builder publishes a Worker.
+
+A test type-checks every `.ts` and `.tsx` reference against a copy of the starter, each at the path
+its first line names, builds the example system, and checks each skill with Mastra's
+`validateSkillContent` (`packages/app-authoring/src/skills.test.ts`), so an example that drifts from
+the starter fails CI.
+
+The folder is also a Claude Code plugin (`.claude-plugin/plugin.json`); how to use it is in
+[the how-to](../how-to/app-authoring-in-claude-code.md).
+
 ## The starter
 
 `packages/app-authoring/starter/`, `starterDir` in the door, is a plain Vite project: React 19,

@@ -19,7 +19,7 @@ change.
 
 | Piece | Used in | Read first | Skill | Reference | Decides | Trap |
 | --- | --- | --- | --- | --- | --- | --- |
-| `@mastra/core` | `apps/server/src/harness`, `apps/server/src/mastra`, `packages/agents` | `node_modules/@mastra/core/dist/docs/`; skill; `mastra.ai/llms.txt` | `mastra` | Mastra 1.86 (`mastra-1.86`, shelf pending) `mastracode/factory-ui/src/ui/domains/chat/services/transcript.ts:153` (`transcriptReducer`); OS `apps/hub/src/builder/conversation.ts` | 0027, 0050, C75, W7 | The pin is core 1.86.0, and the `mastra-1.86` shelf is pending: its `file:line` citations here were read at 1.83 |
+| `@mastra/core` | `apps/server/src/harness`, `apps/server/src/mastra`, `packages/agents`, `packages/app-authoring` | `node_modules/@mastra/core/dist/docs/`; skill; `mastra.ai/llms.txt` | `mastra` | Mastra 1.86 (`mastra-1.86`, shelf pending) `mastracode/factory-ui/src/ui/domains/chat/services/transcript.ts:153` (`transcriptReducer`); OS `apps/hub/src/builder/conversation.ts` | 0027, 0050, C75, W7 | The pin is core 1.86.0, and the `mastra-1.86` shelf is pending: its `file:line` citations here were read at 1.83 |
 | `@mastra/memory` | `apps/server/src/harness`, `apps/server/src/mastra`, `packages/agents` | `node_modules/@mastra/memory/dist/docs/`; skill | `mastra` | OS `apps/hub/src/builder/conversation.ts` | 0010, 0011 | — |
 | `@aws-sdk/client-s3` | `apps/server/src/platform` | `node_modules/@aws-sdk/client-s3/README.md`; `developers.cloudflare.com/r2/examples/aws/aws-sdk-js-v3/` | none | — | 0051 | R2 takes `region: 'auto'` and the account's endpoint; each call needs its own `abortSignal` |
 | `@aws-sdk/client-cloudformation` | `apps/server/src/platform/aws.ts` | `node_modules/@aws-sdk/client-cloudformation/README.md`; `node_modules/@smithy/node-http-handler/dist-types/` | `aws-sdk-js-v3-usage` | ParallelCluster 3.16.3 `pcluster/aws/cfn.py:65-76` (create and delete by the stack's identity) | 0073, F | A deleted stack reads only by its id, `DELETE_COMPLETE`, and by its name the Hub's tag condition refuses it; the SDK retries throttling and 5xx three times and has no deadline of its own |
@@ -96,10 +96,10 @@ change.
 | `shiki` | `apps/web/src/hub/apps/source` | `shiki.style/guide/regex-engines`; `shiki.style/guide/best-performance` | none | — (the cited line is gone in 1.82; `highlight.ts` there does not use shiki) | V3, C73, W11 | The JavaScript engine, never the wasm default (the page keeps `script-src 'self'`); `codeToTokens` mapped to classes, never `codeToHtml`; a grammar by `import()`, never precompiled |
 | `react-hook-form` | `apps/web/src` | `react-hook-form.com/docs` | none | — | W23 | — |
 | `@hookform/resolvers` | `apps/web/src/ui`, `packages/app-authoring/starter` | README | none | — | W23 | — |
-| `@tanstack/react-table` | `packages/app-authoring/starter` | `node_modules/@tanstack/react-table/skills/` | `getting-started`, `table-state`, `migrate-v8-to-v9` (in the package) | — | — | v9: `useTable` and `tableFeatures`; the v8 `useReactTable` and `getCoreRowModel` that models know fail the check |
-| `date-fns` | `packages/app-authoring/starter` | `node_modules/date-fns/docs/` | none | — | — | — |
+| `@tanstack/react-table` | `packages/app-authoring/starter`, `packages/app-authoring/skills` | `node_modules/@tanstack/react-table/skills/` | `getting-started`, `table-state`, `migrate-v8-to-v9` (in the package) | — | — | v9: `useTable` and `tableFeatures`; the v8 `useReactTable` and `getCoreRowModel` that models know fail the check |
+| `date-fns` | `packages/app-authoring/starter`, `packages/app-authoring/skills` | `node_modules/date-fns/docs/` | none | — | — | — |
 | `react-day-picker` | `packages/app-authoring/starter` | README | none | — | — | — |
-| `recharts` | `packages/app-authoring/starter` | README | none | — | — | shadcn's `ChartStyle` writes a `<style>` element, which the app's policy blocks |
+| `recharts` | `packages/app-authoring/starter`, `packages/app-authoring/skills` | README | none | — | — | shadcn's `ChartStyle` writes a `<style>` element, which the app's policy blocks |
 | `react-resizable-panels` | `apps/web/src/ui` | README | none | OS `apps/web` | — | — |
 | `@brazilian-utils/brazilian-utils` | `packages/hub-api`, `apps/web/src/hub` | README | none | — | — | — |
 | `tldts` | `packages/hub-api` | README | none | — | C75 | `parse` without `allowPrivateDomains: true` takes `github.io` for a domain a star may open |
