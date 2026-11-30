@@ -1,9 +1,11 @@
-import { ConnectionId } from '@conexus/hub-api'
+import { ConnectionId, OperationId } from '@conexus/hub-api'
+import { and, eq } from 'drizzle-orm'
 import type { AccessSources } from '../access/public.ts'
 import { offeredIn } from './builder-port.ts'
-import { systemOf } from './catalog-subjects.ts'
+import { operationsOf, systemOf } from './catalog-subjects.ts'
 import type { Deps } from './rows.ts'
 import { connectorIn } from './rows.ts'
+import { connection } from './tables.ts'
 
 /** The connections a place offers. */
 export function accessSystems(deps: Pick<Deps, 'catalog' | 'log'>): AccessSources['systems'] {
@@ -21,5 +23,36 @@ export function accessSystems(deps: Pick<Deps, 'catalog' | 'log'>): AccessSource
       }
       return [systemOf(connector, { id: ConnectionId.parse(row.id), name: row.name })]
     })
+  }
+}
+
+/** What one of the kit's operations does: a read, a write, or nothing the kit declares (`undefined`). */
+export function accessEffect(deps: Pick<Deps, 'catalog'>): AccessSources['effectOf'] {
+  return (connectorId, operationId) => {
+    const connector = connectorIn(deps, connectorId)
+    if (connector === undefined) return undefined
+    const read = operationsOf(connector).some(
+      (operation) => operation.id === operationId && operation.class === 'read',
+    )
+    if (read) return 'READ'
+    return (connector.writes ?? []).some((operation) => operation.id === operationId)
+      ? 'WRITE'
+      : undefined
+  }
+}
+
+/** The kit's operations of one of the company's connections, linked or not; none for another company's. */
+export function accessOperations(deps: Pick<Deps, 'catalog'>): AccessSources['operationsOf'] {
+  return async (tx, { companyId, connectionId }) => {
+    const [row] = await tx
+      .select({ connector: connection.connectorId })
+      .from(connection)
+      .where(and(eq(connection.companyId, companyId), eq(connection.id, connectionId)))
+    if (row === undefined) return undefined
+    const connector = connectorIn(deps, row.connector)
+    if (connector === undefined) return []
+    return [...operationsOf(connector), ...(connector.writes ?? [])].map((operation) =>
+      OperationId.parse(operation.id),
+    )
   }
 }

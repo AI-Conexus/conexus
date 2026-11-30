@@ -46,6 +46,7 @@ async function hubOn(t: Parameters<typeof createTestDatabase>[0]) {
     network,
     treatment,
     audit,
+    dataGrants,
   } = subjectsOf({
     mastraPool: test.mastraPool,
     database: test.database,
@@ -73,6 +74,7 @@ async function hubOn(t: Parameters<typeof createTestDatabase>[0]) {
     network,
     treatment,
     audit,
+    dataGrants,
   })
   t.after(() => app.close())
   return { app, status, test }
@@ -157,6 +159,7 @@ async function hubWithoutDatabase(t: Parameters<typeof unreachableDatabase>[0]) 
     network,
     treatment,
     audit,
+    dataGrants,
   } = subjectsOf({
     mastraPool: testMastraPool(t, config),
     database,
@@ -184,6 +187,7 @@ async function hubWithoutDatabase(t: Parameters<typeof unreachableDatabase>[0]) 
     network,
     treatment,
     audit,
+    dataGrants,
   })
   t.after(() => app.close())
   return app

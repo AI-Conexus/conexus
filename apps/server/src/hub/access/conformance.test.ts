@@ -8,6 +8,7 @@ import { rolesWorld } from '../data/test-company.ts'
 import { changeRoleOf } from '../identity/test-library.ts'
 import type { Consumer, ConsumerContext } from './public.ts'
 import { operationLeaf, principalFor } from './public.ts'
+import { grantsOf } from './test-grants.ts'
 
 type Scenario = Readonly<{
   /** The context Bruno converses in, for the consumer, as the conversation tells the door. */
@@ -215,4 +216,25 @@ test('a escolha estreita os sistemas: CHOSEN lista as escolhidas que a pessoa al
   )
   assert.deepEqual(chosen.list('system'), any.list('system'))
   assert.deepEqual(none.list('system'), [])
+})
+
+test('um acesso, todos os consumidores: o mesmo desenvolvedor vê o mesmo no Assistente, no Builder e no Construtor, e sem ele nada', async (t) => {
+  const w = await rolesWorld(t)
+  const { hub, ana, companyId, connectionId } = w.on
+  assert.equal((await changeRoleOf(hub, ana, companyId, w.brunoId, 'developer')).statusCode, 200)
+  const consumers = ['assistant', 'builder', 'construtor'] as const
+  async function seen() {
+    return Promise.all(
+      consumers.map(async (consumer) =>
+        names((await viewFor(w, await SCENARIOS[consumer].context(w))).list('system')),
+      ),
+    )
+  }
+  assert.deepEqual(await seen(), [[], [], []], 'without a grant, nothing')
+  const grants = grantsOf(hub, companyId)
+  const bruno = { kind: 'PERSON', personId: w.brunoId }
+  await grants.set(ana, bruno, connectionId, { kind: 'TOOLS', operations: ['pedidos'] })
+  assert.deepEqual(await seen(), [['pedidos'], ['pedidos'], ['pedidos']])
+  await grants.set(ana, bruno, connectionId, { kind: 'NONE' })
+  assert.deepEqual(await seen(), [[], [], []], 'taken, nothing again')
 })

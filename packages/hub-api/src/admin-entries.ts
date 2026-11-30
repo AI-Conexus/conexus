@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { AppVersionId } from './apps.ts'
 import { CompanyId, InvitationId, Next, Page } from './companies.ts'
 import { ConnectionId, ConnectorId } from './connectors.ts'
+import { ConnectionAccess, GrantTo, LakeAccess } from './data-grants.ts'
 import { PersonId } from './identity.ts'
 import { ProjectId } from './library-ids.ts'
 import { defineOperation } from './operation.ts'
@@ -81,6 +82,19 @@ export const AdminEntry = z.discriminatedUnion('kind', [
   of('TEAM_REMOVED', { teamId: TeamId }),
   of('TEAM_MEMBER_ADDED', { ...subject, teamId: TeamId }),
   of('TEAM_MEMBER_REMOVED', { ...subject, teamId: TeamId }),
+  of('DATA_GRANT_SET', {
+    subjectPersonId: PersonId.optional(),
+    to: GrantTo,
+    on: z.discriminatedUnion('kind', [
+      z.object({
+        kind: z.literal('CONNECTION'),
+        connectionId: ConnectionId,
+        access: ConnectionAccess,
+        previous: ConnectionAccess,
+      }),
+      z.object({ kind: z.literal('LAKE'), access: LakeAccess, previous: LakeAccess }),
+    ]),
+  }),
 ])
 export type AdminEntry = z.infer<typeof AdminEntry>
 

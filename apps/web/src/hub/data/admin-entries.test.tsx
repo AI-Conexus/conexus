@@ -50,6 +50,39 @@ const lines = [
   line({
     entry: { kind: 'PROJECT_CONNECTION_GRANTED', projectId: PEDIDOS.id, connectionId: MATRIZ },
   }),
+  line({
+    subject: bruno,
+    entry: {
+      kind: 'DATA_GRANT_SET',
+      subjectPersonId: bruno.personId,
+      to: { kind: 'PERSON', personId: bruno.personId },
+      on: {
+        kind: 'CONNECTION',
+        connectionId: MATRIZ,
+        access: { kind: 'READ' },
+        previous: { kind: 'NONE' },
+      },
+    },
+  }),
+  line({
+    entry: {
+      kind: 'DATA_GRANT_SET',
+      to: { kind: 'COMPANY' },
+      on: {
+        kind: 'LAKE',
+        access: {
+          current: { kind: 'LAYER' },
+          tratado: { kind: 'NONE' },
+          negocio: { kind: 'NONE' },
+        },
+        previous: {
+          current: { kind: 'NONE' },
+          tratado: { kind: 'NONE' },
+          negocio: { kind: 'NONE' },
+        },
+      },
+    },
+  }),
   line({ actor: { ...gone, kind: 'SELF' } }),
 ]
 
@@ -69,6 +102,8 @@ test('o Dono abre Administração pela aba e lê cada ato numa frase, com quem f
     ['Bruno Reis', 'Tirou uma pessoa que saiu da empresa'],
     ['Conexus', 'Mudou o papel de Bruno Reis para Administrador'],
     ['Bruno Reis', `Liberou a conexão Matriz para ${PEDIDOS.name}`],
+    ['Bruno Reis', 'Mudou o que Bruno Reis usa da conexão Matriz: lê'],
+    ['Bruno Reis', 'Mudou os dados que a empresa toda lê'],
     ['Pessoa que saiu', 'Registro de formato antigo.'],
   ])
   expect(router.state.location.search).toEqual({ tab: 'admin' })

@@ -1,56 +1,69 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { CompanyId, ConnectionId, ConnectorId, OperationId, PersonId, Role } from '@conexus/hub-api'
-import type { Speaker, Target } from './public.ts'
-import { mayUse, mayUseEach, personOf, withinVersion } from './public.ts'
+import { CompanyId, ConnectionId, ConnectorId, OperationId } from '@conexus/hub-api'
+import { grantsOf, OTHER_READ, READ, usesOn, WRITE } from '../access/test-grants.ts'
+import { appCalls } from '../connectors/test-app-calls.ts'
+import type { Speaker } from './public.ts'
+import { memberOn } from './test-library.ts'
 
-const COMPANY = CompanyId.parse('a'.repeat(32))
-const PERSON = PersonId.parse('person-ana')
-const CONNECTION = ConnectionId.parse('0b6f6c1e-9d3a-4f5e-8a55-0f2a1c9d7e11')
-
-function target(operation: string): Target {
-  return {
-    connectionId: CONNECTION,
-    connectorId: ConnectorId.parse('sankhya'),
-    operationId: OperationId.parse(operation),
-  }
+async function companyOn(t: Parameters<typeof appCalls>[0]) {
+  const on = await appCalls(t)
+  const connectionId = await on.connect('Matriz')
+  const dora = await memberOn(
+    on.hub,
+    on.companyId,
+    { name: 'Dora Reis', email: 'dora@example.test' },
+    'developer',
+  )
+  return { ...on, connectionId, dora }
 }
 
-const DECLARED = [{ connectionId: CONNECTION, operation: OperationId.parse('pedidos') }]
-const ASKED = [target('pedidos'), target('clientes')]
-
-test('conector: a pessoa usa só como dono ou administrador; desenvolvedor e membro são recusados', async () => {
-  const answers = await Promise.all(
-    Role.options.map(async (role) => [
-      role,
-      await mayUseEach(COMPANY, personOf(PERSON, role), ASKED),
-    ]),
-  )
-  assert.deepEqual(Object.fromEntries(answers), {
-    owner: [true, true],
-    admin: [true, true],
-    developer: [false, false],
-    member: [false, false],
-  })
+test('nasce fechado: sem acesso, só dono e administrador usam a ligação', async (t) => {
+  const on = await companyOn(t)
+  const at = { companyId: on.companyId, connectionId: on.connectionId }
+  const all = { [READ]: true, [OTHER_READ]: true, [WRITE]: true }
+  const none = { [READ]: false, [OTHER_READ]: false, [WRITE]: false }
+  assert.deepEqual(await usesOn(on.hub, { ...at, person: on.ana, role: 'owner' }), all)
+  assert.deepEqual(await usesOn(on.hub, { ...at, person: on.bruno, role: 'admin' }), all)
+  assert.deepEqual(await usesOn(on.hub, { ...at, person: on.dora, role: 'developer' }), none)
+  assert.deepEqual(await usesOn(on.hub, { ...at, person: on.carla, role: 'member' }), none)
 })
 
-test('conector: o agente usa o que declara, e só quando quem roda é dono ou administrador', async () => {
-  const answers = await Promise.all(
-    Role.options.map(async (role) => [
-      role,
-      await mayUseEach(COMPANY, withinVersion(personOf(PERSON, role), DECLARED), ASKED),
-    ]),
+test('o agente usa o que declara e o que quem roda alcança', async (t) => {
+  const on = await companyOn(t)
+  const at = { companyId: on.companyId, connectionId: on.connectionId }
+  await grantsOf(on.hub, on.companyId).set(
+    on.ana,
+    { kind: 'PERSON', personId: on.carla.id },
+    on.connectionId,
+    { kind: 'READ' },
   )
-  assert.deepEqual(Object.fromEntries(answers), {
-    owner: [true, false],
-    admin: [true, false],
-    developer: [false, false],
-    member: [false, false],
-  })
+  const declared = [READ, WRITE]
+  assert.deepEqual(
+    await usesOn(on.hub, { ...at, person: on.ana, role: 'owner' }, undefined, declared),
+    { [READ]: true, [OTHER_READ]: false, [WRITE]: true },
+  )
+  assert.deepEqual(
+    await usesOn(on.hub, { ...at, person: on.carla, role: 'member' }, undefined, declared),
+    { [READ]: true, [OTHER_READ]: false, [WRITE]: false },
+  )
 })
 
-test('conector: a versão publicada usa o que declara, sem papel de ninguém', async () => {
-  const version: Speaker = { kind: 'VERSION', declared: DECLARED }
-  assert.equal(await mayUse(COMPANY, version, target('pedidos')), true)
-  assert.equal(await mayUse(COMPANY, version, target('clientes')), false)
+test('a versão publicada usa o que declara, sem papel de ninguém', async (t) => {
+  const on = await companyOn(t)
+  const connectionId = ConnectionId.parse(on.connectionId)
+  const version: Speaker = {
+    kind: 'VERSION',
+    declared: [{ connectionId, operation: OperationId.parse(READ) }],
+  }
+  function target(operation: string) {
+    return {
+      connectionId,
+      connectorId: ConnectorId.parse('sankhya'),
+      operationId: OperationId.parse(operation),
+    }
+  }
+  const company = CompanyId.parse(on.companyId)
+  assert.equal(await on.hub.identity.mayUse(company, version, target(READ)), true)
+  assert.equal(await on.hub.identity.mayUse(company, version, target(OTHER_READ)), false)
 })

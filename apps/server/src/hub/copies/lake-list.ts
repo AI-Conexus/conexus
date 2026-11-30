@@ -1,9 +1,16 @@
-import type { CompanyId, LakeRun, LakeTableId, PersonId } from '@conexus/hub-api'
-import { ConnectionId, LakeTableSummary, listLakeTableRuns, listLakeTables } from '@conexus/hub-api'
+import type { CompanyId, LakeRun, PersonId } from '@conexus/hub-api'
+import {
+  ConnectionId,
+  LakeTableId,
+  LakeTableSummary,
+  listLakeTableRuns,
+  listLakeTables,
+} from '@conexus/hub-api'
 import { and, desc, eq, getTableColumns, gte, inArray, isNull, or } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
 import { Failure } from '../../platform/failure.ts'
 import { answer, serve } from '../../platform/http.ts'
+import { readsTable } from '../identity/public.ts'
 import type { LakeCopyDeps } from './lake-copy.ts'
 import { RUN_COLUMNS, runViewOf } from './lake-run-view.ts'
 import { lakeCopy, lakeRun, lakeTable, lakeTableRun } from './tables.ts'
@@ -17,8 +24,8 @@ function whoOf(viewer: Viewer) {
 }
 
 function storedOf(deps: Deps, viewer: Viewer) {
-  return deps.identity.readAs(whoOf(viewer), 'readConnections', async (tx) => {
-    const marked = await tx
+  return deps.identity.readAs(whoOf(viewer), 'readConnections', async (tx, proof) => {
+    const copied = await tx
       .select({
         id: lakeTable.id,
         connectionId: lakeTable.connectionId,
@@ -37,6 +44,12 @@ function storedOf(deps: Deps, viewer: Viewer) {
           eq(lakeCopy.connectionId, lakeTable.connectionId),
         ),
       )
+    const read = await deps.identity.mayReadTables(
+      tx,
+      proof,
+      copied.map((row) => LakeTableId.parse(row.id)),
+    )
+    const marked = copied.filter((row) => readsTable(read, LakeTableId.parse(row.id)))
     const all = await tx.select(RUN_COLUMNS).from(lakeRun).orderBy(desc(lakeRun.startedAt))
     const runs = [...new Map(all.reverse().map((run) => [run.connectionId, run])).values()]
     const carried =
@@ -87,7 +100,7 @@ function summaryOf(stored: Stored, row: Stored['marked'][number], found: Found, 
  * creation bounds how far back such rounds count.
  */
 function runsOf(deps: Deps, viewer: Viewer, tableId: LakeTableId) {
-  return deps.identity.readAs(whoOf(viewer), 'readConnections', async (tx) => {
+  return deps.identity.readAs(whoOf(viewer), 'readConnections', async (tx, proof) => {
     const [table] = await tx
       .select({
         connectionId: lakeTable.connectionId,
@@ -103,7 +116,10 @@ function runsOf(deps: Deps, viewer: Viewer, tableId: LakeTableId) {
         ),
       )
       .where(eq(lakeTable.id, tableId))
-    if (table === undefined) throw new Failure('NOT_FOUND', { details: { reason: 'TABLE' } })
+    const read = await deps.identity.mayReadTables(tx, proof, [tableId])
+    // A table the person does not read is the same not-found as one that does not exist (S10).
+    if (table === undefined || !readsTable(read, tableId))
+      throw new Failure('NOT_FOUND', { details: { reason: 'TABLE' } })
     const carried = await tx
       .select({ run: RUN_COLUMNS, ...getTableColumns(lakeTableRun) })
       .from(lakeTableRun)
@@ -152,8 +168,8 @@ function byConnectionThenName(a: LakeTableSummary, b: LakeTableSummary): number 
 }
 
 /**
- * The company's lake tables, for the page Dados: the copies of the connections the
- * viewer reads (every member reads them, as `readConnections` says), and the rounds of one table.
+ * The company's lake tables, for the page Dados: the copies the viewer reads (an owner and an
+ * administrator every one, anyone else those granted to them), and the rounds of one table.
  */
 export function createLakeList(deps: Deps) {
   async function tables(viewer: Viewer): Promise<LakeTableSummary[]> {

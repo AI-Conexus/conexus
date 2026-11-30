@@ -46,16 +46,27 @@ export function ungrantedBy(identity: Pick<IdentityPorts, 'mayUseEach'>): Ungran
       .select({ id: projectConnection.connectionId, connector: projectConnection.connectorId })
       .from(projectConnection)
       .where(eq(projectConnection.projectId, ids.projectId))
+    // Each declared operation runs on every connection of its connector the Projeto releases, so who
+    // publishes must reach it on each of them, not on one.
+    const asked = targets.flatMap((each) =>
+      homes
+        .filter((row) => row.connector === each.connector)
+        .map((row) => ({
+          each,
+          target: {
+            connectionId: ConnectionId.parse(row.id),
+            connectorId: ConnectorId.parse(each.connector),
+            operationId: OperationId.parse(each.operation),
+          },
+        })),
+    )
     const answers = await identity.mayUseEach(
       ids.companyId,
       speaker,
-      targets.map((each) => ({
-        connectionId: ConnectionId.parse(homes.find((row) => row.connector === each.connector)?.id),
-        connectorId: ConnectorId.parse(each.connector),
-        operationId: OperationId.parse(each.operation),
-      })),
+      asked.map(({ target }) => target),
+      tx,
     )
-    const refused = targets.filter((_, index) => !answers[index])
+    const refused = asked.filter((_, index) => !answers[index]).map(({ each }) => each)
     return refused.slice(0, 1).map(refusedByRole)
   }
 }

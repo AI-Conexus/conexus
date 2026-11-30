@@ -79,6 +79,10 @@ export const ACTIONS = {
   // and removes one (step 19, D).
   readConnections: { by: 'MEMBER', statement: undefined, locks: false },
   manageConnections: { by: 'MEMBER', statement: MANAGE_CONNECTIONS, locks: true },
+  // Who uses which connection, tool and table is an owner's or an administrator's, as the
+  // connections are (card of step C, U3): a read holds no row, a change holds the role.
+  readDataGrants: { by: 'MEMBER', statement: MANAGE_CONNECTIONS, locks: false },
+  manageDataGrants: { by: 'MEMBER', statement: MANAGE_CONNECTIONS, locks: true },
   // Every member asks the Assistant (step 24.3.4, "5"). Reading holds no row.
   askAssistant: { by: 'MEMBER', statement: ASK_ASSISTANT, locks: false },
   // The company's memory and instructions are an owner's or an administrator's, as every write that

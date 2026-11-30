@@ -83,7 +83,7 @@ export async function checkData(
   const answers =
     speaker === undefined
       ? []
-      : await deps.identity.mayUseEach(input.companyId, speaker, read.targets)
+      : await deps.identity.mayUseEach(input.companyId, speaker, read.targets, tx)
   const unread = datasets.find((_, at) => answers[at] !== true)
   return unread === undefined ? merged : refused('NOT_IN_ROLE', unread.table)
 }

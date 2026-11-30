@@ -6,7 +6,7 @@ import { runFirstPerson, runMigrate } from './commands.ts'
 import { conversationsOf } from './conversations-of.ts'
 import { createModelAccounts, signInFlows } from './harness/model-accounts/public.ts'
 import { createNetwork } from './harness/network/public.ts'
-import { createAccess } from './hub/access/public.ts'
+import { createAccess, createDataGrants } from './hub/access/public.ts'
 import type { Apps, CloseRequests, Ungranted } from './hub/apps/public.ts'
 import { appAccessOf, createAppRemoval, createApps, versionNumbersOf } from './hub/apps/public.ts'
 import { createAudit } from './hub/audit/public.ts'
@@ -95,7 +95,7 @@ function hubRoutes(app: FastifyInstance, deps: Parameters<typeof createHub>[1]):
   })
   for (const part of [
     ...[deps.operations, deps.projects, deps.apps, deps.modelAccounts, deps.notifications],
-    ...[deps.connectors, deps.audit],
+    ...[deps.connectors, deps.audit, deps.dataGrants],
     ...[deps.requests, deps.dataReads, deps.lakes, deps.lakeCopies, deps.network, deps.treatment],
   ]) {
     part.routes(app)
@@ -149,6 +149,14 @@ function studioLabelOf(config: Config, database: Database): BuilderDeps['testApp
     config.studio === undefined
       ? undefined
       : hostLabelOfProject(database, { companyId: CompanyId.parse(config.studio.company), appId })
+}
+
+/** The door of company data and the grants, whose reach identity reads at each call. */
+function accessOf(deps: SubjectDeps, sources: ReturnType<typeof createConnectors>['access']) {
+  const of = { database: deps.database, identity: deps.identity.ports, sources }
+  const dataGrants = createDataGrants(of)
+  deps.identity.grantsReadBy(dataGrants.reachOf)
+  return { access: createAccess(of), dataGrants }
 }
 
 /**
@@ -223,7 +231,7 @@ export function subjectsOf(deps: SubjectDeps) {
     ...{ database, identity, log, source: connectors.copies, tasks: deps.copyTasks },
     ...{ treatable: config.aws.treatable, watch: () => lakeRuns.watch },
   })
-  const access = createAccess({ database, identity, sources: connectors.access })
+  const { access, dataGrants } = accessOf(deps, connectors.access)
   const { data, dataReads } = dataOf({
     ...{ database, identity, log, access, projects: projects.ports },
     connectors: () => connectors,
@@ -231,7 +239,7 @@ export function subjectsOf(deps: SubjectDeps) {
   const audit = createAudit({ database, identity })
   return {
     ...{ projects, operations, lakes, apps, modelAccounts, requests, access, dataReads },
-    ...{ conversations, notifications, connectors, data, audit },
+    ...{ conversations, notifications, connectors, data, audit, dataGrants },
     ...{ ownedConversations: owned, releaseConversations },
     ...{ lakeRuns, lakeClock, lakeCopies, network, treatment },
   }

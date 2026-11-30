@@ -22,7 +22,8 @@ import { registerCompanyRoutes } from './company-routes.ts'
 import { createFirstPerson } from './first-person.ts'
 import { mailInvitation } from './invitation-mail.ts'
 import { lateBinding } from './late-binding.ts'
-import { mayUse, mayUseEach } from './may-use.ts'
+import type { ReachOf } from './may-use.ts'
+import { mayUseOn } from './may-use.ts'
 import { lockCompany, memberDoors } from './member-doors.ts'
 import type { PersonConversationRelease } from './member-hooks.ts'
 import { memberProfileOf } from './member-profile.ts'
@@ -55,8 +56,15 @@ import { teamIdsOf } from './teams.ts'
 export { createAuth, invitationExpiry } from './auth.ts'
 export { deliveredOrRefused } from './invitation-mail.ts'
 export { INVITATION_PACE } from './invitations.ts'
-export type { Declared, PersonSpeaker, Speaker, Target } from './may-use.ts'
-export { mayUse, mayUseEach, personOf, roleOfSpeaker, speakerOf, withinVersion } from './may-use.ts'
+export type {
+  Declared,
+  GrantedReach,
+  PersonSpeaker,
+  ReachOf,
+  Speaker,
+  Target,
+} from './may-use.ts'
+export { personOf, readsTable, roleOfSpeaker, speakerOf, withinVersion } from './may-use.ts'
 export type { PersonConversationRelease } from './member-hooks.ts'
 export { passwordLinkText } from './messages.ts'
 export { policy } from './policies.ts'
@@ -110,6 +118,7 @@ export function createIdentity(deps: {
   })
   const libraryCommand = libraryCommandOn(auth, deps.database)
   const readSession = createSessionReader({ auth })
+  const uses = mayUseOn({ database, reachOf: late.reachOf })
   return Object.freeze({
     auth,
     readSession,
@@ -120,8 +129,8 @@ export function createIdentity(deps: {
       lockCompany,
       // A member's work on their company, admitted in the transaction that does it (S8).
       ...memberDoors(database),
-      mayUse,
-      mayUseEach,
+      // Who uses which operation and table: the role, then the company's grants of data (step C, U3).
+      ...uses,
       // Who a request to publish tells, the members who decide it, and its asker held while it
       // is decided (step 24.3.4).
       membersAllowed,
@@ -155,6 +164,8 @@ export function createIdentity(deps: {
       companyOf: companyById,
       holdSession,
     }),
+    // Access reads the company's grants of data, and is made after identity (code C4).
+    grantsReadBy: (reachOf: ReachOf) => late.handReach(reachOf),
     // The Builder's release and the Projetos' apps come with the routes: identity exists before
     // either (code C4).
     routes: (

@@ -1,0 +1,274 @@
+import type {
+  CompanyId,
+  ConnectionAccess,
+  ConnectionId,
+  GrantTo,
+  LakeAccess,
+  LakeTableId,
+  OperationId,
+  TreatmentModelId,
+} from '@conexus/hub-api'
+import { useMutation } from '@tanstack/react-query'
+import { useState } from 'react'
+import { sentenceOf } from '../../platform/hub.ts'
+import { Alert } from '../../ui/alert.tsx'
+import { Button } from '../../ui/button.tsx'
+import { Checkbox } from '../../ui/checkbox.tsx'
+import { SectionTitle } from '../../ui/list.tsx'
+import { useNotice } from '../../ui/notice.tsx'
+import { ChoiceSelect } from '../../ui/select.tsx'
+import { sendConnectionAccess, sendLakeAccess } from './queries.ts'
+import { ACCESS_TEXT } from './text.ts'
+
+export type Target = Readonly<{ key: string; to: GrantTo; label: string }>
+type Tool = Readonly<{ id: OperationId; label: string }>
+type Subject = Readonly<{ id: string; label: string; tools: readonly Tool[] }>
+export type System = Readonly<{ id: ConnectionId; name: string; subjects: readonly Subject[] }>
+type Choice<Id> = Readonly<{ id: Id; label: string }>
+export type Lake = Readonly<{
+  current: readonly Choice<LakeTableId>[]
+  tratado: readonly Choice<LakeTableId>[]
+  negocio: readonly Choice<TreatmentModelId>[]
+}>
+export type LayerKind = 'NONE' | 'LAYER' | 'SOME'
+
+const CONNECTION_CHOICES = [
+  { value: 'NONE', label: 'Nada' },
+  { value: 'READ', label: 'Lê' },
+  { value: 'WRITE', label: 'Lê e escreve' },
+  { value: 'TOOLS', label: 'Escolher ferramentas' },
+]
+const LAYER_CHOICES = [
+  { value: 'NONE', label: 'Nada' },
+  { value: 'LAYER', label: 'A camada inteira' },
+  { value: 'SOME', label: 'Escolher tabelas' },
+]
+export const LAYER_LABEL = { current: 'Cópia', tratado: 'Tratado', negocio: 'Negócio' } as const
+
+function toggled<T>(list: readonly T[], item: T, on: boolean): T[] {
+  return on ? [...list, item] : list.filter((each) => each !== item)
+}
+
+function layerKindOf(access: LakeAccess[keyof LakeAccess]): LayerKind {
+  return access.kind === 'NONE' || access.kind === 'LAYER' ? access.kind : 'SOME'
+}
+
+function connectionKindOf(value: string | null): ConnectionAccess['kind'] {
+  return value === 'READ' || value === 'WRITE' || value === 'TOOLS' ? value : 'NONE'
+}
+
+function layerChoiceOf(value: string | null): LayerKind {
+  return value === 'LAYER' || value === 'SOME' ? value : 'NONE'
+}
+
+function Box(props: { label: string; checked: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <div className="flex min-w-0 items-center gap-sm">
+      <Checkbox aria-label={props.label} checked={props.checked} onCheckedChange={props.onChange} />
+      <span className="wrap-anywhere">{props.label}</span>
+    </div>
+  )
+}
+
+/** One system for one target: what it sends replaces what stood, as one change. */
+export function SystemChoice(props: {
+  companyId: CompanyId
+  target: Target
+  system: System
+  start: ConnectionAccess
+}) {
+  const { companyId, target, system, start } = props
+  const [kind, setKind] = useState(start.kind)
+  const [chosen, setChosen] = useState<readonly OperationId[]>(
+    start.kind === 'TOOLS' ? start.operations : [],
+  )
+  const notice = useNotice()
+  // On the write itself: the choice starts again once the Hub's list comes back.
+  const send = useMutation({
+    ...sendConnectionAccess,
+    onSuccess: () => notice({ title: ACCESS_TEXT.saved }),
+  })
+  const kit = new Set(system.subjects.flatMap((subject) => subject.tools.map((tool) => tool.id)))
+  const gone = chosen.filter((operation) => !kit.has(operation))
+  const access: ConnectionAccess = kind === 'TOOLS' ? { kind, operations: [...chosen] } : { kind }
+  const unchanged = JSON.stringify(access) === JSON.stringify(start)
+  return (
+    <section aria-label={system.name} className="flex flex-col gap-sm border-border border-b py-md">
+      <div className="flex flex-wrap items-center justify-between gap-sm">
+        <span className="wrap-anywhere">{system.name}</span>
+        <ChoiceSelect
+          label={`Acesso a ${system.name}`}
+          value={kind}
+          items={CONNECTION_CHOICES}
+          onValueChange={(value) => setKind(connectionKindOf(value))}
+          className="w-full md:w-64"
+        />
+      </div>
+      {kind === 'TOOLS' && (
+        <div className="flex flex-col gap-xs">
+          {system.subjects.map((subject) => (
+            <fieldset key={subject.id} className="flex flex-col gap-xs pt-sm">
+              <legend className="text-eyebrow text-text-2">{subject.label}</legend>
+              {subject.tools.map((tool) => (
+                <Box
+                  key={tool.id}
+                  label={tool.label}
+                  checked={chosen.includes(tool.id)}
+                  onChange={(on) => setChosen(toggled(chosen, tool.id, on))}
+                />
+              ))}
+            </fieldset>
+          ))}
+          {gone.map((operation) => (
+            <div key={operation} className="flex flex-wrap items-center gap-sm">
+              <span className="text-text-2">{ACCESS_TEXT.toolGone}</span>
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-label={`Tirar a ferramenta ${operation}`}
+                onClick={() => setChosen(toggled(chosen, operation, false))}
+              >
+                Tirar
+              </Button>
+            </div>
+          ))}
+        </div>
+      )}
+      <Button
+        size="sm"
+        className="self-start"
+        aria-label={`Salvar o acesso a ${system.name}`}
+        disabled={unchanged || (kind === 'TOOLS' && chosen.length === 0) || send.isPending}
+        onClick={() =>
+          send.mutate({
+            params: { companyId },
+            body: { to: target.to, connectionId: system.id, access },
+          })
+        }
+      >
+        {send.isPending ? 'Salvando…' : 'Salvar'}
+      </Button>
+      {send.isError && <Alert tone="danger">{sentenceOf(send.error)}</Alert>}
+    </section>
+  )
+}
+
+/** One layer's choice: nothing, the whole layer, or the tables marked. */
+function LayerChoice<Id extends string>(props: {
+  label: string
+  kind: LayerKind
+  onKind: (kind: LayerKind) => void
+  tables: readonly Choice<Id>[]
+  chosen: readonly Id[]
+  onChosen: (chosen: Id[]) => void
+}) {
+  return (
+    <div className="flex flex-col gap-sm">
+      <div className="flex flex-wrap items-center justify-between gap-sm">
+        <span>{props.label}</span>
+        <ChoiceSelect
+          label={`Acesso à camada ${props.label}`}
+          value={props.kind}
+          items={LAYER_CHOICES}
+          onValueChange={(value) => props.onKind(layerChoiceOf(value))}
+          className="w-full md:w-64"
+        />
+      </div>
+      {props.kind === 'SOME' &&
+        props.tables.map((table) => (
+          <Box
+            key={table.id}
+            label={table.label}
+            checked={props.chosen.includes(table.id)}
+            onChange={(on) => props.onChosen(toggled(props.chosen, table.id, on))}
+          />
+        ))}
+    </div>
+  )
+}
+
+function tablesOf(kind: LayerKind, tables: readonly LakeTableId[]): LakeAccess['current'] {
+  return kind === 'SOME' ? { kind: 'TABLES', tables: [...tables] } : { kind }
+}
+
+/** The lake's three layers for one target, sent as one change. */
+export function LakeChoice(props: {
+  companyId: CompanyId
+  target: Target
+  lake: Lake
+  start: LakeAccess
+}) {
+  const { companyId, target, lake, start } = props
+  const [current, setCurrent] = useState(layerKindOf(start.current))
+  const [tratado, setTratado] = useState(layerKindOf(start.tratado))
+  const [negocio, setNegocio] = useState(layerKindOf(start.negocio))
+  const [currentIds, setCurrentIds] = useState<readonly LakeTableId[]>(
+    start.current.kind === 'TABLES' ? start.current.tables : [],
+  )
+  const [tratadoIds, setTratadoIds] = useState<readonly LakeTableId[]>(
+    start.tratado.kind === 'TABLES' ? start.tratado.tables : [],
+  )
+  const [negocioIds, setNegocioIds] = useState<readonly TreatmentModelId[]>(
+    start.negocio.kind === 'MODELS' ? start.negocio.models : [],
+  )
+  const notice = useNotice()
+  const send = useMutation({
+    ...sendLakeAccess,
+    onSuccess: () => notice({ title: ACCESS_TEXT.saved }),
+  })
+  const access: LakeAccess = {
+    current: tablesOf(current, currentIds),
+    tratado: tablesOf(tratado, tratadoIds),
+    negocio: negocio === 'SOME' ? { kind: 'MODELS', models: [...negocioIds] } : { kind: negocio },
+  }
+  const emptyChoice =
+    (current === 'SOME' && currentIds.length === 0) ||
+    (tratado === 'SOME' && tratadoIds.length === 0) ||
+    (negocio === 'SOME' && negocioIds.length === 0)
+  const unchanged = JSON.stringify(access) === JSON.stringify(start)
+  const noTable = lake.current.length + lake.tratado.length + lake.negocio.length === 0
+  return (
+    <section aria-label="Dados" className="flex flex-col gap-md">
+      <SectionTitle>Dados</SectionTitle>
+      {noTable && <p className="text-text-2">{ACCESS_TEXT.noTable}</p>}
+      <LayerChoice
+        label={LAYER_LABEL.current}
+        kind={current}
+        onKind={setCurrent}
+        tables={lake.current}
+        chosen={currentIds}
+        onChosen={setCurrentIds}
+      />
+      <LayerChoice
+        label={LAYER_LABEL.tratado}
+        kind={tratado}
+        onKind={setTratado}
+        tables={lake.tratado}
+        chosen={tratadoIds}
+        onChosen={setTratadoIds}
+      />
+      <LayerChoice
+        label={LAYER_LABEL.negocio}
+        kind={negocio}
+        onKind={setNegocio}
+        tables={lake.negocio}
+        chosen={negocioIds}
+        onChosen={setNegocioIds}
+      />
+      <Button
+        size="sm"
+        className="self-start"
+        aria-label="Salvar o acesso aos dados"
+        disabled={unchanged || emptyChoice || send.isPending}
+        onClick={() =>
+          send.mutate({ params: { companyId }, body: { to: target.to, lake: access } })
+        }
+      >
+        {send.isPending ? 'Salvando…' : 'Salvar'}
+      </Button>
+      {send.isError && <Alert tone="danger">{sentenceOf(send.error)}</Alert>}
+    </section>
+  )
+}
+
+/** The main tab: choose a group, the whole company or a person, then their systems and data. */

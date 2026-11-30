@@ -32,6 +32,7 @@ import { Route as AppCompaniesCompanyIdIntegrationsConnectionIdRouteImport } fro
 import { Route as AppCompaniesCompanyIdProjectsIndexRouteImport } from './routes/_app/companies/$companyId/projects/index.tsx'
 import { Route as AppCompaniesCompanyIdProjectsProjectIdRouteImport } from './routes/_app/companies/$companyId/projects/$projectId.tsx'
 import { Route as AppCompaniesCompanyIdSettingsIndexRouteImport } from './routes/_app/companies/$companyId_/settings/index.tsx'
+import { Route as AppCompaniesCompanyIdSettingsAccessRouteImport } from './routes/_app/companies/$companyId_/settings/access.tsx'
 import { Route as AppCompaniesCompanyIdSettingsAccountRouteImport } from './routes/_app/companies/$companyId_/settings/account.tsx'
 import { Route as AppCompaniesCompanyIdSettingsDataReadsRouteImport } from './routes/_app/companies/$companyId_/settings/data-reads.tsx'
 import { Route as AppCompaniesCompanyIdSettingsDefaultsRouteImport } from './routes/_app/companies/$companyId_/settings/defaults.tsx'
@@ -217,6 +218,12 @@ const AppCompaniesCompanyIdSettingsIndexRoute =
     path: '/',
     getParentRoute: () => AppCompaniesCompanyIdSettingsRouteRoute,
   } as any)
+const AppCompaniesCompanyIdSettingsAccessRoute =
+  AppCompaniesCompanyIdSettingsAccessRouteImport.update({
+    id: '/access',
+    path: '/access',
+    getParentRoute: () => AppCompaniesCompanyIdSettingsRouteRoute,
+  } as any)
 const AppCompaniesCompanyIdSettingsAccountRoute =
   AppCompaniesCompanyIdSettingsAccountRouteImport.update({
     id: '/account',
@@ -385,6 +392,7 @@ export interface FileRoutesByFullPath {
   '/companies/$companyId/data/$copyId': typeof AppCompaniesCompanyIdDataCopyIdRoute
   '/companies/$companyId/integrations/$connectionId': typeof AppCompaniesCompanyIdIntegrationsConnectionIdRoute
   '/companies/$companyId/projects/$projectId': typeof AppCompaniesCompanyIdProjectsProjectIdRoute
+  '/companies/$companyId/settings/access': typeof AppCompaniesCompanyIdSettingsAccessRoute
   '/companies/$companyId/settings/account': typeof AppCompaniesCompanyIdSettingsAccountRoute
   '/companies/$companyId/settings/data-reads': typeof AppCompaniesCompanyIdSettingsDataReadsRoute
   '/companies/$companyId/settings/defaults': typeof AppCompaniesCompanyIdSettingsDefaultsRoute
@@ -434,6 +442,7 @@ export interface FileRoutesByTo {
   '/companies/$companyId/data/$copyId': typeof AppCompaniesCompanyIdDataCopyIdRoute
   '/companies/$companyId/integrations/$connectionId': typeof AppCompaniesCompanyIdIntegrationsConnectionIdRoute
   '/companies/$companyId/projects/$projectId': typeof AppCompaniesCompanyIdProjectsProjectIdRoute
+  '/companies/$companyId/settings/access': typeof AppCompaniesCompanyIdSettingsAccessRoute
   '/companies/$companyId/settings/account': typeof AppCompaniesCompanyIdSettingsAccountRoute
   '/companies/$companyId/settings/data-reads': typeof AppCompaniesCompanyIdSettingsDataReadsRoute
   '/companies/$companyId/settings/defaults': typeof AppCompaniesCompanyIdSettingsDefaultsRoute
@@ -489,6 +498,7 @@ export interface FileRoutesById {
   '/_app/companies/$companyId/data/$copyId': typeof AppCompaniesCompanyIdDataCopyIdRoute
   '/_app/companies/$companyId/integrations/$connectionId': typeof AppCompaniesCompanyIdIntegrationsConnectionIdRoute
   '/_app/companies/$companyId/projects/$projectId': typeof AppCompaniesCompanyIdProjectsProjectIdRoute
+  '/_app/companies/$companyId_/settings/access': typeof AppCompaniesCompanyIdSettingsAccessRoute
   '/_app/companies/$companyId_/settings/account': typeof AppCompaniesCompanyIdSettingsAccountRoute
   '/_app/companies/$companyId_/settings/data-reads': typeof AppCompaniesCompanyIdSettingsDataReadsRoute
   '/_app/companies/$companyId_/settings/defaults': typeof AppCompaniesCompanyIdSettingsDefaultsRoute
@@ -544,6 +554,7 @@ export interface FileRouteTypes {
     | '/companies/$companyId/data/$copyId'
     | '/companies/$companyId/integrations/$connectionId'
     | '/companies/$companyId/projects/$projectId'
+    | '/companies/$companyId/settings/access'
     | '/companies/$companyId/settings/account'
     | '/companies/$companyId/settings/data-reads'
     | '/companies/$companyId/settings/defaults'
@@ -593,6 +604,7 @@ export interface FileRouteTypes {
     | '/companies/$companyId/data/$copyId'
     | '/companies/$companyId/integrations/$connectionId'
     | '/companies/$companyId/projects/$projectId'
+    | '/companies/$companyId/settings/access'
     | '/companies/$companyId/settings/account'
     | '/companies/$companyId/settings/data-reads'
     | '/companies/$companyId/settings/defaults'
@@ -647,6 +659,7 @@ export interface FileRouteTypes {
     | '/_app/companies/$companyId/data/$copyId'
     | '/_app/companies/$companyId/integrations/$connectionId'
     | '/_app/companies/$companyId/projects/$projectId'
+    | '/_app/companies/$companyId_/settings/access'
     | '/_app/companies/$companyId_/settings/account'
     | '/_app/companies/$companyId_/settings/data-reads'
     | '/_app/companies/$companyId_/settings/defaults'
@@ -886,6 +899,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/companies/$companyId/settings/'
       preLoaderRoute: typeof AppCompaniesCompanyIdSettingsIndexRouteImport
+      parentRoute: typeof AppCompaniesCompanyIdSettingsRouteRoute
+    }
+    '/_app/companies/$companyId_/settings/access': {
+      id: '/_app/companies/$companyId_/settings/access'
+      path: '/access'
+      fullPath: '/companies/$companyId/settings/access'
+      preLoaderRoute: typeof AppCompaniesCompanyIdSettingsAccessRouteImport
       parentRoute: typeof AppCompaniesCompanyIdSettingsRouteRoute
     }
     '/_app/companies/$companyId_/settings/account': {
@@ -1157,6 +1177,7 @@ const AppCompaniesCompanyIdRouteRouteWithChildren =
   )
 
 interface AppCompaniesCompanyIdSettingsRouteRouteChildren {
+  AppCompaniesCompanyIdSettingsAccessRoute: typeof AppCompaniesCompanyIdSettingsAccessRoute
   AppCompaniesCompanyIdSettingsAccountRoute: typeof AppCompaniesCompanyIdSettingsAccountRoute
   AppCompaniesCompanyIdSettingsDataReadsRoute: typeof AppCompaniesCompanyIdSettingsDataReadsRoute
   AppCompaniesCompanyIdSettingsDefaultsRoute: typeof AppCompaniesCompanyIdSettingsDefaultsRoute
@@ -1172,6 +1193,8 @@ interface AppCompaniesCompanyIdSettingsRouteRouteChildren {
 
 const AppCompaniesCompanyIdSettingsRouteRouteChildren: AppCompaniesCompanyIdSettingsRouteRouteChildren =
   {
+    AppCompaniesCompanyIdSettingsAccessRoute:
+      AppCompaniesCompanyIdSettingsAccessRoute,
     AppCompaniesCompanyIdSettingsAccountRoute:
       AppCompaniesCompanyIdSettingsAccountRoute,
     AppCompaniesCompanyIdSettingsDataReadsRoute:

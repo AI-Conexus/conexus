@@ -10,7 +10,7 @@ import type { FailureLog } from '../../platform/failure.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { SealKeys } from '../../platform/seal.ts'
 import type { IdentityPorts } from '../identity/public.ts'
-import { accessSystems } from './access-source.ts'
+import { accessEffect, accessOperations, accessSystems } from './access-source.ts'
 import type { AppDoorPort } from './app-calls.ts'
 import { createAppCalls } from './app-calls.ts'
 import { isOAuth } from './apps.ts'
@@ -147,7 +147,11 @@ export function createConnectors(deps: {
     /** The lake copy's reach of a connection: its opened fields for a round, and the dictionary's columns. */
     copies: createCopySource(routeDeps),
     /** The connections a place offers, for the access door. */
-    access: Object.freeze({ systems: accessSystems(routeDeps) }),
+    access: Object.freeze({
+      systems: accessSystems(routeDeps),
+      effectOf: accessEffect(routeDeps),
+      operationsOf: accessOperations(routeDeps),
+    }),
     /** The Hub's end: every live token logged out before the database closes. */
     closeAll: limits.closeAll,
   })

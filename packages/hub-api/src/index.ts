@@ -149,6 +149,7 @@ export {
   runningEffort,
   TurnFailureCode,
 } from './conversations.ts'
+export * from './data-grants.ts'
 export * from './data-reads.ts'
 export type { FailureRow } from './failure-row.ts'
 export { FAILURES, type FailureCode, PROBLEM_MEDIA_TYPE, Problem, phraseOf } from './failures.ts'

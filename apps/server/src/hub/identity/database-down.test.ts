@@ -53,6 +53,7 @@ async function hubOn(t: TestContext, database: TestDatabase['database'], config:
     network,
     treatment,
     audit,
+    dataGrants,
   } = subjectsOf({
     mastraPool: testMastraPool(t, config),
     database,
@@ -81,6 +82,7 @@ async function hubOn(t: TestContext, database: TestDatabase['database'], config:
     network,
     treatment,
     audit,
+    dataGrants,
     webRoot,
   })
   t.after(() => app.close())

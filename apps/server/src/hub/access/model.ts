@@ -2,7 +2,9 @@ import type {
   CatalogSystem,
   CompanyId,
   ConnectionId,
+  ConnectorId,
   OperationEffect,
+  OperationId,
   PersonId,
   ProjectId,
 } from '@conexus/hub-api'
@@ -59,6 +61,13 @@ export type AccessSources = Readonly<{
     tx: ReadTx,
     at: Readonly<{ companyId: CompanyId; place: Place }>,
   ): Promise<readonly CatalogSystem[]>
+  /** What the kit's operation does, or `undefined` for one the kit does not declare. */
+  effectOf(connectorId: ConnectorId, operationId: OperationId): 'READ' | 'WRITE' | undefined
+  /** Every read and write the kit declares for one of the company's connections; none for another's. */
+  operationsOf(
+    tx: ReadTx,
+    at: Readonly<{ companyId: CompanyId; connectionId: ConnectionId }>,
+  ): Promise<readonly OperationId[] | undefined>
 }>
 
 export type Snapshot = Readonly<{
