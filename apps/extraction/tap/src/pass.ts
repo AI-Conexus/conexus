@@ -224,10 +224,18 @@ function readOf(run: RunTable, rows: readonly Readonly<Record<string, string | n
   return latest(rows.map((row) => row[mode.column])) ?? null
 }
 
+/** A whole pass has no scope here: its ACTIVATE_VERSION replaces the table. */
+function rereadOf({ whole, filters, version }: Pass): Pick<Bookmark, 'reread'> {
+  const [from, ...rest] = filters.flatMap((each) => (each.kind === 'MONTH' ? [each.month] : []))
+  if (whole || from === undefined) return {}
+  return { reread: { from, to: rest.at(-1) ?? from, version } }
+}
+
 function doneOf(run: RunTable, pass: Pass, before: Bookmark | undefined, now: number): Bookmark {
   const { mode } = run.table
   if (mode.kind === 'FULL') return {}
-  if (mode.kind === 'WINDOW') return { replication_key_value: monthAt(thisMonth(now)) }
+  if (mode.kind === 'WINDOW')
+    return { replication_key_value: monthAt(thisMonth(now)), ...rereadOf(pass) }
   const value = latest([pass.point, run.whole ? null : before?.replication_key_value])
   return value === undefined ? {} : { replication_key_value: value }
 }

@@ -41,7 +41,14 @@ const Pass = z.object({
 })
 export type Pass = z.infer<typeof Pass>
 
-const Bookmark = z.object({ replication_key_value: z.string().optional(), pass: Pass.optional() })
+/** The months an incremental pass of a window reread, empty ones included: dlt's `destination_scope`, the one the lake's `current` replaces. */
+const Reread = z.object({ from: z.string(), to: z.string(), version: z.int().min(0) })
+
+const Bookmark = z.object({
+  replication_key_value: z.string().optional(),
+  pass: Pass.optional(),
+  reread: Reread.optional(),
+})
 export type Bookmark = z.infer<typeof Bookmark>
 
 export const TapState = z.object({ bookmarks: z.record(z.string(), Bookmark).default({}) })

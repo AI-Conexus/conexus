@@ -133,7 +133,9 @@ def _window_pass(
     """The raw rows and the mark an incremental pass leaves: it reread `reread` and got `months`."""
     current = task.lake.load_table(("current", "efd_st_media_diaria")).scan().to_arrow()
     month = pc.utf8_slice_codeunits(pc.cast(current["dtref"], pa.string()), 0, 7)
-    wanted = pc.and_(pc.is_in(month, pa.array(months, pa.string())), pc.equal(current["codprod"], 1))
+    wanted = pc.and_(
+        pc.is_in(month, pa.array(months, pa.string())), pc.equal(current["codprod"], 1)
+    )
     brought = current.filter(wanted)
     count = brought.num_rows
     brought = brought.set_column(
@@ -216,6 +218,23 @@ def test_a_janela_troca_o_que_leu(task: Task) -> None:
         key=lambda r: (r["dtref"], r["codprod"]),
     )
     assert updated.rows == 10
+
+
+def test_a_rodada_incremental_marca_o_que_releu(task: Task) -> None:
+    first = task.spec(JANELA, whole=False)
+    assert task.run(first) == 0
+    raw = task.lake.load_table(("raw", "efd_st_media_diaria"))
+    assert "conexus.janela_relida" not in raw.properties
+    assert task.run(task.spec(JANELA, whole=False, connection=first["connectionId"])) == 0
+    mark = json.loads(raw.refresh().properties["conexus.janela_relida"])
+    assert mark["from"] < mark["to"]
+    assert mark["version"] > int(raw.properties["conexus.versao_completa"])
+    assert [
+        sql
+        for sql in task.athena.statements
+        if sql.startswith('DELETE FROM "current"') and f"<= '{mark['to']}'" in sql
+    ]
+    assert sum(_rows_by_month(task).values()) == 12
 
 
 def test_a_coluna_nova_na_atual(task: Task) -> None:
