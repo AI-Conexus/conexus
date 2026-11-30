@@ -14,6 +14,14 @@ type Tasks = (real: CopyTasks) => CopyTasks
 
 type Base = Awaited<ReturnType<typeof lakeCopyOn>>
 
+/** The database out for one write: Postgres refuses it as it does while shutting down (57P01). */
+async function refuseWrites(on: Base, table: string, column: string) {
+  await on.rows(`create function public.database_out() returns trigger language plpgsql
+    as $$ begin raise exception using errcode = '57P01'; end $$`)
+  await on.rows(`create trigger database_out before update of ${column} on ${table}
+    for each row execute function public.database_out()`)
+}
+
 function shared(t: TestContext, on: Base) {
   t.after(() => on.hub.lakeRuns.queue.stop())
   async function idle() {
@@ -83,6 +91,7 @@ async function copyLifecycle(t: TestContext, tasks?: Tasks) {
       )
       return row.code === 'COPY_TASK_LOST' ? 'LOST' : 'START_FAILED'
     },
+    refuseKeep: () => refuseWrites(on, 'copies.lake_run', 'task_arn'),
     async keptTask(run: string): Promise<unknown> {
       const [row] = await on.rows(`select task_arn from copies.lake_run where id = $1`, [run])
       return row?.task_arn
@@ -110,6 +119,7 @@ async function copyLifecycle(t: TestContext, tasks?: Tasks) {
       ended: 'COPY_RUN_ENDED',
       swept: 'COPY_RUN_SWEPT',
       undone: 'COPY_START_UNDONE',
+      unrecorded: 'COPY_TASK_UNRECORDED',
     },
   }
 }
@@ -164,6 +174,7 @@ async function treatmentLifecycle(t: TestContext, tasks?: Tasks) {
       )
       return row.failure === 'TREAT_TASK_STOPPED' ? 'LOST' : 'START_FAILED'
     },
+    refuseKeep: () => refuseWrites(on, 'treatment.run', 'task'),
     async keptTask(run: string): Promise<unknown> {
       const [row] = await on.rows(`select task from treatment.run where id = $1`, [run])
       return row?.task
@@ -186,6 +197,7 @@ async function treatmentLifecycle(t: TestContext, tasks?: Tasks) {
       ended: 'TREATMENT_RUN_CLOSED',
       swept: 'TREATMENT_RUN_SWEPT',
       undone: 'TREAT_START_UNDONE',
+      unrecorded: 'TREAT_TASK_UNRECORDED',
     },
   }
 }

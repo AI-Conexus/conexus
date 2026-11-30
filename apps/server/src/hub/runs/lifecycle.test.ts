@@ -99,6 +99,24 @@ for (const [kind, lifecycleOn] of Object.entries(KINDS)) {
     assert.equal(await on.keptTask(run), on.taskOf(run))
   })
 
+  test(`${kind}: o banco fora na hora de guardar a tarefa não a para: a rodada fecha quando ela para`, async (t) => {
+    const on = await lifecycleOn(t)
+    await on.refuseKeep()
+    const run = await on.open()
+    assert.deepEqual(
+      tasksOf(on, run).map(({ stopped }) => stopped),
+      [false],
+    )
+    assert.equal(await on.endOf(run), 'OPEN')
+    assert.equal(await on.keptTask(run), null)
+    assert.equal(on.lines(on.events.unrecorded).length, 1)
+
+    on.leave(run)
+    on.aws.endTask(on.taskOf(run), 'EXITED', 0)
+    await on.consume()
+    await endedAs(on, run, 'COMPLETE')
+  })
+
   test(`${kind}: a rodada fechada durante a partida: a partida para a própria tarefa`, async (t) => {
     let hold: Promise<void> | undefined
     const on = await lifecycleOn(t, (real) => ({
