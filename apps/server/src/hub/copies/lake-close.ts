@@ -17,6 +17,8 @@ import type { CommandTx, CompanyScope, Database, ReadTx } from '../../platform/d
 import { databaseFailure } from '../../platform/database.ts'
 import type { FailureLog, Scalar } from '../../platform/failure.ts'
 import { logFailure } from '../../platform/failure.ts'
+import type { RunKind, StoppedTask } from '../runs/public.ts'
+import { resultLeft } from '../runs/public.ts'
 import { CopyTaskResult } from './lake-task.ts'
 import { lakeRun, lakeTable, lakeTableRun } from './tables.ts'
 
@@ -123,21 +125,14 @@ function columnsOf(end: RunEnd) {
  */
 export type TreatmentHooks = Readonly<{
   afterCopy(companyId: CompanyId, copied: readonly LakeTableName[]): Promise<unknown>
-  openRuns(): Promise<ReadonlyMap<string, CompanyId>>
-  companyOf(run: string): Promise<CompanyId | undefined>
-  /** The round's task stopped: closed by the result it left, read by the treatment's own contract, or lost. */
-  closeStopped(
-    companyId: CompanyId,
-    run: string,
-    stopped: Readonly<{ exitCode: number | null; result: unknown }>,
-  ): Promise<void>
+  kind: RunKind
 }>
 
 export type CloseDeps = {
   database: Database
   tasks: CopyTasks
   log: FailureLog
-  /** The queue's consumer, told of each round closed (`lake-queue.ts`). */
+  /** The queue's consumer, told of each round closed. */
   watch?: Readonly<{ ended(run: LakeRunId): void }>
   /** The treatment, told of each copy that ends complete. */
   treatment?: () => Pick<TreatmentHooks, 'afterCopy'>
@@ -202,24 +197,18 @@ type ParameterDeps = Readonly<{ tasks: Pick<CopyTasks, 'deleteRun'>; log: Failur
 export type RunFields = Record<string, Scalar> & { companyId: CompanyId; runId: LakeRunId }
 
 /**
- * The end of a round whose task stopped: the result it left in the state bucket, unless it says
- * complete and the container did not exit 0, since the task writes it before it exits and a task
- * that did not exit cleanly is not a complete copy. A container with no exit code counts as
- * having exited 0: the sweep finds none for a task ECS no longer knows. With no result the task is
- * lost, and `closeLakeRun` turns that into interrupted when the Hub asked for the stop (`stoppedBy`
- * is the one owner of that). The result closes it as `RESULT`, the rest as `via`.
+ * The end of a copy round whose task stopped, by the result that counts (`resultLeft`). With none
+ * the task is lost, and `closeLakeRun` turns that into interrupted when the Hub asked for the stop
+ * (`stoppedBy` is the one owner of that). The result closes it as `RESULT`, the rest as `via`; the
+ * sweep has no sentence of ECS's for the stop.
  */
 export function stoppedEnd(
-  stopped: Readonly<{
-    exitCode: number | null
-    result: unknown
-    reason: string | null
-  }>,
+  stopped: StoppedTask & Readonly<{ reason: string | null }>,
   via: 'ECS_STOPPED' | 'SWEEP',
 ) {
-  const read = CopyTaskResult.safeParse(stopped.result)
-  if (read.success && (read.data.outcome.kind !== 'COMPLETE' || (stopped.exitCode ?? 0) === 0)) {
-    const { outcome: end, tables, machine = null } = read.data
+  const read = resultLeft(CopyTaskResult, stopped)
+  if (read !== null) {
+    const { outcome: end, tables, machine = null } = read
     return { end, tables, cause: 'RESULT', machine } as const
   }
   const system =

@@ -77,7 +77,7 @@ async function copyLifecycle(t: TestContext, tasks?: Tasks) {
       const row = await rowOf(run)
       if (row?.ended_at === null) return 'OPEN'
       if (row?.outcome === 'COMPLETE' || row?.outcome === 'INTERRUPTED') return row.outcome
-      assert.ok(row?.code === 'COPY_TASK_LOST' || row?.code === 'COPY_LAKE_UNAVAILABLE', row?.code)
+      assert.ok(row?.code === 'COPY_TASK_LOST' || row?.code === 'COPY_LAKE_UNAVAILABLE', String(row?.code))
       return row.code === 'COPY_TASK_LOST' ? 'LOST' : 'START_FAILED'
     },
     async keptTask(run: string): Promise<unknown> {
@@ -156,7 +156,7 @@ async function treatmentLifecycle(t: TestContext, tasks?: Tasks) {
       if (row?.state === 'STOPPED') return 'INTERRUPTED'
       assert.ok(
         row?.failure === 'TREAT_TASK_STOPPED' || row?.failure === 'TREAT_START_FAILED',
-        row?.failure,
+        String(row?.failure),
       )
       return row.failure === 'TREAT_TASK_STOPPED' ? 'LOST' : 'START_FAILED'
     },

@@ -1,13 +1,14 @@
-import type { CompanyId, TreatmentRunId } from '@conexus/hub-api'
+import type { TreatmentRunId } from '@conexus/hub-api'
 import { and, eq, isNull } from 'drizzle-orm'
 import { z } from 'zod'
-import type { CopyTasks, TaskArn, Where } from '../../platform/aws.ts'
+import type { CopyTasks } from '../../platform/aws.ts'
 import { bucketName, runResultObject, treaterRoleArn, treatSpecKey } from '../../platform/aws.ts'
 import type { Database } from '../../platform/database.ts'
-import { databaseFailure } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
-import type { CompanyScope, StartClock } from '../copies/public.ts'
-import { lakeOf, tried } from '../copies/public.ts'
+import type { CompanyScope } from '../copies/public.ts'
+import { lakeOf } from '../copies/public.ts'
+import type { RunWatch, StartClock } from '../runs/public.ts'
+import { launch, tried } from '../runs/public.ts'
 import type { TreatmentReads } from './models.ts'
 import { treatModelsOf } from './models.ts'
 import { treatmentRun } from './tables.ts'
@@ -20,10 +21,7 @@ export type TreatmentRunDeps = TreatmentReads &
     tasks: CopyTasks
     log: FailureLog
     /** The copies' queue consumer, which reads the queue while a run is open (data D27). */
-    watch: () => Readonly<{
-      opened(companyId: CompanyId, run: string, kind: 'TREATMENT'): void
-      ended(run: string): void
-    }>
+    watch: () => RunWatch
     clock?: StartClock
   }>
 
@@ -79,38 +77,6 @@ async function specOf(deps: TreatmentRunDeps, at: CompanyScope, run: TreatmentRu
   })
 }
 
-async function kept(deps: TreatmentRunDeps, at: CompanyScope, run: TreatmentRunId, task: TaskArn) {
-  try {
-    const rows = await deps.database.command(at, (tx) =>
-      tx
-        .update(treatmentRun)
-        .set({ task, state: 'RUNNING' })
-        .where(and(eq(treatmentRun.id, run), isNull(treatmentRun.endedAt)))
-        .returning({ id: treatmentRun.id }),
-    )
-    return rows.length === 0 ? 'CLOSED' : 'KEPT'
-  } catch (error) {
-    const failure = databaseFailure(error)
-    if (failure.code !== 'DATABASE_UNAVAILABLE') throw failure
-    deps.log.error(fieldsOf(at, run), 'TREAT_TASK_UNRECORDED')
-    return 'UNRECORDED'
-  }
-}
-
-/** A run closed during its start, by a stop or a sweep that found no task: the start stops its own. */
-async function undone(
-  line: StartLine,
-  at: CompanyScope,
-  run: TreatmentRunId,
-  where: Where,
-  task: TaskArn,
-) {
-  line.deps.log.info(fieldsOf(at, run), 'TREAT_START_UNDONE')
-  const stopped = await tried(line.clock, () => line.deps.tasks.stop(where, task))
-  if (stopped.kind !== 'DONE')
-    line.deps.log.error({ ...fieldsOf(at, run), answer: stopped.kind }, 'TREAT_TASK_LEFT')
-}
-
 /** The start of an open run: its specification in the state bucket, then the copy's task with the treater's role. */
 export async function startRun(
   line: StartLine,
@@ -129,11 +95,24 @@ export async function startRun(
   if (put.kind !== 'DONE') return startFailed(line, at, run, 'PutObject', put.kind)
   deps.log.info({ ...fieldsOf(at, run), key }, 'TREATMENT_SPEC_WRITTEN')
   const role = treaterRoleArn(where.account, asked.lakeId)
-  const token = `${run}-${attempt}`
-  const task = await tried(clock, () =>
-    deps.tasks.treat(where, { token, startedBy: run, role, object: { key }, machine: MACHINE }),
-  )
-  if (task.kind !== 'DONE') return startFailed(line, at, run, 'RunTask', task.kind)
-  if ((await kept(deps, at, run, task.value)) === 'CLOSED')
-    await undone(line, at, run, where, task.value)
+  const sent = { startedBy: run, role, object: { key }, machine: MACHINE }
+  await launch({
+    ...{ tasks: deps.tasks, log: deps.log, clock, where, run, attempt },
+    fields: fieldsOf(at, run),
+    said: {
+      unrecorded: 'TREAT_TASK_UNRECORDED',
+      undone: 'TREAT_START_UNDONE',
+      left: 'TREAT_TASK_LEFT',
+    },
+    start: (token) => deps.tasks.treat(where, { ...sent, token }),
+    failed: (answer) => startFailed(line, at, run, 'RunTask', answer.kind),
+    keep: (task) =>
+      deps.database.command(at, (tx) =>
+        tx
+          .update(treatmentRun)
+          .set({ task, state: 'RUNNING' })
+          .where(and(eq(treatmentRun.id, run), isNull(treatmentRun.endedAt)))
+          .returning({ id: treatmentRun.id }),
+      ),
+  })
 }

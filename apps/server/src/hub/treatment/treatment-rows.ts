@@ -5,8 +5,9 @@ import { and, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { LakeId } from '../../platform/aws.ts'
 import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'
-import { companiesWithConnections } from '../connectors/public.ts'
 import { companyScope } from '../copies/public.ts'
+import type { StoppedTask } from '../runs/public.ts'
+import { resultLeft } from '../runs/public.ts'
 import type { TreatmentReads } from './models.ts'
 import { tablesAwaitingFirstCopy, treatModelsOf, treatmentLakeOf } from './models.ts'
 import type { LastStatus } from './select.ts'
@@ -36,18 +37,10 @@ export type TreatmentEnd =
   | Readonly<{ kind: 'START_FAILED' }>
   | Readonly<{ kind: 'PERSON' }>
 
-/**
- * The end of a run whose task stopped: the result it left in the state bucket, unless it says
- * complete and the container did not exit 0 (the task writes it before it exits); else lost.
- */
-export function stoppedEnd(
-  stopped: Readonly<{ exitCode: number | null; result: unknown }>,
-  via: 'ECS_STOPPED' | 'SWEEP',
-): TreatmentEnd {
-  const read = TreatTaskResult.safeParse(stopped.result)
-  const whole =
-    read.success && (read.data.outcome.kind !== 'COMPLETE' || (stopped.exitCode ?? 0) === 0)
-  return whole ? { kind: 'RESULT', result: read.data } : { kind: 'LOST', cause: via }
+/** The end of a run whose task stopped: by the result that counts (`resultLeft`), else lost. */
+export function stoppedEnd(stopped: StoppedTask, via: 'ECS_STOPPED' | 'SWEEP'): TreatmentEnd {
+  const read = resultLeft(TreatTaskResult, stopped)
+  return read === null ? { kind: 'LOST', cause: via } : { kind: 'RESULT', result: read }
 }
 
 type Closed = Readonly<{
@@ -247,26 +240,16 @@ export async function closedIn(
   return { state, next }
 }
 
-/** Every open run, by company: the queue consumer's round on the Hub's start. */
-export async function openRunsOf(database: Database): Promise<ReadonlyMap<string, CompanyId>> {
-  const found = new Map<string, CompanyId>()
-  for (const companyId of await companiesWithConnections(database)) {
-    const rows = await database.read(companyScope(companyId), (tx) =>
-      tx.select({ id: treatmentRun.id }).from(treatmentRun).where(isNull(treatmentRun.endedAt)),
-    )
-    for (const row of rows) found.set(row.id, companyId)
-  }
-  return found
+/** The company's open run, none or one. */
+export function openRunsOf(database: Database, companyId: CompanyId) {
+  return database.read(companyScope(companyId), (tx) =>
+    tx.select({ id: treatmentRun.id }).from(treatmentRun).where(isNull(treatmentRun.endedAt)),
+  )
 }
 
-export async function companyOfRun(database: Database, run: string) {
-  const parsed = TreatmentRunId.safeParse(run)
-  if (!parsed.success) return undefined
-  for (const companyId of await companiesWithConnections(database)) {
-    const [row] = await database.read(companyScope(companyId), (tx) =>
-      tx.select({ id: treatmentRun.id }).from(treatmentRun).where(eq(treatmentRun.id, parsed.data)),
-    )
-    if (row !== undefined) return companyId
-  }
-  return undefined
+export async function hasRun(database: Database, companyId: CompanyId, run: string) {
+  const rows = await database.read(companyScope(companyId), (tx) =>
+    tx.select({ id: treatmentRun.id }).from(treatmentRun).where(eq(treatmentRun.id, run)),
+  )
+  return rows.length > 0
 }

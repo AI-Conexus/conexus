@@ -4,10 +4,12 @@ import type { Writer } from '../../platform/database.ts'
 import { databaseFailure } from '../../platform/database.ts'
 import { logFailure } from '../../platform/failure.ts'
 import { companiesWithConnections } from '../connectors/public.ts'
-import type { CompanyScope, StartClock, TreatmentHooks } from '../copies/public.ts'
-import { companyScope, MACHINE_CLOCK } from '../copies/public.ts'
+import type { CompanyScope, TreatmentHooks } from '../copies/public.ts'
+import { companyScope } from '../copies/public.ts'
+import type { RunKind, StartClock } from '../runs/public.ts'
+import { MACHINE_CLOCK } from '../runs/public.ts'
 import type { OpenAnswer, OpenAsk, OpenCause, TreatmentEnd } from './treatment-rows.ts'
-import { closedIn, companyOfRun, openIn, openRunsOf, stoppedEnd } from './treatment-rows.ts'
+import { closedIn, hasRun, openIn, openRunsOf, stoppedEnd } from './treatment-rows.ts'
 import type { TreatmentRunDeps } from './treatment-start.ts'
 import { startRun } from './treatment-start.ts'
 import { sweepTreatment } from './treatment-sweep.ts'
@@ -15,7 +17,6 @@ import { sweepTreatment } from './treatment-sweep.ts'
 export type { TreatmentEnd } from './treatment-rows.ts'
 export type { TreatmentRunDeps } from './treatment-start.ts'
 
-const RUN_STALE_SECONDS = 48 * 60 * 60
 /** Opening tries again when the open run closed between the insert and the append to its `pending`. */
 const OPEN_TRIES = 3
 
@@ -32,7 +33,7 @@ function fieldsOf(companyId: CompanyId, run: TreatmentRunId) {
 }
 
 function launched(line: Line, at: CompanyScope, run: TreatmentRunId) {
-  line.deps.watch().opened(at.companyId, run, 'TREATMENT')
+  line.deps.watch().opened(at.companyId, run, kindOf(line))
   line.starting.add(run)
   const starting = {
     ...line,
@@ -48,7 +49,7 @@ function launched(line: Line, at: CompanyScope, run: TreatmentRunId) {
 }
 
 function swept(line: Line, at: CompanyScope) {
-  const sweep = { ...line.deps, starting: line.starting, staleSeconds: RUN_STALE_SECONDS }
+  const sweep = { ...line.deps, starting: line.starting }
   return sweepTreatment({ ...sweep, close: (a, r, end) => close(line, a, r, end) }, at)
 }
 
@@ -117,6 +118,19 @@ async function close(
   return 'CLOSED'
 }
 
+/** The treatment's runs on the consumer of ECS's stops. */
+function kindOf(line: Line): RunKind {
+  return {
+    openRuns: (companyId) => openRunsOf(line.deps.database, companyId),
+    has: (companyId, run) => hasRun(line.deps.database, companyId, run),
+    async closeStopped(companyId, run, stopped) {
+      const end = stoppedEnd(stopped, 'ECS_STOPPED')
+      await close(line, companyScope(companyId), TreatmentRunId.parse(run), end)
+      return 'ACKNOWLEDGE'
+    },
+  }
+}
+
 function hooksOf(line: Line): TreatmentHooks {
   return {
     afterCopy: (companyId, copied) =>
@@ -124,12 +138,7 @@ function hooksOf(line: Line): TreatmentHooks {
         cause: 'COPY',
         changed: copied.map((table) => ({ layer: 'current', table })),
       }),
-    openRuns: () => openRunsOf(line.deps.database),
-    companyOf: (run) => companyOfRun(line.deps.database, run),
-    async closeStopped(companyId, run, stopped) {
-      const end = stoppedEnd(stopped, 'ECS_STOPPED')
-      await close(line, companyScope(companyId), TreatmentRunId.parse(run), end)
-    },
+    kind: kindOf(line),
   }
 }
 

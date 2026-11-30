@@ -5,10 +5,10 @@ import type { FailureLog } from '../../platform/failure.ts'
 import type { CopySource } from '../connectors/public.ts'
 import { companiesWithConnections } from '../connectors/public.ts'
 import type { IdentityPorts } from '../identity/public.ts'
+import type { StartClock } from '../runs/public.ts'
 import type { TreatmentHooks } from './lake-close.ts'
 import type { CopyClock } from './lake-copy.ts'
 import { createLakeCopies } from './lake-routes.ts'
-import type { StartClock } from './lake-run.ts'
 import { createLakeRuns } from './lake-run.ts'
 
 /**

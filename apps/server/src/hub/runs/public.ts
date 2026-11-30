@@ -1,0 +1,7 @@
+export type { StartClock } from './launch.ts'
+export { awsDown, launch, MACHINE_CLOCK, requestTaskStop, tried } from './launch.ts'
+export type { StoppedTask } from './stop-end.ts'
+export { resultLeft } from './stop-end.ts'
+export type { RunKind, RunWatch } from './stopped.ts'
+export { createStopConsumer } from './stopped.ts'
+export { staleSince, sweep } from './sweep.ts'
