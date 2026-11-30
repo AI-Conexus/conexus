@@ -56,6 +56,10 @@ function readEntry(body: string): Stop | null {
   }
 }
 
+/**
+ * Each kind keeps its own table of rounds: a third kind, or a screen of every run of a company, is
+ * when they move into one table of runs (founder's decision B, 2026-11-30).
+ */
 type Kind = 'COPY' | 'TREATMENT'
 type Open = Readonly<{ companyId: CompanyId; kind: Kind }>
 

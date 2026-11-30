@@ -7,9 +7,10 @@ import type {
 } from '@conexus/hub-api'
 import { LakeRunId } from '@conexus/hub-api'
 import { and, eq, isNull, sql } from 'drizzle-orm'
-import type { AwsAnswer, CopyTasks, Where } from '../../platform/aws.ts'
-import { RunParameter, runParameterName, TaskArn } from '../../platform/aws.ts'
+import type { CopyTasks, TaskArn, Where } from '../../platform/aws.ts'
+import { RunParameter, runParameterName } from '../../platform/aws.ts'
 import type { Writer } from '../../platform/database.ts'
+import { taskOf } from '../runs/public.ts'
 import { companyScope, lakeOf, openRoundOf } from './lake-close.ts'
 import type { LakeCopyDeps } from './lake-copy.ts'
 import { awsDown } from './lake-copy.ts'
@@ -32,10 +33,7 @@ export async function requestTaskStop(
   run: LakeRunId | TreatmentRunId,
   taskArn: string | null,
 ): Promise<TaskArn | null> {
-  const task: AwsAnswer<TaskArn | null> =
-    taskArn === null
-      ? await deps.tasks.find(where, run)
-      : { kind: 'DONE', value: TaskArn.parse(taskArn) }
+  const task = await taskOf(deps.tasks, where, run, taskArn)
   if (task.kind !== 'DONE') return awsDown(deps.log, at, 'ListTasks', task)
   if (task.value === null) return null
   const stopped = await deps.tasks.stop(where, task.value)

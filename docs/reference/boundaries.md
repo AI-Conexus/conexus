@@ -1304,13 +1304,14 @@ reference tool checks a read against its documentation.
   the start).
 - **Hand-made piece.** `iniciarRodada` in `apps/server/src/hub/copies/lake-run.ts` is the one door the
   clock, "Rodar agora" and "Ler de novo desde a data" all call. It sweeps the connection's open
-  rounds (`lake-sweep.ts`), opens the round (the open-round index refuses a second one), then
+  rounds (`lake-sweep.ts`, over `hub/runs/sweep.ts`), opens the round (the open-round index refuses a second one), then
   queues the start: one start at a time, at most 3 `PutParameter` a second, then `RunTask` with
   `clientToken` `<round>-<attempt>` and the machine size by `overrides`. `harness/copy-clock/` says only
   when: `cronOf(interval, anchor)` in São Paulo time, set into `mastra.schedules` under the
   connection's id, and a step that calls `iniciarRodada` and ends when it answers. `MANUAL` leaves no
-  row. The start line, the machine sizes and the 48 hours of `RUN_STALE_MS` have one owner each in
-  `lake-run.ts`.
+  row. The start line and the machine sizes have one owner each in `lake-run.ts`; the `RunTask` token
+  (`hub/runs/launch.ts`) and a round's 48 hours (`hub/runs/sweep.ts`) are the copy's and the
+  treatment's alike.
 - **Why.** The library has no per-connection anchor, no start order and no rate keeper; a fixed
   `*/15` cron drifts from the minute the copy was born, and ten starts in a second would meet the
   quota. The workflow step must not run the copy inside the step (the task runs outside the Hub).
@@ -1334,7 +1335,8 @@ reference tool checks a read against its documentation.
 - **Hand-made piece.** The task writes `<company>/runs/<run>.json` in the state bucket and only then
   exits (`apps/extraction/src/conexus_extraction/entry.py`, `_put`); its address comes in the spec
   (`resultObject`). `lake-queue.ts` reads the queue only while a round is open and, for each `STOPPED`,
-  reads that object and closes the round through `closeLakeRun` in `lake-close.ts` (`stoppedEnd`): the
+  reads that object and closes the round through `closeLakeRun` in `lake-close.ts` (`stoppedEnd`,
+  by `resultLeft` of `hub/runs/sweep.ts`, which the treatment's `closedIn` closes by too): the
   result when there is one, unless it says complete and the container did not exit 0; lost when there
   is none, or interrupted when the Hub stopped the task. The message leaves the queue after the close is
   written. `UPDATE ... WHERE ended_at IS NULL` keeps the first close the only one, so a repeated `STOPPED`

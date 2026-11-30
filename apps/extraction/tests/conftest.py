@@ -133,8 +133,13 @@ class Aws:
     refusal: str = "get-parameter-apagado"
     athena: AthenaDouble | None = None
     objects: dict[str, str] = field(default_factory=dict)
+    refuse_results: bool = False
 
     def put(self, path: str, text: str) -> tuple[dict[str, t.Any], str]:
+        if self.refuse_results and "/runs/" in path:
+            # No refused PutObject is recorded: S3's measured error envelope stands in (T29).
+            refused = recording("get-object-ausente")
+            return refused, refused["body"]
         self.objects[path] = text
         if "/runs/" in path:
             self.sent.append(json.loads(text))

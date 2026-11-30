@@ -4,8 +4,10 @@ import type { Writer } from '../../platform/database.ts'
 import { databaseFailure } from '../../platform/database.ts'
 import { logFailure } from '../../platform/failure.ts'
 import { companiesWithConnections } from '../connectors/public.ts'
-import type { CompanyScope, StartClock, TreatmentHooks } from '../copies/public.ts'
-import { companyScope, MACHINE_CLOCK } from '../copies/public.ts'
+import type { CompanyScope, TreatmentHooks } from '../copies/public.ts'
+import { companyScope } from '../copies/public.ts'
+import type { StartClock } from '../runs/public.ts'
+import { MACHINE_CLOCK } from '../runs/public.ts'
 import type { OpenAnswer, OpenAsk, OpenCause, TreatmentEnd } from './treatment-rows.ts'
 import { closedIn, companyOfRun, openIn, openRunsOf, stoppedEnd } from './treatment-rows.ts'
 import type { TreatmentRunDeps } from './treatment-start.ts'
@@ -15,7 +17,6 @@ import { sweepTreatment } from './treatment-sweep.ts'
 export type { TreatmentEnd } from './treatment-rows.ts'
 export type { TreatmentRunDeps } from './treatment-start.ts'
 
-const RUN_STALE_SECONDS = 48 * 60 * 60
 /** Opening tries again when the open run closed between the insert and the append to its `pending`. */
 const OPEN_TRIES = 3
 
@@ -48,7 +49,7 @@ function launched(line: Line, at: CompanyScope, run: TreatmentRunId) {
 }
 
 function swept(line: Line, at: CompanyScope) {
-  const sweep = { ...line.deps, starting: line.starting, staleSeconds: RUN_STALE_SECONDS }
+  const sweep = { ...line.deps, starting: line.starting }
   return sweepTreatment({ ...sweep, close: (a, r, end) => close(line, a, r, end) }, at)
 }
 

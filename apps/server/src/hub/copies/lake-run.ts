@@ -2,29 +2,23 @@ import { randomUUID } from 'node:crypto'
 import type { CompanyId, ConnectionId, LakeInterval, LakeTableName } from '@conexus/hub-api'
 import { ConnectionId as ConnectionIdSchema, LakeRunId } from '@conexus/hub-api'
 import { and, eq, isNull, sql } from 'drizzle-orm'
-import type {
-  AwsAnswer,
-  CopyQueue,
-  CopyTasks,
-  LakeTables,
-  TaskArn,
-  Where,
-} from '../../platform/aws.ts'
+import type { AwsAnswer, CopyQueue, CopyTasks, LakeTables, Where } from '../../platform/aws.ts'
 import { bucketName, RunParameter, runParameterName, writerRoleArn } from '../../platform/aws.ts'
 import type { Database, Writer } from '../../platform/database.ts'
 import { databaseFailure, violatedConstraint } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { logFailure } from '../../platform/failure.ts'
 import type { CopySource } from '../connectors/public.ts'
-import type { CompanyScope, RunEnd, RunFields, TreatmentHooks } from './lake-close.ts'
+import type { StartClock } from '../runs/public.ts'
+import { launch, MACHINE_CLOCK, tried } from '../runs/public.ts'
+import type { CompanyScope, RunEnd, TreatmentHooks } from './lake-close.ts'
 import { closeLakeRun, companyScope, deleteParameter } from './lake-close.ts'
 import { createLakeQueue } from './lake-queue.ts'
 import type { Started } from './lake-spec.ts'
 import { readCopy, specOf, writeColumns } from './lake-spec.ts'
-import { sweep } from './lake-sweep.ts'
+import { sweepCopy } from './lake-sweep.ts'
 import { lakeCopy, lakeRun } from './tables.ts'
 
-const RUN_STALE_MS = 48 * 60 * 60 * 1_000
 /** The Parameter Store's advanced tier, which `Intelligent-Tiering` picks past the standard 4 KB. */
 const PARAMETER_MAX_BYTES = 8 * 1_024
 /** Parameter Store's `PutParameter` quota for the account: the start line never passes it. */
@@ -37,8 +31,6 @@ const MACHINES = {
   FIRST_LOAD: { cpu: 2_048, memory: 4_096 },
   NEXT: { cpu: 1_024, memory: 2_048 },
 } as const
-const TRIES = 3
-const RETRY_WAIT_MS = 1_000
 const SECOND_MS = 1_000
 const UNAVAILABLE: RunEnd = {
   kind: 'ERROR',
@@ -47,23 +39,10 @@ const UNAVAILABLE: RunEnd = {
   system: null,
 }
 
-/** The `RunTask` idempotency token of a round's attempt: the round and the attempt, at most 64 characters. */
-function clientTokenOf(run: string, attempt: number): string {
-  return `${run}-${attempt}`
-}
-
 export type StartAnswer =
   | Readonly<{ kind: 'QUEUED'; run: LakeRunId }>
   | Readonly<{ kind: 'ALREADY_RUNNING' }>
   | Readonly<{ kind: 'NO_COPY' }>
-
-/** The start line's time: the machine's in production, a test's own in the tests. */
-export type StartClock = Readonly<{ now(): number; sleep(ms: number): Promise<void> }>
-
-export const MACHINE_CLOCK: StartClock = {
-  now: () => Date.now(),
-  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-}
 
 /** A connection's copy as the clock reads it at the Hub's start: when it was born and how often it runs. */
 export type ScheduledCopy = Readonly<{
@@ -119,24 +98,6 @@ function startLine(clock: StartClock) {
   return { inLine, writeTurn, waiting: () => waiting, clock }
 }
 
-/** A call tried three times, a second and then two between them, until AWS answers. */
-export async function tried<T>(
-  clock: StartClock,
-  call: () => Promise<AwsAnswer<T>>,
-  before?: () => Promise<void>,
-): Promise<AwsAnswer<T>> {
-  let answer: AwsAnswer<T> = { kind: 'NO_ANSWER' }
-  for (let attempt = 1; attempt <= TRIES; attempt += 1) {
-    if (attempt > 1) await clock.sleep(RETRY_WAIT_MS * 2 ** (attempt - 2))
-    await before?.()
-    answer = await call()
-    if (answer.kind !== 'NO_ANSWER') return answer
-  }
-  return answer
-}
-
-type Launch = Readonly<{ where: Where; writer: string; spec: string }>
-
 async function startFailed(
   deps: LakeRunDeps,
   started: Started,
@@ -152,7 +113,10 @@ async function startFailed(
   await closeLakeRun(deps, at, { run, end: UNAVAILABLE, tables: [], cause: 'START' })
 }
 
-async function launch(deps: LakeRunDeps, line: Line, started: Started, a: Launch) {
+type Launching = Readonly<{ where: Where; writer: string; spec: string }>
+
+/** A start's turn in the line: the round's parameter written, then its task started. */
+async function launched(deps: LakeRunDeps, line: Line, started: Started, a: Launching) {
   const { at, connection, copy } = started
   const run = LakeRunId.parse(started.run)
   const fields = { companyId: at.companyId, connectionId: connection, runId: run }
@@ -162,51 +126,28 @@ async function launch(deps: LakeRunDeps, line: Line, started: Started, a: Launch
   if (put.kind !== 'DONE') return startFailed(deps, started, 'PutParameter', put)
   const first = copy.tables.some((table) => table.firstLoad)
   const machine = first ? MACHINES.FIRST_LOAD : MACHINES.NEXT
-  const token = clientTokenOf(run, 1)
-  const asked = { token, startedBy: run, writer: a.writer, parameter, machine }
-  const task = await tried(line.clock, () => deps.tasks.start(a.where, asked))
-  if (task.kind !== 'DONE') return startFailed(deps, started, 'RunTask', task)
-  if ((await kept(deps, started, task.value)) === 'CLOSED')
-    await undone(deps, line, { where: a.where, fields, task: task.value })
-}
-
-/** The task's ARN kept on its round, unless the round closed while the start was in the line. */
-async function kept(deps: LakeRunDeps, started: Started, task: TaskArn) {
-  const run = LakeRunId.parse(started.run)
-  try {
-    const rows = await deps.database.command(started.at, (tx) =>
-      tx
-        .update(lakeRun)
-        .set({ taskArn: task })
-        .where(and(eq(lakeRun.id, run), isNull(lakeRun.endedAt)))
-        .returning({ id: lakeRun.id }),
-    )
-    return rows.length === 0 ? 'CLOSED' : 'KEPT'
-  } catch (error) {
-    const failure = databaseFailure(error)
-    if (failure.code !== 'DATABASE_UNAVAILABLE') throw failure
-    deps.log.error(
-      { companyId: started.at.companyId, connectionId: started.connection, runId: run },
-      'COPY_TASK_UNRECORDED',
-    )
-    return 'UNRECORDED'
-  }
-}
-
-/**
- * A round closed during its start, by a leave or a sweep: the close found no task to stop and
- * deleted a parameter the start then wrote again, so the start stops its task and deletes it.
- */
-async function undone(
-  deps: LakeRunDeps,
-  line: Line,
-  a: Readonly<{ where: Where; fields: RunFields; task: TaskArn }>,
-) {
-  deps.log.info(a.fields, 'COPY_START_UNDONE')
-  const stopped = await tried(line.clock, () => deps.tasks.stop(a.where, a.task))
-  if (stopped.kind !== 'DONE')
-    deps.log.error({ ...a.fields, answer: stopped.kind }, 'COPY_TASK_LEFT')
-  await deleteParameter(deps, a.where, a.fields)
+  const asked = { startedBy: run, writer: a.writer, parameter, machine }
+  const task = await launch({
+    ...{ tasks: deps.tasks, log: deps.log, clock: line.clock, where: a.where },
+    ...{ run, attempt: 1, fields },
+    said: {
+      unrecorded: 'COPY_TASK_UNRECORDED',
+      undone: 'COPY_START_UNDONE',
+      left: 'COPY_TASK_LEFT',
+    },
+    start: (token) => deps.tasks.start(a.where, { ...asked, token }),
+    keep: (task) =>
+      deps.database.command(at, (tx) =>
+        tx
+          .update(lakeRun)
+          .set({ taskArn: task })
+          .where(and(eq(lakeRun.id, run), isNull(lakeRun.endedAt)))
+          .returning({ id: lakeRun.id }),
+      ),
+  })
+  // The close that beat the start deleted a parameter the start then wrote again.
+  if (task.kind === 'UNDONE') return deleteParameter(deps, a.where, fields)
+  if (task.kind !== 'STARTED') return startFailed(deps, started, 'RunTask', task)
 }
 
 async function forgotStoppingPoints(
@@ -246,7 +187,7 @@ async function start(deps: LakeRunDeps, line: Line, started: Started) {
   }
   if (!(await forgotStoppingPoints(deps, line, started, where, reread))) return
   const writer = writerRoleArn(where.account, lakeId)
-  await line.inLine(() => launch(deps, line, started, { where, writer, spec }))
+  await line.inLine(() => launched(deps, line, started, { where, writer, spec }))
 }
 
 async function opened(write: Writer, row: Omit<typeof lakeRun.$inferInsert, 'startedAt'>) {
@@ -307,7 +248,7 @@ export function createLakeRuns(input: LakeRunDeps) {
       return { kind: 'NO_COPY' }
     }
     const where = copy.lake?.where ?? null
-    await sweep(deps, { at, connection, where, starting, staleSeconds: RUN_STALE_MS / 1_000 })
+    await sweepCopy(deps, { at, connection, where, starting })
     const run = LakeRunId.parse(randomUUID())
     const row = { id: run, companyId: at.companyId, connectionId: connection, whole, attempt: 1 }
     if (!(await opened(write, row))) {

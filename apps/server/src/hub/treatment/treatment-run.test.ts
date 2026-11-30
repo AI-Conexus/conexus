@@ -211,6 +211,23 @@ test('o fim de uma cópia não pede o que lê uma tabela sem a primeira cópia, 
   assert.deepEqual(next?.select, ['tratado__sankhya_parceiros', 'negocio__cliente'])
 })
 
+test('o tratamento que falha depois do fim da cópia não desfaz o fecho: a cópia segue completa, anunciada uma vez, e a falha vai para o log', async (t) => {
+  const on = await treatmentOn(t)
+  await on.rows(`alter table treatment.run rename to run_gone`)
+  await on.copyEnded()
+  const [copy] = await on.rows(
+    `select id, outcome, ended_at is not null as ended from copies.lake_run
+      where connection_id = $1 order by started_at desc limit 1`,
+    [on.connection],
+  )
+  assert.deepEqual([copy?.outcome, copy?.ended], ['COMPLETE', true])
+  assert.equal(linesOf(on, 'COPY_RUN_ENDED').filter(({ runId }) => runId === copy?.id).length, 1)
+  assert.deepEqual(
+    on.hub.lines.slice(-2).map(({ message }) => message),
+    ['COPY_RUN_ENDED', 'INTERNAL_UNEXPECTED'],
+  )
+})
+
 test('a partida recusada pela AWS fecha a rodada com TREAT_START_FAILED, e a próxima cópia a abre de novo', async (t) => {
   const on = await treatmentOn(t)
   on.aws.start.script('RunTask', 'REFUSED')

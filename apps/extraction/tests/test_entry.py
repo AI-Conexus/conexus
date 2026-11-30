@@ -140,6 +140,18 @@ def _interrupted_counts(task: Task) -> dict[str, t.Any]:
     return counts
 
 
+def test_a_tarefa_que_nao_grava_o_resultado_sai_com_1_e_nao_se_diz_completa(
+    task: Task, capfd: pytest.CaptureFixture[str]
+) -> None:
+    task.aws.refuse_results = True
+    spec = task.spec(NOTAS)
+    assert task.run(spec) == 1
+    assert task.aws.sent == []
+    logged = "".join(capfd.readouterr())
+    assert '"event": "RESULT_NOT_WRITTEN"' in logged
+    assert "RESULT_WRITTEN" not in logged.replace("RESULT_NOT_WRITTEN", "")
+
+
 def test_a_rodada_fechada_antes_de_comecar_sai_com_1(task: Task) -> None:
     task.aws.refuse_after_gets = 0
     assert task.run(task.spec(NOTAS)) == 1

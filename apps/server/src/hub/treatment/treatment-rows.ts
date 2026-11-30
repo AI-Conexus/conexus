@@ -7,6 +7,8 @@ import type { LakeId } from '../../platform/aws.ts'
 import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'
 import { companiesWithConnections } from '../connectors/public.ts'
 import { companyScope } from '../copies/public.ts'
+import type { StoppedTask } from '../runs/public.ts'
+import { resultLeft } from '../runs/public.ts'
 import type { TreatmentReads } from './models.ts'
 import { tablesAwaitingFirstCopy, treatModelsOf, treatmentLakeOf } from './models.ts'
 import type { LastStatus } from './select.ts'
@@ -36,18 +38,10 @@ export type TreatmentEnd =
   | Readonly<{ kind: 'START_FAILED' }>
   | Readonly<{ kind: 'PERSON' }>
 
-/**
- * The end of a run whose task stopped: the result it left in the state bucket, unless it says
- * complete and the container did not exit 0 (the task writes it before it exits); else lost.
- */
-export function stoppedEnd(
-  stopped: Readonly<{ exitCode: number | null; result: unknown }>,
-  via: 'ECS_STOPPED' | 'SWEEP',
-): TreatmentEnd {
-  const read = TreatTaskResult.safeParse(stopped.result)
-  const whole =
-    read.success && (read.data.outcome.kind !== 'COMPLETE' || (stopped.exitCode ?? 0) === 0)
-  return whole ? { kind: 'RESULT', result: read.data } : { kind: 'LOST', cause: via }
+/** The end of a run whose task stopped: by the result that counts (`resultLeft`), else lost. */
+export function stoppedEnd(stopped: StoppedTask, via: 'ECS_STOPPED' | 'SWEEP'): TreatmentEnd {
+  const read = resultLeft(TreatTaskResult, stopped)
+  return read === null ? { kind: 'LOST', cause: via } : { kind: 'RESULT', result: read }
 }
 
 type Closed = Readonly<{
