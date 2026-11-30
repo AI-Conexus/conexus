@@ -26,7 +26,13 @@ import { mayUse, mayUseEach } from './may-use.ts'
 import { lockCompany, memberDoors } from './member-doors.ts'
 import type { PersonConversationRelease } from './member-hooks.ts'
 import { memberProfileOf } from './member-profile.ts'
-import { companyMembersOf, holdMember, membersAllowed, peopleNamed } from './memberships.ts'
+import {
+  companyMembersOf,
+  holdMember,
+  memberNamesOf,
+  membersAllowed,
+  peopleNamed,
+} from './memberships.ts'
 import { companyNicknameOf } from './nickname.ts'
 import type { PersonWithPassword } from './person-with-password.ts'
 import { createPersonWithPasswordOn } from './person-with-password.ts'
@@ -39,6 +45,7 @@ import {
   personIdOfAddress,
   personNameOf,
 } from './session.ts'
+import { teamIdsOf } from './teams.ts'
 
 // The library's own configuration, for its tests: nothing routes to its sign-up, so only a direct
 // call can prove the sign-up stays closed (criterion 18).
@@ -124,6 +131,8 @@ export function createIdentity(deps: {
       admitAppUser,
       companyMembersOf,
       peopleNamed,
+      memberNamesOf,
+      teamIdsOf,
       addressOf,
       personIdOfAddress,
       admitOperator,

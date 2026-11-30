@@ -1,12 +1,18 @@
 import type { DataReadEntry } from '@conexus/hub-api'
-import { DataReadEntry as Entry, getCompany, listConnections, listMembers } from '@conexus/hub-api'
+import {
+  DataReadEntry as Entry,
+  getCompany,
+  listConnections,
+  listMembers,
+  listProjects,
+} from '@conexus/hub-api'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { render } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import type { z } from 'zod'
 import { Conexus, createConexus } from '../../main.tsx'
 import { ANA, COMPANY } from '../../platform/fixtures.ts'
-import { hubServer, memberView, sessionRead } from '../../platform/test-hub.tsx'
+import { hubServer, memberView, PEDIDOS, sessionRead } from '../../platform/test-hub.tsx'
 import { mayOf } from '../../platform/test-may.ts'
 
 export const server = hubServer()
@@ -49,6 +55,8 @@ type View = {
   reads?: () => Response | readonly DataReadEntry[]
   /** Every query string the list was asked with. */
   asked?: string[]
+  /** What the administration record answers to a query string. */
+  entries?: (search: string) => Response
 }
 
 /** The Hub of the Registro: Ana in Empresa Teste as `as`, Bruno a member, the Matriz. */
@@ -84,6 +92,21 @@ export function readsHub(view: View) {
           mayManage: true,
         }),
       ),
+    ),
+    http.get(`${BASE}/projects`, () =>
+      HttpResponse.json(
+        listProjects.success.body.parse({
+          projects: [PEDIDOS],
+          next: { kind: 'END' },
+          databaseReady: true,
+        }),
+      ),
+    ),
+    http.get(
+      `${BASE}/admin-entries`,
+      ({ request }) =>
+        view.entries?.(new URL(request.url).search) ??
+        HttpResponse.json({ entries: [], next: { kind: 'END' } }),
     ),
     http.get(`${BASE}/data-reads`, ({ request }) => {
       view.asked?.push(new URL(request.url).search)

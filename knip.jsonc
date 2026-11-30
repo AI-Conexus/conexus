@@ -10,12 +10,7 @@
     "apps/server": {
       "entry": ["src/**/*.check.ts"],
       // The Studio step's card owns the @mastra/* entries (decision D2); stryker.config.json names the command-runner.
-      "ignoreDependencies": [
-        "@stryker-mutator/command-runner",
-        "@conexus/app",
-        "@mastra/server",
-        "@mastra/evals"
-      ],
+      "ignoreDependencies": ["@stryker-mutator/command-runner", "@mastra/server", "@mastra/evals"],
       "ignoreIssues": {
         "src/harness/model-accounts/**": ["exports", "types"]
       }
@@ -35,7 +30,7 @@
       "entry": ["scripts/*.ts"]
     },
     "packages/app": {
-      "entry": ["src/**/*.check.ts", "src/check/program.ts"],
+      "entry": ["src/**/*.check.ts"],
       "ignore": ["starter/**", "skills/**"],
       // The starter template, which knip does not read, imports these.
       "ignoreDependencies": [

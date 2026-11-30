@@ -50,10 +50,7 @@ export function sessionRead(signedIn: () => typeof ANA | undefined) {
 
 /** What the library answers a refusal with: its `code` and `message`, and a status. */
 export function authRefusal(code: string | undefined, status: number) {
-  return HttpResponse.json(
-    { ...(code === undefined ? {} : { code }), message: 'refused' },
-    { status },
-  )
+  return HttpResponse.json({ code, message: 'refused' }, { status })
 }
 
 type MemberFields = {
@@ -227,6 +224,8 @@ export function hubServer() {
     sessionRead(() => undefined),
     http.get('*/api/companies', () => HttpResponse.json(NO_COMPANIES)),
     http.get('*/api/apps', () => HttpResponse.json({ apps: [] })),
+    // The invitation form and the administration record read the company's groups; none here.
+    http.get('*/api/companies/:companyId/teams', () => HttpResponse.json({ teams: [] })),
     http.get('*/api/companies/:companyId/app-access', () =>
       HttpResponse.json({ people: [], next: { kind: 'END' }, mayManage: true }),
     ),

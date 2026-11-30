@@ -48,4 +48,11 @@ export const ORGANIZATION = {
   cancelPendingInvitationsOnReInvite: true,
   invitationExpiresIn: INVITATION_SECONDS,
   membershipLimit: CAPACITY.members,
+  // A company is born with no group and may delete its last; only the Central creates one.
+  teams: {
+    enabled: true,
+    defaultTeam: { enabled: false },
+    allowRemovingAllTeams: true,
+    maximumTeams: CAPACITY.teams,
+  },
 } satisfies OrganizationOptions

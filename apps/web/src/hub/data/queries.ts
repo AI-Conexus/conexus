@@ -1,5 +1,5 @@
 import type { CompanyId, DataReadFilters } from '@conexus/hub-api'
-import { exportDataReads, listDataReads } from '@conexus/hub-api'
+import { exportDataReads, listAdminEntries, listDataReads } from '@conexus/hub-api'
 import { mutationOptions } from '@tanstack/react-query'
 import { hubMutation, hubQuery } from '../../platform/hub.ts'
 
@@ -10,6 +10,11 @@ export function dataReadsQuery(
   page: string | undefined,
 ) {
   return hubQuery(listDataReads, { params: { companyId }, query: { ...filters, page } })
+}
+
+/** One page of the company's administration record, which only its owner reads. */
+export function adminEntriesQuery(companyId: CompanyId, page: string | undefined) {
+  return hubQuery(listAdminEntries, { params: { companyId }, query: { page } })
 }
 
 /** The reads of a period for the file: a read, so it leaves the cache as it is (web W12). */

@@ -4,6 +4,7 @@ import { WRITE_HEADERS } from '../../platform/test-database.ts'
 import type { Hub } from './test-hub.ts'
 import { hubOn, PASSWORD } from './test-hub.ts'
 import { allAttacks, worldOn } from './test-library-attacks.ts'
+import { CLOSED_TEAM_PATHS } from './test-teams.ts'
 
 type Endpoint = {
   path?: string
@@ -30,6 +31,11 @@ const OPEN = new Set([
   '/organization/leave',
   '/organization/list-members',
   '/organization/has-permission',
+  '/organization/create-team',
+  '/organization/update-team',
+  '/organization/remove-team',
+  '/organization/add-team-member',
+  '/organization/remove-team-member',
   '/callback/:id',
   '/reset-password/:token',
 ])
@@ -129,4 +135,20 @@ test('19 ataques, 19 recusas: com as tabelas sem política, a biblioteca ainda r
     await hub.test.asOwner(`select status from auth.invitation where id = $1`, [daviInvitation]),
     [{ status: 'pending' }],
   )
+})
+
+test('as quatro leituras e o grupo ativo da biblioteca respondem 404', async (t) => {
+  const hub = await hubOn(t)
+  const endpoints = httpEndpoints(hub)
+  for (const path of CLOSED_TEAM_PATHS) {
+    const found = endpoints.find((endpoint) => endpoint.path === path)
+    assert.ok(found, `${path} is not an endpoint of the library`)
+    const response = await hub.app.inject({
+      method: found.method,
+      url: `/api/auth${path}`,
+      headers: WRITE_HEADERS,
+      ...(found.method === 'POST' ? { payload: '{}' } : {}),
+    })
+    assert.equal(response.statusCode, 404, path)
+  }
 })

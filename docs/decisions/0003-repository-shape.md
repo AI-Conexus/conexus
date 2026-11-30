@@ -15,7 +15,7 @@ The old code's folder rules were prose, broken in practice. The founder asked to
 - `apps/extraction/tap`: the extraction's adapter over the kit; the rest of `apps/extraction` is Python [0074].
 - `infra/aws`: the CDK platform [0073].
 - `packages/agents` (agents [0084]), `packages/hub-api` (the Hub's routes), `packages/client` (the Hub's typed client), `packages/app-contract` (the generated app's versioned contract), `packages/connectors` (the connector kit).
-- `packages/app`: the app SDK, checker, skills and starter; nothing outside imports it. `packages/app/starter`, a new app's template, is outside the workspaces.
+- `packages/app`: the app SDK, skills and starter; nothing outside imports it. `packages/app/starter`, a new app's template, is outside the workspaces.
 
 The Hub and `platform` are folders. dependency-cruiser enforces the import law, subject walls included. A new package enters this list in the pull request that creates it.
 

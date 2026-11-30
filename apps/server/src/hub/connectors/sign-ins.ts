@@ -18,6 +18,7 @@ import { Credential, open, seal } from '../../platform/seal.ts'
 import { Secret } from '../../platform/secret.ts'
 import type { OAuthConnector } from './apps.ts'
 import { appKeysOf, isOAuth } from './apps.ts'
+import { recordConnection } from './connection-records.ts'
 import type { Deps, Viewer } from './rows.ts'
 import { columns, ofCompany, viewOf, whoOf } from './rows.ts'
 import { connection, connectionSignIn } from './tables.ts'
@@ -296,12 +297,15 @@ async function written(
   }
   return deps.identity.commandAs(whoOf(viewer), 'manageConnections', async (tx) => {
     try {
-      if (target.connectionId === null)
+      if (target.connectionId === null) {
         await tx.insert(connection).values({
           ...{ ...linked, id, companyId: viewer.companyId, connectorId: connector.id },
           ...{ name: target.name, connectorVersion: connector.version, attemptKey: randomUUID() },
         })
-      else {
+        // Conectar de novo keeps the connection: only a new one is a line.
+        const born = { ...viewer, connectionId: id }
+        await recordConnection(tx, born, 'CONNECTION_LINKED', connector.id)
+      } else {
         const [updated] = await tx
           .update(connection)
           .set({

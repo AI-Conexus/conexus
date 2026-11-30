@@ -9,6 +9,7 @@ import { createNetwork } from './harness/network/public.ts'
 import { createAccess } from './hub/access/public.ts'
 import type { Apps, CloseRequests, Ungranted } from './hub/apps/public.ts'
 import { appAccessOf, createAppRemoval, createApps, versionNumbersOf } from './hub/apps/public.ts'
+import { createAudit } from './hub/audit/public.ts'
 import type { Connectors, ConnectorTuning } from './hub/connectors/public.ts'
 import { createConnectors } from './hub/connectors/public.ts'
 import type { ConversationReleaseScope } from './hub/conversations/public.ts'
@@ -94,7 +95,7 @@ function hubRoutes(app: FastifyInstance, deps: Parameters<typeof createHub>[1]):
   })
   for (const part of [
     ...[deps.operations, deps.projects, deps.apps, deps.modelAccounts, deps.notifications],
-    ...[deps.connectors],
+    ...[deps.connectors, deps.audit],
     ...[deps.requests, deps.dataReads, deps.lakes, deps.lakeCopies, deps.network, deps.treatment],
   ]) {
     part.routes(app)
@@ -208,9 +209,8 @@ export function subjectsOf(deps: SubjectDeps) {
   })
   const { noticeRequests } = notifications
   const requests = requestsOf({ ...checks, database, identity, noticeRequests, log })
-  const flows = signInFlows()
   const modelAccounts = createModelAccounts({
-    ...{ database, identity, sealKeys, flows, log },
+    ...{ database, identity, sealKeys, flows: signInFlows(), log },
   })
   const connectors = createConnectors({
     ...{ ...deps, identity, door: apps.connectorCall, recordRead: recordRead(deps) },
@@ -228,9 +228,10 @@ export function subjectsOf(deps: SubjectDeps) {
     ...{ database, identity, log, access, projects: projects.ports },
     connectors: () => connectors,
   })
+  const audit = createAudit({ database, identity })
   return {
     ...{ projects, operations, lakes, apps, modelAccounts, requests, access, dataReads },
-    ...{ conversations, notifications, connectors, data },
+    ...{ conversations, notifications, connectors, data, audit },
     ...{ ownedConversations: owned, releaseConversations },
     ...{ lakeRuns, lakeClock, lakeCopies, network, treatment },
   }

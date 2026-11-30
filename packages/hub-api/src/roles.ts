@@ -32,6 +32,8 @@ export const CompanyMay = z.object({
   proposeTreatment: z.boolean(),
   approveTreatment: z.boolean(),
   readDataReads: z.boolean(),
+  readAdminEntries: z.boolean(),
+  manageTeams: z.boolean(),
   viewAppData: z.boolean(),
   publishUnattendedWrite: z.boolean(),
 })

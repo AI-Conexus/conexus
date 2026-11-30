@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useState } from 'react'
 import type { DefaultValues, Path } from 'react-hook-form'
 import { Controller, useFormContext } from 'react-hook-form'
@@ -60,6 +61,8 @@ export function InviteFields<I extends { email: string; role: string | null }, O
   fieldOf: Partial<Record<string, Path<I>>>
   send: (values: O, attemptKey: string) => Promise<{ email: string }>
   idle: string
+  /** A field of the caller's own, outside the form's values, after the role. */
+  children?: ReactNode
 }) {
   const attempt = useAttemptKey()
   const form = useSchemaForm(props.schema, props.defaults)
@@ -87,6 +90,7 @@ export function InviteFields<I extends { email: string; role: string | null }, O
         invalid="Escreva um e-mail."
       />
       {props.options.length > 0 && <RoleField options={props.options} />}
+      {props.children}
       <FormAlert />
       {/* React Hook Form clears `isSubmitSuccessful` on the next submit, a refused one included. */}
       {form.formState.isSubmitSuccessful && sentTo !== undefined && (

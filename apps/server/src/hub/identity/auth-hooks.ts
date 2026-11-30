@@ -5,6 +5,7 @@ import { and, eq, gt } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CommandTx, Database } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
+import type { libraryRecord } from './library-record.ts'
 import type { memberHooks } from './member-hooks.ts'
 import { LEAVE_PATH } from './member-hooks.ts'
 import { verification } from './tables.ts'
@@ -116,18 +117,10 @@ function noteRefusal(path: string, refused: APIError, log: FailureLog) {
   if (path === SIGN_IN_PATH && refused.statusCode === 401) log.info({}, 'SIGN_IN_FAILED')
 }
 
-const MEMBER_PATHS = new Set([
-  '/organization/remove-member',
-  '/organization/update-member-role',
-  LEAVE_PATH,
-])
-
+// The ends with no company: a company's acts are lines of its administration record instead.
 const ENDED: Record<string, string> = {
   '/sign-out': 'SESSION_ENDED',
   '/reset-password': 'PASSWORD_SET',
-  '/organization/invite-member': 'INVITATION_CREATED',
-  '/organization/cancel-invitation': 'INVITATION_CANCELED',
-  '/organization/accept-invitation': 'INVITATION_ACCEPTED',
   '/invitation/password': 'INVITATION_PASSWORD_CREATED',
   '/invitation/decline': 'INVITATION_DECLINED',
 }
@@ -141,15 +134,22 @@ function noteEnd(path: string, log: FailureLog) {
 // that runs only for a request (`auth.api` called by the Hub has none) takes it out of the two answers
 // that hold it. `auth.api.getSession` and `signInEmail` keep it for the server. The same hook writes
 // the line that says a session began or ended, or a sign-in was refused, or a password was set, or an
-// invitation was made, canceled, accepted, declined or given its password.
-export function afterHook(log: () => FailureLog, members: ReturnType<typeof memberHooks>) {
+// invitation was declined or given its password, and records a company's acts.
+export function afterHook(
+  log: () => FailureLog,
+  deps: {
+    members: ReturnType<typeof memberHooks>
+    record: ReturnType<typeof libraryRecord>
+  },
+) {
   return createAuthMiddleware(async (ctx) => {
     if (ctx.request === undefined) return
     const returned = ctx.context.returned
     if (returned instanceof APIError) return noteRefusal(ctx.path, returned, log())
     if (ctx.path === SIGN_IN_PATH) return afterSignIn(ctx, returned, log())
     if (ctx.path === '/get-session') return afterSessionRead(ctx, returned)
-    if (MEMBER_PATHS.has(ctx.path)) return members.after(ctx, log())
+    if (ctx.path === LEAVE_PATH) await deps.members.afterLeave(ctx)
+    await deps.record.after(ctx, log())
     noteEnd(ctx.path, log())
   })
 }
