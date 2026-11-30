@@ -14,6 +14,12 @@ export function withoutFences(text: string): string {
   return text.replace(/^(```|~~~)[\s\S]*?^\1/gm, '')
 }
 
+/** The YAML between a document's opening fences, empty without one, and the text after them. */
+export function splitFrontmatter(text: string): { header: string; body: string } {
+  const match = text.match(/^---\n([\s\S]*?)\n---\n/)
+  return { header: match?.[1] ?? '', body: text.slice(match?.[0].length ?? 0) }
+}
+
 type Fail = (name: string, file: string, detail: string) => void
 
 /** A rule's sentences: the definition line and its indented continuation, split at each full stop. */

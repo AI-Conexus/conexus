@@ -16,15 +16,24 @@ export const CLEAN: Record<string, string> = {
   'docs/steps/.keep': '',
 }
 
-/** Runs check-docs.ts over a temporary tree: the clean one, changed by the files given. */
-export function check(changes: Record<string, string>) {
+/** Writes a temporary tree: the clean one, changed by the files given. */
+export function plant(changes: Record<string, string>): string {
   const dir = mkdtempSync(join(tmpdir(), 'conexus-docs-'))
   dirs.push(dir)
   for (const [path, content] of Object.entries({ ...CLEAN, ...changes })) {
     mkdirSync(dirname(join(dir, path)), { recursive: true })
     writeFileSync(join(dir, path), content)
   }
-  return spawnSync('node', [SCRIPT, dir], { encoding: 'utf8', timeout: 120_000 })
+  return dir
+}
+
+export function checkTree(dir: string, ...args: string[]) {
+  return spawnSync('node', [SCRIPT, dir, ...args], { encoding: 'utf8', timeout: 120_000 })
+}
+
+/** Runs check-docs.ts over a planted tree. */
+export function check(changes: Record<string, string>) {
+  return checkTree(plant(changes))
 }
 
 export const HEADER =

@@ -23,6 +23,7 @@
     "deps": "depcruise . --config .dependency-cruiser.cjs",
     "knip": "knip",
     "docs": "node scripts/check-docs.ts",
+    "knowledge": "node scripts/knowledge-index.ts",
     "quality": "node scripts/quality.ts",
     "suppressions": "node scripts/check-suppressions.ts",
     "rerun-list": "node scripts/test-run.ts --test-timeout=120000 --test-reporter=./scripts/test-reporter.ts scripts/rerun-exempt.test.ts",
