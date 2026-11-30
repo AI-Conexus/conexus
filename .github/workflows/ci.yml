@@ -282,7 +282,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/install # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
-      - run: npm test -w @conexus/agents -w @conexus/app -w @conexus/app-contract -w @conexus/connectors -w @conexus/edge -w @conexus/edge-teste -w @conexus/hub-api -w @conexus/infra-aws -w @conexus/tap
+      - run: npm test -w @conexus/agents -w @conexus/app -w @conexus/app-authoring -w @conexus/app-contract -w @conexus/connectors -w @conexus/edge -w @conexus/edge-teste -w @conexus/hub-api -w @conexus/infra-aws -w @conexus/tap
         env:
           CONEXUS_FLAKY_FILE: ${{ runner.temp }}/flaky.jsonl
       # The CDK's own validator fails the synthesis on an error (cdk.json), with no AWS account.

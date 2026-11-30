@@ -2,8 +2,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { test } from 'node:test'
-import { readSkills } from './skills.ts'
-import { STARTER_DIR } from './starter.ts'
+import { starterDir } from './index.ts'
 
 function filesUnder(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
@@ -11,9 +10,9 @@ function filesUnder(dir: string): string[] {
   )
 }
 
-const files = filesUnder(STARTER_DIR).map((file) => relative(STARTER_DIR, file))
+const files = filesUnder(starterDir).map((file) => relative(starterDir, file))
 function read(path: string): string {
-  return readFileSync(join(STARTER_DIR, path), 'utf8')
+  return readFileSync(join(starterDir, path), 'utf8')
 }
 
 test('o starter é um app só de telas: uma rota, os provedores, nada de servidor', () => {
@@ -48,21 +47,10 @@ test('toda dependência do starter tem versão exata e todo componente leva a li
   }
 })
 
-test('toda cor de gráfico que a skill manda usar existe no starter, no claro e no escuro', () => {
-  const numbers = readSkills()
-    .flatMap((skill) => [skill.content, ...Object.values(skill.references)])
-    .flatMap((text) => Array.from(text.matchAll(/--chart-(\d+)/g), (found) => Number(found[1])))
-  // The skill names the range as "--chart-1 to --chart-5", so its ends stand for every token between.
-  const named = Array.from(
-    { length: Math.max(...numbers) - Math.min(...numbers) + 1 },
-    (_, at) => `--chart-${Math.min(...numbers) + at}`,
-  )
-  assert.ok(numbers.length > 0, 'the skills name chart tokens')
-  const css = read('src/styles.css')
-  const dark = css.slice(css.indexOf('prefers-color-scheme: dark'), css.indexOf('@theme inline'))
-  const light = css.slice(0, css.indexOf('prefers-color-scheme: dark'))
-  for (const token of named) {
-    assert.match(light, new RegExp(`${token}:\\s*#`), `${token} in the light theme`)
-    assert.match(dark, new RegExp(`${token}:\\s*#`), `${token} in the dark theme`)
-  }
+test('o starter traz as receitas dev, build e check, que o Construtor e o publish rodam', () => {
+  assert.deepEqual(JSON.parse(read('package.json')).scripts, {
+    dev: 'vite',
+    build: 'vite build',
+    check: 'tsc --noEmit && vite build',
+  })
 })

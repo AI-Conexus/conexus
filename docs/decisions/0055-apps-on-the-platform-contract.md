@@ -10,8 +10,8 @@ Until step 13 an app had a rigid frame. The platform keeps [0019], [0018] and th
   and the packing. The rest is the model's, from an editable starter.
 - Contract 1 allows zero or more operations [0019], in Zod, checked by the Worker. An app may declare `roles`; an operation lists who calls it, else `ROLE_FORBIDDEN` (step 18). Upload sets
   `not_found_handling: 'single-page-application'`, `/api` staying in the Worker.
-- No library gate: the model installs what an app needs; the check runs `npm ci --ignore-scripts`
-  through the registry [0051] allows. Founder, 2026-10-22: "Como que esses outros aplicativos fazem,
+- No library gate: the Builder runs `npm install` for what an app needs, through the registry
+  [0051] allows. Founder, 2026-10-22: "Como que esses outros aplicativos fazem,
   que já funcionam", then "A".
 - `ask_user`, `submit_plan`, `task_*` are on, wrapped [0053]; one mode, the plan a skill.
 - A tool row opens on its cut arguments and result; no secret mask. Founder, 2026-10-22: "quando os

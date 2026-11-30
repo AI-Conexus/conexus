@@ -2,6 +2,11 @@
   "name": "app",
   "private": true,
   "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "check": "tsc --noEmit && vite build"
+  },
   "dependencies": {
     "@base-ui/react": "1.9.0",
     "@hookform/resolvers": "5.9.2",

@@ -95,11 +95,11 @@ change.
 | `mermaid` | the Builder's conversation screen, after its isolated frame returns (S24) | README; the configuration page of the pin | none | Open WebUI `src/lib/utils/index.ts:2155-2165,2305-2313`; LibreChat `client/src/hooks/Mermaid/useMermaid.ts:99-118` | — | `render` puts a `<style>` and `style` attributes on the page to measure, which `style-src 'self'` refuses and which changes the drawing: it runs only in the drawing frame (`diagram-frame.ts`), under its own policy (security S24) |
 | `shiki` | `apps/web/src/hub/apps/source` | `shiki.style/guide/regex-engines`; `shiki.style/guide/best-performance` | none | — (the cited line is gone in 1.82; `highlight.ts` there does not use shiki) | V3, C73, W11 | The JavaScript engine, never the wasm default (the page keeps `script-src 'self'`); `codeToTokens` mapped to classes, never `codeToHtml`; a grammar by `import()`, never precompiled |
 | `react-hook-form` | `apps/web/src` | `react-hook-form.com/docs` | none | — | W23 | — |
-| `@hookform/resolvers` | `apps/web/src/ui`, `packages/app/starter` | README | none | — | W23 | — |
-| `@tanstack/react-table` | `packages/app/starter`, `packages/app/skills` | `node_modules/@tanstack/react-table/skills/` | `getting-started`, `table-state`, `migrate-v8-to-v9` (in the package) | — | — | v9: `useTable` and `tableFeatures`; the v8 `useReactTable` and `getCoreRowModel` that models know fail the check |
-| `date-fns` | `packages/app/starter`, `packages/app/skills` | `node_modules/date-fns/docs/` | none | — | — | — |
-| `react-day-picker` | `packages/app/starter` | README | none | — | — | — |
-| `recharts` | `packages/app/starter`, `packages/app/skills` | README | none | — | — | shadcn's `ChartStyle` writes a `<style>` element, which the app's policy blocks |
+| `@hookform/resolvers` | `apps/web/src/ui`, `packages/app-authoring/starter` | README | none | — | W23 | — |
+| `@tanstack/react-table` | `packages/app-authoring/starter` | `node_modules/@tanstack/react-table/skills/` | `getting-started`, `table-state`, `migrate-v8-to-v9` (in the package) | — | — | v9: `useTable` and `tableFeatures`; the v8 `useReactTable` and `getCoreRowModel` that models know fail the check |
+| `date-fns` | `packages/app-authoring/starter` | `node_modules/date-fns/docs/` | none | — | — | — |
+| `react-day-picker` | `packages/app-authoring/starter` | README | none | — | — | — |
+| `recharts` | `packages/app-authoring/starter` | README | none | — | — | shadcn's `ChartStyle` writes a `<style>` element, which the app's policy blocks |
 | `react-resizable-panels` | `apps/web/src/ui` | README | none | OS `apps/web` | — | — |
 | `@brazilian-utils/brazilian-utils` | `packages/hub-api`, `apps/web/src/hub` | README | none | — | — | — |
 | `tldts` | `packages/hub-api` | README | none | — | C75 | `parse` without `allowPrivateDomains: true` takes `github.io` for a domain a star may open |

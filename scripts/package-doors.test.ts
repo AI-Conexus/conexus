@@ -7,13 +7,11 @@ import { plant, ROOT, removePlanted } from './test-rules.ts'
 
 after(removePlanted)
 
-test('TypeScript recusa um arquivo de dentro do @conexus/agents e aceita a porta do pacote', () => {
+function refusedBy(sources: Readonly<Record<string, string>>) {
   const dir = plant({
     'package.json': '{"type":"module"}',
     'tsconfig.json': '{"extends":"./tsconfig.base.json","include":["src"]}',
-    'src/door.ts': "export type { BuilderDeps } from '@conexus/agents'\n",
-    'src/inside.ts':
-      "export type { BuilderDeps } from '@conexus/agents/src/builder/controller.ts'\n",
+    ...sources,
   })
   cpSync(join(ROOT, 'tsconfig.base.json'), join(dir, 'tsconfig.base.json'))
   symlinkSync(join(ROOT, 'node_modules'), join(dir, 'node_modules'))
@@ -24,10 +22,28 @@ test('TypeScript recusa um arquivo de dentro do @conexus/agents e aceita a porta
     { cwd: dir, encoding: 'utf8', timeout: 120_000 },
   )
 
-  const refused = [...run.stdout.matchAll(/^(src\/\S+?)\(\d+,\d+\): error (TS\d+)/gm)]
+  return [...run.stdout.matchAll(/^(src\/\S+?)\(\d+,\d+\): error (TS\d+)/gm)].map(
+    ([, file, code]) => [file, code],
+  )
+}
+
+test('TypeScript recusa um arquivo de dentro do @conexus/agents e aceita a porta do pacote', () => {
   assert.deepEqual(
-    refused.map(([, file, code]) => [file, code]),
+    refusedBy({
+      'src/door.ts': "export type { BuilderDeps } from '@conexus/agents'\n",
+      'src/inside.ts':
+        "export type { BuilderDeps } from '@conexus/agents/src/builder/controller.ts'\n",
+    }),
     [['src/inside.ts', 'TS2307']],
-    run.stdout,
+  )
+})
+
+test('TypeScript recusa um arquivo de dentro do @conexus/app-authoring e aceita a porta do pacote', () => {
+  assert.deepEqual(
+    refusedBy({
+      'src/door.ts': "export { starterDir } from '@conexus/app-authoring'\n",
+      'src/inside.ts': "export { starterDir } from '@conexus/app-authoring/src/index.ts'\n",
+    }),
+    [['src/inside.ts', 'TS2307']],
   )
 })

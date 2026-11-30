@@ -11,6 +11,7 @@ COPY packages/hub-api/package.json packages/hub-api/
 COPY packages/app-contract/package.json packages/app-contract/
 COPY packages/connectors/package.json packages/connectors/
 COPY packages/app/package.json packages/app/
+COPY packages/app-authoring/package.json packages/app-authoring/
 COPY apps/edge/package.json apps/edge/
 COPY infra/aws/package.json infra/aws/
 RUN npm ci --no-audit --no-fund
@@ -40,6 +41,7 @@ COPY packages/hub-api/package.json packages/hub-api/
 COPY packages/app-contract/package.json packages/app-contract/
 COPY packages/connectors/package.json packages/connectors/
 COPY packages/app/package.json packages/app/
+COPY packages/app-authoring/package.json packages/app-authoring/
 COPY apps/edge/package.json apps/edge/
 COPY infra/aws/package.json infra/aws/
 # Node refuses .ts files under node_modules, so the workspace packages stay linked to their folders.
@@ -49,6 +51,7 @@ COPY packages/hub-api packages/hub-api
 COPY packages/app-contract packages/app-contract
 COPY packages/connectors packages/connectors
 COPY packages/app packages/app
+COPY packages/app-authoring packages/app-authoring
 COPY apps/server apps/server
 # The lake's template: its sha-256 is the version the Hub asks CloudFormation for. The CDK stays out.
 COPY infra/aws/lake.template.json infra/aws/
