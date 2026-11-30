@@ -9,7 +9,9 @@ cada sistema: Sankhya, Mercado Livre e HubSpot. A cópia em massa está em
 - [0071](../decisions/0071-connectors-kit-live-copies-singer.md), aceito em 2026-11-21: o kit serve o ao vivo; a cópia roda como tap Singer, gerado do kit
   por um adaptador único. Emenda a [0069](../decisions/0069-connectors-one-source-the-kit.md).
 - [0069](../decisions/0069-connectors-one-source-the-kit.md), aceito em 2026-11-14 e emendado em 2026-11-21: uma fonte de conectores, o kit. A Nango fica
-  fora do código e só serve de referência de padrão. Substituiu a opção H5 (Nango mais kit).
+  fora do código e só serve de referência de padrão. Substituiu a opção H5 (Nango mais kit). Em
+  2026-11-30 ([registro](../approvals/fora-de-uma-etapa.md)): o kit é a única definição de cada
+  sistema e pode ser uma camada sobre código aberto, hoje o Singer.
 - [0080](../decisions/0080-copy-declared-per-table-raw-appends.md), aceito para o modo incremental: cada conector declara, por tabela, a chave, a página, o modo
   de cópia e a descoberta.
 - [0062](../decisions/0062-a-write-declares-its-provider-facts.md), aceito em 2026-11-08: uma escrita declara o que só o fornecedor sabe.
@@ -17,7 +19,7 @@ cada sistema: Sankhya, Mercado Livre e HubSpot. A cópia em massa está em
 - Na consulta livre do Sankhya, a escrita é recusada pelo gateway do Sankhya, e o filtro só de leitura
   do conector (`read-only-sql.ts`) é a outra camada (fundador, 2026-11-26). Nenhuma escrita foi tentada
   nesta etapa para provar a recusa.
-- [0056](../decisions/0056-connectors-kit-and-one-executor.md), proposto em 2026-10-29: o kit de definições e um executor no Hub. Substituiu a [0031](../decisions/0031-connectors-single-executor.md).
+- [0056](../decisions/0056-connectors-kit-and-one-executor.md), de 2026-10-29: o kit de definições e um executor no Hub; a etapa 19 foi aprovada, e o registro não traz palavra do fundador sobre ele. Substituiu a [0031](../decisions/0031-connectors-single-executor.md).
 - Os conectores do marco `D3`. O fundador, 2026-11-23: "Conector eu quero: - Sankhya - Mercado Livre - Hubspot - TOTVS - Gmail com Agenda - Outlook email - Outlook Calendar - google drive - Sharepoint - NF-e - Sicoob".
   São onze, e a lista substitui a recomendada na seção 1.5 de `conexus-ao-vivo-estudo` (a decisão D
   do estudo).

@@ -43,7 +43,7 @@ A note's merge fails to publish, or tag creation must be restricted again.
 
 ## State
 
-Proposed 2026-11-22 with the step "Publicar pelo merge da nota". Founder, 2026-11-22:
+Accepted. Proposed 2026-11-22 with the step "Publicar pelo merge da nota". Founder, 2026-11-22:
 `A1 B1 C1 D1`, and `E1` for the new L17.
 
 [0035]: 0035-publish-through-a-runner-on-the-server.md

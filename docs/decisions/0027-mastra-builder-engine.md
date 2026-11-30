@@ -26,4 +26,4 @@ An update breaks the controller, or Mastra ships a run engine that fits.
 
 ## State
 
-Brought. Kept from the old code.
+Brought. Kept from the old code. No founder word is recorded.

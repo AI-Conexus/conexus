@@ -327,8 +327,9 @@ O fundador, 2026-11-23: "Conector eu quero: - Sankhya - Mercado Livre - Hubspot 
 Agenda - Outlook email - Outlook Calendar - google drive - Sharepoint - NF-e - Sicoob". São onze, e a
 lista substitui a da antiga fila do molde (2026-10-30: "1. Sim 2. Sim 3. Sim") e a que o estudo do ao
 vivo recomendava. Os de fora (Bling, Omie, Conta Azul, Shopee, Nuvemshop, os extratos de banco e a
-Jet) voltam quando um cliente pedir, como declaração do kit. Há uma
-fonte só de conectores, o nosso kit (decisão
+Jet) voltam quando um cliente pedir, como declaração do kit. O nosso kit
+de conectores é a única definição de cada sistema e pode ser uma camada sobre código aberto, hoje o
+Singer (decisão
 [0069](../../decisions/0069-connectors-one-source-the-kit.md), emendada pela
 [0071](../../decisions/0071-connectors-kit-live-copies-singer.md)): o kit serve o ao vivo, a
 escrita, o login e a renovação, e a cópia de todo sistema de API roda como um tap Singer gerado do

@@ -30,7 +30,7 @@ Cada página de assunto tem estas seções:
 
 | Assunto | O que cobre | Onde ficam as regras e o desenho |
 | --- | --- | --- |
-| [Conectores](conectores.md) | O kit, o ao vivo, o Sankhya, o Mercado Livre e o HubSpot, a escolha de tabelas e os nomes no lago | [add-a-connector](../how-to/add-a-connector.md), [sync](../explanation/sync.md) |
+| [Conectores](conectores.md) | O kit, o ao vivo, o Sankhya, o Mercado Livre e o HubSpot, a escolha de tabelas e os nomes no lago | [conexus-connector](../../.agents/skills/conexus-connector/SKILL.md), [sync](../explanation/sync.md) |
 | [Lago e AWS](lago-e-aws.md) | Onde o dado copiado mora, a pilha por empresa, Athena, Lake Formation, Fargate, a comparação com a Nekt e o Databricks | [Trilha Dados](../steps/trilhas/dados.md), [laboratório](../how-to/aws-conta-de-laboratorio.md) |
 | [Extração Singer](extracao-singer.md) | Taps, targets, Meltano, o adaptador do kit, o dinheiro exato e a primeira cópia | [Trilha Dados](../steps/trilhas/dados.md) |
 | [Credenciais](credenciais.md) | O login de cada sistema, o selo, a renovação e como a credencial chega à cópia | [security](../guides/security.md), [seal keys](../how-to/seal-keys.md) |

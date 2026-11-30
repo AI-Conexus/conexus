@@ -20,7 +20,9 @@ Em 2026-11-02, ao diagnóstico dos quatro defeitos do uso da 24.2 (`data/conexus
 
 Em 2026-11-02, à mudança do cartão da 24.2 nos critérios 17, 18 e 21 e nas linhas da U3 (as ligações da proposta por nome, o cartão que lê a criação da automação guardada e o sino que lê de novo quando a execução termina): "É, eu aprovo essas mudanças se realmente não for patch, não for gambiarra, segue nossos guias, metodologia, repositórios nativos, realmente uma referência e ser funcional. Eu não quero criar coisa específica, mas mal implementada." Lido pelo firstmate como a aprovação da mudança sob a condição de que ela siga as referências nativas; a evidência está no corpo da pull request.
 
-Cartão da etapa 24.2 aprovado em 2026-11-02 (commit 0c35dc59b9f94d32c21c882d9495ea5228e43f99): "É, eu aprovo essas mudanças se realmente não for patch, não for gambiarra, segue nossos guias, metodologia, repositórios nativos, realmente uma referência e ser funcional. Eu não quero criar coisa específica, mas mal implementada."
+Cartão da etapa 24.2 aprovado em 2026-11-02 (commit 0dbf9fa14a84c7956e7b4fa8c680e9598e1d0af1): "É, eu aprovo essas mudanças se realmente não for patch, não for gambiarra, segue nossos guias, metodologia, repositórios nativos, realmente uma referência e ser funcional. Eu não quero criar coisa específica, mas mal implementada."
+
+O commit citado é o de `main` que guarda o cartão byte a byte igual ao de 0c35dc59b9f94d32c21c882d9495ea5228e43f99, o commit aprovado, que ficou fora do histórico de `main`; correção de registro, sem decisão nova do fundador.
 
 Lido pelo firstmate como a aprovação do cartão com a mudança dos critérios 17, 18 e 21 e das linhas da U3 sobre o commit que a traz, sob a condição que ele pôs; o resto do cartão e as recomendações `E1`, `F1` e `G1` ficam como estavam.
 

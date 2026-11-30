@@ -1,4 +1,4 @@
-# 0012. The company column on every company table; the row policy later
+# 0012. The company column on every company table
 
 ## Context
 
@@ -6,7 +6,7 @@ The founder asked for a working product first, then defence in depth.
 
 ## Decision
 
-Every Hub table that holds a company's data has the company column, and every transaction on it carries the company, from the first such table. An installation table, such as the Hub's starts, has none. Whether PostgreSQL row policies form a second wall is decided in step 5, by a nine-item list run with two companies, before the first outside company. Basis: The founder's answer, after explanation. The references read either start with the policy or never use it.
+Every Hub table that holds a company's data has the company column, and every transaction on it carries the company, from the first such table. An installation table, such as the Hub's starts, has none. PostgreSQL row policies are the second wall ([0039](0039-company-scope-and-row-policy-in-the-hub.md)). Basis: The founder's answer, after explanation. The references read either start with the policy or never use it.
 
 ## Criterion
 

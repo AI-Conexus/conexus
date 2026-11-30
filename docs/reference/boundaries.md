@@ -186,31 +186,30 @@ changes, reread the line it names.
   concorrência" in `client-deletion.test.ts` deadlocks when the operator's row is locked before the
   company's.
 
-### Taking a person out and changing a role: the plugin's adapter, with the native routes unused
+### Taking a person out and changing a role: native for members, the plugin's adapter for the Central
 
 - **Library line.** `better-auth/dist/plugins/organization/routes/crud-members.mjs:139` (remove),
   `:234` (update the role) and `:404` (leave). Each admits only a caller who is a member of the
   company (`:178`), which the operator is not. Each counts the owners and then writes, with no lock:
-  the step 4 proof left 0 owners in 20 of 20 races (`:197-198`, `:291-298`, `:417-425`). An
-  administrator who removes an owner is answered with the code of the last owner (`:195-196`), and
-  leaving calls no hook.
-- **Hand-made piece.** `removeMemberCommand` and `changeMemberRoleCommand` in
-  `apps/server/src/hub/identity/memberships.ts` take the company's lock, admit the caller (a member
-  or the operator, `admitCompany`), decide by `rankAllows` in `admission.ts` and write through
-  `deleteMember` and `updateMember` of the plugin's adapter (`organization/adapter.mjs:311`, `:301`),
-  from `organizationAdapter`. `keepOwner` counts the owners under that lock, and
-  `cancelSentBy` cancels the invitations the removed person sent, in the same transaction. Each
-  action carries the plugin's statement in `ACTIONS` (`member:delete` to remove, `member:update`
-  to change a role; leaving needs only the membership), so a role the plugin refuses is refused
-  here too.
-- **Why.** Step 6, P1: the Central acts on a company's people as an owner without being a member,
-  and the last-owner rule is one, under the company's lock. The role table is the founder's
-  answer A on B1: the owner and the Central change any role; an administrator only between
-  administrator and member, also their own; a member none; the sole owner gets 409 `LAST_OWNER`
-  whoever asks, the Central included. Each part has its test: the lock, the
-  owner count, the rank, the role the caller read and the cancellation.
-  The plugin's `organizationHooks` for members are none today; one turned on later would be bypassed
-  here. When the library changes, reread `deleteMember` and `updateMember`.
+  the step 4 proof left 0 owners in 20 of 20 races (`:197-198`, `:291-298`, `:417-425`). Leaving
+  runs no organization hook (`:404-434`).
+- **Hand-made piece.** A member removes, changes a role and leaves through those endpoints.
+  `memberHooks` in `apps/server/src/hub/identity/member-hooks.ts` adds what the Hub owes a person
+  who leaves: `beforeRemoveMember`, and `beforeLeave` through the Hub's `hooks.before`, release the
+  conversations, then cancel the invitations the person sent and take their app access;
+  `afterRemoveMember` and the after hook end their app sessions. `oneRoleHooks` in `one-role.ts`
+  refuses a list of roles. The Central's routes use `removeMemberCommand` and
+  `changeMemberRoleCommand` in `memberships.ts`: under the company's lock they admit the operator
+  alone (`admitOperatorOnCompany`), count the owners (`keepOwner`) and write through the adapter's
+  `deleteMember` and `updateMember` (`organization/adapter.mjs:311`, `:301`).
+- **Why.** The Central acts on a company's people without being a member. The native last-owner
+  count stays unlocked for members, a library defect (better-auth#13035) the founder accepted on
+  2026-11-29 ([security S11](../guides/security.md)). Tests: "quem tira quem", "papel: cada célula",
+  "último dono", "sair: o membro sai pelo leave nativo", "tirar: quem é tirado" and "tirar: se o
+  gancho que solta o acesso falha" in `memberships.test.ts`; "Central: sem virar membro", "as rotas
+  de pessoas do Hub são da Central" and "a porta da Central recusa um membro antes do operador" in
+  `memberships-central.test.ts`. When the library changes, reread `deleteMember`, `updateMember`
+  and the leave endpoint.
 
 ### Sign-in and sign-out are the library's endpoints, served by one catch-all route
 
@@ -255,7 +254,7 @@ changes, reread the line it names.
   plugin checks a role inside each of its own endpoints, and its reads
   (`/organization/list-members`, `/organization/list-invitations`) answer an outsider 403 and read
   the company's whole roster.
-- **Hand-made piece.** `admit`, `admitInviter` and `admitOperator` in
+- **Hand-made piece.** `admit`, `admitCompany`, `admitOperatorOnCompany` and `admitOperator` in
   `apps/server/src/hub/identity/admission.ts`, through one table of actions. `admit` reads the
   person's member row, shared-locked when the action writes, and asks the access plugin's own
   `authorize` (`roleAllows` in `roles.ts`) over the table the plugin's routes read, so the two
@@ -266,11 +265,11 @@ changes, reread the line it names.
   people as an owner and invites only an owner. Each answers a nominal proof, `MemberProof`,
   `CompanyOperatorProof` or `OperatorProof`, which the Hub's reads and writes require.
 - **Why.** [Security S6, S7, S8, S10 and S11](../guides/security.md). An outsider, an unknown
-  company and a role without the action get the same 404, with the reason only in the log. The test
-  "fora: o membro" in `companies.test.ts` fails when admission reads any member of the company;
-  "fora: o operador" fails when a person who is not the operator may act on a company as the
-  operator; "convidar: o membro, ou quem é de outra empresa" in `invitations.test.ts` covers it, and
-  `admission.check.ts` fails to compile when any of the three proofs can be forged.
+  company and a role without the action get the same 404, with the reason only in the log. The tests
+  "fora: o membro lê a empresa" and "fora: o operador não lê a empresa como membro" in
+  `companies.test.ts` cover the doors, "um resolvedor" in `admission.test.ts` holds the Hub's
+  answer to the library's, and `admission.check.ts` fails to compile when any of the three proofs
+  can be forged.
 
 ### The lists the Hub reads itself, 50 rows a page
 
@@ -311,19 +310,20 @@ changes, reread the line it names.
 - **Revisit when** the founder's use shows a page slow on a real company's table, or the Builder
   generates `PARTITION BY`.
 
-### Open invitations are counted under the company's lock
+### App invitations: the room and the pace are counted under the company's lock
 
-- **Library line.** `better-auth/dist/plugins/organization/routes/crud-invites.mjs:171-176`.
-  `invitationLimit` counts `findPendingInvitations`, which reads at most 100 pending rows in no
-  order and drops the expired ones in JavaScript (`adapter.mjs:781`). Two invites at once both
-  count before either writes.
-- **Hand-made piece.** `checkRoom` in `apps/server/src/hub/identity/invitations.ts`, with
-  `invitationLimit` set to infinity. After `lockCompany` takes the company row `FOR NO KEY UPDATE`,
-  it counts the live pending rows of other addresses in SQL.
-- **Why.** The founder's limit of 100 (step 4, answer 6), and [code C65](../guides/code.md). The
-  test "limite: com 100 vivos atrás de 100 vencidos" in `invitations.test.ts` fails without the
-  refusal and when expired rows count; "limite: com 99 vivos, dois convidantes juntos" fails without
-  the lock.
+- **Library line.** None: an app invitation is the Hub's own row. A member invitation uses the
+  plugin's `invitationLimit` (`identity/organization.ts`), which counts
+  `findPendingInvitations` with no lock (`organization/routes/crud-invites.mjs:171-176`), and the
+  router's pace (below).
+- **Hand-made piece.** `checkRoom` in `apps/server/src/hub/projects/app-invitation-invite.ts`.
+  With the company's lock (`MANAGER_ORDER`), it counts the company's other live pending app
+  invitations against `CAPACITY.openInvitations` (`INVITATIONS_FULL`), then the inviter's app
+  invitations in the company inside `INVITATION_PACE`, 10 a minute (`INVITATIONS_EXCEEDED`).
+- **Why.** The founder's numbers (step 4, answer 6), [security S28](../guides/security.md) and
+  [code C65](../guides/code.md). The test "o convite de app: o ritmo e as tentativas do link" in
+  `app-invitations-company.test.ts` reaches the 429 on the 11th. No test reaches
+  `INVITATIONS_FULL`.
 
 ### Renewing a live invitation and reissuing an expired one
 
@@ -404,18 +404,6 @@ changes, reread the line it names.
   depois do correio fora" in `invitations.test.ts` fails without the mark on a bounce.
   `invitation-lifecycle.test.ts` proves a failed mark permits at-least-once delivery on replay, and
   the test "a late send cannot mark" fails without the revision comparison.
-
-### The pace of invitations
-
-- **Library line.** `better-auth/dist/api/index.mjs:168-176`. The library limits attempts only in
-  its router's `onRequest`, which `auth.api` skips, and it keys them by address and path
-  (`api/rate-limiter/index.mjs:248`).
-- **Hand-made piece.** `checkPace` in `apps/server/src/hub/identity/invitations.ts` counts the
-  person's invitations of the last 60 s under the person's row lock. The old password-link pace
-  leaves with the second e-mail.
-- **Why.** [Security S28](../guides/security.md): behind the Tunnel the Hub keys on the account;
-  the founder's numbers (step 4, answer 6). The tests "limite: o 11º convite" in
-  `invitations.test.ts` fails without it.
 
 ### The library writes its timestamps with the application's clock
 
@@ -1279,9 +1267,9 @@ reference tool checks a read against its documentation.
   keeps one person's credentials. Neither has a switch per company for a kind of sign-in, and the
   Codex CLI has no company at all.
 - **Hand-made piece.** `builder.company_account_kind` (`apps/server/src/harness/model-accounts/tables.ts`)
-  and `openKindsOf` in `kinds.ts`, read by `admitOpen` in `sign-ins.ts` when a sign-in starts, when a
+  and `openKindsOf` in `kinds.ts`, read by `checkOpen` in `sign-ins.ts` when a sign-in starts, when a
   pasted code completes it and on every device-code poll (`sign-in-poll.ts`). The API key is open to
-  every company; `claude_subscription`, `google_cliproxy` and `openai_codex` start off.
+  every company; `claude_subscription` and `openai_codex` start off.
 - **Why.** Decision 0049: each subscription signs in as the vendor's own client and carries the
   vendor's terms, so an operator opens it company by company. Decision 0060 adds `openai_codex`,
   off by default; the founder's "3. Da empresa também sem gambiarra aptch, seguindo nosso padrão e

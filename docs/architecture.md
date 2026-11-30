@@ -143,9 +143,8 @@ and tests, and a `public.ts` with what others may use. The import law is
 `hub/treatment` treats the copies; `hub/runs` starts and sweeps both rounds;
 `harness/copy-clock` says when ([the Sync](explanation/sync.md)).
 `hub/ontology` has only tables and a contract. `hub/notifications` sends bell and e-mails,
-`hub/operations` keeps the Central's clients, `hub/status` each start's version. `mastra/` builds the `Mastra` and prunes its traces daily. The Hub image carries CLIProxyAPI,
-the Google sign-in binary [0049]. Packages: [app](explanation/app-package.md),
-[connectors](how-to/add-a-connector.md).
+`hub/operations` keeps the Central's clients, `hub/status` each start's version. `mastra/` builds the `Mastra` and prunes its traces daily. Packages: [app](explanation/app-package.md),
+[connectors](../.agents/skills/conexus-connector/SKILL.md).
 
 ## 7. Deployment
 
@@ -194,9 +193,9 @@ waiting app and a slow statement outlives the caller's error (measured [0047]).
 
 **Who may enter** [0013] [0014] [0015] [0016]. The Hub's session has three guarantees: no stored
 row works alone to sign in, the cookie is valid for one exact host, and the session has an idle and
-a total deadline. Who holds it, and where companies, members and invitations live, are reopened
-[0013] [0015]. Better Auth handles password, reset and the attempt limit. App sessions and the
-one-use handoff to an app (`/apps/open`, or `createAppFrameHandoff` in the Prévia's frame) are
+a total deadline. Better Auth holds it [0013], and its organization and admin plugins hold
+companies, members and invitations [0015]. It also handles password, reset and the attempt limit.
+App sessions and the one-use handoff to an app (`/apps/open`, or `createAppFrameHandoff` in the Prévia's frame) are
 Conexus's own; an app session lives inside the Hub's, with no sign-out of its own [0041].
 
 **Isolation, in layers.** Hub admission on every read and write, the company column on every

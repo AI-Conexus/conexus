@@ -2,7 +2,7 @@
 
 ## Context
 
-Password handling is solved code. Who holds the session is open [0013].
+Password handling is solved code. [0013](0013-who-holds-the-hub-session.md) says who holds the session.
 
 ## Decision
 
@@ -18,7 +18,7 @@ Not run.
 
 ## Consequences
 
-If the session stays apart from Better Auth's [0013], library routes that expect its own session need a path around it.
+The session is Better Auth's too ([0013](0013-who-holds-the-hub-session.md)), so no library route needs a path around it.
 
 ## Reopens when
 

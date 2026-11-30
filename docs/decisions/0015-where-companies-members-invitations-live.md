@@ -6,7 +6,7 @@ Who belongs to which company is the center of authority. The earlier decision, C
 
 ## Decision
 
-Open. The requirements stay: [security S6, S7, S12 and S13](../guides/security.md), [0012] and [0016].
+Better Auth's organization and admin plugins hold companies, members, invitations and roles. The requirements stay: [security S6, S7, S12 and S13](../guides/security.md), [0012] and [0016].
 
 ## Criterion
 
@@ -33,9 +33,10 @@ Step 4.2: a memberless company awaits its first owner.
 
 ## Reopens when
 
-After the step 4 study closes it: a login test fails because of the chosen tables.
+A login test fails because of the chosen tables.
 
 ## State
 
-Reopened, 2026-10-13. Founder: "5 A". Before, brought from the plan of 2026-10-09. The step 4 card
-proposes the plugins' tables with the three pieces above, pending the founder's approval.
+Reopened 2026-10-13: "5 A". Closed by step 4, approved and used
+([approval](../approvals/e04-empresa-e-convite.md)). Since 2026-11-29 members' changes of people
+use plugin endpoints, with no owners' lock ([security S11](../guides/security.md)).

@@ -1,4 +1,4 @@
-# 0009. Neon's free plan until the first company, with the databases asleep
+# 0009. Neon holds the Hub's databases asleep when idle
 
 ## Context
 
@@ -6,7 +6,7 @@ The founder found the paid price high and wants the system working before compan
 
 ## Decision
 
-An organization of Conexus's own on Neon's free plan; it moves to the paid plan when the first company enters. With nobody using it, the Hub leaves its databases asleep. Basis: the founder's answer, after explanation.
+An organization of Conexus's own on Neon; the Hub's is on the paid Launch plan since 2026-11-12 ([0068](0068-mastra-tracing-in-its-own-database.md)). With nobody using it, the Hub leaves its databases asleep. Basis: the founder's answer, after explanation.
 
 ## Criterion
 
@@ -18,16 +18,12 @@ Run 2026-10-14 on the live Hub, pass. After 13 minutes without a request the Neo
 
 ## Consequences
 
-Six hours of history only: a mistake seen the next day cannot be undone, which is why the plan changes with the first company. Every job is shaped to let the database sleep.
-
-## Later
-
-The founder pays the database awake at each fire of Mastra's scheduler (step 24.2, the Neon Launch plan; [data D27](../guides/data.md)). Founder, 2026-11-01: "3. Okay, mas vou depois por agora no gratuito": the free plan for now.
+Every job is shaped to let the database sleep.
 
 ## Reopens when
 
-A cause that keeps the database awake cannot leave. Then the free allowance ends near day 17 and Neon suspends it, or the organization moves to the paid plan; the founder chooses.
+A cause that keeps the database awake cannot leave; the founder then chooses what to pay.
 
 ## State
 
-Brought. Founder, 2026-10-13: "2. B ... Neon pago apenas quando tiver as empresa elas nem sabem que vou epdir, então sistema tem que estar funcional primeiro". Accepted 2026-10-14, when the founder used step 2: "Deu certo".
+Brought. Founder, 2026-10-13: "2. B ... Neon pago apenas quando tiver as empresa elas nem sabem que vou epdir, então sistema tem que estar funcional primeiro". Accepted 2026-10-14, when the founder used step 2: "Deu certo". The first decision was the free plan until the first company. On Mastra's scheduler keeping the database awake ([data D27](../guides/data.md)), founder, 2026-11-01: "3. Okay, mas vou depois por agora no gratuito". Paid since 2026-11-12 (0068).

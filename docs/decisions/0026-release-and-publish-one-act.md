@@ -26,4 +26,4 @@ The test of step 17.
 
 ## State
 
-Brought. From the study of 2026-10-09.
+Brought. From the study of 2026-10-09. No founder word is recorded.

@@ -29,25 +29,29 @@ cada tela continua em [`docs/reference/screens.md`](../reference/screens.md). Os
 | **Apps** | Pedir um app, ver a prévia, publicar, dar acesso | Todos os projetos | Construir (Prévia, Código), Sobre e Versões, Quem usa o app | `A1` a `A5` |
 | **Base** (não é área) | Entrar, preparar a empresa, configurar, operar | Entrada, Primeira entrada, Configurações, Central | · | quase nenhum |
 
-As 65 rotas de hoje (`apps/web/src/routes/`, sem `__root.tsx` e sem os testes), contadas por lugar do
+As 52 rotas de hoje (`apps/web/src/routes/`, sem `__root.tsx` e sem os testes), contadas por lugar do
 mapa:
 
 | Lugar | Rotas |
 | --- | --- |
 | Entrada (`_public/*`) | 6 |
-| Primeira entrada (`welcome/*`) | 6 |
+| Primeira entrada (`welcome/*`) | 5 |
 | Moldura (as três rotas que só montam a casca) | 3 |
-| Início e a conversa da empresa | 2 |
-| Dados na empresa (`integrations.*`, `data.*`, `copies.*`, o retorno do login do provedor) | 7 |
-| Agentes na empresa (`agents.index`, `automations.*`) | 3 |
+| Início (a raiz e o Início da empresa) | 2 |
+| Dados na empresa (`integrations.*`, `data.*`, `copies.*`, o retorno do login do provedor) | 10 |
+| Agentes na empresa | 0 |
 | Todos os projetos | 1 |
-| Projeto, app e casa (Construir, a conversa, Sobre, Quem usa o app) | 5 |
-| Projeto, conversas com o Assistente | 2 |
-| Projeto, agentes (Agentes, Ferramentas, Construtor, Automações) | 8 |
+| Projeto, app e casa (Construir, Sobre, Quem usa o app) | 3 |
+| Projeto, conversas com o Assistente | 0 |
+| Projeto, agentes | 0 |
 | Projeto, dados (Dados e Integrações do Projeto) | 5 |
 | Configurações | 11 |
 | Central | 6 |
-| **Total** | **65** |
+| **Total** | **52** |
+
+Agentes, Automações, as conversas com o Assistente e a Memória da empresa, nas seções abaixo, são o
+alvo do mapa: nenhum tem rota hoje, porque o código do harness antigo saiu do `main` em 2026-11-28
+(pull request 1523).
 
 ## 3. O trilho
 
