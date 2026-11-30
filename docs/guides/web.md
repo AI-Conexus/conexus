@@ -125,24 +125,26 @@ tudo". The lines of [screens](../reference/screens.md) say which screen is on wh
   with its conversations with the Assistant); Configurações
   (`/companies/<e>/settings/<section>`); Central (`/operations/…`). A person who only uses an app
   sees only "Seus apps" at `/` and never enters them. [review]
-- **W30.** The frame **should** be one sidebar: Nova conversa on top; Início and Conversas; then
-  titled groups: Dados e contexto (Integrações, Dados, Conhecimento), Agentes (Agentes, Automações)
-  and Apps (Projetos), Agentes and Automações for whoever manages them (W34); then Recentes,
-  the person's last conversations; Avisos, Configurações and the account at the foot, the company
-  under the person's name. Nova conversa, Conversas and Recentes are for every role. No list sits
-  beside it: Conversas is a page, and Dados and Conhecimento show their layers and pages inside the
-  page. A visible button or Ctrl+B collapses it to icons, the choice kept in the browser. A Projeto, Configurações and the
-  Central swap it for their own (W31, W32), without Nova conversa and Recentes. The account menu
-  holds the name, theme, Central for whoever operates it, Sair and "Suas empresas" for a person with
-  two companies, who opens the last one used. On a phone it goes into a drawer (design V56).
-  Founder, 2026-11-02, 2026-11-04 and 2026-11-26 (method approvals). [review]
+- **W30.** The frame **should** be a rail beside a panel. The rail, 72px, holds the company's plate
+  on top, where the company is switched; one section per place group with its short label under the
+  icon: Início, Conversas, Dados (Dados e contexto: Integrações, "Dados da empresa", Conhecimento),
+  Agentes (Agentes, Automações, for whoever manages them, W34) and Apps (Projetos); and at its foot
+  Buscar, Avisos, Ajustes and the person. The panel, 240px, holds the section's title, Nova
+  conversa, "Buscar ou ir para…", the section's places and Recentes, the person's last
+  conversations. A place appears only when its page exists (W31). A visible button or Ctrl+B,
+  ignored inside a text field, closes the panel only, the rail staying, the choice kept in the
+  browser. A Projeto swaps the panel for its own (W31); Configurações and the Central swap the frame
+  for their own (W32). The account menu holds the name, theme, Central for whoever operates it and
+  Sair. On a phone rail and panel go together into a drawer (design V56). Founder, 2026-11-02,
+  2026-11-04, 2026-11-26 and 2026-11-30 (method approvals). [review]
 - **W31.** A Projeto **should** open on its Prévia with the latest conversation on the right; a new
   one focuses the composer. The top line holds the tabs Prévia, Código and Alterações, and Versão ▾,
   Abrir app and Publicar on the right; its sidebar opens with "← Todos os projetos" and the Projeto's name with the switcher, the app's state below, in groups: Construir; Conversas, Agentes, Automações; Integrações, Dados; Quem usa o app, Sobre (founder, 2026-10-30, R2). A control appears
   only when its step exists, never as "em breve". Sobre lists its parts, each added by its step:
   Sobre, Versões, Publicação (founder, 2026-10-30, A1). [review]
-- **W36.** The Hub's places, Configurações' sections apart (W32), **must** be declared in one file, read by the sidebar, the drawer and
-  the command palette through one permission filter (W34). Failure: a place enters the sidebar and
+- **W36.** The Hub's places, Configurações' sections apart (W32), **must** be declared in one file, in
+  two levels (the rail's sections and each panel's places), read by the rail, the panel, the drawer
+  and the command palette through one permission filter (W34). Failure: a place enters the sidebar and
   the search forgets it. [review]
 - **W32.** Configurações **should** swap the sidebar for an index with "← Voltar" and a search, in
   groups by owner, the company's by task: Você (Minha conta, Suas contas de modelo, Meus padrões) and, under the company's name, Geral, Pessoas e acesso, Modelos (Contas da empresa, Padrões da empresa, a collapsed Avançado with Memória observacional) and Avisos. Integrações is not

@@ -79,12 +79,15 @@ churn, not runtime style enforcement; do not extend this check to vendor-generat
   and puts "Sair" outside the screen. A future layout need not copy the drawer's DOM to retain
   access. [review]
 - **V58.** Every list row **should** be 32px on a pointer and 44px on touch; lists side by side
-  share the height, so their rules align. Founder, 2026-11-01: "Aprovo". Failure: two lists with
-  34 and 40px rows drift apart across the page. [`home.layout.test.ts`, review]
+  share the height, so their rules align. Two exceptions: a group title in the sidebar's panel is
+  24px on a pointer, and a row of the composer's sources list is 40px (44 on touch). Founder,
+  2026-11-01: "Aprovo"; 2026-11-30, the sidebar and Início. Failure: two lists with 34 and 40px rows
+  drift apart across the page. [review]
 - **V59.** On Início and in a conversation, every block **should** take the center and width of the
-  composer (720px, 880px from 1600px wide); a secondary block is half of it less the gutter.
-  Founder, 2026-11-01: "Aprovo". Failure: a block with a free width breaks the one axis the eye
-  follows. [`home.layout.test.ts`, review]
+  composer (720px, 880px from 1600px wide); a secondary block is half of it less the gutter. On
+  Início the grid under the composer takes 960px. Founder, 2026-11-01: "Aprovo"; 2026-11-30, the
+  sidebar and Início. Failure: a block with a free width breaks the one axis the eye follows.
+  [review]
 
 ## Elevation and depth
 
@@ -128,14 +131,14 @@ churn, not runtime style enforcement; do not extend this check to vendor-generat
   gold block (the choice is shown, not shouted; one of V5's two exceptions). Founder, 2026-10-28, on proposal B: "2.
   Aprovado"; 2026-10-28, on the icon in the light theme, which was dark grey: "Dourado". [review]
 - **V60.** The composer's row **should** be one piece with one order on every screen: on the left
-  what the message carries ("+", the Projeto folder, the tools), on the right who answers and how
-  (model, memory, microphone, send); a place stays empty only when there is no fact to show, and
-  when the box itself is narrower than 416px (a container query, so the Builder's narrow box too)
-  words leave, never controls; "Sem ferramentas" stays whole and the model truncates. Founder,
-  2026-11-01, the order of the row; 2026-11-03, on the Builder's box: "1. AOkay"; on "Sem
-  ferramentas": "2. A". Failure: the
-  model sits left on one screen and right on another, and the person looks for it each time.
-  [`assistant.layout.test.ts`, review]
+  what the message carries ("+", which only attaches a file or uses a Projeto, and the sources
+  chip), on the right who answers and how (model, microphone, send, which turns to stop in place
+  while sending). A chosen Projeto is a chip with "x" inside the box. The sources chip opens the
+  sources list: one switch per source, in groups, "Ligar outro sistema" only at its foot. When the
+  box is narrower than 416px (a container query, so the Builder's narrow box too) words leave,
+  never controls: the chip keeps its icon and count. Founder, 2026-11-01, the order of the row;
+  2026-11-30, the sidebar and Início (method approvals). Failure: the model sits left on one screen
+  and right on another, and the person looks for it each time. [review]
 - **V61.** The `eyebrow` **should** label a group or a fact (a day group, an age, a stamp), never
   announce a title, and carries no case change. Founder, 2026-11-01: "Aprovo". Failure: a small
   label above a heading reads as a second title and the heading loses its place. [review]
@@ -151,10 +154,12 @@ churn, not runtime style enforcement; do not extend this check to vendor-generat
 The brand piece retains Encaixe, the mark's pieces separating and fitting while work runs.
 
 - **V26.** Motion **should** follow the [motion sheet](../reference/movimento.md): a short scale,
-  two springs (the press and the change of a switch or checkbox), and no animated width or height.
+  two springs (the press and the change of a switch or checkbox), and no animated width or height
+  but two: the sidebar's width as its panel closes, and the current item's mark moving between
+  items; a folding group still changes at once.
   Under `prefers-reduced-motion` nothing animates, not even a fade, copied library pieces
   included, and the final state stays comprehensible. Founder, 2026-11-26: "2. Recomendado" (the
-  short scale measured on G4 OS) and "A A-b" (the springs). Failure: the drawer still animates
+  short scale measured on G4 OS) and "A A-b" (the springs); 2026-11-30: "M=b" (the width and the mark). Failure: the drawer still animates
   under reduced-motion preference. Finding a `motion-reduce` class cannot prove transitive library
   behavior. [review]
 

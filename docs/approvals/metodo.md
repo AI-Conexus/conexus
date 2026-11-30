@@ -238,3 +238,56 @@ Em 2026-11-30, depois da análise de causa raiz dos achados da revisão do kit d
 - Um modo de falha silencioso da tabela de falhas tem um critério que o observa pela API que o expõe.
 
 Para o modelo do cartão caber no teto (L24), saem frases que o próprio modelo, a skill `conexus-scope` ou o guia de entrega já dizem: quem aprova a página do fundador, a seção da unidade como spec, o fechamento que apaga o cartão, "duas ou três unidades por pull request", o arquivo fora das pastas (L7), o critério conferido de fora com a recusa, o que sai antes do que entra e o passo que cita os seus critérios.
+
+## Mudança de método: a barra e o Início do redesenho
+
+Em 2026-11-30, no quadro do desenho da barra e do Início do Hub, o fundador respondeu na rodada 1:
+"Barra e Início, escolhas: D=b / L=c / M=b / N=a"; na rodada 2: "Barra e Início, rodada 2: P=b"; à
+lista de fontes aberta: "`V2`"; e ao protótipo, com a `V2` dentro: "Aprovado tudo do prototipo". D=b: a
+barra é um trilho de 72 px ao lado de um painel de 240 px. L=c: na linha da caixa, o "+" e o chip à
+esquerda, o modelo à direita. M=b: a largura da barra e a marca do ativo andam, e o grupo que dobra
+muda de uma vez. N=a: o item do lago se chama "Dados da empresa". P=b: o "+" só anexa arquivo e usa um
+projeto, e um chip de fontes abre a lista. `V2`: uma chave por fonte, em grupos, e "Ligar outro sistema"
+só no pé da lista. As palavras inteiras, com a nota que ele prendeu à caixa, entram na página da
+[trilha Redesenho](../steps/trilhas/redesenho.md) com o cartão da R2
+(https://github.com/developmentconexus-ops/conexus/pull/1602). Pela leitura do firstmate da palavra de 2026-11-26
+("A gente não precisa ficar preso a essas decisões antigas se não fizerem sentido"), a regra antiga
+que o desenho contraria é reescrita sem uma pergunta por regra. Entram, só de documentos (L20):
+
+- **D=b.** A W30 do guia de web troca a barra única pelo trilho com o painel: a empresa no alto do
+  trilho, onde se troca de empresa; as seções com o rótulo sob o ícone; no pé Buscar, Avisos, Ajustes
+  e a pessoa; no painel o título da seção, Nova conversa, "Buscar ou ir para…", os lugares e Recentes.
+  Recolher fecha só o painel, e Ctrl+B não age dentro de um campo de texto. "Suas empresas" sai do
+  menu da conta. Um lugar só aparece quando a página dele existe, como a W31 já diz de um controle. A
+  W36 declara os lugares em dois níveis, as seções do trilho e os lugares de cada painel.
+- **N=a.** "Dados da empresa" na W30.
+- **M=b.** A V26 do guia de design abre duas exceções a "nenhuma largura anima": a largura da barra
+  quando o painel fecha e a marca do ativo entre os itens. O grupo que dobra segue de uma vez.
+- **L=c, P=b e `V2`.** A V60 passa a linha da caixa ao desenho aprovado: à esquerda o "+", que só anexa
+  arquivo e usa um projeto, e o chip de fontes; à direita o modelo, o microfone e enviar, que vira
+  parar no lugar. O projeto escolhido vira etiqueta dentro da caixa. Saem a pasta do Projeto, a
+  contagem de ferramentas, a memória e "Sem ferramentas". A V58 abre duas exceções de altura (o
+  título de grupo do painel, 24 px, e a linha da lista de fontes, 40 px, 44 no toque). A V59 deixa a
+  grade do Início sob a caixa com 960 px.
+
+O que não entra, e por quê:
+
+- **A W31 e a W32** ficam como estão: a barra do projeto, a das Configurações e a da Central não foram
+  desenhadas, e a página do cartão da R2 pergunta ao fundador (decisões B e E). A W30 nova descreve o
+  que o Hub faz hoje, que é a recomendação de cada uma; outra resposta volta a este registro.
+- **A W34 por Solution** (uma empresa vê só as seções das Solutions que tem): o Hub não guarda as
+  Solutions de uma empresa, e uma regra que nenhuma tela pode cumprir não entra.
+- **O `DESIGN.md`** (a moldura, o "Motion", o Composer, o menu do "+", a contagem de ferramentas e a
+  pasta do Projeto) é arquivo de produto da trilha Redesenho. Muda nas unidades do cartão que
+  constroem cada peça (design V62).
+- **As hipóteses do protótipo** (Atividade, Modelos, Fixadas, "Agora", os rótulos do chip, o
+  agrupamento da lista, os nomes do modelo, a pílula a 390 e o erro dentro da caixa) não viram regra.
+  Estão no cartão como hipóteses a confirmar.
+
+Palavras do fundador movidas das regras para este registro (L21), para a V60 caber no teto (L24): design
+V60, sobre a caixa estreita do Builder, "1. AOkay" (2026-11-03), e sobre "Sem ferramentas", "2. A"
+(2026-11-03). As citações `home.layout.test.ts` (V58, V59) e `assistant.layout.test.ts` (V60) saem dos
+colchetes: os dois testes foram apagados com a casa da conversa em 2026-11-28, e as três regras
+ficam com a revisão até um teste voltar a cobri-las.
+
+O pull request fica em rascunho até o fundador confirmar estas mudanças, junto com a página do cartão.
