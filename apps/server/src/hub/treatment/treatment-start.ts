@@ -94,7 +94,7 @@ export async function startRun(
   const { where, attempt } = asked
   const key = treatSpecKey(at.companyId, run, attempt)
   const text = JSON.stringify(asked.spec.data)
-  const put = await tried(clock, () => deps.tasks.putTreat(where, { key, spec: text }))
+  const put = await tried(clock, () => deps.tasks.putObject(where, { key, body: text }))
   if (put.kind !== 'DONE') return startFailed(line, at, run, 'PutObject', put.kind)
   deps.log.info({ ...fieldsOf(at, run), key }, 'TREATMENT_SPEC_WRITTEN')
   const role = treaterRoleArn(where.account, asked.lakeId)

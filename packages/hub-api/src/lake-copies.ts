@@ -30,6 +30,7 @@ export const LAKE_RUN_FAILURE_CODES = [
   'COPY_LAKE_UNAVAILABLE',
   'COPY_TASK_LOST',
   'COPY_LAKE_WRITE_FAILED',
+  'COPY_PUBLISH_FAILED',
 ] as const
 export const LakeRunFailureCode = z.enum(LAKE_RUN_FAILURE_CODES)
 export type LakeRunFailureCode = z.infer<typeof LakeRunFailureCode>

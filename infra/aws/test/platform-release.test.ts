@@ -72,7 +72,7 @@ test('o orçamento lê o valor e o e-mail de parâmetros', () => {
   ])
   // The copy network's own blocks and the open egress are the template's, not a machine's.
   const raw = JSON.stringify(Template.fromStack(conexusApp().platform).toJSON()).replaceAll(
-    /"(10\.0\.0\.0\/16|10\.0\.0\.0\/17|10\.0\.128\.0\/17|0\.0\.0\.0\/0|from 0\.0\.0\.0\/0:443)"/g,
+    /"(10\.0\.0\.0\/16|10\.0\.0\.0\/17|10\.0\.128\.0\/17|0\.0\.0\.0\/0|from 0\.0\.0\.0\/0:\d+)"/g,
     '""',
   )
   assert.doesNotMatch(raw, /\d{12}|@[a-z]|\d+\.\d+\.\d+\.\d+/)

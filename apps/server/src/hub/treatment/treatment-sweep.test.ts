@@ -56,11 +56,11 @@ test('o varredor não fecha pelo objeto que a AWS não respondeu: a rodada segue
       ['tratado__sankhya_notas', 'tratado__sankhya_parceiros'].map((name) => built(name)),
     ),
   )
-  on.aws.silenceObjectReads(3)
+  on.aws.silenceObjects({ gets: 3 })
   await on.hub.treatment.sweepAll()
   assert.deepEqual(await stateOf(on, run), { state: 'RUNNING', failure: null })
 
-  on.aws.silenceObjectReads(0)
+  on.aws.silenceObjects({ gets: 0 })
   await on.hub.treatment.sweepAll()
   assert.deepEqual(await stateOf(on, run), { state: 'DONE', failure: null })
 })

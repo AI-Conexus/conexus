@@ -64,6 +64,22 @@ test('uma migração não toma o nome de um apelido', async (t) => {
   assert.deepEqual(tables, UNCHANGED)
 })
 
+test('a sequência que uma migração cria também toma o nome', async (t) => {
+  const subject = await companyForVersions(t)
+  await plantLakeTable(subject, 'sankhya_tgfcab', ['nunota'])
+  await send(subject, subject.ana)
+  // A serial column brings its sequence, named after the table and the column.
+  const counted = { id: '002_pedidos', statements: ['CREATE TABLE pedidos (id serial)'] }
+  const data = [{ alias: 'pedidos_id_seq', table: 'sankhya_tgfcab', columns: ['nunota'] }]
+  const taken = await send(subject, subject.ana, folder({ migrations: [MIGRATION, counted], data }))
+  assert.deepEqual(taken.preview, {
+    state: 'failed',
+    number: 2,
+    code: 'APP_DATA_NAME_TAKEN',
+    cause: { kind: 'data', table: 'pedidos_id_seq' },
+  })
+})
+
 test('o envio com GRANT não entra', async (t) => {
   const grant = { id: '002_publico', statements: ['GRANT SELECT ON recado TO public'] }
   const sent = await sentAfterLive(t, grant)

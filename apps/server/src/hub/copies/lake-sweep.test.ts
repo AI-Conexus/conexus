@@ -86,7 +86,7 @@ test('a varredura não fecha pelo objeto que a AWS não respondeu: a rodada segu
   leave(on, done.run, result(done.run))
   on.aws.endTask(done.arn, 'EXITED', 0)
 
-  on.aws.silenceObjectReads(3)
+  on.aws.silenceObjects({ gets: 3 })
   assert.equal(
     (await on.runs.iniciarRodada(on.at, done.connection, 'CLOCK')).kind,
     'ALREADY_RUNNING',
@@ -98,7 +98,7 @@ test('a varredura não fecha pelo objeto que a AWS não respondeu: a rodada segu
     'a read AWS did not answer closed nothing',
   )
 
-  on.aws.silenceObjectReads(0)
+  on.aws.silenceObjects({ gets: 0 })
   queued(await on.runs.iniciarRodada(on.at, done.connection, 'CLOCK'))
   await on.runs.idle()
   const [first] = await roundsOf(on, done.connection)

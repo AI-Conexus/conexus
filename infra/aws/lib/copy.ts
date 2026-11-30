@@ -130,6 +130,9 @@ function copyNetwork(stack: Stack): { network: ec2.Vpc; outbound: ec2.SecurityGr
     description: 'conexus copia: only HTTPS out',
   })
   outbound.addEgressRule(ec2.Peer.anyIpv4(), ec2.Port.tcp(443))
+  // The publisher writes the apps' data into the company's Postgres (0079); a changed
+  // description would replace the group, so it keeps the old one.
+  outbound.addEgressRule(ec2.Peer.anyIpv4(), ec2.Port.tcp(5432))
   return { network, outbound }
 }
 

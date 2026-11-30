@@ -65,6 +65,13 @@ test('a plataforma da cópia', () => {
       IpProtocol: 'tcp',
       ToPort: 443,
     },
+    {
+      CidrIp: '0.0.0.0/0',
+      Description: 'from 0.0.0.0/0:5432',
+      FromPort: 5432,
+      IpProtocol: 'tcp',
+      ToPort: 5432,
+    },
   ])
   assert.deepEqual(trustOf(find(platform, 'CopyExecutionRole')), [
     {

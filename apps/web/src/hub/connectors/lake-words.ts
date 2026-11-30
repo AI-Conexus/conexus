@@ -47,6 +47,8 @@ const RUN_FAILURES = {
   COPY_LAKE_UNAVAILABLE: () => 'A AWS não iniciou a cópia. A próxima rodada tenta de novo.',
   COPY_TASK_LOST: () => 'A cópia parou antes de terminar. A próxima rodada tenta de novo.',
   COPY_LAKE_WRITE_FAILED: () => 'Não deu para gravar no lago. A próxima rodada tenta de novo.',
+  COPY_PUBLISH_FAILED: () =>
+    'Não deu para entregar uma tabela a um app. O lago está em dia; a próxima rodada tenta de novo.',
   COPY_SOURCE_NEEDS_REAUTH: (system) =>
     `${system} recusou o login da ligação. Reconecte a ligação.`,
   COPY_SOURCE_REFUSED: (system) => `${system} recusou a leitura.`,
