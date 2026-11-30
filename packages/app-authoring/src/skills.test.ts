@@ -91,7 +91,11 @@ function appOf(t: TestContext, examples: readonly string[], change = (text: stri
 }
 
 function run(root: string, binary: string, args: readonly string[]) {
-  const ran = spawnSync(join(MODULES, '.bin', binary), args, { cwd: root, encoding: 'utf8' })
+  const ran = spawnSync(join(MODULES, '.bin', binary), args, {
+    cwd: root,
+    encoding: 'utf8',
+    timeout: 120_000,
+  })
   return { status: ran.status, output: `${ran.stdout}${ran.stderr}` }
 }
 

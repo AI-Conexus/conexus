@@ -23,7 +23,8 @@ import { listTickets, TICKET_STATUSES, type Ticket, type TicketStatus } from '@/
 import { formatDate } from '@/lib/format'
 
 // v9: a table declares the features it uses, and each row model is a slot of the same object.
-// Keep features, columns and the empty fallback at module scope, or the table rebuilds each render.
+// Keep features and columns at module scope; Results renders only with the query's rows, so no
+// fallback array is made each render.
 const features = tableFeatures({
   rowSortingFeature,
   rowPaginationFeature,

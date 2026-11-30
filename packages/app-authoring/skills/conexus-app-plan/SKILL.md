@@ -11,10 +11,9 @@ Work through the stages in order. Each ends when its "done when" holds. As you g
 
 ## What an app can do today
 
-An app is its screens. It has no server of its own, so it saves nothing: what a person types lasts until they reload, and everyone sees the same sample data. A link you publish may be open to anyone who has it. So:
-- Say this in the person's part of the plan, in their words, whenever they ask for something that needs saving, such as a CRM or a to-do list. The app shows sample data until saving exists.
-- Never build a server, and never use browser storage to look like saving.
-- Invent the sample data. Never put a real person's or the company's data in it.
+An app shows sample data and saves nothing, and a link you publish may be open to anyone who has it. `conexus-app-screens` says under "Data" how an app is built that way.
+
+Whenever the person asks for something that needs saving, such as a CRM or a to-do list, say in their part of the plan, in their words, that what they type lasts until they reload, that everyone sees the same sample data, and that saving does not exist yet.
 
 ## 1. Look at what exists
 

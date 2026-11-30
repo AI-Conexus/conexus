@@ -8,7 +8,7 @@ The old code's folder rules were prose, broken in practice. The founder asked to
 
 **The rule.** A package exists where it gives a subject its own owner, door (`exports`) and documentation, even before a second consumer; a Hub subject becomes a package only after its dependency audit; publishing outside the repository is the founder's call.
 
-**Today.** One npm workspace tree, one lockfile, fifteen `package.json`:
+**Today.** One npm workspace tree, one lockfile; these `package.json`:
 
 - root: scripts and shared tools.
 - `apps/server`, `apps/web`, `apps/edge` (dispatcher, outbound wall), `apps/edge-teste` (the test link's door).

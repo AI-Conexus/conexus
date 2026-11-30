@@ -42,7 +42,7 @@ Each file in `references/` is a complete file that type-checks against the start
 
 ## Data
 
-An app saves nothing: it has no server. Keep each kind of record in one typed module under `src/data/`, with async functions the screens call, as `references/tickets.ts` does. A server later changes only those functions, so a screen never reads the sample arrays itself.
+An app saves nothing: it has no server, so never build one. Keep each kind of record in one typed module under `src/data/`, with async functions the screens call, as `references/tickets.ts` does. A server later changes only those functions, so a screen never reads the sample arrays itself.
 
 - The sample data is invented. Never put a real person's or the company's data in it.
 - A write changes the module's memory, which a reload clears. Say so on the screen where the person writes, and never use browser storage to look like saving.
@@ -54,7 +54,7 @@ An app saves nothing: it has no server. Keep each kind of record in one typed mo
 
 - Routes are code routes in one router file. Paths use the person's word in Portuguese, such as `/chamados`. Link with `Link` from `@tanstack/react-router`, never a plain `<a href>`. A record route such as `/chamados/$id` reads its id with `getRouteApi('/chamados/$id').useParams()`. Filters and search text live in search params, checked with `validateSearch` where the route is declared.
 - Forms use `useForm` with `zodResolver` from `@hookform/resolvers/zod` and the data module's Zod schema. Register inputs with `form.register`, with `{ valueAsNumber: true }` for a number. A `Select`, radio group or checkbox goes through `Controller`. Disable the submit button while the mutation runs, show a sentence when it fails, and confirm success with `toast.add({ title, type: 'success' })`.
-- The table library is TanStack Table v9, and `npm run check` rejects the v8 API that models know. Use `useTable`. Declare each feature and row model in `tableFeatures`, because sorting, filtering and pagination do nothing until you register them. Render with `table.FlexRender` and read `table.state`. Keep `features`, `columns` and the empty fallback at module scope.
+- The table library is TanStack Table v9, and `npm run check` rejects the v8 API that models know. Use `useTable`. Declare each feature and row model in `tableFeatures`, because sorting, filtering and pagination do nothing until you register them. Render with `table.FlexRender` and read `table.state`. Keep `features` and `columns` at module scope, and never pass a new `?? []` as `data`. TanStack's own rules are in `node_modules/@tanstack/react-table/skills/`.
 - `src/lib/format.ts` prints money, numbers, percentages and dates for pt-BR from a number or decimal text. Use it instead of `toLocaleString`, and add to it. For relative time use `date-fns` with `ptBR`.
 - A chart uses Recharts through the kit's `chart` component, only in a lazy screen so the first one never carries it. Bars compare categories, lying down when labels are long. A line shows change over time. One number is a KPI card. A pie shows parts of a whole only with few parts. Two measures with different units are two charts. Color comes from `--chart-1` to `--chart-5`, as the dashboard does, and color never carries meaning alone. Format tooltip values yourself, and show a sentence instead of an empty plot.
 

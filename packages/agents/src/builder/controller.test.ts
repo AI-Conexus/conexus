@@ -171,8 +171,10 @@ describe('createBuilder in a controller session', () => {
       const options = await streamOptionsSeenByTheModel(modeId)
       const prompt = JSON.stringify(options?.prompt)
 
+      // Only Mastra's catalog writes these elements; a bare name could come from the instructions.
+      assert.ok(prompt.includes('<available_skills>'))
       for (const name of ['conexus-app-build', 'conexus-app-plan', 'conexus-app-screens'])
-        assert.ok(prompt.includes(name), `missing ${name}`)
+        assert.ok(prompt.includes(`<name>${name}</name>`), `missing ${name}`)
       assert.ok((options?.tools ?? []).some((tool) => tool.name === 'skill'))
     })
   }
