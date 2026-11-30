@@ -143,6 +143,25 @@ for (const [kind, lifecycleOn] of Object.entries(KINDS)) {
     )
   })
 
+  test(`${kind}: a varredura não fecha a rodada que guardou a tarefa enquanto a AWS respondia`, async (t) => {
+    let meanwhile: (() => Promise<void>) | undefined
+    const on = await lifecycleOn(t, (real) => ({
+      ...real,
+      async find(...asked) {
+        if (meanwhile === undefined) return real.find(...asked)
+        await meanwhile()
+        return { kind: 'DONE', value: null }
+      },
+    }))
+    const run = await on.open()
+    const task = on.taskOf(run)
+    await on.keepTask(run, null)
+    meanwhile = () => on.keepTask(run, task)
+    await on.sweep()
+    assert.equal(await on.endOf(run), 'OPEN')
+    assert.deepEqual(on.lines(on.events.swept), [])
+  })
+
   test(`${kind}: a varredura fecha perdida a rodada aberta há mais de 48 horas`, async (t) => {
     const on = await lifecycleOn(t)
     const run = await on.open()
@@ -184,31 +203,32 @@ for (const [kind, lifecycleOn] of Object.entries(KINDS)) {
     await endedAs(on, finished, 'COMPLETE')
   })
 
-  const ENDS: Readonly<Record<Exclude<LifecycleEnd, 'OPEN'>, (on: LifecycleOn) => Promise<string>>> =
-    {
-      async COMPLETE(on) {
-        const run = await on.open()
-        on.leave(run)
-        on.aws.endTask(on.taskOf(run), 'EXITED', 0)
-        return run
-      },
-      async LOST(on) {
-        const run = await on.open()
-        on.aws.endTask(on.taskOf(run), 'EXITED', 0)
-        return run
-      },
-      async INTERRUPTED(on) {
-        const run = await on.open()
-        on.aws.lagStops(1_000)
-        await on.stop()
-        on.aws.endTask(on.taskOf(run))
-        return run
-      },
-      async START_FAILED(on) {
-        on.aws.start.script('RunTask', 'REFUSED')
-        return on.open()
-      },
-    }
+  const ENDS: Readonly<
+    Record<Exclude<LifecycleEnd, 'OPEN'>, (on: LifecycleOn) => Promise<string>>
+  > = {
+    async COMPLETE(on) {
+      const run = await on.open()
+      on.leave(run)
+      on.aws.endTask(on.taskOf(run), 'EXITED', 0)
+      return run
+    },
+    async LOST(on) {
+      const run = await on.open()
+      on.aws.endTask(on.taskOf(run), 'EXITED', 0)
+      return run
+    },
+    async INTERRUPTED(on) {
+      const run = await on.open()
+      on.aws.lagStops(1_000)
+      await on.stop()
+      on.aws.endTask(on.taskOf(run))
+      return run
+    },
+    async START_FAILED(on) {
+      on.aws.start.script('RunTask', 'REFUSED')
+      return on.open()
+    },
+  }
 
   for (const [end, ending] of Object.entries(ENDS)) {
     test(`${kind}: um fim que chega numa rodada fechada ${end} não a regrava nem a anuncia de novo`, async (t) => {

@@ -1,6 +1,6 @@
 import type { CompanyId, ConnectionId, ConnectorId, PersonId, SetLakeCopy } from '@conexus/hub-api'
 import { and, eq, isNull } from 'drizzle-orm'
-import type { AwsAnswer, CopyTasks, LakeStacks, LakeTables } from '../../platform/aws.ts'
+import type { CopyTasks, LakeStacks, LakeTables } from '../../platform/aws.ts'
 import { StackName, stackName } from '../../platform/aws.ts'
 import type { CommandTx, Database } from '../../platform/database.ts'
 import { transactionLock, violatedConstraint, violatedReference } from '../../platform/database.ts'

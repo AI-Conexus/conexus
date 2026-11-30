@@ -77,14 +77,17 @@ async function copyLifecycle(t: TestContext, tasks?: Tasks) {
       const row = await rowOf(run)
       if (row?.ended_at === null) return 'OPEN'
       if (row?.outcome === 'COMPLETE' || row?.outcome === 'INTERRUPTED') return row.outcome
-      assert.ok(row?.code === 'COPY_TASK_LOST' || row?.code === 'COPY_LAKE_UNAVAILABLE', String(row?.code))
+      assert.ok(
+        row?.code === 'COPY_TASK_LOST' || row?.code === 'COPY_LAKE_UNAVAILABLE',
+        String(row?.code),
+      )
       return row.code === 'COPY_TASK_LOST' ? 'LOST' : 'START_FAILED'
     },
     async keptTask(run: string): Promise<unknown> {
       const [row] = await on.rows(`select task_arn from copies.lake_run where id = $1`, [run])
       return row?.task_arn
     },
-    async keepTask(run: string, arn: string) {
+    async keepTask(run: string, arn: string | null) {
       await on.rows(`update copies.lake_run set task_arn = $1 where id = $2`, [arn, run])
     },
     async age(run: string) {
@@ -98,9 +101,9 @@ async function copyLifecycle(t: TestContext, tasks?: Tasks) {
       const answer = await post(on.hub, on.ana, url, {})
       assert.equal(answer.statusCode, 202, answer.body)
     },
-    /** The copy sweeps its connection's open round when the next one is asked. */
+    /** The copy sweeps its connection's open round when the next one is asked, open or not. */
     async sweep() {
-      await opening()
+      await on.run(connection)
       await base.idle()
     },
     events: {
@@ -126,9 +129,10 @@ async function treatmentLifecycle(t: TestContext, tasks?: Tasks) {
   }
 
   async function rowOf(run: string) {
-    const [row] = await on.rows(`select state, failure, ended_at from treatment.run where id = $1`, [
-      run,
-    ])
+    const [row] = await on.rows(
+      `select state, failure, ended_at from treatment.run where id = $1`,
+      [run],
+    )
     return row
   }
 
@@ -164,7 +168,7 @@ async function treatmentLifecycle(t: TestContext, tasks?: Tasks) {
       const [row] = await on.rows(`select task from treatment.run where id = $1`, [run])
       return row?.task
     },
-    async keepTask(run: string, arn: string) {
+    async keepTask(run: string, arn: string | null) {
       await on.rows(`update treatment.run set task = $1 where id = $2`, [arn, run])
     },
     async age(run: string) {

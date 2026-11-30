@@ -35,10 +35,14 @@ export function createCopyConsumer(deps: CopyConsumerDeps) {
       return rows.length > 0
     },
     async closeStopped(companyId, run, stopped) {
-      const closed = await closeLakeRun({ ...deps, watch: consumer.watch }, companyScope(companyId), {
-        run: LakeRunId.parse(run),
-        ...stoppedEnd(stopped, 'ECS_STOPPED'),
-      })
+      const closed = await closeLakeRun(
+        { ...deps, watch: consumer.watch },
+        companyScope(companyId),
+        {
+          run: LakeRunId.parse(run),
+          ...stoppedEnd(stopped, 'ECS_STOPPED'),
+        },
+      )
       return closed.parameter === 'LEFT' ? 'REDELIVER' : 'ACKNOWLEDGE'
     },
   }

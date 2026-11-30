@@ -1,9 +1,4 @@
-import type {
-  CompanyId,
-  ConnectionId,
-  PersonId,
-  StopLakeCopyRunAnswer,
-} from '@conexus/hub-api'
+import type { CompanyId, ConnectionId, PersonId, StopLakeCopyRunAnswer } from '@conexus/hub-api'
 import { LakeRunId } from '@conexus/hub-api'
 import { and, eq, isNull, sql } from 'drizzle-orm'
 import type { Where } from '../../platform/aws.ts'
