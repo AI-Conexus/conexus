@@ -62,7 +62,7 @@ const BAD_FIELDS: [string, Partial<typeof FIELDS>, string][] = [
   ['com title vazio', { title: 'title: "  "' }, 'title'],
   ['com description de duas linhas', { description: 'description: "a\\nb"' }, 'description'],
   ['com packages vazio', { packages: 'packages: []' }, 'packages'],
-  ['com um pacote de fora de @conexus', { packages: 'packages: [fastify]' }, 'packages'],
+  ['com dois pacotes de fora de @conexus', { packages: 'packages: [fastify, yaml]' }, 'packages'],
   ['com code vazio', { code: 'code: []' }, 'code'],
   ['com YAML que não se lê', { title: 'title: [' }, 'yaml'],
 ]
