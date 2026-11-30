@@ -8,7 +8,7 @@ import { splitFrontmatter } from './check-docs-method.ts'
 
 export const KNOWLEDGE_INDEX = 'knowledge/llms.txt'
 export const EMPTY_INDEX = '# Conexus knowledge\n'
-/** The map of the folder, which carries no frontmatter. */
+/** The map of the folder, whose frontmatter only hides the site's empty contents list. */
 const MAP = 'knowledge/README.md'
 
 const OneLine = z.string().trim().min(1).regex(/^.*$/)

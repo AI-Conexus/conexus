@@ -1,10 +1,12 @@
 // Defect: a page of the built site shows a diagram as nothing, "Ampliar" does not open it at the size
-// it was drawn, a text link wears ipê at rest, or the text and its contents list leave the sheet's
-// centre. It opens what `npm run build` wrote in Chromium.
+// it was drawn, a text link wears ipê at rest, the text and its contents list leave the sheet's
+// centre, or a sidebar row leaves DESIGN.md's list-row. It opens what `npm run build` wrote in
+// Chromium.
 import assert from 'node:assert/strict'
-import { existsSync, statSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, globSync, readFileSync, statSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { after, before, test } from 'node:test'
+import { load } from 'js-yaml'
 import { chromium } from 'playwright-core'
 
 const BUILD = join(import.meta.dirname, 'build')
@@ -59,24 +61,28 @@ for (const width of [1280, 390]) {
   })
 }
 
-for (const path of [LAKEHOUSE, '/knowledge/']) {
-  for (const width of [996, 1366, 1920]) {
-    test(`o texto e "Nesta página" ficam no centro da folha em ${path} a ${width}`, async () => {
-      const page = await open(path, 'light', width)
-      const { left, right } = await page.evaluate(() => {
-        function box(selector) {
-          return document.querySelector(selector)?.getBoundingClientRect()
-        }
-        const sheet = box('.main-wrapper main')
-        const article = box('main article')
-        const toc = box('.theme-doc-toc-desktop')
-        const block = toc?.width ? toc : article
-        return { left: article.left - sheet.left, right: sheet.right - block.right }
-      })
-      assert.ok(Math.abs(left - right) <= 1, `${left} px on the left, ${right} px on the right`)
-      await page.close()
+// Every doc page at 1366, and the page with a contents list at the widths where another rule sizes it.
+const DOC_PAGES = globSync('**/index.html', { cwd: BUILD })
+  .filter((file) => readFileSync(join(BUILD, file), 'utf8').includes('theme-doc-markdown'))
+  .map((file) => `/${dirname(file)}/`.replace('/./', '/'))
+const CENTRED = [...DOC_PAGES.map((path) => [path, 1366]), [LAKEHOUSE, 996], [LAKEHOUSE, 1920]]
+
+for (const [path, width] of CENTRED) {
+  test(`o texto e "Nesta página" ficam no centro da folha em ${path} a ${width}`, async () => {
+    const page = await open(path, 'light', width)
+    const { left, right } = await page.evaluate(() => {
+      function box(selector) {
+        return document.querySelector(selector)?.getBoundingClientRect()
+      }
+      const sheet = box('.main-wrapper main')
+      const article = box('main article')
+      const toc = box('.theme-doc-toc-desktop')
+      const block = toc?.width ? toc : article
+      return { left: article.left - sheet.left, right: sheet.right - block.right }
     })
-  }
+    assert.ok(Math.abs(left - right) <= 1, `${left} px on the left, ${right} px on the right`)
+    await page.close()
+  })
 }
 
 for (const scheme of ['light', 'dark']) {
@@ -91,3 +97,20 @@ for (const scheme of ['light', 'dark']) {
     await page.close()
   })
 }
+
+test('a linha da barra lateral é a list-row do DESIGN.md', async () => {
+  const design = load(
+    /^---\n([\s\S]*?)\n---/.exec(readFileSync(new URL('../DESIGN.md', import.meta.url), 'utf8'))[1],
+  )
+  const { padding, height } = design.components['list-row']
+  const page = await open(LAKEHOUSE, 'light', 1366)
+  const row = await page
+    .locator('.theme-doc-sidebar-menu [aria-current="page"]')
+    .evaluate((link) => {
+      const style = getComputedStyle(link)
+      return [style.paddingTop, style.paddingLeft, `${link.offsetHeight}px`].map(parseFloat)
+    })
+  const rowHeight = design.spacing[height.match(/spacing\.(\w+)/)[1]]
+  assert.deepEqual(row, [...padding.split(' '), rowHeight].map(parseFloat))
+  await page.close()
+})

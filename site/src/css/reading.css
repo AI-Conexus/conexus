@@ -4,19 +4,15 @@
   margin-inline: auto;
 }
 
-/* The column and "Nesta página" as one centred block: Infima's row splits 75/25, so a 64rem row
-   (66rem less the gutters, plus its own -1rem margins)
+/* The column and "Nesta página" as one centred block: the doc row splits 75/25
+   (Docusaurus's column, Infima's col--3), so a 64rem row (66rem less the gutters, plus its own
+   -1rem margins)
    gives the 46rem column and a 14rem contents list. */
 @media (min-width: 997px) {
   .main-wrapper main > .container {
     --ifm-container-width: 66rem;
     --ifm-container-width-xl: 66rem;
     padding-inline: 2rem;
-  }
-
-  /* A page with no heading has no contents list, and Infima still gives its column 75%. */
-  .main-wrapper main > .container > .row > .col:only-child {
-    margin-inline: auto;
   }
 }
 
