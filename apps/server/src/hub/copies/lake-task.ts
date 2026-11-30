@@ -15,6 +15,25 @@ import { AwsRegion } from '../../platform/config-aws.ts'
 import { taskOutcome } from '../../platform/task-outcome.ts'
 import { AccountRef } from '../connectors/public.ts'
 
+/** One lake table into one app's published data (N3): which, where, and the rows its window keeps. */
+export const PublishTable = z.object({
+  lake: LakeTableName,
+  /** The app's `dados_<projectId>`, and the alias its version reads the table by. */
+  schema: z.string().max(63),
+  table: z.string().max(63),
+  /** Where a change of the columns is loaded before the swap: the alias with `__cx`, which no alias has. */
+  shadow: z.string().max(63),
+  /** The columns both of the app's versions read; the task adds the lake table's key. */
+  columns: z.array(z.string().min(1).max(63)).min(1),
+  /** The window's first day, worked out once from the round's start; null publishes the whole table. */
+  since: z.object({ column: z.string().min(1).max(63), from: z.iso.date() }).nullable(),
+})
+export type PublishTable = z.infer<typeof PublishTable>
+
+/** The object beside the round's result in the state bucket: what the task publishes, with no secret. */
+export const PublishPlan = z.object({ tables: z.array(PublishTable).min(1) })
+export type PublishPlan = z.infer<typeof PublishPlan>
+
 export const CopyTaskSpec = z.object({
   version: z.literal(1),
   runId: LakeRunId,
@@ -34,6 +53,11 @@ export const CopyTaskSpec = z.object({
   lake: z.object({ bucketArn: z.string(), region: AwsRegion }),
   /** Where the task writes its result before it exits: the Hub reads it when ECS reports the stop. */
   resultObject: z.url(),
+  /**
+   * The apps' published data after the lake's update: the publisher's address, a secret as
+   * `credential` is, and the plan's object. Null: no app of a ready database reads a table of the round.
+   */
+  publish: z.object({ database: z.url(), plan: z.url() }).nullable(),
 })
 export type CopyTaskSpec = z.infer<typeof CopyTaskSpec>
 
@@ -72,7 +96,11 @@ export const COPY_TASK_SCHEMA = new URL(
 )
 
 export function copyTaskSchema() {
-  return { spec: z.toJSONSchema(CopyTaskSpec), result: z.toJSONSchema(CopyTaskResult) }
+  return {
+    spec: z.toJSONSchema(CopyTaskSpec),
+    result: z.toJSONSchema(CopyTaskResult),
+    publish: z.toJSONSchema(PublishPlan),
+  }
 }
 
 if (import.meta.main)

@@ -12,6 +12,7 @@ import { endConference, openConference } from './conference.ts'
 import type { AppDeps } from './handoff.ts'
 import { createAppDoor, endAppSessions } from './handoff.ts'
 import type { PublishDeps } from './live.ts'
+import { publicationsOf } from './publications.ts'
 import type { RemovalDeps } from './removal.ts'
 import {
   claimForDeletion,
@@ -44,6 +45,7 @@ export type { CloseRequests, PublishDeps, PublishInput, Ungranted } from './live
  * it names, and the publish a decision makes.
  */
 export { publishIn } from './live.ts'
+export type { Publications, PublicationsOf } from './publications.ts'
 export { keptVersionOf, lockApp } from './versions.ts'
 
 /**
@@ -123,6 +125,9 @@ export function createApps(
     builderData: createBuilderData(deps),
     /** The app's tables with their columns, one list for the Dados page and the Construtor. */
     appTables: (input: Parameters<typeof appTablesOf>[1]) => appTablesOf(deps, input),
+    /** What a round of the lake publishes to the company's apps (lake 4, U4). */
+    publications: (at: Parameters<typeof publicationsOf>[1], tables: readonly string[]) =>
+      publicationsOf(deps, at, tables),
     hasAppData: async (input: Parameters<typeof appDatabaseOf>[1]) =>
       (await appDatabaseOf(deps, input)) !== undefined,
   })

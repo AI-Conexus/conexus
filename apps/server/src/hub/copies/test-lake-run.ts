@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
 import type { TestContext } from 'node:test'
 import type { CompanyId, ConnectionId, LakeRunId } from '@conexus/hub-api'
 import { CompanyId as CompanyIdSchema, ConnectionId as ConnectionIdSchema } from '@conexus/hub-api'
@@ -6,10 +7,12 @@ import { z } from 'zod'
 import { createAws } from '../../platform/aws.ts'
 import type { Config } from '../../platform/config.ts'
 import type { Database } from '../../platform/database.ts'
+import { DatabaseUrl } from '../../platform/database.ts'
 import type { Scalar } from '../../platform/failure.ts'
 import { testAws } from '../../platform/test-aws.ts'
 import { awsServer } from '../../platform/test-aws-server.ts'
 import { silent } from '../../platform/test-database.ts'
+import type { Publications, PublicationsOf } from '../apps/public.ts'
 import { linkSankhya, servedSankhya } from '../connectors/test-connections.ts'
 import type { Hub } from '../identity/test-hub.ts'
 import { ANA_OWNER, hubWithLog, personOn } from '../identity/test-hub.ts'
@@ -18,6 +21,7 @@ import type { StartClock } from '../runs/public.ts'
 import { companyScope } from './lake-close.ts'
 import type { StartAnswer } from './lake-run.ts'
 import { createLakeRuns } from './lake-run.ts'
+import { readCopy, specOf as roundSpecOf } from './lake-spec.ts'
 import { CopyTaskSpec } from './lake-task.ts'
 
 /** The lake's id in the tests, as the row of a ready lake holds it. */
@@ -38,6 +42,21 @@ export function testClock(start = Date.parse('2026-11-24T13:07:00Z')) {
     },
   }
   return clock
+}
+
+/** The publisher's password in `publishing`'s address, for a test to look for it. */
+export const PUBLISHER_PASSWORD = 'senha-do-publicador'
+
+/** The apps that read the round, as `publicationsOf` answers them, each table asked kept in `asked`. */
+export function publishing(datasets: Publications['datasets'], asked: string[][] = []) {
+  const database = DatabaseUrl.parse(
+    `postgresql://conexus_publish_x:${PUBLISHER_PASSWORD}@ep-teste.neon.tech/neondb?sslmode=require`,
+  )
+  const publications: PublicationsOf = async (_at, tables) => {
+    asked.push([...tables])
+    return { database, datasets }
+  }
+  return publications
 }
 
 /** The most writes any one-second window holds. */
@@ -92,7 +111,11 @@ type Marked = { source: string; name: string; done?: boolean }
  * answers (T29), its lake ready; the copy's start over them, with the connectors' own seal and
  * dictionary.
  */
-export async function lakeRunOn(t: TestContext, clock = testClock()) {
+export async function lakeRunOn(
+  t: TestContext,
+  clock = testClock(),
+  publications: PublicationsOf = async () => null,
+) {
   const aws = await awsServer(t)
   aws.start.now = clock.now
   const sankhya = await servedSankhya(t)
@@ -112,6 +135,7 @@ export async function lakeRunOn(t: TestContext, clock = testClock()) {
   const runs = createLakeRuns({
     ...{ database: hub.test.database, source: hub.connectors.copies },
     ...{ tasks: ports.tasks, tables: ports.tables, queue: ports.queue, log, clock, companies },
+    publications,
   })
   t.after(() => runs.queue.stop())
   await plantLake(hub, companyId, config.aws)
@@ -167,6 +191,26 @@ export function specOf(on: LakeRunOn, run: string) {
   const value = on.aws.parameter(`/conexus/copia/${on.companyId}/${run}`)
   assert.ok(value !== undefined, 'the round has its parameter')
   return CopyTaskSpec.parse(JSON.parse(value))
+}
+
+/**
+ * The publications the spec of a round begun at `order` carries, the instant a round's start takes
+ * from the Hub database's clock fixed here, for each app and table `publications` names.
+ */
+export async function publishedAt(
+  on: LakeRunOn,
+  connection: ConnectionId,
+  publications: PublicationsOf,
+  order: number,
+) {
+  const copy = await readCopy(on.hub.test.database, on.at, connection)
+  assert.ok(copy !== null, 'the connection has its copy')
+  const started = { at: on.at, connection, run: randomUUID(), order, whole: false, copy }
+  const { account, region } = on.config.aws
+  const where = { company: on.companyId, account, region }
+  const deps = { source: on.hub.connectors.copies, publications }
+  const asked = await roundSpecOf(deps, started, { where, bucket: TEST_LAKE })
+  return asked?.publish?.plan.tables ?? []
 }
 
 /** The `RunTask` requests a round sent. */
@@ -232,7 +276,7 @@ export function heldStart(t: TestContext, on: LakeRunOn) {
   const runs = createLakeRuns({
     ...{ database: held.database, source: on.hub.connectors.copies },
     ...{ queue: on.ports.queue, log: silent, clock: testClock(), companies: on.companies },
-    tables: on.ports.tables,
+    ...{ tables: on.ports.tables, publications: async () => null },
     tasks: {
       ...on.ports.tasks,
       find: (...asked) => {

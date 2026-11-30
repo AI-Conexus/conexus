@@ -55,7 +55,7 @@ for (const [kind, lifecycleOn] of Object.entries(KINDS)) {
     const on = await lifecycleOn(t)
     const run = await on.open()
     on.leave(run)
-    on.aws.silenceObjectReads(3)
+    on.aws.silenceObjects({ gets: 3 })
     on.aws.endTask(on.taskOf(run), 'EXITED', 0)
     await on.consume()
     await endedAs(on, run, 'COMPLETE')

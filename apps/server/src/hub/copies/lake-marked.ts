@@ -5,7 +5,7 @@ import {
   LakeTableSummary,
   SourceTableId,
 } from '@conexus/hub-api'
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import type { ReadTx } from '../../platform/database.ts'
 import { lakeCopy, lakeTable } from './tables.ts'
@@ -33,7 +33,13 @@ export async function markedTablesOf(tx: ReadTx) {
       rows: lakeTable.rows,
     })
     .from(lakeTable)
-    .innerJoin(lakeCopy, eq(lakeCopy.connectionId, lakeTable.connectionId))
+    .innerJoin(
+      lakeCopy,
+      and(
+        eq(lakeCopy.companyId, lakeTable.companyId),
+        eq(lakeCopy.connectionId, lakeTable.connectionId),
+      ),
+    )
   return rows.map((row) => {
     const marked = Marked.parse(row)
     const appliedToCurrent = row.rows !== null

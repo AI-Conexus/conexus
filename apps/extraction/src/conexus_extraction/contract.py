@@ -10,6 +10,7 @@ PROJECT = Path(__file__).parents[2]
 _SCHEMA = json.loads((PROJECT / "contract" / "copy-task.schema.json").read_text())
 _SPEC = Draft202012Validator(_SCHEMA["spec"], format_checker=FormatChecker())
 _RESULT = Draft202012Validator(_SCHEMA["result"], format_checker=FormatChecker())
+_PUBLISH = Draft202012Validator(_SCHEMA["publish"], format_checker=FormatChecker())
 _TREAT = json.loads((PROJECT / "contract" / "treat-task.schema.json").read_text())
 _TREAT_SPEC = Draft202012Validator(_TREAT["spec"], format_checker=FormatChecker())
 _TREAT_RESULT = Draft202012Validator(_TREAT["result"], format_checker=FormatChecker())
@@ -35,6 +36,28 @@ class Lake(t.TypedDict):
     region: str
 
 
+# `from` is a keyword, so the window's first day takes the functional form.
+Since = t.TypedDict("Since", {"column": str, "from": str})
+
+
+class PublishTable(t.TypedDict):
+    lake: str
+    schema: str
+    table: str
+    shadow: str
+    columns: list[str]
+    since: Since | None
+
+
+class PublishPlan(t.TypedDict):
+    tables: list[PublishTable]
+
+
+class Publish(t.TypedDict):
+    database: str
+    plan: str
+
+
 class Spec(t.TypedDict):
     version: t.Literal[1]
     runId: str
@@ -49,6 +72,7 @@ class Spec(t.TypedDict):
     tables: list[SpecTable]
     lake: Lake
     resultObject: str
+    publish: Publish | None
 
 
 class SystemMessage(t.TypedDict):
@@ -185,6 +209,10 @@ def _parsed(text: str, schema: Draft202012Validator) -> object:
 
 def parse_spec(text: str) -> Spec:
     return t.cast("Spec", _parsed(text, _SPEC))
+
+
+def parse_publish_plan(text: str) -> PublishPlan:
+    return t.cast("PublishPlan", _parsed(text, _PUBLISH))
 
 
 def parse_treat_spec(text: str) -> TreatSpec:

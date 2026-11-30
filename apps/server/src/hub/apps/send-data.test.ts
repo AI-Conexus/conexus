@@ -170,6 +170,25 @@ test('a publicação no meio de um envio é lida de novo antes da limpeza', asyn
   })
 })
 
+test('a publicação entre a limpeza e o fim do envio não deixa um apelido em duas tabelas', async (t) => {
+  const subject = await lakeReady(t)
+  await send(subject, subject.ana, folder({ data: [NOTAS] }))
+  const ports = subject.hub.postgres.companyPostgres
+  const settle = ports.settleData
+  t.mock.method(ports, 'settleData', async (...args: Parameters<typeof settle>) => {
+    const settled = await settle(...args)
+    await publish(subject, 1)
+    return settled
+  })
+  const moved = await send(subject, subject.ana, folder({ data: [{ ...ITENS, alias: 'notas' }] }))
+  assert.deepEqual(moved.preview, {
+    state: 'failed',
+    number: 2,
+    code: 'APP_DATA_CHANGED',
+    cause: { kind: 'data', table: 'notas' },
+  })
+})
+
 test('a conferência recusa o dado com o nome de uma tabela que a migração cria', async (t) => {
   const subject = await lakeReady(t)
   const version = folder({ data: [{ ...NOTAS, alias: 'recado' }] })

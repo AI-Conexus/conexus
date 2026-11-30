@@ -3,11 +3,11 @@ import { awsRecording } from './test-aws.ts'
 
 /**
  * The state bucket as S3 answers a GET and a PUT of one key (T29): the recorded answers, with the
- * body the double holds for the key, or the recorded missing key. `silent.gets` reads of a key answer
- * 500 first, as an S3 that does not answer.
+ * body the double holds for the key, or the recorded missing key. `silent.gets` reads and `silent.puts`
+ * writes answer 500 first, as an S3 that does not answer.
  */
 export function objectAnswer(
-  state: { objects: Map<string, string>; calls: string[]; silent: { gets: number } },
+  state: { objects: Map<string, string>; calls: string[]; silent: { gets: number; puts: number } },
   method: string,
   key: string,
   text: string,
@@ -16,6 +16,10 @@ export function objectAnswer(
   if (!key.includes('/')) return { status: 501, body: '' }
   if (method === 'PUT') {
     calls.push('PutObject')
+    if (silent.puts > 0) {
+      silent.puts -= 1
+      return { status: 500, body: '' }
+    }
     objects.set(key, text)
     return awsRecording('put-object')
   }

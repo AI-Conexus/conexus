@@ -1,6 +1,6 @@
 import type { Statement } from '@conexus/app-contract'
 import { APP_CALL_LIMITS } from '@conexus/app-contract'
-import type { ProjectId } from '@conexus/hub-api'
+import type { CompanyId, ProjectId } from '@conexus/hub-api'
 import { appLogin, appLoginPassword, dataSchema, publishLogin } from '@conexus/hub-api'
 import { publishedPlace } from './app-published.ts'
 import type { AppIds, Context, ReadResult, SqlAnswer } from './app-sql.ts'
@@ -33,6 +33,19 @@ export async function readAddress(context: Context, host: string, projectId: Pro
   const url = new URL(`postgresql://${host}/${COMPANY_DATABASE}?sslmode=require`)
   url.username = readLogin
   url.password = await appLoginPassword({ key: context.key, login: readLogin })
+  return DatabaseUrl.parse(url.toString())
+}
+
+/**
+ * The company's publisher on the direct host the Hub reached the owner on, its password derived
+ * here and never kept: the lake's task opens a session of its own for the temporary table, the
+ * `COPY` and the swap, which the pooler does not keep (card D8).
+ */
+export async function publishAddress(context: Context, host: string, companyId: CompanyId) {
+  const login = publishLogin(companyId)
+  const url = new URL(`postgresql://${host}/${COMPANY_DATABASE}?sslmode=require`)
+  url.username = login
+  url.password = await appLoginPassword({ key: context.key, login })
   return DatabaseUrl.parse(url.toString())
 }
 

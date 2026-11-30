@@ -240,7 +240,9 @@ async function stop(deps: SendDeps, sending: Sending, why: 'LOST' | 'GONE'): Pro
 
 /**
  * Puts the version in the Prévia if the send still holds the claim and the Projeto is not marked for
- * deletion, under the admission read again (security S8).
+ * deletion, under the admission read again (security S8). The published version is read again under
+ * the app's lock, which a publish takes too: one published since the data was settled may read one
+ * of this version's names from another lake table.
  */
 function finish(deps: SendDeps, sending: Sending) {
   return deps.identity.commandAs(sending, SEND_ACTION, async (tx) => {
@@ -248,6 +250,9 @@ function finish(deps: SendDeps, sending: Sending) {
       return { kind: 'GONE' } as const
     const held = await lockApp(tx, sending)
     if (held.sendingVersionId !== sending.versionId) return { kind: 'LOST' } as const
+    const published = await manifestAt(tx, sending.projectId, 'published')
+    const read = dataSetOf(sending.received.manifest, published)
+    if (read.kind === 'CHANGED') return read
     await tx.update(appVersion).set({ state: 'ready' }).where(eq(appVersion.id, sending.versionId))
     await tx
       .update(app)
@@ -318,6 +323,13 @@ export async function sendVersion(
   } catch (error) {
     await abandon(deps, sending)
     throw error
+  }
+  if (finished.kind === 'CHANGED') {
+    await fail(deps, sending, 'APP_DATA_CHANGED')
+    throw new Failure('APP_DATA_CHANGED', {
+      details: { companyId, projectId, versionId },
+      migration: { kind: 'data', table: finished.alias },
+    })
   }
   if (finished.kind !== 'LIVE') return stop(deps, sending, finished.kind)
   deps.log.info({ by: personId, companyId, projectId, versionId }, 'APP_VERSION_LIVE')

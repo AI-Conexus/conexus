@@ -69,10 +69,10 @@ async function refuseData(
   const other = await manifestAt(tx, projectId, 'live')
   const data = await checkData(tx, deps, { companyId, by, version, other })
   if (data.kind === 'SET') return
-  const { table, column = '' } = data.cause
+  const { kind: _, ...named } = data.cause
   throw new Failure(data.failure, {
-    details: { table, column },
-    ...(data.failure === 'NOT_IN_ROLE' ? { named: { operation: table } } : {}),
+    details: named,
+    ...(data.failure === 'NOT_IN_ROLE' ? { named: { operation: named.table } } : {}),
   })
 }
 

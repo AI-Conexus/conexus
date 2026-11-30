@@ -8,6 +8,7 @@ import type { Database, Writer } from '../../platform/database.ts'
 import { databaseFailure, violatedConstraint } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { logFailure } from '../../platform/failure.ts'
+import type { PublicationsOf } from '../apps/public.ts'
 import type { CopySource } from '../connectors/public.ts'
 import type { StartClock } from '../runs/public.ts'
 import { launch, MACHINE_CLOCK, tried } from '../runs/public.ts'
@@ -57,6 +58,8 @@ export type LakeRunDeps = {
   tasks: CopyTasks
   tables: Pick<LakeTables, 'forget'>
   source: CopySource
+  /** What the round publishes to the company's apps after the lake's update (apps). */
+  publications: PublicationsOf
   log: FailureLog
   /** The companies with a connection, read by the Hub's own login, for the clocks at start. */
   companies: () => Promise<readonly CompanyId[]>
@@ -179,13 +182,20 @@ async function start(deps: LakeRunDeps, line: Line, started: Started) {
   await writeColumns(deps, started)
   const asked = await specOf(deps, started, { where, bucket: bucketName(lakeId) })
   if (asked === null) return
-  const { spec, reread } = asked
+  const { spec, reread, publish } = asked
   const bytes = Buffer.byteLength(spec)
   if (bytes > PARAMETER_MAX_BYTES) {
     deps.log.error({ companyId: at.companyId, runId: run, bytes }, 'COPY_LAKE_START_FAILED')
     return unavailable()
   }
   if (!(await forgotStoppingPoints(deps, line, started, where, reread))) return
+  if (publish !== null) {
+    const body = JSON.stringify(publish.plan)
+    const put = await tried(line.clock, () =>
+      deps.tasks.putObject(where, { key: publish.key, body }),
+    )
+    if (put.kind !== 'DONE') return startFailed(deps, started, 'PutObject', put)
+  }
   const writer = writerRoleArn(where.account, lakeId)
   await line.inLine(() => launched(deps, line, started, { where, writer, spec }))
 }

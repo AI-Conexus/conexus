@@ -1,14 +1,17 @@
+import type { Dataset } from '@conexus/app-contract'
 import type { ConnectionId } from '@conexus/hub-api'
-import { LakeTableName, SourceTableId } from '@conexus/hub-api'
+import { dataSchema, LakeTableName, SourceTableId } from '@conexus/hub-api'
 import { and, eq } from 'drizzle-orm'
 import type { Where } from '../../platform/aws.ts'
-import { runResultObject } from '../../platform/aws.ts'
+import { runPublishKey, runResultObject, stateBucketName } from '../../platform/aws.ts'
 import type { Database } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
+import type { PublicationsOf } from '../apps/public.ts'
 import type { CopySource } from '../connectors/public.ts'
 import type { CompanyScope } from './lake-close.ts'
 import { lakeOf } from './lake-close.ts'
-import { CopyTaskSpec } from './lake-task.ts'
+import type { PublishTable } from './lake-task.ts'
+import { CopyTaskSpec, PublishPlan } from './lake-task.ts'
 import { lakeCopy, lakeTable } from './tables.ts'
 
 type MarkedTable = Readonly<{
@@ -89,19 +92,60 @@ export async function writeColumns(
     )
 }
 
+/** What the alias's shadow is called: `__` ends no alias (`DataAlias`). */
+const SHADOW_SUFFIX = '__cx'
+
+/**
+ * The window's first day (N3, card D5): the first of the month `months - 1` months before the
+ * round's start, on the Hub database's clock, once for every table and app of the round.
+ */
+function sinceOf(window: Dataset['window'], order: number): PublishTable['since'] {
+  if (window === undefined) return null
+  const start = new Date(order)
+  const first = Date.UTC(start.getUTCFullYear(), start.getUTCMonth() - (window.months - 1), 1)
+  return { column: window.column, from: new Date(first).toISOString().slice(0, 10) }
+}
+
+/** The round's publication: the publisher's address for the spec, and the plan for its object. */
+async function publishOf(
+  deps: { publications: PublicationsOf },
+  started: Started,
+  where: Where,
+): Promise<Readonly<{ address: string; key: string; plan: PublishPlan }> | null> {
+  const names = started.copy.tables.map((table) => table.name)
+  const found = await deps.publications(started.at, names)
+  if (found === null) return null
+  const tables = found.datasets.map(({ projectId, dataset }) => ({
+    lake: LakeTableName.parse(dataset.table),
+    schema: dataSchema(projectId),
+    table: dataset.alias,
+    shadow: `${dataset.alias}${SHADOW_SUFFIX}`,
+    columns: [...dataset.columns],
+    since: sinceOf(dataset.window, started.order),
+  }))
+  const key = runPublishKey(where.company, started.run)
+  const plan = PublishPlan.parse({ tables })
+  return { address: found.database.reveal(), key, plan }
+}
+
 /**
  * The round's spec, the one value the task receives: the tables with the name and `whole` of
  * each (a first load, or Ler de novo where the start date limits it), the start date in every
  * round, and the connection's fields opened from their seal (S8). Null: the connection left.
  */
 export async function specOf(
-  deps: { source: CopySource },
+  deps: { source: CopySource; publications: PublicationsOf },
   started: Started,
   lake: Readonly<{ where: Where; bucket: string }>,
-): Promise<Readonly<{ spec: string; reread: readonly LakeTableName[] }> | null> {
+): Promise<Readonly<{
+  spec: string
+  reread: readonly LakeTableName[]
+  publish: Readonly<{ key: string; plan: PublishPlan }> | null
+}> | null> {
   const { at, connection, copy } = started
   const opened = await deps.source.open({ companyId: at.companyId, connectionId: connection })
   if (opened.kind === 'GONE') return null
+  const publish = await publishOf(deps, started, lake.where)
   const { region, account } = lake.where
   const reread = started.whole
     ? copy.tables.filter((table) => opened.limited.get(table.source) === true)
@@ -124,6 +168,17 @@ export async function specOf(
     })),
     lake: { bucketArn: `arn:aws:s3tables:${region}:${account}:bucket/${lake.bucket}`, region },
     resultObject: runResultObject(lake.where, started.run),
+    publish:
+      publish === null
+        ? null
+        : {
+            database: publish.address,
+            plan: `s3://${stateBucketName(account, region)}/${publish.key}`,
+          },
   })
-  return { spec: JSON.stringify(spec), reread: reread.map((table) => table.name) }
+  return {
+    spec: JSON.stringify(spec),
+    reread: reread.map((table) => table.name),
+    publish: publish === null ? null : { key: publish.key, plan: publish.plan },
+  }
 }

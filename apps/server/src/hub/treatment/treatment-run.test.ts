@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
-import { CompanyId, LakeTableName } from '@conexus/hub-api'
+import { CompanyId, LakeRunId, LakeTableName } from '@conexus/hub-api'
 import { z } from 'zod'
 import { until } from '../../platform/test-until.ts'
 import { TEST_LAKE } from '../copies/test-lake-run.ts'
@@ -99,6 +99,33 @@ test('o fim completo de uma cópia abre a rodada da empresa: os modelos nunca gr
       key: `tratamento/${on.companyId}/${run.id}-1.json`,
     },
   ])
+})
+
+test('a publicação que falha fecha a rodada com COPY_PUBLISH_FAILED e a tabela, e o tratamento segue como depois de uma cópia completa', async (t) => {
+  const on = await treatmentOn(t)
+  const [open] = await on.rows(
+    `select id from copies.lake_run where connection_id = $1 and ended_at is null`,
+    [on.connection],
+  )
+  const notas = LakeTableName.parse('sankhya_notas')
+  const tables = ['sankhya_notas', 'sankhya_parceiros'].map((name) => ({
+    ...{ name: LakeTableName.parse(name), read: 3, written: 3, rounded: 0, rows: 3, whole: true },
+  }))
+  await on.hub.lakeRuns.closeLakeRun(on.at, {
+    run: LakeRunId.parse(open?.id),
+    end: { kind: 'ERROR', code: 'COPY_PUBLISH_FAILED', table: notas, system: null },
+    tables,
+    cause: 'RESULT',
+  })
+  await on.hub.treatment.idle()
+  const [round] = await on.rows(
+    `select outcome, code, failed_table from copies.lake_run where id = $1`,
+    [open?.id],
+  )
+  assert.deepEqual(round, { outcome: 'ERROR', code: 'COPY_PUBLISH_FAILED', failed_table: notas })
+  const [run, ...others] = await on.treatRuns()
+  assert.deepEqual(others, [])
+  assert.deepEqual([run?.cause, run?.state, run?.select], ['COPY', 'RUNNING', BOTH])
 })
 
 test('o objeto deixado fecha a rodada e grava cada modelo; o aviso de parada repetido não muda nada; a próxima cópia só pede o que está abaixo do copiado, e nada abre sem modelo a tratar', async (t) => {

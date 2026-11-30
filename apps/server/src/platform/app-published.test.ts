@@ -114,6 +114,14 @@ test('banco do app: o app lê os dados publicados e não escreve', async (t) => 
   )
 })
 
+test('banco do app: cada comando do publicador tem prazo, posto pelo Hub', async (t) => {
+  const owner = await createCompanyDatabase(t)
+  assert.equal((await postgres.ensureApp(owner, appOf(projectId()))).kind, 'DONE')
+  assert.deepEqual(await asLogin(owner, publishLogin(COMPANY), 'show statement_timeout'), [
+    { statement_timeout: '2min' },
+  ])
+})
+
 test('banco do app: as migrações conferem o resultado com TEMPORARY revogado do PUBLIC', async (t) => {
   const owner = await createCompanyDatabase(t)
   const id = projectId()
