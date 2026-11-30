@@ -7,16 +7,17 @@ import threading
 import time
 import typing as t
 from collections.abc import Callable
+from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 
 import pyarrow as pa
 import pytest
 
-from conexus_extraction.contract import Machine
+from conexus_extraction.contract import Machine, PublishPlan, Spec
 from conexus_extraction.entry import Round
 from conexus_extraction.machine import Meter
-from tests.conftest import TAP_DOUBLE, Metadata, Task, fargate
+from tests.conftest import COMPANY, SCHEMA, STATE, TAP_DOUBLE, Company, Metadata, Task, fargate
 
 NOTAS = ("TGFCAB", "sankhya_notas")
 
@@ -384,3 +385,63 @@ def _tap_stops_after(task: Task, kind: str) -> None:
             ]
         )
     )
+
+
+def _publishing(task: Task, spec: Spec, database: str) -> None:
+    plan: PublishPlan = {
+        "tables": [
+            {
+                "lake": "sankhya_notas",
+                "schema": SCHEMA,
+                "table": "notas",
+                "shadow": "notas__cx",
+                "columns": ["vlrnota"],
+                "since": None,
+            }
+        ]
+    }
+    key = f"{COMPANY}/runs/{spec['runId']}-publish.json"
+    task.aws.objects[f"{STATE}/{key}"] = json.dumps(plan)
+    spec["publish"] = {"database": database, "plan": f"s3://{STATE}/{key}"}
+
+
+def test_a_rodada_publica_aos_apps_o_que_atualizou(task: Task, company: Company) -> None:
+    spec = task.spec(NOTAS)
+    _publishing(task, spec, company.publisher)
+    assert task.run(spec) == 0
+    [result] = task.aws.sent
+    assert result["outcome"] == {"kind": "COMPLETE"}
+    lake = task.lake.load_table(("current", "sankhya_notas")).scan(selected_fields=("nunota",))
+    published = company.rows(f"SELECT nunota FROM {SCHEMA}.notas ORDER BY 1")
+    assert [n for (n,) in published] == sorted(lake.to_arrow()["nunota"].to_pylist())
+    began = datetime.fromtimestamp(spec["order"] / 1000, UTC).isoformat(timespec="seconds")
+    assert company.rows(f"SELECT obj_description('{SCHEMA}.notas'::regclass)") == [(began,)]
+
+
+def test_a_publicacao_que_falha_fecha_com_o_lago_em_dia(
+    task: Task, capfd: pytest.CaptureFixture[str]
+) -> None:
+    spec = task.spec(NOTAS)
+    _publishing(task, spec, "postgresql://publica:segredo-do-publicador@127.0.0.1:1/neondb")
+    assert task.run(spec) == 0
+    [result] = task.aws.sent
+    assert result["outcome"] == {
+        "kind": "ERROR",
+        "code": "COPY_PUBLISH_FAILED",
+        "table": "sankhya_notas",
+        "system": None,
+    }
+    rows = task.lake.load_table(("current", "sankhya_notas")).scan().to_arrow().num_rows
+    assert result["tables"][0]["rows"] == rows > 0, "the lake is up to date"
+    assert "segredo-do-publicador" not in "".join(capfd.readouterr())
+
+
+def test_a_falha_do_lago_vem_antes_da_publicacao(task: Task, company: Company) -> None:
+    task.lake.create_table(("raw", "sankhya_itens"), schema=pa.schema([("nunota", pa.string())]))
+    spec = task.spec(NOTAS, ITENS, whole=False)
+    _publishing(task, spec, company.publisher)
+    assert task.run(spec) == 0
+    [result] = task.aws.sent
+    assert result["outcome"]["code"] == "COPY_LAKE_WRITE_FAILED"
+    assert task.lake.load_table(("current", "sankhya_notas")).scan().to_arrow().num_rows > 0
+    assert company.rows(f"SELECT to_regclass('{SCHEMA}.notas')") == [(None,)]

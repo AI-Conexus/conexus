@@ -67,6 +67,7 @@ The company's lake holds copies of its connected systems' tables. An app reads a
 - A name is lowercase letters, digits and single `_`, up to 48. It must not be the name of a table of the app's migrations, or the version is refused with `APP_DATA_NAME_TAKEN`. To point a name at another lake table, give it a new name (`APP_DATA_CHANGED`).
 - A table or column the lake does not have is refused with `APP_DATA_NOT_FOUND`. A version that reads lake data is sent and published only by a person whose role reads the company's data (`NOT_IN_ROLE`).
 - A handler reads it with `query`, by the name alone: `query(db, Pedido, 'SELECT nunota, vlrnota FROM pedidos')`. It is read only: the app never writes it, and a migration never touches it.
+- A screen that shows lake data says when it is from, as it says which system it came from. Each table carries, as its comment, the time the round that published it began, in ISO 8601 and UTC: `query(db, Idade, "SELECT obj_description('pedidos'::regclass) AS de")`. Show it in the person's time zone, as "Dados do Sankhya de 30/11, 03:00".
 - The data arrives with the copy's next round, or when the person clicks **Rodar agora** on the connection's copy. Tell the person that after you declare a new table or column. Before the first publication the table does not exist and the query throws `DatabaseRefused` whose `code` is `42P01`: catch that code alone, return it as part of the output, and have the screen say "Os dados chegam na próxima cópia."
 
 ## Failures

@@ -9,6 +9,7 @@ import tempfile
 import typing as t
 import urllib.parse
 from collections.abc import Callable, Mapping, Sequence
+from datetime import UTC, datetime
 from pathlib import Path
 
 import boto3
@@ -23,16 +24,19 @@ from conexus_extraction.contract import (
     Interrupted,
     Lake,
     Machine,
+    PublishPlan,
     Result,
     Spec,
     SpecInvalid,
     TreatResult,
     checked,
+    parse_publish_plan,
     parse_spec,
     parse_treat_spec,
     reply_address,
 )
 from conexus_extraction.machine import Meter
+from conexus_extraction.publish import publish
 from conexus_extraction.treat import database_of, refused, treated, workgroup_of
 from conexus_extraction.update import Athena, Mode, UpdateCounts, UpdateFailed, Updater
 
@@ -41,6 +45,7 @@ RUN_PARAMETER = "CONEXUS_RUN_PARAMETER"
 TREAT_OBJECT = "CONEXUS_TREAT_OBJECT"
 
 CatalogOf = Callable[[Lake], dict[str, str]]
+PlanOf = Callable[[str], PublishPlan | None]
 StillOpen = Callable[[], bool]
 
 
@@ -282,14 +287,30 @@ def _update_unless_interrupted(
     return counts, None
 
 
+def _published(
+    spec: Spec, plans: Mapping[str, Plan], catalog: Mapping[str, str], plan_of: PlanOf
+) -> Failed | None:
+    """The apps' tables from the tip the update left, stamped with when the round began."""
+    publishing = spec["publish"]
+    if publishing is None:
+        return None
+    plan = plan_of(publishing["plan"])
+    if plan is None:
+        return {"kind": "ERROR", "code": "COPY_PUBLISH_FAILED", "table": None, "system": None}
+    keys = {name: plan_["key"] for name, plan_ in plans.items()}
+    began = datetime.fromtimestamp(spec["order"] / 1000, UTC)
+    lake = load_catalog("lake", **catalog)
+    return publish(publishing["database"], plan, lake, keys, began, log)
+
+
 def copied(
     spec: Spec,
     work: Path,
     base: Mapping[str, str],
-    lake: tuple[CatalogOf, Athena],
+    lake: tuple[CatalogOf, Athena, PlanOf],
     guard: tuple[Stopping, StillOpen],
 ) -> Result | None:
-    catalog_of, athena = lake
+    catalog_of, athena, plan_of = lake
     stopping, still_open = guard
     try:
         round_ = Round(spec, work, base, stopping)
@@ -340,6 +361,8 @@ def copied(
     if updated is None:
         return _interrupted_if_closed(spec, report, still_open)
     counts, failed = updated
+    if failure is None and failed is None and not stopping.asked:
+        failed = _published(spec, plans, catalog, plan_of)
     outcome: Complete | Failed = failure or failed or {"kind": "COMPLETE"}
     return _result(spec, outcome, report, counts)
 
@@ -403,6 +426,18 @@ def _treatment(environ: Mapping[str, str], stopping: Stopping) -> int:
     return _put(aws, spec["resultObject"], result)
 
 
+def _plan(aws: boto3.session.Session, address: str) -> PublishPlan | None:
+    where = urllib.parse.urlsplit(address)
+    try:
+        held = aws.client("s3").get_object(Bucket=where.netloc, Key=where.path.lstrip("/"))
+        return parse_publish_plan(held["Body"].read().decode())
+    except (BotoCoreError, ClientError) as error:
+        log("PUBLISH_PLAN_UNREAD", error=type(error).__name__)
+    except SpecInvalid as invalid:
+        log("PUBLISH_PLAN_UNREAD", field=str(invalid))
+    return None
+
+
 def _open(ssm: t.Any, parameter: str) -> bool:
     try:
         ssm.get_parameter(Name=parameter)
@@ -434,7 +469,7 @@ def _round(environ: Mapping[str, str], catalog_of: CatalogOf, stopping: Stopping
                 spec,
                 Path(work),
                 environ,
-                (catalog_of, athena),
+                (catalog_of, athena, lambda address: _plan(aws, address)),
                 (stopping, lambda: _open(ssm, parameter)),
             )
     finally:

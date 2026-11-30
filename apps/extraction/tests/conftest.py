@@ -20,7 +20,9 @@ from decimal import Decimal
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import psycopg
 import pytest
+from psycopg import sql
 from pyiceberg.catalog import Catalog, load_catalog
 
 from conexus_extraction import entry
@@ -34,6 +36,8 @@ REGION = "us-east-2"
 COMPANY = "Aa0Bb1Cc2Dd3Ee4Ff5Gg6Hh7Ii8Jj9Kk"
 FIXTURES = Path(__file__).parent / "fixtures"
 STATE = f"conexus-estado-111122223333-{REGION}"
+# The schema `ensureApp` gives an app's published data (U2).
+SCHEMA = "dados_p1"
 ORDERS = itertools.count(1_000, 1_000)
 
 
@@ -427,3 +431,65 @@ def task(aws: Aws, double: Double, tmp_path: Path, monkeypatch: pytest.MonkeyPat
         athena=aws.athena,
         state=state,
     )
+
+
+@dataclass(frozen=True)
+class Company:
+    """A company's database as `ensureApp` leaves it (U2): the schema, the publisher, the reader."""
+
+    owner: str
+    publisher: str
+    reader: str
+
+    def rows(self, query: str, url: str | None = None) -> list[tuple[t.Any, ...]]:
+        with psycopg.connect(url or self.reader) as connection:
+            return connection.execute(query).fetchall()
+
+
+def _as(url: str, login: str, password: str, database: str) -> str:
+    """The address as the Hub writes it in the round's parameter: a URL."""
+    at = urllib.parse.urlsplit(url)
+    return f"postgresql://{login}:{password}@{at.hostname}:{at.port}/{database}"
+
+
+@pytest.fixture
+def company() -> Iterator[Company]:
+    owner_url = os.environ["CONEXUS_TEST_DATABASE_URL"]
+    suffix = uuid.uuid4().hex[:12]
+    database, publisher, reader = (f"{kind}_{suffix}" for kind in ("pub", "publica", "le"))
+    with psycopg.connect(owner_url, autocommit=True) as admin:
+        admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(database)))
+        for login in (publisher, reader):
+            admin.execute(
+                sql.SQL("CREATE ROLE {} LOGIN PASSWORD 'segredo'").format(sql.Identifier(login))
+            )
+    owner = psycopg.conninfo.make_conninfo(owner_url, dbname=database)
+    with psycopg.connect(owner, autocommit=True) as connection:
+        for statement in (
+            "GRANT {publisher} TO CURRENT_USER WITH INHERIT FALSE, SET TRUE",
+            "REVOKE TEMPORARY ON DATABASE {database} FROM PUBLIC",
+            "GRANT TEMPORARY ON DATABASE {database} TO {publisher}",
+            "CREATE SCHEMA {schema}",
+            "GRANT USAGE, CREATE ON SCHEMA {schema} TO {publisher}",
+            "GRANT USAGE ON SCHEMA {schema} TO {reader}",
+            "SET ROLE {publisher}",
+            "ALTER DEFAULT PRIVILEGES IN SCHEMA {schema} GRANT SELECT ON TABLES TO {reader}",
+            "RESET ROLE",
+        ):
+            connection.execute(
+                sql.SQL(statement).format(
+                    publisher=sql.Identifier(publisher),
+                    reader=sql.Identifier(reader),
+                    database=sql.Identifier(database),
+                    schema=sql.Identifier(SCHEMA),
+                )
+            )
+    yield Company(
+        owner=owner,
+        publisher=_as(owner_url, publisher, "segredo", database),
+        reader=_as(owner_url, reader, "segredo", database),
+    )
+    with psycopg.connect(owner_url, autocommit=True) as admin:
+        admin.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(database)))
+        for login in (publisher, reader):
+            admin.execute(sql.SQL("DROP ROLE {}").format(sql.Identifier(login)))
