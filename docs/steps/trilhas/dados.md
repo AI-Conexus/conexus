@@ -86,8 +86,8 @@ depois A passada inteira agendada, com o cartão no pull request
 https://github.com/developmentconexus-ops/conexus/pull/1463. A tabela segue essa ordem; a etapa que
 ainda não está nela entra com o seu cartão.
 
-As etapas 1 e 2, O conector no padrão novo e a `T1` fecharam. A próxima é A passada inteira
-agendada. Das que faltam, estas já têm pergunta e prova:
+As etapas 1 e 2, O conector no padrão novo e a `T1` fecharam. Das que faltam, estas já têm pergunta
+e prova:
 
 | Etapa | A pergunta que o fundador responde na tela | Prova com |
 | --- | --- | --- |
@@ -116,8 +116,9 @@ A etapa 1 deixa às seguintes o que o estudo dela achou e o cartão não constru
 
 A etapa 2 deixa às seguintes:
 
-- **A passada inteira agendada.** As decisões do fundador de 2026-11-26 sobre ela, entre elas a
-  opção por ligação, e o que falta decidir estão na
+- **A NF-e lida inteira a cada rodada.** As decisões do fundador de 2026-11-26 (as notas novas pelo
+  número em cada rodada, o resto numa passada inteira agendada, opção por ligação, e a nota
+  cancelada saindo nela) e o que falta decidir estão na
   [issue 1460](https://github.com/developmentconexus-ops/conexus/issues/1460).
 - **Para a etapa 5.** A tarefa só provou a renovação da credencial no Sankhya: o dublê do HubSpot
   invalida a chave anterior a cada renovação, e a bateria não a renova.
@@ -166,7 +167,12 @@ do lago (a etapa 3a), e o texto vai para o Knowledge, na etapa das fontes de con
 O lago guarda também arquivos. O fundador, 2026-11-23: "Pra mim e totalmente errado lakehouse nao e
 so dados [...] ter o XML e crucial ( nao so ele)". Da regra de 2026-11-19 ("Anexos, índices, logs e
 cópias de backup datadas ficam fora") sai a parte dos anexos: anexos e colunas de arquivo entram no
-lago; índices, logs e cópias de backup datadas continuam fora (`conexus-arquivos-no-lago`). Vale para todo conector
+lago; índices, logs e cópias de backup datadas continuam fora (`conexus-arquivos-no-lago`). O XML da
+NF-e entra na etapa 2 ("Já no Lago 2, como a Nekt") como uma coluna de texto da tabela dos dados da
+NF-e (`sankhya_notas_nfe`, a `TGFNFE`), e não numa tabela própria (2026-11-23, à recomendação do
+firstmate: "E, não, beleza"). A tabela fica sem histórico (2026-11-24: "vamos deixar sem o
+histórico, porque eu acho que o jeito que você está querendo montar o histórico não é como as
+referências fazem"). Vale para todo conector
 uma regra só, pelo tipo que a descoberta lê: texto longo (`CLOB`, `NCLOB`, `LONG`) vira texto, e
 binário (`BLOB`, `RAW`, `LONG RAW`) vira o tipo binário do Iceberg; ninguém marca arquivo à mão, e o
 kit pode declarar o significado de uma coluna só como metadado.
