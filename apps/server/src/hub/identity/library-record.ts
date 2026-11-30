@@ -2,11 +2,12 @@ import type { AdminEntry } from '@conexus/hub-api'
 import { CompanyId, InvitationId, PersonId, Role, TeamId } from '@conexus/hub-api'
 import { getSessionFromCtx } from 'better-auth/api'
 import { z } from 'zod'
-import type { Database } from '../../platform/database.ts'
+import type { CommandTx, Database } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { recordAfterLibrary } from '../audit/public.ts'
 import type { HookContext } from './member-hooks.ts'
 import { LEAVE_PATH } from './member-hooks.ts'
+import type { ProjectApps } from './project-apps.ts'
 
 const MemberRow = z.object({ userId: PersonId, organizationId: CompanyId, role: Role })
 const InvitationRow = z.object({
@@ -82,7 +83,7 @@ function actsOf(born: Set<string>): Record<string, z.ZodType<Act>> {
  * say who acted (`organization/types.d.mts:449-481`), so the Hub's `hooks.after`, which has the
  * request's session, writes the line after the library committed.
  */
-export function libraryRecord(deps: { database: Database }) {
+export function libraryRecord(deps: { database: Database; apps: () => ProjectApps }) {
   const born = new Set<string>()
   const acts = actsOf(born)
 
@@ -126,6 +127,7 @@ export function libraryRecord(deps: { database: Database }) {
       companyId,
       { personId: actor, kind: onThemself ? 'SELF' : 'MEMBER' },
       entry,
+      (tx) => publisherLeft(deps.apps(), tx, { companyId, entry }),
     )
   }
 
@@ -137,4 +139,19 @@ export function libraryRecord(deps: { database: Database }) {
     },
     after,
   }
+}
+
+/** The apps whose publisher leaves with a removal or a departure, as one line; none otherwise. */
+export async function publisherLeft(
+  apps: Pick<ProjectApps, 'publishedBy'>,
+  tx: CommandTx,
+  input: { companyId: CompanyId; entry: AdminEntry },
+): Promise<AdminEntry[]> {
+  const { entry } = input
+  if (entry.kind !== 'MEMBER_REMOVED' && entry.kind !== 'MEMBER_LEFT') return []
+  const personId = entry.subjectPersonId
+  const projectIds = await apps.publishedBy(tx, { companyId: input.companyId, personId })
+  return projectIds.length === 0
+    ? []
+    : [{ kind: 'APP_PUBLISHER_LEFT', subjectPersonId: personId, projectIds }]
 }

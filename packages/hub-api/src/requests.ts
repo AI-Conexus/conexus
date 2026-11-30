@@ -1,7 +1,10 @@
 import { z } from 'zod'
 import { CompanyId } from './companies.ts'
+import { ConnectionId } from './connectors.ts'
+import { PersonId } from './identity.ts'
 import { ProjectId } from './library-ids.ts'
 import { defineOperation } from './operation.ts'
+import { TeamId } from './teams.ts'
 
 export const RequestId = z.uuid().brand('RequestId')
 export type RequestId = z.infer<typeof RequestId>
@@ -12,6 +15,21 @@ export const REQUEST_MESSAGE_MAX = 280
 /** A request waits until someone decides, cancels it or publishes another version (step 24.3.4). */
 export const RequestState = z.enum(['PENDING', 'APPROVED', 'DECLINED', 'CANCELLED', 'SUPERSEDED'])
 export type RequestState = z.infer<typeof RequestState>
+
+/**
+ * Who passes to read one connection through the app once it is published by who decides: a group
+ * in one line with how many of it, and who enters only as a person apart (card of step C, U4).
+ */
+export const Opens = z.object({
+  resource: z.object({
+    connectionId: ConnectionId,
+    label: z.string(),
+    operations: z.array(z.string()),
+  }),
+  teams: z.array(z.object({ teamId: TeamId, name: z.string(), count: z.int().positive() })),
+  people: z.array(z.object({ personId: PersonId, name: z.string().nullable() })),
+})
+export type Opens = z.infer<typeof Opens>
 
 /**
  * The open request of a Projeto, as the reader sees it: `mayDecide` and `mayCancel` are the Hub's
@@ -25,6 +43,8 @@ export const PublishRequest = z.object({
   createdAt: z.iso.datetime(),
   mayDecide: z.boolean(),
   mayCancel: z.boolean(),
+  /** For who decides, who passes to read what the version declares; empty for anyone else. */
+  opens: z.array(Opens),
 })
 export type PublishRequest = z.infer<typeof PublishRequest>
 

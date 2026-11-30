@@ -4,12 +4,16 @@ import { test } from 'node:test'
 import { connectorOf } from '@conexus/connectors'
 import { APP_SESSION_HEADER, CompanyId, PersonId, ProjectId, RunId } from '@conexus/hub-api'
 import { createCompanyDatabase } from '../../platform/test-company-postgres.ts'
+import { grantsOf } from '../access/test-grants.ts'
 import { opened } from '../apps/test-conference.ts'
 import { PEDIDOS_PREVIA, sessionOf } from '../apps/test-handoff.ts'
 import { folder } from '../apps/test-versions.ts'
 import { call } from '../identity/test-hub.ts'
+import { memberOn } from '../identity/test-library.ts'
 import { appCalls, READS, readOf, sankhyaDoor } from './test-app-calls.ts'
 import { testOf } from './test-connections.ts'
+
+const DORA = { name: 'Dora Reis', email: 'dora@example.test' }
 
 test('a porta da borda: com sessão e a ligação liberada o app lê e recebe OK com as linhas', async (t) => {
   const on = await appCalls(t)
@@ -136,16 +140,38 @@ test('o app recebe só status, código e mensagem da recusa do sistema, nunca o 
   assert.deepEqual(answer.native, { status: 403, code: 'NO_ACCESS', message: 'Sem permissão' })
 })
 
-test('o app lê como o Projeto: quem abre a sessão com um papel que não usa conector ainda recebe OK', async (t) => {
+test('o app lê como quem publicou: quem abre sem acesso recebe OK, e sem o acesso de quem publicou, NOT_GRANTED', async (t) => {
   const on = await appCalls(t, { declared: [{ connector: 'sankhya', operations: ['empresas'] }] })
-  await on.connect('Matriz')
-  await on.hub.test.asOwner(
-    "update auth.member set role = 'member' where company_id = $1 and user_id = $2",
-    [on.companyId, on.ana.id],
-  )
-  const read = await on.read()
+  const connectionId = await on.connect('Matriz')
+  const dora = await memberOn(on.hub, on.companyId, DORA, 'developer')
+  const grants = grantsOf(on.hub, on.companyId)
+  const doraOnly = { kind: 'PERSON', personId: dora.id }
+  await grants.set(on.ana, doraOnly, connectionId, { kind: 'READ' })
+  await on.hub.test.asOwner('update apps.app set published_by = $1 where project_id = $2', [
+    dora.id,
+    on.projectId,
+  ])
+  const carla = { [APP_SESSION_HEADER]: await on.sessionOf(on.carla) }
+  const read = await on.read({}, carla)
   assert.equal(read.statusCode, 200, read.body)
-  assert.equal(Object(read.json()).kind, 'OK')
+  assert.equal(Object(read.json()).kind, 'OK', 'Carla has no grant: the app reads as Dora')
+
+  await grants.set(on.ana, doraOnly, connectionId, { kind: 'NONE' })
+  assert.deepEqual((await on.read({}, carla)).json(), { kind: 'NOT_GRANTED' })
+  await grants.set(on.ana, { kind: 'COMPANY' }, connectionId, { kind: 'READ' })
+  assert.equal(
+    Object((await on.read({}, carla)).json()).kind,
+    'OK',
+    'Dora reaches again by the company',
+  )
+  await on.hub.test.asOwner('update apps.app set published_by = null where project_id = $1', [
+    on.projectId,
+  ])
+  assert.deepEqual(
+    (await on.read({}, carla)).json(),
+    { kind: 'NOT_GRANTED' },
+    'nobody answers for it, though Carla now reaches the connection herself',
+  )
 })
 
 test('na conferência o app recebe NOT_GRANTED e nenhuma conexão, sem chamar o conector; a mesma pessoa na Prévia segue lendo', async (t) => {

@@ -6,8 +6,8 @@ import { and, asc, eq } from 'drizzle-orm'
 import type { ReadTx } from '../../platform/database.ts'
 import { memberScope } from '../../platform/database.ts'
 import type { ConnectorCall } from '../apps/public.ts'
-import type { Declared, Speaker } from '../identity/public.ts'
-import { speakerOf, withinVersion } from '../identity/public.ts'
+import type { Declared } from '../identity/public.ts'
+import { answererOf, speakerOf, withinVersion } from '../identity/public.ts'
 import { readOf } from './grants.ts'
 import type { ReadAnswer } from './read.ts'
 import { readThrough } from './read.ts'
@@ -77,20 +77,21 @@ function chosenOf<T extends { name: string }>(found: readonly T[], name: string 
 }
 
 /**
- * Who a call reads as. The published app is held to its manifest, not to its user's role: publishing
- * checked what it declares against the publisher's (decision C1). Nobody published the Prévia's
- * version, so there its user's role, read now, also holds it.
+ * Who a call reads as, within what the version declares: the published app as who answers for it,
+ * read now (none, and the app reads nothing); the Prévia as who opens it.
  */
 async function speakerIn(tx: ReadTx, call: Granting, declared: Declared) {
   switch (call.environment) {
-    case 'published':
-      return { kind: 'VERSION', declared } satisfies Speaker
+    case 'published': {
+      const answerer = await answererOf(tx, call.ids.companyId, call.publishedBy)
+      return answerer === undefined ? undefined : withinVersion(answerer, declared)
+    }
     case 'preview': {
       const person = await speakerOf(tx, call.ids.companyId, call.caller.personId)
       return person === undefined ? undefined : withinVersion(person, declared)
     }
     default:
-      return call.environment satisfies never
+      return call satisfies never
   }
 }
 

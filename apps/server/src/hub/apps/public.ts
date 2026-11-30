@@ -32,6 +32,7 @@ import type { SendDeps } from './send.ts'
 import { publishedRolesOf } from './versions.ts'
 
 /** What a Projeto's page reads of its app: the Prévia's and the published version (step 17). */
+export { appsPublishedBy } from './live.ts'
 export { versionNumbersOf } from './versions.ts'
 
 export type Apps = ReturnType<typeof createApps>
@@ -46,7 +47,7 @@ export type { CloseRequests, PublishDeps, PublishInput, Ungranted } from './live
  */
 export { publishIn } from './live.ts'
 export type { Publications, PublicationsOf } from './publications.ts'
-export { keptVersionOf, lockApp } from './versions.ts'
+export { keptVersionOf, lockApp, publishedAppsOf } from './versions.ts'
 
 /**
  * What Projects asks of the apps for who uses them: the published version's roles, and the end of a

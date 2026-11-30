@@ -6,6 +6,7 @@ export const ACCESS_TEXT = {
   failed: 'Não deu para ler os acessos. Tente de novo.',
   toolGone: 'Esta ferramenta não existe mais.',
   managers: 'Dono e administradores',
+  apps: 'Apps que leem',
   company: 'Empresa toda',
   saved: 'Acesso salvo.',
 } as const

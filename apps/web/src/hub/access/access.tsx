@@ -50,7 +50,7 @@ function useAccessData(companyId: CompanyId) {
   const { connections, connectors } = useSuspenseQuery(connectionsQuery(companyId)).data
   const copied = useSuspenseQuery(copiedTablesQuery(companyId)).data
   const treated = useSuspenseQuery(treatedTablesQuery(companyId)).data
-  const { targets: granted } = useSuspenseQuery(dataGrantsQuery(companyId)).data
+  const { targets: granted, apps } = useSuspenseQuery(dataGrantsQuery(companyId)).data
   const targets: Target[] = [
     ...teams.map((team) => ({
       key: `TEAM:${team.id}`,
@@ -92,7 +92,7 @@ function useAccessData(companyId: CompanyId) {
     ),
   }
   const grantOf = new Map(granted.map((target) => [keyOf(target.to), target]))
-  return { targets, systems, lake, granted, grantOf }
+  return { targets, systems, lake, granted, grantOf, apps }
 }
 
 function ByTarget({ companyId }: { companyId: CompanyId }) {
@@ -170,7 +170,7 @@ const REACH_COLUMNS = [{ name: 'Sistema ou dado' }, { name: 'Quem alcança' }]
 
 /** The other tab, read only: each system and each table with who reaches it. */
 function ByResource({ companyId }: { companyId: CompanyId }) {
-  const { targets, systems, lake, granted } = useAccessData(companyId)
+  const { targets, systems, lake, granted, apps } = useAccessData(companyId)
   const labelOf = new Map(targets.map((target) => [target.key, target.label]))
   function who(reaches: (grant: DataGrantTarget) => boolean) {
     return [
@@ -187,12 +187,14 @@ function ByResource({ companyId }: { companyId: CompanyId }) {
           (each) => each.connectionId === system.id && each.access.kind !== 'NONE',
         ),
       ),
+      apps: apps.filter((app) => app.connectionIds.includes(system.id)).map((app) => app.name),
     })),
     ...(['current', 'tratado', 'negocio'] as const).flatMap((layer) =>
       lake[layer].map((table) => ({
         key: `${layer}:${table.id}`,
         name: `${LAYER_LABEL[layer]} · ${table.label}`,
         who: who((grant) => reachesTable(grant.lake, layer, table.id)),
+        apps: [],
       })),
     ),
   ]
@@ -203,7 +205,14 @@ function ByResource({ companyId }: { companyId: CompanyId }) {
         {rows.map((row) => (
           <TableRow key={row.key}>
             <TableCell className="wrap-anywhere whitespace-normal">{row.name}</TableCell>
-            <TableCell className="whitespace-normal">{row.who}</TableCell>
+            <TableCell className="whitespace-normal">
+              {row.who}
+              {row.apps.length > 0 && (
+                <span className="block text-text-2">
+                  {ACCESS_TEXT.apps}: {row.apps.join(', ')}
+                </span>
+              )}
+            </TableCell>
           </TableRow>
         ))}
       </TableBody>

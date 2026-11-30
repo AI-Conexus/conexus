@@ -4,6 +4,7 @@ import { createRequests } from './requests.ts'
 import { registerRequestRoutes } from './routes.ts'
 
 export type { NoticeRequests } from './requests.ts'
+export type { OpensOf } from './views.ts'
 /** For the bell, which reads what the requests of its notices say now (code C8). */
 export { noticeViewsOf } from './views.ts'
 

@@ -3,6 +3,7 @@ import { CompanyId } from './companies.ts'
 import { ConnectionId } from './connectors.ts'
 import { PersonId } from './identity.ts'
 import { LakeTableId } from './lake-copies.ts'
+import { ProjectId } from './library-ids.ts'
 import { defineOperation } from './operation.ts'
 import { TeamId } from './teams.ts'
 import { OperationId } from './tools.ts'
@@ -57,6 +58,14 @@ export const DataGrantTarget = z.object({
 })
 export type DataGrantTarget = z.infer<typeof DataGrantTarget>
 
+/** A published app someone answers for, and the connections it reads as them. */
+export const AppReading = z.object({
+  projectId: ProjectId,
+  name: z.string(),
+  connectionIds: z.array(ConnectionId),
+})
+export type AppReading = z.infer<typeof AppReading>
+
 const InCompany = z.object({ companyId: CompanyId })
 const GRANT_FAILURES = [
   'NOT_FOUND',
@@ -96,11 +105,15 @@ export const setLakeAccess = defineOperation({
 
 export const listDataGrants = defineOperation({
   id: 'listDataGrants',
-  summary: 'Lists every grant of data of the company by target, for an owner or an administrator.',
+  summary:
+    'Lists every grant of data of the company by target, and the published apps and what they read, for an owner or an administrator.',
   method: 'GET',
   path: '/api/companies/{companyId}/data-grants',
   bodyLimit: 1024,
   input: { params: InCompany },
-  success: { status: 200, body: z.object({ targets: z.array(DataGrantTarget) }) },
+  success: {
+    status: 200,
+    body: z.object({ targets: z.array(DataGrantTarget), apps: z.array(AppReading) }),
+  },
   failures: ['NOT_FOUND', 'SESSION_REQUIRED', 'DATABASE_UNAVAILABLE'],
 })

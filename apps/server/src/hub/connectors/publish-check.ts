@@ -25,7 +25,7 @@ export type UngrantedBy = (
 /**
  * What Publicar lacks for a version that declares reads: first what the Projeto does not grant,
  * then the first declared operation the role of who publishes does not hold (decision C1). The
- * version then runs as what it declares, whoever uses it.
+ * published version then reads as who published it, within what it declares (step C, U4).
  */
 function refusedByRole(each: { connector: string; operation: string | null }) {
   const label = each.operation === null ? undefined : operationLabel(each.connector, each.operation)

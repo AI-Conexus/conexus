@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
+import { answering } from '../apps/test-reassign.ts'
 import { appCalls } from '../connectors/test-app-calls.ts'
 import { codeOf, memberOn } from '../identity/test-library.ts'
 import { groupsOf } from '../identity/test-teams.ts'
@@ -223,5 +224,29 @@ test('cascatas: sair da empresa, apagar o grupo e apagar a ligação levam os ac
       `select count(*)::int as n from audit.admin_entry where kind = 'DATA_GRANT_SET'`,
     ),
     linesBefore,
+  )
+})
+
+test('os apps de cada recurso: o app publicado lê as ligações do Projeto que declara; sem quem responda, nenhuma', async (t) => {
+  const on = await answering(t)
+  await on.connect('Filial', false)
+  async function apps() {
+    const listed = await grantsOf(on.hub, on.companyId).list(on.ana)
+    assert.equal(listed.statusCode, 200, listed.body)
+    return Object(listed.json()).apps
+  }
+  assert.deepEqual(await apps(), [
+    { projectId: on.projectId, name: 'Pedidos', connectionIds: [on.connectionId] },
+  ])
+  await on.hub.test.asOwner('update apps.app set published_by = null')
+  assert.deepEqual(await apps(), [], 'nobody answers for it: it reads nothing')
+  await on.hub.test.asOwner('update apps.app set published_by = $1', [on.ana.id])
+  await on.hub.test.asOwner(
+    `update apps.app_version set manifest = jsonb_set(manifest, '{connectors}', '[]')`,
+  )
+  assert.deepEqual(
+    await apps(),
+    [],
+    'the Projeto holds the Matriz, the version declares no Sankhya',
   )
 })

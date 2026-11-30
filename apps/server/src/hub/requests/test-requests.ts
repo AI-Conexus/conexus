@@ -52,6 +52,15 @@ export async function pedidos(t: TestContext, count: number) {
     const number: unknown = Object(row).number
     return typeof number === 'number' ? number : null
   }
+  /** Who answers for the published app, by name. */
+  async function publisher(): Promise<unknown> {
+    const [row] = await hub.test.asOwner(
+      `select u.name from apps.app a left join auth.user u on u.id = a.published_by
+        where a.project_id = $1`,
+      [projectId],
+    )
+    return Object(row).name
+  }
   async function requests() {
     return hub.test.asOwner(
       `select r.number, r.state, r.reason, d.name as decided_by from requests.request r
@@ -76,7 +85,7 @@ export async function pedidos(t: TestContext, count: number) {
   return {
     ...subject,
     ...{ carla, diego, project, company, ask, decide, cancel, publish, asked, published },
-    ...{ requests, notices, role },
+    ...{ requests, notices, role, publisher },
   }
 }
 

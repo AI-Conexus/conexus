@@ -27,7 +27,11 @@ const NOTAS = lakeTable()
 
 type Grants = unknown[]
 
-function accessHub(role: string, grants: Grants | (() => Response) = []) {
+function accessHub(
+  role: string,
+  grants: Grants | (() => Response) = [],
+  apps: { projectId: string; name: string; connectionIds: string[] }[] = [],
+) {
   const sent: [string, unknown][] = []
   server.use(
     sessionRead(() => ANA),
@@ -59,7 +63,7 @@ function accessHub(role: string, grants: Grants | (() => Response) = []) {
     http.get(`${BASE}/data-grants`, () =>
       typeof grants === 'function'
         ? grants()
-        : HttpResponse.json(listDataGrants.success.body.parse({ targets: grants })),
+        : HttpResponse.json(listDataGrants.success.body.parse({ targets: grants, apps })),
     ),
     http.put(`${BASE}/data-grants/:what`, async ({ params, request }) => {
       sent.push([String(params.what), await request.json()])
@@ -170,25 +174,31 @@ test('o que já foi dado volta marcado, e a ferramenta que saiu do kit se tira',
   expect(dados.getByRole('checkbox', { name: 'venda' }).getAttribute('aria-checked')).toBe('true')
 })
 
-test('a aba por sistema e dado lista quem alcança cada ligação e cada tabela', async () => {
-  accessHub('owner', [
-    {
-      to: { kind: 'TEAM', teamId: COMPRAS },
-      connections: [{ connectionId: MATRIZ.id, access: { kind: 'READ' } }],
-      lake: { ...NO_LAKE, tratado: { kind: 'LAYER' } },
-    },
-    {
-      to: { kind: 'COMPANY' },
-      connections: [],
-      lake: { ...NO_LAKE, current: { kind: 'TABLES', tables: [NOTAS.id] } },
-    },
-  ])
+test('a aba por sistema e dado lista quem alcança cada ligação e cada tabela, e os apps que leem', async () => {
+  const pedidos = { projectId: 'b'.repeat(32), name: 'Pedidos', connectionIds: [MATRIZ.id] }
+  accessHub(
+    'owner',
+    [
+      {
+        to: { kind: 'TEAM', teamId: COMPRAS },
+        connections: [{ connectionId: MATRIZ.id, access: { kind: 'READ' } }],
+        lake: { ...NO_LAKE, tratado: { kind: 'LAYER' } },
+      },
+      {
+        to: { kind: 'COMPANY' },
+        connections: [],
+        lake: { ...NO_LAKE, current: { kind: 'TABLES', tables: [NOTAS.id] } },
+      },
+    ],
+    // Estoque reads another connection, not the Matriz.
+    [pedidos, { projectId: 'c'.repeat(32), name: 'Estoque', connectionIds: [crypto.randomUUID()] }],
+  )
   open()
   fireEvent.click(await screen.findByRole('tab', { name: 'Por sistema e dado' }))
   const rows = await screen.findAllByRole('row')
   const text = rows.slice(1).map((row) => row.textContent)
   expect(text).toEqual([
-    'MatrizDono e administradores, Compras',
+    'MatrizDono e administradores, ComprasApps que leem: Pedidos',
     'Cópia · Notas e pedidosDono e administradores, Empresa toda',
     'Tratado · NotasDono e administradores, Compras',
     'Negócio · vendaDono e administradores',

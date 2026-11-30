@@ -52,3 +52,33 @@ export async function teamIdsOf(
     .orderBy(asc(team.id))
   return rows.map((row) => TeamId.parse(row.id))
 }
+
+/** The company's members, each with the groups they are in: who an app of the company opens to. */
+export async function audienceOf(
+  tx: ReadTx,
+  companyId: CompanyId,
+): Promise<{ personId: PersonId; name: string; teams: { teamId: TeamId; name: string }[] }[]> {
+  const rows = await tx
+    .select({ personId: user.id, name: user.name, teamId: team.id, teamName: team.name })
+    .from(member)
+    .innerJoin(user, eq(user.id, member.userId))
+    .leftJoin(teamMember, eq(teamMember.userId, member.userId))
+    .leftJoin(
+      team,
+      and(eq(team.id, teamMember.teamId), eq(team.organizationId, member.organizationId)),
+    )
+    .where(eq(member.organizationId, companyId))
+    .orderBy(asc(user.name), asc(user.id), asc(team.name))
+  const people = new Map<string, Awaited<ReturnType<typeof audienceOf>>[number]>()
+  for (const row of rows) {
+    const found = people.get(row.personId) ?? {
+      personId: PersonId.parse(row.personId),
+      name: row.name,
+      teams: [],
+    }
+    people.set(row.personId, found)
+    if (row.teamId !== null && row.teamName !== null)
+      found.teams.push({ teamId: TeamId.parse(row.teamId), name: row.teamName })
+  }
+  return [...people.values()]
+}

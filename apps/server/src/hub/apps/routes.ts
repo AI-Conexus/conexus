@@ -9,6 +9,7 @@ import {
   listAppTables,
   listAppVersions,
   publishAppVersion,
+  reassignApp,
   recordAppRead,
 } from '@conexus/hub-api'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
@@ -79,6 +80,10 @@ export function registerVersionRoutes(app: FastifyInstance, versions: AppVersion
   serve(app, publishAppVersion, async ({ person, params, body }) =>
     answer({ version: await versions.publish({ person, ...params, number: body.number }) }),
   )
+  serve(app, reassignApp, async ({ person, params, body }) => {
+    await versions.reassign({ person, ...params, personId: body.personId })
+    return answer(undefined)
+  })
 }
 
 /** A Projeto's app tables and rows, listed for who builds, on the public listener (capacity 1). */

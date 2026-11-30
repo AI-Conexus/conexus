@@ -1,7 +1,19 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { Manifest } from '@conexus/app-contract'
-import type { AppVersion, OfProject, PersonId, ProjectId, VersionFileInput } from '@conexus/hub-api'
-import { AppVersionFailure, AppVersionId, ProjectId as ProjectIdSchema } from '@conexus/hub-api'
+import type {
+  AppVersion,
+  CompanyId,
+  OfProject,
+  PersonId,
+  ProjectId,
+  VersionFileInput,
+} from '@conexus/hub-api'
+import {
+  AppVersionFailure,
+  AppVersionId,
+  PersonId as PersonIdSchema,
+  ProjectId as ProjectIdSchema,
+} from '@conexus/hub-api'
 import { and, desc, eq, inArray, sql } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import { z } from 'zod'
@@ -10,6 +22,7 @@ import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { NEON_CALL_BUDGET_MS, NEON_PREPARE_BUDGET_MS } from '../../platform/neon.ts'
 import { memberNameColumn } from '../identity/public.ts'
+import { projectNameColumn } from '../projects/public.ts'
 import { app, appVersion, blob, versionFile } from './tables.ts'
 
 /** Past the calls a send makes with no transaction open, so its claim outlives them (0043). */
@@ -243,11 +256,17 @@ export async function listVersions(tx: ReadTx, ids: OfProject): Promise<AppVersi
   return rows.map((row) => versionView(row, pointers))
 }
 
-/** The numbers of the Prévia's and the published version of each of `projectIds`, in one query; null before each first, and a Projeto with no app is absent. */
+type AppNumbers = {
+  appVersion: number | null
+  publishedVersion: number | null
+  publishedBy: PersonId | null
+}
+
+/** The numbers of the Prévia's and the published version of each of `projectIds`, and who answers for the published one, in one query; null before each first, and a Projeto with no app is absent. */
 export async function versionNumbersOf(
   tx: ReadTx,
   projectIds: readonly ProjectId[],
-): Promise<ReadonlyMap<ProjectId, { appVersion: number | null; publishedVersion: number | null }>> {
+): Promise<ReadonlyMap<ProjectId, AppNumbers>> {
   if (projectIds.length === 0) return new Map()
   const preview = alias(appVersion, 'preview_version')
   const published = alias(appVersion, 'published_version')
@@ -256,6 +275,7 @@ export async function versionNumbersOf(
       projectId: app.projectId,
       appVersion: preview.number,
       publishedVersion: published.number,
+      publishedBy: app.publishedBy,
     })
     .from(app)
     .leftJoin(preview, eq(preview.id, app.liveVersionId))
@@ -264,7 +284,11 @@ export async function versionNumbersOf(
   return new Map(
     rows.map((row) => [
       ProjectIdSchema.parse(row.projectId),
-      { appVersion: row.appVersion, publishedVersion: row.publishedVersion },
+      {
+        appVersion: row.appVersion,
+        publishedVersion: row.publishedVersion,
+        publishedBy: row.publishedBy === null ? null : PersonIdSchema.parse(row.publishedBy),
+      },
     ]),
   )
 }
@@ -300,4 +324,24 @@ export async function manifestAt(
     .innerJoin(appVersion, eq(appVersion.id, column))
     .where(eq(app.projectId, projectId))
   return row === undefined ? null : Manifest.parse(row.manifest)
+}
+
+/** The company's published apps, each with its Projeto's name, the published manifest and who answers for it. */
+export async function publishedAppsOf(tx: ReadTx, companyId: CompanyId) {
+  const rows = await tx
+    .select({
+      projectId: app.projectId,
+      name: projectNameColumn(app.projectId),
+      manifest: appVersion.manifest,
+      publishedBy: app.publishedBy,
+    })
+    .from(app)
+    .innerJoin(appVersion, eq(appVersion.id, app.publishedVersionId))
+    .where(eq(app.companyId, companyId))
+  return rows.map((row) => ({
+    projectId: ProjectIdSchema.parse(row.projectId),
+    name: row.name,
+    version: Manifest.parse(row.manifest),
+    publishedBy: row.publishedBy === null ? null : PersonIdSchema.parse(row.publishedBy),
+  }))
 }

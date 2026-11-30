@@ -25,7 +25,24 @@ test('Central: sem virar membro, lista pessoas e convites de empresa ativa, muda
   )
   assert.equal((await act(hub, central, 'GET', `${base}/invitations`)).statusCode, 200)
   assert.equal((await change(w, central, davi, 'admin', 'member')).statusCode, 200)
+  const project = id()
+  await hub.test.asOwner(
+    `insert into projects.project (id, company_id, name, attempt_key, created_at, host_label)
+      values ($2, $1, 'Pedidos', 'k1', now(), 'pedidos--empresa')`,
+    [w.companyId, project],
+  )
+  await hub.test.asOwner(
+    'insert into apps.app (project_id, company_id, published_by) values ($1, $2, $3)',
+    [project, w.companyId, edu.id],
+  )
   assert.equal((await remove(w, central, edu)).statusCode, 204)
+  assert.deepEqual(
+    await hub.test.asOwner(
+      `select subject_person_id, detail from audit.admin_entry where kind = 'APP_PUBLISHER_LEFT'`,
+    ),
+    [{ subject_person_id: edu.id, detail: { projectIds: [project] } }],
+    'who published leaves by the Central too',
+  )
   assert.deepEqual(await rolesOf(w), {
     ana: 'owner',
     bruno: 'admin',

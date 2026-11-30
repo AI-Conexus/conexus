@@ -1,4 +1,4 @@
-import { FAILURES } from '@conexus/hub-api'
+import { FAILURES, Opens } from '@conexus/hub-api'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
@@ -36,6 +36,8 @@ function open(role: string, fields: Partial<ProjectsView> = {}) {
   render(<Conexus conexus={createConexus(createMemoryHistory({ initialEntries: [PROJECT] }))} />)
   return view
 }
+
+import { OPENS_TITLE } from './text.ts'
 
 const DECIDED = 'Este pedido já foi decidido.'
 
@@ -258,4 +260,34 @@ test('publicando: o botão desligado com "Publicando…"', async () => {
   expect(screen.getByRole('button', { name: 'Recusar' }).hasAttribute('disabled')).toBe(true)
   held.resolve()
   await screen.findByText('Versão 5 · não publicada')
+})
+
+test('quem decide lê quem passa a ler: grupos numa linha, pessoas à parte, e Publicar segue; sem ninguém novo, nenhuma lista', async () => {
+  const opens = [
+    Opens.parse({
+      resource: {
+        connectionId: '00000000-0000-4000-8000-0000000000a1',
+        label: 'Matriz',
+        operations: ['Empresas'],
+      },
+      teams: [{ teamId: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1', name: 'Compras', count: 3 }],
+      people: [
+        { personId: 'person-dora', name: 'Dora Reis' },
+        { personId: 'person-fora', name: null },
+      ],
+    }),
+  ]
+  open('owner', { publishRequest: requestView({ mayDecide: true, opens }) })
+  const list = await screen.findByRole('region', { name: OPENS_TITLE })
+  expect(within(list).getByText('Matriz (Empresas)')).toBeTruthy()
+  expect(
+    within(list)
+      .getAllByRole('listitem')
+      .map((item) => item.textContent),
+  ).toEqual(['Grupo Compras: 3 pessoas', 'Dora Reis', 'Uma pessoa de fora da empresa'])
+  expect(screen.getByRole('button', { name: 'Publicar a versão 5' })).toBeTruthy()
+  cleanup()
+  open('owner')
+  await screen.findByRole('button', { name: 'Publicar a versão 5' })
+  expect(screen.queryByRole('region', { name: OPENS_TITLE })).toBeNull()
 })

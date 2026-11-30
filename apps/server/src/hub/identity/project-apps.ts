@@ -50,5 +50,10 @@ export type ProjectApps = {
   ): Promise<ProjectId[]>
   /** Cancels the app invitations a person sent to the company, when they leave it. */
   cancelSentBy(tx: CommandTx, input: { companyId: CompanyId; personId: PersonId }): Promise<void>
+  /** The Projetos whose published app the person answers for. */
+  publishedBy(
+    tx: CommandTx,
+    input: { companyId: CompanyId; personId: PersonId },
+  ): Promise<ProjectId[]>
   link: AppInvitationLink
 }

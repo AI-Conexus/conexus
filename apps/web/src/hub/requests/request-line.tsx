@@ -12,7 +12,14 @@ import { Form, FormAlert, SubmitButton, setServerError, useSchemaForm } from '..
 import { Notice } from '../../ui/notice.tsx'
 import { MessageField } from './publish-request.tsx'
 import { sendCancellation, sendDecision } from './queries.ts'
-import { ALREADY_DECIDED, askedText, ONLY_DECIDERS } from './text.ts'
+import {
+  ALREADY_DECIDED,
+  askedText,
+  ONLY_DECIDERS,
+  OPENS_TITLE,
+  SOMEONE,
+  teamOpensText,
+} from './text.ts'
 
 type Props = {
   companyId: CompanyId
@@ -56,6 +63,30 @@ function DeclineForm(props: Props & { onClose: () => void }) {
         <SubmitButton idle={failed ? 'Tentar de novo' : 'Recusar'} pending="Recusando…" />
       </div>
     </Form>
+  )
+}
+
+/** Who passes to read each connection through the app once the reader publishes it: a photo, not a gate. */
+function OpensList(props: { opens: PublishRequest['opens'] }) {
+  return (
+    <section aria-label={OPENS_TITLE} className="flex flex-col gap-xs">
+      <h3 className="text-eyebrow text-text-2">{OPENS_TITLE}</h3>
+      {props.opens.map(({ resource, teams, people }) => (
+        <div key={resource.connectionId} className="flex flex-col">
+          <span className="wrap-anywhere">
+            {resource.label} ({resource.operations.join(', ')})
+          </span>
+          <ul className="text-label text-text-2">
+            {teams.map((team) => (
+              <li key={team.teamId}>{teamOpensText(team)}</li>
+            ))}
+            {people.map((person) => (
+              <li key={person.personId}>{person.name ?? SOMEONE}</li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </section>
   )
 }
 
@@ -115,6 +146,7 @@ export function RequestLine(props: Props) {
         </time>
       </div>
       {request.message !== '' && <p className="break-words text-text-2">“{request.message}”</p>}
+      {request.opens.length > 0 && <OpensList opens={request.opens} />}
       {!request.mayDecide && !request.mayCancel && (
         <p className="text-label text-text-2">{ONLY_DECIDERS}</p>
       )}

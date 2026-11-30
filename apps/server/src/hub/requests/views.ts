@@ -1,7 +1,9 @@
-import type { CompanyId, PersonId, ProjectId } from '@conexus/hub-api'
+import { Manifest } from '@conexus/app-contract'
+import type { CompanyId, Opens, PersonId, ProjectId } from '@conexus/hub-api'
 import { PublishRequest } from '@conexus/hub-api'
 import { and, eq, inArray } from 'drizzle-orm'
 import type { ReadTx } from '../../platform/database.ts'
+import { keptVersionOf } from '../apps/public.ts'
 import { memberNameColumn } from '../identity/public.ts'
 import { projectNameColumn } from '../projects/public.ts'
 import { request } from './tables.ts'
@@ -58,10 +60,19 @@ export function viewOf(row: Row, reader: { personId: PersonId; decides: boolean 
     createdAt: row.createdAt.toISOString(),
     mayDecide: !own && reader.decides,
     mayCancel: own,
+    opens: [],
   })
 }
 
+/** Who passes to read what a version declares once who decides publishes it; the connectors answer. */
+export type OpensOf = (
+  tx: ReadTx,
+  input: { companyId: CompanyId; projectId: ProjectId; version: Manifest },
+) => Promise<Opens[]>
+
+/** The Projeto's open request as the reader sees it, with who passes to read for who decides it. */
 export async function publishRequestOf(
+  deps: { opensOf: OpensOf },
   tx: ReadTx,
   input: { companyId: CompanyId; projectId: ProjectId; personId: PersonId; decides: boolean },
 ): Promise<PublishRequest | null> {
@@ -75,5 +86,15 @@ export async function publishRequestOf(
         eq(request.state, 'PENDING'),
       ),
     )
-  return row === undefined ? null : viewOf(row, input)
+  if (row === undefined) return null
+  const view = viewOf(row, input)
+  if (!view.mayDecide) return view
+  const kept = await keptVersionOf(tx, { projectId: input.projectId, number: row.number })
+  if (kept === undefined) return view
+  const version = Manifest.parse(kept.manifest)
+  const { companyId, projectId } = input
+  return {
+    ...view,
+    opens: await deps.opensOf(tx, { companyId, projectId, version }),
+  }
 }

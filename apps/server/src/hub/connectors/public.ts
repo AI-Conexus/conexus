@@ -14,6 +14,7 @@ import { accessEffect, accessOperations, accessSystems } from './access-source.t
 import type { AppDoorPort } from './app-calls.ts'
 import { createAppCalls } from './app-calls.ts'
 import { isOAuth } from './apps.ts'
+import { appsReading } from './apps-reading.ts'
 import { createAssistantConnectors } from './assistant-port.ts'
 import { createBuilderConnectors } from './builder-port.ts'
 import { createCopySource } from './copy-source.ts'
@@ -21,6 +22,7 @@ import { createExecutor } from './executor.ts'
 import type { OfGrant } from './grants.ts'
 import { grant, mayGrant } from './grants.ts'
 import { createLimits } from './limits.ts'
+import { opensOf } from './opens.ts'
 import { ungrantedBy } from './publish-check.ts'
 import { reseal } from './reseal.ts'
 import {
@@ -133,6 +135,8 @@ export function createConnectors(deps: {
     },
     /** What Publicar asks: what the Projeto may not read, then what the role of who publishes lacks (decision C1). */
     ungranted: ungrantedBy(deps.identity),
+    /** What a request shows who decides: who passes to read through the app (step C, U4). */
+    opens: opensOf(deps.identity),
     /** What the Builder's tools and instructions read; the Builder wires it in U5. */
     builder: createBuilderConnectors(routeDeps),
     /** What the Assistant's tools and conversation scope read: the chosen connections of its place, read only (step 24.1, U1). */
@@ -151,6 +155,7 @@ export function createConnectors(deps: {
       systems: accessSystems(routeDeps),
       effectOf: accessEffect(routeDeps),
       operationsOf: accessOperations(routeDeps),
+      appsReading,
     }),
     /** The Hub's end: every live token logged out before the database closes. */
     closeAll: limits.closeAll,

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { CompanyId, DataGrantTarget, GrantTo } from '@conexus/hub-api'
+import type { AppReading, CompanyId, DataGrantTarget, GrantTo } from '@conexus/hub-api'
 import { ConnectionAccess, ConnectionId, LakeAccess, PersonId, TeamId } from '@conexus/hub-api'
 import type { SQL } from 'drizzle-orm'
 import { and, eq, inArray } from 'drizzle-orm'
@@ -14,7 +14,7 @@ import { dataGrant } from './tables.ts'
 export type DataGrantDeps = Readonly<{
   database: Database
   identity: Pick<IdentityPorts, 'commandAs' | 'readAs' | 'teamIdsOf'>
-  sources: Pick<AccessSources, 'effectOf' | 'operationsOf'>
+  sources: Pick<AccessSources, 'effectOf' | 'operationsOf' | 'appsReading'>
 }>
 
 type Row = typeof dataGrant.$inferSelect
@@ -212,8 +212,11 @@ async function replaceRows<A>(
   )
 }
 
-/** Every target with a grant, each with its connections and the lake. */
-function listOf(deps: DataGrantDeps, who: Who): Promise<DataGrantTarget[]> {
+/** Every target with a grant, each with its connections and the lake, and the apps that read. */
+function listOf(
+  deps: DataGrantDeps,
+  who: Who,
+): Promise<{ targets: DataGrantTarget[]; apps: AppReading[] }> {
   return deps.identity.readAs(who, 'readDataGrants', async (tx) => {
     const rows = await tx.select().from(dataGrant).where(eq(dataGrant.companyId, who.companyId))
     const byTarget = new Map<string, { to: GrantTo; rows: Row[] }>()
@@ -223,7 +226,7 @@ function listOf(deps: DataGrantDeps, who: Who): Promise<DataGrantTarget[]> {
       found.rows.push(row)
       byTarget.set(keyOf(to), found)
     }
-    return [...byTarget.values()].map(({ to, rows: own }) => {
+    const targets = [...byTarget.values()].map(({ to, rows: own }) => {
       const byConnection = Map.groupBy(
         own.filter((row) => row.connectionId !== null),
         (row) => String(row.connectionId),
@@ -237,6 +240,7 @@ function listOf(deps: DataGrantDeps, who: Who): Promise<DataGrantTarget[]> {
         lake: lakeAccessOf(own.filter((row) => row.connectionId === null)),
       }
     })
+    return { targets, apps: await deps.sources.appsReading(tx, who.companyId) }
   })
 }
 

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { CompanyId, Decision, Person } from '@conexus/hub-api'
 import { PersonId, ProjectId, RequestId } from '@conexus/hub-api'
 import { and, eq, sql } from 'drizzle-orm'
-import type { CommandTx, Database } from '../../platform/database.ts'
+import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'
 import { violatedConstraint } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { Failure } from '../../platform/failure.ts'
@@ -12,7 +12,7 @@ import { recordAdmin } from '../audit/public.ts'
 import type { IdentityPorts } from '../identity/public.ts'
 import { liveProjectOf } from '../projects/public.ts'
 import { request } from './tables.ts'
-import type { Row } from './views.ts'
+import type { OpensOf, Row } from './views.ts'
 import { publishRequestOf, VIEW, viewOf } from './views.ts'
 
 /** Writes what a request tells its people; implemented by the notifications (step 24.3.4). */
@@ -32,6 +32,7 @@ export type RequestDeps = {
   ungranted: Ungranted
   lakeTablesOf: LakeTablesOf
   noticeRequests: NoticeRequests
+  opensOf: OpensOf
   log: FailureLog
 }
 
@@ -276,7 +277,8 @@ export function createRequests(deps: RequestDeps) {
     decide: (input: OfRequest & { decision: Decision }) => decide(deps, input),
     cancel: (input: OfRequest) => cancel(deps, input),
     closeRequests: closeRequestsOf(deps),
-    publishRequestOf,
+    publishRequestOf: (tx: ReadTx, input: Parameters<typeof publishRequestOf>[2]) =>
+      publishRequestOf(deps, tx, input),
   })
 }
 

@@ -253,6 +253,7 @@ test('sem o endereço da Prévia, o palco, mesmo com o endereço do app e uma ve
   const project = {
     ...{ ...PEDIDOS, appVersion: 1, publishedVersion: 1 },
     ...{ mayDelete: true, mayPublish: true, publishRequest: null },
+    ...{ mayReassign: true, unanswered: false },
     ...{ address: PEDIDOS_ADDRESS, previewAddress: null },
   }
   server.use(

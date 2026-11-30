@@ -1,9 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { CompanyId, ConnectionId, ConnectorId, OperationId } from '@conexus/hub-api'
 import { grantsOf, OTHER_READ, READ, usesOn, WRITE } from '../access/test-grants.ts'
 import { appCalls } from '../connectors/test-app-calls.ts'
-import type { Speaker } from './public.ts'
 import { memberOn } from './test-library.ts'
 
 async function companyOn(t: Parameters<typeof appCalls>[0]) {
@@ -47,23 +45,4 @@ test('o agente usa o que declara e o que quem roda alcança', async (t) => {
     await usesOn(on.hub, { ...at, person: on.carla, role: 'member' }, undefined, declared),
     { [READ]: true, [OTHER_READ]: false, [WRITE]: false },
   )
-})
-
-test('a versão publicada usa o que declara, sem papel de ninguém', async (t) => {
-  const on = await companyOn(t)
-  const connectionId = ConnectionId.parse(on.connectionId)
-  const version: Speaker = {
-    kind: 'VERSION',
-    declared: [{ connectionId, operation: OperationId.parse(READ) }],
-  }
-  function target(operation: string) {
-    return {
-      connectionId,
-      connectorId: ConnectorId.parse('sankhya'),
-      operationId: OperationId.parse(operation),
-    }
-  }
-  const company = CompanyId.parse(on.companyId)
-  assert.equal(await on.hub.identity.mayUse(company, version, target(READ)), true)
-  assert.equal(await on.hub.identity.mayUse(company, version, target(OTHER_READ)), false)
 })

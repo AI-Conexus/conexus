@@ -7,7 +7,6 @@ import type { z } from 'zod'
 import { memberScope } from '../../platform/database.ts'
 import type { Consumer } from '../access/public.ts'
 import type { Speaker } from '../identity/public.ts'
-import { roleOfSpeaker } from '../identity/public.ts'
 import type { OpenedConnection } from './executor.ts'
 import { bearerOf } from './executor.ts'
 import type { Deps, Viewer } from './rows.ts'
@@ -35,7 +34,7 @@ export type ReadRequest = Readonly<{
 }>
 
 /** The speaker's role (or version) does not hold the operation: the model hears the role's name and never the input (S40). */
-export type NotInRole = Readonly<{ kind: 'NOT_IN_ROLE'; role: string | null; operation: string }>
+export type NotInRole = Readonly<{ kind: 'NOT_IN_ROLE'; role: string; operation: string }>
 
 /**
  * What a read answers: the provider's refusal whole, as it came. Each consumer cuts at its own
@@ -169,12 +168,9 @@ export async function readThrough(deps: Deps, a: ReadRequest): Promise<ReadAnswe
     operationId: OperationId.parse(a.operation.id),
   })
   if (!allowed) {
-    const role = roleOfSpeaker(a.speaker)
+    const { role } = a.speaker
     deps.log.info(
-      {
-        ...{ connectionId: a.opened.id, operation: a.operation.id, by: a.by },
-        ...(role === null ? {} : { role }),
-      },
+      { connectionId: a.opened.id, operation: a.operation.id, by: a.by, role },
       'CONNECTOR_READ_REFUSED',
     )
     return recorded(

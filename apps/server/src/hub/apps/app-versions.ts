@@ -4,6 +4,7 @@ import { databaseFailure } from '../../platform/database.ts'
 import { Failure, logFailure } from '../../platform/failure.ts'
 import type { PublishDeps } from './live.ts'
 import { publishVersion } from './live.ts'
+import { reassignApp } from './reassign.ts'
 import type { SendDeps } from './send.ts'
 import { liveProject, sendVersion } from './send.ts'
 import type { VersionFolder } from './versions.ts'
@@ -58,6 +59,7 @@ export function createAppVersions(deps: SendDeps & PublishDeps) {
   return Object.freeze({
     sendFromBuilder: (input: BuilderVersion) => sendFromBuilder(deps, input),
     publish: (input: Parameters<typeof publishVersion>[1]) => publishVersion(deps, input),
+    reassign: (input: Parameters<typeof reassignApp>[1]) => reassignApp(deps, input),
     list: (input: OfProject) =>
       deps.identity.readAs(
         { companyId: input.companyId, personId: input.person.id },

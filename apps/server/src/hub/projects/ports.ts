@@ -17,11 +17,16 @@ export type AppRemoval = {
   }): Promise<'DONE' | 'LEFT'>
 }
 
-/** The numbers of the Prévia's and the published version of each Projeto's app; a Projeto with no app is absent. */
+/** The numbers of the Prévia's and the published version of each Projeto's app, and who answers for the published one; a Projeto with no app is absent. */
 export type AppVersionsOf = (
   tx: ReadTx,
   projectIds: readonly ProjectId[],
-) => Promise<ReadonlyMap<ProjectId, { appVersion: number | null; publishedVersion: number | null }>>
+) => Promise<
+  ReadonlyMap<
+    ProjectId,
+    { appVersion: number | null; publishedVersion: number | null; publishedBy: PersonId | null }
+  >
+>
 
 /**
  * What deleting a Projeto asks of the Builder (code C4): its conversations' threads and memory go

@@ -64,12 +64,19 @@ export type {
   Speaker,
   Target,
 } from './may-use.ts'
-export { personOf, readsTable, roleOfSpeaker, speakerOf, withinVersion } from './may-use.ts'
+export {
+  answererOf,
+  personOf,
+  readsTable,
+  speakerOf,
+  withinVersion,
+} from './may-use.ts'
 export type { PersonConversationRelease } from './member-hooks.ts'
 export { passwordLinkText } from './messages.ts'
 export { policy } from './policies.ts'
 export type { AppInvitationLink, ProjectApps } from './project-apps.ts'
 export { ADMINISTRATOR, memberNameColumn } from './tables.ts'
+export { audienceOf } from './teams.ts'
 export type { MemberProof, OperatorProof }
 
 /** The port an invitation's password and declination count through: past the limit, 429 (S29). */

@@ -195,6 +195,14 @@ export const FAILURES = {
     action: 'Recarregue a página.',
     actionKind: 'NONE',
   },
+  MEMBER_NOT_FOUND: {
+    category: 'USER',
+    settles: true,
+    status: 404,
+    phrase: 'Essa pessoa não está mais na empresa.',
+    action: 'Recarregue a página.',
+    actionKind: 'NONE',
+  },
   DATA_GRANT_RESOURCE_GONE: {
     category: 'USER',
     settles: true,

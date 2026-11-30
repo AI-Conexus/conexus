@@ -1,4 +1,4 @@
-import type { FailureCode, Member as MemberRow, PublishRequest } from '@conexus/hub-api'
+import type { FailureCode, Member as MemberRow, Project, PublishRequest } from '@conexus/hub-api'
 import {
   Client,
   FAILURES,
@@ -297,7 +297,8 @@ export const PEDIDOS = ProjectSummary.parse({
 })
 
 /** What the Hub shows of Empresa Teste's Projects; a test changes it between reads. */
-export type ProjectsView = {
+/** Whether the viewer may pass the published app, and whether nobody answers for it: no by default. */
+export type ProjectsView = Partial<Pick<Project, 'mayReassign' | 'unanswered'>> & {
   projects: ProjectSummary[]
   databaseReady: boolean
   mayDelete: boolean
@@ -337,6 +338,8 @@ export function projectsRead(view: ProjectsView) {
                 mayDelete: view.mayDelete,
                 // Who deletes here publishes too: the owner's view, or the member's (step 24.3.4).
                 mayPublish: view.mayPublish ?? view.mayDelete,
+                mayReassign: view.mayReassign ?? false,
+                unanswered: view.unanswered ?? false,
                 publishRequest: view.publishRequest ?? null,
                 address: view.address === undefined ? PEDIDOS_ADDRESS : view.address,
                 previewAddress: view.address === null ? null : PEDIDOS_PREVIEW_ADDRESS,

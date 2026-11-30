@@ -7,7 +7,8 @@ import type {
   PersonId,
   ProjectId,
 } from '@conexus/hub-api'
-import { eq } from 'drizzle-orm'
+import { ProjectId as ProjectIdSchema } from '@conexus/hub-api'
+import { and, eq } from 'drizzle-orm'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { Failure } from '../../platform/failure.ts'
@@ -59,14 +60,24 @@ export type PublishDeps = {
   log: FailureLog
 }
 
-/** Refuses a version whose lake data cannot be published beside the Prévia's, or by who publishes. */
-async function refuseData(
-  tx: CommandTx,
-  deps: PublishDeps,
-  input: PublishInput & { version: Manifest },
+/**
+ * Refuses a version `by` cannot answer for: a connector the Projeto lacks, an operation or a table
+ * `by` does not reach, or data that cannot stand beside `other`'s.
+ */
+export async function refuseUnreached(
+  tx: ReadTx,
+  deps: Pick<PublishDeps, 'identity' | 'lakeTablesOf' | 'ungranted'>,
+  input: OfProject & { by: PersonId; version: Manifest; other: Manifest | null },
 ): Promise<void> {
-  const { companyId, projectId, by, version } = input
-  const other = await manifestAt(tx, projectId, 'live')
+  const { companyId, projectId, by, version, other } = input
+  const [lacking] = await deps.ungranted(tx, { companyId, projectId }, version.connectors ?? [], by)
+  if (lacking !== undefined)
+    throw new Failure(lacking.reason === 'NOT_IN_ROLE' ? 'NOT_IN_ROLE' : 'CONNECTOR_NOT_GRANTED', {
+      details: { connector: lacking.connector, operation: lacking.operation ?? '' },
+      ...(lacking.reason === 'NOT_IN_ROLE'
+        ? { named: { operation: lacking.label ?? lacking.operation ?? '' } }
+        : {}),
+    })
   const data = await checkData(tx, deps, { companyId, by, version, other })
   if (data.kind === 'SET') return
   const { kind: _, ...named } = data.cause
@@ -90,23 +101,15 @@ export async function publishIn(
   const row = await keptVersionOf(tx, input)
   if (row === undefined) throw new Failure('APP_VERSION_NOT_FOUND', { details: { number } })
   const version = Manifest.parse(row.manifest)
-  const [lacking] = await deps.ungranted(
-    tx,
-    { companyId, projectId },
-    version.connectors ?? [],
-    input.by,
-  )
-  if (lacking !== undefined)
-    throw new Failure(lacking.reason === 'NOT_IN_ROLE' ? 'NOT_IN_ROLE' : 'CONNECTOR_NOT_GRANTED', {
-      details: { connector: lacking.connector, operation: lacking.operation ?? '' },
-      ...(lacking.reason === 'NOT_IN_ROLE'
-        ? { named: { operation: lacking.label ?? lacking.operation ?? '' } }
-        : {}),
-    })
-  await refuseData(tx, deps, { ...input, version })
+  const other = await manifestAt(tx, projectId, 'live')
+  await refuseUnreached(tx, deps, { companyId, projectId, by: input.by, version, other })
   const view = versionView(row, { ...held, publishedVersionId: row.id })
+  // Who publishes answers for the app, also when the version was already the published one.
+  await tx
+    .update(app)
+    .set({ publishedVersionId: row.id, publishedBy: input.by })
+    .where(eq(app.projectId, projectId))
   if (held.publishedVersionId === row.id) return view
-  await tx.update(app).set({ publishedVersionId: row.id }).where(eq(app.projectId, projectId))
   await recordAdmin(
     tx,
     companyId,
@@ -136,4 +139,16 @@ export function publishVersion(
     await liveProject(deps, tx, input)
     return publishIn(tx, deps, { companyId, projectId, number, by: input.person.id })
   })
+}
+
+/** The Projetos of the company whose published app the person answers for. */
+export async function appsPublishedBy(
+  tx: ReadTx,
+  input: { companyId: CompanyId; personId: PersonId },
+): Promise<ProjectId[]> {
+  const rows = await tx
+    .select({ projectId: app.projectId })
+    .from(app)
+    .where(and(eq(app.companyId, input.companyId), eq(app.publishedBy, input.personId)))
+  return rows.map((row) => ProjectIdSchema.parse(row.projectId))
 }

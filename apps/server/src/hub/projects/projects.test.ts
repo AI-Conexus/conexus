@@ -18,6 +18,8 @@ test('criar: o membro cria, só o primeiro Projeto chama o Neon e o banco da emp
     createdAt: project.createdAt,
     mayDelete: false,
     mayPublish: false,
+    mayReassign: false,
+    unanswered: false,
     publishRequest: null,
     address: `pedidos--empresa-${companyId.slice(0, 8)}.${TEST_APPS_DOMAIN}`,
     previewAddress: `pedidos--empresa-${companyId.slice(0, 8)}--previa.${TEST_APPS_DOMAIN}`,
@@ -213,6 +215,7 @@ test('o pedido aberto: o Projeto lido e o criado de novo trazem mayPublish e o p
     message: 'pronta para a loja',
     requestedBy: { name: BRUNO.name },
     createdAt: '2026-11-05T10:00:00.000Z',
+    opens: [],
   }
   assert.deepEqual(await seenBy(bruno), {
     mayPublish: false,

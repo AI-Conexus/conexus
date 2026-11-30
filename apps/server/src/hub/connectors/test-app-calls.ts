@@ -28,7 +28,7 @@ function routesOf(companyId: string, projectId: string) {
   }
 }
 
-/** A published version that declares `declared`, the company's database host, and Ana's app session on the Projeto's host. */
+/** A version Ana published that declares `declared`, the company's database host, and Ana's app session on the Projeto's host. */
 async function plantedSession(
   hub: Awaited<ReturnType<typeof hubWithLog>>,
   a: { ana: Person; companyId: string; projectId: string; declared: readonly object[] },
@@ -52,16 +52,22 @@ async function plantedSession(
     ],
   )
   await hub.test.asOwner(
-    'update apps.app set live_version_id = $1, published_version_id = $1 where project_id = $2',
-    [versionId, projectId],
+    `update apps.app set live_version_id = $1, published_version_id = $1, published_by = $3
+      where project_id = $2`,
+    [versionId, projectId, ana.id],
   )
   // The company's database as Neon would have named it, so the app's session can say where its Worker connects.
   await hub.test.asOwner(
     "update projects.company_database set host = 'db.test.invalid' where company_id = $1",
     [companyId],
   )
+  return sessionOn(hub, ana)
+}
+
+/** A person's app session on the Projeto's host, as the dispatcher holds it. */
+async function sessionOn(hub: Awaited<ReturnType<typeof hubWithLog>>, person: Person) {
   const { binding, hash } = browser()
-  const pass = await handoff(hub, ana, { host: HOST, binding: hash })
+  const pass = await handoff(hub, person, { host: HOST, binding: hash })
   const code = String(new URL(String(pass.headers.location)).searchParams.get('code'))
   const redeemed = await hub.edge.inject({
     method: 'POST',
@@ -70,9 +76,7 @@ async function plantedSession(
     payload: JSON.stringify({ host: HOST, code, binding }),
   })
   assert.equal(redeemed.statusCode, 201, redeemed.body)
-  const session = String(Object(redeemed.json()).session)
-
-  return session
+  return String(Object(redeemed.json()).session)
 }
 
 /**
@@ -212,6 +216,7 @@ export async function appCalls(
     projectId,
     routes,
     session,
+    sessionOf: (person: Person) => sessionOn(hub, person),
     connect,
     read,
   }

@@ -47,6 +47,6 @@ export function registerDataGrantRoutes(app: FastifyInstance, deps: DataGrantDep
     return logged(log, fields, () => grants.setLake(who, body))
   })
   serve(app, listDataGrants, async ({ person, params }) =>
-    answer({ targets: await grants.list({ personId: person.id, companyId: params.companyId }) }),
+    answer(await grants.list({ personId: person.id, companyId: params.companyId })),
   )
 }

@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { changeRoleOf, codeOf } from '../identity/test-library.ts'
+import { answering } from './test-reassign.ts'
+
+test('passar o app: recusa quem não publica ou não alcança; aceito, grava a linha e o app volta a ler', async (t) => {
+  const on = await answering(t)
+  const { ana, bruno, carla, dora } = on
+  async function refused(by: typeof ana, personId: string) {
+    const answer = await on.pass(by, personId)
+    return [answer.statusCode, codeOf(answer)]
+  }
+  await on.grants.set(ana, { kind: 'PERSON', personId: carla.id }, on.connectionId, {
+    kind: 'READ',
+  })
+  assert.deepEqual(
+    await refused(bruno, carla.id),
+    [409, 'NOT_IN_ROLE'],
+    'Carla reaches the Matriz, but a member does not publish',
+  )
+  assert.deepEqual(await refused(bruno, dora.id), [409, 'NOT_IN_ROLE'], 'Dora reaches nothing')
+  assert.deepEqual(await refused(bruno, 'pessoa-de-fora'), [404, 'MEMBER_NOT_FOUND'])
+  assert.deepEqual(await refused(dora, dora.id), [404, 'NOT_FOUND'], 'who does not decide')
+  assert.deepEqual(await on.lines('APP_REASSIGNED'), [])
+
+  await on.grants.set(ana, { kind: 'PERSON', personId: dora.id }, on.connectionId, {
+    kind: 'READ',
+  })
+  assert.equal((await on.pass(bruno, dora.id)).statusCode, 204)
+  assert.equal((await on.pass(bruno, dora.id)).statusCode, 204, 'again changes nothing')
+  assert.deepEqual(await on.lines('APP_REASSIGNED'), [
+    {
+      actor_id: bruno.id,
+      subject_person_id: dora.id,
+      detail: { projectId: on.projectId, from: ana.id },
+    },
+  ])
+  assert.equal(await on.carlaReads(), 'OK')
+
+  await on.hub.test.asOwner('update apps.app set published_version_id = null')
+  assert.deepEqual(await refused(bruno, dora.id), [404, 'APP_NOT_PUBLISHED'])
+})
+
+test('rebaixado: quem publicou perde o papel que publica, o app para e o Projeto diz que ninguém responde', async (t) => {
+  const on = await answering(t)
+  const { ana, carla, dora } = on
+  await on.grants.set(ana, { kind: 'PERSON', personId: dora.id }, on.connectionId, {
+    kind: 'READ',
+  })
+  assert.equal((await on.pass(ana, dora.id)).statusCode, 204)
+  assert.deepEqual(await on.view(ana), { unanswered: false, mayReassign: true })
+  assert.deepEqual(
+    await on.view(dora),
+    { unanswered: false, mayReassign: false },
+    'publishes, decides not',
+  )
+  assert.equal(await on.carlaReads(), 'OK')
+
+  const demoted = await changeRoleOf(on.hub, ana, on.companyId, dora.id, 'member')
+  assert.equal(demoted.statusCode, 200, demoted.body)
+  assert.equal(await on.carlaReads(), 'NOT_GRANTED')
+  assert.deepEqual(await on.view(ana), { unanswered: true, mayReassign: true })
+  assert.deepEqual(await on.view(carla), { unanswered: true, mayReassign: false })
+
+  assert.equal((await on.pass(ana, ana.id)).statusCode, 204)
+  assert.deepEqual(await on.view(carla), { unanswered: false, mayReassign: false })
+  assert.equal(await on.carlaReads(), 'OK')
+})
