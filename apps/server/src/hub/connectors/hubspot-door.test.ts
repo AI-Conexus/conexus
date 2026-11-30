@@ -6,13 +6,11 @@ import { Rows } from '@conexus/connectors'
 import {
   CompanyId,
   ConnectionId,
-  ConversationId,
   OperationId,
   PersonId,
   ProjectId,
   REDIRECT_PATH,
   RunId,
-  ToolCallId,
 } from '@conexus/hub-api'
 import { TEST_ORIGIN } from '../../platform/test-database.ts'
 import { chooserAt } from '../access/test-principal.ts'
@@ -95,11 +93,8 @@ async function portalOn(t: TestContext) {
       connectionId,
       operation: OperationId.parse('notaNoContato'),
       input,
-      threadId: ConversationId.parse(randomUUID()),
-      toolCallId: ToolCallId.parse(randomUUID()),
       turn: TurnKey.parse(randomUUID()),
       speaker: { kind: 'PERSON', personId },
-      approvedBy: personId,
     }
   }
   return { ...on, connectionId, builderRead, assistantRead, noteBy }
@@ -227,29 +222,25 @@ test('a renovação recusada marca precisa religar', async (t) => {
   assert.deepEqual(row, { state: 'NEEDS_REAUTH' })
 })
 
-test('a nota num contato mostra o cartão e sai uma vez', async (t) => {
+test('a nota num contato sai uma vez, como veio', async (t) => {
   const on = await portalOn(t)
   const input = { contactId: '1000', body: 'Ligou pedindo a segunda via.' }
-  const approved = on.noteBy(on.ana, input)
-  const target = { connectionId: approved.connectionId }
-  const card = await on.hub.connectors.assistant.writeOf(approved.scope, {
+  const asked = on.noteBy(on.ana, input)
+  const target = { connectionId: asked.connectionId }
+  const card = await on.hub.connectors.assistant.writeOf(asked.scope, {
     ...target,
     operation: 'notaNoContato',
   })
   assert.deepEqual(Object.keys(card?.input.shape ?? {}), ['contactId', 'body'])
   assert.equal(
-    await on.hub.connectors.assistant.writeOf(approved.scope, { ...target, operation: 'contatos' }),
+    await on.hub.connectors.assistant.writeOf(asked.scope, { ...target, operation: 'contatos' }),
     undefined,
   )
-  const written = await on.hub.connectors.assistant.write(approved)
+  const written = await on.hub.connectors.assistant.write(asked)
   assert.equal(written.kind, 'OK')
-  assert.deepEqual(await on.hub.connectors.assistant.write(approved), written)
   assert.equal(on.fake.notes().length, 1, 'the double got the note once')
   const [note] = on.fake.notes()
-  assert.match(
-    String(Object(note).properties.hs_note_body),
-    /^Ligou pedindo a segunda via\. Conexus [0-9a-f]{8}$/,
-  )
+  assert.equal(Object(note).properties.hs_note_body, input.body)
   assert.deepEqual(Object(note).associations[0].types, [
     { associationCategory: 'HUBSPOT_DEFINED', associationTypeId: 202 },
   ])

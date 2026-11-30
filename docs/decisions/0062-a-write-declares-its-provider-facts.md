@@ -9,15 +9,14 @@ answered "okay" (24.5 write path study, `D3`) and "2 sim / 3 sim" (kit reference
 
 ## Decision
 
-A connector's write declares three functions of its own:
+A connector's write declares two functions of its own:
 
-- `uncertain(native)`: whether the answer leaves the write's end unknown, so the Hub never resends;
-- `mark(input, mark)`: the input with the mark where the person finds the write;
+- `uncertain(native)`: whether the answer leaves the write's end unknown;
 - `idOf(value)`: the one value of the answer a log may print.
 
 Any operation may also declare `fixed`: the input fields only whoever configures the tool fills.
 They leave the model's schema (`openOf`), and the configured value wins (`{ ...given, ...bound }`).
-`defineOperation` refuses a write without the three; the Hub holds no provider's fact.
+`defineOperation` refuses a write without both; the Hub holds no provider's fact.
 
 References (shelf manifest commits): n8n `noDataExpression`, an author's lock against the model
 (`2e855356`, `packages/workflow/src/interfaces.ts:2264`); activepieces drops a pinned field from
@@ -44,11 +43,13 @@ Each new operation states these facts from its provider's documents and recordin
 
 ## Reopens when
 
-A provider's write cannot tell from one answer whether it was taken, has no field for a mark, or
-accepts a key against repetition.
+A provider's write cannot tell from one answer whether it was taken, or accepts a key against
+repetition.
 
 ## State
 
 Accepted 2026-11-08 ("2 sim / 3 sim"). Amends [0056].
+Amended 2026-11-30 (founder, "vAMOS REMOVER"): the third function, `mark`, leaves with the Hub's
+record before the send and its hold on the next write.
 
 [0056]: 0056-connectors-kit-and-one-executor.md

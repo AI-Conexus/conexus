@@ -8,7 +8,7 @@ export type Returned = Readonly<{ status: number; body: unknown }>
 /**
  * What a write ended as: the kit's answer, a provider never reached (nothing was sent), or a send
  * whose end is unknown (`UNCERTAIN`: a cut, a 5xx, what the write declares uncertain or an answer that does not read,
- * after the request left): the order may exist, so the caller never sends it again. `returned` is
+ * after the request left): the order may exist, and the Hub does not send it again by itself. `returned` is
  * what came back, null when nothing did.
  */
 export type Wrote<O> =

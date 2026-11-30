@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import { z } from 'zod'
 import type { Connector } from './definition.ts'
 import { inProbeOrder } from './definition.ts'
-import { requestOf } from './operation.ts'
 
 /** The instant the conformance builds its requests at: fixed, so a stamped request reads the same every run. */
 export const SENT_AT = new Date('2026-11-09T13:00:00Z')
@@ -36,20 +35,6 @@ export function assertRefusalsRead(connector: Connector): void {
   }
 }
 
-const A_MARK = 'Conexus 0123456789abcdef'
-
-/** For each write, its `mark` gives an input the operation accepts, and the mark reaches the request the kit builds: a mark put in a field `request` does not send would be lost. */
-export function assertMarkReachesRequest(connector: Connector): void {
-  for (const operation of connector.writes ?? []) {
-    const input = operation.probe(new Map())
-    assert.notEqual(input, null, `${operation.id} has a probe`)
-    const marked = operation.mark(input, A_MARK)
-    assert.ok(operation.input.safeParse(marked).success, `${operation.id}: the marked input reads`)
-    const sent = JSON.stringify(requestOf(operation, marked, { ref: null }, SENT_AT))
-    assert.ok(sent.includes(A_MARK), `${operation.id}: the mark is in the request`)
-  }
-}
-
 /** Each key an operation lists in `fixed` is a top-level field of its input: a misspelt one would fix nothing. */
 export function assertFixedExist(connector: Connector): void {
   for (const operation of [...inProbeOrder(connector), ...(connector.writes ?? [])]) {
@@ -76,10 +61,9 @@ export function assertWriteNeedsProofToRefuse(connector: Connector): void {
       )
 }
 
-/** What a connector declares of its provider: the recorded refusals, the writes' proof to refuse, the marks and the fixed fields. */
+/** What a connector declares of its provider: the recorded refusals, the writes' proof to refuse and the fixed fields. */
 export function assertDeclaredByProvider(connector: Connector): void {
   assertRefusalsRead(connector)
   assertWriteNeedsProofToRefuse(connector)
-  assertMarkReachesRequest(connector)
   assertFixedExist(connector)
 }

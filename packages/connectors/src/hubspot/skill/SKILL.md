@@ -18,7 +18,7 @@ Three operations read and one writes. A refusal is the answer, never a thing to 
 
 ## The note
 
-`notaNoContato` creates a note on a contact: `contactId` (the `id` of a record of `contatos`) and `body`. It is a write: the person approves it on a card before it is sent, and it is sent once. The Conexus adds its mark at the end of the text so the person finds the note. The answer is the note's `id`.
+`notaNoContato` creates a note on a contact: `contactId` (the `id` of a record of `contatos`) and `body`. It is a write: it is sent once. The answer is the note's `id`.
 
 ## The ready operations, by subject
 

@@ -265,7 +265,7 @@ function sentFor<I, O>(
   const { auth } = connector
   const pasted = auth.kind === 'client_credentials' ? valuesOf(connection, auth) : {}
   // A read's 2xx reaches the kit whole: no door returns it, the kit nulls an unreadable one and the check keeps none.
-  // A write's answer goes back to the model and the record whole (`Returned`), so its secrets are replaced too.
+  // A write's answer goes back to the caller whole (`Returned`), so its secrets are replaced too.
   const reading = {
     secrets: [...Object.values(pasted), token.reveal()],
     whole2xx: operation.class !== 'write',

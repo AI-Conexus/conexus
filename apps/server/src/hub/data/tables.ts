@@ -37,7 +37,7 @@ export const dataRead = data.table(
     id: uuid('id').primaryKey(),
     companyId: text('company_id').notNull(),
     at: instant('at').notNull(),
-    // No foreign key to the person, as connector_write.
+    // No foreign key to the person: the line outlives them (data D17).
     personId: text('person_id').notNull(),
     agent: text('agent', { enum: DATA_READ_AGENTS }).notNull(),
     projectId: text('project_id'),

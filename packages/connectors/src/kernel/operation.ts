@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-/** What an operation does to the provider's data (founder, M1): a grant's ceiling and an agent's approval read it. */
+/** What an operation does to the provider's data (founder, M1): the read door and the write funnel read it. */
 export const OPERATION_CLASSES = ['read', 'write', 'destructive'] as const
 export type OperationClass = (typeof OPERATION_CLASSES)[number]
 
@@ -213,7 +213,6 @@ export type Operation<I, O, C extends OperationClass = OperationClass> = Readonl
 /** What a write says about its provider, so the Hub asks the operation and knows nothing of the vendor (decisions 0056, 0062). */
 export type WriteDeclarations<I, O> = Readonly<{
   uncertain(native: Native): boolean // the provider's answer leaves the write's end unknown (Sankhya: GTW3503)
-  mark(input: I, mark: string): unknown // the input with the mark where the person finds the write; parsed again by `input`
   idOf(value: O): string | number | null // the one scalar the log may print (Sankhya: codigoPedido)
 }>
 
@@ -224,7 +223,7 @@ type Definition<I, O, C extends OperationClass> = Omit<Operation<I, O, C>, 'id' 
   from?: readonly string[]
 }
 
-/** Takes `id` as a plain string and brands it (throws on a bad one), so a definition writes `id: 'pedidos'`; `from` is empty unless given. A `write` that does not declare `uncertain`, `mark` and `idOf` does not compile. */
+/** Takes `id` as a plain string and brands it (throws on a bad one), so a definition writes `id: 'pedidos'`; `from` is empty unless given. A `write` that does not declare `uncertain` and `idOf` does not compile. */
 export function defineOperation<I, O>(
   operation: Definition<I, O, 'write'> & WriteDeclarations<I, O>,
 ): WriteOperation<I, O>

@@ -73,10 +73,10 @@ export function fakeWorld(catalog: Catalog = CATALOG): DataWorld {
       gave.live.push(answer)
       return answer
     },
-    async funnel({ connection, operation, input, call, signal }) {
+    async funnel({ connection, operation, input, signal }) {
       reached.signals.push(signal)
-      reached.funnel.push({ connection, operation, input, call })
-      const answer: Answer<'funnel'> = { kind: 'WRITE_UNCERTAIN', mark: 'pedido-2', returned: null }
+      reached.funnel.push({ connection, operation, input })
+      const answer: Answer<'funnel'> = { kind: 'WRITE_UNCERTAIN', returned: null }
       gave.funnel.push(answer)
       return answer
     },

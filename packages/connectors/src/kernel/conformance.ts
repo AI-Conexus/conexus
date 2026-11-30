@@ -202,7 +202,7 @@ export function runConformance(connector: Connector, fake: Fake): void {
       assertWrites(connector)
     })
 
-    it('reads each recorded refusal, puts the mark of each write in its request and names as fixed only fields of the input', () => {
+    it('reads each recorded refusal and names as fixed only fields of the input', () => {
       assertDeclaredByProvider(connector)
     })
 

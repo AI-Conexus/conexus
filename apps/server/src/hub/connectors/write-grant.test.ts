@@ -43,5 +43,4 @@ test('uma ligação de outro Projeto ou de outra empresa dá NOT_GRANTED, sem pe
   const request = on.byAna({ connectionId: foreign, scope: on.scopeOf(on.ana.id, [foreign]) })
   assert.deepEqual(await on.ask(request), { kind: 'NOT_GRANTED' })
   assert.equal(on.mode.posts, 0)
-  assert.equal((await on.ledger()).length, 0)
 })

@@ -111,8 +111,8 @@ Conhecimento. Quem só usa um app e quem opera a instalação não passam aqui.
 
 ### 2.3 Agentes
 
-As telas são Início, conversas, coluna de conversas, Agentes e Automações da empresa, Conversas, Agentes,
-Ferramentas, Construtor e Automações do Projeto. O que a conversa com mensagens mostra está só no código.
+As telas são Início, conversas, coluna de conversas e Automações da empresa, Conversas
+e Automações do Projeto. O que a conversa com mensagens mostra está só no código.
 
 | Quem chega | O que quer | Frequência (hipótese, fonte) | Telas em ordem | Onde para hoje | Marco que muda |
 | --- | --- | --- | --- | --- | --- |
@@ -122,8 +122,8 @@ Ferramentas, Construtor e Automações do Projeto. O que a conversa com mensagen
 
 | Faixa | Perguntar | Analisar e propor | Criar agente | Ferramentas e ligações | Publicar e versionar | Automatizar | Acompanhar |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| **Hoje** | Início com caixa e "Continuar"; conversa da empresa e do Projeto (G1 em parte) | Arquivo ao lado (G3); cartões de app, automação e memória | Construtor e página do agente (G4) | Ferramentas por ligação; aba Ferramentas; Nova versão | Publicar com mensagem; Versões; Pergunta antes ou Faz sozinho (G7) | Por horário: cartão, lista, execuções (G5) | "Rascunho", "Versão n", "Rodou há..."; histórico por automação |
-| **Marco seguinte** | `D2`, fonte e hora na resposta; `A6`, Assistente e Supervisor | `A3`, plano na conversa (de Apps, mesma casca) | Sem marco (24.6 congelada) | `D1`, ligação pelo login do kit; escrita com cartão | `D1`, prova da escrita | `D5`, por acontecimento (G6) | (H) sem marco antes de `21.1` |
+| **Hoje** | Início com caixa e "Continuar"; conversa da empresa e do Projeto (G1 em parte) | Arquivo ao lado (G3); cartões de app, automação e memória | Não existe | Não existe | Não existe | Por horário: cartão, lista, execuções (G5) | Histórico por automação |
+| **Marco seguinte** | `D2`, fonte e hora na resposta; `A6`, Assistente e Supervisor | `A3`, plano na conversa (de Apps, mesma casca) | Sem marco (24.6 congelada) | `D1`, ligação pelo login do kit | `D1`, prova da escrita | `D5`, por acontecimento (G6) | (H) sem marco antes de `21.1` |
 | **Depois** | `D4`, perguntar pelo conceito (G2) | (H) sem marco | (H) modelos de agente (as referências oferecem) | (H) limite por agente (uma referência) | (H) "Adicionar à biblioteca" (uma referência) | `24.6` workflows (congelada) | `21.1`, Atividade (G9); G8, todo agente com o mesmo conhecimento (trilha Dados, item 7) |
 
 ### 2.4 Apps

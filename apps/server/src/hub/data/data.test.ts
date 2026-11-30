@@ -112,7 +112,6 @@ test('sem turno, ao vivo e ação respondem NOT_GRANTED e não chamam o sistema'
   assert.deepEqual(live, { kind: 'NOT_GRANTED' })
   const acted = await data.act({
     ...{ connection: on.connectionId, operation: OperationId.parse(action.operation), input: {} },
-    call: { thread: ConversationId.parse(randomUUID()), toolCall: ToolCallId.parse(randomUUID()) },
   })
   assert.deepEqual(acted, { kind: 'NOT_GRANTED' })
   assert.ok(!on.hub.lines.some(({ message }) => message === 'CONNECTOR_CALLED'))

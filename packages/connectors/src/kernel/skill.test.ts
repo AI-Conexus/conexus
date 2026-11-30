@@ -5,7 +5,7 @@ import { mercadoLivre } from '../mercado-livre/definition.ts'
 import { sankhya } from '../sankhya/definition.ts'
 import { defineConnector } from './definition.ts'
 
-const WRITES = 'Esta ligação lê e escreve; cada escrita pede a aprovação de uma pessoa.'
+const WRITES = 'Esta ligação lê e escreve.'
 const READS_ONLY = 'Esta ligação só lê.'
 
 test('a parte gerada: depois do cabeçalho, se a ligação escreve ou só lê, e os assuntos pelo rótulo, sem nomear ferramenta', () => {

@@ -175,10 +175,10 @@ Owners next door: [architecture](../architecture.md) for concepts and compositio
   with no sentence per connector or per error. Each other consumer cuts at its own edge: the app
   (C51), logs and spans ([security S41, S42](security.md)); the screen branches by code (C49) and
   may show the system's message as it came. An answer that may have been taken, such as an
-  uncertain write, stays a result that tells the model not to repeat it. A write's result, taken
+  uncertain write, stays a result that says its end is unknown. A write's result, taken
   or uncertain, carries what the system answered, and only the system's own refusal is a refusal.
   The model's edge has the one ceiling: past 40,000 characters, the first and the last 20,000,
-  cut by character, with how much was left out; the record keeps the whole answer. Failure: the Sankhya reader dropped
+  cut by character, with how much was left out. Failure: the Sankhya reader dropped
   `error.details`, the funnel dropped the body for every reader, and the agent invented a cause
   for a refused order; then an order the system took reached the model as unknown, its answer
   dropped. [review]

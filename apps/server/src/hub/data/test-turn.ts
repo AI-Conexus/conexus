@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { TestContext } from 'node:test'
 import type { PersonId } from '@conexus/hub-api'
-import { ConversationId, OperationId, Role, ToolCallId } from '@conexus/hub-api'
+import { ConversationId, OperationId, Role } from '@conexus/hub-api'
 import type { Principal } from '../access/public.ts'
 import { TurnKey } from '../connectors/public.ts'
 import { writing } from '../connectors/test-write.ts'
@@ -22,8 +22,5 @@ export async function turnWorld(t: TestContext) {
   function bound(turn: TurnBinding | undefined, principal = scope) {
     return on.hub.data(principal, { thread, ...(turn === undefined ? {} : { turn }) })
   }
-  function callOf(toolCall = randomUUID()) {
-    return { thread, toolCall: ToolCallId.parse(toolCall) }
-  }
-  return { ...on, thread, scope, anaTurn, bindingOf, bound, callOf }
+  return { ...on, thread, scope, anaTurn, bindingOf, bound }
 }

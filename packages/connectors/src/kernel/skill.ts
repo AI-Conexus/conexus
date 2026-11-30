@@ -14,7 +14,7 @@ export function readSkill(folder: URL): ConnectorSkill {
   }
 }
 
-const WRITES = 'Esta ligação lê e escreve; cada escrita pede a aprovação de uma pessoa.'
+const WRITES = 'Esta ligação lê e escreve.'
 const READS_ONLY = 'Esta ligação só lê.'
 
 /** A table the connection copies, as the company named it in the lake; `since` is the start date, only on a table it limits. */

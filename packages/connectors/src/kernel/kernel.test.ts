@@ -26,7 +26,6 @@ const Unchecked = z.custom<`/${string}`>()
 
 const writing = {
   uncertain: () => false,
-  mark: (input: unknown) => input,
   idOf: () => null,
 }
 

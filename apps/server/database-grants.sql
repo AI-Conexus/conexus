@@ -73,7 +73,6 @@ ALTER TABLE builder.person_model_default OWNER TO test_owner;
 ALTER TABLE connectors.connection OWNER TO test_owner;
 ALTER TABLE connectors.connection_link OWNER TO test_owner;
 ALTER TABLE connectors.connection_sign_in OWNER TO test_owner;
-ALTER TABLE connectors.connector_write OWNER TO test_owner;
 ALTER TABLE connectors.project_connection OWNER TO test_owner;
 ALTER TABLE copies.lake_copy OWNER TO test_owner;
 ALTER TABLE copies.lake_run OWNER TO test_owner;
@@ -378,12 +377,6 @@ GRANT SELECT(created_by) ON TABLE connectors.connection_link TO hub_links;
 GRANT SELECT(expires_at) ON TABLE connectors.connection_link TO hub_company;
 GRANT SELECT(expires_at) ON TABLE connectors.connection_link TO hub_links;
 GRANT SELECT,INSERT,DELETE ON TABLE connectors.connection_sign_in TO hub_company;
--- Step 24.5, U1, the founder's word on the card (D11, page approval "Sim"): a company's routes read and
--- record each write an agent sends to an outside system, and finish its record with the state and the
--- answer, never any other column; the Hub never deletes one.
-GRANT SELECT,INSERT ON TABLE connectors.connector_write TO hub_company;
-GRANT UPDATE(state) ON TABLE connectors.connector_write TO hub_company;
-GRANT UPDATE(answer) ON TABLE connectors.connector_write TO hub_company;
 GRANT SELECT,INSERT,DELETE ON TABLE connectors.project_connection TO hub_company;
 -- The lake copy, part 1 (D11, founder 2026-11-24, asked "Pode dar a palavra?", answered "Sim"): a company's routes keep the four tables of its copies.
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE copies.lake_copy TO hub_company;

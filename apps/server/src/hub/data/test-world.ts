@@ -129,8 +129,7 @@ function watched(sources: DataSources, reached: Reached, gave: Gave): DataSource
     },
     async funnel(a) {
       reached.signals.push(a.signal)
-      const { connection, operation, input, call: asked } = a
-      reached.funnel.push({ connection, operation, input, call: asked })
+      reached.funnel.push({ connection: a.connection, operation: a.operation, input: a.input })
       const answer = await sources.funnel(a)
       gave.funnel.push(answer)
       return answer

@@ -49,9 +49,7 @@ export type {
 export { operationLabel } from './operation-facts.ts'
 export { TurnKey } from './scope.ts'
 export type { LiveToolCall } from './tool-door.ts'
-export { openText, uncertainText } from './write.ts'
-export type { WriteRequest } from './write-record.ts'
-export { markOf } from './write-record.ts'
+export type { WriteRequest } from './write.ts'
 
 /**
  * What tests change: a shorter deadline, the clock a write and a cursor are dated by (production's

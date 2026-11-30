@@ -98,7 +98,7 @@ Por quê:
 - As cópias da Nango são temporárias. Usá-las seria ter um segundo motor de cópias.
 - O kit já faz o login por autorização e a renovação do token, no Mercado Livre.
 
-O que muda na spec: a parte 2 perde os grupos da Nango. No lugar, o HubSpot e o Gmail entram pelo login do kit, com a mesma porta, os mesmos papéis, o cartão de escrita e a conformidade.
+O que muda na spec: a parte 2 perde os grupos da Nango. No lugar, o HubSpot e o Gmail entram pelo login do kit, com a mesma porta, os mesmos papéis e a conformidade.
 
 Dois atos seus destravam esse bloco da parte 2, e não são perguntas: criar o app de login no HubSpot e no Google, e emprestar uma conta de teste de cada um para gravar as respostas reais, só de leitura.
 
