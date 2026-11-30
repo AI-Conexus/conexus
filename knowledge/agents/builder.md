@@ -4,9 +4,12 @@ description: The coding agent that writes a Projeto's app, built on Mastra's cre
 packages:
   - "@conexus/agents"
   - "@conexus/server"
+  - "@conexus/app-authoring"
 code:
   - packages/agents/src/builder/
   - packages/agents/src/e2b/
+  - packages/app-authoring/skills/
+  - packages/app-authoring/starter/
   - apps/server/src/conversations-of.ts
   - apps/server/src/mastra/
   - apps/server/src/platform/publish-test-app.ts
@@ -97,7 +100,7 @@ A conversation runs in one of two modes, both in
 
 | Mode | What it may do | Ends with |
 | --- | --- | --- |
-| `build` | Every tool: read, write, run commands, publish. Its instructions say to build in `/home/user/app` and follow an approved plan | A test link |
+| `build` | Every tool: read, write, run commands, publish. Its instructions only say so; how to build an approved plan is the `conexus-app-build` skill | A test link |
 | `plan` | Read, search, ask, write and edit files. No commands, no delete, no `publish`. Its instructions limit writing to Markdown plans in `.conexus/plans` | `submit_plan` |
 
 Plan mode is a whitelist of tool names; the plan folder is an instruction, not a check. The list is `PLAN_MODE_AVAILABLE_TOOLS` in
@@ -106,17 +109,18 @@ Mastra to switch to build when the person approves the plan. No Conexus code swi
 
 ## Tools
 
-The agent's tools come from three places:
+The agent's tools come from four places:
 
 - **Mastra's tools, owned by the Builder** ([`tools/index.ts`](../../packages/agents/src/builder/tools/index.ts)):
   `ask_user`, `submit_plan`, `task_write`, `task_update`, `task_complete`, `task_check`,
   `web_search` and `web_fetch`. The controller's built-in copies of the first six are turned off
   with `disableBuiltinTools`, so the agent has one of each.
 - **The workspace** ([`workspace.ts`](../../packages/agents/src/builder/workspace.ts)): Mastra's
-  file and command tools on the Projeto's machine, and the skills folder, which brings `skill`,
-  `skill_read` and `skill_search`. The one Conexus skill,
-  [`testar-app`](../../packages/agents/src/builder/skills/testar-app/SKILL.md), tests the app in
-  the machine's own headless browser.
+  file and command tools on the Projeto's machine.
+- **The skills** ([`controller.ts`](../../packages/agents/src/builder/controller.ts), `skills`):
+  the three skills of [`@conexus/app-authoring`](../../docs/explanation/app-authoring.md),
+  `conexus-app-plan`, `conexus-app-screens` and `conexus-app-build`. Mastra reads them from the
+  server's disk, not from the machine, and adds `skill`, `skill_read` and `skill_search`.
 - **`publish`**, the one tool Conexus writes (next section).
 
 A host may add tools through `deps.tools`; a name that clashes with one of the Builder's throws.
@@ -153,7 +157,8 @@ const sandbox = new E2BSandbox({
   does not know them.
 - The template is `conexus-builder:<commit>`.
   [`builder-template.ts`](../../packages/agents/src/e2b/builder-template.ts) says what the
-  machine carries: Node 24, the `agent-browser` CLI and the skills in `/home/user/skills`.
+  machine carries: Node 24, the `agent-browser` CLI and, in `/home/user/app`, the Conexus starter
+  with its packages installed.
   [`build-template.ts`](../../packages/agents/src/e2b/build-template.ts) builds it and tags it
   with the commit.
 
@@ -223,6 +228,10 @@ A new mode goes in `modes/` and `createBuilderModes`. A new tool goes in `tools/
 `builderTools`; a tool the plan mode may use also enters `PLAN_MODE_AVAILABLE_TOOLS`. A new
 machine dependency changes [`builder-template.ts`](../../packages/agents/src/e2b/builder-template.ts)
 and needs a new template, built by [`build-template.ts`](../../packages/agents/src/e2b/build-template.ts).
+
+A skill or the starter changes in `packages/app-authoring/`
+([app authoring](../../docs/explanation/app-authoring.md)), and a starter change needs a new
+template too ([the Builder's template](../../docs/how-to/builder-template.md)).
 
 ## Decisions and rules
 
