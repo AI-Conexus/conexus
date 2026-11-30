@@ -70,14 +70,16 @@ No agent write tool exists today: the old harness took it with it (PR 1523). The
 with these rules (founder, 2026-11-30):
 
 - Approval is Mastra's native `requireApproval` in the tool's `createTool` definition.
-- It is `true` by default. Whoever builds the app or the agent may set it `false`, and the tool
-  then runs at once.
+- A write tool is born with `requireApproval: true`. Mastra's own default is `false`; `true` is our
+  choice. Whoever builds the app or the agent may set it `false`, and the tool then runs at once.
 - No platform policy sits over that choice: no rule by group, no approval screen of Conexus's own.
 - Its tests show both: by default the call waits for approval; with `false` it runs.
 
-At `@mastra/core` 1.86.0 a call asks when the run's option or the tool's `requireApproval` says so,
-so the tool's flag still holds under a controller with `yolo: true`. Read the installed
-`reference-tools-create-tool.md` again before building it.
+This rule does not hold in an `AgentController` with `yolo: true`: at `@mastra/core` 1.86.0 the
+controller approves the paused call by itself (run on 2026-11-30). An agent that writes runs as a
+plain `Agent`, or under `yolo: false` with the session's rule per tool
+(`session.permissions.setForTool`). Read the installed `reference-tools-create-tool.md` again before
+building it.
 
 ## What the Hub never holds
 
