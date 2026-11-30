@@ -280,6 +280,14 @@ module.exports = {
       to: { path: '^packages/connectors/', pathNot: '^packages/connectors/src/calls\\.ts$' },
     },
     {
+      name: 'web-calls-the-client-only-from-hub',
+      comment:
+        'W9: the web calls the Hub only through platform/hub.ts, which alone imports @conexus/client.',
+      severity: 'error',
+      from: { path: '^apps/web/', pathNot: `${WEB}/platform/hub\\.ts$` },
+      to: { path: '^packages/client/' },
+    },
+    {
       name: 'web-tree-shape',
       comment:
         'W1: apps/web/src holds main.tsx, the generated routeTree.gen.ts and the folders routes, hub, harness, ui, platform, brand.',

@@ -1,1 +1,3 @@
 # Conexus knowledge
+
+- [@conexus/client](../packages/client/README.md)

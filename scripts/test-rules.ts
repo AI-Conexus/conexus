@@ -154,6 +154,15 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
         "import type { x } from '@conexus/connectors'\nexport type y = typeof x\n",
     },
   ],
+  'web-calls-the-client-only-from-hub': [
+    'apps/web/src/hub/a/calls.ts',
+    '@conexus/client',
+    {
+      'packages/client/package.json':
+        '{"name":"@conexus/client","type":"module","exports":{".":"./src/index.ts"}}',
+      'packages/client/src/index.ts': PUBLIC,
+    },
+  ],
   'web-tree-shape': [
     'apps/web/src/components/button.ts',
     '../platform/hub.ts',
