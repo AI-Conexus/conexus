@@ -1,7 +1,7 @@
 import { Client } from '@conexus/hub-api'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { HttpResponse, http } from 'msw'
+import { delay, HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import { Conexus, createConexus } from '../../main.tsx'
 import {
@@ -177,4 +177,29 @@ test('503 exclusão em andamento: a página do cliente e a lista da Central leem
   expect(await screen.findByText('Exclusão em andamento.')).toBeTruthy()
   await conexus.router.navigate({ to: '/operations/clients' })
   expect(await screen.findByText('Exclusão em andamento')).toBeTruthy()
+})
+
+test("apagado: a lista da Central não mostra o cliente ao lado de 'Cliente apagado.' (web W12)", async () => {
+  const clients = [CLIENT]
+  let deleted = false
+  server.use(
+    http.delete('*/api/clients/:companyId', () => {
+      deleted = true
+      clients.pop()
+      return new HttpResponse(null, { status: 204 })
+    }),
+    // Only the read after the delete is held, so the list on screen is not the fresh one yet.
+    http.get('*/api/clients', async () => {
+      if (deleted) await delay(300)
+      return undefined
+    }),
+    ...centralHub(clients),
+  )
+  const conexus = createConexus(createMemoryHistory({ initialEntries: ['/operations/clients'] }))
+  render(<Conexus conexus={conexus} />)
+  fireEvent.click(await screen.findByRole('link', { name: /Empresa Teste/ }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Apagar cliente' }))
+  confirm()
+  await screen.findByText('Cliente apagado.')
+  expect(screen.queryByRole('link', { name: /Empresa Teste/ })).toBeNull()
 })
