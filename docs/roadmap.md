@@ -41,13 +41,13 @@ Ideia nova entra pelo único estudo aberto de uma
 trilha, nunca por fora do roteiro.
 
 As trilhas andam juntas, cada uma na ordem dos seus marcos, com a página em
-[steps/trilhas/](steps/trilhas/). A [spec dos dados](steps/trilhas/dados-spec/README.md).
+[steps/trilhas/](steps/trilhas/).
 
 **Trilha Dados.**
 
 | Marco | O que a pessoa vê | Pronto quando |
 | --- | --- | --- |
-| `D1`. O primeiro sistema de catálogo | Liga o HubSpot ou o Gmail pela tela do Conexus, sem colar chave | Como a [trilha Dados](steps/trilhas/dados.md) descreve |
+| `D1`. O primeiro sistema de catálogo | Liga o HubSpot ou o Gmail pela tela do Conexus, sem colar chave | Numa empresa de teste, a conexão nasce pelo login do nosso kit. O Construtor lê. Sankhya e Mercado Livre seguem funcionando |
 | `D2`. O dado copiado, visível a todo agente | Pergunta ao Assistente sobre um dado copiado e ele responde dizendo de quando é | Um registro mudado no sistema aparece no lago da empresa na rodada seguinte. Assistente, Builder e um agente salvo respondem pela mesma ferramenta de catálogo, com a hora da última cópia |
 | `D3`. Onze sistemas reais com a mesma prova | Uma lista no Hub de sistemas que funcionam, com a data do teste | Onze sistemas passam no mesmo roteiro (ligar, ler, copiar, reconectar, desligar, e escrever com cartão onde houver) em conta real ou de teste |
 | `D4`. A Ontologia sobre o catálogo | Pergunta por um conceito da empresa e o agente lê pelo conceito | `concept_read` devolve linhas do lago ou de uma leitura ao vivo, conforme o conceito diz. O Builder não tem mais a frase "cópia primeiro" no prompt |
@@ -55,8 +55,7 @@ As trilhas andam juntas, cada uma na ordem dos seus marcos, com a página em
 | `D6`. A medição por empresa | Uma página com o uso de cada empresa | Tarefas de cópia, consultas ao lago, chamadas de conector e tokens por empresa, sem preço no repositório |
 
 `D2` passa pelo lago em sete etapas, por capacidade de todo conector (2026-11-21: "G1 b"), mais a 3a, dos
-arquivos, e o XML lido em linhas; depois vêm os conectores por classe e a porta
-de fora. A 1, a 2 e a `T1` fecharam. As etapas, a ordem delas, os onze de `D3` e o
+arquivos; depois vem a porta de fora. A 1, a 2 e a `T1` fecharam. As etapas, a ordem delas e o
 Brain estão na [trilha Dados](steps/trilhas/dados.md).
 
 **Trilha Agentes e Apps.**
