@@ -48,7 +48,8 @@ for (const width of [1280, 390]) {
     const dialog = page.getByRole('dialog', { name: 'Diagrama ampliado' })
     const copy = await dialog.locator('svg').first().boundingBox()
     assert.deepEqual({ width: Math.round(copy.width), height: Math.round(copy.height) }, size)
-    await page.keyboard.press('Escape')
+    if (width === 1280) await dialog.getByRole('button', { name: 'Fechar' }).click()
+    else await page.keyboard.press('Escape')
     await dialog.waitFor({ state: 'hidden' })
     assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Ampliar')
     // The dialog is hidden before its `close` event, which removes the copy, runs.
