@@ -1,10 +1,10 @@
 # Documentation map
 
-One line per document.
+One line each.
 
 ## Overview
 
-- [AGENTS.md](../AGENTS.md): read first.
+- [AGENTS.md](../AGENTS.md), [knowledge](../.agents/skills/conexus-knowledge/SKILL.md): read first.
 - [README.md](../README.md): repo; [VISION.md](../VISION.md): direction.
 - [DESIGN.md](../DESIGN.md): Pauta, values, pieces.
 - [roadmap.md](roadmap.md): steps.

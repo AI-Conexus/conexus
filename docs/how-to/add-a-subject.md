@@ -40,8 +40,8 @@ write those.
     in the wrong place, and `conexus-qa` walks the screens.
 11. **The boundary.** A mechanism written by hand, past what a library does, gets a section in
     [boundaries](../reference/boundaries.md), and `npm run boundaries` checks it.
-12. **The explanation.** A page in `docs/explanation/` for how the subject works, indexed in
-    `docs/index.md`, and a short entry in `docs/architecture.md`.
+12. **The knowledge page.** A page in `knowledge/<section>/` for how the subject works
+    ([delivery L21, L24](../guides/delivery.md)), and a short entry in `docs/architecture.md`.
 
 ## Check it
 

@@ -23,7 +23,7 @@ const LIST = 'scripts/codemod-web.json'
 const Moves = z.object({
   moves: z.array(z.object({ from: z.string(), to: z.string() })),
 })
-// The records keep the paths they were written with; a guide and a skill change only in a step's closing (delivery L20).
+// The records keep the paths they were written with; a guide and a skill change only as delivery L20 says.
 const KEPT = /^(docs\/(steps|approvals|decisions|guides)\/|\.agents\/)/
 const BINARY = /\.(png|jpe?g|svg|ico|woff2?|zip)$/
 const WEB_DOCS = new Set([
