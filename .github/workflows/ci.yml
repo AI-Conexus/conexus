@@ -345,6 +345,18 @@ jobs:
     if: ${{ !cancelled() && needs.scope.outputs.code != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18@sha256:74935e72241653ca55e0414067e6d8763aceb8a810eb51b452253ec3dcfc4336
+        env:
+          POSTGRES_PASSWORD: ci-superuser
+        ports:
+          - 5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -377,6 +389,10 @@ jobs:
         if: steps.project.outputs.present == 'true'
         working-directory: apps/extraction
         run: uv run mypy .
+      - if: steps.project.outputs.present == 'true'
+        uses: ./.github/actions/test-database # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
+        with:
+          port: ${{ job.services.postgres.ports['5432'] }}
       - name: Tests
         if: steps.project.outputs.present == 'true'
         working-directory: apps/extraction
