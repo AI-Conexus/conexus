@@ -5,7 +5,7 @@ through the kit, or other work that has a template. A step with a new mechanism 
 the [full card](card.md).
 
 Name the card file `docs/steps/pattern-<step>.md`: the name is how the `processo` checks read
-the track. The card stays under 2,000 words. Firstmate reads it; there is no separate card reader, and the
+the track. The card stays under 2,000 words. Firstmate reads it, and the
 founder approves its page from the chat summary. The study is only for a new login kind or a
 provider's quirk; otherwise the kit is the study.
 
