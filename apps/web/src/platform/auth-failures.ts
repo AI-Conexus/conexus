@@ -79,6 +79,23 @@ export const AUTH_FAILURES = {
     phrase: 'As conversas da pessoa ainda não foram liberadas.',
     action: 'Tente de novo em instantes.',
   },
+  YOU_HAVE_REACHED_THE_MAXIMUM_NUMBER_OF_TEAMS: {
+    phrase: `A empresa já tem ${CAPACITY.teams} grupos.`,
+    action: 'Apague um grupo que não usa mais.',
+  },
+  TEAM_NOT_FOUND: {
+    phrase: 'Esse grupo já não existe.',
+    action: 'Veja a lista.',
+  },
+  // The library keeps the group a person arrived through as their session's, and refuses its delete.
+  YOU_ARE_NOT_ALLOWED_TO_DELETE_THIS_TEAM: {
+    phrase: 'Nesta sessão você não pode apagar este grupo.',
+    action: 'Saia e entre de novo, ou peça a outra pessoa que administra.',
+  },
+  USER_IS_NOT_A_MEMBER_OF_THE_ORGANIZATION: {
+    phrase: 'Essa pessoa já não está na empresa.',
+    action: 'Veja a lista.',
+  },
   ROLE_LIST_REFUSED: {
     phrase: 'Cada pessoa tem um papel só.',
     action: 'Escolha um papel.',

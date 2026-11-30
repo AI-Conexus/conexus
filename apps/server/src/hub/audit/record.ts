@@ -1,0 +1,51 @@
+import { randomUUID } from 'node:crypto'
+import type { AdminEntry, CompanyId, PersonId } from '@conexus/hub-api'
+import type { CommandTx, Database } from '../../platform/database.ts'
+import type { FailureLog } from '../../platform/failure.ts'
+import { adminEntry } from './tables.ts'
+
+/** Who did the act, and how they entered. */
+export type Actor = Readonly<{ personId: PersonId; kind: 'MEMBER' | 'OPERATOR' | 'SELF' }>
+
+/** One entry, in the caller's transaction: the act and its line commit together. */
+export async function recordAdmin(
+  tx: CommandTx,
+  companyId: CompanyId,
+  actor: Actor,
+  entry: AdminEntry,
+): Promise<void> {
+  const { kind, ...fields } = entry
+  const { subjectPersonId, ...detail }: Record<string, unknown> & { subjectPersonId?: PersonId } =
+    fields
+  await tx.insert(adminEntry).values({
+    id: randomUUID(),
+    companyId,
+    actorId: actor.personId,
+    actorKind: actor.kind,
+    kind,
+    subjectPersonId: subjectPersonId ?? null,
+    detail,
+  })
+}
+
+/**
+ * The line of an act a library endpoint already committed, in a command of its own. A failure is a
+ * line in the log with the kind and the ids, never thrown: the act stands.
+ */
+export async function recordAfterLibrary(
+  deps: { database: Database; log: FailureLog },
+  companyId: CompanyId,
+  actor: Actor,
+  entry: AdminEntry,
+): Promise<void> {
+  try {
+    await deps.database.command({ kind: 'COMPANY', companyId, personId: actor.personId }, (tx) =>
+      recordAdmin(tx, companyId, actor, entry),
+    )
+  } catch {
+    // Only the ids leave: a detail may hold what a person wrote (S41).
+    const ids = Object.entries(entry).filter(([name]) => /Ids?$/.test(name))
+    const fields = { companyId, by: actor.personId, kind: entry.kind, ...Object.fromEntries(ids) }
+    deps.log.error(fields, 'ADMIN_ENTRY_NOT_RECORDED')
+  }
+}

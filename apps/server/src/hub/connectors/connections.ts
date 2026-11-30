@@ -17,6 +17,7 @@ import { Credential, open, seal } from '../../platform/seal.ts'
 import type { OAuthConnector } from './apps.ts'
 import { appKeysOf, isOAuth } from './apps.ts'
 import { connectorEntryOf } from './catalog-subjects.ts'
+import { recordConnection, recordRemoved } from './connection-records.ts'
 import type { OpenedConnection } from './executor.ts'
 import { bearerOf } from './executor.ts'
 import { notesOf } from './notes.ts'
@@ -135,6 +136,7 @@ export async function linkIn(deps: Deps, tx: CommandTx, input: Link, name: strin
       throw new Failure('CONNECTION_NAME_TAKEN', { cause: error })
     throw error
   }
+  await recordConnection(tx, { ...input, connectionId: id }, 'CONNECTION_LINKED', connector.id)
   return { connection: await viewIn(tx, input, id), created: true }
 }
 
@@ -310,7 +312,8 @@ export async function unlink(deps: Deps, input: Viewer & { connectionId: Connect
       const rows = await tx
         .delete(connection)
         .where(ofCompany(input, input.connectionId))
-        .returning({ id: connection.id })
+        .returning({ connector: connection.connectorId })
+      await recordRemoved(tx, input, rows)
       return { removed: rows.length > 0, revocation }
     },
   )

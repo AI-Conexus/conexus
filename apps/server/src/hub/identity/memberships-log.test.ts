@@ -30,9 +30,9 @@ async function company(t: TestContext) {
   return { hub, ana, bruno, carla, davi, companyId }
 }
 
-test('log: tirar e mudar papel deixam MEMBER_REMOVED e MEMBER_ROLE_CHANGED com ids e papel, nunca nome ou e-mail', async (t) => {
-  const c = await company(t)
-  const environment = { ...serveEnvironment(t, c.hub.test.runtimeUrl) }
+/** The Hub as its own process, whose log is read from its output, and a way to send to it. */
+async function served(t: TestContext, runtimeUrl: Parameters<typeof serveEnvironment>[1]) {
+  const environment = { ...serveEnvironment(t, runtimeUrl) }
   const { port, lines, stop } = await spawnHub(t, environment)
   async function send(method: string, path: string, cookie: string | undefined, body?: unknown) {
     const response = await fetch(`http://127.0.0.1:${port}${path}`, {
@@ -49,6 +49,12 @@ test('log: tirar e mudar papel deixam MEMBER_REMOVED e MEMBER_ROLE_CHANGED com i
     const entered = String(response.headers.get('set-cookie')).split(';')[0] ?? ''
     return { status: response.status, cookie: entered }
   }
+  return { send, lines, stop }
+}
+
+test('o Hub servido: tirar, mudar papel e sair deixam a linha no registro e nenhum nome ou e-mail no log', async (t) => {
+  const c = await company(t)
+  const { send, lines, stop } = await served(t, c.hub.test.runtimeUrl)
   // The spawned Hub signs its own cookies, so Ana enters through it.
   const ana = await send('POST', '/api/auth/sign-in/email', undefined, {
     email: ANA_OWNER.email,
@@ -75,19 +81,58 @@ test('log: tirar e mudar papel deixam MEMBER_REMOVED e MEMBER_ROLE_CHANGED com i
   })
   await stop()
   assert.deepEqual([changed.status, removed.status, leaving.status], [200, 200, 200])
+  // The acts themselves are lines of the company's administration record, not of the log.
   const events = lines.filter((line) => /^(MEMBER_|CONVERSATIONS_)/.test(String(line.msg)))
   assert.deepEqual(
-    events.map((line) => [line.msg, line.companyId, line.personId, line.by, line.role]),
+    events.map((line) => [line.msg, line.companyId, line.personId]),
     [
-      ['MEMBER_ROLE_CHANGED', c.companyId, c.davi.id, c.ana.id, 'admin'],
-      ['CONVERSATIONS_RELEASED', c.companyId, c.bruno.id, undefined, undefined],
-      ['MEMBER_REMOVED', c.companyId, c.bruno.id, c.ana.id, 'admin'],
-      ['CONVERSATIONS_RELEASED', c.companyId, c.carla.id, undefined, undefined],
-      ['MEMBER_LEFT', c.companyId, c.carla.id, c.carla.id, 'admin'],
+      ['CONVERSATIONS_RELEASED', c.companyId, c.bruno.id],
+      ['CONVERSATIONS_RELEASED', c.companyId, c.carla.id],
+    ],
+  )
+  const kept = await c.hub.test.asOwner(
+    `select kind, actor_id, actor_kind, subject_person_id, detail from audit.admin_entry
+      order by at`,
+  )
+  assert.deepEqual(
+    kept.map((row) => Object.values(Object(row))),
+    [
+      ['MEMBER_ROLE_CHANGED', c.ana.id, 'MEMBER', c.davi.id, { role: 'admin' }],
+      ['MEMBER_REMOVED', c.ana.id, 'MEMBER', c.bruno.id, {}],
+      ['MEMBER_LEFT', c.carla.id, 'SELF', c.carla.id, {}],
     ],
   )
   const output = JSON.stringify(lines)
   for (const kept of [BRUNO.email, DAVI.email, DAVI.name, BRUNO.name]) {
     assert.doesNotMatch(output, new RegExp(kept))
   }
+})
+
+test('banco recusa a linha: o log diz o tipo e os ids, e o ato fica', async (t) => {
+  const c = await company(t)
+  await c.hub.test.asOwner('revoke insert on audit.admin_entry from hub_company')
+  const { send, lines, stop } = await served(t, c.hub.test.runtimeUrl)
+  const ana = await send('POST', '/api/auth/sign-in/email', undefined, {
+    email: ANA_OWNER.email,
+    password: PASSWORD,
+  })
+  const organizationId = c.companyId
+  const memberId = await memberIdOf(c.hub, organizationId, c.davi.id)
+  const changed = await send('POST', '/api/auth/organization/update-member-role', ana.cookie, {
+    memberId,
+    role: 'developer',
+    organizationId,
+  })
+  await stop()
+  assert.equal(changed.status, 200)
+  assert.deepEqual(
+    await c.hub.test.asOwner('select role from auth.member where user_id = $1', [c.davi.id]),
+    [{ role: 'developer' }],
+  )
+  const [line, ...others] = lines.filter((one) => one.msg === 'ADMIN_ENTRY_NOT_RECORDED')
+  assert.deepEqual(
+    [others, line?.companyId, line?.by, line?.kind, line?.subjectPersonId],
+    [[], c.companyId, c.ana.id, 'MEMBER_ROLE_CHANGED', c.davi.id],
+  )
+  assert.doesNotMatch(JSON.stringify(lines), new RegExp(DAVI.email))
 })

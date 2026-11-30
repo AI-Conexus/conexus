@@ -19,6 +19,7 @@ import type { AppsDomain } from '../../platform/config.ts'
 import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { after, pageKey, pageOf } from '../../platform/pages.ts'
+import { recordAdmin } from '../audit/public.ts'
 import type { IdentityPorts, ProjectApps } from '../identity/public.ts'
 import {
   cancelAppInvitationsSentBy,
@@ -208,6 +209,13 @@ export function changeAccess(
         })
       const [person] = await rowsOf(deps, tx, { rows: changed, roles })
       if (person === undefined) throw new Failure('NOT_FOUND')
+      const { companyId, projectId, personId, role } = input
+      await recordAdmin(
+        tx,
+        companyId,
+        { personId: input.person.id, kind: 'MEMBER' },
+        { kind: 'APP_ACCESS_CHANGED', subjectPersonId: personId, projectId, access: role },
+      )
       return person
     },
     MANAGER_ORDER,
@@ -233,7 +241,16 @@ export async function revokeAccess(
     async (tx) => {
       if (projectId !== undefined) await liveProject(tx, { companyId, projectId })
       if (email !== undefined) await cancelOpenAppInvitations(tx, { companyId, email, projectId })
-      return takeAccess(tx, { companyId, personId, projectId })
+      const projectIds = await takeAccess(tx, { companyId, personId, projectId })
+      for (const taken of projectIds) {
+        await recordAdmin(
+          tx,
+          companyId,
+          { personId: input.person.id, kind: 'MEMBER' },
+          { kind: 'APP_ACCESS_REVOKED', subjectPersonId: personId, projectId: taken },
+        )
+      }
+      return projectIds
     },
     MANAGER_ORDER,
   )

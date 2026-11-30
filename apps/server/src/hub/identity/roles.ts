@@ -68,6 +68,7 @@ export const ac = createAccessControl({
   request: ['create', 'decide'],
   companyMemory: ['manage'],
   dataRead: ['read'],
+  audit: ['read'],
   network: ['manage', 'open', 'openAll'],
   treatment: ['propose', 'approve'],
 })
@@ -82,6 +83,7 @@ export const ROLES = {
     agent: [...BUILD.agent, ...UNATTENDED],
     network: [...BUILD.network, 'manage', 'openAll'],
     company: ['nickname'],
+    audit: ['read'],
   }),
   admin: ac.newRole({
     ...adminAc.statements,

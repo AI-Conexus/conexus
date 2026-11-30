@@ -101,6 +101,8 @@ test('o que a pessoa pode: a empresa diz, para cada um dos quatro papéis, o que
         proposeTreatment: mayGovern,
         approveTreatment: mayGovern,
         readDataReads: mayGovern,
+        readAdminEntries: role === 'owner',
+        manageTeams: mayGovern,
         viewAppData: mayBuild,
         publishUnattendedWrite: mayGovern,
       },

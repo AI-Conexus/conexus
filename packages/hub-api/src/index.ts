@@ -279,6 +279,7 @@ export {
   SourceFile,
 } from './source.ts'
 export { getStatus, HubStatus, Start, Version } from './status.ts'
+export * from './teams.ts'
 export * from './tools.ts'
 export * from './treatment.ts'
 export { ProblemPosition } from './treatment-failures.ts'

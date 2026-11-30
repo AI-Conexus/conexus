@@ -8,6 +8,7 @@ import type { FailureLog } from '../../platform/failure.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { CloseRequests, LakeTablesOf, PublishInput, Ungranted } from '../apps/public.ts'
 import { keptVersionOf, lockApp, publishIn } from '../apps/public.ts'
+import { recordAdmin } from '../audit/public.ts'
 import type { IdentityPorts } from '../identity/public.ts'
 import { liveProjectOf } from '../projects/public.ts'
 import { request } from './tables.ts'
@@ -182,6 +183,18 @@ async function decide(deps: RequestDeps, input: OfRequest & { decision: Decision
         .update(request)
         .set({ state, decidedBy: person.id, reason })
         .where(eq(request.id, requestId))
+      await recordAdmin(
+        tx,
+        companyId,
+        { personId: person.id, kind: 'MEMBER' },
+        {
+          kind: 'PUBLISH_REQUEST_DECIDED',
+          subjectPersonId: asker,
+          projectId,
+          number,
+          decision: state,
+        },
+      )
       if (state === 'APPROVED')
         await publishIn(tx, publishDeps(deps), { companyId, projectId, number, by: person.id })
       await deps.noticeRequests(tx, [

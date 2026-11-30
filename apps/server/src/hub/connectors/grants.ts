@@ -11,6 +11,7 @@ import { and, asc, eq, sql } from 'drizzle-orm'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import { violatedConstraint, violatedReference } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
+import { recordAdmin } from '../audit/public.ts'
 import { memberNameColumn } from '../identity/public.ts'
 import { liveProjectOf } from '../projects/public.ts'
 import type { Deps, Viewer } from './rows.ts'
@@ -104,6 +105,20 @@ export function list(deps: Deps, input: Viewer & OfProject): Promise<ProjectConn
   })
 }
 
+async function recordGrant(
+  tx: CommandTx,
+  input: OfGrant,
+  kind: 'PROJECT_CONNECTION_GRANTED' | 'PROJECT_CONNECTION_REVOKED',
+): Promise<void> {
+  const { companyId, projectId, connectionId } = input
+  await recordAdmin(
+    tx,
+    companyId,
+    { personId: input.person.id, kind: 'MEMBER' },
+    { kind, projectId, connectionId },
+  )
+}
+
 /** The grant's row, or none when the pair already has one; a second Projeto key, a connection or Projeto gone meanwhile are the database's refusals (23505, 23503). */
 async function inserted(
   tx: CommandTx,
@@ -175,7 +190,10 @@ export function grant(deps: Deps, input: OfGrant): Promise<Grant> {
     const connector = connectorOf(found.connector)
     if (connector === undefined) throw new Failure('CONNECTOR_UNKNOWN')
     if (!found.usable) throw new Failure('CONNECTION_NOT_WORKING')
-    return (await inserted(tx, input, connector)) ?? (await existingGrant(tx, input))
+    const made = await inserted(tx, input, connector)
+    if (made === undefined) return existingGrant(tx, input)
+    await recordGrant(tx, input, 'PROJECT_CONNECTION_GRANTED')
+    return made
   })
 }
 
@@ -188,8 +206,8 @@ export function mayGrant(deps: Deps, viewer: Viewer): Promise<boolean> {
 
 /** Takes the grant; taking one already gone answers the same. A call already admitted finishes, the next is NOT_GRANTED. */
 export async function revoke(deps: Deps, input: OfGrant): Promise<boolean> {
-  const taken = await deps.identity.commandAs(whoOf(input), 'manageConnections', async (tx) => {
-    return tx
+  return deps.identity.commandAs(whoOf(input), 'manageConnections', async (tx) => {
+    const taken = await tx
       .delete(projectConnection)
       .where(
         and(
@@ -199,8 +217,9 @@ export async function revoke(deps: Deps, input: OfGrant): Promise<boolean> {
         ),
       )
       .returning({ id: projectConnection.connectionId })
+    if (taken.length > 0) await recordGrant(tx, input, 'PROJECT_CONNECTION_REVOKED')
+    return taken.length > 0
   })
-  return taken.length > 0
 }
 
 /**

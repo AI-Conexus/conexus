@@ -6,18 +6,24 @@ import { ScrollTextIcon } from 'lucide-react'
 import { z } from 'zod'
 import { connectionsQuery } from '../../../../../hub/connectors/public.ts'
 import {
+  ADMIN_TEXT,
+  AdminEntries,
+  adminEntriesQuery,
   DATA_READS_TEXT,
   DataReads,
   DataReadsPending,
   dataReadsQuery,
 } from '../../../../../hub/data/public.ts'
-import { companyQuery, everyMemberQuery } from '../../../../../hub/identity/public.ts'
+import { companyQuery, everyMemberQuery, teamsQuery } from '../../../../../hub/identity/public.ts'
+import { projectsQuery } from '../../../../../hub/projects/public.ts'
 import { readOrNotFound } from '../../../../../platform/hub.ts'
 import { ReadFailure } from '../../../../../ui/states.tsx'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../../../ui/tabs.tsx'
 
 const filters = listDataReads.input.query.shape
 
 const Search = z.object({
+  tab: z.literal('admin').optional().catch(undefined),
   person: filters.person.catch(undefined),
   agent: filters.agent.catch(undefined),
   table: filters.table.catch(undefined),
@@ -46,7 +52,19 @@ export const Route = createFileRoute('/_app/companies/$companyId_/settings/data-
     const { companyId } = params
     const { may } = await readOrNotFound(queryClient.query(companyQuery(companyId)))
     if (!may.readDataReads) throw notFound()
-    const { page, ...shown } = deps
+    const { page, tab, ...shown } = deps
+    if (tab === 'admin') {
+      if (!may.readAdminEntries) throw notFound()
+      await readOrNotFound(
+        Promise.all([
+          queryClient.query(adminEntriesQuery(companyId, page)),
+          queryClient.query(projectsQuery(companyId, undefined)),
+          queryClient.query(connectionsQuery(companyId)),
+          queryClient.query(teamsQuery(companyId)),
+        ]),
+      )
+      return
+    }
     await readOrNotFound(
       Promise.all([
         queryClient.query(dataReadsQuery(companyId, shown, page)),
@@ -57,21 +75,66 @@ export const Route = createFileRoute('/_app/companies/$companyId_/settings/data-
   },
   pendingComponent: DataReadsPending,
   errorComponent: DataReadsFailure,
-  component: DataReadsPage,
+  component: RegistroPage,
 })
 
 /** The Registro could not be read: its own sentence and a way to read again. */
 function DataReadsFailure({ reset }: { reset: () => void }) {
   const router = useRouter()
+  const { tab } = route.useSearch()
   return (
     <ReadFailure
-      text={DATA_READS_TEXT.failed}
+      text={tab === 'admin' ? ADMIN_TEXT.failed : DATA_READS_TEXT.failed}
       onRetry={() => void router.invalidate().then(reset)}
     />
   )
 }
 
 const route = getRouteApi('/_app/companies/$companyId_/settings/data-reads')
+
+/** The owner has two tabs, each in the address; whoever else reads the Registro sees only the reads. */
+function RegistroPage() {
+  const { companyId } = route.useParams()
+  const { tab } = route.useSearch()
+  const navigate = route.useNavigate()
+  const { may } = useSuspenseQuery(companyQuery(companyId)).data
+  if (!may.readAdminEntries) return <DataReadsPage />
+  return (
+    <Tabs
+      value={tab ?? 'reads'}
+      onValueChange={(value) =>
+        void navigate({ search: { tab: value === 'admin' ? 'admin' : undefined } })
+      }
+    >
+      <TabsList>
+        <TabsTrigger value="reads">Leituras</TabsTrigger>
+        <TabsTrigger value="admin">Administração</TabsTrigger>
+      </TabsList>
+      <TabsContent value="reads">{tab === undefined && <DataReadsPage />}</TabsContent>
+      <TabsContent value="admin">{tab === 'admin' && <AdminPage />}</TabsContent>
+    </Tabs>
+  )
+}
+
+function AdminPage() {
+  const { companyId } = route.useParams()
+  const { page } = route.useSearch()
+  const { projects } = useSuspenseQuery(projectsQuery(companyId, undefined)).data
+  const { connections, connectors } = useSuspenseQuery(connectionsQuery(companyId)).data
+  const { teams } = useSuspenseQuery(teamsQuery(companyId)).data
+  return (
+    <AdminEntries
+      companyId={companyId}
+      page={page}
+      names={{
+        project: (id) => projects.find((project) => project.id === id)?.name,
+        connection: (id) => connections.find((connection) => connection.id === id)?.name,
+        connector: (id) => connectors.find((connector) => connector.id === id)?.name,
+        team: (id) => teams.find((team) => team.id === id)?.name,
+      }}
+    />
+  )
+}
 
 /** The people's and the connections' names come from their owners here, so the Registro imports none of them. */
 function DataReadsPage() {

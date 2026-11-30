@@ -11,6 +11,7 @@ import {
   listCompanies,
   listInvitations,
   listMembers,
+  listTeams,
   removeMember,
   renewInvitation,
   setCompanyNickname,
@@ -34,6 +35,7 @@ import { writeMemberProfile } from './member-profile.ts'
 import { changeMemberRoleCommand, readMembers, removeMemberCommand } from './memberships.ts'
 import { chooseNickname } from './nickname.ts'
 import type { ProjectApps } from './project-apps.ts'
+import { listGroups } from './teams.ts'
 
 type Deps = {
   auth: Auth
@@ -58,6 +60,10 @@ function registerReads(app: FastifyInstance, deps: Deps): void {
 
   serve(app, listMembers, async ({ person, params, query }) =>
     answer(await readMembers(database, { personId: person.id, ...params }, query.page)),
+  )
+
+  serve(app, listTeams, async ({ person, params }) =>
+    answer({ teams: await listGroups(database, { personId: person.id, ...params }) }),
   )
 
   // The Central's: a member lists the company's invitations through the library (U4).

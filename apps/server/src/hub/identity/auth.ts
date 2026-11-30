@@ -25,6 +25,7 @@ import {
   INVITATION_PASSWORD_PATH,
   invitationPlugin,
 } from './invitation-plugin.ts'
+import { libraryRecord } from './library-record.ts'
 import type { PersonConversationRelease } from './member-hooks.ts'
 import { memberHooks } from './member-hooks.ts'
 import { PASSWORD_LINK_SECONDS, recoveryMail, SET_PASSWORD_PAGE } from './messages.ts'
@@ -39,6 +40,8 @@ import {
   member,
   rateLimit,
   session,
+  team,
+  teamMember,
   user,
   verification,
 } from './tables.ts'
@@ -108,7 +111,10 @@ function sendResetPasswordBy(
 function adapterFor(db: Parameters<typeof drizzleAdapter>[0]) {
   return drizzleAdapter(db, {
     provider: 'pg',
-    schema: { user, session, account, verification, rateLimit, company, member, invitation },
+    schema: {
+      ...{ user, session, account, verification, rateLimit },
+      ...{ company, member, invitation, team, teamMember },
+    },
     // The library spends a reset link before it writes the password; one transaction keeps both (D22).
     transaction: true,
   })
@@ -228,6 +234,7 @@ export function createAuth(deps: {
   }
   const members = memberHooks({ ...deps, log })
   const invitations = invitationHooks({ ...deps, log })
+  const record = libraryRecord(deps)
   const auth = betterAuth({
     appName: 'Conexus',
     basePath: BASE_PATH,
@@ -251,7 +258,7 @@ export function createAuth(deps: {
     databaseHooks: { session: { update: { before: capAtTotalLifetime } } },
     hooks: {
       before: beforeHook({ database: deps.database, asking, members }),
-      after: afterHook(log, members),
+      after: afterHook(log, { members, record }),
     },
     disabledPaths: CLOSED_PATHS,
     verification: { storeIdentifier: 'hashed' },
@@ -269,6 +276,7 @@ export function createAuth(deps: {
         organizationHooks: {
           ...invitations.organizationHooks,
           ...members.organizationHooks,
+          ...record.organizationHooks,
           ...oneRoleHooks,
         },
       }),

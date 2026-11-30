@@ -12,6 +12,8 @@ export function mayOf(role: string) {
     proposeTreatment: governs,
     approveTreatment: governs,
     readDataReads: governs,
+    readAdminEntries: role === 'owner',
+    manageTeams: governs,
     viewAppData: builds,
     publishUnattendedWrite: governs,
   }

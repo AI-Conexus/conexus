@@ -1,4 +1,4 @@
-import { listDataReads } from '@conexus/hub-api'
+import { listDataReads, listTeams } from '@conexus/hub-api'
 import type { Replies } from './layout-harness.ts'
 import { ok } from './layout-harness.ts'
 import { connectionsPage } from './sweep-connections.ts'
@@ -10,8 +10,21 @@ function dataReadsPage(id: string, mayManage: boolean): Replies {
   return mayManage ? { [`GET /api/companies/${id}/data-reads`]: empty } : {}
 }
 
+/** The company's groups, which every member reads: one with a long name and one with nobody. */
+function teamsPage(id: string): Replies {
+  const teams = [
+    {
+      id: 'g'.repeat(32),
+      name: 'Atendimento das lojas do interior e do litoral',
+      members: [{ personId: 'person-davi', name: 'Davi Costa' }],
+    },
+    { id: 'h'.repeat(32), name: 'Vendas', members: [] },
+  ]
+  return { [`GET /api/companies/${id}/teams`]: ok(listTeams, { teams }) }
+}
+
 /**
- * What the company's settings read: the connections and the Registro they preload on focus,
+ * What the company's settings read: the connections, the groups and the Registro they preload on focus,
  * each from its own page's replies.
  */
 export function settingsLists(id: string, mayManage: boolean): Replies {
@@ -19,5 +32,6 @@ export function settingsLists(id: string, mayManage: boolean): Replies {
     ...connectionsPage(id, mayManage),
     ...dataReadsPage(id, mayManage),
     ...networkPage(id),
+    ...teamsPage(id),
   }
 }
