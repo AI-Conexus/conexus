@@ -4,10 +4,14 @@ import { dirname, join, resolve } from 'node:path'
 import { parse } from 'yaml'
 
 type Step = { id?: string; run?: string }
-const workflow: { jobs: { scope: { steps: Step[] } } } = parse(
+const workflow: { jobs: Record<string, { steps: Step[] }> } = parse(
   readFileSync(resolve(import.meta.dirname, '../.github/workflows/ci.yml'), 'utf8'),
 )
-const SCRIPT = workflow.jobs.scope.steps.find((step) => step.id === 'scope')?.run ?? ''
+
+/** The step with the id `scope` of one job of ci.yml, as the workflow writes it. */
+function script(job: string): string {
+  return workflow.jobs[job]?.steps.find((step) => step.id === 'scope')?.run ?? ''
+}
 
 export function git(dir: string, ...args: string[]): string {
   return execFileSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@t', ...args], {
@@ -25,10 +29,16 @@ export function commit(dir: string, files: Record<string, string>): string {
   return git(dir, 'rev-parse', 'HEAD')
 }
 
-export function scope(dir: string, event: string, before: string, sha: string): string {
+export function scope(
+  dir: string,
+  event: string,
+  before: string,
+  sha: string,
+  job = 'scope',
+): string {
   const output = `${dir}.output`
   writeFileSync(output, '')
-  execFileSync('bash', ['--noprofile', '--norc', '-e', '-c', SCRIPT], {
+  execFileSync('bash', ['--noprofile', '--norc', '-e', '-c', script(job)], {
     cwd: dir,
     encoding: 'utf8',
     stdio: 'pipe',

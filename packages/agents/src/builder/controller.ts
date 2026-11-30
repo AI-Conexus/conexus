@@ -1,3 +1,4 @@
+import { skillsDir } from '@conexus/app-authoring'
 import type { Agent } from '@mastra/core/agent'
 import { AgentController } from '@mastra/core/agent-controller'
 import { createCodingAgent } from '@mastra/core/coding-agent'
@@ -49,6 +50,8 @@ export function createBuilder(deps: BuilderDeps): {
     tools: builderTools(deps.tools, deps.sendTestApp, deps.testAppLabelOf),
     memory,
     workspace,
+    // Read from the server's disk, so every app gets the same skills and no machine carries them.
+    skills: [skillsDir],
     defaultOptions: {
       maxSteps: MAX_STEPS,
       providerOptions: {

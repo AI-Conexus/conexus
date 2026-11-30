@@ -4,9 +4,7 @@
   "license": "UNLICENSED",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts",
-    "./skills": "./src/skills.ts",
-    "./starter": "./src/starter.ts"
+    ".": "./src/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
@@ -16,13 +14,5 @@
     "@conexus/app-contract": "*",
     "@conexus/connectors": "*",
     "zod": "4.6.5"
-  },
-  "devDependencies": {
-    "@hookform/resolvers": "5.9.2",
-    "@mastra/core": "1.86.0",
-    "@tanstack/react-table": "9.3.1",
-    "date-fns": "4.4.0",
-    "react-day-picker": "10.0.2",
-    "recharts": "3.10.1"
   }
 }

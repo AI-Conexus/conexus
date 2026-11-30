@@ -1,0 +1,17 @@
+{
+  "name": "@conexus/client",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node ../../scripts/test-run.ts --test-reporter=../../scripts/test-reporter.ts \"src/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@conexus/hub-api": "*",
+    "zod": "4.6.5"
+  }
+}

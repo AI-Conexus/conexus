@@ -127,9 +127,11 @@ apps/
 infra/aws/             the CDK platform
 packages/
   hub-api/             the shape of the Hub's routes
+  client/              the Hub's typed client
   app-contract/        the generated app's contract, versioned
   agents/              agents
-  app/                 what the Builder writes an app with
+  app/                 the app SDK
+  app-authoring/       app authoring
   connectors/          the connector kit
 docs/  scripts/  infra/  tests/e2e/  .agents/skills/  .github/
 ```
@@ -143,7 +145,7 @@ and tests, and a `public.ts` with what others may use. The import law is
 `hub/treatment` treats the copies; `hub/runs` starts and sweeps both rounds;
 `harness/copy-clock` says when ([the Sync](explanation/sync.md)).
 `hub/ontology` has only tables and a contract. Audit: `hub/audit`. `hub/notifications` sends bell and e-mails,
-`hub/operations` keeps the Central's clients, `hub/status` each start's version. `mastra/` builds the `Mastra` and prunes its traces daily. Packages: [app](explanation/app-package.md),
+`hub/operations` keeps the Central's clients, `hub/status` each start's version. `mastra/` builds the `Mastra` and prunes its traces daily. Packages: [app](explanation/app-package.md), [authoring](explanation/app-authoring.md),
 [connectors](../.agents/skills/conexus-connector/SKILL.md).
 
 ## 7. Deployment

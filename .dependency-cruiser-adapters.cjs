@@ -29,6 +29,14 @@ module.exports = [
     to: { path: '(^|node_modules/)(e2b|@mastra/e2b)(/|$)' },
   },
   {
+    name: 'web-calls-the-client-only-from-hub',
+    comment:
+      'W9: the web calls the Hub only through platform/hub.ts, so it alone imports the client.',
+    severity: 'error',
+    from: { path: '^apps/web/', pathNot: '^apps/web/src/platform/hub\\.ts$' },
+    to: { path: '^packages/client/' },
+  },
+  {
     name: 'aws-sdk-only-in-the-aws-adapter',
     comment:
       'C56, card o-lago-da-empresa-nasce-e-some: only platform/aws.ts imports the SDK of the lakes and its HTTP handler.',

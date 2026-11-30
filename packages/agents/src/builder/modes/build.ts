@@ -8,10 +8,7 @@ export function createBuildMode(): AgentControllerMode {
     id: BUILD_MODE_ID,
     name: 'Build',
     description: 'Writes the app in the sandbox, runs it and proves it works.',
-    instructions: `You are in BUILD mode. You can read, write and run commands in the sandbox.
-
-- Build the app in ${APP_DIR}. If an approved plan exists, follow it step by step.
-- Work in small steps and run each one before moving on.`,
+    instructions: `You are in BUILD mode. You can read, write and run commands in the sandbox.`,
     metadata: { default: true },
   }
 }

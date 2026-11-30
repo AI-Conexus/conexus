@@ -24,3 +24,41 @@ test('o scope lê o intervalo do push e só chama de documento o que a lista nom
     rmSync(`${dir}.output`, { force: true })
   }
 })
+
+test('o job site roda o build só quando muda o que o site lê', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'conexus-scope-site-'))
+  try {
+    git(dir, 'init', '-q')
+    let tip = commit(dir, { 'scripts/s.ts': 's' })
+    function after(path: string, before = tip): string {
+      tip = commit(dir, { [path]: path })
+      return `${path} ${scope(dir, 'push', before, tip, 'site')}`
+    }
+    for (const path of [
+      'site/sidebars.mjs',
+      'knowledge/data/connectors.md',
+      'packages/connectors/README.md',
+      'VISION.md',
+      'docs/architecture.md',
+      'docs/explanation/conceito.md',
+      'docs/explanation/mapa.md',
+      'docs/explanation/jornadas.md',
+      '.github/workflows/ci.yml',
+    ])
+      assert.equal(after(path), `${path} run=true`)
+    for (const path of [
+      'docs/guides/delivery.md',
+      'docs/explanation/sync.md',
+      'apps/web/src/main.tsx',
+      'packages/connectors/src/index.ts',
+      'packages/connectors/docs/README.md',
+      'README.md',
+      'apps/server/site/page.md',
+    ])
+      assert.equal(after(path), `${path} run=false`)
+    assert.equal(after('apps/web/a.ts', '0'.repeat(40)), 'apps/web/a.ts run=true')
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+    rmSync(`${dir}.output`, { force: true })
+  }
+})

@@ -14,8 +14,8 @@
       "!apps/web/src/harness/model-accounts/marks",
       "!packages/connectors/src/*/logo.svg",
       "!packages/connectors/src/*/recordings",
-      "!packages/app/starter",
-      "!packages/app/skills",
+      "!packages/app-authoring/starter",
+      "!packages/app-authoring/skills",
       "!infra/aws/lake.template.json"
     ]
   },
@@ -150,7 +150,13 @@
       }
     },
     {
-      "includes": ["scripts/test-reporter.ts", "**/*.config.ts", "tests/apps/*/src/index.ts"],
+      "includes": [
+        "scripts/test-reporter.ts",
+        "**/*.config.ts",
+        "site/docusaurus.config.mjs",
+        "site/sidebars.mjs",
+        "tests/apps/*/src/index.ts"
+      ],
       "linter": {
         "rules": {
           "style": {
@@ -161,8 +167,8 @@
     },
     {
       "includes": [
-        "apps/web/src/platform/hub.ts",
         "packages/app/src/client.ts",
+        "packages/client/**",
         "scripts/**",
         "apps/server/**",
         "apps/extraction/**",
