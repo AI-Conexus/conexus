@@ -4,7 +4,9 @@
 -- and test_superuser, and leaves out the two roles of the test harness. Comment lines and blank lines
 -- are ignored in the comparison.
 ALTER DATABASE hub_database OWNER TO test_owner;
+ALTER SCHEMA access OWNER TO test_owner;
 ALTER SCHEMA apps OWNER TO test_owner;
+ALTER SCHEMA audit OWNER TO test_owner;
 ALTER SCHEMA auth OWNER TO test_owner;
 ALTER SCHEMA builder OWNER TO test_owner;
 ALTER SCHEMA connectors OWNER TO test_owner;
@@ -43,6 +45,7 @@ ALTER FUNCTION projects.apps_of_person(person text) OWNER TO hub_app_people;
 -- owned by a role that cannot log in and reads three columns of the Projects; only hub_runtime
 -- executes it.
 ALTER FUNCTION projects.project_of_host(label text) OWNER TO hub_hosts;
+ALTER TABLE access.data_grant OWNER TO test_owner;
 ALTER TABLE apps.app OWNER TO test_owner;
 ALTER TABLE apps.app_session OWNER TO test_owner;
 ALTER TABLE apps.app_version OWNER TO test_owner;
@@ -50,12 +53,15 @@ ALTER TABLE apps.blob OWNER TO test_owner;
 ALTER TABLE apps.check_session OWNER TO test_owner;
 ALTER TABLE apps.handoff OWNER TO test_owner;
 ALTER TABLE apps.version_file OWNER TO test_owner;
+ALTER TABLE audit.admin_entry OWNER TO test_owner;
 ALTER TABLE auth.account OWNER TO test_owner;
 ALTER TABLE auth.company OWNER TO test_owner;
 ALTER TABLE auth.invitation OWNER TO test_owner;
 ALTER TABLE auth.member OWNER TO test_owner;
 ALTER TABLE auth.rate_limit OWNER TO test_owner;
 ALTER TABLE auth.session OWNER TO test_owner;
+ALTER TABLE auth.team OWNER TO test_owner;
+ALTER TABLE auth.team_member OWNER TO test_owner;
 ALTER TABLE auth."user" OWNER TO test_owner;
 ALTER TABLE auth.verification OWNER TO test_owner;
 ALTER TABLE builder.company_account_kind OWNER TO test_owner;

@@ -238,7 +238,7 @@ test('o login do Hub tem os verbos da lista de e-mails de aviso', async (t) => {
 })
 
 // The tables that hold no company data, or are reached only through a proof, so they have no policy
-// (`drizzle.__drizzle_migrations` is migrate's own bookkeeping). The nine library tables of `auth` are
+// (`drizzle.__drizzle_migrations` is migrate's own bookkeeping). The library tables of `auth` are
 // the library's: its handler checks membership and permission in every endpoint, and the Hub's login
 // reaches them (card auth-do-zero, U2; decision 0039 held there only for the code of the Hub itself).
 // A table not listed here and without one fails this test: say why it may go without, or police it.
@@ -249,6 +249,8 @@ const WITHOUT_POLICY = [
   'auth.member',
   'auth.rate_limit',
   'auth.session',
+  'auth.team',
+  'auth.team_member',
   'auth.user',
   'auth.verification',
   'drizzle.__drizzle_migrations',

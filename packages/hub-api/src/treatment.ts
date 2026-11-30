@@ -19,8 +19,11 @@ export const TREATMENT_RUN_FAILURES = [
 export const TreatmentRunFailure = z.enum(TREATMENT_RUN_FAILURES)
 export type TreatmentRunFailure = z.infer<typeof TreatmentRunFailure>
 
+/** The layers of a company's lake whose tables a person reads (C26). */
+export const LAKE_LAYERS = ['current', 'tratado', 'negocio'] as const
+
 export const TableRef = z.object({
-  layer: z.enum(['current', 'tratado', 'negocio']),
+  layer: z.enum(LAKE_LAYERS),
   table: LakeTableName,
 })
 export type TableRef = z.infer<typeof TableRef>
