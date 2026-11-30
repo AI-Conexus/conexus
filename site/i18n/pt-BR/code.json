@@ -1,4 +1,10 @@
 {
+  "theme.admonition.caution": { "message": "Cuidado" },
+  "theme.admonition.danger": { "message": "Perigo" },
+  "theme.admonition.info": { "message": "Informação" },
+  "theme.admonition.note": { "message": "Observação" },
+  "theme.admonition.tip": { "message": "Dica" },
+  "theme.admonition.warning": { "message": "Aviso" },
   "theme.SearchBar.label": { "message": "Buscar" },
   "theme.SearchBar.noResultsText": { "message": "Nenhum resultado" },
   "theme.SearchBar.seeAll": { "message": "Ver todos os resultados" },

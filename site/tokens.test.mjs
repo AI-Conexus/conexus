@@ -38,9 +38,14 @@ test('cada --cx-* das folhas de estilo é o valor do DESIGN.md com o mesmo nome'
   }
 })
 
-test('as folhas de estilo não usam um --cx-* que não declaram', () => {
+test('as folhas de estilo e a config não usam um --cx-* que nenhuma folha declara', () => {
   const declared = new Set([...css.matchAll(TOKEN)].map(([, name]) => name))
-  const used = [...css.matchAll(/var\(--cx-([\w-]+)/g)].map(([, name]) => name)
+  const config = read('./docusaurus.config.mjs')
+  const used = [
+    ...[...(css + config).matchAll(/var\(--cx-([\w-]+)\)/g)].map(([, name]) => name),
+    // The config's code colours are spelled by name alone.
+    ...[...config.matchAll(/codeColor\('(\w+)'/g)].map(([, name]) => `code-${name}`),
+  ]
   assert.deepEqual(
     used.filter((name) => !declared.has(name)),
     [],

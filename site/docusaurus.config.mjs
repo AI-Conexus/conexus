@@ -14,6 +14,25 @@ const PUBLISHED = [
   'packages/*/README.md',
 ]
 
+// One Prism theme for both modes: each colour is a token that src/css/custom.css resolves per theme.
+function codeColor(name, ...types) {
+  return { types, style: { color: `var(--cx-code-${name})` } }
+}
+const CODE_THEME = {
+  plain: { color: 'var(--cx-text)', backgroundColor: 'var(--cx-raised)' },
+  styles: [
+    codeColor('comment', 'comment', 'prolog', 'doctype', 'cdata'),
+    codeColor('keyword', 'keyword', 'selector', 'important', 'atrule'),
+    codeColor('string', 'string', 'attr-value', 'regex', 'url'),
+    codeColor('function', 'function', 'class-name', 'maybe-class-name'),
+    codeColor('constant', 'number', 'boolean', 'constant', 'symbol', 'builtin'),
+    codeColor('parameter', 'parameter', 'property', 'attr-name', 'tag'),
+    codeColor('expression', 'inserted'),
+    { types: ['comment'], style: { fontStyle: 'italic' } },
+    { types: ['operator', 'punctuation'], style: { color: 'var(--cx-text-2)' } },
+  ],
+}
+
 export default {
   title: 'Conexus',
   url: 'https://dev.conexus.fun',
@@ -76,6 +95,7 @@ export default {
         { type: 'search', position: 'right' },
       ],
     },
+    prism: { theme: CODE_THEME, additionalLanguages: ['bash'] },
     mermaid: { options: { fontFamily: 'Hanken Grotesk, system-ui, sans-serif' } },
   },
 }
