@@ -4,8 +4,9 @@
     ".": {
       "project": ["scripts/**/*.ts", "tests/e2e/**/*.ts"],
       "ignoreBinaries": ["openssl"],
-      // A CLI: nothing imports it.
-      "ignoreDependencies": ["agent-browser", "@mastra/memory", "@mastra/pg"]
+      // agent-browser is a CLI: nothing imports it. site/ installs alone, so js-yaml is listed in
+      // site/package.json, which this does not read.
+      "ignoreDependencies": ["agent-browser", "@mastra/memory", "@mastra/pg", "js-yaml"]
     },
     "apps/server": {
       "entry": ["src/**/*.check.ts"],

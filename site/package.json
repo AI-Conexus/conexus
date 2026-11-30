@@ -21,7 +21,8 @@
     "start": "docusaurus start",
     "build": "docusaurus build",
     "serve": "docusaurus serve",
-    "test": "node --test outside-links.test.mjs mermaid.test.mjs"
+    "pretest": "playwright-core install chromium-headless-shell",
+    "test": "node --test outside-links.test.mjs mermaid.test.mjs tokens.test.mjs site.browser.test.mjs"
   },
   "dependencies": {
     "@docusaurus/core": "3.10.2",
@@ -34,6 +35,8 @@
     "unist-util-visit": "5.2.0"
   },
   "devDependencies": {
+    "js-yaml": "4.3.2",
+    "playwright-core": "1.63.0",
     "wrangler": "4.151.1"
   }
 }

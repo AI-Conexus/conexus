@@ -1,0 +1,152 @@
+/* Diagrams: a figure on the tile with a dot grid; each box is a white piece with a thin edge.
+   Mermaid writes its own <style> inside the SVG, so these need !important. */
+.diagram {
+  position: relative;
+  margin: 1.5rem 0;
+}
+
+.diagram > .docusaurus-mermaid-container {
+  padding: 2.75rem 1.5rem 1.5rem;
+  border-radius: 16px;
+  box-shadow: var(--cx-ring);
+}
+
+.docusaurus-mermaid-container {
+  background-color: var(--cx-surface-3);
+  background-image: radial-gradient(var(--cx-line) 1px, transparent 1px);
+  background-size: 16px 16px;
+  text-align: center;
+}
+
+.docusaurus-mermaid-container > svg {
+  height: auto;
+}
+
+.diagram-button {
+  height: 1.75rem;
+  padding: 0 0.625rem;
+  border: 0;
+  border-radius: 10px;
+  background: var(--cx-raised);
+  box-shadow: var(--cx-shadow-1);
+  font: 500 0.75rem / 1rem var(--ifm-font-family-base);
+  color: var(--cx-text);
+  cursor: pointer;
+}
+
+.diagram-button:hover {
+  box-shadow: var(--cx-shadow-2);
+}
+
+.diagram-zoom {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+}
+
+/* Nothing to enlarge until the diagram is drawn. */
+.diagram:not(:has(> .docusaurus-mermaid-container > svg)) > .diagram-zoom {
+  display: none;
+}
+
+.diagram-dialog {
+  width: fit-content;
+  min-width: min(96vw, 20rem);
+  max-width: 96vw;
+  max-height: 92dvh;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: var(--cx-surface-3);
+  box-shadow: var(--cx-shadow-float);
+}
+
+.diagram-dialog::backdrop {
+  background: color-mix(in srgb, var(--cx-canvas) 80%, transparent);
+}
+
+.diagram-dialog form {
+  position: sticky;
+  top: 0;
+  left: 0;
+  display: flex;
+  justify-content: flex-end;
+  margin: 0;
+  padding: 0.5rem;
+}
+
+/* The copy keeps the width it was drawn at, and the dialog scrolls. */
+.diagram-dialog .docusaurus-mermaid-container {
+  width: max-content;
+  min-width: 100%;
+  padding: 0 1.5rem 1.5rem;
+}
+
+.diagram-dialog .docusaurus-mermaid-container > svg {
+  max-width: none;
+}
+
+/* Boxes: the flowchart's nodes; the sequence's actors, notes, frames and activations. */
+.docusaurus-mermaid-container
+:is(
+  .node rect,
+  .node polygon,
+  .node circle,
+  .node path,
+  rect.actor,
+  rect.note,
+  .labelBox,
+  [class^="activation"]
+) {
+  fill: var(--cx-raised) !important;
+  stroke: var(--cx-line-strong) !important;
+  stroke-width: 1px !important;
+}
+
+.docusaurus-mermaid-container
+  :is(
+    .nodeLabel,
+    .node .label,
+    text.actor,
+    text.actor > tspan,
+    .noteText,
+    .noteText > tspan,
+    .labelText,
+    .loopText
+  ) {
+  color: var(--cx-text) !important;
+  fill: var(--cx-text) !important;
+  stroke: none !important;
+}
+
+.docusaurus-mermaid-container .messageText {
+  fill: var(--cx-text-2) !important;
+  stroke: none !important;
+}
+
+.docusaurus-mermaid-container
+  :is(.flowchart-link, .edgePath .path, .actor-line, .messageLine0, .messageLine1, .loopLine) {
+  stroke: var(--cx-line-strong) !important;
+}
+
+.docusaurus-mermaid-container :is(marker path, .marker, .arrowheadPath) {
+  fill: var(--cx-line-strong) !important;
+  stroke: var(--cx-line-strong) !important;
+}
+
+.docusaurus-mermaid-container :is(.edgeLabel, .edgeLabel p, .labelBkg, .edgeLabel rect) {
+  background-color: var(--cx-surface-3) !important;
+  fill: var(--cx-surface-3) !important;
+  color: var(--cx-text-2) !important;
+}
+
+.docusaurus-mermaid-container .cluster rect {
+  fill: transparent !important;
+  stroke: var(--cx-line-strong) !important;
+  stroke-dasharray: 4 4;
+}
+
+.docusaurus-mermaid-container .cluster-label :is(span, p, text) {
+  color: var(--cx-text-2) !important;
+  fill: var(--cx-text-2) !important;
+}
