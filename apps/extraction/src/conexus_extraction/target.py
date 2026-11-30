@@ -19,6 +19,7 @@ from singer_sdk import typing as th
 RAW = "raw"
 CURRENT = "current"
 COMPLETE_VERSION = "conexus.versao_completa"
+REREAD = "conexus.janela_relida"
 
 DECIMAL = pa.decimal128(38, 9)
 ROUNDING = Context(prec=2 * 38, rounding=ROUND_HALF_UP)
@@ -140,11 +141,14 @@ class LakeSink(BatchSink):
     def activate_version(self, new_version: int) -> None:
         # The SDK calls this without draining the sink (target_base.py:448).
         self.lake.drain_one(self)
+        self.mark(COMPLETE_VERSION, str(new_version))
+
+    def mark(self, name: str, value: str) -> None:
         with (
             self.lake.writing(self.stream_name),
             self._raw.transaction() as transaction,
         ):
-            transaction.set_properties({COMPLETE_VERSION: str(new_version)})
+            transaction.set_properties({name: value})
 
 
 class TargetConexus(Target):
@@ -187,6 +191,9 @@ class TargetConexus(Target):
         self.drain_all()
         for stream, bookmark in message_dict["value"].get("bookmarks", {}).items():
             if self._pass_just_ended(stream, bookmark):
+                if "reread" in bookmark:
+                    sink = t.cast("LakeSink", self.get_sink(stream))
+                    sink.mark(REREAD, json.dumps(bookmark["reread"]))
                 self.report(ended=[*self._report["ended"], stream])
 
     def _pass_just_ended(self, stream: str, bookmark: Mapping[str, t.Any]) -> bool:

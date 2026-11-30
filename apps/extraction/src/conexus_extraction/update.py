@@ -1,12 +1,13 @@
 from __future__ import annotations
 
+import json
 import time
 import typing as t
 from collections.abc import Callable, Sequence
 
 from pyiceberg.catalog import Catalog
 
-from conexus_extraction.target import COMPLETE_VERSION, CURRENT, RAW
+from conexus_extraction.target import COMPLETE_VERSION, CURRENT, RAW, REREAD
 
 UP_TO = "conexus.atualizado_ate"
 APPLIED = "conexus.passada.aplicada"
@@ -121,6 +122,10 @@ def _merges(
     ]
 
 
+def _delete_older(table: str, version: int) -> str:
+    return f"DELETE FROM {_name(CURRENT)}.{_name(table)} WHERE {VERSION} < {version}"
+
+
 class Updater:
     """`current` follows `raw` at the mode's grain, then `raw` is cleaned."""
 
@@ -169,8 +174,8 @@ class Updater:
         if whole:
             version = int(t.cast("str", complete))
             self._athena.run(self._delete_older_than_pass(table, mode, version, since))
-        elif mode["kind"] == "WINDOW" and top > after:
-            self._athena.run(self._delete_unwritten_in_brought_months(table, mode, bounds))
+        elif mode["kind"] == "WINDOW" and REREAD in raw.properties:
+            self._athena.run(self._delete_older_in_reread(table, mode, raw.properties[REREAD]))
         saved = {UP_TO: str(bounds[1])}
         if whole:
             saved[APPLIED] = t.cast("str", complete)
@@ -186,18 +191,17 @@ class Updater:
     def _delete_older_than_pass(
         self, table: str, mode: Mode, version: int, since: str | None
     ) -> str:
-        older = f"DELETE FROM {_name(CURRENT)}.{_name(table)} WHERE {VERSION} < {version}"
+        older = _delete_older(table, version)
         if mode["kind"] != "WINDOW" or since is None:
             return older
         return f"{older} AND {_month_of(mode['column'].lower())} >= '{since[:7]}'"
 
-    def _delete_unwritten_in_brought_months(
-        self, table: str, mode: Mode, bounds: tuple[int, int]
-    ) -> str:
+    def _delete_older_in_reread(self, table: str, mode: Mode, mark: str) -> str:
+        """The scope is what the pass reread, not what it brought: a month the source emptied
+        leaves too (dlt's `delete-insert` with `destination_scope`)."""
+        reread = json.loads(mark)
         month = _month_of(mode["column"].lower())
-        after, up_to = bounds
         return (
-            f"DELETE FROM {_name(CURRENT)}.{_name(table)} WHERE {month} IN "
-            f"(SELECT {month} FROM {_name(RAW)}.{_name(table)} "
-            f"WHERE {SEQUENCE} > {after} AND {SEQUENCE} <= {up_to}) AND {SEQUENCE} <= {after}"
+            f"{_delete_older(table, reread['version'])} "
+            f"AND {month} >= '{reread['from']}' AND {month} <= '{reread['to']}'"
         )

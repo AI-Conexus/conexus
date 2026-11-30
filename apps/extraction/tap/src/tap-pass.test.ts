@@ -102,6 +102,11 @@ test('a janela por mês: a primeira passada lê os meses da contagem, fora do ca
   ])
   const next = await tap(sankhyaDouble(), { streams: WINDOW, state: lastState(first) })
   assert.deepEqual(monthsOf(next), ['2026-10', '2026-11'])
+  assert.equal(lastState(first).bookmarks.efd?.reread, undefined, 'a inteira não marca janela')
+  assert.deepEqual(lastState(next).bookmarks.efd, {
+    replication_key_value: '2026-11',
+    reread: { from: '2026-10', to: '2026-11', version: NOW },
+  })
   const whole = await tap(sankhyaDouble(), {
     streams: WINDOW,
     state: lastState(first),
@@ -116,7 +121,10 @@ test('a janela parada: com o ponto meses atrás, a rodada relê do mês do ponto
     state: { bookmarks: { efd: { replication_key_value: '2026-05' } } },
   })
   assert.deepEqual(monthsOf(run), ['2026-08', '2026-09', '2026-10', '2026-11'])
-  assert.deepEqual(lastState(run).bookmarks.efd, { replication_key_value: '2026-11' })
+  assert.deepEqual(lastState(run).bookmarks.efd, {
+    replication_key_value: '2026-11',
+    reread: { from: '2026-05', to: '2026-11', version: NOW },
+  })
 })
 
 test('a janela desde a data: só os meses a partir do mês da data, e a releitura nunca antes dele', async () => {
