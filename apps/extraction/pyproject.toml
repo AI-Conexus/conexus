@@ -23,6 +23,7 @@ dev = [
     "duckdb>=2.0.1",
     "mypy",
     "pytest",
+    "pytest-xdist==3.8.0",
     "ruff",
 ]
 
