@@ -22,8 +22,12 @@ connector kind).
 - **A non-official source** (a leaked system prompt, Kiro, Mitra, G4 OS): **não oficial**. It shows
   a shape, never a behavior to claim; a remendo row never rests on it alone, and no text from it
   enters the repository.
-- **Mastra's AI**, for a piece that uses Mastra: before the plan, ask the AI chat on Mastra's
-  documentation site (mastra.ai) for the native way, and quote its answers in the study.
+- **Mastra's AI**, for every Mastra piece (founder, 2026-11-30): before the plan, ask the AI chat on
+  Mastra's documentation site (mastra.ai) for the native way, and quote its answers in the study.
+
+For the Builder and generated apps, references always include the founder's saved Mitra study (on
+the reference shelf, as its manifest records), Lovable, Base44, Cloudflare vibesdk, Dyad and Mastra
+Factory (founder, 2026-11-30). Each keeps the label of its kind above.
 
 The report's search line says how each source was read (code, docs, run) and how much of it; a
 "nenhuma faz" counts only beside it.

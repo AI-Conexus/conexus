@@ -8,8 +8,7 @@ description: "Reviews a Conexus roadmap step at its exact commit, as the one Opu
 ## When to use
 
 Each unit commit by commit from its pull request's opening, and the whole step once beside QA, by
-[delivery L9](../../../docs/guides/delivery.md)'s reviewer. Later passes run step 10's delta
-check.
+[delivery L9](../../../docs/guides/delivery.md)'s reviewer.
 
 ## What it receives
 
@@ -32,25 +31,25 @@ The pull request, its head commit and the card; nothing from the builders' conve
    under Ran ([T27](../../../docs/guides/testing.md)); one no test kills is a finding (L12).
 5. Walk the card's reference table against the diff ([code C75](../../../docs/guides/code.md)): a
    nativo row uses the named API; an embrulhado row adds only its line; a remendo row's native
-   candidate runs at the installed version, listed in Ran, and one that serves is a Bloqueia. A
+   candidate runs at the installed version, listed in Ran, and one that serves or has no run is a
+   Bloqueia (C75). A
    changed file no row or contract explains is a Bloqueia (C75), outside the card's folders unless
    the build report declares it (L7). A row on a reference not **mesma situação** in the study's
    [verification pass](../conexus-study/references/sources.md), or keeping a piece of `main` the
    [study rule](../conexus-study/SKILL.md) takes out, is a finding. A defect fix walks its report's
-   rows. Compare each built piece with the reference's code
-   ([compare](references/compare.md)). Two findings on one mechanism: should it exist, or does a
-   library hold it?
+   rows. Compare each built piece ([compare](references/compare.md)).
 6. Fill the checklist's sweep table. A screen: [screen](references/screen.md), with
    [design V62](../../../docs/guides/design.md).
-7. Label every finding by [delivery L12](../../../docs/guides/delivery.md). Each code-shape Fechamento
-   goes on the closing list, checked as done.
+7. Label every finding by [delivery L12](../../../docs/guides/delivery.md). Each code-shape
+   Fechamento goes on the closing list, checked as done. Each finding gets its
+   [fix line](references/compare.md#the-fix-line).
 8. **The vision.** Per vision section the diff touches: alinha, deve ser recusada (L12) or não
    toca. Only its lines count, never the roadmap's; a refusal its text does not carry goes to the
    founder as a change to it.
 9. Write one verdict; an unfinished step is no verdict.
-10. A delta check reads one front's `git diff <reviewed>..<new>` and its earlier Bloqueia findings:
-   is each closed, did the fix create one; the pull request body counts it ("conferência 1 de no
-   máximo 3").
+10. A delta check, any later pass, reads one front's `git diff <reviewed>..<new>` and its earlier
+   Bloqueia findings: is each closed, did the fix create one; the author counts it in the body
+   ("conferência 1 de no máximo 3").
 
 ## What it produces
 
@@ -76,7 +75,7 @@ Rules read: <files> at <main commit>. Reviewed: <head commit>.
 
 ## Findings
 1. <Bloqueia | Fechamento | Issue futura> <symptom>. Evidence: <file:line or output>. Breaks:
-   <rule id or criterion>. Cost (Bloqueia only): L12's sentence.
+   <rule id or criterion>. Cost (Bloqueia only): L12's sentence. Fix line.
 
 ## Verdict
 approve | request changes: <one line why>
