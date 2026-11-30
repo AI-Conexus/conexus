@@ -28,7 +28,7 @@ The pull request, its head commit and the card; nothing from the builders' conve
 4. Run the refusal criteria against the published step or a real database, saying what you ran (a
    claim not run is "read"), and read every CI job's log; when the change touches the test
    selector, its inputs or a dependency, confirm the plan ran everything. Drive the browser in
-   doubt; read QA's report. Never run Stryker locally. Hand-mutate the key lines, listed
+   doubt; read QA's report if posted. Never run Stryker locally. Hand-mutate the key lines, listed
    under Ran ([T27](../../../docs/guides/testing.md)); one no test kills is a finding (L12).
 5. Walk the card's reference table against the diff ([code C75](../../../docs/guides/code.md)): a
    nativo row uses the named API; an embrulhado row adds only its line; a remendo row's native
@@ -37,7 +37,7 @@ The pull request, its head commit and the card; nothing from the builders' conve
    the build report declares it (L7). A row on a reference not **mesma situação** in the study's
    [verification pass](../conexus-study/references/sources.md), or keeping a piece of `main` the
    [study rule](../conexus-study/SKILL.md) takes out, is a finding. A defect fix walks its report's
-   rows. Then compare each built piece with the reference's code
+   rows. Compare each built piece with the reference's code
    ([compare](references/compare.md)). Two findings on one mechanism: should it exist, or does a
    library hold it?
 6. Fill the checklist's sweep table. A screen: [screen](references/screen.md), with

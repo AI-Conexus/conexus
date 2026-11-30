@@ -218,3 +218,7 @@ O firstmate decidiu ao escrever, sem palavra do fundador: o fechamento de uma et
 
 Em 2026-11-30, de manhã, à decisão sobre a checagem `processo` do pull request que tira o verificador antigo de `@conexus/app` (https://github.com/developmentconexus-ops/conexus/pull/1580), parada porque ele mudava duas referências da skill `conexus-connector` ao lado do código, o fundador respondeu: "3- A". A opção A: separar a edição da skill num pull request só de documentos, com a palavra do fundador neste registro (L20). Em `references/add.md`, o comando do `check:local` deixa de nomear `packages/app/src/check/connectors.test.ts`. Em `references/live.md` sai a frase que mandava nomear esse teste porque uma mudança de tipo podia quebrar o build de declarações do SDK; o teste e o build de declarações saem com o verificador. Este pull request entra antes do que apaga o verificador, que sem ele fica vermelho no `check-docs` (`path-missing`).
 
+## Mudança de método: as skills de revisão e de estudo recuperam dois sentidos cortados pelo teto
+
+Em 2026-11-30, de manhã, à proposta de devolver o sentido de dois cortes que o pull request https://github.com/developmentconexus-ops/conexus/pull/1577 fez pelo teto de 600 palavras, o fundador respondeu: "5. Pode fazer". Em `conexus-review` volta "read QA's report if posted", porque o QA só roda em etapa com tela (T25). Em `conexus-study` volta "an hour or so" para o protótipo. Para as duas ficarem no teto sem mudar outro sentido, saem "Then" da revisão e, do estudo, "would" e um "the".
+
