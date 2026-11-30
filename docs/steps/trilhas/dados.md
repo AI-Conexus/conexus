@@ -14,7 +14,7 @@ Ela é dona do contrato de acesso e mede o sucesso em sistemas reais que passam 
 
 | Marco | O que a pessoa vê | Pronto quando |
 | --- | --- | --- |
-| **`D1`. O primeiro sistema de catálogo** | Liga o HubSpot ou o Gmail pela tela do Conexus, sem colar chave | Numa empresa de teste, a conexão nasce pelo login do nosso kit. O Construtor lê. Uma escrita mostra o cartão. Sankhya e Mercado Livre seguem funcionando. |
+| **`D1`. O primeiro sistema de catálogo** | Liga o HubSpot ou o Gmail pela tela do Conexus, sem colar chave | Numa empresa de teste, a conexão nasce pelo login do nosso kit. O Construtor lê. Sankhya e Mercado Livre seguem funcionando. |
 
 Depois de `D1`, a trilha segue o método leve da fila do molde (delivery L27).
 

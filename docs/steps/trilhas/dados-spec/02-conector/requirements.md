@@ -135,7 +135,7 @@ No fim desta parte a dona da empresa liga o Sankhya, o HubSpot e o Gmail pelo me
 1. QUANDO o Construtor lê contatos, empresas ou negócios do HubSpot, O Hub DEVE responder a leitura com a mesma forma de uma leitura de outro conector do kit.
 2. SE o HubSpot recusa uma leitura, ENTÃO O Hub DEVE responder o status e o corpo do sistema como vieram (code C79).
 3. SE o HubSpot responde 401, ENTÃO O Hub DEVE marcar a ligação como `NEEDS_REAUTH`.
-4. QUANDO um agente pede a escrita de uma nota num contato, O Hub DEVE mostrar o cartão de aprovação e enviar a escrita uma vez.
+4. QUANDO um agente pede a escrita de uma nota num contato, O Hub DEVE enviar a escrita uma vez.
 5. O Hub DEVE contar as chamadas do HubSpot no mesmo limite por turno das chamadas de outro conector.
 6. O HubSpot NÃO DEVE declarar dado pessoal: o Hub entrega o e-mail e o telefone dos contatos como o sistema os manda.
 

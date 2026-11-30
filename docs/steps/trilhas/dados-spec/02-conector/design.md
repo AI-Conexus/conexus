@@ -282,7 +282,7 @@ export const hubspot = defineConnector({
 | A escrita | `POST /crm/v3/objects/notes`, com `hs_note_body`, `hs_timestamp` e a associação ao contato, tipo 202 | `create-note.ts:36-40`, `:51-77` |
 | O e-mail e o telefone | Vão como o HubSpot os manda, sem declaração | `list-contacts.ts:8-16` |
 
-A escrita segue o funil de hoje, com o cartão de aprovação, gravada antes de enviar e enviada uma vez [visto, `apps/server/src/hub/connectors/write.ts:158-187`; decisão 0062]. A recusa chega ao agente com o status e o corpo do sistema (code C79), e um 401 marca a ligação como **precisa religar** [visto, `read.ts:229`].
+A escrita segue o funil de hoje, enviada uma vez [visto, `apps/server/src/hub/connectors/write.ts:158-187`; decisão 0062]. A recusa chega ao agente com o status e o corpo do sistema (code C79), e um 401 marca a ligação como **precisa religar** [visto, `read.ts:229`].
 
 A gravação lê a conta de teste pelo `scripts/record-connector.ts`, que hoje manda o pedido "como o Hub o monta" com um token do ambiente [visto, `scripts/record-connector.ts:1-16`, `:26-34`]. Ele ganha os casos do HubSpot e um modo de login: o script roda o login do próprio kit (`authorizeUrl` e `codeRequest`, `oauth.ts:59-102`) num endereço local registrado no app de teste, confere o `state` na volta, guarda o token só na memória do processo, manda os casos e sai. O token nunca chega a um arquivo nem à saída (security S40).
 
