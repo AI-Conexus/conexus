@@ -65,7 +65,17 @@ export default {
   ],
   themeConfig: {
     colorMode: { respectPrefersColorScheme: true },
-    navbar: { title: 'Conexus', logo: { alt: '', src: 'img/mark.svg' } },
+    navbar: {
+      title: 'Conexus',
+      logo: { alt: '', src: 'img/mark.svg' },
+      // One tab per sidebar of sidebars.mjs. The search item puts the field before the theme button.
+      items: [
+        { type: 'docSidebar', sidebarId: 'codigo', label: 'Código' },
+        { type: 'docSidebar', sidebarId: 'produto', label: 'Produto' },
+        { type: 'docSidebar', sidebarId: 'referencia', label: 'Referência' },
+        { type: 'search', position: 'right' },
+      ],
+    },
     mermaid: { options: { fontFamily: 'Hanken Grotesk, system-ui, sans-serif' } },
   },
 }

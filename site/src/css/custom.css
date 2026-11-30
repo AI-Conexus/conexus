@@ -54,7 +54,8 @@
   --ifm-font-family-base: "Hanken Grotesk", system-ui, sans-serif;
   --ifm-heading-font-family: var(--ifm-font-family-base);
   --ifm-font-family-monospace: "JetBrains Mono", ui-monospace, monospace;
-  --ifm-font-size-base: 15px;
+  /* Infima puts this on <html>: below 100% it would shrink every rem of DESIGN.md. */
+  --ifm-font-size-base: 100%;
   --ifm-line-height-base: 1.6;
   --ifm-color-primary: var(--cx-accent-text);
   --ifm-color-primary-dark: var(--cx-accent-text);
@@ -97,7 +98,9 @@
   --doc-sidebar-width: 17.5rem;
 }
 
+/* DESIGN.md's reading size. */
 body {
+  font-size: 0.9375rem;
   font-variant-numeric: tabular-nums;
 }
 
