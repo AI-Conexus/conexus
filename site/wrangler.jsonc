@@ -1,0 +1,11 @@
+// The documentation site, open to anyone at dev.conexus.fun: static files only. Cloudflare Workers
+// Builds builds and deploys it from this folder on each merge to main.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "conexus-docs",
+  "compatibility_date": "2026-10-18",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "dev.conexus.fun", "custom_domain": true }],
+  "assets": { "directory": "./build", "not_found_handling": "404-page" }
+}

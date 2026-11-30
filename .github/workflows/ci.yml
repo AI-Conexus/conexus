@@ -334,6 +334,45 @@ jobs:
       - if: steps.scope.outputs.run == 'true'
         run: npm run test:docs -w @conexus/connectors
 
+  # The documentation site of site/: a broken link in a page it publishes fails its build. It runs
+  # when a pull request, or a push to main, touches what the site reads, this workflow included;
+  # otherwise the job ends as a success with its steps skipped. A range `git diff` cannot read counts
+  # as a change. Not behind `scope`: most of what the site reads is a document.
+  site:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Does this run touch what the site reads?
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+        run: |
+          read_by_site='^(site/|knowledge/|packages/[^/]+/README\.md$|VISION\.md$|docs/architecture\.md$|docs/explanation/(conceito|mapa|jornadas)\.md$|\.github/workflows/ci\.yml$)'
+          if [ "$EVENT" = pull_request ]; then range="origin/${BASE_REF}...HEAD"; else range="${BEFORE}..${SHA}"; fi
+          if changed="$(git diff --no-renames --name-only "$range")" && ! grep -qE "$read_by_site" <<<"$changed"; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "Nothing the site reads changed: its build is skipped." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.scope.outputs.run == 'true'
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - if: steps.scope.outputs.run == 'true'
+        run: npm run docs:site:build
+      - if: steps.scope.outputs.run == 'true'
+        run: npm --prefix site test
+
   # The Python project of decision 0074. While apps/extraction/ has no pyproject.toml the job ends as
   # a success with its steps skipped, as the `sankhya-docs` job does; once it has one, formatting,
   # types and tests of the locked project run and block. The tools are the project's own
@@ -528,7 +567,7 @@ jobs:
 
   ci:
     if: always()
-    needs: [scope, check, scripts, server, web, web-sweep, packages, sankhya-docs, extraction, e2e, image]
+    needs: [scope, check, scripts, server, web, web-sweep, packages, sankhya-docs, site, extraction, e2e, image]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -537,7 +576,7 @@ jobs:
       - name: Every job must have succeeded
         env:
           CODE: ${{ needs.scope.outputs.code }}
-          RESULTS: ${{ needs.scope.result }} ${{ needs.check.result }} ${{ needs.scripts.result }} ${{ needs.server.result }} ${{ needs.web.result }} ${{ needs.web-sweep.result }} ${{ needs.packages.result }} ${{ needs.sankhya-docs.result }} ${{ needs.extraction.result }} ${{ needs.e2e.result }} ${{ github.event_name == 'pull_request' && needs.image.result || 'success' }}
+          RESULTS: ${{ needs.scope.result }} ${{ needs.check.result }} ${{ needs.scripts.result }} ${{ needs.server.result }} ${{ needs.web.result }} ${{ needs.web-sweep.result }} ${{ needs.packages.result }} ${{ needs.sankhya-docs.result }} ${{ needs.site.result }} ${{ needs.extraction.result }} ${{ needs.e2e.result }} ${{ github.event_name == 'pull_request' && needs.image.result || 'success' }}
         run: |
           echo "results: $RESULTS"
           for result in $RESULTS; do

@@ -150,7 +150,13 @@
       }
     },
     {
-      "includes": ["scripts/test-reporter.ts", "**/*.config.ts", "tests/apps/*/src/index.ts"],
+      "includes": [
+        "scripts/test-reporter.ts",
+        "**/*.config.ts",
+        "site/docusaurus.config.mjs",
+        "site/sidebars.mjs",
+        "tests/apps/*/src/index.ts"
+      ],
       "linter": {
         "rules": {
           "style": {
