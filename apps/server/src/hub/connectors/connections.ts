@@ -8,12 +8,13 @@ import type {
   ConnectionList,
   Revocation,
 } from '@conexus/hub-api'
-import { ConnectionId, ConnectionName } from '@conexus/hub-api'
+import { ConnectionId, ConnectionName, ConnectorId } from '@conexus/hub-api'
 import { and, asc, eq, sql } from 'drizzle-orm'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import { memberScope, transactionLock, violatedConstraint } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { Credential, open, seal } from '../../platform/seal.ts'
+import { recordAdmin } from '../audit/public.ts'
 import type { OAuthConnector } from './apps.ts'
 import { appKeysOf, isOAuth } from './apps.ts'
 import { connectorEntryOf } from './catalog-subjects.ts'
@@ -135,6 +136,12 @@ export async function linkIn(deps: Deps, tx: CommandTx, input: Link, name: strin
       throw new Failure('CONNECTION_NAME_TAKEN', { cause: error })
     throw error
   }
+  await recordAdmin(
+    tx,
+    input.companyId,
+    { personId: input.person.id, kind: 'MEMBER' },
+    { kind: 'CONNECTION_LINKED', connectionId: id, connector: connector.id },
+  )
   return { connection: await viewIn(tx, input, id), created: true }
 }
 
@@ -310,12 +317,33 @@ export async function unlink(deps: Deps, input: Viewer & { connectionId: Connect
       const rows = await tx
         .delete(connection)
         .where(ofCompany(input, input.connectionId))
-        .returning({ id: connection.id })
+        .returning({ connector: connection.connectorId })
+      await recordRemoved(tx, input, rows)
       return { removed: rows.length > 0, revocation }
     },
   )
   await deps.limits.forget(input.connectionId)
   return { removed, revocation: removed ? revocation : ('NONE' as const) }
+}
+
+/** The line of each connection a delete took, in the delete's transaction. */
+export async function recordRemoved(
+  tx: CommandTx,
+  input: OfConnection,
+  rows: readonly { connector: string }[],
+): Promise<void> {
+  for (const { connector } of rows) {
+    await recordAdmin(
+      tx,
+      input.companyId,
+      { personId: input.person.id, kind: 'MEMBER' },
+      {
+        kind: 'CONNECTION_REMOVED',
+        connectionId: input.connectionId,
+        connector: ConnectorId.parse(connector),
+      },
+    )
+  }
 }
 
 /** One connection, as every member reads it. */

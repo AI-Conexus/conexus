@@ -4,6 +4,7 @@ import { and, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CommandTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
+import { recordAdmin } from '../audit/public.ts'
 import type { CompanyOperatorProof } from './admission.ts'
 import type { Auth, LibraryCommand } from './auth.ts'
 import { organizationAdapter, storedAddress } from './auth.ts'
@@ -217,6 +218,12 @@ export function createInvitationCommand(deps: InviteDeps) {
           .set({ replaces: input.replaces })
           .where(eq(invitation.id, created.id))
       const invitationId = InvitationId.parse(created.id)
+      await recordAdmin(
+        tx,
+        input.companyId,
+        { personId: input.person.id, kind: 'OPERATOR' },
+        { kind: 'INVITATION_CREATED', invitationId, role: input.role },
+      )
       return { ...(await createdOf(tx, { admitted, invitationId })), created: true, canceled }
     })
 }

@@ -20,6 +20,7 @@ const MANAGE_COMPANY_MEMORY = { companyMemory: ['manage'] } as const
 const REQUEST_PUBLISH = { request: ['create'] } as const
 const DECIDE_REQUEST = { request: ['decide'] } as const
 const READ_DATA_READS = { dataRead: ['read'] } as const
+const READ_ADMIN_ENTRIES = { audit: ['read'] } as const
 const MANAGE_NETWORK = { network: ['manage'] } as const
 const OPEN_CONVERSATION_NETWORK = { network: ['open'] } as const
 const OPEN_ALL_NETWORK = { network: ['openAll'] } as const
@@ -96,6 +97,9 @@ export const ACTIONS = {
   // The Registro de dados, every member's reads, is the owner's and the administrator's (founder,
   // 2026-11-21, D1 (a)); a read holds no row.
   readDataReads: { by: 'MEMBER', statement: READ_DATA_READS, locks: false },
+  // The administration record, who changed people, access, connections and publication, is the
+  // owner's alone (card of step C, F7); a read holds no row.
+  readAdminEntries: { by: 'MEMBER', statement: READ_ADMIN_ENTRIES, locks: false },
   readNetwork: { by: 'MEMBER', statement: undefined, locks: false },
   manageNetwork: { by: 'MEMBER', statement: MANAGE_NETWORK, locks: true },
   openConversationNetwork: { by: 'MEMBER', statement: OPEN_CONVERSATION_NETWORK, locks: true },

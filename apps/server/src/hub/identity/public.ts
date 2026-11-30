@@ -26,7 +26,13 @@ import { mayUse, mayUseEach } from './may-use.ts'
 import { lockCompany, memberDoors } from './member-doors.ts'
 import type { PersonConversationRelease } from './member-hooks.ts'
 import { memberProfileOf } from './member-profile.ts'
-import { companyMembersOf, holdMember, membersAllowed, peopleNamed } from './memberships.ts'
+import {
+  companyMembersOf,
+  holdMember,
+  memberNamesOf,
+  membersAllowed,
+  peopleNamed,
+} from './memberships.ts'
 import { companyNicknameOf } from './nickname.ts'
 import type { PersonWithPassword } from './person-with-password.ts'
 import { createPersonWithPasswordOn } from './person-with-password.ts'
@@ -124,6 +130,7 @@ export function createIdentity(deps: {
       admitAppUser,
       companyMembersOf,
       peopleNamed,
+      memberNamesOf,
       addressOf,
       personIdOfAddress,
       admitOperator,

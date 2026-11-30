@@ -12,6 +12,7 @@ import { z } from 'zod'
 import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { after, pageKey, pageOf } from '../../platform/pages.ts'
+import { recordAdmin } from '../audit/public.ts'
 import type { MemberAction } from './actions.ts'
 import type { CompanyProof } from './admission.ts'
 import { admitCompany, admitOperatorOnCompany, rolesGivenBy, roleTakes } from './admission.ts'
@@ -138,6 +139,20 @@ export function readMembers(
 }
 
 const Named = z.object({ personId: PersonIdSchema, name: z.string().min(1), email: Email })
+
+/** The name of each of `personIds` who is a member of the company now. */
+export async function memberNamesOf(
+  tx: ReadTx,
+  companyId: CompanyId,
+  personIds: readonly PersonId[],
+): Promise<Map<PersonId, string>> {
+  const rows = await tx
+    .select({ personId: user.id, name: user.name })
+    .from(member)
+    .innerJoin(user, eq(member.userId, user.id))
+    .where(and(eq(member.organizationId, companyId), inArray(user.id, [...personIds])))
+  return new Map(rows.map((row) => [PersonIdSchema.parse(row.personId), row.name]))
+}
 
 /** The company's members, who build its apps and use every one (step 18, E1). */
 export async function companyMembersOf(tx: ReadTx, companyId: CompanyId) {
@@ -278,6 +293,12 @@ export function removeMemberCommand(deps: {
       await cancelSentBy(tx, { companyId, personId })
       await deps.apps.cancelSentBy(tx, { companyId, personId })
       const projectIds = await deps.apps.takeAccess(tx, { companyId, personId })
+      await recordAdmin(
+        tx,
+        companyId,
+        { personId: input.person.id, kind: 'OPERATOR' },
+        { kind: 'MEMBER_REMOVED', subjectPersonId: personId },
+      )
       return { role: target.role, projectIds }
     })
     if (removed === undefined) return undefined
@@ -296,6 +317,14 @@ export function changeMemberRoleCommand(deps: { auth: Auth; libraryCommand: Libr
       await keepOwner(tx, { companyId: input.companyId, leaving: target.role, next: input.role })
       const adapter = await organizationAdapter(deps.auth)
       await adapter.updateMember(target.id, input.role)
+      if (input.role !== input.from) {
+        await recordAdmin(
+          tx,
+          input.companyId,
+          { personId: input.person.id, kind: 'OPERATOR' },
+          { kind: 'MEMBER_ROLE_CHANGED', subjectPersonId: input.personId, role: input.role },
+        )
+      }
       return viewOf(viewerOf(admitted, input.person.id), { ...target, role: input.role })
     })
 }

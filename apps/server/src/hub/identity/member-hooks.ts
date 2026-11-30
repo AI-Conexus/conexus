@@ -114,21 +114,10 @@ export function memberHooks(deps: Deps) {
     await releaseAccess({ companyId, personId: PersonId.parse(session.user.id) })
   }
 
-  /**
-   * After a member endpoint answered: a leaver's sessions in the apps end (the organization hooks
-   * end a removed person's), and each change of people writes its line, with who acted and on whom
-   * by ids and the role, never by name (S41).
-   */
-  async function after(ctx: HookContext, log: FailureLog): Promise<void> {
-    const changed = Changed.safeParse(ctx.context.returned)
-    if (!changed.success) return
-    const row = 'member' in changed.data ? changed.data.member : changed.data
-    const who = whoOf(row)
-    if (ctx.path === LEAVE_PATH) await endSessions(who)
-    const actor = await sessionOf(ctx)
-    const by = ctx.path === LEAVE_PATH ? who.personId : actor?.user.id
-    const line = LINES[ctx.path]
-    if (line !== undefined && by !== undefined) log.info({ ...who, by, role: row.role }, line)
+  /** After `leave` answered: the leaver's sessions in the apps end, as a removed person's do. */
+  async function afterLeave(ctx: HookContext): Promise<void> {
+    const left = MemberRow.safeParse(ctx.context.returned)
+    if (left.success) await endSessions(whoOf(left.data))
   }
 
   return {
@@ -137,7 +126,7 @@ export function memberHooks(deps: Deps) {
       afterRemoveMember: async (data: unknown) => endSessions(whoOf(Removal.parse(data).member)),
     },
     beforeLeave,
-    after,
+    afterLeave,
   }
 }
 
@@ -145,15 +134,8 @@ function keyOf(who: Who) {
   return `${who.companyId}:${who.personId}`
 }
 
-const LINES: Record<string, string> = {
-  '/organization/remove-member': 'MEMBER_REMOVED',
-  '/organization/update-member-role': 'MEMBER_ROLE_CHANGED',
-  [LEAVE_PATH]: 'MEMBER_LEFT',
-}
-
 const MemberRow = z.object({ userId: PersonId, organizationId: CompanyId, role: z.string() })
 const Removal = z.object({ member: MemberRow })
-const Changed = z.union([MemberRow, Removal])
 
 function whoOf(row: { userId: PersonId; organizationId: CompanyId }): Who {
   return { companyId: row.organizationId, personId: row.userId }

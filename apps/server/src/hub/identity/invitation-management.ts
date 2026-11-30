@@ -4,6 +4,7 @@ import { and, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CommandTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
+import { recordAdmin } from '../audit/public.ts'
 import type { CompanyOperatorProof } from './admission.ts'
 import type { Auth, LibraryCommand } from './auth.ts'
 import { invitationExpiry } from './auth.ts'
@@ -87,6 +88,12 @@ export function cancelInvitationCommand(deps: { auth: Auth; libraryCommand: Libr
         .update(invitation)
         .set({ revision: sql`${invitation.revision} + 1` })
         .where(eq(invitation.id, row.id))
+      await recordAdmin(
+        tx,
+        input.companyId,
+        { personId: input.person.id, kind: 'OPERATOR' },
+        { kind: 'INVITATION_CANCELED', invitationId: row.id },
+      )
       return true
     })
 }
@@ -111,8 +118,15 @@ export function renewInvitationCommand(deps: { libraryCommand: LibraryCommand })
       const { admitted, row } = await admittedInvitation(tx, input)
       current(row, input)
       if (!row.live) throw new Failure('INVITATION_CLOSED')
+      const invitation = await renewed(tx, row)
+      await recordAdmin(
+        tx,
+        input.companyId,
+        { personId: input.person.id, kind: 'OPERATOR' },
+        { kind: 'INVITATION_RENEWED', invitationId: row.id, role: row.role },
+      )
       return {
-        invitation: await renewed(tx, row),
+        invitation,
         companyName: (await companyById(tx, input.companyId)).name,
         inviter: operatorInviter(admitted satisfies CompanyOperatorProof),
         roleLabel: ROLE_LABELS[row.role],

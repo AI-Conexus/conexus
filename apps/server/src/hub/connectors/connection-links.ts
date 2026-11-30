@@ -19,7 +19,7 @@ import { Failure } from '../../platform/failure.ts'
 import { Credential, open, seal } from '../../platform/seal.ts'
 import type { MemberProof } from '../identity/public.ts'
 import { memberNameColumn } from '../identity/public.ts'
-import { linkIn, lockAttempt } from './connections.ts'
+import { linkIn, lockAttempt, recordRemoved } from './connections.ts'
 import type { Deps, Viewer } from './rows.ts'
 import { whoOf } from './rows.ts'
 import { connection, connectionLink } from './tables.ts'
@@ -264,11 +264,13 @@ async function born(deps: Deps, link: Found, sent: Fields): Promise<Born> {
 
 /** Takes a connection out that the link made and did not keep, with the token it opened. */
 async function undone(deps: Deps, link: Found, connectionId: ConnectionId): Promise<void> {
-  await deps.database.command(memberScope(whoOf(askerOf(link))), (tx) =>
-    tx
+  await deps.database.command(memberScope(whoOf(askerOf(link))), async (tx) => {
+    const rows = await tx
       .delete(connection)
-      .where(and(eq(connection.id, connectionId), eq(connection.companyId, link.companyId))),
-  )
+      .where(and(eq(connection.id, connectionId), eq(connection.companyId, link.companyId)))
+      .returning({ connector: connection.connectorId })
+    await recordRemoved(tx, { ...askerOf(link), connectionId }, rows)
+  })
   await deps.limits.forget(connectionId)
 }
 

@@ -11,8 +11,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core'
 import { SCOPE_ROLES, scoped } from '../../platform/database.ts'
-import { ADMINISTRATOR, policy } from '../identity/public.ts'
-import { company } from '../identity/public-tables.ts'
+import { ADMINISTRATOR, company, policy } from '../identity/public-tables.ts'
 
 // The administration record's own schema: who changed people, access, connections and publication.
 export const audit = pgSchema('audit')

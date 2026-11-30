@@ -17,6 +17,7 @@ import { Failure } from '../../platform/failure.ts'
 import { Credential, open, seal } from '../../platform/seal.ts'
 import { Secret } from '../../platform/secret.ts'
 import type { OAuthConnector } from './apps.ts'
+import { recordAdmin } from '../audit/public.ts'
 import { appKeysOf, isOAuth } from './apps.ts'
 import type { Deps, Viewer } from './rows.ts'
 import { columns, ofCompany, viewOf, whoOf } from './rows.ts'
@@ -325,6 +326,15 @@ async function written(
       const taken = TAKEN.get(violatedConstraint(error) ?? '')
       if (taken !== undefined) throw new Failure(taken, { cause: error })
       throw error
+    }
+    // Conectar de novo keeps the connection: only a new one is a line.
+    if (target.connectionId === null) {
+      await recordAdmin(
+        tx,
+        viewer.companyId,
+        { personId: viewer.person.id, kind: 'MEMBER' },
+        { kind: 'CONNECTION_LINKED', connectionId: id, connector: connector.id },
+      )
     }
     const [row] = await tx.select(columns).from(connection).where(ofCompany(viewer, id))
     if (row === undefined) throw new Failure('CONNECTION_NOT_FOUND')

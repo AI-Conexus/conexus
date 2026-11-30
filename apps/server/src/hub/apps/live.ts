@@ -11,6 +11,7 @@ import { eq } from 'drizzle-orm'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { Failure } from '../../platform/failure.ts'
+import { recordAdmin } from '../audit/public.ts'
 import type { IdentityPorts } from '../identity/public.ts'
 import type { LakeTablesOf } from './data-check.ts'
 import { checkData } from './data-check.ts'
@@ -106,6 +107,12 @@ export async function publishIn(
   const view = versionView(row, { ...held, publishedVersionId: row.id })
   if (held.publishedVersionId === row.id) return view
   await tx.update(app).set({ publishedVersionId: row.id }).where(eq(app.projectId, projectId))
+  await recordAdmin(
+    tx,
+    companyId,
+    { personId: input.by, kind: 'MEMBER' },
+    { kind: 'APP_VERSION_PUBLISHED', projectId, versionId: view.id },
+  )
   await deps.closeRequests(tx, input)
   deps.log.info({ by: input.by, companyId, projectId, number }, 'APP_VERSION_PUBLISHED')
   return view
