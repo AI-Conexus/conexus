@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { mkdir, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { describe, test } from 'node:test'
 import { Mastra } from '@mastra/core/mastra'
 import { InMemoryStore } from '@mastra/core/storage'
@@ -106,10 +108,45 @@ describe('createBuilder', () => {
   })
 })
 
+describe('the Builder skills', () => {
+  const BUILDER_SKILLS = ['conexus-app-build', 'conexus-app-plan', 'conexus-app-screens']
+
+  async function skillsOfAnApp() {
+    const { agent } = build()
+    const skills = await agent.listSkills({ requestContext: requestContextInATurn('a') })
+    return skills.map((skill) => skill.name).sort()
+  }
+
+  test('lists exactly the skills of @conexus/app-authoring, read from the server disk, none from the machine', async () => {
+    const onTheMachine = join(machines.root, 'a', 'home/user/skills/from-the-machine')
+    await mkdir(onTheMachine, { recursive: true })
+    await writeFile(
+      join(onTheMachine, 'SKILL.md'),
+      '---\nname: from-the-machine\ndescription: Only the machine has it.\n---\n\nNo.\n',
+    )
+
+    assert.deepEqual(await skillsOfAnApp(), BUILDER_SKILLS)
+  })
+
+  test('cites in its instructions and modes only skills it has', async () => {
+    const { agent, controller } = build()
+    const own = await agent.getInstructions({ requestContext: requestContextInATurn('a') })
+    const texts = [String(own), ...controller.listModes().map((mode) => String(mode.instructions))]
+    const cited = new Set(texts.join('\n').match(/conexus-app-[a-z]+/g))
+
+    assert.ok(cited.size > 0)
+    const listed = await skillsOfAnApp()
+    assert.deepEqual(
+      [...cited].filter((name) => !listed.includes(name)),
+      [],
+    )
+  })
+})
+
 describe('createBuilder in a controller session', () => {
   async function streamOptionsSeenByTheModel(modeId: string) {
     let streamOptions:
-      | { tools?: { name: string }[]; providerOptions?: Record<string, unknown> }
+      | { tools?: { name: string }[]; providerOptions?: Record<string, unknown>; prompt?: unknown }
       | undefined
     const model = createMockModel({
       mockText: 'ok',
@@ -127,6 +164,17 @@ describe('createBuilder in a controller session', () => {
     await session.sendMessage({ content: 'hello', requestContext })
 
     return streamOptions
+  }
+
+  for (const modeId of ['plan', 'build']) {
+    test(`puts the catalog of the three skills in the prompt in ${modeId} mode`, async () => {
+      const options = await streamOptionsSeenByTheModel(modeId)
+      const prompt = JSON.stringify(options?.prompt)
+
+      for (const name of ['conexus-app-build', 'conexus-app-plan', 'conexus-app-screens'])
+        assert.ok(prompt.includes(name), `missing ${name}`)
+      assert.ok((options?.tools ?? []).some((tool) => tool.name === 'skill'))
+    })
   }
 
   async function toolsSeenByTheModel(modeId: string): Promise<string[]> {

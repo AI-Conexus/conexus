@@ -25,6 +25,11 @@ its first line names, builds the example system, and checks each skill with Mast
 `validateSkillContent` (`packages/app-authoring/src/skills.test.ts`), so an example that drifts from
 the starter fails CI.
 
+The Builder takes the folder as the agent's own skills (`createCodingAgent({ skills: [skillsDir] })`
+in `packages/agents/src/builder/controller.ts`), which Mastra reads from the server's disk and lists
+to the model. The machine's workspace carries no skill, so every app's Builder sees the same three.
+The production image therefore holds `packages/app-authoring`.
+
 The folder is also a Claude Code plugin (`.claude-plugin/plugin.json`); how to use it is in
 [the how-to](../how-to/app-authoring-in-claude-code.md).
 
@@ -35,7 +40,9 @@ TanStack Router and Query, Tailwind, a shadcn-style kit on Base UI under `src/co
 Recharts and TanStack Table. It has its own `package.json` and lockfile, outside the workspaces, and
 one route, an empty state that says "Este app ainda está vazio". It has no `shared/`, no `server/`
 and no generated client. Its recipes are `npm run dev`, `npm run build` and `npm run check`, which
-type-checks and builds. The Builder's `publish` runs `npm run build` and uploads `dist/`.
+type-checks and builds. The Builder's `publish` runs `npm run build` and uploads `dist/`. The
+Builder's machine template copies the starter to `/home/user/app` and runs `npm ci` there
+(`packages/agents/src/e2b/builder-template.ts`).
 
 Two details exist for the content security policy: `main.tsx` tells Base UI not to write style
 elements, and `vite.config.ts` sets `assetsInlineLimit: 0` because the policy allows no `data:`

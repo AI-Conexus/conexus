@@ -1,8 +1,10 @@
 # Build the Builder's machine template
 
 The template the Builder's E2B machines start from ([0051](../decisions/0051-builder-machine-git-and-copy-in-r2.md),
-[0055](../decisions/0055-apps-on-the-platform-contract.md)). It holds Node 24, the browser CLI and
-the Builder's skills; there is no check program in it.
+[0055](../decisions/0055-apps-on-the-platform-contract.md)). It holds Node 24, the browser CLI and,
+in `/home/user/app`, the starter of `@conexus/app-authoring` with its packages installed by
+`npm ci`. It holds no skill and no check program: the Builder reads its skills from the server's
+disk.
 
 ## Every publish
 
@@ -16,8 +18,8 @@ Each machine carries the template it was made from in its mark. On a conversatio
 Hub kills that conversation's paused machine when its template is not the Hub's, and starts a new
 one from `main`, as for a new conversation.
 
-Every publish builds: the template depends on the Node image and the skills folder, and E2B reuses
-the cached layers of an unchanged build.
+Every publish builds: the template depends on the Node image and the starter, and E2B reuses the
+cached layers of an unchanged build.
 
 ## Try a candidate
 

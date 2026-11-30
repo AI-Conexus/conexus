@@ -1,16 +1,21 @@
-import { join } from 'node:path'
+import { starterDir } from '@conexus/app-authoring'
 import { Template } from 'e2b'
+import { APP_DIR } from '../builder/modes/build.ts'
 
 const AGENT_BROWSER_VERSION = '0.45.0'
 
-// Each agent keeps its skills in its own folder, and `copy` takes no path outside the file context.
+// The app folder is born as the starter with its packages installed; the Builder's skills are not on
+// the machine, since the agent reads them from the server's disk.
 export const builderTemplate = Template({
-  fileContextPath: join(import.meta.dirname, '../builder'),
+  fileContextPath: starterDir,
+  fileIgnorePatterns: ['node_modules', 'dist'],
 })
   .fromNodeImage('24')
   .npmInstall([`agent-browser@${AGENT_BROWSER_VERSION}`], { g: true })
   .runCmd('agent-browser install --with-deps', { user: 'root' })
   .runCmd('agent-browser install')
-  .copy('skills', '/home/user/skills')
+  .copy('.', APP_DIR, { user: 'user' })
+  .setWorkdir(APP_DIR)
+  .runCmd('npm ci')
   .makeDir('/.mastracode/plans', { user: 'root' })
   .runCmd('chown -R user:user /.mastracode', { user: 'root' })
