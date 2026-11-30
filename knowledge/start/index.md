@@ -26,13 +26,16 @@ code:
 
 # Conexus from the inside
 
-Conexus is one Node program, the server, with two modules: the **Hub**, which owns companies,
+Conexus joins a company's systems and know-how into one context that its agents and apps read.
+This page shows how that is built.
+
+Underneath, Conexus is one Node program, the server, with two modules: the **Hub**, which owns companies,
 people, connectors, data and apps, and the **Builder**, the coding agent that writes those apps.
 The server also serves the Hub's screens. Around it sit a Cloudflare edge for the generated apps,
 Postgres databases, build machines on E2B and each company's data lake on AWS.
 
 This page is the map. Each module has its own pages: [the Builder](../agents/builder.md) and
-[the lakehouse](../lakehouse/overview.md) today. What Conexus is for, and what it refuses, is
+[the lakehouse](../lakehouse/overview.md) today. Why it exists and what it refuses is
 [the vision](../../VISION.md); the walls and their reasons are [the architecture](../../docs/architecture.md).
 
 ```mermaid

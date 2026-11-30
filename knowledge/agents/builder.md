@@ -147,11 +147,15 @@ const sandbox = new E2BSandbox({
   first request for an app and reuses it after. It does not start it: Mastra starts it on the
   first tool call.
 - A request without an app id fails. Two Projetos never share a machine.
-- Each machine is created with a 30-minute E2B timeout, after which `@mastra/e2b` pauses it. The Builder's `stop` pauses every machine it made,
-  because `Mastra.shutdown()` does not know them.
-- The template is `conexus-builder:<commit>`, built by
-  [`build-template.ts`](../../packages/agents/src/e2b/build-template.ts): Node 24, the
-  `agent-browser` CLI and the skills in `/home/user/skills`.
+- Each machine gets a 30-minute E2B timeout, counted from when it is created or reconnected.
+  `@mastra/e2b` sets E2B's `onTimeout: 'pause'` by default, so E2B pauses the machine when the
+  timeout ends. The Builder's `stop` pauses every machine it made, because `Mastra.shutdown()`
+  does not know them.
+- The template is `conexus-builder:<commit>`.
+  [`builder-template.ts`](../../packages/agents/src/e2b/builder-template.ts) says what the
+  machine carries: Node 24, the `agent-browser` CLI and the skills in `/home/user/skills`.
+  [`build-template.ts`](../../packages/agents/src/e2b/build-template.ts) builds it and tags it
+  with the commit.
 
 ## The test link
 
@@ -217,8 +221,8 @@ Studio. It has no Git history of its own, no Hub screen, and no approval step fo
 
 A new mode goes in `modes/` and `createBuilderModes`. A new tool goes in `tools/` and
 `builderTools`; a tool the plan mode may use also enters `PLAN_MODE_AVAILABLE_TOOLS`. A new
-machine dependency changes [`build-template.ts`](../../packages/agents/src/e2b/build-template.ts)
-and needs a new template.
+machine dependency changes [`builder-template.ts`](../../packages/agents/src/e2b/builder-template.ts)
+and needs a new template, built by [`build-template.ts`](../../packages/agents/src/e2b/build-template.ts).
 
 ## Decisions and rules
 
