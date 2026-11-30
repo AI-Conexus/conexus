@@ -23,12 +23,12 @@ The pull request, its head commit and the card; nothing from the builders' conve
    `typescript-best-practices`, for connectors [`conexus-connector`](../conexus-connector/SKILL.md).
    An unloaded skill is read from its `stack.md` docs column.
 2. A unit review reads every file of its commit against its section; the step review reads only
-   what L9 names, in steps 5 and 6.
+   what L9 names, in steps 5 and 6. Check the `knowledge/` pages the diff's `code` crosses.
 3. Try a counterexample to each acceptance criterion.
 4. Run the refusal criteria against the published step or a real database, saying what you ran (a
    claim not run is "read"), and read every CI job's log; when the change touches the test
    selector, its inputs or a dependency, confirm the plan ran everything. Drive the browser in
-   doubt; read QA's report if posted. Never run Stryker locally. Hand-mutate the key lines, listed
+   doubt; read QA's report. Never run Stryker locally. Hand-mutate the key lines, listed
    under Ran ([T27](../../../docs/guides/testing.md)); one no test kills is a finding (L12).
 5. Walk the card's reference table against the diff ([code C75](../../../docs/guides/code.md)): a
    nativo row uses the named API; an embrulhado row adds only its line; a remendo row's native
@@ -89,5 +89,5 @@ references: bring it to the founder as [delivery L28](../../../docs/guides/deliv
 
 ## When it closes
 
-The verdict names the commit it judged. A missing approval or label is no finding: firstmate checks
+A missing approval or label is no finding: firstmate checks
 those before the merge ([delivery L13](../../../docs/guides/delivery.md)).

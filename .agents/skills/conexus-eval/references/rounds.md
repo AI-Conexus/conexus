@@ -69,7 +69,7 @@ numbers of steps 9 and 11 are in the Statistics section.
 
 ## Native first
 
-Mastra 1.82.0 gives the dataset with versions, the experiment, caller-driven results with
+Mastra 1.86.0 gives the dataset with versions, the experiment, caller-driven results with
 `attempt` and `grouping`, scorers and checks, trajectory scorers, `compareExperiments`, traces,
 metrics with `estimatedCost` filtered by thread or trace, feedback on traces and the Studio.
 What is ours: the ground-truth SQL, the answer scorer, the statistics (Mastra's

@@ -14,7 +14,7 @@ Alinhamento do Assistente requires against the U11 scorecard baseline, same judg
 sides.
 
 Not for: one behavior with one right answer (a test, testing T14), a screen (`conexus-qa`), or a
-library's shape (`npm run record`, testing T26).
+library's shape (a recording, testing T26).
 
 ## Who
 

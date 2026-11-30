@@ -51,8 +51,8 @@ each unit will need.
    holds every file, reference line, shape and recording the unit needs, with its order of the work
    in the template's form, each step citing its criteria. One Opus session per unit when the step
    does not fit one context; never the session that will build it.
-8. Give the card, at the exact commit the founder will approve, to a reader of another model who
-   did not write it, with [the template](references/card.md)'s questions. The reader reads
+8. Give the card, at the exact commit the founder will approve, to pstack `interrogate` with Opus
+   and Sonnet readers who did not write it, with [the template](references/card.md)'s questions. The reader reads
    the whole card once before any build.
 
 ## What it produces

@@ -20,8 +20,7 @@ Every roadmap step passes through these stages. Load the skill before any work.
 | Explain a design to the founder, read only | [`conexus-explain`](.agents/skills/conexus-explain/SKILL.md) |
 
 One artifact crosses the stages: the reference table ([code C75](docs/guides/code.md)). The study
-writes it, the card carries it, the build follows its rows and the review walks them. The founder
-closes each step by using it; that stage has no skill.
+writes it, the card carries it, the build follows it, the review walks it.
 
 ## Commands
 
@@ -29,8 +28,9 @@ The root `package.json` lists every command. Run the tests a change touches befo
 
 ## Rules for every task
 
-- Read only what your skill and your card name. A guide owns its subject; cite its rules by
-  identifier and never restate them.
+- Read only what your skill and your card name, and `knowledge/` to find where a subject lives in
+  `main`; it describes code, never a rule. A guide owns its subject; cite its rules by identifier
+  and never restate them.
 - How to use a library is its maintainers' skill at the installed version; the guides decide only
   what it leaves open, and native before custom is code C75.
 - Only the step of each track in [docs/steps/](docs/steps/) is in construction (delivery L1). Work
