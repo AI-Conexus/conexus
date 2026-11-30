@@ -52,7 +52,7 @@ test('registro de administração: como operador, só o administrador da instala
     })
   }
   await addAsOperator('adm', 'c1')
-  const refused = (error: unknown) => {
+  function refused(error: unknown) {
     assert.ok(error instanceof Error && error.cause instanceof Error && 'code' in error.cause)
     assert.equal(error.cause.code, '42501')
     return true
