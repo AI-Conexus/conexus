@@ -17,6 +17,7 @@ import pytest
 from conexus_extraction.contract import Machine, PublishPlan, Spec
 from conexus_extraction.entry import Round
 from conexus_extraction.machine import Meter
+from conexus_extraction.update import Updater
 from tests.conftest import COMPANY, SCHEMA, STATE, TAP_DOUBLE, Company, Metadata, Task, fargate
 
 NOTAS = ("TGFCAB", "sankhya_notas")
@@ -445,3 +446,38 @@ def test_a_falha_do_lago_vem_antes_da_publicacao(task: Task, company: Company) -
     assert result["outcome"]["code"] == "COPY_LAKE_WRITE_FAILED"
     assert task.lake.load_table(("current", "sankhya_notas")).scan().to_arrow().num_rows > 0
     assert company.rows(f"SELECT to_regclass('{SCHEMA}.notas')") == [(None,)]
+
+
+def _after_the_update(monkeypatch: pytest.MonkeyPatch, then: Callable[[], None]) -> None:
+    update = Updater.update
+
+    def then_after(self: Updater, *args: t.Any, **kwargs: t.Any) -> t.Any:
+        counts = update(self, *args, **kwargs)
+        then()
+        return counts
+
+    monkeypatch.setattr(Updater, "update", then_after)
+
+
+def test_a_rodada_fechada_antes_da_publicacao_nao_publica(
+    task: Task, company: Company, monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]
+) -> None:
+    _after_the_update(monkeypatch, task.aws.parameters.clear)
+    spec = task.spec(NOTAS)
+    _publishing(task, spec, company.publisher)
+    assert task.run(spec) == 0
+    _interrupted_counts(task)
+    assert company.rows(f"SELECT to_regclass('{SCHEMA}.notas')") == [(None,)]
+    assert '"event": "RUN_CLOSED"' in "".join(capfd.readouterr())
+
+
+def test_a_parada_antes_da_publicacao_com_o_parametro_no_lugar(
+    task: Task, company: Company, monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]
+) -> None:
+    _after_the_update(monkeypatch, lambda: os.kill(os.getpid(), signal.SIGTERM))
+    spec = task.spec(NOTAS)
+    _publishing(task, spec, company.publisher)
+    assert task.run(spec) == 1
+    assert task.aws.sent == []
+    assert company.rows(f"SELECT to_regclass('{SCHEMA}.notas')") == [(None,)]
+    assert '"event": "RUN_STOPPED"' in "".join(capfd.readouterr())

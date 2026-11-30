@@ -373,7 +373,7 @@ def copied(
     if updated is None:
         return _interrupted_if_closed(spec, report, still_open)
     counts, failed = updated
-    if failure is None and failed is None and not stopping.asked:
+    if failure is None and failed is None:
         published = _published(spec, plans, lake_catalog, plan_of, guard)
         if published is not None and published["kind"] == "INTERRUPTED":
             return _interrupted_if_closed(spec, report, still_open)
