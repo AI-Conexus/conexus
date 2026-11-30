@@ -5,7 +5,7 @@ the skills that teach the Builder, the starter every app begins from, the SDK th
 imports, and the check that decides whether a version may reach the app's address. This page
 explains how each part works. The old Builder's turn, which ran them on a machine, left the
 repository in the removal of the old harness. The Builder in
-`apps/server/src/mastra/agents/builder/` does not load this package's skills. The platform side of the same contract, which the
+`packages/agents/src/builder/` does not load this package's skills. The platform side of the same contract, which the
 dispatcher and the Hub read, lives in `packages/app-contract`
 ([the app contract and the dispatcher](app-contract-and-dispatcher.md)).
 
@@ -43,7 +43,7 @@ the entry of the deployed Worker. An app never supplies its own Worker entry: th
 
 `readSkills()` reads each folder from the server's own copy of the package
 (`packages/app/src/skills.ts`). No agent loads them now: the Builder's machine template copies only
-`apps/server/src/mastra/agents/builder/e2b/skills`. A test type-checks every example file in
+`packages/agents/src/builder/skills`. A test type-checks every example file in
 `references/` against the starter, by the path its first line names
 (`packages/app/src/skills.test.ts`), so an example that drifts from the kit fails CI.
 

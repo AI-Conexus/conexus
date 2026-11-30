@@ -12,7 +12,9 @@ Emenda do cartão curto de Uma sala e os nomes certos (`docs/steps/uma-sala-e-os
 
 Emenda do cartão curto de Uma sala e os nomes certos (`docs/steps/uma-sala-e-os-nomes-certos.md`) aprovada em 2026-11-24 (commit 11deba25308f0f60b683a96b957b6006f15c6712), o critério 15 sem o lugar de Renomear e a linha Renomear numa lista suspensa só na U13, a opção (a) da revisão do PR 1352: "A"
 
-Emenda do cartão curto de Uma sala e os nomes certos (`docs/steps/uma-sala-e-os-nomes-certos.md`) aprovada em 2026-11-24 (commit b3d9264bfab3f67ca02db417038e03297b510c84), o end.ts dividido por dono, a porta TurnEnds em harness/turn/end.ts e o builderEnds no Construtor de apps, e a U11 só no Construtor de apps, a opção (a) do estudo do fim do turno nativo: "Aprovo" O commit citado é o de `main` que guarda o cartão byte a byte igual ao de 7605397ab544a8c33d9fcbc7eab53446af3ff056, o commit aprovado, que ficou fora do histórico de `main`; correção de registro, sem decisão nova do fundador.
+Emenda do cartão curto de Uma sala e os nomes certos (`docs/steps/uma-sala-e-os-nomes-certos.md`) aprovada em 2026-11-24 (commit b3d9264bfab3f67ca02db417038e03297b510c84), o end.ts dividido por dono, a porta TurnEnds em harness/turn/end.ts e o builderEnds no Construtor de apps, e a U11 só no Construtor de apps, a opção (a) do estudo do fim do turno nativo: "Aprovo"
+
+O commit citado é o de `main` que guarda o cartão byte a byte igual ao de 7605397ab544a8c33d9fcbc7eab53446af3ff056, o commit aprovado, que ficou fora do histórico de `main`; correção de registro, sem decisão nova do fundador.
 
 Emenda do cartão curto de Uma sala e os nomes certos (`docs/steps/uma-sala-e-os-nomes-certos.md`) aprovada em 2026-11-24 (commit abe8a18efdf82cf56d2ae76774c7ba48c6946f03), o G5 em dois pull requests, o G5-harness com um commit por área de G5a a G5e e o G5-agents com o G5f, sobre a emenda do end.ts já aprovada (texto igual em b3d9264b e 7605397a): "Aprovo"
 - 2026-11-24, emergência na L20: o fundador aprovou o rótulo no PR do G5-harness ("A") e as três linhas só de caminho do G5-agents em live.md e security.md ("1. Aprovo"); nada mais em guias ou skills.

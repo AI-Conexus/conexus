@@ -37,7 +37,7 @@ mapa:
 | Entrada (`_public/*`) | 6 |
 | Primeira entrada (`welcome/*`) | 5 |
 | Moldura (as três rotas que só montam a casca) | 3 |
-| Início e a conversa da empresa | 2 |
+| Início (a raiz e o Início da empresa) | 2 |
 | Dados na empresa (`integrations.*`, `data.*`, `copies.*`, o retorno do login do provedor) | 10 |
 | Agentes na empresa | 0 |
 | Todos os projetos | 1 |

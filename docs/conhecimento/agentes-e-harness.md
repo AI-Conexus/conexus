@@ -80,7 +80,7 @@ Uma linha por estudo, da data mais nova para a mais velha. "Virou" é o registro
 
 | Data | Estudo | Estado | Virou | Em uma frase |
 | --- | --- | --- | --- | --- |
-| ? | `conexus-assistant-om-gemini` | aberto | - | O observador da memória falhou em todo turno pelo CLIProxy; a conversa chegou a 215,8 mil tokens; a causa do observador ficou por provar. |
+| ? | `conexus-assistant-om-gemini` | superado, pela saída do CLIProxy (commit `500506c36`) | - | O observador da memória falhou em todo turno pelo CLIProxy; a conversa chegou a 215,8 mil tokens; a causa do observador ficou por provar. |
 | 2026-11-23 | `conexus-1275-revisao` | em curso | PR 1275; [uma-ficha-por-agente](../approvals/uma-ficha-por-agente.md) | Revisão da U4 (o agente salvo na ficha) sem relatório; só os logs dos testes e das mutações. |
 | 2026-11-22 | `conexus-harness-ficha-cartao` | decidido | PR 1254; [uma-ficha-por-agente](../approvals/uma-ficha-por-agente.md) | Cartão Uma ficha por agente: oito unidades em sete PRs, 18 critérios, só servidor; a prova é o pedido de cada agente ao modelo igual byte a byte. |
 | 2026-11-22 | `conexus-harness-estudo-2` | decidido | [uma-ficha-por-agente](../approvals/uma-ficha-por-agente.md) | Os quatro agentes rodam na mesma peça do Mastra, mas cada um se monta à mão; proposta: uma ficha por agente e uma montagem só; nomes na etapa 2. |

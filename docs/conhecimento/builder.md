@@ -8,7 +8,7 @@ aqui é o histórico do que se decidiu. A Prévia e o app publicado estão em [P
 
 - [0028](../decisions/0028-e2b-build-machine.md): a E2B é a máquina de construção. [0051](../decisions/0051-builder-machine-git-and-copy-in-r2.md), aceito, proposto em 2026-10-21: o Builder escreve na máquina
   E2B, e o Git de cada app é nosso, copiado no R2.
-- [0084](../decisions/0084-the-builder-is-a-server-folder-the-studio-is-for-development.md): o Construtor é a pasta `mastra/agents/builder/` do servidor; o Studio só no Hub local.
+- [0084](../decisions/0084-the-builder-is-a-server-folder-the-studio-is-for-development.md): o Construtor é a pasta `packages/agents/src/builder/` (emenda de 2026-11-30); o Studio só no Hub local.
 - [0053](../decisions/0053-builder-tools-run-without-asking.md), aceito em 2026-10-20: as ferramentas do Builder rodam sem perguntar.
 - [0055](../decisions/0055-apps-on-the-platform-contract.md), aceito em 2026-10-22: o app é escrito contra o contrato da plataforma, sobre um ponto de
   partida que o Builder edita.
