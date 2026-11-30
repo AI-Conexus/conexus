@@ -21,6 +21,7 @@ test('catálogo: passagens e sessões de app, só hashes, presas à sessão do H
       `app.claimed_until ${TS} YES`,
       'app.database_ready boolean NO',
       'app.published_version_id text YES',
+      'app.published_by text YES',
       'app_session.token_hash text NO',
       'app_session.host_label text NO',
       'app_session.person_id text NO',
