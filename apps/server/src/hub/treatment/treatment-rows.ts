@@ -5,6 +5,7 @@ import { and, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { LakeId } from '../../platform/aws.ts'
 import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'
+import { companiesWithConnections } from '../connectors/public.ts'
 import { companyScope } from '../copies/public.ts'
 import type { StoppedTask } from '../runs/public.ts'
 import { resultLeft } from '../runs/public.ts'
@@ -240,16 +241,26 @@ export async function closedIn(
   return { state, next }
 }
 
-/** The company's open run, none or one. */
-export function openRunsOf(database: Database, companyId: CompanyId) {
-  return database.read(companyScope(companyId), (tx) =>
-    tx.select({ id: treatmentRun.id }).from(treatmentRun).where(isNull(treatmentRun.endedAt)),
-  )
+/** Every open run, by company: the queue consumer's round on the Hub's start. */
+export async function openRunsOf(database: Database): Promise<ReadonlyMap<string, CompanyId>> {
+  const found = new Map<string, CompanyId>()
+  for (const companyId of await companiesWithConnections(database)) {
+    const rows = await database.read(companyScope(companyId), (tx) =>
+      tx.select({ id: treatmentRun.id }).from(treatmentRun).where(isNull(treatmentRun.endedAt)),
+    )
+    for (const row of rows) found.set(row.id, companyId)
+  }
+  return found
 }
 
-export async function hasRun(database: Database, companyId: CompanyId, run: string) {
-  const rows = await database.read(companyScope(companyId), (tx) =>
-    tx.select({ id: treatmentRun.id }).from(treatmentRun).where(eq(treatmentRun.id, run)),
-  )
-  return rows.length > 0
+export async function companyOfRun(database: Database, run: string) {
+  const parsed = TreatmentRunId.safeParse(run)
+  if (!parsed.success) return undefined
+  for (const companyId of await companiesWithConnections(database)) {
+    const [row] = await database.read(companyScope(companyId), (tx) =>
+      tx.select({ id: treatmentRun.id }).from(treatmentRun).where(eq(treatmentRun.id, parsed.data)),
+    )
+    if (row !== undefined) return companyId
+  }
+  return undefined
 }

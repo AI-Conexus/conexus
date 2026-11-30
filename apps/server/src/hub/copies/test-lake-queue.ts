@@ -8,8 +8,8 @@ import { DatabaseUrl, openDatabase } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { silent } from '../../platform/test-database.ts'
 import { until } from '../../platform/test-until.ts'
+import { createLakeQueue } from './lake-queue.ts'
 import { CopyTaskResult } from './lake-task.ts'
-import { createCopyConsumer } from './run-kind.ts'
 import type { LakeRunOn } from './test-lake-run.ts'
 import { queued } from './test-lake-run.ts'
 
@@ -102,13 +102,13 @@ export function consumerOn(
   on: LakeRunOn,
   ports: { database?: Database; queue?: CopyQueue; tasks?: CopyTasks } = {},
 ) {
-  return createCopyConsumer({
+  return createLakeQueue({
     database: ports.database ?? on.hub.test.database,
     tasks: ports.tasks ?? on.ports.tasks,
     queue: ports.queue ?? on.ports.queue,
     log: silent,
     companies: on.companies,
-  }).consumer
+  })
 }
 
 /** The Hub's tasks port whose first read of a result goes unanswered: AWS silent about the object. */

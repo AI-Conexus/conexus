@@ -1,16 +1,20 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 import type { CompanyId } from '@conexus/hub-api'
-import { SYSTEM_MESSAGE_MAX } from '@conexus/hub-api'
+import { LakeRunId, SYSTEM_MESSAGE_MAX } from '@conexus/hub-api'
+import { eq, isNull } from 'drizzle-orm'
 import { z } from 'zod'
-import type { CopyQueue, CopyTasks, Where } from '../../platform/aws.ts'
+import type { CopyQueue, CopyTasks } from '../../platform/aws.ts'
 import { TaskArn } from '../../platform/aws.ts'
 import { COPY_CONTAINER } from '../../platform/aws-names.ts'
+import type { Database } from '../../platform/database.ts'
 import { databaseFailure } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { logFailure } from '../../platform/failure.ts'
-import type { StoppedTask } from './stop-end.ts'
+import type { TreatmentHooks } from './lake-close.ts'
+import { closeLakeRun, companyScope, lakeOf, stoppedEnd } from './lake-close.ts'
+import { lakeRun } from './tables.ts'
 
-/** ECS's stop of a round's task, whose `runId` is the round of any kind. */
+/** ECS's stop of a round's task, whose `runId` is the round of either kind. */
 const EcsStopped = z
   .object({
     source: z.literal('aws.ecs'),
@@ -53,60 +57,58 @@ function readEntry(body: string): Stop | null {
 }
 
 /**
- * A kind of round that runs as a task outside the Hub: how its subject finds its rounds and closes
- * one. Each kind's close writes only a round still open, so a stop delivered twice ends it once.
  * Each kind keeps its own table of rounds: a third kind, or a screen of every run of a company, is
  * when they move into one table of runs (founder's decision B, 2026-11-30).
  */
-export type RunKind = Readonly<{
-  /** The company's rounds still open. */
-  openRuns(companyId: CompanyId): Promise<readonly Readonly<{ id: string }>[]>
-  /** Whether the round, open or closed, is one of this kind in this company. */
-  has(companyId: CompanyId, run: string): Promise<boolean>
-  /** Closes the round by what its stopped task left; `REDELIVER` keeps ECS's message. */
-  closeStopped(
-    companyId: CompanyId,
-    run: string,
-    stopped: StoppedTask & Readonly<{ reason: string | null }>,
-  ): Promise<'ACKNOWLEDGE' | 'REDELIVER'>
-}>
+type Kind = 'COPY' | 'TREATMENT'
+type Open = Readonly<{ companyId: CompanyId; kind: Kind }>
 
-type Open = Readonly<{ companyId: CompanyId; kind: RunKind }>
-
-export type RunWatch = Readonly<{
-  opened(companyId: CompanyId, run: string, kind: RunKind): void
+type RunWatch = Readonly<{
+  opened(companyId: CompanyId, run: string, kind?: Kind): void
   ended(run: string): void
 }>
 
-type ConsumerDeps = Readonly<{
-  tasks: Pick<CopyTasks, 'result'>
+export type LakeQueueDeps = {
+  database: Database
+  tasks: CopyTasks
   queue: CopyQueue
   log: FailureLog
   /** The companies with a connection, read by the Hub's own login. */
   companies: () => Promise<readonly CompanyId[]>
-  /** Where the company's tasks run; null with no lake. */
-  where: (companyId: CompanyId) => Promise<Where | null>
-  /** Every kind whose tasks stop into this queue, read when first needed. */
-  kinds: () => readonly RunKind[]
-}>
+  /** The treatment's rounds, read from the same queue; none in a Hub without the treatment. */
+  treatment?: () => TreatmentHooks
+}
 
-async function openRuns(deps: ConsumerDeps): Promise<Map<string, Open>> {
+async function openRuns(deps: LakeQueueDeps): Promise<Map<string, Open>> {
   const found = new Map<string, Open>()
-  for (const kind of deps.kinds())
-    for (const companyId of await deps.companies())
-      for (const { id } of await kind.openRuns(companyId)) found.set(id, { companyId, kind })
+  for (const companyId of await deps.companies()) {
+    const rows = await deps.database.read(companyScope(companyId), (tx) =>
+      tx.select({ id: lakeRun.id }).from(lakeRun).where(isNull(lakeRun.endedAt)),
+    )
+    for (const row of rows) found.set(row.id, { companyId, kind: 'COPY' })
+  }
+  for (const [run, companyId] of (await deps.treatment?.().openRuns()) ?? [])
+    found.set(run, { companyId, kind: 'TREATMENT' })
   return found
 }
 
-/** The round's company and kind, by its id: each kind's rounds, company by company. */
-async function roundOf(deps: ConsumerDeps, run: string): Promise<Open | undefined> {
-  for (const kind of deps.kinds())
-    for (const companyId of await deps.companies())
-      if (await kind.has(companyId, run)) return { companyId, kind }
-  return undefined
+/** The round's company, by its id in the copy's rounds and then in the treatment's. */
+async function roundOf(deps: LakeQueueDeps, run: string): Promise<Open | undefined> {
+  for (const companyId of await deps.companies()) {
+    const [row] = await deps.database.read(companyScope(companyId), (tx) =>
+      tx.select({ id: lakeRun.id }).from(lakeRun).where(eq(lakeRun.id, run)),
+    )
+    if (row !== undefined) return { companyId, kind: 'COPY' }
+  }
+  const companyId = await deps.treatment?.().companyOf(run)
+  return companyId === undefined ? undefined : { companyId, kind: 'TREATMENT' }
 }
 
-type Held = Readonly<{ deps: ConsumerDeps; open: Map<string, Open> }>
+type Held = Readonly<{
+  deps: LakeQueueDeps
+  closing: LakeQueueDeps & { watch: RunWatch }
+  open: Map<string, Open>
+}>
 
 /**
  * The stop of a round's task closes it by what the task left in the state bucket: it wrote the
@@ -128,16 +130,19 @@ async function handle(held: Held, message: { handle: string; entry: Stop | null 
     await deps.queue.acknowledge(message.handle)
     return
   }
-  const { companyId, kind } = round
-  const where = await deps.where(companyId)
-  const found = where === null ? null : await deps.tasks.result(where, run)
+  const { companyId } = round
+  const lake = await deps.database.read(companyScope(companyId), (tx) => lakeOf(tx, companyId))
+  const found = lake === null ? null : await deps.tasks.result(lake.where, run)
   if (found !== null && found.kind !== 'DONE') return
-  const answer = await kind.closeStopped(companyId, run, {
-    exitCode: entry.exitCode,
-    result: found?.value ?? null,
-    reason: entry.stoppedReason,
-  })
-  if (answer === 'REDELIVER') return
+  const stopped = { exitCode: entry.exitCode, result: found?.value ?? null }
+  if (round.kind === 'TREATMENT') await deps.treatment?.().closeStopped(companyId, run, stopped)
+  else {
+    const end = stoppedEnd({ ...stopped, reason: entry.stoppedReason }, 'ECS_STOPPED')
+    const closed = await closeLakeRun(held.closing, companyScope(companyId), {
+      ...{ run: LakeRunId.parse(run), ...end },
+    })
+    if (closed.parameter === 'LEFT') return
+  }
   open.delete(run)
   await deps.queue.acknowledge(message.handle)
 }
@@ -160,17 +165,19 @@ async function handleBatch(held: Held, bodies: readonly { handle: string; body: 
 
 /**
  * The end of the rounds that run outside the Hub: the queue is read only while a round the Hub
- * knows is open (data D27). A message leaves the queue only after its kind closed the round and
- * answered `ACKNOWLEDGE`; otherwise the queue delivers it again.
+ * knows is open (data D27). A message leaves the queue only after `closeLakeRun` wrote the close
+ * and deleted the round's parameter; a parameter AWS did not delete keeps the message for the
+ * queue's redelivery, which the next read of the queue closes again, and past three deliveries the
+ * next start's sweep deletes it.
  */
-export function createStopConsumer(deps: ConsumerDeps) {
+export function createLakeQueue(deps: LakeQueueDeps) {
   const open = new Map<string, Open>()
   const stopping = new AbortController()
   let started = false
   let reading: Promise<void> | null = null
 
   const watch: RunWatch = {
-    opened(companyId, run, kind) {
+    opened(companyId, run, kind = 'COPY') {
       open.set(run, { companyId, kind })
       wake()
     },
@@ -178,7 +185,7 @@ export function createStopConsumer(deps: ConsumerDeps) {
       open.delete(run)
     },
   }
-  const held: Held = { deps, open }
+  const held: Held = { deps, closing: { ...deps, watch }, open }
 
   async function read(): Promise<void> {
     const { signal } = stopping

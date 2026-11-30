@@ -13,10 +13,10 @@ import type { StartClock } from '../runs/public.ts'
 import { launch, MACHINE_CLOCK, tried } from '../runs/public.ts'
 import type { CompanyScope, RunEnd, TreatmentHooks } from './lake-close.ts'
 import { closeLakeRun, companyScope, deleteParameter } from './lake-close.ts'
+import { createLakeQueue } from './lake-queue.ts'
 import type { Started } from './lake-spec.ts'
 import { readCopy, specOf, writeColumns } from './lake-spec.ts'
 import { sweepCopy } from './lake-sweep.ts'
-import { createCopyConsumer } from './run-kind.ts'
 import { lakeCopy, lakeRun } from './tables.ts'
 
 /** The Parameter Store's advanced tier, which `Intelligent-Tiering` picks past the standard 4 KB. */
@@ -127,7 +127,7 @@ async function launched(deps: LakeRunDeps, line: Line, started: Started, a: Laun
   const first = copy.tables.some((table) => table.firstLoad)
   const machine = first ? MACHINES.FIRST_LOAD : MACHINES.NEXT
   const asked = { startedBy: run, writer: a.writer, parameter, machine }
-  await launch({
+  const task = await launch({
     ...{ tasks: deps.tasks, log: deps.log, clock: line.clock, where: a.where },
     ...{ run, attempt: 1, fields },
     said: {
@@ -136,7 +136,6 @@ async function launched(deps: LakeRunDeps, line: Line, started: Started, a: Laun
       left: 'COPY_TASK_LEFT',
     },
     start: (token) => deps.tasks.start(a.where, { ...asked, token }),
-    failed: (answer) => startFailed(deps, started, 'RunTask', answer),
     keep: (task) =>
       deps.database.command(at, (tx) =>
         tx
@@ -145,9 +144,10 @@ async function launched(deps: LakeRunDeps, line: Line, started: Started, a: Laun
           .where(and(eq(lakeRun.id, run), isNull(lakeRun.endedAt)))
           .returning({ id: lakeRun.id }),
       ),
-    // The close that beat the start deleted a parameter the start then wrote again.
-    takenBack: () => deleteParameter(deps, a.where, fields),
   })
+  // The close that beat the start deleted a parameter the start then wrote again.
+  if (task.kind === 'UNDONE') return deleteParameter(deps, a.where, fields)
+  if (task.kind !== 'STARTED') return startFailed(deps, started, 'RunTask', task)
 }
 
 async function forgotStoppingPoints(
@@ -228,8 +228,8 @@ async function scheduled(deps: LakeRunDeps): Promise<ScheduledCopy[]> {
  * clock's in the company's scope, a person's inside the admission that holds their role (S8).
  */
 export function createLakeRuns(input: LakeRunDeps) {
-  const { consumer, kind } = createCopyConsumer(input)
-  const deps = { ...input, watch: consumer.watch, kind }
+  const consumer = createLakeQueue(input)
+  const deps = { ...input, watch: consumer.watch }
   const line = startLine(deps.clock ?? MACHINE_CLOCK)
   const starting = new Set<string>()
   const pending = new Set<Promise<void>>()
@@ -255,7 +255,7 @@ export function createLakeRuns(input: LakeRunDeps) {
       deps.log.info({ ...fields, reason: 'ALREADY_RUNNING' }, 'COPY_RUN_SKIPPED')
       return { kind: 'ALREADY_RUNNING' }
     }
-    deps.watch.opened(at.companyId, run, deps.kind)
+    deps.watch.opened(at.companyId, run)
     starting.add(run)
     const job: Promise<void> = start(deps, line, { at, connection, run, whole, copy })
       .then(() => undefined)
@@ -271,7 +271,7 @@ export function createLakeRuns(input: LakeRunDeps) {
 
   return Object.freeze({
     iniciarRodada,
-    /** The one close, for the queue's consumer and the sweep. */
+    /** The one close, for the queue's consumer (`lake-queue.ts`) and the sweep. */
     closeLakeRun: (at: CompanyScope, close: Parameters<typeof closeLakeRun>[2]) =>
       closeLakeRun(deps, at, close),
     /** Every copy of a connection, of every company with a connection, for the clocks at start. */

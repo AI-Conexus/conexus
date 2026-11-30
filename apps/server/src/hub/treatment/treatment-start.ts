@@ -1,4 +1,4 @@
-import type { TreatmentRunId } from '@conexus/hub-api'
+import type { CompanyId, TreatmentRunId } from '@conexus/hub-api'
 import { and, eq, isNull } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CopyTasks } from '../../platform/aws.ts'
@@ -7,7 +7,7 @@ import type { Database } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import type { CompanyScope } from '../copies/public.ts'
 import { lakeOf } from '../copies/public.ts'
-import type { RunWatch, StartClock } from '../runs/public.ts'
+import type { StartClock } from '../runs/public.ts'
 import { launch, tried } from '../runs/public.ts'
 import type { TreatmentReads } from './models.ts'
 import { treatModelsOf } from './models.ts'
@@ -21,7 +21,10 @@ export type TreatmentRunDeps = TreatmentReads &
     tasks: CopyTasks
     log: FailureLog
     /** The copies' queue consumer, which reads the queue while a run is open (data D27). */
-    watch: () => RunWatch
+    watch: () => Readonly<{
+      opened(companyId: CompanyId, run: string, kind: 'TREATMENT'): void
+      ended(run: string): void
+    }>
     clock?: StartClock
   }>
 
@@ -96,7 +99,7 @@ export async function startRun(
   deps.log.info({ ...fieldsOf(at, run), key }, 'TREATMENT_SPEC_WRITTEN')
   const role = treaterRoleArn(where.account, asked.lakeId)
   const sent = { startedBy: run, role, object: { key }, machine: MACHINE }
-  await launch({
+  const task = await launch({
     ...{ tasks: deps.tasks, log: deps.log, clock, where, run, attempt },
     fields: fieldsOf(at, run),
     said: {
@@ -105,7 +108,6 @@ export async function startRun(
       left: 'TREAT_TASK_LEFT',
     },
     start: (token) => deps.tasks.treat(where, { ...sent, token }),
-    failed: (answer) => startFailed(line, at, run, 'RunTask', answer.kind),
     keep: (task) =>
       deps.database.command(at, (tx) =>
         tx
@@ -115,4 +117,6 @@ export async function startRun(
           .returning({ id: treatmentRun.id }),
       ),
   })
+  if (task.kind === 'REFUSED' || task.kind === 'NO_ANSWER')
+    return startFailed(line, at, run, 'RunTask', task.kind)
 }

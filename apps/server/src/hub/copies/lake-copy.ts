@@ -1,16 +1,15 @@
 import type { CompanyId, ConnectionId, ConnectorId, PersonId, SetLakeCopy } from '@conexus/hub-api'
 import { and, eq, isNull } from 'drizzle-orm'
-import type { CopyTasks, LakeStacks, LakeTables } from '../../platform/aws.ts'
+import type { AwsAnswer, CopyTasks, LakeStacks, LakeTables } from '../../platform/aws.ts'
 import { StackName, stackName } from '../../platform/aws.ts'
 import type { CommandTx, Database } from '../../platform/database.ts'
 import { transactionLock, violatedConstraint, violatedReference } from '../../platform/database.ts'
-import type { FailureLog } from '../../platform/failure.ts'
+import type { FailureLog, Scalar } from '../../platform/failure.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { LakeArea } from '../../platform/lake-areas.ts'
 import type { CopyColumn, CopySource, CopyTable } from '../connectors/public.ts'
 import type { IdentityPorts } from '../identity/public.ts'
 import type { StartClock } from '../runs/public.ts'
-import { awsDown } from '../runs/public.ts'
 import { companyScope, lakeOf } from './lake-close.ts'
 import type { Added, Plan, Row } from './lake-copy-write.ts'
 import { dropCopy, writePlan } from './lake-copy-write.ts'
@@ -154,6 +153,21 @@ function planOf(
     if (state.taken.has(name.toLowerCase())) throw new Failure('COPY_NAME_TAKEN')
   const remove = state.tables.filter((row) => !sources.has(row.source))
   return { add, remove, interval: body.interval, startDate: body.startDate }
+}
+
+export function awsDown(
+  log: FailureLog,
+  at: Pick<Marker, 'companyId'> & Partial<Pick<Marker, 'connectionId'>>,
+  call: string,
+  answer: AwsAnswer<unknown>,
+): never {
+  const said: Record<string, Scalar> = { companyId: at.companyId, call, answer: answer.kind }
+  if (at.connectionId !== undefined) said.connectionId = at.connectionId
+  log.error(
+    answer.kind === 'REFUSED' ? { ...said, code: answer.code } : said,
+    'COPY_AWS_UNAVAILABLE',
+  )
+  throw new Failure('COPY_AWS_UNAVAILABLE')
 }
 
 async function ensureReady(deps: LakeCopyDeps, at: Marker, lake: State['lake']) {

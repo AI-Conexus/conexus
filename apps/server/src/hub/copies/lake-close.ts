@@ -17,7 +17,7 @@ import type { CommandTx, CompanyScope, Database, ReadTx } from '../../platform/d
 import { databaseFailure } from '../../platform/database.ts'
 import type { FailureLog, Scalar } from '../../platform/failure.ts'
 import { logFailure } from '../../platform/failure.ts'
-import type { RunKind, StoppedTask } from '../runs/public.ts'
+import type { StoppedTask } from '../runs/public.ts'
 import { resultLeft } from '../runs/public.ts'
 import { CopyTaskResult } from './lake-task.ts'
 import { lakeRun, lakeTable, lakeTableRun } from './tables.ts'
@@ -125,14 +125,21 @@ function columnsOf(end: RunEnd) {
  */
 export type TreatmentHooks = Readonly<{
   afterCopy(companyId: CompanyId, copied: readonly LakeTableName[]): Promise<unknown>
-  kind: RunKind
+  openRuns(): Promise<ReadonlyMap<string, CompanyId>>
+  companyOf(run: string): Promise<CompanyId | undefined>
+  /** The round's task stopped: closed by the result it left, read by the treatment's own contract, or lost. */
+  closeStopped(
+    companyId: CompanyId,
+    run: string,
+    stopped: Readonly<{ exitCode: number | null; result: unknown }>,
+  ): Promise<void>
 }>
 
 export type CloseDeps = {
   database: Database
   tasks: CopyTasks
   log: FailureLog
-  /** The queue's consumer, told of each round closed. */
+  /** The queue's consumer, told of each round closed (`lake-queue.ts`). */
   watch?: Readonly<{ ended(run: LakeRunId): void }>
   /** The treatment, told of each copy that ends complete. */
   treatment?: () => Pick<TreatmentHooks, 'afterCopy'>

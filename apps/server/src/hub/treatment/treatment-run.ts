@@ -6,10 +6,10 @@ import { logFailure } from '../../platform/failure.ts'
 import { companiesWithConnections } from '../connectors/public.ts'
 import type { CompanyScope, TreatmentHooks } from '../copies/public.ts'
 import { companyScope } from '../copies/public.ts'
-import type { RunKind, StartClock } from '../runs/public.ts'
+import type { StartClock } from '../runs/public.ts'
 import { MACHINE_CLOCK } from '../runs/public.ts'
 import type { OpenAnswer, OpenAsk, OpenCause, TreatmentEnd } from './treatment-rows.ts'
-import { closedIn, hasRun, openIn, openRunsOf, stoppedEnd } from './treatment-rows.ts'
+import { closedIn, companyOfRun, openIn, openRunsOf, stoppedEnd } from './treatment-rows.ts'
 import type { TreatmentRunDeps } from './treatment-start.ts'
 import { startRun } from './treatment-start.ts'
 import { sweepTreatment } from './treatment-sweep.ts'
@@ -33,7 +33,7 @@ function fieldsOf(companyId: CompanyId, run: TreatmentRunId) {
 }
 
 function launched(line: Line, at: CompanyScope, run: TreatmentRunId) {
-  line.deps.watch().opened(at.companyId, run, kindOf(line))
+  line.deps.watch().opened(at.companyId, run, 'TREATMENT')
   line.starting.add(run)
   const starting = {
     ...line,
@@ -118,19 +118,6 @@ async function close(
   return 'CLOSED'
 }
 
-/** The treatment's runs on the consumer of ECS's stops. */
-function kindOf(line: Line): RunKind {
-  return {
-    openRuns: (companyId) => openRunsOf(line.deps.database, companyId),
-    has: (companyId, run) => hasRun(line.deps.database, companyId, run),
-    async closeStopped(companyId, run, stopped) {
-      const end = stoppedEnd(stopped, 'ECS_STOPPED')
-      await close(line, companyScope(companyId), TreatmentRunId.parse(run), end)
-      return 'ACKNOWLEDGE'
-    },
-  }
-}
-
 function hooksOf(line: Line): TreatmentHooks {
   return {
     afterCopy: (companyId, copied) =>
@@ -138,7 +125,12 @@ function hooksOf(line: Line): TreatmentHooks {
         cause: 'COPY',
         changed: copied.map((table) => ({ layer: 'current', table })),
       }),
-    kind: kindOf(line),
+    openRuns: () => openRunsOf(line.deps.database),
+    companyOf: (run) => companyOfRun(line.deps.database, run),
+    async closeStopped(companyId, run, stopped) {
+      const end = stoppedEnd(stopped, 'ECS_STOPPED')
+      await close(line, companyScope(companyId), TreatmentRunId.parse(run), end)
+    },
   }
 }
 
