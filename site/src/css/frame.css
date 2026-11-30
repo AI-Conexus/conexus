@@ -102,13 +102,13 @@
 /* The sidebar, on the frame and in the phone's drawer: titled sectors, subjects that open under a
    caret, the current page on the lighter fill and no tick (V5). */
 .menu {
+  --ifm-menu-link-padding-horizontal: 0.5rem;
+  --ifm-menu-link-padding-vertical: 0;
   padding: 0.75rem 0.5rem 2rem;
 }
 
 .menu__link {
   min-height: 2rem;
-  padding-block: 0;
-  padding-inline: 0.5rem;
   align-items: center;
   border-radius: 10px;
   font-size: 0.8125rem;
@@ -135,9 +135,7 @@
 
 .menu__link--sublist-caret::after,
 .menu__caret::before {
-  min-width: 1rem;
   background-size: 1rem;
-  opacity: 0.6;
 }
 
 .theme-doc-sidebar-item-category .menu__list {
@@ -157,7 +155,6 @@
 .sidebar-sector > .menu__list-item-collapsible > .menu__link {
   min-height: 0;
   margin-bottom: 0.25rem;
-  padding-block: 0;
   font-size: 0.6875rem;
   line-height: 1rem;
   font-weight: 500;

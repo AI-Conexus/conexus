@@ -9,7 +9,8 @@
    gives the 46rem column and a 14rem contents list. */
 @media (min-width: 997px) {
   .main-wrapper main > .container {
-    max-width: 66rem;
+    --ifm-container-width: 66rem;
+    --ifm-container-width-xl: 66rem;
     padding-inline: 2rem;
   }
 

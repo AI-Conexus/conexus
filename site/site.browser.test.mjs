@@ -1,5 +1,6 @@
 // Defect: a page of the built site shows a diagram as nothing, "Ampliar" does not open it at the size
-// it was drawn, or a text link wears ipê at rest. It opens what `npm run build` wrote in Chromium.
+// it was drawn, a text link wears ipê at rest, or the text and its contents list leave the sheet's
+// centre. It opens what `npm run build` wrote in Chromium.
 import assert from 'node:assert/strict'
 import { existsSync, statSync } from 'node:fs'
 import { join } from 'node:path'
@@ -56,6 +57,26 @@ for (const width of [1280, 390]) {
     await page.locator('.diagram-dialog [id]').first().waitFor({ state: 'detached' })
     await page.close()
   })
+}
+
+for (const path of [LAKEHOUSE, '/knowledge/']) {
+  for (const width of [996, 1366, 1920]) {
+    test(`o texto e "Nesta página" ficam no centro da folha em ${path} a ${width}`, async () => {
+      const page = await open(path, 'light', width)
+      const { left, right } = await page.evaluate(() => {
+        function box(selector) {
+          return document.querySelector(selector)?.getBoundingClientRect()
+        }
+        const sheet = box('.main-wrapper main')
+        const article = box('main article')
+        const toc = box('.theme-doc-toc-desktop')
+        const block = toc?.width ? toc : article
+        return { left: article.left - sheet.left, right: sheet.right - block.right }
+      })
+      assert.ok(Math.abs(left - right) <= 1, `${left} px on the left, ${right} px on the right`)
+      await page.close()
+    })
+  }
 }
 
 for (const scheme of ['light', 'dark']) {
