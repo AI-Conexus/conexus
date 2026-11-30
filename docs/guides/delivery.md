@@ -94,10 +94,11 @@ product decision, security boundary or operational prohibition.
   documents only. One founder merge word
   covers a step's units; review and CI still gate each.
   The merge **must** keep the commits, so a cited commit exists on `main`. [firstmate's merge script]
-- **L14.** GitHub does not protect `main` in this repository. Nobody but firstmate **may** merge into
-  `main`, always through firstmate's merge script, and only after the `ci` and `processo` checks reported green on that
+- **L14.** GitHub's `main` ruleset blocks deletion and force-push, and refuses a merge until `ci` and
+  `processo` are green and the branch is up to date with `main`. Nobody but firstmate **may** merge into
+  `main`, always through firstmate's merge script, and only after both checks reported green on that
   exact commit. After the opening commit nobody **may** push to `main` directly.
-  [firstmate's merge script, review]
+  [`main` ruleset, firstmate's merge script, review]
 - **L15.** CI **must** have one check, `ci`, that fails when any job of the code fails, is skipped or is cancelled. A second check, `processo`, always present, holds the gates of L5, L6 and L20.
   A pull request **must not** wait on CI while CONFLICTING: it starts no `pull_request` run.
   [CI, review]
