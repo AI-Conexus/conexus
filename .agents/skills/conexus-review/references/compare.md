@@ -1,7 +1,8 @@
 # Compare with the references
 
-Read in step 5, for every built piece, and for every finding.
+Read in steps 5 and 7, for every built piece and every finding.
 
+- Two findings on one mechanism: should it exist, or does a library hold it?
 - Open the reference's own code at the trace (`file:line` at the shelf commit the card names), never
   a summary of it. Compare the logic: what the reference does that ours lacks (an empty page ending
   a walk, a retry, a limit), and what ours does that no reference does.
@@ -26,3 +27,12 @@ Read in step 5, for every built piece, and for every finding.
   reference with code or a guide's rule identifier; a rule with no such origin supports no finding.
 - Fill the verdict's "Comparação com as referências": one line per built piece, the reference
   `file:line` opened, same or differs (why the card records it, or the finding).
+
+## The fix line
+
+Every finding ends in one (founder, 2026-11-30):
+
+- **A Fechamento with no design choice**: its cause, the reference, the exact fix, the test and the
+  mutation that test kills. It is fixed from this line, with no separate analysis.
+- **Every Bloqueia, red CI included, and every finding with a design choice**: "root-cause analysis
+  required". The analysis finds the cause and plans a fix grounded in references, never a patch.

@@ -5,15 +5,13 @@ description: Builds one unit of an approved Conexus step card as one commit of t
 
 # Build
 
-The card says what to build; this skill says how to work. The session that wrote the card never
-builds it.
+The session that wrote the card never builds it.
 
 ## The goal
 
 One commit per unit ([delivery L9](../../../docs/guides/delivery.md)) in which every criterion is
 green by a test that fails without the change, every reference row is used as its verdict says
 ([code C75](../../../docs/guides/code.md)), and `main` ends no more complex than the card requires.
-CI is the full gate (L15); locally, prove only what the unit touches.
 
 ## Before code
 
@@ -35,7 +33,7 @@ CI is the full gate (L15); locally, prove only what the unit touches.
 - Write each criterion's test first, through the public door (T5) with negative cases (T10) and
   recorded doubles (T24, T29), and see it fail for the reason the criterion names.
 - For each guard or branch the unit adds, break it once and watch its test go red (T27). A
-  survivor gets a test, or leaves as dead code. Do it inside the test loop.
+  survivor gets a test, or leaves as dead code.
 - Comment only a reason the code cannot show (C70).
 - Update the `knowledge/` page whose `code` the diff touches, in the same pull request.
 - Run only the test files the unit touches; run a long server set in the background.
@@ -46,7 +44,7 @@ CI is the full gate (L15); locally, prove only what the unit touches.
   assertion or authority to pass (T17). A test or criterion you believe is wrong is a stop.
 - Touch nothing outside the card's folders unless L7 allows it and the report declares it, and
   nothing the unit does not need.
-- Do not run what CI owns: full suites, the full typecheck, Stryker, `processo` gates.
+- Do not run what CI owns (L15): full suites, the full typecheck, Stryker, `processo` gates.
 - Never sit in a loop waiting on your own background job; work beside it or end the turn.
 
 ## Stop and ask
@@ -71,4 +69,7 @@ handed to the review.
 
 ## The fix round
 
-One front per finding's cause, its class swept (L11), one commit to the same branch.
+One front per finding's cause, its class swept (L11), one commit to the same branch. Never
+decide a review finding's fix (founder, 2026-11-30): execute the root-cause analysis's or the
+reviewer's Fechamento plan, which replaces [bug](references/bug.md)'s cause and fix steps, and
+return anything else.
