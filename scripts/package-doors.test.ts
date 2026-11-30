@@ -13,6 +13,11 @@ const DOORS = [
     type: 'BuilderDeps',
     inside: '@conexus/agents/src/builder/controller.ts',
   },
+  {
+    name: '@conexus/app-authoring',
+    type: 'starterDir',
+    inside: '@conexus/app-authoring/src/index.ts',
+  },
   { name: '@conexus/client', type: 'HubClient', inside: '@conexus/client/src/client.ts' },
 ]
 

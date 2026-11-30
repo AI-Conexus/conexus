@@ -10,8 +10,8 @@ One line each.
 - [roadmap.md](roadmap.md): steps.
 - [approvals/](approvals/): one per card.
 - [architecture.md](architecture.md): design.
-- [explanation/](explanation/): [app](explanation/app-package.md), [contract](explanation/app-contract-and-dispatcher.md), [Hub](explanation/hub-apps.md), [Sync](explanation/sync.md).
-- [how-to/hub-server.md](how-to/hub-server.md): server; [seal keys](how-to/seal-keys.md); [template](how-to/builder-template.md); [subject](how-to/add-a-subject.md); [mail](how-to/hub-mail.md).
+- [explanation/](explanation/): [app](explanation/app-package.md), [authoring](explanation/app-authoring.md), [contract](explanation/app-contract-and-dispatcher.md), [Hub](explanation/hub-apps.md), [Sync](explanation/sync.md).
+- [how-to/hub-server.md](how-to/hub-server.md): server; [seal keys](how-to/seal-keys.md); [template](how-to/builder-template.md); [Claude](how-to/app-authoring-in-claude-code.md); [subject](how-to/add-a-subject.md); [mail](how-to/hub-mail.md).
 - [how-to/apps-edge.md](how-to/apps-edge.md): apps' edge, [token, key](how-to/apps-token-and-key.md), [tools](how-to/apps-tools-host.md).
 - [how-to/hub-database-restore.md](how-to/hub-database-restore.md): restore.
 - [how-to/hub-company-databases.md](how-to/hub-company-databases.md): companies' Neon key; [AWS-lab](how-to/aws-conta-de-laboratorio.md), [copy](how-to/aws-segunda-preparacao.md), [state](how-to/aws-terceira-preparacao.md).

@@ -14,8 +14,8 @@
       "!apps/web/src/harness/model-accounts/marks",
       "!packages/connectors/src/*/logo.svg",
       "!packages/connectors/src/*/recordings",
-      "!packages/app/starter",
-      "!packages/app/skills",
+      "!packages/app-authoring/starter",
+      "!packages/app-authoring/skills",
       "!infra/aws/lake.template.json"
     ]
   },

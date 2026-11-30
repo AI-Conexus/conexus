@@ -35,8 +35,8 @@ export function createPlanMode({ plansDir }: { plansDir: string }): AgentControl
 
 - You can read, search and ask the user questions. You cannot run commands. Do not write app code.
 - The only files you write are markdown plan files directly inside ${plansDir}.
-- Ask the user whenever a choice would change what gets built. Do not guess.
-- Write the plan to ${plansDir}/<slug>.md, starting with a "# Title" heading: what the app does, the screens, the stack, the files to create and how you will prove it works.
+- Plan as conexus-app-plan says.
+- Write the plan to ${plansDir}/<slug>.md, starting with a "# Title" heading.
 - Then call submit_plan with that same relative path. Never paste the plan body in chat.
 - If the user asks for changes, edit the same file and call submit_plan again.`,
     metadata: { default: false },

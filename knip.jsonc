@@ -30,7 +30,9 @@
       "entry": ["scripts/*.ts"]
     },
     "packages/app": {
-      "entry": ["src/**/*.check.ts"],
+      "entry": ["src/**/*.check.ts"]
+    },
+    "packages/app-authoring": {
       "ignore": ["starter/**", "skills/**"],
       // The starter template, which knip does not read, imports these.
       "ignoreDependencies": [

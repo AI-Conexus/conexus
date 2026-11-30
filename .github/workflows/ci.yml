@@ -286,7 +286,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/install # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
-      - run: npm test -w @conexus/agents -w @conexus/app -w @conexus/app-contract -w @conexus/client -w @conexus/connectors -w @conexus/edge -w @conexus/edge-teste -w @conexus/hub-api -w @conexus/infra-aws -w @conexus/tap
+      - run: npm test -w packages -w apps/edge -w apps/edge-teste -w apps/extraction/tap -w infra/aws
         env:
           CONEXUS_FLAKY_FILE: ${{ runner.temp }}/flaky.jsonl
       # The CDK's own validator fails the synthesis on an error (cdk.json), with no AWS account.
@@ -536,6 +536,20 @@ jobs:
               exit 1
             fi
           done
+
+      # Mastra lists no skill, silently, when the folder is missing: ask it, in the image.
+      - name: The image's Builder lists the skills of @conexus/app-authoring
+        run: |
+          expected="$(find packages/app-authoring/skills -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort | paste -sd, -)"
+          actual="$(docker run --rm --entrypoint node conexus-hub:ci --input-type=module -e "
+            import { Agent } from '@mastra/core/agent'
+            import { skillsDir } from '@conexus/app-authoring'
+            const agent = new Agent({ id: 'image', name: 'image', instructions: '', model: 'openai/gpt-5', skills: [skillsDir] })
+            console.log((await agent.listSkills()).map((skill) => skill.name).sort().join(','))")"
+          if [ "$actual" != "$expected" ]; then
+            echo "the image lists [$actual], the repository has [$expected]"
+            exit 1
+          fi
 
       - name: The final image sends rendered HTML and text through the real Hub
         run: npm run test:image

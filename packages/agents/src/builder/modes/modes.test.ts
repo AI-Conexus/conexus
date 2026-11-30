@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 import { WORKSPACE_TOOLS } from '@mastra/core/workspace'
+import { build as buildBuilder, requestContextInATurn } from '../test-builder.ts'
 import { APP_DIR } from './build.ts'
 import { BUILD_MODE_ID, createBuilderModes, PLAN_MODE_ID } from './index.ts'
 import { PLAN_MODE_AVAILABLE_TOOLS } from './plan.ts'
@@ -40,8 +41,12 @@ describe('builder modes', () => {
     assert.ok(!custom?.instructions?.includes('.conexus/plans'))
   })
 
-  test('builds in the app directory', () => {
-    assert.ok(build?.instructions?.includes(APP_DIR))
+  test('builds in the app directory', async () => {
+    const { agent } = buildBuilder()
+
+    const own = await agent.getInstructions({ requestContext: requestContextInATurn('a') })
+
+    assert.ok(String(own).includes(APP_DIR))
   })
 
   test('leaves the model out of both modes so a new conversation starts on the host default', () => {

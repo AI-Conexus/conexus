@@ -237,7 +237,7 @@ test('o primeiro arquivo aberto é do app, nunca da memória do Builder em .cone
 })
 
 test('o primeiro arquivo aberto não é uma peça do kit: com a árvore do starter, abre src/routes/home.tsx', async () => {
-  const starter = resolve(process.cwd(), '../../packages/app/starter')
+  const starter = resolve(process.cwd(), '../../packages/app-authoring/starter')
   const { aliases } = JSON.parse(readFileSync(resolve(starter, 'components.json'), 'utf8'))
   const kit = [aliases.ui, aliases.hooks, aliases.lib].map((alias: string) =>
     alias.replace('@/', 'src/'),
