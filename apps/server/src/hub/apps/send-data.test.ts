@@ -126,6 +126,26 @@ test('quem tem a consulta da ligação não lê a tabela do lago; a tabela conce
   assert.deepEqual(ready.preview, { state: 'ready', number: 2 })
 })
 
+test('com só uma das duas tabelas do lago concedida, a outra recusa a versão', async (t) => {
+  const subject = await companyForVersions(t)
+  const { tableId } = await plantLakeTable(subject, 'sankhya_tgfcab', ['nunota'])
+  await plantLakeTable(subject, 'sankhya_tgfite', ['codprod'])
+  const developer = await memberOn(subject.hub, subject.companyId, CARLA, 'developer')
+  const granted = await grantsOf(subject.hub, subject.companyId).lake(
+    subject.ana,
+    { kind: 'PERSON', personId: developer.id },
+    { ...NO_LAKE, current: { kind: 'TABLES', tables: [tableId] } },
+  )
+  assert.equal(granted.statusCode, 204, granted.body)
+  const refused = await send(subject, developer, folder({ data: [NOTAS, ITENS] }))
+  assert.deepEqual(refused.preview, {
+    state: 'failed',
+    number: 1,
+    code: 'NOT_IN_ROLE',
+    cause: { kind: 'data', table: 'sankhya_tgfite' },
+  })
+})
+
 test('o apelido não toma o nome de uma tabela do app', async (t) => {
   const subject = await lakeReady(t)
   await send(subject, subject.ana)
