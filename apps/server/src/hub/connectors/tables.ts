@@ -86,6 +86,8 @@ export const connection = connectors.table(
     // The target of connection_sign_in's composite key: a row about a connection is the connection's
     // company's and connector's.
     unique('connection_company_connector_id_key').on(table.companyId, table.connectorId, table.id),
+    // The target of data_grant's composite key.
+    unique('connection_company_id_id_key').on(table.companyId, table.id),
     // The Hub trims before it writes; the database refuses what escapes (as model_account_label_length, 1 to 60).
     check(
       'connection_name',

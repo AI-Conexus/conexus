@@ -86,7 +86,8 @@ module.exports = {
         path: `${SERVER}/hub/access/`,
         pathNot: [`${SERVER}/.*\\.test\\.tsx?$`, TEST_HELPER],
       },
-      to: { path: `${SERVER}/hub/(connectors|copies|data)/` },
+      // A foreign key's table object comes by public-tables.ts, which only a tables.ts imports (below).
+      to: { path: `${SERVER}/hub/(connectors|copies|data)/`, pathNot: TABLE_DOOR },
     },
     {
       name: 'describe-lists-only-through-access',

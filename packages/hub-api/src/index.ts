@@ -1,4 +1,5 @@
 export * from './address.ts'
+export * from './admin-entries.ts'
 export { NamedAgent, ProblemAgents, ProblemField, ProblemReason } from './agent-failures.ts'
 export * from './agent-ids.ts'
 export {

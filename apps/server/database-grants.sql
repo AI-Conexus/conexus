@@ -4,7 +4,9 @@
 -- and test_superuser, and leaves out the two roles of the test harness. Comment lines and blank lines
 -- are ignored in the comparison.
 ALTER DATABASE hub_database OWNER TO test_owner;
+ALTER SCHEMA access OWNER TO test_owner;
 ALTER SCHEMA apps OWNER TO test_owner;
+ALTER SCHEMA audit OWNER TO test_owner;
 ALTER SCHEMA auth OWNER TO test_owner;
 ALTER SCHEMA builder OWNER TO test_owner;
 ALTER SCHEMA connectors OWNER TO test_owner;
@@ -43,6 +45,7 @@ ALTER FUNCTION projects.apps_of_person(person text) OWNER TO hub_app_people;
 -- owned by a role that cannot log in and reads three columns of the Projects; only hub_runtime
 -- executes it.
 ALTER FUNCTION projects.project_of_host(label text) OWNER TO hub_hosts;
+ALTER TABLE access.data_grant OWNER TO test_owner;
 ALTER TABLE apps.app OWNER TO test_owner;
 ALTER TABLE apps.app_session OWNER TO test_owner;
 ALTER TABLE apps.app_version OWNER TO test_owner;
@@ -50,12 +53,15 @@ ALTER TABLE apps.blob OWNER TO test_owner;
 ALTER TABLE apps.check_session OWNER TO test_owner;
 ALTER TABLE apps.handoff OWNER TO test_owner;
 ALTER TABLE apps.version_file OWNER TO test_owner;
+ALTER TABLE audit.admin_entry OWNER TO test_owner;
 ALTER TABLE auth.account OWNER TO test_owner;
 ALTER TABLE auth.company OWNER TO test_owner;
 ALTER TABLE auth.invitation OWNER TO test_owner;
 ALTER TABLE auth.member OWNER TO test_owner;
 ALTER TABLE auth.rate_limit OWNER TO test_owner;
 ALTER TABLE auth.session OWNER TO test_owner;
+ALTER TABLE auth.team OWNER TO test_owner;
+ALTER TABLE auth.team_member OWNER TO test_owner;
 ALTER TABLE auth."user" OWNER TO test_owner;
 ALTER TABLE auth.verification OWNER TO test_owner;
 ALTER TABLE builder.company_account_kind OWNER TO test_owner;
@@ -120,10 +126,13 @@ ALTER TABLE treatment.version OWNER TO test_owner;
 REVOKE CONNECT,TEMPORARY ON DATABASE hub_database FROM PUBLIC;
 GRANT TEMPORARY ON DATABASE hub_database TO PUBLIC;
 GRANT CONNECT ON DATABASE hub_database TO hub_runtime;
+GRANT USAGE ON SCHEMA access TO hub_company;
 GRANT USAGE ON SCHEMA apps TO hub_runtime;
 GRANT USAGE ON SCHEMA apps TO hub_company;
 GRANT USAGE ON SCHEMA apps TO hub_operator;
 GRANT USAGE ON SCHEMA apps TO hub_app_companies;
+GRANT USAGE ON SCHEMA audit TO hub_company;
+GRANT USAGE ON SCHEMA audit TO hub_operator;
 GRANT USAGE ON SCHEMA auth TO hub_runtime;
 -- Step 5 (decision 0039): the four scopes a Hub transaction enters, each with the verbs its routes'
 -- commands use; UPDATE on one column where a command only locks a row. Founder's word pending on
@@ -189,6 +198,8 @@ REVOKE ALL ON FUNCTION projects.apps_of_person(person text) FROM PUBLIC;
 GRANT ALL ON FUNCTION projects.apps_of_person(person text) TO hub_runtime;
 REVOKE ALL ON FUNCTION projects.project_of_host(label text) FROM PUBLIC;
 GRANT ALL ON FUNCTION projects.project_of_host(label text) TO hub_runtime;
+-- Etapa C, P2, founder 2026-11-30 ("1. Sim"), in the pull request of its own (data D11).
+GRANT SELECT,INSERT,DELETE ON TABLE access.data_grant TO hub_company;
 -- Step 9, founder 2026-10-18 ("Tudo A"): a company's routes send, list, put back and delete its apps'
 -- versions; the Central, deleting a company, reads and deletes them. The Hub's login reaches none.
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE apps.app TO hub_company;
@@ -207,6 +218,9 @@ GRANT SELECT,INSERT,DELETE ON TABLE apps.check_session TO hub_runtime;
 GRANT SELECT,INSERT,DELETE ON TABLE apps.handoff TO hub_runtime;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE apps.version_file TO hub_company;
 GRANT SELECT,DELETE ON TABLE apps.version_file TO hub_operator;
+-- Etapa C, P2, founder 2026-11-30 ("1. Sim"), in the pull request of its own (data D11).
+GRANT SELECT,INSERT ON TABLE audit.admin_entry TO hub_company;
+GRANT INSERT ON TABLE audit.admin_entry TO hub_operator;
 -- Step 3, founder 2026-10-14 ("0 Aprovo"): the Hub never deletes a person or a stored password.
 -- Card auth-do-zero, U2 (founder 2026-11-29): the nine library tables have no row policy and the login holds select,
 -- insert, update and delete on them, for the library's own handler; it checks membership in each endpoint.
@@ -250,6 +264,12 @@ GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE auth.session TO hub_runtime;
 GRANT SELECT ON TABLE auth.session TO hub_company;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE auth.session TO hub_invitation;
 GRANT UPDATE(updated_at) ON TABLE auth.session TO hub_company;
+-- Etapa C, P2, founder 2026-11-30 ("1. Sim"), in the pull request of its own (data D11).
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE auth.team TO hub_runtime;
+GRANT SELECT ON TABLE auth.team TO hub_company;
+GRANT UPDATE(member_count) ON TABLE auth.team TO hub_company;
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE auth.team_member TO hub_runtime;
+GRANT SELECT,DELETE ON TABLE auth.team_member TO hub_company;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE auth."user" TO hub_runtime;
 GRANT SELECT ON TABLE auth."user" TO hub_company;
 GRANT SELECT,INSERT ON TABLE auth."user" TO hub_invitation;
