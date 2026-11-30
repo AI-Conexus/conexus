@@ -1,0 +1,111 @@
+/* The docs site in the Hub's "Noite e ipê" (DESIGN.md): a graphite frame (navbar and sidebar) in
+   both themes, the page as one sheet inset in it, ipê only on what is current. This file holds the
+   tokens: each --cx-* is a DESIGN.md value under its own name (tokens.test.mjs), and no stylesheet
+   writes a colour anywhere else. The pieces are in the files beside it. */
+
+@font-face {
+  font-family: "Hanken Grotesk";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("../../../apps/web/src/brand/fonts/HankenGrotesk-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("../../../apps/web/src/brand/fonts/JetBrainsMono-latin.woff2") format("woff2");
+}
+
+:root {
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* light-dark() resolves where a token is used, so a piece inside the frame takes its dark value. */
+:root {
+  --cx-frame: light-dark(#181818, #101010);
+  --cx-surface: light-dark(#fcfcfc, #191919);
+  --cx-surface-3: light-dark(#f1f1f1, #222222);
+  --cx-surface-4: light-dark(#e6e6e6, #2f2f2f);
+  --cx-raised: light-dark(#ffffff, #282828);
+  --cx-line: light-dark(#e2e2e2, #303030);
+  --cx-line-strong: light-dark(#808080, #7a7a7a);
+  --cx-text: light-dark(#1d1d1d, #f0f0f0);
+  --cx-text-2: light-dark(#585858, #b1b1b1);
+  --cx-accent: light-dark(#b07a0c, #f2b53a);
+  --cx-accent-text: light-dark(#8a6006, #f2b53a);
+  --cx-accent-soft: light-dark(#f8e8bd, #2b2a1c);
+  --cx-focus: light-dark(#1d1d1d, #ffd766);
+  --cx-ring: 0 0 0 1px light-dark(rgb(29 29 29 / 0.1), rgb(238 238 238 / 0.09));
+  --cx-shadow-1:
+    var(--cx-ring), 0 1px 2px light-dark(rgb(29 29 29 / 0.07), rgb(0 0 0 / 0.45)),
+    inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / 0.07));
+  --cx-shadow-2:
+    var(--cx-ring), 0 1px 2px light-dark(rgb(29 29 29 / 0.07), rgb(0 0 0 / 0.45)),
+    0 3px 8px -2px light-dark(rgb(29 29 29 / 0.12), rgb(0 0 0 / 0.55)),
+    inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / 0.07));
+
+  --ifm-font-family-base: "Hanken Grotesk", system-ui, sans-serif;
+  --ifm-heading-font-family: var(--ifm-font-family-base);
+  --ifm-font-family-monospace: "JetBrains Mono", ui-monospace, monospace;
+  --ifm-font-size-base: 15px;
+  --ifm-line-height-base: 1.6;
+  --ifm-color-primary: var(--cx-accent-text);
+  --ifm-color-primary-dark: var(--cx-accent-text);
+  --ifm-color-primary-darker: var(--cx-accent-text);
+  --ifm-color-primary-darkest: var(--cx-accent-text);
+  --ifm-color-primary-light: var(--cx-accent-text);
+  --ifm-color-primary-lighter: var(--cx-accent-text);
+  --ifm-color-primary-lightest: var(--cx-accent-text);
+  --ifm-background-color: var(--cx-surface);
+  --ifm-background-surface-color: var(--cx-raised);
+  --ifm-font-color-base: var(--cx-text);
+  --ifm-heading-color: var(--cx-text);
+  --ifm-color-content-secondary: var(--cx-text-2);
+  --ifm-link-color: var(--cx-text);
+  --ifm-link-hover-color: var(--cx-text);
+  --ifm-toc-border-color: var(--cx-line);
+  --ifm-hr-background-color: var(--cx-line);
+  --ifm-code-background: var(--cx-surface-3);
+  --ifm-code-border-radius: 6px;
+  --ifm-code-font-size: 0.8125rem;
+  --ifm-code-padding-horizontal: 0.3rem;
+  --ifm-navbar-height: 3.5rem;
+  --ifm-navbar-background-color: var(--cx-frame);
+  --ifm-navbar-shadow: none;
+  --ifm-navbar-link-color: var(--cx-text-2);
+  --ifm-navbar-link-hover-color: var(--cx-text);
+  --ifm-navbar-search-input-placeholder-color: var(--cx-text-2);
+  --ifm-menu-color: var(--cx-text-2);
+  --ifm-menu-color-active: var(--cx-text);
+  --ifm-menu-color-background-hover: color-mix(in oklab, transparent, var(--cx-text) 6%);
+  --ifm-menu-color-background-active: color-mix(in oklab, var(--cx-frame), white 14%);
+  --ifm-global-radius: 10px;
+  --docusaurus-highlighted-code-line-bg: var(--cx-accent-soft);
+  --search-local-modal-background: var(--cx-raised);
+  --search-local-highlight-color: var(--cx-accent-text);
+}
+
+/* Above the theme's own :root rule, which a CSS module writes. */
+:root:root {
+  --doc-sidebar-width: 17.5rem;
+}
+
+body {
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background: var(--cx-accent-soft);
+}
+
+:focus-visible {
+  outline: 2px solid var(--cx-focus);
+  outline-offset: 2px;
+}

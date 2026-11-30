@@ -1,0 +1,147 @@
+/* Reading: one family, the 4px rhythm, a measured column. */
+.main-wrapper main article {
+  max-width: 46rem;
+}
+
+.theme-doc-markdown {
+  line-height: 1.5rem;
+}
+
+.theme-doc-markdown.markdown h1 {
+  font-size: 1.875rem;
+  line-height: 2.25rem;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+  margin-bottom: 1.25rem;
+  text-wrap: balance;
+}
+
+@media (max-width: 639px) {
+  .theme-doc-markdown.markdown h1 {
+    font-size: 1.5rem;
+    line-height: 2rem;
+  }
+}
+
+.theme-doc-markdown.markdown h2 {
+  font-size: 1.375rem;
+  line-height: 1.75rem;
+  letter-spacing: -0.015em;
+  font-weight: 650;
+  margin-top: 3rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--cx-line);
+  text-wrap: balance;
+}
+
+.theme-doc-markdown.markdown h3 {
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 600;
+  margin-top: 2rem;
+}
+
+.theme-doc-markdown p,
+.theme-doc-markdown li {
+  color: color-mix(in oklab, var(--cx-text), var(--cx-text-2) 25%);
+  text-wrap: pretty;
+}
+
+.theme-doc-markdown strong {
+  color: var(--cx-text);
+  font-weight: 600;
+}
+
+.theme-doc-markdown a:not(.hash-link) {
+  text-decoration: underline;
+  text-decoration-color: var(--cx-accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.theme-doc-markdown a:not(.hash-link):hover {
+  text-decoration-thickness: 2px;
+}
+
+.theme-doc-markdown :not(pre) > code {
+  border: 0;
+  color: var(--cx-text);
+}
+
+.breadcrumbs__link {
+  font-size: 0.8125rem;
+  color: var(--cx-text-2);
+  background: none !important;
+  padding-inline: 0;
+}
+
+.breadcrumbs__item--active .breadcrumbs__link {
+  color: var(--cx-text);
+}
+
+/* "Nesta página": secondary text; the current section takes ink and a 1px ipê line (V5). */
+.theme-doc-toc-desktop {
+  font-size: 0.8125rem;
+}
+
+.theme-doc-toc-desktop::before {
+  content: "Nesta página";
+  display: block;
+  margin-bottom: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--cx-text-2);
+}
+
+.theme-doc-toc-desktop .table-of-contents {
+  padding-left: 0;
+}
+
+.theme-doc-toc-desktop .table-of-contents li {
+  margin-block: 0;
+}
+
+.theme-doc-toc-desktop .table-of-contents__link {
+  display: block;
+  margin-left: -1px;
+  padding: 0.25rem 0 0.25rem 0.75rem;
+  border-left: 1px solid transparent;
+  color: var(--cx-text-2);
+}
+
+.theme-doc-toc-desktop .table-of-contents__link:hover {
+  color: var(--cx-text);
+}
+
+.theme-doc-toc-desktop .table-of-contents__link--active {
+  border-left-color: var(--cx-accent);
+  color: var(--cx-text);
+}
+
+/* On a phone it sits on the sheet, and Infima fills it with the menu's current place. */
+.theme-doc-toc-mobile {
+  --ifm-menu-color: var(--cx-text-2);
+  --ifm-menu-color-background-active: var(--cx-surface-3);
+}
+
+/* The page's foot: the pager is two raised pieces. */
+.theme-edit-this-page {
+  font-size: 0.8125rem;
+  color: var(--cx-text-2);
+}
+
+.pagination-nav__link {
+  border: 0;
+  border-radius: 14px;
+  background: var(--cx-raised);
+  box-shadow: var(--cx-shadow-1);
+}
+
+.pagination-nav__link:hover {
+  box-shadow: var(--cx-shadow-2);
+}
+
+.pagination-nav__sublabel {
+  font-size: 0.75rem;
+  color: var(--cx-text-2);
+}

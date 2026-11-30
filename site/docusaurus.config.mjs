@@ -22,7 +22,7 @@ export default {
   onBrokenLinks: 'throw',
   onBrokenAnchors: 'throw',
   // llms.txt and each knowledge page as raw Markdown.
-  staticDirectories: ['../knowledge'],
+  staticDirectories: ['../knowledge', 'static'],
   i18n: { defaultLocale: 'pt-BR', locales: ['pt-BR'] },
   // A .md file is CommonMark, so `<T>` and `{ id }` in prose are text.
   markdown: { format: 'detect', mermaid: true, hooks: { onBrokenMarkdownLinks: 'throw' } },
@@ -48,6 +48,9 @@ export default {
           ],
         },
         blog: false,
+        theme: {
+          customCss: ['./src/css/custom.css', './src/css/frame.css', './src/css/reading.css'],
+        },
         // The docs loader reads the whole of `..`, site/ with it, so no page may come from the pages plugin.
         pages: false,
       },
@@ -62,6 +65,7 @@ export default {
   ],
   themeConfig: {
     colorMode: { respectPrefersColorScheme: true },
-    navbar: { title: 'Conexus' },
+    navbar: { title: 'Conexus', logo: { alt: '', src: 'img/mark.svg' } },
+    mermaid: { options: { fontFamily: 'Hanken Grotesk, system-ui, sans-serif' } },
   },
 }

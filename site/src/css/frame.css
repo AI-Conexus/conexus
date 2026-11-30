@@ -1,0 +1,64 @@
+/* The frame. A background keeps the page's scheme, so the frame follows the theme; what sits inside
+   it takes the dark values in both themes. */
+.navbar > *,
+.theme-doc-sidebar-container {
+  color-scheme: dark;
+}
+
+.navbar__title {
+  font-size: 1.0625rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--cx-text);
+}
+
+.navbar .clean-btn {
+  color: var(--cx-text-2);
+}
+
+.navbar__logo {
+  height: 1.375rem;
+  margin-right: 0.5rem;
+}
+
+.navbar__search-input {
+  border-radius: var(--ifm-global-radius);
+  background-color: var(--cx-raised);
+  color: var(--cx-text);
+  box-shadow: var(--cx-ring);
+}
+
+.navbar kbd {
+  border: 0;
+  background: var(--cx-surface-3);
+  color: var(--cx-text-2);
+  box-shadow: none;
+}
+
+.main-wrapper {
+  background: var(--cx-frame);
+}
+
+.theme-doc-sidebar-container {
+  border-right: 0 !important;
+  /* The caret is a black image; Infima inverts it only in the dark theme. */
+  --ifm-menu-link-sublist-icon-filter: invert(70%);
+}
+
+.main-wrapper main {
+  background: var(--cx-surface);
+  border-radius: 16px 16px 0 0;
+  box-shadow: var(--cx-ring);
+}
+
+@media (min-width: 997px) {
+  .main-wrapper main {
+    margin: 0 8px 8px 0;
+    border-radius: 16px;
+  }
+
+  /* A page outside every sidebar keeps the frame at its left too. */
+  .main-wrapper main:first-child {
+    margin-left: 8px;
+  }
+}
