@@ -1,13 +1,16 @@
 from __future__ import annotations
 
+import json
 import re
 import typing as t
+from collections import Counter
 from datetime import UTC, datetime
 from decimal import Decimal
 
 import boto3
 import pyarrow as pa
 import pyarrow.compute as pc
+import pytest
 
 from conexus_extraction.update import UP_TO, Athena, Mode, Updater
 from tests.conftest import REGION, Task
@@ -124,10 +127,13 @@ def test_a_limpeza_pula_o_historico(task: Task) -> None:
     assert raw.refresh().scan().to_arrow().num_rows == 0
 
 
-def _window_pass(task: Task, months: list[str], value: str) -> None:
+def _window_pass(
+    task: Task, months: list[str], value: str, reread: tuple[str, str] | None = None
+) -> None:
+    """The raw rows and the mark an incremental pass leaves: it reread `reread` and got `months`."""
     current = task.lake.load_table(("current", "efd_st_media_diaria")).scan().to_arrow()
     month = pc.utf8_slice_codeunits(pc.cast(current["dtref"], pa.string()), 0, 7)
-    wanted = pc.and_(pc.is_in(month, pa.array(months)), pc.equal(current["codprod"], 1))
+    wanted = pc.and_(pc.is_in(month, pa.array(months, pa.string())), pc.equal(current["codprod"], 1))
     brought = current.filter(wanted)
     count = brought.num_rows
     brought = brought.set_column(
@@ -140,7 +146,44 @@ def _window_pass(task: Task, months: list[str], value: str) -> None:
         "_sdc_sequence",
         pa.array([10**15 + n for n in range(count)], type=pa.int64()),
     )
-    task.lake.load_table(("raw", "efd_st_media_diaria")).append(brought)
+    version = 10**15
+    brought = brought.set_column(
+        brought.schema.get_field_index("_sdc_table_version"),
+        "_sdc_table_version",
+        pa.array([version] * count, type=pa.int64()),
+    )
+    raw = task.lake.load_table(("raw", "efd_st_media_diaria"))
+    raw.append(brought)
+    first, last = reread or (months[0], months[-1])
+    with raw.transaction() as transaction:
+        mark = {"from": first, "to": last, "version": version}
+        transaction.set_properties({"conexus.janela_relida": json.dumps(mark)})
+
+
+def _rows_by_month(task: Task) -> dict[str, int]:
+    months = (r["dtref"].isoformat()[:7] for r in _rows(task, "current", "efd_st_media_diaria"))
+    return dict(sorted(Counter(months).items()))
+
+
+@pytest.mark.parametrize(
+    ("brought", "left"),
+    [
+        (["2026-09", "2026-11"], {"2026-09": 1, "2026-11": 1}),
+        ([], {}),
+    ],
+    ids=["um mês do meio", "a janela inteira"],
+)
+def test_o_mes_que_a_fonte_esvaziou_sai_da_janela(
+    task: Task, brought: list[str], left: dict[str, int]
+) -> None:
+    assert task.run(task.spec(JANELA, whole=False)) == 0
+    _window_pass(task, brought, "99", reread=("2026-09", "2026-11"))
+    updated = _updater(task).update(
+        "efd_st_media_diaria", key=KEY_OF_WINDOW, mode=WINDOW, history=False, since=None
+    )
+    outside = {"0208-12": 2, "2026-08": 2, "2109-07": 2}
+    assert _rows_by_month(task) == dict(sorted((outside | left).items()))
+    assert updated.rows == 6 + len(left)
 
 
 def test_a_janela_troca_o_que_leu(task: Task) -> None:
