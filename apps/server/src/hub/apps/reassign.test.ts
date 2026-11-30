@@ -15,7 +15,7 @@ test('passar o app: recusa quem não publica ou não alcança; aceito, grava a l
   })
   assert.deepEqual(
     await refused(bruno, carla.id),
-    [409, 'NOT_IN_ROLE'],
+    [409, 'APP_PUBLISHER_NOT_IN_ROLE'],
     'Carla reaches the Matriz, but a member does not publish',
   )
   assert.deepEqual(await refused(bruno, dora.id), [409, 'NOT_IN_ROLE'], 'Dora reaches nothing')
@@ -37,6 +37,12 @@ test('passar o app: recusa quem não publica ou não alcança; aceito, grava a l
   ])
   assert.equal(await on.carlaReads(), 'OK')
 
+  await on.hub.test.asOwner('delete from connectors.project_connection')
+  assert.deepEqual(
+    await refused(bruno, ana.id),
+    [409, 'CONNECTOR_NOT_GRANTED'],
+    'the Projeto lost the connection the app declares',
+  )
   await on.hub.test.asOwner('update apps.app set published_version_id = null')
   assert.deepEqual(await refused(bruno, dora.id), [404, 'APP_NOT_PUBLISHED'])
 })

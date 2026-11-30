@@ -26,19 +26,15 @@ export function reassignApp(
     'reassignApp',
     async (tx) => {
       await liveProject(deps, tx, input)
-      await lockApp(tx, input)
+      const held = await lockApp(tx, input)
       const version = await manifestAt(tx, projectId, 'published')
       if (version === null) throw new Failure('APP_NOT_PUBLISHED')
       if ((await speakerOf(tx, companyId, personId)) === undefined)
         throw new Failure('MEMBER_NOT_FOUND')
       if ((await answererOf(tx, companyId, personId)) === undefined)
-        throw new Failure('NOT_IN_ROLE', { details: { reason: 'ROLE' } })
+        throw new Failure('APP_PUBLISHER_NOT_IN_ROLE')
       await refuseUnreached(tx, deps, { companyId, projectId, by: personId, version, other: null })
-      const [held] = await tx
-        .select({ publishedBy: app.publishedBy })
-        .from(app)
-        .where(eq(app.projectId, projectId))
-      const from = held?.publishedBy ?? null
+      const from = held.publishedBy
       if (from === personId) return
       await tx.update(app).set({ publishedBy: personId }).where(eq(app.projectId, projectId))
       await recordAdmin(

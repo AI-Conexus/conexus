@@ -84,14 +84,15 @@ test('o Dono lê que ninguém responde pelo app e passa para Dora; o aviso some'
   expect(sent).toEqual([{ personId: 'person-dora' }])
 })
 
-test('a recusa do Hub aparece ao lado do botão', async () => {
+test.each([
+  ['MEMBER_NOT_FOUND', 'Essa pessoa não está mais na empresa. Recarregue a página.'],
+  ['APP_PUBLISHER_NOT_IN_ROLE', 'Seu papel não permite passar este app para outra pessoa.'],
+] as const)('a recusa %s do Hub aparece ao lado do botão', async (code, sentence) => {
   projectOf({})
-  server.use(http.put(PUBLISHER, () => refusal('MEMBER_NOT_FOUND')))
+  server.use(http.put(PUBLISHER, () => refusal(code)))
   await choose('Passar para…', 'Dora Reis')
   fireEvent.click(screen.getByRole('button', { name: 'Passar' }))
-  expect(
-    await screen.findByText('Essa pessoa não está mais na empresa. Recarregue a página.'),
-  ).toBeTruthy()
+  expect(await screen.findByText(sentence)).toBeTruthy()
 })
 
 test('quem não decide lê o aviso sem o botão; com quem responda, nada aparece', async () => {

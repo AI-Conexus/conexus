@@ -107,9 +107,8 @@ export type ReachOf = (
 /**
  * Who uses what, read at each call and never kept. An owner or an administrator uses every
  * operation (`connector: use`); anyone else what the company granted them, their groups or the whole
- * company; an agent, besides, only what its version declares. A published version and a copy's run
- * use what the version declares. The grants are read in the caller's transaction when it gives one,
- * in a short read of their own otherwise.
+ * company; an agent, besides, only what its version declares. The grants are read in the caller's
+ * transaction when it gives one, in a short read of their own otherwise.
  */
 export function mayUseOn(deps: { database: Database; reachOf: () => ReachOf }) {
   function reachIn(companyId: CompanyId, personId: PersonId, tx: ReadTx | undefined) {

@@ -21,7 +21,10 @@ export type ReadRequest = Readonly<{
   /** The Projeto only where the reader works in one: the Assistant at the Início has none. */
   ids: Readonly<{ companyId: CompanyId; projectId?: ProjectId }>
   viewer: Viewer
-  /** Who asks, held to the role or to what the version declares: a path that forgets it does not compile. */
+  /**
+   * Who asks, held to the role and, for an agent, to what its version declares: a path that forgets
+   * it does not compile.
+   */
   speaker: Speaker
   opened: OpenedConnection
   operation: Operation<unknown, unknown, 'read'>

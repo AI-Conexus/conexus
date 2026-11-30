@@ -30,7 +30,8 @@ async function rowsReaching(tx: ReadTx, deps: DataGrantDeps, who: Who): Promise<
 }
 
 type Folded = {
-  levels: Map<string, 'READ' | 'WRITE'>
+  reads: Set<string>
+  writes: Set<string>
   tools: Set<string>
   tables: Set<string>
   currentLayer: boolean
@@ -39,9 +40,9 @@ type Folded = {
 /** What each kind of row adds to a person's reach; a model of `negocio` reaches no connector. */
 const FOLD: Record<Row['onKind'], (folded: Folded, row: Row) => void> = {
   CONNECTION: (folded, { connectionId, level }) => {
-    if (connectionId === null || level === null || folded.levels.get(connectionId) === 'WRITE')
-      return
-    folded.levels.set(connectionId, level)
+    if (connectionId === null || level === null) return
+    folded.reads.add(connectionId)
+    if (level === 'WRITE') folded.writes.add(connectionId)
   },
   TOOL: (folded, { connectionId, operationId }) => {
     if (connectionId !== null && operationId !== null)
@@ -61,20 +62,20 @@ export function reachOfOn(deps: DataGrantDeps) {
   return async (tx: ReadTx, companyId: CompanyId, personId: PersonId): Promise<GrantedReach> => {
     const rows = await rowsReaching(tx, deps, { companyId, personId })
     const folded: Folded = {
-      levels: new Map(),
+      reads: new Set(),
+      writes: new Set(),
       tools: new Set(),
       tables: new Set(),
       currentLayer: false,
     }
     for (const row of rows) FOLD[row.onKind](folded, row)
-    const { levels, tools, tables } = folded
+    const { reads, writes, tools, tables } = folded
     return {
       uses(target: Target) {
         const effect = deps.sources.effectOf(target.connectorId, target.operationId)
         if (effect === undefined) return false
         if (tools.has(`${target.connectionId}:${target.operationId}`)) return true
-        const level = levels.get(target.connectionId)
-        return effect === 'READ' ? level !== undefined : level === 'WRITE'
+        return (effect === 'READ' ? reads : writes).has(target.connectionId)
       },
       readsTable: (tableId: LakeTableId) => folded.currentLayer || tables.has(tableId),
     }

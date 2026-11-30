@@ -220,6 +220,14 @@ test('quem aprova responde pelo app; na publicação direta, quem publica, tamb�
   assert.deepEqual([await on.published(), await on.publisher()], [2, 'Carla Dias'])
   assert.equal((await on.publish(diego, 2)).statusCode, 200)
   assert.deepEqual([await on.published(), await on.publisher()], [2, 'Diego Reis'])
+  assert.equal((await on.publish(diego, 2)).statusCode, 200, 'again changes nothing')
   assert.equal((await on.publish(ana, 3)).statusCode, 200)
   assert.deepEqual([await on.published(), await on.publisher()], [3, 'Ana Lima'])
+  const lines = await on.hub.test.asOwner(
+    `select actor_id from audit.admin_entry where kind = 'APP_VERSION_PUBLISHED' order by at, id`,
+  )
+  assert.deepEqual(
+    lines.map((row) => row.actor_id),
+    [carla.id, diego.id, ana.id],
+  )
 })

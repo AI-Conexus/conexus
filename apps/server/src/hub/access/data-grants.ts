@@ -171,16 +171,16 @@ function refusedGrant(error: unknown): unknown {
   return error
 }
 
-/**
- * Replaces one target's rows of one kind in one transaction, one change of a pair after another
- * (code C65): the rows and the record's line commit together, and a body equal to what stands writes
- * nothing and leaves no line.
- */
 /** A person given access is the line's subject, so the Registro names them. */
 function subjectOf(to: GrantTo): { subjectPersonId?: PersonId } {
   return to.kind === 'PERSON' ? { subjectPersonId: to.personId } : {}
 }
 
+/**
+ * Replaces one target's rows of one kind in one transaction, one change of a pair after another
+ * (code C65): the rows and the record's line commit together, and a body equal to what stands writes
+ * nothing and leaves no line.
+ */
 async function replaceRows<A>(
   tx: CommandTx,
   input: Readonly<{

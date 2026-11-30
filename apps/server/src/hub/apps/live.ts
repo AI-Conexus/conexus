@@ -104,18 +104,20 @@ export async function publishIn(
   const other = await manifestAt(tx, projectId, 'live')
   await refuseUnreached(tx, deps, { companyId, projectId, by: input.by, version, other })
   const view = versionView(row, { ...held, publishedVersionId: row.id })
+  const sameVersion = held.publishedVersionId === row.id
+  if (sameVersion && held.publishedBy === input.by) return view
   // Who publishes answers for the app, also when the version was already the published one.
   await tx
     .update(app)
     .set({ publishedVersionId: row.id, publishedBy: input.by })
     .where(eq(app.projectId, projectId))
-  if (held.publishedVersionId === row.id) return view
   await recordAdmin(
     tx,
     companyId,
     { personId: input.by, kind: 'MEMBER' },
     { kind: 'APP_VERSION_PUBLISHED', projectId, versionId: view.id },
   )
+  if (sameVersion) return view
   await deps.closeRequests(tx, input)
   deps.log.info({ by: input.by, companyId, projectId, number }, 'APP_VERSION_PUBLISHED')
   return view
@@ -126,8 +128,8 @@ export async function publishIn(
  * the Builder and the data stay as they are, and a send in course neither refuses it nor is failed
  * by it. A version pruned, failed, being sent, of another Projeto or that never entered is not
  * found. A version that declares a connector the Projeto has no grant for, or an operation the kit
- * does not read, is refused before the write. Publishing the published version again changes
- * nothing.
+ * does not read, is refused before the write. Publishing the published version again only makes
+ * who publishes answer for it.
  */
 export function publishVersion(
   deps: SendDeps & PublishDeps,

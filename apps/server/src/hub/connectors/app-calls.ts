@@ -142,7 +142,7 @@ export function createAppCalls(deps: Deps, door: AppDoorPort) {
         input: body.input,
         deadlineMs: Math.min(body.deadlineMs, CALL_DEADLINE_MS),
       })
-      // Only the Prévia's user may lack the role; the app answers it as any other refusal (S10).
+      // Who the call reads as may lack the grant; the app gets it as any other refusal (S10).
       return answered.kind === 'NOT_IN_ROLE' ? NOT_GRANTED : cutForApp(answered)
     },
 

@@ -42,6 +42,14 @@ export const APP_FAILURES = {
     action: '',
     actionKind: 'NONE',
   },
+  APP_PUBLISHER_NOT_IN_ROLE: {
+    category: 'USER',
+    settles: true,
+    status: 409,
+    phrase: 'Seu papel não permite passar este app para outra pessoa.',
+    action: '',
+    actionKind: 'NONE',
+  },
 } as const satisfies Record<string, FailureRow>
 
 /** The failures of sending a version and putting one back on the air (step 9). */

@@ -111,6 +111,7 @@ export async function lockApp(tx: CommandTx, ids: OfProject) {
     .select({
       liveVersionId: app.liveVersionId,
       publishedVersionId: app.publishedVersionId,
+      publishedBy: app.publishedBy,
       sendingVersionId: app.sendingVersionId,
       held: CLAIM_HELD,
       databaseReady: app.databaseReady,
