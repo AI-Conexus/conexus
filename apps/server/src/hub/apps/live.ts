@@ -77,10 +77,11 @@ export async function refuseUnreached(
   },
 ): Promise<void> {
   const { companyId, projectId, by, version, other } = input
-  const notReached = (details: Record<string, string>, operation: string) =>
-    input.unreached === 'NOT_IN_ROLE'
+  function notReached(details: Record<string, string>, operation: string): Failure {
+    return input.unreached === 'NOT_IN_ROLE'
       ? new Failure('NOT_IN_ROLE', { details, named: { operation } })
       : new Failure('APP_PUBLISHER_NOT_REACHED', { details })
+  }
   const [lacking] = await deps.ungranted(tx, { companyId, projectId }, version.connectors ?? [], by)
   if (lacking !== undefined) {
     const details = { connector: lacking.connector, operation: lacking.operation ?? '' }
