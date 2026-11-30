@@ -273,3 +273,46 @@ test('com --base que o git não conhece, diz numa linha e não reprova', () => {
     run.stdout,
   )
 })
+
+/** Commits the files over the base tree and returns the warning lines of a check against it. */
+function warningsAfter(changes: Record<string, string>): string[] {
+  const dir = committed()
+  for (const [path, content] of Object.entries(changes)) writeFileSync(join(dir, path), content)
+  git(dir, 'add', '-A')
+  git(dir, 'commit', '-qm', 'change')
+  const run = checkTree(dir, '--base', 'base')
+  assert.equal(run.status, 0, run.stderr)
+  return run.stdout.split('\n').filter((line) => line.startsWith('::'))
+}
+
+function warning(files: string): string {
+  return `::warning file=${PAGE}::O diff muda arquivos do code desta página, e ela não muda: ${files}. Atualize a página neste pull request ou no próximo (delivery L21).`
+}
+
+test('com --base, tocar o code sem mudar a página avisa uma vez, com cada arquivo da pasta e nenhum de fora', () => {
+  assert.deepEqual(
+    warningsAfter({
+      [`${CODE}public.ts`]: 'changed\n',
+      [`${CODE}other.ts`]: 'new\n',
+      'apps/c/outside.ts': 'new\n',
+    }),
+    [warning(`${CODE}other.ts, ${CODE}public.ts`)],
+  )
+})
+
+test('com --base, tocar o code e mudar a página no mesmo diff não avisa', () => {
+  assert.deepEqual(
+    warningsAfter({ [`${CODE}public.ts`]: 'changed\n', [PAGE]: page({}, '# Lake, changed\n') }),
+    [],
+  )
+})
+
+test('com --base, mudar só o que a página não cobre não avisa', () => {
+  assert.deepEqual(warningsAfter({ 'apps/c/outside.ts': 'new\n' }), [])
+})
+
+test('com --base, o nome de um arquivo não abre outro comando do GitHub Actions', () => {
+  assert.deepEqual(warningsAfter({ [`${CODE}a%\r\n::error::x.ts`]: '' }), [
+    warning(`${CODE}a%25%0D%0A::error::x.ts`),
+  ])
+})
