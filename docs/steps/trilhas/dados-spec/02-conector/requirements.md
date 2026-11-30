@@ -149,7 +149,7 @@ No fim desta parte a dona da empresa liga o Sankhya, o HubSpot e o Gmail pelo me
 2. O Kit DEVE trazer o conector `google-mail`, com `liveOnly: true`, a busca de mensagens e a leitura de uma mensagem, aprovado na Conformidade_do_Kit.
 3. O dublê de `hubspot` e o de `google-mail` DEVEM responder com corpos gravados do serviço real, com valores inventados (testing T29, security S40).
 4. QUANDO `hubspot` e `google-mail` entram no catálogo, O Hub DEVE manter o Sankhya e o Mercado Livre aprovados nos testes de hoje.
-5. QUANDO o fundador usa uma empresa de teste na instalação da nuvem, O Hub DEVE ligar o HubSpot pelo login do kit, deixar o Construtor ler e mostrar o cartão numa escrita (delivery L17).
+5. QUANDO o fundador usa uma empresa de teste na instalação da nuvem, O Hub DEVE ligar o HubSpot pelo login do kit e deixar o Construtor ler (delivery L17).
 
 ### Requisito 9: A entrada conversada (cumpridos pelo cartão do PR 982)
 

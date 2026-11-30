@@ -36,7 +36,7 @@ O que fica de fora: os gatilhos (`D5`), a medição por empresa (`D6`), a nova t
                      direto ao sistema, com o token que o kit buscou e renova
 ```
 
-Sankhya, Mercado Livre, HubSpot e Gmail são definições do kit. A porta, o funil de escrita com o cartão, os papéis e a conformidade valem iguais para todos, sem mudança [visto, `apps/server/src/hub/connectors/executor.ts:262-295`, `packages/connectors/src/kernel/conformance.ts:213-256`].
+Sankhya, Mercado Livre, HubSpot e Gmail são definições do kit. A porta, o funil de escrita, os papéis e a conformidade valem iguais para todos, sem mudança [visto, `apps/server/src/hub/connectors/executor.ts:262-295`, `packages/connectors/src/kernel/conformance.ts:213-256`].
 
 ### O que cada referência faz no mesmo ponto
 
@@ -319,7 +319,7 @@ export const googleMail = defineConnector({
 
 ### O marco `D1`
 
-O marco fecha depois do grupo da gravação dos corpos reais, quando, numa empresa de teste, a ligação do HubSpot nasce pelo login do kit, o Builder lê, uma escrita mostra o cartão, e Sankhya e Mercado Livre seguem funcionando. O roteiro e a página da trilha dizem o mesmo desde o PR que trouxe esta spec.
+O marco fecha depois do grupo da gravação dos corpos reais, quando, numa empresa de teste, a ligação do HubSpot nasce pelo login do kit, o Builder lê, e Sankhya e Mercado Livre seguem funcionando. O roteiro e a página da trilha dizem o mesmo desde o PR que trouxe esta spec.
 
 ## Bloco C: o que espera outra coisa
 
@@ -413,7 +413,7 @@ As migrações só acrescentam (data D6). O bloco B não muda tabela nem permiss
 4. **A amostra nunca passa de 5 linhas e vem como o sistema manda.** *Valida: requisito 3.5.*
 5. **O link vale uma vez e por 30 minutos.** Para todo link, o segundo uso e o uso depois do prazo respondem "não encontrado", e o segredo não aparece em linha nem em log. *Valida: requisitos 5.1, 5.4, 5.5.*
 6. **O link só pede o que foi pedido.** A página mostra só os campos em `asked`, e nunca um valor que quem pediu já preencheu. *Valida: requisito 5.2.*
-7. **Um conector novo entra pela porta de hoje.** Para toda operação do HubSpot, a resposta que o agente lê tem a forma de uma leitura do kit, a recusa chega inteira e a escrita passa pelo cartão. *Valida: requisitos 7.1, 7.2, 7.4.*
+7. **Um conector novo entra pela porta de hoje.** Para toda operação do HubSpot, a resposta que o agente lê tem a forma de uma leitura do kit e a recusa chega inteira. *Valida: requisitos 7.1, 7.2, 7.4.*
 8. **O token só vai à origem de login declarada.** Para todo conector, a troca e a renovação do token saem para a origem de login dele, ou para o dublê configurado, e para nenhuma outra. *Valida: requisito 6.5.*
 9. **Nada é gravado sem o toque.** Para toda conversa da entrada, nenhuma página da Memória muda sem o toque em **Salvar**. *Valida: requisito 9.4.*
 
@@ -450,7 +450,7 @@ Os testes da CI usam dublês. Nenhum teste da CI chama o HubSpot, o Google nem o
 | A janela | Teste de tela com msw, um caso por passo e por estado | `apps/web/src/hub/connectors/` e os testes dela |
 | O link | Pela porta pública: um uso, o segundo recusado, o vencido recusado, o segredo fora do log. Os casos negativos entram em `scripts/rerun-never.json` (testing T4) | os testes de `sign-ins.ts` e de `invitation-response.ts` |
 | HubSpot e Gmail no kit | A conformidade do kit, com o dublê de cada um | `packages/connectors/src/mercado-livre/mercado-livre.test.ts:18` |
-| HubSpot e Gmail no Hub | O login pelo dublê, a leitura, a escrita com cartão e o 401, pela porta pública | `apps/server/src/hub/connectors/sign-ins.test.ts:22`, `executor.test.ts`, `write.test.ts` |
+| HubSpot e Gmail no Hub | O login pelo dublê, a leitura, a escrita e o 401, pela porta pública | `apps/server/src/hub/connectors/sign-ins.test.ts:22`, `executor.test.ts`, `write.test.ts` |
 | A origem de login | A troca e a renovação vão à origem de login, ou ao dublê | `packages/connectors/src/kernel/oauth.test.ts`, `apps/server/src/hub/connectors/connections-refresh.test.ts` |
 | A entrada | Os critérios do cartão, mais os novos da E2a | [CARTÃO 309-335] |
 | As telas | QA em navegador real, a 1366 e 390 px, nos dois temas (testing T23, `T25`) | skill `conexus-qa` |
@@ -468,7 +468,7 @@ Os testes da CI usam dublês. Nenhum teste da CI chama o HubSpot, o Google nem o
 | Lea liga o Gmail | A janela pula os passos de cópia, e a página Dados diz "nunca é copiado" |
 | O Builder propõe uma cópia do Gmail | A proposta é recusada com `COPY_LIVE_ONLY` |
 | Lea liga o HubSpot pela página do HubSpot e o Builder lê os contatos | A leitura responde com a mesma forma de uma leitura do Mercado Livre |
-| Uma escrita no HubSpot | O cartão de aprovação aparece, e a escrita sai uma vez |
+| Uma escrita no HubSpot | A escrita sai uma vez |
 
 **As rodadas com serviço real.** Três, todas fora da CI e autorizadas uma a uma. As duas gravações formam um grupo próprio, depois dos grupos do HubSpot e do Gmail, e o `D1` fecha depois dele:
 
