@@ -2,7 +2,7 @@
 
 ## Context
 
-The old code's folder rules were prose, broken in practice. The founder asked for the structure, imports and packages to be studied against references. The first rule (two consumers or a versioned contract) no longer fits.
+The old code's folder rules were prose, broken in practice. The founder asked to study structure, imports and packages against references. The first rule (two consumers or a versioned contract) no longer fits.
 
 ## Decision
 
@@ -21,13 +21,13 @@ The Hub, the Builder and `platform` are folders. dependency-cruiser enforces the
 
 **Other repositories.** None is method or architecture source; their code enters only by a card.
 
-- `conexus-os`: historic, read only at commit `e0353c36`.
-- `conexus-hq`: historic, the former supervisor's home; it points to `conexus-os`.
+- `conexus-os`: historic, read only per `AGENTS.md`.
+- `conexus-hq`: historic, the former supervisor's home, pointing to `conexus-os`.
 - `conexus-harness`: active, the Builder's reference lab; not product, not a Conexus package.
 
 ## Criterion
 
-None written before.
+None written before. Brought from earlier work.
 
 ## Result
 
