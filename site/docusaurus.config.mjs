@@ -7,7 +7,6 @@ const REPOSITORY = 'https://github.com/developmentconexus-ops/conexus'
 const ROOT = resolve('..')
 // What the site shows, read where each file lives: paths from the repository root.
 const PUBLISHED = [
-  'site/comece-aqui.md',
   'VISION.md',
   'docs/architecture.md',
   'docs/explanation/{conceito,mapa,jornadas}.md',
