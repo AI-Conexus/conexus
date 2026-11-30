@@ -30,6 +30,7 @@
 /* light-dark() resolves where a token is used, so a piece inside the frame takes its dark value. */
 :root {
   --cx-frame: light-dark(#181818, #101010);
+  --cx-canvas: light-dark(#f1f1f1, #141414);
   --cx-surface: light-dark(#fcfcfc, #191919);
   --cx-surface-3: light-dark(#f1f1f1, #222222);
   --cx-surface-4: light-dark(#e6e6e6, #2f2f2f);
@@ -59,6 +60,10 @@
   --cx-shadow-2:
     var(--cx-ring), 0 1px 2px light-dark(rgb(29 29 29 / 0.07), rgb(0 0 0 / 0.45)),
     0 3px 8px -2px light-dark(rgb(29 29 29 / 0.12), rgb(0 0 0 / 0.55)),
+    inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / 0.07));
+  --cx-shadow-float:
+    var(--cx-ring), 0 4px 10px -2px light-dark(rgb(29 29 29 / 0.07), rgb(0 0 0 / 0.45)),
+    0 24px 48px -12px light-dark(rgb(29 29 29 / 0.12), rgb(0 0 0 / 0.55)),
     inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / 0.07));
 
   --ifm-font-family-base: "Hanken Grotesk", system-ui, sans-serif;

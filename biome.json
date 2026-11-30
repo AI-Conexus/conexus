@@ -155,6 +155,7 @@
         "**/*.config.ts",
         "site/docusaurus.config.mjs",
         "site/sidebars.mjs",
+        "site/src/theme/**",
         "tests/apps/*/src/index.ts"
       ],
       "linter": {

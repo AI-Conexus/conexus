@@ -68,7 +68,12 @@ export default {
         },
         blog: false,
         theme: {
-          customCss: ['./src/css/custom.css', './src/css/frame.css', './src/css/reading.css'],
+          customCss: [
+            './src/css/custom.css',
+            './src/css/frame.css',
+            './src/css/reading.css',
+            './src/css/diagrams.css',
+          ],
         },
         // The docs loader reads the whole of `..`, site/ with it, so no page may come from the pages plugin.
         pages: false,
@@ -96,6 +101,14 @@ export default {
       ],
     },
     prism: { theme: CODE_THEME, additionalLanguages: ['bash'] },
-    mermaid: { options: { fontFamily: 'Hanken Grotesk, system-ui, sans-serif' } },
+    // The base theme, whose colours src/css/custom.css writes over the SVG: one drawing serves both
+    // colour modes.
+    mermaid: {
+      theme: { light: 'base', dark: 'base' },
+      options: {
+        fontFamily: 'Hanken Grotesk, system-ui, sans-serif',
+        flowchart: { curve: 'basis', padding: 12 },
+      },
+    },
   },
 }
