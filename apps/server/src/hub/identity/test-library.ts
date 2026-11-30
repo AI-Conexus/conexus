@@ -1,13 +1,10 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { setTimeout } from 'node:timers/promises'
-import { CompanyId } from '@conexus/hub-api'
 import type { TestDatabase } from '../../platform/test-database.ts'
 import { WRITE_HEADERS } from '../../platform/test-database.ts'
-import { seededRoles } from './company-roles.ts'
 import type { Hub, MailHub, Person, Who } from './test-hub.ts'
 import { ANA_OWNER, hubWithMail, INVITEE, id, personOn } from './test-hub.ts'
-import { TEST_ROLES } from './test-kit.ts'
 
 export const INVITE_MEMBER = '/api/auth/organization/invite-member'
 export const ACCEPT_INVITATION = '/api/auth/organization/accept-invitation'
@@ -17,10 +14,6 @@ export const REMOVE_MEMBER = '/api/auth/organization/remove-member'
 export const UPDATE_MEMBER_ROLE = '/api/auth/organization/update-member-role'
 export const LEAVE = '/api/auth/organization/leave'
 export const LIST_MEMBERS = '/api/auth/organization/list-members'
-export const LIST_ROLES = '/api/auth/organization/list-roles'
-export const CREATE_ROLE = '/api/auth/organization/create-role'
-export const UPDATE_ROLE = '/api/auth/organization/update-role'
-export const DELETE_ROLE = '/api/auth/organization/delete-role'
 export const INVITATION_PASSWORD = '/api/auth/invitation/password'
 export const INVITATION_DECLINE = '/api/auth/invitation/decline'
 
@@ -98,13 +91,6 @@ export async function plantCompany(
       values ($1, $2, $3, 'owner', now())`,
     [id(), companyId, ownerId],
   )
-  for (const row of seededRoles(TEST_ROLES, CompanyId.parse(companyId))) {
-    await test.asOwner(
-      `insert into auth.organization_role (id, company_id, role, permission, label, created_at)
-        values ($1, $2, $3, $4, $5, now())`,
-      [row.id, companyId, row.role, row.permission, row.label],
-    )
-  }
   return companyId
 }
 
@@ -154,50 +140,6 @@ export async function removeMemberOf(hub: Hub, actor: Person, companyId: string,
       memberIdOrEmail: await memberIdOf(hub, companyId, personId),
       organizationId: companyId,
     },
-  })
-}
-
-/** The person creates a role through the library's endpoint with what the screen sends: the label and the connectors' statements. */
-export function createRoleOf(
-  hub: Hub,
-  person: Person,
-  companyId: string,
-  input: { label: string; connectors: Record<string, readonly string[]> },
-) {
-  const permission = Object.fromEntries(
-    Object.entries(input.connectors).map(([key, operations]) => [
-      `connector_${key}`,
-      [...operations],
-    ]),
-  )
-  return libraryCall(hub, person, {
-    method: 'POST',
-    url: CREATE_ROLE,
-    body: {
-      organizationId: companyId,
-      role: input.label,
-      permission,
-      additionalFields: { label: input.label },
-    },
-  })
-}
-
-/** The person changes a role's connectors through the library's endpoint. */
-export function updateRoleOf(
-  hub: Hub,
-  person: Person,
-  companyId: string,
-  roleName: string,
-  connectors: Record<string, readonly string[]>,
-  more: Record<string, unknown> = {},
-) {
-  const permission = Object.fromEntries(
-    Object.entries(connectors).map(([key, operations]) => [`connector_${key}`, [...operations]]),
-  )
-  return libraryCall(hub, person, {
-    method: 'POST',
-    url: UPDATE_ROLE,
-    body: { organizationId: companyId, roleName, data: { permission, ...more } },
   })
 }
 

@@ -173,7 +173,7 @@ export const changeMemberRole = defineOperation({
   bodyLimit: 1024,
   input: { params: OfMember, body: z.object({ role: Role, from: Role }) },
   success: { status: 200, body: z.object({ member: Member }) },
-  failures: [...MEMBER_READ_FAILURES, 'LAST_OWNER', 'MEMBER_STALE', 'ROLE_NOT_FOUND'],
+  failures: [...MEMBER_READ_FAILURES, 'LAST_OWNER', 'MEMBER_STALE'],
 })
 
 export const listInvitations = defineOperation({

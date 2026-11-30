@@ -13,7 +13,6 @@ import {
 } from '@conexus/hub-api'
 import { hashPassword } from 'better-auth/crypto'
 import type { Browser, BrowserContext, Page } from 'playwright-core'
-import { roleKit } from '../../apps/server/src/hub/connectors/public.ts'
 import { createIdentity } from '../../apps/server/src/hub/identity/public.ts'
 import { createStatus } from '../../apps/server/src/hub/status/public.ts'
 import { createEdgeHub, createHub, subjectsOf } from '../../apps/server/src/main.ts'
@@ -129,7 +128,7 @@ export async function liveHub(
   const sendMail = createMail({ config, log: silent })
   const identity = createIdentity({
     ...{ database: database.database, config, sendMail },
-    ...{ log: silent, kit: roleKit() },
+    ...{ log: silent },
   })
   const subjects = subjectsOf({
     database: database.database,

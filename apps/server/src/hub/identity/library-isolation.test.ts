@@ -29,10 +29,6 @@ const OPEN = new Set([
   '/organization/update-member-role',
   '/organization/leave',
   '/organization/list-members',
-  '/organization/list-roles',
-  '/organization/create-role',
-  '/organization/update-role',
-  '/organization/delete-role',
   '/organization/has-permission',
   '/callback/:id',
   '/reset-password/:token',
@@ -104,12 +100,12 @@ test('o cadastro é recusado pela opção da biblioteca mesmo fora do roteador',
   )
 })
 
-test('21 ataques, 21 recusas: com as tabelas sem política, a biblioteca ainda recusa o que cruza empresas', async (t) => {
+test('19 ataques, 19 recusas: com as tabelas sem política, a biblioteca ainda recusa o que cruza empresas', async (t) => {
   const hub = await hubOn(t)
   const world = await worldOn(hub)
   const { beta, carlaId, daviInvitation } = world
   const attacks = allAttacks(world)
-  assert.equal(attacks.length, 21)
+  assert.equal(attacks.length, 19)
   const passed: string[] = []
   for (const [name, attack] of attacks) {
     try {

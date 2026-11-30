@@ -28,17 +28,15 @@ import {
 import type { PersonConversationRelease } from './member-hooks.ts'
 import { memberHooks } from './member-hooks.ts'
 import { PASSWORD_LINK_SECONDS, recoveryMail, SET_PASSWORD_PAGE } from './messages.ts'
-import { ORGANIZATION, organizationWith } from './organization.ts'
+import { oneRoleHooks } from './one-role.ts'
+import { ORGANIZATION } from './organization.ts'
 import type { ProjectApps } from './project-apps.ts'
 import { relations } from './relations.ts'
-import { oneRoleHooks, roleHooks } from './role-hooks.ts'
-import type { RoleSet } from './roles.ts'
 import {
   account,
   company,
   invitation,
   member,
-  organizationRole,
   rateLimit,
   session,
   user,
@@ -110,10 +108,7 @@ function sendResetPasswordBy(
 function adapterFor(db: Parameters<typeof drizzleAdapter>[0]) {
   return drizzleAdapter(db, {
     provider: 'pg',
-    schema: {
-      ...{ user, session, account, verification, rateLimit, company, member, invitation },
-      organizationRole,
-    },
+    schema: { user, session, account, verification, rateLimit, company, member, invitation },
     // The library spends a reset link before it writes the password; one transaction keeps both (D22).
     transaction: true,
   })
@@ -219,7 +214,6 @@ export function createAuth(deps: {
   database: Database
   config: Config
   log: FailureLog
-  roles: RoleSet
   sendMail: SendMail
   /** Projects is made after identity, so its invitations come when the first request does. */
   apps: () => ProjectApps
@@ -233,7 +227,6 @@ export function createAuth(deps: {
     return requestLog.getStore() ?? deps.log
   }
   const members = memberHooks({ ...deps, log })
-  const roleOf = roleHooks(deps.roles)
   const invitations = invitationHooks({ ...deps, log })
   const auth = betterAuth({
     appName: 'Conexus',
@@ -257,7 +250,7 @@ export function createAuth(deps: {
     },
     databaseHooks: { session: { update: { before: capAtTotalLifetime } } },
     hooks: {
-      before: beforeHook({ database: deps.database, asking, members, roles: roleOf }),
+      before: beforeHook({ database: deps.database, asking, members }),
       after: afterHook(log, members),
     },
     disabledPaths: CLOSED_PATHS,
@@ -271,7 +264,7 @@ export function createAuth(deps: {
     plugins: [
       invitationPlugin({ createPerson: deps.createPerson }),
       organization({
-        ...organizationWith(deps.roles),
+        ...ORGANIZATION,
         ...invitations,
         organizationHooks: {
           ...invitations.organizationHooks,

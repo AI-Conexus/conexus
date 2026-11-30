@@ -247,7 +247,6 @@ const WITHOUT_POLICY = [
   'auth.company',
   'auth.invitation',
   'auth.member',
-  'auth.organization_role',
   'auth.rate_limit',
   'auth.session',
   'auth.user',

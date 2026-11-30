@@ -2,15 +2,7 @@ import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import { ANA_OWNER, BRUNO, CARLA, call, hubWithMail, personOn } from './test-hub.ts'
-import {
-  changeRoleOf,
-  codeOf,
-  createRoleOf,
-  inviteMember,
-  memberOn,
-  plantCompany,
-} from './test-library.ts'
-import { ATENDENTE } from './test-roles.ts'
+import { changeRoleOf, codeOf, inviteMember, memberOn, plantCompany } from './test-library.ts'
 
 const DAVI = { name: 'Davi Costa', email: 'davi@example.test' }
 const EDU = { name: 'Edu Lima', email: 'edu@example.test' }
@@ -108,7 +100,6 @@ test('o que a pessoa pode: a empresa diz, para cada um dos quatro papéis, o que
         openConversationNetwork: mayBuild,
         proposeTreatment: mayGovern,
         approveTreatment: mayGovern,
-        manageRoles: mayGovern,
         readDataReads: mayGovern,
         viewAppData: mayBuild,
         publishUnattendedWrite: mayGovern,
@@ -118,14 +109,4 @@ test('o que a pessoa pode: a empresa diz, para cada um dos quatro papéis, o que
   }
   const outsider = await personOn(hub, EDU)
   assert.equal((await call(hub, outsider, 'GET', base)).statusCode, 404)
-})
-
-test('o que a pessoa pode: um papel próprio da empresa cai em membro e não vê o banco do app', async (t) => {
-  const { hub, ana, base, companyId } = await company(t)
-  await createRoleOf(hub, ana, companyId, ATENDENTE)
-  const edu = await memberOn(hub, companyId, EDU, 'atendente')
-  const read = await call(hub, edu, 'GET', base)
-  assert.equal(read.statusCode, 200, read.body)
-  assert.equal(Object(read.json()).role, 'atendente')
-  assert.equal(Object(read.json()).may.viewAppData, false)
 })

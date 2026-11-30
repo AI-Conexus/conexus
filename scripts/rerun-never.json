@@ -217,11 +217,11 @@
     },
     {
       "file": "apps/server/src/hub/connectors/assistant-port.test.ts",
-      "name": "a lista: no Início cada ACTIVE da empresa, num Projeto só as liberadas, com a escolha; NEW, NEEDS_REAUTH e outra empresa ficam de fora; o membro recebe a mesma lista da dona"
+      "name": "a lista: no Início cada ACTIVE da empresa, num Projeto só as liberadas, com a escolha; NEW, NEEDS_REAUTH e outra empresa ficam de fora; o membro recebe a mesma lista, sem leitura alguma"
     },
     {
       "file": "apps/server/src/hub/connectors/assistant-port.test.ts",
-      "name": "o Início: a dona, a administradora e o membro leem uma ligação ACTIVE escolhida, sem liberação de Projeto; NEEDS_REAUTH, outra empresa e uma apagada dão a mesma resposta"
+      "name": "o Início: a dona e a administradora leem uma ligação ACTIVE escolhida, sem liberação de Projeto, e o membro dá NOT_IN_ROLE; NEEDS_REAUTH, outra empresa e uma apagada dão a mesma resposta"
     },
     {
       "file": "apps/server/src/hub/connectors/assistant-port.test.ts",
@@ -390,10 +390,6 @@
     {
       "file": "apps/server/src/hub/identity/memberships.test.ts",
       "name": "quem tira quem"
-    },
-    {
-      "file": "apps/server/src/hub/identity/roles-members.test.ts",
-      "name": "o papel de outra empresa não vale aqui"
     },
     {
       "file": "apps/server/src/hub/identity/nickname.test.ts",

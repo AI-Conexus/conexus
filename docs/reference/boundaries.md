@@ -250,19 +250,16 @@ changes, reread the line it names.
 
 ### Who may act on a company: admission over the plugin's roles
 
-- **Library line.** `better-auth/dist/plugins/organization/has-permission.mjs:24`, which decides at
-  `:50` through `hasPermissionFn` (`permission.mjs:3`). The plugin checks a role inside each of its
-  own endpoints, and its reads (`/organization/list-members`,
-  `/organization/list-invitations`) answer an outsider 403 and read the company's whole roster.
+- **Library line.** `better-auth/dist/plugins/organization/has-permission.mjs:27`, which with no
+  dynamic roles answers from the static table through `hasPermissionFn` (`permission.mjs:3`). The
+  plugin checks a role inside each of its own endpoints, and its reads
+  (`/organization/list-members`, `/organization/list-invitations`) answer an outsider 403 and read
+  the company's whole roster.
 - **Hand-made piece.** `admit`, `admitInviter` and `admitOperator` in
   `apps/server/src/hub/identity/admission.ts`, through one table of actions. `admit` reads the
-  person's member row; when the action writes, it holds the role's `auth.organization_role` row
-  `FOR SHARE` and asks the plugin's `hasPermission` (`permitsOn` in `permits.ts`) every action of the
-  table at once, over the command's own transaction, so the Hub and the plugin's routes answer
-  from one resolver and a role edited while the write waits is read after its commit. The proof
-  keeps the answers (`MemberProof.may`). The library's `updateRole` writes in one statement, with
-  no transaction of its own, so it waits on the share lock and never holds a row the Hub waits on
-  (`admission-race.test.ts`). The operator is
+  person's member row, shared-locked when the action writes, and asks the access plugin's own
+  `authorize` (`roleAllows` in `roles.ts`) over the table the plugin's routes read, so the two
+  answer alike. The proof keeps the answers (`MemberProof.may`). The operator is
   the person whose admin plugin role is `admin`, read in the command's transaction (S11): never a
   member, admitted on the installation by `admitOperator`, and by `admitCompany` on any company, with
   or without members, under the company's lock when the action writes: it reads and changes the

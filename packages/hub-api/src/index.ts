@@ -83,7 +83,6 @@ export {
   renewInvitation,
 } from './companies.ts'
 export * from './company-data.ts'
-export * from './company-roles.ts'
 export {
   CONEXUS_PARTS,
   ConexusPart,
@@ -113,6 +112,7 @@ export {
   ConnectionSignInId,
   type ConnectionState,
   ConnectorEntry,
+  ConnectorId,
   completeConnectionSignIn,
   GRANT_DEADLINE_MS,
   getConnection,
@@ -153,7 +153,6 @@ export { getHealth, Health } from './health.ts'
 export {
   COMPANY_CODES,
   COOKIE_PREFIX,
-  connectorResource,
   Email,
   INVITATION_CODES,
   PASSWORD_LENGTH,

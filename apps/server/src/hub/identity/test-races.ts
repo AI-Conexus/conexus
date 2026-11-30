@@ -41,5 +41,5 @@ export function revokedMidway(
 
 /** The member's doors over another database, for a test that silences the Hub's own; no library command opens. */
 export function memberDoorsOver(database: Database) {
-  return memberDoors(database, () => Promise.reject(new Error('no library command in this test')))
+  return memberDoors(database)
 }

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import type { TestContext } from 'node:test'
 import type { DataSources } from '@conexus/hub-api'
-import { ConnectionId, ConversationId, OperationId, Role } from '@conexus/hub-api'
+import { ConnectionId, ConversationId, OperationId } from '@conexus/hub-api'
 import type { DataWorld } from '@conexus/hub-api/conformance'
 import { LAWS_AT } from '@conexus/hub-api/conformance'
 import { Failure } from '../../platform/failure.ts'
@@ -17,15 +17,11 @@ import {
   testOf,
 } from '../connectors/test-connections.ts'
 import { personOf } from '../identity/public.ts'
-import { updateRoleOf } from '../identity/test-library.ts'
 import type { DataDeps } from './public.ts'
 import { recordedData, sourcesFor } from './recorded.ts'
 import type { RolesWorld } from './test-company.ts'
 import { rolesWorld } from './test-company.ts'
 import { STORE_A, STORE_B } from './test-stores.ts'
-
-/** What Bruno's role uses of the Sankhya: three reads and the order's write. */
-const REACH = ['pedidos', 'notasFiscais', 'devolucoes', 'lancarPedido']
 
 type Input = Readonly<Record<string, unknown>>
 
@@ -48,7 +44,10 @@ async function sankhyaKit(w: RolesWorld) {
     ...{ input: probeOf(kitOf('sankhya'), 'empresas'), turn: TurnKey.parse(randomUUID()) },
   })
   assert.ok(empresas.kind === 'OK', JSON.stringify(empresas))
-  return kitOf('sankhya', new Map([[OperationId.parse('empresas'), empresas.whole]]))
+  const probes = kitOf('sankhya', new Map([[OperationId.parse('empresas'), empresas.whole]]))
+  // The free query takes any SQL, so the kit declares no probe of it; an administrator reaches it.
+  probes.set('consultar', { sql: 'SELECT NOMEFANTASIA FROM TSIEMP' })
+  return probes
 }
 
 /** The Filial, a second Sankhya connection. */
@@ -92,14 +91,11 @@ async function storesOf(
   return stores
 }
 
-/** The company's world for Bruno, in Vendas: his role reaches the Sankhya and the Mercado Livre; a Projeto is granted the Sankhya and both stores. */
+/** The company's world for Bruno, an administrator; a Projeto is granted the Sankhya and both stores. */
 async function companyWorld(t: TestContext, at: Place['kind']) {
   const ml = await mercadoLivreServed(t)
   const w = await rolesWorld(t, ml.change)
   const { on } = w
-  const connectors = { sankhya: REACH, 'mercado-livre': ['pedidos', 'anuncios'] }
-  const reach = await updateRoleOf(on.hub, on.ana, on.companyId, w.vendas, connectors)
-  assert.equal(reach.statusCode, 200, reach.body)
   const sankhya = await sankhyaKit(w)
   if (at === 'PROJECT') {
     // A Sankhya is the Projeto's alone (project_connection_one_key); a Mercado Livre store is not.
@@ -177,7 +173,7 @@ async function liveInputOf(
 }
 
 /**
- * The data track's sources over the test database and the Sankhya double: Bruno in Vendas asks in
+ * The data track's sources over the test database and the Sankhya double: Bruno asks in
  * `at`, in a conversation with a turn, and the contract is bound as the Hub binds it, with the Registro.
  */
 export async function realWorld(t: TestContext, at: Place['kind']): Promise<DataWorld> {
@@ -189,7 +185,7 @@ export async function realWorld(t: TestContext, at: Place['kind']): Promise<Data
     ...{ consumer: 'assistant', companyId: on.companyId, personId: w.brunoId },
     ...{ place, choice: { kind: 'ANY' } },
   })
-  const speaker = personOf(w.brunoId, Role.parse(w.vendas))
+  const speaker = personOf(w.brunoId, 'admin')
   const turn = { turn: TurnKey.parse(randomUUID()), speaker }
   const context = { thread: ConversationId.parse(randomUUID()), turn }
   const down = { catalog: false }

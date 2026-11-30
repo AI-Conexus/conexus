@@ -1,5 +1,5 @@
 import type { CompanyId, Email, Person, Role } from '@conexus/hub-api'
-import { createInvitation, InvitationId } from '@conexus/hub-api'
+import { createInvitation, InvitationId, ROLE_LABELS } from '@conexus/hub-api'
 import { and, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CommandTx } from '../../platform/database.ts'
@@ -8,7 +8,6 @@ import type { CompanyOperatorProof } from './admission.ts'
 import type { Auth, LibraryCommand } from './auth.ts'
 import { organizationAdapter, storedAddress } from './auth.ts'
 import { companyById } from './companies.ts'
-import { roleLabelOf } from './company-roles.ts'
 import {
   ADDRESS,
   admitInvitingOperator,
@@ -97,7 +96,7 @@ async function createdOf(
   const companyName = (await companyById(tx, admitted.companyId)).name
   const inviter = operatorInviter(admitted)
   const sent = { ...row, expiresAt: row.expiresAt.toISOString() }
-  const roleLabel = await roleLabelOf(tx, { companyId: admitted.companyId, role: row.role })
+  const roleLabel = ROLE_LABELS[row.role]
   return {
     row,
     mail: { sent, companyName, inviter, gives: { kind: 'COMPANY', roleLabel } as const },

@@ -13,7 +13,7 @@ import {
 import { testMail } from '../../platform/test-mail.ts'
 import { createStatus } from '../status/public.ts'
 import { createIdentity } from './public.ts'
-import { INVITEE, TEST_KIT } from './test-hub.ts'
+import { INVITEE } from './test-hub.ts'
 import { codeOf, companyOn, INVITATION_PASSWORD, libraryCall } from './test-library.ts'
 
 const LEAKED = '123456789'
@@ -27,7 +27,6 @@ async function linked(t: TestContext) {
   const status = createStatus({ version: config.version, database: test.database })
   const sendMail = testMail(config)
   const identity = createIdentity({
-    kit: TEST_KIT,
     database: test.database,
     config,
     log: silent,

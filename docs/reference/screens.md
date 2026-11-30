@@ -32,7 +32,6 @@ L24](../guides/delivery.md)): it grows by one line per screen.
 | Configurações: Minha conta, Contas de modelo, Meus padrões | `/companies/<c>/settings/account`, `model-accounts`, `my-defaults` | Empresa | owner, administrator, developer, member |
 | Configurações: Geral, Pessoas e convites (with Quem usa os apps), Padrões da empresa | `/companies/<c>/settings/general`, `people`, `defaults` | Empresa | owner, administrator, developer (reads), member (reads) |
 | Configurações: Memória observacional, the models that observe and reflect on the conversations | `/companies/<c>/settings/observational-memory` | Empresa | owner, administrator, developer, member |
-| Configurações: Papéis, the four roles and the company's own with what each uses of each connector; `?new=true` makes one, `?role=<name>` opens one with its connectors, subjects and operations (lê, escreve, apaga), the action Publicar agente que escreve sozinho, the copied tables of each system, to mark (read only for Dono and Administrador), and the sentence that unmarking does not take the live read away, and Apagar papel | `/companies/<c>/settings/roles` | Empresa | owner, administrator |
 | Configurações: Registro de dados, each read of the company's data by an agent or an app, newest first, 50 a page: when, who, the agent (with "no Projeto {nome}"), what was read, the outcome in four words (Lida, Não encontrada, Recusada, Não lida) and the rows; the filters Pessoa, Agente, Tabela and Resultado in the address; `?read=<id>` opens one in a panel with the conversation, the query with Copiar a consulta and Abrir a conversa on the person's own read; Exportar makes a CSV of up to 31 days, the newest 5,000 | `/companies/<c>/settings/data-reads` | Empresa | owner, administrator |
 | Configurações: Memória da empresa, the Assistant's instructions for the whole company and the pages it follows, each with its notes; every member reads, who holds the permission Memória da empresa changes and removes | `/companies/<c>/settings/company-memory` | Empresa | owner, administrator, developer (reads), member (reads), a company role with the permission |
 | Configurações: Internet, the list that comes with Conexus, the whole internet's switch and the company's list of domains; every member reads, the owner and the administrators add and remove domains, only the owner turns the whole internet on or off | `/companies/<c>/settings/network` | Empresa | owner, administrator, developer (reads), member (reads) |
@@ -60,30 +59,9 @@ L24](../guides/delivery.md)): it grows by one line per screen.
 | Cadastrar cliente | `/operations/clients/new` | Central | whoever operates the installation |
 | Cliente | `/operations/clients/<c>` | Central | whoever operates the installation |
 
-## Boxes of Papéis da empresa (U3)
-
-At 1280 px the sidebar of Configurações is on the left and the page beside it; at 390 px the page
-takes the width and the index is the list of Configurações.
+## Boxes of an agent's connections
 
 ```text
-1280                                         390
-Papéis                    [+ Novo papel]     Papéis        [+ Novo papel]
-Papéis de fábrica                            ───────────────────────────
- Dono            Usa tudo ...   1 pessoa     Dono
- Membro          Lê tudo ...    1 pessoa     Usa tudo de todos os conectores
-Papéis da empresa                            1 pessoa
- Atendente  Sankhya: 1 operação de Vendas    ...
-
-Papel aberto / Novo papel
- ← Papéis                                    ← Papéis
- Nome do papel [____________]                Nome do papel [________]
- ┌ Sankhya ───────────────────────────┐      ┌ Sankhya ───────────────┐
- │ [x] Vendas  1 de 3       [Detalhe] │      │ [x] Vendas 1 de 3 [Det]│
- │      [x] Pedidos  lê               │      │   [x] Pedidos  lê      │
- │ [ ] Financeiro 0 de 1    [Detalhe] │      └────────────────────────┘
- └────────────────────────────────────┘      [Criar papel]
- [Criar papel]   [Apagar papel]
-
 Agente, Ligações
  [x] Sankhya · Matriz  Funcionando
      [ ] Pedidos

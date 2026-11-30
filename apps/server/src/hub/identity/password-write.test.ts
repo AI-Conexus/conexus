@@ -12,7 +12,7 @@ import { spawnHub } from '../../platform/test-hub-process.ts'
 import { testMail } from '../../platform/test-mail.ts'
 import { createIdentity } from './public.ts'
 
-import { INVITEE, personOn, signIn, signOut, TEST_KIT } from './test-hub.ts'
+import { INVITEE, personOn, signIn, signOut } from './test-hub.ts'
 import {
   codeOf,
   companyOn,
@@ -175,7 +175,6 @@ test('senha que n√£o grava: 503, nenhuma senha, o link continua valendo, e a sa√
   const test = await createTestDatabase(t)
   const config = testConfig(test.runtimeUrl)
   const identity = createIdentity({
-    kit: TEST_KIT,
     ...{ database: test.database, config, log: silent },
     sendMail: testMail(config),
   })

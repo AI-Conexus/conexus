@@ -1,5 +1,5 @@
 import type { TestContext } from 'node:test'
-import type { FixedRole } from '@conexus/hub-api'
+import type { Role } from '@conexus/hub-api'
 import { TEST_ORIGIN } from '../../platform/test-database.ts'
 import type { Hub, Person } from './test-hub.ts'
 import { ANA_OWNER, BRUNO, CARLA, hubWithMail, id, personOn } from './test-hub.ts'
@@ -15,7 +15,7 @@ export const NAMES = {
 
 export const SEATED = ['ana', 'gil', 'bruno', 'carla', 'davi', 'edu'] as const
 export type Name = (typeof SEATED)[number]
-export type Roster = Partial<Record<Name, FixedRole>>
+export type Roster = Partial<Record<Name, Role>>
 /** Two owners, two administrators, two members. */
 export const FULL: Roster = {
   ana: 'owner',

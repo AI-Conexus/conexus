@@ -1,4 +1,5 @@
 import type { CompanyId, InvitationId, Person } from '@conexus/hub-api'
+import { ROLE_LABELS } from '@conexus/hub-api'
 import { and, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CommandTx } from '../../platform/database.ts'
@@ -7,7 +8,6 @@ import type { CompanyOperatorProof } from './admission.ts'
 import type { Auth, LibraryCommand } from './auth.ts'
 import { invitationExpiry } from './auth.ts'
 import { companyById } from './companies.ts'
-import { roleLabelOf } from './company-roles.ts'
 import {
   admitInvitingOperator,
   cancelThrough,
@@ -115,7 +115,7 @@ export function renewInvitationCommand(deps: { libraryCommand: LibraryCommand })
         invitation: await renewed(tx, row),
         companyName: (await companyById(tx, input.companyId)).name,
         inviter: operatorInviter(admitted satisfies CompanyOperatorProof),
-        roleLabel: await roleLabelOf(tx, { companyId: input.companyId, role: row.role }),
+        roleLabel: ROLE_LABELS[row.role],
       }
     })
 }

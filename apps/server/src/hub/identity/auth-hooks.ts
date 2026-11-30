@@ -7,7 +7,6 @@ import type { CommandTx, Database } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import type { memberHooks } from './member-hooks.ts'
 import { LEAVE_PATH } from './member-hooks.ts'
-import type { roleHooks } from './role-hooks.ts'
 import { verification } from './tables.ts'
 
 export const SIGN_IN_PATH = '/sign-in/email'
@@ -91,14 +90,12 @@ export function beforeHook(deps: {
   database: Database
   asking: Asking
   members: ReturnType<typeof memberHooks>
-  roles: ReturnType<typeof roleHooks>
 }) {
   return createAuthMiddleware(async (ctx) => {
     if (ctx.path === '/sign-out') return deleteSessionOf(ctx)
     if (ctx.path === REQUEST_RESET_PATH && ctx.request !== undefined)
       return answerResetRequest(ctx, deps.database, deps.asking)
     if (ctx.path === LEAVE_PATH) return deps.members.beforeLeave(ctx)
-    return deps.roles[ctx.path]?.(ctx)
   })
 }
 

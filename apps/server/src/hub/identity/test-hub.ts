@@ -27,7 +27,7 @@ import { createStatus } from '../status/public.ts'
 import { testIdentity } from './test-kit.ts'
 
 export { Failure } from '../../platform/failure.ts'
-export { TEST_KIT, TEST_ROLES, testIdentity } from './test-kit.ts'
+export { testIdentity } from './test-kit.ts'
 
 export const PASSWORD = 'senha-certa-1'
 export const SIGN_IN = '/api/auth/sign-in/email'

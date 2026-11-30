@@ -60,7 +60,6 @@ function hub(
         listInvitations.success.body.parse({ invitations: [], next: { kind: 'END' } }),
       ),
     ),
-    http.get('*/api/auth/organization/list-roles', () => HttpResponse.json([])),
     http.get('*/api/auth/organization/list-members', ({ request }) => {
       const value = new URL(request.url).searchParams.get('filterValue')
       return HttpResponse.json({

@@ -10,8 +10,7 @@ import type { Config } from '../../platform/config.ts'
 import { linkSankhya, testOf } from '../connectors/test-connections.ts'
 import { sankhyaFake } from '../connectors/test-sales.ts'
 import { ANA_OWNER, BRUNO, CARLA, hubWithLog, personOn, post } from '../identity/test-hub.ts'
-import { changeRoleOf, createRoleOf, memberOn, plantCompany } from '../identity/test-library.ts'
-import { ATENDENTE } from '../identity/test-roles.ts'
+import { memberOn, plantCompany } from '../identity/test-library.ts'
 
 /** A company with Ana, its owner, Carla, a member, a Projeto, and the Sankhya double linked and tested. */
 export async function companyOn(
@@ -52,25 +51,11 @@ export async function companyOn(
 
 export type CompanyOn = Awaited<ReturnType<typeof companyOn>>
 
-async function roleOn(on: CompanyOn, label: string) {
-  const made = await createRoleOf(on.hub, on.ana, on.companyId, { ...ATENDENTE, label })
-  assert.equal(made.statusCode, 200, made.body)
-  return String(Object(made.json()).roleData.role)
-}
-
-/** The company with the Vendas and Financeiro roles, Bruno in Vendas and Carla moved to Financeiro. */
+/** The company with Bruno, an administrator, who uses its connectors, and Carla, a member, who does not. */
 export async function rolesWorld(t: TestContext, also?: Parameters<typeof companyOn>[1]) {
   const on = await companyOn(t, also)
-  const vendas = await roleOn(on, 'Vendas')
-  const financeiro = await roleOn(on, 'Financeiro')
-  const bruno = await memberOn(on.hub, on.companyId, BRUNO, vendas)
-  const moved = await changeRoleOf(on.hub, on.ana, on.companyId, on.carla.id, financeiro)
-  assert.equal(moved.statusCode, 200, moved.body)
-  return {
-    ...{ on, vendas, financeiro },
-    brunoId: PersonId.parse(bruno.id),
-    carlaId: PersonId.parse(on.carla.id),
-  }
+  const bruno = await memberOn(on.hub, on.companyId, BRUNO, 'admin')
+  return { on, brunoId: PersonId.parse(bruno.id), carlaId: PersonId.parse(on.carla.id) }
 }
 
 export type RolesWorld = Awaited<ReturnType<typeof rolesWorld>>

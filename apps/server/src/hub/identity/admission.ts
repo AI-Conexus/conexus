@@ -1,19 +1,18 @@
 import type { CompanyId, Email, PersonId } from '@conexus/hub-api'
-import { fixedRole, OPERATOR_INVITES_AS, Role } from '@conexus/hub-api'
+import { FIXED_ROLES, OPERATOR_INVITES_AS, Role } from '@conexus/hub-api'
 import { and, eq } from 'drizzle-orm'
 import type { ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { CompanyAction, InstallationAction, MemberAction } from './actions.ts'
 import { ACTIONS } from './actions.ts'
 import { storedAddress } from './auth.ts'
-import type { Permits } from './permits.ts'
-import { roleNamesOf } from './role-rows.ts'
-import { company, member, organizationRole, user } from './tables.ts'
+import { roleAllows } from './roles.ts'
+import { company, member, user } from './tables.ts'
 
 const PROFILE_OF_ANOTHER = 'o cargo e a área de outra pessoa'
 
-// The plugin's creator role: only a member who holds it may invite with it.
-const CREATOR = fixedRole('owner')
+// The plugin's creator role: only a member who holds it gives it, or touches who holds it.
+const CREATOR: Role = 'owner'
 /** The admin plugin's administrator role, on the person, not a company (security S11). */
 export const INSTALLATION_ADMINISTRATOR = 'admin'
 
@@ -23,42 +22,21 @@ function isRoleAction(key: string): key is RoleAction {
   return Object.hasOwn(ACTIONS, key) && Reflect.get(ACTIONS, key).by !== 'OPERATOR'
 }
 const ROLE_ACTIONS = Object.keys(ACTIONS).filter(isRoleAction)
-// The actions any member takes, and those whose statement the library is asked about.
-const FREE = ROLE_ACTIONS.filter((action) => ACTIONS[action].statement === undefined)
-const ASKED = ROLE_ACTIONS.flatMap((action) => {
-  const { statement } = ACTIONS[action]
-  return statement === undefined ? [] : [{ action, statement }]
-})
 
-/** Whether the role takes the action in the company, asked of the library as the admission asks. */
-export async function roleTakes(input: {
-  tx: ReadTx
-  permits: Permits
-  companyId: CompanyId
-  role: Role
-  action: RoleAction
-}): Promise<boolean> {
-  const { statement } = ACTIONS[input.action]
-  if (statement === undefined) return true
-  const { tx, companyId, role } = input
-  const [answer] = await input.permits(tx, { companyId, role, statements: [statement] })
-  return answer === true
+/** Whether the role takes the action in the company; one that needs no statement, any member takes. */
+export function roleTakes(role: Role, action: RoleAction): boolean {
+  const { statement } = ACTIONS[action]
+  return statement === undefined || roleAllows(role, statement)
 }
 
-/** Who acts on a member: the role of a member of the company, or the operator, who has none. */
-export type Actor = Role | 'OPERATOR'
-
 /**
- * Whether the actor may take a member of role `target` out of the company, or, when `next` names a
- * role, change it to that (founder, step 6: 1A and the answer on who changes whom). The owner and
- * the operator may do both to anyone; the administrator only to administrators and members, and
- * never gives the owner role; the member to no one. A person may always take themselves out: the
- * caller decides that, for the rank table knows no one by name.
+ * The roles a member of this role gives, which are also the ones they may take out or change: the
+ * library keeps its creator role to its holders (`organization/routes/crud-members.mjs`,
+ * `crud-invites.mjs`) and refuses the write itself. The operator gives all of them.
  */
-export function rankAllows(actor: Actor, target: Role, next?: Role): boolean {
-  if (actor === 'OPERATOR' || actor === 'owner') return true
-  if (actor === 'admin') return target !== 'owner' && next !== 'owner'
-  return false
+export function rolesGivenBy(actor: Role | 'OPERATOR'): readonly Role[] {
+  if (actor === 'OPERATOR' || actor === CREATOR) return FIXED_ROLES
+  return FIXED_ROLES.filter((role) => role !== CREATOR)
 }
 
 let sealMember: (
@@ -165,11 +143,6 @@ export class OperatorProof {
 
 export type CompanyProof = MemberProof | CompanyOperatorProof
 
-/** The rank the proof acts with on the company's people. */
-export function actorOf(admitted: CompanyProof): Actor {
-  return admitted.kind === 'MEMBER' ? admitted.role : 'OPERATOR'
-}
-
 /** Whether a person's installation role makes them the operator. */
 export function mayOperate(role: unknown): boolean {
   return role === INSTALLATION_ADMINISTRATOR
@@ -195,7 +168,7 @@ async function operatorRow(tx: ReadTx, personId: PersonId, locks: boolean) {
  * The operator on an existing company, read under the company's lock the caller holds, so an accept
  * cannot add the first owner between this read and the write (security S8).
  */
-async function admitCompanyOperator(input: Omit<CompanyInput, 'permits'>, action: CompanyAction) {
+async function admitCompanyOperator(input: CompanyInput, action: CompanyAction) {
   const operator = await operatorRow(input.tx, input.personId, ACTIONS[action].locks)
   if (operator === undefined) return undefined
   const [found] = await input.tx
@@ -211,7 +184,7 @@ async function admitCompanyOperator(input: Omit<CompanyInput, 'permits'>, action
   return sealCompanyOperator(input.companyId, input.personId, operator, anyone === undefined)
 }
 
-type CompanyInput = { tx: ReadTx; permits: Permits; personId: PersonId; companyId: CompanyId }
+type CompanyInput = { tx: ReadTx; personId: PersonId; companyId: CompanyId }
 
 /**
  * The role a person holds in the company now, read in the caller's transaction, shared-locked when
@@ -231,30 +204,15 @@ export async function roleOf(
   return row === undefined ? undefined : Role.parse(row.role)
 }
 
-function membershipOf(input: Omit<CompanyInput, 'permits'>, action: RoleAction) {
+function membershipOf(input: CompanyInput, action: RoleAction) {
   return roleOf(input.tx, input.companyId, input.personId, ACTIONS[action].locks)
 }
 
-/**
- * Lock and ask: an action that locks holds the member's row, already, and the row the company stores
- * for the role, before the library answers from it, so a role changed meanwhile waits for the write
- * to commit, and one changed before is what the library reads (S8).
- */
-async function admitMember(input: CompanyInput, role: Role, action: RoleAction) {
-  const { tx, companyId } = input
-  if (ACTIONS[action].locks) {
-    await tx
-      .select({ id: organizationRole.id })
-      .from(organizationRole)
-      .where(and(eq(organizationRole.organizationId, companyId), eq(organizationRole.role, role)))
-      .for('share')
-  }
-  const statements = ASKED.map((one) => one.statement)
-  const answers = await input.permits(tx, { companyId, role, statements })
-  const granted = ASKED.filter((_, at) => answers[at] === true).map((one) => one.action)
-  const allowed = new Set<RoleAction>([...FREE, ...granted])
+/** The member's proof, with every action the role they hold takes; the action asked for is one of them. */
+function admitMember(input: CompanyInput, role: Role, action: RoleAction) {
+  const allowed = new Set(ROLE_ACTIONS.filter((one) => roleTakes(role, one)))
   if (!allowed.has(action)) throw new Failure('NOT_FOUND', { details: { reason: 'FORBIDDEN' } })
-  return sealMember(companyId, input.personId, role, allowed)
+  return sealMember(input.companyId, input.personId, role, allowed)
 }
 
 /**
@@ -277,7 +235,7 @@ async function refuseIfDeleting(input: { tx: ReadTx; companyId: CompanyId }): Pr
 export async function admit(input: CompanyInput & { action: MemberAction }): Promise<MemberProof> {
   const role = await membershipOf(input, input.action)
   if (role === undefined) throw new Failure('NOT_FOUND', { details: { reason: 'OUTSIDER' } })
-  const admitted = await admitMember(input, role, input.action)
+  const admitted = admitMember(input, role, input.action)
   await refuseIfDeleting(input)
   return admitted
 }
@@ -319,7 +277,7 @@ export async function admitCompany(
   const admitted =
     role === undefined
       ? await admitCompanyOperator(input, input.action)
-      : await admitMember(input, role, input.action)
+      : admitMember(input, role, input.action)
   if (admitted === undefined) throw new Failure('NOT_FOUND', { details: { reason: 'OUTSIDER' } })
   await refuseIfDeleting(input)
   return admitted
@@ -330,7 +288,7 @@ export async function admitCompany(
  * `admit`'s not-found before any role is asked, as an outsider is.
  */
 export async function admitOperatorOnCompany(
-  input: Omit<CompanyInput, 'permits'> & { action: CompanyAction },
+  input: CompanyInput & { action: CompanyAction },
 ): Promise<CompanyOperatorProof> {
   const role = await membershipOf(input, input.action)
   const admitted = role === undefined ? await admitCompanyOperator(input, input.action) : undefined
@@ -350,17 +308,11 @@ export async function admitOperator(input: {
   return sealOperator(input.personId, operator)
 }
 
-/**
- * The roles an admitted proof may invite with: the plugin keeps its creator role to its holders,
- * and the operator invites only an owner. The company's own roles come after the four fixed ones.
- */
-export async function mayInviteAs(tx: ReadTx, admitted: CompanyProof): Promise<Role[]> {
+/** The roles an admitted proof may invite with; the operator invites only an owner. */
+export function mayInviteAs(admitted: CompanyProof): Role[] {
   switch (admitted.kind) {
-    case 'MEMBER': {
-      if (!admitted.may('invite')) return []
-      const all = await roleNamesOf(tx, admitted.companyId)
-      return all.filter((role) => role !== CREATOR || admitted.role === CREATOR)
-    }
+    case 'MEMBER':
+      return admitted.may('invite') ? [...rolesGivenBy(admitted.role)] : []
     case 'COMPANY_OPERATOR':
       return [...OPERATOR_INVITES_AS]
     default:

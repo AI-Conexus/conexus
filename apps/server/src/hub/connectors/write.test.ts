@@ -64,6 +64,10 @@ test('a observação da pessoa fica, com a marca no fim', async (t) => {
 
 test('a escrita recusada: sem a operação no papel, sem a liberação, sem a escolha, uma leitura ou uma entrada inválida, o dublê não recebe nada e nada se grava', async (t) => {
   const on = await writing(t)
+  await on.hub.test.asOwner(
+    "update auth.member set role = 'developer' where company_id = $1 and user_id = $2",
+    [on.companyId, on.carla.id],
+  )
   const refusedRole = await on.ask(on.byCarla())
   assert.deepEqual(refusedRole, { kind: 'NOT_IN_ROLE' })
   const loose = ConnectionId.parse(await on.connect('Filial', false))
@@ -86,7 +90,7 @@ test('a escrita recusada: sem a operação no papel, sem a liberação, sem a es
   assert.equal(on.fake.orders().length, 0)
   assert.equal((await on.ledger()).length, 0)
   const refused = on.lines('CONNECTOR_WRITE_REFUSED')
-  assert.equal(refused[0]?.fields.role, 'atendente')
+  assert.equal(refused[0]?.fields.role, 'developer')
   assert.ok(!JSON.stringify(refused).includes('codigoCliente'))
 })
 
@@ -94,7 +98,7 @@ test('o papel se lê de novo a cada escrita: tirar a pessoa do papel faz a próx
   const on = await writing(t)
   assert.equal((await on.ask(on.byAna())).kind, 'OK')
   await on.hub.test.asOwner(
-    "update auth.member set role = 'atendente' where company_id = $1 and user_id = $2",
+    "update auth.member set role = 'developer' where company_id = $1 and user_id = $2",
     [on.companyId, on.ana.id],
   )
   assert.deepEqual(await on.ask(on.byAna()), { kind: 'NOT_IN_ROLE' })

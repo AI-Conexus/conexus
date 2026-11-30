@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
+import { ConnectionId } from '@conexus/hub-api'
 import { rolesWorld } from '../data/test-company.ts'
 import { operationLeaf, Principal, principalFor } from './public.ts'
 
@@ -36,7 +38,8 @@ test('may diz o teto e o fora do alcance', async (t) => {
     kind: 'REFUSED',
     reason: 'ABOVE_CEILING',
   })
-  assert.deepEqual(view.may(operationLeaf(sankhya, 'clientes'), 'READ'), {
+  const elsewhere = ConnectionId.parse(randomUUID())
+  assert.deepEqual(view.may(operationLeaf(elsewhere, 'clientes'), 'READ'), {
     kind: 'REFUSED',
     reason: 'OUT_OF_REACH',
   })

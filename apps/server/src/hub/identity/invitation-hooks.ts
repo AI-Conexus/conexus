@@ -1,14 +1,13 @@
-import { CompanyId, Email, PersonId, Role } from '@conexus/hub-api'
+import { CompanyId, Email, PersonId, ROLE_LABELS, Role } from '@conexus/hub-api'
 import { and, eq, sql } from 'drizzle-orm'
 import type { Config } from '../../platform/config.ts'
 import type { Database } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { Failure, logFailure } from '../../platform/failure.ts'
 import type { SendMail } from '../../platform/mail.ts'
-import { roleLabelOf } from './company-roles.ts'
 import { invitationMail } from './messages.ts'
+import { refuseRoleList } from './one-role.ts'
 import type { ProjectApps } from './project-apps.ts'
-import { refuseRoleList } from './role-hooks.ts'
 import { invitation } from './tables.ts'
 
 type Deps = {
@@ -34,13 +33,9 @@ type Sending = {
  */
 function sendInvitationEmailBy(deps: Deps) {
   return async (data: Sending) => {
-    const companyId = CompanyId.parse(data.organization.id)
     const to = Email.parse(data.email)
+    const roleLabel = ROLE_LABELS[Role.parse(data.role)]
     try {
-      const roleLabel = await deps.database.read(
-        { kind: 'COMPANY', companyId, personId: PersonId.parse(data.inviter.user.id) },
-        (tx) => roleLabelOf(tx, { companyId, role: Role.parse(data.role) }),
-      )
       await deps.sendMail(
         await invitationMail({
           to,

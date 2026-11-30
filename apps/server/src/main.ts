@@ -10,7 +10,7 @@ import { createAccess } from './hub/access/public.ts'
 import type { Apps, CloseRequests, Ungranted } from './hub/apps/public.ts'
 import { appAccessOf, createAppRemoval, createApps, versionNumbersOf } from './hub/apps/public.ts'
 import type { Connectors, ConnectorTuning } from './hub/connectors/public.ts'
-import { createConnectors, roleKit } from './hub/connectors/public.ts'
+import { createConnectors } from './hub/connectors/public.ts'
 import type { ConversationReleaseScope } from './hub/conversations/public.ts'
 import { createConversations } from './hub/conversations/public.ts'
 import type { StartClock } from './hub/copies/public.ts'
@@ -252,7 +252,7 @@ async function runServer(): Promise<void> {
     const status = createStatus({ version: config.version, database })
     // One mail adapter for the identity's invitations and the notifications' e-mail (step 24.2).
     const sendMail = createMail({ config, log })
-    const identity = createIdentity({ database, config, log, sendMail, kit: roleKit() })
+    const identity = createIdentity({ database, config, log, sendMail })
     const neon = createNeonProjects({ config, log })
     const aws = createAws({ config, log })
     const companyPostgres = createCompanyPostgres({

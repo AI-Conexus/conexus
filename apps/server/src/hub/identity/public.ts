@@ -22,19 +22,15 @@ import { registerCompanyRoutes } from './company-routes.ts'
 import { createFirstPerson } from './first-person.ts'
 import { mailInvitation } from './invitation-mail.ts'
 import { lateBinding } from './late-binding.ts'
-import { createMayUse } from './may-use.ts'
+import { mayUse, mayUseEach } from './may-use.ts'
 import { lockCompany, memberDoors } from './member-doors.ts'
 import type { PersonConversationRelease } from './member-hooks.ts'
 import { memberProfileOf } from './member-profile.ts'
-import { companyMembersOf, holdMember, membersAllowedBy, peopleNamed } from './memberships.ts'
+import { companyMembersOf, holdMember, membersAllowed, peopleNamed } from './memberships.ts'
 import { companyNicknameOf } from './nickname.ts'
-import { permitsOn } from './permits.ts'
 import type { PersonWithPassword } from './person-with-password.ts'
 import { createPersonWithPasswordOn } from './person-with-password.ts'
 import type { ProjectApps } from './project-apps.ts'
-import { companyRoleRows, roleMembers } from './role-rows.ts'
-import type { RoleKit } from './roles.ts'
-import { rolesFor } from './roles.ts'
 import {
   addressOf,
   createSessionReader,
@@ -52,13 +48,12 @@ import {
 export { createAuth, invitationExpiry } from './auth.ts'
 export { deliveredOrRefused } from './invitation-mail.ts'
 export { INVITATION_PACE } from './invitations.ts'
-export type { Declared, PersonSpeaker, Speaker } from './may-use.ts'
-export { personOf, roleOfSpeaker, speakerOf, withinVersion } from './may-use.ts'
+export type { Declared, PersonSpeaker, Speaker, Target } from './may-use.ts'
+export { mayUse, mayUseEach, personOf, roleOfSpeaker, speakerOf, withinVersion } from './may-use.ts'
 export type { PersonConversationRelease } from './member-hooks.ts'
 export { passwordLinkText } from './messages.ts'
 export { policy } from './policies.ts'
 export type { AppInvitationLink, ProjectApps } from './project-apps.ts'
-export type { RoleKit } from './roles.ts'
 export { ADMINISTRATOR, memberNameColumn } from './tables.ts'
 export type { MemberProof, OperatorProof }
 
@@ -94,23 +89,19 @@ export function createIdentity(deps: {
   config: Config
   log: FailureLog
   sendMail: SendMail
-  kit: RoleKit
 }) {
   const { config, database } = deps
-  const roles = rolesFor(deps.kit)
   const late = lateBinding()
   function createPersonWithPassword(input: PersonWithPassword) {
     return createPersonWithPasswordOn(auth)(input)
   }
   const auth = createAuth({
     ...deps,
-    roles,
     apps: late.apps,
     releaseConversations: late.releaseConversations,
     createPerson: () => createPersonWithPassword,
   })
   const libraryCommand = libraryCommandOn(auth, deps.database)
-  const permits = permitsOn(auth, roles)
   const readSession = createSessionReader({ auth })
   return Object.freeze({
     auth,
@@ -121,14 +112,12 @@ export function createIdentity(deps: {
       libraryCommand,
       lockCompany,
       // A member's work on their company, admitted in the transaction that does it (S8).
-      ...memberDoors(database, permits),
-      permits,
-      companyRoleRows,
-      roleMembers,
-      ...createMayUse(database, permits),
+      ...memberDoors(database),
+      mayUse,
+      mayUseEach,
       // Who a request to publish tells, the members who decide it, and its asker held while it
       // is decided (step 24.3.4).
-      membersAllowed: membersAllowedBy(permits),
+      membersAllowed,
       holdMember,
       // What a person's access to an app reaches identity through (step 18): the company being
       // deleted refuses them; the members, who use every app; names; the app's invitations.
@@ -138,7 +127,7 @@ export function createIdentity(deps: {
       addressOf,
       personIdOfAddress,
       admitOperator,
-      registerCompany: registerCompanyOn(auth, roles),
+      registerCompany: registerCompanyOn(auth),
       renameCompany: renameCompanyOn(auth),
       markCompanyDeleting,
       markedDeleting,
@@ -165,7 +154,7 @@ export function createIdentity(deps: {
     ) => {
       late.hand(later)
       registerAuthRoute(app, { auth, config: deps.config })
-      registerCompanyRoutes(app, { ...deps, ...later, auth, libraryCommand, permits })
+      registerCompanyRoutes(app, { ...deps, ...later, auth, libraryCommand })
     },
   })
 }

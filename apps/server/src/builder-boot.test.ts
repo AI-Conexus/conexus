@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { createIdentity } from './hub/identity/public.ts'
-import { TEST_KIT } from './hub/identity/test-hub.ts'
 import { subjectsOf } from './main.ts'
 import { testAppPorts } from './platform/test-app-ports.ts'
 import type { TestDatabase } from './platform/test-database.ts'
@@ -20,7 +19,6 @@ after(async () => {
 test('o Builder fica registrado no Mastra do Hub, inicia no prepare e para no fechamento', async (t) => {
   const config = testConfig(shared.runtimeUrl)
   const identity = createIdentity({
-    kit: TEST_KIT,
     database: shared.database,
     config,
     log: silent,

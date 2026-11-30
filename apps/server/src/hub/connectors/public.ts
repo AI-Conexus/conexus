@@ -46,7 +46,7 @@ export type {
   CopySource,
   CopyTable,
 } from './copy-source.ts'
-export { operationLabel, roleKit } from './role-kit.ts'
+export { operationLabel } from './operation-facts.ts'
 export { TurnKey } from './scope.ts'
 export type { LiveToolCall } from './tool-door.ts'
 export { openText, uncertainText } from './write.ts'

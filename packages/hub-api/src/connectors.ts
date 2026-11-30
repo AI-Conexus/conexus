@@ -3,6 +3,13 @@ import { CompanyId } from './companies.ts'
 import { PersonId } from './identity.ts'
 import { defineOperation } from './operation.ts'
 
+/** A connector's id, the kit's own form (`packages/connectors/src/kernel/definition.ts`); the server checks it against the kit. */
+export const ConnectorId = z
+  .string()
+  .regex(/^[a-z][a-z0-9-]{1,31}$/)
+  .brand('ConnectorId')
+export type ConnectorId = z.infer<typeof ConnectorId>
+
 /** The states of a company's connection to an outside system (founder, C1). */
 export const CONNECTION_STATES = ['NEW', 'ACTIVE', 'NEEDS_REAUTH'] as const
 export type ConnectionState = (typeof CONNECTION_STATES)[number]

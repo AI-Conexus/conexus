@@ -5,7 +5,6 @@ import { memberScope } from '../../platform/database.ts'
 import type { MemberAction, MemberReadAction } from './actions.ts'
 import type { MemberProof } from './admission.ts'
 import { admit } from './admission.ts'
-import type { Permits } from './permits.ts'
 import { company } from './tables.ts'
 
 /**
@@ -35,10 +34,10 @@ export type DoorOrder = Readonly<{ lockCompany?: true }>
  * in the member's scope, so the rows that decided are held until the work commits (security S7,
  * S8). A read admits only an action that holds no row, which a read-only transaction cannot hold.
  */
-export function memberDoors(database: Database, permits: Permits) {
+export function memberDoors(database: Database) {
   async function admitted(tx: CommandTx, who: Member, action: MemberAction, order?: DoorOrder) {
     if (order?.lockCompany === true) await lockCompany(tx, who.companyId)
-    return admit({ tx, permits, ...who, action })
+    return admit({ tx, ...who, action })
   }
   return Object.freeze({
     commandAs<T>(
@@ -57,7 +56,7 @@ export function memberDoors(database: Database, permits: Permits) {
       work: (tx: ReadTx, proof: MemberProof) => Promise<T>,
     ): Promise<T> {
       return database.read(memberScope(who), async (tx) =>
-        work(tx, await admit({ tx, permits, ...who, action })),
+        work(tx, await admit({ tx, ...who, action })),
       )
     },
   })

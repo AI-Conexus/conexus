@@ -174,7 +174,7 @@ export const inviteThroughLibrary = {
   mutationFn: async (input: {
     companyId: CompanyId
     email: string
-    role: string
+    role: Role
     resend?: boolean
   }) => {
     const { companyId, ...rest } = input
@@ -219,7 +219,7 @@ export const acceptCompanyInvitation = {
   },
 }
 
-export const LibraryMembers = z.object({
+const LibraryMembers = z.object({
   members: z.array(z.object({ id: z.string(), role: z.string() })),
 })
 /** The library's id of a person's membership, which its write endpoints take in place of the person. */
@@ -278,5 +278,4 @@ export function forgetCompany(queryClient: QueryClient, companyId: CompanyId): v
     queryClient.removeQueries({ queryKey: hubQueryPrefix(read, { companyId }) })
   }
   queryClient.removeQueries({ queryKey: ['libraryInvitations', companyId] })
-  queryClient.removeQueries({ queryKey: ['roles', companyId] })
 }

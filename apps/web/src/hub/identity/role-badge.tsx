@@ -1,7 +1,6 @@
 import type { Role } from '@conexus/hub-api'
-import { useRoleLabel } from './role-labels.tsx'
+import { ROLE_LABELS } from '@conexus/hub-api'
 
 export function RoleBadge({ role }: { role: Role }) {
-  const label = useRoleLabel()
-  return <span className="shrink-0 text-label text-text-2">{label(role)}</span>
+  return <span className="shrink-0 text-label text-text-2">{ROLE_LABELS[role]}</span>
 }

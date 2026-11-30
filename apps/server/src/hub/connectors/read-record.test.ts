@@ -2,16 +2,16 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
+import type { Role } from '@conexus/hub-api'
 import { CompanyId, ConnectionId, OperationId, PersonId, ProjectId, RunId } from '@conexus/hub-api'
 import { principalFor } from '../access/public.ts'
 import { chooserAt, versionAt } from '../access/test-principal.ts'
 import { call, post } from '../identity/test-hub.ts'
-import { updateRoleOf } from '../identity/test-library.ts'
 import { TurnKey } from './public.ts'
 import { appCalls } from './test-app-calls.ts'
 import { linkMercadoLivre, mercadoLivreOn, testOf } from './test-connections.ts'
 
-async function shopOn(t: TestContext, reads: string[]) {
+async function shopOn(t: TestContext, role: Role = 'admin') {
   const on = await mercadoLivreOn(t)
   const linked = await linkMercadoLivre(on.hub, on.ana, on.companyId)
   const connectionId = ConnectionId.parse(Object(linked.json()).connection.id)
@@ -21,10 +21,10 @@ async function shopOn(t: TestContext, reads: string[]) {
   const projectId = ProjectId.parse(Object(made.json()).project.id)
   const grant = `${company}/projects/${projectId}/connections/${connectionId}`
   assert.equal((await call(on.hub, on.ana, 'PUT', grant)).statusCode, 200)
-  const role = await updateRoleOf(on.hub, on.ana, on.companyId, 'member', {
-    'mercado-livre': reads,
-  })
-  assert.equal(role.statusCode, 200, role.body)
+  await on.hub.test.asOwner(
+    'update auth.member set role = $3 where company_id = $1 and user_id = $2',
+    [on.companyId, on.carla.id, role],
+  )
   const companyId = CompanyId.parse(on.companyId)
   const personId = PersonId.parse(on.carla.id)
   const place = { kind: 'PROJECT', projectId } as const
@@ -65,7 +65,7 @@ async function shopOn(t: TestContext, reads: string[]) {
 }
 
 test('a leitura ao vivo deixa uma linha LIVE', async (t) => {
-  const on = await shopOn(t, ['pedidos'])
+  const on = await shopOn(t)
   for (const scope of [on.scopes.assistant, on.scopes.construtor, on.scopes.agent]) {
     assert.equal((await on.through(scope)).kind, 'OK')
   }
@@ -88,7 +88,7 @@ test('a leitura ao vivo deixa uma linha LIVE', async (t) => {
 })
 
 test('a leitura ao vivo recusada deixa linha', async (t) => {
-  const on = await shopOn(t, ['notaFiscalDoPedido'])
+  const on = await shopOn(t, 'developer')
   const refused = await on.through(on.scopes.assistant)
   assert.equal(refused.kind, 'NOT_IN_ROLE')
   const [record, ...rest] = await on.records()
@@ -99,7 +99,7 @@ test('a leitura ao vivo recusada deixa linha', async (t) => {
 })
 
 test('a leitura recusada pelo esquema do kit deixa linha', async (t) => {
-  const on = await shopOn(t, ['pedidos'])
+  const on = await shopOn(t)
   const refused = await on.through(on.scopes.assistant, 'pedidos', { limit: 'muitos' })
   assert.equal(refused.kind, 'REFUSED')
   const [record, ...rest] = await on.records()
@@ -108,7 +108,7 @@ test('a leitura recusada pelo esquema do kit deixa linha', async (t) => {
 })
 
 test('sem linha, a leitura ao vivo não devolve o valor', async (t) => {
-  const on = await shopOn(t, ['pedidos'])
+  const on = await shopOn(t)
   await on.hub.test.asOwner(`create function data.refuse_read() returns trigger language plpgsql as $$
     begin raise exception 'down' using errcode = '57P01'; end $$`)
   await on.hub.test.asOwner(

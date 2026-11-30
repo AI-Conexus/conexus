@@ -1,5 +1,5 @@
 import type { CompanyId, Member } from '@conexus/hub-api'
-import { FIXED_ROLES, fixedNameOf, Role } from '@conexus/hub-api'
+import { FIXED_ROLES, ROLE_LABELS, Role } from '@conexus/hub-api'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
@@ -18,7 +18,6 @@ import {
   removeByOperator,
   removePerson,
 } from './queries.ts'
-import { useRoleLabel } from './role-labels.tsx'
 
 const UNCONFIRMED = unconfirmedText('a mudança', 'Veja a lista.')
 
@@ -162,12 +161,6 @@ function LeaveCompany({ companyId, companyName, member }: Subject) {
   )
 }
 
-/** The four fixed roles from the most to the least privileged, then the company's own. */
-function rank(role: Role): number {
-  const fixed = fixedNameOf(role)
-  return fixed === undefined ? FIXED_ROLES.length : FIXED_ROLES.indexOf(fixed)
-}
-
 function ChangeRole({ companyId, member, door }: Pick<Subject, 'companyId' | 'member' | 'door'>) {
   const [open, setOpen] = useState(false)
   const [picked, setPicked] = useState<Role>(member.role)
@@ -175,9 +168,9 @@ function ChangeRole({ companyId, member, door }: Pick<Subject, 'companyId' | 'me
   const operator = useMutation(changeByOperator)
   const send = door === 'OPERATOR' ? operator : library
   const id = useId()
-  const roleLabel = useRoleLabel()
   // The current role is on offer so it shows marked; the Hub's list says which others.
-  const roles = [member.role, ...member.mayChangeTo].toSorted((a, b) => rank(a) - rank(b))
+  // From the most to the least privileged, the order of `FIXED_ROLES`.
+  const roles = FIXED_ROLES.filter((one) => one === member.role || member.mayChangeTo.includes(one))
   const role = roles.includes(picked) ? picked : member.role
 
   function change() {
@@ -197,7 +190,7 @@ function ChangeRole({ companyId, member, door }: Pick<Subject, 'companyId' | 'me
       onOpenChange={setOpen}
       trigger={{ label: 'Mudar papel', name: `Mudar papel: ${member.name}`, danger: false }}
       title={`Mudar o papel de ${member.name}`}
-      description={`Papel atual: ${roleLabel(member.role)}.`}
+      description={`Papel atual: ${ROLE_LABELS[member.role]}.`}
       confirm={{ label: 'Mudar papel', pending: 'Salvando…', disabled: role === member.role }}
       write={send}
       onConfirm={change}
@@ -208,7 +201,7 @@ function ChangeRole({ companyId, member, door }: Pick<Subject, 'companyId' | 'me
           id={id}
           value={role}
           onValueChange={(next) => setPicked(Role.parse(next))}
-          items={roles.map((one) => ({ value: one, label: roleLabel(one) }))}
+          items={roles.map((one) => ({ value: one, label: ROLE_LABELS[one] }))}
         >
           <SelectTrigger>
             <SelectValue />
@@ -216,7 +209,7 @@ function ChangeRole({ companyId, member, door }: Pick<Subject, 'companyId' | 'me
           <SelectContent>
             {roles.map((one) => (
               <SelectItem key={one} value={one}>
-                {roleLabel(one)}
+                {ROLE_LABELS[one]}
               </SelectItem>
             ))}
           </SelectContent>

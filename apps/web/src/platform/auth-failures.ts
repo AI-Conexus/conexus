@@ -79,65 +79,9 @@ export const AUTH_FAILURES = {
     phrase: 'As conversas da pessoa ainda não foram liberadas.',
     action: 'Tente de novo em instantes.',
   },
-  ROLE_NOT_FOUND: {
-    phrase: 'Este papel não existe mais.',
-    action: 'Veja a lista de papéis.',
-  },
-  ROLE_NAME_IS_ALREADY_TAKEN: {
-    phrase: 'A empresa já tem um papel com esse nome.',
-    action: 'Escolha outro nome.',
-  },
-  CANNOT_DELETE_A_PRE_DEFINED_ROLE: {
-    phrase: 'Os papéis de fábrica não se apagam.',
-    action: '',
-  },
-  ROLE_IS_ASSIGNED_TO_MEMBERS: {
-    phrase: 'Há pessoas com este papel.',
-    action: 'Quem tem o papel precisa trocar antes.',
-  },
-  ROLE_HELD_BY_INVITATION: {
-    phrase: 'Há um convite aberto com este papel.',
-    action: 'Cancele o convite antes.',
-  },
-  ROLE_LABEL_INVALID: {
-    phrase: 'O nome do papel está vazio ou longo demais.',
-    action: 'Escreva um nome mais curto.',
-  },
-  ROLE_REQUEST_INVALID: {
-    phrase: 'O pedido do papel veio incompleto.',
-    action: 'Recarregue a página e tente de novo.',
-  },
   ROLE_LIST_REFUSED: {
     phrase: 'Cada pessoa tem um papel só.',
     action: 'Escolha um papel.',
-  },
-  ROLE_CONNECTOR_UNKNOWN: {
-    phrase: 'O papel nomeia um conector ou uma operação que não existe.',
-    action: 'Recarregue a página.',
-  },
-  ROLE_PERMISSION_REFUSED: {
-    phrase: 'Um papel só usa o que os conectores oferecem.',
-    action: '',
-  },
-  UNATTENDED_NOT_BUILDER: {
-    phrase: 'Só o Desenvolvedor publica agente que escreve sozinho.',
-    action: '',
-  },
-  ROLE_NAME_CHANGE_REFUSED: {
-    phrase: 'O nome guardado de um papel não muda.',
-    action: '',
-  },
-  YOU_ARE_NOT_ALLOWED_TO_CREATE_A_ROLE: {
-    phrase: 'Você não pode criar papéis.',
-    action: '',
-  },
-  YOU_ARE_NOT_ALLOWED_TO_UPDATE_A_ROLE: {
-    phrase: 'Você não pode mudar papéis.',
-    action: '',
-  },
-  YOU_ARE_NOT_ALLOWED_TO_DELETE_A_ROLE: {
-    phrase: 'Você não pode apagar papéis.',
-    action: '',
   },
 } as const satisfies Partial<Record<AuthCode, Sentence>>
 

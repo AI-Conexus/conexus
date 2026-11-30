@@ -1,4 +1,4 @@
-import type { PersonId, Role } from '@conexus/hub-api'
+import type { PersonId } from '@conexus/hub-api'
 import { Company, CompanyDetail, CompanyId, Membership, PAGE_SIZE } from '@conexus/hub-api'
 import { and, asc, eq, isNotNull, isNull, or, sql } from 'drizzle-orm'
 import { z } from 'zod'
@@ -7,7 +7,7 @@ import type { Database, ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { after, pageKey, pageOf } from '../../platform/pages.ts'
 import { admit, mayInviteAs, mayOperate } from './admission.ts'
-import type { Permits } from './permits.ts'
+import { roleAllows } from './roles.ts'
 import { company, member, user } from './tables.ts'
 
 const PersonRole = z.object({ role: z.string().nullable() })
@@ -81,18 +81,15 @@ export async function companyDetailOf(
 /**
  * The company, the caller's role in it, the roles the caller may invite with and what the role may
  * do. `may` is what the admission read, the answers the routes admit by (code C26); the action
- * that publishes a write that runs without asking is no route's, and the library answers it as it
- * does when the publication checks (step 24.5).
+ * that publishes a write that runs without asking is no route's.
  */
-export async function readCompany(
+export function readCompany(
   database: Database,
-  permits: Permits,
   input: { personId: PersonId; companyId: CompanyId; appsDomain: AppsDomain },
-  mayPublishUnattended: (companyId: CompanyId, role: Role) => Promise<boolean>,
 ) {
   const { appsDomain, ...scope } = input
-  const read = await database.read({ kind: 'COMPANY', ...scope }, async (tx) => {
-    const admitted = await admit({ tx, permits, ...scope, action: 'readCompany' })
+  return database.read({ kind: 'COMPANY', ...scope }, async (tx) => {
+    const admitted = await admit({ tx, ...scope, action: 'readCompany' })
     const detail = await companyDetailOf(tx, { companyId: admitted.companyId, appsDomain })
     if (detail.nickname === null && admitted.role !== 'owner') {
       throw new Failure('NOT_FOUND', { details: { reason: 'NO_NICKNAME' } })
@@ -100,7 +97,7 @@ export async function readCompany(
     return {
       company: detail,
       role: admitted.role,
-      mayInviteAs: await mayInviteAs(tx, admitted),
+      mayInviteAs: mayInviteAs(admitted),
       may: {
         manageAgents: admitted.may('manageAgents'),
         manageAutomations: admitted.may('manageAutomations'),
@@ -110,12 +107,10 @@ export async function readCompany(
         openConversationNetwork: admitted.may('openConversationNetwork'),
         proposeTreatment: admitted.may('proposeTreatment'),
         approveTreatment: admitted.may('approveTreatment'),
-        manageRoles: admitted.may('manageRoles'),
         readDataReads: admitted.may('readDataReads'),
         viewAppData: admitted.may('viewAppData'),
+        publishUnattendedWrite: roleAllows(admitted.role, { agent: ['publishUnattendedWrite'] }),
       },
     }
   })
-  const publishUnattendedWrite = await mayPublishUnattended(scope.companyId, read.role)
-  return { ...read, may: { ...read.may, publishUnattendedWrite } }
 }

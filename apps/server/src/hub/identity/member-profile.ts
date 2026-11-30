@@ -6,7 +6,6 @@ import { admitProfileWriter } from './admission.ts'
 import { companyScope } from './invitations.ts'
 import { lockCompany } from './member-doors.ts'
 import { memberViewed } from './memberships.ts'
-import type { Permits } from './permits.ts'
 import { member } from './tables.ts'
 
 /** The job title and department the member wrote, `null` for what they left blank. */
@@ -28,7 +27,6 @@ export async function memberProfileOf(
  */
 export function writeMemberProfile(
   database: Database,
-  permits: Permits,
   input: {
     person: Person
     companyId: CompanyId
@@ -41,7 +39,6 @@ export function writeMemberProfile(
     await lockCompany(tx, input.companyId)
     const admitted = await admitProfileWriter({
       tx,
-      permits,
       personId: input.person.id,
       companyId: input.companyId,
       owner: input.personId,

@@ -29,12 +29,10 @@ import { deliveredOrRefused, mailInvitation } from './invitation-mail.ts'
 import { cancelInvitationCommand, renewInvitationCommand } from './invitation-management.ts'
 import { readInvitations, readReceived } from './invitation-reads.ts'
 import { companyScope, pendingOf } from './invitations.ts'
-import { createMayUse } from './may-use.ts'
 import type { PersonConversationRelease } from './member-hooks.ts'
 import { writeMemberProfile } from './member-profile.ts'
 import { changeMemberRoleCommand, readMembers, removeMemberCommand } from './memberships.ts'
 import { chooseNickname } from './nickname.ts'
-import type { Permits } from './permits.ts'
 import type { ProjectApps } from './project-apps.ts'
 
 type Deps = {
@@ -45,30 +43,21 @@ type Deps = {
   sendMail: SendMail
   releaseConversations: PersonConversationRelease
   apps: ProjectApps
-  permits: Permits
 }
 
 function registerReads(app: FastifyInstance, deps: Deps): void {
-  const { database, permits } = deps
-  const mayUse = createMayUse(database, permits)
+  const { database } = deps
   serve(app, listCompanies, async ({ person, query }) =>
     answer(await readMemberships(database, person.id, query.page)),
   )
 
   serve(app, getCompany, async ({ person, params }) => {
     const { appsDomain } = deps.config
-    return answer(
-      await readCompany(
-        database,
-        permits,
-        { personId: person.id, ...params, appsDomain },
-        mayUse.mayPublishUnattended,
-      ),
-    )
+    return answer(await readCompany(database, { personId: person.id, ...params, appsDomain }))
   })
 
   serve(app, listMembers, async ({ person, params, query }) =>
-    answer(await readMembers(database, permits, { personId: person.id, ...params }, query.page)),
+    answer(await readMembers(database, { personId: person.id, ...params }, query.page)),
   )
 
   // The Central's: a member lists the company's invitations through the library (U4).
@@ -115,7 +104,7 @@ function registerWrites(app: FastifyInstance, deps: Deps): void {
 
   serve(app, setCompanyNickname, async ({ person, params, body, log }) => {
     const { appsDomain } = deps.config
-    const made = await chooseNickname(deps.database, deps.permits, {
+    const made = await chooseNickname(deps.database, {
       person,
       ...params,
       ...body,
@@ -204,7 +193,7 @@ function registerMemberships(app: FastifyInstance, deps: Deps): void {
     return answer({ member: changed })
   })
   serve(app, setMemberProfile, async ({ person, params, body, log }) => {
-    const written = await writeMemberProfile(deps.database, deps.permits, {
+    const written = await writeMemberProfile(deps.database, {
       person,
       ...params,
       ...body,

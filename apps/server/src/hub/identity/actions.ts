@@ -1,4 +1,4 @@
-import type { Asked } from './permits.ts'
+import type { Asked } from './roles.ts'
 
 const INVITE = { invitation: ['create'] } as const
 const REMOVE = { member: ['delete'] } as const
@@ -19,7 +19,6 @@ const ASK_ASSISTANT = { assistant: ['ask'] } as const
 const MANAGE_COMPANY_MEMORY = { companyMemory: ['manage'] } as const
 const REQUEST_PUBLISH = { request: ['create'] } as const
 const DECIDE_REQUEST = { request: ['decide'] } as const
-const MANAGE_ROLES = { ac: ['create', 'update', 'delete'] } as const
 const READ_DATA_READS = { dataRead: ['read'] } as const
 const MANAGE_NETWORK = { network: ['manage'] } as const
 const OPEN_CONVERSATION_NETWORK = { network: ['open'] } as const
@@ -34,10 +33,10 @@ export type ActionRule = {
 
 /**
  * Each action, who takes it and what it needs (security S6). A member's needs the statement the
- * library's `hasPermission` must grant the role, and none needs only the membership. The operator's
+ * role must hold (`roleAllows`), and none needs only the membership. The operator's
  * is a fact of the person, not a company role (S11). A `COMPANY` action also admits the operator on
  * that company, with or without a member, as `COMPANY_OPERATOR`: it invites only with
- * `OPERATOR_INVITES_AS`, and the rank table decides what it may do to a member. `locks` holds the
+ * `OPERATOR_INVITES_AS`, and acts on any member. `locks` holds the
  * rows that decided until the write commits (S8).
  */
 export const ACTIONS = {
@@ -94,9 +93,6 @@ export const ACTIONS = {
   manageAutomations: { by: 'MEMBER', statement: MANAGE_AUTOMATIONS, locks: false },
   // The company's copies are an owner's or an administrator's (founder, 2026-11-16: "1.").
   manageCopies: { by: 'MEMBER', statement: MANAGE_COPIES, locks: true },
-  // Creating, changing and deleting the company's roles is the owner's and the administrator's
-  // (step Papéis da empresa, U1); the library's own routes then check the same statements.
-  manageRoles: { by: 'MEMBER', statement: MANAGE_ROLES, locks: true },
   // The Registro de dados, every member's reads, is the owner's and the administrator's (founder,
   // 2026-11-21, D1 (a)); a read holds no row.
   readDataReads: { by: 'MEMBER', statement: READ_DATA_READS, locks: false },

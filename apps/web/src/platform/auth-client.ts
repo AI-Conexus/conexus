@@ -1,4 +1,4 @@
-import type { COMPANY_CODES, INVITATION_CODES } from '@conexus/hub-api'
+import type { COMPANY_CODES, INVITATION_CODES, Role } from '@conexus/hub-api'
 import type { BetterAuthClientPlugin } from 'better-auth/client'
 import { organizationClient } from 'better-auth/client/plugins'
 import type { haveIBeenPwned } from 'better-auth/plugins'
@@ -17,7 +17,14 @@ type CompanyErrors = {
 }
 
 /**
- * The codes the Hub's hooks on the library's member and role endpoints add: they have no endpoint
+ * The names of the server's roles, from which the library types the role it takes. Only the type:
+ * the table of what each role does is the server's, and no screen asks the client about it.
+ */
+// biome-ignore lint/nursery/noUnsafeTypeAssertion: types only; the client reads `roles` at runtime for `checkRolePermission`, which no screen calls
+const ROLE_NAMES = {} as { roles: Record<Role, never> }
+
+/**
+ * The codes the Hub's hooks on the library's member endpoints add: they have no endpoint
  * of their own, so this only types what those endpoints can refuse with.
  */
 const companyClient = {
@@ -64,7 +71,7 @@ export const authClient = createAuthClient({
       // biome-ignore lint/nursery/noUnsafeTypeAssertion: the plugin has no client side; this only types the server plugin's error codes
       $InferServerPlugin: {} as ReturnType<typeof haveIBeenPwned>,
     },
-    organizationClient({ dynamicAccessControl: { enabled: true } }),
+    organizationClient(ROLE_NAMES),
     invitationClient,
     companyClient,
   ],

@@ -33,6 +33,10 @@ test('agir pelo contrato passa pelo funil e não repete', async (t) => {
 
 test('agir fora do papel é recusado sem registro de escrita', async (t) => {
   const on = await turnWorld(t)
+  await on.hub.test.asOwner(
+    "update auth.member set role = 'developer' where company_id = $1 and user_id = $2",
+    [on.companyId, on.carla.id],
+  )
   const carla = on.scopeOf(on.carla.id)
   const described = Catalog.parse(await on.bound(undefined, carla).describe())
   const offered = described.systems.flatMap(({ actions }) => actions)
@@ -40,7 +44,7 @@ test('agir fora do papel é recusado sem registro de escrita', async (t) => {
     offered.every(({ operation }) => operation !== LANCAR),
     'the act is not offered',
   )
-  const turn = on.bindingOf(carla.personId, 'atendente')
+  const turn = on.bindingOf(carla.personId, 'developer')
   const asked = { connection: on.matriz, operation: LANCAR, input: ORDER, call: on.callOf() }
   assert.deepEqual(await on.bound(turn, carla).act(asked), { kind: 'NOT_IN_CATALOG' })
   assert.deepEqual(await on.ledger(), [])

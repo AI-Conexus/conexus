@@ -1,7 +1,6 @@
 import { appendFileSync } from 'node:fs'
 import { FAILURES } from '@conexus/hub-api'
 import { firstPersonArguments } from './first-person-arguments.ts'
-import { roleKit } from './hub/connectors/public.ts'
 import { createIdentity, passwordLinkText } from './hub/identity/public.ts'
 import { readConfig } from './platform/config.ts'
 import { assertMigrated, assertRuntimeLogin, openDatabase } from './platform/database.ts'
@@ -31,7 +30,7 @@ export async function runFirstPerson(args: string[]): Promise<void> {
     await assertRuntimeLogin(database)
     await assertMigrated(database)
     const sendMail = createMail({ config, log })
-    const identity = createIdentity({ database, config, log, sendMail, kit: roleKit() })
+    const identity = createIdentity({ database, config, log, sendMail })
     const { link } = await identity.firstPerson({ name: input.name, email: input.email })
     appendFileSync(input.summary, passwordLinkText(input.name, link))
     log.info({}, 'FIRST_PERSON_LINK_GIVEN')

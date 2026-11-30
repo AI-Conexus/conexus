@@ -31,7 +31,6 @@ import {
   sessionQuery,
 } from './queries.ts'
 import { RoleBadge } from './role-badge.tsx'
-import { RoleLabels } from './role-labels.tsx'
 
 const route = getRouteApi('/_app/companies/$companyId_/settings/people')
 
@@ -305,15 +304,13 @@ export function CompanyPeople(props: {
   company: Company
   pages: PeoplePages
   mayInviteAs: readonly Role[]
-  /** Whether the viewer reads the company's roles, which give the labels of its own. */
-  readsRoles?: boolean
   /** The Central, which is no member, invites through the Hub; a member's page says LIBRARY. */
   door?: 'LIBRARY' | 'OPERATOR'
 }) {
   const { company, pages, mayInviteAs } = props
   const door = props.door ?? 'OPERATOR'
   return (
-    <RoleLabels companyId={company.id} known={props.readsRoles ?? false}>
+    <>
       <Members company={company} page={pages.members} door={door} />
       {mayInviteAs.length > 0 && (
         <>
@@ -325,7 +322,7 @@ export function CompanyPeople(props: {
           <InviteForm companyId={company.id} roles={mayInviteAs} door={door} />
         </>
       )}
-    </RoleLabels>
+    </>
   )
 }
 
@@ -343,7 +340,6 @@ export function People() {
         company={data.company}
         pages={pages}
         mayInviteAs={data.mayInviteAs}
-        readsRoles={data.may.manageRoles}
         door="LIBRARY"
       />
       <AppUsers companyId={data.company.id} page={pages.apps} />

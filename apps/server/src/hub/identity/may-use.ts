@@ -6,9 +6,9 @@ import type {
   PersonId,
   Role,
 } from '@conexus/hub-api'
-import type { Database, ReadTx } from '../../platform/database.ts'
+import type { ReadTx } from '../../platform/database.ts'
 import { roleOf } from './admission.ts'
-import type { Asked, Permits } from './permits.ts'
+import { roleAllows } from './roles.ts'
 
 /** What a published version declares it reads and writes, each on one connection. */
 export type Declared = readonly Readonly<{ connectionId: ConnectionId; operation: OperationId }>[]
@@ -67,60 +67,41 @@ function declares(declared: Declared, target: Target): boolean {
   )
 }
 
+function holdsConnectors(role: Role): boolean {
+  return roleAllows(role, { connector: ['use'] })
+}
+
 /**
- * Whether the speaker may use the operation, read now: the library's own `hasPermission` (not its
- * route, which needs a session) over the company's stored roles, with no cache of ours, so a role
- * changed answers differently on the next call. The roles are read in a short transaction of their
- * own, never the caller's.
+ * Whether the speaker may use each operation. A person, and an agent within what its version
+ * declares, use a connector only with a role that does (`connector: use`, the owner and the
+ * administrator): the company's grants of data, which will open one connection to someone, do not
+ * exist yet, so everyone else is refused. A published version and a copy's run use what the version
+ * declares.
  */
-export function createMayUse(database: Database, permits: Permits) {
-  function asked(companyId: CompanyId, role: Role, statements: readonly Asked[]) {
-    return database.read({ kind: 'COMPANY', companyId, personId: null }, (tx) =>
-      permits(tx, { companyId, role, statements }),
-    )
+export async function mayUseEach(
+  _companyId: CompanyId,
+  speaker: Speaker,
+  targets: readonly Target[],
+): Promise<boolean[]> {
+  switch (speaker.kind) {
+    case 'PERSON':
+      return targets.map(() => holdsConnectors(speaker.role))
+    case 'VERSION':
+      return targets.map((target) => declares(speaker.declared, target))
+    case 'AGENT':
+      return targets.map(
+        (target) => declares(speaker.declared, target) && holdsConnectors(speaker.role),
+      )
+    default:
+      return speaker satisfies never
   }
+}
 
-  function permittedEach(companyId: CompanyId, role: Role, targets: readonly Target[]) {
-    if (targets.length === 0) return Promise.resolve([])
-    return asked(
-      companyId,
-      role,
-      targets.map((target) => ({ [`connector_${target.connectorId}`]: [target.operationId] })),
-    )
-  }
-
-  async function mayUseEach(
-    companyId: CompanyId,
-    speaker: Speaker,
-    targets: readonly Target[],
-  ): Promise<boolean[]> {
-    switch (speaker.kind) {
-      case 'PERSON':
-        return permittedEach(companyId, speaker.role, targets)
-      case 'VERSION':
-        return targets.map((target) => declares(speaker.declared, target))
-      case 'AGENT': {
-        const declared = targets.filter((target) => declares(speaker.declared, target))
-        const answers = await permittedEach(companyId, speaker.role, declared)
-        return targets.map((target) => {
-          const at = declared.indexOf(target)
-          return at >= 0 && answers[at] === true
-        })
-      }
-      default:
-        return speaker satisfies never
-    }
-  }
-
-  async function mayUse(companyId: CompanyId, speaker: Speaker, target: Target): Promise<boolean> {
-    const [answer] = await mayUseEach(companyId, speaker, [target])
-    return answer === true
-  }
-
-  /** Whether the role publishes a write that runs without asking (step 24.5), read now as `mayUse` reads. */
-  async function mayPublishUnattended(companyId: CompanyId, role: Role): Promise<boolean> {
-    const [answer] = await asked(companyId, role, [{ agent: ['publishUnattendedWrite'] }])
-    return answer === true
-  }
-  return { mayUse, mayUseEach, mayPublishUnattended }
+export async function mayUse(
+  companyId: CompanyId,
+  speaker: Speaker,
+  target: Target,
+): Promise<boolean> {
+  const [answer] = await mayUseEach(companyId, speaker, [target])
+  return answer === true
 }

@@ -156,32 +156,6 @@ export const member = auth.table(
   ],
 )
 
-// The plugin's model "organizationRole" (dynamic access control): one row per role the company
-// holds. The permission is the JSON of the role's actions; the label is the name a person reads.
-export const organizationRole = auth.table(
-  'organization_role',
-  {
-    id: text('id').primaryKey(),
-    organizationId: text('company_id')
-      .notNull()
-      .references(() => company.id, { onDelete: 'cascade' }),
-    role: text('role').notNull(),
-    permission: text('permission').notNull(),
-    label: text('label').notNull(),
-    // The key of the attempt that created the role (code C37); the seeded two have none.
-    attemptKey: text('attempt_key'),
-    createdAt: instant('created_at').notNull(),
-    updatedAt: instant('updated_at'),
-  },
-  (table) => [
-    uniqueIndex('organization_role_company_id_role_key').on(table.organizationId, table.role),
-    uniqueIndex('organization_role_company_id_attempt_key_key').on(
-      table.organizationId,
-      table.attemptKey,
-    ),
-  ],
-)
-
 /**
  * The name of a person while they are a member of the company, read beside another subject's row:
  * one who has left is no longer named.

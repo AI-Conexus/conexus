@@ -1,3 +1,4 @@
+import type { Role } from '@conexus/hub-api'
 import {
   getAccountKinds,
   getClient,
@@ -22,7 +23,7 @@ import { ANA, COMPANY, FUTURE, PAST } from './src/platform/fixtures.ts'
 import { mayOf } from './src/platform/test-may.ts'
 import { modelAccountsPage } from './sweep-model-accounts.ts'
 import { projectPreloadsPage } from './sweep-project-preloads.ts'
-import { settingsLists } from './sweep-role-list.ts'
+import { settingsLists } from './sweep-settings-lists.ts'
 
 export const INVITATION = 'i'.repeat(32)
 export const LONG_EMAIL =
@@ -72,9 +73,9 @@ export const SIGNED_IN: Replies = {
 }
 
 /** The roles that manage the company's model accounts and connections: the owner and the administrators. */
-const MANAGES: ReadonlySet<string> = new Set(['owner', 'admin'])
+const MANAGES: ReadonlySet<Role> = new Set(['owner', 'admin'])
 
-export function companies(list: { name: string; role: string }[], mayOperate: boolean) {
+export function companies(list: { name: string; role: Role }[], mayOperate: boolean) {
   const body = {
     companies: list.map(({ name, role }, index) => ({
       company: { id: String(index).repeat(32), name },
@@ -98,7 +99,7 @@ export function companies(list: { name: string; role: string }[], mayOperate: bo
   }
 }
 
-function companyPage(role: string, mayInviteAs: string[], id = COMPANY.id, name = LONG_NAME) {
+function companyPage(role: Role, mayInviteAs: Role[], id = COMPANY.id, name = LONG_NAME) {
   const company = { id, name, nickname: 'empresa-teste', appsDomain: 'apps.example.test' }
   const people = [
     {

@@ -1,10 +1,9 @@
 import type { CompanyId, Role } from '@conexus/hub-api'
-import { createInvitation, FIXED_ROLES } from '@conexus/hub-api'
+import { createInvitation, FIXED_ROLES, ROLE_LABELS } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
 import { SectionTitle } from '../../ui/list.tsx'
 import { InviteFields } from './invite-fields.tsx'
 import { inviteThroughLibrary, inviteToCompany } from './queries.ts'
-import { useRoleLabel } from './role-labels.tsx'
 
 const OPERATOR_FIELD_OF = {
   MEMBER_EXISTS: 'email',
@@ -32,7 +31,6 @@ export function InviteForm(props: {
   const operator = props.door === 'OPERATOR'
   const viaHub = useMutation(inviteToCompany)
   const viaLibrary = useMutation(inviteThroughLibrary)
-  const roleLabel = useRoleLabel()
   return (
     <section className="flex w-full max-w-column flex-col gap-lg">
       <SectionTitle>Convidar pessoa</SectionTitle>
@@ -41,9 +39,9 @@ export function InviteForm(props: {
         // `FIXED_ROLES` runs from the most to the least privileged; the form starts on the least offered.
         defaults={{
           email: '',
-          role: FIXED_ROLES.findLast((fixed) => roles.some((offered) => offered === fixed)),
+          role: FIXED_ROLES.findLast((role) => roles.includes(role)),
         }}
-        options={roles.map((role) => ({ value: role, label: roleLabel(role) }))}
+        options={roles.map((role) => ({ value: role, label: ROLE_LABELS[role] }))}
         fieldOf={operator ? OPERATOR_FIELD_OF : LIBRARY_FIELD_OF}
         send={async (values, attemptKey) => {
           if (operator) {
