@@ -1184,14 +1184,17 @@ reference tool checks a read against its documentation.
   that is earlier, up to the current one, so a copy stopped for months misses none: Airbyte's
   `DatetimeBasedCursor` starts its `lookback_window` from the saved point
   (the `source-shipstation` connector's `manifest.yaml:116`, at `82db089b`), as dlt's `lag` does
-  (`dlt/extract/incremental/__init__.py:142`, at `8fa90a97`). The current layer takes the months
-  from the rows themselves: after the `MERGE` statements,
-  `Updater._delete_unwritten_in_brought_months`
-  (`apps/extraction/src/conexus_extraction/update.py`) deletes, in the months the new raw rows
-  brought, the current rows they did not rewrite, so a row the source dropped from a re-read month
-  leaves the lake. A whole pass deletes the current rows of an older version, in a window table
-  only in the months since the start date. The form is dlt's `merge_key`, which limits the deletes
-  to the partitions of the loaded rows (dlt's `merge-loading.md:968-984`, at `8fa90a97`).
+  (`dlt/extract/incremental/__init__.py:142`, at `8fa90a97`). An incremental pass that ends saves
+  in its bookmark the first and last month it reread, with its version, and the target writes that
+  on the raw table (`conexus.janela_relida`). After the `MERGE` statements,
+  `Updater._delete_older_in_reread`
+  (`apps/extraction/src/conexus_extraction/update.py`) deletes, in those months, the current rows
+  of an older version, even when the pass brought no row: a row or a whole month the source dropped
+  from the re-read leaves the lake. A month after the current one is not reread and stays. A whole
+  pass deletes the current rows of an older version, in a window table only in the months since the
+  start date. The form is dlt's `delete-insert` with `destination_scope`, a condition that selects
+  the reread partition and deletes in it whatever was loaded (dlt's `merge-loading.md:1089-1091`
+  and `dlt/destinations/sql_jobs.py:886`, at `ebf67992`).
 - **Why.** The fiscal tables have no change column, and the A0D measurement read 3,140 rows per
   second by month against 442 without the window (`EST/a0d-sankhya-kit-mes:93-106`). The month
   window is our extension of decision 0080.
@@ -1199,14 +1202,15 @@ reference tool checks a read against its documentation.
   with the two out of the calendar, and each month's page holds that month's rows only.
   `apps/extraction/tap/src/tap-pass.test.ts`, "a janela parada": a point five months back rereads
   every month since. `apps/extraction/tests/test_update.py`, "a janela troca o que leu": the month
-  that lost a row in the source loses it in the lake, and the months before the re-read stay.
+  that lost a row in the source loses it in the lake, and the months outside the re-read stay, the
+  later ones too; "o mês que a fonte esvaziou sai da janela": one month and the whole window.
   `kernel/conformance.test.ts`, "a declaração por tabela", refuses a window on a column that is not
   a date.
 - **Proved in the lab (2026-11-26, v0.24.132).** Rounds of a window table ran the month count on the
   real Oracle and the delete by month on Athena.
-- **Not proved.** A row the source took out of a re-read month leaving the lake: the source took none
-  out. A month the source emptied whole brings no row, so it stays in the lake until a whole pass,
-  the limit dlt documents for an empty snapshot (`merge-loading.md:999-1003`).
+- **Not proved.** On a real lake, a row or a month the source took out of the re-read leaving it:
+  the source took none out, and that lab ran the delete this one replaced. A month after the current
+  one that the source empties stays until a whole pass.
 - **Revisit when** `singer-sdk` or `meltano` gains a partition or window mode.
 
 ## Connectors (A primeira cópia chega ao lago): the current layer, one case a statement
