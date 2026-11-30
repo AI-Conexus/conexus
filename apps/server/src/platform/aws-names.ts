@@ -90,6 +90,11 @@ export function runResultObject(
   return `s3://${stateBucketName(at.account, at.region)}/${runResultKey(at.company, run)}`
 }
 
+/** What a round's task publishes to the apps, beside its result: `<company>/runs/<run>-publish.json`. */
+export function runPublishKey(company: string, run: string): string {
+  return `${company}/${RUN_RESULT_ROOT}/${run}-publish.json`
+}
+
 /** The connection's state file, where the task's Meltano keeps it: `<company>/<connection>/<state id>/state.json`. */
 export function stateKey(company: string, connection: string): string {
   return `${company}/${connection}/${STATE_ID}/state.json`

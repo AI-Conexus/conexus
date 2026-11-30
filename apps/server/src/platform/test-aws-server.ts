@@ -53,7 +53,7 @@ class AwsState {
   readonly tasks = new Map<string, ServedTask>()
   readonly tables = new Set<string>()
   readonly objects = new Map<string, string>()
-  readonly silent = { gets: 0 }
+  readonly silent = { gets: 0, puts: 0 }
   readonly queue: { handle: string; body: string }[] = []
   readonly start = new CopyStart()
   creation: Creation = 'SUCCEEDS'
@@ -291,8 +291,8 @@ export async function awsServer(t: TestContext, options: { creation?: Creation }
     tables: () => [...state.tables],
     objects: () => new Map(state.objects),
     putObject: (key: string, text: string) => state.objects.set(key, text),
-    /** The next reads of an object answer 500, as many as `reads`; 0 lets them through. */
-    silenceObjectReads: (reads: number) => Object.assign(state.silent, { gets: reads }),
+    /** The next reads (`gets`) or writes (`puts`) of an object answer 500, as many as given; 0 lets them through. */
+    silenceObjects: (silent: Partial<AwsState['silent']>) => Object.assign(state.silent, silent),
     /** A message in the queue that is not ECS's stop. */
     enqueue: (body: string) => state.queue.push({ handle: randomUUID(), body }),
     /** The task ends: its STOPPED event reaches the queue, as the Hub's stop or as the container's exit (`exitCode` says it). */

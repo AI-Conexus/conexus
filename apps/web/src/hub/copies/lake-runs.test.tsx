@@ -64,6 +64,19 @@ test('Rodadas: o código da AWS que não grava no lago também não mostra o sys
   )
 })
 
+test('Rodadas: a falha da publicação diz a tabela e que o lago está em dia, sem o system', async () => {
+  const failed = lakeRun({
+    outcome: 'ERROR',
+    code: 'COPY_PUBLISH_FAILED',
+    failedTable: 'sankhya_notas',
+    system: { status: null, code: '57014', message: null },
+  })
+  const main = await tab({ runs: { [TABLE.id]: [failed] } }, 'Rodadas')
+  expect((await main.findByRole('alert')).textContent).toBe(
+    'Parou em sankhya_notas. Não deu para entregar uma tabela a um app. O lago está em dia; a próxima rodada tenta de novo.',
+  )
+})
+
 test('Rodadas: um sistema que não é HTTP e respondeu só com a mensagem diz o nome do sistema', async () => {
   const failed = lakeRun({
     outcome: 'ERROR',

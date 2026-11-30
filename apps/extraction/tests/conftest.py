@@ -287,6 +287,7 @@ class Task:
                 "region": REGION,
             },
             "resultObject": f"s3://{STATE}/{COMPANY}/runs/{run}.json",
+            "publish": None,
         }
 
     def run(self, spec: Spec) -> int:

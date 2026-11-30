@@ -2,6 +2,7 @@ import type { CopyQueue, CopyTasks, LakeStacks, LakeTables } from '../../platfor
 import type { Config } from '../../platform/config.ts'
 import type { Database } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
+import type { PublicationsOf } from '../apps/public.ts'
 import type { CopySource } from '../connectors/public.ts'
 import { companiesWithConnections } from '../connectors/public.ts'
 import type { IdentityPorts } from '../identity/public.ts'
@@ -26,6 +27,7 @@ export function lakeCopiesOf(deps: {
   lakeTables: LakeTables
   lakeStacks: LakeStacks
   source: CopySource
+  apps: { publications: PublicationsOf }
   clock: CopyClock
   tuning?: { now?: (() => Date) | undefined }
   /** A test's clock for a leave's wait on its task's stop. */
@@ -35,7 +37,7 @@ export function lakeCopiesOf(deps: {
 }) {
   const { database, log, source } = deps
   const lakeRuns = createLakeRuns({
-    ...{ database, log, source, tasks: deps.copyTasks },
+    ...{ database, log, source, tasks: deps.copyTasks, publications: deps.apps.publications },
     tables: deps.lakeTables,
     ...{ queue: deps.copyQueue, companies: () => companiesWithConnections(database) },
     treatment: deps.treatment,
