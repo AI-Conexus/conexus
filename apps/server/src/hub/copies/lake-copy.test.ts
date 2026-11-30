@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { codeOf } from '../identity/test-hub.ts'
+import { codeOf } from '../identity/test-library.ts'
 import {
   counts,
   DAILY,

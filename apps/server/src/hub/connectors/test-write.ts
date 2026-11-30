@@ -1,4 +1,3 @@
-import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
 import type { TestContext } from 'node:test'
@@ -16,7 +15,6 @@ import {
 import { z } from 'zod'
 import type { Principal } from '../access/public.ts'
 import { principalFor } from '../access/public.ts'
-import { post } from '../identity/test-hub.ts'
 import type { WriteRequest } from './public.ts'
 import { TurnKey } from './public.ts'
 import { appCalls } from './test-app-calls.ts'
@@ -120,14 +118,14 @@ function requesters(on: Awaited<ReturnType<typeof appCalls>>, matriz: Connection
     const speaker = {
       kind: 'PERSON',
       personId: PersonId.parse(on.carla.id),
-      role: Role.parse('member'),
+      role: Role.parse('admin'),
     } as const
     return { ...base({ scope: scopeOf(on.carla.id), ...over }), speaker }
   }
   return { scopeOf, byAna, byVersion, byCarla, thread, agentId }
 }
 
-/** Empresa A with the Sankhya double released to the Projeto, and a way to ask the write funnel as Ana, as a version, or as Carla in a role without the write. */
+/** Empresa A with the Sankhya double released to the Projeto, and a way to ask the write funnel as Ana, as a version, or as Carla, an administrator. */
 export async function writing(
   t: TestContext,
   a: {
@@ -156,18 +154,9 @@ export async function writing(
     ...(a.clock === undefined ? {} : { clock: a.clock }),
   })
   const matriz = ConnectionId.parse(await on.connect('Matriz'))
-  const companyRoute = `/api/companies/${on.companyId}`
-  assert.equal(
-    (
-      await post(on.hub, on.ana, `${companyRoute}/roles`, {
-        label: 'Atendente',
-        connectors: { sankhya: ['pedidos'] },
-      })
-    ).statusCode,
-    201,
-  )
+  // Only an owner or an administrator uses a connector, so Carla, who writes, administers.
   await on.hub.test.asOwner(
-    "update auth.member set role = 'atendente' where company_id = $1 and user_id = $2",
+    "update auth.member set role = 'admin' where company_id = $1 and user_id = $2",
     [on.companyId, on.carla.id],
   )
   const { scopeOf, byAna, byVersion, byCarla, thread, agentId } = requesters(on, matriz)

@@ -12,16 +12,16 @@ import { z } from 'zod'
 import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { after, pageKey, pageOf } from '../../platform/pages.ts'
-import type { Actor, CompanyProof, MemberAction } from './admission.ts'
-import { actorOf, admitCompany, allows, rankAllows } from './admission.ts'
+import type { MemberAction } from './actions.ts'
+import type { CompanyProof } from './admission.ts'
+import { admitCompany, admitOperatorOnCompany, rolesGivenBy, roleTakes } from './admission.ts'
 import type { Auth, LibraryCommand } from './auth.ts'
 import { organizationAdapter } from './auth.ts'
-import { checkRoleExists } from './company-roles.ts'
-import { cancelSentBy } from './invitation-management.ts'
 import { companyScope, LIVE } from './invitations.ts'
+import { cancelSentBy } from './invitations-sent.ts'
 import { lockCompany } from './member-doors.ts'
+import type { PersonConversationRelease } from './member-hooks.ts'
 import type { ProjectApps } from './project-apps.ts'
-import { roleNamesOf } from './role-rows.ts'
 import { invitation, member, user } from './tables.ts'
 
 const Listed = Member.pick({ personId: true, name: true }).extend({
@@ -49,33 +49,36 @@ const columns = {
     and ${invitation.status} = 'pending' and ${LIVE})`,
 }
 
-/** What the viewer may do to a row, from the rank table that decides it on the write (code C26). */
-function viewOf(
-  viewer: { actor: Actor; personId: PersonId; roles: readonly Role[]; editsOthers: boolean },
-  row: Listed,
-): Member {
+type Viewer = {
+  personId: PersonId
+  /** The roles the viewer gives, and so whose holders they may take out or change. */
+  gives: readonly Role[]
+  removes: boolean
+  changes: boolean
+  editsOthers: boolean
+}
+
+/** What the viewer may do to a row, as the writes decide it (code C26). */
+function viewOf(viewer: Viewer, row: Listed): Member {
   const { id: _id, ...shown } = row
+  const reaches = viewer.gives.includes(row.role)
   return {
     ...shown,
-    mayRemove: viewer.personId === row.personId || rankAllows(viewer.actor, row.role),
-    mayChangeTo: viewer.roles.filter(
-      (next) => next !== row.role && rankAllows(viewer.actor, row.role, next),
-    ),
+    mayRemove: viewer.personId === row.personId || (viewer.removes && reaches),
+    mayChangeTo: viewer.changes && reaches ? viewer.gives.filter((next) => next !== row.role) : [],
     mayEditProfile: viewer.personId === row.personId || viewer.editsOthers,
   }
 }
 
-/** The roles a person may be changed to: the four fixed ones, then the company's own. */
-async function rolesOf(tx: ReadTx, companyId: CompanyId): Promise<Role[]> {
-  return roleNamesOf(tx, companyId)
-}
-
-async function viewerOf(tx: ReadTx, admitted: CompanyProof, personId: PersonId) {
+function viewerOf(admitted: CompanyProof, personId: PersonId): Viewer {
+  const operator = admitted.kind === 'COMPANY_OPERATOR'
+  const changes = operator || admitted.may('changeRole')
   return {
-    actor: actorOf(admitted),
     personId,
-    roles: await rolesOf(tx, admitted.companyId),
-    editsOthers: admitted.kind === 'COMPANY_OPERATOR' || allows(admitted.role, 'changeRole'),
+    gives: rolesGivenBy(operator ? 'OPERATOR' : admitted.role),
+    removes: operator || admitted.may('removeMember'),
+    changes,
+    editsOthers: changes,
   }
 }
 
@@ -96,7 +99,7 @@ export async function memberViewed(
 ): Promise<Member | undefined> {
   const row = await memberRow(tx, { companyId: input.admitted.companyId, personId: input.personId })
   if (row === undefined) return undefined
-  return viewOf(await viewerOf(tx, input.admitted, input.viewerId), row)
+  return viewOf(viewerOf(input.admitted, input.viewerId), row)
 }
 
 export function readMembers(
@@ -129,7 +132,7 @@ export function readMembers(
       rows.map((row) => Listed.parse(row)),
       (row) => row.id,
     )
-    const viewer = await viewerOf(tx, admitted, input.personId)
+    const viewer = viewerOf(admitted, input.personId)
     return { members: listed.rows.map((row) => viewOf(viewer, row)), next: listed.next }
   })
 }
@@ -161,7 +164,7 @@ export async function membersAllowed(
     .where(eq(member.organizationId, input.companyId))
     .for('key share')
   return rows
-    .filter((row) => allows(Role.parse(row.role), input.action))
+    .filter((row) => roleTakes(Role.parse(row.role), input.action))
     .map((row) => PersonIdSchema.parse(row.personId))
 }
 
@@ -193,13 +196,17 @@ export async function peopleNamed(tx: ReadTx, personIds: readonly PersonId[]) {
 
 type OfMember = { person: Person; companyId: CompanyId; personId: PersonId }
 
-/** The company's lock, then the admission, then the member the action names: the order of every change of people. */
+/**
+ * The company's lock, then the admission, then the member the action names: the order of every
+ * change of people. These routes are the Central's: a member takes a person out, changes a role
+ * and leaves through the library's own endpoints, and here is refused as an outsider is.
+ */
 async function admittedTarget(
   tx: CommandTx,
-  input: OfMember & { action: 'removeMember' | 'leaveCompany' | 'changeRole' },
+  input: OfMember & { action: 'removeMember' | 'changeRole' },
 ) {
   await lockCompany(tx, input.companyId)
-  const admitted = await admitCompany({
+  const admitted = await admitOperatorOnCompany({
     tx,
     personId: input.person.id,
     companyId: input.companyId,
@@ -228,25 +235,16 @@ function refused(): Failure {
   return new Failure('NOT_FOUND', { details: { reason: 'FORBIDDEN' } })
 }
 
-/** What taking a person out asks of the Builder (code C4): their conversations' threads and memory. */
-export type PersonConversationRelease = (scope: {
-  companyId: CompanyId
-  personId: PersonId
-}) => Promise<void>
-
 /** The member the removal takes out, after its checks, or nothing if they are already out. */
 async function removable(tx: CommandTx, input: OfMember) {
-  const leaving = input.person.id === input.personId
-  const action = leaving ? 'leaveCompany' : 'removeMember'
-  const { admitted, target } = await admittedTarget(tx, { ...input, action })
+  const { target } = await admittedTarget(tx, { ...input, action: 'removeMember' })
   if (target === undefined) return undefined
-  if (!leaving && !rankAllows(actorOf(admitted), target.role)) throw refused()
   await keepOwner(tx, { companyId: input.companyId, leaving: target.role })
   return target
 }
 
 /**
- * Takes a person out of the company, or the person out of theirs; a person already out stays out.
+ * The Central takes a person out of a client; a person already out stays out.
  * Their pending invitations go with them, and so do the rows that gave them an app before they
  * joined, inert while they were a member (step 18): no access outlives the removal (S13), and their
  * sessions in those apps end after the commit. Their conversations go first, with no transaction open
@@ -295,11 +293,9 @@ export function changeMemberRoleCommand(deps: { auth: Auth; libraryCommand: Libr
       const { admitted, target } = await admittedTarget(tx, { ...input, action: 'changeRole' })
       if (target === undefined) throw refused()
       if (target.role !== input.from) throw new Failure('MEMBER_STALE')
-      await checkRoleExists(tx, { companyId: input.companyId, role: input.role })
-      if (!rankAllows(actorOf(admitted), target.role, input.role)) throw refused()
       await keepOwner(tx, { companyId: input.companyId, leaving: target.role, next: input.role })
       const adapter = await organizationAdapter(deps.auth)
       await adapter.updateMember(target.id, input.role)
-      return viewOf(await viewerOf(tx, admitted, input.person.id), { ...target, role: input.role })
+      return viewOf(viewerOf(admitted, input.person.id), { ...target, role: input.role })
     })
 }

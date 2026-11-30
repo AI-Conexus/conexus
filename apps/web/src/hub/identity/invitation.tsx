@@ -1,5 +1,5 @@
 import type { AppEntry, AppInvitationView, InvitationView } from '@conexus/hub-api'
-import { createInvitationPassword, roleLabel } from '@conexus/hub-api'
+import { createInvitationPassword, ROLE_LABELS } from '@conexus/hub-api'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { getRouteApi, Link, useRouter } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
@@ -22,8 +22,11 @@ import { PageTitle } from '../../ui/list.tsx'
 import { Notice } from '../../ui/notice.tsx'
 import { NotFound } from '../../ui/states.tsx'
 import {
+  acceptCompanyInvitation,
   acceptReceivedInvitation,
+  createCompanyPassword,
   createReceivedPassword,
+  declineCompanyInvitation,
   declineReceivedInvitation,
   sessionQuery,
   signOut,
@@ -48,7 +51,7 @@ function invitationTitle(invitation: OpenInvitation): string {
     return `${inviterName} convidou você para usar o app ${invitation.app.projectName}, da ${company.name}.`
   if (invitation.firstOwner)
     return `${inviterName} convidou você para ser o primeiro dono de ${company.name}.`
-  const as = invitation.role === null ? '' : ` como ${roleLabel(invitation.role)}`
+  const as = invitation.role === null ? '' : ` como ${ROLE_LABELS[invitation.role]}`
   return `${inviterName} convidou você para ${company.name}${as}.`
 }
 
@@ -64,15 +67,21 @@ function InvitationPassword(props: {
   const { invitationId } = entryRoute.useParams()
   const queryClient = useQueryClient()
   const router = useRouter()
-  const send = useMutation(createReceivedPassword)
+  const viaHub = useMutation(createReceivedPassword)
+  const viaLibrary = useMutation(createCompanyPassword)
   const [visible, setVisible] = useState(false)
   const form = useSchemaForm(PasswordForm, { name: '', password: '', confirm: '' }, 'onBlur')
   async function submit(values: z.output<typeof PasswordForm>) {
     try {
-      await send.mutateAsync({
-        params: { invitationId },
-        body: { name: values.name, password: values.password, revision: props.invitation.revision },
-      })
+      const { invitation } = props
+      if ('revision' in invitation) {
+        await viaHub.mutateAsync({
+          params: { invitationId },
+          body: { name: values.name, password: values.password, revision: invitation.revision },
+        })
+      } else {
+        await viaLibrary.mutateAsync({ invitationId, name: values.name, password: values.password })
+      }
     } catch (error) {
       setServerError(form, error)
       return
@@ -125,32 +134,47 @@ function InvitationActions({ invitation }: { invitation: OpenInvitation }) {
       return router.navigate({ to: '/companies/$companyId', params: { companyId: company.id } })
     },
   })
+  const acceptOwn = useMutation({
+    ...acceptCompanyInvitation,
+    onSuccess: (companyId) =>
+      companyId === undefined
+        ? router.invalidate({ sync: true })
+        : router.navigate({ to: '/companies/$companyId', params: { companyId } }),
+  })
   const decline = useMutation({
     ...declineReceivedInvitation,
+    onSuccess: () => router.invalidate({ sync: true }),
+  })
+  const declineOwn = useMutation({
+    ...declineCompanyInvitation,
     onSuccess: () => router.invalidate({ sync: true }),
   })
   const form = useForm()
   async function submit(kind: 'ACCEPT' | 'DECLINE') {
     try {
-      const input = { params: { invitationId }, body: { revision: invitation.revision } }
-      if (kind === 'ACCEPT') await accept.mutateAsync(input)
-      else await decline.mutateAsync(input)
+      if ('revision' in invitation) {
+        const input = { params: { invitationId }, body: { revision: invitation.revision } }
+        if (kind === 'ACCEPT') await accept.mutateAsync(input)
+        else await decline.mutateAsync(input)
+      } else if (kind === 'ACCEPT') await acceptOwn.mutateAsync({ invitationId })
+      else await declineOwn.mutateAsync({ invitationId })
     } catch (error) {
       setServerError(form, error)
     }
   }
-  const pending = accept.isPending || decline.isPending
+  const pending =
+    accept.isPending || decline.isPending || acceptOwn.isPending || declineOwn.isPending
   return (
     <Form form={form} onSubmit={() => submit('ACCEPT')}>
       <FormAlert />
       <div className="flex flex-wrap gap-md">
         {invitation.kind === 'INVITED' && (
           <Button type="submit" variant="primary" disabled={pending}>
-            {accept.isPending ? 'Aceitando…' : 'Aceitar convite'}
+            {accept.isPending || acceptOwn.isPending ? 'Aceitando…' : 'Aceitar convite'}
           </Button>
         )}
         <Button type="button" disabled={pending} onClick={() => void submit('DECLINE')}>
-          {decline.isPending ? 'Recusando…' : 'Recusar convite'}
+          {decline.isPending || declineOwn.isPending ? 'Recusando…' : 'Recusar convite'}
         </Button>
       </div>
     </Form>

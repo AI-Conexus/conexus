@@ -4,7 +4,8 @@ import { test } from 'node:test'
 import { sankhyaFake } from '@conexus/connectors/testing'
 import { serveEnvironment, TEST_ORIGIN } from '../../platform/test-database.ts'
 import { spawnHub } from '../../platform/test-hub-process.ts'
-import { ANA_OWNER, hubWithMail, PASSWORD, personOn, plantCompany } from '../identity/test-hub.ts'
+import { ANA_OWNER, hubWithMail, PASSWORD, personOn } from '../identity/test-hub.ts'
+import { plantCompany } from '../identity/test-library.ts'
 
 test('o log do Testar leva o status e o código do fornecedor, nunca o corpo', async (t) => {
   const fake = sankhyaFake()

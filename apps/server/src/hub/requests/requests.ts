@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { CompanyId, Decision, Person } from '@conexus/hub-api'
 import { PersonId, ProjectId, RequestId } from '@conexus/hub-api'
 import { and, eq, sql } from 'drizzle-orm'
-import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'
+import type { CommandTx, Database } from '../../platform/database.ts'
 import { violatedConstraint } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { Failure } from '../../platform/failure.ts'
@@ -27,7 +27,7 @@ export type NoticeRequests = (
 
 export type RequestDeps = {
   database: Database
-  identity: Pick<IdentityPorts, 'commandAs' | 'allows' | 'membersAllowed' | 'holdMember'>
+  identity: Pick<IdentityPorts, 'commandAs' | 'membersAllowed' | 'holdMember'>
   ungranted: Ungranted
   noticeRequests: NoticeRequests
   log: FailureLog
@@ -98,12 +98,11 @@ async function ask(deps: RequestDeps, input: Asking) {
   return deps.identity.commandAs(who, 'requestPublish', async (tx, admitted) => {
     if ((await liveProjectOf(tx, input)) === undefined)
       throw new Failure('NOT_FOUND', { details: { reason: 'NO_PROJECT' } })
-    if (deps.identity.allows(admitted.role, 'publishAppVersion'))
-      throw new Failure('PUBLISH_REQUEST_NOT_NEEDED')
+    if (admitted.may('publishAppVersion')) throw new Failure('PUBLISH_REQUEST_NOT_NEEDED')
     const held = await lockApp(tx, { companyId, projectId })
-    const reader = { personId: input.person.id, role: admitted.role }
+    const reader = { personId: input.person.id, decides: admitted.may('decideRequest') }
     const replay = await replayOf(tx, input)
-    if (replay !== undefined) return { request: viewOf(deps, replay, reader), created: false }
+    if (replay !== undefined) return { request: viewOf(replay, reader), created: false }
     const kept = await keptVersionOf(tx, input)
     if (kept === undefined)
       throw new Failure('APP_VERSION_NOT_FOUND', { details: { number: input.number } })
@@ -115,7 +114,7 @@ async function ask(deps: RequestDeps, input: Asking) {
       tx,
       deciders.map((personId) => ({ companyId, personId, requestId, kind: 'REQUEST_OPENED' })),
     )
-    return { request: viewOf(deps, row, reader), created: true }
+    return { request: viewOf(row, reader), created: true }
   })
 }
 
@@ -262,8 +261,7 @@ export function createRequests(deps: RequestDeps) {
     decide: (input: OfRequest & { decision: Decision }) => decide(deps, input),
     cancel: (input: OfRequest) => cancel(deps, input),
     closeRequests: closeRequestsOf(deps),
-    publishRequestOf: (tx: ReadTx, input: Parameters<typeof publishRequestOf>[2]) =>
-      publishRequestOf(deps, tx, input),
+    publishRequestOf,
   })
 }
 

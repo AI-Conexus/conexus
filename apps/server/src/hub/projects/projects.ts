@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import type { CompanyId, Person, PersonId, Project, ProjectName, Role } from '@conexus/hub-api'
+import type { CompanyId, Person, PersonId, Project, ProjectName } from '@conexus/hub-api'
 import { HostLabel, hostLabelOf, PAGE_SIZE, ProjectId } from '@conexus/hub-api'
 import { and, asc, eq, ilike, isNull, sql } from 'drizzle-orm'
 import { z } from 'zod'
@@ -65,16 +65,13 @@ function summaryOf(
   return { id: row.id, name: row.name, createdAt: row.createdAt.toISOString(), ...versions }
 }
 
-/** What a viewer with this role may do to a Project: the Hub's answer, never the screen's (code C26). */
-function rightsOf(deps: Deps, role: Role) {
-  return {
-    mayDelete: deps.identity.allows(role, 'deleteProject'),
-    mayPublish: deps.identity.allows(role, 'publishAppVersion'),
-  }
+/** What the admitted viewer may do to a Project: the Hub's answer, never the screen's (code C26). */
+function rightsOf(admitted: MemberProof) {
+  return { mayDelete: admitted.may('deleteProject'), mayPublish: admitted.may('publishAppVersion') }
 }
 
 type Rights = ReturnType<typeof rightsOf>
-type Reader = { companyId: CompanyId; personId: PersonId; role: Role }
+type Reader = { companyId: CompanyId; personId: PersonId; decides: boolean }
 
 async function appOf(deps: Deps, tx: ReadTx, projectId: ProjectId, reader: Reader) {
   const versions = (await deps.appVersionsOf(tx, [projectId])).get(projectId)
@@ -150,10 +147,14 @@ type Created = { project: Project; created: boolean; databaseCreated: boolean }
  */
 async function enterCreation(deps: Deps, tx: CommandTx, input: Creation, admitted: MemberProof) {
   await transactionLock(tx, `conexus.project:${input.companyId}:${input.attemptKey}`)
-  const rights = rightsOf(deps, admitted.role)
+  const rights = rightsOf(admitted)
   const replay = await replayOf(tx, { ...input })
   if (replay !== undefined) {
-    const reader = { companyId: input.companyId, personId: input.person.id, role: admitted.role }
+    const reader = {
+      companyId: input.companyId,
+      personId: input.person.id,
+      decides: admitted.may('decideRequest'),
+    }
     const app = await appOf(deps, tx, replay.id, reader)
     return { kind: 'REPLAY', rights, row: replay, app } as const
   }
@@ -272,8 +273,12 @@ function get(deps: Deps, input: OfProject) {
       .from(project)
       .where(and(ofProject(input), isNull(project.deletingSince)))
     if (row === undefined) throw new Failure('NOT_FOUND')
-    const rights = rightsOf(deps, admitted.role)
-    const reader = { companyId: input.companyId, personId: input.person.id, role: admitted.role }
+    const rights = rightsOf(admitted)
+    const reader = {
+      companyId: input.companyId,
+      personId: input.person.id,
+      decides: admitted.may('decideRequest'),
+    }
     const app = await appOf(deps, tx, input.projectId, reader)
     return { project: viewOf(deps, { row: ProjectRow.parse(row), rights, app }) }
   })

@@ -11,7 +11,8 @@ import {
   pgTransport,
 } from '../../platform/test-company-postgres.ts'
 import { whenIdle } from '../../platform/test-database.ts'
-import { call, codeOf, post } from '../identity/test-hub.ts'
+import { call, post } from '../identity/test-hub.ts'
+import { codeOf } from '../identity/test-library.ts'
 import { PEDIDOS, sessionOf } from './test-handoff.ts'
 import {
   companyForVersions,

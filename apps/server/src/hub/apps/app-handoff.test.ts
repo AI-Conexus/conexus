@@ -4,7 +4,8 @@ import { test } from 'node:test'
 import { APP_SESSION_HEADER } from '@conexus/hub-api'
 import { queued, TEST_ORIGIN, withOwnerLock } from '../../platform/test-database.ts'
 import type { Hub } from '../identity/test-hub.ts'
-import { call, codeOf, personOn, post, signOut } from '../identity/test-hub.ts'
+import { call, personOn, post, signOut } from '../identity/test-hub.ts'
+import { codeOf } from '../identity/test-library.ts'
 import {
   browser,
   codeFor,

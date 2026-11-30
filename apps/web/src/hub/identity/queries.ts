@@ -1,34 +1,39 @@
-import type { CompanyId, InvitationId, Next } from '@conexus/hub-api'
+import type { ListedInvitation, Next } from '@conexus/hub-api'
 import {
   acceptInvitation,
   CAPACITY,
+  CompanyId,
   cancelInvitation,
   changeMemberRole,
   createInvitation,
   createInvitationPassword,
-  createRole,
   declineInvitation,
-  deleteRole,
+  Email,
   getCompany,
   getInvitation,
+  InvitationId,
   listCompanies,
   listCompanyAppAccess,
   listInvitations,
   listMembers,
   listMyApps,
-  listRoles,
   Person,
+  Role,
   removeMember,
   renewInvitation,
   revokeAllAppAccess,
   setCompanyNickname,
   setMemberProfile,
-  updateRole,
 } from '@conexus/hub-api'
 import type { QueryClient, QueryFunctionContext } from '@tanstack/react-query'
-import { authClient } from '../../lib/auth-client.ts'
-import { RECOVERY_TOO_MANY, SIGN_IN_TOO_MANY } from '../../platform/auth-failures.ts'
-import { authData, hubMutation, hubQuery, hubQueryPrefix } from '../../platform/hub.ts'
+import { z } from 'zod'
+import { authClient } from '../../platform/auth-client.ts'
+import {
+  INVITE_TOO_MANY,
+  RECOVERY_TOO_MANY,
+  SIGN_IN_TOO_MANY,
+} from '../../platform/auth-failures.ts'
+import { authData, HubFailure, hubMutation, hubQuery, hubQueryPrefix } from '../../platform/hub.ts'
 
 // A session write replaces the cache itself (web W28), so it keeps the cache the others refresh.
 const KEEP_CACHE = { keepCache: true } as const
@@ -118,19 +123,71 @@ export const revokeEveryApp = hubMutation(revokeAllAppAccess)
 export function invitationsQuery(companyId: CompanyId, page: string | undefined) {
   return hubQuery(listInvitations, { params: { companyId }, query: { page } })
 }
-/** Every open invitation of the company, all the pages of the list, for what must not miss one. */
-export function everyInvitationQuery(companyId: CompanyId) {
+/** A row of the invitation list, from either door: the library's has no revision (U4). */
+export type ListedRow = Pick<ListedInvitation, 'id' | 'email' | 'role' | 'state' | 'expiresAt'> & {
+  revision?: number
+}
+
+const LibraryInvitations = z.array(
+  z.object({
+    id: InvitationId,
+    email: Email,
+    role: Role,
+    status: z.string(),
+    expiresAt: z.coerce.date(),
+  }),
+)
+
+/**
+ * The company's open invitations through the library's own list, all of them and unpaged; one past
+ * its date reads as expired.
+ */
+export function libraryInvitationsQuery(companyId: CompanyId) {
   return {
-    queryKey: [...hubQueryPrefix(listInvitations, { companyId }), 'every'],
-    queryFn: (context: Parameters<ReturnType<typeof invitationsQuery>['queryFn']>[0]) =>
-      everyPage(async (page) => {
-        const read = await invitationsQuery(companyId, page).queryFn(context)
-        return { items: read.invitations, next: read.next }
-      }, CAPACITY.openInvitations),
+    queryKey: ['libraryInvitations', companyId],
+    queryFn: async ({ signal }: QueryFunctionContext): Promise<ListedRow[]> => {
+      const data = await authData(
+        authClient.organization.listInvitations({
+          query: { organizationId: companyId },
+          fetchOptions: { signal },
+        }),
+      )
+      const now = Date.now()
+      return LibraryInvitations.parse(data ?? [])
+        .filter((row) => row.status === 'pending')
+        .map((row) => ({
+          id: row.id,
+          email: row.email,
+          role: row.role,
+          state: row.expiresAt.getTime() > now ? ('PENDING' as const) : ('EXPIRED' as const),
+          expiresAt: row.expiresAt.toISOString(),
+        }))
+    },
   }
 }
 export function receivedInvitationQuery(invitationId: InvitationId) {
   return hubQuery(getInvitation, { params: { invitationId } })
+}
+
+export const inviteThroughLibrary = {
+  mutationKey: ['inviteMember'],
+  mutationFn: async (input: {
+    companyId: CompanyId
+    email: string
+    role: Role
+    resend?: boolean
+  }) => {
+    const { companyId, ...rest } = input
+    return authData(
+      authClient.organization.inviteMember({ ...rest, organizationId: companyId }),
+      INVITE_TOO_MANY,
+    )
+  },
+}
+export const cancelThroughLibrary = {
+  mutationKey: ['cancelInvitation'],
+  mutationFn: async (input: { invitationId: InvitationId }) =>
+    authData(authClient.organization.cancelInvitation(input)),
 }
 
 export const chooseNickname = hubMutation(setCompanyNickname)
@@ -140,16 +197,79 @@ export const renewCompanyInvitation = hubMutation(renewInvitation)
 export const createReceivedPassword = { ...hubMutation(createInvitationPassword), meta: KEEP_CACHE }
 export const declineReceivedInvitation = hubMutation(declineInvitation)
 export const acceptReceivedInvitation = hubMutation(acceptInvitation)
-
-export function rolesQuery(companyId: CompanyId) {
-  return hubQuery(listRoles, { params: { companyId } })
+/** A company's invitation is the library's: the plugin takes the password and the refusal, the library the acceptance. */
+export const createCompanyPassword = {
+  mutationKey: ['invitationPassword'],
+  meta: KEEP_CACHE,
+  mutationFn: async (input: { invitationId: InvitationId; name: string; password: string }) => {
+    await authData(authClient.invitation.password(input))
+  },
 }
-export const createCompanyRole = hubMutation(createRole)
-export const changeCompanyRole = hubMutation(updateRole)
-export const deleteCompanyRole = hubMutation(deleteRole)
+export const declineCompanyInvitation = {
+  mutationKey: ['invitationDecline'],
+  mutationFn: async (input: { invitationId: InvitationId }) => {
+    await authData(authClient.invitation.decline(input))
+  },
+}
+export const acceptCompanyInvitation = {
+  mutationKey: ['acceptInvitation'],
+  mutationFn: async (input: { invitationId: InvitationId }) => {
+    const data = await authData(authClient.organization.acceptInvitation(input))
+    return data === null ? undefined : CompanyId.parse(data.invitation.organizationId)
+  },
+}
 
-export const removePerson = hubMutation(removeMember)
-export const changePersonRole = hubMutation(changeMemberRole)
+const LibraryMembers = z.object({
+  members: z.array(z.object({ id: z.string(), role: z.string() })),
+})
+/** The library's id of a person's membership, which its write endpoints take in place of the person. */
+async function memberIdOf(companyId: CompanyId, personId: string): Promise<string> {
+  const data = await authData(
+    authClient.organization.listMembers({
+      query: {
+        organizationId: companyId,
+        filterField: 'userId',
+        filterOperator: 'eq',
+        filterValue: personId,
+        limit: 1,
+      },
+    }),
+  )
+  const found = LibraryMembers.parse(data).members[0]
+  if (found === undefined) throw new HubFailure('NOT_FOUND', { outcomeUnknown: false })
+  return found.id
+}
+
+/** The Central's door: it is no member, so the library's endpoints refuse it and the Hub's own routes serve it. */
+export const removeByOperator = hubMutation(removeMember)
+export const changeByOperator = hubMutation(changeMemberRole)
+
+export const removePerson = {
+  mutationKey: ['removeMember'],
+  mutationFn: async (input: { companyId: CompanyId; personId: string }) =>
+    authData(
+      authClient.organization.removeMember({
+        memberIdOrEmail: await memberIdOf(input.companyId, input.personId),
+        organizationId: input.companyId,
+      }),
+    ),
+}
+export const leaveCompany = {
+  mutationKey: ['leaveCompany'],
+  mutationFn: async (input: { companyId: CompanyId }) =>
+    authData(authClient.organization.leave({ organizationId: input.companyId })),
+}
+export const changePersonRole = {
+  mutationKey: ['changeMemberRole'],
+  mutationFn: async (input: { companyId: CompanyId; personId: string; role: Role }) =>
+    authData(
+      authClient.organization.updateMemberRole({
+        memberId: await memberIdOf(input.companyId, input.personId),
+        role: input.role,
+        organizationId: input.companyId,
+      }),
+    ),
+}
 export const writeMemberProfile = hubMutation(setMemberProfile)
 
 /** What the cache holds of a company the person has left: its page, its people and its invitations. */
@@ -157,4 +277,5 @@ export function forgetCompany(queryClient: QueryClient, companyId: CompanyId): v
   for (const read of [getCompany, listMembers, listInvitations]) {
     queryClient.removeQueries({ queryKey: hubQueryPrefix(read, { companyId }) })
   }
+  queryClient.removeQueries({ queryKey: ['libraryInvitations', companyId] })
 }

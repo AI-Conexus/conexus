@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { codeOf } from '../identity/test-hub.ts'
+import { codeOf } from '../identity/test-library.ts'
 import { connectionsOn, linkSankhya, testOf } from './test-connections.ts'
 
 test('ligar: os campos colados perdem o espaço das pontas e o vazio é recusado', async (t) => {

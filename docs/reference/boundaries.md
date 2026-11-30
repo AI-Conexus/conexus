@@ -66,27 +66,13 @@ changes, reread the line it names.
 - **Hand-made piece.** `inLibrary` in `apps/server/src/hub/identity/auth.ts`. It wraps the session
   read (`session.ts`) and the route calls (`routes.ts`), mapping a failure through
   `databaseFailure` and a 5xx it cannot name, a refused connection among them, to
-  `DATABASE_UNAVAILABLE`. A library command goes
-  through `libraryCommand`, which `databaseFailure` maps in the database module.
+  `DATABASE_UNAVAILABLE`. A library command goes through `database.command`, which
+  `databaseFailure` maps in the database module.
 - **Why.** [Code C50 and C52](../guides/code.md): the database is the library's one outside system;
   unavailable SQLSTATEs map to 503 (`DATABASE_UNAVAILABLE`), while a refused write or unexpected
   database error is 500 (`INTERNAL_UNEXPECTED`). [Security S41](../guides/security.md): only a code
   leaves. The test "banco fora" in `database-down.test.ts` fails without the piece, and the test
   "senha que não grava" in `password-write.test.ts` fails without the option.
-
-### A library refusal becomes the Hub's code by one reader
-
-- **Library line.** `better-call/dist/error.mjs:97-122`. `auth.api` throws an `APIError` with
-  `statusCode` and `body.code`, while `auth.handler` answers a `Response` with the same body. The
-  library maps neither to the Hub's failure codes. A `cause` given to it stays on the error and out
-  of the body (`:112-120`).
-- **Hand-made piece.** `refusalOf` in `apps/server/src/hub/identity/auth.ts`, with its two entry
-  points, `refusedAs` for a thrown refusal and `refusedReply` for a refused reply. Each call names
-  the refusals it expects, by the library's code or by status.
-- **Why.** [Code C52](../guides/code.md): a failure is mapped by its code or status, never by its
-  message, and each route answers only the codes its operation declares. The tests "convidar: o
-  administrador pedindo dono" in `invitations.test.ts` and "sair com o banco fora" in `session.test.ts` cover
-  it.
 
 ### Every library write joins one Hub transaction
 
@@ -95,33 +81,19 @@ changes, reread the line it names.
   `ctx.context.adapter`, the library's own connection
   (`better-auth/dist/plugins/organization/routes/crud-invites.mjs:295`), and on a failure resets the
   invitation in a second write (`:332-339`).
-- **Hand-made piece.** `libraryCommandOn` in `apps/server/src/hub/identity/auth.ts`. It opens one
-  `database.libraryCommand` in the caller's scope and runs the work in `runWithTransaction` on an
-  adapter bound to that transaction, so every call the library makes inside, nested ones included,
-  writes there and meets the scope's row policies. `createFirstPerson` in `first-person.ts` runs
-  the same way through `libraryInstallationOn`, before any person exists to scope it, and takes
+- **Hand-made piece.** `libraryCommandOn` in `apps/server/src/hub/identity/auth.ts`, kept for the
+  Operations Central's writes through `getOrgAdapter`. It opens one `database.command` in the
+  caller's scope and runs the work in `runWithTransaction` on `adapterOver`, the library's adapter
+  over that transaction, so every call the library makes inside, nested ones included, writes
+  there. `createFirstPerson` in `first-person.ts` runs the same way on `database.installation`,
+  before any person exists to scope it, and takes
   `transactionLock` (`database.ts`, a `pg_advisory_xact_lock`) on the key `conexus.first-person`,
   which ends with the transaction.
 - **Why.** [Code C37 and C65](../guides/code.md), [data D22](../guides/data.md). A refusal anywhere
   in an accept leaves nothing, and `forgetLinks` deletes through the same transaction. The test
   "aceitar: uma escrita recusada no meio do aceite" in `invitation-acceptance.test.ts` guards it.
-  The plugin's own transaction joins ours through `runWithTransaction` and, since
-  `joiningTransaction`, through the adapter as well, so the test fails only when both are taken
-  out, and no single test proves either. The tests "ao mesmo tempo, com dois e-mails" and
+  The plugin's own transaction joins ours through `runWithTransaction`. The tests "ao mesmo tempo, com dois e-mails" and
   "ao mesmo tempo, a mesma pessoa duas vezes" in `first-person.test.ts` fail without the lock.
-
-### The plain adapter joins that transaction too
-
-- **Library line.** `@better-auth/core/context` exports `getCurrentAdapter`, which the internal
-  adapter and the organization plugin's adapter call to reach the open transaction. The invitation
-  endpoint's `resend` branch does not: it writes the new expiry through `ctx.context.adapter`
-  (`better-auth/dist/plugins/organization/routes/crud-invites.mjs:139-149`), on the library's own
-  connection, as the Hub's login, outside the scope.
-- **Hand-made piece.** `joiningTransaction` in `apps/server/src/hub/identity/auth.ts` wraps the
-  adapter `createAuth` gives the library, so each of its calls goes to `getCurrentAdapter`.
-- **Why.** [Data D22](../guides/data.md). The test "renovar: o prazo novo do plugin cai" in
-  `invitations.test.ts` fails when the wrapper is taken out, and so does "renovar: o administrador
-  renovando o convite de um dono", where the second phase refuses the escaped write.
 
 ### The operator's invitation of an owner, through the plugin's adapter
 
@@ -160,7 +132,7 @@ changes, reread the line it names.
   endpoint writes the same status, so no test can tell the endpoint from the adapter there. The test
   "sem membro" in `hub/operations/clients.test.ts` fails when the company is created by the
   endpoint; "recusas" guards that the adapter writes inside the Hub's transaction, which it joins
-  through `runWithTransaction` and `joiningTransaction` alike, so no single test proves either. When
+  through `runWithTransaction`. When
   the library changes, reread `getOrgAdapter`'s signature and these four methods.
 
 ### An invitation to use one app: the Hub's own table, since the library's invitation makes a member
@@ -278,13 +250,16 @@ changes, reread the line it names.
 
 ### Who may act on a company: admission over the plugin's roles
 
-- **Library line.** `better-auth/dist/plugins/organization/has-permission.mjs:24`, which decides at
-  `:50` through `hasPermissionFn` (`permission.mjs:3`). The plugin checks a role inside each of its
-  own endpoints, and its reads (`/organization/list-members`,
-  `/organization/list-invitations`) answer an outsider 403 and read the company's whole roster.
+- **Library line.** `better-auth/dist/plugins/organization/has-permission.mjs:27`, which with no
+  dynamic roles answers from the static table through `hasPermissionFn` (`permission.mjs:3`). The
+  plugin checks a role inside each of its own endpoints, and its reads
+  (`/organization/list-members`, `/organization/list-invitations`) answer an outsider 403 and read
+  the company's whole roster.
 - **Hand-made piece.** `admit`, `admitInviter` and `admitOperator` in
   `apps/server/src/hub/identity/admission.ts`, through one table of actions. `admit` reads the
-  person's member row and decides with the plugin's `defaultRoles[role].authorize`. The operator is
+  person's member row, shared-locked when the action writes, and asks the access plugin's own
+  `authorize` (`roleAllows` in `roles.ts`) over the table the plugin's routes read, so the two
+  answer alike. The proof keeps the answers (`MemberProof.may`). The operator is
   the person whose admin plugin role is `admin`, read in the command's transaction (S11): never a
   member, admitted on the installation by `admitOperator`, and by `admitCompany` on any company, with
   or without members, under the company's lock when the action writes: it reads and changes the
@@ -380,8 +355,8 @@ changes, reread the line it names.
   for no application. Creating a person has the public `auth.api.createUser` of the admin plugin
   (`better-auth/dist/plugins/admin/routes.mjs:196-214`, which runs inside `runWithTransaction` and so
   joins the command's open transaction), and the Hub uses it.
-- **Hand-made piece.** `createFirstPerson` in `apps/server/src/hub/identity/first-person.ts`,
-  `passwordCommand` in `invitation-response.ts` and `hasPassword` in `auth.ts`. They read the person by
+- **Hand-made piece.** `createFirstPerson` in `apps/server/src/hub/identity/first-person.ts` and `hasPassword` in
+  `auth.ts`. They read the person by
   e-mail, whether she has a password, and whether the installation has anyone, inside the command's
   transaction, and parse each row as [code C27](../guides/code.md) says: a person against the
   contract's `Person`, an account against its password.
@@ -463,13 +438,13 @@ changes, reread the line it names.
 - **Library line.** `better-auth/dist/plugins/organization/routes/crud-invites.mjs:272-283`. The
   accept checks the invitation's state before its recipient, so another person learns whether it
   is open, and it counts the members with no lock, so two accepts at once both pass the limit.
-- **Hand-made piece.** `acceptCommand` in `apps/server/src/hub/identity/invitation-response.ts`. It
-  answers 404 to anyone but the recipient, locks the company row, and answers an invitation she
-  already accepted with its company; otherwise it calls the plugin's accept.
-- **Why.** [Security S10](../guides/security.md), [code C37 and C65](../guides/code.md). In
-  `invitation-acceptance.test.ts`, "aceitar: 200 e um membro" fails when the recipient is not
-  checked first, "aceitar: com um re-convite ao mesmo tempo"
-  fails without the lock, and "aceitar: dois juntos" covers it.
+- **Hand-made piece.** None. A company's invitation is accepted by the library's own
+  `/organization/accept-invitation`, with no Hub route, recipient check or company lock in front of
+  it, as the founder decided on 2026-11-29. The library's two limits stay open: another person
+  learns whether the invitation is open, and two accepts at once can both pass the member limit.
+  The Operations Central keeps its own locks.
+- **Why.** Native before custom ([code C75](../guides/code.md)). `invitations.test.ts` covers the
+  library's accept through the Hub's door.
 
 ### Public invitation responses and terminal replay
 
@@ -478,25 +453,22 @@ changes, reread the line it names.
   acceptance refuses an already accepted invitation. The default opaque id proves delivery to the
   invited address (`:29-36`).
 - **Hand-made piece.** `readReceived` returns the card's `InvitationView`, without company details
-  for terminal anonymous links or another session. `invitation-response.ts` creates the first
-  password with native createUser/resetPassword/signInEmail, under company then address locks;
-  declination writes rejected under the company lock. Terminal replay precedes revision checks
-  only for the same operation and currently admitted recipient. Acceptance locks the live session
-  row through commit, so revocation while waiting cannot replay successfully.
-- **Why.** The approved 4.1 matrix and separate acceptance. `invitation-journey.test.ts`,
-  `password-write.test.ts` and `invitation-acceptance.test.ts` cover the matrix, original-revision
-  replay, competing responses, cross-company password races and transaction rollback.
+  for terminal anonymous links or another session. `invitation-plugin.ts` declares the two endpoints
+  the library lacks for an invitee with no session: `/invitation/password` creates the person with
+  their password (`person-with-password.ts`) and `/invitation/decline` writes `rejected`; a
+  declined invitation answers the same again, and a closed one answers `INVITATION_CLOSED`.
+- **Why.** An invitee with no account has no session, so the library's accept and reject cannot
+  serve them. `invitation-password.test.ts` and `invitation-link.test.ts` cover the endpoints.
 
 ### Invitation attempts counted by the native router outside the business transaction
 
 - **Library line.** `better-auth/dist/api/index.mjs:168-176` invokes rate limiting from the router;
   `auth.api` skips it. `api/rate-limiter/index.mjs:262-278` applies custom path rules.
-- **Hand-made piece.** The `invitation-attempts` plugin declares two native endpoints with
-  `createAuthEndpoint`; `countAttempt` calls them through `auth.handler` before opening
-  the business transaction. They are not mounted as public Hub routes. The native database
-  counter persists independently from a refused password or declination.
-- **Why.** [Security S28](../guides/security.md) and the card's A6. The native counter test in `invitation-journey.test.ts`
-  reaches 429 after ten refused transactions, independently for both paths.
+- **Hand-made piece.** None. `auth.ts` gives `/invite-member`, `/invitation/password` and
+  `/invitation/decline` a `customRules` entry each, so the library's router counts them by address,
+  before the business work and apart from whether the request is refused.
+- **Why.** [Security S28](../guides/security.md). The tests for the paced endpoints in
+  `invitation-password.test.ts` and `invitations.test.ts` reach 429 after the allowed attempts.
 
 ### Password recovery: the library's reset link, with a hook for the pace
 
@@ -509,7 +481,7 @@ changes, reread the line it names.
 - **Hand-made piece.** `beforeHook` for `/request-password-reset` in `identity/auth-hooks.ts`: for a
   person with no password, or with a link younger than a minute, or already being asked, the hook
   answers the library's own reply and creates nothing; otherwise it forgets the earlier link in its own
-  transaction (`database.libraryInstallation`), committed before the library writes the new one. `sendResetPassword` hands the link to the command that waits for it
+  transaction (`database.installation`), committed before the library writes the new one. `sendResetPassword` hands the link to the command that waits for it
   (`linkTokenOf`, the first person) or sends the recovery e-mail, which the library's background
   task runs after the answer; an unavailable provider is logged as `MAIL_UNAVAILABLE`, never
   answered. The library has no per-person pace.
@@ -676,13 +648,12 @@ changes, reread the line it names.
   a setting for one transaction. Better Auth's adapter runs on the transaction it is handed
   (`@better-auth/core/dist/context/transaction.mjs`). PostgreSQL offers `SET LOCAL ROLE` and
   `set_config(name, value, true)`, both undone at the transaction's end.
-- **Hand-made piece.** `enter` in `apps/server/src/platform/database.ts`. `read`, `command` and
-  `libraryCommand` take a `Scope`; the transaction first switches to the scope's role, a constant of
+- **Hand-made piece.** `enter` in `apps/server/src/platform/database.ts`. `read` and `command`
+  take a `Scope`; the transaction first switches to the scope's role, a constant of
   the program, and sets `conexus.company_id`, `conexus.person_id` and `conexus.invitation_id` as
   bound values, which the row policies of decision 0039 read through `scoped`. A failure there
-  ends the transaction as `DATABASE_UNAVAILABLE` before the work runs. `asPerson` switches a company
-  command to the person's own scope for the invitation pace, and back. `installation` and
-  `libraryInstallation` stay in the Hub's login, for the installation's own rows, the boot's checks
+  ends the transaction as `DATABASE_UNAVAILABLE` before the work runs. `installation` stays in the
+  Hub's login, for the installation's own rows, the boot's checks
   and the first administrator. Since step 8, `installation` and `installationRead` also read the
   apps' handoffs and sessions, found by hash before the company is known, and call
   `projects.project_of_host` for a Projeto's host: `hub_runtime` holds USAGE on `projects` and no

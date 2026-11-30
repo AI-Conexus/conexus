@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { CompanyId, ConnectionId, PersonId, ProjectId } from '@conexus/hub-api'
 import { chooserAt } from '../access/test-principal.ts'
-import { memberOn } from '../identity/test-hub.ts'
+import { memberOn } from '../identity/test-library.ts'
 import { TurnKey } from './public.ts'
 import { appCalls, CONNECTOR_CALLS_PER_TURN } from './test-app-calls.ts'
 
@@ -46,18 +46,21 @@ async function notingOn(t: Parameters<typeof appCalls>[0]) {
   return { ...on, note, read, notebook }
 }
 
-test('a anotação recusada: o membro e o desenvolvedor, de verdade no banco, a ligação não escolhida e a que o lugar não oferece dão NOT_GRANTED, o motivo só no registro, e o caderno não muda', async (t) => {
+test('a anotação recusada: o membro e o desenvolvedor dão NOT_IN_ROLE; a ligação não escolhida e a que o lugar não oferece, NOT_GRANTED com o motivo só no registro; e o caderno não muda', async (t) => {
   const on = await notingOn(t)
   const diego = await memberOn(on.hub, on.companyId, DIEGO, 'developer')
-  for (const who of [on.carla, diego]) assert.deepEqual(await on.note(who), { kind: 'NOT_GRANTED' })
+  for (const [who, role] of [
+    [on.carla, 'member'],
+    [diego, 'developer'],
+  ] as const) {
+    assert.deepEqual(await on.note(who), { kind: 'NOT_IN_ROLE', role, operation: 'consultar' })
+  }
   assert.deepEqual(await on.note(on.ana, { chosen: [] }), { kind: 'NOT_GRANTED' })
   assert.deepEqual(await on.note(on.ana, { project: true }), { kind: 'NOT_GRANTED' })
   const refusals = on.hub.lines.filter((line) => line.message === 'CONNECTION_NOTE_REFUSED')
   assert.deepEqual(
     refusals.map((line) => [line.fields.personId, line.fields.reason]),
     [
-      [on.carla.id, 'FORBIDDEN'],
-      [diego.id, 'FORBIDDEN'],
       [on.ana.id, 'NOT_CHOSEN'],
       [on.ana.id, 'NOT_OFFERED'],
     ],

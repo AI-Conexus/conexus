@@ -1,15 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Hub, Person } from '../../hub/identity/test-hub.ts'
-import {
-  BRUNO,
-  CARLA,
-  call,
-  codeOf,
-  companyOn,
-  memberOn,
-  post,
-} from '../../hub/identity/test-hub.ts'
+import { BRUNO, CARLA, call, post } from '../../hub/identity/test-hub.ts'
+import { codeOf, companyOn, memberOn } from '../../hub/identity/test-library.ts'
 import { TEST_ORIGIN } from '../../platform/test-database.ts'
 
 const KEY = 'sk-ant-api03-planted-key-for-tests-x7Qa'

@@ -1,13 +1,10 @@
-import type { CompanyId, PersonId, ProjectId, Role } from '@conexus/hub-api'
+import type { CompanyId, PersonId, ProjectId } from '@conexus/hub-api'
 import { PublishRequest } from '@conexus/hub-api'
 import { and, eq, inArray } from 'drizzle-orm'
 import type { ReadTx } from '../../platform/database.ts'
-import type { IdentityPorts } from '../identity/public.ts'
 import { memberNameColumn } from '../identity/public.ts'
 import { projectNameColumn } from '../projects/public.ts'
 import { request } from './tables.ts'
-
-type Readers = { identity: Pick<IdentityPorts, 'allows'> }
 
 /**
  * What the bell reads of the request a notice names (`hub/notifications` joins it by id): one who
@@ -50,11 +47,8 @@ export type Row = {
   createdAt: Date
 }
 
-export function viewOf(
-  deps: Readers,
-  row: Row,
-  reader: { personId: PersonId; role: Role },
-): PublishRequest {
+/** The request as the reader sees it; `decides` is what the reader's admission read of `decideRequest`. */
+export function viewOf(row: Row, reader: { personId: PersonId; decides: boolean }): PublishRequest {
   const own = row.requestedBy === reader.personId
   return PublishRequest.parse({
     id: row.id,
@@ -62,15 +56,14 @@ export function viewOf(
     message: row.message,
     requestedBy: { name: row.requestedByName },
     createdAt: row.createdAt.toISOString(),
-    mayDecide: !own && deps.identity.allows(reader.role, 'decideRequest'),
+    mayDecide: !own && reader.decides,
     mayCancel: own,
   })
 }
 
 export async function publishRequestOf(
-  deps: Readers,
   tx: ReadTx,
-  input: { companyId: CompanyId; projectId: ProjectId; personId: PersonId; role: Role },
+  input: { companyId: CompanyId; projectId: ProjectId; personId: PersonId; decides: boolean },
 ): Promise<PublishRequest | null> {
   const [row] = await tx
     .select(VIEW)
@@ -82,5 +75,5 @@ export async function publishRequestOf(
         eq(request.state, 'PENDING'),
       ),
     )
-  return row === undefined ? null : viewOf(deps, row, input)
+  return row === undefined ? null : viewOf(row, input)
 }

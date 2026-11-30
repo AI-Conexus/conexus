@@ -90,7 +90,7 @@ function list(deps: Deps, viewer: Viewer) {
         company: choicesOf(rows, context, 'company', viewer.person.id),
       },
       fallback: ModelFallback.parse(switched ?? { enabled: false, chain: [], revision: 0 }),
-      mayManage: deps.identity.allows(admitted.role, 'manageModelAccounts'),
+      mayManage: admitted.may('manageModelAccounts'),
     }
   })
 }

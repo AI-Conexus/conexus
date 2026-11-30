@@ -5,30 +5,38 @@ import { drizzleAdapter } from '@better-auth/drizzle-adapter/relations-v2'
 import type { PersonId } from '@conexus/hub-api'
 import { COOKIE_PREFIX, Email, PASSWORD_LENGTH, SESSION_COOKIE } from '@conexus/hub-api'
 import { betterAuth } from 'better-auth'
-import { createAuthEndpoint } from 'better-auth/api'
 import { admin, organization } from 'better-auth/plugins'
 import { haveIBeenPwned } from 'better-auth/plugins/haveibeenpwned'
 import { getOrgAdapter } from 'better-auth/plugins/organization'
 import { z } from 'zod'
 import { CLIENT_ADDRESS_HEADER } from '../../platform/access.ts'
 import type { Config } from '../../platform/config.ts'
-import type { CommandTx, Database, Scope } from '../../platform/database.ts'
+import type { CommandTx, Database, ReadTx, Scope } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { Failure, logFailure } from '../../platform/failure.ts'
 import type { SendMail } from '../../platform/mail.ts'
 import { CLOSED_PATHS } from './auth-closed-paths.ts'
 import type { Asking } from './auth-hooks.ts'
 import { afterHook, beforeHook, REQUEST_RESET_PATH, SIGN_IN_PATH } from './auth-hooks.ts'
+import { invitationHooks } from './invitation-hooks.ts'
+import type { CreatePerson } from './invitation-plugin.ts'
+import {
+  INVITATION_DECLINE_PATH,
+  INVITATION_PASSWORD_PATH,
+  invitationPlugin,
+} from './invitation-plugin.ts'
+import type { PersonConversationRelease } from './member-hooks.ts'
+import { memberHooks } from './member-hooks.ts'
 import { PASSWORD_LINK_SECONDS, recoveryMail, SET_PASSWORD_PAGE } from './messages.ts'
-import { ORGANIZATION, organizationWith } from './organization.ts'
+import { oneRoleHooks } from './one-role.ts'
+import { ORGANIZATION } from './organization.ts'
+import type { ProjectApps } from './project-apps.ts'
 import { relations } from './relations.ts'
-import type { RoleSet } from './roles.ts'
 import {
   account,
   company,
   invitation,
   member,
-  organizationRole,
   rateLimit,
   session,
   user,
@@ -36,25 +44,9 @@ import {
 } from './tables.ts'
 
 const BASE_PATH = '/api/auth'
-export const INVITATION_PASSWORD_PATH = '/invitation-password-attempt'
-export const INVITATION_DECLINATION_PATH = '/invitation-declination-attempt'
-const INVITATION_ATTEMPTS = {
-  id: 'invitation-attempts',
-  endpoints: {
-    invitationPasswordAttempt: createAuthEndpoint(
-      INVITATION_PASSWORD_PATH,
-      { method: 'POST' },
-      async () => new Response(null, { status: 204 }),
-    ),
-    invitationDeclinationAttempt: createAuthEndpoint(
-      INVITATION_DECLINATION_PATH,
-      { method: 'POST' },
-      async () => new Response(null, { status: 204 }),
-    ),
-  },
-}
 const LIFETIMES = { idleSeconds: 1800, renewAfterSeconds: 60, totalSeconds: 8 * 60 * 60 }
 const SIGN_IN_ATTEMPTS = { window: 60, max: 10 }
+const INVITE_PATH = '/organization/invite-member'
 const RECOVERY_REQUESTS = { window: 60, max: 3 }
 
 /** When an invitation renewed now ends, from the plugin's own option, as `getDate` computes it. */
@@ -116,63 +108,29 @@ function sendResetPasswordBy(
 function adapterFor(db: Parameters<typeof drizzleAdapter>[0]) {
   return drizzleAdapter(db, {
     provider: 'pg',
-    schema: {
-      ...{ user, session, account, verification, rateLimit, company, member, invitation },
-      organizationRole,
-    },
+    schema: { user, session, account, verification, rateLimit, company, member, invitation },
     // The library spends a reset link before it writes the password; one transaction keeps both (D22).
     transaction: true,
   })
 }
 
-/**
- * Each call of the library's adapter goes to the transaction open on this request, as its internal
- * adapter's do: the plugin's resend writes through the plain adapter (`crud-invites.mjs:139-149`),
- * which would leave the scope's transaction for the Hub's login.
- */
-function joiningTransaction(adapter: ReturnType<typeof adapterFor>): ReturnType<typeof adapterFor> {
-  return (options) => {
-    const base = adapter(options)
-    const joining = new Proxy(base, {
-      get(target, key) {
-        const value = Reflect.get(target, key)
-        if (typeof value !== 'function') return value
-        return async (...args: unknown[]) => {
-          // Outside a transaction the library stores this adapter itself as the current one.
-          const found = await libraryContext.getCurrentAdapter(target)
-          const current = found === joining ? target : found
-          return Reflect.apply(Reflect.get(current, key), current, args)
-        }
-      },
-    })
-    return joining
-  }
-}
-
 export type LibraryCommand = <T>(scope: Scope, work: (tx: CommandTx) => Promise<T>) => Promise<T>
 
+/** The library's own adapter over a transaction of ours, so what it reads and writes is in that transaction. */
+export function adapterOver(auth: Auth, tx: ReadTx) {
+  return adapterFor(tx)(auth.options)
+}
+
 /**
- * One command the library joins, in the scope the caller entered: it runs on our transaction as its
- * own, so the plugin's accept, which opens a transaction of its own, writes there too instead of on
- * another connection (D22), and every query of its adapter meets the same row policies.
+ * A command the library joins as its transaction (`runWithTransaction`), in the scope the caller
+ * entered: the plugin's adapter, which the Central writes through, writes there too instead of on
+ * another connection (D22).
  */
 export function libraryCommandOn(auth: Auth, database: Database): LibraryCommand {
   return (scope, work) =>
-    database.libraryCommand(
-      relations,
+    database.command(
       scope,
-      async (tx) =>
-        await libraryContext.runWithTransaction(adapterFor(tx)(auth.options), () => work(tx)),
-    )
-}
-
-/** The first administrator's command, which no person can scope yet. */
-export function libraryInstallationOn(auth: Auth, database: Database) {
-  return <T>(work: (tx: CommandTx) => Promise<T>) =>
-    database.libraryInstallation(
-      relations,
-      async (tx) =>
-        await libraryContext.runWithTransaction(adapterFor(tx)(auth.options), () => work(tx)),
+      async (tx) => await libraryContext.runWithTransaction(adapterOver(auth, tx), () => work(tx)),
     )
 }
 
@@ -227,20 +185,55 @@ function hostCookie(name: string) {
   return { name: `${COOKIE_PREFIX}${name}` }
 }
 
+const RATE_LIMIT = {
+  enabled: true,
+  storage: 'database' as const,
+  customRules: {
+    [SIGN_IN_PATH]: SIGN_IN_ATTEMPTS,
+    [INVITATION_PASSWORD_PATH]: SIGN_IN_ATTEMPTS,
+    [INVITATION_DECLINE_PATH]: SIGN_IN_ATTEMPTS,
+    [INVITE_PATH]: SIGN_IN_ATTEMPTS,
+    [REQUEST_RESET_PATH]: RECOVERY_REQUESTS,
+  },
+}
+
+const ADVANCED = {
+  // __Host- comes from the names below; the library would otherwise prefix __Secure-.
+  useSecureCookies: false,
+  cookies: {
+    session_token: { name: SESSION_COOKIE },
+    session_data: hostCookie('session_data'),
+    dont_remember: hostCookie('dont_remember'),
+  },
+  ipAddress: { ipAddressHeaders: [CLIENT_ADDRESS_HEADER] },
+  // The reset e-mail goes out after the answer, so the answer is the same in time whether or not it is sent (T3A).
+  backgroundTasks: { handler: (promise: Promise<unknown>) => void promise },
+}
+
 export function createAuth(deps: {
   database: Database
   config: Config
   log: FailureLog
-  roles: RoleSet
   sendMail: SendMail
+  /** Projects is made after identity, so its invitations come when the first request does. */
+  apps: () => ProjectApps
+  /** The Builder comes with the routes too, so its release is asked for when a request does. */
+  releaseConversations: () => PersonConversationRelease
+  /** Made from the auth this builds, so the caller hands it over when the invitation's password route runs. */
+  createPerson: () => CreatePerson
 }) {
   const asking: Asking = new Map()
-  return betterAuth({
+  function log() {
+    return requestLog.getStore() ?? deps.log
+  }
+  const members = memberHooks({ ...deps, log })
+  const invitations = invitationHooks({ ...deps, log })
+  const auth = betterAuth({
     appName: 'Conexus',
     basePath: BASE_PATH,
     baseURL: deps.config.publicOrigin,
     secret: deps.config.sessionSecret.reveal(),
-    database: joiningTransaction(adapterFor(deps.database.libraryOrm(relations))),
+    database: adapterFor(deps.database.libraryOrm(relations)),
     emailAndPassword: {
       enabled: true,
       disableSignUp: true,
@@ -257,40 +250,28 @@ export function createAuth(deps: {
     },
     databaseHooks: { session: { update: { before: capAtTotalLifetime } } },
     hooks: {
-      before: beforeHook(deps.database, asking),
-      after: afterHook(() => requestLog.getStore() ?? deps.log),
+      before: beforeHook({ database: deps.database, asking, members }),
+      after: afterHook(log, members),
     },
     disabledPaths: CLOSED_PATHS,
     verification: { storeIdentifier: 'hashed' },
-    rateLimit: {
-      enabled: true,
-      storage: 'database',
-      customRules: {
-        [SIGN_IN_PATH]: SIGN_IN_ATTEMPTS,
-        [INVITATION_PASSWORD_PATH]: SIGN_IN_ATTEMPTS,
-        [INVITATION_DECLINATION_PATH]: SIGN_IN_ATTEMPTS,
-        [REQUEST_RESET_PATH]: RECOVERY_REQUESTS,
-      },
-    },
-    advanced: {
-      // __Host- comes from the names below; the library would otherwise prefix __Secure-.
-      useSecureCookies: false,
-      cookies: {
-        session_token: { name: SESSION_COOKIE },
-        session_data: hostCookie('session_data'),
-        dont_remember: hostCookie('dont_remember'),
-      },
-      ipAddress: { ipAddressHeaders: [CLIENT_ADDRESS_HEADER] },
-      // The reset e-mail goes out after the answer, so the answer is the same in time whether or not it is sent (T3A).
-      backgroundTasks: { handler: (promise) => void promise },
-    },
+    rateLimit: RATE_LIMIT,
+    advanced: ADVANCED,
     // The router would print an error it cannot answer, row values and all, to stderr (the
     // `# SERVER_ERROR` line of better-call's dist/router.mjs); thrown, it reaches inLibrary and
     // leaves as a code (S41).
     onAPIError: { throw: true },
     plugins: [
-      INVITATION_ATTEMPTS,
-      organization(organizationWith(deps.roles)),
+      invitationPlugin({ createPerson: deps.createPerson }),
+      organization({
+        ...ORGANIZATION,
+        ...invitations,
+        organizationHooks: {
+          ...invitations.organizationHooks,
+          ...members.organizationHooks,
+          ...oneRoleHooks,
+        },
+      }),
       admin(),
       haveIBeenPwned(),
     ],
@@ -304,6 +285,7 @@ export function createAuth(deps: {
       },
     },
   })
+  return auth
 }
 
 export type Auth = ReturnType<typeof createAuth>

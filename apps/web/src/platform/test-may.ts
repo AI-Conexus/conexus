@@ -11,7 +11,6 @@ export function mayOf(role: string) {
     openConversationNetwork: builds,
     proposeTreatment: governs,
     approveTreatment: governs,
-    manageRoles: governs,
     readDataReads: governs,
     viewAppData: builds,
     publishUnattendedWrite: governs,

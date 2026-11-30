@@ -3,7 +3,8 @@ import { test } from 'node:test'
 import { APP_CALL_LIMITS } from '@conexus/app-contract'
 import { ProjectId } from '@conexus/hub-api'
 import { appTablesOf } from '../../platform/test-company-postgres.ts'
-import { ANA_OWNER, BRUNO, call, codeOf, post } from '../identity/test-hub.ts'
+import { ANA_OWNER, BRUNO, call, post } from '../identity/test-hub.ts'
+import { codeOf } from '../identity/test-library.ts'
 import { companyForVersions, folder, listed, MIGRATION, send } from './test-versions.ts'
 
 test('envio: a versão do Builder vai ao ar com o número dele, enviada por dono ou membro; a rota de envio saiu (35)', async (t) => {

@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { connectorOf } from '@conexus/connectors'
 import { CompanyId, ConnectionId, PersonId, ProjectId } from '@conexus/hub-api'
 import { chooserAt } from '../access/test-principal.ts'
-import { plantCompany } from '../identity/test-hub.ts'
+import { plantCompany } from '../identity/test-library.ts'
 import { appCalls } from './test-app-calls.ts'
 
 test('operationOf: uma leitura de uma ligação que o Projeto recebeu dá a entrada do kit; uma operação que não é leitura, uma ligação não recebida e outra empresa, nada; o membro lê como a dona', async (t) => {

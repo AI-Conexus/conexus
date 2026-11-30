@@ -1,144 +1,87 @@
 import assert from 'node:assert/strict'
-import type { TestContext } from 'node:test'
 import { test } from 'node:test'
-import type { FixedRole, Member } from '@conexus/hub-api'
-import { TEST_ORIGIN } from '../../platform/test-database.ts'
 import type { Hub, Person } from './test-hub.ts'
+import { call, id } from './test-hub.ts'
 import {
-  ANA_OWNER,
-  BRUNO,
-  CARLA,
   codeOf,
-  hubWithMail,
-  id,
-  personOn,
-  plantCompany,
-  post,
-} from './test-hub.ts'
+  LEAVE,
+  LIST_MEMBERS,
+  libraryCall,
+  memberIdOf,
+  REMOVE_MEMBER,
+  UPDATE_MEMBER_ROLE,
+} from './test-library.ts'
+import type { World } from './test-members.ts'
+import { FULL, rolesOf, world } from './test-members.ts'
 
-const NAMES = {
-  gil: { name: 'Gil Matos', email: 'gil@example.test' },
-  davi: { name: 'Davi Costa', email: 'davi@example.test' },
-  edu: { name: 'Edu Lima', email: 'edu@example.test' },
-  fabi: { name: 'Fabi Reis', email: 'fabi@example.test' },
-  central: { name: 'Central Conexus', email: 'central@example.test', role: 'admin' },
-}
+const ONLY_OWNER = 'YOU_CANNOT_LEAVE_THE_ORGANIZATION_AS_THE_ONLY_OWNER'
+const NO_OWNER = 'YOU_CANNOT_LEAVE_THE_ORGANIZATION_WITHOUT_AN_OWNER'
+const PROJECT = 'p'.repeat(32)
+const NOT_ALLOWED_TO_UPDATE = 'YOU_ARE_NOT_ALLOWED_TO_UPDATE_THIS_MEMBER'
 
-const SEATED = ['ana', 'gil', 'bruno', 'carla', 'davi', 'edu'] as const
-type Name = (typeof SEATED)[number]
-type Roster = Partial<Record<Name, FixedRole>>
-/** Two owners, two administrators, two members. */
-const FULL: Roster = {
-  ana: 'owner',
-  gil: 'owner',
-  bruno: 'admin',
-  carla: 'admin',
-  davi: 'member',
-  edu: 'member',
-}
-
-/** A company of six people, an outsider and the Central's operator, each signed in. */
-async function world(t: TestContext) {
-  const hub = await hubWithMail(t)
-  const people = {
-    ana: await personOn(hub, ANA_OWNER),
-    gil: await personOn(hub, NAMES.gil),
-    bruno: await personOn(hub, BRUNO),
-    carla: await personOn(hub, CARLA),
-    davi: await personOn(hub, NAMES.davi),
-    edu: await personOn(hub, NAMES.edu),
-    fabi: await personOn(hub, NAMES.fabi),
-    central: await personOn(hub, NAMES.central),
-  }
-  const companyId = await plantCompany(hub.test, people.ana.id)
-  async function seat(roster: Roster = FULL) {
-    await hub.test.asOwner('delete from auth.member where company_id = $1', [companyId])
-    for (const name of SEATED) {
-      const role = roster[name]
-      if (role === undefined) continue
-      await hub.test.asOwner(
-        `insert into auth.member (id, company_id, user_id, role, created_at)
-          values ($1, $2, $3, $4, now())`,
-        [id(), companyId, people[name].id, role],
-      )
-    }
-  }
-  await seat()
-  const base = `/api/companies/${companyId}`
-  return { hub, people, companyId, seat, base }
-}
-type World = Awaited<ReturnType<typeof world>>
-
-function act(
-  hub: Hub,
-  person: Person,
-  method: 'GET' | 'PUT' | 'DELETE',
-  url: string,
-  body?: unknown,
-) {
-  return hub.app.inject({
-    method,
-    url,
-    headers: {
-      origin: TEST_ORIGIN,
-      cookie: person.cookie,
-      ...(body === undefined ? {} : { 'content-type': 'application/json' }),
-    },
-    ...(body === undefined ? {} : { payload: JSON.stringify(body) }),
+async function remove(w: World, actor: Person, target: Person) {
+  const memberIdOrEmail = await memberIdOf(w.hub, w.companyId, target.id)
+  return libraryCall(w.hub, actor, {
+    method: 'POST',
+    url: REMOVE_MEMBER,
+    body: { memberIdOrEmail, organizationId: w.companyId },
   })
 }
 
-function remove(w: World, actor: Person, target: Person, companyId = w.companyId) {
-  return act(w.hub, actor, 'DELETE', `/api/companies/${companyId}/members/${target.id}`)
+async function change(w: World, actor: Person, target: Person, role: string) {
+  const memberId = await memberIdOf(w.hub, w.companyId, target.id)
+  return libraryCall(w.hub, actor, {
+    method: 'POST',
+    url: UPDATE_MEMBER_ROLE,
+    body: { memberId, role, organizationId: w.companyId },
+  })
 }
 
-function change(w: World, actor: Person, target: Person, role: string, from: string) {
-  return act(w.hub, actor, 'PUT', `${w.base}/members/${target.id}`, { role, from })
+function leave(hub: Hub, companyId: string, person: Person) {
+  return libraryCall(hub, person, {
+    method: 'POST',
+    url: LEAVE,
+    body: { organizationId: companyId },
+  })
 }
 
-async function rolesOf(w: World): Promise<Record<string, unknown>> {
-  const rows = await w.hub.test.asOwner(
-    `select u.email, m.role from auth.member m join auth."user" u on u.id = m.user_id
-      where m.company_id = $1 order by u.email`,
-    [w.companyId],
-  )
-  return Object.fromEntries(rows.map((row) => [String(row.email).split('@')[0], row.role]))
-}
-
-test('quem tira quem: o dono tira qualquer um, o administrador só administrador e membro, o membro só a si; quem não é da empresa, 404; a tirada lê a empresa: 404', async (t) => {
+test('quem tira quem: o dono tira qualquer um, o administrador só administrador e membro, o membro ninguém; quem não é da empresa, 400', async (t) => {
   const w = await world(t)
   const { ana, gil, bruno, carla, davi, edu, fabi } = w.people
-  const cases: [Person, Person, number][] = [
-    [ana, gil, 204],
-    [ana, bruno, 204],
-    [ana, davi, 204],
-    [gil, ana, 204],
-    [bruno, carla, 204],
-    [bruno, davi, 204],
-    [bruno, ana, 404],
-    [bruno, gil, 404],
-    [davi, edu, 404],
-    [davi, ana, 404],
-    [davi, davi, 204],
-    [bruno, bruno, 204],
-    [ana, ana, 204],
-    [fabi, davi, 404],
-    [fabi, fabi, 404],
-    [ana, fabi, 204],
+  const cases: [Person, Person, number, string?][] = [
+    [ana, gil, 200],
+    [ana, bruno, 200],
+    [ana, davi, 200],
+    [gil, ana, 200],
+    [bruno, carla, 200],
+    [bruno, davi, 200],
+    [bruno, ana, 400, ONLY_OWNER],
+    [bruno, gil, 400, ONLY_OWNER],
+    [davi, edu, 401, 'YOU_ARE_NOT_ALLOWED_TO_DELETE_THIS_MEMBER'],
+    [davi, ana, 400, ONLY_OWNER],
+    [davi, davi, 401, 'YOU_ARE_NOT_ALLOWED_TO_DELETE_THIS_MEMBER'],
+    [bruno, bruno, 200],
+    [ana, ana, 200],
+    [fabi, davi, 400, 'MEMBER_NOT_FOUND'],
   ]
-  for (const [actor, target, status] of cases) {
+  for (const [actor, target, status, code] of cases) {
     await w.seat()
     const response = await remove(w, actor, target)
-    assert.equal(response.statusCode, status, `${actor.id} → ${target.id}`)
-    if (status === 404) assert.equal(codeOf(response), 'NOT_FOUND')
-    if (status === 204) assert.equal(response.body, '')
+    assert.equal(response.statusCode, status, `${actor.id} → ${target.id}: ${response.body}`)
+    if (code !== undefined) assert.equal(codeOf(response), code)
   }
-  // A person who was taken out meets the same not-found as an outsider, at once.
   await w.seat()
-  assert.equal((await remove(w, ana, davi)).statusCode, 204)
-  assert.equal((await act(w.hub, davi, 'GET', w.base)).statusCode, 404)
-  assert.equal((await act(w.hub, davi, 'GET', `${w.base}/members`)).statusCode, 404)
-  assert.equal((await remove(w, ana, davi)).statusCode, 204)
+  assert.equal((await remove(w, ana, davi)).statusCode, 200)
+  // A person who was taken out loses the company at the next request, with no sign-out.
+  assert.equal((await call(w.hub, davi, 'GET', w.base)).statusCode, 404)
+  const listed = await libraryCall(w.hub, davi, {
+    method: 'GET',
+    url: `${LIST_MEMBERS}?organizationId=${w.companyId}`,
+  })
+  assert.deepEqual(
+    [listed.statusCode, codeOf(listed)],
+    [403, 'YOU_ARE_NOT_A_MEMBER_OF_THIS_ORGANIZATION'],
+  )
   assert.deepEqual(await rolesOf(w), {
     ana: 'owner',
     bruno: 'admin',
@@ -146,32 +89,43 @@ test('quem tira quem: o dono tira qualquer um, o administrador só administrador
     edu: 'member',
     gil: 'owner',
   })
-  const elsewhere = await remove(w, ana, davi, id())
-  assert.deepEqual([elsewhere.statusCode, codeOf(elsewhere)], [404, 'NOT_FOUND'])
-  const unknownPerson = await act(w.hub, ana, 'DELETE', `${w.base}/members/${id()}`)
-  assert.equal(unknownPerson.statusCode, 204)
+  const unknown = await libraryCall(w.hub, ana, {
+    method: 'POST',
+    url: REMOVE_MEMBER,
+    body: { memberIdOrEmail: id(), organizationId: w.companyId },
+  })
+  assert.deepEqual([unknown.statusCode, codeOf(unknown)], [400, 'MEMBER_NOT_FOUND'])
+  assert.deepEqual(await rolesOf(w), {
+    ana: 'owner',
+    bruno: 'admin',
+    carla: 'admin',
+    edu: 'member',
+    gil: 'owner',
+  })
+  void edu
+  void FULL
 })
 
 type Cell = [
   label: string,
-  actor: Name | 'central' | 'fabi',
-  target: Name | 'fabi',
-  role: FixedRole,
-  from: FixedRole,
+  actor: 'ana' | 'gil' | 'bruno' | 'davi' | 'fabi',
+  target: 'ana' | 'gil' | 'bruno' | 'carla' | 'davi' | 'edu',
+  role: string,
   status: number,
-  changed: Roster,
+  code: string | undefined,
+  changed: Record<string, string>,
 ]
 const CELLS: Cell[] = [
-  ['dono rebaixa outro dono', 'ana', 'gil', 'admin', 'owner', 200, { gil: 'admin' }],
-  ['dono torna dono um membro', 'ana', 'davi', 'owner', 'member', 200, { davi: 'owner' }],
-  ['dono muda administrador', 'ana', 'bruno', 'member', 'admin', 200, { bruno: 'member' }],
+  ['dono rebaixa outro dono', 'ana', 'gil', 'admin', 200, undefined, { gil: 'admin' }],
+  ['dono torna dono um membro', 'ana', 'davi', 'owner', 200, undefined, { davi: 'owner' }],
+  ['dono muda administrador', 'ana', 'bruno', 'member', 200, undefined, { bruno: 'member' }],
   [
     'dono rebaixa a si, havendo outro dono',
     'gil',
     'gil',
     'member',
-    'owner',
     200,
+    undefined,
     { gil: 'member' },
   ],
   [
@@ -179,8 +133,8 @@ const CELLS: Cell[] = [
     'bruno',
     'carla',
     'member',
-    'admin',
     200,
+    undefined,
     { carla: 'member' },
   ],
   [
@@ -188,123 +142,150 @@ const CELLS: Cell[] = [
     'bruno',
     'davi',
     'admin',
-    'member',
     200,
+    undefined,
     { davi: 'admin' },
   ],
-  ['administrador a si', 'bruno', 'bruno', 'member', 'admin', 200, { bruno: 'member' }],
-  ['administrador não muda dono', 'bruno', 'ana', 'admin', 'owner', 404, {}],
-  ['administrador não dá dono', 'bruno', 'davi', 'owner', 'member', 404, {}],
-  ['membro não muda ninguém', 'davi', 'edu', 'admin', 'member', 404, {}],
-  ['membro não muda a si', 'davi', 'davi', 'admin', 'member', 404, {}],
-  ['de fora', 'fabi', 'davi', 'admin', 'member', 404, {}],
-  ['a Central muda qualquer papel', 'central', 'ana', 'member', 'owner', 200, { ana: 'member' }],
-  ['a Central dá dono', 'central', 'edu', 'owner', 'member', 200, { edu: 'owner' }],
-  ['o mesmo papel não muda nada', 'ana', 'davi', 'member', 'member', 200, {}],
+  ['administrador a si', 'bruno', 'bruno', 'member', 200, undefined, { bruno: 'member' }],
+  ['administrador não muda dono', 'bruno', 'ana', 'admin', 403, NOT_ALLOWED_TO_UPDATE, {}],
+  ['administrador não dá dono', 'bruno', 'davi', 'owner', 403, NOT_ALLOWED_TO_UPDATE, {}],
+  ['membro não muda ninguém', 'davi', 'edu', 'admin', 403, NOT_ALLOWED_TO_UPDATE, {}],
+  ['de fora', 'fabi', 'davi', 'admin', 400, 'MEMBER_NOT_FOUND', {}],
+  ['o mesmo papel não muda nada', 'ana', 'davi', 'member', 200, undefined, {}],
 ]
 
-test('papel: cada célula da tabela de quem muda o papel de quem, com a recusa', async (t) => {
+test('papel: cada célula de quem muda o papel de quem, com a recusa da biblioteca', async (t) => {
   const w = await world(t)
-  for (const [label, actor, target, role, from, status, changed] of CELLS) {
+  for (const [label, actor, target, role, status, code, changed] of CELLS) {
     await w.seat()
-    const response = await change(w, w.people[actor], w.people[target], role, from)
-    assert.equal(response.statusCode, status, label)
-    if (status === 404) assert.equal(codeOf(response), 'NOT_FOUND', label)
-    assert.deepEqual(await rolesOf(w), { ...FULL, ...changed }, label)
+    const response = await change(w, w.people[actor], w.people[target], role)
+    assert.equal(response.statusCode, status, `${label}: ${response.body}`)
+    if (code !== undefined) assert.equal(codeOf(response), code, label)
+    assert.deepEqual(await rolesOf(w), { ...rolesAt(FULL), ...changed }, label)
   }
+  const answered = await change(w, w.people.bruno, w.people.davi, 'admin')
+  assert.equal(answered.statusCode, 200)
+  assert.deepEqual(
+    [Object(answered.json()).role, Object(answered.json()).userId],
+    ['admin', w.people.davi.id],
+  )
 })
 
-test('papel: a resposta é a pessoa como quem muda a vê; o papel velho, 412; o único dono fica, também para a Central', async (t) => {
+function rolesAt(roster: typeof FULL): Record<string, string> {
+  return Object.fromEntries(Object.entries(roster).map(([name, role]) => [name, String(role)]))
+}
+
+test('último dono: sair, ser tirado ou se rebaixar, um pedido de cada vez, recebe a recusa da biblioteca, e a empresa e o que ele enviou ficam', async (t) => {
   const w = await world(t)
-  const { ana, bruno, davi, fabi, central } = w.people
-  const answered = await change(w, bruno, davi, 'admin', 'member')
-  assert.deepEqual(answered.json(), {
-    member: {
-      personId: davi.id,
-      name: 'Davi Costa',
-      email: 'davi@example.test',
-      role: 'admin',
-      mayRemove: true,
-      mayChangeTo: ['developer', 'member'],
-      ...{ jobTitle: null, department: null, mayEditProfile: true },
-      invitationsSent: 0,
-    },
-  })
-  await w.seat()
-  const stale = await change(w, ana, davi, 'owner', 'admin')
-  assert.deepEqual([stale.statusCode, codeOf(stale)], [412, 'MEMBER_STALE'])
-  assert.equal((await rolesOf(w)).davi, 'member')
-  const absent = await change(w, ana, fabi, 'member', 'member')
-  assert.deepEqual([absent.statusCode, codeOf(absent)], [404, 'NOT_FOUND'])
+  const { ana, davi } = w.people
   await w.seat({ ana: 'owner', davi: 'member' })
-  for (const actor of [ana, central]) {
-    const refused = await change(w, actor, ana, 'member', 'owner')
-    assert.deepEqual([refused.statusCode, codeOf(refused)], [409, 'LAST_OWNER'])
-  }
-  assert.equal((await change(w, ana, davi, 'owner', 'member')).statusCode, 200)
-  assert.equal((await change(w, ana, ana, 'member', 'owner')).statusCode, 200)
+  await w.hub.test.asOwner(
+    `insert into auth.invitation (id, company_id, email, role, status, expires_at, created_at, inviter_id)
+      values ($1, $2, 'erin@example.test', 'member', 'pending', now() + interval '1 day', now(), $3)`,
+    [id(), w.companyId, ana.id],
+  )
+  const left = await leave(w.hub, w.companyId, ana)
+  assert.deepEqual([left.statusCode, codeOf(left)], [400, ONLY_OWNER])
+  const removed = await remove(w, ana, ana)
+  assert.deepEqual([removed.statusCode, codeOf(removed)], [400, ONLY_OWNER])
+  const demoted = await change(w, ana, ana, 'member')
+  assert.deepEqual([demoted.statusCode, codeOf(demoted)], [400, NO_OWNER])
+  assert.deepEqual(await rolesOf(w), { ana: 'owner', davi: 'member' })
+  const sent = await w.hub.test.asOwner(
+    'select status from auth.invitation where inviter_id = $1',
+    [ana.id],
+  )
+  assert.deepEqual(sent, [{ status: 'pending' }])
+  assert.equal((await change(w, ana, davi, 'owner')).statusCode, 200)
+  assert.equal((await leave(w.hub, w.companyId, ana)).statusCode, 200)
+  assert.deepEqual(await rolesOf(w), { davi: 'owner' })
 })
 
-test('Central: sem virar membro, lista pessoas e convites de empresa ativa, muda papéis, tira e convida dono; outro, 404', async (t) => {
+test('sair: o membro sai pelo leave nativo, perde a empresa na hora, e o que enviou e o app que tinha antes de entrar saem com ele', async (t) => {
   const w = await world(t)
-  const { hub, base } = w
-  const { davi, edu, central } = w.people
-  const listed = await act(hub, central, 'GET', `${base}/members`)
-  assert.equal(listed.statusCode, 200)
-  const { members } = Object(listed.json())
-  assert.deepEqual(
-    members.map((one: Member) => [one.email.split('@')[0], one.mayRemove, one.mayChangeTo]),
-    [
-      ['ana', true, ['admin', 'developer', 'member']],
-      ['bruno', true, ['owner', 'developer', 'member']],
-      ['carla', true, ['owner', 'developer', 'member']],
-      ['davi', true, ['owner', 'admin', 'developer']],
-      ['edu', true, ['owner', 'admin', 'developer']],
-      ['gil', true, ['admin', 'developer', 'member']],
-    ],
+  const { davi, ana } = w.people
+  await w.hub.test.asOwner(
+    `insert into projects.project (id, company_id, name, attempt_key, created_at, host_label)
+      values ($2, $1, 'Pedidos', 'k1', now(), 'pedidos--empresa')`,
+    [w.companyId, PROJECT],
   )
-  assert.equal((await act(hub, central, 'GET', `${base}/invitations`)).statusCode, 200)
-  assert.equal((await change(w, central, davi, 'admin', 'member')).statusCode, 200)
-  assert.equal((await remove(w, central, edu)).statusCode, 204)
-  assert.deepEqual(await rolesOf(w), {
-    ana: 'owner',
-    bruno: 'admin',
-    carla: 'admin',
-    davi: 'admin',
-    gil: 'owner',
-  })
-  assert.equal((await act(hub, central, 'GET', base)).statusCode, 404)
+  await w.hub.test.asOwner(
+    `insert into projects.app_access (company_id, project_id, person_id) values ($1, $3, $2)`,
+    [w.companyId, davi.id, PROJECT],
+  )
+  await w.hub.test.asOwner(
+    `insert into auth.invitation (id, company_id, email, role, status, expires_at, created_at, inviter_id)
+      values ($1, $2, 'erin@example.test', 'member', 'pending', now() + interval '1 day', now(), $3)`,
+    [id(), w.companyId, davi.id],
+  )
+  const left = await leave(w.hub, w.companyId, davi)
+  assert.equal(left.statusCode, 200, left.body)
+  assert.equal((await call(w.hub, davi, 'GET', w.base)).statusCode, 404)
   assert.deepEqual(
-    await hub.test.asOwner('select 1 from auth.member where user_id = $1', [central.id]),
-    [],
+    await w.hub.test.asOwner(
+      'select count(*)::int as n from projects.app_access where person_id = $1',
+      [davi.id],
+    ),
+    [{ n: 0 }],
+  )
+  assert.deepEqual(
+    await w.hub.test.asOwner('select status from auth.invitation where inviter_id = $1', [davi.id]),
+    [{ status: 'canceled' }],
+  )
+  const again = await leave(w.hub, w.companyId, davi)
+  assert.deepEqual([again.statusCode, codeOf(again)], [400, 'MEMBER_NOT_FOUND'])
+  void ana
+})
+
+test('tirar: quem é tirado perde o que enviou e o app de antes de entrar; uma recusa da biblioteca não toca em nada', async (t) => {
+  const w = await world(t)
+  const { ana, bruno, davi } = w.people
+  await w.hub.test.asOwner(
+    `insert into projects.project (id, company_id, name, attempt_key, created_at, host_label)
+      values ($2, $1, 'Pedidos', 'k1', now(), 'pedidos--empresa')`,
+    [w.companyId, PROJECT],
+  )
+  await w.hub.test.asOwner(
+    `insert into projects.app_access (company_id, project_id, person_id) values ($1, $3, $2)`,
+    [w.companyId, davi.id, PROJECT],
+  )
+  await w.hub.test.asOwner(
+    `insert into auth.invitation (id, company_id, email, role, status, expires_at, created_at, inviter_id)
+      values ($1, $2, 'erin@example.test', 'member', 'pending', now() + interval '1 day', now(), $3)`,
+    [id(), w.companyId, davi.id],
+  )
+  const refused = await remove(w, bruno, ana)
+  assert.equal(refused.statusCode, 400)
+  const denied = await remove(w, davi, bruno)
+  assert.equal(denied.statusCode, 401)
+  const kept = 'select count(*)::int as n from projects.app_access where person_id = $1'
+  assert.deepEqual(await w.hub.test.asOwner(kept, [davi.id]), [{ n: 1 }])
+  assert.equal((await remove(w, ana, davi)).statusCode, 200)
+  assert.deepEqual(await w.hub.test.asOwner(kept, [davi.id]), [{ n: 0 }])
+  assert.deepEqual(
+    await w.hub.test.asOwner('select status from auth.invitation where inviter_id = $1', [davi.id]),
+    [{ status: 'canceled' }],
   )
 })
 
-test('Central: convida dono como Conexus, um de cada vez e só dono; quem não é da empresa nem operador, 404', async (t) => {
+test('tirar: se o gancho que solta o acesso falha, a pessoa fica na empresa e com o que tinha (a ordem fecha)', async (t) => {
   const w = await world(t)
-  const { hub, base } = w
-  const { ana, fabi, central } = w.people
-  const owner = { email: 'hugo@example.test', role: 'owner' }
-  const invited = await post(hub, central, `${base}/invitations`, owner)
-  assert.equal(invited.statusCode, 201)
-  const [mail] = hub.mail.sent
-  assert.equal(mail?.subject, 'Convite para Empresa Teste')
-  assert.ok(mail?.text.includes('Conexus convidou você para entrar em Empresa Teste'))
-  const second = await post(hub, central, `${base}/invitations`, {
-    ...owner,
-    email: 'ines@example.test',
-  })
-  assert.deepEqual([second.statusCode, codeOf(second)], [409, 'OWNER_INVITATION_OPEN'])
-  const asAdmin = await post(hub, central, `${base}/invitations`, { ...owner, role: 'admin' })
-  assert.deepEqual([asAdmin.statusCode, codeOf(asAdmin)], [403, 'INVITATION_ROLE_REFUSED'])
-  // Anyone else who is not of the company gets the same not-found.
-  for (const response of [
-    await act(hub, fabi, 'GET', `${base}/members`),
-    await act(hub, fabi, 'GET', `${base}/invitations`),
-    await remove(w, fabi, ana),
-    await change(w, fabi, ana, 'member', 'owner'),
-    await post(hub, fabi, `${base}/invitations`, owner),
-  ]) {
-    assert.deepEqual([response.statusCode, codeOf(response)], [404, 'NOT_FOUND'])
-  }
+  const { ana, davi } = w.people
+  await w.hub.test.asOwner(`create function refuse() returns trigger language plpgsql as
+    $$ begin raise exception 'planted'; end $$`)
+  await w.hub.test.asOwner(
+    `insert into auth.invitation (id, company_id, email, role, status, expires_at, created_at, inviter_id)
+      values ($1, $2, 'erin@example.test', 'member', 'pending', now() + interval '1 day', now(), $3)`,
+    [id(), w.companyId, davi.id],
+  )
+  await w.hub.test.asOwner(`create trigger refuse before update on auth.invitation
+    for each row execute function refuse()`)
+  const refused = await remove(w, ana, davi)
+  assert.ok(refused.statusCode >= 500, String(refused.statusCode))
+  assert.equal(Object(await rolesOf(w)).davi, 'member')
+  const mine = await leave(w.hub, w.companyId, davi)
+  assert.ok(mine.statusCode >= 500, String(mine.statusCode))
+  assert.equal(Object(await rolesOf(w)).davi, 'member')
+  await w.hub.test.asOwner('drop trigger refuse on auth.invitation')
+  assert.equal((await remove(w, ana, davi)).statusCode, 200)
 })

@@ -4,7 +4,8 @@ import { test } from 'node:test'
 import { serveEnvironment, TEST_ORIGIN } from '../../platform/test-database.ts'
 import { spawnHub } from '../../platform/test-hub-process.ts'
 import type { Hub, Person } from '../identity/test-hub.ts'
-import { ANA, BRUNO, codeOf, hubWithMail, PASSWORD, personOn, post } from '../identity/test-hub.ts'
+import { ANA, BRUNO, hubWithMail, PASSWORD, personOn, post } from '../identity/test-hub.ts'
+import { codeOf } from '../identity/test-library.ts'
 
 const OWNER = 'davi@example.test'
 const BODY = {

@@ -1,13 +1,6 @@
 import type { TestContext } from 'node:test'
-import {
-  ANA_OWNER,
-  BRUNO,
-  CARLA,
-  hubWithLog,
-  memberOn,
-  personOn,
-  plantCompany,
-} from '../../hub/identity/test-hub.ts'
+import { ANA_OWNER, BRUNO, CARLA, hubWithLog, personOn } from '../../hub/identity/test-hub.ts'
+import { memberOn, plantCompany } from '../../hub/identity/test-library.ts'
 
 export const DAVI = { name: 'Davi Moura', email: 'davi@example.test' }
 export const EDU = { name: 'Edu Prado', email: 'edu@example.test' }

@@ -5,7 +5,7 @@ import type { CatalogSystem } from '@conexus/hub-api'
 import { Catalog, ConnectionId, OperationId } from '@conexus/hub-api'
 import type { RolesWorld } from '../data/test-company.ts'
 import { rolesWorld } from '../data/test-company.ts'
-import { call } from '../identity/test-hub.ts'
+import { changeRoleOf } from '../identity/test-library.ts'
 import type { Consumer, ConsumerContext } from './public.ts'
 import { operationLeaf, principalFor } from './public.ts'
 
@@ -98,8 +98,8 @@ async function revoke(
 ): Promise<ConsumerContext> {
   switch (path) {
     case 'ROLE': {
-      const url = `/api/companies/${w.on.companyId}/roles/${w.vendas}`
-      const changed = await call(w.on.hub, w.on.ana, 'PUT', url, { connectors: {} })
+      const { hub, ana, companyId } = w.on
+      const changed = await changeRoleOf(hub, ana, companyId, w.brunoId, 'developer')
       assert.equal(changed.statusCode, 200, changed.body)
       return context
     }
@@ -133,7 +133,6 @@ for (const [consumer, scenario] of Object.entries(SCENARIOS)) {
     const w = await rolesWorld(t)
     const context = await scenario.context(w)
     const described = await describedIn(w, context)
-    assert.ok(!names(described.systems).includes('clientes'))
     const view = await viewFor(w, context)
     assert.deepEqual(described, {
       kind: 'CATALOG',
@@ -161,7 +160,8 @@ for (const [consumer, scenario] of Object.entries(SCENARIOS)) {
         assert.ok(offered.has(`${connection}:${operation}`), operation)
     }
     const outside = { kind: 'REFUSED', reason: 'OUT_OF_REACH' }
-    assert.deepEqual(view.may(operationLeaf(w.on.connectionId, 'clientes'), 'READ'), outside)
+    const elsewhere = ConnectionId.parse(randomUUID())
+    assert.deepEqual(view.may(operationLeaf(elsewhere, 'clientes'), 'READ'), outside)
   })
 
   for (const path of scenario.revokedBy) {

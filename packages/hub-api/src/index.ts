@@ -78,11 +78,11 @@ export {
   Next,
   PAGE_SIZE,
   PendingInvitation,
+  PersonName,
   removeMember,
   renewInvitation,
 } from './companies.ts'
 export * from './company-data.ts'
-export * from './company-roles.ts'
 export {
   CONEXUS_PARTS,
   ConexusPart,
@@ -112,6 +112,7 @@ export {
   ConnectionSignInId,
   type ConnectionState,
   ConnectorEntry,
+  ConnectorId,
   completeConnectionSignIn,
   GRANT_DEADLINE_MS,
   getConnection,
@@ -150,8 +151,10 @@ export type { FailureRow } from './failure-row.ts'
 export { FAILURES, type FailureCode, PROBLEM_MEDIA_TYPE, Problem, phraseOf } from './failures.ts'
 export { getHealth, Health } from './health.ts'
 export {
+  COMPANY_CODES,
   COOKIE_PREFIX,
   Email,
+  INVITATION_CODES,
   PASSWORD_LENGTH,
   Person,
   PersonId,

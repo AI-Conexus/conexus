@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { TEST_APPS_DOMAIN } from '../../platform/test-database.ts'
-import { ANA_OWNER, call, hubWithMail, personOn, plantCompany, post } from '../identity/test-hub.ts'
+import { ANA_OWNER, call, hubWithMail, personOn, post } from '../identity/test-hub.ts'
+import { plantCompany } from '../identity/test-library.ts'
 
 test('o endereço da Prévia ao lado do endereço; null sem endereço e com um rótulo sem lugar para a marca', async (t) => {
   const hub = await hubWithMail(t)

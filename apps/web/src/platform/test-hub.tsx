@@ -16,7 +16,8 @@ import {
 import { HttpResponse, http } from 'msw'
 import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll } from 'vitest'
-import { ANA, COMPANY, problemOf } from './fixtures.ts'
+import type { LibraryRow } from './fixtures.ts'
+import { ANA, COMPANY, FUTURE, PAST, problemOf } from './fixtures.ts'
 import { mayOf } from './test-may.ts'
 
 export const NO_COMPANIES = listCompanies.success.body.parse({
@@ -197,7 +198,24 @@ export function centralHub(clients: Client[]) {
         listInvitations.success.body.parse({ invitations: [], next: { kind: 'END' } }),
       ),
     ),
+    libraryInvitations(() => []),
   ]
+}
+
+/** The library's own `list-invitations`, as a person with the right to read it sees it (U4). */
+export function libraryInvitations(rows: () => readonly LibraryRow[], onRead?: () => void) {
+  return http.get('*/api/auth/organization/list-invitations', () => {
+    onRead?.()
+    return HttpResponse.json(
+      rows().map(({ state, ...row }) => ({
+        ...row,
+        status: 'pending',
+        organizationId: 'company',
+        inviterId: 'person',
+        expiresAt: row.expiresAt ?? (state === 'EXPIRED' ? PAST : FUTURE),
+      })),
+    )
+  })
 }
 
 /**

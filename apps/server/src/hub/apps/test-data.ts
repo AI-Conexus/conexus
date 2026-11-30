@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { AppRows } from '@conexus/hub-api'
 import type { Person } from '../identity/test-hub.ts'
-import { call, memberOn } from '../identity/test-hub.ts'
+import { call } from '../identity/test-hub.ts'
+import { memberOn } from '../identity/test-library.ts'
 import { companyForVersions, folder, MIGRATION, send } from './test-versions.ts'
 
 const CARLA = { name: 'Carla Dias', email: 'carla@example.test' }

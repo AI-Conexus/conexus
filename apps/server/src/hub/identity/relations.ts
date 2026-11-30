@@ -4,7 +4,6 @@ import {
   company,
   invitation,
   member,
-  organizationRole,
   rateLimit,
   session,
   user,
@@ -26,7 +25,6 @@ export const relations = defineRelations(
     company,
     member,
     invitation,
-    organizationRole,
   },
   (r) => ({
     user: { accounts: r.many.account() },

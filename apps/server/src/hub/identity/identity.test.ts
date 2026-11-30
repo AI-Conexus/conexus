@@ -78,6 +78,6 @@ test('registros: entrar, recusa e sair deixam cada um o seu código, sempre com 
 test('a porta da identidade: nenhuma admissão solta; só as portas que admitem na transação do trabalho', async (t) => {
   const hub = await hubWithAna(t)
   assert.equal(Object.hasOwn(hub.identity, 'admitMember'), false)
-  for (const door of ['commandAs', 'libraryCommandAs', 'readAs'])
+  for (const door of ['commandAs', 'readAs'])
     assert.equal(typeof Reflect.get(hub.identity, door), 'function', door)
 })

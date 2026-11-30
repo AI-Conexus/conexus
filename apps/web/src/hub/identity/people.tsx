@@ -1,4 +1,4 @@
-import type { CompanyId, ListedInvitation, Role } from '@conexus/hub-api'
+import type { CompanyId, Role } from '@conexus/hub-api'
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
@@ -19,16 +19,18 @@ import { InviteForm } from './invite-form.tsx'
 import { MemberActions } from './member-actions.tsx'
 import { profileLine } from './member-fields.ts'
 import { EditProfile } from './member-profile.tsx'
+import type { ListedRow } from './queries.ts'
 import {
   companyQuery,
   invitationsQuery,
+  inviteThroughLibrary,
   inviteToCompany,
+  libraryInvitationsQuery,
   membersQuery,
   renewCompanyInvitation,
   sessionQuery,
 } from './queries.ts'
 import { RoleBadge } from './role-badge.tsx'
-import { RoleLabels } from './role-labels.tsx'
 
 const route = getRouteApi('/_app/companies/$companyId_/settings/people')
 
@@ -101,7 +103,12 @@ export type PeoplePages = {
 }
 type Company = { id: CompanyId; name: string }
 
-function Members({ company, page }: { company: Company; page: string | undefined }) {
+function Members(props: {
+  company: Company
+  page: string | undefined
+  door: 'LIBRARY' | 'OPERATOR'
+}) {
+  const { company, page, door } = props
   const { data } = useSuspenseQuery(membersQuery(company.id, page))
   const { data: session } = useSuspenseQuery(sessionQuery)
   const me = session.state === 'SIGNED_IN' ? session.person.id : undefined
@@ -123,6 +130,7 @@ function Members({ company, page }: { company: Company; page: string | undefined
                 companyName={company.name}
                 member={member}
                 self={member.personId === me}
+                door={door}
               />
             </Cells>
           </TableRow>
@@ -136,7 +144,7 @@ function Members({ company, page }: { company: Company; page: string | undefined
 /** Under the invitation's row: the cancellation's confirmation, or the refusal of the last send. */
 function InvitationNote(props: {
   companyId: CompanyId
-  invitation: ListedInvitation
+  invitation: ListedRow
   canceling: boolean
   error: unknown
   onClose: () => void
@@ -159,28 +167,33 @@ function InvitationNote(props: {
   )
 }
 
-function InvitationRow({
-  companyId,
-  invitation,
-}: {
-  companyId: CompanyId
-  invitation: ListedInvitation
-}) {
+function InvitationRow({ companyId, invitation }: { companyId: CompanyId; invitation: ListedRow }) {
   const send = useMutation(inviteToCompany)
   const renew = useMutation(renewCompanyInvitation)
+  const again = useMutation(inviteThroughLibrary)
   const [canceling, setCanceling] = useState(false)
   const attemptKey = useRef<string | undefined>(undefined)
-  const body = {
-    email: invitation.email,
-    role: invitation.role,
-    replaces: { id: invitation.id, revision: invitation.revision },
-  }
+  const { revision } = invitation
 
   function inviteAgain() {
+    if (revision === undefined) {
+      again.mutate({
+        companyId,
+        email: invitation.email,
+        role: invitation.role,
+        resend: true,
+      })
+      return
+    }
+    const body = {
+      email: invitation.email,
+      role: invitation.role,
+      replaces: { id: invitation.id, revision },
+    }
     if (invitation.state === 'PENDING') {
       renew.mutate({
         params: { companyId, invitationId: invitation.id },
-        body: { revision: invitation.revision },
+        body: { revision },
       })
       return
     }
@@ -199,7 +212,7 @@ function InvitationRow({
     )
   }
 
-  const busy = send.isPending || renew.isPending || canceling
+  const busy = send.isPending || renew.isPending || again.isPending || canceling
   return (
     <>
       <TableRow>
@@ -218,7 +231,7 @@ function InvitationRow({
             disabled={busy}
             onClick={inviteAgain}
           >
-            {send.isPending || renew.isPending ? 'Enviando…' : 'Reenviar'}
+            {send.isPending || renew.isPending || again.isPending ? 'Enviando…' : 'Reenviar'}
           </Button>
           <Button
             size="sm"
@@ -234,14 +247,28 @@ function InvitationRow({
         companyId={companyId}
         invitation={invitation}
         canceling={canceling}
-        error={send.error ?? renew.error}
+        error={send.error ?? renew.error ?? again.error}
         onClose={() => setCanceling(false)}
       />
     </>
   )
 }
 
-function PendingInvitations({
+function InvitationRows(props: { companyId: CompanyId; invitations: readonly ListedRow[] }) {
+  const { companyId, invitations } = props
+  return invitations.length === 0 ? (
+    <Empty>Nenhum convite pendente.</Empty>
+  ) : (
+    <PeopleTable name="Convites pendentes">
+      {invitations.map((invitation) => (
+        <InvitationRow key={invitation.id} companyId={companyId} invitation={invitation} />
+      ))}
+    </PeopleTable>
+  )
+}
+
+/** The Central's list of a client's invitations, which the Hub pages. */
+function OperatorInvitations({
   companyId,
   page,
 }: {
@@ -252,16 +279,19 @@ function PendingInvitations({
   return (
     <section className="flex flex-col gap-lg">
       <SectionTitle>Convites pendentes</SectionTitle>
-      {data.invitations.length === 0 ? (
-        <Empty>Nenhum convite pendente.</Empty>
-      ) : (
-        <PeopleTable name="Convites pendentes">
-          {data.invitations.map((invitation) => (
-            <InvitationRow key={invitation.id} companyId={companyId} invitation={invitation} />
-          ))}
-        </PeopleTable>
-      )}
+      <InvitationRows companyId={companyId} invitations={data.invitations} />
       <Pager next={data.next} param="invitations" page={page} list="Convites pendentes" />
+    </section>
+  )
+}
+
+/** A member's list: the library gives every open invitation at once. */
+function PendingInvitations({ companyId }: { companyId: CompanyId }) {
+  const { data } = useSuspenseQuery(libraryInvitationsQuery(companyId))
+  return (
+    <section className="flex flex-col gap-lg">
+      <SectionTitle>Convites pendentes</SectionTitle>
+      <InvitationRows companyId={companyId} invitations={data} />
     </section>
   )
 }
@@ -274,20 +304,25 @@ export function CompanyPeople(props: {
   company: Company
   pages: PeoplePages
   mayInviteAs: readonly Role[]
-  /** Whether the viewer reads the company's roles, which give the labels of its own. */
-  readsRoles?: boolean
+  /** The Central, which is no member, invites through the Hub; a member's page says LIBRARY. */
+  door?: 'LIBRARY' | 'OPERATOR'
 }) {
   const { company, pages, mayInviteAs } = props
+  const door = props.door ?? 'OPERATOR'
   return (
-    <RoleLabels companyId={company.id} known={props.readsRoles ?? false}>
-      <Members company={company} page={pages.members} />
+    <>
+      <Members company={company} page={pages.members} door={door} />
       {mayInviteAs.length > 0 && (
         <>
-          <PendingInvitations companyId={company.id} page={pages.invitations} />
-          <InviteForm companyId={company.id} roles={mayInviteAs} />
+          {door === 'OPERATOR' ? (
+            <OperatorInvitations companyId={company.id} page={pages.invitations} />
+          ) : (
+            <PendingInvitations companyId={company.id} />
+          )}
+          <InviteForm companyId={company.id} roles={mayInviteAs} door={door} />
         </>
       )}
-    </RoleLabels>
+    </>
   )
 }
 
@@ -305,7 +340,7 @@ export function People() {
         company={data.company}
         pages={pages}
         mayInviteAs={data.mayInviteAs}
-        readsRoles={data.may.manageRoles}
+        door="LIBRARY"
       />
       <AppUsers companyId={data.company.id} page={pages.apps} />
     </div>

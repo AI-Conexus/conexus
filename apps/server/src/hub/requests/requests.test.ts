@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import { call, memberOn, personOn } from '../identity/test-hub.ts'
+import { call, personOn } from '../identity/test-hub.ts'
+import { memberOn, removeMemberOf } from '../identity/test-library.ts'
 import { pedidos, refusal } from './test-requests.ts'
 
 const FABIO = { name: 'Fábio Nunes', email: 'fabio@example.test' }
@@ -187,17 +188,17 @@ test('publicar com um pedido aberto', async (t) => {
 
 test('quem sai', async (t) => {
   const on = await pedidos(t, 2)
-  const { hub, ana, bruno, carla, company } = on
+  const { hub, ana, bruno, carla } = on
   await on.decide(carla, await on.asked(bruno, 1), { decision: 'DECLINE' })
   // Carla, who decided, leaves: Bruno's line no longer names her.
-  const out = await call(hub, ana, 'DELETE', `${company}/members/${carla.id}`)
-  assert.equal(out.statusCode, 204, out.body)
+  const out = await removeMemberOf(hub, ana, on.companyId, carla.id)
+  assert.equal(out.statusCode, 200, out.body)
   const [declined] = await on.notices(bruno)
   assert.deepEqual(Object(declined).decidedBy, null)
   // Bruno, who asked, leaves: his requests and what they told go with him.
   await on.asked(bruno, 2)
   assert.equal((await on.notices(ana)).length, 2)
-  assert.equal((await call(hub, ana, 'DELETE', `${company}/members/${bruno.id}`)).statusCode, 204)
+  assert.equal((await removeMemberOf(hub, ana, on.companyId, bruno.id)).statusCode, 200)
   const counts = `select (select count(*)::int from requests.request) as requests,
     (select count(*)::int from notifications.request_notice) as notices`
   assert.deepEqual(await hub.test.asOwner(counts), [{ requests: 0, notices: 0 }])

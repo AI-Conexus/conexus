@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { randomBytes, randomUUID } from 'node:crypto'
 import type { TestContext } from 'node:test'
 import { setTimeout } from 'node:timers/promises'
-import { ATTEMPT_KEY_HEADER, CompanyId } from '@conexus/hub-api'
+import { ATTEMPT_KEY_HEADER } from '@conexus/hub-api'
 import { hashPassword } from 'better-auth/crypto'
 import { createEdgeHub, createHub, subjectsOf } from '../../main.ts'
 import type { LakeStacks } from '../../platform/aws.ts'
@@ -12,7 +12,6 @@ import { closeListeners } from '../../platform/lifecycle.ts'
 import { heldCompanyPostgres, testAppPorts } from '../../platform/test-app-ports.ts'
 import { fakeAws } from '../../platform/test-aws.ts'
 import { fakeCloudflare } from '../../platform/test-cloudflare.ts'
-import type { TestDatabase } from '../../platform/test-database.ts'
 import {
   createTestDatabase,
   silent,
@@ -25,11 +24,10 @@ import { mailServer, testMail } from '../../platform/test-mail.ts'
 import { fakeNeon } from '../../platform/test-neon.ts'
 import type { ConnectorTuning } from '../connectors/public.ts'
 import { createStatus } from '../status/public.ts'
-import { seededRoles } from './company-roles.ts'
-import { TEST_ROLES, testIdentity } from './test-kit.ts'
+import { testIdentity } from './test-kit.ts'
 
 export { Failure } from '../../platform/failure.ts'
-export { TEST_KIT, TEST_ROLES, testIdentity } from './test-kit.ts'
+export { testIdentity } from './test-kit.ts'
 
 export const PASSWORD = 'senha-certa-1'
 export const SIGN_IN = '/api/auth/sign-in/email'
@@ -296,68 +294,4 @@ export function call(
     },
     ...(body ? { payload: JSON.stringify(body) } : {}),
   })
-}
-
-export function codeOf(response: { json(): unknown }): unknown {
-  return Object(response.json()).code
-}
-
-/**
- * A company as its rows, with `ownerId` its owner: since step 4.2 only the Operations Central
- * creates one, and it is born with no member. Its owner has chosen a nickname, unless `nickname`
- * says `null`.
- */
-export async function plantCompany(
-  test: TestDatabase,
-  ownerId: string,
-  name = 'Empresa Teste',
-  nickname?: string | null,
-) {
-  const companyId = id()
-  await test.asOwner(
-    `insert into auth.company (id, name, slug, created_at, attempt_key, nickname)
-      values ($1, $2, $1, now(), $1, $3)`,
-    [companyId, name, nickname === undefined ? `empresa-${companyId.slice(0, 8)}` : nickname],
-  )
-  await test.asOwner(
-    `insert into auth.member (id, company_id, user_id, role, created_at)
-      values ($1, $2, $3, 'owner', now())`,
-    [id(), companyId, ownerId],
-  )
-  for (const row of seededRoles(TEST_ROLES, CompanyId.parse(companyId))) {
-    await test.asOwner(
-      `insert into auth.organization_role (id, company_id, role, permission, label, created_at)
-        values ($1, $2, $3, $4, $5, now())`,
-      [row.id, companyId, row.role, row.permission, row.label],
-    )
-  }
-  return companyId
-}
-
-/** A person with a password who is a member of the company at the role, planted as `plantCompany` is. */
-export async function memberOn(hub: Hub, companyId: string, who: Who, role: string) {
-  const person = await personOn(hub, who)
-  await hub.test.asOwner(
-    `insert into auth.member (id, company_id, user_id, role, created_at)
-      values ($1, $2, $3, $4, now())`,
-    [id(), companyId, person.id, role],
-  )
-  return person
-}
-
-/**
- * Ana owns Empresa Teste, as a person and not the operator, who is never a member (step 4.2);
- * `invite` has her invite as an administrator.
- */
-export async function companyOn(t: TestContext) {
-  const hub = await hubWithMail(t)
-  const ana = await personOn(hub, ANA_OWNER)
-  const companyId = await plantCompany(hub.test, ana.id)
-  async function invite(email = INVITEE, key?: string): Promise<string> {
-    const body = { email, role: 'admin' }
-    const response = await post(hub, ana, `/api/companies/${companyId}/invitations`, body, key)
-    assert.equal(response.statusCode, 201)
-    return String(Object(response.json()).invitation.id)
-  }
-  return { hub, ana, companyId, invite }
 }

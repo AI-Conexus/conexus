@@ -54,7 +54,7 @@ test('guardar: roda a consulta uma vez pela porta e guarda o mapa, a consulta, a
   ])
 })
 
-test('guardar: no Builder o membro sem manageConnections não grava, como no Assistente: NOT_GRANTED e o caderno fica vazio', async (t) => {
+test('guardar: no Builder o membro não grava, como no Assistente: NOT_IN_ROLE e o caderno fica vazio', async (t) => {
   const on = await builderOn(t)
   const carla = { ...on.who(), personId: PersonId.parse(on.carla.id) }
   const saved = await on.port.saveNote(on.ids, {
@@ -63,7 +63,7 @@ test('guardar: no Builder o membro sem manageConnections não grava, como no Ass
     mapping: 'm',
     provingQuery: QUERY,
   })
-  assert.deepEqual(saved, { kind: 'NOT_GRANTED' })
+  assert.deepEqual(saved, { kind: 'NOT_IN_ROLE', role: 'member', operation: 'consultar' })
   assert.deepEqual(
     await on.hub.test.asOwner("select 1 from connectors.connection where notes <> '{}'"),
     [],

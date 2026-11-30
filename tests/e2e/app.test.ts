@@ -214,12 +214,11 @@ test('app: sem a pessoa na empresa o app diz que não há acesso, e o código us
   assert.equal((await s.visit(replayer, early)).status, 303)
   const stale = await s.visit(used, pass)
   assert.equal(stale.status, 403)
-  const removed = await s.hub(
-    'DELETE',
-    `/api/companies/${s.companyId}/members/${s.carla}`,
-    s.sessions.owner,
-  )
-  assert.equal(removed.status, 204)
+  const removed = await s.hub('POST', '/api/auth/organization/remove-member', s.sessions.owner, {
+    memberIdOrEmail: CARLA.email,
+    organizationId: s.companyId,
+  })
+  assert.equal(removed.status, 200)
   const refused = await s.visit(browser, '/')
   assert.equal(refused.status, 403)
   assert.match(refused.text, /Você não tem acesso a este app\./)

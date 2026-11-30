@@ -30,7 +30,7 @@ test('o item só para quem administra', async () => {
     const { unmount } = openReads()
     const nav = within(await screen.findByRole('navigation', { name: 'Navegação' }))
     const links = nav.getAllByRole('link').map((link) => link.textContent)
-    expect(links.indexOf('Registro de dados'), role).toBe(links.indexOf('Papéis') + 1)
+    expect(links.indexOf('Registro de dados'), role).toBe(links.indexOf('Pessoas e convites') + 1)
     expect(await screen.findByRole('heading', { name: 'Registro de dados' })).toBeTruthy()
     unmount()
   }

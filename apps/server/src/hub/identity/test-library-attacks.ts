@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import type { Hub, Person } from './test-hub.ts'
-import { ANA_OWNER, BRUNO, CARLA, call, id, memberOn, personOn, plantCompany } from './test-hub.ts'
+import { ANA_OWNER, BRUNO, CARLA, call, id, personOn } from './test-hub.ts'
+import { memberOn, plantCompany } from './test-library.ts'
 
 async function invitedTo(hub: Hub, companyId: string, email: string, inviterId: string) {
   const invitationId = id()
@@ -45,15 +46,11 @@ function readsAndInvite({ hub, ana, beta }: World): Attack[] {
       () => api.listInvitations({ headers: headers(ana), query: { organizationId: beta } }),
     ],
     [
-      'list-roles Beta',
-      () => api.listOrgRoles({ headers: headers(ana), query: { organizationId: beta } }),
-    ],
-    [
       'invite into Beta',
       () =>
         api.createInvitation({
           headers: headers(ana),
-          body: { email: 'x@example.test', role: 'member', organizationId: beta, attemptKey: id() },
+          body: { email: 'x@example.test', role: 'member', organizationId: beta },
         }),
     ],
   ]
@@ -121,19 +118,6 @@ function companyAttacks({ hub, ana, beta }: World): Attack[] {
     [
       'set-active Beta',
       () => api.setActiveOrganization({ headers: headers(ana), body: { organizationId: beta } }),
-    ],
-    [
-      'create-role in Beta',
-      () =>
-        api.createOrgRole({
-          headers: headers(ana),
-          body: {
-            role: 'x',
-            permission: { project: ['create'] },
-            organizationId: beta,
-            additionalFields: { label: 'X' },
-          },
-        }),
     ],
     [
       'update Beta name',

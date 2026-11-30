@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { call, codeOf } from '../identity/test-hub.ts'
+import { call } from '../identity/test-hub.ts'
+import { codeOf } from '../identity/test-library.ts'
 import { connectionsOn, linkSankhya, testOf } from './test-connections.ts'
 
 test('conectar de novo no Sankhya: as chaves novas na mesma ligação', async (t) => {

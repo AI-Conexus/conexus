@@ -11,9 +11,16 @@ import { z } from 'zod'
 import type { Database, ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { after, pageKey, pageOf } from '../../platform/pages.ts'
-import { admitCompany, INSTALLATION_ADMINISTRATOR } from './admission.ts'
+import { INSTALLATION_ADMINISTRATOR } from './admission.ts'
 import { storedAddress } from './auth.ts'
-import { LIVE, PendingRow, pending, pendingOf, Status } from './invitations.ts'
+import {
+  admitInvitingOperator,
+  LIVE,
+  PendingRow,
+  pending,
+  pendingOf,
+  Status,
+} from './invitations.ts'
 import { CONEXUS } from './messages.ts'
 import { account, company, invitation, member, user } from './tables.ts'
 
@@ -32,13 +39,14 @@ const ReceivedRow = PendingRow.and(
     superseded: z.boolean(),
   }),
 )
+/** The operator's list of a company's open invitations; a member's list is the library's (U4). */
 export function readInvitations(
   database: Database,
   input: { personId: PersonId; companyId: CompanyId },
   page: string | undefined,
 ) {
   return database.read({ kind: 'COMPANY', ...input }, async (tx) => {
-    const admitted = await admitCompany({ tx, ...input, action: 'readInvitations' })
+    const admitted = await admitInvitingOperator(tx, { ...input, action: 'readInvitations' })
     const key = pageKey(page, InvitationId)
     const rows = await tx
       .select({ ...pending, live: sql<boolean>`${LIVE}` })
@@ -129,7 +137,6 @@ function viewOf(row: Received, person: Person | undefined) {
     inviterName: row.inviterIsOperator ? CONEXUS : row.inviterName,
     firstOwner: row.firstOwner,
     expiresAt: row.expiresAt.toISOString(),
-    revision: row.revision,
   }
   if (person !== undefined) return InvitationView.parse({ kind: 'INVITED', ...details })
   return InvitationView.parse({

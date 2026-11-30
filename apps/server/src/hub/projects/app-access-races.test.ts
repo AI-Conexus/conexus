@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Person } from '../identity/test-hub.ts'
-import { CARLA, call, memberOn, personOn } from '../identity/test-hub.ts'
+import { CARLA, call, personOn } from '../identity/test-hub.ts'
+import { memberOn } from '../identity/test-library.ts'
 import { demote, revokedMidway } from '../identity/test-races.ts'
 import { appCompany } from './test-app-company.ts'
 

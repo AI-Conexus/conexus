@@ -1,6 +1,5 @@
 import { z } from 'zod'
-import { ConnectorId } from './company-roles.ts'
-import { ConnectionId, Native, OfferedRead, OperationEffect } from './connectors.ts'
+import { ConnectionId, ConnectorId, Native, OfferedRead, OperationEffect } from './connectors.ts'
 import { ConversationId } from './conversations.ts'
 import { ToolCallId } from './questions.ts'
 import { OperationId } from './tools.ts'

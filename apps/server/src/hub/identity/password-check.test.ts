@@ -13,7 +13,8 @@ import {
 import { testMail } from '../../platform/test-mail.ts'
 import { createStatus } from '../status/public.ts'
 import { createIdentity } from './public.ts'
-import { codeOf, companyOn, INVITEE, TEST_KIT } from './test-hub.ts'
+import { INVITEE } from './test-hub.ts'
+import { codeOf, companyOn, INVITATION_PASSWORD, libraryCall } from './test-library.ts'
 
 const LEAKED = '123456789'
 const CLEAN = 'uma-senha-que-ninguem-vazou-7'
@@ -26,7 +27,6 @@ async function linked(t: TestContext) {
   const status = createStatus({ version: config.version, database: test.database })
   const sendMail = testMail(config)
   const identity = createIdentity({
-    kit: TEST_KIT,
     database: test.database,
     config,
     log: silent,
@@ -82,20 +82,19 @@ test('vazada ao redefinir: 400 PASSWORD_COMPROMISED, o link continua e a senha l
   )
 })
 
-test('vazada no convite: 422 PASSWORD_COMPROMISED, o convite fica na revisão e sem senha, e a limpa passa', async (t) => {
+test('vazada no convite: 400 PASSWORD_COMPROMISED, o convite fica pending e sem senha, e a limpa passa', async (t) => {
   const { hub, invite } = await companyOn(t)
   hub.test.passwords.leaked.add(LEAKED)
   const id = await invite()
   async function create(password: string) {
-    return await hub.app.inject({
-      method: 'PUT',
-      url: `/api/invitations/${id}/password`,
-      headers: WRITE_HEADERS,
-      payload: { name: 'Davi Reis', password, revision: 0 },
+    return await libraryCall(hub, undefined, {
+      method: 'POST',
+      url: INVITATION_PASSWORD,
+      body: { invitationId: id, name: 'Davi Reis', password },
     })
   }
   const refused = await create(LEAKED)
-  assert.deepEqual([refused.statusCode, codeOf(refused)], [422, 'PASSWORD_COMPROMISED'])
+  assert.deepEqual([refused.statusCode, codeOf(refused)], [400, 'PASSWORD_COMPROMISED'])
   assert.deepEqual(
     await hub.test.asOwner(`select status, revision from auth.invitation where id = $1`, [id]),
     [{ status: 'pending', revision: 0 }],
@@ -104,7 +103,7 @@ test('vazada no convite: 422 PASSWORD_COMPROMISED, o convite fica na revisão e 
     await hub.test.asOwner(`select 1 from auth.user where email = $1`, [INVITEE]),
     [],
   )
-  assert.equal((await create(CLEAN)).statusCode, 204)
+  assert.equal((await create(CLEAN)).statusCode, 200)
 })
 
 test('fora: com o serviço fora do ar a senha não é aceita, o link continua e, de volta, a senha limpa passa', async (t) => {

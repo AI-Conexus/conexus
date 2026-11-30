@@ -5,7 +5,8 @@ import { and, eq, gt } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CommandTx, Database } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
-import { relations } from './relations.ts'
+import type { memberHooks } from './member-hooks.ts'
+import { LEAVE_PATH } from './member-hooks.ts'
 import { verification } from './tables.ts'
 
 export const SIGN_IN_PATH = '/sign-in/email'
@@ -67,7 +68,7 @@ async function answerResetRequest(ctx: GenericEndpointContext, database: Databas
   const began = asking.get(personId)
   if (began !== undefined && Date.now() - began < ASKING_MS) return ctx.json(RESET_REQUESTED)
   asking.set(personId, Date.now())
-  const given = await database.libraryInstallation(relations, async (tx) => {
+  const given = await database.installation(async (tx) => {
     if (await givenWithinPace(tx, personId)) return true
     await forgetLinks(tx, personId)
     return false
@@ -85,11 +86,16 @@ async function answerResetRequest(ctx: GenericEndpointContext, database: Databas
  * with no password, gets the library's own answer and no link, and a new link ends the earlier
  * ones.
  */
-export function beforeHook(database: Database, asking: Asking) {
+export function beforeHook(deps: {
+  database: Database
+  asking: Asking
+  members: ReturnType<typeof memberHooks>
+}) {
   return createAuthMiddleware(async (ctx) => {
     if (ctx.path === '/sign-out') return deleteSessionOf(ctx)
     if (ctx.path === REQUEST_RESET_PATH && ctx.request !== undefined)
-      return answerResetRequest(ctx, database, asking)
+      return answerResetRequest(ctx, deps.database, deps.asking)
+    if (ctx.path === LEAVE_PATH) return deps.members.beforeLeave(ctx)
   })
 }
 
@@ -110,22 +116,40 @@ function noteRefusal(path: string, refused: APIError, log: FailureLog) {
   if (path === SIGN_IN_PATH && refused.statusCode === 401) log.info({}, 'SIGN_IN_FAILED')
 }
 
+const MEMBER_PATHS = new Set([
+  '/organization/remove-member',
+  '/organization/update-member-role',
+  LEAVE_PATH,
+])
+
+const ENDED: Record<string, string> = {
+  '/sign-out': 'SESSION_ENDED',
+  '/reset-password': 'PASSWORD_SET',
+  '/organization/invite-member': 'INVITATION_CREATED',
+  '/organization/cancel-invitation': 'INVITATION_CANCELED',
+  '/organization/accept-invitation': 'INVITATION_ACCEPTED',
+  '/invitation/password': 'INVITATION_PASSWORD_CREATED',
+  '/invitation/decline': 'INVITATION_DECLINED',
+}
+
 function noteEnd(path: string, log: FailureLog) {
-  if (path === '/sign-out') log.info({}, 'SESSION_ENDED')
-  if (path === '/reset-password') log.info({}, 'PASSWORD_SET')
+  const line = ENDED[path]
+  if (line !== undefined) log.info({}, line)
 }
 
 // The session's token is the bearer `MastraAuthBetterAuth` accepts, so no HTTP body carries it: a hook
 // that runs only for a request (`auth.api` called by the Hub has none) takes it out of the two answers
 // that hold it. `auth.api.getSession` and `signInEmail` keep it for the server. The same hook writes
-// the line that says a session began or ended, or a sign-in was refused, or a password was set.
-export function afterHook(log: () => FailureLog) {
+// the line that says a session began or ended, or a sign-in was refused, or a password was set, or an
+// invitation was made, canceled, accepted, declined or given its password.
+export function afterHook(log: () => FailureLog, members: ReturnType<typeof memberHooks>) {
   return createAuthMiddleware(async (ctx) => {
     if (ctx.request === undefined) return
     const returned = ctx.context.returned
     if (returned instanceof APIError) return noteRefusal(ctx.path, returned, log())
     if (ctx.path === SIGN_IN_PATH) return afterSignIn(ctx, returned, log())
     if (ctx.path === '/get-session') return afterSessionRead(ctx, returned)
+    if (MEMBER_PATHS.has(ctx.path)) return members.after(ctx, log())
     noteEnd(ctx.path, log())
   })
 }

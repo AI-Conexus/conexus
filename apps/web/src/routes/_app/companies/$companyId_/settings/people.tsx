@@ -1,11 +1,11 @@
-import { listCompanyAppAccess, listInvitations, listMembers } from '@conexus/hub-api'
+import { listCompanyAppAccess, listMembers } from '@conexus/hub-api'
 import { createFileRoute } from '@tanstack/react-router'
 import { UsersIcon } from 'lucide-react'
 import { z } from 'zod'
 import {
   companyAppAccessQuery,
   companyQuery,
-  invitationsQuery,
+  libraryInvitationsQuery,
   membersQuery,
   People,
 } from '../../../../../hub/identity/public.ts'
@@ -13,7 +13,6 @@ import { readOrNotFound } from '../../../../../platform/hub.ts'
 
 const Search = z.object({
   members: listMembers.input.query.shape.page.catch(undefined),
-  invitations: listInvitations.input.query.shape.page.catch(undefined),
   apps: listCompanyAppAccess.input.query.shape.page.catch(undefined),
 })
 
@@ -38,7 +37,7 @@ export const Route = createFileRoute('/_app/companies/$companyId_/settings/peopl
         queryClient.query(membersQuery(params.companyId, deps.members)),
         queryClient.query(companyAppAccessQuery(params.companyId, deps.apps)),
         ...(company.mayInviteAs.length > 0
-          ? [queryClient.query(invitationsQuery(params.companyId, deps.invitations))]
+          ? [queryClient.query(libraryInvitationsQuery(params.companyId))]
           : []),
       ]),
     )

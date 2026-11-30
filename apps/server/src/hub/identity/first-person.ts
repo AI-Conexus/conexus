@@ -1,3 +1,4 @@
+import { runWithTransaction } from '@better-auth/core/context'
 import type { Email } from '@conexus/hub-api'
 import { Person } from '@conexus/hub-api'
 import type { PublicOrigin } from '../../platform/config.ts'
@@ -6,34 +7,47 @@ import { transactionLock } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { INSTALLATION_ADMINISTRATOR } from './admission.ts'
 import type { Auth } from './auth.ts'
-import { hasPassword, libraryInstallationOn, linkTokenOf, storedAddress } from './auth.ts'
+import { adapterOver, hasPassword, linkTokenOf, storedAddress } from './auth.ts'
 import { forgetLinks } from './auth-hooks.ts'
 import { SET_PASSWORD_PAGE } from './messages.ts'
 
 export type FirstPerson = (input: { name: string; email: Email }) => Promise<{ link: string }>
+
+/** The person already there who has not set a password yet, or nothing; anyone else refuses. */
+async function waitingPerson(auth: Auth, email: Email) {
+  const { internalAdapter } = await auth.$context
+  const people = Person.array().parse(await internalAdapter.listUsers(2))
+  const [only] = people
+  const same = only?.email === storedAddress(email) ? only : undefined
+  const withPassword = same ? await hasPassword(auth, same.id) : false
+  if (people.length > 1 || (only !== undefined && (same === undefined || withPassword))) {
+    throw new Failure('FIRST_PERSON_EXISTS')
+  }
+  return same
+}
 
 export function createFirstPerson(deps: {
   auth: Auth
   database: Database
   publicOrigin: PublicOrigin
 }): FirstPerson {
-  const libraryInstallation = libraryInstallationOn(deps.auth, deps.database)
+  // No person exists yet to scope the command: the installation's, which the library joins.
   return ({ name, email }) =>
-    libraryInstallation(async (tx) => {
-      // Two runs at once would each see an empty installation; the second waits here.
-      await transactionLock(tx, 'conexus.first-person')
-      const { internalAdapter } = await deps.auth.$context
-      const people = Person.array().parse(await internalAdapter.listUsers(2))
-      const [only] = people
-      const same = only?.email === storedAddress(email) ? only : undefined
-      const withPassword = same ? await hasPassword(deps.auth, same.id) : false
-      if (people.length > 1 || (only !== undefined && (same === undefined || withPassword))) {
-        throw new Failure('FIRST_PERSON_EXISTS')
-      }
-      if (same === undefined) {
-        await deps.auth.api.createUser({ body: { name, email, role: INSTALLATION_ADMINISTRATOR } })
-      } else await forgetLinks(tx, same.id)
-      const token = await linkTokenOf(() => deps.auth.api.requestPasswordReset({ body: { email } }))
-      return { link: `${deps.publicOrigin}${SET_PASSWORD_PAGE}#token=${token}` }
-    })
+    deps.database.installation(
+      async (tx) =>
+        await runWithTransaction(adapterOver(deps.auth, tx), async () => {
+          // Two runs at once would each see an empty installation; the second waits here.
+          await transactionLock(tx, 'conexus.first-person')
+          const same = await waitingPerson(deps.auth, email)
+          if (same === undefined) {
+            await deps.auth.api.createUser({
+              body: { name, email, role: INSTALLATION_ADMINISTRATOR },
+            })
+          } else await forgetLinks(tx, same.id)
+          const token = await linkTokenOf(() =>
+            deps.auth.api.requestPasswordReset({ body: { email } }),
+          )
+          return { link: `${deps.publicOrigin}${SET_PASSWORD_PAGE}#token=${token}` }
+        }),
+    )
 }

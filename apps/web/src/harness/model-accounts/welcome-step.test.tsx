@@ -1,11 +1,10 @@
-import { FAILURES, listInvitations } from '@conexus/hub-api'
+import { FAILURES } from '@conexus/hub-api'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import { Conexus, createConexus } from '../../main.tsx'
 import { COMPANY } from '../../platform/fixtures.ts'
-import { hubServer, refusal } from '../../platform/test-hub.tsx'
+import { hubServer, libraryInvitations, refusal } from '../../platform/test-hub.tsx'
 import type { Answers, View } from './test-hub.tsx'
 import { choose, modelHub } from './test-hub.tsx'
 
@@ -16,11 +15,7 @@ function open(kinds: View['kinds'], answers: Answers = {}) {
   const hub = modelHub({ company: [], mine: [], order: [], kinds, mayManage: true }, answers)
   server.use(
     ...hub.handlers,
-    http.get(`*/api/companies/${COMPANY.id}/invitations`, () =>
-      HttpResponse.json(
-        listInvitations.success.body.parse({ invitations: [], next: { kind: 'END' } }),
-      ),
-    ),
+    libraryInvitations(() => []),
   )
   const conexus = createConexus(
     createMemoryHistory({ initialEntries: [`/companies/${COMPANY.id}/welcome/model-account`] }),

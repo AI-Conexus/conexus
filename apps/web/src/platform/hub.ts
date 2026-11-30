@@ -102,7 +102,7 @@ export function failureOfAuth(
   return new HubFailure('INTERNAL_UNEXPECTED', {
     outcomeUnknown: false,
     authCode: error.code,
-    text: `${text.phrase} ${text.action}`,
+    text: [text.phrase, text.action].filter(Boolean).join(' '),
   })
 }
 

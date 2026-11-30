@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import {
   everyMemberQuery,
-  invitationsQuery,
+  libraryInvitationsQuery,
   WelcomeTeam,
 } from '../../../../../hub/identity/public.ts'
 import { readOrNotFound } from '../../../../../platform/hub.ts'
@@ -13,7 +13,7 @@ export const Route = createFileRoute('/_app/companies/$companyId_/welcome/team')
     await readOrNotFound(
       Promise.all([
         queryClient.query(everyMemberQuery(params.companyId)),
-        queryClient.query(invitationsQuery(params.companyId, undefined)),
+        queryClient.query(libraryInvitationsQuery(params.companyId)),
       ]),
     )
   },

@@ -1,5 +1,5 @@
 import type { CompanyId, Member } from '@conexus/hub-api'
-import { FIXED_ROLES, fixedNameOf, Role } from '@conexus/hub-api'
+import { FIXED_ROLES, ROLE_LABELS, Role } from '@conexus/hub-api'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
@@ -10,8 +10,14 @@ import { AlertDialog, AlertDialogContent, AlertDialogTrigger } from '../../ui/al
 import { Button } from '../../ui/button.tsx'
 import { Field, FieldLabel } from '../../ui/field.tsx'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../ui/select.tsx'
-import { changePersonRole, forgetCompany, removePerson } from './queries.ts'
-import { useRoleLabel } from './role-labels.tsx'
+import {
+  changeByOperator,
+  changePersonRole,
+  forgetCompany,
+  leaveCompany,
+  removeByOperator,
+  removePerson,
+} from './queries.ts'
 
 const UNCONFIRMED = unconfirmedText('a mudança', 'Veja a lista.')
 
@@ -87,18 +93,24 @@ export function ActionDialog(props: {
   )
 }
 
-type Subject = { companyId: CompanyId; companyName: string; member: Member }
+type Door = 'LIBRARY' | 'OPERATOR'
+type Subject = { companyId: CompanyId; companyName: string; member: Member; door: Door }
 
-function RemoveMember({ companyId, companyName, member }: Subject) {
+function RemoveMember({ companyId, companyName, member, door }: Subject) {
   const [open, setOpen] = useState(false)
-  const send = useMutation(removePerson)
+  const library = useMutation(removePerson)
+  const operator = useMutation(removeByOperator)
+  const send = door === 'OPERATOR' ? operator : library
 
   function remove() {
-    const vars = { params: { companyId, personId: member.personId } }
-    send.mutate(vars, {
+    const vars = { companyId, personId: member.personId }
+    const options = {
       onSuccess: () => setOpen(false),
-      onError: (error) => isGone(error) && setOpen(false),
-    })
+      onError: (error: unknown) => isGone(error) && setOpen(false),
+    }
+    if (door === 'OPERATOR') {
+      operator.mutate({ params: { companyId, personId: member.personId } }, options)
+    } else library.mutate(vars, options)
   }
 
   return (
@@ -121,7 +133,7 @@ function RemoveMember({ companyId, companyName, member }: Subject) {
 
 function LeaveCompany({ companyId, companyName, member }: Subject) {
   const [open, setOpen] = useState(false)
-  const send = useMutation(removePerson)
+  const send = useMutation(leaveCompany)
   const router = useRouter()
   const queryClient = useQueryClient()
 
@@ -132,8 +144,7 @@ function LeaveCompany({ companyId, companyName, member }: Subject) {
   }
 
   function leave() {
-    const vars = { params: { companyId, personId: member.personId } }
-    send.mutate(vars, { onSuccess: left, onError: (error) => isGone(error) && left() })
+    send.mutate({ companyId }, { onSuccess: left, onError: (error) => isGone(error) && left() })
   }
 
   return (
@@ -150,31 +161,27 @@ function LeaveCompany({ companyId, companyName, member }: Subject) {
   )
 }
 
-/** The four fixed roles from the most to the least privileged, then the company's own. */
-function rank(role: Role): number {
-  const fixed = fixedNameOf(role)
-  return fixed === undefined ? FIXED_ROLES.length : FIXED_ROLES.indexOf(fixed)
-}
-
-function ChangeRole({ companyId, member }: Pick<Subject, 'companyId' | 'member'>) {
+function ChangeRole({ companyId, member, door }: Pick<Subject, 'companyId' | 'member' | 'door'>) {
   const [open, setOpen] = useState(false)
   const [picked, setPicked] = useState<Role>(member.role)
-  const send = useMutation(changePersonRole)
+  const library = useMutation(changePersonRole)
+  const operator = useMutation(changeByOperator)
+  const send = door === 'OPERATOR' ? operator : library
   const id = useId()
-  const roleLabel = useRoleLabel()
   // The current role is on offer so it shows marked; the Hub's list says which others.
-  const roles = [member.role, ...member.mayChangeTo].toSorted((a, b) => rank(a) - rank(b))
+  // From the most to the least privileged, the order of `FIXED_ROLES`.
+  const roles = FIXED_ROLES.filter((one) => one === member.role || member.mayChangeTo.includes(one))
   const role = roles.includes(picked) ? picked : member.role
 
   function change() {
-    const vars = {
-      params: { companyId, personId: member.personId },
-      body: { role, from: member.role },
-    }
-    send.mutate(vars, {
+    const options = {
       onSuccess: () => setOpen(false),
-      onError: (error) => isGone(error) && setOpen(false),
-    })
+      onError: (error: unknown) => isGone(error) && setOpen(false),
+    }
+    if (door === 'OPERATOR') {
+      const body = { role, from: member.role }
+      operator.mutate({ params: { companyId, personId: member.personId }, body }, options)
+    } else library.mutate({ companyId, personId: member.personId, role }, options)
   }
 
   return (
@@ -183,7 +190,7 @@ function ChangeRole({ companyId, member }: Pick<Subject, 'companyId' | 'member'>
       onOpenChange={setOpen}
       trigger={{ label: 'Mudar papel', name: `Mudar papel: ${member.name}`, danger: false }}
       title={`Mudar o papel de ${member.name}`}
-      description={`Papel atual: ${roleLabel(member.role)}.`}
+      description={`Papel atual: ${ROLE_LABELS[member.role]}.`}
       confirm={{ label: 'Mudar papel', pending: 'Salvando…', disabled: role === member.role }}
       write={send}
       onConfirm={change}
@@ -194,7 +201,7 @@ function ChangeRole({ companyId, member }: Pick<Subject, 'companyId' | 'member'>
           id={id}
           value={role}
           onValueChange={(next) => setPicked(Role.parse(next))}
-          items={roles.map((one) => ({ value: one, label: roleLabel(one) }))}
+          items={roles.map((one) => ({ value: one, label: ROLE_LABELS[one] }))}
         >
           <SelectTrigger>
             <SelectValue />
@@ -202,7 +209,7 @@ function ChangeRole({ companyId, member }: Pick<Subject, 'companyId' | 'member'>
           <SelectContent>
             {roles.map((one) => (
               <SelectItem key={one} value={one}>
-                {roleLabel(one)}
+                {ROLE_LABELS[one]}
               </SelectItem>
             ))}
           </SelectContent>

@@ -4,15 +4,8 @@ import type { DataReadEntry } from '@conexus/hub-api'
 import { CompanyId, PersonId } from '@conexus/hub-api'
 import { silent } from '../../platform/test-database.ts'
 import type { Hub, Person } from '../identity/test-hub.ts'
-import {
-  BRUNO,
-  CARLA,
-  call,
-  hubOn,
-  memberOn,
-  personOn,
-  plantCompany,
-} from '../identity/test-hub.ts'
+import { BRUNO, CARLA, call, hubOn, personOn } from '../identity/test-hub.ts'
+import { memberOn, plantCompany } from '../identity/test-library.ts'
 import { recordRead } from './public.ts'
 
 const ANA = { name: 'Ana Lima', email: 'ana@example.test' }

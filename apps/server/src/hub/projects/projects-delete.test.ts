@@ -8,18 +8,8 @@ import { spawnHub } from '../../platform/test-hub-process.ts'
 import { neonServer } from '../../platform/test-neon.ts'
 import { checkDatabaseOf, opened } from '../apps/test-conference.ts'
 import { companyForVersions, send, versionNumbered } from '../apps/test-versions.ts'
-import {
-  ANA_OWNER,
-  BRUNO,
-  CARLA,
-  call,
-  codeOf,
-  companyOn,
-  memberOn,
-  PASSWORD,
-  personOn,
-  post,
-} from '../identity/test-hub.ts'
+import { ANA_OWNER, BRUNO, CARLA, call, PASSWORD, personOn, post } from '../identity/test-hub.ts'
+import { codeOf, companyOn, memberOn } from '../identity/test-library.ts'
 
 async function withProject(t: Parameters<typeof companyOn>[0]) {
   const { hub, ana, companyId } = await companyOn(t)

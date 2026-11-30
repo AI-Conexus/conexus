@@ -39,7 +39,7 @@ export function list(deps: Deps, viewer: Viewer): Promise<ConnectionList> {
     return {
       connectors: CONNECTORS.map(connectorEntryOf),
       connections: rows.map(viewOf),
-      mayManage: deps.identity.allows(member.role, 'manageConnections'),
+      mayManage: member.may('manageConnections'),
     }
   })
 }

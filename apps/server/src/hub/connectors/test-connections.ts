@@ -28,12 +28,11 @@ import {
   BRUNO,
   CARLA,
   hubWithLog,
-  memberOn,
   PASSWORD,
   personOn,
-  plantCompany,
   post,
 } from '../identity/test-hub.ts'
+import { memberOn, plantCompany } from '../identity/test-library.ts'
 
 /**
  * Empresa Teste on a Hub whose Sankhya is the kit's double on this machine: Ana its owner, Bruno an

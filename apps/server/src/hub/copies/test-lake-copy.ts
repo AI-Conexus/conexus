@@ -18,15 +18,8 @@ import type { Connector } from '../connectors/public.ts'
 import { linkSankhya } from '../connectors/test-connections.ts'
 import { sankhyaFake } from '../connectors/test-copy-source.ts'
 import type { Person } from '../identity/test-hub.ts'
-import {
-  ANA_OWNER,
-  call,
-  hubWithLog,
-  memberOn,
-  personOn,
-  plantCompany,
-  post,
-} from '../identity/test-hub.ts'
+import { ANA_OWNER, call, hubWithLog, personOn, post } from '../identity/test-hub.ts'
+import { memberOn, plantCompany } from '../identity/test-library.ts'
 import { companyScope } from './lake-close.ts'
 import type { StartClock } from './public.ts'
 import { CopyTaskSpec } from './public.ts'

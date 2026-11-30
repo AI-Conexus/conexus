@@ -7,6 +7,7 @@
     "apps/server/src/hub/apps/read-notice.test.ts",
     "apps/server/src/hub/connectors/connections-oauth-logs.test.ts",
     "apps/server/src/hub/connectors/hubspot-door.test.ts",
+    "apps/server/src/hub/connectors/app-preview-role.test.ts",
     "apps/server/src/hub/data/catalog-role.test.ts",
     "apps/server/src/hub/data/conformance-project.test.ts",
     "apps/server/src/hub/data/conformance.test.ts",
@@ -217,11 +218,11 @@
     },
     {
       "file": "apps/server/src/hub/connectors/assistant-port.test.ts",
-      "name": "a lista: no Início cada ACTIVE da empresa, num Projeto só as liberadas, com a escolha; NEW, NEEDS_REAUTH e outra empresa ficam de fora; o membro recebe a mesma lista da dona"
+      "name": "a lista: no Início cada ACTIVE da empresa, num Projeto só as liberadas, com a escolha; NEW, NEEDS_REAUTH e outra empresa ficam de fora; o membro recebe a mesma lista, sem leitura alguma"
     },
     {
       "file": "apps/server/src/hub/connectors/assistant-port.test.ts",
-      "name": "o Início: a dona, a administradora e o membro leem uma ligação ACTIVE escolhida, sem liberação de Projeto; NEEDS_REAUTH, outra empresa e uma apagada dão a mesma resposta"
+      "name": "o Início: a dona e a administradora leem uma ligação ACTIVE escolhida, sem liberação de Projeto, e o membro dá NOT_IN_ROLE; NEEDS_REAUTH, outra empresa e uma apagada dão a mesma resposta"
     },
     {
       "file": "apps/server/src/hub/connectors/assistant-port.test.ts",
@@ -320,40 +321,8 @@
       "name": "limite: a 11ª tentativa"
     },
     {
-      "file": "apps/server/src/hub/identity/invitation-acceptance.test.ts",
-      "name": "acceptance replay requires the current membership"
-    },
-    {
-      "file": "apps/server/src/hub/identity/invitation-acceptance.test.ts",
-      "name": "aceitar: 200 e um membro"
-    },
-    {
-      "file": "apps/server/src/hub/identity/invitation-acceptance.test.ts",
-      "name": "aceitar: com um re-convite ao mesmo tempo"
-    },
-    {
-      "file": "apps/server/src/hub/identity/invitation-journey.test.ts",
-      "name": "native invitation attempt counters"
-    },
-    {
-      "file": "apps/server/src/hub/identity/invitation-lifecycle.test.ts",
-      "name": "a late send cannot mark"
-    },
-    {
-      "file": "apps/server/src/hub/identity/invitation-lifecycle.test.ts",
-      "name": "accepted or declined never become canceled"
-    },
-    {
-      "file": "apps/server/src/hub/identity/invitation-lifecycle.test.ts",
-      "name": "binds the complete replay payload"
-    },
-    {
       "file": "apps/server/src/hub/identity/invitation-link.test.ts",
-      "name": "empty name"
-    },
-    {
-      "file": "apps/server/src/hub/identity/invitation-replay.test.ts",
-      "name": "o Hub parou entre o convite e o e-mail"
+      "name": "o link com a sessão do convidado"
     },
     {
       "file": "apps/server/src/hub/identity/invitations.test.ts",
@@ -416,16 +385,8 @@
       "name": "cargo e área: quem é de outra empresa, quem não é membro e quem não entrou recebem a recusa da tabela"
     },
     {
-      "file": "apps/server/src/hub/identity/memberships-invitations.test.ts",
-      "name": "convites do tirado"
-    },
-    {
-      "file": "apps/server/src/hub/identity/memberships-race.test.ts",
-      "name": "último dono sob corrida"
-    },
-    {
       "file": "apps/server/src/hub/identity/memberships.test.ts",
-      "name": "papel: a resposta"
+      "name": "papel: cada célula"
     },
     {
       "file": "apps/server/src/hub/identity/memberships.test.ts",
@@ -485,11 +446,11 @@
     },
     {
       "file": "apps/server/src/hub/identity/password-write.test.ts",
-      "name": "senha que não grava"
+      "name": "as escritas do convite recusam"
     },
     {
-      "file": "apps/server/src/hub/identity/roles-members.test.ts",
-      "name": "o papel de outra empresa não vale aqui: trocar, convidar, mudar e apagar dão ROLE_NOT_FOUND, e o papel de lá fica"
+      "file": "apps/server/src/hub/identity/password-write.test.ts",
+      "name": "senha que não grava"
     },
     {
       "file": "apps/server/src/hub/identity/session.test.ts",

@@ -6,7 +6,7 @@ import { unreachableDatabase } from '../../platform/test-database.ts'
 import type { Place } from '../access/public.ts'
 import { createAccess } from '../access/public.ts'
 import { readerAt } from '../access/test-principal.ts'
-import { memberOn } from '../identity/test-hub.ts'
+import { memberOn } from '../identity/test-library.ts'
 import { memberDoorsOver } from '../identity/test-races.ts'
 import { createCompanyData } from './public.ts'
 import type { CompanyOn } from './test-company.ts'
@@ -36,18 +36,20 @@ function logOf(on: CompanyOn) {
   return { info: line, error: line }
 }
 
-test('descrever na empresa: cada papel vê os sistemas e nenhuma tabela', async (t) => {
+test('descrever na empresa: a dona e a administradora veem os sistemas, os outros nenhum, e ninguém vê tabela', async (t) => {
   const on = await companyOn(t)
   const developer = await memberOn(on.hub, on.companyId, DAVI, 'developer')
   const admin = await memberOn(on.hub, on.companyId, BIA, 'admin')
   const described = await inCompany(on).describe()
   assert.deepEqual(Object.keys(described).sort(), ['kind', 'systems'])
-  for (const person of [
-    on.anaId,
-    ...[developer, admin, on.carla].map(({ id }) => PersonId.parse(id)),
-  ]) {
+  for (const [person, systems] of [
+    [on.anaId, 1],
+    [PersonId.parse(admin.id), 1],
+    [PersonId.parse(developer.id), 0],
+    [PersonId.parse(on.carla.id), 0],
+  ] as const) {
     const seen = await catalogOf(inCompany(on, person))
-    assert.equal(seen.systems.length, 1, person)
+    assert.equal(seen.systems.length, systems, person)
   }
 })
 

@@ -1,3 +1,4 @@
+import type { Role } from '@conexus/hub-api'
 import {
   getAccountKinds,
   getClient,
@@ -18,11 +19,11 @@ import {
 } from '@conexus/hub-api'
 import type { Replies } from './layout-harness.ts'
 import { ok, sessionReply } from './layout-harness.ts'
-import { ANA, COMPANY } from './src/platform/fixtures.ts'
+import { ANA, COMPANY, FUTURE, PAST } from './src/platform/fixtures.ts'
 import { mayOf } from './src/platform/test-may.ts'
 import { modelAccountsPage } from './sweep-model-accounts.ts'
 import { projectPreloadsPage } from './sweep-project-preloads.ts'
-import { settingsLists } from './sweep-role-list.ts'
+import { settingsLists } from './sweep-settings-lists.ts'
 
 export const INVITATION = 'i'.repeat(32)
 export const LONG_EMAIL =
@@ -37,6 +38,20 @@ const LIVE_INVITATION = {
   revision: 0,
   state: 'PENDING',
 } as const
+export const INVITE_MEMBER = 'POST /api/auth/organization/invite-member'
+const LIST_INVITATIONS = 'GET /api/auth/organization/list-invitations'
+
+/** The library's own list of open invitations: a row is past its date or not. */
+function invitationRows(rows: { id: string; email: string; role: string; expired?: boolean }[]) {
+  return {
+    status: 200,
+    json: rows.map(({ expired, ...row }) => ({
+      ...row,
+      status: 'pending',
+      expiresAt: expired === true ? PAST : FUTURE,
+    })),
+  }
+}
 export const SIGNED_OUT: Replies = {
   'GET /api/auth/get-session': sessionReply(undefined),
 }
@@ -58,9 +73,9 @@ export const SIGNED_IN: Replies = {
 }
 
 /** The roles that manage the company's model accounts and connections: the owner and the administrators. */
-const MANAGES: ReadonlySet<string> = new Set(['owner', 'admin'])
+const MANAGES: ReadonlySet<Role> = new Set(['owner', 'admin'])
 
-export function companies(list: { name: string; role: string }[], mayOperate: boolean) {
+export function companies(list: { name: string; role: Role }[], mayOperate: boolean) {
   const body = {
     companies: list.map(({ name, role }, index) => ({
       company: { id: String(index).repeat(32), name },
@@ -84,7 +99,7 @@ export function companies(list: { name: string; role: string }[], mayOperate: bo
   }
 }
 
-function companyPage(role: string, mayInviteAs: string[], id = COMPANY.id, name = LONG_NAME) {
+function companyPage(role: Role, mayInviteAs: Role[], id = COMPANY.id, name = LONG_NAME) {
   const company = { id, name, nickname: 'empresa-teste', appsDomain: 'apps.example.test' }
   const people = [
     {
@@ -125,6 +140,8 @@ function companyPage(role: string, mayInviteAs: string[], id = COMPANY.id, name 
       members: people.map((one) => ({ ...one, mayChangeTo: [...one.mayChangeTo] })),
       next: { kind: 'END' },
     }),
+    [LIST_INVITATIONS]: invitationRows([LIVE_INVITATION]),
+    // The Central, which is no member, reads a company's invitations through the Hub's own route.
     [`GET /api/companies/${id}/invitations`]: ok(listInvitations, {
       invitations: [LIVE_INVITATION],
       next: { kind: 'END' },
@@ -251,20 +268,10 @@ export const OWNER = companyPage('owner', ['owner', 'admin', 'developer', 'membe
 export const MEMBER = companyPage('member', [])
 export const WITH_EXPIRED: Replies = {
   ...OWNER,
-  [`GET /api/companies/${COMPANY.id}/invitations`]: ok(listInvitations, {
-    invitations: [
-      LIVE_INVITATION,
-      {
-        id: 'e'.repeat(32),
-        email: `vencido.${LONG_EMAIL}`,
-        role: 'member',
-        expiresAt: '2026-10-14T12:00:00.000Z',
-        revision: 0,
-        state: 'EXPIRED',
-      },
-    ],
-    next: { kind: 'END' },
-  }),
+  [LIST_INVITATIONS]: invitationRows([
+    LIVE_INVITATION,
+    { id: 'e'.repeat(32), email: `vencido.${LONG_EMAIL}`, role: 'member', expired: true },
+  ]),
 }
 export const NO_COMPANIES = companies([], false)
 

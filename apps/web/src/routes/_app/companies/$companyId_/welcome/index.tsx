@@ -2,7 +2,7 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 import { accountsQuery } from '../../../../../harness/model-accounts/public.ts'
 import {
   everyMemberQuery,
-  invitationsQuery,
+  libraryInvitationsQuery,
   preparationOf,
 } from '../../../../../hub/identity/public.ts'
 import { readOrNotFound } from '../../../../../platform/hub.ts'
@@ -16,13 +16,13 @@ export const Route = createFileRoute('/_app/companies/$companyId_/welcome/')({
       Promise.all([
         queryClient.query(accountsQuery(params.companyId)),
         queryClient.query(everyMemberQuery(params.companyId)),
-        queryClient.query(invitationsQuery(params.companyId, undefined)),
+        queryClient.query(libraryInvitationsQuery(params.companyId)),
       ]),
     )
     const done = preparationOf({
       companyAccounts: accounts.company.length,
       members,
-      invitations: invitations.invitations,
+      invitations,
     })
     if (!done.modelAccount) {
       throw redirect({ to: '/companies/$companyId/welcome/model-account', params, replace: true })

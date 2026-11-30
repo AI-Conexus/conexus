@@ -8,18 +8,15 @@ import { APP_SESSION_HEADER } from '@conexus/hub-api'
 import { z } from 'zod'
 import { createCompanyDatabase } from '../../platform/test-company-postgres.ts'
 import type { Hub, Person } from '../identity/test-hub.ts'
+import { ANA_OWNER, BRUNO, CARLA, call, hubWithMail, personOn, post } from '../identity/test-hub.ts'
 import {
-  ANA_OWNER,
-  BRUNO,
-  CARLA,
-  call,
+  acceptInvitation,
   codeOf,
-  hubWithMail,
+  inviteMember,
   memberOn,
-  personOn,
   plantCompany,
-  post,
-} from '../identity/test-hub.ts'
+  removeMemberOf,
+} from '../identity/test-library.ts'
 import {
   browser,
   ESTOQUE,
@@ -180,21 +177,20 @@ test('quem sai da empresa leva a linha que estava inerte', async (t) => {
   const session = await sessionOf(hub, carla, PEDIDOS)
 
   // A member: the row stays, inert, and the session calls as a member.
-  const invited = await post(hub, ana, `/api/companies/${companyId}/invitations`, {
+  const invited = await inviteMember(hub, ana, {
     email: CARLA.email,
     role: 'member',
+    organizationId: companyId,
   })
-  assert.equal(invited.statusCode, 201, invited.body)
-  const invitationId = String(Object(invited.json()).invitation.id)
-  const joined = await call(hub, carla, 'PUT', `/api/invitations/${invitationId}/acceptance`, {
-    revision: 0,
-  })
+  assert.equal(invited.statusCode, 200, invited.body)
+  const invitationId = String(Object(invited.json()).id)
+  const joined = await acceptInvitation(hub, carla, invitationId)
   assert.equal(joined.statusCode, 200, joined.body)
   assert.deepEqual(await accessOf(hub, PEDIDOS, session), { kind: 'BUILDER' })
 
   // Taken out of the company, she takes the row with her: no session, and no new pass.
-  const removed = await call(hub, ana, 'DELETE', `/api/companies/${companyId}/members/${carla.id}`)
-  assert.equal(removed.statusCode, 204, removed.body)
+  const removed = await removeMemberOf(hub, ana, companyId, carla.id)
+  assert.equal(removed.statusCode, 200, removed.body)
   assert.deepEqual(refused(await check(hub, PEDIDOS, session)), [401, 'APP_SESSION_INVALID'])
   const again = await handoff(hub, carla, { host: PEDIDOS, binding: browser().hash })
   assert.equal(again.statusCode, 404)

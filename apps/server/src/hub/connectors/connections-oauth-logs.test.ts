@@ -5,7 +5,8 @@ import { REDIRECT_PATH } from '@conexus/hub-api'
 import { z } from 'zod'
 import { serveEnvironment, TEST_ORIGIN } from '../../platform/test-database.ts'
 import { spawnHub } from '../../platform/test-hub-process.ts'
-import { ANA_OWNER, hubWithMail, personOn, plantCompany } from '../identity/test-hub.ts'
+import { ANA_OWNER, hubWithMail, personOn } from '../identity/test-hub.ts'
+import { plantCompany } from '../identity/test-library.ts'
 import { appsFileOf, consentAt, spawnedSession, standIn } from './test-connections.ts'
 
 const Issued = z.looseObject({ access_token: z.string(), refresh_token: z.string() })

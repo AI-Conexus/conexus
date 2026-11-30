@@ -4,15 +4,8 @@ import { test } from 'node:test'
 import { sankhyaFake } from '@conexus/connectors/testing'
 import { serveEnvironment, TEST_ORIGIN } from '../../platform/test-database.ts'
 import { spawnHub } from '../../platform/test-hub-process.ts'
-import {
-  ANA_OWNER,
-  call,
-  codeOf,
-  hubWithMail,
-  PASSWORD,
-  personOn,
-  plantCompany,
-} from '../identity/test-hub.ts'
+import { ANA_OWNER, call, hubWithMail, PASSWORD, personOn } from '../identity/test-hub.ts'
+import { codeOf, plantCompany } from '../identity/test-library.ts'
 import { sankhyaDoor } from './test-app-calls.ts'
 import { connectionsOn, linkSankhya, testOf } from './test-connections.ts'
 

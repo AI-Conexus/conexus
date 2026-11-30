@@ -4,7 +4,8 @@ import { test } from 'node:test'
 import { APP_SESSION_HEADER } from '@conexus/hub-api'
 import { browser, handoff, PEDIDOS } from '../apps/test-handoff.ts'
 import type { Hub, Person } from '../identity/test-hub.ts'
-import { BRUNO, CARLA, call, codeOf, memberOn, personOn } from '../identity/test-hub.ts'
+import { BRUNO, CARLA, call, personOn } from '../identity/test-hub.ts'
+import { codeOf, memberOn } from '../identity/test-library.ts'
 import { appCompany, ROLES } from './test-app-company.ts'
 
 const EDU = { name: 'Edu Melo', email: 'edu@example.test' }

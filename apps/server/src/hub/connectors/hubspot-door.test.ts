@@ -16,7 +16,8 @@ import {
 } from '@conexus/hub-api'
 import { TEST_ORIGIN } from '../../platform/test-database.ts'
 import { chooserAt } from '../access/test-principal.ts'
-import { call, codeOf, post } from '../identity/test-hub.ts'
+import { call, post } from '../identity/test-hub.ts'
+import { codeOf } from '../identity/test-library.ts'
 import type { WriteRequest } from './public.ts'
 import { TurnKey } from './public.ts'
 import { appsOf, completeOf, consentAt, hubspotOn, startOf, testOf } from './test-connections.ts'
@@ -45,8 +46,8 @@ async function linkHubspot(on: On, body: object = HUBSPOT) {
   return completeOf(on.hub, on.ana, on.companyId, back.signInId, { code: back.code })
 }
 
-/** Empresa Teste with the Portal linked, tested and released to a Projeto; the member's role holds `reads`. */
-async function portalOn(t: TestContext, reads: readonly string[] = ['contatos']) {
+/** Empresa Teste with the Portal linked, tested and released to a Projeto; Carla, an administrator, uses it. */
+async function portalOn(t: TestContext) {
   const on = await hubspotOn(t)
   const linked = await linkHubspot(on)
   assert.equal(linked.statusCode, 200, linked.body)
@@ -60,11 +61,10 @@ async function portalOn(t: TestContext, reads: readonly string[] = ['contatos'])
   const projectId = ProjectId.parse(Object(made.json()).project.id)
   const grant = `${company}/projects/${projectId}/connections/${connectionId}`
   assert.equal((await call(on.hub, on.ana, 'PUT', grant)).statusCode, 200)
-  const role = await call(on.hub, on.ana, 'PUT', `${company}/roles/member`, {
-    connectors: { hubspot: reads },
-    unattended: false,
-  })
-  assert.equal(role.statusCode, 200, role.body)
+  await on.hub.test.asOwner(
+    "update auth.member set role = 'admin' where company_id = $1 and user_id = $2",
+    [on.companyId, on.carla.id],
+  )
   const companyId = CompanyId.parse(on.companyId)
   const runId = RunId.parse(randomUUID())
   function builderRead(person: { id: string }, operation: string, input: unknown, run = runId) {

@@ -6,36 +6,35 @@ import { CompanyId, ConnectionId, PersonId, ProjectId, RunId } from '@conexus/hu
 import { chooserAt } from '../access/test-principal.ts'
 import type { Person } from '../identity/test-hub.ts'
 import { call, post } from '../identity/test-hub.ts'
+import { changeRoleOf } from '../identity/test-library.ts'
 import { TurnKey } from './public.ts'
 import { appCalls } from './test-app-calls.ts'
 import { linkMercadoLivre, mercadoLivreOn, testOf } from './test-connections.ts'
 
 type Reader = { kind: 'assistant' | 'builder'; person: Person }
 
-/** Empresa Teste with Loja 1 linked, tested and released to the Projeto; the member's role holds `reads`. */
-async function shopOn(t: TestContext, reads: Record<string, string[]>) {
+/** Empresa Teste with Loja 1 linked, tested and released to the Projeto; Carla, an administrator, reads it. */
+async function shopOn(t: TestContext) {
   const on = await mercadoLivreOn(t)
   const linked = await linkMercadoLivre(on.hub, on.ana, on.companyId)
   const connectionId = ConnectionId.parse(Object(linked.json()).connection.id)
   await testOf(on.hub, on.ana, on.base, connectionId)
-  return withRole(on, connectionId, reads)
+  return asAdministrator(on, connectionId)
 }
 
-async function withRole(
+async function asAdministrator(
   on: Awaited<ReturnType<typeof mercadoLivreOn>>,
   connectionId: ConnectionId,
-  reads: Record<string, string[]>,
 ) {
   const company = `/api/companies/${on.companyId}`
   const made = await post(on.hub, on.ana, `${company}/projects`, { name: 'Vendas' })
   const projectId = ProjectId.parse(Object(made.json()).project.id)
   const grant = `${company}/projects/${projectId}/connections/${connectionId}`
   assert.equal((await call(on.hub, on.ana, 'PUT', grant)).statusCode, 200)
-  const role = await call(on.hub, on.ana, 'PUT', `${company}/roles/member`, {
-    connectors: reads,
-    unattended: false,
-  })
-  assert.equal(role.statusCode, 200, role.body)
+  await on.hub.test.asOwner(
+    "update auth.member set role = 'admin' where company_id = $1 and user_id = $2",
+    [on.companyId, on.carla.id],
+  )
   const companyId = CompanyId.parse(on.companyId)
   async function read(reader: Reader, operation: string, input: unknown) {
     const personId = PersonId.parse(reader.person.id)
@@ -53,7 +52,7 @@ async function withRole(
   return { ...on, read }
 }
 
-/** Empresa A's Sankhya, the member's role holding the search. */
+/** Empresa A's Sankhya, with Carla an administrator. */
 async function sankhyaOn(t: TestContext) {
   const on = await appCalls(t, {
     declared: [{ connector: 'sankhya', operations: ['buscarParceiros'] }],
@@ -61,12 +60,10 @@ async function sankhyaOn(t: TestContext) {
   const connectionId = ConnectionId.parse(await on.connect('Matriz'))
   const companyId = CompanyId.parse(on.companyId)
   const projectId = ProjectId.parse(on.projectId)
-  const reads = { sankhya: ['buscarParceiros'] }
-  const role = await call(on.hub, on.ana, 'PUT', `/api/companies/${companyId}/roles/member`, {
-    connectors: reads,
-    unattended: false,
-  })
-  assert.equal(role.statusCode, 200, role.body)
+  await on.hub.test.asOwner(
+    "update auth.member set role = 'admin' where company_id = $1 and user_id = $2",
+    [on.companyId, on.carla.id],
+  )
   function ask(person: Person, operation: string, input: unknown) {
     const scope = chooserAt(
       { companyId, personId: PersonId.parse(person.id), place: { kind: 'PROJECT', projectId } },
@@ -78,12 +75,11 @@ async function sankhyaOn(t: TestContext) {
   return { ...on, ask }
 }
 
-const ML_READS = { 'mercado-livre': ['pedidos', 'notaFiscalDoPedido'] }
 const PARTNER = { codigos: [202] }
 const PARTNER_DOCUMENT = '11122233344'
 
 test('o Builder lê pedidos e recebe o comprador como o dublê manda', async (t) => {
-  const on = await shopOn(t, ML_READS)
+  const on = await shopOn(t)
   const orders = await on.read({ kind: 'builder', person: on.carla }, 'pedidos', { limit: 2 })
   assert.equal(orders.kind, 'OK')
   const shown = JSON.stringify(orders)
@@ -94,7 +90,7 @@ test('o Builder lê pedidos e recebe o comprador como o dublê manda', async (t)
 })
 
 test('o Assistente e o Builder recebem a nota com o documento de quem recebe', async (t) => {
-  const on = await shopOn(t, ML_READS)
+  const on = await shopOn(t)
   for (const kind of ['assistant', 'builder'] as const) {
     const invoice = await on.read({ kind, person: on.carla }, 'notaFiscalDoPedido', {
       orderId: '2000000000001',
@@ -104,7 +100,7 @@ test('o Assistente e o Builder recebem a nota com o documento de quem recebe', a
   }
 })
 
-test('o membro com a leitura buscarParceiros recebe o parceiro com o documento', async (t) => {
+test('o administrador e a dona recebem o parceiro com o documento', async (t) => {
   const on = await sankhyaOn(t)
   for (const person of [on.carla, on.ana]) {
     const text = JSON.stringify(await on.ask(person, 'buscarParceiros', PARTNER))
@@ -113,13 +109,10 @@ test('o membro com a leitura buscarParceiros recebe o parceiro com o documento',
   }
 })
 
-test('o membro sem a leitura recebe NOT_IN_ROLE', async (t) => {
+test('quem deixa de administrar recebe NOT_IN_ROLE, sem o dado', async (t) => {
   const on = await sankhyaOn(t)
-  const role = await call(on.hub, on.ana, 'PUT', `/api/companies/${on.companyId}/roles/member`, {
-    connectors: { sankhya: ['consultar'] },
-    unattended: false,
-  })
-  assert.equal(role.statusCode, 200, role.body)
+  const changed = await changeRoleOf(on.hub, on.ana, on.companyId, on.carla.id, 'developer')
+  assert.equal(changed.statusCode, 200, changed.body)
   const refused = await on.ask(on.carla, 'buscarParceiros', PARTNER)
   assert.equal(refused.kind, 'NOT_IN_ROLE')
   assert.ok(!JSON.stringify(refused).includes(PARTNER_DOCUMENT))

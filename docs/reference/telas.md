@@ -143,7 +143,7 @@ A Primeira entrada é do Dono, uma vez (web W33). Quem não é Dono vai ao Iníc
 - **Ações.** Enviar convite; Continuar ou Fazer depois; Voltar; Sair. O Dono.
 - **Ação principal.** Enviar convite.
 - **Estados.** Vazio; "Enviando…"; já está na empresa, e-mail devolvido, papel não permitido (`invite-form.tsx`); "Muitos convites seguidos"; 100 convites abertos ou 100 pessoas (`packages/hub-api/src/capacity.ts`); com equipe.
-- **Faixa de dados.** 1 a cerca de 10 convites no passo (hipótese); teto 100. Papéis, 4 de fábrica e os da empresa.
+- **Faixa de dados.** 1 a cerca de 10 convites no passo (hipótese); teto 100. Papéis, os 4 fixos.
 - **Hoje falta.** Título duplo; um convite por vez sem lista dos enviados; o papel sem o que permite.
 - **Referência.** Nenhuma referência tem passo de equipe na entrada. O Better Auth tem um formulário de convite de membro.
 - **Princípios.** E5 P. E6 F em parte. E7 F (dois títulos).
@@ -164,7 +164,7 @@ A Primeira entrada é do Dono, uma vez (web W33). Quem não é Dono vai ao Iníc
 
 ### Configurações
 
-A moldura: os grupos de hoje são dois, `Você` e o nome da empresa (`ui/settings-index.tsx`); o mapa 6.4 pede Você, e na empresa Geral, Pessoas e acesso, Modelos, e Avisos e uso (este nasce com o primeiro cartão). Só Papéis esconde a seção (`needs: 'manageRoles'`), e o Registro de dados, quando chegar, esconde do mesmo jeito (2026-11-21, `"D1 a D2 a"`); as outras desligam a ação e dizem quem pode. No celular o índice não aparece a 390 px. Tudo de "Você" mora na rota da empresa.
+A moldura: os grupos de hoje são dois, `Você` e o nome da empresa (`ui/settings-index.tsx`); o mapa 6.4 pede Você, e na empresa Geral, Pessoas e acesso, Modelos, e Avisos e uso (este nasce com o primeiro cartão). O Registro de dados esconde a seção de quem não gerencia (2026-11-21, `"D1 a D2 a"`); as outras desligam a ação e dizem quem pode. No celular o índice não aparece a 390 px. Tudo de "Você" mora na rota da empresa.
 
 #### TB13. Minha conta (Você)
 
@@ -231,18 +231,6 @@ A moldura: os grupos de hoje são dois, `Você` e o nome da empresa (`ui/setting
 - **Hoje falta.** Mudar papel só diz "Papel atual: X." (`member-actions.tsx`). Convidar fica embaixo da lista. "Quem usa os apps" é outro assunto e repete o "Quem usa o app" do Projeto. Sem última entrada por pessoa.
 - **Referência.** Referências mostram, no seletor, o que cada papel pode e não pode; oferecem filtro por segundo fator, permissão em camadas e transferência da posse.
 - **Princípios.** E4 em parte. E5 P. E6 P. E7 F (dois lugares para acesso a app).
-
-#### TB18. Papéis (Empresa: Pessoas e acesso)
-
-- **Para que serve.** Definir o que cada papel usa de cada conector, de que dados lê e se publica agente que escreve sozinho. `C6` e G7.
-- **Conteúdo obrigatório.** Papéis de fábrica com frase e contagem; Papéis da empresa ("Sua empresa ainda não criou papéis."); "Novo papel". Um papel aberto: por conector, o que lê, escreve e apaga; "Publicar agente que escreve sozinho"; "Apagar papel" (`role-editor.tsx`).
-- **Ações.** Tudo, só `manageRoles`. Para os outros a seção some e o endereço responde "não encontrado" (`settings/roles.tsx`).
-- **Ação principal.** Novo papel na lista; Salvar dentro de um papel.
-- **Estados.** Só os de fábrica; carregando; "Não deu para carregar os papéis."; nome em uso.
-- **Faixa de dados.** 4 de fábrica; nome do papel de 1 a 40 (`company-roles.ts`). Papéis da empresa de 0 a cerca de 10; conectores por papel até 10 (hipótese, `D3`).
-- **Hoje falta.** As frases dos papéis falam só de conectores e não do que o papel faz. O convite mostra só o nome do papel.
-- **Referência.** Referências escolhem o papel ao dar a permissão e tratam papel e conjunto de permissões como dois objetos.
-- **Princípios.** E4 P. E6 P. E7 em parte (o papel descrito de duas formas).
 
 #### TB19. Contas da empresa e Troca automática (Empresa: Modelos; página nova do mapa 6.4)
 
@@ -353,7 +341,7 @@ Quem não opera vê "não encontrado" (`routes/_app/operations/route.tsx`). O op
 
 ## 2. Dados e contexto
 
-Papéis: só quem gerencia tem `manageConnections`, `manageCopies`, `manageRoles`; todo membro vê as tabelas que o papel lê (`seeData`).
+Papéis: só quem gerencia tem `manageConnections`, `manageCopies`; todo membro vê as tabelas que o papel lê (`seeData`).
 
 #### TD1. Integrações (`integrations.index.tsx`)
 

@@ -186,38 +186,6 @@ export const FAILURES = {
   // The registration's own refusals: the two on a field show no action, as the card says.
   ...CLIENT_FAILURES,
   ...PEOPLE_FAILURES,
-  ROLE_NAME_TAKEN: {
-    category: 'USER',
-    settles: true,
-    status: 409,
-    phrase: 'Já existe um papel com esse nome.',
-    action: '',
-    actionKind: 'NONE',
-  },
-  ROLE_FIXED: {
-    category: 'USER',
-    settles: true,
-    status: 409,
-    phrase: 'Os quatro papéis de fábrica não se apagam, e Dono e Administrador não mudam.',
-    action: '',
-    actionKind: 'NONE',
-  },
-  ROLE_IN_USE: {
-    category: 'USER',
-    settles: true,
-    status: 409,
-    phrase: 'Uma pessoa ou um convite aberto ainda usa este papel.',
-    action: 'Troque o papel de quem o usa, ou cancele o convite, e apague de novo.',
-    actionKind: 'NONE',
-  },
-  ROLE_NOT_FOUND: {
-    category: 'USER',
-    settles: true,
-    status: 404,
-    phrase: 'Este papel não existe mais.',
-    action: 'Veja a lista de novo.',
-    actionKind: 'NONE',
-  },
   NOT_IN_ROLE: {
     category: 'USER',
     settles: true,

@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm'
 import type { IdentityPorts } from '../identity/public.ts'
 import { speakerOf } from '../identity/public.ts'
 import { ungranted } from './grants.ts'
-import { operationLabel } from './role-kit.ts'
+import { operationLabel } from './operation-facts.ts'
 import { projectConnection } from './tables.ts'
 
 export type UngrantedBy = (

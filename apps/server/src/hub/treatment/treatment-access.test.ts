@@ -4,18 +4,9 @@ import { test } from 'node:test'
 import { serveEnvironment, TEST_ORIGIN } from '../../platform/test-database.ts'
 import { spawnHub } from '../../platform/test-hub-process.ts'
 import type { Person } from '../identity/test-hub.ts'
-import {
-  BRUNO,
-  CARLA,
-  call,
-  codeOf,
-  memberOn,
-  PASSWORD,
-  plantCompany,
-  post,
-} from '../identity/test-hub.ts'
+import { BRUNO, CARLA, call, PASSWORD, post } from '../identity/test-hub.ts'
+import { codeOf, memberOn, plantCompany } from '../identity/test-library.ts'
 import { demote, revokedMidway } from '../identity/test-races.ts'
-import { ATENDENTE } from '../identity/test-roles.ts'
 import type { TreatmentOn } from './test-treatment.ts'
 import { OF_NOTAS, treatmentOn } from './test-treatment.ts'
 
@@ -46,17 +37,10 @@ async function without(on: TreatmentOn) {
     { name: 'Davi Costa', email: 'davi@example.test' },
     'member',
   )
-  await post(on.hub, on.ana, `/api/companies/${on.companyId}/roles`, ATENDENTE)
-  const edu = await memberOn(
-    on.hub,
-    on.companyId,
-    { name: 'Edu Lima', email: 'edu@example.test' },
-    'atendente',
-  )
-  return [carla, davi, edu]
+  return [carla, davi]
 }
 
-test('permissão: o desenvolvedor, o membro e o papel próprio recebem 404 em cada rota', async (t) => {
+test('permissão: o desenvolvedor e o membro recebem 404 em cada rota', async (t) => {
   const on = await treatmentOn(t)
   const { id, version } = await on.proposed(OF_NOTAS)
   for (const who of await without(on)) {

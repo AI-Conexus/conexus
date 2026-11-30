@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { WRITE_HEADERS } from '../../platform/test-database.ts'
-import { ANA_OWNER, hubWithMail, INVITEE, personOn, plantCompany, post } from './test-hub.ts'
+import { ANA_OWNER, hubWithMail, INVITEE, personOn } from './test-hub.ts'
+import {
+  INVITATION_PASSWORD,
+  inviteMember,
+  libraryCall,
+  mailed,
+  plantCompany,
+} from './test-library.ts'
 
 test('invitation mail renders the generated module at send time with escaped HTML, plain text, button, fallback and expiry', async (t) => {
   const hub = await hubWithMail(t)
@@ -9,12 +15,14 @@ test('invitation mail renders the generated module at send time with escaped HTM
   const companyName = '<script>alert(2)</script> & Empresa'
   const ana = await personOn(hub, { ...ANA_OWNER, name })
   const companyId = await plantCompany(hub.test, ana.id, companyName)
-  const created = await post(hub, ana, `/api/companies/${companyId}/invitations`, {
+  const created = await inviteMember(hub, ana, {
     email: INVITEE,
     role: 'member',
+    organizationId: companyId,
   })
-  assert.equal(created.statusCode, 201)
-  const { invitation } = Object(created.json())
+  assert.equal(created.statusCode, 200)
+  const invitation = Object(created.json())
+  await mailed(hub)
   assert.equal(hub.mail.sent.length, 1)
   const sent = hub.mail.sent[0]
   assert.ok(sent !== undefined)
@@ -41,12 +49,11 @@ test('invitation mail renders the generated module at send time with escaped HTM
   }).format(new Date(invitation.expiresAt))
   assert.ok(sent.html.includes(`${expiry} UTC`))
   assert.ok(sent.text.includes(`${expiry} UTC`))
-  const password = await hub.app.inject({
-    method: 'PUT',
-    url: `/api/invitations/${invitation.id}/password`,
-    headers: WRITE_HEADERS,
-    payload: { name: 'Davi Costa', password: 'senha-nova-1', revision: 0 },
+  const password = await libraryCall(hub, undefined, {
+    method: 'POST',
+    url: INVITATION_PASSWORD,
+    body: { invitationId: invitation.id, name: 'Davi Costa', password: 'senha-nova-1' },
   })
-  assert.equal(password.statusCode, 204)
+  assert.equal(password.statusCode, 200)
   assert.equal(hub.mail.sent.length, 1)
 })

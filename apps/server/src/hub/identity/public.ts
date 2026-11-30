@@ -5,7 +5,7 @@ import type { Database } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import type { SendMail } from '../../platform/mail.ts'
 import type { MemberProof, OperatorProof } from './admission.ts'
-import { admitAppUser, admitOperator, allows } from './admission.ts'
+import { admitAppUser, admitOperator } from './admission.ts'
 import { createAuth, libraryCommandOn } from './auth.ts'
 import { registerAuthRoute } from './auth-route.ts'
 import {
@@ -21,17 +21,16 @@ import { companyById } from './companies.ts'
 import { registerCompanyRoutes } from './company-routes.ts'
 import { createFirstPerson } from './first-person.ts'
 import { mailInvitation } from './invitation-mail.ts'
-import { createMayUse } from './may-use.ts'
+import { lateBinding } from './late-binding.ts'
+import { mayUse, mayUseEach } from './may-use.ts'
 import { lockCompany, memberDoors } from './member-doors.ts'
+import type { PersonConversationRelease } from './member-hooks.ts'
 import { memberProfileOf } from './member-profile.ts'
-import type { PersonConversationRelease } from './memberships.ts'
 import { companyMembersOf, holdMember, membersAllowed, peopleNamed } from './memberships.ts'
 import { companyNicknameOf } from './nickname.ts'
+import type { PersonWithPassword } from './person-with-password.ts'
 import { createPersonWithPasswordOn } from './person-with-password.ts'
 import type { ProjectApps } from './project-apps.ts'
-import { companyRoleRows, roleMembers } from './role-rows.ts'
-import type { RoleKit } from './roles.ts'
-import { rolesFor } from './roles.ts'
 import {
   addressOf,
   createSessionReader,
@@ -49,13 +48,12 @@ import {
 export { createAuth, invitationExpiry } from './auth.ts'
 export { deliveredOrRefused } from './invitation-mail.ts'
 export { INVITATION_PACE } from './invitations.ts'
-export type { Declared, PersonSpeaker, Speaker } from './may-use.ts'
-export { personOf, roleOfSpeaker, speakerOf, withinVersion } from './may-use.ts'
-export type { PersonConversationRelease } from './memberships.ts'
+export type { Declared, PersonSpeaker, Speaker, Target } from './may-use.ts'
+export { mayUse, mayUseEach, personOf, roleOfSpeaker, speakerOf, withinVersion } from './may-use.ts'
+export type { PersonConversationRelease } from './member-hooks.ts'
 export { passwordLinkText } from './messages.ts'
 export { policy } from './policies.ts'
 export type { AppInvitationLink, ProjectApps } from './project-apps.ts'
-export type { RoleKit } from './roles.ts'
 export { ADMINISTRATOR, memberNameColumn } from './tables.ts'
 export type { MemberProof, OperatorProof }
 
@@ -91,11 +89,18 @@ export function createIdentity(deps: {
   config: Config
   log: FailureLog
   sendMail: SendMail
-  kit: RoleKit
 }) {
   const { config, database } = deps
-  const roles = rolesFor(deps.kit)
-  const auth = createAuth({ ...deps, roles })
+  const late = lateBinding()
+  function createPersonWithPassword(input: PersonWithPassword) {
+    return createPersonWithPasswordOn(auth)(input)
+  }
+  const auth = createAuth({
+    ...deps,
+    apps: late.apps,
+    releaseConversations: late.releaseConversations,
+    createPerson: () => createPersonWithPassword,
+  })
   const libraryCommand = libraryCommandOn(auth, deps.database)
   const readSession = createSessionReader({ auth })
   return Object.freeze({
@@ -107,11 +112,9 @@ export function createIdentity(deps: {
       libraryCommand,
       lockCompany,
       // A member's work on their company, admitted in the transaction that does it (S8).
-      ...memberDoors(database, libraryCommand),
-      allows,
-      companyRoleRows,
-      roleMembers,
-      ...createMayUse(auth, deps.database, roles),
+      ...memberDoors(database),
+      mayUse,
+      mayUseEach,
       // Who a request to publish tells, the members who decide it, and its asker held while it
       // is decided (step 24.3.4).
       membersAllowed,
@@ -124,7 +127,7 @@ export function createIdentity(deps: {
       addressOf,
       personIdOfAddress,
       admitOperator,
-      registerCompany: registerCompanyOn(auth, roles),
+      registerCompany: registerCompanyOn(auth),
       renameCompany: renameCompanyOn(auth),
       markCompanyDeleting,
       markedDeleting,
@@ -138,7 +141,7 @@ export function createIdentity(deps: {
       mailOwnerInvitation: ownerMailer(deps),
       // What the invitation to an app, which Projects owns, asks of identity: the person made with
       // their password, the e-mail, the company's name and a held session.
-      createPersonWithPassword: createPersonWithPasswordOn(auth),
+      createPersonWithPassword,
       mailInvitation: (input: Parameters<typeof mailInvitation>[1]) => mailInvitation(deps, input),
       companyOf: companyById,
       holdSession,
@@ -149,8 +152,9 @@ export function createIdentity(deps: {
       app: Parameters<typeof registerAuthRoute>[0],
       later: { releaseConversations: PersonConversationRelease; apps: ProjectApps },
     ) => {
+      late.hand(later)
       registerAuthRoute(app, { auth, config: deps.config })
-      registerCompanyRoutes(app, { ...deps, ...later, auth, libraryCommand, roles })
+      registerCompanyRoutes(app, { ...deps, ...later, auth, libraryCommand })
     },
   })
 }

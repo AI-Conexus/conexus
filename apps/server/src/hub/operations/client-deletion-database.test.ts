@@ -5,17 +5,8 @@ import { createCompanyDatabase } from '../../platform/test-company-postgres.ts'
 import { opened } from '../apps/test-conference.ts'
 import { send } from '../apps/test-versions.ts'
 import type { Hub, Person } from '../identity/test-hub.ts'
-import {
-  ANA,
-  BRUNO,
-  call,
-  codeOf,
-  hubWithLog,
-  hubWithMail,
-  personOn,
-  plantCompany,
-  post,
-} from '../identity/test-hub.ts'
+import { ANA, BRUNO, call, hubWithLog, hubWithMail, personOn, post } from '../identity/test-hub.ts'
+import { codeOf, plantCompany } from '../identity/test-library.ts'
 
 const DAVI = { name: 'Davi Costa', email: 'davi@example.test' }
 let serial = 0

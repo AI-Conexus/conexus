@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { CARLA, call, codeOf, memberOn, personOn, post } from '../identity/test-hub.ts'
+import { CARLA, call, personOn, post } from '../identity/test-hub.ts'
+import { codeOf, memberOn } from '../identity/test-library.ts'
 import { companyForVersions, folder, listed, send } from './test-versions.ts'
 
 function versionOf(response: { json(): unknown }) {

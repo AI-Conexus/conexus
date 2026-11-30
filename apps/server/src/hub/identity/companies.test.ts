@@ -3,17 +3,8 @@ import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { TEST_APPS_DOMAIN, TEST_ORIGIN } from '../../platform/test-database.ts'
 import type { Hub, Person } from './test-hub.ts'
-import {
-  ANA_OWNER,
-  BRUNO,
-  CARLA,
-  codeOf,
-  hubOn,
-  id,
-  personOn,
-  plantCompany,
-  post,
-} from './test-hub.ts'
+import { ANA_OWNER, BRUNO, CARLA, hubOn, id, personOn, post } from './test-hub.ts'
+import { codeOf, LIST_INVITATIONS, libraryCall, plantCompany } from './test-library.ts'
 import { NO_MAY } from './test-roles.ts'
 
 const CARLA_OPERATOR = { ...CARLA, role: 'admin' }
@@ -79,21 +70,23 @@ test('fora: o membro lê a empresa e as pessoas; os convites, só dono e adminis
   assert.deepEqual(Object(owner.json()).mayInviteAs, ['owner', 'admin', 'developer', 'member'])
   const members = await call(hub, bruno, 'GET', `/api/companies/${companyId}/members`)
   assert.deepEqual(members.json(), peopleSeenBy({ ana, bruno }))
-  const invitations = await call(hub, ana, 'GET', `/api/companies/${companyId}/invitations`)
-  assert.deepEqual(invitations.json(), { invitations: [], next: { kind: 'END' } })
+  function listed(by: Person) {
+    return libraryCall(hub, by, {
+      method: 'GET',
+      url: `${LIST_INVITATIONS}?organizationId=${companyId}`,
+    })
+  }
+  assert.deepEqual((await listed(ana)).json(), [])
   await hub.test.asOwner(`update auth.member set role = 'admin' where user_id = $1`, [bruno.id])
   const asAdmin = await call(hub, bruno, 'GET', `/api/companies/${companyId}`)
   assert.deepEqual(Object(asAdmin.json()).mayInviteAs, ['admin', 'developer', 'member'])
-  assert.equal(
-    (await call(hub, bruno, 'GET', `/api/companies/${companyId}/invitations`)).statusCode,
-    200,
-  )
+  assert.equal((await listed(bruno)).statusCode, 200)
   await hub.test.asOwner(`update auth.member set role = 'member' where user_id = $1`, [bruno.id])
+  assert.equal((await listed(bruno)).statusCode, 403)
+  assert.equal((await listed(carla)).statusCode, 403)
   const refused = [
-    await call(hub, bruno, 'GET', `/api/companies/${companyId}/invitations`),
     await call(hub, carla, 'GET', `/api/companies/${companyId}`),
     await call(hub, carla, 'GET', `/api/companies/${companyId}/members`),
-    await call(hub, carla, 'GET', `/api/companies/${companyId}/invitations`),
     await call(hub, bruno, 'GET', `/api/companies/${id()}`),
     await call(hub, bruno, 'GET', '/api/companies/nao-e-um-id'),
   ]
@@ -106,7 +99,7 @@ test('fora: o membro lê a empresa e as pessoas; os convites, só dono e adminis
   assert.equal((await call(hub, undefined, 'GET', `/api/companies/${companyId}`)).statusCode, 401)
 })
 
-test('fora: a segunda página de pessoas e de convites vem por next', async (t) => {
+test('fora: a segunda página de pessoas vem por next', async (t) => {
   const hub = await hubOn(t)
   const ana = await personOn(hub, ANA_OWNER)
   const companyId = await plantCompany(hub.test, ana.id, 'Empresa Teste')
@@ -119,14 +112,8 @@ test('fora: a segunda página de pessoas e de convites vem por next', async (t) 
       `pessoa${index}@example.test`,
     ])
     await join(hub, companyId, personId, 'member')
-    await hub.test.asOwner(
-      `insert into auth.invitation (id, company_id, email, role, status, expires_at, created_at,
-        inviter_id, attempt_key) values ($1, $2, $3, 'member', 'pending', now() + interval '1 day',
-        now() + make_interval(secs => $4), $5, $6)`,
-      [id(), companyId, `convite${index}@example.test`, index, ana.id, randomUUID()],
-    )
   }
-  for (const list of ['members', 'invitations']) {
+  for (const list of ['members']) {
     const first = await call(hub, ana, 'GET', `/api/companies/${companyId}/${list}`)
     const page = Object(first.json())
     assert.equal(page[list].length, 50)
@@ -138,7 +125,7 @@ test('fora: a segunda página de pessoas e de convites vem por next', async (t) 
       `/api/companies/${companyId}/${list}?page=${page.next.page}`,
     )
     const rest = Object(second.json())
-    assert.equal(rest[list].length, list === 'members' ? 2 : 1)
+    assert.equal(rest[list].length, 2)
     assert.deepEqual(rest.next, { kind: 'END' })
   }
   const members = Object(
@@ -156,7 +143,7 @@ test('fora: a segunda página de pessoas e de convites vem por next', async (t) 
   }
 })
 
-test('fora: um convite vencido fica em "Convites pendentes", marcado EXPIRED pelo relógio do banco', async (t) => {
+test('fora: a lista da biblioteca traz o convite vencido ainda pending, com a data que o diz vencido', async (t) => {
   const hub = await hubOn(t)
   const ana = await personOn(hub, ANA_OWNER)
   const companyId = await plantCompany(hub.test, ana.id, 'Empresa Teste')
@@ -167,22 +154,26 @@ test('fora: um convite vencido fica em "Convites pendentes", marcado EXPIRED pel
   for (const [email, expires, second] of seeded) {
     await hub.test.asOwner(
       `insert into auth.invitation (id, company_id, email, role, status, expires_at, created_at,
-        inviter_id, attempt_key) values ($1, $2, $3, 'member', 'pending', ${expires},
-        now() + make_interval(secs => $4), $5, $6)`,
-      [id(), companyId, email, second, ana.id, randomUUID()],
+        inviter_id) values ($1, $2, $3, 'member', 'pending', ${expires},
+        now() + make_interval(secs => $4), $5)`,
+      [id(), companyId, email, second, ana.id],
     )
   }
-  const response = await call(hub, ana, 'GET', `/api/companies/${companyId}/invitations`)
+  const response = await libraryCall(hub, ana, {
+    method: 'GET',
+    url: `${LIST_INVITATIONS}?organizationId=${companyId}`,
+  })
   assert.equal(response.statusCode, 200)
-  const page = Object(response.json())
+  const rows: { email: string; status: string; expiresAt: string }[] = Object.values(
+    response.json(),
+  )
   assert.deepEqual(
-    page.invitations.map((row: { email: string; state: string }) => [row.email, row.state]),
+    rows.map((row) => [row.email, row.status, Date.parse(row.expiresAt) > Date.now()]),
     [
-      ['viva@example.test', 'PENDING'],
-      ['vencida@example.test', 'EXPIRED'],
+      ['viva@example.test', 'pending', true],
+      ['vencida@example.test', 'pending', false],
     ],
   )
-  assert.deepEqual(page.next, { kind: 'END' })
 })
 
 test('lista: só as empresas de quem pede, com o papel, 50 por página; mayOperate só do operador, que não é membro de nenhuma; a página de uma empresa alheia não abre nada', async (t) => {

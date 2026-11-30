@@ -5,15 +5,12 @@ import {
   ANA_OWNER,
   BRUNO,
   call,
-  codeOf,
-  memberOn,
   personOn,
-  plantCompany,
   post,
   problem,
   refusal,
 } from '../../hub/identity/test-hub.ts'
-import { ATENDENTE } from '../../hub/identity/test-roles.ts'
+import { codeOf, memberOn, plantCompany } from '../../hub/identity/test-library.ts'
 import { queued, withOwnerLock } from '../../platform/test-database.ts'
 import { EDU, networkCompany } from './test-network.ts'
 
@@ -65,9 +62,7 @@ test('todo membro lê a lista; fora da empresa, 404', async (t) => {
 
 test('só dono e administrador adicionam', async (t) => {
   const { hub, ana, bruno, carla, davi, companyId, path, rows } = await networkCompany(t)
-  const made = await post(hub, ana, `/api/companies/${companyId}/roles`, ATENDENTE)
-  assert.equal(made.statusCode, 201, made.body)
-  const edu = await memberOn(hub, companyId, EDU, 'atendente')
+  const edu = await memberOn(hub, companyId, EDU, 'member')
 
   for (const person of [carla, davi, edu]) {
     const refused = await post(hub, person, path, API)

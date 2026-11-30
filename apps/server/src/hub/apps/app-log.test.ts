@@ -6,7 +6,8 @@ import { APP_SESSION_HEADER } from '@conexus/hub-api'
 import { serveEnvironment, TEST_ORIGIN } from '../../platform/test-database.ts'
 import { spawnHub } from '../../platform/test-hub-process.ts'
 import { neonServer } from '../../platform/test-neon.ts'
-import { ANA_OWNER, hubWithMail, PASSWORD, personOn, plantCompany } from '../identity/test-hub.ts'
+import { ANA_OWNER, hubWithMail, PASSWORD, personOn } from '../identity/test-hub.ts'
+import { plantCompany } from '../identity/test-library.ts'
 
 const PEDIDOS = 'pedidos--empresa-a'
 
