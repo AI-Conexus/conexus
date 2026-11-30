@@ -31,8 +31,8 @@ The pull request, its head commit and the card; nothing from the builders' conve
    under Ran ([T27](../../../docs/guides/testing.md)); one no test kills is a finding (L12).
 5. Walk the card's reference table against the diff ([code C75](../../../docs/guides/code.md)): a
    nativo row uses the named API; an embrulhado row adds only its line; a remendo row's native
-   candidate runs at the installed version, listed in Ran. Any non-native piece with no run proving
-   native insufficient, or whose candidate serves, is a Bloqueia (founder, 2026-11-30). A
+   candidate runs at the installed version, listed in Ran, and one that serves or has no run is a
+   Bloqueia (C75). A
    changed file no row or contract explains is a Bloqueia (C75), outside the card's folders unless
    the build report declares it (L7). A row on a reference not **mesma situação** in the study's
    [verification pass](../conexus-study/references/sources.md), or keeping a piece of `main` the
@@ -40,16 +40,16 @@ The pull request, its head commit and the card; nothing from the builders' conve
    rows. Compare each built piece ([compare](references/compare.md)).
 6. Fill the checklist's sweep table. A screen: [screen](references/screen.md), with
    [design V62](../../../docs/guides/design.md).
-7. Label every finding by [delivery L12](../../../docs/guides/delivery.md). Each code-shape Fechamento
-   goes on the closing list, checked as done. Each finding gets its
+7. Label every finding by [delivery L12](../../../docs/guides/delivery.md). Each code-shape
+   Fechamento goes on the closing list, checked as done. Each finding gets its
    [fix line](references/compare.md#the-fix-line).
 8. **The vision.** Per vision section the diff touches: alinha, deve ser recusada (L12) or não
    toca. Only its lines count, never the roadmap's; a refusal its text does not carry goes to the
    founder as a change to it.
 9. Write one verdict; an unfinished step is no verdict.
 10. A delta check, any later pass, reads one front's `git diff <reviewed>..<new>` and its earlier
-   Bloqueia findings: is each closed, did the fix create one; the pull request body counts it ("conferência 1 de no
-   máximo 3").
+   Bloqueia findings: is each closed, did the fix create one; the author counts it in the body
+   ("conferência 1 de no máximo 3").
 
 ## What it produces
 

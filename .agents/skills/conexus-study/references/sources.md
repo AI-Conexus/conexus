@@ -25,9 +25,9 @@ connector kind).
 - **Mastra's AI**, for every Mastra piece (founder, 2026-11-30): before the plan, ask the AI chat on
   Mastra's documentation site (mastra.ai) for the native way, and quote its answers in the study.
 
-For the Builder and generated apps, references with code always include the founder's saved Mitra
-study (kept outside the repository), Lovable, Base44, Cloudflare vibesdk, Dyad and Mastra Factory
-(founder, 2026-11-30). Each keeps the label of its kind above.
+For the Builder and generated apps, references always include the founder's saved Mitra study (on
+the reference shelf, as its manifest records), Lovable, Base44, Cloudflare vibesdk, Dyad and Mastra
+Factory (founder, 2026-11-30). Each keeps the label of its kind above.
 
 The report's search line says how each source was read (code, docs, run) and how much of it; a
 "nenhuma faz" counts only beside it.

@@ -76,9 +76,10 @@ product decision, security boundary or operational prohibition.
   merge and says "Se for assim para produção, <quem> perde <o quê> quando <situação>"; without that,
   the finding is **Fechamento**. Bloqueia includes a security failure; lost data; a limit hit at the
   card's scale; a break of the card's contract; a hand-made piece on an undocumented API; a
-  non-native piece with no run proving native insufficient; a "must" test that cannot fail; two owners of one rule; a change `VISION.md` refuses, by its quoted line;
-  red CI. Fechamento (wording, name, citation, guide amendment) goes on the closing list. **Issue futura** (outside scope, future
-  scale with a written trigger, development tool) goes to a next-card or method issue. A trigger
+  remendo without its run (code C75); a "must" test that cannot fail; two owners of one rule; a
+  change `VISION.md` refuses, by its quoted line; red CI. Fechamento (wording, name, citation,
+  guide amendment) goes on the closing list. **Issue futura** (outside scope, future scale with a
+  written trigger, development tool) goes to a next-card or method issue. A trigger
   the step's use script or its first live turn reaches is not future: that finding is Bloqueia
   unless the step proves it does not happen. With neither broken rule nor shown defect, start with
   `Nit:`, as Fechamento. On the border, a loss in the use script or operation is Bloqueia; a loss only after a later code change is Fechamento unless two owners
@@ -179,7 +180,8 @@ product decision, security boundary or operational prohibition.
 
 - **L27.** After its first milestone, the Dados track **must** use the light method of
   [the pattern card](../../.agents/skills/conexus-scope/references/pattern-card.md): a card from
-  that template (2,000 words at most), one Opus unit review, one delta at most, one step review with QA for screens. Dados owns
+  that template (2,000 words at most), one Opus unit review, one delta at most, one step review
+  with QA for screens. Dados owns
   `packages/connectors/src/<provider>/` and its fakes, and a change to a shared contract
   (`packages/hub-api`, migrations, `docs/index.md`, guides) **must** be read by the Agentes e Apps track.
   [review]

@@ -36,3 +36,13 @@ Every finding ends in one (founder, 2026-11-30):
   mutation that test kills. It is fixed from this line, with no separate analysis.
 - **Every Bloqueia, red CI included, and every finding with a design choice**: "root-cause analysis
   required". The analysis finds the cause and plans a fix grounded in references, never a patch.
+- **An Issue futura**: its trigger and the issue it goes to (L12).
+
+The root-cause analysis is one fresh Opus session that neither built nor reviewed the pull request,
+posted on it like the verdict. For each finding that requires it: the first wrong decision behind
+it (card, brief, build, review, or `main` before the step), the gate that let it through, every
+other place with the same pattern, the reference that decides the fix (the installed code at
+`file:line`, the native docs, Mastra's AI for a Mastra piece), and the exact fix with its test and
+the mutation that test kills; or why the finding has no basis. A cause in a skill, guide or brief
+goes to the method queue (L20). The builder executes only this plan; the delta check reads it beside
+the earlier verdict.
