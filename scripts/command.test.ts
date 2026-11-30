@@ -30,7 +30,7 @@ function hangingGit(): { root: string; path: string } {
 const SCRIPTS: [string, (root: string) => string[]][] = [
   ['list-new-dependencies.ts', (root) => ['--base', 'main', '--root', root]],
   ['check-migrations.ts', (root) => ['--base', 'main', '--root', root]],
-  ['check-method-freeze.ts', (root) => ['--base', 'main', '--root', root, '--labels', '']],
+  ['check-method-freeze.ts', (root) => ['--base', 'main', '--root', root]],
   ['check-approval.ts', (root) => [root, '--base', 'main']],
 ]
 for (const [script, args] of SCRIPTS) {

@@ -22,8 +22,7 @@ routes/           one file per address: who enters, what loads, which screen ope
   _app/           route.tsx: beforeLoad checks the session; index.tsx opens the last company; the
                   company, Configurações, first entry and Central layouts each draw their frame
 hub/              one folder per subject
-harness/          shared: room/, memory/, model-accounts/
-agents/           app-builder/, assistant/, agent-builder/, saved-agent/
+harness/          shared: model-accounts/, network/, observational-memory/
 ui/               pieces with no subject: cn.ts, button, input, states, frame, and the rest
 platform/         jitless.ts, hub.ts (the only fetch), cache, attempt key, failure reader,
                   auth.ts (the Better Auth client), theme, dates
@@ -36,8 +35,7 @@ behavior and [testing T6](testing.md) tests beside the owner.
 ## 2. Walls
 
 - **W4.** A subject **must** reach another only through its `public.ts`, and `hub/` **must not**
-  import `harness/` or `agents/`. Outside tests, `harness/` and agents **must not** import agents,
-  save `agent-builder/` importing `saved-agent/`. [dependency-cruiser]
+  import `harness/`. [dependency-cruiser]
 - **W5.** `ui/`, `platform/` and `brand/` **must not** import a subject or a route; `ui/` **may**
   import `platform/`. [dependency-cruiser]
 - **W6.** `routes/` **must** reach a subject only through its `public.ts`. [dependency-cruiser]
@@ -106,11 +104,8 @@ second owner, so its `useSession` is not a substitute for the shared cache.
   showing refusal on its field or form as appropriate. Sign-in errors stay on the form without
   disclosing which credential failed; 429 has its own status-based sentence. Failure: a message
   without alert semantics gives a screen-reader user no feedback. [review]
-- **W24.** Every write that creates something **must** use the attempt key: two clicks, one request.
-  The key **must** end only on an answer the browser read whole from the Hub that settles the
-  outcome: the success body, or a failure whose row says it settles (C48). No reply, a cut or
-  unreadable body, a reply that is not the Hub's, or a failure that does not settle **must** keep it
-  for the next attempt. [review, a test per form, and one on a real socket]
+- **W24.** Every write that creates something **must** use the attempt key of
+  [code C37](code.md): two clicks, one request. [review, a test per form, and one on a real socket]
 - **W27.** `platform/jitless.ts` **must** set Zod's `jitless` before any schema exists, in the
   chunk that holds Zod. [`platform/cache.test.tsx`, `vite.config.test.ts`]
 
@@ -163,7 +158,7 @@ tudo". The lines of [screens](../reference/screens.md) say which screen is on wh
   permissão' beside its other states. Loading shows the frame at once and a skeleton only in the
   content; an error stays in the content area with "Tentar de novo"; not found offers "Voltar ao
   início" ([code C48](code.md); founder, 2026-10-20: "2. A"). A missing permission takes two
-  forms, as references do (Mastra 1.82 Studio's `filterItem`,
+  forms, as references do (Mastra 1.86 Studio's `filterItem`,
   `packages/playground/src/components/ui/app-sidebar.tsx:64-77`; GitHub's organization roles). An
   administration area the person's role never uses is hidden from the navigation and its address
   answers not found (S10): Automações, Agentes and Cópias for the member, Papéis for the developer and the member; the developer sees Automações,

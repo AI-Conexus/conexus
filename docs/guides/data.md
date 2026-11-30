@@ -12,8 +12,8 @@ Database roles and grants live beside the migrations, not in a second list here.
 
 ## 1. Stores
 
-- **D1.** The Hub's database **must** hold the Hub's tables and the Builder's runs and model
-  accounts in a schema of its own, and Mastra's tables **must** live in a separate database under a
+- **D1.** The Hub's database **must** hold the Hub's tables and the harness's model accounts and
+  network domains in a schema of its own (`builder`, `harness/schema/tables.ts`), and Mastra's tables **must** live in a separate database under a
   login that cannot enter the Hub's. [database grants]
 - **D4.** Each owner **should** have its own schema, not `public`. Failure: unrelated migrations
   create the same name and unintentionally widen privileges. [review]
@@ -95,7 +95,7 @@ Neon's owner login joins `neon_superuser`; the Hub's runtime login does not [003
 - **D27.** Nothing **may** keep a connection or send a statement while nobody uses Conexus, except
   Mastra's scheduler at its fires: from the first schedule row it reads its table at start, when an
   automation or a copy is created, resumed or moved (`wake()`), and at each fire, then sleeps until the
-  earliest one, so the database sleeps between fires (Mastra 1.82.0; founder, 2026-11-04: "A").
+  earliest one, so the database sleeps between fires (Mastra 1.86.0; founder, 2026-11-04: "A").
   It reads again every `tickIntervalMs` (10 s) while fires are due or its last lap was busy, and
   when reading the next fire fails, so a database that does not answer is read every 10 s.
   With no

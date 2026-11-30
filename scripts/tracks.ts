@@ -6,7 +6,7 @@ import { runCommand } from './command.ts'
 
 const CARDS = 'docs/steps/'
 
-function trackOfFile(file: string): Track | undefined {
+export function trackOfFile(file: string): Track | undefined {
   if (file === 'DESIGN.md' || /^apps\/web\/src\/(brand|ui)\//.test(file)) return 'design'
   if (file.startsWith('packages/agents/src/assistant/')) return 'assistant'
   if (/^packages\/connectors\/src\/[^/]+\//.test(file)) return 'pattern'

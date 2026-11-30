@@ -107,7 +107,8 @@ choice, including the guarantee that a database copy alone opens no Hub session.
   address outside `/api/` but `/apps/open`, where an unknown one gets the screens' page with 404,
   shown in Portuguese (founder, 2026-10-15: "1 A 2. A"). A write to a path with no route is refused
   before its body is read. Writes follow S24. Founder, 2026-11-29: deny by default replaces the six
-  access kinds. [`access.test.ts`, `http.test.ts`]
+  access kinds and the boot refusal of access kinds, as Fastify, Infisical and the Better Auth
+  Fastify guide do. [`access.test.ts`, `http.test.ts`]
 
 ## 5. Abuse
 
@@ -163,9 +164,9 @@ choice, including the guarantee that a database copy alone opens no Hub session.
   allowlist alone do not prove safe contents or inbound context selection. Mastra's trace in
   Mastra's own database, its spans and the logs attached to them, is the one exception: it keeps
   input, output, error and log text, for 14 days [0068]. [review]
-- **S42.** Telemetry **must** leave only through an allowlist of attribute names; anything else is
-  dropped and counted. A new field **must** come with a test that plants a string and proves it is
-  removed. [test]
+- **S42.** No trace or telemetry exporter **may** send data out of the server; Mastra's storage
+  exporter is the only one [0068]. A new exporter **must** come with its own decision record.
+  [review]
 
 ## 9. Recovery and accepted risk
 

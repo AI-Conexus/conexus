@@ -25,7 +25,7 @@ Owners next door: [architecture](../architecture.md) for concepts and compositio
   (founder, 2026-11-29). [dependency-cruiser]
 - **C5.** Between programs, code **must** import by package name, such as `@conexus/hub-api`, never
   by path. [dependency-cruiser]
-- **C6.** There **must not** be an import cycle, or a file loose in `hub/`, `harness/` or `agents/` outside
+- **C6.** There **must not** be an import cycle, or a file loose in `hub/` or `harness/` outside
   a subject. [dependency-cruiser]
 - **C7.** `platform/` **must not** import a subject or hold a subject file. [dependency-cruiser]
 - **C8.** A module **must not** import another owner's table object; it calls the owner's
@@ -103,13 +103,10 @@ Owners next door: [architecture](../architecture.md) for concepts and compositio
 
 ## 6. The API
 
-- **C33.** Every route of the Hub's API scope **must** require a session unless it declares
-  otherwise (`session: 'optional'` or `'none'`, security S48): a route that forgets to say is
-  closed, not open. One `onRequest` hook of that scope reads the session and decorates the request;
+- **C33.** The Hub's API scope denies by default, as [security S48](security.md) owns. One `onRequest` hook of that scope reads the session and decorates the request;
   the screens, the edge listener and Mastra's routes live in sibling scopes and get none of it.
   Only the access module **may** read credential cookies and the `Origin`, `Cookie` and
-  `Sec-Fetch-*` headers. Founder, 2026-11-29: deny by default replaces the boot refusal of access
-  kinds, as Fastify, Infisical and the Better Auth Fastify guide do. [`access.test.ts`, review]
+  `Sec-Fetch-*` headers. [`access.test.ts`, review]
 - **C35.** Paths **must** live under `/api/`, name resources with plural nouns and ids, and **must
   not** select an operation. [CI]
 - **C36.** `GET` and `HEAD` **should** have no business side effects. Failure: a browser's link
