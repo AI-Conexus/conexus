@@ -61,8 +61,8 @@ export type CopyTasks = {
       machine: Machine
     },
   ): Promise<AwsAnswer<TaskArn>>
-  /** A treatment round's specification, written in the region's state bucket under `key`. */
-  putTreat(at: Where, spec: { key: string; spec: string }): Promise<AwsAnswer<void>>
+  /** A JSON object in the region's state bucket under `key`: a treatment's specification, a round's publish plan. */
+  putObject(at: Where, object: { key: string; body: string }): Promise<AwsAnswer<void>>
   /** What a round's task left in the state bucket: its result as JSON, or null when it left none or not JSON. */
   result(at: Where, run: string): Promise<AwsAnswer<unknown>>
   /** A task AWS does not have, or has stopped, counts as stopped. */
@@ -255,10 +255,10 @@ export function copyTasks(attempt: Attempt, copy: AwsConfig['copy']): CopyTasks 
       attempt('DeleteParameter', at, (session) => deleteParameter(session, name)),
     start: (at, run) => started(attempt, at, runTaskInput(copy, run)),
     treat: (at, run) => started(attempt, at, treatTaskInput(copy, at, run)),
-    putTreat: (at, { key, spec }) =>
+    putObject: (at, { key, body }) =>
       attempt('PutObject', at, async ({ clients, abortSignal }) => {
         const Bucket = stateBucketName(at.account, at.region)
-        const object = { Bucket, Key: key, Body: spec, ContentType: 'application/json' }
+        const object = { Bucket, Key: key, Body: body, ContentType: 'application/json' }
         await clients.state.send(new PutObjectCommand(object), { abortSignal })
       }),
     result: (at, run) => attempt('GetObject', at, (session) => resultOf(session, at, run)),

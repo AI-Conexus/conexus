@@ -1,6 +1,6 @@
 import type { Row, Statement } from '@conexus/app-contract'
 import { APP_CALL_LIMITS } from '@conexus/app-contract'
-import type { AppLogins, ProjectId } from '@conexus/hub-api'
+import type { AppLogins, CompanyId, ProjectId } from '@conexus/hub-api'
 import { appCheckLogin, appLogin, dataSchema, publishLogin } from '@conexus/hub-api'
 import { NeonDbError, neon, neonConfig, types } from '@neondatabase/serverless'
 import type { AppMigration, MigrateAnswer } from './app-migrate.ts'
@@ -8,7 +8,14 @@ import { migrate } from './app-migrate.ts'
 import type { SettleAnswer } from './app-published.ts'
 import { publishedPlace, settleData } from './app-published.ts'
 import type { AppReadAnswer } from './app-read.ts'
-import { ensureReadLogin, readAddress, readApp, readGrants, readSettings } from './app-read.ts'
+import {
+  ensureReadLogin,
+  publishAddress,
+  readAddress,
+  readApp,
+  readGrants,
+  readSettings,
+} from './app-read.ts'
 import type { AppIds, Context, SqlAnswer, SqlRead, SqlTransport } from './app-sql.ts'
 import {
   existingRoles,
@@ -148,6 +155,8 @@ export type CompanyPostgres = {
   ): Promise<AppReadAnswer>
   /** The read login's address on the company's host, its password derived here and never kept. */
   readAddress(host: string, projectId: ProjectId): Promise<DatabaseUrl>
+  /** The company's publisher's address on the company's direct host, its password derived here and never kept. */
+  publishAddress(host: string, companyId: CompanyId): Promise<DatabaseUrl>
   /** The conference's schema emptied: dropped and made again in one transaction, logins made. */
   resetCheck(owner: DatabaseUrl, app: AppIds): Promise<SqlAnswer>
   /**
@@ -306,6 +315,7 @@ export function createCompanyPostgres(deps: {
     ensureReadLogin: (owner, app) => ensureReadLogin(context, owner, app),
     readApp: (read, statements, signal) => readApp(context, read, statements, signal),
     readAddress: (host, projectId) => readAddress(context, host, projectId),
+    publishAddress: (host, companyId) => publishAddress(context, host, companyId),
     resetCheck: (owner, app) => resetCheck(context, owner, app),
     migrate: (owner, logins, migrations, aliases) =>
       migrate(context, { owner, logins, migrations, aliases }),

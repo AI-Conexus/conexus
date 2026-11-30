@@ -159,7 +159,7 @@ test('aws copia: tratar manda o RunTask da cópia com o papel do tratamento e o 
 test('aws copia: a especificação do tratamento vai ao depósito de estado da região, na raiz tratamento/<empresa>/', async (t) => {
   const { tasks, received } = await awsAt(t, inOrder('put-object'))
   const key = `tratamento/${AT.company}/00000000-0000-4000-8000-0000000000b2-1.json`
-  assert.deepEqual(await tasks.putTreat(AT, { key, spec: '{"version":1}' }), {
+  assert.deepEqual(await tasks.putObject(AT, { key, body: '{"version":1}' }), {
     kind: 'DONE',
     value: undefined,
   })

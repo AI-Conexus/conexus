@@ -216,7 +216,7 @@ export function subjectsOf(deps: SubjectDeps) {
     ...{ ...deps, identity, door: apps.connectorCall, recordRead: recordRead(deps) },
     leaveCopy: (at) => lakeCopies.leave(at),
   })
-  const lake = { ...deps, identity, source: connectors.copies, clock: lakeClock }
+  const lake = { ...deps, identity, source: connectors.copies, clock: lakeClock, apps }
   // The treatment comes below, over the copies' queue; a copy ends long after.
   const { lakeRuns, lakeCopies } = lakeCopiesOf({ ...lake, treatment: () => treatment.hooks })
   const treatment = createTreatment({

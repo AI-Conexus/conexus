@@ -8,6 +8,12 @@ import type { DatabaseUrl } from './database.ts'
 import { NEON_CALL_BUDGET_MS } from './neon.ts'
 
 /**
+ * The publisher's limit on each statement (0047's place for a login's limits): twice the minute
+ * past which a million rows' `COPY` is already wrong, so past it a session is stuck, not slow.
+ */
+const PUBLISH_STATEMENT_TIMEOUT_MS = 120_000
+
+/**
  * The place of the Projeto's published lake data, run as the owner once the logins exist: the
  * company's publisher owns the tables, `readers` only read them, today's and later ones, and nobody
  * makes a temporary table but the publisher and the `makers`, whose migrations need them to check
@@ -26,6 +32,7 @@ export function publishedPlace(
   return [
     { text: 'RESET ROLE' },
     { text: `GRANT ${publisher} TO CURRENT_USER WITH INHERIT FALSE, SET TRUE` },
+    { text: `ALTER ROLE ${publisher} SET statement_timeout = ${PUBLISH_STATEMENT_TIMEOUT_MS}` },
     { text: `REVOKE TEMPORARY ON DATABASE ${database} FROM PUBLIC` },
     { text: `GRANT TEMPORARY ON DATABASE ${database} TO ${makers}` },
     { text: `CREATE SCHEMA IF NOT EXISTS ${schema}` },

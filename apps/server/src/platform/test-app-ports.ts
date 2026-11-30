@@ -1,4 +1,4 @@
-import { appLogin, appLoginPassword } from '@conexus/hub-api'
+import { appLogin, appLoginPassword, publishLogin } from '@conexus/hub-api'
 import { createAws } from './aws.ts'
 import type { CompanyPostgres } from './company-postgres.ts'
 import { createCompanyPostgres } from './company-postgres.ts'
@@ -24,12 +24,14 @@ async function asLogin(config: Config, owner: DatabaseUrl, login: string) {
 export function heldCompanyPostgres(config: Config) {
   const inner = createCompanyPostgres({ transport: pgTransport, appLoginKey: config.appLoginKey })
   const holds: { arrived: PromiseWithResolvers<void>; released: PromiseWithResolvers<void> }[] = []
-  // The test server's databases are not Neon's: the read login's address is the owner's, as the
-  // owner's last act on that Projeto gave it, with the login and its derived password.
+  // The test server's databases are not Neon's: the read login's and the publisher's addresses are
+  // the owner's, as the owner's last act on that Projeto or company gave it, with the login and its
+  // derived password.
   const owners = new Map<string, DatabaseUrl>()
   const companyPostgres: CompanyPostgres = {
     ensureApp(owner, app) {
       owners.set(app.projectId, owner)
+      owners.set(app.companyId, owner)
       return inner.ensureApp(owner, app)
     },
     ensureReadLogin(owner, app) {
@@ -41,6 +43,11 @@ export function heldCompanyPostgres(config: Config) {
       const owner = owners.get(projectId)
       if (owner === undefined) throw new Error('no owner address was seen for the Projeto')
       return asLogin(config, owner, appLogin(projectId).readLogin)
+    },
+    async publishAddress(_host, companyId) {
+      const owner = owners.get(companyId)
+      if (owner === undefined) throw new Error('no owner address was seen for the company')
+      return asLogin(config, owner, publishLogin(companyId))
     },
     resetCheck: (owner, app) => inner.resetCheck(owner, app),
     async migrate(owner, logins, migrations, aliases) {

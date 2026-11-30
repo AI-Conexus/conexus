@@ -294,8 +294,13 @@ export async function closeLakeRun(
     },
     'COPY_RUN_ENDED',
   )
-  if (end.kind === 'COMPLETE') await toldTreatment(deps, at, close.tables)
+  if (lakeUpToDate(end)) await toldTreatment(deps, at, close.tables)
   return { kind: 'CLOSED', parameter }
+}
+
+/** The lake took the round whole: a publish to the apps that failed after it leaves the lake as it is. */
+function lakeUpToDate(end: RunEnd): boolean {
+  return end.kind === 'COMPLETE' || (end.kind === 'ERROR' && end.code === 'COPY_PUBLISH_FAILED')
 }
 
 /**
