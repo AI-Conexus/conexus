@@ -75,6 +75,8 @@ export async function migrateApp(
     projectId: ProjectId
     logins: AppLogins
     manifest: Manifest
+    /** The names the app reads lake data by, which no table of its own may take. */
+    aliases: readonly string[]
   },
 ): Promise<{ failure: AppVersionFailure; cause?: MigrationCause } | undefined> {
   const { companyId, projectId } = input
@@ -82,6 +84,7 @@ export async function migrateApp(
     input.owner,
     input.logins,
     input.manifest.migrations,
+    input.aliases,
   )
   switch (ran.kind) {
     case 'DONE':
@@ -94,6 +97,9 @@ export async function migrateApp(
     case 'REFUSED_BY_RULE':
       deps.log.error({ companyId, projectId, ...ran.rule }, 'APP_MIGRATION_REFUSED')
       return { failure: 'APP_MIGRATION_REFUSED', cause: { kind: 'rule', ...ran.rule } }
+    case 'NAME_TAKEN':
+      deps.log.error({ companyId, projectId, table: ran.alias }, 'APP_DATA_NAME_TAKEN')
+      return { failure: 'APP_DATA_NAME_TAKEN', cause: { kind: 'data', table: ran.alias } }
     case 'REFUSED':
       deps.log.error({ companyId, projectId, code: ran.code }, 'APP_MIGRATION_FAILED')
       return {

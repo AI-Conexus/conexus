@@ -43,14 +43,15 @@ export function heldCompanyPostgres(config: Config) {
       return asLogin(config, owner, appLogin(projectId).readLogin)
     },
     resetCheck: (owner, app) => inner.resetCheck(owner, app),
-    async migrate(owner, logins, migrations) {
+    async migrate(owner, logins, migrations, aliases) {
       const held = holds.shift()
       if (held !== undefined) {
         held.arrived.resolve()
         await held.released.promise
       }
-      return inner.migrate(owner, logins, migrations)
+      return inner.migrate(owner, logins, migrations, aliases)
     },
+    settleData: (owner, app, aliases) => inner.settleData(owner, app, aliases),
     dropApp: (owner, projectId) => inner.dropApp(owner, projectId),
   }
   return {

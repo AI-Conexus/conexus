@@ -17,6 +17,8 @@ import {
   existingRoles,
   LEDGER,
   missingLogins,
+  NAME_TAKEN,
+  namesFree,
   publishedPlace,
   quoted,
   REPLY_CAP_BYTES,
@@ -147,7 +149,13 @@ type AppMigration = Manifest['migrations'][number]
 type MigrateAnswer =
   | { kind: 'DONE'; applied: number }
   | { kind: 'CHANGED'; id: string }
+  | { kind: 'NAME_TAKEN'; alias: string }
   | { kind: 'REFUSED_BY_RULE'; rule: RuleBreak }
+  | Extract<SqlAnswer, { kind: 'REFUSED' | 'NO_ANSWER' | 'TOO_LARGE' }>
+
+type SettleAnswer =
+  | { kind: 'DONE'; dropped: number }
+  | { kind: 'NAME_TAKEN'; alias: string }
   | Extract<SqlAnswer, { kind: 'REFUSED' | 'NO_ANSWER' | 'TOO_LARGE' }>
 
 export type CompanyPostgres = {
@@ -164,12 +172,21 @@ export type CompanyPostgres = {
   readAddress(host: string, projectId: ProjectId): Promise<DatabaseUrl>
   /** The conference's schema emptied: dropped and made again in one transaction, logins made. */
   resetCheck(owner: DatabaseUrl, app: AppIds): Promise<SqlAnswer>
-  /** In the schema of `logins`: the Prévia's (`appLogin`) or the conference's (`appCheckLogin`). */
+  /**
+   * In the schema of `logins`: the Prévia's (`appLogin`) or the conference's (`appCheckLogin`).
+   * A migration that makes a table of one of the `aliases` is not kept.
+   */
   migrate(
     owner: DatabaseUrl,
     logins: AppLogins,
     migrations: readonly AppMigration[],
+    aliases: readonly string[],
   ): Promise<MigrateAnswer>
+  /**
+   * The published data cut to `aliases`, in one transaction, which first refuses an alias that a
+   * table of the app's or the conference's schema holds.
+   */
+  settleData(owner: DatabaseUrl, app: AppIds, aliases: readonly string[]): Promise<SettleAnswer>
   /** The app's schema and logins, the conference's and the published data; the publisher stays. */
   dropApp(owner: DatabaseUrl, projectId: ProjectId): Promise<SqlAnswer>
 }
@@ -289,7 +306,12 @@ async function resetCheck(context: Context, owner: DatabaseUrl, app: AppIds): Pr
  */
 async function migrate(
   context: Context,
-  input: { owner: DatabaseUrl; logins: AppLogins; migrations: readonly AppMigration[] },
+  input: {
+    owner: DatabaseUrl
+    logins: AppLogins
+    migrations: readonly AppMigration[]
+    aliases: readonly string[]
+  },
 ): Promise<MigrateAnswer> {
   const signal = AbortSignal.timeout(NEON_CALL_BUDGET_MS)
   const { schema, migrateLogin } = input.logins
@@ -319,10 +341,54 @@ async function migrate(
         },
       ]),
       OUTCOME_AFTER,
+      ...namesFree([schema], input.aliases),
     ],
     signal,
   )
-  return ran.kind === 'DONE' ? { kind: 'DONE', applied: pending.length } : ran
+  if (ran.kind === 'DONE') return { kind: 'DONE', applied: pending.length }
+  return nameTaken(ran) ?? ran
+}
+
+/** The alias `namesFree` named when it refused the transaction. */
+function nameTaken(answer: SqlAnswer) {
+  return answer.kind === 'REFUSED' && answer.code === NAME_TAKEN
+    ? ({ kind: 'NAME_TAKEN', alias: String(answer.table) } as const)
+    : undefined
+}
+
+/**
+ * Drops the published data no alias names, as the publisher, whose tables they are; the refusal of
+ * a taken name comes before any drop.
+ */
+async function settleData(
+  context: Context,
+  owner: DatabaseUrl,
+  app: AppIds,
+  aliases: readonly string[],
+): Promise<SettleAnswer> {
+  const signal = AbortSignal.timeout(NEON_CALL_BUDGET_MS)
+  const data = dataSchema(app.projectId)
+  const schemas = [appLogin(app.projectId).schema, appCheckLogin(app.projectId).schema]
+  const undeclared = `SELECT tablename FROM pg_tables WHERE schemaname = current_setting('conexus.data')
+    AND NOT tablename = ANY (string_to_array(current_setting('conexus.aliases'), ','))`
+  const statements: Statement[] = [
+    ...namesFree(schemas, aliases),
+    { text: `SELECT set_config('conexus.data', $1, true)`, values: [data] },
+    { text: `SET LOCAL ROLE ${quoted(publishLogin(app.companyId))}` },
+    { text: `SELECT count(*)::int AS dropped FROM (${undeclared}) AS gone` },
+    {
+      text: `DO $$
+        DECLARE gone text;
+        BEGIN
+          FOR gone IN ${undeclared} LOOP
+            EXECUTE format('DROP TABLE %I.%I', current_setting('conexus.data'), gone);
+          END LOOP;
+        END $$`,
+    },
+  ]
+  const ran = await context.transport(owner, statements, signal)
+  if (ran.kind !== 'DONE') return nameTaken(ran) ?? ran
+  return { kind: 'DONE', dropped: Number(ran.value.at(-2)?.[0]?.dropped) }
 }
 
 /**
@@ -374,7 +440,9 @@ export function createCompanyPostgres(deps: {
     readApp: (read, statements, signal) => readApp(context, read, statements, signal),
     readAddress: (host, projectId) => readAddress(context, host, projectId),
     resetCheck: (owner, app) => resetCheck(context, owner, app),
-    migrate: (owner, logins, migrations) => migrate(context, { owner, logins, migrations }),
+    migrate: (owner, logins, migrations, aliases) =>
+      migrate(context, { owner, logins, migrations, aliases }),
+    settleData: (owner, app, aliases) => settleData(context, owner, app, aliases),
     dropApp: (owner, projectId) => dropApp(context, owner, projectId),
   })
 }

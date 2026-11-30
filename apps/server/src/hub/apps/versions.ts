@@ -286,3 +286,18 @@ export async function publishedRolesOf(
   if (row === undefined) return { published: false, roles: [] }
   return { published: true, roles: Manifest.parse(row.manifest).roles ?? [] }
 }
+
+/** The manifest of the version the app's pointer names, or none. */
+export async function manifestAt(
+  tx: ReadTx,
+  projectId: ProjectId,
+  pointer: 'live' | 'published',
+): Promise<Manifest | null> {
+  const column = pointer === 'live' ? app.liveVersionId : app.publishedVersionId
+  const [row] = await tx
+    .select({ manifest: appVersion.manifest })
+    .from(app)
+    .innerJoin(appVersion, eq(appVersion.id, column))
+    .where(eq(app.projectId, projectId))
+  return row === undefined ? null : Manifest.parse(row.manifest)
+}

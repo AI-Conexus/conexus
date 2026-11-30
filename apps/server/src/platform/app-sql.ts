@@ -59,6 +59,36 @@ export async function retriedOnce(act: () => Promise<SqlAnswer>): Promise<SqlAns
   return first.kind === 'REFUSED' && ROLE_RACE.has(first.code) ? act() : first
 }
 
+/** The SQLSTATE of `namesFree`: a relation holds a name the app reads lake data by. */
+export const NAME_TAKEN = 'CX003'
+
+/**
+ * Raises `NAME_TAKEN`, naming it, when a table, view or sequence of the schemas has one of the
+ * names: it would answer for the lake data the app reads by that name.
+ */
+export function namesFree(schemas: readonly string[], aliases: readonly string[]): Statement[] {
+  return [
+    {
+      text: `SELECT set_config('conexus.schemas', $1, true), set_config('conexus.aliases', $2, true)`,
+      values: [schemas.join(','), aliases.join(',')],
+    },
+    {
+      text: `DO $$
+        DECLARE taken text;
+        BEGIN
+          SELECT c.relname INTO taken FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+            WHERE n.nspname = ANY (string_to_array(current_setting('conexus.schemas'), ','))
+              AND c.relname = ANY (string_to_array(current_setting('conexus.aliases'), ','))
+              AND c.relkind IN ('r', 'p', 'v', 'm', 'f', 'S')
+            LIMIT 1;
+          IF taken IS NOT NULL THEN
+            RAISE EXCEPTION 'a data name is taken' USING ERRCODE = '${NAME_TAKEN}', TABLE = taken;
+          END IF;
+        END $$`,
+    },
+  ]
+}
+
 export async function existingRoles(
   context: Context,
   owner: DatabaseUrl,

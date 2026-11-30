@@ -5,6 +5,7 @@ import { Manifest } from '@conexus/app-contract'
 import { AppVersion, CompanyId, PersonId, PreviewData, ProjectId, RunId } from '@conexus/hub-api'
 import { z } from 'zod'
 import { createCompanyDatabase } from '../../platform/test-company-postgres.ts'
+import { copyOf, tableOf } from '../copies/test-lake-tables.ts'
 import type { Hub, Person } from '../identity/test-hub.ts'
 import { ANA_OWNER, BRUNO, call, hubWithLog, personOn, post } from '../identity/test-hub.ts'
 import { memberOn, plantCompany } from '../identity/test-library.ts'
@@ -22,7 +23,7 @@ export { folder, MIGRATION }
 export async function companyForVersions(t: TestContext) {
   const hub = await hubWithLog(t)
   const ana = await personOn(hub, ANA_OWNER)
-  const companyId = await plantCompany(hub.test, ana.id, 'Empresa A', 'empresa-a')
+  const companyId = CompanyId.parse(await plantCompany(hub.test, ana.id, 'Empresa A', 'empresa-a'))
   const bruno = await memberOn(hub, companyId, BRUNO, 'member')
   const projects = `/api/companies/${companyId}/projects`
   const made = await post(hub, ana, projects, { name: 'Pedidos' })
@@ -33,6 +34,34 @@ export async function companyForVersions(t: TestContext) {
   hub.neon.ownedBy(neonProject.id, owner)
   const versions = `${projects}/${projectId}/versions`
   return { t, hub, ana, bruno, companyId, projectId, owner, projects, versions }
+}
+
+/**
+ * A table of the company's lake, as the copy of a Sankhya connection marked it, its columns in the
+ * source's spelling.
+ */
+export async function plantLakeTable(
+  subject: { hub: Hub; companyId: string; ana: Person },
+  name: string,
+  columns: readonly string[],
+) {
+  const { hub, companyId, ana } = subject
+  const connection = randomUUID()
+  await hub.test.asOwner(
+    `insert into connectors.connection(id, company_id, connector_id, name, connector_version, state,
+       sealed, key_id, linked_by, linked_at, attempt_key)
+     values ($1, $2, 'sankhya', $3, '1.0.0', 'ACTIVE', '\\x01', 'k1', $4, now(), $3)`,
+    [connection, companyId, name, ana.id],
+  )
+  await hub.test.asOwner(copyOf(companyId, 'sankhya', connection))
+  const marked = columns.map((column) => ({
+    name: column.toUpperCase(),
+    type: 'integer',
+    description: null,
+  }))
+  await hub.test.asOwner(
+    tableOf(randomUUID(), companyId, connection, 'TGFCAB', name, JSON.stringify(marked)),
+  )
 }
 
 /** Where a send goes: a Projeto of a company. */

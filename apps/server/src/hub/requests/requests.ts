@@ -27,7 +27,7 @@ export type NoticeRequests = (
 
 export type RequestDeps = {
   database: Database
-  identity: Pick<IdentityPorts, 'commandAs' | 'membersAllowed' | 'holdMember'>
+  identity: Pick<IdentityPorts, 'commandAs' | 'membersAllowed' | 'holdMember' | 'mayUseEach'>
   ungranted: Ungranted
   noticeRequests: NoticeRequests
   log: FailureLog
@@ -252,7 +252,8 @@ function closeRequestsOf(
 }
 
 function publishDeps(deps: RequestDeps) {
-  return { ungranted: deps.ungranted, closeRequests: closeRequestsOf(deps), log: deps.log }
+  const { identity, ungranted, log } = deps
+  return { identity, ungranted, closeRequests: closeRequestsOf(deps), log }
 }
 
 export function createRequests(deps: RequestDeps) {

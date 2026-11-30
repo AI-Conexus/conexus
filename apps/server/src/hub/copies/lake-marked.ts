@@ -1,10 +1,18 @@
-import { ConnectionId, LakeTableName, LakeTableSummary, SourceTableId } from '@conexus/hub-api'
+import {
+  ConnectionId,
+  ConnectorId,
+  LakeTableName,
+  LakeTableSummary,
+  SourceTableId,
+} from '@conexus/hub-api'
+import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 import type { ReadTx } from '../../platform/database.ts'
-import { lakeTable } from './tables.ts'
+import { lakeCopy, lakeTable } from './tables.ts'
 
 const Marked = z.object({
   connectionId: ConnectionId,
+  connectorId: ConnectorId,
   source: SourceTableId,
   name: LakeTableName,
   columns: LakeTableSummary.shape.columns,
@@ -18,12 +26,14 @@ export async function markedTablesOf(tx: ReadTx) {
   const rows = await tx
     .select({
       connectionId: lakeTable.connectionId,
+      connectorId: lakeCopy.connectorId,
       source: lakeTable.sourceTable,
       name: lakeTable.name,
       columns: lakeTable.columns,
       rows: lakeTable.rows,
     })
     .from(lakeTable)
+    .innerJoin(lakeCopy, eq(lakeCopy.connectionId, lakeTable.connectionId))
   return rows.map((row) => {
     const marked = Marked.parse(row)
     const appliedToCurrent = row.rows !== null

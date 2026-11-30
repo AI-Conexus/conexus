@@ -16,6 +16,27 @@ export const FilePath = z
 /** A role of the app, as `defineRoles` names it. */
 export const RoleName = z.string().regex(/^[a-z][a-z0-9_]{0,31}$/)
 
+export const LAKE_TABLE_NAME_MAX = 60
+/** How a table is named in a company's lake. */
+export const LAKE_TABLE_NAME_PATTERN = new RegExp(`^[a-z][a-z0-9_]{0,${LAKE_TABLE_NAME_MAX - 1}}$`)
+
+/** The name the app reads a lake table by: no `__`, which the platform keeps for its own. */
+export const DataAlias = z
+  .string()
+  .regex(/^[a-z](?:_?[a-z0-9])*$/)
+  .max(48)
+export type DataAlias = z.infer<typeof DataAlias>
+
+const Column = z.string().min(1).max(63)
+
+const Dataset = z.strictObject({
+  alias: DataAlias,
+  table: z.string().regex(LAKE_TABLE_NAME_PATTERN),
+  columns: z.array(Column).min(1).max(200),
+  window: z.strictObject({ column: Column, months: z.int().min(1).max(120) }).optional(),
+})
+export type Dataset = z.infer<typeof Dataset>
+
 const Migration = z.strictObject({
   id: z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/),
   // One statement per item, so a migration is applied whole in one transaction (0043, check 11).
@@ -55,6 +76,13 @@ export const Manifest = z
       )
       .max(20)
       .refine((list) => unique(list.map(({ connector }) => connector)))
+      .optional(),
+    // The lake tables the app reads, which the Hub checks at each send and publish; a manifest
+    // before them stays valid (0019).
+    data: z
+      .array(Dataset)
+      .max(50)
+      .refine((list) => unique(list.map(({ alias }) => alias)))
       .optional(),
     migrations: z.array(Migration).refine((list) => unique(list.map(({ id }) => id))),
     assets: z

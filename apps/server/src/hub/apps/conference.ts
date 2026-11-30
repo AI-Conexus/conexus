@@ -109,7 +109,9 @@ async function conference(deps: ConferenceDeps, input: Opening): Promise<Opened>
   }
   const logins = appCheckLogin(projectId)
   const manifest = received.manifest
-  const refused = await migrateApp(deps, { ...input, owner: opened.owner, logins, manifest })
+  const aliases = manifest.data?.map(({ alias }) => alias) ?? []
+  const owner = opened.owner
+  const refused = await migrateApp(deps, { ...input, owner, logins, manifest, aliases })
   if (refused?.failure === 'APP_VERSION_FAILED') return PLATFORM_FAILED
   if (refused !== undefined) return ok({ kind: 'MIGRATION_REFUSED', ...refused })
   deps.log.info({ companyId, projectId }, 'APP_CONFERENCE_DATABASE_READY')

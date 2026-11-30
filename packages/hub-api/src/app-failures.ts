@@ -96,6 +96,31 @@ export const APP_VERSION_FAILURES = {
     action: 'Peça ao Conexus uma migração nova, sem mudar a que já foi aplicada.',
     actionKind: 'NONE',
   },
+  // The lake data an app declares (lago 4).
+  APP_DATA_NOT_FOUND: {
+    category: 'USER',
+    settles: true,
+    status: 422,
+    phrase: 'Este app lê um dado que o lago da empresa não tem.',
+    action: 'Peça ao Conexus para ler uma tabela e colunas que o lago tem.',
+    actionKind: 'NONE',
+  },
+  APP_DATA_CHANGED: {
+    category: 'USER',
+    settles: true,
+    status: 409,
+    phrase: 'Um nome de dado deste app lê tabelas diferentes na Prévia e na versão publicada.',
+    action: 'Peça ao Conexus um nome novo para a tabela nova.',
+    actionKind: 'NONE',
+  },
+  APP_DATA_NAME_TAKEN: {
+    category: 'USER',
+    settles: true,
+    status: 422,
+    phrase: 'Um dado do lago tem o nome de uma tabela do próprio app.',
+    action: 'Peça ao Conexus outro nome para o dado.',
+    actionKind: 'NONE',
+  },
   CONNECTOR_NOT_GRANTED: {
     category: 'USER',
     settles: true,
