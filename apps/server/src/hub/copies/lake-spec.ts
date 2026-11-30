@@ -30,6 +30,7 @@ export type Started = Readonly<{
   at: CompanyScope
   connection: ConnectionId
   run: string
+  order: number
   whole: boolean
   copy: CopyRead
 }>
@@ -109,6 +110,7 @@ export async function specOf(
     version: 1,
     runId: started.run,
     attempt: 1,
+    order: started.order,
     companyId: at.companyId,
     connector: opened.connector,
     connectionId: connection,

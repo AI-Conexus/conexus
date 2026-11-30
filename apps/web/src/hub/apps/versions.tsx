@@ -1,5 +1,5 @@
 import type { AppVersion, CompanyId, Project, ProjectId } from '@conexus/hub-api'
-import { FAILURES } from '@conexus/hub-api'
+import { phraseOf } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
 import { dayAndHour } from '../../platform/dates.ts'
 import { HubFailure, sentenceOf } from '../../platform/hub.ts'
@@ -21,7 +21,7 @@ type Access = { project: Pick<Project, 'mayPublish' | 'publishRequest'> }
 function State({ version }: { version: AppVersion }) {
   if (version.state === 'sending') return <span className="text-text-2">· Enviando…</span>
   if (version.state === 'failed') {
-    const why = version.failure === null ? undefined : FAILURES[version.failure].phrase
+    const why = version.failure === null ? undefined : phraseOf(version.failure)
     return (
       <span className="text-danger-text">
         {why === undefined ? '· Falhou' : `· Falhou: ${why}`}

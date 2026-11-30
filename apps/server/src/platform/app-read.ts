@@ -1,9 +1,10 @@
 import type { Statement } from '@conexus/app-contract'
 import { APP_CALL_LIMITS } from '@conexus/app-contract'
 import type { ProjectId } from '@conexus/hub-api'
-import { appLogin, appLoginPassword } from '@conexus/hub-api'
-import type { Context, ReadResult, SqlAnswer } from './app-sql.ts'
-import { LEDGER, missingLogins, quoted, REPLY_CAP_BYTES } from './app-sql.ts'
+import { appLogin, appLoginPassword, dataSchema, publishLogin } from '@conexus/hub-api'
+import { publishedPlace } from './app-published.ts'
+import type { AppIds, Context, ReadResult, SqlAnswer } from './app-sql.ts'
+import { LEDGER, missingLogins, quoted, REPLY_CAP_BYTES, retriedOnce } from './app-sql.ts'
 import { DatabaseUrl } from './database.ts'
 import { COMPANY_DATABASE, NEON_CALL_BUDGET_MS } from './neon.ts'
 
@@ -41,9 +42,9 @@ export async function readAddress(context: Context, host: string, projectId: Pro
  */
 export function readSettings(projectId: ProjectId): Statement[] {
   const { schema, readLogin } = appLogin(projectId)
-  const [s, read] = [schema, readLogin].map(quoted)
+  const [s, data, read] = [schema, dataSchema(projectId), readLogin].map(quoted)
   return [
-    { text: `ALTER ROLE ${read} SET search_path = ${s}` },
+    { text: `ALTER ROLE ${read} SET search_path = ${s}, ${data}` },
     { text: `ALTER ROLE ${read} SET default_transaction_read_only = on` },
     { text: `ALTER ROLE ${read} SET statement_timeout = ${APP_CALL_LIMITS.statementTimeoutMs}` },
     {
@@ -67,37 +68,34 @@ export function readGrants(projectId: ProjectId): Statement[] {
   ]
 }
 
-/** SQLSTATE of a role that exists already: a second turn made it between the look and the act. */
-const DUPLICATE_OBJECT = '42710'
-
 /**
- * The read login of an app that has none, with its settings and grants, in one transaction; one
- * found is set again the same. A turn that lost the race to make it reads again and finds it.
+ * The read login of an app that has none, with its settings, grants and published data, in one
+ * transaction; one found is set again the same.
  */
 export async function ensureReadLogin(
   context: Context,
   owner: DatabaseUrl,
-  projectId: ProjectId,
+  app: AppIds,
 ): Promise<SqlAnswer> {
   const signal = AbortSignal.timeout(NEON_CALL_BUDGET_MS)
-  const { migrateLogin, readLogin } = appLogin(projectId)
-  async function once() {
-    const created = await missingLogins(context, owner, [readLogin], signal)
+  const { migrateLogin, readLogin } = appLogin(app.projectId)
+  return retriedOnce(async () => {
+    const wanted = [readLogin, publishLogin(app.companyId)]
+    const created = await missingLogins(context, owner, wanted, signal)
     if (!Array.isArray(created)) return created
     return context.transport(
       owner,
       [
         ...created,
         { text: `GRANT ${quoted(migrateLogin)} TO CURRENT_USER WITH INHERIT FALSE, SET TRUE` },
-        ...readSettings(projectId),
+        ...readSettings(app.projectId),
         { text: `SET LOCAL ROLE ${quoted(migrateLogin)}` },
-        ...readGrants(projectId),
+        ...readGrants(app.projectId),
+        ...publishedPlace(owner, app, { readers: [readLogin], makers: [] }),
       ],
       signal,
     )
-  }
-  const first = await once()
-  return first.kind === 'REFUSED' && first.code === DUPLICATE_OBJECT ? once() : first
+  })
 }
 
 /** SQLSTATEs of a login that is not there, or whose password is not the derived one. */

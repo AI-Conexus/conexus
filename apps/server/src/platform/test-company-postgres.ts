@@ -9,6 +9,7 @@ import { readTestDatabase } from './config.ts'
 import type { AppLoginKey } from './config-apps.ts'
 import { DatabaseUrl } from './database.ts'
 import { loadMigrationRule } from './migration-rule.ts'
+import { forgetPublishedRead } from './test-app-logins.ts'
 import { withRoleLock } from './test-database.ts'
 import type { Lifetime } from './test-database-admin.ts'
 import { afterTheRest, asAdmin } from './test-database-admin.ts'
@@ -119,7 +120,9 @@ export async function createCompanyDatabase(t: Lifetime): Promise<DatabaseUrl> {
   const owner = DatabaseUrl.parse(url.toString())
   afterTheRest(t, async () => {
     const roles = await asAdmin(owner, (company) =>
-      company.query(`select rolname from pg_roles where rolname ~ '^app_.*_(run|migrate|read)$'`),
+      company.query(
+        `select rolname from pg_roles where rolname ~ '^(app_.*_(run|migrate|read)|conexus_publish_.*)$'`,
+      ),
     )
     await asAdmin(serverUrl, async (admin) => {
       await admin.query(`drop database ${name}`)
@@ -294,19 +297,6 @@ export async function appLoginTimeoutsOf(owner: DatabaseUrl, projectId: ProjectI
   }
 }
 
-/**
- * Takes the app's schema and logins out of the company's database, as a restore to a minute before
- * its first send would: the Hub's repair must bring them back.
- */
-export async function forgetApp(
-  owner: DatabaseUrl,
-  projectId: ProjectId,
-  appLoginKey: AppLoginKey,
-) {
-  const postgres = createCompanyPostgres({ transport: pgTransport, appLoginKey })
-  return (await postgres.dropApp(owner, projectId)).kind
-}
-
 /** Takes the read login out of a Projeto's app, as an app made before the login existed has none. */
 export async function forgetReadLogin(owner: DatabaseUrl, projectId: ProjectId) {
   const { schema, readLogin } = appLogin(projectId)
@@ -318,6 +308,7 @@ export async function forgetReadLogin(owner: DatabaseUrl, projectId: ProjectId) 
       `ALTER DEFAULT PRIVILEGES IN SCHEMA ${s} REVOKE SELECT ON TABLES FROM ${read}`,
     )
   })
+  await forgetPublishedRead(owner, projectId)
   const client = new pg.Client({ connectionString: owner.reveal() })
   await client.connect()
   try {
@@ -325,6 +316,19 @@ export async function forgetReadLogin(owner: DatabaseUrl, projectId: ProjectId) 
   } finally {
     await client.end()
   }
+}
+
+/**
+ * Takes the app's schema and logins out of the company's database, as a restore to a minute before
+ * its first send would: the Hub's repair must bring them back.
+ */
+export async function forgetApp(
+  owner: DatabaseUrl,
+  projectId: ProjectId,
+  appLoginKey: AppLoginKey,
+) {
+  const postgres = createCompanyPostgres({ transport: pgTransport, appLoginKey })
+  return (await postgres.dropApp(owner, projectId)).kind
 }
 
 /** The Hub's acts on a company's database over the test server, with the test's app login key. */

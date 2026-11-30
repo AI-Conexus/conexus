@@ -70,8 +70,8 @@ const Name = z.string().min(1).max(63)
 export const MigrationSubject = z.string().max(60)
 
 /**
- * Why a migration did not enter: the names the database or the fixed list gave, never a value
- * (code C52, security S40).
+ * Why a migration or the app's lake data did not enter: the names the database, the fixed list or
+ * the manifest gave, never a value (code C52, security S40).
  */
 export const MigrationCause = z.discriminatedUnion('kind', [
   z.object({
@@ -81,6 +81,7 @@ export const MigrationCause = z.discriminatedUnion('kind', [
     column: Name.optional(),
     constraint: Name.optional(),
   }),
+  z.object({ kind: z.literal('data'), table: Name, column: Name.optional() }),
   z.object({
     kind: z.literal('rule'),
     migration: z.string(),

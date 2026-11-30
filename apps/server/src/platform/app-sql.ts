@@ -1,4 +1,5 @@
 import type { Row, Statement } from '@conexus/app-contract'
+import type { CompanyId, ProjectId } from '@conexus/hub-api'
 import { appLoginPassword } from '@conexus/hub-api'
 import type { DatabaseUrl } from './database.ts'
 
@@ -49,6 +50,15 @@ export const LEDGER = 'conexus_migration'
 
 export type Context = { transport: SqlTransport; key: string }
 
+/** SQLSTATEs of a role a second turn made: found already, or both inserting its name at once. */
+const ROLE_RACE = new Set(['42710', '23505'])
+
+/** The act again when a second turn made one of its roles between the look and the act. */
+export async function retriedOnce(act: () => Promise<SqlAnswer>): Promise<SqlAnswer> {
+  const first = await act()
+  return first.kind === 'REFUSED' && ROLE_RACE.has(first.code) ? act() : first
+}
+
 export async function existingRoles(
   context: Context,
   owner: DatabaseUrl,
@@ -64,6 +74,8 @@ export async function existingRoles(
   const existing = new Set(found.value[0]?.map((row) => String(row.rolname)))
   return { kind: 'DONE', names: existing } as const
 }
+
+export type AppIds = Readonly<{ companyId: CompanyId; projectId: ProjectId }>
 
 /** `CREATE ROLE` for each of the logins the server does not have yet, or the answer that stopped the look. */
 export async function missingLogins(

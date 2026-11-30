@@ -12,7 +12,8 @@ import pyarrow as pa
 import pyarrow.compute as pc
 import pytest
 
-from conexus_extraction.update import UP_TO, Athena, Mode, Updater
+from conexus_extraction.target import ARRIVAL, ROUND, ROUND_PREFIX
+from conexus_extraction.update import APPLIED, Athena, Mode, UpdateCounts, Updater
 from tests.conftest import REGION, Task
 
 NOTAS = ("TGFCAB", "sankhya_notas")
@@ -20,6 +21,14 @@ NFE = ("TGFNFE", "sankhya_notas_nfe")
 JANELA = ("TGFEFDVMRSTDIA", "efd_st_media_diaria")
 WINDOW: Mode = {"kind": "WINDOW", "column": "DTREF", "reread": 2}
 KEY_OF_WINDOW = ["codemp", "dtref", "codprod", "tipimposto", "tipmedia", "dtmov"]
+
+
+def _records(properties: t.Mapping[str, str]) -> dict[int, dict[str, t.Any]]:
+    return {
+        int(name.removeprefix(ROUND_PREFIX)): json.loads(value)
+        for name, value in properties.items()
+        if name.startswith(ROUND_PREFIX)
+    }
 
 
 def _rows(task: Task, space: str, name: str) -> list[dict[str, t.Any]]:
@@ -63,7 +72,7 @@ def test_a_limpeza(task: Task) -> None:
     assert task.run(first) == 0
     raw = task.lake.load_table(("raw", "sankhya_notas"))
     assert raw.scan().to_arrow().num_rows == 0
-    assert raw.properties["conexus.versao_completa"]
+    assert not _records(raw.properties)
     entered = _rows(task, "current", "sankhya_notas")
     assert len(entered) == task.aws.sent[-1]["tables"][0]["rows"]
     task.change("notas/100000", {"acao": "ALTERAR"})
@@ -106,31 +115,57 @@ def test_o_xml_sem_historico(task: Task) -> None:
 
 
 def test_a_limpeza_pula_o_historico(task: Task) -> None:
-    task.athena.keep_raw = True
-    first = task.spec(NOTAS, whole=False)
-    assert task.run(first) == 0
+    nunota, order = _one_note(task)
     raw = task.lake.load_table(("raw", "sankhya_notas"))
-    kept = raw.scan().to_arrow().num_rows
-    assert kept > 0
+    _round(task, "sankhya_notas", order, _note(task, nunota, **{ARRIVAL: 1}))
     task.athena.executions.clear()
-    task.athena.keep_raw = False
-    columns = {"nunota"}
     updated = _updater(task).update(
-        "sankhya_notas", key=sorted(columns), mode={"kind": "FULL"}, history=True, since=None
+        "sankhya_notas", key=["nunota"], mode={"kind": "FULL"}, history=True, since=None
     )
-    assert updated.rows == kept
+    assert updated.rows > 0
     assert not [sql for sql in task.athena.statements if sql.startswith('DELETE FROM "raw"')]
-    assert raw.refresh().scan().to_arrow().num_rows == kept
-    _updater(task).update(
-        "sankhya_notas", key=sorted(columns), mode={"kind": "FULL"}, history=False, since=None
-    )
+    assert raw.refresh().scan().to_arrow().num_rows == 1
+    assert not _records(raw.properties)
+    _round(task, "sankhya_notas", order + 1, _note(task, nunota, **{ARRIVAL: 1}))
+    _update_notas(task)
     assert raw.refresh().scan().to_arrow().num_rows == 0
+
+
+def _round(
+    task: Task,
+    name: str,
+    order: int,
+    rows: pa.Table | None,
+    *,
+    complete: int | None = None,
+    reread: dict[str, t.Any] | None = None,
+) -> None:
+    """What the target leaves of one round: its record, written when the table starts even with no
+    row, and its rows."""
+    raw = task.lake.load_table(("raw", name))
+    if rows is not None and rows.num_rows:
+        stamped = rows
+        for column, values in ((ROUND, [order] * rows.num_rows), (ARRIVAL, None)):
+            if values is None:
+                continue
+            at = stamped.schema.get_field_index(column)
+            stamped = stamped.set_column(at, column, pa.array(values, type=pa.int64()))
+        raw.append(stamped)
+    with raw.transaction() as transaction:
+        mark = {"complete": complete, "reread": reread}
+        transaction.set_properties({f"{ROUND_PREFIX}{order}": json.dumps(mark)})
+
+
+def _set(rows: pa.Table, column: str, values: list[t.Any]) -> pa.Table:
+    at = rows.schema.get_field_index(column)
+    return rows.set_column(at, column, pa.array(values, type=rows.schema.field(column).type))
 
 
 def _window_pass(
     task: Task, months: list[str], value: str, reread: tuple[str, str] | None = None
 ) -> None:
-    """The raw rows and the mark an incremental pass leaves: it reread `reread` and got `months`."""
+    """The raw rows and the record an incremental pass leaves: it reread `reread` and got
+    `months`."""
     current = task.lake.load_table(("current", "efd_st_media_diaria")).scan().to_arrow()
     month = pc.utf8_slice_codeunits(pc.cast(current["dtref"], pa.string()), 0, 7)
     wanted = pc.and_(
@@ -138,28 +173,18 @@ def _window_pass(
     )
     brought = current.filter(wanted)
     count = brought.num_rows
-    brought = brought.set_column(
-        brought.schema.get_field_index("vlrmedia"),
-        "vlrmedia",
-        pa.array([Decimal(value)] * count, type=brought.schema.field("vlrmedia").type),
-    )
-    brought = brought.set_column(
-        brought.schema.get_field_index("_sdc_sequence"),
-        "_sdc_sequence",
-        pa.array([10**15 + n for n in range(count)], type=pa.int64()),
-    )
     version = 10**15
-    brought = brought.set_column(
-        brought.schema.get_field_index("_sdc_table_version"),
-        "_sdc_table_version",
-        pa.array([version] * count, type=pa.int64()),
-    )
-    raw = task.lake.load_table(("raw", "efd_st_media_diaria"))
-    raw.append(brought)
+    brought = _set(brought, "vlrmedia", [Decimal(value)] * count)
+    brought = _set(brought, "_sdc_table_version", [version] * count)
+    brought = _set(brought, ARRIVAL, list(range(count)))
     first, last = reread or (months[0], months[-1])
-    with raw.transaction() as transaction:
-        mark = {"from": first, "to": last, "version": version}
-        transaction.set_properties({"conexus.janela_relida": json.dumps(mark)})
+    _round(
+        task,
+        "efd_st_media_diaria",
+        10**15,
+        brought,
+        reread={"from": first, "to": last, "version": version},
+    )
 
 
 def _rows_by_month(task: Task) -> dict[str, int]:
@@ -224,11 +249,23 @@ def test_a_rodada_incremental_marca_o_que_releu(task: Task) -> None:
     first = task.spec(JANELA, whole=False)
     assert task.run(first) == 0
     raw = task.lake.load_table(("raw", "efd_st_media_diaria"))
-    assert "conexus.janela_relida" not in raw.properties
-    assert task.run(task.spec(JANELA, whole=False, connection=first["connectionId"])) == 0
-    mark = json.loads(raw.refresh().properties["conexus.janela_relida"])
+    assert not _records(raw.properties)
+    task.athena.keep_raw = True
+    second = task.spec(JANELA, whole=False, connection=first["connectionId"])
+    task.athena.refuse = lambda sql: sql.startswith("MERGE")
+    assert task.run(second) == 0
+    [record] = _records(raw.refresh().properties).values()
+    assert record["complete"] is None
+    mark = record["reread"]
     assert mark["from"] < mark["to"]
-    assert mark["version"] > int(raw.properties["conexus.versao_completa"])
+    first_version = raw.scan().to_arrow().column("_sdc_table_version").to_pylist()
+    assert mark["version"] >= max(first_version)
+    task.athena.refuse = lambda _sql: False
+    task.athena.keep_raw = False
+    _updater(task).update(
+        "efd_st_media_diaria", key=KEY_OF_WINDOW, mode=WINDOW, history=False, since=None
+    )
+    assert not _records(raw.refresh().properties)
     assert [
         sql
         for sql in task.athena.statements
@@ -372,13 +409,12 @@ def test_a_data_mais_nova_nao_apaga_a_janela(task: Task) -> None:
     assert len(now) == len(october)
 
 
-def _append_changed_note_to_raw(task: Task, nunota: int, **values: t.Any) -> None:
+def _note(task: Task, nunota: int, **values: t.Any) -> pa.Table:
     rows = task.lake.load_table(("current", "sankhya_notas")).scan().to_arrow()
     row = rows.filter(pc.equal(rows["nunota"], nunota))
     for column, value in values.items():
-        at = row.schema.get_field_index(column)
-        row = row.set_column(at, column, pa.array([value], type=row.schema.field(column).type))
-    task.lake.load_table(("raw", "sankhya_notas")).append(row)
+        row = _set(row, column, [value])
+    return row
 
 
 def _update_notas(task: Task) -> None:
@@ -391,21 +427,184 @@ def _update_notas(task: Task) -> None:
     )
 
 
-def test_a_mesma_chave_duas_vezes_fica_com_a_mudanca_mais_nova(task: Task) -> None:
+def _note_of(task: Task, nunota: int) -> dict[str, t.Any]:
+    [row] = [r for r in _rows(task, "current", "sankhya_notas") if r["nunota"] == nunota]
+    return row
+
+
+def _one_note(task: Task) -> tuple[int, int]:
+    """A note of a first full copy, and the order after every real round's."""
     first = task.spec(NOTAS, whole=False)
     assert task.run(first) == 0
     [nunota, *_] = _keys(task)
+    return nunota, first["order"] + 1000
+
+
+def test_a_mesma_chave_duas_vezes_fica_com_a_mudanca_mais_nova(task: Task) -> None:
+    nunota, order = _one_note(task)
     newer = datetime(2026, 11, 20, tzinfo=UTC)
     older = datetime(2026, 11, 1, tzinfo=UTC)
-    _append_changed_note_to_raw(
-        task, nunota, dtalter=newer, vlrnota=Decimal("5"), _sdc_sequence=10**15 + 1
+    rows = pa.concat_tables(
+        [
+            _note(task, nunota, dtalter=newer, vlrnota=Decimal("5"), **{ARRIVAL: 1}),
+            _note(task, nunota, dtalter=older, vlrnota=Decimal("7"), **{ARRIVAL: 2}),
+        ]
     )
-    _append_changed_note_to_raw(
-        task, nunota, dtalter=older, vlrnota=Decimal("7"), _sdc_sequence=10**15 + 2
+    _round(task, "sankhya_notas", order, rows)
+    _update_notas(task)
+    assert _note_of(task, nunota)["vlrnota"] == Decimal("5")
+
+
+def test_versoes_no_mesmo_milissegundo_vence_a_ultima_que_chegou(task: Task) -> None:
+    nunota, order = _one_note(task)
+    same = datetime(2026, 11, 20, tzinfo=UTC)
+    rows = pa.concat_tables(
+        [
+            _note(
+                task, nunota, dtalter=same, vlrnota=Decimal("5"), _sdc_sequence=9, **{ARRIVAL: 1}
+            ),
+            _note(
+                task, nunota, dtalter=same, vlrnota=Decimal("7"), _sdc_sequence=1, **{ARRIVAL: 2}
+            ),
+        ]
+    )
+    _round(task, "sankhya_notas", order, rows)
+    _update_notas(task)
+    assert _note_of(task, nunota)["vlrnota"] == Decimal("7")
+
+
+def test_o_relogio_da_tarefa_nao_decide_a_ordem(task: Task) -> None:
+    """A task whose clock lags writes `_sdc_sequence` below the rows already applied."""
+    nunota, order = _one_note(task)
+    later = datetime(2026, 11, 20, tzinfo=UTC)
+    row = _note(task, nunota, dtalter=later, vlrnota=Decimal("7"), _sdc_sequence=1, **{ARRIVAL: 1})
+    _round(task, "sankhya_notas", order, row)
+    _update_notas(task)
+    assert _note_of(task, nunota)["vlrnota"] == Decimal("7")
+
+
+def test_as_rodadas_pendentes_sao_aplicadas_em_ordem(task: Task) -> None:
+    """Two pending rounds, one cursor value: the later round wins, whatever its arrival count."""
+    nunota, order = _one_note(task)
+    same = datetime(2026, 11, 20, tzinfo=UTC)
+    first = _note(task, nunota, dtalter=same, vlrnota=Decimal("5"), **{ARRIVAL: 100})
+    second = _note(task, nunota, dtalter=same, vlrnota=Decimal("7"), **{ARRIVAL: 1})
+    _round(task, "sankhya_notas", order, first)
+    _round(task, "sankhya_notas", order + 1, second)
+    task.athena.executions.clear()
+    _update_notas(task)
+    assert _note_of(task, nunota)["vlrnota"] == Decimal("7")
+    assert len([sql for sql in task.athena.statements if sql.startswith("MERGE")]) == 4
+    assert task.lake.load_table(("current", "sankhya_notas")).properties[APPLIED] == str(order + 1)
+
+
+def test_a_tarefa_cai_no_meio_do_update_e_a_seguinte_aplica_as_duas(task: Task) -> None:
+    first = task.spec(NOTAS, whole=False)
+    assert task.run(first) == 0
+    connection = first["connectionId"]
+    task.athena.refuse = lambda sql: sql.startswith("MERGE")
+    task.change("notas/100000", {"acao": "ALTERAR"})
+    task.change("notas/199997", {"acao": "CRIAR"})
+    fallen = task.spec(NOTAS, whole=False, connection=connection)
+    assert task.run(fallen) == 0
+    assert task.aws.sent[-1]["outcome"]["code"] == "COPY_LAKE_WRITE_FAILED"
+    task.athena.refuse = lambda _sql: False
+    task.change("notas/100000", {"acao": "ALTERAR"})
+    task.athena.executions.clear()
+    following = task.spec(NOTAS, whole=False, connection=connection)
+    assert task.run(following) == 0
+    current = {row["nunota"]: row for row in _rows(task, "current", "sankhya_notas")}
+    source = _source(task, following, "sankhya_notas")
+    assert current.keys() == source.keys()
+    assert {n: row["vlrnota"] for n, row in current.items()} == {
+        n: Decimal(row["vlrnota"]).quantize(Decimal("1.000000000")) for n, row in source.items()
+    }
+    assert len([sql for sql in task.athena.statements if sql.startswith("MERGE")]) == 4
+    assert not _records(task.lake.load_table(("raw", "sankhya_notas")).properties)
+
+
+def _nfe(task: Task) -> tuple[pa.Table, int]:
+    """The `current` of a first full pass over the NFE table, and the order after it."""
+    first = task.spec(NFE, whole=False)
+    assert task.run(first) == 0
+    current = task.lake.load_table(("current", "sankhya_notas_nfe")).scan().to_arrow()
+    assert current.num_rows >= 3
+    return current.sort_by("nunota"), first["order"] + 1000
+
+
+def _update_nfe(task: Task) -> UpdateCounts:
+    return _updater(task).update(
+        "sankhya_notas_nfe", key=["nunota"], mode={"kind": "FULL"}, history=False, since=None
+    )
+
+
+def _generation(rows: pa.Table, version: int) -> pa.Table:
+    rows = _set(rows, "_sdc_table_version", [version] * rows.num_rows)
+    return _set(rows, ARRIVAL, list(range(rows.num_rows)))
+
+
+def test_a_rodada_vazia_que_completa_a_geracao_apaga_a_velha(task: Task) -> None:
+    """A round brings part of a new generation, the next completes it with no row, and a third
+    starts another pass before the update runs."""
+    current, order = _nfe(task)
+    generation = 10**15
+    kept = current.slice(0, 1)
+    _round(task, "sankhya_notas_nfe", order, _generation(kept, generation))
+    _update_nfe(task)
+    _round(task, "sankhya_notas_nfe", order + 1, None, complete=generation)
+    _round(task, "sankhya_notas_nfe", order + 2, _generation(current.slice(1, 1), generation + 1))
+    updated = _update_nfe(task)
+    assert sorted(_keys(task, "sankhya_notas_nfe")) == current["nunota"].to_pylist()[:2]
+    assert updated.whole is True
+
+
+def test_a_full_retomada_mantem_a_geracao(task: Task) -> None:
+    current, order = _nfe(task)
+    generation = 10**15
+    half = current.num_rows // 2
+    _round(task, "sankhya_notas_nfe", order, _generation(current.slice(0, half), generation))
+    _update_nfe(task)
+    _round(
+        task,
+        "sankhya_notas_nfe",
+        order + 1,
+        _generation(current.slice(half), generation),
+        complete=generation,
+    )
+    _update_nfe(task)
+    assert sorted(_keys(task, "sankhya_notas_nfe")) == current["nunota"].to_pylist()
+
+
+def test_a_queda_entre_a_current_e_a_raw(task: Task) -> None:
+    """The `current` kept the applied order and the `raw` still holds that round: nothing is
+    applied again, its record and rows leave, and the next round is not lost."""
+    nunota, order = _one_note(task)
+    same = datetime(2026, 11, 20, tzinfo=UTC)
+    _round(
+        task,
+        "sankhya_notas",
+        order,
+        _note(task, nunota, dtalter=same, vlrnota=Decimal("5"), **{ARRIVAL: 1}),
     )
     _update_notas(task)
-    [row] = [r for r in _rows(task, "current", "sankhya_notas") if r["nunota"] == nunota]
-    assert row["vlrnota"] == Decimal("5")
+    left = _note(task, nunota, dtalter=same, vlrnota=Decimal("9"), **{ARRIVAL: 1})
+    _round(task, "sankhya_notas", order, left)
+    task.athena.executions.clear()
+    _update_notas(task)
+    raw = task.lake.load_table(("raw", "sankhya_notas"))
+    assert not [sql for sql in task.athena.statements if sql.startswith("MERGE")]
+    assert _note_of(task, nunota)["vlrnota"] == Decimal("5")
+    assert not _records(raw.properties)
+    assert raw.scan().to_arrow().num_rows == 0
+    _round(task, "sankhya_notas", order, left)
+    _round(
+        task,
+        "sankhya_notas",
+        order + 1,
+        _note(task, nunota, dtalter=same, vlrnota=Decimal("7"), **{ARRIVAL: 1}),
+    )
+    _update_notas(task)
+    assert _note_of(task, nunota)["vlrnota"] == Decimal("7")
 
 
 def test_o_historico_nao_devolve_a_nota_apagada(task: Task) -> None:
@@ -422,5 +621,6 @@ def test_o_historico_nao_devolve_a_nota_apagada(task: Task) -> None:
     assert 100001 not in _keys(task)
     raw = task.lake.load_table(("raw", "sankhya_notas"))
     assert raw.scan().to_arrow().num_rows > len(_keys(task))
-    after = int(task.lake.load_table(("current", "sankhya_notas")).properties[UP_TO])
-    assert after == max(raw.scan().to_arrow().column("_sdc_sequence").to_pylist())
+    applied = int(task.lake.load_table(("current", "sankhya_notas")).properties[APPLIED])
+    assert applied == max(raw.scan().to_arrow().column(ROUND).to_pylist())
+    assert not _records(raw.refresh().properties)

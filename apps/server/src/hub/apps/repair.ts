@@ -199,7 +199,9 @@ async function restoreLive(
     if (opened.kind === 'FAILED') throw new Failure(opened.failure)
     const { owner } = opened
     const logins = appLogin(live.projectId)
-    const refused = await migrateApp(deps, { ...ids, owner, logins, manifest: live.manifest })
+    // The names its versions read lake data by were checked when each was sent.
+    const manifest = live.manifest
+    const refused = await migrateApp(deps, { ...ids, owner, logins, manifest, aliases: [] })
     if (refused !== undefined) throw new Failure(refused.failure)
     // A deletion marked after the read above may have removed it all before this pass made it.
     if (!(await stillLive(deps, ids)))

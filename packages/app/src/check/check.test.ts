@@ -21,6 +21,7 @@ import {
   ENCOMENDAS_DEFEITO,
   onTheMachine,
 } from './test-app.ts'
+import { tipos } from './types.ts'
 
 async function reportOf(ctx: CheckContext): Promise<CheckReport> {
   const result = await runCheck(ctx)
@@ -145,6 +146,40 @@ test('o manifesto leva os papéis', async (t) => {
   const bare = JSON.parse(readFileSync(workOf(without, 'manifest.json'), 'utf8'))
   assert.equal('roles' in bare, false)
   assert.equal('connectors' in bare, false)
+})
+
+test('data vai ao manifesto', async (t) => {
+  const declared = `${OPERATIONS.replace('import { defineOperations }', 'import { defineData, defineOperations }')}
+export const data = defineData({
+  pedidos: {
+    table: 'sankhya_tgfcab',
+    columns: ['nunota', 'vlrnota'],
+    window: { column: 'dtneg', months: 12 },
+  },
+})
+`
+  const ctx = onTheMachine(t, {
+    'shared/operations.ts': declared,
+    'server/handlers.ts': ANY_HANDLERS,
+  })
+  assert.equal((await dependencies(ctx)).state, 'passed')
+  assert.equal((await manifesto(ctx)).state, 'passed')
+  assert.deepEqual(await tipos(ctx), { state: 'passed' })
+  const manifest = JSON.parse(readFileSync(workOf(ctx, 'manifest.json'), 'utf8'))
+  assert.deepEqual(manifest.data, [
+    {
+      alias: 'pedidos',
+      table: 'sankhya_tgfcab',
+      columns: ['nunota', 'vlrnota'],
+      window: { column: 'dtneg', months: 12 },
+    },
+  ])
+  const without = contextOf(
+    appWith(t, { 'shared/operations.ts': OPERATIONS, 'server/handlers.ts': ANY_HANDLERS }),
+  )
+  assert.equal((await manifesto(without)).state, 'passed')
+  const bare = JSON.parse(readFileSync(workOf(without, 'manifest.json'), 'utf8'))
+  assert.equal('data' in bare, false)
 })
 
 test('a checagem recusa a operação sem papel', async (t) => {

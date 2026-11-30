@@ -1,6 +1,6 @@
 ---
 name: conexus-data
-description: How an app saves data and runs logic on the server. Covers the operations in `shared/operations.ts` written in Zod, their handlers in `server/handlers.ts` with `query` and `write`, tables and migrations, who is calling, the values PostgreSQL gives back, reading the company's connected systems (Sankhya, Mercado Livre), failures and the limits of a call. Use before designing an app's tables or changing `shared/operations.ts` or anything in `server/`.
+description: How an app saves data and runs logic on the server. Covers the operations in `shared/operations.ts` written in Zod, their handlers in `server/handlers.ts` with `query` and `write`, tables and migrations, who is calling, the values PostgreSQL gives back, reading the company's connected systems (Sankhya, Mercado Livre), reading the tables of the company's lake, failures and the limits of a call. Use before designing an app's tables or changing `shared/operations.ts` or anything in `server/`.
 ---
 
 # Server logic and saved data
@@ -58,6 +58,16 @@ An app reads the company's connected systems live only on the server, and only t
   - `REFUSED`: "O <conector> recusou esta leitura."
   - `UNREADABLE`: "O <conector> respondeu de um jeito inesperado. Tente de novo."
 - `<conector>` is the connector's name as the person reads it: Sankhya, Mercado Livre. Show the sentence, never `native`, which is what the system said and is for the logs.
+
+## Lake data
+
+The company's lake holds copies of its connected systems' tables. An app reads a copy as one of its own tables, updated at each round of the copy, and only the tables and columns it declares. Prefer it to a live read for lists, sums and history.
+
+- `shared/operations.ts` exports `data`, made with `defineData` from `@conexus/app`: each key is the name the app queries the table by, and its value names the lake `table`, the `columns` the app reads and, to keep only recent rows, a `window` of `months` (1 to 120) over a date `column`. Take the table and column names as the lake spells them, in lowercase. For example: `export const data = defineData({ pedidos: { table: 'sankhya_tgfcab', columns: ['nunota', 'vlrnota'], window: { column: 'dtneg', months: 12 } } })`.
+- A name is lowercase letters, digits and single `_`, up to 48. It must not be the name of a table of the app's migrations, or the version is refused with `APP_DATA_NAME_TAKEN`. To point a name at another lake table, give it a new name (`APP_DATA_CHANGED`).
+- A table or column the lake does not have is refused with `APP_DATA_NOT_FOUND`. A version that reads lake data is sent and published only by a person whose role reads the company's data (`NOT_IN_ROLE`).
+- A handler reads it with `query`, by the name alone: `query(db, Pedido, 'SELECT nunota, vlrnota FROM pedidos')`. It is read only: the app never writes it, and a migration never touches it.
+- The data arrives with the copy's next round, or when the person clicks **Rodar agora** on the connection's copy. Tell the person that after you declare a new table or column. Before the first publication the table does not exist and the query throws `DatabaseRefused` whose `code` is `42P01`: catch that code alone, return it as part of the output, and have the screen say "Os dados chegam na próxima cópia."
 
 ## Failures
 

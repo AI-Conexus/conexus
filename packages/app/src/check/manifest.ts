@@ -36,6 +36,7 @@ const Answer = z.strictObject({
   migrations: z.unknown(),
   roles: z.record(z.string(), z.unknown()).optional(),
   connectors: z.record(z.string(), z.unknown()).optional(),
+  data: z.record(z.string(), z.record(z.string(), z.unknown())).optional(),
 })
 
 const BuildErrors = z.array(
@@ -46,16 +47,21 @@ const BuildErrors = z.array(
 )
 
 /**
- * The lines that bring the app's `operations`, its `roles` and its `connectors` (an app without
+ * The lines that bring the app's `operations`, its `roles`, `connectors` and `data` (an app without
  * them exports none) into a generated module, which the manifest's program and the Worker's entry share.
  */
 export function sharedOf(operations: boolean): string[] {
   return operations
     ? [
         `import * as shared from '../../${OPERATIONS}'`,
-        'const { operations, roles, connectors } = shared',
+        'const { operations, roles, connectors, data } = shared',
       ]
-    : ['const operations = {}', 'const roles = undefined', 'const connectors = undefined']
+    : [
+        'const operations = {}',
+        'const roles = undefined',
+        'const connectors = undefined',
+        'const data = undefined',
+      ]
 }
 
 /**
@@ -72,7 +78,7 @@ function entryOf(operations: boolean, handlers: boolean, answerPath: string): st
     ...sharedOf(operations),
     handlers ? `import * as server from '../../${HANDLERS}'` : 'const server = {}',
     'serveApp({ operations, handlers: server.handlers ?? {}, roles })',
-    'const answer = { notJson: notJson(operations), migrations: server.migrations ?? [], roles, connectors }',
+    'const answer = { notJson: notJson(operations), migrations: server.migrations ?? [], roles, connectors, data }',
     `writeFileSync(${JSON.stringify(answerPath)}, JSON.stringify(answer))`,
   ].join('\n')
 }
@@ -156,7 +162,7 @@ export async function manifesto(ctx: CheckContext): Promise<Outcome> {
     )
     return { state: 'failed', problems }
   }
-  const { migrations, roles, connectors } = answer
+  const { migrations, roles, connectors, data } = answer
   const listed =
     roles === undefined
       ? {}
@@ -170,11 +176,16 @@ export async function manifesto(ctx: CheckContext): Promise<Outcome> {
             operations,
           })),
         }
+  const read =
+    data === undefined
+      ? {}
+      : { data: Object.entries(data).map(([alias, dataset]) => ({ ...dataset, alias })) }
   const manifest = Manifest.safeParse({
     contract: 1,
     entry: 'worker.js',
     ...listed,
     ...used,
+    ...read,
     migrations,
     assets: [],
   })

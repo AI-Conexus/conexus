@@ -12,29 +12,45 @@ import type {
 import { appLogin, appWorkerOf, AppVersionId as VersionId } from '@conexus/hub-api'
 import { eq } from 'drizzle-orm'
 import type { CloudflareApps, WorkerFile } from '../../platform/cloudflare.ts'
-import type { CommandTx, ReadTx, Scope } from '../../platform/database.ts'
+import type { CommandTx, DatabaseUrl, ReadTx, Scope } from '../../platform/database.ts'
 import { databaseFailure, memberScope } from '../../platform/database.ts'
 import { Failure, logFailure } from '../../platform/failure.ts'
 import type { IdentityPorts } from '../identity/public.ts'
 import type { RecordAppRead } from './app-data-record.ts'
 import type { AppDatabaseDeps } from './app-database.ts'
 import { migrateApp, openAppDatabase } from './app-database.ts'
+import type { LakeTablesOf } from './data-check.ts'
+import { checkData } from './data-check.ts'
+import { dataSetOf } from './data-set.ts'
 import type { PruneDeps } from './prune.ts'
 import { markPrune, prune } from './prune.ts'
 import { app, appVersion } from './tables.ts'
 import type { ReceivedVersion, VersionFolder } from './versions.ts'
-import { failVersion, holdsClaim, lockApp, receiveVersion, storeAppVersion } from './versions.ts'
+import {
+  failVersion,
+  holdsClaim,
+  lockApp,
+  manifestAt,
+  receiveVersion,
+  storeAppVersion,
+} from './versions.ts'
 
 export type SendDeps = AppDatabaseDeps &
   Pick<PruneDeps, 'pruneBudgetMs'> & {
     identity: IdentityPorts
+    lakeTablesOf: LakeTablesOf
     cloudflare: CloudflareApps
     /** The Registro's one writer, which the agents' reads of the app's schema leave a line through. */
     recordRead: RecordAppRead
   }
 
 type Ids = { companyId: CompanyId; projectId: ProjectId }
-type Sending = Ids & { scope: Scope; versionId: AppVersionId; received: ReceivedVersion }
+type Sending = Ids & {
+  personId: PersonId
+  scope: Scope
+  versionId: AppVersionId
+  received: ReceivedVersion
+}
 
 type Admitting = Pick<SendDeps, 'identity' | 'projects'>
 
@@ -101,10 +117,57 @@ type Prepared =
   | { kind: 'FAILED'; failure: AppVersionFailure; cause?: MigrationCause }
   | { kind: 'STOPPED'; why: Exclude<Standing, 'GO'> }
 
+/** The version's lake data against the published version's, the lake and who sends it. */
+function admitData(deps: SendDeps, sending: Sending) {
+  const { companyId, projectId } = sending
+  return deps.database.read(sending.scope, async (tx) => {
+    const other = await manifestAt(tx, projectId, 'published')
+    const version = sending.received.manifest
+    return checkData(tx, deps, { companyId, by: sending.personId, version, other })
+  })
+}
+
 /**
- * Everything outside a transaction (data D22), in the order of decision 0046: the Worker first, so
- * code that does not start touches no database; then the app's schema and logins, and its pending
- * migrations in one transaction. The deletion mark and the claim are read before each.
+ * Takes out of the app's published data what neither this version nor the published one reads; the
+ * published one is read again, for a publish may have moved it since the send began.
+ */
+async function settleData(deps: SendDeps, sending: Sending, owner: DatabaseUrl): Promise<Prepared> {
+  const { companyId, projectId, received } = sending
+  const published = await deps.database.read(sending.scope, (tx) =>
+    manifestAt(tx, projectId, 'published'),
+  )
+  const read = dataSetOf(received.manifest, published)
+  if (read.kind === 'CHANGED') {
+    const cause = { kind: 'data', table: read.alias } as const
+    return { kind: 'FAILED', failure: 'APP_DATA_CHANGED', cause }
+  }
+  const aliases = [...read.set.keys()]
+  const settled = await deps.companyPostgres.settleData(owner, { companyId, projectId }, aliases)
+  switch (settled.kind) {
+    case 'DONE':
+      deps.log.info({ companyId, projectId, dropped: settled.dropped }, 'APP_DATA_SETTLED')
+      return { kind: 'READY' }
+    case 'NAME_TAKEN': {
+      const cause = { kind: 'data', table: settled.alias } as const
+      return { kind: 'FAILED', failure: 'APP_DATA_NAME_TAKEN', cause }
+    }
+    case 'REFUSED':
+    case 'NO_ANSWER':
+    case 'TOO_LARGE': {
+      const code = settled.kind === 'REFUSED' ? settled.code : settled.kind
+      deps.log.error({ companyId, projectId, code }, 'APP_DATABASE_FAILED')
+      return { kind: 'FAILED', failure: 'APP_VERSION_FAILED' }
+    }
+    default:
+      return settled satisfies never
+  }
+}
+
+/**
+ * Everything outside a transaction (data D22), in the order of decision 0046: the data it reads is
+ * checked on the Hub's database alone; the Worker goes first, so code that does not start touches no
+ * database; then the app's schema and logins, its pending migrations in one transaction, and its
+ * published data. The deletion mark and the claim are read before each.
  */
 async function prepare(
   deps: SendDeps,
@@ -117,6 +180,11 @@ async function prepare(
   }
   const before = await stopped()
   if (before !== undefined) return before
+  const data = await admitData(deps, sending)
+  if (data.kind === 'REFUSED') {
+    deps.log.error({ companyId, projectId, code: data.failure, ...data.cause }, 'APP_DATA_REFUSED')
+    return { kind: 'FAILED', failure: data.failure, cause: data.cause }
+  }
   const worker = appWorkerOf(sending.versionId)
   const uploaded = await uploadVersion(deps.cloudflare, { ...sending, ...received, worker })
   if (uploaded.kind !== 'DONE') return { kind: 'FAILED', failure: 'APP_VERSION_FAILED' }
@@ -134,8 +202,12 @@ async function prepare(
   const refused = await migrateApp(deps, {
     ...{ ...sending, owner, logins: appLogin(projectId) },
     manifest: received.manifest,
+    aliases: [...data.set.keys()],
   })
-  return refused === undefined ? { kind: 'READY' } : { kind: 'FAILED', ...refused }
+  if (refused !== undefined) return { kind: 'FAILED', ...refused }
+  const migratedThen = await stopped()
+  if (migratedThen !== undefined) return migratedThen
+  return settleData(deps, sending, owner)
 }
 
 /** A send that cannot finish leaves its version failed; the next send fails it if this cannot. */
@@ -170,7 +242,7 @@ async function stop(deps: SendDeps, sending: Sending, why: 'LOST' | 'GONE'): Pro
  * Puts the version in the Prévia if the send still holds the claim and the Projeto is not marked for
  * deletion, under the admission read again (security S8).
  */
-function finish(deps: SendDeps, sending: Sending & { personId: PersonId }) {
+function finish(deps: SendDeps, sending: Sending) {
   return deps.identity.commandAs(sending, SEND_ACTION, async (tx) => {
     if ((await deps.projects.liveProjectOf(tx, sending)) === undefined)
       return { kind: 'GONE' } as const
@@ -223,7 +295,7 @@ export async function sendVersion(
     })
   })
   const versionId = stored.version.id
-  const sending: Sending = { scope, companyId, projectId, versionId, received }
+  const sending: Sending = { personId, scope, companyId, projectId, versionId, received }
   deps.log.info({ by: personId, companyId, projectId, versionId }, 'APP_VERSION_RECEIVED')
   // A throw on the way (the Hub's database, Neon refusing its key) abandons the send as well.
   const prepared = await prepare(deps, { ...sending, databaseReady: stored.databaseReady }).catch(
@@ -242,7 +314,7 @@ export async function sendVersion(
   if (prepared.kind === 'STOPPED') return stop(deps, sending, prepared.why)
   let finished: Awaited<ReturnType<typeof finish>>
   try {
-    finished = await finish(deps, { ...sending, personId })
+    finished = await finish(deps, sending)
   } catch (error) {
     await abandon(deps, sending)
     throw error

@@ -28,13 +28,13 @@ export function heldCompanyPostgres(config: Config) {
   // owner's last act on that Projeto gave it, with the login and its derived password.
   const owners = new Map<string, DatabaseUrl>()
   const companyPostgres: CompanyPostgres = {
-    ensureApp(owner, projectId) {
-      owners.set(projectId, owner)
-      return inner.ensureApp(owner, projectId)
+    ensureApp(owner, app) {
+      owners.set(app.projectId, owner)
+      return inner.ensureApp(owner, app)
     },
-    ensureReadLogin(owner, projectId) {
-      owners.set(projectId, owner)
-      return inner.ensureReadLogin(owner, projectId)
+    ensureReadLogin(owner, app) {
+      owners.set(app.projectId, owner)
+      return inner.ensureReadLogin(owner, app)
     },
     readApp: (read, statement, signal) => inner.readApp(read, statement, signal),
     async readAddress(_host, projectId) {
@@ -42,15 +42,16 @@ export function heldCompanyPostgres(config: Config) {
       if (owner === undefined) throw new Error('no owner address was seen for the Projeto')
       return asLogin(config, owner, appLogin(projectId).readLogin)
     },
-    resetCheck: (owner, projectId) => inner.resetCheck(owner, projectId),
-    async migrate(owner, logins, migrations) {
+    resetCheck: (owner, app) => inner.resetCheck(owner, app),
+    async migrate(owner, logins, migrations, aliases) {
       const held = holds.shift()
       if (held !== undefined) {
         held.arrived.resolve()
         await held.released.promise
       }
-      return inner.migrate(owner, logins, migrations)
+      return inner.migrate(owner, logins, migrations, aliases)
     },
+    settleData: (owner, app, aliases) => inner.settleData(owner, app, aliases),
     dropApp: (owner, projectId) => inner.dropApp(owner, projectId),
   }
   return {

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import itertools
 import json
 import os
 import signal
@@ -33,6 +34,7 @@ REGION = "us-east-2"
 COMPANY = "Aa0Bb1Cc2Dd3Ee4Ff5Gg6Hh7Ii8Jj9Kk"
 FIXTURES = Path(__file__).parent / "fixtures"
 STATE = f"conexus-estado-111122223333-{REGION}"
+ORDERS = itertools.count(1_000, 1_000)
 
 
 def recording(name: str) -> dict[str, t.Any]:
@@ -272,6 +274,7 @@ class Task:
             "version": 1,
             "runId": run,
             "attempt": 1,
+            "order": next(ORDERS),
             "companyId": COMPANY,
             "connector": "sankhya",
             "connectionId": connection or str(uuid.uuid4()),
@@ -342,6 +345,7 @@ class Task:
                     "catalog": json.dumps(self.catalog),
                     "tables": tables,
                     "run_parameter": parameter,
+                    "order": next(ORDERS),
                     "region": REGION,
                     "report_path": str(report),
                     "add_record_metadata": True,
@@ -351,9 +355,13 @@ class Task:
         )
         lines = (Path(__file__).parent / "recordings" / name).read_text().splitlines()[1:]
         target = Path(sys.executable).with_name("target-conexus")
+        report.unlink(missing_ok=True)
         subprocess.run(
             [str(target), "--config", str(config)], input="\n".join(lines), text=True, check=False
         )
+        # A round with no row writes no report.
+        if not report.exists():
+            return {"tables": {}, "failed": None}
         return t.cast("dict[str, t.Any]", json.loads(report.read_text()))
 
     def change(self, path: str, body: dict[str, str] | None = None) -> dict[str, t.Any]:

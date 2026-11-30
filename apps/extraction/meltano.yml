@@ -26,6 +26,8 @@ plugins:
     - name: tables
       kind: object
     - name: run_parameter
+    - name: order
+      kind: integer
     - name: region
     - name: report_path
     - name: add_record_metadata
