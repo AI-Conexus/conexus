@@ -1,18 +1,24 @@
 // Defect: a document grows past its ceiling, hides from docs/index.md, holds a link that goes
 // nowhere or a backticked path no file has (check-docs-paths.ts), repeats or cites a rule that does not exist, names a retired process, or a skill's name leaves its folder's (delivery L24); the method's
 // own refusals are in check-docs-method.ts, and the stack map's in check-docs-stack.ts.
+// A page of knowledge/ also names packages and code that exist, and knowledge/llms.txt is what
+// knowledge-index.ts writes. With --base, it names the pages that cover a changed file, and refuses nothing for it.
 // A link is inline or a reference definition, and a fragment must name a heading of the Markdown
 // file it points to, an ATX or a Setext heading, read by its rendered text. Refusals are proved by planting each one in check-docs.test.ts.
 // Revalidate by 2027-04-13, or when the list in delivery L24 changes.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
+import { parseArgs } from 'node:util'
 import { parse } from 'yaml'
 import { methodProblems, RULE_DEFINITION, withoutFences, words } from './check-docs-method.ts'
 import { pathProblems, suffixesOf } from './check-docs-paths.ts'
-import { stackProblems } from './check-docs-stack.ts'
+import { stackProblems, workspaceNames } from './check-docs-stack.ts'
+import { runCommand } from './command.ts'
+import { KNOWLEDGE_INDEX, knowledgeIndex, knowledgePages } from './knowledge-index.ts'
 import { repositoryFiles } from './repository-files.ts'
 
-const root = resolve(process.argv[2] ?? '.')
+const args = parseArgs({ options: { base: { type: 'string' } }, allowPositionals: true })
+const root = resolve(args.positionals[0] ?? '.')
 
 const CEILINGS: readonly (readonly [RegExp, number])[] = [
   [/^AGENTS\.md$/, 400],
@@ -28,6 +34,7 @@ const CEILINGS: readonly (readonly [RegExp, number])[] = [
   [/^docs\/decisions\/[^/]+\.md$/, 350],
   [/^docs\/how-to\/[^/]+\.md$/, 800],
   [/^docs\/conhecimento\/[^/]+\.md$/, 3000],
+  [/^knowledge\/.+\.md$/, 1500],
   [/^\.agents\/skills\/[^/]+\/SKILL\.md$/, 600],
   [/^\.agents\/skills\/[^/]+\/references\/[^/]+\.md$/, 1500],
 ]
@@ -58,6 +65,7 @@ const files = [
   ...['AGENTS.md', 'README.md', 'CLAUDE.md', 'VISION.md'].map((name) => join(root, name)),
   ...walk(join(root, 'docs')),
   ...walk(join(root, '.agents/skills')),
+  ...walk(join(root, 'knowledge')),
 ]
   .filter((path) => path.endsWith('.md') && existsSync(path))
   .map((path) => relative(root, path))
@@ -222,6 +230,51 @@ function checkRetired(file: string, text: string) {
   }
 }
 
+/** Whether the path a page's `code` names, a file or a folder, is or holds the file. */
+function covers(code: string, file: string): boolean {
+  return file === code || file.startsWith(code.endsWith('/') ? code : `${code}/`)
+}
+
+const repository = repositoryFiles(root, () => walk(root)).map((path) => relative(root, path))
+const knowledge = knowledgePages(root)
+
+function checkKnowledge() {
+  problems.push(...knowledge.problems)
+  const names = workspaceNames(root)
+  for (const { path, page } of knowledge.pages) {
+    for (const name of page.packages) {
+      if (!names.has(name)) fail('knowledge-package', path, name)
+    }
+    for (const code of page.code) {
+      if (!repository.some((file) => covers(code, file))) fail('knowledge-code', path, code)
+    }
+  }
+  checkKnowledgeIndex()
+}
+
+function checkKnowledgeIndex() {
+  const path = join(root, KNOWLEDGE_INDEX)
+  const written = existsSync(path) ? readFileSync(path, 'utf8') : undefined
+  const absent = written === undefined && knowledge.pages.length === 0
+  if (absent || knowledge.problems.length > 0) return
+  if (written !== knowledgeIndex(root, knowledge.pages)) {
+    fail('knowledge-index-stale', KNOWLEDGE_INDEX, 'run npm run knowledge')
+  }
+}
+
+function reportCoveringPages(base: string) {
+  // --no-renames keeps the path a moved file left, which is the one a page still names.
+  const diff = ['diff', '--name-only', '--no-renames', '-z', `${base}...HEAD`]
+  const changed = runCommand('git', diff, { cwd: root }).split('\0').filter(Boolean)
+  for (const { path, page } of knowledge.pages) {
+    for (const code of page.code) {
+      if (changed.some((file) => covers(code, file))) {
+        console.log(`pages covering changed files: ${path} (${code})`)
+      }
+    }
+  }
+}
+
 const texts = new Map(files.map((file) => [file, readFileSync(join(root, file), 'utf8')]))
 for (const [file, text] of texts) {
   checkCeiling(file, text)
@@ -232,12 +285,10 @@ for (const [file, text] of texts) {
 checkIndex()
 checkRules(texts)
 problems.push(...methodProblems(texts))
-pathProblems(
-  texts,
-  suffixesOf(repositoryFiles(root, () => walk(root)).map((path) => relative(root, path))),
-  fail,
-)
+pathProblems(texts, suffixesOf(repository), fail)
 problems.push(...stackProblems(root))
+checkKnowledge()
+if (args.values.base !== undefined) reportCoveringPages(args.values.base)
 
 if (problems.length > 0) {
   console.error(problems.join('\n'))
