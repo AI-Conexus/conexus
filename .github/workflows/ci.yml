@@ -82,7 +82,11 @@ jobs:
       - run: npm run typecheck
       - run: npm run deps
       - run: npm run knip
-      - run: npm run docs
+      # With a base, it warns on each knowledge/ page whose code the pull request changes and not it.
+      - name: The documents hold, and a knowledge page left behind is warned
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
+        run: npm run docs -- ${BASE:+--base "$BASE"}
       - name: The release note names a new version and comes alone
         if: github.event_name == 'pull_request'
         env:

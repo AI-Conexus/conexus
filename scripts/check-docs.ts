@@ -2,7 +2,8 @@
 // nowhere or a backticked path no file has (check-docs-paths.ts), repeats or cites a rule that does not exist, names a retired process, or a skill's name leaves its folder's (delivery L24); the method's
 // own refusals are in check-docs-method.ts, and the stack map's in check-docs-stack.ts.
 // A page of knowledge/ also names packages and code that exist, and knowledge/llms.txt is what
-// knowledge-index.ts writes. With --base, it names the pages that cover a changed file, and refuses nothing for it.
+// knowledge-index.ts writes. With --base, it names the pages that cover a changed file, warns on each of
+// them the diff leaves as it was, and refuses nothing for either.
 // A link is inline or a reference definition, and a fragment must name a heading of the Markdown
 // file it points to, an ATX or a Setext heading, read by its rendered text. Refusals are proved by planting each one in check-docs.test.ts.
 // Revalidate by 2027-04-13, or when the list in delivery L24 changes.
@@ -286,7 +287,19 @@ function reportCoveringPages(base: string) {
         console.log(`pages covering changed files: ${path} (${code})`)
       }
     }
+    const covered = changed.filter((file) => page.code.some((code) => covers(code, file)))
+    if (covered.length > 0 && !changed.includes(path)) warnUnchangedPage(path, covered)
   }
+}
+
+/** A GitHub Actions command ends at a line break and reads `%` as an escape; a file name holds both. */
+function commandText(text: string): string {
+  return text.replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A')
+}
+
+function warnUnchangedPage(path: string, covered: string[]) {
+  const message = `O diff muda arquivos do code desta página, e ela não muda: ${covered.join(', ')}. Atualize a página neste pull request ou no próximo (delivery L21).`
+  console.log(`::warning file=${commandText(path)}::${commandText(message)}`)
 }
 
 const texts = new Map(files.map((file) => [file, readFileSync(join(root, file), 'utf8')]))
