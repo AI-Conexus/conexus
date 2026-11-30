@@ -18,7 +18,11 @@ test('passar o app: recusa quem não publica ou não alcança; aceito, grava a l
     [409, 'APP_PUBLISHER_NOT_IN_ROLE'],
     'Carla reaches the Matriz, but a member does not publish',
   )
-  assert.deepEqual(await refused(bruno, dora.id), [409, 'NOT_IN_ROLE'], 'Dora reaches nothing')
+  assert.deepEqual(
+    await refused(bruno, dora.id),
+    [409, 'APP_PUBLISHER_NOT_REACHED'],
+    'Dora reaches nothing',
+  )
   assert.deepEqual(await refused(bruno, 'pessoa-de-fora'), [404, 'MEMBER_NOT_FOUND'])
   assert.deepEqual(await refused(dora, dora.id), [404, 'NOT_FOUND'], 'who does not decide')
   assert.deepEqual(await on.lines('APP_REASSIGNED'), [])

@@ -62,29 +62,37 @@ export type PublishDeps = {
 
 /**
  * Refuses a version `by` cannot answer for: a connector the Projeto lacks, an operation or a table
- * `by` does not reach, or data that cannot stand beside `other`'s.
+ * `by` does not reach, or data that cannot stand beside `other`'s. What `by` does not reach is
+ * refused as `unreached`: who publishes reads it as their own role, who passes the app as the other
+ * person's reach.
  */
 export async function refuseUnreached(
   tx: ReadTx,
   deps: Pick<PublishDeps, 'identity' | 'lakeTablesOf' | 'ungranted'>,
-  input: OfProject & { by: PersonId; version: Manifest; other: Manifest | null },
+  input: OfProject & {
+    by: PersonId
+    version: Manifest
+    other: Manifest | null
+    unreached: 'NOT_IN_ROLE' | 'APP_PUBLISHER_NOT_REACHED'
+  },
 ): Promise<void> {
   const { companyId, projectId, by, version, other } = input
+  const notReached = (details: Record<string, string>, operation: string) =>
+    input.unreached === 'NOT_IN_ROLE'
+      ? new Failure('NOT_IN_ROLE', { details, named: { operation } })
+      : new Failure('APP_PUBLISHER_NOT_REACHED', { details })
   const [lacking] = await deps.ungranted(tx, { companyId, projectId }, version.connectors ?? [], by)
-  if (lacking !== undefined)
-    throw new Failure(lacking.reason === 'NOT_IN_ROLE' ? 'NOT_IN_ROLE' : 'CONNECTOR_NOT_GRANTED', {
-      details: { connector: lacking.connector, operation: lacking.operation ?? '' },
-      ...(lacking.reason === 'NOT_IN_ROLE'
-        ? { named: { operation: lacking.label ?? lacking.operation ?? '' } }
-        : {}),
-    })
+  if (lacking !== undefined) {
+    const details = { connector: lacking.connector, operation: lacking.operation ?? '' }
+    if (lacking.reason === 'NOT_IN_ROLE')
+      throw notReached(details, lacking.label ?? lacking.operation ?? '')
+    throw new Failure('CONNECTOR_NOT_GRANTED', { details })
+  }
   const data = await checkData(tx, deps, { companyId, by, version, other })
   if (data.kind === 'SET') return
   const { kind: _, ...named } = data.cause
-  throw new Failure(data.failure, {
-    details: named,
-    ...(data.failure === 'NOT_IN_ROLE' ? { named: { operation: named.table } } : {}),
-  })
+  if (data.failure === 'NOT_IN_ROLE') throw notReached(named, named.table)
+  throw new Failure(data.failure, { details: named })
 }
 
 /**
@@ -102,7 +110,14 @@ export async function publishIn(
   if (row === undefined) throw new Failure('APP_VERSION_NOT_FOUND', { details: { number } })
   const version = Manifest.parse(row.manifest)
   const other = await manifestAt(tx, projectId, 'live')
-  await refuseUnreached(tx, deps, { companyId, projectId, by: input.by, version, other })
+  await refuseUnreached(tx, deps, {
+    companyId,
+    projectId,
+    by: input.by,
+    version,
+    other,
+    unreached: 'NOT_IN_ROLE',
+  })
   const view = versionView(row, { ...held, publishedVersionId: row.id })
   const sameVersion = held.publishedVersionId === row.id
   if (sameVersion && held.publishedBy === input.by) return view

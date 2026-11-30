@@ -245,8 +245,8 @@ export const reassignApp = defineOperation({
   success: { status: 204 },
   failures: [
     'NOT_FOUND',
-    'NOT_IN_ROLE',
     'APP_PUBLISHER_NOT_IN_ROLE',
+    'APP_PUBLISHER_NOT_REACHED',
     'CONNECTOR_NOT_GRANTED',
     'APP_DATA_NOT_FOUND',
     'MEMBER_NOT_FOUND',

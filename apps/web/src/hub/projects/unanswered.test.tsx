@@ -86,7 +86,14 @@ test('o Dono lê que ninguém responde pelo app e passa para Dora; o aviso some'
 
 test.each([
   ['MEMBER_NOT_FOUND', 'Essa pessoa não está mais na empresa. Recarregue a página.'],
-  ['APP_PUBLISHER_NOT_IN_ROLE', 'Seu papel não permite passar este app para outra pessoa.'],
+  [
+    'APP_PUBLISHER_NOT_IN_ROLE',
+    'Essa pessoa não pode responder pelo app: o papel dela não publica apps.',
+  ],
+  [
+    'APP_PUBLISHER_NOT_REACHED',
+    'Essa pessoa não pode responder pelo app: ela não tem acesso a todos os dados que ele usa.',
+  ],
 ] as const)('a recusa %s do Hub aparece ao lado do botão', async (code, sentence) => {
   projectOf({})
   server.use(http.put(PUBLISHER, () => refusal(code)))

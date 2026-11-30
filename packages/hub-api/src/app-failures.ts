@@ -46,7 +46,16 @@ export const APP_FAILURES = {
     category: 'USER',
     settles: true,
     status: 409,
-    phrase: 'Seu papel não permite passar este app para outra pessoa.',
+    phrase: 'Essa pessoa não pode responder pelo app: o papel dela não publica apps.',
+    action: '',
+    actionKind: 'NONE',
+  },
+  APP_PUBLISHER_NOT_REACHED: {
+    category: 'USER',
+    settles: true,
+    status: 409,
+    phrase:
+      'Essa pessoa não pode responder pelo app: ela não tem acesso a todos os dados que ele usa.',
     action: '',
     actionKind: 'NONE',
   },

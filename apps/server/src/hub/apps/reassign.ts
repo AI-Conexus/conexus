@@ -33,7 +33,14 @@ export function reassignApp(
         throw new Failure('MEMBER_NOT_FOUND')
       if ((await answererOf(tx, companyId, personId)) === undefined)
         throw new Failure('APP_PUBLISHER_NOT_IN_ROLE')
-      await refuseUnreached(tx, deps, { companyId, projectId, by: personId, version, other: null })
+      await refuseUnreached(tx, deps, {
+        companyId,
+        projectId,
+        by: personId,
+        version,
+        other: null,
+        unreached: 'APP_PUBLISHER_NOT_REACHED',
+      })
       const from = held.publishedBy
       if (from === personId) return
       await tx.update(app).set({ publishedBy: personId }).where(eq(app.projectId, projectId))
