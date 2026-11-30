@@ -6,8 +6,8 @@ Until step 13 an app had a rigid frame. The platform keeps [0019], [0018] and th
 
 ## Decision
 
-- The contract owns `shared/operations.ts`, `server/handlers.ts`, the generated client, `worker.js`,
-  the check and the packing. The rest is the model's, from an editable starter.
+- The contract owns `shared/operations.ts`, `server/handlers.ts`, the generated client, `worker.js`
+  and the packing. The rest is the model's, from an editable starter.
 - Contract 1 allows zero or more operations [0019], in Zod, checked by the Worker. An app may declare `roles`; an operation lists who calls it, else `ROLE_FORBIDDEN` (step 18). Upload sets
   `not_found_handling: 'single-page-application'`, `/api` staying in the Worker.
 - No library gate: the model installs what an app needs; the check runs `npm ci --ignore-scripts`
@@ -39,4 +39,4 @@ Until step 13 an app had a rigid frame. The platform keeps [0019], [0018] and th
 
 ## State
 
-Accepted 2026-10-22. Founder: "SIM" on step 14's card.
+Accepted 2026-10-22. Founder: "SIM" on step 14's card. Amended 2026-11-30.

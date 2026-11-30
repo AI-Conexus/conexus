@@ -5,14 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./check": "./src/check/report.ts",
-    "./check/test-app": "./src/check/test-app.ts",
-    "./json": "./src/json.ts",
     "./skills": "./src/skills.ts",
     "./starter": "./src/starter.ts"
-  },
-  "bin": {
-    "conexus-check": "./src/check/main.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
@@ -21,9 +15,6 @@
   "dependencies": {
     "@conexus/app-contract": "*",
     "@conexus/connectors": "*",
-    "esbuild": "0.28.2",
-    "playwright-core": "1.63.0",
-    "typescript": "6.0.3",
     "zod": "4.6.5"
   },
   "devDependencies": {

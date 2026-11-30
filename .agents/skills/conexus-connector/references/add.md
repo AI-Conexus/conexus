@@ -92,6 +92,5 @@ construction needs a card first (AGENTS.md; [delivery L1](../../../../docs/guide
 
 ## Check it
 
-Commit, then run `npm run check:local -- <the connector's test files>
-packages/app/src/check/connectors.test.ts`. When the skill's frontmatter changed, update the
+Commit, then run `npm run check:local -- <the connector's test files>`. When the skill's frontmatter changed, update the
 request snapshots ([live](live.md)).

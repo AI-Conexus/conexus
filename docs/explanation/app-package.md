@@ -1,8 +1,8 @@
 # The app package
 
-`packages/app` (`@conexus/app`) is everything the Builder writes an app with. It has four parts:
-the skills that teach the Builder, the starter every app begins from, the SDK the app's code
-imports, and the check that decides whether a version may reach the app's address. This page
+`packages/app` (`@conexus/app`) is everything the Builder writes an app with. It has three parts:
+the skills that teach the Builder, the starter every app begins from, and the SDK the app's code
+imports. This page
 explains how each part works. The old Builder's turn, which ran them on a machine, left the
 repository in the removal of the old harness; the package stays for the harness that replaces it. The platform side of the same contract, which the
 dispatcher and the Hub read, lives in `packages/app-contract`
@@ -18,12 +18,8 @@ content security policy and `serveApp`, the Worker entry every app runs
 the server side; `createApi`, `can` and `readCaller` are the screen side
 (`packages/app/src/index.ts`).
 
-The same contract code runs in three places. The check validates the manifest with it on the
-machine, the Hub validates it again when it receives the version
-(`versionFiles` in `packages/app-contract`), and `serveApp` is both the probe the check runs and
-the entry of the deployed Worker. An app never supplies its own Worker entry: the check writes
-`export default serveApp({ operations, handlers, roles })` for it
-(`packages/app/src/check/build.ts`).
+The Hub validates a version with the contract when it receives it (`versionFiles` in
+`packages/app-contract`), and `serveApp` is the entry of the deployed Worker.
 
 ## The skills
 
@@ -44,7 +40,10 @@ the entry of the deployed Worker. An app never supplies its own Worker entry: th
 (`packages/app/src/skills.ts`). No agent loads them now; the harness that replaces the Builder
 will. A test type-checks every example file in
 `references/` against the starter, by the path its first line names
-(`packages/app/src/skills.test.ts`), so an example that drifts from the kit fails CI.
+(`packages/app/src/skills.test.ts`), so an example that drifts from the kit fails CI. The test runs
+`tsc` with the starter's own `tsconfig.json`: the screens against the DOM, and the server and
+shared code against Worker types only. It writes the screens' client, `src/conexus/api.gen.ts`,
+into the copy of the starter itself.
 
 ## The starter becomes version 0
 
@@ -58,48 +57,18 @@ content security policy: `main.tsx` tells Base UI not to write style elements, a
 The starter's files were committed as "Start the app" in a Git repository per Project, and a version's number counted the commits after that one, so the starter was version 0; that repository left with the old Builder.
 
 
-## The check
+## What gates a version
 
-The Builder's E2B template no longer installs the check (the founder's decision of 2026-11-29: the Builder verifies through its native agent). The program stays in `packages/app/src/check/` until that verification replaces it. The check's TypeScript programs carry their own compiler options and
-ignore the app's `tsconfig.json` (`packages/app/src/check/program.ts`).
-
-It runs six steps in order (`STEP_NAMES` in `packages/app/src/check/report.ts`). A step that
-fails skips the rest:
-
-1. `dependências` runs `npm ci`, which refuses a `package.json` that disagrees with the lockfile,
-   then copies the three platform packages into `node_modules/@conexus/`. An unreachable
-   registry is the platform's failure, not the app's.
-2. `manifesto` bundles a small program that imports `shared/operations.ts` and
-   `server/handlers.ts` and calls `serveApp`, which refuses an operation without a handler, a
-   handler without an operation, and, in an app with roles, an operation without roles. It writes
-   `manifest.json` (operations' inputs and outputs must travel as JSON) and regenerates the
-   screen client `src/conexus/api.gen.ts` on every run.
-3. `tipos` runs two TypeScript programs in child processes: the screens with DOM types, and the
-   server and shared code with Worker types only, so a handler that touches `document` fails.
-4. `telas` runs the app's own `vite build`.
-5. `worker` bundles the `serveApp` entry with `wrangler deploy --dry-run` and assembles the
-   version folder `node_modules/.conexus/version/`: `manifest.json`, `worker.js` and `assets/`.
-6. `navegador` serves the built screens with the dispatcher's content security policy, opens
-   them in Chromium and fails on a policy violation or an empty `#root`. Console errors only
-   inform.
-
-The check prints one JSON report and exits 0, or exits 2 when the machine could not check at all
-(`packages/app/src/check/main.ts`). The server reads exit 2 as `CHECK_PLATFORM_FAILED`. Each step
-has 60 seconds and reports at most 20 problems (`CHECK_LIMITS`). The check never calls an
-operation, touches data or looks at a real screen.
-
-## How the check gates a version
-
-The check ran on the Builder's machine, at the model's request and at the end of its turn, and
-only a version whose report was `passed` went further. That machinery left the repository in removal of the old harness. What reaches the Hub is a `VersionFolder` of the manifest and base64 files, which the Hub
-validates again through `hub.apps.sendFromBuilder`. What happens to the folder next is in
+The old check program left the package: the Builder verifies through its native agent (the
+founder's decision of 2026-11-29). The skills still name its tool, `conexus_check`, and the client
+it wrote. What reaches the Hub is a `VersionFolder` of the manifest and base64 files, which the Hub
+validates through `hub.apps.sendFromBuilder`. What happens to the folder next is in
 [the Hub side of an app](hub-apps.md).
 
-A version therefore carries no source and no `node_modules`: only `manifest.json` (with the
-migrations inline, read from the `migrations` export of `server/handlers.ts`), the minified
-`worker.js`, and the built screens under `assets/`.
+A version carries no source and no `node_modules`: only `manifest.json` (with the migrations
+inline), the minified `worker.js`, and the built screens under `assets/`.
 
-`scripts/app-pack.ts` is a second packer for hand-written test apps in `tests/apps/`. The
+`scripts/app-pack.ts` packs the hand-written test apps in `tests/apps/`. The
 end-to-end tests and the publish workflow use it. It bundles with the
 same Wrangler dry run and checks the same `versionFiles` and `APP_LIMITS`, so a test version has
-the shape of a version a machine would send.
+the shape the Hub accepts.

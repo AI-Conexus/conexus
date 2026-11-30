@@ -4,7 +4,7 @@ A generated app is a Cloudflare Worker with no binding, no secret and no network
 can do arrives through three objects the dispatcher hands it on each call. This page explains
 that contract (`packages/app-contract`), how the dispatcher (`apps/edge`) turns a browser
 request into a call of the right version, and how the app reaches its database and the company's
-connectors. How a version gets built is in [the app package](app-package.md); how it gets stored
+connectors. What an app is written with is in [the app package](app-package.md); how a version gets stored
 and published is in [the Hub side of an app](hub-apps.md).
 
 ## What the app receives
@@ -47,8 +47,8 @@ On the screen side, `can(access, role)` mirrors that rule only to hide a button;
 `ROLE_FORBIDDEN` is the guarantee (`packages/app/src/client.ts`).
 
 The screens call operations through `createApi(operations)`, which posts JSON and checks the
-answer against the same schema. "Generated" means typed from the same `operations` value: the
-check writes `src/conexus/api.gen.ts` as one line, `export const api = createApi(operations)`.
+answer against the same schema. An app's client is typed from the same `operations` value, as
+`export const api = createApi(operations)` in `src/conexus/api.gen.ts`.
 When the dispatcher redirects because the session ended, the client reloads the page so the
 person passes through the Hub again.
 
