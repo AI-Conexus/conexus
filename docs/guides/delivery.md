@@ -125,31 +125,32 @@ product decision, security boundary or operational prohibition.
   its package version; the card leaves with the use line, after the use (L17). Each week, an agent
   that built none of the week's steps runs the [CI health review](../how-to/ci-health.md) and sends
   firstmate its findings. [review]
-- **L20.** Skills and guides **must** change only in a step's closing, or in the week's one
-  documents-only pull request of method changes with the founder's word, between two steps of the track it affects; a
-  step in flight keeps the rules it started with. A rule contradicted by an installed library or by a reference at the pinned version is corrected at once in a documents-only pull request, with the founder's word, without waiting for a closing. A new check **must** land in a pull request of its own before the step that needs
+- **L20.** Skills and guides **must** change only in a step's closing, or in a documents-only
+  pull request of method changes, one that touches no product file (L1), with the founder's word,
+  its date and text, in `docs/approvals/metodo.md`; it may land any day, a step in flight included.
+  A new check **must** land in a pull request of its own before the step that needs
   it, as native configuration first (Biome, TypeScript, knip, dependency-cruiser), a script only
   when none serves. A finding that asks for a change waits in the method queue, an issue with the
-  method label. A pull request answers for the tracks it touches (the track of a card it changes, or of a product file), and for all of them when it touches only the method. The exception is an emergency label only the founder applies, counted on the step's
-  line. [CI for skills and guides, review for checks]
+  method label. [processo for skills and guides, review for checks]
 
 ## 6. What the repository keeps
 
 - **L21.** The repository **must** keep only what changes what the next agent does: the use line in
   the card's approval file, a proof's criterion and result in its decision record, a learned rule in its
-  guide, the study's reference table in the card and its line in `docs/conhecimento/`. Study reports and proofs stay in `conexus-estudos`, at `estudos/<folder>/`; what
+  guide, the study's reference table in the card and its line in `docs/conhecimento/`; and, in `knowledge/`, one page per subject that describes what `main` holds, written in the pull request that brings the code it names or the next one, never for code that is not in `main`. Study reports and proofs stay in `conexus-estudos`, at `estudos/<folder>/`; what
   only proves a stage was done stays in the pull request. [check-docs]
 - **L23.** What a person uses or decides **should** be in Portuguese: README, roadmap, cards,
   founder's page, operational how-tos and all visible text, accessible names and placeholders,
-  with Brazilian presentation of dates/numbers. AGENTS.md, guides, architecture, decisions, skills
-  and other how-tos stay in English. [review]
+  with Brazilian presentation of dates/numbers. AGENTS.md, guides, architecture, decisions, skills,
+  `knowledge/` and other how-tos stay in English. [review]
 - **L24.** A file in `docs/` or `.agents/skills/` **must** have a line in `docs/index.md` and stay
   under its ceiling below, when it has one; links **must** resolve; rule identifiers **must** be
   unique and every cited one exist; a rule **must** live in one file; retired process names **must
   not** appear. They are: wave, N0 to N5, receipts, Factory as the old review robot, Codex review,
   `conexus-spec`, `conexus-prove`, `conexus-development`, dossier; they appear nowhere else. A card's
   words outside the founder's page, divided by its units, stay under 2,500; L21 guards the page and
-  `docs/approvals/`. [check-docs, review]
+  `docs/approvals/`. A page in `knowledge/` **must** carry `title`, `description`, `packages` and
+  `code`, each path existing; `knowledge/llms.txt` is generated. [check-docs, review]
 
 | File | Ceiling, in words |
 | --- | ---: |
@@ -171,6 +172,7 @@ product decision, security boundary or operational prohibition.
 | `docs/reference/*.md` | none: one short entry per piece or mechanism |
 | `.agents/skills/*/SKILL.md`, body | 600 |
 | `.agents/skills/*/references/*.md` | 1,500 |
+| `knowledge/**/*.md` | 1,500 |
 
 ## 7. The light method
 

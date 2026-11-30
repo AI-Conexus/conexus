@@ -6,7 +6,7 @@ The Hub goes live, and back, with no server command or open port [0007].
 
 ## Decision
 
-Only a GitHub Release of a `main` commit publishes; a merge does not. A server runner starts its image with Compose; "Voltar atrás" starts one of the last ten releases. No secret in GitHub. Basis: Documenso `cd0cc5f` `deploy.yml:1-7`, cal.com `54343aa` `release-docker.yaml` and `draft-release.yml`, and the founder.
+Only a merge to `main` that changes `releases/note.md` publishes ([0081](0081-publish-on-the-merge-of-a-release-note.md)). A server runner starts its image with Compose; "Voltar atrás" starts one of the last ten releases. No secret in GitHub. Basis: Documenso `cd0cc5f` `deploy.yml:1-7`, cal.com `54343aa` `release-docker.yaml` and `draft-release.yml`, and the founder.
 
 ## Criterion
 

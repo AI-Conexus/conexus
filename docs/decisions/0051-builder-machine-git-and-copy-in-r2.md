@@ -41,4 +41,4 @@ Installed today: 1.83.0, 0.17.0, 2.63.0.
 
 ## State
 
-Proposed 2026-10-21. Founder: "Aprovo", "13 sim". Results: all four pass; the restore took one second for three versions.
+Accepted, proposed 2026-10-21: "Aprovo", "13 sim". Results: all four pass; the restore took one second for three versions.

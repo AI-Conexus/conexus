@@ -31,17 +31,17 @@ write those.
    (`identity/public-tables.ts`). dependency-cruiser refuses an import that goes around them
    (`subject-only-through-public`, `table-door-only-for-foreign-keys-and-schema`).
 8. **The wiring.** `apps/server/src/main.ts` makes the subject and hands its door to the others. A job
-   or a workflow is registered in `apps/server/src/conversations-of.ts` (`workflows`, `releaseFirst`).
+   or a workflow is registered in `apps/server/src/conversations-of.ts` (`workflows`, `release`).
    dependency-cruiser refuses a wiring that goes around the doors.
 9. **The agents' part.** `apps/server/src/mastra/` and `apps/server/src/harness/<subject>/`, the only places `@mastra/*` may be
-   imported. The agents of the new harness are not built yet; a subject that reaches them waits for its card.
+   imported. The Builder is `packages/agents/src/builder/`; a subject that reaches another agent waits for its card.
 10. **The screens.** `apps/web/src/hub/<subject>/`, its routes in `apps/web/src/routes/`, its lines in
     [the screens list](../reference/screens.md) and its layout tests. `web-tree-shape` refuses a folder
     in the wrong place, and `conexus-qa` walks the screens.
 11. **The boundary.** A mechanism written by hand, past what a library does, gets a section in
     [boundaries](../reference/boundaries.md), and `npm run boundaries` checks it.
-12. **The explanation.** A page in `docs/explanation/` for how the subject works, indexed in
-    `docs/index.md`, and a short entry in `docs/architecture.md`.
+12. **The knowledge page.** A page in `knowledge/<section>/` for how the subject works
+    ([delivery L21, L24](../guides/delivery.md)), and a short entry in `docs/architecture.md`.
 
 ## Check it
 

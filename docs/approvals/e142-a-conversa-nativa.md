@@ -19,6 +19,8 @@ Em 2026-10-24, sobre a etapa 14.2: "4. B" e "A". A pergunta ou o plano aberto at
 
 Migração `20261024171411_e142_drop_run` (apaga `builder.run`, `companies_with_runs()` e o papel `hub_runs`; D11), aprovada em 2026-10-24 sobre a migração de https://github.com/developmentconexus-ops/conexus/pull/314: "Pode"
 
+O commit 64a7dfde26262decc25e60ac751dd072b8778e70, citado nas três linhas abaixo, ficou fora do histórico de `main`, e nenhum commit de `main` guarda o cartão byte a byte igual. O mais próximo, 6ca22d55cfa76bcd21e73cd56fc2c523fee9949b, difere em duas linhas, a emenda do painel de tarefas no celular, aprovada na quarta linha. Correção de registro, sem decisão nova do fundador.
+
 Cartão da etapa 14.2 aprovado em 2026-10-25 (commit 64a7dfde26262decc25e60ac751dd072b8778e70): "1. Sim"
 
 Cartão da etapa 14.2 aprovado em 2026-10-25 (commit 64a7dfde26262decc25e60ac751dd072b8778e70): "Cara, vamos tirar esse caso, sabe? Tipo assim, senão a gente vai ficar de novo criando remendo, patch, só pra buscar esses casos assim, sabe? Tipo, utilizar o que o master tem nativo, tipo, como que o master factor faria se acontecesse? Ele só pararia e a pessoa teria que mandar mensagem de novo, não? Eu não quero ficar pegando exceções e tentar criar casos ou código patch pra isso."

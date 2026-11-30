@@ -43,6 +43,12 @@ dados pessoais. As regras estão no guia [security](../guides/security.md); quem
 
 ## Superado
 
+- Os papéis dinâmicos do Better Auth (`conexus-papeis-card`) e os papéis próprios por empresa: desde
+  2026-11-29 (commit `7b9f86bdb`) os quatro papéis são fixos, um por membro.
+- A política de dados pessoais P2 (`conexus-pdp-premise-study`,
+  [aprovação](../approvals/a-politica-de-dados-pessoais.md)): o fundador a desfez em 2026-11-15
+  ([registro](../approvals/fora-de-uma-etapa.md)). A leitura respeita só o papel de quem pergunta, e
+  nenhum conector declara onde mora dado pessoal.
 - O protótipo do Registro do Membro (`conexus-registro-prototipo-membro`): só Dono e Administrador
   veem o Registro.
 - Seguir, Avisos e o aviso de falha do Registro saíram para o cartão do lago (emenda do PR 1208).

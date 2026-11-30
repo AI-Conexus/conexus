@@ -50,4 +50,4 @@ Workers VPC changes, or step 18 moves the check.
 
 ## State
 
-Proposed 2026-10-18. Founder: 4A.
+Accepted. Proposed 2026-10-18. Founder: 4A.

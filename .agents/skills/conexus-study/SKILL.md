@@ -1,11 +1,11 @@
 ---
 name: conexus-study
-description: "Studies a Conexus roadmap step before its card: finds how the installed libraries and the references (Mastra Code and Factory, airbyte-platform for the lake, vibesdk) already do each piece the use script touches, criticises every earlier decision against them, proves by running any claim that the native path does not fit, and recommends the fewest lines that stay correct, in a reference table the card copies. Use at the start of every step, including one that brings code."
+description: "Studies a Conexus roadmap step before its card: finds how the installed libraries and the references (Mastra Code and Factory, airbyte-platform and Meltano for the lake, Nekt and Databricks for its screens, vibesdk) already do each piece the use script touches, criticises every earlier decision against them, proves by running any claim that the native path does not fit, and recommends the fewest lines that stay correct, in a reference table the card copies. Use at the start of every step, including one that brings code."
 ---
 
 # Study
 
-The study decides what the card builds, in a [report](references/report.md).
+The study decides what the card builds ([report](references/report.md)).
 
 ## The goal
 
@@ -15,7 +15,8 @@ and in the recommendation after.
 ## What weighs most
 
 1. The installed library's native feature at the pinned version, and the North Star: Mastra Code
-   and Factory for agents, airbyte-platform for the lake, vibesdk for the AI build flow.
+   and Factory for agents, airbyte-platform and Meltano for the lake, Nekt and Databricks for its
+   screens, vibesdk for the AI build flow.
 2. A decision whose own reason still holds at the installed version.
 3. A decision resting only on "decided before", "implemented so" or "only tested so". It never
    outweighs 1.
@@ -30,7 +31,7 @@ contradicts goes to its decider with the native how beside it
 
 Native wins until a run says otherwise. A claim that the native path does not fit, conflicts with
 a policy, guard or table, or costs more, is proven by the smallest prototype that settles it, an
-hour or so in a throwaway copy outside the repository, or it falls. Its command, output and line
+hour in a throwaway copy outside the repository, or it falls. Its command, output and line
 count are the row's proof; the verdict follows ([code C75](../../../docs/guides/code.md)).
 
 A piece of `main` stays only citing that proof or a decision whose reason holds; **herdado** alone

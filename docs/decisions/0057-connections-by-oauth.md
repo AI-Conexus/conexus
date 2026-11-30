@@ -44,6 +44,7 @@ A provider's refresh needs idempotency, or a company brings its own app.
 
 ## State
 
-Proposed 2026-10-30 with step 19.1's U2; awaits the founder's approval.
+No founder word on this record; step 19.1 was approved
+([approval](../approvals/e191-ligar-por-oauth.md)).
 
 [0049]: 0049-model-accounts-keys-sign-ins-queues.md

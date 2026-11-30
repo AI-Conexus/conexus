@@ -1,4 +1,4 @@
-# 0049. Model accounts: any provider's key, two sign-ins, one queue per provider
+# 0049. Model accounts: any provider's key, sign-ins, one queue per provider
 
 ## Context
 
@@ -9,8 +9,8 @@ company's people choosing models.
 
 An account belongs to a company or to a person in it, of one kind: `api_key`, for any key-only
 provider of the installed router registry; `claude_subscription`, by `@mastra/code-sdk`'s
-paste-code sign-in, carried, not a dependency ("1. B e estrutura correto"); `google_cliproxy`, by
-CLIProxyAPI's Antigravity login, on `127.0.0.1`. Each owner keeps one queue per provider, in its
+paste-code sign-in, carried, not a dependency ("1. B e estrutura correto"); or `openai_codex`
+([0060](0060-openai-subscription-sign-in.md)). Google's sign-in left. Each owner keeps one queue per provider, in its
 order; a person's is their own, then the company's assigned to them, in the company's position, then
 the company's. The operators choose a company's sign-in kinds, which bind personal accounts too; the
 key is always on. No test when linking. Sealed with the installation key file. Basis: the founder's

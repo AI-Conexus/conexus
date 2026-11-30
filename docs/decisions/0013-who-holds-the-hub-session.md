@@ -2,11 +2,11 @@
 
 ## Context
 
-The founder requires three guarantees of the Hub's session: no stored row works alone to sign in; the cookie is valid for one exact host; there is an idle and a total deadline. On 2026-10-13 he asked why Conexus should keep a session of its own when Better Auth already manages one, and the decision was reopened.
+The founder requires three guarantees of the Hub's session: no stored row works alone to sign in; the cookie is valid for one exact host; there is an idle and a total deadline. On 2026-10-13 he asked why Conexus keeps a session Better Auth already manages.
 
 ## Decision
 
-Open. The three guarantees are requirements, whatever holds the session. App sessions, the handoff to an app and the Preview session are Conexus's own, and are not reopened. Basis: Purpose: the three guarantees.
+Better Auth holds the session; Conexus adds what the Result found missing. The three guarantees stay requirements. App sessions, the handoff to an app and the Preview session are Conexus's own. Basis: Purpose: the three guarantees.
 
 ## Criterion
 
@@ -33,8 +33,8 @@ Code of Conexus's own exists only for a guarantee shown missing. Changing the ho
 
 ## Reopens when
 
-After the step 3 study closes it: a login test fails because of the chosen session.
+A login test fails because of the chosen session.
 
 ## State
 
-Reopened, 2026-10-13. Founder: "5 A". Before, brought; founder, 2026-10-12: "3. A".
+Reopened 2026-10-13: "5 A" (before: "3. A"). Closed by step 3, approved and used ([approval](../approvals/e03-entrar.md)).

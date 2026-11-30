@@ -50,7 +50,7 @@ Quem decide de onde se lê é o contrato, pelo catálogo, nunca uma frase de pro
 O dado copiado mora no lago de cada empresa, e o lago é a única fonte dele: nenhum caminho paralelo copia o mesmo dado para outro lugar.
 A plataforma de dados que a empresa já tem só entra com o lago na nuvem do próprio cliente, e nunca como uma segunda fonte ao lado do lago.
 A ferramenta ao vivo de uma pessoa, como o Gmail dela, o agente consulta e nunca copia, porque não faz sentido cada funcionário ligar o próprio Gmail como fonte.
-Há uma fonte só de conectores, o kit, e um conector de terceiros entra atrás do mesmo executor, nunca como segunda fonte.
+O kit de conectores é a única definição de cada sistema e pode ser uma camada sobre código aberto, hoje o Singer; um conector de terceiros entra atrás do mesmo executor, nunca como segunda definição.
 Um conector escrito fora do kit, mesmo pelo desenvolvedor da empresa, é recusado, porque só o kit garante o login, a renovação e o registro de quem leu.
 O Conexus não é só o Sankhya, que é um conector de exemplo: nada se desenha para um sistema só, e uma capacidade nova nasce desenhada com duas classes de conector.
 A Ontologia, por cima do catálogo, é a única fonte de significado.
