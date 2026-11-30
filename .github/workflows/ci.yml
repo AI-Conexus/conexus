@@ -540,7 +540,7 @@ jobs:
       # Mastra lists no skill, silently, when the folder is missing: ask it, in the image.
       - name: The image's Builder lists the skills of @conexus/app-authoring
         run: |
-          expected="$(ls packages/app-authoring/skills | sort | paste -sd, -)"
+          expected="$(find packages/app-authoring/skills -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort | paste -sd, -)"
           actual="$(docker run --rm --entrypoint node conexus-hub:ci --input-type=module -e "
             import { Agent } from '@mastra/core/agent'
             import { skillsDir } from '@conexus/app-authoring'
