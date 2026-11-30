@@ -109,6 +109,7 @@ export function readCompany(
         approveTreatment: admitted.may('approveTreatment'),
         readDataReads: admitted.may('readDataReads'),
         readAdminEntries: admitted.may('readAdminEntries'),
+        manageTeams: admitted.may('manageTeams'),
         viewAppData: admitted.may('viewAppData'),
         publishUnattendedWrite: roleAllows(admitted.role, { agent: ['publishUnattendedWrite'] }),
       },

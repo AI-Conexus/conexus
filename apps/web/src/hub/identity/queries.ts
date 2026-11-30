@@ -176,6 +176,7 @@ export const inviteThroughLibrary = {
     email: string
     role: Role
     resend?: boolean
+    teamId?: string[]
   }) => {
     const { companyId, ...rest } = input
     return authData(

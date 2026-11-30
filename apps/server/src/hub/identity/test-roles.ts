@@ -59,6 +59,7 @@ export const NO_MAY = {
   approveTreatment: false,
   readDataReads: false,
   readAdminEntries: false,
+  manageTeams: false,
   viewAppData: false,
   publishUnattendedWrite: false,
 }

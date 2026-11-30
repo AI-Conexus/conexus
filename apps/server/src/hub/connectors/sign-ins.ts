@@ -17,8 +17,8 @@ import { Failure } from '../../platform/failure.ts'
 import { Credential, open, seal } from '../../platform/seal.ts'
 import { Secret } from '../../platform/secret.ts'
 import type { OAuthConnector } from './apps.ts'
-import { recordAdmin } from '../audit/public.ts'
 import { appKeysOf, isOAuth } from './apps.ts'
+import { recordConnection } from './connection-records.ts'
 import type { Deps, Viewer } from './rows.ts'
 import { columns, ofCompany, viewOf, whoOf } from './rows.ts'
 import { connection, connectionSignIn } from './tables.ts'
@@ -297,12 +297,15 @@ async function written(
   }
   return deps.identity.commandAs(whoOf(viewer), 'manageConnections', async (tx) => {
     try {
-      if (target.connectionId === null)
+      if (target.connectionId === null) {
         await tx.insert(connection).values({
           ...{ ...linked, id, companyId: viewer.companyId, connectorId: connector.id },
           ...{ name: target.name, connectorVersion: connector.version, attemptKey: randomUUID() },
         })
-      else {
+        // Conectar de novo keeps the connection: only a new one is a line.
+        const born = { ...viewer, connectionId: id }
+        await recordConnection(tx, born, 'CONNECTION_LINKED', connector.id)
+      } else {
         const [updated] = await tx
           .update(connection)
           .set({
@@ -326,15 +329,6 @@ async function written(
       const taken = TAKEN.get(violatedConstraint(error) ?? '')
       if (taken !== undefined) throw new Failure(taken, { cause: error })
       throw error
-    }
-    // Conectar de novo keeps the connection: only a new one is a line.
-    if (target.connectionId === null) {
-      await recordAdmin(
-        tx,
-        viewer.companyId,
-        { personId: viewer.person.id, kind: 'MEMBER' },
-        { kind: 'CONNECTION_LINKED', connectionId: id, connector: connector.id },
-      )
     }
     const [row] = await tx.select(columns).from(connection).where(ofCompany(viewer, id))
     if (row === undefined) throw new Failure('CONNECTION_NOT_FOUND')

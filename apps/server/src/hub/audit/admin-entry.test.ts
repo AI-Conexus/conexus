@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { appCalls } from '../connectors/test-app-calls.ts'
-import { call, hubOn, personOn, post } from '../identity/test-hub.ts'
+import { ANA_OWNER, BRUNO, CARLA, call, hubOn, personOn, post } from '../identity/test-hub.ts'
 import {
   acceptInvitation,
   CANCEL_INVITATION,
@@ -15,7 +15,7 @@ import {
   removeMemberOf,
 } from '../identity/test-library.ts'
 import { act, change, remove, world } from '../identity/test-members.ts'
-import { ANA_OWNER, BRUNO, CARLA } from '../identity/test-hub.ts'
+import { groupsOf } from '../identity/test-teams.ts'
 import { appCompany } from '../projects/test-app-company.ts'
 import { pedidos } from '../requests/test-requests.ts'
 import { newSince, recorded } from './test-admin-entries.ts'
@@ -82,7 +82,9 @@ test('remover, sair, convidar, reenviar, cancelar e aceitar deixam uma linha cad
   assert.equal((await acceptInvitation(hub, invitee, second)).statusCode, 200)
 
   const lines = await recorded(hub, ana, companyId)
-  const invited = (invitationId: string, kind: string) => ({ kind, invitationId, role: 'member' })
+  function invited(invitationId: string, kind: string) {
+    return { kind, invitationId, role: 'member' }
+  }
   assert.deepEqual(
     lines.map((one) => [one.actor, one.subject, one.entry]),
     [
@@ -227,6 +229,64 @@ test('mudar e tirar o acesso a um app deixam a linha com a pessoa', async (t) =>
     [
       { kind: 'APP_ACCESS_CHANGED', subjectPersonId: carla.id, projectId, access: 'gerente' },
       { kind: 'APP_ACCESS_REVOKED', subjectPersonId: carla.id, projectId },
+    ],
+  )
+})
+
+test('o ato sem a empresa no pedido entra no registro da empresa ativa da sessão', async (t) => {
+  const c = await company(t)
+  const teamId = await groupsOf(c.hub, c.companyId).made(c.ana, 'Vendas')
+  // Accepting an invitation is what leaves a session with an active company.
+  const body = { email: IARA.email, role: 'admin', organizationId: c.companyId }
+  const invitationId = String(Object((await inviteMember(c.hub, c.ana, body)).json()).id)
+  const iara = await personOn(c.hub, IARA)
+  assert.equal((await acceptInvitation(c.hub, iara, invitationId)).statusCode, 200)
+  const removed = await libraryCall(c.hub, iara, {
+    method: 'POST',
+    url: '/api/auth/organization/remove-team',
+    body: { teamId },
+  })
+  assert.equal(removed.statusCode, 200, removed.body)
+  const last = (await recorded(c.hub, c.ana, c.companyId)).at(-1)
+  assert.deepEqual(
+    [last?.actor, last?.entry],
+    [by(iara, 'Iara Luz'), { kind: 'TEAM_REMOVED', teamId }],
+  )
+})
+
+test('os atos de grupo', async (t) => {
+  const c = await company(t)
+  const { hub, ana, bruno, davi, companyId } = c
+  const groups = groupsOf(hub, companyId)
+  const teamId = await groups.made(bruno, 'Vendas')
+  for (const answer of [
+    await groups.rename(bruno, teamId, 'Comercial'),
+    await groups.add(bruno, teamId, davi.id),
+    await groups.take(ana, teamId, davi.id),
+  ]) {
+    assert.equal(answer.statusCode, 200, answer.body)
+  }
+  const invited = await inviteMember(hub, ana, {
+    ...{ email: IARA.email, role: 'member', organizationId: companyId, teamId },
+  })
+  const invitationId = String(Object(invited.json()).id)
+  assert.equal((await groups.remove(ana, teamId)).statusCode, 200)
+  // A refused write is no act.
+  assert.equal((await groups.create(davi, 'Minha')).statusCode, 403)
+
+  const person = { subjectPersonId: davi.id, teamId }
+  assert.deepEqual(
+    (await recorded(hub, ana, companyId)).map((one) => [one.actor, one.entry]),
+    [
+      [by(bruno, 'Bruno Reis'), { kind: 'TEAM_CREATED', teamId, name: 'Vendas' }],
+      [by(bruno, 'Bruno Reis'), { kind: 'TEAM_RENAMED', teamId, name: 'Comercial' }],
+      [by(bruno, 'Bruno Reis'), { kind: 'TEAM_MEMBER_ADDED', ...person }],
+      [by(ana, 'Ana Lima'), { kind: 'TEAM_MEMBER_REMOVED', ...person }],
+      [
+        by(ana, 'Ana Lima'),
+        { kind: 'INVITATION_CREATED', invitationId, role: 'member', teamIds: [teamId] },
+      ],
+      [by(ana, 'Ana Lima'), { kind: 'TEAM_REMOVED', teamId }],
     ],
   )
 })

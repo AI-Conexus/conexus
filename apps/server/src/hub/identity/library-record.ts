@@ -1,5 +1,5 @@
 import type { AdminEntry } from '@conexus/hub-api'
-import { CompanyId, InvitationId, PersonId, Role } from '@conexus/hub-api'
+import { CompanyId, InvitationId, PersonId, Role, TeamId } from '@conexus/hub-api'
 import { getSessionFromCtx } from 'better-auth/api'
 import { z } from 'zod'
 import type { Database } from '../../platform/database.ts'
@@ -9,7 +9,16 @@ import type { HookContext } from './member-hooks.ts'
 import { LEAVE_PATH } from './member-hooks.ts'
 
 const MemberRow = z.object({ userId: PersonId, organizationId: CompanyId, role: Role })
-const InvitationRow = z.object({ id: InvitationId, organizationId: CompanyId, role: Role })
+const InvitationRow = z.object({
+  id: InvitationId,
+  organizationId: CompanyId,
+  role: Role,
+  // The library stores an invitation's groups as one text, their ids joined by commas.
+  teamId: z.string().nullish(),
+})
+const TeamRow = z.object({ id: TeamId, organizationId: CompanyId, name: z.string() })
+const RemovedTeam = z.object({ teamId: TeamId, organizationId: CompanyId })
+const TeamMemberRow = RemovedTeam.extend({ userId: PersonId })
 
 type Act = { companyId: CompanyId; entry: AdminEntry }
 
@@ -21,6 +30,18 @@ function actsOf(born: Set<string>): Record<string, z.ZodType<Act>> {
   function ofInvitation(entry: (row: z.infer<typeof InvitationRow>) => AdminEntry) {
     return InvitationRow.transform((row) => ({ companyId: row.organizationId, entry: entry(row) }))
   }
+  function ofTeam(kind: 'TEAM_CREATED' | 'TEAM_RENAMED') {
+    return TeamRow.transform((row) => ({
+      companyId: row.organizationId,
+      entry: { kind, teamId: row.id, name: row.name },
+    }))
+  }
+  function ofTeamMember(kind: 'TEAM_MEMBER_ADDED' | 'TEAM_MEMBER_REMOVED') {
+    return TeamMemberRow.transform((row) => ({
+      companyId: row.organizationId,
+      entry: { kind, subjectPersonId: row.userId, teamId: row.teamId },
+    }))
+  }
   const removed = ofMember((row) => ({ kind: 'MEMBER_REMOVED', subjectPersonId: row.userId }))
   return {
     '/organization/remove-member': z.object({ member: removed }).transform((one) => one.member),
@@ -31,11 +52,19 @@ function actsOf(born: Set<string>): Record<string, z.ZodType<Act>> {
     })),
     [LEAVE_PATH]: ofMember((row) => ({ kind: 'MEMBER_LEFT', subjectPersonId: row.userId })),
     // The same endpoint invites and resends; only a new invitation runs `afterCreateInvitation`.
-    '/organization/invite-member': ofInvitation(({ id, role }) => ({
-      kind: born.delete(id) ? 'INVITATION_CREATED' : 'INVITATION_RENEWED',
-      invitationId: id,
-      role,
+    '/organization/invite-member': ofInvitation(({ id, role, teamId }) => {
+      if (!born.delete(id)) return { kind: 'INVITATION_RENEWED', invitationId: id, role }
+      const groups = teamId ? { teamIds: teamId.split(',').map((one) => TeamId.parse(one)) } : {}
+      return { kind: 'INVITATION_CREATED', invitationId: id, role, ...groups }
+    }),
+    '/organization/create-team': ofTeam('TEAM_CREATED'),
+    '/organization/update-team': ofTeam('TEAM_RENAMED'),
+    '/organization/remove-team': RemovedTeam.transform((row) => ({
+      companyId: row.organizationId,
+      entry: { kind: 'TEAM_REMOVED', teamId: row.teamId },
     })),
+    '/organization/add-team-member': ofTeamMember('TEAM_MEMBER_ADDED'),
+    '/organization/remove-team-member': ofTeamMember('TEAM_MEMBER_REMOVED'),
     '/organization/cancel-invitation': ofInvitation(({ id }) => ({
       kind: 'INVITATION_CANCELED',
       invitationId: id,
@@ -57,21 +86,33 @@ export function libraryRecord(deps: { database: Database }) {
   const born = new Set<string>()
   const acts = actsOf(born)
 
-  async function actorOf(ctx: HookContext): Promise<PersonId | undefined> {
-    const session = await getSessionFromCtx(ctx).catch(() => null)
-    return session === null ? undefined : PersonId.parse(session.user.id)
+  /**
+   * What the endpoint was asked, under what it answered: removing a group or a person from one
+   * answers only a message. A company neither names is the session's active one, as the library takes it.
+   */
+  function saidOf(ctx: HookContext, activeCompany: unknown): object {
+    const asked = Object(ctx.body)
+    return {
+      ...asked,
+      organizationId: asked.organizationId ?? activeCompany,
+      ...Object(ctx.context.returned),
+    }
   }
 
   async function after(ctx: HookContext, log: FailureLog): Promise<void> {
     const read = acts[ctx.path]
     if (read === undefined) return
-    const act = read.safeParse(ctx.context.returned)
+    const session = await getSessionFromCtx(ctx).catch(() => {
+      log.error({ path: ctx.path }, 'ADMIN_ENTRY_SESSION_UNREAD')
+      return null
+    })
+    const act = read.safeParse(saidOf(ctx, session?.session.activeOrganizationId))
     // A leaver is the actor, whatever became of their session.
     const left = act.success && act.data.entry.kind === 'MEMBER_LEFT'
     const actor =
       left && 'subjectPersonId' in act.data.entry
         ? act.data.entry.subjectPersonId
-        : await actorOf(ctx)
+        : PersonId.safeParse(session?.user.id).data
     if (!act.success || actor === undefined) {
       log.error({ path: ctx.path }, 'ADMIN_ENTRY_NOT_RECORDED')
       return

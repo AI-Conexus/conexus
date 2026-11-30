@@ -6,6 +6,7 @@ import { PersonId } from './identity.ts'
 import { ProjectId } from './library-ids.ts'
 import { defineOperation } from './operation.ts'
 import { Role } from './roles.ts'
+import { TeamId } from './teams.ts'
 
 /** What the administration record says happened, the one owner of the list (C26). */
 export const ADMIN_ENTRY_KINDS = [
@@ -58,7 +59,7 @@ export const AdminEntry = z.discriminatedUnion('kind', [
   of('MEMBER_ROLE_CHANGED', { ...subject, role: Role }),
   of('MEMBER_REMOVED', subject),
   of('MEMBER_LEFT', subject),
-  of('INVITATION_CREATED', { ...invitation, role: Role }),
+  of('INVITATION_CREATED', { ...invitation, role: Role, teamIds: z.array(TeamId).optional() }),
   of('INVITATION_RENEWED', { ...invitation, role: Role }),
   of('INVITATION_CANCELED', invitation),
   of('INVITATION_ACCEPTED', invitation),
@@ -75,6 +76,11 @@ export const AdminEntry = z.discriminatedUnion('kind', [
     decision: z.enum(['APPROVED', 'DECLINED']),
   }),
   of('APP_VERSION_PUBLISHED', { projectId: ProjectId, versionId: AppVersionId }),
+  of('TEAM_CREATED', { teamId: TeamId, name: z.string() }),
+  of('TEAM_RENAMED', { teamId: TeamId, name: z.string() }),
+  of('TEAM_REMOVED', { teamId: TeamId }),
+  of('TEAM_MEMBER_ADDED', { ...subject, teamId: TeamId }),
+  of('TEAM_MEMBER_REMOVED', { ...subject, teamId: TeamId }),
 ])
 export type AdminEntry = z.infer<typeof AdminEntry>
 

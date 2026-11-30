@@ -209,9 +209,8 @@ export function subjectsOf(deps: SubjectDeps) {
   })
   const { noticeRequests } = notifications
   const requests = requestsOf({ ...checks, database, identity, noticeRequests, log })
-  const flows = signInFlows()
   const modelAccounts = createModelAccounts({
-    ...{ database, identity, sealKeys, flows, log },
+    ...{ database, identity, sealKeys, flows: signInFlows(), log },
   })
   const connectors = createConnectors({
     ...{ ...deps, identity, door: apps.connectorCall, recordRead: recordRead(deps) },
@@ -229,15 +228,10 @@ export function subjectsOf(deps: SubjectDeps) {
     ...{ database, identity, log, access, projects: projects.ports },
     connectors: () => connectors,
   })
+  const audit = createAudit({ database, identity })
   return {
     ...{ projects, operations, lakes, apps, modelAccounts, requests, access, dataReads },
-    ...{
-      conversations,
-      notifications,
-      connectors,
-      data,
-      audit: createAudit({ database, identity }),
-    },
+    ...{ conversations, notifications, connectors, data, audit },
     ...{ ownedConversations: owned, releaseConversations },
     ...{ lakeRuns, lakeClock, lakeCopies, network, treatment },
   }

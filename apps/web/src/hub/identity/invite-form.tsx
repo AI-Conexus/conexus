@@ -1,9 +1,11 @@
-import type { CompanyId, Role } from '@conexus/hub-api'
+import type { CompanyId, Role, TeamId } from '@conexus/hub-api'
 import { createInvitation, FIXED_ROLES, ROLE_LABELS } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
+import { useState } from 'react'
 import { SectionTitle } from '../../ui/list.tsx'
 import { InviteFields } from './invite-fields.tsx'
 import { inviteThroughLibrary, inviteToCompany } from './queries.ts'
+import { TeamField } from './team-field.tsx'
 
 const OPERATOR_FIELD_OF = {
   MEMBER_EXISTS: 'email',
@@ -31,6 +33,7 @@ export function InviteForm(props: {
   const operator = props.door === 'OPERATOR'
   const viaHub = useMutation(inviteToCompany)
   const viaLibrary = useMutation(inviteThroughLibrary)
+  const [teamIds, setTeamIds] = useState<TeamId[]>([])
   return (
     <section className="flex w-full max-w-column flex-col gap-lg">
       <SectionTitle>Convidar pessoa</SectionTitle>
@@ -52,11 +55,15 @@ export function InviteForm(props: {
             })
             return made.invitation
           }
-          await viaLibrary.mutateAsync({ companyId, ...values })
+          const groups = teamIds.length > 0 ? { teamId: teamIds } : {}
+          await viaLibrary.mutateAsync({ companyId, ...values, ...groups })
+          setTeamIds([])
           return values
         }}
         idle="Enviar convite"
-      />
+      >
+        {!operator && <TeamField companyId={companyId} chosen={teamIds} onChange={setTeamIds} />}
+      </InviteFields>
     </section>
   )
 }

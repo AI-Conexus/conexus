@@ -40,7 +40,9 @@ const Stored = z.object({
 
 function viewOf(row: z.infer<typeof Stored>, names: ReadonlyMap<PersonId, string>): AdminEntryView {
   const { subjectPersonId } = row
-  const named = (personId: PersonId) => ({ personId, name: names.get(personId) ?? null })
+  function named(personId: PersonId) {
+    return { personId, name: names.get(personId) ?? null }
+  }
   const entry = AdminEntry.safeParse({
     ...row.detail,
     kind: row.kind,

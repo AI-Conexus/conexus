@@ -40,6 +40,8 @@ import {
   member,
   rateLimit,
   session,
+  team,
+  teamMember,
   user,
   verification,
 } from './tables.ts'
@@ -109,7 +111,10 @@ function sendResetPasswordBy(
 function adapterFor(db: Parameters<typeof drizzleAdapter>[0]) {
   return drizzleAdapter(db, {
     provider: 'pg',
-    schema: { user, session, account, verification, rateLimit, company, member, invitation },
+    schema: {
+      ...{ user, session, account, verification, rateLimit },
+      ...{ company, member, invitation, team, teamMember },
+    },
     // The library spends a reset link before it writes the password; one transaction keeps both (D22).
     transaction: true,
   })

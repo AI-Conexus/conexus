@@ -14,7 +14,7 @@ import {
   DataReadsPending,
   dataReadsQuery,
 } from '../../../../../hub/data/public.ts'
-import { companyQuery, everyMemberQuery } from '../../../../../hub/identity/public.ts'
+import { companyQuery, everyMemberQuery, teamsQuery } from '../../../../../hub/identity/public.ts'
 import { projectsQuery } from '../../../../../hub/projects/public.ts'
 import { readOrNotFound } from '../../../../../platform/hub.ts'
 import { ReadFailure } from '../../../../../ui/states.tsx'
@@ -60,6 +60,7 @@ export const Route = createFileRoute('/_app/companies/$companyId_/settings/data-
           queryClient.query(adminEntriesQuery(companyId, page)),
           queryClient.query(projectsQuery(companyId, undefined)),
           queryClient.query(connectionsQuery(companyId)),
+          queryClient.query(teamsQuery(companyId)),
         ]),
       )
       return
@@ -120,6 +121,7 @@ function AdminPage() {
   const { page } = route.useSearch()
   const { projects } = useSuspenseQuery(projectsQuery(companyId, undefined)).data
   const { connections, connectors } = useSuspenseQuery(connectionsQuery(companyId)).data
+  const { teams } = useSuspenseQuery(teamsQuery(companyId)).data
   return (
     <AdminEntries
       companyId={companyId}
@@ -128,6 +130,7 @@ function AdminPage() {
         project: (id) => projects.find((project) => project.id === id)?.name,
         connection: (id) => connections.find((connection) => connection.id === id)?.name,
         connector: (id) => connectors.find((connector) => connector.id === id)?.name,
+        team: (id) => teams.find((team) => team.id === id)?.name,
       }}
     />
   )

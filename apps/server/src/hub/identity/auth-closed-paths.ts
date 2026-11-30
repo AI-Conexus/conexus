@@ -7,6 +7,11 @@
 // has-permission); a path a new plugin adds is refused by `library-isolation.test.ts` until it is listed here
 // or opened on purpose.
 export const CLOSED_PATHS = [
+  // The screens read the groups through the Hub (one source), and no screen has an active group.
+  '/organization/list-teams',
+  '/organization/set-active-team',
+  '/organization/list-user-teams',
+  '/organization/list-team-members',
   '/sign-up/email',
   '/sign-in/social',
   '/verify-password',

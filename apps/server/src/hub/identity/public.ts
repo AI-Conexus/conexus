@@ -45,6 +45,7 @@ import {
   personIdOfAddress,
   personNameOf,
 } from './session.ts'
+import { teamIdsOf } from './teams.ts'
 
 // The library's own configuration, for its tests: nothing routes to its sign-up, so only a direct
 // call can prove the sign-up stays closed (criterion 18).
@@ -131,6 +132,7 @@ export function createIdentity(deps: {
       companyMembersOf,
       peopleNamed,
       memberNamesOf,
+      teamIdsOf,
       addressOf,
       personIdOfAddress,
       admitOperator,
