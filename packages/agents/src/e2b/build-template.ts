@@ -1,8 +1,8 @@
 import { execFileSync } from 'node:child_process'
 import { resolve } from 'node:path'
 import { defaultBuildLogger, Template } from 'e2b'
-import { templateLine, templateName } from '../../../../../../../infra/e2b/name.ts'
 import { builderTemplate } from './builder-template.ts'
+import { templateLine, templateName } from './name.ts'
 
 // Publish runs this from the Release's commit, with the account's key in E2B_API_KEY (the SDK reads it).
 // The tag is the commit, so a build never replaces the template production runs and the old tag is the

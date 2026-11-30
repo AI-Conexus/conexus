@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { describe, test } from 'node:test'
-import { plantAnthropic } from '../../../platform/test-anthropic.ts'
-import { boot, requestContextFor } from './test-builder.ts'
+import { boot, requestContextFor } from '@conexus/agents/testing'
+import { plantAnthropic } from '../platform/test-anthropic.ts'
 
 describe('prompt cache of the builder', () => {
   const MODEL_ID = 'claude-sonnet-5-5'

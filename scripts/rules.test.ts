@@ -55,8 +55,9 @@ const GOOD_IMPORTS: Record<string, string> = {
   'apps/server/src/harness/a/agent.ts': '@mastra/core/agent',
   'apps/server/src/mastra/index.ts': '@mastra/core/mastra',
   'apps/server/src/mastra/storage.test.ts': './index.ts',
-  'apps/server/src/mastra/agents/builder/e2b/builder-template.ts': 'e2b',
-  'apps/server/src/mastra/agents/builder/machines.ts': '@mastra/e2b',
+  'packages/agents/src/e2b/builder-template.ts': 'e2b',
+  'packages/agents/src/e2b/machines.ts': '@mastra/e2b',
+  'packages/agents/src/builder/ok.test.ts': '../e2b/builder-template.ts',
   'apps/web/src/harness/a/conversation.ts': '@mastra/client-js',
   'apps/server/src/hub/connectors/executor.ts': '@conexus/connectors',
   'tests/e2e/live-hub.ts': '@conexus/connectors',
@@ -64,6 +65,8 @@ const GOOD_IMPORTS: Record<string, string> = {
   'apps/extraction/tap/src/ok.test.ts': '@conexus/connectors/testing',
   'apps/extraction/tap/src/test-ok.ts': '@conexus/connectors/testing',
 }
+
+const AGENT_REACHES_THE_HUB = 'packages/agents/src/builder/reaches-the-hub.ts'
 
 /** The one way an app's SDK reads the kit: its types, from the calls entry. */
 const TYPES_FROM_THE_KIT = 'packages/app/src/connectors.ts'
@@ -88,6 +91,7 @@ before(() => {
   files[TYPES_FROM_THE_KIT] =
     "import type { x } from '@conexus/connectors/calls'\nexport type y = typeof x\n"
   for (const [file, target] of Object.entries(GOOD_IMPORTS)) files[file] = importing(target)
+  files[AGENT_REACHES_THE_HUB] = importing('../../../../apps/server/src/hub/a/public.ts')
   for (const [file, target] of Object.entries(MASTRA_EE)) files[file] = importing(target)
   for (const file of [
     'apps/server/src/hub/b/public.ts',
@@ -153,6 +157,16 @@ test('dependency-cruiser recusa os dublês do kit fora dos testes do adaptador',
       (violation) =>
         violation.rule.name === 'adapter-reads-only-the-kit-index' &&
         violation.from === 'apps/extraction/tap/src/uses-double.ts',
+    ),
+  )
+})
+
+test('dependency-cruiser recusa um agente que importa o Hub', () => {
+  assert.ok(
+    violations.some(
+      (violation) =>
+        violation.rule.name === 'program-imports-program-by-name' &&
+        violation.from === AGENT_REACHES_THE_HUB,
     ),
   )
 })

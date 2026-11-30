@@ -1,26 +1,18 @@
-// The import law of apps/server/src/mastra/agents/. .dependency-cruiser.cjs spreads these rules into its
-// own; scripts/rules.test.ts plants one bad file per rule.
-const SERVER = '^apps/server/src'
-const TEST_HELPER = `${SERVER}/.*/test-[^/]+\\.tsx?$`
+// The import law of the agents' package. .dependency-cruiser.cjs spreads these rules into its own;
+// scripts/rules.test.ts plants one bad file per rule. That an agent never imports the Hub is
+// program-imports-program-by-name: the server exports nothing a package can name.
+const AGENTS = '^packages/agents/src'
 
 module.exports = [
   {
-    name: 'builder-knows-no-hub',
-    comment:
-      'Card u6-construcao: an agent in mastra/agents/ is built from what the host hands it; it never imports the Hub, the harness or the platform.',
-    severity: 'error',
-    from: { path: `${SERVER}/mastra/agents/`, pathNot: '\\.test\\.tsx?$' },
-    to: { path: `${SERVER}/(hub|harness|platform)/` },
-  },
-  {
     name: 'agent-test-enters-through-its-folder',
     comment:
-      'T5: a test in mastra/agents/<agent>/ imports the files of its own agent folder, a public.ts or a test helper, never another subject.',
+      "T5: a test in packages/agents/src/<agent>/ imports the files of its own agent folder, the agents' shared machine folder (e2b/) or the package's door, never another agent.",
     severity: 'error',
-    from: { path: `${SERVER}/mastra/agents/([^/]+)/.*\\.test\\.tsx?$` },
+    from: { path: `${AGENTS}/([^/]+)/.*\\.test\\.tsx?$` },
     to: {
-      path: `${SERVER}/`,
-      pathNot: [`${SERVER}/mastra/agents/$1/`, `${SERVER}/main\\.ts$`, TEST_HELPER],
+      path: `${AGENTS}/`,
+      pathNot: [`${AGENTS}/$1/`, `${AGENTS}/e2b/`, `${AGENTS}/(index|testing)\\.ts$`],
     },
   },
 ]

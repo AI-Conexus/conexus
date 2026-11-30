@@ -65,7 +65,7 @@ Brain estão na [trilha Dados](steps/trilhas/dados.md).
 | --- | --- | --- |
 | `A1`. O Builder vê o que construiu | Menos apps "prontos" que não funcionam | Um teste planta um defeito visível e o Builder o corrige sem ninguém avisar. A conferência falha quando uma tela não está ligada. O estudo curto que compara máquina e Worker de verdade está feito antes |
 
-**Agentes: o Construtor na pasta do servidor.** O Construtor vive em `apps/server/src/mastra/agents/builder/`, com o
+**Agentes: o Construtor no pacote dos agentes.** O Construtor vive em `packages/agents/src/builder/`, com o
 histórico do `conexus-harness` importado. O host chama `createBuilder({ machine, models, tools? })`, registra o agente e o
 controlador no seu `new Mastra` e chama `controller.init()` e `stop()`. A máquina E2B por app, o login, os três modelos e as
 ferramentas vêm do Hub. O Mastra Studio roda só num Hub local (`HUB_STUDIO=1`, `npm run studio`), atrás do cookie do Hub, e
