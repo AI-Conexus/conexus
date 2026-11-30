@@ -21,6 +21,7 @@ function cruise(dir: string): Violation[] {
   cpSync(join(ROOT, 'tsconfig.base.json'), join(dir, 'tsconfig.base.json'))
   mkdirSync(join(dir, 'node_modules/@conexus'), { recursive: true })
   symlinkSync(join(dir, 'packages/hub-api'), join(dir, 'node_modules/@conexus/hub-api'))
+  symlinkSync(join(dir, 'packages/client'), join(dir, 'node_modules/@conexus/client'))
   symlinkSync(join(dir, 'packages/connectors'), join(dir, 'node_modules/@conexus/connectors'))
   // `@mastra/core` is a real, resolving package, so its ee files are reached by their resolved path;
   // `@mastra/editor` stays the bare case: it is not installed, and the import cannot resolve.
@@ -51,6 +52,7 @@ const GOOD_IMPORTS: Record<string, string> = {
   'apps/web/src/ui/button.ts': '../platform/hub.ts',
   'apps/web/src/routes/ok.ts': '../hub/b/public.ts',
   'apps/web/src/hub/a/queries.ts': '@conexus/hub-api',
+  'apps/web/src/platform/hub.ts': '@conexus/client',
   'apps/web/src/routeTree.gen.ts': './platform/hub.ts',
   'apps/server/src/harness/a/agent.ts': '@mastra/core/agent',
   'apps/server/src/mastra/index.ts': '@mastra/core/mastra',
@@ -258,11 +260,10 @@ for (const [rule, [file, , group]] of Object.entries(BIOME_BAD)) {
   })
 }
 
-test('Biome aceita fetch na peça do Hub, classe em ui e style fora das peças próprias', () => {
+test('Biome aceita classe em ui e style fora das peças próprias', () => {
   const run = biomeLint({
     'apps/web/src/ui/tokens.tsx': 'export const tokens = <div className="text-text" />\n',
     'apps/web/src/platform/vendor.tsx': 'export const vendor = <div style={{ color: "red" }} />\n',
-    'apps/web/src/platform/hub.ts': "export function ping() {\n  return fetch('/api/health')\n}\n",
   })
   assert.equal(run.status, 0, run.output)
 })

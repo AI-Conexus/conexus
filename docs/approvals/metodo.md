@@ -222,3 +222,7 @@ Em 2026-11-30, de manhã, à decisão sobre a checagem `processo` do pull reques
 
 Em 2026-11-30, de manhã, à proposta de devolver o sentido de dois cortes que o pull request https://github.com/developmentconexus-ops/conexus/pull/1577 fez pelo teto de 600 palavras, o fundador respondeu: "5. Pode fazer". Em `conexus-review` volta "read QA's report if posted", porque o QA só roda em etapa com tela (T25). Em `conexus-study` volta "an hour or so" para o protótipo. Para as duas ficarem no teto sem mudar outro sentido, saem "Then" da revisão e, do estudo, "would" e um "the".
 
+## Mudança de método: o aviso da página de `knowledge/` que ficou para trás
+
+Em 2026-11-30, sobre como manter a documentação em dia, o fundador disse: "vamos ter que adicionar alguma regra ou algo assim porque cada PR se mudar algo teria que atualizar o documento né? Vale a penas ver como vamos ter isso, como mastra faz isso". À proposta de um aviso, e não de um bloqueio, no pull request quando o diff toca um arquivo listado no campo `code` de uma página de `knowledge/` e a página não muda, o fundador respondeu: "Faz sim". Entra a checagem: com `--base`, o `npm run docs` emite um aviso do GitHub Actions por página nessa situação, nomeia a página e os arquivos e não reprova; o passo do CI passa a base no pull request. Nenhuma skill nem guia muda: a L21 e a skill `conexus-build` já mandam atualizar a página. Entra num pull request próprio (L20). O firstmate decidiu ao escrever, sem palavra do fundador, a forma do aviso e a frase dele.
+

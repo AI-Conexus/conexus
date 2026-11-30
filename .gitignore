@@ -18,3 +18,5 @@ secrets/
 /infra/aws/cdk.out/
 __pycache__/
 studio-presets.json
+/site/build/
+/site/.docusaurus/

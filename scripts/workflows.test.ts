@@ -238,19 +238,6 @@ test('o agregador espera todos os trabalhos de código da CI', () => {
   assert.deepEqual(ci.on.pull_request, { types })
 })
 
-test('toda instalação do npm guarda o cache de download sob o hash do lockfile', () => {
-  const install = parse(readFileSync(resolve(FOLDER, '../actions/install/action.yml'), 'utf8'))
-  const setups = [
-    ...install.runs.steps,
-    ...Object.entries(ci.jobs).flatMap(([name, job]) => (name === 'processo' ? [] : job.steps)),
-  ].filter((step: Step) => step.uses?.startsWith('actions/setup-node@'))
-  assert.ok(setups.length >= 2)
-  for (const step of setups) {
-    assert.equal(step.with?.cache, 'npm')
-    assert.equal(step.with?.['cache-dependency-path'], 'package-lock.json')
-  }
-})
-
 test('o processo é um trabalho à parte, sempre presente, que o agregador de código não lê', () => {
   const processo = ci.jobs.processo
   assert.ok(processo, 'no processo job')

@@ -7,6 +7,7 @@ COPY package.json package-lock.json ./
 COPY apps/server/package.json apps/server/
 COPY apps/web/package.json apps/web/
 COPY packages/agents/package.json packages/agents/
+COPY packages/client/package.json packages/client/
 COPY packages/hub-api/package.json packages/hub-api/
 COPY packages/app-contract/package.json packages/app-contract/
 COPY packages/connectors/package.json packages/connectors/
@@ -37,6 +38,7 @@ COPY package.json package-lock.json ./
 COPY apps/server/package.json apps/server/
 COPY apps/web/package.json apps/web/
 COPY packages/agents/package.json packages/agents/
+COPY packages/client/package.json packages/client/
 COPY packages/hub-api/package.json packages/hub-api/
 COPY packages/app-contract/package.json packages/app-contract/
 COPY packages/connectors/package.json packages/connectors/

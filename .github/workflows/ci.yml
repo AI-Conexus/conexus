@@ -82,7 +82,11 @@ jobs:
       - run: npm run typecheck
       - run: npm run deps
       - run: npm run knip
-      - run: npm run docs
+      # With a base, it warns on each knowledge/ page whose code the pull request changes and not it.
+      - name: The documents hold, and a knowledge page left behind is warned
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
+        run: npm run docs -- ${BASE:+--base "$BASE"}
       - name: The release note names a new version and comes alone
         if: github.event_name == 'pull_request'
         env:
@@ -282,7 +286,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/install # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
-      - run: npm test -w @conexus/agents -w @conexus/app -w @conexus/app-authoring -w @conexus/app-contract -w @conexus/connectors -w @conexus/edge -w @conexus/edge-teste -w @conexus/hub-api -w @conexus/infra-aws -w @conexus/tap
+      - run: npm test -w @conexus/agents -w @conexus/app -w @conexus/app-authoring -w @conexus/app-contract -w @conexus/client -w @conexus/connectors -w @conexus/edge -w @conexus/edge-teste -w @conexus/hub-api -w @conexus/infra-aws -w @conexus/tap
         env:
           CONEXUS_FLAKY_FILE: ${{ runner.temp }}/flaky.jsonl
       # The CDK's own validator fails the synthesis on an error (cdk.json), with no AWS account.
@@ -331,6 +335,45 @@ jobs:
         uses: ./.github/actions/install # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - if: steps.scope.outputs.run == 'true'
         run: npm run test:docs -w @conexus/connectors
+
+  # The documentation site of site/: a broken link in a page it publishes fails its build. It runs
+  # when a pull request, or a push to main, touches what the site reads, this workflow included;
+  # otherwise the job ends as a success with its steps skipped. A range `git diff` cannot read counts
+  # as a change. Not behind `scope`: most of what the site reads is a document.
+  site:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Does this run touch what the site reads?
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+        run: |
+          read_by_site='^(site/|knowledge/|packages/[^/]+/README\.md$|VISION\.md$|docs/architecture\.md$|docs/explanation/(conceito|mapa|jornadas)\.md$|\.github/workflows/ci\.yml$)'
+          if [ "$EVENT" = pull_request ]; then range="origin/${BASE_REF}...HEAD"; else range="${BEFORE}..${SHA}"; fi
+          if changed="$(git diff --no-renames --name-only "$range")" && ! grep -qE "$read_by_site" <<<"$changed"; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "Nothing the site reads changed: its build is skipped." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.scope.outputs.run == 'true'
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - if: steps.scope.outputs.run == 'true'
+        run: npm run docs:site:build
+      - if: steps.scope.outputs.run == 'true'
+        run: npm --prefix site test
 
   # The Python project of decision 0074. While apps/extraction/ has no pyproject.toml the job ends as
   # a success with its steps skipped, as the `sankhya-docs` job does; once it has one, formatting,
@@ -526,7 +569,7 @@ jobs:
 
   ci:
     if: always()
-    needs: [scope, check, scripts, server, web, web-sweep, packages, sankhya-docs, extraction, e2e, image]
+    needs: [scope, check, scripts, server, web, web-sweep, packages, sankhya-docs, site, extraction, e2e, image]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -535,7 +578,7 @@ jobs:
       - name: Every job must have succeeded
         env:
           CODE: ${{ needs.scope.outputs.code }}
-          RESULTS: ${{ needs.scope.result }} ${{ needs.check.result }} ${{ needs.scripts.result }} ${{ needs.server.result }} ${{ needs.web.result }} ${{ needs.web-sweep.result }} ${{ needs.packages.result }} ${{ needs.sankhya-docs.result }} ${{ needs.extraction.result }} ${{ needs.e2e.result }} ${{ github.event_name == 'pull_request' && needs.image.result || 'success' }}
+          RESULTS: ${{ needs.scope.result }} ${{ needs.check.result }} ${{ needs.scripts.result }} ${{ needs.server.result }} ${{ needs.web.result }} ${{ needs.web-sweep.result }} ${{ needs.packages.result }} ${{ needs.sankhya-docs.result }} ${{ needs.site.result }} ${{ needs.extraction.result }} ${{ needs.e2e.result }} ${{ github.event_name == 'pull_request' && needs.image.result || 'success' }}
         run: |
           echo "results: $RESULTS"
           for result in $RESULTS; do
