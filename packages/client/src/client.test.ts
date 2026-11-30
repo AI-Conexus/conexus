@@ -133,7 +133,7 @@ test('um sucesso sem corpo não lê resposta nenhuma', async (t) => {
   assert.equal(result, undefined)
 })
 
-test('as credenciais do cliente vão em cada chamada', async (t) => {
+test('as credenciais do cliente vão em cada chamada', async () => {
   const seen: unknown[] = []
   const hub = createHubClient({
     baseUrl: 'http://hub.invalid',

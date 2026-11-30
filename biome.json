@@ -162,6 +162,7 @@
     {
       "includes": [
         "packages/app/src/client.ts",
+        "packages/client/**",
         "scripts/**",
         "apps/server/**",
         "apps/extraction/**",

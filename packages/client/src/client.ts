@@ -33,6 +33,31 @@ export type HubClient = {
   ): Promise<Output<O>>
 }
 
+function signalOf({ signal, deadlineMs = DEADLINE_MS }: CallOptions): AbortSignal {
+  return AbortSignal.any([
+    ...(deadlineMs === null ? [] : [AbortSignal.timeout(deadlineMs)]),
+    ...(signal ? [signal] : []),
+  ])
+}
+
+function requestOf(method: Operation['method'], sent: Sent): RequestInit {
+  return {
+    method,
+    headers: {
+      ...(sent.body === undefined ? {} : { 'content-type': 'application/json' }),
+      ...(sent.attemptKey === undefined ? {} : { [ATTEMPT_KEY_HEADER]: sent.attemptKey }),
+    },
+    ...(sent.body === undefined ? {} : { body: JSON.stringify(sent.body) }),
+  }
+}
+
+async function parsed(operation: Operation, response: Response): Promise<unknown> {
+  if (!('body' in operation.success)) return undefined
+  const result = operation.success.body.safeParse(await bodyOf(response))
+  if (!result.success) throw new HubFailure('INTERNAL_UNEXPECTED', { cause: result.error })
+  return result.data
+}
+
 export function createHubClient(client: HubClientOptions): HubClient {
   const { baseUrl, credentials = 'same-origin' } = client
 
@@ -54,28 +79,16 @@ export function createHubClient(client: HubClientOptions): HubClient {
   async function call(
     operation: Operation,
     variables: unknown,
-    { signal, deadlineMs = DEADLINE_MS }: CallOptions = {},
+    options: CallOptions = {},
   ): Promise<unknown> {
     const sent = Sent.parse(variables ?? {})
-    const signals = [
-      ...(deadlineMs === null ? [] : [AbortSignal.timeout(deadlineMs)]),
-      ...(signal ? [signal] : []),
-    ]
     const response = await answerOf(new URL(addressOf(operation, sent), baseUrl), {
-      method: operation.method,
-      headers: {
-        ...(sent.body === undefined ? {} : { 'content-type': 'application/json' }),
-        ...(sent.attemptKey === undefined ? {} : { [ATTEMPT_KEY_HEADER]: sent.attemptKey }),
-      },
-      ...(sent.body === undefined ? {} : { body: JSON.stringify(sent.body) }),
+      ...requestOf(operation.method, sent),
       credentials,
-      signal: AbortSignal.any(signals),
+      signal: signalOf(options),
     })
     if (!response.ok) throw await failureOf(response)
-    if (!('body' in operation.success)) return undefined
-    const result = operation.success.body.safeParse(await bodyOf(response))
-    if (!result.success) throw new HubFailure('INTERNAL_UNEXPECTED', { cause: result.error })
-    return result.data
+    return parsed(operation, response)
   }
 
   return { call }
