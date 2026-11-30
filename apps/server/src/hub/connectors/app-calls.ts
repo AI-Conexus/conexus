@@ -70,6 +70,12 @@ function grantedTo(call: Granting, connector: string) {
   return { scope, companyId, projectId, rows }
 }
 
+/** The connection the app named; one that names none gets the only one there is. */
+function chosenOf<T extends { name: string }>(found: readonly T[], name: string | null) {
+  if (name !== null) return found.find((row) => row.name === name)
+  return found.length === 1 ? found[0] : undefined
+}
+
 /**
  * Who a call reads as. The published app is held to its manifest, not to its user's role: publishing
  * checked what it declares against the publisher's (decision C1). Nobody published the Prévia's
@@ -114,12 +120,7 @@ export function createAppCalls(deps: Deps, door: AppDoorPort) {
       const { scope, companyId, projectId, rows } = grantedTo(call, connector.id)
       const opened = await deps.database.read(scope, async (tx) => {
         const found = await rows(tx)
-        const chosen =
-          body.connection === null
-            ? found.length === 1
-              ? found[0]
-              : undefined
-            : found.find((row) => row.name === body.connection)
+        const chosen = chosenOf(found, body.connection)
         if (chosen === undefined) return undefined
         const connectionId = ConnectionId.parse(chosen.id)
         const speaker = await speakerIn(tx, call, [
