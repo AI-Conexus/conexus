@@ -39,6 +39,7 @@ class Spec(t.TypedDict):
     version: t.Literal[1]
     runId: str
     attempt: int
+    order: int
     companyId: str
     connector: str
     connectionId: str

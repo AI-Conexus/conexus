@@ -190,14 +190,19 @@ async function start(deps: LakeRunDeps, line: Line, started: Started) {
   await line.inLine(() => launched(deps, line, started, { where, writer, spec }))
 }
 
+/** The round's `started_at`, from the database's clock; null when a round is already open. */
 async function opened(write: Writer, row: Omit<typeof lakeRun.$inferInsert, 'startedAt'>) {
   try {
-    await write((tx) =>
-      tx.insert(lakeRun).values({ ...row, startedAt: sql`statement_timestamp()` }),
+    const [inserted] = await write((tx) =>
+      tx
+        .insert(lakeRun)
+        .values({ ...row, startedAt: sql`statement_timestamp()` })
+        .returning({ startedAt: lakeRun.startedAt }),
     )
-    return true
+    if (inserted === undefined) throw new Error('LAKE_RUN_NOT_INSERTED')
+    return inserted.startedAt
   } catch (error) {
-    if (violatedConstraint(error) === 'lake_run_open_key') return false
+    if (violatedConstraint(error) === 'lake_run_open_key') return null
     throw error
   }
 }
@@ -251,13 +256,15 @@ export function createLakeRuns(input: LakeRunDeps) {
     await sweepCopy(deps, { at, connection, where, starting })
     const run = LakeRunId.parse(randomUUID())
     const row = { id: run, companyId: at.companyId, connectionId: connection, whole, attempt: 1 }
-    if (!(await opened(write, row))) {
+    const startedAt = await opened(write, row)
+    if (startedAt === null) {
       deps.log.info({ ...fields, reason: 'ALREADY_RUNNING' }, 'COPY_RUN_SKIPPED')
       return { kind: 'ALREADY_RUNNING' }
     }
     deps.watch.opened(at.companyId, run)
     starting.add(run)
-    const job: Promise<void> = start(deps, line, { at, connection, run, whole, copy })
+    const order = startedAt.getTime()
+    const job: Promise<void> = start(deps, line, { at, connection, run, order, whole, copy })
       .then(() => undefined)
       .catch((error: unknown) => logFailure(deps.log, databaseFailure(error)))
       .finally(() => {

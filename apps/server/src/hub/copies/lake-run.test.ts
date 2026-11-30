@@ -73,6 +73,24 @@ test('o disparo: abre a rodada, grava o parâmetro com o selo aberto e inicia a 
   assert.equal((await roundsOf(on, connection)).length, 1)
 })
 
+test('o plano leva a ordem da rodada: o started_at da linha, em ms, do relógio do banco do Hub', async (t) => {
+  const on = await lakeRunOn(t)
+  const connection = await on.copied([NOTAS])
+  const orders: number[] = []
+  for (let round = 0; round < 2; round += 1) {
+    const run = queued(await on.runs.iniciarRodada(on.at, connection, 'NOW'))
+    await on.runs.idle()
+    const [row] = await on.rows(
+      `select floor(extract(epoch from started_at) * 1000)::float8 as ms from copies.lake_run where id = $1`,
+      [run],
+    )
+    assert.equal(specOf(on, run).order, z.object({ ms: z.number() }).parse(row).ms)
+    orders.push(specOf(on, run).order)
+    await completed(on, run)
+  }
+  assert.ok(Number(orders[1]) > Number(orders[0]), `the later round orders after: ${orders}`)
+})
+
 test('o disparo: sem cópia da ligação, nada abre e a AWS não é chamada', async (t) => {
   const on = await lakeRunOn(t)
   const connection = await on.copied([])

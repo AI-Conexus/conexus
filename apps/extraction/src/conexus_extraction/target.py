@@ -3,6 +3,7 @@ from __future__ import annotations
 import base64
 import contextlib
 import functools
+import itertools
 import json
 import threading
 import typing as t
@@ -18,8 +19,11 @@ from singer_sdk import typing as th
 
 RAW = "raw"
 CURRENT = "current"
-COMPLETE_VERSION = "conexus.versao_completa"
-REREAD = "conexus.janela_relida"
+# Each row says which round brought it and its place among that task's rows (0079, L2 and L5).
+ROUND = "_conexus_rodada"
+ARRIVAL = "_conexus_ordem"
+# `raw` holds one record per round not yet applied: its complete generation and its reread months.
+ROUND_PREFIX = "conexus.rodada."
 
 DECIMAL = pa.decimal128(38, 9)
 ROUNDING = Context(prec=2 * 38, rounding=ROUND_HALF_UP)
@@ -58,8 +62,13 @@ def _arrow_type(prop: Mapping[str, t.Any]) -> pa.DataType:
 
 def arrow_schema(schema: Mapping[str, t.Any]) -> pa.Schema:
     return pa.schema(
-        pa.field(name, _arrow_type(prop), nullable=True)
-        for name, prop in schema["properties"].items()
+        [
+            *(
+                pa.field(name, _arrow_type(prop), nullable=True)
+                for name, prop in schema["properties"].items()
+            ),
+            *(pa.field(name, pa.int64(), nullable=True) for name in (ROUND, ARRIVAL)),
+        ]
     )
 
 
@@ -123,8 +132,17 @@ class LakeSink(BatchSink):
             with raw.update_schema() as update:
                 update.union_by_name(self._arrow)
         self._raw = raw
+        # Before any row, and with none: the update reads the round from this record.
+        if self._round not in raw.properties:
+            self.mark()
+
+    @property
+    def _round(self) -> str:
+        return f"{ROUND_PREFIX}{self.lake.config['order']}"
 
     def process_record(self, record: dict[str, t.Any], context: dict[str, t.Any]) -> None:
+        record[ROUND] = self.lake.config["order"]
+        record[ARRIVAL] = next(self.lake.arrivals)
         super().process_record(record, context)
         self.lake.count(self.stream_name, read=1)
 
@@ -141,14 +159,16 @@ class LakeSink(BatchSink):
     def activate_version(self, new_version: int) -> None:
         # The SDK calls this without draining the sink (target_base.py:448).
         self.lake.drain_one(self)
-        self.mark(COMPLETE_VERSION, str(new_version))
+        self.mark(complete=new_version)
 
-    def mark(self, name: str, value: str) -> None:
+    def mark(self, **said: t.Any) -> None:
         with (
             self.lake.writing(self.stream_name),
             self._raw.transaction() as transaction,
         ):
-            transaction.set_properties({name: value})
+            held = self._raw.properties.get(self._round)
+            record = {"complete": None, "reread": None} if held is None else json.loads(held)
+            transaction.set_properties({self._round: json.dumps({**record, **said})})
 
 
 class TargetConexus(Target):
@@ -169,12 +189,14 @@ class TargetConexus(Target):
             required=True,
         ),
         th.Property("run_parameter", th.StringType, required=True),
+        th.Property("order", th.IntegerType, required=True),
         th.Property("region", th.StringType, required=True),
         th.Property("report_path", th.StringType, required=True),
     ).to_dict()
 
     def __init__(self, *args: t.Any, **kwargs: t.Any) -> None:
         super().__init__(*args, **kwargs)
+        self.arrivals = itertools.count()
         self._ssm = boto3.client("ssm", region_name=self.config["region"])
         self._lock = threading.Lock()
         self._report: dict[str, t.Any] = {
@@ -193,7 +215,7 @@ class TargetConexus(Target):
             if self._pass_just_ended(stream, bookmark):
                 if "reread" in bookmark:
                     sink = t.cast("LakeSink", self.get_sink(stream))
-                    sink.mark(REREAD, json.dumps(bookmark["reread"]))
+                    sink.mark(reread=bookmark["reread"])
                 self.report(ended=[*self._report["ended"], stream])
 
     def _pass_just_ended(self, stream: str, bookmark: Mapping[str, t.Any]) -> bool:

@@ -316,6 +316,7 @@ def copied(
         "catalog": catalog,
         "tables": tables,
         "run_parameter": base[RUN_PARAMETER],
+        "order": spec["order"],
         "region": base["AWS_REGION"],
     }
     code = round_.run(discovered, target)
