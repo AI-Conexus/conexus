@@ -14,7 +14,7 @@ set -euo pipefail
 dir="${RELEASES_DIR:-/var/lib/conexus/releases}"
 version_pattern='^v[0-9]+\.[0-9]+\.[0-9]+$'
 reference_pattern='^ghcr\.io/developmentconexus-ops/conexus-hub@sha256:[0-9a-f]{64}$'
-# What infra/e2b/name.ts names a build: the template and its commit.
+# What packages/agents/src/e2b/name.ts names a build: the template and its commit.
 template_pattern='^conexus-builder:[0-9a-f]{7,40}$'
 
 usage="usage: releases.sh record <version> <reference> <template> | releases.sh find <version>"

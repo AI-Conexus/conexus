@@ -1,0 +1,30 @@
+{
+  "name": "@conexus/agents",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./e2b": "./src/e2b/name.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node ../../scripts/test-run.ts --test-concurrency=1 --test-timeout=120000 --test-reporter=../../scripts/test-reporter.ts \"src/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@conexus/app-contract": "*",
+    "@conexus/hub-api": "*",
+    "@mastra/e2b": "0.18.1",
+    "e2b": "2.63.0",
+    "zod": "4.6.5"
+  },
+  "peerDependencies": {
+    "@mastra/core": "1.86.0",
+    "@mastra/memory": "1.41.3"
+  },
+  "devDependencies": {
+    "@mastra/core": "1.86.0",
+    "@mastra/memory": "1.41.3"
+  }
+}

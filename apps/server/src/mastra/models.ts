@@ -1,3 +1,4 @@
+import type { HarnessModels } from '@conexus/agents'
 import { ModelId } from '@conexus/hub-api'
 import type { RequestContext } from '@mastra/core/request-context'
 import { z } from 'zod'
@@ -9,7 +10,6 @@ import {
   memoryModelsFor,
 } from '../harness/model-accounts/public.ts'
 import { ownerOf } from '../hub/conversations/public.ts'
-import type { HarnessModels } from './agents/builder/types.ts'
 
 /** The memory follows the model of the conversation. */
 export const FOLLOW = 'conexus:follow'

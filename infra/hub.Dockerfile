@@ -6,6 +6,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY apps/server/package.json apps/server/
 COPY apps/web/package.json apps/web/
+COPY packages/agents/package.json packages/agents/
 COPY packages/hub-api/package.json packages/hub-api/
 COPY packages/app-contract/package.json packages/app-contract/
 COPY packages/connectors/package.json packages/connectors/
@@ -34,6 +35,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY apps/server/package.json apps/server/
 COPY apps/web/package.json apps/web/
+COPY packages/agents/package.json packages/agents/
 COPY packages/hub-api/package.json packages/hub-api/
 COPY packages/app-contract/package.json packages/app-contract/
 COPY packages/connectors/package.json packages/connectors/
@@ -42,6 +44,7 @@ COPY apps/edge/package.json apps/edge/
 COPY infra/aws/package.json infra/aws/
 # Node refuses .ts files under node_modules, so the workspace packages stay linked to their folders.
 RUN npm ci --omit=dev --omit=optional --no-audit --no-fund -w @conexus/server && npm cache clean --force
+COPY packages/agents packages/agents
 COPY packages/hub-api packages/hub-api
 COPY packages/app-contract packages/app-contract
 COPY packages/connectors packages/connectors

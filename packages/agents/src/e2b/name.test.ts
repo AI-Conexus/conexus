@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { MachineTemplate } from '../apps/server/src/platform/config-machine.ts'
-import { TEMPLATE, templateLine, templateName } from '../infra/e2b/name.ts'
+import { MachineTemplate, TEMPLATE, templateLine, templateName } from './name.ts'
 
 test('each build is named by its commit, so no build replaces the one before it', () => {
   assert.equal(templateName('9fd478b'), 'conexus-builder:9fd478b')

@@ -43,6 +43,10 @@ const BAD: Record<string, [string, string]> = {
     'export function f(companyId: string) {\n  return companyId\n}\n',
   ],
   'C23 id string | null': [`${SERVER}/c23b.ts`, 'export type T = { personId: string | null }\n'],
+  'C23 id string in the agents': [
+    'packages/agents/src/builder/c23c.ts',
+    'export type T = { personId: string }\n',
+  ],
   'T24 controller event': [
     `${SERVER}/t26a.test.ts`,
     "export const e = { type: 'message_update', event: { type: 'text-delta', delta: 'oi' } }\n",
@@ -133,7 +137,7 @@ before(() => {
   }
   const run = spawnSync(
     join(ROOT, 'node_modules/.bin/biome'),
-    ['lint', '--colors=off', '--max-diagnostics=500', 'apps'],
+    ['lint', '--colors=off', '--max-diagnostics=500', 'apps', 'packages'],
     { cwd: dir, encoding: 'utf8', timeout: 120_000 },
   )
   output = run.stdout + run.stderr

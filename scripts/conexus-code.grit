@@ -82,7 +82,7 @@ or {
     TsPropertyParameter(),
     JsPropertyClassMember()
   } as $member where {
-    $filename <: r".*apps/server/src/.*",
+    $filename <: r".*(?:apps/server|packages/agents)/src/.*",
     $member <: not r"(?s)^(?:\w+\s+)*(?:traceId|keyId|sealingId)\b.*",
     $member <: r"(?s)^(?:(?:readonly|private|public|protected)\s+)*\w*[a-z]Id\??\s*:\s*(?:(?:null|undefined)\s*\|\s*)?string(?:\s*\|\s*(?:null|undefined))*\s*[;,]?$",
     register_diagnostic(span=$member, message="C23: type this id with its branded type from packages/hub-api (CompanyId, PersonId, and the others), created only by parsing; a port does not take an id as string.")
