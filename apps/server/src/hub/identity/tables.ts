@@ -182,7 +182,9 @@ export const teamMember = auth.table(
     teamId: text('team_id')
       .notNull()
       .references(() => team.id, { onDelete: 'cascade' }),
-    userId: text('user_id').notNull(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'restrict' }),
     // The library's hash of group and person, by which it finds the row and keeps one per pair.
     membershipKey: text('membership_key').unique('team_member_membership_key_key'),
     createdAt: instant('created_at').notNull(),

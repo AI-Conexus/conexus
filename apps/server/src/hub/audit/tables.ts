@@ -17,9 +17,8 @@ import { company } from '../identity/public-tables.ts'
 // The administration record's own schema: who changed people, access, connections and publication.
 export const audit = pgSchema('audit')
 
-function listed(values: readonly string[]) {
-  return sql.raw(values.map((value) => `'${value}'`).join(', '))
-}
+const ACTOR_KINDS = sql.raw(ADMIN_ACTOR_KINDS.map((kind) => `'${kind}'`).join(', '))
+const ENTRY_KINDS = sql.raw(ADMIN_ENTRY_KINDS.map((kind) => `'${kind}'`).join(', '))
 
 /** One act of administration: ids, roles and numbers only; names come from the read (S41). */
 export const adminEntry = audit.table(
@@ -47,8 +46,8 @@ export const adminEntry = audit.table(
       table.at.desc().nullsFirst(),
       table.id.desc().nullsFirst(),
     ),
-    check('admin_entry_actor_kind', sql`${table.actorKind} in (${listed(ADMIN_ACTOR_KINDS)})`),
-    check('admin_entry_kind', sql`${table.kind} in (${listed(ADMIN_ENTRY_KINDS)})`),
+    check('admin_entry_actor_kind', sql`${table.actorKind} in (${ACTOR_KINDS})`),
+    check('admin_entry_kind', sql`${table.kind} in (${ENTRY_KINDS})`),
     policy(SCOPE_ROLES.COMPANY, 'all', sql`company_id = ${scoped.companyId}`),
     policy(
       SCOPE_ROLES.OPERATOR,

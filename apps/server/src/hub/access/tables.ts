@@ -31,9 +31,10 @@ export const DATA_GRANT_ON_KINDS = [
 ] as const
 export const DATA_GRANT_LEVELS = ['READ', 'WRITE'] as const
 
-function listed(values: readonly string[]) {
-  return sql.raw(values.map((value) => `'${value}'`).join(', '))
-}
+const TO_KINDS = sql.raw(DATA_GRANT_TO_KINDS.map((kind) => `'${kind}'`).join(', '))
+const ON_KINDS = sql.raw(DATA_GRANT_ON_KINDS.map((kind) => `'${kind}'`).join(', '))
+const LEVELS = sql.raw(DATA_GRANT_LEVELS.map((level) => `'${level}'`).join(', '))
+const LAYERS = sql.raw(LAKE_LAYERS.map((layer) => `'${layer}'`).join(', '))
 
 export const dataGrant = access.table(
   'data_grant',
@@ -107,10 +108,10 @@ export const dataGrant = access.table(
       .nullsNotDistinct(),
     index('data_grant_team_idx').on(table.companyId, table.teamId),
     index('data_grant_person_idx').on(table.companyId, table.personId),
-    check('data_grant_to_kind', sql`${table.toKind} in (${listed(DATA_GRANT_TO_KINDS)})`),
-    check('data_grant_on_kind', sql`${table.onKind} in (${listed(DATA_GRANT_ON_KINDS)})`),
-    check('data_grant_level', sql`${table.level} in (${listed(DATA_GRANT_LEVELS)})`),
-    check('data_grant_layer', sql`${table.layer} in (${listed(LAKE_LAYERS)})`),
+    check('data_grant_to_kind', sql`${table.toKind} in (${TO_KINDS})`),
+    check('data_grant_on_kind', sql`${table.onKind} in (${ON_KINDS})`),
+    check('data_grant_level', sql`${table.level} in (${LEVELS})`),
+    check('data_grant_layer', sql`${table.layer} in (${LAYERS})`),
     check(
       'data_grant_to',
       sql`(${table.toKind} = 'PERSON') = (${table.personId} is not null) and (${table.toKind} = 'TEAM') = (${table.teamId} is not null)`,
