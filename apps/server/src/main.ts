@@ -13,7 +13,7 @@ import type { Connectors, ConnectorTuning } from './hub/connectors/public.ts'
 import { createConnectors } from './hub/connectors/public.ts'
 import type { ConversationReleaseScope } from './hub/conversations/public.ts'
 import { createConversations } from './hub/conversations/public.ts'
-import { lakeCopiesOf } from './hub/copies/public.ts'
+import { lakeCopiesOf, markedTablesOf } from './hub/copies/public.ts'
 import type { DataDeps } from './hub/data/public.ts'
 import { createCompanyData, createDataReads, recordRead } from './hub/data/public.ts'
 import type { Identity } from './hub/identity/public.ts'
@@ -201,12 +201,13 @@ export function subjectsOf(deps: SubjectDeps) {
   const ungranted: Ungranted = (tx, ids, declared, by) =>
     connectors.ungranted(tx, ids, declared, by)
   const closeRequests: CloseRequests = (tx, input) => requests.closeRequests(tx, input)
+  const checks = { ungranted, lakeTablesOf: markedTablesOf }
   const apps = createApps({
-    ...{ ...deps, identity, appsDomain, ungranted, closeRequests, recordRead: recordRead(deps) },
+    ...{ ...deps, ...checks, identity, appsDomain, closeRequests, recordRead: recordRead(deps) },
     ...{ appDataDeadlineMs: deps.appDataDeadlineMs, projects: projects.ports },
   })
   const { noticeRequests } = notifications
-  const requests = requestsOf({ database, identity, ungranted, noticeRequests, log })
+  const requests = requestsOf({ ...checks, database, identity, noticeRequests, log })
   const flows = signInFlows()
   const modelAccounts = createModelAccounts({
     ...{ database, identity, sealKeys, flows, log },

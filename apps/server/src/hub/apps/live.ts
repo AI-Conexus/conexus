@@ -12,9 +12,10 @@ import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { IdentityPorts } from '../identity/public.ts'
+import type { LakeTablesOf } from './data-check.ts'
+import { checkData } from './data-check.ts'
 import type { SendDeps } from './send.ts'
 import { liveProject } from './send.ts'
-import { checkData } from './data-check.ts'
 import { app } from './tables.ts'
 import { keptVersionOf, lockApp, manifestAt, versionView } from './versions.ts'
 
@@ -51,6 +52,7 @@ export type CloseRequests = (tx: CommandTx, input: PublishInput) => Promise<void
 
 export type PublishDeps = {
   identity: Pick<IdentityPorts, 'mayUseEach'>
+  lakeTablesOf: LakeTablesOf
   ungranted: Ungranted
   closeRequests: CloseRequests
   log: FailureLog
@@ -64,7 +66,7 @@ async function refuseData(
 ): Promise<void> {
   const { companyId, projectId, by, version } = input
   const other = await manifestAt(tx, projectId, 'live')
-  const data = await checkData(tx, deps.identity, { companyId, by, version, other })
+  const data = await checkData(tx, deps, { companyId, by, version, other })
   if (data.kind === 'SET') return
   const { table, column = '' } = data.cause
   throw new Failure(data.failure, {

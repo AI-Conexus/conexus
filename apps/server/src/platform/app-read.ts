@@ -2,15 +2,9 @@ import type { Statement } from '@conexus/app-contract'
 import { APP_CALL_LIMITS } from '@conexus/app-contract'
 import type { ProjectId } from '@conexus/hub-api'
 import { appLogin, appLoginPassword, dataSchema, publishLogin } from '@conexus/hub-api'
+import { publishedPlace } from './app-published.ts'
 import type { AppIds, Context, ReadResult, SqlAnswer } from './app-sql.ts'
-import {
-  LEDGER,
-  missingLogins,
-  publishedPlace,
-  quoted,
-  REPLY_CAP_BYTES,
-  retriedOnce,
-} from './app-sql.ts'
+import { LEDGER, missingLogins, quoted, REPLY_CAP_BYTES, retriedOnce } from './app-sql.ts'
 import { DatabaseUrl } from './database.ts'
 import { COMPANY_DATABASE, NEON_CALL_BUDGET_MS } from './neon.ts'
 

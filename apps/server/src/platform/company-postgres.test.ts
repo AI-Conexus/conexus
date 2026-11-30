@@ -5,15 +5,7 @@ import { createServer } from 'node:http'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import { isDeepStrictEqual } from 'node:util'
-import {
-  appCheckLogin,
-  appLogin,
-  appLoginPassword,
-  CompanyId,
-  dataSchema,
-  ProjectId,
-  publishLogin,
-} from '@conexus/hub-api'
+import { appLogin, appLoginPassword, CompanyId, ProjectId } from '@conexus/hub-api'
 import { neonConfig } from '@neondatabase/serverless'
 import pg from 'pg'
 import { createCompanyPostgres, neonTransport } from './company-postgres.ts'
@@ -42,27 +34,14 @@ const MIGRATION = {
 type Owner = Awaited<ReturnType<typeof createCompanyDatabase>>
 const postgres = createCompanyPostgres({ transport: pgTransport, appLoginKey: KEY })
 
-function projectId(): ProjectId {
-  return ProjectId.parse(randomBytes(16).toString('hex').replace(/^./, 'P'))
-}
-
-function companyId(): CompanyId {
-  return CompanyId.parse(randomBytes(16).toString('hex').replace(/^./, 'C'))
-}
-const COMPANY = companyId()
+const COMPANY = CompanyId.parse('companyAAAAAAAAAAAAAAAAAAAAAAAAA')
 
 function appOf(id: ProjectId) {
   return { companyId: COMPANY, projectId: id }
 }
 
-async function rowsOf(owner: Owner, text: string, values: unknown[]) {
-  const client = new pg.Client({ connectionString: owner.reveal() })
-  await client.connect()
-  try {
-    return (await client.query(text, values)).rows
-  } finally {
-    await client.end()
-  }
+function projectId(): ProjectId {
+  return ProjectId.parse(randomBytes(16).toString('hex').replace(/^./, 'P'))
 }
 
 /** Runs one statement as one of the app's logins, with the password derived from the key. */
@@ -70,8 +49,6 @@ async function asLogin(owner: Owner, login: string, text: string) {
   const url = new URL(owner.reveal())
   url.username = login
   url.password = await appLoginPassword({ key: KEY.reveal(), login })
-  // The read login's read-only default is depth; each refusal here is the grants' own.
-  url.searchParams.set('options', '-c default_transaction_read_only=off')
   const client = new pg.Client({ connectionString: url.toString() })
   await client.connect()
   try {
@@ -87,6 +64,9 @@ test('banco do app: logins por SQL, nenhum superusuário; repetido após corte a
   const owner = await createCompanyDatabase(t)
   const id = projectId()
   const logins = appLogin(id)
+  function sent(list: Parameters<typeof postgres.migrate>[2]) {
+    return postgres.migrate(owner, logins, list, [])
+  }
   const { runLogin, migrateLogin } = logins
   // A cut after the first login: the next run finds it and makes the rest.
   const cut = await appLoginPassword({ key: KEY.reveal(), login: migrateLogin })
@@ -123,15 +103,8 @@ test('banco do app: logins por SQL, nenhum superusuário; repetido após corte a
     run: ['statement_timeout=5000', 'transaction_timeout=6000'],
     migrate: [],
   })
-  const migrations = [MIGRATION]
-  assert.deepEqual(await postgres.migrate(owner, logins, migrations, []), {
-    kind: 'DONE',
-    applied: 1,
-  })
-  assert.deepEqual(await postgres.migrate(owner, logins, migrations, []), {
-    kind: 'DONE',
-    applied: 0,
-  })
+  assert.deepEqual(await sent([MIGRATION]), { kind: 'DONE', applied: 1 })
+  assert.deepEqual(await sent([MIGRATION]), { kind: 'DONE', applied: 0 })
   assert.deepEqual(
     await asLogin(owner, runLogin, "insert into recado (texto) values ('oi') returning id"),
     [{ id: '1' }],
@@ -140,30 +113,21 @@ test('banco do app: logins por SQL, nenhum superusuário; repetido após corte a
     refused: '42501',
   })
   const changed = [{ ...MIGRATION, statements: ['CREATE TABLE recado (texto text)'] }]
-  assert.deepEqual(await postgres.migrate(owner, logins, changed, []), {
-    kind: 'CHANGED',
-    id: MIGRATION.id,
-  })
+  assert.deepEqual(await sent(changed), { kind: 'CHANGED', id: MIGRATION.id })
   const broken = [
     MIGRATION,
     { id: '002_extra', statements: ['CREATE TABLE extra (v text)'] },
     { id: '003_quebrada', statements: ['INSERT INTO nada VALUES (1)'] },
   ]
-  assert.partialDeepStrictEqual(await postgres.migrate(owner, logins, broken, []), {
-    kind: 'REFUSED',
-    code: '42P01',
-  })
+  assert.partialDeepStrictEqual(await sent(broken), { kind: 'REFUSED', code: '42P01' })
   assert.deepEqual(await appTablesOf(owner, id), {
     tables: ['conexus_migration', 'recado'],
     ledger: [MIGRATION.id],
   })
   // Voltar to a version without a later migration: the repair finds nothing to do, not a change.
   const later = [MIGRATION, { id: '002_extra', statements: ['CREATE TABLE extra (v text)'] }]
-  assert.deepEqual(await postgres.migrate(owner, logins, later, []), { kind: 'DONE', applied: 1 })
-  assert.deepEqual(await postgres.migrate(owner, logins, migrations, []), {
-    kind: 'DONE',
-    applied: 0,
-  })
+  assert.deepEqual(await sent(later), { kind: 'DONE', applied: 1 })
+  assert.deepEqual(await sent([MIGRATION]), { kind: 'DONE', applied: 0 })
 })
 
 test('banco do app: o login de execução corta uma instrução de 6 s com 57014; o de migração não tem prazo', async (t) => {
@@ -200,160 +164,6 @@ test('banco do app: os logins de um app não leem nem gravam no esquema de outro
   assert.deepEqual((await postgres.dropApp(owner, one)).kind, 'DONE')
   assert.deepEqual(await appTablesOf(owner, one), { tables: [], ledger: [] })
   assert.deepEqual((await appTablesOf(owner, two)).tables, ['conexus_migration', 'recado'])
-})
-
-/** A published table as the lake task's publisher makes one: its own login, on the company's schema. */
-async function published(owner: Owner, id: ProjectId, table: string) {
-  const name = `"${dataSchema(id)}".${table}`
-  const made = await asLogin(
-    owner,
-    publishLogin(COMPANY),
-    `create table ${name} (numero int primary key);`,
-  )
-  assert.deepEqual(made, [], JSON.stringify(made))
-  assert.deepEqual(
-    await asLogin(owner, publishLogin(COMPANY), `insert into ${name} values (1) returning numero`),
-    [{ numero: 1 }],
-  )
-}
-
-const REFUSED = { refused: '42501' }
-
-test('banco do app: o app lê os dados publicados e não escreve', async (t) => {
-  const owner = await createCompanyDatabase(t)
-  const [one, two] = [projectId(), projectId()]
-  for (const id of [one, two]) {
-    assert.equal((await postgres.ensureApp(owner, appOf(id))).kind, 'DONE')
-    await published(owner, id, 'pedidos')
-  }
-  const { runLogin, readLogin, migrateLogin } = appLogin(one)
-  for (const login of [runLogin, readLogin])
-    assert.deepEqual(
-      await asLogin(owner, login, 'select numero from pedidos'),
-      [{ numero: 1 }],
-      login,
-    )
-  const other = `"${dataSchema(two)}".pedidos`
-  for (const login of [runLogin, readLogin]) {
-    for (const text of [
-      'insert into pedidos values (2)',
-      'update pedidos set numero = 2',
-      'delete from pedidos',
-      'drop table pedidos',
-      `create table "${dataSchema(one)}".plantada (v int)`,
-      'create temp table escondida (v int)',
-      `select * from ${other}`,
-      `set role "${publishLogin(COMPANY)}"`,
-    ])
-      assert.deepEqual(await asLogin(owner, login, text), REFUSED, `${login}: ${text}`)
-  }
-  assert.deepEqual(
-    await asLogin(owner, migrateLogin, `select * from "${dataSchema(one)}".pedidos`),
-    REFUSED,
-  )
-})
-
-test('banco do app: as migrações conferem o resultado com TEMPORARY revogado do PUBLIC', async (t) => {
-  const owner = await createCompanyDatabase(t)
-  const id = projectId()
-  const extra = { id: '002_extra', statements: ['ALTER TABLE recado ADD COLUMN quando date'] }
-  assert.equal((await postgres.ensureApp(owner, appOf(id))).kind, 'DONE')
-  assert.deepEqual(await postgres.migrate(owner, appLogin(id), [MIGRATION], []), {
-    kind: 'DONE',
-    applied: 1,
-  })
-  assert.deepEqual(await postgres.migrate(owner, appLogin(id), [MIGRATION, extra], []), {
-    kind: 'DONE',
-    applied: 1,
-  })
-  assert.equal((await postgres.resetCheck(owner, appOf(id))).kind, 'DONE')
-  assert.deepEqual(await postgres.migrate(owner, appCheckLogin(id), [MIGRATION, extra], []), {
-    kind: 'DONE',
-    applied: 2,
-  })
-})
-
-test('banco do app: a conferência lê os dados publicados', async (t) => {
-  const owner = await createCompanyDatabase(t)
-  const id = projectId()
-  const { runLogin } = appCheckLogin(id)
-  assert.equal((await postgres.ensureApp(owner, appOf(id))).kind, 'DONE')
-  await published(owner, id, 'pedidos')
-  // Twice: the second conference finds its logins and grants already there.
-  for (let at = 0; at < 2; at += 1)
-    assert.equal((await postgres.resetCheck(owner, appOf(id))).kind, 'DONE')
-  await published(owner, id, 'itens')
-  assert.deepEqual(await asLogin(owner, runLogin, 'show search_path'), [
-    { search_path: `"${appCheckLogin(id).schema}", "${dataSchema(id)}"` },
-  ])
-  for (const table of ['pedidos', 'itens'])
-    assert.deepEqual(await asLogin(owner, runLogin, `select numero from ${table}`), [{ numero: 1 }])
-  assert.deepEqual(await asLogin(owner, runLogin, 'delete from pedidos'), REFUSED)
-})
-
-test('banco do app: a retirada leva os dados publicados e o publicador da empresa fica', async (t) => {
-  const owner = await createCompanyDatabase(t)
-  const [one, two] = [projectId(), projectId()]
-  for (const id of [one, two]) {
-    assert.equal((await postgres.ensureApp(owner, appOf(id))).kind, 'DONE')
-    await published(owner, id, 'pedidos')
-  }
-  assert.equal((await postgres.resetCheck(owner, appOf(one))).kind, 'DONE')
-  assert.deepEqual((await postgres.dropApp(owner, one)).kind, 'DONE')
-  assert.deepEqual((await postgres.dropApp(owner, one)).kind, 'DONE')
-  const names = [one, two].map((id) => dataSchema(id))
-  assert.deepEqual(
-    await rowsOf(owner, 'select nspname from pg_namespace where nspname = any($1)', [names]),
-    [{ nspname: dataSchema(two) }],
-  )
-  const logins = [appLogin(one), appCheckLogin(one)].flatMap((l) => [l.runLogin, l.migrateLogin])
-  assert.deepEqual(
-    await rowsOf(owner, 'select rolname from pg_roles where rolname = any($1) order by 1', [
-      [...logins, appLogin(one).readLogin, publishLogin(COMPANY)],
-    ]),
-    [{ rolname: publishLogin(COMPANY) }],
-  )
-})
-
-test('banco do app: o publicador de uma empresa não abre a outra', async (t) => {
-  const owner = await createCompanyDatabase(t)
-  const [mine, theirs] = [companyId(), companyId()]
-  assert.notEqual(publishLogin(mine), publishLogin(theirs))
-  const key = KEY.reveal()
-  const passwords = await Promise.all(
-    [mine, theirs].map((id) => appLoginPassword({ key, login: publishLogin(id) })),
-  )
-  assert.notEqual(passwords[0], passwords[1])
-  assert.equal(
-    (await postgres.ensureApp(owner, { companyId: mine, projectId: projectId() })).kind,
-    'DONE',
-  )
-  // The other company's publisher password does not open this company's.
-  const url = new URL(owner.reveal())
-  url.username = publishLogin(mine)
-  url.password = String(passwords[1])
-  const client = new pg.Client({ connectionString: url.toString() })
-  await assert.rejects(client.connect(), { code: '28P01' })
-})
-
-test('banco do app: dois apps da mesma empresa criados juntos ficam os dois prontos', async (t) => {
-  const owner = await createCompanyDatabase(t)
-  for (let round = 0; round < 10; round += 1) {
-    const company = companyId()
-    // Odd rounds start with the company's publisher already there, the usual case.
-    if (round % 2 === 1)
-      await postgres.ensureApp(owner, { companyId: company, projectId: projectId() })
-    const made = await Promise.all(
-      [projectId(), projectId(), projectId()].map((id) =>
-        postgres.ensureApp(owner, { companyId: company, projectId: id }),
-      ),
-    )
-    assert.deepEqual(
-      made.map(({ kind }) => kind),
-      ['DONE', 'DONE', 'DONE'],
-      JSON.stringify(made),
-    )
-  }
 })
 
 /** A Projeto's app with the seed's tables and rows saved by its first version. */

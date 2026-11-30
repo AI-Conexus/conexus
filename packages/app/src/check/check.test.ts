@@ -12,7 +12,6 @@ import type { CheckReport } from './report.ts'
 import { runCheck } from './run.ts'
 import type { CheckContext, Runner } from './step.ts'
 import { workOf } from './step.ts'
-import { tipos } from './types.ts'
 import type { Files } from './test-app.ts'
 import {
   ANY_HANDLERS,
@@ -22,6 +21,7 @@ import {
   ENCOMENDAS_DEFEITO,
   onTheMachine,
 } from './test-app.ts'
+import { tipos } from './types.ts'
 
 async function reportOf(ctx: CheckContext): Promise<CheckReport> {
   const result = await runCheck(ctx)

@@ -1,15 +1,12 @@
-import { createHash } from 'node:crypto'
-import type { Manifest, Row, Statement } from '@conexus/app-contract'
+import type { Row, Statement } from '@conexus/app-contract'
 import { APP_CALL_LIMITS } from '@conexus/app-contract'
 import type { AppLogins, ProjectId } from '@conexus/hub-api'
-import {
-  appCheckLogin,
-  appLogin,
-  appLoginPassword,
-  dataSchema,
-  publishLogin,
-} from '@conexus/hub-api'
+import { appCheckLogin, appLogin, dataSchema, publishLogin } from '@conexus/hub-api'
 import { NeonDbError, neon, neonConfig, types } from '@neondatabase/serverless'
+import type { AppMigration, MigrateAnswer } from './app-migrate.ts'
+import { migrate } from './app-migrate.ts'
+import type { SettleAnswer } from './app-published.ts'
+import { publishedPlace, settleData } from './app-published.ts'
 import type { AppReadAnswer } from './app-read.ts'
 import { ensureReadLogin, readAddress, readApp, readGrants, readSettings } from './app-read.ts'
 import type { AppIds, Context, SqlAnswer, SqlRead, SqlTransport } from './app-sql.ts'
@@ -17,19 +14,13 @@ import {
   existingRoles,
   LEDGER,
   missingLogins,
-  NAME_TAKEN,
-  namesFree,
-  publishedPlace,
   quoted,
   REPLY_CAP_BYTES,
   retriedOnce,
 } from './app-sql.ts'
 import { cappedText } from './capped-text.ts'
 import type { AppLoginKey } from './config-apps.ts'
-import { DatabaseUrl } from './database.ts'
-import { OUTCOME_AFTER, OUTCOME_BEFORE } from './migration-outcome.ts'
-import type { RuleBreak } from './migration-rule.ts'
-import { ruleBreak } from './migration-rule.ts'
+import type { DatabaseUrl } from './database.ts'
 import { NEON_CALL_BUDGET_MS } from './neon.ts'
 
 export type { AppRead, AppReadAnswer } from './app-read.ts'
@@ -145,19 +136,6 @@ export async function neonTransport(
   }
 }
 
-type AppMigration = Manifest['migrations'][number]
-type MigrateAnswer =
-  | { kind: 'DONE'; applied: number }
-  | { kind: 'CHANGED'; id: string }
-  | { kind: 'NAME_TAKEN'; alias: string }
-  | { kind: 'REFUSED_BY_RULE'; rule: RuleBreak }
-  | Extract<SqlAnswer, { kind: 'REFUSED' | 'NO_ANSWER' | 'TOO_LARGE' }>
-
-type SettleAnswer =
-  | { kind: 'DONE'; dropped: number }
-  | { kind: 'NAME_TAKEN'; alias: string }
-  | Extract<SqlAnswer, { kind: 'REFUSED' | 'NO_ANSWER' | 'TOO_LARGE' }>
-
 export type CompanyPostgres = {
   ensureApp(owner: DatabaseUrl, app: AppIds): Promise<SqlAnswer>
   /** The read login of an app made before it existed, or whose creation a cut left (step 24.3, U3). */
@@ -189,23 +167,6 @@ export type CompanyPostgres = {
   settleData(owner: DatabaseUrl, app: AppIds, aliases: readonly string[]): Promise<SettleAnswer>
   /** The app's schema and logins, the conference's and the published data; the publisher stays. */
   dropApp(owner: DatabaseUrl, projectId: ProjectId): Promise<SqlAnswer>
-}
-
-/** The SHA-256 of a migration's statements, which the ledger keeps (decision 0046). */
-function migrationDigest(migration: AppMigration): string {
-  return createHash('sha256').update(JSON.stringify(migration.statements)).digest('hex')
-}
-
-function appliedOf(row: Row) {
-  return { id: String(row.id), sha256: String(row.sha256) }
-}
-
-/** The address of one of the app's logins, its password derived for this act alone. */
-async function asLogin(context: Context, owner: DatabaseUrl, login: string): Promise<DatabaseUrl> {
-  const url = new URL(owner.reveal())
-  url.username = login
-  url.password = await appLoginPassword({ key: context.key, login })
-  return DatabaseUrl.parse(url.toString())
 }
 
 /**
@@ -295,100 +256,6 @@ async function resetCheck(context: Context, owner: DatabaseUrl, app: AppIds): Pr
       signal,
     )
   })
-}
-
-/**
- * Every pending migration in one transaction with its ledger rows, as the migration login; an
- * applied one whose statements changed refuses them all (decision 0046). One the version does not
- * name is a later version's, kept when Voltar put an earlier one back: its tables stay as they are.
- * The transaction commits only if every value saved before is still there and the previous version
- * still reads and writes (B, 2026-10-27).
- */
-async function migrate(
-  context: Context,
-  input: {
-    owner: DatabaseUrl
-    logins: AppLogins
-    migrations: readonly AppMigration[]
-    aliases: readonly string[]
-  },
-): Promise<MigrateAnswer> {
-  const signal = AbortSignal.timeout(NEON_CALL_BUDGET_MS)
-  const { schema, migrateLogin } = input.logins
-  const ledger = `${quoted(schema)}.${LEDGER}`
-  const url = await asLogin(context, input.owner, migrateLogin)
-  const read = await context.transport(url, [{ text: `SELECT id, sha256 FROM ${ledger}` }], signal)
-  if (read.kind !== 'DONE') return read
-  const digests = new Map(input.migrations.map((one) => [one.id, migrationDigest(one)]))
-  const applied = (read.value[0] ?? []).map(appliedOf)
-  const changed = applied.find((row) => digests.has(row.id) && digests.get(row.id) !== row.sha256)
-  if (changed !== undefined) return { kind: 'CHANGED', id: changed.id }
-  const done = new Set(applied.map((row) => row.id))
-  const pending = input.migrations.filter((one) => !done.has(one.id))
-  if (pending.length === 0) return { kind: 'DONE', applied: 0 }
-  // The outcome check cannot see what acts after the transaction: the fixed list refuses it first.
-  const rule = ruleBreak(pending)
-  if (rule !== undefined) return { kind: 'REFUSED_BY_RULE', rule }
-  const ran = await context.transport(
-    url,
-    [
-      OUTCOME_BEFORE,
-      ...pending.flatMap((one) => [
-        ...one.statements.map((text) => ({ text })),
-        {
-          text: `INSERT INTO ${ledger} (id, sha256) VALUES ($1, $2)`,
-          values: [one.id, digests.get(one.id)],
-        },
-      ]),
-      OUTCOME_AFTER,
-      ...namesFree([schema], input.aliases),
-    ],
-    signal,
-  )
-  if (ran.kind === 'DONE') return { kind: 'DONE', applied: pending.length }
-  return nameTaken(ran) ?? ran
-}
-
-/** The alias `namesFree` named when it refused the transaction. */
-function nameTaken(answer: SqlAnswer) {
-  return answer.kind === 'REFUSED' && answer.code === NAME_TAKEN
-    ? ({ kind: 'NAME_TAKEN', alias: String(answer.table) } as const)
-    : undefined
-}
-
-/**
- * Drops the published data no alias names, as the publisher, whose tables they are; the refusal of
- * a taken name comes before any drop.
- */
-async function settleData(
-  context: Context,
-  owner: DatabaseUrl,
-  app: AppIds,
-  aliases: readonly string[],
-): Promise<SettleAnswer> {
-  const signal = AbortSignal.timeout(NEON_CALL_BUDGET_MS)
-  const data = dataSchema(app.projectId)
-  const schemas = [appLogin(app.projectId).schema, appCheckLogin(app.projectId).schema]
-  const undeclared = `SELECT tablename FROM pg_tables WHERE schemaname = current_setting('conexus.data')
-    AND NOT tablename = ANY (string_to_array(current_setting('conexus.aliases'), ','))`
-  const statements: Statement[] = [
-    ...namesFree(schemas, aliases),
-    { text: `SELECT set_config('conexus.data', $1, true)`, values: [data] },
-    { text: `SET LOCAL ROLE ${quoted(publishLogin(app.companyId))}` },
-    { text: `SELECT count(*)::int AS dropped FROM (${undeclared}) AS gone` },
-    {
-      text: `DO $$
-        DECLARE gone text;
-        BEGIN
-          FOR gone IN ${undeclared} LOOP
-            EXECUTE format('DROP TABLE %I.%I', current_setting('conexus.data'), gone);
-          END LOOP;
-        END $$`,
-    },
-  ]
-  const ran = await context.transport(owner, statements, signal)
-  if (ran.kind !== 'DONE') return nameTaken(ran) ?? ran
-  return { kind: 'DONE', dropped: Number(ran.value.at(-2)?.[0]?.dropped) }
 }
 
 /**

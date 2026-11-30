@@ -1,8 +1,13 @@
 import type { Dataset, Manifest } from '@conexus/app-contract'
-import type { CompanyId, MigrationCause, PersonId } from '@conexus/hub-api'
+import type {
+  CompanyId,
+  ConnectionId,
+  ConnectorId,
+  MigrationCause,
+  PersonId,
+} from '@conexus/hub-api'
 import { OperationId } from '@conexus/hub-api'
 import type { ReadTx } from '../../platform/database.ts'
-import { markedTablesOf } from '../copies/public.ts'
 import type { IdentityPorts, Target } from '../identity/public.ts'
 import { speakerOf } from '../identity/public.ts'
 import type { DataSet } from './data-set.ts'
@@ -17,7 +22,20 @@ type Refused = Readonly<{
 // A lake table is no operation of its connector: it is read as the connection's free query is.
 const LAKE_READ = OperationId.parse('consultar')
 
-type Lake = Awaited<ReturnType<typeof markedTablesOf>>
+type Lake = readonly Readonly<{
+  name: string
+  connectionId: ConnectionId
+  connectorId: ConnectorId
+  columns: readonly Readonly<{ name: string }>[]
+}>[]
+
+/** The company's lake tables as their copies marked them, in the lake's spelling (copies). */
+export type LakeTablesOf = (tx: ReadTx) => Promise<Lake>
+
+type DataCheckDeps = Readonly<{
+  identity: Pick<IdentityPorts, 'mayUseEach'>
+  lakeTablesOf: LakeTablesOf
+}>
 
 function refused(failure: Refused['failure'], table: string, column?: string): Refused {
   const named = column === undefined ? { table } : { table, column }
@@ -52,18 +70,20 @@ function found(
  */
 export async function checkData(
   tx: ReadTx,
-  identity: Pick<IdentityPorts, 'mayUseEach'>,
+  deps: DataCheckDeps,
   input: { companyId: CompanyId; by: PersonId; version: Manifest; other: Manifest | null },
 ): Promise<Readonly<{ kind: 'SET'; set: DataSet }> | Refused> {
   const merged = dataSetOf(input.version, input.other)
   if (merged.kind === 'CHANGED') return refused('APP_DATA_CHANGED', merged.alias)
   const datasets = input.version.data ?? []
   if (datasets.length === 0) return merged
-  const read = found(await markedTablesOf(tx), datasets)
+  const read = found(await deps.lakeTablesOf(tx), datasets)
   if (read.kind === 'REFUSED') return read
   const speaker = await speakerOf(tx, input.companyId, input.by)
   const answers =
-    speaker === undefined ? [] : await identity.mayUseEach(input.companyId, speaker, read.targets)
+    speaker === undefined
+      ? []
+      : await deps.identity.mayUseEach(input.companyId, speaker, read.targets)
   const unread = datasets.find((_, at) => answers[at] !== true)
   return unread === undefined ? merged : refused('NOT_IN_ROLE', unread.table)
 }

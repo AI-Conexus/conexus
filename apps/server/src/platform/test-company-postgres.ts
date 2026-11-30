@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import type { Statement } from '@conexus/app-contract'
 import type { ProjectId } from '@conexus/hub-api'
-import { appLogin, appLoginPassword, dataSchema } from '@conexus/hub-api'
+import { appLogin, appLoginPassword } from '@conexus/hub-api'
 import pg from 'pg'
 import type { ReadResult, SqlAnswer, SqlRead, SqlTransport } from './company-postgres.ts'
 import { answerOf, createCompanyPostgres, errorName } from './company-postgres.ts'
@@ -9,6 +9,7 @@ import { readTestDatabase } from './config.ts'
 import type { AppLoginKey } from './config-apps.ts'
 import { DatabaseUrl } from './database.ts'
 import { loadMigrationRule } from './migration-rule.ts'
+import { forgetPublishedRead } from './test-app-logins.ts'
 import { withRoleLock } from './test-database.ts'
 import type { Lifetime } from './test-database-admin.ts'
 import { afterTheRest, asAdmin } from './test-database-admin.ts'
@@ -296,6 +297,27 @@ export async function appLoginTimeoutsOf(owner: DatabaseUrl, projectId: ProjectI
   }
 }
 
+/** Takes the read login out of a Projeto's app, as an app made before the login existed has none. */
+export async function forgetReadLogin(owner: DatabaseUrl, projectId: ProjectId) {
+  const { schema, readLogin } = appLogin(projectId)
+  const [s, read] = [schema, readLogin].map((name) => `"${name.replaceAll('"', '""')}"`)
+  await asMigrateLogin(owner, projectId, async (client) => {
+    await client.query(`REVOKE ALL ON ALL TABLES IN SCHEMA ${s} FROM ${read}`)
+    await client.query(`REVOKE USAGE ON SCHEMA ${s} FROM ${read}`)
+    await client.query(
+      `ALTER DEFAULT PRIVILEGES IN SCHEMA ${s} REVOKE SELECT ON TABLES FROM ${read}`,
+    )
+  })
+  await forgetPublishedRead(owner, projectId)
+  const client = new pg.Client({ connectionString: owner.reveal() })
+  await client.connect()
+  try {
+    await client.query(`DROP ROLE ${read}`)
+  } finally {
+    await client.end()
+  }
+}
+
 /**
  * Takes the app's schema and logins out of the company's database, as a restore to a minute before
  * its first send would: the Hub's repair must bring them back.
@@ -307,79 +329,6 @@ export async function forgetApp(
 ) {
   const postgres = createCompanyPostgres({ transport: pgTransport, appLoginKey })
   return (await postgres.dropApp(owner, projectId)).kind
-}
-
-/**
- * The company's database as an app made before the published data has it: no place for it, the
- * login's path with the app's schema alone and temporary tables everyone's.
- */
-export async function forgetPublishedPlace(owner: DatabaseUrl, projectId: ProjectId) {
-  const { schema, runLogin, readLogin, migrateLogin } = appLogin(projectId)
-  const database = new URL(owner.reveal()).pathname.slice(1)
-  const client = new pg.Client({ connectionString: owner.reveal() })
-  await client.connect()
-  try {
-    await client.query(`DROP SCHEMA "${dataSchema(projectId)}" CASCADE`)
-    for (const login of [runLogin, readLogin])
-      await client.query(`ALTER ROLE "${login}" SET search_path = "${schema}"`)
-    await client.query(`REVOKE TEMPORARY ON DATABASE ${database} FROM "${migrateLogin}"`)
-    await client.query(`GRANT TEMPORARY ON DATABASE ${database} TO PUBLIC`)
-  } finally {
-    await client.end()
-  }
-}
-
-/** One statement as one of the company database's logins, with the password derived from the key. */
-export async function queryAsLogin(
-  owner: DatabaseUrl,
-  login: string,
-  appLoginKey: AppLoginKey,
-  text: string,
-) {
-  const url = new URL(owner.reveal())
-  url.username = login
-  url.password = await appLoginPassword({ key: appLoginKey.reveal(), login })
-  const client = new pg.Client({ connectionString: url.toString() })
-  await client.connect()
-  try {
-    return (await client.query(text)).rows
-  } finally {
-    await client.end()
-  }
-}
-
-/** Takes the read login out of a Projeto's app, as an app made before the login existed has none. */
-export async function forgetReadLogin(owner: DatabaseUrl, projectId: ProjectId) {
-  const { schema, readLogin } = appLogin(projectId)
-  const [s, data, read] = [schema, dataSchema(projectId), readLogin].map(
-    (name) => `"${name.replaceAll('"', '""')}"`,
-  )
-  await asMigrateLogin(owner, projectId, async (client) => {
-    await client.query(`REVOKE ALL ON ALL TABLES IN SCHEMA ${s} FROM ${read}`)
-    await client.query(`REVOKE USAGE ON SCHEMA ${s} FROM ${read}`)
-    await client.query(
-      `ALTER DEFAULT PRIVILEGES IN SCHEMA ${s} REVOKE SELECT ON TABLES FROM ${read}`,
-    )
-  })
-  const client = new pg.Client({ connectionString: owner.reveal() })
-  await client.connect()
-  try {
-    const publisher = await client.query(
-      `select a.rolname from pg_default_acl d join pg_roles a on a.oid = d.defaclrole
-        where d.defaclnamespace = to_regnamespace($1)`,
-      [data],
-    )
-    await client.query(`set role "${publisher.rows[0].rolname}"`)
-    await client.query(
-      `ALTER DEFAULT PRIVILEGES IN SCHEMA ${data} REVOKE SELECT ON TABLES FROM ${read}`,
-    )
-    await client.query(`REVOKE SELECT ON ALL TABLES IN SCHEMA ${data} FROM ${read}`)
-    await client.query('reset role')
-    await client.query(`REVOKE USAGE ON SCHEMA ${data} FROM ${read}`)
-    await client.query(`DROP ROLE ${read}`)
-  } finally {
-    await client.end()
-  }
 }
 
 /** The Hub's acts on a company's database over the test server, with the test's app login key. */

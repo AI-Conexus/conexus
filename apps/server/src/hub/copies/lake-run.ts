@@ -199,7 +199,7 @@ async function opened(write: Writer, row: Omit<typeof lakeRun.$inferInsert, 'sta
         .values({ ...row, startedAt: sql`statement_timestamp()` })
         .returning({ startedAt: lakeRun.startedAt }),
     )
-    if (inserted === undefined) throw new Error('LAKE_RUN_NOT_INSERTED')
+    if (inserted === undefined) throw new Error('the insert of the round returned no row')
     return inserted.startedAt
   } catch (error) {
     if (violatedConstraint(error) === 'lake_run_open_key') return null

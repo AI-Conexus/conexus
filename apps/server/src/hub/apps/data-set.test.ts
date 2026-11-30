@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Manifest } from '@conexus/app-contract'
-import { dataSetOf } from './data-set.ts'
+import { dataSetOf } from './public.ts'
 import { folder } from './test-version-folder.ts'
 
 const NOTAS = { alias: 'notas', table: 'sankhya_tgfcab', columns: ['nunota'] }

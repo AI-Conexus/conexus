@@ -17,10 +17,11 @@ import { databaseFailure, memberScope } from '../../platform/database.ts'
 import { Failure, logFailure } from '../../platform/failure.ts'
 import type { IdentityPorts } from '../identity/public.ts'
 import type { RecordAppRead } from './app-data-record.ts'
-import { checkData } from './data-check.ts'
-import { dataSetOf } from './data-set.ts'
 import type { AppDatabaseDeps } from './app-database.ts'
 import { migrateApp, openAppDatabase } from './app-database.ts'
+import type { LakeTablesOf } from './data-check.ts'
+import { checkData } from './data-check.ts'
+import { dataSetOf } from './data-set.ts'
 import type { PruneDeps } from './prune.ts'
 import { markPrune, prune } from './prune.ts'
 import { app, appVersion } from './tables.ts'
@@ -37,6 +38,7 @@ import {
 export type SendDeps = AppDatabaseDeps &
   Pick<PruneDeps, 'pruneBudgetMs'> & {
     identity: IdentityPorts
+    lakeTablesOf: LakeTablesOf
     cloudflare: CloudflareApps
     /** The Registro's one writer, which the agents' reads of the app's schema leave a line through. */
     recordRead: RecordAppRead
@@ -121,7 +123,7 @@ function admitData(deps: SendDeps, sending: Sending) {
   return deps.database.read(sending.scope, async (tx) => {
     const other = await manifestAt(tx, projectId, 'published')
     const version = sending.received.manifest
-    return checkData(tx, deps.identity, { companyId, by: sending.personId, version, other })
+    return checkData(tx, deps, { companyId, by: sending.personId, version, other })
   })
 }
 

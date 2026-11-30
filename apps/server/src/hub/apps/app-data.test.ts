@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import { AppTables, CELL_CHARACTERS, ProjectId, dataSchema } from '@conexus/hub-api'
+import { AppTables, CELL_CHARACTERS, dataSchema, ProjectId } from '@conexus/hub-api'
 import { schemasOfAppLogins } from '../../platform/test-company-postgres.ts'
 import { unreachableDatabaseUrl } from '../../platform/test-database.ts'
 import { personOn, post } from '../identity/test-hub.ts'

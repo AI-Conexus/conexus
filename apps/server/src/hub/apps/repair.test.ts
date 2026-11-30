@@ -3,14 +3,13 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { APP_SESSION_HEADER, appLogin, dataSchema, ProjectId, publishLogin } from '@conexus/hub-api'
+import { forgetPublishedPlace, queryAsLogin } from '../../platform/test-app-logins.ts'
 import {
   appLoginsOf,
   appLoginTimeoutsOf,
   appTablesOf,
   forgetApp,
-  forgetPublishedPlace,
   pgTransport,
-  queryAsLogin,
 } from '../../platform/test-company-postgres.ts'
 import { whenIdle } from '../../platform/test-database.ts'
 import { call, post } from '../identity/test-hub.ts'

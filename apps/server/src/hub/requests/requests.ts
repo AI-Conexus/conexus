@@ -6,7 +6,7 @@ import type { CommandTx, Database } from '../../platform/database.ts'
 import { violatedConstraint } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { Failure } from '../../platform/failure.ts'
-import type { CloseRequests, PublishInput, Ungranted } from '../apps/public.ts'
+import type { CloseRequests, LakeTablesOf, PublishInput, Ungranted } from '../apps/public.ts'
 import { keptVersionOf, lockApp, publishIn } from '../apps/public.ts'
 import type { IdentityPorts } from '../identity/public.ts'
 import { liveProjectOf } from '../projects/public.ts'
@@ -29,6 +29,7 @@ export type RequestDeps = {
   database: Database
   identity: Pick<IdentityPorts, 'commandAs' | 'membersAllowed' | 'holdMember' | 'mayUseEach'>
   ungranted: Ungranted
+  lakeTablesOf: LakeTablesOf
   noticeRequests: NoticeRequests
   log: FailureLog
 }
@@ -252,8 +253,8 @@ function closeRequestsOf(
 }
 
 function publishDeps(deps: RequestDeps) {
-  const { identity, ungranted, log } = deps
-  return { identity, ungranted, closeRequests: closeRequestsOf(deps), log }
+  const { identity, ungranted, lakeTablesOf, log } = deps
+  return { identity, ungranted, lakeTablesOf, closeRequests: closeRequestsOf(deps), log }
 }
 
 export function createRequests(deps: RequestDeps) {
