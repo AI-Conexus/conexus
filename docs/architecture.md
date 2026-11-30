@@ -128,6 +128,7 @@ infra/aws/             the CDK platform
 packages/
   hub-api/             the shape of the Hub's routes
   app-contract/        the generated app's contract, versioned
+  agents/              agents
   app/                 what the Builder writes an app with
   connectors/          the connector kit
 docs/  scripts/  infra/  tests/e2e/  .agents/skills/  .github/

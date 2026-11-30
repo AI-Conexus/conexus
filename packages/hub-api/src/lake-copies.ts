@@ -1,10 +1,10 @@
+import { LAKE_TABLE_NAME_MAX, LAKE_TABLE_NAME_PATTERN } from '@conexus/app-contract'
 import { z } from 'zod'
 import { CompanyId } from './companies.ts'
 import { ConnectionId, LakeUnavailable } from './connectors.ts'
 import { defineOperation } from './operation.ts'
 
-export const LAKE_TABLE_NAME_MAX = 60
-export const LAKE_TABLE_NAME_PATTERN = new RegExp(`^[a-z][a-z0-9_]{0,${LAKE_TABLE_NAME_MAX - 1}}$`)
+export { LAKE_TABLE_NAME_MAX, LAKE_TABLE_NAME_PATTERN }
 export const SOURCE_TABLE_ID_PATTERN = /^[A-Za-z][A-Za-z0-9_]{0,59}$/
 
 export const LakeRunId = z.uuid().brand('LakeRunId')

@@ -9,7 +9,7 @@ mode="${1:?$usage}"
 requested_template="${2:-}"
 cd "$(dirname "$0")"
 compose=(docker compose --file compose.yaml)
-# MachineTemplate's rule (apps/server/src/platform/config-machine.ts): E2B's `name:tag`, tag required.
+# MachineTemplate's rule (packages/agents/src/e2b/name.ts): E2B's `name:tag`, tag required.
 template_pattern='^[a-z0-9][a-z0-9-]{0,62}:[a-z0-9][a-z0-9._-]{0,127}$'
 
 # Every phase says what it starts before it starts, on stderr like the other messages, so a hang in

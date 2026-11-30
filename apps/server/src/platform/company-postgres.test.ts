@@ -5,7 +5,7 @@ import { createServer } from 'node:http'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import { isDeepStrictEqual } from 'node:util'
-import { appLogin, appLoginPassword, ProjectId } from '@conexus/hub-api'
+import { appLogin, appLoginPassword, CompanyId, ProjectId } from '@conexus/hub-api'
 import { neonConfig } from '@neondatabase/serverless'
 import pg from 'pg'
 import { createCompanyPostgres, neonTransport } from './company-postgres.ts'
@@ -34,6 +34,12 @@ const MIGRATION = {
 type Owner = Awaited<ReturnType<typeof createCompanyDatabase>>
 const postgres = createCompanyPostgres({ transport: pgTransport, appLoginKey: KEY })
 
+const COMPANY = CompanyId.parse('companyAAAAAAAAAAAAAAAAAAAAAAAAA')
+
+function appOf(id: ProjectId) {
+  return { companyId: COMPANY, projectId: id }
+}
+
 function projectId(): ProjectId {
   return ProjectId.parse(randomBytes(16).toString('hex').replace(/^./, 'P'))
 }
@@ -58,6 +64,9 @@ test('banco do app: logins por SQL, nenhum superusuário; repetido após corte a
   const owner = await createCompanyDatabase(t)
   const id = projectId()
   const logins = appLogin(id)
+  function sent(list: Parameters<typeof postgres.migrate>[2]) {
+    return postgres.migrate(owner, logins, list, [])
+  }
   const { runLogin, migrateLogin } = logins
   // A cut after the first login: the next run finds it and makes the rest.
   const cut = await appLoginPassword({ key: KEY.reveal(), login: migrateLogin })
@@ -66,8 +75,8 @@ test('banco do app: logins por SQL, nenhum superusuário; repetido após corte a
     [{ text: `CREATE ROLE "${migrateLogin}" LOGIN PASSWORD '${cut}'` }],
     AbortSignal.timeout(5_000),
   )
-  assert.equal((await postgres.ensureApp(owner, id)).kind, 'DONE')
-  assert.equal((await postgres.ensureApp(owner, id)).kind, 'DONE')
+  assert.equal((await postgres.ensureApp(owner, appOf(id))).kind, 'DONE')
+  assert.equal((await postgres.ensureApp(owner, appOf(id))).kind, 'DONE')
   const roles = await asLogin(
     owner,
     runLogin,
@@ -94,9 +103,8 @@ test('banco do app: logins por SQL, nenhum superusuário; repetido após corte a
     run: ['statement_timeout=5000', 'transaction_timeout=6000'],
     migrate: [],
   })
-  const migrations = [MIGRATION]
-  assert.deepEqual(await postgres.migrate(owner, logins, migrations), { kind: 'DONE', applied: 1 })
-  assert.deepEqual(await postgres.migrate(owner, logins, migrations), { kind: 'DONE', applied: 0 })
+  assert.deepEqual(await sent([MIGRATION]), { kind: 'DONE', applied: 1 })
+  assert.deepEqual(await sent([MIGRATION]), { kind: 'DONE', applied: 0 })
   assert.deepEqual(
     await asLogin(owner, runLogin, "insert into recado (texto) values ('oi') returning id"),
     [{ id: '1' }],
@@ -105,33 +113,27 @@ test('banco do app: logins por SQL, nenhum superusuário; repetido após corte a
     refused: '42501',
   })
   const changed = [{ ...MIGRATION, statements: ['CREATE TABLE recado (texto text)'] }]
-  assert.deepEqual(await postgres.migrate(owner, logins, changed), {
-    kind: 'CHANGED',
-    id: MIGRATION.id,
-  })
+  assert.deepEqual(await sent(changed), { kind: 'CHANGED', id: MIGRATION.id })
   const broken = [
     MIGRATION,
     { id: '002_extra', statements: ['CREATE TABLE extra (v text)'] },
     { id: '003_quebrada', statements: ['INSERT INTO nada VALUES (1)'] },
   ]
-  assert.partialDeepStrictEqual(await postgres.migrate(owner, logins, broken), {
-    kind: 'REFUSED',
-    code: '42P01',
-  })
+  assert.partialDeepStrictEqual(await sent(broken), { kind: 'REFUSED', code: '42P01' })
   assert.deepEqual(await appTablesOf(owner, id), {
     tables: ['conexus_migration', 'recado'],
     ledger: [MIGRATION.id],
   })
   // Voltar to a version without a later migration: the repair finds nothing to do, not a change.
   const later = [MIGRATION, { id: '002_extra', statements: ['CREATE TABLE extra (v text)'] }]
-  assert.deepEqual(await postgres.migrate(owner, logins, later), { kind: 'DONE', applied: 1 })
-  assert.deepEqual(await postgres.migrate(owner, logins, migrations), { kind: 'DONE', applied: 0 })
+  assert.deepEqual(await sent(later), { kind: 'DONE', applied: 1 })
+  assert.deepEqual(await sent([MIGRATION]), { kind: 'DONE', applied: 0 })
 })
 
 test('banco do app: o login de execução corta uma instrução de 6 s com 57014; o de migração não tem prazo', async (t) => {
   const owner = await createCompanyDatabase(t)
   const id = projectId()
-  assert.equal((await postgres.ensureApp(owner, id)).kind, 'DONE')
+  assert.equal((await postgres.ensureApp(owner, appOf(id))).kind, 'DONE')
   const { runLogin, migrateLogin } = appLogin(id)
   assert.deepEqual(await asLogin(owner, runLogin, 'select pg_sleep(6)'), { refused: '57014' })
   assert.deepEqual(await asLogin(owner, migrateLogin, 'show statement_timeout'), [
@@ -143,8 +145,8 @@ test('banco do app: os logins de um app não leem nem gravam no esquema de outro
   const owner = await createCompanyDatabase(t)
   const [one, two] = [projectId(), projectId()]
   for (const id of [one, two]) {
-    assert.equal((await postgres.ensureApp(owner, id)).kind, 'DONE')
-    const done = await postgres.migrate(owner, appLogin(id), [MIGRATION])
+    assert.equal((await postgres.ensureApp(owner, appOf(id))).kind, 'DONE')
+    const done = await postgres.migrate(owner, appLogin(id), [MIGRATION], [])
     assert.deepEqual(done, { kind: 'DONE', applied: 1 })
   }
   const other = `"${appLogin(two).schema}".recado`
@@ -167,8 +169,8 @@ test('banco do app: os logins de um app não leem nem gravam no esquema de outro
 /** A Projeto's app with the seed's tables and rows saved by its first version. */
 async function seeded(owner: Owner): Promise<ProjectId> {
   const id = projectId()
-  assert.equal((await postgres.ensureApp(owner, id)).kind, 'DONE')
-  const done = await postgres.migrate(owner, appLogin(id), [SEED])
+  assert.equal((await postgres.ensureApp(owner, appOf(id))).kind, 'DONE')
+  const done = await postgres.migrate(owner, appLogin(id), [SEED], [])
   assert.deepEqual(done, { kind: 'DONE', applied: 1 })
   return id
 }
@@ -182,7 +184,7 @@ async function outcomesOf(t: TestContext, outcome: Outcome) {
     const id = await seeded(owner)
     const before = await savedOf(owner, id)
     const migrations = [SEED, { id: '002_caso', statements: one.statements }]
-    const migrated = await postgres.migrate(owner, appLogin(id), migrations)
+    const migrated = await postgres.migrate(owner, appLogin(id), migrations, [])
     // The names a refusal carries are proved through the send, in send-migrations.test.ts.
     const answer =
       migrated.kind === 'REFUSED' ? { kind: migrated.kind, code: migrated.code } : migrated
@@ -246,7 +248,7 @@ test('lista fixa: só passa o que a garantia vê', async (t) => {
   for (const { name, statement, subject } of REFUSED_PROBES) {
     calls = 0
     const probe = { id: '002_sonda', statements: ['SELECT 1', statement] }
-    got[name] = { answer: await counted.migrate(owner, logins, [SEED, probe]), calls }
+    got[name] = { answer: await counted.migrate(owner, logins, [SEED, probe], []), calls }
     const rule = { migration: '002_sonda', statement: 2, subject }
     want[name] = { answer: { kind: 'REFUSED_BY_RULE', rule }, calls: 1 }
   }
@@ -255,7 +257,7 @@ test('lista fixa: só passa o que a garantia vê', async (t) => {
   for (const { name, statement } of ALLOWED_PROBES) {
     calls = 0
     const probe = { id: `003_${name.toLowerCase()}`, statements: [statement] }
-    const answer = await counted.migrate(owner, logins, [SEED, probe])
+    const answer = await counted.migrate(owner, logins, [SEED, probe], [])
     reached[name] = answer.kind !== 'REFUSED_BY_RULE' && calls === 2
   }
   assert.deepEqual(reached, Object.fromEntries(ALLOWED_PROBES.map(({ name }) => [name, true])))
@@ -269,7 +271,7 @@ test('lista fixa: só passa o que a garantia vê', async (t) => {
     id: '003_whatsapp',
     statements: ['ALTER TABLE encomenda ADD COLUMN whatsapp text'],
   }
-  assert.deepEqual(await counted.migrate(owner, logins, [SEED, view, next]), {
+  assert.deepEqual(await counted.migrate(owner, logins, [SEED, view, next], []), {
     kind: 'DONE',
     applied: 1,
   })

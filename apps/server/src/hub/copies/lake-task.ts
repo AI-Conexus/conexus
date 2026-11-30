@@ -19,6 +19,8 @@ export const CopyTaskSpec = z.object({
   version: z.literal(1),
   runId: LakeRunId,
   attempt: z.int().min(1),
+  /** The round's place among the copy's rounds: its row's `started_at` in ms, the Hub database's clock. */
+  order: z.int().min(0),
   companyId: CompanyId,
   connector: ConnectorId,
   connectionId: ConnectionId,

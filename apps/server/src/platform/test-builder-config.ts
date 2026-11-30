@@ -1,9 +1,10 @@
 import { randomBytes } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { MachineTemplate } from '@conexus/agents/e2b'
 import type { Config } from './config.ts'
 import { GitCopyBucket, GitCopyKey } from './config-git.ts'
-import { E2bApiKey, InstallationId, MachineTemplate } from './config-machine.ts'
+import { E2bApiKey, InstallationId } from './config-machine.ts'
 import type { DatabaseUrl } from './database.ts'
 
 /**

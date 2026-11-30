@@ -1,0 +1,2 @@
+{"library":"@conexus/tap (apps/extraction/tap/src/messages.ts: schemaOf, lineOf)","version":"main 8f51d064","source":"U1, the adapter's own emitters on an invented table with no row (lago 4)","recordedAt":"2026-11-30"}
+{"type":"SCHEMA","stream":"teste_colunas","schema":{"type":"object","properties":{"codigo":{"type":["integer","null"]},"nome":{"type":["string","null"]}}},"key_properties":["codigo"]}

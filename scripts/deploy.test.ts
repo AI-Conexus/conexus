@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { MachineTemplate } from '../apps/server/src/platform/config-machine.ts'
+import { MachineTemplate } from '@conexus/agents/e2b'
 import { deploy, NEW_TEMPLATE, OLD_TEMPLATE, SECRETS } from './deploy-harness.ts'
 
 test('uma imagem com o rótulo roda migrate uma vez e só depois sobe o Hub', () => {

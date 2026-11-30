@@ -1,19 +1,26 @@
-import { createHash } from 'node:crypto'
-import type { Manifest, Row, Statement } from '@conexus/app-contract'
+import type { Row, Statement } from '@conexus/app-contract'
 import { APP_CALL_LIMITS } from '@conexus/app-contract'
 import type { AppLogins, ProjectId } from '@conexus/hub-api'
-import { appCheckLogin, appLogin, appLoginPassword } from '@conexus/hub-api'
+import { appCheckLogin, appLogin, dataSchema, publishLogin } from '@conexus/hub-api'
 import { NeonDbError, neon, neonConfig, types } from '@neondatabase/serverless'
+import type { AppMigration, MigrateAnswer } from './app-migrate.ts'
+import { migrate } from './app-migrate.ts'
+import type { SettleAnswer } from './app-published.ts'
+import { publishedPlace, settleData } from './app-published.ts'
 import type { AppReadAnswer } from './app-read.ts'
 import { ensureReadLogin, readAddress, readApp, readGrants, readSettings } from './app-read.ts'
-import type { Context, SqlAnswer, SqlRead, SqlTransport } from './app-sql.ts'
-import { existingRoles, LEDGER, missingLogins, quoted, REPLY_CAP_BYTES } from './app-sql.ts'
+import type { AppIds, Context, SqlAnswer, SqlRead, SqlTransport } from './app-sql.ts'
+import {
+  existingRoles,
+  LEDGER,
+  missingLogins,
+  quoted,
+  REPLY_CAP_BYTES,
+  retriedOnce,
+} from './app-sql.ts'
 import { cappedText } from './capped-text.ts'
 import type { AppLoginKey } from './config-apps.ts'
-import { DatabaseUrl } from './database.ts'
-import { OUTCOME_AFTER, OUTCOME_BEFORE } from './migration-outcome.ts'
-import type { RuleBreak } from './migration-rule.ts'
-import { ruleBreak } from './migration-rule.ts'
+import type { DatabaseUrl } from './database.ts'
 import { NEON_CALL_BUDGET_MS } from './neon.ts'
 
 export type { AppRead, AppReadAnswer } from './app-read.ts'
@@ -129,17 +136,10 @@ export async function neonTransport(
   }
 }
 
-type AppMigration = Manifest['migrations'][number]
-type MigrateAnswer =
-  | { kind: 'DONE'; applied: number }
-  | { kind: 'CHANGED'; id: string }
-  | { kind: 'REFUSED_BY_RULE'; rule: RuleBreak }
-  | Extract<SqlAnswer, { kind: 'REFUSED' | 'NO_ANSWER' | 'TOO_LARGE' }>
-
 export type CompanyPostgres = {
-  ensureApp(owner: DatabaseUrl, projectId: ProjectId): Promise<SqlAnswer>
+  ensureApp(owner: DatabaseUrl, app: AppIds): Promise<SqlAnswer>
   /** The read login of an app made before it existed, or whose creation a cut left (step 24.3, U3). */
-  ensureReadLogin(owner: DatabaseUrl, projectId: ProjectId): Promise<SqlAnswer>
+  ensureReadLogin(owner: DatabaseUrl, app: AppIds): Promise<SqlAnswer>
   /** The statements as the read login, in one read-only transaction, whose address `readAddress` gives: the Hub never needs the company. */
   readApp(
     read: DatabaseUrl,
@@ -149,32 +149,24 @@ export type CompanyPostgres = {
   /** The read login's address on the company's host, its password derived here and never kept. */
   readAddress(host: string, projectId: ProjectId): Promise<DatabaseUrl>
   /** The conference's schema emptied: dropped and made again in one transaction, logins made. */
-  resetCheck(owner: DatabaseUrl, projectId: ProjectId): Promise<SqlAnswer>
-  /** In the schema of `logins`: the Prévia's (`appLogin`) or the conference's (`appCheckLogin`). */
+  resetCheck(owner: DatabaseUrl, app: AppIds): Promise<SqlAnswer>
+  /**
+   * In the schema of `logins`: the Prévia's (`appLogin`) or the conference's (`appCheckLogin`).
+   * A migration that makes a table of one of the `aliases` is not kept.
+   */
   migrate(
     owner: DatabaseUrl,
     logins: AppLogins,
     migrations: readonly AppMigration[],
+    aliases: readonly string[],
   ): Promise<MigrateAnswer>
-  /** The app's schema and logins, and the conference's. */
+  /**
+   * The published data cut to `aliases`, in one transaction, which first refuses an alias that a
+   * table of the app's or the conference's schema holds.
+   */
+  settleData(owner: DatabaseUrl, app: AppIds, aliases: readonly string[]): Promise<SettleAnswer>
+  /** The app's schema and logins, the conference's and the published data; the publisher stays. */
   dropApp(owner: DatabaseUrl, projectId: ProjectId): Promise<SqlAnswer>
-}
-
-/** The SHA-256 of a migration's statements, which the ledger keeps (decision 0046). */
-function migrationDigest(migration: AppMigration): string {
-  return createHash('sha256').update(JSON.stringify(migration.statements)).digest('hex')
-}
-
-function appliedOf(row: Row) {
-  return { id: String(row.id), sha256: String(row.sha256) }
-}
-
-/** The address of one of the app's logins, its password derived for this act alone. */
-async function asLogin(context: Context, owner: DatabaseUrl, login: string): Promise<DatabaseUrl> {
-  const url = new URL(owner.reveal())
-  url.username = login
-  url.password = await appLoginPassword({ key: context.key, login })
-  return DatabaseUrl.parse(url.toString())
 }
 
 /**
@@ -186,13 +178,14 @@ async function asLogin(context: Context, owner: DatabaseUrl, login: string): Pro
  */
 function schemaStatements(
   logins: AppLogins,
+  data: string,
   read: Readonly<{ settings: Statement[]; grants: Statement[] }>,
 ): Statement[] {
   const [s, run, migrate] = [logins.schema, logins.runLogin, logins.migrateLogin].map(quoted)
   return [
     { text: `GRANT ${migrate} TO CURRENT_USER WITH INHERIT FALSE, SET TRUE` },
     { text: `CREATE SCHEMA IF NOT EXISTS ${s} AUTHORIZATION ${migrate}` },
-    { text: `ALTER ROLE ${run} SET search_path = ${s}` },
+    { text: `ALTER ROLE ${run} SET search_path = ${s}, ${quoted(data)}` },
     { text: `ALTER ROLE ${migrate} SET search_path = ${s}` },
     { text: `ALTER ROLE ${run} SET statement_timeout = ${APP_CALL_LIMITS.statementTimeoutMs}` },
     { text: `ALTER ROLE ${run} SET transaction_timeout = ${APP_CALL_LIMITS.transactionTimeoutMs}` },
@@ -212,19 +205,24 @@ function schemaStatements(
   ]
 }
 
-/** The schema and the three logins, in one transaction; what a cut run left is found, not made twice. */
-async function ensureApp(
-  context: Context,
-  owner: DatabaseUrl,
-  projectId: ProjectId,
-): Promise<SqlAnswer> {
+/**
+ * The schema, the three logins and the published data's place, in one transaction; what a cut run
+ * left is found, not made twice.
+ */
+async function ensureApp(context: Context, owner: DatabaseUrl, app: AppIds): Promise<SqlAnswer> {
   const signal = AbortSignal.timeout(NEON_CALL_BUDGET_MS)
-  const { runLogin, migrateLogin, readLogin } = appLogin(projectId)
-  const created = await missingLogins(context, owner, [migrateLogin, runLogin, readLogin], signal)
-  if (!Array.isArray(created)) return created
-  const read = { settings: readSettings(projectId), grants: readGrants(projectId) }
-  const made = schemaStatements(appLogin(projectId), read)
-  return context.transport(owner, [...created, ...made], signal)
+  const logins = appLogin(app.projectId)
+  const { runLogin, migrateLogin, readLogin } = logins
+  return retriedOnce(async () => {
+    const wanted = [migrateLogin, runLogin, readLogin, publishLogin(app.companyId)]
+    const created = await missingLogins(context, owner, wanted, signal)
+    if (!Array.isArray(created)) return created
+    const read = { settings: readSettings(app.projectId), grants: readGrants(app.projectId) }
+    const made = schemaStatements(logins, dataSchema(app.projectId), read)
+    const access = { readers: [runLogin, readLogin], makers: [migrateLogin] }
+    const place = publishedPlace(owner, app, access)
+    return context.transport(owner, [...created, ...made, ...place], signal)
+  })
 }
 
 /** Drops the schema as its owner, the migration login, which the server's owner holds by SET. */
@@ -239,79 +237,30 @@ function schemaDropped(logins: AppLogins): Statement[] {
 /**
  * The conference's schema empty, in one transaction: its two logins made when missing and held by
  * the owner, so the drop can run as the migration login, then the schema made again without the
- * read login's statements, since no agent reads it.
+ * read login's statements, since no agent reads it, and the published data given to its logins.
  */
-async function resetCheck(
-  context: Context,
-  owner: DatabaseUrl,
-  projectId: ProjectId,
-): Promise<SqlAnswer> {
+async function resetCheck(context: Context, owner: DatabaseUrl, app: AppIds): Promise<SqlAnswer> {
   const signal = AbortSignal.timeout(NEON_CALL_BUDGET_MS)
-  const logins = appCheckLogin(projectId)
-  const created = await missingLogins(
-    context,
-    owner,
-    [logins.migrateLogin, logins.runLogin],
-    signal,
-  )
-  if (!Array.isArray(created)) return created
-  const held = `GRANT ${quoted(logins.migrateLogin)} TO CURRENT_USER WITH INHERIT FALSE, SET TRUE`
-  const made = schemaStatements(logins, { settings: [], grants: [] })
-  return context.transport(
-    owner,
-    [...created, { text: held }, ...schemaDropped(logins), ...made],
-    signal,
-  )
+  const logins = appCheckLogin(app.projectId)
+  return retriedOnce(async () => {
+    const wanted = [logins.migrateLogin, logins.runLogin, publishLogin(app.companyId)]
+    const created = await missingLogins(context, owner, wanted, signal)
+    if (!Array.isArray(created)) return created
+    const held = `GRANT ${quoted(logins.migrateLogin)} TO CURRENT_USER WITH INHERIT FALSE, SET TRUE`
+    const made = schemaStatements(logins, dataSchema(app.projectId), { settings: [], grants: [] })
+    const access = { readers: [logins.runLogin], makers: [logins.migrateLogin] }
+    const place = publishedPlace(owner, app, access)
+    return context.transport(
+      owner,
+      [...created, { text: held }, ...schemaDropped(logins), ...made, ...place],
+      signal,
+    )
+  })
 }
 
 /**
- * Every pending migration in one transaction with its ledger rows, as the migration login; an
- * applied one whose statements changed refuses them all (decision 0046). One the version does not
- * name is a later version's, kept when Voltar put an earlier one back: its tables stay as they are.
- * The transaction commits only if every value saved before is still there and the previous version
- * still reads and writes (B, 2026-10-27).
- */
-async function migrate(
-  context: Context,
-  input: { owner: DatabaseUrl; logins: AppLogins; migrations: readonly AppMigration[] },
-): Promise<MigrateAnswer> {
-  const signal = AbortSignal.timeout(NEON_CALL_BUDGET_MS)
-  const { schema, migrateLogin } = input.logins
-  const ledger = `${quoted(schema)}.${LEDGER}`
-  const url = await asLogin(context, input.owner, migrateLogin)
-  const read = await context.transport(url, [{ text: `SELECT id, sha256 FROM ${ledger}` }], signal)
-  if (read.kind !== 'DONE') return read
-  const digests = new Map(input.migrations.map((one) => [one.id, migrationDigest(one)]))
-  const applied = (read.value[0] ?? []).map(appliedOf)
-  const changed = applied.find((row) => digests.has(row.id) && digests.get(row.id) !== row.sha256)
-  if (changed !== undefined) return { kind: 'CHANGED', id: changed.id }
-  const done = new Set(applied.map((row) => row.id))
-  const pending = input.migrations.filter((one) => !done.has(one.id))
-  if (pending.length === 0) return { kind: 'DONE', applied: 0 }
-  // The outcome check cannot see what acts after the transaction: the fixed list refuses it first.
-  const rule = ruleBreak(pending)
-  if (rule !== undefined) return { kind: 'REFUSED_BY_RULE', rule }
-  const ran = await context.transport(
-    url,
-    [
-      OUTCOME_BEFORE,
-      ...pending.flatMap((one) => [
-        ...one.statements.map((text) => ({ text })),
-        {
-          text: `INSERT INTO ${ledger} (id, sha256) VALUES ($1, $2)`,
-          values: [one.id, digests.get(one.id)],
-        },
-      ]),
-      OUTCOME_AFTER,
-    ],
-    signal,
-  )
-  return ran.kind === 'DONE' ? { kind: 'DONE', applied: pending.length } : ran
-}
-
-/**
- * The app's schema and the conference's, each with every table, then their five logins; what is
- * already gone is skipped.
+ * The published data, the app's schema and the conference's, each with every table, then their five
+ * logins, whose database grants `DROP ROLE` would refuse; what is already gone is skipped.
  */
 async function dropApp(
   context: Context,
@@ -325,10 +274,17 @@ async function dropApp(
   const roles = await existingRoles(context, owner, [app.migrateLogin, check.migrateLogin], signal)
   if (roles.kind !== 'DONE') return roles
   const logins = [app.readLogin, ...owned.flatMap((one) => [one.runLogin, one.migrateLogin])]
+  const database = quoted(new URL(owner.reveal()).pathname.slice(1))
+  const made = owned.filter((one) => roles.names.has(one.migrateLogin))
+  const makers = made.map((one) => quoted(one.migrateLogin)).join(', ')
   return context.transport(
     owner,
     [
-      ...owned.filter((one) => roles.names.has(one.migrateLogin)).flatMap(schemaDropped),
+      { text: `DROP SCHEMA IF EXISTS ${quoted(dataSchema(projectId))} CASCADE` },
+      ...(made.length === 0
+        ? []
+        : [{ text: `REVOKE TEMPORARY ON DATABASE ${database} FROM ${makers}` }]),
+      ...made.flatMap(schemaDropped),
       ...logins.map((login) => ({ text: `DROP ROLE IF EXISTS ${quoted(login)}` })),
     ],
     signal,
@@ -346,12 +302,14 @@ export function createCompanyPostgres(deps: {
 }): CompanyPostgres {
   const context: Context = { transport: deps.transport, key: deps.appLoginKey.reveal() }
   return Object.freeze({
-    ensureApp: (owner, projectId) => ensureApp(context, owner, projectId),
-    ensureReadLogin: (owner, projectId) => ensureReadLogin(context, owner, projectId),
+    ensureApp: (owner, app) => ensureApp(context, owner, app),
+    ensureReadLogin: (owner, app) => ensureReadLogin(context, owner, app),
     readApp: (read, statements, signal) => readApp(context, read, statements, signal),
     readAddress: (host, projectId) => readAddress(context, host, projectId),
-    resetCheck: (owner, projectId) => resetCheck(context, owner, projectId),
-    migrate: (owner, logins, migrations) => migrate(context, { owner, logins, migrations }),
+    resetCheck: (owner, app) => resetCheck(context, owner, app),
+    migrate: (owner, logins, migrations, aliases) =>
+      migrate(context, { owner, logins, migrations, aliases }),
+    settleData: (owner, app, aliases) => settleData(context, owner, app, aliases),
     dropApp: (owner, projectId) => dropApp(context, owner, projectId),
   })
 }

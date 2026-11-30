@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import typing as t
 import urllib.request
 from decimal import Decimal
 
@@ -8,6 +9,7 @@ import pytest
 from pyiceberg.serializers import FromInputFile
 from pyiceberg.table import Table
 
+from conexus_extraction.target import ARRIVAL, ROUND, ROUND_PREFIX
 from tests.conftest import Task
 
 NOTAS = ("TGFCAB", "sankhya_notas")
@@ -20,6 +22,8 @@ SDC = {
     "_sdc_sequence",
     "_sdc_table_version",
     "_sdc_sync_started_at",
+    ROUND,
+    ARRIVAL,
 }
 
 
@@ -28,14 +32,21 @@ def _raw_stays(task: Task) -> None:
     task.athena.keep_raw = True
 
 
-def _rows_when_marked(table: Table) -> int | None:
+def _records(properties: t.Mapping[str, str]) -> list[dict[str, t.Any]]:
+    return [json.loads(v) for name, v in properties.items() if name.startswith(ROUND_PREFIX)]
+
+
+def _when_marked(table: Table) -> tuple[dict[str, t.Any], int] | None:
+    """The record as it first said the pass was complete, and the rows `raw` held then; the update
+    takes it off later."""
     log = table.metadata.metadata_log
     logged = (FromInputFile.table_metadata(table.io.new_input(e.metadata_file)) for e in log)
     for metadata in (*logged, table.metadata):
-        if "conexus.versao_completa" in metadata.properties:
-            snapshot = metadata.current_snapshot()
-            summary = None if snapshot is None else snapshot.summary
-            return 0 if summary is None else int(summary["total-records"] or 0)
+        for record in _records(metadata.properties):
+            if record["complete"] is not None:
+                snapshot = metadata.current_snapshot()
+                summary = None if snapshot is None else snapshot.summary
+                return record, 0 if summary is None else int(summary["total-records"] or 0)
     return None
 
 
@@ -48,8 +59,8 @@ def test_a_passada_inteira_chega_a_bruta(task: Task) -> None:
     assert lake.num_rows == len(source)
     assert {"_sdc_sequence", "_sdc_table_version"} <= set(lake.column_names)
     [version] = set(lake.column("_sdc_table_version").to_pylist())
-    assert raw.properties["conexus.versao_completa"] == str(version)
-    assert _rows_when_marked(raw) == len(source)
+    assert set(lake.column(ROUND).to_pylist()) == {spec["order"]}
+    assert _when_marked(raw) == ({"complete": version, "reread": None}, len(source))
     assert str(lake.schema.field("vlrnota").type) == "decimal128(38, 9)"
     assert sum(lake.column("vlrnota").to_pylist()) == sum(Decimal(r["vlrnota"]) for r in source)
     assert Decimal("1234567890123.123456") in lake.column("vlrnota").to_pylist()
@@ -113,6 +124,25 @@ def test_a_contagem_soma_os_lotes_da_tabela(task: Task) -> None:
     assert report["tables"]["teste_decimal"] == {"read": 7, "written": 7, "rounded": 5}
     lake = task.lake.load_table(("raw", "teste_decimal"))
     assert len(lake.inspect.snapshots()) == 3
+
+
+def test_a_ordem_segue_a_chegada_entre_os_lotes(task: Task) -> None:
+    report = task.feed("arredonda.jsonl", {"teste_decimal": "TESTE"}, batch_size_rows=3)
+    assert report["failed"] is None
+    lake = task.lake.load_table(("raw", "teste_decimal")).scan().to_arrow()
+    arrived = dict(
+        zip(lake.column("codigo").to_pylist(), lake.column(ARRIVAL).to_pylist(), strict=True)
+    )
+    assert [arrived[code] for code in range(1, 8)] == sorted(arrived.values())
+    assert len(set(arrived.values())) == 7
+
+
+def test_a_rodada_fica_registrada_mesmo_sem_linha(task: Task) -> None:
+    report = task.feed("sem-linha.jsonl", {"teste_colunas": "TESTE"})
+    assert report["failed"] is None
+    raw = task.lake.load_table(("raw", "teste_colunas"))
+    assert raw.scan().to_arrow().num_rows == 0
+    assert _records(raw.properties) == [{"complete": None, "reread": None}]
 
 
 def test_a_escala_do_dicionario(task: Task) -> None:

@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { APP_SESSION_HEADER, appLogin, ProjectId } from '@conexus/hub-api'
+import { APP_SESSION_HEADER, appLogin, dataSchema, ProjectId, publishLogin } from '@conexus/hub-api'
+import { forgetPublishedPlace, queryAsLogin } from '../../platform/test-app-logins.ts'
 import {
   appLoginsOf,
   appLoginTimeoutsOf,
@@ -289,4 +290,25 @@ test('reparo: a migração que o banco recusa deixa a empresa para a próxima, e
     ),
   )
   assert.ok(!said.some(([message]) => message === 'APP_REPAIRED'))
+})
+
+test('o reparo cria o lugar dos dados de um app antigo', async (t) => {
+  const subject = await companyForVersions(t)
+  const { hub, ana, owner, projectId, companyId } = subject
+  await send(subject, ana)
+  const id = ProjectId.parse(projectId)
+  await forgetPublishedPlace(owner, id)
+  await hub.repair()
+  const publisher = publishLogin(companyId)
+  const key = hub.config.appLoginKey
+  function as(login: string, text: string) {
+    return queryAsLogin(owner, login, key, text)
+  }
+  const table = `"${dataSchema(id)}".pedidos`
+  await as(publisher, `create table ${table} (numero int)`)
+  await as(publisher, `insert into ${table} values (1)`)
+  const { runLogin, readLogin } = appLogin(id)
+  for (const login of [runLogin, readLogin])
+    assert.deepEqual(await as(login, 'select numero from pedidos'), [{ numero: 1 }], login)
+  await assert.rejects(as(runLogin, 'create temp table escondida (v int)'), { code: '42501' })
 })

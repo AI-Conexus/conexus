@@ -164,6 +164,10 @@ export const AppVersionFailure = z.enum([
   'APP_MIGRATION_FAILED',
   'APP_MIGRATION_REFUSED',
   'APP_MIGRATION_CHANGED',
+  'APP_DATA_NOT_FOUND',
+  'APP_DATA_CHANGED',
+  'APP_DATA_NAME_TAKEN',
+  'NOT_IN_ROLE',
 ])
 export type AppVersionFailure = z.infer<typeof AppVersionFailure>
 
@@ -223,6 +227,8 @@ export const publishAppVersion = defineOperation({
     'APP_VERSION_NOT_FOUND',
     'CONNECTOR_NOT_GRANTED',
     'NOT_IN_ROLE',
+    'APP_DATA_NOT_FOUND',
+    'APP_DATA_CHANGED',
     'SESSION_REQUIRED',
     'DATABASE_UNAVAILABLE',
   ],

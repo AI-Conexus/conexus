@@ -94,3 +94,24 @@ test('roles é opcional, e um papel repetido ou de nome inválido não passa', (
     assert.equal(Manifest.safeParse({ ...GOOD, roles: bad }).success, false)
   }
 })
+
+test('data é opcional', () => {
+  assert.equal(Manifest.safeParse(GOOD).success, true)
+  const pedidos = { alias: 'pedidos', table: 'sankhya_tgfcab', columns: ['nunota'] }
+  const dated = { ...pedidos, alias: 'notas_2', window: { column: 'dtneg', months: 12 } }
+  assert.equal(Manifest.safeParse({ ...GOOD, data: [pedidos, dated] }).success, true)
+  const refused = [
+    [pedidos, pedidos],
+    [{ ...pedidos, alias: 'pedidos__cx' }],
+    [{ ...pedidos, alias: 'pedidos_' }],
+    [{ ...pedidos, alias: 'Pedidos' }],
+    [{ ...pedidos, alias: `a${'b'.repeat(48)}` }],
+    [{ ...pedidos, table: 'Sankhya.TGFCAB' }],
+    [{ ...pedidos, columns: [] }],
+    [{ ...pedidos, window: { column: 'dtneg', months: 0 } }],
+    [{ ...pedidos, window: { column: 'dtneg', months: 121 } }],
+    Array.from({ length: 51 }, (_, index) => ({ ...pedidos, alias: `p${index}` })),
+  ]
+  for (const data of refused)
+    assert.equal(Manifest.safeParse({ ...GOOD, data }).success, false, JSON.stringify(data[0]))
+})

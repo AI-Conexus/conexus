@@ -4,7 +4,7 @@
     ".": {
       "project": ["scripts/**/*.ts", "tests/e2e/**/*.ts"],
       "ignoreBinaries": ["openssl"],
-      // infra/e2b/template.ts and the CI workflow read this version from package.json to install the CLI.
+      // A CLI: nothing imports it.
       "ignoreDependencies": ["agent-browser", "@mastra/memory", "@mastra/pg"]
     },
     "apps/server": {

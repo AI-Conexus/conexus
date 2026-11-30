@@ -87,6 +87,8 @@ export const decidePublishRequest = defineOperation({
     'APP_VERSION_NOT_FOUND',
     'CONNECTOR_NOT_GRANTED',
     'NOT_IN_ROLE',
+    'APP_DATA_NOT_FOUND',
+    'APP_DATA_CHANGED',
     'SESSION_REQUIRED',
     'DATABASE_UNAVAILABLE',
   ],

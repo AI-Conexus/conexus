@@ -23,9 +23,9 @@ module.exports = [
   {
     name: 'e2b-only-in-the-machine',
     comment:
-      'C56, decision 0051: only the Builder template and machines.ts import the E2B SDK and its Mastra sandbox.',
+      "C56, decision 0051: only the agents' machine adapter and templates, packages/agents/src/e2b/, import the E2B SDK and its Mastra sandbox.",
     severity: 'error',
-    from: { pathNot: '^apps/server/src/mastra/agents/builder/(machines\\.ts$|e2b/)' },
+    from: { pathNot: '^packages/agents/src/e2b/' },
     to: { path: '(^|node_modules/)(e2b|@mastra/e2b)(/|$)' },
   },
   {

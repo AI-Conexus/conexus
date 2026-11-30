@@ -2,7 +2,15 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { ProjectId } from '@conexus/hub-api'
 import { appTablesOf } from '../../platform/test-company-postgres.ts'
-import { companyForVersions, folder, listed, MIGRATION, send } from './test-versions.ts'
+import { call } from '../identity/test-hub.ts'
+import {
+  companyForVersions,
+  folder,
+  listed,
+  MIGRATION,
+  plantLakeTable,
+  send,
+} from './test-versions.ts'
 
 /** A Projeto whose first version is live, then a second whose migration `second` brings. */
 async function sentAfterLive(t: Parameters<typeof companyForVersions>[0], second: object) {
@@ -33,6 +41,27 @@ test('o envio que quebraria o Voltar não entra', async (t) => {
     [1, 'ready', null, true],
   ])
   assert.deepEqual(sent.tables, UNCHANGED)
+})
+
+test('uma migração não toma o nome de um apelido', async (t) => {
+  const subject = await companyForVersions(t)
+  await plantLakeTable(subject, 'sankhya_tgfcab', ['nunota'])
+  const data = [{ alias: 'pedidos', table: 'sankhya_tgfcab', columns: ['nunota'] }]
+  await send(subject, subject.ana, folder({ data }))
+  const route = `${subject.versions.replace(/\/versions$/, '')}/published-version`
+  const published = await call(subject.hub, subject.ana, 'PUT', route, { number: 1 })
+  assert.equal(published.statusCode, 200, published.body)
+  // Only the published version reads `pedidos` now, in the same schemas.
+  const shadow = { id: '002_pedidos', statements: ['CREATE TABLE pedidos (v int)'] }
+  const turned = await send(subject, subject.ana, folder({ migrations: [MIGRATION, shadow] }))
+  assert.deepEqual(turned.preview, {
+    state: 'failed',
+    number: 2,
+    code: 'APP_DATA_NAME_TAKEN',
+    cause: { kind: 'data', table: 'pedidos' },
+  })
+  const tables = await appTablesOf(subject.owner, ProjectId.parse(subject.projectId))
+  assert.deepEqual(tables, UNCHANGED)
 })
 
 test('o envio com GRANT não entra', async (t) => {

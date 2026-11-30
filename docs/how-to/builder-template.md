@@ -6,7 +6,7 @@ the Builder's skills; there is no check program in it.
 
 ## Every publish
 
-The workflow Publish builds the template from the note's merge commit with `node apps/server/src/mastra/agents/builder/e2b/build-template.ts`.
+The workflow Publish builds the template from the note's merge commit with `node packages/agents/src/e2b/build-template.ts`.
 The account's key comes from the repository secret `E2B_API_KEY`, only into that step. The build
 prints `HUB_E2B_TEMPLATE=conexus-builder:<commit>`. The deploy starts the Hub with that template
 beside the image and records both for Voltar atrás. A failed build fails the run before the
@@ -24,7 +24,7 @@ the cached layers of an unchanged build.
 A build is a paid call; firstmate runs it.
 
 1. Check out the commit to try.
-2. Run `E2B_API_KEY=… node apps/server/src/mastra/agents/builder/e2b/build-template.ts`.
+2. Run `E2B_API_KEY=… node packages/agents/src/e2b/build-template.ts`.
 3. Read the last line: `HUB_E2B_TEMPLATE=conexus-builder:<commit>`.
 4. Actions, Reiniciar o Hub, Run workflow, with `conexus-builder:<commit>` as the template.
 

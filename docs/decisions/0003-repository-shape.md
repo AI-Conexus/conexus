@@ -8,16 +8,16 @@ The old code's folder rules were prose, broken in practice. The founder asked to
 
 **The rule.** A package exists where it gives a subject its own owner, door (`exports`) and documentation, even before a second consumer; a Hub subject becomes a package only after its dependency audit; publishing outside the repository is the founder's call.
 
-**Today.** One npm workspace tree, one lockfile, twelve `package.json`:
+**Today.** One npm workspace tree, one lockfile, thirteen `package.json`:
 
 - root: scripts and shared tools.
 - `apps/server`, `apps/web`, `apps/edge` (dispatcher, outbound wall), `apps/edge-teste` (the test link's door).
 - `apps/extraction/tap`: the extraction's adapter over the kit; the rest of `apps/extraction` is Python [0074].
 - `infra/aws`: the CDK platform [0073].
-- `packages/hub-api` (the Hub's routes), `packages/app-contract` (the generated app's versioned contract), `packages/connectors` (the connector kit).
+- `packages/agents` (agents [0084]), `packages/hub-api` (the Hub's routes), `packages/app-contract` (the generated app's versioned contract), `packages/connectors` (the connector kit).
 - `packages/app`: the app SDK, checker, skills and starter; nothing outside imports it. `packages/app/starter`, a new app's template, is outside the workspaces.
 
-The Hub, the Builder and `platform` are folders. dependency-cruiser enforces the import law, subject walls included. A new package enters this list in the pull request that creates it.
+The Hub and `platform` are folders. dependency-cruiser enforces the import law, subject walls included. A new package enters this list in the pull request that creates it.
 
 **Other repositories.** None is method or architecture source; their code enters only by a card.
 

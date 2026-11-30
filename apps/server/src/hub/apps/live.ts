@@ -11,10 +11,13 @@ import { eq } from 'drizzle-orm'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { Failure } from '../../platform/failure.ts'
+import type { IdentityPorts } from '../identity/public.ts'
+import type { LakeTablesOf } from './data-check.ts'
+import { checkData } from './data-check.ts'
 import type { SendDeps } from './send.ts'
 import { liveProject } from './send.ts'
 import { app } from './tables.ts'
-import { keptVersionOf, lockApp, versionView } from './versions.ts'
+import { keptVersionOf, lockApp, manifestAt, versionView } from './versions.ts'
 
 /**
  * What the connectors lack at the Projeto for the connectors and operations a manifest declares
@@ -47,7 +50,30 @@ export type PublishInput = {
  */
 export type CloseRequests = (tx: CommandTx, input: PublishInput) => Promise<void>
 
-export type PublishDeps = { ungranted: Ungranted; closeRequests: CloseRequests; log: FailureLog }
+export type PublishDeps = {
+  identity: Pick<IdentityPorts, 'mayUseEach'>
+  lakeTablesOf: LakeTablesOf
+  ungranted: Ungranted
+  closeRequests: CloseRequests
+  log: FailureLog
+}
+
+/** Refuses a version whose lake data cannot be published beside the Prévia's, or by who publishes. */
+async function refuseData(
+  tx: CommandTx,
+  deps: PublishDeps,
+  input: PublishInput & { version: Manifest },
+): Promise<void> {
+  const { companyId, projectId, by, version } = input
+  const other = await manifestAt(tx, projectId, 'live')
+  const data = await checkData(tx, deps, { companyId, by, version, other })
+  if (data.kind === 'SET') return
+  const { table, column = '' } = data.cause
+  throw new Failure(data.failure, {
+    details: { table, column },
+    ...(data.failure === 'NOT_IN_ROLE' ? { named: { operation: table } } : {}),
+  })
+}
 
 /**
  * The app is locked first, before the request `closeRequests` holds, the order a decision keeps too
@@ -62,10 +88,11 @@ export async function publishIn(
   const held = await lockApp(tx, input)
   const row = await keptVersionOf(tx, input)
   if (row === undefined) throw new Failure('APP_VERSION_NOT_FOUND', { details: { number } })
+  const version = Manifest.parse(row.manifest)
   const [lacking] = await deps.ungranted(
     tx,
     { companyId, projectId },
-    Manifest.parse(row.manifest).connectors ?? [],
+    version.connectors ?? [],
     input.by,
   )
   if (lacking !== undefined)
@@ -75,6 +102,7 @@ export async function publishIn(
         ? { named: { operation: lacking.label ?? lacking.operation ?? '' } }
         : {}),
     })
+  await refuseData(tx, deps, { ...input, version })
   const view = versionView(row, { ...held, publishedVersionId: row.id })
   if (held.publishedVersionId === row.id) return view
   await tx.update(app).set({ publishedVersionId: row.id }).where(eq(app.projectId, projectId))

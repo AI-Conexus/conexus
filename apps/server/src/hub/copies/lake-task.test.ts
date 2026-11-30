@@ -45,6 +45,7 @@ test('a especificação pede ao menos uma tabela', () => {
     version: 1,
     runId: randomUUID(),
     attempt: 1,
+    order: 1_800_000_000_000,
     companyId: 'Aa0Bb1Cc2Dd3Ee4Ff5Gg6Hh7Ii8Jj9Kk',
     connector: 'sankhya',
     connectionId: randomUUID(),
