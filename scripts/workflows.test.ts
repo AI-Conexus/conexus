@@ -234,7 +234,8 @@ test('o agregador espera todos os trabalhos de código da CI', () => {
   assert.deepEqual([ci.jobs.ci?.needs].flat().toSorted(), others.toSorted())
   const results = ci.jobs.ci?.steps[0]?.env?.RESULTS ?? ''
   for (const name of others) assert.ok(results.includes(`needs.${name}.result`), name)
-  assert.ok(ci.on.pull_request && JSON.stringify(ci.on.pull_request).includes('labeled'))
+  const types = ['opened', 'synchronize', 'reopened', 'ready_for_review']
+  assert.deepEqual(ci.on.pull_request, { types })
 })
 
 test('toda instalação do npm guarda o cache de download sob o hash do lockfile', () => {
