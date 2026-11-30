@@ -92,7 +92,7 @@
   --ifm-code-border-radius: 6px;
   --ifm-code-font-size: 0.8125rem;
   --ifm-code-padding-horizontal: 0.3rem;
-  --ifm-navbar-height: 3.5rem;
+  --ifm-navbar-height: 3rem;
   --ifm-navbar-background-color: var(--cx-frame);
   --ifm-navbar-shadow: none;
   --ifm-navbar-link-color: var(--cx-text-2);
@@ -110,7 +110,7 @@
 
 /* Above the theme's own :root rule, which a CSS module writes. */
 :root:root {
-  --doc-sidebar-width: 17.5rem;
+  --doc-sidebar-width: 16rem;
 }
 
 /* DESIGN.md's reading size. */
