@@ -14,7 +14,12 @@ type Step = {
   if?: string
   with?: Record<string, unknown>
 }
-type Job = { if?: string; needs?: string | string[]; steps: Step[] }
+type Job = {
+  if?: string
+  needs?: string | string[]
+  services?: Record<string, unknown>
+  steps: Step[]
+}
 
 const ci: { jobs: Record<string, Job> } = parse(
   readFileSync(resolve(import.meta.dirname, '../.github/workflows/ci.yml'), 'utf8'),
@@ -66,4 +71,13 @@ test('o trabalho de Python passa em silêncio sem apps/extraction e confere form
   const setup = after.find((step) => step.uses?.startsWith('astral-sh/setup-uv@'))
   assert.match(setup?.uses ?? '', /^astral-sh\/setup-uv@[0-9a-f]{40}$/)
   assert.match(String(setup?.with?.version), /^\d+\.\d+\.\d+$/)
+})
+
+test('o trabalho de Python tem o mesmo PostgreSQL de teste do trabalho server', () => {
+  const job = ci.jobs.extraction
+  assert.deepEqual(job?.services?.postgres, ci.jobs.server?.services?.postgres)
+  const database = job?.steps.findIndex((step) => step.uses === './.github/actions/test-database')
+  const tests = job?.steps.findIndex((step) => step.run === 'uv run pytest')
+  assert.ok(database !== undefined && tests !== undefined && database >= 0 && database < tests)
+  assert.match(String(job?.steps[database]?.with?.port), /job\.services\.postgres\.ports\['5432'\]/)
 })
