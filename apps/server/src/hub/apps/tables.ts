@@ -133,6 +133,8 @@ export const app = apps.table(
     companyId: text('company_id').notNull(),
     liveVersionId: text('live_version_id'),
     publishedVersionId: text('published_version_id'),
+    // Who answers for the published app. No foreign key to the person, as connector_write.
+    publishedBy: text('published_by'),
     sendingVersionId: text('sending_version_id'),
     claimedUntil: instant('claimed_until'),
     databaseReady: boolean('database_ready').notNull().default(false),

@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { createTestDatabase, serveEnvironment, urlFile } from '../../platform/test-database.ts'
 import { startHub } from '../../platform/test-hub-process.ts'
 
-test('catálogo: o esquema auth tem as tabelas da biblioteca e as três do plugin de organização', async (t) => {
+test('catálogo: o esquema auth tem as tabelas da biblioteca e as cinco do plugin de organização', async (t) => {
   const { asOwner } = await createTestDatabase(t)
   const tables = await asOwner(
     `select table_name as name from information_schema.tables
@@ -11,20 +11,31 @@ test('catálogo: o esquema auth tem as tabelas da biblioteca e as três do plugi
   )
   assert.deepEqual(
     tables.map((row) => row.name),
-    ['account', 'company', 'invitation', 'member', 'rate_limit', 'session', 'user', 'verification'],
+    [
+      'account',
+      'company',
+      'invitation',
+      'member',
+      'rate_limit',
+      'session',
+      'team',
+      'team_member',
+      'user',
+      'verification',
+    ],
   )
 })
 
-test('catálogo: as colunas de empresa, membro e convite, e as dos plugins em pessoa e sessão', async (t) => {
+test('catálogo: as colunas de empresa, membro, convite e grupo, e as dos plugins em pessoa e sessão', async (t) => {
   const { asOwner } = await createTestDatabase(t)
   const columns = await asOwner(
     `select table_name || '.' || column_name || ' ' || data_type || ' ' || is_nullable
               || coalesce(' default ' || column_default, '') as "column"
        from information_schema.columns
       where table_schema = 'auth'
-        and (table_name in ('company', 'member', 'invitation')
+        and (table_name in ('company', 'member', 'invitation', 'team', 'team_member')
           or column_name in ('role', 'banned', 'ban_reason', 'ban_expires',
-                             'active_organization_id', 'impersonated_by'))
+                             'active_organization_id', 'impersonated_by', 'active_team_id'))
       order by table_name, ordinal_position`,
   )
   const ts = 'timestamp with time zone'
@@ -53,6 +64,7 @@ test('catálogo: as colunas de empresa, membro e convite, e as dos plugins em pe
       'invitation.revision integer NO default 0',
       `invitation.superseded_at ${ts} YES`,
       'invitation.replaces jsonb YES',
+      'invitation.team_id text YES',
       'member.id text NO',
       'member.company_id text NO',
       'member.user_id text NO',
@@ -62,6 +74,18 @@ test('catálogo: as colunas de empresa, membro e convite, e as dos plugins em pe
       'member.department text YES',
       'session.active_organization_id text YES',
       'session.impersonated_by text YES',
+      'session.active_team_id text YES',
+      'team.id text NO',
+      'team.company_id text NO',
+      'team.name text NO',
+      'team.member_count integer NO default 0',
+      `team.created_at ${ts} NO`,
+      `team.updated_at ${ts} YES`,
+      'team_member.id text NO',
+      'team_member.team_id text NO',
+      'team_member.user_id text NO',
+      'team_member.membership_key text YES',
+      `team_member.created_at ${ts} NO`,
       'user.role text YES',
       'user.banned boolean YES default false',
       'user.ban_reason text YES',
@@ -90,6 +114,8 @@ test('catálogo: os únicos, as chaves estrangeiras RESTRICT das novas tabelas e
       'member company_id,user_id',
       'rate_limit key',
       'session token',
+      'team company_id,id',
+      'team_member membership_key',
       'user email',
     ],
   )
@@ -118,13 +144,15 @@ test('catálogo: os únicos, as chaves estrangeiras RESTRICT das novas tabelas e
       'member.company_id RESTRICT',
       'member.user_id RESTRICT',
       'session.user_id CASCADE',
+      'team.company_id CASCADE',
+      'team_member.team_id CASCADE',
     ],
   )
   const dates = await asOwner(
     `select data_type as type, count(*)::int as columns from information_schema.columns
       where table_schema = 'auth' and data_type like 'timestamp%' group by data_type`,
   )
-  assert.deepEqual(dates, [{ type: 'timestamp with time zone', columns: 20 }])
+  assert.deepEqual(dates, [{ type: 'timestamp with time zone', columns: 23 }])
 })
 
 test('catálogo: um só convite pendente por empresa e endereço, em qualquer caixa; o cancelado não conta', async (t) => {

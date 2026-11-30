@@ -60,6 +60,7 @@ export const session = auth.table(
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
     activeOrganizationId: text('active_organization_id'),
+    activeTeamId: text('active_team_id'),
     impersonatedBy: text('impersonated_by'),
   },
   (table) => [index('session_user_id_idx').on(table.userId)],
@@ -156,6 +157,42 @@ export const member = auth.table(
   ],
 )
 
+// The company's groups, the organization plugin's teams. memberCount and membershipKey are columns
+// the library itself writes (organization/adapter.mjs): without them it cannot add or remove anyone.
+export const team = auth.table(
+  'team',
+  {
+    id: text('id').primaryKey(),
+    organizationId: text('company_id')
+      .notNull()
+      // Cascade: the adapter's deleteOrganization removes members and invitations, never teams.
+      .references(() => company.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    memberCount: integer('member_count').notNull().default(0),
+    createdAt: instant('created_at').notNull(),
+    updatedAt: instant('updated_at'),
+  },
+  (table) => [unique('team_company_id_id_key').on(table.organizationId, table.id)],
+)
+
+export const teamMember = auth.table(
+  'team_member',
+  {
+    id: text('id').primaryKey(),
+    teamId: text('team_id')
+      .notNull()
+      .references(() => team.id, { onDelete: 'cascade' }),
+    userId: text('user_id').notNull(),
+    // The library's hash of group and person, by which it finds the row and keeps one per pair.
+    membershipKey: text('membership_key').unique('team_member_membership_key_key'),
+    createdAt: instant('created_at').notNull(),
+  },
+  (table) => [
+    index('team_member_team_id_idx').on(table.teamId),
+    index('team_member_user_id_idx').on(table.userId),
+  ],
+)
+
 /**
  * The name of a person while they are a member of the company, read beside another subject's row:
  * one who has left is no longer named.
@@ -184,6 +221,8 @@ export const invitation = auth.table(
     inviterId: text('inviter_id')
       .notNull()
       .references(() => user.id, { onDelete: 'restrict' }),
+    // The groups the invitation puts the person in, one string the library joins by commas.
+    teamId: text('team_id'),
     // Only the Central's owner invitation carries one; a member's, written by the library, has none.
     attemptKey: text('attempt_key'),
     // When the provider answered the invitation's e-mail; NULL until then, so a replay sends it (C64).
