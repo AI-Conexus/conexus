@@ -1,7 +1,5 @@
 import { z } from 'zod'
 import { ConnectionId, ConnectorId, Native, OfferedRead, OperationEffect } from './connectors.ts'
-import { ConversationId } from './conversations.ts'
-import { ToolCallId } from './questions.ts'
 import { OperationId } from './tools.ts'
 
 /**
@@ -20,7 +18,7 @@ export const CatalogSystem = z.object({
   connector: ConnectorId,
   name: z.string(),
   reads: z.array(OperationEntry),
-  /** An action the provider declares without an effect counts as a write, so it asks before it runs (D1). */
+  /** An action the provider declares without an effect counts as a write (D1). */
   actions: z.array(OperationEntry.extend({ effect: OperationEffect.exclude(['READ']) })),
 })
 export type CatalogSystem = z.infer<typeof CatalogSystem>
@@ -80,23 +78,20 @@ export const ReadAnswer = z.discriminatedUnion('kind', [
 ])
 export type ReadAnswer = z.infer<typeof ReadAnswer>
 
-/** Act: one action of a system, named by the conversation's call so a repeat is found and never sent. */
+/** Act: one action of a system, sent once. */
 export const ActRequest = z.object({
   connection: ConnectionId,
   operation: OperationId,
   input: z.unknown(),
-  call: z.object({ thread: ConversationId, toolCall: ToolCallId }),
 })
 export type ActRequest = z.infer<typeof ActRequest>
 
 const Returned = z.object({ status: z.int(), body: z.unknown() }).nullable()
 
-/** The funnel's answer: `mark` is what the person looks for in the system when the end is not known. */
+/** The funnel's answer: `WRITE_UNCERTAIN` is a send whose end is not known. */
 export const ActAnswer = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('OK'), value: z.unknown(), returned: Returned }),
-  z.object({ kind: z.literal('WRITE_UNCERTAIN'), mark: z.string(), returned: Returned }),
-  z.object({ kind: z.literal('IDEMPOTENCY_CONFLICT'), mark: z.string() }),
-  z.object({ kind: z.literal('WRITE_OPEN'), mark: z.string(), since: z.iso.datetime() }),
+  z.object({ kind: z.literal('WRITE_UNCERTAIN'), returned: Returned }),
   NotInCatalog,
   CatalogUnavailable,
   ...REFUSALS,
@@ -115,7 +110,7 @@ export type DataSources = Readonly<{
   catalog(a: Signal): Promise<Described>
   /** One read of a system now, through the executor, whatever logs in beneath it. */
   live(a: Signal & OperationRead): Promise<LiveAnswer>
-  /** One write through the funnel, which records it and asks with the approval card; who approved it is bound here by the card's path, never carried by the request. */
+  /** One write through the funnel, sent once. */
   funnel(a: Signal & ActRequest): Promise<Exclude<ActAnswer, { kind: CatalogOnly }>>
 }>
 

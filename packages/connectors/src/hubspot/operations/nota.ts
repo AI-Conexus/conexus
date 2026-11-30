@@ -3,7 +3,7 @@ import type { Answered, ProviderAnswer } from '../../kernel/operation.ts'
 import { defineOperation, post, shapeOf } from '../../kernel/operation.ts'
 import { failureOf } from './shared.ts'
 
-/** HubSpot keeps a note's text to 65,536 characters; the Hub checks it again with the mark added, so the mark's room is the person's to leave. */
+/** HubSpot keeps a note's text to 65,536 characters. */
 const BODY_MAX = 65_536
 
 const NotaInput = z.object({
@@ -45,7 +45,7 @@ export const notaNoContato = defineOperation({
   subject: 'contatos',
   idempotent: false,
   summary:
-    'Cria uma nota no contato do HubSpot: o id do contato (leia em `contatos`) e o texto da nota, até 65.536 caracteres contando a marca do Conexus (17), que entra no fim. Devolve o id da nota.',
+    'Cria uma nota no contato do HubSpot: o id do contato (leia em `contatos`) e o texto da nota, até 65.536 caracteres. Devolve o id da nota.',
   label: 'Nota no contato',
   input: NotaInput,
   output: Created,
@@ -63,6 +63,5 @@ export const notaNoContato = defineOperation({
   answer,
   // A refusal of HubSpot always says the note was not taken; a cut or a 5xx is uncertain before the kit is asked (wrote.ts).
   uncertain: () => false,
-  mark: (input, mark) => ({ ...input, body: `${input.body} ${mark}` }),
   idOf: (value) => value.id,
 })

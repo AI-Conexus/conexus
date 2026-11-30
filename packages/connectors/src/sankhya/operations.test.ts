@@ -178,18 +178,13 @@ test('o local fixo vale para todo item, e sem local o esquema manda ler o estoqu
   assert.deepEqual(lancarPedido.fixed, ['notaModelo'])
 })
 
-test('o que a escrita declara: o incerto só no GTW3503, a marca no fim da observação, o id no codigoPedido', () => {
+test('o que a escrita declara: o incerto só no GTW3503, o id no codigoPedido', () => {
   function native(code: string | null) {
     return { status: 504, code, message: null, body: null }
   }
   assert.equal(lancarPedido.uncertain(native('GTW3503')), true)
   assert.equal(lancarPedido.uncertain(native('GTW3403')), false)
   assert.equal(lancarPedido.uncertain(native(null)), false)
-  assert.deepEqual(lancarPedido.mark(PEDIDO, 'Conexus 1'), { ...PEDIDO, observacao: 'Conexus 1' })
-  assert.deepEqual(lancarPedido.mark({ ...PEDIDO, observacao: 'Pedido' }, 'Conexus 1'), {
-    ...PEDIDO,
-    observacao: 'Pedido Conexus 1',
-  })
   assert.equal(lancarPedido.idOf({ codigoPedido: 98001 }), 98001)
 })
 

@@ -35,7 +35,7 @@ e continuar o desenvolvimento". Never rename an id or reshape the answer.
 1. [kit](references/kit.md): each piece of `packages/connectors/src/kernel/`, its reference at a
    commit and line, and the difference.
 2. [live](references/live.md): the executor, the Assistant, the Builder, published apps, saved
-   tools, writes with the approval card, and the five-place contract.
+   tools, writes and their approval, and the five-place contract.
 3. [lake](references/lake.md): the table declaration, the Singer adapter and the copy task.
 4. [add](references/add.md): the steps to add a connector, from the folder to the docs.
 5. [checklist](references/checklist.md): what a review of connector work applies.
@@ -54,8 +54,8 @@ names. A study or card reads 6 before it promises a system.
 - A credential is `EXCLUSIVE` until a measurement proves it `SHAREABLE`
   ([0077](../../../docs/decisions/0077-how-a-credential-reaches-the-copy-task.md)).
 - A write declares what only its provider knows
-  ([0062](../../../docs/decisions/0062-a-write-declares-its-provider-facts.md)), and a person
-  approves it.
+  ([0062](../../../docs/decisions/0062-a-write-declares-its-provider-facts.md)). Whether it asks a
+  person first is the agent tool's native `requireApproval` ([live](references/live.md)).
 - A piece the kit lacks enters with the first connector that needs it, on that connector's card,
   in the kit and named for no provider ([gaps](references/gaps.md)).
 

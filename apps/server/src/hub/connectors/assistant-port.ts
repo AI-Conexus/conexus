@@ -24,11 +24,8 @@ import type { TurnKey } from './scope.ts'
 import { idsOf } from './scope.ts'
 import { markedFor, mayUseNotebook, notebooksOf, visibleTo } from './speaking.ts'
 import { openedIn } from './testing.ts'
+import type { WriteRequest, Written } from './write.ts'
 import { writeThrough } from './write.ts'
-import type { WrittenRecord } from './write-list.ts'
-import { writesOf } from './write-list.ts'
-import type { OpenWrite, OpenWritesKey, WriteRequest, Written } from './write-record.ts'
-import { openWritesOf } from './write-record.ts'
 
 type AssistantConnection = {
   connectionId: ConnectionId
@@ -71,12 +68,8 @@ export type AssistantConnectors = {
       thread?: ConversationId
     },
   ): Promise<AssistantRead>
-  /** One write of a chosen, offered connection for an agent, never sent twice; it spends one of the turn's calls like a read. */
+  /** One write of a chosen, offered connection for an agent, sent once; it spends one of the turn's calls like a read. */
   write(request: WriteRequest): Promise<Written | Spent>
-  /** The writes of the conversation whose end is not known, oldest first, of one connection and operation when named (step 24.5). */
-  openWrites(key: OpenWritesKey): Promise<readonly OpenWrite[]>
-  /** Every write of the conversation as the record keeps it, oldest first (step 24.5, U5); the card reads it, `openWrites` stays for the tool's own check. */
-  writes(key: OpenWritesKey): Promise<readonly WrittenRecord[]>
   /** The connection's caderno, under the same check as read. */
   notes(scope: Principal, connectionId: ConnectionId): Promise<Notes | NotInRole | null>
   /** One concept in the caderno, proved once by the read door; only for `manageConnections`. */
@@ -331,10 +324,6 @@ export function createAssistantConnectors(deps: Deps): AssistantConnectors {
     async write(request) {
       return spend(request.turn) ? writeThrough(deps, request) : { kind: 'CALLS_SPENT' }
     },
-
-    openWrites: (key) => openWritesOf(deps, key),
-
-    writes: (key) => writesOf(deps, key),
 
     writeOf: (scope, target) => writeShapeOf(deps, scope, target),
 

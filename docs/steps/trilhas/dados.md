@@ -286,7 +286,7 @@ contrato só, com três verbos, em `packages/hub-api/`, com o teste de conformid
 | --- | --- | --- |
 | **Descrever** | Quais sistemas estão ligados, quais tabelas e ações existem, o que cada coluna significa, quando cada cópia rodou e se foi parcial | Um catálogo que a plataforma monta sozinha de cada cópia. A Ontologia acrescenta o significado aprovado por cima |
 | **Ler** | Linhas | Da cópia quando há cópia: hoje no banco da empresa, no lago a partir da etapa 3 do lago, com o dialeto vindo do catálogo. Do sistema ao vivo quando não há. Quem decide é o contrato, pelo catálogo, nunca uma frase de prompt |
-| **Agir** | O resultado de uma escrita ou de uma ação ao vivo | Sempre pelo funil de escrita, com o cartão de aprovação |
+| **Agir** | O resultado de uma escrita ou de uma ação ao vivo | Sempre pelo funil de escrita; a aprovação é da ferramenta do agente |
 
 Quem lê o quê no lago o Hub decide e a AWS impõe, por etiqueta de quem lê
 ([0078](../../decisions/0078-how-the-lake-knows-who-reads.md)). A partir da etapa 4 do lago, o app

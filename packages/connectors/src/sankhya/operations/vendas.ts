@@ -104,11 +104,7 @@ export const LancarPedidoInput = z
     notaModelo: z.number().int().positive(),
     codigoCliente: z.number().int().positive(),
     codigoVendedor: z.number().int().positive().optional(),
-    observacao: z
-      .string()
-      .max(150)
-      .describe('Até 150 caracteres menos 17: o Conexus acrescenta a sua marca no fim.')
-      .optional(),
+    observacao: z.string().max(150).describe('Até 150 caracteres.').optional(),
     codigoLocalEstoque: Place.describe(
       'O local de estoque do pedido; quando vem, vale para todo item e vence o de cada um.',
     ).optional(),
@@ -171,9 +167,5 @@ export const lancarPedido = defineOperation({
   answer: placedAnswer,
   // The gateway's own timeout, after it took the request: the order may exist.
   uncertain: (native) => native.code === 'GTW3503',
-  mark: (pedido, mark) => ({
-    ...pedido,
-    observacao: pedido.observacao ? `${pedido.observacao} ${mark}` : mark,
-  }),
   idOf: (placed) => placed.codigoPedido,
 })

@@ -48,11 +48,11 @@ Record what you proved with the query that proved it, never the rows.
 
 ## Placing an order
 
-An order is the one thing written to Sankhya, and a person approves each one before it is sent. It is always placed "a confirmar": someone in the company confirms it in Sankhya.
+An order is the one thing written to Sankhya. It is always placed "a confirmar": someone in the company confirms it in Sankhya.
 
 - Read the stock of each product first: an item's place (`codigoLocalEstoque`) and control come from one of its lines. A place given for the whole order goes to every item.
 - The order's model note (`notaModelo`) is set by whoever configures the tool, never by you.
-- The note (`observacao`) takes up to 150 characters minus 17: Conexus adds its mark at the end, so the person finds the order.
+- The note (`observacao`) takes up to 150 characters.
 - The answer is the order's code (`codigoPedido`). When Sankhya's gateway times out after taking it, the order may exist with no code in the answer.
 
 ## Never

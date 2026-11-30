@@ -5,7 +5,6 @@ import { sankhya as sankhyaWithWrites } from '../sankhya/definition.ts'
 import { lancarPedido } from '../sankhya/operations/vendas.ts'
 import {
   assertFixedExist,
-  assertMarkReachesRequest,
   assertRefusalsRead,
   assertWriteNeedsProofToRefuse,
 } from './conformance-declared.ts'
@@ -39,19 +38,9 @@ test('as recusas gravadas: o conector as lê com o tipo gravado e todo texto do 
   assert.throws(() => assertRefusalsRead(wrongKind), /reads its recorded refusal/)
 })
 
-test('a marca chega ao pedido: a de cada escrita passa no input e aparece no que o request manda', () => {
-  assertMarkReachesRequest(sankhyaWithWrites)
-  const lost = withWrite({
-    mark: (input: object) => ({ ...input, nota: 'Conexus 0123456789abcdef' }),
-  })
-  assert.throws(() => assertMarkReachesRequest(lost), /the mark is in the request/)
-  const unreadable = withWrite({ mark: () => ({ notaModelo: 'x' }) })
-  assert.throws(() => assertMarkReachesRequest(unreadable), /the marked input reads/)
-})
-
 test('uma escrita só recusa com prova: um 200 sem o id e sem recusa do sistema é ilegível', () => {
   assertWriteNeedsProofToRefuse(sankhyaWithWrites)
-  // The reader before this change took a 2xx without `retorno` for the vendor's refusal, so nothing held the next send.
+  // The reader before this change took a 2xx without `retorno` for the vendor's refusal, so the person was told it did not happen.
   const refusesWithoutProof = withWrite({
     answer: (answer: ProviderAnswer) => {
       const read = lancarPedido.answer(answer)
@@ -80,15 +69,14 @@ const base = {
   }),
 }
 
-test('uma escrita declara o incerto, a marca e o id; sem eles não compila', () => {
-  // @ts-expect-error a write without uncertain, mark and idOf does not compile
+test('uma escrita declara o incerto e o id; sem eles não compila', () => {
+  // @ts-expect-error a write without uncertain and idOf does not compile
   defineOperation({ ...base, class: 'write' })
   // @ts-expect-error a write that lacks idOf does not compile
   defineOperation({
     ...base,
     class: 'write',
     uncertain: () => false,
-    mark: (input: unknown) => input,
   })
   assert.equal(defineOperation({ ...base, class: 'read' }).class, 'read')
 })

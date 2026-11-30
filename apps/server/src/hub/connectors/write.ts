@@ -1,46 +1,82 @@
-import type { WriteOperation } from '@conexus/connectors'
+import type { Answered, WriteOperation } from '@conexus/connectors'
 import { connectorOf } from '@conexus/connectors'
+import type { AgentId, ConnectionId, PersonId } from '@conexus/hub-api'
 import { ConnectorId, OperationId } from '@conexus/hub-api'
-import type { z } from 'zod'
 import { memberScope } from '../../platform/database.ts'
+import type { Scalar } from '../../platform/failure.ts'
 import { Failure } from '../../platform/failure.ts'
+import type { Principal } from '../access/public.ts'
 import { chosenIn } from '../access/public.ts'
+import type { Declared } from '../identity/public.ts'
 import { roleOfSpeaker, speakerOf, withinVersion } from '../identity/public.ts'
 import { offeredIn } from './builder-port.ts'
 import type { OpenedConnection } from './executor.ts'
 import { bearerOf } from './executor.ts'
 import { issuesOf } from './read.ts'
 import type { Deps } from './rows.ts'
+import type { TurnKey } from './scope.ts'
 import { idsOf } from './scope.ts'
 import { openedIn } from './testing.ts'
 import type { TokenFailure } from './tokens.ts'
 import { sessionFor } from './tokens.ts'
-import type { WriteRequest, Written } from './write-record.ts'
-import { aboutOf, finish, hashOf, markOf, register } from './write-record.ts'
-import type { Wrote } from './wrote.ts'
+import type { Returned, Wrote } from './wrote.ts'
 
-/** The text the model reads for `WRITE_UNCERTAIN` and for `IDEMPOTENCY_CONFLICT`: the one place that says what to do with them; only the first carries what the system answered. */
-export function uncertainText(mark: string, a: Readonly<{ returned: boolean }>): string {
-  const look = `look for the mark "${mark}" in what the system wrote.`
-  return a.returned
-    ? `Do not call this again: the write may already exist. If "returned" shows what the system did, tell the person what it says; otherwise tell the person to ${look}`
-    : `Do not call this again: the write may already exist. Tell the person to ${look}`
-}
+/** A person talking to a draft; the funnel reads their role on every call, so the request carries none. */
+type Person = Readonly<{ kind: 'PERSON'; personId: PersonId }>
+type Agent = Readonly<{ kind: 'AGENT'; personId: PersonId; declared: Declared }>
 
-/** The text the model reads for `WRITE_OPEN`: an earlier write of this kind in the conversation may exist, so this one was not sent. */
-export function openText(mark: string, since: Date): string {
-  return `Do not call this again: a write like it, asked at ${since.toISOString()}, may already exist and this one was not sent. Tell the person to look for the mark "${mark}" in what the system wrote before anything is written again.`
+/**
+ * One write an agent asks for. A published version speaks by the role of who runs it within what it
+ * declares, and is named by `agentId` and `number` (a version has no id of its own); a person
+ * talking to a draft, which has no version, speaks by their role. The role is read again on every
+ * call.
+ */
+export type WriteRequest = Readonly<{
+  scope: Principal
+  connectionId: ConnectionId
+  operation: OperationId
+  input: unknown
+  turn: TurnKey
+  signal?: AbortSignal
+}> &
+  (Readonly<{ speaker: Person }> | Readonly<{ speaker: Agent; agentId: AgentId; number: number }>)
+
+/**
+ * What the model and the screen are told of a write. `WRITE_UNCERTAIN` means the request may have
+ * reached the provider and the Hub does not know. `returned` is what the provider answered, whole,
+ * null when nothing came back. The kinds after it are the failures where nothing was sent.
+ */
+export type Written =
+  | Readonly<{ kind: 'OK'; value: unknown; returned: Returned }>
+  | Readonly<{ kind: 'NOT_IN_ROLE' }>
+  | Readonly<{ kind: 'NOT_GRANTED' }>
+  | Readonly<{ kind: 'WRITE_UNCERTAIN'; returned: Returned | null }>
+  | Readonly<{ kind: 'UNREACHABLE' }>
+  | Readonly<{ kind: 'DEADLINE' }>
+  | Exclude<Answered<unknown>, { kind: 'OK' }>
+
+/** What every line about this write says: scalars, never a field of the input (S40). */
+function aboutOf(a: WriteRequest, connector?: string): Record<string, Scalar> {
+  return {
+    companyId: a.scope.companyId,
+    connectionId: a.connectionId,
+    ...(connector === undefined ? {} : { connector }),
+    operation: a.operation,
+    ...('agentId' in a
+      ? { agentId: a.agentId, versionNumber: a.number }
+      : { personId: a.speaker.personId }),
+  }
 }
 
 type Ended = Wrote<unknown> | TokenFailure | { kind: 'DEADLINE' }
 
-/** What an ended call is for the model and for the record: a send whose end is unknown is `WRITE_UNCERTAIN`, the rest of the failures were not taken. */
-function writtenOf(ended: Ended, mark: string): Written {
+/** What an ended call is for the model: a send whose end is unknown is `WRITE_UNCERTAIN`, the rest of the failures were not taken. */
+function writtenOf(ended: Ended): Written {
   switch (ended.kind) {
     case 'OK':
       return { kind: 'OK', value: ended.value, returned: ended.returned }
     case 'UNCERTAIN':
-      return { kind: 'WRITE_UNCERTAIN', mark, returned: ended.returned }
+      return { kind: 'WRITE_UNCERTAIN', returned: ended.returned }
     case 'REFUSED':
     case 'AUTH_REFUSED':
     case 'TOKEN_EXPIRED':
@@ -129,7 +165,7 @@ async function sendOnce(
   )
 }
 
-/** The line for what came of the send, before the record's end: scalars only, and the id the write declares when the answer has one, under a name of the Hub's own (S40). */
+/** The line for what came of the send: scalars only, and the id the write declares when the answer has one, under a name of the Hub's own (S40). */
 function logSent(
   deps: Deps,
   a: WriteRequest,
@@ -150,10 +186,8 @@ function logSent(
 
 /**
  * One write of a provider for an agent (card 24.5, U1), the twin of `readThrough` with the same
- * `mayUse`: the role and the release first, then the record committed with `SENDING`, then the one
- * send with the mark the write declares, then the record's end. A write is never sent twice: a call
- * the record already holds answers from it. No database connection is held while the provider
- * answers (D22).
+ * `mayUse`: the role and the release first, then the one send. The Hub never sends it again by
+ * itself, and no database connection is held while the provider answers (D22).
  */
 export async function writeThrough(deps: Deps, a: WriteRequest): Promise<Written> {
   const admit = await admitted(deps, a)
@@ -161,39 +195,20 @@ export async function writeThrough(deps: Deps, a: WriteRequest): Promise<Written
   const { opened, operation } = admit
   const connector = opened.connector.id
   const parsed = operation.input.safeParse(a.input)
-  const mark = markOf(a.threadId, a.toolCallId)
-  const checked = parsed.success
-    ? operation.input.safeParse(operation.mark(parsed.data, mark))
-    : parsed
-  // The kit's own schema judges what was written, and the mark must still fit the field: nothing is registered or sent when it refuses.
-  if (!checked.success) {
+  // The kit's own schema judges the input: nothing is sent when it refuses.
+  if (!parsed.success) {
     deps.log.info({ ...aboutOf(a, connector), reason: 'INPUT_INVALID' }, 'CONNECTOR_INPUT_REFUSED')
-    const message = parsed.success ? roomLeft(checked.error, mark) : issuesOf(checked.error)
+    const message = issuesOf(parsed.error)
     return { kind: 'REFUSED', native: { status: 400, code: 'INPUT_INVALID', message, body: null } }
   }
-  const registered = await register(deps, a, { hash: hashOf(parsed.data), mark, connector })
-  if (registered.kind === 'FOUND') return registered.written
   const turn = await deps.limits.inTurn(
     opened.id,
     deps.callDeadlineMs,
     (waitedMs) =>
-      sendOnce(deps, a, admit, checked.data, performance.now() + deps.callDeadlineMs - waitedMs),
+      sendOnce(deps, a, admit, parsed.data, performance.now() + deps.callDeadlineMs - waitedMs),
     a.signal,
   )
-  const written = writtenOf(turn, mark)
+  const written = writtenOf(turn)
   logSent(deps, a, connector, operation, written)
-  await finish(deps, a, written, connector)
   return written
-}
-
-/** The refusal of a text that fit alone and no longer fits with the mark: each field's room once the mark is added, never the schema's bare limit. */
-function roomLeft(error: z.ZodError, mark: string): string {
-  return error.issues
-    .map((issue) => {
-      const field = issue.path.join('.') || '(input)'
-      return issue.code === 'too_big' && typeof issue.maximum === 'number'
-        ? `${field}: at most ${issue.maximum - mark.length - 1} characters, because "${mark}" is added at the end`
-        : `${field}: ${issue.message}`
-    })
-    .join('; ')
 }

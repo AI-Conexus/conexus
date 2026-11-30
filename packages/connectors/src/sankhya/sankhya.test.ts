@@ -304,14 +304,13 @@ test('o logout só vale com o envelope "1": o "4" e a regra recusada em um 200 n
   assert.equal(loggedOutBy(auth, { status: 403, body: { status: '1' } }), false)
 })
 
-test('a skill: diz que escreve com a aprovação de uma pessoa, e nunca que não escreve nem quais ferramentas há', () => {
+test('a skill: diz que escreve, sem prometer aprovação, e nunca que não escreve nem quais ferramentas há', () => {
   const connector = connectorOf('sankhya')
   assert.ok(connector)
   const { content, references } = connectorSkill(connector, [])
   const text = [content, ...Object.values(references)].join('\n')
-  assert.ok(
-    content.includes('Esta ligação lê e escreve; cada escrita pede a aprovação de uma pessoa.'),
-  )
+  assert.ok(content.includes('Esta ligação lê e escreve.'))
+  assert.doesNotMatch(text, /aprova|approv/i)
   assert.ok(!text.includes('There is no operation that writes'))
   assert.doesNotMatch(text, /\bread only\b(?! integration user)|never write|no such operation/i)
   for (const operation of [...connector.operations, ...(connector.writes ?? [])])

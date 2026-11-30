@@ -48,7 +48,7 @@ failure (`REFUSED`, `AUTH_REFUSED`, `TOKEN_EXPIRED`, `UNREADABLE`, `BUSY`), each
   `limit` and `ceiling` as its `maximum_offset`. For a cursor, dlt declares where the cursor sits
   (`JSONResponseCursorPaginator`, :844-851); the kit's `answer` returns it as `Rows.seguinte`. Same
   fact, different place.
-- `WriteDeclarations` (`uncertain`, `mark`, `idOf`) and `fixed`: no reference declares the three;
+- `WriteDeclarations` (`uncertain`, `idOf`) and `fixed`: no reference declares them;
   [0062](../../../../docs/decisions/0062-a-write-declares-its-provider-facts.md) cites n8n,
   activepieces and Windmill for `fixed`.
 
@@ -126,7 +126,7 @@ the release note say it.
 ## The generated skill
 
 `skill.ts`, `readSkill`, `connectorSkill`. The agents read the written frontmatter, then a part
-generated from the definition (reads only, or reads and writes with approval, and the subjects by
+generated from the definition (reads only, or reads and writes, and the subjects by
 label), then the written body. Neither part names a tool or lists the operations. Nekt states the
 rule: live tool names "can change, so an agent should resolve them at run time rather than
 hardcoding them into a skill" (NK:12598-12600). Mastra's `ToolSearchProcessor` gives the agent
@@ -138,7 +138,7 @@ refuses the tool name at load.
 
 `conformance.ts`, `runConformance(connector, fake)`, nine cases every connector passes: declared
 ids and subjects, the account and catalog fields, a class and probe per operation, each write as a
-write, each recorded refusal read and each write's mark in its request, each probe answered in
+write, each recorded refusal read, each probe answered in
 order, every page of each list walked once, a wrong key refused, and no credential in any request
 but the login. Airbyte's acceptance tests check `spec`, `connection`, `discovery` and `basic_read`
 against the real service (airbyte-integrations/connectors/source-getlago/acceptance-test-config.yml).

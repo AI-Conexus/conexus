@@ -45,7 +45,7 @@ L24](../guides/delivery.md)): it grows by one line per screen.
 | A tool of the library: its versions, newest first, and Nova versão; a code tool shows each version's code, what it reads and its test result | `/companies/<c>/projects/<p>/agents/tools/<tool>` | Projeto | owner, administrator, developer |
 | A conversation with the Construtor, with the draft card of the agent it makes | `/companies/<c>/projects/<p>/agents/construtor/<id>` | Projeto | owner, administrator, developer |
 | An agent: the person's conversations with it, the editable configuration (Ligações as selectors, each selected one with its tools beneath, none marked, a write marked `escreve` with its key Pergunta antes / Faz sozinho, Marcar todas as leituras and the free query last with its warning), Publicar and Versões | `/companies/<c>/projects/<p>/agents/<agent>` | Projeto | owner, administrator, developer |
-| A conversation with an agent, published or the test one with its draft, inside the agent's page; a write that asks the person is the card Aprovar? in the chat | `/companies/<c>/projects/<p>/agents/<agent>/<id>` | Projeto | owner, administrator, developer |
+| A conversation with an agent, published or the test one with its draft, inside the agent's page | `/companies/<c>/projects/<p>/agents/<agent>/<id>` | Projeto | owner, administrator, developer |
 | Automações of a Projeto: the person's own, with state, next time and actions | `/companies/<c>/projects/<p>/automations` | Projeto | owner, administrator, developer |
 | The history of one automation of a Projeto, with its runs | `/companies/<c>/projects/<p>/automations/<id>` | Projeto | owner, administrator, developer |
 | Sobre, with its parts Sobre and Versões (`?part=`), where a version is published, or asked to be (Pedir esta) with the open request above the list | `/companies/<c>/projects/<p>/about` | Projeto | owner, administrator, developer, member |
@@ -68,37 +68,3 @@ Agente, Ligações
      [ ] Consulta   Consulta livre: roda qualquer SQL no banco inteiro
      [Marcar todas as leituras]
 ```
-
-## Boxes of the write that asks (24.5 U3)
-
-The card is the plan card's design: the same width as the chat column at 1280 px and the whole
-column at 390 px; the buttons stay side by side at 390 px.
-
-```text
-Na conversa do agente (1280)                       (390)
- ┌ [logo] O Pedidos quer lançar pedido no  ┐      ┌ [logo] O Pedidos quer      ┐
- │        Sankhya · Matriz                 │      │        lançar pedido no    │
- │ Cliente            1                    │      │        Sankhya · Matriz    │
- │ Itens              2 × produto 11 a R$ 10,00│      │ Cliente            1       │
- │ Total              R$ 20,00             │      │ Itens  2 × produto 11 ...  │
- │ ┃ Um pedido foi enviado às 10:12 e não  │      │ Total              R$ 20,00│
- │ ┃ sabemos se entrou. Confira no ...     │      │ ┃ aviso (só com envio      │
- │                   [Recusar] [Aprovar]   │      │ ┃ aberto da mesma escrita) │
- └─────────────────────────────────────────┘      │      [Recusar] [Aprovar]   │
- Escrever outra mensagem recusa este pedido.      └────────────────────────────┘
-
-Decidido: o título e os campos ficam; no lugar dos botões, uma linha
- Aprovado por você · Pedido 98001 lançado, a confirmar.
- Recusado | Recusado porque você mandou outra mensagem
- | Recusado porque você parou a conversa | Não conseguiu lançar
- | Sem confirmação automática. Veja o que o agente leu e confira a observação Conexus …
-
-Página do agente, Ligações
- [x] Sankhya · Matriz  Funcionando
-     [ ] Pedidos
-     [x] Lançar pedido  escreve     (Pergunta antes | Faz sozinho)
-          o motivo, sob a chave, para quem não tem a ação
-```
-
-The key is lit on Pergunta antes by default. Faz sozinho is off for whoever lacks the action, with
-the reason under the key.

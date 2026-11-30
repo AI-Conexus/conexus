@@ -82,7 +82,7 @@ trilha ou numa decisão gravada.
 | G4 | Criar um agente para um trabalho da empresa, conversando, com as ferramentas e as ligações que ele pode usar | tem: o Construtor, os agentes e as ferramentas do Projeto | `A5` |
 | G5 | Automatizar: um horário inicia o trabalho | tem: Automações | 24.6, congelada |
 | G6 | Automatizar por acontecimento: um registro novo no sistema inicia o trabalho | falta | `D5` |
-| G7 | Deixar o agente escrever no sistema com a aprovação de uma pessoa, ou sozinho quando a empresa decidir | tem: o cartão "Aprovar?", Pergunta antes e Faz sozinho | `D1` |
+| G7 | Deixar o agente escrever no sistema, com aprovação por padrão ou sozinho, como quem o constrói decidir | falta: o kit escreve; a ferramenta de agente saiu com o harness antigo | `D1` |
 | G8 | Ter todo agente seguindo o mesmo conhecimento da empresa | falta | trilha Dados, item 7 |
 | G9 | Ver o que cada agente fez | falta | 21.1, a Atividade |
 
@@ -109,7 +109,7 @@ afirma em lugares diferentes, ou um defeito que os estudos mediram.
 | E1 | **O dado mostra de onde veio e de quando é.** | Todo número ou linha que veio de um sistema tem ao lado a fonte e a hora. O que não se sabe aparece como "indisponível", nunca como zero. | `VISION.md` ("O dado é verdadeiro e diz de onde veio"); roteiro `D2`; o caso do bloco Fontes |
 | E2 | **O contexto é um só, e aprende com aprovação.** | Um conceito ou uma regra da empresa aparece com quem aprovou e quando. O que um agente aprendeu aparece como proposta, não como fato. Agente e app citam o mesmo conceito. | As palavras do fundador de 2026-11-17 ("uma base de contexto e ontologia que vai aprendendo"); decisões 0064 e 0065 (`B1`) |
 | E3 | **A conversa cria; a tela guarda.** | Tudo que nasce numa conversa (app, agente, automação, cópia, conceito) tem uma linha numa lista, com estado e dono, e se abre sem reler a conversa. | `PRODUCT.md` ("Creation by conversation"); o inventário: a lista de Automações não mostra a última execução |
-| E4 | **Nada age sem dizer antes.** | Toda escrita, publicação ou remoção mostra, antes do clique final, o que vai acontecer e onde. Depois, a tela diz quem aprovou. | "It never publishes on its own"; roteiro `D1` ("Uma escrita mostra o cartão"); design V55 |
+| E4 | **Quem constrói decide o que pede aprovação.** | A escrita pede aprovação por padrão, e quem constrói o app ou o agente pode desligar. Nenhum app é publicado sozinho, nada sobrescreve o trabalho mais novo de outra pessoa e nenhuma credencial aparece. | `VISION.md` ("Aprovação, publicação e credencial") |
 | E5 | **O estado é uma palavra, e é o do servidor.** | Todo estado tem palavra, e a cor só acompanha. Nenhuma tela diz "pronto" antes de o servidor confirmar. | design V35 e V54; "never simulates progress"; web W34 |
 | E6 | **Cada pessoa vê o que usa, e sabe quem pode o resto.** | Nenhum item de menu leva a "sem permissão". Uma ação fora do papel fica à vista, desligada, e diz quem pode. | web W34; design V29; o agente lê com o papel de quem pergunta |
 | E7 | **Uma coisa, um nome, um lugar.** | O mesmo nome não aparece em dois níveis sem dizer o nível. A mesma escolha usa a mesma peça em toda tela. Nada aparece como "em breve". | O seletor de Projeto escrito 5 vezes; o menu do Projeto repete o trilho; duas "Memórias" nas configurações; web W31 |

@@ -48,7 +48,7 @@ construction needs a card first (AGENTS.md; [delivery L1](../../../../docs/guide
    refusals as `RecordedRefusal` entries in the definition's `refusals`. A library shape no recording
    holds stops the work (T26).
 5. **Declare each write**, if any, with `defineOperation` and `class: 'write'`: `idempotent: false`,
-   `uncertain`, `mark`, `idOf`, and `fixed` for fields only the configurer fills
+   `uncertain`, `idOf`, and `fixed` for fields only the configurer fills
    ([0062](../../../../docs/decisions/0062-a-write-declares-its-provider-facts.md)). List it in
    `writes`, never in `operations`.
 6. **Declare the connector** in `<id>/definition.ts` with `defineConnector`: id, name, `version`,

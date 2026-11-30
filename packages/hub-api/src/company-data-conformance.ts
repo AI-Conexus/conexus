@@ -9,18 +9,11 @@ import type { DataWorld } from './company-data-world.ts'
 
 export type { DataWorld } from './company-data-world.ts'
 
-import { ConversationId } from './conversations.ts'
-import { ToolCallId } from './questions.ts'
 import { OperationId } from './tools.ts'
 
 /** The clock the laws read a live answer's hour by; a world that binds its contract binds it to this. */
 export const LAWS_AT = new Date('2026-11-14T12:00:00.000Z')
 const UNKNOWN = OperationId.parse('naoDeclarada')
-const CALL = {
-  thread: ConversationId.parse('00000000-0000-4000-8000-000000000001'),
-  toolCall: ToolCallId.parse('call-1'),
-}
-
 function reachedNothing(world: DataWorld): void {
   const { live, funnel } = world.reached
   assert.deepEqual({ live, funnel }, { live: [], funnel: [] })
@@ -59,7 +52,7 @@ async function refusesReadOutsideCatalog(world: DataWorld, data: CompanyData): P
 
 async function actsThroughTheFunnel(world: DataWorld, data: CompanyData): Promise<void> {
   const { action } = await fixturesOf(world)
-  const request = { ...action, input: { valor: 1 }, call: CALL }
+  const request = { ...action, input: { valor: 1 } }
   const answer = ActAnswer.parse(await data.act(request))
   assert.deepEqual(world.reached.funnel, [request])
   assert.deepEqual([answer], world.gave.funnel)
@@ -69,8 +62,8 @@ async function actsThroughTheFunnel(world: DataWorld, data: CompanyData): Promis
 async function refusesActOutsideCatalog(world: DataWorld, data: CompanyData): Promise<void> {
   const { live, action } = await fixturesOf(world)
   const answers = [
-    await data.act({ ...live, call: CALL }),
-    await data.act({ ...action, operation: UNKNOWN, input: {}, call: CALL }),
+    await data.act({ ...live }),
+    await data.act({ ...action, operation: UNKNOWN, input: {} }),
   ]
   for (const answer of answers) assert.deepEqual(answer, { kind: 'NOT_IN_CATALOG' })
   assert.deepEqual(world.reached.funnel, [])
@@ -84,7 +77,7 @@ async function callsNothingWithoutCatalog(world: DataWorld, data: CompanyData): 
   assert.deepEqual(await data.read({ kind: 'OPERATION', ...live }), unavailable)
   assert.deepEqual(await data.read({ kind: 'TABLE', table: 'pedidos' }), unavailable)
   assert.deepEqual(await data.read({ kind: 'QUERY', sql: OUTSIDE_QUERY }), unavailable)
-  assert.deepEqual(await data.act({ ...action, input: {}, call: CALL }), unavailable)
+  assert.deepEqual(await data.act({ ...action, input: {} }), unavailable)
   reachedNothing(world)
 }
 
@@ -95,7 +88,7 @@ async function passesTheSignalToEverySource(world: DataWorld, data: CompanyData)
   await data.describe({ signal })
   await data.read({ kind: 'OPERATION', ...live, signal })
   await data.read({ kind: 'QUERY', sql: OUTSIDE_QUERY, signal })
-  await data.act({ ...action, input: {}, call: CALL, signal })
+  await data.act({ ...action, input: {}, signal })
   const passed = world.reached.signals.slice(before)
   assert.equal(passed.length, 6, 'the catalog four times, the live read and the funnel')
   assert.ok(passed.every((one) => one === signal))
@@ -109,7 +102,7 @@ const LAWS: readonly (readonly [string, Law])[] = [
     refusesReadOutsideCatalog,
   ],
   [
-    'age só pelo funil, uma vez, com o pedido e a chamada intactos, e devolve a resposta do funil',
+    'age só pelo funil, uma vez, com o pedido intacto, e devolve a resposta do funil',
     actsThroughTheFunnel,
   ],
   [

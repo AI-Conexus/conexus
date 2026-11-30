@@ -23,7 +23,7 @@ the executor:
    `Answered` the operation's `answer` gives.
 
 `read.ts` runs a read with `session.call`; `check.ts` is **Testar**, which sends only the
-connector's `check`; `write.ts` runs a write with `session.once`, after the approval.
+connector's `check`; `write.ts` runs a write with `session.once`.
 
 ## Who calls it
 
@@ -51,22 +51,33 @@ the system's users say them, before the first app can read them.
 
 ## A write
 
-The Hub's write funnel reads only `writes`; `operations` and the read door refuse a write. A person
-approves each write on the approval card: `approval.ts` decides whether and whom to ask, Mastra's
-`requireApproval` asks, and `write-record.ts` records it. The Hub asks the operation what only the provider knows
+The Hub's write funnel reads only `writes`; `operations` and the read door refuse a write.
+`write.ts` checks the role and the release, then the input against the operation's schema, and
+sends once. A write is never idempotent: the Hub never sends it again by itself, not even on
+`TOKEN_EXPIRED`. It keeps no record before the send, puts nothing of Conexus in the request and
+holds no later write back (founder, 2026-11-30). An end it cannot know is `WRITE_UNCERTAIN`.
+The Hub asks the operation what only the provider knows
 ([0062](../../../../docs/decisions/0062-a-write-declares-its-provider-facts.md)):
 
-- `uncertain(native)`: the answer leaves the write's end unknown, so the Hub never resends it
-  (Sankhya: `GTW3503`);
-- `mark(input, mark)`: the input with the mark where the person finds the write (Sankhya:
-  `observacao`);
+- `uncertain(native)`: the answer leaves the write's end unknown (Sankhya: `GTW3503`);
 - `idOf(value)`: the one value a log may print (Sankhya: `codigoPedido`);
 - `fixed`: input fields only whoever configures the tool fills; they leave the model's schema
   (Sankhya: `notaModelo`).
 
-A write is never idempotent and never repeats, not even on `TOKEN_EXPIRED`. Step 24.5 closed this
-path; the approval-card reference is Mastra's `requireApproval`, and the Nekt lets the agent
-confirm instead of a person (the same card's reference table, row 48).
+## Approval of a write tool
+
+No agent write tool exists today: the old harness took it with it (PR 1523). The first one is born
+with these rules (founder, 2026-11-30):
+
+- Approval is Mastra's native `requireApproval` in the tool's `createTool` definition.
+- It is `true` by default. Whoever builds the app or the agent may set it `false`, and the tool
+  then runs at once.
+- No platform policy sits over that choice: no rule by group, no approval screen of Conexus's own.
+- Its tests show both: by default the call waits for approval; with `false` it runs.
+
+At `@mastra/core` 1.86.0 a call asks when the run's option or the tool's `requireApproval` says so,
+so the tool's flag still holds under a controller with `yolo: true`. Read the installed
+`reference-tools-create-tool.md` again before building it.
 
 ## What the Hub never holds
 

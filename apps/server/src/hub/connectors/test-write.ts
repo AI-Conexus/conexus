@@ -5,12 +5,10 @@ import {
   AgentId,
   CompanyId,
   ConnectionId,
-  ConversationId,
   OperationId,
   PersonId,
   ProjectId,
   Role,
-  ToolCallId,
 } from '@conexus/hub-api'
 import { z } from 'zod'
 import type { Principal } from '../access/public.ts'
@@ -26,8 +24,6 @@ type Over = Partial<{
   connectionId: ConnectionId
   operation: OperationId
   input: unknown
-  threadId: ConversationId
-  toolCallId: ToolCallId
   turn: TurnKey
 }>
 
@@ -74,7 +70,7 @@ function counting(t: TestContext, mode: Mode) {
   }
 }
 
-/** The requests of Ana (owner), of a published version and of Carla, each a fresh call unless a test changes it. */
+/** The requests of Ana (owner), of a published version and of Carla. */
 function requesters(on: Awaited<ReturnType<typeof appCalls>>, matriz: ConnectionId) {
   const companyId = CompanyId.parse(on.companyId)
   const projectId = ProjectId.parse(on.projectId)
@@ -87,7 +83,6 @@ function requesters(on: Awaited<ReturnType<typeof appCalls>>, matriz: Connection
       choice: { kind: 'CHOSEN', connections: chosen },
     })
   }
-  const thread = ConversationId.parse(randomUUID())
   const agentId = AgentId.parse(randomUUID())
   function base(over: Over) {
     return {
@@ -95,8 +90,6 @@ function requesters(on: Awaited<ReturnType<typeof appCalls>>, matriz: Connection
       connectionId: matriz,
       operation: LANCAR,
       input: ORDER,
-      threadId: thread,
-      toolCallId: ToolCallId.parse(randomUUID()),
       turn: TurnKey.parse(randomUUID()),
       ...over,
     }
@@ -122,7 +115,7 @@ function requesters(on: Awaited<ReturnType<typeof appCalls>>, matriz: Connection
     } as const
     return { ...base({ scope: scopeOf(on.carla.id), ...over }), speaker }
   }
-  return { scopeOf, byAna, byVersion, byCarla, thread, agentId }
+  return { scopeOf, byAna, byVersion, byCarla, agentId }
 }
 
 /** Empresa A with the Sankhya double released to the Projeto, and a way to ask the write funnel as Ana, as a version, or as Carla, an administrator. */
@@ -159,14 +152,9 @@ export async function writing(
     "update auth.member set role = 'admin' where company_id = $1 and user_id = $2",
     [on.companyId, on.carla.id],
   )
-  const { scopeOf, byAna, byVersion, byCarla, thread, agentId } = requesters(on, matriz)
+  const { scopeOf, byAna, byVersion, byCarla, agentId } = requesters(on, matriz)
   function ask(request: WriteRequest) {
     return on.hub.connectors.assistant.write(request)
-  }
-  function ledger() {
-    return on.hub.test.asOwner(
-      'select thread_id, tool_call_id, state, answer, agent_id, version_number, person_id, approved_by, input_hash from connectors.connector_write order by created_at',
-    )
   }
   function lines(message: string) {
     return on.hub.lines.filter((line) => line.message === message)
@@ -175,13 +163,11 @@ export async function writing(
     ...on,
     mode,
     matriz,
-    thread,
     agentId,
     byAna,
     byVersion,
     byCarla,
     ask,
-    ledger,
     lines,
     scopeOf,
   }

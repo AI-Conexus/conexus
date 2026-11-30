@@ -5,7 +5,7 @@ import type { DataDeps, TurnBinding } from './deps.ts'
 type Funnel = DataSources['funnel']
 type FunnelAnswer = Awaited<ReturnType<Funnel>>
 
-/** One write through the funnel of the Assistant's door, as the bound turn's speaker, who approved it, and the conversation's call. */
+/** One write through the funnel of the Assistant's door, as the bound turn's speaker. */
 export async function funnelOf(
   deps: Pick<DataDeps, 'connectors'>,
   principal: Principal,
@@ -14,16 +14,13 @@ export async function funnelOf(
 ): Promise<FunnelAnswer> {
   const written = await deps.connectors().assistant.write({
     ...{ scope: principal, connectionId: a.connection, operation: a.operation, input: a.input },
-    ...{ threadId: a.call.thread, toolCallId: a.call.toolCall, signal: a.signal },
+    ...{ signal: a.signal },
     ...turn,
   })
   switch (written.kind) {
     case 'OK':
     case 'WRITE_UNCERTAIN':
-    case 'IDEMPOTENCY_CONFLICT':
       return written
-    case 'WRITE_OPEN':
-      return { kind: 'WRITE_OPEN', mark: written.mark, since: written.since.toISOString() }
     case 'REFUSED':
     case 'AUTH_REFUSED':
     case 'TOKEN_EXPIRED':

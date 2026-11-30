@@ -23,11 +23,10 @@ O estado de um trabalho é o do servidor: o modelo nunca declara o trabalho pron
 O dado oficial continua nos sistemas da empresa.
 Um número calculado no lago mostra a regra e as fontes de que saiu, e não toma o lugar do número do ERP.
 
-## Nada age sem dizer antes
+## Aprovação, publicação e credencial
 
-Toda escrita num sistema, publicação ou remoção mostra antes o que vai acontecer e onde, e depois diz quem aprovou.
-Um agente escreve no sistema com a aprovação de uma pessoa, ou sozinho só onde a empresa decidiu assim.
-O Conexus nunca publica sozinho, nunca sobrescreve o trabalho mais novo de outra pessoa e nunca mostra uma credencial.
+A escrita num sistema pede aprovação só se quem constrói o app ou o agente quiser: por padrão pede, e dá para desligar.
+O Conexus nunca publica um app sozinho, nunca sobrescreve o trabalho mais novo de outra pessoa e nunca mostra uma credencial.
 
 ## Cada empresa no seu lugar
 
@@ -52,7 +51,7 @@ O dado copiado mora no lago de cada empresa, e o lago é a única fonte dele: ne
 A plataforma de dados que a empresa já tem só entra com o lago na nuvem do próprio cliente, e nunca como uma segunda fonte ao lado do lago.
 A ferramenta ao vivo de uma pessoa, como o Gmail dela, o agente consulta e nunca copia, porque não faz sentido cada funcionário ligar o próprio Gmail como fonte.
 Há uma fonte só de conectores, o kit, e um conector de terceiros entra atrás do mesmo executor, nunca como segunda fonte.
-Um conector escrito fora do kit, mesmo pelo desenvolvedor da empresa, é recusado, porque só o kit garante o login, a renovação, o cartão de escrita e o registro de quem leu.
+Um conector escrito fora do kit, mesmo pelo desenvolvedor da empresa, é recusado, porque só o kit garante o login, a renovação e o registro de quem leu.
 O Conexus não é só o Sankhya, que é um conector de exemplo: nada se desenha para um sistema só, e uma capacidade nova nasce desenhada com duas classes de conector.
 A Ontologia, por cima do catálogo, é a única fonte de significado.
 Um conceito ou uma regra da empresa vale quando uma pessoa aprova; o que um agente aprendeu aparece como proposta, não como fato.
@@ -97,5 +96,5 @@ Ele não é um agregador de conectores de terceiros.
 Ritmo, ordem e cortes de agora não são visão: ficam no roteiro.
 Regras de como fazer não são visão: ficam nos guias, citadas pelo identificador.
 
-A mudança alinha quando faz a empresa ler, perguntar, automatizar ou criar sobre o mesmo contexto, pelo contrato de acesso, mostra a fonte e a hora de todo dado, diz antes o que vai fazer, mantém cada empresa e cada app no seu lugar, e serve a empresa que usa, e quem ela convida, para qualquer classe de sistema.
-A mudança deve ser recusada quando mostra um valor que nenhuma leitura produziu, age ou publica sem dizer antes, deixa uma empresa ou um app ler o dado de outro, abre uma segunda fonte para o dado copiado ou para os conectores, dá significado fora da Ontologia, deixa um agente aprender sem aprovação, desenha para um sistema só, abre um app ao público, edita fora da conversa, publica um app sem o contrato e a conferência do Builder, ou duplica uma capacidade entre Solutions.
+A mudança alinha quando faz a empresa ler, perguntar, automatizar ou criar sobre o mesmo contexto, pelo contrato de acesso, mostra a fonte e a hora de todo dado, mantém cada empresa e cada app no seu lugar, e serve a empresa que usa, e quem ela convida, para qualquer classe de sistema.
+A mudança deve ser recusada quando mostra um valor que nenhuma leitura produziu, publica um app sozinha, sobrescreve o trabalho mais novo de outra pessoa, mostra uma credencial, deixa uma empresa ou um app ler o dado de outro, abre uma segunda fonte para o dado copiado ou para os conectores, dá significado fora da Ontologia, deixa um agente aprender sem aprovação, desenha para um sistema só, abre um app ao público, edita fora da conversa, publica um app sem o contrato e a conferência do Builder, ou duplica uma capacidade entre Solutions.

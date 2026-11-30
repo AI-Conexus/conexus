@@ -40,11 +40,11 @@ that fails is a finding with its file and line; the review skill labels it.
 
 ## Each write
 
-- Declared in `writes`, with `uncertain`, `mark`, `idOf` and `fixed`
+- Declared in `writes`, with `uncertain`, `idOf` and `fixed`
   ([0062](../../../../docs/decisions/0062-a-write-declares-its-provider-facts.md)), never
   idempotent, never retried.
 - The Hub learns nothing of the provider from it: no Hub branch on its id or code.
-- The approval card shows what the write does in the system, in the person's words.
+- An agent tool that writes follows [live](live.md), "Approval of a write tool".
 
 ## The skill
 
