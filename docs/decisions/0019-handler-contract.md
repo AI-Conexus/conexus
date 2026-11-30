@@ -26,4 +26,4 @@ A real app needs an interactive transaction.
 
 ## State
 
-Brought. Kept from the old code.
+Brought. Kept from the old code. No founder word is recorded.

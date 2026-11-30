@@ -14,7 +14,7 @@ Founder's calls: a conversation belongs to its starter, is never deleted, leaves
 person or company. Search and page reading are Mastra's, unlimited; a page may steer the Builder
 or leak conversation text in an address, accepted. A refused account waits the vendor's hour,
 else 15 min (429) or 6 h (402); at most 10 attempts per question; our processor walks the chain.
-Gemini uses the account's CLIProxy. Title and memory use the turn's account. Mastra's login enters
+Title and memory use the turn's account. Mastra's login enters
 only its database.
 
 ## Criterion
@@ -47,4 +47,4 @@ and fastify 1.5.23 (Builder proof, E3, E4).
 ## State
 
 Accepted 2026-10-19. Founder: the card's approval, "2. Autorizo". Amended 2026-10-20, founder:
-"3.A"; 2026-10-22: "A", "Pode seguir"; 2026-10-24: "o resto tudo Mastra", "3. Aceito".
+"3.A"; 2026-10-22: "A", "Pode seguir"; 2026-10-24: "o resto tudo Mastra", "3. Aceito". Amended by [0084](0084-the-builder-is-a-server-folder-the-studio-is-for-development.md).

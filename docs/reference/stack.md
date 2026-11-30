@@ -100,7 +100,7 @@ change.
 | `date-fns` | `packages/app/starter`, `packages/app/skills` | `node_modules/date-fns/docs/` | none | — | — | — |
 | `react-day-picker` | `packages/app/starter` | README | none | — | — | — |
 | `recharts` | `packages/app/starter`, `packages/app/skills` | README | none | — | — | shadcn's `ChartStyle` writes a `<style>` element, which the app's policy blocks |
-| `react-resizable-panels` | `apps/web/src/ui`, `apps/web/src/agents` | README | none | OS `apps/web` | — | — |
+| `react-resizable-panels` | `apps/web/src/ui` | README | none | OS `apps/web` | — | — |
 | `@brazilian-utils/brazilian-utils` | `packages/hub-api`, `apps/web/src/hub` | README | none | — | — | — |
 | `tldts` | `packages/hub-api` | README | none | — | C75 | `parse` without `allowPrivateDomains: true` takes `github.io` for a domain a star may open |
 | `vite` | `apps/web` | `vite.dev/llms.txt` | none | — | 0002 | — |
@@ -134,7 +134,7 @@ change.
 | uv | `apps/extraction`, CI | `docs.astral.sh/uv` | none | — | 0074 | Manages the project on Python 3.13: `uv sync --locked` installs what `uv.lock` pins and fails when the lock is stale |
 | `smol-toml` | `scripts/check-docs-python.ts` | `node_modules/smol-toml/README.md` | none | — | L20, C75 | Parses TOML 1.1 as the spec says, so `check-docs` reads the extraction project's pyproject.toml whatever the key's form (quoted, dotted, an inline table); it comes with `knip`, declared here because a script of ours imports it |
 | `yaml` | `scripts` | README | none | — | — | — |
-| PostgreSQL | everything; CI and `docs/how-to/local-database.md` | `postgresql.org/docs/18/` | `neon:neon-postgres` (Neon's) | — | 0020, 0037, data | — |
+| PostgreSQL | everything; CI and `docs/how-to/local-database.md` | `postgresql.org/docs/18/` | `neon:neon-postgres` (Neon's) | — | 0037, 0045, data | — |
 | Node | everything | `nodejs.org/llms.txt` | `node` | — | 0002 | — |
 | Docker | `infra/hub.Dockerfile`, `infra/compose.yaml` | `docs.docker.com/llms.txt` | none | — | 0007, 0044 | — |
 | cloudflared | `infra/compose.yaml` | `developers.cloudflare.com` Tunnel pages | none | — | 0007 | — |

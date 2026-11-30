@@ -10,18 +10,15 @@ that a choice list only what an account can run.
 A person and the company each keep a default `{model, effort}` (Meus padrões, Padrões da empresa);
 the owner and the administrator change the company's, each member their own. A new conversation
 copies the default at birth. Its model is the first usable of: the one asked for, the person's
-default, the company's, then the starters (Claude Sonnet 5.5, GPT-5, Gemini 3.8 Flash as CLIProxy
-names it, Gemini 3.5 Flash Lite). A default no account serves is skipped, and the screens say so. A
+default, the company's, then the starters (`STARTER_MODELS` in
+`harness/model-accounts/providers.ts` owns them). A default no account serves is skipped, and the screens say so. A
 level the model does not accept descends to the highest it accepts below, else the lowest. The
 account used first is the first of the provider's queue.
 
 Every model choice (composer, defaults, switch queue) lists only what an account in its scope
 serves: the person's own and those given them, or the company's. The Hub reads each provider's list
 with the account's credential at link, sign-in, token refresh, a provider 404 and start (if never
-read); a Google sign-in reads its CLIProxy's `/v1/models`. A list counts by the registry's exact
-ids, except CLIProxy's own names: a sign-in offers each Gemini or Gemma chat model it lists as it
-names it, `gemini-3.8-flash-high` at its named level, and no Claude or GPT model, which are not
-Google's. A failed read leaves the list unread, and the registry's chat models stand.
+read). A list counts by the registry's exact ids. A failed read leaves the list unread, and the registry's chat models stand.
 
 ## Criterion
 

@@ -45,6 +45,7 @@ A provider needs a call the kit cannot declare as data, or a Worker cannot reach
 
 ## State
 
-Proposed 2026-10-29 (step 19), awaiting the founder. Amended by
+No founder word here; step 19 approved
+([approval](../approvals/e19-conectores.md)). Amended by
 [0062](0062-a-write-declares-its-provider-facts.md) and
 [0071](0071-connectors-kit-live-copies-singer.md).
