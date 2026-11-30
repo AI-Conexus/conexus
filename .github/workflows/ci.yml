@@ -1,10 +1,9 @@
 name: CI
 
-# A label re-runs the pull request, so the `emergência` label lets the method freeze pass.
 # `ready_for_review` re-runs the card check a draft pull request held back (delivery L5).
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, labeled]
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 
@@ -144,12 +143,11 @@ jobs:
         env:
           BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
         run: npm run approval -- ${BASE:+--base "$BASE"}
-      - name: The method stays frozen while a step of the track is in construction
+      - name: The method changes only in a documents-only pull request with the founder's word
         if: github.event_name == 'pull_request'
         env:
           BASE_REF: ${{ github.base_ref }}
-          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
-        run: npm run method-freeze -- --base "origin/$BASE_REF" --labels "$LABELS"
+        run: npm run method-freeze -- --base "origin/$BASE_REF"
 
   # The suites run as parallel jobs, each on its own runner: one job took the sum of them (8 to 9
   # minutes), and these take the longest of them. Each writes its slowest tests to the run summary.
@@ -286,7 +284,7 @@ jobs:
       - uses: ./.github/actions/install # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       # The check program drives a real Chromium (decision 0055).
       - run: npm exec -w @conexus/web -- playwright-core install chromium-headless-shell
-      - run: npm test -w @conexus/app -w @conexus/app-contract -w @conexus/connectors -w @conexus/edge -w @conexus/edge-teste -w @conexus/hub-api -w @conexus/infra-aws -w @conexus/tap
+      - run: npm test -w @conexus/agents -w @conexus/app -w @conexus/app-contract -w @conexus/connectors -w @conexus/edge -w @conexus/edge-teste -w @conexus/hub-api -w @conexus/infra-aws -w @conexus/tap
         env:
           CONEXUS_FLAKY_FILE: ${{ runner.temp }}/flaky.jsonl
       # The CDK's own validator fails the synthesis on an error (cdk.json), with no AWS account.

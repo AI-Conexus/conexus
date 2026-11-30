@@ -65,7 +65,7 @@ Brain estão na [trilha Dados](steps/trilhas/dados.md).
 | --- | --- | --- |
 | `A1`. O Builder vê o que construiu | Menos apps "prontos" que não funcionam | Um teste planta um defeito visível e o Builder o corrige sem ninguém avisar. A conferência falha quando uma tela não está ligada. O estudo curto que compara máquina e Worker de verdade está feito antes |
 
-**Agentes: o Construtor na pasta do servidor.** O Construtor vive em `apps/server/src/mastra/agents/builder/`, com o
+**Agentes: o Construtor no pacote dos agentes.** O Construtor vive em `packages/agents/src/builder/`, com o
 histórico do `conexus-harness` importado. O host chama `createBuilder({ machine, models, tools? })`, registra o agente e o
 controlador no seu `new Mastra` e chama `controller.init()` e `stop()`. A máquina E2B por app, o login, os três modelos e as
 ferramentas vêm do Hub. O Mastra Studio roda só num Hub local (`HUB_STUDIO=1`, `npm run studio`), atrás do cookie do Hub, e
@@ -90,9 +90,9 @@ agente.
 ### O que você fornece, e quando
 
 Já fornecido: Cloudflare (Workers Paid e Workers for Platforms), o Neon
-grátis, as assinaturas de modelo, o E2B grátis, o R2, o usuário de leitura no Sankhya e a conta de
-laboratório da AWS ([0072](decisions/0072-the-lab-aws-account-is-provisional.md)). O Neon Launch do Hub, uns
-US$ 19,35 por mês, espera (2026-11-01).
+(o do Hub no plano Launch, pago, desde 2026-11-12:
+[0068](decisions/0068-mastra-tracing-in-its-own-database.md)), as assinaturas de modelo, o E2B grátis, o R2, o usuário de leitura no Sankhya e a conta de
+laboratório da AWS ([0072](decisions/0072-the-lab-aws-account-is-provisional.md)).
 
 ### O que fica fora do lançamento
 
@@ -114,7 +114,7 @@ webhooks.
 | --- | --- | --- |
 | 24.6 Workflows e automações: monta conversando o fluxo do orçamento do Sankhya. Congelada | O gatilho do Sankhya | Workflows dinâmicos do Mastra. Seu orçamento é o aceite |
 | 24.7 Canais: o agente no Telegram | Nenhuma | Sem ninguém da empresa olhando, `toolApprovers: 'requester'`; até lá, nenhuma escrita que pergunta (`D1`) |
-| 21.1 Ver o que acontece: a Atividade, o painel e o uso por empresa | Grafana no Brasil, provado | O OTel ao lado do rastro do Mastra no banco dele (0068) |
+| 21.1 Ver o que acontece: a Atividade, o painel e o uso por empresa | Nenhuma | O OTel ao lado do rastro do Mastra no banco dele (0068) |
 | 16 Atualizar sem cortar: conversa enquanto o Conexus é atualizado | Nenhuma | Consertos de execução da auditoria. Testes 9 e 10 |
 | 22 Ensaio geral: restaura tudo junto | O lugar da cópia fora do Neon | Ensaios das etapas 2, 7, 9, 12 e 13 |
 | A conta oficial da AWS: o lago na sua conta | Região, conta, cotas e certificado | A 0072, linha por linha |

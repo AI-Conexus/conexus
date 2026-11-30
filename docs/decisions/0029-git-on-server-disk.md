@@ -26,4 +26,4 @@ Bringing a repository back takes more than 15 minutes.
 
 ## State
 
-Brought. Kept from the old code.
+Brought. Kept from the old code. No founder word is recorded.

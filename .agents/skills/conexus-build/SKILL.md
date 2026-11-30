@@ -20,7 +20,7 @@ CI is the full gate (L15); locally, prove only what the unit touches.
 - Read the unit's section of the card and load the skills it names, pstack `poteto-mode` and
   `typescript-best-practices`.
 - Before using a reference row, open its `file:line` at the installed version. A shape a library
-  emits comes from a `npm run record` recording
+  emits comes from a `npm run record-*` recording
   ([testing T26](../../../docs/guides/testing.md)), never typed.
 - Brought code follows [bring](references/bring.md), a defect [bug](references/bug.md), a screen
   [screen](references/screen.md), a connector [`conexus-connector`](../conexus-connector/SKILL.md).
@@ -35,10 +35,10 @@ CI is the full gate (L15); locally, prove only what the unit touches.
 - Write each criterion's test first, through the public door (T5) with negative cases (T10) and
   recorded doubles (T24, T29), and see it fail for the reason the criterion names.
 - For each guard or branch the unit adds, break it once and watch its test go red (T27). A
-  survivor gets a test, or leaves as dead code. Do it inside the test loop, not as a later pass.
+  survivor gets a test, or leaves as dead code. Do it inside the test loop.
 - Comment only a reason the code cannot show (C70).
-- Run only the test files the unit touches; a long server set runs in the background while you
-  keep working.
+- Update the `knowledge/` page whose `code` the diff touches, in the same pull request.
+- Run only the test files the unit touches; run a long server set in the background.
 
 ## Guardrails
 
@@ -51,7 +51,7 @@ CI is the full gate (L15); locally, prove only what the unit touches.
 
 ## Stop and ask
 
-Stop coding and report the evidence when a decision is missing, a criterion cannot turn green
+Stop and report the evidence when a decision is missing, a criterion cannot turn green
 without changing the card, a guide and the card contradict each other, the unit changes what a
 person sees or outgrows the card's estimate (L7), or the code needs a file, shape, behaviour or row
 the section does not name.

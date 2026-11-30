@@ -133,7 +133,7 @@ jobs:
           E2B_API_KEY: ${{ secrets.E2B_API_KEY }}
         run: |
           set -o pipefail
-          line="$(node apps/server/src/mastra/agents/builder/e2b/build-template.ts | tee /dev/stderr | tail -n 1)"
+          line="$(node packages/agents/src/e2b/build-template.ts | tee /dev/stderr | tail -n 1)"
           if ! [[ "$line" =~ ^HUB_E2B_TEMPLATE=(conexus-builder:[0-9a-f]{7,40})$ ]]; then
             echo "the build did not end with the template's name"
             exit 1

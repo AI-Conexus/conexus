@@ -177,7 +177,7 @@ test('o template nasce do commit do merge numa máquina nova do GitHub, depois d
   assert.deepEqual(job?.permissions, { contents: 'read' })
   assert.equal(job?.outputs?.template, ['${{', 'steps.build.outputs.template', '}}'].join(' '))
   const build = job?.steps.find((step) => step.id === 'build')
-  assert.match(build?.run ?? '', /node .*\/builder\/e2b\/build-template\.ts/)
+  assert.match(build?.run ?? '', /node packages\/agents\/src\/e2b\/build-template\.ts/)
   assert.match(build?.run ?? '', /\^HUB_E2B_TEMPLATE=\(conexus-builder:\[0-9a-f\]\{7,40\}\)\$/)
 })
 
@@ -234,7 +234,8 @@ test('o agregador espera todos os trabalhos de código da CI', () => {
   assert.deepEqual([ci.jobs.ci?.needs].flat().toSorted(), others.toSorted())
   const results = ci.jobs.ci?.steps[0]?.env?.RESULTS ?? ''
   for (const name of others) assert.ok(results.includes(`needs.${name}.result`), name)
-  assert.ok(ci.on.pull_request && JSON.stringify(ci.on.pull_request).includes('labeled'))
+  const types = ['opened', 'synchronize', 'reopened', 'ready_for_review']
+  assert.deepEqual(ci.on.pull_request, { types })
 })
 
 test('toda instalação do npm guarda o cache de download sob o hash do lockfile', () => {

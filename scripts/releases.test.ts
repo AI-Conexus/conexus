@@ -4,7 +4,7 @@ import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { after, test } from 'node:test'
-import { templateName } from '../infra/e2b/name.ts'
+import { templateName } from '@conexus/agents/e2b'
 
 const RELEASES = resolve(import.meta.dirname, '../infra/releases.sh')
 const dir = mkdtempSync(join(tmpdir(), 'conexus-releases-'))
@@ -13,7 +13,7 @@ after(() => rmSync(dir, { recursive: true, force: true }))
 const IMAGE = 'ghcr.io/developmentconexus-ops/conexus-hub'
 const FIRST = `${IMAGE}@sha256:${'a'.repeat(64)}`
 const SECOND = `${IMAGE}@sha256:${'b'.repeat(64)}`
-// What the build names, so the record keeps exactly the shape infra/e2b/name.ts owns.
+// What the build names, so the record keeps exactly the shape @conexus/agents/e2b owns.
 const TEMPLATE = templateName('5a2ae2be')
 
 function releases(records: string, ...args: string[]) {

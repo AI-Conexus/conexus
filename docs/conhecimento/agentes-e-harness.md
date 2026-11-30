@@ -10,7 +10,7 @@ remoção do harness antigo; o que está aqui é o histórico do que se decidiu.
 - [0027](../decisions/0027-mastra-builder-engine.md): o Mastra é o motor do Builder e dos agentes; o motor da execução é nosso.
 - [0050](../decisions/0050-conversation-on-the-agent-controller.md), aceito em 2026-10-19: a conversa no controlador de agente do Mastra, a fila em dois
   processadores.
-- [0084](../decisions/0084-the-builder-is-a-server-folder-the-studio-is-for-development.md): o Construtor é a pasta `mastra/agents/builder/` do servidor; o Studio só no Hub local.
+- [0084](../decisions/0084-the-builder-is-a-server-folder-the-studio-is-for-development.md): o Construtor é a pasta `packages/agents/src/builder/` (emenda de 2026-11-30); o Studio só no Hub local.
   `createBuilder({ machine, models, tools? })` devolve `{ agent, controller, stop }`; `models` são três funções
   (`defaultFor`, `resolve`, `memoryFor`).
 - [0061](../decisions/0061-turn-carries-its-activation-as-a-scope.md), aceito em 2026-11-08: o turno leva a sua ativação como escopo do agente do Mastra.
@@ -54,6 +54,12 @@ remoção do harness antigo; o que está aqui é o histórico do que se decidiu.
 
 ## Superado
 
+- O Assistente, o Supervisor, os agentes do Projeto, a escrita por ferramenta de agente e as
+  automações como parte do produto no ar: o código saiu do `main` em 2026-11-28
+  (https://github.com/developmentconexus-ops/conexus/pull/1523). As aprovações `e241`, `e243`,
+  `e245` e as do Assistente dizem o que foi construído e aprovado, não o que o `main` tem hoje.
+- A falha do observador da memória pelo CLIProxy (`conexus-assistant-om-gemini`): o CLIProxy e o
+  login do Google saíram em 2026-11-28 (commit `500506c36`).
 - O caminho de rastreio da [0052](../decisions/0052-one-tracing-path-builder-to-grafana.md): a [0068](../decisions/0068-mastra-tracing-in-its-own-database.md) pôs o rastreio no banco do Mastra.
 - O desenho de passos com código (`conexus-code-steps-study`): a etapa 24.6 está congelada.
 
@@ -67,7 +73,6 @@ remoção do harness antigo; o que está aqui é o histórico do que se decidiu.
   (`conexus-automation-run-study`, 2026-11-02).
 - A etapa 24.7, o agente no Telegram (`conexus-e247-card`).
 - Voltar e Ramificar uma conversa (`conexus-rewind-analysis`): duas perguntas ao fundador.
-- A causa da falha do observador da memória pelo CLIProxy (`conexus-assistant-om-gemini`).
 
 ## Estudos de origem
 
@@ -75,7 +80,7 @@ Uma linha por estudo, da data mais nova para a mais velha. "Virou" é o registro
 
 | Data | Estudo | Estado | Virou | Em uma frase |
 | --- | --- | --- | --- | --- |
-| ? | `conexus-assistant-om-gemini` | aberto | - | O observador da memória falhou em todo turno pelo CLIProxy; a conversa chegou a 215,8 mil tokens; a causa do observador ficou por provar. |
+| ? | `conexus-assistant-om-gemini` | superado, pela saída do CLIProxy (commit `500506c36`) | - | O observador da memória falhou em todo turno pelo CLIProxy; a conversa chegou a 215,8 mil tokens; a causa do observador ficou por provar. |
 | 2026-11-23 | `conexus-1275-revisao` | em curso | PR 1275; [uma-ficha-por-agente](../approvals/uma-ficha-por-agente.md) | Revisão da U4 (o agente salvo na ficha) sem relatório; só os logs dos testes e das mutações. |
 | 2026-11-22 | `conexus-harness-ficha-cartao` | decidido | PR 1254; [uma-ficha-por-agente](../approvals/uma-ficha-por-agente.md) | Cartão Uma ficha por agente: oito unidades em sete PRs, 18 critérios, só servidor; a prova é o pedido de cada agente ao modelo igual byte a byte. |
 | 2026-11-22 | `conexus-harness-estudo-2` | decidido | [uma-ficha-por-agente](../approvals/uma-ficha-por-agente.md) | Os quatro agentes rodam na mesma peça do Mastra, mas cada um se monta à mão; proposta: uma ficha por agente e uma montagem só; nomes na etapa 2. |

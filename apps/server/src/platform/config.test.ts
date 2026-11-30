@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
-import { templateName } from '../../../../infra/e2b/name.ts'
+import { templateName } from '@conexus/agents/e2b'
 import { readConfig } from './config.ts'
 import { serveEnvironment, unreachableDatabaseUrl } from './test-database.ts'
 

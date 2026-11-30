@@ -147,7 +147,7 @@ module.exports = {
       comment:
         'T5: a server test imports main.ts, a public.ts or the test database, never the inside.',
       severity: 'error',
-      from: { path: `${SERVER}/(?!platform/|mastra/agents/).*\\.test\\.tsx?$` },
+      from: { path: `${SERVER}/(?!platform/).*\\.test\\.tsx?$` },
       to: { path: `${SERVER}/`, pathNot: [`${SERVER}/main\\.ts$`, PUBLIC_DOOR, TEST_HELPER] },
     },
     {

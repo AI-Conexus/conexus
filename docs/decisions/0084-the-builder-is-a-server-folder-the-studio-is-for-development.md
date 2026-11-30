@@ -8,6 +8,7 @@ brings the Builder in as the server folder `apps/server/src/mastra/agents/builde
 
 ## Decision
 
+- **Folder** (amended 2026-11-30): `packages/agents/src/builder/` [0003].
 - **The contract.** `createBuilder({ machine, models, tools?, plansDir? })` returns
   `{ agent, controller, stop }`. The host registers `agent` and `controller` in its one
   `new Mastra`, calls `controller.init()` once (idempotent) and `stop()`

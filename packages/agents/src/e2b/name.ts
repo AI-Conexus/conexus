@@ -1,4 +1,15 @@
-import { MachineTemplate } from '../../apps/server/src/platform/config-machine.ts'
+import { z } from 'zod'
+
+/**
+ * The E2B template the build machines start from (decision 0051), built once by `build-template.ts`:
+ * E2B's native `name:tag`, exactly the line that build prints. The tag is required, so a bare name that
+ * a later build could replace is refused.
+ */
+export const MachineTemplate = z
+  .string()
+  .regex(/^[a-z0-9][a-z0-9-]{0,62}:[a-z0-9][a-z0-9._-]{0,127}$/)
+  .brand('MachineTemplate')
+export type MachineTemplate = z.infer<typeof MachineTemplate>
 
 /** The template's name in E2B; every build adds its own tag, so no build replaces another. */
 export const TEMPLATE = 'conexus-builder'

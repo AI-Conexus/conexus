@@ -1,4 +1,4 @@
-# 0058. Provider limits: the 429 wait now, one call per connection in step 20, a Postgres queue with the webhooks
+# 0058. Provider limits: the 429 wait now, one call per connection in step 20
 
 ## Context
 
@@ -12,7 +12,8 @@ Conexus has one Mercado Livre app, so every company shares it. Basis: the founde
   The executor waits that time once, when it fits the call's deadline, and repeats an idempotent
   read once; otherwise it answers `BUSY`. The person reads "O fornecedor pediu para esperar".
 - **Step 20:** one call at a time per connection, in process; a waiter past its deadline gets DEADLINE.
-- **Webhooks step:** no queue planned; copies run on Mastra's schedules, not pg-boss.
+- **Copies:** the Hub's clock says when; the run and its queue are
+  [0076](0076-a-copy-runs-as-a-fargate-task-ending-by-a-queue.md).
 - **Not now:** a large workflow engine, Redis, or a limiter shared across Hub copies.
 - The in-process limiter holds only while one Hub process runs. It moves to the database before a
   second Hub process starts.
@@ -41,5 +42,5 @@ reopened it.
 
 ## State
 
-Approved by the founder on 2026-10-30 (the study's path); proposed with the fix. Amended by
+Accepted: the founder approved the study's path on 2026-10-30 (no quote recorded). Amended by
 [0076](0076-a-copy-runs-as-a-fargate-task-ending-by-a-queue.md).

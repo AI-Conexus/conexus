@@ -20,4 +20,4 @@ The runner's user can read the token, so any job that runs there can; the hook `
 
 ## State
 
-Proposed 2026-10-18. Founder, 2026-10-17: "A", the server's runner publishes the edge; the form of the token is this record's, from the evidence.
+Accepted. Proposed 2026-10-18. Founder, 2026-10-17: "A", the server's runner publishes the edge; the form of the token is this record's, from the evidence.
