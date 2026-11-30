@@ -22,7 +22,7 @@ and in the recommendation after.
    outweighs 1.
 
 Decisions of the founder and firstmate, records, guide rules and the brief are input read beside
-the references, never the table's frame. Criticise each as a senior engineer would: what it solved,
+the references, never the table's frame. Criticise each as a senior engineer: what it solved,
 whether the library at our version already solves it, what it costs in lines. One the native
 contradicts goes to its decider with the native how beside it
 ([delivery L6](../../../docs/guides/delivery.md)); a product choice stays the founder's.
@@ -31,7 +31,7 @@ contradicts goes to its decider with the native how beside it
 
 Native wins until a run says otherwise. A claim that the native path does not fit, conflicts with
 a policy, guard or table, or costs more, is proven by the smallest prototype that settles it, an
-hour in a throwaway copy outside the repository, or it falls. Its command, output and line
+hour or so in a throwaway copy outside the repository, or it falls. Its command, output and line
 count are the row's proof; the verdict follows ([code C75](../../../docs/guides/code.md)).
 
 A piece of `main` stays only citing that proof or a decision whose reason holds; **herdado** alone
@@ -53,7 +53,7 @@ policies"; an hour's prototype closed it in 25 lines and removed 3,800.
 - Run what a verdict hinges on: the prototype, the old product for what it did, one reference where
   what a person sees changes ([screens](references/screens.md)). Record a library shape the code
   reads ([testing T26](../../../docs/guides/testing.md)).
-- Find the special cases ([lens](references/lens.md)); a one-way door gets a
+- Find special cases ([lens](references/lens.md)); a one-way door gets a
   [proof](references/proof.md).
 - Recommend what you would write from zero and what of `main` it deletes; where references diverge,
   each option with its how.

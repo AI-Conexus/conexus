@@ -94,5 +94,4 @@ building it.
 Hub tests run the real executor against the connector's double served on loopback
 (`HUB_CONNECTOR_ORIGINS`, loopback only). A change to a connector skill's frontmatter changes the
 model request snapshots; update them in the
-same commit and say why. A change to a read's types can pass `npm run check:local` and still break
-the app SDK's declaration build; name `packages/app/src/check/connectors.test.ts` to it.
+same commit and say why.
