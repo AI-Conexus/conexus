@@ -161,8 +161,8 @@
     },
     {
       "includes": [
-        "apps/web/src/platform/hub.ts",
         "packages/app/src/client.ts",
+        "packages/client/**",
         "scripts/**",
         "apps/server/**",
         "apps/extraction/**",

@@ -767,15 +767,17 @@ changes, reread the line it names.
   reply. Better Auth's `createAuthClient` (`client/config.mjs:38-55`) builds the library's own
   endpoint client, not the Hub's operations. The browser's `fetch`, `URL` and `Response.json` carry
   no contract.
-- **Hand-made piece.** `apps/web/src/platform/hub.ts`: `hubFetch`, `HubFailure`, `failureOf`,
-  `sentenceOf`, `readOrNotFound`, `idOrNotFound`, and `hubQuery`'s keys. Each is built on `fetch`,
-  `URL`, `AbortSignal.timeout` and `any`, and Zod `safeParse`.
+- **Hand-made piece.** `packages/client/src`: `createHubClient`, `HubFailure`, the reply and
+  `Problem` readers and the address, on `fetch`, `URL`, `AbortSignal.timeout` and `any`, and Zod
+  `safeParse`; and, in `apps/web/src/platform/hub.ts`, `sentenceOf`, `readOrNotFound`,
+  `idOrNotFound` and `hubQuery`'s keys.
 - **Why.** [Web W9](../guides/web.md) and [code C28](../guides/code.md): the screens call the
-  operations of `packages/hub-api` and no second contract. A native HTTP status cannot say whether a
-  write committed, so each row of the failure table says whether a whole answer with its code
-  settles the outcome (`settles` in `packages/hub-api/src/failures.ts`). The tests in
-  `apps/web/hub.test.ts` (cut body, deadline, edge HTML, definite and uncertain failure) cover it,
-  with "resposta que não decide" for a failure that does not settle the outcome.
+  operations of `packages/hub-api` and no second contract; a client generated from the OpenAPI
+  document would be that second copy and would drop the reply's Zod parse. A native HTTP status
+  cannot say whether a write committed, so each row of the failure table says whether a whole answer
+  with its code settles the outcome (`settles` in `packages/hub-api/src/failures.ts`). The tests in
+  `packages/client/src/client.test.ts` (cut body, deadline, edge HTML, definite and uncertain
+  failure) cover it, with "resposta que não decide" for a failure that does not settle the outcome.
 
 ### A write that must survive a lost reply
 
