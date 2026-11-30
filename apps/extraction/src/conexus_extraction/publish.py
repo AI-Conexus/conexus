@@ -31,7 +31,7 @@ from pyiceberg.types import (
     TimestampType,
 )
 
-from conexus_extraction.contract import Failed, PublishPlan, PublishTable
+from conexus_extraction.contract import Failed, Interrupted, PublishPlan, PublishTable
 from conexus_extraction.target import CURRENT
 
 Log = Callable[..., None]
@@ -141,22 +141,22 @@ def _read(scan: DataScan) -> Iterator[pa.RecordBatch]:
 
 
 def _clean(batch: pa.RecordBatch) -> tuple[pa.RecordBatch, int]:
-    """N7: a NUL, which PostgreSQL's text refuses, makes the value null, counted, as Airbyte's
-    value coercer does. A date out of PostgreSQL's range never reaches the lake: pyiceberg refuses
-    one out of Python's, which is narrower."""
+    """N7, Conexus's rule for every published text, of any connector: the NUL, which PostgreSQL's
+    text refuses (22021), leaves the value and the rest stays, as Airbyte's Postgres destination
+    strips it (`PostgresValueCoercer.kt`, `stripNullCharacters`) and Mastra's Postgres store does
+    (`toPgText`). Unlike Airbyte, each changed value is counted. The lake keeps the true value."""
     columns: list[pa.Array] = []
-    nulled = 0
+    stripped = 0
     for column in batch.columns:
         if pa.types.is_string(column.type) or pa.types.is_large_string(column.type):
-            bad = pc.fill_null(pc.match_substring(column, "\x00"), False)
-            nulled += pc.sum(bad).as_py() or 0
-            column = pc.if_else(bad, pa.scalar(None, column.type), column)
+            stripped += pc.sum(pc.match_substring(column, "\x00")).as_py() or 0
+            column = pc.replace_substring(column, "\x00", "")
         if pa.types.is_binary(column.type) or pa.types.is_large_binary(column.type):
             # COPY's text form of `bytea` is its hex escape.
             hexed = [None if value is None else "\\x" + value.hex() for value in column.to_pylist()]
             column = pa.array(hexed, pa.string())
         columns.append(column)
-    return pa.RecordBatch.from_arrays(columns, names=batch.schema.names), nulled
+    return pa.RecordBatch.from_arrays(columns, names=batch.schema.names), stripped
 
 
 def _copied(
@@ -169,16 +169,16 @@ def _copied(
     statement = sql.SQL("COPY {} ({}) FROM STDIN (FORMAT csv)").format(
         into, sql.SQL(", ").join(sql.Identifier(name) for name in names)
     )
-    rows = nulled = 0
+    rows = stripped = 0
     with cursor.copy(statement) as copy:
         for batch in batches:
             # COPY's CSV is positional, and the scan keeps the lake's order of the columns.
-            clean, bad = _clean(batch.select(names))
+            clean, changed = _clean(batch.select(names))
             out = io.BytesIO()
             pacsv.write_csv(clean, out, pacsv.WriteOptions(include_header=False))
             copy.write(out.getvalue())
-            rows, nulled = rows + batch.num_rows, nulled + bad
-    return rows, nulled
+            rows, stripped = rows + batch.num_rows, stripped + changed
+    return rows, stripped
 
 
 def _merged(cursor: psycopg.Cursor[t.Any], target: sql.Identifier, shape: Shape) -> dict[str, int]:
@@ -233,6 +233,17 @@ class Publisher:
         self._sleep = sleep
 
     def table(self, table: PublishTable, key: Sequence[str]) -> None:
+        """The table is the unit that fails, whatever fails under it, as `Updater.update` does."""
+        try:
+            self._table(table, key)
+        except Gave:
+            raise
+        except psycopg.Error as error:
+            raise Gave(type(error).__name__, error.sqlstate) from error
+        except Exception as error:
+            raise Gave(type(error).__name__) from error
+
+    def _table(self, table: PublishTable, key: Sequence[str]) -> None:
         try:
             lake = self._catalog.load_table((CURRENT, table["lake"]))
         except NoSuchTableError:
@@ -254,7 +265,7 @@ class Publisher:
         batches = _read(scan)
         if held is None:
             counts = self._first(schema, alias, wanted, names, batches)
-        elif held == wanted:
+        elif dict(held.columns) == dict(wanted.columns):
             counts = self._merge(target, wanted, names, batches)
         else:
             counts = self._swap(table, wanted, names, batches)
@@ -272,9 +283,9 @@ class Publisher:
         target = sql.Identifier(schema, alias)
         with self._connection.transaction(), self._connection.cursor() as cursor:
             cursor.execute(_create(schema, alias, shape))
-            rows, nulled = _copied(cursor, target, names, batches)
+            rows, stripped = _copied(cursor, target, names, batches)
             _aged(cursor, target, self._at)
-        return {"inserted": rows, "updated": 0, "deleted": 0, "nulled": nulled}
+        return {"inserted": rows, "updated": 0, "deleted": 0, "stripped": stripped}
 
     def _merge(
         self,
@@ -285,14 +296,14 @@ class Publisher:
     ) -> dict[str, int]:
         with self._connection.transaction(), self._connection.cursor() as cursor:
             cursor.execute(sql.SQL("CREATE TEMP TABLE src (LIKE {}) ON COMMIT DROP").format(target))
-            _, nulled = _copied(cursor, sql.Identifier("src"), names, batches)
+            _, stripped = _copied(cursor, sql.Identifier("src"), names, batches)
             actions = _merged(cursor, target, shape)
             _aged(cursor, target, self._at)
         return {
             "inserted": actions.get("INSERT", 0),
             "updated": actions.get("UPDATE", 0),
             "deleted": actions.get("DELETE", 0),
-            "nulled": nulled,
+            "stripped": stripped,
         }
 
     def _swap(
@@ -307,7 +318,7 @@ class Publisher:
         loaded = sql.Identifier(schema, shadow)
         with self._connection.transaction(), self._connection.cursor() as cursor:
             cursor.execute(_create(schema, shadow, shape))
-            rows, nulled = _copied(cursor, loaded, names, batches)
+            rows, stripped = _copied(cursor, loaded, names, batches)
             _aged(cursor, loaded, self._at)
         for attempt in range(1, SWAP_ATTEMPTS + 1):
             try:
@@ -329,7 +340,7 @@ class Publisher:
                     "inserted": rows,
                     "updated": 0,
                     "deleted": 0,
-                    "nulled": nulled,
+                    "stripped": stripped,
                     "swaps": attempt,
                 }
             except psycopg.errors.LockNotAvailable:
@@ -344,10 +355,12 @@ def publish(
     keys: Mapping[str, Sequence[str]],
     at: datetime,
     log: Log,
+    stopped: Callable[[], bool] = lambda: False,
     sleep: Callable[[float], None] = time.sleep,
-) -> Failed | None:
-    """Every table of the plan is tried, each in its own transactions; the first failure is the
-    round's, naming its lake table, and the lake stays as the update left it."""
+) -> Failed | Interrupted | None:
+    """Every table of the plan is tried, each in its own transactions, until a stop is asked; the
+    first failure is the round's, naming its lake table, and the lake stays as the update left
+    it."""
     first: Failed | None = None
 
     def failed(table: PublishTable, reason: str, sqlstate: str | None) -> None:
@@ -374,6 +387,8 @@ def publish(
     with connection:
         publisher = Publisher(connection, catalog, at, log, sleep)
         for table in plan["tables"]:
+            if stopped():
+                return {"kind": "INTERRUPTED"}
             key = keys.get(table["lake"])
             if key is None:
                 failed(table, "KEY_UNKNOWN", None)
@@ -382,6 +397,4 @@ def publish(
                 publisher.table(table, key)
             except Gave as gave:
                 failed(table, gave.reason, gave.sqlstate)
-            except psycopg.Error as error:
-                failed(table, type(error).__name__, error.sqlstate)
     return first

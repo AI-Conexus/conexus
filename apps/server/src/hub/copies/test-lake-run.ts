@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
 import type { TestContext } from 'node:test'
 import type { CompanyId, ConnectionId, LakeRunId } from '@conexus/hub-api'
 import { CompanyId as CompanyIdSchema, ConnectionId as ConnectionIdSchema } from '@conexus/hub-api'
@@ -20,6 +21,7 @@ import type { StartClock } from '../runs/public.ts'
 import { companyScope } from './lake-close.ts'
 import type { StartAnswer } from './lake-run.ts'
 import { createLakeRuns } from './lake-run.ts'
+import { readCopy, specOf as roundSpecOf } from './lake-spec.ts'
 import { CopyTaskSpec } from './lake-task.ts'
 
 /** The lake's id in the tests, as the row of a ready lake holds it. */
@@ -189,6 +191,26 @@ export function specOf(on: LakeRunOn, run: string) {
   const value = on.aws.parameter(`/conexus/copia/${on.companyId}/${run}`)
   assert.ok(value !== undefined, 'the round has its parameter')
   return CopyTaskSpec.parse(JSON.parse(value))
+}
+
+/**
+ * The publications the spec of a round begun at `order` carries, the instant a round's start takes
+ * from the Hub database's clock fixed here, for each app and table `publications` names.
+ */
+export async function publishedAt(
+  on: LakeRunOn,
+  connection: ConnectionId,
+  publications: PublicationsOf,
+  order: number,
+) {
+  const copy = await readCopy(on.hub.test.database, on.at, connection)
+  assert.ok(copy !== null, 'the connection has its copy')
+  const started = { at: on.at, connection, run: randomUUID(), order, whole: false, copy }
+  const { account, region } = on.config.aws
+  const where = { company: on.companyId, account, region }
+  const deps = { source: on.hub.connectors.copies, publications }
+  const asked = await roundSpecOf(deps, started, { where, bucket: TEST_LAKE })
+  return asked?.publish?.plan.tables ?? []
 }
 
 /** The `RunTask` requests a round sent. */

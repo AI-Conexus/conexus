@@ -15,7 +15,7 @@ from pathlib import Path
 import boto3
 from botocore.exceptions import BotoCoreError, ClientError
 from jsonschema import ValidationError
-from pyiceberg.catalog import load_catalog
+from pyiceberg.catalog import Catalog, load_catalog
 
 from conexus_extraction.contract import (
     PROJECT,
@@ -288,8 +288,12 @@ def _update_unless_interrupted(
 
 
 def _published(
-    spec: Spec, plans: Mapping[str, Plan], catalog: Mapping[str, str], plan_of: PlanOf
-) -> Failed | None:
+    spec: Spec,
+    plans: Mapping[str, Plan],
+    lake: Catalog,
+    plan_of: PlanOf,
+    guard: tuple[Stopping, StillOpen],
+) -> Failed | Interrupted | None:
     """The apps' tables from the tip the update left, stamped with when the round began."""
     publishing = spec["publish"]
     if publishing is None:
@@ -297,10 +301,18 @@ def _published(
     plan = plan_of(publishing["plan"])
     if plan is None:
         return {"kind": "ERROR", "code": "COPY_PUBLISH_FAILED", "table": None, "system": None}
+    stopping, still_open = guard
     keys = {name: plan_["key"] for name, plan_ in plans.items()}
     began = datetime.fromtimestamp(spec["order"] / 1000, UTC)
-    lake = load_catalog("lake", **catalog)
-    return publish(publishing["database"], plan, lake, keys, began, log)
+    return publish(
+        publishing["database"],
+        plan,
+        lake,
+        keys,
+        began,
+        log,
+        stopped=lambda: stopping.asked or not still_open(),
+    )
 
 
 def copied(
@@ -356,13 +368,16 @@ def copied(
         log("RUN_UNEXPLAINED", runId=spec["runId"], meltano=code)
         return None
     safe = _tables_safe_to_apply(spec, report, failure)
-    updater = Updater(load_catalog("lake", **catalog), athena)
-    updated = _update_unless_interrupted(spec, updater, plans, guard, safe)
+    lake_catalog = load_catalog("lake", **catalog)
+    updated = _update_unless_interrupted(spec, Updater(lake_catalog, athena), plans, guard, safe)
     if updated is None:
         return _interrupted_if_closed(spec, report, still_open)
     counts, failed = updated
     if failure is None and failed is None and not stopping.asked:
-        failed = _published(spec, plans, catalog, plan_of)
+        published = _published(spec, plans, lake_catalog, plan_of, guard)
+        if published is not None and published["kind"] == "INTERRUPTED":
+            return _interrupted_if_closed(spec, report, still_open)
+        failed = published
     outcome: Complete | Failed = failure or failed or {"kind": "COMPLETE"}
     return _result(spec, outcome, report, counts)
 

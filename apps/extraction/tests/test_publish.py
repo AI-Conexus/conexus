@@ -10,12 +10,14 @@ from pathlib import Path
 import psycopg
 import pyarrow as pa
 import pytest
+from psycopg import sql
 from pyiceberg.catalog import Catalog, load_catalog
+from pyiceberg.exceptions import ServerError
 from pyiceberg.table import Table
 from pyiceberg.types import DecimalType
 
 from conexus_extraction import publish as publishing
-from conexus_extraction.contract import Failed, PublishPlan, PublishTable
+from conexus_extraction.contract import Failed, Interrupted, PublishPlan, PublishTable
 from conexus_extraction.publish import publish
 from conexus_extraction.target import CURRENT
 from tests.conftest import SCHEMA, Company
@@ -97,7 +99,7 @@ def _plan(
 
 def _published(
     company: Company, lake: Catalog, plan: PublishPlan, log: Logged | None = None, **more: t.Any
-) -> Failed | None:
+) -> Failed | Interrupted | None:
     keys = {"sankhya_notas": ["nunota"], **more.pop("keys", {})}
     return publish(company.publisher, plan, lake, keys, AT, log or Logged(), **more)
 
@@ -162,7 +164,7 @@ def test_a_tabela_do_app_fica_igual_a_janela_do_lago(
             "inserted": 1,
             "updated": 1,
             "deleted": 1,
-            "nulled": 0,
+            "stripped": 0,
         }
     ]
 
@@ -180,9 +182,15 @@ def test_sem_mudanca_nada_escrito(company: Company, lake: Catalog) -> None:
     assert _published(company, lake, _plan()) is None
     before = company.rows(f"SELECT nunota, xmin::text FROM {SCHEMA}.notas ORDER BY 1")
     log = Logged()
-    assert _published(company, lake, _plan(), log) is None
+    later = datetime(2026, 12, 1, 3, 0, tzinfo=UTC)
+    assert (
+        publish(company.publisher, _plan(), lake, {"sankhya_notas": ["nunota"]}, later, log) is None
+    )
     assert company.rows(f"SELECT nunota, xmin::text FROM {SCHEMA}.notas ORDER BY 1") == before
     assert [(f["inserted"], f["updated"], f["deleted"]) for f in log.of("PUBLISHED")] == [(0, 0, 0)]
+    assert company.rows(f"SELECT obj_description('{SCHEMA}.notas'::regclass)") == [
+        ("2026-12-01T03:00:00+00:00",)
+    ], "the data is from this round, though no row changed"
 
 
 def test_a_linha_mexida_a_mao_volta(company: Company, lake: Catalog) -> None:
@@ -245,7 +253,20 @@ def test_mudanca_de_forma_por_sombra_e_troca(company: Company, lake: Catalog) ->
         "SELECT relname FROM pg_class WHERE relkind = 'i'"
         f" AND relnamespace = '{SCHEMA}'::regnamespace"
     ) == [("notas_pkey",)]
+    assert company.rows(f"SELECT obj_description('{SCHEMA}.notas'::regclass)") == [
+        ("2026-11-30T03:00:00+00:00",)
+    ], "the swapped table says when it is from"
     assert _published(company, lake, _plan(["obs"])) is None, "and back, with the index renamed"
+
+
+def test_as_mesmas_colunas_em_outra_ordem_nao_vao_pela_sombra(
+    company: Company, lake: Catalog
+) -> None:
+    _lake(lake, [_nota(1)])
+    assert _published(company, lake, _plan(["obs", "vlrnota"])) is None
+    log = Logged()
+    assert _published(company, lake, _plan(["vlrnota", "obs"]), log) is None
+    assert [f.get("swaps") for f in log.of("PUBLISHED")] == [None]
 
 
 def test_o_tipo_que_alarga_no_lago_vai_pela_sombra(company: Company, lake: Catalog) -> None:
@@ -302,17 +323,19 @@ def test_a_chave_mudou_no_lago_fica_o_ultimo_dado_bom(company: Company, lake: Ca
     failed = _published(
         company, lake, _plan(["obs"]), log, keys={"sankhya_notas": ["nunota", "obs"]}
     )
-    assert failed is not None and failed["code"] == "COPY_PUBLISH_FAILED"
+    assert (
+        failed is not None and failed["kind"] == "ERROR" and failed["code"] == "COPY_PUBLISH_FAILED"
+    )
     assert [f["reason"] for f in log.of("PUBLISH_FAILED")] == ["KEY_CHANGED"]
     assert _app(company, "obs") == [("nota 1",), ("nota 2",), ("nota 3",)]
 
 
-def test_valor_ruim_vira_nulo_e_e_contado(company: Company, lake: Catalog) -> None:
-    _lake(lake, [_nota(1, obs="a\x00b"), _nota(2)])
+def test_o_nul_sai_do_texto_e_e_contado(company: Company, lake: Catalog) -> None:
+    _lake(lake, [_nota(1, obs="a\x00b"), _nota(2), _nota(3, obs="\x00x\x00\x00y")])
     log = Logged()
     assert _published(company, lake, _plan(), log) is None
-    assert _app(company, "nunota, obs") == [(1, None), (2, "nota 2")]
-    assert [f["nulled"] for f in log.of("PUBLISHED")] == [1]
+    assert _app(company, "nunota, obs") == [(1, "ab"), (2, "nota 2"), (3, "xy")]
+    assert [f["stripped"] for f in log.of("PUBLISHED")] == [2]
     assert "a\x00b" not in repr(log.lines), "the log names counts, never a value"
 
 
@@ -386,11 +409,77 @@ def test_uma_tabela_falha_as_outras_publicam(company: Company, lake: Catalog) ->
     ]
 
 
+def _two(lake: Catalog) -> PublishPlan:
+    _lake(lake, [_nota(1)])
+    one = _plan()["tables"][0]
+    return {"tables": [one, {**one, "table": "outra", "shadow": "outra__cx"}]}
+
+
+def test_o_lago_que_falha_numa_tabela_nao_derruba_a_rodada(
+    company: Company, lake: Catalog, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    plan = _two(lake)
+    load, calls = lake.load_table, []
+
+    def down_once(identifier: t.Any) -> Table:
+        calls.append(identifier)
+        if len(calls) == 1:
+            raise ServerError("catalog down")
+        return load(identifier)
+
+    monkeypatch.setattr(lake, "load_table", down_once)
+    log = Logged()
+    failed = _published(company, lake, plan, log)
+    assert failed == {
+        "kind": "ERROR",
+        "code": "COPY_PUBLISH_FAILED",
+        "table": "sankhya_notas",
+        "system": None,
+    }
+    assert [f["reason"] for f in log.of("PUBLISH_FAILED")] == ["ServerError"]
+    assert len(_app(company, table="outra")) == 1
+
+
+def test_a_parada_pedida_entre_tabelas_para_a_publicacao(company: Company, lake: Catalog) -> None:
+    plan = _two(lake)
+    log = Logged()
+    failed = _published(company, lake, plan, log, stopped=lambda: bool(log.of("PUBLISHED")))
+    assert failed == {"kind": "INTERRUPTED"}
+    assert len(log.of("PUBLISHED")) == 1
+    assert company.rows(f"SELECT to_regclass('{SCHEMA}.outra')") == [(None,)]
+
+
+def test_o_comando_preso_cai_pelo_prazo_do_login(
+    company: Company, lake: Catalog, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _lake(lake, [_nota(1)])
+    login = str(psycopg.conninfo.conninfo_to_dict(company.publisher)["user"])
+    with psycopg.connect(company.owner, autocommit=True) as owner:
+        # The Hub gives the login 120 s (`publishedPlace`); a stuck command here outlasts 0.1 s.
+        owner.execute(
+            sql.SQL("ALTER ROLE {} SET statement_timeout = 100").format(sql.Identifier(login))
+        )
+    aged = publishing._aged
+
+    def stuck(cursor: psycopg.Cursor[t.Any], *args: t.Any) -> None:
+        cursor.execute("SELECT pg_sleep(5)")
+        aged(cursor, *args)
+
+    monkeypatch.setattr(publishing, "_aged", stuck)
+    log = Logged()
+    failed = _published(company, lake, _plan(), log)
+    assert failed is not None and failed["kind"] == "ERROR"
+    assert [(f["reason"], f["sqlstate"]) for f in log.of("PUBLISH_FAILED")] == [
+        ("QueryCanceled", "57014")
+    ]
+    assert company.rows(f"SELECT to_regclass('{SCHEMA}.notas')") == [(None,)]
+
+
 def test_o_banco_fora_falha_a_rodada_sem_o_endereco_no_log(lake: Catalog) -> None:
     _lake(lake, [_nota(1)])
     log = Logged()
     address = "postgresql://publica:segredo-do-publicador@127.0.0.1:1/neondb"
     failed = publish(address, _plan(), lake, {"sankhya_notas": ["nunota"]}, AT, log)
-    assert failed is not None and failed["table"] == "sankhya_notas"
+    assert failed is not None and failed["kind"] == "ERROR" and failed["table"] == "sankhya_notas"
     assert [f["reason"] for f in log.of("PUBLISH_FAILED")] == ["CONNECT"]
     assert "segredo-do-publicador" not in repr(log.lines)

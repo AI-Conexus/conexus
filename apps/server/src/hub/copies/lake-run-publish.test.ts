@@ -4,6 +4,7 @@ import { ProjectId } from '@conexus/hub-api'
 import {
   lakeRunOn,
   PUBLISHER_PASSWORD,
+  publishedAt,
   publishing,
   queued,
   roundsOf,
@@ -18,13 +19,6 @@ const ESTOQUE = ProjectId.parse(`P${'2'.repeat(31)}`)
 const PEDIDOS_NOTAS = {
   projectId: PEDIDOS,
   dataset: { alias: 'notas', table: NOTAS.name, columns: ['nunota'] },
-}
-
-/** The first day of the month `back` months before the round began, UTC, as a date. */
-function monthsBefore(order: number, back: number) {
-  const began = new Date(order)
-  const day = new Date(Date.UTC(began.getUTCFullYear(), began.getUTCMonth() - back, 1))
-  return day.toISOString().slice(0, 10)
 }
 
 test('o plano leva as publicações da rodada: uma linha por app e tabela, e o endereço só no parâmetro', async (t) => {
@@ -52,7 +46,10 @@ test('o plano leva as publicações da rodada: uma linha por app e tabela, e o e
   assert.equal(spec.publish?.plan, `s3://conexus-estado-${account}-${region}/${key}`)
   const written = on.aws.objects().get(`conexus-estado-${account}-${region}/${key}`)
   assert.ok(written !== undefined, 'the plan is in the state bucket, beside the result')
-  assert.deepEqual(JSON.parse(written), {
+  const plan = JSON.parse(written)
+  const cut = plan.tables[1]?.since?.from
+  assert.match(cut, /^\d{4}-\d{2}-01$/, 'a first day; which one, the cut test fixes')
+  assert.deepEqual(plan, {
     tables: [
       {
         lake: NOTAS.name,
@@ -68,7 +65,7 @@ test('o plano leva as publicações da rodada: uma linha por app e tabela, e o e
         table: 'parceiros',
         shadow: 'parceiros__cx',
         columns: ['codparc', 'nomeparc'],
-        since: { column: 'dtalter', from: monthsBefore(spec.order, 2) },
+        since: { column: 'dtalter', from: cut },
       },
     ],
   })
@@ -86,7 +83,7 @@ test('o plano sem app que leia a rodada: nada a publicar e nenhum objeto', async
 })
 
 test('o corte vem do início da rodada: o primeiro dia do mês, meses - 1 antes', async (t) => {
-  const datasets = [1, 13].map((months) => ({
+  const datasets = [1, 3, 13].map((months) => ({
     ...PEDIDOS_NOTAS,
     dataset: {
       ...PEDIDOS_NOTAS.dataset,
@@ -94,17 +91,17 @@ test('o corte vem do início da rodada: o primeiro dia do mês, meses - 1 antes'
       window: { column: 'dtneg', months },
     },
   }))
-  const on = await lakeRunOn(t, testClock(), publishing(datasets))
+  const on = await lakeRunOn(t)
   const connection = await on.copied([NOTAS])
-  const run = queued(await on.runs.iniciarRodada(on.at, connection, 'NOW'))
-  await on.runs.idle()
-  const { order } = specOf(on, run)
-  const [plan] = [...on.aws.objects().values()]
+  // The last instant of a month, far from today: a cut by the wall clock lands elsewhere.
+  const order = Date.UTC(2026, 0, 31, 23, 59, 59, 999)
+  const tables = await publishedAt(on, connection, publishing(datasets), order)
   assert.deepEqual(
-    JSON.parse(plan ?? '').tables.map((table: { since: unknown }) => table.since),
+    tables.map((table) => table.since),
     [
-      { column: 'dtneg', from: monthsBefore(order, 0) },
-      { column: 'dtneg', from: monthsBefore(order, 12) },
+      { column: 'dtneg', from: '2026-01-01' },
+      { column: 'dtneg', from: '2025-11-01' },
+      { column: 'dtneg', from: '2025-01-01' },
     ],
   )
 })

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { CompanyId, ProjectId, publishLogin } from '@conexus/hub-api'
-import { call } from '../identity/test-hub.ts'
+import { call, post } from '../identity/test-hub.ts'
 import { companyForVersions, folder, plantLakeTable, send } from './test-versions.ts'
 
 test('o plano leva as publicações da rodada: a união da Prévia e da publicada, e nada quando nenhum app lê', async (t) => {
@@ -24,6 +24,17 @@ test('o plano leva as publicações da rodada: a união da Prévia e da publicad
   const wider = { ...notas, columns: ['vlrnota'], window: { ...window, months: 12 } }
   const itens = { alias: 'itens', table: 'sankhya_tgfite', columns: ['codprod'] }
   await send(subject, ana, folder({ data: [wider, itens] }))
+
+  for (const name of ['Vendas', 'Estoque']) {
+    const made = await post(hub, ana, subject.projects, { name })
+    const other = String(Object(made.json()).project.id)
+    await send(subject, ana, folder({ data: [notas] }), { projectId: other })
+    const out =
+      name === 'Vendas'
+        ? 'update apps.app set database_ready = false where project_id = $1'
+        : 'update projects.project set deleting_since = now() where id = $1'
+    await hub.test.asOwner(out, [other])
+  }
 
   const found = await hub.apps.publications(at, both)
   assert.ok(found !== null)
