@@ -226,6 +226,7 @@ export type ConnectorCall =
       caller: AppCaller
       versionId: AppVersionId
       manifest: Manifest
+      environment: 'preview' | 'published'
     }>
   | Readonly<{ kind: 'CHECK' }>
 
@@ -269,6 +270,7 @@ async function connectorCall(
     caller,
     versionId: AppVersionId.parse(row.id),
     manifest: Manifest.parse(row.manifest),
+    environment,
   }
 }
 

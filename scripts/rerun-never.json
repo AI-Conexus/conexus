@@ -7,6 +7,7 @@
     "apps/server/src/hub/apps/read-notice.test.ts",
     "apps/server/src/hub/connectors/connections-oauth-logs.test.ts",
     "apps/server/src/hub/connectors/hubspot-door.test.ts",
+    "apps/server/src/hub/connectors/app-preview-role.test.ts",
     "apps/server/src/hub/data/catalog-role.test.ts",
     "apps/server/src/hub/data/conformance-project.test.ts",
     "apps/server/src/hub/data/conformance.test.ts",

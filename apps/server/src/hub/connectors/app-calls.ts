@@ -6,6 +6,8 @@ import { and, asc, eq } from 'drizzle-orm'
 import type { ReadTx } from '../../platform/database.ts'
 import { memberScope } from '../../platform/database.ts'
 import type { ConnectorCall } from '../apps/public.ts'
+import type { Declared, Speaker } from '../identity/public.ts'
+import { speakerOf, withinVersion } from '../identity/public.ts'
 import { readOf } from './grants.ts'
 import type { ReadAnswer } from './read.ts'
 import { readThrough } from './read.ts'
@@ -69,6 +71,24 @@ function grantedTo(call: Granting, connector: string) {
 }
 
 /**
+ * Who a call reads as. The published app is held to its manifest, not to its user's role: publishing
+ * checked what it declares against the publisher's (decision C1). Nobody published the Prévia's
+ * version, so there its user's role, read now, also holds it.
+ */
+async function speakerIn(tx: ReadTx, call: Granting, declared: Declared) {
+  switch (call.environment) {
+    case 'published':
+      return { kind: 'VERSION', declared } satisfies Speaker
+    case 'preview': {
+      const person = await speakerOf(tx, call.ids.companyId, call.caller.personId)
+      return person === undefined ? undefined : withinVersion(person, declared)
+    }
+    default:
+      return call.environment satisfies never
+  }
+}
+
+/**
  * The app's read through a connector (step 20): the app's session by the apps' door, then in one
  * short transaction the grant and the seal (D22), then the call with no connection held. Every
  * refusal of admission is the same NOT_GRANTED (S10): not declared by the version, not the kit's, not
@@ -101,27 +121,26 @@ export function createAppCalls(deps: Deps, door: AppDoorPort) {
               : undefined
             : found.find((row) => row.name === body.connection)
         if (chosen === undefined) return undefined
-        return openedIn(deps, tx, { companyId, connectionId: ConnectionId.parse(chosen.id) })
+        const connectionId = ConnectionId.parse(chosen.id)
+        const speaker = await speakerIn(tx, call, [
+          { connectionId, operation: OperationId.parse(operation.id) },
+        ])
+        if (speaker === undefined) return undefined
+        const at = await openedIn(deps, tx, { companyId, connectionId })
+        return at === undefined ? undefined : { at, speaker }
       })
       if (opened === undefined) return NOT_GRANTED
-      // The version declared this operation (checked above), and publishing checked it against the
-      // publisher's role (decision C1): the app is held to its manifest, not to its user's role.
-      const speaker = {
-        kind: 'VERSION',
-        declared: [{ connectionId: opened.id, operation: OperationId.parse(operation.id) }],
-      } as const
       const answered = await readThrough(deps, {
         by: 'app',
         ids: { companyId, projectId },
         viewer: { person: { id: call.caller.personId }, companyId },
-        speaker,
-        opened,
+        speaker: opened.speaker,
+        opened: opened.at,
         operation,
         input: body.input,
         deadlineMs: Math.min(body.deadlineMs, CALL_DEADLINE_MS),
       })
-      // The manifest is the guard: the speaker declares only the operation checked above, so a role
-      // refusal cannot come from here; the funnel is total over speakers, hence the mapping.
+      // Only the Prévia's user may lack the role; the app answers it as any other refusal (S10).
       return answered.kind === 'NOT_IN_ROLE' ? NOT_GRANTED : cutForApp(answered)
     },
 
