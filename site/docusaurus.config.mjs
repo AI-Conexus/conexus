@@ -25,7 +25,7 @@ export default {
   staticDirectories: ['../knowledge'],
   i18n: { defaultLocale: 'pt-BR', locales: ['pt-BR'] },
   // A .md file is CommonMark, so `<T>` and `{ id }` in prose are text.
-  markdown: { format: 'detect', hooks: { onBrokenMarkdownLinks: 'throw' } },
+  markdown: { format: 'detect', mermaid: true, hooks: { onBrokenMarkdownLinks: 'throw' } },
   presets: [
     [
       'classic',
@@ -54,6 +54,7 @@ export default {
     ],
   ],
   themes: [
+    '@docusaurus/theme-mermaid',
     [
       '@easyops-cn/docusaurus-search-local',
       { docsRouteBasePath: '/', indexBlog: false, language: ['en', 'pt'] },

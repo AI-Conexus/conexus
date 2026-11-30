@@ -226,3 +226,15 @@ Em 2026-11-30, de manhã, à proposta de devolver o sentido de dois cortes que o
 
 Em 2026-11-30, sobre como manter a documentação em dia, o fundador disse: "vamos ter que adicionar alguma regra ou algo assim porque cada PR se mudar algo teria que atualizar o documento né? Vale a penas ver como vamos ter isso, como mastra faz isso". À proposta de um aviso, e não de um bloqueio, no pull request quando o diff toca um arquivo listado no campo `code` de uma página de `knowledge/` e a página não muda, o fundador respondeu: "Faz sim". Entra a checagem: com `--base`, o `npm run docs` emite um aviso do GitHub Actions por página nessa situação, nomeia a página e os arquivos e não reprova; o passo do CI passa a base no pull request. Nenhuma skill nem guia muda: a L21 e a skill `conexus-build` já mandam atualizar a página. Entra num pull request próprio (L20). O firstmate decidiu ao escrever, sem palavra do fundador, a forma do aviso e a frase dele.
 
+
+## Mudança de método: quem é dono do texto que o modelo lê, e provas que podem falhar
+
+Em 2026-11-30, depois da análise de causa raiz dos achados da revisão do kit de apps (https://github.com/developmentconexus-ops/conexus/pull/1586), à pergunta se aprovava um pull request só de método com os ajustes nas skills `conexus-study` e `conexus-scope`, o fundador respondeu: "2. Pode fazer ajuste na skill". Entram, só de documentos (L20):
+
+- No estudo (`references/report.md`), um passo que toca texto lido pelo modelo (instruções do agente, instruções de modo, descrições de ferramenta e skills) dá a cada regra uma linha com o dono de hoje e o de depois, e critica as decisões anteriores sobre esse texto contra a composição do Mastra Code.
+- No modelo do cartão, a unidade que toca esse texto leva "O que cada skill diz" com uma tabela de regra e dono único.
+- No raio, um arquivo que perde regras para outro dono diz o que sai, nunca a troca linha a linha.
+- Toda linha de configuração que o cartão manda adicionar ganha uma mutação à mão.
+- Um modo de falha silencioso da tabela de falhas tem um critério que o observa pela API que o expõe.
+
+Para o modelo do cartão caber no teto (L24), saem frases que o próprio modelo, a skill `conexus-scope` ou o guia de entrega já dizem: quem aprova a página do fundador, a seção da unidade como spec, o fechamento que apaga o cartão, "duas ou três unidades por pull request", o arquivo fora das pastas (L7), o critério conferido de fora com a recusa, o que sai antes do que entra e o passo que cita os seus critérios.
