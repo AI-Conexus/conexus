@@ -18,10 +18,9 @@ export default function ZoomableMermaid(props: ComponentProps<typeof Mermaid>) {
     if (!drawn) return
     const copy = drawn.cloneNode(true)
     if (!(copy instanceof SVGSVGElement)) return
-    // Mermaid caps the width in an inline style; the viewBox holds the drawn size.
-    copy.removeAttribute('style')
+    // Mermaid draws the SVG at 100% of its column; the viewBox holds the width it was drawn at, and
+    // the CSS keeps its height in proportion.
     copy.setAttribute('width', String(drawn.viewBox.baseVal.width))
-    copy.setAttribute('height', String(drawn.viewBox.baseVal.height))
     full.current?.replaceChildren(copy)
     dialog.current?.showModal()
   }
@@ -32,7 +31,12 @@ export default function ZoomableMermaid(props: ComponentProps<typeof Mermaid>) {
       <button type="button" className="diagram-button diagram-zoom" onClick={open}>
         Ampliar
       </button>
-      <dialog className="diagram-dialog" ref={dialog} aria-label="Diagrama ampliado">
+      <dialog
+        className="diagram-dialog"
+        ref={dialog}
+        aria-label="Diagrama ampliado"
+        onClose={() => full.current?.replaceChildren()}
+      >
         <form method="dialog">
           <button type="submit" className="diagram-button">
             Fechar

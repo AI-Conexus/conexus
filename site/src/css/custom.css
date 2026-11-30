@@ -1,7 +1,7 @@
 /* The docs site in the Hub's "Noite e ipê" (DESIGN.md): a graphite frame (navbar and sidebar) in
    both themes, the page as one sheet inset in it, ipê only on what is current. This file holds the
    tokens: each --cx-* is a DESIGN.md value under its own name (tokens.test.mjs), and no stylesheet
-   writes a colour anywhere else. The pieces are in the files beside it. */
+   writes a hex, rgb, hsl or oklch colour anywhere else. The pieces are in the files beside it. */
 
 @font-face {
   font-family: "Hanken Grotesk";

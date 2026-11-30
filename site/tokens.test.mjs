@@ -1,5 +1,5 @@
 // Defect: a colour or a shadow of the docs site drifts from DESIGN.md, the one source of the brand's
-// values, or a stylesheet writes a colour outside the tokens.
+// values, or a stylesheet writes a hex, rgb, hsl or oklch colour outside the tokens.
 import assert from 'node:assert/strict'
 import { globSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
@@ -52,6 +52,6 @@ test('as folhas de estilo e a config não usam um --cx-* que nenhuma folha decla
   )
 })
 
-test('nenhuma folha de estilo escreve cor fora dos tokens', () => {
+test('nenhuma folha de estilo escreve hex, rgb, hsl ou oklch fora dos tokens', () => {
   assert.doesNotMatch(css.replace(TOKEN, ''), /#[0-9a-f]{3,8}\b|\b(?:rgb|hsl|oklch)a?\(/i)
 })
