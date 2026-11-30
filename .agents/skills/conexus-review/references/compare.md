@@ -14,5 +14,12 @@ Read in step 5, for every built piece.
   requires. Subtract before add.
 - Practice: judge with the loaded principles (poteto-mode, typescript-best-practices). Each finding
   names its principle.
+- A piece that uses Mastra (agent, tool, approval, memory, workspace, sandbox, workflow, request
+  context, routes) is a finding unless the study or the card cites guidance from Mastra's AI for it.
+- Platform or app: a piece that puts in the platform a rule on how an app behaves (confirming,
+  approving, who sees what inside the app) is a finding; the Builder makes that behaviour when
+  whoever builds the app asks.
+- The rule any finding of the review cites points to the founder's words, a reference with code or a
+  guide's rule identifier; a rule with no such origin supports no finding.
 - Fill the verdict's "Comparação com as referências": one line per built piece, the reference
   `file:line` opened, same or differs (why the card records it, or the finding).
