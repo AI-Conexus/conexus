@@ -28,7 +28,7 @@ export type NoticeRequests = (
 
 export type RequestDeps = {
   database: Database
-  identity: Pick<IdentityPorts, 'commandAs' | 'membersAllowed' | 'holdMember' | 'mayUseEach'>
+  identity: Pick<IdentityPorts, 'commandAs' | 'membersAllowed' | 'holdMember' | 'mayReadTables'>
   ungranted: Ungranted
   lakeTablesOf: LakeTablesOf
   noticeRequests: NoticeRequests

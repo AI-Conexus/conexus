@@ -53,7 +53,7 @@ export type PublishInput = {
 export type CloseRequests = (tx: CommandTx, input: PublishInput) => Promise<void>
 
 export type PublishDeps = {
-  identity: Pick<IdentityPorts, 'mayUseEach'>
+  identity: Pick<IdentityPorts, 'mayReadTables'>
   lakeTablesOf: LakeTablesOf
   ungranted: Ungranted
   closeRequests: CloseRequests

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { NO_LAKE } from '../access/test-grants.ts'
 import { changeRoleOf, codeOf } from '../identity/test-library.ts'
 import { answering } from './test-reassign.ts'
 import { plantLakeTable } from './test-versions.ts'
@@ -78,18 +79,39 @@ test('rebaixado: quem publicou perde o papel que publica, o app para e o Projeto
   assert.equal(await on.carlaReads(), 'OK')
 })
 
-test('passar o app: quem tem a ligação mas não a tabela do lago que o app lê é recusado', async (t) => {
-  const on = await answering(t)
-  const { ana, bruno, dora } = on
-  await on.grants.set(ana, { kind: 'PERSON', personId: dora.id }, on.connectionId, {
-    kind: 'READ',
-  })
-  await plantLakeTable(on, 'sankhya_tgfcab', ['nunota'])
+/** Pedidos' published version also reads a lake table copied through the app's own Matriz. */
+async function readingTheLake(on: Awaited<ReturnType<typeof answering>>) {
+  const { tableId } = await plantLakeTable(on, 'sankhya_tgfcab', ['nunota'], on.connectionId)
   await on.hub.test.asOwner(
     `update apps.app_version set manifest = manifest || jsonb_build_object('data', $1::jsonb)`,
     [JSON.stringify([{ alias: 'notas', table: 'sankhya_tgfcab', columns: ['nunota'] }])],
   )
+  return tableId
+}
+
+test('passar o app: quem tem a ligação mas não a tabela do lago que o app lê é recusado', async (t) => {
+  const on = await answering(t)
+  const { ana, bruno, dora } = on
+  await readingTheLake(on)
+  await on.grants.set(ana, { kind: 'PERSON', personId: dora.id }, on.connectionId, {
+    kind: 'READ',
+  })
   const answer = await on.pass(bruno, dora.id)
   assert.deepEqual([answer.statusCode, codeOf(answer)], [409, 'APP_PUBLISHER_NOT_REACHED'])
   assert.deepEqual(await on.lines('APP_REASSIGNED'), [])
+})
+
+test('passar o app: a tabela concedida basta, sem a consulta livre da ligação', async (t) => {
+  const on = await answering(t)
+  const { ana, bruno, dora } = on
+  const tableId = await readingTheLake(on)
+  const toDora = { kind: 'PERSON', personId: dora.id }
+  await on.grants.set(ana, toDora, on.connectionId, { kind: 'TOOLS', operations: ['empresas'] })
+  const granted = await on.grants.lake(ana, toDora, {
+    ...NO_LAKE,
+    current: { kind: 'TABLES', tables: [tableId] },
+  })
+  assert.equal(granted.statusCode, 204, granted.body)
+  const answer = await on.pass(bruno, dora.id)
+  assert.equal(answer.statusCode, 204, answer.body)
 })

@@ -4,6 +4,7 @@ import type { Dataset } from '@conexus/app-contract'
 import { dataSchema, ProjectId, publishLogin } from '@conexus/hub-api'
 import { queryAsLogin } from '../../platform/test-app-logins.ts'
 import { appTablesOf } from '../../platform/test-company-postgres.ts'
+import { grantsOf, NO_LAKE } from '../access/test-grants.ts'
 import { CARLA, call } from '../identity/test-hub.ts'
 import { memberOn } from '../identity/test-library.ts'
 import { confer } from './test-conference.ts'
@@ -99,6 +100,30 @@ test('quem não lê a tabela não a declara', async (t) => {
   })
   const without = await send(subject, developer)
   assert.deepEqual(without.preview, { state: 'ready', number: 2 })
+})
+
+test('quem tem a consulta da ligação não lê a tabela do lago; a tabela concedida basta', async (t) => {
+  const subject = await companyForVersions(t)
+  const { tableId, connectionId } = await plantLakeTable(subject, 'sankhya_tgfcab', ['nunota'])
+  const developer = await memberOn(subject.hub, subject.companyId, CARLA, 'developer')
+  const grants = grantsOf(subject.hub, subject.companyId)
+  const toCarla = { kind: 'PERSON', personId: developer.id }
+  await grants.set(subject.ana, toCarla, connectionId, { kind: 'READ' })
+  const refused = await send(subject, developer, folder({ data: [NOTAS] }))
+  assert.deepEqual(refused.preview, {
+    state: 'failed',
+    number: 1,
+    code: 'NOT_IN_ROLE',
+    cause: { kind: 'data', table: 'sankhya_tgfcab' },
+  })
+  await grants.set(subject.ana, toCarla, connectionId, { kind: 'NONE' })
+  const granted = await grants.lake(subject.ana, toCarla, {
+    ...NO_LAKE,
+    current: { kind: 'TABLES', tables: [tableId] },
+  })
+  assert.equal(granted.statusCode, 204, granted.body)
+  const ready = await send(subject, developer, folder({ data: [NOTAS] }))
+  assert.deepEqual(ready.preview, { state: 'ready', number: 2 })
 })
 
 test('o apelido não toma o nome de uma tabela do app', async (t) => {

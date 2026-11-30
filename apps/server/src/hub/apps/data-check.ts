@@ -1,15 +1,8 @@
 import type { Dataset, Manifest } from '@conexus/app-contract'
-import type {
-  CompanyId,
-  ConnectionId,
-  ConnectorId,
-  MigrationCause,
-  PersonId,
-} from '@conexus/hub-api'
-import { OperationId } from '@conexus/hub-api'
+import type { CompanyId, LakeTableId, MigrationCause, PersonId } from '@conexus/hub-api'
 import type { ReadTx } from '../../platform/database.ts'
-import type { IdentityPorts, Target } from '../identity/public.ts'
-import { speakerOf } from '../identity/public.ts'
+import type { IdentityPorts } from '../identity/public.ts'
+import { readsTable, speakerOf } from '../identity/public.ts'
 import type { DataSet } from './data-set.ts'
 import { dataSetOf } from './data-set.ts'
 
@@ -19,21 +12,19 @@ type Refused = Readonly<{
   cause: Extract<MigrationCause, { kind: 'data' }>
 }>
 
-// A lake table is no operation of its connector: it is read as the connection's free query is.
-const LAKE_READ = OperationId.parse('consultar')
-
 type Lake = readonly Readonly<{
+  id: LakeTableId
   name: string
-  connectionId: ConnectionId
-  connectorId: ConnectorId
   columns: readonly Readonly<{ name: string }>[]
 }>[]
+
+type Read = Readonly<{ table: string; id: LakeTableId }>
 
 /** The company's lake tables as their copies marked them, in the lake's spelling (copies). */
 export type LakeTablesOf = (tx: ReadTx) => Promise<Lake>
 
 type DataCheckDeps = Readonly<{
-  identity: Pick<IdentityPorts, 'mayUseEach'>
+  identity: Pick<IdentityPorts, 'mayReadTables'>
   lakeTablesOf: LakeTablesOf
 }>
 
@@ -43,24 +34,23 @@ function refused(failure: Refused['failure'], table: string, column?: string): R
 }
 
 /**
- * What each dataset's access is asked of, or the first table or column the datasets read that the
+ * The lake table each dataset reads, or the first table or column the datasets read that the
  * company's lake does not have.
  */
 function found(
   lake: Lake,
   datasets: readonly Dataset[],
-): Refused | Readonly<{ kind: 'FOUND'; targets: Target[] }> {
-  const targets: Target[] = []
+): Refused | Readonly<{ kind: 'FOUND'; tables: Read[] }> {
+  const tables: Read[] = []
   for (const { table, columns, window } of datasets) {
     const marked = lake.find((each) => each.name === table)
     if (marked === undefined) return refused('APP_DATA_NOT_FOUND', table)
     const wanted = window === undefined ? columns : [...columns, window.column]
     const column = wanted.find((name) => !marked.columns.some((each) => each.name === name))
     if (column !== undefined) return refused('APP_DATA_NOT_FOUND', table, column)
-    const { connectionId, connectorId } = marked
-    targets.push({ connectionId, connectorId, operationId: LAKE_READ })
+    tables.push({ table, id: marked.id })
   }
-  return { kind: 'FOUND', targets }
+  return { kind: 'FOUND', tables }
 }
 
 /**
@@ -80,10 +70,14 @@ export async function checkData(
   const read = found(await deps.lakeTablesOf(tx), datasets)
   if (read.kind === 'REFUSED') return read
   const speaker = await speakerOf(tx, input.companyId, input.by)
-  const answers =
+  const reach =
     speaker === undefined
-      ? []
-      : await deps.identity.mayUseEach(input.companyId, speaker, read.targets, tx)
-  const unread = datasets.find((_, at) => answers[at] !== true)
+      ? undefined
+      : await deps.identity.mayReadTables(
+          tx,
+          { companyId: input.companyId, personId: speaker.personId, role: speaker.role },
+          read.tables.map(({ id }) => id),
+        )
+  const unread = read.tables.find(({ id }) => reach === undefined || !readsTable(reach, id))
   return unread === undefined ? merged : refused('NOT_IN_ROLE', unread.table)
 }

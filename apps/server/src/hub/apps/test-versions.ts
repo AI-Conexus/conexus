@@ -38,30 +38,35 @@ export async function companyForVersions(t: TestContext) {
 
 /**
  * A table of the company's lake, as the copy of a Sankhya connection marked it, its columns in the
- * source's spelling.
+ * source's spelling: of the connection given, or of a new one.
  */
 export async function plantLakeTable(
   subject: { hub: Hub; companyId: string; ana: Person },
   name: string,
   columns: readonly string[],
+  connectionId?: string,
 ) {
   const { hub, companyId, ana } = subject
-  const connection = randomUUID()
-  await hub.test.asOwner(
-    `insert into connectors.connection(id, company_id, connector_id, name, connector_version, state,
-       sealed, key_id, linked_by, linked_at, attempt_key)
-     values ($1, $2, 'sankhya', $3, '1.0.0', 'ACTIVE', '\\x01', 'k1', $4, now(), $3)`,
-    [connection, companyId, name, ana.id],
-  )
+  const connection = connectionId ?? randomUUID()
+  if (connectionId === undefined) {
+    await hub.test.asOwner(
+      `insert into connectors.connection(id, company_id, connector_id, name, connector_version, state,
+         sealed, key_id, linked_by, linked_at, attempt_key)
+       values ($1, $2, 'sankhya', $3, '1.0.0', 'ACTIVE', '\\x01', 'k1', $4, now(), $3)`,
+      [connection, companyId, name, ana.id],
+    )
+  }
   await hub.test.asOwner(copyOf(companyId, 'sankhya', connection))
   const marked = columns.map((column) => ({
     name: column.toUpperCase(),
     type: 'integer',
     description: null,
   }))
+  const tableId = randomUUID()
   await hub.test.asOwner(
-    tableOf(randomUUID(), companyId, connection, 'TGFCAB', name, JSON.stringify(marked)),
+    tableOf(tableId, companyId, connection, 'TGFCAB', name, JSON.stringify(marked)),
   )
+  return { tableId, connectionId: connection }
 }
 
 /** Where a send goes: a Projeto of a company. */
