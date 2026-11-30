@@ -70,6 +70,12 @@ are [code C75](../../../../docs/guides/code.md)'s.
 
 Never one row for "o resto".
 
+When the step touches text the model reads (agent instructions, mode instructions, tool
+descriptions, skills), each rule gets a row naming its owner today and after. Criticise the
+earlier decisions that put it there ([What weighs most](../SKILL.md#what-weighs-most)) against
+Mastra Code's composition, which keeps base, host, project, model and mode prompts apart:
+`@mastra/code-sdk` 1.21.0 (Mastra Code 0.50.3), `dist/agents/prompts/index.js:117-139`.
+
 ## The coverage list
 
 The study closes when each box holds.

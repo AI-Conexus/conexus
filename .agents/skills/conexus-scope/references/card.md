@@ -1,10 +1,8 @@
 # The card template
 
-The card's founder's page, in Portuguese, is the only part the founder approves. The rest may be in
-Portuguese or English, one language per card.
+Outside the founder's page, a card is in Portuguese or English, one language per card.
 
-The card never carries whole files. A unit's section is its build spec.
-The closing deletes the card; then the code is the only source.
+The card never carries whole files.
 
 ```markdown
 # Etapa <n>: <nome>
@@ -33,8 +31,7 @@ mudança ao fundador>
 | Grupo | Unidade | O que entrega | Pastas | Guia além do de código | Depende de |
 | --- | --- | --- | --- | --- | --- |
 
-<os grupos de [delivery L9](../../../../docs/guides/delivery.md): duas ou três unidades por pull
-request>
+<os grupos de [delivery L9](../../../../docs/guides/delivery.md)>
 
 **Orçamento de código alterado.** U<k>: <linhas, sem testes nem gerados>. Total da etapa: <linhas>.
 
@@ -93,6 +90,13 @@ as linhas da referência que a unidade segue (`arquivo:linha`)>
 | --- | --- | --- |
 | `<pasta da unidade>/` | Cria ou muda | |
 
+Num arquivo que perde regras para outro dono, o raio diz o que sai, nunca a troca linha a linha.
+
+Se a unidade toca texto lido pelo modelo, **O que cada skill diz** traz cada regra do estudo:
+
+| Regra | Dono único: skill (nome), instruções (agente, modo) ou descrição de ferramenta |
+| --- | --- |
+
 ### Os contratos que a unidade cria
 
 Assinaturas em TypeScript, com o arquivo onde vivem (hub-api, server, web), e o que se apaga:
@@ -121,7 +125,8 @@ que ler primeiro>
    - **O que sai:** <com cada chamador>.
    - **O que entra:** <símbolo e mudança; num passo não óbvio, o começo do código>. Regras: <ids>.
    - **Testes:** <arquivo e caso>.
-   - **Mutações à mão:** <linha, mutação, teste que fica vermelho>.
+   - **Mutações à mão:** <linha, mutação, teste que fica vermelho; uma por linha de configuração
+     adicionada (esvaziar a lista, tirar a opção)>.
    - **Pronto quando:** <o que se vê ao rodar>.
 
 ### Como se prova
@@ -141,11 +146,8 @@ rodam neste grupo (servidor, rota, migração, tela, comandos), sem repetir a sk
 
 ## What makes a card good
 
-- Someone who did not write the code checks every criterion outside, and each says what is
-  refused and what works.
 - Every folder the build will touch is in a unit's blast radius, with its importers, and so is the
-  owner of each contract the unit creates. A file
-  outside them stops the build only as [delivery L7](../../../../docs/guides/delivery.md) says. A
+  owner of each contract the unit creates. A
   unit that adds a package lists the shared root files it changes (`package.json`,
   `package-lock.json`, `biome.json`, `ci.yml`). A check the step needs is no unit
   ([delivery L20](../../../../docs/guides/delivery.md)).
@@ -160,12 +162,13 @@ rodam neste grupo (servidor, rota, migração, tela, comandos), sem repetir a sk
   change is explained by a row or a contract. A remendo row without its proof and its
   [boundaries](../../../../docs/reference/boundaries.md) entry goes back to the study.
 - Each invariant stated in prose has its criterion and named test.
-- Each unit lists what it deletes from `main` before what it adds. A fact used by two units has one
-  owner unit and one criterion whose test crosses both.
-- The order of the work names guide rules by identifier and never restates them. Each step cites
-  the criteria it proves; each criterion has a step.
+- A fact used by two units has one owner unit and one criterion whose test crosses both.
+- The order of the work names guide rules by identifier and never restates them. Each criterion
+  has a step.
 - Every write or command the step adds, its own or a library's, has its row in the failure table,
   and each cell names its criterion; a step with no write writes "nenhuma".
+- A silent mode in the failure table has a criterion observing it through the API exposing
+  it.
 - The card takes every item of the open issues labelled `next-card`, or says on the founder's page
   why one waits. Whoever files an item for the next card applies the label.
 
