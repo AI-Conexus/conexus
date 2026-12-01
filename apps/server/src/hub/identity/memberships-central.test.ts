@@ -57,6 +57,17 @@ test('Central: sem virar membro, lista pessoas e convites de empresa ativa, muda
   )
 })
 
+test('Central: o único dono não sai nem perde o papel', async (t) => {
+  const w = await world(t)
+  const { ana, central } = w.people
+  await w.seat({ ana: 'owner', davi: 'member' })
+  const removed = await remove(w, central, ana)
+  const demoted = await change(w, central, ana, 'admin', 'owner')
+  assert.deepEqual([removed.statusCode, demoted.statusCode], [409, 409])
+  assert.deepEqual([codeOf(removed), codeOf(demoted)], ['LAST_OWNER', 'LAST_OWNER'])
+  assert.deepEqual(await rolesOf(w), { ana: 'owner', davi: 'member' })
+})
+
 test('as rotas de pessoas do Hub são da Central: um membro, mesmo dono, recebe 404 e a pessoa fica', async (t) => {
   const w = await world(t)
   const { ana, davi } = w.people

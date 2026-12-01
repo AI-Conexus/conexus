@@ -21,7 +21,8 @@ import {
   Status,
 } from './invitations.ts'
 import { lockCompany } from './member-doors.ts'
-import { invitation, session } from './tables.ts'
+import { holdSession } from './session.ts'
+import { invitation } from './tables.ts'
 
 /** The operator's management of a company's owner invitation; a member's is the library's (U4). */
 type Manage = {
@@ -39,18 +40,7 @@ const ManagedRow = PendingRow.extend({
 
 async function admittedInvitation(tx: CommandTx, input: Manage) {
   await lockCompany(tx, input.companyId)
-  const [active] = await tx
-    .select({ id: session.id })
-    .from(session)
-    .where(
-      and(
-        eq(session.token, input.sessionToken),
-        eq(session.userId, input.person.id),
-        sql`${session.expiresAt} > statement_timestamp()`,
-      ),
-    )
-    .for('share')
-  if (active === undefined) throw new Failure('SESSION_REQUIRED')
+  await holdSession(tx, { sessionToken: input.sessionToken, personId: input.person.id })
   const admitted = await admitInvitingOperator(tx, {
     companyId: input.companyId,
     personId: input.person.id,

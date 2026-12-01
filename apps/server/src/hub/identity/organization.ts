@@ -1,3 +1,4 @@
+import type { Role } from '@conexus/hub-api'
 import { CAPACITY } from '@conexus/hub-api'
 import type { OrganizationOptions } from 'better-auth/plugins/organization'
 import { ac, ROLES } from './roles.ts'
@@ -40,6 +41,8 @@ export const ORGANIZATION = {
       },
     },
   },
+  // The library keeps this role to its holders; the Hub's own rules read the same value.
+  creatorRole: 'owner' as const satisfies Role,
   // Only the Operations Central creates a company, through the adapter (step 4.2).
   allowUserToCreateOrganization: false,
   // Only the Operations Central deletes a company, through the adapter (step 5, Q6).

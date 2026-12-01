@@ -2,79 +2,20 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import type { CatalogSystem } from '@conexus/hub-api'
-import { APP_SESSION_HEADER, Catalog, ConnectionId, OperationId } from '@conexus/hub-api'
+import { APP_SESSION_HEADER, Catalog, ConnectionId, PersonId } from '@conexus/hub-api'
 import { browser, frameHandoff, PEDIDOS_PREVIA, sessionOf } from '../apps/test-handoff.ts'
 import { companyForVersions, folder, plantLakeTable, send } from '../apps/test-versions.ts'
 import type { RolesWorld } from '../data/test-company.ts'
 import { rolesWorld } from '../data/test-company.ts'
-import { call } from '../identity/test-hub.ts'
+import { call, personOn } from '../identity/test-hub.ts'
 import { changeRoleOf, memberOn } from '../identity/test-library.ts'
-import type { Consumer, ConsumerContext } from './public.ts'
+import type { ConsumerContext } from './public.ts'
 import { operationLeaf, principalFor } from './public.ts'
+import type { Scenario } from './test-consumers.ts'
+import { released, SCENARIOS } from './test-consumers.ts'
 import { grantsOf, NO_LAKE } from './test-grants.ts'
 
 const DORA = { name: 'Dora Reis', email: 'dora@example.test' }
-
-type Scenario = Readonly<{
-  /** The context Bruno converses in, for the consumer, as the conversation tells the door. */
-  context: (w: RolesWorld) => Promise<ConsumerContext>
-  revokedBy: readonly ('ROLE' | 'DECLARATION')[]
-  /** What the Registro calls the consumer (record.ts AGENT_OF). */
-  agent: 'ASSISTANT' | 'BUILDER' | 'CONSTRUTOR' | 'AGENT'
-}>
-
-async function released(w: RolesWorld) {
-  const { companyId, anaId, projectId, connectionId } = w.on
-  await w.on.hub.connectors.grants.grant({
-    companyId,
-    person: { id: anaId },
-    projectId,
-    connectionId,
-  })
-  return projectId
-}
-
-function pedidos(w: RolesWorld) {
-  return [{ connectionId: w.on.connectionId, operation: OperationId.parse('pedidos') }]
-}
-
-const SCENARIOS = {
-  assistant: {
-    context: async (w) => ({
-      ...{ consumer: 'assistant', companyId: w.on.companyId, personId: w.brunoId },
-      place: { kind: 'COMPANY' },
-      choice: { kind: 'CHOSEN', connections: [w.on.connectionId] },
-    }),
-    revokedBy: ['ROLE'],
-    agent: 'ASSISTANT',
-  },
-  builder: {
-    context: async (w) => ({
-      ...{ consumer: 'builder', companyId: w.on.companyId, personId: w.brunoId },
-      projectId: await released(w),
-    }),
-    revokedBy: ['ROLE'],
-    agent: 'BUILDER',
-  },
-  construtor: {
-    context: async (w) => ({
-      ...{ consumer: 'construtor', companyId: w.on.companyId, personId: w.brunoId },
-      projectId: await released(w),
-    }),
-    revokedBy: ['ROLE'],
-    agent: 'CONSTRUTOR',
-  },
-  agent: {
-    context: async (w) => ({
-      ...{ consumer: 'agent', companyId: w.on.companyId, personId: w.brunoId },
-      place: { kind: 'PROJECT', projectId: await released(w) },
-      declared: pedidos(w),
-      choice: { kind: 'CHOSEN', connections: [w.on.connectionId] },
-    }),
-    revokedBy: ['ROLE', 'DECLARATION'],
-    agent: 'AGENT',
-  },
-} satisfies Record<Consumer, Scenario>
 
 async function describedIn(w: RolesWorld, context: ConsumerContext) {
   return Catalog.parse(await w.on.hub.data(principalFor(context), { thread: null }).describe())
@@ -252,6 +193,19 @@ for (const [consumer, scenario] of Object.entries(SCENARIOS)) {
     assert.ok(rows.every((row) => row.rows === null))
   })
 }
+
+test('quem não é membro não passa da admissão, em cada consumidor', async (t) => {
+  const w = await rolesWorld(t)
+  const outsider = await personOn(w.on.hub, { name: 'Edu Melo', email: 'edu@example.test' })
+  for (const [consumer, scenario] of Object.entries(SCENARIOS)) {
+    const context = await scenario.context(w)
+    await assert.rejects(
+      viewFor(w, { ...context, personId: PersonId.parse(outsider.id) }),
+      { code: 'NOT_FOUND' },
+      consumer,
+    )
+  }
+})
 
 test('a escolha estreita os sistemas: CHOSEN lista as escolhidas que a pessoa alcança, ANY todas as alcançadas', async (t) => {
   const w = await rolesWorld(t)

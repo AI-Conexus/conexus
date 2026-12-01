@@ -1,8 +1,6 @@
-import type { PersonId } from '@conexus/hub-api'
 import { ConnectionId, ConnectorId, OperationId } from '@conexus/hub-api'
 import { eq } from 'drizzle-orm'
-import type { IdentityPorts } from '../identity/public.ts'
-import { speakerOf } from '../identity/public.ts'
+import type { IdentityPorts, PersonSpeaker } from '../identity/public.ts'
 import { ungranted } from './grants.ts'
 import { operationLabel } from './operation-facts.ts'
 import { projectConnection } from './tables.ts'
@@ -11,7 +9,7 @@ export type UngrantedBy = (
   tx: Parameters<typeof ungranted>[0],
   ids: Parameters<typeof ungranted>[1],
   declared: Parameters<typeof ungranted>[2],
-  by: PersonId,
+  by: PersonSpeaker,
 ) => Promise<
   readonly {
     connector: string
@@ -22,16 +20,16 @@ export type UngrantedBy = (
   }[]
 >
 
-/**
- * What Publicar lacks for a version that declares reads: first what the Projeto does not grant,
- * then the first declared operation the role of who publishes does not hold (decision C1). The
- * published version then reads as who published it, within what it declares (step C, U4).
- */
 function refusedByRole(each: { connector: string; operation: string | null }) {
   const label = each.operation === null ? undefined : operationLabel(each.connector, each.operation)
   return { ...each, reason: 'NOT_IN_ROLE' as const, ...(label === undefined ? {} : { label }) }
 }
 
+/**
+ * What Publicar lacks for a version that declares reads: first what the Projeto does not grant,
+ * then the first declared operation the role of who publishes does not hold (decision C1). The
+ * published version then reads what its version declares (step C, U4).
+ */
 export function ungrantedBy(identity: Pick<IdentityPorts, 'mayUseEach'>): UngrantedBy {
   return async (tx, ids, declared, by) => {
     const lacking = await ungranted(tx, ids, declared)
@@ -40,8 +38,6 @@ export function ungrantedBy(identity: Pick<IdentityPorts, 'mayUseEach'>): Ungran
     const targets = declared.flatMap((one) =>
       one.operations.map((operation) => ({ connector: one.connector, operation })),
     )
-    const speaker = await speakerOf(tx, ids.companyId, by)
-    if (speaker === undefined) return targets.slice(0, 1).map(refusedByRole)
     const homes = await tx
       .select({ id: projectConnection.connectionId, connector: projectConnection.connectorId })
       .from(projectConnection)
@@ -62,7 +58,7 @@ export function ungrantedBy(identity: Pick<IdentityPorts, 'mayUseEach'>): Ungran
     )
     const answers = await identity.mayUseEach(
       ids.companyId,
-      speaker,
+      by,
       asked.map(({ target }) => target),
       tx,
     )

@@ -119,11 +119,12 @@ Numbers without a declared precision become `decimal(38,9)`, rounded half up pas
 
 ## Live reads and copied reads
 
-There are two ways to read a company's system, and today only one of them answers.
+There are two ways to read a company's system. The access contract `CompanyData` describes both, and
+today nothing calls it: `main.ts` leaves out the `data` and `access` subjects.
 
 - **Live.** The connector executor calls the system at the moment of the read. The access contract
-  `CompanyData` serves these as `kind: 'OPERATION'`, through
-  [`hub/data`](../../apps/server/src/hub/data/), and records each read.
+  `CompanyData` gives these as `kind: 'OPERATION'`, through
+  [`hub/data`](../../apps/server/src/hub/data/), which records each read it is asked for.
 - **From the lake.** A `TABLE` or `QUERY` read is the copy's path, and today the contract answers
   it with `NOT_IN_CATALOG`
   ([`company-data.ts`](../../packages/hub-api/src/company-data.ts)):

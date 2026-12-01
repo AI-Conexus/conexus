@@ -7,6 +7,7 @@ import { z } from 'zod'
 import type { Database } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { cancelSentBy } from './invitations-sent.ts'
+import { ORGANIZATION } from './organization.ts'
 import type { ProjectApps } from './project-apps.ts'
 
 /** What taking a person out asks of the Builder (code C4): their conversations' threads and memory. */
@@ -29,7 +30,6 @@ type Deps = {
 
 type Who = { companyId: CompanyId; personId: PersonId }
 
-const OWNER = 'owner'
 const LEFT = 'YOU_CANNOT_LEAVE_THE_ORGANIZATION_AS_THE_ONLY_OWNER'
 
 const LeaveBody = z.object({ organizationId: z.string().min(1) })
@@ -116,8 +116,8 @@ export function memberHooks(deps: Deps) {
     )
     const mine = members.find((one) => one.userId === session.user.id)
     if (mine === undefined) return
-    const owners = members.filter((one) => one.role.split(',').includes(OWNER))
-    if (mine.role.split(',').includes(OWNER) && owners.length <= 1) {
+    const owners = members.filter((one) => one.role.split(',').includes(ORGANIZATION.creatorRole))
+    if (mine.role.split(',').includes(ORGANIZATION.creatorRole) && owners.length <= 1) {
       throw APIError.from('BAD_REQUEST', {
         code: LEFT,
         message: 'You cannot leave the organization as the only owner',
