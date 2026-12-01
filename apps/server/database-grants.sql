@@ -116,6 +116,7 @@ ALTER TABLE projects.app_invitation OWNER TO test_owner;
 ALTER TABLE projects.company_database OWNER TO test_owner;
 ALTER TABLE projects.conversation OWNER TO test_owner;
 ALTER TABLE projects.project OWNER TO test_owner;
+ALTER TABLE projects.project_member OWNER TO test_owner;
 ALTER TABLE requests.request OWNER TO test_owner;
 ALTER TABLE treatment.model OWNER TO test_owner;
 ALTER TABLE treatment.model_run OWNER TO test_owner;
@@ -506,6 +507,11 @@ GRANT UPDATE(deleting_since) ON TABLE projects.project TO hub_company;
 GRANT SELECT(deleting_since) ON TABLE projects.project TO hub_hosts;
 -- Step 18 (D11, founder 2026-10-28, "aPROVO PAGINA"): who uses an app and the Projects of one person.
 GRANT SELECT(deleting_since) ON TABLE projects.project TO hub_app_people;
+-- Acesso, parte 2, U1, founder 2026-12-01 ("2. Cartao sia suas recomendacoes"), in the pull request
+-- of its own (data D11): a company's routes read, write and delete who is in a Projeto. UPDATE on
+-- granted_at, which no command writes, only for the row lock.
+GRANT SELECT,INSERT,DELETE ON TABLE projects.project_member TO hub_company;
+GRANT UPDATE(granted_at) ON TABLE projects.project_member TO hub_company;
 -- Step 24.3.4, U2, the founder's word on the card (D11, "2. Aprovo"): a company's routes read, create and
 -- change the state of a request to publish, and read, create and mark read what a request tells; both
 -- leave by cascade, never by the Hub.
