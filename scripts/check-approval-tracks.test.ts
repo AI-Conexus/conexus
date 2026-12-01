@@ -81,7 +81,7 @@ test('um push à main, sem base, confere todos os cartões', () => {
   assert.equal(run(dir).status, 1)
 })
 
-test('um arquivo de um provedor dos conectores é do trilho padrão, e os outros não', () => {
+test('um arquivo de um provedor dos conectores é de Dados, e um arquivo comum responde por todos os cartões', () => {
   const dir = repository()
   git(dir, 'mv', 'docs/steps/e01-x.md', 'docs/steps/pattern-e01-x.md')
   git(dir, 'commit', '-qam', 'pattern card')
@@ -93,5 +93,7 @@ test('um arquivo de um provedor dos conectores é do trilho padrão, e os outros
   git(dir, 'rm', '-q', 'packages/connectors/src/acme/client.ts')
   git(dir, 'add', '.')
   git(dir, 'commit', '-q', '-m', 'only the shared file')
-  assert.equal(run(dir, '--base', 'main').status, 0)
+  const shared = run(dir, '--base', 'main')
+  assert.equal(shared.status, 1)
+  assert.match(shared.stderr, /^approval-missing: /)
 })

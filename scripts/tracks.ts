@@ -7,9 +7,9 @@ import { runCommand } from './command.ts'
 const CARDS = 'docs/steps/'
 
 export function trackOfFile(file: string): Track | undefined {
-  if (file === 'DESIGN.md' || /^apps\/web\/src\/(brand|ui)\//.test(file)) return 'design'
-  if (file.startsWith('packages/agents/src/assistant/')) return 'assistant'
-  if (/^packages\/connectors\/src\/[^/]+\//.test(file)) return 'pattern'
+  if (file === 'DESIGN.md' || /^apps\/web\/src\/(brand|ui)\//.test(file)) return 'redesenho'
+  if (file.startsWith('packages/agents/src/assistant/')) return 'agentes-e-apps'
+  if (/^packages\/connectors\/src\/[^/]+\//.test(file)) return 'dados'
   return /^(apps|packages|tests|infra)\//.test(file) ? 'frontier' : undefined
 }
 
@@ -23,7 +23,8 @@ export function cardsInConstruction(root: string, names: string[]): Map<string, 
 
 export function tracksAffected(root: string, base: string, inConstruction: Set<Track>): Set<Track> {
   const touched = tracksTouched(root, base)
-  return touched.size > 0 ? touched : inConstruction
+  // A product file outside a track's own folders, `frontier`, may be any track's work.
+  return touched.size > 0 && !touched.has('frontier') ? touched : inConstruction
 }
 
 function tracksTouched(root: string, base: string): Set<Track> {
