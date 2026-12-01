@@ -12,8 +12,8 @@ parte 2; esta etapa não desfaz nenhuma. Nada muda no que uma pessoa vê. Por tr
 fazem isto:
 
 - duas regras que tinham duas cópias passam a ter uma cada: segurar a sessão até o fim de cancelar ou
-  renovar um convite passa a chamar a função que já faz isso no convite de app (U2), e publicar usa
-  o papel que a admissão leu, sem lê-lo de novo (U3);
+  renovar um convite passa a chamar a função que já faz isso no convite de app (U2), e publicar
+  confere as conexões com o papel que a admissão leu, sem lê-lo de novo (U3);
 - o papel de quem cria a empresa passa a ter um valor só, o da biblioteca de login (U2);
 - o registro de fronteiras (`docs/reference/boundaries.md`) ganha duas entradas, as concessões de
   dados e a sessão segura até o fim do comando, e corrige três: o último dono, renovar e cancelar
@@ -24,8 +24,10 @@ fazem isto:
   meio não cancela nem renova um convite (U2).
 
 Ficam com mais de uma cópia, e por quê: o último dono segue recusado em três lugares, a biblioteca,
-a saída e a Central, porque juntá-los custa mais do que lê (decisão F1); a conferência dos dados
-no envio relê o papel, porque ali quem saiu da empresa é um estado legítimo (U3, "O que fica"); os
+a saída e a Central, porque juntá-los custa mais do que lê (decisão F1); as duas conferências dos
+dados, a das tabelas e a do alcance, releem o papel, porque no envio e na Prévia rodam fora da
+admissão, onde quem saiu da empresa é um estado legítimo, e ao publicar a trava da admissão mantém
+o papel igual (U3, "O que fica"); os
 dois nomes do mesmo consumidor, `builder` e `construtor`, esperam a issue
 https://github.com/developmentconexus-ops/conexus/issues/1628.
 
@@ -137,7 +139,7 @@ A etapa não cria gravação nova.
 | O único dono não sai (B6) | a biblioteca, `beforeLeave` (`H/identity/member-hooks.ts:107-113`) e `keepOwner` (`H/identity/memberships.ts:238-248`) | `better-auth@1.7.28` `crud-members.mjs:194-198` (tirar), `:284-298` (papel), `:417-425` (sair) | remendo, já registrado; o registro passa a nomear os três lugares | better-auth 1.7.28: sair não roda gancho de organização (`crud-members.mjs:404-434`) e a Central não é membro (`:178`); `boundaries.md:189-212` | U1, `boundaries.md:189-212` |
 | O papel do criador (B7) | `const CREATOR: Role = 'owner'` (`H/identity/admission.ts:15`, lido em `:37-40`); o literal `'owner'` em `keepOwner` (`H/identity/memberships.ts:242,245`) e `OWNER` em `beforeLeave` (`H/identity/member-hooks.ts:32,107-108`), que espelham a contagem da biblioteca | `better-auth@1.7.28` opção `creatorRole` (`crud-invites.mjs:101,126`, `crud-org.mjs:83`, `crud-members.mjs:194,284,417`) | nativo: `creatorRole` explícito em `ORGANIZATION`, lido por `rolesGivenBy`, `keepOwner` e `beforeLeave` | critérios 5 e 11 | U2, `organization.ts`, `admission.ts`, `memberships.ts`, `member-hooks.ts` |
 | Ler a sessão sem cache (C6a) | `query: { disableCookieCache: true }` (`H/identity/session.ts:21`) | `better-auth@1.7.28` `session.mjs:50` | nativo, fica | é a exigência do leitor no ponto de leitura e não depende de `cookieCache: { enabled: false }` (`H/identity/auth.ts:256`) continuar assim | fica de fora |
-| O papel de quem publica (C6b) | `ungrantedBy` relê `speakerOf` e guarda `undefined` dentro de `commandAs` (`H/connectors/publish-check.ts:43-44`); `checkData` (`H/apps/data-check.ts:81-88`) faz o mesmo e fica (ver U3) | o próprio `main`: `commandAs` entrega a prova com o papel (`H/identity/member-doors.ts:43-51`), e `publishAppVersion` segura a linha do membro (`locks: true`, `H/identity/actions.ts:55`) | embrulhado: o papel vem da prova da admissão sobre `auth.member` | critério 6 e o tipo | U3, `publish-check.ts`, `live.ts` |
+| O papel de quem publica (C6b) | `ungrantedBy` relê `speakerOf` e guarda `undefined` dentro de `commandAs` (`H/connectors/publish-check.ts:43-44`); `checkData` (`H/apps/data-check.ts:81-88`) e `askedReach` (`H/apps/data-reach.ts:58-59`, chamada por `refuseUnreached` em `H/apps/live.ts:102`) fazem o mesmo e ficam (ver U3) | o próprio `main`: `commandAs` entrega a prova com o papel (`H/identity/member-doors.ts:43-51`), e `publishAppVersion` segura a linha do membro (`locks: true`, `H/identity/actions.ts:55`) | embrulhado: o papel vem da prova da admissão sobre `auth.member` | critério 6 e o tipo | U3, `publish-check.ts`, `live.ts` |
 | A porta de dados dos agentes sem leitor (C3) | `main.ts:75` omite `data` e `access`; nada chama `tools.open`, então `/api/tool-connector-calls` responde `NOT_DECLARED` (`H/connectors/tool-door.ts:29-68`, rota em `routes.ts:169-171`) | delivery L1; `docs/steps/trilhas/dados.md:98,255-262` dá a porta à etapa 3 do lago | embrulhado: o contrato da L1 fica, registrado; juntar `'builder'` e `'construtor'` (`H/access/model.ts:36-37`) pede issue `contrato` | `git grep principalFor` fora de testes: só `principal.ts` e `public.ts` | U1, `boundaries.md`, `overview.md` |
 | Concessão de camada e de modelo (seção 6 da revisão) | `FOLD` (`granted-reach.ts:41-58`) | regra do Conexus sobre a mesma tabela da linha B4 | embrulhado | critério 7 | U4, `lake-list.test.ts` |
 | O último dono pela Central (B6) | `keepOwner` (`H/identity/memberships.ts:238-248`), sem teste: `git grep LAST_OWNER` só acha `memberships.ts:247`, `hub-api` e um teste da web | `better-auth@1.7.28` conta os donos só nos endpoints de membro (`crud-members.mjs:194-198,284-298`) | remendo, já registrado | better-auth 1.7.28: a Central não é membro (`crud-members.mjs:178`); critério 10 | U4, `memberships-central.test.ts` |
@@ -146,9 +148,12 @@ A etapa não cria gravação nova.
 
 **A medida do transplante.** Nada é trazido.
 
-**A dívida.** Nenhuma nova. Duas linhas de seguimento: `checkData` (`H/apps/data-check.ts:81-88`) relê
+**A dívida.** Nenhuma nova. Três linhas de seguimento: `checkData` (`H/apps/data-check.ts:81-88`) relê
 o papel dentro da publicação, inofensivo pela trava, e some se o envio passar a admitir antes de
-conferir os dados; os leitores de `creatorRole` da biblioteca em `has-permission.mjs:68-70` e
+conferir os dados; `askedReach` (`H/apps/data-reach.ts:58-59`) relê o papel na mesma publicação,
+inofensivo pela mesma trava, e some se todos os chamadores de `reachesAppData` (`H/apps/send.ts:133`,
+`H/apps/handoff.ts:74,213`, `H/apps/public.ts:130`, `H/apps/builder-data.ts:46`) passarem a ler dentro
+da admissão; os leitores de `creatorRole` da biblioteca em `has-permission.mjs:68-70` e
 `permission.mjs:6-7` são relidos se o valor mudar. As issues de fora ficam como estão: https://github.com/developmentconexus-ops/conexus/issues/1619 a 1624.
 
 ## As decisões do firstmate
@@ -365,12 +370,17 @@ O que as partes 2 e 3 mudam aqui: a U2 da parte 2 apaga `H/requests/`, o outro c
 `ungranted` e o único leitor de `CloseRequests` com `PublishInput`. A U3 da parte 3 reescreve
 `refuseUnreached` e `publishVersion` (tira `present` e a leitura do catálogo, e `publishIn` volta a
 receber `PublishInput`); a U4 da parte 3 chama `convergePublished` depois do comando em
-`publishVersion`. `commandAs`, a chamada a `ungranted` e a chamada a `checkData` ficam.
+`publishVersion`. `commandAs`, a chamada a `ungranted`, a chamada a `checkData` e a chamada a
+`askedReach` ficam.
 
 **O que fica, e por quê.** `checkData` (`H/apps/data-check.ts:81-88`) também relê `speakerOf` e
 guarda `undefined`. Fica: o envio a chama numa leitura fora da admissão (`H/apps/send.ts:127-131`,
 `database.read`, antes de `commandAs`), onde quem saiu da empresa é um estado legítimo. Na
 publicação ela repete, na mesma transação, uma leitura que a trava mantém igual.
+`askedReach` (`H/apps/data-reach.ts:58-59`), que `refuseUnreached` chama na publicação
+(`H/apps/live.ts:102`), também relê `speakerOf` e guarda `undefined`, e fica pela mesma razão: o
+outro chamador, `reachesAppData` (`H/apps/data-reach.ts:103-115`), lê numa leitura própria, fora da
+admissão, no envio, na Prévia e nas leituras dos agentes. Na publicação a trava a mantém igual.
 
 ### Os contratos que a unidade cria
 
