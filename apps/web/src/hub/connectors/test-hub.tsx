@@ -175,15 +175,12 @@ function lakeHandlers(
       const refused = answers.link?.()
       if (refused) return refused
       if (body.name.trim() === '') return refusal('CONNECTION_NAME_INVALID')
-      return (
-        answers.link?.() ??
-        HttpResponse.json(
-          ConnectionLink.parse({
-            url: view.linkAddress ?? 'https://hub.example.test/connection-links/segredo',
-            expiresAt: '2026-11-24T14:32:00.000Z',
-          }),
-          { status: 201 },
-        )
+      return HttpResponse.json(
+        ConnectionLink.parse({
+          url: view.linkAddress ?? 'https://hub.example.test/connection-links/segredo',
+          expiresAt: '2026-11-24T14:32:00.000Z',
+        }),
+        { status: 201 },
       )
     }),
   ]
@@ -269,7 +266,9 @@ export function viewOf(fields: Partial<View> = {}): View {
 
 /** Shows the app at `path`. */
 export function mount(path: string) {
-  render(<Conexus conexus={createConexus(createMemoryHistory({ initialEntries: [path] }))} />)
+  const conexus = createConexus(createMemoryHistory({ initialEntries: [path] }))
+  render(<Conexus conexus={conexus} />)
+  return conexus.router
 }
 
 /** Opens `path` (the list unless told) on the Hub of `view`; returns the writes it received. */

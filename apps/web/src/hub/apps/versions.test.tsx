@@ -2,7 +2,7 @@ import { FAILURES } from '@conexus/hub-api'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
-import { expect, test, vi } from 'vitest'
+import { expect, test } from 'vitest'
 import { Conexus, createConexus } from '../../main.tsx'
 import { COMPANY } from '../../platform/fixtures.ts'
 import { hubServer, PEDIDOS, projectsRead, refusal } from '../../platform/test-hub.tsx'
@@ -204,9 +204,13 @@ test('reabrir o diálogo apaga a frase da falha de antes', async () => {
   expect(screen.queryByRole('alert')).toBeNull()
 })
 
-test('404 do Projeto ao publicar: o roteador lê o Projeto de novo', async () => {
-  const { conexus } = await withPut(() => refusal('NOT_FOUND'))
-  const invalidate = vi.spyOn(conexus.router, 'invalidate')
+test('404 do Projeto ao publicar: o Projeto apagado leva à página de "não encontrado"', async () => {
+  await withPut(() => refusal('NOT_FOUND'))
+  server.use(
+    http.get(`*/api/companies/${COMPANY.id}/projects/${PEDIDOS.id}`, () => refusal('NOT_FOUND')),
+  )
   fireEvent.click(screen.getByRole('button', { name: 'Publicar a versão 2' }))
-  await waitFor(() => expect(invalidate).toHaveBeenCalled())
+  expect(
+    await screen.findByRole('heading', { name: 'Não encontramos o que você procurou.' }),
+  ).toBeTruthy()
 })

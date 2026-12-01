@@ -95,6 +95,7 @@ test('Novo projeto: abre o diálogo, o nome cria o Projeto e a pessoa chega na p
     timeout: 5000,
   })
   expect(document.activeElement).not.toBe(screen.queryByRole('button', { name: 'Novo projeto' }))
+  await waitFor(() => expect(router.state.status).toBe('idle'))
 })
 
 test('enquanto o Hub responde, o botão diz Criando…', async () => {

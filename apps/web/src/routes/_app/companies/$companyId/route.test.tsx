@@ -115,12 +115,13 @@ async function recents(count: number) {
 
 test('os Projetos recentes do cabeçalho do Projeto: só os lembrados que seguem na lista, na ordem em que foram abertos, sem completar com os primeiros (critério 16)', async () => {
   remembered(7, 3, 6)
-  open(`${HOME}/projects/${PROJECTS[0]?.id}`)
+  const router = open(`${HOME}/projects/${PROJECTS[0]?.id}`)
   expect(await recents(4)).toEqual(['Projeto 1', 'Projeto 7', 'Projeto 3', 'Projeto 6'])
+  await waitFor(() => expect(router.state.status).toBe('idle'))
 })
 
 test('entrando num Projeto sem nada lembrado, o seletor já montado do cabeçalho lista esse Projeto entre os recentes (roteiro de uso 5)', async () => {
-  open(`${HOME}/projects`)
+  const router = open(`${HOME}/projects`)
   fireEvent.click(await screen.findByRole('link', { name: /Projeto 1/ }))
   await waitFor(() => {
     const trigger = screen.getByRole('combobox', { name: 'Trocar de Projeto. Agora: Projeto 1' })
@@ -129,6 +130,7 @@ test('entrando num Projeto sem nada lembrado, o seletor já montado do cabeçalh
   })
   const group = within(screen.getByRole('group', { name: 'Projetos recentes' }))
   expect(group.getAllByRole('option').map((item) => item.textContent)).toEqual(['Projeto 1'])
+  await waitFor(() => expect(router.state.status).toBe('idle'))
 })
 
 test('um Projeto lembrado que o Hub já não acha fica de fora, e o que existe fora da primeira página aparece com o nome lido à parte (critério 16)', async () => {
@@ -136,10 +138,11 @@ test('um Projeto lembrado que o Hub já não acha fica de fora, e o que existe f
     `conexus-remembered:${ANA.id}:projects.${COMPANY.id}`,
     `${'9'.repeat(32)} ${'4'.repeat(32)}`,
   )
-  open(`${HOME}/projects/${PROJECTS[0]?.id}`)
+  const router = open(`${HOME}/projects/${PROJECTS[0]?.id}`)
   const shown = await recents(2)
   expect(shown).toContain('Projeto 4')
   expect(shown).not.toContain('Projeto 9')
+  await waitFor(() => expect(router.state.status).toBe('idle'))
 })
 
 test('dentro de um Projeto o trilho fica e a lista é a do Projeto; Ctrl+B a recolhe e, ao sair, a da empresa volta (critérios 4 e 11)', async () => {

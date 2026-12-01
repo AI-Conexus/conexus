@@ -179,14 +179,19 @@ test('PUBLISH_REQUEST_NOT_NEEDED: a caixa fecha e a frase de hoje fica abaixo do
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 })
 
-test('NOT_FOUND ao pedir: a caixa fecha sem frase de erro, como Publicar', async () => {
+test('NOT_FOUND ao pedir: o Projeto apagado leva à página de "não encontrado", como Publicar', async () => {
   bruno()
   server.use(http.post(PUBLISH_REQUEST_PATH, () => refusal('NOT_FOUND')))
   open()
   fireEvent.click(await screen.findByRole('button', { name: 'Pedir para publicar' }))
-  fireEvent.click(await screen.findByRole('button', { name: 'Pedir' }))
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-  expect(screen.queryByText(FAILURES.NOT_FOUND.phrase)).toBeNull()
+  const ask = await screen.findByRole('button', { name: 'Pedir' })
+  server.use(
+    http.get(`*/api/companies/${COMPANY.id}/projects/${PEDIDOS.id}`, () => refusal('NOT_FOUND')),
+  )
+  fireEvent.click(ask)
+  expect(
+    await screen.findByRole('heading', { name: 'Não encontramos o que você procurou.' }),
+  ).toBeTruthy()
 })
 
 test('a frase de um pedido que já fechou sai quando a pessoa abre a caixa de pedir de novo', async () => {
