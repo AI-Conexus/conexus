@@ -118,6 +118,7 @@ test('no computador, Limpar os filtros aparece com um filtro ligado e linhas na 
   await screen.findByRole('table', { name: 'Registro de dados' })
   fireEvent.click(screen.getByRole('link', { name: 'Limpar os filtros' }))
   await waitFor(() => expect(router.state.location.search).toEqual({}))
+  await waitFor(() => expect(router.state.status).toBe('idle'))
   await screen.findByRole('table', { name: 'Registro de dados' })
   expect(screen.queryByRole('link', { name: 'Limpar os filtros' })).toBeNull()
 })
@@ -200,14 +201,17 @@ test('os três estados: vazio, filtrado sem nada e o Hub calado', async () => {
   expect(await screen.findByText('Nenhuma leitura com esses filtros.')).toBeTruthy()
   fireEvent.click(screen.getByRole('link', { name: 'Limpar os filtros' }))
   await waitFor(() => expect(filtered.router.state.location.search).toEqual({}))
+  expect(await screen.findByText('Nenhuma leitura ainda.')).toBeTruthy()
+  await waitFor(() => expect(filtered.router.state.status).toBe('idle'))
   filtered.unmount()
   let silent = true
   readsHub({ as: 'owner', reads: () => (silent ? refusal('DATABASE_UNAVAILABLE') : [read()]) })
-  openReads()
+  const { router } = openReads()
   expect(await screen.findByText('Não deu para ler o registro agora.')).toBeTruthy()
   silent = false
   fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
   expect(await screen.findByRole('table', { name: 'Registro de dados' })).toBeTruthy()
+  await waitFor(() => expect(router.state.status).toBe('idle'))
 })
 
 test('carregando: o quadro fica e as linhas são esqueletos', async () => {

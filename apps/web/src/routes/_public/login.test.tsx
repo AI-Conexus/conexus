@@ -30,6 +30,7 @@ for (const hostile of HOSTILE) {
     fireEvent.click(screen.getByRole('button', { name: 'Entrar' }))
     expect(await screen.findByText('Você ainda não está em nenhuma empresa.')).toBeTruthy()
     expect(conexus.router.state.location.href).toBe('/')
+    await waitFor(() => expect(conexus.router.state.status).toBe('idle'))
   })
 }
 
@@ -50,6 +51,7 @@ for (const [what, from] of [
     const conexus = createConexus(createMemoryHistory({ initialEntries: [from] }))
     render(<Conexus conexus={conexus} />)
     await waitFor(() => expect(conexus.router.state.location.pathname).toBe(COMPANIES))
+    await waitFor(() => expect(conexus.router.state.status).toBe('idle'))
     expect(screen.queryByLabelText('Senha')).toBeNull()
   })
 }

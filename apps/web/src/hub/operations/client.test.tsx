@@ -53,9 +53,10 @@ test('apagando: "Exclusão em andamento." e Tentar concluir exclusão, sem corri
 
 test('Tentar concluir exclusão manda o mesmo nome e revisão, sem pedir o nome, e termina em "Cliente apagado."', async () => {
   const sent = hub(() => new HttpResponse(null, { status: 204 }))
-  open()
+  const router = open()
   fireEvent.click(await screen.findByRole('button', { name: 'Tentar concluir exclusão' }))
   expect(await screen.findByText('Cliente apagado.')).toBeTruthy()
+  await waitFor(() => expect(router.state.status).toBe('idle'))
   expect(sent).toEqual([{ name: DELETING_CLIENT.name, revision: DELETING_CLIENT.revision }])
 })
 
@@ -93,9 +94,10 @@ test('503: a frase da falha, e o botão volta', async () => {
 
 test('404: vai à lista com "Este cliente não existe mais."', async () => {
   hub(() => refusal('NOT_FOUND'))
-  open()
+  const router = open()
   fireEvent.click(await screen.findByRole('button', { name: 'Tentar concluir exclusão' }))
   expect(await screen.findByText('Este cliente não existe mais.')).toBeTruthy()
+  await waitFor(() => expect(router.state.status).toBe('idle'))
 })
 
 test('Apagar cliente com o banco fora: o diálogo fecha e a página lê de novo, agora com a exclusão em andamento', async () => {

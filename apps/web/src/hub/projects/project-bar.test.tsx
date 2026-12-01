@@ -90,6 +90,7 @@ test('as entradas levam aos endereços próprios e marcam onde a pessoa está', 
   await waitFor(() => expect(router.state.location.pathname).toBe(`${PROJECT}/access`))
   fireEvent.click((await rail()).getByRole('link', { name: 'Início' }))
   await waitFor(() => expect(router.state.location.pathname).toBe(HOUSE))
+  await waitFor(() => expect(router.state.status).toBe('idle'))
   expect((await bar()).queryByRole('link', { name: 'Sobre' })).toBeNull()
 })
 
@@ -110,6 +111,7 @@ test('o endereço antigo: cada ?lens=project leva à página nova, trocando a hi
     const { router } = open(`${PROJECT}${old}`)
     await waitFor(() => expect(router.state.location.href).toBe(now))
     expect(router.history.length).toBe(1)
+    await waitFor(() => expect(router.state.status).toBe('idle'))
     cleanup()
   }
 })

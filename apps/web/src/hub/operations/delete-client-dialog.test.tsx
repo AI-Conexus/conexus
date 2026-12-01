@@ -44,7 +44,7 @@ async function open() {
   )
   render(<Conexus conexus={conexus} />)
   fireEvent.click(await screen.findByRole('button', { name: 'Apagar cliente' }))
-  return screen.findByRole('alertdialog')
+  return { dialog: await screen.findByRole('alertdialog'), router: conexus.router }
 }
 
 function confirm(name = CLIENT.name) {
@@ -54,7 +54,7 @@ function confirm(name = CLIENT.name) {
 
 test('vazio: o título, o que sai, o campo com o foco, Cancelar e Apagar cliente desabilitado', async () => {
   hub(() => new HttpResponse(null, { status: 204 }))
-  const dialog = await open()
+  const { dialog } = await open()
   expect(screen.getByRole('heading', { name: 'Apagar Empresa Teste?' })).toBeTruthy()
   expect(dialog.textContent).toContain(
     'Saem a empresa, os membros, os convites e o cadastro. Os Projetos, o banco e o lago da empresa também serão apagados. As pessoas continuam com as contas delas.',
@@ -83,10 +83,11 @@ test('Enter sem o nome não confirma; um nome diferente também não', async () 
 
 test('204: envia o nome e a revisão lida, vai à lista com "Cliente apagado." e o cliente some', async () => {
   const { sent } = hub(() => new HttpResponse(null, { status: 204 }))
-  await open()
+  const { router } = await open()
   confirm()
   expect(await screen.findByText('Cliente apagado.')).toBeTruthy()
   expect(screen.getByText('Nenhum cliente cadastrado.')).toBeTruthy()
+  await waitFor(() => expect(router.state.status).toBe('idle'))
   expect(sent).toEqual([{ name: 'Empresa Teste', revision: 0 }])
 })
 
@@ -124,10 +125,11 @@ for (const [name, answer] of [
 
 test('404: fecha e vai à lista com "Este cliente não existe mais."', async () => {
   hub(() => refusal('NOT_FOUND'))
-  await open()
+  const { router } = await open()
   confirm()
   expect(await screen.findByText('Este cliente não existe mais.')).toBeTruthy()
   expect(screen.queryByRole('alertdialog')).toBeNull()
+  await waitFor(() => expect(router.state.status).toBe('idle'))
 })
 
 test('412: "Este cliente mudou." e o cliente é lido de novo, com a revisão nova', async () => {
@@ -202,4 +204,5 @@ test("apagado: a lista da Central não mostra o cliente ao lado de 'Cliente apag
   confirm()
   await screen.findByText('Cliente apagado.')
   expect(screen.queryByRole('link', { name: /Empresa Teste/ })).toBeNull()
+  await waitFor(() => expect(conexus.router.state.status).toBe('idle'))
 })

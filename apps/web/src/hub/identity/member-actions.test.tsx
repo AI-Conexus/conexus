@@ -184,6 +184,7 @@ test('sair: a dona sai, a página da empresa vai embora e a tela inicial abre', 
   const dialog = await screen.findByRole('alertdialog')
   fireEvent.click(within(dialog).getByRole('button', { name: 'Sair da empresa' }))
   await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+  await waitFor(() => expect(router.state.status).toBe('idle'))
   expect(writes).toEqual([{ method: 'leave', url: COMPANY.id }])
 })
 

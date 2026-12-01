@@ -260,6 +260,7 @@ test('depois de entrar, abre a página pedida, não a primeira empresa', async (
     await screen.findByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite)/ }),
   ).toBeTruthy()
   expect(router.state.location.pathname).toBe(`/companies/${SECOND.id}`)
+  await waitFor(() => expect(router.state.status).toBe('idle'))
 })
 
 test('depois do foco no título, uma nova renderização não o puxa de volta', async () => {
@@ -294,9 +295,10 @@ test('uma falha que o Hub manda tentar de novo mostra "Tentar de novo", que lê 
       return refusal('REQUEST_MALFORMED')
     }),
   )
-  open()
+  const router = open()
   fireEvent.click(await screen.findByRole('button', { name: 'Tentar de novo' }))
   await waitFor(() => expect(reads).toBe(2))
+  await waitFor(() => expect(router.state.status).toBe('idle'))
 })
 
 test('numa página cujo primeiro controle é uma seleção, o foco vai ao título, não à entrada escondida', async () => {

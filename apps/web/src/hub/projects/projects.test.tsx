@@ -88,6 +88,7 @@ test('"Projeto apagado." chega uma vez e sai do endereço', async () => {
   const router = open(`${PROJECTS}?notice=deleted`)
   expect(await screen.findByText('Projeto apagado.')).toBeTruthy()
   await waitFor(() => expect(router.state.location.search).toEqual({}))
+  await waitFor(() => expect(router.state.status).toBe('idle'))
   expect(screen.getByText('Projeto apagado.')).toBeTruthy()
 })
 

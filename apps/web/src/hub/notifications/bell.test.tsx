@@ -83,6 +83,7 @@ test('o sino mostra o número de não lidas; o painel lista, e tocar numa abre a
   )
   await waitFor(() => expect(sent).toEqual([{ body: { ids: [rows[0]?.id] } }]))
   expect(await screen.findByRole('button', { name: 'Notificações: 1 não lida' })).toBeTruthy()
+  await waitFor(() => expect(conexus.router.state.status).toBe('idle'))
 })
 
 test('Marcar todas como lidas zera o número', async () => {
@@ -136,6 +137,7 @@ test('pedidos: as frases de quem decide e de quem pediu, e o toque abre a área 
   if (opened === undefined) throw new Error('the request has no line')
   fireEvent.click(opened)
   await waitFor(() => expect(conexus.router.state.location.pathname).toBe(area))
+  await waitFor(() => expect(conexus.router.state.status).toBe('idle'))
 })
 
 test('a leitura que falha mostra a frase do código e Tentar de novo no painel', async () => {

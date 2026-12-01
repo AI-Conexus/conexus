@@ -269,7 +269,9 @@ export function viewOf(fields: Partial<View> = {}): View {
 
 /** Shows the app at `path`. */
 export function mount(path: string) {
-  render(<Conexus conexus={createConexus(createMemoryHistory({ initialEntries: [path] }))} />)
+  const conexus = createConexus(createMemoryHistory({ initialEntries: [path] }))
+  render(<Conexus conexus={conexus} />)
+  return conexus.router
 }
 
 /** Opens `path` (the list unless told) on the Hub of `view`; returns the writes it received. */
