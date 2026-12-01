@@ -266,6 +266,7 @@ export function received(state: 'PENDING' | 'EXPIRED' | 'ACCEPTED' | 'CANCELED')
 }
 
 export const OWNER = companyPage('owner', ['owner', 'admin', 'developer', 'member'])
+export const DEVELOPER = companyPage('developer', [])
 export const MEMBER = companyPage('member', [])
 export const WITH_EXPIRED: Replies = {
   ...OWNER,

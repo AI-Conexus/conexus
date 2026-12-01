@@ -8,8 +8,7 @@ import { SectionTitle } from '../../ui/list.tsx'
 import { Skeleton } from '../../ui/skeleton.tsx'
 import { Empty, NotFound, ReadFailure } from '../../ui/states.tsx'
 import { FramedTable, TableBody, TableCell, TableRow } from '../../ui/table.tsx'
-import { ActionDialog, isGone } from '../identity/public.ts'
-import { PersonSelect } from './person-select.tsx'
+import { ActionDialog, isGone, PersonSelect } from '../identity/public.ts'
 import { projectPeopleQuery, sendProjectShare, sendProjectUnshare } from './queries.ts'
 
 type Scope = { companyId: CompanyId; projectId: ProjectId }
@@ -44,7 +43,7 @@ function Share(props: Scope & { people: ProjectPeople['mayShareWith'] }) {
   return (
     <div className="flex flex-col gap-sm">
       <div className="flex flex-wrap items-center gap-sm">
-        <PersonSelect people={people} value={chosen} onChange={setChosen} />
+        <PersonSelect label="Pessoa" people={people} value={chosen} onChange={setChosen} />
         <Button
           size="sm"
           disabled={chosen === null || send.isPending}

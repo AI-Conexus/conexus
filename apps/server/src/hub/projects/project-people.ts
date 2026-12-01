@@ -30,6 +30,11 @@ function readsAll(proof: MemberProof) {
   return roleAllows(proof.role, { project: ['readAll'] })
 }
 
+/** Who created the Projeto stays in it unless an owner or an administrator takes them out. */
+function stays(proof: MemberProof, creator: boolean) {
+  return creator && !readsAll(proof)
+}
+
 /** Who created the Projeto, an owner and an administrator give and take it (F1). */
 async function mayShare(tx: ReadTx, ids: OfProject, proof: MemberProof): Promise<boolean> {
   if (readsAll(proof)) return true
@@ -56,7 +61,7 @@ export function readProjectPeople(deps: AccessDeps, input: OfProject): Promise<P
     const share = await mayShare(tx, input, proof)
     const people = rows.flatMap((row) => {
       const person = named.get(PersonIdSchema.parse(row.personId))
-      const mayRemove = share && (!row.creator || readsAll(proof))
+      const mayRemove = share && !stays(proof, row.creator)
       return person === undefined ? [] : [{ ...person, creator: row.creator, mayRemove }]
     })
     if (!share) return { people, mayShareWith: [] }
@@ -132,7 +137,7 @@ export async function takeOut(deps: AccessDeps, input: OfProjectPerson): Promise
   const left = await deps.identity.commandAs(whoOf(input), 'shareProject', async (tx, proof) => {
     await enterSharing(tx, input, proof)
     const target = await memberOf(tx, { projectId, personId })
-    if (target?.creator === true && !readsAll(proof))
+    if (stays(proof, target?.creator === true))
       throw new Failure('NOT_FOUND', { details: { reason: 'CREATOR_STAYS' } })
     const deleted = await tx
       .delete(projectMember)

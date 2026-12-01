@@ -6,6 +6,7 @@ import { expect, test } from 'vitest'
 import { Conexus, createConexus } from '../../main.tsx'
 import { COMPANY } from '../../platform/fixtures.ts'
 import { authRefusal, refusal } from '../../platform/test-hub.tsx'
+import { pickOption } from '../../platform/test-hub-access.tsx'
 import { hub, server } from './test-people.tsx'
 
 // Configurações, Grupos (card of step C, C2.9): every member reads, who manages writes.
@@ -124,6 +125,17 @@ test('quem administra cria, renomeia, apaga, e tira pessoa pelas rotas da biblio
     ['update-team', { teamId: LOJA, data: { name: 'Lojas', organizationId } }],
     ['remove-team-member', { teamId: VENDAS, userId: davi.personId, organizationId }],
     ['remove-team', { teamId: VENDAS, organizationId }],
+  ])
+})
+
+test('quem administra põe no grupo a pessoa escolhida pelo nome, pela rota da biblioteca', async () => {
+  const sent = groupsHub('admin', two)
+  open()
+  await pickOption('Pessoa para Loja', 'Davi Costa')
+  fireEvent.click(group('Loja').getByRole('button', { name: 'Pôr no grupo Loja' }))
+  await waitFor(() => expect(sent).toHaveLength(1))
+  expect(sent).toEqual([
+    ['add-team-member', { teamId: LOJA, userId: davi.personId, organizationId: COMPANY.id }],
   ])
 })
 

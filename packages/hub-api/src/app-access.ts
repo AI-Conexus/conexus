@@ -173,12 +173,11 @@ export const revokeAllAppAccess = defineOperation({
   failures: ['NOT_FOUND', 'SESSION_REQUIRED', 'DATABASE_UNAVAILABLE'],
 })
 
-/** An app of the company on whose list the caller is, with the role the list gives. */
+/** An app of the company on whose list the caller is, with the address it opens at. */
 export const CompanyApp = z.object({
   projectId: ProjectId,
   projectName: z.string().min(1),
   address: z.string().min(1),
-  role: RoleName.nullable(),
 })
 export type CompanyApp = z.infer<typeof CompanyApp>
 
