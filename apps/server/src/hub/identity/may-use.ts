@@ -16,13 +16,15 @@ export type Declared = readonly Readonly<{ connectionId: ConnectionId; operation
 
 /**
  * Who asks for a read. A person is held to their role and the company's grants of data; a saved
- * agent, draft or published, and an app to those of the person who runs it or answers for it now,
- * within what its version declares: each entry is a connection of the Projeto and one of its
- * operations.
+ * agent, draft or published, and the Prévia to those of the person who runs or opens it now, within
+ * what the version declares; a published app and a copy's run to what the version declares, which
+ * publishing checked against who published (decision C1): each entry is a connection of the Projeto
+ * and one of its operations.
  */
 export type Speaker =
   | Readonly<{ kind: 'PERSON'; personId: PersonId; role: Role }>
   | Readonly<{ kind: 'AGENT'; personId: PersonId; role: Role; declared: Declared }>
+  | Readonly<{ kind: 'VERSION'; declared: Declared }>
 
 export type PersonSpeaker = Extract<Speaker, { kind: 'PERSON' }>
 
@@ -55,18 +57,9 @@ export type Target = Readonly<{
   operationId: OperationId
 }>
 
-/**
- * Who answers for a published app now: its publisher while a member whose role publishes; none
- * otherwise, and the app then reads nothing ("sem quem responda", derived, never stored).
- */
-export async function answererOf(
-  tx: ReadTx,
-  companyId: CompanyId,
-  publishedBy: PersonId | null,
-): Promise<PersonSpeaker | undefined> {
-  if (publishedBy === null) return undefined
-  const person = await speakerOf(tx, companyId, publishedBy)
-  return person !== undefined && roleAllows(person.role, { app: ['publish'] }) ? person : undefined
+/** The name the model and the logs read for the speaker's role; a version has none. */
+export function roleOfSpeaker(speaker: Speaker): string | null {
+  return speaker.kind === 'VERSION' ? null : speaker.role
 }
 
 function declares(declared: Declared, target: Target): boolean {
@@ -107,8 +100,9 @@ export type ReachOf = (
 /**
  * Who uses what, read at each call and never kept. An owner or an administrator uses every
  * operation (`connector: use`); anyone else what the company granted them, their groups or the whole
- * company; an agent, besides, only what its version declares. The grants are read in the caller's
- * transaction when it gives one, in a short read of their own otherwise.
+ * company; an agent, besides, only what its version declares. A published version uses what it
+ * declares. The grants are read in the caller's transaction when it gives one, in a short read of
+ * their own otherwise.
  */
 export function mayUseOn(deps: { database: Database; reachOf: () => ReachOf }) {
   function reachIn(companyId: CompanyId, personId: PersonId, tx: ReadTx | undefined) {
@@ -153,6 +147,8 @@ export function mayUseOn(deps: { database: Database; reachOf: () => ReachOf }) {
           targets.map((target) => declares(speaker.declared, target)),
           tx,
         )
+      case 'VERSION':
+        return targets.map((target) => declares(speaker.declared, target))
       default:
         return speaker satisfies never
     }

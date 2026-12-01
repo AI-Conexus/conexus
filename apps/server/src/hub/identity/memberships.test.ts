@@ -292,7 +292,7 @@ test('tirar: se o gancho que solta o acesso falha, a pessoa fica na empresa e co
   assert.equal((await remove(w, ana, davi)).statusCode, 200)
 })
 
-test('quem publicou sai, o app para: a saída grava os Projetos da pessoa', async (t) => {
+test('quem publicou sai, o app continua: a saída grava os Projetos da pessoa', async (t) => {
   const on = await answering(t)
   const { ana, dora } = on
   await on.grants.set(ana, { kind: 'PERSON', personId: dora.id }, on.connectionId, {
@@ -307,7 +307,7 @@ test('quem publicou sai, o app para: a saída grava os Projetos da pessoa', asyn
   assert.deepEqual(await on.lines('APP_PUBLISHER_LEFT'), [
     { actor_id: ana.id, subject_person_id: dora.id, detail: { projectIds: [on.projectId] } },
   ])
-  assert.equal(await on.carlaReads(), 'NOT_GRANTED')
+  assert.equal(await on.carlaReads(), 'OK')
   const leaving = await removeMemberOf(on.hub, ana, on.companyId, on.carla.id)
   assert.equal(leaving.statusCode, 200, leaving.body)
   assert.equal((await on.lines('APP_PUBLISHER_LEFT')).length, 1, 'who answers for nothing, no line')

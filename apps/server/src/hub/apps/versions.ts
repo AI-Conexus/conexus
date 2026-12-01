@@ -8,12 +8,7 @@ import type {
   ProjectId,
   VersionFileInput,
 } from '@conexus/hub-api'
-import {
-  AppVersionFailure,
-  AppVersionId,
-  PersonId as PersonIdSchema,
-  ProjectId as ProjectIdSchema,
-} from '@conexus/hub-api'
+import { AppVersionFailure, AppVersionId, ProjectId as ProjectIdSchema } from '@conexus/hub-api'
 import { and, desc, eq, inArray, sql } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import { z } from 'zod'
@@ -316,14 +311,13 @@ export async function manifestAt(
   return row === undefined ? null : Manifest.parse(row.manifest)
 }
 
-/** The company's published apps, each with its Projeto's name, the published manifest and who answers for it. */
+/** The company's published apps, each with its Projeto's name and the published manifest. */
 export async function publishedAppsOf(tx: ReadTx, companyId: CompanyId) {
   const rows = await tx
     .select({
       projectId: app.projectId,
       name: projectNameColumn(app.projectId),
       manifest: appVersion.manifest,
-      publishedBy: app.publishedBy,
     })
     .from(app)
     .innerJoin(appVersion, eq(appVersion.id, app.publishedVersionId))
@@ -332,6 +326,5 @@ export async function publishedAppsOf(tx: ReadTx, companyId: CompanyId) {
     projectId: ProjectIdSchema.parse(row.projectId),
     name: row.name,
     version: Manifest.parse(row.manifest),
-    publishedBy: row.publishedBy === null ? null : PersonIdSchema.parse(row.publishedBy),
   }))
 }

@@ -64,13 +64,7 @@ export type {
   Speaker,
   Target,
 } from './may-use.ts'
-export {
-  answererOf,
-  personOf,
-  readsTable,
-  speakerOf,
-  withinVersion,
-} from './may-use.ts'
+export { personOf, readsTable, roleOfSpeaker, speakerOf, withinVersion } from './may-use.ts'
 export type { PersonConversationRelease } from './member-hooks.ts'
 export { passwordLinkText } from './messages.ts'
 export { policy } from './policies.ts'

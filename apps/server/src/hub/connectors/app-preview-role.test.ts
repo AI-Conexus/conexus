@@ -99,7 +99,7 @@ test('Prévia: o membro com acesso à ligação lê pela Prévia; sem ele, não 
   assert.deepEqual((await carlaReadsInPreview(on)).json(), { kind: 'NOT_GRANTED' })
 })
 
-test('versão publicada: o membro sem acesso que abre o app publicado lê como quem publicou, o Dono, dentro do manifesto', async (t) => {
+test('versão publicada: o membro que abre o app publicado lê como o Projeto, o manifesto é o limite (decisão C1)', async (t) => {
   const on = await world(t, 'member')
   await carlaSends(t, on)
   await on.hub.test.asOwner(

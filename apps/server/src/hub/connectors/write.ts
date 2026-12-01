@@ -8,7 +8,7 @@ import { Failure } from '../../platform/failure.ts'
 import type { Principal } from '../access/public.ts'
 import { chosenIn } from '../access/public.ts'
 import type { Declared } from '../identity/public.ts'
-import { speakerOf, withinVersion } from '../identity/public.ts'
+import { roleOfSpeaker, speakerOf, withinVersion } from '../identity/public.ts'
 import { offeredIn } from './builder-port.ts'
 import type { OpenedConnection } from './executor.ts'
 import { bearerOf } from './executor.ts'
@@ -109,9 +109,9 @@ type Admitted =
  */
 async function admitted(deps: Deps, a: WriteRequest): Promise<Admitted> {
   const { scope } = a
-  function refused(kind: 'NOT_IN_ROLE' | 'NOT_GRANTED', reason: string, role?: string) {
+  function refused(kind: 'NOT_IN_ROLE' | 'NOT_GRANTED', reason: string, role?: string | null) {
     deps.log.info(
-      { ...aboutOf(a), reason, ...(role === undefined ? {} : { role }) },
+      { ...aboutOf(a), reason, ...(role == null ? {} : { role }) },
       'CONNECTOR_WRITE_REFUSED',
     )
     return { kind }
@@ -142,7 +142,7 @@ async function admitted(deps: Deps, a: WriteRequest): Promise<Admitted> {
     connectorId: ConnectorId.parse(found.connector),
     operationId: OperationId.parse(a.operation),
   })
-  if (!allowed) return refused('NOT_IN_ROLE', 'NOT_IN_ROLE', speaker.role)
+  if (!allowed) return refused('NOT_IN_ROLE', 'NOT_IN_ROLE', roleOfSpeaker(speaker))
   return { kind: 'ADMITTED', opened: found.opened, operation }
 }
 

@@ -7,6 +7,7 @@ import type { z } from 'zod'
 import { memberScope } from '../../platform/database.ts'
 import type { Consumer } from '../access/public.ts'
 import type { Speaker } from '../identity/public.ts'
+import { roleOfSpeaker } from '../identity/public.ts'
 import type { OpenedConnection } from './executor.ts'
 import { bearerOf } from './executor.ts'
 import type { Deps, Viewer } from './rows.ts'
@@ -21,10 +22,7 @@ export type ReadRequest = Readonly<{
   /** The Projeto only where the reader works in one: the Assistant at the Início has none. */
   ids: Readonly<{ companyId: CompanyId; projectId?: ProjectId }>
   viewer: Viewer
-  /**
-   * Who asks, held to the role and, for an agent, to what its version declares: a path that forgets
-   * it does not compile.
-   */
+  /** Who asks, held to the role or to what the version declares: a path that forgets it does not compile. */
   speaker: Speaker
   opened: OpenedConnection
   operation: Operation<unknown, unknown, 'read'>
@@ -37,7 +35,7 @@ export type ReadRequest = Readonly<{
 }>
 
 /** The speaker's role (or version) does not hold the operation: the model hears the role's name and never the input (S40). */
-export type NotInRole = Readonly<{ kind: 'NOT_IN_ROLE'; role: string; operation: string }>
+export type NotInRole = Readonly<{ kind: 'NOT_IN_ROLE'; role: string | null; operation: string }>
 
 /**
  * What a read answers: the provider's refusal whole, as it came. Each consumer cuts at its own
@@ -171,9 +169,12 @@ export async function readThrough(deps: Deps, a: ReadRequest): Promise<ReadAnswe
     operationId: OperationId.parse(a.operation.id),
   })
   if (!allowed) {
-    const { role } = a.speaker
+    const role = roleOfSpeaker(a.speaker)
     deps.log.info(
-      { connectionId: a.opened.id, operation: a.operation.id, by: a.by, role },
+      {
+        ...{ connectionId: a.opened.id, operation: a.operation.id, by: a.by },
+        ...(role === null ? {} : { role }),
+      },
       'CONNECTOR_READ_REFUSED',
     )
     return recorded(

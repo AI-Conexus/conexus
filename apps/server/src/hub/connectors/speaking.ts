@@ -94,7 +94,7 @@ export async function mayUseNotebook(
   on: Readonly<{ connectionId: ConnectionId; connector: string }>,
 ): Promise<NotInRole | undefined> {
   const asker = notebookAsker(speaker)
-  if (!guardsNotebook(on)) return undefined
+  if (asker === undefined || !guardsNotebook(on)) return undefined
   const [allowed] = await deps.identity.mayUseEach(companyId, asker, [notebookTarget(on)])
   return allowed === true
     ? undefined
@@ -109,15 +109,20 @@ export async function notebooksOf(
   connections: readonly Readonly<{ connectionId: ConnectionId; connector: string }>[],
 ): Promise<ConnectionId[]> {
   const asker = notebookAsker(speaker)
-  const guarded = connections.filter(guardsNotebook)
-  const answers = await deps.identity.mayUseEach(companyId, asker, guarded.map(notebookTarget))
+  const guarded = asker === undefined ? [] : connections.filter(guardsNotebook)
+  const answers =
+    asker === undefined
+      ? []
+      : await deps.identity.mayUseEach(companyId, asker, guarded.map(notebookTarget))
   const refused = new Set(guarded.filter((_, at) => answers[at] !== true))
   return connections.filter((each) => !refused.has(each)).map((each) => each.connectionId)
 }
 
-/** Who the notebook asks: a person by their role, an agent by the role of who runs it, since the notebook is no declared operation. */
-function notebookAsker(speaker: Speaker): PersonSpeaker {
+/** Who the notebook asks: a person by their role, an agent by the role of who runs it, since the notebook is no declared operation; a version passes. */
+function notebookAsker(speaker: Speaker): PersonSpeaker | undefined {
   switch (speaker.kind) {
+    case 'VERSION':
+      return undefined
     case 'PERSON':
       return speaker
     case 'AGENT':

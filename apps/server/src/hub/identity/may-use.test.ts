@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { CompanyId, ConnectionId, ConnectorId, OperationId } from '@conexus/hub-api'
 import { grantsOf, OTHER_READ, READ, usesOn, WRITE } from '../access/test-grants.ts'
 import { appCalls } from '../connectors/test-app-calls.ts'
 import { memberOn } from './test-library.ts'
@@ -45,4 +46,21 @@ test('o agente usa o que declara e o que quem roda alcança', async (t) => {
     await usesOn(on.hub, { ...at, person: on.carla, role: 'member' }, undefined, declared),
     { [READ]: true, [OTHER_READ]: false, [WRITE]: false },
   )
+})
+
+test('a versão publicada usa o que declara, sem acesso de ninguém, e nada além', async (t) => {
+  const on = await companyOn(t)
+  const connectionId = ConnectionId.parse(on.connectionId)
+  const connectorId = ConnectorId.parse('sankhya')
+  const declared = [{ connectionId, operation: OperationId.parse(READ) }]
+  const answers = await on.hub.identity.mayUseEach(
+    CompanyId.parse(on.companyId),
+    { kind: 'VERSION', declared },
+    [READ, OTHER_READ].map((operation) => ({
+      connectionId,
+      connectorId,
+      operationId: OperationId.parse(operation),
+    })),
+  )
+  assert.deepEqual(answers, [true, false])
 })

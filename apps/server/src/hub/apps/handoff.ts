@@ -233,19 +233,17 @@ async function checkCall(
 
 /**
  * What the connectors' door needs of an app call: who, and the version the session gets with the
- * connectors it declared, and for the published app who answers for it (null before anyone did); or
- * that it is a conference's, which reads no connector.
+ * connectors it declared; or that it is a conference's, which reads no connector.
  */
 export type ConnectorCall =
-  | Readonly<
-      {
-        kind: 'CALL'
-        ids: { companyId: CompanyId; projectId: ProjectId }
-        caller: AppCaller
-        versionId: AppVersionId
-        manifest: Manifest
-      } & ({ environment: 'preview' } | { environment: 'published'; publishedBy: PersonId | null })
-    >
+  | Readonly<{
+      kind: 'CALL'
+      ids: { companyId: CompanyId; projectId: ProjectId }
+      caller: AppCaller
+      versionId: AppVersionId
+      manifest: Manifest
+      environment: 'preview' | 'published'
+    }>
   | Readonly<{ kind: 'CHECK' }>
 
 /**
@@ -262,7 +260,7 @@ async function connectorCall(
   const scope = { kind: 'COMPANY', companyId: ids.companyId, personId: caller.personId } as const
   const [row] = await deps.database.read(scope, (tx) =>
     tx
-      .select({ id: appVersion.id, manifest: appVersion.manifest, publishedBy: app.publishedBy })
+      .select({ id: appVersion.id, manifest: appVersion.manifest })
       .from(app)
       .innerJoin(
         appVersion,
@@ -274,17 +272,14 @@ async function connectorCall(
     throw new Failure(environment === 'published' ? 'APP_NOT_PUBLISHED' : 'APP_NOT_FOUND', {
       details: ids,
     })
-  const versionId = AppVersionId.parse(row.id)
-  const call = {
+  return {
     kind: 'CALL',
     ids,
     caller,
-    versionId,
+    versionId: AppVersionId.parse(row.id),
     manifest: Manifest.parse(row.manifest),
-  } as const
-  if (environment === 'preview') return { ...call, environment }
-  const publishedBy = row.publishedBy === null ? null : PersonId.parse(row.publishedBy)
-  return { ...call, environment, publishedBy }
+    environment,
+  }
 }
 
 /** The address the app's run login, or the conference's, reaches the company's database at. */

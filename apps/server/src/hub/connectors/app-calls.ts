@@ -6,8 +6,8 @@ import { and, asc, eq } from 'drizzle-orm'
 import type { ReadTx } from '../../platform/database.ts'
 import { memberScope } from '../../platform/database.ts'
 import type { ConnectorCall } from '../apps/public.ts'
-import type { Declared } from '../identity/public.ts'
-import { answererOf, speakerOf, withinVersion } from '../identity/public.ts'
+import type { Declared, Speaker } from '../identity/public.ts'
+import { speakerOf, withinVersion } from '../identity/public.ts'
 import { readOf } from './grants.ts'
 import type { ReadAnswer } from './read.ts'
 import { readThrough } from './read.ts'
@@ -77,21 +77,20 @@ function chosenOf<T extends { name: string }>(found: readonly T[], name: string 
 }
 
 /**
- * Who a call reads as, within what the version declares: the published app as who answers for it,
- * read now (none, and the app reads nothing); the Prévia as who opens it.
+ * Who a call reads as. The published app is held to its manifest, not to its user's role: publishing
+ * checked what it declares against the publisher's (decision C1). Nobody published the Prévia's
+ * version, so there its user's role, read now, also holds it.
  */
 async function speakerIn(tx: ReadTx, call: Granting, declared: Declared) {
   switch (call.environment) {
-    case 'published': {
-      const answerer = await answererOf(tx, call.ids.companyId, call.publishedBy)
-      return answerer === undefined ? undefined : withinVersion(answerer, declared)
-    }
+    case 'published':
+      return { kind: 'VERSION', declared } satisfies Speaker
     case 'preview': {
       const person = await speakerOf(tx, call.ids.companyId, call.caller.personId)
       return person === undefined ? undefined : withinVersion(person, declared)
     }
     default:
-      return call satisfies never
+      return call.environment satisfies never
   }
 }
 
@@ -142,7 +141,7 @@ export function createAppCalls(deps: Deps, door: AppDoorPort) {
         input: body.input,
         deadlineMs: Math.min(body.deadlineMs, CALL_DEADLINE_MS),
       })
-      // Who the call reads as may lack the grant; the app gets it as any other refusal (S10).
+      // Only the Prévia's user may lack the role; the app answers it as any other refusal (S10).
       return answered.kind === 'NOT_IN_ROLE' ? NOT_GRANTED : cutForApp(answered)
     },
 

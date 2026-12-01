@@ -3,7 +3,7 @@ import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import { answering } from '../apps/test-answering.ts'
 import { appCalls } from '../connectors/test-app-calls.ts'
-import { codeOf, memberOn } from '../identity/test-library.ts'
+import { codeOf, memberOn, removeMemberOf } from '../identity/test-library.ts'
 import { groupsOf } from '../identity/test-teams.ts'
 import { grantsOf, NO_LAKE, OTHER_READ, READ, usesOn, WRITE } from './test-grants.ts'
 
@@ -227,7 +227,7 @@ test('cascatas: sair da empresa, apagar o grupo e apagar a ligação levam os ac
   )
 })
 
-test('os apps de cada recurso: o app publicado lê as ligações do Projeto que declara; sem quem responda, nenhuma', async (t) => {
+test('os apps de cada recurso: o app publicado lê as ligações do Projeto que declara, também quando quem publicou saiu', async (t) => {
   const on = await answering(t)
   await on.connect('Filial', false)
   async function apps() {
@@ -238,9 +238,12 @@ test('os apps de cada recurso: o app publicado lê as ligações do Projeto que 
   assert.deepEqual(await apps(), [
     { projectId: on.projectId, name: 'Pedidos', connectionIds: [on.connectionId] },
   ])
-  await on.hub.test.asOwner('update apps.app set published_by = null')
-  assert.deepEqual(await apps(), [], 'nobody answers for it: it reads nothing')
-  await on.hub.test.asOwner('update apps.app set published_by = $1', [on.ana.id])
+  await on.hub.test.asOwner('update apps.app set published_by = $1', [on.dora.id])
+  const removed = await removeMemberOf(on.hub, on.ana, on.companyId, on.dora.id)
+  assert.equal(removed.statusCode, 200, removed.body)
+  assert.deepEqual(await apps(), [
+    { projectId: on.projectId, name: 'Pedidos', connectionIds: [on.connectionId] },
+  ])
   await on.hub.test.asOwner(
     `update apps.app_version set manifest = jsonb_set(manifest, '{connectors}', '[]')`,
   )
