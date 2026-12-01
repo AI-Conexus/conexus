@@ -51,7 +51,7 @@ export const createAppFrameHandoff = defineOperation({
   bodyLimit: 1024,
   input: { body: FrameHandoffBody },
   success: { status: 200, body: z.object({ location: z.url() }) },
-  failures: ['NOT_FOUND', 'SESSION_REQUIRED', 'DATABASE_UNAVAILABLE'],
+  failures: ['NOT_FOUND', 'APP_DATA_NOT_REACHED', 'SESSION_REQUIRED', 'DATABASE_UNAVAILABLE'],
 })
 
 export const createAppSession = defineOperation({

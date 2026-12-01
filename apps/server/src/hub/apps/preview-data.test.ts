@@ -1,0 +1,169 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import {
+  APP_SESSION_HEADER,
+  appLogin,
+  dataSchema,
+  LakeTableId,
+  ProjectId,
+  publishLogin,
+} from '@conexus/hub-api'
+import { queryAsLogin } from '../../platform/test-app-logins.ts'
+import { grantsOf, NO_LAKE } from '../access/test-grants.ts'
+import type { Person } from '../identity/test-hub.ts'
+import { call } from '../identity/test-hub.ts'
+import { memberOn } from '../identity/test-library.ts'
+import { opened } from './test-conference.ts'
+import { browser, frameHandoff, PEDIDOS, PEDIDOS_PREVIA, redeem } from './test-handoff.ts'
+import { companyForVersions, folder, plantLakeTable, send } from './test-versions.ts'
+
+const NOTAS = { alias: 'notas', table: 'sankhya_tgfcab', columns: ['nunota'] }
+const DAVI = { name: 'Davi Costa', email: 'davi@example.test' }
+
+/** Pedidos, whose Prévia reads `notas` from the lake; Davi a member with no grant. */
+async function world(t: Parameters<typeof companyForVersions>[0]) {
+  const subject = await companyForVersions(t)
+  const { tableId } = await plantLakeTable(subject, 'sankhya_tgfcab', ['nunota'])
+  const davi = await memberOn(subject.hub, subject.companyId, DAVI, 'member')
+  const sent = await send(subject, subject.ana, folder({ data: [NOTAS] }))
+  assert.equal(sent.preview?.state, 'ready', JSON.stringify(sent.preview))
+  const grants = grantsOf(subject.hub, subject.companyId)
+  async function lake(person: Person, tables: string[]) {
+    const current = tables.length > 0 ? { kind: 'TABLES', tables } : { kind: 'NONE' }
+    const to = { kind: 'PERSON', personId: person.id }
+    const set = await grants.lake(subject.ana, to, { ...NO_LAKE, current })
+    assert.equal(set.statusCode, 204, set.body)
+  }
+  return { ...subject, davi, tableId: LakeTableId.parse(tableId), lake }
+}
+
+/** `notas` in the app's published data with one row, made as the lake's task makes it: by the publisher. */
+async function planted(w: Awaited<ReturnType<typeof world>>) {
+  const schema = `"${dataSchema(ProjectId.parse(w.projectId))}"`
+  const asPublisher = (text: string) =>
+    queryAsLogin(w.owner, publishLogin(w.companyId), w.hub.config.appLoginKey, text)
+  await asPublisher(`create table ${schema}.notas (nunota int)`)
+  await asPublisher(`insert into ${schema}.notas values (4242)`)
+}
+
+/** What the app's code reads, as the run login both the Prévia and the published app run as. */
+function asRun(w: Awaited<ReturnType<typeof world>>, text: string) {
+  const { runLogin } = appLogin(ProjectId.parse(w.projectId))
+  return queryAsLogin(w.owner, runLogin, w.hub.config.appLoginKey, text)
+}
+
+function open(w: Awaited<ReturnType<typeof world>>, person: Person) {
+  return frameHandoff(w.hub, person, { host: PEDIDOS_PREVIA, binding: browser().hash })
+}
+
+function notReached(answer: Awaited<ReturnType<typeof open>>, message?: string) {
+  assert.equal(answer.statusCode, 403, message ?? answer.body)
+  assert.equal(Object(answer.json()).code, 'APP_DATA_NOT_REACHED')
+}
+
+test('a Prévia só abre para quem lê toda tabela do lago que o banco do app tem', async (t) => {
+  const w = await world(t)
+  assert.equal((await open(w, w.ana)).statusCode, 200, 'the owner reads every table')
+  notReached(await open(w, w.davi))
+  await w.lake(w.davi, [w.tableId])
+  assert.equal((await open(w, w.davi)).statusCode, 200, 'granted, the Prévia opens')
+})
+
+test('tirada a tabela, a próxima chamada da sessão da Prévia é recusada', async (t) => {
+  const w = await world(t)
+  await w.lake(w.davi, [w.tableId])
+  const { binding, hash } = browser()
+  const made = await frameHandoff(w.hub, w.davi, { host: PEDIDOS_PREVIA, binding: hash })
+  assert.equal(made.statusCode, 200, made.body)
+  const code = String(new URL(String(Object(made.json()).location)).searchParams.get('code'))
+  const redeemed = await redeem(w.hub, { host: PEDIDOS_PREVIA, code, binding })
+  assert.equal(redeemed.statusCode, 201, redeemed.body)
+  const session = String(Object(redeemed.json()).session)
+  function check() {
+    return w.hub.edge.inject({
+      method: 'GET',
+      url: `/api/app-sessions/current?host=${PEDIDOS_PREVIA}`,
+      headers: { [APP_SESSION_HEADER]: session },
+    })
+  }
+  assert.equal((await check()).statusCode, 200, 'granted, the call passes')
+  await w.lake(w.davi, [])
+  const after = await check()
+  assert.equal(after.statusCode, 403, after.body)
+  assert.equal(Object(after.json()).code, 'APP_ACCESS_REFUSED')
+})
+
+test('a versão do membro que não declara dado não abre a Prévia enquanto a publicada lê a tabela', async (t) => {
+  const w = await world(t)
+  const route = `${w.projects}/${w.projectId}/published-version`
+  const published = await call(w.hub, w.ana, 'PUT', route, { number: 1 })
+  assert.equal(published.statusCode, 200, published.body)
+  await planted(w)
+  const own = await send(w, w.davi, folder({}))
+  assert.equal(own.preview?.state, 'ready', JSON.stringify(own.preview))
+  assert.deepEqual(await asRun(w, 'select nunota from notas'), [{ nunota: 4242 }])
+  notReached(await open(w, w.davi))
+})
+
+test('uma tabela que o lago não marca mais fica só para quem lê todas', async (t) => {
+  const w = await world(t)
+  await w.hub.test.asOwner('delete from copies.lake_table where id = $1', [w.tableId])
+  assert.equal((await open(w, w.ana)).statusCode, 200)
+  notReached(await open(w, w.davi))
+})
+
+test('a sessão da conferência também pede toda tabela do banco do app', async (t) => {
+  const w = await world(t)
+  const route = `${w.projects}/${w.projectId}/published-version`
+  assert.equal((await call(w.hub, w.ana, 'PUT', route, { number: 1 })).statusCode, 200)
+  const conference = await opened(w, w.davi, folder({}))
+  const answer = await w.hub.edge.inject({
+    method: 'GET',
+    url: `/api/app-sessions/current?host=${PEDIDOS}`,
+    headers: { [APP_SESSION_HEADER]: conference.session },
+  })
+  assert.equal(answer.statusCode, 403, answer.body)
+})
+
+test('publicada a versão sem dado, a tabela que ficou no banco do app ainda fecha a Prévia', async (t) => {
+  const w = await world(t)
+  await planted(w)
+  const route = `${w.projects}/${w.projectId}/published-version`
+  assert.equal((await call(w.hub, w.ana, 'PUT', route, { number: 1 })).statusCode, 200)
+  const second = await send(w, w.ana, folder({}))
+  assert.equal(second.preview?.state, 'ready', JSON.stringify(second.preview))
+  assert.equal((await call(w.hub, w.ana, 'PUT', route, { number: 2 })).statusCode, 200)
+  const rows = await asRun(w, 'select nunota from notas')
+  assert.deepEqual(rows, [{ nunota: 4242 }], 'no version reads notas, and the run login still does')
+  const refused = await open(w, w.davi)
+  notReached(refused, `${refused.body} while the run login reads ${JSON.stringify(rows)}`)
+})
+
+test('sem resposta do banco do app, a Prévia não abre para quem não lê tudo', async (t) => {
+  const w = await world(t)
+  await planted(w)
+  await w.lake(w.davi, [w.tableId])
+  assert.equal((await open(w, w.davi)).statusCode, 200, 'granted, the Prévia opens')
+  t.mock.method(w.hub.postgres.companyPostgres, 'readApp', () =>
+    Promise.resolve({ kind: 'FAILED', code: 'APP_DATA_UNAVAILABLE' }),
+  )
+  assert.equal((await open(w, w.ana)).statusCode, 200, 'who reads every table asks no catalog')
+  notReached(await open(w, w.davi))
+})
+
+test('antes da primeira rodada, a tabela que a publicada lê já fecha a Prévia sem dado', async (t) => {
+  const w = await world(t)
+  const route = `${w.projects}/${w.projectId}/published-version`
+  const published = await call(w.hub, w.ana, 'PUT', route, { number: 1 })
+  assert.equal(published.statusCode, 200, published.body)
+  const own = await send(w, w.davi, folder({}))
+  assert.equal(own.preview?.state, 'ready', JSON.stringify(own.preview))
+  notReached(await open(w, w.davi))
+})
+
+test('a rota do passe responde 403 com o código dos dados que a pessoa não alcança', async (t) => {
+  const w = await world(t)
+  const refused = await open(w, w.davi)
+  assert.equal(refused.statusCode, 403, refused.body)
+  assert.equal(Object(refused.json()).code, 'APP_DATA_NOT_REACHED')
+})

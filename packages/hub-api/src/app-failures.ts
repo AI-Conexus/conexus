@@ -34,6 +34,14 @@ export const APP_FAILURES = {
     action: '',
     actionKind: 'NONE',
   },
+  APP_DATA_NOT_REACHED: {
+    category: 'USER',
+    settles: true,
+    status: 403,
+    phrase: 'Você não tem acesso a todos os dados que este app usa.',
+    action: 'Peça ao administrador acesso às tabelas que o app lê.',
+    actionKind: 'NONE',
+  },
   APP_NOT_PUBLISHED: {
     category: 'USER',
     settles: true,

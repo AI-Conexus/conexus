@@ -140,9 +140,11 @@ function refusalOf(error: unknown): Refused {
 
 /**
  * Admission first, then the Projeto: a person taken out, or a company being deleted, is refused
- * even for a Projeto still there; a Projeto deleted is not found for whoever may open it. The one
- * rule of who opens an app lives here: a member builds it and holds every role, in the Prévia and
- * the published app (E1, step 18); an outsider of the company may still be given the published app.
+ * even for a Projeto still there; a Projeto deleted is not found for whoever may open it. A member
+ * builds the app and holds every role, in the Prévia and the published app (E1, step 18); an
+ * outsider of the company may still be given the published app. The Prévia and a conference also ask
+ * `reachesAppData` for the app's database, in `apps/handoff.ts`: `projects` reads no manifest and no
+ * lake table (code C4).
  */
 export async function admitToApp(
   deps: { database: Database; identity: IdentityPorts },
