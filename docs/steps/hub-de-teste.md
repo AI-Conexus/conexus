@@ -111,7 +111,7 @@ deixa de poder ser `test-hub` ou terminar em `-test-hub`, na produção também 
 
 **As suas decisões novas nesta etapa.**
 
-**A. As chaves do Cloudflare do teste (respondida: opção a).** O Hub de teste e a borda de teste usam três chaves do
+**A. As chaves do Cloudflare do teste.** O Hub de teste e a borda de teste usam três chaves do
 Cloudflare: a que publica os apps, a que publica a borda e o token de serviço do Access. A Cloudflare
 não oferece chave presa a um namespace dos Workers for Platforms: a permissão que publica num
 namespace vale para a conta inteira (fórum da comunidade Cloudflare, "Workers for Platforms: API
@@ -126,7 +126,7 @@ que ignorasse `HUB_APPS_NAMESPACE` publicaria um app de teste em `conexus-apps`.
 
 Veredito: nativo nas duas. Recomendo (a), porque você pediu para não gastar.
 
-**B. O que roda no servidor a cada merge (respondida: opção a).** Hoje só o merge da nota (a sua ordem de publicar) faz
+**B. O que roda no servidor a cada merge.** Hoje só o merge da nota (a sua ordem de publicar) faz
 um trabalho rodar no servidor (`scripts/workflows.test.ts:213`, decisão 0081). Com o Hub de teste,
 todo merge de código no `main` roda no mesmo servidor, pelo mesmo runner. Esse runner está no grupo
 `docker`, que equivale a administrador da máquina (`infra/setup-runner-hook.sh:6`). Então o código de
@@ -144,9 +144,9 @@ Veredito: nativo nas três. Recomendo (a): o código que roda é sempre um commi
 passou por revisão e CI, e as guardas fecham o erro de esquecer o ambiente, que é o defeito provável.
 A (b) fecha também o defeito que ninguém previu.
 
-As suas respostas a este cartão, em 2026-12-01 (commit 815def5e2): "A A B A", a opção a da A e a
-opção a da B; e, ao saber que aprovava o cartão inteiro: "Aprovo". O arquivo de aprovação é
-`docs/approvals/hub-de-teste.md`.
+As suas respostas a este cartão: (a preencher pelo firstmate com as suas palavras, a data e o
+commit; o arquivo de aprovação leva a linha `Cartão curto "O Hub de teste"
+(\`docs/steps/hub-de-teste.md\`) aprovado em AAAA-MM-DD (commit <sha>): "<suas palavras>"`).
 
 ## As unidades
 
