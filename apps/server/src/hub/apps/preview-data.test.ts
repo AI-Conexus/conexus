@@ -93,14 +93,14 @@ test('tirada a tabela, a próxima chamada da sessão da Prévia é recusada', as
   assert.equal(Object(after.json()).code, 'APP_ACCESS_REFUSED')
 })
 
-test('a versão do membro que não declara dado não abre a Prévia enquanto a publicada lê a tabela', async (t) => {
+test('a versão que não declara dado não abre a Prévia enquanto a publicada lê a tabela', async (t) => {
   const w = await world(t)
   const route = `${w.projects}/${w.projectId}/published-version`
   const published = await call(w.hub, w.ana, 'PUT', route, { number: 1 })
   assert.equal(published.statusCode, 200, published.body)
   await planted(w)
-  const own = await send(w, w.davi, folder({}))
-  assert.equal(own.preview?.state, 'ready', JSON.stringify(own.preview))
+  const bare = await send(w, w.ana, folder({}))
+  assert.equal(bare.preview?.state, 'ready', JSON.stringify(bare.preview))
   assert.deepEqual(await asRun(w, 'select nunota from notas'), [{ nunota: 4242 }])
   notReached(await open(w, w.davi))
 })
@@ -156,8 +156,8 @@ test('antes da primeira rodada, a tabela que a publicada lê já fecha a Prévia
   const route = `${w.projects}/${w.projectId}/published-version`
   const published = await call(w.hub, w.ana, 'PUT', route, { number: 1 })
   assert.equal(published.statusCode, 200, published.body)
-  const own = await send(w, w.davi, folder({}))
-  assert.equal(own.preview?.state, 'ready', JSON.stringify(own.preview))
+  const bare = await send(w, w.ana, folder({}))
+  assert.equal(bare.preview?.state, 'ready', JSON.stringify(bare.preview))
   notReached(await open(w, w.davi))
 })
 

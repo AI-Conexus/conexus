@@ -16,6 +16,7 @@ import { recordAdmin } from '../audit/public.ts'
 import type { IdentityPorts } from '../identity/public.ts'
 import type { LakeTablesOf } from './data-check.ts'
 import { checkData } from './data-check.ts'
+import { askedReach, judgeReach, presentUnlessReadsAll, reachFailureOf } from './data-reach.ts'
 import type { SendDeps } from './send.ts'
 import { liveProject } from './send.ts'
 import { app } from './tables.ts'
@@ -52,6 +53,9 @@ export type PublishInput = {
  */
 export type CloseRequests = (tx: CommandTx, input: PublishInput) => Promise<void>
 
+/** A publish and the app's catalog as it was read before the transaction (data-reach.ts). */
+export type Publishing = PublishInput & { present: readonly string[] | undefined }
+
 export type PublishDeps = {
   identity: Pick<IdentityPorts, 'mayReadTables'>
   lakeTablesOf: LakeTablesOf
@@ -62,14 +66,22 @@ export type PublishDeps = {
 
 /**
  * Refuses a version `by` cannot answer for: a connector the Projeto lacks, an operation or a table
- * `by` does not reach, or data that cannot stand beside `other`'s.
+ * `by` does not reach, data that cannot stand beside `other`'s, or a name in the app's database
+ * beyond `by`'s reach, which the version's code would read. `present` was read before the manifests
+ * this compares it with: a round makes a table only for a name a manifest declares then, and who
+ * does not reach a newly declared one is refused here all the same.
  */
 async function refuseUnreached(
   tx: ReadTx,
   deps: Pick<PublishDeps, 'identity' | 'lakeTablesOf' | 'ungranted'>,
-  input: OfProject & { by: PersonId; version: Manifest; other: Manifest | null },
+  input: OfProject & {
+    by: PersonId
+    version: Manifest
+    other: Manifest | null
+    present: readonly string[] | undefined
+  },
 ): Promise<void> {
-  const { companyId, projectId, by, version, other } = input
+  const { companyId, projectId, by, version, other, present } = input
   function notReached(details: Record<string, string>, operation: string): Failure {
     return new Failure('NOT_IN_ROLE', { details, named: { operation } })
   }
@@ -81,10 +93,15 @@ async function refuseUnreached(
     throw new Failure('CONNECTOR_NOT_GRANTED', { details })
   }
   const data = await checkData(tx, deps, { companyId, by, version, other })
-  if (data.kind === 'SET') return
-  const { kind: _, ...named } = data.cause
-  if (data.failure === 'NOT_IN_ROLE') throw notReached(named, named.table)
-  throw new Failure(data.failure, { details: named })
+  if (data.kind === 'REFUSED') {
+    const { kind: _, ...named } = data.cause
+    if (data.failure === 'NOT_IN_ROLE') throw notReached(named, named.table)
+    throw new Failure(data.failure, { details: named })
+  }
+  const who = { companyId, projectId, personId: by }
+  const asked = await askedReach(tx, deps, { ...who, incoming: version })
+  const failure = reachFailureOf(judgeReach(asked, present))
+  if (failure !== undefined) throw new Failure(failure, { details: { companyId, projectId } })
 }
 
 /**
@@ -94,15 +111,16 @@ async function refuseUnreached(
 export async function publishIn(
   tx: CommandTx,
   deps: PublishDeps,
-  input: PublishInput,
+  input: Publishing,
 ): Promise<AppVersion> {
-  const { companyId, projectId, number } = input
+  const { companyId, projectId, number, present } = input
   const held = await lockApp(tx, input)
   const row = await keptVersionOf(tx, input)
   if (row === undefined) throw new Failure('APP_VERSION_NOT_FOUND', { details: { number } })
   const version = Manifest.parse(row.manifest)
   const other = await manifestAt(tx, projectId, 'live')
-  await refuseUnreached(tx, deps, { companyId, projectId, by: input.by, version, other })
+  const checked = { companyId, projectId, by: input.by, version, other, present }
+  await refuseUnreached(tx, deps, checked)
   const view = versionView(row, { ...held, publishedVersionId: row.id })
   const sameVersion = held.publishedVersionId === row.id
   if (sameVersion && held.publishedBy === input.by) return view
@@ -131,15 +149,16 @@ export async function publishIn(
  * does not read, is refused before the write. Publishing the published version again only makes
  * who publishes answer for it.
  */
-export function publishVersion(
+export async function publishVersion(
   deps: SendDeps & PublishDeps,
   input: { person: Person; companyId: CompanyId; projectId: ProjectId; number: number },
 ): Promise<AppVersion> {
   const { companyId, projectId, number } = input
   const who = { companyId, personId: input.person.id }
+  const present = await presentUnlessReadsAll(deps, { ...who, projectOf: async () => projectId })
   return deps.identity.commandAs(who, 'publishAppVersion', async (tx) => {
     await liveProject(deps, tx, input)
-    return publishIn(tx, deps, { companyId, projectId, number, by: input.person.id })
+    return publishIn(tx, deps, { companyId, projectId, number, by: input.person.id, present })
   })
 }
 

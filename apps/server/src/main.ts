@@ -215,7 +215,11 @@ export function subjectsOf(deps: SubjectDeps) {
   })
   const { noticeRequests } = notifications
   const opensOf: OpensOf = (...args) => connectors.opens(...args)
-  const requests = requestsOf({ ...checks, database, identity, noticeRequests, opensOf, log })
+  const { presentUnlessReadsAll } = apps
+  const requests = requestsOf({
+    ...{ ...checks, database, identity, noticeRequests, opensOf, log },
+    presentUnlessReadsAll,
+  })
   const modelAccounts = createModelAccounts({
     ...{ database, identity, sealKeys, flows: signInFlows(), log },
   })

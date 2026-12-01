@@ -21,6 +21,7 @@ import type { AppDatabaseDeps } from './app-database.ts'
 import { migrateApp, openAppDatabase } from './app-database.ts'
 import type { LakeTablesOf } from './data-check.ts'
 import { checkData } from './data-check.ts'
+import { reachesAppData, reachFailureOf } from './data-reach.ts'
 import { dataSetOf } from './data-set.ts'
 import type { PruneDeps } from './prune.ts'
 import { markPrune, prune } from './prune.ts'
@@ -117,31 +118,44 @@ type Prepared =
   | { kind: 'FAILED'; failure: AppVersionFailure; cause?: MigrationCause }
   | { kind: 'STOPPED'; why: Exclude<Standing, 'GO'> }
 
-/** The version's lake data against the published version's, the lake and who sends it. */
-function admitData(deps: SendDeps, sending: Sending) {
-  const { companyId, projectId } = sending
-  return deps.database.read(sending.scope, async (tx) => {
+/**
+ * The version's lake data against the published version's, the lake and who sends it, and everything
+ * the app's database holds against what who sends it reaches, for the version's code reads it all.
+ */
+async function admitData(deps: SendDeps, sending: Sending) {
+  const { companyId, projectId, personId, received } = sending
+  const version = received.manifest
+  const data = await deps.database.read(sending.scope, async (tx) => {
     const other = await manifestAt(tx, projectId, 'published')
-    const version = sending.received.manifest
-    return checkData(tx, deps, { companyId, by: sending.personId, version, other })
+    return checkData(tx, deps, { companyId, by: personId, version, other })
   })
+  if (data.kind === 'REFUSED') return data
+  const reached = await reachesAppData(deps, { companyId, projectId, personId, incoming: version })
+  const failure = reachFailureOf(reached)
+  return failure === undefined ? data : ({ kind: 'REFUSED', failure, cause: undefined } as const)
 }
 
 /**
- * Takes out of the app's published data what neither this version nor the published one reads; the
- * published one is read again, for a publish may have moved it since the send began.
+ * Takes out of the app's published data what neither this version nor the published one reads, and a
+ * name the Prévia read from another lake table, whose rows the new version's reader may not reach;
+ * the published one is read again, for a publish may have moved it since the send began.
  */
 async function settleData(deps: SendDeps, sending: Sending, owner: DatabaseUrl): Promise<Prepared> {
   const { companyId, projectId, received } = sending
-  const published = await deps.database.read(sending.scope, (tx) =>
-    manifestAt(tx, projectId, 'published'),
-  )
+  const [live, published] = await deps.database.read(sending.scope, async (tx) => [
+    await manifestAt(tx, projectId, 'live'),
+    await manifestAt(tx, projectId, 'published'),
+  ])
   const read = dataSetOf(received.manifest, published)
   if (read.kind === 'CHANGED') {
     const cause = { kind: 'data', table: read.alias } as const
     return { kind: 'FAILED', failure: 'APP_DATA_CHANGED', cause }
   }
-  const aliases = [...read.set.keys()]
+  const aliases = [...read.set]
+    .filter(([alias, { table }]) =>
+      (live?.data ?? []).every((was) => was.alias !== alias || was.table === table),
+    )
+    .map(([alias]) => alias)
   const settled = await deps.companyPostgres.settleData(owner, { companyId, projectId }, aliases)
   switch (settled.kind) {
     case 'DONE':

@@ -3,10 +3,10 @@ import type { CompanyId, Decision, Person } from '@conexus/hub-api'
 import { PersonId, ProjectId, RequestId } from '@conexus/hub-api'
 import { and, eq, sql } from 'drizzle-orm'
 import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'
-import { violatedConstraint } from '../../platform/database.ts'
+import { memberScope, violatedConstraint } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { Failure } from '../../platform/failure.ts'
-import type { CloseRequests, LakeTablesOf, PublishInput, Ungranted } from '../apps/public.ts'
+import type { Apps, CloseRequests, LakeTablesOf, PublishInput, Ungranted } from '../apps/public.ts'
 import { keptVersionOf, lockApp, publishIn } from '../apps/public.ts'
 import { recordAdmin } from '../audit/public.ts'
 import type { IdentityPorts } from '../identity/public.ts'
@@ -33,6 +33,7 @@ export type RequestDeps = {
   lakeTablesOf: LakeTablesOf
   noticeRequests: NoticeRequests
   opensOf: OpensOf
+  presentUnlessReadsAll: Apps['presentUnlessReadsAll']
   log: FailureLog
 }
 
@@ -168,12 +169,30 @@ function outcomeOf(decision: Decision) {
   return { state: 'DECLINED' as const, reason }
 }
 
+/** The catalog an approval publishes against, of the request's Projeto (data D22). */
+function presentToDecide(deps: RequestDeps, input: OfRequest & { decision: Decision }) {
+  const { companyId, requestId } = input
+  const personId = PersonId.parse(input.person.id)
+  if (input.decision.decision !== 'APPROVE') return undefined
+  async function projectOf() {
+    const [found] = await deps.database.read(memberScope({ companyId, personId }), (tx) =>
+      tx
+        .select({ projectId: request.projectId })
+        .from(request)
+        .where(and(eq(request.id, requestId), eq(request.companyId, companyId))),
+    )
+    return found === undefined ? undefined : ProjectId.parse(found.projectId)
+  }
+  return deps.presentUnlessReadsAll({ companyId, personId, projectOf })
+}
+
 /**
  * The decision is written before `publishIn`, so its `closeRequests` finds no open request and
  * neither closes it again nor tells the asker twice.
  */
 async function decide(deps: RequestDeps, input: OfRequest & { decision: Decision }) {
   const { companyId, requestId, person } = input
+  const present = await presentToDecide(deps, input)
   return deps.identity.commandAs(
     { personId: person.id, companyId },
     'decideRequest',
@@ -197,7 +216,10 @@ async function decide(deps: RequestDeps, input: OfRequest & { decision: Decision
         },
       )
       if (state === 'APPROVED')
-        await publishIn(tx, publishDeps(deps), { companyId, projectId, number, by: person.id })
+        await publishIn(tx, publishDeps(deps), {
+          ...{ companyId, projectId, number, by: person.id },
+          present,
+        })
       await deps.noticeRequests(tx, [
         { companyId, personId: asker, requestId, kind: 'REQUEST_DECIDED' },
       ])

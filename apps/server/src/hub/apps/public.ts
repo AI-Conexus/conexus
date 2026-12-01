@@ -28,6 +28,7 @@ import {
   registerHandoffRoute,
   registerVersionRoutes,
 } from './routes.ts'
+import { presentUnlessReadsAll } from './data-reach.ts'
 import type { SendDeps } from './send.ts'
 import { publishedRolesOf } from './versions.ts'
 
@@ -104,6 +105,9 @@ export function createApps(
     connectorCall: door.connectorCall,
     /** One pass over the companies' apps at start (architecture §8). */
     repair: () => repairApps(deps),
+    /** The app's catalog a publish by a decision compares with, read before its transaction. */
+    presentUnlessReadsAll: (input: Parameters<typeof presentUnlessReadsAll>[1]) =>
+      presentUnlessReadsAll(deps, input),
     /** Where a Builder turn's version goes to the Projeto's app (step 14.1). */
     sendFromBuilder: versions.sendFromBuilder,
     /** Where a Builder turn's version opens for its browser, and its session ends. */

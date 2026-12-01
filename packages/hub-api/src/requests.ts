@@ -109,6 +109,8 @@ export const decidePublishRequest = defineOperation({
     'NOT_IN_ROLE',
     'APP_DATA_NOT_FOUND',
     'APP_DATA_CHANGED',
+    'APP_DATA_NOT_REACHED',
+    'APP_DATABASE_UNAVAILABLE',
     'SESSION_REQUIRED',
     'DATABASE_UNAVAILABLE',
   ],

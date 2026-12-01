@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Dataset } from '@conexus/app-contract'
-import { dataSchema, ProjectId, publishLogin } from '@conexus/hub-api'
+import { appLogin, dataSchema, ProjectId, publishLogin } from '@conexus/hub-api'
 import { queryAsLogin } from '../../platform/test-app-logins.ts'
 import { appTablesOf } from '../../platform/test-company-postgres.ts'
 import { grantsOf, NO_LAKE } from '../access/test-grants.ts'
@@ -260,4 +260,70 @@ test('o envio que perdeu a vez durante a migração não apaga dado nenhum', asy
   held.release()
   assert.equal((await overtaken).preview?.state, 'failed')
   assert.deepEqual(await published(subject), ['notas'])
+})
+
+const DORA = { name: 'Dora Reis', email: 'dora@example.test' }
+
+test('quem não lê a tabela que a publicada lê não envia, nem a versão que a tira', async (t) => {
+  const subject = await lakeReady(t)
+  await send(subject, subject.ana, folder({ data: [NOTAS] }))
+  await publish(subject, 1)
+  const dora = await memberOn(subject.hub, subject.companyId, DORA, 'developer')
+  const refused = await send(subject, dora, folder({}, '#6b2fa3'))
+  assert.deepEqual(refused.preview, { state: 'failed', number: 2, code: 'APP_DATA_NOT_REACHED' })
+})
+
+test('a tabela no banco do app que nenhuma versão declara fecha o envio a quem não lê tudo, e o envio de quem lê a apaga', async (t) => {
+  const subject = await lakeReady(t)
+  await send(subject, subject.ana)
+  await published(subject, 'notas')
+  const dora = await memberOn(subject.hub, subject.companyId, DORA, 'developer')
+  const refused = await send(subject, dora, folder({}, '#6b2fa3'))
+  assert.deepEqual(refused.preview, { state: 'failed', number: 2, code: 'APP_DATA_NOT_REACHED' })
+  assert.deepEqual(await published(subject), ['notas'], 'the refusal drops nothing')
+  const admins = await send(subject, subject.ana, folder({}, '#6b2fa3'))
+  assert.deepEqual(admins.preview, { state: 'ready', number: 3 })
+  assert.deepEqual(await published(subject), [])
+})
+
+test('quem lê a tabela envia a versão que volta a declará-la', async (t) => {
+  const subject = await companyForVersions(t)
+  const { tableId } = await plantLakeTable(subject, 'sankhya_tgfcab', ['nunota'])
+  await send(subject, subject.ana)
+  await published(subject, 'notas')
+  const dora = await memberOn(subject.hub, subject.companyId, DORA, 'developer')
+  const granted = await grantsOf(subject.hub, subject.companyId).lake(
+    subject.ana,
+    { kind: 'PERSON', personId: dora.id },
+    { ...NO_LAKE, current: { kind: 'TABLES', tables: [tableId] } },
+  )
+  assert.equal(granted.statusCode, 204, granted.body)
+  const hers = await send(subject, dora, folder({ data: [NOTAS] }))
+  assert.deepEqual(hers.preview, { state: 'ready', number: 2 })
+})
+
+test('sem resposta do banco do app, o envio de quem não lê tudo falha como banco fora', async (t) => {
+  const subject = await lakeReady(t)
+  await send(subject, subject.ana)
+  const dora = await memberOn(subject.hub, subject.companyId, DORA, 'developer')
+  t.mock.method(subject.hub.postgres.companyPostgres, 'readApp', () =>
+    Promise.resolve({ kind: 'FAILED', code: 'APP_DATA_UNAVAILABLE' }),
+  )
+  const hers = await send(subject, dora, folder({}, '#6b2fa3'))
+  assert.deepEqual(hers.preview, { state: 'failed', number: 2, code: 'APP_DATABASE_UNAVAILABLE' })
+  const admins = await send(subject, subject.ana, folder({}, '#6b2fa3'))
+  assert.deepEqual(admins.preview, { state: 'ready', number: 3 })
+})
+
+test('o apelido que a Prévia lia de outra tabela sai no envio, antes da rodada', async (t) => {
+  const subject = await lakeReady(t)
+  await send(subject, subject.ana, folder({ data: [NOTAS] }))
+  await published(subject, 'notas')
+  const moved = await send(subject, subject.ana, folder({ data: [{ ...ITENS, alias: 'notas' }] }))
+  assert.deepEqual(moved.preview, { state: 'ready', number: 2 })
+  const { runLogin } = appLogin(ProjectId.parse(subject.projectId))
+  await assert.rejects(
+    queryAsLogin(subject.owner, runLogin, subject.hub.config.appLoginKey, 'select * from notas'),
+    { code: '42P01' },
+  )
 })

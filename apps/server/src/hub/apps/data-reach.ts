@@ -3,7 +3,7 @@ import type { CompanyId, PersonId, ProjectId } from '@conexus/hub-api'
 import { dataSchema } from '@conexus/hub-api'
 import type { ReadTx } from '../../platform/database.ts'
 import { NEON_CALL_BUDGET_MS } from '../../platform/neon.ts'
-import type { IdentityPorts, PersonSpeaker } from '../identity/public.ts'
+import type { IdentityPorts } from '../identity/public.ts'
 import { readsTable, speakerOf } from '../identity/public.ts'
 import type { AppDatabaseDeps } from './app-database.ts'
 import { readAppData } from './app-database.ts'
@@ -23,7 +23,7 @@ type Asking = { companyId: CompanyId; projectId: ProjectId; personId: PersonId }
  * before the app has a database, and no answer when the database gives none. Outside any
  * transaction (data D22).
  */
-export async function presentNamesOf(
+async function presentNamesOf(
   deps: AppDatabaseDeps,
   { companyId, projectId, personId }: Asking,
 ): Promise<string[] | undefined> {
@@ -52,10 +52,12 @@ export type AskedReach = Readonly<
 export async function askedReach(
   tx: ReadTx,
   deps: Pick<ReachDeps, 'identity' | 'lakeTablesOf'>,
-  input: { reader: PersonSpeaker; companyId: CompanyId; projectId: ProjectId; incoming?: Manifest },
+  input: Asking & { incoming?: Manifest },
 ): Promise<AskedReach> {
-  const { reader, companyId, projectId, incoming } = input
-  const who = { companyId, personId: reader.personId, role: reader.role }
+  const { companyId, projectId, personId, incoming } = input
+  const reader = await speakerOf(tx, companyId, personId)
+  if (reader === undefined) return { kind: 'NONE' }
+  const who = { companyId, personId, role: reader.role }
   if ((await deps.identity.mayReadTables(tx, who, [])).kind === 'ALL') return { kind: 'ALL' }
   const versions = [
     await manifestAt(tx, projectId, 'live'),
@@ -103,13 +105,52 @@ export async function reachesAppData(
   input: Asking & { incoming?: Manifest },
 ): Promise<Reached> {
   const { companyId, projectId, personId, incoming } = input
-  const asked = await deps.database.read({ kind: 'COMPANY', companyId, personId }, async (tx) => {
-    const reader = await speakerOf(tx, companyId, personId)
-    if (reader === undefined) return { kind: 'NONE' } as const
-    return askedReach(tx, deps, { reader, companyId, projectId, incoming })
-  })
+  const asked = await deps.database.read({ kind: 'COMPANY', companyId, personId }, (tx) =>
+    askedReach(tx, deps, { companyId, projectId, personId, incoming }),
+  )
   return judgeReach(
     asked,
     asked.kind === 'DECLARED' ? await presentNamesOf(deps, input) : undefined,
   )
+}
+
+/** The failure a send or a publish refuses with; none when everything is reached. */
+export function reachFailureOf(reached: Reached) {
+  switch (reached) {
+    case 'REACHED':
+      return undefined
+    case 'NOT_REACHED':
+      return 'APP_DATA_NOT_REACHED'
+    case 'SILENT':
+      return 'APP_DATABASE_UNAVAILABLE'
+    default:
+      return reached satisfies never
+  }
+}
+
+/**
+ * The app's catalog as a publish compares it, read before its transaction (data D22): none for who
+ * reads every table, who is compared with nothing, and for who is no member, whom the command
+ * refuses.
+ */
+export async function presentUnlessReadsAll(
+  deps: ReachDeps,
+  input: {
+    companyId: CompanyId
+    personId: PersonId
+    projectOf: () => Promise<ProjectId | undefined>
+  },
+): Promise<string[] | undefined> {
+  const { companyId, personId } = input
+  const scope = { kind: 'COMPANY', companyId, personId } as const
+  const readsAll = await deps.database.read(scope, async (tx) => {
+    const reader = await speakerOf(tx, companyId, personId)
+    if (reader === undefined) return true
+    const who = { companyId, personId, role: reader.role }
+    return (await deps.identity.mayReadTables(tx, who, [])).kind === 'ALL'
+  })
+  if (readsAll) return undefined
+  const projectId = await input.projectOf()
+  if (projectId === undefined) return undefined
+  return presentNamesOf(deps, { companyId, projectId, personId })
 }
