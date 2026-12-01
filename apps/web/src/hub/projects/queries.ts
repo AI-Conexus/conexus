@@ -8,7 +8,6 @@ import {
   inviteToApp,
   listAppAccess,
   listProjects,
-  reassignApp,
   revokeAppAccess,
 } from '@conexus/hub-api'
 import { infiniteQueryOptions } from '@tanstack/react-query'
@@ -51,5 +50,4 @@ export function appAccessQuery(companyId: CompanyId, projectId: ProjectId) {
 export const sendAppInvitation = hubMutation(inviteToApp)
 export const sendAppRole = hubMutation(changeAppAccess)
 export const sendAppRevocation = hubMutation(revokeAppAccess)
-export const sendPublisher = hubMutation(reassignApp)
 export const sendAppInvitationCancel = hubMutation(cancelAppInvitation)

@@ -39,10 +39,6 @@ export type ProjectSummary = z.infer<typeof ProjectSummary>
 export const Project = ProjectSummary.extend({
   mayDelete: z.boolean(),
   mayPublish: z.boolean(),
-  /** Whether the viewer may give the published app someone to answer for it. */
-  mayReassign: z.boolean(),
-  /** The app is published and nobody answers for it: who published left or no longer publishes, so it reads no system. */
-  unanswered: z.boolean(),
   publishRequest: PublishRequest.nullable(),
   address: z.string().min(1).nullable(),
   previewAddress: z.string().min(1).nullable(),

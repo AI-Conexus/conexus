@@ -62,25 +62,16 @@ export type PublishDeps = {
 
 /**
  * Refuses a version `by` cannot answer for: a connector the Projeto lacks, an operation or a table
- * `by` does not reach, or data that cannot stand beside `other`'s. What `by` does not reach is
- * refused as `unreached`: who publishes reads it as their own role, who passes the app as the other
- * person's reach.
+ * `by` does not reach, or data that cannot stand beside `other`'s.
  */
-export async function refuseUnreached(
+async function refuseUnreached(
   tx: ReadTx,
   deps: Pick<PublishDeps, 'identity' | 'lakeTablesOf' | 'ungranted'>,
-  input: OfProject & {
-    by: PersonId
-    version: Manifest
-    other: Manifest | null
-    unreached: 'NOT_IN_ROLE' | 'APP_PUBLISHER_NOT_REACHED'
-  },
+  input: OfProject & { by: PersonId; version: Manifest; other: Manifest | null },
 ): Promise<void> {
   const { companyId, projectId, by, version, other } = input
   function notReached(details: Record<string, string>, operation: string): Failure {
-    return input.unreached === 'NOT_IN_ROLE'
-      ? new Failure('NOT_IN_ROLE', { details, named: { operation } })
-      : new Failure('APP_PUBLISHER_NOT_REACHED', { details })
+    return new Failure('NOT_IN_ROLE', { details, named: { operation } })
   }
   const [lacking] = await deps.ungranted(tx, { companyId, projectId }, version.connectors ?? [], by)
   if (lacking !== undefined) {
@@ -111,14 +102,7 @@ export async function publishIn(
   if (row === undefined) throw new Failure('APP_VERSION_NOT_FOUND', { details: { number } })
   const version = Manifest.parse(row.manifest)
   const other = await manifestAt(tx, projectId, 'live')
-  await refuseUnreached(tx, deps, {
-    companyId,
-    projectId,
-    by: input.by,
-    version,
-    other,
-    unreached: 'NOT_IN_ROLE',
-  })
+  await refuseUnreached(tx, deps, { companyId, projectId, by: input.by, version, other })
   const view = versionView(row, { ...held, publishedVersionId: row.id })
   const sameVersion = held.publishedVersionId === row.id
   if (sameVersion && held.publishedBy === input.by) return view

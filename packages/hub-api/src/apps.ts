@@ -233,26 +233,3 @@ export const publishAppVersion = defineOperation({
     'DATABASE_UNAVAILABLE',
   ],
 })
-
-export const reassignApp = defineOperation({
-  id: 'reassignApp',
-  summary:
-    'Gives a published app someone to answer for it, whose role publishes and who reaches what it declares; for who decides the requests.',
-  method: 'PUT',
-  path: '/api/companies/{companyId}/projects/{projectId}/app/publisher',
-  bodyLimit: 1024,
-  input: { params: OfProject, body: z.object({ personId: PersonId }).strict() },
-  success: { status: 204 },
-  failures: [
-    'NOT_FOUND',
-    'APP_PUBLISHER_NOT_IN_ROLE',
-    'APP_PUBLISHER_NOT_REACHED',
-    'CONNECTOR_NOT_GRANTED',
-    'APP_DATA_NOT_FOUND',
-    'MEMBER_NOT_FOUND',
-    'APP_NOT_PUBLISHED',
-    'SESSION_REQUIRED',
-    'REQUEST_MALFORMED',
-    'DATABASE_UNAVAILABLE',
-  ],
-})

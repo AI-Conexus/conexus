@@ -227,7 +227,6 @@ export function projectsPage(
       project: {
         ...PROJECT,
         ...{ mayDelete: view.mayDelete ?? true, mayPublish: view.mayDelete ?? true },
-        ...{ mayReassign: view.mayDelete ?? true, unanswered: false },
         publishRequest: null,
         address: ADDRESS,
         previewAddress: ADDRESS.replace('.', '--previa.'),

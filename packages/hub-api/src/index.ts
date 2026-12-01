@@ -51,7 +51,6 @@ export {
   listAppVersions,
   OfProject,
   publishAppVersion,
-  reassignApp,
   recordAppRead,
   VersionFileInput,
 } from './apps.ts'

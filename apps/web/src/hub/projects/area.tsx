@@ -14,7 +14,6 @@ import { Publish } from '../apps/public.ts'
 import { RequestLine, useSaid } from '../requests/public.ts'
 import { projectQuery } from './queries.ts'
 import { Lens } from './search.ts'
-import { Unanswered } from './unanswered.tsx'
 
 const route = getRouteApi('/_app/companies/$companyId/projects/$projectId')
 
@@ -109,9 +108,6 @@ export function ProjectArea(props: {
         <Alert tone="danger" className="border-b border-line px-md py-xs">
           {stale}
         </Alert>
-      )}
-      {project.unanswered && (
-        <Unanswered companyId={companyId} projectId={projectId} mayReassign={project.mayReassign} />
       )}
       {project.publishRequest !== null && (
         <div className="border-b border-line p-md max-md:p-sm">

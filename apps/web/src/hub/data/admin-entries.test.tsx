@@ -84,15 +84,6 @@ const lines = [
     },
   }),
   line({
-    subject: bruno,
-    entry: {
-      kind: 'APP_REASSIGNED',
-      subjectPersonId: bruno.personId,
-      projectId: PEDIDOS.id,
-      from: gone.personId,
-    },
-  }),
-  line({
     subject: gone,
     entry: { kind: 'APP_PUBLISHER_LEFT', subjectPersonId: gone.personId, projectIds: [PEDIDOS.id] },
   }),
@@ -117,7 +108,6 @@ test('o Dono abre Administração pela aba e lê cada ato numa frase, com quem f
     ['Bruno Reis', `Liberou a conexão Matriz para ${PEDIDOS.name}`],
     ['Bruno Reis', 'Mudou o que Bruno Reis usa da conexão Matriz: lê'],
     ['Bruno Reis', 'Mudou os dados que a empresa toda lê'],
-    ['Bruno Reis', `Passou o app de ${PEDIDOS.name} para Bruno Reis responder`],
     [
       'Bruno Reis',
       `Com a saída de uma pessoa que saiu, ficou sem quem responda o app de ${PEDIDOS.name}`,

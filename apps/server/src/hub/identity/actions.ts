@@ -60,8 +60,6 @@ export const ACTIONS = {
   requestPublish: { by: 'MEMBER', statement: REQUEST_PUBLISH, locks: true },
   cancelRequest: { by: 'MEMBER', statement: undefined, locks: true },
   decideRequest: { by: 'MEMBER', statement: DECIDE_REQUEST, locks: true },
-  // Who decides the requests gives a published app someone to answer for it (step C, U4).
-  reassignApp: { by: 'MEMBER', statement: DECIDE_REQUEST, locks: true },
   // Every member's Builder turn sends its version to the Projeto's one app (step 14.1, X1).
   sendBuilderVersion: { by: 'MEMBER', statement: undefined, locks: true },
   // Every member reads the company's model accounts and links, orders and removes their own; only

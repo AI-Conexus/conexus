@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import { answering } from '../apps/test-reassign.ts'
+import { answering } from '../apps/test-answering.ts'
 import { operationLabel } from '../connectors/public.ts'
 import { call, post } from '../identity/test-hub.ts'
 import { groupsOf } from '../identity/test-teams.ts'

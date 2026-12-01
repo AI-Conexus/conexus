@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
-import { answering } from '../apps/test-reassign.ts'
+import { answering } from '../apps/test-answering.ts'
 import { appCalls } from '../connectors/test-app-calls.ts'
 import { codeOf, memberOn } from '../identity/test-library.ts'
 import { groupsOf } from '../identity/test-teams.ts'

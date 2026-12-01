@@ -18,8 +18,6 @@ test('criar: o membro cria, só o primeiro Projeto chama o Neon e o banco da emp
     createdAt: project.createdAt,
     mayDelete: false,
     mayPublish: false,
-    mayReassign: false,
-    unanswered: false,
     publishRequest: null,
     address: `pedidos--empresa-${companyId.slice(0, 8)}.${TEST_APPS_DOMAIN}`,
     previewAddress: `pedidos--empresa-${companyId.slice(0, 8)}--previa.${TEST_APPS_DOMAIN}`,

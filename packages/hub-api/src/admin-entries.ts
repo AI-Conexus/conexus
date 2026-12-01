@@ -32,7 +32,6 @@ export const ADMIN_ENTRY_KINDS = [
   'TEAM_MEMBER_ADDED',
   'TEAM_MEMBER_REMOVED',
   'DATA_GRANT_SET',
-  'APP_REASSIGNED',
   'APP_PUBLISHER_LEFT',
 ] as const
 
@@ -95,8 +94,6 @@ export const AdminEntry = z.discriminatedUnion('kind', [
       z.object({ kind: z.literal('LAKE'), access: LakeAccess, previous: LakeAccess }),
     ]),
   }),
-  // Who answers for a published app now, the subject, and who did before, null when nobody did.
-  of('APP_REASSIGNED', { ...subject, projectId: ProjectId, from: PersonId.nullable() }),
   // Who published these apps left the company: they read nothing until someone answers.
   of('APP_PUBLISHER_LEFT', { ...subject, projectIds: z.array(ProjectId).min(1) }),
 ])

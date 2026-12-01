@@ -2,13 +2,11 @@ import type { TestContext } from 'node:test'
 import { APP_SESSION_HEADER } from '@conexus/hub-api'
 import { grantsOf } from '../access/test-grants.ts'
 import { appCalls } from '../connectors/test-app-calls.ts'
-import type { Person } from '../identity/test-hub.ts'
-import { call } from '../identity/test-hub.ts'
 import { memberOn } from '../identity/test-library.ts'
 
 /**
- * Ana's published Pedidos, which reads the Sankhya Matriz, with Dora a developer who may read it,
- * and the doors of who answers for the app: passing it, the Projeto's view and Carla opening it.
+ * Ana's published Pedidos, which reads the Sankhya Matriz, with Dora a developer who may be given
+ * it, and Carla opening the app.
  */
 export async function answering(t: TestContext) {
   const on = await appCalls(t, { declared: [{ connector: 'sankhya', operations: ['empresas'] }] })
@@ -20,15 +18,6 @@ export async function answering(t: TestContext) {
     'developer',
   )
   const grants = grantsOf(on.hub, on.companyId)
-  const project = `/api/companies/${on.companyId}/projects/${on.projectId}`
-  function pass(person: Person, personId: string) {
-    return call(on.hub, person, 'PUT', `${project}/app/publisher`, { personId })
-  }
-  async function view(person: Person) {
-    const answer = await call(on.hub, person, 'GET', project)
-    const { unanswered, mayReassign } = Object(answer.json()).project
-    return { unanswered, mayReassign }
-  }
   const carlaSession = { [APP_SESSION_HEADER]: await on.sessionOf(on.carla) }
   /** What the app gets when Carla, who reaches nothing herself, opens it. */
   async function carlaReads(): Promise<unknown> {
@@ -41,5 +30,5 @@ export async function answering(t: TestContext) {
     )
     return rows.map((row) => ({ ...row }))
   }
-  return { ...on, connectionId, dora, grants, pass, view, carlaReads, lines }
+  return { ...on, connectionId, dora, grants, carlaReads, lines }
 }

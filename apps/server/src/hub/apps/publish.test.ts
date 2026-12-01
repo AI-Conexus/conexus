@@ -53,6 +53,17 @@ test('publicar: 200, só o ponteiro publicado muda, e de novo é o mesmo', async
   assert.equal(read.statusCode, 200, read.body)
 })
 
+test('não há como passar o app publicado a outra pessoa: a rota responde 404', async (t) => {
+  const subject = await companyForVersions(t)
+  const { hub, ana, versions } = subject
+  await send(subject, ana)
+  const project = versions.replace(/\/versions$/, '')
+  const published = await call(hub, ana, 'PUT', `${project}/published-version`, { number: 1 })
+  assert.equal(published.statusCode, 200, published.body)
+  const passed = await call(hub, ana, 'PUT', `${project}/app/publisher`, { personId: ana.id })
+  assert.equal(passed.statusCode, 404, passed.body)
+})
+
 test('quem publica: o dono, o administrador e o desenvolvedor; o membro, 404, e a versão publicada não muda', async (t) => {
   const subject = await companyForVersions(t)
   const { hub, ana, bruno, companyId, versions } = subject

@@ -257,17 +257,11 @@ export async function listVersions(tx: ReadTx, ids: OfProject): Promise<AppVersi
   return rows.map((row) => versionView(row, pointers))
 }
 
-type AppNumbers = {
-  appVersion: number | null
-  publishedVersion: number | null
-  publishedBy: PersonId | null
-}
-
-/** The numbers of the Prévia's and the published version of each of `projectIds`, and who answers for the published one, in one query; null before each first, and a Projeto with no app is absent. */
+/** The numbers of the Prévia's and the published version of each of `projectIds`, in one query; null before each first, and a Projeto with no app is absent. */
 export async function versionNumbersOf(
   tx: ReadTx,
   projectIds: readonly ProjectId[],
-): Promise<ReadonlyMap<ProjectId, AppNumbers>> {
+): Promise<ReadonlyMap<ProjectId, { appVersion: number | null; publishedVersion: number | null }>> {
   if (projectIds.length === 0) return new Map()
   const preview = alias(appVersion, 'preview_version')
   const published = alias(appVersion, 'published_version')
@@ -276,7 +270,6 @@ export async function versionNumbersOf(
       projectId: app.projectId,
       appVersion: preview.number,
       publishedVersion: published.number,
-      publishedBy: app.publishedBy,
     })
     .from(app)
     .leftJoin(preview, eq(preview.id, app.liveVersionId))
@@ -285,11 +278,7 @@ export async function versionNumbersOf(
   return new Map(
     rows.map((row) => [
       ProjectIdSchema.parse(row.projectId),
-      {
-        appVersion: row.appVersion,
-        publishedVersion: row.publishedVersion,
-        publishedBy: row.publishedBy === null ? null : PersonIdSchema.parse(row.publishedBy),
-      },
+      { appVersion: row.appVersion, publishedVersion: row.publishedVersion },
     ]),
   )
 }

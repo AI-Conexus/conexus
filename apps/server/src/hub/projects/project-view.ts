@@ -4,7 +4,6 @@ import { z } from 'zod'
 import type { AppsDomain } from '../../platform/config.ts'
 import type { ReadTx } from '../../platform/database.ts'
 import type { MemberProof } from '../identity/public.ts'
-import { answererOf } from '../identity/public.ts'
 import { addressesOf } from './hosts.ts'
 import type { AppVersionsOf, PublishRequestOf } from './ports.ts'
 
@@ -33,25 +32,16 @@ export function summaryOf(
 
 /** What the admitted viewer may do to a Project: the Hub's answer, never the screen's (code C26). */
 export function rightsOf(admitted: MemberProof) {
-  return {
-    mayDelete: admitted.may('deleteProject'),
-    mayPublish: admitted.may('publishAppVersion'),
-    mayReassign: admitted.may('reassignApp'),
-  }
+  return { mayDelete: admitted.may('deleteProject'), mayPublish: admitted.may('publishAppVersion') }
 }
 
 export type Rights = ReturnType<typeof rightsOf>
 export type Reader = { companyId: CompanyId; personId: PersonId; decides: boolean }
 
 export async function appOf(deps: ViewDeps, tx: ReadTx, projectId: ProjectId, reader: Reader) {
-  const numbers = (await deps.appVersionsOf(tx, [projectId])).get(projectId)
+  const versions = (await deps.appVersionsOf(tx, [projectId])).get(projectId)
   const publishRequest = await deps.publishRequestOf(tx, { ...reader, projectId })
-  if (numbers === undefined) return { versions: undefined, publishRequest, unanswered: false }
-  const { publishedBy, ...versions } = numbers
-  const unanswered =
-    versions.publishedVersion !== null &&
-    (await answererOf(tx, reader.companyId, publishedBy)) === undefined
-  return { versions, publishRequest, unanswered }
+  return { versions, publishRequest }
 }
 
 export type AppOf = Awaited<ReturnType<typeof appOf>>
@@ -61,10 +51,6 @@ export function viewOf(
   input: { row: ProjectRow; rights: Rights; app?: AppOf },
 ): Project {
   const publishRequest = input.app?.publishRequest ?? null
-  const shown = {
-    publishRequest,
-    unanswered: input.app?.unanswered ?? false,
-    ...addressesOf(input.row.hostLabel, deps.appsDomain),
-  }
+  const shown = { publishRequest, ...addressesOf(input.row.hostLabel, deps.appsDomain) }
   return { ...summaryOf(input.row, input.app?.versions), ...input.rights, ...shown }
 }

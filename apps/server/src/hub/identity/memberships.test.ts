@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { answering } from '../apps/test-reassign.ts'
+import { answering } from '../apps/test-answering.ts'
 import type { Hub, Person } from './test-hub.ts'
 import { call, id } from './test-hub.ts'
 import {
@@ -292,13 +292,15 @@ test('tirar: se o gancho que solta o acesso falha, a pessoa fica na empresa e co
   assert.equal((await remove(w, ana, davi)).statusCode, 200)
 })
 
-test('quem publicou sai, o app para: a saída grava os Projetos da pessoa e o Projeto diz que ninguém responde', async (t) => {
+test('quem publicou sai, o app para: a saída grava os Projetos da pessoa', async (t) => {
   const on = await answering(t)
   const { ana, dora } = on
   await on.grants.set(ana, { kind: 'PERSON', personId: dora.id }, on.connectionId, {
     kind: 'READ',
   })
-  assert.equal((await on.pass(ana, dora.id)).statusCode, 204)
+  const published = `/api/companies/${on.companyId}/projects/${on.projectId}/published-version`
+  const hers = await call(on.hub, dora, 'PUT', published, { number: 1 })
+  assert.equal(hers.statusCode, 200, hers.body)
   assert.equal(await on.carlaReads(), 'OK')
   const removed = await removeMemberOf(on.hub, ana, on.companyId, dora.id)
   assert.equal(removed.statusCode, 200, removed.body)
@@ -306,7 +308,6 @@ test('quem publicou sai, o app para: a saída grava os Projetos da pessoa e o Pr
     { actor_id: ana.id, subject_person_id: dora.id, detail: { projectIds: [on.projectId] } },
   ])
   assert.equal(await on.carlaReads(), 'NOT_GRANTED')
-  assert.deepEqual(await on.view(ana), { unanswered: true, mayReassign: true })
   const leaving = await removeMemberOf(on.hub, ana, on.companyId, on.carla.id)
   assert.equal(leaving.statusCode, 200, leaving.body)
   assert.equal((await on.lines('APP_PUBLISHER_LEFT')).length, 1, 'who answers for nothing, no line')
