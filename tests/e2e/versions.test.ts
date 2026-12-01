@@ -24,7 +24,7 @@ import { openProject, PASSWORD, signIn, waitForHome } from './live-hub.ts'
 // runs on the test server with the login the Hub made. The app's visits carry their cookies by
 // hand, as step 8's journey does: a browser route is never called for a redirect's next request
 // (testing T5, T6, T14).
-/** 1. Versões: nothing on the app yet; Recados 1 goes to the Prévia. The member sees the list too, and is offered to ask. */
+/** 1. Versões: nothing on the app yet; Recados 1 goes to the Prévia. The member sees the list too, and is offered nothing to publish. */
 async function firstVersion(s: Scenario, pedidos: string) {
   const { page } = s.owner
   await page.goto(`${pedidos}/about?part=versions`)
@@ -40,12 +40,12 @@ async function firstVersion(s: Scenario, pedidos: string) {
   await signIn(s.member.page, CARLA.email, PASSWORD)
   await waitForHome(s.member.page)
   await openProject(s.member.page, 'Pedidos')
-  // Carla is a member: since 24.3.4 U3 the Hub offers her to ask, not to publish.
-  await s.member.page.getByRole('button', { name: 'Pedir para publicar', exact: true }).waitFor()
-  assert.equal(
-    await s.member.page.getByRole('button', { name: 'Publicar', exact: true }).count(),
-    0,
-  )
+  // Carla is a member: she does not publish, and since part 2 of access nobody asks to. The badge
+  // comes with the same reply that would draw Publicar, so the counts below read a loaded bar.
+  await s.member.page.getByText('Versão 1 · não publicada').waitFor()
+  for (const name of ['Publicar', 'Pedir para publicar']) {
+    assert.equal(await s.member.page.getByRole('button', { name, exact: true }).count(), 0)
+  }
   await s.member.page.goto(`${pedidos}/about?part=versions`)
   await s.member.page.getByText('Versão 1 · Na Prévia').waitFor()
 }

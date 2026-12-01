@@ -462,7 +462,7 @@ Hipótese, fora do repositório até o estudo do marco (etapa do Negócio, `D4`,
 #### TA1. Todos os projetos (`projects/index.tsx`)
 
 - **Para que serve.** Achar um Projeto e abri-lo, ou começar um novo. A1 e E3.
-- **Conteúdo obrigatório.** "Todos os projetos"; a frase do que é um Projeto (`hub/projects/project-state.ts`, hoje curta, porque o mapa inclui agentes e automações); por Projeto, nome, estado do app em uma palavra (`project-state.ts`), dia de criação (`project-cards.tsx`). Falta com fonte: dono, última mudança, busca, filtro, ordem, pedido de publicação aberto, a página e o filtro no endereço (web W18).
+- **Conteúdo obrigatório.** "Todos os projetos"; a frase do que é um Projeto (`hub/projects/project-state.ts`, hoje curta, porque o mapa inclui agentes e automações); por Projeto, nome, estado do app em uma palavra (`project-state.ts`), dia de criação (`project-cards.tsx`). Falta com fonte: dono, última mudança, busca, filtro, ordem, a página e o filtro no endereço (web W18).
 - **Ações.** Novo projeto, todo membro (`projects.tsx`). Abrir (o cartão é o link, `project-cards.tsx`). Paginar.
 - **Ação principal.** Novo projeto. Hoje é um botão `ghost` (`new-project-dialog.tsx`).
 - **Estados.** "Nenhum projeto ainda" com "Novo projeto" duas vezes; lista em branco sem esqueleto; 50 por página (`packages/hub-api/src/companies.ts`); erro sem ação; "Projeto apagado." (`projects.tsx`).
@@ -501,7 +501,7 @@ Hipótese, fora do repositório até o estudo do marco (etapa do Negócio, `D4`,
 - **Conteúdo obrigatório.** Abas Prévia, Código e Alterações (W31; hoje duas, `hub/projects/area.tsx`); versão de agora e se está publicada; "Versão ▾" (W31); Abrir app (`area.tsx`); Publicar (`area.tsx`); aviso da última falha. Plano e conferência: hipótese, fora do repositório até o estudo do marco.
 - **Ações.** Abas, tamanho da Prévia, Abrir app, todos. Publicar, quem publica (`publish.tsx`). Conversar, todo papel.
 - **Ação principal.** Duas áreas, uma por área (enviar na conversa, Publicar na linha de cima). Qual domina é escolha em aberto.
-- **Estados.** "Ainda não há uma prévia disponível…" (`hub/apps/preview/stage.tsx`); etiqueta de versão (`area.tsx`); Projeto não encontrado; Prévia recusada (`preview.tsx`); pedido aberto; Safari (`preview.tsx`).
+- **Estados.** "Ainda não há uma prévia disponível…" (`hub/apps/preview/stage.tsx`); etiqueta de versão (`area.tsx`); Projeto não encontrado; Prévia recusada (`preview.tsx`); Safari (`preview.tsx`).
 - **Faixa de dados.** Versões sem medida.
 - **Hoje falta.** Alterações e "Versão ▾"; o nome do Projeto como título (só para leitor de tela, `area.tsx`).
 - **Referência.** Uma plataforma de agentes mostra estado, Setup, Atividade e deploys recentes. Uma plataforma de aplicativos tem o botão de compartilhar e as mensagens de publicação.
@@ -560,8 +560,8 @@ Hipótese, fora do repositório até o estudo do marco. As fontes são web W31 (
 #### TA10. Versões (`about?part=versions`)
 
 - **Para que serve.** Ver as versões e escolher qual vale para quem abre o app. A6, E3, E5.
-- **Conteúdo obrigatório.** Da mais nova à mais velha: "Versão N", estado em palavra (`hub/apps/versions.tsx`), dia e hora, quem enviou; o pedido aberto e a última falha.
-- **Ações.** "Publicar esta", Dono e Administrador, em versão pronta não publicada, com diálogo (`publish.tsx`). "Pedir esta" para os outros (`publish.tsx`). Ler, todo membro.
+- **Conteúdo obrigatório.** Da mais nova à mais velha: "Versão N", estado em palavra (`hub/apps/versions.tsx`), dia e hora, quem enviou; a última falha.
+- **Ações.** "Publicar esta", quem publica, em versão pronta não publicada, com diálogo (`publish.tsx`). Ler, todo membro.
 - **Ação principal.** Publicar esta versão.
 - **Estados.** "Nenhuma versão ainda…"; esqueleto; sem paginação (`packages/hub-api/src/apps.ts`); erro; não encontrado; enviando; falhou; versão sumida (`publish.tsx`).
 - **Faixa de dados.** De 0 sem teto; cresce com o uso.
