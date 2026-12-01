@@ -7,8 +7,8 @@ description: "Tests a Conexus step's screens as a person would, at the candidate
 
 ## When to use
 
-A pull request of two or three units that changes a screen ([testing
-T25](../../../docs/guides/testing.md)), beside the review and at each delta. The founder proves the whole card himself.
+Each pull request of a card's units ([delivery
+L9](../../../docs/guides/delivery.md), [testing T25](../../../docs/guides/testing.md)), beside the review and at each delta. The founder proves the whole card himself.
 
 ## Who
 
