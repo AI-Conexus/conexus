@@ -91,6 +91,16 @@ test('o cartão nomeado sem aprovação é recusado, ao lado de outro aprovado',
   assert.match(result.stderr, /^approval-missing: .*e02-b\.md/)
 })
 
+test('o cartão nomeado passa sozinho, ao lado de outro sem aprovação', () => {
+  const dir = approvedOnMain()
+  write(dir, 'docs/steps/e02-b.md', 'second\n')
+  commit(dir, 'second card')
+  codeOnTopic(dir)
+  const result = runBody(dir, 'Cartão: docs/steps/e01-x.md\n')
+  assert.equal(result.status, 0, result.stderr)
+  assert.doesNotMatch(result.stdout, /e02-b/)
+})
+
 test('código sem a linha Cartão é recusado quando o guia a exige, e só avisa antes', () => {
   const required = approvedOnMain(RULE)
   codeOnTopic(required)
