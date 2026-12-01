@@ -528,6 +528,24 @@ changes, reread the line it names.
   plaintext would be hand-written code again and would change the format of every sealed row. The
   rotation the library has is not the gap. Revalidate when `symmetricEncrypt` takes associated data.
 
+### Who is in a Projeto
+
+- **Library line.** `better-auth/dist/plugins/access/access.mjs:48-73`: a role's `authorize`
+  answers a resource and its actions, with no id of the instance. A team
+  (`plugins/organization/organization.mjs:624-660`) keeps only its id, its person, `membershipKey`
+  and `createdAt` for each member, with no extra field, and adding someone to it asks
+  `member: update` (`organization/routes/crud-team.mjs:633-639`).
+- **Hand-made piece.** The table `projects.project_member` in
+  `apps/server/src/hub/projects/tables.ts`: one row per person in a Projeto, with `creator`.
+- **Why.** Run on 1.7.28: a role with `project: ['read']` answers success to a request that carries
+  another Projeto's id, the same answer as without one, and refuses a resource named
+  `project:<id>` as unknown. The library has no permission per Projeto. A team cannot say who
+  created the Projeto, the Developer does not hold `member: update`, and the teams are already the
+  groups of the data grants. The shape is Lowcoder's (`81f1134`, `ResourceRole.java:20-22`): a
+  permission row per resource, the creator's being the owner's.
+- **Proof.** `projects/project-member-tables.test.ts`.
+- **Revisit when** Better Auth authorizes one instance of a resource.
+
 ## TanStack Router 1.170.44: stable public-page data
 
 - **Native.** Route `loader` supplies a snapshot through `useLoaderData`; `beforeLoad` supplies
