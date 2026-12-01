@@ -13,7 +13,8 @@ import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { Failure } from '../../platform/failure.ts'
 import { recordAdmin } from '../audit/public.ts'
-import type { IdentityPorts } from '../identity/public.ts'
+import type { IdentityPorts, PersonSpeaker } from '../identity/public.ts'
+import { personOf } from '../identity/public.ts'
 import type { LakeTablesOf } from './data-check.ts'
 import { checkData } from './data-check.ts'
 import { askedReach, judgeReach, presentUnlessReadsAll, reachFailureOf } from './data-reach.ts'
@@ -30,7 +31,7 @@ export type Ungranted = (
   tx: ReadTx,
   ids: OfProject,
   declared: NonNullable<Manifest['connectors']>,
-  by: PersonId,
+  by: PersonSpeaker,
 ) => Promise<
   readonly {
     connector: string
@@ -44,7 +45,7 @@ type PublishInput = {
   companyId: CompanyId
   projectId: ProjectId
   number: number
-  by: PersonId
+  by: PersonSpeaker
 }
 
 /** A publish and the app's catalog as it was read before the transaction (data-reach.ts). */
@@ -68,7 +69,7 @@ async function refuseUnreached(
   tx: ReadTx,
   deps: Pick<PublishDeps, 'identity' | 'lakeTablesOf' | 'ungranted'>,
   input: OfProject & {
-    by: PersonId
+    by: PersonSpeaker
     version: Manifest
     other: Manifest | null
     present: readonly string[] | undefined
@@ -85,13 +86,13 @@ async function refuseUnreached(
       throw notReached(details, lacking.label ?? lacking.operation ?? '')
     throw new Failure('CONNECTOR_NOT_GRANTED', { details })
   }
-  const data = await checkData(tx, deps, { companyId, by, version, other })
+  const data = await checkData(tx, deps, { companyId, by: by.personId, version, other })
   if (data.kind === 'REFUSED') {
     const { kind: _, ...named } = data.cause
     if (data.failure === 'NOT_IN_ROLE') throw notReached(named, named.table)
     throw new Failure(data.failure, { details: named })
   }
-  const who = { companyId, projectId, personId: by }
+  const who = { companyId, projectId, personId: by.personId }
   const asked = await askedReach(tx, deps, { ...who, incoming: version })
   const failure = reachFailureOf(judgeReach(asked, present))
   if (failure !== undefined) throw new Failure(failure, { details: { companyId, projectId } })
@@ -99,6 +100,7 @@ async function refuseUnreached(
 
 async function publishIn(tx: CommandTx, deps: PublishDeps, input: Publishing): Promise<AppVersion> {
   const { companyId, projectId, number, present } = input
+  const publisher = input.by.personId
   const held = await lockApp(tx, input)
   const row = await keptVersionOf(tx, input)
   if (row === undefined) throw new Failure('APP_VERSION_NOT_FOUND', { details: { number } })
@@ -108,20 +110,20 @@ async function publishIn(tx: CommandTx, deps: PublishDeps, input: Publishing): P
   await refuseUnreached(tx, deps, checked)
   const view = versionView(row, { ...held, publishedVersionId: row.id })
   const sameVersion = held.publishedVersionId === row.id
-  if (sameVersion && held.publishedBy === input.by) return view
+  if (sameVersion && held.publishedBy === publisher) return view
   // Who publishes answers for the app, also when the version was already the published one.
   await tx
     .update(app)
-    .set({ publishedVersionId: row.id, publishedBy: input.by })
+    .set({ publishedVersionId: row.id, publishedBy: publisher })
     .where(eq(app.projectId, projectId))
   await recordAdmin(
     tx,
     companyId,
-    { personId: input.by, kind: 'MEMBER' },
+    { personId: publisher, kind: 'MEMBER' },
     { kind: 'APP_VERSION_PUBLISHED', projectId, versionId: view.id },
   )
   if (sameVersion) return view
-  deps.log.info({ by: input.by, companyId, projectId, number }, 'APP_VERSION_PUBLISHED')
+  deps.log.info({ by: publisher, companyId, projectId, number }, 'APP_VERSION_PUBLISHED')
   return view
 }
 
@@ -142,7 +144,8 @@ export async function publishVersion(
   const present = await presentUnlessReadsAll(deps, { ...who, projectOf: async () => projectId })
   return deps.identity.commandAs(who, 'publishAppVersion', async (tx, proof) => {
     await liveProject(deps, tx, input, proof)
-    return publishIn(tx, deps, { companyId, projectId, number, by: input.person.id, present })
+    const by = personOf(proof.personId, proof.role)
+    return publishIn(tx, deps, { companyId, projectId, number, by, present })
   })
 }
 

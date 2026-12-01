@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { CompanyId, PersonId, ProjectId } from '@conexus/hub-api'
 import { grantsOf } from '../access/test-grants.ts'
+import { personOf } from '../identity/public.ts'
 import { call, post } from '../identity/test-hub.ts'
 import { memberOn } from '../identity/test-library.ts'
 import { linkMercadoLivre, mercadoLivreOn, testOf } from './test-connections.ts'
@@ -46,7 +47,12 @@ test('matriz e filial: quem publica com acesso só a uma das ligações liberada
   const scope = { kind: 'COMPANY', companyId: ids.companyId, personId: null } as const
   function lacking() {
     return on.hub.test.database.read(scope, (tx) =>
-      on.hub.connectors.ungranted(tx, ids, DECLARED, PersonId.parse(dora.id)),
+      on.hub.connectors.ungranted(
+        tx,
+        ids,
+        DECLARED,
+        personOf(PersonId.parse(dora.id), 'developer'),
+      ),
     )
   }
   const grants = grantsOf(on.hub, on.companyId)

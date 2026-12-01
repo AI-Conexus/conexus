@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { queued, withOwnerLock } from '../../platform/test-database.ts'
 import { CARLA, call, personOn, post } from '../identity/test-hub.ts'
 import { codeOf, memberOn } from '../identity/test-library.ts'
 import { companyForVersions, folder, listed, plantLakeTable, send } from './test-versions.ts'
@@ -101,6 +102,31 @@ test('quem publica: o dono, o administrador e o desenvolvedor no Projeto; o memb
   const stillRefused = await call(hub, caio, 'PUT', route, { number: 1 })
   assert.equal(stillRefused.statusCode, 404)
   assert.deepEqual(await pointers(subject), { live: 3, published: 3 })
+})
+
+test('tirado no meio da publicação: 404 e o publicado fica', async (t) => {
+  const subject = await companyForVersions(t)
+  const { hub, ana, companyId, versions } = subject
+  // An administrator has no row in project_member: only the lock on the member's row stops this.
+  const admin = await memberOn(hub, companyId, CARLA, 'admin')
+  await send(subject, ana)
+  await send(subject, ana, folder({}, '#6b2fa3'))
+  const route = `${versions.replace(/\/versions$/, '')}/published-version`
+  const first = await call(hub, ana, 'PUT', route, { number: 1 })
+  assert.equal(first.statusCode, 200, first.body)
+  const refused = await withOwnerLock(
+    hub.test,
+    'delete from auth.member where company_id = $1 and user_id = $2',
+    [companyId, admin.id],
+    async (release) => {
+      const asked = call(hub, admin, 'PUT', route, { number: 2 })
+      await queued(hub.test, 1, asked)
+      await release()
+      return asked
+    },
+  )
+  assert.deepEqual([refused.statusCode, codeOf(refused)], [404, 'NOT_FOUND'])
+  assert.deepEqual(await pointers(subject), { live: 2, published: 1 })
 })
 
 test('publicar: as recusas, e o envio em curso não atrapalha', async (t) => {
