@@ -1,13 +1,14 @@
-# The card template
+# The cartão template
 
-Outside the founder's page, a card is in Portuguese or English, one language per card.
+The cartão is the body of the GitHub card, under its `## Cartão` section, so its headings start at
+`###`; each unit is a sub-issue. Outside the founder's page, it is in Portuguese or English, one
+language per card. It never carries whole files. This file owns the unit's six headings: firstmate's
+launcher refuses a unit whose `###` headings are not these six, in this order.
 
-The card never carries whole files.
+The cartão text:
 
 ```markdown
-# Etapa <n>: <nome>
-
-## A página do fundador
+### A página do fundador
 
 **No fim desta etapa** você <ação, pelo que uma pessoa vê>.
 
@@ -26,7 +27,7 @@ mudança ao fundador>
 **As decisões suas nesta etapa.** <cada uma com letras, um exemplo, a recomendação, o veredito
 (nativo ou remendo) e o como nativo numa linha; ou "nenhuma">
 
-## As unidades
+### As unidades
 
 | Grupo | Unidade | O que entrega | Pastas | Guia além do de código | Depende de |
 | --- | --- | --- | --- | --- | --- |
@@ -35,13 +36,13 @@ mudança ao fundador>
 
 **Orçamento de código alterado.** U<k>: <linhas, sem testes nem gerados>. Total da etapa: <linhas>.
 
-## Os critérios de aceite
+### Os critérios de aceite
 
 | # | Unidade | Critério, observável de fora, com a recusa | Teste que o prova | Nível |
 | --- | --- | --- | --- | --- |
 | 1 | U<k> | | <arquivo do teste e o caso> | <must / should> |
 
-## A matriz de estados
+### A matriz de estados
 
 | Tela | Primeira vez | Vazio | Carregando | Erro | Não encontrado | Sem permissão | Vencido ou recusado |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -52,12 +53,12 @@ mudança ao fundador>
 Uma etapa com tela leva o desenho de caixas, a 1280 e 390 px, as capturas que o protótipo seguiu
 e as peças de `ui/` que usa ([screens](screens.md)).
 
-## A tabela de falhas
+### A tabela de falhas
 
 | Gravação ou comando, da etapa ou da biblioteca | Duas vezes ao mesmo tempo | Recusada no meio (depois de uma instrução ou chamada) | Uma dependência fora (banco ou terceiro) | O que o processo imprime | Critérios |
 | --- | --- | --- | --- | --- | --- |
 
-## A tabela de referência
+### A tabela de referência
 
 <a tabela do estudo ([report](../../conexus-study/references/report.md), "The reference table"),
 com a unidade e o arquivo novo de cada linha>
@@ -67,84 +68,70 @@ as decisões antigas que carrega com a base, e a medida da regra do estudo (`con
 
 **A dívida.** <consertos pequenos deixados, um por linha, que vão para a seção 11 da arquitetura>
 
-## As decisões do firstmate
+### As decisões do firstmate
 
 | # | Decisão reversível ([delivery L6](../../../../docs/guides/delivery.md)) | Por quê, com a evidência | Como desfazer |
 | --- | --- | --- | --- |
 
 <ou "nenhuma">
 
-## U<k> <nome>
+### G<g> O ponto de conferência
 
-**Base e modelo.** Commit base; o modelo do builder e por quê (Sonnet; Opus para desenho entre
-módulos, concorrência ou algoritmo sutil).
+<after the group's last unit, before the pull request: what the build skill's last steps run for
+this group (server, route, migration, screen, commands), without repeating the skill>
+```
 
-### As linhas da tabela
+The body of each unit, a sub-issue titled `U<k> <nome>`:
 
-<cada linha da tabela de referência desta unidade: o que ler na base (arquivo, símbolo, linhas) e
-as linhas da referência que a unidade segue (`arquivo:linha`)>
+```markdown
+Self-contained: a builder with no access to this conversation can execute it.
+
+**Base e modelo.** Commit base; the builder's model and why (Sonnet; Opus for design across
+modules, concurrency or a subtle algorithm). Its grupo.
+
+### O que a pessoa vê
+
+The criteria of the unit, by their numbers, in what a person sees.
 
 ### O raio da mudança
 
 | Pasta, ou dono de um contrato | Cria, muda ou apaga | Quem importa ou chama |
 | --- | --- | --- |
-| `<pasta da unidade>/` | Cria ou muda | |
 
-Num arquivo que perde regras para outro dono, o raio diz o que sai, nunca a troca linha a linha.
+For a file that loses rules to another owner, what leaves, never the line-by-line swap. Contracts
+the unit creates, as signatures with the file where they live and no function body: routes
+(method, path, access, input, outputs, failures), columns (type, constraint, `on delete` of each
+foreign key), exported types with their fields, failure codes. Each state a union with its
+discriminant (C21, C22), each id branded where checked (C23), the owner of each shared fact (C26),
+the Zod schema of each external input (C27), and whether the model file meets them. When the unit
+touches text the model reads, each rule's single owner: skill, agent or mode instructions, or tool
+description.
 
-Se a unidade toca texto lido pelo modelo, **O que cada skill diz** traz cada regra do estudo:
+### A peça nativa
 
-| Regra | Dono único: skill (nome), instruções (agente, modo) ou descrição de ferramenta |
-| --- | --- |
+Each reference-table row of the unit: what to read in `main` (file, symbol, lines) and the
+reference lines to follow (`package@version` or `repo@commit`, `file:line`), with the skills from
+the `docs/reference/stack.md` rows of its folders.
 
-### Os contratos que a unidade cria
+### O teste, como comportamento
 
-Assinaturas em TypeScript, com o arquivo onde vivem (hub-api, server, web), e o que se apaga:
-rotas (método, caminho, acesso, entrada, saídas e falhas), colunas numa tabela com tipo,
-restrição e "ao apagar" (o `on delete` de cada chave estrangeira), tipos exportados por nome e
-campos, códigos de falha. Nenhum corpo de função.
+Per criterion: the test file and case, the recording it touches (T26), the refusal it shows, and
+what fails today. The builder writes the test first. Hand mutations (T27): the line, the mutation,
+the test that goes red; one per configuration line added. When the order of the work is not
+obvious, a numbered list of steps, each naming its criteria, files, reference to follow and the
+test, with guide rules by identifier.
 
-E a forma de cada coisa:
+### A dependência
 
-- **Cada estado** como união, com o campo que separa as variantes (C21, C22).
-- **Cada id** com a sua marca e o lugar onde é conferido (C23).
-- **O dono de cada fato compartilhado**: lista, código, frase, constante (C26).
-- **O esquema Zod de cada entrada externa** (C27).
-- **O arquivo modelo**, se cumpre C21, C23 e C26; se não, não é modelo.
+Another unit's sub-issue it needs, or "Nenhuma."
 
-### As skills e a leitura
+### O que fica de fora
 
-<as linhas de `docs/reference/stack.md` das pastas da unidade: as skills que o builder carrega e o
-que ler primeiro>
-
-### A ordem do trabalho
-
-1. **<o passo>.** Critérios: <números>.
-   - **Arquivos:** <cria, muda ou apaga>.
-   - **Referência a seguir:** <`arquivo:linha`; pacote@versão: função, opções e padrão>.
-   - **O que sai:** <com cada chamador>.
-   - **O que entra:** <símbolo e mudança; num passo não óbvio, o começo do código>. Regras: <ids>.
-   - **Testes:** <arquivo e caso>.
-   - **Mutações à mão:** <linha, mutação, teste que fica vermelho; uma por linha de configuração
-     adicionada (esvaziar a lista, tirar a opção)>.
-   - **Pronto quando:** <o que se vê ao rodar>.
-
-### Como se prova
-
-<por critério da unidade: a gravação que o teste toca (T26), o comando, a recusa que mostra, e o
-que falha hoje>
-
-### Parar se
-
-<o que o builder não decide: cada ponto que só o teste revela, e o que fazer>
-
-## G<g> O ponto de conferência
-
-<depois da última unidade do grupo, antes do pull request: o que os passos 6 e 7 de [`conexus-build`](../../conexus-build/SKILL.md)
-rodam neste grupo (servidor, rota, migração, tela, comandos), sem repetir a skill>
+What the builder does not touch, and what stops it: the points only a test reveals, and what to do.
 ```
 
-## What makes a card good
+
+## What makes a cartão good
 
 - Every folder the build will touch is in a unit's blast radius, with its importers, and so is the
   owner of each contract the unit creates. A
@@ -184,7 +171,7 @@ The reader answers each with the card's line.
 4. Does every write the study listed have its row in the failure table?
 5. Does the state matrix give every screen its states, and every contract field a writer and a
    reader? A field nobody reads leaves the contract.
-6. Does each unit's contracts section give every shape its template asks, and the model file its
+6. Does each unit's "O raio da mudança" give every shape its template asks, and the model file its
    verdict on C21, C23 and C26?
 7. Opened at the installed version, does every cell of the reference table, and every reference
    line a unit cites, say what the card claims? Has every row its unit or a reason to stay out, and

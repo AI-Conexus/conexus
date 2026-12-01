@@ -33,7 +33,7 @@ change.
 | `aws-cdk` | `infra/aws` | `node_modules/aws-cdk/README.md` (bootstrap, `--cloudformation-execution-policies`) | `aws-cdk` | — | 0073, D | `cdk synth --quiet` prints no template; the CLI turns on path metadata and version reporting unless `cdk.json` turns them off |
 | `constructs` | `infra/aws` | `node_modules/constructs/README.md` | `aws-cdk` | — | 0073 | — |
 | `e2b` | `packages/agents/src/e2b` | `node_modules/e2b/dist/index.d.ts`; `e2b.dev/docs` | none | vibesdk `worker/services/sandbox/BaseSandboxService.ts` (9da158d) | 0051 | `Sandbox.list` finds paused machines too; a template build is a paid call |
-| `agent-browser` | `packages/agents/src/e2b`, `packages/app-authoring/skills` | `node_modules/agent-browser/skill-data/core/SKILL.md`; `node_modules/agent-browser/skill-data/core/references/commands.md` | none | — | 0051 | A template's `setEnvs` holds only while it builds, so the machine's commands never see it |
+| `agent-browser` | `packages/agents/src/e2b`, `packages/app-authoring/skills`, `.agents/skills/conexus-qa` | `node_modules/agent-browser/skill-data/core/SKILL.md`; `node_modules/agent-browser/skill-data/core/references/commands.md` | none | — | 0051 | A template's `setEnvs` holds only while it builds, so the machine's commands never see it |
 | `@mastra/e2b` | `packages/agents/src/e2b/machines.ts` | `node_modules/@mastra/e2b/dist/`; skill | `mastra` | Mastra 1.86 (`mastra-1.86`, shelf pending) `mastracode/factory/src/workspace.ts:1088` (`setOnStart`) | 0051 | `running` precedes `onStart`: gate the first tool on `start()`; the `timeout` counts from start or the last `connect`, no turn renews it, and no turn ends in `stop()` |
 | `@mastra/evals` | `packages/agents/src/builder` (the method of the `conexus-eval` skill) | `node_modules/@mastra/evals/dist/docs/`; skill | `mastra` | — | 0050 | Its `checks` need a Mastra with a storage, else Mastra prints a warning the test reporter refuses: give the test `InMemoryStore` |
 | `@mastra/pg` | `apps/server/src/harness/memory` | `node_modules/@mastra/pg/dist/docs/`; skill | `mastra` | — | 0010 | — |
@@ -110,7 +110,7 @@ change.
 | `@testing-library/dom` | `apps/web` | follows `@testing-library/react` | none | — | T7 | — |
 | `jsdom` | `apps/web` (Vitest's environment) | README | none | — | 0034 | — |
 | `msw` | `apps/web` | docs site | none | Mastra 1.86 (`mastra-1.86`, shelf pending) `mastracode/factory-ui`; the reference pins `^2.15.0` (`mastracode/factory-ui/package.json:48`) | 0034, T14 | — |
-| `playwright-core` | `tests/e2e`, `apps/web` | `node_modules/playwright-core/lib/tools/skills/` | `playwright-cli` | Mastra 1.86 (`mastra-1.86`, shelf pending) `mastracode/factory-ui/e2e` | T23, T25 (the QA browser when `chrome-devtools-axi` cannot attach) | A library only: no `@playwright/test` |
+| `playwright-core` | `tests/e2e`, `apps/web` | `node_modules/playwright-core/lib/tools/skills/` | `playwright-cli` | Mastra 1.86 (`mastra-1.86`, shelf pending) `mastracode/factory-ui/e2e` | T23, T25 (the QA browser when `agent-browser` cannot start) | A library only: no `@playwright/test` |
 | `typescript` | every workspace | handbook | `typescript-magician` | — | code | — |
 | `@types/node` | every workspace | follows Node | none | — | — | — |
 | `@biomejs/biome` | `biome.json`, `scripts/*.grit` | `biome explain <rule>`; `biomejs.dev` | none | — | code | A nursery rule is not stable: review each bump |

@@ -19,8 +19,13 @@ from the instruction.
    the contract, and a reference the builder could not open are each a `needs-decision` with the
    evidence ("Stop and ask"), never a choice made in the code. The stops to avoid: announcing the
    next step without doing it, and offering an alternative "se preferir".
-4. **The house rules by pointer.** "The method is the repository's; this brief does not repeat it":
-   `AGENTS.md`, this skill, the card and pstack `poteto-mode`. A rule the brief restates drifts
+4. **The package and the task list.** Two or three sub-issues grouped by radius, the `AGENTS.md` of
+   the packages in that radius, the native doc each unit cites, and this skill; the worker does not
+   search GitHub for context. The brief asks for a task list kept current (done and left, each
+   turn), and carries the line: do not special-case code to pass a test; an independent reviewer
+   will read it.
+5. **The house rules by pointer.** "The method is the repository's; this brief does not repeat it":
+   `AGENTS.md`, this skill and the card. A rule the brief restates drifts
    from its guide.
 
 ## The references

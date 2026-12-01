@@ -1,72 +1,58 @@
 ---
 name: conexus-scope
-description: "Writes the card of a Conexus roadmap step from the study's answer: the founder's page with what he will do at the end and only his real decisions, the use script, units, acceptance criteria observable from outside, and the study's reference table with each row's unit. Use after the study of a step and before any build."
+description: "Writes the cartão of a Conexus card in the card's own GitHub body: the founder's page, the acceptance criteria, the study's reference table, and one sub-issue per unit with its six-part contract. Checks parts 2 and 3 of the study in code first. Use after the study, or straight from a card with a clear problem and solution, and before any build."
 ---
 
 # Scope
 
-## When to use
-
-After [`conexus-study`](../conexus-study/SKILL.md) answered the step's questions, in the same
-planning session, never the builder's.
+The cartão lives in the GitHub card's body; each unit is a sub-issue. There is no cartão pull
+request. The agent that writes it never builds it.
 
 ## What it receives
 
-The step's line in [the roadmap](../../../docs/roadmap.md), [the vision](../../../VISION.md), the
-study's answers and reference table, [architecture](../../../docs/architecture.md), and the guide
-each unit will need.
+The card (objective in the founder's words, the screen test, the track and priority), the study if
+the card had one, [the vision](../../../VISION.md), [architecture](../../../docs/architecture.md),
+and the guide each unit needs.
 
 ## Steps
 
-1. Write the sentence of use first and the use script: three to six actions, as a person
-   sees them, done by the founder on the cloud installation without a terminal (a vendor's
-   console is not one).
-2. List what enters and stays out, and why. Estimate each unit's changed lines; past
-   the budget of [delivery L2](../../../docs/guides/delivery.md), split the step before the build.
-3. Write the acceptance criteria, each observable from outside, refusals included; each refusal
-   names the step's route that reaches it. Fill the failure table for every write the step
-   adds, with its ambiguous replies and the client's response; each row
-   yields criteria.
-4. Design from zero (pstack `poteto-mode`). Split the step into units that each end green on their
-   own, grouped into pull requests by [delivery L9](../../../docs/guides/delivery.md), usually two
-   or three units each: a contract lands with its first implementer, and a migration that changes
-   the catalog snapshot lands with the unit that owns `database-grants.sql`.
-   Shape a contract that crosses a module with pstack `architect` (`arena` if shapes compete);
-   else compare two shapes in writing. Copy the study's reference table and give every row its unit,
-   or "fica de fora" with its reason, and its new file ([card](references/card.md)). A row
-   without a traced reference goes back to the study; a row departing from its references follows
-   [delivery L28](../../../docs/guides/delivery.md).
-5. Fill the state matrix: each screen's states, and for each contract field who writes and
-   reads it; for a screen, follow [screens](references/screens.md) and [Impeccable's
-   rules](../../../docs/reference/impeccable.md), and list its `ui/` pieces, each new one with its
-   reference row ([design V62](../../../docs/guides/design.md)). A brought part passes the study's rule.
-6. Name, per unit, the one guide beyond [code](../../../docs/guides/code.md) its builder reads; its
-   skills come from the `docs/reference/stack.md` rows for its folders, and
-   the reference lines it follows.
-7. Write the founder's page in Portuguese, as [the template](references/card.md) says: what he
-   will do at the end, the vision's lines it serves and only his real decisions. An amendment
-   rewrites the page, listing what changed; his words go to the card's file in `docs/approvals/`.
-7a. Write each unit's section as its build spec ([card](references/card.md)): its builder reads
-   only its unit's top-table rows and that section, so the section lists its reference table rows and
-   holds every file, reference line, shape and recording the unit needs, with its order of the work
-   in the template's form, each step citing its criteria. One Opus session per unit when the step
-   does not fit one context; never the session that will build it.
-8. Before presenting the card (founder, 2026-11-30), give it, at the exact commit he will
-   approve, to pstack `interrogate` with Opus and Sonnet readers who did not write it, with
-   [the template](references/card.md)'s questions. The reader reads the whole card once.
+1. **Check the study in code first.** Reopen parts 2 and 3 of the study (what `main` has, the
+   native table) at today's `main` and the installed version. A row that no longer holds goes back
+   to the study. A card without a study gets its own parts 2 and 3 here.
+2. Write the sentence of use and the use script: three to six actions, as a person sees them, done
+   by the founder on the cloud installation without a terminal.
+3. List what enters and stays out. Estimate each unit's changed lines; past the budget of
+   [delivery L2](../../../docs/guides/delivery.md), split.
+4. Write the acceptance criteria, each observable from outside, refusals included, each refusal
+   naming the route that reaches it. Fill the failure table for every write the step adds.
+5. Split into units that each end green on their own, grouped by
+   [delivery L9](../../../docs/guides/delivery.md) so that one worker takes two or three with the
+   same radius. A contract lands with its first implementer, and a migration that changes the catalog
+   snapshot lands with the unit that owns `database-grants.sql`. Shape a contract that crosses a
+   module with pstack `architect`.
+6. Write each unit as a sub-issue with the six parts of [card](references/card.md), self-contained:
+   its builder reads only that issue, the `AGENTS.md` of the packages in its radius and the
+   native doc it cites. The six headings are [the template's](references/card.md), nobody else's. Copy the reference table, one row per piece, each with its unit or "fica de
+   fora" and why.
+7. For a screen, [screens](references/screens.md) and
+   [Impeccable's rules](../../../docs/reference/impeccable.md); list the `ui/` pieces and the
+   reference of each new one ([design V62](../../../docs/guides/design.md)).
+8. Write the founder's page in Portuguese: what he will do at the end, the vision's lines it
+   serves and only his real decisions.
 
-## What it produces
+## Reviews, in order
 
-The card in `docs/steps/` ([delivery L24](../../../docs/guides/delivery.md)), from [the
-template](references/card.md), in a pull request.
+An independent review by a Sonnet that did not write it, with
+[the reader's questions](references/card.md#the-readers-questions) and the whole cartão read once.
+Then firstmate. Then the founder approves the page.
 
 ## Stop and ask
 
-- An expensive choice lacks proof: back to the study. A proof needing the founder's
-  accounts may move to a named unit, written as such on his page.
+- An expensive choice lacks proof: back to the study.
 - The sentence of use does not fit a few minutes of the founder's time.
-- A unit's spec would need a whole file or a second implementation: split the unit.
+- A unit would need a whole file or a second implementation: split it.
 
 ## When it closes
 
-The founder approves the page, recorded as [delivery L6](../../../docs/guides/delivery.md) says.
+The founder approves the page. A change after that is an amendment, which rewrites the page listing
+what changed.
