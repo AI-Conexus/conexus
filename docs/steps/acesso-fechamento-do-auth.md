@@ -389,9 +389,13 @@ publicação ela repete, na mesma transação, uma leitura que a trava mantém i
 
 1. **O teste, verde no `main`.** Critérios: 6.
    - **Arquivos:** muda `H/apps/publish.test.ts`.
-   - **Testes:** sob `withOwnerLock`, apagar a linha de Bia em `auth.member` enquanto o pedido de
-     publicar dela espera na admissão (`for share` de `roleOf`, `admission.ts:190-204`); solto,
-     404, e o ponteiro publicado não muda.
+   - **Testes:** sob `withOwnerLock`, apagar a linha de um administrador em `auth.member` enquanto
+     o pedido de publicar dele espera na admissão (`for share` de `roleOf`, `admission.ts:190-204`);
+     solto, 404, e o ponteiro publicado não muda. Um administrador, como em
+     `identity/admission-race.test.ts`, porque não tem linha em `project_member`: só a trava do
+     membro o segura. Um Desenvolvedor também é segurado pela sua linha em `project_member`, que a
+     parte 2 trava ao publicar (`holdRow`, `H/projects/hosts.ts`, já guardada por
+     `H/apps/send-races.test.ts`), e com ele a mutação do passo 2 sobrevive.
 2. **O papel vem da prova (C6b).** Critérios: 6.
    - **O que entra:** os contratos acima; o comentário `:25-29` passa a dizer que a versão
      publicada lê o que a sua versão declara (parte 3), não "as who published it", e fica em cima
