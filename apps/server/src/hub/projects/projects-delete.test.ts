@@ -14,18 +14,18 @@ import { codeOf, companyOn, memberOn } from '../identity/test-library.ts'
 async function withProject(t: Parameters<typeof companyOn>[0]) {
   const { hub, ana, companyId } = await companyOn(t)
   const admin = await memberOn(hub, companyId, CARLA, 'admin')
-  const bruno = await memberOn(hub, companyId, BRUNO, 'member')
+  const bruno = await memberOn(hub, companyId, BRUNO, 'developer')
   const projects = `/api/companies/${companyId}/projects`
   const made = await post(hub, bruno, projects, { name: 'Pedidos' })
   const url = `${projects}/${Object(made.json()).project.id}`
   return { hub, ana, admin, bruno, companyId, projects, url }
 }
 
-test('apagar: dono e administrador apagam; o membro, o outro nome e o segundo pedido não', async (t) => {
+test('apagar: dono e administrador apagam; o desenvolvedor que criou, o outro nome e o segundo pedido não', async (t) => {
   const { hub, ana, admin, bruno, projects, url } = await withProject(t)
-  const member = await call(hub, bruno, 'DELETE', url, { name: 'Pedidos' })
-  assert.equal(member.statusCode, 404)
-  assert.equal(codeOf(member), 'NOT_FOUND')
+  const creator = await call(hub, bruno, 'DELETE', url, { name: 'Pedidos' })
+  assert.equal(creator.statusCode, 404)
+  assert.equal(codeOf(creator), 'NOT_FOUND')
   const wrong = await call(hub, ana, 'DELETE', url, { name: 'pedidos' })
   assert.equal(wrong.statusCode, 422)
   assert.equal(codeOf(wrong), 'PROJECT_NAME_MISMATCH')
@@ -59,10 +59,10 @@ test('ler: a lista traz o banco pronto e o Projeto diz se quem lê pode apagá-l
     ['Pedidos'],
   )
   assert.deepEqual([body.databaseReady, body.next], [true, { kind: 'END' }])
-  const asMember = Object(Object(await call(hub, bruno, 'GET', url)).json())
+  const asCreator = Object(Object(await call(hub, bruno, 'GET', url)).json())
   const asOwner = Object(Object(await call(hub, ana, 'GET', url)).json())
-  assert.deepEqual([asMember.project.mayDelete, asOwner.project.mayDelete], [false, true])
-  assert.equal('mayManageVersions' in asMember.project, false)
+  assert.deepEqual([asCreator.project.mayDelete, asOwner.project.mayDelete], [false, true])
+  assert.equal('mayManageVersions' in asCreator.project, false)
   const missing = await call(hub, ana, 'GET', `${projects}/${'a'.repeat(32)}`)
   assert.equal(missing.statusCode, 404)
 })

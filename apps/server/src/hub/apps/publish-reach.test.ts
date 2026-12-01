@@ -12,11 +12,12 @@ import { companyForVersions, folder, plantLakeTable, send } from './test-version
 const NOTAS = { alias: 'notas', table: 'sankhya_tgfcab', columns: ['nunota'] }
 const BIA = { name: 'Bia Lima', email: 'bia@example.test' }
 
-/** Pedidos with version 1 sent by Ana with no data, and Bia a developer with no grant. */
+/** Pedidos with version 1 sent by Ana with no data, and Bia a developer given it, with no grant. */
 async function world(t: TestContext) {
   const subject = await companyForVersions(t)
   const { tableId } = await plantLakeTable(subject, 'sankhya_tgfcab', ['nunota'])
   const bia = await memberOn(subject.hub, subject.companyId, BIA, 'developer')
+  await subject.give(bia)
   await send(subject, subject.ana)
   const project = `${subject.projects}/${subject.projectId}`
   function publish(person: Person, number: number) {

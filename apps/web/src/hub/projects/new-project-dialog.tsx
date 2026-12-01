@@ -12,8 +12,8 @@ import { projectsQuery } from './queries.ts'
 /**
  * "Novo projeto" in the header of Início's Projetos block (its words always shown with
  * `labelled`): a dialog asking what a Projeto needs, its name for now, which creates it and opens
- * its page. Every member may create (`createProject`'s admission), so the button is always
- * there; a refusal shows on the name field.
+ * its page. Who builds may create (`createProject`'s admission, part 2 of access); a refusal
+ * shows on the name field.
  */
 export function NewProjectDialog(props: { companyId: CompanyId; labelled?: boolean }) {
   const { companyId } = props

@@ -4,14 +4,15 @@ import { test } from 'node:test'
 import { APP_SESSION_HEADER } from '@conexus/hub-api'
 import { queued, TEST_ORIGIN, withOwnerLock } from '../../platform/test-database.ts'
 import type { Hub } from '../identity/test-hub.ts'
-import { call, personOn, post, signOut } from '../identity/test-hub.ts'
-import { codeOf } from '../identity/test-library.ts'
+import { CARLA, call, personOn, post, signOut } from '../identity/test-hub.ts'
+import { codeOf, memberOn } from '../identity/test-library.ts'
 import {
   browser,
   codeFor,
   companyWithApps,
   ESTOQUE,
   ESTOQUE_PREVIA,
+  frameHandoff,
   openPath,
   PEDIDOS,
   PEDIDOS_PREVIA,
@@ -127,8 +128,12 @@ test('checagem: 200 com quem chama; outro host e sem sessão 401; sessão do Hub
   )
   await hub.test.asOwner(
     `insert into auth.member (id, company_id, user_id, role, created_at)
-      values ($1, $2, $3, 'member', now())`,
+      values ($1, $2, $3, 'developer', now())`,
     [randomBytes(16).toString('hex'), companyId, again.id],
+  )
+  await hub.test.asOwner(
+    'insert into projects.project_member (company_id, project_id, person_id) values ($1, $2, $3)',
+    [companyId, projectId, again.id],
   )
   const live = await sessionOf(hub, again, PEDIDOS_PREVIA)
   assert.equal((await check(hub, PEDIDOS_PREVIA, live)).statusCode, 200)
@@ -282,4 +287,32 @@ test('a sessão é do host em que foi trocada: a da Prévia no host do app 401, 
     Array(2).fill([401, 'APP_SESSION_INVALID']),
   )
   assert.equal((await check(hub, PEDIDOS_PREVIA, frame)).statusCode, 200)
+})
+
+test('Prévia de quem está no Projeto', async (t) => {
+  const { hub, ana, companyId, project } = await companyWithApps(t)
+  const carla = await memberOn(hub, companyId, CARLA, 'developer')
+  const asked = await frameHandoff(hub, carla, { host: PEDIDOS_PREVIA, binding: browser().hash })
+  assert.equal(asked.statusCode, 404, asked.body)
+  assert.equal(codeOf(asked), 'NOT_FOUND')
+
+  const person = `${project}/people/${carla.id}`
+  assert.equal((await call(hub, ana, 'PUT', person)).statusCode, 204)
+  const preview = await sessionOf(hub, carla, PEDIDOS_PREVIA)
+  const published = await sessionOf(hub, carla, PEDIDOS)
+  assert.equal((await check(hub, PEDIDOS_PREVIA, preview)).statusCode, 200)
+  // The session holds: the app was never published, which the check says past the session.
+  assert.equal(codeOf(await check(hub, PEDIDOS, published)), 'APP_NOT_PUBLISHED')
+
+  assert.equal((await call(hub, ana, 'DELETE', person)).statusCode, 204)
+  for (const [host, session] of [
+    [PEDIDOS_PREVIA, preview],
+    [PEDIDOS, published],
+  ] as const) {
+    const ended = await check(hub, host, session)
+    assert.equal(ended.statusCode, 401, `${host}: ${ended.body}`)
+    assert.equal(codeOf(ended), 'APP_SESSION_INVALID')
+  }
+  const again = await frameHandoff(hub, carla, { host: PEDIDOS_PREVIA, binding: browser().hash })
+  assert.equal(again.statusCode, 404, again.body)
 })

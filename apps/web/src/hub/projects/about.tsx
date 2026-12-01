@@ -10,8 +10,8 @@ const route = getRouteApi('/_app/companies/$companyId/projects/$projectId_/about
 
 /**
  * The Sobre of a Projeto, a page of its own with its parts as tabs: Sobre and Versões, and
- * Publicação when it comes (web W31). Every member reads the Versões and publishes one (step 17,
- * E1). The part lives in the address.
+ * Publicação when it comes (web W31). Who is in the Projeto reads the Versões, and who may
+ * publish publishes one (step 17, E1; part 2 of access). The part lives in the address.
  */
 export function AboutPage() {
   const { companyId, projectId } = route.useParams()

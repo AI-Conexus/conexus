@@ -277,6 +277,8 @@ test('um acesso, todos os consumidores: o mesmo desenvolvedor vê o mesmo no Ass
   const w = await rolesWorld(t)
   const { hub, ana, companyId, connectionId } = w.on
   assert.equal((await changeRoleOf(hub, ana, companyId, w.brunoId, 'developer')).statusCode, 200)
+  const project = `/api/companies/${companyId}/projects/${w.on.projectId}`
+  assert.equal((await call(hub, ana, 'PUT', `${project}/people/${w.brunoId}`)).statusCode, 204)
   const consumers = ['assistant', 'builder', 'construtor'] as const
   const previa = await previewOf(w)
   async function seen() {
@@ -302,6 +304,7 @@ test('uma tabela, todas as portas: a mesma desenvolvedora vê a tabela em Dados,
   const notas = { alias: 'notas', table: 'sankhya_tgfcab', columns: ['nunota'] }
   assert.ok((await send(w, w.ana, folder({ data: [notas] }))).number !== undefined)
   const dora = await memberOn(w.hub, w.companyId, DORA, 'developer')
+  await w.give(dora)
   const grants = grantsOf(w.hub, w.companyId)
   async function seen() {
     const listed = await call(w.hub, dora, 'GET', `/api/companies/${w.companyId}/lake-tables`)

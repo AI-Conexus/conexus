@@ -76,8 +76,9 @@ export function createAppRemoval(deps: RemovalDeps) {
 
 /**
  * The app of a Projeto: the pass the Hub gives a person, what the apps' dispatcher asks on each
- * call (decision 0041), and the versions every member's Builder turn sends (decision 0043, step
- * 14.1), which every member lists and an owner, an administrator or a developer publishes. It
+ * call (decision 0041), and the versions the Builder turn of who is in the Projeto sends (decision
+ * 0043, step 14.1), which who is in it lists and an owner, an administrator or a developer
+ * publishes. It
  * reaches identity and Projects only through their ports (code C4), Neon and Cloudflare only
  * through the ports `main.ts` hands it (C56).
  */

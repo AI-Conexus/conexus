@@ -137,6 +137,18 @@ const MATRIX = [
   ],
   ['Projeto apagado (404)', () => problem('APP_NOT_FOUND'), 404, '<h1>Este app não existe.</h1>'],
   [
+    'tabela tirada na Prévia (403)',
+    () => problem('APP_DATA_NOT_REACHED'),
+    403,
+    '<h1>Você não tem acesso a todos os dados que este app usa.</h1><p>Peça ao administrador acesso às tabelas que o app lê.</p>',
+  ],
+  [
+    'banco do app fora (503)',
+    () => problem('APP_DATABASE_UNAVAILABLE'),
+    503,
+    '<h1>O banco do app não respondeu.</h1><p>Tente de novo em instantes.</p>',
+  ],
+  [
     'banco fora (503)',
     () => problem('DATABASE_UNAVAILABLE'),
     503,

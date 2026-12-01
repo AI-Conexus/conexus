@@ -7,8 +7,8 @@ import { ANA_OWNER, CARLA, call, hubWithMail, personOn, post } from '../identity
 import { codeOf, plantCompany } from '../identity/test-library.ts'
 import { companyWithMember } from './test-company-with-member.ts'
 
-test('criar: o membro cria, só o primeiro Projeto chama o Neon e o banco da empresa fica pronto', async (t) => {
-  const { hub, bruno, companyId, projects } = await companyWithMember(t)
+test('criar: o Desenvolvedor cria, só o primeiro Projeto chama o Neon e o banco da empresa fica pronto', async (t) => {
+  const { hub, bruno, companyId, projects } = await companyWithMember(t, 'developer')
   const first = await post(hub, bruno, projects, { name: '  Pedidos ' })
   assert.equal(first.statusCode, 201)
   const { project } = Object(first.json())
@@ -17,7 +17,7 @@ test('criar: o membro cria, só o primeiro Projeto chama o Neon e o banco da emp
     name: 'Pedidos',
     createdAt: project.createdAt,
     mayDelete: false,
-    mayPublish: false,
+    mayPublish: true,
     address: `pedidos--empresa-${companyId.slice(0, 8)}.${TEST_APPS_DOMAIN}`,
     previewAddress: `pedidos--empresa-${companyId.slice(0, 8)}--previa.${TEST_APPS_DOMAIN}`,
     appVersion: null,
@@ -72,7 +72,7 @@ test('criar: membro de outra empresa, quem não é membro e a Central recebem 40
 })
 
 test('repetir: dois cliques com uma chave dão um Projeto; a chave com outro nome é 409', async (t) => {
-  const { hub, bruno, projects } = await companyWithMember(t)
+  const { hub, bruno, projects } = await companyWithMember(t, 'developer')
   const key = '8f2c1d3e-5a4b-4c6d-9e7f-0a1b2c3d4e5f'
   const [one, two] = await Promise.all([
     post(hub, bruno, projects, { name: 'Pedidos' }, key),
@@ -91,7 +91,7 @@ test('repetir: dois cliques com uma chave dão um Projeto; a chave com outro nom
 })
 
 test('repetir: o mesmo nome em outra caixa é 409 PROJECT_NAME_TAKEN, também dois ao mesmo tempo', async (t) => {
-  const { hub, bruno, projects } = await companyWithMember(t)
+  const { hub, bruno, projects } = await companyWithMember(t, 'developer')
   assert.equal((await post(hub, bruno, projects, { name: 'Ação' })).statusCode, 201)
   const taken = await post(hub, bruno, projects, { name: 'AÇÃO' })
   assert.equal(taken.statusCode, 409)
@@ -176,7 +176,8 @@ test('as versões na lista: cada Projeto traz appVersion e publishedVersion, nul
     ['Recados', null, null],
   ]
   assert.deepEqual(await listedFor(ana), expected)
-  assert.deepEqual(await listedFor(bruno), expected)
+  // Bruno was given Pedidos alone (part 2 of access).
+  assert.deepEqual(await listedFor(bruno), [['Pedidos', 2, 1]])
   for (const id of [projectId, otherId]) {
     const one = Object((await call(hub, ana, 'GET', `${projects}/${id}`)).json()).project
     const row = Object((await call(hub, ana, 'GET', projects)).json()).projects.find(
@@ -187,7 +188,7 @@ test('as versões na lista: cada Projeto traz appVersion e publishedVersion, nul
 })
 
 test('a busca: q acha pelo nome sem diferenciar caixa, \\, % e _ valem como letra, a ficha traz a página seguinte da mesma busca, e q vazio ou longo é 400 (26)', async (t) => {
-  const { hub, ana, bruno, projects } = await companyWithMember(t)
+  const { hub, ana, bruno, projects } = await companyWithMember(t, 'admin')
   const names = [
     ...Array.from({ length: 56 }, (_, index) => `Filler ${String(index).padStart(2, '0')}`),
     'Ação',

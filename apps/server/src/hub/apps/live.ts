@@ -140,8 +140,8 @@ export async function publishVersion(
   const { companyId, projectId, number } = input
   const who = { companyId, personId: input.person.id }
   const present = await presentUnlessReadsAll(deps, { ...who, projectOf: async () => projectId })
-  return deps.identity.commandAs(who, 'publishAppVersion', async (tx) => {
-    await liveProject(deps, tx, input)
+  return deps.identity.commandAs(who, 'publishAppVersion', async (tx, proof) => {
+    await liveProject(deps, tx, input, proof)
     return publishIn(tx, deps, { companyId, projectId, number, by: input.person.id, present })
   })
 }

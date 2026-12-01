@@ -53,7 +53,10 @@ export const WIDE_COLUMNS = {
   ],
 }
 
-/** Empresa A with its Projeto Pedidos, whose app holds the seed's tables, and every role that may or may not look. */
+/**
+ * Empresa A with its Projeto Pedidos, whose app holds the seed's tables, and every role that may or
+ * may not look: Dora a developer given Pedidos.
+ */
 export async function dataOn(t: TestContext, ...more: (typeof SEED)[]) {
   const on = await companyForVersions(t)
   const { hub, companyId } = on
@@ -61,6 +64,7 @@ export async function dataOn(t: TestContext, ...more: (typeof SEED)[]) {
   assert.equal(sent.preview?.state, 'ready')
   const admin = await memberOn(hub, companyId, CARLA, 'admin')
   const developer = await memberOn(hub, companyId, DORA, 'developer')
+  await on.give(developer)
   const base = `/api/companies/${companyId}`
   const project = `${base}/projects/${on.projectId}`
   function tables(person: Person, at = project) {

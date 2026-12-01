@@ -260,11 +260,16 @@ export {
   createProject,
   deleteProject,
   getProject,
+  listProjectPeople,
   listProjects,
   PROJECT_NAME_MAX_LENGTH,
   Project,
   ProjectName,
+  ProjectPeople,
+  ProjectPerson,
   ProjectSummary,
+  shareProject,
+  unshareProject,
 } from './projects.ts'
 export * from './questions.ts'
 export { READER_ZONE, READER_ZONE_HEADER, ReadCut, ReaderZone } from './read-cut.ts'

@@ -67,8 +67,9 @@ A tab opened through `/apps/open` is on the published host and runs `published_v
 Prévia's frame in the Hub (`apps/web/src/hub/apps/preview/preview.tsx`) loads the Prévia's host,
 which the Hub sends as `Project.previewAddress`, and gets its pass from
 `POST /api/apps/frame-handoff`; it runs `live_version_id`, or the example app before the first
-version (`callTo` in `hub/apps/handoff.ts`). Only company members enter the Prévia, and only
-while they reach all of the app's data, asked again on each call. A label of 56
+version (`callTo` in `hub/apps/handoff.ts`). Only who is in the Project enters the Prévia
+(`projectAccess` in `hub/projects/hosts.ts`), and only while they reach all of the app's data,
+asked again on each call. A label of 56
 to 63 characters, made before the Prévia's mark was reserved, has no Prévia host: the Hub sends
 `previewAddress: null` and the Prévia shows its stage.
 
@@ -93,7 +94,10 @@ publishes. A member does not publish and has no way to ask to.
 
 ## Who uses the app, with which role
 
-A member of the company enters as `BUILDER` and holds every role. Anyone else needs a row in
+Who is in the Project enters as `BUILDER` and holds every role: an owner and an administrator are
+in every Project, a developer in the ones they created or were given
+(`projects.project_member`), and a member in none. Until the published app reads its list, every
+role that enters a Project enters the published app as `BUILDER`. Anyone else needs a row in
 `projects.app_access` and enters only the published app, as `USER` with that row's role
 (`hub/projects/hosts.ts`). Rows come from app invitations, which only an owner or an
 administrator sends. The role offered must be one the published manifest declares
