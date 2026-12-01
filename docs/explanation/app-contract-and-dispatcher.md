@@ -75,7 +75,9 @@ or versions; it asks the Hub on every call (`apps/edge/src/dispatch.ts`):
    live, which is why an app session has no sign-out of its own. The host must still name the
    same Project. And the person must still be admitted: a member as `BUILDER`, or a person with an
    access row, in the published app only, as `USER` with that row's role
-   (`apps/server/src/hub/projects/hosts.ts`).
+   (`apps/server/src/hub/projects/hosts.ts`). Outside the published app, the person must also
+   reach everything the app's database holds (`reachesAppData` in
+   `apps/server/src/hub/apps/data-reach.ts`).
 5. The host says the environment: `<label>--previa` is the Prévia's, the label alone the
    published app's (`appOfHost` in `packages/hub-api/src/address.ts`). The Hub answers with the
    version for that environment (the Prévia's version or the published one), the run login's
