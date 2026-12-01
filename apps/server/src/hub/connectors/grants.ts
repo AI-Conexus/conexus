@@ -12,6 +12,7 @@ import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import { violatedConstraint, violatedReference } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { recordAdmin } from '../audit/public.ts'
+import type { MemberProof } from '../identity/public.ts'
 import { memberNameColumn } from '../identity/public.ts'
 import { liveProjectOf } from '../projects/public.ts'
 import type { Deps, Viewer } from './rows.ts'
@@ -20,8 +21,8 @@ import { connection, projectConnection } from './tables.ts'
 
 export type OfGrant = Viewer & OfProject & { connectionId: ConnectionId }
 
-async function liveProject(tx: ReadTx, ids: OfProject) {
-  if ((await liveProjectOf(tx, ids)) === undefined)
+async function liveProject(tx: ReadTx, ids: OfProject, proof: MemberProof) {
+  if ((await liveProjectOf(tx, ids, { kind: 'PERSON', proof })) === undefined)
     throw new Failure('NOT_FOUND', { details: { reason: 'NO_PROJECT' } })
 }
 
@@ -65,8 +66,8 @@ function accessOf(row: {
 
 /** The company's connections by connector, each with what the Projeto can do with it: every member reads it. */
 export function list(deps: Deps, input: Viewer & OfProject): Promise<ProjectConnections> {
-  return deps.identity.readAs(whoOf(input), 'readConnections', async (tx) => {
-    await liveProject(tx, input)
+  return deps.identity.readAs(whoOf(input), 'readConnections', async (tx, proof) => {
+    await liveProject(tx, input, proof)
     const rows = await tx
       .select({ ...columns, ...GRANT_COLUMNS, usable: sql<boolean>`${usable}` })
       .from(connection)
@@ -180,8 +181,8 @@ async function existingGrant(tx: CommandTx, input: OfGrant): Promise<Grant> {
  * refuse a second.
  */
 export function grant(deps: Deps, input: OfGrant): Promise<Grant> {
-  return deps.identity.commandAs(whoOf(input), 'manageConnections', async (tx) => {
-    await liveProject(tx, input)
+  return deps.identity.commandAs(whoOf(input), 'manageConnections', async (tx, proof) => {
+    await liveProject(tx, input, proof)
     const [found] = await tx
       .select({ connector: connection.connectorId, usable: sql<boolean>`${usable}` })
       .from(connection)

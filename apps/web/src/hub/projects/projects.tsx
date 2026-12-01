@@ -13,7 +13,8 @@ const route = getRouteApi('/_app/companies/$companyId/projects/')
 
 /**
  * "Todos os projetos": the company's Projects, 50 a page, the page in the address (web W18), with
- * "Novo projeto" at the top, for every member (`createProject`'s admission; step 24.3.3, U3).
+ * "Novo projeto" at the top, for who builds (`createProject`'s admission; step 24.3.3, U3; part 2
+ * of access): an owner and an administrator list every Projeto, a developer the ones they are in.
  */
 export function Projects() {
   const { companyId } = route.useParams()

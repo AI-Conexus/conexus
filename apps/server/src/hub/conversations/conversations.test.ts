@@ -26,12 +26,15 @@ async function plantProject(hub: Hub, companyId: string, name: string) {
   return ProjectId.parse(projectId)
 }
 
-/** Empresa A: Ana (owner) and Bruno (member), the Projetos Pedidos and Vendas, and a `threads` that records. */
+/**
+ * Empresa A: Ana (owner) and Bruno (developer), the Projetos Pedidos and Vendas, both given to Bruno,
+ * and a `threads` that records.
+ */
 async function world(t: TestContext, fail?: (call: Forgotten) => boolean) {
   const hub = await hubOn(t)
   const anaAccount = await personOn(hub, ANA_OWNER)
   const companyId = CompanyId.parse(await plantCompany(hub.test, anaAccount.id))
-  const brunoAccount = await memberOn(hub, companyId, BRUNO, 'member')
+  const brunoAccount = await memberOn(hub, companyId, BRUNO, 'developer')
   const calls: Forgotten[] = []
   const threads: ConversationThreads = {
     async forget(call) {
@@ -44,6 +47,14 @@ async function world(t: TestContext, fail?: (call: Forgotten) => boolean) {
     identity: hub.identity,
     threads,
   })
+  const pedidos = await plantProject(hub, companyId, 'Pedidos')
+  const vendas = await plantProject(hub, companyId, 'Vendas')
+  for (const projectId of [pedidos, vendas]) {
+    await hub.test.asOwner(
+      'insert into projects.project_member (company_id, project_id, person_id) values ($1, $2, $3)',
+      [companyId, projectId, brunoAccount.id],
+    )
+  }
   return {
     hub,
     conversations,
@@ -51,8 +62,8 @@ async function world(t: TestContext, fail?: (call: Forgotten) => boolean) {
     companyId,
     ana: personOf(anaAccount, 'ana'),
     bruno: personOf(brunoAccount, 'bruno'),
-    pedidos: await plantProject(hub, companyId, 'Pedidos'),
-    vendas: await plantProject(hub, companyId, 'Vendas'),
+    pedidos,
+    vendas,
   }
 }
 

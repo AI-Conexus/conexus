@@ -4,6 +4,7 @@ const INVITE = { invitation: ['create'] } as const
 const REMOVE = { member: ['delete'] } as const
 const CHANGE_ROLE = { member: ['update'] } as const
 const CREATE_PROJECT = { project: ['create'] } as const
+const READ_PROJECT = { project: ['read'] } as const
 const DELETE_PROJECT = { project: ['delete'] } as const
 const CHOOSE_NICKNAME = { company: ['nickname'] } as const
 const MANAGE_MODEL_ACCOUNTS = { modelAccount: ['manage'] } as const
@@ -11,12 +12,8 @@ const MANAGE_APP_ACCESS = { appAccess: ['manage'] } as const
 const MANAGE_CONNECTIONS = { connection: ['manage'] } as const
 const PUBLISH_APP = { app: ['publish'] } as const
 const VIEW_APP_DATA = { app: ['viewData'] } as const
-const MANAGE_AGENTS = { agent: ['manage'] } as const
-const PUBLISH_AGENT = { agent: ['publish'] } as const
-const MANAGE_AUTOMATIONS = { automation: ['manage'] } as const
 const MANAGE_COPIES = { copy: ['manage'] } as const
 const ASK_ASSISTANT = { assistant: ['ask'] } as const
-const MANAGE_COMPANY_MEMORY = { companyMemory: ['manage'] } as const
 const READ_DATA_READS = { dataRead: ['read'] } as const
 const READ_ADMIN_ENTRIES = { audit: ['read'] } as const
 const MANAGE_TEAMS = { team: ['create'] } as const
@@ -41,33 +38,41 @@ export type ActionRule = {
  */
 export const ACTIONS = {
   readCompany: { by: 'MEMBER', statement: undefined, locks: false },
-  readProjects: { by: 'MEMBER', statement: undefined, locks: false },
+  // Who enters a Projeto: its role reads one, and `projectAccess` asks whether this one is theirs
+  // (part 2 of access).
+  readProjects: { by: 'MEMBER', statement: READ_PROJECT, locks: false },
   createProject: { by: 'MEMBER', statement: CREATE_PROJECT, locks: true },
   deleteProject: { by: 'MEMBER', statement: DELETE_PROJECT, locks: true },
+  // Who is in a Projeto may be given it; who created it, an owner or an administrator gives and
+  // takes it (part 2 of access, F1), holding the role and the row until the change commits.
+  shareProject: { by: 'MEMBER', statement: READ_PROJECT, locks: true },
   chooseNickname: { by: 'MEMBER', statement: CHOOSE_NICKNAME, locks: true },
-  // Every member who converses with the Builder lists the Projeto's versions (step 17, C2 and E1);
-  // an owner, an administrator or a developer publishes any kept one (step 24.3.4). Listing reads
-  // in a read-only transaction, which cannot hold the member's row; publishing holds it until it
-  // commits.
-  readAppVersions: { by: 'MEMBER', statement: undefined, locks: false },
+  // Who is in the Projeto lists its versions (step 17, C2 and E1); an owner, an administrator or a
+  // developer publishes any kept one (step 24.3.4). Listing reads in a read-only transaction, which
+  // cannot hold the member's row; publishing holds it until it commits.
+  readAppVersions: { by: 'MEMBER', statement: READ_PROJECT, locks: false },
   publishAppVersion: { by: 'MEMBER', statement: PUBLISH_APP, locks: true },
   // An owner, an administrator or a developer reads the tables and rows of the Projeto's app
   // (capacity 1, "O banco do app"); a read holds no row.
   viewAppData: { by: 'MEMBER', statement: VIEW_APP_DATA, locks: false },
-  // Every member's Builder turn sends its version to the Projeto's one app (step 14.1, X1).
-  sendBuilderVersion: { by: 'MEMBER', statement: undefined, locks: true },
+  // The Builder turn of who is in the Projeto sends its version to the Projeto's one app (step
+  // 14.1, X1).
+  sendBuilderVersion: { by: 'MEMBER', statement: READ_PROJECT, locks: true },
   // Every member reads the company's model accounts and links, orders and removes their own; only
   // an owner or an administrator changes the company's (step 11, D4).
   readModelAccounts: { by: 'MEMBER', statement: undefined, locks: false },
   manageOwnModelAccounts: { by: 'MEMBER', statement: undefined, locks: true },
   manageModelAccounts: { by: 'MEMBER', statement: MANAGE_MODEL_ACCOUNTS, locks: true },
-  // Every member converses in the company's Projetos, each conversation their own (step 12, D1 A).
+  // Every member holds this action: the model accounts and the bell admit by it, and a
+  // conversation's Projeto is asked of `projectAccess` (step 12, D1 A; part 2 of access).
   useConversations: { by: 'MEMBER', statement: undefined, locks: false },
-  // Every member reads the files of the Projeto's saved versions (step 13).
-  readProjectSource: { by: 'MEMBER', statement: undefined, locks: false },
-  // Every member reads who uses the company's apps; only an owner or an administrator gives and
-  // takes that access (step 18, B and B2). The operator does not manage a client's apps (S11).
+  // Who is in the Projeto reads the files of its saved versions (step 13).
+  readProjectSource: { by: 'MEMBER', statement: READ_PROJECT, locks: false },
+  // Who is in a Projeto reads who uses its app; only an owner or an administrator gives and takes
+  // that access (step 18, B and B2), and reads who from outside uses the company's apps (part 2
+  // of access, F6). The operator does not manage a client's apps (S11).
   readAppAccess: { by: 'MEMBER', statement: undefined, locks: false },
+  readCompanyAppAccess: { by: 'MEMBER', statement: MANAGE_APP_ACCESS, locks: false },
   manageAppAccess: { by: 'MEMBER', statement: MANAGE_APP_ACCESS, locks: true },
   // Every member reads the company's connections; only an owner or an administrator links, tests
   // and removes one (step 19, D).
@@ -79,18 +84,6 @@ export const ACTIONS = {
   manageDataGrants: { by: 'MEMBER', statement: MANAGE_CONNECTIONS, locks: true },
   // Every member asks the Assistant (step 24.3.4, "5"). Reading holds no row.
   askAssistant: { by: 'MEMBER', statement: ASK_ASSISTANT, locks: false },
-  // The company's memory and instructions are an owner's or an administrator's, as every write that
-  // holds for the whole company (alignment of the Assistant, U9); every member reads them. They live
-  // in Mastra's store, admitted in a read-only transaction, which cannot hold the role.
-  manageCompanyMemory: { by: 'MEMBER', statement: MANAGE_COMPANY_MEMORY, locks: false },
-  // A Projeto's agents and the company's tools are an owner's, an administrator's or a developer's
-  // (step 24.3, 3.A, and 24.3.4): reading holds no row, a change holds the role until it commits.
-  readAgents: { by: 'MEMBER', statement: MANAGE_AGENTS, locks: false },
-  manageAgents: { by: 'MEMBER', statement: MANAGE_AGENTS, locks: true },
-  publishAgent: { by: 'MEMBER', statement: PUBLISH_AGENT, locks: true },
-  // The same three create, change and remove automations (step 24.3.4, C1). They live in Mastra's
-  // schedules and are admitted in a read-only transaction, which cannot hold the role.
-  manageAutomations: { by: 'MEMBER', statement: MANAGE_AUTOMATIONS, locks: false },
   // The company's copies are an owner's or an administrator's (founder, 2026-11-16: "1.").
   manageCopies: { by: 'MEMBER', statement: MANAGE_COPIES, locks: true },
   // The Registro de dados, every member's reads, is the owner's and the administrator's (founder,

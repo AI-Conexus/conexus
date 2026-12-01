@@ -8,9 +8,12 @@ import {
   listAppAccess,
   listCompanyAppAccess,
   listMyApps,
+  listProjectPeople,
   listProjects,
   revokeAllAppAccess,
   revokeAppAccess,
+  shareProject,
+  unshareProject,
 } from '@conexus/hub-api'
 import type { FastifyInstance } from 'fastify'
 import { memberScope } from '../../platform/database.ts'
@@ -26,6 +29,7 @@ import {
   markAppInvitationMailed,
 } from './app-invitations.ts'
 import { appsOfPerson } from './hosts.ts'
+import { readProjectPeople, shareWith, takeOut } from './project-people.ts'
 import type { ProjectStore } from './projects.ts'
 
 /** Who uses the company's apps (step 18): a change names who acted and on whom, by ids (S41). */
@@ -53,6 +57,23 @@ function registerAccessRoutes(app: FastifyInstance, deps: AccessDeps): void {
   serve(app, listMyApps, async ({ person }) =>
     answer({ apps: await appsOfPerson(deps, person.id) }),
   )
+}
+
+/** Who is in a Projeto (part 2 of access): a change names who acted and on whom, by ids (S41). */
+function registerPeopleRoutes(app: FastifyInstance, deps: AccessDeps): void {
+  serve(app, listProjectPeople, async ({ person, params }) =>
+    answer(await readProjectPeople(deps, { person, ...params })),
+  )
+  serve(app, shareProject, async ({ person, params, log }) => {
+    if (await shareWith(deps, { person, ...params }))
+      log.info({ ...params, by: person.id }, 'PROJECT_SHARED')
+    return answer(undefined)
+  })
+  serve(app, unshareProject, async ({ person, params, log }) => {
+    if (await takeOut(deps, { person, ...params }))
+      log.info({ ...params, by: person.id }, 'PROJECT_UNSHARED')
+    return answer(undefined)
+  })
 }
 
 /** An invitation to use one app, the e-mail after the commit as for the company's (step 18, I). */
@@ -88,6 +109,7 @@ export function registerProjectRoutes(
 ): void {
   registerAccessRoutes(app, access)
   registerAppInvitationRoutes(app, access)
+  registerPeopleRoutes(app, access)
   serve(app, listProjects, async ({ person, params, query }) =>
     answer(await projects.list({ person, ...params, page: query.page, q: query.q })),
   )

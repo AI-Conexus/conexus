@@ -10,6 +10,7 @@ import { CLIENTES, dataOn, QUOTED, WIDE_TEXT } from './test-data.ts'
 
 const DAVI = { name: 'Davi Costa', email: 'davi@example.test' }
 const EDU = { name: 'Edu Lima', email: 'edu@example.test' }
+const BIA = { name: 'Bia Souza', email: 'bia@example.test' }
 
 function token(offset: number) {
   return Buffer.from(String(offset)).toString('base64url')
@@ -24,6 +25,7 @@ test('dados: quem vê e quem recebe não encontrado', async (t) => {
   const on = await dataOn(t)
   const { hub, base } = on
   const davi = await memberOn(hub, on.companyId, DAVI, 'member')
+  const bia = await memberOn(hub, on.companyId, BIA, 'developer')
   const edu = await personOn(hub, EDU)
   await plantCompany(hub.test, edu.id, 'Empresa B', 'empresa-b')
   for (const person of [on.ana, on.admin, on.developer]) {
@@ -33,7 +35,7 @@ test('dados: quem vê e quem recebe não encontrado', async (t) => {
   const missing = `${base}/projects/${randomUUID().replaceAll('-', '')}`
   const unknown = withoutTrace(await on.tables(on.ana, missing))
   assert.equal(unknown.code, 'NOT_FOUND')
-  for (const person of [davi, edu, on.bruno]) {
+  for (const person of [davi, edu, bia]) {
     const refused = [await on.tables(person), await on.rows(person, 'sem_chave')]
     for (const response of refused) {
       assert.deepEqual([response.statusCode, codeOf(response)], [404, 'NOT_FOUND'])

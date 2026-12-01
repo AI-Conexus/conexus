@@ -22,6 +22,7 @@ test('publicar: 200, só o ponteiro publicado muda, e de novo é o mesmo', async
   const subject = await companyForVersions(t)
   const { hub, ana, bruno, versions, companyId } = subject
   const diego = await memberOn(hub, companyId, CARLA, 'developer')
+  await subject.give(diego)
   await send(subject, ana)
   await send(subject, ana, folder({}, '#6b2fa3'))
   const route = `${versions.replace(/\/versions$/, '')}/published-version`
@@ -64,9 +65,15 @@ test('não há como passar o app publicado a outra pessoa: a rota responde 404',
   assert.equal(passed.statusCode, 404, passed.body)
 })
 
-test('quem publica: o dono, o administrador e o desenvolvedor; o membro, 404, e a versão publicada não muda', async (t) => {
+test('quem publica: o dono, o administrador e o desenvolvedor no Projeto; o membro, 404, e a versão publicada não muda', async (t) => {
   const subject = await companyForVersions(t)
-  const { hub, ana, bruno, companyId, versions } = subject
+  const { hub, ana, companyId, versions } = subject
+  const caio = await memberOn(
+    hub,
+    companyId,
+    { name: 'Caio Mota', email: 'caio@example.test' },
+    'member',
+  )
   const admin = await memberOn(hub, companyId, CARLA, 'admin')
   const developer = await memberOn(
     hub,
@@ -74,11 +81,12 @@ test('quem publica: o dono, o administrador e o desenvolvedor; o membro, 404, e 
     { name: 'Diego Reis', email: 'diego@example.test' },
     'developer',
   )
+  await subject.give(developer)
   await send(subject, ana)
   await send(subject, ana, folder({}, '#6b2fa3'))
   await send(subject, ana, folder({}, '#2fa36b'))
   const route = `${versions.replace(/\/versions$/, '')}/published-version`
-  const refused = await call(hub, bruno, 'PUT', route, { number: 1 })
+  const refused = await call(hub, caio, 'PUT', route, { number: 1 })
   assert.deepEqual([refused.statusCode, codeOf(refused)], [404, 'NOT_FOUND'])
   assert.deepEqual(await pointers(subject), { live: 3, published: null })
   for (const [number, who] of [
@@ -90,7 +98,7 @@ test('quem publica: o dono, o administrador e o desenvolvedor; o membro, 404, e 
     assert.equal(answer.statusCode, 200, answer.body)
     assert.deepEqual(await pointers(subject), { live: 3, published: number })
   }
-  const stillRefused = await call(hub, bruno, 'PUT', route, { number: 1 })
+  const stillRefused = await call(hub, caio, 'PUT', route, { number: 1 })
   assert.equal(stillRefused.statusCode, 404)
   assert.deepEqual(await pointers(subject), { live: 3, published: 3 })
 })
@@ -166,6 +174,7 @@ test('quem publica precisa ler as tabelas', async (t) => {
   await plantLakeTable(subject, 'sankhya_tgfcab', ['nunota'])
   await plantLakeTable(subject, 'sankhya_tgfite', ['codprod'])
   const developer = await memberOn(hub, companyId, CARLA, 'developer')
+  await subject.give(developer)
   const notas = { alias: 'notas', table: 'sankhya_tgfcab', columns: ['nunota'] }
   await send(subject, ana, folder({ data: [notas] }))
   const route = `${versions.replace(/\/versions$/, '')}/published-version`

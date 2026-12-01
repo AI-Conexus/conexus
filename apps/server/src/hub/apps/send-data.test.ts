@@ -6,7 +6,6 @@ import { queryAsLogin } from '../../platform/test-app-logins.ts'
 import { appTablesOf } from '../../platform/test-company-postgres.ts'
 import { grantsOf, NO_LAKE } from '../access/test-grants.ts'
 import { CARLA, call } from '../identity/test-hub.ts'
-import { memberOn } from '../identity/test-library.ts'
 import { confer } from './test-conference.ts'
 import {
   companyForVersions,
@@ -79,7 +78,7 @@ test('a versão que lê uma tabela ou coluna que o lago não tem', async (t) => 
 
 test('quem não lê a tabela não a declara', async (t) => {
   const subject = await lakeReady(t)
-  const developer = await memberOn(subject.hub, subject.companyId, CARLA, 'developer')
+  const developer = await subject.developerOn(CARLA)
   const refused = await send(subject, developer, folder({ data: [NOTAS] }))
   assert.deepEqual(refused.preview, {
     state: 'failed',
@@ -94,7 +93,7 @@ test('quem não lê a tabela não a declara', async (t) => {
 test('quem tem a consulta da ligação não lê a tabela do lago; a tabela concedida basta', async (t) => {
   const subject = await companyForVersions(t)
   const { tableId, connectionId } = await plantLakeTable(subject, 'sankhya_tgfcab', ['nunota'])
-  const developer = await memberOn(subject.hub, subject.companyId, CARLA, 'developer')
+  const developer = await subject.developerOn(CARLA)
   const grants = grantsOf(subject.hub, subject.companyId)
   const toCarla = { kind: 'PERSON', personId: developer.id }
   await grants.set(subject.ana, toCarla, connectionId, { kind: 'READ' })
@@ -119,7 +118,7 @@ test('com só uma das duas tabelas do lago concedida, a outra recusa a versão',
   const subject = await companyForVersions(t)
   const { tableId } = await plantLakeTable(subject, 'sankhya_tgfcab', ['nunota'])
   await plantLakeTable(subject, 'sankhya_tgfite', ['codprod'])
-  const developer = await memberOn(subject.hub, subject.companyId, CARLA, 'developer')
+  const developer = await subject.developerOn(CARLA)
   const granted = await grantsOf(subject.hub, subject.companyId).lake(
     subject.ana,
     { kind: 'PERSON', personId: developer.id },
@@ -261,7 +260,7 @@ test('quem não lê a tabela que a publicada lê não envia, nem a versão que a
   const subject = await lakeReady(t)
   await send(subject, subject.ana, folder({ data: [NOTAS] }))
   await publish(subject, 1)
-  const dora = await memberOn(subject.hub, subject.companyId, DORA, 'developer')
+  const dora = await subject.developerOn(DORA)
   const refused = await send(subject, dora, folder({}, '#6b2fa3'))
   assert.deepEqual(refused.preview, { state: 'failed', number: 2, code: 'APP_DATA_NOT_REACHED' })
 })
@@ -270,7 +269,7 @@ test('a tabela no banco do app que nenhuma versão declara fecha o envio a quem 
   const subject = await lakeReady(t)
   await send(subject, subject.ana)
   await publishedTables(subject, 'notas')
-  const dora = await memberOn(subject.hub, subject.companyId, DORA, 'developer')
+  const dora = await subject.developerOn(DORA)
   const refused = await send(subject, dora, folder({}, '#6b2fa3'))
   assert.deepEqual(refused.preview, { state: 'failed', number: 2, code: 'APP_DATA_NOT_REACHED' })
   assert.deepEqual(await publishedTables(subject), ['notas'], 'the refusal drops nothing')
@@ -284,7 +283,7 @@ test('quem lê a tabela envia a versão que volta a declará-la', async (t) => {
   const { tableId } = await plantLakeTable(subject, 'sankhya_tgfcab', ['nunota'])
   await send(subject, subject.ana)
   await publishedTables(subject, 'notas')
-  const dora = await memberOn(subject.hub, subject.companyId, DORA, 'developer')
+  const dora = await subject.developerOn(DORA)
   const granted = await grantsOf(subject.hub, subject.companyId).lake(
     subject.ana,
     { kind: 'PERSON', personId: dora.id },
@@ -298,7 +297,7 @@ test('quem lê a tabela envia a versão que volta a declará-la', async (t) => {
 test('sem resposta do banco do app, o envio de quem não lê tudo falha como banco fora', async (t) => {
   const subject = await lakeReady(t)
   await send(subject, subject.ana)
-  const dora = await memberOn(subject.hub, subject.companyId, DORA, 'developer')
+  const dora = await subject.developerOn(DORA)
   t.mock.method(subject.hub.postgres.companyPostgres, 'readApp', () =>
     Promise.resolve({ kind: 'FAILED', code: 'APP_DATA_UNAVAILABLE' }),
   )

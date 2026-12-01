@@ -147,9 +147,9 @@ test('papel no app, troca, tirar, na chamada seguinte', async (t) => {
     projectName: 'Pedidos',
     access: { kind: 'USER', role: 'vendedor' },
   })
-  assert.deepEqual(await accessOf(hub, PEDIDOS, await sessionOf(hub, bruno, PEDIDOS)), {
-    kind: 'BUILDER',
-  })
+  // Until the published app reads its list (U4), Bruno, a member, does not open it.
+  const member = await handoff(hub, bruno, { host: PEDIDOS, binding: browser().hash })
+  assert.equal(member.statusCode, 404, member.body)
 
   // The role changed is the role of the next call, on the same session.
   const changed = await call(hub, ana, 'PUT', `${projects}/${projectId}/access/${carla.id}`, {
@@ -176,7 +176,8 @@ test('quem sai da empresa leva a linha que estava inerte', async (t) => {
   await c.give(carla, CARLA.email, 'vendedor')
   const session = await sessionOf(hub, carla, PEDIDOS)
 
-  // A member: the row stays, inert, and the session calls as a member.
+  // A member: the row stays, inert; until the published app reads its list (U4), a member's call
+  // is refused.
   const invited = await inviteMember(hub, ana, {
     email: CARLA.email,
     role: 'member',
@@ -186,7 +187,7 @@ test('quem sai da empresa leva a linha que estava inerte', async (t) => {
   const invitationId = String(Object(invited.json()).id)
   const joined = await acceptInvitation(hub, carla, invitationId)
   assert.equal(joined.statusCode, 200, joined.body)
-  assert.deepEqual(await accessOf(hub, PEDIDOS, session), { kind: 'BUILDER' })
+  assert.deepEqual(refused(await check(hub, PEDIDOS, session)), [403, 'APP_ACCESS_REFUSED'])
 
   // Taken out of the company, she takes the row with her: no session, and no new pass.
   const removed = await removeMemberOf(hub, ana, companyId, carla.id)

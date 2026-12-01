@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { CompanyId, Next, Page } from './companies.ts'
+import { Email, PersonId } from './identity.ts'
 import { ProjectId } from './library-ids.ts'
 import { defineOperation } from './operation.ts'
 
@@ -117,4 +118,60 @@ export const deleteProject = defineOperation({
     'SESSION_REQUIRED',
     'DATABASE_UNAVAILABLE',
   ],
+})
+
+/** A person in the Projeto; `creator` marks who created it, whose row only an owner or administrator takes. */
+export const ProjectPerson = z.object({
+  personId: PersonId,
+  name: z.string().min(1),
+  email: Email,
+  creator: z.boolean(),
+})
+export type ProjectPerson = z.infer<typeof ProjectPerson>
+
+/**
+ * Who is in the Projeto, and who builds and may still be given it: empty for a viewer who neither
+ * created it nor is an owner or administrator (part 2 of access, F1).
+ */
+export const ProjectPeople = z.object({
+  people: z.array(ProjectPerson),
+  mayShareWith: z.array(z.object({ personId: PersonId, name: z.string().min(1), email: Email })),
+})
+export type ProjectPeople = z.infer<typeof ProjectPeople>
+
+const OfProjectPerson = OfProject.extend({ personId: PersonId })
+
+export const listProjectPeople = defineOperation({
+  id: 'listProjectPeople',
+  summary: 'Lists who is in a Projeto, marking who created it, and who builds and may be given it.',
+  method: 'GET',
+  path: '/api/companies/{companyId}/projects/{projectId}/people',
+  bodyLimit: 1024,
+  input: { params: OfProject },
+  success: { status: 200, body: ProjectPeople },
+  failures: ['NOT_FOUND', 'SESSION_REQUIRED', 'DATABASE_UNAVAILABLE'],
+})
+
+export const shareProject = defineOperation({
+  id: 'shareProject',
+  summary:
+    'Gives a Projeto to a member who builds, for who created it, an owner or an administrator; a repeat answers as the first.',
+  method: 'PUT',
+  path: '/api/companies/{companyId}/projects/{projectId}/people/{personId}',
+  bodyLimit: 1024,
+  input: { params: OfProjectPerson },
+  success: { status: 204 },
+  failures: ['NOT_FOUND', 'PROJECT_PERSON_NOT_BUILDER', 'SESSION_REQUIRED', 'DATABASE_UNAVAILABLE'],
+})
+
+export const unshareProject = defineOperation({
+  id: 'unshareProject',
+  summary:
+    'Takes a person out of a Projeto and ends their sessions in its Prévia and app; who created it, only an owner or an administrator takes out.',
+  method: 'DELETE',
+  path: '/api/companies/{companyId}/projects/{projectId}/people/{personId}',
+  bodyLimit: 1024,
+  input: { params: OfProjectPerson },
+  success: { status: 204 },
+  failures: ['NOT_FOUND', 'SESSION_REQUIRED', 'DATABASE_UNAVAILABLE'],
 })

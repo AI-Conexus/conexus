@@ -155,7 +155,7 @@ export async function memberNamesOf(
   return new Map(rows.map((row) => [PersonIdSchema.parse(row.personId), row.name]))
 }
 
-/** The company's members, who build its apps and use every one (step 18, E1). */
+/** The company's members, each with their name and address. */
 export async function companyMembersOf(tx: ReadTx, companyId: CompanyId) {
   const rows = await tx
     .select({ personId: user.id, name: user.name, email: user.email })
@@ -167,37 +167,22 @@ export async function companyMembersOf(tx: ReadTx, companyId: CompanyId) {
 }
 
 /**
- * The members of the company whose role takes the action, held with `for key share` until the
- * caller commits, so a person who leaves meanwhile waits for what the caller writes for them (S8).
+ * The members of the company whose role takes the action. A caller that `locks` holds them with
+ * `for key share` until it commits, so a person who leaves meanwhile waits for what the caller
+ * writes for them (S8).
  */
 export async function membersAllowed(
-  tx: CommandTx,
-  input: { companyId: CompanyId; action: MemberAction },
+  tx: ReadTx,
+  input: { companyId: CompanyId; action: MemberAction; locks: boolean },
 ): Promise<PersonId[]> {
-  const rows = await tx
+  const query = tx
     .select({ personId: member.userId, role: member.role })
     .from(member)
     .where(eq(member.organizationId, input.companyId))
-    .for('key share')
+  const rows = await (input.locks ? query.for('key share') : query)
   return rows
     .filter((row) => roleTakes(Role.parse(row.role), input.action))
     .map((row) => PersonIdSchema.parse(row.personId))
-}
-
-/**
- * Holds a member with `for key share` until the caller commits. A removal deletes the member before
- * its cascade reaches the rows that point at them, so a caller that holds the member before such a
- * row takes the same order and waits instead of deadlocking (code C65).
- */
-export async function holdMember(
-  tx: CommandTx,
-  input: { companyId: CompanyId; personId: PersonId },
-): Promise<void> {
-  await tx
-    .select({ id: member.id })
-    .from(member)
-    .where(and(eq(member.organizationId, input.companyId), eq(member.userId, input.personId)))
-    .for('key share')
 }
 
 /** The name and address of each of `personIds`, which the caller read from its company's rows. */

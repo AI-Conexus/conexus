@@ -26,7 +26,7 @@ import type { IdentityPorts } from '../identity/public.ts'
 import type { ProjectPorts } from '../projects/public.ts'
 import type { AppDatabaseDeps } from './app-database.ts'
 import type { LakeTablesOf } from './data-check.ts'
-import { reachesAppData } from './data-reach.ts'
+import { reachesAppData, reachFailureOf } from './data-reach.ts'
 import type { CallEnvironment } from './tables.ts'
 import { app, appSession, appVersion, checkSession, handoff } from './tables.ts'
 
@@ -72,9 +72,9 @@ async function createHandoff(
   }
   if (environment === 'preview') {
     const reached = await reachesAppData(deps, { ...found, personId: input.person.id })
-    if (reached !== 'REACHED') {
-      throw new Failure('APP_DATA_NOT_REACHED', { details: { ...found, reason: reached } })
-    }
+    const failure = reachFailureOf(reached)
+    if (failure !== undefined)
+      throw new Failure(failure, { details: { ...found, reason: reached } })
   }
   const code = secret()
   await deps.database.installation(async (tx) => {
@@ -208,11 +208,11 @@ async function admitCall(
       throw new Failure('APP_NOT_FOUND', { details: ids })
     case 'ADMITTED': {
       const { personId, personName } = found
-      if (
-        environment !== 'published' &&
-        (await reachesAppData(deps, { ...ids, personId })) !== 'REACHED'
-      ) {
-        throw new Failure('APP_ACCESS_REFUSED', { details: { ...ids, reason: 'DATA_NOT_READ' } })
+      if (environment !== 'published') {
+        const reached = await reachesAppData(deps, { ...ids, personId })
+        const failure = reachFailureOf(reached)
+        if (failure !== undefined)
+          throw new Failure(failure, { details: { ...ids, reason: reached } })
       }
       const { projectName, access } = admitted
       const caller = { personId, personName, projectId: ids.projectId, projectName, access }

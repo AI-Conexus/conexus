@@ -15,9 +15,11 @@ test('um resolvedor: para cada papel, a rota da biblioteca e as do Hub respondem
     { name: 'Dora Reis', email: 'dora@example.test' },
     'developer',
   )
-  const made = await post(hub, bruno, projects, { name: 'Pedidos' })
+  const made = await post(hub, ana, projects, { name: 'Pedidos' })
   assert.equal(made.statusCode, 201, made.body)
   const url = `${projects}/${Object(made.json()).project.id}`
+  const given = await call(hub, ana, 'PUT', `${url}/people/${developer.id}`)
+  assert.equal(given.statusCode, 204, given.body)
   for (const [person, deletes] of [
     [ana, true],
     [admin, true],
@@ -31,7 +33,8 @@ test('um resolvedor: para cada papel, a rota da biblioteca e as do Hub respondem
     })
     assert.equal(Object(library.json()).success, deletes, library.body)
     const read = await call(hub, person, 'GET', url)
-    assert.equal(Object(read.json()).project.mayDelete, deletes, read.body)
+    if (person === bruno) assert.equal(read.statusCode, 404, 'a member enters no Projeto')
+    else assert.equal(Object(read.json()).project.mayDelete, deletes, read.body)
   }
   const refused = await call(hub, bruno, 'DELETE', url, { name: 'Pedidos' })
   assert.equal(refused.statusCode, 404, refused.body)

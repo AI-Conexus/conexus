@@ -62,8 +62,8 @@ export function createAppVersions(deps: SendDeps & PublishDeps) {
       deps.identity.readAs(
         { companyId: input.companyId, personId: input.person.id },
         'readAppVersions',
-        async (tx) => {
-          await liveProject(deps, tx, input)
+        async (tx, proof) => {
+          await liveProject(deps, tx, input, proof)
           return listVersions(tx, input)
         },
       ),
