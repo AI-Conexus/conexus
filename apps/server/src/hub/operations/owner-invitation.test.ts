@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { TEST_ORIGIN } from '../../platform/test-database.ts'
+import { queued, TEST_ORIGIN, withOwnerLock } from '../../platform/test-database.ts'
 import type { Hub, Person } from '../identity/test-hub.ts'
-import { ANA, hubWithMail, personOn, post } from '../identity/test-hub.ts'
+import { ANA, hubWithMail, PASSWORD, personOn, post, signIn } from '../identity/test-hub.ts'
 import {
   acceptInvitation,
   codeOf,
@@ -106,6 +106,43 @@ test('empresa ativa: o operador convida outro dono, reenvia e cancela, também s
   assert.equal(canceled.statusCode, 204)
   assert.deepEqual(await hub.test.asOwner('select user_id, role from auth.member'), [
     { user_id: davi.id, role: 'owner' },
+  ])
+})
+
+/** The request, with its person's session deleted while it waits for the session's row. */
+async function endedWhileQueued(hub: Hub, person: Person, method: 'PUT' | 'DELETE', url: string) {
+  const [session] = await hub.test.asOwner('select token from auth.session where user_id = $1', [
+    person.id,
+  ])
+  return withOwnerLock(
+    hub.test,
+    'delete from auth.session where token = $1',
+    [Object(session).token],
+    async (release) => {
+      const asked = manage(hub, person, method, url, 0)
+      await queued(hub.test, 1, asked)
+      await release()
+      return asked
+    },
+  )
+}
+
+test('o operador cuja sessão sai no meio não cancela nem renova', async (t) => {
+  const { hub, ana, invitations, first } = await awaiting(t)
+  const url = `${invitations}/${first}`
+  const canceled = await endedWhileQueued(hub, ana, 'DELETE', url)
+  const signedIn = await signIn(hub, { email: ANA.email, password: PASSWORD })
+  const again = { id: ana.id, cookie: String(signedIn.headers['set-cookie']).split(';')[0] ?? '' }
+  const renewed = await endedWhileQueued(hub, again, 'PUT', url)
+  assert.deepEqual(
+    [canceled, renewed].map((response) => [response.statusCode, codeOf(response)]),
+    [
+      [401, 'SESSION_REQUIRED'],
+      [401, 'SESSION_REQUIRED'],
+    ],
+  )
+  assert.deepEqual(await hub.test.asOwner('select status, revision from auth.invitation'), [
+    { status: 'pending', revision: 0 },
   ])
 })
 

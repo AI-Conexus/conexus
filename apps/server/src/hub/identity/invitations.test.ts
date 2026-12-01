@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
-import { CAPACITY } from '@conexus/hub-api'
+import { CAPACITY, FIXED_ROLES } from '@conexus/hub-api'
 import type { MailHub, Person } from './test-hub.ts'
-import { ANA_OWNER, BRUNO, CARLA, hubWithMail, INVITEE, id, personOn } from './test-hub.ts'
+import { ANA_OWNER, BRUNO, CARLA, call, hubWithMail, INVITEE, id, personOn } from './test-hub.ts'
 import {
   acceptInvitation,
   CANCEL_INVITATION,
@@ -87,6 +87,20 @@ test('convidar: o administrador pedindo dono, 403 da biblioteca; o dono convida 
   assert.equal(codeOf(refused), 'YOU_ARE_NOT_ALLOWED_TO_INVITE_USER_WITH_THIS_ROLE')
   assert.deepEqual(await statuses(hub), [])
   assert.equal((await invite(ana, INVITEE, 'owner')).statusCode, 200)
+})
+
+test('os papéis oferecidos são os que a biblioteca aceita, papel a papel', async (t) => {
+  const { hub, bruno, companyId, invite } = await companyOn(t)
+  for (const role of FIXED_ROLES) {
+    await hub.test.asOwner('update auth.member set role = $2 where user_id = $1', [bruno.id, role])
+    const company = await call(hub, bruno, 'GET', `/api/companies/${companyId}`)
+    const accepted = []
+    for (const given of FIXED_ROLES) {
+      const response = await invite(bruno, `${role}-${given}@example.test`, given)
+      if (response.statusCode === 200) accepted.push(given)
+    }
+    assert.deepEqual(Object(company.json()).mayInviteAs, accepted, role)
+  }
 })
 
 test('convidar quem já é membro, 400 USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION', async (t) => {

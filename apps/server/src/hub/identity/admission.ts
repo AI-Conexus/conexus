@@ -6,13 +6,12 @@ import { Failure } from '../../platform/failure.ts'
 import type { CompanyAction, InstallationAction, MemberAction } from './actions.ts'
 import { ACTIONS } from './actions.ts'
 import { storedAddress } from './auth.ts'
+import { ORGANIZATION } from './organization.ts'
 import { roleAllows } from './roles.ts'
 import { company, member, user } from './tables.ts'
 
 const PROFILE_OF_ANOTHER = 'o cargo e a área de outra pessoa'
 
-// The plugin's creator role: only a member who holds it gives it, or touches who holds it.
-const CREATOR: Role = 'owner'
 /** The admin plugin's administrator role, on the person, not a company (security S11). */
 export const INSTALLATION_ADMINISTRATOR = 'admin'
 
@@ -35,8 +34,8 @@ export function roleTakes(role: Role, action: RoleAction): boolean {
  * `crud-invites.mjs`) and refuses the write itself. The operator gives all of them.
  */
 export function rolesGivenBy(actor: Role | 'OPERATOR'): readonly Role[] {
-  if (actor === 'OPERATOR' || actor === CREATOR) return FIXED_ROLES
-  return FIXED_ROLES.filter((role) => role !== CREATOR)
+  if (actor === 'OPERATOR' || actor === ORGANIZATION.creatorRole) return FIXED_ROLES
+  return FIXED_ROLES.filter((role) => role !== ORGANIZATION.creatorRole)
 }
 
 let sealMember: (

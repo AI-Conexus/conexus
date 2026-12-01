@@ -102,11 +102,13 @@ changes, reread the line it names.
   nothing native holds the row until the caller's commit.
 - **Hand-made piece.** `holdSession` in `apps/server/src/hub/identity/session.ts`. Inside the
   command, it reads the `auth.session` row `for share` and refuses a session that is gone or expired
-  with `SESSION_REQUIRED`. Its one caller is the acceptance of an app invitation
-  (`projects/app-invitations.ts`).
+  with `SESSION_REQUIRED`. Its callers are the acceptance of an app invitation
+  (`projects/app-invitations.ts`) and the operator's cancel and renewal of an owner's invitation
+  (`identity/invitation-management.ts`).
 - **Why.** [Security S8](../guides/security.md): a command serializes with the revocation of its
-  session until it commits. The acceptance of an app invitation has no test of its own for a session
-  that ends while it waits.
+  session until it commits. "o operador cuja sessão sai no meio não cancela nem renova" in
+  `operations/owner-invitation.test.ts` covers the cancel and the renewal. The acceptance of an app
+  invitation has no test of its own for a session that ends while it waits.
 
 ### The operator's invitation of an owner, through the plugin's adapter
 

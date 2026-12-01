@@ -23,6 +23,7 @@ import { cancelSentBy } from './invitations-sent.ts'
 import { publisherLeft } from './library-record.ts'
 import { lockCompany } from './member-doors.ts'
 import type { PersonConversationRelease } from './member-hooks.ts'
+import { ORGANIZATION } from './organization.ts'
 import type { ProjectApps } from './project-apps.ts'
 import { invitation, member, user } from './tables.ts'
 
@@ -224,10 +225,11 @@ async function keepOwner(
   tx: CommandTx,
   input: { companyId: CompanyId; leaving: Role; next?: Role },
 ) {
-  if (input.leaving !== 'owner' || input.next === 'owner') return
+  const { creatorRole } = ORGANIZATION
+  if (input.leaving !== creatorRole || input.next === creatorRole) return
   const owners = await tx.$count(
     member,
-    and(eq(member.organizationId, input.companyId), eq(member.role, 'owner')),
+    and(eq(member.organizationId, input.companyId), eq(member.role, creatorRole)),
   )
   if (owners <= 1) throw new Failure('LAST_OWNER')
 }
