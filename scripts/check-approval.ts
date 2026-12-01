@@ -5,11 +5,16 @@
 // Refusals are proved by planting each one in check-approval.test.ts.
 // An amended card has more than one approval line; the last one holds (founder, 2026-10-22).
 // A card of three levels, e2432, is step 24.3.2 (founder, 2026-11-03: "4. Okay").
+// A pull request that changes product files names its card in its body, `Cartão: docs/steps/<x>.md`
+// or `Cartão: nenhum (L4 <issue url>)` or `Cartão: nenhum (AGENTS.md)`, read from PR_BODY, and only
+// that card is checked; a closing pull request that deletes the card is checked against the card at
+// its base (delivery L19). `nenhum` leaves the card to the review. Without a card line, or without
+// product files, the track rule below holds.
 // Revalidate by 2027-04-13, or when the approval line changes shape.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { runCommand } from './command.ts'
-import { cardsInConstruction, tracksAffected } from './tracks.ts'
+import { cardsInConstruction, trackOfFile, tracksAffected } from './tracks.ts'
 
 const args = process.argv.slice(2)
 const baseIndex = args.indexOf('--base')
@@ -44,15 +49,6 @@ function onlyDocuments(): boolean {
 
 const stepsDir = join(root, 'docs/steps')
 const inConstruction = cardsInConstruction(root, existsSync(stepsDir) ? readdirSync(stepsDir) : [])
-const affected =
-  base === undefined ? undefined : tracksAffected(root, base, new Set(inConstruction.values()))
-const cards = [...inConstruction]
-  .filter(([, track]) => affected === undefined || affected.has(track))
-  .map(([name]) => name)
-if (cards.length === 0) {
-  console.log('check-approval: no card of a track this change affects, nothing to check')
-  process.exit(0)
-}
 function approvalFile(card: string): string {
   return `docs/approvals/${card}`
 }
@@ -84,7 +80,7 @@ function stepOf(digits: string): string {
   return [String(Number(digits.slice(0, 2))), ...digits.slice(2)].join('.')
 }
 
-function checkCard(card: string): void {
+function checkCard(card: string, deleted = false): void {
   const cardPath = `docs/steps/${card}`
   const { label, approved } = approvedCommit(card)
 
@@ -103,10 +99,66 @@ function checkCard(card: string): void {
   if (!gitSucceeds('merge-base', '--is-ancestor', approved, 'HEAD')) {
     refuse('approval-commit-not-in-tip', `${approved} is not an ancestor of HEAD (${cardPath})`)
   }
-  if (!gitSucceeds('diff', '--quiet', approved, 'HEAD', '--', cardPath)) {
+  // A deleted card has no file at HEAD: it holds when no commit after the approval modified it.
+  const unchanged = deleted
+    ? git('log', '--format=%H', '--diff-filter=M', `${approved}..HEAD`, '--', cardPath) === ''
+    : gitSucceeds('diff', '--quiet', approved, 'HEAD', '--', cardPath)
+  if (!unchanged) {
     refuse('card-changed-after-approval', `${cardPath} differs from ${approved}`)
   }
   console.log(`check-approval: ${label} approved at ${approved}, card unchanged`)
 }
 
-for (const card of cards.sort()) checkCard(card)
+// The card line is enforced once the guide states it (L6), so the guide's own pull request flips it.
+const CARD_LINE =
+  /^Cartão: (?:docs\/steps\/([^/\s]+\.md)|nenhum \((L4 https:\/\/github\.com\/developmentconexus-ops\/conexus\/issues\/\d+|AGENTS\.md)\))\s*$/m
+const LINE_RULE = 'Cartão: docs/steps/'
+
+function namedCard(): boolean {
+  const body = process.env.PR_BODY
+  if (base === undefined) return false
+  if (body === undefined) {
+    console.log('aviso, check-approval: sem corpo de PR: o cartão do PR não foi conferido')
+    return false
+  }
+  const changed = git('diff', '--name-only', '--no-renames', `${base}...HEAD`).split('\n')
+  if (!changed.some((file) => trackOfFile(file) !== undefined)) return false
+  const line = body.match(CARD_LINE)
+  if (line === null) {
+    if (/^Cartão:/m.test(body))
+      refuse('card-line-malformed', 'the PR body line "Cartão:" has no card or reason')
+    const guide = readFileSync(join(root, 'docs/guides/delivery.md'), 'utf8')
+    if (guide.includes(LINE_RULE))
+      refuse('card-not-named', 'the PR body has no "Cartão:" line (delivery L6)')
+    console.log(
+      'aviso, check-approval: o corpo do PR não tem a linha "Cartão:"; o guia ainda não a exige',
+    )
+    return false
+  }
+  if (line[2] !== undefined) {
+    console.log(`SEM CARTÃO: ${line[2]}`)
+    return true
+  }
+  const name = line[1] ?? ''
+  const deleted = git('diff', '--name-only', '--diff-filter=D', `${base}...HEAD`).split('\n')
+  if (inConstruction.has(name)) checkCard(name)
+  else if (deleted.includes(`docs/steps/${name}`)) checkCard(name, true)
+  else
+    refuse(
+      'card-not-in-construction',
+      `docs/steps/${name} is neither in docs/steps nor deleted by this change`,
+    )
+  return true
+}
+
+if (!namedCard()) {
+  const affected =
+    base === undefined ? undefined : tracksAffected(root, base, new Set(inConstruction.values()))
+  const cards = [...inConstruction]
+    .filter(([, track]) => affected === undefined || affected.has(track))
+    .map(([name]) => name)
+  if (cards.length === 0) {
+    console.log('check-approval: no card of a track this change affects, nothing to check')
+  }
+  for (const card of cards.sort()) checkCard(card)
+}
