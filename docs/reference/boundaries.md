@@ -1376,7 +1376,7 @@ reference tool checks a read against its documentation.
 
 ## GitHub Actions and the self-hosted runner hook: publish on the merge of a note (Publicar pelo merge da nota)
 
-- **Library line.** `actions/runner` `.github/workflows/release.yml:3-43` starts on a push that
+- **Library line.** `actions/runner` `release.yml:3-43` starts on a push that
   changes a version file and checks the tag after the push; no configuration of GitHub Actions
   expresses "the first line is a version and its tag does not exist yet". The runner's own hook is
   `ACTIONS_RUNNER_HOOK_JOB_STARTED`; the policy it runs is ours.
