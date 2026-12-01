@@ -6,13 +6,18 @@ on:
     types: [opened, synchronize, reopened]
   push:
     branches: [main]
+  # The merge queue builds each entry on a temporary branch (gh-readonly-queue/main/pr-<n>-<sha>) and
+  # waits for `ci` there; without this event the queue hangs on a required check that never starts.
+  merge_group:
+    types: [checks_requested]
 
 permissions:
   contents: read
 
 # A push to main has a group of its own, its commit's, so no run of main replaces the one before it,
 # running or waiting: every commit of main keeps its result. A pull request's
-# new push still replaces its own old run (twenty, ci-front.yaml:13-14).
+# new push still replaces its own old run (twenty, ci-front.yaml:13-14). A queue entry's ref is its
+# own temporary branch, so its group is never shared with a pull request or with main.
 concurrency:
   group: ci-${{ github.ref }}${{ github.ref == 'refs/heads/main' && format('-{0}', github.sha) || '' }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
@@ -45,7 +50,7 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
-          BEFORE: ${{ github.event.before }}
+          BEFORE: ${{ github.event.before || github.event.merge_group.base_sha }}
           SHA: ${{ github.sha }}
         run: |
           docs='^(docs/|\.agents/|(AGENTS|CLAUDE|README|PRODUCT)\.md$)'
@@ -53,7 +58,7 @@ jobs:
           code=true
           case "$EVENT" in
             pull_request) range="origin/${BASE_REF}...HEAD" ;;
-            push) range="${BEFORE}..${SHA}" ;;
+            push | merge_group) range="${BEFORE}..${SHA}" ;;
             *) range= ;;
           esac
           if [ -n "$range" ]; then
@@ -102,10 +107,10 @@ jobs:
         run: npm run quality -- "origin/$BASE_REF" --fast
       - run: npm run boundaries
       - name: Migrations carry no unmarked DROP or RENAME, no changed history or conflicting branches, no session state
-        if: github.event_name == 'pull_request'
+        if: github.event_name != 'push'
         env:
-          BASE_REF: ${{ github.base_ref }}
-        run: npm run migrations -- --base "origin/$BASE_REF"
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.merge_group.base_sha }}
+        run: npm run migrations -- --base "$BASE"
       - name: List the new dependencies
         if: github.event_name == 'pull_request'
         env:
@@ -295,9 +300,12 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before || github.event.merge_group.base_sha }}
         run: |
-          changed="$(git diff --name-only "origin/${BASE_REF:-main}...HEAD")"
-          if [ "$EVENT" != pull_request ] || grep -qE '^(packages/connectors/|\.github/workflows/ci\.yml$)' <<<"$changed"; then
+          range="origin/${BASE_REF:-main}...HEAD"
+          if [ "$EVENT" = merge_group ]; then range="${BEFORE}..HEAD"; fi
+          changed="$(git diff --name-only "$range")"
+          if [ "$EVENT" = push ] || grep -qE '^(packages/connectors/|\.github/workflows/ci\.yml$)' <<<"$changed"; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
@@ -325,7 +333,7 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
-          BEFORE: ${{ github.event.before }}
+          BEFORE: ${{ github.event.before || github.event.merge_group.base_sha }}
           SHA: ${{ github.sha }}
         run: |
           read_by_site='^(site/|knowledge/|packages/[^/]+/README\.md$|VISION\.md$|docs/architecture\.md$|docs/explanation/(conceito|mapa|jornadas)\.md$|DESIGN\.md$|apps/web/src/brand/fonts/|\.github/workflows/ci\.yml$)'
