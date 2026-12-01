@@ -60,8 +60,7 @@ registro, do 0070 ao 0080, traz o critério, o resultado medido e o que a prova 
 As etapas, em ordem (2026-11-21: "G1 b e lembrar que mercado livre tem na Nekt como referencia e ja
 usamos"). Cada etapa tem o nome de uma capacidade que vale para toda classe de conector; o sistema
 que a prova fica ao lado. Uma capacidade nova nasce desenhada com duas classes. Cada etapa tem estudo e cartão próprios e fecha quando o fundador a usa. A etapa O conector no padrão
-novo é a exceção: ela é uma seção do cartão da etapa 2, porque fica entre duas partes dele, e
-`docs/steps/` guarda um cartão por trilha (delivery L5). O fundador, 2026-11-23, ao estudo do ao vivo
+novo é a exceção: ela é uma seção do cartão da etapa 2, porque fica entre duas partes dele. O fundador, 2026-11-23, ao estudo do ao vivo
 (`conexus-ao-vivo-estudo`): "Aprovado suas recomendacoes conector". A recomendação aprovada:
 
 - **A (a).** As pastas do Sankhya e do Mercado Livre são refeitas do zero, e também cada peça do Hub

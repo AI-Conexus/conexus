@@ -12,17 +12,14 @@ or "review": a Biome or GritQL mark names the exact rule that refuses the case, 
 refuses in full also carries "review". Guidance does not authorize violating an approved contract,
 product decision, security boundary or operational prohibition.
 
-## 1. One step at a time
+## 1. Tracks and steps
 
 - **L1.** Product work **must** go to the track owning its folders, **Dados**, **Agentes e
-  Apps** or **Redesenho** (only the Hub's shell and pieces). Each track **should** have one step in construction and at
-  most one open study. The platform is maintenance, not a track: a defect there follows L4 in the
+  Apps** or **Redesenho** (only the Hub's shell and pieces). The platform is maintenance, not a track: a defect there follows L4 in the
   track that found it. Once the contract file lands, Agentes e Apps reaches company data
   only through it, changed through an issue labelled `contrato`. A unit touching another track's file waits for
-  its units on it. Study, scope and a draft method change can run beside it without product code. A sibling step builds
-  only after the previous one merges, but once a card is approved (L6), its units touching none of
-  the previous step's fixes' files may start, built from that card's pull request, beside its
-  use, fixes and closing. A small change that
+  its units on it. Study, scope and a draft method change can run beside a step in construction without product code. A step that depends on another waits for it; the dependency is written in its card and shown by
+  the track position on the board. A small change that
   [AGENTS.md](../../AGENTS.md) exempts from a card is not a step. [review]
 - **L2.** A step **should** be usable within a few days, with about 4,000 changed code lines excluding
   tests/generated files; split before build past that budget.
@@ -32,9 +29,10 @@ product decision, security boundary or operational prohibition.
 
 ## 2. The card
 
-- **L5.** `docs/steps/` **must** hold one file per track: the card in construction. A track's
-  page in `docs/steps/trilhas/` is not a card. The next card of a track waits in its own draft pull request, its units built on branches once
-  approved, and enters when the track's step closes; the `processo` check stays red on it only when the pull request is not a draft. [processo]
+- **L5.** `docs/steps/` **must** hold the cards in construction. A track's page in
+  `docs/steps/trilhas/` is not a card. Parallel cards are managed on the GitHub Projects board
+  (founder, 2026-12-01: "Porque só um cartão aberto em construção agora com nosso fluxo é melhor
+  tirar isso"). [review]
 - **L6.** The founder **must** approve the card's page in Portuguese, with his words, the date and
   the card's commit in its approval file, named as the card in `docs/approvals/`, with its
   amendments, his mid-step decisions (no new approval) and the use line. Firstmate
@@ -100,7 +98,7 @@ product decision, security boundary or operational prohibition.
   `main`, always through firstmate's merge script, and only after both checks reported green on that
   exact commit. After the opening commit nobody **may** push to `main` directly.
   [`main` ruleset, firstmate's merge script, review]
-- **L15.** CI **must** have one check, `ci`, that fails when any job of the code fails, is skipped or is cancelled. A second check, `processo`, always present, holds the gates of L5, L6 and L20.
+- **L15.** CI **must** have one check, `ci`, that fails when any job of the code fails, is skipped or is cancelled. A second check, `processo`, always present, holds the gates of L6 and L20.
   A pull request **must not** wait on CI while CONFLICTING: it starts no `pull_request` run.
   [CI, review]
 - **L16.** CI **must** list every new dependency in the pull request, and the review asks whether one
@@ -108,7 +106,7 @@ product decision, security boundary or operational prohibition.
 - **L17.** After the merge, the step **must** be published on the cloud installation, checked live by
   firstmate item by item through the card's use script before the founder is told, then used by him
   through it. His words, the date and the address go in the
-  card's approval file (L6), and only then **may** the next step start, but for the units of L1.
+  card's approval file (L6), and only then **may** a step that depends on it start.
   Publishing is the merge of a pull request that changes only releases/note.md, whose first line
   names the version; Publish then creates the tag and the Release with the note on the merge commit
   and puts it live, in one run. It **may** leave at once when the green run of the merged head, its suites run, tested

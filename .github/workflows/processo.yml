@@ -1,12 +1,11 @@
 name: Processo
 
-# The gates of delivery L5, L6 and L20 in the required check `processo`, apart from CI: a red one
+# The gates of delivery L6 and L20 in the required check `processo`, apart from CI: a red one
 # is a pull request waiting on the founder or on a card, not broken code (delivery L15). The card a
 # pull request builds is read from its body, so an edit of the body re-runs this check alone.
-# `ready_for_review` re-runs the card check a draft pull request held back (delivery L5).
 on:
   pull_request:
-    types: [opened, edited, synchronize, reopened, ready_for_review]
+    types: [opened, edited, synchronize, reopened]
   push:
     branches: [main]
 
@@ -29,12 +28,6 @@ jobs:
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version-file: .nvmrc
-      - name: One card per track, a draft pull request aside
-        env:
-          # A draft pull request may sit beside the track's card in construction (delivery L5).
-          CONEXUS_DRAFT: ${{ github.event.pull_request.draft }}
-          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
-        run: npm run second-card -- ${BASE:+--base "$BASE"}
       - name: Approval of the step card
         env:
           BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
