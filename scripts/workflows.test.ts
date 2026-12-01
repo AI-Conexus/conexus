@@ -230,36 +230,46 @@ test('todo trabalho no runner do servidor passa pelo ambiente production do GitH
 })
 
 test('o agregador espera todos os trabalhos de código da CI', () => {
-  const others = Object.keys(ci.jobs).filter((name) => !['ci', 'processo', 'flaky'].includes(name))
+  const others = Object.keys(ci.jobs).filter((name) => !['ci', 'flaky'].includes(name))
   assert.deepEqual([ci.jobs.ci?.needs].flat().toSorted(), others.toSorted())
   const results = ci.jobs.ci?.steps[0]?.env?.RESULTS ?? ''
   for (const name of others) assert.ok(results.includes(`needs.${name}.result`), name)
-  const types = ['opened', 'synchronize', 'reopened', 'ready_for_review']
+  const types = ['opened', 'synchronize', 'reopened']
   assert.deepEqual(ci.on.pull_request, { types })
 })
 
-test('o processo é um trabalho à parte, sempre presente, que o agregador de código não lê', () => {
-  const processo = ci.jobs.processo
-  assert.ok(processo, 'no processo job')
-  assert.equal(processo.if, undefined)
-  assert.equal(processo.needs, undefined)
-  assert.ok(!JSON.stringify(ci.jobs.ci).includes('processo'))
-  const runs = processo.steps.map((step) => step.run ?? '').join('\n')
+test('o processo é o check exigido de fluxo próprio, e o corpo do pull request entra só pelo ambiente', () => {
+  const processo = workflow('processo.yml')
+  const types = ['opened', 'edited', 'synchronize', 'reopened', 'ready_for_review']
+  assert.deepEqual(processo.on.pull_request, { types })
+  assert.deepEqual(Object.keys(processo.jobs), ['processo'])
+  assert.equal(processo.jobs.processo?.if, undefined)
+  assert.equal(processo.jobs.processo?.needs, undefined)
+  for (const name of readdirSync(FOLDER).filter((file) => file !== 'processo.yml'))
+    assert.ok(!Object.keys(workflow(name).jobs).includes('processo'), name)
+  const steps = processo.jobs.processo?.steps ?? []
+  const runs = steps.map((step) => step.run ?? '').join('\n')
   for (const script of ['second-card', 'approval', 'method-freeze'])
     assert.match(runs, new RegExp(`npm run ${script}\\b`), script)
-  assert.doesNotMatch(runs, /npm ci/)
-  const code = ci.jobs.check?.steps.map((step) => step.run ?? '').join('\n') ?? ''
+  assert.doesNotMatch(runs, /npm ci|\$\{\{/)
+  const approval = steps.find((step) => /npm run approval\b/.test(step.run ?? ''))
+  assert.equal(approval?.env?.PR_BODY, ['${{', 'github.event.pull_request.body', '}}'].join(' '))
+  const code = Object.values(ci.jobs)
+    .flatMap((job) => job.steps.map((step) => step.run ?? ''))
+    .join('\n')
   for (const script of ['second-card', 'approval', 'method-freeze'])
-    assert.doesNotMatch(code, new RegExp(`npm run ${script}\\b`), `check: ${script}`)
+    assert.doesNotMatch(code, new RegExp(`npm run ${script}\\b`), `ci: ${script}`)
 })
 
 test('uma execução do main nunca cancela nem substitui a anterior, nem a que espera', () => {
-  const concurrency = parse(text('ci.yml')).concurrency
-  assert.match(concurrency['cancel-in-progress'], /github\.ref != 'refs\/heads\/main'/)
-  assert.equal(
-    concurrency.group,
-    "ci-${{ github.ref }}${{ github.ref == 'refs/heads/main' && format('-{0}', github.sha) || '' }}",
-  )
+  for (const name of ['ci', 'processo']) {
+    const concurrency = parse(text(`${name}.yml`)).concurrency
+    assert.match(concurrency['cancel-in-progress'], /github\.ref != 'refs\/heads\/main'/, name)
+    assert.equal(
+      concurrency.group,
+      `${name}-\${{ github.ref }}\${{ github.ref == 'refs/heads/main' && format('-{0}', github.sha) || '' }}`,
+    )
+  }
 })
 
 test('só o job flaky escreve issues, e nenhum job de teste leva token nem permissão de escrita', () => {
