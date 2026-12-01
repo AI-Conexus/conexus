@@ -7,8 +7,8 @@ One line each.
 - [AGENTS.md](../AGENTS.md), [knowledge](../.agents/skills/conexus-knowledge/SKILL.md): read first.
 - [README.md](../README.md): repo; [VISION.md](../VISION.md): direction.
 - [DESIGN.md](../DESIGN.md): Pauta, values, pieces.
-- [roadmap.md](roadmap.md): steps.
-- [approvals/](approvals/): one per card.
+- [roadmap.md](roadmap.md): direction.
+- [approvals/](approvals/): approval history.
 - [architecture.md](architecture.md): design.
 - [explanation/](explanation/): [app](explanation/app-package.md), [authoring](explanation/app-authoring.md), [contract](explanation/app-contract-and-dispatcher.md), [Hub](explanation/hub-apps.md), [Sync](explanation/sync.md).
 - [how-to/hub-server.md](how-to/hub-server.md): server; [seal keys](how-to/seal-keys.md); [template](how-to/builder-template.md); [Claude](how-to/app-authoring-in-claude-code.md); [subject](how-to/add-a-subject.md); [mail](how-to/hub-mail.md).
@@ -17,7 +17,7 @@ One line each.
 - [how-to/hub-company-databases.md](how-to/hub-company-databases.md): companies' Neon key; [AWS-lab](how-to/aws-conta-de-laboratorio.md), [copy](how-to/aws-segunda-preparacao.md), [state](how-to/aws-terceira-preparacao.md).
 - [how-to/local-database.md](how-to/local-database.md): test PostgreSQL 18; [CI health](how-to/ci-health.md).
 - [how-to/rastro-de-uma-conversa.md](how-to/rastro-de-uma-conversa.md): traces.
-- [steps/](steps/): cards, tracks.
+- [steps/](steps/): tracks, old cards.
 - [conhecimento/](conhecimento/): decided, proved, read.
 - [reference/boundaries.md](reference/boundaries.md): hand-made mechanisms.
 - [reference/stack.md](reference/stack.md): sources, skills, traps.

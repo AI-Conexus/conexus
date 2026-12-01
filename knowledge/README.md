@@ -9,6 +9,9 @@ How the Conexus code works today, one page per subject, for agents and people wh
 rule: the rules live in [the guides](../docs/guides/) and [the decisions](../docs/decisions/), and a
 page links to them by identifier.
 
+The `AGENTS.md` of each `apps/*` and `packages/*` folder says what the folder owns, how to test it
+and what never to do there; a page here says how its code works.
+
 Each page carries four fields in its front matter, as
 [delivery L24](../docs/guides/delivery.md) requires:
 

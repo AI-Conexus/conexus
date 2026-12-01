@@ -2,13 +2,27 @@
 
 O fundador, em 2026-11-14, ao parecer do conselheiro de produto: "1A. Duas trilhas" e "2A. Catálogo
 primeiro, Ontologia por cima". Esta página não é um cartão de etapa (delivery L5). Ela diz o que
-a trilha possui, onde ela está e como a outra trilha conversa com ela. Os marcos, em ordem,
-estão no [roteiro](../../roadmap.md).
+a trilha possui, onde ela está e como a outra trilha conversa com ela. O que fazer, a ordem e o
+estado de cada passo estão no [quadro do projeto](https://github.com/users/leandrotcawork/projects/1);
+o [roteiro](../../roadmap.md) guarda só a direção.
 
 ## O que a trilha entrega, e para quem
 
 A trilha Dados entrega para a trilha Agentes e Apps e para a pessoa que liga os sistemas da empresa.
 Ela é dona do contrato de acesso e mede o sucesso em sistemas reais que passam na mesma prova.
+
+## Os marcos
+
+Cada marco diz o que a pessoa vê e quando está pronto. A ordem e o estado vivem no quadro.
+
+| Marco | O que a pessoa vê | Pronto quando |
+| --- | --- | --- |
+| `D1`. O primeiro sistema de catálogo | Liga o HubSpot ou o Gmail pela tela do Conexus, sem colar chave | Numa empresa de teste, a conexão nasce pelo login do nosso kit. O Construtor lê. Sankhya e Mercado Livre seguem funcionando |
+| `D2`. O dado copiado, visível a todo agente | Pergunta ao Assistente sobre um dado copiado e ele responde dizendo de quando é | Um registro mudado no sistema aparece no lago da empresa na rodada seguinte. Assistente, Builder e um agente salvo respondem pela mesma ferramenta de catálogo, com a hora da última cópia |
+| `D3`. Onze sistemas reais com a mesma prova | Uma lista no Hub de sistemas que funcionam, com a data do teste | Onze sistemas passam no mesmo roteiro (ligar, ler, copiar, reconectar, desligar, e escrever com cartão onde houver) em conta real ou de teste |
+| `D4`. A Ontologia sobre o catálogo | Pergunta por um conceito da empresa e o agente lê pelo conceito | `concept_read` devolve linhas do lago ou de uma leitura ao vivo, conforme o conceito diz. O Builder não tem mais a frase "cópia primeiro" no prompt |
+| `D5`. Gatilhos | Um acontecimento no sistema inicia uma automação | Depende das suas decisões I e L. Um registro novo inicia o workflow com chave única |
+| `D6`. A medição por empresa | Uma página com o uso de cada empresa | Tarefas de cópia, consultas ao lago, chamadas de conector e tokens por empresa, sem preço no repositório |
 
 ## O que esta página guarda
 
@@ -82,8 +96,8 @@ Lago 2, `T1`, `T2`, `T3`, etapas de entrada (3a, XML, 5, 6, 7), `T4`, Negócio, 
 (T3b)" ([aprovação](../../approvals/o-primeiro-modelo-vira-tabela-tratada.md)). O passo XML dessa
 lista saiu com a NF-e (`"D3 A"`). Lago 2, 3 e 4 são as etapas 2, 3 e 4 da tabela. Em 2026-11-26, sobre a ordem, o fundador respondeu "A": a `T1` primeiro,
 depois A passada inteira agendada, com o cartão no pull request
-https://github.com/developmentconexus-ops/conexus/pull/1463. A tabela segue essa ordem; a etapa que
-ainda não está nela entra com o seu cartão.
+https://github.com/developmentconexus-ops/conexus/pull/1463. A ordem de hoje está no quadro; a tabela
+guarda a pergunta e a prova de cada etapa.
 
 As etapas 1 e 2, O conector no padrão novo e a `T1` fecharam. Das que faltam, estas já têm pergunta
 e prova:
@@ -98,7 +112,7 @@ e prova:
 | 4. O app lê o que foi publicado | Um app publicado mostra o dado do lago sem nunca ver uma tabela pela metade? | Qualquer tabela copiada |
 
 Antes de qualquer outra empresa entra a etapa da conta oficial da AWS, que está no
-[roteiro](../../roadmap.md): até lá o lago roda na conta de laboratório, que é provisória
+quadro do projeto: até lá o lago roda na conta de laboratório, que é provisória
 ([0072](../../decisions/0072-the-lab-aws-account-is-provisional.md)), só com dado gerado e com o da
 empresa do fundador.
 
