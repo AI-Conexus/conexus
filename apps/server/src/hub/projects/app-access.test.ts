@@ -11,6 +11,8 @@ import { projectPeople } from './test-project-people.ts'
 
 const EDU = { name: 'Edu Melo', email: 'edu@example.test' }
 const DAVI = { name: 'Davi Costa', email: 'davi@example.test' }
+const DORA = { name: 'Dora Neves', email: 'dora@example.test' }
+const CAIO = { name: 'Caio Mota', email: 'caio@example.test' }
 
 type AppCompany = Awaited<ReturnType<typeof appCompany>>
 
@@ -111,11 +113,8 @@ test('a lista do Projeto: o dono lê e muda; o membro, fora dos Projetos, não l
   const outsider = await personOn(hub, EDU)
   const first = await listed(c, ana)
   assert.deepEqual(first.roles, ROLES)
-  assert.deepEqual(
-    [first.published, first.mayManage, first.people, first.invitations],
-    [true, true, [], []],
-  )
-  assert.deepEqual(first.members.map((member: { email: string }) => member.email).sort(), [
+  assert.deepEqual([first.published, first.people, first.invitations], [true, [], []])
+  assert.deepEqual(first.mayAddMembers.map((member: { email: string }) => member.email).sort(), [
     'ana@example.test',
     'bruno@example.test',
   ])
@@ -145,11 +144,12 @@ test('a lista do Projeto: o dono lê e muda; o membro, fora dos Projetos, não l
     name: CARLA.name,
     email: CARLA.email,
     role: 'vendedor',
+    everyRole: false,
     roleDeclared: true,
   })
-  // The members stay under `members`, never among the people given the app.
+  // Who is not on the list may be added to it.
   assert.deepEqual(
-    given.members.map((member: { personId: string }) => member.personId).sort(),
+    given.mayAddMembers.map((member: { personId: string }) => member.personId).sort(),
     [ana.id, bruno.id].sort(),
   )
 
@@ -188,8 +188,10 @@ test('trocar, tirar e cancelar: as recusas e o de novo', async (t) => {
     409,
     'APP_ROLE_UNKNOWN',
   ])
+  // Who is outside the company enters the list by invitation only.
+  const frank = await personOn(hub, { name: 'Frank Dias', email: 'frank@example.test' })
   assert.deepEqual(
-    refused(await call(hub, ana, 'PUT', `${access}/${bruno.id}`, { role: 'gerente' })),
+    refused(await call(hub, ana, 'PUT', `${access}/${frank.id}`, { role: 'gerente' })),
     [404, 'NOT_FOUND'],
   )
   assert.deepEqual((await listed(c, ana)).people[0].role, 'gerente')
@@ -214,7 +216,7 @@ test('a lista da empresa e o tirar de todos', async (t) => {
   const edu = await personOn(hub, EDU)
   await c.admit(carla, CARLA.email, 'vendedor')
   await c.admit(edu, EDU.email, 'gerente')
-  // Edu then becomes a member: the row stays and is inert.
+  // Edu then becomes a member: the list of who is from outside leaves them out.
   await hub.test.asOwner(
     `insert into auth.member (id, company_id, user_id, role, created_at)
       values ($1, $2, $3, 'member', now())`,
@@ -225,7 +227,6 @@ test('a lista da empresa e o tirar de todos', async (t) => {
   assert.deepEqual(refused(await call(hub, bruno, 'GET', company)), [404, 'NOT_FOUND'])
   const read = await call(hub, ana, 'GET', company)
   assert.equal(read.statusCode, 200, read.body)
-  assert.equal(Object(read.json()).mayManage, true)
   const mine = Object((await call(hub, carla, 'GET', '/api/apps')).json())
   assert.equal(mine.apps[0].projectName, 'Pedidos')
   assert.deepEqual(Object(read.json()).people, [
@@ -266,6 +267,80 @@ test('a lista da empresa e o tirar de todos', async (t) => {
   })
   assert.equal(Object(link.json()).invitation.kind, 'CLOSED')
   assert.equal((await call(hub, ana, 'DELETE', `${company}/${carla.id}`)).statusCode, 204)
+})
+
+test('quem gerencia a lista', async (t) => {
+  const c = await appCompany(t)
+  const { hub, ana, companyId, projects, projectId, access } = c
+  const dora = await memberOn(hub, companyId, DORA, 'developer')
+  const bia = await memberOn(
+    hub,
+    companyId,
+    { name: 'Bia Lopes', email: 'bia@example.test' },
+    'developer',
+  )
+  const rui = await memberOn(
+    hub,
+    companyId,
+    { name: 'Rui Prado', email: 'rui@example.test' },
+    'admin',
+  )
+  const caio = await memberOn(hub, companyId, CAIO, 'member')
+  const shared = await call(hub, ana, 'PUT', `${projects}/${projectId}/people/${dora.id}`)
+  assert.equal(shared.statusCode, 204, shared.body)
+  const pending = await c.invite(ana, EDU.email, 'vendedor')
+  const pendingId = String(Object(pending.json()).invitation.id)
+  const rows = 'select person_id, role from projects.app_access order by person_id'
+  const one = `${access}/${caio.id}`
+
+  // Bia, a developer outside Pedidos, reads and changes nothing of its list.
+  const outside = [
+    await call(hub, bia, 'GET', access),
+    await call(hub, bia, 'PUT', one, { role: 'vendedor' }),
+    await c.invite(bia, 'frank@example.test', 'vendedor'),
+    await c.invite(bia, CAIO.email, 'vendedor'),
+    await call(hub, bia, 'DELETE', one),
+    await call(hub, bia, 'DELETE', `${access}/invitations/${pendingId}`),
+  ]
+  assert.deepEqual(outside.map(refused), Array(6).fill([404, 'NOT_FOUND']))
+  assert.deepEqual(await hub.test.asOwner(rows), [])
+  assert.equal((await listed(c, ana)).invitations.length, 1)
+
+  // Dora, in Pedidos, and Rui put and take; neither the company's list nor "from every app" is hers.
+  for (const [by, role] of [
+    [dora, 'vendedor'],
+    [rui, 'gerente'],
+  ] as const) {
+    const put = await call(hub, by, 'PUT', one, { role })
+    assert.equal(put.statusCode, 200, put.body)
+    assert.deepEqual(await hub.test.asOwner(rows), [{ person_id: caio.id, role }])
+  }
+  const company = `/api/companies/${companyId}/app-access/${caio.id}`
+  assert.deepEqual(refused(await call(hub, dora, 'DELETE', company)), [404, 'NOT_FOUND'])
+  assert.equal((await call(hub, dora, 'DELETE', one)).statusCode, 204)
+  assert.deepEqual(await hub.test.asOwner(rows), [])
+  assert.equal(
+    (await call(hub, dora, 'DELETE', `${access}/invitations/${pendingId}`)).statusCode,
+    204,
+  )
+  const unpublished = `${projects}/${await c.projectNamed('Vendas')}/access/${caio.id}`
+  assert.deepEqual(refused(await call(hub, ana, 'PUT', unpublished, { role: null })), [
+    404,
+    'APP_NOT_PUBLISHED',
+  ])
+})
+
+test('pôr um membro cancela o convite de app aberto para o e-mail dele', async (t) => {
+  const c = await appCompany(t)
+  const { hub, ana, companyId, access } = c
+  const pending = await c.invite(ana, CAIO.email, 'vendedor')
+  assert.equal(pending.statusCode, 201, pending.body)
+  const caio = await memberOn(hub, companyId, CAIO, 'member')
+  const put = await call(hub, ana, 'PUT', `${access}/${caio.id}`, { role: 'gerente' })
+  assert.equal(put.statusCode, 200, put.body)
+  assert.deepEqual(await hub.test.asOwner('select status from projects.app_invitation'), [
+    { status: 'canceled' },
+  ])
 })
 
 test('nomes fechados', async (t) => {

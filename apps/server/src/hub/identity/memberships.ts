@@ -246,11 +246,11 @@ async function removable(tx: CommandTx, input: OfMember) {
 
 /**
  * The Central takes a person out of a client; a person already out stays out.
- * Their pending invitations go with them, and so do the rows that gave them an app before they
- * joined, inert while they were a member (step 18): no access outlives the removal (S13), and their
- * sessions in those apps end after the commit. Their conversations go first, with no transaction open
- * (data D22), after a first pass of the same checks: if the Builder cannot release them, the
- * person stays, `PERSON_REMOVAL_PENDING`. It writes through the plugin's adapter: the endpoints
+ * Their pending invitations go with them, and so do their rows on the lists of the company's apps:
+ * no access outlives the removal (S13), and their sessions in those apps end after the commit.
+ * Their conversations go first, with no transaction open (data D22), after a first pass of the same
+ * checks: if the Builder cannot release them, the person stays, `PERSON_REMOVAL_PENDING`. It
+ * writes through the plugin's adapter: the endpoints
  * require the caller to be a member, which the operator is not, and their last-owner count is not
  * locked (docs/reference/boundaries.md). Returns the role the person held, or nothing if absent.
  */

@@ -26,7 +26,8 @@ import {
   cancelOpenAppInvitations,
   openAppInvitations,
 } from './app-invitation-rows.ts'
-import { liveProjectOf } from './hosts.ts'
+import type { Roles } from './hosts.ts'
+import { declared, liveProjectOf } from './hosts.ts'
 import type { AppSessionsEnd, PublishedRolesOf } from './ports.ts'
 import { appAccess, project } from './tables.ts'
 
@@ -37,17 +38,6 @@ export type AccessDeps = {
   publishedRolesOf: PublishedRolesOf
   endAppSessions: AppSessionsEnd
   publicOrigin: string
-}
-
-export type Roles = readonly { name: string; label: string }[]
-
-/**
- * Whether the role names one the published version declares; an app that declares none takes no
- * role. A role it stops declaring stays on the row, inert (step 18).
- */
-export function declared(roles: Roles, role: string | null): boolean {
-  if (role === null) return roles.length === 0
-  return roles.some((one) => one.name === role)
 }
 
 /** The published version's roles, or `APP_NOT_PUBLISHED` before the first Publicar. */
@@ -94,7 +84,6 @@ export function projectAppsOf(deps: AccessDeps): Omit<ProjectApps, 'link' | 'pub
   return Object.freeze({
     takeAccess,
     endSessions: (ids) => endSessions(deps, ids),
-    cancelOpenAppInvitations,
     cancelSentBy: cancelAppInvitationsSentBy,
   })
 }
@@ -127,52 +116,47 @@ export function whoOf(input: { person: Person; companyId: CompanyId }) {
   return { personId: input.person.id, companyId: input.companyId }
 }
 
-type Granted = Pick<typeof appAccess.$inferSelect, 'personId' | 'role' | 'grantedAt'>
+type Listed = Pick<typeof appAccess.$inferSelect, 'personId' | 'role' | 'everyRole' | 'grantedAt'>
 
-/** The rows of the people given the app, members left out: a member's row is inert (E1). */
-async function rowsOf(deps: AccessDeps, tx: ReadTx, input: { rows: Granted[]; roles: Roles }) {
+const listed = {
+  personId: appAccess.personId,
+  role: appAccess.role,
+  everyRole: appAccess.everyRole,
+  grantedAt: appAccess.grantedAt,
+}
+
+/** The rows of the people on the app's list, each with their name. */
+async function rowsOf(deps: AccessDeps, tx: ReadTx, input: { rows: Listed[]; roles: Roles }) {
   const ids = input.rows.map((row) => PersonIdSchema.parse(row.personId))
   const named = await deps.identity.peopleNamed(tx, ids)
   return input.rows.flatMap((row): AppAccessRow[] => {
     const person = named.get(PersonIdSchema.parse(row.personId))
     if (person === undefined) return []
     const roleDeclared = declared(input.roles, row.role)
-    return [{ ...person, role: row.role, roleDeclared, grantedAt: row.grantedAt.toISOString() }]
+    const { role, everyRole, grantedAt } = row
+    return [{ ...person, role, everyRole, roleDeclared, grantedAt: grantedAt.toISOString() }]
   })
 }
 
-/** Who uses a Projeto's app, for who is in the Projeto; only who may manage it gets the controls. */
+/** Who is on a Projeto's app list, and which members are not, for who is in the Projeto. */
 export function readProjectAccess(deps: AccessDeps, input: OfProject & { person: Person }) {
   return deps.identity.readAs(whoOf(input), 'readAppAccess', async (tx, admitted) => {
     const { companyId, projectId } = input
     await liveProject(tx, input, admitted)
     const { published, roles } = await deps.publishedRolesOf(tx, projectId)
-    const members = await deps.identity.companyMembersOf(tx, companyId)
-    const granted = await tx
-      .select({
-        personId: appAccess.personId,
-        role: appAccess.role,
-        grantedAt: appAccess.grantedAt,
-      })
+    const rows = await tx
+      .select(listed)
       .from(appAccess)
-      .where(
-        and(
-          eq(appAccess.projectId, projectId),
-          eq(appAccess.companyId, companyId),
-          notInArray(
-            appAccess.personId,
-            members.map((one) => one.personId),
-          ),
-        ),
-      )
+      .where(and(eq(appAccess.projectId, projectId), eq(appAccess.companyId, companyId)))
       .orderBy(asc(appAccess.grantedAt), asc(appAccess.personId))
+    const onList = new Set<string>(rows.map((row) => row.personId))
+    const members = await deps.identity.companyMembersOf(tx, companyId)
     return {
       roles: [...roles],
       published,
-      members,
-      people: await rowsOf(deps, tx, { rows: granted, roles }),
+      mayAddMembers: members.filter((one) => !onList.has(one.personId)),
+      people: await rowsOf(deps, tx, { rows, roles }),
       invitations: await openAppInvitations(tx, input),
-      mayManage: admitted.may('manageAppAccess'),
     }
   })
 }
@@ -180,11 +164,47 @@ export function readProjectAccess(deps: AccessDeps, input: OfProject & { person:
 /** The company's lock, then the capability to manage who uses its apps: every change's order. */
 export const MANAGER_ORDER = { lockCompany: true } as const
 
-/** Changes the role of a person given the app to one the published version declares. */
-export function changeAccess(
-  deps: AccessDeps,
-  input: OfProject & { person: Person; personId: PersonId; role: string },
-) {
+type ListChange = OfProject & { person: Person; personId: PersonId; role: string | null }
+
+/**
+ * Writes the row of a member of the company, new or changed, and cancels the app invitation still
+ * open for their address. Their membership is held until the commit, so a removal from the company
+ * waits for the row it takes after it (S8).
+ */
+async function putMember(tx: CommandTx, deps: AccessDeps, input: ListChange) {
+  const { companyId, projectId, personId, role } = input
+  const email = (await deps.identity.peopleNamed(tx, [personId])).get(personId)?.email
+  if (email !== undefined) await cancelOpenAppInvitations(tx, { companyId, email, projectId })
+  return tx
+    .insert(appAccess)
+    .values({ companyId, projectId, personId, role })
+    .onConflictDoUpdate({
+      target: [appAccess.projectId, appAccess.personId],
+      set: { role, everyRole: false },
+    })
+    .returning(listed)
+}
+
+/** A person from outside the company enters the list by invitation only: their row only changes. */
+function changeOutsider(tx: CommandTx, input: ListChange) {
+  return tx
+    .update(appAccess)
+    .set({ role: input.role })
+    .where(
+      and(
+        eq(appAccess.projectId, input.projectId),
+        eq(appAccess.companyId, input.companyId),
+        eq(appAccess.personId, input.personId),
+      ),
+    )
+    .returning(listed)
+}
+
+/**
+ * Puts a member on the app's list, or changes the role of a person on it, to one the published
+ * version declares, none in an app without roles.
+ */
+export function putAccess(deps: AccessDeps, input: ListChange) {
   return deps.identity.commandAs(
     whoOf(input),
     'manageAppAccess',
@@ -192,24 +212,11 @@ export function changeAccess(
       await liveProject(tx, input, admitted)
       const roles = await publishedRoles(deps, tx, input.projectId)
       if (!declared(roles, input.role)) throw new Failure('APP_ROLE_UNKNOWN')
-      const changed = await tx
-        .update(appAccess)
-        .set({ role: input.role })
-        .where(
-          and(
-            eq(appAccess.projectId, input.projectId),
-            eq(appAccess.companyId, input.companyId),
-            eq(appAccess.personId, input.personId),
-          ),
-        )
-        .returning({
-          personId: appAccess.personId,
-          role: appAccess.role,
-          grantedAt: appAccess.grantedAt,
-        })
-      const [person] = await rowsOf(deps, tx, { rows: changed, roles })
-      if (person === undefined) throw new Failure('NOT_FOUND')
       const { companyId, projectId, personId, role } = input
+      const member = (await deps.identity.roleOf(tx, companyId, personId, true)) !== undefined
+      const written = await (member ? putMember(tx, deps, input) : changeOutsider(tx, input))
+      const [person] = await rowsOf(deps, tx, { rows: written, roles })
+      if (person === undefined) throw new Failure('NOT_FOUND')
       await recordAdmin(
         tx,
         companyId,
@@ -237,7 +244,7 @@ export async function revokeAccess(
   const email = await deps.database.installationRead((tx) => deps.identity.addressOf(tx, personId))
   const taken = await deps.identity.commandAs(
     whoOf(input),
-    'manageAppAccess',
+    projectId === undefined ? 'manageCompanyAppAccess' : 'manageAppAccess',
     async (tx, admitted) => {
       if (projectId !== undefined) await liveProject(tx, { companyId, projectId }, admitted)
       if (email !== undefined) await cancelOpenAppInvitations(tx, { companyId, email, projectId })
@@ -269,7 +276,7 @@ export function readCompanyAccess(
   input: { person: Person; companyId: CompanyId },
   page: string | undefined,
 ) {
-  return deps.identity.readAs(whoOf(input), 'readCompanyAppAccess', async (tx, admitted) => {
+  return deps.identity.readAs(whoOf(input), 'readCompanyAppAccess', async (tx) => {
     const { companyId } = input
     const members = (await deps.identity.companyMembersOf(tx, companyId)).map((one) => one.personId)
     const key = pageKey(page, PersonIdSchema)
@@ -290,8 +297,8 @@ export function readCompanyAccess(
       )
       .orderBy(asc(appAccess.personId))
       .limit(PAGE_SIZE + 1)
-    const listed = pageOf(people, (row) => row.personId)
-    const ids = listed.rows.map((row) => PersonIdSchema.parse(row.personId))
+    const paged = pageOf(people, (row) => row.personId)
+    const ids = paged.rows.map((row) => PersonIdSchema.parse(row.personId))
     const apps = await tx
       .select({
         personId: appAccess.personId,
@@ -323,9 +330,36 @@ export function readCompanyAccess(
           },
         ]
       }),
-      next: listed.next,
-      mayManage: admitted.may('manageAppAccess'),
+      next: paged.next,
     }
+  })
+}
+
+/** The apps of a company on whose list the person is, with the address each opens at and its role. */
+export function readCompanyApps(deps: AccessDeps, input: { person: Person; companyId: CompanyId }) {
+  return deps.identity.readAs(whoOf(input), 'readCompany', async (tx) => {
+    const rows = await tx
+      .select({
+        projectId: appAccess.projectId,
+        projectName: project.name,
+        label: project.hostLabel,
+        role: appAccess.role,
+      })
+      .from(appAccess)
+      .innerJoin(project, eq(project.id, appAccess.projectId))
+      .where(
+        and(
+          eq(appAccess.companyId, input.companyId),
+          eq(appAccess.personId, input.person.id),
+          isNull(project.deletingSince),
+        ),
+      )
+      .orderBy(asc(project.name), asc(project.id))
+    return rows.flatMap(({ label, projectId, ...app }) => {
+      if (label === null) return []
+      const address = appHostOf({ label: HostLabel.parse(label), appsDomain: deps.appsDomain })
+      return [{ ...app, projectId: ProjectIdSchema.parse(projectId), address }]
+    })
   })
 }
 

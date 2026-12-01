@@ -22,7 +22,7 @@ export const PEOPLE_FAILURES = {
     category: 'USER',
     settles: true,
     status: 409,
-    phrase: 'Esta pessoa já é da empresa e usa o app com todos os papéis.',
+    phrase: 'Esta pessoa já é da empresa.',
     action: '',
     actionKind: 'NONE',
   },

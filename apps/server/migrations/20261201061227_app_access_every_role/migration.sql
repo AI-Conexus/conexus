@@ -1,0 +1,2 @@
+ALTER TABLE "projects"."app_access" ADD COLUMN "every_role" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "projects"."app_access" ADD CONSTRAINT "app_access_every_role_check" CHECK (not "every_role" or "role" is null);

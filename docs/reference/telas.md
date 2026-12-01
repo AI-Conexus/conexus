@@ -572,10 +572,10 @@ Hipótese, fora do repositório até o estudo do marco. As fontes são web W31 (
 #### TA11. Quem usa o app (`$projectId_.access.tsx`)
 
 - **Para que serve.** Decidir quem usa o app e com qual papel. A6.
-- **Conteúdo obrigatório.** "Quem usa o app"; por pessoa, nome, e-mail, "desde" (`hub/projects/access.tsx`) e papel (`packages/hub-api/src/app-access.ts`; `access.tsx`); convites com validade; "Dar acesso"; "Publique o app para dar acesso a alguém."; frase de quem pode.
-- **Ações.** Dar acesso, mudar papel, tirar (com aviso), cancelar convite, só quem gerencia. Ler, todos.
+- **Conteúdo obrigatório.** "Quem usa o app"; por pessoa, nome, e-mail, "desde" (`hub/projects/access.tsx`) e papel (`packages/hub-api/src/app-access.ts`; `access.tsx`); convites com validade; "Dar acesso"; "Publique o app para dar acesso a alguém."; "Pessoa" e "Papel" para pôr quem é da empresa.
+- **Ações.** Dar acesso, mudar papel, tirar (com aviso), cancelar convite, quem constrói no Projeto.
 - **Ação principal.** Dar acesso.
-- **Estados.** Só membros e a frase de publicar; "Carregando quem usa o app…"; erro; recusa na linha; recusas no campo; "Salvo".
+- **Estados.** A frase de publicar; "Carregando quem usa o app…"; erro; recusa na linha; recusas no campo; "Salvo".
 - **Faixa de dados.** Sem paginação nem busca; sem teto. Volume típico sem medida.
 - **Hoje falta.** O cabeçalho das colunas só para leitor de tela (`ui/table.tsx`). A pessoa de fora não se distingue. A mesma lista também em Pessoas e convites (`docs/approvals/e18-entrar-num-app.md`).
 - **Referência.** Uma referência controla o acesso por grupo; o modo público não serve, porque o Conexus não publica sites abertos. Uma plataforma de aplicativos convida usuários por formulário.

@@ -110,7 +110,7 @@ export const projectMember = projects.table(
   ],
 )
 
-/** A person who is not a member and uses this Projeto's app, with one role (step 18, C). */
+/** A person on the list of this Projeto's published app, a member or not, with one role. */
 export const appAccess = projects.table(
   'app_access',
   {
@@ -119,14 +119,19 @@ export const appAccess = projects.table(
     // Neither person column is contained by the Projeto's owner, as app_session's is not (data D17):
     // revoking and deleting the Projeto take the rows.
     personId: text('person_id').notNull(),
-    // NULL when the published version declared no role; a role it stops declaring stays, inert.
+    // NULL when the published version declared no role, or none was chosen; a role it stops
+    // declaring stays, and admits as none.
     role: text('role'),
+    // A member who used the app before its list decided who opens it holds every role, until a role
+    // is chosen: only the migration writes true.
+    everyRole: boolean('every_role').notNull().default(false),
     grantedAt: timestamp('granted_at', { withTimezone: true })
       .notNull()
       .default(sql`statement_timestamp()`),
   },
   (table) => [
     primaryKey({ columns: [table.projectId, table.personId] }),
+    check('app_access_every_role_check', sql`not ${table.everyRole} or ${table.role} is null`),
     // The row's company is the Projeto's, so no scope writes a row about another company's app.
     foreignKey({
       name: 'app_access_company_id_project_id_fkey',

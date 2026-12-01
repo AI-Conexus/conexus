@@ -107,9 +107,8 @@ function PersonRow(
   const change = useMutation(sendAppRole)
   const revoke = useMutation(sendAppRevocation)
   const params = { companyId, projectId, personId: person.personId }
-  const managed = list.mayManage && list.roles.length > 0
   let role: ReactNode = labelOf(list.roles, person.role)
-  if (managed) {
+  if (list.roles.length > 0) {
     role = (
       <span className="flex flex-col gap-xs">
         <RoleSelect
@@ -131,8 +130,6 @@ function PersonRow(
         )}
       </span>
     )
-  } else if (!person.roleDeclared && list.roles.length > 0) {
-    role = <span className="text-danger-text">Papel que a versão publicada não tem mais</span>
   }
   return (
     <>
@@ -142,30 +139,28 @@ function PersonRow(
           under={`${person.email} · desde ${dayAndMonth(person.grantedAt)}`}
           holds={role}
           actions={
-            list.mayManage && (
-              <ActionDialog
-                open={open}
-                onOpenChange={setOpen}
-                trigger={{
-                  label: 'Tirar acesso',
-                  name: `Tirar acesso: ${person.name}`,
-                  danger: true,
-                }}
-                title={`Tirar o acesso de ${person.name}?`}
-                description="O próximo clique no app é recusado."
-                confirm={{ label: 'Tirar acesso', pending: 'Tirando…' }}
-                write={revoke}
-                onConfirm={() =>
-                  revoke.mutate(
-                    { params },
-                    {
-                      onSuccess: () => setOpen(false),
-                      onError: (e) => isGone(e) && setOpen(false),
-                    },
-                  )
-                }
-              />
-            )
+            <ActionDialog
+              open={open}
+              onOpenChange={setOpen}
+              trigger={{
+                label: 'Tirar acesso',
+                name: `Tirar acesso: ${person.name}`,
+                danger: true,
+              }}
+              title={`Tirar o acesso de ${person.name}?`}
+              description="O próximo clique no app é recusado."
+              confirm={{ label: 'Tirar acesso', pending: 'Tirando…' }}
+              write={revoke}
+              onConfirm={() =>
+                revoke.mutate(
+                  { params },
+                  {
+                    onSuccess: () => setOpen(false),
+                    onError: (e) => isGone(e) && setOpen(false),
+                  },
+                )
+              }
+            />
           }
         />
       </TableRow>
@@ -187,18 +182,16 @@ function InvitationRow(
           under={`convite pendente · vence ${dayAndHour(invitation.expiresAt)}`}
           holds={labelOf(list.roles, invitation.role)}
           actions={
-            list.mayManage && (
-              <Button
-                size="sm"
-                aria-label={`Cancelar convite para ${invitation.email}`}
-                disabled={cancel.isPending}
-                onClick={() =>
-                  cancel.mutate({ params: { companyId, projectId, invitationId: invitation.id } })
-                }
-              >
-                {cancel.isPending ? 'Cancelando…' : 'Cancelar convite'}
-              </Button>
-            )
+            <Button
+              size="sm"
+              aria-label={`Cancelar convite para ${invitation.email}`}
+              disabled={cancel.isPending}
+              onClick={() =>
+                cancel.mutate({ params: { companyId, projectId, invitationId: invitation.id } })
+              }
+            >
+              {cancel.isPending ? 'Cancelando…' : 'Cancelar convite'}
+            </Button>
           }
         />
       </TableRow>
@@ -246,7 +239,7 @@ function Loading() {
   )
 }
 
-/** Quem usa o app: members as builders, the people given the app with their role, the open invitations, and the form for whoever manages. */
+/** Quem usa o app: the people on the app's list with their role, the open invitations and the form. */
 export function Access(scope: Scope) {
   const read = useQuery(appAccessQuery(scope.companyId, scope.projectId))
   const list = read.data
@@ -260,21 +253,8 @@ export function Access(scope: Scope) {
       )}
       {list !== undefined && (
         <>
-          {!list.mayManage && (
-            <p className="text-text-2">Só o dono ou um administrador dá ou tira acesso ao app.</p>
-          )}
           <FramedTable aria-label="Quem usa o app" columns={COLUMNS}>
             <TableBody>
-              {list.members.map((member) => (
-                <TableRow key={member.personId}>
-                  <Cells
-                    main={member.name}
-                    under={member.email}
-                    holds="Todos os papéis"
-                    actions={null}
-                  />
-                </TableRow>
-              ))}
               {list.people.map((person) => (
                 <PersonRow key={person.personId} {...scope} person={person} list={list} />
               ))}
@@ -283,10 +263,11 @@ export function Access(scope: Scope) {
               ))}
             </TableBody>
           </FramedTable>
-          {list.mayManage && !list.published && (
+          {list.published ? (
+            <GiveAccess {...scope} roles={list.roles} />
+          ) : (
             <p className="text-text-2">Publique o app para dar acesso a alguém.</p>
           )}
-          {list.mayManage && list.published && <GiveAccess {...scope} roles={list.roles} />}
         </>
       )}
     </section>

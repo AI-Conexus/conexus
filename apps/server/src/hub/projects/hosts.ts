@@ -15,6 +15,7 @@ import { memberScope } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { IdentityPorts, MemberProof } from '../identity/public.ts'
 import { roleAllows } from '../identity/public.ts'
+import type { PublishedRolesOf } from './ports.ts'
 import { appAccess, project, projectMember } from './tables.ts'
 
 const HostRow = z.object({ project_id: ProjectId, company_id: CompanyIdSchema })
@@ -86,19 +87,34 @@ type Asked = {
   environment: AppEnvironment
 }
 
+export type Roles = readonly { name: string; label: string }[]
+
 /**
- * A person given the published app holds the role of their row, read now (S8); without a row, the
- * member admission's refusal stands.
+ * Whether the role names one the published version declares; an app that declares none takes no
+ * role. A role it stops declaring stays on the row, and admits as none (step 18).
+ */
+export function declared(roles: Roles, role: string | null): boolean {
+  if (role === null) return roles.length === 0
+  return roles.some((one) => one.name === role)
+}
+
+type ListDeps = { identity: IdentityPorts; publishedRolesOf: PublishedRolesOf }
+
+/**
+ * A person on the app's list holds it by their row, read now (S8): the role it names, or none when
+ * the published version stopped declaring it; a row with `every_role`, which only the migration to
+ * the list wrote, holds every role, as every member did before it. Without a row, the refusal of
+ * who reaches no Projeto stands.
  */
 async function appUserOf(
-  deps: { identity: IdentityPorts },
+  deps: ListDeps,
   tx: ReadTx,
   input: Asked,
   refused: Refused,
 ): Promise<CallerAccess | Refused> {
   const { personId, companyId, projectId } = input
   const [row] = await tx
-    .select({ role: appAccess.role })
+    .select({ role: appAccess.role, everyRole: appAccess.everyRole })
     .from(appAccess)
     .where(
       and(
@@ -113,7 +129,9 @@ async function appUserOf(
   } catch (error) {
     return refusalOf(error)
   }
-  return { kind: 'USER', role: row.role }
+  if (row.everyRole) return { kind: 'BUILDER' }
+  const { roles } = await deps.publishedRolesOf(tx, projectId)
+  return { kind: 'USER', role: declared(roles, row.role) ? row.role : null }
 }
 
 async function projectIn(tx: ReadTx, input: Asked, access: CallerAccess): Promise<AppAdmission> {
@@ -142,31 +160,29 @@ function refusalOf(error: unknown): Refused {
 
 /**
  * Admission first, then the Projeto: a person taken out, or a company being deleted, is refused
- * even for a Projeto still there; a Projeto deleted is not found for whoever may open it. The Prévia
- * is of who is in the Projeto (`projectAccess`), as its builder holding every role; the published
- * app is of every role that enters a Projeto, as its builder; an outsider of the company may still
- * be given the published app (E1, step 18; part 2 of access). The Prévia and a conference also ask
- * `reachesAppData` for the app's database, in `apps/handoff.ts`: `projects` reads no manifest and no
- * lake table (code C4).
+ * even for a Projeto still there; a Projeto deleted is not found for whoever may open it. Who is in
+ * the Projeto (`projectAccess`) enters the Prévia and the published app as its builder, holding
+ * every role. Anyone else, a member or not, reaches only the published app, by its list. The Prévia
+ * and a conference also ask `reachesAppData` for the app's database, in `apps/handoff.ts`:
+ * `projects` reads no manifest and no lake table (code C4).
  */
 export async function admitToApp(
-  deps: { database: Database; identity: IdentityPorts },
+  deps: { database: Database } & ListDeps,
   input: Asked,
 ): Promise<AppAdmission> {
   const who = { personId: input.personId, companyId: input.companyId }
-  const builder = { kind: 'BUILDER' } as const
   let refused: Refused
   try {
     return await deps.identity.readAs(who, 'readProjects', async (tx, proof) => {
-      if (input.environment === 'published') return projectIn(tx, input, builder)
       const live = await liveProjectOf(tx, input, { kind: 'PERSON', proof })
       if (live === undefined) return { kind: 'NOT_FOUND' } as const
-      return { kind: 'ADMITTED', projectName: live.name, access: builder } as const
+      const access = { kind: 'BUILDER' } as const
+      return { kind: 'ADMITTED', projectName: live.name, access } as const
     })
   } catch (error) {
     refused = refusalOf(error)
   }
-  if (refused.reason !== 'OUTSIDER' || input.environment !== 'published') return refused
+  if (input.environment !== 'published' || refused.reason === 'DELETING') return refused
   return deps.database.read(memberScope(who), async (tx) => {
     const access = await appUserOf(deps, tx, input, refused)
     return access.kind === 'REFUSED' ? access : projectIn(tx, input, access)

@@ -13,9 +13,9 @@ The handler contract is `handler(input, { db, caller, connectors })`, typed as `
 (`packages/app-contract/src/props.ts`):
 
 - `caller` is who is calling: `personId`, `personName`, `projectId`, `projectName` and
-  `access`. It never carries an e-mail or a company. `access` is `BUILDER` for a member of the
-  company, who holds every role, or `USER` with one role (or none) for a person the app was given
-  to.
+  `access`. It never carries an e-mail or a company. `access` is `BUILDER` for whoever is in the
+  Project, or whose row holds every role, or `USER` with one role (or none) for anyone else on the
+  app's list.
 - `db` has two methods. `query(text, values)` runs one statement in a read-only transaction, so
   PostgreSQL refuses a write. `batch(statements)` runs all of a call's writes in one transaction,
   all or none. An error comes back as the SQLSTATE alone, never the statement or its values

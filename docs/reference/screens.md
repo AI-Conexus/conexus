@@ -36,7 +36,7 @@ L24](../guides/delivery.md)): it grows by one line per screen.
 | The owner's first entry, steps 1 to 3 | `/companies/<c>/welcome/company`, `model-account`, `team` | Empresa | owner |
 | A Projeto, with the tab Prévia or Código (`?lens=`); for whoever publishes, Publicar | `/companies/<c>/projects/<p>` | Projeto | owner, administrator, developer, member |
 | Sobre, with its parts Sobre and Versões (`?part=`), where a version is published | `/companies/<c>/projects/<p>/about` | Projeto | owner, administrator, developer, member |
-| Quem usa o app | `/companies/<c>/projects/<p>/access` | Projeto | owner, administrator, developer (reads), member (reads) |
+| Quem usa o app | `/companies/<c>/projects/<p>/access` | Projeto | owner, administrator, developer |
 | Integrações do Projeto: each connected connection with whether the Projeto may read it, Liberar (whose confirmation says what app, Builder and agents may do) and Tirar | `/companies/<c>/projects/<p>/integrations` | Projeto | owner, administrator, developer (reads), member (reads) |
 | Dados do Projeto: the tables of the Projeto's app (Tabelas do app), with their row counts | `/companies/<c>/projects/<p>/data` | Projeto | owner, administrator, developer |
 | The rows of one table of the app, 50 at a time, read only | `/companies/<c>/projects/<p>/data/<table>` | Projeto | owner, administrator, developer |

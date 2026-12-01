@@ -7,14 +7,12 @@ import { Failure, logFailure } from '../../platform/failure.ts'
 import type { SendMail } from '../../platform/mail.ts'
 import { invitationMail } from './messages.ts'
 import { refuseRoleList } from './one-role.ts'
-import type { ProjectApps } from './project-apps.ts'
 import { invitation } from './tables.ts'
 
 type Deps = {
   database: Database
   config: Config
   sendMail: SendMail
-  apps: () => ProjectApps
   log: () => FailureLog
 }
 
@@ -55,9 +53,9 @@ function sendInvitationEmailBy(deps: Deps) {
 
 /**
  * Before a company's invitation is written, what the library cannot see: an expired one of the
- * address still holds the one-open-invitation index, and the address's open invitations to the
- * company's apps give way to the company's, a member using every app. A failure here stops the
- * invitation, and what was canceled stays canceled, the closed side.
+ * address still holds the one-open-invitation index. The address's invitations to the company's
+ * apps stay: an app's list is not the company's. A failure here stops the invitation, and what was
+ * canceled stays canceled, the closed side.
  */
 function cancelOpenOf(deps: Deps) {
   return async (data: {
@@ -69,25 +67,18 @@ function cancelOpenOf(deps: Deps) {
     const companyId = CompanyId.parse(data.organization.id)
     const email = data.invitation.email.toLowerCase()
     const personId = PersonId.parse(data.inviter.id)
-    const canceled = await deps.database.command(
-      { kind: 'COMPANY', companyId, personId },
-      async (tx) => {
-        await tx
-          .update(invitation)
-          .set({ status: 'canceled' })
-          .where(
-            and(
-              eq(invitation.organizationId, companyId),
-              sql`lower(${invitation.email}) = ${email}`,
-              eq(invitation.status, 'pending'),
-            ),
-          )
-        return deps.apps().cancelOpenAppInvitations(tx, { companyId, email })
-      },
+    await deps.database.command({ kind: 'COMPANY', companyId, personId }, (tx) =>
+      tx
+        .update(invitation)
+        .set({ status: 'canceled' })
+        .where(
+          and(
+            eq(invitation.organizationId, companyId),
+            sql`lower(${invitation.email}) = ${email}`,
+            eq(invitation.status, 'pending'),
+          ),
+        ),
     )
-    for (const projectId of canceled) {
-      deps.log().info({ companyId, projectId }, 'INVITATION_CANCELED')
-    }
   }
 }
 

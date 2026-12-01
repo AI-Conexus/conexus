@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { appHostOf, HostLabel } from '@conexus/hub-api'
-import { PEDIDOS } from '../apps/test-handoff.ts'
-import type { Hub } from '../identity/test-hub.ts'
+import { APP_SESSION_HEADER, appHostOf, HostLabel } from '@conexus/hub-api'
+import { PEDIDOS, sessionOf } from '../apps/test-handoff.ts'
+import type { Hub, Person } from '../identity/test-hub.ts'
 import { CARLA, call, personOn } from '../identity/test-hub.ts'
 import {
+  acceptInvitation,
   inviteMember,
   LIST_INVITATIONS,
   libraryCall,
@@ -24,6 +25,18 @@ import {
   refused,
 } from './test-app-invitations.ts'
 
+/** Who the published app is told is calling, in a session the person opens on it now. */
+async function opened(hub: Hub, person: Person) {
+  const session = await sessionOf(hub, person, PEDIDOS)
+  const checked = await hub.edge.inject({
+    method: 'GET',
+    url: `/api/app-sessions/current?host=${PEDIDOS}`,
+    headers: { [APP_SESSION_HEADER]: session },
+  })
+  assert.equal(checked.statusCode, 200, checked.body)
+  return Object(checked.json())
+}
+
 function declined(hub: Hub, invitationId: string, revision = 0) {
   return hub.app.inject({
     method: 'PUT',
@@ -33,7 +46,7 @@ function declined(hub: Hub, invitationId: string, revision = 0) {
   })
 }
 
-test('o convite da empresa cancela os de app', async (t) => {
+test('o convite da empresa deixa os de app abertos', async (t) => {
   const c = await appCompany(t)
   const { hub, ana, companyId } = c
   const estoqueId = await c.projectNamed('Estoque')
@@ -57,7 +70,8 @@ test('o convite da empresa cancela os de app', async (t) => {
   }
   assert.deepEqual((await list()).json(), [])
 
-  // The company's invitation for the same e-mail takes the app's invitations out (E1).
+  // The company's invitation for the same e-mail leaves the apps' invitations open: an app's list
+  // is not the company's.
   const company = await inviteMember(hub, ana, {
     email: CARLA.email,
     role: 'member',
@@ -65,16 +79,41 @@ test('o convite da empresa cancela os de app', async (t) => {
   })
   assert.equal(company.statusCode, 200, company.body)
   for (const id of [forPedidos, forEstoque]) {
-    assert.deepEqual(await link(hub, carla, id), { kind: 'CLOSED', state: 'CANCELED' })
+    assert.equal((await link(hub, carla, id)).kind, 'INVITED')
   }
   assert.deepEqual(
     await hub.test.asOwner(`select status from projects.app_invitation order by project_id`),
-    [{ status: 'canceled' }, { status: 'canceled' }],
+    [{ status: 'pending' }, { status: 'pending' }],
   )
   assert.deepEqual(
     Object.values((await list()).json()).map((each) => Object(each).email),
     [CARLA.email],
   )
+
+  // She accepts both and opens the published app with the role its invitation gave.
+  const joined = await acceptInvitation(hub, carla, String(Object(company.json()).id))
+  assert.equal(joined.statusCode, 200, joined.body)
+  await c.accept(carla, forPedidos)
+  const { caller } = await opened(hub, carla)
+  assert.deepEqual(caller.access, { kind: 'USER', role: 'vendedor' })
+})
+
+test('o convite à empresa como Desenvolvedora, com o Projeto não compartilhado, também deixa o de app', async (t) => {
+  const c = await appCompany(t)
+  const { hub, ana, companyId } = c
+  const carla = await personOn(hub, CARLA)
+  const forPedidos = await invited(c, CARLA.email)
+  const company = await inviteMember(hub, ana, {
+    email: CARLA.email,
+    role: 'developer',
+    organizationId: companyId,
+  })
+  assert.equal(company.statusCode, 200, company.body)
+  const joined = await acceptInvitation(hub, carla, String(Object(company.json()).id))
+  assert.equal(joined.statusCode, 200, joined.body)
+  await c.accept(carla, forPedidos)
+  const { caller } = await opened(hub, carla)
+  assert.deepEqual(caller.access, { kind: 'USER', role: 'vendedor' })
 })
 
 test('tirar o acesso fecha o convite pendente', async (t) => {

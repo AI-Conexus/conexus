@@ -22,7 +22,6 @@ import {
   Status,
 } from './invitations.ts'
 import { lockCompany } from './member-doors.ts'
-import type { ProjectApps } from './project-apps.ts'
 import { invitation } from './tables.ts'
 
 const Replacement = createInvitation.input.body.shape.replaces.unwrap()
@@ -179,12 +178,11 @@ async function replaceOpen(
   await cancelOpen(auth, tx, { invitationId: open.id, superseded: replaces !== undefined })
 }
 
-type InviteDeps = { auth: Auth; libraryCommand: LibraryCommand; apps: ProjectApps }
+type InviteDeps = { auth: Auth; libraryCommand: LibraryCommand }
 
 /**
  * Invites an e-mail as the company's owner, for the operator: one owner at a time, the plugin's
- * adapter writes the row. The address's open app invitations are canceled first (step 18, I);
- * `canceled` names their Projetos.
+ * adapter writes the row.
  */
 export function createInvitationCommand(deps: InviteDeps) {
   return (input: Inviting) =>
@@ -203,14 +201,10 @@ export function createInvitationCommand(deps: InviteDeps) {
         // Committed but never answered by the provider, as when the Hub stopped before the send:
         // the replay sends it again, so delivery is at least once (C64).
         const mail = same.unmailed ? replayed.mail : undefined
-        return { row: replayed.row, mail, created: false, canceled: [] }
+        return { row: replayed.row, mail, created: false }
       }
       await checkOwnerInvitation(tx, { admitted, email: input.email, role: input.role })
       await replaceOpen(deps.auth, tx, { admitted, input, email })
-      const canceled = await deps.apps.cancelOpenAppInvitations(tx, {
-        companyId: input.companyId,
-        email,
-      })
       const created = await written(deps.auth, { admitted, invite: input, email })
       if (input.replaces !== undefined)
         await tx
@@ -224,6 +218,6 @@ export function createInvitationCommand(deps: InviteDeps) {
         { personId: input.person.id, kind: 'OPERATOR' },
         { kind: 'INVITATION_CREATED', invitationId, role: input.role },
       )
-      return { ...(await createdOf(tx, { admitted, invitationId })), created: true, canceled }
+      return { ...(await createdOf(tx, { admitted, invitationId })), created: true }
     })
 }

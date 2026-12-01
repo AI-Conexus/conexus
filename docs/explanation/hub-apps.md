@@ -96,13 +96,19 @@ publishes. A member does not publish and has no way to ask to.
 
 Who is in the Project enters as `BUILDER` and holds every role: an owner and an administrator are
 in every Project, a developer in the ones they created or were given
-(`projects.project_member`), and a member in none. Until the published app reads its list, every
-role that enters a Project enters the published app as `BUILDER`. Anyone else needs a row in
-`projects.app_access` and enters only the published app, as `USER` with that row's role
-(`hub/projects/hosts.ts`). Rows come from app invitations, which only an owner or an
-administrator sends. The role offered must be one the published manifest declares
-(`hub/projects/app-access.ts`). Revoking access deletes the row and ends the person's app
-sessions. A role the published version stops declaring stays on the row and admits nothing.
+(`projects.project_member`), and a member in none. This holds for the Prévia and for the published
+app. Anyone else needs a row in `projects.app_access` and enters only the published app, as `USER`
+with that row's role (`hub/projects/hosts.ts`). A member of the company is put on the list by
+choosing their name. Who is outside the company enters by an app invitation only. Whoever builds in
+the Project manages its list. Only an owner or an administrator reads the company's list and takes
+a person off every app.
+
+A row with `every_role` holds every role. Only the migration to the list writes it, so a member who
+already used an app keeps what they had. Choosing a role for that row turns `every_role` off.
+
+The role offered must be one the published manifest declares (`hub/projects/app-access.ts`).
+Revoking access deletes the row and ends the person's app sessions. A role the published version
+stops declaring stays on the row: the person still opens the app, with no role.
 
 ## The app database
 

@@ -7,6 +7,7 @@ import {
   inviteToApp,
   listAppAccess,
   listCompanyAppAccess,
+  listCompanyApps,
   listMyApps,
   listProjectPeople,
   listProjects,
@@ -21,7 +22,13 @@ import type { FailureLog } from '../../platform/failure.ts'
 import { answer, serve } from '../../platform/http.ts'
 import { deliveredOrRefused } from '../identity/public.ts'
 import type { AccessDeps } from './app-access.ts'
-import { changeAccess, readCompanyAccess, readProjectAccess, revokeAccess } from './app-access.ts'
+import {
+  putAccess,
+  readCompanyAccess,
+  readCompanyApps,
+  readProjectAccess,
+  revokeAccess,
+} from './app-access.ts'
 import { inviteToAppCommand } from './app-invitation-invite.ts'
 import {
   appInvitationOf,
@@ -45,8 +52,9 @@ function registerAccessRoutes(app: FastifyInstance, deps: AccessDeps): void {
     answer(await readProjectAccess(deps, { person, ...params })),
   )
   serve(app, changeAppAccess, async ({ person, params, body, log }) => {
-    const changed = await changeAccess(deps, { person, ...params, role: body.role })
-    log.info({ ...params, by: person.id, role: body.role }, 'APP_ACCESS_CHANGED')
+    const changed = await putAccess(deps, { person, ...params, role: body.role })
+    const fields = { ...params, by: person.id }
+    log.info(body.role === null ? fields : { ...fields, role: body.role }, 'APP_ACCESS_CHANGED')
     return answer({ person: changed })
   })
   serve(app, revokeAppAccess, ({ person, params, log }) => revoked({ person, ...params }, log))
@@ -54,6 +62,9 @@ function registerAccessRoutes(app: FastifyInstance, deps: AccessDeps): void {
     answer(await readCompanyAccess(deps, { person, ...params }, query.page)),
   )
   serve(app, revokeAllAppAccess, ({ person, params, log }) => revoked({ person, ...params }, log))
+  serve(app, listCompanyApps, async ({ person, params }) =>
+    answer({ apps: await readCompanyApps(deps, { person, ...params }) }),
+  )
   serve(app, listMyApps, async ({ person }) =>
     answer({ apps: await appsOfPerson(deps, person.id) }),
   )

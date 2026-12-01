@@ -163,7 +163,6 @@ function companyPage(role: Role, mayInviteAs: Role[], id = COMPANY.id, name = LO
         },
       ],
       next: { kind: 'END' },
-      mayManage: true,
     }),
   }
 }

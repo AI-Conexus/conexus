@@ -53,7 +53,7 @@ export function hub(view: View) {
   const sent: { key: string | null; body: unknown }[] = []
   server.use(
     sessionRead(() => ANA),
-    companyAppAccessRead(undefined, view.role !== 'member'),
+    companyAppAccessRead(),
     http.get(`*/api/companies/${COMPANY.id}`, () =>
       HttpResponse.json(
         getCompany.success.body.parse({

@@ -38,11 +38,12 @@ const Member = z.object({ userId: z.string(), role: z.string() })
 /**
  * What taking a person out of a company asks of the rest of the Hub, as the library's hooks. The
  * order closes the access: before the member's row goes, the person's conversations are released
- * (their rows leave with the member, which cascades) and their sent invitations and the app access
- * they held before joining, inert while a member, are taken in one transaction of the Hub's. A
- * failure of either stops the removal, so the person stays with what they had; the library's own
- * delete failing afterwards leaves the closed side too. After the delete, which cannot be undone,
- * the person's sessions in those apps end, and a failure there is a line in the log.
+ * (their rows leave with the member, which cascades) and their sent invitations and their rows on
+ * the apps' lists are taken in one transaction of the Hub's. A failure of either stops the removal,
+ * so the person stays with what they had; the library's own delete failing afterwards leaves the
+ * closed side too. After the delete, which cannot be undone, the rows a list change wrote while the
+ * removal ran are taken too, a change that held the member's row having made the delete wait, and
+ * the person's sessions in those apps end; a failure there is a line in the log.
  */
 export function memberHooks(deps: Deps) {
   // What the before step took, for the after step of the same removal to end the sessions of.
@@ -67,8 +68,19 @@ export function memberHooks(deps: Deps) {
     deps.log().info(who, 'CONVERSATIONS_RELEASED')
   }
 
-  async function endSessions(who: Who): Promise<void> {
-    const projectIds = taken.get(keyOf(who)) ?? []
+  async function takeLeft(who: Who): Promise<readonly ProjectId[]> {
+    try {
+      return await deps.database.command({ kind: 'COMPANY', ...who }, (tx) =>
+        deps.apps().takeAccess(tx, who),
+      )
+    } catch {
+      deps.log().error(who, 'APP_ACCESS_NOT_TAKEN')
+      return []
+    }
+  }
+
+  async function afterGone(who: Who): Promise<void> {
+    const projectIds = [...(taken.get(keyOf(who)) ?? []), ...(await takeLeft(who))]
     taken.delete(keyOf(who))
     await deps
       .apps()
@@ -117,13 +129,13 @@ export function memberHooks(deps: Deps) {
   /** After `leave` answered: the leaver's sessions in the apps end, as a removed person's do. */
   async function afterLeave(ctx: HookContext): Promise<void> {
     const left = MemberRow.safeParse(ctx.context.returned)
-    if (left.success) await endSessions(whoOf(left.data))
+    if (left.success) await afterGone(whoOf(left.data))
   }
 
   return {
     organizationHooks: {
       beforeRemoveMember: async (data: unknown) => releaseAccess(whoOf(Removal.parse(data).member)),
-      afterRemoveMember: async (data: unknown) => endSessions(whoOf(Removal.parse(data).member)),
+      afterRemoveMember: async (data: unknown) => afterGone(whoOf(Removal.parse(data).member)),
     },
     beforeLeave,
     afterLeave,

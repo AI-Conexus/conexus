@@ -79,13 +79,11 @@ function rows() {
     .slice(1)
 }
 
-test('a dona: os membros com todos os papéis, a pessoa com o papel e o convite, e o formulário', async () => {
+test('quem está no Projeto: a pessoa da lista com o papel e o convite, e o formulário', async () => {
   hub({ list: accessView() })
   await open()
   await screen.findByText('Carla Souza')
   expect(rows().map((row) => row.textContent)).toEqual([
-    'Ana Limaana@example.testTodos os papéis',
-    'Davi Costadavi@example.testTodos os papéis',
     expect.stringMatching(/^Carla Souzacarla@example\.test · desde 28\/10Vendedor.*Tirar acesso$/),
     expect.stringMatching(
       /^carla2@example\.testconvite pendente · vence 04\/11\/2026.*GerenteCancelar convite$/,
@@ -165,6 +163,16 @@ test('dar acesso: o e-mail e o papel vão com a chave de tentativa e o aviso diz
   expect(writes[0]?.key).toMatch(/\S/)
 })
 
+test('o e-mail de quem já é da empresa: a frase não promete papel nenhum', async () => {
+  hub({ list: accessView() }, { invite: () => refusal('APP_ACCESS_MEMBER') })
+  await open()
+  fireEvent.change(await screen.findByLabelText('E-mail'), {
+    target: { value: 'ana@example.test' },
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Dar acesso' }))
+  expect(await screen.findByText('Esta pessoa já é da empresa.')).toBeTruthy()
+})
+
 for (const code of ['APP_ACCESS_MEMBER', 'APP_ACCESS_EXISTS'] as const) {
   test(`dar acesso recusado ${code}: a frase do código fica no campo do e-mail`, async () => {
     hub({ list: accessView() }, { invite: () => refusal(code) })
@@ -177,30 +185,11 @@ for (const code of ['APP_ACCESS_MEMBER', 'APP_ACCESS_EXISTS'] as const) {
   })
 }
 
-test('o membro vê quem usa o app, sem Select, sem Tirar acesso e sem formulário', async () => {
-  hub({ list: accessView({ mayManage: false }) })
-  await open()
-  await screen.findByText('Carla Souza')
-  expect(screen.queryByLabelText('Papel de Carla Souza')).toBeNull()
-  expect(screen.queryByRole('button', { name: /Tirar acesso/ })).toBeNull()
-  expect(screen.queryByRole('button', { name: /Cancelar convite/ })).toBeNull()
-  expect(screen.queryByRole('button', { name: 'Dar acesso' })).toBeNull()
-  expect(screen.getByText('Só o dono ou um administrador dá ou tira acesso ao app.')).toBeTruthy()
-  expect(screen.queryByText('Publique o app para dar acesso a alguém.')).toBeNull()
-})
-
-test('o membro de um app sem versão publicada não lê a frase de quem publica', async () => {
-  hub({ list: accessView({ mayManage: false, published: false, roles: [], people: [] }) })
-  await open()
-  expect(screen.queryByText('Publique o app para dar acesso a alguém.')).toBeNull()
-})
-
 test('sem versão publicada: a frase e nenhum formulário', async () => {
   hub({ list: accessView({ published: false, roles: [], people: [], invitations: [] }) })
   await open()
   expect(await screen.findByText('Publique o app para dar acesso a alguém.')).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Dar acesso' })).toBeNull()
-  expect(screen.queryByText(/Só o dono ou um administrador/)).toBeNull()
 })
 
 test('um app sem papéis: o formulário só pede o e-mail e manda o papel nulo', async () => {
@@ -222,18 +211,6 @@ test('o papel que a versão publicada não tem mais: a linha diz e o Select pede
   await open()
   expect(await screen.findByText('Papel que a versão publicada não tem mais')).toBeTruthy()
   expect(screen.getByLabelText('Papel de Carla Souza').textContent).toContain('Escolha um papel')
-})
-
-test('o membro lê que o papel sumiu, sem Select', async () => {
-  hub({
-    list: accessView({
-      mayManage: false,
-      people: [{ ...CARLA, role: 'caixa', roleDeclared: false }],
-    }),
-  })
-  await open()
-  expect(await screen.findByText('Papel que a versão publicada não tem mais')).toBeTruthy()
-  expect(screen.queryByLabelText('Papel de Carla Souza')).toBeNull()
 })
 
 test('um segundo convite recusado apaga o aviso do primeiro', async () => {

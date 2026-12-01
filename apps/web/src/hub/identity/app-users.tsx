@@ -63,7 +63,7 @@ function Apps({ companyId, person }: { companyId: CompanyId; person: Person }) {
 
 /**
  * "Quem usa os apps": the people from outside the company with the apps they use, each app leading
- * to its Projeto's section; whoever manages takes a person from every app at once (step 18, H).
+ * to its Projeto's section; each person is taken from every app at once (step 18, H).
  */
 export function AppUsers(props: { companyId: CompanyId; page: string | undefined }) {
   const { companyId, page } = props
@@ -72,9 +72,6 @@ export function AppUsers(props: { companyId: CompanyId; page: string | undefined
   return (
     <section className="flex flex-col gap-lg">
       <SectionTitle>Quem usa os apps</SectionTitle>
-      {!data.mayManage && (
-        <p className="text-text-2">Só o dono ou um administrador dá ou tira acesso aos apps.</p>
-      )}
       {data.people.length === 0 ? (
         <Empty>Ninguém de fora da empresa usa os apps.</Empty>
       ) : (
@@ -98,7 +95,7 @@ export function AppUsers(props: { companyId: CompanyId; page: string | undefined
                   </TableCell>
                 )}
                 <TableCell className="w-px px-sm">
-                  {data.mayManage && <RevokeEverywhere companyId={companyId} person={person} />}
+                  <RevokeEverywhere companyId={companyId} person={person} />
                 </TableCell>
               </TableRow>
             ))}

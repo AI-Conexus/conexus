@@ -227,7 +227,7 @@ export function hubServer() {
     // The invitation form and the administration record read the company's groups; none here.
     http.get('*/api/companies/:companyId/teams', () => HttpResponse.json({ teams: [] })),
     http.get('*/api/companies/:companyId/app-access', () =>
-      HttpResponse.json({ people: [], next: { kind: 'END' }, mayManage: true }),
+      HttpResponse.json({ people: [], next: { kind: 'END' } }),
     ),
     http.get('*/api/companies/:companyId/model-accounts', () =>
       HttpResponse.json(

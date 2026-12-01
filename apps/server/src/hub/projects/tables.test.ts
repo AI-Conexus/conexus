@@ -22,6 +22,7 @@ test('catálogo: as colunas, os únicos e as restrições de Projeto e do banco 
       'app_access.person_id text NO',
       'app_access.role text YES',
       `app_access.granted_at ${TS} NO`,
+      'app_access.every_role boolean NO',
       'app_invitation.id text NO',
       'app_invitation.company_id text NO',
       'app_invitation.project_id text NO',
@@ -56,6 +57,7 @@ test('catálogo: as colunas, os únicos e as restrições de Projeto e do banco 
   )
   assert.deepEqual(constraints, [
     { name: 'app_access_company_id_project_id_fkey', type: 'f' },
+    { name: 'app_access_every_role_check', type: 'c' },
     { name: 'app_access_pkey', type: 'p' },
     { name: 'app_invitation_company_id_attempt_key_key', type: 'u' },
     { name: 'app_invitation_company_id_project_id_fkey', type: 'f' },
@@ -345,5 +347,18 @@ test('o acesso a um app: a função dá à pessoa só os seus, sem Projeto apaga
   assert.deepEqual(
     left.map((app) => app.projectName),
     ['Encomendas'],
+  )
+})
+
+test('o acesso a um app: papel junto com `every_role` é recusado', async (t) => {
+  const { database } = await seeded(t)
+  await database.command(IN_A, (tx) =>
+    tx.execute(grant('projectA1AAAAAAAAAAAAAAAAAAAAAAA', A, CARLA, 'gerente')),
+  )
+  await assert.rejects(
+    database.command(IN_A, (tx) =>
+      tx.execute(sql`update projects.app_access set every_role = true`),
+    ),
+    refusedWith('23514'),
   )
 })

@@ -92,10 +92,6 @@ function registerWrites(app: FastifyInstance, deps: Deps): void {
   serve(app, createInvitation, async ({ person, params, body, attemptKey, log, signal }) => {
     const made = await invite({ person, ...params, ...body, attemptKey })
     const invitation = pendingOf(made.row)
-    // The address's open app invitations give way to the company's, a member using every app.
-    for (const projectId of made.canceled) {
-      log.info({ companyId: params.companyId, projectId }, 'INVITATION_CANCELED')
-    }
     if (made.created) {
       log.info({ companyId: params.companyId }, 'INVITATION_CREATED')
     }

@@ -40,18 +40,25 @@ const APP = {
 }
 const PERSON = { personId: 'person-dora', name: LONG_NAME, email: LONG_EMAIL }
 
-function accessList(mayManage: boolean) {
+function accessList() {
   return {
     [`GET /api/companies/${COMPANY.id}/projects/${PROJECT_ID}/access`]: ok(listAppAccess, {
       roles: [{ name: 'vendedor', label: 'Vendedor' }],
       published: true,
-      members: [{ personId: 'person-ana', name: LONG_NAME, email: LONG_EMAIL }],
+      mayAddMembers: [{ personId: 'person-ana', name: LONG_NAME, email: LONG_EMAIL }],
       people: [
-        { ...PERSON, role: 'vendedor', roleDeclared: true, grantedAt: '2026-10-28T12:00:00.000Z' },
+        {
+          ...PERSON,
+          role: 'vendedor',
+          everyRole: false,
+          roleDeclared: true,
+          grantedAt: '2026-10-28T12:00:00.000Z',
+        },
         {
           ...PERSON,
           personId: 'person-edu',
           role: 'gerente',
+          everyRole: false,
           roleDeclared: false,
           grantedAt: '2026-10-28T12:00:00.000Z',
         },
@@ -64,7 +71,6 @@ function accessList(mayManage: boolean) {
           expiresAt: '2026-11-04T12:00:00.000Z',
         },
       ],
-      mayManage,
     }),
   }
 }
@@ -120,14 +126,8 @@ export const APP_STATES: State[] = [
   {
     name: 'Quem usa o app, quem gerencia',
     path: ACCESS,
-    replies: { ...OWNER, ...projectsPage(COMPANY.id), ...accessList(true) },
+    replies: { ...OWNER, ...projectsPage(COMPANY.id), ...accessList() },
     settle: (p) => waitFor(p, 'Dar acesso'),
-  },
-  {
-    name: 'Quem usa o app, o membro',
-    path: ACCESS,
-    replies: { ...OWNER, ...projectsPage(COMPANY.id), ...accessList(false) },
-    settle: (p) => waitFor(p, 'Só o dono ou um administrador dá ou tira acesso ao app.'),
   },
   {
     name: 'Seus apps',
