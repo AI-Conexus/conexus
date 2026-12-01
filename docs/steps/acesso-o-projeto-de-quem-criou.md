@@ -317,7 +317,7 @@ da U3 (aprovado pelo fundador às ~12h45, regra D11; o Postgres recusa `FOR SHAR
 no relatório da etapa;
 mesma forma de `auth.member`, migração `20261017040314_company_scope_roles`, linhas 28-33), e a linha
 `ALTER TABLE projects.project_member OWNER TO test_owner` em `database-grants.sql`, como as outras.
-U1 só começa com a resposta do fundador a A.
+A (as permissões acima, D11) foi respondida (a) pelo fundador em 2026-12-01 ~12h45.
 
 ### As skills e a leitura
 
