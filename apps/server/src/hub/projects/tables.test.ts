@@ -11,7 +11,7 @@ test('catálogo: as colunas, os únicos e as restrições de Projeto e do banco 
   const columns = await asOwner(
     `select table_name || '.' || column_name || ' ' || data_type || ' ' || is_nullable as "column"
        from information_schema.columns
-      where table_schema = 'projects' and table_name <> 'conversation'
+      where table_schema = 'projects' and table_name not in ('conversation', 'project_member')
       order by table_name, ordinal_position`,
   )
   assert.deepEqual(
@@ -51,7 +51,8 @@ test('catálogo: as colunas, os únicos e as restrições de Projeto e do banco 
   const constraints = await asOwner(
     `select conname as name, contype as type from pg_constraint
       where connamespace = 'projects'::regnamespace and contype <> 'n'
-        and conrelid <> 'projects.conversation'::regclass order by conname`,
+        and conrelid not in ('projects.conversation'::regclass, 'projects.project_member'::regclass)
+      order by conname`,
   )
   assert.deepEqual(constraints, [
     { name: 'app_access_company_id_project_id_fkey', type: 'f' },
@@ -108,6 +109,7 @@ test('catálogo: as políticas de linha, e o mesmo nome em outra caixa é recusa
       'project invitation_select {hub_invitation} SELECT',
       'project operator_delete {hub_operator} DELETE',
       'project operator_select {hub_operator} SELECT',
+      'project_member company_all {hub_company} ALL',
     ],
   )
   const secured = await asOwner(
@@ -120,6 +122,7 @@ test('catálogo: as políticas de linha, e o mesmo nome em outra caixa é recusa
     { name: 'company_database', secured: true },
     { name: 'conversation', secured: true },
     { name: 'project', secured: true },
+    { name: 'project_member', secured: true },
   ])
   function plant(id: string, company: string, name: string) {
     return asOwner(

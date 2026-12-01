@@ -1,6 +1,7 @@
 import type { SQLWrapper } from 'drizzle-orm'
 import { sql } from 'drizzle-orm'
 import {
+  boolean,
   check,
   foreignKey,
   integer,
@@ -14,6 +15,7 @@ import {
 } from 'drizzle-orm/pg-core'
 import { SCOPE_ROLES, scoped } from '../../platform/database.ts'
 import { ADMINISTRATOR, policy } from '../identity/public.ts'
+import { member } from '../identity/public-tables.ts'
 
 const { invitationId } = scoped
 
@@ -77,6 +79,36 @@ export const project = projects.table(
 export function projectNameColumn(projectId: SQLWrapper) {
   return sql<string>`(select ${project.name} from ${project} where ${project.id} = ${projectId})`
 }
+
+/** A member who is in this Projeto, and whether they created it. */
+export const projectMember = projects.table(
+  'project_member',
+  {
+    companyId: text('company_id').notNull(),
+    projectId: text('project_id').notNull(),
+    personId: text('person_id').notNull(),
+    creator: boolean('creator').notNull().default(false),
+    grantedAt: timestamp('granted_at', { withTimezone: true })
+      .notNull()
+      .default(sql`statement_timestamp()`),
+  },
+  (table) => [
+    primaryKey({ columns: [table.projectId, table.personId] }),
+    foreignKey({
+      name: 'project_member_company_id_project_id_fkey',
+      columns: [table.companyId, table.projectId],
+      foreignColumns: [project.companyId, project.id],
+    }).onDelete('cascade'),
+    // Leaving the company takes the person's rows.
+    foreignKey({
+      name: 'project_member_company_id_person_id_fkey',
+      columns: [table.companyId, table.personId],
+      foreignColumns: [member.organizationId, member.userId],
+    }).onDelete('cascade'),
+    uniqueIndex('project_member_creator_key').on(table.projectId).where(sql`${table.creator}`),
+    policy(SCOPE_ROLES.COMPANY, 'all', OWN_COMPANY),
+  ],
+)
 
 /** A person who is not a member and uses this Projeto's app, with one role (step 18, C). */
 export const appAccess = projects.table(
