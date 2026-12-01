@@ -463,7 +463,7 @@ Hipótese, fora do repositório até o estudo do marco (etapa do Negócio, `D4`,
 
 - **Para que serve.** Achar um Projeto e abri-lo, ou começar um novo. A1 e E3.
 - **Conteúdo obrigatório.** "Todos os projetos"; a frase do que é um Projeto (`hub/projects/project-state.ts`, hoje curta, porque o mapa inclui agentes e automações); por Projeto, nome, estado do app em uma palavra (`project-state.ts`), dia de criação (`project-cards.tsx`). Falta com fonte: dono, última mudança, busca, filtro, ordem, a página e o filtro no endereço (web W18).
-- **Ações.** Novo projeto, todo membro (`projects.tsx`). Abrir (o cartão é o link, `project-cards.tsx`). Paginar.
+- **Ações.** Novo projeto, quem constrói: Dono, Administrador e Desenvolvedor (`projects.tsx`). Abrir (o cartão é o link, `project-cards.tsx`). Paginar.
 - **Ação principal.** Novo projeto. Hoje é um botão `ghost` (`new-project-dialog.tsx`).
 - **Estados.** "Nenhum projeto ainda" com "Novo projeto" duas vezes; lista em branco sem esqueleto; 50 por página (`packages/hub-api/src/companies.ts`); erro sem ação; "Projeto apagado." (`projects.tsx`).
 - **Faixa de dados.** Nome 1 a 100 (`packages/hub-api/src/projects.ts`); até 50 por página. Volume típico, hipótese (2 no inventário).
@@ -475,7 +475,7 @@ Hipótese, fora do repositório até o estudo do marco (etapa do Negócio, `D4`,
 
 - **Para que serve.** Criar o Projeto que vai guardar uma conversa e um app. A1.
 - **Conteúdo obrigatório.** "Novo projeto"; "Nome do projeto" (`packages/hub-api/src/projects.ts`); o endereço do app ao digitar (`hub/projects/name-step.tsx`); criar e cancelar.
-- **Ações.** Criar, todo membro; Cancelar; Tentar de novo; Abrir o Projeto se a abertura falhou.
+- **Ações.** Criar, quem constrói; Cancelar; Tentar de novo; Abrir o Projeto se a abertura falhou.
 - **Ação principal.** Criar projeto.
 - **Estados.** "Preparando o banco da empresa…" no primeiro; "Criando…"; nome ou endereço repetido; falha sem confirmação.
 - **Faixa de dados.** Nome 1 a 100. Máximo do endereço: em aberto.
