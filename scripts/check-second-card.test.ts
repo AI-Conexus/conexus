@@ -132,7 +132,12 @@ test('cartão novo com um dos três trilhos da L1, ou um apelido, é aceito', ()
     const run = added({ 'novo.md': `# novo\n\nTrilho: ${line}\n` }, '--base', 'main')
     assert.equal(run.status, 0, `${line}: ${run.stderr}`)
   }
-  assert.equal(added({ 'novo.md': '# novo\n\nTrilho: fronteira\n' }, '--base', 'main').status, 1)
+  for (const line of ['fronteira', 'dadosx', 'dados-x'])
+    assert.equal(
+      added({ 'novo.md': `# novo\n\nTrilho: ${line}\n` }, '--base', 'main').status,
+      1,
+      line,
+    )
 })
 
 test('um pull request em rascunho aceita o segundo cartão da trilha; fora do rascunho, recusa', () => {

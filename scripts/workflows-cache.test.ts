@@ -17,7 +17,7 @@ const install = read<{ runs: { steps: Step[] } }>('actions/install/action.yml')
 test('toda instalação do npm guarda o cache de download sob o hash do lockfile', () => {
   const setups = [
     ...install.runs.steps,
-    ...Object.entries(ci.jobs).flatMap(([name, job]) => (name === 'processo' ? [] : job.steps)),
+    ...Object.values(ci.jobs).flatMap((job) => job.steps),
   ].filter((step) => step.uses?.startsWith('actions/setup-node@'))
   assert.ok(setups.length >= 2)
   for (const step of setups) {

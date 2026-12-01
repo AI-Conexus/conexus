@@ -23,7 +23,8 @@ export function cardsInConstruction(root: string, names: string[]): Map<string, 
 
 export function tracksAffected(root: string, base: string, inConstruction: Set<Track>): Set<Track> {
   const touched = tracksTouched(root, base)
-  return touched.size > 0 ? touched : inConstruction
+  // A product file outside a track's own folders, `frontier`, may be any track's work.
+  return touched.size > 0 && !touched.has('frontier') ? touched : inConstruction
 }
 
 function tracksTouched(root: string, base: string): Set<Track> {

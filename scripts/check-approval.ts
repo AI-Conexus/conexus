@@ -8,7 +8,8 @@
 // A pull request that changes product files names its card in its body, `Cartão: docs/steps/<x>.md`
 // or `Cartão: nenhum (L4 <issue url>)` or `Cartão: nenhum (AGENTS.md)`, read from PR_BODY, and only
 // that card is checked; a closing pull request that deletes the card is checked against the card at
-// its base (delivery L19). Without PR_BODY the track rule below holds and a warning says so.
+// its base (delivery L19). `nenhum` leaves the card to the review. Without a card line, or without
+// product files, the track rule below holds.
 // Revalidate by 2027-04-13, or when the approval line changes shape.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -109,7 +110,8 @@ function checkCard(card: string, deleted = false): void {
 }
 
 // The card line is enforced once the guide states it (L6), so the guide's own pull request flips it.
-const CARD_LINE = /^Cartão: (?:docs\/steps\/([^/\s]+\.md)|nenhum \((L4 \S+|AGENTS\.md)\))\s*$/m
+const CARD_LINE =
+  /^Cartão: (?:docs\/steps\/([^/\s]+\.md)|nenhum \((L4 https:\/\/github\.com\/developmentconexus-ops\/conexus\/issues\/\d+|AGENTS\.md)\))\s*$/m
 const LINE_RULE = 'Cartão: docs/steps/'
 
 function namedCard(): boolean {

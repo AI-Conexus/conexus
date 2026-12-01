@@ -117,7 +117,13 @@ test('código sem a linha Cartão é recusado quando o guia a exige, e só avisa
 test('uma linha Cartão malformada é recusada, mesmo antes de o guia a exigir', () => {
   const dir = approvedOnMain()
   codeOnTopic(dir)
-  for (const line of ['Cartão: e01-x', 'Cartão: nenhum', 'Cartão: nenhum (porque sim)']) {
+  for (const line of [
+    'Cartão: e01-x',
+    'Cartão: nenhum',
+    'Cartão: nenhum (porque sim)',
+    'Cartão: nenhum (L4 x)',
+    'Cartão: nenhum (L4 https://github.com/o/r/issues/1)',
+  ]) {
     const result = runBody(dir, line)
     assert.equal(result.status, 1, line)
     assert.match(result.stderr, /^card-line-malformed: /)
@@ -127,7 +133,10 @@ test('uma linha Cartão malformada é recusada, mesmo antes de o guia a exigir',
 test('a linha nenhum com motivo passa e avisa em destaque', () => {
   const dir = approvedOnMain(RULE)
   codeOnTopic(dir)
-  for (const reason of ['L4 https://github.com/o/r/issues/1', 'AGENTS.md']) {
+  for (const reason of [
+    'L4 https://github.com/developmentconexus-ops/conexus/issues/1617',
+    'AGENTS.md',
+  ]) {
     const result = runBody(dir, `Cartão: nenhum (${reason})\n`)
     assert.equal(result.status, 0)
     assert.match(result.stdout, new RegExp(`^SEM CARTÃO: ${reason.replaceAll('.', '\\.')}$`, 'm'))
@@ -143,6 +152,16 @@ test('sem PR_BODY avisa e confere como antes, pelos cartões do trilho', () => {
   git(dir, 'rm', '-q', 'docs/approvals/e01-x.md')
   git(dir, 'commit', '-qm', 'drop approval')
   assert.equal(runBody(dir, undefined).status, 1)
+})
+
+test('sem a linha Cartão, código fora das pastas de um trilho confere os cartões de todos', () => {
+  const dir = approvedOnMain()
+  write(dir, 'docs/steps/e01-x.md', 'card\n\nTrilho: agentes e apps. Mudou depois da aprovação.\n')
+  commit(dir, 'card changed after approval')
+  codeOnTopic(dir)
+  const result = runBody(dir, 'sem a linha\n')
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /^card-changed-after-approval: docs\/steps\/e01-x\.md/)
 })
 
 test('só o código pede a linha: um pull request de documentos não a pede', () => {
