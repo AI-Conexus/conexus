@@ -271,6 +271,9 @@ primeiro tem a palavra do fundador. Os outros são propostos e ele aprova no fim
   na migração `20261115071451_data_read`, sem preencher o passado. Quem usou um app só antes disso e
   não tem sessão guardada fica fora da F4. A página do fundador diz isso.
 - `every_role` existe só para as linhas migradas e some quando o cartão do SDK decidir os papéis.
+- O sino conta aviso antigo de automação sem mostrar linha para ele: o painel deixou de mostrar esses
+  avisos com o PR 1523, e nada mais os grava. "Marcar todas como lidas" limpa o número. Volta com a
+  caixa de Avisos (`R6`, `docs/steps/trilhas/redesenho.md:53`) ou com o primeiro aviso novo.
 
 ## As decisões do firstmate
 
@@ -375,6 +378,9 @@ e precisar ler `project_member`: as permissões voltam ao fundador (D11).
    - **Os avisos.** `H/notifications/request-notices.ts`, a leitura deles em `notifications.ts`, os
      tipos `REQUEST_OPENED` e `REQUEST_DECIDED` do sino (servidor, contrato e `bell.tsx`), e a
      tabela `notifications.request_notice` com `noticeIndexAndPolicies`, que só ela usa.
+   - **O sino fica** (critério 8). Sem tipo com linha no painel, `bell.tsx` perde `Item`, `textOf`,
+     `decidedText` e `isRequest`, e o painel diz sempre "Nenhuma notificação.". O número, a releitura
+     e "Marcar todas como lidas" ficam: limpam aviso antigo de automação (dívida).
    - **As tabelas.** `drizzle-kit generate` gera uma migração que apaga `request_notice`, depois
      `requests.request` e o esquema `requests`. A primeira linha é `-- contract:` com a palavra do
      fundador. As linhas de `database-grants.sql` das duas tabelas e do esquema saem no mesmo
@@ -395,8 +401,10 @@ e precisar ler `project_member`: as permissões voltam ao fundador (D11).
      `H/apps/published-by-migration.test.ts` sai, porque a migração que ele roda de novo lê
      `requests.request` (a migração fica, data D7). Os
      testes só do pedido saem (`H/requests/*.test.ts`, `request-line`, `publish-request`,
-     `request-said`, os casos de pedido de `notifications.test.ts`, `bell.test.tsx` e
-     `isolation-requests.test.ts`).
+     `request-said`, os casos de pedido de `notifications.test.ts` e `isolation-requests.test.ts`).
+     `bell.test.tsx` perde os dois casos de frase e toque; os outros trocam o dado por um aviso de
+     automação (`AUTOMATION_PAUSED`) e mantêm o que prometem. O caso "sem não lidas" passa a ver
+     "Nenhuma notificação." onde via a linha do pedido.
    - Use `git grep -n -E "publishRequest|requestPublish|PublishRequest|RequestPublish|PUBLISH_REQUEST|publish-request|request_notice|requestNotice|noticeRequests|RequestLine|request-failures|REQUEST_OPENED|REQUEST_DECIDED|\bOpens\b|opensOf|requestsOf|appUsersOf|audienceOf" -- apps packages`
      até sobrar só `PUBLISH_REQUEST_DECIDED` do registro e as migrações.
 
