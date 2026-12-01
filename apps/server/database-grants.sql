@@ -19,7 +19,6 @@ ALTER SCHEMA notifications OWNER TO test_owner;
 ALTER SCHEMA ontology OWNER TO test_owner;
 ALTER SCHEMA operations OWNER TO test_owner;
 ALTER SCHEMA projects OWNER TO test_owner;
-ALTER SCHEMA requests OWNER TO test_owner;
 ALTER SCHEMA treatment OWNER TO test_owner;
 -- Step 5, provisional until the founder's word (firstmate, 2026-10-17): the operator's administrator
 -- check, one SECURITY DEFINER function owned by a role that cannot log in and reads only the
@@ -91,7 +90,6 @@ ALTER TABLE hub.starts OWNER TO test_owner;
 ALTER TABLE lake.company_lake OWNER TO test_owner;
 ALTER TABLE notifications.alert_recipient OWNER TO test_owner;
 ALTER TABLE notifications.notification OWNER TO test_owner;
-ALTER TABLE notifications.request_notice OWNER TO test_owner;
 ALTER TABLE ontology.code_version OWNER TO test_owner;
 ALTER VIEW ontology.code OWNER TO test_owner;
 ALTER TABLE ontology.concept_version OWNER TO test_owner;
@@ -117,7 +115,6 @@ ALTER TABLE projects.company_database OWNER TO test_owner;
 ALTER TABLE projects.conversation OWNER TO test_owner;
 ALTER TABLE projects.project OWNER TO test_owner;
 ALTER TABLE projects.project_member OWNER TO test_owner;
-ALTER TABLE requests.request OWNER TO test_owner;
 ALTER TABLE treatment.model OWNER TO test_owner;
 ALTER TABLE treatment.model_run OWNER TO test_owner;
 ALTER TABLE treatment.run OWNER TO test_owner;
@@ -172,10 +169,6 @@ GRANT USAGE ON SCHEMA projects TO hub_runtime;
 -- Step 18 (D11, founder 2026-10-28, "aPROVO PAGINA"): who uses an app and the Projects of one person.
 GRANT USAGE ON SCHEMA projects TO hub_invitation;
 GRANT USAGE ON SCHEMA projects TO hub_app_people;
--- Step 24.3.4, U2, the founder's word on the card (D11, "2. Aprovo"): a company's routes read, create and
--- change the state of a request to publish, and read, create and mark read what a request tells; both
--- leave by cascade, never by the Hub.
-GRANT USAGE ON SCHEMA requests TO hub_company;
 -- The treatment of the lake, T1 (D11, founder 2026-11-26, asked "O senhor aprova essas duas permissões, no PR próprio?", answered "2. Aprovo"): the permissions of the new treatment tables.
 GRANT USAGE ON SCHEMA treatment TO hub_company;
 GRANT USAGE ON SCHEMA treatment TO hub_operator;
@@ -432,11 +425,6 @@ GRANT SELECT,INSERT,DELETE ON TABLE notifications.alert_recipient TO hub_company
 -- leaves by cascade, never by the Hub.
 GRANT SELECT,INSERT ON TABLE notifications.notification TO hub_company;
 GRANT UPDATE(read_at) ON TABLE notifications.notification TO hub_company;
--- Step 24.3.4, U2, the founder's word on the card (D11, "2. Aprovo"): a company's routes read, create and
--- change the state of a request to publish, and read, create and mark read what a request tells; both
--- leave by cascade, never by the Hub.
-GRANT SELECT,INSERT ON TABLE notifications.request_notice TO hub_company;
-GRANT UPDATE(read_at) ON TABLE notifications.request_notice TO hub_company;
 -- A Ontologia da empresa, U1, with the founder's word in the pull request of its own (data D11; P1,
 -- 2026-11-12, in the card of the step): a company's routes read and write the inventory, the proofs,
 -- the proposals and their items, the revisions and the versions of the concepts, fields, codes,
@@ -512,13 +500,6 @@ GRANT SELECT(deleting_since) ON TABLE projects.project TO hub_app_people;
 -- granted_at, which no command writes, only for the row lock.
 GRANT SELECT,INSERT,DELETE ON TABLE projects.project_member TO hub_company;
 GRANT UPDATE(granted_at) ON TABLE projects.project_member TO hub_company;
--- Step 24.3.4, U2, the founder's word on the card (D11, "2. Aprovo"): a company's routes read, create and
--- change the state of a request to publish, and read, create and mark read what a request tells; both
--- leave by cascade, never by the Hub.
-GRANT SELECT,INSERT ON TABLE requests.request TO hub_company;
-GRANT UPDATE(state) ON TABLE requests.request TO hub_company;
-GRANT UPDATE(decided_by) ON TABLE requests.request TO hub_company;
-GRANT UPDATE(reason) ON TABLE requests.request TO hub_company;
 -- The treatment of the lake, T1 (D11, founder 2026-11-26, asked "O senhor aprova essas duas permissões, no PR próprio?", answered "2. Aprovo"): the permissions of the new treatment tables.
 GRANT SELECT,INSERT ON TABLE treatment.model TO hub_company;
 GRANT SELECT,DELETE ON TABLE treatment.model TO hub_operator;

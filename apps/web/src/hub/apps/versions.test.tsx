@@ -87,6 +87,16 @@ test('a mesma versão na Prévia e publicada tem as duas marcas e nenhum botão'
   expect(row?.querySelector('button')).toBeNull()
 })
 
+test('quem não publica vê as versões e nenhum Publicar esta', async () => {
+  await open(
+    { versions: [versionView(2, { live: true }), versionView(1, { published: true })] },
+    false,
+  )
+  const rows = await within(screen.getByRole('main')).findAllByRole('listitem')
+  expect(rows[0]?.textContent).toContain('Versão 2 · Na Prévia')
+  expect(screen.queryByRole('button', { name: 'Publicar esta' })).toBeNull()
+})
+
 test('503: a frase e "Tentar de novo", que lê de novo', async () => {
   const view = { versions: [versionView(1, { live: true })], failing: true }
   server.use(

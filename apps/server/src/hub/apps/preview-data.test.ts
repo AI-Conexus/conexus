@@ -12,7 +12,7 @@ import { queryAsLogin } from '../../platform/test-app-logins.ts'
 import { grantsOf, NO_LAKE } from '../access/test-grants.ts'
 import type { Person } from '../identity/test-hub.ts'
 import { call } from '../identity/test-hub.ts'
-import { memberOn } from '../identity/test-library.ts'
+import { changeRoleOf, memberOn } from '../identity/test-library.ts'
 import { builderDataOn } from './test-builder-data.ts'
 import { opened } from './test-conference.ts'
 import { browser, frameHandoff, PEDIDOS, PEDIDOS_PREVIA, redeem } from './test-handoff.ts'
@@ -22,12 +22,23 @@ const NOTAS = { alias: 'notas', table: 'sankhya_tgfcab', columns: ['nunota'] }
 const DAVI = { name: 'Davi Costa', email: 'davi@example.test' }
 const DORA = { name: 'Dora Lima', email: 'dora@example.test' }
 const RUI = { name: 'Rui Prado', email: 'rui@example.test' }
+const CAIO = { name: 'Caio Mota', email: 'caio@example.test' }
 
-/** Pedidos, whose Prévia reads `notas` from the lake; Davi a member with no grant. */
+/**
+ * Pedidos, whose Prévia reads `notas` from the lake; Davi a developer with no grant, given Pedidos,
+ * so the grants decide his Prévia (part 2 of access).
+ */
 async function world(t: Parameters<typeof companyForVersions>[0]) {
   const subject = await companyForVersions(t)
   const { tableId } = await plantLakeTable(subject, 'sankhya_tgfcab', ['nunota'])
-  const davi = await memberOn(subject.hub, subject.companyId, DAVI, 'member')
+  const davi = await memberOn(subject.hub, subject.companyId, DAVI, 'developer')
+  const shared = await call(
+    subject.hub,
+    subject.ana,
+    'PUT',
+    `${subject.projects}/${subject.projectId}/people/${davi.id}`,
+  )
+  assert.equal(shared.statusCode, 204, shared.body)
   const sent = await send(subject, subject.ana, folder({ data: [NOTAS] }))
   assert.equal(sent.preview?.state, 'ready', JSON.stringify(sent.preview))
   const grants = grantsOf(subject.hub, subject.companyId)
@@ -96,7 +107,7 @@ test('tirada a tabela, a próxima chamada da sessão da Prévia é recusada', as
   await w.lake(w.davi, [])
   const after = await check()
   assert.equal(after.statusCode, 403, after.body)
-  assert.equal(Object(after.json()).code, 'APP_ACCESS_REFUSED')
+  assert.equal(Object(after.json()).code, 'APP_DATA_NOT_REACHED')
 })
 
 test('a versão que não declara dado não abre a Prévia enquanto a publicada lê a tabela', async (t) => {
@@ -145,7 +156,7 @@ test('publicada a versão sem dado, a tabela que ficou no banco do app ainda fec
   notReached(refused, `${refused.body} while the run login reads ${JSON.stringify(rows)}`)
 })
 
-test('sem resposta do banco do app, a Prévia não abre para quem não lê tudo', async (t) => {
+test('sem resposta do banco do app, a Prévia não abre para quem não lê tudo, e diz que o banco caiu', async (t) => {
   const w = await world(t)
   await planted(w)
   await w.lake(w.davi, [w.tableId])
@@ -154,7 +165,9 @@ test('sem resposta do banco do app, a Prévia não abre para quem não lê tudo'
     Promise.resolve({ kind: 'FAILED', code: 'APP_DATA_UNAVAILABLE' }),
   )
   assert.equal((await open(w, w.ana)).statusCode, 200, 'who reads every table asks no catalog')
-  notReached(await open(w, w.davi))
+  const silent = await open(w, w.davi)
+  assert.equal(silent.statusCode, 503, silent.body)
+  assert.equal(Object(silent.json()).code, 'APP_DATABASE_UNAVAILABLE')
 })
 
 test('antes da primeira rodada, a tabela que a publicada lê já fecha a Prévia sem dado', async (t) => {
@@ -178,6 +191,13 @@ test('a porta de dados do Construtor e a leitura dos agentes pedem tudo o que es
   const on = await builderDataOn(t)
   const dora = await memberOn(on.hub, on.companyId, DORA, 'developer')
   const rui = await memberOn(on.hub, on.companyId, RUI, 'admin')
+  const given = await call(
+    on.hub,
+    on.ana,
+    'PUT',
+    `${on.projects}/${on.projectId}/people/${dora.id}`,
+  )
+  assert.equal(given.statusCode, 204, given.body)
   const signal = AbortSignal.timeout(20_000)
   const statement = { text: 'select nunota from notas' }
   function builder(person: Person, text = statement.text) {
@@ -196,4 +216,39 @@ test('a porta de dados do Construtor e a leitura dos agentes pedem tudo o que es
     assert.ok(answer.kind === 'ROWS', JSON.stringify(answer))
     assert.deepEqual(answer.rows, [[4242]])
   }
+})
+
+test('o Membro não entra na Prévia', async (t) => {
+  const w = await world(t)
+  await planted(w)
+  const caio = await memberOn(w.hub, w.companyId, CAIO, 'member')
+  await w.lake(caio, [w.tableId])
+  const reads = t.mock.method(w.hub.postgres.companyPostgres, 'readApp')
+  const refused = await open(w, caio)
+  assert.equal(refused.statusCode, 404, refused.body)
+  assert.equal(Object(refused.json()).code, 'NOT_FOUND')
+  assert.equal(reads.mock.callCount(), 0, 'refused before any query to the app database')
+
+  // Davi, with the Prévia open, is made a member: the next call of the app is refused.
+  await w.lake(w.davi, [w.tableId])
+  const { binding, hash } = browser()
+  const made = await frameHandoff(w.hub, w.davi, { host: PEDIDOS_PREVIA, binding: hash })
+  assert.equal(made.statusCode, 200, made.body)
+  const code = String(new URL(String(Object(made.json()).location)).searchParams.get('code'))
+  const redeemed = await redeem(w.hub, { host: PEDIDOS_PREVIA, code, binding })
+  assert.equal(redeemed.statusCode, 201, redeemed.body)
+  const session = String(Object(redeemed.json()).session)
+  function check() {
+    return w.hub.edge.inject({
+      method: 'GET',
+      url: `/api/app-sessions/current?host=${PEDIDOS_PREVIA}`,
+      headers: { [APP_SESSION_HEADER]: session },
+    })
+  }
+  assert.equal((await check()).statusCode, 200, 'given Pedidos, the call passes')
+  const demoted = await changeRoleOf(w.hub, w.ana, w.companyId, w.davi.id, 'member')
+  assert.equal(demoted.statusCode, 200, demoted.body)
+  const after = await check()
+  assert.equal(after.statusCode, 403, after.body)
+  assert.equal(Object(after.json()).code, 'APP_ACCESS_REFUSED')
 })

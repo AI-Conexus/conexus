@@ -7,7 +7,6 @@ import type { Database, ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { after, pageKey, pageOf } from '../../platform/pages.ts'
 import { admit, mayInviteAs, mayOperate } from './admission.ts'
-import { roleAllows } from './roles.ts'
 import { company, member, user } from './tables.ts'
 
 const PersonRole = z.object({ role: z.string().nullable() })
@@ -99,12 +98,9 @@ export function readCompany(
       role: admitted.role,
       mayInviteAs: mayInviteAs(admitted),
       may: {
-        manageAgents: admitted.may('manageAgents'),
-        manageAutomations: admitted.may('manageAutomations'),
         manageCopies: admitted.may('manageCopies'),
         manageNetwork: admitted.may('manageNetwork'),
         openAllNetwork: admitted.may('openAllNetwork'),
-        openConversationNetwork: admitted.may('openConversationNetwork'),
         proposeTreatment: admitted.may('proposeTreatment'),
         approveTreatment: admitted.may('approveTreatment'),
         readDataReads: admitted.may('readDataReads'),
@@ -112,7 +108,6 @@ export function readCompany(
         manageTeams: admitted.may('manageTeams'),
         manageDataGrants: admitted.may('manageDataGrants'),
         viewAppData: admitted.may('viewAppData'),
-        publishUnattendedWrite: roleAllows(admitted.role, { agent: ['publishUnattendedWrite'] }),
       },
     }
   })

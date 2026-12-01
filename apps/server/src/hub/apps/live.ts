@@ -40,27 +40,20 @@ export type Ungranted = (
   }[]
 >
 
-export type PublishInput = {
+type PublishInput = {
   companyId: CompanyId
   projectId: ProjectId
   number: number
   by: PersonId
 }
 
-/**
- * Closes the Projeto's open request once another version, or the one asked, is published
- * (step 24.3.4).
- */
-export type CloseRequests = (tx: CommandTx, input: PublishInput) => Promise<void>
-
 /** A publish and the app's catalog as it was read before the transaction (data-reach.ts). */
-export type Publishing = PublishInput & { present: readonly string[] | undefined }
+type Publishing = PublishInput & { present: readonly string[] | undefined }
 
 export type PublishDeps = {
   identity: Pick<IdentityPorts, 'mayReadTables'>
   lakeTablesOf: LakeTablesOf
   ungranted: Ungranted
-  closeRequests: CloseRequests
   log: FailureLog
 }
 
@@ -104,15 +97,7 @@ async function refuseUnreached(
   if (failure !== undefined) throw new Failure(failure, { details: { companyId, projectId } })
 }
 
-/**
- * The app is locked first, before the request `closeRequests` holds, the order a decision keeps too
- * (code C65).
- */
-export async function publishIn(
-  tx: CommandTx,
-  deps: PublishDeps,
-  input: Publishing,
-): Promise<AppVersion> {
+async function publishIn(tx: CommandTx, deps: PublishDeps, input: Publishing): Promise<AppVersion> {
   const { companyId, projectId, number, present } = input
   const held = await lockApp(tx, input)
   const row = await keptVersionOf(tx, input)
@@ -136,7 +121,6 @@ export async function publishIn(
     { kind: 'APP_VERSION_PUBLISHED', projectId, versionId: view.id },
   )
   if (sameVersion) return view
-  await deps.closeRequests(tx, input)
   deps.log.info({ by: input.by, companyId, projectId, number }, 'APP_VERSION_PUBLISHED')
   return view
 }
@@ -156,8 +140,8 @@ export async function publishVersion(
   const { companyId, projectId, number } = input
   const who = { companyId, personId: input.person.id }
   const present = await presentUnlessReadsAll(deps, { ...who, projectOf: async () => projectId })
-  return deps.identity.commandAs(who, 'publishAppVersion', async (tx) => {
-    await liveProject(deps, tx, input)
+  return deps.identity.commandAs(who, 'publishAppVersion', async (tx, proof) => {
+    await liveProject(deps, tx, input, proof)
     return publishIn(tx, deps, { companyId, projectId, number, by: input.person.id, present })
   })
 }

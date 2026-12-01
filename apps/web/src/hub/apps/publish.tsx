@@ -7,31 +7,7 @@ import { HubFailure, sentenceOf } from '../../platform/hub.ts'
 import { Alert } from '../../ui/alert.tsx'
 import { AlertDialog, AlertDialogContent, AlertDialogTrigger } from '../../ui/alert-dialog.tsx'
 import { Button } from '../../ui/button.tsx'
-import { RequestPublish } from '../requests/public.ts'
 import { publishVersion } from './queries.ts'
-
-/**
- * Publicar: after a confirmation, who opens the app sees this version; the Prévia stays. A refusal
- * the list explains closes the dialog and reads the Projeto again; it leaves through `onChanged`,
- * because the row may be gone when the list is read again. Who does not publish (`mayPublish`) is
- * offered **Pedir para publicar** instead, and nothing while a request is open.
- */
-export function Publish(
-  props: PublishProps & { project: Pick<Project, 'mayPublish' | 'publishRequest'> },
-) {
-  const { project, ...rest } = props
-  if (project.mayPublish) return <PublishNow {...rest} />
-  if (project.publishRequest !== null) return null
-  return (
-    <RequestPublish
-      companyId={rest.companyId}
-      projectId={rest.projectId}
-      number={rest.number}
-      label={rest.label === 'Publicar' ? 'Pedir para publicar' : 'Pedir esta'}
-      onChanged={rest.onChanged}
-    />
-  )
-}
 
 type PublishProps = {
   companyId: CompanyId
@@ -39,6 +15,19 @@ type PublishProps = {
   number: number
   label: 'Publicar' | 'Publicar esta'
   onChanged: (message?: string) => void
+}
+
+/**
+ * Publicar: after a confirmation, who opens the app sees this version; the Prévia stays. A refusal
+ * the list explains closes the dialog and reads the Projeto again; it leaves through `onChanged`,
+ * because the row may be gone when the list is read again. Who does not publish (`mayPublish`) is
+ * offered nothing.
+ */
+export function Publish({
+  project,
+  ...rest
+}: PublishProps & { project: Pick<Project, 'mayPublish'> }) {
+  return project.mayPublish ? <PublishNow {...rest} /> : null
 }
 
 function PublishNow(props: PublishProps) {

@@ -5,6 +5,7 @@ import { and, eq, sql } from 'drizzle-orm'
 import type { z } from 'zod'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
+import type { MemberProof } from '../identity/public.ts'
 import { INVITATION_PACE, invitationExpiry } from '../identity/public.ts'
 import type { AccessDeps } from './app-access.ts'
 import {
@@ -30,8 +31,13 @@ async function checkNotMember(deps: AccessDeps, tx: ReadTx, ids: OfProject, addr
 }
 
 /** What the app refuses before the write: an unpublished app, a role it does not declare, a person already using it. */
-async function checkApp(deps: AccessDeps, tx: ReadTx, input: AppInvite, address: string) {
-  await liveProject(tx, input)
+async function checkApp(
+  deps: AccessDeps,
+  tx: ReadTx,
+  input: AppInvite & { admitted: MemberProof },
+  address: string,
+) {
+  await liveProject(tx, input, input.admitted)
   const roles = await publishedRoles(deps, tx, input.projectId)
   if (!declared(roles, input.role)) throw new Failure('APP_ROLE_UNKNOWN')
   const personId = await deps.identity.personIdOfAddress(tx, address)
@@ -167,12 +173,12 @@ export function inviteToAppCommand(deps: AccessDeps) {
     deps.identity.commandAs(
       whoOf(input),
       'manageAppAccess',
-      async (tx) => {
+      async (tx, admitted) => {
         const found = await earlierAttempt(tx, input)
         if (found !== undefined) return replayed(deps, tx, input, found)
         const address = input.email.toLowerCase()
         await checkNotMember(deps, tx, input, address)
-        await checkApp(deps, tx, input, address)
+        await checkApp(deps, tx, { ...input, admitted }, address)
         await checkRoom(tx, input, address)
         return replacedByNew(deps, tx, input, address)
       },

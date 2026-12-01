@@ -22,9 +22,9 @@ import {
   watchConsole,
 } from './live-hub.ts'
 
-// Step 7's journey in Chromium, with Neon at its HTTP door: a member creates the company's first
+// Step 7's journey in Chromium, with Neon at its HTTP door: a developer creates the company's first
 // Project, which prepares its database; a repeated name is refused; the owner deletes a Project
-// the member cannot; the Central deletes the company, and its database goes with it.
+// the developer cannot; the Central deletes the company, and its database goes with it.
 const ANA = { name: 'Ana Lima', email: 'ana@example.test', role: 'admin' }
 const DAVI = { name: 'Davi Costa', email: 'davi@example.test' }
 const CARLA = { name: 'Carla Dias', email: 'carla@example.test' }
@@ -48,7 +48,7 @@ type Windows = Record<'ana' | 'davi' | 'carla', Page>
 type Mailbox = { next(): Promise<Mail> }
 type Neon = { projects(): unknown[] }
 
-/** The Central registers Empresa A, Davi owns it and invites Carla as member. */
+/** The Central registers Empresa A, Davi owns it and invites Carla as developer. */
 async function setUp(w: Windows, mail: Mailbox) {
   await w.ana.goto(`${TEST_ORIGIN}/operations/clients/new`)
   await signIn(w.ana, ANA.email, PASSWORD)
@@ -62,13 +62,13 @@ async function setUp(w: Windows, mail: Mailbox) {
   await openSettings(w.davi, 'Pessoas e convites')
   await w.davi.getByLabel('E-mail').fill(CARLA.email)
   await w.davi.getByRole('combobox', { name: 'Papel' }).click()
-  await w.davi.getByRole('option', { name: 'Membro', exact: true }).click()
+  await w.davi.getByRole('option', { name: 'Desenvolvedor', exact: true }).click()
   await w.davi.getByRole('button', { name: 'Enviar convite', exact: true }).click()
   await w.davi.getByText(`Convite enviado para ${CARLA.email}.`).waitFor()
   await join(w.carla, await mail.next(), CARLA)
 }
 
-/** The member, who has one company, lands on its Projects; the first Project prepares the database. */
+/** The developer, who has one company, lands on its Projects; the first Project prepares the database. */
 async function firstProjects(carla: Page, neon: Neon) {
   await carla.goto(`${TEST_ORIGIN}/`)
   await carla.getByText('Nenhum projeto ainda.').waitFor()
@@ -82,7 +82,7 @@ async function firstProjects(carla: Page, neon: Neon) {
   assert.equal(neon.projects().length, 1, 'a second Project does not touch Neon')
 }
 
-/** The member does not see the deletion; the owner deletes Pedidos by typing its name. */
+/** The developer does not see the deletion; the owner deletes Pedidos by typing its name. */
 async function deletePedidos(w: Windows, neon: Neon) {
   await openHome(w.carla)
   await openProject(w.carla, 'Pedidos')
@@ -113,7 +113,7 @@ async function deletePedidos(w: Windows, neon: Neon) {
   assert.equal(neon.projects().length, 1, 'deleting a Project leaves the database')
 }
 
-/** The Central deletes the company: its Projects and its database go, and the member finds nothing. */
+/** The Central deletes the company: its Projects and its database go, and the developer finds nothing. */
 async function deleteCompany(w: Windows, neon: Neon) {
   await w.ana.goto(`${TEST_ORIGIN}/operations/clients`)
   await w.ana.getByRole('link', { name: new RegExp(COMPANY) }).click()

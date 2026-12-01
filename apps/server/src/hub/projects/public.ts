@@ -22,13 +22,10 @@ import type {
   AppVersionsOf,
   ProjectConversationRelease,
   PublishedRolesOf,
-  PublishRequestOf,
 } from './ports.ts'
 import { createProjectStore } from './projects.ts'
 import { registerProjectRoutes } from './routes.ts'
 
-/** For the apps' removal, which Projects and the Central call before Projects exist to hand it. */
-export { appUsersOf } from './app-users.ts'
 export { readyDatabaseOf } from './company-database.ts'
 /** For the Builder's conversations, made before Projects to hand Projects their release. */
 export { hostLabelOfProject, liveProjectOf } from './hosts.ts'
@@ -38,7 +35,6 @@ export type {
   AppVersionsOf,
   ProjectConversationRelease,
   PublishedRolesOf,
-  PublishRequestOf,
 } from './ports.ts'
 /** The name a notice shows (code C8); the table itself leaves by `public-tables.ts`. */
 export { projectNameColumn } from './tables.ts'
@@ -70,7 +66,6 @@ export function createProjects(deps: {
   appsDomain: AppsDomain
   appRemoval: AppRemoval
   appVersionsOf: AppVersionsOf
-  publishRequestOf: PublishRequestOf
   releaseConversations: ProjectConversationRelease
   publishedRolesOf: PublishedRolesOf
   endAppSessions: AppSessionsEnd

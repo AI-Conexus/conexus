@@ -61,3 +61,23 @@ test('o registro vem do mais novo, em páginas que não repetem, e a linha antig
   const torn = await call(hub, ana, 'GET', entriesAt(companyId, 'nao-e-pagina'))
   assert.deepEqual([torn.statusCode, codeOf(torn)], [400, 'REQUEST_MALFORMED'])
 })
+
+test('a decisão de um pedido de publicação gravada antes da saída do pedido continua no registro', async (t) => {
+  const hub = await hubOn(t)
+  const ana = await personOn(hub, ANA_OWNER)
+  const companyId = await plantCompany(hub.test, ana.id)
+  const bruno = await memberOn(hub, companyId, BRUNO, 'member')
+  const detail = { projectId: 'a'.repeat(32), number: 2, decision: 'APPROVED' }
+  await hub.test.asOwner(
+    `insert into audit.admin_entry
+       (id, company_id, at, actor_id, actor_kind, kind, subject_person_id, detail)
+      values (gen_random_uuid(), $1, now(), $2, 'MEMBER', 'PUBLISH_REQUEST_DECIDED', $3, $4)`,
+    [companyId, ana.id, bruno.id, JSON.stringify(detail)],
+  )
+  const [line] = Object((await call(hub, ana, 'GET', entriesAt(companyId))).json()).entries
+  assert.deepEqual(line.entry, {
+    kind: 'PUBLISH_REQUEST_DECIDED',
+    subjectPersonId: bruno.id,
+    ...detail,
+  })
+})

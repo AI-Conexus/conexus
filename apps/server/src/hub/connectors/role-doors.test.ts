@@ -144,7 +144,12 @@ test('publicar pelo papel: um Desenvolvedor não publica o app que lê um conect
     "update auth.member set role = 'developer' where company_id = $1 and user_id = $2",
     [on.companyId, on.bruno.id],
   )
-  const route = `/api/companies/${on.companyId}/projects/${on.projectId}/published-version`
+  const project = `/api/companies/${on.companyId}/projects/${on.projectId}`
+  assert.equal(
+    (await call(on.hub, on.ana, 'PUT', `${project}/people/${on.bruno.id}`)).statusCode,
+    204,
+  )
+  const route = `${project}/published-version`
   const refused = await call(on.hub, on.bruno, 'PUT', route, { number: 1 })
   assert.equal(refused.statusCode, 409, refused.body)
   assert.equal(Object(refused.json()).code, 'NOT_IN_ROLE')

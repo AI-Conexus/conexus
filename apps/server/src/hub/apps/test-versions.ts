@@ -27,23 +27,35 @@ export type { Folder }
 export { folder, MIGRATION }
 
 /**
- * Empresa A with Ana its owner, Bruno a member, and the Projeto Pedidos, whose
+ * Empresa A with Ana its owner, Bruno a developer she gave the Projeto Pedidos to, and Pedidos, whose
  * company database is one of the test server, as Neon would give it: a send there saves a version and reaches the app.
  */
 export async function companyForVersions(t: TestContext) {
   const hub = await hubWithLog(t)
   const ana = await personOn(hub, ANA_OWNER)
   const companyId = CompanyId.parse(await plantCompany(hub.test, ana.id, 'Empresa A', 'empresa-a'))
-  const bruno = await memberOn(hub, companyId, BRUNO, 'member')
+  const bruno = await memberOn(hub, companyId, BRUNO, 'developer')
   const projects = `/api/companies/${companyId}/projects`
   const made = await post(hub, ana, projects, { name: 'Pedidos' })
   const projectId = String(Object(made.json()).project.id)
+  /** Ana gives Pedidos to a developer. */
+  async function give(person: Person) {
+    const shared = await call(hub, ana, 'PUT', `${projects}/${projectId}/people/${person.id}`)
+    assert.equal(shared.statusCode, 204, shared.body)
+  }
+  await give(bruno)
+  /** A developer of the company Ana gave Pedidos to. */
+  async function developerOn(person: { name: string; email: string }) {
+    const made = await memberOn(hub, companyId, person, 'developer')
+    await give(made)
+    return made
+  }
   const [neonProject] = hub.neon.projects()
   if (neonProject === undefined) throw new Error('no company database')
   const owner = await createCompanyDatabase(t)
   hub.neon.ownedBy(neonProject.id, owner)
   const versions = `${projects}/${projectId}/versions`
-  return { t, hub, ana, bruno, companyId, projectId, owner, projects, versions }
+  return { t, hub, ana, bruno, companyId, projectId, owner, projects, versions, give, developerOn }
 }
 
 /**

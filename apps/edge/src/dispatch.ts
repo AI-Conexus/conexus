@@ -228,6 +228,8 @@ const CHECK_REFUSALS: Partial<Record<string, PageCode>> = {
   APP_ACCESS_REFUSED: 'APP_ACCESS_REFUSED',
   APP_NOT_FOUND: 'APP_NOT_FOUND',
   APP_NOT_PUBLISHED: 'APP_NOT_PUBLISHED',
+  APP_DATA_NOT_REACHED: 'APP_DATA_NOT_REACHED',
+  APP_DATABASE_UNAVAILABLE: 'APP_DATABASE_UNAVAILABLE',
 }
 
 /** The app's host the browser opened, the published app's or its Prévia's, with its environment. */
