@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import { grantsOf, NO_LAKE } from '../access/test-grants.ts'
-import { personOn } from '../identity/test-hub.ts'
-import { codeOf } from '../identity/test-library.ts'
+import { grantsOf, NO_LAKE, usesOn } from '../access/test-grants.ts'
+import { companyForVersions, folder, plantLakeTable, send } from '../apps/test-versions.ts'
+import { call, personOn } from '../identity/test-hub.ts'
+import { codeOf, memberOn } from '../identity/test-library.ts'
 import { DAILY, finished, lakeCopyOn, NOTAS, PARCEIROS } from './test-lake-copy.ts'
 import { listed, named, read, runsOf, SINCE, Summaries, twoConnections } from './test-lake-list.ts'
+
+const BIA = { name: 'Bia Souza', email: 'bia@example.test' }
 
 test('a lista de Dados: agrupada pela ligação, com o rótulo, o modo, o estado, as linhas, as colunas e o relógio', async (t) => {
   const on = await lakeCopyOn(t)
@@ -215,4 +219,48 @@ test('as três portas do lago nascem fechadas: quem não administra vê só as t
   assert.equal((await grants.lake(on.ana, toBia, only)).statusCode, 204)
   await on.rows('delete from copies.lake_table where id = $1', [notas.id])
   assert.deepEqual(await on.rows('select * from access.data_grant'), [])
+})
+
+test('tratado e negocio não abrem a camada current', async (t) => {
+  const on = await companyForVersions(t)
+  const { tableId, connectionId } = await plantLakeTable(on, 'sankhya_notas', ['nunota'])
+  const notas = { alias: 'notas', table: 'sankhya_notas', columns: ['nunota'] }
+  await send(on, on.ana, folder({ data: [notas] }))
+  const modelId = randomUUID()
+  await on.hub.test.asOwner(
+    `insert into treatment.model (id, company_id, name, description, created_by, created_at)
+      values ($1, $2, 'venda', '', $3, now())`,
+    [modelId, on.companyId, on.ana.id],
+  )
+  const bia = await memberOn(on.hub, on.companyId, BIA, 'developer')
+  await on.give(bia)
+  const grants = grantsOf(on.hub, on.companyId)
+  async function granted(lake: object) {
+    const toBia = { kind: 'PERSON', personId: bia.id }
+    const answered = await grants.lake(on.ana, toBia, { ...NO_LAKE, ...lake })
+    assert.equal(answered.statusCode, 204, answered.body)
+  }
+  async function listedIds() {
+    const answered = await call(on.hub, bia, 'GET', `/api/companies/${on.companyId}/lake-tables`)
+    assert.equal(answered.statusCode, 200, answered.body)
+    return Summaries.parse(answered.json()).map((table) => table.id)
+  }
+  const closed = { empresas: false, buscarParceiros: false, lancarPedido: false }
+  for (const [label, lake] of [
+    ['a camada tratado', { tratado: { kind: 'LAYER' } }],
+    ['uma tabela de tratado', { tratado: { kind: 'TABLES', tables: [tableId] } }],
+    ['a camada negocio', { negocio: { kind: 'LAYER' } }],
+    ['um modelo', { negocio: { kind: 'MODELS', models: [modelId] } }],
+  ] as const) {
+    await granted(lake)
+    assert.deepEqual(await listedIds(), [], label)
+    const sent = await send(on, bia, folder({ data: [notas] }))
+    assert.equal(Object(sent.preview).code, 'NOT_IN_ROLE', `${label}: ${sent.raw}`)
+    if ('negocio' in lake) {
+      const who = { companyId: on.companyId, connectionId, person: bia, role: 'developer' } as const
+      assert.deepEqual(await usesOn(on.hub, who), closed, label)
+    }
+  }
+  await granted({ current: { kind: 'LAYER' } })
+  assert.deepEqual(await listedIds(), [tableId], 'the current layer opens it')
 })
