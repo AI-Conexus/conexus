@@ -1,11 +1,15 @@
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { parse } from 'yaml'
 
-type Step = { id?: string; run?: string }
-const workflow: { jobs: Record<string, { steps: Step[] }> } = parse(
+type Step = { id?: string; run?: string; if?: string; env?: Record<string, string> }
+type Workflow = {
+  on: Record<string, unknown>
+  jobs: Record<string, { permissions?: Record<string, string>; steps: Step[] }>
+}
+export const workflow: Workflow = parse(
   readFileSync(resolve(import.meta.dirname, '../.github/workflows/ci.yml'), 'utf8'),
 )
 
@@ -56,7 +60,7 @@ export function scope(
   return readFileSync(output, 'utf8').trim()
 }
 
-const processo: { jobs: Record<string, { steps: Step[] }> } = parse(
+export const processo: Workflow = parse(
   readFileSync(resolve(import.meta.dirname, '../.github/workflows/processo.yml'), 'utf8'),
 )
 
@@ -69,28 +73,22 @@ export function queueApproval(
   body: string | null,
 ): { code: number; stdout: string } {
   const bin = mkdtempSync(join(tmpdir(), 'queue-'))
-  const stub = (name: string, script: string) => {
+  function stub(name: string, script: string): void {
     writeFileSync(join(bin, name), `#!/bin/sh\n${script}\n`)
     chmodSync(join(bin, name), 0o755)
   }
   stub('gh', body === null ? 'exit 1' : `printf '%s' '${body}'`)
   stub('npm', 'echo "npm $* body=$PR_BODY"')
   const script = processo.jobs.processo?.steps.find((step) => step.id === 'queue')?.run ?? ''
-  try {
-    const stdout = execFileSync('bash', ['--noprofile', '--norc', '-e', '-c', script], {
-      encoding: 'utf8',
-      stdio: 'pipe',
-      env: {
-        PATH: `${bin}:${process.env.PATH ?? ''}`,
-        REF_NAME: refName,
-        BASE: 'basesha',
-        GITHUB_REPOSITORY: 'o/r',
-        GH_TOKEN: 'x',
-      },
-    })
-    return { code: 0, stdout }
-  } catch (error) {
-    const failed = error as { status: number; stdout: string }
-    return { code: failed.status, stdout: failed.stdout }
-  }
+  const run = spawnSync('bash', ['--noprofile', '--norc', '-e', '-c', script], {
+    encoding: 'utf8',
+    env: {
+      PATH: `${bin}:${process.env.PATH ?? ''}`,
+      REF_NAME: refName,
+      BASE: 'basesha',
+      GITHUB_REPOSITORY: 'o/r',
+      GH_TOKEN: 'x',
+    },
+  })
+  return { code: run.status ?? 1, stdout: run.stdout }
 }
