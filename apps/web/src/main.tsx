@@ -78,6 +78,8 @@ export function createConexus(history?: RouterHistory) {
     defaultPendingMs: 150,
     defaultPendingMinMs: 400,
     defaultPreload: 'intent',
+    // The cache owns freshness (web W12): the click after a preload runs the loader again.
+    defaultPreloadStaleTime: 0,
     // A page revisited after a write waits for its fresh loader (web W12) instead of showing the cache.
     defaultStaleReloadMode: 'blocking',
     // The sheet fades when the path changes: never on the page's load, nor when only the search of

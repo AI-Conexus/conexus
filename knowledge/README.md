@@ -1,3 +1,7 @@
+---
+hide_table_of_contents: true
+---
+
 # Knowledge
 
 How the Conexus code works today, one page per subject, for agents and people who change it
