@@ -35,7 +35,7 @@ Read in steps 3, 5 and 9, for every built piece, test and finding.
 Every finding ends in one (founder, 2026-11-30):
 
 - **A Fechamento with no design choice**: its cause, the reference, the exact fix, the test and the
-  mutation that test kills. It is fixed from this line, with no separate analysis.
+  mutation that test kills. It is fixed from this line by the unit's builder, with no separate analysis.
 - **Every Bloqueia, red CI included, and every finding with a design choice**: "root-cause analysis
   required". The analysis finds the cause and plans a fix grounded in references, never a patch.
 - **An Issue futura**: its trigger and the issue it goes to (L12).

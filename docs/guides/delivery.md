@@ -62,7 +62,7 @@ product decision, security boundary or operational prohibition.
   Bloqueia that needs a contract the card lacks follows L7, then is one more front with its own
   delta, which one reader checks. Documents-only changes outside a card's units follow L20: check-docs and one reader once.
   [review]
-- **L11.** Findings **should** cite evidence, file, line and broken rule; fixes address the cause (a Fechamento with an exact fix line goes to the unit's builder; a Bloqueia gets a fresh Opus root-cause pass first)
+- **L11.** Findings **should** cite evidence, file, line and broken rule; fixes address the cause
   and sweep its class through the whole diff. A third delta check blocking on the same premise
   returns to the card and founder. [review]
 - **L12.** Findings **should** be classified by reachable cost, not preference. **Bloqueia** holds
@@ -84,12 +84,12 @@ product decision, security boundary or operational prohibition.
 ## 4. Merge and use
 
 - **L13.** Each build pull request **must** enter `main` as one merge that keeps the commits, after
-  its review approves the same commit and CI is green. In a founder-approved card, once firstmate has
-  turned on GitHub's merge queue, a pull request with the approved review, green CI and the browser
-  agent's proof enters by itself; until then each merge takes his word, which covers the card's
-  units. A proof's decision record carries documents only. [merge queue, firstmate's merge script]
+  its review approves the same commit and CI is green. In a founder-approved card, firstmate's merge
+  script merges a pull request that has the approved review at its head, green CI on a head up to
+  date with `main`, and the browser agent's proof; the founder's word covers the card's units. A
+  proof's decision record carries documents only. [firstmate's merge script]
 - **L14.** GitHub's `main` ruleset blocks deletion and force-push, and refuses a merge until `ci` and
-  `processo` are green and the branch is up to date with `main`. Nobody but firstmate, or the queue L13 allows, **may** merge into
+  `processo` are green and the branch is up to date with `main`. Nobody but firstmate **may** merge into
   `main`, and only after both checks reported green on that exact commit. After the opening commit nobody **may** push to `main` directly.
   [`main` ruleset, firstmate's merge script, review]
 - **L15.** CI **must** have one check, `ci`, that fails when any job of the code fails, is skipped or is cancelled. A second check, `processo`, always present, holds the gates of L6 and L20.
@@ -112,9 +112,8 @@ product decision, security boundary or operational prohibition.
 
 ## 5. Closing a step
 
-- **L19.** Closing **should** fold into the step's last pull request, on every track: route
-  each lesson ("o que aprendemos") by owner: a product lesson for every agent a proposed `AGENTS.md` line, a method lesson a guide change, both on the founder's word; an operational one firstmate's notes; a card-only one a card comment, confirm acceptance tests, settle the Fechamento list,
-  the founder's text review and the reviews' follow-ups, remove taken items from next-card issues,
+- **L19.** Closing **should** fold into the step's last pull request, on every track: confirm acceptance tests, settle the Fechamento list,
+  the founder's text review and the reviews' follow-ups, remove taken items from next-card issues, route each lesson by owner (product: a proposed `AGENTS.md` line; method: a guide change; both on the founder's word; operational: firstmate's notes; card-only: a card comment),
   move each remendo row of the reference table into [boundaries](../reference/boundaries.md) with
   its package version; the card closes with the use line, after the use (L17). Each week, an agent
   that built none of the week's steps runs the [CI health review](../how-to/ci-health.md) and sends

@@ -38,8 +38,8 @@ conversation.
    defect fix walks its report's rows.
 5. **New tests on the base.** Run the new tests on the base
    commit, record it in the verdict, and show each fails for the reason its criterion names; one that passes there does not
-   catch it, a Tests finding. Mutations (step 6) prove the lines, not the tests. A
-   probe must be able to fail.
+   catch it, a Tests finding. A probe must be able to fail.
+   Code special-cased to pass a test is a Bloqueia (L12); firstmate then starts a separate test agent.
 6. Try a counterexample to each criterion and run the refusal criteria against the published step or
    a real database, saying what you ran (a claim not run is "read"). Read every CI job's log; when
    the change touches the test selector, its inputs or a dependency, confirm the plan ran
