@@ -1,5 +1,5 @@
 import { createMemoryHistory } from '@tanstack/react-router'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { Conexus, createConexus } from '../../main.tsx'
 import { COMPANY } from '../../platform/fixtures.ts'
@@ -54,11 +54,13 @@ test('celular de verdade: a gaveta tem as mesmas entradas da barra do Projeto', 
     }),
   )
   server.use(...projectsRead({ projects: [PEDIDOS], databaseReady: true, mayDelete: true }))
-  render(<Conexus conexus={createConexus(createMemoryHistory({ initialEntries: [PROJECT] }))} />)
+  const conexus = createConexus(createMemoryHistory({ initialEntries: [PROJECT] }))
+  render(<Conexus conexus={conexus} />)
   fireEvent.click(await screen.findByRole('button', { name: 'Abrir navegação' }))
   const drawer = await screen.findByRole('dialog')
   for (const name of ['Construir', 'Sobre', 'Quem usa o app']) {
     expect(within(drawer).getByRole('link', { name })).toBeTruthy()
   }
   expect(within(drawer).getByRole('combobox', { name: /Trocar de Projeto/ })).toBeTruthy()
+  await waitFor(() => expect(conexus.router.state.status).toBe('idle'))
 })

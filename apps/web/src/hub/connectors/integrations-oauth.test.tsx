@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { COMPANY } from '../../platform/fixtures.ts'
 import { hubServer, refusal } from '../../platform/test-hub.tsx'
@@ -47,7 +47,7 @@ test('um conector OAuth abre a janela só com o nome e "Continuar no Mercado Liv
     target: { value: 'Loja 2' },
   })
   fireEvent.click(within(dialog).getByRole('button', { name: 'Continuar no Mercado Livre' }))
-  await vi.waitFor(() => expect(assign).toHaveBeenCalledWith(AUTHORIZE_URL))
+  await waitFor(() => expect(assign).toHaveBeenCalledWith(AUTHORIZE_URL))
   expect(sent[0]).toMatchObject({
     method: 'POST',
     path: `/api/companies/${COMPANY.id}/connection-sign-ins`,
@@ -87,7 +87,7 @@ test('Conectar de novo numa ligação OAuth recusada vai direto ao Mercado Livre
   expect(screen.getByText('Pede para conectar de novo')).toBeTruthy()
   expect(screen.queryByText(/Sankhya|chaves/i)).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Conectar de novo' }))
-  await vi.waitFor(() => expect(assign).toHaveBeenCalledWith(AUTHORIZE_URL))
+  await waitFor(() => expect(assign).toHaveBeenCalledWith(AUTHORIZE_URL))
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(hub.sent[0]?.body).toEqual({ connectionId: refused.id })
 })
@@ -96,7 +96,7 @@ test('um client_credentials NEEDS_REAUTH abre a janela das chaves com o nome tra
   const refused = connectionOf({ state: 'NEEDS_REAUTH', name: 'Comercial' })
   const hub = connectionsHub(viewOf({ connections: [refused] }))
   server.use(...hub.handlers)
-  mount(pageOf(refused))
+  const router = mount(pageOf(refused))
   fireEvent.click(await screen.findByRole('button', { name: 'Conectar de novo' }))
   const dialog = await screen.findByRole('dialog', { name: 'Conectar de novo' })
   expect(within(dialog).queryByLabelText('Nome da ligação')).toBeNull()
@@ -105,7 +105,7 @@ test('um client_credentials NEEDS_REAUTH abre a janela das chaves com o nome tra
   fireEvent.click(within(dialog).getByRole('button', { name: 'Conectar de novo' }))
   expect(await screen.findByRole('button', { name: 'Testando…' })).toBeTruthy()
   const put = hub.sent.find((one) => one.method === 'PUT')
-  await vi.waitFor(() =>
+  await waitFor(() =>
     expect(
       hub.sent.some((one) => one.method === 'POST' && one.path.endsWith(`${refused.id}/test`)),
     ).toBe(true),
@@ -120,6 +120,8 @@ test('um client_credentials NEEDS_REAUTH abre a janela das chaves com o nome tra
       },
     },
   })
+  expect(await screen.findByText('Ligado e funcionando.')).toBeTruthy()
+  await waitFor(() => expect(router.state.status).toBe('idle'))
 })
 
 test('Ligar e testar recusado, depois Conectar de novo com chaves boas: a janela fecha, o teste roda e a página volta a funcionar', async () => {
@@ -137,7 +139,7 @@ test('Ligar e testar recusado, depois Conectar de novo com chaves boas: a janela
       : workingOf(one)
   })
   server.use(...hub.handlers)
-  mount(`${pageOf(connection)}?testar=true`)
+  const router = mount(`${pageOf(connection)}?testar=true`)
   expect(await screen.findByText('As chaves foram recusadas pelo Sankhya.')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Conectar de novo' }))
   const dialog = await screen.findByRole('dialog', { name: 'Conectar de novo' })
@@ -147,6 +149,7 @@ test('Ligar e testar recusado, depois Conectar de novo com chaves boas: a janela
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(screen.queryByText('As chaves foram recusadas pelo Sankhya.')).toBeNull()
   expect(hub.sent.filter((sent) => sent.path.endsWith('/test'))).toHaveLength(2)
+  await waitFor(() => expect(router.state.status).toBe('idle'))
 })
 
 test('o membro lê a frase e "Peça ao dono ou a um administrador.", sem botão', async () => {
@@ -173,5 +176,6 @@ test('a lista e a página mostram a conta do fornecedor', async () => {
   open([one])
   expect(await screen.findByText(/conta PADARIASOL/)).toBeTruthy()
   fireEvent.click(screen.getByRole('link', { name: /Loja 2/ }))
-  expect(await screen.findByText(/ · conta PADARIASOL/)).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: 'Loja 2' })).toBeTruthy()
+  expect(screen.getByText(/ · conta PADARIASOL/)).toBeTruthy()
 })

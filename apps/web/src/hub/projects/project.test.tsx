@@ -63,13 +63,15 @@ test('o Projeto mostra o nome e a data, e o dono vê "Apagar Projeto"', async ()
 
 test('o nome do Projeto é um título por largura, com o nome inteiro no title, em cada aba', async () => {
   hub(done)
-  render(<Conexus conexus={createConexus(createMemoryHistory({ initialEntries: [PROJECT] }))} />)
+  const conexus = createConexus(createMemoryHistory({ initialEntries: [PROJECT] }))
+  render(<Conexus conexus={conexus} />)
   // The top bar's, shown under `md`, and the area's, read from `md` (the sidebar draws the name); CSS hides the other.
   const titles = await screen.findAllByRole('heading', { name: 'Pedidos' })
   expect(titles).toHaveLength(2)
   for (const title of titles) expect(title.getAttribute('title')).toBe('Pedidos')
   expect(screen.getByRole('tablist', { name: 'Projeto' })).toBeTruthy()
   fireEvent.click(screen.getByRole('tab', { name: 'Código' }))
+  await waitFor(() => expect(conexus.router.state.status).toBe('idle'))
   expect(screen.getAllByRole('heading', { name: 'Pedidos' })).toHaveLength(2)
 })
 
@@ -258,6 +260,7 @@ test('204: leva o nome, vai à lista e diz "Projeto apagado."', async () => {
   expect(screen.getByText(NO_PROJECTS_TITLE)).toBeTruthy()
   expect(screen.queryByRole('alertdialog')).toBeNull()
   await waitFor(() => expect(router.state.location.search).toEqual({}))
+  await waitFor(() => expect(router.state.status).toBe('idle'))
 })
 
 test('na espera: "Apagando…", o diálogo aberto e Cancelar desligado', async () => {

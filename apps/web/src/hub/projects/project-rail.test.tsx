@@ -1,5 +1,5 @@
 import { createMemoryHistory } from '@tanstack/react-router'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, expect, test } from 'vitest'
 import { Conexus, createConexus } from '../../main.tsx'
 import { COMPANY } from '../../platform/fixtures.ts'
@@ -17,6 +17,7 @@ async function groups(role: string): Promise<[string, string[]][]> {
   render(<Conexus conexus={conexus} />)
   const nav = await screen.findByRole('navigation', { name: 'Navegação' })
   await within(nav).findByRole('combobox', { name: 'Trocar de Projeto. Agora: Pedidos' })
+  await waitFor(() => expect(conexus.router.state.status).toBe('idle'))
   const list = nav.querySelector<HTMLElement>('[data-sidebar="sidebar"]')
   if (list === null) throw new Error('the sidebar has no list')
   return [...list.querySelectorAll<HTMLElement>('[data-slot="sidebar-group"]')].map((group) => [

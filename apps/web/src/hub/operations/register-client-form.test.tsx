@@ -78,9 +78,10 @@ test('o aviso do endereço recusado vale só para aquele convite: some com o can
       )
     }),
   )
-  open()
+  const router = open()
   await fill()
-  expect(await screen.findByRole('status')).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: 'Empresa Teste' })).toBeTruthy()
+  expect(screen.getByRole('status')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Cancelar convite' }))
   fireEvent.change(screen.getByLabelText('Confirmar e-mail'), {
     target: { value: 'davi@example.test' },
@@ -95,6 +96,7 @@ test('o aviso do endereço recusado vale só para aquele convite: some com o can
   fireEvent.click(screen.getByRole('button', { name: 'Convidar' }))
   expect(await screen.findByText('edu@example.test')).toBeTruthy()
   expect(screen.queryByRole('status')).toBeNull()
+  await waitFor(() => expect(router.state.status).toBe('idle'))
 })
 
 function invitationOf(state: 'PENDING' | 'CANCELED', id: string, email: string) {

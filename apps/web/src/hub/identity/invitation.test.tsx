@@ -205,6 +205,7 @@ test('acceptance is explicit and the library takes it before opening the company
   const router = open()
   fireEvent.click(await screen.findByRole('button', { name: 'Aceitar convite' }))
   await waitFor(() => expect(router.state.location.pathname).toBe(`/companies/${COMPANY.id}`))
+  await waitFor(() => expect(router.state.status).toBe('idle'))
   expect(sent).toEqual([{ invitationId: ID }])
 })
 

@@ -1,5 +1,5 @@
 import { createMemoryHistory } from '@tanstack/react-router'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import { Conexus, createConexus } from '../../main.tsx'
@@ -16,8 +16,9 @@ const RETURN = '/integrations/return'
 
 function open(search: string, path = RETURN) {
   const history = createMemoryHistory({ initialEntries: [`${path}${search}`] })
-  render(<Conexus conexus={createConexus(history)} />)
-  return history
+  const conexus = createConexus(history)
+  render(<Conexus conexus={conexus} />)
+  return { history, router: conexus.router }
 }
 
 function hubOf(answers = {}) {
@@ -34,7 +35,7 @@ test('state faltando ou estragado: a frase e nenhuma chamada ao Hub', async () =
     `?code=abc&state=${STATE}.sobra`,
   ]) {
     const sent = hubOf()
-    const history = open(search)
+    const { history } = open(search)
     expect(await screen.findByText('Esse endereço não é de uma ligação.')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Voltar a Integrações' })).toBeTruthy()
     expect(sent).toEqual([])
@@ -221,7 +222,7 @@ test('sessão vencida: o login leva o endereço inteiro e, depois de entrar, a l
       return HttpResponse.json({ redirect: false, token: 'token-1', user: ANA })
     }),
   )
-  const history = open(`?code=abc&state=${STATE}`)
+  const { history, router } = open(`?code=abc&state=${STATE}`)
   fireEvent.change(await screen.findByLabelText('E-mail'), { target: { value: ANA.email } })
   fireEvent.change(screen.getByLabelText('Senha'), { target: { value: 'senha-certa-1' } })
   const asked = new URLSearchParams(history.location.search).get('redirect')
@@ -229,5 +230,7 @@ test('sessão vencida: o login leva o endereço inteiro e, depois de entrar, a l
   expect(hub.sent).toEqual([])
   fireEvent.click(screen.getByRole('button', { name: 'Entrar' }))
   expect(await screen.findByRole('heading', { name: 'Loja 2' })).toBeTruthy()
+  expect(await screen.findByText('Ligado e funcionando.')).toBeTruthy()
+  await waitFor(() => expect(router.state.status).toBe('idle'))
   expect(hub.sent[0]).toMatchObject({ body: { code: 'abc' } })
 })
