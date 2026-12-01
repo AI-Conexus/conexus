@@ -1,6 +1,6 @@
 # Compare with the references
 
-Read in steps 5 and 7, for every built piece and every finding.
+Read in steps 3 and 9, for every built piece and every finding.
 
 - Two findings on one mechanism: should it exist, or does a library hold it?
 - Open the reference's own code at the trace (`file:line` at the shelf commit the card names), never
@@ -46,3 +46,40 @@ other place with the same pattern, the reference that decides the fix (the insta
 the mutation that test kills; or why the finding has no basis. A cause in a skill, guide or brief
 goes to the method queue (L20). The builder executes only this plan; the delta check reads it beside
 the earlier verdict.
+
+## The verdict template
+
+One verdict, posted on the pull request:
+
+```markdown
+Rules read: <files> at <main commit>. Reviewed: <head commit>.
+
+## Meu desenho
+<step 2, in lines>
+
+## Reference table
+<each row: its verdict held, or the finding>
+
+## Comparação com as referências
+<one line per built piece>
+
+## Testes novos sobre a base
+<each test: fails on the base, for what reason, or the finding>
+
+## Ran
+<command or action, and what it showed>
+
+## Sweep table e Visão
+<the checklist's table; one line per vision section>
+
+## Findings
+1. <Bloqueia | Fechamento | Issue futura> <symptom>. Evidence: <file:line or output>. Breaks:
+   <rule id or criterion>. Cost (Bloqueia only): L12's sentence. Fix line.
+
+## Verdict
+approve | request changes: <one line why>
+
+## O que aprendemos
+<one or two lines: the stage where each error was born and what that stage's skill lacked>
+```
+

@@ -33,3 +33,9 @@ A failed fix follows the review loop of [delivery](../../../../docs/guides/deliv
 4. Close the `flaky` issue with the run that proved it, and take the file off the list in
    `biome.json` when the wait was its last.
 
+## The fix round
+
+One front per finding's cause, its class swept (L11), one commit to the same branch. Never
+decide a review finding's fix (founder, 2026-11-30): execute the root-cause analysis's or the
+reviewer's Fechamento plan, which replaces the cause and fix steps above, and
+return anything else.

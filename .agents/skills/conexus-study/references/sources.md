@@ -22,7 +22,7 @@ connector kind).
 - **A non-official source** (a leaked system prompt, Kiro, Mitra, G4 OS): **não oficial**. It shows
   a shape, never a behavior to claim; a remendo row never rests on it alone, and no text from it
   enters the repository.
-- **Mastra's AI**, for every Mastra piece (founder, 2026-11-30): before the plan, ask the AI chat on
+- **Mastra's AI**, when Mastra has a piece for the area (founder, 2026-12-01): ask the AI chat on
   Mastra's documentation site (mastra.ai) for the native way, and quote its answers in the study.
 
 For the Builder and generated apps, references always include the founder's saved Mitra study (on
@@ -60,16 +60,10 @@ match label:
 A claim with no `file:line` and no quoted sentence is **não verificado** and never reaches the
 founder's page or an option table.
 
-## Readers
+## The self-check
 
-A reader gets one source and fixed questions. The author reopens its lines before they enter the
-report, or carries them as **relay**, never on the founder's page.
-
-## The verification pass
-
-A reader that wrote none of the report gets the rows that ground a verdict, an option or the
-founder's page, and nothing else from the author. For each it reopens every cited `file:line`,
-docs quote and prototype output, and answers: does the source say what the cell claims; is the
-situation label right; does a native path, a same-situation reference or a decision whose reason
-holds contradict the row? A row that fails is fixed and checked again, or dropped with what rested
-on it. The report records the reader and the rows checked, fixed and dropped.
+The author reopens every cited `file:line`, docs quote and prototype output, and answers: does the
+source say what the cell claims; is the situation label right; does a native path, a
+same-situation reference or a decision whose reason holds contradict the row? A row that fails is
+fixed, or dropped with what rested on it. A relay never reaches the founder's page. The report
+records the rows fixed and dropped.

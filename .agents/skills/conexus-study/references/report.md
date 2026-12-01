@@ -1,67 +1,61 @@
 # The study report
 
-Kept outside the repository ([delivery L21](../../../../docs/guides/delivery.md)); the card copies
-its reference table, and a one-way door leaves a decision record. The founder's page fits one page;
-the rest is evidence, each claim with `file:line`, the version or commit, and a short verbatim
-snippet.
+Kept outside the repository ([delivery L21](../../../../docs/guides/delivery.md)); the cartão copies
+its reference table, and a one-way door leaves a decision record. Each claim carries its origin:
+`file:line` with the version or commit and a short verbatim snippet, an official doc with its date,
+or the founder's word with its date.
 
 ## The template
 
 ```markdown
-# Study: step <n>, <name>
+# Study: card #<n>, <name>
 
 **Base**: `main` at <commit>. **Earlier studies used**: <which, and what this corrects>.
 
-## 1. A página do fundador (Portuguese)
+## 1. The problem as behaviour
 
-What a person will do and see at the end, with an example; what the references do, in plain words;
-what we build and how many lines it leaves against today. Decisions only where they are really his
-([delivery L6](../../../../docs/guides/delivery.md)): a product choice, references diverging on what
-a person sees, a remendo with its run proof, or an earlier decision of his the native contradicts.
-Each one lettered, with a recommendation and the native how in one plain line. Only a **mesma
-situação** row says what a reference does here ([sources](sources.md)).
+What a person sees and what they should see, with an example; the cause in the current code,
+`file:line`. In Portuguese for the founder; the premise as it arrived, and whether it held.
 
-## 2. The question and its premise
+## 2. What `main` already has
 
-Each question in one sentence; the premise as it arrived; whether it held, and the root cause if not.
+`file:line` per piece, and whether it works (run) or only exists.
 
-## 3. The reference table
+## 3. The native table
 
 <the table below, one row per piece>
 
-Searched: <where, with each analog's pin; set aside, with why>.
+Searched: <where, with each analog's pin; set aside, with why>. Options a guarantee rests on:
+<library, option, default at the installed version with `file:line`, value to use and why>. Errors
+the library handles itself, with the option that sends them to the central handler (code C50).
 
-Verification pass ([sources](sources.md)): <the reader; rows checked, fixed, dropped, and what rested
-on each dropped one>.
+## 4. The earlier decisions of the area
 
-Options a guarantee rests on: <library and constructor, option, default at the installed version
-with `file:line`, value to use and why, documentation warning>. Errors the library handles itself,
-with the option that sends them to the central handler (code C50).
+<each: its words, date and file; holds, went stale or contradicts the native; the basis and whether
+it holds at the installed version. A decision of the founder that the native contradicts becomes a
+question in part 6.>
 
-## 4. Recommendation
+## 5. Two really different ways
 
-What to build, written from zero, what of `main` it deletes, and the line count before and after
-with the command that counted. Where references diverge, every option with its how: native
-primitives (`package@installed`: API, `file:line`), how the vendor's products do it (`file:line`),
-and what we write ourselves and why. Rejected options with their reason. Every number with its
-source.
+Each with its how: native primitives (`package@installed`: API, `file:line`), how the references do
+it (`file:line`), what we write and why. The recommended one: written from zero, what of `main` it
+deletes, lines before and after with the command that counted. Rejected way and its reason. For
+each brought part: the old file at the frozen commit, lines today, lines its refactor changes.
 
-For each brought part: the old file at the frozen commit, lines today, the lines its refactor will
-change, the old decisions it carries with their basis, and whether it would be written this way
-from nothing. Then every claim the card rests on, with its label, and every relay not reopened.
+## 6. The contract for the cartão
 
-## 5. Not read, not run
+The screen test that proves it done, the blast radius, what stays out, the founder's questions
+(each lettered, with a recommendation and the native how in one line), and a screen's old and new
+states side by side ([screens](screens.md)).
 
-What the coverage list leaves open, and why.
+## Self-check
 
-## 6. What a person saw
-
-Only for a step with a screen: old and new side by side, per state ([screens](screens.md)).
+Rows reopened, fixed and dropped; what the coverage list leaves open, and why.
 ```
 
 ## The reference table
 
-The study fills every column but "Unidade" and "Arquivo novo", which the card adds; the verdicts
+This is part 3. The study fills every column but "Unidade" and "Arquivo novo", which the cartão adds; the verdicts
 are [code C75](../../../../docs/guides/code.md)'s.
 
 | Peça | Unidade | Hoje no main | Referência | Como a referência faz | Veredito | Prova, se não for nativo | Linhas, hoje e depois | Decidido antes, e se resiste | Decisão | Arquivo novo |
@@ -72,7 +66,7 @@ Never one row for "o resto".
 
 When the step touches text the model reads (agent instructions, mode instructions, tool
 descriptions, skills), each rule gets a row naming its owner today and after. Criticise the
-earlier decisions that put it there ([What weighs most](../SKILL.md#what-weighs-most)) against
+earlier decisions that put it there (part 4) against
 Mastra Code's composition, which keeps base, host, project, model and mode prompts apart:
 `@mastra/code-sdk` 1.21.0 (Mastra Code 0.50.3), `dist/agents/prompts/index.js:117-139`.
 
@@ -86,9 +80,9 @@ The study closes when each box holds.
 - [ ] Lines counted before and after for every row.
 - [ ] The old product run for what it did; one reference run where behaviour changes.
 - [ ] Every number and limit sourced, a reference's only from a **mesma situação** one, or dropped.
-- [ ] The verification pass recorded; no dropped row still grounds a verdict, an option or the
+- [ ] The self-check recorded; no dropped row still grounds a verdict, an option or the
   founder's page.
 - [ ] Notes, clones, prototypes, captures and run outputs beside the report.
 
-What each unit writes, in what order, its blast radius and its failure table are the card's work
+What each unit writes, in what order and its failure table are the cartão's work
 ([`conexus-scope`](../../conexus-scope/SKILL.md)).

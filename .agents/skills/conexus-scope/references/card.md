@@ -1,8 +1,7 @@
-# The card template
+# The cartão template
 
-Outside the founder's page, a card is in Portuguese or English, one language per card.
-
-The card never carries whole files.
+The cartão is the body of the GitHub card; each unit is a sub-issue. Outside the founder's page,
+it is in Portuguese or English, one language per card. It never carries whole files.
 
 ```markdown
 # Etapa <n>: <nome>
@@ -74,77 +73,48 @@ as decisões antigas que carrega com a base, e a medida da regra do estudo (`con
 
 <ou "nenhuma">
 
-## U<k> <nome>
+## Sub-issue U<k> <nome>
 
-**Base e modelo.** Commit base; o modelo do builder e por quê (Sonnet; Opus para desenho entre
-módulos, concorrência ou algoritmo sutil).
+Self-contained: a builder with no access to this conversation can execute it. Six parts, in this
+order.
 
-### As linhas da tabela
+**Base e modelo.** Commit base; the builder's model and why (Sonnet; Opus for design across
+modules, concurrency or a subtle algorithm). Its grupo.
 
-<cada linha da tabela de referência desta unidade: o que ler na base (arquivo, símbolo, linhas) e
-as linhas da referência que a unidade segue (`arquivo:linha`)>
+1. **O que a pessoa vê.** The criteria of the unit, by their numbers, in what a person sees.
+2. **O raio da mudança.**
 
-### O raio da mudança
+   | Pasta, ou dono de um contrato | Cria, muda ou apaga | Quem importa ou chama |
+   | --- | --- | --- |
 
-| Pasta, ou dono de um contrato | Cria, muda ou apaga | Quem importa ou chama |
-| --- | --- | --- |
-| `<pasta da unidade>/` | Cria ou muda | |
+   For a file that loses rules to another owner, what leaves, never the line-by-line swap.
+   Contracts the unit creates, as signatures with the file where they live and no function body:
+   routes (method, path, access, input, outputs, failures), columns (type, constraint, `on delete`
+   of each foreign key), exported types with their fields, failure codes. Each state a union with
+   its discriminant (C21, C22), each id branded where checked (C23), the owner of each shared fact
+   (C26), the Zod schema of each external input (C27), and whether the model file meets them. When
+   the unit touches text the model reads, each rule's single owner: skill, agent or mode
+   instructions, or tool description.
+3. **A peça nativa usada.** Each reference-table row of the unit: what to read in `main` (file,
+   symbol, lines) and the reference lines to follow (`package@version` or `repo@commit`,
+   `file:line`), with the skills from the `docs/reference/stack.md` rows of its folders.
+4. **O teste, escrito como comportamento.** Per criterion: the test file and case, the recording it
+   touches (T26), the refusal it shows, and what fails today. The builder writes the test first.
+   Hand mutations (T27): the line, the mutation, the test that goes red; one per configuration
+   line added.
+5. **A dependência.** Another unit's sub-issue it needs, or "nenhuma".
+6. **O que fica de fora.** What the builder does not touch, and what stops it: the points only a
+   test reveals, and what to do.
 
-Num arquivo que perde regras para outro dono, o raio diz o que sai, nunca a troca linha a linha.
-
-Se a unidade toca texto lido pelo modelo, **O que cada skill diz** traz cada regra do estudo:
-
-| Regra | Dono único: skill (nome), instruções (agente, modo) ou descrição de ferramenta |
-| --- | --- |
-
-### Os contratos que a unidade cria
-
-Assinaturas em TypeScript, com o arquivo onde vivem (hub-api, server, web), e o que se apaga:
-rotas (método, caminho, acesso, entrada, saídas e falhas), colunas numa tabela com tipo,
-restrição e "ao apagar" (o `on delete` de cada chave estrangeira), tipos exportados por nome e
-campos, códigos de falha. Nenhum corpo de função.
-
-E a forma de cada coisa:
-
-- **Cada estado** como união, com o campo que separa as variantes (C21, C22).
-- **Cada id** com a sua marca e o lugar onde é conferido (C23).
-- **O dono de cada fato compartilhado**: lista, código, frase, constante (C26).
-- **O esquema Zod de cada entrada externa** (C27).
-- **O arquivo modelo**, se cumpre C21, C23 e C26; se não, não é modelo.
-
-### As skills e a leitura
-
-<as linhas de `docs/reference/stack.md` das pastas da unidade: as skills que o builder carrega e o
-que ler primeiro>
-
-### A ordem do trabalho
-
-1. **<o passo>.** Critérios: <números>.
-   - **Arquivos:** <cria, muda ou apaga>.
-   - **Referência a seguir:** <`arquivo:linha`; pacote@versão: função, opções e padrão>.
-   - **O que sai:** <com cada chamador>.
-   - **O que entra:** <símbolo e mudança; num passo não óbvio, o começo do código>. Regras: <ids>.
-   - **Testes:** <arquivo e caso>.
-   - **Mutações à mão:** <linha, mutação, teste que fica vermelho; uma por linha de configuração
-     adicionada (esvaziar a lista, tirar a opção)>.
-   - **Pronto quando:** <o que se vê ao rodar>.
-
-### Como se prova
-
-<por critério da unidade: a gravação que o teste toca (T26), o comando, a recusa que mostra, e o
-que falha hoje>
-
-### Parar se
-
-<o que o builder não decide: cada ponto que só o teste revela, e o que fazer>
+The order of the work, when the unit is not obvious, is a numbered list of steps, each naming its
+criteria, files, reference to follow and the test; it names guide rules by identifier.
 
 ## G<g> O ponto de conferência
 
-<depois da última unidade do grupo, antes do pull request: o que os passos 6 e 7 de [`conexus-build`](../../conexus-build/SKILL.md)
-rodam neste grupo (servidor, rota, migração, tela, comandos), sem repetir a skill>
-```
+<after the group's last unit, before the pull request: what the build skill's last steps run for
+this group (server, route, migration, screen, commands), without repeating the skill>
 
-## What makes a card good
+## What makes a cartão good
 
 - Every folder the build will touch is in a unit's blast radius, with its importers, and so is the
   owner of each contract the unit creates. A
