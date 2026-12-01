@@ -482,7 +482,7 @@ Por comportamento: nenhuma rota, papel ou texto de tela muda; `tests/e2e` não �
   'v*'`, pacote `ghcr.io/developmentconexus-ops/conexus-hub-teste:<commit>`, guarda dez desse
   pacote), `template` (chama `builder-template.yml`, passando `secrets: E2B_API_KEY`), `aws-platform`
   (chama `aws-platform.yml` com `environment: teste`), `deploy` (`[self-hosted, hub]`,
-  `environment: teste`, `CONEXUS_ENV: teste`; checkout com `fetch-depth: 0`, como `rollback.yml:61-64`;
+  `environment: teste`, `CONEXUS_ENV: teste`; checkout com `fetch-depth: 0`, como `rollback.yml:64-67`;
   o primeiro passo roda `git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main`, depois
   `newer="$(git log --format=%H "$GITHUB_SHA..origin/main" -- . <as exclusões do paths-ignore>)"` (a
   atribuição para o passo se o `git log` falhar) e recusa quando `newer` não está vazio; cada entrada
