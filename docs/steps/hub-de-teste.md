@@ -78,8 +78,9 @@ Hub de teste, com o `main` de verdade, sem tocar a empresa que já usa a produç
 - **Entre o G2 e o G3**, o Hub de teste funciona, mas o endereço dos apps aparece em `apps.invalid`,
   um domínio que nunca abre, para não apontar para um app da produção.
 
-**As suas decisões, já dadas** (às seis perguntas do estudo, com a data que o firstmate registrou,
-2026-12-02; a 4 você mudou no mesmo dia):
+**As suas decisões, já dadas** (às seis perguntas do estudo, em 2026-12-01; o firstmate as anotou
+como 2026-12-02, mas a sua troca da 4 chegou a este cartão às 13h17 UTC de 2026-12-01, e as seis
+vieram antes; a 4 você mudou no mesmo dia):
 
 | # | A pergunta | A sua resposta | O que entra |
 | --- | --- | --- | --- |
@@ -120,7 +121,7 @@ que ignorasse `HUB_APPS_NAMESPACE` publicaria um app de teste em `conexus-apps`.
 
 | Opção | O que é | Custo |
 | --- | --- | --- |
-| **a** (recomendo) | Mesma conta Cloudflare, três chaves novas só do teste, revogáveis sozinhas. A separação é a configuração, num lugar só e conferida por teste (critérios 6 e 19) | Zero |
+| **a** (recomendo) | Mesma conta Cloudflare, três chaves novas só do teste, revogáveis sozinhas (a chave do R2 e o token do túnel já valem só para o seu bucket e o seu túnel). A separação é a configuração, num lugar só e conferida por teste (critérios 6 e 19) | Zero |
 | b | Uma segunda conta Cloudflare para o teste | Mais um plano pago dos Workers for Platforms, cerca de US$ 25 por mês (estimativa), e domínio próprio, que você recusou na 3 |
 
 Veredito: nativo nas duas. Recomendo (a), porque você pediu para não gastar.
@@ -135,7 +136,7 @@ contêiner da produção na terça, sem você ter mandado publicar.
 
 | Opção | O que é | Custo |
 | --- | --- | --- |
-| **a** (recomendo) | Mesmo runner, com três guardas: todo script do servidor exige o ambiente escrito (`CONEXUS_ENV`, sem padrão), um teste confere que cada trabalho escreve o ambiente certo, e o trabalho da borda de teste instala sem os scripts das dependências | Zero |
+| **a** (recomendo) | Mesmo runner, com três guardas: todo script de `infra/` que um trabalho do teste chama exige o ambiente escrito (`CONEXUS_ENV`, sem padrão), um teste confere que cada trabalho escreve o ambiente certo, e o trabalho da borda de teste instala sem os scripts das dependências | Zero |
 | b | Um segundo runner, com outro usuário e Docker sem administrador (Docker rootless), que não lê `/etc/conexus` | Zero em dinheiro; cerca de duas horas de trabalho no servidor, com a porta 22 aberta por você; a U4 ganha o rótulo `hub-teste` e o gancho desse runner |
 | c | Uma segunda máquina para o teste | Mais um servidor por mês |
 
@@ -178,9 +179,9 @@ cumpre quando o critério 11 passar, e até lá nenhuma etapa fecha, como hoje c
 | 4 | U2 | `aws-platform.yml` usa o ambiente da entrada, `production` quando a Publish chama sem entrada; à mão, só `production` ou `teste` | `scripts/workflows.test.ts`, caso novo | must |
 | 5 | U3 | A versão aceita `v0.24.138` e `v0.24.138-3-g8e9b32c69`; recusa `v0.24`, `0.24.138-1-gabc1234`, `v0.24.138-teste`; o banco aceita e recusa as mesmas em `hub.starts` | `packages/hub-api/src/status.test.ts` (novo); `apps/server/src/hub/status/status.test.ts`, caso novo de gravação | must |
 | 6 | U4 | Com `CONEXUS_ENV=teste`, o Compose lido tem o projeto `conexus-teste`, `HUB_PUBLIC_ORIGIN=https://teste.conexus.fun`, `HUB_APPS_NAMESPACE=conexus-apps-teste`, `HUB_TOOLS_ORIGIN=https://tools-test-hub.conexusapp.tech` e nenhum caminho em `/etc/conexus/`; com `production`, os mesmos caminhos e valores do `main` | `scripts/deploy-compose.test.ts`, casos novos sobre o YAML interpolado | must |
-| 7 | U4 | `deploy.sh`, `first-person.sh` e `publish-edge.sh` sem `CONEXUS_ENV`, ou com outro valor, terminam com `unknown CONEXUS_ENV` antes de qualquer chamada ao Docker ou ao Wrangler; `deploy.sh` com `teste` confere os segredos em `/etc/conexus-teste/secrets` e recusa o que falta nomeando esse caminho | `scripts/deploy.test.ts`, `first-person.test.ts`, `publish-edge.test.ts`, casos novos | must |
+| 7 | U4 | `deploy.sh` e `first-person.sh` sem `CONEXUS_ENV`, ou com outro valor, terminam com `unknown CONEXUS_ENV` antes de qualquer chamada ao Docker; rodados de `infra/deploy.sh` a partir da raiz do repositório, como os workflows chamam, acham o `environment.sh`; `deploy.sh` com `teste` confere os segredos em `/etc/conexus-teste/secrets` e recusa o que falta nomeando esse caminho | `scripts/deploy.test.ts`, `first-person.test.ts`, casos novos | must |
 | 8 | U4 | `first-person.sh` com `teste` procura o Hub do projeto `conexus-teste`, nunca o da produção | `scripts/first-person.test.ts`, caso novo | must |
-| 9 | U4 | `publish-teste.yml` roda no push ao `main` que não muda só documentos nem a nota; todo trabalho no runner do servidor tem `CONEXUS_ENV` igual ao seu ambiente (`production` ou `teste`), em todo workflow; a imagem vai para `conexus-hub-teste:<commit>`; nenhuma tag nem Release nasce; o deploy recusa um commit que não é a ponta do `main` | `scripts/workflows.test.ts`, os casos de 213 e 226 reescritos e casos novos | must |
+| 9 | U4 | `publish-teste.yml` roda no push ao `main` que não muda só documentos nem a nota; todo trabalho no runner do servidor tem `CONEXUS_ENV` igual ao seu ambiente (`production` ou `teste`), em todo workflow; a imagem vai para `conexus-hub-teste:<commit>`; nenhuma tag nem Release nasce; o deploy recusa um commit que já tem, depois dele no `main`, um commit de código (fora do `paths-ignore`) | `scripts/workflows.test.ts`, os casos de 213 e 226 reescritos e casos novos | must |
 | 10 | U4 | A Publish da produção continua igual: a mesma ordem de trabalhos, o template numa máquina nova do GitHub com a chave da E2B só no passo do build, o ambiente `production` | `scripts/workflows.test.ts`, os casos de 109-124, 163-198 lidos também em `builder-template.yml` | must |
 | 11 | U4 | No ar: `https://teste.conexus.fun/api/health` responde 200, e o Estado do Hub mostra o commit do merge; `hub.conexus.fun` ainda mostra `v0.24.137` (a Publish da v0.24.138 falhou antes do deploy, execução 46638165619, segundo o estudo) | o roteiro, passos 1 e 2, pelo firstmate | should |
 | 12 | U5 | Com sufixo `-test-hub`, o endereço é `<rótulo>-test-hub.<domínio>` e o da Prévia `<rótulo>--previa-test-hub.<domínio>`; sem sufixo, o de hoje; com o nome mais longo, o primeiro rótulo do endereço da Prévia com o sufixo tem no máximo 63 caracteres | `packages/hub-api/src/address.test.ts`, casos novos; os de hoje intocados nas asserções | must |
@@ -188,7 +189,7 @@ cumpre quando o critério 11 passar, e até lá nenhuma etapa fecha, como hoje c
 | 14 | U5 | O despachante com `APPS_LABEL_SUFFIX=-test-hub` abre `pedidos--acme-test-hub.conexusapp.tech` e a Prévia dele; responde `APP_NOT_FOUND` a `pedidos--acme.conexusapp.tech`; o host das ferramentas é `tools-test-hub.<domínio>` | `apps/edge/src/dispatcher.test.ts`, `tools.test.ts`, casos novos | must |
 | 15 | U5 | As telas de empresa e de Projeto mostram o endereço com o sufixo que o Hub manda | `apps/web/src/hub/projects/new-project.test.tsx`, `identity/welcome.test.tsx`, `identity/company-general.test.tsx`, casos novos | must |
 | 16 | U6 | `wrangler deploy --dry-run --env teste` liga `conexus-apps-teste` e `conexus-tools-teste` ao muro `conexus-outbound-teste`, à origem de teste e ao serviço VPC de teste; sem `--env`, as ligações de hoje | `scripts/publish-edge.test.ts`, caso novo que roda o `--dry-run` das duas formas e lê as ligações | must |
-| 17 | U6 | `publish-edge.sh` com `teste` lê os arquivos em `/etc/conexus-teste` e passa `--env teste` ao muro, ao `secret put` e ao despachante; o exemplo vai para `conexus-apps-teste` com o nome `conexus-example`, sem `--env` | `scripts/publish-edge.test.ts`, caso novo | must |
+| 17 | U6 | `publish-edge.sh` sem `CONEXUS_ENV`, ou com outro valor, termina com `unknown CONEXUS_ENV` antes de qualquer chamada ao Wrangler; com `teste`, lê os arquivos em `/etc/conexus-teste` e passa `--env teste` ao muro, ao `secret put` e ao despachante; o exemplo vai para `conexus-apps-teste` com o nome `conexus-example`, sem `--env` | `scripts/publish-edge.test.ts`, caso novo | must |
 | 18 | U6 | No ar: um app do Hub de teste abre em `<nome>--<apelido>-test-hub.conexusapp.tech` pelo despachante de teste; um app da produção continua no despachante da produção | o roteiro, passos 3 e 4, pelo firstmate | should |
 | 19 | U6 | Os valores que o Hub e a borda de teste dividem são os mesmos: a origem, o namespace, o sufixo igual a `TEST_HUB_SUFFIX`, a rota `*<sufixo>.<domínio>/*` e o host das ferramentas | `scripts/publish-edge.test.ts`, caso novo que lê `compose.teste.yaml` e o `env.teste` | must |
 
@@ -233,7 +234,7 @@ Nenhuma tela nova, nenhum texto novo. Duas telas mudam o que mostram no Hub de t
 | 6 | O deploy e a primeira pessoa do teste | `infra/deploy.sh:10-11,101-133`; `infra/first-person.sh:10-11` | os próprios scripts, com o projeto e a raiz de `environment.sh` | nativo | critérios 7, 8 | U4 |
 | 7 | Publicar o teste a cada merge | `.github/workflows/publish.yml:5-8,73-142,197-218`; `infra/runner-job-started.sh:20-39` | GitHub environments com regra de galho; workflow chamado com `secrets` declarados; o gancho já aceita push do `main` | nativo | critério 9 | U4, `.github/workflows/publish-teste.yml`, `builder-template.yml` |
 | 8 | O login do teste | `apps/server/src/hub/identity/auth.ts:189,207-208,241` | Better Auth 1.7.28: o `baseURL` é origem confiável sozinho (skill `better-auth-security-best-practices`); cookie `__Host-` preso ao host | nativo, nenhuma linha | critério 11 | — |
-| 9 | O endereço dos apps de teste | `packages/hub-api/src/address.ts:23-38,122-133,152-154`; `apps/edge/src/dispatch.ts:236-244`; `dispatcher.ts:80` | Cloudflare Routes: "`*` matches zero or more of any character", "the most specific route pattern wins"; Universal SSL cobre "first-level subdomains"; vibesdk usa rota com `*` sem ponto (`wrangler.jsonc:212`, `*build-preview.cloudflare.dev/*`); `apps/edge-teste/wrangler.jsonc:1-3,11` diz o mesmo de `*--teste`, sem prova no ar | nativo; afasta-se do vibesdk, que usa um domínio por instalação (decisão 3 do fundador) | a especificidade de `*-test-hub.` contra `*.` não está escrita com este exemplo: fecha no teste de rota antes do G3 (L28) | U5 |
+| 9 | O endereço dos apps de teste | `packages/hub-api/src/address.ts:23-38,122-130,152-154`; `apps/edge/src/dispatch.ts:236-244`; `dispatcher.ts:80` | Cloudflare Routes: "`*` matches zero or more of any character", "the most specific route pattern wins"; Universal SSL cobre "first-level subdomains"; vibesdk usa rota com `*` sem ponto (`wrangler.jsonc:212`, `*build-preview.cloudflare.dev/*`); `apps/edge-teste/wrangler.jsonc:1-3,11` diz o mesmo de `*--teste`, sem prova no ar | nativo; afasta-se do vibesdk, que usa um domínio por instalação (decisão 3 do fundador) | a especificidade de `*-test-hub.` contra `*.` não está escrita com este exemplo: fecha no teste de rota antes do G3 (L28) | U5 |
 | 10 | O despachante e o muro do teste | `apps/edge/wrangler.jsonc`; `wrangler.outbound.jsonc`; `example/wrangler.jsonc`; `infra/publish-edge.sh:35-66` | Wrangler 4.151.1 environments: "a new Worker with the name `<top-level-name>-<environment-name>`"; ligações não herdam | nativo | `wrangler deploy --dry-run --env teste`: as ligações de teste; sem `--env`, as de hoje | U6 |
 | 11 | O template do Construtor | `packages/agents/src/e2b/name.ts:13-20`; `build-template.ts:8-10` | E2B `name:tag`; a etiqueta já é o commit, "a build never replaces the template production runs" | nativo, sem etiqueta por ambiente | o mesmo commit dá o mesmo template | U4 (só a reutilização) |
 | 12 | O banco do Mastra | `docs/how-to/hub-server.md:40-43` (decisão 0010) | `@mastra/pg` 1.38.0: um endereço por instalação | nativo, nenhuma linha | critério 11 | — |
@@ -431,7 +432,7 @@ A migração gerada mudar outra coisa além do `check`, ou o retrato do catálog
 
 ## U4 O Hub de teste no servidor
 
-**Base e modelo.** `main` com U2 e U3; Opus (segurança da publicação, três scripts e três
+**Base e modelo.** `main` com U2 e U3; Opus (segurança da publicação, dois scripts e cinco
 workflows).
 
 ### As linhas da tabela
@@ -450,10 +451,11 @@ Linhas 5, 6, 7, 11. `infra/compose.yaml`, `infra/deploy.sh:10-11,101-133`, `infr
 | `infra/deploy.sh`, `infra/first-person.sh` | Mudam | `publish.yml`, `restart.yml`, `rollback.yml`, `publish-teste.yml`; o firstmate à mão |
 | `.github/workflows/publish.yml`, `restart.yml`, `rollback.yml` | Mudam: `CONEXUS_ENV: production` em cada passo que chama um script de `infra/`; na Publish, o trabalho `template` chama `builder-template.yml` | — |
 | `.github/workflows/publish-teste.yml`, `builder-template.yml` | Criam | — |
-| `scripts/workflows.test.ts`, `deploy.test.ts`, `deploy-compose.test.ts`, `first-person.test.ts`, `deploy-harness.ts`, `publish-edge.test.ts` | Mudam | — |
+| `scripts/workflows.test.ts`, `deploy.test.ts`, `deploy-compose.test.ts`, `first-person.test.ts`, `deploy-harness.ts` | Mudam | — |
 | `docs/how-to/hub-teste.md` | Cria (inglês; a seção "Para o fundador" em português) | `docs/index.md` |
 | `docs/how-to/hub-server.md:67` | Muda: `CONEXUS_ENV=production infra/first-person.sh` (fica com 799 palavras) | — |
-| `docs/decisions/0085-the-test-installation.md` | Cria | `runner-job-started.sh:5` passa a citar 0085 |
+| `docs/decisions/0085-the-test-installation.md` | Cria | — |
+| `infra/runner-job-started.sh:5` | Muda o comentário: cita 0085 ao lado de 0035 e 0081 | — |
 | `docs/index.md` | Muda: `[test](how-to/hub-teste.md)` e `[0085](…) test`; "Builder folder and Studio" vira "Builder, Studio" para caber em 500 | — |
 
 Por comportamento: nenhuma rota, papel ou texto de tela muda; `tests/e2e` não é tocado.
@@ -462,7 +464,10 @@ Por comportamento: nenhuma rota, papel ou texto de tela muda; `tests/e2e` não �
 
 ### Os contratos que a unidade cria
 
-- `infra/environment.sh`, lido com `source "$(dirname "$0")/environment.sh"`: `production` dá
+- `infra/environment.sh`, lido por `deploy.sh` e `first-person.sh` com `source ./environment.sh`,
+  depois do `cd "$(dirname "$0")"` que eles já fazem (`deploy.sh:10`, `first-person.sh:10`), e por
+  `publish-edge.sh`, que roda da raiz da cópia sem `cd`, com `source "$(dirname "$0")/environment.sh"`:
+  `production` dá
   `CONEXUS_ETC=/etc/conexus` e `compose=(docker compose --file compose.yaml)`; `teste` dá
   `/etc/conexus-teste` e `--file compose.yaml --file compose.teste.yaml`; vazio ou outro valor
   termina com `unknown CONEXUS_ENV: <valor>; set production or teste` e status 1. Exporta
@@ -477,8 +482,11 @@ Por comportamento: nenhuma rota, papel ou texto de tela muda; `tests/e2e` não �
   'v*'`, pacote `ghcr.io/developmentconexus-ops/conexus-hub-teste:<commit>`, guarda dez desse
   pacote), `template` (chama `builder-template.yml`, passando `secrets: E2B_API_KEY`), `aws-platform`
   (chama `aws-platform.yml` com `environment: teste`), `deploy` (`[self-hosted, hub]`,
-  `environment: teste`, `CONEXUS_ENV: teste`; primeiro passo recusa quando `GITHUB_SHA` não é a
-  ponta do `main` por `git ls-remote`; depois `infra/deploy.sh "$REFERENCE" "$TEMPLATE"`). Nenhum
+  `environment: teste`, `CONEXUS_ENV: teste`; o primeiro passo busca o `main` e recusa quando
+  `git log --format=%H "$GITHUB_SHA..origin/main" -- . <as exclusões do paths-ignore>` não sai vazio,
+  com `':(exclude,glob)*.md'` para o `*.md` só da raiz, como o GitHub lê; depois
+  `infra/deploy.sh "$REFERENCE" "$TEMPLATE"`). Um merge só de documentos não move o Hub de teste nem
+  barra o deploy em curso. Nenhum
   `releases.sh record`, nenhum `contents: write`.
 - `builder-template.yml`: `on.workflow_call` com `secrets.E2B_API_KEY` obrigatório e
   `outputs.template.value: ${{ jobs.template.outputs.template }}`; o trabalho é o `template` de hoje
@@ -499,25 +507,29 @@ Docker e cloudflared (`stack.md:141-142`); guia de segurança, S36 e S40.
      passam a ler o YAML interpolado com cada ambiente; com `production`, os caminhos e valores de
      hoje; com `teste`, nenhum `/etc/conexus/` e os valores do critério 6. `deploy.test.ts`,
      `first-person.test.ts`: sem a variável e com valor desconhecido, recusa antes do Docker; segredo
-     que falta com `teste` nomeia `/etc/conexus-teste`.
+     que falta com `teste` nomeia `/etc/conexus-teste`; um caso roda `bash infra/deploy.sh` com a raiz
+     do repositório como pasta atual, como `publish.yml:218` chama (o `deploy-harness.ts:23` chama por
+     caminho absoluto e não veria um `source` errado).
    - **Mutações à mão:** tirar `compose.teste.yaml` da lista de `teste`: o caso do projeto fica
      vermelho; trocar um caminho do `compose.yaml` de volta para `/etc/conexus/`: o caso de nenhum
      caminho da produção fica vermelho; pôr um padrão `production` no `environment.sh`: o caso sem a
      variável fica vermelho.
 2. **O template chamado.** Critério 10. `builder-template.yml`; a Publish chama com
    `secrets: E2B_API_KEY: ${{ secrets.E2B_API_KEY }}`. Os casos de `workflows.test.ts:109-116`
-   (máquina nova), `:118-124` (a contagem de checkouts) e `:184` (a chave só no passo do build) passam
-   a ler também `builder-template.yml`, com as mesmas regras.
+   (máquina nova), `:118-124` (a contagem de checkouts), `:173-182` (o template depois da imagem) e
+   `:184` (a chave só no passo do build) passam a ler também `builder-template.yml`, com as mesmas
+   regras.
 3. **O workflow do teste.** Critério 9.
    - **Testes:** `workflows.test.ts:213` vira: só `publish.yml` (a nota) e `publish-teste.yml` (o
      `main`, com o `paths-ignore` exato) fazem um push chegar ao runner do servidor. `:226` vira: todo
      trabalho no runner tem `environment` `production` ou `teste`, só os de `publish-teste.yml` usam
-     `teste`, e todo passo que chama `infra/*.sh` tem `CONEXUS_ENV` igual ao ambiente do trabalho.
+     `teste`, e todo passo que chama `infra/*.sh` ou `tooling/infra/*.sh` (`rollback.yml:86`) tem `CONEXUS_ENV`
+     igual ao ambiente do trabalho.
      Casos novos: nenhum trabalho do `publish-teste.yml` tem `contents: write`; a imagem e a guarda
-     de dez usam `conexus-hub-teste`; o deploy confere a ponta do `main`.
+     de dez usam `conexus-hub-teste`; as exclusões da conferência do deploy são as mesmas do `paths-ignore`.
    - **Mutações à mão:** tirar `CONEXUS_ENV` do `deploy`: vermelho; trocar o pacote para
-     `conexus-hub`: vermelho (a guarda de dez apagaria versões da produção); tirar a conferência da
-     ponta: vermelho.
+     `conexus-hub`: vermelho (a guarda de dez apagaria versões da produção); tirar uma exclusão da
+     conferência: vermelho.
 4. **O registro e o como-fazer.** Critério 11. `0085` (até 350 palavras): o Hub de teste a cada
    merge, no mesmo runner, com o ambiente `teste`, a decisão B do fundador e o que o token do
    GitHub com `packages: write` alcança (os pacotes do repositório inteiro, guardado pelo teste do
@@ -525,7 +537,9 @@ Docker e cloudflared (`stack.md:141-142`); guia de segurança, S36 e S40.
    linha de `hub.env` e de onde vem no teste; as trocas dos passos 1, 3 e 5 de
    `aws-conta-de-laboratorio.md` para a conta de teste (`GitHubEnvironment=teste`, a chave em
    `/etc/conexus-teste/secrets/hub_aws_credentials`, `--env teste`, regra de galho só `main`); a
-   primeira pessoa com `CONEXUS_ENV=teste infra/first-person.sh`.
+   primeira pessoa com `CONEXUS_ENV=teste infra/first-person.sh`. Dos passos da conta de laboratório,
+   valem para a conta nova o 1, o 2 (só `us-east-2`), o 3 e o 5; o 4 e o 6 trocam peças que só a conta
+   antiga tinha e ficam de fora.
 
 ### Como se prova
 
@@ -537,7 +551,8 @@ preparação, o critério 11 pelo firstmate.
 
 Um caminho ou valor do Compose da produção mudar; o `hub-teste.md` passar de 800 palavras; ou a
 guarda de dez do pacote novo pedir o acesso de Admin (`hub-server.md:74`): o firstmate dá o acesso.
-Se o fundador escolher a B (b), a U4 volta ao cartão com o runner `hub-teste`.
+Se o fundador escolher a B (b), a U4 volta ao cartão com o runner `hub-teste`. Se a medida do
+servidor mostrar que dois Hubs não cabem na memória ou no disco, a U4 não sobe e volta ao fundador.
 
 ## U5 O sufixo dos apps de teste
 
@@ -548,7 +563,7 @@ do teste de rota.
 
 ### As linhas da tabela
 
-Linha 9. `packages/hub-api/src/address.ts:23-38` (reservados), `:122-133` (`hostLabelOf`),
+Linha 9. `packages/hub-api/src/address.ts:23-38` (reservados), `:122-130` (`hostLabelOf`),
 `:152-154` (`appHostOf`); `apps/server/src/platform/config.ts:39-44,121,171,251`;
 `platform/http.ts:55`; `apps/edge/src/dispatch.ts:236-244`; `dispatcher.ts:80`; `tools.ts:20`.
 
@@ -557,14 +572,14 @@ Linha 9. `packages/hub-api/src/address.ts:23-38` (reservados), `:122-133` (`host
 | Pasta, ou dono de um contrato | Cria, muda ou apaga | Quem importa ou chama |
 | --- | --- | --- |
 | `packages/hub-api/src/address.ts`, `companies.ts` (`CompanyDetail`), `index.ts` | Muda | todo `appHostOf` e `hostLabelOf` abaixo |
-| `apps/server/src/platform/config.ts`, `test-database.ts` | Muda `appsDomain` para `apps: AppsAddress` | `main.ts:169-207` e cada leitor abaixo |
+| `apps/server/src/platform/config.ts`, `test-database.ts`, `main.ts:169,183,192,207` | Muda `appsDomain` para `apps: AppsAddress` | cada leitor abaixo, e os testes `hub/apps/conference.test.ts`, `hub/identity/companies.test.ts`, `hub/projects/app-invitations*.test.ts`, `projects.test.ts`, `preview-address.test.ts`, `platform/config.test.ts` |
 | `apps/server/src/hub/projects/` `hosts.ts`, `app-access.ts`, `project-view.ts`, `projects.ts`, `public.ts` | Muda | — |
 | `apps/server/src/hub/apps/` `conference.ts`, `handoff.ts` | Muda | — |
 | `apps/server/src/hub/identity/` `companies.ts`, `company-routes.ts`, `nickname.ts` | Muda | — |
 | `apps/server/src/platform/http.ts`, `publish-test-app.ts` | Leem `apps.domain` (o CSP `https://*.<domínio>` cobre os dois) | — |
 | `packages/agents/src/builder/tools/publish.test.ts:7,16,83` | Muda (a assinatura de `hostLabelOf`) | — |
 | `apps/web/src/hub/projects/name-step.tsx`, `identity/company-general.tsx`, `identity/welcome-company.tsx`, `identity/enter-company.ts`, `apps/web/src/platform/fixtures.ts`, `apps/web/sweep-*.ts`, `apps/web/layout-*.ts` | Muda | — |
-| `apps/edge/src/dispatch.ts`, `dispatcher.ts`, `tools.ts`, `test-edge.ts`, `worker-configuration.d.ts`, `wrangler.jsonc` (`"APPS_LABEL_SUFFIX": ""`) | Muda | `apps/edge/clone/worker.ts:70` |
+| `apps/edge/src/dispatch.ts`, `dispatcher.ts`, `tools.ts`, `test-edge.ts`, `worker-configuration.d.ts`, `wrangler.jsonc` (`"APPS_LABEL_SUFFIX": ""`), `clone/worker.ts:68-86` (o objeto `satisfies Env`) | Muda | — |
 | `tests/e2e/app-open.test.ts:17,175`, `preview-host.test.ts:18`, `live-hub.ts:100`, `app.test.ts:48`, `apps-edge.ts:306`, `apps-journey.ts:86-87` | Muda o `appsDomain:` ou o ambiente da borda de cada Hub de teste | `check:local` com os seis |
 
 ### Os contratos que a unidade cria
@@ -632,6 +647,7 @@ Linha 10. `apps/edge/wrangler.jsonc`, `wrangler.outbound.jsonc`, `example/wrangl
 | Pasta, ou dono de um contrato | Cria, muda ou apaga | Quem importa ou chama |
 | --- | --- | --- |
 | `apps/edge/wrangler.jsonc`, `wrangler.outbound.jsonc` | Muda: `env.teste` | `publish-edge.sh` |
+| `apps/edge/worker-configuration.d.ts` | Muda: gerado por `wrangler types` (`apps/edge/package.json:7`, `--check`) | — |
 | `apps/edge/example/wrangler.jsonc` | Fica: o exemplo vai sem `--env`, com o nome `conexus-example` que o despachante procura (`dispatch.ts:33,190`) | `publish-edge.sh` |
 | `infra/publish-edge.sh` | Muda: o `source` de `environment.sh`, os arquivos em `$CONEXUS_ETC`, `--env teste` no muro, no `secret put` e no despachante | `publish.yml:228-242`, `rollback.yml`, `publish-teste.yml` |
 | `infra/compose.teste.yaml` | Muda: sai `HUB_APPS_DOMAIN: apps.invalid`, entra `HUB_APPS_LABEL_SUFFIX: -test-hub` | — |
@@ -660,8 +676,9 @@ vazio (o nome vira `conexus-outbound-teste`). Com `teste`, o exemplo vai com
    `--env teste` e compara as ligações; o caso dos valores divididos lê `compose.teste.yaml` e o
    `env.teste` e importa `TEST_HUB_SUFFIX` do hub-api. **Mutações à mão:** apontar o muro do teste
    para `conexus-outbound`: vermelho; mudar a origem só num dos dois arquivos: vermelho.
-2. **O script.** Critério 17. **Mutações à mão:** tirar `--env teste` do `secret put`: vermelho; pôr
-   `--env teste` no exemplo: vermelho.
+2. **O script.** Critério 17. O `source` de `environment.sh`; sem a variável, recusa antes do
+   Wrangler. **Mutações à mão:** tirar `--env teste` do `secret put`: vermelho; pôr `--env teste` no
+   exemplo: vermelho; pôr um padrão no `environment.sh`: vermelho.
 3. **O workflow.** Critério 9. O trabalho `edge`; os casos da U4 já cobrem o ambiente e o
    `CONEXUS_ENV`; caso novo: o `edge` do teste instala com `ignore-scripts`.
 
