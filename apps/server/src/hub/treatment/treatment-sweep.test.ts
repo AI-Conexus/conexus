@@ -3,7 +3,12 @@ import { test } from 'node:test'
 import type { TreatmentOn } from './test-treatment.ts'
 import { built, treatmentOn, treatResult } from './test-treatment.ts'
 
+/**
+ * The open run of a Hub whose consumer of ECS's stops is out, as when the Hub was down while the
+ * task stopped: the sweep is then the one reader of what the task left.
+ */
 async function open(on: TreatmentOn) {
+  await on.hub.lakeRuns.queue.stop()
   await on.copyEnded()
   const [run] = (await on.treatRuns()).slice(-1)
   assert.ok(run !== undefined && run.state === 'RUNNING')

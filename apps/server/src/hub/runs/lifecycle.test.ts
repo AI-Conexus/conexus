@@ -195,6 +195,7 @@ for (const [kind, lifecycleOn] of Object.entries(KINDS)) {
   test(`${kind}: a varredura fecha pelo resultado a rodada cuja tarefa parou`, async (t) => {
     const on = await lifecycleOn(t)
     const run = await on.open()
+    await on.stopConsuming()
     on.leave(run)
     on.aws.endTask(on.taskOf(run), 'EXITED', 0)
     await on.sweep()
