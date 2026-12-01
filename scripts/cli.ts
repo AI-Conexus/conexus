@@ -6,7 +6,10 @@ export function option(name: string): string | undefined {
 /** A card is any `.md` directly in `docs/steps/`: the one owner for the approval and docs checks (delivery L5). */
 export const STEP_CARD = /^[^/]+\.md$/
 
-/** `frontier` is a card from before the three tracks of delivery L1, with no `Trilho:` line. */
+/**
+ * `frontier` is a card from before the three tracks of delivery L1, with no `Trilho:` line, or a
+ * product file outside a track's own folders.
+ */
 export type Track = 'dados' | 'agentes-e-apps' | 'redesenho' | 'frontier'
 
 // The old values are aliases of the L1 track they became.

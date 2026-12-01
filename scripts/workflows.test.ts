@@ -243,6 +243,8 @@ test('o processo é o check exigido de fluxo próprio, e o corpo do pull request
   const types = ['opened', 'edited', 'synchronize', 'reopened', 'ready_for_review']
   assert.deepEqual(processo.on.pull_request, { types })
   assert.deepEqual(Object.keys(processo.jobs), ['processo'])
+  assert.equal(processo.jobs.processo?.if, undefined)
+  assert.equal(processo.jobs.processo?.needs, undefined)
   for (const name of readdirSync(FOLDER).filter((file) => file !== 'processo.yml'))
     assert.ok(!Object.keys(workflow(name).jobs).includes('processo'), name)
   const steps = processo.jobs.processo?.steps ?? []
@@ -260,12 +262,14 @@ test('o processo é o check exigido de fluxo próprio, e o corpo do pull request
 })
 
 test('uma execução do main nunca cancela nem substitui a anterior, nem a que espera', () => {
-  const concurrency = parse(text('ci.yml')).concurrency
-  assert.match(concurrency['cancel-in-progress'], /github\.ref != 'refs\/heads\/main'/)
-  assert.equal(
-    concurrency.group,
-    "ci-${{ github.ref }}${{ github.ref == 'refs/heads/main' && format('-{0}', github.sha) || '' }}",
-  )
+  for (const name of ['ci', 'processo']) {
+    const concurrency = parse(text(`${name}.yml`)).concurrency
+    assert.match(concurrency['cancel-in-progress'], /github\.ref != 'refs\/heads\/main'/, name)
+    assert.equal(
+      concurrency.group,
+      `${name}-\${{ github.ref }}\${{ github.ref == 'refs/heads/main' && format('-{0}', github.sha) || '' }}`,
+    )
+  }
 })
 
 test('só o job flaky escreve issues, e nenhum job de teste leva token nem permissão de escrita', () => {
