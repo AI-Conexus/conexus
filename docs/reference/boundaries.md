@@ -528,6 +528,24 @@ changes, reread the line it names.
   plaintext would be hand-written code again and would change the format of every sealed row. The
   rotation the library has is not the gap. Revalidate when `symmetricEncrypt` takes associated data.
 
+### Who is in a Projeto
+
+- **Library line.** `better-auth/dist/plugins/access/access.mjs:48-73`: a role's `authorize`
+  answers a resource and its actions, with no id of the instance. A team
+  (`plugins/organization/organization.mjs:624-660`) keeps only its id, its person, `membershipKey`
+  and `createdAt` for each member, with no extra field, and adding someone to it asks
+  `member: update` (`organization/routes/crud-team.mjs:633-639`).
+- **Hand-made piece.** The table `projects.project_member` in
+  `apps/server/src/hub/projects/tables.ts`: one row per person in a Projeto, with `creator`.
+- **Why.** Run on 1.7.28: a role with `project: ['read']` answers success to a request that carries
+  another Projeto's id, the same answer as without one, and refuses a resource named
+  `project:<id>` as unknown. The library has no permission per Projeto. A team cannot say who
+  created the Projeto, the Developer does not hold `member: update`, and the teams are already the
+  groups of the data grants. The shape is Lowcoder's (`81f1134`, `ResourceRole.java:20-22`): a
+  permission row per resource, the creator's being the owner's.
+- **Proof.** `projects/project-member-tables.test.ts`.
+- **Revisit when** Better Auth authorizes one instance of a resource.
+
 ## TanStack Router 1.170.44: stable public-page data
 
 - **Native.** Route `loader` supplies a snapshot through `useLoaderData`; `beforeLoad` supplies
@@ -1373,3 +1391,19 @@ reference tool checks a read against its documentation.
   of the recorded build, drops each table before creating it again, and gives the line of the
   person's SQL with no `depends_on` line and with two.
 - **Revisit when** `T2` starts, or a version of dbt-athena changes the statement it sends.
+
+## GitHub Actions and the self-hosted runner hook: publish on the merge of a note (Publicar pelo merge da nota)
+
+- **Library line.** `actions/runner` `release.yml:3-43` starts on a push that
+  changes a version file and checks the tag after the push; no configuration of GitHub Actions
+  expresses "the first line is a version and its tag does not exist yet". The runner's own hook is
+  `ACTIONS_RUNNER_HOOK_JOB_STARTED`; the policy it runs is ours.
+- **Hand-made piece.** `scripts/release-note.ts`, the one owner of the note's format, run by CI on the
+  pull request and by Publish's `version` job; and `infra/runner-job-started.sh`, which accepts a
+  push to `refs/heads/main` and a manual run of `main`, and refuses a Release, a tag and any other
+  event ([0081](../decisions/0081-publish-on-the-merge-of-a-release-note.md), amending
+  [0035](../decisions/0035-publish-through-a-runner-on-the-server.md)).
+- **Proof.** `scripts/release-note.test.ts`, one case per refusal code; `scripts/runner-hook.test.ts`,
+  the accepted and refused events.
+- **Revisit when** GitHub Actions can refuse a workflow run by the content of a file, or the
+  runner's hook gains a native allowlist of events.

@@ -77,7 +77,7 @@ async function scenario(t: TestContext) {
   const { port, edgePort, database } = await liveHub(t, 'http://127.0.0.1:9/unused')
   const ana = await personWithPassword(database, ANA)
   const carla = await personWithPassword(database, CARLA)
-  const companyId = await plantCompany(database, ana, carla)
+  const companyId = await plantCompany(database, ana, carla, 'developer')
   const env = edgeEnv(edgePort)
 
   /** The Hub's public door as a person signed in; `as` is the person's cookie. */

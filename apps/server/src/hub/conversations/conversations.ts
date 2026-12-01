@@ -80,10 +80,10 @@ async function open(deps: Deps, person: Person, input: Opening) {
   return deps.identity.commandAs(
     { personId: person.id, companyId },
     'useConversations',
-    async (tx) => {
+    async (tx, proof) => {
       if (
         projectId === undefined ||
-        (await liveProjectOf(tx, { companyId, projectId })) === undefined
+        (await liveProjectOf(tx, { companyId, projectId }, { kind: 'PERSON', proof })) === undefined
       )
         throw new Failure('NOT_FOUND', { details: { reason: 'NO_PROJECT' } })
       await transactionLock(

@@ -57,24 +57,6 @@ export function dayGroupOf(instant: string, now: Date): DayGroup {
   return days <= 7 ? 'WEEK' : 'BEFORE'
 }
 
-/** How long ago, short enough for a row's end: "5 min", "2 h", "ontem", "3 d", then the day and month. */
-function ageOf(instant: string, now: Date): string {
-  const days = daysBetween(instant, now)
-  if (days <= 0) {
-    const minutes = Math.max(0, Math.floor((now.getTime() - new Date(instant).getTime()) / 60_000))
-    return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h`
-  }
-  if (days === 1) return 'ontem'
-  return days <= 7 ? `${days} d` : dayAndMonth(instant)
-}
-
-/** `ageOf` in a sentence's own words: "há 5 min", "há 2 h", "ontem", "há 3 d", "em 28/10". */
-export function agoOf(instant: string, now: Date): string {
-  const age = ageOf(instant, now)
-  if (age === 'ontem') return age
-  return /^\d+ (min|h|d)$/.test(age) ? `há ${age}` : `em ${age}`
-}
-
 /** "Bom dia, Ana": the part of the day by the browser's clock and the person's first name. */
 export function greetingOf(now: Date, fullName: string): string {
   const hour = now.getHours()

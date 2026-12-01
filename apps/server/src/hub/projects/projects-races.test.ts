@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { post } from '../identity/test-hub.ts'
-import { memberOn } from '../identity/test-library.ts'
-import { demote, revokedMidway } from '../identity/test-races.ts'
+import { changeRoleOf, memberOn } from '../identity/test-library.ts'
+import { revokedMidway } from '../identity/test-races.ts'
 import { companyWithMember } from './test-company-with-member.ts'
 
 test('criar com o papel tirado ao mesmo tempo: a empresa trava antes da admissão, a retirada espera e nada se prende (40P01)', async (t) => {
@@ -20,7 +20,8 @@ test('criar com o papel tirado ao mesmo tempo: a empresa trava antes da admissã
       values: [companyId, bia.id],
     },
     () => post(hub, bia, projects, { name: 'Pedidos' }),
-    () => demote(hub, ana, companyId, bia),
+    // To a role that still creates: the company has no database yet, so the creation admits again.
+    () => changeRoleOf(hub, ana, companyId, bia.id, 'developer'),
   )
   assert.deepEqual([made.statusCode, taken.statusCode], [201, 200], made.body)
 })

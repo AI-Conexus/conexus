@@ -40,8 +40,8 @@ export function createBuilderData(deps: SendDeps): BuilderData {
   async function access(ids: Ids): Promise<BuilderDataAccess> {
     const { companyId, personId } = ids
     try {
-      await deps.identity.readAs({ companyId, personId }, 'useConversations', (tx) =>
-        liveProject(deps, tx, ids),
+      await deps.identity.readAs({ companyId, personId }, 'useConversations', (tx, proof) =>
+        liveProject(deps, tx, ids, proof),
       )
       return (await reachesAppData(deps, ids)) === 'REACHED'
         ? { kind: 'ADMITTED' }

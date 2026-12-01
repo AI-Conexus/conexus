@@ -17,7 +17,7 @@ test('o Projeto de um app cujo publicador saiu abre sem alerta', async () => {
     project: {
       ...PEDIDOS,
       ...{ mayDelete: true, mayPublish: true, mayReassign: true, unanswered: true },
-      ...{ publishRequest: null, address: PEDIDOS_ADDRESS, previewAddress: null },
+      ...{ address: PEDIDOS_ADDRESS, previewAddress: null },
       ...{ appVersion: 3, publishedVersion: 3 },
     },
   }

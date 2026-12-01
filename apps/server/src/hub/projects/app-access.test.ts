@@ -7,6 +7,7 @@ import type { Hub, Person } from '../identity/test-hub.ts'
 import { BRUNO, CARLA, call, personOn } from '../identity/test-hub.ts'
 import { codeOf, memberOn } from '../identity/test-library.ts'
 import { appCompany, ROLES } from './test-app-company.ts'
+import { projectPeople } from './test-project-people.ts'
 
 const EDU = { name: 'Edu Melo', email: 'edu@example.test' }
 const DAVI = { name: 'Davi Costa', email: 'davi@example.test' }
@@ -103,7 +104,7 @@ test('dar acesso: quem pode, e as recusas', async (t) => {
   assert.equal(mail.sent.length, 3)
 })
 
-test('a lista do Projeto: o membro lê e não muda', async (t) => {
+test('a lista do Projeto: o dono lê e muda; o membro, fora dos Projetos, não lê', async (t) => {
   const c = await appCompany(t)
   const { hub, ana, bruno, projects } = c
   const carla = await personOn(hub, CARLA)
@@ -118,12 +119,12 @@ test('a lista do Projeto: o membro lê e não muda', async (t) => {
     'ana@example.test',
     'bruno@example.test',
   ])
-  const asMember = await listed(c, bruno)
-  assert.deepEqual([asMember.mayManage, asMember.roles, asMember.people], [false, ROLES, []])
+  // A member is in no Projeto (part 2 of access): the list is not found for him.
+  assert.deepEqual(refused(await call(hub, bruno, 'GET', c.access)), [404, 'NOT_FOUND'])
 
   const invited = await c.invite(ana, CARLA.email, 'vendedor')
   const invitationId = String(Object(invited.json()).invitation.id)
-  const pending = await listed(c, bruno)
+  const pending = await listed(c, ana)
   assert.deepEqual(
     pending.invitations.map((each: { id: string; email: string; role: string }) => [
       each.id,
@@ -220,10 +221,11 @@ test('a lista da empresa e o tirar de todos', async (t) => {
     [randomBytes(16).toString('hex'), companyId, edu.id],
   )
   const company = `/api/companies/${companyId}/app-access`
-  const read = await call(hub, bruno, 'GET', company)
+  // Only who manages reads it: the names of Projetos with someone from outside (F6).
+  assert.deepEqual(refused(await call(hub, bruno, 'GET', company)), [404, 'NOT_FOUND'])
+  const read = await call(hub, ana, 'GET', company)
   assert.equal(read.statusCode, 200, read.body)
-  assert.equal(Object(read.json()).mayManage, false)
-  assert.equal(Object((await call(hub, ana, 'GET', company)).json()).mayManage, true)
+  assert.equal(Object(read.json()).mayManage, true)
   const mine = Object((await call(hub, carla, 'GET', '/api/apps')).json())
   assert.equal(mine.apps[0].projectName, 'Pedidos')
   assert.deepEqual(Object(read.json()).people, [
@@ -264,4 +266,17 @@ test('a lista da empresa e o tirar de todos', async (t) => {
   })
   assert.equal(Object(link.json()).invitation.kind, 'CLOSED')
   assert.equal((await call(hub, ana, 'DELETE', `${company}/${carla.id}`)).statusCode, 204)
+})
+
+test('nomes fechados', async (t) => {
+  const w = await projectPeople(t)
+  const company = `/api/companies/${w.companyId}/app-access`
+  for (const path of [company, `${w.vendas}/access`]) {
+    const refused = await call(w.hub, w.bia, 'GET', path)
+    assert.equal(refused.statusCode, 404, `${path}: ${refused.body}`)
+    assert.doesNotMatch(refused.body, /Vendas/)
+  }
+  assert.equal((await call(w.hub, w.ana, 'GET', company)).statusCode, 200)
+  assert.equal((await call(w.hub, w.rui, 'GET', company)).statusCode, 200)
+  assert.equal((await call(w.hub, w.dora, 'GET', company)).statusCode, 404)
 })

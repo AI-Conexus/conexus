@@ -298,7 +298,9 @@ test('quem publicou sai, o app continua: a saída grava os Projetos da pessoa', 
   await on.grants.set(ana, { kind: 'PERSON', personId: dora.id }, on.connectionId, {
     kind: 'READ',
   })
-  const published = `/api/companies/${on.companyId}/projects/${on.projectId}/published-version`
+  const project = `/api/companies/${on.companyId}/projects/${on.projectId}`
+  assert.equal((await call(on.hub, ana, 'PUT', `${project}/people/${dora.id}`)).statusCode, 204)
+  const published = `${project}/published-version`
   const hers = await call(on.hub, dora, 'PUT', published, { number: 1 })
   assert.equal(hers.statusCode, 200, hers.body)
   assert.equal(await on.carlaReads(), 'OK')

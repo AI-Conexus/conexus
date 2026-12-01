@@ -4,10 +4,10 @@ import type { Hub } from '../identity/test-hub.ts'
 import { BRUNO, CARLA, personOn, post } from '../identity/test-hub.ts'
 import { codeOf, companyOn, memberOn, plantCompany } from '../identity/test-library.ts'
 
-async function twoMembers(t: Parameters<typeof companyOn>[0]) {
+async function twoBuilders(t: Parameters<typeof companyOn>[0]) {
   const { hub, companyId } = await companyOn(t)
-  const bruno = await memberOn(hub, companyId, BRUNO, 'member')
-  const carla = await memberOn(hub, companyId, CARLA, 'member')
+  const bruno = await memberOn(hub, companyId, BRUNO, 'developer')
+  const carla = await memberOn(hub, companyId, CARLA, 'developer')
   return { hub, bruno, carla, companyId, projects: `/api/companies/${companyId}/projects` }
 }
 
@@ -18,7 +18,7 @@ function database(hub: Hub) {
 }
 
 test('banco: a recusa entre o Neon e a transação 2, com a mesma chave, deixa um banco, adotado, e um Projeto', async (t) => {
-  const { hub, bruno, projects } = await twoMembers(t)
+  const { hub, bruno, projects } = await twoBuilders(t)
   hub.neon.whenCreated(async () => {
     await hub.test.asOwner(
       `alter table projects.company_database add constraint planted check (state <> 'ready') not valid`,
@@ -39,7 +39,7 @@ test('banco: a recusa entre o Neon e a transação 2, com a mesma chave, deixa u
 })
 
 test('banco: duas pessoas sem banco dão um create, a segunda 409 preparando, depois 201', async (t) => {
-  const { hub, bruno, carla, projects } = await twoMembers(t)
+  const { hub, bruno, carla, projects } = await twoBuilders(t)
   const held = hub.neon.hold()
   const first = post(hub, bruno, projects, { name: 'Pedidos' })
   await held.arrived
@@ -58,7 +58,7 @@ test('banco: duas pessoas sem banco dão um create, a segunda 409 preparando, de
 })
 
 test('banco: a reserva viva recusa e a vencida é assumida', async (t) => {
-  const { hub, bruno, projects, companyId } = await twoMembers(t)
+  const { hub, bruno, projects, companyId } = await twoBuilders(t)
   await hub.test.asOwner(
     `insert into projects.company_database (company_id, state, claimed_until)
      values ($1, 'creating', now() + interval '1 minute')`,
@@ -77,7 +77,7 @@ test('banco: a reserva viva recusa e a vencida é assumida', async (t) => {
 })
 
 test('Neon fora: a recusa solta a reserva, e o próximo pedido vai logo', async (t) => {
-  const { hub, bruno, projects } = await twoMembers(t)
+  const { hub, bruno, projects } = await twoBuilders(t)
   hub.neon.script('find', 'REFUSED')
   const refused = await post(hub, bruno, projects, { name: 'Pedidos' })
   assert.equal(refused.statusCode, 503)
@@ -93,7 +93,7 @@ test('Neon fora: a recusa solta a reserva, e o próximo pedido vai logo', async 
 })
 
 test('Neon fora: o prazo mantém a reserva até vencer, e o projeto <apelido>-<id> que o Neon fez é adotado', async (t) => {
-  const { hub, bruno, projects, companyId } = await twoMembers(t)
+  const { hub, bruno, projects, companyId } = await twoBuilders(t)
   hub.neon.script('create', 'NO_ANSWER', true)
   const silent = await post(hub, bruno, projects, { name: 'Pedidos' })
   assert.equal(silent.statusCode, 503)
@@ -113,7 +113,7 @@ test('Neon fora: o prazo mantém a reserva até vencer, e o projeto <apelido>-<i
 })
 
 test('Neon fora: o projeto cx-<id> que uma resposta cortada deixou antes é adotado pelo final, sem criar outro', async (t) => {
-  const { hub, bruno, projects, companyId } = await twoMembers(t)
+  const { hub, bruno, projects, companyId } = await twoBuilders(t)
   const old = hub.neon.plant(`cx-${companyId}`)
   hub.neon.plant(`outra-${companyId}x`)
   assert.equal((await post(hub, bruno, projects, { name: 'Pedidos' })).statusCode, 201)
@@ -122,7 +122,7 @@ test('Neon fora: o projeto cx-<id> que uma resposta cortada deixou antes é adot
 })
 
 test('Neon fora: dois projetos com o final -<id> dão 500 e nenhum Projeto', async (t) => {
-  const { hub, bruno, projects, companyId } = await twoMembers(t)
+  const { hub, bruno, projects, companyId } = await twoBuilders(t)
   hub.neon.plant(`cx-${companyId}`)
   hub.neon.plant(`empresa-${companyId.slice(0, 8)}-${companyId}`)
   const refused = await post(hub, bruno, projects, { name: 'Pedidos' })
@@ -142,7 +142,7 @@ test('banco: duas pessoas ao mesmo tempo, sem banco, nunca dão 500: uma reserva
       hub,
       companyId,
       { name: `Outra ${round}`, email: `outra${round}@example.test` },
-      'member',
+      'developer',
     )
     const projects = `/api/companies/${companyId}/projects`
     const both = await Promise.all([

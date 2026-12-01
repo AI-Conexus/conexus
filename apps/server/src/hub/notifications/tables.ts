@@ -1,7 +1,6 @@
 import { AutomationFailureCode } from '@conexus/hub-api'
 import type { AnyColumn } from 'drizzle-orm'
 import { sql } from 'drizzle-orm'
-import type { ExtraConfigColumn } from 'drizzle-orm/pg-core'
 import {
   check,
   foreignKey,
@@ -16,7 +15,6 @@ import {
 import { SCOPE_ROLES, scoped } from '../../platform/database.ts'
 import { policy } from '../identity/public.ts'
 import { company, member } from '../identity/public-tables.ts'
-import { request } from '../requests/public-tables.ts'
 
 /** An instant to the microsecond, as a whole number: a `Date` keeps milliseconds, a column keeps more. */
 export function microsOf(column: AnyColumn) {
@@ -32,24 +30,6 @@ function listOf(codes: readonly string[]) {
 const FAILURE_CODES = listOf(AutomationFailureCode.options)
 // A notification is its person's alone: the company's routes reach only their own rows.
 const OWN = sql`company_id = ${scoped.companyId} and person_id = ${scoped.personId}`
-
-/** The index of a person's newest notices and the policies of a table beside `notification`. */
-function noticeIndexAndPolicies(
-  indexName: string,
-  table: {
-    companyId: ExtraConfigColumn
-    personId: ExtraConfigColumn
-    createdAt: ExtraConfigColumn
-    id: ExtraConfigColumn
-  },
-) {
-  return [
-    index(indexName).on(table.companyId, table.personId, table.createdAt.desc(), table.id.desc()),
-    policy(SCOPE_ROLES.COMPANY, 'select', OWN),
-    policy(SCOPE_ROLES.COMPANY, 'update', OWN),
-    policy(SCOPE_ROLES.COMPANY, 'insert', sql`company_id = ${scoped.companyId}`),
-  ]
-}
 
 /**
  * What the Hub tells a person: an automation's run ended (step 24.2, U2). One per run, by
@@ -110,39 +90,6 @@ export const notification = notifications.table(
       table.id.desc(),
     ),
     policy(SCOPE_ROLES.COMPANY, 'all', OWN),
-  ],
-)
-
-/**
- * A table beside `notification`, so the automations' rows stay as they are (data D6). The asker
- * writes the deciders' rows, so inserting needs only the company; reading and marking read stay the
- * person's own.
- */
-export const requestNotice = notifications.table(
-  'request_notice',
-  {
-    id: uuid('id').primaryKey(),
-    companyId: text('company_id').notNull(),
-    personId: text('person_id').notNull(),
-    requestId: uuid('request_id').notNull(),
-    kind: text('kind').notNull(),
-    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
-    readAt: timestamp('read_at', { withTimezone: true }),
-  },
-  (table) => [
-    foreignKey({
-      name: 'request_notice_member_fkey',
-      columns: [table.companyId, table.personId],
-      foreignColumns: [member.organizationId, member.userId],
-    }).onDelete('cascade'),
-    foreignKey({
-      name: 'request_notice_request_id_fkey',
-      columns: [table.requestId],
-      foreignColumns: [request.id],
-    }).onDelete('cascade'),
-    check('request_notice_kind', sql`${table.kind} in ('REQUEST_OPENED', 'REQUEST_DECIDED')`),
-    unique('request_notice_key').on(table.requestId, table.personId, table.kind),
-    ...noticeIndexAndPolicies('request_notice_person_created', table),
   ],
 )
 

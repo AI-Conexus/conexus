@@ -1,18 +1,18 @@
 import type { AppVersion, CompanyId, Project, ProjectId } from '@conexus/hub-api'
 import { phraseOf } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 import { dayAndHour } from '../../platform/dates.ts'
 import { HubFailure, sentenceOf } from '../../platform/hub.ts'
 import { Alert } from '../../ui/alert.tsx'
 import { List, Row, rowBody, SectionTitle } from '../../ui/list.tsx'
 import { Skeleton } from '../../ui/skeleton.tsx'
 import { Empty, NotFound, ReadFailure } from '../../ui/states.tsx'
-import { RequestLine, useSaid } from '../requests/public.ts'
 import { Publish } from './publish.tsx'
 import { versionsQuery } from './queries.ts'
 
 type Scope = { companyId: CompanyId; projectId: ProjectId }
-type Access = { project: Pick<Project, 'mayPublish' | 'publishRequest'> }
+type Access = { project: Pick<Project, 'mayPublish'> }
 
 /**
  * The words of a version's state after its number, "Versão 1 · Na Prévia · Publicada"; a failed one
@@ -75,16 +75,12 @@ function Loading() {
  */
 export function Versions({ project, ...scope }: Scope & Access) {
   const read = useQuery(versionsQuery(scope.companyId, scope.projectId))
-  const { publishRequest } = project
-  const [stale, setStale] = useSaid(publishRequest)
+  const [stale, setStale] = useState<string>()
   if (read.error instanceof HubFailure && read.error.code === 'NOT_FOUND') return <NotFound />
   return (
     <section className="flex w-full max-w-column flex-col gap-lg">
       <SectionTitle>Versões</SectionTitle>
       {stale !== undefined && <Alert tone="danger">{stale}</Alert>}
-      {publishRequest !== null && (
-        <RequestLine companyId={scope.companyId} request={publishRequest} onChanged={setStale} />
-      )}
       {read.isPending && <Loading />}
       {read.isError && (
         <ReadFailure text={sentenceOf(read.error)} onRetry={() => void read.refetch()} />

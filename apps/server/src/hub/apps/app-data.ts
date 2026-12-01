@@ -39,8 +39,8 @@ async function summariesOf(deps: AppDataDeps, read: AppReadInput, app: readonly 
 export function createAppData(deps: AppDataDeps) {
   async function admit(input: OfProject & { signal: AbortSignal }) {
     const { person, companyId, projectId } = input
-    await deps.identity.readAs({ companyId, personId: person.id }, 'viewAppData', (tx) =>
-      liveProject(deps, tx, input),
+    await deps.identity.readAs({ companyId, personId: person.id }, 'viewAppData', (tx, proof) =>
+      liveProject(deps, tx, input, proof),
     )
     return {
       scope: { companyId, personId: person.id },

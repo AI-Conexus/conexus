@@ -92,12 +92,9 @@ test('o que a pessoa pode: a empresa diz, para cada um dos quatro papéis, o que
     assert.deepEqual(
       Object(read.json()).may,
       {
-        manageAgents: mayBuild,
-        manageAutomations: mayBuild,
         manageCopies: mayGovern,
         manageNetwork: mayGovern,
         openAllNetwork: role === 'owner',
-        openConversationNetwork: mayBuild,
         proposeTreatment: mayGovern,
         approveTreatment: mayGovern,
         readDataReads: mayGovern,
@@ -105,7 +102,6 @@ test('o que a pessoa pode: a empresa diz, para cada um dos quatro papéis, o que
         manageTeams: mayGovern,
         manageDataGrants: mayGovern,
         viewAppData: mayBuild,
-        publishUnattendedWrite: mayGovern,
       },
       role,
     )

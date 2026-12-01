@@ -4,7 +4,7 @@ import type { TestContext } from 'node:test'
 import { AppHost, appOfHost } from '@conexus/hub-api'
 import { TEST_ORIGIN } from '../../platform/test-database.ts'
 import type { Hub, Person } from '../identity/test-hub.ts'
-import { ANA_OWNER, BRUNO, hubWithMail, personOn, post } from '../identity/test-hub.ts'
+import { ANA_OWNER, BRUNO, call, hubWithMail, personOn, post } from '../identity/test-hub.ts'
 import { memberOn, plantCompany } from '../identity/test-library.ts'
 
 export const PEDIDOS = 'pedidos--empresa-a'
@@ -19,16 +19,23 @@ export function browser() {
   return { binding, hash: createHash('sha256').update(binding).digest('base64url') }
 }
 
-/** Empresa A with Ana its owner, Bruno a member, and the Projetos Pedidos and Estoque. */
+/**
+ * Empresa A with Ana its owner, the Projetos Pedidos and Estoque, and Bruno a developer she gave
+ * both to, who opens their Prévias and apps (part 2 of access).
+ */
 export async function companyWithApps(t: TestContext) {
   const hub = await hubWithMail(t)
   const ana = await personOn(hub, ANA_OWNER)
   const companyId = await plantCompany(hub.test, ana.id, 'Empresa A', 'empresa-a')
-  const bruno = await memberOn(hub, companyId, BRUNO, 'member')
+  const bruno = await memberOn(hub, companyId, BRUNO, 'developer')
   const projects = `/api/companies/${companyId}/projects`
   const made = await post(hub, ana, projects, { name: 'Pedidos' })
-  await post(hub, ana, projects, { name: 'Estoque' })
+  const other = await post(hub, ana, projects, { name: 'Estoque' })
   const projectId = String(Object(made.json()).project.id)
+  for (const id of [projectId, String(Object(other.json()).project.id)]) {
+    const shared = await call(hub, ana, 'PUT', `${projects}/${id}/people/${bruno.id}`)
+    assert.equal(shared.statusCode, 204, shared.body)
+  }
   return { hub, ana, bruno, companyId, projectId, project: `${projects}/${projectId}` }
 }
 

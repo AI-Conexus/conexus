@@ -1,11 +1,11 @@
-import type { CompanyId, PersonId, Project } from '@conexus/hub-api'
+import type { Project } from '@conexus/hub-api'
 import { HostLabel, ProjectId } from '@conexus/hub-api'
 import { z } from 'zod'
 import type { AppsDomain } from '../../platform/config.ts'
 import type { ReadTx } from '../../platform/database.ts'
 import type { MemberProof } from '../identity/public.ts'
 import { addressesOf } from './hosts.ts'
-import type { AppVersionsOf, PublishRequestOf } from './ports.ts'
+import type { AppVersionsOf } from './ports.ts'
 
 export const ProjectRow = z.object({
   id: ProjectId,
@@ -17,7 +17,6 @@ export type ProjectRow = z.infer<typeof ProjectRow>
 
 type ViewDeps = Readonly<{
   appVersionsOf: AppVersionsOf
-  publishRequestOf: PublishRequestOf
   appsDomain: AppsDomain
 }>
 
@@ -36,21 +35,15 @@ export function rightsOf(admitted: MemberProof) {
 }
 
 export type Rights = ReturnType<typeof rightsOf>
-export type Reader = { companyId: CompanyId; personId: PersonId; decides: boolean }
 
-export async function appOf(deps: ViewDeps, tx: ReadTx, projectId: ProjectId, reader: Reader) {
-  const versions = (await deps.appVersionsOf(tx, [projectId])).get(projectId)
-  const publishRequest = await deps.publishRequestOf(tx, { ...reader, projectId })
-  return { versions, publishRequest }
+export async function versionsOf(deps: ViewDeps, tx: ReadTx, projectId: ProjectId) {
+  return (await deps.appVersionsOf(tx, [projectId])).get(projectId)
 }
-
-export type AppOf = Awaited<ReturnType<typeof appOf>>
 
 export function viewOf(
   deps: ViewDeps,
-  input: { row: ProjectRow; rights: Rights; app?: AppOf },
+  input: { row: ProjectRow; rights: Rights; versions?: Versions | undefined },
 ): Project {
-  const publishRequest = input.app?.publishRequest ?? null
-  const shown = { publishRequest, ...addressesOf(input.row.hostLabel, deps.appsDomain) }
-  return { ...summaryOf(input.row, input.app?.versions), ...input.rights, ...shown }
+  const addresses = addressesOf(input.row.hostLabel, deps.appsDomain)
+  return { ...summaryOf(input.row, input.versions), ...input.rights, ...addresses }
 }

@@ -20,7 +20,7 @@ import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { after, pageKey, pageOf } from '../../platform/pages.ts'
 import { recordAdmin } from '../audit/public.ts'
-import type { IdentityPorts, ProjectApps } from '../identity/public.ts'
+import type { IdentityPorts, MemberProof, ProjectApps } from '../identity/public.ts'
 import {
   cancelAppInvitationsSentBy,
   cancelOpenAppInvitations,
@@ -57,8 +57,8 @@ export async function publishedRoles(deps: AccessDeps, tx: ReadTx, projectId: Pr
   return published.roles
 }
 
-export async function liveProject(tx: ReadTx, ids: OfProject) {
-  const live = await liveProjectOf(tx, ids)
+export async function liveProject(tx: ReadTx, ids: OfProject, proof: MemberProof) {
+  const live = await liveProjectOf(tx, ids, { kind: 'PERSON', proof })
   if (live === undefined) throw new Failure('NOT_FOUND', { details: { reason: 'NO_PROJECT' } })
   return live
 }
@@ -141,11 +141,11 @@ async function rowsOf(deps: AccessDeps, tx: ReadTx, input: { rows: Granted[]; ro
   })
 }
 
-/** Who uses a Projeto's app, for any member (B2); only who may manage it gets the controls. */
+/** Who uses a Projeto's app, for who is in the Projeto; only who may manage it gets the controls. */
 export function readProjectAccess(deps: AccessDeps, input: OfProject & { person: Person }) {
   return deps.identity.readAs(whoOf(input), 'readAppAccess', async (tx, admitted) => {
     const { companyId, projectId } = input
-    await liveProject(tx, input)
+    await liveProject(tx, input, admitted)
     const { published, roles } = await deps.publishedRolesOf(tx, projectId)
     const members = await deps.identity.companyMembersOf(tx, companyId)
     const granted = await tx
@@ -188,8 +188,8 @@ export function changeAccess(
   return deps.identity.commandAs(
     whoOf(input),
     'manageAppAccess',
-    async (tx) => {
-      await liveProject(tx, input)
+    async (tx, admitted) => {
+      await liveProject(tx, input, admitted)
       const roles = await publishedRoles(deps, tx, input.projectId)
       if (!declared(roles, input.role)) throw new Failure('APP_ROLE_UNKNOWN')
       const changed = await tx
@@ -238,8 +238,8 @@ export async function revokeAccess(
   const taken = await deps.identity.commandAs(
     whoOf(input),
     'manageAppAccess',
-    async (tx) => {
-      if (projectId !== undefined) await liveProject(tx, { companyId, projectId })
+    async (tx, admitted) => {
+      if (projectId !== undefined) await liveProject(tx, { companyId, projectId }, admitted)
       if (email !== undefined) await cancelOpenAppInvitations(tx, { companyId, email, projectId })
       const projectIds = await takeAccess(tx, { companyId, personId, projectId })
       for (const taken of projectIds) {
@@ -259,13 +259,17 @@ export async function revokeAccess(
   return taken
 }
 
-/** The people from outside the company who use its apps, each with every app, for any member. */
+/**
+ * The people from outside the company who use its apps, each with every app, for an owner or an
+ * administrator: the names of every Projeto with someone from outside are not another
+ * developer's to read (part 2 of access, F6).
+ */
 export function readCompanyAccess(
   deps: AccessDeps,
   input: { person: Person; companyId: CompanyId },
   page: string | undefined,
 ) {
-  return deps.identity.readAs(whoOf(input), 'readAppAccess', async (tx, admitted) => {
+  return deps.identity.readAs(whoOf(input), 'readCompanyAppAccess', async (tx, admitted) => {
     const { companyId } = input
     const members = (await deps.identity.companyMembersOf(tx, companyId)).map((one) => one.personId)
     const key = pageKey(page, PersonIdSchema)

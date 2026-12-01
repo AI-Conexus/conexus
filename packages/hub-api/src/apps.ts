@@ -51,7 +51,13 @@ export const createAppFrameHandoff = defineOperation({
   bodyLimit: 1024,
   input: { body: FrameHandoffBody },
   success: { status: 200, body: z.object({ location: z.url() }) },
-  failures: ['NOT_FOUND', 'APP_DATA_NOT_REACHED', 'SESSION_REQUIRED', 'DATABASE_UNAVAILABLE'],
+  failures: [
+    'NOT_FOUND',
+    'APP_DATA_NOT_REACHED',
+    'APP_DATABASE_UNAVAILABLE',
+    'SESSION_REQUIRED',
+    'DATABASE_UNAVAILABLE',
+  ],
 })
 
 export const createAppSession = defineOperation({
@@ -123,6 +129,8 @@ export const checkAppCall = defineOperation({
     'APP_ACCESS_REFUSED',
     'APP_NOT_FOUND',
     'APP_NOT_PUBLISHED',
+    'APP_DATA_NOT_REACHED',
+    'APP_DATABASE_UNAVAILABLE',
     'DATABASE_UNAVAILABLE',
   ],
 })
@@ -154,7 +162,14 @@ export const recordAppRead = defineOperation({
     }),
   },
   success: { status: 204 },
-  failures: ['APP_SESSION_INVALID', 'APP_ACCESS_REFUSED', 'APP_NOT_FOUND', 'DATABASE_UNAVAILABLE'],
+  failures: [
+    'APP_SESSION_INVALID',
+    'APP_ACCESS_REFUSED',
+    'APP_NOT_FOUND',
+    'APP_DATA_NOT_REACHED',
+    'APP_DATABASE_UNAVAILABLE',
+    'DATABASE_UNAVAILABLE',
+  ],
 })
 
 /** Why a failed version did not enter: its code is the failure's, read by the screen (C48). */

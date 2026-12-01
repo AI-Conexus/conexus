@@ -23,12 +23,9 @@ export const ROLE_LABELS: Record<Role, string> = {
  * answers from the same table its routes admit by (code C26).
  */
 export const CompanyMay = z.object({
-  manageAgents: z.boolean(),
-  manageAutomations: z.boolean(),
   manageCopies: z.boolean(),
   manageNetwork: z.boolean(),
   openAllNetwork: z.boolean(),
-  openConversationNetwork: z.boolean(),
   proposeTreatment: z.boolean(),
   approveTreatment: z.boolean(),
   readDataReads: z.boolean(),
@@ -36,6 +33,5 @@ export const CompanyMay = z.object({
   manageTeams: z.boolean(),
   manageDataGrants: z.boolean(),
   viewAppData: z.boolean(),
-  publishUnattendedWrite: z.boolean(),
 })
 export type CompanyMay = z.infer<typeof CompanyMay>

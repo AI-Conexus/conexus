@@ -5,18 +5,19 @@ import { dataSchema, ProjectId, publishLogin } from '@conexus/hub-api'
 import { queryAsLogin } from '../../platform/test-app-logins.ts'
 import { grantsOf, NO_LAKE } from '../access/test-grants.ts'
 import type { Person } from '../identity/test-hub.ts'
-import { call, post } from '../identity/test-hub.ts'
+import { call } from '../identity/test-hub.ts'
 import { codeOf, memberOn } from '../identity/test-library.ts'
 import { companyForVersions, folder, plantLakeTable, send } from './test-versions.ts'
 
 const NOTAS = { alias: 'notas', table: 'sankhya_tgfcab', columns: ['nunota'] }
 const BIA = { name: 'Bia Lima', email: 'bia@example.test' }
 
-/** Pedidos with version 1 sent by Ana with no data, and Bia a developer with no grant. */
+/** Pedidos with version 1 sent by Ana with no data, and Bia a developer given it, with no grant. */
 async function world(t: TestContext) {
   const subject = await companyForVersions(t)
   const { tableId } = await plantLakeTable(subject, 'sankhya_tgfcab', ['nunota'])
   const bia = await memberOn(subject.hub, subject.companyId, BIA, 'developer')
+  await subject.give(bia)
   await send(subject, subject.ana)
   const project = `${subject.projects}/${subject.projectId}`
   function publish(person: Person, number: number) {
@@ -69,32 +70,6 @@ test('quem lê a tabela publica a versão que volta a declará-la', async (t) =>
   await w.planted()
   const published = await w.publish(w.bia, 2)
   assert.equal(published.statusCode, 200, published.body)
-})
-
-test('quem decide o pedido e lê tudo publica sem consultar o catálogo', async (t) => {
-  const w = await world(t)
-  const carla = await memberOn(
-    w.hub,
-    w.companyId,
-    { name: 'Carla Dias', email: 'carla@example.test' },
-    'member',
-  )
-  await w.planted()
-  const asked = await post(w.hub, carla, `${w.project}/publish-request`, {
-    number: 1,
-    message: '',
-  })
-  assert.equal(asked.statusCode, 201, asked.body)
-  const looks = w.catalog(true)
-  const id = String(Object(asked.json()).request.id)
-  const decided = await post(
-    w.hub,
-    w.ana,
-    `/api/companies/${w.companyId}/requests/${id}/decision`,
-    { decision: 'APPROVE' },
-  )
-  assert.equal(decided.statusCode, 200, decided.body)
-  assert.equal(looks(), 0)
 })
 
 test('sem resposta do banco do app, quem não lê tudo não publica; quem lê tudo publica sem consultar', async (t) => {
