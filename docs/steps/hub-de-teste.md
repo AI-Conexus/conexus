@@ -249,7 +249,7 @@ o dono da regra é o `hub.Dockerfile`, e as etiquetas e pacotes diferem.
 | # | Decisão reversível | Por quê, com a evidência | Como desfazer |
 | --- | --- | --- | --- |
 | 1 | Uma raiz `CONEXUS_ETC` no `compose.yaml`, e não um override segredo por segredo | Com override, o segredo esquecido fica no da produção em silêncio (prova 2 do estudo); com a raiz, `docker compose config` do teste não tem nenhum `/etc/conexus/` (protótipo deste cartão) | Voltar os caminhos fixos |
-| 2 | `CONEXUS_ENV` obrigatório, sem padrão, em todo script do servidor | Um padrão `production` faria um esquecimento no teste cair na produção (leitores do cartão); a Publish, Reiniciar e Voltar atrás ganham uma linha cada | Pôr o padrão |
+| 2 | `CONEXUS_ENV` obrigatório, sem padrão, em `deploy.sh`, `first-person.sh` e `publish-edge.sh` | Um padrão `production` faria um esquecimento no teste cair na produção (leitores do cartão); a Publish, Reiniciar e Voltar atrás ganham uma linha cada | Pôr o padrão |
 | 3 | O template da E2B por commit, sem etiqueta por ambiente | O nome já é o commit (`name.ts:16-20`); uma etiqueta móvel `teste` perderia a volta | Etiquetar no `publish-teste.yml` |
 | 4 | O trabalho do template vira workflow chamado (`builder-template.yml`) pela Publish e pelo teste | Uma regra (a linha `HUB_E2B_TEMPLATE=`) num lugar só (C26); o teste exercita a cada merge a peça que a Publish usa | Voltar o trabalho para dentro da Publish |
 | 5 | Muro próprio `conexus-outbound-teste` | Publicar o muro do `main` a cada merge mudaria o Worker da produção | Ligar o teste ao muro da produção |
@@ -482,9 +482,12 @@ Por comportamento: nenhuma rota, papel ou texto de tela muda; `tests/e2e` não �
   'v*'`, pacote `ghcr.io/developmentconexus-ops/conexus-hub-teste:<commit>`, guarda dez desse
   pacote), `template` (chama `builder-template.yml`, passando `secrets: E2B_API_KEY`), `aws-platform`
   (chama `aws-platform.yml` com `environment: teste`), `deploy` (`[self-hosted, hub]`,
-  `environment: teste`, `CONEXUS_ENV: teste`; o primeiro passo busca o `main` e recusa quando
-  `git log --format=%H "$GITHUB_SHA..origin/main" -- . <as exclusões do paths-ignore>` não sai vazio,
-  com `':(exclude,glob)*.md'` para o `*.md` só da raiz, como o GitHub lê; depois
+  `environment: teste`, `CONEXUS_ENV: teste`; checkout com `fetch-depth: 0`, como `rollback.yml:61-64`;
+  o primeiro passo roda `git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main`, depois
+  `newer="$(git log --format=%H "$GITHUB_SHA..origin/main" -- . <as exclusões do paths-ignore>)"` (a
+  atribuição para o passo se o `git log` falhar) e recusa quando `newer` não está vazio; cada entrada
+  vira `':(exclude)<entrada>'`, e o `*.md` vira `':(exclude,glob)*.md'`, só da raiz, como o GitHub lê;
+  depois
   `infra/deploy.sh "$REFERENCE" "$TEMPLATE"`). Um merge só de documentos não move o Hub de teste nem
   barra o deploy em curso. Nenhum
   `releases.sh record`, nenhum `contents: write`.
@@ -526,7 +529,9 @@ Docker e cloudflared (`stack.md:141-142`); guia de segurança, S36 e S40.
      `teste`, e todo passo que chama `infra/*.sh` ou `tooling/infra/*.sh` (`rollback.yml:86`) tem `CONEXUS_ENV`
      igual ao ambiente do trabalho.
      Casos novos: nenhum trabalho do `publish-teste.yml` tem `contents: write`; a imagem e a guarda
-     de dez usam `conexus-hub-teste`; as exclusões da conferência do deploy são as mesmas do `paths-ignore`.
+     de dez usam `conexus-hub-teste`; as exclusões da conferência do deploy são as do `paths-ignore`, com o `*.md` mapeado para
+     `':(exclude,glob)*.md'`; o checkout do deploy tem `fetch-depth: 0`; o `git log` é atribuído antes
+     do teste do vazio.
    - **Mutações à mão:** tirar `CONEXUS_ENV` do `deploy`: vermelho; trocar o pacote para
      `conexus-hub`: vermelho (a guarda de dez apagaria versões da produção); tirar uma exclusão da
      conferência: vermelho.
