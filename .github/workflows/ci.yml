@@ -125,8 +125,8 @@ jobs:
       # Only a critical advisory fails the run: the lower ones are read in the step's output.
       - run: npm audit --audit-level=critical
 
-  # A red `processo` is a pull request waiting on the founder or on a card, not broken code, so `ci`
-  # does not read it; the merge needs both green (delivery L15).
+  # The approval of the card runs in approval.yml. A red `processo` is a pull request waiting on the
+  # founder or on a card, not broken code, so `ci` does not read it; the merge needs both green (delivery L15).
   processo:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -142,11 +142,8 @@ jobs:
         env:
           # A draft pull request may sit beside the track's card in construction (delivery L5).
           CONEXUS_DRAFT: ${{ github.event.pull_request.draft }}
-        run: npm run second-card
-      - name: Approval of the step card
-        env:
           BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
-        run: npm run approval -- ${BASE:+--base "$BASE"}
+        run: npm run second-card -- ${BASE:+--base "$BASE"}
       - name: The method changes only in a documents-only pull request with the founder's word
         if: github.event_name == 'pull_request'
         env:

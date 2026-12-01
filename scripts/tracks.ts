@@ -7,9 +7,9 @@ import { runCommand } from './command.ts'
 const CARDS = 'docs/steps/'
 
 export function trackOfFile(file: string): Track | undefined {
-  if (file === 'DESIGN.md' || /^apps\/web\/src\/(brand|ui)\//.test(file)) return 'design'
-  if (file.startsWith('packages/agents/src/assistant/')) return 'assistant'
-  if (/^packages\/connectors\/src\/[^/]+\//.test(file)) return 'pattern'
+  if (file === 'DESIGN.md' || /^apps\/web\/src\/(brand|ui)\//.test(file)) return 'redesenho'
+  if (file.startsWith('packages/agents/src/assistant/')) return 'agentes-e-apps'
+  if (/^packages\/connectors\/src\/[^/]+\//.test(file)) return 'dados'
   return /^(apps|packages|tests|infra)\//.test(file) ? 'frontier' : undefined
 }
 

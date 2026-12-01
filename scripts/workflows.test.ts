@@ -245,12 +245,22 @@ test('o processo é um trabalho à parte, sempre presente, que o agregador de c�
   assert.equal(processo.needs, undefined)
   assert.ok(!JSON.stringify(ci.jobs.ci).includes('processo'))
   const runs = processo.steps.map((step) => step.run ?? '').join('\n')
-  for (const script of ['second-card', 'approval', 'method-freeze'])
+  for (const script of ['second-card', 'method-freeze'])
     assert.match(runs, new RegExp(`npm run ${script}\\b`), script)
-  assert.doesNotMatch(runs, /npm ci/)
+  assert.doesNotMatch(runs, /npm run approval\b|npm ci/)
   const code = ci.jobs.check?.steps.map((step) => step.run ?? '').join('\n') ?? ''
   for (const script of ['second-card', 'approval', 'method-freeze'])
     assert.doesNotMatch(code, new RegExp(`npm run ${script}\\b`), `check: ${script}`)
+})
+
+test('a aprovação do cartão tem fluxo próprio, e o corpo do pull request entra só pelo ambiente', () => {
+  const approval = workflow('approval.yml')
+  const types = ['opened', 'edited', 'synchronize', 'reopened', 'ready_for_review']
+  assert.deepEqual(approval.on.pull_request, { types })
+  const step = approval.jobs.approval?.steps.find((candidate) => candidate.run !== undefined)
+  assert.match(step?.run ?? '', /npm run approval\b/)
+  assert.doesNotMatch(step?.run ?? '', /\$\{\{/, 'an expression inside the shell')
+  assert.equal(step?.env?.PR_BODY, ['${{', 'github.event.pull_request.body', '}}'].join(' '))
 })
 
 test('uma execução do main nunca cancela nem substitui a anterior, nem a que espera', () => {

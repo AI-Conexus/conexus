@@ -6,18 +6,36 @@ export function option(name: string): string | undefined {
 /** A card is any `.md` directly in `docs/steps/`: the one owner for the approval and docs checks (delivery L5). */
 export const STEP_CARD = /^[^/]+\.md$/
 
-export type Track = 'frontier' | 'pattern' | 'design' | 'assistant' | 'harness'
+/** `frontier` is a card from before the three tracks of delivery L1, with no `Trilho:` line. */
+export type Track = 'dados' | 'agentes-e-apps' | 'redesenho' | 'frontier'
+
+// The old values are aliases of the L1 track they became.
+const TRACK_NAMES: Record<string, Track> = {
+  dados: 'dados',
+  'agentes e apps': 'agentes-e-apps',
+  'agentes-e-apps': 'agentes-e-apps',
+  assistente: 'agentes-e-apps',
+  harness: 'agentes-e-apps',
+  redesenho: 'redesenho',
+  desenho: 'redesenho',
+}
+
+const TRACK_LINE = new RegExp(`^Trilho: (${Object.keys(TRACK_NAMES).join('|')})(?![\\w-])`)
 
 /**
- * The track a card belongs to (delivery L5): `pattern-` in the file name is the pattern track's, a
- * `Trilho: desenho` line among the first five lines is the design track's, a `Trilho: assistente`
- * line there is the Assistant track's, a `Trilho: harness` line there is the harness's, any other
- * card is the frontier's.
+ * The track a card declares (delivery L1): `pattern-` in the file name is Dados, or a `Trilho:` line
+ * among the first five lines names one; a value that opens the line counts, so
+ * "Trilho: agentes e apps. Why." is Agentes e Apps.
  */
+export function declaredTrack(name: string, text: string): Track | undefined {
+  if (name.startsWith('pattern-')) return 'dados'
+  for (const line of text.split('\n').slice(0, 5)) {
+    const value = line.match(TRACK_LINE)?.[1]
+    if (value !== undefined) return TRACK_NAMES[value]
+  }
+  return undefined
+}
+
 export function trackOf(name: string, text: string): Track {
-  if (name.startsWith('pattern-')) return 'pattern'
-  const head = text.split('\n').slice(0, 5)
-  if (head.includes('Trilho: desenho')) return 'design'
-  if (head.includes('Trilho: harness')) return 'harness'
-  return head.includes('Trilho: assistente') ? 'assistant' : 'frontier'
+  return declaredTrack(name, text) ?? 'frontier'
 }
