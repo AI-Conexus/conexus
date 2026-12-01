@@ -63,7 +63,6 @@ const ROOT_SCRIPTS = Object.fromEntries(
   [
     'docs',
     'suppressions',
-    'second-card',
     'approval',
     'migrations',
     'rerun-list',
@@ -173,7 +172,6 @@ export function check(root: string, args: string[] = [], env: Record<string, str
 export const LIGHT = [
   'docs .',
   'suppressions .',
-  'second-card .',
   'approval . --base origin/main',
   'migrations . --base origin/main',
   'rerun-list .',

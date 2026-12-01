@@ -32,9 +32,10 @@ product decision, security boundary or operational prohibition.
 
 ## 2. The card
 
-- **L5.** `docs/steps/` **must** hold one file per track: the card in construction. A track's
-  page in `docs/steps/trilhas/` is not a card. The next card of a track waits in its own draft pull request, its units built on branches once
-  approved, and enters when the track's step closes; the `processo` check stays red on it only when the pull request is not a draft. [processo]
+- **L5.** `docs/steps/` **must** hold the cards in construction. A track's page in
+  `docs/steps/trilhas/` is not a card. Parallel cards are managed on the GitHub Projects board
+  (founder, 2026-12-01: "Porque só um cartão aberto em construção agora com nosso fluxo é melhor
+  tirar isso"). [review]
 - **L6.** The founder **must** approve the card's page in Portuguese, with his words, the date and
   the card's commit in its approval file, named as the card in `docs/approvals/`, with its
   amendments, his mid-step decisions (no new approval) and the use line. Firstmate
@@ -100,7 +101,7 @@ product decision, security boundary or operational prohibition.
   `main`, always through firstmate's merge script, and only after both checks reported green on that
   exact commit. After the opening commit nobody **may** push to `main` directly.
   [`main` ruleset, firstmate's merge script, review]
-- **L15.** CI **must** have one check, `ci`, that fails when any job of the code fails, is skipped or is cancelled. A second check, `processo`, always present, holds the gates of L5, L6 and L20.
+- **L15.** CI **must** have one check, `ci`, that fails when any job of the code fails, is skipped or is cancelled. A second check, `processo`, always present, holds the gates of L6 and L20.
   A pull request **must not** wait on CI while CONFLICTING: it starts no `pull_request` run.
   [CI, review]
 - **L16.** CI **must** list every new dependency in the pull request, and the review asks whether one

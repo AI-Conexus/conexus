@@ -249,7 +249,7 @@ test('o processo é o check exigido de fluxo próprio, e o corpo do pull request
     assert.ok(!Object.keys(workflow(name).jobs).includes('processo'), name)
   const steps = processo.jobs.processo?.steps ?? []
   const runs = steps.map((step) => step.run ?? '').join('\n')
-  for (const script of ['second-card', 'approval', 'method-freeze'])
+  for (const script of ['approval', 'method-freeze'])
     assert.match(runs, new RegExp(`npm run ${script}\\b`), script)
   assert.doesNotMatch(runs, /npm ci|\$\{\{/)
   const approval = steps.find((step) => /npm run approval\b/.test(step.run ?? ''))
@@ -257,7 +257,7 @@ test('o processo é o check exigido de fluxo próprio, e o corpo do pull request
   const code = Object.values(ci.jobs)
     .flatMap((job) => job.steps.map((step) => step.run ?? ''))
     .join('\n')
-  for (const script of ['second-card', 'approval', 'method-freeze'])
+  for (const script of ['approval', 'method-freeze'])
     assert.doesNotMatch(code, new RegExp(`npm run ${script}\\b`), `ci: ${script}`)
 })
 

@@ -92,7 +92,6 @@ function lightSteps(changed: string[]): Step[] {
   return [
     npm('docs'),
     npm('suppressions'),
-    npm('second-card'),
     npm('approval', '--base', BASE),
     npm('migrations', '--base', BASE),
     npm('rerun-list'),
