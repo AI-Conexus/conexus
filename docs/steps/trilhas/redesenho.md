@@ -19,22 +19,22 @@ trilhas Dados e Agentes e Apps continuam construindo a função; uma tela nova d
 
 ## As oito fases e onde cada etapa cai
 
-| Fase | O que entrega | Estado |
-| --- | --- | --- |
-| 1. Jornadas | as cinco jornadas críticas | feita |
-| 2. Inventário | cada peça em uso, com fica, sai ou funde | parcial |
-| 3. Navegação | a navegação do pedido e do objeto | feita |
-| 4. Rascunho das críticas | as cinco jornadas em cinza, na moldura nova | feita |
-| 5. Direção visual | a direção B em grafite | feita ("Fecha") |
-| 6. Tokens e peças | `R1` e `R3` | `R1` em cartão |
-| 7. Protótipo e teste | as jornadas críticas com as peças da vitrine, com cinco pessoas | depois de `R3` |
-| 8. Construção área por área | `R2`, `R4`, `R5` e `R6`, cada uma primeiro para o fundador | depois da fase 7 |
+| Fase | O que entrega |
+| --- | --- |
+| 1. Jornadas | as cinco jornadas críticas |
+| 2. Inventário | cada peça em uso, com fica, sai ou funde |
+| 3. Navegação | a navegação do pedido e do objeto |
+| 4. Rascunho das críticas | as cinco jornadas em cinza, na moldura nova |
+| 5. Direção visual | a direção B em grafite |
+| 6. Tokens e peças | `R1` e `R3` |
+| 7. Protótipo e teste | as jornadas críticas com as peças da vitrine, com cinco pessoas |
+| 8. Construção área por área | `R2`, `R4`, `R5` e `R6`, cada uma primeiro para o fundador |
 
-## As etapas, em ordem
+## As etapas
 
-A ordem segue as fases: `R1`, `R3`, o teste da fase 7, `R2`, `R4`, `R5`, `R6`. Cada etapa vira cartão
-pelo `conexus-study` e pelo `conexus-scope`, cada uma espera só a etapa de que depende, como
-escrito no seu cartão e na posição dela na trilha.
+As fases seguem a ordem das etapas; a ordem de hoje está no quadro. Cada etapa vira cartão pelo
+`conexus-study` e pelo `conexus-scope` e espera só a etapa de que depende, como escrito no seu
+cartão.
 
 | Etapa | A frase de uso | Fase |
 | --- | --- | --- |
@@ -56,7 +56,9 @@ empresa vê falhas e aprovações; a execução em página ou em painéis; o age
 enviar ou gravar sempre pede aprovação; o que é seguro rodar de novo; "Suas ligações" como faixa
 separada; o que a prévia de um app pode gravar; dado pessoal na amostra).
 
-## O cartão de hoje
+## O que está em construção
 
+O que está em construção e a ordem das etapas estão no
+[quadro do projeto](https://github.com/users/leandrotcawork/projects/1). O cartão
 [R1, a base visual e o movimento](../redesenho-r1-a-base-visual-e-o-movimento.md), aprovado pelo
-fundador em 2026-11-26.
+fundador em 2026-11-26, é um cartão de antes do quadro.

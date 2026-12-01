@@ -2,45 +2,39 @@
 
 Conexus joins a company's systems and know-how into one context that its agents and apps read;
 [VISION.md](VISION.md) says what it is and refuses. This repository holds the server program (Hub
-and Builder), the Hub's screens, the Cloudflare edge and the shared contracts. The design is
-[docs/architecture.md](docs/architecture.md); the map of every document and the subject it owns is
-[docs/index.md](docs/index.md).
+and Builder), the Hub's screens, the Cloudflare edge and the shared contracts.
 
-## Which skill for which stage
+## Where to look
 
-Every roadmap step passes through these stages. Load the skill before any work.
-
-| Stage | Skill |
-| --- | --- |
-| Study a step | [`conexus-study`](.agents/skills/conexus-study/SKILL.md) |
-| Write the step's card | [`conexus-scope`](.agents/skills/conexus-scope/SKILL.md) |
-| Build a unit of the card, or fix a defect | [`conexus-build`](.agents/skills/conexus-build/SKILL.md) |
-| Test a step's screens as a person would | [`conexus-qa`](.agents/skills/conexus-qa/SKILL.md) |
-| Review the whole step | [`conexus-review`](.agents/skills/conexus-review/SKILL.md) |
-| Explain a design to the founder, read only | [`conexus-explain`](.agents/skills/conexus-explain/SKILL.md) |
-
-One artifact crosses the stages: the reference table ([code C75](docs/guides/code.md)). The study
-writes it, the card carries it, the build follows it, the review walks it.
-
-## Commands
-
-The root `package.json` lists every command. Run the tests a change touches before committing.
+- **What to do:** the [project board](https://github.com/users/leandrotcawork/projects/1). One card
+  is one GitHub issue; its milestone says where it sits in the order. The card holds the objective,
+  the screen test, the units (sub-issues), the approval and the evidence. [docs/roadmap.md](docs/roadmap.md)
+  is only the direction.
+- **How:** the skills in [.agents/skills/](.agents/skills/). Each skill's description says when to
+  load it; load it before any work of that stage.
+- **Why:** [docs/decisions/](docs/decisions/), one durable decision per file. A card's approval is
+  the founder's words on its GitHub card; [docs/approvals/](docs/approvals/) is history.
+- **The rules:** [docs/guides/](docs/guides/), cited by identifier and never restated.
+- **The map of every document:** [docs/index.md](docs/index.md). The design is
+  [docs/architecture.md](docs/architecture.md). How the code works today is `knowledge/`; it
+  describes code, never a rule.
+- **The folder you change:** `apps/*` and `packages/*` each have an `AGENTS.md`. Read the most
+  specific one for the folder, then this one.
 
 ## Rules for every task
 
-- Read only what your skill and your card name, and `knowledge/` to find where a subject lives in
-  `main`; it describes code, never a rule. A guide owns its subject; cite its rules by identifier
-  and never restate them.
-- How to use a library is its maintainers' skill at the installed version; the guides decide only
-  what it leaves open, and native before custom is code C75.
-- Only the cards in [docs/steps/](docs/steps/) are in construction (delivery L5). Work
-  outside them needs a card, except a small change that uses a native piece already in use, alters no
-  contract, table, migration, new screen or security, and fits one pull request: the author records
-  there the reference-table row (reference file, version, `file:line`); the reviewer checks it.
+- Read only what your skill and your card name, and `knowledge/` to find where a subject lives.
+- Native before custom (code C75).
+- Work belongs to a card on the board. A card page left in [docs/steps/](docs/steps/) is from
+  before the board; the checks `approval` and `second-card` still read it. The exception is a small
+  change that uses a native piece already in use, alters no contract, table, migration, new screen
+  or security, and fits one pull request: the author records in it the reference-table row
+  (reference file, version, `file:line`); the reviewer checks it.
 - A missing decision stops the work: report it, with evidence. Never invent a product rule, a
   boundary or a value to make a test pass.
+- Test what a change touches with `npm run check:local -- <test files>`; the root `package.json`
+  lists every other command.
 - Delivery L13, L14 and L26 (merge, `main`, shared history); security S40 (no company data,
-  secret or machine path).
+  secret or machine path); delivery L23 (language).
 - The old repository is read only, at its frozen commit `e0353c36`
   (`e0353c3608651ad3573dc921fd8230cb318eb543`); code enters only as its card says.
-- Delivery L23 (language).

@@ -65,7 +65,7 @@ remoção do harness antigo; o que está aqui é o histórico do que se decidiu.
 
 ## Aberto
 
-- A etapa 24.6, workflows e automações, está congelada no [roteiro](../roadmap.md): os gatilhos
+- A etapa 24.6, workflows e automações, está congelada (o estado de cada passo está no quadro do projeto): os gatilhos
   (`conexus-triggers-study`, `conexus-t2-study`), o `conexus-e246-card` e a escrita pela ferramenta de
   código (`conexus-code-tool-writes`) esperam por ela.
 - A rodada de uma automação chega ao modelo como se a pessoa tivesse digitado; o Mastra 1.79 tem
