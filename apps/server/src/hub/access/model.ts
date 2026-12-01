@@ -69,7 +69,7 @@ export type AccessSources = Readonly<{
     tx: ReadTx,
     at: Readonly<{ companyId: CompanyId; connectionId: ConnectionId }>,
   ): Promise<readonly OperationId[] | undefined>
-  /** The company's published apps that read a connection, as who answers for each. */
+  /** The company's published apps that read a connection. */
   appsReading(tx: ReadTx, companyId: CompanyId): Promise<AppReading[]>
 }>
 

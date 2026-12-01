@@ -95,6 +95,19 @@ changes, reread the line it names.
   The plugin's own transaction joins ours through `runWithTransaction`. The tests "ao mesmo tempo, com dois e-mails" and
   "ao mesmo tempo, a mesma pessoa duas vezes" in `first-person.test.ts` fail without the lock.
 
+### A command holds the person's session until its commit
+
+- **Library line.** `better-auth/dist/api/routes/session.mjs:12,155`. `getSession` reads the session
+  through `findSession` on the library's own connection, outside the caller's transaction, and
+  nothing native holds the row until the caller's commit.
+- **Hand-made piece.** `holdSession` in `apps/server/src/hub/identity/session.ts`. Inside the
+  command, it reads the `auth.session` row `for share` and refuses a session that is gone or expired
+  with `SESSION_REQUIRED`. Its one caller is the acceptance of an app invitation
+  (`projects/app-invitations.ts`).
+- **Why.** [Security S8](../guides/security.md): a command serializes with the revocation of its
+  session until it commits. The acceptance of an app invitation has no test of its own for a session
+  that ends while it waits.
+
 ### The operator's invitation of an owner, through the plugin's adapter
 
 - **Library line.** `better-auth/dist/plugins/organization/routes/crud-org.mjs:74-100`.
@@ -204,13 +217,22 @@ changes, reread the line it names.
   `changeMemberRoleCommand` in `memberships.ts`: under the company's lock they admit the operator
   alone (`admitOperatorOnCompany`), count the owners (`keepOwner`) and write through the adapter's
   `deleteMember` and `updateMember` (`organization/adapter.mjs:311`, `:301`).
+  Three places refuse the only owner: the library, in its remove, role and leave endpoints
+  (`crud-members.mjs:194-198`, `:284-298`, `:417-425`); `beforeLeave`, which refuses the only owner
+  before it releases any access, because leaving runs no organization hook (`:404-434`) and the
+  Hub's `hooks.before` runs before the endpoint; and `keepOwner`, on the Central's path.
+  `beforeLeave` and `keepOwner` read `ORGANIZATION.creatorRole`, as the library does.
 - **Why.** The Central acts on a company's people without being a member. The native last-owner
   count stays unlocked for members, a library defect (better-auth#13035) the founder accepted on
   2026-11-29 ([security S11](../guides/security.md)). Tests: "quem tira quem", "papel: cada célula",
   "último dono", "sair: o membro sai pelo leave nativo", "tirar: quem é tirado" and "tirar: se o
   gancho que solta o acesso falha" in `memberships.test.ts`; "Central: sem virar membro", "as rotas
   de pessoas do Hub são da Central" and "a porta da Central recusa um membro antes do operador" in
-  `memberships-central.test.ts`. When the library changes, reread `deleteMember`, `updateMember`
+  `memberships-central.test.ts`. They stay three: joining `beforeLeave` and `keepOwner` asks to turn
+  a `Failure` into an `APIError` and to open a Hub transaction before the leave endpoint, more to
+  read for no gain. "último dono" in `memberships.test.ts` covers the library and `beforeLeave`;
+  "Central: o único dono não sai nem perde o papel" in `memberships-central.test.ts` covers
+  `keepOwner`. When the library changes, reread `deleteMember`, `updateMember`
   and the leave endpoint.
 
 ### Sign-in and sign-out are the library's endpoints, served by one catch-all route
@@ -337,17 +359,16 @@ changes, reread the line it names.
   through the plugin (a member's by the endpoint, the operator's by the adapter), stamps
   `superseded_at` and creates the same way, in one transaction. The old link reads EXPIRED. The new
   row's `replaces` retains the original request for complete attempt-key payload comparison.
-  `invitation-management.ts` admits current administrators, and the operator on any company, and recognizes explicit canceled replay before comparing revision; accepted,
-  declined and superseded rows cannot cancel. A member's live renewal is native `resend: true`; the
-  operator's writes the new `expires_at` itself, as native resend computes it (`invitationExpiry` in
+  `invitation-management.ts` admits only the operator (`admitInvitingOperator`), on any company, and
+  recognizes explicit canceled replay before comparing revision; accepted, declined and superseded
+  rows cannot cancel. A member cancels with the library's `cancelInvitation` and renews with
+  `inviteMember` and `resend: true`; the operator's renewal writes the new `expires_at` itself, as native resend computes it (`invitationExpiry` in
   `auth.ts`). Both advance revision and clear `mailed_at`.
 - **Why.** The founder's 4.1 decision B. An expired row still holds the unique pending-address
   index, and the native cancel alone cannot distinguish replacement from explicit cancellation.
-  `invitation-lifecycle.test.ts` covers link identity, terminal replay without writes, full-payload
-  conflicts, current admission, races and rollback; removing terminal guards fails
-  "accepted or declined never become canceled" and "binds the complete replay payload". The tests
-  "de novo: o anterior vencido" and "de novo: o anterior com um id fora de forma" in
-  `invitations.test.ts` fail without the expired-row cancellation and the row parse.
+  The tests "o operador reenvia, cancela e convida de novo pelo convite de 4.1" and "empresa ativa"
+  in `operations/owner-invitation.test.ts` cover the operator's path, and "reenviar" and "convidar de
+  novo depois do prazo" in `identity/invitations.test.ts` cover the member's.
 
 ### Three reads through the library's internal adapter
 
@@ -387,10 +408,14 @@ changes, reread the line it names.
 - **Library line.** `better-auth/dist/plugins/organization/routes/crud-invites.mjs:230`. The plugin
   sends through `sendInvitationEmail` inside its own call, so inside the Hub's transaction, and it
   keeps no record that an e-mail left.
-- **Hand-made piece.** `mailInvitation` in `apps/server/src/hub/identity/invitation-mail.ts` sends
+- **Hand-made piece.** A member's invitation to the company is the library's: the Hub's
+  `sendInvitationEmail` (`identity/invitation-hooks.ts`) writes the words and the link, logs a send
+  that fails and marks nothing. For the operator's invitation of an owner and for an app invitation,
+  which the Hub writes itself, `mailInvitation` in
+  `apps/server/src/hub/identity/invitation-mail.ts` sends
   after the commit and sets `mailed_at` once the provider answers delivered, queued or a permanent
-  bounce, and answers which (`MailOutcome`). A member's invitation to a refused address answers
-  `MAIL_BOUNCED`; a client's registration still answers 201 with `mailBounced`, and the Central
+  bounce, and answers which (`MailOutcome`). The Hub's route answers `MAIL_BOUNCED` to an
+  invitation to a refused address; a client's registration still answers 201 with `mailBounced`, and the Central
   shows "Esse endereço não recebe e-mails." only while that invitation is the client's live one,
   after which the address shows as an ordinary "Aguardando o administrador" invitation (step 4.2). A
   replay with the same attempt key of a pending, unexpired, unmarked invitation answers the mail
@@ -401,11 +426,9 @@ changes, reread the line it names.
 - **Why.** [Code C37](../guides/code.md). Sent inside the transaction, a slow provider holds the
   company's lock, and a rollback after the send mails an invitation that does not exist; sent after
   the commit with no record, a Hub stopped before the send leaves a replay that mails nothing
-  (founder, 2026-10-15, "A"). The test "o Hub parou entre o convite e o e-mail" in
-  `invitation-replay.test.ts` fails without the replay branch, and "de novo com a mesma chave:
-  depois do correio fora" in `invitations.test.ts` fails without the mark on a bounce.
-  `invitation-lifecycle.test.ts` proves a failed mark permits at-least-once delivery on replay, and
-  the test "a late send cannot mark" fails without the revision comparison.
+  (founder, 2026-10-15, "A"). The test "o endereço do administrador recusado pelo provedor" in
+  `operations/owner-invitation.test.ts` reads the mark on a bounced address. No test covers the
+  replay that sends again, a send whose mark fails, or the revision comparison.
 
 ### The library writes its timestamps with the application's clock
 
@@ -547,6 +570,33 @@ changes, reread the line it names.
   permission row per resource, the creator's being the owner's.
 - **Proof.** `projects/project-member-tables.test.ts`.
 - **Revisit when** Better Auth authorizes one instance of a resource.
+
+### Data grants: the Hub's own table, since a library team holds no role and a member holds one
+
+- **Library line.** `better-auth/dist/plugins/organization/organization.mjs:584-662`: `team` has
+  only `name`, `memberCount`, `organizationId`, `createdAt` and `updatedAt`, and `teamMember` only
+  `teamId`, `userId`, `membershipKey` and `createdAt`. `:663-675`: a dynamic role
+  (`organizationRole`) belongs to the company, and a member holds one role.
+  `plugins/access/access.mjs:47-58`: `authorize` takes only a resource and its actions, never the id
+  of a connection or a table.
+- **Hand-made piece.** The table `access.data_grant` (`apps/server/src/hub/access/tables.ts`), a
+  grant to a person, a group or the whole company over a connection, a tool, a lake layer, a lake
+  table or a treatment's model, and `reachOfOn` in `access/granted-reach.ts`, which adds up what one
+  person's grants reach, read in the caller's transaction.
+- **Why.** The library keeps no grant on one instance of a resource. "vence o maior: dois grupos
+  somam, e nada nega" and "cascatas" in `access/data-grants.test.ts` fail without the sum and the
+  table's cascades. When the library changes, reread the team schema and `authorize`.
+
+### The agents' data contract has no reader
+
+- **Library line.** None: the contract (`CompanyData`) and the saved tools' door are the Hub's own.
+- **Hand-made piece.** No reader since the old harness left (#1523): `main.ts` leaves out `data` and
+  `access`, and nothing calls `tools.open`, so `/api/tool-connector-calls` answers `NOT_DECLARED`
+  (`connectors/tool-door.ts`) until the lake's step 3 wires both. The two app-data doors without a
+  reader, `apps/builder-data.ts:46` and `apps/public.ts:125`, turn `SILENT` into `NOT_FOUND`; the
+  lake's step 3 passes them through `reachFailureOf` when it wires them.
+- **Why.** The contract is the one the other track reads ([delivery L1](../guides/delivery.md)), so
+  it stays until the lake's step 3, the first reader of company data by an agent.
 
 ## TanStack Router 1.170.44: stable public-page data
 
