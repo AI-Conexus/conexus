@@ -15,9 +15,10 @@ function inicio(fields: Parameters<typeof companyView>[0]) {
   openAt(COMPANY_PATH)
 }
 
-async function ready() {
+/** Início read: the greeting and its block, "Projetos" for who builds, else "Seus apps". */
+async function ready(block = 'Projetos') {
   await screen.findByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite)/ })
-  await screen.findByRole('heading', { name: 'Projetos' })
+  await screen.findByRole('heading', { name: block })
 }
 
 for (const role of ['owner', 'admin'] as const) {
@@ -76,7 +77,7 @@ test('um convite vencido não conta como equipe', async () => {
 
 test('o membro nunca vê o cartão', async () => {
   inicio({ role: 'member' })
-  await ready()
+  await ready('Seus apps')
   expect(screen.queryByRole('region', { name: CARD })).toBeNull()
   expect(screen.queryByRole('link', { name: 'Continuar' })).toBeNull()
 })

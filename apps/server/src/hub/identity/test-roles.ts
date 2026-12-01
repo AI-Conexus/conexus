@@ -59,4 +59,6 @@ export const NO_MAY = {
   manageTeams: false,
   manageDataGrants: false,
   viewAppData: false,
+  build: false,
+  manageCompanyAppAccess: false,
 }

@@ -10,6 +10,7 @@ import {
   listClients,
   listCompanies,
   listCompanyAppAccess,
+  listCompanyApps,
   listInvitations,
   listMembers,
   listModelAccounts,
@@ -146,6 +147,8 @@ function companyPage(role: Role, mayInviteAs: Role[], id = COMPANY.id, name = LO
       invitations: [LIVE_INVITATION],
       next: { kind: 'END' },
     }),
+    // Início of who does not build reads the apps whose list holds the person.
+    [`GET /api/companies/${id}/apps`]: ok(listCompanyApps, { apps: [] }),
     [`GET /api/companies/${id}/app-access`]: ok(listCompanyAppAccess, {
       people: [
         {
@@ -163,7 +166,6 @@ function companyPage(role: Role, mayInviteAs: Role[], id = COMPANY.id, name = LO
         },
       ],
       next: { kind: 'END' },
-      mayManage: true,
     }),
   }
 }
@@ -264,6 +266,7 @@ export function received(state: 'PENDING' | 'EXPIRED' | 'ACCEPTED' | 'CANCELED')
 }
 
 export const OWNER = companyPage('owner', ['owner', 'admin', 'developer', 'member'])
+export const DEVELOPER = companyPage('developer', [])
 export const MEMBER = companyPage('member', [])
 export const WITH_EXPIRED: Replies = {
   ...OWNER,

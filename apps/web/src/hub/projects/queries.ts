@@ -7,8 +7,12 @@ import {
   getProject,
   inviteToApp,
   listAppAccess,
+  listCompanyApps,
+  listProjectPeople,
   listProjects,
   revokeAppAccess,
+  shareProject,
+  unshareProject,
 } from '@conexus/hub-api'
 import { infiniteQueryOptions } from '@tanstack/react-query'
 import { hubMutation, hubQuery, hubQueryPrefix, keepWhileTextChanges } from '../../platform/hub.ts'
@@ -43,6 +47,15 @@ export function projectQuery(companyId: CompanyId, projectId: ProjectId) {
 
 export const sendProject = hubMutation(createProject)
 export const sendProjectDeletion = hubMutation(deleteProject)
+
+export function companyAppsQuery(companyId: CompanyId) {
+  return hubQuery(listCompanyApps, { params: { companyId } })
+}
+export function projectPeopleQuery(companyId: CompanyId, projectId: ProjectId) {
+  return hubQuery(listProjectPeople, { params: { companyId, projectId } })
+}
+export const sendProjectShare = hubMutation(shareProject)
+export const sendProjectUnshare = hubMutation(unshareProject)
 
 export function appAccessQuery(companyId: CompanyId, projectId: ProjectId) {
   return hubQuery(listAppAccess, { params: { companyId, projectId } })

@@ -25,14 +25,16 @@ export const Route = createFileRoute('/_app/companies/$companyId')({
   // The sidebar's recent Projects read the first page before the frame mounts, so a page's loader
   // reading it too never has its fetch cancelled by the sidebar's observer coming and going. A
   // failure here is the sidebar's to show: its group goes away.
-  loader: ({ context, params }) =>
-    context.queryClient.prefetchQuery(projectsQuery(params.companyId, undefined)),
+  loader: async ({ context, params }) => {
+    if (!context.may.build) return
+    await context.queryClient.prefetchQuery(projectsQuery(params.companyId, undefined))
+  },
   component: HouseFrame,
 })
 
-/** The rail's places at the top: Início, Projetos, Integrações and Dados. */
-function RailPlaces(props: { companyId: CompanyId }) {
-  const { companyId } = props
+/** The rail's places at the top: Início, Projetos for whoever builds, Integrações and Dados. */
+function RailPlaces(props: { companyId: CompanyId; builds: boolean }) {
+  const { companyId, builds } = props
   const params = { companyId }
   return (
     <>
@@ -43,12 +45,14 @@ function RailPlaces(props: { companyId: CompanyId }) {
         label="Início"
         activeOptions={{ exact: true }}
       />
-      <SidebarRailButton
-        to="/companies/$companyId/projects"
-        params={params}
-        icon={FolderIcon}
-        label="Projetos"
-      />
+      {builds && (
+        <SidebarRailButton
+          to="/companies/$companyId/projects"
+          params={params}
+          icon={FolderIcon}
+          label="Projetos"
+        />
+      )}
       <SidebarRailButton
         to="/companies/$companyId/integrations"
         params={params}
@@ -68,7 +72,7 @@ function RailPlaces(props: { companyId: CompanyId }) {
 /** The company's frame: the rail of places, and beside it the list, which inside a Projeto is the Projeto's own (web W30). */
 function HouseFrame() {
   const { companyId } = Route.useParams()
-  const { person } = Route.useRouteContext()
+  const { person, may } = Route.useRouteContext()
   const projectId = useParams({ strict: false, select: (params) => params.projectId })
   useEffect(() => {
     if (projectId !== undefined) rememberProject({ personId: person.id, companyId, projectId })
@@ -96,7 +100,7 @@ function HouseFrame() {
           <ProjectRailHead companyId={companyId} projectId={projectId} />
         )
       }
-      rail={{ top: <RailPlaces companyId={companyId} />, foot }}
+      rail={{ top: <RailPlaces companyId={companyId} builds={may.build} />, foot }}
       menuNote={menuNote}
       nav={
         projectId !== undefined ? (

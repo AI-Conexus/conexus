@@ -21,6 +21,7 @@
     "apps/server/src/hub/data/reads.test.ts",
     "apps/server/src/hub/identity/isolation-teams.test.ts",
     "apps/server/src/hub/identity/library-isolation.test.ts",
+    "apps/server/src/hub/projects/app-access-backfill.test.ts",
     "apps/server/src/hub/projects/app-access-races.test.ts",
     "apps/server/src/hub/projects/app-access.test.ts",
     "apps/server/src/hub/treatment/tables.test.ts",

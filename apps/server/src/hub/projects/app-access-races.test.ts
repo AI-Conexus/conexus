@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { queued, withOwnerLock } from '../../platform/test-database.ts'
+import { browser, handoff, PEDIDOS } from '../apps/test-handoff.ts'
 import type { Person } from '../identity/test-hub.ts'
 import { CARLA, call, personOn } from '../identity/test-hub.ts'
-import { memberOn } from '../identity/test-library.ts'
+import { memberOn, removeMemberOf } from '../identity/test-library.ts'
 import { demote, revokedMidway } from '../identity/test-races.ts'
 import { appCompany } from './test-app-company.ts'
 
@@ -27,4 +29,37 @@ test('trocar e tirar com o papel tirado ao mesmo tempo: a empresa trava antes da
     )
     assert.deepEqual([asked.statusCode, taken.statusCode], [status, 200], `${name}: ${asked.body}`)
   }
+})
+
+test('pôr e sair: Dora põe Caio na lista enquanto Ana o tira da empresa; depois das duas, ele não tem linha nem abre o app', async (t) => {
+  const c = await appCompany(t)
+  const { hub, ana, companyId, projectId, projects, access } = c
+  function person(name: string, role: string) {
+    return memberOn(hub, companyId, { name, email: `${name.toLowerCase()}@example.test` }, role)
+  }
+  const dora = await person('Dora', 'developer')
+  const shared = await call(hub, ana, 'PUT', `${projects}/${projectId}/people/${dora.id}`)
+  assert.equal(shared.statusCode, 204, shared.body)
+  // An invitation sent before Caio joined is still open: the PUT cancels it after it held his
+  // membership, and the owner's lock on it stops the PUT there, before its commit.
+  const pending = await c.invite(ana, 'caio@example.test', 'vendedor')
+  assert.equal(pending.statusCode, 201, pending.body)
+  const caio = await person('Caio', 'member')
+  const [put, removed] = await withOwnerLock(
+    hub.test,
+    'select 1 from projects.app_invitation where company_id = $1 for update',
+    [companyId],
+    async (release) => {
+      const putting = call(hub, dora, 'PUT', `${access}/${caio.id}`, { role: 'vendedor' })
+      await queued(hub.test, 1, putting)
+      const removing = removeMemberOf(hub, ana, companyId, caio.id)
+      await queued(hub.test, 2, removing)
+      await release()
+      return Promise.all([putting, removing])
+    },
+  )
+  assert.deepEqual([put.statusCode, removed.statusCode], [200, 200], `${put.body} ${removed.body}`)
+  assert.deepEqual(await hub.test.asOwner('select person_id from projects.app_access'), [])
+  const opened = await handoff(hub, caio, { host: PEDIDOS, binding: browser().hash })
+  assert.equal(opened.statusCode, 404, opened.body)
 })

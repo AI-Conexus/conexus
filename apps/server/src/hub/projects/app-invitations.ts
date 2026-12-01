@@ -21,7 +21,7 @@ import type { CommandTx, ReadTx, Scope } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { AppInvitationLink } from '../identity/public.ts'
 import type { AccessDeps } from './app-access.ts'
-import { appOf, MANAGER_ORDER, uses, whoOf } from './app-access.ts'
+import { appOf, liveProject, MANAGER_ORDER, uses, whoOf } from './app-access.ts'
 import { LIVE } from './app-invitation-rows.ts'
 import { appAccess, appInvitation } from './tables.ts'
 
@@ -70,7 +70,8 @@ export function cancelAppInvitationCommand(deps: AccessDeps) {
     deps.identity.commandAs(
       whoOf(input),
       'manageAppAccess',
-      async (tx) => {
+      async (tx, admitted) => {
+        await liveProject(tx, input, admitted)
         const [found] = await tx
           .select({ status: appInvitation.status })
           .from(appInvitation)

@@ -1,22 +1,27 @@
 import assert from 'node:assert/strict'
-import { randomBytes } from 'node:crypto'
-import type { TestContext } from 'node:test'
 import { test } from 'node:test'
-import type { AppProps } from '@conexus/app-contract'
-import { serveApp } from '@conexus/app-contract'
-import { APP_SESSION_HEADER } from '@conexus/hub-api'
-import { z } from 'zod'
-import { createCompanyDatabase } from '../../platform/test-company-postgres.ts'
-import type { Hub, Person } from '../identity/test-hub.ts'
-import { ANA_OWNER, BRUNO, CARLA, call, hubWithMail, personOn, post } from '../identity/test-hub.ts'
+import type { Person } from '../identity/test-hub.ts'
+import { CARLA, call, personOn } from '../identity/test-hub.ts'
 import {
   acceptInvitation,
-  codeOf,
   inviteMember,
   memberOn,
   plantCompany,
   removeMemberOf,
 } from '../identity/test-library.ts'
+import type { AppCompany } from './test-app-journey.ts'
+import {
+  accessOf,
+  appCompany,
+  check,
+  DAVI,
+  EDU,
+  peopleOf,
+  ROLES,
+  refused,
+  run,
+  sessionOf,
+} from './test-app-journey.ts'
 import {
   browser,
   ESTOQUE,
@@ -26,104 +31,6 @@ import {
   PEDIDOS_PREVIA,
   passes,
 } from './test-handoff.ts'
-import { folder, send } from './test-versions.ts'
-
-const ROLES = [
-  { name: 'vendedor', label: 'Vendedor' },
-  { name: 'gerente', label: 'Gerente' },
-]
-const EDU = { name: 'Edu Melo', email: 'edu@example.test' }
-const DAVI = { name: 'Davi Costa', email: 'davi@example.test' }
-
-/**
- * Empresa A with Ana its owner and Bruno a member, mail going to a fake, and the Projeto Pedidos
- * published with ROLES; `release` publishes another version of a Projeto, `give` has a person
- * take an app with a role, through the Hub's routes.
- */
-async function appCompany(t: TestContext) {
-  const hub = await hubWithMail(t)
-  const ana = await personOn(hub, ANA_OWNER)
-  const companyId = await plantCompany(hub.test, ana.id, 'Empresa A', 'empresa-a')
-  const bruno = await memberOn(hub, companyId, BRUNO, 'member')
-  const projects = `/api/companies/${companyId}/projects`
-  async function projectNamed(name: string) {
-    const made = await post(hub, ana, projects, { name })
-    assert.equal(made.statusCode, 201, made.body)
-    return String(Object(made.json()).project.id)
-  }
-  const projectId = await projectNamed('Pedidos')
-  const [neonProject] = hub.neon.projects()
-  if (neonProject === undefined) throw new Error('no company database')
-  hub.neon.ownedBy(neonProject.id, await createCompanyDatabase(t))
-  const subject = { t, hub, projects, projectId }
-  async function release(id: string, roles?: typeof ROLES) {
-    const color = `#${randomBytes(3).toString('hex')}`
-    const sent = await send(subject, ana, folder(roles ? { roles } : {}, color), { projectId: id })
-    assert.ok(sent.number !== undefined)
-    const published = await call(hub, ana, 'PUT', `${projects}/${id}/published-version`, {
-      number: sent.number,
-    })
-    assert.equal(published.statusCode, 200, published.body)
-  }
-  await release(projectId, ROLES)
-  function invite(email: string, role: string | null, id = projectId) {
-    return post(hub, ana, `${projects}/${id}/access/invitations`, { email, role })
-  }
-  async function give(person: Person, email: string, role: string | null, id = projectId) {
-    const invited = await invite(email, role, id)
-    assert.equal(invited.statusCode, 201, invited.body)
-    const invitationId = String(Object(invited.json()).invitation.id)
-    const url = `/api/invitations/${invitationId}/acceptance`
-    const accepted = await call(hub, person, 'PUT', url, { revision: 0 })
-    assert.equal(accepted.statusCode, 200, accepted.body)
-    return invitationId
-  }
-  return {
-    ...{ hub, ana, bruno, companyId, projectId, projects, projectNamed, release },
-    ...{ invite, give },
-  }
-}
-
-type AppCompany = Awaited<ReturnType<typeof appCompany>>
-
-async function sessionOf(hub: Hub, person: Person, host: string) {
-  const { binding, hash } = browser()
-  const made = await handoff(hub, person, { host, binding: hash })
-  assert.equal(made.statusCode, 303, made.body)
-  const code = String(new URL(String(made.headers.location)).searchParams.get('code'))
-  const redeemed = await hub.edge.inject({
-    method: 'POST',
-    url: '/api/app-sessions',
-    headers: { 'content-type': 'application/json' },
-    payload: JSON.stringify({ host, code, binding }),
-  })
-  assert.equal(redeemed.statusCode, 201)
-  return String(Object(redeemed.json()).session)
-}
-
-function check(hub: Hub, host: string, session: string) {
-  return hub.edge.inject({
-    method: 'GET',
-    url: `/api/app-sessions/current?host=${host}`,
-    headers: { [APP_SESSION_HEADER]: session },
-  })
-}
-
-async function accessOf(hub: Hub, host: string, session: string) {
-  const checked = await check(hub, host, session)
-  assert.equal(checked.statusCode, 200, checked.body)
-  return Object(checked.json()).caller.access
-}
-
-function refused(response: { statusCode: number; json(): unknown }) {
-  return [response.statusCode, codeOf(response)]
-}
-
-async function peopleOf(c: AppCompany, id = c.projectId) {
-  const read = await call(c.hub, c.ana, 'GET', `${c.projects}/${id}/access`)
-  assert.equal(read.statusCode, 200, read.body)
-  return Object(read.json()).people
-}
 
 test('papel no app, troca, tirar, na chamada seguinte', async (t) => {
   const c = await appCompany(t)
@@ -147,7 +54,7 @@ test('papel no app, troca, tirar, na chamada seguinte', async (t) => {
     projectName: 'Pedidos',
     access: { kind: 'USER', role: 'vendedor' },
   })
-  // Until the published app reads its list (U4), Bruno, a member, does not open it.
+  // Bruno, a member off the list, does not open it.
   const member = await handoff(hub, bruno, { host: PEDIDOS, binding: browser().hash })
   assert.equal(member.statusCode, 404, member.body)
 
@@ -169,15 +76,14 @@ test('papel no app, troca, tirar, na chamada seguinte', async (t) => {
   assert.deepEqual(await peopleOf(c), [])
 })
 
-test('quem sai da empresa leva a linha que estava inerte', async (t) => {
+test('quem entra na empresa continua pela lista, e quem sai leva a linha', async (t) => {
   const c = await appCompany(t)
   const { hub, ana, companyId } = c
   const carla = await personOn(hub, CARLA)
   await c.give(carla, CARLA.email, 'vendedor')
   const session = await sessionOf(hub, carla, PEDIDOS)
 
-  // A member: the row stays, inert; until the published app reads its list (U4), a member's call
-  // is refused.
+  // A member now: the row admits as before.
   const invited = await inviteMember(hub, ana, {
     email: CARLA.email,
     role: 'member',
@@ -187,7 +93,7 @@ test('quem sai da empresa leva a linha que estava inerte', async (t) => {
   const invitationId = String(Object(invited.json()).id)
   const joined = await acceptInvitation(hub, carla, invitationId)
   assert.equal(joined.statusCode, 200, joined.body)
-  assert.deepEqual(refused(await check(hub, PEDIDOS, session)), [403, 'APP_ACCESS_REFUSED'])
+  assert.deepEqual(await accessOf(hub, PEDIDOS, session), { kind: 'USER', role: 'vendedor' })
 
   // Taken out of the company, she takes the row with her: no session, and no new pass.
   const removed = await removeMemberOf(hub, ana, companyId, carla.id)
@@ -260,40 +166,119 @@ test('empresa marcada e Projeto apagado', async (t) => {
   assert.deepEqual(refused(await check(hub, PEDIDOS, session)), [404, 'APP_NOT_FOUND'])
 })
 
-// The operations of the version that no longer declares `gerente`.
-const operations = {
-  listar: {
-    input: z.object({}),
-    output: z.object({ ok: z.boolean() }),
-    roles: 'everyone' as const,
-  },
-  criar: { input: z.object({}), output: z.object({ ok: z.boolean() }), roles: ['vendedor'] },
-}
-const handlers = { listar: () => ({ ok: true }), criar: () => ({ ok: true }) }
+type Company = AppCompany
 
-async function run(caller: AppProps['caller'], name: string) {
-  const app = serveApp({ operations, handlers, roles: { vendedor: 'Vendedor' } })
-  const request = new Request(`https://${PEDIDOS}.example/api/${name}`, {
-    method: 'POST',
-    body: '{}',
-  })
-  const db = { query: async () => ({ rows: [] }), batch: async () => ({ results: [] }) }
-  const connectors = {
-    call: async () => ({ kind: 'NOT_GRANTED' as const }),
-    connections: async () => ({ kind: 'OK' as const, names: [] }),
-  }
-  return (await app.fetch(request, {}, { props: { caller, db, connectors } })).status
+function put(c: Company, person: Person, role: string | null, id = c.projectId) {
+  return call(c.hub, c.ana, 'PUT', `${c.projects}/${id}/access/${person.id}`, { role })
 }
 
-test('o papel que a versão deixa de declarar', async (t) => {
+async function listedOn(c: Company, person: Person, role: string | null, id = c.projectId) {
+  const answered = await put(c, person, role, id)
+  assert.equal(answered.statusCode, 200, answered.body)
+}
+
+async function opening(c: Company, person: Person, host = PEDIDOS) {
+  return (await handoff(c.hub, person, { host, binding: browser().hash })).statusCode
+}
+
+test('Membro fora da lista', async (t) => {
   const c = await appCompany(t)
-  const { hub } = c
+  assert.equal(await opening(c, c.bruno), 404)
+  assert.equal(await passes(c.hub), 0)
+})
+
+test('Membro na lista', async (t) => {
+  const c = await appCompany(t)
+  await listedOn(c, c.bruno, 'vendedor')
+  const session = await sessionOf(c.hub, c.bruno, PEDIDOS)
+  assert.deepEqual(await accessOf(c.hub, PEDIDOS, session), { kind: 'USER', role: 'vendedor' })
+  // The list is the published app's: the Prévia stays closed.
+  const preview = { host: PEDIDOS_PREVIA, binding: browser().hash }
+  assert.equal((await frameHandoff(c.hub, c.bruno, preview)).statusCode, 404)
+})
+
+test('sem papel', async (t) => {
+  const c = await appCompany(t)
+  const estoqueId = await c.projectNamed('Estoque')
+  await c.release(estoqueId)
+  await listedOn(c, c.bruno, null, estoqueId)
+  const session = await sessionOf(c.hub, c.bruno, ESTOQUE)
+  assert.deepEqual(await accessOf(c.hub, ESTOQUE, session), { kind: 'USER', role: null })
+})
+
+test('tirado', async (t) => {
+  const c = await appCompany(t)
+  await listedOn(c, c.bruno, 'vendedor')
+  const session = await sessionOf(c.hub, c.bruno, PEDIDOS)
+  const url = `${c.projects}/${c.projectId}/access/${c.bruno.id}`
+  assert.equal((await call(c.hub, c.ana, 'DELETE', url)).statusCode, 204)
+  assert.deepEqual(refused(await check(c.hub, PEDIDOS, session)), [401, 'APP_SESSION_INVALID'])
+  assert.equal(await opening(c, c.bruno), 404)
+})
+
+test('quem está no Projeto', async (t) => {
+  const c = await appCompany(t)
+  const { hub, ana, companyId, projects, projectId } = c
+  const dora = await memberOn(
+    hub,
+    companyId,
+    { name: 'Dora Neves', email: 'dora@example.test' },
+    'developer',
+  )
+  const bia = await memberOn(
+    hub,
+    companyId,
+    { name: 'Bia Lopes', email: 'bia@example.test' },
+    'developer',
+  )
+  const shared = await call(hub, ana, 'PUT', `${projects}/${projectId}/people/${dora.id}`)
+  assert.equal(shared.statusCode, 204, shared.body)
+  const doras = await sessionOf(hub, dora, PEDIDOS)
+  assert.deepEqual(await accessOf(hub, PEDIDOS, doras), { kind: 'BUILDER' })
+  assert.equal(await opening(c, bia), 404)
+  await listedOn(c, bia, 'gerente')
+  const bias = await sessionOf(hub, bia, PEDIDOS)
+  assert.deepEqual(await accessOf(hub, PEDIDOS, bias), { kind: 'USER', role: 'gerente' })
+})
+
+test('migrado', async (t) => {
+  const c = await appCompany(t)
+  const { hub, companyId, projectId, bruno } = c
+  // The row the migration to the list writes; no route writes it.
+  await hub.test.asOwner(
+    `insert into projects.app_access (company_id, project_id, person_id, every_role)
+      values ($1, $2, $3, true)`,
+    [companyId, projectId, bruno.id],
+  )
+  const session = await sessionOf(hub, bruno, PEDIDOS)
+  async function managing() {
+    const checked = await check(hub, PEDIDOS, session)
+    assert.equal(checked.statusCode, 200, checked.body)
+    return run(Object(checked.json()).caller, 'gerenciar')
+  }
+  assert.deepEqual(await managing(), { status: 200, code: undefined })
+  await listedOn(c, bruno, 'vendedor')
+  assert.deepEqual(await managing(), { status: 403, code: 'ROLE_FORBIDDEN' })
+  const carla = await memberOn(hub, companyId, CARLA, 'member')
+  await listedOn(c, carla, 'vendedor')
+  await listedOn(c, bruno, 'gerente')
+  assert.deepEqual(
+    await hub.test.asOwner('select count(*)::int as n from projects.app_access where every_role'),
+    [{ n: 0 }],
+  )
+})
+
+test('papel não declarado', async (t) => {
+  const c = await appCompany(t)
+  const { hub, bruno } = c
   const estoqueId = await c.projectNamed('Estoque')
   await c.release(estoqueId)
   const carla = await personOn(hub, CARLA)
   const edu = await personOn(hub, EDU)
   await c.give(carla, CARLA.email, 'gerente')
   await c.give(edu, EDU.email, null, estoqueId)
+  await listedOn(c, bruno, 'gerente')
+  const brunos = await sessionOf(hub, bruno, PEDIDOS)
   const carlas = await sessionOf(hub, carla, PEDIDOS)
   const edus = await sessionOf(hub, edu, ESTOQUE)
 
@@ -301,7 +286,9 @@ test('o papel que a versão deixa de declarar', async (t) => {
   await c.release(estoqueId, ROLES)
 
   // The rows stay, and the list marks the role the version no longer has, or never gave.
-  const [carlaRow] = await peopleOf(c)
+  const carlaRow = (await peopleOf(c)).find(
+    (row: { personId: string }) => row.personId === carla.id,
+  )
   assert.deepEqual(
     [carlaRow.personId, carlaRow.role, carlaRow.roleDeclared],
     [carla.id, 'gerente', false],
@@ -309,15 +296,21 @@ test('o papel que a versão deixa de declarar', async (t) => {
   const [eduRow] = await peopleOf(c, estoqueId)
   assert.deepEqual([eduRow.personId, eduRow.role, eduRow.roleDeclared], [edu.id, null, false])
 
-  // The call still comes in, and the app lets it only into what is open to everyone.
+  // The call still comes in with no role, for a member and for who is from outside, and the app
+  // lets it only into what is open to everyone.
   for (const [session, host] of [
+    [brunos, PEDIDOS],
     [carlas, PEDIDOS],
     [edus, ESTOQUE],
   ] as const) {
     const checked = await check(hub, host, session)
     assert.equal(checked.statusCode, 200, checked.body)
     const { caller } = Object(checked.json())
-    assert.equal(caller.access.kind, 'USER')
-    assert.deepEqual([await run(caller, 'listar'), await run(caller, 'criar')], [200, 403])
+    assert.deepEqual(caller.access, { kind: 'USER', role: null })
+    const ran = [await run(caller, 'listar'), await run(caller, 'criar')]
+    assert.deepEqual(
+      ran.map((answer) => answer.status),
+      [200, 403],
+    )
   }
 })

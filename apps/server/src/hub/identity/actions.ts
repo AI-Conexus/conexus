@@ -68,12 +68,14 @@ export const ACTIONS = {
   useConversations: { by: 'MEMBER', statement: undefined, locks: false },
   // Who is in the Projeto reads the files of its saved versions (step 13).
   readProjectSource: { by: 'MEMBER', statement: READ_PROJECT, locks: false },
-  // Who is in a Projeto reads who uses its app; only an owner or an administrator gives and takes
-  // that access (step 18, B and B2), and reads who from outside uses the company's apps (part 2
-  // of access, F6). The operator does not manage a client's apps (S11).
-  readAppAccess: { by: 'MEMBER', statement: undefined, locks: false },
+  // Who is in a Projeto reads and changes the list of its app, `projectAccess` asking whether this
+  // one is theirs. Only an owner or an administrator reads who from outside uses the company's
+  // apps (part 2 of access, F6) and takes a person from all of them. The operator does not manage a
+  // client's apps (S11).
+  readAppAccess: { by: 'MEMBER', statement: READ_PROJECT, locks: false },
+  manageAppAccess: { by: 'MEMBER', statement: READ_PROJECT, locks: true },
   readCompanyAppAccess: { by: 'MEMBER', statement: MANAGE_APP_ACCESS, locks: false },
-  manageAppAccess: { by: 'MEMBER', statement: MANAGE_APP_ACCESS, locks: true },
+  manageCompanyAppAccess: { by: 'MEMBER', statement: MANAGE_APP_ACCESS, locks: true },
   // Every member reads the company's connections; only an owner or an administrator links, tests
   // and removes one (step 19, D).
   readConnections: { by: 'MEMBER', statement: undefined, locks: false },

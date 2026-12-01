@@ -5,7 +5,7 @@ import type { Connectors } from './connectors.ts'
 import type { Db } from './db.ts'
 import { RoleName } from './manifest.ts'
 
-/** How the caller holds the app: a member builds it and holds every role (E1); a person given the app holds one, or none. */
+/** How the caller holds the app: who builds it holds every role; a person on its list holds one, or none. */
 export const CallerAccess = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('BUILDER') }),
   z.strictObject({ kind: z.literal('USER'), role: RoleName.nullable() }),

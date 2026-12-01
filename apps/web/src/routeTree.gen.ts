@@ -54,6 +54,7 @@ import { Route as AppCompaniesCompanyIdProjectsProjectIdAboutRouteImport } from 
 import { Route as AppCompaniesCompanyIdProjectsProjectIdAccessRouteImport } from './routes/_app/companies/$companyId/projects/$projectId_.access.tsx'
 import { Route as AppCompaniesCompanyIdProjectsProjectIdDataRouteImport } from './routes/_app/companies/$companyId/projects/$projectId_.data.tsx'
 import { Route as AppCompaniesCompanyIdProjectsProjectIdIntegrationsRouteImport } from './routes/_app/companies/$companyId/projects/$projectId_.integrations.tsx'
+import { Route as AppCompaniesCompanyIdProjectsProjectIdPeopleRouteImport } from './routes/_app/companies/$companyId/projects/$projectId_.people.tsx'
 import { Route as AppCompaniesCompanyIdProjectsProjectIdDataIndexRouteImport } from './routes/_app/companies/$companyId/projects/$projectId_.data.index.tsx'
 import { Route as AppCompaniesCompanyIdProjectsProjectIdDataTableRouteImport } from './routes/_app/companies/$companyId/projects/$projectId_.data.$table.tsx'
 import { Route as AppCompaniesCompanyIdProjectsProjectIdDataCopiesTableRouteImport } from './routes/_app/companies/$companyId/projects/$projectId_.data.copies.$table.tsx'
@@ -350,6 +351,12 @@ const AppCompaniesCompanyIdProjectsProjectIdIntegrationsRoute =
     path: '/projects/$projectId/integrations',
     getParentRoute: () => AppCompaniesCompanyIdRouteRoute,
   } as any)
+const AppCompaniesCompanyIdProjectsProjectIdPeopleRoute =
+  AppCompaniesCompanyIdProjectsProjectIdPeopleRouteImport.update({
+    id: '/projects/$projectId_/people',
+    path: '/projects/$projectId/people',
+    getParentRoute: () => AppCompaniesCompanyIdRouteRoute,
+  } as any)
 const AppCompaniesCompanyIdProjectsProjectIdDataIndexRoute =
   AppCompaniesCompanyIdProjectsProjectIdDataIndexRouteImport.update({
     id: '/',
@@ -419,6 +426,7 @@ export interface FileRoutesByFullPath {
   '/companies/$companyId/projects/$projectId/access': typeof AppCompaniesCompanyIdProjectsProjectIdAccessRoute
   '/companies/$companyId/projects/$projectId/data': typeof AppCompaniesCompanyIdProjectsProjectIdDataRouteWithChildren
   '/companies/$companyId/projects/$projectId/integrations': typeof AppCompaniesCompanyIdProjectsProjectIdIntegrationsRoute
+  '/companies/$companyId/projects/$projectId/people': typeof AppCompaniesCompanyIdProjectsProjectIdPeopleRoute
   '/companies/$companyId/projects/$projectId/data/$table': typeof AppCompaniesCompanyIdProjectsProjectIdDataTableRoute
   '/companies/$companyId/projects/$projectId/data/': typeof AppCompaniesCompanyIdProjectsProjectIdDataIndexRoute
   '/companies/$companyId/projects/$projectId/data/copies/$table': typeof AppCompaniesCompanyIdProjectsProjectIdDataCopiesTableRoute
@@ -468,6 +476,7 @@ export interface FileRoutesByTo {
   '/companies/$companyId/projects/$projectId/about': typeof AppCompaniesCompanyIdProjectsProjectIdAboutRoute
   '/companies/$companyId/projects/$projectId/access': typeof AppCompaniesCompanyIdProjectsProjectIdAccessRoute
   '/companies/$companyId/projects/$projectId/integrations': typeof AppCompaniesCompanyIdProjectsProjectIdIntegrationsRoute
+  '/companies/$companyId/projects/$projectId/people': typeof AppCompaniesCompanyIdProjectsProjectIdPeopleRoute
   '/companies/$companyId/projects/$projectId/data/$table': typeof AppCompaniesCompanyIdProjectsProjectIdDataTableRoute
   '/companies/$companyId/projects/$projectId/data': typeof AppCompaniesCompanyIdProjectsProjectIdDataIndexRoute
   '/companies/$companyId/projects/$projectId/data/copies/$table': typeof AppCompaniesCompanyIdProjectsProjectIdDataCopiesTableRoute
@@ -525,6 +534,7 @@ export interface FileRoutesById {
   '/_app/companies/$companyId/projects/$projectId_/access': typeof AppCompaniesCompanyIdProjectsProjectIdAccessRoute
   '/_app/companies/$companyId/projects/$projectId_/data': typeof AppCompaniesCompanyIdProjectsProjectIdDataRouteWithChildren
   '/_app/companies/$companyId/projects/$projectId_/integrations': typeof AppCompaniesCompanyIdProjectsProjectIdIntegrationsRoute
+  '/_app/companies/$companyId/projects/$projectId_/people': typeof AppCompaniesCompanyIdProjectsProjectIdPeopleRoute
   '/_app/companies/$companyId/projects/$projectId_/data/$table': typeof AppCompaniesCompanyIdProjectsProjectIdDataTableRoute
   '/_app/companies/$companyId/projects/$projectId_/data/': typeof AppCompaniesCompanyIdProjectsProjectIdDataIndexRoute
   '/_app/companies/$companyId/projects/$projectId_/data/copies/$table': typeof AppCompaniesCompanyIdProjectsProjectIdDataCopiesTableRoute
@@ -581,6 +591,7 @@ export interface FileRouteTypes {
     | '/companies/$companyId/projects/$projectId/access'
     | '/companies/$companyId/projects/$projectId/data'
     | '/companies/$companyId/projects/$projectId/integrations'
+    | '/companies/$companyId/projects/$projectId/people'
     | '/companies/$companyId/projects/$projectId/data/$table'
     | '/companies/$companyId/projects/$projectId/data/'
     | '/companies/$companyId/projects/$projectId/data/copies/$table'
@@ -630,6 +641,7 @@ export interface FileRouteTypes {
     | '/companies/$companyId/projects/$projectId/about'
     | '/companies/$companyId/projects/$projectId/access'
     | '/companies/$companyId/projects/$projectId/integrations'
+    | '/companies/$companyId/projects/$projectId/people'
     | '/companies/$companyId/projects/$projectId/data/$table'
     | '/companies/$companyId/projects/$projectId/data'
     | '/companies/$companyId/projects/$projectId/data/copies/$table'
@@ -686,6 +698,7 @@ export interface FileRouteTypes {
     | '/_app/companies/$companyId/projects/$projectId_/access'
     | '/_app/companies/$companyId/projects/$projectId_/data'
     | '/_app/companies/$companyId/projects/$projectId_/integrations'
+    | '/_app/companies/$companyId/projects/$projectId_/people'
     | '/_app/companies/$companyId/projects/$projectId_/data/$table'
     | '/_app/companies/$companyId/projects/$projectId_/data/'
     | '/_app/companies/$companyId/projects/$projectId_/data/copies/$table'
@@ -1055,6 +1068,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCompaniesCompanyIdProjectsProjectIdIntegrationsRouteImport
       parentRoute: typeof AppCompaniesCompanyIdRouteRoute
     }
+    '/_app/companies/$companyId/projects/$projectId_/people': {
+      id: '/_app/companies/$companyId/projects/$projectId_/people'
+      path: '/projects/$projectId/people'
+      fullPath: '/companies/$companyId/projects/$projectId/people'
+      preLoaderRoute: typeof AppCompaniesCompanyIdProjectsProjectIdPeopleRouteImport
+      parentRoute: typeof AppCompaniesCompanyIdRouteRoute
+    }
     '/_app/companies/$companyId/projects/$projectId_/data/': {
       id: '/_app/companies/$companyId/projects/$projectId_/data/'
       path: '/'
@@ -1136,6 +1156,7 @@ interface AppCompaniesCompanyIdRouteRouteChildren {
   AppCompaniesCompanyIdProjectsProjectIdAccessRoute: typeof AppCompaniesCompanyIdProjectsProjectIdAccessRoute
   AppCompaniesCompanyIdProjectsProjectIdDataRoute: typeof AppCompaniesCompanyIdProjectsProjectIdDataRouteWithChildren
   AppCompaniesCompanyIdProjectsProjectIdIntegrationsRoute: typeof AppCompaniesCompanyIdProjectsProjectIdIntegrationsRoute
+  AppCompaniesCompanyIdProjectsProjectIdPeopleRoute: typeof AppCompaniesCompanyIdProjectsProjectIdPeopleRoute
 }
 
 const AppCompaniesCompanyIdRouteRouteChildren: AppCompaniesCompanyIdRouteRouteChildren =
@@ -1169,6 +1190,8 @@ const AppCompaniesCompanyIdRouteRouteChildren: AppCompaniesCompanyIdRouteRouteCh
       AppCompaniesCompanyIdProjectsProjectIdDataRouteWithChildren,
     AppCompaniesCompanyIdProjectsProjectIdIntegrationsRoute:
       AppCompaniesCompanyIdProjectsProjectIdIntegrationsRoute,
+    AppCompaniesCompanyIdProjectsProjectIdPeopleRoute:
+      AppCompaniesCompanyIdProjectsProjectIdPeopleRoute,
   }
 
 const AppCompaniesCompanyIdRouteRouteWithChildren =

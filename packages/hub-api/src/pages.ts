@@ -13,6 +13,7 @@ export const PAGES = [
   '/companies/$companyId/projects/$projectId',
   '/companies/$companyId/projects/$projectId/about',
   '/companies/$companyId/projects/$projectId/access',
+  '/companies/$companyId/projects/$projectId/people',
   '/companies/$companyId/projects/$projectId/integrations',
   '/companies/$companyId/projects/$projectId/data',
   '/companies/$companyId/projects/$projectId/data/$table',

@@ -94,16 +94,20 @@ export function SelectContent({
 
 type SelectChoice = { value: string; label: string }
 
+/** A field's name: its own `label`, or the field label that points at its `id`. */
+export type FieldName = { label: string; id?: never } | { id: string; label?: never }
+
 /** A single-choice field over a list of choices: its trigger, its menu and one item for each. */
-export function ChoiceSelect(props: {
-  label: string
-  value: string
-  items: SelectChoice[]
-  onValueChange: (next: string | null) => void
-  disabled?: boolean
-  className?: string
-  placeholder?: string
-}) {
+export function ChoiceSelect(
+  props: FieldName & {
+    value: string
+    items: SelectChoice[]
+    onValueChange: (next: string | null) => void
+    disabled?: boolean
+    className?: string
+    placeholder?: string
+  },
+) {
   const { label, items, className, placeholder, value, ...root } = props
   return (
     <Select items={items} value={value === '' ? null : value} {...root}>

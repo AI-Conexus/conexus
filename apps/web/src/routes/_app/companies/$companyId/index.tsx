@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { accountsQuery } from '../../../../harness/model-accounts/public.ts'
 import { PreparationCard } from '../../../../hub/identity/public.ts'
-import { Home, ProjectsBlock } from '../../../../hub/projects/public.ts'
+import { Home, MyAppsBlock, ProjectsBlock } from '../../../../hub/projects/public.ts'
 import { greetingOf } from '../../../../platform/dates.ts'
 
 /** What the company still needs, for whoever invites people (an owner or an administrator). */
@@ -15,12 +15,18 @@ function Preparation() {
 
 function HomePage() {
   const { companyId } = Route.useParams()
-  const { mayInvite, person } = Route.useRouteContext()
+  const { mayInvite, may, person } = Route.useRouteContext()
   return (
     <Home
       aside={mayInvite ? <Preparation /> : undefined}
       title={greetingOf(new Date(), person.name)}
-      start={<ProjectsBlock companyId={companyId} creates />}
+      start={
+        may.build ? (
+          <ProjectsBlock companyId={companyId} creates />
+        ) : (
+          <MyAppsBlock companyId={companyId} />
+        )
+      }
     />
   )
 }

@@ -342,7 +342,9 @@ export function People() {
         mayInviteAs={data.mayInviteAs}
         door="LIBRARY"
       />
-      <AppUsers companyId={data.company.id} page={pages.apps} />
+      {data.may.manageCompanyAppAccess && (
+        <AppUsers companyId={data.company.id} page={pages.apps} />
+      )}
     </div>
   )
 }

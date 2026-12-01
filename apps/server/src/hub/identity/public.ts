@@ -5,7 +5,7 @@ import type { Database } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import type { SendMail } from '../../platform/mail.ts'
 import type { MemberProof, OperatorProof } from './admission.ts'
-import { admitAppUser, admitOperator } from './admission.ts'
+import { admitAppUser, admitOperator, roleOf } from './admission.ts'
 import { createAuth, libraryCommandOn } from './auth.ts'
 import { registerAuthRoute } from './auth-route.ts'
 import {
@@ -129,8 +129,9 @@ export function createIdentity(deps: {
       // The members who build, whom a Projeto is given to (part 2 of access).
       membersAllowed,
       // What a person's access to an app reaches identity through (step 18): the company being
-      // deleted refuses them; the members, who use every app; names; the app's invitations.
+      // deleted refuses them; the role a person holds, if any; names.
       admitAppUser,
+      roleOf,
       companyMembersOf,
       peopleNamed,
       memberNamesOf,

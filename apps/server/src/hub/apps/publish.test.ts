@@ -49,7 +49,7 @@ test('publicar: 200, só o ponteiro publicado muda, e de novo é o mesmo', async
   assert.equal(again.statusCode, 200, again.body)
   assert.deepEqual(await shown(), expected)
   assert.deepEqual(await pointers(subject), { live: 2, published: 1 })
-  // The member lists too (E1).
+  // A developer in the Projeto lists too.
   const read = await call(hub, bruno, 'GET', versions)
   assert.equal(read.statusCode, 200, read.body)
 })

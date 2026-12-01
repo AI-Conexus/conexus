@@ -28,11 +28,11 @@ async function groups(role: string): Promise<[string, string[]][]> {
   ])
 }
 
-test('o dono vê três grupos com título, os cinco itens na ordem do mapa', async () => {
+test('o dono vê três grupos com título, os seis itens na ordem do mapa', async () => {
   expect(await groups('owner')).toEqual([
     ['O app', ['Construir']],
     ['Dados', ['Integrações', 'Dados']],
-    ['O Projeto', ['Quem usa o app', 'Sobre']],
+    ['O Projeto', ['Quem usa o app', 'Pessoas no Projeto', 'Sobre']],
   ])
 })
 
@@ -40,6 +40,6 @@ test('o membro vê "Dados" só com Integrações, e nenhum título sem item', as
   expect(await groups('member')).toEqual([
     ['O app', ['Construir']],
     ['Dados', ['Integrações']],
-    ['O Projeto', ['Quem usa o app', 'Sobre']],
+    ['O Projeto', ['Quem usa o app', 'Pessoas no Projeto', 'Sobre']],
   ])
 })

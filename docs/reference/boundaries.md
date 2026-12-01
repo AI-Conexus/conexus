@@ -143,16 +143,17 @@ changes, reread the line it names.
   member. The library knows no invitation that does not make a member.
 - **Hand-made piece.** `projects.app_invitation` (`projects/tables.ts`), written, read, accepted and
   canceled by `projects/app-invitations.ts`; the library's `auth.invitation` row keeps only the
-  company's invitation. A company invitation closes the address's open app invitations through
-  `ProjectApps.cancelOpenAppInvitations`, and a person leaving the company closes the ones they sent
+  company's invitation. A company invitation leaves the address's open app invitations open; putting
+  a member on an app's list closes the one open to their address on that Projeto
+  (`cancelOpenAppInvitations`), and a person leaving the company closes the ones they sent
   (`cancelSentBy`). The link is `/invitations/{id}`, served by identity's routes, which pass an app invitation to Projects; the first password goes through
   `createPersonWithPassword` in `identity/person-with-password.ts`.
-- **Why.** Step 18, the founder's `I1` (2026-10-28): a person given an app is not a member (`E1`,
-  `C`), may hold one invitation per app at once, and a company invitation replaces them. The row
-  moved out of the library's table so that no field of Projects lives in the identity table.
-  "aceitar dá o app e não a empresa" in `projects/app-invitations.test.ts` fails if the acceptance
-  writes a member; "o convite da empresa cancela os de app" fails without the cancel; "o convite de
-  app vencido não dá o app" fails without the deadline check.
+- **Why.** Step 18, the founder's `I1` (2026-10-28): a person given an app is not a member (`C`)
+  and may hold one invitation per app at once. The row moved out of the library's table so that no
+  field of Projects lives in the identity table. "aceitar dá o app e não a empresa" in
+  `projects/app-invitations.test.ts` fails if the acceptance writes a member; "o convite da empresa
+  deixa os de app abertos" in `projects/app-invitations-company.test.ts` fails if a company
+  invitation closes them; "o convite de app vencido não dá o app" fails without the deadline check.
 
 ### A person given one app: the Hub's own table, since the library's teams need a member
 
@@ -164,8 +165,9 @@ changes, reread the line it names.
   `project_id, person_id`), with row-level security like `projects.project` and a cascade from the
   Projeto (migration `e18_app_access`). `projectAppsOf` in `projects/app-access.ts` is its one owner;
   `admitToApp` in `projects/hosts.ts` reads it on every call.
-- **Why.** Step 18, the founder's `C` (2026-10-28): the person is not a member (`E1`), and a role
-  per person per app has no library home. The tests of `projects/tables.test.ts`
+- **Why.** Step 18, the founder's `C` (2026-10-28): a person from outside the company is not a
+  member, and a role per person per app has no library home. A member's row is in the same table
+  (part 2 of access). The tests of `projects/tables.test.ts`
   ("o acesso a um app: uma linha por pessoa, some com o Projeto, cada empresa as suas") and
   `app-access-journey.test.ts` fail without the table's key, cascade and policies. When the
   library changes, reread the team add and the invitation acceptance above.

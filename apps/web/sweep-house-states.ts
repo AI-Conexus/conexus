@@ -74,10 +74,10 @@ export const HOUSE_STATES: State[] = [
     settle: (p) => waitFor(p, 'Termine de preparar a empresa'),
   },
   {
-    name: 'Início do membro',
+    name: 'Início do membro, sem app na lista',
     path: HOME,
     replies: MEMBER,
-    settle: (p) => waitFor(p, 'Ainda sem app'),
+    settle: (p) => waitFor(p, 'Nenhum app ainda.'),
   },
   {
     name: 'menu da conta aberto',

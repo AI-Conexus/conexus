@@ -38,7 +38,7 @@ export async function openAppInvitations(
 /**
  * Cancels the open invitations to the company's apps for an address, all of them or one Projeto's,
  * and answers their Projetos. An expired one still holds the address in the unique index, so it is
- * canceled too. A company invitation replaces them, a member using every app (E1).
+ * canceled too.
  */
 export async function cancelOpenAppInvitations(
   tx: CommandTx,

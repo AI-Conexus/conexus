@@ -5,24 +5,16 @@ import { and, eq, sql } from 'drizzle-orm'
 import type { z } from 'zod'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
-import type { MemberProof } from '../identity/public.ts'
 import { INVITATION_PACE, invitationExpiry } from '../identity/public.ts'
 import type { AccessDeps } from './app-access.ts'
-import {
-  appOf,
-  declared,
-  liveProject,
-  MANAGER_ORDER,
-  publishedRoles,
-  uses,
-  whoOf,
-} from './app-access.ts'
+import { appOf, liveProject, MANAGER_ORDER, publishedRoles, uses, whoOf } from './app-access.ts'
 import { ADDRESS, LIVE } from './app-invitation-rows.ts'
 import type { AppInvite } from './app-invitations.ts'
 import { AttemptRow, columns, Row } from './app-invitations.ts'
+import { declared } from './hosts.ts'
 import { appInvitation } from './tables.ts'
 
-/** The address of a member of the company is no one to invite: a member uses every app (E1). */
+/** A member of the company is put on an app's list by the choice of their name, not invited. */
 async function checkNotMember(deps: AccessDeps, tx: ReadTx, ids: OfProject, address: string) {
   const members = await deps.identity.companyMembersOf(tx, ids.companyId)
   if (members.some((one) => one.email.toLowerCase() === address)) {
@@ -31,13 +23,7 @@ async function checkNotMember(deps: AccessDeps, tx: ReadTx, ids: OfProject, addr
 }
 
 /** What the app refuses before the write: an unpublished app, a role it does not declare, a person already using it. */
-async function checkApp(
-  deps: AccessDeps,
-  tx: ReadTx,
-  input: AppInvite & { admitted: MemberProof },
-  address: string,
-) {
-  await liveProject(tx, input, input.admitted)
+async function checkApp(deps: AccessDeps, tx: ReadTx, input: AppInvite, address: string) {
   const roles = await publishedRoles(deps, tx, input.projectId)
   if (!declared(roles, input.role)) throw new Failure('APP_ROLE_UNKNOWN')
   const personId = await deps.identity.personIdOfAddress(tx, address)
@@ -174,11 +160,12 @@ export function inviteToAppCommand(deps: AccessDeps) {
       whoOf(input),
       'manageAppAccess',
       async (tx, admitted) => {
+        await liveProject(tx, input, admitted)
         const found = await earlierAttempt(tx, input)
         if (found !== undefined) return replayed(deps, tx, input, found)
         const address = input.email.toLowerCase()
         await checkNotMember(deps, tx, input, address)
-        await checkApp(deps, tx, { ...input, admitted }, address)
+        await checkApp(deps, tx, input, address)
         await checkRoom(tx, input, address)
         return replacedByNew(deps, tx, input, address)
       },

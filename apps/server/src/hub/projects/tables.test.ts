@@ -1,8 +1,22 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { CompanyId, InvitationId, PersonId } from '@conexus/hub-api'
 import { sql } from 'drizzle-orm'
 import { createTestDatabase } from '../../platform/test-database.ts'
+import {
+  A,
+  ANA,
+  appsOfPerson,
+  B,
+  CARLA,
+  DAVI,
+  grant,
+  IN_A,
+  IN_B,
+  INVITED,
+  readAs,
+  refusedWith,
+  seeded,
+} from './test-app-rows.ts'
 
 const TS = 'timestamp with time zone'
 
@@ -22,6 +36,7 @@ test('catálogo: as colunas, os únicos e as restrições de Projeto e do banco 
       'app_access.person_id text NO',
       'app_access.role text YES',
       `app_access.granted_at ${TS} NO`,
+      'app_access.every_role boolean NO',
       'app_invitation.id text NO',
       'app_invitation.company_id text NO',
       'app_invitation.project_id text NO',
@@ -56,6 +71,7 @@ test('catálogo: as colunas, os únicos e as restrições de Projeto e do banco 
   )
   assert.deepEqual(constraints, [
     { name: 'app_access_company_id_project_id_fkey', type: 'f' },
+    { name: 'app_access_every_role_check', type: 'c' },
     { name: 'app_access_pkey', type: 'p' },
     { name: 'app_invitation_company_id_attempt_key_key', type: 'u' },
     { name: 'app_invitation_company_id_project_id_fkey', type: 'f' },
@@ -181,84 +197,6 @@ test('catálogo: num banco com LC_CTYPE=C, "Ação" e "AÇÃO" ainda são o mesm
   await assert.rejects(insert('dois', 'AÇÃO'), { code: '23505' })
 })
 
-const A = CompanyId.parse('companyAAAAAAAAAAAAAAAAAAAAAAAAA')
-const B = CompanyId.parse('companyBBBBBBBBBBBBBBBBBBBBBBBBB')
-const ANA = PersonId.parse('person-a')
-const BRUNO = PersonId.parse('person-b')
-const CARLA = PersonId.parse('person-carla')
-const DAVI = PersonId.parse('person-davi')
-const INVITATION = InvitationId.parse('invitationAAAAAAAAAAAAAAAAAAAAAA')
-
-const SEED = `
-  insert into auth."user"(id, name, email) values
-    ('person-a', 'Ana', 'ana@example.test'), ('person-b', 'Bruno', 'bruno@example.test'),
-    ('person-carla', 'Carla', 'carla@example.test'), ('person-davi', 'Davi', 'davi@example.test');
-  insert into auth.company(id, name, slug, created_at, attempt_key) values
-    ('companyAAAAAAAAAAAAAAAAAAAAAAAAA', 'Padaria Sol', 'key-a', now(), 'key-a'),
-    ('companyBBBBBBBBBBBBBBBBBBBBBBBBB', 'Loja Lua', 'key-b', now(), 'key-b');
-  insert into auth.member(id, company_id, user_id, role, created_at) values
-    ('member-a', 'companyAAAAAAAAAAAAAAAAAAAAAAAAA', 'person-a', 'owner', now()),
-    ('member-b', 'companyBBBBBBBBBBBBBBBBBBBBBBBBB', 'person-b', 'owner', now());
-  insert into projects.project(id, company_id, name, attempt_key, created_at, host_label) values
-    ('projectA1AAAAAAAAAAAAAAAAAAAAAAA', 'companyAAAAAAAAAAAAAAAAAAAAAAAAA', 'Encomendas', 'a1', now(), 'encomendas--sol'),
-    ('projectA2AAAAAAAAAAAAAAAAAAAAAAA', 'companyAAAAAAAAAAAAAAAAAAAAAAAAA', 'Estoque', 'a2', now(), 'estoque--sol'),
-    ('projectB1BBBBBBBBBBBBBBBBBBBBBBB', 'companyBBBBBBBBBBBBBBBBBBBBBBBBB', 'Vendas', 'b1', now(), 'vendas--lua');
-  insert into projects.app_invitation(id, company_id, project_id, email, role, status, expires_at,
-    created_at, inviter_id, attempt_key) values
-    ('invitationAAAAAAAAAAAAAAAAAAAAAA', 'companyAAAAAAAAAAAAAAAAAAAAAAAAA',
-      'projectA1AAAAAAAAAAAAAAAAAAAAAAA', 'carla@example.test', 'vendedor', 'pending',
-      now() + interval '1 day', now(), 'person-a', 'attempt-a');`
-
-function grant(project: string, company: string, person: string, role: string | null = 'vendedor') {
-  return sql`insert into projects.app_access(company_id, project_id, person_id, role)
-    values (${company}, ${project}, ${person}, ${role})`
-}
-
-function refusedWith(sqlstate: string) {
-  return (error: unknown) => {
-    assert.ok(error instanceof Error && error.cause instanceof Error && 'code' in error.cause)
-    assert.equal(error.cause.code, sqlstate)
-    return true
-  }
-}
-
-const IN_A = { kind: 'COMPANY', companyId: A, personId: ANA } as const
-const IN_B = { kind: 'COMPANY', companyId: B, personId: BRUNO } as const
-const INVITED = { kind: 'INVITATION', invitationId: INVITATION, personId: null } as const
-
-async function seeded(t: Parameters<typeof createTestDatabase>[0]) {
-  const test = await createTestDatabase(t)
-  await test.asOwner(SEED)
-  return test
-}
-
-async function appsOfPerson(
-  database: Awaited<ReturnType<typeof seeded>>['database'],
-  person: PersonId,
-) {
-  const rows = await database.installationRead(
-    async (tx) =>
-      (
-        await tx.execute(
-          sql`select * from projects.apps_of_person(${person}) order by project_name`,
-        )
-      ).rows,
-  )
-  return rows.map((row) => ({
-    projectName: row.project_name,
-    companyName: row.company_name,
-    hostLabel: row.host_label,
-  }))
-}
-
-function readAs(
-  database: Awaited<ReturnType<typeof seeded>>['database'],
-  scope: typeof IN_A | typeof IN_B,
-  query: ReturnType<typeof sql>,
-) {
-  return database.read(scope, async (tx) => (await tx.execute(query)).rows)
-}
-
 test('o acesso a um app: uma linha por pessoa, some com o Projeto, cada empresa as suas', async (t) => {
   const { asOwner, database } = await seeded(t)
   await database.command(IN_A, (tx) =>
@@ -345,5 +283,18 @@ test('o acesso a um app: a função dá à pessoa só os seus, sem Projeto apaga
   assert.deepEqual(
     left.map((app) => app.projectName),
     ['Encomendas'],
+  )
+})
+
+test('o acesso a um app: papel junto com `every_role` é recusado', async (t) => {
+  const { database } = await seeded(t)
+  await database.command(IN_A, (tx) =>
+    tx.execute(grant('projectA1AAAAAAAAAAAAAAAAAAAAAAA', A, CARLA, 'gerente')),
+  )
+  await assert.rejects(
+    database.command(IN_A, (tx) =>
+      tx.execute(sql`update projects.app_access set every_role = true`),
+    ),
+    refusedWith('23514'),
   )
 })

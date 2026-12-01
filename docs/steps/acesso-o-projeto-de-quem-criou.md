@@ -123,7 +123,7 @@ firstmate", cada uma com a razão e como desfazer.
 | G2 | U2 | O mundo de testes com quem constrói como Desenvolvedor; sai o pedido de publicação, com "quem passa a ler" | testes de `H/`; `H/requests/`, `H/connectors/opens.ts`, `H/projects/app-users.ts`, `H/identity/teams.ts` (`audienceOf`), `H/notifications/`, `packages/hub-api/src/requests.ts`, `request-failures.ts`, `apps/web/src/hub/requests/`, `apps/server/migrations/`, `database-grants.sql`, `docs/architecture.md` | testing, data | U1 |
 | G2 | U3 | Papéis, a conferência de Projeto num ponto só, compartilhar e tirar, a recusa da Prévia por alcance num dono só, a migração dos Projetos | `H/identity/`, `H/projects/`, `H/apps/`, `H/connectors/`, `H/conversations/`, `packages/hub-api/`, `apps/edge/` | security | U2 |
 | G2 | U4 | O app publicado só para quem está no Projeto ou na lista, com o papel; "Seus apps"; a migração das listas | `H/projects/`, `H/identity/`, `packages/hub-api/`, `apps/server/migrations/` | security | U3 |
-| G2 | U5 | As telas: Projetos some para o Membro, Início com "Seus apps", "Pessoas no Projeto", "Quem usa o app" com membros | `apps/web/`, `packages/hub-api/` (`Company.may`) | design | U4 |
+| G2 | U5 | As telas: Projetos some para o Membro, Início com "Seus apps", "Pessoas no Projeto", "Quem usa o app" com membros | `apps/web/`, `packages/hub-api/` (`Company.may`, `ProjectPerson.mayRemove`), `H/projects/project-people.ts` e seu teste | design | U4 |
 
 G1 é só a regra D11, num pull request próprio. Todo o resto é G2, um pull request só (L9: abaixo
 do L2 um grupo não se divide), um commit por unidade. Assim nenhum `main` fica com o Membro sem
@@ -172,11 +172,11 @@ Eva (de fora da empresa). Vendas é o Projeto que Dora cria.
 | 22 | U4 | Bia, fora de Vendas, não põe ninguém na lista de Vendas (404). Dora e Rui põem. App sem publicação: `APP_NOT_PUBLISHED` (já existe, `app-failures.ts:37`) | `H/projects/app-access.test.ts` "quem gerencia a lista" | must |
 | 32 | U4 | Dora põe Caio na lista enquanto Ana tira Caio da empresa: depois das duas, Caio não tem linha e não abre o app | `H/projects/app-access-races.test.ts` "pôr e sair" | must |
 | 37 | U4 | Eva, de fora, convidada ao app de Vendas como Vendedor; depois Ana a convida à empresa como Membro: o convite do app continua aberto. Eva aceita os dois e abre o publicado com `{ kind: 'USER', role: 'Vendedor' }`. O mesmo com o convite à empresa como Desenvolvedora, com Vendas não compartilhado com ela | `H/projects/app-invitations-company.test.ts` "o convite da empresa deixa os de app abertos" | must |
-| 23 | U4 | `GET /api/companies/{companyId}/apps` de Caio lista Vendas depois do critério 16 e não antes, com o endereço e o papel | `H/projects/company-apps.test.ts` | must |
+| 23 | U4 | `GET /api/companies/{companyId}/apps` de Caio lista Vendas depois do critério 16 e não antes, com o endereço | `H/projects/company-apps.test.ts` | must |
 | 24 | U4 | A migração põe na lista de cada app publicado o membro com leitura do app gravada (`data.data_read`, `agent = 'APP'`, Prévia ou publicado) ou sessão guardada no endereço publicado. O membro que já tinha linha (convidado de fora antes de entrar na empresa) tem a linha atualizada: sem papel e com todos os papéis. Num app com papéis a linha migrada tem todos os papéis; num app sem papéis, `role = null` (decisão F4). Dono, admin e quem ganhou linha em F3 ficam de fora; a linha de quem é de fora não muda | `H/projects/app-access-backfill.test.ts` | must |
 | 34 | U4 | Caio, migrado com todos os papéis, roda num app com papéis uma operação só do papel Gerente, como hoje. Bia escolhe para ele o papel Vendedor: a operação de Gerente passa a dar `ROLE_FORBIDDEN`. Nenhum `PUT` grava uma linha nova com todos os papéis | `app-access-journey.test.ts` "migrado", pela rota pública do app (T5) | must |
 | 26 | U5 | Para Caio, a barra da empresa não tem "Projetos", e o Início mostra "Seus apps" com os apps da lista dele. Para Dora, nada muda | `apps/web/.../companies/$companyId/index.test.tsx`, `route.test.tsx` | must |
-| 27 | U5 | Em Vendas, "Pessoas no Projeto" lista quem está, marca quem criou, compartilha com quem constrói e tira. Bia compartilhada vê a lista sem "Compartilhar" nem "Tirar" (`mayShareWith` vazio) | `apps/web/src/hub/projects/project-people.test.tsx` | must |
+| 27 | U5 | Em Vendas, "Pessoas no Projeto" lista quem está, marca quem criou, compartilha com quem constrói e tira. Com todos que constroem já dentro, Dora continua tirando (sem "Compartilhar"), e você tira até quem criou. Bia compartilhada vê a lista sem "Compartilhar" nem "Tirar" (`mayRemove` falso em toda linha, `mayShareWith` vazio) | `apps/web/src/hub/projects/project-people.test.tsx`, `H/projects/project-people.test.ts` "todos dentro" | must |
 | 33 | U5 | Na página Pessoas, o bloco "Quem usa os apps" aparece só para quem gerencia (dono e admin); para Dora e Caio a página abre sem erro e sem o bloco | `apps/web/src/hub/identity/people.test.tsx` | must |
 | 28 | U5 | "Quem usa o app" lista membros e pessoas de fora juntos, com o papel de cada um, e põe um membro pela escolha numa lista, sem e-mail | `apps/web/src/hub/projects/access.test.tsx` | must |
 | 29 | U5 | Cada tela nova ou mudada, em 1366 e 390 px, nos dois temas | QA (testing T23, T25) | must |
@@ -188,7 +188,7 @@ no `main` de hoje.
 
 | Tela | Primeira vez | Vazio | Carregando | Erro | Não encontrado | Sem permissão | Vencido ou recusado |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Pessoas no Projeto (nova, item do grupo "O Projeto" da barra) | Só quem criou, marcado | Projeto antigo sem linha: lista vazia com a frase de vazio | Esqueleto da tabela, como "Quem usa o app" | `sentenceOf(error)` | Página de não encontrado (S10) | Quem está no Projeto sem tê-lo criado vê a lista sem "Compartilhar" nem "Tirar" | Compartilhar com Membro: a frase do fundador, junto ao campo |
+| Pessoas no Projeto (nova, item do grupo "O Projeto" da barra) | Só quem criou, marcado | Projeto antigo sem linha: lista vazia com a frase de vazio | Esqueleto da tabela, como "Quem usa o app" | `sentenceOf(error)` | Página de não encontrado (S10) | Quem está no Projeto sem tê-lo criado vê a lista sem "Compartilhar" nem "Tirar". "Tirar" segue o `mayRemove` de cada linha; "Compartilhar" aparece quando `mayShareWith` não está vazio | Compartilhar com Membro: a frase do fundador, junto ao campo |
 | Quem usa o app (muda) | Só quem está no Projeto, sem linha | "Publique o app para dar acesso a alguém." (já existe, `access.tsx:287`) | "Carregando quem usa o app…" (já existe, `:241`) | `sentenceOf(error)` | Página de não encontrado | Sai o texto "Só o dono ou um administrador dá ou tira acesso ao app." (`:264`): só chega quem gerencia | "Papel que a versão publicada não tem mais" (já existe, `:124`) |
 | Início do Membro (muda) | "Seus apps" com os apps da lista | Frase de vazio nova | Esqueleto da lista | `sentenceOf(error)` | n/a | n/a | n/a |
 | Barra da empresa | "Projetos" só quando `may.build` | n/a | n/a | n/a | n/a | Membro: sem o item | n/a |
@@ -196,11 +196,12 @@ no `main` de hoje.
 | Campo de contrato | Quem escreve | Quem lê |
 | --- | --- | --- |
 | `ProjectPerson.personId`, `name`, `email` | `listProjectPeople` | Pessoas no Projeto |
-| `ProjectPerson.creator` | `createProject`, migração F3 | Pessoas no Projeto (marca, esconde "Tirar") |
-| `ProjectPeople.mayShareWith[]` (quem constrói e ainda não está; vazio para quem não criou o Projeto e não é dono nem admin) | `listProjectPeople` | o seletor de Pessoas no Projeto |
+| `ProjectPerson.creator` | `createProject`, migração F3 | Pessoas no Projeto (marca) |
+| `ProjectPerson.mayRemove` (o que o `DELETE` admite para quem lê: verdadeiro para quem pode compartilhar, e na linha de quem criou só para dono e admin; código C26, como `Member.mayRemove`) | `listProjectPeople` | o "Tirar" de cada linha de Pessoas no Projeto |
+| `ProjectPeople.mayShareWith[]` (quem constrói e ainda não está; vazio para quem não criou o Projeto e não é dono nem admin, e para quem pode quando todos já estão) | `listProjectPeople` | o seletor e o "Compartilhar" de Pessoas no Projeto |
 | `Company.may.build` | `readCompany` (`H/identity/companies.ts:97-116`) | barra da empresa, Início |
 | `Company.may.manageCompanyAppAccess` | `readCompany` | página Pessoas (bloco "Quem usa os apps") |
-| `CompanyApp.projectId`, `projectName`, `address`, `role` | `listCompanyApps` | "Seus apps" do Início |
+| `CompanyApp.projectId`, `projectName`, `address` | `listCompanyApps` | "Seus apps" do Início |
 | `AppAccessList.members` | sai: membros e pessoas de fora vêm juntos em `people` | Quem usa o app |
 | `AppAccessList.mayAddMembers[]` | `readProjectAccess` | o seletor de Quem usa o app |
 | `AppAccessRow.everyRole` (hoje `packages/hub-api/src/app-access.ts:13`, montado em `H/projects/app-access.ts:132-140`) | migração F4; o `PUT` grava `false` | Quem usa o app ("Todos os papéis, como antes") |
@@ -227,6 +228,14 @@ primeiro tem a palavra do fundador. Os outros são propostos e ele aprova no fim
 | Botão de pôr membro em Quem usa o app | "Dar acesso" (já existe, `access.tsx:231`), com a escolha do membro no lugar do e-mail quando é da empresa | já existe |
 | Papel de quem a migração pôs na lista | "Todos os papéis, como antes" | proposto |
 | Tirar de Pessoas no Projeto | "Tirar", diálogo "Tirar {nome} do Projeto?", "A próxima ação dele neste Projeto é recusada." | proposto, no tom de `access.tsx:150-156` |
+| Recusa ao dar acesso por e-mail a quem já é da empresa (`APP_ACCESS_MEMBER`) | "Esta pessoa já é da empresa." | já existe: a primeira metade de `packages/hub-api/src/people-failures.ts:25`; sai "e usa o app com todos os papéis", que a U4 torna falso |
+| Escolha de pessoa em "Pessoas no Projeto" e em "Quem usa o app" | rótulo "Pessoa", marcador "Escolha uma pessoa" | já existe: a coluna "Pessoa" (`access.tsx:29`) e o marcador de `teams.tsx:126` |
+| Papel do membro em "Quem usa o app" | rótulo "Papel" | já existe, `invite-fields.tsx:27` |
+| Carregando "Pessoas no Projeto" | `role="status"` com o nome "Carregando", sem frase | já existe, `teams.tsx:292` |
+| Carregando "Seus apps" | o esqueleto, sem frase | já existe, `projects-block.tsx:14` |
+| "Compartilhar" e o "Dar acesso" do membro enquanto gravam | o mesmo texto, com o botão desligado | sem texto novo |
+| Confirmar de "Tirar" enquanto grava | "Tirando…" | já existe, `access.tsx:156` |
+| "Só o dono ou um administrador dá ou tira acesso ao app." (`access.tsx:264`) e "Só o dono ou um administrador dá ou tira acesso aos apps." (`app-users.tsx:76`) | saem | com a U4, quem lê cada lista também a gerencia, e ninguém mais lê a frase |
 
 ## A tabela de falhas
 
@@ -251,7 +260,7 @@ primeiro tem a palavra do fundador. Os outros são propostos e ele aprova no fim
 | Quem sai da empresa | `beforeRemoveMember` chama `takeAccess` (`H/identity/member-hooks.ts:64,125`; `memberships.ts:295`) | `better-auth@1.7.28` `organizationHooks.beforeRemoveMember` (`crud-members.mjs:211`); chave estrangeira com cascata para `auth.member`, como `access.data_grant` (`H/access/tables.ts:70-74`) e `projects.conversation` (`H/conversations/tables.ts:42-46`) | A cascata do banco apaga as linhas da pessoa que sai | nativo | Critério 1 ("sai da empresa") | Nativo do banco: a cascata apaga `project_member`; nenhum passo novo no gancho | U1 |
 | Quem compartilha | n/a | `refs/lowcoder` `81f1134`, `ResourceAction.java:18`, `ApplicationApiServiceImpl.java:413-420`; Budibase `users.ts:123,136`; Appsmith `WorkspaceServiceCEImpl.java:296-350` | Lowcoder: só quem tem o papel de recurso dono gerencia e compartilha o app; o dono pode dar o papel de dono a outro, não verifiquei se há limite. Budibase e Appsmith: qualquer construtor, por workspace | embrulhado: a regra do Hub sobre a tabela `project_member` (linha "Esta pessoa está neste Projeto") | Critérios 5 e 7 | Quem criou mais dono e admin (fundador, 2026-12-01 ~12h45) | U3 |
 | Lista de quem usa o app | `projects.app_access` com `role`; linha de membro inerte (`H/projects/app-access.ts:132`; `hosts.ts:154-160`) | Budibase `roles[appId]` (`user.ts:60-81`); Lowcoder linhas `viewer` no mesmo recurso; Mitra perfis por usuário (estudo, `full-study.md:1619`) | Uma linha por pessoa e app, com o papel | embrulhado: reusa a tabela `app_access` do Hub; a linha de membro passa a valer | Critérios 15 a 20 | Reusa `app_access`; a linha de membro passa a valer | U4 |
-| Quem gerencia a lista | só `appAccess: manage` (`roles.ts:13`; etapa 18, B) | Budibase e Lowcoder, como na linha "Quem compartilha" | Budibase: qualquer construtor; Lowcoder: só o dono | embrulhado: a conferência de Projeto (`projectAccess`) mais o enunciado `appAccess: manage` do Better Auth | Critério 22 | Quem está no Projeto, mais dono e admin (fundador, 2026-12-01 ~10h40, "1. Sim") | U4 |
+| Quem gerencia a lista | só `appAccess: manage` (`roles.ts:13`; etapa 18, B) | Budibase e Lowcoder, como na linha "Quem compartilha" | Budibase: qualquer construtor; Lowcoder: só o dono | embrulhado: a conferência de Projeto (`projectAccess`) mais o enunciado `{ project: ['read'] }` do Better Auth; `appAccess: manage` fica só na lista da empresa (`readCompanyAppAccess`, `manageCompanyAppAccess`) | Critério 22 | Quem está no Projeto, mais dono e admin (fundador, 2026-12-01 ~10h40, "1. Sim") | U4 |
 | "Seus apps" | só para quem não está em empresa (`no-company.tsx:7-33`; `apps_of_person`, migração `20261028231500_e18_app_grants:23-30`, sem empresa nem papel) | Budibase `filterAppList` (`workspaces.ts:10-25`); vibesdk `apps.userId = me` (`AppService.ts:322`) | A lista de apps filtrada pela pessoa | embrulhado: uma leitura nova sobre `app_access` | Critério 23 | Operação nova `listCompanyApps`, da empresa aberta | U4 |
 | Migração de permissão | n/a | `refs/tooljet` `aa67409`, `data-migrations/1720434737529-MigrateCustomGroupToNewUserGroup.ts:127-175`; Appsmith `Migration053`; Factory `resource-migration.ts:240-266` | ToolJet migrou cada nível antigo para a linha nova que dá o mesmo nível; Appsmith pôs políticas em todo app antigo; Factory torna privadas sessões antigas | embrulhado: SQL de migração do Drizzle com a regra F3 e F4 | Critérios 13, 24 e 34; Postgres 18 no relatório da etapa, seções 11 e 12 | Preencher pelas evidências de hoje (F3, F4); como no ToolJet, a linha migrada dá o mesmo nível de hoje: todos os papéis (`every_role`) | U3, U4 (com a coluna) |
 
@@ -462,7 +471,8 @@ export function liveProjectOf(tx: ReadTx | CommandTx, ids: OfProject, reader: Pr
 
 Rotas (`packages/hub-api/src/projects.ts`):
 - `GET /api/companies/{companyId}/projects/{projectId}/people` → `ProjectPeople { people:
-  ProjectPerson[]; mayShareWith: { personId, name, email }[] }`. Ação `readProjects`.
+  ProjectPerson[]; mayShareWith: { personId, name, email }[] }`, `ProjectPerson { personId, name,
+  email, creator, mayRemove }`. Ação `readProjects`.
 - `PUT .../people/{personId}` → 204. Ação nova `shareProject` (`{ project: ['read'] }`, trava).
   Passa só quem tem a linha `creator` ou `project: ['readAll']` (F1); os outros recebem
   `NOT_FOUND`.
@@ -645,7 +655,10 @@ Cada critério toca a rota pública (T5) e fica vermelho no `main` de hoje: lá 
   nada mais muda. Para Dono e Administrador o convite aceito dá uma linha sem uso enquanto eles
   veem todo Projeto; não se cancela por papel, para não escrever de novo quem vê todo Projeto.
 - **Os textos da regra velha** desta unidade: `app-invitation-invite.ts:24`,
-  `app-invitation-rows.ts:41`, `packages/app-contract/src/props.ts:8`,
+  a frase de `APP_ACCESS_MEMBER` (`packages/hub-api/src/people-failures.ts:25`, tabela "Os textos
+  das telas"), as frases de `access.tsx:263-265` e `app-users.tsx:75-77` com o campo `mayManage`
+  dos dois contratos (`packages/hub-api/src/app-access.ts:45,151`), que a U4 deixa sempre
+  verdadeiro, `app-invitation-rows.ts:41`, `packages/app-contract/src/props.ts:8`,
   `packages/hub-api/src/app-access.ts:35`, `docs/explanation/hub-apps.md:101,103-104`,
   `docs/explanation/app-contract-and-dispatcher.md:17`, e as linhas "Why" de `app_invitation` e
   `app_access` em `docs/reference/boundaries.md` (`:150-151,166-167`), que se apoiam em E1.
@@ -689,12 +702,16 @@ desta unidade: a admissão é a mesma, mas os testes de leitura podem mudar de e
   `listCompanyApps`, na forma da lista de `no-company.tsx:19-33`.
 - "Pessoas no Projeto": item novo no grupo "O Projeto" (`project-rail.tsx:100-110`), rota nova
   `$projectId_.people.tsx` (entra em `PAGES` do hub-api; rodar `routes/__root.test.tsx`).
+  `ProjectPerson` ganha `mayRemove`, que `listProjectPeople` monta com a mesma regra do `takeOut`
+  (`H/projects/project-people.ts`); a tela mostra "Tirar" por `mayRemove` e o seletor com
+  "Compartilhar" quando `mayShareWith` não está vazio. Nenhum texto novo.
 - "Quem usa o app" (`access.tsx:250-294`): uma lista só; o formulário ganha a escolha de membro
   (`mayAddMembers`) ao lado do e-mail. A linha com `everyRole` mostra "Todos os papéis,
   como antes" no lugar do papel; escolher um papel troca.
 - Página Pessoas: o bloco "Quem usa os apps" (`apps/web/src/hub/identity/app-users.tsx`, montado em
   `people.tsx:345`) só para quem tem `may.manageCompanyAppAccess` (novo no mesmo objeto `may`).
-- Textos: a tabela "Os textos das telas". Nenhum outro.
+- Textos: a tabela "Os textos das telas", com rótulos, marcadores e carregando. Nenhum outro; um
+  texto que falte para quem usa a tela para a unidade e volta ao cartão.
 - Critérios 26 a 29 e 33. QA depois (`conexus-qa`).
 
 ## G1 e G2: o ponto de conferência

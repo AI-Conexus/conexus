@@ -11,6 +11,7 @@ export { MyProfile } from './member-profile.tsx'
 export { MyAccount } from './my-account.tsx'
 export { NoCompany } from './no-company.tsx'
 export { CompanyPeople, People } from './people.tsx'
+export { PersonSelect } from './person-select.tsx'
 export { preparationOf } from './preparation.ts'
 export { PreparationCard } from './preparation-card.tsx'
 export {

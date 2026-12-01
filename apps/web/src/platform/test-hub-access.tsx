@@ -5,6 +5,8 @@ import {
   listCompanyAppAccess,
   listMyApps,
 } from '@conexus/hub-api'
+import type { BoundFunctions, queries } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import type { z } from 'zod'
 import { COMPANY } from './fixtures.ts'
@@ -24,6 +26,7 @@ export const CARLA = {
   name: 'Carla Souza',
   email: 'carla@example.test',
   role: 'vendedor',
+  everyRole: false,
   roleDeclared: true,
   grantedAt: '2026-10-28T12:00:00.000Z',
 }
@@ -33,7 +36,7 @@ export function accessView(fields: Partial<z.input<typeof AppAccessList>> = {}) 
   return AppAccessList.parse({
     roles: ROLES,
     published: true,
-    members: [
+    mayAddMembers: [
       { personId: 'person-ana', name: 'Ana Lima', email: 'ana@example.test' },
       { personId: 'person-davi', name: 'Davi Costa', email: 'davi@example.test' },
     ],
@@ -46,7 +49,6 @@ export function accessView(fields: Partial<z.input<typeof AppAccessList>> = {}) 
         expiresAt: '2026-11-04T12:00:00.000Z',
       },
     ],
-    mayManage: true,
     ...fields,
   })
 }
@@ -77,11 +79,9 @@ export function changedRole(role: string) {
 }
 
 /** The company's list of the people who use its apps: Carla in Pedidos as Gerente, unless `people` says otherwise. */
-export function companyAppAccessRead(people: unknown[] = [carlaOfCompany()], mayManage = true) {
+export function companyAppAccessRead(people: unknown[] = [carlaOfCompany()]) {
   return http.get(COMPANY_ACCESS_PATH, () =>
-    HttpResponse.json(
-      listCompanyAppAccess.success.body.parse({ people, next: { kind: 'END' }, mayManage }),
-    ),
+    HttpResponse.json(listCompanyAppAccess.success.body.parse({ people, next: { kind: 'END' } })),
   )
 }
 
@@ -107,4 +107,23 @@ export const ENCOMENDAS = {
   projectName: 'Encomendas',
   companyName: 'Padaria Sol',
   address: 'encomendas--padaria-sol.apps.example.test',
+}
+
+/** Opens the Select the label names, in `scope`, and chooses the option, as a pointer does. */
+export async function pickOption(
+  label: string,
+  option: string,
+  scope: Pick<BoundFunctions<typeof queries>, 'findByLabelText'> = screen,
+) {
+  fireEvent.click(await scope.findByLabelText(label))
+  const item = await screen.findByRole('option', { name: option })
+  for (const event of [
+    fireEvent.pointerDown,
+    fireEvent.mouseDown,
+    fireEvent.pointerUp,
+    fireEvent.mouseUp,
+    fireEvent.click,
+  ]) {
+    event(item)
+  }
 }

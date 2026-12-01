@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import type { LinkProps } from '@tanstack/react-router'
 import { getRouteApi, useNavigate } from '@tanstack/react-router'
 import type { LucideIcon } from 'lucide-react'
-import { DatabaseIcon, HammerIcon, InfoIcon, PlugIcon, UsersIcon } from 'lucide-react'
+import { DatabaseIcon, HammerIcon, InfoIcon, PlugIcon, UserPlusIcon, UsersIcon } from 'lucide-react'
 import { FrameLink } from '../../ui/frame.tsx'
 import { SidebarGroup, SidebarGroupLabel, SidebarMenu, SidebarMenuItem } from '../../ui/sidebar.tsx'
 import { SidebarSwitch } from '../../ui/sidebar-selector.tsx'
@@ -104,6 +104,11 @@ const RAIL: readonly {
         to: '/companies/$companyId/projects/$projectId/access',
         label: 'Quem usa o app',
         icon: UsersIcon,
+      },
+      {
+        to: '/companies/$companyId/projects/$projectId/people',
+        label: 'Pessoas no Projeto',
+        icon: UserPlusIcon,
       },
       { to: '/companies/$companyId/projects/$projectId/about', label: 'Sobre', icon: InfoIcon },
     ],

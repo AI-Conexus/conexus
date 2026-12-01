@@ -7,14 +7,16 @@ import { ProjectId } from './library-ids.ts'
 import { defineOperation } from './operation.ts'
 
 /**
- * A person from outside the company who uses the app, with the role given; `roleDeclared` is false
- * when the published version does not declare it, or declares roles and the row has none.
+ * A person on the app's list, a member or not, with the role given; `roleDeclared` is false when the
+ * published version does not declare it, or declares roles and the row has none. `everyRole` is of a
+ * member who used the app before the list, holding every role until one is chosen.
  */
 export const AppAccessRow = z.object({
   personId: PersonId,
   name: z.string().min(1),
   email: Email,
   role: RoleName.nullable(),
+  everyRole: z.boolean(),
   roleDeclared: z.boolean(),
   grantedAt: z.iso.datetime(),
 })
@@ -32,17 +34,15 @@ export type AppAccessInvitation = z.infer<typeof AppAccessInvitation>
 const AppRole = z.object({ name: RoleName, label: z.string() })
 
 /**
- * Who uses a Projeto's app: the members, who build it and hold every role (E1), the people given it
- * and the open invitations. `roles` are the published version's, none before the first Publicar;
- * `mayManage` is what the viewer's role allows, the Hub's one answer (code C26).
+ * Who is on a Projeto's app list and the open invitations. `roles` are the published version's, none
+ * before the first Publicar; `mayAddMembers` are the company's members not on the list.
  */
 export const AppAccessList = z.object({
   roles: z.array(AppRole),
   published: z.boolean(),
-  members: z.array(z.object({ personId: PersonId, name: z.string(), email: Email })),
+  mayAddMembers: z.array(z.object({ personId: PersonId, name: z.string(), email: Email })),
   people: z.array(AppAccessRow),
   invitations: z.array(AppAccessInvitation),
-  mayManage: z.boolean(),
 })
 export type AppAccessList = z.infer<typeof AppAccessList>
 
@@ -69,7 +69,7 @@ const OfPerson = OfProject.extend({ personId: PersonId })
 
 export const listAppAccess = defineOperation({
   id: 'listAppAccess',
-  summary: 'Lists who uses a Projeto’s app, for any member, and whether the viewer may change it.',
+  summary: 'Lists who is on a Projeto’s app list, for who is in the Projeto.',
   method: 'GET',
   path: '/api/companies/{companyId}/projects/{projectId}/access',
   bodyLimit: 1024,
@@ -107,13 +107,20 @@ export const inviteToApp = defineOperation({
 
 export const changeAppAccess = defineOperation({
   id: 'changeAppAccess',
-  summary: 'Changes the role a person from outside the company holds in a Projeto’s app.',
+  summary:
+    'Puts a member on a Projeto’s app list with a role, or changes the role of a person on it.',
   method: 'PUT',
   path: '/api/companies/{companyId}/projects/{projectId}/access/{personId}',
   bodyLimit: 1024,
-  input: { params: OfPerson, body: z.object({ role: RoleName }) },
+  input: { params: OfPerson, body: z.object({ role: RoleName.nullable() }) },
   success: { status: 200, body: z.object({ person: AppAccessRow }) },
-  failures: ['NOT_FOUND', 'APP_ROLE_UNKNOWN', 'SESSION_REQUIRED', 'DATABASE_UNAVAILABLE'],
+  failures: [
+    'NOT_FOUND',
+    'APP_NOT_PUBLISHED',
+    'APP_ROLE_UNKNOWN',
+    'SESSION_REQUIRED',
+    'DATABASE_UNAVAILABLE',
+  ],
 })
 
 export const revokeAppAccess = defineOperation({
@@ -141,14 +148,15 @@ export const cancelAppInvitation = defineOperation({
 
 export const listCompanyAppAccess = defineOperation({
   id: 'listCompanyAppAccess',
-  summary: 'Lists the people from outside the company who use its apps, for any member.',
+  summary:
+    'Lists the people from outside the company who use its apps, for an owner or an administrator.',
   method: 'GET',
   path: '/api/companies/{companyId}/app-access',
   bodyLimit: 1024,
   input: { params: InCompany, query: Page },
   success: {
     status: 200,
-    body: z.object({ people: z.array(CompanyAppPerson), next: Next, mayManage: z.boolean() }),
+    body: z.object({ people: z.array(CompanyAppPerson), next: Next }),
   },
   failures: ['NOT_FOUND', 'SESSION_REQUIRED', 'DATABASE_UNAVAILABLE'],
 })
@@ -162,6 +170,25 @@ export const revokeAllAppAccess = defineOperation({
   bodyLimit: 1024,
   input: { params: InCompany.extend({ personId: PersonId }) },
   success: { status: 204 },
+  failures: ['NOT_FOUND', 'SESSION_REQUIRED', 'DATABASE_UNAVAILABLE'],
+})
+
+/** An app of the company on whose list the caller is, with the address it opens at. */
+export const CompanyApp = z.object({
+  projectId: ProjectId,
+  projectName: z.string().min(1),
+  address: z.string().min(1),
+})
+export type CompanyApp = z.infer<typeof CompanyApp>
+
+export const listCompanyApps = defineOperation({
+  id: 'listCompanyApps',
+  summary: 'Lists the apps of the company on whose list the caller is.',
+  method: 'GET',
+  path: '/api/companies/{companyId}/apps',
+  bodyLimit: 1024,
+  input: { params: InCompany },
+  success: { status: 200, body: z.object({ apps: z.array(CompanyApp) }) },
   failures: ['NOT_FOUND', 'SESSION_REQUIRED', 'DATABASE_UNAVAILABLE'],
 })
 

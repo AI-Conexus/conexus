@@ -43,11 +43,6 @@ export type ProjectApps = {
   takeAccess(tx: CommandTx, ids: { companyId: CompanyId; personId: PersonId }): Promise<ProjectId[]>
   /** Ends the person's sessions in those Projetos' apps, after the commit that took the rows. */
   endSessions(ids: { projectIds: readonly ProjectId[]; personId: PersonId }): Promise<void>
-  /** Cancels the address's open invitations to the company's apps, and answers their Projetos. */
-  cancelOpenAppInvitations(
-    tx: CommandTx,
-    input: { companyId: CompanyId; email: string },
-  ): Promise<ProjectId[]>
   /** Cancels the app invitations a person sent to the company, when they leave it. */
   cancelSentBy(tx: CommandTx, input: { companyId: CompanyId; personId: PersonId }): Promise<void>
   /** The Projetos whose published app the person answers for. */

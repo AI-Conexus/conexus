@@ -102,6 +102,8 @@ test('o que a pessoa pode: a empresa diz, para cada um dos quatro papéis, o que
         manageTeams: mayGovern,
         manageDataGrants: mayGovern,
         viewAppData: mayBuild,
+        build: mayBuild,
+        manageCompanyAppAccess: mayGovern,
       },
       role,
     )

@@ -143,23 +143,6 @@ test('Quem usa os apps: a pessoa de fora com o app e o papel, o app leva à seç
   await waitFor(() => expect(deleted).toEqual([CARLA.personId]))
 })
 
-test('Quem usa os apps: o membro lê a lista e não vê "Tirar de todos"', async () => {
-  hub({ role: 'member', mayInviteAs: [] })
-  open()
-  const apps = within(sectionOf(await screen.findByRole('heading', { name: 'Quem usa os apps' })))
-  expect(await apps.findByText('Carla Souza')).toBeTruthy()
-  expect(apps.queryByRole('button', { name: /Tirar de todos/ })).toBeNull()
-  expect(apps.getByText('Só o dono ou um administrador dá ou tira acesso aos apps.')).toBeTruthy()
-})
-
-test('Quem usa os apps: quem pode tirar não lê a frase de quem pode', async () => {
-  hub({ role: 'admin', mayInviteAs: ['member'] })
-  open()
-  const apps = within(sectionOf(await screen.findByRole('heading', { name: 'Quem usa os apps' })))
-  expect(await apps.findByRole('button', { name: /Tirar de todos/ })).toBeTruthy()
-  expect(apps.queryByText(/Só o dono ou um administrador dá ou tira/)).toBeNull()
-})
-
 test('Quem usa os apps: um app sem papéis aparece só com o nome', async () => {
   hub({ role: 'owner', mayInviteAs: ['admin'] })
   const [app] = carlaOfCompany().apps
@@ -207,3 +190,19 @@ test('Quem usa os apps: tirar de quem o Hub já não encontra fecha a confirmaç
   )
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
 })
+
+for (const role of ['owner', 'admin', 'developer', 'member']) {
+  const manages = role === 'owner' || role === 'admin'
+  test(`"Quem usa os apps" para ${role}: ${manages ? 'aparece' : 'a página abre sem o bloco e sem pedir a lista'}`, async () => {
+    const asked: string[] = []
+    server.events.on('request:start', ({ request }) => asked.push(new URL(request.url).pathname))
+    hub({ role, mayInviteAs: manages ? ['member'] : [] })
+    const router = open()
+    expect(await screen.findByRole('heading', { name: 'Pessoas' })).toBeTruthy()
+    await waitFor(() => expect(router.state.status).toBe('idle'))
+    expect(screen.queryByRole('heading', { name: 'Quem usa os apps' }) !== null).toBe(manages)
+    expect(asked.includes(`/api/companies/${COMPANY.id}/app-access`)).toBe(manages)
+    expect(screen.queryByRole('button', { name: 'Tentar de novo' })).toBeNull()
+    server.events.removeAllListeners('request:start')
+  })
+}

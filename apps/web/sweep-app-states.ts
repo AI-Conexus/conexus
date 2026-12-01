@@ -1,4 +1,11 @@
-import { getCompany, getInvitation, listAppAccess, listMyApps } from '@conexus/hub-api'
+import {
+  getCompany,
+  getInvitation,
+  listAppAccess,
+  listCompanyApps,
+  listMyApps,
+  listProjectPeople,
+} from '@conexus/hub-api'
 import type { Page } from 'playwright-core'
 import { failure, ok } from './layout-harness.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
@@ -10,6 +17,7 @@ import {
   INVITATION_DETAILS,
   LONG_EMAIL,
   LONG_NAME,
+  MEMBER,
   NO_COMPANIES,
   OWNER,
   PROJECT_ID,
@@ -40,18 +48,25 @@ const APP = {
 }
 const PERSON = { personId: 'person-dora', name: LONG_NAME, email: LONG_EMAIL }
 
-function accessList(mayManage: boolean) {
+function accessList() {
   return {
     [`GET /api/companies/${COMPANY.id}/projects/${PROJECT_ID}/access`]: ok(listAppAccess, {
       roles: [{ name: 'vendedor', label: 'Vendedor' }],
       published: true,
-      members: [{ personId: 'person-ana', name: LONG_NAME, email: LONG_EMAIL }],
+      mayAddMembers: [{ personId: 'person-ana', name: LONG_NAME, email: LONG_EMAIL }],
       people: [
-        { ...PERSON, role: 'vendedor', roleDeclared: true, grantedAt: '2026-10-28T12:00:00.000Z' },
+        {
+          ...PERSON,
+          role: 'vendedor',
+          everyRole: false,
+          roleDeclared: true,
+          grantedAt: '2026-10-28T12:00:00.000Z',
+        },
         {
           ...PERSON,
           personId: 'person-edu',
           role: 'gerente',
+          everyRole: false,
           roleDeclared: false,
           grantedAt: '2026-10-28T12:00:00.000Z',
         },
@@ -64,7 +79,6 @@ function accessList(mayManage: boolean) {
           expiresAt: '2026-11-04T12:00:00.000Z',
         },
       ],
-      mayManage,
     }),
   }
 }
@@ -120,14 +134,42 @@ export const APP_STATES: State[] = [
   {
     name: 'Quem usa o app, quem gerencia',
     path: ACCESS,
-    replies: { ...OWNER, ...projectsPage(COMPANY.id), ...accessList(true) },
+    replies: { ...OWNER, ...projectsPage(COMPANY.id), ...accessList() },
     settle: (p) => waitFor(p, 'Dar acesso'),
   },
   {
-    name: 'Quem usa o app, o membro',
-    path: ACCESS,
-    replies: { ...OWNER, ...projectsPage(COMPANY.id), ...accessList(false) },
-    settle: (p) => waitFor(p, 'Só o dono ou um administrador dá ou tira acesso ao app.'),
+    name: 'Pessoas no Projeto, quem compartilha',
+    path: `/companies/${COMPANY.id}/projects/${PROJECT_ID}/people`,
+    replies: {
+      ...OWNER,
+      ...projectsPage(COMPANY.id),
+      [`GET /api/companies/${COMPANY.id}/projects/${PROJECT_ID}/people`]: ok(listProjectPeople, {
+        people: [
+          { ...PERSON, creator: true, mayRemove: true },
+          { ...PERSON, personId: 'person-edu', creator: false, mayRemove: true },
+        ],
+        mayShareWith: [{ personId: 'person-ana', name: LONG_NAME, email: LONG_EMAIL }],
+      }),
+    },
+    settle: (p) => waitFor(p, 'Compartilhar'),
+  },
+  {
+    name: 'Início do Membro, com os seus apps',
+    path: `/companies/${COMPANY.id}`,
+    replies: {
+      ...MEMBER,
+      [`GET /api/companies/${COMPANY.id}/apps`]: ok(listCompanyApps, {
+        apps: [
+          { projectId: PROJECT_ID, projectName: LONG_NAME, address: APP.address },
+          {
+            projectId: 'e'.repeat(32),
+            projectName: 'Encomendas',
+            address: APP.address,
+          },
+        ],
+      }),
+    },
+    settle: (p) => waitFor(p, 'Encomendas'),
   },
   {
     name: 'Seus apps',

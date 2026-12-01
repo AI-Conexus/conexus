@@ -29,7 +29,7 @@ function hub(projects: ProjectSummary[]) {
       projects,
       databaseReady: projects.length > 0,
       mayDelete: true,
-      role: 'member',
+      role: 'developer',
     }),
     http.get(`*/api/companies/${COMPANY.id}/model-accounts`, () =>
       HttpResponse.json(

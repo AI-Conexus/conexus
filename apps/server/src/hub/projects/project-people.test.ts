@@ -48,7 +48,13 @@ test('compartilhar e tirar', async (t) => {
   assert.equal(listed.statusCode, 200, listed.body)
   assert.deepEqual(Object(listed.json()), {
     people: [
-      { personId: w.dora.id, name: 'Dora Neves', email: 'dora@example.test', creator: true },
+      {
+        personId: w.dora.id,
+        name: 'Dora Neves',
+        email: 'dora@example.test',
+        creator: true,
+        mayRemove: false,
+      },
     ],
     mayShareWith: [
       { personId: w.ana.id, name: 'Ana Lima', email: 'ana@example.test' },
@@ -77,6 +83,38 @@ test('compartilhar e tirar', async (t) => {
   assert.equal(await opens(w, w.bia), 200)
   assert.equal((await w.unshare(w.dora, w.bia)).statusCode, 204)
   assert.equal(await opens(w, w.bia), 404)
+})
+
+async function mayRemoveOf(w: World, viewer: Person) {
+  const read = await call(w.hub, viewer, 'GET', w.people)
+  assert.equal(read.statusCode, 200, read.body)
+  const seen = Object(read.json())
+  const rows = seen.people.map((one: { personId: string; mayRemove: boolean }) => [
+    one.personId,
+    one.mayRemove,
+  ])
+  return { rows: Object.fromEntries(rows), mayShareWith: seen.mayShareWith }
+}
+
+test('todos dentro: quem compartilha ainda tira, e cada linha diz o que tirar admite', async (t) => {
+  const w = await projectPeople(t)
+  for (const person of [w.bia, w.ana, w.rui]) {
+    assert.equal((await w.share(w.dora, person)).statusCode, 204)
+  }
+  const dora = await mayRemoveOf(w, w.dora)
+  assert.deepEqual(dora.mayShareWith, [], 'nobody who builds is left to share with')
+  assert.deepEqual(dora.rows, {
+    [w.dora.id]: false,
+    [w.bia.id]: true,
+    [w.ana.id]: true,
+    [w.rui.id]: true,
+  })
+  const ana = await mayRemoveOf(w, w.ana)
+  assert.equal(ana.rows[w.dora.id], true, 'an owner takes out who created it')
+  const bia = await mayRemoveOf(w, w.bia)
+  assert.deepEqual(Object.values(bia.rows), [false, false, false, false])
+  assert.equal((await w.unshare(w.dora, w.bia)).statusCode, 204)
+  assert.equal((await w.unshare(w.ana, w.dora)).statusCode, 204)
 })
 
 test('Membro recusado', async (t) => {
