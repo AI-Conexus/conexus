@@ -17,8 +17,6 @@ const MANAGE_AUTOMATIONS = { automation: ['manage'] } as const
 const MANAGE_COPIES = { copy: ['manage'] } as const
 const ASK_ASSISTANT = { assistant: ['ask'] } as const
 const MANAGE_COMPANY_MEMORY = { companyMemory: ['manage'] } as const
-const REQUEST_PUBLISH = { request: ['create'] } as const
-const DECIDE_REQUEST = { request: ['decide'] } as const
 const READ_DATA_READS = { dataRead: ['read'] } as const
 const READ_ADMIN_ENTRIES = { audit: ['read'] } as const
 const MANAGE_TEAMS = { team: ['create'] } as const
@@ -56,10 +54,6 @@ export const ACTIONS = {
   // An owner, an administrator or a developer reads the tables and rows of the Projeto's app
   // (capacity 1, "O banco do app"); a read holds no row.
   viewAppData: { by: 'MEMBER', statement: VIEW_APP_DATA, locks: false },
-  // Withdrawing needs only the membership; `cancel` checks the person is the asker.
-  requestPublish: { by: 'MEMBER', statement: REQUEST_PUBLISH, locks: true },
-  cancelRequest: { by: 'MEMBER', statement: undefined, locks: true },
-  decideRequest: { by: 'MEMBER', statement: DECIDE_REQUEST, locks: true },
   // Every member's Builder turn sends its version to the Projeto's one app (step 14.1, X1).
   sendBuilderVersion: { by: 'MEMBER', statement: undefined, locks: true },
   // Every member reads the company's model accounts and links, orders and removes their own; only

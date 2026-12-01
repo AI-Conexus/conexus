@@ -11,7 +11,6 @@ import { PageTitle } from '../../ui/list.tsx'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../ui/tabs.tsx'
 import { useIsMobile } from '../../ui/use-mobile.ts'
 import { Publish } from '../apps/public.ts'
-import { RequestLine, useSaid } from '../requests/public.ts'
 import { projectQuery } from './queries.ts'
 import { Lens } from './search.ts'
 
@@ -42,7 +41,7 @@ export function ProjectArea(props: {
   }
   const { address, appVersion, publishedVersion } = project
   const live = address !== null && appVersion !== null
-  const [stale, setStale] = useSaid(project.publishRequest)
+  const [stale, setStale] = useState<string>()
   const isMobile = useIsMobile()
   return (
     <Tabs
@@ -90,33 +89,22 @@ export function ProjectArea(props: {
                 <span className="max-md:hidden">Abrir app</span>
               </a>
             )}
-          {appVersion !== null &&
-            appVersion !== publishedVersion &&
-            project.publishRequest?.mayDecide !== true && (
-              <Publish
-                companyId={companyId}
-                projectId={projectId}
-                number={appVersion}
-                label="Publicar"
-                project={project}
-                onChanged={setStale}
-              />
-            )}
+          {appVersion !== null && appVersion !== publishedVersion && (
+            <Publish
+              companyId={companyId}
+              projectId={projectId}
+              number={appVersion}
+              label="Publicar"
+              project={project}
+              onChanged={setStale}
+            />
+          )}
         </div>
       </div>
       {stale !== undefined && (
         <Alert tone="danger" className="border-b border-line px-md py-xs">
           {stale}
         </Alert>
-      )}
-      {project.publishRequest !== null && (
-        <div className="border-b border-line p-md max-md:p-sm">
-          <RequestLine
-            companyId={companyId}
-            request={project.publishRequest}
-            onChanged={setStale}
-          />
-        </div>
       )}
       <TabsContent value={Lens.enum.preview} className="min-h-0">
         {props.preview(project, reloads, reload)}

@@ -498,8 +498,8 @@ Hipótese, fora do repositório até o estudo do marco (etapa do Negócio, `D4`,
 #### TA4. Construir (`projects/$projectId.tsx`)
 
 - **Para que serve.** Pedir o app em conversa, ver o que o Builder montou e publicar. A1; A2, A3 e A8 vão aqui; A7 pelas abas.
-- **Conteúdo obrigatório.** Abas Prévia, Código e Alterações (W31; hoje duas, `hub/projects/area.tsx`); versão de agora e se está publicada; "Versão ▾" (W31); Abrir app (`area.tsx`); Publicar ou Pedir para publicar (`area.tsx`); aviso da última falha; "Pedido de publicação" (`hub/requests/request-line.tsx`). Plano e conferência: hipótese, fora do repositório até o estudo do marco.
-- **Ações.** Abas, tamanho da Prévia, Abrir app, todos. Publicar, só Dono e Administrador. Pedir para publicar, os demais (`publish.tsx`). Cancelar pedido, Recusar, Publicar a versão N. Conversar, todo papel.
+- **Conteúdo obrigatório.** Abas Prévia, Código e Alterações (W31; hoje duas, `hub/projects/area.tsx`); versão de agora e se está publicada; "Versão ▾" (W31); Abrir app (`area.tsx`); Publicar (`area.tsx`); aviso da última falha. Plano e conferência: hipótese, fora do repositório até o estudo do marco.
+- **Ações.** Abas, tamanho da Prévia, Abrir app, todos. Publicar, quem publica (`publish.tsx`). Conversar, todo papel.
 - **Ação principal.** Duas áreas, uma por área (enviar na conversa, Publicar na linha de cima). Qual domina é escolha em aberto.
 - **Estados.** "Ainda não há uma prévia disponível…" (`hub/apps/preview/stage.tsx`); etiqueta de versão (`area.tsx`); Projeto não encontrado; Prévia recusada (`preview.tsx`); pedido aberto; Safari (`preview.tsx`).
 - **Faixa de dados.** Versões sem medida.

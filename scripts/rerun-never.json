@@ -31,7 +31,6 @@
     "apps/server/src/platform/isolation-model-accounts.test.ts",
     "apps/server/src/platform/isolation-ontology.test.ts",
     "apps/server/src/platform/isolation-projects.test.ts",
-    "apps/server/src/platform/isolation-requests.test.ts",
     "apps/server/src/platform/isolation-versions.test.ts",
     "apps/server/src/platform/isolation.test.ts",
     "apps/server/src/platform/secret.test.ts",
@@ -563,30 +562,6 @@
       "name": "mesmo nome em outra caixa"
     },
     {
-      "file": "apps/server/src/hub/requests/races.test.ts",
-      "name": "cancelar e decidir ao mesmo tempo"
-    },
-    {
-      "file": "apps/server/src/hub/requests/races.test.ts",
-      "name": "decidir e publicar ao mesmo tempo"
-    },
-    {
-      "file": "apps/server/src/hub/requests/races.test.ts",
-      "name": "publicar outra versão enquanto quem pediu sai da empresa"
-    },
-    {
-      "file": "apps/server/src/hub/requests/races.test.ts",
-      "name": "recusar enquanto quem pediu sai da empresa"
-    },
-    {
-      "file": "apps/server/src/hub/requests/requests.test.ts",
-      "name": "quem decide"
-    },
-    {
-      "file": "apps/server/src/hub/requests/requests.test.ts",
-      "name": "recusar sem motivo"
-    },
-    {
       "file": "apps/server/src/platform/access.test.ts",
       "name": "borda: uma rota edge na escuta pública"
     },
@@ -665,10 +640,6 @@
     {
       "file": "apps/server/src/platform/isolation-projects.test.ts",
       "name": "projetos: sem filtro"
-    },
-    {
-      "file": "apps/server/src/platform/isolation-requests.test.ts",
-      "name": "pedidos"
     },
     {
       "file": "apps/server/src/platform/isolation-versions.test.ts",

@@ -17,13 +17,8 @@ import { after, pageKey, pageOf } from '../../platform/pages.ts'
 import type { IdentityPorts, MemberProof } from '../identity/public.ts'
 import { claimDatabase, markReady, prepareDatabase, releaseClaim } from './company-database.ts'
 import { finishMarkedProject, ofProject } from './marked.ts'
-import type {
-  AppRemoval,
-  AppVersionsOf,
-  ProjectConversationRelease,
-  PublishRequestOf,
-} from './ports.ts'
-import { appOf, ProjectRow, rightsOf, summaryOf, viewOf } from './project-view.ts'
+import type { AppRemoval, AppVersionsOf, ProjectConversationRelease } from './ports.ts'
+import { ProjectRow, rightsOf, summaryOf, versionsOf, viewOf } from './project-view.ts'
 import { companyDatabase, project } from './tables.ts'
 
 type Deps = {
@@ -31,7 +26,6 @@ type Deps = {
   identity: IdentityPorts
   appRemoval: AppRemoval
   appVersionsOf: AppVersionsOf
-  publishRequestOf: PublishRequestOf
   releaseConversations: ProjectConversationRelease
   neon: NeonProjects
   log: FailureLog
@@ -111,13 +105,8 @@ async function enterCreation(deps: Deps, tx: CommandTx, input: Creation, admitte
   const rights = rightsOf(admitted)
   const replay = await replayOf(tx, { ...input })
   if (replay !== undefined) {
-    const reader = {
-      companyId: input.companyId,
-      personId: input.person.id,
-      decides: admitted.may('decideRequest'),
-    }
-    const app = await appOf(deps, tx, replay.id, reader)
-    return { kind: 'REPLAY', rights, row: replay, app } as const
+    const versions = await versionsOf(deps, tx, replay.id)
+    return { kind: 'REPLAY', rights, row: replay, versions } as const
   }
   return { kind: 'NEW', rights, ...(await hostLabelFor(deps, tx, input)) } as const
 }
@@ -143,8 +132,8 @@ async function create(deps: Deps, input: Creation): Promise<Created> {
     const entered = await enterCreation(deps, tx, input, admitted)
     const { rights } = entered
     if (entered.kind === 'REPLAY') {
-      const { row, app } = entered
-      return { kind: 'DONE', created: false, row, rights, app } as const
+      const { row, versions } = entered
+      return { kind: 'DONE', created: false, row, rights, versions } as const
     }
     if ((await claimDatabase(tx, input.companyId)) === 'CLAIMED') {
       return { kind: 'CLAIMED', rights, nickname: entered.nickname } as const
@@ -153,8 +142,8 @@ async function create(deps: Deps, input: Creation): Promise<Created> {
     return { kind: 'DONE', created: true, row, rights } as const
   })
   if (started.kind === 'DONE') {
-    const { row, rights, created, app } = started
-    return { project: viewOf(deps, { row, rights, app }), created, databaseCreated: false }
+    const { row, rights, created, versions } = started
+    return { project: viewOf(deps, { row, rights, versions }), created, databaseCreated: false }
   }
   const { nickname } = started
   const prepared = await prepareDatabase(deps.neon, { companyId: input.companyId, nickname })
@@ -170,7 +159,7 @@ async function create(deps: Deps, input: Creation): Promise<Created> {
       const { rights } = entered
       if (entered.kind === 'REPLAY') {
         return {
-          project: viewOf(deps, { row: entered.row, rights, app: entered.app }),
+          project: viewOf(deps, { row: entered.row, rights, versions: entered.versions }),
           created: false,
           databaseCreated: false,
         }
@@ -235,13 +224,8 @@ function get(deps: Deps, input: OfProject) {
       .where(and(ofProject(input), isNull(project.deletingSince)))
     if (row === undefined) throw new Failure('NOT_FOUND')
     const rights = rightsOf(admitted)
-    const reader = {
-      companyId: input.companyId,
-      personId: input.person.id,
-      decides: admitted.may('decideRequest'),
-    }
-    const app = await appOf(deps, tx, input.projectId, reader)
-    return { project: viewOf(deps, { row: ProjectRow.parse(row), rights, app }) }
+    const versions = await versionsOf(deps, tx, input.projectId)
+    return { project: viewOf(deps, { row: ProjectRow.parse(row), rights, versions }) }
   })
 }
 

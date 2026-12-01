@@ -3,8 +3,8 @@ import { test } from 'node:test'
 import { TEST_APPS_DOMAIN } from '../../platform/test-database.ts'
 import { companyForVersions, folder, send } from '../apps/test-versions.ts'
 import type { Person } from '../identity/test-hub.ts'
-import { ANA_OWNER, BRUNO, CARLA, call, hubWithMail, personOn, post } from '../identity/test-hub.ts'
-import { codeOf, memberOn, plantCompany } from '../identity/test-library.ts'
+import { ANA_OWNER, CARLA, call, hubWithMail, personOn, post } from '../identity/test-hub.ts'
+import { codeOf, plantCompany } from '../identity/test-library.ts'
 import { companyWithMember } from './test-company-with-member.ts'
 
 test('criar: o membro cria, só o primeiro Projeto chama o Neon e o banco da empresa fica pronto', async (t) => {
@@ -18,7 +18,6 @@ test('criar: o membro cria, só o primeiro Projeto chama o Neon e o banco da emp
     createdAt: project.createdAt,
     mayDelete: false,
     mayPublish: false,
-    publishRequest: null,
     address: `pedidos--empresa-${companyId.slice(0, 8)}.${TEST_APPS_DOMAIN}`,
     previewAddress: `pedidos--empresa-${companyId.slice(0, 8)}--previa.${TEST_APPS_DOMAIN}`,
     appVersion: null,
@@ -185,63 +184,6 @@ test('as versões na lista: cada Projeto traz appVersion e publishedVersion, nul
     )
     assert.deepEqual([row.appVersion, row.publishedVersion], [one.appVersion, one.publishedVersion])
   }
-})
-
-test('o pedido aberto: o Projeto lido e o criado de novo trazem mayPublish e o pedido como cada um o vê', async (t) => {
-  const { hub, ana, bruno, companyId, projects } = await companyWithMember(t)
-  const carla = await memberOn(hub, companyId, CARLA, 'developer')
-  const key = crypto.randomUUID()
-  const made = await post(hub, bruno, projects, { name: 'Encomendas' }, key)
-  const projectId = String(Object(made.json()).project.id)
-  const requestId = crypto.randomUUID()
-  await hub.test.asOwner(
-    `insert into requests.request (id, attempt_key, company_id, requested_by, project_id, kind,
-       number, message, state, created_at)
-     values ($1::uuid, $1::text, $2, $3, $4, 'PUBLISH_APP_VERSION', 5, 'pronta para a loja',
-       'PENDING', '2026-11-05T10:00:00Z')`,
-    [requestId, companyId, bruno.id, projectId],
-  )
-  async function seenBy(person: Person) {
-    const read = await call(hub, person, 'GET', `${projects}/${projectId}`)
-    assert.equal(read.statusCode, 200, read.body)
-    const { mayPublish, publishRequest } = Object(read.json()).project
-    return { mayPublish, publishRequest }
-  }
-  const request = {
-    id: requestId,
-    number: 5,
-    message: 'pronta para a loja',
-    requestedBy: { name: BRUNO.name },
-    createdAt: '2026-11-05T10:00:00.000Z',
-    opens: [],
-  }
-  assert.deepEqual(await seenBy(bruno), {
-    mayPublish: false,
-    publishRequest: { ...request, mayDecide: false, mayCancel: true },
-  })
-  assert.deepEqual(await seenBy(ana), {
-    mayPublish: true,
-    publishRequest: { ...request, mayDecide: true, mayCancel: false },
-  })
-  assert.deepEqual(await seenBy(carla), {
-    mayPublish: true,
-    publishRequest: { ...request, mayDecide: false, mayCancel: false },
-  })
-  const again = await post(hub, bruno, projects, { name: 'Encomendas' }, key)
-  assert.equal(again.statusCode, 201, again.body)
-  assert.deepEqual(Object(again.json()).project.publishRequest, {
-    ...request,
-    mayDecide: false,
-    mayCancel: true,
-  })
-  await hub.test.asOwner(`update requests.request set state = 'CANCELLED'`)
-  assert.deepEqual(await seenBy(bruno), { mayPublish: false, publishRequest: null })
-  // A request of another company never shows, nor is decided (the row policy).
-  const other = await plantCompany(hub.test, ana.id, 'Outra Empresa')
-  const decided = await post(hub, ana, `/api/companies/${other}/requests/${requestId}/decision`, {
-    decision: 'APPROVE',
-  })
-  assert.deepEqual([decided.statusCode, codeOf(decided)], [404, 'NOT_FOUND'])
 })
 
 test('a busca: q acha pelo nome sem diferenciar caixa, \\, % e _ valem como letra, a ficha traz a página seguinte da mesma busca, e q vazio ou longo é 400 (26)', async (t) => {

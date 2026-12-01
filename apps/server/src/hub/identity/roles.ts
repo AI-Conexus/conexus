@@ -12,15 +12,11 @@ const MANAGE_COMPANY = {
   modelAccount: ['manage'],
   appAccess: ['manage'],
   connection: ['manage'],
-  request: ['create', 'decide'],
   companyMemory: ['manage'],
   dataRead: ['read'],
   network: ['manage'],
   treatment: ['propose', 'approve'],
 } as const
-
-// Every member asks to publish a version; only an owner or an administrator decides (step 24.3.4, "3").
-const ASK = { request: ['create'] } as const
 
 // Only an owner or an administrator publishes a write that runs without asking (step 24.5).
 const UNATTENDED = ['publishUnattendedWrite'] as const
@@ -65,7 +61,6 @@ export const ac = createAccessControl({
   automation: ['manage'],
   assistant: ['ask'],
   copy: ['manage'],
-  request: ['create', 'decide'],
   companyMemory: ['manage'],
   dataRead: ['read'],
   audit: ['read'],
@@ -98,13 +93,11 @@ export const ROLES = {
     ...memberAc.statements,
     project: ['create'],
     ...BUILD,
-    ...ASK,
   }),
   member: ac.newRole({
     ...memberAc.statements,
     project: ['create'],
     assistant: ['ask'],
-    ...ASK,
   }),
 }
 

@@ -23,7 +23,6 @@ import { createExecutor } from './executor.ts'
 import type { OfGrant } from './grants.ts'
 import { grant, mayGrant } from './grants.ts'
 import { createLimits } from './limits.ts'
-import { opensOf } from './opens.ts'
 import { ungrantedBy } from './publish-check.ts'
 import { reseal } from './reseal.ts'
 import {
@@ -138,8 +137,6 @@ export function createConnectors(deps: {
     },
     /** What Publicar asks: what the Projeto may not read, then what the role of who publishes lacks (decision C1). */
     ungranted: ungrantedBy(deps.identity),
-    /** What a request shows who decides: who passes to read through the app (step C, U4). */
-    opens: opensOf(deps.identity, deps.markedTablesOf),
     /** What the Builder's tools and instructions read; the Builder wires it in U5. */
     builder: createBuilderConnectors(routeDeps),
     /** What the Assistant's tools and conversation scope read: the chosen connections of its place, read only (step 24.1, U1). */

@@ -27,7 +27,7 @@ export type { Folder }
 export { folder, MIGRATION }
 
 /**
- * Empresa A with Ana its owner, Bruno a member, and the Projeto Pedidos, whose
+ * Empresa A with Ana its owner, Bruno a developer, and the Projeto Pedidos, whose
  * company database is one of the test server, as Neon would give it: a send there saves a version and reaches the app.
  */
 export async function companyForVersions(t: TestContext) {

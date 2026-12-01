@@ -39,19 +39,13 @@ export { appsPublishedBy } from './live.ts'
 export { versionNumbersOf } from './versions.ts'
 
 export type Apps = ReturnType<typeof createApps>
-export type { LakeTablesOf } from './data-check.ts'
 export { tablesReadBy } from './data-check.ts'
 /** What the Prévia's version and the published one read of the lake, together. */
 export { dataSetOf } from './data-set.ts'
 export type { ConnectorCall } from './handoff.ts'
-export type { CloseRequests, PublishDeps, PublishInput, Ungranted } from './live.ts'
-/**
- * What a request to publish reaches the apps through (step 24.3.4): the app's lock, the kept version
- * it names, and the publish a decision makes.
- */
-export { publishIn } from './live.ts'
+export type { PublishDeps, Ungranted } from './live.ts'
 export type { Publications, PublicationsOf } from './publications.ts'
-export { keptVersionOf, lockApp, publishedAppsOf } from './versions.ts'
+export { publishedAppsOf } from './versions.ts'
 
 /**
  * What Projects asks of the apps for who uses them: the published version's roles, and the end of a

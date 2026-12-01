@@ -1,37 +1,30 @@
 import type { NotificationRow } from '@conexus/hub-api'
 import { listNotifications, NotificationId } from '@conexus/hub-api'
 import { createMemoryHistory } from '@tanstack/react-router'
-import {
-  cleanup,
-  fireEvent,
-  getConfig,
-  render,
-  screen,
-  waitFor,
-  within,
-} from '@testing-library/react'
+import { cleanup, fireEvent, getConfig, render, screen, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test, vi } from 'vitest'
 import { Conexus, createConexus } from '../../main.tsx'
 import { COMPANY } from '../../platform/fixtures.ts'
 import { hubServer, PEDIDOS, projectsRead, refusal } from '../../platform/test-hub.tsx'
 
-// O sino: o número de não lidas, o painel e o que tocar faz (step 24.2, criterion 21).
+// O sino: o número de não lidas e o painel (step 24.2, criterion 21).
 const server = hubServer()
 const FRAME = `/companies/${COMPANY.id}/projects`
 const ROW = listNotifications.success.body.shape.notifications.element
-const OPENED = /Bruno pede para publicar a versão 5 de Encomendas\./
 
+/** An automation's notice, the one kind left; the panel has no line for it. */
 function notification(n: number, fields: Record<string, unknown> = {}): NotificationRow {
   return ROW.parse({
-    kind: 'REQUEST_OPENED',
+    kind: 'AUTOMATION_PAUSED',
     id: NotificationId.parse(`00000000-0000-4000-8000-${String(n).padStart(12, '0')}`),
     createdAt: '2026-11-01T10:00:00.000Z',
     read: false,
-    projectId: PEDIDOS.id,
-    projectName: 'Encomendas',
-    number: 5,
-    requestedBy: { name: 'Bruno' },
+    automation: {
+      id: 'schedule_conexus-automation-00000000-0000-4000-8000-000000000001',
+      name: 'Resumo diário',
+    },
+    projectId: null,
     ...fields,
   })
 }
@@ -78,77 +71,12 @@ test('sem aviso, o sino não tem número e o painel diz que não há notificaç�
   expect(await screen.findByText('Nenhuma notificação.')).toBeTruthy()
 })
 
-test('o sino mostra o número de não lidas; o painel lista, e tocar numa abre a área do Projeto e a marca lida', async () => {
-  const rows = [notification(1), notification(2), notification(3, { read: true })]
-  const { conexus, sent } = await bell(rows)
-  fireEvent.click(await screen.findByRole('button', { name: 'Notificações: 2 não lidas' }))
-  const panel = await screen.findByRole('dialog')
-  expect(within(panel).getAllByText(OPENED)).toHaveLength(3)
-  const [first] = within(panel).getAllByRole('link', { name: OPENED })
-  if (first === undefined) throw new Error('the unread notification has no link')
-  fireEvent.click(first)
-  await waitFor(() =>
-    expect(conexus.router.state.location.pathname).toBe(
-      `/companies/${COMPANY.id}/projects/${PEDIDOS.id}`,
-    ),
-  )
-  await waitFor(() => expect(sent).toEqual([{ body: { ids: [rows[0]?.id] } }]))
-  expect(await screen.findByRole('button', { name: 'Notificações: 1 não lida' })).toBeTruthy()
-  await waitFor(() => expect(conexus.router.state.status).toBe('idle'))
-})
-
 test('Marcar todas como lidas zera o número', async () => {
   const { sent } = await bell([notification(1), notification(2)])
   fireEvent.click(await screen.findByRole('button', { name: 'Notificações: 2 não lidas' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Marcar todas como lidas' }))
   expect(await screen.findByRole('button', { name: 'Notificações' })).toBeTruthy()
   expect(sent).toEqual([{ body: { all: true } }])
-})
-
-function request(n: number, fields: Record<string, unknown>): NotificationRow {
-  return ROW.parse({
-    id: NotificationId.parse(`00000000-0000-4000-8000-${String(n).padStart(12, '0')}`),
-    createdAt: '2026-11-01T10:00:00.000Z',
-    read: false,
-    projectId: PEDIDOS.id,
-    projectName: 'Encomendas',
-    number: 5,
-    ...fields,
-  })
-}
-
-test('pedidos: as frases de quem decide e de quem pediu, e o toque abre a área do Projeto', async () => {
-  const decided = { kind: 'REQUEST_DECIDED', reason: null, decidedBy: { name: 'Ana' } }
-  const { conexus } = await bell([
-    request(1, { kind: 'REQUEST_OPENED', requestedBy: { name: 'Bruno' } }),
-    request(2, { ...decided, outcome: 'APPROVED' }),
-    request(3, { ...decided, number: 6, outcome: 'DECLINED', reason: 'falta o logo' }),
-    request(4, { ...decided, number: 6, outcome: 'DECLINED' }),
-    request(5, { ...decided, number: 6, outcome: 'SUPERSEDED', decidedBy: { name: 'Diego' } }),
-    request(6, { ...decided, outcome: 'APPROVED', decidedBy: null }),
-    request(7, { ...decided, number: 6, outcome: 'DECLINED', decidedBy: null }),
-  ])
-  fireEvent.click(await screen.findByRole('button', { name: 'Notificações: 7 não lidas' }))
-  const panel = await screen.findByRole('dialog')
-  for (const sentence of [
-    'Bruno pede para publicar a versão 5 de Encomendas.',
-    'Ana publicou a versão 5 que você pediu.',
-    'Ana recusou publicar a versão 6: falta o logo.',
-    'Ana recusou publicar a versão 6.',
-    'Outra versão de Encomendas foi publicada; o seu pedido da versão 6 fechou.',
-    'A versão 5 que você pediu foi publicada.',
-    'O pedido da versão 6 foi recusado.',
-  ])
-    expect(within(panel).getByText(sentence)).toBeTruthy()
-  const lines = within(panel).getAllByRole('link')
-  expect(lines).toHaveLength(7)
-  const area = `/companies/${COMPANY.id}/projects/${PEDIDOS.id}`
-  expect(new Set(lines.map((one) => one.getAttribute('href')))).toEqual(new Set([area]))
-  const [opened] = lines
-  if (opened === undefined) throw new Error('the request has no line')
-  fireEvent.click(opened)
-  await waitFor(() => expect(conexus.router.state.location.pathname).toBe(area))
-  await waitFor(() => expect(conexus.router.state.status).toBe('idle'))
 })
 
 test('a leitura que falha mostra a frase do código e Tentar de novo no painel', async () => {
@@ -202,10 +130,12 @@ test('o número de não lidas aparece no sino, à vista, e some quando tudo foi 
   expect(within(quiet).queryByText('2')).toBeNull()
 })
 
-test('sem não lidas o painel não oferece Marcar todas como lidas', async () => {
+test('sem não lidas o painel não oferece Marcar todas como lidas e não lista aviso', async () => {
   await bell([notification(1, { read: true })])
   fireEvent.click(await screen.findByRole('button', { name: 'Notificações' }))
-  expect(await screen.findByRole('link', { name: OPENED })).toBeTruthy()
+  const panel = await screen.findByRole('dialog')
+  expect(await within(panel).findByText('Nenhuma notificação.')).toBeTruthy()
+  expect(within(panel).queryByRole('link')).toBeNull()
   expect(screen.queryByRole('button', { name: 'Marcar todas como lidas' })).toBeNull()
 })
 
