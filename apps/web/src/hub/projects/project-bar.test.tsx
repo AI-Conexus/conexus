@@ -40,7 +40,7 @@ async function rail() {
 }
 
 test('dentro do Projeto o trilho continua e a lista é a do Projeto: o nome com a troca, Construir, Integrações, Dados, Quem usa o app, Sobre', async () => {
-  open(PROJECT)
+  const { router } = open(PROJECT)
   const list = await bar()
   expect(
     await list.findByRole('combobox', { name: 'Trocar de Projeto. Agora: Pedidos' }),
@@ -53,22 +53,25 @@ test('dentro do Projeto o trilho continua e a lista é a do Projeto: o nome com 
   const places = await rail()
   expect(places.getByRole('link', { name: 'Projetos' }).getAttribute('aria-current')).toBe('page')
   expect(places.getByRole('link', { name: 'Início' })).toBeTruthy()
+  await waitFor(() => expect(router.state.status).toBe('idle'))
 })
 
 test('o membro não vê Dados na barra do Projeto (steps 24.2 e 24.3, capacidade 1)', async () => {
-  open(PROJECT, { role: 'member' })
+  const { router } = open(PROJECT, { role: 'member' })
   const list = await bar()
   await list.findByRole('combobox', { name: 'Trocar de Projeto. Agora: Pedidos' })
   expect(list.queryByRole('link', { name: 'Dados' })).toBeNull()
   expect(list.getByRole('link', { name: 'Integrações' })).toBeTruthy()
+  await waitFor(() => expect(router.state.status).toBe('idle'))
 })
 
 test('as outras páginas do Projeto não marcam Construir como o lugar atual', async () => {
   for (const page of ['about', 'access']) {
     cleanup()
-    open(`${PROJECT}/${page}`)
+    const { router } = open(`${PROJECT}/${page}`)
     const construir = (await bar()).getByRole('link', { name: 'Construir' })
     expect(construir.getAttribute('aria-current')).toBeNull()
+    await waitFor(() => expect(router.state.status).toBe('idle'))
   }
 })
 

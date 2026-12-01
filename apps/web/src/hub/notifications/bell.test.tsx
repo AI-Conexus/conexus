@@ -1,7 +1,15 @@
 import type { NotificationRow } from '@conexus/hub-api'
 import { listNotifications, NotificationId } from '@conexus/hub-api'
 import { createMemoryHistory } from '@tanstack/react-router'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import {
+  cleanup,
+  fireEvent,
+  getConfig,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test, vi } from 'vitest'
 import { Conexus, createConexus } from '../../main.tsx'
@@ -30,8 +38,8 @@ function notification(n: number, fields: Record<string, unknown> = {}): Notifica
 
 type Sent = { body: unknown }
 
-/** The Hub's notifications: a list that changes as they are marked, and every marking. */
-function bell(rows: NotificationRow[], options: { failRead?: boolean } = {}) {
+/** The Hub's notifications: a list that changes as they are marked, and every marking; the page loaded. */
+async function bell(rows: NotificationRow[], options: { failRead?: boolean } = {}) {
   const sent: Sent[] = []
   let reads = 0
   server.use(
@@ -57,11 +65,14 @@ function bell(rows: NotificationRow[], options: { failRead?: boolean } = {}) {
   )
   const conexus = createConexus(createMemoryHistory({ initialEntries: [FRAME] }))
   render(<Conexus conexus={conexus} />)
+  await vi.waitFor(() => expect(conexus.router.state.status).toBe('idle'), {
+    timeout: getConfig().asyncUtilTimeout,
+  })
   return { conexus, sent, reads: () => reads }
 }
 
 test('sem aviso, o sino não tem número e o painel diz que não há notificação', async () => {
-  bell([])
+  await bell([])
   const trigger = await screen.findByRole('button', { name: 'Notificações' })
   fireEvent.click(trigger)
   expect(await screen.findByText('Nenhuma notificação.')).toBeTruthy()
@@ -69,7 +80,7 @@ test('sem aviso, o sino não tem número e o painel diz que não há notificaç�
 
 test('o sino mostra o número de não lidas; o painel lista, e tocar numa abre a área do Projeto e a marca lida', async () => {
   const rows = [notification(1), notification(2), notification(3, { read: true })]
-  const { conexus, sent } = bell(rows)
+  const { conexus, sent } = await bell(rows)
   fireEvent.click(await screen.findByRole('button', { name: 'Notificações: 2 não lidas' }))
   const panel = await screen.findByRole('dialog')
   expect(within(panel).getAllByText(OPENED)).toHaveLength(3)
@@ -87,7 +98,7 @@ test('o sino mostra o número de não lidas; o painel lista, e tocar numa abre a
 })
 
 test('Marcar todas como lidas zera o número', async () => {
-  const { sent } = bell([notification(1), notification(2)])
+  const { sent } = await bell([notification(1), notification(2)])
   fireEvent.click(await screen.findByRole('button', { name: 'Notificações: 2 não lidas' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Marcar todas como lidas' }))
   expect(await screen.findByRole('button', { name: 'Notificações' })).toBeTruthy()
@@ -108,7 +119,7 @@ function request(n: number, fields: Record<string, unknown>): NotificationRow {
 
 test('pedidos: as frases de quem decide e de quem pediu, e o toque abre a área do Projeto', async () => {
   const decided = { kind: 'REQUEST_DECIDED', reason: null, decidedBy: { name: 'Ana' } }
-  const { conexus } = bell([
+  const { conexus } = await bell([
     request(1, { kind: 'REQUEST_OPENED', requestedBy: { name: 'Bruno' } }),
     request(2, { ...decided, outcome: 'APPROVED' }),
     request(3, { ...decided, number: 6, outcome: 'DECLINED', reason: 'falta o logo' }),
@@ -141,7 +152,7 @@ test('pedidos: as frases de quem decide e de quem pediu, e o toque abre a área 
 })
 
 test('a leitura que falha mostra a frase do código e Tentar de novo no painel', async () => {
-  bell([], { failRead: true })
+  await bell([], { failRead: true })
   fireEvent.click(await screen.findByRole('button', { name: 'Notificações' }))
   expect(await screen.findByRole('button', { name: 'Tentar de novo' })).toBeTruthy()
 })
@@ -168,7 +179,7 @@ test('o número é lido de novo a cada 60 segundos com a janela visível, e abri
   // Testing Library's `waitFor` polls with `setInterval`, so this test waits with `setTimeout` instead.
   vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
   try {
-    const { reads } = bell([notification(1)])
+    const { reads } = await bell([notification(1)])
     expect(await screen.findByRole('button', { name: 'Notificações: 1 não lida' })).toBeTruthy()
     const before = reads()
     await vi.advanceTimersByTimeAsync(60_000)
@@ -182,7 +193,7 @@ test('o número é lido de novo a cada 60 segundos com a janela visível, e abri
 })
 
 test('o número de não lidas aparece no sino, à vista, e some quando tudo foi lido', async () => {
-  bell([notification(1), notification(2), notification(3, { read: true })])
+  await bell([notification(1), notification(2), notification(3, { read: true })])
   const trigger = await screen.findByRole('button', { name: 'Notificações: 2 não lidas' })
   expect(within(trigger).getByText('2')).toBeTruthy()
   fireEvent.click(trigger)
@@ -192,14 +203,14 @@ test('o número de não lidas aparece no sino, à vista, e some quando tudo foi 
 })
 
 test('sem não lidas o painel não oferece Marcar todas como lidas', async () => {
-  bell([notification(1, { read: true })])
+  await bell([notification(1, { read: true })])
   fireEvent.click(await screen.findByRole('button', { name: 'Notificações' }))
   expect(await screen.findByRole('link', { name: OPENED })).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Marcar todas como lidas' })).toBeNull()
 })
 
 test('o sino fica no pé do trilho, acima da conta, no computador e na gaveta do celular', async () => {
-  bell([notification(1)])
+  await bell([notification(1)])
   const desktop = await screen.findByRole('button', { name: 'Notificações: 1 não lida' })
   const rail = desktop.closest('[data-slot="sidebar-rail-column"]')
   expect(rail).not.toBeNull()
@@ -214,8 +225,10 @@ test('o sino fica no pé do trilho, acima da conta, no computador e na gaveta do
   expect(desktop.closest('header')).toBeNull()
   cleanup()
   await onPhone(async () => {
-    bell([notification(1)])
-    fireEvent.click(await screen.findByRole('button', { name: 'Abrir navegação' }))
+    await bell([notification(1)])
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Abrir navegação, 1 notificação não lida' }),
+    )
     const phone = await screen.findByRole('button', { name: 'Notificações: 1 não lida' })
     expect(screen.getAllByRole('button', { name: /^Notificações/ })).toHaveLength(1)
     expect(phone.closest('[data-mobile="true"]')).not.toBeNull()
@@ -228,7 +241,7 @@ test('com a janela escondida o número não é lido de novo', async () => {
   try {
     visibility.mockReturnValue('hidden')
     document.dispatchEvent(new Event('visibilitychange'))
-    const { reads, conexus } = bell([notification(1)])
+    const { reads, conexus } = await bell([notification(1)])
     await vi.waitFor(() => expect(reads()).toBeGreaterThan(0))
     await vi.waitFor(() => expect(conexus.queryClient.isFetching()).toBe(0))
     const before = reads()

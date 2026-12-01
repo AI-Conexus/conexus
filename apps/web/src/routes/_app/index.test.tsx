@@ -189,6 +189,7 @@ test('o operador sem empresa vai à Central (critério 2)', async () => {
   const router = open()
   expect(await screen.findByText('Central')).toBeTruthy()
   expect(router.state.location.pathname).toBe('/operations/clients')
+  await waitFor(() => expect(router.state.status).toBe('idle'))
 })
 
 test('depois de entrar, o foco vai ao título do Início (#32-4)', async () => {
