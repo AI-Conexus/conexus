@@ -13,8 +13,9 @@ export function builderTemplateOf(starter: string) {
     .npmInstall([`agent-browser@${AGENT_BROWSER_VERSION}`], { g: true })
     .runCmd('agent-browser install --with-deps', { user: 'root' })
     .runCmd('agent-browser install')
-    .copy('.', APP_DIR, { user: 'user' })
+    // E2B's WORKDIR creates the folder as the user; its COPY keeps an existing folder's owner.
     .setWorkdir(APP_DIR)
+    .copy('.', APP_DIR, { user: 'user' })
     .runCmd('npm ci')
     .makeDir('/.mastracode/plans', { user: 'root' })
     .runCmd('chown -R user:user /.mastracode', { user: 'root' })

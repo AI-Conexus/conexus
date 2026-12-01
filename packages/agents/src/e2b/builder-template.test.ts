@@ -17,7 +17,7 @@ async function stepsOf(template: Parameters<typeof Template.toJSON>[0]) {
   return Steps.parse(JSON.parse(await Template.toJSON(template))).steps
 }
 
-test('o template copia o modelo inicial para a pasta do app, instala lá e não copia skills', async () => {
+test('o template cria a pasta do app como user, copia o modelo inicial para ela, instala lá e não copia skills', async () => {
   const steps = await stepsOf(builderTemplate)
 
   const copies = steps.filter((step) => step.type === 'COPY')
@@ -25,11 +25,12 @@ test('o template copia o modelo inicial para a pasta do app, instala lá e não 
     copies.map((step) => step.args),
     [['.', '/home/user/app', 'user', '']],
   )
-  const after = steps.slice(steps.findIndex((step) => step.type === 'COPY') + 1)
+  const copy = steps.findIndex((step) => step.type === 'COPY')
   assert.deepEqual(
-    after.slice(0, 2).map((step) => [step.type, step.args[0]]),
+    steps.slice(copy - 1, copy + 2).map((step) => [step.type, step.args[0]]),
     [
       ['WORKDIR', '/home/user/app'],
+      ['COPY', '.'],
       ['RUN', 'npm ci'],
     ],
   )
