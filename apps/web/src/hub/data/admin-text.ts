@@ -155,7 +155,7 @@ function dataAct(entry: Exclude<Entry, { kind: PeopleKind }>, words: Words): str
         ? `Mudou o que ${target(entry.to)} usa d${connection(entry.on.connectionId)}: ${ACCESS_WORDS[entry.on.access.kind]}`
         : `Mudou os dados que ${target(entry.to)} lê`
     case 'APP_PUBLISHER_LEFT':
-      return `Com a saída de ${person}, ficou sem quem responda o app de ${entry.projectIds.map(project).join(', ')}`
+      return `Com a saída de ${person}, os administradores passam a responder pelo app de ${entry.projectIds.map(project).join(', ')}.`
     default:
       return entry satisfies never
   }

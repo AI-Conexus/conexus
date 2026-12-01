@@ -110,7 +110,7 @@ test('o Dono abre Administração pela aba e lê cada ato numa frase, com quem f
     ['Bruno Reis', 'Mudou os dados que a empresa toda lê'],
     [
       'Bruno Reis',
-      `Com a saída de uma pessoa que saiu, ficou sem quem responda o app de ${PEDIDOS.name}`,
+      `Com a saída de uma pessoa que saiu, os administradores passam a responder pelo app de ${PEDIDOS.name}.`,
     ],
     ['Pessoa que saiu', 'Registro de formato antigo.'],
   ])

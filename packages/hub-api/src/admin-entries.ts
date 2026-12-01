@@ -94,7 +94,7 @@ export const AdminEntry = z.discriminatedUnion('kind', [
       z.object({ kind: z.literal('LAKE'), access: LakeAccess, previous: LakeAccess }),
     ]),
   }),
-  // Who published these apps left the company: they read nothing until someone answers.
+  // Who published these apps left the company: the administrators now answer for them.
   of('APP_PUBLISHER_LEFT', { ...subject, projectIds: z.array(ProjectId).min(1) }),
 ])
 export type AdminEntry = z.infer<typeof AdminEntry>
