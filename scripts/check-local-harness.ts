@@ -60,16 +60,9 @@ function program(root: string, name: string): string {
 }
 
 const ROOT_SCRIPTS = Object.fromEntries(
-  [
-    'docs',
-    'suppressions',
-    'approval',
-    'migrations',
-    'rerun-list',
-    'deps',
-    'knip',
-    'quality',
-  ].map((name) => [name, tool(name)]),
+  ['docs', 'suppressions', 'approval', 'migrations', 'rerun-list', 'deps', 'knip', 'quality'].map(
+    (name) => [name, tool(name)],
+  ),
 )
 
 const PACKAGES: Record<string, Record<string, string>> = {
