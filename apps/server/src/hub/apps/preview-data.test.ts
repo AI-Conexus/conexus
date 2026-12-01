@@ -13,12 +13,15 @@ import { grantsOf, NO_LAKE } from '../access/test-grants.ts'
 import type { Person } from '../identity/test-hub.ts'
 import { call } from '../identity/test-hub.ts'
 import { memberOn } from '../identity/test-library.ts'
+import { builderDataOn } from './test-builder-data.ts'
 import { opened } from './test-conference.ts'
 import { browser, frameHandoff, PEDIDOS, PEDIDOS_PREVIA, redeem } from './test-handoff.ts'
 import { companyForVersions, folder, plantLakeTable, send } from './test-versions.ts'
 
 const NOTAS = { alias: 'notas', table: 'sankhya_tgfcab', columns: ['nunota'] }
 const DAVI = { name: 'Davi Costa', email: 'davi@example.test' }
+const DORA = { name: 'Dora Lima', email: 'dora@example.test' }
+const RUI = { name: 'Rui Prado', email: 'rui@example.test' }
 
 /** Pedidos, whose Prévia reads `notas` from the lake; Davi a member with no grant. */
 async function world(t: Parameters<typeof companyForVersions>[0]) {
@@ -38,7 +41,9 @@ async function world(t: Parameters<typeof companyForVersions>[0]) {
 }
 
 /** `notas` in the app's published data with one row, made as the lake's task makes it: by the publisher. */
-async function planted(w: Awaited<ReturnType<typeof world>>) {
+async function planted(
+  w: Pick<Awaited<ReturnType<typeof world>>, 'projectId' | 'companyId' | 'owner' | 'hub'>,
+) {
   const schema = `"${dataSchema(ProjectId.parse(w.projectId))}"`
   const asPublisher = (text: string) =>
     queryAsLogin(w.owner, publishLogin(w.companyId), w.hub.config.appLoginKey, text)
@@ -166,4 +171,28 @@ test('a rota do passe responde 403 com o código dos dados que a pessoa não alc
   const refused = await open(w, w.davi)
   assert.equal(refused.statusCode, 403, refused.body)
   assert.equal(Object(refused.json()).code, 'APP_DATA_NOT_REACHED')
+})
+
+test('a porta de dados do Construtor e a leitura dos agentes pedem tudo o que está no banco do app', async (t) => {
+  const on = await builderDataOn(t)
+  const dora = await memberOn(on.hub, on.companyId, DORA, 'developer')
+  const rui = await memberOn(on.hub, on.companyId, RUI, 'admin')
+  const signal = AbortSignal.timeout(20_000)
+  const statement = { text: 'select nunota from notas' }
+  function builder(person: Person, text = statement.text) {
+    return on.data.read(on.ids(person), { text }, signal, null)
+  }
+  function agent(person: Person) {
+    const { companyId, personId, projectId } = on.ids(person)
+    const scope = { companyId, personId }
+    return on.hub.apps.readAppData({ scope, projectId, statement, signal, thread: null })
+  }
+  assert.equal((await builder(dora, 'select 1')).kind, 'ROWS', 'with nothing there, Dora reads')
+  await planted(on)
+  assert.deepEqual(await builder(dora), { kind: 'REFUSED', code: 'NOT_FOUND' })
+  await assert.rejects(agent(dora), { code: 'NOT_FOUND' })
+  for (const answer of [await builder(rui), await agent(rui)]) {
+    assert.ok(answer.kind === 'ROWS', JSON.stringify(answer))
+    assert.deepEqual(answer.rows, [[4242]])
+  }
 })

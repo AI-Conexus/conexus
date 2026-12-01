@@ -1,6 +1,7 @@
 import type { AgentId, ConversationId } from '@conexus/hub-api'
 import type { FastifyInstance } from 'fastify'
 import type { Database } from '../../platform/database.ts'
+import { Failure } from '../../platform/failure.ts'
 import type { AppDataDeps } from './app-data.ts'
 import { createAppData } from './app-data.ts'
 import { recordedAppRead } from './app-data-record.ts'
@@ -28,7 +29,7 @@ import {
   registerHandoffRoute,
   registerVersionRoutes,
 } from './routes.ts'
-import { presentUnlessReadsAll } from './data-reach.ts'
+import { presentUnlessReadsAll, reachesAppData } from './data-reach.ts'
 import type { SendDeps } from './send.ts'
 import { publishedRolesOf } from './versions.ts'
 
@@ -116,7 +117,7 @@ export function createApps(
       end: (input: Parameters<typeof endConference>[1]) => endConference(deps, input),
     }),
     /** What a Projeto's agents read of its app's data, and whether it has an app to read (step 24.3, U3). */
-    readAppData: (
+    readAppData: async (
       input: Parameters<typeof readAppData>[1] & {
         thread: ConversationId | null
         agentId?: AgentId
@@ -124,6 +125,9 @@ export function createApps(
     ) => {
       const { scope, projectId, statement, thread, agentId } = input
       const who = { by: 'agent', ...scope, projectId, thread, agentId } as const
+      if ((await reachesAppData(deps, { ...scope, projectId })) !== 'REACHED') {
+        throw new Failure('NOT_FOUND')
+      }
       return recordedAppRead(deps.recordRead, who, statement, () => readAppData(deps, input))
     },
     /** What the Builder reads and checks of a Projeto's app data, admitted by `useConversations` on each call (Capacidade 3). */
