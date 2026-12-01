@@ -236,12 +236,15 @@ test('o agregador espera todos os trabalhos de código da CI', () => {
   for (const name of others) assert.ok(results.includes(`needs.${name}.result`), name)
   const types = ['opened', 'synchronize', 'reopened']
   assert.deepEqual(ci.on.pull_request, { types })
+  assert.deepEqual(ci.on.merge_group, { types: ['checks_requested'] })
 })
 
 test('o processo é o check exigido de fluxo próprio, e o corpo do pull request entra só pelo ambiente', () => {
   const processo = workflow('processo.yml')
   const types = ['opened', 'edited', 'synchronize', 'reopened']
   assert.deepEqual(processo.on.pull_request, { types })
+  assert.deepEqual(processo.on.merge_group, { types: ['checks_requested'] })
+  assert.equal(processo.jobs.processo?.permissions?.['pull-requests'], 'read')
   assert.deepEqual(Object.keys(processo.jobs), ['processo'])
   assert.equal(processo.jobs.processo?.if, undefined)
   assert.equal(processo.jobs.processo?.needs, undefined)
@@ -254,6 +257,10 @@ test('o processo é o check exigido de fluxo próprio, e o corpo do pull request
   assert.doesNotMatch(runs, /npm ci|\$\{\{/)
   const approval = steps.find((step) => /npm run approval\b/.test(step.run ?? ''))
   assert.equal(approval?.env?.PR_BODY, ['${{', 'github.event.pull_request.body', '}}'].join(' '))
+  const freeze = steps.filter((step) => /npm run method-freeze\b/.test(step.run ?? ''))
+  assert.equal(freeze.length, 1)
+  assert.equal(freeze[0]?.if, "github.event_name != 'push'")
+  assert.match(freeze[0]?.env?.BASE ?? '', /merge_group\.base_sha/)
   const code = Object.values(ci.jobs)
     .flatMap((job) => job.steps.map((step) => step.run ?? ''))
     .join('\n')

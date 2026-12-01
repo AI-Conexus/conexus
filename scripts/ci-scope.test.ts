@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { commit, git, scope } from './ci-scope-lab.ts'
+import { commit, git, queueApproval, scope } from './ci-scope-lab.ts'
 
 test('o scope lê o intervalo do push e só chama de documento o que a lista nomeia', () => {
   const dir = mkdtempSync(join(tmpdir(), 'conexus-scope-'))
@@ -19,6 +19,11 @@ test('o scope lê o intervalo do push e só chama de documento o que a lista nom
     const renamed = commit(dir, {})
     assert.equal(scope(dir, 'push', mixed, renamed), 'code=true')
     assert.equal(scope(dir, 'schedule', base, documents), 'code=true')
+    assert.equal(scope(dir, 'merge_group', base, documents), 'code=false')
+    assert.equal(scope(dir, 'merge_group', documents, mixed), 'code=true')
+    assert.equal(scope(dir, 'merge_group', base, mixed, 'sankhya-docs'), 'run=false')
+    const connector = commit(dir, { 'packages/connectors/a.ts': 'a' })
+    assert.equal(scope(dir, 'merge_group', mixed, connector, 'sankhya-docs'), 'run=true')
   } finally {
     rmSync(dir, { recursive: true, force: true })
     rmSync(`${dir}.output`, { force: true })
@@ -61,4 +66,14 @@ test('o job site roda o build só quando muda o que o site lê', () => {
     rmSync(dir, { recursive: true, force: true })
     rmSync(`${dir}.output`, { force: true })
   }
+})
+
+test('a fila lê o corpo do pull request pelo nome do ramo, e uma leitura que falha reprova', () => {
+  const ref = (name: string) => `gh-readonly-queue/main/${name}-${'a'.repeat(40)}`
+  const read = queueApproval(ref('pr-1731'), 'Cartão: docs/steps/x.md')
+  assert.equal(read.code, 0)
+  assert.match(read.stdout, /npm run approval -- --base basesha body=Cartão: docs\/steps\/x\.md/)
+  assert.notEqual(queueApproval(ref('pr-1731'), null).code, 0)
+  assert.notEqual(queueApproval(ref('sem-numero'), 'x').code, 0)
+  assert.notEqual(queueApproval(`gh-readonly-queue/main/pr-1731-${'a'.repeat(7)}`, 'x').code, 0)
 })

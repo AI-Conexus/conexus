@@ -300,8 +300,11 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before || github.event.merge_group.base_sha }}
         run: |
-          changed="$(git diff --name-only "origin/${BASE_REF:-main}...HEAD")"
+          range="origin/${BASE_REF:-main}...HEAD"
+          if [ "$EVENT" = merge_group ]; then range="${BEFORE}..HEAD"; fi
+          changed="$(git diff --name-only "$range")"
           if [ "$EVENT" = push ] || grep -qE '^(packages/connectors/|\.github/workflows/ci\.yml$)' <<<"$changed"; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else

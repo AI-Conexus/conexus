@@ -44,12 +44,8 @@ jobs:
           BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
           PR_BODY: ${{ github.event.pull_request.body }}
         run: npm run approval -- ${BASE:+--base "$BASE"}
-      - name: The method changes only in a documents-only pull request with the founder's word
-        if: github.event_name == 'pull_request'
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        run: npm run method-freeze -- --base "origin/$BASE_REF"
       - name: Approval of the step card, from the pull request the queue entry carries
+        id: queue
         if: github.event_name == 'merge_group'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -61,9 +57,10 @@ jobs:
             echo "the queue branch $REF_NAME names no pull request"
             exit 1
           fi
-          PR_BODY="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq '.body // ""')" npm run approval -- --base "$BASE"
-      - name: The method changes only in a documents-only pull request with the founder's word, in the queue
-        if: github.event_name == 'merge_group'
+          body="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq '.body // ""')"
+          PR_BODY="$body" npm run approval -- --base "$BASE"
+      - name: The method changes only in a documents-only pull request with the founder's word
+        if: github.event_name != 'push'
         env:
-          BASE: ${{ github.event.merge_group.base_sha }}
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.merge_group.base_sha }}
         run: npm run method-freeze -- --base "$BASE"
