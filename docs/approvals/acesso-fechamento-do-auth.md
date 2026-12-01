@@ -1,0 +1,3 @@
+# Acesso, fechamento: as regras de auth com um dono só e o caso recusado provado
+
+Cartão curto "Acesso, fechamento: as regras de auth com um dono só e o caso recusado provado" (`docs/steps/acesso-fechamento-do-auth.md`) aprovado em 2026-12-01 (commit b15e10b09194f7c2a5a3bd184452b06e237c439c), pelo firstmate, por delegação do fundador, que no mesmo dia respondeu ao pacote "finalizar o auth esta noite": "4. Sim voce tem autonomia para aprovar os cartoes". Lido pelo firstmate como a aprovação da página do fundador, com as unidades U1 a U4 e as escolhas da página, depois do interrogatório Opus e Sonnet, da conferência de fatos e da correção das sete afirmações que ela achou erradas.
