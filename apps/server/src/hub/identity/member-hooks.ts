@@ -116,9 +116,8 @@ export function memberHooks(deps: Deps) {
     )
     const mine = members.find((one) => one.userId === session.user.id)
     if (mine === undefined) return
-    const { creatorRole } = ORGANIZATION
-    const owners = members.filter((one) => one.role.split(',').includes(creatorRole))
-    if (mine.role.split(',').includes(creatorRole) && owners.length <= 1) {
+    const owners = members.filter((one) => one.role.split(',').includes(ORGANIZATION.creatorRole))
+    if (mine.role.split(',').includes(ORGANIZATION.creatorRole) && owners.length <= 1) {
       throw APIError.from('BAD_REQUEST', {
         code: LEFT,
         message: 'You cannot leave the organization as the only owner',
