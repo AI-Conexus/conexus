@@ -67,8 +67,9 @@ A tab opened through `/apps/open` is on the published host and runs `published_v
 Prévia's frame in the Hub (`apps/web/src/hub/apps/preview/preview.tsx`) loads the Prévia's host,
 which the Hub sends as `Project.previewAddress`, and gets its pass from
 `POST /api/apps/frame-handoff`; it runs `live_version_id`, or the example app before the first
-version (`callTo` in `hub/apps/handoff.ts`). Only company members enter the Prévia, and only
-while they reach all of the app's data, asked again on each call. A label of 56
+version (`callTo` in `hub/apps/handoff.ts`). Only who is in the Project enters the Prévia
+(`projectAccess` in `hub/projects/hosts.ts`), and only while they reach all of the app's data,
+asked again on each call. A label of 56
 to 63 characters, made before the Prévia's mark was reserved, has no Prévia host: the Hub sends
 `previewAddress: null` and the Prévia shows its stage.
 
@@ -78,27 +79,25 @@ Publishing moves only `published_version_id` (`publishIn` in `hub/apps/live.ts`)
 transaction: lock the app, find a kept `ready` version by number, check that the Project still
 grants every connector read the manifest declares (`ungranted`), check that who publishes reaches
 all of the app's data (`reachesAppData`'s rule, against the catalog read before the transaction),
-move the pointer and close any open request. The Prévia, the Builder's Git and the data stay as they are, and a send in progress
-neither blocks it nor fails because of it.
+and move the pointer. The Prévia, the Builder's Git and the data stay as they are, and a send in
+progress neither blocks it nor fails because of it.
 
 There is no separate rollback. Going back means publishing an earlier kept version, so the reach
 is the versions pruning kept. Migrations are not undone. A later version's tables stay, and a
 migration that would break the version still running is rolled back
 ([the app database](#the-app-database)).
 
-## Who publishes and who asks
+## Who publishes
 
 The fixed roles decide (`hub/identity/roles.ts`). An owner, an administrator or a developer
-publishes directly. A member asks: `requestPublish` creates a `PUBLISH_APP_VERSION` request
-(`hub/requests/requests.ts`), at most one open per Project, and notifies everyone who may decide.
-Someone who could publish is refused with `PUBLISH_REQUEST_NOT_NEEDED`. Only an owner or an
-administrator decides, never on their own request. Approving calls the same `publishIn` in the
-same transaction, so the connector check and the pointer move are identical. Any publish closes
-the open request: `APPROVED` when it is the requested version, `SUPERSEDED` otherwise.
+publishes. A member does not publish and has no way to ask to.
 
 ## Who uses the app, with which role
 
-A member of the company enters as `BUILDER` and holds every role. Anyone else needs a row in
+Who is in the Project enters as `BUILDER` and holds every role: an owner and an administrator are
+in every Project, a developer in the ones they created or were given
+(`projects.project_member`), and a member in none. Until the published app reads its list, every
+role that enters a Project enters the published app as `BUILDER`. Anyone else needs a row in
 `projects.app_access` and enters only the published app, as `USER` with that row's role
 (`hub/projects/hosts.ts`). Rows come from app invitations, which only an owner or an
 administrator sends. The role offered must be one the published manifest declares

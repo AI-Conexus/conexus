@@ -26,6 +26,15 @@ export const PROJECT_FAILURES = {
     action: '',
     actionKind: 'NONE',
   },
+  // The founder's sentence (2026-12-01 ~10h40): only who builds is given a Projeto.
+  PROJECT_PERSON_NOT_BUILDER: {
+    category: 'USER',
+    settles: true,
+    status: 409,
+    phrase: 'Essa pessoa não constrói apps.',
+    action: 'Mude o papel dela em Pessoas para compartilhar.',
+    actionKind: 'NONE',
+  },
   PROJECT_NAME_MISMATCH: {
     category: 'USER',
     settles: true,

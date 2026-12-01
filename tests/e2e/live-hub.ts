@@ -339,8 +339,13 @@ export async function personWithPassword(
   return id
 }
 
-/** Empresa A with Ana its owner and Carla a member, and no nickname yet. */
-export async function plantCompany(database: LiveDatabase, owner: string, member: string) {
+/** Empresa A with its owner and a second person, a member unless `personRole` says, and no nickname yet. */
+export async function plantCompany(
+  database: LiveDatabase,
+  owner: string,
+  person: string,
+  personRole: 'member' | 'developer' = 'member',
+) {
   const companyId = randomUUID().replaceAll('-', '')
   await database.asOwner(
     `insert into auth.company (id, name, slug, created_at, attempt_key, nickname)
@@ -349,7 +354,7 @@ export async function plantCompany(database: LiveDatabase, owner: string, member
   )
   for (const [user, role] of [
     [owner, 'owner'],
-    [member, 'member'],
+    [person, personRole],
   ]) {
     await database.asOwner(
       `insert into auth.member (id, company_id, user_id, role, created_at)

@@ -11,7 +11,7 @@ import type {
   RunTrigger,
 } from '@conexus/hub-api'
 import { automationPath, conversationPath, NotificationRow } from '@conexus/hub-api'
-import { and, desc, eq, getTableColumns, inArray, isNull, lt, or, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm'
 import type { PublicOrigin } from '../../platform/config.ts'
 import type { Database, ReadTx, Scope } from '../../platform/database.ts'
 import { databaseFailure } from '../../platform/database.ts'
@@ -21,8 +21,7 @@ import type { SendMail } from '../../platform/mail.ts'
 import { pageOf } from '../../platform/pages.ts'
 import type { IdentityPorts } from '../identity/public.ts'
 import { automationMail } from './mail.ts'
-import { requestNoticeRows, requestNoticeView } from './request-notices.ts'
-import { microsOf, notification, requestNotice } from './tables.ts'
+import { microsOf, notification } from './tables.ts'
 
 /** A run that ended, for the person who owns its automation. */
 export type AutomationRan = {
@@ -184,61 +183,51 @@ function whoOf(input: Of) {
   return { personId: input.person.id, companyId: input.companyId }
 }
 
-type Mine = typeof notification | typeof requestNotice
-
-function mine(table: Mine, input: Of) {
-  return and(eq(table.companyId, input.companyId), eq(table.personId, input.person.id))
+function mine(input: Of) {
+  return and(
+    eq(notification.companyId, input.companyId),
+    eq(notification.personId, input.person.id),
+  )
 }
 
 async function anchorOf(tx: ReadTx, input: Of, id: NotificationId) {
-  for (const table of [notification, requestNotice]) {
-    const [row] = await tx
-      .select({ id: table.id, micros: microsOf(table.createdAt) })
-      .from(table)
-      .where(and(mine(table, input), eq(table.id, id)))
-    if (row !== undefined) return row
-  }
-  return undefined
+  const [row] = await tx
+    .select({ id: notification.id, micros: microsOf(notification.createdAt) })
+    .from(notification)
+    .where(and(mine(input), eq(notification.id, id)))
+  return row
 }
-
-type Shown = { id: string; micros: string; row: unknown }
 
 /**
- * Newest first, the order of both tables' index; equal instants by id, as PostgreSQL orders uuids.
- * The instants are microseconds: a `Date` keeps milliseconds, and rows of one millisecond would
- * leave the order the database gave them.
+ * Newest first, the order of the table's index. The anchor's instant is read in microseconds: a
+ * `Date` keeps milliseconds, and a page boundary inside one millisecond would repeat or skip rows.
  */
-function newestFirst(a: Shown, b: Shown): number {
-  const byTime = BigInt(b.micros) - BigInt(a.micros)
-  if (byTime !== 0n) return byTime > 0n ? 1 : -1
-  return a.id < b.id ? 1 : a.id > b.id ? -1 : 0
-}
-
-/** Each table is read a full page deep after the same anchor, so the merged page misses no row of either. */
 async function list(deps: Deps, input: Of & { after: NotificationId | undefined }) {
   return deps.identity.readAs(whoOf(input), 'useConversations', async (tx) => {
     const last = input.after === undefined ? undefined : await anchorOf(tx, input, input.after)
-    function after(table: Mine) {
-      if (last === undefined) return mine(table, input)
+    function after() {
+      if (last === undefined) return mine(input)
       const at = sql`to_timestamp(${last.micros}::numeric / 1000000)`
       const before = or(
-        lt(table.createdAt, at),
-        and(eq(table.createdAt, at), lt(table.id, last.id)),
+        lt(notification.createdAt, at),
+        and(eq(notification.createdAt, at), lt(notification.id, last.id)),
       )
-      return and(mine(table, input), before)
+      return and(mine(input), before)
     }
-    const automations = await tx
-      .select({ ...getTableColumns(notification), micros: microsOf(notification.createdAt) })
+    const rows = await tx
+      .select()
       .from(notification)
-      .where(after(notification))
+      .where(after())
       .orderBy(desc(notification.createdAt), desc(notification.id))
       .limit(NOTIFICATIONS_PER_PAGE + 1)
-    const requests = await requestNoticeRows(tx, after(requestNotice), NOTIFICATIONS_PER_PAGE + 1)
-    const shown: Shown[] = [
-      ...automations.map((row) => ({
-        id: row.id,
-        micros: row.micros,
-        row: {
+    const [counted] = await tx
+      .select({ unread: sql<number>`count(*)::int` })
+      .from(notification)
+      .where(and(mine(input), isNull(notification.readAt)))
+    const page = pageOf(rows, (row) => row.id, NOTIFICATIONS_PER_PAGE)
+    return {
+      notifications: page.rows.map((row) =>
+        NotificationRow.parse({
           kind: row.kind,
           id: row.id,
           createdAt: row.createdAt.toISOString(),
@@ -247,26 +236,9 @@ async function list(deps: Deps, input: Of & { after: NotificationId | undefined 
           projectId: row.projectId,
           conversationId: row.conversationId,
           code: row.failureCode,
-        },
-      })),
-      ...requests.map((row) => ({
-        id: row.id,
-        micros: row.micros,
-        row: requestNoticeView(row),
-      })),
-    ].sort(newestFirst)
-    let unread = 0
-    for (const table of [notification, requestNotice]) {
-      const [counted] = await tx
-        .select({ unread: sql<number>`count(*)::int` })
-        .from(table)
-        .where(and(mine(table, input), isNull(table.readAt)))
-      unread += counted?.unread ?? 0
-    }
-    const page = pageOf(shown, (each) => each.id, NOTIFICATIONS_PER_PAGE)
-    return {
-      notifications: page.rows.map((each) => NotificationRow.parse(each.row)),
-      unread,
+        }),
+      ),
+      unread: counted?.unread ?? 0,
       next: page.next,
     }
   })
@@ -274,18 +246,16 @@ async function list(deps: Deps, input: Of & { after: NotificationId | undefined 
 
 async function markRead(deps: Deps, input: Of & { ids: readonly NotificationId[] | 'ALL' }) {
   await deps.identity.commandAs(whoOf(input), 'useConversations', async (tx) => {
-    for (const table of [notification, requestNotice]) {
-      await tx
-        .update(table)
-        .set({ readAt: sql`statement_timestamp()` })
-        .where(
-          and(
-            mine(table, input),
-            isNull(table.readAt),
-            input.ids === 'ALL' ? undefined : inArray(table.id, [...input.ids]),
-          ),
-        )
-    }
+    await tx
+      .update(notification)
+      .set({ readAt: sql`statement_timestamp()` })
+      .where(
+        and(
+          mine(input),
+          isNull(notification.readAt),
+          input.ids === 'ALL' ? undefined : inArray(notification.id, [...input.ids]),
+        ),
+      )
   })
 }
 

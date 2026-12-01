@@ -6,9 +6,9 @@ import { CARLA, call, post } from './test-hub.ts'
 import { memberOn } from './test-library.ts'
 
 test('o papel perde a ação enquanto a escrita espera a linha do membro: a escrita lê o papel gravado depois e não termina', async (t) => {
-  const { hub, bruno, companyId, projects } = await companyWithMember(t)
+  const { hub, ana, companyId, projects } = await companyWithMember(t)
   const admin = await memberOn(hub, companyId, CARLA, 'admin')
-  const made = await post(hub, bruno, projects, { name: 'Pedidos' })
+  const made = await post(hub, ana, projects, { name: 'Pedidos' })
   assert.equal(made.statusCode, 201, made.body)
   const url = `${projects}/${Object(made.json()).project.id}`
   const deleted = await withOwnerLock(

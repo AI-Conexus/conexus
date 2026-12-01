@@ -15,7 +15,7 @@ import type { CloudflareApps, WorkerFile } from '../../platform/cloudflare.ts'
 import type { CommandTx, DatabaseUrl, ReadTx, Scope } from '../../platform/database.ts'
 import { databaseFailure, memberScope } from '../../platform/database.ts'
 import { Failure, logFailure } from '../../platform/failure.ts'
-import type { IdentityPorts } from '../identity/public.ts'
+import type { IdentityPorts, MemberProof } from '../identity/public.ts'
 import type { RecordAppRead } from './app-data-record.ts'
 import type { AppDatabaseDeps } from './app-database.ts'
 import { migrateApp, openAppDatabase } from './app-database.ts'
@@ -56,14 +56,17 @@ type Sending = Ids & {
 type Admitting = Pick<SendDeps, 'identity' | 'projects'>
 
 /**
- * Every member's Builder turn sends its version (step 14.1, X1), holding the membership until the
- * send's write commits (S8); no one else sends.
+ * The Builder turn of who is in the Projeto sends its version (step 14.1, X1), holding the
+ * membership and the row in the Projeto until the send's write commits (S8); no one else sends.
  */
 const SEND_ACTION = 'sendBuilderVersion'
 
-/** The live Projeto of the person the transaction admitted; one gone or marked for deletion is not found. */
-export async function liveProject(deps: Admitting, tx: ReadTx, ids: Ids) {
-  const found = await deps.projects.liveProjectOf(tx, ids)
+/**
+ * The live Projeto of the person the transaction admitted; one gone, marked for deletion or not
+ * theirs is not found.
+ */
+export async function liveProject(deps: Admitting, tx: ReadTx, ids: Ids, proof: MemberProof) {
+  const found = await deps.projects.liveProjectOf(tx, ids, { kind: 'PERSON', proof })
   if (found === undefined) throw new Failure('NOT_FOUND', { details: { reason: 'NO_PROJECT' } })
   return found
 }
@@ -74,8 +77,8 @@ export function sendAs<T>(
   input: Ids & { personId: PersonId },
   work: (tx: CommandTx, project: Awaited<ReturnType<typeof liveProject>>) => Promise<T>,
 ): Promise<T> {
-  return deps.identity.commandAs(input, SEND_ACTION, async (tx) =>
-    work(tx, await liveProject(deps, tx, input)),
+  return deps.identity.commandAs(input, SEND_ACTION, async (tx, proof) =>
+    work(tx, await liveProject(deps, tx, input, proof)),
   )
 }
 
@@ -99,10 +102,13 @@ export function uploadVersion(
 
 type Standing = 'GO' | 'LOST' | 'GONE'
 
-/** Whether neither the Projeto nor its company is deleted or marked for deletion. */
+/**
+ * Whether neither the Projeto nor its company is deleted or marked for deletion, asked by the Hub
+ * of no person: who sends is asked again when the send commits (`finish`).
+ */
 export async function projectLive(deps: Admitting, tx: ReadTx, ids: Ids): Promise<boolean> {
   if (await deps.identity.markedDeleting(tx, ids.companyId)) return false
-  return (await deps.projects.liveProjectOf(tx, ids)) !== undefined
+  return (await deps.projects.liveProjectOf(tx, ids, { kind: 'SYSTEM' })) !== undefined
 }
 
 /** Whether the send may go on: nothing is being deleted and the claim is still its own. */
@@ -259,8 +265,8 @@ async function stop(deps: SendDeps, sending: Sending, why: 'LOST' | 'GONE'): Pro
  * of this version's names from another lake table.
  */
 function finish(deps: SendDeps, sending: Sending) {
-  return deps.identity.commandAs(sending, SEND_ACTION, async (tx) => {
-    if ((await deps.projects.liveProjectOf(tx, sending)) === undefined)
+  return deps.identity.commandAs(sending, SEND_ACTION, async (tx, proof) => {
+    if ((await deps.projects.liveProjectOf(tx, sending, { kind: 'PERSON', proof })) === undefined)
       return { kind: 'GONE' } as const
     const held = await lockApp(tx, sending)
     if (held.sendingVersionId !== sending.versionId) return { kind: 'LOST' } as const

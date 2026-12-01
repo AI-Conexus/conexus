@@ -219,7 +219,7 @@ async function scenario(t: TestContext) {
   })
   const ana = await personWithPassword(hub.database, ANA)
   const carla = await personWithPassword(hub.database, CARLA)
-  const companyId = await plantCompany(hub.database, ana, carla)
+  const companyId = await plantCompany(hub.database, ana, carla, 'developer')
   await hub.database.asOwner(`update auth.company set nickname = 'acme' where id = $1`, [companyId])
   const numbers = new Map<string, number>()
   const env = edgeEnv(hub.edgePort, numbers)

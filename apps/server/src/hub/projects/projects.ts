@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import type { CompanyId, HostLabel, Person, Project, ProjectName } from '@conexus/hub-api'
+import type { CompanyId, HostLabel, Person, PersonId, Project, ProjectName } from '@conexus/hub-api'
 import { hostLabelOf, PAGE_SIZE, ProjectId } from '@conexus/hub-api'
 import { and, asc, eq, ilike, isNull, sql } from 'drizzle-orm'
 import type { AppsDomain } from '../../platform/config.ts'
@@ -16,22 +16,17 @@ import type { NeonProjects } from '../../platform/neon.ts'
 import { after, pageKey, pageOf } from '../../platform/pages.ts'
 import type { IdentityPorts, MemberProof } from '../identity/public.ts'
 import { claimDatabase, markReady, prepareDatabase, releaseClaim } from './company-database.ts'
+import { liveProjectOf, projectAccess } from './hosts.ts'
 import { finishMarkedProject, ofProject } from './marked.ts'
-import type {
-  AppRemoval,
-  AppVersionsOf,
-  ProjectConversationRelease,
-  PublishRequestOf,
-} from './ports.ts'
-import { appOf, ProjectRow, rightsOf, summaryOf, viewOf } from './project-view.ts'
-import { companyDatabase, project } from './tables.ts'
+import type { AppRemoval, AppVersionsOf, ProjectConversationRelease } from './ports.ts'
+import { ProjectRow, rightsOf, summaryOf, versionsOf, viewOf } from './project-view.ts'
+import { companyDatabase, project, projectMember } from './tables.ts'
 
 type Deps = {
   database: Database
   identity: IdentityPorts
   appRemoval: AppRemoval
   appVersionsOf: AppVersionsOf
-  publishRequestOf: PublishRequestOf
   releaseConversations: ProjectConversationRelease
   neon: NeonProjects
   log: FailureLog
@@ -62,11 +57,13 @@ async function hostLabelFor(deps: Deps, tx: CommandTx, input: Creation) {
 
 /**
  * A name or an address the company already holds is refused by its unique index, also between two
- * at once: "Ação" after "Acao" is another name with the same address.
+ * at once: "Ação" after "Acao" is another name with the same address. Who creates it is in it, as
+ * its creator, in the same transaction (part 2 of access).
  */
 async function insertProject(
   tx: CommandTx,
   input: { companyId: CompanyId; name: ProjectName; attemptKey: string; hostLabel: HostLabel },
+  creator: PersonId,
 ): Promise<ProjectRow> {
   const id = ProjectId.parse(randomBytes(16).toString('hex'))
   try {
@@ -74,6 +71,9 @@ async function insertProject(
       .insert(project)
       .values({ id, ...input, createdAt: sql`statement_timestamp()` })
       .returning(columns)
+    await tx
+      .insert(projectMember)
+      .values({ companyId: input.companyId, projectId: id, personId: creator, creator: true })
     return ProjectRow.parse(row)
   } catch (error) {
     const violated = violatedConstraint(error)
@@ -111,13 +111,8 @@ async function enterCreation(deps: Deps, tx: CommandTx, input: Creation, admitte
   const rights = rightsOf(admitted)
   const replay = await replayOf(tx, { ...input })
   if (replay !== undefined) {
-    const reader = {
-      companyId: input.companyId,
-      personId: input.person.id,
-      decides: admitted.may('decideRequest'),
-    }
-    const app = await appOf(deps, tx, replay.id, reader)
-    return { kind: 'REPLAY', rights, row: replay, app } as const
+    const versions = await versionsOf(deps, tx, replay.id)
+    return { kind: 'REPLAY', rights, row: replay, versions } as const
   }
   return { kind: 'NEW', rights, ...(await hostLabelFor(deps, tx, input)) } as const
 }
@@ -143,18 +138,18 @@ async function create(deps: Deps, input: Creation): Promise<Created> {
     const entered = await enterCreation(deps, tx, input, admitted)
     const { rights } = entered
     if (entered.kind === 'REPLAY') {
-      const { row, app } = entered
-      return { kind: 'DONE', created: false, row, rights, app } as const
+      const { row, versions } = entered
+      return { kind: 'DONE', created: false, row, rights, versions } as const
     }
     if ((await claimDatabase(tx, input.companyId)) === 'CLAIMED') {
       return { kind: 'CLAIMED', rights, nickname: entered.nickname } as const
     }
-    const row = await insertProject(tx, { ...input, hostLabel: entered.hostLabel })
+    const row = await insertProject(tx, { ...input, hostLabel: entered.hostLabel }, input.person.id)
     return { kind: 'DONE', created: true, row, rights } as const
   })
   if (started.kind === 'DONE') {
-    const { row, rights, created, app } = started
-    return { project: viewOf(deps, { row, rights, app }), created, databaseCreated: false }
+    const { row, rights, created, versions } = started
+    return { project: viewOf(deps, { row, rights, versions }), created, databaseCreated: false }
   }
   const { nickname } = started
   const prepared = await prepareDatabase(deps.neon, { companyId: input.companyId, nickname })
@@ -170,7 +165,7 @@ async function create(deps: Deps, input: Creation): Promise<Created> {
       const { rights } = entered
       if (entered.kind === 'REPLAY') {
         return {
-          project: viewOf(deps, { row: entered.row, rights, app: entered.app }),
+          project: viewOf(deps, { row: entered.row, rights, versions: entered.versions }),
           created: false,
           databaseCreated: false,
         }
@@ -179,7 +174,11 @@ async function create(deps: Deps, input: Creation): Promise<Created> {
         companyId: input.companyId,
         neonProjectId: prepared.id,
       })
-      const row = await insertProject(tx, { ...input, hostLabel: entered.hostLabel })
+      const row = await insertProject(
+        tx,
+        { ...input, hostLabel: entered.hostLabel },
+        input.person.id,
+      )
       return {
         project: viewOf(deps, { row, rights }),
         created: true,
@@ -207,11 +206,11 @@ async function remove(deps: Deps, input: OfProject & { name: ProjectName }) {
   const who = { personId: input.person.id, companyId: input.companyId }
   const scope = memberScope(who)
   const ids = { companyId: input.companyId, projectId: input.projectId }
-  await deps.identity.commandAs(who, 'deleteProject', async (tx) => {
+  await deps.identity.commandAs(who, 'deleteProject', async (tx, proof) => {
     const [row] = await tx
       .select({ name: project.name, deletingSince: project.deletingSince })
       .from(project)
-      .where(ofProject(ids))
+      .where(and(ofProject(ids), projectAccess(tx, { kind: 'PERSON', proof })))
     const marked = row !== undefined && row.deletingSince !== null
     if (row === undefined || (marked && row.name !== input.name)) throw new Failure('NOT_FOUND')
     if (row.name !== input.name) throw new Failure('PROJECT_NAME_MISMATCH')
@@ -229,19 +228,13 @@ async function remove(deps: Deps, input: OfProject & { name: ProjectName }) {
 function get(deps: Deps, input: OfProject) {
   const who = { personId: input.person.id, companyId: input.companyId }
   return deps.identity.readAs(who, 'readProjects', async (tx, admitted) => {
-    const [row] = await tx
-      .select(columns)
-      .from(project)
-      .where(and(ofProject(input), isNull(project.deletingSince)))
+    if ((await liveProjectOf(tx, input, { kind: 'PERSON', proof: admitted })) === undefined)
+      throw new Failure('NOT_FOUND')
+    const [row] = await tx.select(columns).from(project).where(ofProject(input))
     if (row === undefined) throw new Failure('NOT_FOUND')
     const rights = rightsOf(admitted)
-    const reader = {
-      companyId: input.companyId,
-      personId: input.person.id,
-      decides: admitted.may('decideRequest'),
-    }
-    const app = await appOf(deps, tx, input.projectId, reader)
-    return { project: viewOf(deps, { row: ProjectRow.parse(row), rights, app }) }
+    const versions = await versionsOf(deps, tx, input.projectId)
+    return { project: viewOf(deps, { row: ProjectRow.parse(row), rights, versions }) }
   })
 }
 
@@ -250,7 +243,10 @@ function likeText(text: string): string {
   return text.replace(/[\\%_]/g, '\\$&')
 }
 
-/** The company's Projects by name, all or those whose name holds `q`, 50 a page (code C44), and whether its database is ready. */
+/**
+ * The company's Projects the person is in by name, all or those whose name holds `q`, 50 a page
+ * (code C44), and whether its database is ready.
+ */
 function list(
   deps: Deps,
   input: { person: Person; companyId: CompanyId; page: string | undefined; q: string | undefined },
@@ -259,7 +255,7 @@ function list(
   return deps.identity.readAs(
     { personId: input.person.id, companyId },
     'readProjects',
-    async (tx) => {
+    async (tx, proof) => {
       const key = pageKey(input.page, ProjectId)
       const rows = await tx
         .select(columns)
@@ -268,6 +264,7 @@ function list(
           and(
             eq(project.companyId, companyId),
             isNull(project.deletingSince),
+            projectAccess(tx, { kind: 'PERSON', proof }),
             input.q === undefined ? undefined : ilike(project.name, `%${likeText(input.q)}%`),
             after(sql`(${project.name}, ${project.id})`, key, (id) =>
               tx

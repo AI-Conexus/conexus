@@ -26,8 +26,19 @@ test('liberar: a dona libera e lê a liberação; o membro 404; a segunda Sankhy
   assert.deepEqual(await on.hub.test.asOwner('select 1 from connectors.project_connection'), [])
 })
 
-test('a lista: o membro lê cada conector ligado com o perProject e o que o Projeto faz com ela (lê, liberada sem ler, não liberada)', async (t) => {
+test('a lista: quem está no Projeto lê cada conector ligado com o perProject e o que o Projeto faz com ela (lê, liberada sem ler, não liberada)', async (t) => {
   const on = await appCalls(t)
+  await on.hub.test.asOwner(
+    `update auth.member set role = 'developer' where company_id = $1 and user_id = $2`,
+    [on.companyId, on.carla.id],
+  )
+  const given = await call(
+    on.hub,
+    on.ana,
+    'PUT',
+    `/api/companies/${on.companyId}/projects/${on.projectId}/people/${on.carla.id}`,
+  )
+  assert.equal(given.statusCode, 204, given.body)
   const matriz = await on.connect('Matriz')
   const filial = await on.connect('Filial', false)
   const listed = await call(

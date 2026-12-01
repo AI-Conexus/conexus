@@ -27,13 +27,7 @@ import { mayUseOn } from './may-use.ts'
 import { lockCompany, memberDoors } from './member-doors.ts'
 import type { PersonConversationRelease } from './member-hooks.ts'
 import { memberProfileOf } from './member-profile.ts'
-import {
-  companyMembersOf,
-  holdMember,
-  memberNamesOf,
-  membersAllowed,
-  peopleNamed,
-} from './memberships.ts'
+import { companyMembersOf, memberNamesOf, membersAllowed, peopleNamed } from './memberships.ts'
 import { companyNicknameOf } from './nickname.ts'
 import type { PersonWithPassword } from './person-with-password.ts'
 import { createPersonWithPasswordOn } from './person-with-password.ts'
@@ -69,8 +63,8 @@ export type { PersonConversationRelease } from './member-hooks.ts'
 export { passwordLinkText } from './messages.ts'
 export { policy } from './policies.ts'
 export type { AppInvitationLink, ProjectApps } from './project-apps.ts'
+export { roleAllows } from './roles.ts'
 export { ADMINISTRATOR, memberNameColumn } from './tables.ts'
-export { audienceOf } from './teams.ts'
 export type { MemberProof, OperatorProof }
 
 /** The port an invitation's password and declination count through: past the limit, 429 (S29). */
@@ -132,10 +126,8 @@ export function createIdentity(deps: {
       ...memberDoors(database),
       // Who uses which operation and table: the role, then the company's grants of data (step C, U3).
       ...uses,
-      // Who a request to publish tells, the members who decide it, and its asker held while it
-      // is decided (step 24.3.4).
+      // The members who build, whom a Projeto is given to (part 2 of access).
       membersAllowed,
-      holdMember,
       // What a person's access to an app reaches identity through (step 18): the company being
       // deleted refuses them; the members, who use every app; names; the app's invitations.
       admitAppUser,

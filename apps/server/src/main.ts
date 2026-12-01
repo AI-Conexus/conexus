@@ -7,7 +7,7 @@ import { conversationsOf, ownedConversationsOf } from './conversations-of.ts'
 import { createModelAccounts, signInFlows } from './harness/model-accounts/public.ts'
 import { createNetwork } from './harness/network/public.ts'
 import { accessOf } from './hub/access/public.ts'
-import type { Apps, CloseRequests, Ungranted } from './hub/apps/public.ts'
+import type { Apps, Ungranted } from './hub/apps/public.ts'
 import {
   appAccessOf,
   appsPublishedBy,
@@ -25,8 +25,6 @@ import type { Identity } from './hub/identity/public.ts'
 import { createIdentity } from './hub/identity/public.ts'
 import { notificationsOf } from './hub/notifications/public.ts'
 import { createProjects, hostLabelOfProject } from './hub/projects/public.ts'
-import type { OpensOf } from './hub/requests/public.ts'
-import { requestsOf } from './hub/requests/public.ts'
 import type { StartClock } from './hub/runs/public.ts'
 import type { Status } from './hub/status/public.ts'
 import { createStatus } from './hub/status/public.ts'
@@ -101,7 +99,7 @@ function hubRoutes(app: FastifyInstance, deps: Parameters<typeof createHub>[1]):
   for (const part of [
     ...[deps.operations, deps.projects, deps.apps, deps.modelAccounts, deps.notifications],
     ...[deps.connectors, deps.audit, deps.dataGrants],
-    ...[deps.requests, deps.dataReads, deps.lakes, deps.lakeCopies, deps.network, deps.treatment],
+    ...[deps.dataReads, deps.lakes, deps.lakeCopies, deps.network, deps.treatment],
   ]) {
     part.routes(app)
   }
@@ -191,8 +189,6 @@ export function subjectsOf(deps: SubjectDeps) {
   const projects = createProjects({
     ...{ database, identity, neon, log, appsDomain, appRemoval, appVersionsOf: versionNumbersOf },
     ...{ releaseConversations, ...appAccessOf(database), publicOrigin: config.publicOrigin },
-    // The requests come below, after the apps they publish through; a Projeto's read comes long after.
-    publishRequestOf: (tx, input) => requests.publishRequestOf(tx, input),
   })
   const { lakes, operations } = centralOf({
     ...{ database, identity, config, log, aws: deps.lakeStacks, projects: projects.ports },
@@ -201,17 +197,10 @@ export function subjectsOf(deps: SubjectDeps) {
   })
   // The connectors come below, after the apps whose door they read; a publish comes long after.
   const ungranted: Ungranted = (...args) => connectors.ungranted(...args)
-  const closeRequests: CloseRequests = (tx, input) => requests.closeRequests(tx, input)
   const checks = { ungranted, lakeTablesOf: markedTablesOf }
   const apps = createApps({
-    ...{ ...deps, ...checks, identity, appsDomain, closeRequests, recordRead: recordRead(deps) },
+    ...{ ...deps, ...checks, identity, appsDomain, recordRead: recordRead(deps) },
     ...{ appDataDeadlineMs: deps.appDataDeadlineMs, projects: projects.ports },
-  })
-  const { noticeRequests } = notifications
-  const opensOf: OpensOf = (...args) => connectors.opens(...args)
-  const requests = requestsOf({
-    ...{ ...checks, database, identity, noticeRequests, opensOf, log },
-    presentUnlessReadsAll: apps.presentUnlessReadsAll,
   })
   const modelAccounts = createModelAccounts({
     ...{ database, identity, sealKeys, flows: signInFlows(), log },
@@ -235,7 +224,7 @@ export function subjectsOf(deps: SubjectDeps) {
   })
   const audit = createAudit({ database, identity })
   return {
-    ...{ projects, operations, lakes, apps, modelAccounts, requests, access, dataReads },
+    ...{ projects, operations, lakes, apps, modelAccounts, access, dataReads },
     ...{ conversations, notifications, connectors, data, audit, dataGrants },
     ...{ ownedConversations: owned, releaseConversations },
     ...{ lakeRuns, lakeClock, lakeCopies, network, treatment },

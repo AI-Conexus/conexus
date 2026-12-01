@@ -49,12 +49,9 @@ export async function promoteThroughPlugin(w: World, personId: string) {
 
 /** What a person who may do nothing of the company's actions reads of `may`. */
 export const NO_MAY = {
-  manageAgents: false,
-  manageAutomations: false,
   manageCopies: false,
   manageNetwork: false,
   openAllNetwork: false,
-  openConversationNetwork: false,
   proposeTreatment: false,
   approveTreatment: false,
   readDataReads: false,
@@ -62,5 +59,4 @@ export const NO_MAY = {
   manageTeams: false,
   manageDataGrants: false,
   viewAppData: false,
-  publishUnattendedWrite: false,
 }

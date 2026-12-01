@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { companyForVersions, folder, send } from '../apps/test-versions.ts'
 import { appCalls } from '../connectors/test-app-calls.ts'
 import { ANA_OWNER, BRUNO, CARLA, call, hubOn, personOn, post } from '../identity/test-hub.ts'
 import {
@@ -17,7 +18,6 @@ import {
 import { act, change, remove, world } from '../identity/test-members.ts'
 import { groupsOf } from '../identity/test-teams.ts'
 import { appCompany } from '../projects/test-app-company.ts'
-import { pedidos } from '../requests/test-requests.ts'
 import { newSince, recorded } from './test-admin-entries.ts'
 
 const DAVI = { name: 'Davi Costa', email: 'davi@example.test' }
@@ -145,46 +145,29 @@ test('a Central age e a linha diz operador', async (t) => {
   )
 })
 
-test('decidir pedido e publicar deixam a linha; o ato recusado no meio não deixa linha', async (t) => {
-  const on = await pedidos(t, 3)
-  const { hub, ana, bruno, companyId, projectId } = on
-  assert.equal((await on.publish(ana, 1)).statusCode, 200)
-  const two = await on.asked(bruno, 2)
+test('publicar deixa a linha; a publicação recusada no meio não deixa linha', async (t) => {
+  const w = await companyForVersions(t)
+  const { hub, ana, companyId, projectId, projects } = w
+  for (const number of [1, 2]) await send(w, ana, folder({}, `#0b6e0${number}`))
+  function publish(number: number) {
+    return call(hub, ana, 'PUT', `${projects}/${projectId}/published-version`, { number })
+  }
+  assert.equal((await publish(1)).statusCode, 200)
   const [published] = await newSince(hub, ana, companyId, 0)
   assert.deepEqual(published?.actor, by(ana, 'Ana Lima'))
   assert.equal(published?.entry.kind, 'APP_VERSION_PUBLISHED')
   assert.equal(published?.entry.projectId, projectId)
 
-  assert.equal((await on.decide(ana, two, { decision: 'APPROVE' })).statusCode, 200)
-  const approved = await newSince(hub, ana, companyId, 1)
-  assert.deepEqual(
-    approved.map((one) => one.entry.kind),
-    ['APP_VERSION_PUBLISHED', 'PUBLISH_REQUEST_DECIDED'],
-  )
-  assert.deepEqual(approved[1]?.entry, {
-    kind: 'PUBLISH_REQUEST_DECIDED',
-    subjectPersonId: bruno.id,
-    projectId,
-    number: 2,
-    decision: 'APPROVED',
-  })
-
-  const three = await on.asked(bruno, 3)
   await hub.test.asOwner(
     `update apps.app_version set manifest = jsonb_set(manifest, '{connectors}',
-       '[{"connector":"sankhya","operations":["empresas"]}]') where number = 3`,
+       '[{"connector":"sankhya","operations":["empresas"]}]') where number = 2`,
   )
-  // The decision's line is written before the publication refuses, in the same transaction.
-  const refused = await on.decide(ana, three, { decision: 'APPROVE' })
+  const refused = await publish(2)
   assert.equal(codeOf(refused), 'CONNECTOR_NOT_GRANTED', refused.body)
-  assert.equal((await recorded(hub, ana, companyId)).length, 3)
-
-  assert.equal((await on.decide(ana, three, { decision: 'DECLINE' })).statusCode, 200)
-  const [declined] = await newSince(hub, ana, companyId, 3)
-  assert.equal(declined?.entry.decision, 'DECLINED')
+  assert.equal((await recorded(hub, ana, companyId)).length, 1)
   // Publishing the version that is live changes nothing, so it is no line.
-  assert.equal((await on.publish(ana, 2)).statusCode, 200)
-  assert.equal((await recorded(hub, ana, companyId)).length, 4)
+  assert.equal((await publish(1)).statusCode, 200)
+  assert.equal((await recorded(hub, ana, companyId)).length, 1)
 })
 
 test('ligar, liberar, tirar a liberação e remover a conexão deixam uma linha cada', async (t) => {
