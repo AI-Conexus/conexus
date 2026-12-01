@@ -227,6 +227,14 @@ primeiro tem a palavra do fundador. Os outros são propostos e ele aprova no fim
 | Botão de pôr membro em Quem usa o app | "Dar acesso" (já existe, `access.tsx:231`), com a escolha do membro no lugar do e-mail quando é da empresa | já existe |
 | Papel de quem a migração pôs na lista | "Todos os papéis, como antes" | proposto |
 | Tirar de Pessoas no Projeto | "Tirar", diálogo "Tirar {nome} do Projeto?", "A próxima ação dele neste Projeto é recusada." | proposto, no tom de `access.tsx:150-156` |
+| Recusa ao dar acesso por e-mail a quem já é da empresa (`APP_ACCESS_MEMBER`) | "Esta pessoa já é da empresa." | já existe: a primeira metade de `packages/hub-api/src/people-failures.ts:25`; sai "e usa o app com todos os papéis", que a U4 torna falso |
+| Escolha de pessoa em "Pessoas no Projeto" e em "Quem usa o app" | rótulo "Pessoa", marcador "Escolha uma pessoa" | já existe: a coluna "Pessoa" (`access.tsx:29`) e o marcador de `teams.tsx:126` |
+| Papel do membro em "Quem usa o app" | rótulo "Papel" | já existe, `invite-fields.tsx:27` |
+| Carregando "Pessoas no Projeto" | `role="status"` com o nome "Carregando", sem frase | já existe, `teams.tsx:292` |
+| Carregando "Seus apps" | o esqueleto, sem frase | já existe, `projects-block.tsx:14` |
+| "Compartilhar" e o "Dar acesso" do membro enquanto gravam | o mesmo texto, com o botão desligado | sem texto novo |
+| Confirmar de "Tirar" enquanto grava | "Tirando…" | já existe, `access.tsx:156` |
+| "Só o dono ou um administrador dá ou tira acesso ao app." (`access.tsx:264`) e "Só o dono ou um administrador dá ou tira acesso aos apps." (`app-users.tsx:76`) | saem | com a U4, quem lê cada lista também a gerencia, e ninguém mais lê a frase |
 
 ## A tabela de falhas
 
@@ -645,7 +653,10 @@ Cada critério toca a rota pública (T5) e fica vermelho no `main` de hoje: lá 
   nada mais muda. Para Dono e Administrador o convite aceito dá uma linha sem uso enquanto eles
   veem todo Projeto; não se cancela por papel, para não escrever de novo quem vê todo Projeto.
 - **Os textos da regra velha** desta unidade: `app-invitation-invite.ts:24`,
-  `app-invitation-rows.ts:41`, `packages/app-contract/src/props.ts:8`,
+  a frase de `APP_ACCESS_MEMBER` (`packages/hub-api/src/people-failures.ts:25`, tabela "Os textos
+  das telas"), as frases de `access.tsx:263-265` e `app-users.tsx:75-77` com o campo `mayManage`
+  dos dois contratos (`packages/hub-api/src/app-access.ts:45,151`), que a U4 deixa sempre
+  verdadeiro, `app-invitation-rows.ts:41`, `packages/app-contract/src/props.ts:8`,
   `packages/hub-api/src/app-access.ts:35`, `docs/explanation/hub-apps.md:101,103-104`,
   `docs/explanation/app-contract-and-dispatcher.md:17`, e as linhas "Why" de `app_invitation` e
   `app_access` em `docs/reference/boundaries.md` (`:150-151,166-167`), que se apoiam em E1.
@@ -694,7 +705,8 @@ desta unidade: a admissão é a mesma, mas os testes de leitura podem mudar de e
   como antes" no lugar do papel; escolher um papel troca.
 - Página Pessoas: o bloco "Quem usa os apps" (`apps/web/src/hub/identity/app-users.tsx`, montado em
   `people.tsx:345`) só para quem tem `may.manageCompanyAppAccess` (novo no mesmo objeto `may`).
-- Textos: a tabela "Os textos das telas". Nenhum outro.
+- Textos: a tabela "Os textos das telas", com rótulos, marcadores e carregando. Nenhum outro; um
+  texto que falte para quem usa a tela para a unidade e volta ao cartão.
 - Critérios 26 a 29 e 33. QA depois (`conexus-qa`).
 
 ## G1 e G2: o ponto de conferência
