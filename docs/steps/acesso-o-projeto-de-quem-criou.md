@@ -74,6 +74,11 @@ time pede a permissão de mudar membros (`member: update`), que o Desenvolvedor 
   Projetos ninguém mais chega a ele (hoje quem já publica recebe "Você já pode publicar sem pedir.",
   `H/requests/requests.ts:103`). Volta, com cartão, se você quiser "Desenvolvedor pede,
   Administrador aprova".
+- A etapa C, na lista "Quem passa a ler pelo app, se você publicar", que só aparecia a quem decidia
+  um pedido: sai com o pedido. Quem lê pelo app passa a ser quem está na lista de "Quem usa o app",
+  escolhido pessoa a pessoa, e o que cada app lê continua em Acessos, aba "Por sistema e dado"
+  ("Apps que leem"). Os pedidos e os avisos de pedido já gravados também saem; as decisões já
+  tomadas continuam no Registro.
 
 **O que muda para quem já usa.** Ninguém mais abre todo app só por ser da empresa. A migração faz
 duas coisas:
@@ -115,9 +120,9 @@ firstmate", cada uma com a razão e como desfazer.
 | Grupo | Unidade | O que entrega | Pastas | Guia além do de código | Depende de |
 | --- | --- | --- | --- | --- | --- |
 | G1 | U1 | A tabela `project_member` e as permissões dela, sem código que a leia | `apps/server/migrations/`, `apps/server/database-grants.sql`, `H/projects/tables.ts`, `docs/reference/boundaries.md` | data | parte 1 em `main` |
-| G2 | U2 | O mundo de testes com quem constrói como Desenvolvedor; sai o pedido de publicação | testes de `H/`; `H/requests/`, `packages/hub-api/src/requests.ts`, `request-failures.ts`, `H/notifications/request-notices.ts`, a tela do pedido | testing | U1 |
-| G2 | U3 | Papéis, a conferência de Projeto num ponto só, compartilhar e tirar, a migração dos Projetos | `H/identity/`, `H/projects/`, `H/apps/`, `H/connectors/`, `H/requests/`, `H/conversations/`, `packages/hub-api/` | security | U2 |
-| G2 | U4 | O app publicado só para quem está no Projeto ou na lista, com o papel; "Seus apps"; a migração das listas | `H/projects/`, `H/connectors/` (opens), `H/identity/`, `packages/hub-api/`, `apps/server/migrations/` | security | U3 |
+| G2 | U2 | O mundo de testes com quem constrói como Desenvolvedor; sai o pedido de publicação, com "quem passa a ler" | testes de `H/`; `H/requests/`, `H/connectors/opens.ts`, `H/projects/app-users.ts`, `H/identity/teams.ts` (`audienceOf`), `H/notifications/`, `packages/hub-api/src/requests.ts`, `request-failures.ts`, `apps/web/src/hub/requests/`, `apps/server/migrations/`, `database-grants.sql`, `docs/architecture.md` | testing, data | U1 |
+| G2 | U3 | Papéis, a conferência de Projeto num ponto só, compartilhar e tirar, a recusa da Prévia por alcance num dono só, a migração dos Projetos | `H/identity/`, `H/projects/`, `H/apps/`, `H/connectors/`, `H/conversations/`, `packages/hub-api/`, `apps/edge/` | security | U2 |
+| G2 | U4 | O app publicado só para quem está no Projeto ou na lista, com o papel; "Seus apps"; a migração das listas | `H/projects/`, `H/identity/`, `packages/hub-api/`, `apps/server/migrations/` | security | U3 |
 | G2 | U5 | As telas: Projetos some para o Membro, Início com "Seus apps", "Pessoas no Projeto", "Quem usa o app" com membros | `apps/web/`, `packages/hub-api/` (`Company.may`) | design | U4 |
 
 G1 é só a regra D11, num pull request próprio. Todo o resto é G2, um pull request só (L9: abaixo
@@ -125,11 +130,11 @@ do L2 um grupo não se divide), um commit por unidade. Assim nenhum `main` fica 
 app: a admissão nova (U4) entra junto com os papéis novos (U3).
 
 **Orçamento de código alterado, estimado, sem medida.** U1: 60. U3: 750. U4: 500. U5: 600. Soma: perto
-de 1.900 linhas, sem contar a U2, que só muda testes e remove uns 400. O L2 fala em cerca
+de 1.900 linhas, sem contar a U2, que só remove (perto de 1.400 linhas fora os testes). O L2 fala em cerca
 de 4.000, sem testes nem gerados (`docs/guides/delivery.md`, L2).
 
 **As citações** são do `main` em `c36201d0a`. A parte 1 move linhas (por exemplo `actions.ts:35`
-vira `:46`, `memberships.ts:295` vira `:296`, e `opens.ts` só existe depois dela). O builder relê
+vira `:46` e `memberships.ts:295` vira `:296`). O builder relê
 cada uma na base.
 
 ## Os critérios de aceite
@@ -153,6 +158,8 @@ Eva (de fora da empresa). Vendas é o Projeto que Dora cria.
 | 12 | U3 | Projeto sem linha nenhuma: só Ana e Rui o veem | `project-people.test.ts` "Projeto antigo" | must |
 | 30 | U3 | Bia sem compartilhamento pede o passe da Prévia de Vendas: não encontrado. Bia compartilhada abre a Prévia; tirada, a chamada seguinte do app na Prévia é recusada e a sessão dela na Prévia e no publicado é encerrada | `H/apps/app-handoff.test.ts` "Prévia de quem está no Projeto" | must |
 | 31 | U3 | Dora tira Bia enquanto Rui tira Dora, ao mesmo tempo: as duas terminam ou a que perdeu recebe 404, e nenhuma espera até o banco abortar | `H/projects/project-people-races.test.ts` | must |
+| 35 | U3 | Caio (Membro), com concessão de toda tabela que o app lê, pede o passe da Prévia de Vendas: não encontrado, antes de qualquer consulta ao banco do app. Dora, com a Prévia aberta, rebaixada a Membro: a chamada seguinte do app na Prévia recusa com `APP_ACCESS_REFUSED` | `H/apps/preview-data.test.ts` "o Membro não entra na Prévia" | must |
+| 36 | U3 | A Prévia diz o motivo certo, no passe e em cada chamada (`checkAppCall`, conector do app, aviso de leitura). Bia compartilhada perde uma tabela que o app lê: a chamada seguinte recusa com `APP_DATA_NOT_REACHED`, e a borda mostra "Você não tem acesso a todos os dados que este app usa." e "Peça ao administrador acesso às tabelas que o app lê.", nunca "O Conexus está fora do ar.". Bia com concessão de toda tabela que o app lê, com o banco do app sem responder: `APP_DATABASE_UNAVAILABLE` (503, "O banco do app não respondeu."), nunca a frase de pedir acesso | `H/apps/preview-data.test.ts` "tirada a tabela…" e "sem resposta do banco do app…"; `apps/edge/src/dispatcher.test.ts` (a matriz) | must |
 | 13 | U3 | A migração dá a cada Projeto antigo as linhas que os dados de hoje sustentam (decisão F3 do firstmate) | `apps/server/migrations/...project_member_backfill` testado em `H/projects/project-backfill.test.ts` | must |
 | 14 | U3 | Bia sem compartilhamento não vê o nome de Vendas em "Quem usa os apps" da empresa nem em "Quem usa o app" | `H/projects/app-access.test.ts` "nomes fechados" | must |
 | 15 | U4 | Caio fora da lista abre o app publicado de Vendas: não encontrado | `H/apps/app-access-journey.test.ts` "Membro fora da lista" | must |
@@ -164,10 +171,10 @@ Eva (de fora da empresa). Vendas é o Projeto que Dora cria.
 | 21 | U4 | Eva convidada com papel entra com o papel e não vê Projeto nem Prévia. Sem convite: não encontrado | `H/projects/app-invitations.test.ts` (já existe, muda a expectativa da Prévia) | must |
 | 22 | U4 | Bia, fora de Vendas, não põe ninguém na lista de Vendas (404). Dora e Rui põem. App sem publicação: `APP_NOT_PUBLISHED` (já existe, `app-failures.ts:37`) | `H/projects/app-access.test.ts` "quem gerencia a lista" | must |
 | 32 | U4 | Dora põe Caio na lista enquanto Ana tira Caio da empresa: depois das duas, Caio não tem linha e não abre o app | `H/projects/app-access-races.test.ts` "pôr e sair" | must |
+| 37 | U4 | Eva, de fora, convidada ao app de Vendas como Vendedor; depois Ana a convida à empresa como Membro: o convite do app continua aberto. Eva aceita os dois e abre o publicado com `{ kind: 'USER', role: 'Vendedor' }`. O mesmo com o convite à empresa como Desenvolvedora, com Vendas não compartilhado com ela | `H/projects/app-invitations-company.test.ts` "o convite da empresa deixa os de app abertos" | must |
 | 23 | U4 | `GET /api/companies/{companyId}/apps` de Caio lista Vendas depois do critério 16 e não antes, com o endereço e o papel | `H/projects/company-apps.test.ts` | must |
 | 24 | U4 | A migração põe na lista de cada app publicado o membro com leitura do app gravada (`data.data_read`, `agent = 'APP'`, Prévia ou publicado) ou sessão guardada no endereço publicado. O membro que já tinha linha (convidado de fora antes de entrar na empresa) tem a linha atualizada: sem papel e com todos os papéis. Num app com papéis a linha migrada tem todos os papéis; num app sem papéis, `role = null` (decisão F4). Dono, admin e quem ganhou linha em F3 ficam de fora; a linha de quem é de fora não muda | `H/projects/app-access-backfill.test.ts` | must |
 | 34 | U4 | Caio, migrado com todos os papéis, roda num app com papéis uma operação só do papel Gerente, como hoje. Bia escolhe para ele o papel Vendedor: a operação de Gerente passa a dar `ROLE_FORBIDDEN`. Nenhum `PUT` grava uma linha nova com todos os papéis | `app-access-journey.test.ts` "migrado", pela rota pública do app (T5) | must |
-| 25 | U4 | "Quem lê" do app conta Caio só quando ele está na lista, uma vez só | `H/connectors/opens.test.ts` "plateia" | must |
 | 26 | U5 | Para Caio, a barra da empresa não tem "Projetos", e o Início mostra "Seus apps" com os apps da lista dele. Para Dora, nada muda | `apps/web/.../companies/$companyId/index.test.tsx`, `route.test.tsx` | must |
 | 27 | U5 | Em Vendas, "Pessoas no Projeto" lista quem está, marca quem criou, compartilha com quem constrói e tira. Bia compartilhada vê a lista sem "Compartilhar" nem "Tirar" (`mayShareWith` vazio) | `apps/web/src/hub/projects/project-people.test.tsx` | must |
 | 33 | U5 | Na página Pessoas, o bloco "Quem usa os apps" aparece só para quem gerencia (dono e admin); para Dora e Caio a página abre sem erro e sem o bloco | `apps/web/src/hub/identity/people.test.tsx` | must |
@@ -239,6 +246,7 @@ primeiro tem a palavra do fundador. Os outros são propostos e ele aprova no fim
 | "Esta pessoa está neste Projeto" | não existe | `better-auth@1.7.28` `authorize` (`access.mjs:48-73`) e `hasPermission` (`organization/has-permission.mjs:24-27`); `refs/lowcoder` `81f1134`, `ApplicationServiceImpl.java:96`, `ResourceRole.java:20-22` | O Better Auth autoriza recurso e ações, sem id da instância. O Lowcoder guarda uma tabela de permissão com papel, e o criador é a linha OWNER | remendo: a tabela `projects.project_member` com `creator`, na forma do Lowcoder; o Better Auth não tem permissão por instância | Rodado em `better-auth@1.7.28`: `role({ project: ['read'] }).authorize({ project: { actions: ['read'], projectId: 'outro' } })` devolve `{"success":true}`, o mesmo que sem id, e o recurso `'project:vendas'` é recusado como desconhecido. O time (linha abaixo) não serve: `teamMember` só tem `teamId`, `userId`, `membershipKey` e `createdAt`, sem campos extras (`dist/plugins/organization/organization.mjs:624-660`), e os times já são os grupos das concessões. A entrada em `boundaries.md` vem na U1 | Nosso, mínimo; a regra de quem entra é do fundador (2026-12-01 ~10h15) | U1 tabela, U3 código |
 | Time do Better Auth por Projeto | times são os grupos das concessões (`H/access/tables.ts:75-79`) | `better-auth@1.7.28` `addTeamMember` (`organization/routes/crud-team.mjs:633-639`) | Pôr alguém no time pede `member: update`; o teto é `maximumTeams` (`H/identity/organization.ts:52-57`) | nativo, fica de fora | Sem campo para marcar quem criou (`organization.mjs:624-660`) e com a permissão de mudar membros, que o Desenvolvedor não tem | Fica de fora (página do fundador, permissões da tabela nova) | n/a |
 | RLS em vez da checagem no código | conversas usam RLS por pessoa (`H/conversations/tables.ts:8-11`) | Postgres 18, política por linha | Protótipo rodado (tabelas de brinquedo, relatório da etapa): a política em `projects.project` esconde a linha de Bia. As tabelas filhas do protótipo não tinham política, então Bia gravou nelas, e a chave estrangeira para um Projeto que ela não vê não a barrou. Fechar por RLS pede política em cada tabela com `project_id`, de sete donos, com o papel repetido em SQL (inferido, não rodado) | nativo, fica de fora | O protótipo do relatório da etapa | Fica de fora: a conferência fica num ponto do código (abaixo) | n/a |
+| Recusa da Prévia por alcance | dois mapeamentos à mão em `H/apps/handoff.ts` (passe: todo resultado vira `APP_DATA_NOT_REACHED`; `admitCall`: `APP_ACCESS_REFUSED`), fora de `reachFailureOf` (`H/apps/data-reach.ts`), que o envio usa | o próprio `main`: `reachFailureOf` e `send.ts` | Um mapeamento do alcance para a falha, usado por todo chamador | remendo: nenhuma biblioteca traduz o alcance do Hub numa falha; o dono já existe no Hub e passa a ser o único | `better-auth@1.7.28` só autoriza papel e ação (`dist/plugins/access/access.mjs:45-80`), sem alcance de tabela; critério 36 e as mutações rodadas no relatório da causa | Os dois ramos de `handoff.ts` chamam `reachFailureOf` | U3, `handoff.ts`, contratos, borda |
 | Ponto único da conferência | os chamadores de `liveProjectOf` (`H/projects/hosts.ts:171-188`, sem a pessoa) estão em F2; as portas não foram contadas uma a uma; `projects.get`, `list` e `remove` (`projects.ts:249-345`) e `projectIn` da admissão do app (`hosts.ts:117-165`) leem `project` direto | A da linha "Esta pessoa está neste Projeto" | O código que lê a tabela daquela linha, num lugar só | remendo: o código da mesma peça, um predicado só sobre `project_member` | A da linha "Esta pessoa está neste Projeto": `better-auth@1.7.28` não tem permissão por instância; o ponto único é a decisão F2 | Um predicado só, `projectAccess`, em `H/projects/hosts.ts`, usado por `liveProjectOf`, pela lista, por `get`, `remove` e `projectIn` | U3, `hosts.ts` |
 | Quem sai da empresa | `beforeRemoveMember` chama `takeAccess` (`H/identity/member-hooks.ts:64,125`; `memberships.ts:295`) | `better-auth@1.7.28` `organizationHooks.beforeRemoveMember` (`crud-members.mjs:211`); chave estrangeira com cascata para `auth.member`, como `access.data_grant` (`H/access/tables.ts:70-74`) e `projects.conversation` (`H/conversations/tables.ts:42-46`) | A cascata do banco apaga as linhas da pessoa que sai | nativo | Critério 1 ("sai da empresa") | Nativo do banco: a cascata apaga `project_member`; nenhum passo novo no gancho | U1 |
 | Quem compartilha | n/a | `refs/lowcoder` `81f1134`, `ResourceAction.java:18`, `ApplicationApiServiceImpl.java:413-420`; Budibase `users.ts:123,136`; Appsmith `WorkspaceServiceCEImpl.java:296-350` | Lowcoder: só quem tem o papel de recurso dono gerencia e compartilha o app; o dono pode dar o papel de dono a outro, não verifiquei se há limite. Budibase e Appsmith: qualquer construtor, por workspace | embrulhado: a regra do Hub sobre a tabela `project_member` (linha "Esta pessoa está neste Projeto") | Critérios 5 e 7 | Quem criou mais dono e admin (fundador, 2026-12-01 ~12h45) | U3 |
@@ -255,8 +263,6 @@ primeiro tem a palavra do fundador. Os outros são propostos e ele aprova no fim
   Construtor as passa pela conferência.
 - A porta de conectores do Construtor (`H/connectors/builder-port.ts:143-150`) admite por papel, sem
   Projeto. Sem chamador em produção. Mesma etapa.
-- Avisos de pedido de publicação que já citam o nome de um Projeto ficam no sino de quem pediu,
-  mesmo depois de tirado.
 - `data.data_read` não guarda o ambiente (Prévia ou publicado). A migração F4 conta toda leitura
   de app, então quem só abriu a Prévia também entra na lista do publicado. Aceito: os dados
   continuam lidos pela permissão de cada pessoa. A página do fundador diz isso.
@@ -271,7 +277,7 @@ primeiro tem a palavra do fundador. Os outros são propostos e ele aprova no fim
 | # | Decisão reversível | Por quê, com a evidência | Como desfazer |
 | --- | --- | --- | --- |
 | F1 | Quem compartilha: fundador, ~12h45, quem criou mais dono e admin. `shareProject` e `unshareProject` exigem a linha `creator` ou `project: ['readAll']`. A linha de quem criou só sai por dono ou admin | A frase dele de ~10h15 ("só se o desenvolvedor compartilhar") não dizia se quem recebeu recompartilha; ele escolheu a leitura estrita às ~12h45 | Com a palavra dele: a condição passa a `projectAccess`; o critério 5 inverte o caso de Bia |
-| F2 | A conferência de Projeto num predicado só, `projectAccess`, que `liveProjectOf(tx, ids, reader)`, a lista, `get`, `remove` e `projectIn` usam. `reader` é `{ kind: 'PERSON'; proof }` ou `{ kind: 'SYSTEM' }` | Os chamadores de `liveProjectOf` conferem o Projeto (`send.ts:64,104,249`, `app-access.ts:60`, `app-invitation-invite.ts:34`, `grants.ts:23`, `requests.ts:101,152`, `conversations.ts:86`, `hosts.ts:203`); as outras quatro leem `project` direto. O tipo obriga cada chamador a dizer quem lê. RLS foi medida e não fecha sozinha (tabela de referência) | Voltar a assinatura antiga; os testes do critério 3 ficam vermelhos |
+| F2 | A conferência de Projeto num predicado só, `projectAccess`, que `liveProjectOf(tx, ids, reader)`, a lista, `get`, `remove` e `projectIn` usam. `reader` é `{ kind: 'PERSON'; proof }` ou `{ kind: 'SYSTEM' }` | Os chamadores de `liveProjectOf` conferem o Projeto (`send.ts:64,104,249`, `app-access.ts:60`, `app-invitation-invite.ts:34`, `grants.ts:23`, `conversations.ts:86`, `hosts.ts:203`); as outras quatro leem `project` direto. O tipo obriga cada chamador a dizer quem lê. RLS foi medida e não fecha sozinha (tabela de referência) | Voltar a assinatura antiga; os testes do critério 3 ficam vermelhos |
 | F3 | Migração dos Projetos: quem é Desenvolvedor hoje e construiu no Projeto ganha linha. Evidência de construir: `apps.app_version.sent_by`, `apps.app.published_by`, `projects.conversation` com `agent = 'builder'`, ou `data.data_read` com `agent = 'BUILDER'`. `requests.requested_by` não entra: só o Membro pede (o Desenvolvedor recebe `PUBLISH_REQUEST_NOT_NEEDED`, `requests.ts:103`), e o Membro não ganha linha; isso também deixa a U2 apagar a tabela do pedido antes da F3. Ler dados pelo app publicado não é construir: vai para F4. O criador marcado é quem enviou a versão mais antiga que sobrou, se for Desenvolvedor hoje. Sem evidência, sem linha. Toda fonte se junta a `auth.member` e a Projeto vivo | O criador nunca foi gravado (só no log, `H/projects/routes.ts:105`). Versões antigas são podadas (`send.ts:268-272`), então "a mais antiga que sobrou" é a melhor prova que existe, e pode errar. Dono e admin não precisam de linha | `DELETE FROM projects.project_member WHERE granted_at = <instante da migração>`: as linhas usam `now()`, igual em toda a transação da migração |
 | F4 | Migração das listas: membro da empresa que não é dono, admin nem ganhou linha em F3, e que tem `data.data_read` com `agent = 'APP'` no Projeto, ou uma sessão ainda guardada em `apps.app_session` no endereço publicado (`host_label` do Projeto, sem o sufixo da Prévia), ganha linha em `app_access` com `role = null` e `every_role = true` quando a versão publicada declara papéis (num app sem papéis, `role = null` já roda toda operação, `runtime.ts:59-75`, e a marca fica `false`). O membro que já tem linha (convidado de fora antes de entrar na empresa; a linha fica inerte enquanto é membro, `H/identity/member-hooks.ts:42`, e só sai na saída, `app-access.ts:103-108`) também entra, mesmo sem sinal de uso: a linha é atualizada (`on conflict (project_id, person_id) do update set role = null, every_role = excluded.every_role, granted_at = excluded.granted_at`). O papel antigo não serve a ninguém: inerte enquanto ele é membro e apagado se ele sai. Só Projeto vivo com versão publicada. Pessoa de fora não entra na junção com `auth.member`, então a linha dela não muda. Uma instrução só. A admissão devolve `{ kind: 'BUILDER' }` a uma linha com `every_role`, o mesmo valor que todo membro recebe hoje (`H/projects/hosts.ts:155`; `packages/app-contract/src/runtime.ts:54,62`: `BUILDER` passa em toda operação), sem mudar o contrato do app. Escolher um papel no `PUT` grava `every_role = false`; nenhum `PUT` grava `true` | Hoje o membro entra como `BUILDER` e tem todos os papéis; `app_access.role` guarda um papel só (`H/projects/tables.ts:91`), então `role = null` tiraria dele, no dia da mudança, toda operação que pede papel (`runtime.ts:59-65`). Uma coluna explícita é a forma do ToolJet: o nível antigo vira a linha nova que dá o mesmo nível (`1720434737529-...ts:127-175`). Papel em lista (`text[]`) mudaria `CallerAccess` (`packages/app-contract/src/props.ts:9-12`), que vai dentro de cada app publicado. Uma marca dentro de `role` (por exemplo `'*'`) seria um valor escondido numa coluna de nome. Rodado num Postgres 18 (relatório da etapa, seções 11 e 12): a migração insere só os esperados, atualiza a linha antiga do membro num app com papéis (todos os papéis) e num sem papéis (`role = null`, marca `false`), não toca a linha de quem é de fora, a trava `check (not every_role or role is null)` recusa papel junto com todos os papéis, e escolher um papel desliga a marca. Registro: `data_read` de app só desde 2026-11-21; `app_session` sem data, só some por apagamento (`H/apps/handoff.ts:186`, `:334-347`) ou cascata da sessão do Hub, e não quer dizer "aberto agora"; `data_read` não diz se foi Prévia ou publicado (`H/data/tables.ts:34-51`, `H/apps/read-notice.ts:15-37`) | `DELETE FROM projects.app_access WHERE granted_at = <instante da migração> AND (every_role OR role IS NULL)` (`statement_timestamp()` de uma instrução só; o `UPDATE` de papel não muda `granted_at`, então a condição guarda quem já recebeu papel). Apaga também a linha antiga que a F4 atualizou: na regra velha ela era inerte para membro, então o efeito é o mesmo. A coluna sai numa migração nova |
 | F5 | Sem `to_kind` na tabela nova | `access.data_grant` usa chave uuid e colunas por tipo (`H/access/tables.ts:39-118`). Uma coluna `to_kind` de um valor só não é essa forma. Quando o grupo vier, a chave muda com ela | Migração nova com a forma de `data_grant` |
@@ -350,13 +356,49 @@ e precisar ler `project_member`: as permissões voltam ao fundador (D11).
    Desenvolvedor constrói em todo Projeto, então os 19 arquivos que usam o ajudante seguem verdes.
    Na U3 o mesmo ajudante passa a compartilhar o Projeto com Bruno pela rota nova (nomeado lá). Os
    outros `'member')` de `H/` (56 no `main`) ficam: servem a quem só precisa existir como membro.
-2. **Sai o pedido de publicação.** Saem a operação `requestPublish`, `decidePublishRequest`
-   e `cancelPublishRequest`, a tela "Pedir para publicar", os avisos do pedido
-   (`H/notifications/request-notices.ts`), as falhas de `request-failures.ts`, as ações
-   `requestPublish`, `cancelRequest`, `decideRequest`, o enunciado `request` de `roles.ts` e os
-   testes (`H/requests/*.test.ts`). A tabela `requests` sai numa migração (o Drizzle a gera). Use
-   `git grep -n "request\(Publish\|_failures\)\|publish-request\|PUBLISH_REQUEST" -- apps packages`
-   até sobrar só o que não é deste assunto.
+2. **Sai o pedido de publicação, com "quem passa a ler".** Fundador, ~12h45 ("o pedido de
+   publicação sai"). Nada fica sem leitor (subtrair antes de somar):
+   - **O pedido.** As operações `requestPublish`, `decidePublishRequest` e
+     `cancelPublishRequest` com as rotas (`H/requests/` inteiro), as ações `requestPublish`,
+     `cancelRequest`, `decideRequest` e o enunciado `request` de `roles.ts`, as falhas de
+     `request-failures.ts`, o contrato `packages/hub-api/src/requests.ts` (com `Opens`), o campo
+     `publishRequest` do contrato `Project` e o que o preenche (`publishRequestOf` em
+     `H/projects/ports.ts`, `project-view.ts` e `main.ts`), `closeRequests` de `publishIn`
+     (`H/apps/live.ts`) e de `main.ts`, e a tela (`apps/web/src/hub/requests/`
+     inteiro, `RequestPublish` em `publish.tsx`, `RequestLine` em `versions.tsx` e `area.tsx`).
+   - **"Quem passa a ler".** O único leitor é a linha do pedido (`request-line.tsx`, `OpensList`):
+     saem `H/connectors/opens.ts` e `opens` de `H/connectors/public.ts`, `opensOf` de `main.ts`,
+     `appUsersOf` (`H/projects/app-users.ts`) e `audienceOf` (`H/identity/teams.ts`), que só ele
+     usa. Fica `apps-reading.ts` ("Apps que leem", em Acessos). O repasse
+     `presentUnlessReadsAll` de `H/apps/public.ts` fica sem chamador e é da parte 3 (cartão dela,
+     "O raio da mudança").
+   - **Os avisos.** `H/notifications/request-notices.ts`, a leitura deles em `notifications.ts`, os
+     tipos `REQUEST_OPENED` e `REQUEST_DECIDED` do sino (servidor, contrato e `bell.tsx`), e a
+     tabela `notifications.request_notice` com `noticeIndexAndPolicies`, que só ela usa.
+   - **As tabelas.** `drizzle-kit generate` gera uma migração que apaga `request_notice`, depois
+     `requests.request` e o esquema `requests`. A primeira linha é `-- contract:` com a palavra do
+     fundador. As linhas de `database-grants.sql` das duas tabelas e do esquema saem no mesmo
+     commit, como no PR 1562 (`connectors.connector_write`): a regra D11 cobre a permissão que
+     entra; a que sai com a tabela vai com a migração que a apaga, com a palavra que tirou o
+     pedido. `docs/architecture.md`, "Roll back", ganha "the release without the request to publish
+     (`requests.request`, `notifications.request_notice`)" (data D6).
+   - **O registro fica.** `PUBLISH_REQUEST_DECIDED` continua em `ADMIN_ENTRY_KINDS`, no contrato
+     (`admin-entries.ts`), na trava `admin_entry_kind` e no texto de `admin-text.ts`: imagens do
+     `main` gravaram essa linha, e tirar o tipo da trava faria a migração recusar as linhas antigas
+     ou apagar o Registro. Nada novo a grava. Teste novo em `H/audit/routes.test.ts`, "a decisão de
+     um pedido de publicação gravada antes da saída do pedido continua no registro". Mutação: tirar
+     o tipo de `ADMIN_ENTRY_KINDS` e do contrato (o caso fica vermelho).
+   - **Os testes que têm metade no pedido** perdem só essa metade: `H/apps/lake-readers.test.ts`
+     fica "o app que só lê o lago aparece em Acessos na tabela"; o caso do pedido de
+     `H/audit/admin-entry.test.ts` vira "publicar deixa a linha; a publicação recusada no meio não
+     deixa linha", sem o ajudante `pedidos`; `H/apps/publish-reach.test.ts:74` sai;
+     `H/apps/published-by-migration.test.ts` sai, porque a migração que ele roda de novo lê
+     `requests.request` (a migração fica, data D7). Os
+     testes só do pedido saem (`H/requests/*.test.ts`, `request-line`, `publish-request`,
+     `request-said`, os casos de pedido de `notifications.test.ts`, `bell.test.tsx` e
+     `isolation-requests.test.ts`).
+   - Use `git grep -n -E "publishRequest|requestPublish|PublishRequest|RequestPublish|PUBLISH_REQUEST|publish-request|request_notice|requestNotice|noticeRequests|RequestLine|request-failures|REQUEST_OPENED|REQUEST_DECIDED|\bOpens\b|opensOf|requestsOf|appUsersOf|audienceOf" -- apps packages`
+     até sobrar só `PUBLISH_REQUEST_DECIDED` do registro e as migrações.
 
 **Pronto quando:** os testes tocados passam. **Parar se:** algum teste fora do pedido só passar
 mudando uma asserção.
@@ -378,11 +420,14 @@ corridas dos critérios 11 e 31.
 | Pasta, ou dono de um contrato | Cria, muda ou apaga | Quem importa ou chama |
 | --- | --- | --- |
 | `H/identity/roles.ts`, `actions.ts`, `companies.ts` | Muda | toda admissão; `readCompany` |
-| `H/projects/hosts.ts` (`projectAccess`, `liveProjectOf`, `projectIn`) | Muda | `apps/send.ts`, `apps/app-data.ts`, `apps/app-versions.ts`, `apps/live.ts`, `apps/builder-data.ts`, `projects/app-access.ts`, `projects/app-invitation-invite.ts`, `connectors/grants.ts`, `requests/requests.ts` (se B b), `conversations/conversations.ts`, `projects/projects.ts` |
+| `H/projects/hosts.ts` (`projectAccess`, `liveProjectOf`, `projectIn`) | Muda | `apps/send.ts`, `apps/app-data.ts`, `apps/app-versions.ts`, `apps/live.ts`, `apps/builder-data.ts`, `projects/app-access.ts`, `projects/app-invitation-invite.ts`, `connectors/grants.ts`, `conversations/conversations.ts`, `projects/projects.ts` |
 | `H/projects/project-people.ts` | Cria | `routes.ts` |
 | `H/projects/projects.ts` | Muda (lista, `get`, `remove`, criar com a linha) | rotas |
 | `H/apps/test-versions.ts` | Muda (compartilha com Bruno) | 19 arquivos de teste |
 | `packages/hub-api/src/projects.ts`, `project-failures.ts` | Muda e cria | web, `apps/web/sweep-replies.ts`, `layout-harness` |
+| `H/apps/handoff.ts` (passe e `admitCall`) | Muda: a recusa por alcance passa por `reachFailureOf` (`H/apps/data-reach.ts`) | `checkAppCall`, `callAppConnector`, `recordAppRead`, `createAppFrameHandoff` |
+| `packages/hub-api/src/apps.ts`, `project-connections.ts` | Muda: as falhas de `createAppFrameHandoff`, `checkAppCall`, `recordAppRead` e `APP_CALL_FAILURES` ganham `APP_DATA_NOT_REACHED` e `APP_DATABASE_UNAVAILABLE` (as linhas já existem em `app-failures.ts`) | a borda, `test-database.ts` (recusa código não declarado) |
+| `apps/edge/src/pages.ts`, `dispatch.ts` | Muda: os dois códigos em `PAGES` e em `CHECK_REFUSALS` | o despachante |
 | `apps/server/migrations/` | Cria a migração F3 | — |
 
 ### Os contratos que a unidade cria
@@ -441,8 +486,17 @@ para as rotas; Drizzle para a migração. Guia security (S6, S8, S10).
 1. **Papéis.** Critérios 8, 9.
    - **Arquivos:** `roles.ts` (`ac.project` com quatro ações; dono e admin por extenso, porque o
      espalhamento de `MANAGE_COMPANY` e `BUILD` sobrescreveria; Desenvolvedor `create`, `read`;
-     Membro sem `project`), `actions.ts`, comentários de `roles.ts:44-54` e os "every member" de
-     `actions.ts`.
+     Membro sem `project`), `actions.ts`, comentários de `roles.ts:22-23,44-54` e os "every
+     member" de `actions.ts:50-53,63,70,74-75`.
+   - **Antes dos papéis novos, sai o que não tem leitor desde o PR 1523** (`3b6bf936e`): as ações
+     `manageCompanyMemory`, `readAgents`, `publishAgent` e `manageAgents` e `manageAutomations`
+     (`actions.ts:91-99`), os campos `manageAgents`, `manageAutomations`,
+     `openConversationNetwork` e `publishUnattendedWrite` de `CompanyMay`
+     (`packages/hub-api/src/roles.ts:25-41`, montados em `H/identity/companies.ts:102-115`, lidos
+     só por `apps/web/src/platform/test-may.ts`), e os enunciados que só eles usam (`agent`,
+     `automation`, `companyMemory` em `roles.ts`). A ação `openConversationNetwork` fica: a rede a
+     usa (`apps/server/src/harness/network/store.ts:283`). Prova: `npm run typecheck` e `knip` sem leitor
+     sobrando; `test-roles.ts` e `test-may.ts` perdem os campos.
    - **Testes:** `H/identity/one-role.test.ts` e `developer.test.ts`.
    - **Mutações à mão:** devolver `project: ['create']` ao Membro: critério 8 vermelho.
 2. **A conferência.** Critérios 2, 3, 4, 9, 12, 14, 30.
@@ -454,11 +508,30 @@ para as rotas; Drizzle para a migração. Guia security (S6, S8, S10).
      muda na U4, no mesmo pull request. Entre os dois commits, o Membro sem `project: read` não abre
      o publicado: os testes de hoje que o fazem abrir passam a esperar não encontrado na U3 e voltam
      a abrir, pela lista, na U4. Nenhum `main` vê esse estado (G2 é um pull request só).
+   - **A recusa por alcance, num dono só** (critério 36). `reachFailureOf` (`H/apps/data-reach.ts`)
+     é o único que traduz o alcance em falha, como no envio (`send.ts`). O passe
+     (`handoff.ts`, `createHandoff`) e `admitCall` passam a
+     `const failure = reachFailureOf(reached); if (failure !== undefined) throw new Failure(failure, …)`;
+     sai o `APP_ACCESS_REFUSED` com `reason: 'DATA_NOT_READ'`. Os contratos e a borda da linha do
+     raio mudam no mesmo commit; sem a borda, o código novo vira "O Conexus está fora do ar."
+     (`dispatch.ts`, `refusal ?? 'EDGE_HUB_UNAVAILABLE'`). Nenhum texto novo: as frases são as de
+     `app-failures.ts`.
+   - **O Membro na Prévia** (critério 35) não pede código além de `projectAccess` em `admitToApp`:
+     o Membro não tem `project: ['read']`. O critério prova que a conferência vem antes de
+     `reachesAppData`.
    - **Testes:** `project-people.test.ts`; `project-doors.test.ts` lê as operações de
      `packages/hub-api` com `{projectId}` no caminho, chama cada uma com rota registrada como Bia,
      com uma entrada válida feita por operação, e confere o 404 e o motivo no log. As 10 sem rota
      (conversas, ferramentas, código) ficam numa lista explícita; quando ganharem rota, o teste as
-     chama. `app-handoff.test.ts` para o critério 30.
+     chama. `app-handoff.test.ts` para o critério 30. `preview-data.test.ts` para os critérios 35 e
+     36, com as duas expectativas novas de "tirada a tabela…" (`APP_DATA_NOT_REACHED`) e de "sem
+     resposta do banco do app…" (`APP_DATABASE_UNAVAILABLE`, 503); `apps/edge/src/dispatcher.test.ts`
+     ganha as duas linhas da matriz.
+   - **Mutações à mão do alcance e do Membro:** trocar os dois códigos em `reachFailureOf`
+     (critério 36, os dois casos); voltar `APP_ACCESS_REFUSED` em `admitCall` ("tirada a
+     tabela…"); voltar o passe a recusar tudo com `APP_DATA_NOT_REACHED` ("sem resposta…"); tirar
+     `APP_DATA_NOT_REACHED` de `CHECK_REFUSALS` (a matriz da borda); dar `project: ['read']` ao
+     `member` (critério 35).
    - **Mutações à mão:** `projectAccess` ignora o `reader`: critério 3 vermelho (pelas operações que
      o papel de Bia tem). Dono e admin precisam de linha: critério 4. A lista não filtra: critério 2.
      O rebaixado entra: critério 9. A Prévia não pede `projectAccess`: critério 30.
@@ -489,7 +562,14 @@ para as rotas; Drizzle para a migração. Guia security (S6, S8, S10).
      junção a `auth.member`: o teste da pessoa que saiu fica vermelho.
 6. **Os testes da regra velha** mudam aqui: `H/connectors/app-preview-role.test.ts:61-76`,
    `H/projects/projects.test.ts`, `projects-delete.test.ts:62`, e os que listam o que o Membro
-   faz em `H/identity/`. Os do publicado mudam na U4.
+   faz em `H/identity/`. `H/apps/preview-data.test.ts`: Davi é Membro (`world`, `memberOn(…,
+   'member')`) e abre a Prévia; passa a Desenvolvedor com Pedidos compartilhado, para os casos de
+   concessão continuarem a provar a concessão, e Caio, Membro, entra para o critério 35.
+   `H/apps/lake-readers.test.ts` (Dora Membro) é conferido. Os do publicado mudam na U4.
+7. **Os textos da regra velha** que esta unidade torna falsos são reescritos no mesmo commit:
+   `H/projects/hosts.ts:143-148`, `H/apps/send.ts:59`, `H/apps/public.ts:85-86`,
+   `H/identity/memberships.ts:158`, `apps/web/src/hub/projects/about.tsx:13-14`,
+   `projects.tsx:16`, `new-project-dialog.tsx:15`, e `docs/explanation/hub-apps.md:70,90-97`.
 
 ### Como se prova
 
@@ -513,7 +593,7 @@ Cada critério toca a rota pública (T5) e fica vermelho no `main` de hoje: lá 
 
 "Lista de quem usa o app", "Quem gerencia a lista", "Seus apps", "Migração". Ler
 `H/projects/hosts.ts:84-165` (`appUserOf`, `admitToApp`), `H/projects/app-access.ts:44-260`,
-`H/identity/member-hooks.ts:39-130`, e na parte 1 `H/connectors/opens.ts` (`listenersOf`).
+`H/identity/member-hooks.ts:39-130`.
 
 ### Os contratos que a unidade cria
 
@@ -543,10 +623,24 @@ Cada critério toca a rota pública (T5) e fica vermelho no `main` de hoje: lá 
 - `GET /api/companies/{companyId}/apps` → `{ apps: CompanyApp[] }`, `CompanyApp { projectId,
   projectName, address, role: string | null }`. Ação `readCompany`. Lê as linhas da pessoa em
   `app_access` naquela empresa, com Projeto vivo e endereço.
-- `listenersOf` (parte 1, `H/connectors/opens.ts`): a plateia passa a ser quem passa em
-  `projectAccess` mais as linhas de `app_access`, cada pessoa uma vez.
 - Os comentários de linha inerte saem: `app-access.ts:46,132`, `tables.ts:81,90`,
   `member-hooks.ts:42`, `memberships.ts:264`.
+- **O convite da empresa deixa de cancelar os convites de app** (critério 37). Hoje
+  `beforeCreateInvitation` (`H/identity/invitation-hooks.ts`, `cancelOpenOf`) e o convite de dono
+  da Central (`invitation-create.ts`) chamam `cancelOpenAppInvitations` para o e-mail, "a member
+  using every app" (E1). Com a lista valendo para membro, o convite do app é a entrada dele no app.
+  Saem as duas chamadas, o campo `canceled` da Central e o seu laço de log
+  (`company-routes.ts`), o método `cancelOpenAppInvitations` da porta `ProjectApps`
+  (`H/identity/project-apps.ts`, `projectAppsOf` em `app-access.ts`) e a dependência `apps` dos
+  dois. O cancelamento por Projeto continua em `revokeAccess` e no `PUT` de membro. O aceite já
+  não confere se a pessoa é membro (`acceptAppInvitationCommand`, `app-invitations.ts`), então
+  nada mais muda. Para Dono e Administrador o convite aceito dá uma linha sem uso enquanto eles
+  veem todo Projeto; não se cancela por papel, para não escrever de novo quem vê todo Projeto.
+- **Os textos da regra velha** desta unidade: `app-invitation-invite.ts:24`,
+  `app-invitation-rows.ts:41`, `packages/app-contract/src/props.ts:8`,
+  `packages/hub-api/src/app-access.ts:35`, `docs/explanation/hub-apps.md:101,103-104`,
+  `docs/explanation/app-contract-and-dispatcher.md:17`, e as linhas "Why" de `app_invitation` e
+  `app_access` em `docs/reference/boundaries.md` (`:150-151,166-167`), que se apoiam em E1.
 
 ### A ordem do trabalho
 
@@ -557,13 +651,16 @@ Cada critério toca a rota pública (T5) e fica vermelho no `main` de hoje: lá 
    alguém (22); o `PUT` sem `for share` no membro, ou sem a retirada no `afterRemoveMember` (32).
    `revokeAccess` já encerra a sessão (`app-access.ts:258`).
 3. **"Seus apps".** Critério 23.
-4. **A plateia.** Critério 25. Mutação: `listenersOf` volta a somar todo membro.
-5. **A coluna e a migração F4.** Critérios 24 e 34, testada como na U3. Testes: `tables.test.ts`
+4. **A coluna e a migração F4.** Critérios 24 e 34, testada como na U3. Testes: `tables.test.ts`
    "papel junto com `every_role` é recusado". Mutações: tirar a trava (o caso do papel fica
    vermelho); incluir quem ganhou linha em F3 (24); gravar `every_role = false` na migração (24);
    a F4 mudar a linha de Eva (24); a F4 deixar como está a linha antiga de um membro (24); tirar o filtro de versão publicada (24); contar a
    sessão no endereço da Prévia (24); a admissão ignorar `every_role` (34); o `PUT` não desligar
    `every_role` (34).
+5. **O convite da empresa e o de app.** Critério 37. `app-invitations-company.test.ts`, "o
+   convite da empresa cancela os de app", passa a "o convite da empresa deixa os de app abertos"
+   e segue até o aceite e a abertura com o papel. Mutação: devolver a chamada a
+   `cancelOpenAppInvitations` em `cancelOpenOf` (o caso fica vermelho).
 6. **Os testes da regra velha:** `app-access.test.ts:62,216`, `app-access-journey.test.ts:165-182`,
    `publish.test.ts:51` passam a esperar a regra nova.
 
