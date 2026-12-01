@@ -26,7 +26,6 @@ function apps(...names: ProjectSummary[]) {
           projectId: one.id,
           projectName: one.name,
           address: ADDRESS,
-          role: 'vendedor',
         })),
       }),
     )

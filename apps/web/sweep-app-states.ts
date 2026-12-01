@@ -160,12 +160,11 @@ export const APP_STATES: State[] = [
       ...MEMBER,
       [`GET /api/companies/${COMPANY.id}/apps`]: ok(listCompanyApps, {
         apps: [
-          { projectId: PROJECT_ID, projectName: LONG_NAME, address: APP.address, role: null },
+          { projectId: PROJECT_ID, projectName: LONG_NAME, address: APP.address },
           {
             projectId: 'e'.repeat(32),
             projectName: 'Encomendas',
             address: APP.address,
-            role: 'vendedor',
           },
         ],
       }),

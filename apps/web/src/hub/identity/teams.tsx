@@ -17,10 +17,10 @@ import {
   useSchemaForm,
 } from '../../ui/form.tsx'
 import { List, Row, SectionTitle } from '../../ui/list.tsx'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../ui/select.tsx'
 import { Skeleton } from '../../ui/skeleton.tsx'
 import { Empty } from '../../ui/states.tsx'
 import { ActionDialog } from './member-actions.tsx'
+import { PersonSelect } from './person-select.tsx'
 import { companyQuery, everyMemberQuery } from './queries.ts'
 import {
   addToGroup,
@@ -117,22 +117,15 @@ function AddPerson({ companyId, team }: { companyId: CompanyId; team: TeamView }
   const inside = new Set(team.members.map((member) => member.personId))
   const outside = (members.data ?? []).filter((member) => !inside.has(member.personId))
   if (outside.length === 0) return null
-  const items = outside.map((member) => ({ value: member.personId, label: member.name }))
   return (
     <div className="flex flex-col gap-sm">
       <div className="flex flex-wrap items-center gap-sm">
-        <Select value={chosen} onValueChange={setChosen} items={items}>
-          <SelectTrigger aria-label={`Pessoa para ${team.name}`} className="w-full md:w-64">
-            <SelectValue placeholder="Escolha uma pessoa" />
-          </SelectTrigger>
-          <SelectContent>
-            {items.map((item) => (
-              <SelectItem key={item.value} value={item.value}>
-                {item.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <PersonSelect
+          label={`Pessoa para ${team.name}`}
+          people={outside}
+          value={chosen}
+          onChange={setChosen}
+        />
         <Button
           size="sm"
           aria-label={`Pôr no grupo ${team.name}`}

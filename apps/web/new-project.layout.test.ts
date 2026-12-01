@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { createHarness, DESKTOP, PHONE } from './layout-harness.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
-import { MEMBER, OWNER, projectsPage } from './sweep-replies.ts'
+import { DEVELOPER, OWNER, projectsPage } from './sweep-replies.ts'
 
 // The Novo projeto button of Início's Projetos block and the dialog it opens, in a real browser (design V18, V32).
 const harness = createHarness(import.meta.dirname)
@@ -13,10 +13,10 @@ after(async () => {
 })
 
 for (const viewport of [DESKTOP, PHONE]) {
-  test(`o diálogo de "Novo projeto", aberto pelo membro no bloco Projetos do Início, cabe numa tela de ${viewport.width}px`, async () => {
+  test(`o diálogo de "Novo projeto", aberto pelo desenvolvedor no bloco Projetos do Início, cabe numa tela de ${viewport.width}px`, async () => {
     const page = await harness.open(`/companies/${COMPANY.id}`, {
       viewport,
-      replies: { ...MEMBER, ...projectsPage(COMPANY.id) },
+      replies: { ...DEVELOPER, ...projectsPage(COMPANY.id) },
     })
     const plus = page.getByRole('region', { name: 'Projetos' }).getByRole('button', {
       name: 'Novo projeto',

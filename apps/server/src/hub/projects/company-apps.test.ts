@@ -7,7 +7,7 @@ import { CARLA, call, personOn } from '../identity/test-hub.ts'
 import { codeOf } from '../identity/test-library.ts'
 import { appCompany } from './test-app-company.ts'
 
-test('"Seus apps": os apps da empresa em cuja lista a pessoa está, com o endereço e o papel', async (t) => {
+test('"Seus apps": os apps da empresa em cuja lista a pessoa está, com o endereço', async (t) => {
   const c = await appCompany(t)
   const { hub, ana, bruno, companyId, projectId, access } = c
   const url = `/api/companies/${companyId}/apps`
@@ -20,7 +20,7 @@ test('"Seus apps": os apps da empresa em cuja lista a pessoa está, com o endere
   const put = await call(hub, ana, 'PUT', `${access}/${bruno.id}`, { role: 'vendedor' })
   assert.equal(put.statusCode, 200, put.body)
   const address = appHostOf({ label: HostLabel.parse(PEDIDOS), appsDomain: TEST_APPS_DOMAIN })
-  assert.deepEqual(await mine(), [{ projectId, projectName: 'Pedidos', address, role: 'vendedor' }])
+  assert.deepEqual(await mine(), [{ projectId, projectName: 'Pedidos', address }])
   // Each reads their own rows only, and who is outside the company reads none of its apps.
   assert.deepEqual(Object((await call(hub, ana, 'GET', url)).json()).apps, [])
   const carla = await personOn(hub, CARLA)

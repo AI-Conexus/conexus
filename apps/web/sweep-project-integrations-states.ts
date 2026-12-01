@@ -10,7 +10,7 @@ import { COMPANY } from './src/platform/fixtures.ts'
 import { connectionOf, lakeTablesPage } from './sweep-connections.ts'
 import type { State } from './sweep-kit.ts'
 import { waitFor } from './sweep-kit.ts'
-import { MEMBER, OWNER, PROJECT_ID, projectsPage } from './sweep-replies.ts'
+import { DEVELOPER, MEMBER, OWNER, PROJECT_ID, projectsPage } from './sweep-replies.ts'
 
 const PAGE = `/companies/${COMPANY.id}/projects/${PROJECT_ID}/integrations`
 const GRANT = { by: 'Ana Lima', at: '2026-10-30T12:00:00.000Z' }
@@ -147,9 +147,9 @@ export const PROJECT_INTEGRATIONS_STATES: State[] = [
     settle: (p) => waitFor(p, 'Teste a ligação antes de liberar'),
   },
   {
-    name: 'Integrações do Projeto, o membro',
+    name: 'Integrações do Projeto, o desenvolvedor',
     path: PAGE,
-    replies: page(MEMBER, false, [MATRIZ], [LOJA_2]),
+    replies: page(DEVELOPER, false, [MATRIZ], [LOJA_2]),
     settle: (p) => waitFor(p, 'Peça ao dono ou a um administrador.'),
   },
   {
@@ -167,9 +167,9 @@ export const PROJECT_INTEGRATIONS_STATES: State[] = [
     settle: (p) => waitFor(p, 'Conectar de novo em Integrações da empresa'),
   },
   {
-    name: 'Integrações do Projeto, o membro lê quem libera',
+    name: 'Integrações do Projeto, o desenvolvedor lê quem libera',
     path: PAGE,
-    replies: page(MEMBER, false, [MATRIZ], []),
+    replies: page(DEVELOPER, false, [MATRIZ], []),
     settle: (p) => waitFor(p, 'Peça ao dono ou a um administrador.'),
   },
   {

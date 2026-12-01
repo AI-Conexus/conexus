@@ -5,7 +5,7 @@ import type { AccessDeps } from './app-access.ts'
 import { whoOf } from './app-access.ts'
 import { appAccess, project } from './tables.ts'
 
-/** The apps of a company on whose list the person is, with the address each opens at and its role. */
+/** The apps of a company on whose list the person is, with the address each opens at. */
 export function readCompanyApps(deps: AccessDeps, input: { person: Person; companyId: CompanyId }) {
   return deps.identity.readAs(whoOf(input), 'readCompany', async (tx) => {
     const rows = await tx
@@ -13,7 +13,6 @@ export function readCompanyApps(deps: AccessDeps, input: { person: Person; compa
         projectId: appAccess.projectId,
         projectName: project.name,
         label: project.hostLabel,
-        role: appAccess.role,
       })
       .from(appAccess)
       .innerJoin(project, eq(project.id, appAccess.projectId))
