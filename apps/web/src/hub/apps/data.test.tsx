@@ -18,6 +18,7 @@ test('Dados: o menu e quem não vê', async () => {
     'Integrações',
     'Dados',
     'Quem usa o app',
+    'Pessoas no Projeto',
     'Sobre',
   ])
   expect(await screen.findByRole('heading', { name: 'Dados', level: 1 })).toBeTruthy()

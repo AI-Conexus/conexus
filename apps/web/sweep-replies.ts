@@ -10,6 +10,7 @@ import {
   listClients,
   listCompanies,
   listCompanyAppAccess,
+  listCompanyApps,
   listInvitations,
   listMembers,
   listModelAccounts,
@@ -146,6 +147,8 @@ function companyPage(role: Role, mayInviteAs: Role[], id = COMPANY.id, name = LO
       invitations: [LIVE_INVITATION],
       next: { kind: 'END' },
     }),
+    // Início of who does not build reads the apps whose list holds the person.
+    [`GET /api/companies/${id}/apps`]: ok(listCompanyApps, { apps: [] }),
     [`GET /api/companies/${id}/app-access`]: ok(listCompanyAppAccess, {
       people: [
         {

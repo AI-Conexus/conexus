@@ -12,6 +12,7 @@ import {
   CARLA,
   changedRole,
   invitedToApp,
+  pickOption,
 } from '../../platform/test-hub-access.tsx'
 
 const server = hubServer()
@@ -59,18 +60,15 @@ async function open() {
   await screen.findByRole('heading', { name: 'Quem usa o app' })
 }
 
-async function pick(label: string, option: string) {
-  fireEvent.click(await screen.findByLabelText(label))
-  const item = await screen.findByRole('option', { name: option })
-  for (const event of [
-    fireEvent.pointerDown,
-    fireEvent.mouseDown,
-    fireEvent.pointerUp,
-    fireEvent.mouseUp,
-    fireEvent.click,
-  ]) {
-    event(item)
-  }
+/** The form that holds the field: the member's ("Pessoa") or the e-mail's. */
+function formOf(field: string) {
+  const form = screen.getByLabelText(field).closest('form')
+  if (form === null) throw new Error(`"${field}" is in no form`)
+  return form
+}
+
+function giveBy(field: string) {
+  return within(formOf(field)).getByRole('button', { name: 'Dar acesso' })
 }
 
 function rows() {
@@ -78,6 +76,78 @@ function rows() {
     .getAllByRole('row')
     .slice(1)
 }
+
+const DAVI = { ...CARLA, personId: 'person-davi', name: 'Davi Costa', email: 'davi@example.test' }
+
+test('membros e pessoas de fora vêm numa lista só, cada um com o seu papel', async () => {
+  hub({ list: accessView({ people: [CARLA, { ...DAVI, role: 'gerente' }], invitations: [] }) })
+  await open()
+  await screen.findByText('Davi Costa')
+  expect(rows().map((row) => row.textContent)).toEqual([
+    expect.stringMatching(/^Carla Souza.*Vendedor.*Tirar acesso$/),
+    expect.stringMatching(/^Davi Costa.*Gerente.*Tirar acesso$/),
+  ])
+})
+
+test('pôr um membro: "Pessoa" e "Papel" mandam o PUT, sem e-mail', async () => {
+  const writes = hub({ list: accessView({ invitations: [] }) })
+  await open()
+  await screen.findByLabelText('Pessoa')
+  expect(giveBy('Pessoa')).toHaveProperty('disabled', true)
+  await pickOption('Pessoa', 'Davi Costa')
+  expect(screen.getAllByLabelText('Papel')).toHaveLength(2)
+  fireEvent.click(giveBy('Pessoa'))
+  await waitFor(() =>
+    expect(writes).toEqual([{ method: 'PUT', url: 'person-davi', body: { role: 'vendedor' } }]),
+  )
+})
+
+test('pôr um membro num app sem papéis: só "Pessoa", e o papel vai nulo', async () => {
+  const writes = hub({ list: accessView({ roles: [], people: [], invitations: [] }) })
+  await open()
+  await pickOption('Pessoa', 'Davi Costa')
+  expect(screen.queryByLabelText('Papel')).toBeNull()
+  fireEvent.click(giveBy('Pessoa'))
+  await waitFor(() =>
+    expect(writes).toEqual([{ method: 'PUT', url: 'person-davi', body: { role: null } }]),
+  )
+})
+
+test('pôr um membro recusado: a frase do código', async () => {
+  hub({ list: accessView() }, { change: () => refusal('APP_ROLE_UNKNOWN') })
+  await open()
+  await pickOption('Pessoa', 'Davi Costa')
+  fireEvent.click(giveBy('Pessoa'))
+  const { phrase, action } = FAILURES.APP_ROLE_UNKNOWN
+  expect(await screen.findByText(`${phrase} ${action}`)).toBeTruthy()
+})
+
+test('todos os membros na lista: sobra só o formulário do e-mail', async () => {
+  hub({ list: accessView({ mayAddMembers: [] }) })
+  await open()
+  expect(await screen.findByRole('button', { name: 'Dar acesso' })).toBeTruthy()
+  expect(screen.queryByLabelText('Pessoa')).toBeNull()
+})
+
+test('quem a migração pôs: "Todos os papéis, como antes", sem aviso de papel; escolher um papel troca', async () => {
+  const migrated = { ...CARLA, role: null, everyRole: true, roleDeclared: false }
+  const writes = hub({ list: accessView({ people: [migrated], invitations: [] }) })
+  await open()
+  const field = await screen.findByLabelText('Papel de Carla Souza')
+  expect(field.textContent).toBe('Todos os papéis, como antes')
+  expect(screen.queryByText('Papel que a versão publicada não tem mais')).toBeNull()
+  await pickOption('Papel de Carla Souza', 'Gerente')
+  await waitFor(() =>
+    expect(writes).toEqual([{ method: 'PUT', url: CARLA.personId, body: { role: 'gerente' } }]),
+  )
+})
+
+test('quem a migração pôs, num app que deixou de declarar papéis: a mesma frase', async () => {
+  const migrated = { ...CARLA, role: null, everyRole: true }
+  hub({ list: accessView({ roles: [], people: [migrated], invitations: [] }) })
+  await open()
+  expect(await screen.findByText('Todos os papéis, como antes')).toBeTruthy()
+})
 
 test('quem está no Projeto: a pessoa da lista com o papel e o convite, e o formulário', async () => {
   hub({ list: accessView() })
@@ -89,7 +159,8 @@ test('quem está no Projeto: a pessoa da lista com o papel e o convite, e o form
       /^carla2@example\.testconvite pendente · vence 04\/11\/2026.*GerenteCancelar convite$/,
     ),
   ])
-  expect(screen.getByRole('button', { name: 'Dar acesso' })).toBeTruthy()
+  expect(giveBy('Pessoa')).toBeTruthy()
+  expect(giveBy('E-mail')).toBeTruthy()
 })
 
 test('trocar o papel: o Select manda o PUT e a linha mostra "Salvo"', async () => {
@@ -103,7 +174,7 @@ test('trocar o papel: o Select manda o PUT e a linha mostra "Salvo"', async () =
   await open()
   expect(screen.queryByText('Salvo')).toBeNull()
   expect(screen.queryByRole('button', { name: 'Tentar de novo' })).toBeNull()
-  await pick('Papel de Carla Souza', 'Gerente')
+  await pickOption('Papel de Carla Souza', 'Gerente')
   expect(await screen.findByText('Salvo')).toBeTruthy()
   expect(writes).toEqual([{ method: 'PUT', url: CARLA.personId, body: { role: 'gerente' } }])
 })
@@ -111,7 +182,7 @@ test('trocar o papel: o Select manda o PUT e a linha mostra "Salvo"', async () =
 test('a troca recusada mostra a frase do código', async () => {
   hub({ list: accessView() }, { change: () => refusal('APP_ROLE_UNKNOWN') })
   await open()
-  await pick('Papel de Carla Souza', 'Gerente')
+  await pickOption('Papel de Carla Souza', 'Gerente')
   const phrase = FAILURES.APP_ROLE_UNKNOWN
   expect(await screen.findByText(`${phrase.phrase} ${phrase.action}`)).toBeTruthy()
 })
@@ -155,8 +226,8 @@ test('dar acesso: o e-mail e o papel vão com a chave de tentativa e o aviso diz
   fireEvent.change(await screen.findByLabelText('E-mail'), {
     target: { value: 'dora@example.test' },
   })
-  await pick('Papel', 'Gerente')
-  fireEvent.click(screen.getByRole('button', { name: 'Dar acesso' }))
+  await pickOption('Papel', 'Gerente', within(formOf('E-mail')))
+  fireEvent.click(giveBy('E-mail'))
   expect(await screen.findByText('Convite enviado para dora@example.test.')).toBeTruthy()
   expect(writes).toHaveLength(1)
   expect(writes[0]?.body).toEqual({ email: 'dora@example.test', role: 'gerente' })
@@ -169,7 +240,7 @@ test('o e-mail de quem já é da empresa: a frase não promete papel nenhum', as
   fireEvent.change(await screen.findByLabelText('E-mail'), {
     target: { value: 'ana@example.test' },
   })
-  fireEvent.click(screen.getByRole('button', { name: 'Dar acesso' }))
+  fireEvent.click(giveBy('E-mail'))
   expect(await screen.findByText('Esta pessoa já é da empresa.')).toBeTruthy()
 })
 
@@ -180,7 +251,7 @@ for (const code of ['APP_ACCESS_MEMBER', 'APP_ACCESS_EXISTS'] as const) {
     fireEvent.change(await screen.findByLabelText('E-mail'), {
       target: { value: 'ana@example.test' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Dar acesso' }))
+    fireEvent.click(giveBy('E-mail'))
     expect(await screen.findByText(FAILURES[code].phrase)).toBeTruthy()
   })
 }
@@ -201,7 +272,7 @@ test('um app sem papéis: o formulário só pede o e-mail e manda o papel nulo',
     target: { value: 'dora@example.test' },
   })
   expect(screen.queryByLabelText('Papel')).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: 'Dar acesso' }))
+  fireEvent.click(giveBy('E-mail'))
   await screen.findByText('Convite enviado para dora@example.test.')
   expect(writes[0]?.body).toEqual({ email: 'dora@example.test', role: null })
 })
@@ -225,11 +296,11 @@ test('um segundo convite recusado apaga o aviso do primeiro', async () => {
   await open()
   const email = await screen.findByLabelText('E-mail')
   fireEvent.change(email, { target: { value: 'dora@example.test' } })
-  await pick('Papel', 'Gerente')
-  fireEvent.click(screen.getByRole('button', { name: 'Dar acesso' }))
+  await pickOption('Papel', 'Gerente', within(formOf('E-mail')))
+  fireEvent.click(giveBy('E-mail'))
   await screen.findByText('Convite enviado para dora@example.test.')
   fireEvent.change(email, { target: { value: 'ana@example.test' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Dar acesso' }))
+  fireEvent.click(giveBy('E-mail'))
   expect(await screen.findByText(FAILURES.APP_ACCESS_EXISTS.phrase)).toBeTruthy()
   expect(screen.queryByText('Convite enviado para dora@example.test.')).toBeNull()
 })

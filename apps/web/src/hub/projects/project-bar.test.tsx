@@ -39,14 +39,21 @@ async function rail() {
   return within(column)
 }
 
-test('dentro do Projeto o trilho continua e a lista é a do Projeto: o nome com a troca, Construir, Integrações, Dados, Quem usa o app, Sobre', async () => {
+test('dentro do Projeto o trilho continua e a lista é a do Projeto: o nome com a troca, Construir, Integrações, Dados, Quem usa o app, Pessoas no Projeto, Sobre', async () => {
   const { router } = open(PROJECT)
   const list = await bar()
   expect(
     await list.findByRole('combobox', { name: 'Trocar de Projeto. Agora: Pedidos' }),
   ).toBeTruthy()
   const entries = list.getAllByRole('link').map((link) => link.textContent)
-  expect(entries).toEqual(['Construir', 'Integrações', 'Dados', 'Quem usa o app', 'Sobre'])
+  expect(entries).toEqual([
+    'Construir',
+    'Integrações',
+    'Dados',
+    'Quem usa o app',
+    'Pessoas no Projeto',
+    'Sobre',
+  ])
   expect(screen.queryByText(/em breve/i)).toBeNull()
   expect(list.queryByText('Projetos recentes')).toBeNull()
   expect(list.getByRole('link', { name: 'Construir' }).getAttribute('aria-current')).toBe('page')

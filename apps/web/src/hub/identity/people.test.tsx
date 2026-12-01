@@ -190,3 +190,19 @@ test('Quem usa os apps: tirar de quem o Hub já não encontra fecha a confirmaç
   )
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
 })
+
+for (const role of ['owner', 'admin', 'developer', 'member']) {
+  const manages = role === 'owner' || role === 'admin'
+  test(`"Quem usa os apps" para ${role}: ${manages ? 'aparece' : 'a página abre sem o bloco e sem pedir a lista'}`, async () => {
+    const asked: string[] = []
+    server.events.on('request:start', ({ request }) => asked.push(new URL(request.url).pathname))
+    hub({ role, mayInviteAs: manages ? ['member'] : [] })
+    const router = open()
+    expect(await screen.findByRole('heading', { name: 'Pessoas' })).toBeTruthy()
+    await waitFor(() => expect(router.state.status).toBe('idle'))
+    expect(screen.queryByRole('heading', { name: 'Quem usa os apps' }) !== null).toBe(manages)
+    expect(asked.includes(`/api/companies/${COMPANY.id}/app-access`)).toBe(manages)
+    expect(screen.queryByRole('button', { name: 'Tentar de novo' })).toBeNull()
+    server.events.removeAllListeners('request:start')
+  })
+}

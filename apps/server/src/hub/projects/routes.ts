@@ -22,19 +22,14 @@ import type { FailureLog } from '../../platform/failure.ts'
 import { answer, serve } from '../../platform/http.ts'
 import { deliveredOrRefused } from '../identity/public.ts'
 import type { AccessDeps } from './app-access.ts'
-import {
-  putAccess,
-  readCompanyAccess,
-  readCompanyApps,
-  readProjectAccess,
-  revokeAccess,
-} from './app-access.ts'
+import { putAccess, readCompanyAccess, readProjectAccess, revokeAccess } from './app-access.ts'
 import { inviteToAppCommand } from './app-invitation-invite.ts'
 import {
   appInvitationOf,
   cancelAppInvitationCommand,
   markAppInvitationMailed,
 } from './app-invitations.ts'
+import { readCompanyApps } from './company-apps.ts'
 import { appsOfPerson } from './hosts.ts'
 import { readProjectPeople, shareWith, takeOut } from './project-people.ts'
 import type { ProjectStore } from './projects.ts'

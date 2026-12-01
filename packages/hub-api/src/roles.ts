@@ -33,5 +33,7 @@ export const CompanyMay = z.object({
   manageTeams: z.boolean(),
   manageDataGrants: z.boolean(),
   viewAppData: z.boolean(),
+  build: z.boolean(),
+  manageCompanyAppAccess: z.boolean(),
 })
 export type CompanyMay = z.infer<typeof CompanyMay>

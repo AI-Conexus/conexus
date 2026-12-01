@@ -120,18 +120,23 @@ export const deleteProject = defineOperation({
   ],
 })
 
-/** A person in the Projeto; `creator` marks who created it, whose row only an owner or administrator takes. */
+/**
+ * A person in the Projeto; `creator` marks who created it, whose row only an owner or administrator
+ * takes. `mayRemove` is whether the viewer may take this row out, the Hub's one answer (code C26).
+ */
 export const ProjectPerson = z.object({
   personId: PersonId,
   name: z.string().min(1),
   email: Email,
   creator: z.boolean(),
+  mayRemove: z.boolean(),
 })
 export type ProjectPerson = z.infer<typeof ProjectPerson>
 
 /**
  * Who is in the Projeto, and who builds and may still be given it: empty for a viewer who neither
- * created it nor is an owner or administrator (part 2 of access, F1).
+ * created it nor is an owner or administrator (part 2 of access, F1), and for one who may, once
+ * everyone who builds is in.
  */
 export const ProjectPeople = z.object({
   people: z.array(ProjectPerson),

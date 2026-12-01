@@ -1,4 +1,11 @@
-import { getCompany, getInvitation, listAppAccess, listMyApps } from '@conexus/hub-api'
+import {
+  getCompany,
+  getInvitation,
+  listAppAccess,
+  listCompanyApps,
+  listMyApps,
+  listProjectPeople,
+} from '@conexus/hub-api'
 import type { Page } from 'playwright-core'
 import { failure, ok } from './layout-harness.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
@@ -10,6 +17,7 @@ import {
   INVITATION_DETAILS,
   LONG_EMAIL,
   LONG_NAME,
+  MEMBER,
   NO_COMPANIES,
   OWNER,
   PROJECT_ID,
@@ -128,6 +136,41 @@ export const APP_STATES: State[] = [
     path: ACCESS,
     replies: { ...OWNER, ...projectsPage(COMPANY.id), ...accessList() },
     settle: (p) => waitFor(p, 'Dar acesso'),
+  },
+  {
+    name: 'Pessoas no Projeto, quem compartilha',
+    path: `/companies/${COMPANY.id}/projects/${PROJECT_ID}/people`,
+    replies: {
+      ...OWNER,
+      ...projectsPage(COMPANY.id),
+      [`GET /api/companies/${COMPANY.id}/projects/${PROJECT_ID}/people`]: ok(listProjectPeople, {
+        people: [
+          { ...PERSON, creator: true, mayRemove: true },
+          { ...PERSON, personId: 'person-edu', creator: false, mayRemove: true },
+        ],
+        mayShareWith: [{ personId: 'person-ana', name: LONG_NAME, email: LONG_EMAIL }],
+      }),
+    },
+    settle: (p) => waitFor(p, 'Compartilhar'),
+  },
+  {
+    name: 'Início do Membro, com os seus apps',
+    path: `/companies/${COMPANY.id}`,
+    replies: {
+      ...MEMBER,
+      [`GET /api/companies/${COMPANY.id}/apps`]: ok(listCompanyApps, {
+        apps: [
+          { projectId: PROJECT_ID, projectName: LONG_NAME, address: APP.address, role: null },
+          {
+            projectId: 'e'.repeat(32),
+            projectName: 'Encomendas',
+            address: APP.address,
+            role: 'vendedor',
+          },
+        ],
+      }),
+    },
+    settle: (p) => waitFor(p, 'Encomendas'),
   },
   {
     name: 'Seus apps',

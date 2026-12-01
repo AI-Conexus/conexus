@@ -13,5 +13,7 @@ export function mayOf(role: string) {
     manageTeams: governs,
     manageDataGrants: governs,
     viewAppData: builds,
+    build: builds,
+    manageCompanyAppAccess: governs,
   }
 }

@@ -35,7 +35,9 @@ export const Route = createFileRoute('/_app/companies/$companyId_/settings/peopl
     await readOrNotFound(
       Promise.all([
         queryClient.query(membersQuery(params.companyId, deps.members)),
-        queryClient.query(companyAppAccessQuery(params.companyId, deps.apps)),
+        ...(company.may.manageCompanyAppAccess
+          ? [queryClient.query(companyAppAccessQuery(params.companyId, deps.apps))]
+          : []),
         ...(company.mayInviteAs.length > 0
           ? [queryClient.query(libraryInvitationsQuery(params.companyId))]
           : []),

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
+import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import type { Person } from '../identity/test-hub.ts'
 import { call, personOn } from '../identity/test-hub.ts'
@@ -13,7 +14,29 @@ const BACKFILL = readFile(
   'utf8',
 )
 
-test('a migração põe na lista de cada app publicado o membro que deixou sinal de uso', async (t) => {
+type AppCompany = Awaited<ReturnType<typeof appCompany>>
+
+/** The two signals of use F4 reads, written as the Hub keeps them: a data read and an app session. */
+function signalsIn({ hub, companyId, projectId }: AppCompany) {
+  function read(who: Person, agent: string, project = projectId) {
+    return hub.test.asOwner(
+      `insert into data.data_read (id, company_id, at, person_id, agent, project_id, verb, tables, outcome, ms)
+        values (gen_random_uuid(), $1, now(), $2, $3, $4, 'SAMPLE', '{}', 'OK', 1)`,
+      [companyId, who.id, agent, project],
+    )
+  }
+  function session(who: Person, hostLabel: string) {
+    return hub.test.asOwner(
+      `insert into apps.app_session (token_hash, host_label, person_id, company_id, project_id, hub_session_id)
+        select $1, $2, $3, $4, $5, id from auth.session where user_id = $3 limit 1`,
+      [randomBytes(32).toString('hex'), hostLabel, who.id, companyId, projectId],
+    )
+  }
+  return { read, session }
+}
+
+/** Who the migration finds: each kind of person, with the signal of use or the row each one left. */
+async function usage(t: TestContext) {
   const c = await appCompany(t)
   const { hub, ana, companyId, projectId, projects } = c
   // Pedidos declares roles, Estoque none, and Vendas was never published.
@@ -45,20 +68,7 @@ test('a migração põe na lista de cada app publicado o membro que deixou sinal
   )
   const shared = await call(hub, ana, 'PUT', `${projects}/${projectId}/people/${inside.id}`)
   assert.equal(shared.statusCode, 204, shared.body)
-  function read(who: Person, agent: string, project = projectId) {
-    return hub.test.asOwner(
-      `insert into data.data_read (id, company_id, at, person_id, agent, project_id, verb, tables, outcome, ms)
-        values (gen_random_uuid(), $1, now(), $2, $3, $4, 'SAMPLE', '{}', 'OK', 1)`,
-      [companyId, who.id, agent, project],
-    )
-  }
-  function session(who: Person, hostLabel: string) {
-    return hub.test.asOwner(
-      `insert into apps.app_session (token_hash, host_label, person_id, company_id, project_id, hub_session_id)
-        select $1, $2, $3, $4, $5, id from auth.session where user_id = $3 limit 1`,
-      [randomBytes(32).toString('hex'), hostLabel, who.id, companyId, projectId],
-    )
-  }
+  const { read, session } = signalsIn(c)
   await read(reads, 'APP')
   await read(reads, 'APP', vendasId)
   await session(open, 'pedidos--empresa-a')
@@ -66,11 +76,19 @@ test('a migração põe na lista de cada app publicado o membro que deixou sinal
   await read(builderRead, 'BUILDER')
   for (const who of [ana, rui, inside, gone, eva]) await read(who, 'APP')
   assert.equal((await removeMemberOf(hub, ana, companyId, gone.id)).statusCode, 200)
-  const rows = () =>
-    hub.test.asOwner(
+  const people = { reads, open, preview, quiet, old, eva }
+  return { c, ...people }
+}
+
+test('a migração põe na lista de cada app publicado o membro que deixou sinal de uso', async (t) => {
+  const { c, reads, open, preview, quiet, old, eva } = await usage(t)
+  const { hub } = c
+  function rows() {
+    return hub.test.asOwner(
       `select p.name, a.person_id, a.role, a.every_role from projects.app_access a
         join projects.project p on p.id = a.project_id order by p.name, a.person_id`,
     )
+  }
   const evaBefore = await hub.test.asOwner(
     'select granted_at from projects.app_access where person_id = $1',
     [eva.id],
@@ -78,12 +96,9 @@ test('a migração põe na lista de cada app publicado o membro que deixou sinal
 
   await hub.test.asOwner(await BACKFILL)
 
-  const row = (name: string, who: Person, role: string | null, everyRole: boolean) => ({
-    name,
-    person_id: who.id,
-    role,
-    every_role: everyRole,
-  })
+  function row(name: string, who: Person, role: string | null, everyRole: boolean) {
+    return { name, person_id: who.id, role, every_role: everyRole }
+  }
   const expected = [
     row('Estoque', old, null, false),
     row('Pedidos', reads, null, true),

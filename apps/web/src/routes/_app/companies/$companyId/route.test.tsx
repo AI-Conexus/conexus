@@ -30,7 +30,7 @@ function remembered(...numbers: number[]) {
   )
 }
 
-function open(path: string, projects = PROJECTS, role = 'member') {
+function open(path: string, projects = PROJECTS, role = 'developer') {
   server.use(...projectsRead({ projects, databaseReady: true, mayDelete: false, role }))
   const conexus = createConexus(createMemoryHistory({ initialEntries: [path] }))
   render(<Conexus conexus={conexus} />)
@@ -62,10 +62,14 @@ function linkNames(scope: BoundFunctions<typeof queries>) {
     .map((link) => link.getAttribute('aria-label') ?? link.textContent)
 }
 
-test('o membro: o trilho tem Início, Projetos, Integrações, Dados, Configurações e a conta; a lista é a da dona, sem Projetos recentes (critérios 3, 5 e 9)', async () => {
-  open(HOME)
+test('o membro: o trilho tem Início, Integrações, Dados, Configurações e a conta, sem Projetos nem a leitura deles; a lista é a da dona, sem Projetos recentes (critérios 3, 5 e 9)', async () => {
+  const asked: string[] = []
+  server.events.on('request:start', ({ request }) => asked.push(new URL(request.url).pathname))
+  open(HOME, PROJECTS, 'member')
   const { rail, list } = await sidebar()
-  expect(linkNames(rail)).toEqual(['Início', 'Projetos', 'Integrações', 'Dados', 'Configurações'])
+  expect(linkNames(rail)).toEqual(['Início', 'Integrações', 'Dados', 'Configurações'])
+  expect(await screen.findByText(/^Nenhum app ainda\./)).toBeTruthy()
+  expect(asked).not.toContain(`/api/companies/${COMPANY.id}/projects`)
   expect(rail.getByRole('button', { name: 'Conta de Ana Lima' })).toBeTruthy()
   expect(rail.getByRole('link', { name: 'Início' }).getAttribute('aria-current')).toBe('page')
   expect(rail.getByRole('link', { name: 'Configurações' }).getAttribute('href')).toBe(
@@ -100,7 +104,7 @@ test('o trilho da dona tem Dados logo depois de Integrações, e o membro també
   ])
   expect(owner.list.queryByText('Projetos recentes')).toBeNull()
   cleanup()
-  open(HOME)
+  open(HOME, PROJECTS, 'member')
   const member = await sidebar()
   expect(member.rail.getByRole('link', { name: 'Dados' })).toBeTruthy()
 })

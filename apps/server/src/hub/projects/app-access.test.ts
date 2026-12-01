@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import { APP_SESSION_HEADER } from '@conexus/hub-api'
-import { browser, handoff, PEDIDOS } from '../apps/test-handoff.ts'
-import type { Hub, Person } from '../identity/test-hub.ts'
+import { check, sessionOf } from '../apps/test-app-journey.ts'
+import { PEDIDOS } from '../apps/test-handoff.ts'
+import type { Person } from '../identity/test-hub.ts'
 import { BRUNO, CARLA, call, personOn } from '../identity/test-hub.ts'
 import { codeOf, memberOn } from '../identity/test-library.ts'
 import { appCompany, ROLES } from './test-app-company.ts'
@@ -22,28 +22,6 @@ function refused(response: { statusCode: number; json(): unknown }) {
 
 async function listed(c: AppCompany, person: Person, at = c.access) {
   return Object((await call(c.hub, person, 'GET', at)).json())
-}
-
-async function appSession(hub: Hub, person: Person, host: string) {
-  const { binding, hash } = browser()
-  const made = await handoff(hub, person, { host, binding: hash })
-  assert.equal(made.statusCode, 303, made.body)
-  const code = String(new URL(String(made.headers.location)).searchParams.get('code'))
-  const redeemed = await hub.edge.inject({
-    method: 'POST',
-    url: '/api/app-sessions',
-    headers: { 'content-type': 'application/json' },
-    payload: JSON.stringify({ host, code, binding }),
-  })
-  return String(Object(redeemed.json()).session)
-}
-
-function checkSession(hub: Hub, host: string, session: string) {
-  return hub.edge.inject({
-    method: 'GET',
-    url: `/api/app-sessions/current?host=${host}`,
-    headers: { [APP_SESSION_HEADER]: session },
-  })
 }
 
 test('dar acesso: quem pode, e as recusas', async (t) => {
@@ -250,8 +228,8 @@ test('a lista da empresa e o tirar de todos', async (t) => {
   // Carla also gets Estoque as a pending invitation and has a live session in Pedidos.
   const pending = await c.invite(ana, CARLA.email, 'gerente', undefined, estoque)
   const pendingId = String(Object(pending.json()).invitation.id)
-  const session = await appSession(hub, carla, PEDIDOS)
-  assert.equal((await checkSession(hub, PEDIDOS, session)).statusCode, 200)
+  const session = await sessionOf(hub, carla, PEDIDOS)
+  assert.equal((await check(hub, PEDIDOS, session)).statusCode, 200)
 
   assert.deepEqual(refused(await call(hub, bruno, 'DELETE', `${company}/${carla.id}`)), [
     404,
@@ -259,7 +237,7 @@ test('a lista da empresa e o tirar de todos', async (t) => {
   ])
   assert.equal((await call(hub, ana, 'DELETE', `${company}/${carla.id}`)).statusCode, 204)
   assert.deepEqual(Object(Object((await call(hub, ana, 'GET', company)).json())).people, [])
-  assert.deepEqual(refused(await checkSession(hub, PEDIDOS, session)), [401, 'APP_SESSION_INVALID'])
+  assert.deepEqual(refused(await check(hub, PEDIDOS, session)), [401, 'APP_SESSION_INVALID'])
   const link = await hub.app.inject({
     method: 'GET',
     url: `/api/invitations/${pendingId}`,

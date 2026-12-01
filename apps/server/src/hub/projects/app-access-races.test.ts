@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { browser, handoff, PEDIDOS } from '../apps/test-handoff.ts'
 import { queued, withOwnerLock } from '../../platform/test-database.ts'
+import { browser, handoff, PEDIDOS } from '../apps/test-handoff.ts'
 import type { Person } from '../identity/test-hub.ts'
 import { CARLA, call, personOn } from '../identity/test-hub.ts'
 import { memberOn, removeMemberOf } from '../identity/test-library.ts'
@@ -34,8 +34,9 @@ test('trocar e tirar com o papel tirado ao mesmo tempo: a empresa trava antes da
 test('pôr e sair: Dora põe Caio na lista enquanto Ana o tira da empresa; depois das duas, ele não tem linha nem abre o app', async (t) => {
   const c = await appCompany(t)
   const { hub, ana, companyId, projectId, projects, access } = c
-  const person = (name: string, role: string) =>
-    memberOn(hub, companyId, { name, email: `${name.toLowerCase()}@example.test` }, role)
+  function person(name: string, role: string) {
+    return memberOn(hub, companyId, { name, email: `${name.toLowerCase()}@example.test` }, role)
+  }
   const dora = await person('Dora', 'developer')
   const shared = await call(hub, ana, 'PUT', `${projects}/${projectId}/people/${dora.id}`)
   assert.equal(shared.statusCode, 204, shared.body)

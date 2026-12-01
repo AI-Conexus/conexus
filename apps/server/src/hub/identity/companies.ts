@@ -108,6 +108,8 @@ export function readCompany(
         manageTeams: admitted.may('manageTeams'),
         manageDataGrants: admitted.may('manageDataGrants'),
         viewAppData: admitted.may('viewAppData'),
+        build: admitted.may('readProjects'),
+        manageCompanyAppAccess: admitted.may('manageCompanyAppAccess'),
       },
     }
   })

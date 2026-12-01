@@ -487,7 +487,7 @@ Hipótese, fora do repositório até o estudo do marco (etapa do Negócio, `D4`,
 
 - **Para que serve.** Dizer em qual Projeto a pessoa está e levá-la a cada parte. E6, E7.
 - **Conteúdo obrigatório.** Marca e nome do Projeto na mesma linha (mapa 5.3); seletor com 5 recentes e "Todos os projetos" (`hub/projects/project-rail.tsx`); os oito itens na ordem do mapa 5; coluna perto de 240 px, botão de recolher à vista, ícones quando recolhida, estado guardado (mapa 5.3); nada "em breve".
-- **Ações.** Ir a cada parte, trocar de Projeto, recolher. Agentes e Automações com `manageAgents` e `manageAutomations`; Dados com `viewAppData` (`project-rail.tsx`).
+- **Ações.** Ir a cada parte, trocar de Projeto, recolher. Dados com `viewAppData` (`project-rail.tsx`).
 - **Ação principal.** Ir à parte escolhida.
 - **Estados.** Nome em esqueleto; falha vira "Projeto"; Projeto inexistente mostra o menu inteiro; recolhida; celular.
 - **Faixa de dados.** Nome 1 a 100, cortado (`ui/sidebar-selector.tsx`); 8 itens; 5 recentes.
@@ -499,7 +499,7 @@ Hipótese, fora do repositório até o estudo do marco (etapa do Negócio, `D4`,
 
 - **Para que serve.** Pedir o app em conversa, ver o que o Builder montou e publicar. A1; A2, A3 e A8 vão aqui; A7 pelas abas.
 - **Conteúdo obrigatório.** Abas Prévia, Código e Alterações (W31; hoje duas, `hub/projects/area.tsx`); versão de agora e se está publicada; "Versão ▾" (W31); Abrir app (`area.tsx`); Publicar (`area.tsx`); aviso da última falha. Plano e conferência: hipótese, fora do repositório até o estudo do marco.
-- **Ações.** Abas, tamanho da Prévia, Abrir app, todos. Publicar, quem publica (`publish.tsx`). Conversar, todo papel.
+- **Ações.** Abas, tamanho da Prévia, Abrir app, quem está no Projeto. Publicar, quem publica (`publish.tsx`). Conversar, quem está no Projeto.
 - **Ação principal.** Duas áreas, uma por área (enviar na conversa, Publicar na linha de cima). Qual domina é escolha em aberto.
 - **Estados.** "Ainda não há uma prévia disponível…" (`hub/apps/preview/stage.tsx`); etiqueta de versão (`area.tsx`); Projeto não encontrado; Prévia recusada (`preview.tsx`); Safari (`preview.tsx`).
 - **Faixa de dados.** Versões sem medida.
@@ -561,7 +561,7 @@ Hipótese, fora do repositório até o estudo do marco. As fontes são web W31 (
 
 - **Para que serve.** Ver as versões e escolher qual vale para quem abre o app. A6, E3, E5.
 - **Conteúdo obrigatório.** Da mais nova à mais velha: "Versão N", estado em palavra (`hub/apps/versions.tsx`), dia e hora, quem enviou; a última falha.
-- **Ações.** "Publicar esta", quem publica, em versão pronta não publicada, com diálogo (`publish.tsx`). Ler, todo membro.
+- **Ações.** "Publicar esta", quem publica, em versão pronta não publicada, com diálogo (`publish.tsx`). Ler, quem está no Projeto.
 - **Ação principal.** Publicar esta versão.
 - **Estados.** "Nenhuma versão ainda…"; esqueleto; sem paginação (`packages/hub-api/src/apps.ts`); erro; não encontrado; enviando; falhou; versão sumida (`publish.tsx`).
 - **Faixa de dados.** De 0 sem teto; cresce com o uso.
