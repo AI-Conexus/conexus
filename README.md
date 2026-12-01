@@ -12,7 +12,7 @@ ficam fora daqui, no repositório privado das provas.
 
 - **[O roteiro](docs/roadmap.md)**: as etapas, a que está em construção e o que você fez ao fim de
   cada uma. Em português.
-- **[O cartão da etapa em construção](docs/steps/)**: o que você vai conseguir fazer no fim dela, e
+- **[Os cartões em construção](docs/steps/)**: o que você vai conseguir fazer no fim de cada um, e
   a página que você aprova. Em português.
 - **[O mapa dos documentos](docs/index.md)**: cada documento em uma linha, com o assunto de que ele
   é dono.

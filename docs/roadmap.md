@@ -37,7 +37,7 @@ do contrato podem estar as nossas cópias, no lago de cada empresa, na AWS
 ([0070](decisions/0070-copied-company-data-lives-in-a-lake-on-aws.md)); as ferramentas ao vivo do
 kit, como o Gmail, que o agente consulta e nunca copia; e, mais tarde, a plataforma de dados ou o
 banco que a empresa já tem, como o seu exemplo do Databricks ou os bancos que o Mitra liga direto.
-Ideia nova entra pelo único estudo aberto de uma
+Ideia nova entra pelo estudo de uma
 trilha, nunca por fora do roteiro.
 
 As trilhas andam juntas, cada uma na ordem dos seus marcos, com a página em
@@ -82,9 +82,8 @@ apagado: o texto está no histórico do `main`, no commit `f10e8a07`. A vaga fic
 **O que brilha primeiro.** `D1`, `D2` e o Construtor do harness: ligar um sistema em um clique,
 perguntar sobre o dado copiado e receber um app construído e conferido.
 
-**O que não se faz agora.** O que nunca se faz está na [VISION.md](../VISION.md). Mais de um estudo
-aberto por trilha. O auto-router. Subagentes forçados, pesquisa em três frentes e auditor do plano como
-agente.
+**O que não se faz agora.** O que nunca se faz está na [VISION.md](../VISION.md). O auto-router. Subagentes forçados,
+pesquisa em três frentes e auditor do plano como agente.
 
 ### O que você fornece, e quando
 
