@@ -203,6 +203,14 @@
       "name": "quem publica"
     },
     {
+      "file": "apps/server/src/hub/apps/publish.test.ts",
+      "name": "não há como passar o app publicado a outra pessoa"
+    },
+    {
+      "file": "apps/server/src/hub/apps/send-data.test.ts",
+      "name": "o apelido que a Prévia lia de outra tabela"
+    },
+    {
       "file": "apps/server/src/hub/apps/repair.test.ts",
       "name": "a reparação sobe a publicada também"
     },

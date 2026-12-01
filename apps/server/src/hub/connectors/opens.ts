@@ -4,9 +4,9 @@ import type { CompanyId, LakeTableId, Opens, PersonId, ProjectId } from '@conexu
 import { ConnectionId, ConnectorId, OperationId } from '@conexus/hub-api'
 import { and, eq } from 'drizzle-orm'
 import type { ReadTx } from '../../platform/database.ts'
+import { tablesReadBy } from '../apps/public.ts'
 import type { IdentityPorts, PersonSpeaker } from '../identity/public.ts'
 import { audienceOf, readsTable, speakerOf } from '../identity/public.ts'
-import { tablesReadBy } from '../apps/public.ts'
 import { appUsersOf } from '../projects/public.ts'
 import type { MarkedTablesOf } from './apps-reading.ts'
 import { readOf } from './grants.ts'
@@ -38,7 +38,7 @@ function targetsOf(home: Home, declared: NonNullable<Manifest['connectors']>): T
 }
 
 /** The label the kit gives a marked table, its lake name when the kit no longer declares it. */
-function tableLabel(table: Readonly<{ name: string; connectorId: string; source: string }>) {
+function tableLabel(table: Readonly<{ name: string; connectorId: ConnectorId; source: string }>) {
   const declared = connectorOf(table.connectorId)?.tables?.declared ?? []
   return declared.find((each) => sourceOf(each) === table.source)?.label ?? table.name
 }

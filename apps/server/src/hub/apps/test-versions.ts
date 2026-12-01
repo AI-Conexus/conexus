@@ -2,8 +2,18 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import type { TestContext } from 'node:test'
 import { Manifest } from '@conexus/app-contract'
-import { AppVersion, CompanyId, PersonId, PreviewData, ProjectId, RunId } from '@conexus/hub-api'
+import {
+  AppVersion,
+  CompanyId,
+  dataSchema,
+  PersonId,
+  PreviewData,
+  ProjectId,
+  publishLogin,
+  RunId,
+} from '@conexus/hub-api'
 import { z } from 'zod'
+import { queryAsLogin } from '../../platform/test-app-logins.ts'
 import { createCompanyDatabase } from '../../platform/test-company-postgres.ts'
 import { copyOf, tableOf } from '../copies/test-lake-tables.ts'
 import type { Hub, Person } from '../identity/test-hub.ts'
@@ -170,4 +180,22 @@ export async function plantVersion(
       where project_id = $3`,
     [version.id, version.claim, projectId],
   )
+}
+
+/** The tables of the app's published data after `made` is added, made as the lake's task makes them: by the publisher. */
+export async function publishedTables(
+  subject: Awaited<ReturnType<typeof companyForVersions>>,
+  ...made: string[]
+) {
+  const id = ProjectId.parse(subject.projectId)
+  const { owner, companyId, hub } = subject
+  const schema = `"${dataSchema(id)}"`
+  function asPublisher(text: string) {
+    return queryAsLogin(owner, publishLogin(companyId), hub.config.appLoginKey, text)
+  }
+  for (const table of made) await asPublisher(`create table ${schema}.${table} (v int)`)
+  const rows = await asPublisher(
+    `select tablename from pg_tables where schemaname = '${dataSchema(id)}' order by 1`,
+  )
+  return rows.map((row) => row.tablename)
 }

@@ -5,11 +5,10 @@ import type { CatalogSystem } from '@conexus/hub-api'
 import { APP_SESSION_HEADER, Catalog, ConnectionId, OperationId } from '@conexus/hub-api'
 import { browser, frameHandoff, PEDIDOS_PREVIA, sessionOf } from '../apps/test-handoff.ts'
 import { companyForVersions, folder, plantLakeTable, send } from '../apps/test-versions.ts'
-import { call } from '../identity/test-hub.ts'
-import { memberOn } from '../identity/test-library.ts'
 import type { RolesWorld } from '../data/test-company.ts'
 import { rolesWorld } from '../data/test-company.ts'
-import { changeRoleOf } from '../identity/test-library.ts'
+import { call } from '../identity/test-hub.ts'
+import { changeRoleOf, memberOn } from '../identity/test-library.ts'
 import type { Consumer, ConsumerContext } from './public.ts'
 import { operationLeaf, principalFor } from './public.ts'
 import { grantsOf, NO_LAKE } from './test-grants.ts'
@@ -306,7 +305,7 @@ test('uma tabela, todas as portas: a mesma desenvolvedora vê a tabela em Dados,
   const grants = grantsOf(w.hub, w.companyId)
   async function seen() {
     const listed = await call(w.hub, dora, 'GET', `/api/companies/${w.companyId}/lake-tables`)
-    const tables = (listed.json() as { id: string }[]).map(({ id }) => id)
+    const tables = Array.from(Object(listed.json()), (table) => Object(table).id)
     const sent = await send(w, dora, folder({ data: [notas] }))
     const preview = await frameHandoff(w.hub, dora, {
       host: PEDIDOS_PREVIA,

@@ -3,7 +3,7 @@ import { CompanyId, getStatus } from '@conexus/hub-api'
 import type { FastifyInstance } from 'fastify'
 import { centralOf } from './central-of.ts'
 import { runFirstPerson, runMigrate } from './commands.ts'
-import { conversationsOf } from './conversations-of.ts'
+import { conversationsOf, ownedConversationsOf } from './conversations-of.ts'
 import { createModelAccounts, signInFlows } from './harness/model-accounts/public.ts'
 import { createNetwork } from './harness/network/public.ts'
 import { accessOf } from './hub/access/public.ts'
@@ -18,8 +18,6 @@ import {
 import { createAudit } from './hub/audit/public.ts'
 import type { Connectors, ConnectorTuning } from './hub/connectors/public.ts'
 import { createConnectors } from './hub/connectors/public.ts'
-import type { ConversationReleaseScope } from './hub/conversations/public.ts'
-import { createConversations } from './hub/conversations/public.ts'
 import { lakeCopiesOf, markedTablesOf } from './hub/copies/public.ts'
 import type { DataDeps } from './hub/data/public.ts'
 import { createCompanyData, createDataReads, recordRead } from './hub/data/public.ts'
@@ -34,7 +32,7 @@ import type { Status } from './hub/status/public.ts'
 import { createStatus } from './hub/status/public.ts'
 import { createTreatment } from './hub/treatment/public.ts'
 import type { BuilderDeps } from './mastra/index.ts'
-import { conversationThreads, e2bMachines, hubModels, mountStudio } from './mastra/index.ts'
+import { e2bMachines, hubModels, mountStudio } from './mastra/index.ts'
 import type { CopyQueue, CopyTasks, LakeStacks, LakeTables } from './platform/aws.ts'
 import { createAws, subjectPortsOf } from './platform/aws.ts'
 import type { CloudflareApps } from './platform/cloudflare.ts'
@@ -187,13 +185,9 @@ export function subjectsOf(deps: SubjectDeps) {
       ...deps.builder,
     },
   })
-  const owned = createConversations({
-    ...{ database, identity, threads: conversationThreads(conversations.mastra) },
+  const { owned, releaseConversations } = ownedConversationsOf({
+    ...{ database, identity, conversations },
   })
-  async function releaseConversations(scope: ConversationReleaseScope) {
-    await owned.release(scope)
-    await conversations.release(scope)
-  }
   const projects = createProjects({
     ...{ database, identity, neon, log, appsDomain, appRemoval, appVersionsOf: versionNumbersOf },
     ...{ releaseConversations, ...appAccessOf(database), publicOrigin: config.publicOrigin },
@@ -215,10 +209,9 @@ export function subjectsOf(deps: SubjectDeps) {
   })
   const { noticeRequests } = notifications
   const opensOf: OpensOf = (...args) => connectors.opens(...args)
-  const { presentUnlessReadsAll } = apps
   const requests = requestsOf({
     ...{ ...checks, database, identity, noticeRequests, opensOf, log },
-    presentUnlessReadsAll,
+    presentUnlessReadsAll: apps.presentUnlessReadsAll,
   })
   const modelAccounts = createModelAccounts({
     ...{ database, identity, sealKeys, flows: signInFlows(), log },

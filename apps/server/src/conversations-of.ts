@@ -1,10 +1,13 @@
 import type { LakeClock } from './harness/copy-clock/public.ts'
 import { copyClockWorkflow, createLakeClock } from './harness/copy-clock/public.ts'
+import type { ConversationReleaseScope } from './hub/conversations/public.ts'
+import { createConversations } from './hub/conversations/public.ts'
 import type { LakeRuns } from './hub/copies/public.ts'
 import type { BuilderDeps } from './mastra/index.ts'
 import {
   BUILDER_ID,
   COPY_WORKFLOW,
+  conversationThreads,
   createBuilder,
   createMastra,
   createMastraStorage,
@@ -78,4 +81,21 @@ export function conversationsOf(deps: ConversationsDeps) {
     },
   })
   return { conversations, lakeClock }
+}
+
+/** The people's conversations over Mastra's threads; a removal releases them there and in `conversations`. */
+export function ownedConversationsOf(
+  deps: Omit<Parameters<typeof createConversations>[0], 'threads'> & {
+    conversations: ReturnType<typeof conversationsOf>['conversations']
+  },
+) {
+  const { database, identity, conversations } = deps
+  const owned = createConversations({
+    ...{ database, identity, threads: conversationThreads(conversations.mastra) },
+  })
+  async function releaseConversations(scope: ConversationReleaseScope) {
+    await owned.release(scope)
+    await conversations.release(scope)
+  }
+  return { owned, releaseConversations }
 }

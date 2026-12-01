@@ -45,8 +45,9 @@ async function planted(
   w: Pick<Awaited<ReturnType<typeof world>>, 'projectId' | 'companyId' | 'owner' | 'hub'>,
 ) {
   const schema = `"${dataSchema(ProjectId.parse(w.projectId))}"`
-  const asPublisher = (text: string) =>
-    queryAsLogin(w.owner, publishLogin(w.companyId), w.hub.config.appLoginKey, text)
+  function asPublisher(text: string) {
+    return queryAsLogin(w.owner, publishLogin(w.companyId), w.hub.config.appLoginKey, text)
+  }
   await asPublisher(`create table ${schema}.notas (nunota int)`)
   await asPublisher(`insert into ${schema}.notas values (4242)`)
 }
