@@ -423,13 +423,17 @@ As três linhas de teste da tabela de referência.
 | --- | --- | --- |
 | `H/copies/lake-list.test.ts` | Cria um caso | — |
 | `H/apps/publications.test.ts` | Cria um caso | — |
-| `H/access/conformance.test.ts` | Cria um caso | — |
+| `H/access/conformance.test.ts` | Cria um caso; `Scenario`, `released`, `pedidos` e `SCENARIOS` saem para `test-consumers.ts` | — |
+| `H/access/test-consumers.ts` | Cria, com os cenários de `conformance.test.ts`, sem mudar o conteúdo | `conformance.test.ts` |
 | `H/identity/memberships-central.test.ts` | Cria um caso | — |
 | `scripts/server-test-seconds.json` | Apaga a chave de `invitation-lifecycle.test.ts` (`:131`), arquivo que não existe | `scripts/server-shards.test.ts:87,110,146` |
 
 O que as partes 2 e 3 mudam aqui: a parte 2 reescreve um comentário de `memberships.ts` (`:158`)
-e move linhas, sem tocar `keepOwner`. A U2 da parte 3 dá a `PlannedDataset` o campo `reader` e muda
-`publications.test.ts:42-49`. O caso novo confere `notas` com `reader = app_<id>_pub`.
+e move linhas, sem tocar `keepOwner`. A U3 da parte 2 faz o envio pedir `project: ['read']`
+(`sendBuilderVersion`, `H/identity/actions.ts`): só envia quem está no Projeto, e o Membro não
+entra em nenhum (`H/identity/roles.ts`). Ela também deixa `conformance.test.ts` em 299 das 300
+linhas que o Biome aceita (code C77). A U2 da parte 3 dá a `PlannedDataset` o campo `reader` e
+muda `publications.test.ts:42-49`.
 
 ### As skills e a leitura
 
@@ -438,7 +442,9 @@ e move linhas, sem tocar `keepOwner`. A U2 da parte 3 dá a `PlannedDataset` o c
 ### A ordem do trabalho
 
 1. **Camada e modelo.** Critérios: 7.
-   - **Testes:** como em `lake-list.test.ts:167-220`: Bia, Membro, com `tratado: { kind: 'LAYER' }`
+   - **Testes:** como em `lake-list.test.ts:167-220`, mas Bia é Desenvolvedora com o Projeto
+     compartilhado, como na página: sem o Projeto, o envio dela não passa da admissão e não chega a
+     `NOT_IN_ROLE`. Bia com `tratado: { kind: 'LAYER' }`
      não lista `sankhya_notas`; com `tratado: { kind: 'TABLES', tables: [notas.id] }`, idem; com
      `negocio: { kind: 'LAYER' }`, idem; com `negocio: { kind: 'MODELS' }` sobre um modelo criado
      por SQL do dono, idem. Em cada caso, o envio de uma versão que lê `notas` responde
@@ -447,14 +453,19 @@ e move linhas, sem tocar `keepOwner`. A U2 da parte 3 dá a `PlannedDataset` o c
    - **Mutações à mão:** `layer === 'current'` vira `true` em `granted-reach.ts:52`, depois em
      `:55`; `TREATMENT_MODEL` passa a ligar `currentLayer` (`:57`). Cada uma deixa o teste vermelho.
 2. **A rodada segue.** Critérios: 8.
-   - **Testes:** Dora publica a versão que lê `notas`; Ana tira a concessão dela, depois tira Dora;
+   - **Testes:** Dora, Desenvolvedora com o Projeto compartilhado e a concessão de `notas`, publica
+     a versão que lê `notas`; Ana tira a concessão dela, depois tira Dora;
      `publicationsOf` ainda planeja `notas` para o app.
    - **Mutações à mão:** `plannedOf` filtrado por `mayReadTables` de quem publicou: vermelho. A
      mutação pede ler `app.publishedBy` na linha de `plannedOf`, que hoje não o seleciona; são
      poucas linhas, só para a mutação.
-   - **A forma:** depois da parte 3, a linha do plano é `{ projectId, dataset, reader }`; o caso
-     confere `notas` com `reader = app_<id>_pub`.
+   - **A forma:** o caso confere a linha do plano da base. Sem a parte 3 é `{ projectId, dataset }`;
+     com ela, `{ projectId, dataset, reader }` e `reader = app_<id>_pub`. A que entrar depois no
+     `main` ajusta este caso, como ajusta `publications.test.ts:42-49`.
 3. **A porta recusa quem não é membro.** Critérios: 9.
+   - **Arquivos:** `Scenario`, `released`, `pedidos` e `SCENARIOS` passam, sem mudar, de
+     `conformance.test.ts` para `H/access/test-consumers.ts`, ao lado de `test-grants.ts`; o teste
+     novo fica em `conformance.test.ts`, que sem isso passa das 300 linhas.
    - **Testes:** para cada consumidor da porta, o contexto do cenário com `personId` de uma pessoa
      sem linha em `auth.member` (`personOn`, `H/identity/test-hub.ts:229`); a chamada à porta
      rejeita com a falha `NOT_FOUND`.
