@@ -2,13 +2,19 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import type { CatalogSystem } from '@conexus/hub-api'
-import { Catalog, ConnectionId, OperationId } from '@conexus/hub-api'
+import { APP_SESSION_HEADER, Catalog, ConnectionId, OperationId } from '@conexus/hub-api'
+import { browser, frameHandoff, PEDIDOS_PREVIA, sessionOf } from '../apps/test-handoff.ts'
+import { companyForVersions, folder, plantLakeTable, send } from '../apps/test-versions.ts'
+import { call } from '../identity/test-hub.ts'
+import { memberOn } from '../identity/test-library.ts'
 import type { RolesWorld } from '../data/test-company.ts'
 import { rolesWorld } from '../data/test-company.ts'
 import { changeRoleOf } from '../identity/test-library.ts'
 import type { Consumer, ConsumerContext } from './public.ts'
 import { operationLeaf, principalFor } from './public.ts'
-import { grantsOf } from './test-grants.ts'
+import { grantsOf, NO_LAKE } from './test-grants.ts'
+
+const DORA = { name: 'Dora Reis', email: 'dora@example.test' }
 
 type Scenario = Readonly<{
   /** The context Bruno converses in, for the consumer, as the conversation tells the door. */
@@ -125,6 +131,56 @@ function recordsOf(w: RolesWorld) {
   )
 }
 
+/**
+ * What Bruno's Prévia reads of `pedidos`: a version on the Prévia that declares it, the connection
+ * released to the Projeto, and Bruno's session on the Prévia's host, as the dispatcher holds it.
+ */
+async function previewOf(w: RolesWorld) {
+  const { hub, companyId, projectId, anaId } = w.on
+  await released(w)
+  const declared = [{ connector: 'sankhya', operations: ['pedidos'] }]
+  await hub.test.asOwner(
+    'insert into apps.app (project_id, company_id) values ($1, $2) on conflict do nothing',
+    [projectId, companyId],
+  )
+  const versionId = randomUUID().replaceAll('-', '')
+  await hub.test.asOwner(
+    `insert into apps.app_version (id, company_id, project_id, number, state, manifest, digest,
+       sent_by, attempt_key, created_at)
+     values ($1, $2, $3, 1, 'ready', $4::jsonb, repeat('0', 64), $5, $1, now())`,
+    [
+      versionId,
+      companyId,
+      projectId,
+      JSON.stringify(folder({ connectors: declared }).manifest),
+      anaId,
+    ],
+  )
+  await hub.test.asOwner('update apps.app set live_version_id = $1 where project_id = $2', [
+    versionId,
+    projectId,
+  ])
+  await hub.test.asOwner(
+    "update projects.company_database set host = 'db.test.invalid' where company_id = $1",
+    [companyId],
+  )
+  const session = await sessionOf(hub, w.bruno, PEDIDOS_PREVIA)
+  return async () => {
+    const read = await hub.edge.inject({
+      method: 'POST',
+      url: '/api/app-connector-calls',
+      headers: { 'content-type': 'application/json', [APP_SESSION_HEADER]: session },
+      payload: JSON.stringify({
+        ...{ host: PEDIDOS_PREVIA, connector: 'sankhya', operation: 'pedidos' },
+        ...{ connection: null, input: { codigoEmpresa: 1, page: 0 }, deadlineMs: 5000 },
+      }),
+    })
+    const { kind } = Object(read.json())
+    assert.ok(kind === 'OK' || kind === 'NOT_GRANTED', read.body)
+    return kind === 'OK' ? ['pedidos'] : []
+  }
+}
+
 function names(systems: readonly CatalogSystem[]) {
   return operationsOf(systems).map(({ operation }) => operation)
 }
@@ -223,18 +279,48 @@ test('um acesso, todos os consumidores: o mesmo desenvolvedor vê o mesmo no Ass
   const { hub, ana, companyId, connectionId } = w.on
   assert.equal((await changeRoleOf(hub, ana, companyId, w.brunoId, 'developer')).statusCode, 200)
   const consumers = ['assistant', 'builder', 'construtor'] as const
+  const previa = await previewOf(w)
   async function seen() {
-    return Promise.all(
+    const catalogs = await Promise.all(
       consumers.map(async (consumer) =>
         names((await viewFor(w, await SCENARIOS[consumer].context(w))).list('system')),
       ),
     )
+    return [...catalogs, await previa()]
   }
-  assert.deepEqual(await seen(), [[], [], []], 'without a grant, nothing')
+  assert.deepEqual(await seen(), [[], [], [], []], 'without a grant, nothing')
   const grants = grantsOf(hub, companyId)
   const bruno = { kind: 'PERSON', personId: w.brunoId }
   await grants.set(ana, bruno, connectionId, { kind: 'TOOLS', operations: ['pedidos'] })
-  assert.deepEqual(await seen(), [['pedidos'], ['pedidos'], ['pedidos']])
+  assert.deepEqual(await seen(), [['pedidos'], ['pedidos'], ['pedidos'], ['pedidos']])
   await grants.set(ana, bruno, connectionId, { kind: 'NONE' })
-  assert.deepEqual(await seen(), [[], [], []], 'taken, nothing again')
+  assert.deepEqual(await seen(), [[], [], [], []], 'taken, nothing again')
+})
+
+test('uma tabela, todas as portas: a mesma desenvolvedora vê a tabela em Dados, envia a versão que a lê e abre a Prévia, e sem ela nada', async (t) => {
+  const w = await companyForVersions(t)
+  const { tableId } = await plantLakeTable(w, 'sankhya_tgfcab', ['nunota'])
+  const notas = { alias: 'notas', table: 'sankhya_tgfcab', columns: ['nunota'] }
+  assert.ok((await send(w, w.ana, folder({ data: [notas] }))).number !== undefined)
+  const dora = await memberOn(w.hub, w.companyId, DORA, 'developer')
+  const grants = grantsOf(w.hub, w.companyId)
+  async function seen() {
+    const listed = await call(w.hub, dora, 'GET', `/api/companies/${w.companyId}/lake-tables`)
+    const tables = (listed.json() as { id: string }[]).map(({ id }) => id)
+    const sent = await send(w, dora, folder({ data: [notas] }))
+    const preview = await frameHandoff(w.hub, dora, {
+      host: PEDIDOS_PREVIA,
+      binding: browser().hash,
+    })
+    if (preview.statusCode !== 200) {
+      assert.equal(Object(preview.json()).code, 'APP_DATA_NOT_REACHED', preview.body)
+    }
+    return [tables.includes(tableId), sent.preview?.state === 'ready', preview.statusCode === 200]
+  }
+  assert.deepEqual(await seen(), [false, false, false], 'without a grant, no door')
+  const doraOnly = { kind: 'PERSON', personId: dora.id }
+  await grants.lake(w.ana, doraOnly, { ...NO_LAKE, current: { kind: 'TABLES', tables: [tableId] } })
+  assert.deepEqual(await seen(), [true, true, true])
+  await grants.lake(w.ana, doraOnly, NO_LAKE)
+  assert.deepEqual(await seen(), [false, false, false], 'taken, no door again')
 })

@@ -55,7 +55,7 @@ export type CompanyOn = Awaited<ReturnType<typeof companyOn>>
 export async function rolesWorld(t: TestContext, also?: Parameters<typeof companyOn>[1]) {
   const on = await companyOn(t, also)
   const bruno = await memberOn(on.hub, on.companyId, BRUNO, 'admin')
-  return { on, brunoId: PersonId.parse(bruno.id), carlaId: PersonId.parse(on.carla.id) }
+  return { on, bruno, brunoId: PersonId.parse(bruno.id), carlaId: PersonId.parse(on.carla.id) }
 }
 
 export type RolesWorld = Awaited<ReturnType<typeof rolesWorld>>
