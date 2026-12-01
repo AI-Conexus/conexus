@@ -1,6 +1,11 @@
-# v0.24.138
+# v0.24.139
 
-Esta versão publica o que entrou no `main` depois da v0.24.137: 68 pull requests. O principal é a etapa
+A v0.24.138 não chegou ao Hub: a publicação parou na montagem da máquina do Construtor, porque o `npm ci`
+rodou sem permissão na pasta do app. Esta versão publica o mesmo conteúdo da v0.24.138, mais o conserto
+dessa montagem (https://github.com/developmentconexus-ops/conexus/pull/1637). Para você nada muda: a máquina
+do Construtor volta a montar.
+
+Esta versão publica o que entrou no `main` depois da v0.24.137: 69 pull requests. O principal é a etapa
 **Segurança: a admissão segura o papel até o commit**
 (https://github.com/developmentconexus-ops/conexus/pull/1532), a primeira parte do acesso por grupos e
 a saída do harness antigo.
