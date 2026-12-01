@@ -74,6 +74,11 @@ test('recusa guia ao lado de código de produto, mesmo com a palavra', () => {
   assert.match(result.stderr, /^method-change-with-product: apps\/server\/src\/main\.ts/)
 })
 
+test('aceita skill com a palavra ao lado do AGENTS.md de um pacote, que é documento', () => {
+  const dir = branch(['.agents/skills/conexus-qa/SKILL.md', 'packages/app/AGENTS.md', 'apps/web/AGENTS.md', WORD])
+  assert.equal(run(dir).status, 0)
+})
+
 test('recusa skill ao lado de um arquivo do trilho de desenho', () => {
   const result = run(branch(['.agents/skills/conexus-qa/SKILL.md', 'DESIGN.md', WORD]))
   assert.equal(result.status, 1)
