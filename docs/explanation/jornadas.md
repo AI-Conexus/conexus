@@ -115,7 +115,7 @@ A tela é o Início. Não há tela de conversas nem de automações.
 
 | Quem chega | O que quer | Frequência (hipótese, fonte) | Telas em ordem | Onde para hoje | Marco que muda |
 | --- | --- | --- | --- | --- | --- |
-| **JG6. Quem monta**, automatizando por acontecimento. Hipótese, fora do repositório até o estudo de `D5` | Um registro novo no sistema inicia o trabalho (G6) | Sem fonte além do roteiro | (H) Automações (novo gatilho) > Automação (execuções com o registro que disparou). As referências oferecem gatilhos por evento e vigia do sistema | Não existe | `D5`; decisões I e L do fundador (`docs/roadmap.md`) |
+| **JG6. Quem monta**, automatizando por acontecimento. Hipótese, fora do repositório até o estudo de `D5` | Um registro novo no sistema inicia o trabalho (G6) | Sem fonte além do roteiro | (H) Automações (novo gatilho) > Automação (execuções com o registro que disparou). As referências oferecem gatilhos por evento e vigia do sistema | Não existe | `D5`; decisões I e L do fundador (`docs/steps/trilhas/dados.md`) |
 
 #### Story map de Agentes
 

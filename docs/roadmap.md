@@ -69,6 +69,8 @@ quando, está no cartão que o pede.
    de etapas passadas ... se não vamos ter que aumentar ele". O teto de 1.600 palavras não sobe.
 3. **Sua empresa primeiro, as outras depois.** Em 2026-10-30: "eu vou começar na minha empresa ...
    depois disso ... eu vou jogar para as outras empresas".
+4. **A 24.6 congela.** Em 2026-10-20: "congelar 24.6", "a gente não vai construir agentes agora".
+5. **A 16 vai para depois da 21.1, antes da 22.** Em 2026-10-22.
 
 ## As etapas depois das trilhas
 

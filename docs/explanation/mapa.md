@@ -231,8 +231,8 @@ Dois grupos, Você e o nome da empresa.
 | Configuração | Quando | Fonte | Doc ou inferido |
 | --- | --- | --- | --- |
 | Avisos: os e-mails da empresa que recebem o aviso de cópia parada | o cartão da etapa 2 do lago (2026-11-21, "R1 a R2 a") | `docs/steps/trilhas/dados.md`; web W32 | doc |
-| Atividade e Uso, reservados | 21.1 e `D6` | web W32; `docs/roadmap.md` | doc; se ficam com a empresa ou com a Central, inferido |
-| Identidade da empresa (cores, letras, formas que os apps seguem) | `A2` ("3B") | `docs/roadmap.md`; trilha Agentes e Apps | doc; que fique nas Configurações, inferido |
+| Atividade e Uso, reservados | 21.1 e `D6` | web W32; `docs/steps/trilhas/dados.md` | doc; se ficam com a empresa ou com a Central, inferido |
+| Identidade da empresa (cores, letras, formas que os apps seguem) | `A2` ("3B") | `docs/steps/trilhas/agentes-e-apps.md`; trilha Agentes e Apps | doc; que fique nas Configurações, inferido |
 | Chaves para agentes de fora (a porta MCP) | cartão próprio, depois | `docs/steps/trilhas/dados.md` | doc; a tela, inferido |
 | Plano e cobrança | etapa 23 | `docs/roadmap.md` | doc; a tela, inferido |
 | Segurança (sessões, dois fatores) | nenhum | nada no repositório | lacuna |

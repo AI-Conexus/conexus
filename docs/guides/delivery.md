@@ -55,12 +55,12 @@ product decision, security boundary or operational prohibition.
   requests L2 allows, usually two or three, one commit per unit; a unit never spans two. Beside CI, one Opus reviewer who built none of it reads each pull
   request at its exact head by [`conexus-review`](../../.agents/skills/conexus-review/SKILL.md); a
   changed head gets a second review of only what was fixed. A browser agent proves each pull request
-  that changes a screen ([testing T25](testing.md)), on the local Hub until the test Hub exists; the
+  of a card's units ([testing T25](testing.md)), on the local Hub until the test Hub exists; the
   founder proves the whole card. When the last pull request is in, one reviewer reads only the
   reference table ([code C75](code.md)) and the seams between pull requests. QA and review findings
   form one fix round: fronts that share no file, one commit each, one pull request into `main`; a
   Bloqueia that needs a contract the card lacks follows L7, then is one more front with its own
-  delta, which one reader checks. Documents-only changes get check-docs and one reader once.
+  delta, which one reader checks. Documents-only changes outside a card's units follow L20: check-docs and one reader once.
   [review]
 - **L11.** Findings **should** cite evidence, file, line and broken rule; fixes address the cause
   and sweep its class through the whole diff. A third delta check blocking on the same premise
