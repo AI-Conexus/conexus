@@ -1445,3 +1445,19 @@ reference tool checks a read against its documentation.
   of the recorded build, drops each table before creating it again, and gives the line of the
   person's SQL with no `depends_on` line and with two.
 - **Revisit when** `T2` starts, or a version of dbt-athena changes the statement it sends.
+
+## GitHub Actions and the self-hosted runner hook: publish on the merge of a note (Publicar pelo merge da nota)
+
+- **Library line.** `actions/runner` `release.yml:3-43` starts on a push that
+  changes a version file and checks the tag after the push; no configuration of GitHub Actions
+  expresses "the first line is a version and its tag does not exist yet". The runner's own hook is
+  `ACTIONS_RUNNER_HOOK_JOB_STARTED`; the policy it runs is ours.
+- **Hand-made piece.** `scripts/release-note.ts`, the one owner of the note's format, run by CI on the
+  pull request and by Publish's `version` job; and `infra/runner-job-started.sh`, which accepts a
+  push to `refs/heads/main` and a manual run of `main`, and refuses a Release, a tag and any other
+  event ([0081](../decisions/0081-publish-on-the-merge-of-a-release-note.md), amending
+  [0035](../decisions/0035-publish-through-a-runner-on-the-server.md)).
+- **Proof.** `scripts/release-note.test.ts`, one case per refusal code; `scripts/runner-hook.test.ts`,
+  the accepted and refused events.
+- **Revisit when** GitHub Actions can refuse a workflow run by the content of a file, or the
+  runner's hook gains a native allowlist of events.

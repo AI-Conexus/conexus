@@ -97,3 +97,47 @@ test('um arquivo de um provedor dos conectores é de Dados, e um arquivo comum r
   assert.equal(shared.status, 1)
   assert.match(shared.stderr, /^approval-missing: /)
 })
+
+test('um cartão novo sem Trilho é recusado, e o antigo sem Trilho segue aceito', () => {
+  const dir = repository()
+  git(dir, 'checkout', '-q', '-b', 'topic')
+  write(dir, 'docs/steps/novo.md', '# novo\n\nsem linha\n')
+  git(dir, 'add', '.')
+  git(dir, 'commit', '-q', '-m', 'card')
+  const refused = run(dir, '--base', 'main')
+  assert.equal(refused.status, 1)
+  assert.match(
+    refused.stderr,
+    /^card-without-track: docs\/steps\/novo\.md: a new card needs a "Trilho:" line/,
+  )
+  const noBase = run(dir)
+  assert.equal(noBase.status, 1)
+  assert.match(noBase.stderr, /^approval-missing: /)
+  assert.doesNotMatch(noBase.stderr, /card-without-track|Command failed/)
+  assert.doesNotMatch(refused.stderr, /e01-x/)
+})
+
+test('um cartão novo com um dos trilhos da L1, ou um apelido, passa; outro nome é recusado', () => {
+  for (const [line, status] of [
+    ['dados', 0],
+    ['harness', 0],
+    ['agentes e apps.', 0],
+    ['redesenho', 0],
+    ['desenho', 0],
+    ['assistente', 0],
+    ['fronteira', 1],
+    ['dados-x', 1],
+  ] as const) {
+    const dir = repository()
+    git(dir, 'checkout', '-q', '-b', 'topic')
+    write(dir, 'docs/steps/novo.md', `# novo\n\nTrilho: ${line}\n`)
+    git(dir, 'add', '.')
+    git(dir, 'commit', '-q', '-m', 'card')
+    const result = run(dir, '--base', 'main')
+    assert.equal(
+      /card-without-track/.test(result.stderr),
+      status === 1,
+      `${line}: ${result.stderr}`,
+    )
+  }
+})
