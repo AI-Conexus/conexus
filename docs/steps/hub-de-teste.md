@@ -42,10 +42,10 @@ segredo por segredo, fica em `docs/how-to/hub-teste.md` (U4).
   endereços de banco; e uma organização "Conexus empresas teste", grátis, com chave própria, para os
   bancos das empresas de teste.
 - **Cloudflare:** um túnel com o nome público `teste.conexus.fun` (o registro DNS dele) e a regra
-  que tira o beacon do Web Analytics desse host; os namespaces `conexus-apps-teste` e
-  `conexus-tools-teste`; o serviço VPC do Hub de teste; o app do Access e o token de serviço de
+  que tira o beacon do Web Analytics desse host; os namespaces `conexus-apps-test-hub` e
+  `conexus-tools-test-hub`; o serviço VPC do Hub de teste; o app do Access e o token de serviço de
   `tools-test-hub.conexusapp.tech`; um bucket R2 para as cópias Git; chaves novas do Cloudflare para
-  o Hub e para a borda de teste (decisão A).
+  o Hub e para a borda de teste, cada uma presa aos namespaces e Workers do teste (decisão A).
 - **AWS de teste:** os passos de `docs/how-to/aws-conta-de-laboratorio.md`, com as trocas que o
   `hub-teste.md` diz para o ambiente `teste`.
 - **GitHub:** o ambiente `teste`, que só aceita o `main`, com as cinco variáveis da AWS de teste; o
@@ -112,16 +112,17 @@ deixa de poder ser `test-hub` ou terminar em `-test-hub`, na produção também 
 **As suas decisões novas nesta etapa.**
 
 **A. As chaves do Cloudflare do teste.** O Hub de teste e a borda de teste usam três chaves do
-Cloudflare: a que publica os apps, a que publica a borda e o token de serviço do Access. A Cloudflare
-não oferece chave presa a um namespace dos Workers for Platforms: a permissão que publica num
-namespace vale para a conta inteira (fórum da comunidade Cloudflare, "Workers for Platforms: API
-token permission scoped to one dispatch namespace"; não achei isso na documentação oficial). Então
-uma chave do teste conseguiria, por um defeito de código, escrever na produção. Exemplo: um defeito
-que ignorasse `HUB_APPS_NAMESPACE` publicaria um app de teste em `conexus-apps`.
+Cloudflare: a que publica os apps, a que publica a borda e o token de serviço do Access. Desde
+2026-11-23 a Cloudflare deixa uma chave valer só para namespaces escolhidos dos Workers for
+Platforms e só para Workers escolhidos (documentação oficial, "Workers for Platforms roles and
+permissions" e "Workers roles and permissions"). A página que você aprovou dizia o contrário, com
+base num fórum de antes dessa data. Então a chave do teste fica presa ao que é do teste: um defeito
+que ignorasse `HUB_APPS_NAMESPACE` e tentasse publicar um app de teste em `conexus-apps` seria
+recusado pela própria Cloudflare (critério 21).
 
 | Opção | O que é | Custo |
 | --- | --- | --- |
-| **a** (recomendo) | Mesma conta Cloudflare, três chaves novas só do teste, revogáveis sozinhas (a chave do R2 e o token do túnel já valem só para o seu bucket e o seu túnel). A separação é a configuração, num lugar só e conferida por teste (critérios 6 e 19) | Zero |
+| **a** (recomendo) | Mesma conta Cloudflare, três chaves novas só do teste, revogáveis sozinhas e presas aos namespaces e Workers do teste (a chave do R2 e o token do túnel já valem só para o seu bucket e o seu túnel). A configuração, num lugar só, é conferida por teste (critérios 6 e 19), e a Cloudflare recusa o resto (critério 21) | Zero |
 | b | Uma segunda conta Cloudflare para o teste | Mais um plano pago dos Workers for Platforms, cerca de US$ 25 por mês (estimativa), e domínio próprio, que você recusou na 3 |
 
 Veredito: nativo nas duas. Recomendo (a), porque você pediu para não gastar.
@@ -144,9 +145,7 @@ Veredito: nativo nas três. Recomendo (a): o código que roda é sempre um commi
 passou por revisão e CI, e as guardas fecham o erro de esquecer o ambiente, que é o defeito provável.
 A (b) fecha também o defeito que ninguém previu.
 
-As suas respostas a este cartão: (a preencher pelo firstmate com as suas palavras, a data e o
-commit; o arquivo de aprovação leva a linha `Cartão curto "O Hub de teste"
-(\`docs/steps/hub-de-teste.md\`) aprovado em AAAA-MM-DD (commit <sha>): "<suas palavras>"`).
+As suas respostas a este cartão estão em `docs/approvals/hub-de-teste.md`.
 
 ## As unidades
 
@@ -178,20 +177,22 @@ cumpre quando o critério 11 passar, e até lá nenhuma etapa fecha, como hoje c
 | 3 | U2 | `PlatformStack` e `LakeStack` saem iguais, byte a byte, ao `main` | `cdk synth` antes e depois, `diff` vazio, no corpo do pull request; `lake.test.ts` intocado | must |
 | 4 | U2 | `aws-platform.yml` usa o ambiente da entrada, `production` quando a Publish chama sem entrada; à mão, só `production` ou `teste` | `scripts/workflows.test.ts`, caso novo | must |
 | 5 | U3 | A versão aceita `v0.24.138` e `v0.24.138-3-g8e9b32c69`; recusa `v0.24`, `0.24.138-1-gabc1234`, `v0.24.138-teste`; o banco aceita e recusa as mesmas em `hub.starts` | `packages/hub-api/src/status.test.ts` (novo); `apps/server/src/hub/status/status.test.ts`, caso novo de gravação | must |
-| 6 | U4 | Com `CONEXUS_ENV=teste`, o Compose lido tem o projeto `conexus-teste`, `HUB_PUBLIC_ORIGIN=https://teste.conexus.fun`, `HUB_APPS_NAMESPACE=conexus-apps-teste`, `HUB_TOOLS_ORIGIN=https://tools-test-hub.conexusapp.tech` e nenhum caminho em `/etc/conexus/`; com `production`, os mesmos caminhos e valores do `main` | `scripts/deploy-compose.test.ts`, casos novos sobre o YAML interpolado | must |
+| 6 | U4 | Com `CONEXUS_ENV=teste`, o Compose lido tem o projeto `conexus-teste`, `HUB_PUBLIC_ORIGIN=https://teste.conexus.fun`, `HUB_APPS_NAMESPACE=conexus-apps-test-hub`, `HUB_TOOLS_ORIGIN=https://tools-test-hub.conexusapp.tech` e nenhum caminho em `/etc/conexus/`; com `production`, os mesmos caminhos e valores do `main` | `scripts/deploy-compose.test.ts`, casos novos sobre o YAML interpolado | must |
 | 7 | U4 | `deploy.sh` e `first-person.sh` sem `CONEXUS_ENV`, ou com outro valor, terminam com `unknown CONEXUS_ENV` antes de qualquer chamada ao Docker; rodados de `infra/deploy.sh` a partir da raiz do repositório, como os workflows chamam, acham o `environment.sh`; `deploy.sh` com `teste` confere os segredos em `/etc/conexus-teste/secrets` e recusa o que falta nomeando esse caminho | `scripts/deploy.test.ts`, `first-person.test.ts`, casos novos | must |
 | 8 | U4 | `first-person.sh` com `teste` procura o Hub do projeto `conexus-teste`, nunca o da produção | `scripts/first-person.test.ts`, caso novo | must |
 | 9 | U4 | `publish-teste.yml` roda no push ao `main` que não muda só documentos nem a nota; todo trabalho no runner do servidor tem `CONEXUS_ENV` igual ao seu ambiente (`production` ou `teste`), em todo workflow; a imagem vai para `conexus-hub-teste:<commit>`; nenhuma tag nem Release nasce; o deploy recusa um commit que já tem, depois dele no `main`, um commit de código (fora do `paths-ignore`) | `scripts/workflows.test.ts`, os casos de 213 e 226 reescritos e casos novos | must |
 | 10 | U4 | A Publish da produção continua igual: a mesma ordem de trabalhos, o template numa máquina nova do GitHub com a chave da E2B só no passo do build, o ambiente `production` | `scripts/workflows.test.ts`, os casos de 109-124, 163-198 lidos também em `builder-template.yml` | must |
 | 11 | U4 | No ar: `https://teste.conexus.fun/api/health` responde 200, e o Estado do Hub mostra o commit do merge; `hub.conexus.fun` ainda mostra `v0.24.137` (a Publish da v0.24.138 falhou antes do deploy, execução 46638165619, segundo o estudo) | o roteiro, passos 1 e 2, pelo firstmate | should |
-| 12 | U5 | Com sufixo `-test-hub`, o endereço é `<rótulo>-test-hub.<domínio>` e o da Prévia `<rótulo>--previa-test-hub.<domínio>`; sem sufixo, o de hoje; com o nome mais longo, o primeiro rótulo do endereço da Prévia com o sufixo tem no máximo 63 caracteres | `packages/hub-api/src/address.test.ts`, casos novos; os de hoje intocados nas asserções | must |
+| 12 | U5 | Com sufixo `-test-hub`, o endereço é `<rótulo>-test-hub.<domínio>` e o da Prévia `<rótulo>--previa-test-hub.<domínio>`; sem sufixo, o de hoje; com o nome mais longo, o primeiro rótulo do endereço da Prévia com o sufixo tem no máximo 63 caracteres; a leitura do host (`appHostOfHostname`) devolve o rótulo que `appHostOf` escreveu, com e sem sufixo, para o app e a Prévia, e com sufixo recusa um host da produção e um de outro domínio | `packages/hub-api/src/address.test.ts`, casos novos; os de hoje intocados nas asserções | must |
 | 13 | U5 | Os apelidos `test-hub` e `acme-test-hub` são recusados como reservados, em toda instalação; `test-hub-acme` e `testhub` são aceitos | `apps/server/src/hub/identity/nickname.test.ts` e `packages/hub-api/src/address.test.ts`, casos novos | must |
 | 14 | U5 | O despachante com `APPS_LABEL_SUFFIX=-test-hub` abre `pedidos--acme-test-hub.conexusapp.tech` e a Prévia dele; responde `APP_NOT_FOUND` a `pedidos--acme.conexusapp.tech`; o host das ferramentas é `tools-test-hub.<domínio>` | `apps/edge/src/dispatcher.test.ts`, `tools.test.ts`, casos novos | must |
 | 15 | U5 | As telas de empresa e de Projeto mostram o endereço com o sufixo que o Hub manda | `apps/web/src/hub/projects/new-project.test.tsx`, `identity/welcome.test.tsx`, `identity/company-general.test.tsx`, casos novos | must |
-| 16 | U6 | `wrangler deploy --dry-run --env teste` liga `conexus-apps-teste` e `conexus-tools-teste` ao muro `conexus-outbound-teste`, à origem de teste e ao serviço VPC de teste; sem `--env`, as ligações de hoje | `scripts/publish-edge.test.ts`, caso novo que roda o `--dry-run` das duas formas e lê as ligações | must |
-| 17 | U6 | `publish-edge.sh` sem `CONEXUS_ENV`, ou com outro valor, termina com `unknown CONEXUS_ENV` antes de qualquer chamada ao Wrangler; com `teste`, lê os arquivos em `/etc/conexus-teste` e passa `--env teste` ao muro, ao `secret put` e ao despachante; o exemplo vai para `conexus-apps-teste` com o nome `conexus-example`, sem `--env` | `scripts/publish-edge.test.ts`, caso novo | must |
+| 16 | U6 | `wrangler deploy --dry-run --env teste` liga `conexus-apps-test-hub` e `conexus-tools-test-hub` ao muro `conexus-outbound-teste`, à origem de teste e ao serviço VPC de teste; sem `--env`, as ligações de hoje | `scripts/publish-edge.test.ts`, caso novo que roda o `--dry-run` das duas formas e lê as ligações | must |
+| 17 | U6 | `publish-edge.sh` sem `CONEXUS_ENV`, ou com outro valor, termina com `unknown CONEXUS_ENV` antes de qualquer chamada ao Wrangler; com `teste`, lê os arquivos em `/etc/conexus-teste` e passa `--env teste` ao muro, ao `secret put` e ao despachante; o exemplo vai para `conexus-apps-test-hub` com o nome `conexus-example`, sem `--env` | `scripts/publish-edge.test.ts`, caso novo | must |
 | 18 | U6 | No ar: um app do Hub de teste abre em `<nome>--<apelido>-test-hub.conexusapp.tech` pelo despachante de teste; um app da produção continua no despachante da produção | o roteiro, passos 3 e 4, pelo firstmate | should |
 | 19 | U6 | Os valores que o Hub e a borda de teste dividem são os mesmos: a origem, o namespace, o sufixo igual a `TEST_HUB_SUFFIX`, a rota `*<sufixo>.<domínio>/*` e o host das ferramentas | `scripts/publish-edge.test.ts`, caso novo que lê `compose.teste.yaml` e o `env.teste` | must |
+| 20 | U4 | No ar: com o lago ligado na empresa de teste, as pilhas dela aparecem na conta AWS de teste e nenhuma na conta de laboratório da produção | o roteiro, passo 5, pelo firstmate: `aws cloudformation list-stacks` nas duas contas, só de leitura e com a palavra do fundador | should |
+| 21 | U4 | Na preparação: a chave dos apps do teste publica um app com arquivos estáticos em `conexus-apps-test-hub` e é recusada em `conexus-apps`; a chave da borda de teste publica `conexus-dispatcher-teste` e é recusada em `conexus-dispatcher` | `docs/how-to/hub-teste.md`, a conferência das chaves, pelo firstmate com a palavra do fundador | should |
 
 ## A matriz de estados
 
@@ -430,6 +431,8 @@ Os dois testes acima; `migrate` contra o banco local.
 A migração gerada mudar outra coisa além do `check`, ou o retrato do catálogo
 (`platform/catalog.test.ts`) mudar: volta ao firstmate.
 
+A leitura de Agentes e Apps (L27) sobre `packages/hub-api` e a migração é a revisão desta unidade.
+
 ## U4 O Hub de teste no servidor
 
 **Base e modelo.** `main` com U2 e U3; Opus (segurança da publicação, dois scripts e cinco
@@ -473,7 +476,7 @@ Por comportamento: nenhuma rota, papel ou texto de tela muda; `tests/e2e` não �
   termina com `unknown CONEXUS_ENV: <valor>; set production or teste` e status 1. Exporta
   `CONEXUS_ETC`. Os caminhos de `--file` são relativos a `infra/`.
 - `infra/compose.teste.yaml`: `name: conexus-teste` e, em `services.hub.environment`,
-  `HUB_PUBLIC_ORIGIN: https://teste.conexus.fun`, `HUB_APPS_NAMESPACE: conexus-apps-teste`,
+  `HUB_PUBLIC_ORIGIN: https://teste.conexus.fun`, `HUB_APPS_NAMESPACE: conexus-apps-test-hub`,
   `HUB_TOOLS_ORIGIN: https://tools-test-hub.conexusapp.tech`, `HUB_APPS_DOMAIN: apps.invalid` (até
   a U6).
 - `publish-teste.yml`: `on.push.branches: [main]` com `paths-ignore: [releases/note.md, 'docs/**',
@@ -535,14 +538,20 @@ Docker e cloudflared (`stack.md:141-142`); guia de segurança, S36 e S40.
    - **Mutações à mão:** tirar `CONEXUS_ENV` do `deploy`: vermelho; trocar o pacote para
      `conexus-hub`: vermelho (a guarda de dez apagaria versões da produção); tirar uma exclusão da
      conferência: vermelho.
-4. **O registro e o como-fazer.** Critério 11. `0085` (até 350 palavras): o Hub de teste a cada
+4. **O registro e o como-fazer.** Critérios 11, 20 e 21. `0085` (até 350 palavras): o Hub de teste a cada
    merge, no mesmo runner, com o ambiente `teste`, a decisão B do fundador e o que o token do
    GitHub com `packages: write` alcança (os pacotes do repositório inteiro, guardado pelo teste do
    pacote). `hub-teste.md` (até 800 palavras): uma tabela com cada segredo de `compose.yaml`, cada
    linha de `hub.env` e de onde vem no teste; as trocas dos passos 1, 3 e 5 de
    `aws-conta-de-laboratorio.md` para a conta de teste (`GitHubEnvironment=teste`, a chave em
    `/etc/conexus-teste/secrets/hub_aws_credentials`, `--env teste`, regra de galho só `main`); a
-   primeira pessoa com `CONEXUS_ENV=teste infra/first-person.sh`. Dos passos da conta de laboratório,
+   primeira pessoa com `CONEXUS_ENV=teste infra/first-person.sh`; e as chaves do Cloudflare do teste
+   com o papel e o escopo de cada uma (decisão A): a do Hub, Workers Namespace Editor só em
+   `conexus-apps-test-hub`; a da borda, Editor só nos Workers `conexus-dispatcher-teste` e
+   `conexus-outbound-teste`, Workers Namespace Editor só em `conexus-apps-test-hub`, e
+   `Workers Routes Write` da zona só no primeiro deploy, que cria a rota. Um Worker novo pede `Admin`
+   da conta, então o primeiro deploy da borda de teste é do firstmate, antes de a chave presa existir.
+   A conferência do critério 21 fecha a lista. Dos passos da conta de laboratório,
    valem para a conta nova o 1, o 2 (só `us-east-2`), o 3 e o 5; o 4 e o 6 trocam peças que só a conta
    antiga tinha e ficam de fora.
 
@@ -558,6 +567,9 @@ Um caminho ou valor do Compose da produção mudar; o `hub-teste.md` passar de 8
 guarda de dez do pacote novo pedir o acesso de Admin (`hub-server.md:74`): o firstmate dá o acesso.
 Se o fundador escolher a B (b), a U4 volta ao cartão com o runner `hub-teste`. Se a medida do
 servidor mostrar que dois Hubs não cabem na memória ou no disco, a U4 não sobe e volta ao fundador.
+Se a chave presa a `conexus-apps-test-hub` não conseguir enviar os arquivos estáticos de um app
+(`apps/server/src/platform/cloudflare.ts:157`, `/workers/assets/upload`), ela fica com a permissão
+da conta, como na página aprovada antes desta emenda, e o firstmate avisa o fundador.
 
 ## U5 O sufixo dos apps de teste
 
@@ -585,26 +597,32 @@ Linha 9. `packages/hub-api/src/address.ts:23-38` (reservados), `:122-130` (`host
 | `packages/agents/src/builder/tools/publish.test.ts:7,16,83` | Muda (a assinatura de `hostLabelOf`) | — |
 | `apps/web/src/hub/projects/name-step.tsx`, `identity/company-general.tsx`, `identity/welcome-company.tsx`, `identity/enter-company.ts`, `apps/web/src/platform/fixtures.ts`, `apps/web/sweep-*.ts`, `apps/web/layout-*.ts` | Muda | — |
 | `apps/edge/src/dispatch.ts`, `dispatcher.ts`, `tools.ts`, `test-edge.ts`, `worker-configuration.d.ts`, `wrangler.jsonc` (`"APPS_LABEL_SUFFIX": ""`), `clone/worker.ts:68-86` (o objeto `satisfies Env`) | Muda | — |
-| `tests/e2e/app-open.test.ts:17,175`, `preview-host.test.ts:18`, `live-hub.ts:100`, `app.test.ts:48`, `apps-edge.ts:306`, `apps-journey.ts:86-87` | Muda o `appsDomain:` ou o ambiente da borda de cada Hub de teste | `check:local` com os seis |
+| `tests/e2e/app-open.test.ts:17,175`, `preview-host.test.ts:18`, `live-hub.ts:100`, `app.test.ts:48`, `apps-edge.ts:306`, `apps-journey.ts:86-87`, `versions.test.ts:60` | Muda o `appsDomain:` ou o ambiente da borda de cada Hub de teste; `apps-journey.ts:86-87` lê o rótulo com `appHostOfHostname` e `versions.test.ts:60` monta o endereço com `appHostOf`, em vez de juntar ou tirar `.${TEST_APPS_DOMAIN}` à mão | `check:local` com os cinco testes que abrem um app: `app-open`, `preview-host`, `app`, `refusals` e `versions` (os dois últimos importam `apps-journey.ts` e `apps-edge.ts`). Os outros dez que importam `live-hub.ts` só veem o campo renomeado, que o verificador de tipos prova; o CI os roda |
 
 ### Os contratos que a unidade cria
 
 - Em `address.ts`: `TEST_HUB_SUFFIX = '-test-hub'`; `AppsLabelSuffix = z.enum(['', TEST_HUB_SUFFIX])`;
   `AppsAddress = z.object({ domain: AppsDomain, labelSuffix: AppsLabelSuffix })` (o `AppsDomain` passa
   do servidor para cá, um dono, C26).
+- `hostTailOf(apps: AppsAddress): string` devolve `${labelSuffix}.${domain}`, o que vem depois do
+  rótulo em todo host sob o domínio dos apps.
 - `appHostOf(input: { label: AppHost; apps: AppsAddress }): string` devolve
-  `${label}${labelSuffix}.${domain}`.
+  `${label}${hostTailOf(apps)}`.
+- `appHostOfHostname(hostname: string, apps: AppsAddress): AppHost | undefined`, o inverso de
+  `appHostOf`, ao lado de `testAppOfHost` (`address.ts:142-148`, a mesma forma): o host que não
+  termina em `hostTailOf(apps)`, ou cujo resto não é um `AppHost`, dá `undefined`.
 - `hostLabelOf(input: { name; nickname; apps: AppsAddress })`: a sobra desconta também
   `labelSuffix.length`.
 - `isReservedNickname`: verdadeiro também quando `` `-${nickname}` `` termina em `TEST_HUB_SUFFIX`
   (cobre `test-hub` e `acme-test-hub`).
 - Configuração: `HUB_APPS_LABEL_SUFFIX: AppsLabelSuffix.default('')`. Borda: `APPS_LABEL_SUFFIX`,
-  lido uma vez com `AppsLabelSuffix.parse` (C27) por `onHostOf` (o rabo é
-  `${APPS_LABEL_SUFFIX}.${APPS_DOMAIN}`) e pelo host das ferramentas
-  (`${TOOLS_LABEL}${APPS_LABEL_SUFFIX}.${APPS_DOMAIN}`).
+  lido uma vez com `AppsLabelSuffix.parse` (C27) num `AppsAddress`; `onHostOf` passa a ser
+  `appHostOfHostname(url.hostname, apps)`, e o host das ferramentas
+  `${TOOLS_LABEL}${hostTailOf(apps)}`. Nenhum arquivo fora de `address.ts` junta o sufixo e o
+  domínio, nem os tira de um host (C26).
 - `CompanyDetail.apps: AppsAddress` no lugar de `appsDomain`.
-- O arquivo modelo é `address.ts`: C23 (`HostLabel` marcado), C26 (uma regra do endereço) e C21 (não
-  há estado) se cumprem.
+- O arquivo modelo é `address.ts`: C23 (`HostLabel` marcado), C26 (uma regra do endereço, a escrita
+  e a leitura) e C21 (não há estado) se cumprem.
 
 O nome novo do campo obriga cada leitor a mudar: o verificador de tipos acha todos (migrar os
 chamadores e apagar o antigo na mesma onda).
@@ -619,10 +637,14 @@ chamadores e apagar o antigo na mesma onda).
 1. **O endereço.** Critérios 12, 13. `address.ts` e os seus testes; o apelido reservado em
    `nickname.ts` e no teste dele. **Mutações à mão:** tirar o desconto do sufixo em `hostLabelOf`: o
    caso dos 63 caracteres fica vermelho; trocar a conferência do apelido por `endsWith('-test-hub')`:
-   o caso `test-hub` fica vermelho.
+   o caso `test-hub` fica vermelho; em `appHostOfHostname`, tirar o sufixo do rabo (a forma do
+   `onHostOf` de hoje): a ida e volta com sufixo e a recusa do host da produção ficam vermelhas;
+   tirar a conferência `endsWith`: a recusa de um host de outro domínio com rabo do mesmo tamanho
+   fica vermelha; em `appHostOf`, tirar o sufixo: a ida e volta com sufixo fica vermelha.
 2. **O Hub.** Critério 15. A configuração e cada leitor do raio; `CompanyDetail`; as três telas. Os
    testes de hoje passam com a troca do nome do campo, sem mudar o que esperam.
-3. **A borda.** Critério 14. `onHostOf` e o host das ferramentas; `Env` ganha `APPS_LABEL_SUFFIX`
+3. **A borda.** Critério 14. `onHostOf` chama `appHostOfHostname`, e o host das ferramentas usa
+   `hostTailOf`; `Env` ganha `APPS_LABEL_SUFFIX`
    por `wrangler types`, nunca à mão. **Mutações à mão:** ignorar o sufixo em `onHostOf`: o caso de
    `-test-hub` fica vermelho.
 
@@ -630,13 +652,18 @@ chamadores e apagar o antigo na mesma onda).
 
 `address.test.ts`, `nickname.test.ts`, `dispatcher.test.ts`, `tools.test.ts`, os testes das três telas
 e `npm run check:local -- tests/e2e/app-open.test.ts tests/e2e/preview-host.test.ts
-tests/e2e/app.test.ts`.
+tests/e2e/app.test.ts tests/e2e/refusals.test.ts tests/e2e/versions.test.ts`.
 
 ### Parar se
 
 Um leitor de `appsDomain` precisar de outra coisa além de `domain` ou do endereço inteiro; a pilha do
-acesso ter mudado `appHostOf`; ou a consulta só de leitura do firstmate achar um apelido da produção
-que seja `test-hub` ou termine em `-test-hub` (volta ao fundador).
+acesso ter mudado `appHostOf`; a consulta só de leitura do firstmate achar um apelido da produção
+que seja `test-hub` ou termine em `-test-hub` (volta ao fundador); ou a mesma consulta no banco do
+Hub de teste, antes do G3, achar um apelido assim ou um `host_label` com mais de 46 caracteres (63
+menos `--previa` e o sufixo), que o G2 deixou nascer sem o desconto: volta ao firstmate, porque o
+apelido não muda depois de escolhido (`nickname.ts`, `COMPANY_NICKNAME_SET`).
+
+A leitura de Agentes e Apps (L27) sobre `packages/hub-api` é a revisão desta unidade.
 
 ## U6 A borda de teste
 
@@ -662,12 +689,12 @@ Linha 10. `apps/edge/wrangler.jsonc`, `wrangler.outbound.jsonc`, `example/wrangl
 ### Os contratos que a unidade cria
 
 `env.teste` do despachante: rota `*-test-hub.conexusapp.tech/*`; `DISPATCHER` em
-`conexus-apps-teste` e `TOOLS` em `conexus-tools-teste`, os dois com o muro `conexus-outbound-teste`;
+`conexus-apps-test-hub` e `TOOLS` em `conexus-tools-test-hub`, os dois com o muro `conexus-outbound-teste`;
 `vpc_services` com o id do serviço VPC de teste; `secrets.required: ["APP_LOGIN_KEY"]`; `vars`:
 `HUB_PUBLIC_ORIGIN: https://teste.conexus.fun`, `APPS_DOMAIN: conexusapp.tech`,
 `APPS_LABEL_SUFFIX: -test-hub`, `TOOLS_ACCESS_AUD` do app do Access de teste. `env.teste` do muro:
 vazio (o nome vira `conexus-outbound-teste`). Com `teste`, o exemplo vai com
-`--dispatch-namespace conexus-apps-teste` e sem `--env`. O trabalho `edge` do `publish-teste.yml`:
+`--dispatch-namespace conexus-apps-test-hub` e sem `--env`. O trabalho `edge` do `publish-teste.yml`:
 `environment: teste`, `CONEXUS_ENV: teste` e a ação de instalação com `ignore-scripts: 'true'`
 (`.github/actions/install/action.yml:4-5,15`).
 
@@ -709,5 +736,6 @@ da produção, vazios, no corpo do pull request.
 ## G3 O ponto de conferência
 
 Depois da U6: `npm run check:local -- tests/e2e/app-open.test.ts tests/e2e/preview-host.test.ts
-tests/e2e/app.test.ts` e os testes das pastas tocadas; `wrangler deploy --dry-run` com e sem
+tests/e2e/app.test.ts tests/e2e/refusals.test.ts tests/e2e/versions.test.ts` e os testes das pastas
+tocadas; `wrangler deploy --dry-run` com e sem
 `--env teste`.
