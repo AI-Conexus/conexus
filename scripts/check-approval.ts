@@ -10,9 +10,12 @@
 // that card is checked; a closing pull request that deletes the card is checked against the card at
 // its base (delivery L19). `nenhum` leaves the card to the review. Without a card line, or without
 // product files, the track rule below holds.
+// A card the pull request adds must name its track in a `Trilho:` line (delivery L1); older cards
+// keep the track they have.
 // Revalidate by 2027-04-13, or when the approval line changes shape.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { basename, join, resolve } from 'node:path'
+import { declaredTrack, STEP_CARD } from './cli.ts'
 import { runCommand } from './command.ts'
 import { cardsInConstruction, trackOfFile, tracksAffected } from './tracks.ts'
 
@@ -151,6 +154,29 @@ function namedCard(): boolean {
   return true
 }
 
+function addedCardsNameTheirTrack(): void {
+  if (base === undefined) return
+  const added = git(
+    'diff',
+    '--name-only',
+    '--diff-filter=A',
+    '--no-renames',
+    `${base}...HEAD`,
+    '--',
+    'docs/steps',
+  )
+    .split('\n')
+    .filter((file) => STEP_CARD.test(file.slice('docs/steps/'.length)))
+  for (const file of added) {
+    if (declaredTrack(basename(file), readFileSync(join(root, file), 'utf8')) === undefined)
+      refuse(
+        'card-without-track',
+        `${file}: a new card needs a "Trilho:" line, dados, agentes e apps or redesenho`,
+      )
+  }
+}
+
+addedCardsNameTheirTrack()
 if (!namedCard()) {
   const affected =
     base === undefined ? undefined : tracksAffected(root, base, new Set(inConstruction.values()))
