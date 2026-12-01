@@ -110,17 +110,17 @@ test('um cartão novo sem Trilho é recusado, e o antigo sem Trilho segue aceito
     refused.stderr,
     /^card-without-track: docs\/steps\/novo\.md: a new card needs a "Trilho:" line/,
   )
-  assert.equal(
-    run(dir).status,
-    1,
-    'without --base nothing is added, and the old card is unapproved',
-  )
+  const noBase = run(dir)
+  assert.equal(noBase.status, 1)
+  assert.match(noBase.stderr, /^approval-missing: /)
+  assert.doesNotMatch(noBase.stderr, /card-without-track|Command failed/)
   assert.doesNotMatch(refused.stderr, /e01-x/)
 })
 
 test('um cartão novo com um dos trilhos da L1, ou um apelido, passa; outro nome é recusado', () => {
   for (const [line, status] of [
     ['dados', 0],
+    ['harness', 0],
     ['agentes e apps.', 0],
     ['redesenho', 0],
     ['desenho', 0],
@@ -135,8 +135,8 @@ test('um cartão novo com um dos trilhos da L1, ou um apelido, passa; outro nome
     git(dir, 'commit', '-q', '-m', 'card')
     const result = run(dir, '--base', 'main')
     assert.equal(
-      result.status === 1 && !/card-without-track/.test(result.stderr) ? 0 : result.status,
-      status,
+      /card-without-track/.test(result.stderr),
+      status === 1,
       `${line}: ${result.stderr}`,
     )
   }

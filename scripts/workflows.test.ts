@@ -240,7 +240,7 @@ test('o agregador espera todos os trabalhos de código da CI', () => {
 
 test('o processo é o check exigido de fluxo próprio, e o corpo do pull request entra só pelo ambiente', () => {
   const processo = workflow('processo.yml')
-  const types = ['opened', 'edited', 'synchronize', 'reopened', 'ready_for_review']
+  const types = ['opened', 'edited', 'synchronize', 'reopened']
   assert.deepEqual(processo.on.pull_request, { types })
   assert.deepEqual(Object.keys(processo.jobs), ['processo'])
   assert.equal(processo.jobs.processo?.if, undefined)

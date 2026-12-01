@@ -33,8 +33,8 @@ The root `package.json` lists every command. Run the tests a change touches befo
   and never restate them.
 - How to use a library is its maintainers' skill at the installed version; the guides decide only
   what it leaves open, and native before custom is code C75.
-- Only the step of each track in [docs/steps/](docs/steps/) is in construction (delivery L1). Work
-  outside it needs a card, except a small change that uses a native piece already in use, alters no
+- Only the cards in [docs/steps/](docs/steps/) are in construction (delivery L5). Work
+  outside them needs a card, except a small change that uses a native piece already in use, alters no
   contract, table, migration, new screen or security, and fits one pull request: the author records
   there the reference-table row (reference file, version, `file:line`); the reviewer checks it.
 - A missing decision stops the work: report it, with evidence. Never invent a product rule, a
