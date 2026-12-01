@@ -33,7 +33,8 @@ trilhas Dados e Agentes e Apps continuam construindo a função; uma tela nova d
 ## As etapas, em ordem
 
 A ordem segue as fases: `R1`, `R3`, o teste da fase 7, `R2`, `R4`, `R5`, `R6`. Cada etapa vira cartão
-pelo `conexus-study` e pelo `conexus-scope`, uma em construção por vez.
+pelo `conexus-study` e pelo `conexus-scope`, cada uma espera só a etapa de que depende, como
+escrito no seu cartão e na posição dela na trilha.
 
 | Etapa | A frase de uso | Fase |
 | --- | --- | --- |

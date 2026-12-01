@@ -35,6 +35,11 @@ function shared(t: TestContext, on: Base) {
     async consume() {
       if (!on.hub.lakeRuns.queue.reading()) await on.hub.lakeRuns.queue.start()
     },
+    /**
+     * The consumer stops for good, as in a Hub that was down when the task stopped: the sweep is
+     * then the one reader of what the task left.
+     */
+    stopConsuming: () => on.hub.lakeRuns.queue.stop(),
     taskOf(run: string): string {
       const task = on.aws.tasks().find(({ startedBy }) => startedBy === run)
       assert.ok(task !== undefined, 'the round has its task')
