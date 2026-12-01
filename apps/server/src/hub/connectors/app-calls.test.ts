@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import { connectorOf } from '@conexus/connectors'
 import { APP_SESSION_HEADER, CompanyId, PersonId, ProjectId, RunId } from '@conexus/hub-api'
 import { createCompanyDatabase } from '../../platform/test-company-postgres.ts'
+import { answering } from '../apps/test-answering.ts'
 import { opened } from '../apps/test-conference.ts'
 import { PEDIDOS_PREVIA, sessionOf } from '../apps/test-handoff.ts'
 import { folder } from '../apps/test-versions.ts'
@@ -136,16 +137,17 @@ test('o app recebe só status, código e mensagem da recusa do sistema, nunca o 
   assert.deepEqual(answer.native, { status: 403, code: 'NO_ACCESS', message: 'Sem permissão' })
 })
 
-test('o app lê como o Projeto: quem abre a sessão com um papel que não usa conector ainda recebe OK', async (t) => {
-  const on = await appCalls(t, { declared: [{ connector: 'sankhya', operations: ['empresas'] }] })
-  await on.connect('Matriz')
-  await on.hub.test.asOwner(
-    "update auth.member set role = 'member' where company_id = $1 and user_id = $2",
-    [on.companyId, on.ana.id],
-  )
-  const read = await on.read()
-  assert.equal(read.statusCode, 200, read.body)
-  assert.equal(Object(read.json()).kind, 'OK')
+test('o app publicado continua: quem publicou perde a ligação, quem abre não a tem, e a chamada ainda responde', async (t) => {
+  const on = await answering(t)
+  const doraOnly = { kind: 'PERSON', personId: on.dora.id }
+  await on.grants.set(on.ana, doraOnly, on.connectionId, { kind: 'READ' })
+  await on.hub.test.asOwner('update apps.app set published_by = $1 where project_id = $2', [
+    on.dora.id,
+    on.projectId,
+  ])
+  assert.equal(await on.carlaReads(), 'OK')
+  await on.grants.set(on.ana, doraOnly, on.connectionId, { kind: 'NONE' })
+  assert.equal(await on.carlaReads(), 'OK', 'the app reads what was approved when published')
 })
 
 test('na conferência o app recebe NOT_GRANTED e nenhuma conexão, sem chamar o conector; a mesma pessoa na Prévia segue lendo', async (t) => {

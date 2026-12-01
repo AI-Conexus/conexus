@@ -25,8 +25,8 @@ const ASK = { request: ['create'] } as const
 // Only an owner or an administrator publishes a write that runs without asking (step 24.5).
 const UNATTENDED = ['publishUnattendedWrite'] as const
 
-// Who uses a connector's operation. Until the company's grants of data exist, only an owner or an
-// administrator does, and every other role is refused.
+// Who uses every connector's operation by their role: an owner or an administrator. Any other role
+// uses only what the company's grants of data give it (step C, U3).
 const CONNECTORS = { connector: ['use'] } as const
 
 // What makes a person a builder: they publish apps, manage and publish agents, create automations

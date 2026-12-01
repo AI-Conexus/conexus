@@ -1,6 +1,13 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { Manifest } from '@conexus/app-contract'
-import type { AppVersion, OfProject, PersonId, ProjectId, VersionFileInput } from '@conexus/hub-api'
+import type {
+  AppVersion,
+  CompanyId,
+  OfProject,
+  PersonId,
+  ProjectId,
+  VersionFileInput,
+} from '@conexus/hub-api'
 import { AppVersionFailure, AppVersionId, ProjectId as ProjectIdSchema } from '@conexus/hub-api'
 import { and, desc, eq, inArray, sql } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
@@ -10,6 +17,7 @@ import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { NEON_CALL_BUDGET_MS, NEON_PREPARE_BUDGET_MS } from '../../platform/neon.ts'
 import { memberNameColumn } from '../identity/public.ts'
+import { projectNameColumn } from '../projects/public.ts'
 import { app, appVersion, blob, versionFile } from './tables.ts'
 
 /** Past the calls a send makes with no transaction open, so its claim outlives them (0043). */
@@ -98,6 +106,7 @@ export async function lockApp(tx: CommandTx, ids: OfProject) {
     .select({
       liveVersionId: app.liveVersionId,
       publishedVersionId: app.publishedVersionId,
+      publishedBy: app.publishedBy,
       sendingVersionId: app.sendingVersionId,
       held: CLAIM_HELD,
       databaseReady: app.databaseReady,
@@ -300,4 +309,22 @@ export async function manifestAt(
     .innerJoin(appVersion, eq(appVersion.id, column))
     .where(eq(app.projectId, projectId))
   return row === undefined ? null : Manifest.parse(row.manifest)
+}
+
+/** The company's published apps, each with its Projeto's name and the published manifest. */
+export async function publishedAppsOf(tx: ReadTx, companyId: CompanyId) {
+  const rows = await tx
+    .select({
+      projectId: app.projectId,
+      name: projectNameColumn(app.projectId),
+      manifest: appVersion.manifest,
+    })
+    .from(app)
+    .innerJoin(appVersion, eq(appVersion.id, app.publishedVersionId))
+    .where(eq(app.companyId, companyId))
+  return rows.map((row) => ({
+    projectId: ProjectIdSchema.parse(row.projectId),
+    name: row.name,
+    version: Manifest.parse(row.manifest),
+  }))
 }

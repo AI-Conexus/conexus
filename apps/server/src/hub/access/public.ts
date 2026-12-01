@@ -1,12 +1,16 @@
 import type { CatalogSystem } from '@conexus/hub-api'
 import { OperationId } from '@conexus/hub-api'
+import type { FastifyInstance } from 'fastify'
 import type { Database } from '../../platform/database.ts'
-import type { IdentityPorts } from '../identity/public.ts'
+import type { Identity, IdentityPorts } from '../identity/public.ts'
 import { personOf, withinVersion } from '../identity/public.ts'
+import type { DataGrantDeps } from './data-grants.ts'
+import { reachOfOn } from './granted-reach.ts'
 import type { AccessSources } from './model.ts'
 import { chosenIn } from './model.ts'
 import type { Principal } from './principal.ts'
 import { operationLeaf } from './reach.ts'
+import { registerDataGrantRoutes } from './routes.ts'
 import type { AccessView } from './view.ts'
 import { viewOf } from './view.ts'
 
@@ -19,7 +23,7 @@ export type { AccessView } from './view.ts'
 export type AccessDeps = Readonly<{
   database: Database
   identity: Pick<IdentityPorts, 'readAs' | 'mayUseEach'>
-  sources: AccessSources
+  sources: Pick<AccessSources, 'systems'>
 }>
 
 function targetsOf(systems: readonly CatalogSystem[]) {
@@ -58,6 +62,29 @@ export function createAccess(deps: AccessDeps) {
     return viewOf({ systems: read.systems, allowed })
   }
   return Object.freeze({ viewOf: viewFor })
+}
+
+/**
+ * The company's grants of data (card of step C, U3): Settings > Acessos writes and lists them, and
+ * identity reads what one person's reach at each use (code C4).
+ */
+function createDataGrants(deps: DataGrantDeps) {
+  return Object.freeze({
+    reachOf: reachOfOn(deps),
+    routes: (app: FastifyInstance) => registerDataGrantRoutes(app, deps),
+  })
+}
+
+/** The door of company data and the grants, whose reach identity reads at each call. */
+export function accessOf(deps: {
+  database: Database
+  identity: Pick<Identity, 'ports' | 'grantsReadBy'>
+  sources: AccessDeps['sources'] & DataGrantDeps['sources']
+}) {
+  const of = { database: deps.database, identity: deps.identity.ports, sources: deps.sources }
+  const dataGrants = createDataGrants(of)
+  deps.identity.grantsReadBy(dataGrants.reachOf)
+  return { access: createAccess(of), dataGrants }
 }
 
 export type Access = ReturnType<typeof createAccess>

@@ -24,14 +24,18 @@ import { Failure } from '../../platform/failure.ts'
 import { COMPANY_DATABASE } from '../../platform/neon.ts'
 import type { IdentityPorts } from '../identity/public.ts'
 import type { ProjectPorts } from '../projects/public.ts'
+import type { AppDatabaseDeps } from './app-database.ts'
+import type { LakeTablesOf } from './data-check.ts'
+import { reachesAppData } from './data-reach.ts'
 import type { CallEnvironment } from './tables.ts'
 import { app, appSession, appVersion, checkSession, handoff } from './tables.ts'
 
-export type AppDeps = {
+export type AppDeps = AppDatabaseDeps & {
   database: Database
   identity: IdentityPorts
   projects: ProjectPorts
   appsDomain: AppsDomain
+  lakeTablesOf: LakeTablesOf
 }
 
 /** A one-use secret of the app's door: 32 random bytes, as the contract's `DoorSecret` reads them. */
@@ -65,6 +69,12 @@ async function createHandoff(
   if (admitted.kind !== 'ADMITTED') {
     const reason = admitted.kind === 'REFUSED' ? admitted.reason : 'NO_PROJECT'
     throw new Failure('NOT_FOUND', { details: { reason } })
+  }
+  if (environment === 'preview') {
+    const reached = await reachesAppData(deps, { ...found, personId: input.person.id })
+    if (reached !== 'REACHED') {
+      throw new Failure('APP_DATA_NOT_REACHED', { details: { ...found, reason: reached } })
+    }
   }
   const code = secret()
   await deps.database.installation(async (tx) => {
@@ -198,6 +208,12 @@ async function admitCall(
       throw new Failure('APP_NOT_FOUND', { details: ids })
     case 'ADMITTED': {
       const { personId, personName } = found
+      if (
+        environment !== 'published' &&
+        (await reachesAppData(deps, { ...ids, personId })) !== 'REACHED'
+      ) {
+        throw new Failure('APP_ACCESS_REFUSED', { details: { ...ids, reason: 'DATA_NOT_READ' } })
+      }
       const { projectName, access } = admitted
       const caller = { personId, personName, projectId: ids.projectId, projectName, access }
       return { ids, caller, environment }
@@ -323,24 +339,6 @@ function callTo(
     const login = appLogin(projectId).runLogin
     const database = await runDatabase(deps, tx, { companyId, login })
     return { caller, version: { worker: appWorkerOf(AppVersionId.parse(versionId)) }, database }
-  })
-}
-
-/**
- * Ends a person's sessions in a Projeto's app, their conferences' too, once their access is taken
- * (security S13), after the commit and through the Hub's login without a company, as `checkCall`
- * ends a replaced one.
- */
-export async function endAppSessions(
-  deps: { database: Database },
-  ids: { projectId: ProjectId; personId: PersonId },
-): Promise<void> {
-  await deps.database.installation(async (tx) => {
-    for (const table of [appSession, checkSession]) {
-      await tx
-        .delete(table)
-        .where(and(eq(table.projectId, ids.projectId), eq(table.personId, ids.personId)))
-    }
   })
 }
 

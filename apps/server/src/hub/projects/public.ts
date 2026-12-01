@@ -28,6 +28,7 @@ import { createProjectStore } from './projects.ts'
 import { registerProjectRoutes } from './routes.ts'
 
 /** For the apps' removal, which Projects and the Central call before Projects exist to hand it. */
+export { appUsersOf } from './app-users.ts'
 export { readyDatabaseOf } from './company-database.ts'
 /** For the Builder's conversations, made before Projects to hand Projects their release. */
 export { hostLabelOfProject, liveProjectOf } from './hosts.ts'

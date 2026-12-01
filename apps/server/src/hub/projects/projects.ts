@@ -1,10 +1,9 @@
 import { randomBytes } from 'node:crypto'
-import type { CompanyId, Person, PersonId, Project, ProjectName } from '@conexus/hub-api'
-import { HostLabel, hostLabelOf, PAGE_SIZE, ProjectId } from '@conexus/hub-api'
+import type { CompanyId, HostLabel, Person, Project, ProjectName } from '@conexus/hub-api'
+import { hostLabelOf, PAGE_SIZE, ProjectId } from '@conexus/hub-api'
 import { and, asc, eq, ilike, isNull, sql } from 'drizzle-orm'
-import { z } from 'zod'
 import type { AppsDomain } from '../../platform/config.ts'
-import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'
+import type { CommandTx, Database } from '../../platform/database.ts'
 import {
   databaseFailure,
   memberScope,
@@ -17,7 +16,6 @@ import type { NeonProjects } from '../../platform/neon.ts'
 import { after, pageKey, pageOf } from '../../platform/pages.ts'
 import type { IdentityPorts, MemberProof } from '../identity/public.ts'
 import { claimDatabase, markReady, prepareDatabase, releaseClaim } from './company-database.ts'
-import { addressesOf } from './hosts.ts'
 import { finishMarkedProject, ofProject } from './marked.ts'
 import type {
   AppRemoval,
@@ -25,6 +23,7 @@ import type {
   ProjectConversationRelease,
   PublishRequestOf,
 } from './ports.ts'
+import { appOf, ProjectRow, rightsOf, summaryOf, viewOf } from './project-view.ts'
 import { companyDatabase, project } from './tables.ts'
 
 type Deps = {
@@ -41,50 +40,12 @@ type Deps = {
 
 const NAME_KEY = 'project_company_name_key'
 const ADDRESS_KEY = 'project_host_label_key'
-const ProjectRow = z.object({
-  id: ProjectId,
-  name: z.string().min(1),
-  createdAt: z.date(),
-  hostLabel: HostLabel.nullable(),
-})
-type ProjectRow = z.infer<typeof ProjectRow>
 
 const columns = {
   id: project.id,
   name: project.name,
   createdAt: project.createdAt,
   hostLabel: project.hostLabel,
-}
-
-type Versions = Pick<Project, 'appVersion' | 'publishedVersion'>
-
-function summaryOf(
-  row: ProjectRow,
-  versions: Versions = { appVersion: null, publishedVersion: null },
-) {
-  return { id: row.id, name: row.name, createdAt: row.createdAt.toISOString(), ...versions }
-}
-
-/** What the admitted viewer may do to a Project: the Hub's answer, never the screen's (code C26). */
-function rightsOf(admitted: MemberProof) {
-  return { mayDelete: admitted.may('deleteProject'), mayPublish: admitted.may('publishAppVersion') }
-}
-
-type Rights = ReturnType<typeof rightsOf>
-type Reader = { companyId: CompanyId; personId: PersonId; decides: boolean }
-
-async function appOf(deps: Deps, tx: ReadTx, projectId: ProjectId, reader: Reader) {
-  const versions = (await deps.appVersionsOf(tx, [projectId])).get(projectId)
-  const publishRequest = await deps.publishRequestOf(tx, { ...reader, projectId })
-  return { versions, publishRequest }
-}
-
-type AppOf = Awaited<ReturnType<typeof appOf>>
-
-function viewOf(deps: Deps, input: { row: ProjectRow; rights: Rights; app?: AppOf }): Project {
-  const publishRequest = input.app?.publishRequest ?? null
-  const shown = { publishRequest, ...addressesOf(input.row.hostLabel, deps.appsDomain) }
-  return { ...summaryOf(input.row, input.app?.versions), ...input.rights, ...shown }
 }
 
 /**

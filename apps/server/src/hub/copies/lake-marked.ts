@@ -1,6 +1,7 @@
 import {
   ConnectionId,
   ConnectorId,
+  LakeTableId,
   LakeTableName,
   LakeTableSummary,
   SourceTableId,
@@ -11,6 +12,7 @@ import type { ReadTx } from '../../platform/database.ts'
 import { lakeCopy, lakeTable } from './tables.ts'
 
 const Marked = z.object({
+  id: LakeTableId,
   connectionId: ConnectionId,
   connectorId: ConnectorId,
   source: SourceTableId,
@@ -25,6 +27,7 @@ function inLakeSpelling({ name, type, description }: z.infer<typeof Marked>['col
 export async function markedTablesOf(tx: ReadTx) {
   const rows = await tx
     .select({
+      id: lakeTable.id,
       connectionId: lakeTable.connectionId,
       connectorId: lakeCopy.connectorId,
       source: lakeTable.sourceTable,

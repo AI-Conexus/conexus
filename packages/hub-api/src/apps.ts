@@ -51,7 +51,7 @@ export const createAppFrameHandoff = defineOperation({
   bodyLimit: 1024,
   input: { body: FrameHandoffBody },
   success: { status: 200, body: z.object({ location: z.url() }) },
-  failures: ['NOT_FOUND', 'SESSION_REQUIRED', 'DATABASE_UNAVAILABLE'],
+  failures: ['NOT_FOUND', 'APP_DATA_NOT_REACHED', 'SESSION_REQUIRED', 'DATABASE_UNAVAILABLE'],
 })
 
 export const createAppSession = defineOperation({
@@ -168,6 +168,8 @@ export const AppVersionFailure = z.enum([
   'APP_DATA_CHANGED',
   'APP_DATA_NAME_TAKEN',
   'NOT_IN_ROLE',
+  'APP_DATA_NOT_REACHED',
+  'APP_DATABASE_UNAVAILABLE',
 ])
 export type AppVersionFailure = z.infer<typeof AppVersionFailure>
 
@@ -229,6 +231,8 @@ export const publishAppVersion = defineOperation({
     'NOT_IN_ROLE',
     'APP_DATA_NOT_FOUND',
     'APP_DATA_CHANGED',
+    'APP_DATA_NOT_REACHED',
+    'APP_DATABASE_UNAVAILABLE',
     'SESSION_REQUIRED',
     'DATABASE_UNAVAILABLE',
   ],

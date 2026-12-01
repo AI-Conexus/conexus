@@ -10,10 +10,12 @@ import type { FailureLog } from '../../platform/failure.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { SealKeys } from '../../platform/seal.ts'
 import type { IdentityPorts } from '../identity/public.ts'
-import { accessSystems } from './access-source.ts'
+import { accessEffect, accessOperations, accessSystems } from './access-source.ts'
 import type { AppDoorPort } from './app-calls.ts'
 import { createAppCalls } from './app-calls.ts'
 import { isOAuth } from './apps.ts'
+import type { MarkedTablesOf } from './apps-reading.ts'
+import { appsReadingOf } from './apps-reading.ts'
 import { createAssistantConnectors } from './assistant-port.ts'
 import { createBuilderConnectors } from './builder-port.ts'
 import { createCopySource } from './copy-source.ts'
@@ -21,6 +23,7 @@ import { createExecutor } from './executor.ts'
 import type { OfGrant } from './grants.ts'
 import { grant, mayGrant } from './grants.ts'
 import { createLimits } from './limits.ts'
+import { opensOf } from './opens.ts'
 import { ungrantedBy } from './publish-check.ts'
 import { reseal } from './reseal.ts'
 import {
@@ -79,6 +82,8 @@ export function createConnectors(deps: {
   /** The Registro's one writer, which every live read leaves its line through. */
   recordRead: Deps['recordRead']
   leaveCopy: Deps['leaveCopy']
+  /** The lake's marked tables, for who reads them through an app. */
+  markedTablesOf: MarkedTablesOf
   tuning?: ConnectorTuning
 }) {
   const catalog = deps.tuning?.catalog ?? CONNECTORS
@@ -133,6 +138,8 @@ export function createConnectors(deps: {
     },
     /** What Publicar asks: what the Projeto may not read, then what the role of who publishes lacks (decision C1). */
     ungranted: ungrantedBy(deps.identity),
+    /** What a request shows who decides: who passes to read through the app (step C, U4). */
+    opens: opensOf(deps.identity, deps.markedTablesOf),
     /** What the Builder's tools and instructions read; the Builder wires it in U5. */
     builder: createBuilderConnectors(routeDeps),
     /** What the Assistant's tools and conversation scope read: the chosen connections of its place, read only (step 24.1, U1). */
@@ -147,7 +154,12 @@ export function createConnectors(deps: {
     /** The lake copy's reach of a connection: its opened fields for a round, and the dictionary's columns. */
     copies: createCopySource(routeDeps),
     /** The connections a place offers, for the access door. */
-    access: Object.freeze({ systems: accessSystems(routeDeps) }),
+    access: Object.freeze({
+      systems: accessSystems(routeDeps),
+      effectOf: accessEffect(routeDeps),
+      operationsOf: accessOperations(routeDeps),
+      appsReading: appsReadingOf(deps.markedTablesOf),
+    }),
     /** The Hub's end: every live token logged out before the database closes. */
     closeAll: limits.closeAll,
   })

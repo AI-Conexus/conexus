@@ -3,17 +3,21 @@ import { CompanyId, getStatus } from '@conexus/hub-api'
 import type { FastifyInstance } from 'fastify'
 import { centralOf } from './central-of.ts'
 import { runFirstPerson, runMigrate } from './commands.ts'
-import { conversationsOf } from './conversations-of.ts'
+import { conversationsOf, ownedConversationsOf } from './conversations-of.ts'
 import { createModelAccounts, signInFlows } from './harness/model-accounts/public.ts'
 import { createNetwork } from './harness/network/public.ts'
-import { createAccess } from './hub/access/public.ts'
+import { accessOf } from './hub/access/public.ts'
 import type { Apps, CloseRequests, Ungranted } from './hub/apps/public.ts'
-import { appAccessOf, createAppRemoval, createApps, versionNumbersOf } from './hub/apps/public.ts'
+import {
+  appAccessOf,
+  appsPublishedBy,
+  createAppRemoval,
+  createApps,
+  versionNumbersOf,
+} from './hub/apps/public.ts'
 import { createAudit } from './hub/audit/public.ts'
 import type { Connectors, ConnectorTuning } from './hub/connectors/public.ts'
 import { createConnectors } from './hub/connectors/public.ts'
-import type { ConversationReleaseScope } from './hub/conversations/public.ts'
-import { createConversations } from './hub/conversations/public.ts'
 import { lakeCopiesOf, markedTablesOf } from './hub/copies/public.ts'
 import type { DataDeps } from './hub/data/public.ts'
 import { createCompanyData, createDataReads, recordRead } from './hub/data/public.ts'
@@ -21,13 +25,14 @@ import type { Identity } from './hub/identity/public.ts'
 import { createIdentity } from './hub/identity/public.ts'
 import { notificationsOf } from './hub/notifications/public.ts'
 import { createProjects, hostLabelOfProject } from './hub/projects/public.ts'
+import type { OpensOf } from './hub/requests/public.ts'
 import { requestsOf } from './hub/requests/public.ts'
 import type { StartClock } from './hub/runs/public.ts'
 import type { Status } from './hub/status/public.ts'
 import { createStatus } from './hub/status/public.ts'
 import { createTreatment } from './hub/treatment/public.ts'
 import type { BuilderDeps } from './mastra/index.ts'
-import { conversationThreads, e2bMachines, hubModels, mountStudio } from './mastra/index.ts'
+import { e2bMachines, hubModels, mountStudio } from './mastra/index.ts'
 import type { CopyQueue, CopyTasks, LakeStacks, LakeTables } from './platform/aws.ts'
 import { createAws, subjectPortsOf } from './platform/aws.ts'
 import type { CloudflareApps } from './platform/cloudflare.ts'
@@ -91,11 +96,11 @@ function hubRoutes(app: FastifyInstance, deps: Parameters<typeof createHub>[1]):
   serve(app, getStatus, async () => answer(await deps.status.read()))
   deps.identity.routes(app, {
     releaseConversations: deps.releaseConversations,
-    apps: deps.projects.appInvitations,
+    apps: { ...deps.projects.appInvitations, publishedBy: appsPublishedBy },
   })
   for (const part of [
     ...[deps.operations, deps.projects, deps.apps, deps.modelAccounts, deps.notifications],
-    ...[deps.connectors, deps.audit],
+    ...[deps.connectors, deps.audit, deps.dataGrants],
     ...[deps.requests, deps.dataReads, deps.lakes, deps.lakeCopies, deps.network, deps.treatment],
   ]) {
     part.routes(app)
@@ -180,13 +185,9 @@ export function subjectsOf(deps: SubjectDeps) {
       ...deps.builder,
     },
   })
-  const owned = createConversations({
-    ...{ database, identity, threads: conversationThreads(conversations.mastra) },
+  const { owned, releaseConversations } = ownedConversationsOf({
+    ...{ database, identity, conversations },
   })
-  async function releaseConversations(scope: ConversationReleaseScope) {
-    await owned.release(scope)
-    await conversations.release(scope)
-  }
   const projects = createProjects({
     ...{ database, identity, neon, log, appsDomain, appRemoval, appVersionsOf: versionNumbersOf },
     ...{ releaseConversations, ...appAccessOf(database), publicOrigin: config.publicOrigin },
@@ -199,8 +200,7 @@ export function subjectsOf(deps: SubjectDeps) {
     eraseCopies: (company) => lakeCopies.erase(company),
   })
   // The connectors come below, after the apps whose door they read; a publish comes long after.
-  const ungranted: Ungranted = (tx, ids, declared, by) =>
-    connectors.ungranted(tx, ids, declared, by)
+  const ungranted: Ungranted = (...args) => connectors.ungranted(...args)
   const closeRequests: CloseRequests = (tx, input) => requests.closeRequests(tx, input)
   const checks = { ungranted, lakeTablesOf: markedTablesOf }
   const apps = createApps({
@@ -208,13 +208,18 @@ export function subjectsOf(deps: SubjectDeps) {
     ...{ appDataDeadlineMs: deps.appDataDeadlineMs, projects: projects.ports },
   })
   const { noticeRequests } = notifications
-  const requests = requestsOf({ ...checks, database, identity, noticeRequests, log })
+  const opensOf: OpensOf = (...args) => connectors.opens(...args)
+  const requests = requestsOf({
+    ...{ ...checks, database, identity, noticeRequests, opensOf, log },
+    presentUnlessReadsAll: apps.presentUnlessReadsAll,
+  })
   const modelAccounts = createModelAccounts({
     ...{ database, identity, sealKeys, flows: signInFlows(), log },
   })
   const connectors = createConnectors({
     ...{ ...deps, identity, door: apps.connectorCall, recordRead: recordRead(deps) },
     leaveCopy: (at) => lakeCopies.leave(at),
+    markedTablesOf,
   })
   const lake = { ...deps, identity, source: connectors.copies, clock: lakeClock, apps }
   // The treatment comes below, over the copies' queue; a copy ends long after.
@@ -223,7 +228,7 @@ export function subjectsOf(deps: SubjectDeps) {
     ...{ database, identity, log, source: connectors.copies, tasks: deps.copyTasks },
     ...{ treatable: config.aws.treatable, watch: () => lakeRuns.watch },
   })
-  const access = createAccess({ database, identity, sources: connectors.access })
+  const { access, dataGrants } = accessOf({ ...deps, sources: connectors.access })
   const { data, dataReads } = dataOf({
     ...{ database, identity, log, access, projects: projects.ports },
     connectors: () => connectors,
@@ -231,7 +236,7 @@ export function subjectsOf(deps: SubjectDeps) {
   const audit = createAudit({ database, identity })
   return {
     ...{ projects, operations, lakes, apps, modelAccounts, requests, access, dataReads },
-    ...{ conversations, notifications, connectors, data, audit },
+    ...{ conversations, notifications, connectors, data, audit, dataGrants },
     ...{ ownedConversations: owned, releaseConversations },
     ...{ lakeRuns, lakeClock, lakeCopies, network, treatment },
   }

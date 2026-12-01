@@ -6,6 +6,7 @@ import { Manifest } from '@conexus/app-contract'
 import type { Role } from '@conexus/hub-api'
 import { APP_SESSION_HEADER, CompanyId, PersonId, ProjectId, RunId } from '@conexus/hub-api'
 import { createCompanyDatabase } from '../../platform/test-company-postgres.ts'
+import { grantsOf } from '../access/test-grants.ts'
 import { PEDIDOS_PREVIA, sessionOf } from '../apps/test-handoff.ts'
 import { folder } from '../apps/test-versions.ts'
 import { appCalls, HOST, READS } from './test-app-calls.ts'
@@ -71,6 +72,32 @@ for (const role of ['member', 'developer'] as const) {
     )
   })
 }
+
+test('Prévia: o membro com acesso à ligação lê pela Prévia; sem ele, não (etapa C, U3)', async (t) => {
+  const on = await world(t, 'member')
+  const [connectionId] = (
+    await on.hub.test.asOwner('select id from connectors.connection where company_id = $1', [
+      on.companyId,
+    ])
+  ).map((row) => String(row.id))
+  assert.ok(connectionId !== undefined)
+  await carlaSends(t, on)
+  await grantsOf(on.hub, on.companyId).set(
+    on.ana,
+    { kind: 'PERSON', personId: on.carla.id },
+    connectionId,
+    { kind: 'READ' },
+  )
+  const read = await carlaReadsInPreview(on)
+  assert.equal(Object(read.json()).kind, 'OK', read.body)
+  await grantsOf(on.hub, on.companyId).set(
+    on.ana,
+    { kind: 'PERSON', personId: on.carla.id },
+    connectionId,
+    { kind: 'NONE' },
+  )
+  assert.deepEqual((await carlaReadsInPreview(on)).json(), { kind: 'NOT_GRANTED' })
+})
 
 test('versão publicada: o membro que abre o app publicado lê como o Projeto, o manifesto é o limite (decisão C1)', async (t) => {
   const on = await world(t, 'member')

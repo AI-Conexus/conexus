@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
+import { Manifest } from '@conexus/app-contract'
 import { ATTEMPT_KEY_HEADER } from '@conexus/hub-api'
 import type { Page } from 'playwright-core'
 import { chromium } from 'playwright-core'
@@ -168,6 +169,9 @@ async function createPedidos(page: Page, companyId: string): Promise<string> {
   return String(Object(Object(made.body).project).id)
 }
 
+/** A version that only answers a page: no data, connector or migration of its own. */
+const PAGE_ONLY = Manifest.parse({ contract: 1, entry: 'worker.js', migrations: [], assets: [] })
+
 /**
  * Pedidos with version 1 published and version 2 on the Prévia, planted as the Builder and
  * Publicar leave them; the company's database named as Neon would have, so a call names its host.
@@ -188,8 +192,8 @@ async function plantVersions(
     await database.asOwner(
       `insert into apps.app_version (id, company_id, project_id, number, state, manifest, digest,
          sent_by, attempt_key, created_at)
-       values ($1, $2, $3, $4, 'ready', '{}'::jsonb, repeat('0', 64), $5, $1, now())`,
-      [id, companyId, projectId, number, sentBy],
+       values ($1, $2, $3, $4, 'ready', $6::jsonb, repeat('0', 64), $5, $1, now())`,
+      [id, companyId, projectId, number, sentBy, JSON.stringify(PAGE_ONLY)],
     )
     numbers.set(`v-${id}`, number)
     versions.push(id)

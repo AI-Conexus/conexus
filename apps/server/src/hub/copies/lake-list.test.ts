@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { grantsOf, NO_LAKE } from '../access/test-grants.ts'
 import { personOn } from '../identity/test-hub.ts'
 import { codeOf } from '../identity/test-library.ts'
 import { DAILY, finished, lakeCopyOn, NOTAS, PARCEIROS } from './test-lake-copy.ts'
@@ -161,4 +162,57 @@ test('a lista de Dados: a tabela cuja origem o kit deixou de declarar sai da lis
     said.map(({ fields }) => fields),
     [{ companyId: on.companyId, connectionId: connection, tableId: row?.id }],
   )
+})
+
+test('as três portas do lago nascem fechadas: quem não administra vê só as tabelas que lhe deram, e a camada abre a tabela criada depois', async (t) => {
+  const on = await lakeCopyOn(t)
+  const url = `/api/companies/${on.companyId}/lake-tables`
+  const connection = await on.linked()
+  assert.equal((await on.put(connection, { tables: [NOTAS], ...DAILY })).statusCode, 200)
+  await finished(on, connection, ['sankhya_notas'])
+  const [notas] = await on.rows(`select id from copies.lake_table`)
+  assert.ok(notas !== undefined)
+  const bia = await on.member('Bia', 'member')
+  const runsUrl = `${url}/${notas.id}/runs`
+  function doors() {
+    return Promise.all([read(on, url, bia), read(on, runsUrl, bia), on.get(connection, bia)])
+  }
+
+  const [list, runs, ofConnection] = await doors()
+  assert.deepEqual(Summaries.parse(list.json()), [], 'the list shows no table')
+  assert.deepEqual([runs.statusCode, codeOf(runs)], [404, 'NOT_FOUND'])
+  assert.deepEqual(on.viewOf(ofConnection).tables, [], 'the connection shows no table')
+  assert.equal((await listed(on)).length, 1, 'the owner reads every table without a grant')
+
+  const grants = grantsOf(on.hub, on.companyId)
+  const toBia = { kind: 'PERSON', personId: bia.id }
+  const only = { ...NO_LAKE, current: { kind: 'TABLES', tables: [notas.id] } }
+  assert.equal((await grants.lake(on.ana, toBia, only)).statusCode, 204)
+  const [granted, grantedRuns, grantedConnection] = await doors()
+  assert.deepEqual(
+    Summaries.parse(granted.json()).map((table) => table.name),
+    ['sankhya_notas'],
+  )
+  assert.equal(grantedRuns.statusCode, 200, grantedRuns.body)
+  assert.deepEqual(
+    on.viewOf(grantedConnection).tables.map((table) => table.source),
+    [NOTAS.source],
+  )
+
+  // The layer opens what is copied after the grant; the table alone does not.
+  const after = { tables: [NOTAS, PARCEIROS], ...DAILY }
+  assert.equal((await on.put(connection, after)).statusCode, 200)
+  await finished(on, connection, ['sankhya_notas', 'sankhya_parceiros'])
+  async function names() {
+    return Summaries.parse((await read(on, url, bia)).json()).map((table) => table.name)
+  }
+  assert.deepEqual(await names(), ['sankhya_notas'])
+  const layer = { ...NO_LAKE, current: { kind: 'LAYER' } }
+  assert.equal((await grants.lake(on.ana, toBia, layer)).statusCode, 204)
+  assert.deepEqual(await names(), ['sankhya_notas', 'sankhya_parceiros'])
+
+  // A table that leaves takes its grants with it, with no line of its own.
+  assert.equal((await grants.lake(on.ana, toBia, only)).statusCode, 204)
+  await on.rows('delete from copies.lake_table where id = $1', [notas.id])
+  assert.deepEqual(await on.rows('select * from access.data_grant'), [])
 })

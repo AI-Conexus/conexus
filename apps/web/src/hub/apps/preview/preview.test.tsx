@@ -249,6 +249,17 @@ test('entrada recusada: a frase da falha no lugar do iframe, e Recarregar tenta 
   expect((await screen.findByTitle('Prévia')).getAttribute('src')).toBe(`${PREVIEW}/`)
 })
 
+test('entrada recusada por dado que a pessoa não alcança: as duas frases no lugar do iframe', async () => {
+  server.use(http.post('*/api/apps/frame-handoff', () => refusal('APP_DATA_NOT_REACHED')))
+  openProject({ appVersion: 1 })
+  await screen.findByTitle('Prévia')
+  sent(iframe().contentWindow, PREVIEW)
+  const alert = await screen.findByRole('alert')
+  expect(alert.textContent).toBe(
+    'Você não tem acesso a todos os dados que este app usa. Peça ao administrador acesso às tabelas que o app lê.',
+  )
+})
+
 test('sem o endereço da Prévia, o palco, mesmo com o endereço do app e uma versão', async () => {
   const project = {
     ...{ ...PEDIDOS, appVersion: 1, publishedVersion: 1 },

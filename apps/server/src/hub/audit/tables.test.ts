@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { ADMIN_ENTRY_KINDS } from '@conexus/hub-api'
 import { sql } from 'drizzle-orm'
 import { createTestDatabase } from '../../platform/test-database.ts'
 
@@ -27,6 +28,15 @@ test('registro de administração: o banco recusa o ato e o tipo de quem agiu fo
   await assert.rejects(add('MEMBER_REMOVED', 'SOMEBODY'), {
     code: '23514',
     constraint: 'admin_entry_actor_kind',
+  })
+})
+
+test('registro de administração: o banco aceita cada ato da lista e recusa o de passar o app, que saiu', async (t) => {
+  const { add } = await companyWithRecord(t)
+  for (const kind of ADMIN_ENTRY_KINDS) await add(kind, 'MEMBER')
+  await assert.rejects(add('APP_REASSIGNED', 'MEMBER'), {
+    code: '23514',
+    constraint: 'admin_entry_kind',
   })
 })
 

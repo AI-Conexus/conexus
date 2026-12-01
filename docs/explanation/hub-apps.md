@@ -47,6 +47,10 @@ attempt key (`apps/server/src/main.ts`, `hub/apps/app-versions.ts`). `sendVersio
 5. A last transaction checks the claim is still this send's, marks the version `ready`, moves
    `live_version_id` to it and marks old versions for pruning.
 
+A send is refused unless its sender reaches every lake table the app's versions name, the new one
+included, and every table already in the app's published data (`reachesAppData` in
+`hub/apps/data-reach.ts`), because the app's code reads all of it as one login.
+
 Before each outside step the send checks that the Project is not being deleted and that the claim
 is still its own. A failure marks the version `failed` with its code, frees the claim and leaves
 the pointer where it was. The conversation shows the result as the Prévia's state.
@@ -63,7 +67,8 @@ A tab opened through `/apps/open` is on the published host and runs `published_v
 Prévia's frame in the Hub (`apps/web/src/hub/apps/preview/preview.tsx`) loads the Prévia's host,
 which the Hub sends as `Project.previewAddress`, and gets its pass from
 `POST /api/apps/frame-handoff`; it runs `live_version_id`, or the example app before the first
-version (`callTo` in `hub/apps/handoff.ts`). Only company members enter the Prévia. A label of 56
+version (`callTo` in `hub/apps/handoff.ts`). Only company members enter the Prévia, and only
+while they reach all of the app's data, asked again on each call. A label of 56
 to 63 characters, made before the Prévia's mark was reserved, has no Prévia host: the Hub sends
 `previewAddress: null` and the Prévia shows its stage.
 
@@ -71,8 +76,9 @@ to 63 characters, made before the Prévia's mark was reserved, has no Prévia ho
 
 Publishing moves only `published_version_id` (`publishIn` in `hub/apps/live.ts`). It runs in one
 transaction: lock the app, find a kept `ready` version by number, check that the Project still
-grants every connector read the manifest declares (`ungranted`), move the pointer and close any
-open request. The Prévia, the Builder's Git and the data stay as they are, and a send in progress
+grants every connector read the manifest declares (`ungranted`), check that who publishes reaches
+all of the app's data (`reachesAppData`'s rule, against the catalog read before the transaction),
+move the pointer and close any open request. The Prévia, the Builder's Git and the data stay as they are, and a send in progress
 neither blocks it nor fails because of it.
 
 There is no separate rollback. Going back means publishing an earlier kept version, so the reach

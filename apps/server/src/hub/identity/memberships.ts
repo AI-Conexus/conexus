@@ -20,6 +20,7 @@ import type { Auth, LibraryCommand } from './auth.ts'
 import { organizationAdapter } from './auth.ts'
 import { companyScope, LIVE } from './invitations.ts'
 import { cancelSentBy } from './invitations-sent.ts'
+import { publisherLeft } from './library-record.ts'
 import { lockCompany } from './member-doors.ts'
 import type { PersonConversationRelease } from './member-hooks.ts'
 import type { ProjectApps } from './project-apps.ts'
@@ -293,12 +294,11 @@ export function removeMemberCommand(deps: {
       await cancelSentBy(tx, { companyId, personId })
       await deps.apps.cancelSentBy(tx, { companyId, personId })
       const projectIds = await deps.apps.takeAccess(tx, { companyId, personId })
-      await recordAdmin(
-        tx,
-        companyId,
-        { personId: input.person.id, kind: 'OPERATOR' },
-        { kind: 'MEMBER_REMOVED', subjectPersonId: personId },
-      )
+      const operator = { personId: input.person.id, kind: 'OPERATOR' } as const
+      const entry = { kind: 'MEMBER_REMOVED', subjectPersonId: personId } as const
+      await recordAdmin(tx, companyId, operator, entry)
+      for (const next of await publisherLeft(deps.apps, tx, { companyId, entry }))
+        await recordAdmin(tx, companyId, operator, next)
       return { role: target.role, projectIds }
     })
     if (removed === undefined) return undefined

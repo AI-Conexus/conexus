@@ -213,6 +213,7 @@ test('o pedido aberto: o Projeto lido e o criado de novo trazem mayPublish e o p
     message: 'pronta para a loja',
     requestedBy: { name: BRUNO.name },
     createdAt: '2026-11-05T10:00:00.000Z',
+    opens: [],
   }
   assert.deepEqual(await seenBy(bruno), {
     mayPublish: false,

@@ -90,7 +90,7 @@ export async function appOf(deps: AccessDeps, tx: ReadTx, ids: OfProject) {
 }
 
 /** What a member's removal and a company invitation ask of Projects, in the caller's transaction (code C4). */
-export function projectAppsOf(deps: AccessDeps): Omit<ProjectApps, 'link'> {
+export function projectAppsOf(deps: AccessDeps): Omit<ProjectApps, 'link' | 'publishedBy'> {
   return Object.freeze({
     takeAccess,
     endSessions: (ids) => endSessions(deps, ids),

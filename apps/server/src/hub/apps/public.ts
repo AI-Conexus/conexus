@@ -1,16 +1,19 @@
 import type { AgentId, ConversationId } from '@conexus/hub-api'
 import type { FastifyInstance } from 'fastify'
 import type { Database } from '../../platform/database.ts'
+import { Failure } from '../../platform/failure.ts'
 import type { AppDataDeps } from './app-data.ts'
 import { createAppData } from './app-data.ts'
 import { recordedAppRead } from './app-data-record.ts'
 import { appDatabaseOf, readAppData } from './app-database.ts'
+import { endAppSessions } from './app-sessions.ts'
 import { appTablesOf } from './app-tables.ts'
 import { createAppVersions } from './app-versions.ts'
 import { createBuilderData } from './builder-data.ts'
 import { endConference, openConference } from './conference.ts'
+import { presentUnlessReadsAll, reachesAppData } from './data-reach.ts'
 import type { AppDeps } from './handoff.ts'
-import { createAppDoor, endAppSessions } from './handoff.ts'
+import { createAppDoor } from './handoff.ts'
 import type { PublishDeps } from './live.ts'
 import { publicationsOf } from './publications.ts'
 import type { RemovalDeps } from './removal.ts'
@@ -32,10 +35,12 @@ import type { SendDeps } from './send.ts'
 import { publishedRolesOf } from './versions.ts'
 
 /** What a Projeto's page reads of its app: the Prévia's and the published version (step 17). */
+export { appsPublishedBy } from './live.ts'
 export { versionNumbersOf } from './versions.ts'
 
 export type Apps = ReturnType<typeof createApps>
 export type { LakeTablesOf } from './data-check.ts'
+export { tablesReadBy } from './data-check.ts'
 /** What the Prévia's version and the published one read of the lake, together. */
 export { dataSetOf } from './data-set.ts'
 export type { ConnectorCall } from './handoff.ts'
@@ -46,7 +51,7 @@ export type { CloseRequests, PublishDeps, PublishInput, Ungranted } from './live
  */
 export { publishIn } from './live.ts'
 export type { Publications, PublicationsOf } from './publications.ts'
-export { keptVersionOf, lockApp } from './versions.ts'
+export { keptVersionOf, lockApp, publishedAppsOf } from './versions.ts'
 
 /**
  * What Projects asks of the apps for who uses them: the published version's roles, and the end of a
@@ -103,6 +108,9 @@ export function createApps(
     connectorCall: door.connectorCall,
     /** One pass over the companies' apps at start (architecture §8). */
     repair: () => repairApps(deps),
+    /** The app's catalog a publish by a decision compares with, read before its transaction. */
+    presentUnlessReadsAll: (input: Parameters<typeof presentUnlessReadsAll>[1]) =>
+      presentUnlessReadsAll(deps, input),
     /** Where a Builder turn's version goes to the Projeto's app (step 14.1). */
     sendFromBuilder: versions.sendFromBuilder,
     /** Where a Builder turn's version opens for its browser, and its session ends. */
@@ -111,7 +119,7 @@ export function createApps(
       end: (input: Parameters<typeof endConference>[1]) => endConference(deps, input),
     }),
     /** What a Projeto's agents read of its app's data, and whether it has an app to read (step 24.3, U3). */
-    readAppData: (
+    readAppData: async (
       input: Parameters<typeof readAppData>[1] & {
         thread: ConversationId | null
         agentId?: AgentId
@@ -119,6 +127,9 @@ export function createApps(
     ) => {
       const { scope, projectId, statement, thread, agentId } = input
       const who = { by: 'agent', ...scope, projectId, thread, agentId } as const
+      if ((await reachesAppData(deps, { ...scope, projectId })) !== 'REACHED') {
+        throw new Failure('NOT_FOUND')
+      }
       return recordedAppRead(deps.recordRead, who, statement, () => readAppData(deps, input))
     },
     /** What the Builder reads and checks of a Projeto's app data, admitted by `useConversations` on each call (Capacidade 3). */

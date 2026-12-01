@@ -57,6 +57,7 @@ export function requestView(fields: Partial<PublishRequest> = {}) {
     createdAt: new Date(Date.now() - 2 * 60_000).toISOString(),
     mayDecide: false,
     mayCancel: false,
+    opens: [],
     ...fields,
   })
 }

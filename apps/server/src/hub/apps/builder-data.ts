@@ -6,12 +6,13 @@ import type { AppCheck } from './app-check.ts'
 import { checkAppRead } from './app-check.ts'
 import { recordedAppRead } from './app-data-record.ts'
 import { readAppData } from './app-database.ts'
+import { reachesAppData } from './data-reach.ts'
 import type { SendDeps } from './send.ts'
 import { liveProject } from './send.ts'
 
 type Ids = { companyId: CompanyId; projectId: ProjectId; personId: PersonId }
 
-/** Whether the person converses with the Builder in the Projeto: an outsider and an absent Projeto are the same (security S10). */
+/** Whether the Builder's door opens to the person: an outsider and an absent Projeto are the same (security S10). */
 type BuilderDataAccess = { kind: 'ADMITTED' } | { kind: 'NOT_FOUND' }
 
 type NotFound = { kind: 'REFUSED'; code: 'NOT_FOUND' }
@@ -30,9 +31,10 @@ export type BuilderData = {
 
 /**
  * The Builder's door to the data of the Projeto's app (Capacidade 3, U1): whoever the company let
- * converse with the Builder there, a member included, reads rows and counts them as the Builder
- * does. Admission is `useConversations`, read in the Hub before each call (S7, S8, data D22); the
- * Dados page and its routes keep `viewAppData`, which the Builder's door does not use.
+ * converse with the Builder there, a member included, and reaches everything the app's database
+ * holds, reads rows and counts them as the Builder does. Admission is `useConversations` and
+ * `reachesAppData`, read in the Hub before each call (S7, S8, data D22); the Dados page and its
+ * routes keep `viewAppData`, which the Builder's door does not use.
  */
 export function createBuilderData(deps: SendDeps): BuilderData {
   async function access(ids: Ids): Promise<BuilderDataAccess> {
@@ -41,7 +43,9 @@ export function createBuilderData(deps: SendDeps): BuilderData {
       await deps.identity.readAs({ companyId, personId }, 'useConversations', (tx) =>
         liveProject(deps, tx, ids),
       )
-      return { kind: 'ADMITTED' }
+      return (await reachesAppData(deps, ids)) === 'REACHED'
+        ? { kind: 'ADMITTED' }
+        : { kind: 'NOT_FOUND' }
     } catch (error) {
       if (error instanceof Failure && error.code === 'NOT_FOUND') return { kind: 'NOT_FOUND' }
       throw error

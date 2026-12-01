@@ -37,10 +37,16 @@ export async function recordAfterLibrary(
   companyId: CompanyId,
   actor: Actor,
   entry: AdminEntry,
+  // The lines the act leads to, read in the same command.
+  more?: (tx: CommandTx) => Promise<readonly AdminEntry[]>,
 ): Promise<void> {
   try {
-    await deps.database.command({ kind: 'COMPANY', companyId, personId: actor.personId }, (tx) =>
-      recordAdmin(tx, companyId, actor, entry),
+    await deps.database.command(
+      { kind: 'COMPANY', companyId, personId: actor.personId },
+      async (tx) => {
+        await recordAdmin(tx, companyId, actor, entry)
+        for (const next of (await more?.(tx)) ?? []) await recordAdmin(tx, companyId, actor, next)
+      },
     )
   } catch {
     // Only the ids leave: a detail may hold what a person wrote (S41).

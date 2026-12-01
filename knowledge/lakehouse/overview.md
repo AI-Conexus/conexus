@@ -156,8 +156,14 @@ the app's Neon schema.
 
 ## What exists today
 
-Marking a copy, the clock, rounds on Fargate, the four areas and the treatment all run. Reading
-the lake from the Hub, per-person grants on lake data and moving lake rows to apps do not exist.
+Marking a copy, the clock, rounds on Fargate, the four areas and the treatment all run. Grants on
+lake data exist by layer and by table for a group, a person or the whole company
+([`hub/access`](../../apps/server/src/hub/access/)); the copied tables' lists, rounds and a
+connection's tables show a member or a developer only what a grant reaches, and the owner and the
+administrators everything. A published app calls its connectors within what the published version
+declares, which publishing checked against who published, and the Acessos screen lists the apps
+that read each connection. The treated and business lists are not filtered yet. Reading the lake
+from the Hub and moving lake rows to apps do not exist.
 
 ## How to change it
 

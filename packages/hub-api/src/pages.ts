@@ -32,6 +32,7 @@ export const PAGES = [
   '/companies/$companyId/settings/general',
   '/companies/$companyId/settings/people',
   '/companies/$companyId/settings/teams',
+  '/companies/$companyId/settings/access',
   '/companies/$companyId/settings/data-reads',
   '/companies/$companyId/settings/model-accounts',
   '/companies/$companyId/settings/observational-memory',

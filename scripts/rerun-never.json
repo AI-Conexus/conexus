@@ -2,6 +2,8 @@
   "files": [
     "apps/server/src/harness/model-accounts/openai/sign-in-refusals.test.ts",
     "apps/server/src/hub/access/conformance.test.ts",
+    "apps/server/src/hub/access/data-grants.test.ts",
+    "apps/server/src/hub/access/isolation-access.test.ts",
     "apps/server/src/hub/access/principal.test.ts",
     "apps/server/src/hub/access/tables.test.ts",
     "apps/server/src/hub/apps/app-access-journey.test.ts",
@@ -33,6 +35,7 @@
     "apps/server/src/platform/isolation-versions.test.ts",
     "apps/server/src/platform/isolation.test.ts",
     "apps/server/src/platform/secret.test.ts",
+    "apps/web/src/hub/access/access.test.tsx",
     "apps/web/src/hub/apps/app-refused.test.tsx",
     "apps/web/src/hub/projects/access.test.tsx",
     "apps/web/src/hub/projects/project-integrations-revoke.test.tsx",
@@ -198,6 +201,14 @@
     {
       "file": "apps/server/src/hub/apps/publish.test.ts",
       "name": "quem publica"
+    },
+    {
+      "file": "apps/server/src/hub/apps/publish.test.ts",
+      "name": "não há como passar o app publicado a outra pessoa"
+    },
+    {
+      "file": "apps/server/src/hub/apps/send-data.test.ts",
+      "name": "o apelido que a Prévia lia de outra tabela"
     },
     {
       "file": "apps/server/src/hub/apps/repair.test.ts",

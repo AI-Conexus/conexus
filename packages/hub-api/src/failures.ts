@@ -186,6 +186,31 @@ export const FAILURES = {
   // The registration's own refusals: the two on a field show no action, as the card says.
   ...CLIENT_FAILURES,
   ...PEOPLE_FAILURES,
+  // Etapa C, U3: a grant whose person or group, or whose connection or table, left meanwhile.
+  DATA_GRANT_TARGET_GONE: {
+    category: 'USER',
+    settles: true,
+    status: 404,
+    phrase: 'Essa pessoa ou esse grupo não existe mais.',
+    action: 'Recarregue a página.',
+    actionKind: 'NONE',
+  },
+  MEMBER_NOT_FOUND: {
+    category: 'USER',
+    settles: true,
+    status: 404,
+    phrase: 'Essa pessoa não está mais na empresa.',
+    action: 'Recarregue a página.',
+    actionKind: 'NONE',
+  },
+  DATA_GRANT_RESOURCE_GONE: {
+    category: 'USER',
+    settles: true,
+    status: 404,
+    phrase: 'Esse dado não existe mais.',
+    action: 'Recarregue a página.',
+    actionKind: 'NONE',
+  },
   NOT_IN_ROLE: {
     category: 'USER',
     settles: true,

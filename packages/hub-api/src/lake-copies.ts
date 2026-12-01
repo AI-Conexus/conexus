@@ -261,7 +261,7 @@ export const stopLakeCopyRun = defineOperation({
 
 export const listLakeTables = defineOperation({
   id: 'listLakeTables',
-  summary: "Lists the company's lake tables of the connections the viewer reads.",
+  summary: "Lists the company's lake tables the viewer reads.",
   method: 'GET',
   path: '/api/companies/{companyId}/lake-tables',
   bodyLimit: 1024,
