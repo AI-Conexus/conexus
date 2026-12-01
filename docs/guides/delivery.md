@@ -54,7 +54,7 @@ product decision, security boundary or operational prohibition.
 - **L9.** Review **should** follow the approved protocol. The build groups units into the fewest pull
   requests L2 allows, usually two or three, one commit per unit; a unit never spans two. Beside CI, one Opus reviewer who built none of it reads each pull
   request at its exact head by [`conexus-review`](../../.agents/skills/conexus-review/SKILL.md); a
-  changed head gets a second review of only what was fixed. A browser agent proves each pull request
+  changed head gets a second review of only what was fixed. A browser agent (`agent-browser`) proves each pull request
   of a card's units ([testing T25](testing.md)), on the local Hub until the test Hub exists; the
   founder proves the whole card. When the last pull request is in, one reviewer reads only the
   reference table ([code C75](code.md)) and the seams between pull requests. QA and review findings
@@ -62,7 +62,7 @@ product decision, security boundary or operational prohibition.
   Bloqueia that needs a contract the card lacks follows L7, then is one more front with its own
   delta, which one reader checks. Documents-only changes outside a card's units follow L20: check-docs and one reader once.
   [review]
-- **L11.** Findings **should** cite evidence, file, line and broken rule; fixes address the cause
+- **L11.** Findings **should** cite evidence, file, line and broken rule; fixes address the cause (a Fechamento with an exact fix line goes to the unit's builder; a Bloqueia gets a fresh Opus root-cause pass first)
   and sweep its class through the whole diff. A third delta check blocking on the same premise
   returns to the card and founder. [review]
 - **L12.** Findings **should** be classified by reachable cost, not preference. **Bloqueia** holds
@@ -112,8 +112,8 @@ product decision, security boundary or operational prohibition.
 
 ## 5. Closing a step
 
-- **L19.** Closing **should** fold into the step's last pull request, on every track: retain
-  learned rules that change the next action ("o que aprendemos"), confirm acceptance tests, settle the Fechamento list,
+- **L19.** Closing **should** fold into the step's last pull request, on every track: route
+  each lesson ("o que aprendemos") by owner: a product lesson for every agent a proposed `AGENTS.md` line, a method lesson a guide change, both on the founder's word; an operational one firstmate's notes; a card-only one a card comment, confirm acceptance tests, settle the Fechamento list,
   the founder's text review and the reviews' follow-ups, remove taken items from next-card issues,
   move each remendo row of the reference table into [boundaries](../reference/boundaries.md) with
   its package version; the card closes with the use line, after the use (L17). Each week, an agent

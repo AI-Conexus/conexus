@@ -272,6 +272,8 @@ Em 2026-12-01, como mudança de método (L20), o fundador desenhou com o firstma
 - Etapa 7, o merge e a publicação (o PR entra sozinho, dentro de um card aprovado, com a revisão Opus aprovada, a CI verde e a prova do agente; publicar sempre com a palavra dele; a fila de merge do GitHub): "1. b 2. Sim 3. Sim sua fila".
 - Etapa 8, o uso e o fechamento: "1. Aqui eu já prefiro ter a unidade inteira implementada, se não fica muito chato e demora 2. Concordo".
 
+Aos cinco itens que ficaram em aberto no fluxo (o teste antes do código, quem corrige, o navegador da prova, o "o que aprendemos" e a lista de tarefas), em 2026-12-01: "1. Pode ser 2. Okay 3. Okay 4. Okay 5. Okay".
+
 Depois, ao pedir que o pacote de contexto viesse no lançador, o harness pela configuração, as quatro contradições do método corrigidas, as skills em três camadas e o `poteto-mode` fora do worker: "Pode seguir" e "Concordo". Ao lançar os itens 2, 3, 4 e 6 do setup, com o Hub de teste como primeiro card no fluxo novo e a prova no Hub local até lá: "Pode e hub. A". Sobre a fila de merge e o merge automático dentro do card aprovado, com revisão Opus aprovada, CI verde e prova do agente: "Pode sim ligar a fila de merge e o merge automático."
 
 Muda, só de documentos (L20), nesta pull request:

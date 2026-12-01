@@ -17,8 +17,7 @@ test that fails without the change, every reference row used as its verdict says
 
 - Read the unit's sub-issue, the `AGENTS.md` of the packages in its radius and the native doc it
   cites; load the skills it names and `typescript-best-practices`.
-- Keep a task list, an item per unit and per step of its order of work, updated every turn with
-  done and left. A turn ending in text is not proof of completion.
+- The unit sub-issues are the card's task list; keep your tool's own, an item per step, updated every turn. A turn ending in text is not proof of completion.
 - Open each row's `file:line` at the installed version. A library's shape comes from a `npm run record-*`
   recording ([testing T26](../../../docs/guides/testing.md)).
 - Brought code follows [bring](references/bring.md), a defect [bug](references/bug.md), a screen
@@ -29,8 +28,8 @@ test that fails without the change, every reference row used as its verdict says
 - Delete before adding: what the card removes leaves with every caller; no shim or parallel path.
 - A screen starts from `ui/` and the showcase ([design V62](../../../docs/guides/design.md)).
 - Write each test first, from the unit's stated behaviour, through the public door (T5) with
-  negative cases (T10) and recorded doubles (T24, T29); see it fail for the reason its criterion
-  names. Do not special-case code to pass a test; an independent reviewer will read it.
+  negative cases (T10) and recorded doubles (T24, T29); show it red for the reason its
+  criterion names. Do not special-case code to pass a test; a reviewer will read it.
 - For each guard or branch the unit adds, break it once and watch its test go red (T27). A
   survivor gets a test, or leaves as dead code.
 - Comment only a reason the code cannot show (C70). Update the `knowledge/` page whose `code` the

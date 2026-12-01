@@ -36,9 +36,9 @@ conversation.
    reference that is not **mesma situação** ([sources](../conexus-study/references/sources.md)), or
    that keeps a piece of `main` the [study](../conexus-study/SKILL.md) takes out, is a finding. A
    defect fix walks its report's rows.
-5. **New tests on the base.** When the pull request fixes a defect, run the new tests on the base
-   commit and show each fails for the reason its criterion names; one that passes there does not
-   catch it, a Tests finding. A new behaviour's tests are proved by the mutations of step 6. A
+5. **New tests on the base.** Run the new tests on the base
+   commit, record it in the verdict, and show each fails for the reason its criterion names; one that passes there does not
+   catch it, a Tests finding. Mutations (step 6) prove the lines, not the tests. A
    probe must be able to fail.
 6. Try a counterexample to each criterion and run the refusal criteria against the published step or
    a real database, saying what you ran (a claim not run is "read"). Read every CI job's log; when
