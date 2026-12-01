@@ -63,6 +63,7 @@ export const AppReading = z.object({
   projectId: ProjectId,
   name: z.string(),
   connectionIds: z.array(ConnectionId),
+  tableIds: z.array(LakeTableId),
 })
 export type AppReading = z.infer<typeof AppReading>
 

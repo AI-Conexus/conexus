@@ -194,7 +194,12 @@ function ByResource({ companyId }: { companyId: CompanyId }) {
         key: `${layer}:${table.id}`,
         name: `${LAYER_LABEL[layer]} · ${table.label}`,
         who: who((grant) => reachesTable(grant.lake, layer, table.id)),
-        apps: [],
+        apps:
+          layer === 'current'
+            ? apps
+                .filter((app) => app.tableIds.some((id) => id === table.id))
+                .map((app) => app.name)
+            : [],
       })),
     ),
   ]

@@ -226,6 +226,7 @@ export function subjectsOf(deps: SubjectDeps) {
   const connectors = createConnectors({
     ...{ ...deps, identity, door: apps.connectorCall, recordRead: recordRead(deps) },
     leaveCopy: (at) => lakeCopies.leave(at),
+    markedTablesOf,
   })
   const lake = { ...deps, identity, source: connectors.copies, clock: lakeClock, apps }
   // The treatment comes below, over the copies' queue; a copy ends long after.

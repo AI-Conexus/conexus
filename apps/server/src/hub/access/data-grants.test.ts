@@ -236,13 +236,13 @@ test('os apps de cada recurso: o app publicado lê as ligações do Projeto que 
     return Object(listed.json()).apps
   }
   assert.deepEqual(await apps(), [
-    { projectId: on.projectId, name: 'Pedidos', connectionIds: [on.connectionId] },
+    { projectId: on.projectId, name: 'Pedidos', connectionIds: [on.connectionId], tableIds: [] },
   ])
   await on.hub.test.asOwner('update apps.app set published_by = $1', [on.dora.id])
   const removed = await removeMemberOf(on.hub, on.ana, on.companyId, on.dora.id)
   assert.equal(removed.statusCode, 200, removed.body)
   assert.deepEqual(await apps(), [
-    { projectId: on.projectId, name: 'Pedidos', connectionIds: [on.connectionId] },
+    { projectId: on.projectId, name: 'Pedidos', connectionIds: [on.connectionId], tableIds: [] },
   ])
   await on.hub.test.asOwner(
     `update apps.app_version set manifest = jsonb_set(manifest, '{connectors}', '[]')`,

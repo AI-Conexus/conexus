@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { CompanyId } from './companies.ts'
 import { ConnectionId } from './connectors.ts'
 import { PersonId } from './identity.ts'
+import { LakeTableId } from './lake-copies.ts'
 import { ProjectId } from './library-ids.ts'
 import { defineOperation } from './operation.ts'
 import { TeamId } from './teams.ts'
@@ -21,11 +22,15 @@ export type RequestState = z.infer<typeof RequestState>
  * in one line with how many of it, and who enters only as a person apart (card of step C, U4).
  */
 export const Opens = z.object({
-  resource: z.object({
-    connectionId: ConnectionId,
-    label: z.string(),
-    operations: z.array(z.string()),
-  }),
+  resource: z.discriminatedUnion('kind', [
+    z.object({
+      kind: z.literal('CONNECTION'),
+      connectionId: ConnectionId,
+      label: z.string(),
+      operations: z.array(z.string()),
+    }),
+    z.object({ kind: z.literal('TABLE'), tableId: LakeTableId, label: z.string() }),
+  ]),
   teams: z.array(z.object({ teamId: TeamId, name: z.string(), count: z.int().positive() })),
   people: z.array(z.object({ personId: PersonId, name: z.string().nullable() })),
 })

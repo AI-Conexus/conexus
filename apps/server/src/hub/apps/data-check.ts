@@ -23,6 +23,15 @@ type Read = Readonly<{ table: string; id: LakeTableId }>
 /** The company's lake tables as their copies marked them, in the lake's spelling (copies). */
 export type LakeTablesOf = (tx: ReadTx) => Promise<Lake>
 
+/** The lake tables a version's data reads, as the lake marks them; a name it no longer marks is left out. */
+export function tablesReadBy<T extends Readonly<{ name: string }>>(
+  lake: readonly T[],
+  version: Manifest,
+): T[] {
+  const names = (version.data ?? []).map(({ table }) => table)
+  return lake.filter(({ name }) => names.includes(name))
+}
+
 type DataCheckDeps = Readonly<{
   identity: Pick<IdentityPorts, 'mayReadTables'>
   lakeTablesOf: LakeTablesOf

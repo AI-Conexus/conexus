@@ -72,9 +72,14 @@ function OpensList(props: { opens: PublishRequest['opens'] }) {
     <section aria-label={OPENS_TITLE} className="flex flex-col gap-xs">
       <h3 className="text-eyebrow text-text-2">{OPENS_TITLE}</h3>
       {props.opens.map(({ resource, teams, people }) => (
-        <div key={resource.connectionId} className="flex flex-col">
+        <div
+          key={resource.kind === 'CONNECTION' ? resource.connectionId : resource.tableId}
+          className="flex flex-col"
+        >
           <span className="wrap-anywhere">
-            {resource.label} ({resource.operations.join(', ')})
+            {resource.kind === 'CONNECTION'
+              ? `${resource.label} (${resource.operations.join(', ')})`
+              : resource.label}
           </span>
           <ul className="text-label text-text-2">
             {teams.map((team) => (

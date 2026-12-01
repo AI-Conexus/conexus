@@ -39,6 +39,7 @@ export { versionNumbersOf } from './versions.ts'
 
 export type Apps = ReturnType<typeof createApps>
 export type { LakeTablesOf } from './data-check.ts'
+export { tablesReadBy } from './data-check.ts'
 /** What the Prévia's version and the published one read of the lake, together. */
 export { dataSetOf } from './data-set.ts'
 export type { ConnectorCall } from './handoff.ts'

@@ -266,6 +266,7 @@ test('quem decide lê quem passa a ler: grupos numa linha, pessoas à parte, e P
   const opens = [
     Opens.parse({
       resource: {
+        kind: 'CONNECTION',
         connectionId: '00000000-0000-4000-8000-0000000000a1',
         label: 'Matriz',
         operations: ['Empresas'],
@@ -276,15 +277,21 @@ test('quem decide lê quem passa a ler: grupos numa linha, pessoas à parte, e P
         { personId: 'person-fora', name: null },
       ],
     }),
+    Opens.parse({
+      resource: { kind: 'TABLE', tableId: '00000000-0000-4000-8000-0000000000b1', label: 'Notas' },
+      teams: [],
+      people: [{ personId: 'person-gil', name: 'Gil Souza' }],
+    }),
   ]
   open('owner', { publishRequest: requestView({ mayDecide: true, opens }) })
   const list = await screen.findByRole('region', { name: OPENS_TITLE })
   expect(within(list).getByText('Matriz (Empresas)')).toBeTruthy()
+  expect(within(list).getByText('Notas')).toBeTruthy()
   expect(
     within(list)
       .getAllByRole('listitem')
       .map((item) => item.textContent),
-  ).toEqual(['Grupo Compras: 3 pessoas', 'Dora Reis', 'Uma pessoa de fora da empresa'])
+  ).toEqual(['Grupo Compras: 3 pessoas', 'Dora Reis', 'Uma pessoa de fora da empresa', 'Gil Souza'])
   expect(screen.getByRole('button', { name: 'Publicar a versão 5' })).toBeTruthy()
   cleanup()
   open('owner')

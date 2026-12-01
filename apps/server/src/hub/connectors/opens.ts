@@ -1,12 +1,14 @@
 import type { Manifest } from '@conexus/app-contract'
-import { connectorOf } from '@conexus/connectors'
-import type { CompanyId, Opens, PersonId, ProjectId } from '@conexus/hub-api'
+import { connectorOf, sourceOf } from '@conexus/connectors'
+import type { CompanyId, LakeTableId, Opens, PersonId, ProjectId } from '@conexus/hub-api'
 import { ConnectionId, ConnectorId, OperationId } from '@conexus/hub-api'
 import { and, eq } from 'drizzle-orm'
 import type { ReadTx } from '../../platform/database.ts'
-import type { IdentityPorts, Speaker } from '../identity/public.ts'
-import { audienceOf, speakerOf } from '../identity/public.ts'
+import type { IdentityPorts, PersonSpeaker } from '../identity/public.ts'
+import { audienceOf, readsTable, speakerOf } from '../identity/public.ts'
+import { tablesReadBy } from '../apps/public.ts'
 import { appUsersOf } from '../projects/public.ts'
+import type { MarkedTablesOf } from './apps-reading.ts'
 import { readOf } from './grants.ts'
 import { operationLabel } from './operation-facts.ts'
 import { usable } from './rows.ts'
@@ -17,7 +19,7 @@ type Listener = {
   personId: PersonId
   name: string | null
   teams: { teamId: Opens['teams'][number]['teamId']; name: string }[]
-  speaker: Speaker | undefined
+  speaker: PersonSpeaker | undefined
 }
 type Target = Parameters<IdentityPorts['mayUseEach']>[2][number]
 
@@ -35,19 +37,21 @@ function targetsOf(home: Home, declared: NonNullable<Manifest['connectors']>): T
     }))
 }
 
+/** The label the kit gives a marked table, its lake name when the kit no longer declares it. */
+function tableLabel(table: Readonly<{ name: string; connectorId: string; source: string }>) {
+  const declared = connectorOf(table.connectorId)?.tables?.declared ?? []
+  return declared.find((each) => sourceOf(each) === table.source)?.label ?? table.name
+}
+
 /** Who passes to read as one line: each group with how many of it, and who is in no group apart. */
-function grouped(home: Home, targets: readonly Target[], newly: readonly Listener[]): Opens {
+function grouped(resource: Opens['resource'], newly: readonly Listener[]): Opens {
   const teams = new Map<string, Opens['teams'][number]>()
   for (const team of newly.flatMap((one) => one.teams)) {
     const counted = teams.get(team.teamId) ?? { ...team, count: 0 }
     teams.set(team.teamId, { ...counted, count: counted.count + 1 })
   }
   return {
-    resource: {
-      connectionId: ConnectionId.parse(home.id),
-      label: home.name,
-      operations: targets.map((target) => operationLabel(home.connector, target.operationId)),
-    },
+    resource,
     teams: [...teams.values()],
     people: newly
       .filter((one) => one.teams.length === 0)
@@ -68,12 +72,30 @@ async function listenersOf(tx: ReadTx, ids: { companyId: CompanyId; projectId: P
 }
 
 /**
- * Who passes to read each connection the version declares once who decides publishes it, a photo
- * and not a gate (card of step C, U4): the app's audience less who reaches the connection's
- * declared reads already. Who decides is an owner or an administrator, who reaches every
- * connection by their role.
+ * Who passes to read each connection and each lake table the version declares once who decides
+ * publishes it, a photo and not a gate (card of step C, U4): the app's audience less who reaches
+ * the connection's declared reads, or reads the table, already. Who decides is an owner or an
+ * administrator, who reaches every connection and table by their role.
  */
-export function opensOf(identity: Pick<IdentityPorts, 'mayUseEach'>) {
+export function opensOf(
+  identity: Pick<IdentityPorts, 'mayUseEach' | 'mayReadTables'>,
+  markedTablesOf: MarkedTablesOf,
+) {
+  /** Who of the listeners does not read the table already. */
+  async function unreadBy(
+    tx: ReadTx,
+    companyId: CompanyId,
+    listeners: readonly Listener[],
+    tableId: LakeTableId,
+  ): Promise<Listener[]> {
+    const newly: Listener[] = []
+    for (const one of listeners) {
+      const reader = one.speaker && { companyId, personId: one.personId, role: one.speaker.role }
+      const read = reader && (await identity.mayReadTables(tx, reader, [tableId]))
+      if (read === undefined || !readsTable(read, tableId)) newly.push(one)
+    }
+    return newly
+  }
   /** Who of the listeners does not reach every target already. */
   async function newlyOf(
     tx: ReadTx,
@@ -111,7 +133,18 @@ export function opensOf(identity: Pick<IdentityPorts, 'mayUseEach'>) {
       const targets = targetsOf(home, input.version.connectors ?? [])
       if (targets.length === 0) continue
       const newly = await newlyOf(tx, companyId, listeners, targets)
-      if (newly.length > 0) opens.push(grouped(home, targets, newly))
+      const resource = {
+        kind: 'CONNECTION',
+        connectionId: ConnectionId.parse(home.id),
+        label: home.name,
+        operations: targets.map((target) => operationLabel(home.connector, target.operationId)),
+      } as const
+      if (newly.length > 0) opens.push(grouped(resource, newly))
+    }
+    for (const table of tablesReadBy(await markedTablesOf(tx), input.version)) {
+      const newly = await unreadBy(tx, companyId, listeners, table.id)
+      const resource = { kind: 'TABLE', tableId: table.id, label: tableLabel(table) } as const
+      if (newly.length > 0) opens.push(grouped(resource, newly))
     }
     return opens
   }

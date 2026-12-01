@@ -29,6 +29,7 @@ test('o pedido mostra a quem decide quem passa a ler: grupos numa linha, pessoas
   assert.deepEqual(await opensFor(ana), [
     {
       resource: {
+        kind: 'CONNECTION',
         connectionId: on.connectionId,
         label: 'Matriz',
         operations: [operationLabel('sankhya', 'empresas')],

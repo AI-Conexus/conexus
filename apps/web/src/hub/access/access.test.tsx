@@ -30,7 +30,7 @@ type Grants = unknown[]
 function accessHub(
   role: string,
   grants: Grants | (() => Response) = [],
-  apps: { projectId: string; name: string; connectionIds: string[] }[] = [],
+  apps: { projectId: string; name: string; connectionIds: string[]; tableIds: string[] }[] = [],
 ) {
   const sent: [string, unknown][] = []
   server.use(
@@ -175,7 +175,19 @@ test('o que já foi dado volta marcado, e a ferramenta que saiu do kit se tira',
 })
 
 test('a aba por sistema e dado lista quem alcança cada ligação e cada tabela, e os apps que leem', async () => {
-  const pedidos = { projectId: 'b'.repeat(32), name: 'Pedidos', connectionIds: [MATRIZ.id] }
+  const pedidos = {
+    projectId: 'b'.repeat(32),
+    name: 'Pedidos',
+    connectionIds: [MATRIZ.id],
+    tableIds: [],
+  }
+  // Painel reads only the lake.
+  const painel = {
+    projectId: 'd'.repeat(32),
+    name: 'Painel',
+    connectionIds: [],
+    tableIds: [NOTAS.id],
+  }
   accessHub(
     'owner',
     [
@@ -191,7 +203,16 @@ test('a aba por sistema e dado lista quem alcança cada ligação e cada tabela,
       },
     ],
     // Estoque reads another connection, not the Matriz.
-    [pedidos, { projectId: 'c'.repeat(32), name: 'Estoque', connectionIds: [crypto.randomUUID()] }],
+    [
+      pedidos,
+      {
+        projectId: 'c'.repeat(32),
+        name: 'Estoque',
+        connectionIds: [crypto.randomUUID()],
+        tableIds: [],
+      },
+      painel,
+    ],
   )
   open()
   fireEvent.click(await screen.findByRole('tab', { name: 'Por sistema e dado' }))
@@ -199,7 +220,7 @@ test('a aba por sistema e dado lista quem alcança cada ligação e cada tabela,
   const text = rows.slice(1).map((row) => row.textContent)
   expect(text).toEqual([
     'MatrizDono e administradores, ComprasApps que leem: Pedidos',
-    'Cópia · Notas e pedidosDono e administradores, Empresa toda',
+    'Cópia · Notas e pedidosDono e administradores, Empresa todaApps que leem: Painel',
     'Tratado · NotasDono e administradores, Compras',
     'Negócio · vendaDono e administradores',
   ])
