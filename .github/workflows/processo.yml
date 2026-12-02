@@ -8,10 +8,17 @@ on:
     types: [opened, edited, synchronize, reopened]
   push:
     branches: [main]
+  # The merge queue waits for `processo` on its temporary branch. A queue run has no pull_request
+  # payload, so the gates read the pull request's body from the branch name and run again on the
+  # merged result, the queue's base being the diff's base.
+  merge_group:
+    types: [checks_requested]
 
 permissions:
   contents: read
 
+# A queue entry's ref is its own temporary branch, so its group is never shared with a pull request
+# or with main.
 concurrency:
   group: processo-${{ github.ref }}${{ github.ref == 'refs/heads/main' && format('-{0}', github.sha) || '' }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
@@ -20,6 +27,9 @@ jobs:
   processo:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -29,12 +39,28 @@ jobs:
         with:
           node-version-file: .nvmrc
       - name: Approval of the step card
+        if: github.event_name != 'merge_group'
         env:
           BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
           PR_BODY: ${{ github.event.pull_request.body }}
         run: npm run approval -- ${BASE:+--base "$BASE"}
-      - name: The method changes only in a documents-only pull request with the founder's word
-        if: github.event_name == 'pull_request'
+      - name: Approval of the step card, from the pull request the queue entry carries
+        id: queue
+        if: github.event_name == 'merge_group'
         env:
-          BASE_REF: ${{ github.base_ref }}
-        run: npm run method-freeze -- --base "origin/$BASE_REF"
+          GH_TOKEN: ${{ github.token }}
+          REF_NAME: ${{ github.ref_name }}
+          BASE: ${{ github.event.merge_group.base_sha }}
+        run: |
+          number="$(sed -nE 's#^gh-readonly-queue/.+/pr-([0-9]+)-[0-9a-f]{40}$#\1#p' <<<"$REF_NAME")"
+          if [ -z "$number" ]; then
+            echo "the queue branch $REF_NAME names no pull request"
+            exit 1
+          fi
+          body="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq '.body // ""')"
+          PR_BODY="$body" npm run approval -- --base "$BASE"
+      - name: The method changes only in a documents-only pull request with the founder's word
+        if: github.event_name != 'push'
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.merge_group.base_sha }}
+        run: npm run method-freeze -- --base "$BASE"
