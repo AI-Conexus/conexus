@@ -8,7 +8,7 @@ description: "Tests a Conexus step's screens as a person would, at the candidate
 ## When to use
 
 Each pull request of a card's units ([delivery
-L9](../../../docs/guides/delivery.md), [testing T25](../../../docs/guides/testing.md)), beside the review and at each delta. The founder proves the whole card himself.
+L9](../../../docs/guides/delivery.md), [testing T25](../../../docs/guides/testing.md)), beside the review and at each re-review. The founder proves the whole card himself.
 
 ## Who
 
