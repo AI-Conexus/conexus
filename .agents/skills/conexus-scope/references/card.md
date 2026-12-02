@@ -98,9 +98,6 @@ The criteria of the unit, by their numbers, in what a person sees.
 | Pasta, ou dono de um contrato | Cria, muda ou apaga | Quem importa ou chama |
 | --- | --- | --- |
 
-"Quem importa ou chama" holds each test reading the file among `git grep -lF <name> -- ':!*.md'`
-(`<name>` without folders), plus the tests importing a test-only hit. Each rewritten file: its
-words against its ceiling (delivery L24).
 For a file that loses rules to another owner, what leaves, never the line-by-line swap. Contracts
 the unit creates, as signatures with the file where they live and no function body: routes
 (method, path, access, input, outputs, failures), columns (type, constraint, `on delete` of each

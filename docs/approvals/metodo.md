@@ -291,8 +291,10 @@ Muda, só de documentos (L20): a L17 manda a etapa rodar em `teste.conexus.fun`,
 
 O texto do cartão para o passo 6 do `conexus-review`, "the step on the test installation", tinha 602 palavras e passava do teto de 600 de `npm run docs`. O fundador escolheu, em 2026-12-02, a redação "the step on `teste.conexus.fun`" (600 palavras) com "1.aprovado", como emenda do texto do cartão.
 
-## Mudança de método: teto do SKILL.md em 1.000 palavras e raio com todo teste que lê o arquivo
+## Mudança de método: teto do SKILL.md em 1.000 palavras
 
-Em 2026-12-02, no cartão #1739, o fundador respondeu a duas propostas vindas do Hub de teste: "1. Sim 2. Sim". A 1 sobe o teto do corpo de cada `SKILL.md` de 600 para 1.000 palavras e manda o firstmate escolher a redação, e contar no relatório, quando um texto aprovado passa de um teto por poucas palavras. A 2 manda o `conexus-scope` pôr, no raio de cada unidade, todo teste que lê um arquivo mudado, e o cartão medir o teto de palavras de cada arquivo que reescreve.
+Em 2026-12-02, no cartão #1739, o fundador respondeu a duas propostas vindas do Hub de teste: "1. Sim 2. Sim". A 1 sobe o teto do corpo de cada `SKILL.md` de 600 para 1.000 palavras e manda o firstmate escolher a redação, e contar no relatório, quando um texto aprovado passa de um teto por poucas palavras. A 2 mandava o `conexus-scope` pôr, no raio de cada unidade, todo teste que lê um arquivo mudado.
 
-Muda, só de documentos (L20): `scripts/check-docs.ts` e a tabela da L24, a L6 e o modelo da unidade do `conexus-scope` (`references/card.md`, "O raio da mudança": todo teste que lê o arquivo mudado e as palavras de cada arquivo que reescreve contra a L24), com o teste do teto do `SKILL.md` em `scripts/check-docs.test.ts`.
+A 2 saiu deste PR: perguntado se tirava a regra, o fundador respondeu "A. Sim" (2026-12-02).
+
+Muda, só de documentos (L20): `scripts/check-docs.ts` e a tabela da L24 e a L6, com o teste do teto do `SKILL.md` em `scripts/check-docs.test.ts`.
