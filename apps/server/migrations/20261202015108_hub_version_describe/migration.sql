@@ -1,0 +1,2 @@
+-- contract: o check só se alarga: toda versão que ele aceitava hoje continua aceita, e a forma longa do git describe passa a valer; nenhum dado muda (data D6).
+ALTER TABLE "hub"."starts" DROP CONSTRAINT "starts_version_format", ADD CONSTRAINT "starts_version_format" CHECK ("version" ~ '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9]+-g[0-9a-f]{7,40})?$');

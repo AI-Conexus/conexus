@@ -12,7 +12,10 @@ export const starts = hub.table(
     startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    check('starts_version_format', sql`${table.version} ~ '^v[0-9]+\\.[0-9]+\\.[0-9]+$'`),
+    check(
+      'starts_version_format',
+      sql`${table.version} ~ '^v[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9]+-g[0-9a-f]{7,40})?$'`,
+    ),
     // The login alone records and reads the starts, outside any scope.
     pgPolicy('runtime_all', {
       for: 'all',

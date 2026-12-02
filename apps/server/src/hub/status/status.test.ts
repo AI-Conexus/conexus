@@ -123,6 +123,30 @@ test('os dois últimos inícios, o mais novo primeiro', async (t) => {
   )
 })
 
+test('recordStart grava a versão do git describe, e o banco recusa as mesmas que o contrato', async (t) => {
+  const long = Version.parse('v0.24.138-3-g8e9b32c69')
+  const database = await createTestDatabase(t)
+  const status = createStatus({ version: long, database: database.database })
+  await status.recordStart()
+  assert.equal((await status.read()).lastStart.state, 'RECORDED')
+  for (const version of ['v0.24.138', long]) {
+    await database.asOwner('insert into hub.starts (version) values ($1)', [version])
+  }
+  for (const version of [
+    'v0.24',
+    '0.24.138-1-gabc1234',
+    'v0.24.138-teste',
+    'v0.24.138-3-gabc123',
+    `v0.24.138-3-g${'a'.repeat(41)}`,
+  ]) {
+    await assert.rejects(
+      database.asOwner('insert into hub.starts (version) values ($1)', [version]),
+      /starts_version_format/,
+      version,
+    )
+  }
+})
+
 test('recordStart grava a versão que roda, e o último início passa a ser ele', async (t) => {
   const { app, status } = await hubOn(t)
   await status.recordStart()
