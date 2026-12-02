@@ -3,13 +3,12 @@
 // Refusals are proved by planting each one in check-method-freeze.test.ts.
 // Revalidate by 2027-05-30, or when L20 changes.
 import { resolve } from 'node:path'
-import { option, STEP_CARD } from './cli.ts'
+import { option } from './cli.ts'
 import { runCommand } from './command.ts'
 import { trackOfFile } from './tracks.ts'
 
 const FROZEN = ['.agents/skills/', 'docs/guides/']
 const WORD = 'docs/approvals/metodo.md'
-const CARDS = 'docs/steps/'
 
 const base = option('--base')
 if (base === undefined) {
@@ -30,13 +29,6 @@ const changed = diff()
 const method = changed.filter((file) => FROZEN.some((prefix) => file.startsWith(prefix)))
 if (method.length === 0) {
   console.log('check-method-freeze: the method is untouched')
-  process.exit(0)
-}
-const closing = diff('--diff-filter=D').some(
-  (file) => file.startsWith(CARDS) && STEP_CARD.test(file.slice(CARDS.length)),
-)
-if (closing) {
-  console.log('check-method-freeze: a step closing changes the method (L19)')
   process.exit(0)
 }
 const product = changed.filter((file) => trackOfFile(file) !== undefined)

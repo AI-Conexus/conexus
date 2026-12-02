@@ -24,7 +24,7 @@ function write(dir: string, path: string, content: string) {
   writeFileSync(join(dir, path), content)
 }
 
-function branch(changed: string[], base: string[] = ['docs/steps/e01-x.md']): string {
+function branch(changed: string[], base: string[] = []): string {
   const dir = mkdtempSync(join(tmpdir(), 'conexus-freeze-'))
   dirs.push(dir)
   git(dir, 'init', '-q', '-b', 'main')
@@ -92,25 +92,6 @@ test('recusa skill ao lado de um arquivo do trilho de desenho', () => {
 
 test('aceita mudança fora de skills e guias', () => {
   assert.equal(run(branch(['docs/architecture.md', 'apps/server/src/main.ts'])).status, 0)
-})
-
-test('o fechamento, que apaga o cartão, muda o método ao lado do código', () => {
-  const dir = branch([])
-  git(dir, 'rm', '-q', 'docs/steps/e01-x.md')
-  write(dir, 'docs/guides/code.md', 'learned rule\n')
-  write(dir, 'apps/server/src/main.ts', 'fix\n')
-  git(dir, 'add', '.')
-  git(dir, 'commit', '-q', '-m', 'closing')
-  assert.equal(run(dir).status, 0)
-})
-
-test('apagar a página de um trilho não é fechamento', () => {
-  const dir = branch([], ['docs/steps/trilhas/dados.md'])
-  git(dir, 'rm', '-q', 'docs/steps/trilhas/dados.md')
-  write(dir, 'docs/guides/code.md', 'rule\n')
-  git(dir, 'add', '.')
-  git(dir, 'commit', '-q', '-m', 'not a closing')
-  assert.equal(run(dir).status, 1)
 })
 
 test('recusa guia que sai de docs/guides por renomeação sem a palavra', () => {

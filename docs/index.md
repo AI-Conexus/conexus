@@ -9,7 +9,6 @@ One line each.
 - [approvals/](approvals/): approval history.
 - [product/](product/): product layer: concept, map, journeys, screens, patterns, motion.
 - [how-to/](how-to/): runbooks: server, keys, mail, edge, AWS, restore, CI health, traces.
-- [steps/](steps/): tracks, old cards.
 - [reference/stack.md](reference/stack.md): sources, skills, traps; [boundaries](reference/boundaries.md): hand-made mechanisms.
 - [reference/](reference/): screens, Impeccable.
 - [guides/code.md](guides/code.md): modules, imports, layers, types, errors, API, outside calls.

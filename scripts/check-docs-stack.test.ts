@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, test } from 'node:test'
-import { check, HEADER, OTHER, removeChecked, row, STACK_TREE, stack } from './test-check-docs.ts'
+import { check, OTHER, removeChecked, STACK_TREE, stack } from './test-check-docs.ts'
 
 after(removeChecked)
 
@@ -184,46 +184,3 @@ for (const [form, toml, where] of UNREAD) {
     )
   })
 }
-
-const THE_CARD = `# Etapa\n\n${HEADER}${row('Git', 'nativo', '—')}`
-const AHEAD_ROW = '| `meltano` | `apps/extraction` ahead of the-card |\n'
-const AHEAD_STACK = `${stack('fastify', 'yaml', ...OTHER)}${AHEAD_ROW}`
-
-test('uma linha adiantada de um cartão vale enquanto o cartão existe e se recusa depois', () => {
-  const held = check({
-    ...STACK_TREE,
-    'docs/steps/the-card.md': THE_CARD,
-    'docs/reference/stack.md': AHEAD_STACK,
-  })
-  assert.equal(held.status, 0, held.stderr)
-  const gone = check({ ...STACK_TREE, 'docs/reference/stack.md': AHEAD_STACK })
-  assert.equal(gone.status, 1)
-  assert.match(
-    gone.stderr,
-    /^stack-row-ahead-stale: docs\/reference\/stack\.md: meltano: docs\/steps\/the-card\.md is gone$/m,
-  )
-})
-
-test('recusa stack-row-unknown: uma linha sem o adiantado de um cartão', () => {
-  const run = check({
-    ...STACK_TREE,
-    'docs/steps/the-card.md': THE_CARD,
-    'docs/reference/stack.md': `${stack('fastify', 'yaml', ...OTHER)}| \`meltano\` | \`apps/extraction\` |\n`,
-  })
-  assert.equal(run.status, 1)
-  assert.match(run.stderr, /^stack-row-unknown: docs\/reference\/stack\.md: meltano$/m)
-})
-
-test('recusa stack-row-ahead-stale: a marca de um cartão que saiu, mesmo com a peça já declarada', () => {
-  const run = check({
-    ...STACK_TREE,
-    'apps/extraction/pyproject.toml': '[project]\ndependencies = ["meltano"]\n',
-    'docs/reference/stack.md': AHEAD_STACK,
-  })
-  assert.equal(run.status, 1)
-  assert.match(
-    run.stderr,
-    /^stack-row-ahead-stale: docs\/reference\/stack\.md: meltano: docs\/steps\/the-card\.md is gone$/m,
-  )
-  assert.doesNotMatch(run.stderr, /stack-row-unknown/)
-})

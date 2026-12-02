@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { commit, git, processo, queueApproval, scope, workflow } from './ci-scope-lab.ts'
+import { commit, git, processo, scope, workflow } from './ci-scope-lab.ts'
 
 test('o scope lê o intervalo do push e só chama de documento o que a lista nomeia', () => {
   const dir = mkdtempSync(join(tmpdir(), 'conexus-scope-'))
@@ -68,22 +68,9 @@ test('o job site roda o build só quando muda o que o site lê', () => {
   }
 })
 
-test('a fila lê o corpo do pull request pelo nome do ramo, e uma leitura que falha reprova', () => {
-  function ref(name: string): string {
-    return `gh-readonly-queue/main/${name}-${'a'.repeat(40)}`
-  }
-  const read = queueApproval(ref('pr-1731'), 'Cartão: docs/steps/x.md')
-  assert.equal(read.code, 0)
-  assert.match(read.stdout, /npm run approval -- --base basesha body=Cartão: docs\/steps\/x\.md/)
-  assert.notEqual(queueApproval(ref('pr-1731'), null).code, 0)
-  assert.notEqual(queueApproval(ref('sem-numero'), 'x').code, 0)
-  assert.notEqual(queueApproval(`gh-readonly-queue/main/pr-1731-${'a'.repeat(7)}`, 'x').code, 0)
-})
-
 test('a fila de merge dispara os dois checks exigidos e o processo congela o método numa etapa só', () => {
   for (const file of [workflow, processo])
     assert.deepEqual(file.on.merge_group, { types: ['checks_requested'] })
-  assert.equal(processo.jobs.processo?.permissions?.['pull-requests'], 'read')
   const freeze = processo.jobs.processo?.steps.filter((step) =>
     /method-freeze/.test(step.run ?? ''),
   )

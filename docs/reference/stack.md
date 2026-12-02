@@ -7,8 +7,7 @@ guides own what we decided about it; [boundaries](boundaries.md) owns what we wr
 
 `check-docs` refuses a dependency of any workspace without a row here, and a row that names
 nothing the repository uses. It reads the extraction project's pyproject.toml too, so a Python dependency
-needs its row, and a row marked "ahead of <card>" in its second cell holds while that card exists,
-for the code the card has yet to build. The version is the one `package.json` and the lockfile pin
+needs its row. The version is the one `package.json` and the lockfile pin
 (`uv.lock` for Python); "the reference pins X" marks a reference on another major. "Read first" names, in order, docs or skills
 inside `node_modules`, the maintainers' skill, `llms.txt` or `.md` pages, the README. Mastra is
 read in `node_modules` at the pin, and its own products (Mastra Code, Factory) at the reference shelf's tag for it; Cloudflare's vibesdk (`github.com/cloudflare/vibesdk`), the main reference

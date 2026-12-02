@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, test } from 'node:test'
-import { check, HEADER, removeChecked, row } from './test-check-docs.ts'
+import { check, removeChecked } from './test-check-docs.ts'
 
 after(removeChecked)
 
@@ -15,8 +15,7 @@ test('aceita uma árvore limpa', () => {
 
 function skill(description: string, body: string): Record<string, string> {
   return {
-    'docs/index.md':
-      '- [code](guides/code.md): rules.\n- [steps](steps/): the card.\n- [a](../.agents/skills/a/SKILL.md): a.\n',
+    'docs/index.md': '- [code](guides/code.md): rules.\n- [a](../.agents/skills/a/SKILL.md): a.\n',
     '.agents/skills/a/SKILL.md': `---\nname: a\ndescription: ${description}\n---\n${body}`,
   }
 }
@@ -26,8 +25,7 @@ test('aceita o corpo de SKILL.md com 1.000 palavras, sem contar o cabeçalho', (
   assert.equal(run.status, 0, run.stderr)
 })
 
-const DECISIONS_INDEX =
-  '- [code](guides/code.md): rules.\n- [decisions](decisions/): records.\n- [steps](steps/): the card.\n'
+const DECISIONS_INDEX = '- [code](guides/code.md): rules.\n- [decisions](decisions/): records.\n'
 
 function record(status: string | undefined, rest: string): string {
   return `# 0001. X\n\n${status === undefined ? '' : `Status: ${status}\n\n`}${rest}\n`
@@ -68,7 +66,7 @@ const REFUSALS: [string, Record<string, string>][] = [
     {
       '.agents/skills/a/SKILL.md': '---\nname: b\ndescription: x\n---\nBody.\n',
       'docs/index.md':
-        '- [code](guides/code.md): rules.\n- [steps](steps/): the card.\n- [a](../.agents/skills/a/SKILL.md): a.\n',
+        '- [code](guides/code.md): rules.\n- [a](../.agents/skills/a/SKILL.md): a.\n',
     },
   ],
   ['decision-without-status', decisions({ '0001-x.md': record(undefined, '## Context') })],
@@ -102,8 +100,7 @@ const REFUSALS: [string, Record<string, string>][] = [
       'docs/guides/code.md': '- **C1.** A rule says the same thing twice. Founder, 2026-10-16.\n',
       'docs/guides/web.md':
         '- **W1.** Another rule.\n  A rule says the same thing\n  twice. [review]\n',
-      'docs/index.md':
-        '- [code](guides/code.md): rules.\n- [web](guides/web.md): rules.\n- [steps](steps/): the card.\n',
+      'docs/index.md': '- [code](guides/code.md): rules.\n- [web](guides/web.md): rules.\n',
     },
   ],
 ]
@@ -136,55 +133,6 @@ test('o teto de 350 palavras do registro ainda recusa uma palavra a mais', () =>
   const run = check(decisions({ '0001-x.md': record('Accepted', words(348)) }))
   assert.equal(run.status, 1)
   assert.match(run.stderr, /^document-too-long: /m)
-})
-
-test('aceita o card com a tabela de referência', () => {
-  const table = `${HEADER}${row('Git', 'nativo', '—')}${row('Fila', 'embrulhado, soma o prazo', '—')}${row('Contas', 'remendo', 'medição, boundaries: pg 8.16.3')}\n## As unidades\n`
-  const run = check({ 'docs/steps/e01-a.md': `# Etapa\n\n${table}` })
-  assert.equal(run.status, 0, run.stderr)
-})
-
-test('recusa o card sem a tabela de referência', () => {
-  const run = check({ 'docs/steps/e01-a.md': '# Etapa\n\n## As unidades\n' })
-  assert.equal(run.status, 1)
-  assert.match(run.stderr, /^card-without-references: /m)
-})
-
-test('recusa a tabela com o cabeçalho antigo de mecanismos', () => {
-  const old =
-    '| Mecanismo | Nativo, nosso ou trazido | Arquivo | Como Mastra, vibesdk e Conexus OS fazem, `file:line` |\n| --- | --- | --- | --- |\n| Git | trazido | `git/` | nenhuma faz |\n'
-  const run = check({ 'docs/steps/e01-a.md': `## A tabela de referência\n\n${old}` })
-  assert.equal(run.status, 1)
-  assert.match(run.stderr, /^card-without-references: /m)
-})
-
-test('recusa a linha remendo sem a versão da biblioteca na prova', () => {
-  const run = check({ 'docs/steps/e01-a.md': `${HEADER}${row('Contas', 'remendo', 'medição')}` })
-  assert.equal(run.status, 1)
-  assert.match(run.stderr, /^card-remendo-version: .*Contas/m)
-})
-
-test('a linha remendo que nenhuma biblioteca faz cita o registro de decisão, e não uma versão', () => {
-  function git(proof: string) {
-    return `| Git | U1 | \`a.ts:f\` | nenhuma faz | uma linha | remendo | ${proof} | não precisa | \`b.ts\` |\n`
-  }
-  const cited = check({ 'docs/steps/e01-a.md': `${HEADER}${git('docs/decisions/0001-git.md')}` })
-  assert.equal(cited.status, 0, cited.stderr)
-  const bare = check({ 'docs/steps/e01-a.md': `${HEADER}${git('medição')}` })
-  assert.equal(bare.status, 1)
-  assert.match(bare.stderr, /^card-remendo-decision: .*Git/m)
-})
-
-test('recusa a linha sem veredito', () => {
-  const run = check({ 'docs/steps/e01-a.md': `${HEADER}${row('Git', 'talvez', '—')}` })
-  assert.equal(run.status, 1)
-  assert.match(run.stderr, /^card-row-verdict: .*Git/m)
-})
-
-test('recusa card-rest-row', () => {
-  const run = check({ 'docs/steps/e01-a.md': `${HEADER}${row('O resto', 'nativo', '—')}` })
-  assert.equal(run.status, 1)
-  assert.match(run.stderr, /^card-rest-row: /m)
 })
 
 for (const [name, changes] of REFUSALS) {
@@ -256,7 +204,7 @@ test('um --- que separa ou abre o arquivo não é título Setext', () => {
 
 test('um fragmento em arquivo que não é Markdown ou em pasta não é conferido', () => {
   const run = check({
-    'AGENTS.md': 'See [steps](docs/steps/#x) and [s](scripts/x.ts#anchor).\n',
+    'AGENTS.md': 'See [guides](docs/guides/#x) and [s](scripts/x.ts#anchor).\n',
     'scripts/x.ts': 'x\n',
   })
   assert.equal(run.status, 0, run.stderr)

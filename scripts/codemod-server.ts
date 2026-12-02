@@ -31,7 +31,7 @@ import { doorText, relativeTo, rewritten } from './codemod-server-rewrite.ts'
 const LIST = 'scripts/codemod-server.json'
 const Listed = z.record(z.string(), z.array(z.object({ from: z.string(), to: z.string() })))
 // The records keep the paths they were written with; a guide and a skill change only as delivery L20 says.
-const KEPT = /^(docs\/(steps|approvals|decisions|guides)\/|\.agents\/)/
+const KEPT = /^(docs\/(approvals|decisions|guides)\/|\.agents\/)/
 const BINARY = /\.(png|jpe?g|svg|ico|woff2?|zip|snapshot)$/
 const CITED = /(?<![\w/.-])((?:apps\/server\/src\/|src\/|\$\{SERVER\}\/)?)builder\/([\w.$/-]*\w)/g
 // The reference documents also name a file as the folder of builder/ holds it, `conversation/guard.ts`.

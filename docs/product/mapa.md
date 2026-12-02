@@ -91,7 +91,7 @@ escondido.
 
 Decidido: um lugar próprio no trilho, **Conhecimento**, no grupo Dados e contexto. O nome não é novo:
 a trilha Dados já fala em "a página Conhecimento", onde os conceitos são "provados e aprovados" e onde
-fica "o Mapa" (`docs/steps/trilhas/dados.md`, itens 1 e 5).
+fica "o Mapa" (`https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/steps/trilhas/dados.md`, itens 1 e 5).
 
 | Quando | O que Conhecimento mostra |
 | --- | --- |
@@ -230,10 +230,10 @@ Dois grupos, Você e o nome da empresa.
 
 | Configuração | Quando | Fonte | Doc ou inferido |
 | --- | --- | --- | --- |
-| Avisos: os e-mails da empresa que recebem o aviso de cópia parada | o cartão da etapa 2 do lago (2026-11-21, "R1 a R2 a") | `docs/steps/trilhas/dados.md`; web W32 | doc |
-| Atividade e Uso, reservados | 21.1 e `D6` | web W32; `docs/steps/trilhas/dados.md` | doc; se ficam com a empresa ou com a Central, inferido |
-| Identidade da empresa (cores, letras, formas que os apps seguem) | "3B" | `docs/steps/trilhas/agentes-e-apps.md`; trilha Agentes e Apps | doc; que fique nas Configurações, inferido |
-| Chaves para agentes de fora (a porta MCP) | cartão próprio, depois | `docs/steps/trilhas/dados.md` | doc; a tela, inferido |
+| Avisos: os e-mails da empresa que recebem o aviso de cópia parada | o cartão da etapa 2 do lago (2026-11-21, "R1 a R2 a") | `https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/steps/trilhas/dados.md`; web W32 | doc |
+| Atividade e Uso, reservados | 21.1 e `D6` | web W32; `https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/steps/trilhas/dados.md` | doc; se ficam com a empresa ou com a Central, inferido |
+| Identidade da empresa (cores, letras, formas que os apps seguem) | "3B" | `https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/steps/trilhas/agentes-e-apps.md`; trilha Agentes e Apps | doc; que fique nas Configurações, inferido |
+| Chaves para agentes de fora (a porta MCP) | cartão próprio, depois | `https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/steps/trilhas/dados.md` | doc; a tela, inferido |
 | Plano e cobrança | etapa 23 | `docs/roadmap.md` | doc; a tela, inferido |
 | Segurança (sessões, dois fatores) | nenhum | nada no repositório | lacuna |
 

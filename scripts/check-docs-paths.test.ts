@@ -14,10 +14,8 @@ after(() => {
 const SERVER = 'apps/server/src/hub/copies/public.ts'
 const CLEAN: Record<string, string> = {
   'AGENTS.md': 'Instructions.\n',
-  'docs/index.md':
-    '- [code](guides/code.md): rules.\n- [steps](steps/): the card.\n- [decisions](decisions/): records.\n',
+  'docs/index.md': '- [code](guides/code.md): rules.\n- [decisions](decisions/): records.\n',
   'docs/guides/code.md': '- **C1.** A rule.\n',
-  'docs/steps/.keep': '',
   'docs/decisions/.keep': '',
   [SERVER]: '',
 }
@@ -85,15 +83,10 @@ test('aceita o que não é do repositório: biblioteca, referência e app gerado
   assert.equal(run.status, 0, run.stderr)
 })
 
-test('aceita o que um registro datado e um cartão dizem: eles nomeiam o que foi ou será', () => {
-  const header =
-    '| Peça | Unidade | Hoje no main | Referência | Como a referência faz | Veredito | Prova, se não for nativo | Palavra do fundador | Arquivo novo |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n'
-  const planned =
-    '| Leitor | U1 | `a.ts:f` | `mastra@1.79.0`, `x.ts:1` | uma linha | nativo | — | não precisa | `hub/ontology/reader.ts` |\n'
+test('aceita o que um registro datado diz: ele nomeia o que foi ou será', () => {
   const run = check({
     'docs/decisions/0001-x.md':
       '# 0001. X\n\nStatus: Accepted\n\nIt cites `conversation/turn-log.ts`.\n',
-    'docs/steps/e01-a.md': `## A tabela de referência\n\n${header}${planned}`,
   })
   assert.equal(run.status, 0, run.stderr)
 })

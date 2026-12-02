@@ -1,9 +1,6 @@
 // Defect: a package a workspace depends on, or a Python dependency of apps/extraction, has no row in
 // the stack map; a row repeats or names nothing the repository uses; or a workspace pattern or the
 // Python project file is one the check cannot read.
-// A row marked "ahead of <card>" in its second cell is held while docs/steps/<card>.md exists: a
-// method change lands the row before the code its card builds, and the card leaves at the step's
-// closing (delivery L17), and a mark whose card is gone is refused, so the closing takes it off.
 // Refusals are proved by planting each one in check-docs-stack.test.ts.
 // Revalidate by 2027-04-13, or when the repository's dependencies move out of package.json and pyproject.toml.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
@@ -54,27 +51,15 @@ function manifests(root: string, fail: Fail): Manifest[] {
 }
 
 const TABLE_RULE = /^\|(?:\s*:?-+:?\s*\|)+\s*$/
-const AHEAD = /\bahead of ([a-z0-9-]+)\b/
-
-type StackRow = { piece: string; card?: string; ahead: boolean }
-
-/** Each table row of the map: its first cell, code marks gone, and whether a card still holds it ahead; a header is the line above a rule. */
-function stackRows(root: string, text: string): StackRow[] {
+/** The first cell of each table row of the map, code marks gone; a header is the line above a rule. */
+function stackRows(text: string): string[] {
   const lines = withoutFences(text).split('\n')
   return lines
     .filter((line, i) => {
       const next = lines[i + 1] ?? ''
       return line.startsWith('|') && !TABLE_RULE.test(line) && !TABLE_RULE.test(next)
     })
-    .map((line) => {
-      const [, piece = '', usedIn = ''] = line.split('|')
-      const card = usedIn.match(AHEAD)?.[1]
-      return {
-        piece: piece.replace(/`/g, '').trim(),
-        card,
-        ahead: card !== undefined && existsSync(join(root, 'docs/steps', `${card}.md`)),
-      }
-    })
+    .map((line) => (line.split('|')[1] ?? '').replace(/`/g, '').trim())
 }
 
 /** The npm packages the workspaces declare, but for the repository's own. */
@@ -93,20 +78,16 @@ function declaredPieces(root: string, fail: Fail): Set<string> {
   return new Set([...OTHER_PIECES, ...npmPieces(manifests(root, fail)), ...python.names])
 }
 
-function rowProblems(listed: StackRow[], pieces: Set<string>, fail: Fail) {
-  const rows = new Set(listed.map((row) => row.piece))
+function rowProblems(listed: string[], pieces: Set<string>, fail: Fail) {
+  const rows = new Set(listed)
   for (const [i, row] of listed.entries()) {
-    if (listed.findIndex((other) => other.piece === row.piece) !== i) {
-      fail('stack-row-twice', STACK, row.piece)
-    }
+    if (listed.indexOf(row) !== i) fail('stack-row-twice', STACK, row)
   }
   for (const piece of pieces) {
     if (!rows.has(piece)) fail('stack-row-missing', STACK, piece)
   }
   for (const row of listed) {
-    if (row.card !== undefined && !row.ahead) {
-      fail('stack-row-ahead-stale', STACK, `${row.piece}: docs/steps/${row.card}.md is gone`)
-    } else if (!pieces.has(row.piece) && !row.ahead) fail('stack-row-unknown', STACK, row.piece)
+    if (!pieces.has(row)) fail('stack-row-unknown', STACK, row)
   }
 }
 
@@ -122,7 +103,7 @@ export function stackProblems(root: string): string[] {
   const fail: Fail = (name, file, detail) => problems.push(`${name}: ${file}: ${detail}`)
   if (!existsSync(join(root, 'package.json'))) return problems
   const path = join(root, STACK)
-  const listed = existsSync(path) ? stackRows(root, readFileSync(path, 'utf8')) : []
+  const listed = existsSync(path) ? stackRows(readFileSync(path, 'utf8')) : []
   rowProblems(listed, declaredPieces(root, fail), fail)
   return problems
 }

@@ -25,8 +25,7 @@ and Builder), the Hub's screens, the Cloudflare edge and the shared contracts.
 
 - Read only what your skill and your card name, and `knowledge/` to find where a subject lives.
 - Native before custom (code C75).
-- Work belongs to a card on the board. A card page left in [docs/steps/](docs/steps/) is from
-  before the board; the check `approval` still reads it. The exception is a small
+- Work belongs to a card on the board. The exception is a small
   change that uses a native piece already in use, alters no contract, table, migration, new screen
   or security, and fits one pull request: the author records in it the reference-table row
   (reference file, version, `file:line`); the reviewer checks it.
