@@ -35,4 +35,4 @@ carries its fix line.
 ## Verdict
 
 The verdict lists the reconciliation table, then the new findings. Approve when no Bloqueia is
-open. Minor Fechamentos and the third round follow [delivery L11](../../../../docs/guides/delivery.md).
+open. Open Fechamentos and the third round follow [delivery L11](../../../../docs/guides/delivery.md).

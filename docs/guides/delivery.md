@@ -65,9 +65,9 @@ product decision, security boundary or operational prohibition.
 - **L11.** Findings **should** cite evidence, file, line and broken rule; fixes address the cause
   and sweep its class through the whole diff. A round is each verdict asking for changes, the first included; the third
   returns the card to the founder, whatever the cause (L27's light method: one re-review).
-  An approval marking open Fechamentos minor (wording, name, citation) closes the review: the
-  approved head merges untouched (L13), and the builder applies them in a follow-up commit or pull
-  request after the merge. [review]
+  An approval with open Fechamentos closes the review, no new round: they go on the closing list
+  (L12), settled in the step's last pull request (L19); that request's own become one board
+  issue for next card. [review]
 - **L12.** Findings **should** be classified by reachable cost, not preference. **Bloqueia** holds
   merge and says "Se for assim para produção, <quem> perde <o quê> quando <situação>"; without that,
   the finding is **Fechamento**. Bloqueia includes a security failure; lost data; a limit hit at the
