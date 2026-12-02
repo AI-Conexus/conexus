@@ -1,9 +1,10 @@
 import { z } from 'zod'
 import { defineOperation } from './operation.ts'
 
+/** The output of `git describe --tags --match 'v*'`: a tag, or the tag with the commits since it. */
 export const Version = z
   .string()
-  .regex(/^v\d+\.\d+\.\d+$/)
+  .regex(/^v\d+\.\d+\.\d+(-\d+-g[0-9a-f]{7,40})?$/)
   .brand('Version')
 export type Version = z.infer<typeof Version>
 

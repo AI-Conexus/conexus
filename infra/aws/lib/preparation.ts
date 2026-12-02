@@ -108,7 +108,12 @@ export class PreparationStack extends Stack {
       type: 'String',
       allowedPattern: '^[A-Za-z0-9-]+@[0-9]+/[A-Za-z0-9_.-]+@[0-9]+$',
     })
-    const release = releaseRole(this, repository.valueAsString)
+    const environment = new CfnParameter(this, 'GitHubEnvironment', {
+      type: 'String',
+      default: 'production',
+      allowedValues: ['production', 'teste'],
+    })
+    const release = releaseRole(this, repository.valueAsString, environment.valueAsString)
     copyImages(this, release)
     const keyUser = new iam.User(this, 'HubKeyUser', { userName: HUB_KEY_USER })
     keyUser.addToPrincipalPolicy(
@@ -141,11 +146,12 @@ function iamArn(stack: Stack, resource: string): string {
 }
 
 /**
- * The Release enters only from this repository's `production` environment, with no stored key.
+ * The Release enters only from this repository's environment of the account (`production`, or
+ * `teste` in the test account), with no stored key.
  * `repository` is `owner@owner-id/name@repository-id`, the immutable form GitHub writes in the
  * `sub`: a repository created again under the same name has another id, and its tokens do not match.
  */
-function releaseRole(stack: Stack, repository: string): iam.Role {
+function releaseRole(stack: Stack, repository: string, environment: string): iam.Role {
   const github = new iam.OidcProviderNative(stack, 'GitHub', {
     url: `https://${GITHUB}`,
     clientIds: ['sts.amazonaws.com'],
@@ -156,7 +162,7 @@ function releaseRole(stack: Stack, repository: string): iam.Role {
     assumedBy: new iam.WebIdentityPrincipal(github.oidcProviderArn, {
       StringEquals: {
         [`${GITHUB}:aud`]: 'sts.amazonaws.com',
-        [`${GITHUB}:sub`]: `repo:${repository}:environment:production`,
+        [`${GITHUB}:sub`]: `repo:${repository}:environment:${environment}`,
       },
     }),
     inlinePolicies: {

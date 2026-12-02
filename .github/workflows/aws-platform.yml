@@ -3,22 +3,32 @@ name: AWS platform
 # The lake's platform in the AWS account, before the Hub that uses it (card L7): called by Publish
 # ahead of its deploy, and run by hand on main for the proof that spends no version name
 # (delivery L17). It enters AWS through GitHub's OIDC, with no stored key: the Release role trusts
-# only this repository's `production` environment, so a job without it is refused.
+# only this repository's environment of the account (`production`, or `teste` in the test account),
+# so a job without it is refused.
 on:
   workflow_call:
+    inputs:
+      environment:
+        type: string
+        default: production
   workflow_dispatch:
+    inputs:
+      environment:
+        type: choice
+        options: [production, teste]
+        default: production
 
 permissions:
   contents: read
 
 concurrency:
-  group: aws-platform
+  group: aws-platform-${{ inputs.environment }}
   cancel-in-progress: false
 
 jobs:
   platform:
     runs-on: ubuntu-24.04
-    environment: production
+    environment: ${{ inputs.environment }}
     timeout-minutes: 30
     permissions:
       contents: read

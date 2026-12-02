@@ -19,9 +19,14 @@ const Job = z.object({
   environment: z.string().optional(),
   permissions: z.record(z.string(), z.string()).optional(),
   uses: z.string().optional(),
+  with: z.record(z.string(), z.unknown()).optional(),
   steps: z.array(Step).default([]),
 })
-const Workflow = z.object({ jobs: z.record(z.string(), Job) })
+const Workflow = z.object({
+  on: z.record(z.string(), z.unknown()),
+  concurrency: z.unknown().optional(),
+  jobs: z.record(z.string(), Job),
+})
 
 function text(name: string): string {
   return readFileSync(resolve(import.meta.dirname, '../.github/workflows', name), 'utf8')
@@ -30,10 +35,13 @@ function text(name: string): string {
 const awsPlatform = Workflow.parse(parse(text('aws-platform.yml')))
 const publish = Workflow.parse(parse(text('publish.yml')))
 
-test('a plataforma da AWS entra pelo OIDC do ambiente production, sem chave guardada, e não reescreve uma receita', () => {
+// The workflow's own expression, as GitHub reads it.
+const ENVIRONMENT = ['${{', 'inputs.environment', '}}'].join(' ')
+
+test('a plataforma da AWS entra pelo OIDC do ambiente da entrada, sem chave guardada, e não reescreve uma receita', () => {
   const platform = awsPlatform.jobs.platform
   assert.equal(platform?.['runs-on'], 'ubuntu-24.04')
-  assert.equal(platform?.environment, 'production')
+  assert.equal(platform?.environment, ENVIRONMENT)
   assert.deepEqual(platform?.permissions, { contents: 'read', 'id-token': 'write' })
   assert.deepEqual(publish.jobs['aws-platform']?.permissions, platform?.permissions)
   const enter = platform?.steps.find((step) =>
@@ -52,6 +60,22 @@ test('a plataforma da AWS entra pelo OIDC do ambiente production, sem chave guar
     /\bsecrets\b|aws-access-key-id|conexus-receitas|lago\//,
   )
   assert.match(put?.run ?? '', /--key "\$prefix\$version\.json"[\s\S]*--if-none-match '\*'/)
+})
+
+test('o ambiente é production quando a Publish chama sem entrada, e à mão só production ou teste', () => {
+  assert.deepEqual(awsPlatform.on, {
+    workflow_call: { inputs: { environment: { type: 'string', default: 'production' } } },
+    workflow_dispatch: {
+      inputs: {
+        environment: { type: 'choice', options: ['production', 'teste'], default: 'production' },
+      },
+    },
+  })
+  assert.deepEqual(awsPlatform.concurrency, {
+    group: `aws-platform-${ENVIRONMENT}`,
+    'cancel-in-progress': false,
+  })
+  assert.equal(publish.jobs['aws-platform']?.with, undefined)
 })
 
 test('a imagem responde antes de sair', () => {

@@ -17,7 +17,7 @@ import {
 
 const preparation = readable('preparation')
 
-test('a Release só entra do ambiente production', () => {
+test('a Release só entra do ambiente da preparação', () => {
   const role = find(preparation, 'ReleaseRole')
   assert.equal(role.Properties.RoleName, 'conexus-release')
   assert.deepEqual(trustOf(role), [
@@ -29,7 +29,7 @@ test('a Release só entra do ambiente production', () => {
         StringEquals: {
           'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com',
           'token.actions.githubusercontent.com:sub':
-            'repo:{GitHubRepository}:environment:production',
+            'repo:{GitHubRepository}:environment:{GitHubEnvironment}',
         },
       },
     },
@@ -51,7 +51,7 @@ test('a Release só entra do ambiente production', () => {
 const REPOSITORY = 'octo-org@123456/octo-repo@456789'
 
 /** Whether IAM would let a token with this `sub` and `aud` assume the Release role. */
-function releaseAdmits(sub: string): boolean {
+function releaseAdmits(sub: string, environment = 'production'): boolean {
   const token: Record<string, string> = {
     'token.actions.githubusercontent.com:sub': sub,
     'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com',
@@ -61,7 +61,9 @@ function releaseAdmits(sub: string): boolean {
     Object.entries(keys).every(([key, expected]) => {
       const value = token[key]
       const patterns = (typeof expected === 'string' ? [expected] : expected).map((pattern) =>
-        pattern.replaceAll('{GitHubRepository}', REPOSITORY),
+        pattern
+          .replaceAll('{GitHubRepository}', REPOSITORY)
+          .replaceAll('{GitHubEnvironment}', environment),
       )
       if (value === undefined) return false
       if (operator === 'StringEquals') return patterns.includes(value)
@@ -88,6 +90,37 @@ test('a Release só entra com os ids imutáveis do dono e do repositório', () =
   ]) {
     assert.equal(releaseAdmits(sub), false, sub)
   }
+})
+
+const OF_THE_REPOSITORY = 'repo:octo-org@123456/octo-repo@456789:environment'
+
+test('sem parâmetro novo a Release admite só production', () => {
+  assert.equal(releaseAdmits(`${OF_THE_REPOSITORY}:production`), true)
+  assert.equal(releaseAdmits(`${OF_THE_REPOSITORY}:teste`), false)
+})
+
+test('com GitHubEnvironment=teste a Release admite só teste', () => {
+  assert.equal(releaseAdmits(`${OF_THE_REPOSITORY}:teste`, 'teste'), true)
+  assert.equal(releaseAdmits(`${OF_THE_REPOSITORY}:production`, 'teste'), false)
+})
+
+test('GitHubEnvironment aceita só production e teste, e o padrão é production', () => {
+  const { Parameters } = z
+    .object({
+      Parameters: z.object({
+        GitHubEnvironment: z.object({
+          Type: z.string(),
+          Default: z.string(),
+          AllowedValues: z.array(z.string()),
+        }),
+      }),
+    })
+    .parse(Template.fromStack(conexusApp().preparation).toJSON())
+  assert.deepEqual(Parameters.GitHubEnvironment, {
+    Type: 'String',
+    Default: 'production',
+    AllowedValues: ['production', 'teste'],
+  })
 })
 
 test('a preparação só aceita o repositório com os ids do dono e dele', () => {
