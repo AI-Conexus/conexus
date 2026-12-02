@@ -75,7 +75,7 @@ quando, está no cartão que o pede.
 ## As etapas depois das trilhas
 
 A ordem entre elas está no quadro. Aqui ficam, por etapa, a decisão que é sua e o conhecimento que
-ela traz, que os números citados em [decisions/](decisions/) e em [conhecimento](conhecimento/)
+ela traz, que os números citados em [decisions/](decisions/) e em [conhecimento](https://github.com/developmentconexus-ops/conexus/tree/643e6a5d505e26689c2f80193b15f9395d829804/docs/conhecimento)
 ainda usam.
 
 | Etapa | Decisão sua nela | Conhecimento trazido |

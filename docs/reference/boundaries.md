@@ -2,9 +2,9 @@
 
 [Code C75](../guides/code.md) says to use the library's own mechanism first. This file records each
 mechanism that Conexus writes itself instead, with the library line it replaces and the reason. The
-versions are the installed ones, except four candidates read from the npm registry and not
-installed: remark-validate-links 13.1.0, the Cloudflare SDK 7.3.0, zod-openapi 6.0.2
-and @asteasolutions/zod-to-openapi 9.1.0. When the library
+versions are the installed ones, except five candidates read from the npm registry and not
+installed: remark-validate-links 13.1.0, the Cloudflare SDK 7.3.0, zod-openapi 6.0.2,
+@asteasolutions/zod-to-openapi 9.1.0 and oauth4webapi 3.8.9. When the library
 changes, reread the line it names.
 
 ## Biome 2.5.14 and wrangler 4.151.1
@@ -1461,3 +1461,16 @@ reference tool checks a read against its documentation.
   the accepted and refused events.
 - **Revisit when** GitHub Actions can refuse a workflow run by the content of a file, or the
   runner's hook gains a native allowlist of events.
+
+## oauth4webapi 3.8.9: the kit's OAuth client
+
+- **Library line.** The study `conexus-credenciais-framework` read `oauth4webapi/build/index.js:1339`
+  (the exchange of the code), `:1188` (the renewal) and `:1222-1281` (the reading of the answer).
+  The version is the one it read from the npm registry on 2026-11-20; the library is not installed.
+- **Hand-made piece.** `packages/connectors/src/kernel/oauth.ts`: `authorizeUrl`, `codeRequest`,
+  `refreshRequest` and `readGrant`, about 100 lines that match the library's field by field.
+- **Why.** Five of six references built their own OAuth, Nekt among them. Swapping to the library
+  would leave 0 to 20 lines of ours. `oauth4webapi` serves as a check in a test, not in production
+  (`conexus-credenciais-framework`, 2026-11-20).
+- **Revisit when** `oauth4webapi` is installed or its version changes: reread the three lines at the
+  installed version.

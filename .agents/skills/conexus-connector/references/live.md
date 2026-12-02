@@ -64,6 +64,8 @@ The Hub asks the operation what only the provider knows
 - `fixed`: input fields only whoever configures the tool fills; they leave the model's schema
   (Sankhya: `notaModelo`).
 
+A Sankhya order enters by `POST /v1/vendas/pedidos`, which needs a model note and takes the TOP from it, or by `CACSP.incluirNota`, which takes the TOP directly (`conexus-e245-write-path-study`). An order to confirm can already reserve stock and create a financial entry, by the TOP.
+
 ## Approval of a write tool
 
 No agent write tool exists today: the old harness took it with it (PR 1523). The first one is born

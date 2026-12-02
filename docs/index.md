@@ -18,7 +18,6 @@ One line each.
 - [how-to/local-database.md](how-to/local-database.md): test PostgreSQL 18; [CI health](how-to/ci-health.md).
 - [how-to/rastro-de-uma-conversa.md](how-to/rastro-de-uma-conversa.md): traces.
 - [steps/](steps/): tracks, old cards.
-- [conhecimento/](conhecimento/): decided, proved, read.
 - [reference/boundaries.md](reference/boundaries.md): hand-made mechanisms.
 - [reference/stack.md](reference/stack.md): sources, skills, traps.
 - [reference/checklist.md](reference/checklist.md): checklist.
