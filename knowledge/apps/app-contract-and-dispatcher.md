@@ -16,9 +16,8 @@ code:
 
 A generated app is a Cloudflare Worker with no binding, no secret and no network. Everything it
 can do arrives through three objects the dispatcher (`apps/edge`) hands it on each call, under the
-contract in `packages/app-contract`. What an app is written with is in
-[the app package](app-package.md); how a version is stored and published is in
-[the Hub side of an app](hub-apps.md).
+contract in `packages/app-contract`. Its writing is in
+[the app package](app-package.md); its storage and publishing in [the Hub side](hub-apps.md).
 
 ## How it works
 
@@ -34,7 +33,7 @@ A handler is `handler(input, { db, caller, connectors })`, typed as `AppProps`
   write; `db.batch(statements)` runs all of a call's writes in one transaction. An error comes back
   as the SQLSTATE alone (`packages/app-contract/src/db.ts`).
 - `connectors.call(connector, operation, input, connection?)` and `connections(connector)` answer
-  with data such as `OK`, `NOT_GRANTED`, `BUSY` or `DEADLINE`, never the provider's raw reply
+  with data (`OK`, `NOT_GRANTED`, `BUSY`, `DEADLINE`), never the provider's raw reply
   (`packages/app-contract/src/connectors.ts`).
 
 The example app, before the first version, gets only `caller`.
@@ -50,20 +49,19 @@ For each call it checks, in order:
 2. the input against the operation's schema (400 `INPUT_INVALID`);
 3. the handler, where a throw becomes 500 `HANDLER_FAILED` and the log keeps only the
    operation and the error's name;
-4. the output, encoded through the schema (500 `OUTPUT_INVALID`).
+4. the output, through the schema (500 `OUTPUT_INVALID`).
 
-Roles are a plain map of name to label (`defineRoles`). In an app that declares roles, every
-operation names the roles that may run it, or `'everyone'`; `serveApp` refuses to start otherwise.
+In an app that declares roles, every operation names the roles that may run it, or `'everyone'`; `serveApp` refuses to start otherwise.
 A role the current version no longer declares reads as no role. On the screen side,
 `can(access, role)` only hides a button; the server's `ROLE_FORBIDDEN` is the guarantee
 (`packages/app/src/client.ts`).
 
-The screens call operations through `createApi(operations)`, which posts JSON and checks the
-answer against the same schema.
+When the dispatcher redirects because the session ended, the screens' client reloads the page so
+the person passes through the Hub again.
 
 The manifest (`packages/app-contract/src/manifest.ts`) declares a version's entry file, assets,
-migrations, roles and connector reads. The Hub reads it at publish and on every connector call; the
-operations are not in it, each call is checked by the app's own Zod.
+migrations, roles and connector reads, not its operations: each call is checked by the app's own
+Zod.
 
 ### One request, from the browser to the version
 
@@ -77,9 +75,9 @@ holds no table of apps or versions and asks the Hub on every call (`apps/edge/sr
    nothing else (`apps/server/src/platform/edge-server.ts`).
 4. The Hub checks everything again, now (`admitCall` in `apps/server/src/hub/apps/handoff.ts`):
    the session matches a row, the Hub session it hangs from is live, the host names the same
-   Project, and the person is admitted, as `BUILDER` in the Project or as `USER` with an access row
-   in the published app only (`apps/server/src/hub/projects/hosts.ts`). Outside the published app,
-   the person must also reach all the app's data (`reachesAppData`, `hub/apps/data-reach.ts`).
+   Project, and the person is still admitted, as in [who uses the app](hub-apps.md). Outside the
+   published app, the person must also reach all the app's data (`reachesAppData`,
+   `hub/apps/data-reach.ts`).
 5. The host says the environment: `<label>--previa` is the Prévia's, the label alone the
    published app's (`appOfHost` in `packages/hub-api/src/address.ts`). The Hub answers with that
    environment's version, the run login's address and the `caller` it built (`callTo`).
@@ -88,8 +86,8 @@ holds no table of apps or versions and asks the Hub on every call (`apps/edge/sr
    dispatcher itself, so the database key and the session token stay there.
 7. It strips its own cookies from the request and forces the content security policy,
    `nosniff` and `no-referrer` on the answer (`apps/edge/src/headers.ts`). A throw, a CPU cut or
-   a missing Worker gives a 502 page. Static files go up with the version as Workers static assets
-   and the platform answers them first.
+   a missing Worker gives a 502 page. Static files go up with the version as Workers static assets,
+   `run_worker_first: false`, so the platform answers them first (`platform/cloudflare.ts`).
 
 #### The one-use handoff
 
@@ -100,8 +98,11 @@ app's `/__conexus/passagem`. Inside the Prévia's frame, the dispatcher serves a
 that posts the host and binding to the Hub page, which calls `POST /api/apps/frame-handoff`
 (`apps/edge/src/entry.ts`). The dispatcher then redeems the pass: the Hub deletes the pass row
 only when the code, the binding, the host and the deadline all match, and creates the app session
-in the same transaction, bound to that host. The published app's host never serves the entry page
-and allows no frame; the Prévia's serves it only to a frame (`Sec-Fetch-Dest: iframe`).
+in the same transaction, bound to that host. `/apps/open` makes passes only for the published app's
+host and `createAppFrameHandoff` only for the Prévia's, each by its schema (`HostLabel`,
+`PreviewHost`). The published app's host never serves the entry page and allows no frame; the
+Prévia's serves it only to a frame (`Sec-Fetch-Dest: iframe`), and elsewhere a page that sends to
+the Hub ([security S24](../../docs/guides/security.md)).
 
 A browser that does not keep the session cookie gets a 401 page with a link that starts over
 (`EDGE_SESSION_NOT_KEPT`, `apps/edge/src/dispatch.ts`).
@@ -112,13 +113,14 @@ The dispatcher's `Db` entrypoint holds the run login's name, host and database, 
 deadline (`apps/edge/src/db.ts`). It derives the password on each call as an HMAC-SHA-256 of the
 login name under `APP_LOGIN_KEY` (`packages/hub-api/src/app-login.ts`), as the Hub does when it
 creates the login, so no password is stored or sent. Each `db` call is a new HTTP transaction
-through Neon's serverless driver.
+through Neon's serverless driver, and the stub aborts a request in flight at the deadline.
 
 After each `db.query`, the stub tells the Hub `POST /api/app-reads` the query (its first 4,000
 characters), the outcome, the row count and an id of its own, through `waitUntil`, so the app never
 waits. The Hub admits the session as in step 4 and writes one `APP` row in the Registro de dados
-(`apps/server/src/hub/apps/read-notice.ts`); an id it already holds writes nothing. `db.batch`
-sends no notice.
+(`apps/server/src/hub/apps/read-notice.ts`); an id it already holds writes nothing. A notice with
+an unknown outcome is sent once more under the same id; a row still unwritten leaves
+`EDGE_READ_UNRECORDED` in the dispatcher's log, without the query. `db.batch` sends no notice.
 
 ### Call limits
 
@@ -145,9 +147,12 @@ A call travels from the app to the dispatcher's `Connectors` stub, then to the H
 admits the session again and reads the manifest of the session's version
 (`apps/server/src/hub/connectors/app-calls.ts`). It answers `NOT_GRANTED` when the version did not
 declare that read, the operation is not a read, or the Project has no usable connection of that
-connector. Otherwise it reads through `readThrough` (`apps/server/src/hub/connectors/read.ts`),
-which waits for the connection's turn and calls the executor, the one place the Hub opens a
-credential and talks to a provider (`apps/server/src/hub/connectors/executor.ts`).
+connector. Otherwise it opens the sealed credential in a short transaction, holds no database
+connection during the call (D22), and reads through `readThrough`
+(`apps/server/src/hub/connectors/read.ts`), which waits for the connection's turn and calls the
+executor. The executor is the one place the Hub opens a credential and talks to a provider: it
+sends to the connector's pinned origin, follows no redirect and redacts secrets from the reply
+(`apps/server/src/hub/connectors/executor.ts`).
 
 An app reaches reads only; publishing refuses a version that declares anything else
 (`ungranted()`).
@@ -160,25 +165,23 @@ the content security policy allows only the app's own origin (`packages/app-cont
 
 ## Where it lives
 
-| Piece | File |
-| --- | --- |
-| Manifest, props, limits, `serveApp` | [`packages/app-contract/src/`](../../packages/app-contract/src/) |
-| The dispatcher and its stubs | [`apps/edge/src/`](../../apps/edge/src/) |
-| The Hub's admission and handoff | [`hub/apps/handoff.ts`](../../apps/server/src/hub/apps/handoff.ts) |
-| Connector reads for apps | [`hub/connectors/app-calls.ts`](../../apps/server/src/hub/connectors/app-calls.ts) |
+The contract is in [`packages/app-contract/src/`](../../packages/app-contract/src/), the dispatcher
+and its stubs in [`apps/edge/src/`](../../apps/edge/src/), the Hub's side in
+[`handoff.ts`](../../apps/server/src/hub/apps/handoff.ts) and
+[`app-calls.ts`](../../apps/server/src/hub/connectors/app-calls.ts).
 
 ## What exists today
 
-An app reads its database, writes in one batch per call and reads connectors. It has no connector
-write and no network of its own.
+An app has no connector write and no network of its own.
 
 ## How to change it
 
-A new field of `caller`, `db` or `connectors` changes `props.ts` and the stub that fills it.
+A new field of `db` or `connectors` changes `props.ts` and the stub that fills it; a new field of
+`caller` changes `props.ts` and `callTo`.
 
 ## Decisions and rules
 
-- One host per app: [0024](../../docs/decisions/0024-app-address-one-host-per-app.md).
-- Reads by query, writes by one batch: [0045](../../docs/decisions/0045-app-reads-by-query-writes-by-one-batch.md).
-- One call's limits: [0047](../../docs/decisions/0047-one-call-limits-in-the-dispatcher.md).
-- Apps on the platform contract: [0055](../../docs/decisions/0055-apps-on-the-platform-contract.md).
+- [0024](../../docs/decisions/0024-app-address-one-host-per-app.md).
+- [0045](../../docs/decisions/0045-app-reads-by-query-writes-by-one-batch.md).
+- [0047](../../docs/decisions/0047-one-call-limits-in-the-dispatcher.md).
+- [0055](../../docs/decisions/0055-apps-on-the-platform-contract.md).
