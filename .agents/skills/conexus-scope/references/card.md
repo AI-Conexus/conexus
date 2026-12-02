@@ -100,7 +100,7 @@ The criteria of the unit, by their numbers, in what a person sees.
 
 "Quem importa ou chama" holds every test that reads the file: each test that reads it among
 `git grep -lF <name> -- ':!*.md'`, `<name>` without folders, and the tests of a hit only tests use.
-For a file that loses rules to another owner, what leaves, never the line-by-line swap. Contracts
+Each file it rewrites: its word count against its ceiling (delivery L24). For a file that loses rules to another owner, what leaves, never the line-by-line swap. Contracts
 the unit creates, as signatures with the file where they live and no function body: routes
 (method, path, access, input, outputs, failures), columns (type, constraint, `on delete` of each
 foreign key), exported types with their fields, failure codes. Each state a union with its
@@ -118,7 +118,7 @@ the `docs/reference/stack.md` rows of its folders.
 ### O teste, como comportamento
 
 Per criterion: the test file and case, the recording it touches (T26), the refusal it shows, and
-what fails today. Who writes the test and when is in [`conexus-build`](../../conexus-build/SKILL.md). Hand mutations (T27): the line, the mutation,
+what fails today. Who writes the test: [`conexus-build`](../../conexus-build/SKILL.md). Hand mutations (T27): the line, the mutation,
 the test that goes red; one per configuration line added. When the order of the work is not
 obvious, a numbered list of steps, each naming its criteria, files, reference to follow and the
 test, with guide rules by identifier.
@@ -137,20 +137,20 @@ What the builder does not touch, and what stops it: the points only a test revea
 
 - Every folder the build will touch is in a unit's blast radius, with its importers, and so is the
   owner of each contract the unit creates. A
-  unit that adds a package lists the shared root files it changes (`package.json`,
+  package-adding unit lists the root files it changes (`package.json`,
   `package-lock.json`, `biome.json`, `ci.yml`). A check the step needs is no unit
   ([delivery L20](../../../../docs/guides/delivery.md)).
-- A contract is a signature to compare with the diff, not a design to re-derive.
+- A contract is a signature to compare with the diff.
 - A criterion about a provider's behaviour cites the installed provider's code.
-- The founder's page holds only his real decisions: a product choice, references diverging on what
+- The founder's page holds only his decisions: a product choice, references diverging on what
   a person sees, a remendo row of his ([delivery L6](../../../../docs/guides/delivery.md)), a
   guide rule the study found resting only on "implemented so". Never a fact a run can show, a
   technical choice where the references converge, the wording of a library's output, or a
-  near-hypothetical case.
+  hypothetical.
 - Every piece the use script touches has its row in the reference table, and every file the units
   change is explained by a row or a contract. A remendo row without its proof and its
   [boundaries](../../../../docs/reference/boundaries.md) entry goes back to the study.
-- Each invariant stated in prose has its criterion and named test.
+- Each prose invariant has its criterion and named test.
 - A fact used by two units has one owner unit and one criterion whose test crosses both.
 - The order of the work names guide rules by identifier and never restates them. Each criterion
   has a step.
@@ -173,8 +173,8 @@ The reader answers each with the card's line.
 4. Does every write the study listed have its row in the failure table?
 5. Does the state matrix give every screen its states, and every contract field a writer and a
    reader? A field nobody reads leaves the contract.
-6. Does each unit's "O raio da mudança" give every shape its template asks, and the model file its
-   verdict on C21, C23 and C26?
+6. Does each unit's "O raio da mudança" give every shape its template asks, the model file its
+   verdict on C21, C23 and C26, and each rewritten file its word count?
 7. Opened at the installed version, does every cell of the reference table, and every reference
    line a unit cites, say what the card claims? Has every row its unit or a reason to stay out, and
    every built row its trace?
