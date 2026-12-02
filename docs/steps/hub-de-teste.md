@@ -172,7 +172,7 @@ cumpre quando o critério 11 passar, e até lá nenhuma etapa fecha, como hoje c
 
 | # | Unidade | Critério, observável de fora, com a recusa | Teste que o prova | Nível |
 | --- | --- | --- | --- | --- |
-| 1 | U1 | A L17 diz que a etapa roda em `teste.conexus.fun` e que publicar é só na ordem do fundador; o guia fica no teto (2.197 de 2.200 palavras) | `npm run docs` para o teto; a leitura do G1 para o texto | must |
+| 1 | U1 | A L17 diz que a etapa roda em `teste.conexus.fun` e que publicar é só na ordem do fundador; o guia fica no teto (2.158 de 2.200 palavras) | `npm run docs` para o teto; a leitura do G1 para o texto | must |
 | 2 | U2 | A preparação sem parâmetro novo admite só `repo:<id>:environment:production`; com `GitHubEnvironment=teste` admite só `...:environment:teste` e recusa `production`; outro valor é recusado (`AllowedValues`) | `infra/aws/test/preparation.test.ts`, os casos novos de `releaseAdmits` | must |
 | 3 | U2 | `PlatformStack` e `LakeStack` saem iguais, byte a byte, ao `main` | `cdk synth` antes e depois, `diff` vazio, no corpo do pull request; `lake.test.ts` intocado | must |
 | 4 | U2 | `aws-platform.yml` usa o ambiente da entrada, `production` quando a Publish chama sem entrada; à mão, só `production` ou `teste` | `scripts/workflows.test.ts`, caso novo | must |
@@ -227,7 +227,7 @@ Nenhuma tela nova, nenhum texto novo. Duas telas mudam o que mostram no Hub de t
 
 | # | Peça | Arquivo do `main` (`8e9b32c69`) | Referência | Veredito | Prova | Unidade, arquivo novo |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | A regra de uso de cada etapa | `docs/guides/delivery.md:108-118` | Render: "A staging service tracks develop, a production service tracks main"; Railway: staging que não alcança a produção (links no estudo) | nativo (método) | `npm run docs` com o texto novo: 2.197 palavras, ok | U1 |
+| 1 | A regra de uso de cada etapa | `docs/guides/delivery.md:108-118` | Render: "A staging service tracks develop, a production service tracks main"; Railway: staging que não alcança a produção (links no estudo) | nativo (método) | `npm run docs` com o texto novo: 2.158 palavras, ok | U1 |
 | 2 | A confiança da Release por ambiente | `infra/aws/lib/preparation.ts:143-174` | GitHub OIDC: o `sub` leva `environment:<nome>`; AWS SEC01-BP01, uma conta por ambiente | nativo | `cdk synth`: só `GitHubEnvironment` e o `Fn::Join` mudam na preparação; plataforma e lago iguais | U2 |
 | 3 | O ambiente do trabalho da plataforma | `.github/workflows/aws-platform.yml:7-22` | GitHub: `environment` aceita expressão de `inputs` num workflow chamado | nativo | critério 4 | U2 |
 | 4 | A versão de uma imagem do `main` | `packages/hub-api/src/status.ts:4-7`; `hub/status/tables.ts:15` | `git describe --tags --match 'v*'`; SemVer, versão de pré-lançamento | nativo | critério 5 | U3, migração nova |
@@ -290,15 +290,14 @@ decisões diferentes (acesso, desligamento, princípios das telas).
 
 1. **A L17.** Critério 1.
    - **Arquivos:** muda `docs/guides/delivery.md`.
-   - **O que entra:** as quatro primeiras frases da L17 passam a ser: "After the merge, the step
+   - **O que entra:** as três primeiras frases da L17 passam a ser: "After the merge, the step
      **must** run on `teste.conexus.fun`, checked there by firstmate item by item through the card's
-     use script before the founder is told, then used by him through it. His words, date and address
-     go in the card's approval file (L6), and only then **may** the next step start, but for the units
-     of L1. Publishing, on his order only, is the merge of a pull request that changes only
+     use script before the founder is told, then used by him through it. His words, the date and the address
+     go in the card's approval record (L6), and only then **may** a step that depends on it start. Publishing, on his order only, is the merge of a pull request that changes only
      releases/note.md, whose first line names the version; Publish then creates the tag and the
      Release with the note on the merge commit and puts it live, in one run." O resto da L17 fica
      como está.
-   - **Pronto quando:** `npm run docs` passa com 2.197 palavras.
+   - **Pronto quando:** `npm run docs` passa com 2.158 palavras.
 2. **As skills.** Critério 1. Em `conexus-scope/SKILL.md:22`, "on the cloud installation" vira "on
    the test installation"; em `conexus-review/SKILL.md:27`, a troca do raio. Os corpos ficam no teto
    de 600.
