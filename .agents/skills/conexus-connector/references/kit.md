@@ -77,6 +77,9 @@ same situation (packages/providers/providers.yaml:143-149). The logout, with `en
 refuses inside, is in no reference: it comes from the Sankhya, whose session hangs when a token
 ends without a logout.
 
+Two logins of one Sankhya integration user live together; a token lasts 300 s (`conexus-v17-sonda`).
+Each `/authenticate` opens a session; the logout works only with the live token (`conexus-sankhya-sessions`).
+
 ## The login by authorization
 
 `oauth.ts`, `oauth2Code`. PKCE `S256` page, code exchange, refresh, revoke, and two refusal lists:
