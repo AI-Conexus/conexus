@@ -4,9 +4,9 @@ For a step of the pattern track ([delivery L27](../../../../docs/guides/delivery
 through the kit, or other work that has a template. A step with a new mechanism is frontier and uses
 the [full card](card.md).
 
-Name the card file `docs/steps/pattern-<step>.md`: the name is how the `processo` checks read
-the track. The card stays under 2,000 words. Firstmate reads it, and the
-founder approves its page from the chat summary. The study is only for a new login kind or a
+The cartão is the card's GitHub body, under 2,000 words, with its units as sub-issues. The
+independent Sonnet review and firstmate read it, and the founder approves its page from the chat
+summary. The study is only for a new login kind or a
 provider's quirk; otherwise the kit is the study.
 
 The light method, gate by gate:

@@ -10,10 +10,10 @@ ficam fora daqui, no repositório privado das provas.
 
 ## O que ler
 
-- **[O roteiro](docs/roadmap.md)**: as etapas, a que está em construção e o que você fez ao fim de
-  cada uma. Em português.
-- **[Os cartões em construção](docs/steps/)**: o que você vai conseguir fazer no fim de cada um, e
-  a página que você aprova. Em português.
+- **[O quadro do projeto](https://github.com/users/leandrotcawork/projects/1)**: o que fazer, a
+  ordem e o estado de cada passo, com um cartão por passo. O cartão diz o que você vai conseguir
+  fazer no fim dele e guarda a sua aprovação. Em português.
+- **[O roteiro](docs/roadmap.md)**: só a direção, e as suas palavras. Em português.
 - **[O mapa dos documentos](docs/index.md)**: cada documento em uma linha, com o assunto de que ele
   é dono.
 
@@ -21,6 +21,6 @@ Os guias, a arquitetura, os registros de decisão, as instruções dos agentes e
 inglês, porque são os agentes que os leem quando estudam, constroem e revisam. Cada registro de
 decisão traz as suas palavras, na língua em que você as disse.
 
-Como cada etapa anda, do estudo até o seu uso, está no [AGENTS.md](AGENTS.md), em inglês.
+Onde cada coisa está, para quem constrói, está no [AGENTS.md](AGENTS.md), em inglês.
 
 A licença está no [LICENSE](LICENSE): todos os direitos reservados.

@@ -29,18 +29,18 @@ product decision, security boundary or operational prohibition.
 
 ## 2. The card
 
-- **L5.** `docs/steps/` **must** hold the cards in construction. A track's page in
-  `docs/steps/trilhas/` is not a card. Parallel cards are managed on the GitHub Projects board
-  (founder, 2026-12-01: "Porque só um cartão aberto em construção agora com nosso fluxo é melhor
-  tirar isso"). [review]
-- **L6.** The founder **must** approve the card's page in Portuguese, with his words, the date and
-  the card's commit in its approval file, named as the card in `docs/approvals/`, with its
-  amendments, his mid-step decisions (no new approval) and the use line. Firstmate
-  decides a reversible technical call on every track, except L28, with its evidence and how to undo it; the
-  founder keeps product, spend, security, table permissions, live use, merge words and his own
-  decisions. Firstmate **must** write his other decisions on a track the same day, with words and
-  date, on the track's page in `docs/steps/trilhas/` or `docs/approvals/fora-de-uma-etapa.md`.
-  [processo, review]
+- **L5.** A card **must** be a GitHub issue on the Projects board: its body holds the cartão, each
+  unit is a sub-issue, and no pull request carries it. `docs/steps/` keeps only cards approved
+  before the board; a track's page in `docs/steps/trilhas/` is not a card. [review]
+- **L6.** The founder **must** approve the cartão in Portuguese, with his words and the date,
+  recorded by firstmate as a comment on the card; an edit of the cartão or of a unit afterwards is
+  an amendment he approves again. A card approved before the board keeps its approval file in
+  `docs/approvals/`, named as its page, and stays valid. The same record holds amendments, his
+  mid-step decisions (no new approval) and the use line. Firstmate decides a reversible technical
+  call on every track, except L28, with its evidence and how to undo it; the founder keeps product,
+  spend, security, table permissions, live use, merge words and his own decisions. Firstmate
+  **must** write his other decisions on a track the same day, with words and date, on the track's
+  page in `docs/steps/trilhas/` or `docs/approvals/fora-de-uma-etapa.md`. [processo, review]
 - **L7.** A unit **should** follow its card's folders and contract owners, declaring direct
   consequences of an approved contract/guard in the build report rather than stopping for a missing
   path. A change to visible behavior or scope returns to the card and founder.  
@@ -52,21 +52,16 @@ product decision, security boundary or operational prohibition.
 ## 3. Build and review
 
 - **L9.** Review **should** follow the approved protocol. The build groups units into the fewest pull
-  requests L2 allows, usually two or three, one commit per unit; each costs a CI run, a review and
-  a merge, so a unit never spans two and a group splits only past L2, never to run in parallel what
-  one builder builds. From its opening, beside CI, one Opus reviewer
-  reads it commit by commit; a changed commit gets a delta. After the last unit, QA
-  ([testing T25](testing.md)) and one whole-step reviewer start together: Claude on Opus, no builder
-  of the step, following [`conexus-review`](../../.agents/skills/conexus-review/SKILL.md). It reads only
-  what no unit review could see: the whole reference table row by row ([code C75](code.md)) and the
-  seams between pull requests, and never rereads an approved diff.
-  Nobody waits for QA; a review left incomplete is finished by its reviewer. QA and review findings
-  form one fix round, split into fronts that share no file, built at once, one commit each, as one
-  pull request into `main`; a Bloqueia that needs a contract the card lacks follows L7, then is one
-  more front with its own delta. One reader checks each front's delta for closed Bloqueia and new
-  defects, while QA reruns the screens it touched.
-  Documents-only changes get check-docs and one reader once; a card gets one whole reading, then
-  deltas. [review]
+  requests L2 allows, usually two or three, one commit per unit; a unit never spans two. Beside CI, one Opus reviewer who built none of it reads each pull
+  request at its exact head by [`conexus-review`](../../.agents/skills/conexus-review/SKILL.md); a
+  changed head gets a second review of only what was fixed. A browser agent (`agent-browser`) proves each pull request
+  of a card's units ([testing T25](testing.md)), on the local Hub until the test Hub exists; the
+  founder proves the whole card. When the last pull request is in, one reviewer reads only the
+  reference table ([code C75](code.md)) and the seams between pull requests. QA and review findings
+  form one fix round: fronts that share no file, one commit each, one pull request into `main`; a
+  Bloqueia that needs a contract the card lacks follows L7, then is one more front with its own
+  delta, which one reader checks. Documents-only changes outside a card's units follow L20: check-docs and one reader once.
+  [review]
 - **L11.** Findings **should** cite evidence, file, line and broken rule; fixes address the cause
   and sweep its class through the whole diff. A third delta check blocking on the same premise
   returns to the card and founder. [review]
@@ -88,15 +83,14 @@ product decision, security boundary or operational prohibition.
 
 ## 4. Merge and use
 
-- **L13.** Each build pull request **must** enter `main` as one merge, by firstmate, after the tests
-  pass and its review approves the same commit. The card's pull request and a proof's decision record carry
-  documents only. One founder merge word
-  covers a step's units; review and CI still gate each.
-  The merge **must** keep the commits, so a cited commit exists on `main`. [firstmate's merge script]
+- **L13.** Each build pull request **must** enter `main` as one merge that keeps the commits, after
+  its review approves the same commit and CI is green. In a founder-approved card, firstmate's merge
+  script merges a pull request that has the approved review at its head, green CI on a head up to
+  date with `main`, and the browser agent's proof; the founder's word covers the card's units. A
+  proof's decision record carries documents only. [firstmate's merge script]
 - **L14.** GitHub's `main` ruleset blocks deletion and force-push, and refuses a merge until `ci` and
   `processo` are green and the branch is up to date with `main`. Nobody but firstmate **may** merge into
-  `main`, always through firstmate's merge script, and only after both checks reported green on that
-  exact commit. After the opening commit nobody **may** push to `main` directly.
+  `main`, and only after both checks reported green on that exact commit. After the opening commit nobody **may** push to `main` directly.
   [`main` ruleset, firstmate's merge script, review]
 - **L15.** CI **must** have one check, `ci`, that fails when any job of the code fails, is skipped or is cancelled. A second check, `processo`, always present, holds the gates of L6 and L20.
   A pull request **must not** wait on CI while CONFLICTING: it starts no `pull_request` run.
@@ -106,7 +100,7 @@ product decision, security boundary or operational prohibition.
 - **L17.** After the merge, the step **must** be published on the cloud installation, checked live by
   firstmate item by item through the card's use script before the founder is told, then used by him
   through it. His words, the date and the address go in the
-  card's approval file (L6), and only then **may** a step that depends on it start.
+  card's approval record (L6), and only then **may** a step that depends on it start.
   Publishing is the merge of a pull request that changes only releases/note.md, whose first line
   names the version; Publish then creates the tag and the Release with the note on the merge commit
   and puts it live, in one run. It **may** leave at once when the green run of the merged head, its suites run, tested
@@ -118,11 +112,10 @@ product decision, security boundary or operational prohibition.
 
 ## 5. Closing a step
 
-- **L19.** Closing **should** fold into the step's last pull request, on every track: retain
-  learned rules that change the next action, confirm acceptance tests, settle the Fechamento list,
-  the founder's text review and the reviews' follow-ups, remove taken items from next-card issues,
+- **L19.** Closing **should** fold into the step's last pull request, on every track: confirm acceptance tests, settle the Fechamento list,
+  the founder's text review and the reviews' follow-ups, remove taken items from next-card issues, route each lesson by owner (product: a proposed `AGENTS.md` line; method: a guide change; both on the founder's word; operational: firstmate's notes; card-only: a card comment),
   move each remendo row of the reference table into [boundaries](../reference/boundaries.md) with
-  its package version; the card leaves with the use line, after the use (L17). Each week, an agent
+  its package version; the card closes with the use line, after the use (L17). Each week, an agent
   that built none of the week's steps runs the [CI health review](../how-to/ci-health.md) and sends
   firstmate its findings. [review]
 - **L20.** Skills and guides **must** change only in a step's closing, or in a documents-only
@@ -136,7 +129,7 @@ product decision, security boundary or operational prohibition.
 ## 6. What the repository keeps
 
 - **L21.** The repository **must** keep only what changes what the next agent does: the use line in
-  the card's approval file, a proof's criterion and result in its decision record, a learned rule in its
+  the card's approval record (L6), a proof's criterion and result in its decision record, a learned rule in its
   guide, the study's reference table in the card and its line in `docs/conhecimento/`; and, in `knowledge/`, one page per subject that describes what `main` holds, written in the pull request that brings the code it names or the next one, never for code that is not in `main`. Study reports and proofs stay in `conexus-estudos`, at `estudos/<folder>/`; what
   only proves a stage was done stays in the pull request. [check-docs]
 - **L23.** What a person uses or decides **should** be in Portuguese: README, roadmap, cards,
@@ -166,7 +159,7 @@ product decision, security boundary or operational prohibition.
 | `docs/guides/testing.md`, `web.md` | 2,000 |
 | `docs/guides/delivery.md` | 2,200 |
 | `docs/decisions/*.md` | 350 |
-| `docs/steps/*.md` | 2,500 per unit (review), none (L21) on the founder's page |
+| A card, in its GitHub body and `docs/steps/*.md` | 2,500 per unit (review), none (L21) on the founder's page |
 | `docs/how-to/*.md` | 800 |
 | `docs/conhecimento/*.md` | 3,000 |
 | `docs/reference/*.md` | none: one short entry per piece or mechanism |

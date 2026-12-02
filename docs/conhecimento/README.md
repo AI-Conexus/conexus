@@ -6,6 +6,10 @@ assunto, só a conclusão de cada estudo: o registro em que a decisão virou, a 
 referência lida com a versão e o nome da pasta do estudo de origem. O relatório, as provas e as
 capturas continuam fora do repositório. Aqui fica a frase que diz se vale abrir o relatório.
 
+Como o código funciona hoje está em [knowledge/](../../knowledge/), e o que fazer, no
+[quadro do projeto](https://github.com/users/leandrotcawork/projects/1). Esta pasta guarda só o que
+os estudos concluíram.
+
 ## Como consultar
 
 1. Antes de pesquisar, abra o assunto na tabela abaixo e leia as seções Decidido, Provado, Lido,
