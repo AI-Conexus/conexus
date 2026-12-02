@@ -7,7 +7,7 @@ One line each.
 - [AGENTS.md](../AGENTS.md), [knowledge](../.agents/skills/conexus-knowledge/SKILL.md): read first.
 - [README.md](../README.md), [VISION.md](../VISION.md), [DESIGN.md](../DESIGN.md), [roadmap.md](roadmap.md), [architecture.md](architecture.md): repo, direction, design.
 - [approvals/](approvals/): approval history.
-- [explanation/](explanation/): concept, map, journeys, apps, sync.
+- [explanation/](explanation/): concept, map, journeys.
 - [how-to/](how-to/): runbooks: server, keys, mail, edge, AWS, restore, CI health, traces.
 - [steps/](steps/): tracks, old cards.
 - [reference/stack.md](reference/stack.md): sources, skills, traps; [boundaries](reference/boundaries.md): hand-made mechanisms.

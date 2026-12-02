@@ -143,9 +143,9 @@ and tests, and a `public.ts` with what others may use. The import law is
 
 **Other subjects.** `hub/copies` runs the copies to the lake [0070];
 `hub/treatment` treats the copies; `hub/runs` starts and sweeps both rounds;
-`harness/copy-clock` says when ([the Sync](explanation/sync.md)).
+`harness/copy-clock` says when ([the Sync](../knowledge/lakehouse/overview.md)).
 `hub/ontology` has only tables and a contract. Audit: `hub/audit`. `hub/notifications` sends bell and e-mails,
-`hub/operations` keeps the Central's clients, `hub/status` each start's version. `mastra/` builds the `Mastra` and prunes its traces daily. Packages: [app](explanation/app-package.md), [authoring](explanation/app-authoring.md),
+`hub/operations` keeps the Central's clients, `hub/status` each start's version. `mastra/` builds the `Mastra` and prunes its traces daily. Packages: [app](../knowledge/apps/app-package.md), [authoring](../knowledge/apps/app-authoring.md),
 [connectors](../.agents/skills/conexus-connector/SKILL.md).
 
 ## 7. Deployment
@@ -188,7 +188,7 @@ e-mail the founder; the route skips the database, so a hung program shows [0035]
 **The data path of an app** [0045]. The capability, inside the dispatcher, picks that app's login
 and talks to Neon's HTTP driver: `db.query` in a read-only transaction, `db.batch` in one
 transaction for a call's writes. Nothing carries between calls ([data D28](guides/data.md)). The
-limits are `APP_CALL_LIMITS` [0047], listed in [the contract and the dispatcher](explanation/app-contract-and-dispatcher.md).
+limits are `APP_CALL_LIMITS` [0047], listed in [the contract and the dispatcher](../knowledge/apps/app-contract-and-dispatcher.md).
 Made by hand: the session check, as no call may reach an app without it (purpose); the 10 s call
 deadline and the run login's statement and transaction timeouts, as no platform limit cuts a
 waiting app and a slow statement outlives the caller's error (measured [0047]).

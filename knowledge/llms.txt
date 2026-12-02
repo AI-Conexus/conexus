@@ -1,6 +1,10 @@
 # Conexus knowledge
 
 - [The Builder](agents/builder.md): The coding agent that writes a Projeto's app, built on Mastra's createCodingAgent and AgentController, with plan and build modes, one E2B machine per Projeto and a test link on Cloudflare.
+- [App authoring](apps/app-authoring.md): The skills and the starter an agent or a person writes an app with, and how the Builder and Claude Code take them.
+- [The app contract and the dispatcher](apps/app-contract-and-dispatcher.md): What a generated app receives on each call, how the dispatcher routes a browser request to the right version, and how the app reaches its database and the connectors.
+- [The app package](apps/app-package.md): The SDK an app's code imports, the platform contract it is written against, and what a version carries to the Hub.
+- [The Hub side of an app](apps/hub-apps.md): How the Hub stores a version, sends it to the Prévia, publishes it, admits who uses it and keeps the app's database.
 - [Lakehouse](lakehouse/overview.md): Each company's copy of its systems on AWS, from the connector kit through a Fargate task with Meltano to Iceberg tables in its own table bucket, refreshed with Athena and treated with dbt; what reads it today and what does not.
 - [Conexus from the inside](start/index.md): The one server program, its two modules (Hub and Builder), where each part runs and the path of a request from a screen to Postgres.
 - [@conexus/client](../packages/client/README.md)
