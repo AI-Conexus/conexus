@@ -1,5 +1,7 @@
 # 0019. The generated app's handler contract
 
+Status: Accepted
+
 ## Context
 
 Every generated app is written against one contract.

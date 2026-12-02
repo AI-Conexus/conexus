@@ -1,5 +1,7 @@
 # 0042. The Cloudflare publish token reaches wrangler in one call's environment
 
+Status: Accepted
+
 ## Context
 
 Security S31 asks every secret to be read from a file. The Release publishes the edge from the server's runner [0035] with `wrangler deploy`, which authenticates only with `CLOUDFLARE_API_TOKEN` read from its process environment (`wrangler` 4.151.1: no option takes a token file; `wrangler deploy --help` lists `--env-file`, a path). The card expected an exception like 0036. The installed `wrangler` bundle shows none is needed: at startup it passes the files named by `--env-file` to `loadDotEnv` and replaces its own `process.env` with the result, and the Cloudflare client reads `CLOUDFLARE_API_TOKEN` from there (C75).

@@ -1,5 +1,7 @@
 # 0038. Database logins by SQL, checked by a catalog snapshot
 
+Status: Accepted
+
 ## Context
 
 Data D10 and D11 came from the old repository without a record. Step 2 created the Hub's login,

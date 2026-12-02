@@ -1,5 +1,7 @@
 # 0012. The company column on every company table
 
+Status: Accepted
+
 ## Context
 
 The founder asked for a working product first, then defence in depth.

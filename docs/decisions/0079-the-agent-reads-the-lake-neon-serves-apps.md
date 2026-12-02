@@ -1,5 +1,7 @@
 # 0079. The agent reads the lake; the company's Neon serves the apps
 
+Status: Accepted
+
 ## Context
 
 Two readers need the lake's rows [0070]: the agents, through the access contract, and the published

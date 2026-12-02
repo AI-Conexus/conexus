@@ -1,5 +1,7 @@
 # 0020. Every database command of an app is all or nothing by itself
 
+Status: Superseded by [0045]
+
 ## Context
 
 An app's writes must not leave half an action, and the founder reopened an earlier rule he had accepted without understanding it.

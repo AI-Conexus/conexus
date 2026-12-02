@@ -1,5 +1,7 @@
 # 0049. Model accounts: any provider's key, sign-ins, one queue per provider
 
+Status: Accepted
+
 ## Context
 
 The founder's answers of 2026-10-18 and 19 widen [0030]: every provider, several accounts, a

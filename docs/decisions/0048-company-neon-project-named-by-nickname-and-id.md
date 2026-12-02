@@ -1,5 +1,7 @@
 # 0048. A company's Neon project named by its nickname and id
 
+Status: Accepted
+
 ## Context
 
 A company's Neon project is named `cx-<companyId>` (0040), which nobody recognizes in the console.

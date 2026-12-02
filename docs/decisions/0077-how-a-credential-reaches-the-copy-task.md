@@ -1,5 +1,7 @@
 # 0077. How a credential reaches the copy task
 
+Status: Accepted (shareable class); Proposed (exclusive class)
+
 ## Context
 
 The copy task [0076] uses the company's system for hours; the Hub keeps the sealed credential.

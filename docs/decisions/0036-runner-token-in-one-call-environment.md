@@ -1,5 +1,7 @@
 # 0036. The runner registration token goes through one call's environment
 
+Status: Accepted
+
 ## Context
 
 Security S31 asks every secret to be read from a file. The GitHub runner reads its registration token only from `--token`, from `ACTIONS_RUNNER_INPUT_TOKEN`, or from a hidden prompt that needs a terminal (actions/runner v2.338.0, `src/Runner.Listener/CommandSettings.cs:48-59,110-138,271-278` and `src/Runner.Common/Terminal.cs:56-62`). No option reads a file.

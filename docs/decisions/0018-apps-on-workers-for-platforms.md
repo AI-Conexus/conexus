@@ -1,5 +1,7 @@
 # 0018. Generated apps run on Cloudflare Workers for Platforms
 
+Status: Accepted
+
 ## Context
 
 Generated code is untrusted and must run without secrets or network, close to Cloudflare's edge.

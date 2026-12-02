@@ -1,5 +1,7 @@
 # 0004. Fastify serves the Hub
 
+Status: Accepted
+
 ## Context
 
 The Hub needs a request library; the old code used Fastify.

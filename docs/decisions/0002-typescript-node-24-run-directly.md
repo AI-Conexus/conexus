@@ -1,5 +1,7 @@
 # 0002. TypeScript on Node 24, run directly; React and Vite for the screens
 
+Status: Accepted
+
 ## Context
 
 Every chosen piece speaks TypeScript, and the founder reads one language.

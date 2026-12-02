@@ -1,5 +1,7 @@
 # 0084. The Builder is a server folder, and the Studio is for development only
 
+Status: Accepted
+
 ## Context
 
 [0050] put the conversation on one `AgentController` and described "Mastra's routes" as a fixed

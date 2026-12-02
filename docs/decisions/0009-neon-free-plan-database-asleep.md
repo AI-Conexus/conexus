@@ -1,5 +1,7 @@
 # 0009. Neon holds the Hub's databases asleep when idle
 
+Status: Accepted
+
 ## Context
 
 The founder found the paid price high and wants the system working before companies are asked to join. The price he was given assumed the old Hub, which kept its database awake: implemented so, not purpose.

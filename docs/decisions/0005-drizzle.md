@@ -1,5 +1,7 @@
 # 0005. Drizzle owns the schema and the migrations
 
+Status: Accepted
+
 ## Context
 
 The Hub needs a schema owner and a migration history the founder can read.

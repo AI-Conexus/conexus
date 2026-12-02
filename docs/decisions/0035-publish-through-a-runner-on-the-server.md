@@ -1,5 +1,7 @@
 # 0035. Publish a release through a runner on the server
 
+Status: Accepted
+
 ## Context
 
 The Hub goes live, and back, with no server command or open port [0007].

@@ -1,5 +1,7 @@
 # 0056. Connectors: a kit of definitions and one executor in the Hub
 
+Status: Accepted
+
 ## Context
 
 A company links its own system, the Sankhya first, and reads it without anyone seeing the

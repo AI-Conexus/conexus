@@ -1,5 +1,7 @@
 # 0068. Mastra's native tracing, kept in Mastra's database
 
+Status: Accepted
+
 ## Context
 
 [0052] kept one tracing path, OpenTelemetry to Grafana at 21.1. An Assistant turn failed with a 400

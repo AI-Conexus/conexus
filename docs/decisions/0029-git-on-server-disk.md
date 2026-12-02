@@ -1,5 +1,7 @@
 # 0029. Each app's Git on the server's disk
 
+Status: Accepted
+
 ## Context
 
 Each app's source needs a history that only moves forward.

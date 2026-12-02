@@ -1,5 +1,7 @@
 # 0051. The Builder writes in an E2B machine; the Git of each app is ours, copied to R2
 
+Status: Accepted
+
 ## Context
 
 The Builder works on a Mastra `Workspace` over E2B; the libraries leave open its hosts, filesystem

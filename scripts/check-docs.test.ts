@@ -26,8 +26,25 @@ test('aceita o corpo de SKILL.md com 1.000 palavras, sem contar o cabeçalho', (
   assert.equal(run.status, 0, run.stderr)
 })
 
+const DECISIONS_INDEX =
+  '- [code](guides/code.md): rules.\n- [decisions](decisions/): records.\n- [steps](steps/): the card.\n'
+
+function record(status: string | undefined, rest: string): string {
+  return `# 0001. X\n\n${status === undefined ? '' : `Status: ${status}\n\n`}${rest}\n`
+}
+
+/** A tree with decision records, indexed by folder. */
+function decisions(records: Record<string, string>): Record<string, string> {
+  return {
+    'docs/index.md': DECISIONS_INDEX,
+    ...Object.fromEntries(
+      Object.entries(records).map(([name, text]) => [`docs/decisions/${name}`, text]),
+    ),
+  }
+}
+
 const REFUSALS: [string, Record<string, string>][] = [
-  ['document-too-long', { 'docs/decisions/0001-x.md': words(351) }],
+  ['document-too-long', { ...decisions({ '0001-x.md': record('Accepted', words(351)) }) }],
   ['document-too-long', { 'VISION.md': words(1601) }],
   ['document-too-long', skill('x', words(1001))],
   ['broken-link', { 'AGENTS.md': 'See [gone](docs/gone.md).\n' }],
@@ -54,6 +71,31 @@ const REFUSALS: [string, Record<string, string>][] = [
         '- [code](guides/code.md): rules.\n- [steps](steps/): the card.\n- [a](../.agents/skills/a/SKILL.md): a.\n',
     },
   ],
+  ['decision-without-status', decisions({ '0001-x.md': record(undefined, '## Context') })],
+  ['decision-without-status', decisions({ '0001-x.md': record('Maybe', '## Context') })],
+  [
+    'decision-without-status',
+    decisions({ '0001-x.md': '# 0001. X\n\n## Context\n\nStatus: Accepted\n' }),
+  ],
+  [
+    'decision-successor-missing',
+    decisions({ '0001-x.md': record('Superseded by [9999]', '## State\n\nSuperseded by [9999].') }),
+  ],
+  [
+    'decision-status-differs',
+    decisions({
+      '0001-x.md': record('Superseded by [0002]', '## State\n\nSuperseded by [0003].'),
+      '0002-y.md': record('Accepted', 'Y.'),
+      '0003-z.md': record('Accepted', 'Z.'),
+    }),
+  ],
+  [
+    'decision-status-differs',
+    decisions({
+      '0001-x.md': record('Accepted', '## State\n\nSuperseded by [0002].'),
+      '0002-y.md': record('Accepted', 'Y.'),
+    }),
+  ],
   [
     'rule-sentence-twice',
     {
@@ -65,6 +107,36 @@ const REFUSALS: [string, Record<string, string>][] = [
     },
   ],
 ]
+
+const STATUSES = [
+  'Accepted',
+  'Proposed',
+  'Superseded by [0002]',
+  'Accepted (a part); Proposed (the rest)',
+]
+for (const status of STATUSES) {
+  test(`aceita o registro com Status: ${status}`, () => {
+    const run = check(
+      decisions({
+        '0001-x.md': record(status, status.startsWith('Superseded') ? 'Superseded by [0002].' : ''),
+        '0002-y.md': record('Accepted', 'Y.'),
+      }),
+    )
+    assert.equal(run.status, 0, run.stderr)
+  })
+}
+
+test('a linha Status: não conta no teto de 350 palavras do registro', () => {
+  // The heading is 3 words and the Status line 2; 347 more make 350 without the line, 352 with it.
+  const run = check(decisions({ '0001-x.md': record('Accepted', words(347)) }))
+  assert.equal(run.status, 0, run.stderr)
+})
+
+test('o teto de 350 palavras do registro ainda recusa uma palavra a mais', () => {
+  const run = check(decisions({ '0001-x.md': record('Accepted', words(348)) }))
+  assert.equal(run.status, 1)
+  assert.match(run.stderr, /^document-too-long: /m)
+})
 
 test('aceita o card com a tabela de referência', () => {
   const table = `${HEADER}${row('Git', 'nativo', '—')}${row('Fila', 'embrulhado, soma o prazo', '—')}${row('Contas', 'remendo', 'medição, boundaries: pg 8.16.3')}\n## As unidades\n`

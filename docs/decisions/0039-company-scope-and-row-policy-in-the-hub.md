@@ -1,5 +1,7 @@
 # 0039. Company scope and row policy
 
+Status: Accepted
+
 ## Context
 
 [0012] left the row policy to step 5.

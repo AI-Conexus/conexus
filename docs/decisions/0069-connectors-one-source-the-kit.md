@@ -1,5 +1,7 @@
 # 0069. Connectors: one definition of each system, our kit
 
+Status: Accepted
+
 ## Context
 
 [0056] put every connector in the kit behind one executor. H5 then gave the Nango what it has and

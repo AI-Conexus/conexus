@@ -1,5 +1,7 @@
 # 0016. Sign-up closed, by invitation
 
+Status: Accepted
+
 ## Context
 
 Conexus serves invited companies.

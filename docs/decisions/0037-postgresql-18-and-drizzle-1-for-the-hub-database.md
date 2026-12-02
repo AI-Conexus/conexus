@@ -1,5 +1,7 @@
 # 0037. PostgreSQL 18 and Drizzle 1.0 for the Hub's database
 
+Status: Accepted
+
 ## Context
 
 Step 2 writes the Hub's first migration, which fixes the Drizzle version [0005], on a Neon

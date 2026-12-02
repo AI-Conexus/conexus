@@ -1,5 +1,7 @@
 # 0011. Runs and model accounts in the Hub's database
 
+Status: Accepted
+
 ## Context
 
 The Builder's runs and model accounts must change in the same transaction as Hub records.

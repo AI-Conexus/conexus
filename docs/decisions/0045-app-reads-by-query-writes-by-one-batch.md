@@ -1,5 +1,7 @@
 # 0045. An app's query only reads; its writes go in one batch
 
+Status: Accepted
+
 ## Context
 
 [0020] let `db.query` write and left "no half action" to the Builder's skill and the verifier,

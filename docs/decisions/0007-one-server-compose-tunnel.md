@@ -1,5 +1,7 @@
 # 0007. One server in São Paulo, with Compose and the Tunnel
 
+Status: Accepted
+
 ## Context
 
 The Hub needs one place to run for a handful of companies.

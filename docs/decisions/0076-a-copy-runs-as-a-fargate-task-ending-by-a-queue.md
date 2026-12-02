@@ -1,5 +1,7 @@
 # 0076. A copy runs as a Fargate task, and its end arrives by a queue
 
+Status: Accepted
+
 ## Context
 
 A Singer tap runs in its own process [0071]: the Hub must start it, learn its end and never lose

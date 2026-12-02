@@ -1,5 +1,7 @@
 # 0055. Apps are written against the platform contract, on a starter the Builder edits
 
+Status: Accepted
+
 ## Context
 
 Until step 13 an app had a rigid frame. The platform keeps [0019], [0018] and the CSP.

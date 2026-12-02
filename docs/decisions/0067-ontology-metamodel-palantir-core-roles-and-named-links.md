@@ -1,5 +1,7 @@
 # 0067. The Ontologia's metamodel: Palantir's core, roles and named links
 
+Status: Accepted
+
 ## Context
 
 [0064] named neither a role nor a flow. Two studies (L21) compared Palantir's documentation and

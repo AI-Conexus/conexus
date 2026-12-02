@@ -1,5 +1,7 @@
 # 0058. Provider limits: the 429 wait now, one call per connection in step 20
 
+Status: Accepted
+
 ## Context
 
 A provider's 429 showed "não consegui ler" in Testar, and the kit never saw the response

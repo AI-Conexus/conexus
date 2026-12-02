@@ -1,5 +1,7 @@
 # 0054. Model defaults for a person and the company, and choices limited to what accounts serve
 
+Status: Accepted
+
 ## Context
 
 Step 12.3 lets a person and the company choose where new conversations begin; the founder asked

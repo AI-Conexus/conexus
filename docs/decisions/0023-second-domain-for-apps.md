@@ -1,5 +1,7 @@
 # 0023. A second domain for the apps
 
+Status: Accepted
+
 ## Context
 
 Apps are untrusted neighbours of the Hub in the browser.

@@ -1,5 +1,7 @@
 # 0025. Published apps stop when the server stops
 
+Status: Accepted
+
 ## Context
 
 An app's call still asks the server for the session check.

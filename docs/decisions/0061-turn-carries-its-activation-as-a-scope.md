@@ -1,5 +1,7 @@
 # 0061. A turn carries its activation as a Mastra agent scope
 
+Status: Accepted
+
 ## Context
 
 A turn parked on a write's card went on, after the Aprovar, with the version registered by then: a

@@ -1,5 +1,7 @@
 # 0083. Money takes the dictionary's scale, and rounds at the ninth place without one
 
+Status: Accepted
+
 ## Context
 
 [0071] said "a value that does not fit fails the run". It failed (issue 1380): the first real copy

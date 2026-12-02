@@ -1,5 +1,7 @@
 # 0031. Connectors through one executor in the Hub
 
+Status: Superseded by [0056]
+
 ## Context
 
 An app reads a company's system without ever seeing its credential.

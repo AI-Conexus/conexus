@@ -1,5 +1,7 @@
 # 0013. Who holds the Hub's session
 
+Status: Accepted
+
 ## Context
 
 The founder requires three guarantees of the Hub's session: no stored row works alone to sign in; the cookie is valid for one exact host; there is an idle and a total deadline. On 2026-10-13 he asked why Conexus keeps a session Better Auth already manages.

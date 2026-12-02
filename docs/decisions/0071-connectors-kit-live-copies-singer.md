@@ -1,5 +1,7 @@
 # 0071. Connectors: the kit serves live calls, copies run as Singer taps
 
+Status: Accepted
+
 ## Context
 
 [0069] kept the kit as the one source, with copies in our own engine. The founder

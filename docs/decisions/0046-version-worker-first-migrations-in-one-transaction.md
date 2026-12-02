@@ -1,5 +1,7 @@
 # 0046. A version's Worker before its migrations, all in one transaction
 
+Status: Accepted
+
 ## Context
 
 The step 9 card sends a version by migrating the company's database first and uploading the Worker

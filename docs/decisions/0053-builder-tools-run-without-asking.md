@@ -1,5 +1,7 @@
 # 0053. The Builder's tools run without asking: the controller's `yolo`
 
+Status: Accepted
+
 ## Context
 
 Mastra's agent controller makes every tool call of a run wait for approval unless the session's
