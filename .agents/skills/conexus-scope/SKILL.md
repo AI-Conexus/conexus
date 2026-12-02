@@ -25,7 +25,7 @@ and the guide each unit needs.
    [delivery L2](../../../docs/guides/delivery.md), split.
 4. Write the acceptance criteria, each observable from outside, refusals included, each refusal
    naming the route that reaches it. Fill the failure table for every write the step adds.
-5. Split into units that each end green on their own, grouped by
+5. Cut each unit as a result worth merging on its own, never along files or layers, grouped by
    [delivery L9](../../../docs/guides/delivery.md) so that one worker takes two or three with the
    same radius. A contract lands with its first implementer, and a migration that changes the catalog
    snapshot lands with the unit that owns `database-grants.sql`. Shape a contract that crosses a

@@ -5,7 +5,7 @@ description: Builds one unit of an approved Conexus step card as one commit of t
 
 # Build
 
-The session that wrote the cartão never builds it. A worker takes two or three same-radius units.
+The session that wrote the cartão never builds it.
 
 ## The goal
 
@@ -34,7 +34,7 @@ test that fails without the change, every reference row used as its verdict says
   survivor gets a test, or leaves as dead code.
 - Comment only a reason the code cannot show (C70). Update the `knowledge/` page whose `code` the
   diff touches.
-- Run only the unit's test files; a long server set runs in the background.
+- Run only the unit's test files.
 
 ## Guardrails
 
@@ -55,8 +55,9 @@ or outside the radius, is an amendment with the founder. Never decide it in the 
 ## Before the push
 
 `npm run check:local -- [test files]` passes on the commit (L29), in the background: your one
-typecheck, naming only tests not yet green since your last edit. A changed screen was looked at in
-its changed states (T23).
+typecheck, naming only tests not yet green since your last edit. Each new test file then runs ten
+times in a row, no retry: one red is a flake to fix ([T4](../../../docs/guides/testing.md)). A
+changed screen was looked at in its changed states (T23).
 
 ## The report
 

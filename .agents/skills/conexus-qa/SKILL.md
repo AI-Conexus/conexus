@@ -42,8 +42,7 @@ and [testing](../../../docs/guides/testing.md).
 7. Explore for up to 30 minutes as a first-time user who never read the card, on the step's
    screens and the paths into them: each field empty, spaced, 300 characters, accented, emoji and
    `<b>`; a double submit; back, refresh, a bookmark after logout; two tabs saving in turn; a slow
-   or dropped network mid-save; each role; keyboard only; a state another screen changes; a text a
-   newcomer would misread. Replay each find once.
+   or dropped network mid-save; each role; keyboard only. Replay each find once.
 8. Stop your own Hub, browser and container (`docker stop`) and nothing else.
 
 ## What it produces
@@ -54,8 +53,8 @@ the pull request:
 ```markdown
 QA of <head commit>. Captures opened: <n> of <n>, in the task folder.
 
-## Seen
-<action or state, and what the screen showed>
+## Scenarios
+<one per use-script action or matrix row: id, expected, adverse case, environment, done signal, result, capture>
 
 ## Explored
 <each probe of step 7, and what happened>
@@ -64,7 +63,7 @@ QA of <head commit>. Captures opened: <n> of <n>, in the task folder.
 <what was checked in code or logs, not on screen>
 
 ## Not proved
-<each state or criterion not induced, and why>
+<each gap and why; only the founder accepts one, and it is never "passed">
 
 ## Findings
 1. <Bloqueia | Fechamento | Issue futura> <screen, state, width, theme>: <what is wrong>.
