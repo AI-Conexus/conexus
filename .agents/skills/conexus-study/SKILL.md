@@ -51,6 +51,8 @@ the labels, are in [sources](references/sources.md).
   changes ([screens](references/screens.md)); look for special cases ([lens](references/lens.md));
   a one-way door gets a [proof](references/proof.md).
 - No verdict, conflict or cost from reading alone when a run could settle it.
+- Decide and record: a fork where one way is clearly right becomes a written assumption. Only what
+  is the founder's stays a question.
 - Ask Mastra's AI (mastra.ai docs chat) only when Mastra has a piece for the area, and quote it.
 
 ## Self-check
@@ -61,10 +63,9 @@ takes it to the founder.
 
 ## Stop and ask
 
-Through firstmate, only what no other source answers (a fact is read or run; a fork with one clearly
-right way becomes a written assumption): a product choice, references diverging on what a person
-sees, a remendo with no cheap prototype, a guide rule resting only on "implemented so". Give two or
-three choices with the recommended one marked, and say first when the request's premise is wrong.
+Through firstmate, with an example and a recommendation: a product choice, references diverging on
+what a person sees, a remendo with no cheap prototype, a guide rule resting only on "implemented
+so".
 
 ## When it closes
 
