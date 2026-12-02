@@ -36,24 +36,24 @@ do que falta e as suas decisões, sem a NF-e e sem os conectores do sócio."
 
 O primeiro modelo vira tabela tratada, a `T1` do tratamento do lago, fechou em 2026-11-27, na
 v0.24.137, e a linha de uso está no [arquivo de
-aprovação](../../approvals/o-primeiro-modelo-vira-tabela-tratada.md). Depois de cada cópia o Conexus
+aprovação](https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/o-primeiro-modelo-vira-tabela-tratada.md). Depois de cada cópia o Conexus
 grava as quatro tabelas tratadas do Sankhya e os modelos de Negócio ligados, e a página Dados mostra
 as três camadas, de onde cada tabela vem e quem a lê. O cartão está no histórico do `main`, no commit
 `9e1f7ca2`, o último que o mudou.
 
 Antes dela, A primeira cópia chega ao lago, a etapa 2 do lago, fechou em 2026-11-26, com as provas na v0.24.133 e a
-v0.24.134 no ar, e a linha de fechamento está no [arquivo de aprovação](../../approvals/a-primeira-copia-chega-ao-lago.md). A
+v0.24.134 no ar, e a linha de fechamento está no [arquivo de aprovação](https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/a-primeira-copia-chega-ao-lago.md). A
 pessoa liga um sistema numa janela só, escolhe as tabelas e quando copiar, a cópia chega ao lago da
 empresa, e a página Dados a mostra. O cartão está no histórico do `main`, no commit `50aae548`, o
 último que o mudou. A trilha está sem cartão em `docs/steps/` até o cartão seguinte entrar: pela
 ordem de 2026-11-26 (abaixo), o de A passada inteira agendada.
 
 As etapas anteriores fecharam: o lago da empresa nasce e some, a etapa 1 do lago, em 2026-11-23, na
-v0.24.110 ([aprovação](../../approvals/o-lago-da-empresa-nasce-e-some.md)); a pergunta respondida
-com a origem, em 2026-11-16 ([aprovação](../../approvals/a-pergunta-respondida-com-a-origem.md));
+v0.24.110 ([aprovação](https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/o-lago-da-empresa-nasce-e-some.md)); a pergunta respondida
+com a origem, em 2026-11-16 ([aprovação](https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/a-pergunta-respondida-com-a-origem.md));
 cada papel lê só o seu, com a porta única, em 2026-11-17
-([aprovação](../../approvals/cada-papel-le-so-o-seu.md)); e o Registro e conformidade, em
-2026-11-22 ([aprovação](../../approvals/registro-e-conformidade.md)).
+([aprovação](https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/cada-papel-le-so-o-seu.md)); e o Registro e conformidade, em
+2026-11-22 ([aprovação](https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/registro-e-conformidade.md)).
 
 As concessões por instância entram quando o primeiro cartão precisar de instância. A conexão MCP
 tem cartão próprio quando a primeira ferramenta de IA entrar.
@@ -93,7 +93,7 @@ para a etapa que a pedir.
 A ordem mudou em 2026-11-25. No quadro do estudo do tratamento do lago, o fundador respondeu "Q8: a:
 Lago 2, `T1`, `T2`, `T3`, etapas de entrada (3a, XML, 5, 6, 7), `T4`, Negócio, Brain, Lago 3, Lago 4" e
 "Q9: a: duas portas para o mesmo tratamento: Explorer com Salvar como tratamento (T3a) e o agente
-(T3b)" ([aprovação](../../approvals/o-primeiro-modelo-vira-tabela-tratada.md)). O passo XML dessa
+(T3b)" ([aprovação](https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/o-primeiro-modelo-vira-tabela-tratada.md)). O passo XML dessa
 lista saiu com a NF-e (`"D3 A"`). Lago 2, 3 e 4 são as etapas 2, 3 e 4 da tabela. Em 2026-11-26, sobre a ordem, o fundador respondeu "A": a `T1` primeiro,
 depois A passada inteira agendada, com o cartão no pull request
 https://github.com/developmentconexus-ops/conexus/pull/1463. A ordem de hoje está no quadro; a tabela

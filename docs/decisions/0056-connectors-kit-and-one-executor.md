@@ -46,6 +46,6 @@ A provider needs a call the kit cannot declare as data, or a Worker cannot reach
 ## State
 
 No founder word here; step 19 approved
-([approval](../approvals/e19-conectores.md)). Amended by
+([approval](https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/e19-conectores.md)). Amended by
 [0062](0062-a-write-declares-its-provider-facts.md) and
 [0071](0071-connectors-kit-live-copies-singer.md).
