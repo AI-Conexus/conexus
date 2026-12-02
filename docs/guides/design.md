@@ -15,7 +15,6 @@ The founder can reopen a screen's choices.
 **Direction B, in graphite.** Graphite neutrals, with a dark frame in both themes around the sheet
 and shadows for edges, keep the person's app the most colorful thing on screen. Ipê is the warm
 gold accent, lit on the primary action and on what is on (V5); prose is sans and facts are mono.
-Founder, 2026-11-01: "Aprovo"; on direction B, 2026-11-26: "Fecha", and on this overview: "1".
 
 ## Colors
 
@@ -23,20 +22,19 @@ Founder, 2026-11-01: "Aprovo"; on direction B, 2026-11-26: "Fecha", and on this 
   included. Outbound e-mail HTML is an exception: e-mail clients require inline color values [0017].
   Tokens let both themes change in one file. The Prévia's drawn phone frame is the color token
   `phone-frame` (`dark-phone-frame` in the dark theme, where the light value would vanish into the
-  stage) rather than a raw value; founder, 2026-10-28, on proposal B, Janela, of the Prévia screen: "1. Sim".
+  stage) rather than a raw value.
   A provider's logo sits on the color token `logo-plate`, a light plate in both themes like
   `phone-frame`, because a provider draws its symbol for a light ground (step 19, the Integrações
   screen). The logo of every connector is the provider's square symbol without the written name,
-  and the kit refuses a wide one (`packages/connectors/src/kernel/logo.ts`); founder, 2026-10-29:
-  "só a logo mesmo, igual eu te mandei" and "a logo do Mercado Livre é só a logo, sem escrita".
+  and the kit refuses a wide one (`packages/connectors/src/kernel/logo.ts`).
   [oxlint `shadcn/no-raw-colors` in warning under the ratchet, review]
 - **V5.** Ipê **should** light, as a fill with dark ink on it, only the primary button, a switch
   and a checkbox that are on, progress, send and the "Novo" badge. Beyond that fill it marks only
   the current place (the icon of the sidebar's current item, which takes a lighter fill and no
   tick, and the active tab), the focus (V28), the caret and the mark, not any other resting
   action, hover or heading. Two exceptions: the mark of the item the person chose (V57's toggle
-  icon, the chosen Projeto's check) and the busy composer's arc (V28). Founder, 2026-11-26: "B.
-  B-a"; on the current item, as direction B draws it: "Fecha". Failure: making everything gold
+  icon, the chosen Projeto's check) and the busy composer's arc (V28).
+  Failure: making everything gold
   hides the difference between what is on and decoration. The one other hue is violet, `memory`:
   it colors only the Memória budget beside Ipê's Mensagens. [review]
 - **V8.** Text **should** remain readable in both themes, with 4.5:1 as its contrast reference.
@@ -53,13 +51,13 @@ Founder, 2026-11-01: "Aprovo"; on direction B, 2026-11-26: "Fecha", and on this 
   step. [review]
 - **V13.** Text **should** stay legible on narrow screens, retaining the reference minimum of 12px
   for prose and for stamps and group labels; the display title adapts from 30/36 to 24/32 below
-  640px. Founder, 2026-11-01: "Aprovo"; on the 30px title of direction B, 2026-11-26: "Fecha".
+  640px.
   Failure: shrinking body copy to fit a list makes the reader zoom to understand it. [review]
 
 ## Layout
 
 - **V16.** Spacing comes from the `spacing` scale, and every height, line height, gap and inset is
-  a multiple of 4px. Founder, 2026-11-01: "Aprovo". [oxlint `shadcn/no-arbitrary-values` in warning
+  a multiple of 4px. [oxlint `shadcn/no-arbitrary-values` in warning
   under the ratchet, review]
 - **V17.** Conexus's own web pieces **must not** use an inline `style` attribute, except in
   outbound e-mail HTML. [Biome `nursery.noInlineStyles`]
@@ -70,20 +68,18 @@ inline/good class cases on upgrade before accepting changed diagnostics. The ris
 churn, not runtime style enforcement; do not extend this check to vendor-generated styles.
 - **V18.** A screen reflows at 390px wide and at 200% zoom with no sideways scroll; [testing
   T23](testing.md) lists the widths looked at. Under `md` a text field's text is 16px, so a phone
-  does not zoom the page into it, and the page stays zoomable. Founder, 2026-10-20: "é coisa
-  básica". [`layout.test.ts`, `fields.layout.test.ts`, review]
+  does not zoom the page into it, and the page stays zoomable. [`layout.test.ts`, `fields.layout.test.ts`, review]
 - **V56.** Narrow navigation **should** retain every destination and the account, with the approved
   top-bar drawer ("Abrir navegação"), mark and current place; the drawer holds the whole sidebar,
-  its places and groups. Founder, 2026-11-01: "Aprovo"; reworded for the redesign's grouped
-  sidebar on 2026-11-26 (method approvals). Failure: a frame overflows at 320px
+  its places and groups. Failure: a frame overflows at 320px
   and puts "Sair" outside the screen. A future layout need not copy the drawer's DOM to retain
   access. [review]
 - **V58.** Every list row **should** be 32px on a pointer and 44px on touch; lists side by side
-  share the height, so their rules align. Founder, 2026-11-01: "Aprovo". Failure: two lists with
+  share the height, so their rules align. Failure: two lists with
   34 and 40px rows drift apart across the page. [`home.layout.test.ts`, review]
 - **V59.** On Início and in a conversation, every block **should** take the center and width of the
   composer (720px, 880px from 1600px wide); a secondary block is half of it less the gutter.
-  Founder, 2026-11-01: "Aprovo". Failure: a block with a free width breaks the one axis the eye
+  Failure: a block with a free width breaks the one axis the eye
   follows. [`home.layout.test.ts`, review]
 
 ## Elevation and depth
@@ -91,26 +87,23 @@ churn, not runtime style enforcement; do not extend this check to vendor-generat
 - **V19.** The screen **should** be two regions, the graphite frame (chrome) and the sheet inset
   in it with a 16px corner, leaving the frame quiet and the Preview as content. An edge is a
   shadow, not a hairline: what is white (button, field, row, card) draws no border. What floats
-  (menu, popover, composer) casts the higher shadow; resting pieces do not float. Founder,
-  2026-11-26: "B. B-a". Failure: raised shadows on every panel look like overlapping windows
+  (menu, popover, composer) casts the higher shadow; resting pieces do not float. Failure: raised shadows on every panel look like overlapping windows
   competing with the Preview. [review]
 
 ## Shapes
 
 - **V22.** Every radius comes from `rounded`: `control` (10) for buttons and inputs, `object` (14) for windows,
   popovers and panels, `card` (16) for Project cards, `composer` (22) for the composer, `pill` for
-  chips. Founder, 2026-11-26: "B. B-a".
+  chips.
   Regions and panes take none, but the inset sheet's 16px corner (V19). One more radius, 36 px, is
-  for the Prévia's drawn phone frame only, as its own token, `rounded.phone`; founder, 2026-10-28:
-  "1. Sim". [oxlint `shadcn/no-arbitrary-values` in warning under the ratchet, review]
+  for the Prévia's drawn phone frame only, as its own token, `rounded.phone`. [oxlint `shadcn/no-arbitrary-values` in warning under the ratchet, review]
 
 ## Components
 
 - **V23.** Shared pieces **should** own appearance through brand tokens for color, radius and
   typography, retaining the Ipê primary action with dark ink on it (V5), Hanken Grotesk for display
   and prose and tabular mono facts; every figure that can change (ages, counts, versions,
-  percentages) is set in tabular figures. Founder, 2026-11-01: "Aprovo"; on the primary action,
-  2026-11-26: "1". The piece owns its icon set, sizing and state styling. Tailwind named
+  percentages) is set in tabular figures. The piece owns its icon set, sizing and state styling. Tailwind named
   widths avoid brand spacing names (`xs` to `2xl`): Tailwind 4 resolves spacing before containers,
   so `max-w-sm` becomes 0.5rem. Use a distinct container name; numeric, intrinsic and zero widths
   remain valid. Failure: a copied hex misses a theme change, or a spacing name makes a column 8px
@@ -121,28 +114,25 @@ churn, not runtime style enforcement; do not extend this check to vendor-generat
   curto. [review]
 - **V55.** Destructive actions **should** retain the approved distinction: neutral `button-danger`
   with danger text on the page, full-danger `button-danger-confirm` only at the final confirmation
-  in place of the Ipê primary action. Founder, 2026-10-14: "B"; 2026-11-26: "1". Failure: two
+  in place of the Ipê primary action. Failure: two
   equally red actions obscure which click actually removes the item. [review]
 - **V57.** The selected item of a toggle (the Prévia's Computador and Celular) has the gold
   `accent-text` icon in both themes; in the dark theme its background is neutral, not the filled
-  gold block (the choice is shown, not shouted; one of V5's two exceptions). Founder, 2026-10-28, on proposal B: "2.
-  Aprovado"; 2026-10-28, on the icon in the light theme, which was dark grey: "Dourado". [review]
+  gold block (the choice is shown, not shouted; one of V5's two exceptions). [review]
 - **V60.** The composer's row **should** be one piece with one order on every screen: on the left
   what the message carries ("+", the Projeto folder, the tools), on the right who answers and how
   (model, memory, microphone, send); a place stays empty only when there is no fact to show, and
   when the box itself is narrower than 416px (a container query, so the Builder's narrow box too)
-  words leave, never controls; "Sem ferramentas" stays whole and the model truncates. Founder,
-  2026-11-01, the order of the row; 2026-11-03, on the Builder's box: "1. AOkay"; on "Sem
-  ferramentas": "2. A". Failure: the
+  words leave, never controls; "Sem ferramentas" stays whole and the model truncates. Failure: the
   model sits left on one screen and right on another, and the person looks for it each time.
   [`assistant.layout.test.ts`, review]
 - **V61.** The `eyebrow` **should** label a group or a fact (a day group, an age, a stamp), never
-  announce a title, and carries no case change. Founder, 2026-11-01: "Aprovo". Failure: a small
+  announce a title, and carries no case change. Failure: a small
   label above a heading reads as a second title and the heading loses its place. [review]
 - **V62.** Piece before screen: before writing a screen, its author **must** look for the piece in
   `apps/web/src/ui/` and in the showcase (`/pieces`). A piece of appearance is born only in `ui/`,
   from a native source (W21), with its showcase entry and its `DESIGN.md` line, in the same commit
-  as the screen that uses it. Founder, 2026-11-17, on both tracks: "A b". Failure: one choice made
+  as the screen that uses it. Failure: one choice made
   five times with four pieces in 14 days (the Projeto picker). [oxlint `shadcn/no-restyle` in
   warning under the ratchet, `showcase.layout.test.ts`, review]
 
@@ -153,20 +143,19 @@ The brand piece retains Encaixe, the mark's pieces separating and fitting while 
 - **V26.** Motion **should** follow the [motion sheet](../reference/movimento.md): a short scale,
   two springs (the press and the change of a switch or checkbox), and no animated width or height.
   Under `prefers-reduced-motion` nothing animates, not even a fade, copied library pieces
-  included, and the final state stays comprehensible. Founder, 2026-11-26: "2. Recomendado" (the
-  short scale measured on G4 OS) and "A A-b" (the springs). Failure: the drawer still animates
+  included, and the final state stays comprehensible. Failure: the drawer still animates
   under reduced-motion preference. Finding a `motion-reduce` class cannot prove transitive library
   behavior. [review]
 
 ## Interaction and accessibility
 
 - **V28.** `:focus-visible` draws a 2px outline on buttons, tabs and links, in ink in the light
-  theme and in Ipê in the dark one; founder, 2026-11-26: "B. B-a". A text field,
+  theme and in Ipê in the dark one. A text field,
   or the group that holds one, shows focus on its own edge instead: an `accent` edge with a soft
   `accent` halo, shadcn's field focus; a busy composer turns its working ring `accent` inside the
-  same halo. Founder, 2026-10-20: "1. B". Failure: an outline drawn around a rounded field inside
+  same halo. Failure: an outline drawn around a rounded field inside
   its group makes a square box. An element the program focuses (`tabindex="-1"`, such as the title
-  after sign-in) draws no outline; founder, 2026-10-27: "Pode tirar esse contorno, muito feio."
+  after sign-in) draws no outline.
   [`layout.test.ts`, `focus.layout.test.ts`, review]
 - **V29.** A disabled action **should** explain a nonobvious impediment and how to resolve it.
   Failure: a permanently disabled button leaves the person with no next step. [review]
@@ -184,12 +173,12 @@ The brand piece retains Encaixe, the mark's pieces separating and fitting while 
 - **V32.** A control's drawn height **should** be 32px, and 28px for the action of one row; it does
   not grow on a narrow screen. On a touch screen (`pointer: coarse`) the touch reaches at least
   44 × 44px without drawing the control larger. Menu items, list rows and fields keep their own
-  scale. Founder, 2026-10-27: "Aprovado". [`phone.layout.test.ts`, `pieces.layout.test.ts`, review]
+  scale. [`phone.layout.test.ts`, `pieces.layout.test.ts`, review]
 
 ## Iconography
 
 - **V34.** Size follows the neighbour: 14px in toolbars, 16px beside a label, 18px in the sidebar.
-  Founder, 2026-11-01: "Aprovo"; 18px since 2026-11-26 (method approvals). [`layout.test.ts`, review]
+  [`layout.test.ts`, review]
 - **V35.** Status **should** have words, not only a color or icon, and decorative icons stay out of
   the accessible name. Failure: a green circle without a word is undecipherable to someone who
   cannot distinguish its color. The filled Stop remains a detail of its piece. [review]
@@ -198,8 +187,7 @@ The brand piece retains Encaixe, the mark's pieces separating and fitting while 
 
 - **V39.** Text **should** be calm, clear sentence case, with actions named by verbs rather than
   bare "OK"; the model's reasoning is shown collapsed, in the model's own words, and each tool
-  row opens on what it received and returned. Founder, 2026-10-22: "14.2 e pra vir correcao de
-  tudo". Failure: two "OK" buttons do not identify which confirms deletion. Domain names follow
+  row opens on what it received and returned. Failure: two "OK" buttons do not identify which confirms deletion. Domain names follow
   [code C69](code.md); punctuation and symbol blacklists cannot prove clarity. [review]
 
 Failure wording, allowed actions and the not-found navigation exception have one owner:

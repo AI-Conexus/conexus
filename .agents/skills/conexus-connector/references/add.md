@@ -78,8 +78,7 @@ construction needs a card first (AGENTS.md; [delivery L1](../../../../docs/guide
     ([0057](../../../../docs/decisions/0057-connections-by-oauth.md)). The founder holds that file.
     The app registers the return address `{publicOrigin}/integrations/return`.
 11. **Write the docs.** The card's reference table rows for each piece, with a remendo row's
-    `docs/reference/boundaries.md` entry in the same commit; a line for the system in
-    `docs/conhecimento/conectores.md`; the release note when values change type for apps (a
+    `docs/reference/boundaries.md` entry in the same commit; the release note when values change type for apps (a
     fraction arriving as text under `EXACT`).
 
 ## What needs no step

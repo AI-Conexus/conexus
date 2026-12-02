@@ -133,8 +133,8 @@ product decision, security boundary or operational prohibition.
 
 - **L21.** The repository **must** keep only what changes what the next agent does: the use line in
   the card's approval record (L6), a proof's criterion and result in its decision record, a learned rule in its
-  guide, the study's reference table in the card and its line in `docs/conhecimento/`; and, in `knowledge/`, one page per subject that describes what `main` holds, written in the pull request that brings the code it names or the next one, never for code that is not in `main`. Study reports and proofs stay in `conexus-estudos`, at `estudos/<folder>/`; what
-  only proves a stage was done stays in the pull request. [check-docs]
+  guide, the study's reference table in the card; and, in `knowledge/`, one page per subject that describes what `main` holds, written in the pull request that brings the code it names or the next one, never for code that is not in `main`. Study reports and proofs stay in `conexus-estudos`, at `estudos/<folder>/`; what
+  only proves a stage was done stays in the pull request. The site publishes only what `PUBLISHED` in `site/docusaurus.config.mjs` names; the rest of `docs/` is for agents and the team, read on GitHub. [check-docs]
 - **L23.** What a person uses or decides **should** be in Portuguese: README, roadmap, cards,
   founder's page, operational how-tos and all visible text, accessible names and placeholders,
   with Brazilian presentation of dates/numbers. AGENTS.md, guides, architecture, decisions, skills,
@@ -146,7 +146,7 @@ product decision, security boundary or operational prohibition.
   `conexus-spec`, `conexus-prove`, `conexus-development`, dossier; they appear nowhere else. A card's
   words outside the founder's page, divided by its units, stay under 2,500; L21 guards the page and
   `docs/approvals/`. A page in `knowledge/` **must** carry `title`, `description`, `packages` and
-  `code`, each path existing; `knowledge/llms.txt` is generated. [check-docs, review]
+  `code`, each path existing; `knowledge/llms.txt` is generated. A decision record **must** carry on its third line `Status:` and whether the decision stands, with or without a recorded founder word: `Accepted`, `Proposed`, `Superseded by [NNNN]`, or `Accepted (<scope>); Proposed (<scope>)`; the line is not counted in its ceiling. [check-docs, review]
 
 | File | Ceiling, in words |
 | --- | ---: |
@@ -164,7 +164,6 @@ product decision, security boundary or operational prohibition.
 | `docs/decisions/*.md` | 350 |
 | A card, in its GitHub body and `docs/steps/*.md` | 2,500 per unit (review), none (L21) on the founder's page |
 | `docs/how-to/*.md` | 800 |
-| `docs/conhecimento/*.md` | 3,000 |
 | `docs/reference/*.md` | none: one short entry per piece or mechanism |
 | `.agents/skills/*/SKILL.md`, body | 1,000 |
 | `.agents/skills/*/references/*.md` | 1,500 |

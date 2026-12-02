@@ -21,7 +21,7 @@ the rules live in the guides and the decisions, and a page links to them by iden
 
 - A page says only what `main` holds; what is planned stays in the card and the roadmap.
 - Never edit `knowledge/llms.txt` by hand; it is generated.
-- A page whose `code` your diff touches is updated in the same pull request
+- A page whose `code` your diff touches is updated in this pull request or the next one
   ([delivery L21](../../../docs/guides/delivery.md)).
 - No index yet, or no page for the subject: read [the architecture](../../../docs/architecture.md)
   and the code.

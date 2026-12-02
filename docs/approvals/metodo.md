@@ -306,3 +306,38 @@ Em 2026-12-02, ao estudo de base prática do laço de revisão (cartão #1741), 
 Muda, só de documentos (L20): a "segunda revisão" do `conexus-review` vira o procedimento `references/rereview.md`, lido só quando o pull request já tem veredito; a L9 e a L11 dizem que a cabeça nova é re-revisada, que a 3ª rodada que ainda pede mudanças devolve o card ao fundador qualquer que seja a causa, e que a aprovação com itens que o revisor marca como menores fecha a revisão; em `compare.md`, o revisor escreve no achado a causa, a referência e a direção do conserto, sem sessão separada, e `conexus-build` executa essa linha. Sai "o autor conta no corpo".
 
 O teto de `docs/guides/delivery.md` passou de 2.200 para 2.300 palavras (`scripts/check-docs.ts` e a tabela da L24), porque a `main` já o levou a 2.178 e a L9 e a L11 deste método somam o resto. O firstmate perguntou: "Posso subir o limite do guia de entrega para 2.300 palavras neste PR?" O fundador respondeu: "Aprovo, pode sim" (2026-12-02).
+
+## Mudança de método: o conhecimento sai das regras, as decisões ganham estado, as frases do fundador vão para o registro
+
+Em 2026-12-02, ao cartão #1743 (a documentação do `docs/`), o fundador respondeu: "A. Sim, mas ai verificar onde vai ficar esse conhecimento se necessário B. Sim C. Okay D. Okay". À estrutura e aos oito pull requests do cartão: "Aprovo, pode sim". Este é o primeiro, só de documentos de método (L20).
+
+Muda: a L21 tira "its line in `docs/conhecimento/`" e diz que o site publica só o que `PUBLISHED` de `site/docusaurus.config.mjs` nomeia, e que o resto de `docs/` se lê no GitHub; a L24 pede `Status:` na linha 3 de todo registro de decisão, com `Accepted`, `Proposed`, `Superseded by [NNNN]` ou `Accepted (<escopo>); Proposed (<escopo>)`, sem contar a linha no teto; sai do `check-docs` o teto de `docs/conhecimento/`; as skills `conexus-knowledge` e `conexus-build` dizem que a página de `knowledge/` se atualiza "in this pull request or the next one", citando a L21; sai de `conexus-connector` a linha em `docs/conhecimento/conectores.md`.
+
+Palavras do fundador movidas das regras dos guias `design` e `web` para este registro (L20, L21), em 2026-12-02. Cada regra ficou sem a data e sem a frase; as datas abaixo são as do fundador.
+
+design, visão geral (direção B, grafite): "Aprovo" (2026-11-01); "Fecha" (2026-11-26) e, nesta visão geral, "1".
+design V3: "1. Sim" (2026-10-28), à proposta B, Janela, da tela da Prévia; "só a logo mesmo, igual eu te mandei" e "a logo do Mercado Livre é só a logo, sem escrita" (2026-10-29).
+design V5: "B. B-a" (2026-11-26); no item atual, como a direção B o desenha: "Fecha".
+design V13: "Aprovo" (2026-11-01); no título de 30px da direção B: "Fecha" (2026-11-26).
+design V16: "Aprovo" (2026-11-01).
+design V18: "é coisa básica" (2026-10-20).
+design V56: "Aprovo" (2026-11-01); reescrita para a barra lateral agrupada do redesenho em 2026-11-26 (aprovações de método).
+design V58 e V59: "Aprovo" (2026-11-01).
+design V19 e V22: "B. B-a" (2026-11-26); na V22, o raio de 36px do aparelho da Prévia: "1. Sim" (2026-10-28).
+design V23: "Aprovo" (2026-11-01); na ação primária: "1" (2026-11-26).
+design V55: "B" (2026-10-14); "1" (2026-11-26).
+design V57: "2. Aprovado" (2026-10-28), à proposta B; no ícone do tema claro, que era cinza escuro: "Dourado" (2026-10-28).
+design V60: "Aprovo" (2026-11-01), a ordem da fileira; "1. AOkay" (2026-11-03), na caixa do Builder; em "Sem ferramentas": "2. A".
+design V61: "Aprovo" (2026-11-01).
+design V62: "A b" (2026-11-17), nas duas trilhas.
+design V26: "2. Recomendado" (2026-11-26), a escala curta medida no G4 OS, e "A A-b", as molas.
+design V28: "B. B-a" (2026-11-26); no campo de texto, "1. B" (2026-10-20); no elemento que o programa foca: "Pode tirar esse contorno, muito feio." (2026-10-27).
+design V32: "Aprovado" (2026-10-27).
+design V34: "Aprovo" (2026-11-01); 18px desde 2026-11-26 (aprovações de método).
+design V39: "14.2 e pra vir correcao de tudo" (2026-10-22).
+web W1: "prefiro em ingles" (2026-10-14).
+web W15, a sessão que expira: "A" (2026-10-14).
+web, seção 6 (arquitetura da informação): "Aprovado tudo" (2026-10-19), à página de revisão da estrutura de telas.
+web W30: 2026-11-02, 2026-11-04 e 2026-11-26 (aprovações de método), na barra lateral; web W31: R2 e A1 (2026-10-30), nos grupos e no Sobre.
+web W32 e W34: "2. Aprovo" (2026-11-04), na etapa 24.3.4, em Pessoas e em Automações, Agentes e Cópias; web W34: "2. A" (2026-10-20), na página não encontrada (code C48).
+web W35: "A" (2026-10-27), manter a issue e testar de novo.
