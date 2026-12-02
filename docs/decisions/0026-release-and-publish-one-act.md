@@ -1,5 +1,7 @@
 # 0026. Release and Publish in one act
 
+Status: Accepted
+
 ## Context
 
 Publishing an app must be one act for the person.

@@ -1,5 +1,7 @@
 # 0021. One Neon project per company, a schema and a login per app
 
+Status: Accepted
+
 ## Context
 
 Restoring one company must not move another, and an app must not read another app.

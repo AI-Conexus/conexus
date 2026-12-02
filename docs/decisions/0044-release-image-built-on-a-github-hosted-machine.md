@@ -1,5 +1,7 @@
 # 0044. The release image is built on a GitHub-hosted machine
 
+Status: Accepted
+
 ## Context
 
 [0035] put every Publish job on the server's runner. On 2026-10-18 the repository became public,

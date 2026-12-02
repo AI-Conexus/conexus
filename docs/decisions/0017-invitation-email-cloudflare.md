@@ -1,5 +1,7 @@
 # 0017. Invitation e-mail by Cloudflare's e-mail service
 
+Status: Accepted
+
 ## Context
 
 Invitations need outbound e-mail.

@@ -1,5 +1,7 @@
 # 0008. Neon holds every database
 
+Status: Accepted
+
 ## Context
 
 Conexus needs PostgreSQL with point-in-time restore and one project per company.

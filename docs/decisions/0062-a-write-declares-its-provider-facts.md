@@ -1,5 +1,7 @@
 # 0062. A write declares what only its provider knows
 
+Status: Accepted
+
 ## Context
 
 The Hub's write funnel held three Sankhya facts: the timeout `GTW3503`, the `observacao` field that

@@ -1,5 +1,7 @@
 # 0041. The app session check asks the Hub through Workers VPC
 
+Status: Accepted
+
 ## Context
 
 Every call to a Projeto's app [0024] is checked against the Hub [0025], behind the server's

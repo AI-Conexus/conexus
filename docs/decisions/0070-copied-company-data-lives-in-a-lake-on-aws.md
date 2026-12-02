@@ -1,5 +1,7 @@
 # 0070. Copied company data lives in a lake on AWS
 
+Status: Accepted
+
 ## Context
 
 [0008] put a copy's rows in the company's Neon project. The founder asked for the data layer to be

@@ -1,5 +1,7 @@
 # 0082. The lake holds tables and files
 
+Status: Accepted
+
 ## Context
 
 The founder, 2026-11-23: "lakehouse nao e so dados"; attachments and Drive items belong in the

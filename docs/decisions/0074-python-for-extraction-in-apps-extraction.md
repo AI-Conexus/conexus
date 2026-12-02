@@ -1,5 +1,7 @@
 # 0074. Python for the extraction, in `apps/extraction`
 
+Status: Accepted
+
 ## Context
 
 Singer and Meltano are Python, and so are their SDK and PyIceberg [0071]. The rest of the tree is

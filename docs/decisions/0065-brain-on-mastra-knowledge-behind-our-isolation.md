@@ -1,5 +1,7 @@
 # 0065. The Brain on Mastra Knowledge, behind our isolation
 
+Status: Accepted
+
 ## Context
 
 The Brain is the company's text for its agents: instructions, rules, reviewed learnings, later

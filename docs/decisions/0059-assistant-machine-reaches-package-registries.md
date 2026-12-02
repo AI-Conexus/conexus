@@ -1,5 +1,7 @@
 # 0059. The Assistant's machine reaches the package registries
 
+Status: Accepted
+
 ## Context
 
 The Builder's machine reaches only `registry.npmjs.org` (0051). The Assistant's conversation machine

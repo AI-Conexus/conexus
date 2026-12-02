@@ -1,5 +1,7 @@
 # 0063. Copy models proved on the founder's Sankhya, counting only
 
+Status: Accepted
+
 ## Context
 
 Capacity 2's P1 (`docs/steps/capacidade-2-o-sync-da-empresa.md`) measures, before U1, the dialect,

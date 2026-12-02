@@ -1,5 +1,7 @@
 # 0043. App logins derived from one key
 
+Status: Accepted
+
 ## Context
 
 Step 9 sends app versions [0018] that write to the company's project [0021] through the

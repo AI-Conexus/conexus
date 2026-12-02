@@ -1,5 +1,7 @@
 # 0003. One tree, a package per owned subject, walls checked by a machine
 
+Status: Accepted
+
 ## Context
 
 The old code's folder rules were prose, broken in practice. The founder asked to study structure, imports and packages against references. The first rule (two consumers or a versioned contract) no longer fits.

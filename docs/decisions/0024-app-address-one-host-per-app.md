@@ -1,5 +1,7 @@
 # 0024. One host per app
 
+Status: Accepted
+
 ## Context
 
 The browser separates cookies and storage by host.

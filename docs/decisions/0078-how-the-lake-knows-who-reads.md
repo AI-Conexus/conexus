@@ -1,5 +1,7 @@
 # 0078. How the lake knows who reads
 
+Status: Accepted
+
 ## Context
 
 A person reads through a Conexus role and, in a Project, only what it received. The agent writes

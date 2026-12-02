@@ -1,5 +1,7 @@
 # 0022. App logins are secrets of the dispatcher
 
+Status: Superseded by [0043]
+
 ## Context
 
 Under [0020] the dispatcher calls Neon directly with the app's login.

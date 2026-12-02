@@ -1,5 +1,7 @@
 # 0080. A copy is declared per table; the raw layer appends, the current one follows the mode
 
+Status: Accepted (incremental mode); Proposed (the other modes)
+
 ## Context
 
 The Sankhya's proofs put each of its adjustments (page size, month window, dictionary, change

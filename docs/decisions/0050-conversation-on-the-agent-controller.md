@@ -1,5 +1,7 @@
 # 0050. The conversation on Mastra's agent controller, the queue in two processors
 
+Status: Accepted
+
 ## Context
 
 Step 12's first model call runs on Mastra's `AgentController`.

@@ -1,5 +1,7 @@
 # 0006. The Hub and the Builder in one program, with checked boundaries
 
+Status: Accepted
+
 ## Context
 
 The founder asked whether the Hub and the Builder should be two programs; two studies compared both forms.

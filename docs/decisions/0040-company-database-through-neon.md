@@ -1,5 +1,7 @@
 # 0040. A company's database through Neon's SDK
 
+Status: Accepted
+
 ## Context
 
 Step 7 gives each company a Neon project on first use and removes it with the company.

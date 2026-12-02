@@ -1,5 +1,7 @@
 # 0064. The company's Ontologia in Hub tables, grown by approved proposals
 
+Status: Accepted
+
 ## Context
 
 Six studies (L21) traced references and ran a real ERP demand. Founder, 2026-11-12:

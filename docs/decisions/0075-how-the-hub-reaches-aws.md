@@ -1,5 +1,7 @@
 # 0075. How the Hub reaches AWS
 
+Status: Accepted
+
 ## Context
 
 The Hub runs on the server in São Paulo, outside AWS [0007], and acts on each company's lake: it

@@ -11,6 +11,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { parse } from 'yaml'
+import { decisionProblems, isDecision, withoutStatusLine } from './check-docs-decisions.ts'
 import {
   methodProblems,
   RULE_DEFINITION,
@@ -87,6 +88,7 @@ function withoutCode(text: string): string {
 }
 
 function body(file: string, text: string): string {
+  if (isDecision(file)) return withoutStatusLine(text)
   if (!file.endsWith('/SKILL.md')) return text
   return splitFrontmatter(text).body
 }
@@ -310,7 +312,7 @@ for (const [file, text] of texts) {
 }
 checkIndex()
 checkRules(texts)
-problems.push(...methodProblems(texts))
+problems.push(...methodProblems(texts), ...decisionProblems(texts))
 pathProblems(texts, suffixesOf(repository), fail)
 problems.push(...stackProblems(root))
 checkKnowledge()

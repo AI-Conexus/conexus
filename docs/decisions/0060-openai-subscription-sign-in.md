@@ -1,5 +1,7 @@
 # 0060. OpenAI subscription sign-in through the Codex client
 
+Status: Accepted
+
 ## Context
 
 The founder's answers of 2026-11-05 add the ChatGPT subscription as a model account, as the Claude

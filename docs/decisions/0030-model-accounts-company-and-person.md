@@ -1,5 +1,7 @@
 # 0030. Model accounts of the company and the person, subscriptions included
 
+Status: Superseded by [0049]
+
 ## Context
 
 The founder has no API key, and a company can open a subscription on one e-mail.

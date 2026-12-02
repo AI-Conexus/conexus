@@ -1,5 +1,7 @@
 # 0057. Connections by OAuth: one authorization row, a leased refresh, the app in one place
 
+Status: Accepted
+
 ## Context
 
 Step 19.1 links a company to a provider the person authorizes, the Mercado Livre first; its refresh

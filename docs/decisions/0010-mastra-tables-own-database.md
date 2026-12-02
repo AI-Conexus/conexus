@@ -1,5 +1,7 @@
 # 0010. Mastra's tables in a database and login of their own
 
+Status: Accepted
+
 ## Context
 
 Mastra creates its own tables for threads, memory and traces.

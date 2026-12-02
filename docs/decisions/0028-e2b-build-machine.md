@@ -1,5 +1,7 @@
 # 0028. E2B is the build machine
 
+Status: Accepted
+
 ## Context
 
 The Builder compiles and tests apps outside the server.

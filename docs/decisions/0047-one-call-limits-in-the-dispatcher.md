@@ -1,5 +1,7 @@
 # 0047. One app call's limits, counted and timed by the dispatcher
 
+Status: Accepted
+
 ## Context
 
 Step 9 left an app call's numbers in three files, none proved [0045].

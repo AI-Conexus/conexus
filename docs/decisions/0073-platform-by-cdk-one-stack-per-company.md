@@ -1,5 +1,7 @@
 # 0073. The platform by CDK, one CloudFormation stack per company
 
+Status: Accepted
+
 ## Context
 
 Each company needs its own lake, made and removed by the Hub with no console. The founder asked for

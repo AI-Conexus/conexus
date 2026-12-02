@@ -91,7 +91,8 @@ test('aceita o que um registro datado e um cartão dizem: eles nomeiam o que foi
   const planned =
     '| Leitor | U1 | `a.ts:f` | `mastra@1.79.0`, `x.ts:1` | uma linha | nativo | — | não precisa | `hub/ontology/reader.ts` |\n'
   const run = check({
-    'docs/decisions/0001-x.md': 'It cites `conversation/turn-log.ts`.\n',
+    'docs/decisions/0001-x.md':
+      '# 0001. X\n\nStatus: Accepted\n\nIt cites `conversation/turn-log.ts`.\n',
     'docs/steps/e01-a.md': `## A tabela de referência\n\n${header}${planned}`,
   })
   assert.equal(run.status, 0, run.stderr)

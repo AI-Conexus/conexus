@@ -1,5 +1,7 @@
 # 0052. One tracing path: Hub and Builder spans to Grafana, in step 21.1
 
+Status: Superseded by [0068]
+
 ## Context
 
 Step 12 turns Mastra's tracing off (S42). The observability study (2026-10-19) proposed the

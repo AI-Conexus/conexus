@@ -1,5 +1,7 @@
 # 0014. Better Auth for password, reset and attempt limit
 
+Status: Accepted
+
 ## Context
 
 Password handling is solved code. [0013](0013-who-holds-the-hub-session.md) says who holds the session.

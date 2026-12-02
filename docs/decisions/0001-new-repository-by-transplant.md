@@ -1,5 +1,7 @@
 # 0001. A new repository, built by transplant
 
+Status: Accepted
+
 ## Context
 
 The old repository carried ten process vocabularies and code shaped by decisions nobody re-checked. The founder chose a new repository.

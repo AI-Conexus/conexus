@@ -1,5 +1,7 @@
 # 0015. Where companies, members and invitations live
 
+Status: Accepted
+
 ## Context
 
 Who belongs to which company is the center of authority. The earlier decision, Conexus's own tables, rested on "decided before". On 2026-10-13 the founder asked why Conexus should keep what a library already manages, and the decision was reopened.

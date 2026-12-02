@@ -1,5 +1,7 @@
 # 0027. Mastra is the Builder's engine; the run engine is ours
 
+Status: Accepted
+
 ## Context
 
 Four agent engines were tried for real before Mastra.

@@ -1,5 +1,7 @@
 # 0034. A second test tool, only for screen files
 
+Status: Accepted
+
 ## Context
 
 The architecture runs every test with one tool directly on the file, and a `.tsx` file does not run that way.

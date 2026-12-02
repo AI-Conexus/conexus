@@ -1,5 +1,7 @@
 # 0081. Publish on the merge of a release note
 
+Status: Accepted
+
 ## Context
 
 Under [0035] a person created each Release on GitHub's page after the merge: a second door whose

@@ -1,5 +1,7 @@
 # 0072. The lab AWS account is provisional
 
+Status: Accepted
+
 ## Context
 
 The lake's proofs ran in a free-plan AWS account under the new account experience, which denies

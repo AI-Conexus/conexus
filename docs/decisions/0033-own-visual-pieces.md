@@ -1,5 +1,7 @@
 # 0033. Conexus's own visual pieces on every administration screen
 
+Status: Accepted
+
 ## Context
 
 The old screens used Mastra's component library everywhere, on the only basis of an older decision, and it changed seven major versions since.

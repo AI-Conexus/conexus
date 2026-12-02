@@ -1148,7 +1148,7 @@ read and not installed: the copy task's Python runs it, and no Node library hold
   `defineConnector` refuses a login without it. SHAREABLE on the Sankhya; EXCLUSIVE on Mercado Livre,
   whose refresh key serves once, and on HubSpot until measured.
 - **Why.** The copy task holds its own session beside the Hub's only with a shareable credential
-  (decision 0077:11-16).
+  (decision 0077, section Decision).
 - **Proof.** The Sankhya: two logins of the same keys keep their sessions (`conexus-v17-sonda`; the
   token ends at 300 s in use). `kernel/conformance.test.ts` "a classe da credencial".
 - **Revisit when** HubSpot's renewal is measured.
