@@ -1,3 +1,13 @@
+---
+title: App authoring
+description: The skills and the starter an agent or a person writes an app with, and how the Builder and Claude Code take them.
+sidebar_position: 2
+packages:
+  - "@conexus/app-authoring"
+code:
+  - packages/app-authoring/
+---
+
 # App authoring
 
 `packages/app-authoring` (`@conexus/app-authoring`) is what an agent, or a person, writes an app
@@ -5,7 +15,9 @@ with. The package's only door is its `"."` export, which gives the folders an ag
 (`packages/app-authoring/src/index.ts`). The SDK the app's code imports is another package
 ([the app package](app-package.md)).
 
-## The skills
+## How it works
+
+### The skills
 
 `packages/app-authoring/skills/`, `skillsDir` in the door, holds three Agent Skills:
 
@@ -31,9 +43,9 @@ to the model. The machine's workspace carries no skill, so every app's Builder s
 The production image therefore holds `packages/app-authoring`.
 
 The folder is also a Claude Code plugin (`.claude-plugin/plugin.json`); how to use it is in
-[the how-to](../how-to/app-authoring-in-claude-code.md).
+[the how-to](../../docs/how-to/app-authoring-in-claude-code.md).
 
-## The starter
+### The starter
 
 `packages/app-authoring/starter/`, `starterDir` in the door, is a plain Vite project: React 19,
 TanStack Router and Query, Tailwind, a shadcn-style kit on Base UI under `src/components/ui/`,
@@ -47,3 +59,27 @@ Builder's machine template copies the starter to `/home/user/app` and runs `npm 
 Two details exist for the content security policy: `main.tsx` tells Base UI not to write style
 elements, and `vite.config.ts` sets `assetsInlineLimit: 0` because the policy allows no `data:`
 address. Chart colors are set on the container's `style`, in `components/ui/chart.tsx`.
+
+## Where it lives
+
+| Piece | File |
+| --- | --- |
+| The door (`skillsDir`, `starterDir`) | [`packages/app-authoring/src/index.ts`](../../packages/app-authoring/src/index.ts) |
+| The skills | [`packages/app-authoring/skills/`](../../packages/app-authoring/skills/) |
+| The starter | [`packages/app-authoring/starter/`](../../packages/app-authoring/starter/) |
+| The skills' test | [`packages/app-authoring/src/skills.test.ts`](../../packages/app-authoring/src/skills.test.ts) |
+
+## What exists today
+
+Three skills and one starter with one empty route. The starter has no server side and no generated
+client.
+
+## How to change it
+
+A skill changes in `skills/`, and its example files must type-check against the starter. A starter
+change needs a new Builder machine template ([the Builder's template](../../docs/how-to/builder-template.md)).
+
+## Decisions and rules
+
+- The Builder's folder: [0084](../../docs/decisions/0084-the-builder-is-a-server-folder-the-studio-is-for-development.md).
+- Apps on the platform contract: [0055](../../docs/decisions/0055-apps-on-the-platform-contract.md).

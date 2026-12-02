@@ -10,7 +10,7 @@ const PUBLISHED = [
   'VISION.md',
   'docs/architecture.md',
   'docs/explanation/{conceito,mapa,jornadas}.md',
-  'knowledge/**/*.md',
+  'knowledge/*/**/*.md',
   'packages/*/README.md',
 ]
 

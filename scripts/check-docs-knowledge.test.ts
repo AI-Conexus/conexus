@@ -160,7 +160,7 @@ function generate(dir: string) {
 test('o gerador ordena por caminho, lista os READMEs dos pacotes, deixa o da pasta de fora e repete o mesmo arquivo', () => {
   const dir = plant({
     ...TREE,
-    'knowledge/README.md': '# Knowledge\n',
+    'knowledge/AGENTS.md': '# Knowledge\n',
     'knowledge/overview.md': page({ title: 'title: Overview' }),
     'knowledge/agents/builder.md': page({ title: 'title: Builder' }),
     'packages/b/README.md': '\n# Package B [beta]\n\nText.\n',

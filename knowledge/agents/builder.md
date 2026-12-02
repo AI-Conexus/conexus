@@ -118,7 +118,7 @@ The agent's tools come from four places:
 - **The workspace** ([`workspace.ts`](../../packages/agents/src/builder/workspace.ts)): Mastra's
   file and command tools on the Projeto's machine.
 - **The skills** ([`controller.ts`](../../packages/agents/src/builder/controller.ts), `skills`):
-  the three skills of [`@conexus/app-authoring`](../../docs/explanation/app-authoring.md),
+  the three skills of [`@conexus/app-authoring`](../apps/app-authoring.md),
   `conexus-app-plan`, `conexus-app-screens` and `conexus-app-build`. Mastra reads them from the
   server's disk, not from the machine, and adds `skill`, `skill_read` and `skill_search`.
 - **`publish`**, the one tool Conexus writes (next section).
@@ -230,7 +230,7 @@ machine dependency changes [`builder-template.ts`](../../packages/agents/src/e2b
 and needs a new template, built by [`build-template.ts`](../../packages/agents/src/e2b/build-template.ts).
 
 A skill or the starter changes in `packages/app-authoring/`
-([app authoring](../../docs/explanation/app-authoring.md)), and a starter change needs a new
+([app authoring](../apps/app-authoring.md)), and a starter change needs a new
 template too ([the Builder's template](../../docs/how-to/builder-template.md)).
 
 ## Decisions and rules
