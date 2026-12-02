@@ -7,7 +7,9 @@ packages:
 code:
   - apps/server/src/hub/apps/
   - apps/server/src/hub/projects/
-  - apps/server/src/platform/
+  - apps/server/src/platform/cloudflare.ts
+  - apps/server/src/platform/migration-outcome.ts
+  - apps/server/src/platform/migration-rule.ts
 ---
 
 # The Hub side of an app
@@ -28,7 +30,7 @@ domain. A Project deleted and created again with the same name gets a new id and
 so the dispatcher cuts old sessions with `PROJECT_REPLACED`.
 
 The first Project of a company also creates the company's Neon project (region São Paulo,
-PostgreSQL 18), named `<nickname>-<companyId>` (`hub/projects/company-database.ts`).
+PostgreSQL 18), named `<nickname>-<companyId>` (`hub/projects/company-database.ts`). A claim row keeps two creations from racing while Neon prepares.
 
 The app itself has its own tables in schema `apps` (`hub/apps/tables.ts`). The `app` row appears
 on the first send. It holds two pointers, `live_version_id` (the Prévia) and
@@ -65,8 +67,8 @@ Before each outside step the send checks that the Project is not being deleted a
 is still its own. A failure marks the version `failed` with its code, frees the claim and leaves
 the pointer where it was.
 
-Pruning keeps the new version, the published one and the three newest other `ready` versions
-(`hub/apps/prune.ts`).
+Pruning keeps the new version, the published one and the three newest other `ready` versions,
+and removes the rest, Worker first (`hub/apps/prune.ts`).
 
 ### The Prévia and the published app, each on its host
 
@@ -77,8 +79,7 @@ A tab opened through `/apps/open` is on the published host and runs `published_v
 Prévia's frame in the Hub (`apps/web/src/hub/apps/preview/preview.tsx`) loads the Prévia's host,
 which the Hub sends as `Project.previewAddress`; it runs `live_version_id`, or the example app
 before the first version (`callTo` in `hub/apps/handoff.ts`). Only who is in the Project enters the
-Prévia (`projectAccess` in `hub/projects/hosts.ts`), and only while they reach all of the app's
-data. A label of 56 to 63 characters, made before the Prévia's mark was reserved, has no Prévia
+Prévia (`projectAccess`, `hub/projects/hosts.ts`). A label of 56 to 63 characters, made before the Prévia's mark was reserved, has no Prévia
 host: the Hub sends `previewAddress: null`.
 
 ### Publishing, and going back
@@ -105,7 +106,8 @@ choosing their name. Who is outside the company enters by an app invitation only
 the Project manages its list. Only an owner or an administrator reads the company's list and takes
 a person off every app.
 
-A row with `every_role` holds every role; choosing a role for that row turns it off. The role
+A row with `every_role` holds every role. Only the migration to the list writes it, so a member who
+already used an app keeps what they had. Choosing a role for that row turns it off. The role
 offered must be one the published manifest declares (`hub/projects/app-access.ts`). Revoking access
 deletes the row and ends the person's app sessions. A role the published version stops declaring
 stays on the row: the person still opens the app, with no role.
@@ -130,7 +132,9 @@ kinds (`apps/server/src/platform/migration-rule.ts`). A migration already applie
 changed is refused.
 
 No password is stored. Each is an HMAC-SHA-256 of the login name under the installation's app
-login key, computed by the Hub when it creates the login and by the dispatcher on each call.
+login key, computed by the Hub when it creates the login and by the dispatcher on each call. The
+logins exist only inside their company's Neon project, so a derived password opens nothing in
+another company's project.
 
 ### What the Hub repairs at start
 
@@ -138,7 +142,7 @@ After it starts listening, the Hub runs `apps.repair()` (`hub/apps/repair.ts`) w
 start. For each company with an app, it fails sends whose claim expired, finishes marked
 deletions, uploads again any missing Worker of a Prévia or published version from the blobs it
 keeps, creates the schema and logins again, applies the Prévia's migrations, and prunes what is
-marked. This covers a database restored to an earlier moment or a Worker Cloudflare lost.
+marked. This covers a database restored or a Worker Cloudflare lost. Older kept versions are not uploaded again.
 
 ### Deleting a Project
 
@@ -151,15 +155,12 @@ deleted.
 
 ## Where it lives
 
-| Piece | File |
-| --- | --- |
-| Tables, send, publish, prune, repair | [`hub/apps/`](../../apps/server/src/hub/apps/) |
-| Projects, hosts, access list | [`hub/projects/`](../../apps/server/src/hub/projects/) |
-| Cloudflare upload, migration checks | [`platform/`](../../apps/server/src/platform/) |
+[`hub/apps/`](../../apps/server/src/hub/apps/) holds send, publish, prune and repair;
+[`hub/projects/`](../../apps/server/src/hub/projects/) the hosts and the access list.
 
 ## What exists today
 
-A Project has one app with a Prévia and a published version. An owner, an administrator or a
+An owner, an administrator or a
 developer publishes (`hub/identity/roles.ts`); a member does not.
 
 ## How to change it
@@ -169,5 +170,5 @@ statement kind in a migration changes `migration-rule.ts`.
 
 ## Decisions and rules
 
-- Version Worker first, migrations in one transaction: [0046](../../docs/decisions/0046-version-worker-first-migrations-in-one-transaction.md).
-- One host per app: [0024](../../docs/decisions/0024-app-address-one-host-per-app.md).
+- [0046](../../docs/decisions/0046-version-worker-first-migrations-in-one-transaction.md).
+- [0024](../../docs/decisions/0024-app-address-one-host-per-app.md).

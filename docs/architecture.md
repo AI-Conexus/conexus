@@ -143,7 +143,7 @@ and tests, and a `public.ts` with what others may use. The import law is
 
 **Other subjects.** `hub/copies` runs the copies to the lake [0070];
 `hub/treatment` treats the copies; `hub/runs` starts and sweeps both rounds;
-`harness/copy-clock` says when ([the Sync](../knowledge/lakehouse/overview.md)).
+`harness/copy-clock` says when ([the lakehouse](../knowledge/lakehouse/overview.md)).
 `hub/ontology` has only tables and a contract. Audit: `hub/audit`. `hub/notifications` sends bell and e-mails,
 `hub/operations` keeps the Central's clients, `hub/status` each start's version. `mastra/` builds the `Mastra` and prunes its traces daily. Packages: [app](../knowledge/apps/app-package.md), [authoring](../knowledge/apps/app-authoring.md),
 [connectors](../.agents/skills/conexus-connector/SKILL.md).
