@@ -20,7 +20,7 @@ and the guide each unit needs.
    native table) at today's `main` and the installed version. A row that no longer holds goes back
    to the study. A card without a study gets its own parts 2 and 3 here.
 2. Write the sentence of use and the use script: three to six actions, as a person sees them, done
-   by the founder on the cloud installation without a terminal.
+   by the founder on the test installation without a terminal.
 3. List what enters and stays out. Estimate each unit's changed lines; past the budget of
    [delivery L2](../../../docs/guides/delivery.md), split.
 4. Write the acceptance criteria, each observable from outside, refusals included, each refusal
