@@ -16,6 +16,7 @@ test('a versão recusa a forma curta, a sem o v, o hash curto e o sufixo livre',
     'v0.24.138-3-gABC1234',
     `v0.24.138-3-g${'a'.repeat(41)}`,
     'v0.24.138-g8e9b32c69',
+    'v0.24.138--gabc1234',
     'v0.24.138-3-g8e9b32c69-dirty',
     ' v0.24.138',
   ])

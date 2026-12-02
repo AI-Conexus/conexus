@@ -128,7 +128,9 @@ test('recordStart grava a versão do git describe, e o banco recusa as mesmas qu
   const database = await createTestDatabase(t)
   const status = createStatus({ version: long, database: database.database })
   await status.recordStart()
-  assert.equal((await status.read()).lastStart.state, 'RECORDED')
+  const { lastStart } = await status.read()
+  assert.ok(lastStart.state === 'RECORDED')
+  assert.equal(lastStart.version, long)
   for (const version of ['v0.24.138', long]) {
     await database.asOwner('insert into hub.starts (version) values ($1)', [version])
   }
@@ -137,6 +139,7 @@ test('recordStart grava a versão do git describe, e o banco recusa as mesmas qu
     '0.24.138-1-gabc1234',
     'v0.24.138-teste',
     'v0.24.138-3-gabc123',
+    'v0.24.138--gabc1234',
     `v0.24.138-3-g${'a'.repeat(41)}`,
   ]) {
     await assert.rejects(
