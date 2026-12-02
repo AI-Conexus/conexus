@@ -22,13 +22,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: aws-platform-${{ inputs.environment || 'production' }}
+  group: aws-platform-${{ inputs.environment }}
   cancel-in-progress: false
 
 jobs:
   platform:
     runs-on: ubuntu-24.04
-    environment: ${{ inputs.environment || 'production' }}
+    environment: ${{ inputs.environment }}
     timeout-minutes: 30
     permissions:
       contents: read
