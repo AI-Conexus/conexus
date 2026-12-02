@@ -28,7 +28,7 @@ const args = parseArgs({ options: { base: { type: 'string' } }, allowPositionals
 const root = resolve(args.positionals[0] ?? '.')
 
 const CEILINGS: readonly (readonly [RegExp, number])[] = [
-  [/^AGENTS\.md$/, 400],
+  [/^(?:(?:apps|packages)\/[^/]+\/)?AGENTS\.md$/, 400],
   [/^VISION\.md$/, 1600],
   [/^docs\/index\.md$/, 500],
   [/^docs\/roadmap\.md$/, 1600],
@@ -68,8 +68,15 @@ function walk(dir: string): string[] {
   })
 }
 
+const packageAgents = ['apps', 'packages'].flatMap((dir) =>
+  existsSync(join(root, dir))
+    ? readdirSync(join(root, dir)).map((name) => join(root, dir, name, 'AGENTS.md'))
+    : [],
+)
+
 const files = [
   ...['AGENTS.md', 'README.md', 'CLAUDE.md', 'VISION.md'].map((name) => join(root, name)),
+  ...packageAgents,
   ...walk(join(root, 'docs')),
   ...walk(join(root, '.agents/skills')),
   ...walk(join(root, 'knowledge')),
