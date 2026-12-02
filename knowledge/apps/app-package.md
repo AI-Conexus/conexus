@@ -61,8 +61,8 @@ the manifest, the limits and the Worker entry. A version has no source on the Hu
 ## How to change it
 
 A change to what the platform enforces goes in `packages/app-contract` and reaches the Hub and the
-dispatcher through the same package. A change to what an author writes goes in `packages/app`, and a
-new door needs a line in the starter ([app authoring](app-authoring.md)).
+dispatcher through the same package. A change to what an author writes goes in `packages/app`
+([app authoring](app-authoring.md)).
 
 ## Decisions and rules
 
