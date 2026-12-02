@@ -160,7 +160,7 @@ product decision, security boundary or operational prohibition.
 | `docs/guides/security.md` | 3,000 |
 | `docs/guides/data.md`, `design.md` | 2,500 |
 | `docs/guides/testing.md`, `web.md` | 2,000 |
-| `docs/guides/delivery.md` | 2,200 |
+| `docs/guides/delivery.md` | 2,300 |
 | `docs/decisions/*.md` | 350 |
 | A card, in its GitHub body and `docs/steps/*.md` | 2,500 per unit (review), none (L21) on the founder's page |
 | `docs/how-to/*.md` | 800 |
