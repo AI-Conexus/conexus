@@ -32,7 +32,7 @@ and the guide each unit needs.
    module with pstack `architect`.
 6. Write each unit as a sub-issue with the six parts of [card](references/card.md), self-contained:
    its builder reads only that issue, the `AGENTS.md` of the packages in its radius and the
-   native doc it cites. The six headings are [the template's](references/card.md), nobody else's. Copy the reference table, one row per piece, each with its unit or "fica de
+   native doc it cites. Each radius lists every test that reads a changed file (`git grep <file> -- "*.test.ts"` and the other test globs), and the card measures the word ceiling of each file it rewrites. The six headings are [the template's](references/card.md), nobody else's. Copy the reference table, one row per piece, each with its unit or "fica de
    fora" and why.
 7. For a screen, [screens](references/screens.md) and
    [Impeccable's rules](../../../docs/reference/impeccable.md); list the `ui/` pieces and the

@@ -290,3 +290,9 @@ Em 2026-12-01, no estudo do Hub de teste (cartão #1641, `docs/steps/hub-de-test
 Muda, só de documentos (L20): a L17 manda a etapa rodar em `teste.conexus.fun`, conferida ali pelo firstmate e usada pelo fundador, e a publicação na produção só na ordem dele; `conexus-scope` (passo 2) e `conexus-review` (passo 6) trocam "the cloud installation" e "the published step" por "the test installation" e "the step on `teste.conexus.fun`". Nada de galho de versão da produção.
 
 O texto do cartão para o passo 6 do `conexus-review`, "the step on the test installation", tinha 602 palavras e passava do teto de 600 de `npm run docs`. O fundador escolheu, em 2026-12-02, a redação "the step on `teste.conexus.fun`" (600 palavras) com "1.aprovado", como emenda do texto do cartão.
+
+## Mudança de método: teto do SKILL.md em 1.000 palavras e raio com todo teste que lê o arquivo
+
+Em 2026-12-02, no cartão #1739, o fundador respondeu a duas propostas vindas do Hub de teste: "1. Sim 2. Sim". A 1 sobe o teto do corpo de cada `SKILL.md` de 600 para 1.000 palavras e manda o firstmate escolher a redação, e contar no relatório, quando um texto aprovado passa de um teto por poucas palavras. A 2 manda o `conexus-scope` pôr, no raio de cada unidade, todo teste que lê um arquivo mudado, e o cartão medir o teto de palavras de cada arquivo que reescreve.
+
+Muda, só de documentos (L20): `scripts/check-docs.ts` e a tabela da L24, a L6 e o passo 6 do `conexus-scope`.
