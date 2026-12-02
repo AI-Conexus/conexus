@@ -68,7 +68,7 @@ Firstmate writes `hub_session_secret` beside those keys, 32 random characters or
 
 ## Publish
 
-Merging a release note publishes ([delivery L17](../guides/delivery.md)). Publish tags the merge
+Merging a release note publishes ([delivery L17](../../.agents/references/delivery.md)). Publish tags the merge
 commit, builds the image, keeps the last ten, builds [the Builder's template](builder-template.md)
 from that commit and runs `infra/deploy.sh` with both on the server. A used version or a failed
 template ends red; the Hub stays. Keeping ten images needs Admin in the package's Actions access ([apps-edge](apps-edge.md)).

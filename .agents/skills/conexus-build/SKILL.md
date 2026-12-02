@@ -9,7 +9,7 @@ The session that wrote the cartão never builds it. A worker takes two or three 
 
 ## The goal
 
-One commit per unit ([delivery L9](../../../docs/guides/delivery.md)): every criterion green by a
+One commit per unit ([delivery L9](../../references/delivery.md)): every criterion green by a
 test that fails without the change, every reference row used as its verdict says
 ([code C75](../../../docs/guides/code.md)), `main` no more complex than the card requires.
 

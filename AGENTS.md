@@ -13,8 +13,8 @@ and Builder), the Hub's screens, the Cloudflare edge and the shared contracts.
 - **How:** the skills in [.agents/skills/](.agents/skills/). Each skill's description says when to
   load it; load it before any work of that stage.
 - **Why:** [docs/decisions/](docs/decisions/), one durable decision per file. A card's approval is
-  the founder's words on its GitHub card; [docs/approvals/](docs/approvals/) is history.
-- **The rules:** [docs/guides/](docs/guides/), cited by identifier and never restated.
+  the founder's words on its GitHub card.
+- **The rules:** [docs/guides/](docs/guides/) and [.agents/references/delivery.md](.agents/references/delivery.md), cited by identifier and never restated.
 - **The map of every document:** [docs/index.md](docs/index.md). The design is
   [docs/architecture.md](docs/architecture.md). How the code works today is `knowledge/`; it
   describes code, never a rule.

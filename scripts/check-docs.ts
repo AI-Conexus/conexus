@@ -38,7 +38,8 @@ const CEILINGS: readonly (readonly [RegExp, number])[] = [
   [/^docs\/guides\/security\.md$/, 3000],
   [/^docs\/guides\/(data|design)\.md$/, 2500],
   [/^docs\/guides\/(testing|web)\.md$/, 2000],
-  [/^docs\/guides\/delivery\.md$/, 2300],
+  [/^docs\/guides\/delivery\.md$/, 590],
+  [/^\.agents\/references\/delivery\.md$/, 1710],
   [/^docs\/decisions\/[^/]+\.md$/, 350],
   [/^docs\/how-to\/[^/]+\.md$/, 800],
   [/^knowledge\/.+\.md$/, 1500],
@@ -72,6 +73,7 @@ const files = [
   ...['AGENTS.md', 'README.md', 'CLAUDE.md', 'VISION.md'].map((name) => join(root, name)),
   ...walk(join(root, 'docs')),
   ...walk(join(root, '.agents/skills')),
+  ...walk(join(root, '.agents/references')),
   ...walk(join(root, 'knowledge')),
 ]
   .filter((path) => path.endsWith('.md') && existsSync(path))
@@ -203,7 +205,7 @@ function checkIndex() {
   if (!existsSync(join(root, 'docs/index.md'))) return
   const targets = indexedTargets()
   for (const file of files) {
-    if (!/^(docs|\.agents\/skills)\//.test(file) || file === 'docs/index.md') continue
+    if (!file.startsWith('docs/') || file === 'docs/index.md') continue
     const covered = targets.some((target) => file === target || file.startsWith(`${target}/`))
     if (!covered) fail('not-in-index', file, 'docs/index.md has no line for it')
   }
@@ -212,7 +214,7 @@ function checkIndex() {
 function checkRules(texts: ReadonlyMap<string, string>) {
   const defined = new Map<string, string>()
   for (const [file, text] of texts) {
-    if (!/^docs\/guides\//.test(file)) continue
+    if (!/^(docs\/guides|\.agents\/references)\//.test(file)) continue
     for (const line of text.split('\n')) {
       const id = line.match(RULE_DEFINITION)?.[1]
       if (id === undefined) continue

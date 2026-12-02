@@ -32,7 +32,7 @@ mudança ao fundador>
 | Grupo | Unidade | O que entrega | Pastas | Guia além do de código | Depende de |
 | --- | --- | --- | --- | --- | --- |
 
-<os grupos de [delivery L9](../../../../docs/guides/delivery.md)>
+<os grupos de [delivery L9](../../../references/delivery.md)>
 
 **Orçamento de código alterado.** U<k>: <linhas, sem testes nem gerados>. Total da etapa: <linhas>.
 
@@ -70,7 +70,7 @@ as decisões antigas que carrega com a base, e a medida da regra do estudo (`con
 
 ### As decisões do firstmate
 
-| # | Decisão reversível ([delivery L6](../../../../docs/guides/delivery.md)) | Por quê, com a evidência | Como desfazer |
+| # | Decisão reversível ([delivery L6](../../../references/delivery.md)) | Por quê, com a evidência | Como desfazer |
 | --- | --- | --- | --- |
 
 <ou "nenhuma">
@@ -137,11 +137,11 @@ What the builder does not touch, and what stops it: the points only a test revea
   owner of each contract the unit creates. A
   unit that adds a package lists the shared root files it changes (`package.json`,
   `package-lock.json`, `biome.json`, `ci.yml`). A check the step needs is no unit
-  ([delivery L20](../../../../docs/guides/delivery.md)).
+  ([delivery L20](../../../references/delivery.md)).
 - A contract is a signature to compare with the diff, not a design to re-derive.
 - A criterion about a provider's behaviour cites the installed provider's code.
 - The founder's page holds only his real decisions: a product choice, references diverging on what
-  a person sees, a remendo row of his ([delivery L6](../../../../docs/guides/delivery.md)), a
+  a person sees, a remendo row of his ([delivery L6](../../../references/delivery.md)), a
   guide rule the study found resting only on "implemented so". Never a fact a run can show, a
   technical choice where the references converge, the wording of a library's output, or a
   near-hypothetical case.
@@ -177,4 +177,4 @@ The reader answers each with the card's line.
    line a unit cites, say what the card claims? Has every row its unit or a reason to stay out, and
    every built row its trace?
 8. Has every foreign key its "ao apagar"?
-9. Does the unit table plan more pull requests than [delivery L9](../../../../docs/guides/delivery.md) allows?
+9. Does the unit table plan more pull requests than [delivery L9](../../../references/delivery.md) allows?

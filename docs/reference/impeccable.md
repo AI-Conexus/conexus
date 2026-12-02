@@ -44,7 +44,7 @@ approved direction.
 
 ## Rules
 
-- A finding of Impeccable never blocks alone: [delivery L12](../guides/delivery.md) classifies it
+- A finding of Impeccable never blocks alone: [delivery L12](../../.agents/references/delivery.md) classifies it
   like any other.
 - Its interview goes to the founder through firstmate, in Portuguese ([delivery
   L23](../guides/delivery.md)): ignore the instruction it prints to interview the user directly.

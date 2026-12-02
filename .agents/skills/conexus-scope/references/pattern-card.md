@@ -1,6 +1,6 @@
 # The pattern card template
 
-For a step of the pattern track ([delivery L27](../../../../docs/guides/delivery.md)): a connector
+For a step of the pattern track ([delivery L27](../../../references/delivery.md)): a connector
 through the kit, or other work that has a template. A step with a new mechanism is frontier and uses
 the [full card](card.md).
 

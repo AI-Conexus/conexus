@@ -43,7 +43,7 @@ const SENTENCE_WORDS = 6
 function ruleSentencesTwice(texts: ReadonlyMap<string, string>, fail: Fail) {
   const homes = new Map<string, string>()
   for (const [file, text] of texts) {
-    if (!/^docs\/guides\//.test(file)) continue
+    if (!/^(docs\/guides|\.agents\/references)\//.test(file)) continue
     for (const sentence of new Set(ruleSentences(text))) {
       const first = homes.get(sentence)
       if (first === undefined) homes.set(sentence, file)

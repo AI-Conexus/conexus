@@ -22,11 +22,11 @@ and the guide each unit needs.
 2. Write the sentence of use and the use script: three to six actions, as a person sees them, done
    by the founder on the test installation without a terminal.
 3. List what enters and stays out. Estimate each unit's changed lines; past the budget of
-   [delivery L2](../../../docs/guides/delivery.md), split.
+   [delivery L2](../../references/delivery.md), split.
 4. Write the acceptance criteria, each observable from outside, refusals included, each refusal
    naming the route that reaches it. Fill the failure table for every write the step adds.
 5. Split into units that each end green on their own, grouped by
-   [delivery L9](../../../docs/guides/delivery.md) so that one worker takes two or three with the
+   [delivery L9](../../references/delivery.md) so that one worker takes two or three with the
    same radius. A contract lands with its first implementer, and a migration that changes the catalog
    snapshot lands with the unit that owns `database-grants.sql`. Shape a contract that crosses a
    module with pstack `architect`.

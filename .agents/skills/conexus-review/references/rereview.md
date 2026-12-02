@@ -7,7 +7,7 @@ when the code changes). Same reviewer seat, same verdict template
 ## What it receives
 
 The earlier verdict, the head it reviewed, the new head, and the round it is, counted as
-[delivery L11](../../../../docs/guides/delivery.md) says.
+[delivery L11](../../../references/delivery.md) says.
 
 ## 1. Reconcile every earlier finding
 
@@ -35,4 +35,4 @@ carries its fix line.
 ## Verdict
 
 The verdict lists the reconciliation table, then the new findings. Approve when no Bloqueia is
-open. Open Fechamentos and the third round follow [delivery L11](../../../../docs/guides/delivery.md).
+open. Open Fechamentos and the third round follow [delivery L11](../../../references/delivery.md).

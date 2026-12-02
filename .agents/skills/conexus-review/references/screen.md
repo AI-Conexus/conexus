@@ -18,4 +18,4 @@ which of its commands, hooks and configuration Conexus allows.
 - Read every matrix cell that says "sem detalhe" or "não abre" against the founder's page
   ([scope screens](../../conexus-scope/references/screens.md) 5): one without his word is a finding.
 - Use `critique` and `audit` as one more lens. A finding of it never blocks alone;
-  [delivery L12](../../../../docs/guides/delivery.md) judges it.
+  [delivery L12](../../../references/delivery.md) judges it.

@@ -12,7 +12,7 @@ write those.
 
 ## Steps
 
-1. **The card.** A card, a GitHub issue on the board ([delivery L5](../guides/delivery.md)).
+1. **The card.** A card, a GitHub issue on the board ([delivery L5](../../.agents/references/delivery.md)).
 2. **The decision.** A record in `docs/decisions/` for a choice that is costly to undo, and its line in
    `docs/index.md`. `npm run docs` refuses a document with no line in the index.
 3. **The contract.** `packages/hub-api/src/<subject>.ts`, each route by `defineOperation`
