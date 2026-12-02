@@ -10,6 +10,14 @@ after(async () => {
   assert.deepEqual(harness.unanswered, [], 'the page asked the Hub for something no reply covers')
 })
 
+/**
+ * Waits for the popup past Base UI's starting frame: its entry transitions exist only once a later
+ * frame takes `data-starting-style` off, so a sample before that reads none.
+ */
+function started(popup: Locator) {
+  return popup.and(popup.page().locator(':not([data-starting-style])')).waitFor()
+}
+
 /** Brings every animation on the element to its end. */
 function finished(locator: Locator) {
   return locator.evaluate((element) => {
@@ -28,7 +36,7 @@ test('o menu e a dica entram curtos', async () => {
   ] as const) {
     await piece(page, file).getByRole(role, { name: trigger }).first().click()
     const popup = page.locator(`[data-slot=${slot}]`)
-    await popup.waitFor()
+    await started(popup)
     assert.deepEqual(
       await runsOf(popup),
       {
@@ -52,7 +60,7 @@ test('o menu e a dica entram curtos', async () => {
   const triggers = page.locator('[data-file="tooltip.tsx"]').getByRole('button', { name: 'Enviar' })
   await triggers.first().hover()
   const tooltip = page.locator('[data-slot=tooltip-content]')
-  await tooltip.waitFor()
+  await started(tooltip)
   assert.deepEqual(await runsOf(tooltip), {
     opacity: { ms: 120, easing: enter, from: '0' },
     scale: { ms: 120, easing: enter, from: '0.96' },
@@ -61,7 +69,7 @@ test('o menu e a dica entram curtos', async () => {
   // The next trigger within the group's time: its tooltip is there at once.
   await triggers.nth(1).hover()
   const second = page.locator('[data-slot=tooltip-content][data-instant]:not([data-ending-style])')
-  await second.waitFor()
+  await started(second)
   assert.deepEqual(await runsOf(second), {})
   assert.equal(await second.evaluate((one) => getComputedStyle(one).opacity), '1')
   assert.deepEqual(page.problems, [])
@@ -83,7 +91,7 @@ test('o seletor sobre o gatilho aparece sem a entrada', async () => {
   }
 
   await trigger.click()
-  await popup.waitFor()
+  await started(popup)
   assert.equal(await popup.getAttribute('data-side'), 'none')
   assert.deepEqual(await runsOf(popup), {}, 'the select over its trigger enters')
   assert.deepEqual(
@@ -102,7 +110,7 @@ test('o seletor sobre o gatilho aparece sem a entrada', async () => {
     touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }],
   })
   await finger.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
-  await popup.and(page.locator('[data-open]')).waitFor()
+  await started(popup.and(page.locator('[data-open]')))
   assert.equal(await popup.getAttribute('data-side'), 'bottom')
   const entering = await runsOf(popup)
   assert.deepEqual([entering.opacity?.ms, entering.scale?.ms], [120, 120])
@@ -120,7 +128,7 @@ test('a janela e a gaveta', async () => {
   async function opened(file: string, trigger: string, slot: string) {
     await piece(page, file).getByRole('button', { name: trigger, exact: true }).click()
     const popup = page.locator(`[data-slot=${slot}]`)
-    await popup.waitFor()
+    await started(popup)
     return popup
   }
   async function closed(popup: Locator, slot: string) {
