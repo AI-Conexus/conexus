@@ -13,16 +13,9 @@ test('aceita uma árvore limpa', () => {
   assert.equal(run.status, 0, run.stderr)
 })
 
-test('aceita o AGENTS.md de um pacote no teto', () => {
-  const run = check({ 'apps/web/AGENTS.md': words(400) })
-  assert.equal(run.status, 0, run.stderr)
-})
-
 const REFUSALS: [string, Record<string, string>][] = [
   ['document-too-long', { 'docs/decisions/0001-x.md': words(351) }],
   ['document-too-long', { 'VISION.md': words(1601) }],
-  ['document-too-long', { 'apps/web/AGENTS.md': words(401) }],
-  ['document-too-long', { 'packages/client/AGENTS.md': words(401) }],
   ['broken-link', { 'AGENTS.md': 'See [gone](docs/gone.md).\n' }],
   ['broken-link', { 'AGENTS.md': 'See [gone][target].\n\n[target]: docs/gone.md\n' }],
   ['broken-fragment', { 'AGENTS.md': '# Title\n\nSee [up](#nowhere).\n' }],

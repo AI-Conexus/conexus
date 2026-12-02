@@ -147,7 +147,7 @@ product decision, security boundary or operational prohibition.
 
 | File | Ceiling, in words |
 | --- | ---: |
-| Each `AGENTS.md` | 400 |
+| `AGENTS.md` | 400 |
 | `VISION.md` | 1,600 |
 | `docs/index.md` | 500 |
 | `docs/roadmap.md` | 1,600 |
