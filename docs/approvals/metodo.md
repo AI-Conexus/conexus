@@ -295,4 +295,4 @@ O texto do cartão para o passo 6 do `conexus-review`, "the step on the test ins
 
 Em 2026-12-02, no cartão #1739, o fundador respondeu a duas propostas vindas do Hub de teste: "1. Sim 2. Sim". A 1 sobe o teto do corpo de cada `SKILL.md` de 600 para 1.000 palavras e manda o firstmate escolher a redação, e contar no relatório, quando um texto aprovado passa de um teto por poucas palavras. A 2 manda o `conexus-scope` pôr, no raio de cada unidade, todo teste que lê um arquivo mudado, e o cartão medir o teto de palavras de cada arquivo que reescreve.
 
-Muda, só de documentos (L20): `scripts/check-docs.ts` e a tabela da L24, a L6 e o passo 6 do `conexus-scope`.
+Muda, só de documentos (L20): `scripts/check-docs.ts` e a tabela da L24, a L6 e o modelo da unidade do `conexus-scope` (`references/card.md`: "O raio da mudança" e o que faz um cartão bom), com o teste do teto do `SKILL.md` em `scripts/check-docs.test.ts`.
