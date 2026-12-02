@@ -162,7 +162,7 @@ Para caber no teto de palavras (L24), a frase da L1 sobre as unidades da etapa i
 Depois, no mesmo dia: "Isso é SV23B55, são decisões antigas, né? A gente tem que trabalhar com agora, porque a gente está fazendo todo o redesign baseado no mobbing, baseado nas nossas skills, baseado nas referências, em todo o nosso estudo e planejamento. A gente não precisa ficar preso a essas decisões antigas se não fizerem sentido, entendeu?" Lido pelo firstmate: regra antiga que contradiz o que o redesenho decidiu é reescrita, sem perguntar uma por uma. Entram no mesmo pull request:
 
 - No guia de design, o lugar atual da barra sem o tique (V5), o título de 30 px (V13), a gaveta do celular com a barra inteira (V56) e o movimento (V26).
-- A [folha de movimento](../reference/movimento.md) com a escala curta e as duas molas (decisões "2. Recomendado" do estudo e "A A-b" do cartão).
+- A [folha de movimento](https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/reference/movimento.md) com a escala curta e as duas molas (decisões "2. Recomendado" do estudo e "A A-b" do cartão).
 - O [Impeccable](../reference/impeccable.md) com a fase visual aberta (decisão "3. Sim" do estudo).
 - O [PRODUCT.md](../../PRODUCT.md) com os dois perfis por igual, os nomes em português, o alvo e o anti-alvo (decisão 7 do estudo).
 
@@ -189,7 +189,7 @@ No mesmo dia, às duas perguntas que o pull request deixou para ele, a primeira 
 
 Palavras do fundador movidas das regras do guia de web para este registro (L21), no mesmo pull request, para a W36 caber no teto (L24): web W30, `V1` sobre o grupo Agentes e "Opção 1" sobre o lugar de Automações e do sino (2026-11-02), "2. Aprovo" (2026-11-04, etapa 24.3.4) e a decisão de 2026-11-15 sobre a árvore de Dados e de Conhecimento ao lado do trilho, que a R2 leva para dentro da página; web W32, "1. A" (2026-10-20), "Opcao C", "1. Sim 2. Antes", "Aprovado" (2026-10-27) e "O1" (2026-10-28, Integrações fora das Configurações); web W34, "1 A" (2026-11-01) e "3.A" (2026-11-02), sobre o que o membro não vê, e "Vamos revisar a regra W34 então, se referencias fazem assim não teriamso que mudar" e depois "1. Aprovo" (2026-11-07).
 
-O [mapa das áreas](../explanation/mapa.md) passa a dizer a barra nas seções 1, 3, 4, 5.3 e 7. O `DESIGN.md`, o `docs/reference/screens.md` e o `docs/reference/telas.md` ficam para as unidades da R2.
+O [mapa das áreas](https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/explanation/mapa.md) passa a dizer a barra nas seções 1, 3, 4, 5.3 e 7. O `DESIGN.md`, o `docs/reference/screens.md` e o `docs/reference/telas.md` ficam para as unidades da R2.
 
 ## Mudança de método: a skill de construção guia e guarda, sem roteiro
 
@@ -347,3 +347,9 @@ web W35: "A" (2026-10-27), manter a issue e testar de novo.
 Em 2026-12-02, ao cartão #1743, sobre a pasta `docs/conhecimento/`, o fundador respondeu: "A. Sim, mas ai verificar onde vai ficar esse conhecimento se necessário". Este é o terceiro dos oito pull requests, só de documentos de método (L20), e muda três referências de skill.
 
 Muda: a pasta `docs/conhecimento/` sai. As dez linhas que ainda servem vão para o dono da regra: `docs/reference/stack.md` (cinco), `docs/reference/boundaries.md` (o OAuth do kit, uma entrada nova), `conexus-connector/references/kit.md`, `gaps.md` e `live.md`. As dezesseis perguntas abertas vão para issues do quadro. O texto das páginas fica no histórico do git, em `643e6a5d5`.
+
+## Mudança de método: `docs/product/` e o checklist na skill de revisão
+
+Em 2026-12-02, ao cartão #1743, o fundador aprovou a estrutura e os oito pull requests em ordem: "Aprovo, pode sim". Este é o sexto, só de documentos de método (L20), e muda um guia e uma skill.
+
+Muda: as seis páginas da camada de produto (conceito, mapa, jornadas, telas, catálogo e movimento) ficam juntas em `docs/product/`, e `docs/explanation/` deixa de existir. O checklist de revisão passa de `docs/reference/checklist.md` para `.agents/skills/conexus-review/references/checklist.md`, ao lado da skill que o usa. A V26 do guia de design aponta a folha de movimento no lugar novo. Os endereços antigos de Produto no site redirecionam com 301 por `site/static/_redirects`, e `site/redirects.test.mjs` prova que cada destino existe.

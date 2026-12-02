@@ -4,7 +4,7 @@ Estado: a Base aprovada em 2026-11-17, com E1 (b), E2 (b), E3 (b) e E4 (a), e a 
 
 Este documento é o parte da camada de produto. Uma ficha por tela de hoje e por tela que o mapa
 aprovado criou. Não decide leiaute nem cor, que são da camada de área, A1 a A3. As jornadas estão em
-[as jornadas](../explanation/jornadas.md); o mapa, em [o mapa](../explanation/mapa.md); as escolhas do
+[as jornadas](jornadas.md); o mapa, em [o mapa](mapa.md); as escolhas do
 fundador aparecem em cada ficha como "Decidido".
 
 Como ler uma ficha:
@@ -14,7 +14,7 @@ Como ler uma ficha:
   `packages/`.
 - **Referência** descreve o padrão que as referências seguem, sem nomear produto de terceiros.
 - **Faixa de dados.** Número tirado do código é dado do código; o resto é **hipótese**.
-- **Princípios.** P passa, F falha, "em parte" quando a ficha diz. E1 a E7 são do [conceito](../explanation/conceito.md), seção 4.
+- **Princípios.** P passa, F falha, "em parte" quando a ficha diz. E1 a E7 são do [conceito](conceito.md), seção 4.
 - "Quem gerencia" quer dizer Dono e Administrador. O Desenvolvedor e o Membro leem e não gerenciam,
   salvo onde a ficha diz.
 

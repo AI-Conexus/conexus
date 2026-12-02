@@ -27,9 +27,9 @@ const Moves = z.object({
 const KEPT = /^(docs\/(steps|approvals|decisions|guides)\/|\.agents\/)/
 const BINARY = /\.(png|jpe?g|svg|ico|woff2?|zip)$/
 const WEB_DOCS = new Set([
-  'docs/explanation/jornadas.md',
-  'docs/reference/movimento.md',
-  'docs/reference/telas.md',
+  'docs/product/jornadas.md',
+  'docs/product/movimento.md',
+  'docs/product/telas.md',
 ])
 const SHORT =
   /(?<![\w/.-])(?:builder\/)?(?:conversation|agents|assistant|automations|tools|model-accounts|observational-memory|preview|source)\/[\w.$/-]*\.\w+/g

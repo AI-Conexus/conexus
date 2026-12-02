@@ -28,9 +28,9 @@ export default {
   produto: [
     sector('Contexto do produto', [
       'VISION',
-      'docs/explanation/conceito',
-      'docs/explanation/mapa',
-      'docs/explanation/jornadas',
+      'docs/product/conceito',
+      'docs/product/mapa',
+      'docs/product/jornadas',
     ]),
   ],
   referencia: [

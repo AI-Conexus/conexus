@@ -9,7 +9,7 @@ const ROOT = resolve('..')
 const PUBLISHED = [
   'VISION.md',
   'docs/architecture.md',
-  'docs/explanation/{conceito,mapa,jornadas}.md',
+  'docs/product/{conceito,mapa,jornadas}.md',
   'knowledge/*/**/*.md',
   'packages/*/README.md',
 ]
