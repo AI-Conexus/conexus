@@ -97,13 +97,12 @@ product decision, security boundary or operational prohibition.
   [CI, review]
 - **L16.** CI **must** list every new dependency in the pull request, and the review asks whether one
   is on the list of expensive choices. [CI, review]
-- **L17.** After the merge, the step **must** be published on the cloud installation, checked live by
-  firstmate item by item through the card's use script before the founder is told, then used by him
-  through it. His words, the date and the address go in the
-  card's approval record (L6), and only then **may** a step that depends on it start.
-  Publishing is the merge of a pull request that changes only releases/note.md, whose first line
-  names the version; Publish then creates the tag and the Release with the note on the merge commit
-  and puts it live, in one run. It **may** leave at once when the green run of the merged head, its suites run, tested
+- **L17.** After the merge, the step **must** run on `teste.conexus.fun`, checked there by firstmate item by item
+  through the card's use script before the founder is told, then used by him through it. His words, the date and the
+  address go in the card's approval record (L6), and only then **may** a step that depends on it start.
+  Publishing, on his order only, is the merge of a pull request that changes only releases/note.md, whose first line
+  names the version; Publish then creates the tag and the Release with the note on the merge commit and puts it live,
+  in one run. It **may** leave at once when the green run of the merged head, its suites run, tested
   `main`'s tip at the merge as the base of its test merge; if `main` moved, it waits for green CI on `main`.
   Its names: `v0.N.0` for step N, `v0.N.P` for a fix of
   it, `v1.0.0` with the first company [0035]. A proof **must not** spend a name of this scheme; the card names the
