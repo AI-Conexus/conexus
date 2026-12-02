@@ -13,9 +13,23 @@ test('aceita uma árvore limpa', () => {
   assert.equal(run.status, 0, run.stderr)
 })
 
+function skill(description: string, body: string): Record<string, string> {
+  return {
+    'docs/index.md':
+      '- [code](guides/code.md): rules.\n- [steps](steps/): the card.\n- [a](../.agents/skills/a/SKILL.md): a.\n',
+    '.agents/skills/a/SKILL.md': `---\nname: a\ndescription: ${description}\n---\n${body}`,
+  }
+}
+
+test('aceita o corpo de SKILL.md com 1.000 palavras, sem contar o cabeçalho', () => {
+  const run = check(skill(words(50), words(1000)))
+  assert.equal(run.status, 0, run.stderr)
+})
+
 const REFUSALS: [string, Record<string, string>][] = [
   ['document-too-long', { 'docs/decisions/0001-x.md': words(351) }],
   ['document-too-long', { 'VISION.md': words(1601) }],
+  ['document-too-long', skill('x', words(1001))],
   ['broken-link', { 'AGENTS.md': 'See [gone](docs/gone.md).\n' }],
   ['broken-link', { 'AGENTS.md': 'See [gone][target].\n\n[target]: docs/gone.md\n' }],
   ['broken-fragment', { 'AGENTS.md': '# Title\n\nSee [up](#nowhere).\n' }],

@@ -37,7 +37,8 @@ product decision, security boundary or operational prohibition.
   an amendment he approves again. A card approved before the board keeps its approval file in
   `docs/approvals/`, named as its page, and stays valid. The same record holds amendments, his
   mid-step decisions (no new approval) and the use line. Firstmate decides a reversible technical
-  call on every track, except L28, with its evidence and how to undo it; the founder keeps product,
+  call on every track, except L28, with its evidence and how to undo it, and picks the wording when
+  an approved text passes a ceiling by a few words, saying so in its report; the founder keeps product,
   spend, security, table permissions, live use, merge words and his own decisions. Firstmate
   **must** write his other decisions on a track the same day, with words and date, on the track's
   page in `docs/steps/trilhas/` or `docs/approvals/fora-de-uma-etapa.md`. [processo, review]
@@ -165,7 +166,7 @@ product decision, security boundary or operational prohibition.
 | `docs/how-to/*.md` | 800 |
 | `docs/conhecimento/*.md` | 3,000 |
 | `docs/reference/*.md` | none: one short entry per piece or mechanism |
-| `.agents/skills/*/SKILL.md`, body | 600 |
+| `.agents/skills/*/SKILL.md`, body | 1,000 |
 | `.agents/skills/*/references/*.md` | 1,500 |
 | `knowledge/**/*.md` | 1,500 |
 

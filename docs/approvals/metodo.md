@@ -291,6 +291,14 @@ Muda, só de documentos (L20): a L17 manda a etapa rodar em `teste.conexus.fun`,
 
 O texto do cartão para o passo 6 do `conexus-review`, "the step on the test installation", tinha 602 palavras e passava do teto de 600 de `npm run docs`. O fundador escolheu, em 2026-12-02, a redação "the step on `teste.conexus.fun`" (600 palavras) com "1.aprovado", como emenda do texto do cartão.
 
+## Mudança de método: teto do SKILL.md em 1.000 palavras
+
+Em 2026-12-02, no cartão #1739, o fundador respondeu a duas propostas vindas do Hub de teste: "1. Sim 2. Sim". A 1 sobe o teto do corpo de cada `SKILL.md` de 600 para 1.000 palavras e manda o firstmate escolher a redação, e contar no relatório, quando um texto aprovado passa de um teto por poucas palavras. A 2 mandava o `conexus-scope` pôr, no raio de cada unidade, todo teste que lê um arquivo mudado, e o cartão medir o limite de palavras de cada arquivo que reescreve.
+
+A 2 saiu deste PR, as duas metades. O firstmate perguntou: "Tirar do PR do método a regra da lista de testes (desfaz o seu 2. Sim). O PR fica só com o limite de 1.000 palavras." O fundador respondeu "A. Sim" (2026-12-02). O firstmate perguntou então: "O seu 2. Sim aprovou duas coisas juntas: o cartão lista todos os testes que leem o arquivo alterado, e o cartão mede o limite de palavras de cada arquivo que reescreve. O seu A. Sim tirou a primeira; a segunda saiu junto, porque a verificação de documentos já recusa um arquivo acima do limite. Confirma que as duas saem? Com o seu sim, eu também ajusto o card #1739 para dizer só limite de 1.000 palavras". O fundador respondeu "Sim" (2026-12-02).
+
+Muda, só de documentos (L20): `scripts/check-docs.ts` e a tabela da L24 e a L6, com o teste do teto do `SKILL.md` em `scripts/check-docs.test.ts`.
+
 ## Mudança de método: a re-revisão e a causa raiz no achado
 
 Em 2026-12-02, ao estudo de base prática do laço de revisão (cartão #1741), à proposta de que a causa raiz seja escrita pelo revisor no próprio achado e saia a sessão separada de análise, o fundador respondeu: "B. Okay". À proposta de que a re-revisão siga a forma da Mastra Factory (reconciliar cada achado anterior, ler o que o push trouxe e dar uma passada nova no PR inteiro; a 3ª rodada que ainda pede mudanças volta a ele; aprovar com comentários menores fecha sem nova rodada): "C. Aprovado".
