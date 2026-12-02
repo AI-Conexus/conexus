@@ -1,6 +1,6 @@
 ---
 name: conexus-review
-description: "Reviews a Conexus pull request at its exact commit, as the one Opus reviewer that did not build it: writes its own design before opening the diff, runs the new tests on the base and shows each fails for the right reason, hunts redundancy and native workarounds (a simpler existing way is the finding), asks of every line whether it exists only because the old code had it, compares each built piece with the reference's own code, tries to break every criterion, checks the vision, labels findings Bloqueia, Fechamento or Issue futura and gives one verdict. A second review reads only what was fixed. Use when instructions name a pull request to review."
+description: "Reviews a Conexus pull request at its exact commit, as the one Opus reviewer that did not build it: writes its own design before opening the diff, runs the new tests on the base and shows each fails for the right reason, hunts redundancy and native workarounds (a simpler existing way is the finding), asks of every line whether it exists only because the old code had it, compares each built piece with the reference's own code, tries to break every criterion, checks the vision, labels findings Bloqueia, Fechamento or Issue futura and gives one verdict. A pull request that already has a verdict is re-reviewed. Use when instructions name a pull request to review."
 ---
 
 # Review
@@ -55,10 +55,10 @@ conversation.
    configuration most likely to break; if it survives the evidence, request changes, else write in
    one line why it fails. Write one verdict.
 
-## The second review
+## The re-review
 
-Reads only `git diff <reviewed>..<new>` and the earlier Bloqueia findings: is each closed, did the
-fix create one. The author counts it in the body ("conferência 1 de no máximo 3").
+The pull request already has a verdict and its head changed: follow
+[rereview](references/rereview.md) instead of steps 2 to 9.
 
 ## What it produces
 

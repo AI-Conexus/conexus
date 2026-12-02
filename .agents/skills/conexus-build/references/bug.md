@@ -36,6 +36,6 @@ A failed fix follows the review loop of [delivery](../../../../docs/guides/deliv
 ## The fix round
 
 One front per finding's cause, its class swept (L11), one commit to the same branch. Never
-decide a review finding's fix (founder, 2026-11-30): execute the root-cause analysis's or the
-reviewer's Fechamento plan, which replaces the cause and fix steps above, and
+decide a review finding's fix (founder, 2026-11-30): execute the reviewer's finding line (cause,
+reference, fix), which replaces the cause and fix steps above, and
 return anything else.

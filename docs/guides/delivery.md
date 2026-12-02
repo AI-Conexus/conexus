@@ -54,7 +54,7 @@ product decision, security boundary or operational prohibition.
 - **L9.** Review **should** follow the approved protocol. The build groups units into the fewest pull
   requests L2 allows, usually two or three, one commit per unit; a unit never spans two. Beside CI, one Opus reviewer who built none of it reads each pull
   request at its exact head by [`conexus-review`](../../.agents/skills/conexus-review/SKILL.md); a
-  changed head gets a second review of only what was fixed. A browser agent (`agent-browser`) proves each pull request
+  changed head is re-reviewed (conexus-review re-review). A browser agent (`agent-browser`) proves each pull request
   of a card's units ([testing T25](testing.md)), on the local Hub until the test Hub exists; the
   founder proves the whole card. When the last pull request is in, one reviewer reads only the
   reference table ([code C75](code.md)) and the seams between pull requests. QA and review findings
@@ -63,8 +63,9 @@ product decision, security boundary or operational prohibition.
   delta, which one reader checks. Documents-only changes outside a card's units follow L20: check-docs and one reader once.
   [review]
 - **L11.** Findings **should** cite evidence, file, line and broken rule; fixes address the cause
-  and sweep its class through the whole diff. A third delta check blocking on the same premise
-  returns to the card and founder. [review]
+  and sweep its class through the whole diff. The third round that still asks for changes returns
+  the card to the founder, whatever the cause; an approval whose open items the reviewer marks
+  minor closes the review. [review]
 - **L12.** Findings **should** be classified by reachable cost, not preference. **Bloqueia** holds
   merge and says "Se for assim para produção, <quem> perde <o quê> quando <situação>"; without that,
   the finding is **Fechamento**. Bloqueia includes a security failure; lost data; a limit hit at the

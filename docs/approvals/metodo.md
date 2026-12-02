@@ -290,3 +290,9 @@ Em 2026-12-01, no estudo do Hub de teste (cartão #1641, `docs/steps/hub-de-test
 Muda, só de documentos (L20): a L17 manda a etapa rodar em `teste.conexus.fun`, conferida ali pelo firstmate e usada pelo fundador, e a publicação na produção só na ordem dele; `conexus-scope` (passo 2) e `conexus-review` (passo 6) trocam "the cloud installation" e "the published step" por "the test installation" e "the step on `teste.conexus.fun`". Nada de galho de versão da produção.
 
 O texto do cartão para o passo 6 do `conexus-review`, "the step on the test installation", tinha 602 palavras e passava do teto de 600 de `npm run docs`. O fundador escolheu, em 2026-12-02, a redação "the step on `teste.conexus.fun`" (600 palavras) com "1.aprovado", como emenda do texto do cartão.
+
+## Mudança de método: a re-revisão e a causa raiz no achado
+
+Em 2026-12-02, ao estudo de base prática do laço de revisão (cartão #1741), à proposta de que a causa raiz seja escrita pelo revisor no próprio achado e saia a sessão separada de análise, o fundador respondeu: "B. Okay". À proposta de que a re-revisão siga a forma da Mastra Factory (reconciliar cada achado anterior, ler o que o push trouxe e dar uma passada nova no PR inteiro; a 3ª rodada que ainda pede mudanças volta a ele; aprovar com comentários menores fecha sem nova rodada): "C. Aprovado".
+
+Muda, só de documentos (L20): a "segunda revisão" do `conexus-review` vira o procedimento `references/rereview.md`, lido só quando o pull request já tem veredito; a L9 e a L11 dizem que a cabeça nova é re-revisada, que a 3ª rodada que ainda pede mudanças devolve o card ao fundador qualquer que seja a causa, e que a aprovação com itens que o revisor marca como menores fecha a revisão; em `compare.md`, o revisor escreve no achado a causa, a referência e a direção do conserto, sem sessão separada, e `conexus-build` executa essa linha. Sai "o autor conta no corpo".
