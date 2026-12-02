@@ -6,8 +6,8 @@ when the code changes). Same reviewer seat, same verdict template
 
 ## What it receives
 
-The earlier verdict, the head it reviewed, the new head, and the round number the launcher gives
-(1 to 3). Nobody counts it in the pull request body.
+The earlier verdict, the head it reviewed, the new head, and the round it is, counted as
+[delivery L11](../../../../docs/guides/delivery.md) says.
 
 ## 1. Reconcile every earlier finding
 
@@ -15,9 +15,10 @@ Open each finding of the earlier verdict, Fechamento and Issue futura included, 
 Put it in one class, with the `file:line` or output that shows it; none may be silently dropped.
 
 - **Addressed**: the cause is gone, not only the symptom.
-- **Partially addressed**: say what is left.
-- **Still open**.
-- **Refuted**: the builder's reply is right; say why.
+- **Partially addressed**: say what is left; it keeps its label and weighs as before.
+- **Still open**: it keeps its label.
+- **Refuted**: new evidence (a run or `file:line`) shows the earlier finding was wrong; the
+  builder's disagreement alone is not evidence.
 - **Invalidated**: the change made it moot.
 
 ## 2. Read what the push brought
@@ -34,6 +35,4 @@ carries its fix line.
 ## Verdict
 
 The verdict lists the reconciliation table, then the new findings. Approve when no Bloqueia is
-open; open items the reviewer marks minor do not hold it, and the builder fixes them with no new
-round ([delivery L9](../../../../docs/guides/delivery.md)). The third round that still requests
-changes goes to the founder, whatever the cause (L11).
+open. Minor Fechamentos and the third round follow [delivery L11](../../../../docs/guides/delivery.md).

@@ -35,14 +35,13 @@ Read in steps 3, 5 and 9, for every built piece, test and finding.
 Every finding ends in one (founder, 2026-11-30):
 
 - **Every Bloqueia and every Fechamento**: the reviewer writes in the finding the cause (the first
-  wrong decision behind it, and every other place with the same pattern), the reference that
+  wrong decision behind it, the gate that let it through, and every other place with the same pattern), the reference that
   decides the fix (installed code at `file:line`, native docs, Mastra's AI for a Mastra piece), and
-  the direction of the fix with its test and the mutation that test kills. Red CI is a Bloqueia. A
-  finding that cannot name its cause and reference is not yet a finding. A cause in a skill, guide
+  the direction of the fix with its test and the mutation that test kills. A finding whose cause or
+  reference is not yet found says what was searched and stays a finding. A cause in a skill, guide
   or brief goes to the method queue (L20). No separate analysis session exists.
-- **A Fechamento the reviewer marks minor** (wording, name, citation; the reviewer is confident
-  the builder will do it right): the verdict approves, and the builder does it from the line with
-  no new round.
+- **A Fechamento marked minor** (`Fechamento (menor)`): the verdict approves and the builder
+  closes it after the merge ([delivery L11](../../../../docs/guides/delivery.md)).
 - **An Issue futura**: its trigger and the issue it goes to (L12).
 
 ## The verdict template
@@ -50,7 +49,7 @@ Every finding ends in one (founder, 2026-11-30):
 One verdict, posted on the pull request:
 
 ```markdown
-Rules read: <files> at <main commit>. Reviewed: <head commit>.
+Rodada <n> de 3. Rules read: <files> at <main commit>. Reviewed: <head commit>.
 
 ## Meu desenho
 <step 2, in lines>
@@ -71,11 +70,11 @@ Rules read: <files> at <main commit>. Reviewed: <head commit>.
 <the checklist's table; one line per vision section>
 
 ## Findings
-1. <Bloqueia | Fechamento | Issue futura> <symptom>. Evidence: <file:line or output>. Breaks:
+1. <Bloqueia | Fechamento | Fechamento (menor) | Issue futura> <symptom>. Evidence: <file:line or output>. Breaks:
    <rule id or criterion>. Cost (Bloqueia only): L12's sentence. Fix line.
 
 ## Verdict
-approve | request changes: <one line why>
+approve | approve, minor Fechamentos | request changes: <one line why>
 
 ## O que aprendemos
 <one or two lines: the stage where each error was born and what that stage's skill lacked>

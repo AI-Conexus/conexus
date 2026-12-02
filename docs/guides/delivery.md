@@ -54,18 +54,20 @@ product decision, security boundary or operational prohibition.
 - **L9.** Review **should** follow the approved protocol. The build groups units into the fewest pull
   requests L2 allows, usually two or three, one commit per unit; a unit never spans two. Beside CI, one Opus reviewer who built none of it reads each pull
   request at its exact head by [`conexus-review`](../../.agents/skills/conexus-review/SKILL.md); a
-  changed head is re-reviewed (conexus-review re-review). A browser agent (`agent-browser`) proves each pull request
+  changed head is re-reviewed ([re-review](../../.agents/skills/conexus-review/references/rereview.md)). A browser agent (`agent-browser`) proves each pull request
   of a card's units ([testing T25](testing.md)), on the local Hub until the test Hub exists; the
   founder proves the whole card. When the last pull request is in, one reviewer reads only the
   reference table ([code C75](code.md)) and the seams between pull requests. QA and review findings
   form one fix round: fronts that share no file, one commit each, one pull request into `main`; a
   Bloqueia that needs a contract the card lacks follows L7, then is one more front with its own
-  delta, which one reader checks. Documents-only changes outside a card's units follow L20: check-docs and one reader once.
+  re-review, which one reader checks. Documents-only changes outside a card's units follow L20: check-docs and one reader once.
   [review]
 - **L11.** Findings **should** cite evidence, file, line and broken rule; fixes address the cause
-  and sweep its class through the whole diff. The third round that still asks for changes returns
-  the card to the founder, whatever the cause; an approval whose open items the reviewer marks
-  minor closes the review. [review]
+  and sweep its class through the whole diff. A round is each verdict asking for changes, the first included; the third
+  returns the card to the founder, whatever the cause (L27's light method: one re-review).
+  An approval marking open Fechamentos minor (wording, name, citation) closes the review: the
+  approved head merges untouched (L13), and the builder applies them in a follow-up commit or pull
+  request after the merge. [review]
 - **L12.** Findings **should** be classified by reachable cost, not preference. **Bloqueia** holds
   merge and says "Se for assim para produção, <quem> perde <o quê> quando <situação>"; without that,
   the finding is **Fechamento**. Bloqueia includes a security failure; lost data; a limit hit at the
@@ -171,7 +173,7 @@ product decision, security boundary or operational prohibition.
 
 - **L27.** After its first milestone, the Dados track **must** use the light method of
   [the pattern card](../../.agents/skills/conexus-scope/references/pattern-card.md): a card from
-  that template (2,000 words at most), one Opus unit review, one delta at most, one step review
+  that template (2,000 words at most), one Opus unit review, one re-review at most, one step review
   with QA for screens. Dados owns
   `packages/connectors/src/<provider>/` and its fakes, and a change to a shared contract
   (`packages/hub-api`, migrations, `docs/index.md`, guides) **must** be read by the Agentes e Apps track.
