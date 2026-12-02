@@ -2,7 +2,7 @@
 
 Estado: **aprovado em 2026-11-17**, com o ajuste da língua (seção 8). A primeira versão caiu no mesmo dia: o fundador refez o conceito (seção 1).
 
-Este documento abre a camada de produto, junto de [o mapa](mapa.md), [as jornadas](jornadas.md), [as telas](../reference/telas.md), [o catálogo](../reference/catalogo.md) e [a folha de movimento](../reference/movimento.md). Ele diz o que o Conexus é, para quem, o que a
+Este documento abre a camada de produto, junto de [o mapa](mapa.md), [as jornadas](jornadas.md), [as telas](telas.md), [o catálogo](catalogo.md) e [a folha de movimento](movimento.md). Ele diz o que o Conexus é, para quem, o que a
 pessoa deve conseguir em cada área, e os princípios de experiência que qualquer tela tem de passar. O
 `PRODUCT.md` continua curto e passa a citar este documento. A cor, a letra e as peças são do
 `DESIGN.md`. O que o produto nunca faz é da [VISION.md](../../VISION.md); aqui só se cita.

@@ -18,7 +18,7 @@ conversation.
 ## Steps
 
 1. Read the rules from `main`: `AGENTS.md`, [the vision](../../../VISION.md), this skill, the
-   [checklist](../../../docs/reference/checklist.md), the card, [code](../../../docs/guides/code.md)
+   [checklist](references/checklist.md), the card, [code](../../../docs/guides/code.md)
    and the card's guides. For code load `typescript-best-practices`, for connectors
    [`conexus-connector`](../conexus-connector/SKILL.md).
 2. **Your own design first.** From the sub-issues and the references, write in a few lines how you

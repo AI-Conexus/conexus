@@ -14,7 +14,7 @@ o foco e ambiente empresarial conseguir desenvolver aplicativos para a empresa q
 informações, interpretações, uso de inteligência artificial, e que dê liberdade criativa o que
 muitos ERPs e serviços utilizados travam."
 
-Em 2026-11-17, ao refazer o [conceito](explanation/conceito.md): "é para empresas, industria, que tem
+Em 2026-11-17, ao refazer o [conceito](product/conceito.md): "é para empresas, industria, que tem
 vários dados, conectores, sistemas desconexos e trazer isso tudo para uma camada de ontologia e
 conhecimento".
 

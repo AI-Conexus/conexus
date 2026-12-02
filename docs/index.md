@@ -7,11 +7,11 @@ One line each.
 - [AGENTS.md](../AGENTS.md), [knowledge](../.agents/skills/conexus-knowledge/SKILL.md): read first.
 - [README.md](../README.md), [VISION.md](../VISION.md), [DESIGN.md](../DESIGN.md), [roadmap.md](roadmap.md), [architecture.md](architecture.md): repo, direction, design.
 - [approvals/](approvals/): approval history.
-- [explanation/](explanation/): concept, map, journeys.
+- [product/](product/): product layer: concept, map, journeys, screens, patterns, motion.
 - [how-to/](how-to/): runbooks: server, keys, mail, edge, AWS, restore, CI health, traces.
 - [steps/](steps/): tracks, old cards.
 - [reference/stack.md](reference/stack.md): sources, skills, traps; [boundaries](reference/boundaries.md): hand-made mechanisms.
-- [reference/](reference/): checklist, screens, product layer (concept, map, journeys, screens, patterns, motion), Impeccable.
+- [reference/](reference/): screens, Impeccable.
 - [guides/code.md](guides/code.md): modules, imports, layers, types, errors, API, outside calls.
 - [guides/data.md](guides/data.md): stores, schema, migrations, database access, apps' data.
 - [guides/security.md](guides/security.md): trust zones, authority, sessions, browser, abuse, secrets, logs.
@@ -27,6 +27,6 @@ One line each.
 - [conexus-build](../.agents/skills/conexus-build/SKILL.md), [bring](../.agents/skills/conexus-build/references/bring.md), [bug](../.agents/skills/conexus-build/references/bug.md), [screen](../.agents/skills/conexus-build/references/screen.md), [brief](../.agents/skills/conexus-build/references/brief.md): building a unit, old code, defects, screens, the brief.
 - [conexus-qa](../.agents/skills/conexus-qa/SKILL.md): screens QA.
 - [conexus-connector](../.agents/skills/conexus-connector/SKILL.md), [references](../.agents/skills/conexus-connector/references/): connectors.
-- [conexus-review](../.agents/skills/conexus-review/SKILL.md), [compare](../.agents/skills/conexus-review/references/compare.md), [rereview](../.agents/skills/conexus-review/references/rereview.md), [screen](../.agents/skills/conexus-review/references/screen.md): a step's review; its re-review; a screen.
+- [conexus-review](../.agents/skills/conexus-review/SKILL.md), [checklist](../.agents/skills/conexus-review/references/checklist.md), [compare](../.agents/skills/conexus-review/references/compare.md), [rereview](../.agents/skills/conexus-review/references/rereview.md), [screen](../.agents/skills/conexus-review/references/screen.md): a step's review; its re-review; a screen.
 - [conexus-eval](../.agents/skills/conexus-eval/SKILL.md), [rounds](../.agents/skills/conexus-eval/references/rounds.md): evals.
 - [conexus-explain](../.agents/skills/conexus-explain/SKILL.md), [outline](../.agents/skills/conexus-explain/references/outline.md): explaining a step.

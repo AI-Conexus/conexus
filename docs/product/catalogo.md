@@ -57,7 +57,7 @@ cartão da fundação criam.
 
 | # | Padrão | Quando | A receita | Peças | Estado |
 | --- | --- | --- | --- | --- | --- |
-| P1 | **Cabeçalho de página** | toda página dentro da moldura | o título; embaixo uma frase que diz o que a página guarda; à direita a ação principal, uma só (a ficha de cada tela, em [as telas](telas.md), diz qual). Dentro de um Projeto, o título leva o nome dele (E7, a regra do nível do [mapa](../explanation/mapa.md), seção 5). No celular, o estado e a versão continuam à vista | `PageTitle`; `PageHeader` (fundação) | proposto |
+| P1 | **Cabeçalho de página** | toda página dentro da moldura | o título; embaixo uma frase que diz o que a página guarda; à direita a ação principal, uma só (a ficha de cada tela, em [as telas](telas.md), diz qual). Dentro de um Projeto, o título leva o nome dele (E7, a regra do nível do [mapa](mapa.md), seção 5). No celular, o estado e a versão continuam à vista | `PageTitle`; `PageHeader` (fundação) | proposto |
 | P2 | **Trilha** | a página está dois níveis ou mais abaixo do trilho | Área › pai › esta página; o último não é link | hoje só em Dados | proposto |
 | P3 | **Abas no endereço** | um Detalhe com mais de uma visão | as abas sob o título; a aba fica no endereço; a contagem ao lado do nome quando ajuda | `Tabs` | experimental (Dados) |
 | P4 | **Painel de fatos** | um Detalhe tem fatos curtos que valem em toda aba | à direita, pares de nome e valor; valor exato em mono | hoje só em Dados ("Detalhes") | proposto |

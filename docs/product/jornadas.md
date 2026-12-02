@@ -4,7 +4,7 @@ Estado: a Base aprovada em 2026-11-17, com JB5 redesenhada como alvo na segunda 
 
 Este documento diz quem chega a cada área, o que quer, por quais telas passa e onde para hoje. Parte
 do [conceito](conceito.md) e do [mapa das áreas](mapa.md). O que cada tela deve ter está em
-[o que cada tela deve ter](../reference/telas.md). As escolhas que são do fundador seguem em aberto onde
+[o que cada tela deve ter](telas.md). As escolhas que são do fundador seguem em aberto onde
 ainda não foram decididas.
 
 ## 1. Como ler

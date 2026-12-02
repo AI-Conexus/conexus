@@ -185,7 +185,7 @@ abas no topo (espaço de conversa de dados).
 ### 5.3 Decidido
 
 **(a) A segunda coluna, consertada**: a moldura aprovada em 2026-11-01 fica, e as quatro
-queixas viram regra da peça de navegação lateral ([o catálogo](../reference/catalogo.md)):
+queixas viram regra da peça de navegação lateral ([o catálogo](catalogo.md)):
 
 1. A coluna perto de 240 px, não 272. O número exato é do protótipo A3; o token `sidebar` é da Pauta
    (`DESIGN.md`), e muda só num pull request à parte.
@@ -267,7 +267,7 @@ contas (duas das referências). "IA" como grupo aparece em duas, e fraco nas dua
 | Empresa: Avisos e uso | nada ainda (o grupo nasce com o primeiro cartão, web W31) | Avisos; Uso; Atividade; Plano e cobrança |
 
 Uma consequência: a página "Contas de modelo" se parte em duas, pelo dono, "Suas contas de modelo" em
-Você e "Contas da empresa" em Modelos (princípio E7, um lugar por coisa). A ordem em que o Builder tenta as contas da pessoa fica em Meus padrões (E1 b). O que cada uma mostra está em [as telas](../reference/telas.md).
+Você e "Contas da empresa" em Modelos (princípio E7, um lugar por coisa). A ordem em que o Builder tenta as contas da pessoa fica em Meus padrões (E1 b). O que cada uma mostra está em [as telas](telas.md).
 
 As outras: (b) só por dono, Você e a empresa, com a lista da empresa em ordem de tarefa, sem
 subgrupos; fica longa quando os itens futuros chegarem (12 ou mais). (c) Como a ferramenta de agentes para desktop: Você, Modelos,
