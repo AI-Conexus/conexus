@@ -3,7 +3,7 @@ import { after, before, test } from 'node:test'
 import type { Locator, Page } from 'playwright-core'
 import { atHome, curveOf, harness, piece, showcase, slowed } from './motion-harness.ts'
 
-// Motion in a real browser (design V26, docs/reference/movimento.md): which properties of a piece
+// Motion in a real browser (design V26, docs/product/movimento.md): which properties of a piece
 // move, for how long and on which curve; jsdom computes no transition.
 before(() => harness.start())
 after(async () => {

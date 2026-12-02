@@ -12,7 +12,6 @@ import { withoutFences } from './check-docs-method.ts'
 const RECORDS: readonly [RegExp, string][] = [
   [/^docs\/approvals\//, 'the founder-word log names what stood on each date'],
   [/^docs\/decisions\//, 'a decision is a dated record of its reason'],
-  [/^docs\/steps\//, 'a card plans code that does not exist until its step closes'],
 ]
 
 /** A path that is not the repository's. Each line says whose it is. */

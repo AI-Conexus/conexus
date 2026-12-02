@@ -40,9 +40,9 @@ O código dos agentes mora em `packages/agents`
 ([0084](decisions/0084-the-builder-is-a-server-folder-the-studio-is-for-development.md)). O
 Mastra Studio roda só num Hub local, atrás do cookie do Hub, e nunca em produção.
 
-Cada área tem uma trilha, com a sua página em [steps/trilhas/](steps/trilhas/): o que ela possui,
-como pede dado à outra e as decisões do fundador nela. Dados, Agentes e Apps e Redesenho andam
-juntas.
+Cada área tem uma trilha, o campo Trilha do [quadro](https://github.com/users/leandrotcawork/projects/1).
+Dados, Agentes e Apps e Redesenho andam em paralelo e não são produtos separados: um marco é o ponto
+em que a parte de cada trilha para ele tem de estar pronta.
 
 ## O que não se faz agora
 

@@ -238,7 +238,7 @@ test('o agregador espera todos os trabalhos de código da CI', () => {
   assert.deepEqual(ci.on.pull_request, { types })
 })
 
-test('o processo é o check exigido de fluxo próprio, e o corpo do pull request entra só pelo ambiente', () => {
+test('o processo é o check exigido de fluxo próprio, com o portão do método', () => {
   const processo = workflow('processo.yml')
   const types = ['opened', 'edited', 'synchronize', 'reopened']
   assert.deepEqual(processo.on.pull_request, { types })
@@ -249,16 +249,12 @@ test('o processo é o check exigido de fluxo próprio, e o corpo do pull request
     assert.ok(!Object.keys(workflow(name).jobs).includes('processo'), name)
   const steps = processo.jobs.processo?.steps ?? []
   const runs = steps.map((step) => step.run ?? '').join('\n')
-  for (const script of ['approval', 'method-freeze'])
-    assert.match(runs, new RegExp(`npm run ${script}\\b`), script)
+  assert.match(runs, /npm run method-freeze\b/)
   assert.doesNotMatch(runs, /npm ci|\$\{\{/)
-  const approval = steps.find((step) => /npm run approval\b/.test(step.run ?? ''))
-  assert.equal(approval?.env?.PR_BODY, ['${{', 'github.event.pull_request.body', '}}'].join(' '))
   const code = Object.values(ci.jobs)
     .flatMap((job) => job.steps.map((step) => step.run ?? ''))
     .join('\n')
-  for (const script of ['approval', 'method-freeze'])
-    assert.doesNotMatch(code, new RegExp(`npm run ${script}\\b`), `ci: ${script}`)
+  assert.doesNotMatch(code, /npm run method-freeze\b/)
 })
 
 test('uma execução do main nunca cancela nem substitui a anterior, nem a que espera', () => {

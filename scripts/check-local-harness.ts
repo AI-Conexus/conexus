@@ -60,9 +60,10 @@ function program(root: string, name: string): string {
 }
 
 const ROOT_SCRIPTS = Object.fromEntries(
-  ['docs', 'suppressions', 'approval', 'migrations', 'rerun-list', 'deps', 'knip', 'quality'].map(
-    (name) => [name, tool(name)],
-  ),
+  ['docs', 'suppressions', 'migrations', 'rerun-list', 'deps', 'knip', 'quality'].map((name) => [
+    name,
+    tool(name),
+  ]),
 )
 
 const PACKAGES: Record<string, Record<string, string>> = {
@@ -165,7 +166,6 @@ export function check(root: string, args: string[] = [], env: Record<string, str
 export const LIGHT = [
   'docs .',
   'suppressions .',
-  'approval . --base origin/main',
   'migrations . --base origin/main',
   'rerun-list .',
   'deps .',

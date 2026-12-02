@@ -1,6 +1,5 @@
-import { execFileSync, spawnSync } from 'node:child_process'
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { parse } from 'yaml'
 
@@ -63,32 +62,3 @@ export function scope(
 export const processo: Workflow = parse(
   readFileSync(resolve(import.meta.dirname, '../.github/workflows/processo.yml'), 'utf8'),
 )
-
-/**
- * Runs the `queue` step of processo.yml as the runner does, with `gh` answering `body` (or failing
- * when it is null) and `npm` printing the PR_BODY it receives. Returns the exit code and the output.
- */
-export function queueApproval(
-  refName: string,
-  body: string | null,
-): { code: number; stdout: string } {
-  const bin = mkdtempSync(join(tmpdir(), 'queue-'))
-  function stub(name: string, script: string): void {
-    writeFileSync(join(bin, name), `#!/bin/sh\n${script}\n`)
-    chmodSync(join(bin, name), 0o755)
-  }
-  stub('gh', body === null ? 'exit 1' : `printf '%s' '${body}'`)
-  stub('npm', 'echo "npm $* body=$PR_BODY"')
-  const script = processo.jobs.processo?.steps.find((step) => step.id === 'queue')?.run ?? ''
-  const run = spawnSync('bash', ['--noprofile', '--norc', '-e', '-c', script], {
-    encoding: 'utf8',
-    env: {
-      PATH: `${bin}:${process.env.PATH ?? ''}`,
-      REF_NAME: refName,
-      BASE: 'basesha',
-      GITHUB_REPOSITORY: 'o/r',
-      GH_TOKEN: 'x',
-    },
-  })
-  return { code: run.status ?? 1, stdout: run.stdout }
-}

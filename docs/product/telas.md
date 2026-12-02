@@ -280,7 +280,7 @@ A tela é hipótese, fora do repositório até o estudo do marco. O cartão e o 
 | --- | --- | --- | --- | --- |
 | Empresa: Geral | Identidade da empresa | A4 | `A2`, "3B" | Página de identidade da organização |
 | Empresa: Pessoas e acesso | Registro de dados, só Dono e Administrador | `C6` | Registro e conformidade, U9 | Registro de auditoria com filtros e exportação |
-| Empresa: Pessoas e acesso | Chaves para agentes de fora | sem número (perto de G8) | `docs/steps/trilhas/dados.md` | Chaves de acesso e contas de serviço |
+| Empresa: Pessoas e acesso | Chaves para agentes de fora | sem número (perto de G8) | `https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/steps/trilhas/dados.md` | Chaves de acesso e contas de serviço |
 | Empresa: Modelos | Limites por provedor | G4, A1 | etapa 20, decisão 0058 | Limites de gasto por provedor |
 | Integrações: a ligação | Os e-mails do aviso de cópia parada, por ligação (2026-11-23, "Por ligação, na janela") | `C1`, `C7` | o cartão do aviso, depois da etapa 2 do lago | o e-mail de falha no passo da agenda, por pipeline, do Databricks |
 | Empresa: Avisos e uso | Uso | sem número | `D6` | Página de plano e uso |
@@ -416,7 +416,7 @@ Papéis: só quem gerencia tem `manageConnections`, `manageCopies`; todo membro 
 - **Estados.** Redireciona para Dados, sem os parâmetros antigos.
 - **Faixa de dados.** Não se aplica.
 - **Hoje falta.** Nada.
-- **Referência.** Nenhuma; a união é da resposta E1a (`docs/steps/trilhas/dados.md`).
+- **Referência.** Nenhuma; a união é da resposta E1a (`https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/steps/trilhas/dados.md`).
 - **Princípios.** E7 P.
 
 #### TD9. Integrações do Projeto (`projects/$projectId_.integrations.tsx`)

@@ -353,3 +353,13 @@ Muda: a pasta `docs/conhecimento/` sai. As dez linhas que ainda servem vão para
 Em 2026-12-02, ao cartão #1743, o fundador aprovou a estrutura e os oito pull requests em ordem: "Aprovo, pode sim". Este é o sexto, só de documentos de método (L20), e muda um guia e uma skill.
 
 Muda: as seis páginas da camada de produto (conceito, mapa, jornadas, telas, catálogo e movimento) ficam juntas em `docs/product/`, e `docs/explanation/` deixa de existir. O checklist de revisão passa de `docs/reference/checklist.md` para `.agents/skills/conexus-review/references/checklist.md`, ao lado da skill que o usa. A V26 do guia de design aponta a folha de movimento no lugar novo. Os endereços antigos de Produto no site redirecionam com 301 por `site/static/_redirects`, e `site/redirects.test.mjs` prova que cada destino existe.
+
+## Mudança de método: os cartões de antes do quadro saem, com as cinco recusas `card-*`
+
+Em 2026-12-02, ao cartão #1743, o fundador aprovou a estrutura e os oito pull requests em ordem: "Aprovo, pode sim". Este é o sétimo.
+
+Sobre as cinco recusas `card-*` de `check-docs-method.ts` (`card-without-references`, `card-rest-row`, `card-row-verdict`, `card-remendo-version`, `card-remendo-decision`), vindas de "1. Sim" (2026-10-21) e "1. A" (2026-10-25): o firstmate perguntou se o PR 7 as apaga, com a conferência da tabela de referência de um cartão passando à revisão independente. O fundador: "Sim".
+
+Sobre as páginas de `docs/steps/trilhas/`: "Não é pra ser tratado o milestone da trilha de dados, não faz sentido isso. É pra gente ter tratado igual tá no GitHub. A gente tem as diversas trilhas que podem ir se executando paralela e tipo assim, até o milestone, isso da trilha de dados, isso da trilha de, por exemplo, de agente tem que estar pronta. É assim que é pra funcionar. Porque elas não são produtos separados. Então eu acho que a sua solução tá ruim. Pra mim é só apagar o que tem no nosso de documento e pronto." As três páginas (Dados, Agentes e Apps, Redesenho) saem sem casa nova, e o texto fica no histórico do git, em `643e6a5d505e26689c2f80193b15f9395d829804`.
+
+Muda: `docs/steps/`, os cinco arquivos de aprovação dos cartões de antes do quadro e a verificação `approval` saem, com o código que só servia a eles (`ahead of <cartão>` do `stack.md`, o ramo do fechamento de cartão do `method-freeze` e os dois passos de aprovação do `processo`). O roteiro diz que uma trilha é o campo Trilha do quadro, que as trilhas andam em paralelo e que um marco é o ponto em que a parte de cada trilha para ele tem de estar pronta.

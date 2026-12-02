@@ -11,9 +11,8 @@ export function removeChecked() {
 
 export const CLEAN: Record<string, string> = {
   'AGENTS.md': 'Instructions.\n',
-  'docs/index.md': '- [code](guides/code.md): rules.\n- [steps](steps/): the card.\n',
+  'docs/index.md': '- [code](guides/code.md): rules.\n',
   'docs/guides/code.md': '- **C1.** A rule.\n',
-  'docs/steps/.keep': '',
 }
 
 /** Writes a temporary tree: the clean one, changed by the files given. */
@@ -36,12 +35,6 @@ export function check(changes: Record<string, string>) {
   return checkTree(plant(changes))
 }
 
-export const HEADER =
-  '## A tabela de referência\n\n| Peça | Unidade | Hoje no main | Referência | Como a referência faz | Veredito | Prova, se não for nativo | Palavra do fundador | Arquivo novo |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n'
-export function row(piece: string, verdict: string, proof: string) {
-  return `| ${piece} | U1 | \`a.ts:f\` | \`mastra@1.79.0\`, \`x.ts:1\` | uma linha | ${verdict} | ${proof} | não precisa | \`b.ts\` |\n`
-}
-
 export const STACK_TREE: Record<string, string> = {
   'package.json': JSON.stringify({
     workspaces: ['apps/*'],
@@ -52,8 +45,7 @@ export const STACK_TREE: Record<string, string> = {
     dependencies: { fastify: '1', '@x/b': '1' },
   }),
   'apps/b/package.json': JSON.stringify({ name: '@x/b', devDependencies: { yaml: '1' } }),
-  'docs/index.md':
-    '- [code](guides/code.md): rules.\n- [steps](steps/): the card.\n- [stack](reference/stack.md): pieces.\n',
+  'docs/index.md': '- [code](guides/code.md): rules.\n- [stack](reference/stack.md): pieces.\n',
 }
 
 export function stack(...pieces: string[]): string {

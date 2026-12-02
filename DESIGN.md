@@ -545,7 +545,7 @@ edge. Overlays (sheet, dialog, drawer backdrop) dim with the desk at 80%, not bl
 The lit ipê carries its own gloss: a light line inside its top, a darker one inside its foot and a
 warm 1px ring, and under the mouse it brightens and casts a short warm glow.
 
-**Motion.** One sheet ([movimento](docs/reference/movimento.md)); `brand/motion.css` writes each
+**Motion.** One sheet ([movimento](docs/product/movimento.md)); `brand/motion.css` writes each
 name below once, and a piece takes the name instead of a number of its own (V26). Two still write
 a number: the message scroller's button and the memory status in the room.
 
