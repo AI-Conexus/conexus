@@ -5,7 +5,7 @@
 Step 19.1 links a company to a provider the person authorizes, the Mercado Livre first; its refresh
 token is single use. Basis: the 19.1
 card (`W1`, `V2`, `U1`, `Y1`), approved 2026-10-29, and the "Sim" of 2026-10-30 to revoking, in
-`docs/approvals/e191-ligar-por-oauth.md`.
+`https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/e191-ligar-por-oauth.md`.
 
 ## Decision
 
@@ -45,6 +45,6 @@ A provider's refresh needs idempotency, or a company brings its own app.
 ## State
 
 No founder word on this record; step 19.1 was approved
-([approval](../approvals/e191-ligar-por-oauth.md)).
+([approval](https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/e191-ligar-por-oauth.md)).
 
 [0049]: 0049-model-accounts-keys-sign-ins-queues.md

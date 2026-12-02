@@ -533,7 +533,7 @@ Hipótese, fora do repositório até o estudo do marco (etapa do Negócio, `D4`,
 
 #### TA8. Alterações (nova, A7)
 
-Hipótese, fora do repositório até o estudo do marco. As fontes são web W31 (`docs/guides/web.md`), aprovação e20 (`docs/approvals/e20-app-com-dados.md`), aprovação e141 (`docs/approvals/e141-a-previa.md`).
+Hipótese, fora do repositório até o estudo do marco. As fontes são web W31 (`docs/guides/web.md`), aprovação e20 (`https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/e20-app-com-dados.md`), aprovação e141 (`https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/e141-a-previa.md`).
 
 - **Para que serve.** Quem programa vê o que o Builder mudou. A7.
 - **Conteúdo obrigatório.** A diferença entre a versão de agora e a publicada; de cada versão, quem enviou e quando (`packages/hub-api/src/apps.ts`).
@@ -577,7 +577,7 @@ Hipótese, fora do repositório até o estudo do marco. As fontes são web W31 (
 - **Ação principal.** Dar acesso.
 - **Estados.** A frase de publicar; "Carregando quem usa o app…"; erro; recusa na linha; recusas no campo; "Salvo".
 - **Faixa de dados.** Sem paginação nem busca; sem teto. Volume típico sem medida.
-- **Hoje falta.** O cabeçalho das colunas só para leitor de tela (`ui/table.tsx`). A pessoa de fora não se distingue. A mesma lista também em Pessoas e convites (`docs/approvals/e18-entrar-num-app.md`).
+- **Hoje falta.** O cabeçalho das colunas só para leitor de tela (`ui/table.tsx`). A pessoa de fora não se distingue. A mesma lista também em Pessoas e convites (`https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/e18-entrar-num-app.md`).
 - **Referência.** Uma referência controla o acesso por grupo; o modo público não serve, porque o Conexus não publica sites abertos. Uma plataforma de aplicativos convida usuários por formulário.
 - **Princípios.** E1 em parte (sem ano). E4 P. E6 P. E7 em parte.
 
@@ -585,6 +585,6 @@ Hipótese, fora do repositório até o estudo do marco. As fontes são web W31 (
 
 | Defeito | Onde (fichas) | Fonte |
 | --- | --- | --- |
-| A mesma coisa em dois lugares | TB17 e TA11 (acesso a app) | `docs/approvals/e18-entrar-num-app.md` |
+| A mesma coisa em dois lugares | TB17 e TA11 (acesso a app) | `https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/e18-entrar-num-app.md` |
 | No celular some o que a pessoa precisa | TA3, TA6, Configurações | `hub/projects/area.tsx`; `hub/apps/preview/preview.tsx` |
 | Estado sem palavra | TD1 | `hub/connectors/text.ts` (`NEW` não tem palavra) |

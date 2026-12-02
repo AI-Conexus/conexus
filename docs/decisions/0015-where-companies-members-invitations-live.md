@@ -38,5 +38,5 @@ A login test fails because of the chosen tables.
 ## State
 
 Reopened 2026-10-13: "5 A". Closed by step 4, approved and used
-([approval](../approvals/e04-empresa-e-convite.md)). Since 2026-11-29 members' changes of people
+([approval](https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/e04-empresa-e-convite.md)). Since 2026-11-29 members' changes of people
 use plugin endpoints, with no owners' lock ([security S11](../guides/security.md)).

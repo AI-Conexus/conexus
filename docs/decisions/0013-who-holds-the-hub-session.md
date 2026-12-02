@@ -37,4 +37,4 @@ A login test fails because of the chosen session.
 
 ## State
 
-Reopened 2026-10-13: "5 A" (before: "3. A"). Closed by step 3, approved and used ([approval](../approvals/e03-entrar.md)).
+Reopened 2026-10-13: "5 A" (before: "3. A"). Closed by step 3, approved and used ([approval](https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/e03-entrar.md)).

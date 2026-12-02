@@ -37,10 +37,10 @@ cada sistema: Sankhya, Mercado Livre e HubSpot. A cópia em massa está em
 - Os nomes no lago, ao estudo `conexus-conector-estilo-novo-estudo`, em 2026-11-23: o nome de negócio
   em português declarado no kit (`sankhya_notas`, "Notas e pedidos", origem `TGFCAB`); a tabela que o
   kit não declara fica com o código; o que lê o `sync` sai na parte 0 do Lago 2.
-- Aprovações: [e19-conectores](../approvals/e19-conectores.md),
-  [e191-ligar-por-oauth](../approvals/e191-ligar-por-oauth.md),
-  [e20-app-com-dados](../approvals/e20-app-com-dados.md),
-  [e245-os-agentes-escrevem](../approvals/e245-os-agentes-escrevem.md).
+- Aprovações: [e19-conectores](https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/e19-conectores.md),
+  [e191-ligar-por-oauth](https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/e191-ligar-por-oauth.md),
+  [e20-app-com-dados](https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/e20-app-com-dados.md),
+  [e245-os-agentes-escrevem](https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/e245-os-agentes-escrevem.md).
 
 ## Provado
 
@@ -114,6 +114,6 @@ Uma linha por estudo, da data mais nova para a mais velha. "Virou" é o registro
 | 2026-11-14 | `conexus-connector-catalog-study` | superado, por [0069](../decisions/0069-connectors-one-source-the-kit.md) | - | Ninguém da categoria escreve conectores comuns à mão: alugam catálogo (Pipedream, Composio, Nango) ou geram de OpenAPI; o G4 OS tem 38 no código, nenhum próprio. |
 | 2026-11-14 | `conexus-connector-architecture-study` | superado, por [0069](../decisions/0069-connectors-one-source-the-kit.md) | - | Catálogo alugado guarda a chave no fornecedor, conector próprio a cifra no nosso banco; propôs catálogo alugado e kit lado a lado, com Automática, Pergunta antes ou Desligada. |
 | 2026-11-14 | `conexus-connector-ac-study` | superado, por [0069](../decisions/0069-connectors-one-source-the-kit.md) | - | Nos três catálogos a ferramenta chega como nome, descrição e campos, e a permissão mora no nosso servidor; o fundador decidiu B1 (app de login nosso) e D1. |
-| 2026-11-10 | `conexus-sync-delete-policy` | superado, por [0070](../decisions/0070-copied-company-data-lives-in-a-lake-on-aws.md) | [o-sync-de-qualquer-conector](../approvals/o-sync-de-qualquer-conector.md) | Quase todos os produtos apagam na hora após confirmar; só o Nango guarda dados sincronizados, por 1 dia; recomenda apagar na hora, com a restauração do Neon como rede. |
-| 2026-11-09 | `conexus-write-answer-study` | decidido | [e245-os-agentes-escrevem](../approvals/e245-os-agentes-escrevem.md) (emenda, PR 915) | A causa não era retornoPedido, nome do esquema na doc; o mais provável é o número em texto; a origem foi tratar a página do fornecedor como verdade do sucesso. |
-| 2026-10-28 | `conexus-connectors-deep` | decidido | [0056](../decisions/0056-connectors-kit-and-one-executor.md); [e19-conectores](../approvals/e19-conectores.md) | O conector vira kit nosso no Hub, com funções prontas para apps, ferramentas que pedem aprovação para escrever, caderno da ligação e Integrações na barra lateral. |
+| 2026-11-10 | `conexus-sync-delete-policy` | superado, por [0070](../decisions/0070-copied-company-data-lives-in-a-lake-on-aws.md) | [o-sync-de-qualquer-conector](https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/o-sync-de-qualquer-conector.md) | Quase todos os produtos apagam na hora após confirmar; só o Nango guarda dados sincronizados, por 1 dia; recomenda apagar na hora, com a restauração do Neon como rede. |
+| 2026-11-09 | `conexus-write-answer-study` | decidido | [e245-os-agentes-escrevem](https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/e245-os-agentes-escrevem.md) (emenda, PR 915) | A causa não era retornoPedido, nome do esquema na doc; o mais provável é o número em texto; a origem foi tratar a página do fornecedor como verdade do sucesso. |
+| 2026-10-28 | `conexus-connectors-deep` | decidido | [0056](../decisions/0056-connectors-kit-and-one-executor.md); [e19-conectores](https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/e19-conectores.md) | O conector vira kit nosso no Hub, com funções prontas para apps, ferramentas que pedem aprovação para escrever, caderno da ligação e Integrações na barra lateral. |

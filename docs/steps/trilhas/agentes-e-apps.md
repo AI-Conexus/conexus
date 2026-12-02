@@ -32,13 +32,13 @@ As respostas do fundador:
 ## O que já fechou
 
 Cada etapa fechada tem o seu arquivo de aprovação, com as palavras do fundador e a data do uso: a
-[Prévia em endereço próprio](../../approvals/a-previa-em-endereco-proprio.md), `A1`,
-[o Builder vê o que construiu](../../approvals/o-builder-ve-o-que-construiu.md), a
-[ficha por agente](../../approvals/uma-ficha-por-agente.md), a
-[sala e os nomes certos](../../approvals/uma-sala-e-os-nomes-certos.md), a
-[rede e o navegador sob pedido](../../approvals/rede-e-navegador-sob-pedido.md) (congelada em
-2026-11-28), [um escopo e a fábrica de ferramentas](../../approvals/um-escopo-e-a-fabrica-de-ferramentas.md)
-e a [fundação do front-end](../../approvals/fundacao-do-front-end.md). O texto de cada cartão antigo
+[Prévia em endereço próprio](https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/a-previa-em-endereco-proprio.md), `A1`,
+[o Builder vê o que construiu](https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/o-builder-ve-o-que-construiu.md), a
+[ficha por agente](https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/uma-ficha-por-agente.md), a
+[sala e os nomes certos](https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/uma-sala-e-os-nomes-certos.md), a
+[rede e o navegador sob pedido](https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/rede-e-navegador-sob-pedido.md) (congelada em
+2026-11-28), [um escopo e a fábrica de ferramentas](https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/um-escopo-e-a-fabrica-de-ferramentas.md)
+e a [fundação do front-end](https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/fundacao-do-front-end.md). O texto de cada cartão antigo
 está no histórico do `main`. O que o fundador respondeu
 ao estudo de referência de 2026-11-16, sobre como uma plataforma de referência cria apps, fica aqui:
 sobre a IA dentro do app, "Agora não; quando um app pedir, forma A", com a nota "Isso já estpa dentro

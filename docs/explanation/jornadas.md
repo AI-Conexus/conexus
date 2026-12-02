@@ -105,7 +105,7 @@ Conhecimento. Quem só usa um app e quem opera a instalação não passam aqui.
 
 | Faixa | Ligar o sistema | Ver que funciona | Copiar o dado | Ver o dado | Decidir quem lê | Liberar ao Projeto | Dar sentido | Guardar como a empresa opera | Ver o contexto aprender |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **Hoje** | Janela Ligar, chaves coladas ou login OAuth (Sankhya, Mercado Livre, HubSpot) | Funcionando ou chaves recusadas; Testar; Caderno | A cópia chega ao lago ([a primeira cópia](../approvals/a-primeira-copia-chega-ao-lago.md)) | Dados com árvore, tabela, Colunas, Amostra, Rodadas | Aba Quem lê | Liberar ligação e cópia no Projeto | Pasta Negócio vazia | Não existe | Não existe |
+| **Hoje** | Janela Ligar, chaves coladas ou login OAuth (Sankhya, Mercado Livre, HubSpot) | Funcionando ou chaves recusadas; Testar; Caderno | A cópia chega ao lago ([a primeira cópia](https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/a-primeira-copia-chega-ao-lago.md)) | Dados com árvore, tabela, Colunas, Amostra, Rodadas | Aba Quem lê | Liberar ligação e cópia no Projeto | Pasta Negócio vazia | Não existe | Não existe |
 | **Marco seguinte** | `D1`, login do kit no HubSpot e no Gmail | `D3`, onze sistemas com data do teste | O aviso de cópia parada (etapa 2 do lago) | `D2`, o Assistente cita a hora da cópia | Registro de dados (Registro) | `D2`, o mesmo contrato para app e agente | Etapa do Negócio e `D4` | Conhecimento nasce no trilho (mapa 3.1) | (H) propostas à espera em Conhecimento |
 | **Depois** | `D3`, onze sistemas com a mesma prova | (H) saúde do sistema refeita todo dia | `D5`, gatilho por acontecimento | (H) Mapa e busca por significado | (H) chaves para agentes de fora | (H) conceitos liberados ao app (`A5`) | Ligações e duas fontes (trilha, item 4) | O Brain, fontes de conhecimento (trilha, itens 5 e 8) | Saúde da Ontologia, revisão semanal (trilha, itens 3 e 9) |
 
@@ -153,7 +153,7 @@ Cada passo diz a área e a tela. Onde a tela só existe no código, a linha diz.
 
 | Jornada | Quem | Resultados | Passos, com a área | Onde para hoje | Marcos |
 | --- | --- | --- | --- | --- | --- |
-| **JX5. Um app publicado e aberto por quem é de fora** | Quem publica publica; Dono dá acesso; quem só usa abre | A1, A6 | Em Apps, Construir > Publicar > Quem usa o app > Dar acesso. Na Base, Convite > Criar senha > o app, ou Abrir app recusado. Na Base, Configurações > Pessoas e convites > "Quem usa os apps" | Dar acesso exige publicar antes (`hub/projects/access.tsx`). O mesmo acesso tem duas listas, por Projeto e na empresa (`docs/approvals/e18-entrar-num-app.md`). A recusa não diz a quem pedir (`hub/apps/app-refused.tsx`) | `A3`, `A4` |
+| **JX5. Um app publicado e aberto por quem é de fora** | Quem publica publica; Dono dá acesso; quem só usa abre | A1, A6 | Em Apps, Construir > Publicar > Quem usa o app > Dar acesso. Na Base, Convite > Criar senha > o app, ou Abrir app recusado. Na Base, Configurações > Pessoas e convites > "Quem usa os apps" | Dar acesso exige publicar antes (`hub/projects/access.tsx`). O mesmo acesso tem duas listas, por Projeto e na empresa (`https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/e18-entrar-num-app.md`). A recusa não diz a quem pedir (`hub/apps/app-refused.tsx`) | `A3`, `A4` |
 
 ## 4. O que este documento não decide
 
