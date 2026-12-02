@@ -6,7 +6,7 @@ import { dirname, join, resolve } from 'node:path'
 import { after, test } from 'node:test'
 
 const SCRIPT = resolve(import.meta.dirname, 'check-method-freeze.ts')
-const WORD = 'docs/approvals/metodo.md'
+const WORD = '.agents/references/metodo.md'
 const dirs: string[] = []
 after(() => {
   for (const dir of dirs) rmSync(dir, { recursive: true, force: true })
@@ -57,6 +57,12 @@ test('recusa mudança em skill sem a palavra do fundador', () => {
   const result = run(branch(['.agents/skills/conexus-build/SKILL.md']))
   assert.equal(result.status, 1)
   assert.match(result.stderr, /^method-change-without-word: /)
+})
+
+test('recusa mudança nas regras de .agents/references sem a palavra do fundador', () => {
+  const result = run(branch(['.agents/references/delivery.md']))
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /^method-change-without-word: \.agents\/references\/delivery\.md/)
 })
 
 test('aceita guia com a palavra em metodo.md, mesmo com cartão em construção', () => {

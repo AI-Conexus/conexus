@@ -24,7 +24,7 @@ in the recommendation after.
    [code C75](../../../docs/guides/code.md)'s; the columns are in [report](references/report.md).
 4. **The earlier decisions of the area.** Each one marked *holds*, *went stale* or *contradicts the
    native*. A decision of the founder never falls alone: it becomes a question to him, with the
-   native how beside it ([delivery L6](../../../docs/guides/delivery.md)).
+   native how beside it ([delivery L6](../../references/delivery.md)).
 5. **Two really different ways**, structurally distinct (pstack `architect`), with the recommended
    one: what to write from zero and what of `main` it deletes.
 6. **The contract for the cartão.** The screen test that proves it done, the blast radius, what

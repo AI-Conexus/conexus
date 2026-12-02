@@ -1,5 +1,5 @@
 // Defect: a pull request changes the skills or the guides beside product code, or without the
-// founder's word recorded in docs/approvals/metodo.md (delivery L20).
+// founder's word recorded in .agents/references/metodo.md (delivery L20).
 // Refusals are proved by planting each one in check-method-freeze.test.ts.
 // Revalidate by 2027-05-30, or when L20 changes.
 import { resolve } from 'node:path'
@@ -7,8 +7,8 @@ import { option } from './cli.ts'
 import { runCommand } from './command.ts'
 import { trackOfFile } from './tracks.ts'
 
-const FROZEN = ['.agents/skills/', 'docs/guides/']
-const WORD = 'docs/approvals/metodo.md'
+const FROZEN = ['.agents/', 'docs/guides/']
+const WORD = '.agents/references/metodo.md'
 
 const base = option('--base')
 if (base === undefined) {

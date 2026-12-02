@@ -18,6 +18,6 @@ Read only when the step creates or changes a screen.
 6. Piece before screen ([design V62](../../../../docs/guides/design.md)): the card lists the
    `ui/` pieces each screen uses and the new ones it needs. Each new piece gets its reference
    table row, its showcase entry and its `DESIGN.md` line in the unit of the screen that uses it.
-7. A finding of Impeccable never blocks alone; [delivery L12](../../../../docs/guides/delivery.md)
+7. A finding of Impeccable never blocks alone; [delivery L12](../../../references/delivery.md)
    judges it. Which commands, hooks and configuration Conexus allows is owned by
    [Impeccable](../../../../docs/reference/impeccable.md).

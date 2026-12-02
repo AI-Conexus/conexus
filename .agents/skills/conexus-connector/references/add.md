@@ -2,7 +2,7 @@
 
 The steps below build a connector in the pattern. Copy shapes from `mercado-livre/` (OAuth, reads
 only) and `sankhya/` (pasted login, a read door, a write). A connector outside the step in
-construction needs a card first (AGENTS.md; [delivery L1](../../../../docs/guides/delivery.md)).
+construction needs a card first (AGENTS.md; [delivery L1](../../../references/delivery.md)).
 
 ## Before code
 

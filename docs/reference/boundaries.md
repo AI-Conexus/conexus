@@ -18,7 +18,7 @@ changes, reread the line it names.
 - **Hand-made piece.** `scripts/check-local.ts` starts the platform's Biome binary and
   `wrangler/wrangler-dist/cli.js` itself, turns 128 plus a signal from `npm run` into a red step,
   and refuses uncommitted work before `--changed`.
-- **Why.** [Delivery L29](../guides/delivery.md): a step the machine's memory guard ended must be
+- **Why.** [Delivery L29](../../.agents/references/delivery.md): a step the machine's memory guard ended must be
   red, and the check reads the commit to be pushed. `quality --fast` also starts Biome through the launcher
   (`scripts/quality-complexity.ts:101`) and reads no status, which would be 0: a killed Biome leaves
   no report, so reading it at line 105 fails the step, as an ordinary exit that does not run again.
@@ -138,7 +138,7 @@ changes, reread the line it names.
   has it act on the people as an owner, so the rule "only a company with no member" is gone and the
   mail says "primeiro dono" only for a company with no member ("empresa ativa" in
   `owner-invitation.test.ts` also checks the subject). Members keep the native endpoints: the
-  founder's answer A on the 4.2 code audit, 2026-10-17 ([delivery L12](../guides/delivery.md)).
+  founder's answer A on the 4.2 code audit, 2026-10-17 ([delivery L12](../../.agents/references/delivery.md)).
   "convidar: o administrador pedindo dono…" in `invitations.test.ts` fails when a member's
   invitation is written by the adapter instead: the Hub no longer checks the creator role or an
   existing member itself. "renovar: o administrador renovando o convite de um dono…" fails when a
@@ -597,7 +597,7 @@ changes, reread the line it names.
   (`connectors/tool-door.ts`) until the lake's step 3 wires both. The two app-data doors without a
   reader, `apps/builder-data.ts:46` and `apps/public.ts:125`, turn `SILENT` into `NOT_FOUND`; the
   lake's step 3 passes them through `reachFailureOf` when it wires them.
-- **Why.** The contract is the one the other track reads ([delivery L1](../guides/delivery.md)), so
+- **Why.** The contract is the one the other track reads ([delivery L1](../../.agents/references/delivery.md)), so
   it stays until the lake's step 3, the first reader of company data by an agent.
 
 ## TanStack Router 1.170.44: stable public-page data

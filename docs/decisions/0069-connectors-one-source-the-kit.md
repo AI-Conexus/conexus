@@ -45,7 +45,7 @@ Accepted 2026-11-14. The founder chose our kit only (the option's label is a ret
 quoted), the Nango a pattern reference, replacing H5. Builds on [0056]. Amended 2026-11-21
 by [0071]: copies left our own copy engine for Singer taps. Founder, 2026-11-18: "o nosso kit de
 conector ele pode ser uma camada em cima dessas, por exemplo, open source"; 2026-11-30: "D5 A"
-([record](../approvals/fora-de-uma-etapa.md)).
+([record](https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/fora-de-uma-etapa.md)).
 
 [0056]: 0056-connectors-kit-and-one-executor.md
 [0071]: 0071-connectors-kit-live-copies-singer.md

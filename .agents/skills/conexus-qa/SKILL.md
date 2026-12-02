@@ -8,7 +8,7 @@ description: "Tests a Conexus step's screens as a person would, at the candidate
 ## When to use
 
 Each pull request of a card's units ([delivery
-L9](../../../docs/guides/delivery.md), [testing T25](../../../docs/guides/testing.md)), beside the review and at each re-review. The founder proves the whole card himself.
+L9](../../references/delivery.md), [testing T25](../../../docs/guides/testing.md)), beside the review and at each re-review. The founder proves the whole card himself.
 
 ## Who
 
@@ -38,7 +38,7 @@ and [testing](../../../docs/guides/testing.md).
    only for a state their sweep lacks. Record console errors and CSP reports.
 6. Open every capture beside its named design or wireframe in the card. Write one entry per
    defect (screen, state, width, theme, what is wrong, what it breaks, the capture), labelled by
-   [delivery L12](../../../docs/guides/delivery.md).
+   [delivery L12](../../references/delivery.md).
 7. Explore for up to 30 minutes as a first-time user who never read the card, on the step's
    screens and the paths into them: each field empty, spaced, 300 characters, accented, emoji and
    `<b>`; a double submit; back, refresh, a bookmark after logout; two tabs saving in turn; a slow

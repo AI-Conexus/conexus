@@ -25,6 +25,19 @@ test('aceita o corpo de SKILL.md com 1.000 palavras, sem contar o cabeçalho', (
   assert.equal(run.status, 0, run.stderr)
 })
 
+test('uma regra citada e definida só em .agents/references passa', () => {
+  const run = check({
+    '.agents/references/delivery.md': '- **L1.** A rule.\n',
+    'docs/guides/code.md': '- **C1.** A rule. See L1.\n',
+  })
+  assert.equal(run.status, 0, run.stderr)
+})
+
+test('um arquivo de .agents/skills sem linha no índice passa', () => {
+  const run = check({ '.agents/skills/a/SKILL.md': '---\nname: a\ndescription: x\n---\nBody.\n' })
+  assert.equal(run.status, 0, run.stderr)
+})
+
 const DECISIONS_INDEX = '- [code](guides/code.md): rules.\n- [decisions](decisions/): records.\n'
 
 function record(status: string | undefined, rest: string): string {
@@ -93,6 +106,22 @@ const REFUSALS: [string, Record<string, string>][] = [
       '0001-x.md': record('Accepted', '## State\n\nSuperseded by [0002].'),
       '0002-y.md': record('Accepted', 'Y.'),
     }),
+  ],
+  [
+    'rule-defined-twice',
+    {
+      '.agents/references/delivery.md': '- **C1.** A rule.\n',
+    },
+  ],
+  [
+    'rule-sentence-twice',
+    {
+      '.agents/references/delivery.md':
+        '- **L1.** A rule says the same thing twice. Founder, 2026-10-16.\n',
+      'docs/guides/web.md':
+        '- **W1.** Another rule.\n  A rule says the same thing\n  twice. [review]\n',
+      'docs/index.md': '- [code](guides/code.md): rules.\n- [web](guides/web.md): rules.\n',
+    },
   ],
   [
     'rule-sentence-twice',

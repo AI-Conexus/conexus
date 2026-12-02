@@ -8,7 +8,7 @@ description: "Reviews a Conexus pull request at its exact commit, as the one Opu
 ## When to use
 
 A pull request of two or three units, at its exact head commit; the whole card once more, never an
-approved diff again ([delivery L9](../../../docs/guides/delivery.md)).
+approved diff again ([delivery L9](../../references/delivery.md)).
 
 ## What it receives
 
@@ -50,7 +50,7 @@ conversation.
    [design V62](../../../docs/guides/design.md).
 8. **The vision.** Per section the diff touches: alinha, deve ser recusada (L12) or não toca. Only
    its lines count.
-9. Label each finding by [delivery L12](../../../docs/guides/delivery.md), each with its
+9. Label each finding by [delivery L12](../../references/delivery.md), each with its
    [fix line](references/compare.md#the-fix-line). Before approving, argue the strongest case for request changes, naming the consumer or
    configuration most likely to break; if it survives the evidence, request changes, else write in
    one line why it fails. Write one verdict.
@@ -67,5 +67,5 @@ One verdict posted on the pull request, in [the template](references/compare.md#
 ## Stop and ask
 
 The card contradicts a guide: report both lines, choose neither. A piece departs from the
-references: bring it to the founder as [delivery L28](../../../docs/guides/delivery.md) says. A
+references: bring it to the founder as [delivery L28](../../references/delivery.md) says. A
 missing approval or label is no finding: firstmate checks those before the merge.

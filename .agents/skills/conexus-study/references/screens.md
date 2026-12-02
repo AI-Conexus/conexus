@@ -38,6 +38,6 @@ configuration Conexus allows; read it before using it.
 - Take the questions of the `shape` interview, phase 1 (what the screen is for, who arrives, what
   they do first, which states matter), to the founder through firstmate in Portuguese
   ([delivery L23](../../../../docs/guides/delivery.md)); never run its own interview.
-- A finding of it never blocks alone; [delivery L12](../../../../docs/guides/delivery.md) judges it.
+- A finding of it never blocks alone; [delivery L12](../../../references/delivery.md) judges it.
 - A card with a screen carries the box layouts, and its state matrix gains the columns "primeira
   vez" and "sem permissão" ([card](../../conexus-scope/references/card.md)).
