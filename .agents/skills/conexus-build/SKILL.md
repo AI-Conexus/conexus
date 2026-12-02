@@ -33,7 +33,8 @@ test that fails without the change, every reference row used as its verdict says
 - For each guard or branch the unit adds, break it once and watch its test go red (T27). A
   survivor gets a test, or leaves as dead code.
 - Comment only a reason the code cannot show (C70). Update the `knowledge/` page whose `code` the
-  diff touches.
+  diff touches, in this pull request or the next one
+  ([delivery L21](../../../docs/guides/delivery.md)).
 - Run only the unit's test files; a long server set runs in the background.
 
 ## Guardrails

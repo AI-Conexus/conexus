@@ -10,7 +10,7 @@ errors, [security](security.md) for authority and CSP, [testing](testing.md) for
 
 - **W1.** `apps/web/src` **must** have this shape, and subject folders **must** carry the server's
   names, where it has the subject. Page addresses, like file and folder names, **must** be
-  English words; founder, 2026-10-14: "prefiro em ingles". [dependency-cruiser; review for
+  English words. [dependency-cruiser; review for
   addresses]
 
 ```text
@@ -73,7 +73,7 @@ second owner, so its `useSession` is not a substitute for the shared cache.
   and shared 401 handling, not each screen. Any read/write 401 drops cache and returns to sign-in
   with the return address. After "Sair" or expiry, the approved sign-in page explains which
   happened above the form, then returns after sign-in; there is no separate signed-out page.
-  Founder, 2026-10-14: "A". Failure: a mutation's 401 leaves another person's cached data visible.
+  Failure: a mutation's 401 leaves another person's cached data visible.
   [review]
 - **W17.** A route **should** load its main read in its `loader`, setting shared pending, error and
   not-found components and explicit pending delays. Failure: a failed loader displays
@@ -115,8 +115,7 @@ retains the form/socket proof already required.
 
 ## 6. Information architecture
 
-Where each screen lives. Founder, 2026-10-19, on the review page of the screen structure: "Aprovado
-tudo". The lines of [screens](../reference/screens.md) say which screen is on which floor.
+Where each screen lives. The lines of [screens](../reference/screens.md) say which screen is on which floor.
 
 - **W29.** Every screen **must** live on one floor, and `docs/reference/screens.md` **must** carry
   its line: Entrada (`/login`, `/set-password`, `/invitations/…`, one centred column); Primeira
@@ -134,20 +133,19 @@ tudo". The lines of [screens](../reference/screens.md) say which screen is on wh
   page. A visible button or Ctrl+B collapses it to icons, the choice kept in the browser. A Projeto, Configurações and the
   Central swap it for their own (W31, W32), without Nova conversa and Recentes. The account menu
   holds the name, theme, Central for whoever operates it, Sair and "Suas empresas" for a person with
-  two companies, who opens the last one used. On a phone it goes into a drawer (design V56).
-  Founder, 2026-11-02, 2026-11-04 and 2026-11-26 (method approvals). [review]
+  two companies, who opens the last one used. On a phone it goes into a drawer (design V56). [review]
 - **W31.** A Projeto **should** open on its Prévia with the latest conversation on the right; a new
   one focuses the composer. The top line holds the tabs Prévia, Código and Alterações, and Versão ▾,
-  Abrir app and Publicar on the right; its sidebar opens with "← Todos os projetos" and the Projeto's name with the switcher, the app's state below, in groups: Construir; Conversas, Agentes, Automações; Integrações, Dados; Quem usa o app, Sobre (founder, 2026-10-30, R2). A control appears
+  Abrir app and Publicar on the right; its sidebar opens with "← Todos os projetos" and the Projeto's name with the switcher, the app's state below, in groups: Construir; Conversas, Agentes, Automações; Integrações, Dados; Quem usa o app, Sobre. A control appears
   only when its step exists, never as "em breve". Sobre lists its parts, each added by its step:
-  Sobre, Versões, Publicação (founder, 2026-10-30, A1). [review]
+  Sobre, Versões, Publicação. [review]
 - **W36.** The Hub's places, Configurações' sections apart (W32), **must** be declared in one file, read by the sidebar, the drawer and
   the command palette through one permission filter (W34). Failure: a place enters the sidebar and
   the search forgets it. [review]
 - **W32.** Configurações **should** swap the sidebar for an index with "← Voltar" and a search, in
   groups by owner, the company's by task: Você (Minha conta, Suas contas de modelo, Meus padrões) and, under the company's name, Geral, Pessoas e acesso, Modelos (Contas da empresa, Padrões da empresa, a collapsed Avançado with Memória observacional) and Avisos. Integrações is not
   there. Owner and administrator change the company's group; a developer or a member
-  reads Pessoas (step 24.3.4, founder, 2026-11-04: "2. Aprovo"). Registro de dados: owner and administrator only, after Papéis.
+  reads Pessoas. Registro de dados: owner and administrator only, after Papéis.
   Atividade and Uso are reserved there and appear only when a card asks. [review]
 - **W33.** An owner's first entry **should** be four steps with progress, "Voltar" and "Sair":
   Sua empresa, Ligue uma conta de modelo, Convide sua equipe, O que vamos construir primeiro? Steps
@@ -157,15 +155,15 @@ tudo". The lines of [screens](../reference/screens.md) say which screen is on wh
 - **W34.** Every card's state matrix **must** carry the columns 'primeira vez' and 'sem
   permissão' beside its other states. Loading shows the frame at once and a skeleton only in the
   content; an error stays in the content area with "Tentar de novo"; not found offers "Voltar ao
-  início" ([code C48](code.md); founder, 2026-10-20: "2. A"). A missing permission takes two
+  início" ([code C48](code.md)). A missing permission takes two
   forms, as references do (Mastra 1.86 Studio's `filterItem`,
   `packages/playground/src/components/ui/app-sidebar.tsx:64-77`; GitHub's organization roles). An
   administration area the person's role never uses is hidden from the navigation and its address
   answers not found (S10): Automações, Agentes and Cópias for the member, Papéis for the developer and the member; the developer sees Automações,
-  Agentes and Cópias (step 24.3.4, founder, 2026-11-04: "2. Aprovo"). On a page the person uses, an action
+  Agentes and Cópias. On a page the person uses, an action
   outside the role says who can (design V29), as Conectores and Contas de modelo do.
   Failure: a used page hiding an action leaves them guessing. [review]
 - **W35.** The Hub added to the iPhone home screen (iOS 26.1 or newer) draws a blurred band under
   the status bar: WebKit bug 301994, with no fix in the page. The page **must not** carry a
   workaround for it, such as a fixed padding or a status-bar style, and each iOS release is
-  retested in issue #387. Founder, 2026-10-27: "A" (keep the issue, retest). Failure: a fixed offset tuned to one iPhone leaves a gap on the next. [review]
+  retested in issue #387. Failure: a fixed offset tuned to one iPhone leaves a gap on the next. [review]
