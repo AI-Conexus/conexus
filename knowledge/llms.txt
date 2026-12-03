@@ -8,14 +8,32 @@
 ## Lakehouse
 - [Lakehouse](/knowledge/lakehouse/overview.md): Each company's copy of its systems on AWS, from the connector kit through a Fargate task with Meltano to Iceberg tables in its own table bucket, refreshed with Athena and treated with dbt; what reads it today and what does not.
 
-## Agentes e Mastra
-- [The Builder](/knowledge/agents/builder.md): The coding agent that writes a Projeto's app, built on Mastra's createCodingAgent and AgentController, with plan and build modes, one E2B machine per Projeto and a test link on Cloudflare.
-
 ## Apps e Construtor
 - [App authoring](/knowledge/apps/app-authoring.md): The skills and the starter an agent or a person writes an app with, and how the Builder and Claude Code take them.
 - [The app contract and the dispatcher](/knowledge/apps/app-contract-and-dispatcher.md): What a generated app receives on each call, how the dispatcher routes a browser request to the right version, and how the app reaches its database and the connectors.
 - [The app package](/knowledge/apps/app-package.md): The SDK an app's code imports, the platform contract it is written against, and what a version carries to the Hub.
+- [The Builder](/knowledge/apps/builder.md): The coding agent that writes a Projeto's app, built on Mastra's createCodingAgent and AgentController, with plan and build modes, one E2B machine per Projeto and a test link on Cloudflare.
 - [The Hub side of an app](/knowledge/apps/hub-apps.md): How the Hub stores a version, sends it to the Prévia, publishes it, admits who uses it and keeps the app's database.
+- [Apps and the Builder](/knowledge/apps/overview.md): What an app is made of, from the code its author writes to the version the Hub publishes, and the coding agent that writes it.
+
+## Como fazer
+- [Add a subject to the Hub](/docs/how-to/add-a-subject.md)
+- [Construir um app no Claude Code com as skills do Conexus](/docs/how-to/app-authoring-in-claude-code.md)
+- [Set up the apps' edge](/docs/how-to/apps-edge.md)
+- [Set up the apps' token and key](/docs/how-to/apps-token-and-key.md)
+- [Set up the saved tools' host](/docs/how-to/apps-tools-host.md)
+- [Preparar a conta de laboratório da AWS](/docs/how-to/aws-conta-de-laboratorio.md)
+- [A segunda preparação da conta da AWS: a plataforma da cópia](/docs/how-to/aws-segunda-preparacao.md)
+- [A terceira preparação da conta da AWS: o depósito do ponto de parada](/docs/how-to/aws-terceira-preparacao.md)
+- [Build the Builder's machine template](/docs/how-to/builder-template.md)
+- [Review the health of the CI each week](/docs/how-to/ci-health.md)
+- [Set up the companies' databases](/docs/how-to/hub-company-databases.md)
+- [Restaurar o banco do Hub](/docs/how-to/hub-database-restore.md)
+- [Set up the invitation mail](/docs/how-to/hub-mail.md)
+- [Set up the Hub server](/docs/how-to/hub-server.md)
+- [Run the server tests on a local database](/docs/how-to/local-database.md)
+- [Ler o rastro de uma conversa](/docs/how-to/rastro-de-uma-conversa.md)
+- [Seal the model accounts' credentials](/docs/how-to/seal-keys.md)
 
 ## Decisions
 - [0001 A new repository, built by transplant](/docs/decisions/0001-new-repository-by-transplant.md): Accepted
@@ -116,9 +134,10 @@
 
 ## Product
 - [Visão](/VISION.md)
+- [O catálogo de padrões e de tipos de página](/docs/product/catalogo.md)
 - [O conceito do Conexus](/docs/product/conceito.md)
-- [As jornadas](/docs/product/jornadas.md)
 - [O mapa das áreas](/docs/product/mapa.md)
+- [A folha de movimento](/docs/product/movimento.md)
 
 ## Not documented yet
 - apps/server/src/harness/memory

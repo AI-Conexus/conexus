@@ -6,7 +6,7 @@ One line each.
 
 - [AGENTS.md](../AGENTS.md), [knowledge](../.agents/skills/conexus-knowledge/SKILL.md): read first.
 - [README.md](../README.md), [VISION.md](../VISION.md), [DESIGN.md](../DESIGN.md), [roadmap.md](roadmap.md), [architecture.md](architecture.md): repo, direction, design.
-- [product/](product/): product layer: concept, map, journeys, screens, patterns, motion.
+- [product/](product/): product layer; the site shows concept, map, patterns and motion.
 - [how-to/](how-to/): runbooks: server, keys, mail, edge, AWS, restore, CI health, traces.
 - [reference/stack.md](reference/stack.md): sources, skills, traps; [boundaries](reference/boundaries.md): hand-made mechanisms.
 - [reference/](reference/): screens, Impeccable.

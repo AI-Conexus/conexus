@@ -1,6 +1,5 @@
 ---
 title: Lakehouse
-sidebar_label: Visão geral
 description: Each company's copy of its systems on AWS, from the connector kit through a Fargate task with Meltano to Iceberg tables in its own table bucket, refreshed with Athena and treated with dbt; what reads it today and what does not.
 packages:
   - "@conexus/server"

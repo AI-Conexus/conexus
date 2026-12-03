@@ -34,7 +34,7 @@ people, connectors, data and apps, and the **Builder**, the coding agent that wr
 The server also serves the Hub's screens. Around it sit a Cloudflare edge for the generated apps,
 Postgres databases, build machines on E2B and each company's data lake on AWS.
 
-This page is the map. Each module has its own pages: [the Builder](../agents/builder.md) and
+This page is the map. Each module has its own pages: [the Builder](../apps/builder.md) and
 [the lakehouse](../lakehouse/overview.md) today. Why it exists and what it refuses is
 [the vision](../../VISION.md); the walls and their reasons are [the architecture](../../docs/architecture.md).
 

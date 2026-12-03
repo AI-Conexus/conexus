@@ -98,6 +98,71 @@ for (const scheme of ['light', 'dark']) {
   })
 }
 
+test('as quatro abas', async () => {
+  const page = await open(LAKEHOUSE, 'light', 1366)
+  assert.deepEqual(await page.locator('.navbar__items:not(.navbar__items--right) .navbar__link').allTextContents(), [
+    'Docs',
+    'Referência',
+    'Decisões e regras',
+    'Produto',
+  ])
+  await page.close()
+})
+
+/** The names of the sidebar's own rows, without the rows inside them. */
+function rows(page) {
+  return page
+    .locator(
+      '.theme-doc-sidebar-menu > li > .menu__link, .theme-doc-sidebar-menu > li > .menu__list-item-collapsible > .menu__link',
+    )
+    .allTextContents()
+}
+
+test('a ordem dos módulos e a visão geral no clique', async () => {
+  const order = [
+    ['Começar', 'start'],
+    ['Acesso', 'access'],
+    ['Conectores', 'connectors'],
+    ['Lakehouse', 'lakehouse'],
+    ['Agentes e Mastra', 'agents'],
+    ['Apps e Construtor', 'apps'],
+    ['Plataforma', 'platform'],
+    ['Memória e Ontologia', 'memory'],
+  ]
+  const withPages = order.filter(
+    ([, folder]) => globSync(`../knowledge/${folder}/*.md`, { cwd: import.meta.dirname }).length,
+  )
+  const page = await open(LAKEHOUSE, 'light', 1366)
+  assert.deepEqual(await rows(page), [...withPages.map(([label]) => label), 'Como fazer'])
+  for (const [label, folder] of [
+    ['Apps e Construtor', 'apps'],
+    ['Lakehouse', 'lakehouse'],
+  ]) {
+    await page.locator('.theme-doc-sidebar-menu').getByRole('link', { name: label }).click()
+    await page.waitForURL(`${ORIGIN}/knowledge/${folder}/overview/`)
+  }
+  await page.close()
+})
+
+test('Produto só com o aprovado', async () => {
+  const page = await open('/VISION/', 'light', 1366)
+  const links = await page
+    .locator('.theme-doc-sidebar-menu a[href]')
+    .evaluateAll((all) => all.map((link) => link.getAttribute('href')))
+  assert.deepEqual(links, [
+    '/VISION/',
+    '/docs/product/conceito/',
+    '/docs/product/mapa/',
+    '/docs/product/catalogo/',
+    '/docs/product/movimento/',
+  ])
+  for (const proposed of ['jornadas', 'telas']) {
+    assert.ok(!existsSync(join(BUILD, 'docs/product', proposed)), `${proposed} is in the build`)
+    assert.ok(!existsSync(join(BUILD, `docs/product/${proposed}.md`)), `${proposed}.md is served`)
+  }
+  await page.close()
+})
+
 test('a linha da barra lateral é a list-row do DESIGN.md', async () => {
   const design = load(
     /^---\n([\s\S]*?)\n---/.exec(readFileSync(new URL('../DESIGN.md', import.meta.url), 'utf8'))[1],

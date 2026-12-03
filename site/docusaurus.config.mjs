@@ -7,6 +7,8 @@ import PUBLISHED from './published.json'
 const REPOSITORY = 'https://github.com/developmentconexus-ops/conexus'
 // Docusaurus loads this file as CommonJS, so no import.meta; its scripts run in site/.
 const ROOT = resolve('..')
+const OVERVIEW = /^knowledge\/(start\/index|[^/]+\/overview)$/
+
 // One Prism theme for both modes: each colour is a token that src/css/custom.css resolves per theme.
 function codeColor(name, ...types) {
   return { types, style: { color: `var(--cx-code-${name})` } }
@@ -47,6 +49,11 @@ export default {
           include: PUBLISHED,
           routeBasePath: '/',
           sidebarPath: './sidebars.mjs',
+          // A module's overview opens by the name of its section, so it is no row inside it.
+          async sidebarItemsGenerator({ defaultSidebarItemsGenerator, ...args }) {
+            const items = await defaultSidebarItemsGenerator(args)
+            return items.filter((item) => !OVERVIEW.test(item.id))
+          },
           editUrl: ({ docPath }) => `${REPOSITORY}/blob/main/${docPath}`,
           beforeDefaultRemarkPlugins: [
             [
@@ -87,9 +94,10 @@ export default {
       logo: { alt: '', src: 'img/mark.svg' },
       // One tab per sidebar of sidebars.mjs. The search item puts the field before the theme button.
       items: [
-        { type: 'docSidebar', sidebarId: 'codigo', label: 'Código' },
-        { type: 'docSidebar', sidebarId: 'produto', label: 'Produto' },
+        { type: 'docSidebar', sidebarId: 'docs', label: 'Docs' },
         { type: 'docSidebar', sidebarId: 'referencia', label: 'Referência' },
+        { type: 'docSidebar', sidebarId: 'decisoes', label: 'Decisões e regras' },
+        { type: 'docSidebar', sidebarId: 'produto', label: 'Produto' },
         { type: 'search', position: 'right' },
       ],
     },
