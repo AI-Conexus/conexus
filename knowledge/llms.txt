@@ -1,10 +1,148 @@
-# Conexus knowledge
+# Conexus
 
-- [The Builder](agents/builder.md): The coding agent that writes a Projeto's app, built on Mastra's createCodingAgent and AgentController, with plan and build modes, one E2B machine per Projeto and a test link on Cloudflare.
-- [App authoring](apps/app-authoring.md): The skills and the starter an agent or a person writes an app with, and how the Builder and Claude Code take them.
-- [The app contract and the dispatcher](apps/app-contract-and-dispatcher.md): What a generated app receives on each call, how the dispatcher routes a browser request to the right version, and how the app reaches its database and the connectors.
-- [The app package](apps/app-package.md): The SDK an app's code imports, the platform contract it is written against, and what a version carries to the Hub.
-- [The Hub side of an app](apps/hub-apps.md): How the Hub stores a version, sends it to the Prévia, publishes it, admits who uses it and keeps the app's database.
-- [Lakehouse](lakehouse/overview.md): Each company's copy of its systems on AWS, from the connector kit through a Fargate task with Meltano to Iceberg tables in its own table bucket, refreshed with Athena and treated with dbt; what reads it today and what does not.
-- [Conexus from the inside](start/index.md): The one server program, its two modules (Hub and Builder), where each part runs and the path of a request from a screen to Postgres.
-- [@conexus/client](../packages/client/README.md)
+> Each link is a path from the repository root; on the site it is `https://dev.conexus.fun<path>`.
+
+## Começar
+- [Conexus from the inside](/knowledge/start/index.md): The one server program, its two modules (Hub and Builder), where each part runs and the path of a request from a screen to Postgres.
+
+## Lakehouse
+- [Lakehouse](/knowledge/lakehouse/overview.md): Each company's copy of its systems on AWS, from the connector kit through a Fargate task with Meltano to Iceberg tables in its own table bucket, refreshed with Athena and treated with dbt; what reads it today and what does not.
+
+## Agentes e Mastra
+- [The Builder](/knowledge/agents/builder.md): The coding agent that writes a Projeto's app, built on Mastra's createCodingAgent and AgentController, with plan and build modes, one E2B machine per Projeto and a test link on Cloudflare.
+
+## Apps e Construtor
+- [App authoring](/knowledge/apps/app-authoring.md): The skills and the starter an agent or a person writes an app with, and how the Builder and Claude Code take them.
+- [The app contract and the dispatcher](/knowledge/apps/app-contract-and-dispatcher.md): What a generated app receives on each call, how the dispatcher routes a browser request to the right version, and how the app reaches its database and the connectors.
+- [The app package](/knowledge/apps/app-package.md): The SDK an app's code imports, the platform contract it is written against, and what a version carries to the Hub.
+- [The Hub side of an app](/knowledge/apps/hub-apps.md): How the Hub stores a version, sends it to the Prévia, publishes it, admits who uses it and keeps the app's database.
+
+## Decisions
+- [0001 A new repository, built by transplant](/docs/decisions/0001-new-repository-by-transplant.md): Accepted
+- [0002 TypeScript on Node 24, run directly; React and Vite for the screens](/docs/decisions/0002-typescript-node-24-run-directly.md): Accepted
+- [0003 One tree, a package per owned subject, walls checked by a machine](/docs/decisions/0003-repository-shape.md): Accepted
+- [0004 Fastify serves the Hub](/docs/decisions/0004-fastify-for-the-hub.md): Accepted
+- [0005 Drizzle owns the schema and the migrations](/docs/decisions/0005-drizzle.md): Accepted
+- [0006 The Hub and the Builder in one program, with checked boundaries](/docs/decisions/0006-one-program-hub-and-builder.md): Accepted
+- [0007 One server in São Paulo, with Compose and the Tunnel](/docs/decisions/0007-one-server-compose-tunnel.md): Accepted
+- [0008 Neon holds every database](/docs/decisions/0008-neon-as-provider.md): Accepted
+- [0009 Neon holds the Hub's databases asleep when idle](/docs/decisions/0009-neon-free-plan-database-asleep.md): Accepted
+- [0010 Mastra's tables in a database and login of their own](/docs/decisions/0010-mastra-tables-own-database.md): Accepted
+- [0011 Runs and model accounts in the Hub's database](/docs/decisions/0011-builder-space-in-hub-database.md): Accepted
+- [0012 The company column on every company table](/docs/decisions/0012-company-column-row-policy-later.md): Accepted
+- [0013 Who holds the Hub's session](/docs/decisions/0013-who-holds-the-hub-session.md): Accepted
+- [0014 Better Auth for password, reset and attempt limit](/docs/decisions/0014-better-auth-for-passwords.md): Accepted
+- [0015 Where companies, members and invitations live](/docs/decisions/0015-where-companies-members-invitations-live.md): Accepted
+- [0016 Sign-up closed, by invitation](/docs/decisions/0016-closed-sign-up.md): Accepted
+- [0017 Invitation e-mail by Cloudflare's e-mail service](/docs/decisions/0017-invitation-email-cloudflare.md): Accepted
+- [0018 Generated apps run on Cloudflare Workers for Platforms](/docs/decisions/0018-apps-on-workers-for-platforms.md): Accepted
+- [0019 The generated app's handler contract](/docs/decisions/0019-handler-contract.md): Accepted
+- [0020 Every database command of an app is all or nothing by itself](/docs/decisions/0020-one-statement-one-transaction.md): Superseded by [0045]
+- [0021 One Neon project per company, a schema and a login per app](/docs/decisions/0021-one-neon-project-per-company.md): Accepted
+- [0022 App logins are secrets of the dispatcher](/docs/decisions/0022-app-logins-as-dispatcher-secrets.md): Superseded by [0043]
+- [0023 A second domain for the apps](/docs/decisions/0023-second-domain-for-apps.md): Accepted
+- [0024 One host per app](/docs/decisions/0024-app-address-one-host-per-app.md): Accepted
+- [0025 Published apps stop when the server stops](/docs/decisions/0025-published-apps-stop-with-server.md): Accepted
+- [0026 Release and Publish in one act](/docs/decisions/0026-release-and-publish-one-act.md): Accepted
+- [0027 Mastra is the Builder's engine; the run engine is ours](/docs/decisions/0027-mastra-builder-engine.md): Accepted
+- [0028 E2B is the build machine](/docs/decisions/0028-e2b-build-machine.md): Accepted
+- [0029 Each app's Git on the server's disk](/docs/decisions/0029-git-on-server-disk.md): Accepted
+- [0030 Model accounts of the company and the person, subscriptions included](/docs/decisions/0030-model-accounts-company-and-person.md): Superseded by [0049]
+- [0031 Connectors through one executor in the Hub](/docs/decisions/0031-connectors-single-executor.md): Superseded by [0056]
+- [0033 Conexus's own visual pieces on every administration screen](/docs/decisions/0033-own-visual-pieces.md): Accepted
+- [0034 A second test tool, only for screen files](/docs/decisions/0034-vitest-for-screen-files.md): Accepted
+- [0035 Publish a release through a runner on the server](/docs/decisions/0035-publish-through-a-runner-on-the-server.md): Accepted
+- [0036 The runner registration token goes through one call's environment](/docs/decisions/0036-runner-token-in-one-call-environment.md): Accepted
+- [0037 PostgreSQL 18 and Drizzle 1.0 for the Hub's database](/docs/decisions/0037-postgresql-18-and-drizzle-1-for-the-hub-database.md): Accepted
+- [0038 Database logins by SQL, checked by a catalog snapshot](/docs/decisions/0038-database-logins-by-sql-checked-by-a-catalog-snapshot.md): Accepted
+- [0039 Company scope and row policy](/docs/decisions/0039-company-scope-and-row-policy-in-the-hub.md): Accepted
+- [0040 A company's database through Neon's SDK](/docs/decisions/0040-company-database-through-neon.md): Accepted
+- [0041 The app session check asks the Hub through Workers VPC](/docs/decisions/0041-app-session-check-through-workers-vpc.md): Accepted
+- [0042 The Cloudflare publish token reaches wrangler in one call's environment](/docs/decisions/0042-cloudflare-token-in-one-call-environment.md): Accepted
+- [0043 App logins derived from one key](/docs/decisions/0043-app-logins-derived-from-one-key.md): Accepted
+- [0044 The release image is built on a GitHub-hosted machine](/docs/decisions/0044-release-image-built-on-a-github-hosted-machine.md): Accepted
+- [0045 An app's query only reads; its writes go in one batch](/docs/decisions/0045-app-reads-by-query-writes-by-one-batch.md): Accepted
+- [0046 A version's Worker before its migrations, all in one transaction](/docs/decisions/0046-version-worker-first-migrations-in-one-transaction.md): Accepted
+- [0047 One app call's limits, counted and timed by the dispatcher](/docs/decisions/0047-one-call-limits-in-the-dispatcher.md): Accepted
+- [0048 A company's Neon project named by its nickname and id](/docs/decisions/0048-company-neon-project-named-by-nickname-and-id.md): Accepted
+- [0049 Model accounts: any provider's key, sign-ins, one queue per provider](/docs/decisions/0049-model-accounts-keys-sign-ins-queues.md): Accepted
+- [0050 The conversation on Mastra's agent controller, the queue in two processors](/docs/decisions/0050-conversation-on-the-agent-controller.md): Accepted
+- [0051 The Builder writes in an E2B machine; the Git of each app is ours, copied to R2](/docs/decisions/0051-builder-machine-git-and-copy-in-r2.md): Accepted
+- [0052 One tracing path: Hub and Builder spans to Grafana, in step 21.1](/docs/decisions/0052-one-tracing-path-builder-to-grafana.md): Superseded by [0068]
+- [0053 The Builder's tools run without asking: the controller's `yolo`](/docs/decisions/0053-builder-tools-run-without-asking.md): Accepted
+- [0054 Model defaults for a person and the company, and choices limited to what accounts serve](/docs/decisions/0054-model-defaults-and-served-models.md): Accepted
+- [0055 Apps are written against the platform contract, on a starter the Builder edits](/docs/decisions/0055-apps-on-the-platform-contract.md): Accepted
+- [0056 Connectors: a kit of definitions and one executor in the Hub](/docs/decisions/0056-connectors-kit-and-one-executor.md): Accepted
+- [0057 Connections by OAuth: one authorization row, a leased refresh, the app in one place](/docs/decisions/0057-connections-by-oauth.md): Accepted
+- [0058 Provider limits: the 429 wait now, one call per connection in step 20](/docs/decisions/0058-provider-limits-and-queues.md): Accepted
+- [0059 The Assistant's machine reaches the package registries](/docs/decisions/0059-assistant-machine-reaches-package-registries.md): Accepted
+- [0060 OpenAI subscription sign-in through the Codex client](/docs/decisions/0060-openai-subscription-sign-in.md): Accepted
+- [0061 A turn carries its activation as a Mastra agent scope](/docs/decisions/0061-turn-carries-its-activation-as-a-scope.md): Accepted
+- [0062 A write declares what only its provider knows](/docs/decisions/0062-a-write-declares-its-provider-facts.md): Accepted
+- [0063 Copy models proved on the founder's Sankhya, counting only](/docs/decisions/0063-copy-models-proof.md): Accepted
+- [0064 The company's Ontologia in Hub tables, grown by approved proposals](/docs/decisions/0064-company-ontology-in-hub-tables-by-approved-proposals.md): Accepted
+- [0065 The Brain on Mastra Knowledge, behind our isolation](/docs/decisions/0065-brain-on-mastra-knowledge-behind-our-isolation.md): Accepted
+- [0067 The Ontologia's metamodel: Palantir's core, roles and named links](/docs/decisions/0067-ontology-metamodel-palantir-core-roles-and-named-links.md): Accepted
+- [0068 Mastra's native tracing, kept in Mastra's database](/docs/decisions/0068-mastra-tracing-in-its-own-database.md): Accepted
+- [0069 Connectors: one definition of each system, our kit](/docs/decisions/0069-connectors-one-source-the-kit.md): Accepted
+- [0070 Copied company data lives in a lake on AWS](/docs/decisions/0070-copied-company-data-lives-in-a-lake-on-aws.md): Accepted
+- [0071 Connectors: the kit serves live calls, copies run as Singer taps](/docs/decisions/0071-connectors-kit-live-copies-singer.md): Accepted
+- [0072 The lab AWS account is provisional](/docs/decisions/0072-the-lab-aws-account-is-provisional.md): Accepted
+- [0073 The platform by CDK, one CloudFormation stack per company](/docs/decisions/0073-platform-by-cdk-one-stack-per-company.md): Accepted
+- [0074 Python for the extraction, in `apps/extraction`](/docs/decisions/0074-python-for-extraction-in-apps-extraction.md): Accepted
+- [0075 How the Hub reaches AWS](/docs/decisions/0075-how-the-hub-reaches-aws.md): Accepted
+- [0076 A copy runs as a Fargate task, and its end arrives by a queue](/docs/decisions/0076-a-copy-runs-as-a-fargate-task-ending-by-a-queue.md): Accepted
+- [0077 How a credential reaches the copy task](/docs/decisions/0077-how-a-credential-reaches-the-copy-task.md): Accepted (shareable class); Proposed (exclusive class)
+- [0078 How the lake knows who reads](/docs/decisions/0078-how-the-lake-knows-who-reads.md): Accepted
+- [0079 The agent reads the lake; the company's Neon serves the apps](/docs/decisions/0079-the-agent-reads-the-lake-neon-serves-apps.md): Accepted
+- [0080 A copy is declared per table; the raw layer appends, the current one follows the mode](/docs/decisions/0080-copy-declared-per-table-raw-appends.md): Accepted (incremental mode); Proposed (the other modes)
+- [0081 Publish on the merge of a release note](/docs/decisions/0081-publish-on-the-merge-of-a-release-note.md): Accepted
+- [0082 The lake holds tables and files](/docs/decisions/0082-the-lake-holds-tables-and-files.md): Accepted
+- [0083 Money takes the dictionary's scale, and rounds at the ninth place without one](/docs/decisions/0083-money-takes-the-dictionarys-scale-and-rounds-past-it.md): Accepted
+- [0084 The Builder is a server folder, and the Studio is for development only](/docs/decisions/0084-the-builder-is-a-server-folder-the-studio-is-for-development.md): Accepted
+
+## Rules
+- [Architecture](/docs/architecture.md)
+- [Code guide](/docs/guides/code.md)
+- [Data guide](/docs/guides/data.md)
+- [Delivery guide](/docs/guides/delivery.md)
+- [Design guide](/docs/guides/design.md)
+- [Security guide](/docs/guides/security.md)
+- [Testing guide](/docs/guides/testing.md)
+- [Web guide](/docs/guides/web.md)
+
+## Reference
+- [@conexus/client](/packages/client/README.md)
+
+## Product
+- [Visão](/VISION.md)
+- [O conceito do Conexus](/docs/product/conceito.md)
+- [As jornadas](/docs/product/jornadas.md)
+- [O mapa das áreas](/docs/product/mapa.md)
+
+## Not documented yet
+- apps/server/src/harness/memory
+- apps/server/src/harness/model-accounts
+- apps/server/src/harness/network
+- apps/server/src/harness/schema
+- apps/server/src/hub/access
+- apps/server/src/hub/audit
+- apps/server/src/hub/conversations
+- apps/server/src/hub/data
+- apps/server/src/hub/operations
+- apps/server/src/hub/status
+- apps/web/src/harness/model-accounts
+- apps/web/src/harness/network
+- apps/web/src/harness/observational-memory
+- apps/web/src/hub/access
+- apps/web/src/hub/apps
+- apps/web/src/hub/connectors
+- apps/web/src/hub/copies
+- apps/web/src/hub/data
+- apps/web/src/hub/identity
+- apps/web/src/hub/operations
+- apps/web/src/hub/projects
+- apps/web/src/hub/status
+- apps/web/src/hub/treatment
+- @conexus/client
+- @conexus/connectors

@@ -1474,3 +1474,16 @@ reference tool checks a read against its documentation.
   (`conexus-credenciais-framework`, 2026-11-20).
 - **Revisit when** `oauth4webapi` is installed or its version changes: reread the three lines at the
   installed version.
+
+## Docusaurus 3.10.2: the files an agent reads
+
+- **Library line.** Docusaurus has no output for agents. The candidate `docusaurus-plugin-llms`
+  0.6.2, read from the npm registry and not run, reads `docsDir` recursively before it filters
+  (`lib/utils.js:168-215`, and `docsDir` here is the repository), and writes cleaned copies of the
+  pages, not each file at its path from the repository root.
+- **Hand-made piece.** `site/llms-plugin.mjs`, the plugin API's `postBuild`: it copies each file
+  of `site/published.json` to its path in the build, puts `knowledge/llms.txt` at `/llms.txt` and
+  concatenates the files into `llms-full.txt`, as Mastra's own plugin does.
+- **Why.** One index serves the clone and the site, so each link must be the repository's path.
+- **Proof.** `site/llms.test.mjs`.
+- **Revisit when** Docusaurus or the plugin gains an output at the source's path.

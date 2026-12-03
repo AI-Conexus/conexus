@@ -10,8 +10,9 @@ the rules live in the guides and the decisions, and a page links to them by iden
 
 ## How to use it
 
-1. Read `knowledge/llms.txt`: one line per page, with its title and the sentence of its
-   `description`.
+1. Read `knowledge/llms.txt`: grouped by module, with each page's title and the sentence of its
+   `description`, then Decisions and Not documented yet. A subject in that last list has no page:
+   read its code.
 2. Open the page whose line answers the question. Its `code` field names the folders and files it
    covers, and its `packages` field the workspace packages.
 3. Read the code the page names before you trust a sentence of it. Where the page and the code

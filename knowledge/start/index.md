@@ -176,6 +176,9 @@ expose a `public.ts`; `ontology` holds only its tables and their versions so far
 A new subject follows [add a subject](../../docs/how-to/add-a-subject.md) and enters `subjectsOf`
 and `hubRoutes`. A new route is a new `defineOperation` in `@conexus/hub-api` plus a `serve` call.
 
+To ask the documentation, download `https://dev.conexus.fun/llms-full.txt` signed in with the
+AI-Conexus login and attach it to Claude, or open Claude Code in the repository.
+
 ## Decisions and rules
 
 - One program for the Hub and the Builder: [0006](../../docs/decisions/0006-one-program-hub-and-builder.md).

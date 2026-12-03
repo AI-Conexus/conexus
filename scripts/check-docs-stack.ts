@@ -4,7 +4,7 @@
 // Refusals are proved by planting each one in check-docs-stack.test.ts.
 // Revalidate by 2027-04-13, or when the repository's dependencies move out of package.json and pyproject.toml.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import { z } from 'zod'
 import { withoutFences } from './check-docs-method.ts'
 import { PYTHON_PROJECT, pythonDependencies } from './check-docs-python.ts'
@@ -41,6 +41,17 @@ function workspaceDirs(root: string, pattern: string, fail: Fail): string[] {
   return readdirSync(folder)
     .map((name) => join(folder, name))
     .filter((dir) => existsSync(join(dir, 'package.json')))
+}
+
+/** Each workspace's name and folder, from the root. */
+export function workspaces(root: string): { name: string; folder: string }[] {
+  if (!existsSync(join(root, 'package.json'))) return []
+  return (manifest(root).workspaces ?? [])
+    .flatMap((pattern) => workspaceDirs(root, pattern, () => undefined))
+    .flatMap((dir) => {
+      const name = manifest(dir).name
+      return name === undefined ? [] : [{ name, folder: relative(root, dir) }]
+    })
 }
 
 /** The root and each workspace. */

@@ -1,0 +1,9 @@
+[
+  "VISION.md",
+  "docs/architecture.md",
+  "docs/product/{conceito,mapa,jornadas}.md",
+  "docs/guides/*.md",
+  "docs/decisions/*.md",
+  "knowledge/*/**/*.md",
+  "packages/*/README.md"
+]

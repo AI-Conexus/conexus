@@ -7,7 +7,7 @@
 // A link is inline or a reference definition, and a fragment must name a heading of the Markdown
 // file it points to, an ATX or a Setext heading, read by its rendered text. Refusals are proved by planting each one in check-docs.test.ts.
 // Revalidate by 2027-04-13, or when the list in delivery L24 changes.
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, globSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { parse } from 'yaml'
@@ -22,7 +22,7 @@ import {
 import { pathProblems, suffixesOf } from './check-docs-paths.ts'
 import { stackProblems, workspaceNames } from './check-docs-stack.ts'
 import { runCommand } from './command.ts'
-import { EMPTY_INDEX, KNOWLEDGE_INDEX, knowledgeIndex, knowledgePages } from './knowledge-index.ts'
+import { covers, KNOWLEDGE_INDEX, knowledgeIndex, knowledgePages } from './knowledge-index.ts'
 import { repositoryFiles } from './repository-files.ts'
 
 const args = parseArgs({ options: { base: { type: 'string' } }, allowPositionals: true })
@@ -239,11 +239,6 @@ function checkRetired(file: string, text: string) {
   }
 }
 
-/** Whether the path a page's `code` names, a file or a folder, is or holds the file. */
-function covers(code: string, file: string): boolean {
-  return file === code || file.startsWith(code.endsWith('/') ? code : `${code}/`)
-}
-
 const repository = repositoryFiles(root, () => walk(root)).map((path) => relative(root, path))
 const knowledge = knowledgePages(root)
 
@@ -265,10 +260,10 @@ function checkKnowledgeIndex() {
   if (knowledge.problems.length > 0) return
   const path = join(root, KNOWLEDGE_INDEX)
   const written = existsSync(path) ? readFileSync(path, 'utf8') : undefined
-  const expected = knowledgeIndex(root, knowledge.pages)
-  // A repository with nothing to list needs no index file.
-  if (written === undefined && expected === EMPTY_INDEX) return
-  if (written !== expected) {
+  // A repository with no page and no package README needs no index file.
+  const readmes = globSync('packages/*/README.md', { cwd: root })
+  if (written === undefined && knowledge.pages.length + readmes.length === 0) return
+  if (written !== knowledgeIndex(root, knowledge.pages)) {
     fail('knowledge-index-stale', KNOWLEDGE_INDEX, 'run npm run knowledge')
   }
 }

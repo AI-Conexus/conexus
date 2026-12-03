@@ -1,19 +1,12 @@
 import { resolve } from 'node:path'
 import micromatch from 'micromatch'
+import { llmsPlugin } from './llms-plugin.mjs'
 import { outsideLinks } from './outside-links.mjs'
+import PUBLISHED from './published.json'
 
 const REPOSITORY = 'https://github.com/developmentconexus-ops/conexus'
 // Docusaurus loads this file as CommonJS, so no import.meta; its scripts run in site/.
 const ROOT = resolve('..')
-// What the site shows, read where each file lives: paths from the repository root.
-const PUBLISHED = [
-  'VISION.md',
-  'docs/architecture.md',
-  'docs/product/{conceito,mapa,jornadas}.md',
-  'knowledge/*/**/*.md',
-  'packages/*/README.md',
-]
-
 // One Prism theme for both modes: each colour is a token that src/css/custom.css resolves per theme.
 function codeColor(name, ...types) {
   return { types, style: { color: `var(--cx-code-${name})` } }
@@ -40,8 +33,8 @@ export default {
   trailingSlash: true,
   onBrokenLinks: 'throw',
   onBrokenAnchors: 'throw',
-  // llms.txt and each knowledge page as raw Markdown.
-  staticDirectories: ['../knowledge', 'static'],
+  // What the site shows is published.json, read where each file lives: paths from the repository root.
+  plugins: [[llmsPlugin, { root: ROOT, published: PUBLISHED }]],
   i18n: { defaultLocale: 'pt-BR', locales: ['pt-BR'] },
   // A .md file is CommonMark, so `<T>` and `{ id }` in prose are text.
   markdown: { format: 'detect', mermaid: true, hooks: { onBrokenMarkdownLinks: 'throw' } },

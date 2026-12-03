@@ -375,3 +375,7 @@ Muda: as regras L1 a L20 e L27 a L29 saem de `docs/guides/delivery.md` para `.ag
 Em 2026-12-03, o fundador aprovou o novo padrão do repositório privado `conexus-estudos`, com as respostas "1. Arquiva / 2. Aceito / 3. Sim / 4. Sim / 5. Sim / 6. Sim"; a 6 aprova este pull request de método (L20).
 
 Muda: o padrão de 2026-12-03 trocou o desenho `estudos/<pasta>/`. Os relatórios moram em `marcos/`, `cards/<n>-<nome>/`, `assuntos/<assunto>/`, `arquivo/` e `referencias/`; cada nota é `<data>-<nome>.md` com cabeçalho YAML (`tipo`, `data`, `assunto`, `card`, `marco`, `estado`, `aliases`); as notas de um cartão ficam soltas na pasta dele; não há `report.md`; o índice do README é gerado por `indice.py`; `mapa-antigo.tsv` mapeia cada caminho antigo. Só as frases sobre onde moram os relatórios mudam (L21 do guia de entrega); as frases de 2026-11-23 acima ficam como história.
+
+## Mudança de método: a porta do agente
+
+Em 2026-12-03, ao cartão #1652, o fundador respondeu "Aprovo as tres mudanças", "Aprvad" (a estrutura em quatro abas) e "1. Okay", e aprovou o cartão com "Aprovo o cartão #1652". Muda uma skill: a `conexus-knowledge` diz que o `knowledge/llms.txt` é agrupado por módulo, com as decisões e a lista "Not documented yet", e que um assunto dessa lista não tem página: lê-se o código dele.
