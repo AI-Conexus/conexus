@@ -53,4 +53,4 @@ headers in its own `fetch`.
   Hub at run time. A number in `params` or `query` goes into the address as text.
 - A call has a 10 s deadline over the whole answer unless it names another, or `null`.
 
-[0003]: ../../docs/decisions/0003-repository-shape.md
+[0003]: ../../docs/decisions/
