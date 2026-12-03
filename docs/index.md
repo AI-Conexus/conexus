@@ -16,4 +16,4 @@ One line each.
 - [guides/testing.md](guides/testing.md): test tools, assertions, doubles.
 - [guides/delivery.md](guides/delivery.md): what the repository keeps.
 - [guides/design.md](guides/design.md): how screens look, move and speak; [web](guides/web.md): how the Hub's screens are organized.
-- [decisions/](decisions/): one costly choice per file; line 3 says if it stands.
+- [decisions/](decisions/): one costly choice per file, in its module's folder; line 3 says if it stands.

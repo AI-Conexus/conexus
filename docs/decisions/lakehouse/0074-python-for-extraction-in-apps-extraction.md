@@ -43,7 +43,7 @@ CI cannot check the Python project as it checks TypeScript, or the copy contract
 Accepted 2026-11-19. Founder: F8 "sim" (Python in the same repository, studying the industry's
 way); B "okay" (`apps/extraction` with `uv`).
 
-[0002]: 0002-typescript-node-24-run-directly.md
-[0003]: 0003-repository-shape.md
-[0071]: 0071-connectors-kit-live-copies-singer.md
+[0002]: ../platform/0002-typescript-node-24-run-directly.md
+[0003]: ../platform/0003-repository-shape.md
+[0071]: ../connectors/0071-connectors-kit-live-copies-singer.md
 [0076]: 0076-a-copy-runs-as-a-fargate-task-ending-by-a-queue.md

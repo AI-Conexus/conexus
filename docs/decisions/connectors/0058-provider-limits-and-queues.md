@@ -15,7 +15,7 @@ Conexus has one Mercado Livre app, so every company shares it. Basis: the founde
   read once; otherwise it answers `BUSY`. The person reads "O fornecedor pediu para esperar".
 - **Step 20:** one call at a time per connection, in process; a waiter past its deadline gets DEADLINE.
 - **Copies:** the Hub's clock says when; the run and its queue are
-  [0076](0076-a-copy-runs-as-a-fargate-task-ending-by-a-queue.md).
+  [0076](../lakehouse/0076-a-copy-runs-as-a-fargate-task-ending-by-a-queue.md).
 - **Not now:** a large workflow engine, Redis, or a limiter shared across Hub copies.
 - The in-process limiter holds only while one Hub process runs. It moves to the database before a
   second Hub process starts.
@@ -45,4 +45,4 @@ reopened it.
 ## State
 
 Accepted: the founder approved the study's path on 2026-10-30 (no quote recorded). Amended by
-[0076](0076-a-copy-runs-as-a-fargate-task-ending-by-a-queue.md).
+[0076](../lakehouse/0076-a-copy-runs-as-a-fargate-task-ending-by-a-queue.md).

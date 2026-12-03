@@ -54,6 +54,22 @@ function decisions(records: Record<string, string>): Record<string, string> {
   }
 }
 
+test('decisão em subpasta tem teto e linha de Status', () => {
+  const run = check(
+    decisions({
+      'access/0001-x.md': record('Accepted', words(351)),
+      'apps/0002-y.md': record(undefined, '## Context'),
+      'platform/0003-z.md': record('Superseded by [0004]', 'Z.'),
+      'apps/0004-w.md': record('Accepted', 'W.'),
+    }),
+  )
+  assert.equal(run.status, 1, run.stdout)
+  assert.deepEqual(run.stderr.trim().split('\n').sort(), [
+    'decision-without-status: docs/decisions/apps/0002-y.md: line 3 is not a Status: line',
+    'document-too-long: docs/decisions/access/0001-x.md: 354 words, the ceiling is 350',
+  ])
+})
+
 const REFUSALS: [string, Record<string, string>][] = [
   ['document-too-long', { ...decisions({ '0001-x.md': record('Accepted', words(351)) }) }],
   ['document-too-long', { 'VISION.md': words(1601) }],

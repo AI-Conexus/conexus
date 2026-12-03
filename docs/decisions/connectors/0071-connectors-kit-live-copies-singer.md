@@ -15,7 +15,7 @@ chose Singer as the copy contract, run by Meltano, and asked that no piece take 
 - One adapter makes the tap from the kit for every API system. It reads only the copy declaration
   [0080], imports only the kit's index and names no connector; its tests run for every connector
   declaring a table. Machine rules, from the first copy stage.
-- Money stays an exact decimal; what does not fit follows [0083](0083-money-takes-the-dictionarys-scale-and-rounds-past-it.md).
+- Money stays an exact decimal; what does not fit follows [0083](../lakehouse/0083-money-takes-the-dictionarys-scale-and-rounds-past-it.md).
 - Meltano's ready taps stay out until a system asks; they are references.
 
 ## Criterion
@@ -46,10 +46,10 @@ A system's copy cannot be declared as data, or a client asks for a database sour
 ## State
 
 Accepted 2026-11-21. Founder, 2026-11-19: "A sim"; 2026-11-20: "sim" (the kit for credentials),
-"Confirma" (the adapter's tap); 2026-11-21: "G2 a". Amended by [0082](0082-the-lake-holds-tables-and-files.md) and 0083.
+"Confirma" (the adapter's tap); 2026-11-21: "G2 a". Amended by [0082](../lakehouse/0082-the-lake-holds-tables-and-files.md) and 0083.
 
 [0056]: 0056-connectors-kit-and-one-executor.md
 [0057]: 0057-connections-by-oauth.md
 [0069]: 0069-connectors-one-source-the-kit.md
-[0076]: 0076-a-copy-runs-as-a-fargate-task-ending-by-a-queue.md
-[0080]: 0080-copy-declared-per-table-raw-appends.md
+[0076]: ../lakehouse/0076-a-copy-runs-as-a-fargate-task-ending-by-a-queue.md
+[0080]: ../lakehouse/0080-copy-declared-per-table-raw-appends.md

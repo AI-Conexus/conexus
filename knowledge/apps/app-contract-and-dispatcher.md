@@ -181,7 +181,7 @@ A new field of `db` or `connectors` changes `props.ts` and the stub that fills i
 
 ## Decisions and rules
 
-- [0024](../../docs/decisions/0024-app-address-one-host-per-app.md).
-- [0045](../../docs/decisions/0045-app-reads-by-query-writes-by-one-batch.md).
-- [0047](../../docs/decisions/0047-one-call-limits-in-the-dispatcher.md).
-- [0055](../../docs/decisions/0055-apps-on-the-platform-contract.md).
+- [0024](../../docs/decisions/apps/0024-app-address-one-host-per-app.md).
+- [0045](../../docs/decisions/apps/0045-app-reads-by-query-writes-by-one-batch.md).
+- [0047](../../docs/decisions/apps/0047-one-call-limits-in-the-dispatcher.md).
+- [0055](../../docs/decisions/apps/0055-apps-on-the-platform-contract.md).

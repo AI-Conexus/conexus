@@ -1,6 +1,6 @@
 # Set up the Hub server
 
-Decision: [0035](../decisions/0035-publish-through-a-runner-on-the-server.md).
+Decision: [0035](../decisions/platform/0035-publish-through-a-runner-on-the-server.md).
 
 ## Prepare the server
 
@@ -47,13 +47,13 @@ login, which only `migrate` mounts. `migrate` creates Mastra's database.
 No code reads Git now; setup still needs these. The founder makes a
 private R2 bucket and its key; firstmate writes `hub_git_copy_key` (`<key id> <secret>`), `hub_e2b_api_key` and, in `hub.env`,
 `HUB_GIT_COPY_BUCKET` and `HUB_INSTALLATION_ID` (`openssl rand -hex 12`)
-([0051](../decisions/0051-builder-machine-git-and-copy-in-r2.md)). Every installation makes its own id and never copies production's `hub.env`.
+([0051](../decisions/apps/0051-builder-machine-git-and-copy-in-r2.md)). Every installation makes its own id and never copies production's `hub.env`.
 
 ## Connector app keys
 
 Firstmate writes `hub_connector_apps` beside those keys, uid 1000, mode 0400:
 `{"<connector id>":{"clientId":"...","clientSecret":"..."}}`, one OAuth app per connector
-([0057](../decisions/0057-connections-by-oauth.md)). `deploy.sh` refuses to run without it.
+([0057](../decisions/connectors/0057-connections-by-oauth.md)). `deploy.sh` refuses to run without it.
 
 ## Session secret and first person
 

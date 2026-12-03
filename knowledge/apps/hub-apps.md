@@ -43,7 +43,7 @@ on the first send. It holds two pointers, `live_version_id` (the Prévia) and
 The end of a Builder turn calls `apps.sendFromBuilder` as the turn's person, with the run id as the
 attempt key (`apps/server/src/main.ts`, `hub/apps/app-versions.ts`). `sendVersion`
 (`hub/apps/send.ts`) runs in this order, following decision
-[0046](../../docs/decisions/0046-version-worker-first-migrations-in-one-transaction.md):
+[0046](../../docs/decisions/apps/0046-version-worker-first-migrations-in-one-transaction.md):
 
 1. One transaction stores the blobs, the version as `sending` and the files, and takes the app's
    send claim. A second send while a live claim exists is refused with `APP_VERSION_SENDING`.
@@ -72,7 +72,7 @@ and removes the rest, Worker first (`hub/apps/prune.ts`).
 
 ### The Prévia and the published app, each on its host
 
-There is one Worker per version, and each environment has its own host ([0024](../../docs/decisions/0024-app-address-one-host-per-app.md)): the published app
+There is one Worker per version, and each environment has its own host ([0024](../../docs/decisions/apps/0024-app-address-one-host-per-app.md)): the published app
 at `<label>`, the Prévia at `<label>--previa`, under the same apps' domain. The host a visit opens
 says which version it runs ([the app contract and the dispatcher](app-contract-and-dispatcher.md)).
 A tab opened through `/apps/open` is on the published host and runs `published_version_id`. The
@@ -170,5 +170,5 @@ statement kind in a migration changes `migration-rule.ts`.
 
 ## Decisions and rules
 
-- [0046](../../docs/decisions/0046-version-worker-first-migrations-in-one-transaction.md).
-- [0024](../../docs/decisions/0024-app-address-one-host-per-app.md).
+- [0046](../../docs/decisions/apps/0046-version-worker-first-migrations-in-one-transaction.md).
+- [0024](../../docs/decisions/apps/0024-app-address-one-host-per-app.md).

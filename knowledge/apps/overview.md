@@ -43,5 +43,5 @@ Read the page of the part you change.
 
 ## Decisions and rules
 
-- Apps on the platform contract: [0055](../../docs/decisions/0055-apps-on-the-platform-contract.md).
-- Mastra's agent as the engine: [0027](../../docs/decisions/0027-mastra-builder-engine.md).
+- Apps on the platform contract: [0055](../../docs/decisions/apps/0055-apps-on-the-platform-contract.md).
+- Mastra's agent as the engine: [0027](../../docs/decisions/apps/0027-mastra-builder-engine.md).

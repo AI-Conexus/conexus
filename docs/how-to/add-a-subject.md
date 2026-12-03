@@ -1,6 +1,6 @@
 # Add a subject to the Hub
 
-A subject is a folder that holds one product theme ([0003](../decisions/0003-repository-shape.md)):
+A subject is a folder that holds one product theme ([0003](../decisions/platform/0003-repository-shape.md)):
 its routes, tables, tests and a `public.ts`. This page lists what a new Hub subject with tables, an
 agent tool and a screen touches, in order, and which part of the repository refuses a missing
 step. Start from `apps/server/src/hub/lake/`, a complete one. `apps/server/src/hub/ontology/`

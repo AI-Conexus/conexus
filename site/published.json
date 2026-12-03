@@ -4,7 +4,7 @@
   "docs/product/{conceito,mapa,catalogo,movimento}.md",
   "docs/how-to/*.md",
   "docs/guides/*.md",
-  "docs/decisions/*.md",
+  "docs/decisions/**/*.md",
   "knowledge/*/**/*.md",
   "packages/*/README.md"
 ]

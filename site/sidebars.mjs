@@ -1,5 +1,15 @@
 import { globSync } from 'node:fs'
 
+const MODULES = [
+  ['Acesso', 'access'],
+  ['Conectores', 'connectors'],
+  ['Lakehouse', 'lakehouse'],
+  ['Agentes e Mastra', 'agents'],
+  ['Apps e Construtor', 'apps'],
+  ['Plataforma', 'platform'],
+  ['Memória e Ontologia', 'memory'],
+]
+
 /** One section per module folder of knowledge/, whose name opens its overview. Docusaurus refuses an
  * empty category, so a module's section enters with its first page. */
 function moduleSection(label, folder, overview = 'overview') {
@@ -52,7 +62,11 @@ export default {
     sector('Decisões e regras', [
       'docs/architecture',
       folderSection('Guias', 'docs/guides'),
-      folderSection('Decisões', 'docs/decisions'),
+      {
+        type: 'category',
+        label: 'Decisões',
+        items: MODULES.map(([label, folder]) => folderSection(label, `docs/decisions/${folder}`)),
+      },
     ]),
   ],
   produto: [

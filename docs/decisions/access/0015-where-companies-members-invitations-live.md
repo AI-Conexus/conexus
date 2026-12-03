@@ -8,7 +8,7 @@ Who belongs to which company is the center of authority. The earlier decision, C
 
 ## Decision
 
-Better Auth's organization and admin plugins hold companies, members, invitations and roles. The requirements stay: [security S6, S7, S12 and S13](../guides/security.md), [0012] and [0016].
+Better Auth's organization and admin plugins hold companies, members, invitations and roles. The requirements stay: [security S6, S7, S12 and S13](../../guides/security.md), [0012] and [0016].
 
 ## Criterion
 
@@ -41,4 +41,4 @@ A login test fails because of the chosen tables.
 
 Reopened 2026-10-13: "5 A". Closed by step 4, approved and used
 ([approval](https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/e04-empresa-e-convite.md)). Since 2026-11-29 members' changes of people
-use plugin endpoints, with no owners' lock ([security S11](../guides/security.md)).
+use plugin endpoints, with no owners' lock ([security S11](../../guides/security.md)).

@@ -2,7 +2,9 @@
 // successor that has no record, or says in its text a successor its Status: line does not (delivery L24).
 // Refusals are proved by planting each one in check-docs.test.ts.
 // Revalidate by 2027-04-21, or when the Status values in delivery L24 change.
-const DECISION = /^docs\/decisions\/[^/]+\.md$/
+import { basename } from 'node:path'
+
+const DECISION = /^docs\/decisions\/(?:[^/]+\/)?[^/]+\.md$/
 const STATUS_LINE =
   /^Status: (?:Accepted|Proposed|Superseded by \[(\d{4})\]|Accepted \([^()]+\); Proposed \([^()]+\))$/
 const SUPERSEDED_BY = /Superseded by\s+\[(\d{4})\]/g
@@ -33,7 +35,7 @@ export function decisionProblems(texts: ReadonlyMap<string, string>): string[] {
     const successor = status[1]
     if (
       successor !== undefined &&
-      !files.some((other) => other.startsWith(`docs/decisions/${successor}-`))
+      !files.some((other) => isDecision(other) && basename(other).startsWith(`${successor}-`))
     ) {
       problems.push(`decision-successor-missing: ${file}: [${successor}] has no record`)
     }

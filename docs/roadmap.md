@@ -32,12 +32,12 @@ O Conexus são três Solutions, Dados e contexto, Agentes e Apps, sobre a Plataf
 ([VISION.md](../VISION.md)). Os agentes e os apps chegam ao dado da empresa só pelo contrato de
 acesso, com três verbos: descrever, ler e agir. Atrás do contrato podem estar as nossas cópias, no
 lago de cada empresa, na AWS
-([0070](decisions/0070-copied-company-data-lives-in-a-lake-on-aws.md)); as ferramentas ao vivo do
+([0070](decisions/lakehouse/0070-copied-company-data-lives-in-a-lake-on-aws.md)); as ferramentas ao vivo do
 kit, como o Gmail, que o agente consulta e nunca copia; e, mais tarde, a plataforma de dados ou o
 banco que a empresa já tem. Ideia nova entra pelo estudo de um cartão, nunca por fora do quadro.
 
 O código dos agentes mora em `packages/agents`
-([0084](decisions/0084-the-builder-is-a-server-folder-the-studio-is-for-development.md)). O
+([0084](decisions/apps/0084-the-builder-is-a-server-folder-the-studio-is-for-development.md)). O
 Mastra Studio roda só num Hub local, atrás do cookie do Hub, e nunca em produção.
 
 Cada área tem uma trilha, o campo Trilha do [quadro](https://github.com/users/leandrotcawork/projects/1).
@@ -57,9 +57,9 @@ empresa.
 ## O que você fornece
 
 Já fornecido: Cloudflare (Workers Paid e Workers for Platforms), o Neon (o do Hub no plano Launch,
-pago, desde 2026-11-12: [0068](decisions/0068-mastra-tracing-in-its-own-database.md)), as
+pago, desde 2026-11-12: [0068](decisions/agents/0068-mastra-tracing-in-its-own-database.md)), as
 assinaturas de modelo, o E2B grátis, o R2, o usuário de leitura no Sankhya e a conta de laboratório
-da AWS ([0072](decisions/0072-the-lab-aws-account-is-provisional.md)). O que falta fornecer, e
+da AWS ([0072](decisions/lakehouse/0072-the-lab-aws-account-is-provisional.md)). O que falta fornecer, e
 quando, está no cartão que o pede.
 
 ## As suas respostas

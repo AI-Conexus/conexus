@@ -181,7 +181,7 @@ AI-Conexus login and attach it to Claude, or open Claude Code in the repository.
 
 ## Decisions and rules
 
-- One program for the Hub and the Builder: [0006](../../docs/decisions/0006-one-program-hub-and-builder.md).
-- Mastra's tables in their own database: [0010](../../docs/decisions/0010-mastra-tables-own-database.md).
-- Company scope and row policies: [0039](../../docs/decisions/0039-company-scope-and-row-policy-in-the-hub.md).
+- One program for the Hub and the Builder: [0006](../../docs/decisions/platform/0006-one-program-hub-and-builder.md).
+- Mastra's tables in their own database: [0010](../../docs/decisions/agents/0010-mastra-tables-own-database.md).
+- Company scope and row policies: [0039](../../docs/decisions/access/0039-company-scope-and-row-policy-in-the-hub.md).
 - The import law between subjects: [code C3 to C8](../../docs/guides/code.md).

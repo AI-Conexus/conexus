@@ -1,7 +1,7 @@
 # Seal the model accounts' credentials
 
 The installation's keys seal every model account's credential, bound to its row (security S32,
-S33). Decision: [0049](../decisions/0049-model-accounts-keys-sign-ins-queues.md).
+S33). Decision: [0049](../decisions/agents/0049-model-accounts-keys-sign-ins-queues.md).
 
 ## Write the key file
 

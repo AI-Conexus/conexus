@@ -40,7 +40,7 @@ const CEILINGS: readonly (readonly [RegExp, number])[] = [
   [/^docs\/guides\/(testing|web)\.md$/, 2000],
   [/^docs\/guides\/delivery\.md$/, 590],
   [/^\.agents\/references\/delivery\.md$/, 1710],
-  [/^docs\/decisions\/[^/]+\.md$/, 350],
+  [/^docs\/decisions\/.+\.md$/, 350],
   [/^docs\/how-to\/[^/]+\.md$/, 800],
   [/^knowledge\/.+\.md$/, 1500],
   [/^\.agents\/skills\/[^/]+\/SKILL\.md$/, 1000],

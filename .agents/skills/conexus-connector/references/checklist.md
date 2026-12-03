@@ -8,9 +8,9 @@ that fails is a finding with its file and line; the review skill labels it.
 - No provider name, route, field, error code or limit outside `packages/connectors` (S36). Search
   the diff's Hub, web and prompt files for the connector id and its codes.
 - No Python, card or prompt redeclares a system the kit declares
-  ([0074](../../../../docs/decisions/0074-python-for-extraction-in-apps-extraction.md)).
+  ([0074](../../../../docs/decisions/lakehouse/0074-python-for-extraction-in-apps-extraction.md)).
 - No Nango or other connector platform package or call
-  ([0069](../../../../docs/decisions/0069-connectors-one-source-the-kit.md)).
+  ([0069](../../../../docs/decisions/connectors/0069-connectors-one-source-the-kit.md)).
 
 ## The contract
 
@@ -41,7 +41,7 @@ that fails is a finding with its file and line; the review skill labels it.
 ## Each write
 
 - Declared in `writes`, with `uncertain`, `idOf` and `fixed`
-  ([0062](../../../../docs/decisions/0062-a-write-declares-its-provider-facts.md)), never
+  ([0062](../../../../docs/decisions/connectors/0062-a-write-declares-its-provider-facts.md)), never
   idempotent, never retried.
 - The Hub learns nothing of the provider from it: no Hub branch on its id or code.
 - An agent tool that writes follows [live](live.md), "Approval of a write tool".

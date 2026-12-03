@@ -49,4 +49,4 @@ A provider's refresh needs idempotency, or a company brings its own app.
 No founder word on this record; step 19.1 was approved
 ([approval](https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/e191-ligar-por-oauth.md)).
 
-[0049]: 0049-model-accounts-keys-sign-ins-queues.md
+[0049]: ../agents/0049-model-accounts-keys-sign-ins-queues.md

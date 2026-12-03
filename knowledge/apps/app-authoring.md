@@ -81,5 +81,5 @@ change needs a new Builder machine template ([the Builder's template](../../docs
 
 ## Decisions and rules
 
-- The Builder's folder: [0084](../../docs/decisions/0084-the-builder-is-a-server-folder-the-studio-is-for-development.md).
-- Apps on the platform contract: [0055](../../docs/decisions/0055-apps-on-the-platform-contract.md).
+- The Builder's folder: [0084](../../docs/decisions/apps/0084-the-builder-is-a-server-folder-the-studio-is-for-development.md).
+- Apps on the platform contract: [0055](../../docs/decisions/apps/0055-apps-on-the-platform-contract.md).

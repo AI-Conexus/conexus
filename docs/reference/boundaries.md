@@ -1455,8 +1455,8 @@ reference tool checks a read against its documentation.
 - **Hand-made piece.** `scripts/release-note.ts`, the one owner of the note's format, run by CI on the
   pull request and by Publish's `version` job; and `infra/runner-job-started.sh`, which accepts a
   push to `refs/heads/main` and a manual run of `main`, and refuses a Release, a tag and any other
-  event ([0081](../decisions/0081-publish-on-the-merge-of-a-release-note.md), amending
-  [0035](../decisions/0035-publish-through-a-runner-on-the-server.md)).
+  event ([0081](../decisions/platform/0081-publish-on-the-merge-of-a-release-note.md), amending
+  [0035](../decisions/platform/0035-publish-through-a-runner-on-the-server.md)).
 - **Proof.** `scripts/release-note.test.ts`, one case per refusal code; `scripts/runner-hook.test.ts`,
   the accepted and refused events.
 - **Revisit when** GitHub Actions can refuse a workflow run by the content of a file, or the

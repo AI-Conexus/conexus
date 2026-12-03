@@ -1,7 +1,7 @@
 # Set up the invitation mail
 
 How the Hub gets the token and the addresses it sends invitations with. Decision:
-[0017](../decisions/0017-invitation-email-cloudflare.md). The server itself is set up by
+[0017](../decisions/access/0017-invitation-email-cloudflare.md). The server itself is set up by
 [hub-server](hub-server.md).
 
 ## Prepare the sender

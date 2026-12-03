@@ -1,7 +1,7 @@
 # Set up the companies' databases
 
 How the Hub gets the key that creates and deletes each company's Neon project. Decision:
-[0040](../decisions/0040-company-database-through-neon.md). The server itself is set up by
+[0040](../decisions/apps/0040-company-database-through-neon.md). The server itself is set up by
 [hub-server](hub-server.md).
 
 ## Two organizations

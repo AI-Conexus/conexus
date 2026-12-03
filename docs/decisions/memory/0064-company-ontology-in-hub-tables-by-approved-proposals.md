@@ -45,7 +45,7 @@ Knowledge stores typed, isolated records, or approvals fall behind proposals.
 
 Accepted 2026-11-12; amended 2026-11-12 ("L1", "P1", `M`, "Q1 / R1", G4; [0067]).
 
-[0010]: 0010-mastra-tables-own-database.md
-[0039]: 0039-company-scope-and-row-policy-in-the-hub.md
-[0056]: 0056-connectors-kit-and-one-executor.md
+[0010]: ../agents/0010-mastra-tables-own-database.md
+[0039]: ../access/0039-company-scope-and-row-policy-in-the-hub.md
+[0056]: ../connectors/0056-connectors-kit-and-one-executor.md
 [0067]: 0067-ontology-metamodel-palantir-core-roles-and-named-links.md

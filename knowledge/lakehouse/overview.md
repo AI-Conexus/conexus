@@ -99,7 +99,7 @@ new events.Rule(stack, 'CopyStopped', {
 
 A round has no state column: it is open until `ended_at` is set, and its `outcome` says how it
 closed. Nothing holds a lease on the task; the queue and the sweep are the only ways a round ends
-after it starts ([0076](../../docs/decisions/0076-a-copy-runs-as-a-fargate-task-ending-by-a-queue.md)).
+after it starts ([0076](../../docs/decisions/lakehouse/0076-a-copy-runs-as-a-fargate-task-ending-by-a-queue.md)).
 
 ## The four areas
 
@@ -114,7 +114,7 @@ after it starts ([0076](../../docs/decisions/0076-a-copy-runs-as-a-fargate-task-
 
 `raw` keeps a row only until `current` takes it, unless the table declares `history: true`.
 Numbers without a declared precision become `decimal(38,9)`, rounded half up past the ninth place
-([0083](../../docs/decisions/0083-money-takes-the-dictionarys-scale-and-rounds-past-it.md)).
+([0083](../../docs/decisions/lakehouse/0083-money-takes-the-dictionarys-scale-and-rounds-past-it.md)).
 
 ## Live reads and copied reads
 
@@ -174,8 +174,8 @@ treatment until they are updated.
 
 ## Decisions and rules
 
-- The lake on AWS: [0070](../../docs/decisions/0070-copied-company-data-lives-in-a-lake-on-aws.md); the lab account: [0072](../../docs/decisions/0072-the-lab-aws-account-is-provisional.md).
-- One stack per company: [0073](../../docs/decisions/0073-platform-by-cdk-one-stack-per-company.md); how the Hub reaches AWS: [0075](../../docs/decisions/0075-how-the-hub-reaches-aws.md).
-- A copy as a Fargate task ending by a queue: [0076](../../docs/decisions/0076-a-copy-runs-as-a-fargate-task-ending-by-a-queue.md); the credential in the task: [0077](../../docs/decisions/0077-how-a-credential-reaches-the-copy-task.md).
-- Who reads the lake: [0078](../../docs/decisions/0078-how-the-lake-knows-who-reads.md), [0079](../../docs/decisions/0079-the-agent-reads-the-lake-neon-serves-apps.md) (not built yet, see above).
-- The copy declared per table: [0080](../../docs/decisions/0080-copy-declared-per-table-raw-appends.md).
+- The lake on AWS: [0070](../../docs/decisions/lakehouse/0070-copied-company-data-lives-in-a-lake-on-aws.md); the lab account: [0072](../../docs/decisions/lakehouse/0072-the-lab-aws-account-is-provisional.md).
+- One stack per company: [0073](../../docs/decisions/lakehouse/0073-platform-by-cdk-one-stack-per-company.md); how the Hub reaches AWS: [0075](../../docs/decisions/lakehouse/0075-how-the-hub-reaches-aws.md).
+- A copy as a Fargate task ending by a queue: [0076](../../docs/decisions/lakehouse/0076-a-copy-runs-as-a-fargate-task-ending-by-a-queue.md); the credential in the task: [0077](../../docs/decisions/lakehouse/0077-how-a-credential-reaches-the-copy-task.md).
+- Who reads the lake: [0078](../../docs/decisions/lakehouse/0078-how-the-lake-knows-who-reads.md), [0079](../../docs/decisions/lakehouse/0079-the-agent-reads-the-lake-neon-serves-apps.md) (not built yet, see above).
+- The copy declared per table: [0080](../../docs/decisions/lakehouse/0080-copy-declared-per-table-raw-appends.md).

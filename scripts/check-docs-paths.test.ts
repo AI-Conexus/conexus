@@ -85,7 +85,7 @@ test('aceita o que não é do repositório: biblioteca, referência e app gerado
 
 test('aceita o que um registro datado diz: ele nomeia o que foi ou será', () => {
   const run = check({
-    'docs/decisions/0001-x.md':
+    'docs/decisions/platform/0001-x.md':
       '# 0001. X\n\nStatus: Accepted\n\nIt cites `conversation/turn-log.ts`.\n',
   })
   assert.equal(run.status, 0, run.stderr)

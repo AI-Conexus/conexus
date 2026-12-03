@@ -66,5 +66,5 @@ dispatcher through the same package. A change to what an author writes goes in `
 
 ## Decisions and rules
 
-- Apps on the platform contract: [0055](../../docs/decisions/0055-apps-on-the-platform-contract.md).
-- One call's limits: [0047](../../docs/decisions/0047-one-call-limits-in-the-dispatcher.md).
+- Apps on the platform contract: [0055](../../docs/decisions/apps/0055-apps-on-the-platform-contract.md).
+- One call's limits: [0047](../../docs/decisions/apps/0047-one-call-limits-in-the-dispatcher.md).

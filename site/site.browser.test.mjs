@@ -100,12 +100,10 @@ for (const scheme of ['light', 'dark']) {
 
 test('as quatro abas', async () => {
   const page = await open(LAKEHOUSE, 'light', 1366)
-  assert.deepEqual(await page.locator('.navbar__items:not(.navbar__items--right) .navbar__link').allTextContents(), [
-    'Docs',
-    'Referência',
-    'Decisões e regras',
-    'Produto',
-  ])
+  assert.deepEqual(
+    await page.locator('.navbar__items:not(.navbar__items--right) .navbar__link').allTextContents(),
+    ['Docs', 'Referência', 'Decisões e regras', 'Produto'],
+  )
   await page.close()
 })
 
@@ -141,6 +139,26 @@ test('a ordem dos módulos e a visão geral no clique', async () => {
     await page.locator('.theme-doc-sidebar-menu').getByRole('link', { name: label }).click()
     await page.waitForURL(`${ORIGIN}/knowledge/${folder}/overview/`)
   }
+  await page.close()
+})
+
+test('decisões por módulo', async () => {
+  const page = await open('/docs/decisions/access/better-auth-for-passwords/', 'light', 1366)
+  const modules = page.locator(
+    '.theme-doc-sidebar-item-category-level-2 .theme-doc-sidebar-item-category',
+  )
+  assert.deepEqual(
+    await modules.locator(':scope > .menu__list-item-collapsible > .menu__link').allTextContents(),
+    [
+      'Acesso',
+      'Conectores',
+      'Lakehouse',
+      'Agentes e Mastra',
+      'Apps e Construtor',
+      'Plataforma',
+      'Memória e Ontologia',
+    ],
+  )
   await page.close()
 })
 
