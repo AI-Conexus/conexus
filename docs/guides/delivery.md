@@ -14,7 +14,7 @@ product decision, security boundary or operational prohibition.
 
 - **L21.** The repository **must** keep only what changes what the next agent does: the use line in
   the card's approval record (L6), a proof's criterion and result in its decision record, a learned rule in its
-  guide, the study's reference table in the card; and, in `knowledge/`, one page per subject that describes what `main` holds, written in the pull request that brings the code it names or the next one, never for code that is not in `main`. Study reports and proofs stay in `conexus-estudos`, in the card's folder `cards/<n>-<name>/` (or `assuntos/<subject>/`), one note `<date>-<name>.md` with its YAML header; what
+  guide, the study's reference table in the card; and, in `knowledge/`, one page per subject that describes what `main` holds, written in the pull request that brings the code it names or the next one, never for code that is not in `main`. Study reports and proofs stay in `conexus-estudos`, in `cards/<n>-<name>/` or `assuntos/<subject>/`, as `<date>-<name>.md` notes; what
   only proves a stage was done stays in the pull request. The site publishes only what `PUBLISHED` in `site/docusaurus.config.mjs` names; the rest of `docs/` is for agents and the team, read on GitHub. [check-docs]
 - **L23.** What a person uses or decides **should** be in Portuguese: README, roadmap, cards,
   founder's page, operational how-tos and all visible text, accessible names and placeholders,
