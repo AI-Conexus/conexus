@@ -29,6 +29,7 @@ const TREE: Record<string, string> = {
   'apps/c/package.json': JSON.stringify({ name: '@conexus/c' }),
   [`${CODE}public.ts`]: '',
   [PAGE]: page(),
+  'site/published.json': '[]',
 }
 
 function git(dir: string, ...args: string[]) {

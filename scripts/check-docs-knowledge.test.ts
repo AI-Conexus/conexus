@@ -51,6 +51,7 @@ const TREE: Record<string, string> = {
   'apps/c/package.json': JSON.stringify({ name: '@conexus/c' }),
   [`${CODE}public.ts`]: '',
   [PAGE]: page(),
+  'site/published.json': '["packages/*/README.md"]',
   [INDEX]: index({
     data: ['- [Lake](/knowledge/data/lake.md): The lake on AWS.'],
     'Not documented yet': ['- @conexus/c', '- @x/a', '- @x/b'],
@@ -165,7 +166,10 @@ test('recusa knowledge-index-stale: um README de pacote novo', () => {
 })
 
 test('recusa knowledge-index-stale: um README de pacote, sem página nem índice', () => {
-  const run = check({ 'packages/a/README.md': '# A\n' })
+  const run = check({
+    'packages/a/README.md': '# A\n',
+    'site/published.json': TREE['site/published.json'] ?? '',
+  })
   assert.equal(run.status, 1, run.stdout)
   assert.equal(run.stderr, `${STALE}\n`)
 })
@@ -191,6 +195,12 @@ test('o índice agrupa por módulo, na ordem de Docs, e depois decisões, regras
     'VISION.md': '# Vision\n',
     'docs/product/conceito.md': '---\ntitle: x\n---\n\n# Conceito\n',
     'docs/product/telas.md': '# Telas\n',
+    // Another order than the repository's, so the index can only have read it from here.
+    'site/modules.json': JSON.stringify([
+      { folder: 'apps', label: 'Apps e Construtor' },
+      { folder: 'start', label: 'Começar' },
+      { folder: 'connectors', label: 'Conectores' },
+    ]),
     'site/published.json': JSON.stringify([
       'VISION.md',
       'docs/architecture.md',
@@ -209,13 +219,13 @@ test('o índice agrupa por módulo, na ordem de Docs, e depois decisões, regras
   const expected = [
     '# Conexus',
     '> Each link is a path from the repository root; on the site it is `https://dev.conexus.fun<path>`.',
+    ['## Apps e Construtor', entry('Builder', 'knowledge/apps/builder.md')].join('\n'),
     ['## Começar', entry('Start', 'knowledge/start/index.md')].join('\n'),
     [
       '## Conectores',
       entry('Calls', 'knowledge/connectors/calls.md'),
       entry('Kit', 'knowledge/connectors/kit.md'),
     ].join('\n'),
-    ['## Apps e Construtor', entry('Builder', 'knowledge/apps/builder.md')].join('\n'),
     '## Como fazer\n- [Mail](/docs/how-to/mail.md)',
     '## Decisions\n- [0001 X](/docs/decisions/platform/0001-x.md): Superseded by [0002]',
     '## Rules\n- [Architecture](/docs/architecture.md)\n- [Code guide](/docs/guides/code.md)',
@@ -243,6 +253,7 @@ test('um assunto sem página entra na lista e sai quando a página o cobre', () 
     'apps/server/src/hub/data/public.ts': '',
     'apps/web/src/hub/data/public.ts': '',
     'packages/kit/package.json': JSON.stringify({ name: '@conexus/kit' }),
+    'site/published.json': '[]',
   }
   function missing(files: Record<string, string>): string | undefined {
     const dir = plant(files)
@@ -271,7 +282,7 @@ test('o colchete e a barra invertida de um título não quebram o link do índic
 })
 
 test('sem nenhuma página, nem a pasta, o gerador a cria só com as seções fixas', () => {
-  const dir = plant({})
+  const dir = plant({ 'site/published.json': '[]' })
   assert.equal(generate(dir).status, 0)
   assert.equal(readFileSync(join(dir, INDEX), 'utf8'), index({}))
 })

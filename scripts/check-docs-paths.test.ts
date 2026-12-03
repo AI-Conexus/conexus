@@ -18,6 +18,7 @@ const CLEAN: Record<string, string> = {
   'docs/guides/code.md': '- **C1.** A rule.\n',
   'docs/decisions/.keep': '',
   [SERVER]: '',
+  'site/modules.json': '[{ "folder": "platform", "label": "Plataforma" }]',
 }
 
 function check(changes: Record<string, string>) {

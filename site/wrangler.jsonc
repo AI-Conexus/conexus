@@ -1,4 +1,4 @@
-// The documentation site, open to anyone at dev.conexus.fun: static files only. Cloudflare Workers
+// The documentation site at dev.conexus.fun, behind the AI-Conexus login: static files only. Cloudflare Workers
 // Builds builds and deploys it from this folder on each merge to main.
 {
   "$schema": "./node_modules/wrangler/config-schema.json",

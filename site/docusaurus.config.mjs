@@ -1,13 +1,16 @@
 import { resolve } from 'node:path'
 import micromatch from 'micromatch'
 import { llmsPlugin } from './llms-plugin.mjs'
+import MODULES from './modules.json'
 import { outsideLinks } from './outside-links.mjs'
 import PUBLISHED from './published.json'
 
 const REPOSITORY = 'https://github.com/developmentconexus-ops/conexus'
 // Docusaurus loads this file as CommonJS, so no import.meta; its scripts run in site/.
 const ROOT = resolve('..')
-const OVERVIEW = /^knowledge\/(start\/index|[^/]+\/overview)$/
+const OVERVIEWS = new Set(
+  MODULES.map(({ folder, overview = 'overview' }) => `knowledge/${folder}/${overview}`),
+)
 
 // One Prism theme for both modes: each colour is a token that src/css/custom.css resolves per theme.
 function codeColor(name, ...types) {
@@ -52,7 +55,7 @@ export default {
           // A module's overview opens by the name of its section, so it is no row inside it.
           async sidebarItemsGenerator({ defaultSidebarItemsGenerator, ...args }) {
             const items = await defaultSidebarItemsGenerator(args)
-            return items.filter((item) => !OVERVIEW.test(item.id))
+            return items.filter((item) => !OVERVIEWS.has(item.id))
           },
           editUrl: ({ docPath }) => `${REPOSITORY}/blob/main/${docPath}`,
           beforeDefaultRemarkPlugins: [

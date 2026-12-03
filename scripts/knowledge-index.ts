@@ -1,7 +1,7 @@
 // Writes knowledge/llms.txt (the format of llmstxt.org): the pages of knowledge/ by module, the
 // documents site/published.json publishes, and the subjects no page covers. check-docs.ts reads the
 // same way and refuses a stale index.
-import { existsSync, globSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { globSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { parse } from 'yaml'
 import { z } from 'zod'
@@ -10,22 +10,11 @@ import { workspaces } from './check-docs-stack.ts'
 
 export const KNOWLEDGE_INDEX = 'knowledge/llms.txt'
 /** The globs of what the site shows, from the repository root; the site reads the same file. */
-const PUBLISHED = 'site/published.json'
+export const PUBLISHED = 'site/published.json'
 const HEADER = [
   '# Conexus',
   '> Each link is a path from the repository root; on the site it is `https://dev.conexus.fun<path>`.',
 ]
-/** The module folders of knowledge/ in the order of the Docs sidebar, with the names it shows. */
-const MODULES = new Map([
-  ['start', 'Começar'],
-  ['access', 'Acesso'],
-  ['connectors', 'Conectores'],
-  ['lakehouse', 'Lakehouse'],
-  ['agents', 'Agentes e Mastra'],
-  ['apps', 'Apps e Construtor'],
-  ['platform', 'Plataforma'],
-  ['memory', 'Memória e Ontologia'],
-])
 /** The sections of the published documents that are not pages of knowledge/, in the index's order. */
 const DOCUMENTS: readonly (readonly [string, RegExp])[] = [
   ['Como fazer', /^docs\/how-to\//],
@@ -47,6 +36,15 @@ const KnowledgePage = z.object({
 })
 
 type Page = { path: string; page: z.infer<typeof KnowledgePage> }
+
+const Modules = z.array(
+  z.object({ folder: z.string(), label: z.string(), decisions: z.boolean().default(true) }),
+)
+
+/** The module folders in the order of the Docs sidebar, with the names it shows; the site reads the same file. */
+export function modules(root: string): z.infer<typeof Modules> {
+  return Modules.parse(JSON.parse(readFileSync(join(root, 'site/modules.json'), 'utf8')))
+}
 
 function frontmatter(path: string, text: string): Page | string[] {
   let fields: unknown
@@ -89,8 +87,10 @@ function entry(title: string, path: string, after?: string): string {
   return `- [${escaped}](/${path})${after === undefined ? '' : `: ${after}`}`
 }
 
-function moduleSections(pages: readonly Page[]): [string, string[]][] {
-  const folders = new Map<string, string[]>([...MODULES.keys()].map((folder) => [folder, []]))
+function moduleSections(root: string, pages: readonly Page[]): [string, string[]][] {
+  const listed = modules(root)
+  const labels = new Map(listed.map(({ folder, label }) => [folder, label]))
+  const folders = new Map<string, string[]>(listed.map(({ folder }) => [folder, []]))
   for (const { path, page } of pages) {
     const folder = path.split('/')[1] ?? ''
     const lines = folders.get(folder) ?? []
@@ -99,7 +99,7 @@ function moduleSections(pages: readonly Page[]): [string, string[]][] {
   }
   return [...folders]
     .filter(([, lines]) => lines.length > 0)
-    .map(([folder, lines]) => [MODULES.get(folder) ?? folder, lines])
+    .map(([folder, lines]) => [labels.get(folder) ?? folder, lines])
 }
 
 /** A document's line: its first line is the title; a decision adds its Status: line. */
@@ -113,10 +113,8 @@ function documentEntry(root: string, path: string): string {
 }
 
 function documentSections(root: string): [string, string[]][] {
-  const list = join(root, PUBLISHED)
-  const globs = existsSync(list)
-    ? z.array(z.string()).parse(JSON.parse(readFileSync(list, 'utf8')))
-    : ['packages/*/README.md']
+  const list = readFileSync(join(root, PUBLISHED), 'utf8')
+  const globs = z.array(z.string()).parse(JSON.parse(list))
   const published = globs.flatMap((pattern) => found(root, pattern))
   return DOCUMENTS.map(([title, pattern]) => [
     title,
@@ -144,7 +142,7 @@ export function knowledgeIndex(root: string, pages: readonly Page[]): string {
     ([title, lines]) => title !== 'Como fazer' || lines.length > 0,
   )
   const sections = [
-    ...moduleSections(pages),
+    ...moduleSections(root, pages),
     ...fixed,
     ['Not documented yet', undocumented(root, pages)] as const,
   ]

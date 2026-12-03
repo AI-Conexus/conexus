@@ -7,7 +7,7 @@
 // A link is inline or a reference definition, and a fragment must name a heading of the Markdown
 // file it points to, an ATX or a Setext heading, read by its rendered text. Refusals are proved by planting each one in check-docs.test.ts.
 // Revalidate by 2027-04-13, or when the list in delivery L24 changes.
-import { existsSync, globSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { parse } from 'yaml'
@@ -22,7 +22,14 @@ import {
 import { pathProblems, suffixesOf } from './check-docs-paths.ts'
 import { stackProblems, workspaceNames } from './check-docs-stack.ts'
 import { runCommand } from './command.ts'
-import { covers, KNOWLEDGE_INDEX, knowledgeIndex, knowledgePages } from './knowledge-index.ts'
+import {
+  covers,
+  KNOWLEDGE_INDEX,
+  knowledgeIndex,
+  knowledgePages,
+  modules,
+  PUBLISHED,
+} from './knowledge-index.ts'
 import { repositoryFiles } from './repository-files.ts'
 
 const args = parseArgs({ options: { base: { type: 'string' } }, allowPositionals: true })
@@ -260,9 +267,9 @@ function checkKnowledgeIndex() {
   if (knowledge.problems.length > 0) return
   const path = join(root, KNOWLEDGE_INDEX)
   const written = existsSync(path) ? readFileSync(path, 'utf8') : undefined
-  // A repository with no page and no package README needs no index file.
-  const readmes = globSync('packages/*/README.md', { cwd: root })
-  if (written === undefined && knowledge.pages.length + readmes.length === 0) return
+  // A repository with no page and nothing published needs no index file.
+  const published = existsSync(join(root, PUBLISHED))
+  if (written === undefined && knowledge.pages.length === 0 && !published) return
   if (written !== knowledgeIndex(root, knowledge.pages)) {
     fail('knowledge-index-stale', KNOWLEDGE_INDEX, 'run npm run knowledge')
   }
@@ -309,7 +316,8 @@ for (const [file, text] of texts) {
 }
 checkIndex()
 checkRules(texts)
-problems.push(...methodProblems(texts), ...decisionProblems(texts))
+const decisionFolders = modules(root).flatMap((each) => (each.decisions ? [each.folder] : []))
+problems.push(...methodProblems(texts), ...decisionProblems(texts, new Set(decisionFolders)))
 pathProblems(texts, suffixesOf(repository), fail)
 problems.push(...stackProblems(root))
 checkKnowledge()

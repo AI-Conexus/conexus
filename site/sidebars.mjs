@@ -1,14 +1,5 @@
 import { globSync } from 'node:fs'
-
-const MODULES = [
-  ['Acesso', 'access'],
-  ['Conectores', 'connectors'],
-  ['Lakehouse', 'lakehouse'],
-  ['Agentes e Mastra', 'agents'],
-  ['Apps e Construtor', 'apps'],
-  ['Plataforma', 'platform'],
-  ['Memória e Ontologia', 'memory'],
-]
+import MODULES from './modules.json'
 
 /** One section per module folder of knowledge/, whose name opens its overview. Docusaurus refuses an
  * empty category, so a module's section enters with its first page. */
@@ -41,14 +32,7 @@ function sector(label, items) {
 // Written by hand so the sections carry Portuguese names. One sidebar per navbar tab.
 export default {
   docs: [
-    ...moduleSection('Começar', 'start', 'index'),
-    ...moduleSection('Acesso', 'access'),
-    ...moduleSection('Conectores', 'connectors'),
-    ...moduleSection('Lakehouse', 'lakehouse'),
-    ...moduleSection('Agentes e Mastra', 'agents'),
-    ...moduleSection('Apps e Construtor', 'apps'),
-    ...moduleSection('Plataforma', 'platform'),
-    ...moduleSection('Memória e Ontologia', 'memory'),
+    ...MODULES.flatMap(({ label, folder, overview }) => moduleSection(label, folder, overview)),
     folderSection('Como fazer', 'docs/how-to'),
   ],
   referencia: [
@@ -65,7 +49,9 @@ export default {
       {
         type: 'category',
         label: 'Decisões',
-        items: MODULES.map(([label, folder]) => folderSection(label, `docs/decisions/${folder}`)),
+        items: MODULES.filter(({ decisions = true }) => decisions).map(({ label, folder }) =>
+          folderSection(label, `docs/decisions/${folder}`),
+        ),
       },
     ]),
   ],

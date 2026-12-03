@@ -8,7 +8,7 @@ run.
 
 ## The four steps
 
-1. Write a decision record in `docs/decisions/` with state "proposed" and a **Criterion** section:
+1. Write a decision record in `docs/decisions/<module>/` with state "proposed" and a **Criterion** section:
    the question, the pass rule of each check, and what is held fixed. Check 1 is always the native
    candidate: the reference table's row for the piece, run at the installed version against the
    same pass rule; our own mechanism is a check only after it. It enters `main` before any

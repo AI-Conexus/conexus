@@ -105,7 +105,8 @@ function rowProblems(listed: string[], pieces: Set<string>, fail: Fail) {
 /** The name of the root package and of each workspace's. */
 export function workspaceNames(root: string): Set<string> {
   if (!existsSync(join(root, 'package.json'))) return new Set()
-  return new Set(manifests(root, () => undefined).flatMap((each) => each.name ?? []))
+  const names = workspaces(root).map(({ name }) => name)
+  return new Set([manifest(root).name ?? [], names].flat())
 }
 
 /** The refusals of the stack map over a tree: one line each, `name: file: detail`. */

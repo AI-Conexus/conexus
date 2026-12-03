@@ -1478,9 +1478,11 @@ reference tool checks a read against its documentation.
 ## Docusaurus 3.10.2: the files an agent reads
 
 - **Library line.** Docusaurus has no output for agents. The candidate `docusaurus-plugin-llms`
-  0.6.2, read from the npm registry and not run, reads `docsDir` recursively before it filters
-  (`lib/utils.js:168-215`, and `docsDir` here is the repository), and writes cleaned copies of the
-  pages, not each file at its path from the repository root.
+  0.6.2 was run by this change's independent review, with `generateLLMsTxt: false`,
+  `generateLLMsFullTxt: true`, `generateMarkdownFiles: true` and `docsDir` as the sections
+  `../knowledge` and `../docs/decisions`: the build passed, served `knowledge/AGENTS.md`, and wrote
+  each page's Markdown at its route, without the file name's number,
+  so each link of the index by repository path would be a 404.
 - **Hand-made piece.** `site/llms-plugin.mjs`, the plugin API's `postBuild`: it copies each file
   of `site/published.json` to its path in the build, puts `knowledge/llms.txt` at `/llms.txt` and
   concatenates the files into `llms-full.txt`, as Mastra's own plugin does.

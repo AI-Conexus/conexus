@@ -1,6 +1,5 @@
 ---
 title: Apps and the Builder
-sidebar_position: 0
 description: What an app is made of, from the code its author writes to the version the Hub publishes, and the coding agent that writes it.
 packages:
   - "@conexus/server"

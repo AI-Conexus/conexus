@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 
@@ -9,10 +9,17 @@ export function removeChecked() {
   for (const dir of dirs) rmSync(dir, { recursive: true, force: true })
 }
 
+/** The repository's own module list, which the check reads. */
+export const MODULES_FILE = readFileSync(
+  resolve(import.meta.dirname, '../site/modules.json'),
+  'utf8',
+)
+
 export const CLEAN: Record<string, string> = {
   'AGENTS.md': 'Instructions.\n',
   'docs/index.md': '- [code](guides/code.md): rules.\n',
   'docs/guides/code.md': '- **C1.** A rule.\n',
+  'site/modules.json': MODULES_FILE,
 }
 
 /** Writes a temporary tree: the clean one, changed by the files given. */
