@@ -26,11 +26,7 @@ const Moves = z.object({
 // The records keep the paths they were written with; a guide and a skill change only as delivery L20 says.
 const KEPT = /^(docs\/(decisions|guides)\/|\.agents\/)/
 const BINARY = /\.(png|jpe?g|svg|ico|woff2?|zip)$/
-const WEB_DOCS = new Set([
-  'docs/product/jornadas.md',
-  'docs/product/movimento.md',
-  'docs/product/telas.md',
-])
+const WEB_DOCS = new Set(['docs/product/jornadas.md', 'docs/product/telas.md'])
 const SHORT =
   /(?<![\w/.-])(?:builder\/)?(?:conversation|agents|assistant|automations|tools|model-accounts|observational-memory|preview|source)\/[\w.$/-]*\.\w+/g
 

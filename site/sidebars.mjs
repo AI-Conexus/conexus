@@ -148,10 +148,6 @@ export default {
     sector(
       category('Product', '/product/', 'What Conexus is for, who it serves and what it refuses.', [
         'VISION',
-        'docs/product/conceito',
-        'docs/product/mapa',
-        'docs/product/catalogo',
-        'docs/product/movimento',
       ]),
     ),
   ],

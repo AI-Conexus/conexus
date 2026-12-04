@@ -162,11 +162,7 @@
 - [@conexus/client](/packages/client/README.md): The typed client of the Hub's operations.
 
 ## Product
-- [Visão](/VISION.md): What Conexus is for, what it owns and what it refuses.
-- [O catálogo de padrões e de tipos de página](/docs/product/catalogo.md): The catalog of patterns and page types a new screen chooses from.
-- [O conceito do Conexus](/docs/product/conceito.md): What Conexus is, for whom, what a person must achieve and the experience principles.
-- [O mapa das áreas](/docs/product/mapa.md): The areas of the Hub, what lives in each and how a person moves between them.
-- [A folha de movimento](/docs/product/movimento.md): How motion works on the Hub's screens, and its values.
+- [Vision](/VISION.md): What Conexus is for, who it serves, what it owns and what it refuses.
 
 ## In the repository, not on the site
 - [As jornadas](/docs/product/jornadas.md): Who reaches each area, what they want, which screens they pass and where they stop today.

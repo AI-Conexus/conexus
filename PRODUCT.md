@@ -11,7 +11,7 @@ web
 People in companies and industries with many data sources, connectors and disconnected systems, whether
 or not they program: owners and administrators who set the company up, members who know the operation,
 developers who build, and people who only use an app. One founder operates the installation through
-the Central. Owner: docs/architecture.md §1 "Who has a stake". Concept: docs/product/conceito.md.
+the Central. Owner: docs/architecture.md §1 "Who has a stake". Concept: VISION.md.
 The person who sets the company up and the person who only asks are served equally.
 
 ## Product Purpose

@@ -4,7 +4,6 @@
   "docs/tutorials/*.md",
   "VISION.md",
   "docs/architecture.md",
-  "docs/product/{conceito,mapa,catalogo,movimento}.md",
   "docs/how-to/*.md",
   "docs/guides/*.md",
   "docs/decisions/**/*.md",
