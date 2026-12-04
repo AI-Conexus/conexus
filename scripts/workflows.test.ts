@@ -93,7 +93,7 @@ test('nenhum trabalho que instala dependências tem um token que escreve no repo
         (step) =>
           step.uses?.startsWith('actions/checkout@') ||
           step.uses === './.github/actions/install' ||
-          /\bnpm\b/.test(step.run ?? ''),
+          /\bp?npm\b/.test(step.run ?? ''),
       )
       assert.deepEqual(installs, [], name)
     }
@@ -132,7 +132,9 @@ test('a volta da borda recusa uma versão fora de main antes do npm ci e do toke
       step.run ?? '',
     ),
   )
-  const install = steps.findIndex((step) => step.uses === './tooling/.github/actions/install')
+  const install = steps.findIndex(
+    (step) => step.uses === './tooling/.github/actions/install' || step.run === 'npm ci',
+  )
   const publishEdge = steps.findIndex((step) => step.run === 'tooling/infra/publish-edge.sh')
   assert.ok(tag >= 0 && install >= 0 && publishEdge >= 0)
   assert.ok(tag < check && check < install && install < publishEdge, `${tag} ${check} ${install}`)
@@ -249,12 +251,12 @@ test('o processo é o check exigido de fluxo próprio, com o portão do método'
     assert.ok(!Object.keys(workflow(name).jobs).includes('processo'), name)
   const steps = processo.jobs.processo?.steps ?? []
   const runs = steps.map((step) => step.run ?? '').join('\n')
-  assert.match(runs, /npm run method-freeze\b/)
-  assert.doesNotMatch(runs, /npm ci|\$\{\{/)
+  assert.match(runs, /^node scripts\/check-method-freeze\.ts --base "\$BASE"$/m)
+  assert.doesNotMatch(runs, /p?npm (ci|install|run)|\$\{\{/)
   const code = Object.values(ci.jobs)
     .flatMap((job) => job.steps.map((step) => step.run ?? ''))
     .join('\n')
-  assert.doesNotMatch(code, /npm run method-freeze\b/)
+  assert.doesNotMatch(code, /method-freeze\b/)
 })
 
 test('uma execução do main nunca cancela nem substitui a anterior, nem a que espera', () => {
@@ -285,7 +287,7 @@ test('só o job flaky escreve issues, e nenhum job de teste leva token nem permi
     'web-sweep',
   ])
   const runs = flaky?.steps.map((step) => step.run ?? '').join('\n') ?? ''
-  assert.doesNotMatch(runs, /npm (test|run (test|e2e))/)
+  assert.doesNotMatch(runs, /p?npm\b[^\n]*\b(test|e2e)/)
   assert.match(runs, /node scripts\/flaky-issues\.ts flaky-records/)
   const install = flaky?.steps.find((step) => step.uses === './.github/actions/install')
   assert.equal(install?.with?.['ignore-scripts'], 'true')
@@ -309,7 +311,7 @@ test('cada job de teste com segunda rodada sobe os registros dos instáveis, mes
 
 test('o test:unit do web roda antes do envio dos registros, com o arquivo dos instáveis', () => {
   const steps = ci.jobs.packages?.steps ?? []
-  const unit = steps.findIndex((step) => step.run === 'npm run test:unit -w @conexus/web')
+  const unit = steps.findIndex((step) => step.run === 'pnpm --filter @conexus/web run test:unit')
   const upload = steps.findIndex((step) => step.uses?.startsWith('actions/upload-artifact@'))
   assert.ok(unit >= 0 && unit < upload)
   assert.ok(steps[unit]?.env?.CONEXUS_FLAKY_FILE)
@@ -317,9 +319,12 @@ test('o test:unit do web roda antes do envio dos registros, com o arquivo dos in
 
 test('a ação de instalação pula os scripts de ciclo de vida só quando o job pede, e instala com eles nos outros', () => {
   const action = parse(readFileSync(resolve(FOLDER, '../actions/install/action.yml'), 'utf8'))
-  const step = action.runs.steps.find((step: Step) => step.run?.includes('npm ci'))
+  const step = action.runs.steps.find((step: Step) => step.run?.includes('pnpm install'))
   assert.equal(action.inputs['ignore-scripts'].default, 'false')
-  assert.match(step.run, /= true \]; then npm ci --ignore-scripts; else npm ci; fi/)
+  assert.match(
+    step.run,
+    /= true \]; then pnpm install --frozen-lockfile --ignore-scripts; else pnpm install --frozen-lockfile; fi/,
+  )
   assert.equal(step.env.IGNORE_SCRIPTS, ['${{', 'inputs.ignore-scripts', '}}'].join(' '))
   for (const [name, job] of Object.entries(ci.jobs)) {
     const asks = job.steps.some((step) => step.with?.['ignore-scripts'] !== undefined)

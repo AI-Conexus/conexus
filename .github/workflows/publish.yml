@@ -47,7 +47,7 @@ jobs:
           retention-days: 1
 
   # The tag and the Release, with the note, on the merge commit, before anything is built. No
-  # checkout and no npm, since this job's token writes to the repository. What this token creates
+  # checkout and no pnpm, since this job's token writes to the repository. What this token creates
   # starts no workflow, so the rest follows by `needs`, in this run.
   release:
     needs: version
@@ -143,7 +143,7 @@ jobs:
   # The two versions of Recados the founder sends from Configurações (P1 A), built from the merge
   # commit on a GitHub-hosted machine once the image is built. The build runs
   # every dependency's install with a read-only token; only the next job, with no checkout and no
-  # npm, may write to the Release.
+  # pnpm, may write to the Release.
   apps:
     needs: image
     runs-on: ubuntu-24.04
@@ -156,7 +156,7 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
       - uses: ./.github/actions/install # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
-      - run: npm run app:pack
+      - run: pnpm run app:pack
       - working-directory: dist/apps
         run: |
           for folder in recados-1 recados-2 recados-nao-inicia recados-defeito recados-laco; do

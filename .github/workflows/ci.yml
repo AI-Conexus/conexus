@@ -77,45 +77,40 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-          cache-dependency-path: package-lock.json
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: npm run deps
-      - run: npm run knip
+      - uses: ./.github/actions/install # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
+      - run: pnpm run lint
+      - run: pnpm run typecheck
+      - run: pnpm run deps
+      - run: pnpm run knip
       # With a base, it warns on each knowledge/ page whose code the pull request changes and not it.
       - name: The documents hold, and a knowledge page left behind is warned
         env:
           BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
-        run: npm run docs -- ${BASE:+--base "$BASE"}
+        run: pnpm run docs ${BASE:+--base "$BASE"}
       - name: The release note names a new version and comes alone
         if: github.event_name == 'pull_request'
         env:
           BASE_REF: ${{ github.base_ref }}
-        run: npm run release-note -- check --base "origin/$BASE_REF"
+        run: pnpm run release-note check --base "origin/$BASE_REF"
       - name: The OpenAPI document emits from the operations
-        run: npm run openapi -- "$RUNNER_TEMP/openapi.json"
-      - run: npm run suppressions
+        run: pnpm run openapi "$RUNNER_TEMP/openapi.json"
+      - run: pnpm run suppressions
       - name: Complexity and new clones on the lines the pull request adds
         if: github.event_name == 'pull_request'
         env:
           BASE_REF: ${{ github.base_ref }}
-        run: npm run quality -- "origin/$BASE_REF" --fast
-      - run: npm run boundaries
+        run: pnpm run quality "origin/$BASE_REF" --fast
+      - run: pnpm run boundaries
       - name: Migrations carry no unmarked DROP or RENAME, no changed history or conflicting branches, no session state
         if: github.event_name != 'push'
         env:
           BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.merge_group.base_sha }}
-        run: npm run migrations -- --base "$BASE"
+        run: pnpm run migrations --base "$BASE"
       - name: List the new dependencies
         if: github.event_name == 'pull_request'
         env:
           BASE_REF: ${{ github.base_ref }}
-        run: npm run new-dependencies -- --base "origin/$BASE_REF"
+        run: pnpm run new-dependencies --base "origin/$BASE_REF"
       # The workflows are code a pull request from inside the organization can change, so they are
       # read by the two checkers that know them: actionlint for syntax and shell, zizmor for
       # injection, permissions and unpinned actions. Each runs from an image fixed by digest (versions
@@ -128,7 +123,7 @@ jobs:
           ZIZMOR_GITHUB_TOKEN: ${{ github.token }}
         run: docker run --rm --volume "$PWD:/repo" --workdir /repo --env ZIZMOR_GITHUB_TOKEN ghcr.io/zizmorcore/zizmor@sha256:42d409dbb851d4c5d35a058cf042b828bea1e3f2884378c526eb0974780e18d9 --no-progress --color always .github # v1.31.1
       # Only a critical advisory fails the run: the lower ones are read in the step's output.
-      - run: npm audit --audit-level=critical
+      - run: pnpm audit --audit-level critical
 
   # The suites run as parallel jobs, each on its own runner: one job took the sum of them (8 to 9
   # minutes), and these take the longest of them. Each writes its slowest tests to the run summary.
@@ -142,7 +137,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/install # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
-      - run: npm run test:scripts
+      - run: pnpm run test:scripts
         env:
           CONEXUS_FLAKY_FILE: ${{ runner.temp }}/flaky.jsonl
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -184,7 +179,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/install # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       # The conference's browser test drives the repository's agent-browser over this Chromium.
-      - run: npm exec -w @conexus/web -- playwright-core install chromium-headless-shell
+      - run: pnpm --filter @conexus/web exec playwright-core install chromium-headless-shell
       - uses: ./.github/actions/test-database # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
         with:
           port: ${{ job.services.postgres.ports['5432'] }}
@@ -193,7 +188,7 @@ jobs:
       # A file's process ends when nothing holds it: no `--test-force-exit`. Its `process.exit()` can
       # deadlock on Node 24.21 joining a V8 compile worker parked until the main thread collects
       # garbage (nodejs/node#54918), and held shard 3 to the timeout in about one run in eleven.
-      - run: npm test -w @conexus/server
+      - run: pnpm --filter @conexus/server test
         env:
           CONEXUS_FLAKY_FILE: ${{ runner.temp }}/flaky.jsonl
           TEST_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
@@ -215,9 +210,9 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/install # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
-      - run: npm exec -w @conexus/web -- playwright-core install chromium-headless-shell
+      - run: pnpm --filter @conexus/web exec playwright-core install chromium-headless-shell
       # The screens in a real Chromium; their vitest half runs in packages, beside this job.
-      - run: npm run test:browser -w @conexus/web
+      - run: pnpm --filter @conexus/web run test:browser
         env:
           CONEXUS_FLAKY_FILE: ${{ runner.temp }}/flaky.jsonl
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -227,7 +222,7 @@ jobs:
           path: ${{ runner.temp }}/flaky.jsonl
           if-no-files-found: ignore
           retention-days: 1
-      - run: npm run build
+      - run: pnpm run build
 
   # The sweep of every screen (apps/web/sweep.test.ts) is most of the browser time and grows with
   # each screen, so it runs beside `web`, not in it.
@@ -241,8 +236,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/install # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
-      - run: npm exec -w @conexus/web -- playwright-core install chromium-headless-shell
-      - run: npm run test:sweep -w @conexus/web
+      - run: pnpm --filter @conexus/web exec playwright-core install chromium-headless-shell
+      - run: pnpm --filter @conexus/web run test:sweep
         env:
           CONEXUS_FLAKY_FILE: ${{ runner.temp }}/flaky.jsonl
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -263,13 +258,13 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/install # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
-      - run: npm test -w packages -w apps/edge -w apps/edge-teste -w apps/extraction/tap -w infra/aws
+      - run: pnpm --filter './packages/*' --filter ./apps/edge --filter ./apps/edge-teste --filter ./apps/extraction/tap --filter ./infra/aws --workspace-concurrency=1 test
         env:
           CONEXUS_FLAKY_FILE: ${{ runner.temp }}/flaky.jsonl
       # The CDK's own validator fails the synthesis on an error (cdk.json), with no AWS account.
       - name: The lake template is what the synthesis writes
-        run: npm run synth -w @conexus/infra-aws && git diff --exit-code infra/aws
-      - run: npm run test:unit -w @conexus/web
+        run: pnpm --filter @conexus/infra-aws run synth && git diff --exit-code infra/aws
+      - run: pnpm --filter @conexus/web run test:unit
         env:
           CONEXUS_FLAKY_FILE: ${{ runner.temp }}/flaky.jsonl
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -314,7 +309,7 @@ jobs:
       - if: steps.scope.outputs.run == 'true'
         uses: ./.github/actions/install # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
       - if: steps.scope.outputs.run == 'true'
-        run: npm run test:docs -w @conexus/connectors
+        run: pnpm --filter @conexus/connectors run test:docs
 
   # The documentation site of site/: a broken link in a page it publishes fails its build. It runs
   # when a pull request, or a push to main, touches what the site reads, this workflow included;
@@ -345,15 +340,19 @@ jobs:
             echo "run=true" >> "$GITHUB_OUTPUT"
           fi
       - if: steps.scope.outputs.run == 'true'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - if: steps.scope.outputs.run == 'true'
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version-file: .nvmrc
-          cache: npm
-          cache-dependency-path: site/package-lock.json
+          cache: pnpm
+          cache-dependency-path: site/pnpm-lock.yaml
       - if: steps.scope.outputs.run == 'true'
-        run: npm run docs:site:build
+        run: pnpm --dir site install --frozen-lockfile
       - if: steps.scope.outputs.run == 'true'
-        run: npm --prefix site test
+        run: pnpm --dir site run build
+      - if: steps.scope.outputs.run == 'true'
+        run: pnpm --dir site test
 
   # The Python project of decision 0074. While apps/extraction/ has no pyproject.toml the job ends as
   # a success with its steps skipped, as the `sankhya-docs` job does; once it has one, formatting,
@@ -446,7 +445,7 @@ jobs:
         with:
           port: ${{ job.services.postgres.ports['5432'] }}
       - name: The founder's use script runs in a browser against a real Hub
-        run: npm run e2e
+        run: pnpm run e2e
         env:
           CONEXUS_FLAKY_FILE: ${{ runner.temp }}/flaky.jsonl
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -485,7 +484,7 @@ jobs:
         with:
           port: ${{ job.services.postgres.ports['5432'] }}
       - name: The mail bundle the host test imports exists
-        run: npm run build -w @conexus/server
+        run: pnpm --filter @conexus/server run build
       - name: The image builds
         run: docker build --file infra/hub.Dockerfile --build-arg CONEXUS_VERSION=v0.0.0 --tag conexus-hub:ci .
       - name: The image carries the migration label and defines no NODE_ENV
@@ -533,7 +532,7 @@ jobs:
           fi
 
       - name: The final image sends rendered HTML and text through the real Hub
-        run: npm run test:image
+        run: pnpm run test:image
 
   # Holds `issues: write` and runs no test, so no test code ever holds a token that writes.
   flaky:
