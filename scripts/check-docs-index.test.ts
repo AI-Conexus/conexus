@@ -62,7 +62,7 @@ test('o índice agrupa por módulo, na ordem de Docs, e depois decisões, regras
   }
   const expected = [
     '# Conexus',
-    '> Each link is a path from the repository root; on the site it is `https://dev.conexus.fun<path>`.',
+    `> Each link is a path from the repository root; on the site it is \`https://dev.conexus.fun<path>\`. The links under "${REPOSITORY_SECTION}" are read in the repository.`,
     ['## Apps e Construtor', entry('Builder', 'knowledge/apps/builder.md')].join('\n'),
     ['## Começar', entry('Start', 'knowledge/start/index.md')].join('\n'),
     [

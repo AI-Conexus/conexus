@@ -1,6 +1,6 @@
 # Conexus
 
-> Each link is a path from the repository root; on the site it is `https://dev.conexus.fun<path>`.
+> Each link is a path from the repository root; on the site it is `https://dev.conexus.fun<path>`. The links under "In the repository, not on the site" are read in the repository.
 
 ## Começar
 - [Conexus from the inside](/knowledge/start/index.md): What Conexus is and its architecture on one page, with the one server program, where each part runs and the path of a request from a screen to Postgres.

@@ -4,7 +4,7 @@
 // either one when stale. llms.txt is the only map of the repository's documents.
 import { existsSync, globSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, matchesGlob, resolve } from 'node:path'
-import { parse, parseDocument } from 'yaml'
+import { parseDocument } from 'yaml'
 import { z } from 'zod'
 import { splitFrontmatter } from './check-docs-method.ts'
 import { workspaces } from './check-docs-stack.ts'
@@ -13,9 +13,10 @@ export const KNOWLEDGE_INDEX = 'knowledge/llms.txt'
 /** The globs of what the site shows, from the repository root; the site reads the same file. */
 export const PUBLISHED = 'site/published.json'
 export const PACKAGES_PAGE = 'docs/reference/packages.md'
+const REPOSITORY_SECTION = 'In the repository, not on the site'
 const HEADER = [
   '# Conexus',
-  '> Each link is a path from the repository root; on the site it is `https://dev.conexus.fun<path>`.',
+  `> Each link is a path from the repository root; on the site it is \`https://dev.conexus.fun<path>\`. The links under "${REPOSITORY_SECTION}" are read in the repository.`,
 ]
 /** The sections of the published documents that are not pages of knowledge/, in the index's order. */
 const DOCUMENTS: readonly (readonly [string, RegExp])[] = [
@@ -25,7 +26,6 @@ const DOCUMENTS: readonly (readonly [string, RegExp])[] = [
   ['Reference', /^(docs\/reference|packages)\//],
   ['Product', /^(VISION\.md$|docs\/product\/)/],
 ]
-const REPOSITORY_SECTION = 'In the repository, not on the site'
 /** The documents at the root that only the repository shows; they need no front matter. */
 const ROOT_DOCUMENTS = ['AGENTS.md', 'README.md', 'DESIGN.md', 'PRODUCT.md']
 /** The folder's writing rules, not a page. */
@@ -51,14 +51,16 @@ export function modules(root: string): z.infer<typeof Modules> {
   return Modules.parse(JSON.parse(readFileSync(join(root, 'site/modules.json'), 'utf8')))
 }
 
+/** The fields of a document's front matter, none without one; undefined when it is not YAML. */
+function fields(text: string): unknown {
+  const document = parseDocument(splitFrontmatter(text).header)
+  return document.errors.length > 0 ? undefined : (document.toJS() ?? {})
+}
+
 function frontmatter(path: string, text: string): Page | string[] {
-  let fields: unknown
-  try {
-    fields = parse(splitFrontmatter(text).header) ?? {}
-  } catch {
-    return ['yaml']
-  }
-  const parsed = KnowledgePage.safeParse(fields)
+  const read = fields(text)
+  if (read === undefined) return ['yaml']
+  const parsed = KnowledgePage.safeParse(read)
   if (parsed.success) return { path, page: parsed.data }
   return [...new Set(parsed.error.issues.map((issue) => String(issue.path[0] ?? 'yaml')))]
 }
@@ -184,10 +186,7 @@ function description(root: string, path: string): string | undefined {
     if (!existsSync(manifest)) return undefined
     return Described.safeParse(JSON.parse(readFileSync(manifest, 'utf8'))).data?.description
   }
-  const { header } = splitFrontmatter(readFileSync(join(root, path), 'utf8'))
-  const document = parseDocument(header)
-  if (document.errors.length > 0) return undefined
-  return Described.safeParse(document.toJS()).data?.description
+  return Described.safeParse(fields(readFileSync(join(root, path), 'utf8'))).data?.description
 }
 
 /** One line for each document of docs/, or published one, that has no one-line `description`. A
@@ -195,7 +194,7 @@ function description(root: string, path: string): string | undefined {
 export function descriptionProblems(root: string): string[] {
   const documents = new Set([...found(root, 'docs/**/*.md'), ...publishedDocuments(root)])
   return [...documents]
-    .filter((path) => !/^(docs\/decisions|knowledge)\//.test(path) && path !== PACKAGES_PAGE)
+    .filter((path) => !/^(docs\/decisions|knowledge)\//.test(path))
     .filter((path) => description(root, path) === undefined)
     .map((path) => `description-missing: ${path}: has no one-line description`)
 }

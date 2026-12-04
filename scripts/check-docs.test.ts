@@ -36,6 +36,12 @@ test('a document whose front matter is not YAML is refused as undescribed', () =
   assert.equal(run.stderr, 'description-missing: docs/how-to/x.md: has no one-line description\n')
 })
 
+test('a published document outside docs/ without a description is refused', () => {
+  const run = check({ 'site/published.json': '["VISION.md"]', 'VISION.md': '# Vision\n' })
+  assert.equal(run.status, 1, run.stdout)
+  assert.equal(run.stderr, 'description-missing: VISION.md: has no one-line description\n')
+})
+
 test('a decision record needs no description', () => {
   const run = check(decisions({ 'platform/0001-x.md': record('Accepted', 'X.') }))
   assert.equal(run.status, 0, run.stderr)

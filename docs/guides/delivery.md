@@ -24,7 +24,7 @@ product decision, security boundary or operational prohibition.
   numbers, and the README, roadmap, cards and founder's page **should** be in Portuguese. All else,
   site documentation with `VISION.md` and `docs/product/` included, **must** be in English;
   Portuguese comes later through the site's i18n. [review]
-- **L24.** A file in `docs/` **must** carry a one-line `description` in its front matter, except a
+- **L24.** A file in `docs/`, or one the site publishes, **must** carry a one-line `description` in its front matter, except a
   decision record, whose `Status:` line serves; `knowledge/llms.txt` is generated and is the only
   map. A file **must** stay under its ceiling below, which counts no front matter outside
   `knowledge/`; links **must** resolve; rule identifiers **must** be unique and cited ones exist; a

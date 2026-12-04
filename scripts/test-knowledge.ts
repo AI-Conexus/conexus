@@ -42,7 +42,7 @@ export function index(sections: Record<string, string[]>): string {
   )
   const header = [
     '# Conexus',
-    '> Each link is a path from the repository root; on the site it is `https://dev.conexus.fun<path>`.',
+    `> Each link is a path from the repository root; on the site it is \`https://dev.conexus.fun<path>\`. The links under "${REPOSITORY_SECTION}" are read in the repository.`,
   ]
   return `${[...header, ...blocks].join('\n\n')}\n`
 }

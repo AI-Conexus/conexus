@@ -72,8 +72,8 @@ The rules apply to a new page, and to an existing page in the pull request that 
   not proof
   ([Mastra, accuracy](https://github.com/mastra-ai/mastra/blob/05cad114ab838c3248e21dd8673203c636611cb1/docs/styleguides/STYLEGUIDE.md), `STYLEGUIDE.md` lines `18-19`).
   [review]
-- **X10.** A rule cited by its identifier **should** come with what it says, in one sentence, so the
-  page stands alone
+- **X10.** A rule cited by its identifier **should** come with a one-sentence paraphrase for the
+  reader, never the rule's own sentence, so the page stands alone
   ([Mastra, "Keep each page self-contained"](https://github.com/mastra-ai/mastra/blob/05cad114ab838c3248e21dd8673203c636611cb1/docs/styleguides/STYLEGUIDE.md), `STYLEGUIDE.md` line `44`).
   [review]
 - **X11.** Titles and headings **should** use sentence case, a condition **should** come before the
@@ -104,8 +104,7 @@ The rules apply to a new page, and to an existing page in the pull request that 
 
 ## 6. The language
 
-- **X18.** Site documentation **must** be written in English, the vision and the product pages
-  included. Portuguese enters through the site's
-  [Docusaurus translation folders](https://docusaurus.io/docs/i18n/tutorial), and the Portuguese
-  original of a rewritten page stays in the translation folder of its path. Founder, 2026-12-04, H2.
-  [review]
+- **X18.** Delivery [L23](delivery.md) owns the language of a page. The Portuguese original of a
+  rewritten page **must** stay in the
+  [Docusaurus translation folder](https://docusaurus.io/docs/i18n/tutorial) of its path. Founder,
+  2026-12-04, H2. [review]
