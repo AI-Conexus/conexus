@@ -1,5 +1,6 @@
 {
   "name": "@conexus/edge",
+  "description": "The Cloudflare edge of generated apps: the dispatcher, the tools host and the outbound wall.",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",

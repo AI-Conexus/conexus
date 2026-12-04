@@ -35,7 +35,7 @@ A need for nested hosts or a company's own domain.
 ## State
 
 Brought. Decided in the architecture of 2026-10-13; the domain name is the founder's.
-The address, founder, 2026-10-17: "2A mas estoque-metal-nobre.<dominio>", then "Sim" to `--`; the
+The address, founder, 2026-10-17: "2A mas estoque-metal-nobre.`<dominio>`", then "Sim" to `--`; the
 nickname: "Entraria no fluxo inicial de configuração", fixed with "A", reserved names "A"; short
 names: "Nome A".
 

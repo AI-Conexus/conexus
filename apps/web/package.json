@@ -1,5 +1,6 @@
 {
   "name": "@conexus/web",
+  "description": "The Hub's screens, in React with TanStack Router and Query.",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",

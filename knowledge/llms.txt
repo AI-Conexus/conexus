@@ -151,6 +151,10 @@
 - [Web guide](/docs/guides/web.md)
 
 ## Reference
+- [Boundaries: where Conexus keeps a hand-made piece over its library](/docs/reference/boundaries.md)
+- [Packages](/docs/reference/packages.md)
+- [Screens: where each one lives](/docs/reference/screens.md)
+- [Stack](/docs/reference/stack.md)
 - [@conexus/client](/packages/client/README.md)
 
 ## Product

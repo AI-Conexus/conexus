@@ -1,5 +1,6 @@
 {
   "name": "@conexus/app-authoring",
+  "description": "The starter files a new app begins from, and the skills the Builder reads to write it.",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",

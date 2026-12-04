@@ -1,5 +1,6 @@
 {
   "name": "@conexus/infra-aws",
+  "description": "The AWS CDK stacks: the account's preparation and platform, and the template of a company's lake.",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",

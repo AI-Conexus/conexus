@@ -5,6 +5,7 @@
   "docs/how-to/*.md",
   "docs/guides/*.md",
   "docs/decisions/**/*.md",
+  "docs/reference/{stack,boundaries,screens,packages}.md",
   "knowledge/*/**/*.md",
   "packages/*/README.md"
 ]
