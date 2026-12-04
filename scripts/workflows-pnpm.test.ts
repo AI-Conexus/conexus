@@ -33,11 +33,13 @@ test('nenhum `pnpm run` passa `--` adiante: o pnpm o entrega ao script como argu
   assert.deepEqual(passed, [])
 })
 
-test('os checks exigidos `ci` e `processo` vêm de jobs com esses nomes', () => {
+// GitHub counts a skipped job as a passed required check, and shows a skipped job's name expression
+// unread: on a draft no check carries a required name.
+test('os checks exigidos `ci` e `processo` vêm de jobs com esses nomes, que o rascunho pulado não leva', () => {
   for (const name of ['ci', 'processo']) {
     const { jobs } = workflow(`${name}.yml`)
-    assert.ok(Object.hasOwn(jobs, name), name)
-    assert.equal(jobs[name]?.name, undefined, name)
+    const expression = `github.event.pull_request.draft && '${name} em rascunho' || '${name}'`
+    assert.equal(jobs[name]?.name, ['${{', expression, '}}'].join(' '), name)
   }
 })
 

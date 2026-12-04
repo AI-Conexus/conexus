@@ -4,7 +4,7 @@ name: Processo
 # request waiting on the founder, not broken code (delivery L15).
 on:
   pull_request:
-    types: [opened, edited, synchronize, reopened]
+    types: [opened, edited, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 
@@ -16,7 +16,10 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  # A skipped job counts as a passed required check: on a draft this one takes another name.
   processo:
+    name: ${{ github.event.pull_request.draft && 'processo em rascunho' || 'processo' }}
+    if: github.event.pull_request.draft == false
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
