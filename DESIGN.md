@@ -545,9 +545,24 @@ edge. Overlays (sheet, dialog, drawer backdrop) dim with the desk at 80%, not bl
 The lit ipê carries its own gloss: a light line inside its top, a darker one inside its foot and a
 warm 1px ring, and under the mouse it brightens and casts a short warm glow.
 
-**Motion.** One sheet ([movimento](docs/product/movimento.md)); `brand/motion.css` writes each
-name below once, and a piece takes the name instead of a number of its own (V26). Two still write
-a number: the message scroller's button and the memory status in the room.
+**Motion.** This section is the one owner of how the Hub moves (V26). The Hub is a work surface,
+and motion is there to make it clearer, not to decorate it. It does three things and no other:
+
+1. **Confirms** that a person reached and worked a piece: the colour that changes under the mouse,
+   the button that gives, the switch that turns, the box that ticks.
+2. **Explains where** what entered the screen came from: the menu that opens from its button, the
+   drawer that rises from the foot, the panel that comes in from the side, the sheet that fades on
+   a change of area.
+3. **Shows that work is running** on the server: the Encaixe mark, the composer's ring, the shimmer
+   of the working line.
+
+The one movement with an author is the third, the mark's pieces parting and fitting back while the
+agent works, and there is no second one. What repeats a lot moves little: the mouse changes only
+colour and shadow, and nothing in navigation takes more than 200ms. The two springs, which are
+longer, stay on what a person presses or switches.
+
+`brand/motion.css` writes each name below once, and a piece takes the name instead of a number of
+its own. Two still write a number: the message scroller's button and the memory status in the room.
 
 | Name | Value | For |
 | --- | --- | --- |
@@ -566,7 +581,8 @@ a number: the message scroller's button and the memory status in the room.
 | `ease-spring-state` | `linear()` spring, calmer | the change of state |
 
 The same file names the two movements that pieces share: `button-motion` (the press and the mouse
-on a button) and `popup-motion` (a popup entering and leaving).
+on a button) and `popup-motion` (a popup entering and leaving). The two springs are CSS `linear()`
+curves, and there is no animation library.
 
 What moves, and how:
 
@@ -576,27 +592,33 @@ What moves, and how:
   trigger, and leave faster. A select that opens over its trigger, as it does under a mouse or the
   keyboard, is there at once. **Tooltip** the same entry, and passing from one tooltip to the next
   opens the second with no transition.
-- **Dialog**: opacity only, of the window and its veil. **Drawer and side panel**: a short slide in
-  and out; no transition while a finger drags.
+- **Dialog**: opacity only, of the window and its veil. **Drawer and side panel**: a short slide
+  in on `ease-enter` and out on `ease-exit`; no transition while a finger drags.
 - **A change of screen**, every change of the address's path, from the sidebar or after an action,
   fades only the sheet; the sidebar does not blink. With a drawer or a window open the screen changes
   at once, and they leave in their own time. A page's load, a change of the address's search alone
   (the sidebar's search and tab) and a change that arrives during a fade apply at once too.
 - **Toast**, only for what went well: it enters by a short rise and opacity, leaves by opacity and
   goes away by itself; its height never animates, so the ones under it take its place at once.
-- **AI pieces and tables** move only under the mouse. **Skeleton** keeps its pulse.
-- **At once**: the sidebar collapsing, a folding panel (tool line, reasoning, group), a new message
-  and arriving text (only the scroll to the end is smooth), a row entering or leaving a list, a page
-  turning ready on the first-entry panel. Tab pill, rolling number, drawn tick and a button's
-  "doing" and "done" stay at once until their pieces are born.
-- **Never**: errors and validation, focus, width, height, margin or layout position, a page's load,
-  and a loop that is not work in progress.
-- **Ambient**, only while work runs: a busy composer's ring turns in 2.8s, working text shimmers in
-  1.8s, the mark's pieces part and fit back in 1.2s (`ease-fit`); the mark arrives in 0.9s
-  (`ease-enter`).
+- **AI pieces** (tool line, trail, attachment, task panel) **and tables** move only under the
+  mouse; their folding panels and new messages are at once, as below. **Skeleton** keeps its pulse.
+- **At once**: the sidebar collapsing and a place's own column, whose collapse button changes its
+  icon at once too; a folding panel (tool line, reasoning, group); a new message and arriving text
+  (only the scroll to the end is smooth); a row entering or leaving a list; a page turning ready on
+  the first-entry panel, whose word and dot change when the server saves, with nothing lighting up
+  in sequence. Tab pill, rolling number, drawn tick and a button's "doing" and "done" stay at once
+  until their pieces are born, and then move by `transform` and opacity only.
+- **Never**: errors and validation, a notice written in the page included (what a person has to
+  read waits for no entrance, and an error never goes away by itself); focus; width, height, margin
+  or layout position; a page's load, where nothing enters in sequence; and a loop that is not work
+  in progress. Beyond colour and shadow, only opacity, scale and a `transform` translation move.
+- **Ambient**, only while the server says work runs: a busy composer's ring turns in 2.8s, working
+  text shimmers in 1.8s, the mark's pieces part and fit back in 1.2s (`ease-fit`); the mark arrives
+  in 0.9s (`ease-enter`).
 
 Under `prefers-reduced-motion` nothing animates, not even a fade: every duration is zero and every
-loop stops, with the final state readable.
+loop stops, with the final state readable. What confirms an action stays visible without motion:
+the switch changes colour, the window appears.
 
 ## Shapes
 
