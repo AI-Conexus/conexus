@@ -20,6 +20,9 @@ importers:
       '@easyops-cn/docusaurus-search-local':
         specifier: 0.55.3
         version: 0.55.3(@docusaurus/theme-common@3.10.2(@docusaurus/plugin-content-docs@3.10.2(@mdx-js/react@3.1.1(@types/react@19.3.3)(react@19.3.0))(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.34))(csso@5.0.5)(debug@4.4.3(supports-color@10.2.2))(esbuild@0.28.2)(html-minifier-terser@7.2.0)(postcss@8.5.34)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sharp@0.35.5(@types/node@26.6.11))(supports-color@10.2.2)(svgo@3.3.5))(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(html-minifier-terser@7.2.0)(postcss@8.5.34)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sharp@0.35.5(@types/node@26.6.11))(supports-color@10.2.2)(svgo@3.3.5))(@mdx-js/react@3.1.1(@types/react@19.3.3)(react@19.3.0))(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.34))(csso@5.0.5)(esbuild@0.28.2)(html-minifier-terser@7.2.0)(postcss@8.5.34)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sharp@0.35.5(@types/node@26.6.11))(supports-color@10.2.2)(svgo@3.3.5)
+      js-yaml:
+        specifier: 4.3.2
+        version: 4.3.2
       micromatch:
         specifier: 4.0.8
         version: 4.0.8
@@ -33,9 +36,6 @@ importers:
         specifier: 5.2.0
         version: 5.2.0
     devDependencies:
-      js-yaml:
-        specifier: 4.3.2
-        version: 4.3.2
       playwright-core:
         specifier: 1.63.0
         version: 1.63.0

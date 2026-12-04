@@ -87,14 +87,16 @@ export default {
             'Decisions',
             '/understand/decisions/',
             'Why each costly choice was made, module by module.',
-            MODULES.filter(({ decisions = true }) => decisions).map(({ label, folder: name }) =>
-              category(
+            // A module's own section has the same name, and Docusaurus keys a translation by it.
+            MODULES.filter(({ decisions = true }) => decisions).map(({ label, folder: name }) => ({
+              ...category(
                 label,
                 `/understand/decisions/${name}/`,
                 `The decisions about ${label}.`,
                 folder(`docs/decisions/${name}`),
               ),
-            ),
+              key: `decisions-${name}`,
+            })),
           ),
         ],
       ),

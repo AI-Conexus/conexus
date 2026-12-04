@@ -34,10 +34,10 @@ async function open(path, colorScheme = 'light', width = 1280) {
 }
 
 for (const [name, path] of [
-  ['do Lakehouse', LAKEHOUSE],
-  ['da entrada', '/'],
+  ['Lakehouse', LAKEHOUSE],
+  ['entry', '/'],
 ]) {
-  test(`o tema desenha o diagrama ${name} na página`, async () => {
+  test(`the theme draws the ${name} diagram on the page`, async () => {
     const page = await open(path)
     await page.locator('.diagram > .docusaurus-mermaid-container > svg').first().waitFor()
     await page.close()
@@ -45,7 +45,7 @@ for (const [name, path] of [
 }
 
 for (const width of [1280, 390]) {
-  test(`Expand abre o diagrama no tamanho do viewBox e Close o tira da página em ${width}`, async () => {
+  test(`Expand opens the diagram at its viewBox size and Close removes it at ${width}`, async () => {
     const page = await open(LAKEHOUSE, 'light', width)
     const figure = page.locator('.diagram').first()
     const drawn = figure.locator(':scope > .docusaurus-mermaid-container > svg')
@@ -89,7 +89,7 @@ const DOC_PAGES = globSync('**/index.html', { cwd: BUILD })
 const CENTRED = [...DOC_PAGES.map((path) => [path, 1366]), [LAKEHOUSE, 996], [LAKEHOUSE, 1920]]
 
 for (const [path, width] of CENTRED) {
-  test(`o texto e "On this page" ficam no centro da folha em ${path} a ${width}`, async () => {
+  test(`the text and "On this page" are centred in the sheet at ${path} at ${width}`, async () => {
     const page = await open(path, 'light', width)
     const { left, right } = await page.evaluate(() => {
       function box(selector) {
@@ -107,7 +107,7 @@ for (const [path, width] of CENTRED) {
 }
 
 for (const scheme of ['light', 'dark']) {
-  test(`o link de texto sublinha na cor do texto no tema ${scheme}`, async () => {
+  test(`a text link is underlined in the text colour in the ${scheme} theme`, async () => {
     const page = await open(LAKEHOUSE, scheme)
     const link = page.locator('.theme-doc-markdown p a:not(.hash-link)').first()
     const { color, line } = await link.evaluate((one) => {
@@ -272,7 +272,7 @@ test('the sidebar sections are English', async () => {
   await page.close()
 })
 
-test('decisões por módulo', async () => {
+test('decisions by module', async () => {
   const page = await open('/docs/decisions/access/better-auth-for-passwords/', 'light', 1366)
   assert.deepEqual(
     await page
@@ -299,7 +299,7 @@ test('Reference lists stack, boundaries, screens and packages', async () => {
   await page.close()
 })
 
-test('Produto só com o aprovado', async () => {
+test('Product shows only what is approved', async () => {
   const page = await open('/VISION/', 'light', 1366)
   const links = await page
     .locator('.theme-doc-sidebar-menu a[href]')
@@ -312,7 +312,7 @@ test('Produto só com o aprovado', async () => {
   await page.close()
 })
 
-test('a linha da barra lateral é a list-row do DESIGN.md', async () => {
+test('a sidebar row is the list-row of DESIGN.md', async () => {
   const design = load(
     /^---\n([\s\S]*?)\n---/.exec(readFileSync(new URL('../DESIGN.md', import.meta.url), 'utf8'))[1],
   )
