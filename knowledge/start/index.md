@@ -1,15 +1,17 @@
 ---
 title: Conexus from the inside
-description: The one server program, its two modules (Hub and Builder), where each part runs and the path of a request from a screen to Postgres.
+description: What Conexus is and its architecture on one page, with the one server program, where each part runs and the path of a request from a screen to Postgres.
 slug: /
 packages:
   - "@conexus/server"
   - "@conexus/web"
   - "@conexus/hub-api"
   - "@conexus/edge"
+  - "@conexus/agents"
 code:
   - apps/server/src/main.ts
   - apps/server/src/conversations-of.ts
+  - apps/server/src/mastra/index.ts
   - apps/server/src/platform/http.ts
   - apps/server/src/platform/database.ts
   - apps/server/src/platform/config.ts
@@ -29,20 +31,24 @@ code:
 Conexus joins a company's systems and know-how into one context that its agents and apps read.
 This page shows how that is built.
 
-Underneath, Conexus is one Node program, the server, with two modules: the **Hub**, which owns companies,
-people, connectors, data and apps, and the **Builder**, the coding agent that writes those apps.
-The server also serves the Hub's screens. Around it sit a Cloudflare edge for the generated apps,
-Postgres databases, build machines on E2B and each company's data lake on AWS.
+Underneath, Conexus is one Node program, the server. Its **Hub** owns companies, people, connectors,
+data and apps, and serves the Hub's screens. The **Builder**, the coding agent that writes those
+apps, runs in the same program: its code is the folder
+[`packages/agents/src/builder/`](../../packages/agents/src/builder/), and the server's one `Mastra`
+instance registers it. Around the server sit a Cloudflare edge for the generated apps, Postgres
+databases, build machines on E2B and each company's data lake on AWS.
 
-This page is the map. Each module has its own pages: [the Builder](../apps/builder.md) and
-[the lakehouse](../lakehouse/overview.md) today. Why it exists and what it refuses is
+This page is the map. [The stack](stack.md) says what each library and service does here, and
+[how to run it](run.md) gives the commands. Subjects have their own pages:
+[agents and Mastra](../agents/overview.md), [the platform](../platform/overview.md),
+[apps and the Builder](../apps/overview.md) and [the lakehouse](../lakehouse/overview.md). Why it exists and what it refuses is
 [the vision](../../VISION.md); the walls and their reasons are [the architecture](../../docs/architecture.md).
 
 ```mermaid
 flowchart LR
   accTitle: Conexus in one figure
   accDescr: A person's browser reaches the server through the Cloudflare Tunnel. The server talks to Neon, E2B, AWS and Cloudflare. Apps run on Cloudflare behind the dispatcher, which calls the server's second port.
-  B[Browser] -->|Cloudflare Tunnel| S[Server program: Hub and Builder]
+  B[Browser] -->|Cloudflare Tunnel| S[Server program: Hub, one Mastra, Builder]
   S --> HDB[(Hub database)]
   S --> MDB[(Mastra database)]
   S --> CDB[(One Neon project per company)]
@@ -57,11 +63,12 @@ flowchart LR
 
 [`main.ts`](../../apps/server/src/main.ts) builds everything at start, in `runServer`. It opens
 two pools, one for the Hub's database and one for Mastra's, which has a login of its own. It makes
-each subject in `subjectsOf`, prepares Mastra and then opens two Fastify listeners:
+status and identity itself and the other subjects in `subjectsOf`, prepares Mastra and then opens
+two Fastify listeners:
 
 | Listener | Port setting | What it serves |
 | --- | --- | --- |
-| `createHub` | `HUB_PORT` | The Hub's API under `/api`, the built screens, and the Mastra Studio when it is configured |
+| `createHub` | `HUB_PORT` | The Hub's API under `/api`, the built screens, and Mastra's routes for the Studio when it is configured |
 | `createEdgeHub` | `HUB_EDGE_PORT` | Only the routes the apps' dispatcher calls (security S48) |
 
 The program refuses to start when the two ports are equal
@@ -72,9 +79,10 @@ instead of the server: `migrate`, `reseal` and `first-person`. When a release's 
 
 ## The path of a request
 
-A screen never builds a URL by hand. Every route is an `Operation` declared once in
-[`@conexus/hub-api`](../../packages/hub-api/src/operation.ts), and both sides read that one
-declaration. Here is the bell's list of notifications, from the screen to the row:
+A screen never builds a URL by hand. Each operation of the Hub's API is an `Operation` declared
+once in [`@conexus/hub-api`](../../packages/hub-api/src/operation.ts), and both sides read that one
+declaration; sign-in (`/api/auth/*`), opening an app, the pages and Mastra's routes are the
+exceptions. Here is the bell's list of notifications, from the screen to the row:
 
 ```mermaid
 sequenceDiagram
@@ -120,11 +128,13 @@ serve(app, listNotifications, async (input) => {
 An operation with no `session` field needs a signed-in person; `session: 'optional'`, `'none'`
 and `edge: true` are the declared exceptions.
 
-## Every transaction has a scope
+## A company's data is read in a scope
 
-The subject does not query the pool directly. It asks identity to admit the person, in
-[`member-doors.ts`](../../apps/server/src/hub/identity/member-doors.ts), and identity opens the
-transaction with a `Scope` from [`database.ts`](../../apps/server/src/platform/database.ts). The
+A member's request goes through identity's doors, in
+[`member-doors.ts`](../../apps/server/src/hub/identity/member-doors.ts): identity admits the person
+and opens the transaction with a `Scope` from
+[`database.ts`](../../apps/server/src/platform/database.ts). The server's own work on a company calls
+the database with a `Scope` too. The
 scope's kind (`COMPANY`, `INVITATION` or `OPERATOR`) picks a Postgres role, and its ids become
 transaction settings:
 
@@ -139,13 +149,14 @@ The tables' row policies read those settings, so a query that forgets a `where c
 still sees only its own company's rows. A transaction that cannot enter its scope fails with
 `DATABASE_UNAVAILABLE` and runs nothing.
 
-## The Hub and the Builder
+## The Hub, Mastra and the Builder
 
-The Hub never imports the Builder. Two files wire them:
-[`main.ts`](../../apps/server/src/main.ts) builds the Hub's subjects, and
-[`conversations-of.ts`](../../apps/server/src/conversations-of.ts) builds the one `Mastra`
-instance. That instance registers the Builder's agent and controller, and the workflow behind the
-lake's copy clock. The Builder reaches the Hub only through the ports `subjectsOf` hands it: a
+The subjects under `apps/server/src/hub/` never import the Builder.
+[`main.ts`](../../apps/server/src/main.ts) wires the subjects,
+[`central-of.ts`](../../apps/server/src/central-of.ts) builds the lakes with the Central, and
+[`conversations-of.ts`](../../apps/server/src/conversations-of.ts) builds the conversations and the
+one `Mastra` instance. That instance registers the Builder's agent and controller, the workflow
+behind the lake's copy clock and the one that prunes Mastra's tables. The Builder reaches the Hub only through the ports `subjectsOf` hands it: a
 machine, the models, the sender of a test app and the lookup of a Projeto's address.
 
 Mastra's lifecycle follows the server's. `prepare` creates Mastra's tables and starts the
@@ -158,7 +169,7 @@ Builder's machines and then calls `mastra.shutdown()`.
 | Part | Runs on | Code |
 | --- | --- | --- |
 | Server program and its screens | One container on the server, behind a `cloudflared` tunnel | [`apps/server`](../../apps/server/), [`apps/web`](../../apps/web/), [`compose.yaml`](../../infra/compose.yaml) |
-| Dispatcher and outbound wall | Cloudflare Workers, reaching the edge port through a Workers VPC binding named `HUB` | [`apps/edge`](../../apps/edge/), [`wrangler.jsonc`](../../apps/edge/wrangler.jsonc) |
+| Dispatcher and outbound wall | Cloudflare Workers; the dispatcher reaches the edge port through a Workers VPC binding named `HUB` | [`apps/edge`](../../apps/edge/), [`wrangler.jsonc`](../../apps/edge/wrangler.jsonc) |
 | Generated apps | One Worker per version, in a Workers for Platforms namespace | [`platform/cloudflare.ts`](../../apps/server/src/platform/cloudflare.ts) |
 | Hub and Mastra databases | Postgres, each reached by its own URL and login | [`platform/database.ts`](../../apps/server/src/platform/database.ts), [`platform/config.ts`](../../apps/server/src/platform/config.ts) |
 | Each company's app data | One Neon project per company | [`platform/neon.ts`](../../apps/server/src/platform/neon.ts), [`platform/company-postgres.ts`](../../apps/server/src/platform/company-postgres.ts) |
@@ -167,7 +178,7 @@ Builder's machines and then calls `mastra.shutdown()`.
 
 ## What exists today
 
-Seventeen Hub subjects live under [`apps/server/src/hub`](../../apps/server/src/hub/). Sixteen
+Sixteen Hub subjects live under [`apps/server/src/hub`](../../apps/server/src/hub/). Fifteen
 expose a `public.ts`; `ontology` holds only its tables and their versions so far. Only the Mastra Studio opens the Builder today
 (`studioLabelOf` in `main.ts`).
 
@@ -182,6 +193,9 @@ AI-Conexus login and attach it to Claude, or open Claude Code in the repository.
 ## Decisions and rules
 
 - One program for the Hub and the Builder: [0006](../../docs/decisions/platform/0006-one-program-hub-and-builder.md).
+- The Builder's folder and contract, and the Studio: [0084](../../docs/decisions/apps/0084-the-builder-is-a-server-folder-the-studio-is-for-development.md).
+- One server with Compose and the Tunnel: [0007](../../docs/decisions/platform/0007-one-server-compose-tunnel.md).
+- The company lake on AWS: [0070](../../docs/decisions/lakehouse/0070-copied-company-data-lives-in-a-lake-on-aws.md).
 - Mastra's tables in their own database: [0010](../../docs/decisions/agents/0010-mastra-tables-own-database.md).
 - Company scope and row policies: [0039](../../docs/decisions/access/0039-company-scope-and-row-policy-in-the-hub.md).
 - The import law between subjects: [code C3 to C8](../../docs/guides/code.md).
