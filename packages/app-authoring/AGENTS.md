@@ -4,6 +4,6 @@ What the Builder gives a new app: `starter/`, the files a new app begins as a co
 
 Entry: `src/index.ts` exports `starterDir` and `skillsDir`, the paths of the two folders.
 
-Test: `npm run check:local -- packages/app-authoring/src/<file>.test.ts` (`starter.test.ts`, `starter-format.test.ts`, `skills.test.ts`).
+Test: `pnpm run check:local packages/app-authoring/src/<file>.test.ts` (`starter.test.ts`, `starter-format.test.ts`, `skills.test.ts`).
 
 Never: add `starter/` to the workspaces (it has its own `package.json` and lock, [0003](../../docs/decisions/platform/0003-repository-shape.md)).

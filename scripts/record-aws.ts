@@ -1,4 +1,4 @@
-// `npm run record-aws` records the answers of the AWS calls of the lake copy's three ports
+// `pnpm run record-aws` records the answers of the AWS calls of the lake copy's three ports
 // (`apps/server/src/platform/aws-copy.ts`) from the laboratory account: PutParameter and
 // DeleteParameter, RunTask, StopTask, DescribeTasks and ListTasks, ReceiveMessage and DeleteMessage,
 // ListTables and DeleteTable (issue 1267). It calls the SDK the adapter uses, at the version the
@@ -10,7 +10,7 @@
 // deletes with them. The task runs as the platform's execution role (no lake in the laboratory has a
 // writer role), which may not read the parameter, so it fails there and stops by itself.
 //
-// `npm run record-aws state` makes one scratch bucket, keeps the answers of GetObject and PutObject
+// `pnpm run record-aws state` makes one scratch bucket, keeps the answers of GetObject and PutObject
 // on a connection's state file (U10), then deletes the object and the bucket.
 import { randomBytes } from 'node:crypto'
 import { CloudFormationClient, DescribeStacksCommand } from '@aws-sdk/client-cloudformation'

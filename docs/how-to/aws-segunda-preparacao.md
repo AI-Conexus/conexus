@@ -14,7 +14,7 @@ a U6, na região de `AWS_REGION`, a mesma da pilha `conexus-preparacao`.
 2. O que muda, antes de mudar:
 
    ```sh
-   npx cdk diff PreparationStack --profile <perfil> --region <região>
+   pnpm exec cdk diff PreparationStack --profile <perfil> --region <região>
    ```
 
    Depois: só três mudanças. O depósito `CopyRepository` entra, a política
@@ -30,7 +30,7 @@ a U6, na região de `AWS_REGION`, a mesma da pilha `conexus-preparacao`.
 4. O bootstrap de novo, só na região da plataforma, com as duas políticas:
 
    ```sh
-   npx cdk bootstrap aws://<conta>/<região> --profile <perfil> \
+   pnpm exec cdk bootstrap aws://<conta>/<região> --profile <perfil> \
      --cloudformation-execution-policies \
      arn:aws:iam::<conta>:policy/conexus-cdk-execucao,arn:aws:iam::<conta>:policy/conexus-cdk-execucao-copia
    ```

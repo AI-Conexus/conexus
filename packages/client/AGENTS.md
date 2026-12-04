@@ -4,6 +4,6 @@ The typed client of the Hub's operations: the address, the send, the reply parse
 
 Entry: `src/index.ts`, the only export.
 
-Test: `npm run check:local -- packages/client/src/<file>.test.ts`.
+Test: `pnpm run check:local packages/client/src/<file>.test.ts`.
 
 Never: keep a second copy of an operation (code C28); generate code (types come from the Zod operations); add a cache or query keys (those are the web's, TanStack Query).

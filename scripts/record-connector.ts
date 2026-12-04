@@ -1,6 +1,6 @@
 // Defect: a connector double answers in a shape the real service never sends, so a test passes on
 // a part the connector wants and the real body breaks it (testing T24, T29).
-// `npm run record-connector -- --connector mercado-livre --case <case> --out <folder>` sends one
+// `pnpm run record-connector --connector mercado-livre --case <case> --out <folder>` sends one
 // of the card's four reads (`pedidos-alterados`, `anuncios-varredura-1`, `anuncios-varredura-2`,
 // `perguntas-varredura`) as the Hub builds and sends it, and keeps the body as it arrived in
 // `<folder>/<case>.raw.json`; the folder must be outside the repository, since the body is real.

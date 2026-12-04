@@ -2,8 +2,8 @@
 
 The one server program: the Hub (`src/hub/<subject>/`, owner of companies, people, connectors, data and apps), the Builder's host (`src/mastra/`, `src/conversations-of.ts`) and `src/platform/` (database, config, Cloudflare, Neon). It also serves `apps/web`. How it works: [knowledge/start](../../knowledge/start/index.md), [the Builder](../../knowledge/apps/builder.md).
 
-Entry: `src/main.ts` wires the subjects and hands the Hub what it needs. Migrations are in `migrations/`, made with `npm run generate -w @conexus/server`.
+Entry: `src/main.ts` wires the subjects and hands the Hub what it needs. Migrations are in `migrations/`, made with `pnpm --filter @conexus/server run generate`.
 
-Test: `npm run check:local -- apps/server/src/<subject>/<file>.test.ts`. A server test enters through the subject's `public.ts` and the test Hub (testing T5); the package script builds first and runs one file at a time.
+Test: `pnpm run check:local apps/server/src/<subject>/<file>.test.ts`. A server test enters through the subject's `public.ts` and the test Hub (testing T5); the package script builds first and runs one file at a time.
 
 Never: reach a subject except through its `public.ts` (code C4); import another owner's table object (C8); import the PostgreSQL driver outside `platform/database.ts`, `migrate.ts` and the test databases (data D19); import `@mastra/*` outside `harness/` and `mastra/`, or `mastra/` except through its `index.ts`; edit a migration that reached `main` (data D6, D7); start the Mastra Studio in production ([0084](../../docs/decisions/apps/0084-the-builder-is-a-server-folder-the-studio-is-for-development.md)).

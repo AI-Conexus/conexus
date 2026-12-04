@@ -2,6 +2,11 @@
 
 How a developer gets the disposable PostgreSQL 18 that the server tests need. Rules: [data](../guides/data.md) D9 and [testing](../guides/testing.md) T19. Decision: [0037](../decisions/platform/0037-postgresql-18-and-drizzle-1-for-the-hub-database.md).
 
+## Install the dependencies
+
+1. With the Node of `.nvmrc`, run `corepack enable pnpm`. Corepack, which comes with that Node, runs the pnpm version that `packageManager` names in the root `package.json`.
+2. At the root, run `pnpm install --frozen-lockfile`.
+
 ## Start the database
 
 1. Start PostgreSQL 18 with a throwaway superuser, on a port that is free on your machine:
@@ -13,7 +18,7 @@ How a developer gets the disposable PostgreSQL 18 that the server tests need. Ru
    `export CONEXUS_TEST_DATABASE_URL=postgres://conexus_owner:local-owner@127.0.0.1:55432/postgres`
    `export CONEXUS_TEST_RUNTIME_PASSWORD=local-runtime`
    `export CONEXUS_TEST_DATABASE_CONTAINER=conexus-test-db`
-4. Run `npm test -w @conexus/server`.
+4. Run `pnpm --filter @conexus/server test`.
 
 Each suite clones its own database, named `conexus_test_` and a random suffix, from a template named `conexus_template_` and the hash of the `migrations/` folder, and drops it at the end. The first suite of a new hash migrates that template; the others wait for it and clone it. The password of `hub_runtime` is the second variable, so the suites that run at once agree on it.
 
