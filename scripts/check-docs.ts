@@ -332,10 +332,9 @@ checkRules(texts)
 const decisionFolders = modules(root).flatMap((each) => (each.decisions ? [each.folder] : []))
 problems.push(...methodProblems(texts), ...decisionProblems(texts, new Set(decisionFolders)))
 pathProblems(texts, suffixesOf(repository), fail)
-problems.push(...stackProblems(root))
+problems.push(...stackProblems(root), ...publishedProblems(root))
 checkKnowledge()
 checkPackagesPage()
-problems.push(...publishedProblems(root))
 if (args.values.base !== undefined) reportCoveringPages(args.values.base)
 
 if (problems.length > 0) {
