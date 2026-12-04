@@ -9,8 +9,8 @@
     "test": "node ../../scripts/test-run.ts --test-timeout=60000 --test-reporter=../../scripts/test-reporter.ts \"src/**/*.test.ts\" \"example/**/*.test.ts\""
   },
   "dependencies": {
-    "@conexus/app-contract": "*",
-    "@conexus/hub-api": "*",
+    "@conexus/app-contract": "workspace:*",
+    "@conexus/hub-api": "workspace:*",
     "@neondatabase/serverless": "1.2.0",
     "zod": "4.6.5"
   },

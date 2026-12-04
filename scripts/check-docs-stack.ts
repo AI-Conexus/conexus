@@ -1,22 +1,22 @@
 // Defect: a package a workspace depends on, or a Python dependency of apps/extraction, has no row in
-// the stack map; a row repeats or names nothing the repository uses; or a workspace pattern or the
-// Python project file is one the check cannot read.
+// the stack map; a row repeats or names nothing the repository uses; or the Python project file is
+// one the check cannot read.
 // Refusals are proved by planting each one in check-docs-stack.test.ts.
 // Revalidate by 2027-04-13, or when the repository's dependencies move out of package.json and pyproject.toml.
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { z } from 'zod'
 import { withoutFences } from './check-docs-method.ts'
 import { PYTHON_PROJECT, pythonDependencies } from './check-docs-python.ts'
+import { runCommand } from './command.ts'
 
 const STACK = 'docs/reference/stack.md'
-/** What the repository runs that no package.json declares: the database, the runtime, the images and the Python project's package manager. */
-const OTHER_PIECES = ['PostgreSQL', 'Node', 'Docker', 'cloudflared', 'uv']
+/** What the repository runs that no package.json declares: the database, the runtime, the images and the two package managers. */
+const OTHER_PIECES = ['PostgreSQL', 'Node', 'Docker', 'cloudflared', 'uv', 'pnpm']
 
 const SECTIONS = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies']
 const Manifest = z.looseObject({
   name: z.string().optional(),
-  workspaces: z.array(z.string()).optional(),
   ...Object.fromEntries(
     SECTIONS.map((section) => [section, z.record(z.string(), z.string()).optional()]),
   ),
@@ -28,37 +28,22 @@ function manifest(dir: string): Manifest {
   return Manifest.parse(JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')))
 }
 
-/** The folders a workspace pattern names: a folder, or `folder/*` read as every folder under it with a package.json. */
-function workspaceDirs(root: string, pattern: string, fail: Fail): string[] {
-  const parent = pattern.endsWith('/*') ? pattern.slice(0, -2) : undefined
-  if (/[*!?[{]/.test(parent ?? pattern)) {
-    fail('stack-workspace-unread', 'package.json', pattern)
-    return []
-  }
-  if (parent === undefined) return [join(root, pattern)]
-  const folder = join(root, parent)
-  if (!existsSync(folder)) return []
-  return readdirSync(folder)
-    .map((name) => join(folder, name))
-    .filter((dir) => existsSync(join(dir, 'package.json')))
-}
+const Projects = z.array(z.object({ name: z.string().optional(), path: z.string() }))
 
-/** Each workspace's name and folder, from the root. */
+/** Each workspace's name and folder, from the root, as pnpm reads pnpm-workspace.yaml. */
 export function workspaces(root: string): { name: string; folder: string }[] {
-  if (!existsSync(join(root, 'package.json'))) return []
-  return (manifest(root).workspaces ?? [])
-    .flatMap((pattern) => workspaceDirs(root, pattern, () => undefined))
-    .flatMap((dir) => {
-      const name = manifest(dir).name
-      return name === undefined ? [] : [{ name, folder: relative(root, dir) }]
-    })
+  if (!existsSync(join(root, 'pnpm-workspace.yaml'))) return []
+  const top = realpathSync(root)
+  const listed = runCommand('pnpm', ['ls', '-r', '--depth', '-1', '--json'], { cwd: root })
+  return Projects.parse(JSON.parse(listed)).flatMap(({ name, path }) => {
+    const folder = relative(top, path)
+    return folder === '' || name === undefined ? [] : [{ name, folder }]
+  })
 }
 
 /** The root and each workspace. */
-function manifests(root: string, fail: Fail): Manifest[] {
-  const top = manifest(root)
-  const dirs = (top.workspaces ?? []).flatMap((pattern) => workspaceDirs(root, pattern, fail))
-  return [top, ...dirs.map(manifest)]
+function manifests(root: string): Manifest[] {
+  return [manifest(root), ...workspaces(root).map(({ folder }) => manifest(join(root, folder)))]
 }
 
 const TABLE_RULE = /^\|(?:\s*:?-+:?\s*\|)+\s*$/
@@ -86,7 +71,7 @@ function npmPieces(all: Manifest[]): string[] {
 function declaredPieces(root: string, fail: Fail): Set<string> {
   const python = pythonDependencies(root)
   for (const where of python.unread) fail('stack-python-unread', PYTHON_PROJECT, where)
-  return new Set([...OTHER_PIECES, ...npmPieces(manifests(root, fail)), ...python.names])
+  return new Set([...OTHER_PIECES, ...npmPieces(manifests(root)), ...python.names])
 }
 
 function rowProblems(listed: string[], pieces: Set<string>, fail: Fail) {

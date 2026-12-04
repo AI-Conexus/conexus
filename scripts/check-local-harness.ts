@@ -74,7 +74,7 @@ const PACKAGES: Record<string, Record<string, string>> = {
     'test:browser': 'node ../../scripts/test-run.ts --test-concurrency=2 a.test.ts',
   },
   'apps/server': {
-    pretest: 'npm run build',
+    pretest: 'pnpm run build',
     build: tool('build', 2),
     typecheck: 'tsc -p tsconfig.json',
     test: 'LEASE=3000 node ../../scripts/test-run.ts --test-concurrency=1 $(node shards.ts)',
@@ -83,8 +83,8 @@ const PACKAGES: Record<string, Record<string, string>> = {
 }
 
 const DECLARED: Record<string, Record<string, Record<string, string>>> = {
-  'apps/server': { dependencies: { '@planted/edge': '*' } },
-  'apps/web': { devDependencies: { '@planted/server': '*' } },
+  'apps/server': { dependencies: { '@planted/edge': 'workspace:*' } },
+  'apps/web': { devDependencies: { '@planted/server': 'workspace:*' } },
 }
 
 export function plant(root: string, files: Record<string, string>): void {
@@ -106,10 +106,10 @@ export function repository(changed: string[], rewritten: Record<string, string> 
   const root = join(scratch, 'repo')
   const manifest = {
     name: 'planted',
-    workspaces: ['apps/*'],
     scripts: {
       ...ROOT_SCRIPTS,
-      typecheck: 'tsc -p scripts/tsconfig.json && npm run typecheck --workspaces --if-present',
+      typecheck:
+        'tsc -p scripts/tsconfig.json && pnpm -r --if-present --workspace-concurrency=1 run typecheck',
       'test:scripts': 'node scripts/test-run.ts --test-timeout=1000 scripts/*.test.ts',
       pree2e: tool('pree2e'),
       e2e: 'node scripts/test-run.ts --test-concurrency=1 tests/e2e/*.test.ts',
@@ -118,6 +118,7 @@ export function repository(changed: string[], rewritten: Record<string, string> 
   plant(root, {
     '.gitignore': 'calls.log\n',
     'package.json': JSON.stringify(manifest),
+    'pnpm-workspace.yaml': 'packages:\n  - apps/*\nverifyDepsBeforeRun: false\n',
     ...Object.fromEntries(
       Object.entries(PACKAGES).map(([dir, scripts]) => [
         `${dir}/package.json`,
@@ -156,7 +157,7 @@ export function check(root: string, args: string[] = [], env: Record<string, str
   const run = spawnSync('node', [SCRIPT, '--root', root, ...args], {
     encoding: 'utf8',
     timeout: 120_000,
-    env: { ...process.env, npm_config_update_notifier: 'false', ...env },
+    env: { ...process.env, pnpm_config_update_notifier: 'false', ...env },
   })
   const log = join(root, 'calls.log')
   const calls = existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n') : []

@@ -43,10 +43,8 @@ export function check(changes: Record<string, string>) {
 }
 
 export const STACK_TREE: Record<string, string> = {
-  'package.json': JSON.stringify({
-    workspaces: ['apps/*'],
-    devDependencies: { yaml: '1' },
-  }),
+  'package.json': JSON.stringify({ devDependencies: { yaml: '1' } }),
+  'pnpm-workspace.yaml': 'packages:\n  - apps/*\n',
   'apps/a/package.json': JSON.stringify({
     name: '@x/a',
     dependencies: { fastify: '1', '@x/b': '1' },
@@ -60,4 +58,4 @@ export function stack(...pieces: string[]): string {
   return ['| Piece | Used in |', '| --- | --- |', ...rows, ''].join('\n')
 }
 
-export const OTHER = ['PostgreSQL', 'Node', 'Docker', 'cloudflared', 'uv']
+export const OTHER = ['PostgreSQL', 'Node', 'Docker', 'cloudflared', 'uv', 'pnpm']

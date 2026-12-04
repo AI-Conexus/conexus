@@ -14,9 +14,9 @@
     "test": "node ../../scripts/test-run.ts --test-concurrency=1 --test-timeout=120000 --test-reporter=../../scripts/test-reporter.ts \"src/**/*.test.ts\""
   },
   "dependencies": {
-    "@conexus/app-authoring": "*",
-    "@conexus/app-contract": "*",
-    "@conexus/hub-api": "*",
+    "@conexus/app-authoring": "workspace:*",
+    "@conexus/app-contract": "workspace:*",
+    "@conexus/hub-api": "workspace:*",
     "@mastra/e2b": "0.18.1",
     "e2b": "2.63.0",
     "zod": "4.6.5"

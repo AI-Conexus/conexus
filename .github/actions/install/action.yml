@@ -1,5 +1,5 @@
 name: Install
-description: The pinned Node and the locked dependencies, with npm's download cache kept between runs under the lockfile's hash.
+description: The pinned Node and pnpm and the locked dependencies, with pnpm's store kept between runs under the lockfile's hash.
 inputs:
   ignore-scripts:
     description: "'true' installs without running any dependency's lifecycle scripts, for a job that holds a token that writes."
@@ -10,9 +10,12 @@ runs:
     - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
       with:
         node-version-file: .nvmrc
-        cache: npm
-        cache-dependency-path: package-lock.json
-    - run: if [ "$IGNORE_SCRIPTS" = true ]; then npm ci --ignore-scripts; else npm ci; fi
+    # After Node: the action installs pnpm with the PATH's npm, which a self-hosted runner lacks.
+    - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      with:
+        cache: true
+        cache_dependency_path: pnpm-lock.yaml
+    - run: if [ "$IGNORE_SCRIPTS" = true ]; then pnpm install --frozen-lockfile --ignore-scripts; else pnpm install --frozen-lockfile; fi
       shell: bash
       env:
         IGNORE_SCRIPTS: ${{ inputs.ignore-scripts }}

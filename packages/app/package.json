@@ -12,8 +12,8 @@
     "test": "node ../../scripts/test-run.ts --test-reporter=../../scripts/test-reporter.ts \"src/**/*.test.ts\""
   },
   "dependencies": {
-    "@conexus/app-contract": "*",
-    "@conexus/connectors": "*",
+    "@conexus/app-contract": "workspace:*",
+    "@conexus/connectors": "workspace:*",
     "zod": "4.6.5"
   }
 }

@@ -41,9 +41,11 @@ jobs:
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version-file: .nvmrc
-          cache: npm
-          cache-dependency-path: package-lock.json
-      - run: npm ci --no-audit --no-fund -w @conexus/infra-aws
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          cache: true
+          cache_dependency_path: pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile --filter @conexus/infra-aws...
       - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
@@ -76,7 +78,7 @@ jobs:
           HUB_SOURCE_IP: ${{ vars.HUB_SOURCE_IP }}
           COPY_IMAGE_DIGEST: ${{ steps.copy-image.outputs.digest }}
         run: |
-          npx cdk deploy PlatformStack --require-approval never --outputs-file "$RUNNER_TEMP/platform.json" \
+          pnpm exec cdk deploy PlatformStack --require-approval never --outputs-file "$RUNNER_TEMP/platform.json" \
             --parameters "BudgetUsd=$BUDGET_USD" \
             --parameters "AlarmEmail=$ALARM_EMAIL" \
             --parameters "HubSourceIp=$HUB_SOURCE_IP" \

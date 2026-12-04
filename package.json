@@ -3,23 +3,17 @@
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
-  "workspaces": [
-    "apps/*",
-    "apps/extraction/tap",
-    "packages/*",
-    "infra/aws"
-  ],
   "engines": {
     "node": ">=24.21.0"
   },
   "scripts": {
     "studio": "MASTRA_TELEMETRY_DISABLED=true mastra studio --server-port $HUB_PORT --request-context-presets studio-presets.json",
-    "verify": "npm run lint && npm run typecheck && npm run deps && npm run knip && npm run docs && npm run openapi > /dev/null && npm run suppressions && npm run test && npm run build",
-    "check": "git fetch -q origin main && NODE_OPTIONS=--max-old-space-size=4096 npm run lint && npm run typecheck && npm run deps && npm run knip && npm run docs && npm run openapi > /dev/null && npm run suppressions && npm run rerun-list && npm run quality -- origin/main --fast && npm run boundaries && npm run method-freeze -- --base origin/main --labels \"$CONEXUS_LABELS\" && npm run migrations -- --base origin/main && npm run check:workflows",
+    "verify": "pnpm run lint && pnpm run typecheck && pnpm run deps && pnpm run knip && pnpm run docs && pnpm run openapi > /dev/null && pnpm run suppressions && pnpm run test && pnpm run build",
+    "check": "git fetch -q origin main && NODE_OPTIONS=--max-old-space-size=4096 pnpm run lint && pnpm run typecheck && pnpm run deps && pnpm run knip && pnpm run docs && pnpm run openapi > /dev/null && pnpm run suppressions && pnpm run rerun-list && pnpm run quality origin/main --fast && pnpm run boundaries && pnpm run method-freeze --base origin/main --labels \"$CONEXUS_LABELS\" && pnpm run migrations --base origin/main && pnpm run check:workflows",
     "check:local": "node scripts/check-local.ts",
     "check:workflows": "docker run --rm --volume \"$PWD:/repo\" --workdir /repo rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color && docker run --rm --volume \"$PWD:/repo\" --workdir /repo ghcr.io/zizmorcore/zizmor@sha256:42d409dbb851d4c5d35a058cf042b828bea1e3f2884378c526eb0974780e18d9 --no-progress --offline --color always .github",
-    "lint": "biome check . && npm run lint:design -w @conexus/web",
-    "typecheck": "tsc -p scripts/tsconfig.json && tsc -p tests/e2e/tsconfig.json && tsc -p tests/apps/tsconfig.json && npm run typecheck --workspaces --if-present",
+    "lint": "biome check . && pnpm --filter @conexus/web run lint:design",
+    "typecheck": "tsc -p scripts/tsconfig.json && tsc -p tests/e2e/tsconfig.json && tsc -p tests/apps/tsconfig.json && pnpm -r --if-present --workspace-concurrency=1 run typecheck",
     "deps": "depcruise . --config .dependency-cruiser.cjs",
     "knip": "knip",
     "docs": "node scripts/check-docs.ts",
@@ -39,14 +33,14 @@
     "record-aws": "node scripts/record-aws.ts",
     "openapi": "node scripts/emit-openapi.ts",
     "boundaries": "node scripts/check-boundaries.ts",
-    "test": "npm run test:scripts && npm run test --workspaces --if-present",
-    "build": "npm run build --workspaces --if-present",
-    "docs:site": "npm --prefix site ci && npm --prefix site run start",
-    "docs:site:build": "npm --prefix site ci && npm --prefix site run build",
+    "test": "pnpm run test:scripts && pnpm -r --if-present --workspace-concurrency=1 run test",
+    "build": "pnpm -r --if-present --workspace-concurrency=1 run build",
+    "docs:site": "pnpm --dir site install --frozen-lockfile && pnpm --dir site run start",
+    "docs:site:build": "pnpm --dir site install --frozen-lockfile && pnpm --dir site run build",
     "app:pack": "node scripts/app-pack.ts tests/apps/recados dist/apps/recados-1 && node scripts/app-pack.ts tests/apps/recados dist/apps/recados-2 tests/apps/recados/cor-2 && node scripts/app-pack.ts tests/apps/recados dist/apps/recados-nao-inicia tests/apps/recados-nao-inicia && node scripts/app-pack.ts tests/apps/recados dist/apps/recados-defeito tests/apps/recados-defeito && node scripts/app-pack.ts tests/apps/recados dist/apps/recados-laco tests/apps/recados-laco",
-    "pree2e": "npm run build -w @conexus/server && npm run build -w @conexus/web && npm run app:pack && npm exec -w @conexus/web -- playwright-core install chromium-headless-shell",
+    "pree2e": "pnpm --filter @conexus/server run build && pnpm --filter @conexus/web run build && pnpm run app:pack && pnpm --filter @conexus/web exec playwright-core install chromium-headless-shell",
     "e2e": "node scripts/test-run.ts --test-force-exit --test-concurrency=1 --test-timeout=300000 --test-reporter=./scripts/test-reporter.ts tests/e2e/invitation.test.ts tests/e2e/client.test.ts tests/e2e/projects.test.ts tests/e2e/two-companies.test.ts tests/e2e/remove-person.test.ts tests/e2e/app.test.ts tests/e2e/app-open.test.ts tests/e2e/preview-host.test.ts tests/e2e/versions.test.ts tests/e2e/refusals.test.ts tests/e2e/model-accounts.test.ts tests/e2e/house.test.ts tests/e2e/phone-rail.test.ts",
-    "test:docs:mercado-livre": "npm run test:docs:mercado-livre -w @conexus/connectors",
+    "test:docs:mercado-livre": "pnpm --filter @conexus/connectors run test:docs:mercado-livre",
     "test:image": "node --test --test-timeout=120000 --test-reporter=./scripts/test-reporter.ts tests/e2e/invitation-image.test.ts",
     "test:scripts": "node scripts/test-run.ts --test-timeout=120000 --test-reporter=./scripts/test-reporter.ts scripts/*.test.ts"
   },
@@ -80,7 +74,5 @@
     "yaml": "2.9.1",
     "zod": "4.6.5"
   },
-  "overrides": {
-    "zod": "4.6.5"
-  }
+  "packageManager": "pnpm@12.26.0"
 }

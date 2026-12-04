@@ -11,18 +11,32 @@ after(() => {
   for (const dir of dirs) rmSync(dir, { recursive: true, force: true })
 })
 
-const LOCK = JSON.stringify({
-  packages: {
-    'node_modules/@mastra/core': { version: '1.79.0' },
-    'node_modules/@mastra/fastify': { version: '1.5.23' },
-    'node_modules/fastify': { version: '5.12.5' },
+/** pnpm writes two YAML documents: the package manager's own, then the project's, with `importers`. */
+function lock(importers: Record<string, Record<string, string>>): string {
+  const blocks = Object.entries(importers).map(([folder, versions]) => {
+    const entries = Object.entries(versions).map(
+      ([name, version]) => `      '${name}':\n        specifier: x\n        version: ${version}`,
+    )
+    return `  ${folder}:\n    dependencies:\n${entries.join('\n')}`
+  })
+  const manager =
+    "---\nlockfileVersion: '9.0'\nimporters:\n  .:\n    packageManagerDependencies:\n      fastify:\n        specifier: 1\n        version: 1.0.0\n---\n"
+  return `${manager}lockfileVersion: '9.0'\nimporters:\n${blocks.join('\n')}\n`
+}
+
+const LOCK = lock({
+  'apps/server': {
+    '@mastra/core': '1.79.0(zod@4.6.5)',
+    '@mastra/fastify': '1.5.23',
+    fastify: '5.12.5',
   },
+  'apps/web': { fastify: '5.12.5' },
 })
 
 function check(files: Record<string, string>) {
   const dir = mkdtempSync(join(tmpdir(), 'conexus-boundaries-'))
   dirs.push(dir)
-  for (const [path, content] of Object.entries({ 'package-lock.json': LOCK, ...files })) {
+  for (const [path, content] of Object.entries({ 'pnpm-lock.yaml': LOCK, ...files })) {
     mkdirSync(dirname(join(dir, path)), { recursive: true })
     writeFileSync(join(dir, path), content)
   }
@@ -55,6 +69,21 @@ test('recusa um comentário "Mastra N.N.N" no código com outra versão', () => 
   assert.match(
     run.stderr,
     /^boundaries-pin-stale: apps\/server\/a\.ts:2: Mastra 1\.78\.0 is 1\.79\.0/m,
+  )
+})
+
+test('recusa um nome que o lockfile instala em duas versões entre os importadores', () => {
+  const run = check({
+    'pnpm-lock.yaml': lock({
+      'apps/server': { fastify: '5.12.5' },
+      'apps/web': { fastify: '5.12.4' },
+    }),
+    'docs/reference/boundaries.md': '## Fastify 5.12.5\n',
+  })
+  assert.equal(run.status, 1)
+  assert.match(
+    run.stderr,
+    /^boundaries-pin-ambiguous: docs\/reference\/boundaries\.md:1: Fastify 5\.12\.5 is one of 5\.12\.5, 5\.12\.4 in the lockfile/m,
   )
 })
 

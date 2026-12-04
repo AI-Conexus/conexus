@@ -21,7 +21,8 @@ const PACKAGES_PAGE = 'docs/reference/packages.md'
 /** A tree whose site publishes the packages page, generated and in the docs index. */
 function packagesTree(): string {
   return plant({
-    'package.json': JSON.stringify({ workspaces: ['apps/*', 'packages/*'] }),
+    'package.json': '{}',
+    'pnpm-workspace.yaml': 'packages:\n  - apps/*\n  - packages/*\nverifyDepsBeforeRun: false\n',
     'apps/server/package.json': JSON.stringify({ name: '@x/server', description: 'The server.' }),
     'packages/kit/package.json': JSON.stringify({
       name: '@x/kit',
@@ -65,7 +66,7 @@ test('a página de pacotes velha é recusada', () => {
   )
   const run = checkTree(dir)
   assert.equal(run.status, 1, run.stdout)
-  assert.equal(run.stderr, `packages-page-stale: ${PACKAGES_PAGE}: run npm run knowledge\n`)
+  assert.equal(run.stderr, `packages-page-stale: ${PACKAGES_PAGE}: run pnpm run knowledge\n`)
   rmSync(join(dir, PACKAGES_PAGE))
   assert.match(checkTree(dir).stderr, /^packages-page-stale: /m)
 })

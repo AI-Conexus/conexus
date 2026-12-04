@@ -272,7 +272,7 @@ function checkPackagesPage() {
   if (page === undefined || undescribed.length > 0) return
   const path = join(root, PACKAGES_PAGE)
   if (!existsSync(path) || readFileSync(path, 'utf8') !== page) {
-    fail('packages-page-stale', PACKAGES_PAGE, 'run npm run knowledge')
+    fail('packages-page-stale', PACKAGES_PAGE, 'run pnpm run knowledge')
   }
 }
 
@@ -284,7 +284,7 @@ function checkKnowledgeIndex() {
   const published = existsSync(join(root, PUBLISHED))
   if (written === undefined && knowledge.pages.length === 0 && !published) return
   if (written !== knowledgeIndex(root, knowledge.pages)) {
-    fail('knowledge-index-stale', KNOWLEDGE_INDEX, 'run npm run knowledge')
+    fail('knowledge-index-stale', KNOWLEDGE_INDEX, 'run pnpm run knowledge')
   }
 }
 

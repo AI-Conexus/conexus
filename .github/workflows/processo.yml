@@ -39,4 +39,4 @@ jobs:
         if: github.event_name != 'push'
         env:
           BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.merge_group.base_sha }}
-        run: npm run method-freeze -- --base "$BASE"
+        run: node scripts/check-method-freeze.ts --base "$BASE"

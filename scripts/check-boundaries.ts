@@ -6,6 +6,7 @@
 // Revalidate by 2027-04-25, or when boundaries.md names a package by a new display name.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
+import { parseAllDocuments } from 'yaml'
 import { z } from 'zod'
 
 const root = resolve(process.argv[2] ?? '.')
@@ -35,14 +36,33 @@ const PACKAGES: Record<string, string> = {
   Node: 'node',
 }
 
-const lock = z
-  .object({ packages: z.record(z.string(), z.object({ version: z.string().optional() })) })
-  .parse(JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8')))
+const Version = z.object({ version: z.string() })
+const Dependencies = z.record(z.string(), Version).default({})
+const Lock = z.object({
+  importers: z.record(
+    z.string(),
+    z.object({
+      dependencies: Dependencies,
+      devDependencies: Dependencies,
+      optionalDependencies: Dependencies,
+    }),
+  ),
+})
 
-function installed(name: string): string | undefined {
-  if (name !== 'node') return lock.packages[`node_modules/${name}`]?.version
-  const nvmrc = join(root, '.nvmrc')
-  return existsSync(nvmrc) ? readFileSync(nvmrc, 'utf8').trim().replace(/^v/, '') : undefined
+// pnpm writes the package manager's own document first; the project's, with its importers, is last.
+const document = parseAllDocuments(readFileSync(join(root, 'pnpm-lock.yaml'), 'utf8')).at(-1)
+const lock = Lock.parse(document?.toJS())
+
+/** The distinct versions the importers install under `name`, without the peer suffix `(…)`. */
+function installed(name: string): string[] {
+  if (name === 'node') {
+    const nvmrc = join(root, '.nvmrc')
+    return existsSync(nvmrc) ? [readFileSync(nvmrc, 'utf8').trim().replace(/^v/, '')] : []
+  }
+  const versions = Object.values(lock.importers).flatMap((importer) =>
+    Object.values(importer).flatMap((section) => section[name]?.version.split('(')[0] ?? []),
+  )
+  return [...new Set(versions)]
 }
 
 function walk(dir: string): string[] {
@@ -55,9 +75,16 @@ function walk(dir: string): string[] {
 
 const problems: string[] = []
 function check(where: string, name: string, written: string) {
-  const real = installed(PACKAGES[name] ?? name)
-  if (real !== undefined && real !== written)
+  const [real, ...others] = installed(PACKAGES[name] ?? name)
+  if (real === undefined) return
+  if (others.length > 0) {
+    const all = [real, ...others].join(', ')
+    problems.push(
+      `boundaries-pin-ambiguous: ${where}: ${name} ${written} is one of ${all} in the lockfile`,
+    )
+  } else if (real !== written) {
     problems.push(`boundaries-pin-stale: ${where}: ${name} ${written} is ${real} in the lockfile`)
+  }
 }
 
 const NAMES = Object.keys(PACKAGES)

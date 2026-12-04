@@ -136,9 +136,13 @@ function main(): void {
   }
   rewriteCitations(moves, doors.keys())
   rmSync(OLD, { recursive: true, force: true })
-  spawnSync('npx', ['biome', 'check', '--write', '--no-errors-on-unmatched', 'apps/web', LIST], {
-    stdio: 'inherit',
-  })
+  spawnSync(
+    'pnpm',
+    ['exec', 'biome', 'check', '--write', '--no-errors-on-unmatched', 'apps/web', LIST],
+    {
+      stdio: 'inherit',
+    },
+  )
 }
 
 main()
