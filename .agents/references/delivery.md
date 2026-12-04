@@ -99,8 +99,8 @@ How a roadmap step moves from its card to the founder's use. These rules adapt
   address go in the card's approval record (L6), and only then **may** a step that depends on it start.
   Publishing, on his order only, is the merge of a pull request that changes only releases/note.md, whose first line
   names the version; Publish then creates the tag and the Release with the note on the merge commit and puts it live,
-  in one run. It **may** leave at once when the green run of the merged head, its suites run, tested
-  `main`'s tip at the merge as the base of its test merge; if `main` moved, it waits for green CI on `main`.
+  in one run. It **may** leave at once: the ruleset merges only a head up to date with `main` (L14), so
+  the green run of the merged head, its suites run, tested the tree on `main`; CI runs on no push to `main`.
   Its names: `v0.N.0` for step N, `v0.N.P` for a fix of
   it, `v1.0.0` with the first company [0035]. A proof **must not** spend a name of this scheme; the card names the
   releases its proof creates. Failed use leaves the step open for a fix. [CI for the names and the note alone,
