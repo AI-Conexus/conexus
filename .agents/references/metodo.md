@@ -383,3 +383,9 @@ Em 2026-12-03, ao cartão #1652, o fundador respondeu "Aprovo as tres mudanças"
 ## Mudança de método: as decisões por módulo
 
 Em 2026-12-03, ao cartão #1652, o fundador aprovou a estrutura ("Aprvad"), em que "Decisões = docs/decisions/ agrupadas por módulo" e "o site espelha as pastas, uma para uma", e aprovou o cartão com "Aprovo o cartão #1652". Muda um guia: a tabela de tetos da L24 do guia de entrega passa de `docs/decisions/*.md` para `docs/decisions/<module>/*.md`. As decisões mudam de pasta sem mudar de nome nem de número, e os endereços antigos no site respondem 301. A L21 passa a nomear `site/published.json`, onde a lista do que o site publica agora mora (a unidade U1 do mesmo cartão a tirou de `docusaurus.config.mjs`). Uma decisão fora de uma pasta de módulo de `site/modules.json` passa a ser recusada (`decision-outside-module`), e a skill `conexus-study` manda escrever em `docs/decisions/<module>/`.
+
+## Mudança de método: como achar uma regra, uma decisão ou um guia
+
+Em 2026-12-03, o fundador aprovou a recomendação do estudo do card #1798 com as palavras "Sim aprovo": a skill `conexus-knowledge` ganha a seção sobre como achar uma regra, uma decisão ou um guia (L20), e a ferramenta de busca espera o primeiro agente sem o repositório (o Assistente do Hub), na forma nativa da Mastra (a busca BM25 da Workspace).
+
+Muda: a skill `conexus-knowledge` ganha a seção "Find a rule, a decision or a guide", com três buscas prontas (regra por identificador, regra por assunto, decisão pelo título), e a descrição passa a citar regra, decisão e guia. Nenhum código.

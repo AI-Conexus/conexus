@@ -1,6 +1,6 @@
 ---
 name: conexus-knowledge
-description: "Finds where a subject lives in the Conexus code and how it works today, through the generated index `knowledge/llms.txt` and its pages. Use before a change, a study or a review whenever the question is where something is in `main` or how Conexus already does it, even when the task does not say knowledge."
+description: "Finds where a subject lives in the Conexus code and how it works today, through the generated index `knowledge/llms.txt` and its pages. Use before a change, a study or a review whenever the question is where something is in `main` or how Conexus already does it, or which rule, decision or guide covers it, even when the task does not say knowledge."
 ---
 
 # Knowledge
@@ -17,6 +17,19 @@ the rules live in the guides and the decisions, and a page links to them by iden
    covers, and its `packages` field the workspace packages.
 3. Read the code the page names before you trust a sentence of it. Where the page and the code
    disagree, the code wins, and the page is a finding for the pull request that touches it.
+
+## Find a rule, a decision or a guide
+
+From the repository root. Search in English, or in Portuguese for `.agents/references/metodo.md`.
+
+- A rule by identifier: `grep -rn -A8 '\*\*C75\.\*\*' docs/guides .agents/references`.
+- A rule by subject: `grep -rn -i 'session' docs/guides .agents/references`, then read only the
+  matching item.
+- A decision by title: `grep -n -i 'session' knowledge/llms.txt`, which gives title, path and
+  status, then read the file's `## Decision` section.
+- A guide: the `## Rules` section of `knowledge/llms.txt`.
+
+Cite what you find as `file:line`.
 
 ## Guardrails
 
