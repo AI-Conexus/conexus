@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { execFileSync, spawnSync } from 'node:child_process'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { after, test } from 'node:test'
 import {
@@ -31,13 +31,31 @@ function page(changes: Partial<typeof FIELDS> = {}, body = '# Lake\n'): string {
   return ['---', ...Object.values({ ...FIELDS, ...changes }), '---', '', body].join('\n')
 }
 
+/** The index the generator writes: its header, the module sections given and the fixed ones. */
+function index(sections: Record<string, string[]>): string {
+  const fixed = ['Decisions', 'Rules', 'Reference', 'Product', 'Not documented yet']
+  const modules = Object.keys(sections).filter((title) => !fixed.includes(title))
+  const blocks = [...modules, ...fixed].map((title) =>
+    [`## ${title}`, ...(sections[title] ?? [])].join('\n'),
+  )
+  const header = [
+    '# Conexus',
+    '> Each link is a path from the repository root; on the site it is `https://dev.conexus.fun<path>`.',
+  ]
+  return `${[...header, ...blocks].join('\n\n')}\n`
+}
+
 const TREE: Record<string, string> = {
   ...STACK_TREE,
   'docs/reference/stack.md': stack('fastify', 'yaml', ...OTHER),
   'apps/c/package.json': JSON.stringify({ name: '@conexus/c' }),
   [`${CODE}public.ts`]: '',
   [PAGE]: page(),
-  [INDEX]: '# Conexus knowledge\n\n- [Lake](data/lake.md): The lake on AWS.\n',
+  'site/published.json': '["packages/*/README.md"]',
+  [INDEX]: index({
+    data: ['- [Lake](/knowledge/data/lake.md): The lake on AWS.'],
+    'Not documented yet': ['- @conexus/c', '- @x/a', '- @x/b'],
+  }),
 }
 
 function refused(changes: Record<string, string>, line: string) {
@@ -148,7 +166,10 @@ test('recusa knowledge-index-stale: um README de pacote novo', () => {
 })
 
 test('recusa knowledge-index-stale: um README de pacote, sem página nem índice', () => {
-  const run = check({ 'packages/a/README.md': '# A\n' })
+  const run = check({
+    'packages/a/README.md': '# A\n',
+    'site/published.json': TREE['site/published.json'] ?? '',
+  })
   assert.equal(run.status, 1, run.stdout)
   assert.equal(run.stderr, `${STALE}\n`)
 })
@@ -157,47 +178,113 @@ function generate(dir: string) {
   return spawnSync('node', [GENERATOR, dir], { encoding: 'utf8', timeout: 120_000 })
 }
 
-test('o gerador ordena por caminho, lista os READMEs dos pacotes, deixa o da pasta de fora e repete o mesmo arquivo', () => {
+test('o índice agrupa por módulo, na ordem de Docs, e depois decisões, regras, referência e produto', () => {
   const dir = plant({
-    ...TREE,
     'knowledge/AGENTS.md': '# Knowledge\n',
-    'knowledge/overview.md': page({ title: 'title: Overview' }),
-    'knowledge/agents/builder.md': page({ title: 'title: Builder' }),
+    'knowledge/apps/builder.md': page({ title: 'title: Builder' }),
+    'knowledge/start/index.md': page({ title: 'title: Start' }),
+    'knowledge/connectors/kit.md': page({ title: 'title: Kit' }),
+    'knowledge/connectors/calls.md': page({ title: 'title: Calls' }),
+    'docs/how-to/mail.md': '# Mail\n',
+    'docs/decisions/platform/0001-x.md': '# 0001. X\n\nStatus: Superseded by [0002]\n',
+    'docs/guides/code.md': '# Code guide\n',
+    'docs/architecture.md': '# Architecture\n',
+    'docs/reference/stack.md': '# Stack\n',
     'packages/b/README.md': '\n# Package B [beta]\n\nText.\n',
     'packages/a/README.md': 'Package A\n',
+    'VISION.md': '# Vision\n',
+    'docs/product/conceito.md': '---\ntitle: x\n---\n\n# Conceito\n',
+    'docs/product/telas.md': '# Telas\n',
+    // Another order than the repository's, so the index can only have read it from here.
+    'site/modules.json': JSON.stringify([
+      { folder: 'apps', label: 'Apps e Construtor' },
+      { folder: 'start', label: 'Começar' },
+      { folder: 'connectors', label: 'Conectores' },
+    ]),
+    'site/published.json': JSON.stringify([
+      'VISION.md',
+      'docs/architecture.md',
+      'docs/product/{conceito,mapa}.md',
+      'docs/how-to/*.md',
+      'docs/guides/*.md',
+      'docs/decisions/**/*.md',
+      'docs/reference/*.md',
+      'knowledge/*/**/*.md',
+      'packages/*/README.md',
+    ]),
   })
+  function entry(title: string, path: string): string {
+    return `- [${title}](/${path}): The lake on AWS.`
+  }
   const expected = [
-    '# Conexus knowledge',
-    '',
-    '- [Builder](agents/builder.md): The lake on AWS.',
-    '- [Lake](data/lake.md): The lake on AWS.',
-    '- [Overview](overview.md): The lake on AWS.',
-    '- [Package A](../packages/a/README.md)',
-    '- [Package B \\[beta\\]](../packages/b/README.md)',
-    '',
-  ].join('\n')
+    '# Conexus',
+    '> Each link is a path from the repository root; on the site it is `https://dev.conexus.fun<path>`.',
+    ['## Apps e Construtor', entry('Builder', 'knowledge/apps/builder.md')].join('\n'),
+    ['## Começar', entry('Start', 'knowledge/start/index.md')].join('\n'),
+    [
+      '## Conectores',
+      entry('Calls', 'knowledge/connectors/calls.md'),
+      entry('Kit', 'knowledge/connectors/kit.md'),
+    ].join('\n'),
+    '## Como fazer\n- [Mail](/docs/how-to/mail.md)',
+    '## Decisions\n- [0001 X](/docs/decisions/platform/0001-x.md): Superseded by [0002]',
+    '## Rules\n- [Architecture](/docs/architecture.md)\n- [Code guide](/docs/guides/code.md)',
+    [
+      '## Reference',
+      '- [Stack](/docs/reference/stack.md)',
+      '- [Package A](/packages/a/README.md)',
+      '- [Package B \\[beta\\]](/packages/b/README.md)',
+    ].join('\n'),
+    '## Product\n- [Vision](/VISION.md)\n- [Conceito](/docs/product/conceito.md)',
+    '## Not documented yet',
+  ].join('\n\n')
   for (const _ of [1, 2]) {
     const run = generate(dir)
     assert.equal(run.status, 0, run.stderr)
-    assert.equal(readFileSync(join(dir, INDEX), 'utf8'), expected)
+    assert.equal(readFileSync(join(dir, INDEX), 'utf8'), `${expected}\n`)
   }
-  const checked = checkTree(dir)
-  assert.equal(checked.status, 0, checked.stderr)
+})
+
+test('um assunto sem página entra na lista e sai quando a página o cobre', () => {
+  const tree = {
+    'package.json': JSON.stringify({ workspaces: ['apps/*', 'packages/*'] }),
+    'apps/server/package.json': JSON.stringify({ name: '@conexus/server' }),
+    'apps/server/src/hub/lake/public.ts': '',
+    'apps/server/src/hub/data/public.ts': '',
+    'apps/web/src/hub/data/public.ts': '',
+    'packages/kit/package.json': JSON.stringify({ name: '@conexus/kit' }),
+    'site/published.json': '[]',
+  }
+  function missing(files: Record<string, string>): string | undefined {
+    const dir = plant(files)
+    const run = generate(dir)
+    assert.equal(run.status, 0, run.stderr)
+    return readFileSync(join(dir, INDEX), 'utf8').split('## Not documented yet')[1]
+  }
+  assert.equal(
+    missing(tree),
+    '\n- apps/server/src/hub/data\n- apps/server/src/hub/lake\n- apps/web/src/hub/data\n- @conexus/kit\n- @conexus/server\n',
+  )
+  const covering = page({
+    code: 'code: [apps/server/src/hub/lake/public.ts, apps/web/src/hub, packages/kit/]',
+  })
+  assert.equal(missing({ ...tree, [PAGE]: covering }), '\n- apps/server/src/hub/data\n')
 })
 
 test('o colchete e a barra invertida de um título não quebram o link do índice', () => {
   const dir = plant({ ...TREE, [PAGE]: page({ title: "title: 'A ] b [ c \\'" }) })
   assert.equal(generate(dir).status, 0)
-  assert.equal(
-    readFileSync(join(dir, INDEX), 'utf8'),
-    '# Conexus knowledge\n\n- [A \\] b \\[ c \\\\](data/lake.md): The lake on AWS.\n',
+  assert.ok(
+    readFileSync(join(dir, INDEX), 'utf8').includes(
+      '- [A \\] b \\[ c \\\\](/knowledge/data/lake.md): The lake on AWS.\n',
+    ),
   )
 })
 
-test('sem nenhuma página, nem a pasta, o gerador a cria com um índice de uma linha', () => {
-  const dir = plant({})
+test('sem nenhuma página, nem a pasta, o gerador a cria só com as seções fixas', () => {
+  const dir = plant({ 'site/published.json': '[]' })
   assert.equal(generate(dir).status, 0)
-  assert.equal(readFileSync(join(dir, INDEX), 'utf8'), '# Conexus knowledge\n')
+  assert.equal(readFileSync(join(dir, INDEX), 'utf8'), index({}))
 })
 
 test('o gerador recusa a página sem um campo e não escreve o índice', () => {
@@ -206,113 +293,4 @@ test('o gerador recusa a página sem um campo e não escreve o índice', () => {
   assert.equal(run.status, 1)
   assert.equal(run.stderr, `knowledge-frontmatter: ${PAGE}: title\n`)
   assert.equal(existsSync(join(dir, INDEX)), false)
-})
-
-function git(dir: string, ...args: string[]) {
-  execFileSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], {
-    stdio: 'ignore',
-    timeout: 30_000,
-  })
-}
-
-function committed(): string {
-  const dir = plant(TREE)
-  git(dir, 'init', '-q')
-  git(dir, 'add', '-A')
-  git(dir, 'commit', '-qm', 'base')
-  git(dir, 'tag', 'base')
-  return dir
-}
-
-const COVERS = `pages covering changed files: ${PAGE} (${CODE})`
-
-test('com --base, nomeia a página que cobre um arquivo mudado e não reprova', () => {
-  const dir = committed()
-  writeFileSync(join(dir, CODE, 'public.ts'), 'changed\n')
-  writeFileSync(join(dir, CODE, 'other.ts'), 'new\n')
-  git(dir, 'add', '-A')
-  git(dir, 'commit', '-qm', 'change')
-  const run = checkTree(dir, '--base', 'base')
-  assert.equal(run.status, 0, run.stderr)
-  assert.deepEqual(
-    run.stdout.split('\n').filter((line) => line.startsWith('pages covering')),
-    [COVERS],
-  )
-})
-
-test('com --base, um arquivo que sai da pasta coberta conta pelo caminho de onde saiu', () => {
-  const dir = committed()
-  writeFileSync(join(dir, CODE, 'kept.ts'), '')
-  git(dir, 'add', '-A')
-  git(dir, 'commit', '-qm', 'kept')
-  git(dir, 'tag', '-f', 'base')
-  git(dir, 'mv', `${CODE}public.ts`, 'apps/server/moved.ts')
-  git(dir, 'commit', '-qm', 'move')
-  const run = checkTree(dir, '--base', 'base')
-  assert.equal(run.status, 0, run.stderr)
-  assert.ok(run.stdout.split('\n').includes(COVERS), run.stdout)
-})
-
-test('com --base, um diff fora das pastas cobertas não nomeia página', () => {
-  const dir = committed()
-  writeFileSync(join(dir, 'AGENTS.md'), 'Changed.\n')
-  git(dir, 'commit', '-qam', 'docs')
-  const run = checkTree(dir, '--base', 'base')
-  assert.equal(run.status, 0, run.stderr)
-  assert.doesNotMatch(run.stdout, /pages covering/)
-})
-
-test('com --base que o git não conhece, diz numa linha e não reprova', () => {
-  const run = checkTree(committed(), '--base', 'nao-existe')
-  assert.equal(run.status, 0, run.stderr)
-  assert.equal(run.stderr, '')
-  assert.ok(
-    run.stdout
-      .split('\n')
-      .includes('pages covering changed files: not listed, git cannot diff nao-existe...HEAD'),
-    run.stdout,
-  )
-})
-
-/** Commits the files over the base tree and returns the warning lines of a check against it. */
-function warningsAfter(changes: Record<string, string>): string[] {
-  const dir = committed()
-  for (const [path, content] of Object.entries(changes)) writeFileSync(join(dir, path), content)
-  git(dir, 'add', '-A')
-  git(dir, 'commit', '-qm', 'change')
-  const run = checkTree(dir, '--base', 'base')
-  assert.equal(run.status, 0, run.stderr)
-  return run.stdout.split('\n').filter((line) => line.startsWith('::'))
-}
-
-function warning(files: string): string {
-  return `::warning file=${PAGE}::O diff muda arquivos do code desta página, e ela não muda: ${files}. Atualize a página neste pull request ou no próximo (delivery L21).`
-}
-
-test('com --base, tocar o code sem mudar a página avisa uma vez, com cada arquivo da pasta e nenhum de fora', () => {
-  assert.deepEqual(
-    warningsAfter({
-      [`${CODE}public.ts`]: 'changed\n',
-      [`${CODE}other.ts`]: 'new\n',
-      'apps/c/outside.ts': 'new\n',
-    }),
-    [warning(`${CODE}other.ts, ${CODE}public.ts`)],
-  )
-})
-
-test('com --base, tocar o code e mudar a página no mesmo diff não avisa', () => {
-  assert.deepEqual(
-    warningsAfter({ [`${CODE}public.ts`]: 'changed\n', [PAGE]: page({}, '# Lake, changed\n') }),
-    [],
-  )
-})
-
-test('com --base, mudar só o que a página não cobre não avisa', () => {
-  assert.deepEqual(warningsAfter({ 'apps/c/outside.ts': 'new\n' }), [])
-})
-
-test('com --base, o nome de um arquivo não abre outro comando do GitHub Actions', () => {
-  assert.deepEqual(warningsAfter({ [`${CODE}a%\r\n::error::x.ts`]: '' }), [
-    warning(`${CODE}a%25%0D%0A::error::x.ts`),
-  ])
 })

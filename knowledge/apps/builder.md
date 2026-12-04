@@ -26,7 +26,7 @@ It runs inside the server program; the files it writes and the commands it runs 
 machine per Projeto.
 
 Conexus configures Mastra's agent and does not rebuild it
-([0027](../../docs/decisions/0027-mastra-builder-engine.md)). So most behaviour on this page is
+([0027](../../docs/decisions/apps/0027-mastra-builder-engine.md)). So most behaviour on this page is
 Mastra's: Conexus picks the modes, the tools, the machine, the models and how a build leaves the
 machine.
 
@@ -129,7 +129,7 @@ The Hub adds none today.
 ## No approval prompts
 
 `initialState: { yolo: true }` starts every session in yolo, so Mastra runs each tool call without
-asking the person first ([0053](../../docs/decisions/0053-builder-tools-run-without-asking.md)). The
+asking the person first ([0053](../../docs/decisions/apps/0053-builder-tools-run-without-asking.md)). The
 only pauses are the two tools that suspend a run by design: `ask_user`, which waits for an answer,
 and `submit_plan`, which waits for approval or feedback.
 
@@ -235,9 +235,9 @@ template too ([the Builder's template](../../docs/how-to/builder-template.md)).
 
 ## Decisions and rules
 
-- Mastra's agent as the engine: [0027](../../docs/decisions/0027-mastra-builder-engine.md).
-- Conversations on the controller: [0050](../../docs/decisions/0050-conversation-on-the-agent-controller.md).
-- Tools run without asking: [0053](../../docs/decisions/0053-builder-tools-run-without-asking.md).
-- Model accounts: [0049](../../docs/decisions/0049-model-accounts-keys-sign-ins-queues.md).
-- The machine: [0051](../../docs/decisions/0051-builder-machine-git-and-copy-in-r2.md).
-- The Builder's folder and the Studio for development: [0084](../../docs/decisions/0084-the-builder-is-a-server-folder-the-studio-is-for-development.md).
+- Mastra's agent as the engine: [0027](../../docs/decisions/apps/0027-mastra-builder-engine.md).
+- Conversations on the controller: [0050](../../docs/decisions/agents/0050-conversation-on-the-agent-controller.md).
+- Tools run without asking: [0053](../../docs/decisions/apps/0053-builder-tools-run-without-asking.md).
+- Model accounts: [0049](../../docs/decisions/agents/0049-model-accounts-keys-sign-ins-queues.md).
+- The machine: [0051](../../docs/decisions/apps/0051-builder-machine-git-and-copy-in-r2.md).
+- The Builder's folder and the Studio for development: [0084](../../docs/decisions/apps/0084-the-builder-is-a-server-folder-the-studio-is-for-development.md).

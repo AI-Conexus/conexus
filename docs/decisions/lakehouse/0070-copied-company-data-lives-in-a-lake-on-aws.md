@@ -47,7 +47,7 @@ Near 90 companies in one account; data in the client's own cloud; treatment that
 Accepted 2026-11-19: the founder chose AWS for the data side (firstmate's note, no quote kept).
 The bucket per company: founder, 2026-11-20, "8 sim". Amends [0008]. Amended by [0082](0082-the-lake-holds-tables-and-files.md).
 
-[0008]: 0008-neon-as-provider.md
+[0008]: ../platform/0008-neon-as-provider.md
 [0072]: 0072-the-lab-aws-account-is-provisional.md
 [0079]: 0079-the-agent-reads-the-lake-neon-serves-apps.md
 [0080]: 0080-copy-declared-per-table-raw-appends.md

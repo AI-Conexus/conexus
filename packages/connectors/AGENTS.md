@@ -1,6 +1,6 @@
 # @conexus/connectors
 
-The connector kit: one folder per connector (`sankhya/`, `mercado-livre/`, `hubspot/`), the shared `kernel/` (definition, auth, OAuth, conformance) and `CONNECTORS`, the catalog the Hub lists. Decisions: [0056](../../docs/decisions/0056-connectors-kit-and-one-executor.md), [0069](../../docs/decisions/0069-connectors-one-source-the-kit.md). Skill: [`conexus-connector`](../../.agents/skills/conexus-connector/SKILL.md).
+The connector kit: one folder per connector (`sankhya/`, `mercado-livre/`, `hubspot/`), the shared `kernel/` (definition, auth, OAuth, conformance) and `CONNECTORS`, the catalog the Hub lists. Decisions: [0056](../../docs/decisions/connectors/0056-connectors-kit-and-one-executor.md), [0069](../../docs/decisions/connectors/0069-connectors-one-source-the-kit.md). Skill: [`conexus-connector`](../../.agents/skills/conexus-connector/SKILL.md).
 
 Entry points (`exports`): `.`, `./calls` (what an app may read) and `./testing` (the doubles).
 

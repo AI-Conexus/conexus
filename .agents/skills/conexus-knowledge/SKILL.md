@@ -10,8 +10,9 @@ the rules live in the guides and the decisions, and a page links to them by iden
 
 ## How to use it
 
-1. Read `knowledge/llms.txt`: one line per page, with its title and the sentence of its
-   `description`.
+1. Read `knowledge/llms.txt`: grouped by module, with each page's title and the sentence of its
+   `description`, then Decisions and Not documented yet. A subject in that last list has no page:
+   read its code.
 2. Open the page whose line answers the question. Its `code` field names the folders and files it
    covers, and its `packages` field the workspace packages.
 3. Read the code the page names before you trust a sentence of it. Where the page and the code
@@ -19,13 +20,14 @@ the rules live in the guides and the decisions, and a page links to them by iden
 
 ## Find a rule, a decision or a guide
 
-`knowledge/` does not list them. From the repository root, search in English:
+From the repository root. Search in English, or in Portuguese for `.agents/references/metodo.md`.
 
 - A rule by identifier: `grep -rn -A8 '\*\*C75\.\*\*' docs/guides .agents/references`.
 - A rule by subject: `grep -rn -i 'session' docs/guides .agents/references`, then read only the
   matching item.
-- A decision by title: `ls docs/decisions | grep -i 'session'`, then read the file's `Status:` line
-  and `## Decision` section.
+- A decision by title: `grep -n -i 'session' knowledge/llms.txt`, which gives title, path and
+  status, then read the file's `## Decision` section.
+- A guide: the `## Rules` section of `knowledge/llms.txt`.
 
 Cite what you find as `file:line`.
 

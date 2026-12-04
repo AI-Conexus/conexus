@@ -14,6 +14,15 @@ test('the build carries redirects', () => {
   assert.ok(rules.length > 0)
 })
 
+test('o endereço antigo do Construtor leva a Apps', () => {
+  for (const from of ['/agents/builder/', '/knowledge/agents/builder/']) {
+    assert.deepEqual(
+      rules.find((rule) => rule[0] === from),
+      [from, '/knowledge/apps/builder/', '301'],
+    )
+  }
+})
+
 for (const [from, to, status] of rules) {
   test(`${from} goes to ${to} with 301`, () => {
     assert.equal(status, '301')

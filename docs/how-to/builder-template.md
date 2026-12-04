@@ -1,7 +1,7 @@
 # Build the Builder's machine template
 
-The template the Builder's E2B machines start from ([0051](../decisions/0051-builder-machine-git-and-copy-in-r2.md),
-[0055](../decisions/0055-apps-on-the-platform-contract.md)). It holds Node 24, the browser CLI and,
+The template the Builder's E2B machines start from ([0051](../decisions/apps/0051-builder-machine-git-and-copy-in-r2.md),
+[0055](../decisions/apps/0055-apps-on-the-platform-contract.md)). It holds Node 24, the browser CLI and,
 in `/home/user/app`, the starter of `@conexus/app-authoring` with its packages installed by
 `npm ci`. It holds no skill and no check program: the Builder reads its skills from the server's
 disk.

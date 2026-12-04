@@ -8,13 +8,13 @@ and the code differ, the code wins. The step's card is in `main`'s history at co
 ## The decisions it rests on
 
 - A copy is a Singer tap under Meltano, made from the kit by one adapter that names no connector
-  ([0071](../../../../docs/decisions/0071-connectors-kit-live-copies-singer.md)).
+  ([0071](../../../../docs/decisions/connectors/0071-connectors-kit-live-copies-singer.md)).
 - The extraction is one Python project in `apps/extraction/`; Python never redeclares a system
-  ([0074](../../../../docs/decisions/0074-python-for-extraction-in-apps-extraction.md)).
+  ([0074](../../../../docs/decisions/lakehouse/0074-python-for-extraction-in-apps-extraction.md)).
 - A shareable credential renews inside the task; an exclusive one renews only in the Hub, and the
-  task asks it ([0077](../../../../docs/decisions/0077-how-a-credential-reaches-the-copy-task.md)).
+  task asks it ([0077](../../../../docs/decisions/lakehouse/0077-how-a-credential-reaches-the-copy-task.md)).
 - Each connector declares per table the key, the page, the mode and the discovery; the raw layer
-  only appends ([0080](../../../../docs/decisions/0080-copy-declared-per-table-raw-appends.md)).
+  only appends ([0080](../../../../docs/decisions/lakehouse/0080-copy-declared-per-table-raw-appends.md)).
 
 ## U3, the kit declares the tables
 

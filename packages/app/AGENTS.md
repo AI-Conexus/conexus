@@ -1,6 +1,6 @@
 # @conexus/app
 
-The SDK a Projeto's app is written with ([0055](../../docs/decisions/0055-apps-on-the-platform-contract.md)): `defineOperations` and `defineRoles` (operations in Zod), `defineHandlers` with `query` and `write`, `defineData`, `defineConnectors`, and the client side `createApi`, `can` and `readCaller`. Nothing outside imports it ([0003](../../docs/decisions/0003-repository-shape.md)).
+The SDK a Projeto's app is written with ([0055](../../docs/decisions/apps/0055-apps-on-the-platform-contract.md)): `defineOperations` and `defineRoles` (operations in Zod), `defineHandlers` with `query` and `write`, `defineData`, `defineConnectors`, and the client side `createApi`, `can` and `readCaller`. Nothing outside imports it ([0003](../../docs/decisions/platform/0003-repository-shape.md)).
 
 Entry: `src/index.ts`, the only export.
 

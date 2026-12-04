@@ -2,7 +2,7 @@
 
 Como ver, no banco do Mastra, cada passo de uma conversa do Hub: as chamadas ao modelo, as
 ferramentas, a conta que atendeu e o erro do provedor, quando houver. Decisão:
-[0068](../decisions/0068-mastra-tracing-in-its-own-database.md).
+[0068](../decisions/agents/0068-mastra-tracing-in-its-own-database.md).
 
 ## O que você precisa
 

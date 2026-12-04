@@ -10,7 +10,7 @@ construction needs a card first (AGENTS.md; [delivery L1](../../../references/de
   its page, and a test can check the route against it, as `mercado-livre/docs.test.ts` does (online
   only, skipped in CI).
 - The credential's class. Measure whether a second login or a renewal kills the first; otherwise it
-  is `EXCLUSIVE` ([0077](../../../../docs/decisions/0077-how-a-credential-reaches-the-copy-task.md)).
+  is `EXCLUSIVE` ([0077](../../../../docs/decisions/lakehouse/0077-how-a-credential-reaches-the-copy-task.md)).
 - Whether answers carry amounts with decimals or integers past 2^53: then `numbers: 'EXACT'`.
 - The founder's access for the recordings: a test account or a sandbox. No recording, no operation.
 - The kit pieces the system needs that the kit lacks ([gaps](gaps.md)). Each one goes on the card.
@@ -49,7 +49,7 @@ construction needs a card first (AGENTS.md; [delivery L1](../../../references/de
    holds stops the work (T26).
 5. **Declare each write**, if any, with `defineOperation` and `class: 'write'`: `idempotent: false`,
    `uncertain`, `idOf`, and `fixed` for fields only the configurer fills
-   ([0062](../../../../docs/decisions/0062-a-write-declares-its-provider-facts.md)). List it in
+   ([0062](../../../../docs/decisions/connectors/0062-a-write-declares-its-provider-facts.md)). List it in
    `writes`, never in `operations`.
 6. **Declare the connector** in `<id>/definition.ts` with `defineConnector`: id, name, `version`,
    `origin`, `auth`, `account` (`none`, or `reported` with the `who` read, OAuth only), `category`,
@@ -75,7 +75,7 @@ construction needs a card first (AGENTS.md; [delivery L1](../../../references/de
    `perProject` and needs the new line too.
 10. **Give the installation its OAuth app**, for `oauth2Code`: the key `<id>` with `clientId` and
     `clientSecret` in the file `HUB_CONNECTOR_APPS_FILE` names
-    ([0057](../../../../docs/decisions/0057-connections-by-oauth.md)). The founder holds that file.
+    ([0057](../../../../docs/decisions/connectors/0057-connections-by-oauth.md)). The founder holds that file.
     The app registers the return address `{publicOrigin}/integrations/return`.
 11. **Write the docs.** The card's reference table rows for each piece, with a remendo row's
     `docs/reference/boundaries.md` entry in the same commit; the release note when values change type for apps (a

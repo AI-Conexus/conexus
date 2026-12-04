@@ -1,6 +1,6 @@
 # Add a subject to the Hub
 
-A subject is a folder that holds one product theme ([0003](../decisions/0003-repository-shape.md)):
+A subject is a folder that holds one product theme ([0003](../decisions/platform/0003-repository-shape.md)):
 its routes, tables, tests and a `public.ts`. This page lists what a new Hub subject with tables, an
 agent tool and a screen touches, in order, and which part of the repository refuses a missing
 step. Start from `apps/server/src/hub/lake/`, a complete one. `apps/server/src/hub/ontology/`
@@ -13,7 +13,7 @@ write those.
 ## Steps
 
 1. **The card.** A card, a GitHub issue on the board ([delivery L5](../../.agents/references/delivery.md)).
-2. **The decision.** A record in `docs/decisions/` for a choice that is costly to undo, and its line in
+2. **The decision.** A record in `docs/decisions/<module>/` for a choice that is costly to undo, and its line in
    `docs/index.md`. `npm run docs` refuses a document with no line in the index.
 3. **The contract.** `packages/hub-api/src/<subject>.ts`, each route by `defineOperation`
    (`packages/hub-api/src/operation.ts`), exported from `packages/hub-api/src/index.ts`. `npm run

@@ -42,5 +42,5 @@ Knowledge leaves `@experimental`, or a client needs a folder with mixed access (
 Accepted 2026-11-12 (`"A1 B1 C1"`, `"E1"`); amended 2026-11-12 (issue 984, "Pode") and 2026-11-13
 (areas, "Fecho na A").
 
-[0057]: 0057-connections-by-oauth.md
+[0057]: ../connectors/0057-connections-by-oauth.md
 [0064]: 0064-company-ontology-in-hub-tables-by-approved-proposals.md

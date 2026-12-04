@@ -49,5 +49,5 @@ A company's Sankhya runs on SQL Server, or a template table lacks `DTALTER`.
 
 Accepted 2026-11-10 ("1. Vale"). Amended by [0080]: pages and modes per table.
 
-[0056]: 0056-connectors-kit-and-one-executor.md
+[0056]: ../connectors/0056-connectors-kit-and-one-executor.md
 [0080]: 0080-copy-declared-per-table-raw-appends.md

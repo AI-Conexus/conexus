@@ -54,8 +54,43 @@ function decisions(records: Record<string, string>): Record<string, string> {
   }
 }
 
+test('decisão em subpasta tem teto e linha de Status', () => {
+  const run = check(
+    decisions({
+      'access/0001-x.md': record('Accepted', words(351)),
+      'apps/0002-y.md': record(undefined, '## Context'),
+      'platform/0003-z.md': record('Superseded by [0004]', 'Z.'),
+      'apps/0004-w.md': record('Accepted', 'W.'),
+    }),
+  )
+  assert.equal(run.status, 1, run.stdout)
+  assert.deepEqual(run.stderr.trim().split('\n').sort(), [
+    'decision-without-status: docs/decisions/apps/0002-y.md: line 3 is not a Status: line',
+    'document-too-long: docs/decisions/access/0001-x.md: 354 words, the ceiling is 350',
+  ])
+})
+
+test('uma decisão na raiz ou numa pasta que não é módulo é recusada', () => {
+  const run = check(
+    decisions({
+      '0001-x.md': record('Accepted', 'X.'),
+      'start/0002-y.md': record('Accepted', 'Y.'),
+      'other/0003-z.md': record('Accepted', 'Z.'),
+      'access/deep/0004-w.md': record('Accepted', 'W.'),
+      'access/0005-v.md': record('Accepted', 'V.'),
+    }),
+  )
+  assert.equal(run.status, 1, run.stdout)
+  assert.deepEqual(
+    run.stderr.trim().split('\n').sort(),
+    ['0001-x.md', 'access/deep/0004-w.md', 'other/0003-z.md', 'start/0002-y.md'].map(
+      (file) => `decision-outside-module: docs/decisions/${file}: not in a module folder`,
+    ),
+  )
+})
+
 const REFUSALS: [string, Record<string, string>][] = [
-  ['document-too-long', { ...decisions({ '0001-x.md': record('Accepted', words(351)) }) }],
+  ['document-too-long', { ...decisions({ 'platform/0001-x.md': record('Accepted', words(351)) }) }],
   ['document-too-long', { 'VISION.md': words(1601) }],
   ['document-too-long', skill('x', words(1001))],
   ['broken-link', { 'AGENTS.md': 'See [gone](docs/gone.md).\n' }],
@@ -82,29 +117,31 @@ const REFUSALS: [string, Record<string, string>][] = [
         '- [code](guides/code.md): rules.\n- [a](../.agents/skills/a/SKILL.md): a.\n',
     },
   ],
-  ['decision-without-status', decisions({ '0001-x.md': record(undefined, '## Context') })],
-  ['decision-without-status', decisions({ '0001-x.md': record('Maybe', '## Context') })],
+  ['decision-without-status', decisions({ 'platform/0001-x.md': record(undefined, '## Context') })],
+  ['decision-without-status', decisions({ 'platform/0001-x.md': record('Maybe', '## Context') })],
   [
     'decision-without-status',
-    decisions({ '0001-x.md': '# 0001. X\n\n## Context\n\nStatus: Accepted\n' }),
+    decisions({ 'platform/0001-x.md': '# 0001. X\n\n## Context\n\nStatus: Accepted\n' }),
   ],
   [
     'decision-successor-missing',
-    decisions({ '0001-x.md': record('Superseded by [9999]', '## State\n\nSuperseded by [9999].') }),
-  ],
-  [
-    'decision-status-differs',
     decisions({
-      '0001-x.md': record('Superseded by [0002]', '## State\n\nSuperseded by [0003].'),
-      '0002-y.md': record('Accepted', 'Y.'),
-      '0003-z.md': record('Accepted', 'Z.'),
+      'platform/0001-x.md': record('Superseded by [9999]', '## State\n\nSuperseded by [9999].'),
     }),
   ],
   [
     'decision-status-differs',
     decisions({
-      '0001-x.md': record('Accepted', '## State\n\nSuperseded by [0002].'),
-      '0002-y.md': record('Accepted', 'Y.'),
+      'platform/0001-x.md': record('Superseded by [0002]', '## State\n\nSuperseded by [0003].'),
+      'platform/0002-y.md': record('Accepted', 'Y.'),
+      'platform/0003-z.md': record('Accepted', 'Z.'),
+    }),
+  ],
+  [
+    'decision-status-differs',
+    decisions({
+      'platform/0001-x.md': record('Accepted', '## State\n\nSuperseded by [0002].'),
+      'platform/0002-y.md': record('Accepted', 'Y.'),
     }),
   ],
   [
@@ -144,8 +181,11 @@ for (const status of STATUSES) {
   test(`aceita o registro com Status: ${status}`, () => {
     const run = check(
       decisions({
-        '0001-x.md': record(status, status.startsWith('Superseded') ? 'Superseded by [0002].' : ''),
-        '0002-y.md': record('Accepted', 'Y.'),
+        'platform/0001-x.md': record(
+          status,
+          status.startsWith('Superseded') ? 'Superseded by [0002].' : '',
+        ),
+        'platform/0002-y.md': record('Accepted', 'Y.'),
       }),
     )
     assert.equal(run.status, 0, run.stderr)
@@ -154,12 +194,12 @@ for (const status of STATUSES) {
 
 test('a linha Status: não conta no teto de 350 palavras do registro', () => {
   // The heading is 3 words and the Status line 2; 347 more make 350 without the line, 352 with it.
-  const run = check(decisions({ '0001-x.md': record('Accepted', words(347)) }))
+  const run = check(decisions({ 'platform/0001-x.md': record('Accepted', words(347)) }))
   assert.equal(run.status, 0, run.stderr)
 })
 
 test('o teto de 350 palavras do registro ainda recusa uma palavra a mais', () => {
-  const run = check(decisions({ '0001-x.md': record('Accepted', words(348)) }))
+  const run = check(decisions({ 'platform/0001-x.md': record('Accepted', words(348)) }))
   assert.equal(run.status, 1)
   assert.match(run.stderr, /^document-too-long: /m)
 })

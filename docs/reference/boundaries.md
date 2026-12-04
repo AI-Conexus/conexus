@@ -1455,8 +1455,8 @@ reference tool checks a read against its documentation.
 - **Hand-made piece.** `scripts/release-note.ts`, the one owner of the note's format, run by CI on the
   pull request and by Publish's `version` job; and `infra/runner-job-started.sh`, which accepts a
   push to `refs/heads/main` and a manual run of `main`, and refuses a Release, a tag and any other
-  event ([0081](../decisions/0081-publish-on-the-merge-of-a-release-note.md), amending
-  [0035](../decisions/0035-publish-through-a-runner-on-the-server.md)).
+  event ([0081](../decisions/platform/0081-publish-on-the-merge-of-a-release-note.md), amending
+  [0035](../decisions/platform/0035-publish-through-a-runner-on-the-server.md)).
 - **Proof.** `scripts/release-note.test.ts`, one case per refusal code; `scripts/runner-hook.test.ts`,
   the accepted and refused events.
 - **Revisit when** GitHub Actions can refuse a workflow run by the content of a file, or the
@@ -1474,3 +1474,18 @@ reference tool checks a read against its documentation.
   (`conexus-credenciais-framework`, 2026-11-20).
 - **Revisit when** `oauth4webapi` is installed or its version changes: reread the three lines at the
   installed version.
+
+## Docusaurus 3.10.2: the files an agent reads
+
+- **Library line.** Docusaurus has no output for agents. The candidate `docusaurus-plugin-llms`
+  0.6.2 was run by this change's independent review, with `generateLLMsTxt: false`,
+  `generateLLMsFullTxt: true`, `generateMarkdownFiles: true` and `docsDir` as the sections
+  `../knowledge` and `../docs/decisions`: the build passed, served `knowledge/AGENTS.md`, and wrote
+  each page's Markdown at its route, without the file name's number,
+  so each link of the index by repository path would be a 404.
+- **Hand-made piece.** `site/llms-plugin.mjs`, the plugin API's `postBuild`: it copies each file
+  of `site/published.json` to its path in the build, puts `knowledge/llms.txt` at `/llms.txt` and
+  concatenates the files into `llms-full.txt`, as Mastra's own plugin does.
+- **Why.** One index serves the clone and the site, so each link must be the repository's path.
+- **Proof.** `site/llms.test.mjs`.
+- **Revisit when** Docusaurus or the plugin gains an output at the source's path.
