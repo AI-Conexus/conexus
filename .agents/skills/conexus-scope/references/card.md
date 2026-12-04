@@ -117,10 +117,9 @@ Per criterion: the test file and case, the recording it touches (T26), the refus
 what fails today. Who writes the test and when is in [`conexus-build`](../../conexus-build/SKILL.md). Hand mutations (T27): the line, the mutation,
 the test that goes red; one per configuration line added. When the order of the work is not
 obvious, a numbered list of steps, each naming its criteria, files, reference to follow and the
-test, with guide rules by identifier. A card with a screen: once Playwright Test is set up, this
-unit's pull request carries into the repository, unchanged, the plan and the tests that the card's
-earlier [QA](../../conexus-qa/SKILL.md#the-use-script) runs left in the task folder and no pull
-request has carried yet.
+test, with guide rules by identifier. With a screen, once Playwright Test is set up, this
+unit's pull request also carries, unchanged, the plan and tests
+[QA](../../conexus-qa/SKILL.md#the-use-script) left in the task folder.
 
 ### A dependência
 
