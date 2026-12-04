@@ -160,3 +160,5 @@ export function companyData(a: Readonly<{ sources: DataSources; now: () => Date 
     },
   }
 }
+
+// prova do corte por área; não mesclar
