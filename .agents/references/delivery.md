@@ -73,7 +73,7 @@ How a roadmap step moves from its card to the founder's use. These rules adapt
   unless the step proves it does not happen. With neither broken rule nor shown defect, start with
   `Nit:`, as Fechamento. On the border, a loss in the use script or operation is Bloqueia; a loss only after a later code change is Fechamento unless two owners
   can diverge. [review]
-- **L29.** A pushed commit **must** pass `npm run check:local`, which reruns alone a step the memory
+- **L29.** A pushed commit **must** pass `pnpm run check:local`, which reruns alone a step the memory
   guard kills; killed twice, it **may** go to CI, named in the pull request. The full typecheck
   and suites are CI's (L15). [review]
 

@@ -58,7 +58,7 @@ Owners next door: [architecture](../architecture.md) for execution zones, hosts 
 ## 3. Sessions (ASVS `V7`)
 
 - **S17.** The Hub cookie **must** be `__Host-` prefixed, `Secure`, `HttpOnly`, `SameSite=Lax`, path
-  `/`, with no domain. [`identity/session.test.ts`, through `npm run test -w @conexus/server`]
+  `/`, with no domain. [`identity/session.test.ts`, through `pnpm --filter @conexus/server run test`]
 - **S18.** Idle and total session deadlines **should** use the session owner's clock and its own
   `createdAt`, retaining the total cap after refresh. The Hub adds only the total deadline.
   Founder, 2026-10-15: "1. A". Failure: a cookie renewed by an older version outlives eight hours;

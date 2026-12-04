@@ -31,7 +31,7 @@ walk ([code C75](../../../../docs/guides/code.md)), not a question here.
 13. Does the diff bump a Mastra pin? Then the reference shelf and [stack](../../../../docs/reference/stack.md) moved with it.
 14. For each file of the diff: does this change copy a logic that lives elsewhere (C26), add a
     parameter for one caller, or add an `if` for one value (C73)? When the diff touches `apps/` or
-    `packages/`, list `npm run cochange -- --base origin/main` under Ran; a pair whose other side
+    `packages/`, list `pnpm run cochange --base origin/main` under Ran; a pair whose other side
     the diff leaves untouched is an Issue futura, never a Bloqueia.
 
 ## The sweep table

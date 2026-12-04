@@ -136,7 +136,7 @@ What the builder does not touch, and what stops it: the points only a test revea
 - Every folder the build will touch is in a unit's blast radius, with its importers, and so is the
   owner of each contract the unit creates. A
   unit that adds a package lists the shared root files it changes (`package.json`,
-  `package-lock.json`, `biome.json`, `ci.yml`). A check the step needs is no unit
+  `pnpm-lock.yaml`, `biome.json`, `ci.yml`). A check the step needs is no unit
   ([delivery L20](../../../references/delivery.md)).
 - A contract is a signature to compare with the diff, not a design to re-derive.
 - A criterion about a provider's behaviour cites the installed provider's code.

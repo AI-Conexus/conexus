@@ -18,7 +18,7 @@ test that fails without the change, every reference row used as its verdict says
 - Read the unit's sub-issue, the `AGENTS.md` of the packages in its radius and the native doc it
   cites; load the skills it names and `typescript-best-practices`.
 - The unit sub-issues are the card's task list; keep your tool's own, an item per step, updated every turn. A turn ending in text is not proof of completion.
-- Open each row's `file:line` at the installed version. A library's shape comes from a `npm run record-*`
+- Open each row's `file:line` at the installed version. A library's shape comes from a `pnpm run record-*`
   recording ([testing T26](../../../docs/guides/testing.md)).
 - Brought code follows [bring](references/bring.md), a defect [bug](references/bug.md), a screen
   [screen](references/screen.md), a connector [`conexus-connector`](../conexus-connector/SKILL.md).
@@ -55,7 +55,7 @@ or outside the radius, is an amendment with the founder. Never decide it in the 
 
 ## Before the push
 
-`npm run check:local -- [test files]` passes on the commit (L29), in the background: your one
+`pnpm run check:local [test files]` passes on the commit (L29), in the background: your one
 typecheck, naming only tests not yet green since your last edit. A changed screen was looked at in
 its changed states (T23).
 
