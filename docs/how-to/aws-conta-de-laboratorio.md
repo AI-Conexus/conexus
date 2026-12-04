@@ -1,8 +1,8 @@
 # Preparar a conta de laboratório da AWS
 
 O que só um administrador faz, uma vez, para o Publish publicar a plataforma do lago sem chave
-guardada. Decisões: [0073](../decisions/0073-platform-by-cdk-one-stack-per-company.md) e
-[0075](../decisions/0075-how-the-hub-reaches-aws.md). Roda o firstmate, com a palavra do fundador.
+guardada. Decisões: [0073](../decisions/lakehouse/0073-platform-by-cdk-one-stack-per-company.md) e
+[0075](../decisions/lakehouse/0075-how-the-hub-reaches-aws.md). Roda o firstmate, com a palavra do fundador.
 Nunca na conta oficial.
 
 Os comandos rodam em `infra/aws/`, depois de `npm ci`. `<vazia>` é a região sem a ligação do

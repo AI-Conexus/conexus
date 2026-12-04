@@ -15,16 +15,16 @@ or the others); it carries the pattern and the stage skill carries the method.
 
 A connector is one value of `defineConnector` in `packages/connectors/src/<id>/`: the login, the
 operations, the writes, the double and the written part of the skill of one system. The Hub runs
-every connector through one executor ([0056](../../../docs/decisions/0056-connectors-kit-and-one-executor.md)),
+every connector through one executor ([0056](../../../docs/decisions/connectors/0056-connectors-kit-and-one-executor.md)),
 so a new connector adds a folder and registrations, and no Hub code.
 
 **One source.** The kit is the only place that names a provider
 ([security S36](../../../docs/guides/security.md),
-[0069](../../../docs/decisions/0069-connectors-one-source-the-kit.md)). A provider's id, route,
+[0069](../../../docs/decisions/connectors/0069-connectors-one-source-the-kit.md)). A provider's id, route,
 field, error code or limit never appears in `apps/server`, `apps/web` or a prompt. The live calls
 and the lake copy read the same definition
-([0071](../../../docs/decisions/0071-connectors-kit-live-copies-singer.md)); Python never
-redeclares a system ([0074](../../../docs/decisions/0074-python-for-extraction-in-apps-extraction.md)).
+([0071](../../../docs/decisions/connectors/0071-connectors-kit-live-copies-singer.md)); Python never
+redeclares a system ([0074](../../../docs/decisions/lakehouse/0074-python-for-extraction-in-apps-extraction.md)).
 
 **What is fixed.** Operation ids and the answer `{ linhas, temMais }` are a contract read in five
 places ([live](references/live.md)). The founder kept them on 2026-11-24: "Okay, vamos manter então
@@ -52,9 +52,9 @@ names. A study or card reads 6 before it promises a system.
 - Record every provider shape from the real service with invented values; never type one
   ([testing T29](../../../docs/guides/testing.md), [security S40](../../../docs/guides/security.md)).
 - A credential is `EXCLUSIVE` until a measurement proves it `SHAREABLE`
-  ([0077](../../../docs/decisions/0077-how-a-credential-reaches-the-copy-task.md)).
+  ([0077](../../../docs/decisions/lakehouse/0077-how-a-credential-reaches-the-copy-task.md)).
 - A write declares what only its provider knows
-  ([0062](../../../docs/decisions/0062-a-write-declares-its-provider-facts.md)). Whether it asks a
+  ([0062](../../../docs/decisions/connectors/0062-a-write-declares-its-provider-facts.md)). Whether it asks a
   person first is the agent tool's native `requireApproval` ([live](references/live.md)).
 - A piece the kit lacks enters with the first connector that needs it, on that connector's card,
   in the kit and named for no provider ([gaps](references/gaps.md)).

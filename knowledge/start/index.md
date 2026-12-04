@@ -34,7 +34,7 @@ people, connectors, data and apps, and the **Builder**, the coding agent that wr
 The server also serves the Hub's screens. Around it sit a Cloudflare edge for the generated apps,
 Postgres databases, build machines on E2B and each company's data lake on AWS.
 
-This page is the map. Each module has its own pages: [the Builder](../agents/builder.md) and
+This page is the map. Each module has its own pages: [the Builder](../apps/builder.md) and
 [the lakehouse](../lakehouse/overview.md) today. Why it exists and what it refuses is
 [the vision](../../VISION.md); the walls and their reasons are [the architecture](../../docs/architecture.md).
 
@@ -176,9 +176,12 @@ expose a `public.ts`; `ontology` holds only its tables and their versions so far
 A new subject follows [add a subject](../../docs/how-to/add-a-subject.md) and enters `subjectsOf`
 and `hubRoutes`. A new route is a new `defineOperation` in `@conexus/hub-api` plus a `serve` call.
 
+To ask the documentation, download `https://dev.conexus.fun/llms-full.txt` signed in with the
+AI-Conexus login and attach it to Claude, or open Claude Code in the repository.
+
 ## Decisions and rules
 
-- One program for the Hub and the Builder: [0006](../../docs/decisions/0006-one-program-hub-and-builder.md).
-- Mastra's tables in their own database: [0010](../../docs/decisions/0010-mastra-tables-own-database.md).
-- Company scope and row policies: [0039](../../docs/decisions/0039-company-scope-and-row-policy-in-the-hub.md).
+- One program for the Hub and the Builder: [0006](../../docs/decisions/platform/0006-one-program-hub-and-builder.md).
+- Mastra's tables in their own database: [0010](../../docs/decisions/agents/0010-mastra-tables-own-database.md).
+- Company scope and row policies: [0039](../../docs/decisions/access/0039-company-scope-and-row-policy-in-the-hub.md).
 - The import law between subjects: [code C3 to C8](../../docs/guides/code.md).

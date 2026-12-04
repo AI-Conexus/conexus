@@ -8,17 +8,17 @@ pieces as already decided: they stay when a connector is rebuilt.
 ## One executor
 
 `executor.ts`, `send.ts` and `wire.ts` are the only code that opens a sealed credential and calls a
-provider ([0056](../../../../docs/decisions/0056-connectors-kit-and-one-executor.md)). For each call
+provider ([0056](../../../../docs/decisions/connectors/0056-connectors-kit-and-one-executor.md)). For each call
 the executor:
 
 1. builds the request with the kit's `toRequest`, on the connector's fixed origin, or the loopback
    double in a test;
 2. takes a token from the kit's session: `limits.ts` keeps one process session per pasted login, and
    `tokens.ts` makes OAuth a token source with a lease in the database, because a refresh may serve
-   once ([0057](../../../../docs/decisions/0057-connections-by-oauth.md));
+   once ([0057](../../../../docs/decisions/connectors/0057-connections-by-oauth.md));
 3. sends with a deadline, a 2 MiB cap and no redirect, one call per connection at a time; a 429 is
    waited once when its wait fits, and a 5xx is `UNREACHABLE` with no new attempt
-   ([0058](../../../../docs/decisions/0058-provider-limits-and-queues.md));
+   ([0058](../../../../docs/decisions/connectors/0058-provider-limits-and-queues.md));
 4. reads the body with the kit's `parseJson` and the connector's `numbers`, then returns the
    `Answered` the operation's `answer` gives.
 
@@ -57,7 +57,7 @@ sends once. A write is never idempotent: the Hub never sends it again by itself,
 `TOKEN_EXPIRED`. It keeps no record before the send, puts nothing of Conexus in the request and
 holds no later write back (founder, 2026-11-30). An end it cannot know is `WRITE_UNCERTAIN`.
 The Hub asks the operation what only the provider knows
-([0062](../../../../docs/decisions/0062-a-write-declares-its-provider-facts.md)):
+([0062](../../../../docs/decisions/connectors/0062-a-write-declares-its-provider-facts.md)):
 
 - `uncertain(native)`: the answer leaves the write's end unknown (Sankhya: `GTW3503`);
 - `idOf(value)`: the one value a log may print (Sankhya: `codigoPedido`);

@@ -14,6 +14,11 @@
     --ifm-container-width-xl: 66rem;
     padding-inline: 2rem;
   }
+
+  /* A page with no heading has no contents list: its column takes the centre. */
+  .main-wrapper main .row > :only-child:has(> div > article) {
+    margin-inline: auto;
+  }
 }
 
 .theme-doc-markdown {

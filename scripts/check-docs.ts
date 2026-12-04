@@ -22,7 +22,14 @@ import {
 import { pathProblems, suffixesOf } from './check-docs-paths.ts'
 import { stackProblems, workspaceNames } from './check-docs-stack.ts'
 import { runCommand } from './command.ts'
-import { EMPTY_INDEX, KNOWLEDGE_INDEX, knowledgeIndex, knowledgePages } from './knowledge-index.ts'
+import {
+  covers,
+  KNOWLEDGE_INDEX,
+  knowledgeIndex,
+  knowledgePages,
+  modules,
+  PUBLISHED,
+} from './knowledge-index.ts'
 import { repositoryFiles } from './repository-files.ts'
 
 const args = parseArgs({ options: { base: { type: 'string' } }, allowPositionals: true })
@@ -40,7 +47,7 @@ const CEILINGS: readonly (readonly [RegExp, number])[] = [
   [/^docs\/guides\/(testing|web)\.md$/, 2000],
   [/^docs\/guides\/delivery\.md$/, 590],
   [/^\.agents\/references\/delivery\.md$/, 1710],
-  [/^docs\/decisions\/[^/]+\.md$/, 350],
+  [/^docs\/decisions\/.+\.md$/, 350],
   [/^docs\/how-to\/[^/]+\.md$/, 800],
   [/^knowledge\/.+\.md$/, 1500],
   [/^\.agents\/skills\/[^/]+\/SKILL\.md$/, 1000],
@@ -239,11 +246,6 @@ function checkRetired(file: string, text: string) {
   }
 }
 
-/** Whether the path a page's `code` names, a file or a folder, is or holds the file. */
-function covers(code: string, file: string): boolean {
-  return file === code || file.startsWith(code.endsWith('/') ? code : `${code}/`)
-}
-
 const repository = repositoryFiles(root, () => walk(root)).map((path) => relative(root, path))
 const knowledge = knowledgePages(root)
 
@@ -265,10 +267,10 @@ function checkKnowledgeIndex() {
   if (knowledge.problems.length > 0) return
   const path = join(root, KNOWLEDGE_INDEX)
   const written = existsSync(path) ? readFileSync(path, 'utf8') : undefined
-  const expected = knowledgeIndex(root, knowledge.pages)
-  // A repository with nothing to list needs no index file.
-  if (written === undefined && expected === EMPTY_INDEX) return
-  if (written !== expected) {
+  // A repository with no page and nothing published needs no index file.
+  const published = existsSync(join(root, PUBLISHED))
+  if (written === undefined && knowledge.pages.length === 0 && !published) return
+  if (written !== knowledgeIndex(root, knowledge.pages)) {
     fail('knowledge-index-stale', KNOWLEDGE_INDEX, 'run npm run knowledge')
   }
 }
@@ -314,7 +316,8 @@ for (const [file, text] of texts) {
 }
 checkIndex()
 checkRules(texts)
-problems.push(...methodProblems(texts), ...decisionProblems(texts))
+const decisionFolders = modules(root).flatMap((each) => (each.decisions ? [each.folder] : []))
+problems.push(...methodProblems(texts), ...decisionProblems(texts, new Set(decisionFolders)))
 pathProblems(texts, suffixesOf(repository), fail)
 problems.push(...stackProblems(root))
 checkKnowledge()

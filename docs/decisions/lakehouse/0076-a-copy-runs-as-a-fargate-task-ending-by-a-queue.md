@@ -5,7 +5,7 @@ Status: Accepted
 ## Context
 
 A Singer tap runs in its own process [0071]: the Hub must start it, learn its end and never lose
-a run. A copy ran in the Hub under a lease ([data D25](../guides/data.md)).
+a run. A copy ran in the Hub under a lease ([data D25](../../guides/data.md)).
 
 ## Decision
 
@@ -47,5 +47,5 @@ A run closes with a false end, or stays open past the sweep.
 Accepted 2026-11-20. Founder: D "c" (the end by a queue); "Okay" (D25). Amended 2026-11-23:
 "(a) Hub, só o 'quando'"; "2 vCPU na primeira carga".
 
-[0058]: 0058-provider-limits-and-queues.md
-[0071]: 0071-connectors-kit-live-copies-singer.md
+[0058]: ../connectors/0058-provider-limits-and-queues.md
+[0071]: ../connectors/0071-connectors-kit-live-copies-singer.md

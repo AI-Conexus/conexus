@@ -49,4 +49,4 @@ the others. Founder, 2026-11-20: "de mês em mês" (the fiscal window), A0-c "ok
 [0082](0082-the-lake-holds-tables-and-files.md) and the first copy card.
 
 [0063]: 0063-copy-models-proof.md
-[0071]: 0071-connectors-kit-live-copies-singer.md
+[0071]: ../connectors/0071-connectors-kit-live-copies-singer.md

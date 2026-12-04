@@ -51,7 +51,7 @@ Accepted 2026-11-23. Founder: "F1. A F2. A" (step 3a; `S3` powers on each compan
 only).
 
 [0070]: 0070-copied-company-data-lives-in-a-lake-on-aws.md
-[0071]: 0071-connectors-kit-live-copies-singer.md
+[0071]: ../connectors/0071-connectors-kit-live-copies-singer.md
 [0073]: 0073-platform-by-cdk-one-stack-per-company.md
 [0078]: 0078-how-the-lake-knows-who-reads.md
 [0080]: 0080-copy-declared-per-table-raw-appends.md

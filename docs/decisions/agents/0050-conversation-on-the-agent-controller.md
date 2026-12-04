@@ -49,4 +49,4 @@ and fastify 1.5.23 (Builder proof, E3, E4).
 ## State
 
 Accepted 2026-10-19. Founder: the card's approval, "2. Autorizo". Amended 2026-10-20, founder:
-"3.A"; 2026-10-22: "A", "Pode seguir"; 2026-10-24: "o resto tudo Mastra", "3. Aceito". Amended by [0084](0084-the-builder-is-a-server-folder-the-studio-is-for-development.md).
+"3.A"; 2026-10-22: "A", "Pode seguir"; 2026-10-24: "o resto tudo Mastra", "3. Aceito". Amended by [0084](../apps/0084-the-builder-is-a-server-folder-the-studio-is-for-development.md).

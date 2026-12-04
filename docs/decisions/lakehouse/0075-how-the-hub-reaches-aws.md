@@ -48,7 +48,7 @@ The official account opens, or the Hub moves off the server.
 Accepted 2026-11-20. Founder: F-B "A" (the SDK's default chain; in the lab, a key bound to the
 server's address with 15-minute sessions; in the official account, Roles Anywhere).
 
-[0007]: 0007-one-server-compose-tunnel.md
+[0007]: ../platform/0007-one-server-compose-tunnel.md
 [0072]: 0072-the-lab-aws-account-is-provisional.md
 [0073]: 0073-platform-by-cdk-one-stack-per-company.md
 [0076]: 0076-a-copy-runs-as-a-fargate-task-ending-by-a-queue.md

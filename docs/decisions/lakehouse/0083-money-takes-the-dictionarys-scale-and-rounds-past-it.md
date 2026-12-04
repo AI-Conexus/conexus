@@ -49,4 +49,4 @@ A rounded ninth place matters, or a declared scale differs from the lake's exist
 
 Accepted 2026-11-25. Founder: "1. A2"; "1. A / 2. A / 3. A" on the review's decisions.
 
-[0071]: 0071-connectors-kit-live-copies-singer.md
+[0071]: ../connectors/0071-connectors-kit-live-copies-singer.md

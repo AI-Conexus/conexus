@@ -48,5 +48,5 @@ The checker cannot express a rule the guides need, or a subject needs to be depl
 Brought. Founder, 2026-10-13: "5. B", "6. A", "7. A". Amended by [0073], [0074]. Rule rewritten 2026-11-30. Founder: "1. Aprovo". "5. Sim": the founder archives `conexus-os` and `conexus-hq` on GitHub.
 
 [0002]: 0002-typescript-node-24-run-directly.md
-[0073]: 0073-platform-by-cdk-one-stack-per-company.md
-[0074]: 0074-python-for-extraction-in-apps-extraction.md
+[0073]: ../lakehouse/0073-platform-by-cdk-one-stack-per-company.md
+[0074]: ../lakehouse/0074-python-for-extraction-in-apps-extraction.md

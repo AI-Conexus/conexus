@@ -23,7 +23,7 @@ names; Airbyte paths are under airbyte-integrations/connectors/.
 
 The connector factory is a build step, not a kit piece: an agent writes the kit folder from the
 system's documentation, the conformance checks it, a test read runs against the recorded double,
-and a person reviews the PR ([0069](../../../../docs/decisions/0069-connectors-one-source-the-kit.md),
+and a person reviews the PR ([0069](../../../../docs/decisions/connectors/0069-connectors-one-source-the-kit.md),
 not proved). The founder chose to prove it on TOTVS. It depends on the conformance staying the gate.
 
 ## Other gaps the audit found

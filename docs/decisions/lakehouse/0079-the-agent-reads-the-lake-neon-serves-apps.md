@@ -47,8 +47,8 @@ Launch plan holds, or a client wants one cloud only.
 Accepted 2026-11-20. Founder, 2026-11-19: F3 "okay" (the agent reads the lake); 2026-11-20: "3
 sim" (Neon per company and the Hub on the server stay).
 
-[0007]: 0007-one-server-compose-tunnel.md
-[0008]: 0008-neon-as-provider.md
-[0045]: 0045-app-reads-by-query-writes-by-one-batch.md
+[0007]: ../platform/0007-one-server-compose-tunnel.md
+[0008]: ../platform/0008-neon-as-provider.md
+[0045]: ../apps/0045-app-reads-by-query-writes-by-one-batch.md
 [0070]: 0070-copied-company-data-lives-in-a-lake-on-aws.md
 [0078]: 0078-how-the-lake-knows-who-reads.md

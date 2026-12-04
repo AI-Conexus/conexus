@@ -13,7 +13,7 @@ company tables and `auth.user` bound each role; no `FORCE` (D9). Basis: answers 
 
 A1: policies call `auth.is_installation_administrator`, a NOLOGIN role's `SECURITY DEFINER`
 function. A2: the invitation scope reads its company's members. A3: `apps` and
-`projects.project_of_host`, read unscoped ([boundaries](../reference/boundaries.md)).
+`projects.project_of_host`, read unscoped ([boundaries](../../reference/boundaries.md)).
 ## Criterion
 
 **Question.** Do mandatory scope and row policies hold an unfiltered query or write, keeping 4.1

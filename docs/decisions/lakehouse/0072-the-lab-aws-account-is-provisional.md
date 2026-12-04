@@ -48,5 +48,5 @@ The official account opens, the credits run low, or the plan nears 2027-05-19.
 Accepted 2026-11-20. Founder: F-A approved, this record and the roadmap stage (firstmate's note);
 "6 okay" (generated data and his company's only).
 
-[0009]: 0009-neon-free-plan-database-asleep.md
+[0009]: ../platform/0009-neon-free-plan-database-asleep.md
 [0075]: 0075-how-the-hub-reaches-aws.md

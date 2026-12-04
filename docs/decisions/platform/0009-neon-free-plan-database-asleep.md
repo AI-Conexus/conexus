@@ -8,7 +8,7 @@ The founder found the paid price high and wants the system working before compan
 
 ## Decision
 
-An organization of Conexus's own on Neon; the Hub's is on the paid Launch plan since 2026-11-12 ([0068](0068-mastra-tracing-in-its-own-database.md)). With nobody using it, the Hub leaves its databases asleep. Basis: the founder's answer, after explanation.
+An organization of Conexus's own on Neon; the Hub's is on the paid Launch plan since 2026-11-12 ([0068](../agents/0068-mastra-tracing-in-its-own-database.md)). With nobody using it, the Hub leaves its databases asleep. Basis: the founder's answer, after explanation.
 
 ## Criterion
 
@@ -28,4 +28,4 @@ A cause that keeps the database awake cannot leave; the founder then chooses wha
 
 ## State
 
-Brought. Founder, 2026-10-13: "2. B ... Neon pago apenas quando tiver as empresa elas nem sabem que vou epdir, então sistema tem que estar funcional primeiro". Accepted 2026-10-14, when the founder used step 2: "Deu certo". The first decision was the free plan until the first company. On Mastra's scheduler keeping the database awake ([data D27](../guides/data.md)), founder, 2026-11-01: "3. Okay, mas vou depois por agora no gratuito". Paid since 2026-11-12 (0068).
+Brought. Founder, 2026-10-13: "2. B ... Neon pago apenas quando tiver as empresa elas nem sabem que vou epdir, então sistema tem que estar funcional primeiro". Accepted 2026-10-14, when the founder used step 2: "Deu certo". The first decision was the free plan until the first company. On Mastra's scheduler keeping the database awake ([data D27](../../guides/data.md)), founder, 2026-11-01: "3. Okay, mas vou depois por agora no gratuito". Paid since 2026-11-12 (0068).

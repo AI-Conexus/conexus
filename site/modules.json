@@ -1,0 +1,10 @@
+[
+  { "folder": "start", "label": "Começar", "overview": "index", "decisions": false },
+  { "folder": "access", "label": "Acesso" },
+  { "folder": "connectors", "label": "Conectores" },
+  { "folder": "lakehouse", "label": "Lakehouse" },
+  { "folder": "agents", "label": "Agentes e Mastra" },
+  { "folder": "apps", "label": "Apps e Construtor" },
+  { "folder": "platform", "label": "Plataforma" },
+  { "folder": "memory", "label": "Memória e Ontologia" }
+]

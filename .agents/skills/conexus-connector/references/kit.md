@@ -4,7 +4,7 @@ Every file below is in `packages/connectors/src/kernel/`. Each piece names its r
 whether the situation is the same or how Conexus differs. The kit imports only `zod` and Node. In
 production code only `apps/server/src/hub/connectors/` imports it; `.dependency-cruiser.cjs` also
 lets tests, the app SDK's types (`calls.ts`) and the recorders in, and `npm run deps` holds that wall
-([0056](../../../../docs/decisions/0056-connectors-kit-and-one-executor.md)).
+([0056](../../../../docs/decisions/connectors/0056-connectors-kit-and-one-executor.md)).
 
 The references are the local checkouts at these commits: Nango `c607ff39`, dlt `8fa90a97`, n8n
 `7a384b35`, Airbyte `82db089b`, Mastra with `@mastra/core` 1.83.0. The singer-sdk 0.54.9 is read
@@ -49,7 +49,7 @@ failure (`REFUSED`, `AUTH_REFUSED`, `TOKEN_EXPIRED`, `UNREADABLE`, `BUSY`), each
   (`JSONResponseCursorPaginator`, :844-851); the kit's `answer` returns it as `Rows.seguinte`. Same
   fact, different place.
 - `WriteDeclarations` (`uncertain`, `idOf`) and `fixed`: no reference declares them;
-  [0062](../../../../docs/decisions/0062-a-write-declares-its-provider-facts.md) cites n8n,
+  [0062](../../../../docs/decisions/connectors/0062-a-write-declares-its-provider-facts.md) cites n8n,
   activepieces and Windmill for `fixed`.
 
 ## The request
@@ -91,13 +91,13 @@ mandatory here; Nango has it on by default and off per template with `disable_pk
 n8n uses it when `shouldUsePkce` says so. Airbyte declares which refresh answers mean a bad grant
 (`refresh_token_error_*`, source-strava/manifest.yaml:90-97); the split into `grant` and `app` is
 ours. The app's keys come
-from one file the founder holds ([0057](../../../../docs/decisions/0057-connections-by-oauth.md)).
+from one file the founder holds ([0057](../../../../docs/decisions/connectors/0057-connections-by-oauth.md)).
 
 ## The credential class
 
 `credential-class.ts`, `SHAREABLE` or `EXCLUSIVE`, required on every login. It says whether a second
 session kills the first, so it decides who renews in the copy task
-([0077](../../../../docs/decisions/0077-how-a-credential-reaches-the-copy-task.md)). No reference
+([0077](../../../../docs/decisions/lakehouse/0077-how-a-credential-reaches-the-copy-task.md)). No reference
 declares it as data: Nango serializes refreshes with a lock per connection
 (packages/shared/lib/services/connections/credentials/refresh.ts:445-457), and Airbyte stores the
 rotated refresh. A remendo with its `docs/reference/boundaries.md` entry. Today the Hub picks the
