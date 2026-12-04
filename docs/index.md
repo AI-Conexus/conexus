@@ -9,7 +9,7 @@ One line each.
 - [product/](product/): product layer; the site shows concept, map, patterns and motion.
 - [how-to/](how-to/): runbooks: server, keys, mail, edge, AWS, restore, CI health, traces.
 - [reference/stack.md](reference/stack.md): sources, skills, traps; [boundaries](reference/boundaries.md): hand-made mechanisms.
-- [reference/](reference/): screens, Impeccable.
+- [reference/](reference/): screens, packages (generated), Impeccable.
 - [guides/code.md](guides/code.md): modules, imports, layers, types, errors, API, outside calls.
 - [guides/data.md](guides/data.md): stores, schema, migrations, database access, apps' data.
 - [guides/security.md](guides/security.md): trust zones, authority, sessions, browser, abuse, secrets, logs.

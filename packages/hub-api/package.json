@@ -1,5 +1,6 @@
 {
   "name": "@conexus/hub-api",
+  "description": "The Hub's operations declared in Zod, and the company data access contract.",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",

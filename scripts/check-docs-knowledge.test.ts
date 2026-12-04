@@ -3,15 +3,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { after, test } from 'node:test'
-import {
-  check,
-  checkTree,
-  OTHER,
-  plant,
-  removeChecked,
-  STACK_TREE,
-  stack,
-} from './test-check-docs.ts'
+import { check, OTHER, plant, removeChecked, STACK_TREE, stack } from './test-check-docs.ts'
 
 after(removeChecked)
 

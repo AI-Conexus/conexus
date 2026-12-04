@@ -167,6 +167,20 @@ test('decisões por módulo', async () => {
   await page.close()
 })
 
+test('Referência lista stack, fronteiras, telas e pacotes', async () => {
+  const page = await open('/docs/reference/packages/', 'light', 1366)
+  const links = page.locator('.theme-doc-sidebar-menu a[href]')
+  assert.deepEqual(await links.allTextContents(), ['Stack', 'Fronteiras', 'Telas', 'Pacotes'])
+  assert.deepEqual(await links.evaluateAll((all) => all.map((link) => link.getAttribute('href'))), [
+    '/docs/reference/stack/',
+    '/docs/reference/boundaries/',
+    '/docs/reference/screens/',
+    '/docs/reference/packages/',
+  ])
+  assert.ok(!existsSync(join(BUILD, 'docs/reference/impeccable.md')), 'impeccable.md is served')
+  await page.close()
+})
+
 test('Produto só com o aprovado', async () => {
   const page = await open('/VISION/', 'light', 1366)
   const links = await page
