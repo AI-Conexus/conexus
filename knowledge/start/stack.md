@@ -52,6 +52,8 @@ three files the server loads, such as the invitation e-mail. Python serves one p
 | Base UI, shadcn pieces and Tailwind | The pieces under `apps/web/src/ui/` and their styles |
 | `react-hook-form` | Forms, checked by a zod schema, the operation's body schema where one fits |
 
+[The screens](../platform/screens.md) says how the screens are built.
+
 ### Agents and machines
 
 | Piece | What it does here |

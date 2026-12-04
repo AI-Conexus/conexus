@@ -1,0 +1,101 @@
+---
+title: The screens
+description: The Hub's screens, with one route file per address, the pieces in ui/, the data layer on TanStack Query and the build.
+packages:
+  - "@conexus/web"
+  - "@conexus/hub-api"
+  - "@conexus/client"
+code:
+  - apps/web/src/routes/
+  - apps/web/src/ui/
+  - apps/web/src/platform/
+  - apps/web/src/main.tsx
+  - apps/web/vite.config.ts
+  - packages/hub-api/src/pages.ts
+---
+
+# The screens
+
+Where each screen lives, by address and by who sees it, is [screens](../../docs/reference/screens.md).
+This page says how the screens are built.
+
+## How it works
+
+### Routes
+
+TanStack Router reads one file per address under
+[`apps/web/src/routes/`](../../apps/web/src/routes/), and its Vite plugin writes `routeTree.gen.ts`.
+`_public/` holds the screens that need no session; `_app/` checks the session and holds a
+company, Configurações, the first entry and the Central. A route usually loads its main read in its
+`loader` ([web W17](../../docs/guides/web.md)); some screens read it themselves. A screen outside
+its route file reads parameters through `getRouteApi` ([web W8](../../docs/guides/web.md)).
+
+The server answers each address in [`pages.ts`](../../packages/hub-api/src/pages.ts) with the
+screens' page, so a new route enters that list too, or it opens with 404.
+
+### Folders
+
+| Folder | What it holds |
+| --- | --- |
+| `routes/` | Who enters, what loads, which screen opens |
+| `hub/<subject>/` | One folder per subject: screens and `queries.ts`, reached through `public.ts` |
+| `harness/` | Model accounts, the network and observational memory |
+| `ui/` | Pieces with no subject |
+| `platform/` | The call to the Hub, the cache, the attempt key, dates, theme |
+| `brand/` | Tokens, fonts, mark |
+
+[Web W1 and W4 to W7](../../docs/guides/web.md) say who may import whom.
+
+### Pieces
+
+The pieces in [`ui/`](../../apps/web/src/ui/) are Conexus's shadcn pieces on Base UI and the brand
+tokens. `main.tsx` mounts Base UI's `CSPProvider` with `disableStyleElements`, because the server's
+policy allows no injected style. `ui/states.tsx` holds the loading, empty, failure and not-found
+states.
+
+### Data
+
+[`platform/hub.ts`](../../apps/web/src/platform/hub.ts) is the one way to the Hub's operations;
+sign-in goes through the Better Auth client in
+[`platform/auth-client.ts`](../../apps/web/src/platform/auth-client.ts). `hubQuery` and
+`hubMutation` take an operation: the query key comes from its id and input, so no screen writes a
+key. [`platform/cache.ts`](../../apps/web/src/platform/cache.ts) builds the one `QueryClient`:
+
+- After a write, every query is stale, unless the write's `meta` says `keepCache`.
+- A failed read is shown and not retried.
+- A `SESSION_REQUIRED` answer on any call drops the cache and goes to `/login`, keeping the address
+  to return to.
+
+A read that follows a run repeats every 5 s while a run is open; those that use `follow-run.ts`
+also repeat for 30 s after the person's own request ([`follow-run.ts`](../../apps/web/src/platform/follow-run.ts)).
+
+### Build
+
+`npm run build -w @conexus/web` writes `apps/web/dist`, which the server serves. No asset is inlined
+as a `data:` URI, and Zod is set to `jitless` before any
+schema exists.
+
+## Where it lives
+
+| What | Code |
+| --- | --- |
+| The router, the cache and the providers | [`main.tsx`](../../apps/web/src/main.tsx) |
+| Routes | [`apps/web/src/routes/`](../../apps/web/src/routes/) |
+| Pieces | [`apps/web/src/ui/`](../../apps/web/src/ui/); the showcase is `apps/web/pieces.html` |
+| The data layer | [`apps/web/src/platform/`](../../apps/web/src/platform/) |
+
+## What exists today
+
+The screens are in [screens](../../docs/reference/screens.md). Unit tests run with Vitest; layout and
+sweep tests drive a real browser.
+
+## How to change it
+
+Start a new piece from the one in `ui/` that does the same. A new screen adds its route file, its
+line in [screens](../../docs/reference/screens.md) and its address in `pages.ts`.
+
+## Decisions and rules
+
+- Conexus's own visual pieces: [0033](../../docs/decisions/platform/0033-own-visual-pieces.md).
+- React and Vite: [0002](../../docs/decisions/platform/0002-typescript-node-24-run-directly.md). Vitest for screen files: [0034](../../docs/decisions/platform/0034-vitest-for-screen-files.md).
+- The screens' rules: [web guide](../../docs/guides/web.md); appearance: [design guide](../../docs/guides/design.md).

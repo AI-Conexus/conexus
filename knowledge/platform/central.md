@@ -1,0 +1,108 @@
+---
+title: The Central
+description: The Operations Central with its clients and their deletion, the bell of notifications, the company's administration record and the Hub's status.
+packages:
+  - "@conexus/server"
+  - "@conexus/web"
+  - "@conexus/hub-api"
+code:
+  - apps/server/src/hub/operations/
+  - apps/server/src/hub/status/
+  - apps/server/src/hub/notifications/
+  - apps/server/src/hub/audit/
+  - apps/server/src/central-of.ts
+  - apps/web/src/hub/operations/
+  - apps/web/src/hub/status/
+  - apps/web/src/hub/notifications/
+---
+
+# The Central
+
+The Operations Central is Conexus's own side of the Hub: its record of the client companies. This
+page also covers three pieces that report what happens: the bell, the administration record and
+the Hub's status.
+
+## How it works
+
+### Clients
+
+Only the operator, a person the installation marks as its administrator, uses the Central. The
+screens under `/operations` answer not found to any other signed-in person, and the Hub refuses
+on its own every call about clients
+and about a client's lake in the Central. The Hub's status, below, is public.
+
+A client is a CNPJ and a legal name over a company that identity owns. The operator can:
+
+- **Register** it, which creates the company with no member and the first owner's invitation, in
+  one transaction. The e-mail leaves after the commit. An attempt key makes a repeat safe, and a
+  CNPJ already registered is refused.
+- **Correct** it, only while its administrator is awaited, at the revision read.
+- **Delete** it, confirming the name. With nothing outside the Hub's database, that is one
+  transaction. With a Neon database or a lake, the company is first marked as deleting, which ends
+  every admission; then its apps' Workers, its conversations, the database and the lake go, and a
+  last transaction removes the rows. If a step fails, the client stays `DELETING` and the same
+  request resumes.
+
+[`central-of.ts`](../../apps/server/src/central-of.ts) joins the Central to the lakes it frees.
+The operator also creates and deletes a client's lake there ([lakehouse](../lakehouse/overview.md)).
+
+### The bell
+
+[`hub/notifications`](../../apps/server/src/hub/notifications/) stores notifications of one kind of
+event: an automation's run that ended or paused, one row per run, visible to its person only. The
+screen reads the list every minute while the window is visible, shows the unread count and marks
+them as read. The list has 30 a page. A new row for a scheduled run or a pause also sends an e-mail
+that names the automation, with none of the answer. Its link opens the run's conversation, the
+automation when there is none, or the company's home on a pause.
+
+:::warning
+Nothing on `main` calls `notify.automationRan`, because the server has no automations, so the bell
+gets no new rows. Its panel lists no row, old ones included, and always says "Nenhuma
+notificação."; old unread rows only count and can be marked read.
+:::
+
+### The administration record
+
+[`hub/audit`](../../apps/server/src/hub/audit/) keeps who changed people, access, connections and
+publication. A subject calls `recordAdmin` in its own transaction, so the act and its line commit
+together. When Better Auth has already committed the act, `recordAfterLibrary` writes the line in a
+second command; if that fails, the act stands and the log says `ADMIN_ENTRY_NOT_RECORDED`.
+
+A line holds ids, roles, numbers and fixed codes; the one free text is a group's name, on its
+creation and renaming. Other names are read when the line is shown. Only the
+company's owner reads it, 50 lines a page, newest first, in the **Administração** tab of
+**Registro de dados**.
+
+### The Hub's status
+
+The server writes a row at each start. `GET /api/status`, which needs no session, answers the live
+version and the last two starts. The Central's **Estado do Hub** shows them in Brasília time.
+`GET /api/health` only says the program is alive, without touching a database.
+
+## Where it lives
+
+| Part | Server | Screen |
+| --- | --- | --- |
+| Clients | [`hub/operations`](../../apps/server/src/hub/operations/) | [`hub/operations`](../../apps/web/src/hub/operations/) |
+| Bell | [`hub/notifications`](../../apps/server/src/hub/notifications/) | [`hub/notifications`](../../apps/web/src/hub/notifications/) |
+| Administration record | [`hub/audit`](../../apps/server/src/hub/audit/) | [`hub/data`](../../apps/web/src/hub/data/) |
+| Status | [`hub/status`](../../apps/server/src/hub/status/) | [`hub/status`](../../apps/web/src/hub/status/) |
+
+## What exists today
+
+All four run. The bell has no producer, as above. Notifications also have a table of addresses for
+copy failures (`alert_recipient`) that no code reads or writes.
+
+## How to change it
+
+A new act in the record adds its kind to `ADMIN_ENTRY_KINDS` and its shape to `AdminEntry` in
+[`admin-entries.ts`](../../packages/hub-api/src/admin-entries.ts), calls `recordAdmin` where the act
+commits (`recordAfterLibrary` for a library's act), writes its sentence in
+[`admin-text.ts`](../../apps/web/src/hub/data/admin-text.ts) and takes a migration for the table's
+check.
+
+## Decisions and rules
+
+- Company scope and row policy, the operator's included: [0039](../../docs/decisions/access/0039-company-scope-and-row-policy-in-the-hub.md).
+- Invitations by e-mail: [0017](../../docs/decisions/access/0017-invitation-email-cloudflare.md).
+- Resources outside the database are freed with no transaction open: [data D22](../../docs/guides/data.md).

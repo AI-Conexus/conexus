@@ -40,7 +40,8 @@ databases, build machines on E2B and each company's data lake on AWS.
 
 This page is the map. [The stack](stack.md) says what each library and service does here, and
 [how to run it](run.md) gives the commands. Subjects have their own pages:
-[agents and Mastra](../agents/overview.md), [apps and the Builder](../apps/overview.md) and [the lakehouse](../lakehouse/overview.md). Why it exists and what it refuses is
+[agents and Mastra](../agents/overview.md), [the platform](../platform/overview.md),
+[apps and the Builder](../apps/overview.md) and [the lakehouse](../lakehouse/overview.md). Why it exists and what it refuses is
 [the vision](../../VISION.md); the walls and their reasons are [the architecture](../../docs/architecture.md).
 
 ```mermaid

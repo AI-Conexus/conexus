@@ -21,6 +21,12 @@
 - [The Hub side of an app](/knowledge/apps/hub-apps.md): How the Hub stores a version, sends it to the Prévia, publishes it, admits who uses it and keeps the app's database.
 - [Apps and the Builder](/knowledge/apps/overview.md): What an app is made of, from the code its author writes to the version the Hub publishes, and the coding agent that writes it.
 
+## Plataforma
+- [The Central](/knowledge/platform/central.md): The Operations Central with its clients and their deletion, the bell of notifications, the company's administration record and the Hub's status.
+- [The Hub's API](/knowledge/platform/hub-api.md): How an operation is declared once and read by the server, the client and the OpenAPI document, how a failure is a Problem, and which declared operations no route serves.
+- [Platform](/knowledge/platform/overview.md): The pieces every subject stands on, from the Hub's API and its screens to the Operations Central, and the server's shared platform folder.
+- [The screens](/knowledge/platform/screens.md): The Hub's screens, with one route file per address, the pieces in ui/, the data layer on TanStack Query and the build.
+
 ## Como fazer
 - [Add a subject to the Hub](/docs/how-to/add-a-subject.md)
 - [Construir um app no Claude Code com as skills do Conexus](/docs/how-to/app-authoring-in-claude-code.md)
@@ -150,11 +156,8 @@
 - apps/server/src/harness/network
 - apps/server/src/harness/schema
 - apps/server/src/hub/access
-- apps/server/src/hub/audit
 - apps/server/src/hub/conversations
 - apps/server/src/hub/data
-- apps/server/src/hub/operations
-- apps/server/src/hub/status
 - apps/web/src/harness/model-accounts
 - apps/web/src/harness/network
 - apps/web/src/harness/observational-memory
@@ -164,9 +167,6 @@
 - apps/web/src/hub/copies
 - apps/web/src/hub/data
 - apps/web/src/hub/identity
-- apps/web/src/hub/operations
 - apps/web/src/hub/projects
-- apps/web/src/hub/status
 - apps/web/src/hub/treatment
-- @conexus/client
 - @conexus/connectors
