@@ -537,7 +537,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/flaky-issues.ts flaky-records
 
+  # GitHub counts a skipped job as a passed required check. On a draft this job takes another name, so
+  # no `ci` exists on the commit until the run of the ready pull request ends this job.
   ci:
+    name: ${{ github.event.pull_request.draft && 'ci em rascunho' || 'ci' }}
     if: ${{ always() && github.event.pull_request.draft == false }}
     needs: [scope, check, scripts, server, web, web-sweep, packages, sankhya-docs, site, extraction, e2e, image]
     runs-on: ubuntu-24.04

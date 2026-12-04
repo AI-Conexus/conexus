@@ -16,7 +16,9 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  # A skipped job counts as a passed required check: on a draft this one takes another name.
   processo:
+    name: ${{ github.event.pull_request.draft && 'processo em rascunho' || 'processo' }}
     if: github.event.pull_request.draft == false
     runs-on: ubuntu-24.04
     timeout-minutes: 5
