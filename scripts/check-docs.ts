@@ -271,7 +271,7 @@ function checkKnowledgeIndex() {
   const published = existsSync(join(root, PUBLISHED))
   if (written === undefined && knowledge.pages.length === 0 && !published) return
   if (written !== knowledgeIndex(root, knowledge.pages)) {
-    fail('knowledge-index-stale', KNOWLEDGE_INDEX, 'run npm run knowledge')
+    fail('knowledge-index-stale', KNOWLEDGE_INDEX, 'run pnpm run knowledge')
   }
 }
 

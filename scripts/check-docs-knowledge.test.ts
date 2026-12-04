@@ -144,7 +144,7 @@ test('uma página tem até 1.500 palavras', () => {
   refused({ [PAGE]: pageOf(1501) }, `document-too-long: ${PAGE}: 1501 words, the ceiling is 1500`)
 })
 
-const STALE = `knowledge-index-stale: ${INDEX}: run npm run knowledge`
+const STALE = `knowledge-index-stale: ${INDEX}: run pnpm run knowledge`
 
 test('recusa knowledge-index-stale: o índice editado à mão', () => {
   refused({ [INDEX]: `${TREE[INDEX]}- extra\n` }, STALE)
@@ -247,7 +247,8 @@ test('o índice agrupa por módulo, na ordem de Docs, e depois decisões, regras
 
 test('um assunto sem página entra na lista e sai quando a página o cobre', () => {
   const tree = {
-    'package.json': JSON.stringify({ workspaces: ['apps/*', 'packages/*'] }),
+    'package.json': JSON.stringify({ name: 'raiz' }),
+    'pnpm-workspace.yaml': 'packages:\n  - apps/*\n  - packages/*\n',
     'apps/server/package.json': JSON.stringify({ name: '@conexus/server' }),
     'apps/server/src/hub/lake/public.ts': '',
     'apps/server/src/hub/data/public.ts': '',

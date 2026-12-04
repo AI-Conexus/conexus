@@ -138,4 +138,5 @@ change.
 | PostgreSQL | everything; CI and `docs/how-to/local-database.md` | `postgresql.org/docs/18/` | `neon:neon-postgres` (Neon's) | — | 0037, 0045, data | — |
 | Node | everything | `nodejs.org/llms.txt` | `node` | — | 0002 | — |
 | Docker | `infra/hub.Dockerfile`, `infra/compose.yaml` | `docs.docker.com/llms.txt` | none | — | 0007, 0044 | — |
+| pnpm | everything: the CI and the two images | `pnpm.io/settings`; `pnpm.io/docker` | none | — | card #1797 | `nodeLinker: hoisted` keeps npm's flat layout; `pnpm install --frozen-lockfile` refuses a stale lockfile |
 | cloudflared | `infra/compose.yaml` | `developers.cloudflare.com` Tunnel pages | none | — | 0007 | — |

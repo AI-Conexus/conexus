@@ -84,7 +84,6 @@ test('um arquivo nomeado que não é um teste existente é recusado', () => {
 
 const ROOT_WITH_OPAQUE_TYPECHECK = JSON.stringify({
   name: 'planted',
-  workspaces: ['apps/*'],
   scripts: { typecheck: 'node typecheck.js' },
 })
 const ESLINT_TYPECHECK = JSON.stringify({

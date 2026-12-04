@@ -212,8 +212,9 @@ function main(): void {
   rewriteCitations(plan, area, new Set([...made.keys(), ...stays.keys()]))
   if (existsSync(OLD) && listed(OLD).length === 0) rmSync(OLD, { recursive: true, force: true })
   spawnSync(
-    'npx',
+    'pnpm',
     [
+      'exec',
       'biome',
       'check',
       '--write',

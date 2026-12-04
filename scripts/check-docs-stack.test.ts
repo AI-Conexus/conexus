@@ -27,6 +27,14 @@ test('recusa stack-row-missing: uma peça fora do npm sem linha', () => {
   assert.match(run.stderr, /^stack-row-missing: docs\/reference\/stack\.md: PostgreSQL$/m)
 })
 
+test('recusa stack-row-missing: o gerenciador de pacotes sem linha', () => {
+  const run = check({
+    ...STACK_TREE,
+    'docs/reference/stack.md': stack('fastify', 'yaml', ...OTHER.filter((each) => each !== 'pnpm')),
+  })
+  assert.match(run.stderr, /^stack-row-missing: docs\/reference\/stack\.md: pnpm$/m)
+})
+
 test('recusa stack-row-missing para cada dependência quando o mapa falta', () => {
   const run = check(STACK_TREE)
   assert.equal(run.status, 1)
@@ -53,7 +61,8 @@ test('uma tabela dentro de um bloco de código não conta como linha do mapa', (
 test('lê packages/*, uma pasta nomeada e cada seção de dependências', () => {
   const tree = {
     ...STACK_TREE,
-    'package.json': JSON.stringify({ workspaces: ['apps/*', 'packages/*', 'tools/c'] }),
+    'package.json': '{}',
+    'pnpm-workspace.yaml': 'packages:\n  - apps/*\n  - packages/*\n  - tools/c\n',
     'packages/d/package.json': JSON.stringify({ name: '@x/d', devDependencies: { vite: '1' } }),
     'tools/c/package.json': JSON.stringify({
       name: '@x/c',
@@ -77,16 +86,6 @@ test('recusa stack-row-twice: uma peça com duas linhas', () => {
   })
   assert.equal(run.status, 1)
   assert.match(run.stderr, /^stack-row-twice: docs\/reference\/stack\.md: yaml$/m)
-})
-
-test('recusa stack-workspace-unread: um padrão de workspace que o check não sabe ler', () => {
-  const run = check({
-    ...STACK_TREE,
-    'package.json': JSON.stringify({ workspaces: ['apps/**'], devDependencies: { yaml: '1' } }),
-    'docs/reference/stack.md': stack('yaml', ...OTHER),
-  })
-  assert.equal(run.status, 1)
-  assert.match(run.stderr, /^stack-workspace-unread: package\.json: apps\/\*\*$/m)
 })
 
 const PYPROJECT = [

@@ -8,7 +8,7 @@
   "files": {
     "includes": [
       "**",
-      "!package-lock.json",
+      "!pnpm-lock.yaml",
       "!**/*.woff2",
       "!apps/web/src/routeTree.gen.ts",
       "!apps/web/src/harness/model-accounts/marks",

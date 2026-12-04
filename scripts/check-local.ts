@@ -1,6 +1,6 @@
 // Defect: the local check does not fit the machine, so it is skipped or killed, and a killed step
 // passes: Biome's and wrangler's launchers answer 0 when the program they start dies by a signal.
-// `npm run check:local -- [<test file>...]` runs, one step at a
+// `pnpm run check:local [<test file>...]` runs, one step at a
 // time and on the committed work only, the light checks whole, Biome on the files changed since
 // origin/main, the typecheck of the projects those files are in and of the workspaces that declare
 // one of them, and the test files named (delivery L29). The full typecheck and the suites are CI's.
@@ -13,11 +13,12 @@
 // or when test-run.ts or a `typecheck` script changes its shape.
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { existsSync, globSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { constants } from 'node:os'
-import { dirname, join, relative, resolve } from 'node:path'
+import { join, relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { z } from 'zod'
+import { workspaces } from './check-docs-stack.ts'
 import { runCommand } from './command.ts'
 
 const BASE = 'origin/main'
@@ -40,7 +41,6 @@ type Step = {
 
 const Manifest = z.looseObject({
   name: z.string(),
-  workspaces: z.array(z.string()).default([]),
   scripts: z.record(z.string(), z.string()).default({}),
   dependencies: z.record(z.string(), z.string()).default({}),
   devDependencies: z.record(z.string(), z.string()).default({}),
@@ -74,29 +74,28 @@ function manifest(dir: string): z.infer<typeof Manifest> {
   return Manifest.parse(JSON.parse(readFileSync(join(root, dir, 'package.json'), 'utf8')))
 }
 
-function workspaces(): string[] {
-  const patterns = manifest('.').workspaces.map((pattern) => `${pattern}/package.json`)
-  return globSync(patterns, { cwd: root }).map((file) => dirname(file))
+function workspaceFolders(): string[] {
+  return workspaces(root).map(({ folder }) => folder)
 }
 
-function npm(name: string, ...args: string[]): Step {
-  return { name, command: 'npm', args: ['run', name, '--', ...args] }
+function pnpm(name: string, ...args: string[]): Step {
+  return { name, command: 'pnpm', args: ['run', name, ...args] }
 }
 
 function lightSteps(changed: string[]): Step[] {
   const design = {
     name: 'lint:design',
-    command: 'npm',
-    args: ['run', 'lint:design', '-w', 'apps/web'],
+    command: 'pnpm',
+    args: ['--filter', './apps/web', 'run', 'lint:design'],
   }
   return [
-    npm('docs'),
-    npm('suppressions'),
-    npm('migrations', '--base', BASE),
-    npm('rerun-list'),
-    npm('deps'),
-    npm('knip'),
-    npm('quality', BASE, '--fast'),
+    pnpm('docs'),
+    pnpm('suppressions'),
+    pnpm('migrations', '--base', BASE),
+    pnpm('rerun-list'),
+    pnpm('deps'),
+    pnpm('knip'),
+    pnpm('quality', BASE, '--fast'),
     {
       name: 'biome',
       command: join(root, BIOME),
@@ -122,7 +121,7 @@ function typecheckSteps(changed: string[]): Step[] {
   function touched(dir: string): boolean {
     return changed.some((file) => file.startsWith(`${dir}/`))
   }
-  const edited = workspaces()
+  const edited = workspaceFolders()
     .filter(touched)
     .map((dir) => manifest(dir).name)
   function touchedOrDeclaresTouched(dir: string): boolean {
@@ -131,8 +130,8 @@ function typecheckSteps(changed: string[]): Step[] {
     return touched(dir) || edited.some((name) => Object.hasOwn(declared, name))
   }
   return (manifest('.').scripts.typecheck ?? '').split(' && ').flatMap((segment) => {
-    if (segment === 'npm run typecheck --workspaces --if-present') {
-      return workspaces()
+    if (segment === 'pnpm -r --if-present --workspace-concurrency=1 run typecheck') {
+      return workspaceFolders()
         .filter(touchedOrDeclaresTouched)
         .flatMap((dir) => {
           const own = manifest(dir).scripts.typecheck?.split(' && ') ?? []
@@ -148,7 +147,7 @@ function typecheckSteps(changed: string[]): Step[] {
 function testOwner(file: string): [dir: string, script: string] {
   if (file.startsWith('scripts/')) return ['.', 'test:scripts']
   if (file.startsWith('tests/e2e/')) return ['.', 'e2e']
-  const dir = workspaces().find((each) => file.startsWith(`${each}/`))
+  const dir = workspaceFolders().find((each) => file.startsWith(`${each}/`))
   if (dir === undefined) return refuse(`${file}: no package runs this test file`)
   if (dir !== 'apps/web') return [dir, 'test']
   if (file.endsWith('.tsx')) return [dir, 'test:unit']
@@ -156,8 +155,8 @@ function testOwner(file: string): [dir: string, script: string] {
 }
 
 function filesAfterScript(dir: string, script: string, files: string[]): Step {
-  const args = ['run', script, '-w', dir, '--', ...files]
-  return { name: `tests ${dir} (${script})`, command: 'npm', args }
+  const args = ['--filter', `./${dir}`, 'run', script, ...files]
+  return { name: `tests ${dir} (${script})`, command: 'pnpm', args }
 }
 
 function filesInsteadOfScriptFiles(dir: string, script: string, files: string[]): Step[] {
@@ -174,10 +173,10 @@ function filesInsteadOfScriptFiles(dir: string, script: string, files: string[])
       [...env.matchAll(/(\w+)=(\S*) /g)].map(([, key = '', value = '']) => [key, value]),
     ),
   }
-  // The runner is started directly, so npm's `pre` script, which builds what the tests load, is a step.
+  // The runner is started directly, so the package's `pre` script, which builds what the tests load, is a step.
   const pre = `pre${script}`
   if (scripts[pre] === undefined) return [tests]
-  return [{ name: `${pre} ${dir}`, command: 'npm', args: ['run', pre], cwd }, tests]
+  return [{ name: `${pre} ${dir}`, command: 'pnpm', args: ['run', pre], cwd }, tests]
 }
 
 function testSteps(files: string[]): Step[] {
@@ -190,7 +189,7 @@ function testSteps(files: string[]): Step[] {
   })
 }
 
-/** A shell between us and a killed program, as `npm run` has, answers 128 plus the signal. */
+/** A shell between us and a killed program, as `pnpm run` has, answers 128 plus the signal. */
 function signalOf(status: number | null): string | undefined {
   return Object.entries(constants.signals).find(([, number]) => status === 128 + number)?.[0]
 }
@@ -210,7 +209,9 @@ async function attempt(step: Step): Promise<Red | undefined> {
   console.log(`\ncheck-local: ${step.name}`)
   const child = spawn(step.command, step.args, {
     cwd: step.cwd ?? root,
-    env: { ...process.env, ...step.env },
+    // pnpm runs a script in a process group of the shell's own, which ending the step's group would
+    // not reach; its shell emulator keeps the script's processes in the step's group.
+    env: { ...process.env, pnpm_config_shell_emulator: 'true', ...step.env },
     stdio: ['ignore', 'inherit', 'inherit'],
     detached: true,
   })

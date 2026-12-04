@@ -1,0 +1,13 @@
+packages:
+  - apps/*
+  - apps/extraction/tap
+  - packages/*
+  - infra/aws
+nodeLinker: hoisted
+allowBuilds:
+  agent-browser: true
+  esbuild: true
+  workerd: true
+overrides:
+  zod: 4.6.5
+verifyDepsBeforeRun: error

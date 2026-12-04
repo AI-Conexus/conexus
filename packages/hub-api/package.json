@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@brazilian-utils/brazilian-utils": "2.5.0",
-    "@conexus/app-contract": "*",
+    "@conexus/app-contract": "workspace:*",
     "tldts": "7.4.18",
     "zod": "4.6.5"
   }
