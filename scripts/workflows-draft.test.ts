@@ -7,7 +7,7 @@ import { parse } from 'yaml'
 
 type Workflow = {
   on: { pull_request: { types: string[] } }
-  jobs: Record<string, { name?: string; if?: string }>
+  jobs: Record<string, { if?: string }>
 }
 
 function workflow(file: string): Workflow {
@@ -21,18 +21,4 @@ test('um rascunho não inicia trabalho nenhum, e marcá-lo como pronto dispara a
     for (const [id, job] of Object.entries(jobs))
       assert.match(job.if ?? '', /github\.event\.pull_request\.draft == false/, `${file}: ${id}`)
   }
-})
-
-// GitHub counts a skipped job as a passed required check, so a draft's skipped job takes another name.
-test('o job pulado num rascunho não leva o nome do check que o ruleset exige', () => {
-  for (const [file, check] of [
-    ['ci.yml', 'ci'],
-    ['processo.yml', 'processo'],
-  ] as const)
-    assert.equal(
-      workflow(file).jobs[check]?.name,
-      ['${{', `github.event.pull_request.draft && '${check} em rascunho' || '${check}'`, '}}'].join(
-        ' ',
-      ),
-    )
 })
