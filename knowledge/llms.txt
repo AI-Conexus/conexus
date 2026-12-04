@@ -18,6 +18,7 @@
 
 ## Lakehouse
 - [Lakehouse](/knowledge/lakehouse/overview.md): Each company's copy of its systems on AWS, from the connector kit through a Fargate task with Meltano to Iceberg tables in its own table bucket, refreshed with Athena and treated with dbt; what reads it today and what does not.
+- [Reading company data](/knowledge/lakehouse/reading.md): What the Hub's screens, a company's apps and the agents' contract read of company data, what comes from the lake and what from Neon, who may read it and what each read records.
 
 ## Agentes e Mastra
 - [Agents and Mastra](/knowledge/agents/overview.md): The server's one Mastra instance, its storage, logger, traces, workflows, Studio and conversations, the models it hands the Builder, and what @conexus/agents exports.
@@ -165,12 +166,10 @@
 - apps/server/src/harness/network
 - apps/server/src/harness/schema
 - apps/server/src/hub/conversations
-- apps/server/src/hub/data
 - apps/web/src/harness/model-accounts
 - apps/web/src/harness/network
 - apps/web/src/harness/observational-memory
 - apps/web/src/hub/apps
 - apps/web/src/hub/copies
-- apps/web/src/hub/data
 - apps/web/src/hub/projects
 - apps/web/src/hub/treatment

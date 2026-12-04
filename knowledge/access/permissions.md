@@ -96,7 +96,7 @@ A read carries a `Speaker`: a person (role and grants), an agent (the person's, 
 version declares) or a published version (what it declares, checked at publish time).
 [`hub/access`](../../apps/server/src/hub/access/) is the door that says what a principal may use:
 `createAccess().viewOf` lists the company's systems, asks `mayUseEach` and keeps only the allowed
-operations. The data catalog uses it ([lakehouse](../lakehouse/overview.md)).
+operations. The data catalog uses it ([reading company data](../lakehouse/reading.md)).
 
 ### The second wall
 
