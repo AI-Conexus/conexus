@@ -1,5 +1,6 @@
 {
   "name": "@conexus/app-contract",
+  "description": "The contract between the platform and a Projeto's app.",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",

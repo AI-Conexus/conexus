@@ -1,5 +1,6 @@
 {
   "name": "@conexus/server",
+  "description": "The one server program: the Hub, the Builder's host and the platform code; it also serves the web screens.",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",

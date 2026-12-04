@@ -1,5 +1,6 @@
 {
   "name": "@conexus/connectors",
+  "description": "The connector kit and the catalog of connectors the Hub lists.",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",

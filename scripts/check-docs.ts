@@ -28,7 +28,9 @@ import {
   knowledgeIndex,
   knowledgePages,
   modules,
+  PACKAGES_PAGE,
   PUBLISHED,
+  packagesPage,
 } from './knowledge-index.ts'
 import { repositoryFiles } from './repository-files.ts'
 
@@ -263,6 +265,16 @@ function checkKnowledge() {
   checkKnowledgeIndex()
 }
 
+function checkPackagesPage() {
+  const { page, problems: undescribed } = packagesPage(root)
+  problems.push(...undescribed)
+  if (page === undefined || undescribed.length > 0) return
+  const path = join(root, PACKAGES_PAGE)
+  if (!existsSync(path) || readFileSync(path, 'utf8') !== page) {
+    fail('packages-page-stale', PACKAGES_PAGE, 'run npm run knowledge')
+  }
+}
+
 function checkKnowledgeIndex() {
   if (knowledge.problems.length > 0) return
   const path = join(root, KNOWLEDGE_INDEX)
@@ -321,6 +333,7 @@ problems.push(...methodProblems(texts), ...decisionProblems(texts, new Set(decis
 pathProblems(texts, suffixesOf(repository), fail)
 problems.push(...stackProblems(root))
 checkKnowledge()
+checkPackagesPage()
 if (args.values.base !== undefined) reportCoveringPages(args.values.base)
 
 if (problems.length > 0) {
