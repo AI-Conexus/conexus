@@ -1,7 +1,6 @@
 ---
 title: Conexus from the inside
 description: What Conexus is and its architecture on one page, with the one server program, where each part runs and the path of a request from a screen to Postgres.
-slug: /
 packages:
   - "@conexus/server"
   - "@conexus/web"

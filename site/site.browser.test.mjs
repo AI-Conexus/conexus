@@ -1,7 +1,8 @@
-// Defect: a page of the built site shows a diagram as nothing, "Expand" does not open it at the size
-// it was drawn, the site speaks anything but English, a tab does not open its overview, a how-to is in
-// neither Develop nor Operate, a page does not say when it changed, a text link wears ipê at rest, the
-// text and its contents list leave the sheet's centre, or a sidebar row leaves DESIGN.md's list-row.
+// Defect: the entry is not Start here or a word of it does not open its glossary entry, a page of the
+// built site shows a diagram as nothing, "Expand" does not open it at the size it was drawn, the site
+// speaks anything but English, a tab does not open its overview, a how-to is in neither Develop nor
+// Operate, a page does not say when it changed, a text link wears ipê at rest, the text and its
+// contents list leave the sheet's centre, or a sidebar row leaves DESIGN.md's list-row.
 // It opens what `npm run build` wrote in Chromium.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
@@ -35,7 +36,7 @@ async function open(path, colorScheme = 'light', width = 1280) {
 
 for (const [name, path] of [
   ['Lakehouse', LAKEHOUSE],
-  ['entry', '/'],
+  ['Conexus from the inside', '/knowledge/start/'],
 ]) {
   test(`the theme draws the ${name} diagram on the page`, async () => {
     const page = await open(path)
@@ -149,6 +150,41 @@ test('the five tabs', async () => {
     'Look up',
     'Product',
   ])
+  await page.close()
+})
+
+test('the entry is Start here', async () => {
+  const page = await open('/', 'light', 1366)
+  assert.equal(await page.locator('h1').textContent(), 'Start here')
+  assert.ok(await page.locator('article ol > li').count(), 'no numbered path')
+  for (const href of ['/docs/glossary/']) {
+    assert.ok(await page.locator(`article a[href="${href}"]`).count(), `no link to ${href}`)
+  }
+  assert.deepEqual(await page.locator(NAVBAR).allTextContents(), [
+    'Start',
+    'Understand',
+    'Do',
+    'Look up',
+    'Product',
+  ])
+  await page.close()
+})
+
+test('each entry word opens its glossary entry', async () => {
+  const page = await open('/', 'light', 1366)
+  const words = page
+    .locator('h2', { hasText: 'Words you will meet' })
+    .locator('xpath=following-sibling::ul[1]')
+    .locator('a')
+  const hrefs = await words.evaluateAll((all) => all.map((link) => link.getAttribute('href')))
+  assert.ok(hrefs.length > 0, 'no words')
+  for (const href of hrefs) assert.match(href, /^\/docs\/glossary\/#[a-z0-9-]+$/)
+  await words.filter({ hasText: /^Hub$/ }).click()
+  await page.waitForURL(`${ORIGIN}/docs/glossary/#hub`)
+  const hub = page.locator('article h2#hub')
+  await hub.waitFor()
+  assert.equal(await hub.evaluate((heading) => heading.firstChild.textContent), 'Hub')
+  assert.ok(await hub.evaluate((heading) => heading.getBoundingClientRect().top < 200))
   await page.close()
 })
 
@@ -268,7 +304,13 @@ test('the sidebar sections are English', async () => {
     await page.waitForURL(`${ORIGIN}/knowledge/${folder}/overview/`)
   }
   await page.goto(`${ORIGIN}/knowledge/start/run/`)
-  assert.deepEqual(await rows(page), ['Conexus from the inside', 'How to run it', 'The stack'])
+  assert.deepEqual(await rows(page), [
+    'Start here',
+    'Glossary',
+    'Conexus from the inside',
+    'How to run it',
+    'The stack',
+  ])
   await page.close()
 })
 

@@ -155,6 +155,28 @@ test('a published how-to prints its description', () => {
   )
 })
 
+test('the start documents open the Start section, before the pages of knowledge/start', () => {
+  const written = generated({
+    'site/published.json': '["docs/start.md", "docs/glossary.md"]',
+    'docs/start.md': '---\ndescription: Where to begin.\n---\n# Start here\n',
+    'docs/glossary.md': '---\ndescription: The words.\n---\n# Glossary\n',
+    'knowledge/start/run.md': page({ title: 'title: How to run it' }),
+  })
+  assert.equal(written.split('\n## Start\n').length, 2, written)
+  assert.ok(
+    written.includes(
+      [
+        '## Start',
+        '- [Start here](/docs/start.md): Where to begin.',
+        '- [Glossary](/docs/glossary.md): The words.',
+        '- [How to run it](/knowledge/start/run.md): The lake on AWS.',
+        '',
+      ].join('\n'),
+    ),
+    written,
+  )
+})
+
 test('a package README prints its package.json description', () => {
   const written = generated({
     ...NEW_PACKAGE,
