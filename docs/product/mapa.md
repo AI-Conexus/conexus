@@ -1,3 +1,7 @@
+---
+description: The areas of the Hub, what lives in each and how a person moves between them.
+---
+
 # O mapa das áreas
 
 Estado: **aprovado em 2026-11-17**. O trilho, a coluna, o mapa inteiro, Conhecimento, os grupos das Configurações (seção 6.4) e a coluna do menu (seção 5.3) estão decididos. O mapa está fechado. Em 2026-11-26, a casca da etapa `R2` do redesenho trocou o trilho e a coluna por uma barra só: as seções 1, 3, 4, 5.3 e 7 dizem o que mudou, cada uma com a sua data.

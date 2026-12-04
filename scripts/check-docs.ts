@@ -1,11 +1,12 @@
-// Defect: a document grows past its ceiling, hides from docs/index.md, holds a link that goes
+// Defect: a document grows past its ceiling, says nothing about itself in the generated map, holds a link that goes
 // nowhere or a backticked path no file has (check-docs-paths.ts), repeats or cites a rule that does not exist, names a retired process, or a skill's name leaves its folder's (delivery L24); the method's
 // own refusals are in check-docs-method.ts, and the stack map's in check-docs-stack.ts.
 // A page of knowledge/ also names packages and code that exist, and knowledge/llms.txt is what
 // knowledge-index.ts writes. With --base, it names the pages that cover a changed file, warns on each of
 // them the diff leaves as it was, and refuses nothing for either.
 // A link is inline or a reference definition, and a fragment must name a heading of the Markdown
-// file it points to, an ATX or a Setext heading, read by its rendered text. Refusals are proved by planting each one in check-docs.test.ts.
+// file it points to, an ATX or a Setext heading, read by its rendered text. Refusals are proved by
+// planting each one in check-docs.test.ts, and the links' cases in check-docs-links.test.ts.
 // Revalidate by 2027-04-13, or when the list in delivery L24 changes.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
@@ -25,6 +26,7 @@ import { stackProblems, workspaceNames } from './check-docs-stack.ts'
 import { runCommand } from './command.ts'
 import {
   covers,
+  descriptionProblems,
   KNOWLEDGE_INDEX,
   knowledgeIndex,
   knowledgePages,
@@ -41,7 +43,6 @@ const root = resolve(args.positionals[0] ?? '.')
 const CEILINGS: readonly (readonly [RegExp, number])[] = [
   [/^AGENTS\.md$/, 400],
   [/^VISION\.md$/, 1600],
-  [/^docs\/index\.md$/, 500],
   [/^docs\/roadmap\.md$/, 1600],
   [/^docs\/architecture\.md$/, 2500],
   [/^docs\/guides\/code\.md$/, 3500],
@@ -99,9 +100,12 @@ function withoutCode(text: string): string {
   return withoutFences(text).replace(/`[^`\n]*`/g, '')
 }
 
+/** Whose front matter is metadata no ceiling counts. A knowledge page's is counted. */
+const FRONT_MATTER_UNCOUNTED = /^(docs\/|VISION\.md$)|\/SKILL\.md$/
+
 function body(file: string, text: string): string {
   if (isDecision(file)) return withoutStatusLine(text)
-  if (!file.endsWith('/SKILL.md')) return text
+  if (!FRONT_MATTER_UNCOUNTED.test(file)) return text
   return splitFrontmatter(text).body
 }
 
@@ -204,23 +208,6 @@ function checkLinks(file: string, text: string) {
   }
 }
 
-function indexedTargets(): string[] {
-  const index = readFileSync(join(root, 'docs/index.md'), 'utf8')
-  return [...withoutCode(index).matchAll(INLINE_LINK)].map((match) =>
-    relative(root, resolve(root, 'docs', (match[1] ?? '').split('#')[0] ?? '')),
-  )
-}
-
-function checkIndex() {
-  if (!existsSync(join(root, 'docs/index.md'))) return
-  const targets = indexedTargets()
-  for (const file of files) {
-    if (!file.startsWith('docs/') || file === 'docs/index.md') continue
-    const covered = targets.some((target) => file === target || file.startsWith(`${target}/`))
-    if (!covered) fail('not-in-index', file, 'docs/index.md has no line for it')
-  }
-}
-
 function checkRules(texts: ReadonlyMap<string, string>) {
   const defined = new Map<string, string>()
   for (const [file, text] of texts) {
@@ -252,8 +239,10 @@ function checkRetired(file: string, text: string) {
 const repository = repositoryFiles(root, () => walk(root)).map((path) => relative(root, path))
 const knowledge = knowledgePages(root)
 
+const undescribed = descriptionProblems(root)
+
 function checkKnowledge() {
-  problems.push(...knowledge.problems)
+  problems.push(...knowledge.problems, ...undescribed)
   const names = workspaceNames(root)
   for (const { path, page } of knowledge.pages) {
     for (const name of page.packages) {
@@ -267,9 +256,9 @@ function checkKnowledge() {
 }
 
 function checkPackagesPage() {
-  const { page, problems: undescribed } = packagesPage(root)
-  problems.push(...undescribed)
-  if (page === undefined || undescribed.length > 0) return
+  const { page, problems: unnamed } = packagesPage(root)
+  problems.push(...unnamed)
+  if (page === undefined || unnamed.length > 0) return
   const path = join(root, PACKAGES_PAGE)
   if (!existsSync(path) || readFileSync(path, 'utf8') !== page) {
     fail('packages-page-stale', PACKAGES_PAGE, 'run pnpm run knowledge')
@@ -277,7 +266,7 @@ function checkPackagesPage() {
 }
 
 function checkKnowledgeIndex() {
-  if (knowledge.problems.length > 0) return
+  if (knowledge.problems.length > 0 || undescribed.length > 0) return
   const path = join(root, KNOWLEDGE_INDEX)
   const written = existsSync(path) ? readFileSync(path, 'utf8') : undefined
   // A repository with no page and nothing published needs no index file.
@@ -327,7 +316,6 @@ for (const [file, text] of texts) {
   checkLinks(file, text)
   checkRetired(file, text)
 }
-checkIndex()
 checkRules(texts)
 const decisionFolders = modules(root).flatMap((each) => (each.decisions ? [each.folder] : []))
 problems.push(...methodProblems(texts), ...decisionProblems(texts, new Set(decisionFolders)))

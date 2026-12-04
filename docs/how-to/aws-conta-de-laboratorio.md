@@ -1,3 +1,7 @@
+---
+description: Prepare the AWS lab account for Publish.
+---
+
 # Preparar a conta de laboratório da AWS
 
 O que só um administrador faz, uma vez, para o Publish publicar a plataforma do lago sem chave

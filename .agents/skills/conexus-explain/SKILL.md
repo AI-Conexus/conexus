@@ -29,7 +29,7 @@ Fixed. Read these for the step, in order, and reuse confirmed context:
 2. The step's study, and the decisions the card cites.
 3. The `docs/reference/stack.md` rows and the library skills of the stack the step touches; for
    Mastra, the maintainers' `mastra` skill and the types of the installed version.
-4. The guides the card names. The [documentation map](../../../docs/index.md) names their owners.
+4. The guides the card names. The [documentation map](../../../knowledge/llms.txt) names their owners.
 5. The reference repositories at their frozen commits (the checkouts and commits firstmate hands with the brief),
    read for the real code you quote.
 6. After build: the pull requests and the reviews.

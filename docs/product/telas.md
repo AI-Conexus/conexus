@@ -1,3 +1,7 @@
+---
+description: One sheet for what each screen must have.
+---
+
 # O que cada tela deve ter
 
 Estado: a Base aprovada em 2026-11-17, com E1 (b), E2 (b), E3 (b) e E4 (a), e a primeira entrada desenhada como alvo (Entrada 1 a 3, todas a); Dados e contexto, Agentes e Apps seguem como proposta, aprovadas por área; E5 a E17 seguem em aberto e voltam na aprovação de cada área.

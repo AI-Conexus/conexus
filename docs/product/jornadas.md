@@ -1,3 +1,7 @@
+---
+description: Who reaches each area, what they want, which screens they pass and where they stop today.
+---
+
 # As jornadas
 
 Estado: a Base aprovada em 2026-11-17, com JB5 redesenhada como alvo na segunda rodada; as outras áreas seguem como proposta

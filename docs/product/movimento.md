@@ -1,3 +1,7 @@
+---
+description: How motion works on the Hub's screens, and its values.
+---
+
 # A folha de movimento
 
 Estado: **aprovado em 2026-11-17, revisto em 2026-11-26** para o redesenho: a escala curta medida no

@@ -1,3 +1,7 @@
+---
+description: What Conexus is, its parts and who owns what.
+---
+
 # Architecture
 
 What Conexus is, its parts, where each runs and who owns what. A costly choice has a record in

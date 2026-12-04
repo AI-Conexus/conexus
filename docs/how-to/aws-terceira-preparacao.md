@@ -1,3 +1,7 @@
+---
+description: The third preparation of the AWS account, so the Release creates the bucket of the stopping point.
+---
+
 # A terceira preparação da conta da AWS: o depósito do ponto de parada
 
 O que só um administrador faz, depois da [segunda preparação](aws-segunda-preparacao.md), para a

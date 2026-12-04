@@ -1,3 +1,7 @@
+---
+description: The rules for how Conexus code is written, including the API and errors.
+---
+
 # Code guide
 
 How Conexus code is written. This guide adapts the

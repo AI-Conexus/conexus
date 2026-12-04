@@ -413,3 +413,9 @@ Muda, só de documentos (L20): o roteiro de uso do cartão é um plano de teste 
 Em 2026-12-04, sobre o estudo de CI/CD do Conexus privado, o fundador respondeu: "1. Aprovo 2. Vou fazre dquando chegar a hora de assinar a gente aprova 3. Depois, não vamos virar privado agora como voce falou para testarmos o corte no gratis primeiro 4. Exato". A resposta 1 aprova os três cortes sem custo e a mudança da L17 pela L20.
 
 Muda, só de documentos (L20): a L17 deixa de esperar o `main` verde. O ruleset só deixa entrar um head em dia com o `main` (L14), então a rodada verde do head testou a árvore que o `main` passa a ter, e o CI não roda em push ao `main`. A T14 do guia de testes deixa de dizer que a documentação do Sankhya roda em todo push ao `main`: ela roda nos pull requests que mudam `packages/connectors/` ou o workflow.
+
+## Mudança de método: o `llms.txt` é o único mapa
+
+Em 2026-12-04, à pergunta F do estudo `docs-padrao` (se o `docs/index.md` sai e o `llms.txt` gerado fica como o único mapa), o fundador respondeu "Okay"; é o card #1831 (L20).
+
+Muda: o `docs/index.md` sai. A L24 do guia de entrega passa a pedir `description` no topo de cada arquivo de `docs/` (a decisão fica com a linha `Status:`), e os guias ganham o campo. A L27, a `conexus-explain` e a `conexus-knowledge` passam a apontar o `knowledge/llms.txt`, que ganha a seção dos documentos que o site não publica.

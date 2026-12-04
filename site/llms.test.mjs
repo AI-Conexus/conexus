@@ -14,8 +14,13 @@ function body(text) {
   return text.replace(/^---\n[\s\S]*?\n---\n/, '').trim()
 }
 
+/** The links of the index to what the site publishes: the repository section lists what it does not. */
 function links() {
-  return [...read('llms.txt').matchAll(/\]\(\/([^)]+)\)/g)].map((match) => match[1])
+  const published = read('llms.txt')
+    .split(/^(?=## )/m)
+    .filter((section) => !section.startsWith('## In the repository, not on the site\n'))
+    .join('')
+  return [...published.matchAll(/\]\(\/([^)]+)\)/g)].map((match) => match[1])
 }
 
 test('cada link do llms.txt existe no build', () => {

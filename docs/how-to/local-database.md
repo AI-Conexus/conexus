@@ -1,3 +1,7 @@
+---
+description: Start the disposable PostgreSQL the server tests need.
+---
+
 # Run the server tests on a local database
 
 How a developer gets the disposable PostgreSQL 18 that the server tests need. Rules: [data](../guides/data.md) D9 and [testing](../guides/testing.md) T19. Decision: [0037](../decisions/platform/0037-postgresql-18-and-drizzle-1-for-the-hub-database.md).

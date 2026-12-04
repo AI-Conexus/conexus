@@ -1,3 +1,7 @@
+---
+description: The catalog of patterns and page types a new screen chooses from.
+---
+
 # O catálogo de padrões e de tipos de página
 
 Estado: **aprovado em 2026-11-17**: os onze tipos de página, os padrões e os quatro estados, e as ações da linha, uma à vista e o resto no menu. Aprovar a lista não aprova o desenho de nenhum padrão.

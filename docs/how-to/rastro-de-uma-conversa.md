@@ -1,3 +1,7 @@
+---
+description: Read each step of a Hub conversation in the Mastra database.
+---
+
 # Ler o rastro de uma conversa
 
 Como ver, no banco do Mastra, cada passo de uma conversa do Hub: as chamadas ao modelo, as

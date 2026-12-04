@@ -80,7 +80,7 @@ test('com --base, um arquivo que sai da pasta coberta conta pelo caminho de onde
 
 test('com --base, um diff fora das pastas cobertas não nomeia página', () => {
   const dir = committed()
-  writeFileSync(join(dir, 'AGENTS.md'), 'Changed.\n')
+  writeFileSync(join(dir, 'AGENTS.md'), '# Instructions\n\nChanged.\n')
   git(dir, 'commit', '-qam', 'docs')
   const run = checkTree(dir, '--base', 'base')
   assert.equal(run.status, 0, run.stderr)

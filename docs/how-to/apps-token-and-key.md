@@ -1,3 +1,7 @@
+---
+description: Give the Hub the token and the key that send each app version and open its logins.
+---
+
 # Set up the apps' token and key
 
 The Hub sends each version of an app as a Worker in the namespace, and the dispatcher opens the

@@ -18,7 +18,7 @@ function generate(dir: string) {
 
 const PACKAGES_PAGE = 'docs/reference/packages.md'
 
-/** A tree whose site publishes the packages page, generated and in the docs index. */
+/** A tree whose site publishes the packages page. */
 function packagesTree(): string {
   return plant({
     'package.json': '{}',
@@ -31,8 +31,7 @@ function packagesTree(): string {
     }),
     'packages/kit/README.md': '# Kit\n',
     'site/published.json': '["docs/reference/{stack,packages}.md"]',
-    'docs/reference/stack.md': `# Stack\n\n${stack(...OTHER)}`,
-    'docs/index.md': '- [code](guides/code.md): rules.\n- [reference](reference/): reference.\n',
+    'docs/reference/stack.md': stack(...OTHER),
   })
 }
 
@@ -50,8 +49,12 @@ test('a página de pacotes lista cada workspace com a descrição, os exports e 
       '| `@x/kit` ([README](../../packages/kit/README.md)) | The kit \\| its doubles. | `@x/kit`, `@x/kit/testing` |',
     ],
   )
+  const index = readFileSync(join(dir, INDEX), 'utf8')
   assert.ok(
-    readFileSync(join(dir, INDEX), 'utf8').includes('- [Packages](/docs/reference/packages.md)'),
+    index.includes(
+      '- [Packages](/docs/reference/packages.md): What each workspace of the repository is and what it exports.\n',
+    ),
+    index,
   )
   const checked = checkTree(dir)
   assert.equal(checked.status, 0, checked.stderr)

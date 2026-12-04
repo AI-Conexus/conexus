@@ -1,3 +1,7 @@
+---
+description: The direction of Conexus and what is not done now, in the founder's words.
+---
+
 # Roteiro do Conexus
 
 O que fazer, em que ordem e em que estado está cada coisa fica no

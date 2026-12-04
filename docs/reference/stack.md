@@ -1,3 +1,7 @@
+---
+description: Where to read about each piece of the stack before using it.
+---
+
 # Stack
 
 The card derives each unit's skills and reading list from the rows of the packages its folders

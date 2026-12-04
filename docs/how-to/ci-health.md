@@ -1,3 +1,7 @@
+---
+description: Find each week why the CI got slower and propose fixes at the root.
+---
+
 # Review the health of the CI each week
 
 Rule: [delivery](../../.agents/references/delivery.md) L19. The reviewer is an agent that built none of the week's steps. The job is to find why the CI got slower and to propose root-cause fixes; firstmate decides between the root now and a bridge with a date to leave (delivery L6).

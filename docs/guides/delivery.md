@@ -1,3 +1,7 @@
+---
+description: What the repository keeps and how it is written.
+---
+
 # Delivery guide
 
 What the repository keeps and how it is written. How a step moves is in
@@ -20,19 +24,23 @@ product decision, security boundary or operational prohibition.
   founder's page, operational how-tos and all visible text, accessible names and placeholders,
   with Brazilian presentation of dates/numbers. AGENTS.md, guides, architecture, decisions, skills,
   `knowledge/` and other how-tos stay in English. [review]
-- **L24.** A file in `docs/` **must** have a line in `docs/index.md` and stay
-  under its ceiling below, when it has one; links **must** resolve; rule identifiers **must** be
-  unique and every cited one exist; a rule **must** live in one file; retired process names **must
-  not** appear. They are: wave, N0 to N5, receipts, Factory as the old review robot, Codex review,
-  `conexus-spec`, `conexus-prove`, `conexus-development`, dossier; they appear nowhere else. A card's
-  words outside the founder's page, divided by its units, stay under 2,500; L21 guards the page. A page in `knowledge/` **must** carry `title`, `description`, `packages` and
-  `code`, each path existing; `knowledge/llms.txt` is generated. A decision record **must** carry on its third line `Status:` and whether the decision stands, with or without a recorded founder word: `Accepted`, `Proposed`, `Superseded by [NNNN]`, or `Accepted (<scope>); Proposed (<scope>)`; the line is not counted in its ceiling. [check-docs, review]
+- **L24.** A file in `docs/` **must** carry a one-line `description` in its front matter, except a
+  decision record, whose `Status:` line serves; `knowledge/llms.txt` is generated and is the only
+  map. A file **must** stay under its ceiling below, which counts no front matter outside
+  `knowledge/`; links **must** resolve; rule identifiers **must** be unique and cited ones exist; a
+  rule **must** live in one file; retired process names **must not** appear: wave, N0 to N5,
+  receipts, Factory as the old review robot, Codex review, `conexus-spec`, `conexus-prove`,
+  `conexus-development`, dossier. A card's words outside the founder's page, per unit, stay under
+  2,500; L21 guards the page. A page in `knowledge/` **must** carry `title`, `description`,
+  `packages` and `code`, each path existing. A decision record's third line **must** be `Status:`
+  and whether it stands, with or without a recorded founder word: `Accepted`, `Proposed`,
+  `Superseded by [NNNN]`, or `Accepted (<scope>); Proposed (<scope>)`; its ceiling skips that
+  line. [check-docs, review]
 
 | File | Ceiling, in words |
 | --- | ---: |
 | `AGENTS.md` | 400 |
 | `VISION.md` | 1,600 |
-| `docs/index.md` | 500 |
 | `docs/roadmap.md` | 1,600 |
 | `docs/architecture.md` | 2,500 |
 | `docs/guides/code.md` | 3,500 |

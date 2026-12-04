@@ -1,3 +1,7 @@
+---
+description: Where each screen of the Hub lives, by address and by who sees it.
+---
+
 # Screens: where each one lives
 
 One line per screen, by address, in the floors of [web W29](../guides/web.md). A step that adds,
