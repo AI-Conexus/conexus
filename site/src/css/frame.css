@@ -164,6 +164,10 @@
   cursor: default;
 }
 
+.sidebar-sector > .menu__list-item-collapsible > a.menu__link[href] {
+  cursor: pointer;
+}
+
 .sidebar-sector > .menu__list {
   margin-left: 0;
   padding-left: 0;

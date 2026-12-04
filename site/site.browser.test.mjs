@@ -1,8 +1,10 @@
 // Defect: a page of the built site shows a diagram as nothing, "Expand" does not open it at the size
-// it was drawn, the site speaks anything but English, a text link wears ipê at rest, the text and its contents list leave the sheet's
-// centre, or a sidebar row leaves DESIGN.md's list-row. It opens what `npm run build` wrote in
-// Chromium.
+// it was drawn, the site speaks anything but English, a tab does not open its overview, a how-to is in
+// neither Develop nor Operate, a page does not say when it changed, a text link wears ipê at rest, the
+// text and its contents list leave the sheet's centre, or a sidebar row leaves DESIGN.md's list-row.
+// It opens what `npm run build` wrote in Chromium.
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { existsSync, globSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { after, before, test } from 'node:test'
@@ -117,40 +119,147 @@ for (const scheme of ['light', 'dark']) {
   })
 }
 
-test('as quatro abas', async () => {
+const NAVBAR = '.navbar__items:not(.navbar__items--right) .navbar__link'
+const MODULES = [
+  ['Access', 'access'],
+  ['Connectors', 'connectors'],
+  ['Lakehouse', 'lakehouse'],
+  ['Agents and Mastra', 'agents'],
+  ['Apps and the Builder', 'apps'],
+  ['Platform', 'platform'],
+  ['Memory and Ontology', 'memory'],
+]
+const PRODUCT = [
+  '/VISION/',
+  '/docs/product/conceito/',
+  '/docs/product/mapa/',
+  '/docs/product/catalogo/',
+  '/docs/product/movimento/',
+]
+const PARTS = MODULES.filter(
+  ([, folder]) => globSync(`../knowledge/${folder}/*.md`, { cwd: import.meta.dirname }).length,
+).map(([label]) => label)
+
+test('the five tabs', async () => {
   const page = await open(LAKEHOUSE, 'light', 1366)
+  assert.deepEqual(await page.locator(NAVBAR).allTextContents(), [
+    'Start',
+    'Understand',
+    'Do',
+    'Look up',
+    'Product',
+  ])
+  await page.close()
+})
+
+/** The cards of an overview: each one's title and sentence. */
+function cards(page) {
+  return page.locator('article a.card').evaluateAll((all) =>
+    all.map((card) => ({
+      title: card.querySelector('.theme-doc-card-title')?.textContent,
+      sentence: card.querySelector('p')?.textContent ?? '',
+      href: card.getAttribute('href'),
+    })),
+  )
+}
+
+test('each tab opens its overview', async () => {
+  const page = await open(LAKEHOUSE, 'light', 1366)
+  for (const [tab, path, key, expected] of [
+    ['Understand', '/understand/', 'title', [...PARTS, 'Architecture', 'Decisions']],
+    ['Do', '/do/', 'title', ['Develop', 'Operate']],
+    ['Look up', '/look-up/', 'title', ['Reference', 'Rules']],
+    ['Product', '/product/', 'href', PRODUCT],
+  ]) {
+    await page.locator(NAVBAR, { hasText: tab }).click()
+    await page.waitForURL(`${ORIGIN}${path}`)
+    // The address changes before the page is drawn.
+    await page.getByRole('heading', { level: 1, name: tab }).waitFor()
+    const found = await cards(page)
+    assert.deepEqual(
+      found.map((card) => card[key]),
+      expected,
+      tab,
+    )
+    for (const { title, sentence } of found) {
+      assert.doesNotMatch(sentence, /^(\d+ items?)?$/, `${tab}: ${title} has no sentence`)
+    }
+  }
+  await page.locator(NAVBAR, { hasText: 'Understand' }).click()
+  await page.locator('article a.card', { hasText: 'Connectors' }).click()
+  await page.waitForURL(`${ORIGIN}/knowledge/connectors/overview/`)
+  await page.close()
+})
+
+for (const [width, columns] of [
+  [1366, 2],
+  [390, 1],
+]) {
+  test(`an overview shows whole titles and sentences in ${columns} columns at ${width}`, async () => {
+    const page = await open('/do/operate/', 'light', width)
+    const all = await page.locator('article a.card').evaluateAll((found) =>
+      found.map((card) => {
+        const texts = [...card.querySelectorAll('.theme-doc-card-title, p')]
+        return {
+          left: Math.round(card.getBoundingClientRect().left),
+          cut: texts.some((text) => text.scrollWidth > text.clientWidth),
+        }
+      }),
+    )
+    assert.equal(new Set(all.map(({ left }) => left)).size, columns)
+    assert.ok(
+      all.every(({ cut }) => !cut),
+      'a card cuts its text',
+    )
+    await page.close()
+  })
+}
+
+test('every how-to sits in Develop or Operate', async () => {
+  const page = await open('/do/develop/', 'light', 1366)
+  const develop = (await cards(page)).map(({ href }) => href)
+  await page.goto(`${ORIGIN}/do/operate/`)
+  const operate = (await cards(page)).map(({ href }) => href)
+  assert.deepEqual(develop, [
+    '/docs/how-to/add-a-subject/',
+    '/docs/how-to/local-database/',
+    '/docs/how-to/app-authoring-in-claude-code/',
+  ])
   assert.deepEqual(
-    await page.locator('.navbar__items:not(.navbar__items--right) .navbar__link').allTextContents(),
-    ['Docs', 'Reference', 'Decisions and rules', 'Product'],
+    [...develop, ...operate].sort(),
+    globSync('docs/how-to/*.md', { cwd: join(import.meta.dirname, '..') })
+      .map((file) => `/${file.replace(/\.md$/, '/')}`)
+      .sort(),
   )
   await page.close()
 })
 
-/** The names of the sidebar's own rows, without the rows inside them. */
+test('a page shows its last update', async () => {
+  const file = 'knowledge/lakehouse/overview.md'
+  const seconds = execFileSync('git', ['log', '-1', '--format=%ct', '--', file], {
+    cwd: join(import.meta.dirname, '..'),
+    encoding: 'utf8',
+  })
+  // Docusaurus writes the instant in UTC.
+  const committed = new Date(Number(seconds) * 1000).toISOString().slice(0, 10)
+  const page = await open(LAKEHOUSE, 'light', 1366)
+  const updated = page.locator('.theme-last-updated')
+  assert.match(await updated.textContent(), /Last updated\s+on/)
+  assert.equal((await updated.locator('time').getAttribute('datetime')).slice(0, 10), committed)
+  await page.close()
+})
+
+/** The names of the rows inside a tab's sector, without the rows inside them. */
 function rows(page) {
+  const row = '.theme-doc-sidebar-item-category-level-1 > .menu__list > li'
   return page
-    .locator(
-      '.theme-doc-sidebar-menu > li > .menu__link, .theme-doc-sidebar-menu > li > .menu__list-item-collapsible > .menu__link',
-    )
+    .locator(`${row} > .menu__link, ${row} > .menu__list-item-collapsible > .menu__link`)
     .allTextContents()
 }
 
 test('the sidebar sections are English', async () => {
-  const order = [
-    ['Start', 'start'],
-    ['Access', 'access'],
-    ['Connectors', 'connectors'],
-    ['Lakehouse', 'lakehouse'],
-    ['Agents and Mastra', 'agents'],
-    ['Apps and the Builder', 'apps'],
-    ['Platform', 'platform'],
-    ['Memory and Ontology', 'memory'],
-  ]
-  const withPages = order.filter(
-    ([, folder]) => globSync(`../knowledge/${folder}/*.md`, { cwd: import.meta.dirname }).length,
-  )
   const page = await open(LAKEHOUSE, 'light', 1366)
-  assert.deepEqual(await rows(page), [...withPages.map(([label]) => label), 'How-to'])
+  assert.deepEqual(await rows(page), [...PARTS, 'Architecture', 'Decisions'])
   for (const [label, folder] of [
     ['Apps and the Builder', 'apps'],
     ['Lakehouse', 'lakehouse'],
@@ -158,32 +267,27 @@ test('the sidebar sections are English', async () => {
     await page.locator('.theme-doc-sidebar-menu').getByRole('link', { name: label }).click()
     await page.waitForURL(`${ORIGIN}/knowledge/${folder}/overview/`)
   }
+  await page.goto(`${ORIGIN}/knowledge/start/run/`)
+  assert.deepEqual(await rows(page), ['Conexus from the inside', 'How to run it', 'The stack'])
   await page.close()
 })
 
 test('decisões por módulo', async () => {
   const page = await open('/docs/decisions/access/better-auth-for-passwords/', 'light', 1366)
-  const modules = page.locator(
-    '.theme-doc-sidebar-item-category-level-2 .theme-doc-sidebar-item-category',
-  )
   assert.deepEqual(
-    await modules.locator(':scope > .menu__list-item-collapsible > .menu__link').allTextContents(),
-    [
-      'Access',
-      'Connectors',
-      'Lakehouse',
-      'Agents and Mastra',
-      'Apps and the Builder',
-      'Platform',
-      'Memory and Ontology',
-    ],
+    await page
+      .locator(
+        '.theme-doc-sidebar-item-category-level-3 > .menu__list-item-collapsible > .menu__link',
+      )
+      .allTextContents(),
+    MODULES.map(([label]) => label),
   )
   await page.close()
 })
 
 test('Reference lists stack, boundaries, screens and packages', async () => {
   const page = await open('/docs/reference/packages/', 'light', 1366)
-  const links = page.locator('.theme-doc-sidebar-menu a[href]')
+  const links = page.locator('.theme-doc-sidebar-item-category-level-2 .menu__list a[href]')
   assert.deepEqual(await links.allTextContents(), ['Stack', 'Boundaries', 'Screens', 'Packages'])
   assert.deepEqual(await links.evaluateAll((all) => all.map((link) => link.getAttribute('href'))), [
     '/docs/reference/stack/',
@@ -200,13 +304,7 @@ test('Produto só com o aprovado', async () => {
   const links = await page
     .locator('.theme-doc-sidebar-menu a[href]')
     .evaluateAll((all) => all.map((link) => link.getAttribute('href')))
-  assert.deepEqual(links, [
-    '/VISION/',
-    '/docs/product/conceito/',
-    '/docs/product/mapa/',
-    '/docs/product/catalogo/',
-    '/docs/product/movimento/',
-  ])
+  assert.deepEqual(links, ['/product/', ...PRODUCT])
   for (const proposed of ['jornadas', 'telas']) {
     assert.ok(!existsSync(join(BUILD, 'docs/product', proposed)), `${proposed} is in the build`)
     assert.ok(!existsSync(join(BUILD, `docs/product/${proposed}.md`)), `${proposed}.md is served`)

@@ -1,7 +1,12 @@
 /* Reading: one family, the 4px rhythm, a measured column. */
-.main-wrapper main article {
+.main-wrapper main article:not(.col) {
   max-width: 46rem;
   margin-inline: auto;
+}
+
+/* An overview's cards (each an article of its grid) show the whole title and sentence. */
+.main-wrapper main a.card :is(.theme-doc-card-title, p) {
+  white-space: normal;
 }
 
 /* The column and "On this page" as one centred block: the doc row splits 75/25

@@ -4,6 +4,7 @@ import { llmsPlugin } from './llms-plugin.mjs'
 import MODULES from './modules.json'
 import { outsideLinks } from './outside-links.mjs'
 import PUBLISHED from './published.json'
+import { DEVELOP } from './sidebars.mjs'
 
 const REPOSITORY = 'https://github.com/AI-Conexus/conexus'
 // Docusaurus loads this file as CommonJS, so no import.meta; its scripts run in site/.
@@ -56,11 +57,13 @@ export default {
           include: PUBLISHED,
           routeBasePath: '/',
           sidebarPath: './sidebars.mjs',
-          // A module's overview opens by the name of its section, so it is no row inside it.
+          // A module's overview opens by the name of its section, so it is no row inside it, and a
+          // how-to of DEVELOP is no row of Operate, which takes the rest of its folder.
           async sidebarItemsGenerator({ defaultSidebarItemsGenerator, ...args }) {
             const items = await defaultSidebarItemsGenerator(args)
-            return items.filter((item) => !OVERVIEWS.has(item.id))
+            return items.filter((item) => !OVERVIEWS.has(item.id) && !DEVELOP.includes(item.id))
           },
+          showLastUpdateTime: true,
           editUrl: ({ docPath }) => `${REPOSITORY}/blob/main/${docPath}`,
           beforeDefaultRemarkPlugins: [
             [
@@ -101,10 +104,11 @@ export default {
       logo: { alt: '', src: 'img/mark.svg' },
       // One tab per sidebar of sidebars.mjs. The search item puts the field before the theme button.
       items: [
-        { type: 'docSidebar', sidebarId: 'docs', label: 'Docs' },
-        { type: 'docSidebar', sidebarId: 'referencia', label: 'Reference' },
-        { type: 'docSidebar', sidebarId: 'decisoes', label: 'Decisions and rules' },
-        { type: 'docSidebar', sidebarId: 'produto', label: 'Product' },
+        { type: 'docSidebar', sidebarId: 'start', label: 'Start' },
+        { type: 'docSidebar', sidebarId: 'understand', label: 'Understand' },
+        { type: 'docSidebar', sidebarId: 'do', label: 'Do' },
+        { type: 'docSidebar', sidebarId: 'lookUp', label: 'Look up' },
+        { type: 'docSidebar', sidebarId: 'product', label: 'Product' },
         { type: 'search', position: 'right' },
       ],
     },
