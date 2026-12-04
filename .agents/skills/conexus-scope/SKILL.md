@@ -19,8 +19,9 @@ and the guide each unit needs.
 1. **Check the study in code first.** Reopen parts 2 and 3 of the study (what `main` has, the
    native table) at today's `main` and the installed version. A row that no longer holds goes back
    to the study. A card without a study gets its own parts 2 and 3 here.
-2. Write the sentence of use and the use script: three to six actions, as a person sees them, done
-   by the founder on the test installation without a terminal.
+2. Write the sentence of use and the use script, as [the test plan](references/use-script.md):
+   three to six actions, as a person sees them, each with what must result, which the founder can do
+   on the test installation without a terminal.
 3. List what enters and stays out. Estimate each unit's changed lines; past the budget of
    [delivery L2](../../references/delivery.md), split.
 4. Write the acceptance criteria, each observable from outside, refusals included, each refusal

@@ -12,9 +12,7 @@ The cartão text:
 
 **No fim desta etapa** você <ação, pelo que uma pessoa vê>.
 
-**O roteiro de uso.**
-
-1. <ação e o que aparece>
+**O roteiro de uso.** <o [plano de teste](use-script.md), num bloco `markdown`>
 
 **O que você faz, e quando.** Antes: <o que fornece>. No começo: aprova esta página. No fim: faz o
 roteiro, diz o que viu e aprova os textos das telas.
@@ -119,7 +117,9 @@ Per criterion: the test file and case, the recording it touches (T26), the refus
 what fails today. Who writes the test and when is in [`conexus-build`](../../conexus-build/SKILL.md). Hand mutations (T27): the line, the mutation,
 the test that goes red; one per configuration line added. When the order of the work is not
 obvious, a numbered list of steps, each naming its criteria, files, reference to follow and the
-test, with guide rules by identifier.
+test, with guide rules by identifier. With a screen, once Playwright Test is set up, this
+unit's pull request also carries, unchanged, the plan and tests
+[QA](../../conexus-qa/SKILL.md#the-use-script) left in the task folder.
 
 ### A dependência
 
