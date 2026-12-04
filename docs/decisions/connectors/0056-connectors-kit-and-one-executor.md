@@ -26,7 +26,7 @@ the founder's words of 2026-10-28 on step 19's card (`A1`, `I1`, `K1`, `L1`, `M1
 
 | # | Check | Passes when |
 | --- | --- | --- |
-| 1 | `npm run deps` | The wall holds both ways |
+| 1 | `pnpm run deps` | The wall holds both ways |
 | 2 | Conformance against the Sankhya double | Each operation has a class and an answered probe |
 | 3 | Testar against the double | Step 19.1's criterion 19 |
 | 4 | Testar with the founder's read-only user | `WORKING` (criterion 21) |

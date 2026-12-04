@@ -4,6 +4,6 @@ The contract between the platform and a Projeto's app, version 1 ([0019](../../d
 
 Entry: `src/index.ts`, the only export.
 
-Test: `npm run check:local -- packages/app-contract/src/<file>.test.ts`.
+Test: `pnpm run check:local packages/app-contract/src/<file>.test.ts`.
 
 Never: change a shape without every reader in `apps/server`, `apps/edge`, `packages/app` and `packages/hub-api` changing in the same pull request.

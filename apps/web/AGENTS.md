@@ -4,6 +4,6 @@ The Hub's screens: React, Vite, TanStack Router and Query. `src/` holds `main.ts
 
 Entry: `src/main.tsx`; the showcase of pieces is `pieces.html`. `routeTree.gen.ts` is generated: never edit it.
 
-Test: `npm run check:local -- apps/web/<file>`. Unit tests are Vitest (`npm run test:unit -w @conexus/web`); `*.layout.test.ts` and `sweep*.ts` drive a real browser through the states of a screen.
+Test: `pnpm run check:local apps/web/<file>`. Unit tests are Vitest (`pnpm --filter @conexus/web run test:unit`); `*.layout.test.ts` and `sweep*.ts` drive a real browser through the states of a screen.
 
 Never: import a subject or a route from `ui/`, `platform/` or `brand/` (W5, W13); reach a subject from `routes/` except through its `public.ts` (W6); import `@mastra/*` outside `harness/`; add a folder to `src/` that W1 does not list (the `web-tree-shape` rule fails).

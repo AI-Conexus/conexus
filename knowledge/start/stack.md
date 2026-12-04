@@ -25,9 +25,9 @@ owns the other half: where to read about each piece and the traps found. Version
 ## How it works
 
 The code is TypeScript. Node runs the server's source directly ([`package.json`](../../package.json)
-asks for Node 24; `npm start` in `apps/server` runs `node src/main.ts`), and the build bundles only
+asks for Node 24; `pnpm start` in `apps/server` runs `node src/main.ts`), and the build bundles only
 three files the server loads, such as the invitation e-mail. Python serves one part, the data extraction. One repository holds
-`apps/*`, `packages/*`, the tap and `infra/aws` as npm workspaces.
+`apps/*`, `packages/*`, the tap and `infra/aws` as pnpm workspaces.
 
 ### The server
 
@@ -86,7 +86,7 @@ Everything above is on `main`. [Conexus from the inside](index.md) says what exi
 
 ## How to change it
 
-A new dependency needs a row in [the stack reference](../../docs/reference/stack.md): `npm run docs`
+A new dependency needs a row in [the stack reference](../../docs/reference/stack.md): `pnpm run docs`
 refuses a workspace dependency without one.
 
 ## Decisions and rules

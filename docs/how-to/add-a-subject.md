@@ -14,13 +14,13 @@ write those.
 
 1. **The card.** A card, a GitHub issue on the board ([delivery L5](../../.agents/references/delivery.md)).
 2. **The decision.** A record in `docs/decisions/<module>/` for a choice that is costly to undo, and its line in
-   `docs/index.md`. `npm run docs` refuses a document with no line in the index.
+   `docs/index.md`. `pnpm run docs` refuses a document with no line in the index.
 3. **The contract.** `packages/hub-api/src/<subject>.ts`, each route by `defineOperation`
-   (`packages/hub-api/src/operation.ts`), exported from `packages/hub-api/src/index.ts`. `npm run
+   (`packages/hub-api/src/operation.ts`), exported from `packages/hub-api/src/index.ts`. `pnpm run
    openapi` emits the contract, and `apps/server/src/openapi-contract.test.ts` compares the routes with it.
 4. **The tables.** `apps/server/src/hub/<subject>/tables.ts`, with `pgSchema` and a row policy. Drizzle
-   finds every `tables.ts` by the glob in `apps/server/drizzle.config.ts`. Run `npm run generate -w
-   @conexus/server` to write the migration. `npm run migrations` checks it.
+   finds every `tables.ts` by the glob in `apps/server/drizzle.config.ts`. Run `pnpm --filter
+   @conexus/server run generate` to write the migration. `pnpm run migrations` checks it.
 5. **The grants.** The role and grant list changes in a pull request of its own, with the founder's
    word ([data D11](../guides/data.md)), and `apps/server/database-grants.sql` follows. The catalog
    snapshot test `apps/server/src/platform/catalog.test.ts` fails when they differ.
@@ -39,10 +39,10 @@ write those.
     [the screens list](../reference/screens.md) and its layout tests. `web-tree-shape` refuses a folder
     in the wrong place, and `conexus-qa` walks the screens.
 11. **The boundary.** A mechanism written by hand, past what a library does, gets a section in
-    [boundaries](../reference/boundaries.md), and `npm run boundaries` checks it.
+    [boundaries](../reference/boundaries.md), and `pnpm run boundaries` checks it.
 12. **The knowledge page.** A page in `knowledge/<section>/` for how the subject works
     ([delivery L21, L24](../guides/delivery.md)), and a short entry in `docs/architecture.md`.
 
 ## Check it
 
-Commit, then run `npm run check:local`, which runs `deps`, `docs` and `migrations` among its checks.
+Commit, then run `pnpm run check:local`, which runs `deps`, `docs` and `migrations` among its checks.

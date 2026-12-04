@@ -5,7 +5,7 @@ Release criar o depósito `conexus-estado-<conta>-<região>`, onde a cópia guar
 Sem ela, o Publish para em `s3:CreateBucket` negado e a plataforma volta atrás (issue 1413). Roda o
 firstmate, com a palavra do fundador. Nunca na conta oficial.
 
-Uma vez, antes do próximo Publish. Os comandos rodam em `infra/aws/`, depois de `npm ci`, num commit
+Uma vez, antes do próximo Publish. Os comandos rodam em `infra/aws/`, depois de `pnpm install --frozen-lockfile`, num commit
 do `main` que já traz a instrução `TheStoppingPointsBucket`, na região de `AWS_REGION`, a mesma da
 pilha `conexus-preparacao`.
 
@@ -24,7 +24,7 @@ pilha `conexus-preparacao`.
 2. O que muda, antes de mudar:
 
    ```sh
-   npx cdk diff PreparationStack --profile <perfil> --region <região>
+   pnpm exec cdk diff PreparationStack --profile <perfil> --region <região>
    ```
 
    Depois: um só recurso muda, `[~] AWS::IAM::ManagedPolicy CdkCopyExecution`, a política

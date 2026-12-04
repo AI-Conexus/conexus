@@ -1,4 +1,4 @@
-// `npm run record-provider -- --provider anthropic|openai|google --case models` (see record-provider.ts)
+// `pnpm run record-provider --provider anthropic|openai|google --case models` (see record-provider.ts)
 // saves the first page of the model list the provider gives the credential (CONEXUS_RECORD_CLAUDE_TOKEN,
 // CONEXUS_RECORD_OPENAI_KEY or CONEXUS_RECORD_GOOGLE_KEY). Moved out of record-provider.ts unchanged.
 import { writeFileSync } from 'node:fs'

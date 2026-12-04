@@ -4,6 +4,6 @@ The SDK a Projeto's app is written with ([0055](../../docs/decisions/apps/0055-a
 
 Entry: `src/index.ts`, the only export.
 
-Test: `npm run check:local -- packages/app/src/<file>.test.ts`; `src/types.check.ts` holds the type-level checks the typecheck runs.
+Test: `pnpm run check:local packages/app/src/<file>.test.ts`; `src/types.check.ts` holds the type-level checks the typecheck runs.
 
 Never: import the connector kit except its types, through `@conexus/connectors/calls` (security S36); hand a handler anything but `db`, `caller` and `connectors` (security S4).

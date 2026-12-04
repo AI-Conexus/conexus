@@ -3,7 +3,7 @@
 // The document is read from the route schema `serve` registers for every operation
 // `@conexus/hub-api` exports through `defineOperation` (apps/server/src/platform/operation-route.ts),
 // never committed; an export that did not pass through it is not emitted:
-// `npm run openapi [-- out.json]` prints it or writes it. An operation's schema that
+// `pnpm run openapi [out.json]` prints it or writes it. An operation's schema that
 // `z.toJSONSchema` cannot express (a `z.date()`, for one) stops the command with the operation's id
 // and exit code 1; a transform under `io: 'input'` converts without error and is not refused.
 // A success body is `application/json`; a failure is a Problem under `application/problem+json`,
@@ -83,7 +83,7 @@ export async function emitOpenApi(list: readonly Operation[] = operations()): Pr
   return z.record(z.string(), z.unknown()).parse(app.swagger())
 }
 
-/** The `npm run openapi` command; a throw from the emitter is its exit code 1. */
+/** The `pnpm run openapi` command; a throw from the emitter is its exit code 1. */
 export async function emitCommand(
   args: string[],
   list: readonly Operation[] = operations(),

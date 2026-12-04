@@ -1,6 +1,6 @@
 // Defect: a provider double answers in a shape the real provider never sends, so a test passes on
 // a part the screen wants and the real stream breaks it (testing T24, PR 191).
-// `npm run record-provider -- --provider anthropic --case cited|thinking|tool-error|abort`
+// `pnpm run record-provider --provider anthropic --case cited|thinking|tool-error|abort`
 // runs one model call through the same model the Hub builds for the account kind, Claude's
 // subscription (`subscriptionModel`), and saves the body the installed SDK received in apps/server/src/platform/recordings/, with the
 // provider, API, SDK version and date beside it. The credential comes from the environment only

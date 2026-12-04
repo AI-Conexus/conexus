@@ -16,7 +16,7 @@ changes, reread the line it names.
   null code. `biome check --changed --since` takes its list of files from the commits since the
   ref and reads their content from disk, so an uncommitted fix hides a committed error.
 - **Hand-made piece.** `scripts/check-local.ts` starts the platform's Biome binary and
-  `wrangler/wrangler-dist/cli.js` itself, turns 128 plus a signal from `npm run` into a red step,
+  `wrangler/wrangler-dist/cli.js` itself, turns 128 plus a signal from `pnpm run` into a red step,
   and refuses uncommitted work before `--changed`.
 - **Why.** [Delivery L29](../../.agents/references/delivery.md): a step the machine's memory guard ended must be
   red, and the check reads the commit to be pushed. `quality --fast` also starts Biome through the launcher
@@ -641,12 +641,14 @@ changes, reread the line it names.
   `invitation-email.test.ts` sends through the Hub and HTTP provider fake;
   `tests/e2e/invitation-image.test.ts` exercises the final image's first-person CLI, login, company
   and invitation HTTP doors and receives the bundle's HTML/text at that fake. Runtime installation
-  uses native npm `--omit=dev --omit=optional`: devOptional packages require both omissions. This
+  uses pnpm `--prod --no-optional` (card #1797; before it, npm `--omit=dev --omit=optional`):
+  devOptional packages require both omissions. This
   removes the mail/build tools and pre-existing drizzle-kit peer chain, not required direct
   server dependencies. React/DOM remain Better Auth peers resolved from the web's production
   dependencies, as in the U2 baseline; carry that remainder to closing. Same-base full-image
-  `.Size`: U2 baseline 146,474,446 bytes, integrated image 93,399,171 bytes (53,075,275 fewer).
-  These are whole-Hub sizes, not the study's isolated mail-layer delta. Inline colors/tables/system
+  `.Size`, from the npm era: U2 baseline 146,474,446 bytes, integrated image 93,399,171 bytes
+  (53,075,275 fewer). These are whole-Hub sizes, not the study's isolated mail-layer delta.
+  Full-image `.Size` measured on 2026-12-03: npm 173,815,486 bytes, pnpm 170,323,433 bytes. Inline colors/tables/system
   fonts are mail-client exceptions to [design V3 and V17](../guides/design.md), not patterns for Hub screens; carry them to
   closing.
 
@@ -946,7 +948,7 @@ changes, reread the line it names.
   export of the same shape that did not pass through `defineOperation`, the `security` of each
   access, the refused schema) and `apps/server/src/openapi-contract.test.ts` (a real Hub's success,
   401, 403, 413, 415 and 400 matched to the document's status and media type) cover it, and
-  `npm run typecheck` fails on `apps/server/src/platform/http.check.ts` when `serve` takes an
+  `pnpm run typecheck` fails on `apps/server/src/platform/http.check.ts` when `serve` takes an
   operation `defineOperation` did not declare. Revalidate by 2027-04-16, the only date, or when the
   Operation type gains a field.
 
@@ -1164,8 +1166,8 @@ reference tool checks a read against its documentation.
   client and to headless Chromium, and 200 to a normal browser window.
 - **Hand-made piece.** `packages/connectors/src/mercado-livre/docs-source.ts` reads the page each
   read cites through a headed Chromium (`inBrowser`), at run time, and `docs.test.ts` checks that the
-  read's route is in the page's text (`MERCADO_LIVRE_DOCS_ONLINE=1`, `npm run test:docs -w
-  @conexus/connectors`, by hand on a desktop, never in CI).
+  read's route is in the page's text (`MERCADO_LIVRE_DOCS_ONLINE=1`, `pnpm --filter
+  @conexus/connectors run test:docs`, by hand on a desktop, never in CI).
 - **Why.** The founder, 2026-10-29: "não guardar e baixar na hora". The check is weaker than
   Sankhya's: it does not check the shape of the answer.
 - **Proof.** Card criterion 21: a read whose route is not in the page fails. The test

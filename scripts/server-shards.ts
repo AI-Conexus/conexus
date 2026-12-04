@@ -2,7 +2,7 @@
 // time, so the jobs took 181 to 437 s and the slowest held every pull request. Here the files go
 // to the lightest shard longest first, by the seconds in server-test-seconds.json plus each file's
 // start; a file the record lacks weighs the average of the others. `server-shards.ts 2/6` prints the files of the second shard
-// of six, one per line and relative to apps/server, where `npm test` runs; `all` prints every file.
+// of six, one per line and relative to apps/server, where `pnpm test` runs; `all` prints every file.
 // `server-shards.ts --record <log>...` rewrites the record from the "Test files" tables that
 // scripts/test-reporter.ts prints in the log of each shard's job: run it on the logs of one run of
 // all the shards, since a file's time does not depend on the shard it ran in.

@@ -31,7 +31,7 @@ and Builder), the Hub's screens, the Cloudflare edge and the shared contracts.
   (reference file, version, `file:line`); the reviewer checks it.
 - A missing decision stops the work: report it, with evidence. Never invent a product rule, a
   boundary or a value to make a test pass.
-- Test what a change touches with `npm run check:local -- <test files>`; the root `package.json`
+- Test what a change touches with `pnpm run check:local <test files>`; the root `package.json`
   lists every other command.
 - Delivery L13, L14 and L26 (merge, `main`, shared history); security S40 (no company data,
   secret or machine path); delivery L23 (language).

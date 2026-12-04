@@ -55,7 +55,7 @@ The screens reach it only through
 
 ### The OpenAPI document
 
-`npm run openapi` ([`emit-openapi.ts`](../../scripts/emit-openapi.ts)) prints an OpenAPI 3.1
+`pnpm run openapi` ([`emit-openapi.ts`](../../scripts/emit-openapi.ts)) prints an OpenAPI 3.1
 document from every declared operation, with the same `routeOf` the server uses. It is never
 committed. `bodyLimit` is not in it.
 

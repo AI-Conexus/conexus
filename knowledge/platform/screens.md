@@ -71,7 +71,7 @@ also repeat for 30 s after the person's own request ([`follow-run.ts`](../../app
 
 ### Build
 
-`npm run build -w @conexus/web` writes `apps/web/dist`, which the server serves. No asset is inlined
+`pnpm --filter @conexus/web run build` writes `apps/web/dist`, which the server serves. No asset is inlined
 as a `data:` URI, and Zod is set to `jitless` before any
 schema exists.
 

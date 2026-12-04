@@ -120,7 +120,7 @@ session's person, in the company `HUB_STUDIO_COMPANY` names, to the thread's `re
 ([0050](../../docs/decisions/agents/0050-conversation-on-the-agent-controller.md);
 `@mastra/server` `dist/agent-controller-CzKnfKkw.js`): a client chooses
 the `resourceId` there, and the isolation between companies on those routes is not proved.
-`npm run studio` serves the screen. The server never starts with `MASTRA_DEV` set to anything but
+`pnpm run studio` serves the screen. The server never starts with `MASTRA_DEV` set to anything but
 `false`.
 
 ### The door of `@conexus/agents`

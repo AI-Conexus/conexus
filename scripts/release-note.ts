@@ -5,7 +5,7 @@
 // of the note's format (decision 0081); rollback.yml and infra/releases.sh keep their own check of
 // the name they are given. Refusals, and a failed question to origin, are proved in
 // release-note.test.ts.
-// It reads only Node's own modules: the `version` job runs it without `npm ci`.
+// It reads only Node's own modules: the `version` job runs it without `pnpm install --frozen-lockfile`.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
 

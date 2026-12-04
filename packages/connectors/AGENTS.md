@@ -4,6 +4,6 @@ The connector kit: one folder per connector (`sankhya/`, `mercado-livre/`, `hubs
 
 Entry points (`exports`): `.`, `./calls` (what an app may read) and `./testing` (the doubles).
 
-Test: `npm run check:local -- packages/connectors/src/<file>.test.ts`. A double answers with bodies recorded from the real service (`npm run record-connector`, testing T29). `npm run test:docs` reads the live Sankhya spec and needs `SANKHYA_SPEC_ONLINE=1`.
+Test: `pnpm run check:local packages/connectors/src/<file>.test.ts`. A double answers with bodies recorded from the real service (`pnpm run record-connector`, testing T29). `pnpm run test:docs` reads the live Sankhya spec and needs `SANKHYA_SPEC_ONLINE=1`.
 
 Never: import `apps/`, other packages, `pg`, `drizzle-orm`, `fastify` or `@mastra` (rule `connectors-kit-stands-alone`); use the kit outside `apps/server/src/hub/connectors/` (security S36); answer a double with a body typed by hand (testing T29); name a connector in `apps/extraction`.

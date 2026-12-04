@@ -17,21 +17,21 @@ code:
 
 ## How it works
 
-Use Node 24 (`.nvmrc` names the version) and install once, at the root, with `npm ci`. Each command
+Use Node 24 (`.nvmrc` names the version) and install once, at the root, with `pnpm install --frozen-lockfile`. Each command
 in the table is a script of the root [`package.json`](../../package.json), which has them all.
 
 | Command | What it does |
 | --- | --- |
-| `npm run check:local -- <test files>` | On committed work only: the light checks, Biome on the files changed since `origin/main`, the typecheck of their projects and the tests you name |
-| `npm run check` | The lint, typecheck and repository gates together |
-| `npm run verify` | `check`'s main gates, the script and workspace tests and the build; not the journeys |
-| `npm run docs` | Checks the documents: ceilings, links, paths, the stack map and `knowledge/llms.txt` |
-| `npm run knowledge` | Writes `knowledge/llms.txt` again |
-| `npm run docs:site` | Installs and starts the documentation site |
-| `npm run openapi` | Prints the Hub's OpenAPI document |
-| `npm run build` | Builds the workspaces that have a build script |
-| `npm run e2e` | Builds the server, the screens and the test apps, then walks the journeys in a headless browser |
-| `npm run studio` | Opens the Mastra Studio against a running local Hub |
+| `pnpm run check:local <test files>` | On committed work only: the light checks, Biome on the files changed since `origin/main`, the typecheck of their projects and the tests you name |
+| `pnpm run check` | The lint, typecheck and repository gates together |
+| `pnpm run verify` | `check`'s main gates, the script and workspace tests and the build; not the journeys |
+| `pnpm run docs` | Checks the documents: ceilings, links, paths, the stack map and `knowledge/llms.txt` |
+| `pnpm run knowledge` | Writes `knowledge/llms.txt` again |
+| `pnpm run docs:site` | Installs and starts the documentation site |
+| `pnpm run openapi` | Prints the Hub's OpenAPI document |
+| `pnpm run build` | Builds the workspaces that have a build script |
+| `pnpm run e2e` | Builds the server, the screens and the test apps, then walks the journeys in a headless browser |
+| `pnpm run studio` | Opens the Mastra Studio against a running local Hub |
 
 [`check-local.ts`](../../scripts/check-local.ts) says what `check:local` runs and why it stays small.
 
@@ -39,13 +39,13 @@ in the table is a script of the root [`package.json`](../../package.json), which
 
 The server tests and the journeys need PostgreSQL 18. [Run the server tests on a local
 database](../../docs/how-to/local-database.md) gives the container, the login and the three
-variables. `npm test -w @conexus/server` builds first, then runs the server's tests.
+variables. `pnpm --filter @conexus/server test` builds first, then runs the server's tests.
 
 ## The server
 
-`npm start -w @conexus/server` builds the server's three bundles and runs
+`pnpm --filter @conexus/server start` builds the server's three bundles and runs
 [`main.ts`](../../apps/server/src/main.ts). It serves the screens from `apps/web/dist`, so build
-them with `npm run build -w @conexus/web` first.
+them with `pnpm --filter @conexus/web run build` first.
 
 The server reads its settings from environment variables, and secrets from files that variables
 ending in `_FILE` name. [`config.ts`](../../apps/server/src/platform/config.ts), with the `config-*.ts` files beside it,
@@ -58,7 +58,7 @@ Cloudflare, AWS, the Sankhya and Mercado Livre.
 
 The Studio needs `HUB_STUDIO=1`, `HUB_STUDIO_COMPANY` and a `HUB_PUBLIC_ORIGIN` on
 `http://localhost` ([`config-studio.ts`](../../apps/server/src/platform/config-studio.ts)).
-`npm run studio` also reads `HUB_PORT` and a `studio-presets.json` kept outside Git.
+`pnpm run studio` also reads `HUB_PORT` and a `studio-presets.json` kept outside Git.
 
 ## Where it lives
 

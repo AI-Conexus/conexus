@@ -26,7 +26,7 @@ brings the Builder in as the server folder `apps/server/src/mastra/agents/builde
 - **Never production.** The Studio starts only when `HUB_PUBLIC_ORIGIN` is `http://localhost:<port>`
   (the one plain-http origin `PublicOrigin` accepts); production stays https and never sets the
   variable. The Hub refuses `MASTRA_DEV` always: with it Mastra lets a request with no auth through.
-- **Studio process.** `npm run studio` runs `mastra studio` at `localhost:3000` against the Hub's port.
+- **Studio process.** `pnpm run studio` runs `mastra studio` at `localhost:3000` against the Hub's port.
 - **Left open.** Mastra's routes let the client choose a `resourceId`; the Hub has not proved the
   isolation between companies of those routes, which is why the Studio names one company.
 

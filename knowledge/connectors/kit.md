@@ -17,7 +17,7 @@ Each section's piece is in `packages/connectors/src/kernel/`. Most pieces name t
 whether the situation is the same or how Conexus differs. The kit imports only `zod` and Node. In the
 server, only `apps/server/src/hub/connectors/` imports it; `.dependency-cruiser.cjs` also lets in
 the extraction's adapter, tests, the app SDK's types (`calls.ts`) and the recorders, and
-`npm run deps` holds that wall
+`pnpm run deps` holds that wall
 ([0056](../../docs/decisions/connectors/0056-connectors-kit-and-one-executor.md)).
 
 The references are the local checkouts at these commits: Nango `c607ff39`, dlt `8fa90a97`, n8n
