@@ -41,7 +41,7 @@ WHERE "traceId" IN (
 ORDER BY "startedAt"
 ```
 
-## Check that it worked
+## Read the result
 
 Each row is one step, in order. `model_step` is a model call, with its tokens; `tool_call` is a tool;
 `conta` appears on the `conexus-account-pick` row and says which account served it (`api_key` or the
