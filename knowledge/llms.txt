@@ -10,6 +10,9 @@
 ## Lakehouse
 - [Lakehouse](/knowledge/lakehouse/overview.md): Each company's copy of its systems on AWS, from the connector kit through a Fargate task with Meltano to Iceberg tables in its own table bucket, refreshed with Athena and treated with dbt; what reads it today and what does not.
 
+## Agentes e Mastra
+- [Agents and Mastra](/knowledge/agents/overview.md): The server's one Mastra instance, its storage, logger, traces, workflows, Studio and conversations, the models it hands the Builder, and what @conexus/agents exports.
+
 ## Apps e Construtor
 - [App authoring](/knowledge/apps/app-authoring.md): The skills and the starter an agent or a person writes an app with, and how the Builder and Claude Code take them.
 - [The app contract and the dispatcher](/knowledge/apps/app-contract-and-dispatcher.md): What a generated app receives on each call, how the dispatcher routes a browser request to the right version, and how the app reaches its database and the connectors.

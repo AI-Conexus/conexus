@@ -37,7 +37,7 @@ three files the server loads, such as the invitation e-mail. Python serves one p
 | zod and `fastify-type-provider-zod` | One schema validates a request, checks a reply and types the client |
 | PostgreSQL and Drizzle | The Hub's tables, their migrations and row policies |
 | Better Auth | Sign-in, sessions, organizations as companies, members and invitations |
-| Mastra | The one `Mastra` instance: the Builder's agent and controller, workflows, memory, storage and traces |
+| Mastra | The one `Mastra` instance: the Builder's agent and controller, workflows, memory, storage and traces ([agents and Mastra](../agents/overview.md)) |
 | AWS SDK | Creates each company's lake and starts the copy tasks |
 | Neon SDK | Creates the Neon project that holds a company's app databases |
 | `pino` | The program's log |
