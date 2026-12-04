@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, test } from 'node:test'
-import { check, removeChecked } from './test-check-docs.ts'
+import { check, described, removeChecked } from './test-check-docs.ts'
 
 after(removeChecked)
 
@@ -15,7 +15,6 @@ test('aceita uma árvore limpa', () => {
 
 function skill(description: string, body: string): Record<string, string> {
   return {
-    'docs/index.md': '- [code](guides/code.md): rules.\n- [a](../.agents/skills/a/SKILL.md): a.\n',
     '.agents/skills/a/SKILL.md': `---\nname: a\ndescription: ${description}\n---\n${body}`,
   }
 }
@@ -25,33 +24,81 @@ test('aceita o corpo de SKILL.md com 1.000 palavras, sem contar o cabeçalho', (
   assert.equal(run.status, 0, run.stderr)
 })
 
-test('uma regra citada e definida só em .agents/references passa', () => {
+test('a document in docs/ without a description is refused', () => {
+  const run = check({ 'docs/how-to/x.md': '# X\n' })
+  assert.equal(run.status, 1, run.stdout)
+  assert.equal(run.stderr, 'description-missing: docs/how-to/x.md: has no one-line description\n')
+})
+
+test('a document whose front matter is not YAML is refused as undescribed', () => {
+  const run = check({ 'docs/how-to/x.md': '---\ndescription: A page.\nbroken: [\n---\n\n# X\n' })
+  assert.equal(run.status, 1, run.stdout)
+  assert.equal(run.stderr, 'description-missing: docs/how-to/x.md: has no one-line description\n')
+})
+
+test('a published document outside docs/ without a description is refused', () => {
+  const run = check({ 'site/published.json': '["VISION.md"]', 'VISION.md': '# Vision\n' })
+  assert.equal(run.status, 1, run.stdout)
+  assert.equal(run.stderr, 'description-missing: VISION.md: has no one-line description\n')
+})
+
+test('a decision record needs no description', () => {
+  const run = check(decisions({ 'platform/0001-x.md': record('Accepted', 'X.') }))
+  assert.equal(run.status, 0, run.stderr)
+})
+
+test('the front matter of a docs file is not counted', () => {
+  const full = check({ 'docs/how-to/x.md': described(words(800)) })
+  assert.equal(full.status, 0, full.stderr)
+  const over = check({ 'docs/how-to/x.md': described(words(801)) })
+  assert.equal(over.status, 1, over.stdout)
+  assert.equal(over.stderr, 'document-too-long: docs/how-to/x.md: 801 words, the ceiling is 800\n')
+})
+
+test('the front matter of a knowledge page is counted', () => {
+  const header =
+    '---\ntitle: X\ndescription: Y.\npackages: ["@conexus/c"]\ncode: [AGENTS.md]\n---\n'
+  const run = check({ 'knowledge/data/x.md': header + words(1500) })
+  assert.equal(run.status, 1, run.stdout)
+  assert.match(run.stderr, /^document-too-long: knowledge\/data\/x\.md: /m)
+})
+
+test('an undefined X rule is refused', () => {
+  const run = check({ 'docs/guides/code.md': described('- **C1.** A rule. See X99.\n') })
+  assert.equal(run.status, 1, run.stdout)
+  assert.equal(run.stderr, 'rule-missing: docs/guides/code.md: X99 is cited and defined nowhere\n')
+})
+
+test('an X rule defined in the documentation guide resolves', () => {
   const run = check({
-    '.agents/references/delivery.md': '- **L1.** A rule.\n',
-    'docs/guides/code.md': '- **C1.** A rule. See L1.\n',
+    'docs/guides/docs.md': described('- **X1.** A rule of pages.\n'),
+    'AGENTS.md': 'Obey X1.\n',
   })
   assert.equal(run.status, 0, run.stderr)
 })
 
-test('um arquivo de .agents/skills sem linha no índice passa', () => {
-  const run = check({ '.agents/skills/a/SKILL.md': '---\nname: a\ndescription: x\n---\nBody.\n' })
+test('uma regra citada e definida só em .agents/references passa', () => {
+  const run = check({
+    '.agents/references/delivery.md': '- **L1.** A rule.\n',
+    'docs/guides/code.md': described('- **C1.** A rule. See L1.\n'),
+  })
   assert.equal(run.status, 0, run.stderr)
 })
 
-const DECISIONS_INDEX = '- [code](guides/code.md): rules.\n- [decisions](decisions/): records.\n'
+test('um arquivo de .agents/skills passa sem description', () => {
+  const run = check({ '.agents/skills/a/SKILL.md': '---\nname: a\ndescription: x\n---\nBody.\n' })
+  assert.equal(run.status, 0, run.stderr)
+})
 
 function record(status: string | undefined, rest: string): string {
   return `# 0001. X\n\n${status === undefined ? '' : `Status: ${status}\n\n`}${rest}\n`
 }
 
-/** A tree with decision records, indexed by folder. */
+/** A tree with decision records. */
 function decisions(records: Record<string, string>): Record<string, string> {
-  return {
-    'docs/index.md': DECISIONS_INDEX,
-    ...Object.fromEntries(
-      Object.entries(records).map(([name, text]) => [`docs/decisions/${name}`, text]),
-    ),
-  }
+  return Object.fromEntries(
+    Object.entries(records).map(([name, text]) => [`docs/decisions/${name}`, text]),
+  )
 }
 
 test('decisão em subpasta tem teto e linha de Status', () => {
@@ -101,20 +148,17 @@ const REFUSALS: [string, Record<string, string>][] = [
   [
     'broken-fragment',
     {
-      'docs/guides/code.md': '- **C1.** A rule.\n\nHeading\n=======\n',
+      'docs/guides/code.md': described('- **C1.** A rule.\n\nHeading\n=======\n'),
       'AGENTS.md': '[x](docs/guides/code.md#heading-1)\n',
     },
   ],
-  ['not-in-index', { 'docs/guides/web.md': '- **W1.** A rule.\n' }],
-  ['rule-defined-twice', { 'docs/guides/web.md': '- **C1.** Again.\n' }],
+  ['rule-defined-twice', { 'docs/guides/web.md': described('- **C1.** Again.\n') }],
   ['rule-missing', { 'AGENTS.md': 'Obey C9.\n' }],
   ['retired-name', { 'AGENTS.md': 'Run the wave.\n' }],
   [
     'skill-name-differs-from-folder',
     {
       '.agents/skills/a/SKILL.md': '---\nname: b\ndescription: x\n---\nBody.\n',
-      'docs/index.md':
-        '- [code](guides/code.md): rules.\n- [a](../.agents/skills/a/SKILL.md): a.\n',
     },
   ],
   ['decision-without-status', decisions({ 'platform/0001-x.md': record(undefined, '## Context') })],
@@ -155,18 +199,20 @@ const REFUSALS: [string, Record<string, string>][] = [
     {
       '.agents/references/delivery.md':
         '- **L1.** A rule says the same thing twice. Founder, 2026-10-16.\n',
-      'docs/guides/web.md':
+      'docs/guides/web.md': described(
         '- **W1.** Another rule.\n  A rule says the same thing\n  twice. [review]\n',
-      'docs/index.md': '- [code](guides/code.md): rules.\n- [web](guides/web.md): rules.\n',
+      ),
     },
   ],
   [
     'rule-sentence-twice',
     {
-      'docs/guides/code.md': '- **C1.** A rule says the same thing twice. Founder, 2026-10-16.\n',
-      'docs/guides/web.md':
+      'docs/guides/code.md': described(
+        '- **C1.** A rule says the same thing twice. Founder, 2026-10-16.\n',
+      ),
+      'docs/guides/web.md': described(
         '- **W1.** Another rule.\n  A rule says the same thing\n  twice. [review]\n',
-      'docs/index.md': '- [code](guides/code.md): rules.\n- [web](guides/web.md): rules.\n',
+      ),
     },
   ],
 ]
@@ -209,94 +255,5 @@ for (const [name, changes] of REFUSALS) {
     const run = check(changes)
     assert.equal(run.status, 1)
     assert.match(run.stderr, new RegExp(`^${name}: `, 'm'))
-  })
-}
-
-test('um link para fora do repositório não é conferido', () => {
-  const run = check({ 'AGENTS.md': 'See [site](https://example.com/x).\n' })
-  assert.equal(run.status, 0, run.stderr)
-})
-
-test('um link dentro de código não é conferido', () => {
-  const run = check({ 'AGENTS.md': 'Write `[a](gone.md)` like this.\n' })
-  assert.equal(run.status, 0, run.stderr)
-})
-
-test('um fragmento que nomeia um título passa, também com repetição, acento e link no título', () => {
-  const run = check({
-    'docs/guides/code.md':
-      '- **C1.** A rule.\n\n## Os `contratos` do fundador\n\n## Ação\n\n## Ação\n\n## Ver [o guia](code.md)\n',
-    'AGENTS.md': [
-      '# Title',
-      '',
-      '[a](#title) [b](docs/guides/code.md#os-contratos-do-fundador) [c](docs/guides/code.md#ação)',
-      '[d](docs/guides/code.md#ação-1) [e](docs/guides/code.md#ver-o-guia) [f](docs/index.md)',
-      '',
-      '[ref]: docs/guides/code.md#ação',
-      '',
-    ].join('\n'),
-  })
-  assert.equal(run.status, 0, run.stderr)
-})
-
-const HEADING_FORMS: [string, string, string][] = [
-  ['ATX', '## Heading', 'heading'],
-  ['Setext com =', 'Heading\n=======', 'heading'],
-  ['Setext com -', 'Heading\n-------', 'heading'],
-  ['Setext com ênfase e código', 'A `x_y` _Dois_\n---', 'a-x_y-dois'],
-  ['ênfase com _', '## _Heading_', 'heading'],
-  ['ênfase forte com __', '## __Heading__', 'heading'],
-  ['sublinhado no meio da palavra', '## snake_case', 'snake_case'],
-  ['sublinhado em código', '## `a_b_`', 'a_b_'],
-]
-
-for (const [form, heading, id] of HEADING_FORMS) {
-  test(`um fragmento acha o título ${form}`, () => {
-    const run = check({
-      'docs/guides/code.md': `- **C1.** A rule.\n\n${heading}\n`,
-      'AGENTS.md': `[x](docs/guides/code.md#${id})\n`,
-    })
-    assert.equal(run.status, 0, run.stderr)
-  })
-}
-
-test('um --- que separa ou abre o arquivo não é título Setext', () => {
-  const run = check({
-    'docs/guides/code.md':
-      '---\nname: x\n---\n- **C1.** A rule.\n\nText\n\n---\n\n```\ncode\n```\n---\n',
-    'AGENTS.md':
-      '[a](docs/guides/code.md#name-x) [b](docs/guides/code.md#text) [c](docs/guides/code.md#code)\n',
-  })
-  assert.equal(run.status, 1)
-  assert.equal(run.stderr.match(/^broken-fragment: /gm)?.length, 3)
-})
-
-test('um fragmento em arquivo que não é Markdown ou em pasta não é conferido', () => {
-  const run = check({
-    'AGENTS.md': 'See [guides](docs/guides/#x) and [s](scripts/x.ts#anchor).\n',
-    'scripts/x.ts': 'x\n',
-  })
-  assert.equal(run.status, 0, run.stderr)
-})
-
-test('um fragmento com % mal formado é broken-fragment, sem travar, e o título com % se acha sem ele', () => {
-  const heading = { 'docs/guides/code.md': '- **C1.** A rule.\n\n## 50% off\n' }
-  const bad = check({ ...heading, 'AGENTS.md': '[x](docs/guides/code.md#50%)\n' })
-  assert.equal(bad.status, 1)
-  assert.match(bad.stderr, /^broken-fragment: AGENTS\.md: docs\/guides\/code\.md#50%$/m)
-  assert.doesNotMatch(bad.stderr, /URIError/)
-  const good = check({ ...heading, 'AGENTS.md': '[x](docs/guides/code.md#50-off)\n' })
-  assert.equal(good.status, 0, good.stderr)
-})
-
-for (const title of ['"t"', "'t'", '(t)']) {
-  test(`um link com título ${title} é conferido`, () => {
-    const broken = check({ 'AGENTS.md': `[a](gone.md ${title})\n` })
-    assert.equal(broken.status, 1)
-    assert.match(broken.stderr, /^broken-link: AGENTS\.md: gone\.md$/m)
-    const fragment = check({ 'AGENTS.md': `[a](docs/guides/code.md#nope ${title})\n` })
-    assert.match(fragment.stderr, /^broken-fragment: /m)
-    const fine = check({ 'AGENTS.md': `[a](docs/index.md ${title})\n` })
-    assert.equal(fine.status, 0, fine.stderr)
   })
 }

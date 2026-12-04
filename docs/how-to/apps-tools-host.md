@@ -1,3 +1,7 @@
+---
+description: Set up the host the Hub calls the saved tools on.
+---
+
 # Set up the saved tools' host
 
 What firstmate does once with the founder's approval so the Hub can call step 24.4's saved tools.

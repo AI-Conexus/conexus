@@ -15,10 +15,14 @@ export const MODULES_FILE = readFileSync(
   'utf8',
 )
 
+/** A document of docs/ with the one-line description the check asks of it. */
+export function described(body: string): string {
+  return `---\ndescription: A planted page.\n---\n${body}`
+}
+
 export const CLEAN: Record<string, string> = {
-  'AGENTS.md': 'Instructions.\n',
-  'docs/index.md': '- [code](guides/code.md): rules.\n',
-  'docs/guides/code.md': '- **C1.** A rule.\n',
+  'AGENTS.md': '# Instructions\n',
+  'docs/guides/code.md': described('# Code\n\n- **C1.** A rule.\n'),
   'site/modules.json': MODULES_FILE,
 }
 
@@ -50,12 +54,11 @@ export const STACK_TREE: Record<string, string> = {
     dependencies: { fastify: '1', '@x/b': '1' },
   }),
   'apps/b/package.json': JSON.stringify({ name: '@x/b', devDependencies: { yaml: '1' } }),
-  'docs/index.md': '- [code](guides/code.md): rules.\n- [stack](reference/stack.md): pieces.\n',
 }
 
 export function stack(...pieces: string[]): string {
   const rows = pieces.map((piece) => `| \`${piece}\` | x |`)
-  return ['| Piece | Used in |', '| --- | --- |', ...rows, ''].join('\n')
+  return described(['# Stack', '', '| Piece | Used in |', '| --- | --- |', ...rows, ''].join('\n'))
 }
 
 export const OTHER = ['PostgreSQL', 'Node', 'Docker', 'cloudflared', 'uv', 'pnpm']

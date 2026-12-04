@@ -1,6 +1,6 @@
 # Conexus
 
-> Each link is a path from the repository root; on the site it is `https://dev.conexus.fun<path>`.
+> Each link is a path from the repository root; on the site it is `https://dev.conexus.fun<path>`. The links under "In the repository, not on the site" are read in the repository.
 
 ## Começar
 - [Conexus from the inside](/knowledge/start/index.md): What Conexus is and its architecture on one page, with the one server program, where each part runs and the path of a request from a screen to Postgres.
@@ -38,23 +38,23 @@
 - [The screens](/knowledge/platform/screens.md): The Hub's screens, with one route file per address, the pieces in ui/, the data layer on TanStack Query and the build.
 
 ## Como fazer
-- [Add a subject to the Hub](/docs/how-to/add-a-subject.md)
-- [Construir um app no Claude Code com as skills do Conexus](/docs/how-to/app-authoring-in-claude-code.md)
-- [Set up the apps' edge](/docs/how-to/apps-edge.md)
-- [Set up the apps' token and key](/docs/how-to/apps-token-and-key.md)
-- [Set up the saved tools' host](/docs/how-to/apps-tools-host.md)
-- [Preparar a conta de laboratório da AWS](/docs/how-to/aws-conta-de-laboratorio.md)
-- [A segunda preparação da conta da AWS: a plataforma da cópia](/docs/how-to/aws-segunda-preparacao.md)
-- [A terceira preparação da conta da AWS: o depósito do ponto de parada](/docs/how-to/aws-terceira-preparacao.md)
-- [Build the Builder's machine template](/docs/how-to/builder-template.md)
-- [Review the health of the CI each week](/docs/how-to/ci-health.md)
-- [Set up the companies' databases](/docs/how-to/hub-company-databases.md)
-- [Restaurar o banco do Hub](/docs/how-to/hub-database-restore.md)
-- [Set up the invitation mail](/docs/how-to/hub-mail.md)
-- [Set up the Hub server](/docs/how-to/hub-server.md)
-- [Run the server tests on a local database](/docs/how-to/local-database.md)
-- [Ler o rastro de uma conversa](/docs/how-to/rastro-de-uma-conversa.md)
-- [Seal the model accounts' credentials](/docs/how-to/seal-keys.md)
+- [Add a subject to the Hub](/docs/how-to/add-a-subject.md): What a new Hub subject with tables, an agent tool and a screen touches, in order.
+- [Construir um app no Claude Code com as skills do Conexus](/docs/how-to/app-authoring-in-claude-code.md): Build an app on your computer with Claude Code and the Conexus skills; publishing from there is not possible yet.
+- [Set up the apps' edge](/docs/how-to/apps-edge.md): Set up, publish and put back the apps' edge.
+- [Set up the apps' token and key](/docs/how-to/apps-token-and-key.md): Give the Hub the token and the key that send each app version and open its logins.
+- [Set up the saved tools' host](/docs/how-to/apps-tools-host.md): Set up the host the Hub calls the saved tools on.
+- [Preparar a conta de laboratório da AWS](/docs/how-to/aws-conta-de-laboratorio.md): Prepare the AWS lab account for Publish.
+- [A segunda preparação da conta da AWS: a plataforma da cópia](/docs/how-to/aws-segunda-preparacao.md): The second preparation of the AWS account, so the Release publishes the copy platform.
+- [A terceira preparação da conta da AWS: o depósito do ponto de parada](/docs/how-to/aws-terceira-preparacao.md): The third preparation of the AWS account, so the Release creates the bucket of the stopping point.
+- [Build the Builder's machine template](/docs/how-to/builder-template.md): Build the machine template the Builder's machines start from.
+- [Review the health of the CI each week](/docs/how-to/ci-health.md): Find each week why the CI got slower and propose fixes at the root.
+- [Set up the companies' databases](/docs/how-to/hub-company-databases.md): Give the Hub the key that creates and deletes each company's Neon project.
+- [Restaurar o banco do Hub](/docs/how-to/hub-database-restore.md): Take the Hub database back to an earlier minute and check that the Hub returned correctly.
+- [Set up the invitation mail](/docs/how-to/hub-mail.md): Give the Hub the token and the addresses it sends invitations with.
+- [Set up the Hub server](/docs/how-to/hub-server.md): Prepare the Hub's server and publish to it.
+- [Run the server tests on a local database](/docs/how-to/local-database.md): Start the disposable PostgreSQL the server tests need.
+- [Ler o rastro de uma conversa](/docs/how-to/rastro-de-uma-conversa.md): Read each step of a Hub conversation in the Mastra database.
+- [Seal the model accounts' credentials](/docs/how-to/seal-keys.md): Write and change the keys that seal the model accounts' credentials.
 
 ## Decisions
 - [0012 The company column on every company table](/docs/decisions/access/0012-company-column-row-policy-later.md): Accepted
@@ -141,28 +141,39 @@
 - [0081 Publish on the merge of a release note](/docs/decisions/platform/0081-publish-on-the-merge-of-a-release-note.md): Accepted
 
 ## Rules
-- [Architecture](/docs/architecture.md)
-- [Code guide](/docs/guides/code.md)
-- [Data guide](/docs/guides/data.md)
-- [Delivery guide](/docs/guides/delivery.md)
-- [Design guide](/docs/guides/design.md)
-- [Security guide](/docs/guides/security.md)
-- [Testing guide](/docs/guides/testing.md)
-- [Web guide](/docs/guides/web.md)
+- [Architecture](/docs/architecture.md): What Conexus is, its parts and who owns what.
+- [Code guide](/docs/guides/code.md): The rules for how Conexus code is written, including the API and errors.
+- [Data guide](/docs/guides/data.md): The rules for how Conexus stores data and changes its schema.
+- [Delivery guide](/docs/guides/delivery.md): What the repository keeps and how it is written.
+- [Design guide](/docs/guides/design.md): The rules for how Conexus looks, moves and speaks.
+- [Documentation guide](/docs/guides/docs.md): The rules for the type, place, shape and language of a documentation page.
+- [Security guide](/docs/guides/security.md): The rules on who may act, how identity is proved, where secrets live and what may leave.
+- [Testing guide](/docs/guides/testing.md): The rules for what counts as proof.
+- [Web guide](/docs/guides/web.md): The rules for how the Hub's screens are organized and written.
 
 ## Reference
-- [Boundaries: where Conexus keeps a hand-made piece over its library](/docs/reference/boundaries.md)
-- [Packages](/docs/reference/packages.md)
-- [Screens: where each one lives](/docs/reference/screens.md)
-- [Stack](/docs/reference/stack.md)
-- [@conexus/client](/packages/client/README.md)
+- [Boundaries: where Conexus keeps a hand-made piece over its library](/docs/reference/boundaries.md): Each mechanism Conexus writes itself instead of using its library, with the reason.
+- [Packages](/docs/reference/packages.md): What each workspace of the repository is and what it exports.
+- [Screens: where each one lives](/docs/reference/screens.md): Where each screen of the Hub lives, by address and by who sees it.
+- [Stack](/docs/reference/stack.md): Where to read about each piece of the stack before using it.
+- [@conexus/client](/packages/client/README.md): The typed client of the Hub's operations.
 
 ## Product
-- [Visão](/VISION.md)
-- [O catálogo de padrões e de tipos de página](/docs/product/catalogo.md)
-- [O conceito do Conexus](/docs/product/conceito.md)
-- [O mapa das áreas](/docs/product/mapa.md)
-- [A folha de movimento](/docs/product/movimento.md)
+- [Visão](/VISION.md): What Conexus is for, what it owns and what it refuses.
+- [O catálogo de padrões e de tipos de página](/docs/product/catalogo.md): The catalog of patterns and page types a new screen chooses from.
+- [O conceito do Conexus](/docs/product/conceito.md): What Conexus is, for whom, what a person must achieve and the experience principles.
+- [O mapa das áreas](/docs/product/mapa.md): The areas of the Hub, what lives in each and how a person moves between them.
+- [A folha de movimento](/docs/product/movimento.md): How motion works on the Hub's screens, and its values.
+
+## In the repository, not on the site
+- [As jornadas](/docs/product/jornadas.md): Who reaches each area, what they want, which screens they pass and where they stop today.
+- [O que cada tela deve ter](/docs/product/telas.md): One sheet for what each screen must have.
+- [Impeccable in Conexus](/docs/reference/impeccable.md): What Conexus allows of the Impeccable front-end skill.
+- [Roteiro do Conexus](/docs/roadmap.md): The direction of Conexus and what is not done now, in the founder's words.
+- [Conexus: instructions for agents](/AGENTS.md)
+- [Conexus](/README.md)
+- [Design system: Conexus Hub, "Noite e ipê"](/DESIGN.md): A graphite frame in both themes with one sheet inset in it. Graphite has no hue; ipê is the only colour, lit only on what is on, and an edge is a shadow.
+- [Product](/PRODUCT.md)
 
 ## Not documented yet
 - apps/server/src/harness/memory

@@ -1,3 +1,7 @@
+---
+description: Write and change the keys that seal the model accounts' credentials.
+---
+
 # Seal the model accounts' credentials
 
 The installation's keys seal every model account's credential, bound to its row (security S32,

@@ -1,3 +1,7 @@
+---
+description: Set up, publish and put back the apps' edge.
+---
+
 # Set up the apps' edge
 
 What firstmate does once with the founder's approval, then how the edge is published and put back. Decisions: [0041](../decisions/apps/0041-app-session-check-through-workers-vpc.md), [0042](../decisions/platform/0042-cloudflare-token-in-one-call-environment.md). The Hub's server comes first: [hub-server](hub-server.md).

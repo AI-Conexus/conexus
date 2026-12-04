@@ -6,7 +6,7 @@ and Builder), the Hub's screens, the Cloudflare edge and the shared contracts.
 
 ## Where to look
 
-- **What to do:** the [project board](https://github.com/users/leandrotcawork/projects/1). One card
+- **What to do:** the [project board](https://github.com/orgs/AI-Conexus/projects/1). One card
   is one GitHub issue; its milestone says where it sits in the order. The card holds the objective,
   the screen test, the units (sub-issues), the approval and the evidence. [docs/roadmap.md](docs/roadmap.md)
   is only the direction.
@@ -15,7 +15,7 @@ and Builder), the Hub's screens, the Cloudflare edge and the shared contracts.
 - **Why:** [docs/decisions/](docs/decisions/), one durable decision per file. A card's approval is
   the founder's words on its GitHub card.
 - **The rules:** [docs/guides/](docs/guides/) and [.agents/references/delivery.md](.agents/references/delivery.md), cited by identifier and never restated.
-- **The map of every document:** [docs/index.md](docs/index.md). The design is
+- **The map of every document:** [knowledge/llms.txt](knowledge/llms.txt), generated. The design is
   [docs/architecture.md](docs/architecture.md). How the code works today is `knowledge/`; it
   describes code, never a rule.
 - **The folder you change:** `apps/*` and `packages/*` each have an `AGENTS.md`. Read the most

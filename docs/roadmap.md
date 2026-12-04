@@ -1,7 +1,11 @@
+---
+description: The direction of Conexus and what is not done now, in the founder's words.
+---
+
 # Roteiro do Conexus
 
 O que fazer, em que ordem e em que estado está cada coisa fica no
-[quadro do projeto](https://github.com/users/leandrotcawork/projects/1), com um cartão por passo, e
+[quadro do projeto](https://github.com/orgs/AI-Conexus/projects/1), com um cartão por passo, e
 nos [marcos](https://github.com/developmentconexus-ops/conexus/milestones) que o ordenam. Esta
 página guarda só a direção. Ela não traz lista de tarefas nem ordem: o que mudar na ordem muda no
 quadro.
@@ -40,7 +44,7 @@ O código dos agentes mora em `packages/agents`
 ([0084](decisions/apps/0084-the-builder-is-a-server-folder-the-studio-is-for-development.md)). O
 Mastra Studio roda só num Hub local, atrás do cookie do Hub, e nunca em produção.
 
-Cada área tem uma trilha, o campo Trilha do [quadro](https://github.com/users/leandrotcawork/projects/1).
+Cada área tem uma trilha, o campo Trilha do [quadro](https://github.com/orgs/AI-Conexus/projects/1).
 Dados, Agentes e Apps e Redesenho andam em paralelo e não são produtos separados: um marco é o ponto
 em que a parte de cada trilha para ele tem de estar pronta.
 

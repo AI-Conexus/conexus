@@ -1,3 +1,7 @@
+---
+description: Give the Hub the token and the addresses it sends invitations with.
+---
+
 # Set up the invitation mail
 
 How the Hub gets the token and the addresses it sends invitations with. Decision:

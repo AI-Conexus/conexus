@@ -1,3 +1,7 @@
+---
+description: Build the machine template the Builder's machines start from.
+---
+
 # Build the Builder's machine template
 
 The template the Builder's E2B machines start from ([0051](../decisions/apps/0051-builder-machine-git-and-copy-in-r2.md),

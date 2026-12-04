@@ -1,9 +1,13 @@
+---
+description: What Conexus allows of the Impeccable front-end skill.
+---
+
 # Impeccable in Conexus
 
 Impeccable is a front-end skill installed on the machine, not in this repository. Conexus uses its
 commands for structure and review and, in the visual phase of the redesign, to draw directions; the
 repository owns the visual identity ([design](../guides/design.md)) and the skills of
-[`docs/index.md`](../index.md) cite this file for what is allowed. Founder, 2026-10-19: "Aprovado
+`.agents/skills/` cite this file for what is allowed. Founder, 2026-10-19: "Aprovado
 tudo" on the structure study, call 6 A; on opening the visual phase, 2026-11-26: "3. Sim".
 
 ## What the repository holds

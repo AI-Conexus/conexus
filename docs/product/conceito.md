@@ -1,3 +1,7 @@
+---
+description: What Conexus is, for whom, what a person must achieve and the experience principles.
+---
+
 # O conceito do Conexus
 
 Estado: **aprovado em 2026-11-17**, com o ajuste da língua (seção 8). A primeira versão caiu no mesmo dia: o fundador refez o conceito (seção 1).

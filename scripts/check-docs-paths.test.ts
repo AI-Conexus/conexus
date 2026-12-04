@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { after, test } from 'node:test'
+import { described } from './test-check-docs.ts'
 
 const SCRIPT = resolve(import.meta.dirname, 'check-docs.ts')
 const dirs: string[] = []
@@ -14,8 +15,7 @@ after(() => {
 const SERVER = 'apps/server/src/hub/copies/public.ts'
 const CLEAN: Record<string, string> = {
   'AGENTS.md': 'Instructions.\n',
-  'docs/index.md': '- [code](guides/code.md): rules.\n- [decisions](decisions/): records.\n',
-  'docs/guides/code.md': '- **C1.** A rule.\n',
+  'docs/guides/code.md': described('- **C1.** A rule.\n'),
   'docs/decisions/.keep': '',
   [SERVER]: '',
   'site/modules.json': '[{ "folder": "platform", "label": "Plataforma" }]',
@@ -47,7 +47,7 @@ test('recusa path-missing: um caminho entre crases que nenhum arquivo tem', () =
 
 test('recusa path-missing: um caminho relativo ao documento que não existe', () => {
   refused(
-    { 'docs/guides/code.md': '- **C1.** A rule, see `../gone/x.ts`.\n' },
+    { 'docs/guides/code.md': described('- **C1.** A rule, see `../gone/x.ts`.\n') },
     '../gone/x.ts',
     'docs/guides/code.md',
   )
@@ -71,7 +71,9 @@ test('aceita o caminho que termina num arquivo, com ou sem pasta de cima e com l
 
 test('aceita o caminho relativo ao documento que chega a um arquivo', () => {
   const run = check({
-    'docs/guides/code.md': '- **C1.** A rule, see `../../apps/server/src/hub/copies/public.ts`.\n',
+    'docs/guides/code.md': described(
+      '- **C1.** A rule, see `../../apps/server/src/hub/copies/public.ts`.\n',
+    ),
   })
   assert.equal(run.status, 0, run.stderr)
 })

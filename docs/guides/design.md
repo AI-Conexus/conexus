@@ -1,3 +1,7 @@
+---
+description: The rules for how Conexus looks, moves and speaks.
+---
+
 # Design guide
 
 How Conexus looks, moves and speaks. The [DESIGN.md](../../DESIGN.md) at the root, in the

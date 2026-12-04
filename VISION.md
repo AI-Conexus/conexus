@@ -1,3 +1,7 @@
+---
+description: What Conexus is for, what it owns and what it refuses.
+---
+
 # Visão
 
 O Conexus existe para que uma empresa com muitos dados, vários conectores e sistemas que não conversam entre si junte tudo isso, e o conhecimento de como ela opera, numa camada de contexto e ontologia que aprende com o uso.

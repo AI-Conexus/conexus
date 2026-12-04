@@ -1,3 +1,7 @@
+---
+description: The rules for how Conexus stores data and changes its schema.
+---
+
 # Data guide
 
 How Conexus stores data and changes its schema. This guide follows

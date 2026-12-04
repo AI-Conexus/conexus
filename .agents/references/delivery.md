@@ -130,6 +130,6 @@ How a roadmap step moves from its card to the founder's use. These rules adapt
   that template (2,000 words at most), one Opus unit review, one re-review at most, one step review
   with QA for screens. Dados owns
   `packages/connectors/src/<provider>/` and its fakes, and a change to a shared contract
-  (`packages/hub-api`, migrations, `docs/index.md`, guides) **must** be read by the Agentes e Apps track.
+  (`packages/hub-api`, migrations, `knowledge/llms.txt`, guides) **must** be read by the Agentes e Apps track.
   [review]
 

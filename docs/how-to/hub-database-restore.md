@@ -1,3 +1,7 @@
+---
+description: Take the Hub database back to an earlier minute and check that the Hub returned correctly.
+---
+
 # Restaurar o banco do Hub
 
 Como voltar o banco do Hub a um minuto anterior, no Neon, e conferir que o Hub voltou certo. Vale para qualquer restauração, por erro ou por teste. O ramo guarda dois bancos, o do Hub e o das conversas do Builder: os dois voltam juntos ao mesmo minuto.

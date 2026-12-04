@@ -10,12 +10,12 @@ ficam fora daqui, no repositório privado das provas.
 
 ## O que ler
 
-- **[O quadro do projeto](https://github.com/users/leandrotcawork/projects/1)**: o que fazer, a
+- **[O quadro do projeto](https://github.com/orgs/AI-Conexus/projects/1)**: o que fazer, a
   ordem e o estado de cada passo, com um cartão por passo. O cartão diz o que você vai conseguir
   fazer no fim dele e guarda a sua aprovação. Em português.
 - **[O roteiro](docs/roadmap.md)**: só a direção, e as suas palavras. Em português.
-- **[O mapa dos documentos](docs/index.md)**: cada documento em uma linha, com o assunto de que ele
-  é dono.
+- **[O mapa dos documentos](knowledge/llms.txt)**: cada documento em uma linha, com uma frase sobre
+  ele. É gerado, em inglês.
 
 Os guias, a arquitetura, os registros de decisão, as instruções dos agentes e as skills estão em
 inglês, porque são os agentes que os leem quando estudam, constroem e revisam. Cada registro de

@@ -1,3 +1,7 @@
+---
+description: Give the Hub the key that creates and deletes each company's Neon project.
+---
+
 # Set up the companies' databases
 
 How the Hub gets the key that creates and deletes each company's Neon project. Decision:

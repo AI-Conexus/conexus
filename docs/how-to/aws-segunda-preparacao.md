@@ -1,3 +1,7 @@
+---
+description: The second preparation of the AWS account, so the Release publishes the copy platform.
+---
+
 # A segunda preparação da conta da AWS: a plataforma da cópia
 
 O que só um administrador faz, depois da [primeira preparação](aws-conta-de-laboratorio.md), para a

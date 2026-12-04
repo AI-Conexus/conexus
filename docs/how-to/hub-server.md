@@ -1,3 +1,7 @@
+---
+description: Prepare the Hub's server and publish to it.
+---
+
 # Set up the Hub server
 
 Decision: [0035](../decisions/platform/0035-publish-through-a-runner-on-the-server.md).

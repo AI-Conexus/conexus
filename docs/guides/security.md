@@ -1,3 +1,7 @@
+---
+description: The rules on who may act, how identity is proved, where secrets live and what may leave.
+---
+
 # Security guide
 
 Who may act, how a person proves identity, where secrets live and what may leave. This guide follows

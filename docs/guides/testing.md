@@ -1,3 +1,7 @@
+---
+description: The rules for what counts as proof.
+---
+
 # Testing guide
 
 What counts as proof. This guide adapts the automated testing section of the

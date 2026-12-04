@@ -15,7 +15,7 @@ function published(path) {
 function rewritten(url, type = 'link') {
   const node = { type, url }
   const transform = outsideLinks({ root: ROOT, published, repository: REPOSITORY })
-  transform({ type: 'root', children: [node] }, { path: resolve(ROOT, 'docs/index.md') })
+  transform({ type: 'root', children: [node] }, { path: resolve(ROOT, 'docs/roadmap.md') })
   return node.url
 }
 

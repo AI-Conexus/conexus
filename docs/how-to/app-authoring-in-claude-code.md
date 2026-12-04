@@ -1,3 +1,7 @@
+---
+description: Build an app on your computer with Claude Code and the Conexus skills; publishing from there is not possible yet.
+---
+
 # Construir um app no Claude Code com as skills do Conexus
 
 A pasta `packages/app-authoring` é um plugin do Claude Code. Ela leva as mesmas skills que o

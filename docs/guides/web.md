@@ -1,3 +1,7 @@
+---
+description: The rules for how the Hub's screens are organized and written.
+---
+
 # Web guide
 
 How the Hub's screens are organized and written. Rules read as the opening of the
