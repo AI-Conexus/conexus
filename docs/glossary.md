@@ -12,14 +12,14 @@ gives the exact text.
 ## Agent Builder
 
 The agent that builds a company's agents and tools. A tool it writes is code it wrote and tested,
-beside a tool that reads one connection. Owner: [the vision](../VISION.md).
+beside a tool that reads one connection. Owner: [the vision](/VISION.md).
 
 On screen: "Conexus em Agentes", in the record of data reads.
 
 ## Agents
 
 The Solution that puts AI to work on a company's context: it asks, analyses, automates and
-writes. Owner: [the vision](../VISION.md).
+writes. Owner: [the vision](/VISION.md).
 
 ## App
 
@@ -30,7 +30,7 @@ version. Owner: [apps and the Builder](../knowledge/apps/overview.md).
 ## Apps
 
 The Solution that turns a company's processes into screens, built by talking to the
-[Builder](#builder). Owner: [the vision](../VISION.md).
+[Builder](#builder). Owner: [the vision](/VISION.md).
 
 ## Assistant
 
@@ -84,7 +84,7 @@ On screen: "Cópia", the layer of copied tables.
 ## Data & Context
 
 The Solution that owns the access contract: every agent and every app reaches a company's data only
-through it. Owner: [the vision](../VISION.md).
+through it. Owner: [the vision](/VISION.md).
 
 On screen: "Dados".
 
@@ -147,7 +147,7 @@ and is a fact of the installation, not a [role](#role) in a company. Owner: [per
 ## Platform
 
 What comes with every Solution and is not sold alone: identity, companies, Projects, publishing, the
-edge and metering. Owner: [the vision](../VISION.md).
+edge and metering. Owner: [the vision](/VISION.md).
 
 ## Preview
 
@@ -187,7 +187,7 @@ in `.agents/skills/`. Owner: [app authoring](../knowledge/apps/app-authoring.md)
 
 One of the three products Conexus sells on the [Platform](#platform):
 [Data & Context](#data--context), [Agents](#agents) and [Apps](#apps). Owner:
-[the vision](../VISION.md).
+[the vision](/VISION.md).
 
 ## Subject
 

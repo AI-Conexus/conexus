@@ -15,9 +15,11 @@ The tutorial needs no database, no secret and no outside service.
 
 You need:
 
-- Git, with access to the `AI-Conexus/conexus` repository on GitHub.
-- Node, at the version that `.nvmrc` names: `24.21.0`.
-- pnpm, at the version that `packageManager` names in the root `package.json`: `12.26.0`.
+- Git, with access to the `AI-Conexus/conexus` repository on GitHub, and your name and email set
+  with `git config --global user.name` and `git config --global user.email`, because step 5 makes a
+  commit.
+- Node, at the version that the repository's `.nvmrc` file names.
+- pnpm, at the version that `packageManager` names in the repository's root `package.json`.
 
 [How to run it](../../knowledge/start/run.md) lists every command of the repository.
 
@@ -31,6 +33,12 @@ cd conexus
 ```
 
 ## 2. Install the packages
+
+Switch to the Node version of `.nvmrc`. With nvm, run this in the `conexus` folder:
+
+```bash
+nvm use
+```
 
 Install every package of the repository, at the versions of the lockfile:
 
@@ -140,7 +148,9 @@ Run the command a last time:
 pnpm run check:local packages/app/src/client.test.ts
 ```
 
-The output ends green again, with `check-local: green`.
+The output ends green again, with `check-local: 9 steps over 0 changed files` and
+`check-local: green`. It counts no changed file, because after the revert your branch has the same
+files as `main`.
 
 ## 8. Clean up
 
@@ -157,5 +167,6 @@ You installed Conexus, ran one test file with `pnpm run check:local`, broke the 
 saw the test catch it. Every change you push passes the same command first, with the test files the
 change touches.
 
-If a step shows something else, compare your Node and pnpm versions with the ones above, and then
+If a step shows something else, compare your Node and pnpm versions with `.nvmrc` and with `packageManager` in
+`package.json`, and then
 read [how to run it](../../knowledge/start/run.md).

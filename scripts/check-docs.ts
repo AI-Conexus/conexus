@@ -192,13 +192,20 @@ function decoded(fragment: string): string {
   }
 }
 
+/** The file a link points to. A link that starts with / is read from the repository root, as GitHub
+ * and Docusaurus read it; any other from the folder of the file it is in. */
+function linkTarget(file: string, path: string): string {
+  if (path === '') return resolve(root, file)
+  return path.startsWith('/') ? join(root, path) : resolve(root, dirname(file), path)
+}
+
 function checkLinks(file: string, text: string) {
   const code = withoutCode(text)
   const targets = [...code.matchAll(INLINE_LINK), ...code.matchAll(REFERENCE_DEFINITION)]
   for (const match of targets) {
     const [path = '', fragment] = (match[1] ?? '').split('#')
     if (/^[a-z][a-z0-9+.-]*:/i.test(path)) continue
-    const target = path === '' ? resolve(root, file) : resolve(root, dirname(file), path)
+    const target = linkTarget(file, path)
     if (!existsSync(target)) fail('broken-link', file, path)
     else if (fragment && target.endsWith('.md') && statSync(target).isFile()) {
       const id = decoded(fragment).toLowerCase()

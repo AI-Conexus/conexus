@@ -24,6 +24,14 @@ test('aceita o corpo de SKILL.md com 1.000 palavras, sem contar o cabeçalho', (
   assert.equal(run.status, 0, run.stderr)
 })
 
+test('a link from the repository root resolves', () => {
+  const fine = check({ 'docs/guides/code.md': described('- **C1.** See [the map](/AGENTS.md).\n') })
+  assert.equal(fine.status, 0, fine.stderr)
+  const broken = check({ 'docs/guides/code.md': described('- **C1.** See [gone](/gone.md).\n') })
+  assert.equal(broken.status, 1)
+  assert.match(broken.stderr, /^broken-link: docs\/guides\/code\.md: \/gone\.md$/m)
+})
+
 test('a document in docs/ without a description is refused', () => {
   const run = check({ 'docs/how-to/x.md': '# X\n' })
   assert.equal(run.status, 1, run.stdout)

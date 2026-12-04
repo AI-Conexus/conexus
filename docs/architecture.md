@@ -28,7 +28,7 @@ at launch.
 5. **Readable.** One language, one tree, and walls checked by a machine, so a person or an agent
    finds any fact's owner [0002] [0003].
 
-**What the product never does** is [`VISION.md`](../VISION.md), in Portuguese.
+**What the product never does** is [`VISION.md`](/VISION.md).
 
 **Who has a stake.** The founder: product owner, operator, and the person who closes each step by
 using it. Company administrators and members, who use the Hub and apps. The agents that build

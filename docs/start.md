@@ -7,14 +7,14 @@ slug: /
 # Start here
 
 Conexus joins a company's systems and know-how into one context that its agents and apps read.
-[The vision](../VISION.md) says what Conexus is for, what it owns and what it refuses.
+[The vision](/VISION.md) says what Conexus is for, what it owns and what it refuses.
 
 This page is for a new teammate, and for the agents that work beside the team. Agents also read
 `knowledge/llms.txt`, which lists every document of the repository.
 
 ## Your first week
 
-1. Read [the vision](../VISION.md), so that you know what a change must keep.
+1. Read [the vision](/VISION.md), so that you know what a change must keep.
 2. Learn the words of the product in [the glossary](glossary.md).
 3. [Make your first change](tutorials/first-change.md): run a test, break it and mend it.
 4. Read [Conexus from the inside](../knowledge/start/index.md), the map of the code, and then the
