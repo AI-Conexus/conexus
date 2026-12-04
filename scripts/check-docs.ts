@@ -20,6 +20,7 @@ import {
   words,
 } from './check-docs-method.ts'
 import { pathProblems, suffixesOf } from './check-docs-paths.ts'
+import { publishedProblems } from './check-docs-published.ts'
 import { stackProblems, workspaceNames } from './check-docs-stack.ts'
 import { runCommand } from './command.ts'
 import {
@@ -334,6 +335,7 @@ pathProblems(texts, suffixesOf(repository), fail)
 problems.push(...stackProblems(root))
 checkKnowledge()
 checkPackagesPage()
+problems.push(...publishedProblems(root))
 if (args.values.base !== undefined) reportCoveringPages(args.values.base)
 
 if (problems.length > 0) {

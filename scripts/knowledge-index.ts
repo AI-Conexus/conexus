@@ -169,9 +169,14 @@ export function packagesPage(root: string): {
   return { page, count: rows.length, problems }
 }
 
+/** The documents the site publishes; a tree with no published.json publishes none. */
+export function publishedDocuments(root: string): string[] {
+  if (!existsSync(join(root, PUBLISHED))) return []
+  return publishedGlobs(root).flatMap((pattern) => found(root, pattern))
+}
+
 function documentSections(root: string): [string, string[]][] {
-  const globs = publishedGlobs(root)
-  const published = globs.flatMap((pattern) => found(root, pattern))
+  const published = publishedDocuments(root)
   return DOCUMENTS.map(([title, pattern]) => [
     title,
     published.filter((path) => pattern.test(path)).map((path) => documentEntry(root, path)),
