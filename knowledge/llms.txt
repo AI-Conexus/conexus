@@ -3,7 +3,9 @@
 > Each link is a path from the repository root; on the site it is `https://dev.conexus.fun<path>`.
 
 ## Começar
-- [Conexus from the inside](/knowledge/start/index.md): The one server program, its two modules (Hub and Builder), where each part runs and the path of a request from a screen to Postgres.
+- [Conexus from the inside](/knowledge/start/index.md): What Conexus is and its architecture on one page, with the one server program, where each part runs and the path of a request from a screen to Postgres.
+- [How to run it](/knowledge/start/run.md): The commands of the root package.json, the local database for the server tests, and what the server needs to start.
+- [The stack](/knowledge/start/stack.md): What each runtime, library and outside service does inside Conexus; the reading list and traps stay in the stack reference.
 
 ## Lakehouse
 - [Lakehouse](/knowledge/lakehouse/overview.md): Each company's copy of its systems on AWS, from the connector kit through a Fargate task with Meltano to Iceberg tables in its own table bucket, refreshed with Athena and treated with dbt; what reads it today and what does not.

@@ -31,11 +31,16 @@ async function open(path, colorScheme = 'light', width = 1280) {
   return page
 }
 
-test('o tema desenha o diagrama do Lakehouse na página', async () => {
-  const page = await open(LAKEHOUSE)
-  await page.locator('.diagram > .docusaurus-mermaid-container > svg').first().waitFor()
-  await page.close()
-})
+for (const [name, path] of [
+  ['do Lakehouse', LAKEHOUSE],
+  ['da entrada', '/'],
+]) {
+  test(`o tema desenha o diagrama ${name} na página`, async () => {
+    const page = await open(path)
+    await page.locator('.diagram > .docusaurus-mermaid-container > svg').first().waitFor()
+    await page.close()
+  })
+}
 
 for (const width of [1280, 390]) {
   test(`Ampliar abre o diagrama no tamanho do viewBox e Fechar o tira da página em ${width}`, async () => {
