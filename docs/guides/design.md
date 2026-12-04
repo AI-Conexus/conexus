@@ -144,7 +144,7 @@ churn, not runtime style enforcement; do not extend this check to vendor-generat
 
 The brand piece retains Encaixe, the mark's pieces separating and fitting while work runs.
 
-- **V26.** Motion **should** follow the [motion sheet](../product/movimento.md): a short scale,
+- **V26.** Motion **should** follow [DESIGN.md, Motion](../../DESIGN.md): a short scale,
   two springs (the press and the change of a switch or checkbox), and no animated width or height.
   Under `prefers-reduced-motion` nothing animates, not even a fade, copied library pieces
   included, and the final state stays comprehensible. Failure: the drawer still animates

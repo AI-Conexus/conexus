@@ -314,7 +314,7 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
-          read_by_site='^(site/|knowledge/|packages/[^/]+/README\.md$|VISION\.md$|docs/architecture\.md$|docs/(how-to|guides|decisions|reference)/|docs/product/(conceito|mapa|catalogo|movimento)\.md$|DESIGN\.md$|apps/web/src/brand/fonts/|\.github/workflows/ci\.yml$)'
+          read_by_site='^(site/|knowledge/|packages/[^/]+/README\.md$|VISION\.md$|docs/(architecture|start|glossary)\.md$|docs/(how-to|guides|decisions|reference|tutorials)/|DESIGN\.md$|apps/web/src/brand/fonts/|\.github/workflows/ci\.yml$)'
           if changed="$(git diff --no-renames --name-only "origin/${BASE_REF}...HEAD")" && ! grep -qE "$read_by_site" <<<"$changed"; then
             echo "run=false" >> "$GITHUB_OUTPUT"
             echo "Nothing the site reads changed: its build is skipped." >> "$GITHUB_STEP_SUMMARY"

@@ -425,3 +425,9 @@ Muda: o `docs/index.md` sai. A L24 do guia de entrega passa a pedir `description
 Em 2026-12-04, às decisões do estudo `docs-padrao`, o fundador respondeu: B (adotar o padrão pelas referências) "Sim"; C (a língua) "Tudo em Ingles, com i18n, depois adicionamos a doc em portugues"; D (as abas) "Sim, e deixar cada aba ter um overview mostrando igual mastra, quando voce clica ele atévai pra outra aba com todos os tópico daquela parte."; E "Okay"; G "Okay". E à H, sobre a `VISION.md` e as páginas de produto: "Okay aprovo, mas quero começar agora / H2 e reestrutura elas inteiras também". É o card #1831 (L20).
 
 Muda: nasce o guia `docs/guides/docs.md`, com as regras `X`, que adota o Diátaxis, o guia de estilo do Google, o GitLab e a Mastra por referência. A L23 passa a dizer que a documentação do site é em inglês, a visão e as páginas de produto incluídas, e que o português entra pelo i18n. Para o guia de entrega caber no teto, a L24 deixa de repetir o teto das palavras de um card, que a tabela logo abaixo já diz. A G mantém o aviso de página desatualizada como aviso.
+
+## Mudança de método: a V26 aponta para o `DESIGN.md`
+
+Em 2026-12-04, à emenda da H do card #1831 (não traduzir as quatro páginas de produto, e sim absorvê-las nos donos de hoje e apagá-las), o fundador respondeu "Aprovo", e depois: "Aprovo e baseado em tudo que estamos fazendo, sobre restruturação conexus, marcos, cards e etc, criticar e polish vision baseado em referencias que nos guiam". É o card #1831 (L20).
+
+Muda: a V26 do guia de design deixa de apontar a folha de movimento, que sai, e passa a apontar a seção Motion do `DESIGN.md`, a dona do movimento desde a U8. Nenhuma regra muda.

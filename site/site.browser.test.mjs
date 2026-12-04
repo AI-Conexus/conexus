@@ -5,37 +5,16 @@
 // It opens what `npm run build` wrote in Chromium.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { existsSync, globSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, globSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { after, before, test } from 'node:test'
+import { test } from 'node:test'
 import { load } from 'js-yaml'
-import { chromium } from 'playwright-core'
+import { BUILD, cards, NAVBAR, ORIGIN, open } from './browser.mjs'
 
-const BUILD = join(import.meta.dirname, 'build')
-const ORIGIN = 'http://site.test'
 const LAKEHOUSE = '/knowledge/lakehouse/overview/'
-let browser
-
-before(async () => {
-  browser = await chromium.launch()
-})
-after(() => browser?.close())
-
-async function open(path, colorScheme = 'light', width = 1280) {
-  const page = await browser.newPage({ colorScheme, viewport: { width, height: 800 } })
-  await page.route(`${ORIGIN}/**`, (route) => {
-    const file = join(BUILD, new URL(route.request().url()).pathname)
-    const served =
-      existsSync(file) && statSync(file).isDirectory() ? join(file, 'index.html') : file
-    return existsSync(served) ? route.fulfill({ path: served }) : route.fulfill({ status: 404 })
-  })
-  await page.goto(`${ORIGIN}${path}`)
-  return page
-}
-
 for (const [name, path] of [
   ['Lakehouse', LAKEHOUSE],
-  ['entry', '/'],
+  ['Conexus from the inside', '/knowledge/start/'],
 ]) {
   test(`the theme draws the ${name} diagram on the page`, async () => {
     const page = await open(path)
@@ -119,7 +98,6 @@ for (const scheme of ['light', 'dark']) {
   })
 }
 
-const NAVBAR = '.navbar__items:not(.navbar__items--right) .navbar__link'
 const MODULES = [
   ['Access', 'access'],
   ['Connectors', 'connectors'],
@@ -128,13 +106,6 @@ const MODULES = [
   ['Apps and the Builder', 'apps'],
   ['Platform', 'platform'],
   ['Memory and Ontology', 'memory'],
-]
-const PRODUCT = [
-  '/VISION/',
-  '/docs/product/conceito/',
-  '/docs/product/mapa/',
-  '/docs/product/catalogo/',
-  '/docs/product/movimento/',
 ]
 const PARTS = MODULES.filter(
   ([, folder]) => globSync(`../knowledge/${folder}/*.md`, { cwd: import.meta.dirname }).length,
@@ -152,24 +123,13 @@ test('the five tabs', async () => {
   await page.close()
 })
 
-/** The cards of an overview: each one's title and sentence. */
-function cards(page) {
-  return page.locator('article a.card').evaluateAll((all) =>
-    all.map((card) => ({
-      title: card.querySelector('.theme-doc-card-title')?.textContent,
-      sentence: card.querySelector('p')?.textContent ?? '',
-      href: card.getAttribute('href'),
-    })),
-  )
-}
-
 test('each tab opens its overview', async () => {
   const page = await open(LAKEHOUSE, 'light', 1366)
   for (const [tab, path, key, expected] of [
     ['Understand', '/understand/', 'title', [...PARTS, 'Architecture', 'Decisions']],
     ['Do', '/do/', 'title', ['Develop', 'Operate']],
     ['Look up', '/look-up/', 'title', ['Reference', 'Rules']],
-    ['Product', '/product/', 'href', PRODUCT],
+    ['Product', '/product/', 'href', ['/VISION/']],
   ]) {
     await page.locator(NAVBAR, { hasText: tab }).click()
     await page.waitForURL(`${ORIGIN}${path}`)
@@ -268,7 +228,14 @@ test('the sidebar sections are English', async () => {
     await page.waitForURL(`${ORIGIN}/knowledge/${folder}/overview/`)
   }
   await page.goto(`${ORIGIN}/knowledge/start/run/`)
-  assert.deepEqual(await rows(page), ['Conexus from the inside', 'How to run it', 'The stack'])
+  assert.deepEqual(await rows(page), [
+    'Start here',
+    'Glossary',
+    'Make your first change',
+    'Conexus from the inside',
+    'How to run it',
+    'The stack',
+  ])
   await page.close()
 })
 
@@ -296,19 +263,6 @@ test('Reference lists stack, boundaries, screens and packages', async () => {
     '/docs/reference/packages/',
   ])
   assert.ok(!existsSync(join(BUILD, 'docs/reference/impeccable.md')), 'impeccable.md is served')
-  await page.close()
-})
-
-test('Product shows only what is approved', async () => {
-  const page = await open('/VISION/', 'light', 1366)
-  const links = await page
-    .locator('.theme-doc-sidebar-menu a[href]')
-    .evaluateAll((all) => all.map((link) => link.getAttribute('href')))
-  assert.deepEqual(links, ['/product/', ...PRODUCT])
-  for (const proposed of ['jornadas', 'telas']) {
-    assert.ok(!existsSync(join(BUILD, 'docs/product', proposed)), `${proposed} is in the build`)
-    assert.ok(!existsSync(join(BUILD, `docs/product/${proposed}.md`)), `${proposed}.md is served`)
-  }
   await page.close()
 })
 

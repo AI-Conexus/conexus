@@ -20,12 +20,15 @@ const HEADER = [
 ]
 /** The sections of the published documents that are not pages of knowledge/, in the index's order. */
 const DOCUMENTS: readonly (readonly [string, RegExp])[] = [
+  ['Start', /^docs\/(start\.md|glossary\.md|tutorials\/)/],
   ['How-to', /^docs\/how-to\//],
   ['Decisions', /^docs\/decisions\//],
   ['Rules', /^docs\/(architecture\.md$|guides\/)/],
   ['Reference', /^(docs\/reference|packages)\//],
   ['Product', /^(VISION\.md$|docs\/product\/)/],
 ]
+/** The sections left out when they have no line. */
+const OPTIONAL = ['Start', 'How-to', REPOSITORY_SECTION]
 /** The documents at the root that only the repository shows; they need no front matter. */
 const ROOT_DOCUMENTS = ['AGENTS.md', 'README.md', 'DESIGN.md', 'PRODUCT.md']
 /** The folder's writing rules, not a page. */
@@ -244,16 +247,24 @@ function repositoryOnly(root: string): string[] {
     .map((path) => documentEntry(root, path))
 }
 
+/** The sections in order, those of one title joined under the first. */
+function joined(sections: readonly (readonly [string, string[]])[]): [string, string[]][] {
+  const byTitle = new Map<string, string[]>()
+  for (const [title, lines] of sections)
+    byTitle.set(title, [...(byTitle.get(title) ?? []), ...lines])
+  return [...byTitle]
+}
+
 export function knowledgeIndex(root: string, pages: readonly Page[]): string {
-  const fixed = [
-    ...documentSections(root),
-    [REPOSITORY_SECTION, repositoryOnly(root)] as const,
-  ].filter(([title, lines]) => !['How-to', REPOSITORY_SECTION].includes(title) || lines.length > 0)
-  const sections = [
+  // The start documents open the Start module's section, before the pages of knowledge/start.
+  const documents = documentSections(root)
+  const sections = joined([
+    ...documents.filter(([title]) => title === 'Start'),
     ...moduleSections(root, pages),
-    ...fixed,
-    ['Not documented yet', undocumented(root, pages)] as const,
-  ]
+    ...documents.filter(([title]) => title !== 'Start'),
+    [REPOSITORY_SECTION, repositoryOnly(root)],
+    ['Not documented yet', undocumented(root, pages)],
+  ]).filter(([title, lines]) => !OPTIONAL.includes(title) || lines.length > 0)
   const blocks = sections.map(([title, lines]) => [`## ${title}`, ...lines].join('\n'))
   return `${[...HEADER, ...blocks].join('\n\n')}\n`
 }

@@ -1,7 +1,6 @@
 ---
 title: Conexus from the inside
 description: What Conexus is and its architecture on one page, with the one server program, where each part runs and the path of a request from a screen to Postgres.
-slug: /
 packages:
   - "@conexus/server"
   - "@conexus/web"
@@ -42,7 +41,7 @@ This page is the map. [The stack](stack.md) says what each library and service d
 [how to run it](run.md) gives the commands. Subjects have their own pages:
 [agents and Mastra](../agents/overview.md), [the platform](../platform/overview.md),
 [apps and the Builder](../apps/overview.md) and [the lakehouse](../lakehouse/overview.md). Why it exists and what it refuses is
-[the vision](../../VISION.md); the walls and their reasons are [the architecture](../../docs/architecture.md).
+[the vision](/VISION.md); the walls and their reasons are [the architecture](../../docs/architecture.md).
 
 ```mermaid
 flowchart LR

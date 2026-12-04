@@ -22,7 +22,7 @@
     "build": "docusaurus build",
     "serve": "docusaurus serve",
     "pretest": "playwright-core install chromium-headless-shell",
-    "test": "node --test outside-links.test.mjs redirects.test.mjs llms.test.mjs mermaid.test.mjs tokens.test.mjs translations.test.mjs site.browser.test.mjs"
+    "test": "node --test outside-links.test.mjs redirects.test.mjs llms.test.mjs mermaid.test.mjs tokens.test.mjs translations.test.mjs site.browser.test.mjs reader.browser.test.mjs"
   },
   "dependencies": {
     "@docusaurus/core": "3.10.2",

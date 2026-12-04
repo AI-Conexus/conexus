@@ -1,104 +1,133 @@
 ---
-description: What Conexus is for, what it owns and what it refuses.
+title: Vision
+description: What Conexus is for, who it serves, what it owns and what it refuses.
 ---
 
-# Visão
+# Vision
 
-O Conexus existe para que uma empresa com muitos dados, vários conectores e sistemas que não conversam entre si junte tudo isso, e o conhecimento de como ela opera, numa camada de contexto e ontologia que aprende com o uso.
-Ele serve empresas e indústrias, com gente que programa e gente que não programa, e transforma os sistemas ligados e o que as pessoas aprovam em respostas, automações, agentes e apps daquela empresa.
-Ele é dono de exatamente uma coisa: o contexto da empresa, de onde leem os agentes, os apps e os sistemas de fora que ela autorizar.
+Conexus exists so that a company with a lot of data, many connectors and systems that do not talk to each other can join all of it, and the know-how of how it operates, into one context and ontology layer that learns from use.
+It serves companies and industries, with people who write code and people who do not, and turns the linked systems and what people approve into answers, automations, agents and apps for that company.
+It owns exactly one thing: the company's context, which its agents, its apps and the outside systems it authorizes read.
 
-## Um produto, três Solutions
+## Who it serves
 
-O Conexus se vende como três Solutions sobre uma Plataforma: Conexus Data & Context, Conexus Agents e Conexus Apps.
-Na tela elas se chamam Dados e contexto, Agentes e Apps.
-A Plataforma vem com qualquer Solution e não se vende sozinha.
-Cada empresa tem as suas Solutions ligadas numa plataforma só, e o uso é medido por Solution.
-Data & Context se vende sozinho: a empresa pode ter só o lago e o contexto, lidos pelos sistemas e agentes dela pela porta de fora do Hub.
-Agents se vende sem Data & Context só com a leitura ao vivo pelo kit, porque sem o lago nada se copia para lugar nenhum.
-Apps não se vende sem Agents, porque o Builder é um agente e o agente dentro do app é o agente do Projeto.
-Cada capacidade do Conexus tem uma lógica só, que serve toda conversa e toda tela, e nunca uma cópia por Solution.
+- **Who prepares the company** links the systems, invites the people, decides who reads what, approves what enters the context and publishes.
+- **Who knows the operation** asks, proposes concepts and rules, asks for an app and uses the apps, and may not write code.
+- **Who builds** creates agents, tools and automations in a Project, reads and follows the code, and may write code.
+- **Who only uses an app** opens it, and in the Hub sees only their apps.
+- **Who operates the installation** registers the companies and watches the state of the Hub from the Central.
 
-## O dado é verdadeiro e diz de onde veio
+## One product, three Solutions
 
-Todo valor mostrado como vindo de um sistema saiu de uma leitura real e diz de qual sistema veio e de quando é.
-O que não se sabe aparece como indisponível, nunca como zero.
-O estado de um trabalho é o do servidor: o modelo nunca declara o trabalho pronto, e nenhuma tela diz "pronto" antes de o servidor confirmar.
-O dado oficial continua nos sistemas da empresa.
-Um número calculado no lago mostra a regra e as fontes de que saiu, e não toma o lugar do número do ERP.
+Conexus is sold as three Solutions on a Platform: Conexus Data & Context, Conexus Agents and Conexus Apps.
+The Platform comes with any Solution and is not sold alone.
+Each company has its Solutions linked on one platform, and use is measured by Solution.
+Data & Context is sold alone: a company can have only the lake and the context, read by its own systems and agents through the Hub's outside door.
+Agents is sold without Data & Context only with the live read through the kit, because without the lake nothing is copied anywhere.
+Apps is not sold without Agents, because the Builder is an agent, and so is the agent inside an app.
+Each capability of Conexus has one logic for every conversation and every screen, never a copy for each Solution.
 
-## Aprovação, publicação e credencial
+## Data is true and says where it came from
 
-A escrita num sistema pede aprovação só se quem constrói o app ou o agente quiser: por padrão pede, e dá para desligar.
-O Conexus nunca publica um app sozinho, nunca sobrescreve o trabalho mais novo de outra pessoa e nunca mostra uma credencial.
+Every value shown as coming from a system came from a real read, and says which system and when.
+What is not known shows as unavailable, never as zero.
+A job's state is the server's: the model never declares the work done, and no screen says "done" before the server confirms.
+The official data stays in the company's systems: a number computed in the lake shows its rule and sources, and does not replace the ERP's number.
 
-## Cada empresa no seu lugar
+## Approval, publishing and credentials
 
-Uma empresa nunca lê as linhas de outra, e um app nunca lê o dado de outro app.
-O isolamento é do sistema e vale quem quer que escreva a consulta, o modelo do Builder incluído.
-O código gerado não guarda segredo e não alcança a rede.
-O Conexus cadastra cada empresa, só um convite cria uma conta, e o Conexus nunca é membro de uma empresa.
+A write to a system asks for approval only if whoever builds the app or the agent wants it: it asks by default, and this can be turned off.
+Conexus never publishes an app on its own, never overwrites another person's newer work and never shows a credential.
 
-## Cada pessoa vê o que usa
+## Each company in its place
 
-O Hub é de quem prepara a empresa e de quem monta; o app é de quem o usa.
-Dados e contexto é para quem prepara a empresa e para quem é mais avançado: um membro comum pergunta e usa, sem precisar ver tabela nem consulta.
-Uma ação fora do papel fica à vista, desligada, e diz quem pode.
-Tudo que nasce numa conversa ganha uma linha numa lista, com estado e dono, e se abre sem reler a conversa.
-A língua não delimita o produto.
+A company never reads another company's rows, and an app never reads another app's data.
+The isolation belongs to the system and holds whoever writes the query, the Builder's model included.
+Generated code keeps no secret and does not reach the network.
+Conexus registers each company, only an invitation creates an account, and Conexus is never a member of a company.
+
+## Each person sees what they use
+
+The Hub belongs to those who prepare the company and those who build; an app belongs to those who use it.
+Data & Context is for the people who prepare the company and the more advanced ones: a regular member asks and uses, without having to see a table or a query.
+An action outside a person's role stays in view, turned off, and says who can.
+Everything born in a conversation gets a row in a list, with a state and an owner, and opens without rereading the conversation.
+One thing has one name and one place.
+Language does not bound the product.
 
 ## Conexus Data & Context
 
-Data & Context é dono do contrato de acesso: todo agente e todo app chegam ao dado da empresa só por ele, com três verbos, descrever, ler e agir.
-Quem decide de onde se lê é o contrato, pelo catálogo, nunca uma frase de prompt.
-O dado copiado mora no lago de cada empresa, e o lago é a única fonte dele: nenhum caminho paralelo copia o mesmo dado para outro lugar.
-A plataforma de dados que a empresa já tem só entra com o lago na nuvem do próprio cliente, e nunca como uma segunda fonte ao lado do lago.
-A ferramenta ao vivo de uma pessoa, como o Gmail dela, o agente consulta e nunca copia, porque não faz sentido cada funcionário ligar o próprio Gmail como fonte.
-O kit de conectores é a única definição de cada sistema e pode ser uma camada sobre código aberto, hoje o Singer; um conector de terceiros entra atrás do mesmo executor, nunca como segunda definição.
-Um conector escrito fora do kit, mesmo pelo desenvolvedor da empresa, é recusado, porque só o kit garante o login, a renovação e o registro de quem leu.
-O Conexus não é só o Sankhya, que é um conector de exemplo: nada se desenha para um sistema só, e uma capacidade nova nasce desenhada com duas classes de conector.
-A Ontologia, por cima do catálogo, é a única fonte de significado.
-Um conceito ou uma regra da empresa vale quando uma pessoa aprova; o que um agente aprendeu aparece como proposta, não como fato.
+Data & Context owns the access contract: every agent and every app reaches the company's data only through it, with three verbs: describe, read and act.
+The contract decides where a read comes from, through the catalog, never a prompt sentence.
+Copied data lives in each company's lake, and the lake is its only source: no parallel path copies the same data anywhere else.
+A data platform the company already has enters only with the lake in the customer's own cloud, and never as a second source beside the lake.
+The agent queries a person's live tool, such as their Gmail, and never copies it: it makes no sense for each employee to link their own Gmail as a source.
+The connector kit is the only definition of each system, and it can be a layer over open-source code; a third-party connector enters behind the same executor, never as a second definition.
+A connector written outside the kit, even by the company's own developer, is refused, because only the kit guarantees the sign-in, the renewal and the record of who read.
+Nothing is designed for one system: a new capability is born designed with two connector classes.
+The Ontology, on top of the catalog, is the only source of meaning.
+A concept or a rule of the company counts when a person approves it; what an agent learned shows as a proposal, not as a fact, because a wrong rule would hold for every agent without anyone seeing it.
 
 ## Conexus Agents
 
-Agents põe a inteligência artificial para trabalhar sobre o contexto da empresa: perguntar, analisar, automatizar e escrever.
-Todo agente lê com o papel de quem pergunta e segue o mesmo conhecimento da empresa.
-A memória de um agente não aprende sozinha: o que ele aprendeu só passa a valer depois de uma pessoa aprovar, porque uma regra errada valeria para todos os agentes sem ninguém ver.
-Uma regra de comportamento que importa vira mecanismo do motor, e não frase de prompt.
-O Construtor é o construtor de agentes completo da empresa e não se encolhe para caber numa etapa.
+Agents puts artificial intelligence to work on the company's context: to ask, analyse, automate and write.
+Every agent reads with the role of whoever asks and follows the same knowledge of the company.
+A behaviour rule that matters becomes an engine mechanism, not a prompt sentence.
+The Agent Builder is the company's complete agent builder and does not shrink to fit a step.
 
 ## Conexus Apps
 
-Apps faz os processos da empresa virarem tela, com a liberdade criativa que muitos ERPs e serviços travam.
-O app é da empresa, para a empresa, e quem entra nele é convidado pela empresa.
-Um app pode servir os clientes ou os fornecedores da empresa, só por convite dela, e nunca aberto ao público.
-Um app guarda o dado do processo que o ERP não tem; o que o ERP já guarda continua oficial no ERP.
-Cria-se conversando, e o resultado é código de verdade, que quem programa lê e acompanha.
-Quem programa pode escrever um app à mão, mas ele publica pelo mesmo contrato e passa pela mesma conferência do Builder.
-O Builder começa correto, não simples: o contrato da plataforma é rígido, e o resto é um ponto de partida que se edita.
-Um modelo pronto de app ou de agente é só um ponto de partida que cada empresa adapta, e nunca leva dado de uma empresa para outra.
-O plano vem antes do código, e cada pedido do plano aparece conferido no fim.
-Um app entregue funciona, porque o Builder confere o que construiu; app bonito e quebrado não é entrega.
-O app tem a cara da empresa, e os apps da mesma empresa parecem da mesma casa.
-O agente dentro do app é o agente do Projeto no Hub; o app só tem o visual, o stream e a ponte até ele.
-A medida de um app é um app grande e real de empresa, como um CRM, nunca um app de brinquedo.
+Apps turns the company's processes into screens, with the creative freedom that many ERPs and services lock.
+The app belongs to the company, is for the company, and the people who enter it are invited by the company.
+An app can serve the company's customers or suppliers, only by its invitation, and is never open to the public.
+An app keeps the process data that the ERP does not have.
+An app is created by talking, and the result is real code, which people who write code read and follow.
+A person who writes code can write an app by hand, but it publishes through the same contract and passes the same review as the Builder's.
+The Builder starts correct, not simple: the platform's contract is strict, and the rest is a starting point to edit.
+A ready-made app or agent template is only a starting point that each company adapts, and it never carries data from one company to another.
+The plan comes before the code, and each request in the plan shows as checked at the end.
+A delivered app works, because the Builder checks what it built; a pretty and broken app is not a delivery.
+The app looks like the company, and one company's apps look like one house.
+The agent inside the app is the Project's agent in the Hub; the app has only the look, the stream and the bridge to it.
+The measure of an app is a large, real company app, such as a CRM, never a toy app.
 
-## A Plataforma
+## The Platform
 
-A Plataforma é a identidade, as empresas, os Projetos, a publicação, a borda e a medição, e serve as três Solutions.
-Isolamento, várias empresas, o nascimento de cada empresa ao entrar e os limites de cada uma são parte do produto, e não detalhe.
-Parado, o Conexus fica barato: nada fica ligado sem uso, e o serviço acorda quando precisa.
-Toda parte se publica, volta e se restaura por uma pessoa, sem terminal.
+The Platform is identity, the companies, the Projects, publishing, the edge and metering, and it serves the three Solutions.
+Isolation, many companies, each company's birth when it joins and its limits are part of the product, not a detail.
+When idle, Conexus stays cheap: nothing runs unused, and the service wakes when needed.
+Every part is published, rolled back and restored by a person, without a terminal.
 
-## Escopo
+## What Conexus is not
 
-O Conexus não é o Lovable, o Dyad nem o Base44: não cria app para ser vendido e acessado pelo público.
-Ele não é um ERP e não é um console de banco.
-Ele não é uma ferramenta de arrastar e soltar: um fluxo ou um app pode ser visto num canvas, mas se muda conversando.
-Ele não é um agregador de conectores de terceiros.
-Ritmo, ordem e cortes de agora não são visão: ficam no roteiro.
-Regras de como fazer não são visão: ficam nos guias, citadas pelo identificador.
+Conexus is not Lovable, Dyad or Base44: it does not create apps to be sold to and reached by the public.
+It is not an ERP and it is not a database console.
+It is not a drag-and-drop tool: a flow or an app can be seen on a canvas, but it changes by talking.
+It is not an aggregator of third-party connectors.
+Pace, order and cuts are not vision: they live in the milestones and on the board.
+Rules of how to work are not vision: they live in the guides, cited by their identifier.
 
-A mudança alinha quando faz a empresa ler, perguntar, automatizar ou criar sobre o mesmo contexto, pelo contrato de acesso, mostra a fonte e a hora de todo dado, mantém cada empresa e cada app no seu lugar, e serve a empresa que usa, e quem ela convida, para qualquer classe de sistema.
-A mudança deve ser recusada quando mostra um valor que nenhuma leitura produziu, publica um app sozinha, sobrescreve o trabalho mais novo de outra pessoa, mostra uma credencial, deixa uma empresa ou um app ler o dado de outro, abre uma segunda fonte para o dado copiado ou para os conectores, dá significado fora da Ontologia, deixa um agente aprender sem aprovação, desenha para um sistema só, abre um app ao público, edita fora da conversa, publica um app sem o contrato e a conferência do Builder, ou duplica uma capacidade entre Solutions.
+## A change aligns when
+
+- It makes the company read, ask, automate or create on the same context.
+- It goes through the access contract.
+- It shows the source and the time of every piece of data.
+- It keeps each company and each app in its place.
+- It serves the company that uses it, and the people it invites.
+- It works for any class of system.
+
+## A change is refused when
+
+- It shows a value that no read produced.
+- It publishes an app on its own.
+- It overwrites another person's newer work.
+- It shows a credential.
+- It lets a company or an app read another one's data.
+- It opens a second source for the copied data or for the connectors.
+- It gives meaning outside the Ontology.
+- It lets an agent learn without approval.
+- It designs for one system only.
+- It opens an app to the public.
+- It edits outside the conversation.
+- It publishes an app without the Builder's contract and review.
+- It duplicates a capability between Solutions.

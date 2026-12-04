@@ -7,7 +7,7 @@ description: Who reaches each area, what they want, which screens they pass and 
 Estado: a Base aprovada em 2026-11-17, com JB5 redesenhada como alvo na segunda rodada; as outras áreas seguem como proposta
 
 Este documento diz quem chega a cada área, o que quer, por quais telas passa e onde para hoje. Parte
-do [conceito](conceito.md) e do [mapa das áreas](mapa.md). O que cada tela deve ter está em
+do [conceito](https://github.com/AI-Conexus/conexus/blob/38856162e31f8a8c58f41627c6782cb13f39ebde/docs/product/conceito.md) e do [mapa das áreas](https://github.com/AI-Conexus/conexus/blob/38856162e31f8a8c58f41627c6782cb13f39ebde/docs/product/mapa.md). O que cada tela deve ter está em
 [o que cada tela deve ter](telas.md). As escolhas que são do fundador seguem em aberto onde
 ainda não foram decididas.
 
@@ -24,14 +24,14 @@ ainda não foram decididas.
   seguinte, Depois). Cada célula traz o marco do roteiro. "H" quer dizer hipótese, sem marco.
 - Um ponto de fronteira entre áreas. A rota `projects/$projectId.conversations.$conversationId.tsx` saiu com o Builder antigo.
 
-As pessoas são as cinco da seção 2 do [conceito](conceito.md). Quem só usa um app passa só pela Base
+As pessoas são as cinco da seção 2 do [conceito](https://github.com/AI-Conexus/conexus/blob/38856162e31f8a8c58f41627c6782cb13f39ebde/docs/product/conceito.md). Quem só usa um app passa só pela Base
 (Entrada) e pelo fim da jornada de Apps. Quem opera a instalação passa só pela Central.
 
 ## 2. As jornadas por área
 
 ### 2.1 Base
 
-A Base não é área de trabalho (seção 2 do [mapa](mapa.md)). É onde se entra, se prepara a empresa, se
+A Base não é área de trabalho (seção 2 do [mapa](https://github.com/AI-Conexus/conexus/blob/38856162e31f8a8c58f41627c6782cb13f39ebde/docs/product/mapa.md)). É onde se entra, se prepara a empresa, se
 configura e se opera a instalação.
 
 #### Entrada
