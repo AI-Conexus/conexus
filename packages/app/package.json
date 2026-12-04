@@ -1,5 +1,6 @@
 {
   "name": "@conexus/app",
+  "description": "The SDK a Projeto's app is written with.",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",

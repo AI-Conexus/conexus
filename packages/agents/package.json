@@ -1,5 +1,6 @@
 {
   "name": "@conexus/agents",
+  "description": "The Builder: the coding agent that writes a Projeto's app, built on Mastra.",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",

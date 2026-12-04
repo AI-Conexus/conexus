@@ -1,5 +1,6 @@
 {
   "name": "@conexus/tap",
+  "description": "The TypeScript adapter between the lake copy task and the connector kit.",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",

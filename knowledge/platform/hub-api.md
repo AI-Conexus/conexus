@@ -1,0 +1,95 @@
+---
+title: The Hub's API
+description: How an operation is declared once and read by the server, the client and the OpenAPI document, how a failure is a Problem, and which declared operations no route serves.
+packages:
+  - "@conexus/hub-api"
+  - "@conexus/client"
+  - "@conexus/server"
+code:
+  - packages/hub-api/src/
+  - packages/client/
+  - apps/server/src/platform/operation-route.ts
+  - apps/server/src/platform/http.ts
+  - scripts/emit-openapi.ts
+---
+
+# The Hub's API
+
+## How it works
+
+### An operation
+
+An operation is one declaration with `defineOperation` in
+[`packages/hub-api`](../../packages/hub-api/src/operation.ts): its id, method, path, body limit,
+the Zod schemas of its input and success, and the failure codes it can answer. The server, the
+client and the OpenAPI document all read that declaration.
+
+A session is required unless the operation says otherwise: `session: 'optional'`,
+`session: 'none'` or `edge: true`. A create marked `attemptKey` takes the `Idempotency-Key`
+header, a UUID ([code C37](../../docs/guides/code.md)).
+
+### The route
+
+`serve`, in [`http.ts`](../../apps/server/src/platform/http.ts), registers an operation in
+Fastify. [`operation-route.ts`](../../apps/server/src/platform/operation-route.ts) turns the
+declaration into the route's `schema`: Fastify validates the parts and checks the reply before it
+is sent. A path id that cannot parse answers the same `NOT_FOUND` as one that does not exist. The
+handler receives the parsed parts and the signed-in person, and returns `answer(body)`.
+
+### Failures
+
+Every code has one row in `FAILURES` ([`failures.ts`](../../packages/hub-api/src/failures.ts) and
+the tables it joins): status, category, whether it `settles` a write's outcome, and the Portuguese
+sentence and action a person reads. A refusal leaves as `application/problem+json` with the code
+and the request's `traceId`. Every operation can also answer `REQUEST_ORIGIN_REFUSED`,
+`REQUEST_MALFORMED`, `REQUEST_MEDIA_TYPE_REFUSED`, `REQUEST_TOO_LARGE` and `INTERNAL_UNEXPECTED`.
+
+### The client
+
+[`@conexus/client`](../../packages/client/README.md) calls an operation: it builds the address,
+sends the body and the attempt key, and parses the success with the operation's schema. Any other
+end is a thrown `HubFailure`; `outcomeUnknown` is `false` only when the Hub's whole answer settles
+what happened. A call has a 10 s deadline unless it names another, and the client never retries.
+The screens reach it only through
+[`platform/hub.ts`](../../apps/web/src/platform/hub.ts).
+
+### The OpenAPI document
+
+`npm run openapi` ([`emit-openapi.ts`](../../scripts/emit-openapi.ts)) prints an OpenAPI 3.1
+document from every declared operation, with the same `routeOf` the server uses. It is never
+committed. `bodyLimit` is not in it.
+
+:::warning
+A declared operation does not prove a route. The command emits every declaration that
+`@conexus/hub-api` exports, and 23 of the 136 have no `serve` call on the server: those of the
+Assistant, of automations, of a Projeto's conversations, of saved tools and of a Projeto's source.
+Calling one answers `NOT_FOUND`. Before you rely on an operation, search the server for the `serve`
+call on it: the first argument may be `app`, `scope` or `edge`, and the operation may be imported
+under another name.
+:::
+
+## Where it lives
+
+| What | Code |
+| --- | --- |
+| Operations, schemas and failure rows, by subject | [`packages/hub-api/src/`](../../packages/hub-api/src/) |
+| The page addresses the server answers with the screens | [`pages.ts`](../../packages/hub-api/src/pages.ts) |
+| The client | [`packages/client/src/`](../../packages/client/src/) |
+| The route | [`operation-route.ts`](../../apps/server/src/platform/operation-route.ts), [`http.ts`](../../apps/server/src/platform/http.ts) |
+| The emitter | [`emit-openapi.ts`](../../scripts/emit-openapi.ts) |
+
+## What exists today
+
+136 operations on 106 paths. [`openapi-contract.test.ts`](../../apps/server/src/openapi-contract.test.ts)
+checks a real Hub's answers against the document for a success and the platform's refusals.
+
+## How to change it
+
+Declare the operation with `defineOperation`, export it from the package's `index.ts` and register
+it with `serve` in its subject. A new failure code takes a row in the failure tables.
+
+## Decisions and rules
+
+- Fastify: [0004](../../docs/decisions/platform/0004-fastify-for-the-hub.md).
+- One schema per shape and the OpenAPI read from it: [code C27 to C29](../../docs/guides/code.md).
+- Attempt keys: [code C37](../../docs/guides/code.md). The screens' one `fetch`: [web W9](../../docs/guides/web.md).

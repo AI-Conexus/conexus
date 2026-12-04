@@ -1,0 +1,58 @@
+---
+title: Platform
+description: The pieces every subject stands on, from the Hub's API and its screens to the Operations Central, and the server's shared platform folder.
+packages:
+  - "@conexus/server"
+  - "@conexus/web"
+  - "@conexus/hub-api"
+  - "@conexus/client"
+code:
+  - apps/server/src/platform/http.ts
+  - apps/server/src/platform/screens.ts
+  - apps/server/src/main.ts
+---
+
+# Platform
+
+The platform is what the subjects share: how a request reaches the server and is answered, how the
+screens are built, and what Conexus uses to look after its clients and its own Hub.
+
+## How it works
+
+The Hub is a Fastify server. Its subjects are folders under
+[`apps/server/src/hub/`](../../apps/server/src/hub/), with model accounts and the network under
+`src/harness/`. Each offers a `public.ts` ([code C4](../../docs/guides/code.md)), except
+`ontology`, which holds only tables so far, and [`main.ts`](../../apps/server/src/main.ts) hands each
+one the ports it needs. Shared code with no subject lives in
+[`apps/server/src/platform/`](../../apps/server/src/platform/): the HTTP server and its failures,
+the database scopes, the settings and the clients of outside services.
+
+One page each:
+
+- [The Hub's API](hub-api.md): operations, failures, the client and the route.
+- [The screens](screens.md): routes, the pieces in `ui/` and the data layer.
+- [The Central](central.md): clients, the bell, the administration record and the Hub's status.
+
+## Where it lives
+
+| Part | Code |
+| --- | --- |
+| The server's shared code | [`apps/server/src/platform/`](../../apps/server/src/platform/) |
+| The operations | [`packages/hub-api/`](../../packages/hub-api/) |
+| The screens | [`apps/web/`](../../apps/web/) |
+
+## What exists today
+
+The server opens two listeners: the Hub's, and one for the apps' dispatcher only
+([architecture page](../start/index.md)).
+
+## How to change it
+
+A new subject follows [add a subject](../../docs/how-to/add-a-subject.md). Read the page of the
+part you change.
+
+## Decisions and rules
+
+- Fastify: [0004](../../docs/decisions/platform/0004-fastify-for-the-hub.md).
+- One tree, a package per owned subject, walls checked by a machine: [0003](../../docs/decisions/platform/0003-repository-shape.md).
+- The import law between subjects: [code C3 to C8](../../docs/guides/code.md).

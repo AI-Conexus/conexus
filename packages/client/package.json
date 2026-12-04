@@ -1,5 +1,6 @@
 {
   "name": "@conexus/client",
+  "description": "The typed client of the Hub's operations.",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
