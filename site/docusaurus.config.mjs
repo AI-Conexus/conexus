@@ -4,8 +4,9 @@ import { llmsPlugin } from './llms-plugin.mjs'
 import MODULES from './modules.json'
 import { outsideLinks } from './outside-links.mjs'
 import PUBLISHED from './published.json'
+import { DEVELOP } from './sidebars.mjs'
 
-const REPOSITORY = 'https://github.com/developmentconexus-ops/conexus'
+const REPOSITORY = 'https://github.com/AI-Conexus/conexus'
 // Docusaurus loads this file as CommonJS, so no import.meta; its scripts run in site/.
 const ROOT = resolve('..')
 const OVERVIEWS = new Set(
@@ -40,7 +41,11 @@ export default {
   onBrokenAnchors: 'throw',
   // What the site shows is published.json, read where each file lives: paths from the repository root.
   plugins: [[llmsPlugin, { root: ROOT, published: PUBLISHED }]],
-  i18n: { defaultLocale: 'pt-BR', locales: ['pt-BR'] },
+  i18n: {
+    defaultLocale: 'en',
+    locales: ['en'],
+    localeConfigs: { en: { htmlLang: 'en' }, 'pt-BR': { htmlLang: 'pt-BR' } },
+  },
   // A .md file is CommonMark, so `<T>` and `{ id }` in prose are text.
   markdown: { format: 'detect', mermaid: true, hooks: { onBrokenMarkdownLinks: 'throw' } },
   presets: [
@@ -52,11 +57,13 @@ export default {
           include: PUBLISHED,
           routeBasePath: '/',
           sidebarPath: './sidebars.mjs',
-          // A module's overview opens by the name of its section, so it is no row inside it.
+          // A module's overview opens by the name of its section, so it is no row inside it, and a
+          // how-to of DEVELOP is no row of Operate, which takes the rest of its folder.
           async sidebarItemsGenerator({ defaultSidebarItemsGenerator, ...args }) {
             const items = await defaultSidebarItemsGenerator(args)
-            return items.filter((item) => !OVERVIEWS.has(item.id))
+            return items.filter((item) => !OVERVIEWS.has(item.id) && !DEVELOP.includes(item.id))
           },
+          showLastUpdateTime: true,
           editUrl: ({ docPath }) => `${REPOSITORY}/blob/main/${docPath}`,
           beforeDefaultRemarkPlugins: [
             [
@@ -97,10 +104,11 @@ export default {
       logo: { alt: '', src: 'img/mark.svg' },
       // One tab per sidebar of sidebars.mjs. The search item puts the field before the theme button.
       items: [
-        { type: 'docSidebar', sidebarId: 'docs', label: 'Docs' },
-        { type: 'docSidebar', sidebarId: 'referencia', label: 'Referência' },
-        { type: 'docSidebar', sidebarId: 'decisoes', label: 'Decisões e regras' },
-        { type: 'docSidebar', sidebarId: 'produto', label: 'Produto' },
+        { type: 'docSidebar', sidebarId: 'start', label: 'Start' },
+        { type: 'docSidebar', sidebarId: 'understand', label: 'Understand' },
+        { type: 'docSidebar', sidebarId: 'do', label: 'Do' },
+        { type: 'docSidebar', sidebarId: 'lookUp', label: 'Look up' },
+        { type: 'docSidebar', sidebarId: 'product', label: 'Product' },
         { type: 'search', position: 'right' },
       ],
     },

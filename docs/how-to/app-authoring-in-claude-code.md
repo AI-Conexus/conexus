@@ -2,46 +2,53 @@
 description: Build an app on your computer with Claude Code and the Conexus skills; publishing from there is not possible yet.
 ---
 
-# Construir um app no Claude Code com as skills do Conexus
+# Build an app in Claude Code with the Conexus skills
 
-A pasta `packages/app-authoring` é um plugin do Claude Code. Ela leva as mesmas skills que o
-Construtor lê (`conexus-app-plan`, `conexus-app-build` e `conexus-app-screens`) e o modelo inicial
-de um app. Use este guia para fazer um app no seu computador. Publicar daqui ainda não é possível.
+The `packages/app-authoring` folder is a Claude Code plugin. It carries the same skills that the
+Builder reads (`conexus-app-plan`, `conexus-app-build` and `conexus-app-screens`) and an app's
+starter template. Use this guide to make an app on your computer. Publishing from there is not
+possible yet.
 
-Você precisa do repositório clonado, do Node 24 e do Claude Code.
+## Prerequisites
 
-1. Copie o modelo inicial para uma pasta nova, fora do repositório:
+You need the repository cloned, Node 24 and Claude Code.
+
+## Steps
+
+1. Copy the starter template to a new folder, outside the repository:
 
    ```sh
-   cp -r <repositório>/packages/app-authoring/starter ~/meu-app
+   cp -r <repository>/packages/app-authoring/starter ~/meu-app
    ```
 
-2. Instale os pacotes na pasta nova:
+2. Install the packages in the new folder:
 
    ```sh
    cd ~/meu-app && npm ci
    ```
 
-3. Abra o Claude Code nessa pasta, com o plugin:
+3. Open Claude Code in that folder, with the plugin:
 
    ```sh
-   claude --plugin-dir <repositório>/packages/app-authoring
+   claude --plugin-dir <repository>/packages/app-authoring
    ```
 
-4. Peça o app, por exemplo "um CRM para os vendedores". O Claude Code mostra as skills com o nome do
-   plugin, como `conexus-app-authoring:conexus-app-plan`. Ele faz perguntas, mostra o plano e espera
-   a sua aprovação antes de mudar o app.
+4. Ask for the app, for example "a CRM for the sellers". Claude Code shows the skills with the name
+   of the plugin, such as `conexus-app-authoring:conexus-app-plan`. It asks questions, shows the plan
+   and waits for your approval before it changes the app.
 
-5. No fim, confira que `npm run check` passa. Para ver o app, rode `npm run dev` e abra o endereço
-   que aparece no terminal.
+## Check that it worked
 
-O app mostra dados de exemplo e não guarda o que você digita: o que muda some quando a página é
-recarregada. O servidor de desenvolvimento não aplica a política de segurança que um app publicado
-recebe, por isso um app que funciona aqui ainda pode ter algo que ela bloqueia.
+Check that `npm run check` passes. To see the app, run `npm run dev` and open the address that the
+terminal shows.
 
-Para conferir o plugin sem abrir uma conversa:
+The app shows example data and does not keep what you type: what changes is gone when you reload the
+page. The development server does not apply the security policy that a published app gets, so an app
+that works here can still have something that the policy blocks.
+
+To check the plugin without opening a conversation:
 
 ```sh
-claude plugin validate <repositório>/packages/app-authoring
-claude --plugin-dir <repositório>/packages/app-authoring plugin details conexus-app-authoring
+claude plugin validate <repository>/packages/app-authoring
+claude --plugin-dir <repository>/packages/app-authoring plugin details conexus-app-authoring
 ```

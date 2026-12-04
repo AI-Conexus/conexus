@@ -2,21 +2,22 @@
 description: Read each step of a Hub conversation in the Mastra database.
 ---
 
-# Ler o rastro de uma conversa
+# Read a conversation's trace
 
-Como ver, no banco do Mastra, cada passo de uma conversa do Hub: as chamadas ao modelo, as
-ferramentas, a conta que atendeu e o erro do provedor, quando houver. Decisão:
-[0068](../decisions/agents/0068-mastra-tracing-in-its-own-database.md).
+How to see, in the Mastra database, each step of a Hub conversation: the model calls, the tools, the
+account that served it and the provider's error, when there is one. Decision:
+[0068](../decisions/agents/0068-mastra-tracing-in-its-own-database.md). Use this when you need to
+know what a conversation did.
 
-## O que você precisa
+## Prerequisites
 
-O id da conversa: o trecho final do endereço dela no Hub, por exemplo `a1b2c3d4-…`.
+The conversation id: the last part of its address in the Hub, for example `a1b2c3d4-…`.
 
-## Abrir o SQL Editor
+## Steps
 
-1. No Neon, abra o projeto do Hub e, nele, o banco do Mastra (não o do Hub).
-2. No menu lateral, clique em **SQL Editor**.
-3. Cole a consulta abaixo, troque `<id-da-conversa>` pelo id copiado e clique em **Run**.
+1. In Neon, open the Hub project and, in it, the Mastra database (not the Hub's).
+2. In the side menu, click **SQL Editor**.
+3. Paste the query below, replace `<conversation-id>` with the id you copied and click **Run**.
 
 ```sql
 SELECT
@@ -34,38 +35,40 @@ SELECT
   left("outputPreview", 200)                                        AS saida
 FROM mastra.mastra_span_events
 WHERE "traceId" IN (
-    SELECT "traceId" FROM mastra.mastra_span_events WHERE "threadId" = '<id-da-conversa>'
+    SELECT "traceId" FROM mastra.mastra_span_events WHERE "threadId" = '<conversation-id>'
   )
   AND NOT "isPending"
 ORDER BY "startedAt"
 ```
 
-Cada linha é um passo, em ordem. `model_step` é uma chamada ao modelo, com os tokens dela;
-`tool_call` é uma ferramenta; `conta` aparece na linha `conexus-account-pick` e diz qual conta
-atendeu (`api_key` ou a assinatura). Quando o provedor recusou, `erro_status` traz o número, por
-exemplo `400`, e `erro_motivo` o texto que ele mandou.
+## Read the result
 
-Para ver tudo o que uma linha guarda (o pedido inteiro, a resposta, o corpo do erro), troque a
-lista de colunas por `*` e clique na célula.
+Each row is one step, in order. `model_step` is a model call, with its tokens; `tool_call` is a tool;
+`conta` appears on the `conexus-account-pick` row and says which account served it (`api_key` or the
+subscription). When the provider refused, `erro_status` carries the number, for example `400`, and
+`erro_motivo` the text it sent.
 
-## As conversas de uma empresa
+To see everything a row keeps (the whole request, the response, the error body), replace the column
+list with `*` and click the cell.
 
-O id da empresa é o trecho depois de `/companies/` no endereço do Hub.
+## The conversations of a company
+
+The company id is the part after `/companies/` in the Hub address.
 
 ```sql
 SELECT "threadId", min("startedAt") AS inicio, count(*) AS passos,
        count(*) FILTER (WHERE "error" IS NOT NULL) AS com_erro
 FROM mastra.mastra_span_events
-WHERE "resourceId" LIKE '%company:<id-da-empresa>:%' AND NOT "isPending"
+WHERE "resourceId" LIKE '%company:<company-id>:%' AND NOT "isPending"
 GROUP BY "threadId"
 ORDER BY inicio DESC
 LIMIT 50
 ```
 
-## Notas
+## Notes
 
-- O rastro guarda o que a pessoa escreveu e o que o modelo leu das ligações. Não copie esses
-  valores para fora do banco.
-- O Mastra apaga, todo dia às 03:30, os rastros com mais de 14 dias.
-- Um turno em andamento aparece com as linhas já terminadas; as outras chegam em até 5 segundos
-  depois de cada passo.
+- The trace keeps what the person wrote and what the model read from the connections. Do not copy
+  those values out of the database.
+- Mastra deletes traces older than 14 days, every day at 03:30.
+- A turn in progress shows the rows already finished; the others arrive within 5 seconds after each
+  step.

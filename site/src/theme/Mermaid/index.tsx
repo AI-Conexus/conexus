@@ -1,6 +1,7 @@
-// A wide diagram shrinks to its column until its letters cannot be read; "Ampliar" opens it at the
+// A wide diagram shrinks to its column until its letters cannot be read; "Expand" opens it at the
 // size it was drawn. This wraps the theme's Mermaid, which Docusaurus does not list as safe to wrap
 // (@docusaurus/theme-mermaid has no swizzle config), so check it when the theme is upgraded.
+import Translate, { translate } from '@docusaurus/Translate'
 import Mermaid from '@theme-original/Mermaid'
 import type { ComponentProps } from 'react'
 import { useRef } from 'react'
@@ -29,17 +30,17 @@ export default function ZoomableMermaid(props: ComponentProps<typeof Mermaid>) {
     <div className="diagram" ref={figure}>
       <Mermaid {...props} />
       <button type="button" className="diagram-button diagram-zoom" onClick={open}>
-        Ampliar
+        <Translate id="diagram.expand">Expand</Translate>
       </button>
       <dialog
         className="diagram-dialog"
         ref={dialog}
-        aria-label="Diagrama ampliado"
+        aria-label={translate({ id: 'diagram.expanded', message: 'Expanded diagram' })}
         onClose={() => full.current?.replaceChildren()}
       >
         <form method="dialog">
           <button type="submit" className="diagram-button">
-            Fechar
+            <Translate id="diagram.close">Close</Translate>
           </button>
         </form>
         <div className="docusaurus-mermaid-container" ref={full} />

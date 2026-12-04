@@ -2,65 +2,71 @@
 description: The second preparation of the AWS account, so the Release publishes the copy platform.
 ---
 
-# A segunda preparação da conta da AWS: a plataforma da cópia
+# Run the second preparation of the AWS account for the copy platform
 
-O que só um administrador faz, depois da [primeira preparação](aws-conta-de-laboratorio.md), para a
-Release publicar a plataforma da cópia (decisão E). Roda o firstmate, com a palavra do fundador.
-Nunca na conta oficial.
+What only an administrator does, after the [first preparation](aws-conta-de-laboratorio.md), so that
+the Release publishes the copy platform (decision E). Firstmate runs it, with the founder's word.
+Never on the official account.
 
-Uma vez, depois que a Release já publica a plataforma e antes da primeira que traz a cópia
-([a primeira cópia chega ao lago](https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/a-primeira-copia-chega-ao-lago.md), U6). Os comandos rodam no commit que traz
-a U6, na região de `AWS_REGION`, a mesma da pilha `conexus-preparacao`.
+## Prerequisites
 
-1. O papel vinculado do ECS, que a política de execução do CDK não cria:
-   `aws iam get-role --role-name AWSServiceRoleForECS`. Se responder `NoSuchEntity`:
+Do it once, after the Release already publishes the platform and before the first Release that brings
+the copy
+([the first copy reaches the lake](https://github.com/AI-Conexus/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/a-primeira-copia-chega-ao-lago.md), U6).
+The commands run at the commit that brings U6, in the region of `AWS_REGION`, the same as the
+`conexus-preparacao` stack.
+
+## Steps
+
+1. The ECS service-linked role, which the CDK execution policy does not create:
+   `aws iam get-role --role-name AWSServiceRoleForECS`. If it answers `NoSuchEntity`:
    `aws iam create-service-linked-role --aws-service-name ecs.amazonaws.com`.
-2. O que muda, antes de mudar:
+2. See what changes before you change it:
 
    ```sh
-   pnpm exec cdk diff PreparationStack --profile <perfil> --region <região>
+   pnpm exec cdk diff PreparationStack --profile <profile> --region <region>
    ```
 
-   Depois: só três mudanças. O depósito `CopyRepository` entra, a política
-   `ReleaseRoleDefaultPolicy` entra com o envio ao depósito, e entra a política
-   `conexus-cdk-execucao-copia` (`CdkCopyExecution`), com `TheCopyCluster`, `TheCopyTaskDefinition`,
-   `TaskDefinitionsHaveNoResource`, `TheCopyQueues`, `TheCopyRule`, `ReadTheCopyNetwork`,
-   `CreateTheCopyNetwork`, `TagTheCopyNetworkOnCreate`, `TheCopyNetwork` e `TheCopyLogs`. Ela fica
-   fora de `conexus-cdk-execucao` porque uma política gerenciada cabe em 6.144 caracteres. Qualquer
-   outra mudança volta ao firstmate.
-3. A preparação de novo, com o comando do passo 1 da primeira e `--region <região>`. Depois:
-   `conexus-preparacao` em `UPDATE_COMPLETE`, e
-   `aws ecr describe-repositories --repository-names conexus-copia` mostra `IMMUTABLE`.
-4. O bootstrap de novo, só na região da plataforma, com as duas políticas:
+   Result: only three changes. The `CopyRepository` repository comes in, the
+   `ReleaseRoleDefaultPolicy` policy comes in with the push to the repository, and the
+   `conexus-cdk-execucao-copia` policy (`CdkCopyExecution`) comes in, with `TheCopyCluster`,
+   `TheCopyTaskDefinition`, `TaskDefinitionsHaveNoResource`, `TheCopyQueues`, `TheCopyRule`,
+   `ReadTheCopyNetwork`, `CreateTheCopyNetwork`, `TagTheCopyNetworkOnCreate`, `TheCopyNetwork` and
+   `TheCopyLogs`. It stays outside `conexus-cdk-execucao` because a managed policy fits in 6,144
+   characters. Any other change goes back to firstmate.
+3. Run the preparation again, with the command of step 1 of the first one and `--region <region>`.
+   Result: `conexus-preparacao` in `UPDATE_COMPLETE`, and
+   `aws ecr describe-repositories --repository-names conexus-copia` shows `IMMUTABLE`.
+4. Bootstrap again, only in the platform region, with both policies:
 
    ```sh
-   pnpm exec cdk bootstrap aws://<conta>/<região> --profile <perfil> \
+   pnpm exec cdk bootstrap aws://<account>/<region> --profile <profile> \
      --cloudformation-execution-policies \
-     arn:aws:iam::<conta>:policy/conexus-cdk-execucao,arn:aws:iam::<conta>:policy/conexus-cdk-execucao-copia
+     arn:aws:iam::<account>:policy/conexus-cdk-execucao,arn:aws:iam::<account>:policy/conexus-cdk-execucao-copia
    ```
 
-   Depois: o papel `cdk-hnb659fds-cfn-exec-role-<conta>-<região>` com as duas, e nada mais.
-5. A primeira Release depois disso monta a imagem, publica-a em `conexus-copia` e só então publica a
-   plataforma. Depois: `conexus-plataforma` em `UPDATE_COMPLETE`, com as saídas `CopyClusterArn`,
-   `CopyTaskFamily`, `CopyQueueUrl`, `CopySubnets` e `CopySecurityGroup`.
-6. Os lagos que já existem não têm o papel que escreve. Eles são apagados e criados de novo pelo
-   botão da Central (T.5 do cartão).
+   Result: the role `cdk-hnb659fds-cfn-exec-role-<account>-<region>` with both, and nothing else.
+5. The first Release after this builds the image, publishes it to `conexus-copia` and only then
+   publishes the platform. Result: `conexus-plataforma` in `UPDATE_COMPLETE`, with the outputs
+   `CopyClusterArn`, `CopyTaskFamily`, `CopyQueueUrl`, `CopySubnets` and `CopySecurityGroup`.
+6. The lakes that already exist do not have the writing role. Delete them and create them again with
+   the Central button (T.5 of the card).
 
-## Os poderes que valem em `*`
+## The permissions that apply to `*`
 
-A rede da cópia é a única peça cujo nome o CDK não fixa, e cada ação do EC2 só é limitada à região
-da pilha. O que muda ou apaga a rede (`TheCopyNetwork`) vale só onde a etiqueta
-`aws:cloudformation:stack-name` é `conexus-plataforma`. O CloudFormation põe essa etiqueta na
-própria chamada que cria cada peça, e ninguém escreve uma etiqueta que começa com `aws:`. A VPC
-padrão da conta fica fora do alcance.
+The copy network is the only piece whose name CDK does not fix, and each EC2 action is limited only
+to the stack's region. What changes or deletes the network (`TheCopyNetwork`) applies only where the
+tag `aws:cloudformation:stack-name` is `conexus-plataforma`. CloudFormation puts that tag in the very
+call that creates each piece, and nobody writes a tag that starts with `aws:`. The account's default
+VPC stays out of reach.
 
-Ficam em `*`, porque a peça ainda não existe para ter etiqueta:
+These stay on `*`, because the piece does not exist yet to have a tag:
 
-- **As leituras** (`ReadTheCopyNetwork`), só `Describe*`.
-- **As criações** (`CreateTheCopyNetwork`): a VPC, a sub-rede, o gateway, a tabela de rotas e o
-  grupo de segurança.
-- **A etiqueta na criação** (`TagTheCopyNetworkOnCreate`), só quando `ec2:CreateAction` é uma
-  dessas criações.
+- **The reads** (`ReadTheCopyNetwork`), only `Describe*`.
+- **The creations** (`CreateTheCopyNetwork`): the VPC, the subnet, the gateway, the route table and
+  the security group.
+- **The tag on creation** (`TagTheCopyNetworkOnCreate`), only when `ec2:CreateAction` is one of those
+  creations.
 
-`ecs:DeregisterTaskDefinition` e `ecs:DescribeTaskDefinition` também ficam em `*`: o ECS não aceita
-o ARN de uma família nessas duas ações, nem condição por etiqueta.
+`ecs:DeregisterTaskDefinition` and `ecs:DescribeTaskDefinition` also stay on `*`: ECS accepts neither
+a family ARN nor a tag condition on these two actions.

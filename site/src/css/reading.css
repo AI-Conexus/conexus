@@ -1,10 +1,15 @@
 /* Reading: one family, the 4px rhythm, a measured column. */
-.main-wrapper main article {
+.main-wrapper main article:not(.col) {
   max-width: 46rem;
   margin-inline: auto;
 }
 
-/* The column and "Nesta página" as one centred block: the doc row splits 75/25
+/* An overview's cards (each an article of its grid) show the whole title and sentence. */
+.main-wrapper main a.card :is(.theme-doc-card-title, p) {
+  white-space: normal;
+}
+
+/* The column and "On this page" as one centred block: the doc row splits 75/25
    (Docusaurus's column, Infima's col--3), so a 64rem row (66rem less the gutters, plus its own
    -1rem margins)
    gives the 46rem column and a 14rem contents list. */
@@ -200,19 +205,23 @@
   color: var(--cx-text);
 }
 
-/* "Nesta página": secondary text; the current section takes ink and a 1px ipê line (V5). */
+/* "On this page": secondary text; the current section takes ink and a 1px ipê line (V5). */
 .theme-doc-toc-desktop {
   font-size: 0.8125rem;
 }
 
 .theme-doc-toc-desktop::before {
-  content: "Nesta página";
+  content: "On this page";
   display: block;
   margin-bottom: 0.25rem;
   padding-left: 0.75rem;
   font-size: 0.75rem;
   font-weight: 500;
   color: var(--cx-text-2);
+}
+
+.theme-doc-toc-desktop:lang(pt)::before {
+  content: "Nesta página";
 }
 
 .theme-doc-toc-desktop .table-of-contents {
