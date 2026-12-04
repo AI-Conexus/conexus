@@ -1,0 +1,134 @@
+---
+title: Permissions
+description: Who may do what in a company, from the four roles and the installation's operator to the grants of data and the fields of the Hub that authorize each screen action.
+packages:
+  - "@conexus/server"
+  - "@conexus/web"
+  - "@conexus/hub-api"
+code:
+  - apps/server/src/hub/identity/roles.ts
+  - apps/server/src/hub/identity/actions.ts
+  - apps/server/src/hub/identity/admission.ts
+  - apps/server/src/hub/identity/may-use.ts
+  - apps/server/src/hub/access/
+  - apps/web/src/hub/access/
+  - packages/hub-api/src/roles.ts
+  - packages/hub-api/src/data-grants.ts
+---
+
+# Permissions
+
+A person's role and, for data, what the company granted them decide what they do in a company;
+inside Projetos and apps, the lists of their members decide too. Apart from both, the operator is a fact of the installation, not a company role.
+
+## How it works
+
+### Roles
+
+A member holds one of `owner`, `admin`, `developer` and `member`
+([`packages/hub-api/src/roles.ts`](../../packages/hub-api/src/roles.ts)).
+[`roles.ts`](../../apps/server/src/hub/identity/roles.ts) declares what each role holds with Better
+Auth's access control, and the plugin's own routes read the same table.
+
+| Action | Owner | Admin | Developer | Member |
+| --- | --- | --- | --- | --- |
+| Ask the Assistant, use own model accounts, read members and groups | yes | yes | yes | yes |
+| Create and enter Projetos, publish apps, read app data, open a domain for a conversation | yes | yes | yes, only Projetos they created or were given | no |
+| Delete a Projeto, manage the company's model accounts and connections | yes | yes | no | no |
+| Manage copies, data grants, groups, the internet list, treatment; read the data record | yes | yes | no | no |
+| Invite, remove members, change roles | yes | yes | no | no |
+| Turn the whole internet on or off, read the administration record, choose the nickname | yes | no | no | no |
+
+Giving a role is also limited: among members, only an owner gives, removes or changes the `owner`
+role; the operator, from the Central, may too. A developer
+or member removes only themselves, by leaving.
+
+### Admission
+
+[`actions.ts`](../../apps/server/src/hub/identity/actions.ts) names each action of the Hub, who takes
+it (`MEMBER`, `COMPANY` or `OPERATOR`), the statement the role needs and whether the rows that decided
+stay locked until the commit. [`admission.ts`](../../apps/server/src/hub/identity/admission.ts) reads
+the membership in the work's own transaction and returns a proof (`MemberProof`,
+`CompanyOperatorProof` or `OperatorProof`) that only that file can construct. An outsider, an
+unknown company, a company being deleted and a role without the action get the same not-found, except editing another person's job title or
+department, which answers `NOT_IN_ROLE`.
+
+A `COMPANY` action also admits the operator on that company, without being a member. The operator
+invites only owners. `OPERATOR` actions are the Central's: clients, their lakes and account kinds.
+
+### What the screens read
+
+Screen actions do not decide from the role (the one exception is the guard of the owner's welcome
+steps). The Hub sends the answer:
+
+| Screen action | Field of the answer |
+| --- | --- |
+| Invite, and with which roles | `mayInviteAs` of the company |
+| Remove a person, or leave | `mayRemove` of the member row |
+| Change a role, and to which | `mayChangeTo` of the member row |
+| Edit job title and department | `mayEditProfile` of the member row |
+| Tabs and buttons of copies, network, treatment, records, groups, grants, app data, building | `may.<name>` of the company ([`CompanyMay`](../../packages/hub-api/src/roles.ts)) |
+
+`mayRemove` is true for the person themselves, or for someone who may remove and gives the row's role
+([`memberships.ts`](../../apps/server/src/hub/identity/memberships.ts), `viewOf`). It does not count
+the owners, so on the only owner a button can still lead to the refusal described in
+[access](overview.md).
+
+### Data: connectors and the lake
+
+An owner or an administrator uses every connector operation and reads every table, by the statement
+`connector: use` ([`may-use.ts`](../../apps/server/src/hub/identity/may-use.ts)). Anyone else gets only
+what the company granted to them, to one of their groups or to the whole company. A grant only adds.
+
+A grant is a row of `access.data_grant`: on a connection (`READ`, or `WRITE`, which includes `READ`),
+on one operation (a tool), on a layer of the lake, on one table of the `current` or `tratado` layer,
+or on one treatment model. Screen: Configurações, Acessos, for owners and administrators
+(`PUT .../data-grants/connection` and `/lake`, `GET .../data-grants`). A change replaces one target's rows for one connection, or all its lake rows, writes the
+administration record in the same transaction only if something changed, and refuses a target or
+resource that left meanwhile.
+
+Connection and tool grants are used. Of the lake grants, only the `current` layer and its tables
+reach a person today; the `tratado`, `negocio` and model rows are stored and listed.
+
+### Who speaks
+
+A read carries a `Speaker`: a person (role and grants), an agent (the person's, within what its
+version declares) or a published version (what it declares, checked at publish time).
+[`hub/access`](../../apps/server/src/hub/access/) is the door that says what a principal may use:
+`createAccess().viewOf` lists the company's systems, asks `mayUseEach` and keeps only the allowed
+operations. The data catalog uses it ([lakehouse](../lakehouse/overview.md)).
+
+### The second wall
+
+PostgreSQL row policies bound each scope to its company on the Hub's tables
+([0039](../../docs/decisions/access/0039-company-scope-and-row-policy-in-the-hub.md)). Better Auth's
+own tables have no policy, so reads of them filter by the person or company in the query.
+
+## Where it lives
+
+| Part | Where |
+| --- | --- |
+| Roles, actions, admission, who uses what | [`hub/identity`](../../apps/server/src/hub/identity/) |
+| Grants of data and the access door | [`hub/access`](../../apps/server/src/hub/access/) |
+| Wire shapes | [`roles.ts`](../../packages/hub-api/src/roles.ts), [`data-grants.ts`](../../packages/hub-api/src/data-grants.ts) |
+| Grants screen | [`apps/web/src/hub/access`](../../apps/web/src/hub/access/) |
+
+## What exists today
+
+Roles, admission and data grants run. Access to one app of a company is kept by Projects, not here.
+
+## How to change it
+
+A new thing a role may do adds a statement in `roles.ts`, an entry in `actions.ts` and, when a screen
+needs it, a `may` field in `CompanyMay` filled by `readCompany`
+([`companies.ts`](../../apps/server/src/hub/identity/companies.ts)). A new kind of grant adds its
+column checks in [`tables.ts`](../../apps/server/src/hub/access/tables.ts) with a migration.
+
+## Decisions and rules
+
+- Company scope and the row policy:
+  [0012](../../docs/decisions/access/0012-company-column-row-policy-later.md),
+  [0039](../../docs/decisions/access/0039-company-scope-and-row-policy-in-the-hub.md).
+- Who knows who reads the lake:
+  [0078](../../docs/decisions/lakehouse/0078-how-the-lake-knows-who-reads.md).
+- Admission, locks and not-found: [security S6 to S13](../../docs/guides/security.md).

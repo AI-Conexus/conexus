@@ -7,6 +7,10 @@
 - [How to run it](/knowledge/start/run.md): The commands of the root package.json, the local database for the server tests, and what the server needs to start.
 - [The stack](/knowledge/start/stack.md): What each runtime, library and outside service does inside Conexus; the reading list and traps stay in the stack reference.
 
+## Acesso
+- [Access](/knowledge/access/overview.md): Companies, people, sign-in and invitations on Better Auth's organization and admin plugins, with what the Hub adds around them and who keeps a company's last owner.
+- [Permissions](/knowledge/access/permissions.md): Who may do what in a company, from the four roles and the installation's operator to the grants of data and the fields of the Hub that authorize each screen action.
+
 ## Lakehouse
 - [Lakehouse](/knowledge/lakehouse/overview.md): Each company's copy of its systems on AWS, from the connector kit through a Fargate task with Meltano to Iceberg tables in its own table bucket, refreshed with Athena and treated with dbt; what reads it today and what does not.
 
@@ -155,18 +159,15 @@
 - apps/server/src/harness/model-accounts
 - apps/server/src/harness/network
 - apps/server/src/harness/schema
-- apps/server/src/hub/access
 - apps/server/src/hub/conversations
 - apps/server/src/hub/data
 - apps/web/src/harness/model-accounts
 - apps/web/src/harness/network
 - apps/web/src/harness/observational-memory
-- apps/web/src/hub/access
 - apps/web/src/hub/apps
 - apps/web/src/hub/connectors
 - apps/web/src/hub/copies
 - apps/web/src/hub/data
-- apps/web/src/hub/identity
 - apps/web/src/hub/projects
 - apps/web/src/hub/treatment
 - @conexus/connectors
