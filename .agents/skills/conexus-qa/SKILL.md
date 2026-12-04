@@ -21,7 +21,8 @@ and [testing](../../../docs/guides/testing.md).
 
 ## Steps
 
-1. Check out the head commit detached; change no file but the plan and the tests of step 4.
+1. Check out the head commit detached; change none of its files. The plan and the tests of step 4
+   end in the task folder.
 2. Start a disposable database as [local-database](../../../docs/how-to/local-database.md) says,
    with your own container name and a free port. Run the local Hub
    the end-to-end journeys use (`tests/e2e/live-hub.ts`); against the test Hub once it exists,
@@ -55,32 +56,32 @@ documents them, on Playwright Test, with the agent definitions its `init-agents`
 
 1. Save the card's plan unchanged as `specs/<name>.md`. Only when the card has none, the planner
    writes it, from the card's use script and criteria.
-2. The generator turns the plan into tests under `tests/e2e/`, each plan step a `test.step` that
-   ends in a screenshot. Each expected result is an assertion, data that arrived included, read
-   through the app's public surface ([testing T5](../../../docs/guides/testing.md)).
+2. The generator turns the plan into tests as it writes them: one test per scenario, the steps as
+   comments. QA does not reshape them. Each expected result is an assertion, data that arrived
+   included, read through the app's public surface ([testing T5](../../../docs/guides/testing.md)).
 3. Run the tests with Playwright Test.
 4. The healer fixes only a broken locator. It **must not** change an assertion or an expected value,
-   or leave a test skipped: any other failure is a failed step, reported as a finding.
+   or leave a test skipped: any other failure is a failed scenario, reported as a finding.
 
-QA commits nothing: the plan and the tests stay in the task folder and enter the repository with
-the card's next pull request (the fix round's when there is one), or one of their own.
+QA commits nothing. The plan and the tests stay in the task folder, named by path in the comment,
+until the pull request that sets up Playwright Test, which also decides the tests folder. From then
+on the card's next pull request (the fix round's when there is one), or one of their own, carries
+them into the repository, as its [unit contract](../conexus-scope/references/card.md) says.
 
 Until the repository has Playwright Test, its config, the seed test and the agent definitions,
-walk the plan's steps and expected results with `agent-browser` and write the same report; say so
-under "Not proved".
+walk each scenario's steps and expected results with `agent-browser` and write the report's lines
+by hand, each with its capture; say so under "Not proved".
 
 ### The validation report
 
-`validation.md` in the task folder, for each run:
+Playwright's reporters write it. The config, from the pull request that sets up Playwright Test,
+sets [`use.screenshot: 'on'` and `use.trace: 'on'`](https://playwright.dev/docs/api/class-testoptions)
+and the [`list` and `html` reporters](https://playwright.dev/docs/test-reporters). The comment
+carries the `list` output, one line per scenario, PASS or FAIL, under the commit or version and the
+address it ran against. The `html` report, with each scenario's screenshot and trace attached, stays
+in the task folder.
 
-```markdown
-Validation of `specs/<name>.md` at <commit or version>, <address>.
-
-| Step | Expected result | PASS or FAIL | Screenshot |
-| --- | --- | --- | --- |
-```
-
-A step that did not run is FAIL, with why. A run **may** record its time and model cost, as
+A scenario that did not run is FAIL, with why. A run **may** record its time and model cost, as
 information only: neither passes nor fails it, and there is no spend cap.
 
 ## What it produces
@@ -92,7 +93,7 @@ the pull request:
 QA of <head commit>. Captures opened: <n> of <n>, in the task folder.
 
 ## Use script
-<the validation report's table>
+<commit or version, address; the validation report's line for each scenario>
 
 ## Seen
 <action or state, and what the screen showed>
