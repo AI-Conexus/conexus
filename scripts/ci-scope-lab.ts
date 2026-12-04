@@ -33,13 +33,9 @@ export function commit(dir: string, files: Record<string, string>): string {
   return git(dir, 'rev-parse', 'HEAD')
 }
 
-export function scope(
-  dir: string,
-  event: string,
-  before: string,
-  sha: string,
-  job = 'scope',
-): string {
+/** Runs a scope step on the checked-out commit of `dir`, as a pull request whose base is `base`. */
+export function scope(dir: string, base: string, job = 'scope'): string {
+  git(dir, 'update-ref', 'refs/remotes/origin/main', base)
   const output = `${dir}.output`
   writeFileSync(output, '')
   execFileSync('bash', ['--noprofile', '--norc', '-e', '-c', script(job)], {
@@ -48,10 +44,7 @@ export function scope(
     stdio: 'pipe',
     env: {
       PATH: process.env.PATH ?? '',
-      EVENT: event,
       BASE_REF: 'main',
-      BEFORE: before,
-      SHA: sha,
       GITHUB_OUTPUT: output,
       GITHUB_STEP_SUMMARY: '/dev/null',
     },
