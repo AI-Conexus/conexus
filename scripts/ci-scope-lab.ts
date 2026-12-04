@@ -6,7 +6,7 @@ import { parse } from 'yaml'
 type Step = { id?: string; run?: string; if?: string; env?: Record<string, string> }
 type Workflow = {
   on: Record<string, unknown>
-  jobs: Record<string, { permissions?: Record<string, string>; steps: Step[] }>
+  jobs: Record<string, { if?: string; permissions?: Record<string, string>; steps: Step[] }>
 }
 export const workflow: Workflow = parse(
   readFileSync(resolve(import.meta.dirname, '../.github/workflows/ci.yml'), 'utf8'),

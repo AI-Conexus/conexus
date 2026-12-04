@@ -56,7 +56,7 @@ function probe(files: string[]): { output: string; summary: string } {
 test('o trabalho de Python passa em silêncio sem apps/extraction e confere formatação, tipos e testes com ele', () => {
   const job = ci.jobs.extraction
   assert.equal(job?.needs, 'scope')
-  assert.match(job?.if ?? '', /needs\.scope\.outputs\.code != 'false'/)
+  assert.match(job?.if ?? '', /needs\.scope\.outputs\.extraction != 'false'/)
   assert.deepEqual(probe([]).output, 'present=false\n')
   assert.match(probe([]).summary, /No apps\/extraction yet/)
   assert.equal(probe(['apps/extraction/pyproject.toml']).output, 'present=true\n')
