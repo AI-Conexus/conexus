@@ -11,6 +11,11 @@
 - [Access](/knowledge/access/overview.md): Companies, people, sign-in and invitations on Better Auth's organization and admin plugins, with what the Hub adds around them and who keeps a company's last owner.
 - [Permissions](/knowledge/access/permissions.md): Who may do what in a company, from the four roles and the installation's operator to the grants of data and the fields of the Hub that authorize each screen action.
 
+## Conectores
+- [The connector kit](/knowledge/connectors/kit.md): Each piece of packages/connectors/src/kernel/, the reference project it follows and where Conexus differs.
+- [Live calls through connectors](/knowledge/connectors/live.md): The Hub's one executor for live reads and writes, who calls it today (published and preview apps) and the doors built for the Assistant, the Builder and saved tools.
+- [Connectors](/knowledge/connectors/overview.md): What a connector is, the one definition of each system in the kit, and the two paths that use it, the live call through the Hub and the copy to the lake.
+
 ## Lakehouse
 - [Lakehouse](/knowledge/lakehouse/overview.md): Each company's copy of its systems on AWS, from the connector kit through a Fargate task with Meltano to Iceberg tables in its own table bucket, refreshed with Athena and treated with dbt; what reads it today and what does not.
 
@@ -165,9 +170,7 @@
 - apps/web/src/harness/network
 - apps/web/src/harness/observational-memory
 - apps/web/src/hub/apps
-- apps/web/src/hub/connectors
 - apps/web/src/hub/copies
 - apps/web/src/hub/data
 - apps/web/src/hub/projects
 - apps/web/src/hub/treatment
-- @conexus/connectors

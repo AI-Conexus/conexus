@@ -5,7 +5,7 @@ with Calendar, Outlook mail and calendar, Google Drive, SharePoint, NF-e, Sicoob
 with the first connector that needs it, on that connector's card, in the kit, named for no provider.
 The class, the session, the generated skill and the table
 declaration ([lake](lake.md)) they build on are on `main`. The source is the study of the nine connectors by class
-(sections 3 and 4) and the kit audit of 2026-11-24. References are at the commits [kit](kit.md)
+(sections 3 and 4) and the kit audit of 2026-11-24. References are at the commits [kit](../../../../knowledge/connectors/kit.md)
 names; Airbyte paths are under airbyte-integrations/connectors/.
 
 ## The pieces K1 to K8
