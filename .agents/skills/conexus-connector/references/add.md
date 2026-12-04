@@ -29,7 +29,7 @@ construction needs a card first (AGENTS.md; [delivery L1](../../../references/de
    `<id>Operations`, `<id>Reads` and `<id>Subjects`, as `mercado-livre/operations/index.ts` does.
    Operation ids match `^[a-z][a-zA-Z0-9]{1,39}$`, subject ids `^[a-z]+$`. A small local helper, like `defineRoute` in `mercado-livre/operations/route.ts`, keeps
    each read short. Each operation has:
-   - an id in Portuguese, permanent once shipped ([live](live.md));
+   - an id in Portuguese, permanent once shipped ([live](../../../../knowledge/connectors/live.md));
    - a `summary` and a `label` in Portuguese, read by the agent and by **Testar**;
    - a Zod `input` that refuses what the provider would refuse, and `output`;
    - `request` with the kit's `get` or `post`, never a full URL;
@@ -92,4 +92,4 @@ construction needs a card first (AGENTS.md; [delivery L1](../../../references/de
 ## Check it
 
 Commit, then run `npm run check:local -- <the connector's test files>`. When the skill's
-frontmatter changed, update the request snapshots ([live](live.md)).
+frontmatter changed, update the request snapshots.

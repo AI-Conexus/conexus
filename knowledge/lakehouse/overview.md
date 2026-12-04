@@ -28,8 +28,10 @@ A copy runs as a task on Fargate: Meltano reads the source through the same conn
 live reads use, and writes the rows into the company's own `S3 Tables` bucket. Athena keeps a
 current table per source table, and dbt builds treated and business tables on top.
 
+[Reading company data](reading.md) says who reads what, from the lake or from Neon.
+
 The lake holds rows, never credentials: the task receives its credential in a parameter that the
-Hub deletes when the round ends. The lake also does not serve apps; an app's own data lives in
+Hub deletes when the round ends. The lake also does not serve apps; a round publishes the tables they declare into
 the company's Neon project.
 
 ```mermaid
@@ -135,12 +137,12 @@ if (request.kind !== 'OPERATION') return NOT_IN_CATALOG
 :::warning
 The Hub does not query the lake yet. The server has no Athena client, and the reader role exists
 in the lake's template but nothing assumes it. Only the copy and treatment tasks run Athena. The
-agents learn the lake's table names through the connection's skill, but cannot read the rows.
+agents cannot read the rows.
 :::
 
 Apps may declare lake tables in their manifest's `data`. The Hub checks, at each send and publish,
-that those tables and columns are marked in the company's copies; nothing yet moves lake rows into
-the app's Neon schema.
+that those tables and columns are marked in the company's copies, and a copy round publishes them into
+the app's Neon schema ([reading](reading.md)).
 
 ## What applies to the whole lake
 
@@ -163,7 +165,7 @@ connection's tables show a member or a developer only what a grant reaches, and 
 administrators everything. A published app calls its connectors within what the published version
 declares, which publishing checked against who published, and the Acessos screen lists the apps
 that read each connection. The treated and business lists are not filtered yet. Reading the lake
-from the Hub and moving lake rows to apps do not exist.
+from the Hub does not exist.
 
 ## How to change it
 
@@ -177,5 +179,5 @@ treatment until they are updated.
 - The lake on AWS: [0070](../../docs/decisions/lakehouse/0070-copied-company-data-lives-in-a-lake-on-aws.md); the lab account: [0072](../../docs/decisions/lakehouse/0072-the-lab-aws-account-is-provisional.md).
 - One stack per company: [0073](../../docs/decisions/lakehouse/0073-platform-by-cdk-one-stack-per-company.md); how the Hub reaches AWS: [0075](../../docs/decisions/lakehouse/0075-how-the-hub-reaches-aws.md).
 - A copy as a Fargate task ending by a queue: [0076](../../docs/decisions/lakehouse/0076-a-copy-runs-as-a-fargate-task-ending-by-a-queue.md); the credential in the task: [0077](../../docs/decisions/lakehouse/0077-how-a-credential-reaches-the-copy-task.md).
-- Who reads the lake: [0078](../../docs/decisions/lakehouse/0078-how-the-lake-knows-who-reads.md), [0079](../../docs/decisions/lakehouse/0079-the-agent-reads-the-lake-neon-serves-apps.md) (not built yet, see above).
+- Who reads the lake: [0078](../../docs/decisions/lakehouse/0078-how-the-lake-knows-who-reads.md), [0079](../../docs/decisions/lakehouse/0079-the-agent-reads-the-lake-neon-serves-apps.md) (the agent's side is not built).
 - The copy declared per table: [0080](../../docs/decisions/lakehouse/0080-copy-declared-per-table-raw-appends.md).
