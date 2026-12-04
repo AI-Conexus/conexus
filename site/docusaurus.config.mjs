@@ -5,7 +5,7 @@ import MODULES from './modules.json'
 import { outsideLinks } from './outside-links.mjs'
 import PUBLISHED from './published.json'
 
-const REPOSITORY = 'https://github.com/developmentconexus-ops/conexus'
+const REPOSITORY = 'https://github.com/AI-Conexus/conexus'
 // Docusaurus loads this file as CommonJS, so no import.meta; its scripts run in site/.
 const ROOT = resolve('..')
 const OVERVIEWS = new Set(
@@ -40,7 +40,11 @@ export default {
   onBrokenAnchors: 'throw',
   // What the site shows is published.json, read where each file lives: paths from the repository root.
   plugins: [[llmsPlugin, { root: ROOT, published: PUBLISHED }]],
-  i18n: { defaultLocale: 'pt-BR', locales: ['pt-BR'] },
+  i18n: {
+    defaultLocale: 'en',
+    locales: ['en'],
+    localeConfigs: { en: { htmlLang: 'en' }, 'pt-BR': { htmlLang: 'pt-BR' } },
+  },
   // A .md file is CommonMark, so `<T>` and `{ id }` in prose are text.
   markdown: { format: 'detect', mermaid: true, hooks: { onBrokenMarkdownLinks: 'throw' } },
   presets: [
@@ -98,9 +102,9 @@ export default {
       // One tab per sidebar of sidebars.mjs. The search item puts the field before the theme button.
       items: [
         { type: 'docSidebar', sidebarId: 'docs', label: 'Docs' },
-        { type: 'docSidebar', sidebarId: 'referencia', label: 'Referência' },
-        { type: 'docSidebar', sidebarId: 'decisoes', label: 'Decisões e regras' },
-        { type: 'docSidebar', sidebarId: 'produto', label: 'Produto' },
+        { type: 'docSidebar', sidebarId: 'referencia', label: 'Reference' },
+        { type: 'docSidebar', sidebarId: 'decisoes', label: 'Decisions and rules' },
+        { type: 'docSidebar', sidebarId: 'produto', label: 'Product' },
         { type: 'search', position: 'right' },
       ],
     },

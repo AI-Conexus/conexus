@@ -2,40 +2,44 @@
 description: The third preparation of the AWS account, so the Release creates the bucket of the stopping point.
 ---
 
-# A terceira preparação da conta da AWS: o depósito do ponto de parada
+# Run the third preparation of the AWS account for the stopping point bucket
 
-O que só um administrador faz, depois da [segunda preparação](aws-segunda-preparacao.md), para a
-Release criar o depósito `conexus-estado-<conta>-<região>`, onde a cópia guarda o ponto de parada.
-Sem ela, o Publish para em `s3:CreateBucket` negado e a plataforma volta atrás (issue 1413). Roda o
-firstmate, com a palavra do fundador. Nunca na conta oficial.
+What only an administrator does, after the [second preparation](aws-segunda-preparacao.md), so that
+the Release creates the `conexus-estado-<account>-<region>` bucket, where the copy keeps the stopping
+point. Without it, Publish stops at a denied `s3:CreateBucket` and the platform rolls back (issue
+1413). Firstmate runs it, with the founder's word. Never on the official account.
 
-Uma vez, antes do próximo Publish. Os comandos rodam em `infra/aws/`, depois de `pnpm install --frozen-lockfile`, num commit
-do `main` que já traz a instrução `TheStoppingPointsBucket`, na região de `AWS_REGION`, a mesma da
-pilha `conexus-preparacao`.
+## Prerequisites
 
-1. O que o Publish que falhou deixou:
+Do it once, before the next Publish. The commands run in `infra/aws/`, after
+`pnpm install --frozen-lockfile`, at a commit of `main` that already brings the `TheStoppingPointsBucket`
+statement, in the region of `AWS_REGION`, the same as the `conexus-preparacao` stack.
+
+## Steps
+
+1. Check what the failed Publish left:
 
    ```sh
    aws cloudformation describe-stacks --stack-name conexus-plataforma \
-     --query 'Stacks[0].StackStatus' --output text --profile <perfil> --region <região>
-   aws s3api head-bucket --bucket conexus-estado-<conta>-<região> \
-     --profile <perfil> --region <região>
+     --query 'Stacks[0].StackStatus' --output text --profile <profile> --region <region>
+   aws s3api head-bucket --bucket conexus-estado-<account>-<region> \
+     --profile <profile> --region <region>
    ```
 
-   Depois: `UPDATE_ROLLBACK_COMPLETE`, e o `head-bucket` responde `404`: o depósito não nasceu.
-   Qualquer outra resposta volta ao firstmate. A pilha guarda o depósito que criou (`Retain`), e um
-   que tenha ficado faria o Publish parar em nome já usado.
-2. O que muda, antes de mudar:
+   Result: `UPDATE_ROLLBACK_COMPLETE`, and `head-bucket` answers `404`: the bucket was never born.
+   Any other answer goes back to firstmate. The stack keeps the bucket it created (`Retain`), and one
+   that was left would make Publish stop at a name already in use.
+2. See what changes before you change it:
 
    ```sh
-   pnpm exec cdk diff PreparationStack --profile <perfil> --region <região>
+   pnpm exec cdk diff PreparationStack --profile <profile> --region <region>
    ```
 
-   Depois: um só recurso muda, `[~] AWS::IAM::ManagedPolicy CdkCopyExecution`, a política
-   `conexus-cdk-execucao-copia`. No `PolicyDocument`, depois de `TheCopyLogs`, entra a instrução
-   `TheStoppingPointsBucket`: `Allow`, no recurso
-   `arn:${AWS::Partition}:s3:::conexus-estado-${AWS::AccountId}-${AWS::Region}`, com estas ações e
-   nenhuma outra:
+   Result: only one resource changes, `[~] AWS::IAM::ManagedPolicy CdkCopyExecution`, the
+   `conexus-cdk-execucao-copia` policy. In the `PolicyDocument`, after `TheCopyLogs`, the
+   `TheStoppingPointsBucket` statement comes in: `Allow`, on the resource
+   `arn:${AWS::Partition}:s3:::conexus-estado-${AWS::AccountId}-${AWS::Region}`, with these actions and
+   no other:
 
    ```text
    s3:CreateBucket
@@ -74,30 +78,30 @@ pilha `conexus-preparacao`.
    s3:GetReplicationConfiguration
    ```
 
-   Qualquer outra mudança volta ao firstmate.
-3. A preparação de novo, com o comando do passo 1 da
-   [primeira](aws-conta-de-laboratorio.md) e `--region <região>`. Depois: `conexus-preparacao` em
-   `UPDATE_COMPLETE`. O bootstrap não roda de novo: o papel de execução já tem a política.
-4. O que o CloudFormation passa a poder:
+   Any other change goes back to firstmate.
+3. Run the preparation again, with the command of step 1 of the
+   [first one](aws-conta-de-laboratorio.md) and `--region <region>`. Result: `conexus-preparacao` in
+   `UPDATE_COMPLETE`. The bootstrap does not run again: the execution role already has the policy.
+4. Check what CloudFormation can now do:
 
    ```sh
-   aws iam simulate-principal-policy --profile <perfil> \
-     --policy-source-arn arn:aws:iam::<conta>:role/cdk-hnb659fds-cfn-exec-role-<conta>-<região> \
-     --resource-arns arn:aws:s3:::conexus-estado-<conta>-<região> \
+   aws iam simulate-principal-policy --profile <profile> \
+     --policy-source-arn arn:aws:iam::<account>:role/cdk-hnb659fds-cfn-exec-role-<account>-<region> \
+     --resource-arns arn:aws:s3:::conexus-estado-<account>-<region> \
      --action-names s3:CreateBucket s3:PutEncryptionConfiguration s3:PutLifecycleConfiguration \
        s3:PutBucketPublicAccessBlock s3:PutBucketVersioning s3:PutBucketPolicy s3:PutBucketTagging \
      --query 'EvaluationResults[].[EvalActionName,EvalDecision]' --output text
    ```
 
-   Depois: as sete com `allowed`.
-5. O próximo Publish publica a plataforma. Depois: `conexus-plataforma` em `UPDATE_COMPLETE`, e
-   `aws s3api get-bucket-versioning --bucket conexus-estado-<conta>-<região>` responde `Enabled`. Se
-   ele parar de novo em permissão negada, o evento do CloudFormation volta ao firstmate, e o passo 1
-   se repete antes de outra tentativa.
+   Result: all seven `allowed`.
+5. The next Publish publishes the platform. Result: `conexus-plataforma` in `UPDATE_COMPLETE`, and
+   `aws s3api get-bucket-versioning --bucket conexus-estado-<account>-<region>` answers `Enabled`. If
+   it stops again at a denied permission, the CloudFormation event goes back to firstmate, and step 1
+   repeats before another attempt.
 
-## O que a instrução alcança
+## What the statement reaches
 
-Só o depósito desse nome, e nenhuma ação sobre um objeto: o CloudFormation não lê, escreve nem apaga
-um ponto de parada. `s3:ListBucket` deixa listar os nomes dos objetos, e o CloudFormation precisa
-dele para saber se o depósito existe. `s3:PutBucketPolicy` deixa mudar quem entra no depósito, o
-preço de o CloudFormation configurá-lo.
+Only the bucket of that name, and no action on an object: CloudFormation does not read, write or
+delete a stopping point. `s3:ListBucket` lets it list object names, and CloudFormation needs it to
+know whether the bucket exists. `s3:PutBucketPolicy` lets it change who gets into the bucket, the
+price of CloudFormation configuring it.

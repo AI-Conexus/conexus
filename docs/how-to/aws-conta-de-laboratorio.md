@@ -2,126 +2,130 @@
 description: Prepare the AWS lab account for Publish.
 ---
 
-# Preparar a conta de laboratório da AWS
+# Prepare the AWS lab account
 
-O que só um administrador faz, uma vez, para o Publish publicar a plataforma do lago sem chave
-guardada. Decisões: [0073](../decisions/lakehouse/0073-platform-by-cdk-one-stack-per-company.md) e
-[0075](../decisions/lakehouse/0075-how-the-hub-reaches-aws.md). Roda o firstmate, com a palavra do fundador.
-Nunca na conta oficial.
+What only an administrator does, once, so that Publish publishes the lake platform with no stored
+key. Decisions: [0073](../decisions/lakehouse/0073-platform-by-cdk-one-stack-per-company.md) and
+[0075](../decisions/lakehouse/0075-how-the-hub-reaches-aws.md). Firstmate runs it, with the
+founder's word. Never on the official account.
 
-Os comandos rodam em `infra/aws/`, depois de `pnpm install --frozen-lockfile`. `<vazia>` é a região sem a ligação do
-`S3 Tables` com o Athena, `<perfil>` o de administrador, e `<parâmetros>` são `--parameters BudgetUsd=<valor> --parameters AlarmEmail=<e-mail> --parameters
-HubSourceIp=<endereço do servidor>/32`. Nada disso entra no repositório. Nos retratos do Lake Formation,
-`AuthorizedSessionTagValueList` vazio equivale a ausente
+## Prerequisites
+
+The commands run in `infra/aws/`, after `pnpm install --frozen-lockfile`. `<empty-region>` is a region
+without the `S3 Tables` link to Athena, `<profile>` is the administrator profile, and `<parameters>`
+are `--parameters BudgetUsd=<value> --parameters AlarmEmail=<email> --parameters
+HubSourceIp=<server address>/32`. None of this goes into the repository. In Lake Formation
+snapshots, an empty `AuthorizedSessionTagValueList` equals an absent one
 ([DataLakeSettings](https://docs.aws.amazon.com/lake-formation/latest/APIReference/API_DataLakeSettings.html)):
-compare-os por `jq -S '.DataLakeSettings | .AuthorizedSessionTagValueList //= []'`.
+compare them with `jq -S '.DataLakeSettings | .AuthorizedSessionTagValueList //= []'`.
 
-## 1. A preparação
+## 1. The preparation
 
 ```sh
-pnpm exec cdk deploy PreparationStack --profile <perfil> --parameters GitHubRepository=developmentconexus-ops@306942867/conexus@1417749446
+pnpm exec cdk deploy PreparationStack --profile <profile> --parameters GitHubRepository=developmentconexus-ops@306942867/conexus@1417749446
 ```
 
-Depois: `conexus-preparacao` em `CREATE_COMPLETE`, com o provedor OIDC do GitHub, o papel
-`conexus-release`, o usuário `conexus-hub-chave` sem chave e a política `conexus-cdk-execucao`.
+Result: `conexus-preparacao` in `CREATE_COMPLETE`, with the GitHub OIDC provider, the role
+`conexus-release`, the user `conexus-hub-chave` without a key and the policy `conexus-cdk-execucao`.
 
-## 2. A preparação do CDK, nas duas regiões
+## 2. The CDK bootstrap, in both regions
 
-Escolha `<vazia>`: região em que `aws glue get-catalog --catalog-id s3tablescatalog`
-responde `EntityNotFoundException`; anote-a no pull request. Se a conta recusar toda região fora de
-us-east-2, o teste da ligação (P2) volta ao firstmate.
+Choose `<empty-region>`: a region where `aws glue get-catalog --catalog-id s3tablescatalog` answers
+`EntityNotFoundException`; note it in the pull request. If the account refuses every region outside
+us-east-2, the link test (P2) goes back to firstmate.
 
 ```sh
-for region in <vazia> us-east-2; do
-  pnpm exec cdk bootstrap aws://<conta>/$region --profile <perfil> \
-    --cloudformation-execution-policies arn:aws:iam::<conta>:policy/conexus-cdk-execucao
+for region in <empty-region> us-east-2; do
+  pnpm exec cdk bootstrap aws://<account>/$region --profile <profile> \
+    --cloudformation-execution-policies arn:aws:iam::<account>:policy/conexus-cdk-execucao
 done
 ```
 
-Depois: a pilha `CDKToolkit` em cada região, e o papel `cdk-hnb659fds-cfn-exec-role-<conta>-<região>`
-só com `conexus-cdk-execucao`, sem `AdministratorAccess`.
+Result: the `CDKToolkit` stack in each region, and the role `cdk-hnb659fds-cfn-exec-role-<account>-<region>`
+with only `conexus-cdk-execucao`, without `AdministratorAccess`.
 
-## 3. A chave do Hub, só antes de o Hub usar o lago
+## 3. The Hub's key, only before the Hub uses the lake
 
-Com a palavra do fundador e a porta do servidor aberta por ele:
+With the founder's word and the server port opened by them:
 
 ```sh
-aws iam create-access-key --user-name conexus-hub-chave --profile <perfil>
+aws iam create-access-key --user-name conexus-hub-chave --profile <profile>
 ```
 
-A chave vai, na forma do arquivo de credenciais do SDK, para `/etc/conexus/secrets/hub_aws_credentials`
-no servidor, com dono uid 1000 e modo 600; o Hub lê o caminho de `AWS_SHARED_CREDENTIALS_FILE`
-(security S31). Depois: `stat` o confirma, e a chave não fica em outro arquivo.
+The key goes, in the form of the SDK credentials file, to `/etc/conexus/secrets/hub_aws_credentials`
+on the server, with owner uid 1000 and mode 600; the Hub reads the path from
+`AWS_SHARED_CREDENTIALS_FILE` (security S31). Result: `stat` confirms it, and the key is in no other
+file.
 
-## 4. Em us-east-2, a troca das peças feitas à mão (decisão H)
+## 4. In us-east-2, replace the hand-made pieces (decision H)
 
-Orçamento e monitor valem para a conta inteira, então só uma plataforma fica de pé por vez: o
-passo 6 termina antes deste e já tirou o monitor feito à mão:
+Budget and monitor apply to the whole account, so only one platform stands at a time: step 6 ends
+before this one and has already removed the hand-made monitor.
 
 1. `aws lakeformation get-data-lake-settings --region us-east-2 > antes.json`.
-2. Confira que nenhum lago usa a ligação: `aws glue get-catalogs --parent-catalog-id s3tablescatalog`
-   volta vazio. Então apague o catálogo (`aws glue delete-catalog --catalog-id s3tablescatalog`), as
-   concessões de `list-permissions --resource-type DATA_LOCATION` em
-   `arn:aws:s3tables:us-east-2:<conta>:bucket/*` e enfim o registro
-   (`aws lakeformation deregister-resource`). Depois: `list-permissions` vazio.
+2. Check that no lake uses the link: `aws glue get-catalogs --parent-catalog-id s3tablescatalog`
+   returns empty. Then delete the catalog (`aws glue delete-catalog --catalog-id s3tablescatalog`),
+   the grants of `list-permissions --resource-type DATA_LOCATION` on
+   `arn:aws:s3tables:us-east-2:<account>:bucket/*` and finally the registration
+   (`aws lakeformation deregister-resource`). Result: `list-permissions` empty.
 
    ```sh
    aws lakeformation revoke-permissions --region us-east-2 --principal DataLakePrincipalIdentifier=<principal> \
      --permissions DATA_LOCATION_ACCESS --permissions-with-grant-option DATA_LOCATION_ACCESS \
-     --resource '{"DataLocation":{"ResourceArn":"arn:aws:s3tables:us-east-2:<conta>:bucket/*"}}'
+     --resource '{"DataLocation":{"ResourceArn":"arn:aws:s3tables:us-east-2:<account>:bucket/*"}}'
    ```
-3. O monitor de antes do passo 6 de novo, e então
-   `pnpm exec cdk deploy PlatformStack --region us-east-2 --profile <perfil> <parâmetros>`.
-4. Confira que orçamento e monitor `conexus-gasto-fora-do-normal` existem e que o e-mail de
-   aviso chega. Só então apague o orçamento `conexus-lab-mensal` e o papel
+3. Delete the monitor again as before step 6, then run
+   `pnpm exec cdk deploy PlatformStack --region us-east-2 --profile <profile> <parameters>`.
+4. Check that the budget and the monitor `conexus-gasto-fora-do-normal` exist and that the warning
+   email arrives. Only then delete the budget `conexus-lab-mensal` and the role
    `conexus-lab-lf-s3tables`.
-5. `get-data-lake-settings` de novo: igual a `antes.json`, com só `conexus-cfn` a mais em
+5. `get-data-lake-settings` again: equal to `antes.json`, with only `conexus-cfn` added to
    `DataLakeAdmins`.
 
-## 5. As variáveis do ambiente `production`
+## 5. The variables of the `production` environment
 
 ```sh
-gh variable set AWS_ROLE_ARN --env production --body arn:aws:iam::<conta>:role/conexus-release
+gh variable set AWS_ROLE_ARN --env production --body arn:aws:iam::<account>:role/conexus-release
 gh variable set AWS_REGION --env production --body us-east-2
-gh variable set AWS_BUDGET_USD --env production --body <valor>
-gh variable set AWS_ALARM_EMAIL --env production --body <e-mail>
-gh variable set HUB_SOURCE_IP --env production --body <endereço do servidor>/32
+gh variable set AWS_BUDGET_USD --env production --body <value>
+gh variable set AWS_ALARM_EMAIL --env production --body <email>
+gh variable set HUB_SOURCE_IP --env production --body <server address>/32
 ```
 
-Depois: `gh variable list --env production` mostra as cinco.
+Result: `gh variable list --env production` shows the five.
 
-O papel da Release confia em todo job do ambiente, que só aceita `main` e tags:
+The Release role trusts every job of the environment, which accepts only `main` and tags:
 
 ```sh
 gh api repos/developmentconexus-ops/conexus/environments/production/deployment-branch-policies \
   --jq '.branch_policies[] | [.type, .name] | @tsv'
 ```
 
-Depois: só `branch main` e `tag v*`. A que faltar entra por `gh api -X POST`, com
-`-f name=main -f type=branch` ou `-f name='v*' -f type=tag`.
+Result: only `branch main` and `tag v*`. Add a missing one with `gh api -X POST`, with
+`-f name=main -f type=branch` or `-f name='v*' -f type=tag`.
 
-## 6. Na região vazia: o teste da ligação e a saída
+## 6. In the empty region: test the link and remove it
 
-A conta aceita um só monitor de gasto dos serviços, e a cota não sobe: antes de cada deploy da
-plataforma, o monitor de `aws ce get-anomaly-monitors` com `MonitorDimension` `SERVICE` sai
-(`aws ce delete-anomaly-monitor --monitor-arn <arn>`), e o orçamento feito à mão cobre o intervalo
-(L.14 do cartão).
+The account accepts only one service spend monitor, and the quota does not rise: before each
+platform deploy, the monitor of `aws ce get-anomaly-monitors` with `MonitorDimension` `SERVICE` goes
+(`aws ce delete-anomaly-monitor --monitor-arn <arn>`), and the hand-made budget covers the gap
+(L.14 of the card).
 
 ```sh
-export AWS_REGION=<vazia> AWS_PROFILE=<perfil>
+export AWS_REGION=<empty-region> AWS_PROFILE=<profile>
 aws lakeformation get-data-lake-settings > antes.json
-pnpm exec cdk deploy PlatformStack <parâmetros>
+pnpm exec cdk deploy PlatformStack <parameters>
 aws lakeformation get-data-lake-settings > depois.json
 ```
 
-Depois: `depois.json` é `antes.json` com só `conexus-cfn` a mais em `DataLakeAdmins`;
-`get-catalog` mostra as duas permissões padrão vazias e
-`AllowFullTableExternalDataAccess` em `False`. Feito o teste:
+Result: `depois.json` is `antes.json` with only `conexus-cfn` added to `DataLakeAdmins`;
+`get-catalog` shows both default permissions empty and `AllowFullTableExternalDataAccess` as `False`.
+When the test is done:
 
 ```sh
 pnpm exec cdk destroy PlatformStack
 aws cloudformation delete-stack --stack-name CDKToolkit
-for b in conexus-receitas-<conta>-<vazia> cdk-hnb659fds-assets-<conta>-<vazia>; do
+for b in conexus-receitas-<account>-<empty-region> cdk-hnb659fds-assets-<account>-<empty-region>; do
   for kind in Versions DeleteMarkers; do
     objects="$(aws s3api list-object-versions --bucket "$b" --output json \
       --query "{Objects: ${kind}[].{Key: Key, VersionId: VersionId}}")"
@@ -133,8 +137,8 @@ for b in conexus-receitas-<conta>-<vazia> cdk-hnb659fds-assets-<conta>-<vazia>; 
 done
 ```
 
-Depois: `get-data-lake-settings` igual a `antes.json`, `get-catalog` com
-`EntityNotFoundException`, `list-resources`, `list-permissions --resource-type DATA_LOCATION` e
-`describe-log-groups --log-group-name-prefix conexus-` vazios, nenhuma pilha nem depósito `conexus-`
-ou `cdk-` na região. Nenhum deploy posterior roda nela. Um `destroy` parado em
-`TableBucketsLocationGrant` volta ao firstmate, que revoga a concessão.
+Result: `get-data-lake-settings` equal to `antes.json`, `get-catalog` with `EntityNotFoundException`,
+`list-resources`, `list-permissions --resource-type DATA_LOCATION` and
+`describe-log-groups --log-group-name-prefix conexus-` empty, and no `conexus-` or `cdk-` stack or
+bucket in the region. No later deploy runs in it. A `destroy` stopped at
+`TableBucketsLocationGrant` goes back to firstmate, who revokes the grant.

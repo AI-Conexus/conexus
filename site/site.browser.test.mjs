@@ -1,5 +1,5 @@
-// Defect: a page of the built site shows a diagram as nothing, "Ampliar" does not open it at the size
-// it was drawn, a text link wears ipê at rest, the text and its contents list leave the sheet's
+// Defect: a page of the built site shows a diagram as nothing, "Expand" does not open it at the size
+// it was drawn, the site speaks anything but English, a text link wears ipê at rest, the text and its contents list leave the sheet's
 // centre, or a sidebar row leaves DESIGN.md's list-row. It opens what `npm run build` wrote in
 // Chromium.
 import assert from 'node:assert/strict'
@@ -43,7 +43,7 @@ for (const [name, path] of [
 }
 
 for (const width of [1280, 390]) {
-  test(`Ampliar abre o diagrama no tamanho do viewBox e Fechar o tira da página em ${width}`, async () => {
+  test(`Expand abre o diagrama no tamanho do viewBox e Close o tira da página em ${width}`, async () => {
     const page = await open(LAKEHOUSE, 'light', width)
     const figure = page.locator('.diagram').first()
     const drawn = figure.locator(':scope > .docusaurus-mermaid-container > svg')
@@ -52,19 +52,33 @@ for (const width of [1280, 390]) {
       width: Math.round(svg.viewBox.baseVal.width),
       height: Math.round(svg.viewBox.baseVal.height),
     }))
-    await figure.getByRole('button', { name: 'Ampliar' }).click()
-    const dialog = page.getByRole('dialog', { name: 'Diagrama ampliado' })
+    await figure.getByRole('button', { name: 'Expand' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Expanded diagram' })
     const copy = await dialog.locator('svg').first().boundingBox()
     assert.deepEqual({ width: Math.round(copy.width), height: Math.round(copy.height) }, size)
-    if (width === 1280) await dialog.getByRole('button', { name: 'Fechar' }).click()
+    if (width === 1280) await dialog.getByRole('button', { name: 'Close' }).click()
     else await page.keyboard.press('Escape')
     await dialog.waitFor({ state: 'hidden' })
-    assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Ampliar')
+    assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Expand')
     // The dialog is hidden before its `close` event, which removes the copy, runs.
     await page.locator('.diagram-dialog [id]').first().waitFor({ state: 'detached' })
     await page.close()
   })
 }
+
+test('the site speaks English', async () => {
+  const page = await open(LAKEHOUSE, 'light', 1366)
+  assert.equal(await page.evaluate(() => document.documentElement.lang), 'en')
+  assert.equal(await page.locator('.navbar__search-input').getAttribute('placeholder'), 'Search')
+  await page.locator('.diagram').first().getByRole('button', { name: 'Expand' }).waitFor()
+  assert.equal(
+    await page
+      .locator('.theme-doc-toc-desktop')
+      .evaluate((toc) => getComputedStyle(toc, '::before').content),
+    '"On this page"',
+  )
+  await page.close()
+})
 
 // Every doc page at 1366, and the page with a contents list at the widths where another rule sizes it.
 const DOC_PAGES = globSync('**/index.html', { cwd: BUILD })
@@ -73,7 +87,7 @@ const DOC_PAGES = globSync('**/index.html', { cwd: BUILD })
 const CENTRED = [...DOC_PAGES.map((path) => [path, 1366]), [LAKEHOUSE, 996], [LAKEHOUSE, 1920]]
 
 for (const [path, width] of CENTRED) {
-  test(`o texto e "Nesta página" ficam no centro da folha em ${path} a ${width}`, async () => {
+  test(`o texto e "On this page" ficam no centro da folha em ${path} a ${width}`, async () => {
     const page = await open(path, 'light', width)
     const { left, right } = await page.evaluate(() => {
       function box(selector) {
@@ -107,7 +121,7 @@ test('as quatro abas', async () => {
   const page = await open(LAKEHOUSE, 'light', 1366)
   assert.deepEqual(
     await page.locator('.navbar__items:not(.navbar__items--right) .navbar__link').allTextContents(),
-    ['Docs', 'Referência', 'Decisões e regras', 'Produto'],
+    ['Docs', 'Reference', 'Decisions and rules', 'Product'],
   )
   await page.close()
 })
@@ -121,24 +135,24 @@ function rows(page) {
     .allTextContents()
 }
 
-test('a ordem dos módulos e a visão geral no clique', async () => {
+test('the sidebar sections are English', async () => {
   const order = [
-    ['Começar', 'start'],
-    ['Acesso', 'access'],
-    ['Conectores', 'connectors'],
+    ['Start', 'start'],
+    ['Access', 'access'],
+    ['Connectors', 'connectors'],
     ['Lakehouse', 'lakehouse'],
-    ['Agentes e Mastra', 'agents'],
-    ['Apps e Construtor', 'apps'],
-    ['Plataforma', 'platform'],
-    ['Memória e Ontologia', 'memory'],
+    ['Agents and Mastra', 'agents'],
+    ['Apps and the Builder', 'apps'],
+    ['Platform', 'platform'],
+    ['Memory and Ontology', 'memory'],
   ]
   const withPages = order.filter(
     ([, folder]) => globSync(`../knowledge/${folder}/*.md`, { cwd: import.meta.dirname }).length,
   )
   const page = await open(LAKEHOUSE, 'light', 1366)
-  assert.deepEqual(await rows(page), [...withPages.map(([label]) => label), 'Como fazer'])
+  assert.deepEqual(await rows(page), [...withPages.map(([label]) => label), 'How-to'])
   for (const [label, folder] of [
-    ['Apps e Construtor', 'apps'],
+    ['Apps and the Builder', 'apps'],
     ['Lakehouse', 'lakehouse'],
   ]) {
     await page.locator('.theme-doc-sidebar-menu').getByRole('link', { name: label }).click()
@@ -155,22 +169,22 @@ test('decisões por módulo', async () => {
   assert.deepEqual(
     await modules.locator(':scope > .menu__list-item-collapsible > .menu__link').allTextContents(),
     [
-      'Acesso',
-      'Conectores',
+      'Access',
+      'Connectors',
       'Lakehouse',
-      'Agentes e Mastra',
-      'Apps e Construtor',
-      'Plataforma',
-      'Memória e Ontologia',
+      'Agents and Mastra',
+      'Apps and the Builder',
+      'Platform',
+      'Memory and Ontology',
     ],
   )
   await page.close()
 })
 
-test('Referência lista stack, fronteiras, telas e pacotes', async () => {
+test('Reference lists stack, boundaries, screens and packages', async () => {
   const page = await open('/docs/reference/packages/', 'light', 1366)
   const links = page.locator('.theme-doc-sidebar-menu a[href]')
-  assert.deepEqual(await links.allTextContents(), ['Stack', 'Fronteiras', 'Telas', 'Pacotes'])
+  assert.deepEqual(await links.allTextContents(), ['Stack', 'Boundaries', 'Screens', 'Packages'])
   assert.deepEqual(await links.evaluateAll((all) => all.map((link) => link.getAttribute('href'))), [
     '/docs/reference/stack/',
     '/docs/reference/boundaries/',

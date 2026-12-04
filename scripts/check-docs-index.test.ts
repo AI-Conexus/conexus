@@ -70,7 +70,7 @@ test('o índice agrupa por módulo, na ordem de Docs, e depois decisões, regras
       entry('Calls', 'knowledge/connectors/calls.md'),
       entry('Kit', 'knowledge/connectors/kit.md'),
     ].join('\n'),
-    '## Como fazer\n- [Mail](/docs/how-to/mail.md): A planted page.',
+    '## How-to\n- [Mail](/docs/how-to/mail.md): A planted page.',
     '## Decisions\n- [0001 X](/docs/decisions/platform/0001-x.md): Superseded by [0002]',
     '## Rules\n- [Architecture](/docs/architecture.md): A planted page.\n- [Code guide](/docs/guides/code.md): A planted page.',
     [

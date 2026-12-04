@@ -20,7 +20,7 @@ const HEADER = [
 ]
 /** The sections of the published documents that are not pages of knowledge/, in the index's order. */
 const DOCUMENTS: readonly (readonly [string, RegExp])[] = [
-  ['Como fazer', /^docs\/how-to\//],
+  ['How-to', /^docs\/how-to\//],
   ['Decisions', /^docs\/decisions\//],
   ['Rules', /^docs\/(architecture\.md$|guides\/)/],
   ['Reference', /^(docs\/reference|packages)\//],
@@ -248,9 +248,7 @@ export function knowledgeIndex(root: string, pages: readonly Page[]): string {
   const fixed = [
     ...documentSections(root),
     [REPOSITORY_SECTION, repositoryOnly(root)] as const,
-  ].filter(
-    ([title, lines]) => !['Como fazer', REPOSITORY_SECTION].includes(title) || lines.length > 0,
-  )
+  ].filter(([title, lines]) => !['How-to', REPOSITORY_SECTION].includes(title) || lines.length > 0)
   const sections = [
     ...moduleSections(root, pages),
     ...fixed,

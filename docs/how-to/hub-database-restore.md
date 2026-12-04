@@ -2,26 +2,43 @@
 description: Take the Hub database back to an earlier minute and check that the Hub returned correctly.
 ---
 
-# Restaurar o banco do Hub
+# Restore the Hub database
 
-Como voltar o banco do Hub a um minuto anterior, no Neon, e conferir que o Hub voltou certo. Vale para qualquer restauração, por erro ou por teste. O ramo guarda dois bancos, o do Hub e o das conversas do Builder: os dois voltam juntos ao mesmo minuto.
+How to take the Hub database back to an earlier minute, in Neon, and check that the Hub came back
+correctly. It applies to any restore, for an error or a test. The branch keeps two databases, the
+Hub's and the Builder conversations': both go back together to the same minute.
 
-## Antes
+## Prerequisites
 
-Escolha o minuto. O Neon guarda só seis horas de histórico no plano grátis. Anote a hora de Brasília: o Neon mostra em UTC, três horas à frente.
+Choose the minute. Neon keeps only six hours of history on the free plan. Note the time in Brasília:
+Neon shows UTC, three hours ahead.
 
-## Restaurar
+## Steps
 
-1. No Neon, abra o projeto do Hub, depois Backup & Restore.
-2. Escolha o ramo principal e o minuto, e confirme a restauração.
-3. Peça ao Firstmate um segredo das sessões novo no servidor ([hub-server](hub-server.md), "Session secret"). Uma sessão restaurada não pode voltar a valer: com o segredo trocado, toda sessão acaba e cada pessoa entra de novo.
-4. No GitHub, em Actions, rode "Reiniciar o Hub". É obrigatório depois de toda restauração: as senhas do login do Hub e do login das conversas voltam a ser as dos arquivos do servidor, e as migrações que a restauração desfez são aplicadas de novo.
-5. Em até 2 minutos, entre de novo no Hub. "Último início" é a hora de agora. "Início anterior" é o último início que existia antes do minuto escolhido. Os inícios depois desse minuto sumiram.
-6. Abra a aba Conversa de um Projeto. As conversas começadas antes do minuto estão lá, com as mensagens até ele; as começadas depois sumiram da lista e do banco das conversas.
-7. No Neon, em Branches, apague o ramo de cópia que a restauração criou: o nome termina em `_old_` e uma data. O plano grátis aceita só dez ramos.
+1. In Neon, open the Hub project, then Backup & Restore.
+2. Choose the main branch and the minute, and confirm the restore.
+3. Ask Firstmate for a new session secret on the server ([hub-server](hub-server.md), "Session
+   secret"). A restored session must not be valid again: with the secret changed, every session ends
+   and each person signs in again.
+4. On GitHub, in Actions, run "Reiniciar o Hub". It is mandatory after every restore: the passwords
+   of the Hub login and the conversations login return to those in the server files, and the
+   migrations that the restore undid are applied again.
 
-## Se a página dá erro
+## Check that it worked
 
-Se o Hub mostra "O banco do Conexus não respondeu" ou "Algo deu errado", rode "Reiniciar o Hub" de novo e espere 2 minutos. Se o minuto escolhido é anterior à primeira migração, o Hub no ar responde erro até esse reinício aplicar as migrações; depois a página volta.
+1. Within 2 minutes, sign in to the Hub again. "Último início" is the current time. "Início anterior"
+   is the last start that existed before the chosen minute. The starts after that minute are gone.
+2. Open the Conversa tab of a Projeto. The conversations started before the minute are there, with
+   the messages up to it; those started after it are gone from the list and from the conversations
+   database.
+3. In Neon, under Branches, delete the copy branch that the restore created: its name ends in `_old_`
+   and a date. The free plan accepts only ten branches.
 
-Se o erro continuar depois do segundo reinício, pare e avise o Firstmate: não tente consertar o banco pelo Neon.
+## If the page shows an error
+
+If the Hub shows "O banco do Conexus não respondeu" or "Algo deu errado", run "Reiniciar o Hub" again
+and wait 2 minutes. If the chosen minute is earlier than the first migration, the running Hub answers
+with an error until that restart applies the migrations; then the page returns.
+
+If the error continues after the second restart, stop and tell Firstmate: do not try to fix the
+database through Neon.

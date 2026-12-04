@@ -34,27 +34,27 @@ function sector(label, items) {
   return { type: 'category', label, className: 'sidebar-sector', collapsible: false, items }
 }
 
-// Written by hand so the sections carry Portuguese names. One sidebar per navbar tab.
+// Written by hand so the sections carry their own names. One sidebar per navbar tab.
 export default {
   docs: [
     ...MODULES.flatMap(({ label, folder, overview }) => moduleSection(label, folder, overview)),
-    folderSection('Como fazer', 'docs/how-to'),
+    folderSection('How-to', 'docs/how-to'),
   ],
   referencia: [
-    sector('Referência', [
+    sector('Reference', [
       page('Stack', 'docs/reference/stack'),
-      page('Fronteiras', 'docs/reference/boundaries'),
-      page('Telas', 'docs/reference/screens'),
-      page('Pacotes', 'docs/reference/packages'),
+      page('Boundaries', 'docs/reference/boundaries'),
+      page('Screens', 'docs/reference/screens'),
+      page('Packages', 'docs/reference/packages'),
     ]),
   ],
   decisoes: [
-    sector('Decisões e regras', [
+    sector('Decisions and rules', [
       'docs/architecture',
-      folderSection('Guias', 'docs/guides'),
+      folderSection('Guides', 'docs/guides'),
       {
         type: 'category',
-        label: 'Decisões',
+        label: 'Decisions',
         items: MODULES.filter(({ decisions = true }) => decisions).map(({ label, folder }) =>
           folderSection(label, `docs/decisions/${folder}`),
         ),
@@ -62,7 +62,7 @@ export default {
     ]),
   ],
   produto: [
-    sector('Contexto do produto', [
+    sector('Product context', [
       'VISION',
       'docs/product/conceito',
       'docs/product/mapa',

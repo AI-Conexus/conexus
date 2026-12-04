@@ -1,10 +1,10 @@
 [
-  { "folder": "start", "label": "Começar", "overview": "index", "decisions": false },
-  { "folder": "access", "label": "Acesso" },
-  { "folder": "connectors", "label": "Conectores" },
+  { "folder": "start", "label": "Start", "overview": "index", "decisions": false },
+  { "folder": "access", "label": "Access" },
+  { "folder": "connectors", "label": "Connectors" },
   { "folder": "lakehouse", "label": "Lakehouse" },
-  { "folder": "agents", "label": "Agentes e Mastra" },
-  { "folder": "apps", "label": "Apps e Construtor" },
-  { "folder": "platform", "label": "Plataforma" },
-  { "folder": "memory", "label": "Memória e Ontologia" }
+  { "folder": "agents", "label": "Agents and Mastra" },
+  { "folder": "apps", "label": "Apps and the Builder" },
+  { "folder": "platform", "label": "Platform" },
+  { "folder": "memory", "label": "Memory and Ontology" }
 ]

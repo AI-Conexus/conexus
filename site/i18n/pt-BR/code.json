@@ -1,4 +1,7 @@
 {
+  "diagram.close": { "message": "Fechar" },
+  "diagram.expand": { "message": "Ampliar" },
+  "diagram.expanded": { "message": "Diagrama ampliado" },
   "theme.admonition.caution": { "message": "Cuidado" },
   "theme.admonition.danger": { "message": "Perigo" },
   "theme.admonition.info": { "message": "Informação" },

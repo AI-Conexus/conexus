@@ -149,7 +149,7 @@ test('a published how-to prints its description', () => {
   })
   assert.ok(
     written.includes(
-      '## Como fazer\n- [Set up mail](/docs/how-to/mail.md): Set up the mail of the Hub.\n',
+      '## How-to\n- [Set up mail](/docs/how-to/mail.md): Set up the mail of the Hub.\n',
     ),
     written,
   )
