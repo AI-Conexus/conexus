@@ -15,7 +15,7 @@ that fails is a finding with its file and line; the review skill labels it.
 ## The contract
 
 - No operation id renamed and no change to `{ linhas, temMais }`: the five places in
-  [live](live.md) still read the same ids, and today's tests pass without changing what they expect.
+  [live](../../../../knowledge/connectors/live.md) still read the same ids, and today's tests pass without changing what they expect.
 - New ids are Portuguese and named as the system's users say them.
 
 ## The definition and the login
@@ -44,7 +44,7 @@ that fails is a finding with its file and line; the review skill labels it.
   ([0062](../../../../docs/decisions/connectors/0062-a-write-declares-its-provider-facts.md)), never
   idempotent, never retried.
 - The Hub learns nothing of the provider from it: no Hub branch on its id or code.
-- An agent tool that writes follows [live](live.md), "Approval of a write tool".
+- An agent tool that writes follows [the skill](../SKILL.md), "Approval of a write tool".
 
 ## The skill
 
@@ -64,12 +64,12 @@ that fails is a finding with its file and line; the review skill labels it.
 - Each new kit line has a hand mutation that turns a test red (T27). The conformance cases that
   cannot fail count as no proof.
 - The app SDK's declaration test and the model request snapshots ran when types or the skill's
-  frontmatter changed ([live](live.md)).
+  frontmatter changed ([live](../../../../knowledge/connectors/live.md)).
 
 ## The references
 
 - Each kit piece the PR adds or changes names its reference at a commit and line, and says "same
-  situation" or names the difference ([kit](kit.md)). A piece no reference has is a remendo with its
+  situation" or names the difference ([kit](../../../../knowledge/connectors/kit.md)). A piece no reference has is a remendo with its
   `docs/reference/boundaries.md` entry, and a departure goes to the founder (delivery L28).
 - A new kit piece is named for no provider and serves the next connector too ([gaps](gaps.md)).
 - No line exists only because the old code had it: no guard against a shape nothing uses, no

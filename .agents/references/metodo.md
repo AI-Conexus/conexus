@@ -389,3 +389,9 @@ Em 2026-12-03, ao cartão #1652, o fundador aprovou a estrutura ("Aprvad"), em q
 Em 2026-12-03, o fundador aprovou a recomendação do estudo do card #1798 com as palavras "Sim aprovo": a skill `conexus-knowledge` ganha a seção sobre como achar uma regra, uma decisão ou um guia (L20), e a ferramenta de busca espera o primeiro agente sem o repositório (o Assistente do Hub), na forma nativa da Mastra (a busca BM25 da Workspace).
 
 Muda: a skill `conexus-knowledge` ganha a seção "Find a rule, a decision or a guide", com três buscas prontas (regra por identificador, regra por assunto, decisão pelo título), e a descrição passa a citar regra, decisão e guia. Nenhum código.
+
+## Mudança de método: as descrições de conectores viram páginas
+
+Em 2026-12-03, ao cartão #1652, o fundador decidiu que as descrições `kit.md` e `live.md` viram a página de conectores e a skill aponta para ela (decisão (c) do cartão), e aprovou o cartão com "Aprovo o cartão #1652".
+
+Muda: as referências `kit.md` e `live.md` da skill `conexus-connector` saem da skill e viram `knowledge/connectors/kit.md` e `live.md`, ao lado de `knowledge/connectors/overview.md`. A skill e as referências `add.md`, `checklist.md` e `gaps.md` ligam para as páginas. O que era regra em `live.md` (a aprovação de uma ferramenta de escrita, decidida pelo fundador em 2026-11-30, e o que o Hub nunca guarda) fica na `SKILL.md`. Nenhum código.

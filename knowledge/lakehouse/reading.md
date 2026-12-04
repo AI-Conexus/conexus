@@ -1,0 +1,121 @@
+---
+title: Reading company data
+description: What the Hub's screens, a company's apps and the agents' contract read of company data, what comes from the lake and what from Neon, who may read it and what each read records.
+packages:
+  - "@conexus/server"
+  - "@conexus/web"
+  - "@conexus/hub-api"
+code:
+  - apps/server/src/hub/data/
+  - apps/web/src/hub/data/
+---
+
+# Reading company data
+
+No code of the Hub queries the lake. Lake rows reach a reader in one way: a copy round publishes
+them into the app's `dados_<projectId>` schema in the company's Neon project, and they are read there.
+
+## How it works
+
+### Where each thing is read from
+
+| Reader | What it reads | From | Admitted by | Recorded |
+| --- | --- | --- | --- | --- |
+| A published or preview app, `db.query` | Its own tables and the lake tables published to it | The company's Neon project | The app session; in the preview, `reachesAppData` too | Yes, after the answer, best effort; a `db.batch` leaves none |
+| An app, a connector call | The system, now | The provider ([live](../connectors/live.md)) | The session, manifest and connection; in the preview, `reachesAppData`, role and grants too | Yes, once it reaches the read |
+| The Projeto's data screen, also the Dados screens' Apps layer | The app's own tables, not the lake tables published to it | Neon | `viewAppData` | No |
+| The Dados screens, other layers | Copied, treated and business tables: names, counts, rounds | The Hub's database | Role; copied lists also filtered by grants | No |
+| The agents' contract | A live operation | The provider | Grants and the turn | Yes |
+| The agents' and the Builder's app data | The app's tables and the lake tables published to it | Neon | `reachesAppData`; the Builder also `useConversations` | Yes, except the Builder's count check |
+
+The last two rows have no caller on `main`.
+
+### From the lake to Neon
+
+When a copy round starts, the Hub plans a publication
+([`publications.ts`](../../apps/server/src/hub/apps/publications.ts)): each copied table of the
+round that an app's preview or published version names in its manifest's `data`, with the declared
+columns, the table's key and, if set, a window of months. After `current` is updated without
+failure, the task writes each table into the schema `dados_<projectId>`, one at a time
+([`publish.py`](../../apps/extraction/src/conexus_extraction/publish.py)). A table that fails does
+not stop the others; the round then closes with `COPY_PUBLISH_FAILED`, naming the first.
+
+An app's code runs as one login for whoever opens it. `reachesAppData`
+([`data-reach.ts`](../../apps/server/src/hub/apps/data-reach.ts)) passes who reads every table;
+anyone else only if they may read each lake table the versions name and `dados_<projectId>` holds
+no table beyond the declared aliases. A send, a publish, the opening of the preview and every call of
+a preview or conference session ask it. The published app does not: whoever is admitted to it reads
+what was published to it, and publishing checked the publisher.
+
+### The agents' contract
+
+[`hub/data`](../../apps/server/src/hub/data/) binds the contract `CompanyData`
+([`company-data.ts`](../../packages/hub-api/src/company-data.ts)) to who asks and where:
+
+- `catalog.ts` lists the systems the principal may use ([permissions](../access/permissions.md)), or
+  `CATALOG_UNAVAILABLE`.
+- `live.ts` reads a system through the Assistant's door, and `funnel.ts` writes through it. Both
+  need a turn bound; without one the answer is `NOT_GRANTED`.
+- A `TABLE` or `QUERY` request answers `NOT_IN_CATALOG`, because the catalog lists no table. So the agent's
+  read of the lake that
+  [0079](../../docs/decisions/lakehouse/0079-the-agent-reads-the-lake-neon-serves-apps.md) decided
+  is not built.
+
+`main.ts` builds it and hands it to no route and no agent.
+
+### The roles
+
+[`may-use.ts`](../../apps/server/src/hub/identity/may-use.ts) gives a person who is owner or
+administrator every table and operation, and another person what was granted
+([permissions](../access/permissions.md)). An agent is also held to what its version declares, and
+a published version to the declaration alone. The lake's AWS reader role
+exists in its template and nothing assumes it ([lakehouse](overview.md)).
+
+### The record of reads
+
+One writer, `record.ts`, inserts into `data.data_read` in the Hub's database: who, through which
+agent, the verb (`SAMPLE`, `QUERY`, `LIVE`), the tables, the query, the outcome, the row count and
+the time, never a row. Row policy keeps it to the company.
+
+Rows an agent or the Builder reads from app data, and a contract read, leave their line before they
+return; without it they do not return. A live call that reaches the system is recorded by the
+connectors. The Builder's count-only check, a read stopped before the provider and some refusals
+leave none. The edge ([`db.ts`](../../apps/edge/src/db.ts)) tells the Hub of an app's `db.query` after the app has
+its answer, once more if the first may not have landed; the Hub writes it
+([`read-notice.ts`](../../apps/server/src/hub/apps/read-notice.ts)); a conference's query leaves no
+line.
+
+Owners and administrators see it in Configurações, **Registro de dados**: 50 reads a page, filtered
+by person, agent and result (the screen offers no table for that filter), and an export of up to 5,000 reads of a period. The tab with the
+administration record is the owner's.
+
+## Where it lives
+
+| Part | Where |
+| --- | --- |
+| Contract binding, record, record routes | [`hub/data`](../../apps/server/src/hub/data/) |
+| Registro screen | [`apps/web/src/hub/data`](../../apps/web/src/hub/data/) |
+| App data: reads, reach, publication plan | [`hub/apps`](../../apps/server/src/hub/apps/) |
+| Lists of copied tables and rounds | [`lake-list.ts`](../../apps/server/src/hub/copies/lake-list.ts), [`lake-view.ts`](../../apps/server/src/hub/copies/lake-view.ts) |
+| A round as the screens see it; how it closes and stores counts | [`lake-run-view.ts`](../../apps/server/src/hub/copies/lake-run-view.ts), [`lake-close.ts`](../../apps/server/src/hub/copies/lake-close.ts) |
+
+## What exists today
+
+App reads from Neon, publication of lake tables to apps, live calls of apps, the metadata screens
+and the Registro run. Nothing on `main` calls the agents' contract, the Builder's door to app data
+or the agents' read of app data. No screen shows a lake table's rows from the lake.
+
+## How to change it
+
+A new kind of read goes through `hub/data` or leaves its line with the same writer, `recordRead`.
+A new column of the record changes [`tables.ts`](../../apps/server/src/hub/data/tables.ts) with a
+migration, with `record.ts`, `reads.ts` and the wire shape in
+[`data-reads.ts`](../../packages/hub-api/src/data-reads.ts).
+
+## Decisions and rules
+
+- Who reads the lake: [0078](../../docs/decisions/lakehouse/0078-how-the-lake-knows-who-reads.md).
+- The agent reads the lake, Neon serves apps:
+  [0079](../../docs/decisions/lakehouse/0079-the-agent-reads-the-lake-neon-serves-apps.md).
+- Record lines outlive the person: [data D17](../../docs/guides/data.md); the app's database is
+  asked outside a Hub transaction: D22.

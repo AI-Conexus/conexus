@@ -27,15 +27,15 @@ and the lake copy read the same definition
 redeclares a system ([0074](../../../docs/decisions/lakehouse/0074-python-for-extraction-in-apps-extraction.md)).
 
 **What is fixed.** Operation ids and the answer `{ linhas, temMais }` are a contract read in five
-places ([live](references/live.md)). The founder kept them on 2026-11-24: "Okay, vamos manter então
+places ([live](../../../knowledge/connectors/live.md)). The founder kept them on 2026-11-24: "Okay, vamos manter então
 e continuar o desenvolvimento". Never rename an id or reshape the answer.
 
 ## Read in this order
 
-1. [kit](references/kit.md): each piece of `packages/connectors/src/kernel/`, its reference at a
+1. [kit](../../../knowledge/connectors/kit.md): each piece of `packages/connectors/src/kernel/`, its reference at a
    commit and line, and the difference.
-2. [live](references/live.md): the executor, the Assistant, the Builder, published apps, saved
-   tools, writes and their approval, and the five-place contract.
+2. [live](../../../knowledge/connectors/live.md): the executor, who calls it, writes, and where the operation ids are kept;
+   the [overview](../../../knowledge/connectors/overview.md) says what a connector is and its two paths.
 3. [lake](references/lake.md): the table declaration, the Singer adapter and the copy task.
 4. [add](references/add.md): the steps to add a connector, from the folder to the docs.
 5. [checklist](references/checklist.md): what a review of connector work applies.
@@ -55,9 +55,32 @@ names. A study or card reads 6 before it promises a system.
   ([0077](../../../docs/decisions/lakehouse/0077-how-a-credential-reaches-the-copy-task.md)).
 - A write declares what only its provider knows
   ([0062](../../../docs/decisions/connectors/0062-a-write-declares-its-provider-facts.md)). Whether it asks a
-  person first is the agent tool's native `requireApproval` ([live](references/live.md)).
+  person first is the agent tool's native `requireApproval` (below).
 - A piece the kit lacks enters with the first connector that needs it, on that connector's card,
   in the kit and named for no provider ([gaps](references/gaps.md)).
+
+## Approval of a write tool
+
+The first agent write tool is born with these rules (founder, 2026-11-30):
+
+- Approval is Mastra's native `requireApproval` in the tool's `createTool` definition.
+- A write tool is born with `requireApproval: true`. Mastra's own default is `false`; `true` is our
+  choice. Whoever builds the app or the agent may set it `false`, and the tool then runs at once.
+- No platform policy sits over that choice: no rule by group, no approval screen of Conexus's own.
+- Its tests show both: by default the call waits for approval; with `false` it runs.
+
+This does not hold in an `AgentController` with `yolo: true`: at `@mastra/core` 1.86.0 the
+controller approves the paused call by itself (run on 2026-11-30). An agent that writes runs as a
+plain `Agent`, or under `yolo: false` with the session's rule per tool
+(`session.permissions.setForTool`). Read the installed `reference-tools-create-tool.md` before
+building it.
+
+## What the Hub never holds
+
+- A provider's name, route, field, code or limit (S36). A Hub branch on a connector id is a defect:
+  move the fact to the definition as data.
+- A provider's write fact (0062), or a typed shape of an answer: the operation's `output` owns it.
+- A second reader of the number: `wire.ts` reads through `parseJson` only.
 
 ## Stop and ask
 
