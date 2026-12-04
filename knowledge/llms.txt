@@ -146,6 +146,7 @@
 - [Data guide](/docs/guides/data.md): The rules for how Conexus stores data and changes its schema.
 - [Delivery guide](/docs/guides/delivery.md): What the repository keeps and how it is written.
 - [Design guide](/docs/guides/design.md): The rules for how Conexus looks, moves and speaks.
+- [Documentation guide](/docs/guides/docs.md): The rules for the type, place, shape and language of a documentation page.
 - [Security guide](/docs/guides/security.md): The rules on who may act, how identity is proved, where secrets live and what may leave.
 - [Testing guide](/docs/guides/testing.md): The rules for what counts as proof.
 - [Web guide](/docs/guides/web.md): The rules for how the Hub's screens are organized and written.

@@ -20,18 +20,17 @@ product decision, security boundary or operational prohibition.
   the card's approval record (L6), a proof's criterion and result in its decision record, a learned rule in its
   guide, the study's reference table in the card; and, in `knowledge/`, one page per subject that describes what `main` holds, written in the pull request that brings the code it names or the next one, never for code that is not in `main`. Study reports and proofs stay in `conexus-estudos`, in `cards/<n>-<name>/` or `assuntos/<subject>/`, as `<date>-<name>.md` notes; what
   only proves a stage was done stays in the pull request. The site publishes only what `site/published.json` names; the rest of `docs/` is for agents and the team, read on GitHub. [check-docs]
-- **L23.** What a person uses or decides **should** be in Portuguese: README, roadmap, cards,
-  founder's page, operational how-tos and all visible text, accessible names and placeholders,
-  with Brazilian presentation of dates/numbers. AGENTS.md, guides, architecture, decisions, skills,
-  `knowledge/` and other how-tos stay in English. [review]
+- **L23.** The Hub's visible text, accessible names and placeholders, with Brazilian dates and
+  numbers, and the README, roadmap, cards and founder's page **should** be in Portuguese. All else,
+  site documentation with `VISION.md` and `docs/product/` included, **must** be in English;
+  Portuguese comes later through the site's i18n. [review]
 - **L24.** A file in `docs/` **must** carry a one-line `description` in its front matter, except a
   decision record, whose `Status:` line serves; `knowledge/llms.txt` is generated and is the only
   map. A file **must** stay under its ceiling below, which counts no front matter outside
   `knowledge/`; links **must** resolve; rule identifiers **must** be unique and cited ones exist; a
   rule **must** live in one file; retired process names **must not** appear: wave, N0 to N5,
   receipts, Factory as the old review robot, Codex review, `conexus-spec`, `conexus-prove`,
-  `conexus-development`, dossier. A card's words outside the founder's page, per unit, stay under
-  2,500; L21 guards the page. A page in `knowledge/` **must** carry `title`, `description`,
+  `conexus-development`, dossier. A page in `knowledge/` **must** carry `title`, `description`,
   `packages` and `code`, each path existing. A decision record's third line **must** be `Status:`
   and whether it stands, with or without a recorded founder word: `Accepted`, `Proposed`,
   `Superseded by [NNNN]`, or `Accepted (<scope>); Proposed (<scope>)`; its ceiling skips that
@@ -47,6 +46,7 @@ product decision, security boundary or operational prohibition.
 | `docs/guides/security.md` | 3,000 |
 | `docs/guides/data.md`, `design.md` | 2,500 |
 | `docs/guides/testing.md`, `web.md` | 2,000 |
+| `docs/guides/docs.md` | 1,500 |
 | `docs/guides/delivery.md` | 590 |
 | `.agents/references/delivery.md` | 1,710 |
 | `.agents/references/metodo.md` | none (L21) |

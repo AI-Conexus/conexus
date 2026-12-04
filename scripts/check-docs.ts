@@ -49,6 +49,7 @@ const CEILINGS: readonly (readonly [RegExp, number])[] = [
   [/^docs\/guides\/security\.md$/, 3000],
   [/^docs\/guides\/(data|design)\.md$/, 2500],
   [/^docs\/guides\/(testing|web)\.md$/, 2000],
+  [/^docs\/guides\/docs\.md$/, 1500],
   [/^docs\/guides\/delivery\.md$/, 590],
   [/^\.agents\/references\/delivery\.md$/, 1710],
   [/^docs\/decisions\/.+\.md$/, 350],
@@ -69,7 +70,7 @@ const RETIRED = [
   /\bdossier\b/i,
 ]
 const RETIRED_HOME = 'docs/guides/delivery.md'
-const RULE_ID = /\b([CDLSTVW]\d{1,3})\b/g
+const RULE_ID = /\b([CDLSTVWX]\d{1,3})\b/g
 
 function walk(dir: string): string[] {
   if (!existsSync(dir)) return []

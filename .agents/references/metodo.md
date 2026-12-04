@@ -419,3 +419,9 @@ Muda, só de documentos (L20): a L17 deixa de esperar o `main` verde. O ruleset 
 Em 2026-12-04, à pergunta F do estudo `docs-padrao` (se o `docs/index.md` sai e o `llms.txt` gerado fica como o único mapa), o fundador respondeu "Okay"; é o card #1831 (L20).
 
 Muda: o `docs/index.md` sai. A L24 do guia de entrega passa a pedir `description` no topo de cada arquivo de `docs/` (a decisão fica com a linha `Status:`), e os guias ganham o campo. A L27, a `conexus-explain` e a `conexus-knowledge` passam a apontar o `knowledge/llms.txt`, que ganha a seção dos documentos que o site não publica.
+
+## Mudança de método: o guia de documentação e a língua
+
+Em 2026-12-04, às decisões do estudo `docs-padrao`, o fundador respondeu: B (adotar o padrão pelas referências) "Sim"; C (a língua) "Tudo em Ingles, com i18n, depois adicionamos a doc em portugues"; D (as abas) "Sim, e deixar cada aba ter um overview mostrando igual mastra, quando voce clica ele atévai pra outra aba com todos os tópico daquela parte."; E "Okay"; G "Okay". E à H, sobre a `VISION.md` e as páginas de produto: "Okay aprovo, mas quero começar agora / H2 e reestrutura elas inteiras também". É o card #1831 (L20).
+
+Muda: nasce o guia `docs/guides/docs.md`, com as regras `X`, que adota o Diátaxis, o guia de estilo do Google, o GitLab e a Mastra por referência. A L23 passa a dizer que a documentação do site é em inglês, a visão e as páginas de produto incluídas, e que o português entra pelo i18n. Para o guia de entrega caber no teto, a L24 deixa de repetir o teto das palavras de um card, que a tabela logo abaixo já diz. A G mantém o aviso de página desatualizada como aviso.

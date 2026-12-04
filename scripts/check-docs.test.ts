@@ -57,6 +57,20 @@ test('the front matter of a knowledge page is counted', () => {
   assert.match(run.stderr, /^document-too-long: knowledge\/data\/x\.md: /m)
 })
 
+test('an undefined X rule is refused', () => {
+  const run = check({ 'docs/guides/code.md': described('- **C1.** A rule. See X99.\n') })
+  assert.equal(run.status, 1, run.stdout)
+  assert.equal(run.stderr, 'rule-missing: docs/guides/code.md: X99 is cited and defined nowhere\n')
+})
+
+test('an X rule defined in the documentation guide resolves', () => {
+  const run = check({
+    'docs/guides/docs.md': described('- **X1.** A rule of pages.\n'),
+    'AGENTS.md': 'Obey X1.\n',
+  })
+  assert.equal(run.status, 0, run.stderr)
+})
+
 test('uma regra citada e definida só em .agents/references passa', () => {
   const run = check({
     '.agents/references/delivery.md': '- **L1.** A rule.\n',

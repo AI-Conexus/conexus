@@ -2,7 +2,7 @@
 // Refusals are proved by planting each one in check-docs.test.ts.
 // Revalidate by 2027-04-21, or when a guide's rule format changes.
 
-export const RULE_DEFINITION = /^- \*\*([CDLSTVW]\d{1,3})\.\*\*/
+export const RULE_DEFINITION = /^- \*\*([CDLSTVWX]\d{1,3})\.\*\*/
 
 export function words(text: string): number {
   return text.split(/\s+/).filter(Boolean).length
