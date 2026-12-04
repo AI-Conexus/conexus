@@ -4,7 +4,7 @@ name: Processo
 # request waiting on the founder, not broken code (delivery L15).
 on:
   pull_request:
-    types: [opened, edited, synchronize, reopened]
+    types: [opened, edited, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 
@@ -17,6 +17,7 @@ concurrency:
 
 jobs:
   processo:
+    if: github.event.pull_request.draft == false
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

@@ -2,10 +2,11 @@ name: CI
 
 # The gates of the process run in processo.yml, apart from the code (delivery L15).
 # Only pull requests: the ruleset merges only a head up to date with main, so the run of the head
-# tested the tree the merge makes, and a run on main would test it again.
+# tested the tree the merge makes, and a run on main would test it again. A draft is work in
+# progress: every job asks for a ready pull request, and `ready_for_review` starts the run.
 on:
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
@@ -27,6 +28,7 @@ jobs:
   # counts as code, so the suites run and `ci` ends red, never skipped. DESIGN.md and the prompts and
   # skills under apps/ and packages/ are read by tests, so they are code.
   scope:
+    if: github.event.pull_request.draft == false
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -52,6 +54,7 @@ jobs:
           echo "Run: code=$code" >> "$GITHUB_STEP_SUMMARY"
 
   check:
+    if: github.event.pull_request.draft == false
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -107,7 +110,7 @@ jobs:
   # minutes), and these take the longest of them. Each writes its slowest tests to the run summary.
   scripts:
     needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.code != 'false' }}
+    if: ${{ !cancelled() && github.event.pull_request.draft == false && needs.scope.outputs.code != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -128,7 +131,7 @@ jobs:
 
   server:
     needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.code != 'false' }}
+    if: ${{ !cancelled() && github.event.pull_request.draft == false && needs.scope.outputs.code != 'false' }}
     runs-on: ubuntu-24.04
     # Twice a shard's usual time: a test that hangs answers in 10 min, not 15. The matrix keeps the
     # usual time at half of this, and server-shards.test.ts holds the matrix at or above the count.
@@ -180,7 +183,7 @@ jobs:
 
   web:
     needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.code != 'false' }}
+    if: ${{ !cancelled() && github.event.pull_request.draft == false && needs.scope.outputs.code != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -206,7 +209,7 @@ jobs:
   # each screen, so it runs beside `web`, not in it.
   web-sweep:
     needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.code != 'false' }}
+    if: ${{ !cancelled() && github.event.pull_request.draft == false && needs.scope.outputs.code != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -228,7 +231,7 @@ jobs:
 
   packages:
     needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.code != 'false' }}
+    if: ${{ !cancelled() && github.event.pull_request.draft == false && needs.scope.outputs.code != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -261,6 +264,7 @@ jobs:
   # blocks.
   sankhya-docs:
     name: a documentação do Sankhya
+    if: github.event.pull_request.draft == false
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -290,6 +294,7 @@ jobs:
   # otherwise the job ends as a success with its steps skipped. A range `git diff` cannot read counts
   # as a change. Not behind `scope`: most of what the site reads is a document.
   site:
+    if: github.event.pull_request.draft == false
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -331,7 +336,7 @@ jobs:
   # dependency group, locked in uv.lock; uv is pinned here and Python is 3.13.
   extraction:
     needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.code != 'false' }}
+    if: ${{ !cancelled() && github.event.pull_request.draft == false && needs.scope.outputs.code != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     services:
@@ -390,7 +395,7 @@ jobs:
 
   e2e:
     needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.code != 'false' }}
+    if: ${{ !cancelled() && github.event.pull_request.draft == false && needs.scope.outputs.code != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     services:
@@ -429,7 +434,7 @@ jobs:
 
   image:
     needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.code != 'false' }}
+    if: ${{ !cancelled() && github.event.pull_request.draft == false && needs.scope.outputs.code != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     services:
@@ -508,7 +513,7 @@ jobs:
   # Holds `issues: write` and runs no test, so no test code ever holds a token that writes.
   flaky:
     needs: [scripts, server, web, web-sweep, packages, e2e]
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && github.event.pull_request.draft == false }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -533,7 +538,7 @@ jobs:
         run: node scripts/flaky-issues.ts flaky-records
 
   ci:
-    if: always()
+    if: ${{ always() && github.event.pull_request.draft == false }}
     needs: [scope, check, scripts, server, web, web-sweep, packages, sankhya-docs, site, extraction, e2e, image]
     runs-on: ubuntu-24.04
     timeout-minutes: 5

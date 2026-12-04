@@ -236,16 +236,16 @@ test('o agregador espera todos os trabalhos de código da CI', () => {
   assert.deepEqual([ci.jobs.ci?.needs].flat().toSorted(), others.toSorted())
   const results = ci.jobs.ci?.steps[0]?.env?.RESULTS ?? ''
   for (const name of others) assert.ok(results.includes(`needs.${name}.result`), name)
-  const types = ['opened', 'synchronize', 'reopened']
+  const types = ['opened', 'synchronize', 'reopened', 'ready_for_review']
   assert.deepEqual(ci.on.pull_request, { types })
 })
 
 test('o processo é o check exigido de fluxo próprio, com o portão do método', () => {
   const processo = workflow('processo.yml')
-  const types = ['opened', 'edited', 'synchronize', 'reopened']
+  const types = ['opened', 'edited', 'synchronize', 'reopened', 'ready_for_review']
   assert.deepEqual(processo.on.pull_request, { types })
   assert.deepEqual(Object.keys(processo.jobs), ['processo'])
-  assert.equal(processo.jobs.processo?.if, undefined)
+  assert.equal(processo.jobs.processo?.if, 'github.event.pull_request.draft == false')
   assert.equal(processo.jobs.processo?.needs, undefined)
   for (const name of readdirSync(FOLDER).filter((file) => file !== 'processo.yml'))
     assert.ok(!Object.keys(workflow(name).jobs).includes('processo'), name)
