@@ -7,7 +7,7 @@ one fix per case.
 
 ## Run
 
-`npm run cochange -- --folders <the folders the step touches>` lists the folders, and the files of
+`pnpm run cochange --folders <the folders the step touches>` lists the folders, and the files of
 different folders, that change together in git history, tests left out. Defaults: 5 commits together
 and 50% of the commits of the one that changes less (`--min-commits`, `--min-percent`); a commit of
 more than 25 files does not count for file pairs (`--max-files`). A pair above the threshold is a

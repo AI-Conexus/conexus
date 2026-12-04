@@ -395,3 +395,9 @@ Muda: a skill `conexus-knowledge` ganha a seção "Find a rule, a decision or a 
 Em 2026-12-03, ao cartão #1652, o fundador decidiu que as descrições `kit.md` e `live.md` viram a página de conectores e a skill aponta para ela (decisão (c) do cartão), e aprovou o cartão com "Aprovo o cartão #1652".
 
 Muda: as referências `kit.md` e `live.md` da skill `conexus-connector` saem da skill e viram `knowledge/connectors/kit.md` e `live.md`, ao lado de `knowledge/connectors/overview.md`. A skill e as referências `add.md`, `checklist.md` e `gaps.md` ligam para as páginas. O que era regra em `live.md` (a aprovação de uma ferramenta de escrita, decidida pelo fundador em 2026-11-30, e o que o Hub nunca guarda) fica na `SKILL.md`. Nenhum código.
+
+## Mudança de método: o método diz pnpm
+
+Em 2026-12-03, ao cartão #1797, o fundador aprovou a decisão A (o método passa a dizer pnpm, num pull request de método, L20) com as palavras "1. Aprovo 2. A sim as skills / Aprovo o cartão #1797 e a decisão A".
+
+Muda: as skills, a referência de entrega e os guias de código, segurança e testes trocam os comandos `npm` pelos `pnpm` do repositório (sem o `--` antes dos argumentos do script) e o `package-lock.json` por `pnpm-lock.yaml`. Nenhuma regra muda. As entradas anteriores deste registro ficam como estão.

@@ -42,7 +42,7 @@ construction needs a card first (AGENTS.md; [delivery L1](../../../references/de
    - `list` when it pages, which makes `callLimit` required on the connector.
 4. **Record the shapes.** Every body the double sends comes from the real service, with each value
    swapped for an invented one ([testing T29](../../../../docs/guides/testing.md),
-   [security S40](../../../../docs/guides/security.md)). `npm run record-connector` records only
+   [security S40](../../../../docs/guides/security.md)). `pnpm run record-connector` records only
    Mercado Livre's cases today: widen the `connector` literal in `scripts/record-connector.ts` and
    add the cases in `scripts/record-connector-calls.ts`. Keep
    refusals as `RecordedRefusal` entries in the definition's `refusals`. A library shape no recording
@@ -87,9 +87,9 @@ construction needs a card first (AGENTS.md; [delivery L1](../../../references/de
   the connector's resource and operations. No migration.
 - **Screens, the Assistant and the Builder.** They read `CONNECTORS` and the generated skill.
 - **The wall.** `.dependency-cruiser.cjs` keeps the kit apart; a connector that imports the Hub
-  fails `npm run deps`.
+  fails `pnpm run deps`.
 
 ## Check it
 
-Commit, then run `npm run check:local -- <the connector's test files>`. When the skill's
+Commit, then run `pnpm run check:local <the connector's test files>`. When the skill's
 frontmatter changed, update the request snapshots.
