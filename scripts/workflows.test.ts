@@ -259,15 +259,14 @@ test('o processo é o check exigido de fluxo próprio, com o portão do método'
   assert.doesNotMatch(code, /method-freeze\b/)
 })
 
-test('uma execução do main nunca cancela nem substitui a anterior, nem a que espera', () => {
-  for (const name of ['ci', 'processo']) {
-    const concurrency = parse(text(`${name}.yml`)).concurrency
-    assert.match(concurrency['cancel-in-progress'], /github\.ref != 'refs\/heads\/main'/, name)
-    assert.equal(
-      concurrency.group,
-      `${name}-\${{ github.ref }}\${{ github.ref == 'refs/heads/main' && format('-{0}', github.sha) || '' }}`,
-    )
-  }
+test('um push novo substitui a execução velha do CI, e uma execução do processo no main nunca é substituída', () => {
+  assert.equal(parse(text('ci.yml')).concurrency['cancel-in-progress'], true)
+  const concurrency = parse(text('processo.yml')).concurrency
+  assert.match(concurrency['cancel-in-progress'], /github\.ref != 'refs\/heads\/main'/)
+  assert.equal(
+    concurrency.group,
+    `processo-\${{ github.ref }}\${{ github.ref == 'refs/heads/main' && format('-{0}', github.sha) || '' }}`,
+  )
 })
 
 test('só o job flaky escreve issues, e nenhum job de teste leva token nem permissão de escrita', () => {
