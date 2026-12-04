@@ -121,3 +121,5 @@ if (root !== null) {
   applyChosenTheme()
   createRoot(root).render(<Conexus conexus={createConexus()} />)
 }
+
+// prova do corte por área; não mesclar
