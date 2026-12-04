@@ -9,17 +9,23 @@ test('o scope só chama de documento o que a lista nomeia, e um diff que não se
   const dir = mkdtempSync(join(tmpdir(), 'conexus-scope-'))
   try {
     git(dir, 'init', '-q')
+    function code(before: string): string | undefined {
+      return scope(dir, before).split('\n')[0]
+    }
     const base = commit(dir, { 'docs/a.md': 'a', 'scripts/s.ts': 's' })
     const documents = commit(dir, { 'docs/b.md': 'b', 'AGENTS.md': 'x' })
-    assert.equal(scope(dir, base), 'code=false')
+    assert.equal(code(base), 'code=false')
     const mixed = commit(dir, { 'docs/c.md': 'c', 'scripts/s.ts': 'changed' })
-    assert.equal(scope(dir, documents), 'code=true')
+    assert.equal(code(documents), 'code=true')
     git(dir, 'mv', 'scripts/s.ts', 'docs/s.md')
     commit(dir, {})
-    assert.equal(scope(dir, mixed), 'code=true')
+    assert.equal(code(mixed), 'code=true')
     git(dir, 'checkout', '-q', '--orphan', 'unrelated')
     commit(dir, { 'docs/d.md': 'd' })
-    assert.equal(scope(dir, base), 'code=true')
+    assert.equal(
+      scope(dir, base),
+      'code=true\nserver=true\nweb=true\nextraction=true\nimage=true\nconnectors=true',
+    )
   } finally {
     rmSync(dir, { recursive: true, force: true })
     rmSync(`${dir}.output`, { force: true })
@@ -66,13 +72,6 @@ test('o job site roda o build só quando muda o que o site lê', () => {
     git(dir, 'checkout', '-q', '--orphan', 'unrelated')
     commit(dir, { 'apps/web/a.ts': 'a' })
     assert.equal(scope(dir, tip, 'site'), 'run=true')
-
-    const before = commit(dir, { 'scripts/s.ts': 'again' })
-    commit(dir, { 'packages/connectors/a.ts': 'a' })
-    assert.equal(scope(dir, before, 'sankhya-docs'), 'run=true')
-    const connector = git(dir, 'rev-parse', 'HEAD')
-    commit(dir, { 'apps/server/a.ts': 'a' })
-    assert.equal(scope(dir, connector, 'sankhya-docs'), 'run=false')
   } finally {
     rmSync(dir, { recursive: true, force: true })
     rmSync(`${dir}.output`, { force: true })

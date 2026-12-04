@@ -22,11 +22,15 @@ env:
   NODE_COMPILE_CACHE: /tmp/node-compile-cache
 
 jobs:
-  # Whether the suites have anything to read. `code` is false only for a pull request whose every
+  # Which areas the pull request changes; each suite asks for its own. `code` is false only when every
   # changed path is a document the suites never read (docs/, .agents/, the root AGENTS, CLAUDE,
-  # README and PRODUCT). Any other path, a rename's old path, a failed `git diff` or a failed job
-  # counts as code, so the suites run and `ci` ends red, never skipped. DESIGN.md and the prompts and
-  # skills under apps/ and packages/ are read by tests, so they are code.
+  # README and PRODUCT). DESIGN.md and the prompts and skills under apps/ and packages/ are read by
+  # tests, so they are code. apps/server, apps/web and apps/extraction are programs no package
+  # depends on, so a change inside them reaches only their areas and the readers of their files; any
+  # other code path (a shared package, scripts/, infra/, a root file, apps/extraction/tap) reaches
+  # every area. `connectors` is the exception: the kit and this workflow, for the Sankhya job. A
+  # rename's old path counts, and a failed `git diff` or a failed job turns every area on, so the
+  # suites run and `ci` ends red, never skipped.
   scope:
     if: github.event.pull_request.draft == false
     runs-on: ubuntu-24.04
@@ -35,6 +39,11 @@ jobs:
       contents: read
     outputs:
       code: ${{ steps.scope.outputs.code }}
+      server: ${{ steps.scope.outputs.server }}
+      web: ${{ steps.scope.outputs.web }}
+      extraction: ${{ steps.scope.outputs.extraction }}
+      image: ${{ steps.scope.outputs.image }}
+      connectors: ${{ steps.scope.outputs.connectors }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -45,13 +54,25 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: |
           docs='^(docs/|\.agents/|(AGENTS|CLAUDE|README|PRODUCT)\.md$)'
-          is_documents() { [ -n "$1" ] && ! grep -qvE "$docs" <<<"$1"; }
-          code=true
-          if changed="$(git diff --no-renames --name-only "origin/${BASE_REF}...HEAD")" && is_documents "$changed"; then
-            code=false
+          code=true server=true web=true extraction=true image=true connectors=true
+          if changed="$(git diff --no-renames --name-only "origin/${BASE_REF}...HEAD")" && [ -n "$changed" ]; then
+            rest="$(grep -vE "$docs" <<<"$changed")" || true
+            touches() { grep -qE "$1" <<<"$rest"; }
+            touches '^(packages/connectors/|\.github/workflows/ci\.yml$)' || connectors=false
+            if [ -z "$rest" ]; then
+              code=false server=false web=false extraction=false image=false
+            elif ! grep -qvE '^apps/(server|web|extraction)/' <<<"$rest" && ! touches '^apps/extraction/tap/'; then
+              # The server reads the task schemas of apps/extraction and scans its tests; the Python
+              # tests' double answers with the server's AWS recordings.
+              touches '^apps/(server/|extraction/(contract|tests)/)' || server=false
+              touches '^apps/web/' || web=false
+              touches '^apps/(extraction/|server/src/platform/recordings/aws/)' || extraction=false
+              touches '^apps/(server|web)/' || image=false
+            fi
           fi
-          echo "code=$code" >> "$GITHUB_OUTPUT"
-          echo "Run: code=$code" >> "$GITHUB_STEP_SUMMARY"
+          areas="code=$code server=$server web=$web extraction=$extraction image=$image connectors=$connectors"
+          tr ' ' '\n' <<<"$areas" >> "$GITHUB_OUTPUT"
+          echo "Run: $areas" >> "$GITHUB_STEP_SUMMARY"
 
   check:
     if: github.event.pull_request.draft == false
@@ -131,7 +152,7 @@ jobs:
 
   server:
     needs: scope
-    if: ${{ !cancelled() && github.event.pull_request.draft == false && needs.scope.outputs.code != 'false' }}
+    if: ${{ !cancelled() && github.event.pull_request.draft == false && needs.scope.outputs.server != 'false' }}
     runs-on: ubuntu-24.04
     # Twice a shard's usual time: a test that hangs answers in 10 min, not 15. The matrix keeps the
     # usual time at half of this, and server-shards.test.ts holds the matrix at or above the count.
@@ -183,7 +204,7 @@ jobs:
 
   web:
     needs: scope
-    if: ${{ !cancelled() && github.event.pull_request.draft == false && needs.scope.outputs.code != 'false' }}
+    if: ${{ !cancelled() && github.event.pull_request.draft == false && needs.scope.outputs.web != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -209,7 +230,7 @@ jobs:
   # each screen, so it runs beside `web`, not in it.
   web-sweep:
     needs: scope
-    if: ${{ !cancelled() && github.event.pull_request.draft == false && needs.scope.outputs.code != 'false' }}
+    if: ${{ !cancelled() && github.event.pull_request.draft == false && needs.scope.outputs.web != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -229,9 +250,11 @@ jobs:
           if-no-files-found: ignore
           retention-days: 1
 
+  # The workspace packages, the edge, the tap, the CDK and the web's unit tests: everything that is not
+  # the server's, so `web` (which every shared path turns on) is its area.
   packages:
     needs: scope
-    if: ${{ !cancelled() && github.event.pull_request.draft == false && needs.scope.outputs.code != 'false' }}
+    if: ${{ !cancelled() && github.event.pull_request.draft == false && needs.scope.outputs.web != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -259,35 +282,19 @@ jobs:
   # The ready Sankhya reads against Sankhya's public documentation, downloaded here and kept nowhere
   # (it is Sankhya's, "Licença Sankhya"). Its own job, so a page that did not download reads as
   # "a documentação do Sankhya não baixou" and not as a mismatch. The public site is a third party,
-  # so a pull request that touches neither the connectors nor this workflow does not wait on it
-  # (the job ends as a success with its steps skipped); one that does touch them runs it and it
-  # blocks.
+  # so only a pull request that touches the connectors or this workflow runs it, and it blocks.
   sankhya-docs:
     name: a documentação do Sankhya
-    if: github.event.pull_request.draft == false
+    needs: scope
+    if: ${{ !cancelled() && github.event.pull_request.draft == false && needs.scope.outputs.connectors != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
           persist-credentials: false
-      - name: Does this run touch the connectors or this workflow?
-        id: scope
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        run: |
-          changed="$(git diff --name-only "origin/${BASE_REF}...HEAD")"
-          if grep -qE '^(packages/connectors/|\.github/workflows/ci\.yml$)' <<<"$changed"; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "No connector change: the documentation check is skipped." >> "$GITHUB_STEP_SUMMARY"
-          fi
-      - if: steps.scope.outputs.run == 'true'
-        uses: ./.github/actions/install # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
-      - if: steps.scope.outputs.run == 'true'
-        run: pnpm --filter @conexus/connectors run test:docs
+      - uses: ./.github/actions/install # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
+      - run: pnpm --filter @conexus/connectors run test:docs
 
   # The documentation site of site/: a broken link in a page it publishes fails its build. It runs
   # when a pull request touches what the site reads, this workflow included;
@@ -336,7 +343,7 @@ jobs:
   # dependency group, locked in uv.lock; uv is pinned here and Python is 3.13.
   extraction:
     needs: scope
-    if: ${{ !cancelled() && github.event.pull_request.draft == false && needs.scope.outputs.code != 'false' }}
+    if: ${{ !cancelled() && github.event.pull_request.draft == false && needs.scope.outputs.extraction != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     services:
@@ -395,7 +402,7 @@ jobs:
 
   e2e:
     needs: scope
-    if: ${{ !cancelled() && github.event.pull_request.draft == false && needs.scope.outputs.code != 'false' }}
+    if: ${{ !cancelled() && github.event.pull_request.draft == false && (needs.scope.outputs.server != 'false' || needs.scope.outputs.web != 'false') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     services:
@@ -434,7 +441,7 @@ jobs:
 
   image:
     needs: scope
-    if: ${{ !cancelled() && github.event.pull_request.draft == false && needs.scope.outputs.code != 'false' }}
+    if: ${{ !cancelled() && github.event.pull_request.draft == false && needs.scope.outputs.image != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     services:
@@ -548,19 +555,32 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Every job must have succeeded
+      # One line per job: its name, its result and whether its area changed (the same area its `if`
+      # asks for). A job passes when it succeeded, or was skipped and its area is `false`. A failed
+      # `scope` leaves the areas empty, which is not `false`.
+      - name: Every job must have succeeded, or been skipped because its area did not change
         env:
-          CODE: ${{ needs.scope.outputs.code }}
-          RESULTS: ${{ needs.scope.result }} ${{ needs.check.result }} ${{ needs.scripts.result }} ${{ needs.server.result }} ${{ needs.web.result }} ${{ needs.web-sweep.result }} ${{ needs.packages.result }} ${{ needs.sankhya-docs.result }} ${{ needs.site.result }} ${{ needs.extraction.result }} ${{ needs.e2e.result }} ${{ needs.image.result }}
+          RESULTS: |
+            scope ${{ needs.scope.result }} true
+            check ${{ needs.check.result }} true
+            scripts ${{ needs.scripts.result }} ${{ needs.scope.outputs.code }}
+            server ${{ needs.server.result }} ${{ needs.scope.outputs.server }}
+            web ${{ needs.web.result }} ${{ needs.scope.outputs.web }}
+            web-sweep ${{ needs.web-sweep.result }} ${{ needs.scope.outputs.web }}
+            packages ${{ needs.packages.result }} ${{ needs.scope.outputs.web }}
+            sankhya-docs ${{ needs.sankhya-docs.result }} ${{ needs.scope.outputs.connectors }}
+            site ${{ needs.site.result }} true
+            extraction ${{ needs.extraction.result }} ${{ needs.scope.outputs.extraction }}
+            e2e ${{ needs.e2e.result }} ${{ needs.scope.outputs.server != 'false' || needs.scope.outputs.web != 'false' }}
+            image ${{ needs.image.result }} ${{ needs.scope.outputs.image }}
         run: |
-          echo "results: $RESULTS"
-          for result in $RESULTS; do
-            # A document-only pull request skips the suites (scope), which is a pass.
-            if [ "$result" = skipped ] && [ "$CODE" = false ]; then
+          failed=
+          while read -r job result changed; do
+            [ -n "$job" ] || continue
+            echo "$job: $result, area changed: ${changed:-unknown}"
+            if [ "$result" = success ] || { [ "$result" = skipped ] && [ "$changed" = false ]; }; then
               continue
             fi
-            if [ "$result" != "success" ]; then
-              echo "a job ended as $result"
-              exit 1
-            fi
-          done
+            failed=1
+          done <<<"$RESULTS"
+          [ -z "$failed" ]
