@@ -93,8 +93,9 @@ How a roadmap step moves from its card to the founder's use. These rules adapt
   [CI, review]
 - **L16.** CI **must** list every new dependency in the pull request, and the review asks whether one
   is on the list of expensive choices. [CI, review]
-- **L17.** After the merge, the step **must** run on `teste.conexus.fun`, checked there by firstmate item by item
-  through the card's use script before the founder is told, then used by him through it. His words, the date and the
+- **L17.** After the merge, the step **must** run on `teste.conexus.fun`, where firstmate runs the card's
+  [use script](../skills/conexus-qa/SKILL.md#the-use-script) and attaches the validation report to the card
+  before the founder is told, then used by him through it. His words, the date and the
   address go in the card's approval record (L6), and only then **may** a step that depends on it start.
   Publishing, on his order only, is the merge of a pull request that changes only releases/note.md, whose first line
   names the version; Publish then creates the tag and the Release with the note on the merge commit and puts it live,
