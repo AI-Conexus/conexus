@@ -265,4 +265,4 @@ Owners next door: [architecture](../architecture.md) for concepts and compositio
 - **C77.** Line width and function and file size **must** have maxima in the Biome configuration,
   applied without suppression. A function a change touches **must** not exceed Biome cognitive
   complexity 15, nor raise its score if it already does. [Biome noExcessiveLinesPerFunction,
-  noExcessiveLinesPerFile; `npm run quality`]
+  noExcessiveLinesPerFile; `pnpm run quality`]

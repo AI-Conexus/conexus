@@ -10,10 +10,10 @@ from the instruction.
 ## What the brief carries
 
 1. **At the top, in at most 120 words, the goal and the done line.** The goal: the unit or group,
-   the base commit and the branch. Done: each of the unit's criteria green by its test, `npm run
+   the base commit and the branch. Done: each of the unit's criteria green by its test, `pnpm run
    check:local` passed (step 7), the group's checkpoint run. The card's "Pronto quando" block is the done line
    when the card has one; the brief points to it and writes none of its own.
-2. **The verification it may run.** `npm run check:local` on each commit before its push
+2. **The verification it may run.** `pnpm run check:local` on each commit before its push
    (step 7) and the checkpoint's batch, one heavy process at a time.
 3. **The named stops.** Criterion against criterion, criterion against the code, a shape outside
    the contract, and a reference the builder could not open are each a `needs-decision` with the
