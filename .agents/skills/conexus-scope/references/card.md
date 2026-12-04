@@ -12,9 +12,7 @@ The cartão text:
 
 **No fim desta etapa** você <ação, pelo que uma pessoa vê>.
 
-**O roteiro de uso.**
-
-1. <ação e o que aparece>
+**O roteiro de uso.** <o [plano de teste](use-script.md), num bloco `markdown`>
 
 **O que você faz, e quando.** Antes: <o que fornece>. No começo: aprova esta página. No fim: faz o
 roteiro, diz o que viu e aprova os textos das telas.

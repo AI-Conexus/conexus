@@ -28,7 +28,7 @@ The light method, gate by gate:
 
 ## O roteiro de uso
 
-1. <ação e o que aparece>
+<o [plano de teste](use-script.md), num bloco `markdown`>
 
 ## As unidades
 
