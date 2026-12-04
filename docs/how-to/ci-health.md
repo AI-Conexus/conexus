@@ -4,7 +4,7 @@ Rule: [delivery](../../.agents/references/delivery.md) L19. The reviewer is an a
 
 ## Measure
 
-1. List the last 10 completed `main` runs of `ci.yml` with `gh run list --workflow ci.yml --branch main --status completed`. Skip the cancelled ones: the concurrency rule cancels a run that a newer push overtakes. Skip the runs whose summary says `Run: code=false` too: a push of documents only skips the suites, so no shard ran.
+1. List the last 10 successful pull-request runs of `ci.yml` with `gh run list --workflow ci.yml --event pull_request --status success`; CI runs on no push to `main`. Skip the runs whose summary says `Run: code=false`: a pull request of documents only skips the suites, so no shard ran.
 2. For each run, open its page: GitHub shows the time of every job and step. Take the largest `server` shard (the job, not only the test step) and the sum of the `pnpm --filter @conexus/server test` step of all the shards (their count is the matrix of the `server` job in `ci.yml`).
 3. Take the median of each over the 10 runs. Put them beside the medians of the last review; the first review compares with the numbers the "Saúde do CI" line of `https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/saude-do-ci.md` records.
 4. A job whose median passes 70% of its `timeout-minutes` is the first suspect. The limit is the job's own `timeout-minutes` in `.github/workflows/ci.yml`.
