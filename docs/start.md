@@ -16,7 +16,7 @@ This page is for a new teammate, and for the agents that work beside the team. A
 
 1. Read [the vision](../VISION.md), so that you know what a change must keep.
 2. Learn the words of the product in [the glossary](glossary.md).
-3. Run the tests of one file, as [how to run it](../knowledge/start/run.md) shows.
+3. [Make your first change](tutorials/first-change.md): run a test, break it and mend it.
 4. Read [Conexus from the inside](../knowledge/start/index.md), the map of the code, and then the
    overview of the part you will work on, in the **Understand** tab.
 5. Read [AGENTS.md](../AGENTS.md) and

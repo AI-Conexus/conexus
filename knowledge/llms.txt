@@ -5,6 +5,7 @@
 ## Start
 - [Start here](/docs/start.md): Where a new teammate or an agent begins, with the path of the first week, the words to know and the five tabs.
 - [Glossary](/docs/glossary.md): The words of Conexus, each defined in one or two sentences with a link to the page that owns it.
+- [Make your first change](/docs/tutorials/first-change.md): From a clean copy of the repository to a green test, through a red one you cause and undo yourself.
 - [Conexus from the inside](/knowledge/start/index.md): What Conexus is and its architecture on one page, with the one server program, where each part runs and the path of a request from a screen to Postgres.
 - [How to run it](/knowledge/start/run.md): The commands of the root package.json, the local database for the server tests, and what the server needs to start.
 - [The stack](/knowledge/start/stack.md): What each runtime, library and outside service does inside Conexus; the reading list and traps stay in the stack reference.

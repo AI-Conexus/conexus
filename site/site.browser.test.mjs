@@ -156,8 +156,11 @@ test('the five tabs', async () => {
 test('the entry is Start here', async () => {
   const page = await open('/', 'light', 1366)
   assert.equal(await page.locator('h1').textContent(), 'Start here')
-  assert.ok(await page.locator('article ol > li').count(), 'no numbered path')
-  for (const href of ['/docs/glossary/']) {
+  assert.equal(
+    await page.locator('article ol > li').nth(2).locator('a').getAttribute('href'),
+    '/docs/tutorials/first-change/',
+  )
+  for (const href of ['/docs/glossary/', '/docs/tutorials/first-change/']) {
     assert.ok(await page.locator(`article a[href="${href}"]`).count(), `no link to ${href}`)
   }
   assert.deepEqual(await page.locator(NAVBAR).allTextContents(), [
@@ -307,6 +310,7 @@ test('the sidebar sections are English', async () => {
   assert.deepEqual(await rows(page), [
     'Start here',
     'Glossary',
+    'Make your first change',
     'Conexus from the inside',
     'How to run it',
     'The stack',

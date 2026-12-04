@@ -1,6 +1,7 @@
 [
   "docs/start.md",
   "docs/glossary.md",
+  "docs/tutorials/*.md",
   "VISION.md",
   "docs/architecture.md",
   "docs/product/{conceito,mapa,catalogo,movimento}.md",
