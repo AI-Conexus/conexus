@@ -375,3 +375,9 @@ Muda: as regras L1 a L20 e L27 a L29 saem de `docs/guides/delivery.md` para `.ag
 Em 2026-12-03, o fundador aprovou o novo padrão do repositório privado `conexus-estudos`, com as respostas "1. Arquiva / 2. Aceito / 3. Sim / 4. Sim / 5. Sim / 6. Sim"; a 6 aprova este pull request de método (L20).
 
 Muda: o padrão de 2026-12-03 trocou o desenho `estudos/<pasta>/`. Os relatórios moram em `marcos/`, `cards/<n>-<nome>/`, `assuntos/<assunto>/`, `arquivo/` e `referencias/`; cada nota é `<data>-<nome>.md` com cabeçalho YAML (`tipo`, `data`, `assunto`, `card`, `marco`, `estado`, `aliases`); as notas de um cartão ficam soltas na pasta dele; não há `report.md`; o índice do README é gerado por `indice.py`; `mapa-antigo.tsv` mapeia cada caminho antigo. Só as frases sobre onde moram os relatórios mudam (L21 do guia de entrega); as frases de 2026-11-23 acima ficam como história.
+
+## Mudança de método: como achar uma regra, uma decisão ou um guia
+
+Em 2026-12-03, o fundador aprovou a recomendação do estudo do card #1798 com as palavras "Sim aprovo": a skill `conexus-knowledge` ganha a seção sobre como achar uma regra, uma decisão ou um guia (L20), e a ferramenta de busca espera o primeiro agente sem o repositório (o Assistente do Hub), na forma nativa da Mastra (a busca BM25 da Workspace).
+
+Muda: a skill `conexus-knowledge` ganha a seção "Find a rule, a decision or a guide", com três buscas prontas (regra por identificador, regra por assunto, decisão pelo título), e a descrição passa a citar regra, decisão e guia. Nenhum código.
