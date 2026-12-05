@@ -75,7 +75,9 @@ function label(failure: z.infer<typeof Failure>): string {
   return `${failure.file} › ${failure.name}`
 }
 
-const wholeFile = failures.filter((failure) => failure.name === failure.file)
+// Node names a file's own failure (a throw at its top, a file-level hook) with the path it was given
+// or with the absolute one.
+const wholeFile = failures.filter((failure) => resolve(failure.name) === resolve(failure.file))
 const refused = failures.filter((failure) =>
   neverRerun({ file: relative(ROOT, resolve(failure.file)), names: failure.names }),
 )
