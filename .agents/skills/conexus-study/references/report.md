@@ -38,12 +38,12 @@ question in part 6.>
 ## 5. Two really different ways
 
 Each with its how: native primitives (`package@installed`: API, `file:line`), how the references do
-it (`file:line`), what we write and why. The recommended one: written from zero, what of `main` it
-deletes, lines before and after with the command that counted. Rejected way and its reason. A
-brought part stays only if written that way from nothing; past a third of its lines changed, it
-is written new. For each: the old file at the frozen commit, lines today, lines its refactor
-changes, and its measure: lines brought and changed until the criteria pass, old tests passing
-unchanged through the public door, session hours.
+it (`file:line`), what we write and why. Each way also says **Como vai ser feito**: a real example
+of the stored record, where it lives and who writes it, the clicks in the Hub, the output and the
+failure message. The recommended one: written from zero, what of `main` it deletes, lines before
+and after with the command that counted. Rejected way and its reason. A part copied from a
+reference package stays only if it would be written that way from nothing; past a third of its
+lines changed, it is written new.
 
 ## 6. The contract for the cartão
 
@@ -81,7 +81,7 @@ The study closes when each box holds.
 - [ ] Every library claim from the installed version, the maintainers' skill loaded.
 - [ ] Every built row traced in the closest reference's code, `file:line`, **lido**.
 - [ ] Lines counted before and after for every row.
-- [ ] The old product run for what it did; one reference run where behaviour changes.
+- [ ] One reference run where behaviour changes.
 - [ ] Every number and limit sourced, a reference's only from a **mesma situação** one, or dropped.
 - [ ] The self-check recorded; no dropped row still grounds a verdict, an option or the
   founder's page.

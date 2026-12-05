@@ -15,8 +15,7 @@ needs its row. The version is the one `package.json` and the lockfile pin
 (`uv.lock` for Python); "the reference pins X" marks a reference on another major. "Read first" names, in order, docs or skills
 inside `node_modules`, the maintainers' skill, `llms.txt` or `.md` pages, the README. Mastra is
 read in `node_modules` at the pin, and its own products (Mastra Code, Factory) at the reference shelf's tag for it; Cloudflare's vibesdk (`github.com/cloudflare/vibesdk`), the main reference
-for Cloudflare and the AI build flow, at `9da158d8` from its own checkout; Conexus OS only with `git show e0353c36:<path>`, because a checkout's HEAD
-can be another commit (one was at `729bdc5d`).
+for Cloudflare and the AI build flow, at `9da158d8` from its own checkout.
 The pull request that bumps a Mastra pin refreshes the reference shelf and this file in the same
 change.
 

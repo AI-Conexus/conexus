@@ -77,6 +77,7 @@
 - [0060 OpenAI subscription sign-in through the Codex client](/docs/decisions/agents/0060-openai-subscription-sign-in.md): Accepted
 - [0061 A turn carries its activation as a Mastra agent scope](/docs/decisions/agents/0061-turn-carries-its-activation-as-a-scope.md): Accepted
 - [0068 Mastra's native tracing, kept in Mastra's database](/docs/decisions/agents/0068-mastra-tracing-in-its-own-database.md): Accepted
+- [0086 The Assistant and the agent builder share the Builder's harness and machine](/docs/decisions/agents/0086-assistant-and-agent-builder-share-the-builders-harness.md): Accepted
 - [0011 Runs and model accounts in the Hub's database](/docs/decisions/apps/0011-builder-space-in-hub-database.md): Accepted
 - [0018 Generated apps run on Cloudflare Workers for Platforms](/docs/decisions/apps/0018-apps-on-workers-for-platforms.md): Accepted
 - [0019 The generated app's handler contract](/docs/decisions/apps/0019-handler-contract.md): Accepted
@@ -107,6 +108,7 @@
 - [0062 A write declares what only its provider knows](/docs/decisions/connectors/0062-a-write-declares-its-provider-facts.md): Accepted
 - [0069 Connectors: one definition of each system, our kit](/docs/decisions/connectors/0069-connectors-one-source-the-kit.md): Accepted
 - [0071 Connectors: the kit serves live calls, copies run as Singer taps](/docs/decisions/connectors/0071-connectors-kit-live-copies-singer.md): Accepted
+- [0085 Old copies and live reads are rebuilt in the new pattern](/docs/decisions/connectors/0085-old-copies-and-live-reads-are-rebuilt.md): Accepted
 - [0063 Copy models proved on the founder's Sankhya, counting only](/docs/decisions/lakehouse/0063-copy-models-proof.md): Accepted
 - [0070 Copied company data lives in a lake on AWS](/docs/decisions/lakehouse/0070-copied-company-data-lives-in-a-lake-on-aws.md): Accepted
 - [0072 The lab AWS account is provisional](/docs/decisions/lakehouse/0072-the-lab-aws-account-is-provisional.md): Accepted

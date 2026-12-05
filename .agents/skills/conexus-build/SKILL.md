@@ -15,12 +15,16 @@ test that fails without the change, every reference row used as its verdict says
 
 ## Before code
 
+- A build brief carries `pstack:poteto-mode` (founder, 2026-12-05): load it. Redo the affected part
+  as if the new requirement had been there from the start, model it in the domain (a table, a type,
+  a state machine) instead of a loose condition, and hardcode nothing that belongs to config or to
+  one map. No patch.
 - Read the unit's sub-issue, the `AGENTS.md` of the packages in its radius and the native doc it
   cites; load the skills it names and `typescript-best-practices`.
 - The unit sub-issues are the card's task list; keep your tool's own, an item per step, updated every turn. A turn ending in text is not proof of completion.
 - Open each row's `file:line` at the installed version. A library's shape comes from a `pnpm run record-*`
   recording ([testing T26](../../../docs/guides/testing.md)).
-- Brought code follows [bring](references/bring.md), a defect [bug](references/bug.md), a screen
+- Copied code follows [bring](references/bring.md), a defect [bug](references/bug.md), a screen
   [screen](references/screen.md), a connector [`conexus-connector`](../conexus-connector/SKILL.md).
 
 ## How to work
@@ -62,7 +66,7 @@ its changed states (T23).
 ## The report
 
 What ran, with each result, and what was not proved; each criterion with its test, each row with
-its file; each mutation in one line; brought line counts; files outside the card's folders; screens
+its file; each mutation in one line; copied line counts; files outside the card's folders; screens
 seen by state, width and theme, or "no screen touched". A red criterion is fixed, never handed to the review. End with "O que aprendemos": one or two lines on what the cartão or this
 skill lacked, for firstmate to route to the stage where the error was born.
 

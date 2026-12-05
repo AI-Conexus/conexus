@@ -42,8 +42,8 @@ numbers of steps 9 and 11 are in the Statistics section.
 9. **Size the large round.** From the small round's discordant pairs, compute how many questions
    detect the difference of step 1 with 80% power (the Statistics section below).
    Questions generated from templates are clustered: count templates, not questions, as the
-   independent unit, or report clustered standard errors. Repeat each question 3 times when
-   reliability matters (`attempt: 0, 1, 2`); more questions beat more repeats. Write the cost
+   independent unit, or report clustered standard errors. Run each question once unless the founder
+   asks for repeats (`attempt: 0, 1, 2` when he does); more questions beat more repeats. Write the cost
    estimate from the small round's measured tokens, and ask the founder for the round.
 10. **Large round.** The same harness, dataset version, scorers and judge as the small round, at
     the sized count, every arm in the same window, with the arms' order shuffled per question.

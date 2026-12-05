@@ -22,8 +22,9 @@ in the recommendation after.
 3. **The native table.** Per need: the piece of the stack that solves it, checked at the installed
    version, and the gap. Only the gap becomes work. The rows and verdicts are
    [code C75](../../../docs/guides/code.md)'s; the columns are in [report](references/report.md).
-4. **The earlier decisions of the area.** Each one marked *holds*, *went stale* or *contradicts the
-   native*. A decision of the founder never falls alone: it becomes a question to him, with the
+4. **The earlier decisions of the area.** Only the records in `docs/decisions/` and `VISION.md`
+   bind; a deleted page, the data track's included, is history. Each one marked *holds*, *went
+   stale* or *contradicts the native*. A decision of the founder never falls alone: it becomes a question to him, with the
    native how beside it ([delivery L6](../../references/delivery.md)).
 5. **Two really different ways**, structurally distinct (pstack `architect`), with the recommended
    one: what to write from zero and what of `main` it deletes.
@@ -46,13 +47,20 @@ the labels, are in [sources](references/sources.md).
   the native or the North Star (Mastra Code and Factory, airbyte-platform and Meltano, Nekt and
   Databricks, vibesdk). None justifies a design until re-checked against today's `main`.
 - A piece of `main` stays only citing that proof or a decision whose reason holds; **herdado**
-  alone takes it out. A brought part follows [report](references/report.md).
+  alone takes it out. A copied part follows [report](references/report.md).
 - Trace the closest reference end to end before a verdict; read one more where what a person sees
   changes ([screens](references/screens.md)); look for special cases ([lens](references/lens.md));
   a one-way door gets a [proof](references/proof.md).
 - No verdict, conflict or cost from reading alone when a run could settle it.
 - Decide and record: a fork where one way is clearly right becomes a written assumption. Only what
-  is the founder's stays a question.
+  is the founder's stays a question: cut technical ones and premature ones, such as pricing or
+  limits of what does not exist.
+- A big card opens with the design map (decided, proven, reference, divergences) and an interview
+  with the founder in rounds, each screen script compared step by step with the reference's flow.
+- A refactor study maps the whole execution: per unit, the reference `file:line`, what leaves, what
+  enters, and the check list.
+- A limit a test finds critical is first suspected to be our implementation, the wrong framework or
+  a badly built decision, before it is the stack's.
 - Ask Mastra's AI (mastra.ai docs chat) only when Mastra has a piece for the area, and quote it.
 
 ## Self-check

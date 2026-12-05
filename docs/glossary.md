@@ -100,6 +100,11 @@ The one entry that a caller goes through to reach a subject or a package, which 
 or refuses it. For example, identity's doors admit a person before a company's data is read. Owner:
 [Conexus from the inside](../knowledge/start/index.md).
 
+## Ficha
+
+The settings of one agent: its name, instructions, tools and model. Owner:
+[the vision](/VISION.md).
+
 ## Grant
 
 What a company allows a person, one of the person's groups or the whole company to use of a

@@ -1,7 +1,6 @@
 # Reading sources
 
-The failures this prevents: Mastra 1.69 cited for a 1.78 pin; Conexus OS read at a checkout's HEAD
-instead of its frozen commit; lines cited from clones that vanished with a worktree; our own code
+The failures this prevents: Mastra 1.69 cited for a 1.78 pin; lines cited from clones that vanished with a worktree; our own code
 taken as a reference; a warning that sat on an option's reference page, never in the overview; a
 reference read in another situation cited as ours (Airbyte's database discover cited for every
 connector kind).
@@ -14,20 +13,23 @@ connector kind).
   step turns on, `grep` its name in the installed `dist` to see what else it switches on.
 - **A library's own products** (Mastra Code, Factory, templates): the reference shelf's checkout at
   the tag of our pin. If the shelf trails the pin, say so and read behaviour from `node_modules`.
-- **Conexus OS**: only `git show e0353c36:<path>`, or an extraction of that commit.
 - **An open-source analog**: the shelf, at the commit its manifest records. Clone a missing one
   there, never inside a task worktree, and add its manifest line.
 - **A closed product**: its official docs, each page saved with its date beside the report,
   labelled **documentado**: they say what a product claims, not what it does.
 - **A non-official source** (a leaked system prompt, Kiro, Mitra, G4 OS): **não oficial**. It shows
   a shape, never a behavior to claim; a remendo row never rests on it alone, and no text from it
-  enters the repository.
+  enters the repository. Mitra and Kiro are read only from the saved studies, never from the web.
 - **Mastra's AI**, when Mastra has a piece for the area (founder, 2026-12-01): ask the AI chat on
   Mastra's documentation site (mastra.ai) for the native way, and quote its answers in the study.
 
 For the Builder and generated apps, references always include the founder's saved Mitra study (on
 the reference shelf, as its manifest records), Lovable, Base44, Cloudflare vibesdk, Dyad and Mastra
 Factory (founder, 2026-11-30). Each keeps the label of its kind above.
+
+The Builder rests on app and internal-tool builders; a data platform may inform it and is never its
+main basis. Data designs rest on Nekt, Databricks, Palantir and OmniGraph. Where another reference
+differs from Mastra Code, that is information, not by itself a recommendation to depart.
 
 The report's search line says how each source was read (code, docs, run) and how much of it; a
 "nenhuma faz" counts only beside it.

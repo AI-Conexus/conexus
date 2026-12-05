@@ -50,16 +50,16 @@ flowchart LR
   CX --> AWS[AWS lake]
 ```
 
-| Outside system | What crosses | Leaves Brazil |
-| --- | --- | --- |
-| Model vendors (Anthropic, OpenAI, Google) | The conversation with the Builder or the Assistant, and what it reads | Yes |
-| E2B | The code under construction; the rows the Assistant analyses, while its conversation exists | Yes |
-| Neon | Every row outside the lake: the Hub's, the Builder's, Mastra's and each company's | No |
-| AWS | Each company's copied rows [0070] | Yes |
-| Cloudflare | Each request to the Hub and to an app; the apps' code | Request path only |
-| E-mail service | Invitation and automation e-mails [0017] | Yes |
-| Company system | Read-only queries through a connector [0056] | Depends on the company |
-| R2 bucket | Each app's Git bundle [0051] | Request path only |
+| Outside system | What crosses |
+| --- | --- |
+| Model vendors (Anthropic, OpenAI, Google) | The conversation with the Builder or the Assistant, and what it reads |
+| E2B | The code under construction; the rows the Assistant analyses, while its conversation exists |
+| Neon | Every row outside the lake: the Hub's, the Builder's, Mastra's and each company's |
+| AWS | Each company's copied rows [0070] |
+| Cloudflare | Each request to the Hub and to an app; the apps' code |
+| E-mail service | Invitation and automation e-mails [0017] |
+| Company system | Read-only queries through a connector [0056] |
+| R2 bucket | Each app's Git bundle [0051] |
 
 ## 5. Building blocks
 
@@ -143,7 +143,7 @@ docs/  scripts/  infra/  tests/e2e/  .agents/skills/  .github/
 A subject holds its own routes, tables
 and tests, and a `public.ts` with what others may use. The import law is
 [code C3 to C8](guides/code.md); the web side's tree is [web W1](guides/web.md). A new one follows
-[adding a subject](how-to/add-a-subject.md). `conexus-os` and `conexus-hq` are historic [0003].
+[adding a subject](how-to/add-a-subject.md). `conexus-hq` is historic [0003].
 
 **Other subjects.** `hub/copies` runs the copies to the lake [0070];
 `hub/treatment` treats the copies; `hub/runs` starts and sweeps both rounds;

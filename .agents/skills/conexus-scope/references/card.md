@@ -17,6 +17,9 @@ The cartão text:
 **O que você faz, e quando.** Antes: <o que fornece>. No começo: aprova esta página. No fim: faz o
 roteiro, diz o que viu e aprova os textos das telas.
 
+**Antes do merge.** <o que precisa existir antes do merge da nota de publicação, com cada variável
+nova do servidor escrita antes dele; cada item é conferido um a um; ou "nada">
+
 **A visão.** <as linhas da `VISION.md` que a etapa serve, pela frase; cruzar uma pede antes a
 mudança ao fundador>
 
@@ -60,9 +63,6 @@ e as peças de `ui/` que usa ([screens](screens.md)).
 
 <a tabela do estudo ([report](../../conexus-study/references/report.md), "The reference table"),
 com a unidade e o arquivo novo de cada linha>
-
-**A medida do transplante.** <por parte trazida: o arquivo antigo, o que se refatora na entrada,
-as decisões antigas que carrega com a base, e a medida da regra do estudo (`conexus-study`)>
 
 **A dívida.** <consertos pequenos deixados, um por linha, que vão para a seção 11 da arquitetura>
 

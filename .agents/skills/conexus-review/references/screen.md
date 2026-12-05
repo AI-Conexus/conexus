@@ -5,7 +5,7 @@ which of its commands, hooks and configuration Conexus allows.
 
 - Refuse the step's study report when the step has a screen and the report has no captures
   folder: no "What a person saw" without shots is no study of a screen. Say so as a finding.
-- Compare each changed screen with the old shots the card carries, state by state.
+- Compare each changed screen with the shots the card carries, state by state.
 - Piece before screen ([design V62](../../../../docs/guides/design.md)): a look the diff draws
   outside `apps/web/src/ui/` that a `ui/` piece already draws, or a new `ui/` piece without its
   showcase entry and its `DESIGN.md` line, is a finding. Open the showcase (`/pieces`) in both
