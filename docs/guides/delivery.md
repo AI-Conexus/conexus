@@ -39,7 +39,7 @@ product decision, security boundary or operational prohibition.
 | File | Ceiling, in words |
 | --- | ---: |
 | `AGENTS.md` | 400 |
-| `VISION.md` | 1,600 |
+| `VISION.md` | 1,625 |
 | `docs/roadmap.md` | 1,600 |
 | `docs/architecture.md` | 2,500 |
 | `docs/guides/code.md` | 3,500 |

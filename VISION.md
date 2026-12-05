@@ -95,6 +95,7 @@ The measure of an app is a large, real company app, such as a CRM, never a toy a
 
 The Platform is identity, the companies, the Projects, publishing, the edge and metering, and it serves the three Solutions.
 Isolation, many companies, each company's birth when it joins and its limits are part of the product, not a detail.
+Nothing is designed for one country or sector: locale, currency and formats are company settings, and local pieces are optional skills.
 When idle, Conexus stays cheap: nothing runs unused, and the service wakes when needed.
 Every part is published, rolled back and restored by a person, without a terminal.
 

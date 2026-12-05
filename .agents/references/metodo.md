@@ -456,3 +456,4 @@ Em 2026-12-05, antes de escolher o caminho, o fundador pediu: "Antes de A que eu
 - A regra de pacotes (resposta 8). "8. Sim": vale a 0003, mesmo antes de um segundo consumidor.
 - Argo no lugar do firstmate (resposta 17, L6, L13, L14 e L17). "17. Okay".
 - "Ficha" no glossário (resposta 16): entra no sentido de agente em `docs/glossary.md`; o sentido de unidade sai, porque a unidade tem as seis partes. "16. Okay".
+- País e setor (linha 35 da auditoria, `VISION.md`). Em 2026-12-05, ao merge deste pull request e à frase da visão: "Sim". Como a frase passava do teto, no mesmo dia ele escolheu a opção "A": o teto da `VISION.md` sobe de 1600 para 1625 palavras (a tabela da L24 e o `check-docs` que a aplica).
