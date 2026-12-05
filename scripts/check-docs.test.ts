@@ -146,7 +146,7 @@ test('uma decisão na raiz ou numa pasta que não é módulo é recusada', () =>
 
 const REFUSALS: [string, Record<string, string>][] = [
   ['document-too-long', { ...decisions({ 'platform/0001-x.md': record('Accepted', words(351)) }) }],
-  ['document-too-long', { 'VISION.md': words(1601) }],
+  ['document-too-long', { 'VISION.md': words(1626) }],
   ['document-too-long', skill('x', words(1001))],
   ['broken-link', { 'AGENTS.md': 'See [gone](docs/gone.md).\n' }],
   ['broken-link', { 'AGENTS.md': 'See [gone][target].\n\n[target]: docs/gone.md\n' }],
