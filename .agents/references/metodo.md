@@ -431,3 +431,29 @@ Muda: nasce o guia `docs/guides/docs.md`, com as regras `X`, que adota o Diátax
 Em 2026-12-04, à emenda da H do card #1831 (não traduzir as quatro páginas de produto, e sim absorvê-las nos donos de hoje e apagá-las), o fundador respondeu "Aprovo", e depois: "Aprovo e baseado em tudo que estamos fazendo, sobre restruturação conexus, marcos, cards e etc, criticar e polish vision baseado em referencias que nos guiam". É o card #1831 (L20).
 
 Muda: a V26 do guia de design deixa de apontar a folha de movimento, que sai, e passa a apontar a seção Motion do `DESIGN.md`, a dona do movimento desde a U8. Nenhuma regra muda.
+
+## Mudança de método: as decisões do fundador nos seus donos
+
+Em 2026-12-05, antes de escolher o caminho, o fundador pediu: "Antes de A que eu concordo temos que analisar se são legacy, antigas, filtrar, e ver o que é corret oe faz sentido e ai Sim A". Às perguntas da auditoria das decisões dele, no mesmo dia: "1. A 2. Tirar 3. Não se le até remove que ele existe 4. Valer a de 05/12 5. Apertar 8. Sim 9. Okay 17. Okay". Cada regra vai para o dono dela; aqui ficam as frases.
+
+- Referências da mesma categoria (`conexus-study`, `sources.md`). Em 2026-11-10: "para mim você só copiou o que você viu no Databricks ... nossas pesquisas têm que ser baseado em repositórios de referência, que já tem time de engenheiros. Não pode assumir coisa." Em 2026-11-15, sobre a camada de dados: "Se a gente for implementar uma coisa que está destoando delas, tem que virar decisão e tem que investigar o porquê."
+- Mitra e Kiro só pelos estudos salvos (`sources.md`). Em 2026-11-09: "Não era pra você pesquisar na internet".
+- "Como vai ser feito" em cada caminho (`conexus-study`, `report.md`). Em 2026-11-24: "Esse estudo ele foi muito de teoria e não de como a gente vai implementar, como que isso vai ser feito."
+- Mapa do desenho, entrevista em rodadas e decisão antiga como premissa (`conexus-study`). Em 2026-11-23: "Se você tiver dúvidas, me entreviste pra gente alinhar perfeitamente o que deve ser implementado, em vez de você ficar escrevendo card e eu tendo que toda hora falar que tá errado".
+- Perguntas prematuras e técnicas fora (`conexus-study`). Em 2026-11-09: "vamos decidir você ... ele viajou muito e tá complicando coisa que não precisa complicar".
+- Mapa da execução num estudo de refatoração (`conexus-study`). Em 2026-10-24: "A gente fez a pesquisa, a gente gastou os contextos, a gente entendeu os problemas e a gente sabe a solução."
+- Laço com modelo real em Sonnet e um eval por caso (`conexus-eval`). Em 2026-11-26: "Cara, utilize o Sonnet ao invés do Haiku. O Haiku ele é muito ruim." Em 2026-11-03: "Não precisa de tudo isso de teste não".
+- Limite crítico suspeito primeiro da nossa implementação (`conexus-study`, `conexus-eval`): regra dele de 2026-11-19, sem frase literal guardada; vale pelo "1. A" de 2026-12-05.
+- Saída da biblioteca sem remendo cosmético (C82 do guia de código). Em 2026-10-22: "Tem que ser assim sem remendo, natural, nativo, estamos focando em coisa pequena ao invés do desenvolvimento do produto."
+- Erro engolido (C53 apertada). Em 2026-10-29: "a gente estava suprimindo alguns erros. Para mim isso não é bom". Em 2026-12-05: "5. Apertar".
+- Variáveis do servidor antes do merge da nota (`conexus-scope`, `card.md`): regra de operação de 2026-11-23, sem frase dele guardada; vale pelo "1. A" de 2026-12-05.
+- Sem runner pago ou maior (L15). Em 2026-11-25, ao estudo do CI: "A a / B okay / C nao / D levar".
+- Causa raiz também nas referências (`conexus-build`, `bug.md`). Em 2026-12-02: "sempre quando for ver a root cause, também ver as referências".
+- O repositório antigo (resposta 3). Em 2026-11-30: "repo antigo legacy que nem é pra ver". Em 2026-12-05: "3. Não se le até remove que ele existe". Saem a linha do `AGENTS.md`, as instruções de ler e trazer código dele nas skills e nos documentos, e a captura das telas antigas.
+- O poteto-mode no brief de construção (resposta 4, `conexus-build`). Em 2026-12-05: "Mas só lembrando para não ser patch nem gambiarra, usar /pstack:poteto-mode e seus principios para a mudança ocorer no fluxo e lógica correto e refazer o que precisa. Sem hardcode, sem lógica mal feita igual era o heard, por exemplo." Substitui o poteto-mode fora do worker, de 2026-12-01.
+- O que obriga um estudo (resposta 9, `conexus-study`). "9. Okay": obrigam os registros de `docs/decisions/` e a `VISION.md`; a página apagada da trilha de dados é história.
+- O local do dado (resposta 2). "2. Tirar": saem a coluna "Leaves Brazil" de `docs/architecture.md` e as frases "in Brazil" de `docs/reference/boundaries.md`.
+- A regra de pacotes (resposta 8). "8. Sim": vale a 0003, mesmo antes de um segundo consumidor.
+- Argo no lugar do firstmate (resposta 17, L6, L13, L14 e L17). "17. Okay".
+- "Ficha" no glossário (resposta 16): entra no sentido de agente em `docs/glossary.md`; o sentido de unidade sai, porque a unidade tem as seis partes. "16. Okay".
+- País e setor (linha 35 da auditoria, `VISION.md`). Em 2026-12-05, ao merge deste pull request e à frase da visão: "Sim". Como a frase passava do teto, no mesmo dia ele escolheu a opção "A": o teto da `VISION.md` sobe de 1600 para 1625 palavras (a tabela da L24 e o `check-docs` que a aplica).

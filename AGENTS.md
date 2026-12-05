@@ -35,5 +35,3 @@ and Builder), the Hub's screens, the Cloudflare edge and the shared contracts.
   lists every other command.
 - Delivery L13, L14 and L26 (merge, `main`, shared history); security S40 (no company data,
   secret or machine path); delivery L23 (language).
-- The old repository is read only, at its frozen commit `e0353c36`
-  (`e0353c3608651ad3573dc921fd8230cb318eb543`); code enters only as its card says.

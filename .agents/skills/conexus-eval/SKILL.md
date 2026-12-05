@@ -52,6 +52,10 @@ The Conexus commit the arms run at. The lab folder the instructions name, outsid
 
 - Never compare arms on a bare agent and present it as the Assistant.
 - Never tune an arm on the held-out questions.
+- Never run a test loop on a real model with Haiku: loops run on Sonnet. Each case runs once unless
+  the founder asks for repeats.
+- Never call a limit critical before suspecting our implementation, the wrong framework or a badly
+  built decision.
 - Never report an average without its interval, or a difference without its pairing.
 - Never report a cost from anywhere but the traces' `estimatedCost`, with the price's source (the
   package's snapshot; list price under a subscription); a null cost is reported as null. (The

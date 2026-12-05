@@ -42,7 +42,7 @@ const root = resolve(args.positionals[0] ?? '.')
 
 const CEILINGS: readonly (readonly [RegExp, number])[] = [
   [/^AGENTS\.md$/, 400],
-  [/^VISION\.md$/, 1600],
+  [/^VISION\.md$/, 1625],
   [/^docs\/roadmap\.md$/, 1600],
   [/^docs\/architecture\.md$/, 2500],
   [/^docs\/guides\/code\.md$/, 3500],

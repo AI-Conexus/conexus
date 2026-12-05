@@ -23,9 +23,8 @@ The Hub and `platform` are folders. dependency-cruiser enforces the import law, 
 
 **Other repositories.** None is method or architecture source; their code enters only by a card.
 
-- `conexus-os`: historic, read only per `AGENTS.md`.
-- `conexus-hq`: historic, the former supervisor's home, pointing to `conexus-os`.
-- `conexus-harness`: active, the Builder's reference lab; not product, not a Conexus package.
+- `conexus-hq`: historic, the former supervisor's home.
+- `conexus-harness`: active, the Builder's reference lab; not product.
 
 ## Criterion
 
@@ -45,7 +44,7 @@ The checker cannot express a rule the guides need, or a subject needs to be depl
 
 ## State
 
-Brought. Founder, 2026-10-13: "5. B", "6. A", "7. A". Amended by [0073], [0074]. Rule rewritten 2026-11-30. Founder: "1. Aprovo". "5. Sim": the founder archives `conexus-os` and `conexus-hq` on GitHub.
+Brought. Founder, 2026-10-13: "5. B", "6. A", "7. A". Amended by [0073], [0074]. Rule rewritten 2026-11-30. Founder: "1. Aprovo". "5. Sim": the founder archives `conexus-os` and `conexus-hq` on GitHub. Amended 2026-12-05: "3. Não se le até remove que ele existe", "8. Sim".
 
 [0002]: 0002-typescript-node-24-run-directly.md
 [0073]: ../lakehouse/0073-platform-by-cdk-one-stack-per-company.md

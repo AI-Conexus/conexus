@@ -161,11 +161,18 @@ Owners next door: [architecture](../architecture.md) for concepts and compositio
   and the screen draws them by type only (founder, 2026-10-31: "Pra mim tem que deixar o nativo
   mesmo"). Failure: a malformed URL receives Fastify's private JSON shape instead of the contract.
   [review]
+- **C82.** A library's output, such as Mastra's text and events, **must** reach the person as the
+  library shows it, with no cosmetic rewrite or filter over it; only Conexus's own labels are
+  Conexus's. C51 owns public errors. Failure: a regex hides a library's note and breaks silently on
+  an upgrade. [review]
 - **C52.** Failure mapping **should** branch on stable fields: status, code, SQLSTATE and constraint
   name where needed, not message text. Failure: a refused database connection becomes
   `INTERNAL_UNEXPECTED` because the translator misses its class. [review]
-- **C53.** A `catch` **must** rethrow, map at a vendor boundary or log; it **must not** be empty.
-  [Biome noEmptyBlockStatements, GritQL conexus-code.grit C53, review]
+- **C53.** A `catch` **must** handle only the error its call documents, mapping it at a vendor
+  boundary or answering it, and **must** rethrow every other; logging alone handles nothing. It
+  **must not** be empty, a catch-all default, a `.catch(() => null)` or a silent skip; an unknown
+  error ends at the central handler (C50). Failure: a bug in the caller reads as "the provider is
+  down". [Biome noEmptyBlockStatements, GritQL conexus-code.grit C53, review]
 - **C54.** The central owner **should** record requests and visible failures by code and correlation
   id, with route, status and duration for requests, and security events such as sign-in, refusal,
   session end and administrator change. No raw object is needed. Failure: duplicate `level` keys

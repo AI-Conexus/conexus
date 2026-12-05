@@ -88,6 +88,7 @@ A medida de um app é um app grande e real de empresa, como um CRM, nunca um app
 
 A Plataforma é a identidade, as empresas, os Projetos, a publicação, a borda e a medição, e serve as três Solutions.
 Isolamento, várias empresas, o nascimento de cada empresa ao entrar e os limites de cada uma são parte do produto, e não detalhe.
+Nada é desenhado para um país ou setor: idioma regional, moeda e formatos são configuração da empresa, e peças locais são skills opcionais.
 Parado, o Conexus fica barato: nada fica ligado sem uso, e o serviço acorda quando precisa.
 Toda parte se publica, volta e se restaura por uma pessoa, sem terminal.
 

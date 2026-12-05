@@ -1069,7 +1069,7 @@ changes, reread the line it names.
 
 Zod 4.6.5 and Node 24.21.0's `fetch`, the installed versions. No connector library is installed:
 the references read for this step (Activepieces `piece-metadata.ts:61-66`, Nango
-`providers.yaml:9368-9400`) run their own runtime and none runs a provider call in Brazil with a
+`providers.yaml:9368-9400`) run their own runtime and none runs a provider call inside the Hub with a
 sealed credential, so both rows of the card's reference table that read "remendo" are written here.
 
 ### The definition of a connector (the kit's core)
@@ -1089,7 +1089,7 @@ sealed credential, so both rows of the card's reference table that read "remendo
   door's statement words. Also `kernel.test.ts` "a classe é obrigatória" and "a porta de leitura só
   aceita operações read", which fail at compile time or at definition rather than by a line a test
   could fail on.
-- **Revisit when** a connector library runs a provider call in the Hub's region with the credential
+- **Revisit when** a connector library runs a provider call inside the Hub with the credential
   sealed.
 
 ### The executor (the only code that opens a credential and calls a provider)
@@ -1098,7 +1098,7 @@ sealed credential, so both rows of the card's reference table that read "remendo
   `TypeError` for a network failure or a refused redirect and `TimeoutError` or `AbortError` for the
   deadline (`AbortSignal.timeout`), and has no cap on the body. Nango's `buildValuesToFilter`
   removes a credential's values from what it logs; Mastra Connect's proxy keeps the credential
-  outside the caller. Neither runs in Brazil.
+  outside the caller. Neither runs inside the Hub.
 - **Hand-made piece.** `createExecutor` in `apps/server/src/hub/connectors/executor.ts`. `bodyOf`
   reads the answer in pieces up to 2 MiB (`RESPONSE_CAP_BYTES`, `wire.ts`) and cancels past it; `redacted` replaces every secret of
   the request, as it is and as JSON writes it, in every body before the answer is read;
@@ -1113,8 +1113,8 @@ sealed credential, so both rows of the card's reference table that read "remendo
   credencial antes de ser lido", "o token sai de todo corpo de uma operação, no envelope do gateway
   e no erro REST", "um erro de programação dentro do envio sobe como falha, não vira UNREACHABLE"
   and "um corpo de erro que não é JSON chega como texto e o status decide".
-- **Revisit when** Node's `fetch` takes a body cap, or a connector library runs the call in Brazil
-  with the credential outside the caller.
+- **Revisit when** Node's `fetch` takes a body cap, or a connector library runs the call inside the
+  Hub with the credential outside the caller.
 
 ## Connectors (O conector no padrão novo): the kit's session and the credential class
 

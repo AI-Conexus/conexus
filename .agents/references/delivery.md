@@ -27,12 +27,12 @@ How a roadmap step moves from its card to the founder's use. These rules adapt
   unit is a sub-issue, and no pull request carries it. Tracks are the board's Trilha field and run in parallel; a milestone is when each
   track's part of it is ready. [review]
 - **L6.** The founder **must** approve the cartão in Portuguese, with his words and the date,
-  recorded by firstmate as a comment on the card; an edit of the cartão or of a unit afterwards is
-  an amendment he approves again. The same record holds amendments, his
-  mid-step decisions (no new approval) and the use line. Firstmate decides a reversible technical
+  recorded by the Argo in a card comment with its seal; an edit of the cartão or of a unit afterwards
+  is an amendment he approves again. The same record holds amendments, his
+  mid-step decisions (no new approval) and the use line. The Argo's manager decides a reversible technical
   call on every track, except L28, with its evidence and how to undo it, and picks the wording when
   an approved text passes a ceiling by a few words, saying so in its report; the founder keeps product,
-  spend, security, table permissions, live use, merge words and his own decisions. Firstmate
+  spend, security, table permissions, live use, merge words and his own decisions. The manager
   **must** write his other decisions on a track the same day, with words and date, as a comment on
   the card of the request. [review]
 - **L7.** A unit **should** follow its card's folders and contract owners, declaring direct
@@ -79,23 +79,24 @@ How a roadmap step moves from its card to the founder's use. These rules adapt
 
 ## 4. Merge and use
 
-- **L13.** Each build pull request **must** enter `main` as one merge that keeps the commits, after
-  its review approves the same commit and CI is green. In a founder-approved card, firstmate's merge
-  script merges a pull request that has the approved review at its head, green CI on a head up to
-  date with `main`, and the browser agent's proof; the founder's word covers the card's units. A
-  proof's decision record carries documents only. [firstmate's merge script]
+- **L13.** Each build pull request **must** enter `main` as one merge that keeps the commits. In a
+  founder-approved card, the Argo merges it with a current seal, a review approving its head, green
+  CI on a head up to date with `main`, and the browser agent's proof, or his word on one that lacked
+  environment; his approval covers the card's units. A proof's decision record carries documents
+  only. [the Argo]
 - **L14.** GitHub's `main` ruleset blocks deletion and force-push, and refuses a merge until `ci` and
-  `processo` are green and the branch is up to date with `main`. Nobody but firstmate **may** merge into
-  `main`, and only after both checks reported green on that exact commit. After the opening commit nobody **may** push to `main` directly.
-  [`main` ruleset, firstmate's merge script, review]
+  `processo` are green and the branch is up to date with `main`. Only the Argo **may** merge a card's
+  pull request into `main`, any other only on a person's word, and only after both checks reported
+  green on that exact commit. After the opening commit nobody **may** push to `main` directly.
+  [`main` ruleset, the Argo, review]
 - **L15.** CI **must** have one check, `ci`, that fails when any job of the code fails, is skipped or is cancelled. A second check, `processo`, always present, holds the gate of L20.
   A pull request **must not** wait on CI while CONFLICTING: it starts no `pull_request` run.
-  [CI, review]
+  No paid or larger runner. [CI, review]
 - **L16.** CI **must** list every new dependency in the pull request, and the review asks whether one
   is on the list of expensive choices. [CI, review]
-- **L17.** After the merge, the step **must** run on `teste.conexus.fun`, where firstmate runs the card's
-  [use script](../skills/conexus-qa/SKILL.md#the-use-script) and attaches the validation report to the card
-  before the founder is told, then used by him through it. His words, the date and the
+- **L17.** After the merge, the step **must** run on `teste.conexus.fun`, where the card's
+  [use script](../skills/conexus-qa/SKILL.md#the-use-script) runs, its report on the card, before the
+  Argo hands it to the founder to use through it. His words, the date and the
   address go in the card's approval record (L6), and only then **may** a step that depends on it start.
   Publishing, on his order only, is the merge of a pull request that changes only releases/note.md, whose first line
   names the version; Publish then creates the tag and the Release with the note on the merge commit and puts it live,
@@ -103,8 +104,7 @@ How a roadmap step moves from its card to the founder's use. These rules adapt
   the green run of the merged head, its suites run, tested the tree on `main`; CI runs on no push to `main`.
   Its names: `v0.N.0` for step N, `v0.N.P` for a fix of
   it, `v1.0.0` with the first company [0035]. A proof **must not** spend a name of this scheme; the card names the
-  releases its proof creates. Failed use leaves the step open for a fix. [CI for the names and the note alone,
-  firstmate's publish step for the wait]
+  releases its proof creates. Failed use leaves the step open for a fix. [CI for the names and the note alone, review]
 
 ## 5. Closing a step
 
