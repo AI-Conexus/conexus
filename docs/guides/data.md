@@ -84,8 +84,8 @@ Neon's owner login joins `neon_superuser`; the Hub's runtime login does not [003
   updates; read committed with row locks lets the next command decide on the committed row.
   Neither an isolation name nor a ban on `merge` proves atomicity. The lock order counts the rows a
   cascade reaches: a deletion locks the parent first and the cascaded child after, so a decision that
-  holds the child and then writes a row checked against the parent takes the parent first. Step
-  24.3.4: deciding a publish request holds the app, then the asker's membership, then the request,
+  holds the child and then writes a row checked against the parent takes the parent first. For
+  example, deciding a publish request holds the app, then the asker's membership, then the request,
   or removing the asker deadlocks with the decision. [review]
 - **D25.** There **must not** be a session-level lock, or a session setting outside a transaction,
   and a single owner **must** end when its holder dies: a lease row with an expiry, renewed by
@@ -111,7 +111,7 @@ Neon's owner login joins `neon_superuser`; the Hub's runtime login does not [003
   reads, and `db.batch` for writes, in one transaction. The rule against two separate writes for one
   action **must** live in the Builder's server skill. [PostgreSQL, dispatcher]
 - **D29.** An app's migrations **must** live in its own Git. The Hub **must** apply them with that
-  app's migration login, and read them as SQL before Preview. [from step 15]
+  app's migration login, and read them as SQL before Preview. [the Hub, review]
 - **D31.** A column that belongs to the engine **must** leave in the code that owns the read, never
   be hidden only by a screen. Failure: Dados showed a copy engine's `_pass` as data (issue 946).
   [review]

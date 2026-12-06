@@ -231,12 +231,12 @@ too.
 | Risk | What a person would see | Where it is handled |
 | --- | --- | --- |
 | Vendor terms forbid subscription sign-in inside a third-party service | A model account blocked, its owner suspended [0049] | Accepted; operators choose kinds |
-| Two batches in one action | The second fails and the first stays [0047] | The Builder's skill, step 13 |
+| Two batches in one action | The second fails and the first stays [0047] | The Builder's skill |
 | The app login key leaks | Its holder enters every app's database [0043] | Rotation in the how-to |
-| CPU limits act in seconds, with tolerance | Many looping apps at once slow others | Step 22 load test |
-| The Hub's database never sleeps | The free allowance ends near day 17 and Neon suspends it [0009] | Step 2 test; if it fails, the founder |
+| CPU limits act in seconds, with tolerance | Many looping apps at once slow others | A load test; no card yet |
+| The Hub's database never sleeps | On the free plan, the allowance ends near day 17 and Neon suspends it [0009] | The paid Launch plan, since 2026-11-12 [0068] |
 | Six hours of history on the free plan | A mistake seen the next day cannot be undone | Paid plan with the first company [0009] |
-| The server stops | Hub and published apps stop [0025] | Kept: the check stays in the Hub (step 18, `G`) |
+| The server stops | Hub and published apps stop [0025] | Kept: the check stays in the Hub (founder, `G`) |
 | Betas: Cloudflare e-mail, Workers VPC, Mastra's agent controller, Drizzle 1.0 | An update breaks a path | Pinned; each record names a fallback |
 | One E2B key for the founder's account | A release kills another's machine | It kills only this installation's [0051] |
 | The check browser runs beside the code it judges | A crafted version passes the check | Accepted, founder 2026-11-23 [0051] |
@@ -252,9 +252,9 @@ too.
   leave only when presented.
 - `projects.project.host_label` stays nullable (a rolled-back 7.x Projeto).
 - `createUser`, `listUsers` and `findCredentialAccount` are internal calls while sign-up is closed:
-  the version stays pinned (step 3).
-- Trace ids are Fastify's request ids until 21.1 [0068].
-- A conversation created between a release and its removal leaves an orphan thread (16).
+  the version stays pinned.
+- Trace ids are Fastify's request ids until the Atividade of M10 (#1715) [0068].
+- A conversation created between a release and its removal leaves an orphan thread (M10, #1873).
 - Database calls cannot be cancelled (C57, `pg@8.23.1`): deadlines end waits.
 - A refresh lost after the key turned, or 6 idle months, forces a reconnect. Trigger: `CONNECTION_REFRESH_UNANSWERED` then `NEEDS_REAUTH`.
 - Mercado Livre's page shapes are unmeasured. Trigger: a failed read on a real account.

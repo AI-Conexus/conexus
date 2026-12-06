@@ -4,7 +4,7 @@ description: Set up the host the Hub calls the saved tools on.
 
 # Set up the saved tools' host
 
-What firstmate does once with the founder's approval so the Hub can call step 24.4's saved tools.
+What firstmate does once with the founder's approval so the Hub can call the saved tools.
 They run in their own namespace, behind Cloudflare Access, at `tools.<apps domain>`; the edge
 itself comes first: [apps-edge](apps-edge.md).
 

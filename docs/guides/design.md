@@ -28,7 +28,7 @@ gold accent, lit on the primary action and on what is on (V5); prose is sans and
   `phone-frame` (`dark-phone-frame` in the dark theme, where the light value would vanish into the
   stage) rather than a raw value.
   A provider's logo sits on the color token `logo-plate`, a light plate in both themes like
-  `phone-frame`, because a provider draws its symbol for a light ground (step 19, the Integrações
+  `phone-frame`, because a provider draws its symbol for a light ground (the Integrações
   screen). The logo of every connector is the provider's square symbol without the written name,
   and the kit refuses a wide one (`packages/connectors/src/kernel/logo.ts`).
   [oxlint `shadcn/no-raw-colors` in warning under the ratchet, review]

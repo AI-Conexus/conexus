@@ -23,11 +23,12 @@ data. Owner: docs/architecture.md §1.
 
 ## Positioning
 
-Owner: VISION.md (in Portuguese): the three Solutions on the Platform, and "Escopo".
+Owner: VISION.md: the three Solutions on the Platform, and "What Conexus is not".
 
 ## Capabilities and Constraints
 
-The roadmap owns what exists: docs/roadmap.md. Web rules: docs/guides/web.md (W21 shadcn on Base UI,
+What exists: knowledge/. The direction and the milestones: docs/roadmap.md.
+Web rules: docs/guides/web.md (W21 shadcn on Base UI,
 W22 strict CSP, no CDN fonts). Design rules: docs/guides/design.md (V17 no inline style, V18 390 px and
 200% zoom). Visible text is Portuguese; everything else English (delivery L23). Questions for the
 founder go through firstmate, never a direct interview.
@@ -53,7 +54,7 @@ No customer yet. Never invent testimonials, customers, numbers or claims.
 
 ## Product Principles
 
-Owner: VISION.md (in Portuguese): its principle sections and the "alinha" / "deve ser recusada" test.
+Owner: VISION.md: its principle sections and the "aligns" / "is refused" test.
 
 ## Accessibility & Inclusion
 
