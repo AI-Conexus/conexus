@@ -345,4 +345,11 @@ test('arquivo de logins inválido: sai com 1 antes de chamar o Hub e mostra o qu
   assert.equal(notJson.status, 1)
   assert.ok(notJson.stderr.length > 0)
   assertKept(notJson.stderr, secret)
+  const missing = spawnSync(process.execPath, [SCRIPT, join(folder, 'nao-existe.json')], {
+    encoding: 'utf8',
+  })
+  assert.equal(missing.status, 1)
+  assert.match(missing.stderr, /ENOENT/)
+  assert.doesNotMatch(missing.stderr, /not JSON/)
+  assertKept(missing.stderr, folder)
 })

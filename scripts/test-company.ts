@@ -87,7 +87,8 @@ function personAt(email: string, client: APIRequestContext) {
       data: sent.data,
       headers: sent.key ? { [ATTEMPT_KEY_HEADER]: sent.key } : undefined,
     })
-    const body: unknown = await answer.json().catch(() => undefined)
+    const isJson = answer.headers()['content-type']?.includes('application/json')
+    const body: unknown = isJson ? await answer.json() : undefined
     const code = z.object({ code: z.string() }).safeParse(body)
     const refused = `${method} ${path}: ${answer.status()}${code.success ? ` ${code.data.code}` : ''}`
     return { status: answer.status(), body, refused }
@@ -313,9 +314,17 @@ function fail(message: string): never {
 
 async function main(file: string | undefined) {
   if (file === undefined) fail('usage: node scripts/test-company.ts <logins file>')
+  let text: string
+  try {
+    text = readFileSync(file, 'utf8')
+  } catch (error) {
+    // The system's message carries the path; the code says what failed.
+    const code = z.object({ code: z.string() }).safeParse(error)
+    fail(`the logins file could not be read${code.success ? `: ${code.data.code}` : ''}`)
+  }
   let raw: unknown
   try {
-    raw = JSON.parse(readFileSync(file, 'utf8'))
+    raw = JSON.parse(text)
   } catch {
     // The parser's message quotes a piece of the file, which may be the password.
     fail('the logins file is not JSON')
