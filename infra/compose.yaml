@@ -37,7 +37,7 @@ services:
     # HUB_AWS_SERVICE_ROLE_ARN, HUB_AWS_TEMPLATE_BUCKET and the platform outputs HUB_AWS_COPY_CLUSTER_ARN,
     # HUB_AWS_COPY_TASK_FAMILY, HUB_AWS_COPY_SUBNETS, HUB_AWS_COPY_SECURITY_GROUP and HUB_AWS_COPY_QUEUE_URL:
     # they name accounts, so they stay out of Git.
-    env_file: /etc/conexus/hub.env
+    env_file: ${CONEXUS_ETC:-/etc/conexus}/hub.env
     environment:
       HUB_DATABASE_URL_FILE: /run/secrets/hub_database_url
       # Mastra's own database and login, beside the Hub's (decision 0010).
@@ -129,34 +129,34 @@ volumes:
 
 secrets:
   tunnel_token:
-    file: /etc/conexus/secrets/tunnel_token
+    file: ${CONEXUS_ETC:-/etc/conexus}/secrets/tunnel_token
   hub_database_url:
-    file: /etc/conexus/secrets/hub_database_url
+    file: ${CONEXUS_ETC:-/etc/conexus}/secrets/hub_database_url
   hub_mastra_database_url:
-    file: /etc/conexus/secrets/hub_mastra_database_url
+    file: ${CONEXUS_ETC:-/etc/conexus}/secrets/hub_mastra_database_url
   hub_migration_database_url:
-    file: /etc/conexus/secrets/hub_migration_database_url
+    file: ${CONEXUS_ETC:-/etc/conexus}/secrets/hub_migration_database_url
   hub_session_secret:
-    file: /etc/conexus/secrets/hub_session_secret
+    file: ${CONEXUS_ETC:-/etc/conexus}/secrets/hub_session_secret
   hub_mail_token:
-    file: /etc/conexus/secrets/hub_mail_token
+    file: ${CONEXUS_ETC:-/etc/conexus}/secrets/hub_mail_token
   hub_neon_api_key:
-    file: /etc/conexus/secrets/hub_neon_api_key
+    file: ${CONEXUS_ETC:-/etc/conexus}/secrets/hub_neon_api_key
   hub_app_login_key:
-    file: /etc/conexus/secrets/hub_app_login_key
+    file: ${CONEXUS_ETC:-/etc/conexus}/secrets/hub_app_login_key
   hub_cloudflare_apps_token:
-    file: /etc/conexus/secrets/hub_cloudflare_apps_token
+    file: ${CONEXUS_ETC:-/etc/conexus}/secrets/hub_cloudflare_apps_token
   hub_tools_access_client_id:
-    file: /etc/conexus/secrets/hub_tools_access_client_id
+    file: ${CONEXUS_ETC:-/etc/conexus}/secrets/hub_tools_access_client_id
   hub_tools_access_client_secret:
-    file: /etc/conexus/secrets/hub_tools_access_client_secret
+    file: ${CONEXUS_ETC:-/etc/conexus}/secrets/hub_tools_access_client_secret
   hub_seal_keys:
-    file: /etc/conexus/secrets/hub_seal_keys
+    file: ${CONEXUS_ETC:-/etc/conexus}/secrets/hub_seal_keys
   hub_git_copy_key:
-    file: /etc/conexus/secrets/hub_git_copy_key
+    file: ${CONEXUS_ETC:-/etc/conexus}/secrets/hub_git_copy_key
   hub_e2b_api_key:
-    file: /etc/conexus/secrets/hub_e2b_api_key
+    file: ${CONEXUS_ETC:-/etc/conexus}/secrets/hub_e2b_api_key
   hub_connector_apps:
-    file: /etc/conexus/secrets/hub_connector_apps
+    file: ${CONEXUS_ETC:-/etc/conexus}/secrets/hub_connector_apps
   hub_aws_credentials:
-    file: /etc/conexus/secrets/hub_aws_credentials
+    file: ${CONEXUS_ETC:-/etc/conexus}/secrets/hub_aws_credentials

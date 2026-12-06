@@ -213,6 +213,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - env:
+          CONEXUS_ENV: production
           REFERENCE: ${{ needs.image.outputs.reference }}
           TEMPLATE: ${{ needs.template.outputs.template }}
         run: infra/deploy.sh "$REFERENCE" "$TEMPLATE"

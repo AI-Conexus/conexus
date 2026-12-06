@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { test } from 'node:test'
@@ -10,6 +11,64 @@ import {
 } from '../apps/server/src/platform/lifecycle.ts'
 
 const INFRA = resolve(import.meta.dirname, '../infra')
+
+/** The project Compose itself reads for an environment, every profile in; it asks no engine. */
+function project(environment: string) {
+  const command = `source ./environment.sh && "\${compose[@]}" --profile "*" config --no-env-resolution`
+  const run = spawnSync('bash', ['-c', command], {
+    cwd: INFRA,
+    encoding: 'utf8',
+    env: {
+      PATH: process.env.PATH,
+      CONEXUS_ENV: environment,
+      HUB_IMAGE: 'hub@sha256:new',
+      HUB_E2B_TEMPLATE: 'conexus-builder:1111111',
+    },
+  })
+  assert.equal(run.status, 0, run.stderr)
+  return { text: run.stdout, compose: parse(run.stdout) }
+}
+
+// What differs between the two installations, beside the root of their files.
+const INSTALLATIONS = {
+  production: {
+    name: 'conexus',
+    root: '/etc/conexus',
+    environment: {
+      HUB_PUBLIC_ORIGIN: 'https://hub.conexus.fun',
+      HUB_APPS_NAMESPACE: 'conexus-apps',
+      HUB_APPS_DOMAIN: 'conexusapp.tech',
+      HUB_TOOLS_ORIGIN: 'https://tools.conexusapp.tech',
+    },
+  },
+  teste: {
+    name: 'conexus-teste',
+    root: '/etc/conexus-teste',
+    environment: {
+      HUB_PUBLIC_ORIGIN: 'https://teste.conexus.fun',
+      HUB_APPS_NAMESPACE: 'conexus-apps-test-hub',
+      HUB_APPS_DOMAIN: 'apps.invalid',
+      HUB_TOOLS_ORIGIN: 'https://tools-test-hub.conexusapp.tech',
+    },
+  },
+}
+
+for (const [environment, expected] of Object.entries(INSTALLATIONS)) {
+  test(`com ${environment}, o Compose é o projeto ${expected.name}, e todo segredo e o hub.env vêm de ${expected.root}`, () => {
+    const { text, compose } = project(environment)
+    assert.equal(compose.name, expected.name)
+    for (const [name, value] of Object.entries(expected.environment))
+      assert.equal(compose.services.hub.environment[name], value)
+    assert.deepEqual(
+      compose.services.hub.env_file.map((file: { path: string }) => file.path),
+      [`${expected.root}/hub.env`],
+    )
+    const secrets = Object.entries<{ file: string }>(compose.secrets)
+    assert.equal(secrets.length, 16)
+    for (const [name, { file }] of secrets) assert.equal(file, `${expected.root}/secrets/${name}`)
+    if (environment === 'teste') assert.doesNotMatch(text, /\/etc\/conexus\//)
+  })
+}
 
 test('a imagem do Hub traz o git e a pasta dos repositórios é um volume do usuário do Hub (0051)', () => {
   const dockerfile = readFileSync(join(INFRA, 'hub.Dockerfile'), 'utf8')
@@ -38,7 +97,6 @@ test('a imagem do Hub traz o git e a pasta dos repositórios é um volume do usu
     '/run/secrets/hub_connector_apps',
   )
   assert.ok(compose.services.hub.secrets.includes('hub_connector_apps'))
-  assert.equal(compose.secrets.hub_connector_apps.file, '/etc/conexus/secrets/hub_connector_apps')
   for (const half of ['id', 'secret']) {
     const name = `hub_tools_access_client_${half}`
     assert.equal(
@@ -46,7 +104,6 @@ test('a imagem do Hub traz o git e a pasta dos repositórios é um volume do usu
       `/run/secrets/${name}`,
     )
     assert.ok(compose.services.hub.secrets.includes(name))
-    assert.equal(compose.secrets[name].file, `/etc/conexus/secrets/${name}`)
   }
   // The template comes beside the image from deploy.sh, never fixed here nor read from hub.env.
   assert.equal(

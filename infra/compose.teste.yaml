@@ -1,0 +1,12 @@
+# The test installation (decision 0087), read over compose.yaml. It names no path: every path comes
+# from CONEXUS_ETC, which environment.sh sets.
+name: conexus-teste
+
+services:
+  hub:
+    environment:
+      HUB_PUBLIC_ORIGIN: https://teste.conexus.fun
+      HUB_APPS_NAMESPACE: conexus-apps-test-hub
+      # The test edge comes with M5; until then an app's address resolves nowhere.
+      HUB_APPS_DOMAIN: apps.invalid
+      HUB_TOOLS_ORIGIN: https://tools-test-hub.conexusapp.tech
