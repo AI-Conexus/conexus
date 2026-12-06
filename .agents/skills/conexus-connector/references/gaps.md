@@ -33,7 +33,7 @@ not proved). The founder chose to prove it on TOTVS. It depends on the conforman
 | Paging by link | Microsoft Graph pages by `@odata.nextLink`, a whole URL. dlt has `JSONLinkPaginator` (paginators.py:717) and `HeaderLinkPaginator` (:665); the kit has `OFFSET`, `CURSOR` and `NONE`, and `toRequest` builds from a path. Unmeasured whether `$skiptoken` fits as a cursor | the first Microsoft card |
 | Paging by page number | dlt has `PageNumberPaginator` (:265); the kit does not | the first connector that needs it |
 | A retry of a passing 5xx on a live call | The copy task retries a page up to 5 times (`apps/extraction/tap/src/pass.ts`); the executor returns `UNREACHABLE` with no new attempt | no card yet |
-| Copying an exclusive credential | No OAuth connector copies to the lake until the task can ask the Hub to renew | stage 5 of the roadmap |
+| Copying an exclusive credential | No OAuth connector copies to the lake until the task can ask the Hub to renew | [#1672](https://github.com/AI-Conexus/conexus/issues/1672), milestone P1 |
 | The session by `credentialClass` | The lake copy and the conformance read it; the Hub picks the live session by login kind | no card yet |
 | A reader for `callLimit` | Declared and checked, read by nothing since the old engine left | the first copy that counts by app |
 | Fiscal tables with no change column | The native log covers 89 tables and keeps 7 days (`conexus-a0-alteracao-fiscais`) | no card yet |
@@ -41,6 +41,6 @@ not proved). The founder chose to prove it on TOTVS. It depends on the conforman
 
 ## Stays out
 
-The file download and the original in the file store (stage 3a), e-mail cursors (`deltaLink`,
+The file download and the original in the file store, e-mail cursors (`deltaLink`,
 `historyId`, since e-mail is never copied), and a login by pasted token (the founder asked for
 "sem colar chave").

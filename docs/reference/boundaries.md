@@ -28,7 +28,7 @@ changes, reread the line it names.
   no report, so reading it at line 105 fails the step, as an ordinary exit that does not run again.
   The planted cases in `scripts/check-local-steps.test.ts` cover the killed step. CI's `lint` and
   `typecheck` still start the launchers
-  ([issue 1453](https://github.com/developmentconexus-ops/conexus/issues/1453)).
+  ([issue 1453](https://github.com/AI-Conexus/conexus/issues/1453)).
 
 ## Better Auth 1.7.28
 
@@ -43,7 +43,7 @@ changes, reread the line it names.
   `createdAt` plus 8 h; the library then ends the session on its idle deadline (`session.mjs:156`).
   `createSessionReader` in `session.ts` also answers "signed out" to a session read at `createdAt`
   plus 8 h or later. Both read the total from `endOfLifetime`.
-- **Why.** The founder's 8 hours in total (step 3, answer "4. A"). The test "prazo total" in
+- **Why.** The founder's 8 hours in total ("4. A"). The test "prazo total" in
   `session.test.ts`, a session read every 25 min through the library, fails without the hook: the
   row stays. The cost: once `expiresAt` is capped, the library's
   renewal test (`session.mjs:182`) holds on every read, so each read writes the row from
@@ -130,15 +130,15 @@ changes, reread the line it names.
   (`OPERATOR_INVITES_AS` in `hub-api`, read by the Hub and by the Central's form), and a renewal writes
   its expiry from the plugin's option (`invitationExpiry` in `auth.ts`). A member's invitation,
   cancel and renewal go through the endpoints, `auth.api.createInvitation`, `cancelInvitation` and
-  `createInvitation` with `resend: true`, which own the roles, the member check and the expiry, as
-  in step 4.1. On the operator's path the adapter runs none of the endpoints' hooks: an
+  `createInvitation` with `resend: true`, which own the roles, the member check and the expiry.
+  On the operator's path the adapter runs none of the endpoints' hooks: an
   `organizationHooks` invitation hook, `sendInvitationEmail` or `cancelPendingInvitationsOnReInvite`
   turned on later would be bypassed there, and none is on. The call carries one `@ts-expect-error`:
   the parameter is typed `AuthContext<BetterAuthOptions>`, which no configured auth's context
   matches.
-- **Why.** Step 4.2: the company is born at the Operations Central with no member, and Conexus never
-  becomes one, so the operator invites an owner without a membership, which no endpoint admits. Step
-  6 declared the departure: the Central also invites an owner into an active company, since its card
+- **Why.** The company is born at the Operations Central with no member, and Conexus never
+  becomes one, so the operator invites an owner without a membership, which no endpoint admits. A
+  later card declared the departure: the Central also invites an owner into an active company, since its card
   has it act on the people as an owner, so the rule "only a company with no member" is gone and the
   mail says "primeiro dono" only for a company with no member ("empresa ativa" in
   `owner-invitation.test.ts` also checks the subject). Members keep the native endpoints: the
@@ -167,7 +167,7 @@ changes, reread the line it names.
   (`cancelOpenAppInvitations`), and a person leaving the company closes the ones they sent
   (`cancelSentBy`). The link is `/invitations/{id}`, served by identity's routes, which pass an app invitation to Projects; the first password goes through
   `createPersonWithPassword` in `identity/person-with-password.ts`.
-- **Why.** Step 18, the founder's `I1` (2026-10-28): a person given an app is not a member (`C`)
+- **Why.** The founder's `I1` (2026-10-28): a person given an app is not a member (`C`)
   and may hold one invitation per app at once. The row moved out of the library's table so that no
   field of Projects lives in the identity table. "aceitar dá o app e não a empresa" in
   `projects/app-invitations.test.ts` fails if the acceptance writes a member; "o convite da empresa
@@ -184,7 +184,7 @@ changes, reread the line it names.
   `project_id, person_id`), with row-level security like `projects.project` and a cascade from the
   Projeto (migration `e18_app_access`). `projectAppsOf` in `projects/app-access.ts` is its one owner;
   `admitToApp` in `projects/hosts.ts` reads it on every call.
-- **Why.** Step 18, the founder's `C` (2026-10-28): a person from outside the company is not a
+- **Why.** The founder's `C` (2026-10-28): a person from outside the company is not a
   member, and a role per person per app has no library home. A member's row is in the same table
   (part 2 of access). The tests of `projects/tables.test.ts`
   ("o acesso a um app: uma linha por pessoa, some com o Projeto, cada empresa as suas") and
@@ -202,7 +202,7 @@ changes, reread the line it names.
   no row count, and a read afterwards passes the same row policy as the DELETE. A correction and a
   deletion lock the company, then the operator's row, then the client, the order the invitations and
   the accept keep (`lockCompany` first).
-- **Why.** Step 5: only the operator deletes, by the client's revision and name (code C38). The test
+- **Why.** Only the operator deletes, by the client's revision and name (code C38). The test
   "apagar só pela Central" in `sign-up.test.ts` fails when the endpoint opens; "apagar:
   concorrência" in `client-deletion.test.ts` deadlocks when the operator's row is locked before the
   company's.
@@ -212,7 +212,7 @@ changes, reread the line it names.
 - **Library line.** `better-auth/dist/plugins/organization/routes/crud-members.mjs:139` (remove),
   `:234` (update the role) and `:404` (leave). Each admits only a caller who is a member of the
   company (`:178`), which the operator is not. Each counts the owners and then writes, with no lock:
-  the step 4 proof left 0 owners in 20 of 20 races (`:197-198`, `:291-298`, `:417-425`). Leaving
+  the proof left 0 owners in 20 of 20 races (`:197-198`, `:291-298`, `:417-425`). Leaving
   runs no organization hook (`:404-434`).
 - **Hand-made piece.** A member removes, changes a role and leaves through those endpoints.
   `memberHooks` in `apps/server/src/hub/identity/member-hooks.ts` adds what the Hub owes a person
@@ -335,7 +335,7 @@ changes, reread the line it names.
   is a read, with no protection of ours to remove.
 - **Not proved.** A page by offset shifts when a row arrives between two pages. A partitioned table
   repeats `ctid` across partitions
-  (https://github.com/developmentconexus-ops/conexus/issues/937). The time of the count and of an
+  (https://github.com/AI-Conexus/conexus/issues/937). The time of the count and of an
   offset past 10,000 rows on Neon was not measured.
 - **Revisit when** the founder's use shows a page slow on a real company's table, or the Builder
   generates `PARTITION BY`.
@@ -350,7 +350,7 @@ changes, reread the line it names.
   With the company's lock (`MANAGER_ORDER`), it counts the company's other live pending app
   invitations against `CAPACITY.openInvitations` (`INVITATIONS_FULL`), then the inviter's app
   invitations in the company inside `INVITATION_PACE`, 10 a minute (`INVITATIONS_EXCEEDED`).
-- **Why.** The founder's numbers (step 4, answer 6), [security S28](../guides/security.md) and
+- **Why.** The founder's numbers, [security S28](../guides/security.md) and
   [code C65](../guides/code.md). The test "o convite de app: o ritmo e as tentativas do link" in
   `app-invitations-company.test.ts` reaches the 429 on the 11th. No test reaches
   `INVITATIONS_FULL`.
@@ -423,7 +423,7 @@ changes, reread the line it names.
   bounce, and answers which (`MailOutcome`). The Hub's route answers `MAIL_BOUNCED` to an
   invitation to a refused address; a client's registration still answers 201 with `mailBounced`, and the Central
   shows "Esse endereço não recebe e-mails." only while that invitation is the client's live one,
-  after which the address shows as an ordinary "Aguardando o administrador" invitation (step 4.2). A
+  after which the address shows as an ordinary "Aguardando o administrador" invitation. A
   replay with the same attempt key of a pending, unexpired, unmarked invitation answers the mail
   data again, so the route sends again: delivery is at least once. The mark compares the sent
   revision, so a late reply for an earlier send cannot mark a renewed invitation. `mailed_at` is an
@@ -504,7 +504,7 @@ changes, reread the line it names.
   (`linkTokenOf`, the first person) or sends the recovery e-mail, which the library's background
   task runs after the answer; an unavailable provider is logged as `MAIL_UNAVAILABLE`, never
   answered. The library has no per-person pace.
-- **Why.** Founder, step 6: 3A (the answer is the same whether or not a mail leaves), P2 (every
+- **Why.** Founder: 3A (the answer is the same whether or not a mail leaves), P2 (every
   link 1 hour), P3 (one mail per person per minute), 4A (a recovery ends the other sessions). The
   tests in `password-recovery.test.ts` fail without each piece. A mail still in flight when the Hub
   stops is lost; the person asks again.
@@ -598,11 +598,12 @@ changes, reread the line it names.
 - **Library line.** None: the contract (`CompanyData`) and the saved tools' door are the Hub's own.
 - **Hand-made piece.** No reader since the old harness left (#1523): `main.ts` leaves out `data` and
   `access`, and nothing calls `tools.open`, so `/api/tool-connector-calls` answers `NOT_DECLARED`
-  (`connectors/tool-door.ts`) until the lake's step 3 wires both. The two app-data doors without a
-  reader, `apps/builder-data.ts:46` and `apps/public.ts:125`, turn `SILENT` into `NOT_FOUND`; the
-  lake's step 3 passes them through `reachFailureOf` when it wires them.
+  (`connectors/tool-door.ts`) until the Hub's read of the lake ([#1647](https://github.com/AI-Conexus/conexus/issues/1647), M2) and
+  the agent's ([#1691](https://github.com/AI-Conexus/conexus/issues/1691), M4) wire both. The two app-data doors without a
+  reader, `apps/builder-data.ts:46` and `apps/public.ts:125`, turn `SILENT` into `NOT_FOUND`; those
+  cards pass them through `reachFailureOf` when they wire them.
 - **Why.** The contract is the one the other track reads ([delivery L1](../../.agents/references/delivery.md)), so
-  it stays until the lake's step 3, the first reader of company data by an agent.
+  it stays until #1691, the first reader of company data by an agent.
 
 ## TanStack Router 1.170.44: stable public-page data
 
@@ -633,7 +634,7 @@ changes, reread the line it names.
   directly is the measured alternative of 117 packages/68,136,787 bytes, including CLI tools.
 - **Packaging.** Native esbuild 0.28.2 bundles, for us, `invitation-email.tsx` (which also exports the
   recovery template of `password-recovery-email.tsx`; both sit in the page of `mail-frame.tsx`) and
-  `automation-email.tsx` of the notifications (step 24.2, in the same page through
+  `automation-email.tsx` of the notifications (in the same page through
   `identity/public-mail.tsx`) as two ignored ESM artifacts, one command each, with
   React/DOM 19.2.4 pinned independently from the web. Native aliases resolve those
   versions; the build replaces the dependencies' development-mode constant. No runtime environment
@@ -720,7 +721,7 @@ changes, reread the line it names.
   bound values, which the row policies of decision 0039 read through `scoped`. A failure there
   ends the transaction as `DATABASE_UNAVAILABLE` before the work runs. `installation` stays in the
   Hub's login, for the installation's own rows, the boot's checks
-  and the first administrator. Since step 8, `installation` and `installationRead` also read the
+  and the first administrator. `installation` and `installationRead` also read the
   apps' handoffs and sessions, found by hash before the company is known, and call
   `projects.project_of_host` for a Projeto's host: `hub_runtime` holds USAGE on `projects` and no
   table right there (`isolation-apps.test.ts`). No `AsyncLocalStorage` carries a company: the scope
@@ -1001,9 +1002,9 @@ changes, reread the line it names.
   `DeregisterResource`; `TableBucketsLocationGrant`, made after it, revokes on delete the
   `DATA_LOCATION_ACCESS` the registration gave; `TablesCatalog` calls `CreateCatalog` and
   `DeleteCatalog`, with both default permissions empty. It is the card's fallback for the native
-  types (row 15), chosen in https://github.com/developmentconexus-ops/conexus/pull/1247; the
+  types (row 15), chosen in https://github.com/AI-Conexus/conexus/pull/1247; the
   function's policy grows by the reads the resource schema's handlers do on the Lake Formation role
-  (https://github.com/developmentconexus-ops/conexus/pull/1249).
+  (https://github.com/AI-Conexus/conexus/pull/1249).
 - **Why.** The documented prerequisite of the `S3 Tables` integration: a principal with
   `RegisterResource`, `RegisterResourceWithPrivilegedAccess` and `CreateCatalog` that registers the
   location receives only `DATA_LOCATION_ACCESS` there, so no new role becomes a lake administrator
@@ -1065,7 +1066,7 @@ changes, reread the line it names.
   a new such name enters the registry unread.
 - **Revisit when** the registry says what a model outputs.
 
-## Connectors (step 19): the kit's definition and the one executor
+## Connectors: the kit's definition and the one executor
 
 Zod 4.6.5 and Node 24.21.0's `fetch`, the installed versions. No connector library is installed:
 the references read for this step (Activepieces `piece-metadata.ts:61-66`, Nango
@@ -1159,7 +1160,7 @@ read and not installed: the copy task's Python runs it, and no Node library hold
   token ends at 300 s in use). `kernel/conformance.test.ts` "a classe da credencial".
 - **Revisit when** HubSpot's renewal is measured.
 
-## Connectors (step 19.1): the Mercado Livre documentation check
+## Connectors: the Mercado Livre documentation check
 
 playwright-core 1.63.0, the installed version. Mercado Livre publishes no OpenAPI and no `llms.txt`
 (`/llms.txt` answers 404; none of the 221 pages read on 2026-10-29 names an OpenAPI file), so no
@@ -1388,7 +1389,7 @@ reference tool checks a read against its documentation.
   "a AWS não responde"; `lake-sweep.test.ts`; `clock.test.ts` "o relógio conta da hora em que a cópia
   nasceu" and "o relógio só diz quando"; `mastra.test.ts` "o relógio da ligação". On AWS, L.9: ten
   parameter writes through the start line, none refused
-  (https://github.com/developmentconexus-ops/conexus/pull/1369).
+  (https://github.com/AI-Conexus/conexus/pull/1369).
 - **Revisit when** `@aws-sdk/client-ecs` or Mastra's schedules change, or SSM's default rate does.
 
 ### The end: the result in the state bucket, read when ECS reports the stop

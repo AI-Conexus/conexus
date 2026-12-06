@@ -2,7 +2,7 @@
 
 The copy to the lake is built: the kit declares the tables and `apps/extraction/` runs the copy.
 This page was written as the plan of the step [A primeira cópia chega ao
-lago](https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/a-primeira-copia-chega-ao-lago.md) and still reads as one; where it
+lago](https://github.com/AI-Conexus/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/a-primeira-copia-chega-ao-lago.md) and still reads as one; where it
 and the code differ, the code wins. The step's card is in `main`'s history at commit `50aae548`.
 
 ## The decisions it rests on
@@ -68,8 +68,8 @@ commit `9e1f7ca2`.
   instant: the `OPERATION` source reads it.
 - Keep `numbers: 'EXACT'` when the provider sends amounts with decimals.
 - Measure the credential class, or leave it `EXCLUSIVE`. An exclusive connector, every OAuth login
-  so far, is read live only, and copies nothing, until stage 5 of the roadmap designs how the task
-  asks the Hub.
+  so far, is read live only, and copies nothing, until [#1672](https://github.com/AI-Conexus/conexus/issues/1672)
+  (milestone P1) designs how the task asks the Hub.
 - Declare tables in the connector's `tables`, as the Sankhya's `copy-tables.ts` does. The adapter in
   `apps/extraction/` names no connector.
 
@@ -77,4 +77,4 @@ commit `9e1f7ca2`.
 
 - The `OPERATION` source declares its columns by hand, and HubSpot, a spreadsheet, a SharePoint list
   and TOTVS need them discovered (K4 in [gaps](gaps.md)).
-- No exclusive credential copies before stage 5.
+- No exclusive credential copies before [#1672](https://github.com/AI-Conexus/conexus/issues/1672).
