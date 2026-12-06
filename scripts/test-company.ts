@@ -4,10 +4,8 @@
 // Projetos, so no option reaches the production Hub. Step 1819.
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import type { Role } from '@conexus/hub-api'
+import type { CompanyId, Role } from '@conexus/hub-api'
 import {
-  ATTEMPT_KEY_HEADER,
-  CompanyId,
   createProject,
   deleteProject,
   Email,
@@ -20,10 +18,12 @@ import {
   PersonId,
   registerClient,
   setCompanyNickname,
+  TeamId,
 } from '@conexus/hub-api'
-import type { APIRequestContext } from 'playwright-core'
 import { request } from 'playwright-core'
 import { z } from 'zod'
+import type { Caller } from './hub-caller.ts'
+import { personAt } from './hub-caller.ts'
 
 const password = z.string().min(PASSWORD_LENGTH.min).max(PASSWORD_LENGTH.max)
 const Logins = z.strictObject({
@@ -41,8 +41,10 @@ const COMPANY = {
   cnpj: '12.ABC.345/01DE-35',
   nickname: 'empresa-de-teste',
 }
-const PEOPLE: readonly { nick: string; name: string; role: Role }[] = [
-  { nick: 'dono', name: 'Dono de teste', role: 'owner' },
+type Person = { nick: string; name: string; role: Role }
+const OWNER: Person = { nick: 'dono', name: 'Dono de teste', role: 'owner' }
+const PEOPLE: readonly Person[] = [
+  OWNER,
   { nick: 'alice', name: 'Alice', role: 'admin' },
   { nick: 'dora', name: 'Dora', role: 'developer' },
   { nick: 'bia', name: 'Bia', role: 'developer' },
@@ -52,13 +54,6 @@ const PEOPLE: readonly { nick: string; name: string; role: Role }[] = [
 const GROUP = { name: 'Vendedores', member: 'caio' }
 
 type Hub = { url: string; headers: Record<string, string> }
-type Sent = {
-  params?: Record<string, string>
-  query?: Record<string, string>
-  data?: unknown
-  key?: string
-}
-
 // The library's answers have no contract in `@conexus/hub-api`: these read what the command needs.
 const Members = z.object({
   members: z.array(
@@ -71,58 +66,16 @@ const Members = z.object({
   ),
 })
 const Invitations = z.array(z.object({ id: InvitationId, status: z.string() }))
-const Created = z.object({ id: z.string() })
+const InvitedMember = z.object({ id: InvitationId })
+const CreatedTeam = z.object({ id: TeamId })
 const LIBRARY = '/api/auth/organization'
-
-function fill(path: string, params: Record<string, string> = {}): string {
-  return path.replace(/\{(\w+)\}/g, (_, name: string) => params[name] ?? '')
-}
-
-/** One person's calls, with their own cookies; a refusal says the route as the contract writes it, the status and the code. */
-function personAt(email: string, client: APIRequestContext) {
-  async function call(method: string, path: string, sent: Sent = {}) {
-    const query = sent.query ? `?${new URLSearchParams(sent.query)}` : ''
-    const answer = await client.fetch(fill(path, sent.params) + query, {
-      method,
-      data: sent.data,
-      headers: sent.key ? { [ATTEMPT_KEY_HEADER]: sent.key } : undefined,
-    })
-    const isJson = answer.headers()['content-type']?.includes('application/json')
-    const body: unknown = isJson ? await answer.json() : undefined
-    const code = z.object({ code: z.string() }).safeParse(body)
-    const refused = `${method} ${path}: ${answer.status()}${code.success ? ` ${code.data.code}` : ''}`
-    return { status: answer.status(), body, refused }
-  }
-  /** The body of a call the Hub accepted; a refusal stops the command. */
-  async function ask(method: string, path: string, sent?: Sent) {
-    const answer = await call(method, path, sent)
-    if (answer.status >= 400) throw new Error(answer.refused)
-    return answer.body
-  }
-  /** Whether the Hub let the person in: a wrong login is an answer, a refusal of the route is not. */
-  async function enter(secret: string) {
-    const answer = await call('POST', '/api/auth/sign-in/email', {
-      data: { email, password: secret },
-    })
-    if (answer.status === 401) return false
-    if (answer.status >= 400) throw new Error(answer.refused)
-    return true
-  }
-  return {
-    email,
-    ask,
-    enter,
-    dispose: () => client.dispose(),
-  }
-}
-type Person = ReturnType<typeof personAt>
 
 export async function resetTestCompany(hub: Hub, logins: Logins): Promise<void> {
   const [local, domain] = logins.mailbox.split('@')
   function emailOf(nick: string) {
     return `${local}+${nick}@${domain}`
   }
-  const opened = new Map<string, Person>()
+  const opened = new Map<string, Caller>()
   async function open(email: string) {
     const client = await request.newContext({
       baseURL: hub.url,
@@ -152,7 +105,7 @@ export async function resetTestCompany(hub: Hub, logins: Logins): Promise<void> 
     })
     await clearProjects(owner, companyId)
     await clearInvitations(owner, companyId)
-    await settleMembers(owner, companyId, logins.password, emailOf, as)
+    await settleMembers({ owner, companyId, secret: logins.password, emailOf, as })
     await remakeGroup(owner, companyId, emailOf)
     const dora = await as('dora')
     await dora.enter(logins.password)
@@ -167,7 +120,11 @@ export async function resetTestCompany(hub: Hub, logins: Logins): Promise<void> 
 }
 
 /** The test company the owner owns: the one their list already holds, or the one the operator registers. */
-async function companyOf(owner: Person, secret: string, register: () => Promise<void>) {
+async function companyOf(
+  owner: Caller,
+  secret: string,
+  register: () => Promise<void>,
+): Promise<CompanyId> {
   async function find() {
     for (let page: string | undefined; ; ) {
       const query: Record<string, string> = page ? { page } : {}
@@ -177,7 +134,7 @@ async function companyOf(owner: Person, secret: string, register: () => Promise<
       const found = read.companies.find(
         ({ company, role }) => company.name === COMPANY.name && role === 'owner',
       )
-      if (found) return CompanyId.parse(found.company.id)
+      if (found) return found.company.id
       if (read.next.kind === 'END') return undefined
       page = read.next.page
     }
@@ -191,7 +148,7 @@ async function companyOf(owner: Person, secret: string, register: () => Promise<
 }
 
 /** The operator registers the company with its fixed key; the owner joins by the invitation it sends. */
-async function joinFirstOwner(operator: Person, owner: Person, logins: Logins) {
+async function joinFirstOwner(operator: Caller, owner: Caller, logins: Logins) {
   if (!(await operator.enter(logins.operator.password)))
     throw new Error('the operator did not enter')
   const { cnpj, legalName, name } = COMPANY
@@ -204,16 +161,22 @@ async function joinFirstOwner(operator: Person, owner: Person, logins: Logins) {
       `the company is registered and its state is ${client.state.kind}, not an owner to invite`,
     )
   }
-  await joinByInvitation(owner, client.state.ownerInvitation.id, 'Dono de teste', logins.password)
+  await joinByInvitation({
+    person: owner,
+    invitationId: client.state.ownerInvitation.id,
+    name: OWNER.name,
+    secret: logins.password,
+  })
 }
 
 /** A new person makes the password, one who has it enters with it, and then they accept. */
-async function joinByInvitation(
-  person: Person,
-  invitationId: string,
-  name: string,
-  secret: string,
-) {
+async function joinByInvitation(who: {
+  person: Caller
+  invitationId: InvitationId
+  name: string
+  secret: string
+}) {
+  const { person, invitationId, name, secret } = who
   const { invitation } = getInvitation.success.body.parse(
     await person.ask('GET', getInvitation.path, { params: { invitationId } }),
   )
@@ -229,7 +192,7 @@ async function joinByInvitation(
   await person.ask('POST', `${LIBRARY}/accept-invitation`, { data: { invitationId } })
 }
 
-async function clearProjects(owner: Person, companyId: string) {
+async function clearProjects(owner: Caller, companyId: CompanyId) {
   const projects: { id: string; name: string }[] = []
   for (let page: string | undefined; ; ) {
     const query: Record<string, string> = page ? { page } : {}
@@ -246,12 +209,12 @@ async function clearProjects(owner: Person, companyId: string) {
   }
 }
 
-async function membersOf(owner: Person, companyId: string) {
+async function membersOf(owner: Caller, companyId: CompanyId) {
   const query = { organizationId: companyId }
   return Members.parse(await owner.ask('GET', `${LIBRARY}/list-members`, { query })).members
 }
 
-async function clearInvitations(owner: Person, companyId: string) {
+async function clearInvitations(owner: Caller, companyId: CompanyId) {
   const query = { organizationId: companyId }
   const listed = Invitations.parse(await owner.ask('GET', `${LIBRARY}/list-invitations`, { query }))
   for (const { id } of listed.filter(({ status }) => status === 'pending')) {
@@ -260,13 +223,14 @@ async function clearInvitations(owner: Person, companyId: string) {
 }
 
 /** Who is not one of the six leaves, a wrong role is corrected, and who is missing is invited and joins. */
-async function settleMembers(
-  owner: Person,
-  companyId: string,
-  secret: string,
-  emailOf: (nick: string) => string,
-  as: (nick: string) => Promise<Person>,
-) {
+async function settleMembers(room: {
+  owner: Caller
+  companyId: CompanyId
+  secret: string
+  emailOf: (nick: string) => string
+  as: (nick: string) => Promise<Caller>
+}) {
+  const { owner, companyId, secret, emailOf, as } = room
   const members = await membersOf(owner, companyId)
   const wanted = new Map(PEOPLE.map((person) => [emailOf(person.nick).toLowerCase(), person]))
   for (const { id, role, user } of members) {
@@ -284,12 +248,15 @@ async function settleMembers(
   const here = new Set(members.map(({ user }) => user.email.toLowerCase()))
   for (const person of PEOPLE.filter(({ nick }) => !here.has(emailOf(nick).toLowerCase()))) {
     const data = { email: emailOf(person.nick), role: person.role, organizationId: companyId }
-    const { id } = Created.parse(await owner.ask('POST', `${LIBRARY}/invite-member`, { data }))
-    await joinByInvitation(await as(person.nick), id, person.name, secret)
+    const { id: invitationId } = InvitedMember.parse(
+      await owner.ask('POST', `${LIBRARY}/invite-member`, { data }),
+    )
+    const joiner = await as(person.nick)
+    await joinByInvitation({ person: joiner, invitationId, name: person.name, secret })
   }
 }
 
-async function remakeGroup(owner: Person, companyId: string, emailOf: (nick: string) => string) {
+async function remakeGroup(owner: Caller, companyId: CompanyId, emailOf: (nick: string) => string) {
   const params = { companyId }
   const { teams } = listTeams.success.body.parse(await owner.ask('GET', listTeams.path, { params }))
   for (const { id } of teams) {
@@ -297,7 +264,9 @@ async function remakeGroup(owner: Person, companyId: string, emailOf: (nick: str
     await owner.ask('POST', `${LIBRARY}/remove-team`, { data })
   }
   const data = { name: GROUP.name, organizationId: companyId }
-  const { id: teamId } = Created.parse(await owner.ask('POST', `${LIBRARY}/create-team`, { data }))
+  const { id: teamId } = CreatedTeam.parse(
+    await owner.ask('POST', `${LIBRARY}/create-team`, { data }),
+  )
   const email = emailOf(GROUP.member).toLowerCase()
   const member = (await membersOf(owner, companyId)).find(
     ({ user }) => user.email.toLowerCase() === email,
