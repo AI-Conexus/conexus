@@ -112,7 +112,7 @@ change.
 | `@testing-library/dom` | `apps/web` | follows `@testing-library/react` | none | — | T7 | — |
 | `jsdom` | `apps/web` (Vitest's environment) | README | none | — | 0034 | — |
 | `msw` | `apps/web` | docs site | none | Mastra 1.86 (`mastra-1.86`, shelf pending) `mastracode/factory-ui`; the reference pins `^2.15.0` (`mastracode/factory-ui/package.json:48`) | 0034, T14 | — |
-| `playwright-core` | `tests/e2e`, `apps/web` | `node_modules/playwright-core/lib/tools/skills/` | `playwright-cli` | Mastra 1.86 (`mastra-1.86`, shelf pending) `mastracode/factory-ui/e2e` | T23, T25 (the QA browser when `agent-browser` cannot start) | A library only: no `@playwright/test` |
+| `playwright-core` | `tests/e2e`, `apps/web`, `scripts` | `node_modules/playwright-core/lib/tools/skills/` | `playwright-cli` | Mastra 1.86 (`mastra-1.86`, shelf pending) `mastracode/factory-ui/e2e` | T23, T25 (the QA browser when `agent-browser` cannot start) | A library only: no `@playwright/test` |
 | `typescript` | every workspace | handbook | `typescript-magician` | — | code | — |
 | `@types/node` | every workspace | follows Node | none | — | — | — |
 | `@biomejs/biome` | `biome.json`, `scripts/*.grit` | `biome explain <rule>`; `biomejs.dev` | none | — | code | A nursery rule is not stable: review each bump |
