@@ -89,7 +89,12 @@ function recordFailure(
   const names = chainOf(started, event.data.file ?? '', testId ?? 0)
   appendFileSync(
     path,
-    `${JSON.stringify({ file, name, names: names.length > 0 ? names : [name] })}\n`,
+    `${JSON.stringify({
+      file,
+      name,
+      names: names.length > 0 ? names : [name],
+      whole: isFileEvent(event.data),
+    })}\n`,
   )
 }
 

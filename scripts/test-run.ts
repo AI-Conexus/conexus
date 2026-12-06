@@ -20,7 +20,12 @@ import { neverRerun } from './rerun-exempt.ts'
 import { flakyTests } from './rerun-state.ts'
 
 const ROOT = resolve(import.meta.dirname, '..')
-const Failure = z.object({ file: z.string(), name: z.string(), names: z.array(z.string()) })
+const Failure = z.object({
+  file: z.string(),
+  name: z.string(),
+  names: z.array(z.string()),
+  whole: z.boolean(),
+})
 
 // A caller such as a git hook exports GIT_DIR and its kin; a test that runs `git init` or
 // `git branch` in a scratch folder would then write to the caller's repository.
@@ -75,7 +80,7 @@ function label(failure: z.infer<typeof Failure>): string {
   return `${failure.file} › ${failure.name}`
 }
 
-const wholeFile = failures.filter((failure) => failure.name === failure.file)
+const wholeFile = failures.filter((failure) => failure.whole)
 const refused = failures.filter((failure) =>
   neverRerun({ file: relative(ROOT, resolve(failure.file)), names: failure.names }),
 )
