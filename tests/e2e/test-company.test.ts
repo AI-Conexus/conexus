@@ -222,7 +222,7 @@ test('reposição: o que se estraga volta, com o mesmo id de empresa', async (t)
   assert.equal(after.companyId, org)
 })
 
-test('a segunda empresa do mesmo dono, no mesmo Hub, fica igual com o seu Projeto', async (t) => {
+test('outra empresa do mesmo dono, no mesmo Hub, fica igual com o seu Projeto', async (t) => {
   const s = await start(t)
   await s.run()
   const owner = await s.as('dono')
