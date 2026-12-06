@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { queued, withOwnerLock } from '../../platform/test-database.ts'
+import { codeOf, removeMemberOf } from '../identity/test-library.ts'
 import { projectPeople } from './test-project-people.ts'
 
 test('Dora tira Bia enquanto Rui tira Dora: as duas se ordenam na linha do Projeto, e a que perdeu recebe 404', async (t) => {
@@ -26,4 +27,26 @@ test('Dora tira Bia enquanto Rui tira Dora: as duas se ordenam na linha do Proje
     assert.equal(dora?.statusCode, 404, dora?.body)
     assert.deepEqual(left, [w.bia.id], 'Rui went first: Dora, taken out, takes no one out')
   }
+})
+
+test('Ana tira Bia da empresa enquanto Dora compartilha com ela: a saída vale, e Dora recebe 404', async (t) => {
+  const w = await projectPeople(t)
+  const [removed, shared] = await withOwnerLock(
+    w.hub.test,
+    'select 1 from auth.member where company_id = $1 and user_id = $2 for update',
+    [w.companyId, w.bia.id],
+    async (release) => {
+      // S8. The removal queues first: the other order passes without the lock that `shareWith` takes.
+      const removing = removeMemberOf(w.hub, w.ana, w.companyId, w.bia.id)
+      await queued(w.hub.test, 1, removing)
+      const sharing = w.share(w.dora, w.bia)
+      await queued(w.hub.test, 2, sharing)
+      await release()
+      return Promise.all([removing, sharing])
+    },
+  )
+  assert.equal(removed.statusCode, 200, removed.body)
+  assert.deepEqual([shared.statusCode, codeOf(shared)], [404, 'NOT_FOUND'], shared.body)
+  const rows = await w.hub.test.asOwner('select person_id from projects.project_member')
+  assert.deepEqual(rows, [{ person_id: w.dora.id }])
 })
