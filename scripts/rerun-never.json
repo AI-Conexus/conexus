@@ -39,7 +39,8 @@
     "apps/web/src/hub/apps/app-refused.test.tsx",
     "apps/web/src/hub/projects/access.test.tsx",
     "apps/web/src/hub/projects/project-integrations-revoke.test.tsx",
-    "tests/e2e/refusals.test.ts"
+    "tests/e2e/refusals.test.ts",
+    "tests/e2e/test-company.test.ts"
   ],
   "tests": [
     {
