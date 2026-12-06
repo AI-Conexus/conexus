@@ -243,6 +243,47 @@ test('outra empresa do mesmo dono, no mesmo Hub, fica igual com o seu Projeto', 
   await agreed(s)
 })
 
+test('o apelido já é outro: o comando para com COMPANY_NICKNAME_SET e o Projeto fica', async (t) => {
+  const s = await start(t)
+  await s.run()
+  const before = await stand(s)
+  await s.hub.database.asOwner('update auth.company set nickname = $2 where id = $1', [
+    before.companyId,
+    'outro-apelido',
+  ])
+  await assert.rejects(
+    s.run(),
+    /PUT \/api\/companies\/\{companyId\}\/nickname: 409 COMPANY_NICKNAME_SET/,
+  )
+  assert.deepEqual((await stand(s)).projects, [{ name: 'Pedidos', creator: emailOf('dora') }])
+})
+
+test('outra empresa de mesmo nome, antes na lista, onde o dono de teste é só membro, não é a dele', async (t) => {
+  const s = await start(t)
+  await s.run()
+  const before = await stand(s)
+  const host = await personWithPassword(s.hub.database, { name: 'Gil', email: 'gil@example.test' })
+  const earlier = '0'.repeat(32)
+  await s.hub.database.asOwner(
+    `insert into auth.company (id, name, slug, created_at, attempt_key, nickname)
+      values ($1, 'Empresa de teste', $1, now(), $1, 'empresa-do-gil')`,
+    [earlier],
+  )
+  for (const [user, role] of [
+    [host, 'owner'],
+    [before.userIds[emailOf('dono')], 'member'],
+  ]) {
+    await s.hub.database.asOwner(
+      `insert into auth.member (id, company_id, user_id, role, created_at)
+        values ($1, $2, $3, $4, now())`,
+      [randomUUID().replaceAll('-', ''), earlier, user, role],
+    )
+  }
+  await s.run()
+  const after = await agreed(s)
+  assert.equal(after.companyId, before.companyId)
+})
+
 /** What the command prints on a refusal keeps to the route, the status and the code. */
 function assertKept(message: string, ...secrets: string[]) {
   for (const secret of secrets) assert.ok(!message.includes(secret), 'the message carries a secret')
