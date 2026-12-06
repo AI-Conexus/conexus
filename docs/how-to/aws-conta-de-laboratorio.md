@@ -22,7 +22,7 @@ compare them with `jq -S '.DataLakeSettings | .AuthorizedSessionTagValueList //=
 ## 1. The preparation
 
 ```sh
-pnpm exec cdk deploy PreparationStack --profile <profile> --parameters GitHubRepository=developmentconexus-ops@306942867/conexus@1417749446
+pnpm exec cdk deploy PreparationStack --profile <profile> --parameters GitHubRepository=AI-Conexus@364463667/conexus@1417749446
 ```
 
 Result: `conexus-preparacao` in `CREATE_COMPLETE`, with the GitHub OIDC provider, the role
@@ -97,7 +97,7 @@ Result: `gh variable list --env production` shows the five.
 The Release role trusts every job of the environment, which accepts only `main` and tags:
 
 ```sh
-gh api repos/developmentconexus-ops/conexus/environments/production/deployment-branch-policies \
+gh api repos/AI-Conexus/conexus/environments/production/deployment-branch-policies \
   --jq '.branch_policies[] | [.type, .name] | @tsv'
 ```
 

@@ -47,7 +47,7 @@ job's first step, the hook refuses all but a push or a manual run of `main` whos
 As root on the server, from a checkout of `main`, while no job runs. No `hub` workflow until step 6
 passes. Step 1 names the hook first: a failed mirror refuses every job.
 
-1. `MIRROR_URL=https://github.com/developmentconexus-ops/conexus.git infra/setup-runner-hook.sh`
+1. `MIRROR_URL=https://github.com/AI-Conexus/conexus.git infra/setup-runner-hook.sh`
    prints `mirror of main ready`, then `runner hook ready`. The repository is public, so no key;
    if it turns private, the fetch fails and every job is refused.
 2. `sudo -u runner git --git-dir=/var/lib/conexus/main.git rev-parse main` prints `main`'s head.
