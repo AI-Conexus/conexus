@@ -1390,7 +1390,7 @@ reference tool checks a read against its documentation.
 - **Proof.** `lake-run.test.ts` "o disparo", "o tamanho da máquina", "uma partida por vez" (the
   parameter double never receives more than 3 in a second), "dois disparos juntos", "a AWS recusa",
   "a AWS não responde"; `lake-sweep.test.ts`; `lake/clock/clock.test.ts` "o relógio conta da hora em que a
-  cópia nasceu", "o banco fora" and "no Hub". On AWS, L.9: ten
+  cópia nasceu", "o banco fora" and "o Hub que parte de novo". On AWS, L.9: ten
   parameter writes through the start line, none refused
   (https://github.com/AI-Conexus/conexus/pull/1369).
 - **Revisit when** `@aws-sdk/client-ecs` or `croner` change, SSM's default rate does, or the Hub runs

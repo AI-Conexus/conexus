@@ -1,4 +1,4 @@
-// Source of every case: the copy clock's accepted spec in issue #1648, criteria 1 to 5 and 7.
+// Source: issue #1648. Each connection's copy fires at its time by the Hub's own clock.
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
@@ -26,14 +26,17 @@ function copyOf(connectionId: ConnectionId, interval: LakeInterval) {
 function clockAt(
   t: TestContext,
   now: string,
-  answer: (connection: ConnectionId, hour: string) => StartAnswer['kind'] = () => 'QUEUED',
+  answer: (
+    connection: ConnectionId,
+    hour: string,
+  ) => StartAnswer['kind'] | Promise<StartAnswer['kind']> = () => 'QUEUED',
 ) {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: new Date(now) })
   const asked: string[] = []
   const start: LakeRuns['iniciarRodada'] = async (_at, connection) => {
     const hour = new Date().toISOString().slice(11, 16)
     asked.push(`${connection === A ? 'A' : 'B'} ${hour}`)
-    const kind = answer(connection, hour)
+    const kind = await answer(connection, hour)
     return kind === 'QUEUED' ? { kind, run: LakeRunId.parse(crypto.randomUUID()) } : { kind }
   }
   const clock = createLakeClock({ start, log: silent })
@@ -157,6 +160,17 @@ test('o relógio de uma ligação sem cópia sai no disparo', async (t) => {
   await pass(30)
   assert.deepEqual(asked, ['A 13:07'])
   assert.equal(clock.next(A), null)
+})
+
+test('um disparo antigo que responde sem cópia não tira o relógio novo', async (t) => {
+  const held = Promise.withResolvers<StartAnswer['kind']>()
+  const { clock, pass } = clockAt(t, '2026-12-07T13:00:00Z', () => held.promise)
+  clock.set(copyOf(A, '15m'))
+  await pass(7.5)
+  clock.set(copyOf(A, '1h'))
+  held.resolve('NO_COPY')
+  await pass(1)
+  assert.equal(clock.next(A)?.toISOString(), '2026-12-07T14:07:00.000Z')
 })
 
 test('parar o relógio tira todos, e encerra a espera pelo banco', async (t) => {
