@@ -5,19 +5,20 @@ import {
   columnsText,
   INTERRUPTED,
   NAME_FIXED,
-  RUNNING,
   sinceOfRowText,
   UP_TO_DATE,
   WHOLE_HISTORY_ROW,
   WITH_ERROR,
 } from './lake-text.ts'
 import { modeText, runFailureText } from './lake-words.ts'
+import { RunningBadge } from './running-badge.tsx'
 
-/** The state of a copied table in one word with its dot: running while the connection's round is open, else how its last one ended. */
+/** The state of a copied table: where it is while the connection's round is open, else how its last one ended. */
 function Status(props: { table: Table; running: boolean; system: string }) {
   const { copy } = props.table
-  if (props.running) return <Badge>{RUNNING}</Badge>
   const run = copy.kind === 'MARKED' ? copy.lastRun : null
+  if (props.running)
+    return <RunningBadge progress={run?.outcome === 'RUNNING' ? run.progress : null} />
   if (run === null) return null
   if (run.outcome === 'INTERRUPTED') return <Badge>{INTERRUPTED}</Badge>
   if (run.outcome === 'ERROR') {

@@ -22,7 +22,10 @@ const RUN = {
 const ENDED = { endedAt: '2026-11-24T10:01:00.000Z', read: 3, written: 3, machine: null }
 
 test('a rodada é uma união por resultado: só a que terminou tem contagens, e só o erro tem código', () => {
-  assert.ok(LakeRun.safeParse({ ...RUN, outcome: 'RUNNING', stopping: false }).success)
+  const open = { ...RUN, outcome: 'RUNNING', stopping: false }
+  assert.ok(LakeRun.safeParse({ ...open, progress: null }).success)
+  assert.ok(LakeRun.safeParse({ ...open, progress: { state: 'COPYING', read: 30_000 } }).success)
+  assert.equal(LakeRun.safeParse(open).success, false)
   assert.ok(LakeRun.safeParse({ ...RUN, ...ENDED, outcome: 'COMPLETE' }).success)
   const interrupted = { ...RUN, ...ENDED, outcome: 'INTERRUPTED' }
   assert.ok(LakeRun.safeParse({ ...interrupted, stoppedBy: null }).success)

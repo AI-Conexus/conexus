@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import functools
 import json
 import os
 import signal
@@ -36,6 +37,7 @@ from conexus_extraction.contract import (
     reply_address,
 )
 from conexus_extraction.machine import Meter
+from conexus_extraction.progress import Beat
 from conexus_extraction.publish import publish
 from conexus_extraction.treat import database_of, refused, treated, workgroup_of
 from conexus_extraction.update import Athena, Mode, UpdateCounts, UpdateFailed, Updater
@@ -43,6 +45,7 @@ from conexus_extraction.update import Athena, Mode, UpdateCounts, UpdateFailed, 
 MELTANO = str(Path(sys.executable).with_name("meltano"))
 RUN_PARAMETER = "CONEXUS_RUN_PARAMETER"
 TREAT_OBJECT = "CONEXUS_TREAT_OBJECT"
+TARGET_REPORT = "target-report.json"
 
 CatalogOf = Callable[[Lake], dict[str, str]]
 PlanOf = Callable[[str], PublishPlan | None]
@@ -112,7 +115,7 @@ class Round:
         self.spec = spec
         self.meltano = stopping.meltano
         self.tap_result = work / "tap-result.json"
-        self.report = work / "target-report.json"
+        self.report = work / TARGET_REPORT
         self.catalog = work / "catalog.json"
         tap = {
             "connector": spec["connector"],
@@ -253,6 +256,7 @@ def _update_unless_interrupted(
     plans: Mapping[str, Plan],
     guard: tuple[Stopping, StillOpen],
     safe: Sequence[str],
+    beat: Beat,
 ) -> tuple[dict[str, UpdateCounts], Failed | None] | None:
     stopping, still_open = guard
     counts: dict[str, UpdateCounts] = {}
@@ -262,6 +266,7 @@ def _update_unless_interrupted(
         if stopping.asked or not still_open():
             return None
         plan = plans[asked["name"]]
+        beat.updating(asked["name"])
         try:
             counts[asked["name"]] = updater.update(
                 asked["name"],
@@ -271,6 +276,7 @@ def _update_unless_interrupted(
                 since=spec["startDate"],
             )
         except UpdateFailed as failed:
+            beat.failed(asked["name"])
             log(
                 "UPDATE_FAILED",
                 runId=spec["runId"],
@@ -321,6 +327,7 @@ def copied(
     base: Mapping[str, str],
     lake: tuple[CatalogOf, Athena, PlanOf],
     guard: tuple[Stopping, StillOpen],
+    beat: Beat,
 ) -> Result | None:
     catalog_of, athena, plan_of = lake
     stopping, still_open = guard
@@ -367,9 +374,12 @@ def copied(
     if failure is None and code != 0:
         log("RUN_UNEXPLAINED", runId=spec["runId"], meltano=code)
         return None
+    if failure is not None and failure["table"] is not None:
+        beat.failed(failure["table"])
     safe = _tables_safe_to_apply(spec, report, failure)
     lake_catalog = load_catalog("lake", **catalog)
-    updated = _update_unless_interrupted(spec, Updater(lake_catalog, athena), plans, guard, safe)
+    updater = Updater(lake_catalog, athena)
+    updated = _update_unless_interrupted(spec, updater, plans, guard, safe, beat)
     if updated is None:
         return _interrupted_if_closed(spec, report, still_open)
     counts, failed = updated
@@ -453,6 +463,19 @@ def _plan(aws: boto3.session.Session, address: str) -> PublishPlan | None:
     return None
 
 
+def _progress_put(aws: boto3.session.Session, result_object: str) -> Callable[[str], None]:
+    """The round's progress goes beside its result, so the task's spec needs no new field."""
+    where = urllib.parse.urlsplit(result_object)
+    key = where.path.lstrip("/").removesuffix(".json") + "-progress.json"
+    # Made here: a session makes clients on one thread only, and the beat is another.
+    s3 = aws.client("s3")
+
+    def put(body: str) -> None:
+        s3.put_object(Bucket=where.netloc, Key=key, Body=body, ContentType="application/json")
+
+    return put
+
+
 def _open(ssm: t.Any, parameter: str) -> bool:
     try:
         ssm.get_parameter(Name=parameter)
@@ -480,13 +503,24 @@ def _round(environ: Mapping[str, str], catalog_of: CatalogOf, stopping: Stopping
         with tempfile.TemporaryDirectory(prefix="copia-") as work:
             lake = spec["lake"]["bucketArn"].rsplit("/", 1)[-1]
             athena = Athena(aws.client("athena"), lake, f"s3tablescatalog/{lake}")
-            result = copied(
-                spec,
-                Path(work),
-                environ,
-                (catalog_of, athena, lambda address: _plan(aws, address)),
-                (stopping, lambda: _open(ssm, parameter)),
+            # Stopped before the folder goes: a beat without the report would say all is queued.
+            beat = Beat(
+                [table["name"] for table in spec["tables"]],
+                Path(work) / TARGET_REPORT,
+                _progress_put(aws, spec["resultObject"]),
+                functools.partial(log, runId=spec["runId"]),
             )
+            try:
+                result = copied(
+                    spec,
+                    Path(work),
+                    environ,
+                    (catalog_of, athena, lambda address: _plan(aws, address)),
+                    (stopping, lambda: _open(ssm, parameter)),
+                    beat,
+                )
+            finally:
+                beat.stop()
     finally:
         machine = meter.stop()
     if result is None:

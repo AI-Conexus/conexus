@@ -5,6 +5,7 @@ import contextlib
 import functools
 import itertools
 import json
+import os
 import threading
 import typing as t
 from collections.abc import Iterator, Mapping, Sequence
@@ -132,6 +133,7 @@ class LakeSink(BatchSink):
             with raw.update_schema() as update:
                 update.union_by_name(self._arrow)
         self._raw = raw
+        self.lake.count(self.stream_name)
         # Before any row, and with none: the update reads the round from this record.
         if self._round not in raw.properties:
             self.mark()
@@ -254,13 +256,14 @@ class TargetConexus(Target):
 
     def count(self, stream: str, *, read: int = 0, written: int = 0, rounded: int = 0) -> None:
         with self._lock:
+            first = stream not in self._report["tables"]
             counts = self._report["tables"].setdefault(
                 stream, {"read": 0, "written": 0, "rounded": 0}
             )
             counts["read"] += read
             counts["written"] += written
             counts["rounded"] += rounded
-            if written:
+            if first or written:
                 self._write_report()
 
     def report(self, **fields: t.Any) -> None:
@@ -269,4 +272,8 @@ class TargetConexus(Target):
             self._write_report()
 
     def _write_report(self) -> None:
-        Path(self.config["report_path"]).write_text(json.dumps(self._report))
+        # The task's beat reads this file while it is written.
+        path = Path(self.config["report_path"])
+        whole = path.with_suffix(".tmp")
+        whole.write_text(json.dumps(self._report))
+        os.replace(whole, path)

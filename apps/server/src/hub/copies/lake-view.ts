@@ -5,11 +5,12 @@ import type { Database } from '../../platform/database.ts'
 import type { CopyConnection, CopySource } from '../connectors/public.ts'
 import type { CompanyScope } from './lake-close.ts'
 import { lakeOf } from './lake-close.ts'
-import { RUN_COLUMNS, runViewOf } from './lake-run-view.ts'
+import type { ProgressDeps, ProgressOf } from './lake-run-view.ts'
+import { progressOf, RUN_COLUMNS, runViewOf } from './lake-run-view.ts'
 import { isFirstLoad } from './lake-spec.ts'
 import { lakeCopy, lakeRun, lakeTable, lakeTableRun } from './tables.ts'
 
-export type ViewDeps = { database: Database; source: CopySource }
+export type ViewDeps = ProgressDeps & { database: Database; source: CopySource }
 export type OfConnection = Readonly<{ companyId: CompanyId; connectionId: ConnectionId }>
 /** The connection a list is made for: its connector, name and declared tables. */
 export type Listed = Omit<Extract<CopyConnection, { kind: 'FOUND' }>, 'kind'>
@@ -85,19 +86,22 @@ export async function lakeTablesOf(
     lastRun: null,
   }
   if (unavailable) return LakeTablesOfConnection.parse({ lake, ...empty, tables: [] })
-  const dictionary = await deps.source.columns(at)
+  const [dictionary, progress] = await Promise.all([
+    deps.source.columns(at),
+    row.run === undefined
+      ? Promise.resolve<ProgressOf>(() => null)
+      : progressOf(deps, row.lake?.where ?? null, row.run),
+  ])
   const counts = dictionary.kind === 'READ' ? dictionary.columns : new Map()
   const marked = new Map(row.tables.map((table) => [table.source, table]))
   const carriedBy = new Map(row.carried.map((each) => [each.table, each]))
   const taken = new Set(row.taken)
-  function lastRunOf(table: { id: string } | undefined): LakeRun | null {
+  function lastRunOf(table: { id: string; name: string } | undefined): LakeRun | null {
     if (row.run === undefined) return null
     const own = table === undefined ? undefined : carriedBy.get(table.id)
     if (own !== undefined) return runViewOf(row.run, own)
-    return runViewOf(row.run, {
-      ...sumOf(table === undefined ? row.carried : []),
-      whole: row.run.whole,
-    })
+    const carried = { ...sumOf(table === undefined ? row.carried : []), whole: row.run.whole }
+    return runViewOf(row.run, carried, table === undefined ? null : progress(table.name))
   }
   const tables = found.tables.map((declaration) => {
     const source = SourceTableId.parse(declaration.source)

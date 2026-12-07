@@ -42,7 +42,9 @@ function Label(props: { companyId: CompanyId; table: LakeTableSummary; system: s
       {failed !== null && <span className="text-text-2">{runFailureText(failed, system)}</span>}
       {phone && (
         <span className="text-text-2 tabular-nums">
-          {endedText(table.lastRun)} · {rowsText(table.rows)} linhas
+          {table.lastRun?.outcome === 'RUNNING'
+            ? `${rowsText(table.rows)} linhas no lago`
+            : `${endedText(table.lastRun)} · ${rowsText(table.rows)} linhas`}
         </span>
       )}
     </span>
@@ -62,7 +64,9 @@ function Row(props: { companyId: CompanyId; table: LakeTableSummary; system: str
           <TableCell className="px-sm">
             <span className="flex flex-wrap items-center gap-sm">
               <RunBadge run={table.lastRun} />
-              <span className="text-text-2 tabular-nums">{endedText(table.lastRun)}</span>
+              {table.lastRun?.outcome !== 'RUNNING' && (
+                <span className="text-text-2 tabular-nums">{endedText(table.lastRun)}</span>
+              )}
             </span>
           </TableCell>
           <TableCell className="px-sm">

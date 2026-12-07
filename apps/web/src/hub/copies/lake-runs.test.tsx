@@ -127,3 +127,16 @@ test('Visão geral: a última rodada com erro diz o tipo sem Completa', async ()
   expect(panel.getByText('Inteira')).toBeTruthy()
   expect(panel.queryByText(/Completa/)).toBeNull()
 })
+
+test('Rodadas: a rodada aberta mostra onde a tabela está, as linhas lidas e há quanto tempo corre', async () => {
+  const open = lakeRun({
+    outcome: 'RUNNING',
+    startedAt: new Date(Date.now() - 370_000).toISOString(),
+    progress: { state: 'COPYING', read: 30000 },
+  })
+  const main = await tab({ runs: { [TABLE.id]: [open] } }, 'Rodadas')
+  const table = await main.findByRole('table', { name: 'Rodadas da tabela' })
+  expect(within(table).getByText('Copiando · 30.000 linhas')).toBeTruthy()
+  expect(within(table).getByText('30.000')).toBeTruthy()
+  expect(within(table).getByText(/^6 min 1\d s$/)).toBeTruthy()
+})

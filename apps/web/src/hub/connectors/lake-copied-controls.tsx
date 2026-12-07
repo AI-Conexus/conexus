@@ -9,6 +9,7 @@ import {
   lastRunText,
   READ_AGAIN,
   RUN_NOW,
+  runningForText,
   SAVE,
   STOP_COPY,
   STOPPING,
@@ -68,9 +69,11 @@ function endedText(round: Ended) {
   return lastRunText(dayAndHour(round.endedAt))
 }
 
-/** "Rodar agora", "Parar cópia" while a round is open, "Ler de novo desde a data" and the last round, under the controls. */
+/** "Rodar agora", "Parar cópia" while a round is open, "Ler de novo desde a data" and the round, open or last, under the controls. */
 export function RunBar(props: {
   lake: LakeTablesOfConnection
+  /** When the screen read `lake`. */
+  readAt: number
   editable: boolean
   running: boolean
   stale: boolean
@@ -103,8 +106,12 @@ export function RunBar(props: {
           {READ_AGAIN}
         </Button>
       )}
-      {lake.lastRun !== null && lake.lastRun.outcome !== 'RUNNING' && (
-        <p className="text-text-2 tabular-nums">{endedText(lake.lastRun)}</p>
+      {lake.lastRun !== null && (
+        <p className="text-text-2 tabular-nums">
+          {lake.lastRun.outcome === 'RUNNING'
+            ? runningForText(lake.lastRun.startedAt, props.readAt)
+            : endedText(lake.lastRun)}
+        </p>
       )}
       <StopDialog
         open={asking}

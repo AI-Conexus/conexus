@@ -71,6 +71,7 @@ export function lakeRun(fields: Record<string, unknown> = {}): LakeRun {
     machine: null,
     stopping: false,
     stoppedBy: null,
+    progress: null,
     ...fields,
   })
 }

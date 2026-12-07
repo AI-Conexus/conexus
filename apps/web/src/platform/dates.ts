@@ -71,3 +71,18 @@ const COUNT = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 })
 export function count(value: number): string {
   return COUNT.format(value)
 }
+
+const SECONDS_PER_MINUTE = 60
+const MINUTES_PER_HOUR = 60
+
+/** How long a round took: "38 s", "2 min 14 s", "41 min", "1 h 05 min". */
+export function lengthText(startedAt: string, endedAt: string): string {
+  const seconds = Math.max(0, Math.round((Date.parse(endedAt) - Date.parse(startedAt)) / 1000))
+  if (seconds < SECONDS_PER_MINUTE) return `${seconds} s`
+  const minutes = Math.floor(seconds / SECONDS_PER_MINUTE)
+  const rest = seconds % SECONDS_PER_MINUTE
+  if (minutes < MINUTES_PER_HOUR) return rest === 0 ? `${minutes} min` : `${minutes} min ${rest} s`
+  const hours = Math.floor(minutes / MINUTES_PER_HOUR)
+  const left = String(minutes % MINUTES_PER_HOUR).padStart(2, '0')
+  return `${hours} h ${left} min`
+}

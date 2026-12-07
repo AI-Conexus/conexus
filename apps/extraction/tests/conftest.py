@@ -140,8 +140,13 @@ class Aws:
     athena: AthenaDouble | None = None
     objects: dict[str, str] = field(default_factory=dict)
     refuse_results: bool = False
+    progress: list[str] = field(default_factory=list)
+    refuse_progress: int = 0
+    hang_progress: threading.Event | None = None
 
     def put(self, path: str, text: str) -> tuple[dict[str, t.Any], str]:
+        if path.endswith("-progress.json"):
+            return self._put_progress(path, text)
         if self.refuse_results and "/runs/" in path:
             # No refused PutObject is recorded: S3's measured error envelope stands in (T29).
             refused = recording("get-object-ausente")
@@ -149,6 +154,20 @@ class Aws:
         self.objects[path] = text
         if "/runs/" in path:
             self.sent.append(json.loads(text))
+        return recording("put-object"), ""
+
+    def _put_progress(self, path: str, text: str) -> tuple[dict[str, t.Any], str]:
+        if self.hang_progress is not None:
+            self.progress.append(text)
+            self.hang_progress.wait(timeout=60)
+        if self.refuse_progress:
+            self.refuse_progress -= 1
+            # As above: S3's measured error envelope stands in (T29).
+            refused = recording("get-object-ausente")
+            return refused, refused["body"]
+        self.objects[path] = text
+        if self.hang_progress is None:
+            self.progress.append(text)
         return recording("put-object"), ""
 
     def object(self, path: str) -> tuple[dict[str, t.Any], str]:

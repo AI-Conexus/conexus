@@ -7,6 +7,7 @@ import {
   LakeRunId,
   LakeRunMachine,
   LakeTableName,
+  LakeTableProgress,
   SourceTableId,
   SystemMessage,
 } from '@conexus/hub-api'
@@ -90,6 +91,15 @@ export const CopyTaskResult = z.object({
 })
 export type CopyTaskResult = z.infer<typeof CopyTaskResult>
 
+/**
+ * The object the task rewrites beside its result while the round runs. Only screens read it: nothing
+ * that closes a round does.
+ */
+export const CopyTaskProgress = z.object({
+  tables: z.array(LakeTableProgress.extend({ name: LakeTableName })),
+})
+export type CopyTaskProgress = z.infer<typeof CopyTaskProgress>
+
 export const COPY_TASK_SCHEMA = new URL(
   '../../../../extraction/contract/copy-task.schema.json',
   import.meta.url,
@@ -100,6 +110,7 @@ export function copyTaskSchema() {
     spec: z.toJSONSchema(CopyTaskSpec),
     result: z.toJSONSchema(CopyTaskResult),
     publish: z.toJSONSchema(PublishPlan),
+    progress: z.toJSONSchema(CopyTaskProgress),
   }
 }
 

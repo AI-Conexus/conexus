@@ -30,10 +30,14 @@ export function systemText(system: string, accounts: readonly string[], tables: 
   const named = accounts.filter((account) => account !== system)
   return [system, named.join(', '), ...counted].filter((part) => part !== '').join(' · ')
 }
-/** A connection's header in the list: its name, where its tables live, how many there are and, when it is not working, its state. */
-export function lakeGroupText(connection: string, tables: number, state: string | null): string {
+/** A connection's header in the list: its name, where its tables live, how many there are and then what it has to say: its state when it is not working, its open round. */
+export function lakeGroupText(
+  connection: string,
+  tables: number,
+  ...said: readonly (string | null)[]
+): string {
   const counted = tables === 0 ? [] : [`${tables} ${tables === 1 ? 'tabela' : 'tabelas'}`]
-  return [lakeOfText(connection), ...counted, ...(state === null ? [] : [state])].join(' · ')
+  return [lakeOfText(connection), ...counted, ...said.filter((part) => part !== null)].join(' · ')
 }
 
 /** What a table's page says it belongs to: the connection that copies it, in the lake. */
@@ -154,21 +158,6 @@ export function wholeRoundText(tables: number): string {
   return tables === 1
     ? 'Da rodada inteira, com a única tabela dela.'
     : `Da rodada inteira, com as ${tables} tabelas dela.`
-}
-
-const SECONDS_PER_MINUTE = 60
-const MINUTES_PER_HOUR = 60
-
-/** How long a round took: "38 s", "2 min 14 s", "41 min", "1 h 05 min". */
-export function lengthText(startedAt: string, endedAt: string): string {
-  const seconds = Math.max(0, Math.round((Date.parse(endedAt) - Date.parse(startedAt)) / 1000))
-  if (seconds < SECONDS_PER_MINUTE) return `${seconds} s`
-  const minutes = Math.floor(seconds / SECONDS_PER_MINUTE)
-  const rest = seconds % SECONDS_PER_MINUTE
-  if (minutes < MINUTES_PER_HOUR) return rest === 0 ? `${minutes} min` : `${minutes} min ${rest} s`
-  const hours = Math.floor(minutes / MINUTES_PER_HOUR)
-  const left = String(minutes % MINUTES_PER_HOUR).padStart(2, '0')
-  return `${hours} h ${left} min`
 }
 
 export function lakeTablesNoteText(tables: number): string {

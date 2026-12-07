@@ -56,6 +56,13 @@ export const LakeRunMachine = z.object({
 })
 export type LakeRunMachine = z.infer<typeof LakeRunMachine>
 
+/** Where a table of an open round is, as its copy task last said: rows read so far, never a total. */
+export const LakeTableProgress = z.object({
+  state: z.enum(['QUEUED', 'COPYING', 'COPIED', 'UPDATING', 'FAILED']),
+  read: z.int().min(0),
+})
+export type LakeTableProgress = z.infer<typeof LakeTableProgress>
+
 const LakeRunBase = {
   id: LakeRunId,
   startedAt: z.iso.datetime(),
@@ -75,6 +82,8 @@ export const LakeRun = z.discriminatedUnion('outcome', [
     outcome: z.literal('RUNNING'),
     /** A person asked it to stop and it has not ended yet. */
     stopping: z.boolean(),
+    /** The table's own; null on a connection's round, and when the Hub does not know. */
+    progress: LakeTableProgress.nullable(),
   }),
   z.object({ ...LakeRunBase, ...LakeRunCounts, outcome: z.literal('COMPLETE') }),
   z.object({

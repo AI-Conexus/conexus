@@ -90,6 +90,11 @@ export function runResultObject(
   return `s3://${stateBucketName(at.account, at.region)}/${runResultKey(at.company, run)}`
 }
 
+/** Where a running round's task says where each table is: `<company>/runs/<run>-progress.json`. */
+export function runProgressKey(company: string, run: string): string {
+  return `${company}/${RUN_RESULT_ROOT}/${run}-progress.json`
+}
+
 /** What a round's task publishes to the apps, beside its result: `<company>/runs/<run>-publish.json`. */
 export function runPublishKey(company: string, run: string): string {
   return `${company}/${RUN_RESULT_ROOT}/${run}-publish.json`

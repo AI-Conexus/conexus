@@ -81,7 +81,8 @@ and dbt-athena 1.11.2 ([`pyproject.toml`](../../apps/extraction/pyproject.toml),
 3. In the task, Meltano runs `tap-conexus` into `target-conexus`. Before each batch the target
    checks that its parameter still exists; a stopped round deletes it, so writing stops.
 4. The updater merges each pending round from `raw` into `current`, then writes a result object
-   with counts, never a row's content, to the state bucket.
+   with counts, never a row's content, to the state bucket. Its
+   [progress](../../apps/extraction/src/conexus_extraction/progress.py) goes beside it, for screens.
 5. ECS emits `STOPPED`; the event reaches the Hub's queue:
 
 ```ts title="infra/aws/lib/copy.ts"

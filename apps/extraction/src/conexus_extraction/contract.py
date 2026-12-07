@@ -132,6 +132,19 @@ class Result(t.TypedDict):
     machine: t.NotRequired[Machine | None]
 
 
+TableState = t.Literal["QUEUED", "COPYING", "COPIED", "UPDATING", "FAILED"]
+
+
+class TableProgress(t.TypedDict):
+    state: TableState
+    read: int
+    name: str
+
+
+class Progress(t.TypedDict):
+    tables: list[TableProgress]
+
+
 class TreatModel(t.TypedDict):
     name: str
     layer: t.Literal["tratado", "negocio"]
