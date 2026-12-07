@@ -1,7 +1,7 @@
 import { LakeCopyRun } from '@conexus/hub-api'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, assert, beforeEach, expect, test, vi } from 'vitest'
 import { hubServer } from '../../platform/test-hub.tsx'
 import { copiedLake } from './lake-fixtures.ts'
 import { connectionsHub, mount, pageOf, viewOf } from './test-hub.tsx'
@@ -123,9 +123,9 @@ test('a aba lista as rodadas, a mais nova primeiro, com a aberta já aberta e re
   expect(within(list).getAllByRole('button')[1]?.textContent).toBe('05/12 14:00')
   const [round] = cellsOf(list)
   expect(round?.slice(1)).toEqual([expect.stringMatching(/^6 min 1\d s$/), '78.210', 'Rodando…'])
-  const tables = within(list).getAllByRole('table')
-  expect(tables).toHaveLength(1)
-  const [first, second, third] = cellsOf(tables[0] as HTMLElement)
+  const [tables, ...others] = within(list).getAllByRole('table')
+  assert(tables !== undefined && others.length === 0, 'only the open round is open')
+  const [first, second, third] = cellsOf(tables)
   expect(first).toEqual(['Parceiros', '14:01', '14:03', '2 min', '48.210', 'Copiada'])
   expect(second?.slice(0, 3)).toEqual(['Notas e pedidos', '14:03', '—'])
   expect(second?.slice(4)).toEqual(['30.000', 'Copiando'])
@@ -189,4 +189,36 @@ test('a rodada sem horas diz —, a fechada sem resultado diz que não há placa
 test('sem rodada a aba diz que a cópia ainda não rodou', async () => {
   await openRuns({ rounds: [] })
   expect(await screen.findByText('Esta cópia ainda não rodou.')).toBeTruthy()
+})
+
+test('no celular, cada linha diz o tempo e as linhas que tem, no singular quando é uma', async () => {
+  const phone = vi.spyOn(globalThis, 'matchMedia').mockImplementation((media: string) =>
+    Object.assign(new EventTarget(), {
+      matches: true,
+      media,
+      onchange: null,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      dispatchEvent: () => true,
+    }),
+  )
+  await openRuns({
+    rounds: [
+      ended(
+        'd1',
+        6,
+        { read: 1 },
+        lines(
+          ['Parceiros', 'COPIED', 1, at(14, 1), at(14, 3)],
+          ['Itens das notas', 'NOT_REACHED', null],
+        ),
+      ),
+    ],
+  })
+  await screen.findByRole('table', { name: 'Rodadas da cópia' })
+  expect(cellsOf(tablesOf(6))).toEqual([
+    ['Parceiros2 min · 1 linha', 'Copiada'],
+    ['Itens das notas', 'Não chegou'],
+  ])
+  phone.mockRestore()
 })

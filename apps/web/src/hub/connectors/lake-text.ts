@@ -187,8 +187,10 @@ export function runTablesLabel(startedAt: string): string {
   return `Tabelas da rodada de ${startedAt}`
 }
 
-export function phoneCountsText(length: string, rows: string): string {
-  return `${length} · ${rows} linhas`
+/** The line under a name on a phone: how long and how many rows, each only when there is one. */
+export function phoneCountsText(length: string, read: number | null): string {
+  const parts = [length === NO_VALUE ? null : length, read === null ? null : rowsReadText(read)]
+  return parts.filter((part) => part !== null).join(' · ')
 }
 
 /** How long an open round had run when the screen last read it, so it moves with each read. */

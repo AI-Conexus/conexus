@@ -74,9 +74,7 @@ function TableLine(props: {
         <span className="flex flex-col gap-xs">
           <span>{table.label}</span>
           {phone && (
-            <span className="text-text-2 tabular-nums">
-              {phoneCountsText(length, rowsText(table.read))}
-            </span>
+            <span className="text-text-2 tabular-nums">{phoneCountsText(length, table.read)}</span>
           )}
           {failure !== null && <span className="text-danger-text">{failure}</span>}
         </span>
@@ -100,7 +98,7 @@ function TableLine(props: {
   )
 }
 
-const TABLE_WIDTHS = [undefined, 'w-20', 'w-20', 'w-28', 'w-28', 'w-32 sm:w-48'] as const
+const TABLE_WIDTHS = [undefined, 'w-20', 'w-20', 'w-28', 'w-28', 'w-44 sm:w-48'] as const
 
 function RoundTables(props: { round: LakeCopyRun; readAt: number; system: string }) {
   const phone = useIsMobile()
@@ -163,7 +161,7 @@ function Round(props: { round: LakeCopyRun; readAt: number; system: string }) {
     run.outcome === 'RUNNING' ? null : run.endedAt,
     props.readAt,
   )
-  const rows = rowsText(readOfRound(props.round))
+  const read = readOfRound(props.round)
   return (
     <Collapsible
       open={open}
@@ -184,7 +182,7 @@ function Round(props: { round: LakeCopyRun; readAt: number; system: string }) {
             </CollapsibleTrigger>
             {phone && (
               <span className="px-sm text-text-2 tabular-nums">
-                {phoneCountsText(length, rows)}
+                {phoneCountsText(length, read)}
               </span>
             )}
           </span>
@@ -192,7 +190,7 @@ function Round(props: { round: LakeCopyRun; readAt: number; system: string }) {
         {!phone && (
           <>
             <TableCell className="px-sm tabular-nums">{length}</TableCell>
-            <TableCell className="px-sm tabular-nums">{rows}</TableCell>
+            <TableCell className="px-sm tabular-nums">{rowsText(read)}</TableCell>
           </>
         )}
         <TableCell className="px-sm">
