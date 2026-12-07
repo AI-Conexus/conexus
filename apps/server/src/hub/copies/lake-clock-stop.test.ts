@@ -28,6 +28,11 @@ function gate() {
 async function dueCopy(t: TestContext) {
   const before = gate()
   const launching = gate()
+  // Registered before the Hub's own cleanup, which would wait on a start a failed test still holds.
+  t.after(() => {
+    before.release()
+    launching.release()
+  })
   const on = await lakeCopyOn(t, {
     tasks: (real) => ({
       ...real,
@@ -40,10 +45,6 @@ async function dueCopy(t: TestContext) {
         return real.start(...asked)
       },
     }),
-  })
-  t.after(() => {
-    before.release()
-    launching.release()
   })
   const connection = await on.linked()
   const put = await on.put(connection, { tables: [NOTAS], interval: '1h', startDate: null })
