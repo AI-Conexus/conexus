@@ -71,7 +71,7 @@ construction needs a card first (AGENTS.md; [delivery L1](../../../references/de
 9. **Register it.** Add it to `CONNECTORS` in `packages/connectors/src/index.ts`; the Hub lists that
    array and nothing else. Export its double from the same index, for the Hub's tests. In
    `packages/connectors/src/calls.ts`, add its `perProject` to `PerProject` and, when apps read it,
-   its reads to `ConnectorReads` (types only); `kernel/kernel.test.ts` lists every connector's
+   its reads to `ConnectorReads` (types only); the kit's `kernel.test.ts` lists every connector's
    `perProject` and needs the new line too.
 10. **Give the installation its OAuth app**, for `oauth2Code`: the key `<id>` with `clientId` and
     `clientSecret` in the file `HUB_CONNECTOR_APPS_FILE` names
