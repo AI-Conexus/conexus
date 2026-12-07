@@ -9,6 +9,7 @@ import {
 import { z } from 'zod'
 import { eventos } from './operations/eventos.ts'
 import { googleAgendaOperations, googleAgendaSubjects } from './operations/index.ts'
+import { refusals } from './refusals.ts'
 
 // An address is no `AccountRef`, so the account is Google's own id and the address is its name.
 const Person = z
@@ -24,6 +25,8 @@ export const googleAgenda = defineConnector({
   // renewal key, and `prompt=consent` makes Google send one again on a second login. Google's own
   // revoke call carries the token in a form, which the core has no shape for: Desligar forgets the keys.
   auth: oauth2Code({
+    // Measured on 2026-12-07 (#1852): a renewal ends no earlier access key. The class changes with
+    // the table that copies it (#1844).
     credentialClass: 'EXCLUSIVE',
     app: { from: 'installation' },
     authorize: {
@@ -54,6 +57,7 @@ export const googleAgenda = defineConnector({
   callLimit: { countedBy: 'APP' },
   subjects: googleAgendaSubjects,
   operations: googleAgendaOperations,
+  refusals,
   check: eventos,
   skill: { written: readSkill(new URL('./skill/', import.meta.url)) },
 })

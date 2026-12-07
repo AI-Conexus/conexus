@@ -15,8 +15,8 @@
 
 ## Cancelled and changed
 
-- A deleted event still comes, with `status: "cancelled"`. It may carry little more than `id`.
-- `updatedMin` brings only what changed since that instant, deletions included. Google refuses an instant too far in the past (about a month) with a 410: read again without `updatedMin`.
+- A deleted event still comes, with `status: "cancelled"`. Google promises only its `id`; one deleted a moment ago still carried its title and dates.
+- `updatedMin` brings only what changed since that instant or exactly at it, deletions included. Google refuses an instant too far in the past (about a month) with a 410: read again without `updatedMin`.
 
 ## The order and the filters
 

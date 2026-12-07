@@ -1,0 +1,41 @@
+{
+  "service": "Agenda Google",
+  "connector": "google-agenda",
+  "case": "eventos-apagado",
+  "route": {
+    "method": "GET",
+    "path": "/calendar/v3/calendars/primary/events",
+    "query": [
+      "fields",
+      "showDeleted",
+      "singleEvents",
+      "updatedMin"
+    ]
+  },
+  "recordedAt": "2026-12-07",
+  "status": 200,
+  "replaced": [
+    "items.id",
+    "items.summary"
+  ],
+  "body": {
+    "items": [
+      {
+        "id": "evento000006",
+        "status": "cancelled",
+        "created": "2026-12-07T23:20:25.000Z",
+        "updated": "2026-12-07T23:27:36.191Z",
+        "summary": "Texto inventado 7",
+        "start": {
+          "dateTime": "2026-12-11T14:00:00-03:00",
+          "timeZone": "America/Sao_Paulo"
+        },
+        "end": {
+          "dateTime": "2026-12-11T14:30:00-03:00",
+          "timeZone": "America/Sao_Paulo"
+        },
+        "eventType": "default"
+      }
+    ]
+  }
+}

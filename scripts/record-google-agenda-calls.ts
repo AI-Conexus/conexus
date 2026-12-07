@@ -217,8 +217,11 @@ export async function deletedEvent(w: World, access: string): Promise<string[]> 
     w.door.tell(`${ask} <a href="/done">I deleted it</a>.`)
     w.s.say(`\n>> In the browser (${w.door.origin}): ${ask} "I deleted it".`)
     await click
-    const got = await recordedRead(w, 'eventos-apagado', { updatedMin: since }, access)
+    const got = await read(w, { updatedMin: since }, access)
     const gone = got.events?.items.find((row) => row.status === 'cancelled')
+    // A read before the deletion is its own recording (the page with nothing changed), never overwritten.
+    const name = gone === undefined ? 'eventos-sem-mudanca' : 'eventos-apagado'
+    w.kept.save(name, got.request, got.answer)
     if (gone !== undefined) return Object.keys(gone).sort()
     ask = 'No deleted event came yet. Delete one, then click'
   }

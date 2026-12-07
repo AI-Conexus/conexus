@@ -8,6 +8,10 @@ import { keysOf } from './record-google-agenda-wire.ts'
 
 after(removeRawFolders)
 
+const Swapped = z.object({
+  items: z.array(z.looseObject({ id: z.string(), recurringEventId: z.string().optional() })),
+})
+
 test('a sessão mede que renovar não encerra a chave anterior e guarda cada corpo', async () => {
   const done = await run()
   assert.equal(done.findings.verdict, 'SHAREABLE')
@@ -69,6 +73,16 @@ test('uma renovação que encerra a chave anterior dá EXCLUSIVE', async () => {
   assert.equal(done.findings.reads['K1 right after K2'], 401)
 })
 
+test('um clique antes de apagar guarda a leitura sem mudança à parte e pergunta de novo', async () => {
+  const done = await run({ clicksEarly: true })
+  function ids(name: string) {
+    const raw = rawsOf(done.out).find((one) => one.case === name)
+    return Swapped.parse(raw?.body).items.map((row) => row.id)
+  }
+  assert.equal(ids('eventos-sem-mudanca').includes('realid3'), false)
+  assert.equal(ids('eventos-apagado').includes('realid3'), true)
+})
+
 test('sem a caixa da agenda marcada a sessão para', async () => {
   await assert.rejects(run({ boxUnticked: true }), /calendar box/)
 })
@@ -89,10 +103,6 @@ test('o arquivo de chaves errado é recusado sem que a mensagem o cite', () => {
       () => keysOf(text, redirect),
       (error: Error) => message.test(error.message) && !error.message.includes('segredo'),
     )
-})
-
-const Swapped = z.object({
-  items: z.array(z.looseObject({ id: z.string(), recurringEventId: z.string().optional() })),
 })
 
 test('a troca não deixa título, local, id nem endereço reais, e guarda datas, regra e situação', async () => {

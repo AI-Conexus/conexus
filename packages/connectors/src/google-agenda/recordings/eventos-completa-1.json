@@ -1,0 +1,57 @@
+{
+  "service": "Agenda Google",
+  "connector": "google-agenda",
+  "case": "eventos-completa-1",
+  "route": {
+    "method": "GET",
+    "path": "/calendar/v3/calendars/primary/events",
+    "query": [
+      "fields",
+      "maxResults",
+      "showDeleted",
+      "singleEvents"
+    ]
+  },
+  "recordedAt": "2026-12-07",
+  "status": 200,
+  "replaced": [
+    "items.id",
+    "items.summary",
+    "nextPageToken"
+  ],
+  "body": {
+    "nextPageToken": "pagina000008",
+    "items": [
+      {
+        "id": "evento000009",
+        "status": "confirmed",
+        "created": "2026-11-04T00:21:50.000Z",
+        "updated": "2026-11-25T05:54:00.132Z",
+        "summary": "Texto inventado 10",
+        "start": {
+          "dateTime": "2026-11-09T17:00:00-03:00",
+          "timeZone": "America/Sao_Paulo"
+        },
+        "end": {
+          "dateTime": "2026-11-09T18:00:00-03:00",
+          "timeZone": "America/Sao_Paulo"
+        },
+        "eventType": "default"
+      },
+      {
+        "id": "evento000011",
+        "status": "confirmed",
+        "created": "2026-12-07T23:19:38.000Z",
+        "updated": "2026-12-07T23:19:38.659Z",
+        "summary": "Texto inventado 12",
+        "start": {
+          "date": "2026-12-10"
+        },
+        "end": {
+          "date": "2026-12-11"
+        },
+        "eventType": "default"
+      }
+    ]
+  }
+}

@@ -8,6 +8,7 @@ import type { AppKeys, Connector } from '@conexus/connectors'
 import { connectorOf } from '@conexus/connectors'
 import type { OAuthFake } from '@conexus/connectors/testing'
 import {
+  googleAgendaFake,
   hubspotFake,
   MERCADO_LIVRE_FACTS,
   mercadoLivreFake,
@@ -111,6 +112,12 @@ export function mercadoLivreOn(t: TestContext, a: OAuthOn = {}) {
 export function hubspotOn(t: TestContext, a: OAuthOn = {}) {
   const fake = hubspotFake({ redirectUri: `${TEST_ORIGIN}${REDIRECT_PATH}` })
   return oauthOn(t, { ...a, id: 'hubspot', fake })
+}
+
+/** Empresa Teste on a Hub whose Agenda Google is the kit's double. */
+export function googleAgendaOn(t: TestContext, a: OAuthOn = {}) {
+  const fake = googleAgendaFake({ redirectUri: `${TEST_ORIGIN}${REDIRECT_PATH}` })
+  return oauthOn(t, { ...a, id: 'google-agenda', fake })
 }
 
 type Earlier = Parameters<Connector['operations'][number]['probe']>[0]

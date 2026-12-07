@@ -56,7 +56,8 @@ lets whoever opens it answer with the keys, with no session (`connection-links.t
 
 ## What exists today
 
-The connectors are `sankhya`, `hubspot` and `mercado-livre`. Connections, Testar, the release to a
+The connectors are `sankhya`, `hubspot`, `mercado-livre` and `google-agenda` (connects and reads
+live; it copies no table yet). Connections, Testar, the release to a
 Projeto, the calls of apps and the copies run. The doors for the Assistant, the Builder and saved
 tools are built, but nothing on `main` calls them ([live](live.md)).
 

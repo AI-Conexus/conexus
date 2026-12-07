@@ -20,6 +20,8 @@ type Rules = Readonly<{
   renewalEndsKeys?: boolean
   /** The person leaves the calendar box unticked at the second login. */
   boxUnticked?: boolean
+  /** The person clicks "I deleted it" once before deleting. */
+  clicksEarly?: boolean
 }>
 
 const EVENTS = [
@@ -132,7 +134,13 @@ function google(rules: Rules) {
 }
 
 /** The person: follows the one page, signs in at each "Open Google" and says when an event is deleted. */
-async function person(origin: string, world: ReturnType<typeof google>, stop: () => boolean) {
+async function person(
+  origin: string,
+  world: ReturnType<typeof google>,
+  stop: () => boolean,
+  early: boolean,
+) {
+  let hurried = early
   const asked: URL[] = []
   while (!stop()) {
     const page = await fetch(origin).then(
@@ -148,7 +156,8 @@ async function person(origin: string, world: ReturnType<typeof google>, stop: ()
       back.searchParams.set('code', `code-invented-${asked.length}`)
       await fetch(back, { redirect: 'manual' })
     } else if (page.includes('href="/done"')) {
-      world.delete()
+      if (!hurried) world.delete()
+      hurried = false
       await fetch(`${origin}/done`, { redirect: 'manual' })
     }
     await sleep(5)
@@ -173,7 +182,8 @@ export async function run(rules: Rules = {}) {
     say: (line) => {
       said.push(line)
       const origin = /^Open (http:\S+)/.exec(line)?.[1]
-      if (origin !== undefined) browser = person(origin, world, () => over)
+      if (origin !== undefined)
+        browser = person(origin, world, () => over, rules.clicksEarly === true)
     },
     wait: async (ms) => {
       waited.push(ms)

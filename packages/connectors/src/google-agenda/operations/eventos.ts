@@ -15,7 +15,9 @@ const Refusal = z.looseObject({
   error: z.looseObject({
     message: z.string().optional(),
     status: z.string().optional(),
-    errors: z.array(z.looseObject({ reason: z.string().optional() })).optional(),
+    errors: z
+      .array(z.looseObject({ reason: z.string().optional(), message: z.string().optional() }))
+      .optional(),
   }),
 })
 
@@ -23,9 +25,12 @@ function located(body: unknown): Pick<Native, 'code' | 'message'> {
   const found = Refusal.safeParse(body)
   if (!found.success) return { code: null, message: null }
   const { error } = found.data
+  // Google says the cause twice, in different words: both reach whoever reads the refusal.
+  const said = new Set([error.message, ...(error.errors ?? []).map((one) => one.message)])
+  said.delete(undefined)
   return {
     code: error.errors?.[0]?.reason ?? error.status ?? null,
-    message: error.message ?? null,
+    message: said.size === 0 ? null : [...said].join(' '),
   }
 }
 
