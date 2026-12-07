@@ -15,8 +15,8 @@ export function read(on: On, path: string, who = on.ana) {
   return call(on.hub, who, 'GET', path)
 }
 
-export async function listed(on: On) {
-  const answered = await read(on, `/api/companies/${on.companyId}/lake-tables`)
+export async function listed(on: On, who = on.ana) {
+  const answered = await read(on, `/api/companies/${on.companyId}/lake-tables`, who)
   assert.equal(answered.statusCode, 200, answered.body)
   return Summaries.parse(answered.json())
 }
@@ -27,8 +27,8 @@ export function named(tables: readonly LakeTableSummary[], name: string) {
   return found
 }
 
-export async function runsOf(on: On, table: LakeTableSummary) {
-  const answered = await read(on, `/api/companies/${on.companyId}/lake-tables/${table.id}/runs`)
+export async function runsOf(on: On, table: LakeTableSummary, who = on.ana) {
+  const answered = await read(on, `/api/companies/${on.companyId}/lake-tables/${table.id}/runs`, who)
   assert.equal(answered.statusCode, 200, answered.body)
   return Runs.parse(answered.json())
 }

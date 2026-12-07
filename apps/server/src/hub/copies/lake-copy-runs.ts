@@ -5,8 +5,14 @@ import { readsTable } from '../identity/public.ts'
 import { lakeOf } from './lake-close.ts'
 import type { LakeCopyDeps } from './lake-copy.ts'
 import type { ProgressOf } from './lake-run-view.ts'
-import { closedTableState, progressOf, RUN_COLUMNS, runViewOf } from './lake-run-view.ts'
-import { lakeRun, lakeTable, lakeTableRun } from './tables.ts'
+import {
+  closedTableState,
+  progressOf,
+  RUN_COLUMNS,
+  readerOf,
+  runViewOf,
+} from './lake-run-view.ts'
+import { lakeRun, lakeTableRun } from './tables.ts'
 
 type Deps = Pick<LakeCopyDeps, 'database' | 'identity' | 'log' | 'tasks' | 'now'>
 type Asked = Readonly<{ person: PersonId; companyId: CompanyId; connectionId: ConnectionId }>
@@ -16,15 +22,7 @@ type Declared = readonly Readonly<{ source: string; label: string }>[]
 function storedOf(deps: Deps, at: Asked) {
   const who = { personId: at.person, companyId: at.companyId }
   return deps.identity.readAs(who, 'readConnections', async (tx, proof) => {
-    const copied = await tx
-      .select({ id: lakeTable.id, source: lakeTable.sourceTable, name: lakeTable.name })
-      .from(lakeTable)
-      .where(eq(lakeTable.connectionId, at.connectionId))
-    const read = await deps.identity.mayReadTables(
-      tx,
-      proof,
-      copied.map((row) => LakeTableId.parse(row.id)),
-    )
+    const reader = await readerOf(deps.identity, tx, proof, at.connectionId)
     const runs = await tx
       .select(RUN_COLUMNS)
       .from(lakeRun)
@@ -45,8 +43,8 @@ function storedOf(deps: Deps, at: Asked) {
     const open = runs.some((run) => run.endedAt === null)
     const lake = open ? await lakeOf(tx, at.companyId) : null
     return {
-      all: read.kind === 'ALL',
-      readable: copied.filter((row) => readsTable(read, LakeTableId.parse(row.id))),
+      reader,
+      readable: reader.copied.filter((row) => readsTable(reader.read, LakeTableId.parse(row.id))),
       runs,
       carried,
       where: lake?.where ?? null,
@@ -71,12 +69,6 @@ function openTable(table: Table, progress: ProgressOf) {
 function closedRun(stored: Stored, tables: readonly Table[], run: Stored['runs'][number]) {
   const carried = stored.carried.filter((row) => row.runId === run.id)
   const timed = carried.some((row) => row.startedAt !== null)
-  // A failure on a table the viewer does not read keeps its name and the system's words (S10).
-  const hidden = !stored.all && !stored.readable.some((table) => table.name === run.failedTable)
-  const shown =
-    hidden && run.failedTable !== null
-      ? { ...run, failedTable: null, systemStatus: null, systemCode: null, systemMessage: null }
-      : run
   const rows = tables.flatMap((table) => {
     const own = carried.find((row) => row.tableId === table.id)
     if (own === undefined) return []
@@ -98,7 +90,7 @@ function closedRun(stored: Stored, tables: readonly Table[], run: Stored['runs']
     whole: run.whole,
   }
   return {
-    run: runViewOf(shown, sums),
+    run: runViewOf(run, sums, stored.reader),
     tables: carried.length === 0 ? null : rows.map(({ table }) => table),
   }
 }
@@ -126,7 +118,7 @@ export async function lakeCopyRunsOf(
     if (run.endedAt !== null) return closedRun(stored, tables, run)
     const progress = await progressOf(deps, stored.where, run)
     return {
-      run: runViewOf(run, { read: 0, written: 0, whole: run.whole }),
+      run: runViewOf(run, { read: 0, written: 0, whole: run.whole }, stored.reader),
       tables: tables.map((table) => openTable(table, progress)),
     }
   })

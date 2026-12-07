@@ -50,6 +50,7 @@ function ended(id: string, day: number, fields: object, tables: object[] | null)
       stoppedBy: null,
       code: 'COPY_SOURCE_UNREACHABLE',
       failedTable: null,
+      hiddenTable: false,
       system: null,
       ...fields,
     },
@@ -188,6 +189,22 @@ test('a rodada sem horas diz —, a fechada sem resultado diz que não há placa
     cells[0]?.startsWith('02/12'),
   )
   expect(unread?.[2]).toBe('—')
+})
+
+test('a rodada que parou numa tabela que a pessoa não lê diz acima das tabelas que parou em outra, sem o nome', async () => {
+  await openRuns({
+    rounds: [
+      ended(
+        'e1',
+        6,
+        { outcome: 'ERROR', code: 'COPY_SOURCE_REFUSED', hiddenTable: true, read: 7 },
+        lines(['Notas e pedidos', 'COPIED', 7]),
+      ),
+    ],
+  })
+  await screen.findByRole('table', { name: 'Rodadas da cópia' })
+  expect(cellsOf(tablesOf(6))[0]?.[0]).toBe('Notas e pedidos')
+  expect(screen.getByText('Parou em outra tabela. Sankhya recusou a leitura.')).toBeTruthy()
 })
 
 test('na rodada aberta, o tempo da tabela que falhou não continua contando', async () => {

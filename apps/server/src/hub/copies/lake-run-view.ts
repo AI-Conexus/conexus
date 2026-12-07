@@ -1,11 +1,14 @@
-import type { LakeCopyRunTable, LakeTableProgress } from '@conexus/hub-api'
-import { LakeRun, LakeRunMachine, LakeTableName, SystemMessage } from '@conexus/hub-api'
-import { getTableColumns } from 'drizzle-orm'
+import type { ConnectionId, LakeCopyRunTable, LakeTableProgress } from '@conexus/hub-api'
+import { LakeRun, LakeRunMachine, LakeTableId } from '@conexus/hub-api'
+import { eq, getTableColumns } from 'drizzle-orm'
 import type { CopyTasks, Where } from '../../platform/aws.ts'
+import type { ReadTx } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
-import { memberNameColumn } from '../identity/public.ts'
+import type { TablesRead } from '../identity/public.ts'
+import { memberNameColumn, readsTable } from '../identity/public.ts'
+import type { LakeCopyDeps } from './lake-copy.ts'
 import { CopyTaskProgress } from './lake-task.ts'
-import { lakeRun } from './tables.ts'
+import { lakeRun, lakeTable } from './tables.ts'
 
 export const RUN_COLUMNS = {
   ...getTableColumns(lakeRun),
@@ -106,14 +109,54 @@ export function closedTableState(
   return table.startedAt === null ? 'NOT_REACHED' : 'STOPPED'
 }
 
+/** Which tables the viewer reads, and the copied tables a failure's table is found in by its name. */
+export type Reader = Readonly<{
+  read: TablesRead
+  copied: readonly Readonly<{ id: string; name: string }>[]
+}>
+
+/** The viewer as a reader of one connection's copied tables. */
+export async function readerOf(
+  identity: Pick<LakeCopyDeps['identity'], 'mayReadTables'>,
+  tx: ReadTx,
+  viewer: Parameters<LakeCopyDeps['identity']['mayReadTables']>[1],
+  connectionId: ConnectionId,
+) {
+  const copied = await tx
+    .select({ id: lakeTable.id, source: lakeTable.sourceTable, name: lakeTable.name })
+    .from(lakeTable)
+    .where(eq(lakeTable.connectionId, connectionId))
+  const ids = copied.map((table) => LakeTableId.parse(table.id))
+  return { read: await identity.mayReadTables(tx, viewer, ids), copied }
+}
+
+/**
+ * What of a round's failure the viewer is told (S10): its table and the system's answer go to who
+ * reads that table. A failure on no table may name any of them, so its answer goes only to who reads
+ * them all.
+ */
+function stopOf(row: RunRow, { read, copied }: Reader) {
+  const failed = copied.find((table) => table.name === row.failedTable)
+  const told =
+    read.kind === 'ALL' || (failed !== undefined && readsTable(read, LakeTableId.parse(failed.id)))
+  const { systemStatus: status, systemCode: code, systemMessage: message } = row
+  const silent = status === null && code === null && message === null
+  return {
+    failedTable: told ? row.failedTable : null,
+    hiddenTable: !told && row.failedTable !== null,
+    system: told && !silent ? { status, code, message } : null,
+  }
+}
+
 /**
  * A round as the contract states it, the one place a `lake_run` row becomes a `LakeRun` (C21): open
- * is `RUNNING`; a closed one carries its counts, and an error its code, its table and the answer of
- * the system.
+ * is `RUNNING`; a closed one carries its counts, and an error its code and what the viewer is told of
+ * where it stopped.
  */
 export function runViewOf(
   row: RunRow,
   carried: RunCarried,
+  reader: Reader,
   progress: LakeTableProgress | null = null,
 ): LakeRun {
   const base = { id: row.id, startedAt: row.startedAt.toISOString(), whole: carried.whole }
@@ -145,15 +188,7 @@ export function runViewOf(
         ...ended,
         outcome: 'ERROR',
         code: row.code,
-        failedTable: row.failedTable === null ? null : LakeTableName.parse(row.failedTable),
-        system:
-          row.systemStatus === null && row.systemCode === null && row.systemMessage === null
-            ? null
-            : SystemMessage.parse({
-                status: row.systemStatus,
-                code: row.systemCode,
-                message: row.systemMessage,
-              }),
+        ...stopOf(row, reader),
       })
     default:
       return row.outcome satisfies never

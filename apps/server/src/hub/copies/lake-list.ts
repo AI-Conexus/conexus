@@ -14,7 +14,7 @@ import { readsTable } from '../identity/public.ts'
 import { lakeOf } from './lake-close.ts'
 import type { LakeCopyDeps } from './lake-copy.ts'
 import type { ProgressOf } from './lake-run-view.ts'
-import { progressOf, RUN_COLUMNS, runViewOf } from './lake-run-view.ts'
+import { progressOf, RUN_COLUMNS, readerOf, runViewOf } from './lake-run-view.ts'
 import { lakeCopy, lakeRun, lakeTable, lakeTableRun } from './tables.ts'
 
 type Viewer = Readonly<{ person: PersonId; companyId: CompanyId }>
@@ -69,7 +69,7 @@ function storedOf(deps: Deps, viewer: Viewer) {
             )
     const open = runs.some((run) => run.endedAt === null)
     const lake = open ? await lakeOf(tx, viewer.companyId) : null
-    return { marked, runs, carried, where: lake?.where ?? null }
+    return { reader: { read, copied }, marked, runs, carried, where: lake?.where ?? null }
   })
 }
 
@@ -111,6 +111,7 @@ function summaryOf(
         : runViewOf(
             run,
             own ?? { read: 0, written: 0, whole: run.whole },
+            stored.reader,
             progress.get(run.id)?.(row.name) ?? null,
           ),
     next: row.next === null ? null : row.next.toISOString(),
@@ -141,9 +142,11 @@ function carriedRunsOf(deps: Deps, viewer: Viewer, tableId: LakeTableId) {
         ),
       )
       .where(eq(lakeTable.id, tableId))
-    const read = await deps.identity.mayReadTables(tx, proof, [tableId])
+    // A round that carried this table may have stopped on another of the same connection.
+    const reader =
+      table && (await readerOf(deps.identity, tx, proof, ConnectionId.parse(table.connectionId)))
     // A table the person does not read is the same not-found as one that does not exist (S10).
-    if (table === undefined || !readsTable(read, tableId))
+    if (table === undefined || reader === undefined || !readsTable(reader.read, tableId))
       throw new Failure('NOT_FOUND', { details: { reason: 'TABLE' } })
     const carried = await tx
       .select({ run: RUN_COLUMNS, ...getTableColumns(lakeTableRun) })
@@ -170,16 +173,16 @@ function carriedRunsOf(deps: Deps, viewer: Viewer, tableId: LakeTableId) {
     ].sort((a, b) => b.run.startedAt.getTime() - a.run.startedAt.getTime())
     const open = runs.some(({ run }) => run.endedAt === null)
     const lake = open ? await lakeOf(tx, viewer.companyId) : null
-    return { name: table.name, runs, where: lake?.where ?? null }
+    return { reader, name: table.name, runs, where: lake?.where ?? null }
   })
 }
 
 async function runsOf(deps: Deps, viewer: Viewer, tableId: LakeTableId): Promise<LakeRun[]> {
-  const { name, runs, where } = await carriedRunsOf(deps, viewer, tableId)
+  const { reader, name, runs, where } = await carriedRunsOf(deps, viewer, tableId)
   return Promise.all(
     runs.map(async ({ run, counts }) => {
       const progress = await progressOf(deps, where, run)
-      return runViewOf(run, counts, progress(name))
+      return runViewOf(run, counts, reader, progress(name))
     }),
   )
 }

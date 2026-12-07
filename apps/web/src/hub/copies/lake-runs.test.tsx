@@ -90,6 +90,28 @@ test('Rodadas: um sistema que não é HTTP e respondeu só com a mensagem diz o 
   )
 })
 
+const ELSEWHERE = lakeRun({
+  outcome: 'ERROR',
+  code: 'COPY_SOURCE_REFUSED',
+  failedTable: null,
+  hiddenTable: true,
+  system: null,
+})
+
+test('Rodadas: a rodada que parou numa tabela que a pessoa não lê diz só que foi em outra', async () => {
+  const main = await tab({ runs: { [TABLE.id]: [ELSEWHERE] } }, 'Rodadas')
+  expect((await main.findByRole('alert')).textContent).toBe(
+    'Parou em outra tabela. Sankhya recusou a leitura.',
+  )
+})
+
+test('Visão geral: a última rodada que parou numa tabela que a pessoa não lê diz o mesmo', async () => {
+  const main = await page({ tables: [lakeTable({ lastRun: ELSEWHERE })] })
+  expect(main.getByRole('alert').textContent).toBe(
+    'Parou em outra tabela. Sankhya recusou a leitura.',
+  )
+})
+
 test('Rodadas: a rodada interrompida diz Interrompida. e só o tipo da leitura, sem Completa', async () => {
   const main = await tab(
     { runs: { [TABLE.id]: [lakeRun({ outcome: 'INTERRUPTED', whole: false })] } },
