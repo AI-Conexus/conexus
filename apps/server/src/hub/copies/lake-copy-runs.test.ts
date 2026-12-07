@@ -240,7 +240,9 @@ test('a falha de uma rodada nas quatro leituras: o nome e a resposta só a quem 
   const caio = await given(on, 'Caio', 'developer', onlyNotas)
   const duda = await given(on, 'Duda', 'developer', { kind: 'TABLES', tables: both })
   const eva = await given(on, 'Eva', 'member', { kind: 'LAYER' })
-  const asked = (who: On['ana']) => fourReads(on, matriz, notas, who)
+  function asked(who: On['ana']) {
+    return fourReads(on, matriz, notas, who)
+  }
 
   for (const who of [on.ana, duda, eva]) {
     const answered = await asked(who)
