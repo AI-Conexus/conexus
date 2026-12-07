@@ -10,6 +10,7 @@ import { connectionsQuery, connectorName, RunBadge } from '../connectors/public.
 import { lakeTablesListQuery } from './lake-queries.ts'
 import { Runs } from './lake-runs.tsx'
 import { Columns, Details, Overview } from './lake-tabs.tsx'
+import { useMay } from './member.ts'
 import { BACK_TO_DATA, CATALOG_FAILED, lakeOfText, NOT_COPIED_ANYMORE, TABLE_TABS } from './text.ts'
 
 const route = getRouteApi('/_app/companies/$companyId/data/lake/$tableId')
@@ -51,7 +52,7 @@ function Page(props: {
   companyId: CompanyId
   table: LakeTableSummary
   system: string
-  tables: number
+  tables: number | null
 }) {
   const { companyId, table, system } = props
   return (
@@ -92,6 +93,7 @@ function Page(props: {
 /** One table of the lake, with the four tabs the Airbyte and Nekt source pages have; a table no longer copied says so. */
 export function LakeDetail() {
   const { companyId, tableId } = route.useParams()
+  const { manageCopies } = useMay()
   const lake = useQuery(lakeTablesListQuery(companyId))
   const connections = useQuery(connectionsQuery(companyId))
   if (lake.isPending || connections.isPending) return <Skeleton className="h-24 w-full" />
@@ -109,6 +111,9 @@ export function LakeDetail() {
     )
   }
   const system = connectorName(connections.data.connectors, table.connection.connector)
-  const tables = lake.data.filter((one) => one.connection.id === table.connection.id).length
+  // The list holds what the person reads: it counts the round's tables only for who reads them all.
+  const tables = manageCopies
+    ? lake.data.filter((one) => one.connection.id === table.connection.id).length
+    : null
   return <Page companyId={companyId} table={table} system={system} tables={tables} />
 }

@@ -150,7 +150,9 @@ export function cpuPeakText(machine: Machine): string {
   return `${ONE_DECIMAL.format(peak.vcpu)} vCPU · ${percent(peak.vcpu, allocated.vcpu)}%`
 }
 
-export function wholeRoundText(tables: number): string {
+/** With no count when the person is not told how many tables the round carried. */
+export function wholeRoundText(tables: number | null): string {
+  if (tables === null) return 'Da rodada inteira.'
   return tables === 1
     ? 'Da rodada inteira, com a única tabela dela.'
     : `Da rodada inteira, com as ${tables} tabelas dela.`

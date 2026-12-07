@@ -13,14 +13,14 @@ const OTHER = '44444444-4444-4444-8444-444444444444'
 
 type Held = Parameters<typeof openData>[1]
 
-async function page(held: Held, address = ADDRESS) {
-  openData(server, { tables: [TABLE], ...held }, address)
+async function page(held: Held, address = ADDRESS, role = 'owner') {
+  openData(server, { tables: [TABLE], ...held }, address, role)
   await screen.findByRole('heading', { name: TABLE.label })
   return within(screen.getByRole('main'))
 }
 
-async function tab(held: Held, name: string) {
-  const main = await page(held)
+async function tab(held: Held, name: string, role = 'owner') {
+  const main = await page(held, ADDRESS, role)
   fireEvent.click(main.getByRole('tab', { name }))
   return main
 }
@@ -189,6 +189,21 @@ test('Máquina arredonda a fração ao inteiro e o pico de CPU a uma casa', asyn
   expect(main.getByText('0,6 vCPU · 31%')).toBeTruthy()
   expect(main.getByText('2 vCPU · 4 GB')).toBeTruthy()
   expect(main.getByText('Da rodada inteira, com a única tabela dela.')).toBeTruthy()
+})
+
+test('Máquina: quem não gerencia cópias lê que é da rodada inteira, sem contar as tabelas', async () => {
+  const run = lakeRun({
+    outcome: 'ERROR',
+    code: 'COPY_SOURCE_REFUSED',
+    failedTable: null,
+    system: null,
+    hiddenTable: true,
+    machine: MACHINE,
+  })
+  const main = await tab({ runs: { [TABLE.id]: [run] } }, 'Rodadas', 'member')
+  fireEvent.click(await main.findByRole('button', { name: 'Máquina' }))
+  expect(await main.findByText('Da rodada inteira.')).toBeTruthy()
+  expect(main.queryByText(/única tabela|tabelas dela/)).toBeNull()
 })
 
 test('a rodada sem medida diz "Sem medida da máquina nesta rodada." e nenhum número', async () => {
