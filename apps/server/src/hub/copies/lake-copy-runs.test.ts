@@ -74,7 +74,9 @@ function seen(round: LakeCopyRun | undefined) {
 test('as rodadas da ligação, a mais nova primeiro: cada tabela fechada diz copiada, com erro, parou no meio ou não chegou; sem horas não se sabe; sem resultado não há tabelas', async (t) => {
   const on = await lakeCopyOn(t)
   const matriz = await opened(on, 'Matriz', [NOTAS, PARCEIROS, PRODUTOS])
-  // An image that says no time.
+  // An image that says no time: a failure, then a whole round.
+  await closed(on, matriz, UNREACHABLE, [counted(NOTAS, 3), counted(PARCEIROS, 2)])
+  await again(on, matriz)
   await closed(on, matriz, { kind: 'COMPLETE' }, [counted(NOTAS, 3), counted(PARCEIROS, 2)])
   await again(on, matriz)
   await closed(on, matriz, UNREACHABLE, [
@@ -92,7 +94,7 @@ test('as rodadas da ligação, a mais nova primeiro: cada tabela fechada diz cop
   const lost = { kind: 'ERROR', code: 'COPY_TASK_LOST', table: null, system: null } as const
   await closed(on, matriz, lost, [])
 
-  const [swept, stopped, failed, old] = await rounds(on, matriz)
+  const [swept, stopped, failed, old, oldFailed] = await rounds(on, matriz)
   assert.deepEqual([swept?.run.outcome, swept?.tables], ['ERROR', null])
   assert.deepEqual(seen(stopped), [
     ['sankhya_notas', 'COPIED', 10],
@@ -111,6 +113,10 @@ test('as rodadas da ligação, a mais nova primeiro: cada tabela fechada diz cop
   assert.deepEqual(seen(old), [
     ['sankhya_notas', null, 3],
     ['sankhya_parceiros', null, 2],
+  ])
+  assert.deepEqual(seen(oldFailed), [
+    ['sankhya_notas', null, 3],
+    ['sankhya_parceiros', 'FAILED', 2],
   ])
 })
 

@@ -47,7 +47,8 @@ function rowsText(read: number | null): string {
 
 /** The rows a round read: its own count once closed, and the sum of what its tables said while open. */
 function readOfRound({ run, tables }: LakeCopyRun): number | null {
-  if (run.outcome !== 'RUNNING') return tables === null ? null : run.read
+  // With no table the viewer reads, the close's sum is 0, which is not what the round read.
+  if (run.outcome !== 'RUNNING') return tables === null || tables.length === 0 ? null : run.read
   const said = tables?.flatMap((table) => (table.read === null ? [] : [table.read])) ?? []
   return said.length === 0 ? null : said.reduce((sum, read) => sum + read, 0)
 }
@@ -66,7 +67,11 @@ function TableLine(props: {
 }) {
   const phone = useIsMobile()
   const { table, failure } = props
-  const length = spanText(table.startedAt, table.endedAt, props.readAt)
+  const length = spanText(
+    table.startedAt,
+    table.endedAt,
+    table.state === 'FAILED' ? null : props.readAt,
+  )
   return (
     <TableRow>
       <TableCell className="whitespace-normal px-sm">

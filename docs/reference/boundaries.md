@@ -1442,8 +1442,8 @@ reference tool checks a read against its documentation.
   counts every 10 s and saves them without closing the attempt
   (`airbyte-platform@63d665f SyncPersistence.kt:90-104`, `AttemptHandler.kt:260`).
 - **Hand-made piece.** The copy task's `progress.py` rewrites `<company>/runs/<run>-progress.json`,
-  the result's address with `-progress`, every 10 s when it changed: each table's name, state and
-  rows read, never a row. `progressOf` (`lake-run-view.ts`) reads it when a screen asks about an
+  the result's address with `-progress`, every 10 s when it changed: each table's name, state, rows
+  read, start and end, never a row. `progressOf` (`lake-run-view.ts`) reads it when a screen asks about an
   open round, outside the database transaction, and keeps nothing. With no object the round reads as
   queued for 5 minutes, then unknown, as it does when AWS does not answer or the object does not
   match `CopyTaskProgress`. A failed or hanging write never holds the round.

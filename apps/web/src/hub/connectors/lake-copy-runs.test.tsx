@@ -184,6 +184,18 @@ test('a rodada sem horas diz —, a fechada sem resultado diz que não há placa
   expect(cellsOf(tablesOf(3))).toEqual([['Parceiros', '—', '—', '—', '3', '—']])
   fireEvent.click(roundButton(2))
   expect(screen.getByText('Nenhuma tabela que você lê estava nesta rodada.')).toBeTruthy()
+  const unread = cellsOf(screen.getByRole('table', { name: 'Rodadas da cópia' })).find((cells) =>
+    cells[0]?.startsWith('02/12'),
+  )
+  expect(unread?.[2]).toBe('—')
+})
+
+test('na rodada aberta, o tempo da tabela que falhou não continua contando', async () => {
+  await openRuns({ rounds: [open(lines(['Parceiros', 'FAILED', 5, at(14, 1)]))] })
+  const list = await screen.findByRole('table', { name: 'Rodadas da cópia' })
+  expect(cellsOf(within(list).getByRole('table'))).toEqual([
+    ['Parceiros', '14:01', '—', '—', '5', 'Com erro'],
+  ])
 })
 
 test('sem rodada a aba diz que a cópia ainda não rodou', async () => {
