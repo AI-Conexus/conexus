@@ -5,15 +5,19 @@ description: Prepare the test Hub at teste.conexus.fun, check it and create its 
 # Set up the test Hub
 
 Decision: [0087](../decisions/platform/0087-the-test-installation.md). Production is set up by
-[hub-server](hub-server.md), and nothing here changes it.
+[hub-server](hub-server.md); only the runner's mirror, in part 2, touches it.
 
 ## 1. The founder's preparation
 
 In AWS, the founder creates the administrator login of the test account `<conta-teste>` and its
-profile `<perfil-teste>`. With that profile, in `infra/aws/` after `pnpm install --frozen-lockfile`:
+profile `<perfil-teste>`. Before each change there, check the account:
+`aws sts get-caller-identity --profile <perfil-teste>` shows `<conta-teste>`, or stop. In
+`infra/aws/`, after `pnpm install --frozen-lockfile`:
 
-1. `aws iam create-service-linked-role --aws-service-name ecs.amazonaws.com`.
-2. The preparation, which already holds what the second and third ones added:
+1. `aws iam get-role --role-name AWSServiceRoleForECS --profile <perfil-teste>`. Only on
+   `NoSuchEntity`:
+   `aws iam create-service-linked-role --aws-service-name ecs.amazonaws.com --profile <perfil-teste>`.
+2. The preparation, with the second and third ones in it:
 
    ```sh
    pnpm exec cdk deploy PreparationStack --profile <perfil-teste> --region us-east-2 \
@@ -27,11 +31,10 @@ profile `<perfil-teste>`. With that profile, in `infra/aws/` after `pnpm install
      --cloudformation-execution-policies \
      arn:aws:iam::<conta-teste>:policy/conexus-cdk-execucao,arn:aws:iam::<conta-teste>:policy/conexus-cdk-execucao-copia
    ```
-4. The key of `conexus-hub-chave`.
+4. `aws iam create-access-key --user-name conexus-hub-chave --profile <perfil-teste>`, for
+   `/etc/conexus-teste/secrets/hub_aws_credentials`.
 
-These are steps 1, 2 (only us-east-2) and 3 of
-[the AWS account's preparation](aws-conta-de-laboratorio.md). Its step 5 comes next; steps 4 and 6
-replace pieces only the old account had.
+Of [the AWS account's preparation](aws-conta-de-laboratorio.md), use only step 5, next.
 
 In GitHub:
 
@@ -41,9 +44,9 @@ In GitHub:
 4. After the first publish, the `conexus-hub-teste` package's Actions access: this repository, role
    Admin.
 
-If the first deploy's `docker pull` is refused for lack of access to the package, give this
+If the first deploy's `docker pull` is refused for lack of access, give this
 repository that Actions access and run the publish again: the image has no
-`org.opencontainers.image.source` label linking it to the repository.
+`org.opencontainers.image.source` label.
 
 ## 2. Firstmate's preparation
 
@@ -55,9 +58,12 @@ As root on the server, `install -d -m 0711 /etc/conexus-teste` and
 `tunnel_token`, owner uid 65532. `/etc/conexus-teste/hub.env` has owner `runner` and mode 0400. No
 value is copied from production.
 
+**`/etc/conexus` is production's: write nothing there.** Where a linked page says `/etc/conexus`, use
+`/etc/conexus-teste`; where it says Reiniciar o Hub, skip it: that restarts production.
+
 | In `secrets/` | Where it comes from |
 | --- | --- |
-| `tunnel_token` | A new tunnel: `teste.conexus.fun` to `http://hub:8080` |
+| `tunnel_token` | A new tunnel: `teste.conexus.fun` to `http://hub:8080`, with its DNS record and `disable_rum` rule ([Cloudflare](hub-server.md#cloudflare)) |
 | `hub_database_url`, `hub_mastra_database_url`, `hub_migration_database_url` | A new Neon project, [the same three logins](hub-server.md#database-keys) |
 | `hub_neon_api_key` | The Neon organization "Conexus empresas teste" |
 | `hub_session_secret` | New: `openssl rand -base64 48` |
@@ -87,10 +93,12 @@ value is copied from production.
 
 Then:
 
-1. Point [the runner's mirror](apps-edge.md#the-runners-mirror) at `AI-Conexus/conexus`, and check
-   that the runner `hub` is online in that repository.
-2. Run the last Publish teste again, or wait for the next merge of code.
-3. With both Hubs up, note `free -m`, `df -h` and `docker stats --no-stream` on the card.
+1. Only with the founder's word, since it writes in `/etc/conexus` and restarts production's runner:
+   steps 1 and 2 of [the runner's mirror](apps-edge.md#the-runners-mirror). Then check that the
+   runner `hub` is online in `AI-Conexus/conexus`.
+2. Before the first deploy, note `free -m` and `df -h` on the card.
+3. Run the last Publish teste again, or wait for the next merge of code.
+4. With both Hubs up, note `free -m`, `df -h` and `docker stats --no-stream` on the card.
 
 ## 3. The checks, read only
 
