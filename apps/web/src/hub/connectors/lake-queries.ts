@@ -1,6 +1,7 @@
-import type { CompanyId, ConnectionId, LakeTablesOfConnection } from '@conexus/hub-api'
+import type { CompanyId, ConnectionId, LakeCopyRun, LakeTablesOfConnection } from '@conexus/hub-api'
 import {
   getLakeTablesOfConnection,
+  listLakeCopyRuns,
   runLakeCopy,
   setLakeCopy,
   stopLakeCopyRun,
@@ -33,6 +34,19 @@ export function useLakeTables(companyId: CompanyId, connectionId: ConnectionId) 
   const refetchInterval = useFollowRun(OWN_WRITES, isRunning)
   return useQuery({
     ...lakeTablesQuery(companyId, connectionId),
+    refetchInterval,
+  })
+}
+
+function hasOpenRun(rounds: LakeCopyRun[] | undefined): boolean {
+  return rounds?.some(({ run }) => run.outcome === 'RUNNING') ?? false
+}
+
+/** The rounds of a connection's copy, followed as its tables are. */
+export function useLakeCopyRuns(companyId: CompanyId, connectionId: ConnectionId) {
+  const refetchInterval = useFollowRun(OWN_WRITES, hasOpenRun)
+  return useQuery({
+    ...hubQuery(listLakeCopyRuns, { params: { companyId, connectionId } }),
     refetchInterval,
   })
 }

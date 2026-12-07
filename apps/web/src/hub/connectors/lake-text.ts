@@ -1,4 +1,4 @@
-import type { LakeTableProgress, LakeTablesOfConnection } from '@conexus/hub-api'
+import type { LakeCopyRunTable, LakeTableProgress, LakeTablesOfConnection } from '@conexus/hub-api'
 import { CONNECTION_LINK_MINUTES } from '@conexus/hub-api'
 import { count, lengthText } from '../../platform/dates.ts'
 import { isoDayText } from './lake-words.ts'
@@ -130,6 +130,10 @@ const RUNNING = 'Rodando…'
 export const UP_TO_DATE = 'Em dia'
 export const WITH_ERROR = 'Com erro'
 export const INTERRUPTED = 'Interrompida.'
+const QUEUED = 'Na fila'
+const COPYING = 'Copiando'
+const COPIED = 'Copiada'
+const UPDATING = 'Atualizando o lago'
 
 function rowsReadText(rows: number): string {
   return rows === 1 ? '1 linha' : `${count(rows)} linhas`
@@ -140,18 +144,51 @@ export function runningText(progress: LakeTableProgress | null): string {
   if (progress === null) return RUNNING
   switch (progress.state) {
     case 'QUEUED':
-      return 'Na fila'
+      return QUEUED
     case 'COPYING':
-      return `Copiando · ${rowsReadText(progress.read)}`
+      return `${COPYING} · ${rowsReadText(progress.read)}`
     case 'COPIED':
-      return `Copiada · ${rowsReadText(progress.read)}`
+      return `${COPIED} · ${rowsReadText(progress.read)}`
     case 'UPDATING':
-      return 'Atualizando o lago'
+      return UPDATING
     case 'FAILED':
       return WITH_ERROR
     default:
       return progress.state satisfies never
   }
+}
+
+/** The state of one table in the tab "Rodadas", where its rows have a column of their own. */
+export function tableStateText(state: LakeCopyRunTable['state'], open: boolean): string {
+  if (state === null) return open ? RUNNING : NO_VALUE
+  return TABLE_STATES[state]
+}
+
+const TABLE_STATES = {
+  QUEUED,
+  COPYING,
+  COPIED,
+  UPDATING,
+  FAILED: WITH_ERROR,
+  STOPPED: 'Parou no meio',
+  NOT_REACHED: 'Não chegou',
+} as const satisfies Record<NonNullable<LakeCopyRunTable['state']>, string>
+
+export const NO_VALUE = '—'
+export const RUNS_TAB = 'Rodadas'
+export const RUNS_LABEL = 'Rodadas da cópia'
+export const RUNS_COLUMNS = ['Começou', 'Duração', 'Linhas lidas', 'Estado'] as const
+export const RUN_TABLE_COLUMNS = ['Tabela', 'Início', 'Fim', 'Duração', 'Linhas', 'Estado'] as const
+export const COPY_NEVER_RAN = 'Esta cópia ainda não rodou.'
+export const RUN_WITHOUT_RESULT = 'A rodada fechou sem o placar das tabelas.'
+export const RUN_WITHOUT_YOURS = 'Nenhuma tabela que você lê estava nesta rodada.'
+
+export function runTablesLabel(startedAt: string): string {
+  return `Tabelas da rodada de ${startedAt}`
+}
+
+export function phoneCountsText(length: string, rows: string): string {
+  return `${length} · ${rows} linhas`
 }
 
 /** How long an open round had run when the screen last read it, so it moves with each read. */

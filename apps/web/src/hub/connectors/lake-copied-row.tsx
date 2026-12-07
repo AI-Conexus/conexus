@@ -11,7 +11,7 @@ import {
   WITH_ERROR,
 } from './lake-text.ts'
 import { modeText, runFailureText } from './lake-words.ts'
-import { RunningBadge } from './running-badge.tsx'
+import { RunningBadge } from './run-badge.tsx'
 
 /** The state of a copied table: where it is while the connection's round is open, else how its last one ended. */
 function Status(props: { table: Table; running: boolean; system: string }) {

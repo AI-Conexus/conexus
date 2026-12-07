@@ -25,9 +25,10 @@ import { Fact } from '../../ui/fact.tsx'
 import { PageTitle, SectionTitle } from '../../ui/list.tsx'
 import { RouteReadFailure } from '../../ui/states.tsx'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../ui/tabs.tsx'
+import { LakeCopyRuns } from './lake-copy-runs.tsx'
 import { useLakeTables } from './lake-queries.ts'
 import { LakeTables } from './lake-tables.tsx'
-import { OVERVIEW, TABLES_TAB } from './lake-text.ts'
+import { OVERVIEW, RUNS_TAB, TABLES_TAB } from './lake-text.ts'
 import { ReconnectButton } from './link-dialog.tsx'
 import { ConnectorLogo } from './logo.tsx'
 import { Notebook } from './notes.tsx'
@@ -233,8 +234,8 @@ function Reauth(props: {
 
 /**
  * What the page holds under the header: the facts and the notebook; and, for a connection whose
- * kit declares tables to copy, the same under "Visão geral" beside the tab "Tabelas", which
- * appears when the Hub has said so. Other systems keep the page as it is, with no tabs.
+ * kit declares tables to copy, the same under "Visão geral" beside the tabs "Tabelas" and
+ * "Rodadas", which appear when the Hub has said so. Other systems keep the page as it is, with no tabs.
  */
 function Details(props: {
   companyId: CompanyId
@@ -265,6 +266,7 @@ function Details(props: {
         <TabsList>
           <TabsTrigger value="overview">{OVERVIEW}</TabsTrigger>
           <TabsTrigger value="tables">{TABLES_TAB}</TabsTrigger>
+          <TabsTrigger value="runs">{RUNS_TAB}</TabsTrigger>
         </TabsList>
       )}
       <TabsContent value="overview" className={cn('flex flex-col gap-xl', tabbed && 'pt-lg')}>
@@ -273,6 +275,11 @@ function Details(props: {
       {tabbed && (
         <TabsContent value="tables" className="pt-lg">
           <LakeTables companyId={companyId} connection={connection} entry={entry} read={lake} />
+        </TabsContent>
+      )}
+      {tabbed && (
+        <TabsContent value="runs" className="pt-lg">
+          <LakeCopyRuns companyId={companyId} connectionId={connection.id} system={entry.name} />
         </TabsContent>
       )}
     </Tabs>

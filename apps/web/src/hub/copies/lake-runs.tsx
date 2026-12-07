@@ -9,8 +9,9 @@ import { Skeleton } from '../../ui/skeleton.tsx'
 import { Empty, ReadFailure } from '../../ui/states.tsx'
 import { FramedTable, TableBody, TableCell, TableRow } from '../../ui/table.tsx'
 import { useIsMobile } from '../../ui/use-mobile.ts'
+import { RunBadge } from '../connectors/public.ts'
 import { lakeTableRunsQuery } from './lake-queries.ts'
-import { RunBadge, whenText } from './lake-state.tsx'
+import { whenText } from './lake-state.tsx'
 import { Failed } from './lake-tabs.tsx'
 import {
   cpuPeakText,

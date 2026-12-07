@@ -1,4 +1,4 @@
-import type { LakeTableProgress } from '@conexus/hub-api'
+import type { LakeCopyRunTable, LakeTableProgress } from '@conexus/hub-api'
 import { LakeRun, LakeRunMachine, LakeTableName, SystemMessage } from '@conexus/hub-api'
 import { getTableColumns } from 'drizzle-orm'
 import type { CopyTasks, Where } from '../../platform/aws.ts'
@@ -42,8 +42,11 @@ export type ProgressDeps = Readonly<{
   now?: () => Date
 }>
 
+/** What the task said of one table: where it is, its rows and, from a newer image, its times. */
+type Said = Omit<CopyTaskProgress['tables'][number], 'name'>
+
 /** Where each table of an open round is, by its name; null when the Hub does not know. */
-export type ProgressOf = (table: string) => LakeTableProgress | null
+export type ProgressOf = (table: string) => Said | null
 
 /** How long a round with no progress object counts as waiting for its machine. */
 const QUEUED_FOR_MS = 5 * 60_000
@@ -84,10 +87,23 @@ export async function progressOf(
     deps.log.error({ companyId: where.company, runId: run.id }, 'COPY_PROGRESS_INVALID')
     return unknown
   }
-  const tables = new Map<string, LakeTableProgress>(
-    said.tables.map(({ name, ...progress }) => [name, progress]),
-  )
+  const tables = new Map<string, Said>(said.tables.map(({ name, ...progress }) => [name, progress]))
   return (table) => tables.get(table) ?? null
+}
+
+/**
+ * How a table of a closed round went, first match: the one the round failed on; unknown in a round
+ * where no table has a time; copied; stopped half way; never reached.
+ */
+export function closedTableState(
+  failedTable: string | null,
+  timed: boolean,
+  table: Readonly<{ name: string; startedAt: Date | null; endedAt: Date | null }>,
+): LakeCopyRunTable['state'] {
+  if (table.name === failedTable) return 'FAILED'
+  if (!timed) return null
+  if (table.endedAt !== null) return 'COPIED'
+  return table.startedAt === null ? 'NOT_REACHED' : 'STOPPED'
 }
 
 /**

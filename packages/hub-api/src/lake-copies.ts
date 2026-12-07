@@ -104,6 +104,30 @@ export const LakeRun = z.discriminatedUnion('outcome', [
 ])
 export type LakeRun = z.infer<typeof LakeRun>
 
+/**
+ * How one table went in one round of its connection's copy. An open round says the states of
+ * `LakeTableProgress`; a closed one says copied, failed, stopped half way or not reached.
+ */
+export const LakeCopyRunTable = z.object({
+  id: LakeTableId,
+  name: LakeTableName,
+  label: z.string(),
+  /** Null: not known, in an open round the Hub cannot read and in a closed one with no times. */
+  state: z.enum([...LakeTableProgress.shape.state.options, 'STOPPED', 'NOT_REACHED']).nullable(),
+  /** Rows read; null when the round has not come to the table. */
+  read: z.int().min(0).nullable(),
+  startedAt: z.iso.datetime().nullable(),
+  endedAt: z.iso.datetime().nullable(),
+})
+export type LakeCopyRunTable = z.infer<typeof LakeCopyRunTable>
+
+export const LakeCopyRun = z.object({
+  run: LakeRun,
+  /** The tables the viewer reads; null when the round closed without its tables' result. */
+  tables: z.array(LakeCopyRunTable).nullable(),
+})
+export type LakeCopyRun = z.infer<typeof LakeCopyRun>
+
 const LakeMode = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('CHANGED'), column: z.string(), registry: z.boolean() }),
   z.object({ kind: z.literal('WINDOW'), column: z.string() }),
@@ -266,6 +290,18 @@ export const stopLakeCopyRun = defineOperation({
   success: { status: 202, body: StopLakeCopyRunAnswer },
   alsoAnswers: [{ status: 200, body: StopLakeCopyRunAnswer }],
   failures: [...READ, 'COPY_AWS_UNAVAILABLE'],
+})
+
+export const listLakeCopyRuns = defineOperation({
+  id: 'listLakeCopyRuns',
+  summary:
+    "Lists the runs of a connection's lake copy, newest first, each with the tables the viewer reads.",
+  method: 'GET',
+  path: '/api/companies/{companyId}/connections/{connectionId}/lake-copy/runs',
+  bodyLimit: 1024,
+  input: { params: OfConnection },
+  success: { status: 200, body: z.array(LakeCopyRun) },
+  failures: READ,
 })
 
 export const listLakeTables = defineOperation({

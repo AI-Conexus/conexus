@@ -1,0 +1,192 @@
+import { LakeCopyRun } from '@conexus/hub-api'
+import { fireEvent, screen, within } from '@testing-library/react'
+import { HttpResponse, http } from 'msw'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { hubServer } from '../../platform/test-hub.tsx'
+import { copiedLake } from './lake-fixtures.ts'
+import { connectionsHub, mount, pageOf, viewOf } from './test-hub.tsx'
+import { MATRIZ } from './test-lake.tsx'
+
+const server = hubServer()
+
+beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }))
+afterEach(() => vi.useRealTimers())
+
+function at(hours: number, minutes: number, day = 6) {
+  return new Date(2026, 11, day, hours, minutes).toISOString()
+}
+
+type Line = [
+  label: string,
+  state: string | null,
+  read: number | null,
+  startedAt?: string,
+  endedAt?: string,
+]
+
+function lines(...tables: Line[]) {
+  return tables.map(([label, state, read, startedAt = null, endedAt = null], index) => ({
+    id: `00000000-0000-4000-8000-00000000000${index}`,
+    name: `sankhya_t${index}`,
+    label,
+    state,
+    read,
+    startedAt,
+    endedAt,
+  }))
+}
+
+function ended(id: string, day: number, fields: object, tables: object[] | null) {
+  return LakeCopyRun.parse({
+    run: {
+      id: `00000000-0000-4000-8000-0000000000${id}`,
+      startedAt: at(14, 0, day),
+      endedAt: at(14, 18, day),
+      whole: false,
+      outcome: 'COMPLETE',
+      read: 0,
+      written: 0,
+      machine: null,
+      stoppedBy: null,
+      code: 'COPY_SOURCE_UNREACHABLE',
+      failedTable: null,
+      system: null,
+      ...fields,
+    },
+    tables,
+  })
+}
+
+function open(tables: object[]) {
+  return LakeCopyRun.parse({
+    run: {
+      id: '00000000-0000-4000-8000-0000000000f1',
+      startedAt: new Date(Date.now() - 370_000).toISOString(),
+      whole: false,
+      outcome: 'RUNNING',
+      stopping: false,
+      progress: null,
+    },
+    tables,
+  })
+}
+
+/** The connection's page with the tab "Rodadas" open on the Hub that holds `held`. */
+async function openRuns(held: { rounds: LakeCopyRun[] }) {
+  const view = viewOf({ connections: [MATRIZ], lake: copiedLake(['TGFCAB']) })
+  server.use(
+    ...connectionsHub(view).handlers,
+    http.get('*/api/companies/:companyId/connections/:connectionId/lake-copy/runs', () =>
+      HttpResponse.json(held.rounds),
+    ),
+  )
+  mount(pageOf(MATRIZ))
+  fireEvent.click(await screen.findByRole('tab', { name: 'Rodadas' }))
+}
+
+function cellsOf(table: HTMLElement) {
+  return within(table)
+    .getAllByRole('row')
+    .map((row) =>
+      within(row)
+        .queryAllByRole('cell')
+        .map((cell) => cell.textContent),
+    )
+    .filter((cells) => cells.length > 0)
+}
+
+function roundButton(day: number) {
+  return screen.getByRole('button', { name: `0${day}/12 14:00` })
+}
+
+function tablesOf(day: number) {
+  fireEvent.click(roundButton(day))
+  return screen.getByRole('table', { name: `Tabelas da rodada de 0${day}/12 14:00` })
+}
+
+test('a aba lista as rodadas, a mais nova primeiro, com a aberta já aberta e relida a cada 5 s', async () => {
+  const started = at(14, 3)
+  const held = {
+    rounds: [
+      open(
+        lines(
+          ['Parceiros', 'COPIED', 48210, at(14, 1), at(14, 3)],
+          ['Notas e pedidos', 'COPYING', 30000, started],
+          ['Itens das notas', 'QUEUED', null],
+        ),
+      ),
+      ended('a1', 5, { read: 2911870 }, lines(['Parceiros', 'COPIED', 2911870])),
+    ],
+  }
+  await openRuns(held)
+  const list = await screen.findByRole('table', { name: 'Rodadas da cópia' })
+  expect(within(list).getAllByRole('button')[1]?.textContent).toBe('05/12 14:00')
+  const [round] = cellsOf(list)
+  expect(round?.slice(1)).toEqual([expect.stringMatching(/^6 min 1\d s$/), '78.210', 'Rodando…'])
+  const tables = within(list).getAllByRole('table')
+  expect(tables).toHaveLength(1)
+  const [first, second, third] = cellsOf(tables[0] as HTMLElement)
+  expect(first).toEqual(['Parceiros', '14:01', '14:03', '2 min', '48.210', 'Copiada'])
+  expect(second?.slice(0, 3)).toEqual(['Notas e pedidos', '14:03', '—'])
+  expect(second?.slice(4)).toEqual(['30.000', 'Copiando'])
+  expect(third).toEqual(['Itens das notas', '—', '—', '—', '—', 'Na fila'])
+
+  held.rounds = [open(lines(['Parceiros', 'UPDATING', 48210]))]
+  await vi.advanceTimersByTimeAsync(5_100)
+  expect(await screen.findByText('Atualizando o lago')).toBeTruthy()
+})
+
+test('a rodada fechada abre com as tabelas: a que falhou com a frase, parou no meio, não chegou', async () => {
+  await openRuns({
+    rounds: [
+      ended(
+        'b1',
+        6,
+        { outcome: 'ERROR', failedTable: 'sankhya_t1', read: 73114 },
+        lines(
+          ['Parceiros', 'COPIED', 48210, at(14, 1, 6), at(14, 3, 6)],
+          ['Notas e pedidos', 'FAILED', 24904, at(14, 3, 6)],
+          ['Itens das notas', 'NOT_REACHED', null],
+          ['Financeiro', 'STOPPED', 5, at(14, 4, 6)],
+        ),
+      ),
+    ],
+  })
+  await screen.findByRole('table', { name: 'Rodadas da cópia' })
+  expect(screen.queryByText('Parceiros')).toBeNull()
+  const [parceiros, notas, itens, financeiro] = cellsOf(tablesOf(6))
+  expect(parceiros?.at(-1)).toBe('Copiada')
+  expect(notas).toEqual([
+    'Notas e pedidosSankhya não respondeu. A próxima rodada tenta de novo.',
+    '14:03',
+    '—',
+    '—',
+    '24.904',
+    'Com erro',
+  ])
+  expect(itens).toEqual(['Itens das notas', '—', '—', '—', '—', 'Não chegou'])
+  expect(financeiro?.at(-1)).toBe('Parou no meio')
+  expect(screen.getAllByText(/Sankhya não respondeu/)).toHaveLength(1)
+})
+
+test('a rodada sem horas diz —, a fechada sem resultado diz que não há placar e a sem tabelas suas, que não há', async () => {
+  await openRuns({
+    rounds: [
+      ended('c1', 4, { outcome: 'ERROR', code: 'COPY_TASK_LOST' }, null),
+      ended('c2', 3, {}, lines(['Parceiros', null, 3])),
+      ended('c3', 2, {}, []),
+    ],
+  })
+  await screen.findByRole('table', { name: 'Rodadas da cópia' })
+  fireEvent.click(roundButton(4))
+  expect(screen.getByText('A rodada fechou sem o placar das tabelas.')).toBeTruthy()
+  expect(screen.getByText(/^A cópia parou antes de terminar/)).toBeTruthy()
+  expect(cellsOf(tablesOf(3))).toEqual([['Parceiros', '—', '—', '—', '3', '—']])
+  fireEvent.click(roundButton(2))
+  expect(screen.getByText('Nenhuma tabela que você lê estava nesta rodada.')).toBeTruthy()
+})
+
+test('sem rodada a aba diz que a cópia ainda não rodou', async () => {
+  await openRuns({ rounds: [] })
+  expect(await screen.findByText('Esta cópia ainda não rodou.')).toBeTruthy()
+})

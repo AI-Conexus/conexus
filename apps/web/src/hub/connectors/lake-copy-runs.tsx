@@ -1,0 +1,246 @@
+import type { CompanyId, ConnectionId, LakeCopyRun, LakeCopyRunTable } from '@conexus/hub-api'
+import { ChevronDownIcon } from 'lucide-react'
+import { useState } from 'react'
+import { clockOf, count, dayMonthAndHour, lengthText } from '../../platform/dates.ts'
+import { sentenceOf } from '../../platform/hub.ts'
+import { Badge } from '../../ui/badge.tsx'
+import { Button } from '../../ui/button.tsx'
+import { cn } from '../../ui/cn.ts'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../../ui/collapsible.tsx'
+import { Skeleton } from '../../ui/skeleton.tsx'
+import { Empty, ReadFailure } from '../../ui/states.tsx'
+import {
+  FramedTable,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '../../ui/table.tsx'
+import { useIsMobile } from '../../ui/use-mobile.ts'
+import { useLakeCopyRuns } from './lake-queries.ts'
+import {
+  COPY_NEVER_RAN,
+  NO_VALUE,
+  phoneCountsText,
+  RUN_TABLE_COLUMNS,
+  RUN_WITHOUT_RESULT,
+  RUN_WITHOUT_YOURS,
+  RUNS_COLUMNS,
+  RUNS_LABEL,
+  runTablesLabel,
+  tableStateText,
+} from './lake-text.ts'
+import { runFailureText } from './lake-words.ts'
+import { RunBadge } from './run-badge.tsx'
+
+/** A span from its start; one still going is as long as when the screen last read it. */
+function spanText(startedAt: string | null, endedAt: string | null, readAt: number | null) {
+  if (startedAt === null) return NO_VALUE
+  const end = endedAt ?? (readAt === null ? null : new Date(readAt).toISOString())
+  return end === null ? NO_VALUE : lengthText(startedAt, end)
+}
+
+function rowsText(read: number | null): string {
+  return read === null ? NO_VALUE : count(read)
+}
+
+/** The rows a round read: its own count once closed, and the sum of what its tables said while open. */
+function readOfRound({ run, tables }: LakeCopyRun): number | null {
+  if (run.outcome !== 'RUNNING') return tables === null ? null : run.read
+  const said = tables?.flatMap((table) => (table.read === null ? [] : [table.read])) ?? []
+  return said.length === 0 ? null : said.reduce((sum, read) => sum + read, 0)
+}
+
+function State({ state, open }: { state: LakeCopyRunTable['state']; open: boolean }) {
+  const text = tableStateText(state, open)
+  if (state === null && !open) return <span className="text-text-2">{text}</span>
+  return <Badge tone={state === 'FAILED' ? 'danger' : 'neutral'}>{text}</Badge>
+}
+
+function TableLine(props: {
+  table: LakeCopyRunTable
+  /** When the open round was last read; null once closed. */
+  readAt: number | null
+  failure: string | null
+}) {
+  const phone = useIsMobile()
+  const { table, failure } = props
+  const length = spanText(table.startedAt, table.endedAt, props.readAt)
+  return (
+    <TableRow>
+      <TableCell className="whitespace-normal px-sm">
+        <span className="flex flex-col gap-xs">
+          <span>{table.label}</span>
+          {phone && (
+            <span className="text-text-2 tabular-nums">
+              {phoneCountsText(length, rowsText(table.read))}
+            </span>
+          )}
+          {failure !== null && <span className="text-danger-text">{failure}</span>}
+        </span>
+      </TableCell>
+      {!phone && (
+        <>
+          <TableCell className="px-sm tabular-nums">
+            {table.startedAt === null ? NO_VALUE : clockOf(table.startedAt)}
+          </TableCell>
+          <TableCell className="px-sm tabular-nums">
+            {table.endedAt === null ? NO_VALUE : clockOf(table.endedAt)}
+          </TableCell>
+          <TableCell className="px-sm tabular-nums">{length}</TableCell>
+          <TableCell className="px-sm tabular-nums">{rowsText(table.read)}</TableCell>
+        </>
+      )}
+      <TableCell className="px-sm">
+        <State state={table.state} open={props.readAt !== null} />
+      </TableCell>
+    </TableRow>
+  )
+}
+
+const TABLE_WIDTHS = [undefined, 'w-20', 'w-20', 'w-28', 'w-28', 'w-32 sm:w-48'] as const
+
+function RoundTables(props: { round: LakeCopyRun; readAt: number; system: string }) {
+  const phone = useIsMobile()
+  const { run, tables } = props.round
+  const failure = run.outcome === 'ERROR' ? runFailureText(run.code, props.system) : null
+  const failedIn = run.outcome === 'ERROR' ? run.failedTable : null
+  const onItsTable = tables?.some((table) => table.name === failedIn) ?? false
+  const shown = RUN_TABLE_COLUMNS.map((name, at) => ({ name, width: TABLE_WIDTHS[at] })).filter(
+    (_, at) => !phone || at === 0 || at === RUN_TABLE_COLUMNS.length - 1,
+  )
+  return (
+    <div className="flex flex-col gap-sm">
+      {failure !== null && !onItsTable && <p className="text-danger-text">{failure}</p>}
+      {tables === null && <p className="text-text-2">{RUN_WITHOUT_RESULT}</p>}
+      {tables?.length === 0 && <p className="text-text-2">{RUN_WITHOUT_YOURS}</p>}
+      {tables !== null && tables.length > 0 && (
+        <div className="rounded-object bg-surface-3">
+          <Table
+            aria-label={runTablesLabel(dayMonthAndHour(run.startedAt))}
+            className="table-fixed"
+          >
+            <colgroup>
+              {shown.map((column) => (
+                <col key={column.name} className={column.width} />
+              ))}
+            </colgroup>
+            <TableHeader>
+              <TableRow>
+                {shown.map((column) => (
+                  <TableHead key={column.name} className="px-sm">
+                    {column.name}
+                  </TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {tables.map((table) => (
+                <TableLine
+                  key={table.id}
+                  table={table}
+                  readAt={run.outcome === 'RUNNING' ? props.readAt : null}
+                  failure={table.name === failedIn ? failure : null}
+                />
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** One round as a group of the list: its line, and under it the tables when opened. */
+function Round(props: { round: LakeCopyRun; readAt: number; system: string }) {
+  const phone = useIsMobile()
+  const { run } = props.round
+  const [open, setOpen] = useState(run.outcome === 'RUNNING')
+  const length = spanText(
+    run.startedAt,
+    run.outcome === 'RUNNING' ? null : run.endedAt,
+    props.readAt,
+  )
+  const rows = rowsText(readOfRound(props.round))
+  return (
+    <Collapsible
+      open={open}
+      onOpenChange={setOpen}
+      render={<tbody className="border-line border-b last:border-b-0" />}
+    >
+      <tr>
+        <TableCell className="whitespace-normal px-sm">
+          <span className="flex flex-col gap-xs">
+            <CollapsibleTrigger
+              render={<Button variant="ghost" size="sm" className="group w-fit tabular-nums" />}
+            >
+              <ChevronDownIcon
+                aria-hidden="true"
+                className={cn('-rotate-90', 'group-data-[panel-open]:rotate-0')}
+              />
+              {dayMonthAndHour(run.startedAt)}
+            </CollapsibleTrigger>
+            {phone && (
+              <span className="px-sm text-text-2 tabular-nums">
+                {phoneCountsText(length, rows)}
+              </span>
+            )}
+          </span>
+        </TableCell>
+        {!phone && (
+          <>
+            <TableCell className="px-sm tabular-nums">{length}</TableCell>
+            <TableCell className="px-sm tabular-nums">{rows}</TableCell>
+          </>
+        )}
+        <TableCell className="px-sm">
+          <RunBadge run={run} />
+        </TableCell>
+      </tr>
+      <CollapsibleContent render={<tr />}>
+        <TableCell
+          colSpan={phone ? 2 : RUNS_COLUMNS.length}
+          className="whitespace-normal px-sm pt-0"
+        >
+          <RoundTables {...props} />
+        </TableCell>
+      </CollapsibleContent>
+    </Collapsible>
+  )
+}
+
+/** The tab "Rodadas" of a connection: its copy's rounds, newest first, the open one already open. */
+export function LakeCopyRuns(props: {
+  companyId: CompanyId
+  connectionId: ConnectionId
+  system: string
+}) {
+  const rounds = useLakeCopyRuns(props.companyId, props.connectionId)
+  if (rounds.isPending) return <Skeleton className="h-24 w-full" />
+  if (rounds.isError)
+    return <ReadFailure text={sentenceOf(rounds.error)} onRetry={() => void rounds.refetch()} />
+  if (rounds.data.length === 0) return <Empty>{COPY_NEVER_RAN}</Empty>
+  return (
+    <FramedTable
+      aria-label={RUNS_LABEL}
+      columns={[
+        { name: RUNS_COLUMNS[0] },
+        { name: RUNS_COLUMNS[1], leavesOnPhone: true, width: 'lg:w-32' },
+        { name: RUNS_COLUMNS[2], leavesOnPhone: true, width: 'lg:w-32' },
+        { name: RUNS_COLUMNS[3], width: 'w-36 lg:w-40' },
+      ]}
+      showHeader
+    >
+      {rounds.data.map((round) => (
+        <Round
+          key={round.run.id}
+          round={round}
+          readAt={rounds.dataUpdatedAt}
+          system={props.system}
+        />
+      ))}
+    </FramedTable>
+  )
+}
