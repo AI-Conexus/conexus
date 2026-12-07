@@ -7,16 +7,19 @@ import {
   defineOperation,
   defineReadDoor,
   failedBy,
+  locateOf,
   outcomeOf,
   readsOf,
+  readToken,
+  tokenRequest,
+  toRequest,
 } from '@conexus/connector-sdk'
 import { LOGO_MAX_BYTES, logoProblems } from '@conexus/connector-sdk/testing'
 import { z } from 'zod'
-import { locateOf, readToken, tokenRequest, toRequest } from './index.ts'
-import { sankhya as sankhyaWithWrites } from './sankhya/definition.ts'
+import { armazem as armazemWithWrites } from './test-connector.ts'
 
-/** The connector as the reads' tests build on: its one write and its tables would need their subjects in each lone connector. */
-const { writes: _writes, tables: _tables, ...sankhya } = sankhyaWithWrites
+/** The connector the reads' tests build on: its write and its tables would need their subjects in each lone connector. */
+const { writes: _writes, tables: _tables, ...armazem } = armazemWithWrites
 
 function get(path: `/${string}`, query: Record<string, string> = {}): ProviderRequest {
   return { method: 'GET', path, query, body: undefined }
@@ -48,7 +51,7 @@ const base = {
 
 /** A definition with fields the types would refuse: the checks at run time are what the Hub meets. */
 function redefine(changes: Record<string, unknown>) {
-  return defineConnector({ ...sankhya, ...changes })
+  return defineConnector({ ...armazem, ...changes })
 }
 
 test('a classe é obrigatória', () => {
@@ -71,7 +74,7 @@ test('a porta de leitura só aceita operações read', () => {
 
 test('o id da operação e o do conector são marcados e conferidos', () => {
   assert.throws(() => defineOperation({ ...base, id: 'Bad id', class: 'read' }))
-  assert.throws(() => redefine({ id: 'Sankhya!' }))
+  assert.throws(() => redefine({ id: 'Armazem!' }))
   const op = defineOperation({ ...base, class: 'read' })
   assert.throws(
     () => redefine({ operations: [op, op], check: op, readDoor: undefined }),
@@ -81,7 +84,7 @@ test('o id da operação e o do conector são marcados e conferidos', () => {
 
 test('o assunto de cada operação é um assunto do conector, e nenhum assunto fica vazio', () => {
   const op = defineOperation({ ...base, class: 'read' })
-  const lone = { ...sankhya, operations: [op], check: op, readDoor: undefined }
+  const lone = { ...armazem, operations: [op], check: op, readDoor: undefined }
   assert.throws(
     () => defineConnector({ ...lone, subjects: { ping: 'Ping', extra: 'Extra' } }),
     /without operation: extra/,
@@ -97,7 +100,7 @@ test('o assunto de cada operação é um assunto do conector, e nenhum assunto f
 test('cada operação lê só operações anteriores, a porta primeiro', () => {
   const ping = defineOperation({ ...base, class: 'read' })
   const pong = defineOperation({ ...base, id: 'pong', class: 'read', from: ['ping'] })
-  const lone = { ...sankhya, subjects: { ping: 'Ping' }, check: ping, readDoor: undefined }
+  const lone = { ...armazem, subjects: { ping: 'Ping' }, check: ping, readDoor: undefined }
   assert.deepEqual(defineConnector({ ...lone, operations: [ping, pong] }).operations[1]?.from, [
     'ping',
   ])
@@ -108,7 +111,7 @@ test('cada operação lê só operações anteriores, a porta primeiro', () => {
   assert.throws(() => defineConnector({ ...lone, operations: [absent] }), /not earlier/)
   const root = defineOperation({ ...base, id: 'root', class: 'read' })
   const door = { ...lone, operations: [pong, root], check: root, readDoor: { ping } }
-  assert.equal(defineConnector(door).id, 'sankhya')
+  assert.equal(defineConnector(door).id, 'armazem')
   assert.throws(() => defineOperation({ ...base, class: 'read', from: ['Bad id'] }))
 })
 
@@ -116,9 +119,9 @@ test('o conector declara quantas ligações um Projeto usa, e nada mais diz uma 
   assert.throws(() => redefine({ perProject: undefined }))
   assert.throws(() => redefine({ perProject: 'two' }))
   // @ts-expect-error a definition without perProject does not compile
-  assert.throws(() => defineConnector({ ...sankhya, perProject: undefined }))
+  assert.throws(() => defineConnector({ ...armazem, perProject: undefined }))
   // @ts-expect-error the old flag left the connector
-  assert.equal(sankhya.oneRequestAtATime, undefined)
+  assert.equal(armazem.oneRequestAtATime, undefined)
 })
 
 test('as leituras por nome: a chave é o id, e só leitura entra', () => {
@@ -134,7 +137,7 @@ test('o Testar é uma leitura do próprio conector, que não depende de outra', 
   const ping = defineOperation({ ...base, class: 'read' })
   const pong = defineOperation({ ...base, id: 'pong', class: 'read', from: ['ping'] })
   const nothing = defineOperation({ ...base, id: 'nothing', class: 'read', probe: () => null })
-  const lone = { ...sankhya, subjects: { ping: 'Ping' }, readDoor: undefined }
+  const lone = { ...armazem, subjects: { ping: 'Ping' }, readDoor: undefined }
   assert.equal(defineConnector({ ...lone, operations: [ping], check: ping }).check.id, 'ping')
   const outside = { ...lone, operations: [ping], check: pong }
   assert.throws(() => defineConnector(outside), /Check pong is no operation/)
@@ -146,16 +149,16 @@ test('o Testar é uma leitura do próprio conector, que não depende de outra', 
 
 test('a versão e a origem do conector são conferidas', () => {
   assert.throws(() => redefine({ version: '1.0' }))
-  assert.throws(() => redefine({ origin: 'http://api.sankhya.com.br' }))
-  assert.throws(() => redefine({ origin: 'https://api.sankhya.com.br/v1' }))
+  assert.throws(() => redefine({ origin: 'http://armazem.test' }))
+  assert.throws(() => redefine({ origin: 'https://armazem.test/v1' }))
 })
 
 test('o pedido fica na origem fixa', async () => {
-  const built = toRequest(sankhya, get('/v1/empresas', { page: '0' }), 'abc')
-  assert.equal(built.url, 'https://api.sankhya.com.br/v1/empresas?page=0')
+  const built = toRequest(armazem, get('/v1/lojas', { page: '0' }), 'abc')
+  assert.equal(built.url, 'https://armazem.test/v1/lojas?page=0')
   assert.equal(built.headers.get('authorization'), 'Bearer abc')
   assert.equal(built.redirect, 'error')
-  const post = toRequest(sankhya, { ...get('/x'), method: 'POST', body: { a: 1 } }, null)
+  const post = toRequest(armazem, { ...get('/x'), method: 'POST', body: { a: 1 } }, null)
   assert.equal(post.headers.get('content-type'), 'application/json')
   assert.equal(await post.text(), '{"a":1}')
   const refused = [
@@ -175,7 +178,7 @@ test('o pedido fica na origem fixa', async () => {
   ]
   for (const path of refused) {
     assert.throws(
-      () => toRequest(sankhya, get(Unchecked.parse(path)), null),
+      () => toRequest(armazem, get(Unchecked.parse(path)), null),
       /refused|left its origin/,
       path,
     )
@@ -183,37 +186,37 @@ test('o pedido fica na origem fixa', async () => {
 })
 
 test('a origem de um dublê vale se for a que se deu, e o pedido não sai dela', () => {
-  const local = toRequest(sankhya, get('/v1/empresas'), null, 'http://127.0.0.1:4010')
-  assert.equal(local.url, 'http://127.0.0.1:4010/v1/empresas')
-  assert.throws(() => toRequest(sankhya, get('//127.0.0.1:9/x'), null, 'http://127.0.0.1:4010'))
+  const local = toRequest(armazem, get('/v1/lojas'), null, 'http://127.0.0.1:4010')
+  assert.equal(local.url, 'http://127.0.0.1:4010/v1/lojas')
+  assert.throws(() => toRequest(armazem, get('//127.0.0.1:9/x'), null, 'http://127.0.0.1:4010'))
 })
 
 test('o login monta o pedido de token só dos campos declarados', () => {
-  const credential = { clientId: 'id-1', clientSecret: 'secret-1', xToken: 'x-1' }
-  const request = tokenRequest(sankhya.auth, credential)
-  assert.equal(request.path, '/authenticate')
+  const credential = { clientId: 'id-1', clientSecret: 'secret-1', appKey: 'x-1' }
+  const request = tokenRequest(armazem.auth, credential)
+  assert.equal(request.path, '/token')
   assert.equal(request.form.get('client_id'), 'id-1')
   assert.equal(request.form.get('grant_type'), 'client_credentials')
-  assert.equal(request.headers['X-Token'], 'x-1')
-  assert.throws(() => tokenRequest(sankhya.auth, { clientId: 'id-1' }))
+  assert.equal(request.headers['X-App-Key'], 'x-1')
+  assert.throws(() => tokenRequest(armazem.auth, { clientId: 'id-1' }))
 })
 
 test('a credencial é estrita, sem linha a mais, vazia, quebrada em linhas ou longa', () => {
-  const { credential } = sankhya.auth
-  const ok = { clientId: 'a', clientSecret: 'b', xToken: 'c' }
+  const { credential } = armazem.auth
+  const ok = { clientId: 'a', clientSecret: 'b', appKey: 'c' }
   assert.equal(credential.safeParse(ok).success, true)
   assert.equal(credential.safeParse({ ...ok, extra: 'd' }).success, false)
-  assert.equal(credential.safeParse({ ...ok, xToken: '' }).success, false)
-  assert.equal(credential.safeParse({ ...ok, xToken: 'a\r\nb: c' }).success, false)
+  assert.equal(credential.safeParse({ ...ok, appKey: '' }).success, false)
+  assert.equal(credential.safeParse({ ...ok, appKey: 'a\r\nb: c' }).success, false)
   assert.equal(credential.safeParse({ ...ok, clientId: 'a'.repeat(201) }).success, false)
   assert.equal(
-    clientCredentials(sankhya.auth).credential.safeParse({ ...ok, extra: 'd' }).success,
+    clientCredentials(armazem.auth).credential.safeParse({ ...ok, extra: 'd' }).success,
     false,
   )
 })
 
 test('a resposta do login: token, chave recusada ou ilegível', () => {
-  const { auth } = sankhya
+  const { auth } = armazem
   const token = { access_token: 't', expires_in: 300 }
   assert.deepEqual(readToken(auth, { status: 200, body: token }), {
     kind: 'OK',
@@ -263,7 +266,7 @@ test('o logotipo: um SVG sem script, sem on…=, sem endereço de fora e até o 
 })
 
 test('o conector sem conta, ou o campo sem ajuda, não compila', () => {
-  const { account: _account, ...noAccount } = sankhya
+  const { account: _account, ...noAccount } = armazem
   assert.throws(
     // @ts-expect-error the account is required, with no default
     () => assert.ok(defineConnector(noAccount).account),
@@ -271,7 +274,7 @@ test('o conector sem conta, ou o campo sem ajuda, não compila', () => {
   const fields = { a: { label: 'A', maxLength: 1, visible: true } }
   assert.throws(() => {
     // @ts-expect-error a field's help is required
-    const auth = clientCredentials({ ...sankhya.auth, fields })
+    const auth = clientCredentials({ ...armazem.auth, fields })
     return auth.fields.a?.help.text.length
   })
 })
@@ -300,7 +303,7 @@ test('a 429 is the provider asking to wait, with the wait it named; every other 
 })
 
 test('the login carries what the provider said, and never a 2xx body', () => {
-  const { auth } = sankhya
+  const { auth } = armazem
   assert.deepEqual(readToken(auth, { status: 401, body: { code: 'X1', message: 'recusado' } }), {
     kind: 'AUTH_REFUSED',
     native: {

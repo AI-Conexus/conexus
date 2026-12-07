@@ -25,7 +25,7 @@ Conexus has one Mercado Livre app, so every company shares it.
 | # | Check | Passes when |
 | --- | --- | --- |
 | 1 | `connections-busy.test.ts` | A 429 within the deadline waits and reads; a longer wait, a second 429 or none named is `BUSY` |
-| 2 | `kernel.test.ts` | A 429 is `BUSY` with the wait; other statuses keep their outcome |
+| 2 | `definition.test.ts` | A 429 is `BUSY` with the wait; other statuses keep their outcome |
 | 3 | `text.test.tsx` | The wait reads in seconds or minutes |
 
 ## Result
