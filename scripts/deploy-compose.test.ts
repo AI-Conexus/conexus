@@ -12,12 +12,17 @@ import {
 
 const INFRA = resolve(import.meta.dirname, '../infra')
 
-/** The project Compose itself reads for an environment, every profile in; it asks no engine. */
+/**
+ * The project Compose itself reads for an environment, every profile in; it asks no engine. The last
+ * file, from stdin, drops the hub.env, which only the server has: Compose 2.38.2 opens it even with
+ * `--no-env-resolution`.
+ */
 function project(environment: string) {
-  const command = `source ./environment.sh && "\${compose[@]}" --profile "*" config --no-env-resolution`
+  const command = `source ./environment.sh && "\${compose[@]}" --file - --profile "*" config`
   const run = spawnSync('bash', ['-c', command], {
     cwd: INFRA,
     encoding: 'utf8',
+    input: 'services: { hub: { env_file: !reset [] } }',
     env: {
       PATH: process.env.PATH,
       CONEXUS_ENV: environment,
@@ -54,21 +59,24 @@ const INSTALLATIONS = {
 }
 
 for (const [environment, expected] of Object.entries(INSTALLATIONS)) {
-  test(`com ${environment}, o Compose é o projeto ${expected.name}, e todo segredo e o hub.env vêm de ${expected.root}`, () => {
+  test(`with ${environment}, Compose is the project ${expected.name}, and every secret comes from ${expected.root}`, () => {
     const { text, compose } = project(environment)
     assert.equal(compose.name, expected.name)
     for (const [name, value] of Object.entries(expected.environment))
       assert.equal(compose.services.hub.environment[name], value)
-    assert.deepEqual(
-      compose.services.hub.env_file.map((file: { path: string }) => file.path),
-      [`${expected.root}/hub.env`],
-    )
     const secrets = Object.entries<{ file: string }>(compose.secrets)
     assert.equal(secrets.length, 16)
     for (const [name, { file }] of secrets) assert.equal(file, `${expected.root}/secrets/${name}`)
     if (environment === 'teste') assert.doesNotMatch(text, /\/etc\/conexus\//)
   })
 }
+
+test('hub.env comes from the root of the environment, and compose.teste.yaml names no other (0087)', () => {
+  const files = ['compose.yaml', 'compose.teste.yaml'].map(
+    (file) => parse(readFileSync(join(INFRA, file), 'utf8')).services.hub.env_file,
+  )
+  assert.deepEqual(files, [['$', '{CONEXUS_ETC:-/etc/conexus}/hub.env'].join(''), undefined])
+})
 
 test('a imagem do Hub traz o git e a pasta dos repositórios é um volume do usuário do Hub (0051)', () => {
   const dockerfile = readFileSync(join(INFRA, 'hub.Dockerfile'), 'utf8')
