@@ -1,8 +1,6 @@
+import type { Answered, Failure, Native, ProviderAnswer, Rows } from '@conexus/connector-sdk'
+import { CONCURRENT_CALL, failedBy, isOk, listOf, nativeOf, shapeOf } from '@conexus/connector-sdk'
 import { z } from 'zod'
-import type { Answered, Failure, Native, ProviderAnswer } from '../kernel/operation.ts'
-import { failedBy, isOk, nativeOf, shapeOf } from '../kernel/operation.ts'
-import type { Rows } from '../kernel/rows.ts'
-import { CONCURRENT_CALL, listOf } from '../kernel/rows.ts'
 
 const Code = z.union([z.string(), z.number()])
 

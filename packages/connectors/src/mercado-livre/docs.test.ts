@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
+import { revokeRequest } from '@conexus/connector-sdk'
 import { z } from 'zod'
-import { revokeRequest } from '../kernel/oauth.ts'
 import { mercadoLivre } from './definition.ts'
 import { downloadPages, inBrowser, routeInPage } from './docs-source.ts'
 import { mercadoLivreFake } from './fake.ts'

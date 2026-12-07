@@ -1,7 +1,6 @@
+import type { Answered, Native, ProviderAnswer } from '@conexus/connector-sdk'
+import { failedBy, isOk, listOf, locateOf, nativeOf, Rows, shapeOf } from '@conexus/connector-sdk'
 import { z } from 'zod'
-import type { Answered, Native, ProviderAnswer } from '../kernel/operation.ts'
-import { failedBy, isOk, locateOf, nativeOf, shapeOf } from '../kernel/operation.ts'
-import { listOf, Rows } from '../kernel/rows.ts'
 
 function located(body: unknown): Pick<Native, 'code' | 'message'> {
   const found = locateOf(body)

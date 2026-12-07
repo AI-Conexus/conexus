@@ -1,10 +1,13 @@
 import { readFileSync } from 'node:fs'
+import {
+  AccountRef,
+  defineConnector,
+  defineTables,
+  oauth2Code,
+  readSkill,
+  rfc6749Answer,
+} from '@conexus/connector-sdk'
 import { z } from 'zod'
-import { defineConnector } from '../kernel/definition.ts'
-import { oauth2Code, rfc6749Answer } from '../kernel/oauth.ts'
-import { AccountRef } from '../kernel/operation.ts'
-import { readSkill } from '../kernel/skill.ts'
-import { defineTables } from '../kernel/tables.ts'
 import { contatos } from './operations/contatos.ts'
 import { hubspotOperations, hubspotSubjects } from './operations/index.ts'
 import { notaNoContato } from './operations/nota.ts'

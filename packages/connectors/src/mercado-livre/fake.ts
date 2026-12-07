@@ -1,8 +1,12 @@
 import { setTimeout as sleep } from 'node:timers/promises'
-import type { OAuthFake } from '../kernel/conformance-session.ts'
-import { serveOnLoopback } from '../kernel/loopback.ts'
-import type { Held } from '../kernel/oauth-double.ts'
-import { authorizePage, exchangeCode, nextKey, tokenRoute } from '../kernel/oauth-double.ts'
+import type { Held, OAuthFake } from '@conexus/connector-sdk/testing'
+import {
+  authorizePage,
+  exchangeCode,
+  nextKey,
+  serveOnLoopback,
+  tokenRoute,
+} from '@conexus/connector-sdk/testing'
 import type { Route } from './fake-data.ts'
 import { APP, REDIRECT_URI as DEFAULT_REDIRECT_URI, me, SELLER } from './fake-data.ts'
 import { ROUTES } from './fake-routes.ts'

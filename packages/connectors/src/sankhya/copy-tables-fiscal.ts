@@ -1,4 +1,4 @@
-import type { TreatedTable } from '../kernel/tables-treated.ts'
+import type { TreatedTable } from '@conexus/connector-sdk'
 
 export function changed(column: string, registry: boolean) {
   return { kind: 'CHANGED', column, registry } as const

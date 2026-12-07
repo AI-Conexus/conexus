@@ -1,4 +1,4 @@
-import { get } from '../../kernel/operation.ts'
+import { get } from '@conexus/connector-sdk'
 import { defineRoute, FirstPage } from './route.ts'
 
 export const produtos = defineRoute({

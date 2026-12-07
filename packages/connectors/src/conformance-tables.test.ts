@@ -1,16 +1,18 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import type { ListRead, TreatedColumn } from '@conexus/connector-sdk'
+import {
+  clientCredentials,
+  defineConnector,
+  defineOperation,
+  get,
+  Rows,
+} from '@conexus/connector-sdk'
+import type { CredentialFake } from '@conexus/connector-sdk/testing'
+import { assertListsWalk, assertTreatedColumns } from '@conexus/connector-sdk/testing'
 import { z } from 'zod'
-import { sankhya } from '../sankhya/definition.ts'
-import { sankhyaFake } from '../sankhya/fake.ts'
-import { clientCredentials } from './auth.ts'
-import type { CredentialFake } from './conformance-session.ts'
-import { assertListsWalk, assertTreatedColumns } from './conformance-tables.ts'
-import { defineConnector } from './definition.ts'
-import type { ListRead } from './operation.ts'
-import { defineOperation, get } from './operation.ts'
-import { Rows } from './rows.ts'
-import type { TreatedColumn } from './tables-treated.ts'
+import { sankhya } from './sankhya/definition.ts'
+import { sankhyaFake } from './sankhya/fake.ts'
 
 const FIXTURE_ROWS = 137
 const FIRST_AT = Date.parse('2026-01-01T00:00:00.000Z')

@@ -1,4 +1,4 @@
-import { readsOf } from '../../kernel/definition.ts'
+import { readsOf } from '@conexus/connector-sdk'
 import { contatos } from './contatos.ts'
 import { empresas } from './empresas.ts'
 import { negocios } from './negocios.ts'

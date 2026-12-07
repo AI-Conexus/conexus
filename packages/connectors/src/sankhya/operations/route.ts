@@ -1,7 +1,6 @@
+import type { OperationId, ProviderRequest } from '@conexus/connector-sdk'
+import { defineOperation, Rows } from '@conexus/connector-sdk'
 import { z } from 'zod'
-import type { OperationId, ProviderRequest } from '../../kernel/operation.ts'
-import { defineOperation } from '../../kernel/operation.ts'
-import { Rows } from '../../kernel/rows.ts'
 import { restRows } from '../answers.ts'
 
 export const Code = z.number().int()

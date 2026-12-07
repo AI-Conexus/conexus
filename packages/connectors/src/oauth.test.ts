@@ -1,20 +1,21 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { z } from 'zod'
-import { mercadoLivre } from '../mercado-livre/definition.ts'
-import { sankhya } from '../sankhya/definition.ts'
-import { defineConnector } from './definition.ts'
-import type { OAuth2CodeAuth } from './oauth.ts'
+import type { OAuth2CodeAuth } from '@conexus/connector-sdk'
 import {
+  AccountRef,
   authorizeUrl,
   codeRequest,
+  defineConnector,
+  defineOperation,
   oauth2Code,
   readGrant,
   refreshRequest,
   revokeRequest,
-} from './oauth.ts'
-import { AccountRef, defineOperation } from './operation.ts'
-import { toRequest } from './request.ts'
+  toRequest,
+} from '@conexus/connector-sdk'
+import { z } from 'zod'
+import { mercadoLivre } from './mercado-livre/definition.ts'
+import { sankhya } from './sankhya/definition.ts'
 
 /** A provider that is not Mercado Livre: another exchange route, a `scope` in the params, other lists of refusals. */
 const invented = oauth2Code({

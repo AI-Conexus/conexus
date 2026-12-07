@@ -1,5 +1,5 @@
+import { get } from '@conexus/connector-sdk'
 import { z } from 'zod'
-import { get } from '../../kernel/operation.ts'
 import { defineRoute } from './route.ts'
 
 export const conta = defineRoute({

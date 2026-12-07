@@ -1,7 +1,7 @@
 import { setTimeout as sleep } from 'node:timers/promises'
+import type { CredentialFake } from '@conexus/connector-sdk/testing'
+import { serveOnLoopback } from '@conexus/connector-sdk/testing'
 import { z } from 'zod'
-import type { CredentialFake } from '../kernel/conformance-session.ts'
-import { serveOnLoopback } from '../kernel/loopback.ts'
 import {
   CREDENTIAL,
   DOOR_NAMES,

@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { defineConnector, defineTables } from '@conexus/connector-sdk'
 import { ZodError } from 'zod'
-import { CONNECTORS } from '../index.ts'
-import { sankhya } from '../sankhya/definition.ts'
-import { defineConnector } from './definition.ts'
-import { defineTables } from './tables.ts'
+import { CONNECTORS } from './index.ts'
+import { sankhya } from './sankhya/definition.ts'
 
 type Declared = Parameters<typeof defineTables>[0]['declared'][number]
 

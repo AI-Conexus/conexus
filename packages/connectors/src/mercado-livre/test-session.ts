@@ -1,18 +1,22 @@
 import assert from 'node:assert/strict'
 import { createHash, randomBytes } from 'node:crypto'
-import { SENT_AT } from '../kernel/conformance-declared.ts'
-import { answerOf } from '../kernel/conformance-session.ts'
-import { inProbeOrder } from '../kernel/definition.ts'
-import type { GrantAnswered } from '../kernel/oauth.ts'
-import { authorizeUrl, codeRequest, readGrant } from '../kernel/oauth.ts'
 import type {
+  GrantAnswered,
   Operation,
   OperationId,
   ProviderAnswer,
   ProviderRequest,
-} from '../kernel/operation.ts'
-import { AccountRef, requestOf } from '../kernel/operation.ts'
-import { toRequest } from '../kernel/request.ts'
+} from '@conexus/connector-sdk'
+import {
+  AccountRef,
+  authorizeUrl,
+  codeRequest,
+  inProbeOrder,
+  readGrant,
+  requestOf,
+  toRequest,
+} from '@conexus/connector-sdk'
+import { answerOf, SENT_AT } from '@conexus/connector-sdk/testing'
 import { mercadoLivre } from './definition.ts'
 import type { mercadoLivreFake } from './fake.ts'
 

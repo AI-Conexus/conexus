@@ -1,5 +1,5 @@
+import { get } from '@conexus/connector-sdk'
 import { z } from 'zod'
-import { get } from '../../kernel/operation.ts'
 import { anunciosDetalhe } from './anuncios.ts'
 import { chain, defineRoute, PathId } from './route.ts'
 import { pedido } from './vendas.ts'

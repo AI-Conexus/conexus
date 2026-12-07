@@ -3,7 +3,7 @@ import { CompanyId } from './companies.ts'
 import { PersonId } from './identity.ts'
 import { defineOperation } from './operation.ts'
 
-/** A connector's id, the kit's own form (`packages/connectors/src/kernel/definition.ts`); the server checks it against the kit. */
+/** A connector's id, the kit's own form (`packages/connector-sdk/src/definition.ts`); the server checks it against the kit. */
 export const ConnectorId = z
   .string()
   .regex(/^[a-z][a-z0-9-]{1,31}$/)

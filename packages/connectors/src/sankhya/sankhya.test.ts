@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import type { Operation } from '@conexus/connector-sdk'
+import { requestOf } from '@conexus/connector-sdk'
+import { runConformance, SENT_AT } from '@conexus/connector-sdk/testing'
 import {
   CONCURRENT_CALL,
   CONNECTORS,
@@ -8,10 +11,6 @@ import {
   loggedOutBy,
   toolNameOf,
 } from '../index.ts'
-import { runConformance } from '../kernel/conformance.ts'
-import { SENT_AT } from '../kernel/conformance-declared.ts'
-import type { Operation } from '../kernel/operation.ts'
-import { requestOf } from '../kernel/operation.ts'
 import { sankhya } from './definition.ts'
 import { sankhyaDoor } from './door.ts'
 import { sankhyaFake } from './fake.ts'

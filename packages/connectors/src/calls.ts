@@ -1,7 +1,8 @@
 // What an app's typed client reads of the kit (`@conexus/connectors/calls`): types only, nothing
 // that runs, so the app's bundle carries no line of the kit (security S36).
+
+import type { Operation } from '@conexus/connector-sdk'
 import type { z } from 'zod'
-import type { Operation } from './kernel/operation.ts'
 import type { mercadoLivreReads } from './mercado-livre/operations/index.ts'
 import type { sankhyaReads } from './sankhya/operations/index.ts'
 
