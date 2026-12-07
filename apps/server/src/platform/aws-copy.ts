@@ -14,6 +14,7 @@ import {
   COPY_CONTAINER,
   RUN_PARAMETER_PREFIX,
   RUN_PARAMETER_VARIABLE,
+  runProgressKey,
   runResultKey,
   stateBucketName,
   TREAT_OBJECT_VARIABLE,
@@ -65,6 +66,8 @@ export type CopyTasks = {
   putObject(at: Where, object: { key: string; body: string }): Promise<AwsAnswer<void>>
   /** What a round's task left in the state bucket: its result as JSON, or null when it left none or not JSON. */
   result(at: Where, run: string): Promise<AwsAnswer<unknown>>
+  /** The text of a running round's progress object, or null when its task has written none. */
+  progress(at: Where, run: string): Promise<AwsAnswer<string | null>>
   /** A task AWS does not have, or has stopped, counts as stopped. */
   stop(at: Where, task: TaskArn): Promise<AwsAnswer<void>>
   state(at: Where, task: TaskArn): Promise<AwsAnswer<TaskState>>
@@ -162,21 +165,26 @@ async function taskState(
   return { kind: 'STOPPED', exitCode: container?.exitCode ?? null }
 }
 
-async function resultOf(
-  { clients, abortSignal }: Session,
-  at: Where,
-  run: string,
-): Promise<unknown> {
-  const object = {
-    Bucket: stateBucketName(at.account, at.region),
-    Key: runResultKey(at.company, run),
-  }
+/** The text of an object in the region's state bucket, or null when there is none. */
+async function stateText({ clients, abortSignal }: Session, at: Where, key: string) {
+  const object = { Bucket: stateBucketName(at.account, at.region), Key: key }
   try {
     const found = await clients.state.send(new GetObjectCommand(object), { abortSignal })
-    const read = Written.safeParse(JSON.parse((await found.Body?.transformToString()) ?? ''))
+    return (await found.Body?.transformToString()) ?? ''
+  } catch (error) {
+    if (isNamed(error, 'NoSuchKey')) return null
+    throw error
+  }
+}
+
+async function resultOf(session: Session, at: Where, run: string): Promise<unknown> {
+  const text = await stateText(session, at, runResultKey(at.company, run))
+  if (text === null) return null
+  try {
+    const read = Written.safeParse(JSON.parse(text))
     return read.success ? read.data : null
   } catch (error) {
-    if (isNamed(error, 'NoSuchKey') || error instanceof SyntaxError) return null
+    if (error instanceof SyntaxError) return null
     throw error
   }
 }
@@ -262,6 +270,10 @@ export function copyTasks(attempt: Attempt, copy: AwsConfig['copy']): CopyTasks 
         await clients.state.send(new PutObjectCommand(object), { abortSignal })
       }),
     result: (at, run) => attempt('GetObject', at, (session) => resultOf(session, at, run)),
+    progress: (at, run) =>
+      attempt('GetObject', at, (session) =>
+        stateText(session, at, runProgressKey(at.company, run)),
+      ),
     stop: (at, task) => attempt('StopTask', at, (session) => stopTask(session, copy, task)),
     state: (at, task) => attempt('DescribeTasks', at, (session) => taskState(session, copy, task)),
     find: (at, startedBy) =>

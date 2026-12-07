@@ -82,6 +82,8 @@ export const LakeRun = z.discriminatedUnion('outcome', [
     outcome: z.literal('RUNNING'),
     /** A person asked it to stop and it has not ended yet. */
     stopping: z.boolean(),
+    /** The table's own; null on a connection's round, and when the Hub does not know. */
+    progress: LakeTableProgress.nullable(),
   }),
   z.object({ ...LakeRunBase, ...LakeRunCounts, outcome: z.literal('COMPLETE') }),
   z.object({

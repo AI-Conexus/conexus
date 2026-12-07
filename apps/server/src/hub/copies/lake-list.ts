@@ -11,12 +11,14 @@ import type { FastifyInstance } from 'fastify'
 import { Failure } from '../../platform/failure.ts'
 import { answer, serve } from '../../platform/http.ts'
 import { readsTable } from '../identity/public.ts'
+import { lakeOf } from './lake-close.ts'
 import type { LakeCopyDeps } from './lake-copy.ts'
-import { RUN_COLUMNS, runViewOf } from './lake-run-view.ts'
+import type { ProgressOf } from './lake-run-view.ts'
+import { progressOf, RUN_COLUMNS, runViewOf } from './lake-run-view.ts'
 import { lakeCopy, lakeRun, lakeTable, lakeTableRun } from './tables.ts'
 
 type Viewer = Readonly<{ person: PersonId; companyId: CompanyId }>
-type Deps = Pick<LakeCopyDeps, 'database' | 'identity' | 'source' | 'log'>
+type Deps = Pick<LakeCopyDeps, 'database' | 'identity' | 'source' | 'log' | 'tasks' | 'now'>
 type Found = Extract<Awaited<ReturnType<Deps['source']['connection']>>, { kind: 'FOUND' }>
 
 function whoOf(viewer: Viewer) {
@@ -65,13 +67,29 @@ function storedOf(deps: Deps, viewer: Viewer) {
                 runs.map((run) => run.id),
               ),
             )
-    return { marked, runs, carried }
+    const open = runs.some((run) => run.endedAt === null)
+    const lake = open ? await lakeOf(tx, viewer.companyId) : null
+    return { marked, runs, carried, where: lake?.where ?? null }
   })
 }
 
 type Stored = Awaited<ReturnType<typeof storedOf>>
 
-function summaryOf(stored: Stored, row: Stored['marked'][number], found: Found) {
+/** The open rounds' progress by round, one read per connection the viewer sees, all at once. */
+async function progressByRun(deps: Deps, stored: Stored) {
+  const seen = new Set(stored.marked.map((row) => row.connectionId))
+  const read = stored.runs
+    .filter((run) => run.endedAt === null && seen.has(run.connectionId))
+    .map(async (run) => [run.id, await progressOf(deps, stored.where, run)] as const)
+  return new Map(await Promise.all(read))
+}
+
+function summaryOf(
+  stored: Stored,
+  progress: ReadonlyMap<string, ProgressOf>,
+  row: Stored['marked'][number],
+  found: Found,
+) {
   const declaration = found.tables.find((each) => each.source === row.source)
   if (declaration === undefined) return undefined
   const run = stored.runs.find((each) => each.connectionId === row.connectionId)
@@ -88,7 +106,13 @@ function summaryOf(stored: Stored, row: Stored['marked'][number], found: Found) 
     rows: row.rows,
     columns: row.columns,
     lastRun:
-      run === undefined ? null : runViewOf(run, own ?? { read: 0, written: 0, whole: run.whole }),
+      run === undefined
+        ? null
+        : runViewOf(
+            run,
+            own ?? { read: 0, written: 0, whole: run.whole },
+            progress.get(run.id)?.(row.name) ?? null,
+          ),
     next: row.next === null ? null : row.next.toISOString(),
   })
 }
@@ -100,7 +124,7 @@ function summaryOf(stored: Stored, row: Stored['marked'][number], found: Found) 
  * its round: the table was marked later. The table has no mark date of its own, so the copy's
  * creation bounds how far back such rounds count.
  */
-function runsOf(deps: Deps, viewer: Viewer, tableId: LakeTableId) {
+function carriedRunsOf(deps: Deps, viewer: Viewer, tableId: LakeTableId) {
   return deps.identity.readAs(whoOf(viewer), 'readConnections', async (tx, proof) => {
     const [table] = await tx
       .select({
@@ -138,15 +162,26 @@ function runsOf(deps: Deps, viewer: Viewer, tableId: LakeTableId) {
         ),
       )
     const own = new Set(carried.map(({ run }) => run.id))
-    return [
+    const runs = [
       ...carried.map(({ run, ...counts }) => ({ run, counts })),
       ...stopped
         .filter((run) => !own.has(run.id))
         .map((run) => ({ run, counts: { read: 0, written: 0, whole: run.whole } })),
-    ]
-      .sort((a, b) => b.run.startedAt.getTime() - a.run.startedAt.getTime())
-      .map(({ run, counts }): LakeRun => runViewOf(run, counts))
+    ].sort((a, b) => b.run.startedAt.getTime() - a.run.startedAt.getTime())
+    const open = runs.some(({ run }) => run.endedAt === null)
+    const lake = open ? await lakeOf(tx, viewer.companyId) : null
+    return { name: table.name, runs, where: lake?.where ?? null }
   })
+}
+
+async function runsOf(deps: Deps, viewer: Viewer, tableId: LakeTableId): Promise<LakeRun[]> {
+  const { name, runs, where } = await carriedRunsOf(deps, viewer, tableId)
+  return Promise.all(
+    runs.map(async ({ run, counts }) => {
+      const progress = await progressOf(deps, where, run)
+      return runViewOf(run, counts, progress(name))
+    }),
+  )
 }
 
 async function foundOf(deps: Deps, viewer: Viewer, connectionId: ConnectionId) {
@@ -169,6 +204,7 @@ function byConnectionThenName(a: LakeTableSummary, b: LakeTableSummary): number 
 export function createLakeList(deps: Deps) {
   async function tables(viewer: Viewer): Promise<LakeTableSummary[]> {
     const stored = await storedOf(deps, viewer)
+    const progress = await progressByRun(deps, stored)
     const summaries: LakeTableSummary[] = []
     const seen = new Map<string, Found | null>()
     for (const row of stored.marked) {
@@ -176,7 +212,7 @@ export function createLakeList(deps: Deps) {
       if (!seen.has(connectionId)) seen.set(connectionId, await foundOf(deps, viewer, connectionId))
       const found = seen.get(connectionId)
       if (!found) continue
-      const summary = summaryOf(stored, row, found)
+      const summary = summaryOf(stored, progress, row, found)
       if (summary !== undefined) summaries.push(summary)
       else
         deps.log.error(
