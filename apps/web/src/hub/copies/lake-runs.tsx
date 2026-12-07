@@ -35,7 +35,7 @@ import {
 type Ended = Exclude<LakeRun, { outcome: 'RUNNING' }>
 
 /** What the machine spent in the round, said for the round and never for one table; a round that was not measured says so. */
-function MachineBody(props: { run: Ended; tables: number }) {
+function MachineBody(props: { run: Ended; tables: number | null }) {
   const { machine } = props.run
   if (machine === null) return <p className="text-text-2">{NO_MACHINE}</p>
   return (
@@ -51,7 +51,7 @@ function MachineBody(props: { run: Ended; tables: number }) {
   )
 }
 
-function Machine(props: { run: Ended; tables: number }) {
+function Machine(props: { run: Ended; tables: number | null }) {
   return (
     <Collapsible>
       <CollapsibleTrigger render={<Button variant="ghost" size="sm" className="group -ml-2.5" />}>
@@ -82,7 +82,7 @@ function readOf(run: LakeRun): string {
   return run.progress === null ? NO_VALUE : count(run.progress.read)
 }
 
-function RunRows(props: { run: LakeRun; readAt: number; system: string; tables: number }) {
+function RunRows(props: { run: LakeRun; readAt: number; system: string; tables: number | null }) {
   const { run } = props
   const phone = useIsMobile()
   const detail = run.outcome === 'RUNNING' ? null : run
@@ -144,7 +144,7 @@ export function Runs(props: {
   companyId: CompanyId
   tableId: LakeTableId
   system: string
-  tables: number
+  tables: number | null
   running: boolean
 }) {
   const runs = useQuery(lakeTableRunsQuery(props.companyId, props.tableId, props.running))

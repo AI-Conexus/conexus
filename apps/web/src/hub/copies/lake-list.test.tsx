@@ -157,18 +157,6 @@ test('a falha de ler as tabelas do lago diz a frase de hoje e Tentar de novo lê
   expect(await main.findByRole('link', { name: 'Notas e pedidos' })).toBeTruthy()
 })
 
-test('quem não gerencia cópias não vê a lista do lago nem a lê', async () => {
-  const asked: string[] = []
-  server.events.on('request:start', ({ request }) => {
-    if (request.url.includes('/lake-tables')) asked.push(request.url)
-  })
-  openData(server, { tables: [lakeTable()] }, LIST, 'member')
-  const main = await list()
-  expect(await main.findByText(/Seu papel ainda não lê nenhuma tabela/)).toBeTruthy()
-  expect(main.queryByRole('link', { name: 'Notas e pedidos' })).toBeNull()
-  expect(asked).toEqual([])
-})
-
 const STATES = [
   [{ state: 'QUEUED', read: 0 }, 'Na fila'],
   [{ state: 'COPYING', read: 30000 }, 'Copiando · 30.000 linhas'],

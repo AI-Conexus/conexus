@@ -46,21 +46,33 @@ function NoSystem({ companyId }: { companyId: CompanyId }) {
   )
 }
 
-/** The **Copiado** layer: each active connection of the company, with the lake tables it copies. */
+function NoTableOfRole() {
+  return <p className="font-medium">{NO_TABLE_OF_ROLE}</p>
+}
+
+/** The **Copiado** layer: the lake tables the person reads, by the connection that copies them. */
 function SystemsLayer({ companyId }: { companyId: CompanyId }) {
   const connections = useQuery(connectionsQuery(companyId))
   const lake = useQuery(lakeTablesListQuery(companyId))
+  const { manageCopies } = useMay()
   if (connections.isPending || lake.isPending) return <Skeleton className="h-24 w-full" />
   if (connections.isError || lake.isError) {
     const failed = connections.isError ? connections : lake
     return <ReadFailure text={CATALOG_FAILED} onRetry={() => void failed.refetch()} />
   }
   const { connectors } = connections.data
-  const active = connectionsOfData(connections.data.connections, connectors, lake.data)
-  if (active.length === 0) return <NoSystem companyId={companyId} />
+  const groups = connectionsOfData(
+    connections.data.connections,
+    connectors,
+    lake.data,
+    manageCopies,
+  )
+  if (groups.length === 0) {
+    return manageCopies ? <NoSystem companyId={companyId} /> : <NoTableOfRole />
+  }
   return (
     <div className="flex flex-col gap-lg">
-      {active.map((connection) => {
+      {groups.map((connection) => {
         const entry = connectors.find((one) => one.id === connection.connector)
         const system = connectorName(connectors, connection.connector)
         const tables = lake.data.filter((table) => table.connection.id === connection.id)
@@ -106,24 +118,11 @@ export function DataPage(props: { companyId: CompanyId; layer: DataLayer }) {
         <PageTitle>{DATA_TITLE}</PageTitle>
         <p className="max-w-message text-text-2">{DATA_INTRO}</p>
       </div>
-      {layer === DataLayer.enum.raw &&
-        (may.manageCopies ? (
-          <SystemsLayer companyId={companyId} />
-        ) : (
-          <p className="font-medium">{NO_TABLE_OF_ROLE}</p>
-        ))}
+      {layer === DataLayer.enum.raw && <SystemsLayer companyId={companyId} />}
       {layer === DataLayer.enum.treated &&
-        (may.proposeTreatment ? (
-          <TreatedLayer companyId={companyId} />
-        ) : (
-          <p className="font-medium">{NO_TABLE_OF_ROLE}</p>
-        ))}
+        (may.proposeTreatment ? <TreatedLayer companyId={companyId} /> : <NoTableOfRole />)}
       {layer === DataLayer.enum.business &&
-        (may.proposeTreatment ? (
-          <BusinessLayer companyId={companyId} />
-        ) : (
-          <p className="font-medium">{NO_TABLE_OF_ROLE}</p>
-        ))}
+        (may.proposeTreatment ? <BusinessLayer companyId={companyId} /> : <NoTableOfRole />)}
       {layer === DataLayer.enum.apps && <AppsLayer companyId={companyId} />}
     </div>
   )
