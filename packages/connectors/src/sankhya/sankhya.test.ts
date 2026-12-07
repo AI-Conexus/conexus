@@ -37,7 +37,7 @@ function envelope(responseBody: unknown, status = '1') {
 test('o catálogo tem o Sankhya, o Mercado Livre e o HubSpot, o Sankhya achado pelo id', () => {
   assert.deepEqual(
     CONNECTORS.map((connector) => connector.id),
-    ['sankhya', 'mercado-livre', 'hubspot'],
+    ['sankhya', 'mercado-livre', 'hubspot', 'google-agenda'],
   )
   assert.equal(connectorOf('sankhya'), sankhya)
   assert.equal(connectorOf('Sankhya'), undefined)

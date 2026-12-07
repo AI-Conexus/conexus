@@ -32,6 +32,7 @@ test('o catálogo diz por que um conector não copia para o lago: a regra única
     sankhya: null,
     'mercado-livre': 'EXCLUSIVE_CREDENTIAL',
     hubspot: 'EXCLUSIVE_CREDENTIAL',
+    'google-agenda': 'EXCLUSIVE_CREDENTIAL',
   })
 })
 

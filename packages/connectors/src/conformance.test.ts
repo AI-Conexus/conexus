@@ -169,6 +169,7 @@ test('a classe da credencial: o Sankhya compartilhável, o Mercado Livre e o Hub
     sankhya: 'SHAREABLE',
     'mercado-livre': 'EXCLUSIVE',
     hubspot: 'EXCLUSIVE',
+    'google-agenda': 'EXCLUSIVE',
   })
   const { id: _id, auth, ...rest } = sankhya
   const { credentialClass: _class, ...unclassed } = auth
