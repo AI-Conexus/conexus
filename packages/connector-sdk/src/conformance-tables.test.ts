@@ -11,8 +11,8 @@ import {
 import type { CredentialFake } from '@conexus/connector-sdk/testing'
 import { assertListsWalk, assertTreatedColumns } from '@conexus/connector-sdk/testing'
 import { z } from 'zod'
-import { sankhya } from './sankhya/definition.ts'
-import { sankhyaFake } from './sankhya/fake.ts'
+import { armazem } from './test-connector.ts'
+import { armazemFake } from './test-connector-fake.ts'
 
 const FIXTURE_ROWS = 137
 const FIRST_AT = Date.parse('2026-01-01T00:00:00.000Z')
@@ -183,18 +183,18 @@ test('a conformidade anda pelo readTablePage todas as páginas do dublê de uma 
   )
 })
 
-function sankhyaTreating(table: string, columns: readonly TreatedColumn[]) {
-  const tables = sankhya.tables ?? assert.fail()
+function treating(table: string, columns: readonly TreatedColumn[]) {
+  const tables = armazem.tables ?? assert.fail()
   const declared = tables.declared.map((each) =>
     each.name === table ? { ...each, treated: { description: 'Um molde.', columns } } : each,
   )
-  return defineConnector({ ...sankhya, tables: { ...tables, declared } })
+  return defineConnector({ ...armazem, tables: { ...tables, declared } })
 }
 
 test('a conformidade recusa o molde que lê uma coluna que a gravação não tem, e o nome repetido ou fora do formato', async () => {
   const nota: TreatedColumn = { column: 'nunota', as: 'nunota', cast: 'KEEP' }
   function checked(columns: readonly TreatedColumn[], table = 'notas') {
-    return assertTreatedColumns(sankhyaTreating(table, columns), sankhyaFake())
+    return assertTreatedColumns(treating(table, columns), armazemFake())
   }
   await checked([nota])
   await assert.rejects(
@@ -204,7 +204,7 @@ test('a conformidade recusa o molde que lê uma coluna que a gravação não tem
   await assert.rejects(checked([{ ...nota, column: 'NUNOTA' }]), /NUNOTA, no column of its source/)
   await assert.rejects(checked([nota], 'financeiro'), /financeiro treats nunota, no column/)
   await assert.rejects(
-    checked([nota, { column: 'codemp', as: 'nunota', cast: 'KEEP' }]),
+    checked([nota, { column: 'codloja', as: 'nunota', cast: 'KEEP' }]),
     /two columns as nunota/,
   )
   for (const as of ['Nota', '1nota', 'nota"', ''])

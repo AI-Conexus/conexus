@@ -8,26 +8,25 @@ import {
   assertWriteNeedsProofToRefuse,
 } from '@conexus/connector-sdk/testing'
 import { z } from 'zod'
-import { sankhya as sankhyaWithWrites } from './sankhya/definition.ts'
-import { lancarPedido } from './sankhya/operations/vendas.ts'
+import { armazem, lancarPedido } from './test-connector.ts'
 
-/** The Sankhya connector with its one write replaced by a changed copy. */
+/** The invented connector with its one write replaced by a changed copy. */
 function withWrite(changes: Record<string, unknown>) {
-  return defineConnector({ ...sankhyaWithWrites, writes: [{ ...lancarPedido, ...changes }] })
+  return defineConnector({ ...armazem, writes: [{ ...lancarPedido, ...changes }] })
 }
 
 test('as recusas gravadas: o conector as lê com o tipo gravado e todo texto do corpo na mensagem', () => {
-  assertRefusalsRead(sankhyaWithWrites)
-  // The reader before this step dropped the cause the gateway keeps in `error.details`.
+  assertRefusalsRead(armazem)
+  // A reader that drops the cause the provider keeps in `details`.
   const withoutCause = withWrite({
     answer: (answer: ProviderAnswer) => {
       const read = lancarPedido.answer(answer)
       return read.kind === 'REFUSED'
-        ? { ...read, native: { ...read.native, message: 'Ocorreu algum erro inesperado!' } }
+        ? { ...read, native: { ...read.native, message: 'Pedido recusado.' } }
         : read
     },
   })
-  assert.throws(() => assertRefusalsRead(withoutCause), /O produto \[999\] enviado não existe/)
+  assert.throws(() => assertRefusalsRead(withoutCause), /O produto \[999\] não existe/)
   const wrongKind = withWrite({
     answer: (answer: ProviderAnswer) => {
       const read = lancarPedido.answer(answer)
@@ -38,8 +37,8 @@ test('as recusas gravadas: o conector as lê com o tipo gravado e todo texto do 
 })
 
 test('uma escrita só recusa com prova: um 200 sem o id e sem recusa do sistema é ilegível', () => {
-  assertWriteNeedsProofToRefuse(sankhyaWithWrites)
-  // The reader before this change took a 2xx without `retorno` for the vendor's refusal, so the person was told it did not happen.
+  assertWriteNeedsProofToRefuse(armazem)
+  // A reader that takes a 2xx without the id for the vendor's refusal, so the person is told it did not happen.
   const refusesWithoutProof = withWrite({
     answer: (answer: ProviderAnswer) => {
       const read = lancarPedido.answer(answer)
@@ -81,7 +80,7 @@ test('uma escrita declara o incerto e o id; sem eles não compila', () => {
 })
 
 test('os campos fixos existem no input da operação', () => {
-  assertFixedExist(sankhyaWithWrites)
+  assertFixedExist(armazem)
   assert.throws(
     () => assertFixedExist(withWrite({ fixed: ['notaModel'] })),
     /"notaModel" is a field of its input/,

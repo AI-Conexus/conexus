@@ -4,6 +4,6 @@ The core a connector is written on: the definition, operations, logins (pasted k
 
 Entry points (`exports`): `.` (writing a connector, and the Hub) and `./testing` (the conformance, the loopback and OAuth doubles, the documentation page reader), for tests and doubles only.
 
-Test: `pnpm run check:local packages/connector-sdk/src/<file>.test.ts`; most of the core is tested through the real connectors, in `packages/connectors/src/*.test.ts`.
+Test: `pnpm run check:local packages/connector-sdk/src/<file>.test.ts`. A test that needs "a connector" uses the invented one, `src/test-connector.ts` with its double `src/test-connector-fake.ts`; OAuth and what a real connector declares are tested in `packages/connectors/src/*.test.ts`.
 
 Never: import `apps/`, other packages, `pg`, `drizzle-orm`, `fastify` or `@mastra` (rule `connector-sdk-stands-alone`); name a provider (security S36); load `./testing` in a production file (rule `sdk-doubles-only-in-tests-and-doubles`).

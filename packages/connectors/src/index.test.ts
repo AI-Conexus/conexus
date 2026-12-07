@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
 import { test } from 'node:test'
-import type { PerProject } from './calls.ts'
 
 const DOUBLE = /(?:fake[^/]*|tables-fixture|loopback|oauth-double)\.ts$/
 
@@ -28,18 +27,4 @@ test('importing the kit index loads no double or fixture', async () => {
 test('the testing door carries the doubles', async () => {
   const testing = await import('./testing.ts')
   assert.equal(typeof testing.sankhyaFake, 'function')
-})
-
-test('the type an app reads says each connector’s perProject as its definition does', async () => {
-  const { CONNECTORS } = await import('./index.ts')
-  const declared: PerProject = {
-    sankhya: 'one',
-    'mercado-livre': 'many',
-    hubspot: 'many',
-    'google-agenda': 'many',
-  }
-  assert.deepEqual(
-    Object.fromEntries(CONNECTORS.map(({ id, perProject }) => [id, perProject])),
-    declared,
-  )
 })

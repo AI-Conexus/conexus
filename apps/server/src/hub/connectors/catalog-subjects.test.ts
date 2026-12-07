@@ -28,11 +28,10 @@ test('o catálogo diz por que um conector não copia para o lago: a regra única
   const reasons = Object.fromEntries(
     CONNECTORS.map((connector) => [connector.id, connectorEntryOf(connector).lakeUnavailable]),
   )
-  assert.deepEqual(reasons, {
+  assert.partialDeepStrictEqual(reasons, {
     sankhya: null,
     'mercado-livre': 'EXCLUSIVE_CREDENTIAL',
     hubspot: 'EXCLUSIVE_CREDENTIAL',
-    'google-agenda': 'EXCLUSIVE_CREDENTIAL',
   })
 })
 

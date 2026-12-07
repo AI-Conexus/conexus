@@ -1,5 +1,5 @@
-// What an app's typed client reads of the kit (`@conexus/connectors/calls`): types only, nothing
-// that runs, so the app's bundle carries no line of the kit (security S36).
+// What an app's typed client reads of the kit (`@conexus/connectors/calls`): the app takes types
+// only (rule `app-reads-kit-types-only`), so its bundle carries no line of the kit (security S36).
 
 import type { Operation } from '@conexus/connector-sdk'
 import type { z } from 'zod'
@@ -25,10 +25,11 @@ export type ConnectorReads = Readonly<{
   'mercado-livre': ReadsOf<typeof mercadoLivreReads>
 }>
 
-/** Each connector's `perProject`, as its definition declares it (checked by a test). */
-export type PerProject = Readonly<{
-  sankhya: 'one'
-  'mercado-livre': 'many'
-  hubspot: 'many'
-  'google-agenda': 'many'
-}>
+/** Each connector's `perProject`, as its definition declares it: a value, so a test holds the two equal. */
+export const PER_PROJECT = {
+  sankhya: 'one',
+  'mercado-livre': 'many',
+  hubspot: 'many',
+  'google-agenda': 'many',
+} as const
+export type PerProject = typeof PER_PROJECT
