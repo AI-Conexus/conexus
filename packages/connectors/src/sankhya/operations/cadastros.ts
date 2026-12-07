@@ -1,6 +1,6 @@
+import type { OperationId } from '@conexus/connector-sdk'
+import { get } from '@conexus/connector-sdk'
 import { z } from 'zod'
-import type { OperationId } from '../../kernel/operation.ts'
-import { get } from '../../kernel/operation.ts'
 import { DayAndTime, defineRoute, FirstPage, firstCode, Page } from './route.ts'
 
 export const empresas = defineRoute({

@@ -58,7 +58,7 @@ jobs:
           if changed="$(git diff --no-renames --name-only "origin/${BASE_REF}...HEAD")" && [ -n "$changed" ]; then
             rest="$(grep -vE "$docs" <<<"$changed")" || true
             touches() { grep -qE "$1" <<<"$rest"; }
-            touches '^(packages/connectors/|\.github/workflows/ci\.yml$)' || connectors=false
+            touches '^(packages/connector(s|-sdk)/|\.github/workflows/ci\.yml$)' || connectors=false
             if [ -z "$rest" ]; then
               code=false server=false web=false extraction=false image=false
             elif ! grep -qvE '^apps/(server|web|extraction)/' <<<"$rest" && ! touches '^apps/extraction/tap/'; then

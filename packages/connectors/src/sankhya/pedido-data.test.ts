@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { requestOf } from '@conexus/connector-sdk'
 import { z } from 'zod'
-import { requestOf } from '../kernel/operation.ts'
 import { lancarPedido } from './operations/vendas.ts'
 
 const PEDIDO = {

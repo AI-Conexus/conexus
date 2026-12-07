@@ -1,6 +1,6 @@
+import type { Connector } from '@conexus/connector-sdk'
+import { ConnectorId } from '@conexus/connector-sdk'
 import { hubspot } from './hubspot/definition.ts'
-import type { Connector } from './kernel/definition.ts'
-import { ConnectorId } from './kernel/definition.ts'
 import { mercadoLivre } from './mercado-livre/definition.ts'
 import { sankhya } from './sankhya/definition.ts'
 
@@ -12,34 +12,13 @@ export function connectorOf(id: string): Connector | undefined {
   return parsed.success ? CONNECTORS.find((connector) => connector.id === parsed.data) : undefined
 }
 
-export {
-  type Auth,
-  type ClientCredentialsAuth,
-  type Credential,
-  loggedOutBy,
-  logoutRequest,
-  readToken,
-  tokenRequest,
-} from './kernel/auth.ts'
-export { CredentialClass } from './kernel/credential-class.ts'
-export type { Connector, ConnectorId, ConnectorSkill, ReadDoor } from './kernel/definition.ts'
-export { toolNameOf } from './kernel/definition.ts'
-export { type Numbers, parseExact, parseJson } from './kernel/exact-json.ts'
-export {
-  type AppKeys,
-  type AppSource,
-  authorizeUrl,
-  codeRequest,
-  type GrantAnswered,
-  type OAuth2CodeAuth,
-  readGrant,
-  refreshRequest,
-  revokeRequest,
-} from './kernel/oauth.ts'
 export type {
   Account,
   AccountOf,
   Answered,
+  Connector,
+  ConnectorId,
+  ConnectorSkill,
   ListPaging,
   ListRead,
   Native,
@@ -48,40 +27,61 @@ export type {
   OperationId,
   ProviderAnswer,
   ProviderRequest,
+  ReadDoor,
   Unread,
   WriteOperation,
-} from './kernel/operation.ts'
+} from '@conexus/connector-sdk'
 export {
   AccountRef,
+  type AppKeys,
+  type AppSource,
+  type Auth,
+  authorizeUrl,
+  type ClientCredentialsAuth,
+  CONCURRENT_CALL,
+  type ConnectorTables,
+  type Credential,
+  CredentialClass,
+  codeRequest,
+  connectorSkill,
+  credentialsSource,
+  DiscoveredTable,
   deniesAccess,
+  discoverTables,
+  type Grant,
+  type GrantAnswered,
   Instant,
   isOk,
-  listInputNames,
-  locateOf,
-  requestOf,
-} from './kernel/operation.ts'
-export { toRequest } from './kernel/request.ts'
-export { CONCURRENT_CALL, Rows } from './kernel/rows.ts'
-export {
-  credentialsSource,
-  type Grant,
+  LAKE_NAME_PATTERN,
+  LakeTableName,
   type LoggedOut,
   type LoginRefused,
-  type NeedsReauth,
-  openSession,
-  type ProviderSend,
-  RENEW_BEFORE_MS,
-  type Session,
-  sessionOf,
-  type TokenSource,
-} from './kernel/session.ts'
-export { connectorSkill, type SkillTable } from './kernel/skill.ts'
-export {
-  type ConnectorTables,
-  DiscoveredTable,
   lakeNameOf,
+  listInputNames,
+  locateOf,
+  loggedOutBy,
+  logoutRequest,
+  type NeedsReauth,
+  type Numbers,
+  type OAuth2CodeAuth,
+  openSession,
+  type PageAsk,
+  type ProviderSend,
+  parseExact,
+  parseJson,
+  RENEW_BEFORE_MS,
+  Rows,
+  readGrant,
+  readTablePage,
+  readToken,
+  refreshRequest,
+  requestOf,
+  revokeRequest,
+  type Session,
+  type SkillTable,
   SourceColumn,
   SourceTable,
+  sessionOf,
   sourceOf,
   startDateLimits,
   suggestedLakeName,
@@ -92,33 +92,26 @@ export {
   TableFilter,
   type TableMode,
   TableName,
+  type TablePageRead,
   TablePosition,
+  type TableReach,
   type TableReadFailed,
   type TableSendFailure,
   type TableSource,
   type TableSourceFailure,
-  tablePrefixOf,
-} from './kernel/tables.ts'
-export {
-  type PageAsk,
-  type TablePageRead,
-  type TableReach,
   type TableStop,
-  tableFailureOf,
-} from './kernel/tables-call.ts'
-export {
-  discoverTables,
-  readTablePage,
-  tableCeiling,
-  tableMonths,
-} from './kernel/tables-read.ts'
-export {
-  LAKE_NAME_PATTERN,
-  LakeTableName,
+  type TokenSource,
   type TreatedCast,
   type TreatedColumn,
   type TreatedTable,
+  tableCeiling,
+  tableFailureOf,
+  tableMonths,
+  tablePrefixOf,
+  tokenRequest,
+  toolNameOf,
+  toRequest,
+  treatedColumnType,
   treatedSelect,
-} from './kernel/tables-treated.ts'
-export { treatedColumnType } from './kernel/tables-treated-type.ts'
+} from '@conexus/connector-sdk'
 export { SEARCH_PAGE_ROWS } from './sankhya/search.ts'

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { LakeTableName, lakeNameOf, treatedColumnType, treatedSelect } from '../index.ts'
+import { LakeTableName, lakeNameOf, treatedColumnType, treatedSelect } from './index.ts'
 
 test('o SELECT de um molde lê a atual, dá a cada coluna o nome e o tipo declarados, sem filtro nem junção', () => {
   const sql = treatedSelect(lakeNameOf('sankhya_', 'notas'), {

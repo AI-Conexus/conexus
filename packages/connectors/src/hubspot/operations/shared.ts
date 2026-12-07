@@ -1,7 +1,6 @@
+import type { Answered, Failure, Native, ProviderAnswer, Rows } from '@conexus/connector-sdk'
+import { defineOperation, failedBy, get, isOk, nativeOf, shapeOf } from '@conexus/connector-sdk'
 import { z } from 'zod'
-import type { Answered, Failure, Native, ProviderAnswer } from '../../kernel/operation.ts'
-import { defineOperation, failedBy, get, isOk, nativeOf, shapeOf } from '../../kernel/operation.ts'
-import type { Rows } from '../../kernel/rows.ts'
 
 /** An error body of HubSpot: `{ status: "error", message, category, correlationId }`. */
 const Refusal = z.looseObject({ message: z.string().optional(), category: z.string().optional() })
@@ -14,7 +13,7 @@ function located(body: unknown): Pick<Native, 'code' | 'message'> {
   }
 }
 
-/** A status outside 2xx: a 401 is a token ended early, the Hub renews once and repeats; the rest is the kernel's table. */
+/** A status outside 2xx: a 401 is a token ended early, the Hub renews once and repeats; the rest is the core's table. */
 export function failureOf(answer: ProviderAnswer): Failure | null {
   if (isOk(answer.status)) return null
   const native = nativeOf(answer, located)

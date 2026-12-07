@@ -1,6 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises'
+import { fetchText } from '@conexus/connector-sdk/testing'
 import { z } from 'zod'
-import { fetchText } from '../kernel/page.ts'
 
 // Sankhya's public documentation pages, read at run time and never kept: the cut they give is
 // Sankhya's ("Licença Sankhya"), so nothing of it is committed, cached or uploaded. Only the

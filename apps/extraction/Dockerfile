@@ -19,12 +19,14 @@ COPY apps/edge/package.json apps/edge/
 COPY apps/extraction/tap/package.json apps/extraction/tap/
 COPY packages/hub-api/package.json packages/hub-api/
 COPY packages/app-contract/package.json packages/app-contract/
+COPY packages/connector-sdk/package.json packages/connector-sdk/
 COPY packages/connectors/package.json packages/connectors/
 COPY packages/app/package.json packages/app/
 COPY infra/aws/package.json infra/aws/
 # Node refuses .ts files under node_modules, so the kit stays linked to its folder, as in the Hub's image.
 RUN --mount=type=bind,from=pnpm,source=/opt/pnpm,target=/opt/pnpm --mount=type=cache,id=pnpm,target=/var/cache/pnpm \
   /opt/pnpm/pnpm install --store-dir /var/cache/pnpm --frozen-lockfile --prod --no-optional --filter @conexus/tap...
+COPY packages/connector-sdk packages/connector-sdk
 COPY packages/connectors packages/connectors
 COPY apps/extraction/tap apps/extraction/tap
 

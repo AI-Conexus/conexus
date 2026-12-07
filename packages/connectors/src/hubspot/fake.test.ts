@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { tableReachOf, walkTable } from '../kernel/conformance-tables.ts'
+import { tableReachOf, walkTable } from '@conexus/connector-sdk/testing'
 import { hubspotFake } from '../testing.ts'
 import { hubspot } from './definition.ts'
 

@@ -15,6 +15,7 @@ COPY packages/agents/package.json packages/agents/
 COPY packages/client/package.json packages/client/
 COPY packages/hub-api/package.json packages/hub-api/
 COPY packages/app-contract/package.json packages/app-contract/
+COPY packages/connector-sdk/package.json packages/connector-sdk/
 COPY packages/connectors/package.json packages/connectors/
 COPY packages/app/package.json packages/app/
 COPY packages/app-authoring/package.json packages/app-authoring/
@@ -38,6 +39,7 @@ COPY packages/agents/package.json packages/agents/
 COPY packages/client/package.json packages/client/
 COPY packages/hub-api/package.json packages/hub-api/
 COPY packages/app-contract/package.json packages/app-contract/
+COPY packages/connector-sdk/package.json packages/connector-sdk/
 COPY packages/connectors/package.json packages/connectors/
 COPY packages/app/package.json packages/app/
 COPY packages/app-authoring/package.json packages/app-authoring/
@@ -63,6 +65,7 @@ COPY --from=prod-deps /app/node_modules node_modules
 COPY packages/agents packages/agents
 COPY packages/hub-api packages/hub-api
 COPY packages/app-contract packages/app-contract
+COPY packages/connector-sdk packages/connector-sdk
 COPY packages/connectors packages/connectors
 COPY packages/app packages/app
 COPY packages/app-authoring packages/app-authoring
