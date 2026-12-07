@@ -233,6 +233,7 @@ test('a lista: o membro lê, nada da credencial sai', async (t) => {
       ['sankhya', null],
       ['mercado-livre', 'EXCLUSIVE_CREDENTIAL'],
       ['hubspot', 'EXCLUSIVE_CREDENTIAL'],
+      ['google-agenda', 'EXCLUSIVE_CREDENTIAL'],
     ],
   )
   assert.equal(list.mayManage, false)

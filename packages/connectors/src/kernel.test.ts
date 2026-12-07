@@ -13,7 +13,7 @@ import {
 } from '@conexus/connector-sdk'
 import { LOGO_MAX_BYTES, logoProblems } from '@conexus/connector-sdk/testing'
 import { z } from 'zod'
-import { CONNECTORS, locateOf, readToken, tokenRequest, toRequest } from './index.ts'
+import { locateOf, readToken, tokenRequest, toRequest } from './index.ts'
 import { mercadoLivre } from './mercado-livre/definition.ts'
 import { mercadoLivreReads } from './mercado-livre/operations/index.ts'
 import { sankhya as sankhyaWithWrites } from './sankhya/definition.ts'
