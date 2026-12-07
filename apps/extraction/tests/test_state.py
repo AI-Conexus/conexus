@@ -61,6 +61,7 @@ def test_a_rodada_parada_guarda_o_ponto_da_ultima_pagina_gravada(
     task: Task, monkeypatch: pytest.MonkeyPatch, batch_size_rows: str
 ) -> None:
     monkeypatch.setenv("TARGET_CONEXUS_BATCH_SIZE_ROWS", batch_size_rows)
+    monkeypatch.setenv("TARGET_CONEXUS_PAGES_PER_WRITE", "1")
     stopped = task.spec(NOTAS, whole=False)
     task.aws.refuse_after_gets = 3
     task.run(stopped)
