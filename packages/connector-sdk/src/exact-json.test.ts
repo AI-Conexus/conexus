@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { parseExact, parseJson } from './index.ts'
+import { parseExact, parseJson } from './exact-json.ts'
 
 const BODY = Buffer.from(
   '{"grande":12345678901234567890,"nota":1234567890123.123456,"inteiro":201,"negativo":-7,"exp":1e3,"texto":"9.5","lista":[0.1,null,true]}',

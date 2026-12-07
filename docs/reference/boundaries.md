@@ -1088,7 +1088,7 @@ sealed credential, so both rows of the card's reference table that read "remendo
 - **Why.** A caller's text must never choose the host the Hub sends a credential to (S36), and a
   write must never pass as a read for lack of a class.
 - **Proof.** Tests on the request origin, the refused redirect, the local-only origin and the read
-  door's statement words. Also `kernel.test.ts` "a classe é obrigatória" and "a porta de leitura só
+  door's statement words. Also `definition.test.ts` "a classe é obrigatória" and "a porta de leitura só
   aceita operações read", which fail at compile time or at definition rather than by a line a test
   could fail on.
 - **Revisit when** a connector library runs a provider call inside the Hub with the credential
@@ -1140,7 +1140,7 @@ read and not installed: the copy task's Python runs it, and no Node library hold
   so the renewal and the logout belong together; the copy task (U4) and the Hub read through the
   same rule (decision 0077; the A of the connector).
 - **Proof.** The P2 probe (87 lines, 4 renewals in 100 s, no session left hanging).
-  `packages/connectors/src/session.test.ts` against the Sankhya double with a test clock: a
+  `packages/connector-sdk/src/session.test.ts` against the invented connector's double with a test clock: a
   read longer than the token renews before its end, logs the old one out first and leaves no session
   open after the close; an ended token is renewed without a logout and the read repeated once; a
   second end is `NEEDS_REAUTH`. The Hub's `connections-refresh.test.ts`, `connections-sessions.test.ts`,
@@ -1158,7 +1158,7 @@ read and not installed: the copy task's Python runs it, and no Node library hold
 - **Why.** The copy task holds its own session beside the Hub's only with a shareable credential
   (decision 0077, section Decision).
 - **Proof.** The Sankhya: two logins of the same keys keep their sessions (`conexus-v17-sonda`; the
-  token ends at 300 s in use). `packages/connectors/src/conformance.test.ts` "a classe da credencial".
+  token ends at 300 s in use). `packages/connectors/src/catalog.test.ts` "a classe da credencial".
 - **Revisit when** HubSpot's renewal is measured.
 
 ## Connectors: the Mercado Livre documentation check
@@ -1245,7 +1245,7 @@ reference tool checks a read against its documentation.
   every month since. `apps/extraction/tests/test_update.py`, "a janela troca o que leu": the month
   that lost a row in the source loses it in the lake, and the months outside the re-read stay, the
   later ones too; "o mês que a fonte esvaziou sai da janela": one month and the whole window.
-  `packages/connectors/src/conformance.test.ts`, "a declaração por tabela", refuses a window on a column that is not
+  `packages/connector-sdk/src/tables-declared.test.ts`, "a declaração por tabela", refuses a window on a column that is not
   a date.
 - **Proved in the lab (2026-11-26, v0.24.132).** Rounds of a window table ran the month count on the
   real Oracle and the delete by month on Athena.

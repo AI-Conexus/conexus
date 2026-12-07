@@ -725,11 +725,11 @@
       "name": "entrar a caminho de outra página leva o foco ao título dela, não ao corpo \\(#32-4\\)"
     },
     {
-      "file": "packages/connectors/src/kernel.test.ts",
+      "file": "packages/connector-sdk/src/definition.test.ts",
       "name": "o Testar é uma leitura do próprio conector, que não depende de outra"
     },
     {
-      "file": "packages/connectors/src/kernel.test.ts",
+      "file": "packages/connector-sdk/src/definition.test.ts",
       "name": "o pedido fica na origem fixa"
     },
     {

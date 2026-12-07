@@ -2,8 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { defineConnector, defineTables } from '@conexus/connector-sdk'
 import { ZodError } from 'zod'
-import { CONNECTORS } from './index.ts'
-import { sankhya } from './sankhya/definition.ts'
+import { armazem } from './test-connector.ts'
 
 type Declared = Parameters<typeof defineTables>[0]['declared'][number]
 
@@ -12,15 +11,15 @@ const BASE: Declared = {
   label: 'Teste',
   description: 'Uma tabela de teste.',
   group: 'vendas',
-  source: { kind: 'TABLE', table: 'AD_TESTE' },
+  source: { kind: 'TABLE', table: 'TESTE' },
   key: ['NUNOTA'],
-  mode: { kind: 'CHANGED', column: 'DTALTER', registry: false },
+  mode: { kind: 'CHANGED', column: 'ALTERADO', registry: false },
   history: false,
   columns: {
     kind: 'DECLARED',
     columns: [
       { name: 'NUNOTA', type: 'bigint', description: null, path: 'NUNOTA' },
-      { name: 'DTALTER', type: 'timestamp', description: null, path: 'DTALTER' },
+      { name: 'ALTERADO', type: 'timestamp', description: null, path: 'ALTERADO' },
       { name: 'TIPMOV', type: 'text', description: null, path: 'TIPMOV' },
     ],
   },
@@ -30,7 +29,7 @@ function withTables(
   declared: readonly Declared[],
   a: { discover?: boolean; ceiling?: boolean; id?: string } = {},
 ) {
-  const { id: _id, tables, ...rest } = sankhya
+  const { id: _id, tables, ...rest } = armazem
   const hooks = {
     ...(a.discover === false ? {} : { discover: tables?.discover }),
     ...(a.ceiling === false ? {} : { ceiling: tables?.ceiling }),
@@ -40,7 +39,7 @@ function withTables(
   const kept = tables?.declared ?? []
   return defineConnector({
     ...rest,
-    id: a.id ?? 'sankhya',
+    id: a.id ?? 'armazem',
     tables: { ...hooks, declared: [...kept, ...defineTables({ declared }).declared] },
   })
 }
@@ -49,7 +48,7 @@ function withTables(
 const REFUSED: [string, () => unknown, RegExp | typeof ZodError][] = [
   [
     'dois nomes sugeridos iguais',
-    () => withTables([BASE, { ...BASE, source: { kind: 'TABLE', table: 'AD_OUTRA' } }]),
+    () => withTables([BASE, { ...BASE, source: { kind: 'TABLE', table: 'OUTRA' } }]),
     /suggests one lake name twice/,
   ],
   ['um nome fora do padrão', () => withTables([{ ...BASE, name: 'Notas' }]), ZodError],
@@ -57,7 +56,7 @@ const REFUSED: [string, () => unknown, RegExp | typeof ZodError][] = [
   [
     'a mesma origem duas vezes com uma coluna que não é da chave',
     () => withTables([BASE, { ...BASE, name: 'teste_dois' }]),
-    /read twice with DTALTER/,
+    /read twice with ALTERADO/,
   ],
   [
     'uma chave fora das colunas',
@@ -91,21 +90,21 @@ const REFUSED: [string, () => unknown, RegExp | typeof ZodError][] = [
       withTables([{ ...BASE, columns: { kind: 'DISCOVERED', exclude: [] } }], {
         discover: false,
       }),
-    /teste discovers its columns, and sankhya has no discovery|notas discovers its columns, and sankhya has no discovery/,
+    /discovers its columns, and armazem has no discovery/,
   ],
   [
     'uma tabela só do que mudou de uma fonte sem o teto',
     () => withTables([BASE], { ceiling: false }),
-    /follows DTALTER, and sankhya asks no ceiling/,
+    /follows ALTERADO, and armazem asks no ceiling/,
   ],
   [
     'uma descoberta que não pede tabela',
     () =>
       defineConnector({
-        ...sankhya,
+        ...armazem,
         tables: {
-          ...(sankhya.tables ?? assert.fail()),
-          discover: { ...(sankhya.tables?.discover ?? assert.fail()), tables: 0 },
+          ...(armazem.tables ?? assert.fail()),
+          discover: { ...(armazem.tables?.discover ?? assert.fail()), tables: 0 },
         },
       }),
     /A discovery asks tables/,
@@ -155,23 +154,14 @@ const REFUSED: [string, () => unknown, RegExp | typeof ZodError][] = [
   ],
 ]
 
-test('a declaração por tabela: a conformidade recusa o que não se lê, e aceita a lista de cada conector', () => {
-  for (const connector of CONNECTORS) assert.equal('copy' in connector, false, connector.id)
+test('a declaração por tabela: a conformidade recusa o que não se lê, e aceita a boa', () => {
   assert.doesNotThrow(() => withTables([BASE]))
   for (const [what, define, refusal] of REFUSED) assert.throws(define, refusal, what)
 })
 
-test('a classe da credencial: o Sankhya compartilhável, o Mercado Livre e o HubSpot exclusiva; um login sem a classe é recusado', () => {
-  const classes = Object.fromEntries(
-    CONNECTORS.map((connector) => [connector.id, connector.auth.credentialClass]),
-  )
-  assert.deepEqual(classes, {
-    sankhya: 'SHAREABLE',
-    'mercado-livre': 'EXCLUSIVE',
-    hubspot: 'EXCLUSIVE',
-  })
-  const { id: _id, auth, ...rest } = sankhya
+test('a classe da credencial: um login sem a classe é recusado', () => {
+  const { id: _id, auth, ...rest } = armazem
   const { credentialClass: _class, ...unclassed } = auth
-  const without = { ...rest, id: 'sankhya', auth: { ...unclassed, credentialClass: undefined } }
+  const without = { ...rest, id: 'armazem', auth: { ...unclassed, credentialClass: undefined } }
   assert.throws(() => defineConnector(Object(without)), /credentialClass|Invalid/)
 })

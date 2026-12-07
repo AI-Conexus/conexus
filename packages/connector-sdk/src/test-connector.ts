@@ -1,0 +1,280 @@
+// A connector of an invented system, written as an author writes one: on the package's two public
+// entries and nothing else. The core's tests use it wherever they need "a connector".
+import type { Answered, ProviderAnswer } from '@conexus/connector-sdk'
+import {
+  CeilingInput,
+  clientCredentials,
+  DiscoveredTable,
+  defineConnector,
+  defineOperation,
+  defineTables,
+  failedBy,
+  get,
+  nativeOf,
+  post,
+  Rows,
+  SourceTable,
+  TablePage,
+  TablePageInput,
+} from '@conexus/connector-sdk'
+import { z } from 'zod'
+
+export const TOKEN_ENDED = 'TOKEN_ENDED'
+
+const Refusal = z.looseObject({ code: z.string(), message: z.string(), details: z.string() })
+
+function located(body: unknown) {
+  const refusal = Refusal.safeParse(body)
+  return refusal.success
+    ? { code: refusal.data.code, message: `${refusal.data.message} ${refusal.data.details}` }
+    : { code: null, message: null }
+}
+
+/** One reader for every route: an ended token, the provider's refusal, or a body the schema reads. */
+function reading<O>(body: z.ZodType<O>) {
+  return (answer: ProviderAnswer): Answered<O> => {
+    const native = nativeOf(answer, located)
+    if (answer.status === 403 && native.code === TOKEN_ENDED)
+      return { kind: 'TOKEN_EXPIRED', native }
+    if (answer.status !== 200) return failedBy(answer, native)
+    const read = body.safeParse(answer.body)
+    return read.success ? { kind: 'OK', value: read.data } : { kind: 'UNREADABLE', native }
+  }
+}
+
+const Listed = z
+  .object({
+    items: z.array(z.record(z.string(), z.unknown())),
+    total: z.int(),
+    offset: z.int(),
+    limit: z.int(),
+  })
+  .transform(({ items, total, offset, limit }) =>
+    Rows.parse({ linhas: items, temMais: offset + limit < total, total }),
+  )
+
+const Page = z.object({
+  offset: z.int().min(0),
+  limit: z.int().min(1).max(50),
+  changedFrom: z.string().optional(),
+})
+
+export const lojas = defineOperation({
+  id: 'lojas',
+  class: 'read',
+  subject: 'cadastros',
+  idempotent: true,
+  summary: 'Lista as lojas.',
+  label: 'Lojas',
+  input: z.object({}),
+  output: Listed,
+  probe: () => ({}),
+  request: () => get('/lojas'),
+  answer: reading(Listed),
+})
+
+const pedidos = defineOperation({
+  id: 'pedidos',
+  class: 'read',
+  subject: 'vendas',
+  idempotent: true,
+  summary: 'Lista os pedidos.',
+  label: 'Pedidos',
+  input: Page,
+  output: Listed,
+  list: {
+    paging: { kind: 'OFFSET', offset: 'offset', limit: 'limit', max: 50, ceiling: null },
+    changed: { input: 'changedFrom', field: 'alterado' },
+  },
+  probe: (): z.infer<typeof Page> => ({ offset: 0, limit: 5 }),
+  request: (input) =>
+    get('/pedidos', { offset: input.offset, limit: input.limit, since: input.changedFrom }),
+  answer: reading(Listed),
+})
+
+const Written = z.object({ id: z.int() })
+
+export const lancarPedido = defineOperation({
+  id: 'lancarPedido',
+  class: 'write',
+  subject: 'vendas',
+  idempotent: false,
+  summary: 'Lança um pedido.',
+  label: 'Lançar pedido',
+  input: z.object({ loja: z.int(), produto: z.int() }),
+  output: Written,
+  fixed: ['loja'],
+  uncertain: () => false,
+  idOf: (value) => String(value.id),
+  probe: () => ({ loja: 1, produto: 7 }),
+  request: (input) => post('/pedidos', input),
+  answer: reading(Written),
+})
+
+const Dictionary = z.object({ tables: z.array(DiscoveredTable) })
+const Months = z.object({ months: z.array(z.string()) })
+const Ceiling = z.object({ value: z.string().nullable() })
+
+const discover = defineOperation({
+  id: 'dicionario',
+  class: 'read',
+  subject: 'cadastros',
+  idempotent: true,
+  summary: 'Lê o dicionário.',
+  label: 'Dicionário',
+  input: z.object({ tables: z.array(SourceTable) }),
+  output: Dictionary,
+  probe: () => null,
+  request: (input) => post('/dicionario', input),
+  answer: reading(Dictionary),
+})
+
+const months = defineOperation({
+  id: 'meses',
+  class: 'read',
+  subject: 'cadastros',
+  idempotent: true,
+  summary: 'Conta os meses.',
+  label: 'Meses',
+  input: z.object({ table: SourceTable, column: z.string() }),
+  output: Months,
+  probe: () => null,
+  request: (input) => post('/meses', input),
+  answer: reading(Months),
+})
+
+const ceiling = defineOperation({
+  id: 'teto',
+  class: 'read',
+  subject: 'cadastros',
+  idempotent: true,
+  summary: 'Lê o teto.',
+  label: 'Teto',
+  input: CeilingInput,
+  output: Ceiling,
+  probe: () => null,
+  request: (input) => post('/teto', input),
+  answer: reading(Ceiling),
+})
+
+const readTable = defineOperation({
+  id: 'pagina',
+  class: 'read',
+  subject: 'cadastros',
+  idempotent: true,
+  summary: 'Lê uma página de uma tabela.',
+  label: 'Página',
+  input: TablePageInput,
+  output: TablePage,
+  probe: () => null,
+  request: (input) => post('/pagina', input),
+  answer: reading(TablePage),
+})
+
+const KEPT = { history: false, columns: { kind: 'DISCOVERED', exclude: [] } } as const
+
+const tables = defineTables({
+  discover: { operation: discover, tables: 5 },
+  months,
+  ceiling,
+  readTable: { operation: readTable, page: { rows: 100, bytes: 1_048_576 } },
+  declared: [
+    {
+      ...KEPT,
+      name: 'notas',
+      label: 'Notas',
+      description: 'O cabeçalho de cada nota.',
+      group: 'vendas',
+      source: { kind: 'TABLE', table: 'NOTAS' },
+      key: ['NUNOTA'],
+      mode: { kind: 'CHANGED', column: 'ALTERADO', registry: false },
+      treated: {
+        description: 'Notas.',
+        columns: [{ column: 'nunota', as: 'nota', cast: 'KEEP' }],
+      },
+    },
+    {
+      // The double's dictionary has no such table: a company may lack one the connector declares.
+      ...KEPT,
+      name: 'financeiro',
+      label: 'Financeiro',
+      description: 'Os títulos.',
+      group: 'vendas',
+      source: { kind: 'TABLE', table: 'TITULOS' },
+      key: ['NUFIN'],
+      mode: { kind: 'FULL' },
+    },
+  ],
+})
+
+export const armazem = defineConnector({
+  id: 'armazem',
+  name: 'Armazém',
+  version: '1.0.0',
+  origin: 'https://armazem.test',
+  auth: clientCredentials({
+    credentialClass: 'SHAREABLE',
+    fields: {
+      clientId: {
+        label: 'Client ID',
+        maxLength: 200,
+        help: { text: 'Na área do desenvolvedor.', url: 'https://armazem.test/chaves' },
+        visible: true,
+      },
+      clientSecret: {
+        label: 'Client Secret',
+        maxLength: 200,
+        help: { text: 'Na área do desenvolvedor.', url: 'https://armazem.test/chaves' },
+        visible: false,
+      },
+      appKey: {
+        label: 'Chave do aplicativo',
+        maxLength: 200,
+        help: { text: 'Na tela de integrações.', url: 'https://armazem.test/integracoes' },
+        visible: false,
+      },
+    },
+    token: {
+      path: '/token',
+      form: {
+        client_id: { field: 'clientId' },
+        client_secret: { field: 'clientSecret' },
+        grant_type: { value: 'client_credentials' },
+      },
+      headers: { 'X-App-Key': { field: 'appKey' } },
+    },
+    logout: { path: '/logout', query: {}, body: {}, ended: z.object({ ended: z.literal(true) }) },
+    answer: z
+      .object({ access_token: z.string().min(1), expires_in: z.int().positive() })
+      .transform((token) => ({
+        accessToken: token.access_token,
+        expiresInSeconds: token.expires_in,
+      })),
+  }),
+  account: { kind: 'none' },
+  category: 'ERP',
+  summary: 'Um sistema inventado de vendas.',
+  logo: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><path d="M0 0h1v1z"/></svg>',
+  numbers: 'DOUBLE',
+  perProject: 'one',
+  subjects: { cadastros: 'Cadastros', vendas: 'Vendas' },
+  operations: [lojas, pedidos],
+  writes: [lancarPedido],
+  refusals: [
+    {
+      operation: lancarPedido.id,
+      status: 400,
+      body: { code: 'E1', message: 'Pedido recusado.', details: 'O produto [999] não existe.' },
+      kind: 'REFUSED',
+    },
+  ],
+  check: lojas,
+  callLimit: { countedBy: 'ACCOUNT' },
+  skill: {
+    written: {
+      content: '---\nname: conexus-armazem\ndescription: O sistema inventado.\n---\n# Armazém\n',
+      references: {},
+    },
+  },
+  tables,
+})
