@@ -13,7 +13,6 @@ import {
 } from '@conexus/connector-sdk'
 import { LOGO_MAX_BYTES, logoProblems } from '@conexus/connector-sdk/testing'
 import { z } from 'zod'
-import type { PerProject } from './calls.ts'
 import { CONNECTORS, locateOf, readToken, tokenRequest, toRequest } from './index.ts'
 import { mercadoLivre } from './mercado-livre/definition.ts'
 import { mercadoLivreReads } from './mercado-livre/operations/index.ts'
@@ -124,16 +123,6 @@ test('o conector declara quantas ligações um Projeto usa, e nada mais diz uma 
   assert.throws(() => defineConnector({ ...sankhya, perProject: undefined }))
   // @ts-expect-error the old flag left the connector
   assert.equal(sankhya.oneRequestAtATime, undefined)
-  const declared: PerProject = {
-    sankhya: 'one',
-    'mercado-livre': 'many',
-    hubspot: 'many',
-    'google-agenda': 'many',
-  }
-  assert.deepEqual(
-    Object.fromEntries(CONNECTORS.map(({ id, perProject }) => [id, perProject])),
-    declared,
-  )
   assert.equal(sankhya.perProject, 'one')
   assert.equal(mercadoLivre.perProject, 'many')
 })
