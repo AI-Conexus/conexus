@@ -13,8 +13,8 @@ export type ConnectorApp = Readonly<{
 
 /**
  * The installation's apps, by connector id, from one file (S31): JSON
- * `{ "<connector id>": { "clientId": "...", "clientSecret": "..." } }`, strict, at least one, no
- * empty value. Whether the kit has each connector, and an OAuth one, the connectors subject decides.
+ * `{ "<connector id>": { "clientId": "...", "clientSecret": "..." } }`, strict, no empty value;
+ * `{}` is none. Whether the kit has each connector, and an OAuth one, the connectors subject decides.
  */
 export const ConnectorApps = {
   parse(text: string): ReadonlyMap<string, ConnectorApp> {
@@ -23,7 +23,6 @@ export const ConnectorApps = {
         z.string().regex(/^[a-z][a-z0-9-]{1,31}$/),
         z.strictObject({ clientId: ConnectorClientId, clientSecret: z.string().min(1) }),
       )
-      .refine((all) => Object.keys(all).length > 0)
       .parse(JSON.parse(text))
     return new Map(
       Object.entries(apps).map(([id, app]) => [

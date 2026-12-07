@@ -163,8 +163,8 @@ and tests, and a `public.ts` with what others may use. The import law is
 | AWS, a lab account for now [0072] | The lakes, read by the agents [0079]; Fargate copy tasks; the Hub's stack per company; the CDK platform | [0070] [0073] [0075] [0076] |
 
 **Publish.** Merging a release note tags `main`, builds the image and puts it live with no command
-on the server; no other merge publishes [0035] [0044] [0081]. Migrations run before the
-program starts ([data D9](guides/data.md)).
+on the server [0035] [0044] [0081]; a merge of code publishes only the test Hub [0087]. Migrations
+run before the program starts ([data D9](guides/data.md)).
 
 **Roll back.** One button restores an earlier release's image; migrations only add, so it runs on
 the migrated database ([data D6](guides/data.md)). No image runs from

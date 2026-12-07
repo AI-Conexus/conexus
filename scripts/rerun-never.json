@@ -39,6 +39,7 @@
     "apps/web/src/hub/apps/app-refused.test.tsx",
     "apps/web/src/hub/projects/access.test.tsx",
     "apps/web/src/hub/projects/project-integrations-revoke.test.tsx",
+    "scripts/workflows-server.test.ts",
     "tests/e2e/refusals.test.ts",
     "tests/e2e/test-company.test.ts"
   ],
@@ -874,14 +875,6 @@
     {
       "file": "scripts/workflows.test.ts",
       "name": "o template nasce do commit do Release numa máquina nova do GitHub, depois da imagem conferir main"
-    },
-    {
-      "file": "scripts/workflows.test.ts",
-      "name": "só o Release e o disparo manual chegam ao runner do servidor"
-    },
-    {
-      "file": "scripts/workflows.test.ts",
-      "name": "todo trabalho no runner do servidor passa pelo ambiente production do GitHub"
     },
     {
       "file": "tests/e2e/remove-person.test.ts",

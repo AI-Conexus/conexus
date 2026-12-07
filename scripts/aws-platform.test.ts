@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { execFileSync } from 'node:child_process'
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { delimiter, join, resolve } from 'node:path'
 import { test } from 'node:test'
 import { parse } from 'yaml'
 import { z } from 'zod'
@@ -20,6 +22,7 @@ const Job = z.object({
   permissions: z.record(z.string(), z.string()).optional(),
   uses: z.string().optional(),
   with: z.record(z.string(), z.unknown()).optional(),
+  secrets: z.record(z.string(), z.string()).optional(),
   steps: z.array(Step).default([]),
 })
 const Workflow = z.object({
@@ -55,16 +58,18 @@ test('a plataforma da AWS entra pelo OIDC do ambiente da entrada, sem chave guar
     assert.match(put?.run ?? '', new RegExp(`first\\(\\.\\[\\]\\)\\.${output}`))
   }
   // No stored key; the bucket and the folder come from the platform's outputs (names.ts owns them).
-  assert.doesNotMatch(
-    text('aws-platform.yml'),
-    /\bsecrets\b|aws-access-key-id|conexus-receitas|lago\//,
-  )
+  assert.doesNotMatch(text('aws-platform.yml'), /aws-access-key-id|conexus-receitas|lago\//)
+  const read = text('aws-platform.yml').matchAll(/\bsecrets\.(\w+)/g)
+  assert.deepEqual([...new Set([...read].map((m) => m[1]))], ['AWS_ALARM_EMAIL', 'HUB_SOURCE_IP'])
   assert.match(put?.run ?? '', /--key "\$prefix\$version\.json"[\s\S]*--if-none-match '\*'/)
 })
 
 test('o ambiente é production quando a Publish chama sem entrada, e à mão só production ou teste', () => {
   assert.deepEqual(awsPlatform.on, {
-    workflow_call: { inputs: { environment: { type: 'string', default: 'production' } } },
+    workflow_call: {
+      inputs: { environment: { type: 'string', default: 'production' } },
+      secrets: { AWS_ALARM_EMAIL: { required: false }, HUB_SOURCE_IP: { required: false } },
+    },
     workflow_dispatch: {
       inputs: {
         environment: { type: 'choice', options: ['production', 'teste'], default: 'production' },
@@ -105,4 +110,60 @@ test('a imagem da cópia antes da plataforma', () => {
     ['${{', 'steps.copy-image.outputs.digest', '}}'].join(' '),
   )
   assert.match(steps[platform]?.run ?? '', /--parameters "CopyImageDigest=\$COPY_IMAGE_DIGEST"/)
+})
+
+/** The parameters the platform step hands to cdk, with a pnpm that only writes down what it got. */
+function cdkParameters(env: Record<string, string>): string[] {
+  const step = awsPlatform.jobs.platform?.steps.find((s) => s.run?.includes('cdk deploy'))
+  const folder = mkdtempSync(join(tmpdir(), 'aws-platform-'))
+  try {
+    const pnpm = join(folder, 'pnpm')
+    writeFileSync(pnpm, '#!/bin/sh\nprintf "%s\\n" "$@"\n')
+    chmodSync(pnpm, 0o755)
+    // GitHub's own flags for a `run` with no shell named.
+    const out = execFileSync('bash', ['-e', '-c', step?.run ?? 'exit 1'], {
+      encoding: 'utf8',
+      env: { PATH: `${folder}${delimiter}${process.env.PATH}`, RUNNER_TEMP: folder, ...env },
+    })
+    const args = out.split('\n')
+    return args.filter((_, i) => args[i - 1] === '--parameters')
+  } finally {
+    rmSync(folder, { recursive: true, force: true })
+  }
+}
+
+function secret(name: string): string {
+  return ['${{', `secrets.${name}`, '}}'].join(' ')
+}
+
+// The repository is public, and so is a run's log.
+test('o e-mail do alarme e o endereço do servidor vêm de segredos, que a Publish passa pelo nome', () => {
+  const env = awsPlatform.jobs.platform?.steps.find((s) => s.run?.includes('cdk deploy'))?.env
+  assert.equal(env?.ALARM_EMAIL, secret('AWS_ALARM_EMAIL'))
+  assert.equal(env?.HUB_SOURCE_IP, secret('HUB_SOURCE_IP'))
+  assert.deepEqual(publish.jobs['aws-platform']?.secrets, {
+    AWS_ALARM_EMAIL: secret('AWS_ALARM_EMAIL'),
+    HUB_SOURCE_IP: secret('HUB_SOURCE_IP'),
+  })
+})
+
+test('um segredo ausente fica fora do cdk, que mantém o valor da pilha, em vez de ir vazio', () => {
+  const given = { BUDGET_USD: '10', COPY_IMAGE_DIGEST: 'sha256:ab' }
+  assert.deepEqual(
+    cdkParameters({
+      ...given,
+      ALARM_EMAIL: 'alarme@example.com',
+      HUB_SOURCE_IP: '203.0.113.7/32',
+    }),
+    [
+      'BudgetUsd=10',
+      'AlarmEmail=alarme@example.com',
+      'HubSourceIp=203.0.113.7/32',
+      'CopyImageDigest=sha256:ab',
+    ],
+  )
+  assert.deepEqual(cdkParameters({ ...given, ALARM_EMAIL: '', HUB_SOURCE_IP: '' }), [
+    'BudgetUsd=10',
+    'CopyImageDigest=sha256:ab',
+  ])
 })
