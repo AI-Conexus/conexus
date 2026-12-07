@@ -4,9 +4,8 @@ Status: Accepted
 
 ## Context
 
-A provider's 429 showed "não consegui ler" in Testar, and the kit never saw the response
-headers, so `Retry-After` was lost. No reference throttles against a provider's quota, and
-Conexus has one Mercado Livre app, so every company shares it. Basis: the founder approved the study's path on 2026-10-30.
+A provider's 429 showed "não consegui ler" in Testar, and `Retry-After` was lost. No reference throttles against a provider's quota, and
+Conexus has one Mercado Livre app, so every company shares it.
 
 ## Decision
 
@@ -16,9 +15,10 @@ Conexus has one Mercado Livre app, so every company shares it. Basis: the founde
 - **Step 20:** one call at a time per connection, in process; a waiter past its deadline gets DEADLINE.
 - **Copies:** the Hub's clock says when; the run and its queue are
   [0076](../lakehouse/0076-a-copy-runs-as-a-fargate-task-ending-by-a-queue.md).
-- **Not now:** a large workflow engine, Redis, or a limiter shared across Hub copies.
-- The in-process limiter holds only while one Hub process runs. It moves to the database before a
-  second Hub process starts.
+- **Not now:** a workflow engine, Redis or a shared limiter.
+- The in-process limiter holds only while one Hub runs. Before a second: move it to the database,
+  limit the copies' clock's sleep, guard a round's start (unguarded, three Hubs firing together
+  lost 72 to 79 of 100 rounds), share one start line and watch round ends from any Hub.
 
 ## Criterion
 

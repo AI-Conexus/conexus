@@ -154,13 +154,14 @@ The subjects under `apps/server/src/hub/` never import the Builder.
 [`main.ts`](../../apps/server/src/main.ts) wires the subjects,
 [`central-of.ts`](../../apps/server/src/central-of.ts) builds the lakes with the Central, and
 [`conversations-of.ts`](../../apps/server/src/conversations-of.ts) builds the conversations and the
-one `Mastra` instance. That instance registers the Builder's agent and controller, the workflow
-behind the lake's copy clock and the one that prunes Mastra's tables. The Builder reaches the Hub only through the ports `subjectsOf` hands it: a
+one `Mastra` instance. That instance registers the Builder's agent and controller and the workflow
+that prunes Mastra's tables. The Builder reaches the Hub only through the ports `subjectsOf` hands it: a
 machine, the models, the sender of a test app and the lookup of a Projeto's address.
 
 Mastra's lifecycle follows the server's. `prepare` creates Mastra's tables and starts the
-Builder's controller before the listeners open. `start` reconciles the lake clock's schedules and
-calls `mastra.startWorkers()`. On a signal, `settle` stops the scheduler, and `close` pauses the
+Builder's controller before the listeners open. `start` starts the lake's copy clock and
+calls `mastra.startWorkers()`. On a signal, `settle` stops the clock and the scheduler and waits for
+the copy starts in hand, and `close` pauses the
 Builder's machines and then calls `mastra.shutdown()`.
 
 ## Where it lives
