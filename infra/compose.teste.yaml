@@ -4,6 +4,10 @@ name: conexus-teste
 
 services:
   hub:
+    # Production runs on the same server: the test Hub reaches its own limit first.
+    mem_limit: 1536m
+    memswap_limit: 1536m
+    command: ["node", "--max-old-space-size=1024", "apps/server/src/main.ts"]
     environment:
       HUB_PUBLIC_ORIGIN: https://teste.conexus.fun
       HUB_APPS_NAMESPACE: conexus-apps-test-hub

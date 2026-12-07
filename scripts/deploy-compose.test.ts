@@ -71,6 +71,19 @@ for (const [environment, expected] of Object.entries(INSTALLATIONS)) {
   })
 }
 
+// The spec of #1641: both Hubs share one server, and the test one cannot take the memory production
+// needs.
+test('the test Hub has 1536 MiB, no swap beyond it and a heap of 1024; production has no limit', () => {
+  const limits = ['production', 'teste'].map((environment) => {
+    const { hub } = project(environment).compose.services
+    return [hub.mem_limit, hub.memswap_limit, hub.command ?? undefined]
+  })
+  assert.deepEqual(limits, [
+    [undefined, undefined, undefined],
+    ['1610612736', '1610612736', ['node', '--max-old-space-size=1024', 'apps/server/src/main.ts']],
+  ])
+})
+
 test('hub.env comes from the root of the environment, and compose.teste.yaml names no other (0087)', () => {
   const files = ['compose.yaml', 'compose.teste.yaml'].map(
     (file) => parse(readFileSync(join(INFRA, file), 'utf8')).services.hub.env_file,
