@@ -23,7 +23,9 @@ test('dois Hubs, um depois do outro: o horário que um já serviu o outro não s
   await dueIn(on, connection, '-1 minute')
   const read = Promise.withResolvers<void>()
   const served = Promise.withResolvers<void>()
+  const errors: unknown[] = []
   const late = clockOn(t, on, {
+    log: { info() {}, error: (fields) => void errors.push(fields) },
     start: async (...asked) => {
       read.resolve()
       await served.promise
@@ -45,6 +47,7 @@ test('dois Hubs, um depois do outro: o horário que um já serviu o outro não s
 
   assert.equal(await opened(on, connection), 1)
   assert.equal(on.aws.tasks().length, 1)
+  assert.deepEqual(errors, [], 'a time another Hub took is no failure')
   assert.deepEqual(await dueOf(on, connection, '1 hour'), NEXT_STEP)
 })
 
@@ -184,6 +187,14 @@ test('o relógio dispara sozinho no horário e, entre um horário e outro, não 
   const slept = seen.asked
   await sleep(500)
   assert.equal(seen.asked, slept, 'silent until the next one')
+
+  await dueIn(on, connection, '600 milliseconds')
+  await clock.wake()
+  await dueIn(on, connection, '1 hour')
+  await clock.wake()
+  const moved = seen.asked
+  await sleep(800)
+  assert.equal(seen.asked, moved, 'the time that was moved away leaves no timer')
 })
 
 test('o fim do relógio espera os disparos em curso, mesmo quando um deles falha antes', async (t) => {

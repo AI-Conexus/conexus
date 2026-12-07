@@ -140,7 +140,7 @@ export function createLakeClock(deps: Deps) {
         logFailure(deps.log, databaseFailure(error))
         return RETRY_MS
       })
-      if (started && wait !== undefined) timer = setTimeout(wake, wait).unref()
+      if (wait !== undefined) timer = setTimeout(wake, wait).unref()
     })
     return lap
   }
