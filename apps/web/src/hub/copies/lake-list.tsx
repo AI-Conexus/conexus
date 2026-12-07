@@ -4,8 +4,8 @@ import { count } from '../../platform/dates.ts'
 import type { FramedColumn } from '../../ui/table.tsx'
 import { FramedTable, TableBody, TableCell, TableRow } from '../../ui/table.tsx'
 import { useIsMobile } from '../../ui/use-mobile.ts'
-import { intervalText, runFailureText } from '../connectors/public.ts'
-import { endedText, RunBadge } from './lake-state.tsx'
+import { intervalText, RunBadge, runFailureText } from '../connectors/public.ts'
+import { endedText } from './lake-state.tsx'
 import { LAKE_LIST_COLUMNS, NO_VALUE } from './text.ts'
 
 const COLUMNS: FramedColumn[] = [

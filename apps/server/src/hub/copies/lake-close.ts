@@ -48,6 +48,8 @@ export type RunTableCounts = Readonly<{
   rounded: number
   rows: number | null
   whole: boolean
+  startedAt?: string | null | undefined
+  endedAt?: string | null | undefined
 }>
 
 /**
@@ -145,6 +147,10 @@ export type CloseDeps = {
   treatment?: () => Pick<TreatmentHooks, 'afterCopy'>
 }
 
+function instantOf(said: string | null | undefined): Date | null {
+  return said ? new Date(said) : null
+}
+
 /** The winning close's counts on each table, and the connection's 100 newest rounds kept. */
 async function counted(
   tx: CommandTx,
@@ -172,6 +178,8 @@ async function counted(
       written: counts.written,
       rows: table.rows ?? 0,
       whole: counts.whole,
+      startedAt: instantOf(counts.startedAt),
+      endedAt: instantOf(counts.endedAt),
     })
   }
   const kept = tx

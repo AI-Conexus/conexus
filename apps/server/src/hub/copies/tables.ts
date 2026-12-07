@@ -186,6 +186,9 @@ export const lakeTableRun = copies.table(
     written: integer('written').notNull(),
     rows: bigint('rows', { mode: 'number' }).notNull(),
     whole: boolean('whole').notNull(),
+    /** The table's copy in the round; null before it began or ended, and in a round with no times. */
+    startedAt: instant('started_at'),
+    endedAt: instant('ended_at'),
   },
   (table) => [
     primaryKey({ columns: [table.runId, table.tableId] }),

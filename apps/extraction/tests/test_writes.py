@@ -243,6 +243,18 @@ def test_o_gravador_parado_no_meio_da_gravacao_nao_entrega_o_ponto(task: Task) -
     assert _raw_keys(task) == []
 
 
+def test_o_fim_da_tabela_nao_e_dito_durante_a_ultima_gravacao(task: Task) -> None:
+    started = task.dumps / "append.started"
+    script = task.dumps / "slow-target"
+    script.write_text(_slow_append(started, 1))
+    with _fed(task, [sys.executable, str(script)]) as target:
+        target.send(_schema(), *_rows(0, 5), _point(None))
+        _until(started.exists)
+        report = json.loads(target.report.read_text())
+        assert report["ended"] == []
+        assert report["times"][STREAM]["endedAt"] is None
+
+
 def _saved_point(task: Task, connection: str) -> int | None:
     """The last key the saved state says the next round starts after."""
     saved = task.state / COMPANY / connection / STATE_ID / "state.json"

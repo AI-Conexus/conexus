@@ -9,8 +9,9 @@ import { Skeleton } from '../../ui/skeleton.tsx'
 import { Empty, ReadFailure } from '../../ui/states.tsx'
 import { FramedTable, TableBody, TableCell, TableRow } from '../../ui/table.tsx'
 import { useIsMobile } from '../../ui/use-mobile.ts'
+import { RunBadge } from '../connectors/public.ts'
 import { lakeTableRunsQuery } from './lake-queries.ts'
-import { RunBadge, whenText } from './lake-state.tsx'
+import { whenText } from './lake-state.tsx'
 import { Failed } from './lake-tabs.tsx'
 import {
   cpuPeakText,
@@ -144,8 +145,9 @@ export function Runs(props: {
   tableId: LakeTableId
   system: string
   tables: number
+  running: boolean
 }) {
-  const runs = useQuery(lakeTableRunsQuery(props.companyId, props.tableId))
+  const runs = useQuery(lakeTableRunsQuery(props.companyId, props.tableId, props.running))
   if (runs.isPending) return <Skeleton className="h-24 w-full" />
   if (runs.isError) return <ReadFailure text={RUNS_FAILED} onRetry={() => void runs.refetch()} />
   if (runs.data.length === 0) return <Empty>{NEVER_RAN}</Empty>

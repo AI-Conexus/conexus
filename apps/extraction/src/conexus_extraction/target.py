@@ -9,6 +9,7 @@ import os
 import threading
 import typing as t
 from collections.abc import Iterator, Mapping, Sequence
+from datetime import UTC, datetime
 from decimal import ROUND_HALF_UP, Context, Decimal
 from pathlib import Path
 from types import FrameType
@@ -29,6 +30,10 @@ ROUND_PREFIX = "conexus.rodada."
 
 DECIMAL = pa.decimal128(38, 9)
 ROUNDING = Context(prec=2 * 38, rounding=ROUND_HALF_UP)
+
+
+def _now() -> str:
+    return datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
 class RunClosed(Exception):
@@ -119,6 +124,8 @@ class LakeSink(BatchSink):
 
     def setup(self) -> None:
         super().setup()
+        # The source starts the table here, so its time counts from before the first row.
+        self.lake.count(self.stream_name)
         self._arrow = arrow_schema(self.schema)
         properties = self.lake.properties_of(self.stream_name)
         with self.lake.writing(self.stream_name):
@@ -134,7 +141,6 @@ class LakeSink(BatchSink):
             with raw.update_schema() as update:
                 update.union_by_name(self._arrow)
         self._raw = raw
-        self.lake.count(self.stream_name)
         # Before any row, and with none: the update reads the round from this record.
         if self._round not in raw.properties:
             self.mark()
@@ -220,6 +226,7 @@ class TargetConexus(Target):
             "closed": False,
             "failed": None,
             "ended": [],
+            "times": {},
         }
 
     def _process_state_message(self, message_dict: dict[str, t.Any]) -> None:
@@ -238,7 +245,7 @@ class TargetConexus(Target):
             if "reread" in bookmarks[stream]:
                 sink = t.cast("LakeSink", self.get_sink(stream))
                 sink.mark(reread=bookmarks[stream]["reread"])
-            self.report(ended=[*self._report["ended"], stream])
+            self.ended(stream)
 
     def _reset_max_record_age(self) -> None:
         # Every drain of all sinks ends here, the SDK's own past 5 minutes included.
@@ -287,6 +294,8 @@ class TargetConexus(Target):
     def count(self, stream: str, *, read: int = 0, written: int = 0, rounded: int = 0) -> None:
         with self._lock:
             first = stream not in self._report["tables"]
+            if first:
+                self._report["times"][stream] = {"startedAt": _now(), "endedAt": None}
             counts = self._report["tables"].setdefault(
                 stream, {"read": 0, "written": 0, "rounded": 0}
             )
@@ -295,6 +304,12 @@ class TargetConexus(Target):
             counts["rounded"] += rounded
             if first or written:
                 self._write_report()
+
+    def ended(self, stream: str) -> None:
+        with self._lock:
+            self._report["ended"].append(stream)
+            self._report["times"][stream]["endedAt"] = _now()
+            self._write_report()
 
     def report(self, **fields: t.Any) -> None:
         with self._lock:

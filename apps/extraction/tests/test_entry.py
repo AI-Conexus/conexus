@@ -10,6 +10,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
+from unittest.mock import ANY
 
 import pyarrow as pa
 import pytest
@@ -51,6 +52,8 @@ def test_um_resultado_por_rodada(task: Task, metadata: Metadata) -> None:
             "rounded": rounded,
             "rows": rows[name],
             "whole": True,
+            "startedAt": ANY,
+            "endedAt": ANY,
         }
         for name, rounded in (("sankhya_notas", 1), ("sankhya_notas_nfe", 0))
     ]

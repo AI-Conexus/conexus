@@ -6,10 +6,9 @@ import { PageTitle } from '../../ui/list.tsx'
 import { Skeleton } from '../../ui/skeleton.tsx'
 import { Empty, ReadFailure } from '../../ui/states.tsx'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../ui/tabs.tsx'
-import { connectionsQuery, connectorName } from '../connectors/public.ts'
+import { connectionsQuery, connectorName, RunBadge } from '../connectors/public.ts'
 import { lakeTablesListQuery } from './lake-queries.ts'
 import { Runs } from './lake-runs.tsx'
-import { RunBadge } from './lake-state.tsx'
 import { Columns, Details, Overview } from './lake-tabs.tsx'
 import { BACK_TO_DATA, CATALOG_FAILED, lakeOfText, NOT_COPIED_ANYMORE, TABLE_TABS } from './text.ts'
 
@@ -74,7 +73,13 @@ function Page(props: {
           <Columns table={table} />
         </TabsContent>
         <TabsContent value="runs">
-          <Runs companyId={companyId} tableId={table.id} system={system} tables={props.tables} />
+          <Runs
+            companyId={companyId}
+            tableId={table.id}
+            system={system}
+            tables={props.tables}
+            running={table.lastRun?.outcome === 'RUNNING'}
+          />
         </TabsContent>
         <TabsContent value="details">
           <Details table={table} system={system} />

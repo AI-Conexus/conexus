@@ -10,11 +10,12 @@ import {
   modeText,
   NAME_FIXED,
   nativeText,
+  RunBadge,
   runFailureText,
   sinceOfTableText,
   WHOLE_HISTORY,
 } from '../connectors/public.ts'
-import { RunBadge, whenText } from './lake-state.tsx'
+import { whenText } from './lake-state.tsx'
 import {
   COLUMN_COLUMNS,
   COLUMNS_FACT,

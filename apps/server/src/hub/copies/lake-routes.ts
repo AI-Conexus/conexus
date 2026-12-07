@@ -2,6 +2,7 @@ import type { CompanyId, ConnectionId, PersonId } from '@conexus/hub-api'
 import {
   getLakeTablesOfConnection,
   LakeTableId,
+  listLakeCopyRuns,
   runLakeCopy,
   setLakeCopy,
   stopLakeCopyRun,
@@ -15,6 +16,7 @@ import { answer, answerAs, serve } from '../../platform/http.ts'
 import { companyScope } from './lake-close.ts'
 import type { LakeCopyDeps } from './lake-copy.ts'
 import { createLakeCopy } from './lake-copy.ts'
+import { lakeCopyRunsOf } from './lake-copy-runs.ts'
 import { createLakeLeave } from './lake-leave.ts'
 import { createLakeList } from './lake-list.ts'
 import { createLakeStop } from './lake-stop.ts'
@@ -74,9 +76,9 @@ async function listOf(deps: LakeCopyDeps, at: Asked) {
 }
 
 /**
- * The routes of a connection's lake copy: the list, the writing of the copy, the run now and its
- * stop. Each admits the person first (the list: who reads the connections; the others: who manages
- * copies), and a connection that is not the company's, or of a connector the kit lacks, is
+ * The routes of a connection's lake copy: the list, its rounds, the writing of the copy, the run now
+ * and its stop. Each admits the person first (the list and the rounds: who reads the connections;
+ * the others: who manages copies), and a connection that is not the company's, or of a connector the kit lacks, is
  * the same not-found as a refusal (S10).
  */
 export function createLakeCopies(deps: LakeCopyDeps) {
@@ -122,6 +124,11 @@ export function createLakeCopies(deps: LakeCopyDeps) {
     serve(app, getLakeTablesOfConnection, async ({ person, params }) =>
       answer(await listOf(deps, { person: person.id, ...params })),
     )
+    serve(app, listLakeCopyRuns, async ({ person, params }) => {
+      const at = { person: person.id, ...params }
+      const { tables } = await admitted(deps, at, 'readConnections')
+      return answer(await lakeCopyRunsOf(deps, at, tables))
+    })
     serve(app, setLakeCopy, async ({ person, params, body, log }) => {
       const view = await set({ person: person.id, ...params }, body)
       log.info({ by: person.id, ...params, tables: body.tables.length }, 'LAKE_COPY_SET')
