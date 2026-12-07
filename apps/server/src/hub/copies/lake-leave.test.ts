@@ -4,7 +4,15 @@ import { until } from '../../platform/test-until.ts'
 import { call } from '../identity/test-hub.ts'
 import { codeOf } from '../identity/test-library.ts'
 import type { LakeCopyOn } from './test-lake-copy.ts'
-import { counts, DAILY, finished, lakeCopyOn, NOTAS, PARCEIROS } from './test-lake-copy.ts'
+import {
+  counts,
+  DAILY,
+  finished,
+  lakeCopyOn,
+  NOTAS,
+  nextDueOf,
+  PARCEIROS,
+} from './test-lake-copy.ts'
 import { silenceDelete } from './test-lake-queue.ts'
 import { testClock } from './test-lake-run.ts'
 
@@ -41,7 +49,7 @@ test('desligar com a rodada aberta: a tarefa para, a rodada fecha INTERRUPTED, a
   const [task] = on.aws.tasks()
   assert.equal(task?.stopped, false)
   assert.equal(on.aws.parameters().length, 1)
-  assert.notEqual(await on.hub.lakeClock.next(connection), null)
+  assert.notEqual(await nextDueOf(on, connection), null)
 
   const answered = await unlink(on, connection)
   assert.equal(answered.statusCode, 200, answered.body)
@@ -54,7 +62,7 @@ test('desligar com a rodada aberta: a tarefa para, a rodada fecha INTERRUPTED, a
   assert.equal(ended?.fields.cause, 'LEAVE')
   assert.equal(await connectionRows(on, connection), 0)
   assert.deepEqual(await counts(on), { copies: 0, tables: 0, runs: 0, parameters: 0 })
-  assert.equal(await on.hub.lakeClock.next(connection), null)
+  assert.equal(await nextDueOf(on, connection), null)
 
   const again = await unlink(on, connection)
   assert.equal(again.statusCode, 200, 'the second finds the row gone and answers')
@@ -91,7 +99,7 @@ test('desligar com a AWS fora: 503 e nada muda; a AWS volta e a repetição term
   assert.equal(await connectionRows(on, connection), 1, 'the connection stays')
   assert.deepEqual(await counts(on), before)
   assert.equal(on.aws.tables().length, 4)
-  assert.notEqual(await on.hub.lakeClock.next(connection), null, 'the clock stays')
+  assert.notEqual(await nextDueOf(on, connection), null, 'the clock stays')
 
   down = false
   assert.equal((await unlink(on, connection)).statusCode, 200)

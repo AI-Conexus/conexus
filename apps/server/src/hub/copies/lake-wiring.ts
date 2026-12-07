@@ -7,15 +7,15 @@ import type { CopySource } from '../connectors/public.ts'
 import { companiesWithConnections } from '../connectors/public.ts'
 import type { IdentityPorts } from '../identity/public.ts'
 import type { StartClock } from '../runs/public.ts'
+import { createLakeClock } from './lake-clock.ts'
 import type { TreatmentHooks } from './lake-close.ts'
-import type { CopyClock } from './lake-copy.ts'
 import { createLakeCopies } from './lake-routes.ts'
 import { createLakeRuns } from './lake-run.ts'
 
 /**
  * The lake copies of the Hub (step "A primeira cópia chega ao lago"): the rounds, with the queue's
- * consumer, over the copy's AWS ports and the connections' reach, and the routes that write and
- * run a copy over those rounds and the connection's clock.
+ * consumer, over the copy's AWS ports and the connections' reach, the routes that write and run a
+ * copy over those rounds, and the clock that starts the scheduled ones.
  */
 export function lakeCopiesOf(deps: {
   database: Database
@@ -28,7 +28,6 @@ export function lakeCopiesOf(deps: {
   lakeStacks: LakeStacks
   source: CopySource
   apps: { publications: PublicationsOf }
-  clock: CopyClock
   tuning?: { now?: (() => Date) | undefined }
   /** A test's clock for a leave's wait on its task's stop. */
   copyStopWait?: StartClock
@@ -36,16 +35,20 @@ export function lakeCopiesOf(deps: {
   treatment: () => TreatmentHooks
 }) {
   const { database, log, source } = deps
+  function companies() {
+    return companiesWithConnections(database)
+  }
   const lakeRuns = createLakeRuns({
     ...{ database, log, source, tasks: deps.copyTasks, publications: deps.apps.publications },
     tables: deps.lakeTables,
-    ...{ queue: deps.copyQueue, companies: () => companiesWithConnections(database) },
+    ...{ queue: deps.copyQueue, companies },
     treatment: deps.treatment,
   })
+  const lakeClock = createLakeClock({ database, log, companies, start: lakeRuns.iniciarRodada })
   const lakeCopies = createLakeCopies({
-    ...{ database, log, source, identity: deps.identity, runs: lakeRuns, clock: deps.clock },
+    ...{ database, log, source, identity: deps.identity, runs: lakeRuns, clock: lakeClock },
     ...{ tasks: deps.copyTasks, tables: deps.lakeTables, stacks: deps.lakeStacks },
     ...{ now: deps.tuning?.now, stopWait: deps.copyStopWait },
   })
-  return { lakeRuns, lakeCopies }
+  return { lakeRuns, lakeCopies, lakeClock }
 }

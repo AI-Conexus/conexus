@@ -49,6 +49,8 @@ export const lakeCopy = copies.table(
     interval: text('interval', { enum: LAKE_INTERVALS }).notNull(),
     startDate: date('start_date', { mode: 'string' }),
     createdAt: instant('created_at').notNull(),
+    /** When the copies' clock starts the next round; null under MANUAL (`lake-clock.ts`). */
+    nextDueAt: instant('next_due_at'),
   },
   (table) => [
     primaryKey({ columns: [table.companyId, table.connectionId] }),

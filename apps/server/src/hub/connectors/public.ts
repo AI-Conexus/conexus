@@ -162,7 +162,7 @@ export function createConnectors(deps: {
   })
 }
 
-/** The companies with a connection, read by the Hub's own login: the lake copies' clocks at start look at no other. */
+/** The companies with a connection, read by the Hub's own login: the lake copies' clock looks at no other. */
 export async function companiesWithConnections(database: Database): Promise<CompanyId[]> {
   const found = await database.installationRead((tx) =>
     tx.execute(sql`select company_id from connectors.companies_with_seals()`),

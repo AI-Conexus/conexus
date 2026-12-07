@@ -7,6 +7,7 @@ import {
   finished,
   lakeCopyOn,
   NOTAS,
+  nextDueOf,
   PARCEIROS,
   PRODUTOS,
   runsOf,
@@ -22,8 +23,7 @@ test('marcar depois: a tabela nova dispara a rodada que lê inteira só ela, e o
     200,
   )
   await finished(on, connection, ['sankhya_notas'])
-  const clockId = `schedule_${connection}`
-  const first = await on.hub.mastra.schedules.get(clockId)
+  const first = await nextDueOf(on, connection)
   const [before] = await on.rows(
     `select c.created_at::text as created_at from copies.lake_table t join copies.lake_copy c using (connection_id) where t.connection_id = $1`,
     [connection],
@@ -40,14 +40,12 @@ test('marcar depois: a tabela nova dispara a rodada que lê inteira só ela, e o
   assert.equal(runs.length, 2)
   assert.deepEqual(wholeOf(on, runs[1]?.id), { sankhya_notas: false, sankhya_parceiros: true })
 
-  const second = await on.hub.mastra.schedules.get(clockId)
-  assert.ok(first?.cron !== undefined && second?.cron !== undefined)
-  assert.notEqual(second.cron, first.cron, 'the interval changed')
-  assert.equal(
-    second.cron.split(' ')[0],
-    first.cron.split(' ')[0],
-    'the minute of the start did not',
-  )
+  const second = await nextDueOf(on, connection)
+  assert.ok(first !== null && second !== null)
+  const hour = 3_600_000
+  assert.ok(first.getTime() - Date.now() > 23 * hour, 'daily: the next round is tomorrow')
+  assert.ok(second.getTime() - Date.now() <= hour, 'the interval changed')
+  assert.equal(second.getUTCMinutes(), first.getUTCMinutes(), 'the minute of the start did not')
   const [after] = await on.rows(
     `select c.created_at::text as created_at from copies.lake_table t join copies.lake_copy c using (connection_id) where t.connection_id = $1 order by name`,
     [connection],

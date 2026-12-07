@@ -21,7 +21,7 @@ export type ConversationThreads = {
   }): Promise<void>
 }
 
-/** A company, and perhaps a Projeto or a person of it: the scope of the lake clock's release too. */
+/** A company, and perhaps a Projeto or a person of it. */
 export type ConversationReleaseScope = {
   companyId: CompanyId
   projectId?: ProjectId

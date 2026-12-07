@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import type { CompanyId, ConnectionId, LakeInterval, LakeTableName } from '@conexus/hub-api'
-import { ConnectionId as ConnectionIdSchema, LakeRunId } from '@conexus/hub-api'
+import type { CompanyId, ConnectionId, LakeTableName } from '@conexus/hub-api'
+import { LakeRunId } from '@conexus/hub-api'
 import { and, eq, isNull, sql } from 'drizzle-orm'
 import type { AwsAnswer, CopyQueue, CopyTasks, LakeTables, Where } from '../../platform/aws.ts'
 import { bucketName, RunParameter, runParameterName, writerRoleArn } from '../../platform/aws.ts'
@@ -13,12 +13,12 @@ import type { CopySource } from '../connectors/public.ts'
 import type { StartClock } from '../runs/public.ts'
 import { launch, MACHINE_CLOCK, tried } from '../runs/public.ts'
 import type { CompanyScope, RunEnd, TreatmentHooks } from './lake-close.ts'
-import { closeLakeRun, companyScope, deleteParameter } from './lake-close.ts'
+import { closeLakeRun, deleteParameter } from './lake-close.ts'
 import { createLakeQueue } from './lake-queue.ts'
 import type { Started } from './lake-spec.ts'
 import { readCopy, specOf, writeColumns } from './lake-spec.ts'
 import { sweepCopy } from './lake-sweep.ts'
-import { lakeCopy, lakeRun } from './tables.ts'
+import { lakeRun } from './tables.ts'
 
 /** The Parameter Store's advanced tier, which `Intelligent-Tiering` picks past the standard 4 KB. */
 const PARAMETER_MAX_BYTES = 8 * 1_024
@@ -45,14 +45,6 @@ export type StartAnswer =
   | Readonly<{ kind: 'ALREADY_RUNNING' }>
   | Readonly<{ kind: 'NO_COPY' }>
 
-/** A connection's copy as the clock reads it at the Hub's start: when it was born and how often it runs. */
-export type ScheduledCopy = Readonly<{
-  companyId: CompanyId
-  connectionId: ConnectionId
-  interval: LakeInterval
-  anchor: Date
-}>
-
 export type LakeRunDeps = {
   database: Database
   tasks: CopyTasks
@@ -61,7 +53,7 @@ export type LakeRunDeps = {
   /** What the round publishes to the company's apps after the lake's update (apps). */
   publications: PublicationsOf
   log: FailureLog
-  /** The companies with a connection, read by the Hub's own login, for the clocks at start. */
+  /** The companies with a connection, read by the Hub's own login, for the queue's open rounds. */
   companies: () => Promise<readonly CompanyId[]>
   clock?: StartClock
   /** Where the task's result and ECS's stop arrive: its consumer is the rounds' end. */
@@ -217,24 +209,6 @@ async function opened(write: Writer, row: Omit<typeof lakeRun.$inferInsert, 'sta
   }
 }
 
-async function scheduled(deps: LakeRunDeps): Promise<ScheduledCopy[]> {
-  const copies: ScheduledCopy[] = []
-  for (const companyId of await deps.companies()) {
-    const rows = await deps.database.read(companyScope(companyId), (tx) =>
-      tx
-        .select({
-          connectionId: lakeCopy.connectionId,
-          interval: lakeCopy.interval,
-          anchor: lakeCopy.createdAt,
-        })
-        .from(lakeCopy),
-    )
-    for (const row of rows)
-      copies.push({ ...row, companyId, connectionId: ConnectionIdSchema.parse(row.connectionId) })
-  }
-  return copies
-}
-
 /**
  * The one start of a connection's round, for its clock and for Rodar agora (Relógio): the sweep of
  * its open round, the round opened (the open-round index refuses a second), then the start in the
@@ -291,8 +265,6 @@ export function createLakeRuns(input: LakeRunDeps) {
     /** The one close, for the queue's consumer (`lake-queue.ts`) and the sweep. */
     closeLakeRun: (at: CompanyScope, close: Parameters<typeof closeLakeRun>[2]) =>
       closeLakeRun(deps, at, close),
-    /** Every copy of a connection, of every company with a connection, for the clocks at start. */
-    scheduled: () => scheduled(deps),
     /** The rounds' end: `start` reads the open rounds once, then the queue while one is open (D27). */
     queue: { start: consumer.start, stop: consumer.stop, reading: consumer.reading },
     /** The consumer told of a treatment round opened and closed, so it reads the queue meanwhile. */

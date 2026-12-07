@@ -43,7 +43,7 @@ export function schedulerOf(log: FailureLog, tickMs: number | undefined) {
 export function createMastra(deps: {
   storage: MastraCompositeStore
   log: FailureLog
-  workflows: Readonly<Record<string, AnyWorkflow>>
+  workflows?: Readonly<Record<string, AnyWorkflow>>
   agents?: Record<string, Agent>
   agentControllers?: Record<string, AgentController>
   schedulerTickMs: number | undefined

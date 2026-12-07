@@ -1,12 +1,9 @@
-import type { LakeClock } from './harness/copy-clock/public.ts'
-import { copyClockWorkflow, createLakeClock } from './harness/copy-clock/public.ts'
-import type { ConversationReleaseScope } from './hub/conversations/public.ts'
+import { once } from 'node:events'
 import { createConversations } from './hub/conversations/public.ts'
-import type { LakeRuns } from './hub/copies/public.ts'
+import type { LakeClock, LakeRuns } from './hub/copies/public.ts'
 import type { BuilderDeps } from './mastra/index.ts'
 import {
   BUILDER_ID,
-  COPY_WORKFLOW,
   conversationThreads,
   createBuilder,
   createMastra,
@@ -21,27 +18,17 @@ type ConversationsDeps = {
   mastraPool: MastraPool
   automationClock: Config['automationClock']
   lakeRuns: () => LakeRuns
+  lakeClock: () => LakeClock
   log: FailureLog
   builder: BuilderDeps
 }
 
-function lakeClockRun(deps: Pick<ConversationsDeps, 'lakeRuns' | 'log'>) {
-  return copyClockWorkflow({
-    start: (at, connection, cause) => deps.lakeRuns().iniciarRodada(at, connection, cause),
-    log: deps.log,
-  })
-}
-
-async function lakeStart(lakeRuns: LakeRuns, clock: LakeClock) {
-  await clock.reconcile(await lakeRuns.scheduled())
-  await lakeRuns.queue.start()
-}
-
 /**
- * The Hub's one `Mastra` on the pool of Mastra's own login (0010), which runs the lake's copy
- * clock and the retention of Mastra's tables, and registers the Builder: its controller starts at
- * `prepare`, and a close pauses the machines `Mastra.shutdown()` does not know. Its tables are made once at `prepare`, its workers
- * start after every subject is made, and a removal releases the lake clock's schedules.
+ * The Hub's one `Mastra` on the pool of Mastra's own login (0010), which runs the retention of
+ * Mastra's tables and registers the Builder: its controller starts at `prepare`, and a close pauses
+ * the machines `Mastra.shutdown()` does not know. Its tables are made once at `prepare`, its workers
+ * start after every subject is made, and the Hub's start and end take the copies' queue and clock
+ * with them.
  */
 export function conversationsOf(deps: ConversationsDeps) {
   const { log } = deps
@@ -51,27 +38,36 @@ export function conversationsOf(deps: ConversationsDeps) {
     log,
     agents: { [BUILDER_ID]: builder.agent },
     agentControllers: { [BUILDER_ID]: builder.controller },
-    workflows: { [COPY_WORKFLOW]: lakeClockRun(deps) },
     schedulerTickMs: deps.automationClock?.schedulerTickMs,
   })
-  const lakeClock = createLakeClock({ mastra, log })
-  const conversations = Object.freeze({
+  return Object.freeze({
     mastra,
-    release: (scope: Parameters<typeof lakeClock.release>[0]) => lakeClock.release(scope),
     async prepare(): Promise<void> {
       await storageOf(mastra).init()
       log.info({}, 'MASTRA_STORAGE_READY')
       await builder.controller.init()
     },
     async start(): Promise<void> {
-      await lakeStart(deps.lakeRuns(), lakeClock)
-      await mastra.startWorkers()
+      await deps.lakeRuns().queue.start()
+      try {
+        await deps.lakeClock().start()
+        await mastra.startWorkers()
+      } catch (error) {
+        // The queue's reader would keep a failed start's process alive, and Docker would not restart it.
+        await deps.lakeRuns().queue.stop()
+        throw error
+      }
       log.info({}, 'MASTRA_WORKERS_STARTED')
     },
-    async settle(): Promise<void> {
+    async settle(bound: AbortSignal): Promise<void> {
+      const cut = once(bound, 'abort')
+      const clock = deps.lakeClock().stop()
       await mastra.getWorker('scheduler')?.stop()
+      // A round opened and not yet started in AWS is lost if the process ends here.
+      await Promise.race([clock.then(() => deps.lakeRuns().idle()), cut])
     },
     async close(): Promise<void> {
+      await deps.lakeClock().stop()
       try {
         await builder.stop()
       } finally {
@@ -80,22 +76,17 @@ export function conversationsOf(deps: ConversationsDeps) {
       }
     },
   })
-  return { conversations, lakeClock }
 }
 
-/** The people's conversations over Mastra's threads; a removal releases them there and in `conversations`. */
+/** The people's conversations over Mastra's threads; a removal releases them. */
 export function ownedConversationsOf(
   deps: Omit<Parameters<typeof createConversations>[0], 'threads'> & {
-    conversations: ReturnType<typeof conversationsOf>['conversations']
+    conversations: ReturnType<typeof conversationsOf>
   },
 ) {
   const { database, identity, conversations } = deps
   const owned = createConversations({
     ...{ database, identity, threads: conversationThreads(conversations.mastra) },
   })
-  async function releaseConversations(scope: ConversationReleaseScope) {
-    await owned.release(scope)
-    await conversations.release(scope)
-  }
-  return { owned, releaseConversations }
+  return { owned, releaseConversations: owned.release }
 }

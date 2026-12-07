@@ -22,7 +22,7 @@ at launch.
 2. **Recoverable by one person.** Every part can be published, rolled back and restored by the
    founder, without a terminal.
 3. **Cheap at rest.** Idle, Conexus leaves its databases asleep [0009], the Hub's woken only at
-   automation fires (data D27).
+   automation fires and by the copies' clock (data D27).
 4. **Native first.** A platform or library feature comes before Conexus code. Each exception names
    the line where the library does less.
 5. **Readable.** One language, one tree, and walls checked by a machine, so a person or an agent
@@ -146,8 +146,8 @@ and tests, and a `public.ts` with what others may use. The import law is
 [adding a subject](how-to/add-a-subject.md). `conexus-hq` is historic [0003].
 
 **Other subjects.** `hub/copies` runs the copies to the lake [0070];
-`hub/treatment` treats the copies; `hub/runs` starts and sweeps both rounds;
-`harness/copy-clock` says when ([the lakehouse](../knowledge/lakehouse/overview.md)).
+`hub/treatment` treats the copies; `hub/runs` starts and sweeps both rounds
+([the lakehouse](../knowledge/lakehouse/overview.md)).
 `hub/ontology` has only tables and a contract. Audit: `hub/audit`. `hub/notifications` sends bell and e-mails,
 `hub/operations` keeps the Central's clients, `hub/status` each start's version. `mastra/` builds the `Mastra` and prunes its traces daily. Packages: [app](../knowledge/apps/app-package.md), [authoring](../knowledge/apps/app-authoring.md),
 [connectors](../.agents/skills/conexus-connector/SKILL.md).
@@ -215,16 +215,17 @@ queries Athena, under grants its marks derive [0078].
 each person; the credential is sealed with the installation key and opened only inside the
 program, for one attempt, by Mastra's processors.
 
-**Work that runs alone.** Scheduled work is rows of Mastra's `mastra.schedules`: automations, the
-Sync's copies and the daily trace prune. A single owner follows [data D25](guides/data.md), as in a
+**Work that runs alone.** Scheduled work is rows of Mastra's `mastra.schedules`: automations and
+the daily trace prune. The Sync's copies have the Hub's own clock in `hub/copies`, with each next
+time in its row. A single owner follows [data D25](guides/data.md), as in a
 copy's run and a model account's refresh. Basis: implemented so; Redis serves
 a scale that does not exist. Lake copies end by a queue, with no lease [0076]. Sessions,
 handoffs and invitations are expired on read; the scheduler sleeps between fires ([data D27](guides/data.md)).
 
 No job touches a machine; it ends with its conversation.
 
-**Shutdown.** The program waits for live Builder turns before exiting; an update waits
-too.
+**Shutdown.** The program waits for live Builder turns and copy starts before exiting; an update
+waits too.
 
 ## 11. Risks and technical debt
 

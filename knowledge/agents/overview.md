@@ -36,7 +36,7 @@ A `dist/` path below is inside the installed `@mastra/core`, unless it names ano
 | Retention | `retention` and `storage.prune()` (`dist/docs/references/reference-storage-retention.md`) | The daily workflow that calls it ([`retention.ts`](../../apps/server/src/mastra/workflows/retention.ts)) |
 | Traces | `Observability` (`dist/docs/references/reference-observability-tracing-configuration.md`) with `MastraStorageExporter` (`@mastra/observability` `dist/docs/references/reference-observability-tracing-exporters-mastra-storage-exporter.md`) | The span types left out and the list length kept |
 | Logger | The `MastraLogger` base class (`dist/logger/logger.d.ts`) | `HubLogger` ([`logger.ts`](../../apps/server/src/mastra/logger.ts)) |
-| Schedules | A workflow's `schedule` field and `mastra.schedules` (`dist/docs/references/docs-workflows-scheduled-workflows.md`) | The copy clock's rows and crons |
+| Schedules | A workflow's `schedule` field and `mastra.schedules` (`dist/docs/references/docs-workflows-scheduled-workflows.md`) | The daily prune's row and cron |
 | Studio | `MastraServer` from `@mastra/fastify` (`dist/docs/references/docs-server-custom-adapters.md`) and `server.auth` (`dist/docs/references/docs-studio-auth.md`) | Where it mounts, its auth and its CORS ([`studio.ts`](../../apps/server/src/mastra/studio.ts)) |
 | Conversations | The `AgentController`, threads and memory (`dist/docs/references/reference-agent-controller-agent-controller-class.md`) | Whose each conversation is, and how one is erased |
 
@@ -67,7 +67,6 @@ gives the query.
 
 | Workflow | When it runs | What it does |
 | --- | --- | --- |
-| `conexus-copy-run` | One schedule per copy that is not `MANUAL`, in São Paulo time | One step that opens the copy's round and ends ([`harness/copy-clock`](../../apps/server/src/harness/copy-clock/)) |
 | `conexus-retention-prune` | Daily at 03:30 | The retention above |
 
 The instance sets `recovery: { workflows: 'off' }`, so a restart does not run again what a dead
@@ -75,13 +74,13 @@ process left running: that would repeat paid model calls. A schedule whose workf
 deleted after five misses, and a publish failure is logged as `SCHEDULE_PUBLISH_FAILED`. The
 `recovery` option is typed in `dist/mastra/index.d.ts`, and the scheduler's options in
 `dist/workflows/scheduler/types.d.ts`.
-[The lakehouse](../lakehouse/overview.md) follows a round after the clock opens it.
+The lake's copy clock is not a Mastra workflow; [the lakehouse](../lakehouse/overview.md) has it.
 
 ### Start and stop
 
 `prepare` creates Mastra's tables and calls the Builder controller's `init`, before the listeners
-open. `start` reconciles the copy clocks, starts the copy queue and calls `mastra.startWorkers()`.
-On a signal, `settle` stops the scheduler. `close` stops the Builder's machines, then calls
+open. `start` starts the copy queue, then the copy clock, and calls `mastra.startWorkers()`.
+On a signal, `settle` stops the copy clock and the scheduler, and waits for the copy starts in hand. `close` stops the Builder's machines, then calls
 `mastra.shutdown()` and stops the copy queue.
 
 ### Models
@@ -137,7 +136,7 @@ imports that entry only in [`mastra/`](../../apps/server/src/mastra/); its setti
 | The instance, storage, logger, models, Studio and the retention workflow | [`apps/server/src/mastra/`](../../apps/server/src/mastra/) |
 | The wiring and lifecycle | [`conversations-of.ts`](../../apps/server/src/conversations-of.ts) |
 | Whose conversation it is | [`hub/conversations`](../../apps/server/src/hub/conversations/) |
-| The copy clock | [`harness/copy-clock`](../../apps/server/src/harness/copy-clock/) |
+| The copy clock | [`lake-clock.ts`](../../apps/server/src/hub/copies/lake-clock.ts) |
 | The agent's package | [`packages/agents/`](../../packages/agents/) |
 
 ## What exists today

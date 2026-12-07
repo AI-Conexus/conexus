@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { DAILY, finished, lakeCopyOn, NOTAS, PARCEIROS } from '../copies/test-lake-copy.ts'
+import {
+  DAILY,
+  finished,
+  lakeCopyOn,
+  NOTAS,
+  nextDueOf,
+  PARCEIROS,
+} from '../copies/test-lake-copy.ts'
 import { call, personOn } from '../identity/test-hub.ts'
 import { codeOf } from '../identity/test-library.ts'
 import {
@@ -121,8 +128,7 @@ test('o lago com tabela: apaga as tabelas, depois a pilha, e na mesma passada as
     'current/sankhya_parceiros',
     'tratado/sankhya_notas',
   )
-  const clockId = `schedule_${connection}`
-  assert.notEqual(await on.hub.mastra.schedules.get(clockId), null)
+  assert.notEqual(await nextDueOf(on, connection), null)
   const url = `/api/clients/${on.companyId}/lake`
 
   const refused = await call(on.hub, operator, 'DELETE', url, asked)
@@ -130,7 +136,7 @@ test('o lago com tabela: apaga as tabelas, depois a pilha, e na mesma passada as
   assert.equal(Object(refused.json()).lake.state, 'DELETING')
   assert.equal(on.aws.tables().length, 5, 'AWS out: no table dropped')
   assert.deepEqual(await copiesLeft(on), { copies: 1, tables: 2 }, 'AWS out: the copies stay')
-  assert.notEqual(await on.hub.mastra.schedules.get(clockId), null, 'AWS out: the clock stays')
+  assert.notEqual(await nextDueOf(on, connection), null, 'AWS out: the next time stays')
   assert.equal(on.aws.stacks()[0]?.status, 'CREATE_COMPLETE', 'AWS out: the stack is not deleted')
 
   down = false
@@ -138,7 +144,7 @@ test('o lago com tabela: apaga as tabelas, depois a pilha, e na mesma passada as
   assert.equal(read.statusCode, 200)
   assert.deepEqual(on.aws.tables(), [])
   assert.deepEqual(await copiesLeft(on), { copies: 0, tables: 0 })
-  assert.equal(await on.hub.mastra.schedules.get(clockId), null, 'the clock left with the lake')
+  assert.equal(await nextDueOf(on, connection), null, 'the next time left with the lake')
   assert.equal(on.aws.stacks()[0]?.status, 'DELETE_IN_PROGRESS')
   await call(on.hub, operator, 'GET', url)
   const settled = await call(on.hub, operator, 'GET', url)

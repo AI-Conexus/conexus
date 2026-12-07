@@ -16,7 +16,7 @@ import { RUN_COLUMNS, runViewOf } from './lake-run-view.ts'
 import { lakeCopy, lakeRun, lakeTable, lakeTableRun } from './tables.ts'
 
 type Viewer = Readonly<{ person: PersonId; companyId: CompanyId }>
-type Deps = Pick<LakeCopyDeps, 'database' | 'identity' | 'source' | 'clock' | 'log'>
+type Deps = Pick<LakeCopyDeps, 'database' | 'identity' | 'source' | 'log'>
 type Found = Extract<Awaited<ReturnType<Deps['source']['connection']>>, { kind: 'FOUND' }>
 
 function whoOf(viewer: Viewer) {
@@ -35,6 +35,7 @@ function storedOf(deps: Deps, viewer: Viewer) {
         rows: lakeTable.rows,
         interval: lakeCopy.interval,
         startDate: lakeCopy.startDate,
+        next: lakeCopy.nextDueAt,
       })
       .from(lakeTable)
       .innerJoin(
@@ -70,7 +71,7 @@ function storedOf(deps: Deps, viewer: Viewer) {
 
 type Stored = Awaited<ReturnType<typeof storedOf>>
 
-function summaryOf(stored: Stored, row: Stored['marked'][number], found: Found, next: Date | null) {
+function summaryOf(stored: Stored, row: Stored['marked'][number], found: Found) {
   const declaration = found.tables.find((each) => each.source === row.source)
   if (declaration === undefined) return undefined
   const run = stored.runs.find((each) => each.connectionId === row.connectionId)
@@ -88,7 +89,7 @@ function summaryOf(stored: Stored, row: Stored['marked'][number], found: Found, 
     columns: row.columns,
     lastRun:
       run === undefined ? null : runViewOf(run, own ?? { read: 0, written: 0, whole: run.whole }),
-    next: next === null ? null : next.toISOString(),
+    next: row.next === null ? null : row.next.toISOString(),
   })
 }
 
@@ -148,15 +149,9 @@ function runsOf(deps: Deps, viewer: Viewer, tableId: LakeTableId) {
   })
 }
 
-type Known = Readonly<{ found: Found | null; next: Date | null }>
-
-async function knownOf(deps: Deps, viewer: Viewer, connectionId: ConnectionId): Promise<Known> {
-  const at = { companyId: viewer.companyId, connectionId }
-  const found = await deps.source.connection(at)
-  return {
-    found: found.kind === 'FOUND' ? found : null,
-    next: await deps.clock.next(at.connectionId),
-  }
+async function foundOf(deps: Deps, viewer: Viewer, connectionId: ConnectionId) {
+  const found = await deps.source.connection({ companyId: viewer.companyId, connectionId })
+  return found.kind === 'FOUND' ? found : null
 }
 
 function byConnectionThenName(a: LakeTableSummary, b: LakeTableSummary): number {
@@ -175,13 +170,13 @@ export function createLakeList(deps: Deps) {
   async function tables(viewer: Viewer): Promise<LakeTableSummary[]> {
     const stored = await storedOf(deps, viewer)
     const summaries: LakeTableSummary[] = []
-    const seen = new Map<string, Known>()
+    const seen = new Map<string, Found | null>()
     for (const row of stored.marked) {
       const connectionId = ConnectionId.parse(row.connectionId)
-      const known = seen.get(connectionId) ?? (await knownOf(deps, viewer, connectionId))
-      seen.set(connectionId, known)
-      if (known.found === null) continue
-      const summary = summaryOf(stored, row, known.found, known.next)
+      if (!seen.has(connectionId)) seen.set(connectionId, await foundOf(deps, viewer, connectionId))
+      const found = seen.get(connectionId)
+      if (!found) continue
+      const summary = summaryOf(stored, row, found)
       if (summary !== undefined) summaries.push(summary)
       else
         deps.log.error(

@@ -1,6 +1,5 @@
 {
   "src/boot.test.ts": 48.2,
-  "src/harness/copy-clock/clock.test.ts": 5.3,
   "src/harness/memory/controller-in.test.ts": 0.1,
   "src/harness/model-accounts/auto-memory-model.test.ts": 0.1,
   "src/harness/model-accounts/claude/claude.test.ts": 4,
@@ -92,6 +91,11 @@
   "src/hub/connectors/write-returned.test.ts": 11.5,
   "src/hub/connectors/write-stamp.test.ts": 3,
   "src/hub/connectors/write.test.ts": 29.3,
+  "src/hub/copies/lake-clock-boot.test.ts": 8,
+  "src/hub/copies/lake-clock-kill.test.ts": 11,
+  "src/hub/copies/lake-clock-save.test.ts": 7.6,
+  "src/hub/copies/lake-clock-stop.test.ts": 7.6,
+  "src/hub/copies/lake-clock.test.ts": 20.5,
   "src/hub/copies/lake-copy-run.test.ts": 13.2,
   "src/hub/copies/lake-copy.test.ts": 17,
   "src/hub/copies/lake-leave.test.ts": 21.2,

@@ -93,10 +93,10 @@ async function endRounds(deps: LakeCopyDeps, at: Of, where: Where | null, rounds
 }
 
 /**
- * What a copy owes before its connection's row goes: its rounds ended in AWS, the tables dropped
- * in both areas, the clock taken, each AWS first and the row after, so with AWS out the call
- * answers 503 and the row stays; a connection with no copy never calls AWS. The row's key takes
- * `lake_copy` with it.
+ * What a copy owes before its connection's row goes: its rounds ended in AWS and the tables dropped
+ * in both areas, each AWS first and the row after, so with AWS out the call answers 503 and the row
+ * stays; a connection with no copy never calls AWS. The row's key takes `lake_copy`, and the next
+ * time in it.
  */
 export function createLakeLeave(deps: LakeCopyDeps) {
   return {
@@ -119,7 +119,6 @@ export function createLakeLeave(deps: LakeCopyDeps) {
       const { lake } = found
       await endRounds(deps, at, lake?.where ?? null, found.rounds)
       if (lake !== null) await dropTables(deps, at, lake, found.tables)
-      await deps.clock.remove(at.connectionId)
       deps.log.info(
         { companyId: at.companyId, connectionId: at.connectionId, tables: found.tables.length },
         'LAKE_COPY_LEFT',
@@ -128,7 +127,7 @@ export function createLakeLeave(deps: LakeCopyDeps) {
 
     /**
      * The company's lake leaving, after its tables are dropped: each connection's rounds ended in
-     * AWS as a leave ends them, its clock taken, then the copies' rows, which carry the tables and
+     * AWS as a leave ends them, then the copies' rows, which carry the next times, the tables and
      * the rounds.
      */
     async erase(companyId: CompanyId): Promise<void> {
@@ -144,7 +143,6 @@ export function createLakeLeave(deps: LakeCopyDeps) {
       })
       for (const { connectionId, rounds } of found.each) {
         await endRounds(deps, { companyId, connectionId }, found.lake?.where ?? null, rounds)
-        await deps.clock.remove(connectionId)
       }
       await deps.database.command(scope, (tx) =>
         tx.delete(lakeCopy).where(eq(lakeCopy.companyId, companyId)),

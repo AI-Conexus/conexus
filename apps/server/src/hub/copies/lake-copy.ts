@@ -10,13 +10,13 @@ import type { LakeArea } from '../../platform/lake-areas.ts'
 import type { CopyColumn, CopySource, CopyTable } from '../connectors/public.ts'
 import type { IdentityPorts } from '../identity/public.ts'
 import type { StartClock } from '../runs/public.ts'
+import type { LakeClock } from './lake-clock.ts'
+import { COPY_TIMEZONE } from './lake-clock.ts'
 import { companyScope, lakeOf } from './lake-close.ts'
 import type { Added, Plan, Row } from './lake-copy-write.ts'
 import { dropCopy, writePlan } from './lake-copy-write.ts'
-import type { LakeRuns, ScheduledCopy } from './lake-run.ts'
+import type { LakeRuns } from './lake-run.ts'
 import { lakeCopy, lakeRun, lakeTable } from './tables.ts'
-
-export const COPY_TIMEZONE = 'America/Sao_Paulo'
 
 const TODAY = new Intl.DateTimeFormat('en-CA', {
   timeZone: COPY_TIMEZONE,
@@ -33,21 +33,14 @@ const READY_STACK = new Set<string>(['CREATE_COMPLETE', 'UPDATE_COMPLETE'])
 /** The areas that hold a table of a copy's name: the copy's two and its treated one. */
 const AREAS_OF_A_COPY = ['raw', 'current', 'tratado'] as const satisfies readonly LakeArea[]
 
-/** What the copy's writing asks of the connection's clock: it only says when. */
-export type CopyClock = {
-  set(copy: ScheduledCopy): Promise<void>
-  remove(connection: ConnectionId): Promise<void>
-  /** The clock's next fire, or null when the connection has none (MANUAL). */
-  next(connection: ConnectionId): Promise<Date | null>
-}
-
 export type LakeCopyDeps = {
   database: Database
   identity: IdentityPorts
   source: CopySource
   runs: Pick<LakeRuns, 'iniciarRodada' | 'closeLakeRun'>
   tasks: Pick<CopyTasks, 'deleteRun' | 'stop' | 'state' | 'find'>
-  clock: CopyClock
+  /** Told of a saved copy, so it reads the copies' next times again. */
+  clock: Pick<LakeClock, 'wake'>
   stacks: Pick<LakeStacks, 'status'>
   tables: LakeTables
   log: FailureLog
@@ -64,7 +57,7 @@ export type Marker = Readonly<{
 }>
 
 type State = Readonly<{
-  copy: { interval: string; startDate: string | null; createdAt: Date } | undefined
+  copy: { interval: string; startDate: string | null } | undefined
   tables: readonly Row[]
   taken: ReadonlySet<string>
   runOpen: boolean
@@ -73,11 +66,7 @@ type State = Readonly<{
 
 async function stateOf(tx: CommandTx, at: Marker): Promise<State> {
   const [copy] = await tx
-    .select({
-      interval: lakeCopy.interval,
-      startDate: lakeCopy.startDate,
-      createdAt: lakeCopy.createdAt,
-    })
+    .select({ interval: lakeCopy.interval, startDate: lakeCopy.startDate })
     .from(lakeCopy)
     .where(eq(lakeCopy.connectionId, at.connectionId))
   const all = await tx
@@ -226,12 +215,9 @@ async function written(
   write: Readonly<{ columns: ReadonlyMap<string, readonly CopyColumn[]>; connector: ConnectorId }>,
 ) {
   const kept = state.tables.length - plan.remove.length + plan.add.length
-  if (kept === 0) {
-    await dropCopy(tx, at.connectionId, state.copy)
-    return undefined
-  }
+  if (kept === 0) return dropCopy(tx, at.connectionId, state.copy)
   const existing = state.copy
-  return writePlan(tx, { at, plan, existing, connector: write.connector }, write.columns)
+  await writePlan(tx, { at, plan, existing, connector: write.connector }, write.columns)
 }
 
 async function dictionaryOf(deps: LakeCopyDeps, at: Marker, plan: Plan) {
@@ -247,16 +233,17 @@ async function dropUnmarked(deps: LakeCopyDeps, at: Marker, state: State, plan: 
 
 /**
  * Writes a connection's copy in one transaction that holds the person's role (security S8): the
- * request checked, the unmarked tables dropped in AWS, then the copy and its rows; after it, the
- * clock (none under MANUAL) and, if a table was born, one round that reads only it whole. Changing
- * only the date or the interval starts nothing. The last table unmarked takes the copy and its clock.
+ * request checked, the unmarked tables dropped in AWS, then the copy, its rows and, on a new
+ * interval, its next time (none under MANUAL); after it, the clock told and, if a table was born,
+ * one round that reads only it whole. Changing only the date or the interval starts nothing. The
+ * last table unmarked takes the copy and its next time.
  */
 export function createLakeCopy(deps: LakeCopyDeps) {
   const now = deps.now ?? (() => new Date())
   return Object.freeze({
     async set(at: Marker, body: SetLakeCopy, found: Declared): Promise<void> {
       const who = { personId: at.person, companyId: at.companyId }
-      const done = await refusedIfTaken(() =>
+      const plan = await refusedIfTaken(() =>
         deps.identity.commandAs(who, 'manageCopies', async (tx) => {
           await transactionLock(tx, `conexus.lake-copy:${at.connectionId}`)
           const state = await stateOf(tx, at)
@@ -264,21 +251,11 @@ export function createLakeCopy(deps: LakeCopyDeps) {
           if (plan.add.length > 0) await ensureReady(deps, at, state.lake)
           await dropUnmarked(deps, at, state, plan)
           const columns = await dictionaryOf(deps, at, plan)
-          const copy = await written(tx, at, plan, state, { columns, connector: found.connector })
-          return { plan, copy }
+          await written(tx, at, plan, state, { columns, connector: found.connector })
+          return plan
         }),
       )
-      const { plan } = done
-      if (done.copy === undefined) {
-        await deps.clock.remove(at.connectionId)
-        return
-      }
-      await deps.clock.set({
-        companyId: at.companyId,
-        connectionId: at.connectionId,
-        interval: plan.interval,
-        anchor: done.copy.createdAt,
-      })
+      void deps.clock.wake()
       if (plan.add.length > 0)
         await deps.runs.iniciarRodada(companyScope(at.companyId), at.connectionId, 'NOW')
     },
