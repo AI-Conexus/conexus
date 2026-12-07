@@ -58,8 +58,7 @@ function LayerGroup(props: { companyId: CompanyId; layer: DataLayer; count?: num
 }
 
 function RawGroup({ companyId }: { companyId: CompanyId }) {
-  const manage = useMay().manageCopies
-  const lake = useQuery({ ...lakeTablesListQuery(companyId), enabled: manage })
+  const lake = useQuery(lakeTablesListQuery(companyId))
   return (
     <>
       <LayerGroup companyId={companyId} layer="raw" count={lake.data?.length ?? 0} />
@@ -70,33 +69,43 @@ function RawGroup({ companyId }: { companyId: CompanyId }) {
   )
 }
 
+function NoteLoading() {
+  return (
+    <div role="status">
+      <span className="sr-only">{LOADING_LABEL}</span>
+      <SidebarMenuSkeleton />
+      <SidebarMenuSkeleton />
+      <SidebarMenuSkeleton />
+    </div>
+  )
+}
+
+function NoteFailure({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="px-[0.6rem]">
+      <ReadFailure text={CATALOG_FAILED} onRetry={onRetry} />
+    </div>
+  )
+}
+
+/** How many lake tables the person reads; with none, why. */
 function RawNote({ companyId }: { companyId: CompanyId }) {
-  const manage = useMay().manageCopies
-  const connections = useQuery({ ...connectionsQuery(companyId), enabled: manage })
-  const lake = useQuery({ ...lakeTablesListQuery(companyId), enabled: manage })
-  if (!manage) return <p className={NOTE}>{NO_TABLE_OF_ROLE_SHORT}</p>
-  if (connections.isPending || lake.isPending) {
-    return (
-      <div role="status">
-        <span className="sr-only">{LOADING_LABEL}</span>
-        <SidebarMenuSkeleton />
-        <SidebarMenuSkeleton />
-        <SidebarMenuSkeleton />
-      </div>
-    )
-  }
-  if (connections.isError || lake.isError) {
-    const failed = connections.isError ? connections : lake
-    return (
-      <div className="px-[0.6rem]">
-        <ReadFailure text={CATALOG_FAILED} onRetry={() => void failed.refetch()} />
-      </div>
-    )
-  }
-  const linked =
-    connectionsOfData(connections.data.connections, connections.data.connectors, lake.data).length >
-    0
+  const { manageCopies } = useMay()
+  const lake = useQuery(lakeTablesListQuery(companyId))
+  if (lake.isPending) return <NoteLoading />
+  if (lake.isError) return <NoteFailure onRetry={() => void lake.refetch()} />
   if (lake.data.length > 0) return <p className={NOTE}>{lakeTablesNoteText(lake.data.length)}</p>
+  if (!manageCopies) return <p className={NOTE}>{NO_TABLE_OF_ROLE_SHORT}</p>
+  return <NothingCopiedNote companyId={companyId} />
+}
+
+/** For who manages copies, with an empty lake: whether a system is still to link or only to choose from. */
+function NothingCopiedNote({ companyId }: { companyId: CompanyId }) {
+  const connections = useQuery(connectionsQuery(companyId))
+  if (connections.isPending) return <NoteLoading />
+  if (connections.isError) return <NoteFailure onRetry={() => void connections.refetch()} />
+  const { connections: held, connectors } = connections.data
+  const linked = connectionsOfData(held, connectors, [], true).length > 0
   return <p className={NOTE}>{linked ? NO_TABLE_COPIED : NO_SYSTEM}</p>
 }
 
