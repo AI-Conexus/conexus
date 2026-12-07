@@ -145,8 +145,9 @@ export function Runs(props: {
   tableId: LakeTableId
   system: string
   tables: number
+  running: boolean
 }) {
-  const runs = useQuery(lakeTableRunsQuery(props.companyId, props.tableId))
+  const runs = useQuery(lakeTableRunsQuery(props.companyId, props.tableId, props.running))
   if (runs.isPending) return <Skeleton className="h-24 w-full" />
   if (runs.isError) return <ReadFailure text={RUNS_FAILED} onRetry={() => void runs.refetch()} />
   if (runs.data.length === 0) return <Empty>{NEVER_RAN}</Empty>
