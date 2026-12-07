@@ -31,7 +31,7 @@ test('a árvore: o membro em Dados vê Copiado sem tabela do papel e não vê Ap
   expect(await nav.findByRole('link', { name: 'Negócio' })).toBeTruthy()
   expect(nav.getByRole('link', { name: 'Tratado' })).toBeTruthy()
   expect(nav.getByRole('link', { name: 'Copiado 0' })).toBeTruthy()
-  expect(nav.getByText('Seu papel ainda não lê nenhuma tabela.')).toBeTruthy()
+  expect(await nav.findByText('Seu papel ainda não lê nenhuma tabela.')).toBeTruthy()
   expect(nav.queryByRole('link', { name: 'Apps' })).toBeNull()
 })
 

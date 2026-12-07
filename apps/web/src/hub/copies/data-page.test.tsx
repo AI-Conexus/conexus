@@ -3,7 +3,7 @@ import { fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { COMPANY } from '../../platform/fixtures.ts'
 import { hubServer, refusal } from '../../platform/test-hub.tsx'
-import { connection, LIST, lakeTable, openData } from './test-hub.tsx'
+import { connection, LIST, lakeRun, lakeTable, openData } from './test-hub.tsx'
 
 // Dados: the systems of the connections, the empty sentence, the layers in the address.
 const server = hubServer()
@@ -131,15 +131,86 @@ test('Dados: a falha da leitura das conexões tem Tentar de novo', async () => {
   expect(await main.findByText('Matriz · Lago')).toBeTruthy()
 })
 
-test('Dados: o membro vê a frase do papel, sem sistemas', async () => {
-  openData(server, {}, LIST, 'member')
+test.each([['member'], ['developer']])(
+  'Dados: %s com acesso a uma tabela a vê na página e contada na árvore, sem o que é de quem gerencia',
+  async (role) => {
+    openData(
+      server,
+      {
+        connections: [connection(), connection({ ...LOJA, connector: 'sankhya' })],
+        tables: [lakeTable()],
+      },
+      LIST,
+      role,
+    )
+    const main = await page()
+    expect(await main.findByRole('link', { name: 'Notas e pedidos' })).toBeTruthy()
+    expect(main.getByText('Matriz · Lago · 1 tabela')).toBeTruthy()
+    expect(main.queryByText(/Loja A/)).toBeNull()
+    expect(main.queryByText(/Escolha o que copiar/)).toBeNull()
+    expect(main.queryByText(/Seu papel ainda não lê/)).toBeNull()
+    const body = main.getByRole('heading', { name: 'Dados' }).parentElement?.parentElement
+    if (!(body instanceof HTMLElement)) throw new Error('the page under the title')
+    expect(within(body).queryAllByRole('button')).toEqual([])
+    const nav = within(screen.getByRole('navigation', { name: 'Dados' }))
+    expect(await nav.findByRole('link', { name: 'Copiado 1' })).toBeTruthy()
+    expect(nav.getByText('1 tabela no lago')).toBeTruthy()
+    expect(nav.queryByText(/Seu papel ainda não lê/)).toBeNull()
+  },
+)
+
+test.each([
+  ['com uma ligação', [connection()]],
+  ['sem ligação', []],
+])('Dados: o membro sem tabela, %s, vê a frase do papel e nada para ligar', async (_, held) => {
+  openData(server, { connections: held }, LIST, 'member')
   const main = await page()
   expect(
     await main.findByText(
       'Seu papel ainda não lê nenhuma tabela. Peça a quem administra a empresa.',
     ),
   ).toBeTruthy()
-  expect(main.queryByText('Matriz · Lago')).toBeNull()
+  expect(main.queryByText(/Matriz|Nenhum sistema ligado/)).toBeNull()
+  expect(main.queryByRole('link', { name: 'Ligar um sistema' })).toBeNull()
+  const nav = within(screen.getByRole('navigation', { name: 'Dados' }))
+  expect(await nav.findByText('Seu papel ainda não lê nenhuma tabela.')).toBeTruthy()
+})
+
+test('Dados: a rodada que parou em outra tabela diz que falhou, sem o nome nem a resposta dela', async () => {
+  const lastRun = lakeRun({
+    outcome: 'ERROR',
+    code: 'COPY_SOURCE_REFUSED',
+    failedTable: null,
+    system: null,
+    hiddenTable: true,
+  })
+  openData(server, { tables: [lakeTable({ lastRun })] }, LIST, 'member')
+  const main = await page()
+  const row = (await main.findByRole('link', { name: 'Notas e pedidos' })).closest('tr')
+  expect(row?.textContent).toContain('Com erro')
+  expect(row?.textContent).toContain('Sankhya recusou a leitura.')
+})
+
+test('Dados: a falha da leitura das tabelas do membro tem Tentar de novo, na página e na árvore', async () => {
+  let fail = true
+  openData(
+    server,
+    {
+      tables: [lakeTable()],
+      lakeAnswer: () => (fail ? refusal('DATABASE_UNAVAILABLE') : undefined),
+    },
+    LIST,
+    'member',
+  )
+  const main = await page()
+  const retry = await main.findByRole('button', { name: 'Tentar de novo' })
+  const nav = within(screen.getByRole('navigation', { name: 'Dados' }))
+  expect(await nav.findByRole('button', { name: 'Tentar de novo' })).toBeTruthy()
+  expect(screen.queryByText(/Seu papel ainda não lê/)).toBeNull()
+  fail = false
+  fireEvent.click(retry)
+  expect(await main.findByRole('link', { name: 'Notas e pedidos' })).toBeTruthy()
+  expect(await nav.findByText('1 tabela no lago')).toBeTruthy()
 })
 
 test('Dados: o grupo Negócio abre a camada Negócio, sem o aviso dos conceitos', async () => {
