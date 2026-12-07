@@ -55,7 +55,7 @@ reads a `CopyTaskResult`.
 
 ## The treated table (step `T1`)
 
-A table may declare `treated` (`packages/connector-sdk/src/tables-treated.ts`): the table's description and its columns,
+A table may declare `treated` (`kernel/tables-treated.ts`): the table's description and its columns,
 each a source `column`, a new name `as` and a `cast`. The kit writes the one `SELECT`, from
 `"current"."<lake name>"`, with no filter and no join. A treated column carries no description of its
 own: it shows the copied column's. The treatment run builds the table in the `tratado` area after a

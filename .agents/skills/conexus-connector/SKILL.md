@@ -1,6 +1,6 @@
 ---
 name: conexus-connector
-description: "The Conexus pattern for connectors: what a connector is, the one-source rule, the kit (`@conexus/connector-sdk` and `@conexus/connectors`) piece by piece with the reference each piece follows and where Conexus differs, the live path through the Hub, the lake path the card plans, the steps to add a connector, the review checklist and the known gaps. Use whenever a task adds, rebuilds, changes, studies, scopes or reviews a connector, an operation, a login, a write, a connector skill, a double or anything under `packages/connectors` or `packages/connector-sdk`, even when the task does not say connector."
+description: "The Conexus pattern for connectors: what a connector is, the one-source rule, the kit `@conexus/connectors` piece by piece with the reference each piece follows and where Conexus differs, the live path through the Hub, the lake path the card plans, the steps to add a connector, the review checklist and the known gaps. Use whenever a task adds, rebuilds, changes, studies, scopes or reviews a connector, an operation, a login, a write, a connector skill, a double or anything under `packages/connectors`, even when the task does not say connector."
 ---
 
 # Connector
@@ -32,7 +32,7 @@ e continuar o desenvolvimento". Never rename an id or reshape the answer.
 
 ## Read in this order
 
-1. [kit](../../../knowledge/connectors/kit.md): each piece of `packages/connector-sdk/src/`, its reference at a
+1. [kit](../../../knowledge/connectors/kit.md): each piece of `packages/connectors/src/kernel/`, its reference at a
    commit and line, and the difference.
 2. [live](../../../knowledge/connectors/live.md): the executor, who calls it, writes, and where the operation ids are kept;
    the [overview](../../../knowledge/connectors/overview.md) says what a connector is and its two paths.

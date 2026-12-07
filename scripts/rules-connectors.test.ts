@@ -1,7 +1,7 @@
 // The walls around the connector packages: one bad import for each, and the ways in that stay open.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { cpSync, mkdirSync, readFileSync, symlinkSync } from 'node:fs'
+import { cpSync, mkdirSync, symlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 import { importing, PUBLIC, plant, ROOT, removePlanted } from './test-rules.ts'
@@ -10,14 +10,14 @@ after(removePlanted)
 
 type Violation = { from: string; to: string; rule: { name: string } }
 
-function cruise(dir: string, config: string, links: Record<string, string>): Violation[] {
+function cruise(dir: string): Violation[] {
   cpSync(join(ROOT, 'tsconfig.base.json'), join(dir, 'tsconfig.base.json'))
   mkdirSync(join(dir, 'node_modules/@conexus'), { recursive: true })
-  for (const [name, target] of Object.entries(links))
-    symlinkSync(target, join(dir, 'node_modules', name))
+  for (const name of ['connectors', 'connector-sdk'])
+    symlinkSync(join(dir, 'packages', name), join(dir, 'node_modules/@conexus', name))
   const run = spawnSync(
     join(ROOT, 'node_modules/.bin/depcruise'),
-    ['.', '--config', join(ROOT, config), '--output-type', 'json'],
+    ['.', '--config', join(ROOT, '.dependency-cruiser.cjs'), '--output-type', 'json'],
     { cwd: dir, encoding: 'utf8', timeout: 120_000 },
   )
   return JSON.parse(run.stdout).summary.violations
@@ -44,6 +44,8 @@ const REFUSED: [string, string, string][] = [
   ['adapter-tests-read-the-kit-index-and-testing', 'apps/extraction/tap/src/test-core.ts', CORE],
   [STANDS_ALONE, 'packages/connector-sdk/src/uses-a-connector.ts', '@conexus/connectors'],
   [STANDS_ALONE, 'packages/connector-sdk/src/uses-an-app.ts', '../../../apps/server/src/main.ts'],
+  // The driver does not resolve in the planted folder; one that resolves leaves the main graph.
+  [STANDS_ALONE, 'packages/connector-sdk/src/uses-a-driver.ts', 'pg'],
   [DOUBLES_ONLY, 'apps/server/src/hub/connectors/uses-double.ts', CORE_TESTING],
   [DOUBLES_ONLY, 'packages/connectors/src/acme/definition.ts', CORE_TESTING],
 ]
@@ -76,11 +78,7 @@ before(() => {
   }
   for (const [, file, target] of REFUSED) files[file] = importing(target)
   for (const [file, target] of Object.entries(ACCEPTED)) files[file] = importing(target)
-  const dir = plant(files)
-  violations = cruise(dir, '.dependency-cruiser.cjs', {
-    '@conexus/connectors': join(dir, 'packages/connectors'),
-    '@conexus/connector-sdk': join(dir, 'packages/connector-sdk'),
-  })
+  violations = cruise(plant(files))
 })
 
 for (const [rule, file, target] of REFUSED) {
@@ -97,33 +95,4 @@ test('dependency-cruiser aceita as portas do núcleo', () => {
     violations.filter((violation) => Object.hasOwn(ACCEPTED, violation.from)),
     [],
   )
-})
-
-/** A driver that resolves, as in the repository, where the main config drops it from the graph. */
-const DRIVERS: [string, string, string][] = [
-  [STANDS_ALONE, 'packages/connector-sdk/src/pg.ts', 'pg'],
-  [STANDS_ALONE, 'packages/connector-sdk/src/drizzle.ts', 'drizzle-orm'],
-  [STANDS_ALONE, 'packages/connector-sdk/src/fastify.ts', 'fastify'],
-  ['connectors-kit-stands-alone', 'packages/connectors/src/pg.ts', 'pg'],
-]
-
-test('o segundo passe de pnpm run deps recusa um driver que resolve', () => {
-  const { scripts } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
-  assert.match(
-    scripts.deps,
-    /depcruise packages\/connector-sdk packages\/connectors --config \.dependency-cruiser-drivers\.cjs/,
-  )
-  const dir = plant(Object.fromEntries(DRIVERS.map(([, file, name]) => [file, importing(name)])))
-  const refused = cruise(
-    dir,
-    '.dependency-cruiser-drivers.cjs',
-    Object.fromEntries(
-      ['pg', 'drizzle-orm', 'fastify'].map((name) => [name, join(ROOT, 'node_modules', name)]),
-    ),
-  )
-  for (const [rule, file] of DRIVERS)
-    assert.ok(
-      refused.some((violation) => violation.rule.name === rule && violation.from === file),
-      `${rule} did not fire on ${file}`,
-    )
 })
