@@ -11,6 +11,13 @@ on:
       environment:
         type: string
         default: production
+    # The caller passes the two by name: GitHub gives a called workflow no secret on its own, not
+    # even its environment's.
+    secrets:
+      AWS_ALARM_EMAIL:
+        required: false
+      HUB_SOURCE_IP:
+        required: false
   workflow_dispatch:
     inputs:
       environment:
@@ -70,18 +77,21 @@ jobs:
           digest="$(aws ecr describe-images --repository-name "$REPOSITORY" --image-ids "imageTag=$GITHUB_SHA" \
             --query 'imageDetails[0].imageDigest' --output text)"
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
+      # The alarm address and the server's are secrets so that the public log masks them. One that
+      # is absent is left out, never sent empty: the stack keeps the value it has, and a new stack
+      # refuses to deploy without it.
       - name: The platform
         working-directory: infra/aws
         env:
           BUDGET_USD: ${{ vars.AWS_BUDGET_USD }}
-          ALARM_EMAIL: ${{ vars.AWS_ALARM_EMAIL }}
-          HUB_SOURCE_IP: ${{ vars.HUB_SOURCE_IP }}
+          ALARM_EMAIL: ${{ secrets.AWS_ALARM_EMAIL }}
+          HUB_SOURCE_IP: ${{ secrets.HUB_SOURCE_IP }}
           COPY_IMAGE_DIGEST: ${{ steps.copy-image.outputs.digest }}
         run: |
           pnpm exec cdk deploy PlatformStack --require-approval never --outputs-file "$RUNNER_TEMP/platform.json" \
             --parameters "BudgetUsd=$BUDGET_USD" \
-            --parameters "AlarmEmail=$ALARM_EMAIL" \
-            --parameters "HubSourceIp=$HUB_SOURCE_IP" \
+            ${ALARM_EMAIL:+--parameters "AlarmEmail=$ALARM_EMAIL"} \
+            ${HUB_SOURCE_IP:+--parameters "HubSourceIp=$HUB_SOURCE_IP"} \
             --parameters "CopyImageDigest=$COPY_IMAGE_DIGEST"
       # The address is the platform's TemplatesBucket and TemplatesPrefix, then <sha-256 of the file>.json.
       # A version already there is never rewritten: the bucket refuses a put without If-None-Match,
