@@ -134,12 +134,13 @@ export const ProjectPerson = z.object({
 export type ProjectPerson = z.infer<typeof ProjectPerson>
 
 /**
- * Who is in the Projeto, and who builds and may still be given it: empty for a viewer who neither
- * created it nor is an owner or administrator (part 2 of access, F1), and for one who may, once
- * everyone who builds is in.
+ * Who is in the Projeto, whether the viewer may give it and take it (who created it, an owner or an
+ * administrator: part 2 of access, F1), and who builds and may still be given it: empty for a viewer
+ * who may not, and for one who may, once everyone who builds is in.
  */
 export const ProjectPeople = z.object({
   people: z.array(ProjectPerson),
+  mayShare: z.boolean(),
   mayShareWith: z.array(z.object({ personId: PersonId, name: z.string().min(1), email: Email })),
 })
 export type ProjectPeople = z.infer<typeof ProjectPeople>
