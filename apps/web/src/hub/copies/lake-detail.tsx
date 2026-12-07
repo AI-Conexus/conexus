@@ -9,7 +9,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../ui/tabs.tsx'
 import { connectionsQuery, connectorName, RunBadge } from '../connectors/public.ts'
 import { lakeTablesListQuery } from './lake-queries.ts'
 import { Runs } from './lake-runs.tsx'
-
 import { Columns, Details, Overview } from './lake-tabs.tsx'
 import { BACK_TO_DATA, CATALOG_FAILED, lakeOfText, NOT_COPIED_ANYMORE, TABLE_TABS } from './text.ts'
 

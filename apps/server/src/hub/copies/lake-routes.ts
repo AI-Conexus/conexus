@@ -76,9 +76,9 @@ async function listOf(deps: LakeCopyDeps, at: Asked) {
 }
 
 /**
- * The routes of a connection's lake copy: the list, its rounds, the writing of the copy, the run now and its
- * stop. Each admits the person first (the list: who reads the connections; the others: who manages
- * copies), and a connection that is not the company's, or of a connector the kit lacks, is
+ * The routes of a connection's lake copy: the list, its rounds, the writing of the copy, the run now
+ * and its stop. Each admits the person first (the list and the rounds: who reads the connections;
+ * the others: who manages copies), and a connection that is not the company's, or of a connector the kit lacks, is
  * the same not-found as a refusal (S10).
  */
 export function createLakeCopies(deps: LakeCopyDeps) {

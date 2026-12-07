@@ -5,7 +5,6 @@ import { clockOf, count, dayMonthAndHour, lengthText } from '../../platform/date
 import { sentenceOf } from '../../platform/hub.ts'
 import { Badge } from '../../ui/badge.tsx'
 import { Button } from '../../ui/button.tsx'
-import { cn } from '../../ui/cn.ts'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../../ui/collapsible.tsx'
 import { Skeleton } from '../../ui/skeleton.tsx'
 import { Empty, ReadFailure } from '../../ui/states.tsx'
@@ -176,7 +175,7 @@ function Round(props: { round: LakeCopyRun; readAt: number; system: string }) {
             >
               <ChevronDownIcon
                 aria-hidden="true"
-                className={cn('-rotate-90', 'group-data-[panel-open]:rotate-0')}
+                className="-rotate-90 group-data-[panel-open]:rotate-0"
               />
               {dayMonthAndHour(run.startedAt)}
             </CollapsibleTrigger>
