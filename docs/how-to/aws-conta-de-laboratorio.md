@@ -82,17 +82,19 @@ before this one and has already removed the hand-made monitor.
 5. `get-data-lake-settings` again: equal to `antes.json`, with only `conexus-cfn` added to
    `DataLakeAdmins`.
 
-## 5. The variables of the `production` environment
+## 5. The `production` environment's values
 
 ```sh
 gh variable set AWS_ROLE_ARN --env production --body arn:aws:iam::<account>:role/conexus-release
 gh variable set AWS_REGION --env production --body us-east-2
 gh variable set AWS_BUDGET_USD --env production --body <value>
-gh variable set AWS_ALARM_EMAIL --env production --body <email>
-gh variable set HUB_SOURCE_IP --env production --body <server address>/32
+gh secret set AWS_ALARM_EMAIL --env production
+gh secret set HUB_SOURCE_IP --env production
 ```
 
-Result: `gh variable list --env production` shows the five.
+Secrets are masked in the public log: type `<email>`, then `<server address>/32`.
+
+Result: three variables, two secrets.
 
 The Release role trusts every job of the environment, which accepts only `main` and tags:
 
