@@ -120,7 +120,7 @@ async function hubServing(
     ...{ identity: identity.ports, data: subjects.data, sendMail },
     ...{ notify: subjects.notifications.notify, treatment: subjects.treatment },
     mastra: conversations.mastra,
-    settle: () => conversations.settle(),
+    settle: (bound: AbortSignal) => conversations.settle(bound),
     repair: apps.repair,
     readUnserved: subjects.modelAccounts.readUnserved,
     close,

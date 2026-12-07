@@ -1,3 +1,4 @@
+import { once } from 'node:events'
 import { createConversations } from './hub/conversations/public.ts'
 import type { LakeClock, LakeRuns } from './hub/copies/public.ts'
 import type { BuilderDeps } from './mastra/index.ts'
@@ -52,9 +53,12 @@ export function conversationsOf(deps: ConversationsDeps) {
       await mastra.startWorkers()
       log.info({}, 'MASTRA_WORKERS_STARTED')
     },
-    async settle(): Promise<void> {
-      await deps.lakeClock().stop()
+    async settle(bound: AbortSignal): Promise<void> {
+      const cut = once(bound, 'abort')
+      const clock = deps.lakeClock().stop()
       await mastra.getWorker('scheduler')?.stop()
+      // A round opened and not yet started in AWS is lost if the process ends here.
+      await Promise.race([clock.then(() => deps.lakeRuns().idle()), cut])
     },
     async close(): Promise<void> {
       await deps.lakeClock().stop()
