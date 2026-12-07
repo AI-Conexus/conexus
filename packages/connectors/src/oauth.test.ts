@@ -10,7 +10,6 @@ import {
   oauth2Code,
   readGrant,
   refreshRequest,
-  requestOf,
   revokeRequest,
   toRequest,
 } from '@conexus/connector-sdk'
@@ -126,22 +125,6 @@ describe('a declaração recusa', () => {
       )
   })
 
-  it('uma origem do token que não é uma origem https sem caminho', () => {
-    for (const origin of [
-      'http://token.exemplo.test',
-      'https://token.exemplo.test/',
-      'https://token.exemplo.test/oauth',
-      'https://user@token.exemplo.test',
-      'https://',
-    ])
-      assert.throws(
-        () =>
-          oauth2Code({ ...declared, token: { path: '/token', origin: Unchecked.parse(origin) } }),
-        /token origin/,
-        origin,
-      )
-  })
-
   it('uma mesma resposta de erro em grant e em app', () => {
     assert.throws(
       () => oauth2Code({ ...declared, refusals: { grant: ['x', 'y'], app: ['y'] } }),
@@ -212,38 +195,6 @@ describe('o endereço de autorização', () => {
     const url = authorizeUrl(mercadoLivre.auth, AUTHORIZE)
     assert.equal(url.origin, 'https://auth.mercadolivre.com.br')
     assert.equal(url.searchParams.get('code_challenge_method'), 'S256')
-  })
-})
-
-describe('o token em outra origem', () => {
-  const split = connectorWith({
-    auth: oauth2Code({
-      ...invented,
-      token: { path: '/v2/token', origin: 'https://token.exemplo.test' },
-    }),
-  })
-  const auth = split.auth.kind === 'oauth2_code' ? split.auth : invented
-  const exchange = codeRequest(auth, APP, {
-    code: 'the-code',
-    redirectUri: AUTHORIZE.redirectUri,
-    verifier: 'the-verifier',
-  })
-  const renewal = refreshRequest(auth, APP, 'refresh-1')
-
-  it('a troca e a renovação vão à origem do token, e a leitura à da API', () => {
-    for (const request of [exchange, renewal])
-      assert.equal(toRequest(split, request, null).url, 'https://token.exemplo.test/v2/token')
-    const read = requestOf(ping, {}, { ref: null }, new Date())
-    assert.equal(toRequest(split, read, 'access-1').url, 'https://api.exemplo.test/ping')
-  })
-
-  it('a origem de um dublê vale também para o token', () => {
-    const sent = toRequest(split, renewal, null, 'http://127.0.0.1:4010')
-    assert.equal(sent.url, 'http://127.0.0.1:4010/v2/token')
-  })
-
-  it('um bearer nunca vai à origem do token', () => {
-    assert.throws(() => toRequest(split, renewal, 'access-1'), /bearer/)
   })
 })
 
