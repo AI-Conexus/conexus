@@ -35,10 +35,10 @@ const AREAS_OF_A_COPY = ['raw', 'current', 'tratado'] as const satisfies readonl
 
 /** What the copy's writing asks of the connection's clock: it only says when. */
 export type CopyClock = {
-  set(copy: ScheduledCopy): Promise<void>
-  remove(connection: ConnectionId): Promise<void>
+  set(copy: ScheduledCopy): void
+  remove(connection: ConnectionId): void
   /** The clock's next fire, or null when the connection has none (MANUAL). */
-  next(connection: ConnectionId): Promise<Date | null>
+  next(connection: ConnectionId): Date | null
 }
 
 export type LakeCopyDeps = {
@@ -270,10 +270,10 @@ export function createLakeCopy(deps: LakeCopyDeps) {
       )
       const { plan } = done
       if (done.copy === undefined) {
-        await deps.clock.remove(at.connectionId)
+        deps.clock.remove(at.connectionId)
         return
       }
-      await deps.clock.set({
+      deps.clock.set({
         companyId: at.companyId,
         connectionId: at.connectionId,
         interval: plan.interval,

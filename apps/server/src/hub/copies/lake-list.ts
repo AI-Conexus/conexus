@@ -155,7 +155,7 @@ async function knownOf(deps: Deps, viewer: Viewer, connectionId: ConnectionId): 
   const found = await deps.source.connection(at)
   return {
     found: found.kind === 'FOUND' ? found : null,
-    next: await deps.clock.next(at.connectionId),
+    next: deps.clock.next(at.connectionId),
   }
 }
 

@@ -36,7 +36,7 @@ test('gravar a cópia: a linha, o relógio e a primeira rodada, inteira; o mesmo
   assert.equal(table?.source_table, 'TGFCAB')
   assert.equal(table?.columns, 450, 'the dictionary gave the columns')
 
-  assert.ok((await on.hub.lakeClock.next(connection)) instanceof Date, 'the clock exists')
+  assert.ok(on.hub.lakeClock.next(connection) instanceof Date, 'the clock exists')
   await on.hub.lakeRuns.idle()
   const [run, ...more] = await runsOf(on, connection)
   assert.deepEqual(more, [], 'the first round started')
@@ -58,7 +58,7 @@ test('gravar a cópia: a linha, o relógio e a primeira rodada, inteira; o mesmo
     (await on.put(manual, { tables: [filial], interval: 'MANUAL', startDate: null })).statusCode,
     200,
   )
-  assert.equal(await on.hub.lakeClock.next(manual), null, 'MANUAL has no clock')
+  assert.equal(on.hub.lakeClock.next(manual), null, 'MANUAL has no clock')
   await on.hub.lakeRuns.idle()
   assert.equal((await runsOf(on, manual)).length, 1, 'but the first round starts')
 
@@ -195,7 +195,7 @@ test('desmarcar: as tabelas da AWS saem primeiro e a linha depois; com rodada ab
   assert.equal((await on.put(connection, { tables: [], ...DAILY })).statusCode, 200)
   assert.deepEqual(on.aws.tables(), ['negocio/sankhya_notas'])
   assert.equal((await on.rows(`select 1 from copies.lake_copy`)).length, 0)
-  assert.equal(await on.hub.lakeClock.next(connection), null)
+  assert.equal(on.hub.lakeClock.next(connection), null)
 })
 
 test('a AWS fora ao marcar: 503 e nada muda', async (t) => {

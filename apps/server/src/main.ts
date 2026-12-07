@@ -29,6 +29,7 @@ import type { StartClock } from './hub/runs/public.ts'
 import type { Status } from './hub/status/public.ts'
 import { createStatus } from './hub/status/public.ts'
 import { createTreatment } from './hub/treatment/public.ts'
+import { createLakeClock } from './lake/clock/public.ts'
 import type { BuilderDeps } from './mastra/index.ts'
 import { e2bMachines, hubModels, mountStudio } from './mastra/index.ts'
 import type { CopyQueue, CopyTasks, LakeStacks, LakeTables } from './platform/aws.ts'
@@ -168,8 +169,13 @@ export function subjectsOf(deps: SubjectDeps) {
   const appRemoval = createAppRemoval(deps)
   const network = createNetwork({ database, identity, log })
   const notifications = notificationsOf({ ...deps, identity, publicOrigin: config.publicOrigin })
-  const { conversations, lakeClock } = conversationsOf({
-    ...{ log, mastraPool: deps.mastraPool, automationClock: config.automationClock },
+  // The rounds come below, with the copies; a clock fires long after.
+  const lakeClock = createLakeClock({
+    start: (...asked) => lakeRuns.iniciarRodada(...asked),
+    log,
+  })
+  const conversations = conversationsOf({
+    ...{ log, lakeClock, mastraPool: deps.mastraPool, automationClock: config.automationClock },
     lakeRuns: () => lakeRuns,
     builder: {
       machine: e2bMachines({

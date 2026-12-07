@@ -1,6 +1,6 @@
 // The import law of code C3 to C8, data D19, testing T5 and web W1, W4 to W7, W13. Every rule below names
 // the guide rule it enforces; scripts/rules.test.ts plants one bad file per rule.
-// A subject is one folder of hub/ or harness/ on the server, and one folder of hub/ or harness/ on the web. Revalidate by 2027-04-13.
+// A subject is one folder of hub/, harness/ or lake/ on the server, and one folder of hub/ or harness/ on the web. Revalidate by 2027-04-13.
 const { readdirSync } = require('node:fs')
 const { join } = require('node:path')
 const SERVER = '^apps/server/src'
@@ -9,7 +9,7 @@ const WEB = '^apps/web/src'
 const WEB_TEST_HELPER = `${WEB}/.*/test-[^/]+\\.tsx?$`
 // The door of a subject is the public.ts at its root, or a public-<name>.tsx there (Node strips no types from .tsx, so public.ts cannot re-export one); a file deeper in is the inside (C4).
 const PUBLIC_DOOR =
-  '(^|/)(hub|harness)/[^/]+/public(-[a-z]+\\.tsx|\\.ts)$|^apps/server/src/mastra/index\\.ts$'
+  '(^|/)(hub|harness|lake)/[^/]+/public(-[a-z]+\\.tsx|\\.ts)$|^apps/server/src/mastra/index\\.ts$'
 // The door of a subject's tables: only a tables.ts (a foreign key) imports it (C8).
 const TABLE_DOOR = '(^|/)(hub|harness)/[^/]+/public-tables\\.ts$'
 // The helpers a test shares are the files named test-*.ts, in any folder of the server (T5).
@@ -47,9 +47,9 @@ module.exports = {
     },
     {
       name: 'no-loose-file-in-a-subject',
-      comment: 'C6: a file in hub/ or harness/ belongs to a subject folder.',
+      comment: 'C6: a file in hub/, harness/ or lake/ belongs to a subject folder.',
       severity: 'error',
-      from: { path: `${SERVER}/(hub|harness)/[^/]+\\.tsx?$` },
+      from: { path: `${SERVER}/(hub|harness|lake)/[^/]+\\.tsx?$` },
       to: {},
     },
     {
@@ -58,11 +58,11 @@ module.exports = {
         'C4, W4: another subject is reached only through its public.ts. A server test is held by T5 below, which also lets it use the test Hub.',
       severity: 'error',
       from: {
-        path: `^apps/(server|web)/src/(hub|harness)/([^/]+)/`,
+        path: `^apps/(server|web)/src/(hub|harness|lake)/([^/]+)/`,
         pathNot: [`${SERVER}/.*\\.test\\.tsx?$`, TEST_HELPER, WEB_TEST_HELPER],
       },
       to: {
-        path: `^apps/$1/src/(hub|harness)/[^/]+/`,
+        path: `^apps/$1/src/(hub|harness|lake)/[^/]+/`,
         pathNot: [`^apps/$1/src/$2/$3/`, PUBLIC_DOOR, TABLE_DOOR, WEB_TEST_HELPER],
       },
     },
@@ -111,7 +111,7 @@ module.exports = {
         'C4: main.ts, conversations-of.ts and first-person-arguments.ts, at the root of the server, reach a subject only through its public.ts.',
       severity: 'error',
       from: { path: `${SERVER}/[^/]+\\.tsx?$`, pathNot: `${SERVER}/.*\\.test\\.tsx?$` },
-      to: { path: `${SERVER}/(hub|harness)/`, pathNot: PUBLIC_DOOR },
+      to: { path: `${SERVER}/(hub|harness|lake)/`, pathNot: PUBLIC_DOOR },
     },
     {
       name: 'table-door-only-for-foreign-keys-and-schema',
@@ -133,7 +133,7 @@ module.exports = {
       comment: 'C7: platform/ holds no subject and imports none.',
       severity: 'error',
       from: { path: `${SERVER}/platform/` },
-      to: { path: `${SERVER}/(hub|harness)/` },
+      to: { path: `${SERVER}/(hub|harness|lake)/` },
     },
     {
       name: 'program-imports-program-by-name',

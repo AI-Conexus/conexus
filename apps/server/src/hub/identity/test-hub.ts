@@ -120,6 +120,8 @@ async function hubServing(
     ...{ identity: identity.ports, data: subjects.data, sendMail },
     ...{ notify: subjects.notifications.notify, treatment: subjects.treatment },
     mastra: conversations.mastra,
+    /** The Hub's start again, as after a restart: the copies' queue and clocks read the database. */
+    start: () => conversations.start(),
     settle: () => conversations.settle(),
     repair: apps.repair,
     readUnserved: subjects.modelAccounts.readUnserved,

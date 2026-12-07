@@ -45,6 +45,7 @@
     "ai": "6.0.309",
     "better-auth": "1.7.28",
     "close-with-grace": "2.5.0",
+    "croner": "10.0.1",
     "drizzle-orm": "1.0.0-rc.4",
     "fastify": "5.12.5",
     "fastify-type-provider-zod": "7.0.0",

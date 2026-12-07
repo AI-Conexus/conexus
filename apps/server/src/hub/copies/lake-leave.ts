@@ -119,7 +119,7 @@ export function createLakeLeave(deps: LakeCopyDeps) {
       const { lake } = found
       await endRounds(deps, at, lake?.where ?? null, found.rounds)
       if (lake !== null) await dropTables(deps, at, lake, found.tables)
-      await deps.clock.remove(at.connectionId)
+      deps.clock.remove(at.connectionId)
       deps.log.info(
         { companyId: at.companyId, connectionId: at.connectionId, tables: found.tables.length },
         'LAKE_COPY_LEFT',
@@ -144,7 +144,7 @@ export function createLakeLeave(deps: LakeCopyDeps) {
       })
       for (const { connectionId, rounds } of found.each) {
         await endRounds(deps, { companyId, connectionId }, found.lake?.where ?? null, rounds)
-        await deps.clock.remove(connectionId)
+        deps.clock.remove(connectionId)
       }
       await deps.database.command(scope, (tx) =>
         tx.delete(lakeCopy).where(eq(lakeCopy.companyId, companyId)),

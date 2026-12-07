@@ -11,7 +11,7 @@ code:
   - apps/server/src/hub/runs/
   - apps/server/src/hub/lake/
   - apps/server/src/hub/treatment/
-  - apps/server/src/harness/copy-clock/
+  - apps/server/src/lake/clock/
   - apps/server/src/platform/aws-copy.ts
   - apps/server/src/platform/aws-session.ts
   - apps/server/src/platform/lake-areas.ts
@@ -38,7 +38,7 @@ the company's Neon project.
 flowchart LR
   accTitle: The path of a copy
   accDescr: The clock or a person opens a round in the Hub. The Hub starts a Fargate task. Meltano's tap reads the company system and the target appends to raw. Athena merges raw into current. The task's end returns through EventBridge and SQS, the Hub closes the round and a dbt task builds tratado and negocio.
-  CL[Mastra schedule or a person] --> H[Hub: opens the round]
+  CL[The Hub's clock or a person] --> H[Hub: opens the round]
   H -->|SSM parameter + ECS RunTask| T[Fargate task]
   T --> TAP[tap-conexus, Node, connector kit]
   TAP -->|reads| SYS[Company system]
@@ -58,7 +58,7 @@ flowchart LR
 | --- | --- | --- |
 | Lake | One CloudFormation stack per company: a table bucket, four namespaces, a writer, a treater and a reader role, and Athena workgroups. An operator creates and deletes it from the Central | [`hub/lake`](../../apps/server/src/hub/lake/), [`infra/aws/lib/lake.ts`](../../infra/aws/lib/lake.ts) |
 | Copy | A person with `manageCopies` marks a connection's tables, an interval and a start date | [`hub/copies`](../../apps/server/src/hub/copies/) |
-| Clock | One Mastra schedule per copy that is not `MANUAL`; it fires the workflow `conexus-copy-run` | [`harness/copy-clock`](../../apps/server/src/harness/copy-clock/) |
+| Clock | One timer in the Hub's memory per copy that is not `MANUAL`; at the Hub's start, one round for a copy that missed its time | [`lake/clock`](../../apps/server/src/lake/clock/) |
 | Round | One `lake_run` row per run, at most one open per connection; the Hub starts the task and keeps its ARN | [`lake-run.ts`](../../apps/server/src/hub/copies/lake-run.ts), [`hub/runs`](../../apps/server/src/hub/runs/) |
 | Task | The `conexus-copia` task family; its image's entrypoint `conexus-copy` reads its parameter, runs Meltano, refreshes `current`, writes a result | [`entry.py`](../../apps/extraction/src/conexus_extraction/entry.py), [`Dockerfile`](../../apps/extraction/Dockerfile) |
 | Tap | A Singer tap in TypeScript over `@conexus/connectors` | [`apps/extraction/tap`](../../apps/extraction/tap/) |
@@ -73,7 +73,7 @@ and dbt-athena 1.11.2 ([`pyproject.toml`](../../apps/extraction/pyproject.toml),
 
 ## How it works
 
-1. The clock's workflow, or a person's "run now", calls `iniciarRodada`. It inserts the round
+1. The clock, or a person's "run now", calls `iniciarRodada`. It inserts the round
    and answers `QUEUED` without waiting.
 2. The Hub builds the task's spec: the connector, the tables, the start date and the credential
    opened from its seal. It stores the spec as an SSM SecureString under

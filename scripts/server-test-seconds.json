@@ -1,6 +1,5 @@
 {
   "src/boot.test.ts": 48.2,
-  "src/harness/copy-clock/clock.test.ts": 5.3,
   "src/harness/memory/controller-in.test.ts": 0.1,
   "src/harness/model-accounts/auto-memory-model.test.ts": 0.1,
   "src/harness/model-accounts/claude/claude.test.ts": 4,
@@ -182,6 +181,7 @@
   "src/hub/treatment/treatment-start.test.ts": 2.3,
   "src/hub/treatment/treatment-stop.test.ts": 13.2,
   "src/hub/treatment/treatment-sweep.test.ts": 9.8,
+  "src/lake/clock/clock.test.ts": 5.3,
   "src/main.test.ts": 12,
   "src/mastra/index.test.ts": 8.6,
   "src/mastra/logger.test.ts": 0.1,

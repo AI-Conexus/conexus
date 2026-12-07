@@ -121,8 +121,7 @@ test('o lago com tabela: apaga as tabelas, depois a pilha, e na mesma passada as
     'current/sankhya_parceiros',
     'tratado/sankhya_notas',
   )
-  const clockId = `schedule_${connection}`
-  assert.notEqual(await on.hub.mastra.schedules.get(clockId), null)
+  assert.notEqual(on.hub.lakeClock.next(connection), null)
   const url = `/api/clients/${on.companyId}/lake`
 
   const refused = await call(on.hub, operator, 'DELETE', url, asked)
@@ -130,7 +129,7 @@ test('o lago com tabela: apaga as tabelas, depois a pilha, e na mesma passada as
   assert.equal(Object(refused.json()).lake.state, 'DELETING')
   assert.equal(on.aws.tables().length, 5, 'AWS out: no table dropped')
   assert.deepEqual(await copiesLeft(on), { copies: 1, tables: 2 }, 'AWS out: the copies stay')
-  assert.notEqual(await on.hub.mastra.schedules.get(clockId), null, 'AWS out: the clock stays')
+  assert.notEqual(on.hub.lakeClock.next(connection), null, 'AWS out: the clock stays')
   assert.equal(on.aws.stacks()[0]?.status, 'CREATE_COMPLETE', 'AWS out: the stack is not deleted')
 
   down = false
@@ -138,7 +137,7 @@ test('o lago com tabela: apaga as tabelas, depois a pilha, e na mesma passada as
   assert.equal(read.statusCode, 200)
   assert.deepEqual(on.aws.tables(), [])
   assert.deepEqual(await copiesLeft(on), { copies: 0, tables: 0 })
-  assert.equal(await on.hub.mastra.schedules.get(clockId), null, 'the clock left with the lake')
+  assert.equal(on.hub.lakeClock.next(connection), null, 'the clock left with the lake')
   assert.equal(on.aws.stacks()[0]?.status, 'DELETE_IN_PROGRESS')
   await call(on.hub, operator, 'GET', url)
   const settled = await call(on.hub, operator, 'GET', url)

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { CompanyId, ConnectionId, LakeInterval, LakeTableName } from '@conexus/hub-api'
 import { ConnectionId as ConnectionIdSchema, LakeRunId } from '@conexus/hub-api'
-import { and, eq, isNull, sql } from 'drizzle-orm'
+import { and, eq, isNull, max, sql } from 'drizzle-orm'
 import type { AwsAnswer, CopyQueue, CopyTasks, LakeTables, Where } from '../../platform/aws.ts'
 import { bucketName, RunParameter, runParameterName, writerRoleArn } from '../../platform/aws.ts'
 import type { Database, Writer } from '../../platform/database.ts'
@@ -45,13 +45,16 @@ export type StartAnswer =
   | Readonly<{ kind: 'ALREADY_RUNNING' }>
   | Readonly<{ kind: 'NO_COPY' }>
 
-/** A connection's copy as the clock reads it at the Hub's start: when it was born and how often it runs. */
+/** A connection's copy as the clock takes it: when it was born and how often it runs. */
 export type ScheduledCopy = Readonly<{
   companyId: CompanyId
   connectionId: ConnectionId
   interval: LakeInterval
   anchor: Date
 }>
+
+/** A copy as the Hub starts: with when its newest round began, or null when it never ran. */
+export type CopyAtStart = ScheduledCopy & Readonly<{ lastStartedAt: Date | null }>
 
 export type LakeRunDeps = {
   database: Database
@@ -217,8 +220,8 @@ async function opened(write: Writer, row: Omit<typeof lakeRun.$inferInsert, 'sta
   }
 }
 
-async function scheduled(deps: LakeRunDeps): Promise<ScheduledCopy[]> {
-  const copies: ScheduledCopy[] = []
+async function scheduled(deps: LakeRunDeps): Promise<CopyAtStart[]> {
+  const copies: CopyAtStart[] = []
   for (const companyId of await deps.companies()) {
     const rows = await deps.database.read(companyScope(companyId), (tx) =>
       tx
@@ -226,8 +229,11 @@ async function scheduled(deps: LakeRunDeps): Promise<ScheduledCopy[]> {
           connectionId: lakeCopy.connectionId,
           interval: lakeCopy.interval,
           anchor: lakeCopy.createdAt,
+          lastStartedAt: max(lakeRun.startedAt),
         })
-        .from(lakeCopy),
+        .from(lakeCopy)
+        .leftJoin(lakeRun, eq(lakeRun.connectionId, lakeCopy.connectionId))
+        .groupBy(lakeCopy.companyId, lakeCopy.connectionId),
     )
     for (const row of rows)
       copies.push({ ...row, companyId, connectionId: ConnectionIdSchema.parse(row.connectionId) })

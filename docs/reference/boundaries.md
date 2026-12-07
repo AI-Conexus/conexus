@@ -1368,7 +1368,8 @@ reference tool checks a read against its documentation.
 
 - **Library line.** `@aws-sdk/client-ecs` 3.1175.0 `dist-types/models/models_1.d.ts:3243-3343`
   (`RunTask`, its `clientToken` and `overrides`) and `:2858`. The library runs a task; it keeps no schedule, no run record and no pace.
-  `@mastra/core` 1.86.0 `mastra.schedules` keeps a cron per workflow id, and runs the workflow's step.
+  `croner` 10.0.1 runs a cron expression in the program's own memory; it keeps no record of what it
+  missed, and its `protect` holds a blocked hour back instead of dropping it (`dist/croner.js`).
   The eight systems the study of the clock read keep the schedule in their own control plane, not in
   a cloud scheduler. SSM `PutParameter` answers at most 3 writes a second by default (the study of
   the start).
@@ -1376,22 +1377,24 @@ reference tool checks a read against its documentation.
   clock, "Rodar agora" and "Ler de novo desde a data" all call. It sweeps the connection's open
   rounds (`lake-sweep.ts`, over `hub/runs/sweep.ts`), opens the round (the open-round index refuses a second one), then
   queues the start: one start at a time, at most 3 `PutParameter` a second, then `RunTask` with
-  `clientToken` `<round>-<attempt>` and the machine size by `overrides`. `harness/copy-clock/` says only
-  when: `cronOf(interval, anchor)` in São Paulo time, set into `mastra.schedules` under the
-  connection's id, and a step that calls `iniciarRodada` and ends when it answers. `MANUAL` leaves no
-  row. The start line and the machine sizes have one owner each in `lake-run.ts`; the `RunTask` token
+  `clientToken` `<round>-<attempt>` and the machine size by `overrides`. `lake/clock/` says only
+  when: `cronOf(interval, anchor)` in São Paulo time, one croner job per connection that calls
+  `iniciarRodada`, and at the Hub's start one round for a copy whose last due time passed with no
+  round since. While the database is out it asks again each minute and drops the hours that pass
+  meanwhile. `MANUAL` leaves no job. The start line and the machine sizes have one owner each in `lake-run.ts`; the `RunTask` token
   (`hub/runs/launch.ts`) and a round's 48 hours (`hub/runs/sweep.ts`) are the copy's and the
   treatment's alike.
-- **Why.** The library has no per-connection anchor, no start order and no rate keeper; a fixed
-  `*/15` cron drifts from the minute the copy was born, and ten starts in a second would meet the
-  quota. The workflow step must not run the copy inside the step (the task runs outside the Hub).
+- **Why.** The libraries have no per-connection anchor, no start order, no rate keeper and no catch-up;
+  a fixed `*/15` cron drifts from the minute the copy was born, and ten starts in a second would meet
+  the quota. The clock must not wait for the copy (the task runs outside the Hub).
 - **Proof.** `lake-run.test.ts` "o disparo", "o tamanho da máquina", "uma partida por vez" (the
   parameter double never receives more than 3 in a second), "dois disparos juntos", "a AWS recusa",
-  "a AWS não responde"; `lake-sweep.test.ts`; `clock.test.ts` "o relógio conta da hora em que a cópia
-  nasceu" and "o relógio só diz quando"; `mastra.test.ts` "o relógio da ligação". On AWS, L.9: ten
+  "a AWS não responde"; `lake-sweep.test.ts`; `lake/clock/clock.test.ts` "o relógio conta da hora em que a
+  cópia nasceu", "o banco fora" and "no Hub". On AWS, L.9: ten
   parameter writes through the start line, none refused
   (https://github.com/AI-Conexus/conexus/pull/1369).
-- **Revisit when** `@aws-sdk/client-ecs` or Mastra's schedules change, or SSM's default rate does.
+- **Revisit when** `@aws-sdk/client-ecs` or `croner` change, SSM's default rate does, or the Hub runs
+  as more than one process.
 
 ### The end: the result in the state bucket, read when ECS reports the stop
 

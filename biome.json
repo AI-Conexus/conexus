@@ -202,8 +202,8 @@
                   "vitest": "Only screen files use Vitest (decision 0034).",
                   "msw": "Only screen files use MSW (decision 0034).",
                   "@testing-library/react": "Only screen files use Testing Library (decision 0034).",
-                  "node:timers": "A clock has one owner (decision 0051): Mastra's scheduler, for the lake's copy clock.",
-                  "node:timers/promises": "A clock has one owner (decision 0051): Mastra's scheduler, for the lake's copy clock."
+                  "node:timers": "harness/ starts no timer of its own: the lake's copy clock is lake/clock/.",
+                  "node:timers/promises": "harness/ starts no timer of its own: the lake's copy clock is lake/clock/."
                 },
                 "patterns": [
                   {
@@ -217,8 +217,8 @@
               "level": "error",
               "options": {
                 "deniedGlobals": {
-                  "setTimeout": "A clock has one owner (decision 0051): Mastra's scheduler, for the lake's copy clock.",
-                  "setInterval": "A clock has one owner (decision 0051): Mastra's scheduler, for the lake's copy clock."
+                  "setTimeout": "harness/ starts no timer of its own: the lake's copy clock is lake/clock/.",
+                  "setInterval": "harness/ starts no timer of its own: the lake's copy clock is lake/clock/."
                 }
               }
             }
