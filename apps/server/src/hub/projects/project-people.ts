@@ -64,14 +64,14 @@ export function readProjectPeople(deps: AccessDeps, input: OfProject): Promise<P
       const mayRemove = share && !stays(proof, row.creator)
       return person === undefined ? [] : [{ ...person, creator: row.creator, mayRemove }]
     })
-    if (!share) return { people, mayShareWith: [] }
+    if (!share) return { people, mayShare: false, mayShareWith: [] }
     const builders = new Set(
       await deps.identity.membersAllowed(tx, { companyId, action: 'readProjects', locks: false }),
     )
     const mayShareWith = (await deps.identity.companyMembersOf(tx, companyId)).filter(
       (one) => builders.has(one.personId) && !ids.includes(one.personId),
     )
-    return { people, mayShareWith }
+    return { people, mayShare: true, mayShareWith }
   })
 }
 

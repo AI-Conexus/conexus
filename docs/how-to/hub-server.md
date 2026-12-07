@@ -68,7 +68,7 @@ Firstmate writes `hub_session_secret` beside those keys, 32 random characters or
 
 - Enquanto o Firstmate grava um segredo no servidor, abra a porta 22 no firewall e feche-a depois. Convites: [hub-mail](hub-mail.md).
 - A primeira pessoa: como root no servidor, o Firstmate roda
-  `infra/first-person.sh "<nome>" "<e-mail>"`. O link de uso único, válido por 1 hora, aparece só nesse terminal. Rodar de novo dá outro link enquanto não houver senha.
+  `CONEXUS_ENV=production infra/first-person.sh "<nome>" "<e-mail>"`. O link único, válido por 1 hora, aparece só nesse terminal. Rodar de novo dá outro link enquanto não houver senha.
 
 ## Publish
 

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
 import { test } from 'node:test'
 import { MachineTemplate } from '@conexus/agents/e2b'
 import { deploy, NEW_TEMPLATE, OLD_TEMPLATE, SECRETS } from './deploy-harness.ts'
@@ -270,4 +271,53 @@ test('só o deploy que ficou no ar limpa: --restart, o que já roda, o que volta
     deploy('hub@sha256:new', { migrateStatus: 1 }),
   ]
   for (const { log } of cases) assert.equal(log.filter((c) => c.includes('image prune')).length, 0)
+})
+
+for (const environment of [null, '', 'staging']) {
+  test(`CONEXUS_ENV ${environment === null ? 'ausente' : `"${environment}"`} recusa antes de qualquer chamada ao Docker`, () => {
+    for (const argument of ['hub@sha256:new', '--restart']) {
+      const { run, log } = deploy(argument, { running: 'hub@sha256:old', environment })
+      assert.equal(run.status, 1)
+      assert.equal(
+        run.stderr,
+        `unknown CONEXUS_ENV: ${environment ?? ''}; set production or teste\n`,
+      )
+      assert.deepEqual(log, [])
+    }
+  })
+}
+
+test('chamado como infra/deploy.sh da raiz do repositório, como os workflows chamam, acha o ambiente', () => {
+  const { run } = deploy('hub@sha256:new', { fromRoot: true })
+  assert.equal(run.status, 0, run.stderr)
+  assert.match(run.stdout, /live: hub@sha256:new/)
+})
+
+test('com teste, os segredos são os de /etc/conexus-teste, e o que falta é nomeado ali', () => {
+  const { run, log } = deploy('hub@sha256:new', { environment: 'teste' })
+  assert.equal(run.status, 0, run.stderr)
+  for (const secret of SECRETS)
+    assert.ok(
+      log.some((call) => call.includes(`source=/etc/conexus-teste/secrets/${secret},`)),
+      secret,
+    )
+  assert.doesNotMatch(log.join('\n'), /\/etc\/conexus\//)
+  const missing = deploy('hub@sha256:new', { environment: 'teste', missingSecret: 'hub_seal_keys' })
+  assert.equal(missing.run.status, 1)
+  assert.match(
+    missing.run.stderr,
+    /missing secret: hub_seal_keys; write \/etc\/conexus-teste\/secrets\/hub_seal_keys first/,
+  )
+  assert.equal(missing.count(' up '), 0)
+})
+
+test('com teste, o hub.env procurado é o de /etc/conexus-teste', {
+  skip: existsSync('/etc/conexus-teste/hub.env')
+    ? 'opt-in: this machine holds a test installation, so its hub.env is not missing'
+    : false,
+}, () => {
+  const { run, log } = deploy('hub@sha256:new', { environment: 'teste', hubEnv: 'default' })
+  assert.equal(run.status, 1)
+  assert.match(run.stderr, /missing or unreadable hub\.env: \/etc\/conexus-teste\/hub\.env;/)
+  assert.deepEqual(log, [])
 })

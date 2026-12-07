@@ -55,6 +55,7 @@
 - [Restore the Hub database](/docs/how-to/hub-database-restore.md): Take the Hub database back to an earlier minute and check that the Hub returned correctly.
 - [Set up the invitation mail](/docs/how-to/hub-mail.md): Give the Hub the token and the addresses it sends invitations with.
 - [Set up the Hub server](/docs/how-to/hub-server.md): Prepare the Hub's server and publish to it.
+- [Set up the test Hub](/docs/how-to/hub-teste.md): Prepare the test Hub at teste.conexus.fun, check it and create its first person.
 - [Run the server tests on a local database](/docs/how-to/local-database.md): Start the disposable PostgreSQL the server tests need.
 - [Read a conversation's trace](/docs/how-to/rastro-de-uma-conversa.md): Read each step of a Hub conversation in the Mastra database.
 - [Seal the model accounts' credentials](/docs/how-to/seal-keys.md): Write and change the keys that seal the model accounts' credentials.
@@ -144,6 +145,7 @@
 - [0042 The Cloudflare publish token reaches wrangler in one call's environment](/docs/decisions/platform/0042-cloudflare-token-in-one-call-environment.md): Accepted
 - [0044 The release image is built on a GitHub-hosted machine](/docs/decisions/platform/0044-release-image-built-on-a-github-hosted-machine.md): Accepted
 - [0081 Publish on the merge of a release note](/docs/decisions/platform/0081-publish-on-the-merge-of-a-release-note.md): Accepted
+- [0087 The test installation beside production](/docs/decisions/platform/0087-the-test-installation.md): Accepted
 
 ## Rules
 - [Architecture](/docs/architecture.md): What Conexus is, its parts and who owns what.

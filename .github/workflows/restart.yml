@@ -25,5 +25,6 @@ jobs:
         with:
           persist-credentials: false
       - env:
+          CONEXUS_ENV: production
           TEMPLATE: ${{ inputs.template }}
         run: infra/deploy.sh --restart "$TEMPLATE"

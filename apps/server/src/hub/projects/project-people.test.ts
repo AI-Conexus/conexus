@@ -56,6 +56,7 @@ test('compartilhar e tirar', async (t) => {
         mayRemove: false,
       },
     ],
+    mayShare: true,
     mayShareWith: [
       { personId: w.ana.id, name: 'Ana Lima', email: 'ana@example.test' },
       { personId: w.bia.id, name: 'Bia Lopes', email: 'bia@example.test' },
@@ -93,9 +94,14 @@ async function mayRemoveOf(w: World, viewer: Person) {
     one.personId,
     one.mayRemove,
   ])
-  return { rows: Object.fromEntries(rows), mayShareWith: seen.mayShareWith }
+  return {
+    rows: Object.fromEntries(rows),
+    mayShare: seen.mayShare,
+    mayShareWith: seen.mayShareWith,
+  }
 }
 
+// #1659: the screen reads `mayShare`, since an empty `mayShareWith` also means everyone is in.
 test('todos dentro: quem compartilha ainda tira, e cada linha diz o que tirar admite', async (t) => {
   const w = await projectPeople(t)
   for (const person of [w.bia, w.ana, w.rui]) {
@@ -110,9 +116,15 @@ test('todos dentro: quem compartilha ainda tira, e cada linha diz o que tirar ad
     [w.rui.id]: true,
   })
   const ana = await mayRemoveOf(w, w.ana)
+  const rui = await mayRemoveOf(w, w.rui)
+  assert.deepEqual([dora.mayShare, ana.mayShare, rui.mayShare], [true, true, true])
   assert.equal(ana.rows[w.dora.id], true, 'an owner takes out who created it')
   const bia = await mayRemoveOf(w, w.bia)
   assert.deepEqual(Object.values(bia.rows), [false, false, false, false])
+  assert.equal(bia.mayShare, false)
+  const removal = await w.unshare(w.bia, w.ana)
+  assert.deepEqual([removal.statusCode, codeOf(removal)], [404, 'NOT_FOUND'])
+  assert.equal(Object.keys((await mayRemoveOf(w, w.dora)).rows).length, 4, 'Ana stays in')
   assert.equal((await w.unshare(w.dora, w.bia)).statusCode, 204)
   assert.equal((await w.unshare(w.ana, w.dora)).statusCode, 204)
 })

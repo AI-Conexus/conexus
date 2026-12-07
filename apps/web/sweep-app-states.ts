@@ -148,7 +148,25 @@ export const APP_STATES: State[] = [
           { ...PERSON, creator: true, mayRemove: true },
           { ...PERSON, personId: 'person-edu', creator: false, mayRemove: true },
         ],
+        mayShare: true,
         mayShareWith: [{ personId: 'person-ana', name: LONG_NAME, email: LONG_EMAIL }],
+      }),
+    },
+    settle: (p) => waitFor(p, 'Compartilhar'),
+  },
+  {
+    name: 'Pessoas no Projeto, quem recebeu',
+    path: `/companies/${COMPANY.id}/projects/${PROJECT_ID}/people`,
+    replies: {
+      ...OWNER,
+      ...projectsPage(COMPANY.id),
+      [`GET /api/companies/${COMPANY.id}/projects/${PROJECT_ID}/people`]: ok(listProjectPeople, {
+        people: [
+          { ...PERSON, creator: true, mayRemove: false },
+          { ...PERSON, personId: 'person-edu', creator: false, mayRemove: false },
+        ],
+        mayShare: false,
+        mayShareWith: [],
       }),
     },
     settle: (p) => waitFor(p, 'Compartilhar'),
