@@ -32,7 +32,8 @@ export type OAuth2CodeAuth = Readonly<{
     pkce: 'S256'
     params: Readonly<Record<string, string>> // fixed extras, `scope` among them
   }>
-  token: Readonly<{ path: `/${string}` }> // on the connector's origin, form body
+  // A form body, on the connector's origin unless the provider serves its tokens from another one.
+  token: Readonly<{ path: `/${string}`; origin?: `https://${string}` }>
   // Absent: the provider has no call to take the grant back, and Desligar only forgets the keys.
   // Sent with the connection's own bearer; `{account}` and `{app}` in the path are the seller's account and the installation's app id.
   revoke?: Readonly<{ method: 'DELETE' | 'POST'; path: `/${string}` }>
@@ -43,10 +44,16 @@ export type OAuth2CodeAuth = Readonly<{
   refusals: Readonly<{ grant: readonly string[]; app: readonly string[] }> // the body's `error` (RFC 6749 §5.2)
 }>
 
-/** The one way to declare an OAuth login: it refuses an authorization page that is not https and an error listed as both the grant's and the app's. */
+/** The one way to declare an OAuth login: it refuses an authorization page that is not https, a token origin that is not a bare https origin and an error listed as both the grant's and the app's. */
 export function oauth2Code(auth: Omit<OAuth2CodeAuth, 'kind'>): OAuth2CodeAuth {
   if (!URL.canParse(auth.authorize.url) || new URL(auth.authorize.url).protocol !== 'https:')
     throw new Error('The authorization page must be https')
+  const { origin } = auth.token
+  if (
+    origin !== undefined &&
+    !(URL.canParse(origin) && new URL(origin).origin === origin && origin.startsWith('https://'))
+  )
+    throw new Error('The token origin must be a bare https origin')
   if (auth.revoke !== undefined && !/\{account\}/.test(auth.revoke.path))
     throw new Error('The revoke path must name the {account}')
   const both = auth.refusals.grant.filter((error) => auth.refusals.app.includes(error))
@@ -55,6 +62,7 @@ export function oauth2Code(auth: Omit<OAuth2CodeAuth, 'kind'>): OAuth2CodeAuth {
   return Object.freeze({
     ...auth,
     kind: 'oauth2_code',
+    token: Object.freeze({ ...auth.token }),
     revoke: auth.revoke === undefined ? undefined : Object.freeze({ ...auth.revoke }),
     authorize: Object.freeze({
       ...auth.authorize,

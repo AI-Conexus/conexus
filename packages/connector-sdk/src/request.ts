@@ -19,18 +19,32 @@ function safeDecode(path: string): string {
   }
 }
 
+/** Where a request goes when no double stands in: an OAuth exchange or renewal to the token's origin when the login declares one, the rest to the connector's. */
+function ownOrigin(
+  connector: Connector,
+  request: ProviderRequest | TokenRequest,
+  bearer: string | null,
+): string {
+  const { auth } = connector
+  if (!('form' in request) || auth.kind !== 'oauth2_code' || auth.token.origin === undefined)
+    return connector.origin
+  if (bearer !== null) throw new Error('A bearer never goes to the token origin')
+  return auth.token.origin
+}
+
 /**
- * The fetch Request on the connector's origin: the one place a connector's URL is built (S36).
- * `origin` is the connector's own, or a local double's that the Hub's configuration names (U3); the
- * URL is checked against the origin it was given.
+ * The fetch Request of a connector: the one place a connector's URL is built (S36). `double` is a
+ * local double's origin that the Hub's configuration names (U3), and it stands for every origin of
+ * the connector; the URL is checked against the origin chosen.
  */
 export function toRequest(
   connector: Connector,
   request: ProviderRequest | TokenRequest,
   bearer: string | null,
-  origin: string = connector.origin,
+  double?: string,
 ): Request {
   assertPath(request.path)
+  const origin = double ?? ownOrigin(connector, request, bearer)
   const url = new URL(request.path, origin)
   if (url.origin !== new URL(origin).origin) throw new Error('Request left its origin')
   for (const [name, value] of Object.entries(request.query)) url.searchParams.set(name, value)

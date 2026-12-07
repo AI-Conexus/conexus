@@ -65,13 +65,14 @@ failure (`REFUSED`, `AUTH_REFUSED`, `TOKEN_EXPIRED`, `UNREADABLE`, `BUSY`), each
 
 ### The request
 
-`request.ts`, `toRequest`. The one place a URL is built: the connector's origin, no redirect, and a
+`request.ts`, `toRequest`. The one place a URL is built: the connector's origin (the token's own for
+an OAuth exchange or renewal, when the login declares one), no redirect, and a
 path with `..`, `@` or `\` refused. Nango builds the URL from the connection's base
 (packages/shared/lib/services/proxy/utils.ts:440-490) and follows redirects up to a policy's
 `maxRedirects` (packages/shared/lib/utils/http.ts:18, :67;
 packages/shared/lib/services/proxy/outbound-policy.ts:146). Different situation: the
-credential travels on a live call, so the kit is stricter (S36). The `origin` parameter exists only
-for the local double.
+credential travels on a live call, so the kit is stricter (S36). The last parameter exists only
+for the local double, and it stands for every origin of the connector.
 
 ### The answer shape
 
@@ -99,7 +100,9 @@ and :479) and n8n (packages/cli/src/oauth/oauth.service.ts:1282-1287). Differenc
 mandatory here; Nango has it on by default and off per template with `disable_pkce` (:735), and
 n8n uses it when `shouldUsePkce` says so. Airbyte declares which refresh answers mean a bad grant
 (`refresh_token_error_*`, source-strava/manifest.yaml:90-97); the split into `grant` and `app` is
-ours. The app's keys come
+ours. A provider whose tokens live on another host declares `token.origin`, as Nango declares a
+whole `token_url` beside the proxy's `base_url` (packages/providers/providers.yaml:16193-16205,
+Google). Different: here only the origin moves, and a bearer never goes to it. The app's keys come
 from one file the founder holds ([0057](../../docs/decisions/connectors/0057-connections-by-oauth.md)).
 
 ### The credential class

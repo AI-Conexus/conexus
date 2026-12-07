@@ -166,7 +166,7 @@ async function revoked(
     token: BearerToken
     app: AppKeys
   }>,
-  origin: string,
+  double: string | undefined,
   deadlineMs: number,
 ): Promise<Revoked | null> {
   const { connection, connector, token } = a
@@ -180,7 +180,7 @@ async function revoked(
   const reading = { secrets: [token.reveal()], whole2xx: false, numbers: connector.numbers }
   const sent = await send(
     deps,
-    toRequest(connector, request, token.reveal(), origin),
+    toRequest(connector, request, token.reveal(), double),
     where,
     reading,
     deadlineMs,
@@ -204,12 +204,13 @@ function logEnded(
   else if (ended.kind === 'FAILED') deps.log.info(where, 'CONNECTOR_LOGOUT_FAILED')
 }
 
-function pastedSource(deps: ExecutorDeps, connection: OpenedConnection, origin: string) {
+function pastedSource(deps: ExecutorDeps, connection: OpenedConnection) {
   const { connector } = connection
   const { auth } = connector
   if (auth.kind !== 'client_credentials') throw new Error(`No pasted login for ${auth.kind}`)
   const values = valuesOf(connection, auth)
   const where = whereOf(connection)
+  const double = doubleOf(deps, connector)
   const source = credentialsSource<Unreadable | Unreachable>({
     auth,
     credential: values,
@@ -219,7 +220,7 @@ function pastedSource(deps: ExecutorDeps, connection: OpenedConnection, origin: 
       const reading = { secrets, whole2xx: false, numbers: connector.numbers }
       return sendUntil(
         deps,
-        toRequest(connector, request, a.token, origin),
+        toRequest(connector, request, a.token, double),
         where,
         reading,
         a.signal,
@@ -236,8 +237,9 @@ function pastedSource(deps: ExecutorDeps, connection: OpenedConnection, origin: 
   }
 }
 
-function originFor(deps: ExecutorDeps, connector: Connector): string {
-  return deps.origins.get(connector.id) ?? connector.origin
+/** The local double the configuration names for a connector; without one the kit picks the connector's own origins. */
+function doubleOf(deps: ExecutorDeps, connector: Connector): string | undefined {
+  return deps.origins.get(connector.id)
 }
 
 /** The request built from the input and sent with the connection's secrets redacted; a read repeats on a 429 that fits, a write never. */
@@ -259,7 +261,7 @@ function sentFor<I, O>(
       connector,
       requestOf(operation, a.input, { ref: connection.accountRef }, deps.now()),
       token.reveal(),
-      originFor(deps, connector),
+      doubleOf(deps, connector),
     )
   }
   const { auth } = connector
@@ -278,13 +280,9 @@ function sentFor<I, O>(
 }
 
 export function createExecutor(deps: ExecutorDeps): Executor {
-  function originOf(connector: Connector): string {
-    return originFor(deps, connector)
-  }
-
   return {
     pasted(connection) {
-      return pastedSource(deps, connection, originOf(connection.connector))
+      return pastedSource(deps, connection)
     },
 
     async call(connection, token, operation, input, deadlineMs) {
@@ -300,7 +298,7 @@ export function createExecutor(deps: ExecutorDeps): Executor {
     async grant(where, connector, request, secrets, deadlineMs) {
       const sent = await send(
         deps,
-        toRequest(connector, request, null, originOf(connector)),
+        toRequest(connector, request, null, doubleOf(deps, connector)),
         where,
         { secrets, whole2xx: true, numbers: connector.numbers },
         deadlineMs,
@@ -311,18 +309,19 @@ export function createExecutor(deps: ExecutorDeps): Executor {
     },
 
     revoke(connection, connector, token, app, deadlineMs) {
-      return revoked(deps, { connection, connector, token, app }, originOf(connector), deadlineMs)
+      const double = doubleOf(deps, connector)
+      return revoked(deps, { connection, connector, token, app }, double, deadlineMs)
     },
 
     tableSend(connection) {
       const { connector } = connection
       const { auth } = connector
       const pasted = auth.kind === 'client_credentials' ? valuesOf(connection, auth) : {}
-      const origin = originOf(connector)
+      const double = doubleOf(deps, connector)
       return (request, a) => {
         const secrets = [...Object.values(pasted), ...(a.token === null ? [] : [a.token])]
         const reading = { secrets, whole2xx: true, numbers: connector.numbers }
-        const sent = toRequest(connector, request, a.token, origin)
+        const sent = toRequest(connector, request, a.token, double)
         return sendUntil(deps, sent, whereOf(connection), reading, a.signal)
       }
     },
@@ -334,7 +333,7 @@ export function createExecutor(deps: ExecutorDeps): Executor {
         connector,
         { method: 'GET', path: who.path, query: {}, body: undefined },
         token.reveal(),
-        originOf(connector),
+        doubleOf(deps, connector),
       )
       const reading = { secrets: [token.reveal()], whole2xx: false, numbers: connector.numbers }
       const sent = await send(deps, request, where, reading, deadlineMs)
