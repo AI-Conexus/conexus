@@ -570,10 +570,11 @@ changes, reread the line it names.
   `apps/server/src/hub/projects/tables.ts`: one row per person in a Projeto, with `creator`.
 - **Why.** Run on 1.7.28: a role with `project: ['read']` answers success to a request that carries
   another Projeto's id, the same answer as without one, and refuses a resource named
-  `project:<id>` as unknown. The library has no permission per Projeto. A team cannot say who
-  created the Projeto, the Developer does not hold `member: update`, and the teams are already the
-  groups of the data grants. The shape is Lowcoder's (`81f1134`, `ResourceRole.java:20-22`): a
-  permission row per resource, the creator's being the owner's.
+  `project:<id>` as unknown. The library has no permission per Projeto. A team could keep who
+  created the Projeto in a field of its own (`team.additionalFields`; its member rows take none),
+  but the Developer does not hold `member: update`, and the teams are already the groups of the data
+  grants. The shape is Lowcoder's (`81f1134`, `ResourceRole.java:20-22`): a permission row per
+  resource, the creator's being the owner's.
 - **Proof.** `projects/project-member-tables.test.ts`.
 - **Revisit when** Better Auth authorizes one instance of a resource.
 
