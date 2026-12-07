@@ -116,6 +116,17 @@ test('o deploy do teste vem depois da imagem, do template e da plataforma do tes
   assert.deepEqual(platform?.with, { environment: 'teste' })
 })
 
+test('the test deploy receives the image and the template of its own run', () => {
+  const deploy = teste.jobs.deploy?.steps?.find(
+    (step) => step.run === 'infra/deploy.sh "$REFERENCE" "$TEMPLATE"',
+  )
+  assert.deepEqual(deploy?.env, {
+    CONEXUS_ENV: 'teste',
+    REFERENCE: `\${{ needs.image.outputs.reference }}`,
+    TEMPLATE: `\${{ needs.template.outputs.template }}`,
+  })
+})
+
 test('o deploy do teste recusa, antes do deploy.sh, um commit que já tem código mais novo no main', () => {
   const steps = teste.jobs.deploy?.steps ?? []
   assert.equal(steps[0]?.with?.['fetch-depth'], 0)
