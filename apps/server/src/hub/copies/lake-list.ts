@@ -94,6 +94,7 @@ function summaryOf(
   if (declaration === undefined) return undefined
   const run = stored.runs.find((each) => each.connectionId === row.connectionId)
   const own = stored.carried.find((each) => each.runId === run?.id && each.tableId === row.id)
+  const copied = stored.reader.copied.filter((each) => each.connectionId === row.connectionId)
   return LakeTableSummary.parse({
     id: row.id,
     connection: { id: row.connectionId, name: found.name, connector: found.connector },
@@ -111,7 +112,7 @@ function summaryOf(
         : runViewOf(
             run,
             own ?? { read: 0, written: 0, whole: run.whole },
-            stored.reader,
+            { read: stored.reader.read, copied },
             progress.get(run.id)?.(row.name) ?? null,
           ),
     next: row.next === null ? null : row.next.toISOString(),

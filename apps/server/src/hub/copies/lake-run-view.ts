@@ -109,7 +109,7 @@ export function closedTableState(
   return table.startedAt === null ? 'NOT_REACHED' : 'STOPPED'
 }
 
-/** Which tables the viewer reads, and the copied tables a failure's table is found in by its name. */
+/** Which tables the viewer reads, and the copied tables of the round's connection, where a failure's table is found by its name. */
 export type Reader = Readonly<{
   read: TablesRead
   copied: readonly Readonly<{ id: string; name: string }>[]

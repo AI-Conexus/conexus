@@ -266,3 +266,31 @@ test('a falha de uma rodada nas quatro leituras: o nome e a resposta só a quem 
   const after = (await asked(bia)).body
   assert.equal(unread.test(after), false, after)
 })
+
+test('a tabela onde parou que saiu da cópia fica só com quem administra, mesmo quando outra ligação passa a usar o nome dela', async (t) => {
+  const on = await lakeCopyOn(t)
+  const matriz = await opened(on, 'Matriz', [NOTAS, PARCEIROS])
+  const refused = { ...UNREACHABLE, code: 'COPY_SOURCE_REFUSED', system: SECRET } as const
+  await closed(on, matriz, refused, [counted(NOTAS, 7), counted(PARCEIROS, 24_904)])
+  const notas = named(await listed(on), NOTAS.name)
+  const eva = await given(on, 'Eva', 'member', { kind: 'LAYER' })
+  const bia = await given(on, 'Bia', 'member', { kind: 'TABLES', tables: [notas.id] })
+  assert.equal((await on.put(matriz, { tables: [NOTAS], ...DAILY })).statusCode, 200)
+
+  const told = inEveryRead([PARCEIROS.name, false, SECRET.message])
+  assert.deepEqual((await fourReads(on, matriz, notas, on.ana)).stops, told)
+  for (const who of [bia, eva]) {
+    const answered = await fourReads(on, matriz, notas, who)
+    assert.deepEqual(answered.stops, inEveryRead([null, true, null]))
+  }
+
+  await opened(on, 'Filial', [PARCEIROS])
+  const reused = named(await listed(on), PARCEIROS.name)
+  const both = { kind: 'TABLES', tables: [notas.id, reused.id] }
+  const grants = grantsOf(on.hub, on.companyId)
+  const to = { kind: 'PERSON', personId: bia.id }
+  assert.equal((await grants.lake(on.ana, to, { ...NO_LAKE, current: both })).statusCode, 204)
+  const answered = await fourReads(on, matriz, notas, bia)
+  assert.deepEqual(answered.stops, inEveryRead([null, true, null]))
+  assert.equal(answered.body.includes(SECRET.message), false, answered.body)
+})
