@@ -481,3 +481,9 @@ Muda, só de documentos: a skill `conexus-connector` e os guias de design e de t
 Em 2026-12-07, ao cartão #1650, à pergunta "Posso corrigir o passo 9 do guia de criar conector?", o fundador respondeu: "Sim" (L20).
 
 Muda, só de documentos: o passo 9 de `add.md`, na skill `conexus-connector`, manda exportar o dublê do conector por `packages/connectors/src/testing.ts`, e não pelo índice do kit, que o `index.test.ts` recusa carregando um dublê. Nenhuma regra muda.
+
+## Mudança de método: onde o conector declara o seu `perProject`
+
+Em 2026-12-07, ao cartão #1650, à pergunta "Posso fazer o merge do PR 1912, e depois corrigir as duas linhas do guia e fazer o merge da correção quando os testes passarem?", o fundador respondeu: "Pode fazer o merge" (L20).
+
+Muda, só de documentos: o passo 9 de `add.md`, na skill `conexus-connector`, manda pôr o `perProject` do conector no valor `PER_PROJECT` de `packages/connectors/src/calls.ts`, que o `catalog.test.ts` compara com as definições, e deixa de citar o `kernel.test.ts`, que não existe mais. Nenhuma regra muda.
