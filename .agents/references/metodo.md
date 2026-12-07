@@ -469,3 +469,9 @@ Muda, só de documentos: o roteiro passa a trazer os 16 marcos, e as etapas nume
 Em 2026-12-07, ao cartão #1648, na página da spec, à pergunta se aprovava o texto novo da D27, o fundador respondeu: "Sim, aprovo a D27" (L20).
 
 Muda, só de documentos: a D27 do guia de dados passa a ter duas exceções, o relógio das cópias e o agendador do Mastra. O relógio guarda a próxima hora na linha de cada cópia, lê as cópias no início do Hub, quando uma é salva e quando uma vence, não arma temporizador sem cópia agendada e tenta de novo a cada minuto quando o banco não responde. As duas últimas frases da regra, sobre o Mastra, ficam como estavam.
+
+## Mudança de método: o texto sobre o kit antes de o núcleo virar pacote
+
+Em 2026-12-07, ao cartão #1650, à pergunta "aprova mudar só o texto da skill conexus-connector e dos guias de design e de testes, sem mudar nenhuma regra?", o fundador respondeu: "Sim" (L20).
+
+Muda, só de documentos: a skill `conexus-connector` e os guias de design e de testes deixam de citar a pasta do núcleo dentro de `packages/connectors` e passam a falar do kit e dos pacotes de conector, num texto que vale antes e depois de o núcleo virar um pacote próprio. Nenhuma regra muda.

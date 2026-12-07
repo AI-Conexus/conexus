@@ -70,7 +70,7 @@ choice of test tools.
   service). One exception: the CI job `sankhya-docs` downloads Sankhya's public
   documentation pages at run time and checks the kit's operations against them, with no login and
   no company data. It runs on the pull requests that change
-  `packages/connectors/` or the workflow, and the page is never stored in the repository. Founder,
+  a connector package or the workflow, and the page is never stored in the repository. Founder,
   2026-10-29: "Pode seguir, não guardar e baixar na hora". [review]
 - **T24.** A double of a model provider **must** send what the installed provider adapter
   receives from the real service: recorded wire bodies (server-sent events, JSON) entering
