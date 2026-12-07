@@ -177,6 +177,7 @@ def test_a_rodada_fechada_no_meio_da_copia(
     task: Task, monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.setenv("TARGET_CONEXUS_BATCH_SIZE_ROWS", "100")
+    monkeypatch.setenv("TARGET_CONEXUS_PAGES_PER_WRITE", "1")
     task.aws.refuse_after_gets = 3
     assert task.run(task.spec(NOTAS)) == 0
     assert task.lake.load_table(("raw", "sankhya_notas")).scan().to_arrow().num_rows == 10

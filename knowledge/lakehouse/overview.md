@@ -78,8 +78,8 @@ and dbt-athena 1.11.2 ([`pyproject.toml`](../../apps/extraction/pyproject.toml),
    opened from its seal. It stores the spec as an SSM SecureString under
    `/conexus/copia/<companyId>/<runId>` and calls ECS `RunTask` with `launchType: 'FARGATE'`, the
    company's writer role and the round's id as `startedBy`.
-3. In the task, Meltano runs `tap-conexus` into `target-conexus`. Before each batch the target
-   checks that its parameter still exists; a stopped round deletes it, so writing stops.
+3. In the task, Meltano runs `tap-conexus` into `target-conexus`, which writes every 32 pages, at a
+   table's end or past 5 minutes. Before each write it checks that its parameter still exists.
 4. The updater merges each pending round from `raw` into `current`, then writes a result object
    with counts, never a row's content, to the state bucket. Its
    [progress](../../apps/extraction/src/conexus_extraction/progress.py) goes beside it, for screens.
@@ -98,7 +98,7 @@ new events.Rule(stack, 'CopyStopped', {
 
 6. The Hub reads the result, closes the round as `COMPLETE`, `ERROR` with a code, or
    `INTERRUPTED`, and deletes the parameter. A `COMPLETE` round opens a treatment run.
-   [Rodadas](../../apps/server/src/hub/copies/lake-copy-runs.ts) shows each table's times.
+   [Rodadas](../../apps/server/src/hub/copies/lake-copy-runs.ts) shows table times.
 
 A round has no state column: it is open until `ended_at` is set, and its `outcome` says how it
 closed. Nothing holds a lease on the task; the queue and the sweep are the only ways a round ends

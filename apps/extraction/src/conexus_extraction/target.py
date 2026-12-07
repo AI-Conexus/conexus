@@ -12,6 +12,7 @@ from collections.abc import Iterator, Mapping, Sequence
 from datetime import UTC, datetime
 from decimal import ROUND_HALF_UP, Context, Decimal
 from pathlib import Path
+from types import FrameType
 
 import boto3
 import pyarrow as pa
@@ -148,6 +149,15 @@ class LakeSink(BatchSink):
     def _round(self) -> str:
         return f"{ROUND_PREFIX}{self.lake.config['order']}"
 
+    def get_validator(self) -> None:
+        # Arrow refuses at the write a value that does not fit its column.
+        return None
+
+    def _parse_timestamps_in_record(self, *args: t.Any, **kwargs: t.Any) -> None:
+        # The SDK reads a date as the row arrives, ahead of the write that names a table's failure.
+        with self.lake.writing(self.stream_name):
+            super()._parse_timestamps_in_record(*args, **kwargs)
+
     def process_record(self, record: dict[str, t.Any], context: dict[str, t.Any]) -> None:
         record[ROUND] = self.lake.config["order"]
         record[ARRIVAL] = next(self.lake.arrivals)
@@ -200,11 +210,15 @@ class TargetConexus(Target):
         th.Property("order", th.IntegerType, required=True),
         th.Property("region", th.StringType, required=True),
         th.Property("report_path", th.StringType, required=True),
+        # Each write leaves a snapshot that slows the table's next writes. A page is about 1 MiB,
+        # so the pages held bound the memory.
+        th.Property("pages_per_write", th.IntegerType, default=32),
     ).to_dict()
 
     def __init__(self, *args: t.Any, **kwargs: t.Any) -> None:
         super().__init__(*args, **kwargs)
         self.arrivals = itertools.count()
+        self._pages = 0
         self._ssm = boto3.client("ssm", region_name=self.config["region"])
         self._lock = threading.Lock()
         self._report: dict[str, t.Any] = {
@@ -217,15 +231,31 @@ class TargetConexus(Target):
 
     def _process_state_message(self, message_dict: dict[str, t.Any]) -> None:
         super()._process_state_message(message_dict)
+        self._pages += 1
+        bookmarks = message_dict["value"].get("bookmarks", {})
+        ended = [name for name, held in bookmarks.items() if self._pass_just_ended(name, held)]
+        if not ended and self._pages < self.config["pages_per_write"]:
+            # The task's beat reads the rows read from this file.
+            self.report()
+            return
         # Without this the SDK hands a state on at the input's end or past 5 minutes, and a stopped
         # round loses the point of the rows it wrote.
         self.drain_all()
-        for stream, bookmark in message_dict["value"].get("bookmarks", {}).items():
-            if self._pass_just_ended(stream, bookmark):
-                if "reread" in bookmark:
-                    sink = t.cast("LakeSink", self.get_sink(stream))
-                    sink.mark(reread=bookmark["reread"])
-                self.ended(stream)
+        for stream in ended:
+            if "reread" in bookmarks[stream]:
+                sink = t.cast("LakeSink", self.get_sink(stream))
+                sink.mark(reread=bookmarks[stream]["reread"])
+            self.ended(stream)
+
+    def _reset_max_record_age(self) -> None:
+        # Every drain of all sinks ends here, the SDK's own past 5 minutes included.
+        super()._reset_max_record_age()
+        self._pages = 0
+
+    def _handle_termination(self, signum: int, frame: FrameType | None) -> None:
+        # The SDK drains here, over a write the signal interrupted: it finds that batch already
+        # taken and hands its state on with the rows in no table.
+        super(Target, self)._handle_termination(signum, frame)
 
     def _pass_just_ended(self, stream: str, bookmark: Mapping[str, t.Any]) -> bool:
         unmarked = stream not in self._report["ended"]
