@@ -20,6 +20,7 @@ type Job = {
   permissions?: Record<string, string>
   uses?: string
   with?: Record<string, unknown>
+  secrets?: Record<string, string>
   steps?: Step[]
 }
 type Workflow = {
@@ -114,6 +115,14 @@ test('o deploy do teste vem depois da imagem, do template e da plataforma do tes
   assert.equal(platform?.needs, 'image')
   assert.equal(platform?.uses, './.github/workflows/aws-platform.yml')
   assert.deepEqual(platform?.with, { environment: 'teste' })
+})
+
+// The run log is public, and GitHub masks only secrets in it.
+test('the test platform receives the alarm e-mail and the server address as secrets, by name', () => {
+  assert.deepEqual(teste.jobs['aws-platform']?.secrets, {
+    AWS_ALARM_EMAIL: `\${{ secrets.AWS_ALARM_EMAIL }}`,
+    HUB_SOURCE_IP: `\${{ secrets.HUB_SOURCE_IP }}`,
+  })
 })
 
 test('the test deploy receives the image and the template of its own run', () => {

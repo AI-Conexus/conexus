@@ -80,6 +80,9 @@ jobs:
     uses: ./.github/workflows/aws-platform.yml # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
     with:
       environment: teste
+    secrets:
+      AWS_ALARM_EMAIL: ${{ secrets.AWS_ALARM_EMAIL }}
+      HUB_SOURCE_IP: ${{ secrets.HUB_SOURCE_IP }}
 
   deploy:
     needs: [image, template, aws-platform]
