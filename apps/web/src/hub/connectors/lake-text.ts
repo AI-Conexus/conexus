@@ -1,3 +1,4 @@
+import type { LakeTablesOfConnection } from '@conexus/hub-api'
 import { CONNECTION_LINK_MINUTES } from '@conexus/hub-api'
 import { isoDayText } from './lake-words.ts'
 
@@ -194,6 +195,20 @@ export function readAgainEffectText(kind: 'CHANGED' | 'WINDOW', system: string):
   return kind === 'WINDOW'
     ? 'Janela por mês: trocam-se só os meses desde o mês da data.'
     : `Só o que mudou: o que veio antes da data, ou foi apagado no ${system}, sai do lago.`
+}
+
+const KEYS_GO = 'O Conexus apaga as chaves que guardou'
+
+/** A connection has a copy exactly when its read has an `interval`, `MANUAL` included. */
+export function unlinkText(lake: LakeTablesOfConnection | undefined, failed: boolean): string {
+  if (lake === undefined) {
+    return failed
+      ? `${KEYS_GO}. Se esta ligação tem tabelas no lago, elas também são apagadas.`
+      : `${KEYS_GO}. Vendo se esta ligação tem tabelas no lago…`
+  }
+  return lake.interval === null
+    ? `${KEYS_GO}.`
+    : `${KEYS_GO} e as tabelas desta ligação que estão no lago, copiadas e tratadas.`
 }
 
 export const SEND_KEYS = 'Enviar'

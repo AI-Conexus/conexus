@@ -1,11 +1,13 @@
 import type { CompanyId, Connection, Revocation } from '@conexus/hub-api'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { unconfirmedText, writeFailureText } from '../../platform/hub.ts'
 import { AlertDialog, AlertDialogContent } from '../../ui/alert-dialog.tsx'
 import { Button } from '../../ui/button.tsx'
 import { FieldError } from '../../ui/field.tsx'
+import { lakeTablesQuery } from './lake-queries.ts'
+import { unlinkText } from './lake-text.ts'
 import { sendUnlink } from './queries.ts'
 
 const UNCONFIRMED = unconfirmedText('o desligamento', 'Veja a lista.')
@@ -28,6 +30,7 @@ export function UnlinkDialog(props: {
 }) {
   const { companyId, connection } = props
   const send = useMutation(sendUnlink)
+  const lake = useQuery(lakeTablesQuery(companyId, connection.id))
   const navigate = useNavigate()
   const [kept, setKept] = useState<string | undefined>()
 
@@ -58,7 +61,7 @@ export function UnlinkDialog(props: {
     <AlertDialog open={props.open} onOpenChange={changeOpen}>
       <AlertDialogContent
         title={`Desligar ${connection.name}?`}
-        description="O Conexus apaga as chaves que guardou."
+        description={unlinkText(lake.data, lake.isError)}
       >
         {kept !== undefined && (
           <p role="status" className="break-words">
@@ -70,7 +73,11 @@ export function UnlinkDialog(props: {
         </FieldError>
         {kept === undefined ? (
           <div className="flex flex-wrap gap-md">
-            <Button variant="danger-confirm" disabled={send.isPending} onClick={unlink}>
+            <Button
+              variant="danger-confirm"
+              disabled={send.isPending || lake.isPending}
+              onClick={unlink}
+            >
               {send.isPending ? 'Desligando…' : 'Desligar'}
             </Button>
             <Button disabled={send.isPending} onClick={() => changeOpen(false)}>
