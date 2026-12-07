@@ -5,13 +5,7 @@ import { readsTable } from '../identity/public.ts'
 import { lakeOf } from './lake-close.ts'
 import type { LakeCopyDeps } from './lake-copy.ts'
 import type { ProgressOf } from './lake-run-view.ts'
-import {
-  closedTableState,
-  progressOf,
-  RUN_COLUMNS,
-  readerOf,
-  runViewOf,
-} from './lake-run-view.ts'
+import { closedTableState, progressOf, RUN_COLUMNS, readerOf, runViewOf } from './lake-run-view.ts'
 import { lakeRun, lakeTableRun } from './tables.ts'
 
 type Deps = Pick<LakeCopyDeps, 'database' | 'identity' | 'log' | 'tasks' | 'now'>

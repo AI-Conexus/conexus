@@ -28,7 +28,11 @@ export function named(tables: readonly LakeTableSummary[], name: string) {
 }
 
 export async function runsOf(on: On, table: LakeTableSummary, who = on.ana) {
-  const answered = await read(on, `/api/companies/${on.companyId}/lake-tables/${table.id}/runs`, who)
+  const answered = await read(
+    on,
+    `/api/companies/${on.companyId}/lake-tables/${table.id}/runs`,
+    who,
+  )
   assert.equal(answered.statusCode, 200, answered.body)
   return Runs.parse(answered.json())
 }

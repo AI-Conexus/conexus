@@ -63,6 +63,29 @@ function sumOf(carried: readonly { read: number; written: number }[]) {
   }
 }
 
+type LastRound = Readonly<{
+  row: Awaited<ReturnType<typeof stored>>
+  read: TablesRead
+  progress: ProgressOf
+}>
+
+/** The last round as the viewer reads it: of one marked table, or of the connection, counting only the tables they read. */
+function lastRunOf(
+  { row, read, progress }: LastRound,
+  table?: Readonly<{ id: string; name: string }>,
+): LakeRun | null {
+  if (row.run === undefined) return null
+  const reader = { read, copied: row.tables }
+  const own = row.carried.find((each) => each.table === table?.id)
+  if (own !== undefined) return runViewOf(row.run, own, reader)
+  const summed =
+    table === undefined
+      ? row.carried.filter((each) => readsTable(read, LakeTableId.parse(each.table)))
+      : []
+  const carried = { ...sumOf(summed), whole: row.run.whole }
+  return runViewOf(row.run, carried, reader, table === undefined ? null : progress(table.name))
+}
+
 /**
  * The connection's tables as the window and the section read them: the kit's
  * declaration passed through the contract's schema, the dictionary's column counts (absent when it
@@ -98,25 +121,15 @@ export async function lakeTablesOf(
       : progressOf(deps, row.lake?.where ?? null, row.run),
   ])
   const counts = dictionary.kind === 'READ' ? dictionary.columns : new Map()
-  function reads(id: string) {
-    return readsTable(read, LakeTableId.parse(id))
-  }
   const marked = new Map(
-    row.tables.filter((table) => reads(table.id)).map((table) => [table.source, table]),
+    row.tables
+      .filter((table) => readsTable(read, LakeTableId.parse(table.id)))
+      .map((table) => [table.source, table]),
   )
   const declared =
     read.kind === 'ALL' ? found.tables : found.tables.filter((each) => marked.has(each.source))
-  const reader = { read, copied: row.tables }
-  const carriedBy = new Map(row.carried.map((each) => [each.table, each]))
   const taken = new Set(row.taken)
-  function lastRunOf(table: { id: string; name: string } | undefined): LakeRun | null {
-    if (row.run === undefined) return null
-    const own = table === undefined ? undefined : carriedBy.get(table.id)
-    if (own !== undefined) return runViewOf(row.run, own, reader)
-    const summed = table === undefined ? row.carried.filter((each) => reads(each.table)) : []
-    const carried = { ...sumOf(summed), whole: row.run.whole }
-    return runViewOf(row.run, carried, reader, table === undefined ? null : progress(table.name))
-  }
+  const last = { row, read, progress }
   const tables = declared.map((declaration) => {
     const source = SourceTableId.parse(declaration.source)
     const own = marked.get(source)
@@ -144,7 +157,7 @@ export async function lakeTablesOf(
           : {
               kind: 'MARKED' as const,
               name: LakeTableName.parse(own.name),
-              lastRun: lastRunOf(own),
+              lastRun: lastRunOf(last, own),
               firstLoad: isFirstLoad(own),
             },
     }
@@ -153,6 +166,6 @@ export async function lakeTablesOf(
     lake,
     ...empty,
     tables,
-    lastRun: lastRunOf(undefined),
+    lastRun: lastRunOf(last),
   })
 }

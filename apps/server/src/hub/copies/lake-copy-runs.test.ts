@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { LakeRun } from '@conexus/hub-api'
+import type { LakeRun, LakeTableSummary } from '@conexus/hub-api'
 import { LakeCopyRun, LakeRunId, LakeTableName } from '@conexus/hub-api'
 import { z } from 'zod'
 import { grantsOf, NO_LAKE } from '../access/test-grants.ts'
@@ -194,6 +194,39 @@ function stopped(run: LakeRun | null | undefined) {
   return [run.failedTable, run.hiddenTable, run.system?.message ?? null]
 }
 
+async function given(on: On, name: string, role: 'member' | 'developer', current: object) {
+  const person = await on.member(name, role)
+  const to = { kind: 'PERSON', personId: person.id }
+  const grants = grantsOf(on.hub, on.companyId)
+  const answered = await grants.lake(on.ana, to, { ...NO_LAKE, current })
+  assert.equal(answered.statusCode, 204, answered.body)
+  return person
+}
+
+/** The last round of the copy in each of the four reads, and every body they answered. */
+async function fourReads(on: On, connection: string, notas: LakeTableSummary, who: On['ana']) {
+  const list = await listed(on, who)
+  const own = await tableRunsOf(on, notas, who)
+  const [round] = await rounds(on, connection, who)
+  const ofConnection = await on.get(connection, who)
+  const view = on.viewOf(ofConnection)
+  const marked = view.tables.find((table) => table.source === NOTAS.source)?.copy
+  assert.ok(marked?.kind === 'MARKED')
+  const tables = `/api/companies/${on.companyId}/lake-tables`
+  const urls = [tables, `${tables}/${notas.id}/runs`, urlOf(on, connection)]
+  const bodies = await Promise.all(urls.map(async (url) => (await read(on, url, who)).body))
+  const runs = [named(list, NOTAS.name).lastRun, own[0], round?.run, view.lastRun, marked.lastRun]
+  return {
+    stops: runs.map(stopped),
+    total: view.lastRun?.outcome === 'ERROR' ? view.lastRun.read : null,
+    body: [ofConnection.body, ...bodies].join('\n'),
+  }
+}
+
+function inEveryRead(stop: unknown[]) {
+  return Array(5).fill(stop)
+}
+
 test('a falha de uma rodada nas quatro leituras: o nome e a resposta só a quem lê a tabela onde parou; sem tabela, a resposta só a quem administra; o total só das tabelas lidas', async (t) => {
   const on = await lakeCopyOn(t)
   const matriz = await opened(on, 'Matriz', [NOTAS, PARCEIROS])
@@ -201,71 +234,33 @@ test('a falha de uma rodada nas quatro leituras: o nome e a resposta só a quem 
   await closed(on, matriz, refused, [counted(NOTAS, 7), counted(PARCEIROS, 24_904)])
   const tables = await listed(on)
   const notas = named(tables, NOTAS.name)
-  const parceiros = named(tables, PARCEIROS.name)
+  const both = [notas.id, named(tables, PARCEIROS.name).id]
+  const onlyNotas = { kind: 'TABLES', tables: [notas.id] }
+  const bia = await given(on, 'Bia', 'member', onlyNotas)
+  const caio = await given(on, 'Caio', 'developer', onlyNotas)
+  const duda = await given(on, 'Duda', 'developer', { kind: 'TABLES', tables: both })
+  const eva = await given(on, 'Eva', 'member', { kind: 'LAYER' })
+  const asked = (who: On['ana']) => fourReads(on, matriz, notas, who)
 
-  const grants = grantsOf(on.hub, on.companyId)
-  async function given(name: string, role: 'member' | 'developer', current: object) {
-    const person = await on.member(name, role)
-    const to = { kind: 'PERSON', personId: person.id }
-    const answered = await grants.lake(on.ana, to, { ...NO_LAKE, current })
-    assert.equal(answered.statusCode, 204, answered.body)
-    return person
-  }
-  const bia = await given('Bia', 'member', { kind: 'TABLES', tables: [notas.id] })
-  const caio = await given('Caio', 'developer', { kind: 'TABLES', tables: [notas.id] })
-  const duda = await given('Duda', 'developer', { kind: 'TABLES', tables: [notas.id, parceiros.id] })
-  const eva = await given('Eva', 'member', { kind: 'LAYER' })
-
-  /** The last round of the copy in each of the four reads, and every body they answered. */
-  async function fourReads(who: typeof on.ana) {
-    const list = await listed(on, who)
-    const own = await tableRunsOf(on, notas, who)
-    const [round] = await rounds(on, matriz, who)
-    const connection = await on.get(matriz, who)
-    const view = on.viewOf(connection)
-    const marked = view.tables.find((table) => table.source === NOTAS.source)?.copy
-    assert.ok(marked?.kind === 'MARKED')
-    const urls = [
-      `/api/companies/${on.companyId}/lake-tables`,
-      `/api/companies/${on.companyId}/lake-tables/${notas.id}/runs`,
-      urlOf(on, matriz),
-    ]
-    const bodies = await Promise.all(urls.map(async (url) => (await read(on, url, who)).body))
-    return {
-      runs: [named(list, NOTAS.name).lastRun, own[0], round?.run, view.lastRun, marked.lastRun],
-      total: view.lastRun?.outcome === 'ERROR' ? view.lastRun.read : null,
-      body: [connection.body, ...bodies].join('\n'),
-    }
-  }
-
-  const told = [PARCEIROS.name, false, SECRET.message]
-  const hidden = [null, true, null]
-  async function sees(who: typeof on.ana, expected: unknown[], total: number, label: string) {
-    const answered = await fourReads(who)
-    assert.deepEqual(answered.runs.map(stopped), Array(5).fill(expected), label)
-    assert.equal(answered.total, total, label)
-    return answered.body
-  }
-  for (const [who, label] of [
-    [on.ana, 'a dona'],
-    [duda, 'as duas tabelas'],
-    [eva, 'a camada inteira'],
-  ] as const) {
-    await sees(who, told, 24_911, label)
+  for (const who of [on.ana, duda, eva]) {
+    const answered = await asked(who)
+    assert.deepEqual(answered.stops, inEveryRead([PARCEIROS.name, false, SECRET.message]))
+    assert.equal(answered.total, 24_911)
   }
   const unread = /sankhya_parceiros|TGFPAR|24904|24911|segredo/
   for (const who of [bia, caio]) {
-    const body = await sees(who, hidden, 7, 'só Notas')
-    assert.equal(unread.test(body), false, body)
+    const answered = await asked(who)
+    assert.deepEqual(answered.stops, inEveryRead([null, true, null]), 'só Notas')
+    assert.equal(answered.total, 7, 'só Notas')
+    assert.equal(unread.test(answered.body), false, answered.body)
   }
 
   await again(on, matriz)
-  const nowhere = { ...refused, table: null }
-  await closed(on, matriz, nowhere, [])
-  assert.deepEqual((await fourReads(on.ana)).runs.map(stopped), Array(5).fill([null, false, SECRET.message]))
+  await closed(on, matriz, { ...refused, table: null }, [])
+  assert.deepEqual((await asked(on.ana)).stops, inEveryRead([null, false, SECRET.message]))
   for (const who of [bia, duda, eva]) {
-    assert.deepEqual((await fourReads(who)).runs.map(stopped), Array(5).fill([null, false, null]))
+    assert.deepEqual((await asked(who)).stops, inEveryRead([null, false, null]))
   }
-  const after = (await fourReads(bia)).body
+  const after = (await asked(bia)).body
   assert.equal(unread.test(after), false, after)
 })

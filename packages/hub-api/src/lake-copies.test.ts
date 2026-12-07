@@ -31,7 +31,14 @@ test('a rodada é uma união por resultado: só a que terminou tem contagens, e 
   assert.ok(LakeRun.safeParse({ ...interrupted, stoppedBy: null }).success)
   assert.ok(LakeRun.safeParse({ ...interrupted, stoppedBy: { name: 'Ana' } }).success)
   assert.equal(LakeRun.safeParse({ ...RUN, outcome: 'COMPLETE' }).success, false)
-  const error = { ...RUN, ...ENDED, outcome: 'ERROR', failedTable: null, hiddenTable: false, system: null }
+  const error = {
+    ...RUN,
+    ...ENDED,
+    outcome: 'ERROR',
+    failedTable: null,
+    hiddenTable: false,
+    system: null,
+  }
   assert.equal(LakeRun.safeParse(error).success, false)
   for (const code of LAKE_RUN_FAILURE_CODES) {
     assert.ok(LakeRun.safeParse({ ...error, code }).success, code)
