@@ -355,9 +355,8 @@ class Task:
                 rows.setdefault(message["stream"], []).append(message["record"])
         return rows
 
-    def feed(
-        self, name: str, origins: dict[str, str], *, batch_size_rows: int | None = None
-    ) -> dict[str, t.Any]:
+    def target_config(self, origins: dict[str, str], **extra: object) -> tuple[Path, Path]:
+        """An open round's parameter and the files of a target run outside Meltano."""
         parameter = f"/conexus/copia/{COMPANY}/{uuid.uuid4()}"
         self.aws.parameters[parameter] = "{}"
         report = self.dumps / "report.json"
@@ -373,13 +372,20 @@ class Task:
                     "region": REGION,
                     "report_path": str(report),
                     "add_record_metadata": True,
-                    **({} if batch_size_rows is None else {"batch_size_rows": batch_size_rows}),
+                    **extra,
                 }
             )
         )
+        report.unlink(missing_ok=True)
+        return config, report
+
+    def feed(
+        self, name: str, origins: dict[str, str], *, batch_size_rows: int | None = None
+    ) -> dict[str, t.Any]:
+        size = {} if batch_size_rows is None else {"batch_size_rows": batch_size_rows}
+        config, report = self.target_config(origins, **size)
         lines = (Path(__file__).parent / "recordings" / name).read_text().splitlines()[1:]
         target = Path(sys.executable).with_name("target-conexus")
-        report.unlink(missing_ok=True)
         subprocess.run(
             [str(target), "--config", str(config)], input="\n".join(lines), text=True, check=False
         )

@@ -30,10 +30,13 @@ plugins:
       kind: integer
     - name: region
     - name: report_path
+    - name: pages_per_write
+      kind: integer
     - name: add_record_metadata
       kind: boolean
     - name: batch_size_rows
       kind: integer
     config:
       add_record_metadata: true
-      batch_size_rows: 1000
+      # Only keeps the SDK's 10,000 from cutting in: the target writes by pages.
+      batch_size_rows: 250000
