@@ -475,3 +475,9 @@ Muda, só de documentos: a D27 do guia de dados passa a ter duas exceções, o r
 Em 2026-12-07, ao cartão #1650, à pergunta "aprova mudar só o texto da skill conexus-connector e dos guias de design e de testes, sem mudar nenhuma regra?", o fundador respondeu: "Sim" (L20).
 
 Muda, só de documentos: a skill `conexus-connector` e os guias de design e de testes deixam de citar a pasta do núcleo dentro de `packages/connectors` e passam a falar do kit e dos pacotes de conector, num texto que vale antes e depois de o núcleo virar um pacote próprio. Nenhuma regra muda.
+
+## Mudança de método: onde o conector exporta o seu dublê
+
+Em 2026-12-07, ao cartão #1650, à pergunta "Posso corrigir o passo 9 do guia de criar conector?", o fundador respondeu: "Sim" (L20).
+
+Muda, só de documentos: o passo 9 de `add.md`, na skill `conexus-connector`, manda exportar o dublê do conector por `packages/connectors/src/testing.ts`, e não pelo índice do kit, que o `index.test.ts` recusa carregando um dublê. Nenhuma regra muda.

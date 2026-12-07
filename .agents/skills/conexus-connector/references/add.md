@@ -69,7 +69,8 @@ construction needs a card first (AGENTS.md; [delivery L1](../../../references/de
    `runConformance(<connector>, <fake>())` and tests each operation through the kit's public
    functions, including each refusal.
 9. **Register it.** Add it to `CONNECTORS` in `packages/connectors/src/index.ts`; the Hub lists that
-   array and nothing else. Export its double from the same index, for the Hub's tests. In
+   array and nothing else. Export its double from `packages/connectors/src/testing.ts`, for the Hub's
+   tests, never from the index: `index.test.ts` fails when the index loads a double. In
    `packages/connectors/src/calls.ts`, add its `perProject` to `PerProject` and, when apps read it,
    its reads to `ConnectorReads` (types only); the kit's `kernel.test.ts` lists every connector's
    `perProject` and needs the new line too.
