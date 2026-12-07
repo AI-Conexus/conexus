@@ -24,7 +24,7 @@ them into the app's `dados_<projectId>` schema in the company's Neon project, an
 | A published or preview app, `db.query` | Its own tables and the lake tables published to it | The company's Neon project | The app session; in the preview, `reachesAppData` too | Yes, after the answer, best effort; a `db.batch` leaves none |
 | An app, a connector call | The system, now | The provider ([live](../connectors/live.md)) | The session, manifest and connection; in the preview, `reachesAppData`, role and grants too | Yes, once it reaches the read |
 | The Projeto's data screen, also the Dados screens' Apps layer | The app's own tables, not the lake tables published to it | Neon | `viewAppData` | No |
-| The Dados screens, other layers | Copied, treated and business tables: names, counts, rounds | The Hub's database | Role; copied lists also filtered by grants | No |
+| The Dados screens, other layers | Copied, treated and business tables: names, counts, rounds | The Hub's database | Role; copied lists, their counts and where a round stopped also filtered by grants | No |
 | The agents' contract | A live operation | The provider | Grants and the turn | Yes |
 | The agents' and the Builder's app data | The app's tables and the lake tables published to it | Neon | `reachesAppData`; the Builder also `useConversations` | Yes, except the Builder's count check |
 

@@ -31,7 +31,7 @@ import {
   runTablesLabel,
   tableStateText,
 } from './lake-text.ts'
-import { runFailureText } from './lake-words.ts'
+import { runFailureText, stoppedRunText } from './lake-words.ts'
 import { RunBadge } from './run-badge.tsx'
 
 /** A span from its start; one still going is as long as when the screen last read it. */
@@ -115,7 +115,9 @@ function RoundTables(props: { round: LakeCopyRun; readAt: number; system: string
   )
   return (
     <div className="flex flex-col gap-sm">
-      {failure !== null && !onItsTable && <p className="text-danger-text">{failure}</p>}
+      {run.outcome === 'ERROR' && !onItsTable && (
+        <p className="text-danger-text">{stoppedRunText(run, props.system)}</p>
+      )}
       {tables === null && <p className="text-text-2">{RUN_WITHOUT_RESULT}</p>}
       {tables?.length === 0 && <p className="text-text-2">{RUN_WITHOUT_YOURS}</p>}
       {tables !== null && tables.length > 0 && (

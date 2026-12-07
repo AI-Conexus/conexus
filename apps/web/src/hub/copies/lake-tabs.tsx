@@ -11,8 +11,8 @@ import {
   NAME_FIXED,
   nativeText,
   RunBadge,
-  runFailureText,
   sinceOfTableText,
+  stoppedRunText,
   WHOLE_HISTORY,
 } from '../connectors/public.ts'
 import { whenText } from './lake-state.tsx'
@@ -34,7 +34,6 @@ import {
   ORIGIN_FACT,
   runKindText,
   START_FACT,
-  stoppedAtText,
   systemAnswered,
   TABLE_COLUMNS,
 } from './text.ts'
@@ -44,10 +43,7 @@ export function Failed(props: { run: Extract<LakeRun, { outcome: 'ERROR' }>; sys
   const { run } = props
   return (
     <span role="alert" className="mt-xs flex flex-col gap-xs">
-      <span className="text-danger-text">
-        {run.failedTable !== null && `${stoppedAtText(run.failedTable)} `}
-        {runFailureText(run.code, props.system)}
-      </span>
+      <span className="text-danger-text">{stoppedRunText(run, props.system)}</span>
       {run.system !== null && systemAnswered(run.code) && (
         <span className="text-text-2">{nativeText(run.system, props.system)}</span>
       )}

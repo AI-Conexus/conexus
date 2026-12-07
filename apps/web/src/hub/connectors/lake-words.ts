@@ -61,3 +61,13 @@ const RUN_FAILURES = {
 export function runFailureText(code: Failed, system: string): string {
   return RUN_FAILURES[code](system)
 }
+
+/** The sentence of a failed round, after where it stopped: its table by name, or only that it was another when the viewer does not read it. */
+export function stoppedRunText(
+  run: Extract<LakeRun, { outcome: 'ERROR' }>,
+  system: string,
+): string {
+  const where = run.hiddenTable ? 'outra tabela' : run.failedTable
+  const failure = runFailureText(run.code, system)
+  return where === null ? failure : `Parou em ${where}. ${failure}`
+}

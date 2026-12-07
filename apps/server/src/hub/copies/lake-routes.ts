@@ -1,15 +1,13 @@
 import type { CompanyId, ConnectionId, PersonId } from '@conexus/hub-api'
 import {
   getLakeTablesOfConnection,
-  LakeTableId,
   listLakeCopyRuns,
   runLakeCopy,
   setLakeCopy,
   stopLakeCopyRun,
 } from '@conexus/hub-api'
-import { eq } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
-import type { ReadTx, Writer } from '../../platform/database.ts'
+import type { Writer } from '../../platform/database.ts'
 import { memberScope } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { answer, answerAs, serve } from '../../platform/http.ts'
@@ -19,9 +17,9 @@ import { createLakeCopy } from './lake-copy.ts'
 import { lakeCopyRunsOf } from './lake-copy-runs.ts'
 import { createLakeLeave } from './lake-leave.ts'
 import { createLakeList } from './lake-list.ts'
+import { readerOf } from './lake-run-view.ts'
 import { createLakeStop } from './lake-stop.ts'
 import { lakeTablesOf } from './lake-view.ts'
-import { lakeTable } from './tables.ts'
 
 type Asked = Readonly<{ person: PersonId; companyId: CompanyId; connectionId: ConnectionId }>
 
@@ -39,40 +37,13 @@ async function admitted(deps: LakeCopyDeps, at: Asked, action: 'readConnections'
   return { scope: memberScope(who), connector, name, unavailable, tables }
 }
 
-/** The names of the connection's copied tables the person reads; none to filter for who reads every table. */
-async function readableNames(
-  deps: LakeCopyDeps,
-  tx: ReadTx,
-  reader: Parameters<LakeCopyDeps['identity']['mayReadTables']>[1],
-  connectionId: ConnectionId,
-): Promise<ReadonlySet<string> | undefined> {
-  const copied = await tx
-    .select({ id: lakeTable.id, name: lakeTable.name })
-    .from(lakeTable)
-    .where(eq(lakeTable.connectionId, connectionId))
-  const read = await deps.identity.mayReadTables(
-    tx,
-    reader,
-    copied.map((row) => LakeTableId.parse(row.id)),
-  )
-  if (read.kind === 'ALL') return undefined
-  return new Set(
-    copied.filter((row) => read.tables.has(LakeTableId.parse(row.id))).map((row) => row.name),
-  )
-}
-
-/** The connection's tables; to whom does not read every table, only the copied ones they read. */
+/** The connection's tables as the person reads them. */
 async function listOf(deps: LakeCopyDeps, at: Asked) {
   const { scope, ...found } = await admitted(deps, at, 'readConnections')
-  const view = await lakeTablesOf(deps, scope, at, found)
-  const readable = await deps.identity.readAs(memberOf(at), 'readConnections', (tx, proof) =>
-    readableNames(deps, tx, proof, at.connectionId),
+  const { read } = await deps.identity.readAs(memberOf(at), 'readConnections', (tx, proof) =>
+    readerOf(deps.identity, tx, proof, at.connectionId),
   )
-  if (readable === undefined) return view
-  const tables = view.tables.filter(
-    (table) => table.copy.kind === 'MARKED' && readable.has(table.copy.name),
-  )
-  return { ...view, tables }
+  return lakeTablesOf(deps, scope, at, found, read)
 }
 
 /**
@@ -95,7 +66,8 @@ export function createLakeCopies(deps: LakeCopyDeps) {
   async function set(at: Asked, body: Parameters<typeof copy.set>[1]) {
     const { scope, ...found } = await admitted(deps, at, 'manageCopies')
     await copy.set(at, body, found)
-    return lakeTablesOf(deps, scope, at, found)
+    // Who manages copies reads every table.
+    return lakeTablesOf(deps, scope, at, found, { kind: 'ALL' })
   }
 
   async function run(at: Asked, whole: boolean) {
