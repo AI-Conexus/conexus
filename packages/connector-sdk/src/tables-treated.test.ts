@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { LakeTableName, lakeNameOf, treatedColumnType, treatedSelect } from './index.ts'
+import { lakeNameOf } from './tables.ts'
+import { LakeTableName, treatedSelect } from './tables-treated.ts'
+import { treatedColumnType } from './tables-treated-type.ts'
 
 test('o SELECT de um molde lê a atual, dá a cada coluna o nome e o tipo declarados, sem filtro nem junção', () => {
-  const sql = treatedSelect(lakeNameOf('sankhya_', 'notas'), {
+  const sql = treatedSelect(lakeNameOf('armazem_', 'notas'), {
     description: 'Notas.',
     columns: [
       { column: 'nunota', as: 'nota', cast: 'KEEP' },
@@ -22,7 +24,7 @@ test('o SELECT de um molde lê a atual, dá a cada coluna o nome e o tipo declar
       '  CAST("codemp" AS INTEGER) AS "empresa",',
       '  CAST("dtneg" AS DATE) AS "negociada",',
       '  CAST("dtalter" AS TIMESTAMP(6)) AS "alterada"',
-      'FROM "current"."sankhya_notas"',
+      'FROM "current"."armazem_notas"',
     ].join('\n'),
   )
 })

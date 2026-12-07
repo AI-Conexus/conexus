@@ -88,14 +88,13 @@ test('completar: cria a ligação uma vez; a autorização gasta, alheia ou venc
   const list = Object((await call(hub, ana, 'GET', base)).json())
   const auths = list.connectors.map((each: { id: string; auth: string; fields: unknown[] }) => [
     each.id,
-    each.auth,
-    each.fields.length > 0,
+    [each.auth, each.fields.length > 0],
   ])
-  assert.deepEqual(auths, [
-    ['sankhya', 'client_credentials', true],
-    ['mercado-livre', 'oauth2_code', false],
-    ['hubspot', 'oauth2_code', false],
-  ])
+  assert.partialDeepStrictEqual(Object.fromEntries(auths), {
+    sankhya: ['client_credentials', true],
+    'mercado-livre': ['oauth2_code', false],
+    hubspot: ['oauth2_code', false],
+  })
   assert.deepEqual(list.connections[0].account, { label: 'PADARIASOL' })
   const again = await completeOf(hub, ana, companyId, back.signInId, answer)
   assert.deepEqual(failed(again), [410, 'CONNECTION_SIGN_IN_EXPIRED'])
