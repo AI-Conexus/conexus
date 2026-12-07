@@ -199,7 +199,11 @@ export const INTEGRATIONS_STATES: State[] = [
         status: unlinkConnection.success.status,
       },
     },
-    settle: openUnlink,
+    settle: async (p) => {
+      await openUnlink(p)
+      // Anchored at the end: the waiting sentence starts with the same words.
+      await waitFor(p, /que guardou\.$/)
+    },
   },
   {
     name: 'Página da ligação com o Desligar avisando das tabelas do lago',
