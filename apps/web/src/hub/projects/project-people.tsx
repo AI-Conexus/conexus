@@ -13,6 +13,12 @@ import { projectPeopleQuery, sendProjectShare, sendProjectUnshare } from './quer
 
 type Scope = { companyId: CompanyId; projectId: ProjectId }
 
+const WHO_CAN = {
+  withCreator:
+    'Só quem criou o Projeto, o dono ou um administrador pode compartilhar e tirar pessoas.',
+  withoutCreator: 'Só o dono ou um administrador pode compartilhar e tirar pessoas.',
+} as const
+
 function TakeOut({ companyId, projectId, person }: Scope & { person: ProjectPerson }) {
   const [open, setOpen] = useState(false)
   const send = useMutation(sendProjectUnshare)
@@ -64,9 +70,13 @@ function Share(props: Scope & { people: ProjectPeople['mayShareWith'] }) {
 }
 
 function List(props: Scope & ProjectPeople) {
-  const { companyId, projectId, people, mayShareWith } = props
+  const { companyId, projectId, people, mayShare, mayShareWith } = props
+  const whoCan = people.some((person) => person.creator)
+    ? WHO_CAN.withCreator
+    : WHO_CAN.withoutCreator
   return (
     <>
+      {!mayShare && <p className="text-text-2">{whoCan}</p>}
       {people.length === 0 ? (
         <Empty>Só o dono e os administradores veem este Projeto.</Empty>
       ) : (
@@ -90,6 +100,12 @@ function List(props: Scope & ProjectPeople) {
                   {person.mayRemove && (
                     <TakeOut companyId={companyId} projectId={projectId} person={person} />
                   )}
+                  {/* Who may share has no button on the creator's row, so who may not has none there either. */}
+                  {!mayShare && !person.creator && (
+                    <Button size="sm" variant="danger" disabled aria-label={`Tirar: ${person.name}`}>
+                      Tirar
+                    </Button>
+                  )}
                 </TableCell>
               </TableRow>
             ))}
@@ -98,6 +114,11 @@ function List(props: Scope & ProjectPeople) {
       )}
       {mayShareWith.length > 0 && (
         <Share companyId={companyId} projectId={projectId} people={mayShareWith} />
+      )}
+      {!mayShare && (
+        <Button size="sm" disabled className="self-start">
+          Compartilhar
+        </Button>
       )}
     </>
   )
@@ -112,7 +133,7 @@ function Loading() {
   )
 }
 
-/** Pessoas no Projeto: who is in it, who created it, and, for who may, sharing and taking out. */
+/** Pessoas no Projeto: who is in it, who created it, and sharing and taking out, off for who may not (design V29). */
 export function PeopleInProject(scope: Scope) {
   const read = useQuery(projectPeopleQuery(scope.companyId, scope.projectId))
   if (read.error instanceof HubFailure && read.error.code === 'NOT_FOUND') return <NotFound />

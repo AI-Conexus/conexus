@@ -16,12 +16,16 @@ const DORA = { personId: 'person-dora', name: 'Dora Neves', email: 'dora@example
 const BIA = { personId: 'person-bia', name: 'Bia Lopes', email: 'bia@example.test' }
 const CAIO = { personId: 'person-caio', name: 'Caio Mota', email: 'caio@example.test' }
 
-function view(fields: { people?: unknown[]; mayShareWith?: unknown[] } = {}) {
+const A = 'Só quem criou o Projeto, o dono ou um administrador pode compartilhar e tirar pessoas.'
+const B = 'Só o dono ou um administrador pode compartilhar e tirar pessoas.'
+
+function view(fields: { people?: unknown[]; mayShare?: boolean; mayShareWith?: unknown[] } = {}) {
   return listProjectPeople.success.body.parse({
     people: [
       { ...DORA, creator: true, mayRemove: false },
       { ...BIA, creator: false, mayRemove: true },
     ],
+    mayShare: true,
     mayShareWith: [CAIO],
     ...fields,
   })
@@ -64,6 +68,8 @@ test('quem pode compartilhar: lista quem está, marca quem criou, e "Tirar" não
     'Bia Lopesbia@example.testTirar',
   ])
   expect(screen.getByRole('button', { name: 'Compartilhar' })).toBeTruthy()
+  expect(screen.queryByText(A)).toBeNull()
+  expect(screen.queryByText(B)).toBeNull()
 })
 
 test('compartilhar: a pessoa escolhida em "Pessoa" vai no PUT', async () => {
@@ -98,17 +104,53 @@ test('tirar: o diálogo diz o que acontece, confirmar manda o DELETE e a pessoa 
   expect(writes).toEqual([['DELETE', BIA.personId]])
 })
 
-test('quem foi compartilhada: vê a lista, sem "Compartilhar" nem "Tirar"', async () => {
+/** Each button in `scope`, by accessible name, with whether it is off. */
+function buttons(scope: ReturnType<typeof within>) {
+  return scope
+    .queryAllByRole('button')
+    .map((button) => [button.getAttribute('aria-label'), button.hasAttribute('disabled')])
+}
+
+// #1659: who received the Projeto sees both actions off, and the sentence saying who can.
+test('quem foi compartilhada: "Compartilhar" e "Tirar" à vista e desligados, com a frase de quem pode', async () => {
   const people = [
     { ...DORA, creator: true, mayRemove: false },
     { ...BIA, creator: false, mayRemove: false },
+    { ...CAIO, creator: false, mayRemove: false },
   ]
-  hub({ read: view({ people, mayShareWith: [] }) })
+  const writes = hub({ read: view({ people, mayShare: false, mayShareWith: [] }) })
   await open()
-  expect((await table()).getAllByRole('row')).toHaveLength(3)
-  expect(screen.queryByRole('button', { name: /^Tirar/ })).toBeNull()
-  expect(screen.queryByRole('button', { name: 'Compartilhar' })).toBeNull()
+  const rows = await table()
+  expect(buttons(rows)).toEqual([
+    ['Tirar: Bia Lopes', true],
+    ['Tirar: Caio Mota', true],
+  ])
+  const share = screen.getByRole('button', { name: 'Compartilhar' })
+  expect(share).toHaveProperty('disabled', true)
   expect(screen.queryByLabelText('Pessoa')).toBeNull()
+  const order = screen.getByText(A).compareDocumentPosition(screen.getByRole('table'))
+  expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(screen.queryByText(B)).toBeNull()
+  fireEvent.click(share)
+  fireEvent.click(rows.getByRole('button', { name: 'Tirar: Bia Lopes' }))
+  expect(screen.queryByRole('alertdialog')).toBeNull()
+  expect(writes).toEqual([])
+})
+
+test('quem foi compartilhada, sem ninguém marcado como criador: a frase não fala em quem criou', async () => {
+  const people = [
+    { ...BIA, creator: false, mayRemove: false },
+    { ...CAIO, creator: false, mayRemove: false },
+  ]
+  hub({ read: view({ people, mayShare: false, mayShareWith: [] }) })
+  await open()
+  expect(buttons(await table())).toEqual([
+    ['Tirar: Bia Lopes', true],
+    ['Tirar: Caio Mota', true],
+  ])
+  expect(screen.getByRole('button', { name: 'Compartilhar' })).toHaveProperty('disabled', true)
+  expect(screen.getByText(B)).toBeTruthy()
+  expect(screen.queryByText(A)).toBeNull()
 })
 
 test('todos já dentro: sem "Compartilhar", e "Tirar" nas linhas que o Hub deixa tirar', async () => {
@@ -122,6 +164,8 @@ test('todos já dentro: sem "Compartilhar", e "Tirar" nas linhas que o Hub deixa
   expect(screen.getByRole('button', { name: 'Tirar: Dora Neves' })).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Compartilhar' })).toBeNull()
   expect(screen.queryByLabelText('Pessoa')).toBeNull()
+  expect(screen.queryByText(A)).toBeNull()
+  expect(screen.queryByText(B)).toBeNull()
 })
 
 test('um Projeto sem ninguém: a frase de quem o vê', async () => {
