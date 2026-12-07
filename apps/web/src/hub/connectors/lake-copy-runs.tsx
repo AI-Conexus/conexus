@@ -98,7 +98,7 @@ function TableLine(props: {
   )
 }
 
-const TABLE_WIDTHS = [undefined, 'w-20', 'w-20', 'w-28', 'w-28', 'w-44 sm:w-48'] as const
+const TABLE_WIDTHS = [undefined, 'w-16', 'w-16', 'w-28', 'w-24', 'w-44'] as const
 
 function RoundTables(props: { round: LakeCopyRun; readAt: number; system: string }) {
   const phone = useIsMobile()
