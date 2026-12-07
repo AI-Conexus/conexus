@@ -105,7 +105,7 @@ test('tirar: o diálogo diz o que acontece, confirmar manda o DELETE e a pessoa 
 })
 
 /** Each button in `scope`, by accessible name, with whether it is off. */
-function buttons(scope: ReturnType<typeof within>) {
+function buttons(scope: Awaited<ReturnType<typeof table>>) {
   return scope
     .queryAllByRole('button')
     .map((button) => [button.getAttribute('aria-label'), button.hasAttribute('disabled')])

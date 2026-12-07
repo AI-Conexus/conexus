@@ -100,9 +100,14 @@ function List(props: Scope & ProjectPeople) {
                   {person.mayRemove && (
                     <TakeOut companyId={companyId} projectId={projectId} person={person} />
                   )}
-                  {/* Who may share has no button on the creator's row, so who may not has none there either. */}
+                  {/* The creator's row stays bare, as on the creator's own screen. */}
                   {!mayShare && !person.creator && (
-                    <Button size="sm" variant="danger" disabled aria-label={`Tirar: ${person.name}`}>
+                    <Button
+                      size="sm"
+                      variant="danger"
+                      disabled
+                      aria-label={`Tirar: ${person.name}`}
+                    >
                       Tirar
                     </Button>
                   )}
