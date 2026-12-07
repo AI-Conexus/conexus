@@ -6,6 +6,9 @@ description: One sheet for what each screen must have.
 
 Estado: a Base aprovada em 2026-11-17, com E1 (b), E2 (b), E3 (b) e E4 (a), e a primeira entrada desenhada como alvo (Entrada 1 a 3, todas a); Dados e contexto, Agentes e Apps seguem como proposta, aprovadas por área; E5 a E17 seguem em aberto e voltam na aprovação de cada área.
 
+Os marcos `D1` a `D6`, `A1` a `A8` e `R1` a `R6`, as etapas numeradas e as etapas do lago citados aqui são
+do plano antigo. Os marcos de hoje estão no [roteiro](../roadmap.md), que diz onde cada etapa foi parar.
+
 Este documento é o parte da camada de produto. Uma ficha por tela de hoje e por tela que o mapa
 aprovado criou. Não decide leiaute nem cor, que são da camada de área, A1 a A3. As jornadas estão em
 [as jornadas](jornadas.md); o mapa, em [o mapa](https://github.com/AI-Conexus/conexus/blob/38856162e31f8a8c58f41627c6782cb13f39ebde/docs/product/mapa.md); as escolhas do
@@ -284,7 +287,7 @@ A tela é hipótese, fora do repositório até o estudo do marco. O cartão e o 
 | --- | --- | --- | --- | --- |
 | Empresa: Geral | Identidade da empresa | A4 | `A2`, "3B" | Página de identidade da organização |
 | Empresa: Pessoas e acesso | Registro de dados, só Dono e Administrador | `C6` | Registro e conformidade, U9 | Registro de auditoria com filtros e exportação |
-| Empresa: Pessoas e acesso | Chaves para agentes de fora | sem número (perto de G8) | `https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/steps/trilhas/dados.md` | Chaves de acesso e contas de serviço |
+| Empresa: Pessoas e acesso | Chaves para agentes de fora | sem número (perto de G8) | `https://github.com/AI-Conexus/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/steps/trilhas/dados.md` | Chaves de acesso e contas de serviço |
 | Empresa: Modelos | Limites por provedor | G4, A1 | etapa 20, decisão 0058 | Limites de gasto por provedor |
 | Integrações: a ligação | Os e-mails do aviso de cópia parada, por ligação (2026-11-23, "Por ligação, na janela") | `C1`, `C7` | o cartão do aviso, depois da etapa 2 do lago | o e-mail de falha no passo da agenda, por pipeline, do Databricks |
 | Empresa: Avisos e uso | Uso | sem número | `D6` | Página de plano e uso |
@@ -420,7 +423,7 @@ Papéis: só quem gerencia tem `manageConnections`, `manageCopies`; todo membro 
 - **Estados.** Redireciona para Dados, sem os parâmetros antigos.
 - **Faixa de dados.** Não se aplica.
 - **Hoje falta.** Nada.
-- **Referência.** Nenhuma; a união é da resposta E1a (`https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/steps/trilhas/dados.md`).
+- **Referência.** Nenhuma; a união é da resposta E1a (`https://github.com/AI-Conexus/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/steps/trilhas/dados.md`).
 - **Princípios.** E7 P.
 
 #### TD9. Integrações do Projeto (`projects/$projectId_.integrations.tsx`)
@@ -537,7 +540,7 @@ Hipótese, fora do repositório até o estudo do marco (etapa do Negócio, `D4`,
 
 #### TA8. Alterações (nova, A7)
 
-Hipótese, fora do repositório até o estudo do marco. As fontes são web W31 (`docs/guides/web.md`), aprovação e20 (`https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/e20-app-com-dados.md`), aprovação e141 (`https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/e141-a-previa.md`).
+Hipótese, fora do repositório até o estudo do marco. As fontes são web W31 (`docs/guides/web.md`), aprovação e20 (`https://github.com/AI-Conexus/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/e20-app-com-dados.md`), aprovação e141 (`https://github.com/AI-Conexus/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/e141-a-previa.md`).
 
 - **Para que serve.** Quem programa vê o que o Builder mudou. A7.
 - **Conteúdo obrigatório.** A diferença entre a versão de agora e a publicada; de cada versão, quem enviou e quando (`packages/hub-api/src/apps.ts`).
@@ -581,7 +584,7 @@ Hipótese, fora do repositório até o estudo do marco. As fontes são web W31 (
 - **Ação principal.** Dar acesso.
 - **Estados.** A frase de publicar; "Carregando quem usa o app…"; erro; recusa na linha; recusas no campo; "Salvo".
 - **Faixa de dados.** Sem paginação nem busca; sem teto. Volume típico sem medida.
-- **Hoje falta.** O cabeçalho das colunas só para leitor de tela (`ui/table.tsx`). A pessoa de fora não se distingue. A mesma lista também em Pessoas e convites (`https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/e18-entrar-num-app.md`).
+- **Hoje falta.** O cabeçalho das colunas só para leitor de tela (`ui/table.tsx`). A pessoa de fora não se distingue. A mesma lista também em Pessoas e convites (`https://github.com/AI-Conexus/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/e18-entrar-num-app.md`).
 - **Referência.** Uma referência controla o acesso por grupo; o modo público não serve, porque o Conexus não publica sites abertos. Uma plataforma de aplicativos convida usuários por formulário.
 - **Princípios.** E1 em parte (sem ano). E4 P. E6 P. E7 em parte.
 
@@ -589,6 +592,6 @@ Hipótese, fora do repositório até o estudo do marco. As fontes são web W31 (
 
 | Defeito | Onde (fichas) | Fonte |
 | --- | --- | --- |
-| A mesma coisa em dois lugares | TB17 e TA11 (acesso a app) | `https://github.com/developmentconexus-ops/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/e18-entrar-num-app.md` |
+| A mesma coisa em dois lugares | TB17 e TA11 (acesso a app) | `https://github.com/AI-Conexus/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/e18-entrar-num-app.md` |
 | No celular some o que a pessoa precisa | TA3, TA6, Configurações | `hub/projects/area.tsx`; `hub/apps/preview/preview.tsx` |
 | Estado sem palavra | TD1 | `hub/connectors/text.ts` (`NEW` não tem palavra) |

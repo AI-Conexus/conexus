@@ -89,13 +89,13 @@ Actions, Reiniciar o Hub, Run workflow. It runs `migrate` on the live image and 
 red; run Voltar atrás with an earlier version.
 
 Every publish, restart and Voltar atrás recreates the `hub` container: Cloudflare answers 502 for
-about 1 to 2 s, until step 16. A check polling through it expects those 502s and no 500.
+about 1 to 2 s. A check polling through it expects those 502s and no 500.
 
 ## Put back
 
 Actions, Voltar atrás, Run workflow, with a version whose digest main's Publish recorded on the
 server, with its template; no record ends red. Running it again changes nothing. An image from
-before step 2 has no label: putting it back skips `migrate`.
+before `v0.2.0` has no label: putting it back skips `migrate`.
 
 ## When it fails
 

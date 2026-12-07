@@ -172,7 +172,7 @@
 - [As jornadas](/docs/product/jornadas.md): Who reaches each area, what they want, which screens they pass and where they stop today.
 - [O que cada tela deve ter](/docs/product/telas.md): One sheet for what each screen must have.
 - [Impeccable in Conexus](/docs/reference/impeccable.md): What Conexus allows of the Impeccable front-end skill.
-- [Roteiro do Conexus](/docs/roadmap.md): The direction of Conexus and what is not done now, in the founder's words.
+- [Roteiro do Conexus](/docs/roadmap.md): The direction of Conexus, its 16 milestones in order, what is not done now, and where each old step went.
 - [Conexus: instructions for agents](/AGENTS.md)
 - [Conexus](/README.md)
 - [Design system: Conexus Hub, "Noite e ipê"](/DESIGN.md): A graphite frame in both themes with one sheet inset in it. Graphite has no hue; ipê is the only colour, lit only on what is on, and an edge is a shadow.

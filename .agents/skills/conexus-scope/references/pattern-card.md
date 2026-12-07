@@ -20,7 +20,7 @@ The light method, gate by gate:
   contract in its diff goes to a frontier review.
 
 ```markdown
-# Etapa <n>: <nome>
+# <nome do card>
 
 ## O que a Ana recebe
 

@@ -8,7 +8,7 @@ The Hub sends each version of an app as a Worker in the namespace, and the dispa
 app's logins in the company's database. Decision:
 [0043](../decisions/apps/0043-app-logins-derived-from-one-key.md). The edge itself is set up by
 [apps-edge](apps-edge.md). Each publish puts the key in the dispatcher before its code, and its Release
-carries the `recados-*.zip` folders, Recados and its step 10 defects, the versions to send from a
+carries the `recados-*.zip` folders, Recados and its broken versions, the ones to send from a
 Projeto's Configurações.
 
 1. The Hub's token: in the dashboard, an account-owned API token with only Workers Scripts: Edit
@@ -42,7 +42,7 @@ leaked key returns to the founder.
 
 ## Para o fundador
 
-- Antes do Release da etapa 9: crie no painel o token do Hub para os apps, só com Workers Scripts:
+- Na primeira preparação, antes de publicar: crie no painel o token do Hub para os apps, só com Workers Scripts:
   Edit, e entregue o valor ao Firstmate sem colar no chat. O Firstmate gera a chave dos logins dos apps no servidor e
   deixa uma cópia num arquivo no seu computador: guarde-a fora dele. Sem ela, perder o servidor é
   perder o acesso de cada app ao seu banco.

@@ -77,7 +77,7 @@ is fixed; publishing the same code again changes nothing. The log never has the 
 ## Put back
 
 Actions, Voltar atrás, with a recorded version. The edge goes first, publishing that
-version's code with the same script, then the Hub. A version from before step 8 has no
+version's code with the same script, then the Hub. A version before `v0.8.0` has no
 `apps/edge`: the run says so, leaves the edge as it is, and puts the Hub back.
 
 ## Para o fundador

@@ -94,7 +94,7 @@ choice, including the guarantee that a database copy alone opens no Hub session.
   own `--previa` address, never chosen by a request header, as vibesdk@9da158d8 fixes each
   cookie's form (`worker/utils/ownerPreviewToken.ts:81-97`, `worker/utils/spacePreviewToken.ts:63-87`).
   Until then the app has one address [0024], and the dispatcher picks the form by `Sec-Fetch-Dest`:
-  `Lax` in the tab, `SameSite=None; Partitioned` in the frame (step 14.1). Failure: a cross-site authenticated GET
+  `Lax` in the tab, `SameSite=None; Partitioned` in the frame. Failure: a cross-site authenticated GET
   discloses the person, or a form post bypasses admission. Existing configuration and header tests
   stay; Fastify does not supply this policy automatically. [review]
 - **S48.** The Hub's API scope (code C33) denies by default: a route with no mark reads the session

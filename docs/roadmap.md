@@ -1,14 +1,14 @@
 ---
-description: The direction of Conexus and what is not done now, in the founder's words.
+description: The direction of Conexus, its 16 milestones in order, what is not done now, and where each old step went.
 ---
 
 # Roteiro do Conexus
 
-O que fazer, em que ordem e em que estado está cada coisa fica no
-[quadro do projeto](https://github.com/orgs/AI-Conexus/projects/1), com um cartão por passo, e
-nos [marcos](https://github.com/developmentconexus-ops/conexus/milestones) que o ordenam. Esta
-página guarda só a direção. Ela não traz lista de tarefas nem ordem: o que mudar na ordem muda no
-quadro.
+O que fazer e em que estado está cada coisa fica no
+[quadro do projeto](https://github.com/orgs/AI-Conexus/projects/1), com um cartão por passo. Esta
+página guarda a direção e a ordem dos marcos, sem lista de tarefas. O que cada marco entrega e como
+ele fecha está nos [marcos do GitHub](https://github.com/AI-Conexus/conexus/milestones); se esta
+página divergir deles, valem eles.
 
 ## O que o Conexus é
 
@@ -45,13 +45,37 @@ O código dos agentes mora em `packages/agents`
 Mastra Studio roda só num Hub local, atrás do cookie do Hub, e nunca em produção.
 
 Cada área tem uma trilha, o campo Trilha do [quadro](https://github.com/orgs/AI-Conexus/projects/1).
-Dados, Agentes e Apps e Redesenho andam em paralelo e não são produtos separados: um marco é o ponto
+As trilhas andam em paralelo e não são produtos separados: um marco é o ponto
 em que a parte de cada trilha para ele tem de estar pronta.
+
+## Os marcos
+
+O M0 ao M9 vêm em ordem, depois o M10 e, por último, o M11. Os quatro `P` andam ao lado.
+
+| Marco | O que você passa a ter | Quando |
+| --- | --- | --- |
+| M0 Hub de teste | Você usa cada passo novo antes de ele chegar à produção | Primeiro |
+| M1 Lago base | A cópia dos seus sistemas chega certa e no horário | Depois do M0 |
+| M2 Lakehouse completo | O Conexus é o especialista nos seus dados | Depois do M1 |
+| M3 Memória da empresa | Você aprova o que cada dado é e como se mede, e cada área escreve as suas regras | Depois do M2 |
+| M4 Conversa no Hub | Você pergunta, e o Conexus responde pelo lago e pela memória da empresa, com o seu acesso | Depois do M3 |
+| M5 Construtor | Você pede no Hub um app completo, e a sua equipe usa | Depois do M4 e do P1 |
+| M6 Produção | A sua empresa usa o Conexus novo no dia a dia | Depois do M5 |
+| M7 Agentes e automações | Você cria os agentes da empresa, e eles trabalham sozinhos no horário | Depois do M6 |
+| M8 Entrada da empresa | Na primeira entrada, o Conexus lê o seu site, entrevista você e escreve a memória, que só vale com o seu sim | Depois do M7 |
+| M9 Lab e evals | Você compara duas versões de cada agente, com a nota e o custo | Depois do M8 |
+| M10 Pronto para outras empresas | Você vê o uso, o custo e as falhas de cada empresa, numa plataforma segura | Depois do M9 |
+| M11 Outras empresas | Uma segunda empresa entra por convite e usa o Conexus no seu plano | Por último |
+| P1 Conectores | Você liga os sistemas pelo login de cada um, sem colar chave | Antes do M5 |
+| P2 Auto router e créditos | A empresa conversa sem trazer conta de modelo e paga com os créditos do plano | Depois do M4, antes do M11 |
+| P3 Documentação | Você, um sócio ou um agente entende o Conexus sem ler o código | Livre |
+| P4 Segurança pós-quântica | Os dados viajam com a troca de chaves pós-quântica em tudo que depende do Conexus | Livre |
 
 ## O que não se faz agora
 
-O que nunca se faz está na [VISION.md](../VISION.md). Não se faz também o auto-router, os
-subagentes forçados, a pesquisa em três frentes nem o auditor do plano como agente.
+O que nunca se faz está na [VISION.md](../VISION.md). Não se fazem também os
+subagentes forçados, a pesquisa em três frentes nem o auditor do plano como agente. O auto router,
+que estava nesta lista, é hoje o P2.
 
 ## O que fica fora do lançamento
 
@@ -73,28 +97,38 @@ quando, está no cartão que o pede.
    de etapas passadas ... se não vamos ter que aumentar ele". O teto de 1.600 palavras não sobe.
 3. **Sua empresa primeiro, as outras depois.** Em 2026-10-30: "eu vou começar na minha empresa ...
    depois disso ... eu vou jogar para as outras empresas".
-4. **A 24.6 congela.** Em 2026-10-20: "congelar 24.6", "a gente não vai construir agentes agora".
-5. **A 16 vai para depois da 21.1, antes da 22.** Em 2026-10-22.
 
-## As etapas depois das trilhas
+## Histórico: as etapas numeradas do plano antigo
 
-A ordem entre elas está no quadro. Aqui ficam, por etapa, a decisão que é sua e o conhecimento que
-ela traz, que os números citados em [decisions/](decisions/) e em [conhecimento](https://github.com/developmentconexus-ops/conexus/tree/643e6a5d505e26689c2f80193b15f9395d829804/docs/conhecimento)
-ainda usam.
+Nada desta seção é o plano de hoje. Ela serve para ler os números que os
+[registros de decisão](decisions/) e os cartões antigos ainda citam. Um número que não está aqui é
+de uma etapa já fechada. Os códigos `D1` a `D6`, `A1` a `A8` e `R1` a `R6` eram os marcos das trilhas antigas; o
+texto deles está no
+[roteiro do commit `d0cf42095`](https://github.com/AI-Conexus/conexus/blob/d0cf42095/docs/roadmap.md).
 
-| Etapa | Decisão sua nela | Conhecimento trazido |
+| Etapa antiga | Marco de hoje | Decisão sua e conhecimento que ela traz |
 | --- | --- | --- |
-| 24.6 Workflows e automações: monta conversando o fluxo do orçamento do Sankhya. Congelada | O gatilho do Sankhya | Workflows dinâmicos do Mastra. Seu orçamento é o aceite |
-| 24.7 Canais: o agente no Telegram | Nenhuma | Sem ninguém da empresa olhando, `toolApprovers: 'requester'`; até lá, nenhuma escrita que pergunta (`D1`) |
-| 21.1 Ver o que acontece: a Atividade, o painel e o uso por empresa | Nenhuma | O OTel ao lado do rastro do Mastra no banco dele (0068) |
-| 16 Atualizar sem cortar: conversa enquanto o Conexus é atualizado | Nenhuma | Consertos de execução da auditoria. Testes 9 e 10 |
-| 22 Ensaio geral: restaura tudo junto | O lugar da cópia fora do Neon | Ensaios das etapas 2, 7, 9, 12 e 13 |
-| A conta oficial da AWS: o lago na sua conta | Região, conta, cotas e certificado | A 0072, linha por linha |
-| 23 As outras empresas usam o Conexus | Os riscos aceitos. O plano pago | A seção 11 da arquitetura |
-| 20.2 App que se atualiza com um aviso do fornecedor | Nenhuma | S48, num workflow do Mastra |
+| Lago, etapa 3: os agentes leem o lago | M2 ([#1647](https://github.com/AI-Conexus/conexus/issues/1647), o Hub lê) e M4 ([#1691](https://github.com/AI-Conexus/conexus/issues/1691), o agente responde) | |
+| Lago, etapa 5: a credencial exclusiva | P1 ([#1672](https://github.com/AI-Conexus/conexus/issues/1672)) | |
+| Lago, etapa 6: a tabela que o kit não declara | M2 ([#1700](https://github.com/AI-Conexus/conexus/issues/1700)) | |
+| Lago, etapa 7: a primeira carga numa tarde | M2 ([#1701](https://github.com/AI-Conexus/conexus/issues/1701)); a passada inteira, M1 ([#1460](https://github.com/AI-Conexus/conexus/issues/1460)) | |
+| Lago, a porta de fora | M2 ([#1704](https://github.com/AI-Conexus/conexus/issues/1704)) | |
+| 24.6 Workflows e automações | M7 ([#1709](https://github.com/AI-Conexus/conexus/issues/1709) as automações, [#1712](https://github.com/AI-Conexus/conexus/issues/1712) os gatilhos) | O gatilho do Sankhya. Workflows dinâmicos do Mastra |
+| 21.1 Ver o que acontece: a Atividade, o painel e o uso por empresa | M10 ([#1714](https://github.com/AI-Conexus/conexus/issues/1714), [#1715](https://github.com/AI-Conexus/conexus/issues/1715)) | O OTel ao lado do rastro do Mastra no banco dele (0068) |
+| 16 Atualizar sem cortar a conversa | M10 ([#1873](https://github.com/AI-Conexus/conexus/issues/1873)) | Consertos de execução da auditoria. Testes 9 e 10 |
+| 22 Ensaio geral: restaura tudo junto | M10 ([#1872](https://github.com/AI-Conexus/conexus/issues/1872)) | O lugar da cópia fora do Neon. Ensaios das etapas 2, 7, 9, 12 e 13 |
+| A conta oficial da AWS: o lago na sua conta | M10 ([#1718](https://github.com/AI-Conexus/conexus/issues/1718)) | Região, conta, cotas e certificado. A 0072, linha por linha |
+| 23 As outras empresas usam o Conexus | M11 ([#1723](https://github.com/AI-Conexus/conexus/issues/1723)); os riscos aceitos, M10 ([#1868](https://github.com/AI-Conexus/conexus/issues/1868)) | Os riscos aceitos. O plano pago. A seção 11 da arquitetura |
 
-## O que saiu desta página
+**Sem lugar certo hoje.** O texto fica como era, até você decidir:
 
-Em 2026-12-01 o quadro passou a ser a única fonte do que fazer. Saíram daqui as tabelas de marcos
-das trilhas e a ordem entre as etapas; o texto anterior está no
-histórico do `main`, no commit `d0cf42095`.
+- **24.6, o fluxo do orçamento.** "Monta conversando o fluxo do orçamento do Sankhya"; "Seu orçamento
+  é o aceite". Nenhum cartão do M7 traz esse fluxo.
+- **24.7 Canais: o agente no Telegram.** Sem ninguém da empresa olhando, `toolApprovers:
+  'requester'`; até lá, nenhuma escrita que pergunta (`D1`). O canal do M7 é o WhatsApp
+  ([#1710](https://github.com/AI-Conexus/conexus/issues/1710)); se o Telegram continua é a pergunta do [#1757](https://github.com/AI-Conexus/conexus/issues/1757).
+- **20.2 App que se atualiza com um aviso do fornecedor.** S48, num workflow do Mastra. O [#1712](https://github.com/AI-Conexus/conexus/issues/1712)
+  deixa de fora o aviso que chega de um sistema de fora.
+
+**Duas respostas suas sobre essas etapas.** Em 2026-10-20: "congelar 24.6", "a gente não vai construir
+agentes agora". Em 2026-10-22: a 16 vai para depois da 21.1, antes da 22.

@@ -112,6 +112,14 @@ test('quem está no Projeto: uma linha por pessoa, um criador por Projeto, só g
   ])
 })
 
+// A default of true meets the one-creator index, which `shareWith` ignores: nobody enters.
+test('quem está no Projeto: a linha que não diz quem criou entra como de quem não criou', async (t) => {
+  const database = await seeded(t)
+  const placed = sql`insert into projects.project_member(company_id, project_id, person_id)
+    values (${A}, ${PROJECT_A1}, ${CARLA}) returning creator`
+  assert.deepEqual(await inCompany(database, IN_A, placed), [{ creator: false }])
+})
+
 test('quem está no Projeto: a empresa trava a linha e a apaga, e não muda quem é nem quem criou', async (t) => {
   const database = await seeded(t)
   await inCompany(database, IN_A, place(PROJECT_A1, A, CARLA))

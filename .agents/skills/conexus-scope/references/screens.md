@@ -13,7 +13,7 @@ Read only when the step creates or changes a screen.
    permissão" columns for every screen.
 5. A matrix cell that declares "sem detalhe" or "não abre" for something the person sees **must**
    carry the founder's word on his page; without it the cell opens on what the tool keeps (arguments,
-   result, error). Step 14's card declared such a row; the build met the card and the person met
+   result, error). An early card declared such a row; the build met the card and the person met
    "Usou uma ferramenta", and neither review nor QA could see it.
 6. Piece before screen ([design V62](../../../../docs/guides/design.md)): the card lists the
    `ui/` pieces each screen uses and the new ones it needs. Each new piece gets its reference
