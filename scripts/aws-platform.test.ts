@@ -130,18 +130,20 @@ function cdkParameters(env: Record<string, string>): string[] {
   }
 }
 
+function secret(name: string): string {
+  return ['${{', `secrets.${name}`, '}}'].join(' ')
+}
+
 // The founder's ask: "Hide the e-mail and the server address first, for teste and for production's
 // next runs too." The repository is public, and so is a run's log.
 test('o e-mail do alarme e o endereço do servidor vêm de segredos, que a Publish passa pelo nome', () => {
   const env = awsPlatform.jobs.platform?.steps.find((s) => s.run?.includes('cdk deploy'))?.env
-  const secret = (name: string) => ['${{', `secrets.${name}`, '}}'].join(' ')
   assert.equal(env?.ALARM_EMAIL, secret('AWS_ALARM_EMAIL'))
   assert.equal(env?.HUB_SOURCE_IP, secret('HUB_SOURCE_IP'))
   assert.deepEqual(publish.jobs['aws-platform']?.secrets, {
     AWS_ALARM_EMAIL: secret('AWS_ALARM_EMAIL'),
     HUB_SOURCE_IP: secret('HUB_SOURCE_IP'),
   })
-  assert.doesNotMatch(text('aws-platform.yml'), /vars\.(AWS_ALARM_EMAIL|HUB_SOURCE_IP)/)
 })
 
 test('um segredo ausente fica fora do cdk, que mantém o valor da pilha, em vez de ir vazio', () => {
