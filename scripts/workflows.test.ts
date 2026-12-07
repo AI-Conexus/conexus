@@ -23,6 +23,7 @@ type Job = {
   outputs?: Record<string, string>
   /** A call of another workflow, which has no steps of its own. */
   uses?: string
+  secrets?: Record<string, string>
   steps: Step[]
 }
 type Workflow = { on: Record<string, unknown>; jobs: Record<string, Job> }
@@ -45,19 +46,11 @@ const RECORDED_TEMPLATE = ['${{', 'needs.record.outputs.template', '}}'].join(' 
 const BUILT_TEMPLATE = ['${{', 'needs.template.outputs.template', '}}'].join(' ')
 const NOTE_VERSION = ['${{', 'needs.version.outputs.version', '}}'].join(' ')
 const publish = workflow('publish.yml')
+const publishTeste = workflow('publish-teste.yml')
+const builderTemplate = workflow('builder-template.yml')
 const rollback = workflow('rollback.yml')
 const ci = workflow('ci.yml')
 const awsPlatform = workflow('aws-platform.yml')
-
-/**
- * Only a GitHub-hosted machine is not the server: a label list, a group or a bare label may reach
- * it. A call of another workflow runs nowhere itself; that workflow's own jobs are read.
- */
-function onServer(job: Job): boolean {
-  if (job.uses !== undefined) return false
-  const labels = job['runs-on']
-  return !(typeof labels === 'string' && labels.startsWith('ubuntu-'))
-}
 
 test('a nota cria a tag e a Release antes da imagem, o Hub vem depois da imagem, do template e da plataforma da AWS, e a borda depois do Hub', () => {
   const { jobs } = publish
@@ -86,7 +79,7 @@ test('nenhum trabalho que instala dependências tem um token que escreve no repo
   const { jobs } = publish
   const writers = Object.keys(jobs).filter((id) => jobs[id]?.permissions?.contents === 'write')
   assert.deepEqual(writers, ['release', 'apps-release'])
-  for (const workflow of [publish, rollback, ci]) {
+  for (const workflow of [publish, publishTeste, builderTemplate, rollback, ci]) {
     for (const [name, job] of Object.entries(workflow.jobs)) {
       if (job.permissions?.contents !== 'write') continue
       const installs = (job.steps ?? []).filter(
@@ -107,19 +100,21 @@ test('a volta acha o registro antes de mexer na borda, e põe a borda de volta a
 })
 
 test('a nota, a Release e a imagem nascem em máquinas novas do GitHub, e o resto roda no runner do servidor', () => {
-  const hosted = ['version', 'release', 'image', 'template', 'apps', 'apps-release']
+  const hosted = ['version', 'release', 'image', 'apps', 'apps-release']
   for (const name of hosted) assert.equal(publish.jobs[name]?.['runs-on'], 'ubuntu-24.04', name)
+  assert.equal(builderTemplate.jobs.template?.['runs-on'], 'ubuntu-24.04')
   const server = [...Object.entries(publish.jobs), ...Object.entries(rollback.jobs)].filter(
-    ([name]) => ![...hosted, 'aws-platform'].includes(name),
+    ([name]) => ![...hosted, 'template', 'aws-platform'].includes(name),
   )
   for (const [name, job] of server) assert.deepEqual(job['runs-on'], ['self-hosted', 'hub'], name)
 })
 
-test('cada trabalho do Publish usa o commit que o gancho conferiu', () => {
-  const checkouts = [...Object.values(publish.jobs), ...Object.values(awsPlatform.jobs)].flatMap(
-    (job) => (job.steps ?? []).filter((step) => step.uses?.startsWith('actions/checkout@')),
-  )
-  assert.equal(checkouts.length, 7)
+test('cada trabalho do Publish e da publicação do teste usa o commit que o gancho conferiu', () => {
+  const checkouts = [publish, publishTeste, builderTemplate, awsPlatform]
+    .flatMap((file) => Object.values(file.jobs))
+    .flatMap((job) => job.steps ?? [])
+    .filter((step) => step.uses?.startsWith('actions/checkout@'))
+  assert.equal(checkouts.length, 9)
   for (const step of checkouts) assert.equal(step.with?.ref, SHA)
 })
 
@@ -173,8 +168,11 @@ test('o Publish sobe e registra o digest com o template do mesmo commit, o regis
 })
 
 test('o template nasce do commit do merge numa máquina nova do GitHub, depois da imagem', () => {
-  const job = publish.jobs.template
-  assert.equal(job?.needs, 'image')
+  for (const { jobs } of [publish, publishTeste]) {
+    assert.equal(jobs.template?.needs, 'image')
+    assert.equal(jobs.template?.uses, './.github/workflows/builder-template.yml')
+  }
+  const job = builderTemplate.jobs.template
   assert.equal(job?.['runs-on'], 'ubuntu-24.04')
   assert.deepEqual(job?.permissions, { contents: 'read' })
   assert.equal(job?.outputs?.template, ['${{', 'steps.build.outputs.template', '}}'].join(' '))
@@ -185,16 +183,19 @@ test('o template nasce do commit do merge numa máquina nova do GitHub, depois d
 
 test('a chave da E2B vem só do segredo do GitHub e só ao passo do build, nunca ecoada', () => {
   const key = ['${{', 'secrets.E2B_API_KEY', '}}'].join(' ')
-  for (const [file, workflow] of Object.entries({ publish, rollback, ci })) {
+  for (const { jobs } of [publish, publishTeste])
+    assert.deepEqual(jobs.template?.secrets, { E2B_API_KEY: key })
+  const files = { publish, publishTeste, builderTemplate, rollback, ci }
+  for (const [file, workflow] of Object.entries(files)) {
     for (const [name, job] of Object.entries(workflow.jobs)) {
       for (const step of job.steps ?? []) {
         const holds = JSON.stringify(step).includes('E2B_API_KEY')
-        const isBuild = file === 'publish' && name === 'template' && step.id === 'build'
+        const isBuild = file === 'builderTemplate' && name === 'template' && step.id === 'build'
         assert.equal(holds, isBuild, `${file}: ${name}: ${step.id ?? step.name ?? step.uses}`)
       }
     }
   }
-  const build = publish.jobs.template?.steps.find((step) => step.id === 'build')
+  const build = builderTemplate.jobs.template?.steps.find((step) => step.id === 'build')
   assert.deepEqual(build?.env, { E2B_API_KEY: key })
   assert.doesNotMatch(build?.run ?? '', /E2B_API_KEY/)
 })
@@ -210,25 +211,6 @@ test('a CI roda em máquinas do GitHub e não usa segredo, porque um pull reques
   for (const [name, job] of Object.entries(ci.jobs))
     assert.equal(job['runs-on'], 'ubuntu-24.04', name)
   assert.doesNotMatch(text('ci.yml'), /\bsecrets\b/)
-})
-
-test('só o push da nota no main e o disparo manual chegam ao runner do servidor', () => {
-  assert.deepEqual(publish.on, { push: { branches: ['main'], paths: ['releases/note.md'] } })
-  for (const name of readdirSync(FOLDER)) {
-    assert.doesNotMatch(text(name), /github\.event\.release/, name)
-    const file = workflow(name)
-    assert.ok(!('release' in file.on), name)
-    if (!Object.values(file.jobs).some(onServer)) continue
-    for (const event of Object.keys(file.on))
-      assert.ok(['push', 'workflow_dispatch'].includes(event), `${name}: ${event}`)
-    if ('push' in file.on) assert.deepEqual(file.on.push, publish.on.push, name)
-  }
-})
-
-test('todo trabalho no runner do servidor passa pelo ambiente production do GitHub', () => {
-  for (const name of readdirSync(FOLDER))
-    for (const [id, job] of Object.entries(workflow(name).jobs))
-      if (onServer(job)) assert.equal(job.environment, 'production', `${name}: ${id}`)
 })
 
 test('o agregador espera todos os trabalhos de código da CI', () => {

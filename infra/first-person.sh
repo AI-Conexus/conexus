@@ -8,7 +8,7 @@ set -euo pipefail
 name="${1:?usage: first-person.sh <name> <e-mail>}"
 email="${2:?usage: first-person.sh <name> <e-mail>}"
 cd "$(dirname "$0")"
-compose=(docker compose --file compose.yaml)
+source ./environment.sh
 
 # Compose needs both variables to read the file, and `ps` uses neither value.
 id="$(HUB_IMAGE=ps-only HUB_E2B_TEMPLATE=ps-only "${compose[@]}" ps --quiet hub)"

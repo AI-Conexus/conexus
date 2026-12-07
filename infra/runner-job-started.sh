@@ -2,7 +2,7 @@
 # The runner calls this before the first step of every job (ACTIONS_RUNNER_HOOK_JOB_STARTED), and a
 # job whose hook fails never starts a step. So only a push or a manual run of main whose commit is on
 # main reach the token of the edge and the Hub's keys; a release, a tag, another branch, a pull request
-# or a commit outside main ends here (decisions 0035 and 0081, security S36).
+# or a commit outside main ends here (decisions 0035, 0081 and 0087, security S36).
 #
 # The commit is checked, not only the name: main comes from a bare mirror of GitHub's main on this
 # server, fetched first, anonymously over HTTPS from the public repository; a missing mirror or a

@@ -1,0 +1,43 @@
+name: Builder template
+
+# The Builder's E2B template from the merge commit, on a GitHub-hosted machine: called by Publish and
+# by the test Hub's publish. Every call builds; E2B reuses the cached layers of an unchanged one. The
+# key reaches only the build step.
+on:
+  workflow_call:
+    secrets:
+      E2B_API_KEY:
+        required: true
+    outputs:
+      template:
+        description: The template's name and tag, such as conexus-builder:5a2ae2be
+        value: ${{ jobs.template.outputs.template }}
+
+permissions:
+  contents: read
+
+jobs:
+  template:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      template: ${{ steps.build.outputs.template }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/install # zizmor: ignore[self-repository] actionlint 1.7.12 rejects the $/ form
+      - id: build
+        env:
+          E2B_API_KEY: ${{ secrets.E2B_API_KEY }}
+        run: |
+          set -o pipefail
+          line="$(node packages/agents/src/e2b/build-template.ts | tee /dev/stderr | tail -n 1)"
+          if ! [[ "$line" =~ ^HUB_E2B_TEMPLATE=(conexus-builder:[0-9a-f]{7,40})$ ]]; then
+            echo "the build did not end with the template's name"
+            exit 1
+          fi
+          echo "template=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"

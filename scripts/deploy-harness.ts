@@ -20,7 +20,8 @@ export const SECRETS = [
   'hub_aws_credentials',
 ]
 
-const DEPLOY = resolve(import.meta.dirname, '../infra/deploy.sh')
+const ROOT = resolve(import.meta.dirname, '..')
+const DEPLOY = 'infra/deploy.sh'
 const dirs: string[] = []
 after(() => {
   for (const dir of dirs) rmSync(dir, { recursive: true, force: true })
@@ -43,7 +44,7 @@ case "$*" in
     read -ra seq <<< "\${STUB_MIGRATE_SEQUENCE:-\${STUB_MIGRATE_STATUS:-0}}"
     exit "\${seq[$((n - 1))]:-\${seq[\${#seq[@]}-1]}}" ;;
   *" run --rm --no-deps hub node apps/server/src/main.ts reseal") exit "\${STUB_RESEAL_STATUS:-0}" ;;
-  "run --rm --network none --user 1000 --mount type=bind,source=/etc/conexus/secrets/"*)
+  "run --rm --network none --user 1000 --mount type=bind,source=/etc/conexus"*"/secrets/"*)
     [[ -n "\${STUB_MISSING_SECRET:-}" && "$*" == *"/\${STUB_MISSING_SECRET},"* ]] && exit 1; exit 0 ;;
   *" up "*) exit "\${STUB_UP_STATUS:-0}" ;;
 esac
@@ -68,7 +69,12 @@ export type Stub = {
   /** A docker call whose arguments contain this text never answers, so only the script's bound ends it. */
   hang?: string
   missingSecret?: string
-  hubEnv?: 'missing' | 'unreadable'
+  /** `default` passes no HUB_ENV_FILE, so the script looks where the server keeps it. */
+  hubEnv?: 'missing' | 'unreadable' | 'default'
+  /** CONEXUS_ENV, `production` when not given; null leaves it unset. */
+  environment?: string | null
+  /** Calls `infra/deploy.sh` from the repository's root, as the workflows do. */
+  fromRoot?: boolean
 }
 
 function stubEnv(stub: Stub): Record<string, string> {
@@ -113,14 +119,18 @@ export function deploy(
   if (stub.hubEnv === 'unreadable') chmodSync(hubEnv, 0o000)
   writeFileSync(calls, '')
   const args = template === null ? [argument] : [argument, template]
-  const run = spawnSync('bash', [DEPLOY, ...args], {
+  const { CONEXUS_ENV: _, ...inherited } = process.env
+  const environment = stub.environment === undefined ? 'production' : stub.environment
+  const run = spawnSync('bash', [stub.fromRoot ? DEPLOY : resolve(ROOT, DEPLOY), ...args], {
+    cwd: ROOT,
     encoding: 'utf8',
     timeout: 60_000,
     env: {
-      ...process.env,
+      ...inherited,
+      ...(environment === null ? {} : { CONEXUS_ENV: environment }),
       PATH: `${join(dir, 'bin')}${delimiter}${process.env.PATH}`,
       CALLS: calls,
-      HUB_ENV_FILE: hubEnv,
+      ...(stub.hubEnv === 'default' ? {} : { HUB_ENV_FILE: hubEnv }),
       MIGRATE_RETRY_SECONDS: '0',
       ...stubEnv(stub),
     },

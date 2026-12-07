@@ -8,7 +8,7 @@ usage="usage: deploy.sh <image reference by digest> [<template>] | deploy.sh --r
 mode="${1:?$usage}"
 requested_template="${2:-}"
 cd "$(dirname "$0")"
-compose=(docker compose --file compose.yaml)
+source ./environment.sh
 # MachineTemplate's rule (packages/agents/src/e2b/name.ts): E2B's `name:tag`, tag required.
 template_pattern='^[a-z0-9][a-z0-9-]{0,62}:[a-z0-9][a-z0-9._-]{0,127}$'
 
@@ -103,14 +103,14 @@ require_secret() {
   phase "checking the secret $name in $image"
   local status=0
   bounded 90 docker run --rm --network none --user 1000 \
-    --mount "type=bind,source=/etc/conexus/secrets/$name,target=/run/check,readonly" \
+    --mount "type=bind,source=$CONEXUS_ETC/secrets/$name,target=/run/check,readonly" \
     --entrypoint test "$image" -s /run/check || status=$?
   # 124 is Docker not answering, which `bounded` already said: the secret may well be there.
   if [ "$status" -eq 124 ]; then
     return 124
   fi
   if [ "$status" -ne 0 ]; then
-    echo "missing secret: $name; write /etc/conexus/secrets/$name first" >&2
+    echo "missing secret: $name; write $CONEXUS_ETC/secrets/$name first" >&2
     return 1
   fi
 }
@@ -123,9 +123,9 @@ require_secrets() {
 }
 
 # Compose reads `env_file` itself, as the user that runs this script, and `ps` below needs it too.
-# compose.yaml fixes the path; HUB_ENV_FILE exists only so scripts/deploy.test.ts can plant one.
+# environment.sh fixes the path; HUB_ENV_FILE exists only so scripts/deploy.test.ts can plant one.
 require_hub_env() {
-  local file="${HUB_ENV_FILE:-/etc/conexus/hub.env}"
+  local file="${HUB_ENV_FILE:-$CONEXUS_ETC/hub.env}"
   if ! { : < "$file"; } 2> /dev/null; then
     echo "missing or unreadable hub.env: $file; write it first, readable by $(id -un)" >&2
     return 1
