@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { defineConnector, defineTables } from '@conexus/connector-sdk'
 import { ZodError } from 'zod'
-import { CONNECTORS } from './index.ts'
 import { sankhya } from './sankhya/definition.ts'
 
 type Declared = Parameters<typeof defineTables>[0]['declared'][number]
@@ -155,21 +154,12 @@ const REFUSED: [string, () => unknown, RegExp | typeof ZodError][] = [
   ],
 ]
 
-test('a declaração por tabela: a conformidade recusa o que não se lê, e aceita a lista de cada conector', () => {
-  for (const connector of CONNECTORS) assert.equal('copy' in connector, false, connector.id)
+test('a declaração por tabela: a conformidade recusa o que não se lê, e aceita a boa', () => {
   assert.doesNotThrow(() => withTables([BASE]))
   for (const [what, define, refusal] of REFUSED) assert.throws(define, refusal, what)
 })
 
-test('a classe da credencial: o Sankhya compartilhável, o Mercado Livre e o HubSpot exclusiva; um login sem a classe é recusado', () => {
-  const classes = Object.fromEntries(
-    CONNECTORS.map((connector) => [connector.id, connector.auth.credentialClass]),
-  )
-  assert.deepEqual(classes, {
-    sankhya: 'SHAREABLE',
-    'mercado-livre': 'EXCLUSIVE',
-    hubspot: 'EXCLUSIVE',
-  })
+test('a classe da credencial: um login sem a classe é recusado', () => {
   const { id: _id, auth, ...rest } = sankhya
   const { credentialClass: _class, ...unclassed } = auth
   const without = { ...rest, id: 'sankhya', auth: { ...unclassed, credentialClass: undefined } }

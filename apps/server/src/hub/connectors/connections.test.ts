@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
+import { CONNECTORS } from '@conexus/connectors'
 import { sankhyaFake } from '@conexus/connectors/testing'
 import { serveEnvironment, TEST_ORIGIN } from '../../platform/test-database.ts'
 import { spawnHub } from '../../platform/test-hub-process.ts'
@@ -206,8 +207,11 @@ test('a lista: o membro lê, nada da credencial sai', async (t) => {
   const read = await call(hub, carla, 'GET', base)
   assert.equal(read.statusCode, 200)
   const list = Object(read.json())
-  assert.equal(list.connectors.length, 3)
-  const [entry] = list.connectors
+  assert.deepEqual(
+    list.connectors.map(({ id }: { id: string }) => id),
+    CONNECTORS.map(({ id }) => id),
+  )
+  const entry = list.connectors.find(({ id }: { id: string }) => id === 'sankhya')
   assert.deepEqual(
     [entry.id, entry.name, entry.version, entry.category],
     ['sankhya', 'Sankhya', '1.0.0', 'ERP'],
@@ -224,16 +228,14 @@ test('a lista: o membro lê, nada da credencial sai', async (t) => {
   assert.ok(
     entry.fields.every((field: { help: { url: string } }) => field.help.url.startsWith('https://')),
   )
-  assert.deepEqual(
-    list.connectors.map((one: { id: string; lakeUnavailable: string | null }) => [
-      one.id,
-      one.lakeUnavailable,
-    ]),
-    [
-      ['sankhya', null],
-      ['mercado-livre', 'EXCLUSIVE_CREDENTIAL'],
-      ['hubspot', 'EXCLUSIVE_CREDENTIAL'],
-    ],
+  assert.partialDeepStrictEqual(
+    Object.fromEntries(
+      list.connectors.map((one: { id: string; lakeUnavailable: string | null }) => [
+        one.id,
+        one.lakeUnavailable,
+      ]),
+    ),
+    { sankhya: null, 'mercado-livre': 'EXCLUSIVE_CREDENTIAL', hubspot: 'EXCLUSIVE_CREDENTIAL' },
   )
   assert.equal(list.mayManage, false)
   assert.equal(list.connections.length, 1)

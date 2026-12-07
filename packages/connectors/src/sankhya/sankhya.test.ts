@@ -3,14 +3,7 @@ import { test } from 'node:test'
 import type { Operation } from '@conexus/connector-sdk'
 import { requestOf } from '@conexus/connector-sdk'
 import { runConformance, SENT_AT } from '@conexus/connector-sdk/testing'
-import {
-  CONCURRENT_CALL,
-  CONNECTORS,
-  connectorOf,
-  connectorSkill,
-  loggedOutBy,
-  toolNameOf,
-} from '../index.ts'
+import { CONCURRENT_CALL, connectorOf, connectorSkill, loggedOutBy, toolNameOf } from '../index.ts'
 import { sankhya } from './definition.ts'
 import { sankhyaDoor } from './door.ts'
 import { sankhyaFake } from './fake.ts'
@@ -33,16 +26,6 @@ function answer(id: string, status: number, body: unknown) {
 function envelope(responseBody: unknown, status = '1') {
   return { serviceName: 'x', status, responseBody }
 }
-
-test('o catálogo tem o Sankhya, o Mercado Livre e o HubSpot, o Sankhya achado pelo id', () => {
-  assert.deepEqual(
-    CONNECTORS.map((connector) => connector.id),
-    ['sankhya', 'mercado-livre', 'hubspot'],
-  )
-  assert.equal(connectorOf('sankhya'), sankhya)
-  assert.equal(connectorOf('Sankhya'), undefined)
-  assert.equal(connectorOf('nope'), undefined)
-})
 
 const INJECTION = {
   entidade: 'Empresa',

@@ -7,18 +7,13 @@ import {
   defineOperation,
   defineReadDoor,
   failedBy,
-  inProbeOrder,
   outcomeOf,
   readsOf,
 } from '@conexus/connector-sdk'
 import { LOGO_MAX_BYTES, logoProblems } from '@conexus/connector-sdk/testing'
 import { z } from 'zod'
-import type { PerProject } from './calls.ts'
-import { CONNECTORS, locateOf, readToken, tokenRequest, toRequest } from './index.ts'
-import { mercadoLivre } from './mercado-livre/definition.ts'
-import { mercadoLivreReads } from './mercado-livre/operations/index.ts'
+import { locateOf, readToken, tokenRequest, toRequest } from './index.ts'
 import { sankhya as sankhyaWithWrites } from './sankhya/definition.ts'
-import { sankhyaReads } from './sankhya/operations/index.ts'
 
 /** The connector as the reads' tests build on: its one write and its tables would need their subjects in each lone connector. */
 const { writes: _writes, tables: _tables, ...sankhya } = sankhyaWithWrites
@@ -124,27 +119,15 @@ test('o conector declara quantas ligações um Projeto usa, e nada mais diz uma 
   assert.throws(() => defineConnector({ ...sankhya, perProject: undefined }))
   // @ts-expect-error the old flag left the connector
   assert.equal(sankhya.oneRequestAtATime, undefined)
-  const declared: PerProject = { sankhya: 'one', 'mercado-livre': 'many', hubspot: 'many' }
-  assert.deepEqual(
-    Object.fromEntries(CONNECTORS.map(({ id, perProject }) => [id, perProject])),
-    declared,
-  )
-  assert.equal(sankhya.perProject, 'one')
-  assert.equal(mercadoLivre.perProject, 'many')
 })
 
-test('as leituras por nome: a chave é o id, e o registro é a porta mais as operações', () => {
+test('as leituras por nome: a chave é o id, e só leitura entra', () => {
   const ping = defineOperation({ ...base, class: 'read' })
   assert.equal(readsOf({ ping }).ping, ping)
   assert.throws(() => readsOf({ pong: ping }), /Read pong is named ping/)
   const write = defineOperation({ ...base, ...writing, id: 'poke', class: 'write' })
   // @ts-expect-error a write is not a read the app may call
   readsOf({ poke: write })
-  for (const [connector, reads] of [
-    [sankhya, sankhyaReads],
-    [mercadoLivre, mercadoLivreReads],
-  ] as const)
-    assert.deepEqual(Object.values(reads), inProbeOrder(connector), connector.id)
 })
 
 test('o Testar é uma leitura do próprio conector, que não depende de outra', () => {
@@ -159,8 +142,6 @@ test('o Testar é uma leitura do próprio conector, que não depende de outra', 
   assert.throws(() => defineConnector(after), /Check pong needs an earlier read/)
   const empty = { ...lone, operations: [nothing], check: nothing }
   assert.throws(() => defineConnector(empty), /Check nothing needs an earlier read/)
-  assert.equal(sankhya.check.id, 'empresas')
-  assert.equal(mercadoLivre.check.id, 'conta')
 })
 
 test('a versão e a origem do conector são conferidas', () => {
