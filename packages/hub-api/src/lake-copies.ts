@@ -56,6 +56,13 @@ export const LakeRunMachine = z.object({
 })
 export type LakeRunMachine = z.infer<typeof LakeRunMachine>
 
+/** Where a table of an open round is, as its copy task last said: rows read so far, never a total. */
+export const LakeTableProgress = z.object({
+  state: z.enum(['QUEUED', 'COPYING', 'COPIED', 'UPDATING', 'FAILED']),
+  read: z.int().min(0),
+})
+export type LakeTableProgress = z.infer<typeof LakeTableProgress>
+
 const LakeRunBase = {
   id: LakeRunId,
   startedAt: z.iso.datetime(),

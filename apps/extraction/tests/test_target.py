@@ -143,6 +143,8 @@ def test_a_rodada_fica_registrada_mesmo_sem_linha(task: Task) -> None:
     raw = task.lake.load_table(("raw", "teste_colunas"))
     assert raw.scan().to_arrow().num_rows == 0
     assert _records(raw.properties) == [{"complete": None, "reread": None}]
+    # The task's beat says the table is being copied before its first row.
+    assert report["tables"] == {"teste_colunas": {"read": 0, "written": 0, "rounded": 0}}
 
 
 def test_a_escala_do_dicionario(task: Task) -> None:
