@@ -59,6 +59,8 @@ test('a plataforma da AWS entra pelo OIDC do ambiente da entrada, sem chave guar
   }
   // No stored key; the bucket and the folder come from the platform's outputs (names.ts owns them).
   assert.doesNotMatch(text('aws-platform.yml'), /aws-access-key-id|conexus-receitas|lago\//)
+  const read = text('aws-platform.yml').matchAll(/\bsecrets\.(\w+)/g)
+  assert.deepEqual([...new Set([...read].map((m) => m[1]))], ['AWS_ALARM_EMAIL', 'HUB_SOURCE_IP'])
   assert.match(put?.run ?? '', /--key "\$prefix\$version\.json"[\s\S]*--if-none-match '\*'/)
 })
 
@@ -134,8 +136,7 @@ function secret(name: string): string {
   return ['${{', `secrets.${name}`, '}}'].join(' ')
 }
 
-// The founder's ask: "Hide the e-mail and the server address first, for teste and for production's
-// next runs too." The repository is public, and so is a run's log.
+// The repository is public, and so is a run's log.
 test('o e-mail do alarme e o endereço do servidor vêm de segredos, que a Publish passa pelo nome', () => {
   const env = awsPlatform.jobs.platform?.steps.find((s) => s.run?.includes('cdk deploy'))?.env
   assert.equal(env?.ALARM_EMAIL, secret('AWS_ALARM_EMAIL'))
