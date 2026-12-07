@@ -7,14 +7,7 @@ import { sentenceOfCode } from '../../platform/hub.ts'
 import { hubServer, refusal } from '../../platform/test-hub.tsx'
 import { connectionOf } from './fixtures.ts'
 import type { Answers, View } from './test-hub.tsx'
-import {
-  confirmUnlink,
-  connectionsHub,
-  mount,
-  openIntegrations,
-  pageOf,
-  viewOf,
-} from './test-hub.tsx'
+import { connectionsHub, mount, openIntegrations, pageOf, viewOf } from './test-hub.tsx'
 
 const server = hubServer()
 
@@ -33,6 +26,12 @@ afterEach(() => vi.restoreAllMocks())
 function open(view: View, answers?: Answers, connection = view.connections[0]) {
   if (!connection) throw new Error('a page needs a connection')
   return openIntegrations(server, view, answers, pageOf(connection))
+}
+
+async function confirmUnlink(dialog: HTMLElement) {
+  const button = within(dialog).getByRole('button', { name: 'Desligar' })
+  await waitFor(() => expect(button.hasAttribute('disabled')).toBe(false))
+  fireEvent.click(button)
 }
 
 test('Testar: "Testando a ligação…" enquanto espera, depois "Ligado e funcionando." com quem testou e quando', async () => {
