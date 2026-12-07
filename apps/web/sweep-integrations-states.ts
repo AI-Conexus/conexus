@@ -1,6 +1,13 @@
-import { TestResult, testConnection, unlinkConnection } from '@conexus/hub-api'
+import {
+  getLakeTablesOfConnection,
+  TestResult,
+  testConnection,
+  unlinkConnection,
+} from '@conexus/hub-api'
+import type { Page } from 'playwright-core'
 import { failure, ok } from './layout-harness.ts'
 import { REFUSAL, workingOf } from './src/hub/connectors/fixtures.ts'
+import { copiedLake } from './src/hub/connectors/lake-fixtures.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
 import { connectionOf, connectionPage, connectionsPage } from './sweep-connections.ts'
 import type { State } from './sweep-kit.ts'
@@ -20,6 +27,16 @@ const NEW = connectionOf({ name: 'Matriz' })
 const GONE = connectionOf({ name: 'Antiga' })
 function pageOf(connection: { id: string }) {
   return `${PAGE}/${connection.id}`
+}
+
+async function openUnlink(page: Page) {
+  await page.getByRole('button', { name: 'Mais ações' }).click()
+  await page.getByRole('menuitem', { name: 'Desligar' }).click()
+  await page.getByRole('alertdialog').waitFor()
+}
+
+function lakeOf(connection: { id: string }) {
+  return `GET /api/companies/${COMPANY.id}/connections/${connection.id}/lake-tables`
 }
 
 function testOf(connection: { id: string }) {
@@ -183,9 +200,33 @@ export const INTEGRATIONS_STATES: State[] = [
       },
     },
     settle: async (p) => {
-      await p.getByRole('button', { name: 'Mais ações' }).click()
-      await p.getByRole('menuitem', { name: 'Desligar' }).click()
-      await p.getByRole('alertdialog').waitFor()
+      await openUnlink(p)
+      // Anchored at the end: the waiting sentence starts with the same words.
+      await waitFor(p, /que guardou\.$/)
+    },
+  },
+  {
+    name: 'Página da ligação com o Desligar avisando das tabelas do lago',
+    path: pageOf(WORKING),
+    replies: {
+      ...ownerPage(WORKING),
+      [lakeOf(WORKING)]: ok(getLakeTablesOfConnection, copiedLake(['TGFCAB'])),
+    },
+    settle: async (p) => {
+      await openUnlink(p)
+      await waitFor(p, 'copiadas e tratadas')
+    },
+  },
+  {
+    name: 'Página da ligação com o Desligar vendo se há tabelas no lago',
+    path: pageOf(WORKING),
+    replies: {
+      ...ownerPage(WORKING),
+      [lakeOf(WORKING)]: { ...ok(getLakeTablesOfConnection, copiedLake(['TGFCAB'])), hold: NEVER },
+    },
+    settle: async (p) => {
+      await openUnlink(p)
+      await waitFor(p, 'Vendo se esta ligação tem tabelas no lago…')
     },
   },
   {

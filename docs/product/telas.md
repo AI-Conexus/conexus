@@ -372,7 +372,7 @@ Papéis: só quem gerencia tem `manageConnections`, `manageCopies`; todo membro 
 - **Faixa de dados.** Conceito até 120 e mapeamento até 500 (`connectors.ts`). Anotações e cópias por ligação, hipótese.
 - **Hoje falta.** O que a ligação entrega, quais cópias e Projetos a usam, quando cada cópia rodou, histórico de testes (só o último fica).
 - **Referência.** Referências mostram abas de execuções e atividade e os registros por ligação.
-- **Princípios.** E1 F. E4 P (Desligar diz que apaga as chaves, não que apaga as tabelas do lago, `unlink-dialog.tsx`). E5 P. E6 em parte. E7 P.
+- **Princípios.** E1 F. E4 P (Desligar diz que apaga as chaves e, quando há cópia, as tabelas do lago, `unlink-dialog.tsx`). E5 P. E6 em parte. E7 P.
 
 #### TD3. Ligar um sistema e Conectar de novo (janela)
 

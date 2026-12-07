@@ -299,10 +299,6 @@ export async function openForm() {
   return screen.findByRole('dialog', { name: 'Ligar Sankhya' })
 }
 
-export function confirmUnlink(dialog: HTMLElement) {
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Desligar' }))
-}
-
 /** Opens a select and picks the option the person reads. */
 export async function choose(trigger: HTMLElement, name: string) {
   await waitFor(() => expect(trigger.hasAttribute('disabled')).toBe(false))
