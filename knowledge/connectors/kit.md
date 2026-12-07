@@ -1,10 +1,11 @@
 ---
 title: The connector kit
-description: Each piece of packages/connectors/src/kernel/, the reference project it follows and where Conexus differs.
+description: Each piece of packages/connector-sdk, the reference project it follows and where Conexus differs.
 packages:
+  - "@conexus/connector-sdk"
   - "@conexus/connectors"
 code:
-  - packages/connectors/src/kernel/
+  - packages/connector-sdk/src/
   - packages/connectors/src/index.ts
   - packages/connectors/src/calls.ts
 ---
@@ -13,9 +14,9 @@ code:
 
 ## How it works
 
-Each section's piece is in `packages/connectors/src/kernel/`. Most pieces name their reference and say
+Each section's piece is in `packages/connector-sdk/src/`. Most pieces name their reference and say
 whether the situation is the same or how Conexus differs. The kit imports only `zod` and Node. In the
-server, only `apps/server/src/hub/connectors/` imports it; `.dependency-cruiser.cjs` also lets in
+server, only `apps/server/src/hub/connectors/` imports it; `.dependency-cruiser-connectors.cjs` also lets in
 the extraction's adapter, tests, the app SDK's types (`calls.ts`) and the recorders, and
 `pnpm run deps` holds that wall
 ([0056](../../docs/decisions/connectors/0056-connectors-kit-and-one-executor.md)).
@@ -164,8 +165,8 @@ ceiling) and `oauth-double.ts`. Ours: S40 and the executor's real `fetch` need t
 
 ## Where it lives
 
-[`kernel/`](../../packages/connectors/src/kernel/) holds the shared pieces; [`index.ts`](../../packages/connectors/src/index.ts)
-holds `CONNECTORS`. The entry points are `.`, `./calls` and `./testing`.
+[`connector-sdk`](../../packages/connector-sdk/src/) holds the shared pieces (entries `.`, `./testing`);
+[`index.ts`](../../packages/connectors/src/index.ts) holds `CONNECTORS` (entries `.`, `./calls`, `./testing`).
 
 ## What exists today
 

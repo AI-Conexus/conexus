@@ -118,7 +118,8 @@ the screens where people manage them. Owner: [Conexus from the inside](../knowle
 
 ## Kit
 
-The package `@conexus/connectors`, with one folder for each system. It is the only definition of a
+Two packages: `@conexus/connector-sdk`, the core a connector is written on, and
+`@conexus/connectors`, with one folder for each system. It is the only definition of a
 system, and it can be a layer over open-source code. Owner: [the connector kit](../knowledge/connectors/kit.md).
 
 ## Lake

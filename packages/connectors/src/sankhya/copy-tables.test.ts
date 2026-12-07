@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { defineConnector } from '@conexus/connector-sdk'
+import { sendTo, tableReachOf, walkTable } from '@conexus/connector-sdk/testing'
 import { z } from 'zod'
 import type { TableColumn, TableDeclaration, TablePosition } from '../index.ts'
 import {
@@ -11,8 +13,6 @@ import {
   tableMonths,
   treatedSelect,
 } from '../index.ts'
-import { sendTo, tableReachOf, walkTable } from '../kernel/conformance-tables.ts'
-import { defineConnector } from '../kernel/definition.ts'
 import { sankhyaFake } from '../testing.ts'
 import { sankhya } from './definition.ts'
 import {

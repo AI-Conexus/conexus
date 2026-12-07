@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import type { ProviderAnswer, ProviderRequest } from '@conexus/connector-sdk'
+import {
+  defineConnector,
+  readToken,
+  requestOf,
+  tokenRequest,
+  toRequest,
+} from '@conexus/connector-sdk'
+import { SENT_AT } from '@conexus/connector-sdk/testing'
 import { z } from 'zod'
-import { readToken, tokenRequest } from '../kernel/auth.ts'
-import { SENT_AT } from '../kernel/conformance-declared.ts'
-import { defineConnector } from '../kernel/definition.ts'
-import type { ProviderAnswer, ProviderRequest } from '../kernel/operation.ts'
-import { requestOf } from '../kernel/operation.ts'
-import { toRequest } from '../kernel/request.ts'
 import { sankhya } from './definition.ts'
 import { sankhyaDoor } from './door.ts'
 import { sankhyaFake } from './fake.ts'

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { CONNECTORS, connectorSkill, toolNameOf } from '../index.ts'
-import { mercadoLivre } from '../mercado-livre/definition.ts'
-import { sankhya } from '../sankhya/definition.ts'
-import { defineConnector } from './definition.ts'
+import { defineConnector } from '@conexus/connector-sdk'
+import { CONNECTORS, connectorSkill, toolNameOf } from './index.ts'
+import { mercadoLivre } from './mercado-livre/definition.ts'
+import { sankhya } from './sankhya/definition.ts'
 
 const WRITES = 'Esta ligação lê e escreve.'
 const READS_ONLY = 'Esta ligação só lê.'

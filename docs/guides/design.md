@@ -30,7 +30,7 @@ gold accent, lit on the primary action and on what is on (V5); prose is sans and
   A provider's logo sits on the color token `logo-plate`, a light plate in both themes like
   `phone-frame`, because a provider draws its symbol for a light ground (the Integrações
   screen). The logo of every connector is the provider's square symbol without the written name,
-  and the kit refuses a wide one (`packages/connectors/src/kernel/logo.ts`).
+  and the kit refuses a wide one (`packages/connector-sdk/src/logo.ts`).
   [oxlint `shadcn/no-raw-colors` in warning under the ratchet, review]
 - **V5.** Ipê **should** light, as a fill with dark ink on it, only the primary button, a switch
   and a checkbox that are on, progress, send and the "Novo" badge. Beyond that fill it marks only

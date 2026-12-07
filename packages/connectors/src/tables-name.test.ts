@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { lakeNameOf, suggestedLakeName, TableName } from '../index.ts'
-import { ConnectorId } from './definition.ts'
+import { ConnectorId } from '@conexus/connector-sdk'
+import { lakeNameOf, suggestedLakeName, TableName } from './index.ts'
 
 test('o nome no lago é o prefixo mais o nome, e o da tabela só minúsculo', () => {
   assert.equal(lakeNameOf('sankhya_', 'notas'), 'sankhya_notas')

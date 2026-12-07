@@ -1,14 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { sankhya } from '../sankhya/definition.ts'
-import type { SankhyaFake } from '../sankhya/fake.ts'
-import { sankhyaFake } from '../sankhya/fake.ts'
-import { empresas } from '../sankhya/operations/cadastros.ts'
-import { answerOf } from './conformance-session.ts'
-import type { ProviderRequest } from './operation.ts'
-import { requestOf } from './operation.ts'
-import { toRequest } from './request.ts'
-import { openSession, RENEW_BEFORE_MS } from './session.ts'
+import type { ProviderRequest } from '@conexus/connector-sdk'
+import { openSession, RENEW_BEFORE_MS, requestOf, toRequest } from '@conexus/connector-sdk'
+import { answerOf } from '@conexus/connector-sdk/testing'
+import { sankhya } from './sankhya/definition.ts'
+import type { SankhyaFake } from './sankhya/fake.ts'
+import { sankhyaFake } from './sankhya/fake.ts'
+import { empresas } from './sankhya/operations/cadastros.ts'
 
 type Unsent = Readonly<{ kind: 'UNREACHABLE' }>
 

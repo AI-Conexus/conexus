@@ -1,6 +1,6 @@
 {
   "name": "@conexus/connectors",
-  "description": "The connector kit and the catalog of connectors the Hub lists.",
+  "description": "The connectors and the catalog of them the Hub lists.",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
@@ -16,6 +16,7 @@
     "test:docs:mercado-livre": "MERCADO_LIVRE_DOCS_ONLINE=1 node --test --test-reporter=../../scripts/test-reporter.ts src/mercado-livre/docs.test.ts"
   },
   "dependencies": {
+    "@conexus/connector-sdk": "workspace:*",
     "zod": "4.6.5"
   }
 }

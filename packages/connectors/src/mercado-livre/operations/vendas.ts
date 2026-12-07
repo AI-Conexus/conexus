@@ -1,6 +1,6 @@
+import type { OperationId } from '@conexus/connector-sdk'
+import { get, Instant } from '@conexus/connector-sdk'
 import { z } from 'zod'
-import type { OperationId } from '../../kernel/operation.ts'
-import { get, Instant } from '../../kernel/operation.ts'
 import { chain, defineRoute, firstId, Limit, Offset, PathId, sellerOf } from './route.ts'
 
 export const pedidos = defineRoute({

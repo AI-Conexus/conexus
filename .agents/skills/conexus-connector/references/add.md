@@ -18,7 +18,8 @@ construction needs a card first (AGENTS.md; [delivery L1](../../../references/de
 ## Steps
 
 1. **Make the folder** `packages/connectors/src/<id>/`. The id matches `^[a-z][a-z0-9-]{1,31}$`
-   (`ConnectorId`).
+   (`ConnectorId`). Its files import `@conexus/connector-sdk`; its double and tests also import
+   `@conexus/connector-sdk/testing`. Nothing of another connector is needed.
 2. **Declare the login.** `clientCredentials` for pasted fields, with its token request, token
    answer and logout; or `oauth2Code` with `app: { from: 'installation' }`, PKCE `S256`, the token
    path, `revoke` when the provider has one, and the `grant` and `app` refusal lists. Both take
@@ -71,8 +72,8 @@ construction needs a card first (AGENTS.md; [delivery L1](../../../references/de
 9. **Register it.** Add it to `CONNECTORS` in `packages/connectors/src/index.ts`; the Hub lists that
    array and nothing else. Export its double from the same index, for the Hub's tests. In
    `packages/connectors/src/calls.ts`, add its `perProject` to `PerProject` and, when apps read it,
-   its reads to `ConnectorReads` (types only); `kernel/kernel.test.ts` lists every connector's
-   `perProject` and needs the new line too.
+   its reads to `ConnectorReads` (types only); `packages/connectors/src/kernel.test.ts` lists every
+   connector's `perProject` and needs the new line too.
 10. **Give the installation its OAuth app**, for `oauth2Code`: the key `<id>` with `clientId` and
     `clientSecret` in the file `HUB_CONNECTOR_APPS_FILE` names
     ([0057](../../../../docs/decisions/connectors/0057-connections-by-oauth.md)). The founder holds that file.
@@ -86,7 +87,7 @@ construction needs a card first (AGENTS.md; [delivery L1](../../../references/de
 - **Roles.** The server's start hands `CONNECTORS` to the identity through `roleKit()`, which makes
   the connector's resource and operations. No migration.
 - **Screens, the Assistant and the Builder.** They read `CONNECTORS` and the generated skill.
-- **The wall.** `.dependency-cruiser.cjs` keeps the kit apart; a connector that imports the Hub
+- **The wall.** `.dependency-cruiser-connectors.cjs` keeps the kit apart; a connector that imports the Hub
   fails `pnpm run deps`.
 
 ## Check it

@@ -1,15 +1,21 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import {
+  AccountRef,
+  authorizeUrl,
+  codeRequest,
+  connectorSkill,
+  inProbeOrder,
+  Rows,
+  readSkill,
+  refreshRequest,
+  requestOf,
+  toolNameOf,
+  toRequest,
+} from '@conexus/connector-sdk'
+import { runConformance, SENT_AT } from '@conexus/connector-sdk/testing'
 import { z } from 'zod'
 import { connectorOf } from '../index.ts'
-import { runConformance } from '../kernel/conformance.ts'
-import { SENT_AT } from '../kernel/conformance-declared.ts'
-import { inProbeOrder, toolNameOf } from '../kernel/definition.ts'
-import { authorizeUrl, codeRequest, refreshRequest } from '../kernel/oauth.ts'
-import { AccountRef, requestOf } from '../kernel/operation.ts'
-import { toRequest } from '../kernel/request.ts'
-import { Rows } from '../kernel/rows.ts'
-import { connectorSkill, readSkill } from '../kernel/skill.ts'
 import { mercadoLivre } from './definition.ts'
 import { mercadoLivreFake } from './fake.ts'
 import { docsOf } from './operations/route.ts'

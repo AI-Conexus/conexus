@@ -1,4 +1,4 @@
-import type { RecordedRefusal } from '../kernel/definition.ts'
+import type { RecordedRefusal } from '@conexus/connector-sdk'
 import { lancarPedido } from './operations/vendas.ts'
 
 /** The envelope and the 400 the real gateway sent for a refused add. */

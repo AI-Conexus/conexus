@@ -1,6 +1,5 @@
+import { defineOperation, ExactNumber } from '@conexus/connector-sdk'
 import { z } from 'zod'
-import { ExactNumber } from '../kernel/exact-json.ts'
-import { defineOperation } from '../kernel/operation.ts'
 import { foundAnswer } from './answers.ts'
 import { QueriedRows, queryRequest } from './door.ts'
 

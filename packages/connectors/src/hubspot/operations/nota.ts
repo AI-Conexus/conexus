@@ -1,6 +1,6 @@
+import type { Answered, ProviderAnswer } from '@conexus/connector-sdk'
+import { defineOperation, post, shapeOf } from '@conexus/connector-sdk'
 import { z } from 'zod'
-import type { Answered, ProviderAnswer } from '../../kernel/operation.ts'
-import { defineOperation, post, shapeOf } from '../../kernel/operation.ts'
 import { failureOf } from './shared.ts'
 
 /** HubSpot keeps a note's text to 65,536 characters. */

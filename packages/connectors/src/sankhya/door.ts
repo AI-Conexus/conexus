@@ -1,8 +1,6 @@
+import type { ProviderRequest } from '@conexus/connector-sdk'
+import { defineOperation, defineReadDoor, listOf } from '@conexus/connector-sdk'
 import { z } from 'zod'
-import { defineReadDoor } from '../kernel/definition.ts'
-import type { ProviderRequest } from '../kernel/operation.ts'
-import { defineOperation } from '../kernel/operation.ts'
-import { listOf } from '../kernel/rows.ts'
 import { gatewayAnswer } from './answers.ts'
 import { isOneReadStatement, isReadCondition } from './read-only-sql.ts'
 

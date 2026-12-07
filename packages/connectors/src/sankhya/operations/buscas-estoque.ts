@@ -1,5 +1,5 @@
+import { ExactNumber } from '@conexus/connector-sdk'
 import { z } from 'zod'
-import { ExactNumber } from '../../kernel/exact-json.ts'
 import { Codes, defineSearch, inList, NonNegative, Text, Whole } from '../search.ts'
 
 /** The most lines one stock read returns; the list of codes is the cut, so there is no cursor. */

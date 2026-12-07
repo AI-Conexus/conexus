@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { tableReachOf } from '@conexus/connector-sdk/testing'
 import { discoverTables } from '../index.ts'
-import { tableReachOf } from '../kernel/conformance-tables.ts'
 import { sankhyaFake } from '../testing.ts'
 import { descobrirTabelas } from './copy-reads.ts'
 import { sankhya } from './definition.ts'

@@ -1,6 +1,5 @@
+import { ExactNumber, get, valueAt } from '@conexus/connector-sdk'
 import { z } from 'zod'
-import { ExactNumber } from '../../kernel/exact-json.ts'
-import { get, valueAt } from '../../kernel/operation.ts'
 import { anunciosDetalhe } from './anuncios.ts'
 import { chain, defineRoute, firstRowWith, PathId } from './route.ts'
 

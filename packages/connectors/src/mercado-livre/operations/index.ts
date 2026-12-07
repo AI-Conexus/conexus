@@ -1,4 +1,4 @@
-import { readsOf } from '../../kernel/definition.ts'
+import { readsOf } from '@conexus/connector-sdk'
 import { anuncios, anunciosDetalhe, descricao, estoque, qualidade } from './anuncios.ts'
 import { conta } from './conta.ts'
 import { envio, estoqueFull, prazoDoEnvio } from './envios.ts'

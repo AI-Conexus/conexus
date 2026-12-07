@@ -42,6 +42,7 @@ test('um pull request só de apps/web não liga o server', () => {
 test('um pacote compartilhado, ou um caminho que nenhuma área conhece, liga tudo', () => {
   assert.equal(changed('packages/hub-api/src/a.ts'), ALL)
   assert.equal(changed('packages/connectors/src/a.ts'), `${ALL} connectors`)
+  assert.equal(changed('packages/connector-sdk/src/a.ts'), `${ALL} connectors`)
   assert.equal(changed('.github/workflows/ci.yml'), `${ALL} connectors`)
   for (const path of [
     'pnpm-lock.yaml',
