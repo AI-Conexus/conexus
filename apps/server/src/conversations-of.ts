@@ -49,8 +49,14 @@ export function conversationsOf(deps: ConversationsDeps) {
     },
     async start(): Promise<void> {
       await deps.lakeRuns().queue.start()
-      await deps.lakeClock().start()
-      await mastra.startWorkers()
+      try {
+        await deps.lakeClock().start()
+        await mastra.startWorkers()
+      } catch (error) {
+        // The queue's reader would keep a failed start's process alive, and Docker would not restart it.
+        await deps.lakeRuns().queue.stop()
+        throw error
+      }
       log.info({}, 'MASTRA_WORKERS_STARTED')
     },
     async settle(bound: AbortSignal): Promise<void> {

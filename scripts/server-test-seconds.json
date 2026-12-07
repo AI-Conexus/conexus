@@ -91,6 +91,7 @@
   "src/hub/connectors/write-returned.test.ts": 11.5,
   "src/hub/connectors/write-stamp.test.ts": 3,
   "src/hub/connectors/write.test.ts": 29.3,
+  "src/hub/copies/lake-clock-boot.test.ts": 8,
   "src/hub/copies/lake-clock-kill.test.ts": 11,
   "src/hub/copies/lake-clock-save.test.ts": 7.6,
   "src/hub/copies/lake-clock-stop.test.ts": 7.6,
