@@ -98,6 +98,7 @@ new events.Rule(stack, 'CopyStopped', {
 
 6. The Hub reads the result, closes the round as `COMPLETE`, `ERROR` with a code, or
    `INTERRUPTED`, and deletes the parameter. A `COMPLETE` round opens a treatment run.
+   [Rodadas](../../apps/server/src/hub/copies/lake-copy-runs.ts) shows each table's times.
 
 A round has no state column: it is open until `ended_at` is set, and its `outcome` says how it
 closed. Nothing holds a lease on the task; the queue and the sweep are the only ways a round ends
