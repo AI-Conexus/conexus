@@ -62,6 +62,12 @@ export const CopyTaskSpec = z.object({
 })
 export type CopyTaskSpec = z.infer<typeof CopyTaskSpec>
 
+/** When a table's copy began and ended, by the task's clock; absent from an image that does not say. */
+const TableTimes = {
+  startedAt: z.iso.datetime().nullable().optional(),
+  endedAt: z.iso.datetime().nullable().optional(),
+}
+
 /** The one object the task writes at the end of its round; never a row's content. */
 export const CopyTaskResult = z.object({
   type: z.literal('RESULT'),
@@ -85,6 +91,7 @@ export const CopyTaskResult = z.object({
       rounded: z.int().min(0),
       rows: z.int().min(0).nullable(),
       whole: z.boolean(),
+      ...TableTimes,
     }),
   ),
   machine: LakeRunMachine.nullable().optional(),
@@ -96,7 +103,7 @@ export type CopyTaskResult = z.infer<typeof CopyTaskResult>
  * that closes a round does.
  */
 export const CopyTaskProgress = z.object({
-  tables: z.array(LakeTableProgress.extend({ name: LakeTableName })),
+  tables: z.array(LakeTableProgress.extend({ name: LakeTableName, ...TableTimes })),
 })
 export type CopyTaskProgress = z.infer<typeof CopyTaskProgress>
 

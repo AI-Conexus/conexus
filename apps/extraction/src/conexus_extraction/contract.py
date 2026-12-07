@@ -96,7 +96,12 @@ class Interrupted(t.TypedDict):
     kind: t.Literal["INTERRUPTED"]
 
 
-class TableCounts(t.TypedDict):
+class TableTimes(t.TypedDict):
+    startedAt: str | None
+    endedAt: str | None
+
+
+class TableCounts(TableTimes):
     name: str
     read: int
     written: int
@@ -135,7 +140,7 @@ class Result(t.TypedDict):
 TableState = t.Literal["QUEUED", "COPYING", "COPIED", "UPDATING", "FAILED"]
 
 
-class TableProgress(t.TypedDict):
+class TableProgress(TableTimes):
     state: TableState
     read: int
     name: str

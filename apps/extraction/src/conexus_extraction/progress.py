@@ -8,7 +8,7 @@ from pathlib import Path
 
 from botocore.exceptions import BotoCoreError, ClientError
 
-from conexus_extraction.contract import Progress, TableState
+from conexus_extraction.contract import Progress, TableState, TableTimes
 
 # Airbyte flushes its counts at the same beat (`persistenceFlushPeriodSec`).
 PERIOD = 10.0
@@ -17,6 +17,11 @@ STOP_WAIT = 2.0
 
 Put = Callable[[str], None]
 Log = Callable[..., None]
+
+
+def times_of(times: Mapping[str, TableTimes], name: str) -> TableTimes:
+    """When the table's copy began and ended in this round; null for what has not happened."""
+    return times.get(name, {"startedAt": None, "endedAt": None})
 
 
 class Beat:
@@ -63,12 +68,14 @@ class Beat:
             report: Mapping[str, t.Any] = json.loads(self._report.read_text())
         except FileNotFoundError:
             report = {"tables": {}, "ended": []}
+        times = report.get("times", {})
         return {
             "tables": [
                 {
                     "name": name,
                     "state": self._state(name, report),
                     "read": report["tables"].get(name, {}).get("read", 0),
+                    **times_of(times, name),
                 }
                 for name in self._tables
             ]

@@ -5,6 +5,7 @@ import threading
 import time
 import typing as t
 from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pyarrow as pa
@@ -18,6 +19,7 @@ from conexus_extraction.update import UpdateCounts, Updater
 from tests.conftest import COMPANY, STATE, Task
 
 NOTAS = ("TGFCAB", "sankhya_notas")
+NO_TIMES = {"startedAt": None, "endedAt": None}
 NFE = ("TGFNFE", "sankhya_notas_nfe")
 FORWARD = ["QUEUED", "COPYING", "COPIED", "UPDATING"]
 SCHEMA = Draft202012Validator(
@@ -75,6 +77,8 @@ def test_os_estados_so_andam_e_a_ultima_contagem_e_a_do_resultado(
             "name": table["name"],
             "state": "UPDATING",
             "read": table["read"],
+            "startedAt": table["startedAt"],
+            "endedAt": table["endedAt"],
         }
     assert f"{STATE}/{COMPANY}/runs/{spec['runId']}-progress.json" in task.aws.objects
 
@@ -89,7 +93,34 @@ def test_o_objeto_leva_so_nome_estado_e_contagem(
     for body in task.aws.progress:
         SCHEMA.validate(json.loads(body))
         assert set(json.loads(body)) == {"tables"}
-        assert all(set(each) == {"name", "state", "read"} for each in _tables(body).values())
+        keys = {"name", "state", "read", "startedAt", "endedAt"}
+        assert all(set(each) == keys for each in _tables(body).values())
+
+
+def test_cada_tabela_leva_o_inicio_e_o_fim_da_copia_dela(
+    task: Task, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("TARGET_CONEXUS_BATCH_SIZE_ROWS", "10")
+    began = datetime.now(UTC)
+    assert task.run(task.spec(NOTAS, NFE)) == 0
+    [result] = task.aws.sent
+    first, second = (
+        (datetime.fromisoformat(table["startedAt"]), datetime.fromisoformat(table["endedAt"]))
+        for table in result["tables"]
+    )
+    # One table at a time: the second begins only after the first ended, whatever each wrote.
+    slack = timedelta(milliseconds=1)
+    assert began - slack <= first[0] <= first[1] <= second[0] <= second[1] <= datetime.now(UTC)
+
+
+def test_a_tabela_que_a_copia_nao_alcancou_nao_tem_horas(task: Task) -> None:
+    task.lake.create_table(("raw", NOTAS[1]), schema=pa.schema([("nunota", pa.bool_())]))
+    assert task.run(task.spec(NOTAS, NFE)) == 0
+    [result] = task.aws.sent
+    failed, never = result["tables"]
+    assert result["outcome"]["table"] == NOTAS[1]
+    assert (failed["startedAt"] is not None, failed["endedAt"]) == (True, None)
+    assert (never["startedAt"], never["endedAt"]) == (None, None)
 
 
 def test_a_tabela_que_falha_diz_que_falhou_e_a_anterior_segue_para_o_lago(
@@ -134,8 +165,8 @@ def test_a_escrita_recusada_e_tentada_de_novo_e_o_igual_nao_e_escrito(tmp_path: 
     _until(lambda: len(written) == 2)
     beat.stop()
     assert _tables(written[-1]) == {
-        "notas": {"name": "notas", "state": "COPYING", "read": 7},
-        "itens": {"name": "itens", "state": "QUEUED", "read": 0},
+        "notas": {"name": "notas", "state": "COPYING", "read": 7, **NO_TIMES},
+        "itens": {"name": "itens", "state": "QUEUED", "read": 0, **NO_TIMES},
     }
 
 

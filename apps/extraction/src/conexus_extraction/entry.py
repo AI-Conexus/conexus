@@ -37,7 +37,7 @@ from conexus_extraction.contract import (
     reply_address,
 )
 from conexus_extraction.machine import Meter
-from conexus_extraction.progress import Beat
+from conexus_extraction.progress import Beat, times_of
 from conexus_extraction.publish import publish
 from conexus_extraction.treat import database_of, refused, treated, workgroup_of
 from conexus_extraction.update import Athena, Mode, UpdateCounts, UpdateFailed, Updater
@@ -201,6 +201,7 @@ def _result(
     updated: Mapping[str, UpdateCounts] | None = None,
 ) -> Result:
     counts = report["tables"]
+    times = report.get("times", {})
     applied = updated or {}
     return checked(
         {
@@ -219,6 +220,7 @@ def _result(
                     "whole": applied[asked["name"]].whole
                     if asked["name"] in applied
                     else asked["whole"],
+                    **times_of(times, asked["name"]),
                 }
                 for asked in spec["tables"]
             ],

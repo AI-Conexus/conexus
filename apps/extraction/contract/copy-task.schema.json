@@ -85,7 +85,11 @@
               "type": "boolean"
             }
           },
-          "required": ["source", "name", "whole"],
+          "required": [
+            "source",
+            "name",
+            "whole"
+          ],
           "additionalProperties": false
         }
       },
@@ -100,7 +104,10 @@
             "pattern": "^[a-z]{2}-[a-z]+-[0-9]$"
           }
         },
-        "required": ["bucketArn", "region"],
+        "required": [
+          "bucketArn",
+          "region"
+        ],
         "additionalProperties": false
       },
       "resultObject": {
@@ -121,7 +128,10 @@
                 "format": "uri"
               }
             },
-            "required": ["database", "plan"],
+            "required": [
+              "database",
+              "plan"
+            ],
             "additionalProperties": false
           },
           {
@@ -180,7 +190,9 @@
                 "const": "COMPLETE"
               }
             },
-            "required": ["kind"],
+            "required": [
+              "kind"
+            ],
             "additionalProperties": false
           },
           {
@@ -254,7 +266,11 @@
                         ]
                       }
                     },
-                    "required": ["status", "code", "message"],
+                    "required": [
+                      "status",
+                      "code",
+                      "message"
+                    ],
                     "additionalProperties": false
                   },
                   {
@@ -263,7 +279,12 @@
                 ]
               }
             },
-            "required": ["kind", "code", "table", "system"],
+            "required": [
+              "kind",
+              "code",
+              "table",
+              "system"
+            ],
             "additionalProperties": false
           },
           {
@@ -274,7 +295,9 @@
                 "const": "INTERRUPTED"
               }
             },
-            "required": ["kind"],
+            "required": [
+              "kind"
+            ],
             "additionalProperties": false
           }
         ]
@@ -317,9 +340,40 @@
             },
             "whole": {
               "type": "boolean"
+            },
+            "startedAt": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "endedAt": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
-          "required": ["name", "read", "written", "rounded", "rows", "whole"],
+          "required": [
+            "name",
+            "read",
+            "written",
+            "rounded",
+            "rows",
+            "whole"
+          ],
           "additionalProperties": false
         }
       },
@@ -341,7 +395,10 @@
                     "maximum": 9007199254740991
                   }
                 },
-                "required": ["vcpu", "memoryMib"],
+                "required": [
+                  "vcpu",
+                  "memoryMib"
+                ],
                 "additionalProperties": false
               },
               "peak": {
@@ -357,7 +414,10 @@
                     "maximum": 9007199254740991
                   }
                 },
-                "required": ["vcpu", "memoryMib"],
+                "required": [
+                  "vcpu",
+                  "memoryMib"
+                ],
                 "additionalProperties": false
               },
               "everySeconds": {
@@ -387,7 +447,12 @@
                 }
               }
             },
-            "required": ["allocated", "peak", "everySeconds", "samples"],
+            "required": [
+              "allocated",
+              "peak",
+              "everySeconds",
+              "samples"
+            ],
             "additionalProperties": false
           },
           {
@@ -396,7 +461,14 @@
         ]
       }
     },
-    "required": ["type", "version", "runId", "attempt", "outcome", "tables"],
+    "required": [
+      "type",
+      "version",
+      "runId",
+      "attempt",
+      "outcome",
+      "tables"
+    ],
     "additionalProperties": false
   },
   "publish": {
@@ -450,7 +522,10 @@
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                     }
                   },
-                  "required": ["column", "from"],
+                  "required": [
+                    "column",
+                    "from"
+                  ],
                   "additionalProperties": false
                 },
                 {
@@ -459,12 +534,21 @@
               ]
             }
           },
-          "required": ["lake", "schema", "table", "shadow", "columns", "since"],
+          "required": [
+            "lake",
+            "schema",
+            "table",
+            "shadow",
+            "columns",
+            "since"
+          ],
           "additionalProperties": false
         }
       }
     },
-    "required": ["tables"],
+    "required": [
+      "tables"
+    ],
     "additionalProperties": false
   },
   "progress": {
@@ -478,7 +562,13 @@
           "properties": {
             "state": {
               "type": "string",
-              "enum": ["QUEUED", "COPYING", "COPIED", "UPDATING", "FAILED"]
+              "enum": [
+                "QUEUED",
+                "COPYING",
+                "COPIED",
+                "UPDATING",
+                "FAILED"
+              ]
             },
             "read": {
               "type": "integer",
@@ -488,14 +578,44 @@
             "name": {
               "type": "string",
               "pattern": "^[a-z][a-z0-9_]{0,59}$"
+            },
+            "startedAt": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "endedAt": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
-          "required": ["state", "read", "name"],
+          "required": [
+            "state",
+            "read",
+            "name"
+          ],
           "additionalProperties": false
         }
       }
     },
-    "required": ["tables"],
+    "required": [
+      "tables"
+    ],
     "additionalProperties": false
   }
 }
