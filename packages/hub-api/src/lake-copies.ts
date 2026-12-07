@@ -91,7 +91,11 @@ export const LakeRun = z.discriminatedUnion('outcome', [
     ...LakeRunCounts,
     outcome: z.literal('ERROR'),
     code: LakeRunFailureCode,
+    /** Null when it stopped on no table, or on one the viewer does not read (`hiddenTable`). */
     failedTable: LakeTableName.nullable(),
+    /** It stopped on a table the viewer does not read. */
+    hiddenTable: z.boolean(),
+    /** The system's answer, only for who reads the table; on no table, for who reads every table. */
     system: SystemMessage.nullable(),
   }),
   z.object({

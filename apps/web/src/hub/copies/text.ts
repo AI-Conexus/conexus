@@ -114,10 +114,6 @@ export function columnsCountText(columns: number): string {
   return columns === 1 ? '1 coluna' : `${columns} colunas`
 }
 
-export function stoppedAtText(table: string): string {
-  return `Parou em ${table}.`
-}
-
 const ONE_DECIMAL = new Intl.NumberFormat('pt-BR', {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,

@@ -56,6 +56,7 @@ export type {
   PersonSpeaker,
   ReachOf,
   Speaker,
+  TablesRead,
   Target,
 } from './may-use.ts'
 export { personOf, readsTable, roleOfSpeaker, speakerOf, withinVersion } from './may-use.ts'
