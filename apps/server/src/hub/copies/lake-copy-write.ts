@@ -3,6 +3,7 @@ import type { CompanyId, ConnectionId, ConnectorId, SetLakeCopy } from '@conexus
 import { eq, inArray, sql } from 'drizzle-orm'
 import type { CommandTx } from '../../platform/database.ts'
 import type { CopyColumn, CopyTable } from '../connectors/public.ts'
+import { NEXT_DUE } from './lake-clock.ts'
 import { lakeCopy, lakeTable } from './tables.ts'
 
 export type Row = Readonly<{ id: string; source: string; name: string }>
@@ -37,6 +38,7 @@ async function removeRows(tx: CommandTx, remove: readonly Row[]) {
 
 async function writeCopyRow(tx: CommandTx, { at, plan, existing, connector }: Written) {
   const values = { interval: plan.interval, startDate: plan.startDate }
+  const here = eq(lakeCopy.connectionId, at.connectionId)
   if (existing === undefined) {
     await tx.insert(lakeCopy).values({
       ...values,
@@ -46,8 +48,11 @@ async function writeCopyRow(tx: CommandTx, { at, plan, existing, connector }: Wr
       createdAt: sql`statement_timestamp()`,
     })
   } else if (existing.interval !== values.interval || existing.startDate !== values.startDate) {
-    await tx.update(lakeCopy).set(values).where(eq(lakeCopy.connectionId, at.connectionId))
+    await tx.update(lakeCopy).set(values).where(here)
   }
+  // Only a changed interval moves the next time, so a late copy saved for another reason stays due.
+  if (existing?.interval !== values.interval)
+    await tx.update(lakeCopy).set({ nextDueAt: NEXT_DUE }).where(here)
 }
 
 async function addRows(
@@ -76,9 +81,4 @@ export async function writePlan(
   await removeRows(tx, written.plan.remove)
   await writeCopyRow(tx, written)
   await addRows(tx, written.at, written.plan.add, columns)
-  const [copy] = await tx
-    .select({ createdAt: lakeCopy.createdAt })
-    .from(lakeCopy)
-    .where(eq(lakeCopy.connectionId, written.at.connectionId))
-  return copy
 }

@@ -168,9 +168,9 @@ export function subjectsOf(deps: SubjectDeps) {
   const appRemoval = createAppRemoval(deps)
   const network = createNetwork({ database, identity, log })
   const notifications = notificationsOf({ ...deps, identity, publicOrigin: config.publicOrigin })
-  const { conversations, lakeClock } = conversationsOf({
+  const conversations = conversationsOf({
     ...{ log, mastraPool: deps.mastraPool, automationClock: config.automationClock },
-    lakeRuns: () => lakeRuns,
+    ...{ lakeRuns: () => lakeRuns, lakeClock: () => lakeClock },
     builder: {
       machine: e2bMachines({
         apiKey: config.e2bApiKey.reveal(),
@@ -210,9 +210,12 @@ export function subjectsOf(deps: SubjectDeps) {
     leaveCopy: (at) => lakeCopies.leave(at),
     markedTablesOf,
   })
-  const lake = { ...deps, identity, source: connectors.copies, clock: lakeClock, apps }
+  const lake = { ...deps, identity, source: connectors.copies, apps }
   // The treatment comes below, over the copies' queue; a copy ends long after.
-  const { lakeRuns, lakeCopies } = lakeCopiesOf({ ...lake, treatment: () => treatment.hooks })
+  const { lakeRuns, lakeCopies, lakeClock } = lakeCopiesOf({
+    ...lake,
+    treatment: () => treatment.hooks,
+  })
   const treatment = createTreatment({
     ...{ database, identity, log, source: connectors.copies, tasks: deps.copyTasks },
     ...{ treatable: config.aws.treatable, watch: () => lakeRuns.watch },

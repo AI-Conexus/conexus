@@ -8,6 +8,7 @@ import { RETENTION_DAYS } from '../storage.ts'
 /** Mastra keeps the schedule under this workflow id: a new id is a new schedule. */
 export const RETENTION_WORKFLOW = 'conexus-retention-prune'
 
+/** No workflow has this id any more; the runs it left are still pruned by it. */
 export const COPY_WORKFLOW = 'conexus-copy-run'
 
 /** The most rows one run drops; a day that would pass it waits for the next run. */
@@ -56,7 +57,7 @@ export async function pruneCopyRuns(
 const Pruned = z.object({ done: z.boolean() })
 
 /**
- * Drops the traces, the clock's fire history and the copy's runs past their age once a day, at 03:30 in São Paulo (decision 0068): the age lives
+ * Drops the traces, the scheduler's fire history and the copy's runs past their age once a day, at 03:30 in São Paulo (decision 0068): the age lives
  * in the store's `retention`, and Mastra never prunes by itself (`reference-storage-retention.md`).
  * A run that stopped at its row budget leaves a line, which names the step and carries no data.
  */

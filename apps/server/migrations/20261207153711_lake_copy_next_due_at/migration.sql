@@ -1,0 +1,1 @@
+ALTER TABLE "copies"."lake_copy" ADD COLUMN "next_due_at" timestamp with time zone;

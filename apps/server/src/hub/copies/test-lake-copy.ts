@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import type { ConnectionId, LakeRunMachine } from '@conexus/hub-api'
+import { z } from 'zod'
 import {
   CompanyId as CompanyIdSchema,
   ConnectionId as ConnectionIdSchema,
@@ -168,6 +169,17 @@ export function runsOf(on: LakeCopyOn, connection: string) {
     `select id, whole, task_arn from copies.lake_run where connection_id = $1 order by started_at`,
     [connection],
   )
+}
+
+/** The copy's next scheduled time, or null: under MANUAL, or with no copy. */
+export async function nextDueOf(on: LakeCopyOn, connection: string): Promise<Date | null> {
+  const [row] = await on.rows(`select next_due_at from copies.lake_copy where connection_id = $1`, [
+    connection,
+  ])
+  return z
+    .date()
+    .nullable()
+    .parse(row?.next_due_at ?? null)
 }
 
 export function specOf(on: LakeCopyOn, run: unknown) {
