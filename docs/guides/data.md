@@ -97,9 +97,13 @@ Neon's owner login joins `neon_superuser`; the Hub's runtime login does not [003
   PostgreSQL itself cancels a stuck migration and frees its locks; killing the client does not.
   Founder, 2026-10-22: "1 sim 2 A". [CI search]
 - **D27.** Nothing **may** keep a connection or send a statement while nobody uses Conexus, except
-  Mastra's scheduler at its fires: from the first schedule row it reads its table at start, when an
-  automation or a copy is created, resumed or moved (`wake()`), and at each fire, then sleeps until the
-  earliest one, so the database sleeps between fires (Mastra 1.86.0; founder, 2026-11-04: "A").
+  the copies' clock and Mastra's scheduler.
+  The copies' clock keeps each copy's next time in the copy's row. It reads the copies at the Hub's
+  start, when a copy is saved and when one is due, then sleeps until the earliest one. With no
+  scheduled copy it sets no timer. When the database does not answer, it tries again each minute.
+  Mastra's scheduler, from the first schedule row, reads its table at start, when an automation is
+  created, resumed or moved (`wake()`), and at each fire, then sleeps until the earliest one, so the
+  database sleeps between fires (Mastra 1.86.0; founder, 2026-11-04: "A").
   It reads again every `tickIntervalMs` (10 s) while fires are due or its last lap was busy, and
   when reading the next fire fails, so a database that does not answer is read every 10 s.
   With no

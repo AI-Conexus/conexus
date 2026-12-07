@@ -463,3 +463,9 @@ Em 2026-12-05, antes de escolher o caminho, o fundador pediu: "Antes de A que eu
 Em 2026-12-06, depois de o quadro ser refeito, ao relato de que o roteiro e outros documentos ainda usavam a numeração antiga das etapas e citavam documentos que saíram, o fundador respondeu: "Corrige docs antigos e legacy então" (L20).
 
 Muda, só de documentos: o roteiro passa a trazer os 16 marcos, e as etapas numeradas ficam numa seção de histórico; os guias de dados, design, segurança e testes e as skills `conexus-connector` e `conexus-scope` perdem o número de etapa antiga; a marca da D29 passa a dizer quem a aplica, o Hub, no lugar de "from step 15"; a L21 chama o repositório dos estudos pelo nome de hoje, `conexus-notes`; e os links para este repositório, neste registro também, levam o dono de hoje, `AI-Conexus`. Nenhuma regra muda.
+
+## Mudança de método: o relógio das cópias na D27
+
+Em 2026-12-07, ao cartão #1648, na página da spec, à pergunta se aprovava o texto novo da D27, o fundador respondeu: "Sim, aprovo a D27" (L20).
+
+Muda, só de documentos: a D27 do guia de dados passa a ter duas exceções, o relógio das cópias e o agendador do Mastra. O relógio guarda a próxima hora na linha de cada cópia, lê as cópias no início do Hub, quando uma é salva e quando uma vence, não arma temporizador sem cópia agendada e tenta de novo a cada minuto quando o banco não responde. As duas últimas frases da regra, sobre o Mastra, ficam como estavam.
