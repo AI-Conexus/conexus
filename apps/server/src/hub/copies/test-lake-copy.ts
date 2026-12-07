@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import type { ConnectionId, LakeRunMachine } from '@conexus/hub-api'
-import { z } from 'zod'
 import {
   CompanyId as CompanyIdSchema,
   ConnectionId as ConnectionIdSchema,
@@ -9,6 +8,7 @@ import {
   LakeTableName,
   LakeTablesOfConnection,
 } from '@conexus/hub-api'
+import { z } from 'zod'
 import type { CopyTasks, LakeStacks, LakeTables, Where } from '../../platform/aws.ts'
 import { createAws, LakeId } from '../../platform/aws.ts'
 import { TemplateVersion } from '../../platform/config-aws.ts'

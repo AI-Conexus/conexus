@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { LakeRunId } from '@conexus/hub-api'
+import { silent } from '../../platform/test-database.ts'
 import { until } from '../../platform/test-until.ts'
 import { clockOn, dueIn, dueOf, NEXT_STEP, NO_TIME, watchedDatabase } from './test-lake-clock.ts'
 import { completed, lakeRunOn, queued, roundsOf } from './test-lake-run.ts'
@@ -25,7 +26,7 @@ test('dois Hubs, um depois do outro: o horário que um já serviu o outro não s
   const served = Promise.withResolvers<void>()
   const errors: unknown[] = []
   const late = clockOn(t, on, {
-    log: { info() {}, error: (fields) => void errors.push(fields) },
+    log: { ...silent, error: (fields) => void errors.push(fields) },
     start: async (...asked) => {
       read.resolve()
       await served.promise
@@ -153,7 +154,7 @@ test('uma falha que outra tentativa não resolve: a hora passa sem rodada, com o
   const connection = await on.copied([NOTAS], { interval: '1h' })
   await dueIn(on, connection, '-1 minute')
   const failed: string[] = []
-  const log = { info() {}, error: (_fields: unknown, message: string) => void failed.push(message) }
+  const log = { ...silent, error: (_fields: unknown, message: string) => void failed.push(message) }
   const clock = clockOn(t, on, {
     log,
     start: async () => {
