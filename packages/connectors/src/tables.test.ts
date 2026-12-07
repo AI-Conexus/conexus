@@ -1,24 +1,24 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { hubspot } from '../hubspot/definition.ts'
-import type { Connector, TableDeclaration, TableReach } from '../index.ts'
+import { defineConnector } from '@conexus/connector-sdk'
+import { tableReachOf, walkTable } from '@conexus/connector-sdk/testing'
+import { hubspot } from './hubspot/definition.ts'
+import type { Connector, TableDeclaration, TableReach } from './index.ts'
 import {
   discoverTables,
   readTablePage,
   sourceOf,
   startDateLimits,
   TABLE_SOURCE_FAILURES,
-} from '../index.ts'
-import { sankhya } from '../sankhya/definition.ts'
+} from './index.ts'
+import { sankhya } from './sankhya/definition.ts'
 import {
   DISCOVERED_TYPES,
   HUBSPOT_DISCOVERY,
   hubspotFake,
   SANKHYA_DISCOVERY,
   sankhyaFake,
-} from '../testing.ts'
-import { tableReachOf, walkTable } from './conformance-tables.ts'
-import { defineConnector } from './definition.ts'
+} from './testing.ts'
 
 function modeOf(table: TableDeclaration): string {
   const { mode } = table

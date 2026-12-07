@@ -1,23 +1,24 @@
-import { z } from 'zod'
-import type { Answered, ProviderAnswer } from '../kernel/operation.ts'
-import { defineOperation } from '../kernel/operation.ts'
 import type {
+  Answered,
   CeilingInput as CeilingInputType,
   DiscoveredTable,
+  ProviderAnswer,
   SourceTable as SourceTableType,
   TableColumn,
   TableColumnType,
   TablePage,
   TablePageInput,
-} from '../kernel/tables.ts'
+} from '@conexus/connector-sdk'
 import {
   CeilingInput,
   DeclaredDecimal,
   DiscoveredTable as DiscoveredTableSchema,
+  defineOperation,
   SourceColumn,
   SourceTable,
   TablePageInput as TablePageInputSchema,
-} from '../kernel/tables.ts'
+} from '@conexus/connector-sdk'
+import { z } from 'zod'
 import { gatewayAnswer } from './answers.ts'
 import { pageQueryRequest, QueriedCells, QueriedRows } from './door.ts'
 

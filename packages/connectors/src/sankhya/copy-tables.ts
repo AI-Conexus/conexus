@@ -1,5 +1,5 @@
-import { defineTables } from '../kernel/tables.ts'
-import type { TreatedColumn } from '../kernel/tables-treated.ts'
+import type { TreatedColumn } from '@conexus/connector-sdk'
+import { defineTables } from '@conexus/connector-sdk'
 import { contarMeses, descobrirTabelas, lerTabela, maiorAlteracao } from './copy-reads.ts'
 import type { Row } from './copy-tables-fiscal.ts'
 import { changed, FISCAL_TABLES, FULL } from './copy-tables-fiscal.ts'

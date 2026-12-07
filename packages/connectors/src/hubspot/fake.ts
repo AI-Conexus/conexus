@@ -1,9 +1,13 @@
 import { setTimeout as sleep } from 'node:timers/promises'
+import type { Held, OAuthFake } from '@conexus/connector-sdk/testing'
+import {
+  authorizePage,
+  exchangeCode,
+  nextKey,
+  serveOnLoopback,
+  tokenRoute,
+} from '@conexus/connector-sdk/testing'
 import { z } from 'zod'
-import type { OAuthFake } from '../kernel/conformance-session.ts'
-import { serveOnLoopback } from '../kernel/loopback.ts'
-import type { Held } from '../kernel/oauth-double.ts'
-import { authorizePage, exchangeCode, nextKey, tokenRoute } from '../kernel/oauth-double.ts'
 import { APP, REDIRECT_URI as DEFAULT_REDIRECT_URI, OBJECTS, PORTAL } from './fake-data.ts'
 
 /** What the fake can be told to do wrong: the Hub's tests flip these. */

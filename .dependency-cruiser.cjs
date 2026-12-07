@@ -1,8 +1,6 @@
 // The import law of code C3 to C8, data D19, testing T5 and web W1, W4 to W7, W13. Every rule below names
 // the guide rule it enforces; scripts/rules.test.ts plants one bad file per rule.
 // A subject is one folder of hub/ or harness/ on the server, and one folder of hub/ or harness/ on the web. Revalidate by 2027-04-13.
-const { readdirSync } = require('node:fs')
-const { join } = require('node:path')
 const SERVER = '^apps/server/src'
 const WEB = '^apps/web/src'
 // The helpers a web test shares are the files named test-*, in any folder of the web: they drive a subject's inside, and a test of another subject reads them (T5).
@@ -19,17 +17,12 @@ const DRIVER_MODULES = `${SERVER}/platform/(database|migrate|test-database|test-
 // The access contract (founder's decision 2A, 2026-11-14): the apps reach the data
 // only through packages/hub-api/src/company-data.ts. Data is the data track's code; the apps are
 // the app packages and the model accounts' memory.
-const DATA = `^(${SERVER}/hub/(connectors|copies|ontology|data)/|packages/connectors/)`
+const DATA = `^(${SERVER}/hub/(connectors|copies|ontology|data)/|packages/(connectors|connector-sdk)/)`
 const AGENTS_AND_APPS = `^(${SERVER}/harness/memory/|packages/app(-contract)?/)`
 // C56: each SDK of a provider only in its adapter.
 const ADAPTERS = require('./.dependency-cruiser-adapters.cjs')
 const DOUBLES = require('./.dependency-cruiser-doubles.cjs')
-// The connectors the kit holds: each folder of packages/connectors/src but the kernel.
-const CONNECTORS = readdirSync(join(__dirname, 'packages/connectors/src'), { withFileTypes: true })
-  .filter((entry) => entry.isDirectory() && entry.name !== 'kernel')
-  .map((entry) => entry.name)
-// The extraction's tests and the helpers they share (test-*.ts) may take the kit's doubles.
-const EXTRACTION_TEST = '^apps/extraction/.*(/test-[^/]+|\\.test)\\.ts$'
+const CONNECTOR_WALLS = require('./.dependency-cruiser-connectors.cjs')
 const MASTRA = require('./.dependency-cruiser-mastra.cjs')
 const CONTRACT_MIGRATION = require('./.dependency-cruiser-migration.cjs')
   .map((file) => `${SERVER}/${file}\\.ts$`)
@@ -176,6 +169,7 @@ module.exports = {
     },
     ...ADAPTERS,
     ...DOUBLES,
+    ...CONNECTOR_WALLS,
     ...MASTRA,
     {
       name: 'mastra-only-in-harness-and-its-folder',
@@ -205,79 +199,6 @@ module.exports = {
       to: {
         path: `(^|/)${MASTRA_EE}(/|$)|^@mastra/(core/(agent-builder|auth)/ee|editor)(/|$)`,
       },
-    },
-    {
-      name: 'connectors-kit-stands-alone',
-      comment:
-        'The connector kit knows no Hub, no other program and no driver, so it can leave (K1).',
-      severity: 'error',
-      from: { path: '^packages/connectors/' },
-      to: {
-        path: ['^(apps|packages)/', '(^|node_modules/)(pg|drizzle-orm|fastify|@mastra)(/|$)'],
-        pathNot: '^packages/connectors/',
-      },
-    },
-    {
-      name: 'connectors-kit-only-in-the-executor',
-      comment: 'Only the Hub subject that opens a credential uses the kit (security S36).',
-      severity: 'error',
-      // tests/ for the local Hub's double (tests/e2e/live-hub.ts) and the QA; packages/app/src/ by the next two rules.
-      from: {
-        pathNot: [
-          '^packages/connectors/',
-          '^apps/server/src/hub/connectors/',
-          '^tests/',
-          '^packages/app/src/',
-          // The extraction's adapter reads the kit's index (the next two rules).
-          '^apps/extraction/',
-          // The recorder runs the Sankhya double's order book under Mastra, to record what the library emits (testing T26).
-          '^scripts/record',
-        ],
-      },
-      to: { path: '^packages/connectors/' },
-    },
-    {
-      name: 'adapter-reads-only-the-kit-index',
-      comment:
-        "Decision 0071: the extraction's adapter imports the kit through its index alone (@conexus/connectors), so it holds no line of one connector.",
-      severity: 'error',
-      from: { path: '^apps/extraction/', pathNot: EXTRACTION_TEST },
-      to: { path: '^packages/connectors/', pathNot: '^packages/connectors/src/index\\.ts$' },
-    },
-    {
-      name: 'adapter-tests-read-the-kit-index-and-testing',
-      comment:
-        "Decision 0071: the adapter's tests also take the kit's doubles, through its testing entry (@conexus/connectors/testing).",
-      severity: 'error',
-      from: { path: EXTRACTION_TEST },
-      to: {
-        path: '^packages/connectors/',
-        pathNot: '^packages/connectors/src/(index|testing)\\.ts$',
-      },
-    },
-    {
-      name: 'adapter-names-no-connector',
-      comment:
-        "Decision 0071: the extraction's adapter names no connector, whatever the path of its import; the connectors are the folders of the kit.",
-      severity: 'error',
-      from: { path: '^apps/extraction/' },
-      to: { path: `(^|/)(${CONNECTORS.join('|')})(/|\\.|$)` },
-    },
-    {
-      name: 'app-reads-kit-types-only',
-      comment:
-        "An app's SDK takes only the kit's types, so no line of the kit runs in an app (security S36).",
-      severity: 'error',
-      from: { path: '^packages/app/' },
-      to: { path: '^packages/connectors/', dependencyTypesNot: ['type-only'] },
-    },
-    {
-      name: 'app-reads-only-the-kit-calls',
-      comment:
-        "An app's SDK reads the kit through its calls entry alone (@conexus/connectors/calls).",
-      severity: 'error',
-      from: { path: '^packages/app/' },
-      to: { path: '^packages/connectors/', pathNot: '^packages/connectors/src/calls\\.ts$' },
     },
     {
       name: 'web-tree-shape',

@@ -6,6 +6,7 @@ packages:
   - "@conexus/server"
   - "@conexus/web"
 code:
+  - packages/connector-sdk/
   - packages/connectors/
   - apps/server/src/hub/connectors/
   - apps/web/src/hub/connectors/
@@ -48,7 +49,8 @@ lets whoever opens it answer with the keys, with no session (`connection-links.t
 
 | Part | Where |
 | --- | --- |
-| The kit, one folder per system | [`packages/connectors`](../../packages/connectors/) ([kit](kit.md)) |
+| The core a connector is written on | [`packages/connector-sdk`](../../packages/connector-sdk/) ([kit](kit.md)) |
+| The connectors, one folder per system | [`packages/connectors`](../../packages/connectors/) |
 | Connections, executor, doors, grants to Projects | [`hub/connectors`](../../apps/server/src/hub/connectors/) |
 | Integration screens | [`apps/web/src/hub/connectors`](../../apps/web/src/hub/connectors/) |
 

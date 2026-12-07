@@ -1082,7 +1082,7 @@ sealed credential, so both rows of the card's reference table that read "remendo
   at-a-time rule. Zod 4.6.5 `z.object(...).strict()` parses the credential; it does not know which
   values are secrets.
 - **Hand-made piece.** `defineConnector`, `defineOperation` and `toRequest` in
-  `packages/connectors/src/kernel/`. The class is required and has no default; `toRequest` is the
+  `packages/connector-sdk/src/`. The class is required and has no default; `toRequest` is the
   one place a URL is built, from the connector's fixed origin (or a local double's, named only in
   the Hub's configuration) and a checked path, with `redirect: 'error'` (`request.ts:48`).
 - **Why.** A caller's text must never choose the host the Hub sends a credential to (S36), and a
@@ -1129,7 +1129,7 @@ read and not installed: the copy task's Python runs it, and no Node library hold
   when it is no longer valid, and `:609-619` takes its expiry from the answer's `expires_in`. It has
   no logout, renews only on its own clock, and repeats nothing when the provider ends a token early.
 - **Hand-made piece.** `sessionOf`, `credentialsSource` and `openSession` in
-  `packages/connectors/src/kernel/session.ts`. The session reuses a token while it lives, renews it
+  `packages/connector-sdk/src/session.ts`. The session reuses a token while it lives, renews it
   `RENEW_BEFORE_MS` (60 s) before its end with the old one logged out first, opens a new token and
   repeats once when the provider ends one (a second end is `NEEDS_REAUTH`), and logs out at `close`.
   A token source says where tokens come from: the kit's login of pasted fields, or the Hub's leased
@@ -1140,7 +1140,7 @@ read and not installed: the copy task's Python runs it, and no Node library hold
   so the renewal and the logout belong together; the copy task (U4) and the Hub read through the
   same rule (decision 0077; the A of the connector).
 - **Proof.** The P2 probe (87 lines, 4 renewals in 100 s, no session left hanging).
-  `packages/connectors/src/kernel/session.test.ts` against the Sankhya double with a test clock: a
+  `packages/connectors/src/session.test.ts` against the Sankhya double with a test clock: a
   read longer than the token renews before its end, logs the old one out first and leaves no session
   open after the close; an ended token is renewed without a logout and the read repeated once; a
   second end is `NEEDS_REAUTH`. The Hub's `connections-refresh.test.ts`, `connections-sessions.test.ts`,
@@ -1151,14 +1151,14 @@ read and not installed: the copy task's Python runs it, and no Node library hold
 
 - **Library line.** No reference declares it as data: singer-sdk 0.54.9 and Nango assume one holder
   per credential.
-- **Hand-made piece.** `CredentialClass` in `packages/connectors/src/kernel/credential-class.ts`,
+- **Hand-made piece.** `CredentialClass` in `packages/connector-sdk/src/credential-class.ts`,
   required on every login (`credentialClass` on `ClientCredentialsAuth` and `OAuth2CodeAuth`), and
   `defineConnector` refuses a login without it. SHAREABLE on the Sankhya; EXCLUSIVE on Mercado Livre,
   whose refresh key serves once, and on HubSpot until measured.
 - **Why.** The copy task holds its own session beside the Hub's only with a shareable credential
   (decision 0077, section Decision).
 - **Proof.** The Sankhya: two logins of the same keys keep their sessions (`conexus-v17-sonda`; the
-  token ends at 300 s in use). `kernel/conformance.test.ts` "a classe da credencial".
+  token ends at 300 s in use). `packages/connectors/src/conformance.test.ts` "a classe da credencial".
 - **Revisit when** HubSpot's renewal is measured.
 
 ## Connectors: the Mercado Livre documentation check
@@ -1215,8 +1215,8 @@ reference tool checks a read against its documentation.
 - **Library line.** `singer-sdk` 0.54.9 has no window mode: a stream without a replication key is
   read whole on every pass, and a stream with one keeps a single point. `meltano` 4.4.1 keeps that
   point per stream. Neither reads a table again by month. The card's row 66 holds the comparison.
-- **Hand-made piece.** The `WINDOW` mode of a table (`packages/connectors/src/kernel/tables.ts`):
-  a date column, `step: 'MONTH'` and `reread`. `tableMonths` (`kernel/tables-read.ts`) asks the
+- **Hand-made piece.** The `WINDOW` mode of a table (`packages/connector-sdk/src/tables.ts`):
+  a date column, `step: 'MONTH'` and `reread`. `tableMonths` (`packages/connector-sdk/src/tables-read.ts`) asks the
   connector's `months` hook for the months the column has rows in, and `readTablePage` takes the
   filter `{ kind: 'MONTH', column, month }`. On the Sankhya, `contarMeses` and the page SQL
   (`sankhya/copy-reads.ts`) count by `TO_CHAR(column, 'YYYY-MM')` and read between the month's
@@ -1245,7 +1245,7 @@ reference tool checks a read against its documentation.
   every month since. `apps/extraction/tests/test_update.py`, "a janela troca o que leu": the month
   that lost a row in the source loses it in the lake, and the months outside the re-read stay, the
   later ones too; "o mês que a fonte esvaziou sai da janela": one month and the whole window.
-  `kernel/conformance.test.ts`, "a declaração por tabela", refuses a window on a column that is not
+  `packages/connectors/src/conformance.test.ts`, "a declaração por tabela", refuses a window on a column that is not
   a date.
 - **Proved in the lab (2026-11-26, v0.24.132).** Rounds of a window table ran the month count on the
   real Oracle and the delete by month on Athena.
@@ -1499,7 +1499,7 @@ reference tool checks a read against its documentation.
 - **Library line.** The study `conexus-credenciais-framework` read `oauth4webapi/build/index.js:1339`
   (the exchange of the code), `:1188` (the renewal) and `:1222-1281` (the reading of the answer).
   The version is the one it read from the npm registry on 2026-11-20; the library is not installed.
-- **Hand-made piece.** `packages/connectors/src/kernel/oauth.ts`: `authorizeUrl`, `codeRequest`,
+- **Hand-made piece.** `packages/connector-sdk/src/oauth.ts`: `authorizeUrl`, `codeRequest`,
   `refreshRequest` and `readGrant`, about 100 lines that match the library's field by field.
 - **Why.** Five of six references built their own OAuth, Nekt among them. Swapping to the library
   would leave 0 to 20 lines of ours. `oauth4webapi` serves as a check in a test, not in production

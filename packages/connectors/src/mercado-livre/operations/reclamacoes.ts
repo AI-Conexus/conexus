@@ -1,5 +1,5 @@
+import { get } from '@conexus/connector-sdk'
 import { z } from 'zod'
-import { get } from '../../kernel/operation.ts'
 import { chain, defineRoute, Limit, Offset, PathId, sellerOf } from './route.ts'
 
 export const reclamacoes = defineRoute({

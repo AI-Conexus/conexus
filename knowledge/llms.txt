@@ -15,7 +15,7 @@
 - [Permissions](/knowledge/access/permissions.md): Who may do what in a company, from the four roles and the installation's operator to the grants of data and the fields of the Hub that authorize each screen action.
 
 ## Connectors
-- [The connector kit](/knowledge/connectors/kit.md): Each piece of packages/connectors/src/kernel/, the reference project it follows and where Conexus differs.
+- [The connector kit](/knowledge/connectors/kit.md): Each piece of packages/connector-sdk, the reference project it follows and where Conexus differs.
 - [Live calls through connectors](/knowledge/connectors/live.md): The Hub's one executor for live reads and writes, who calls it today (published and preview apps) and the doors built for the Assistant, the Builder and saved tools.
 - [Connectors](/knowledge/connectors/overview.md): What a connector is, the one definition of each system in the kit, and the two paths that use it, the live call through the Hub and the copy to the lake.
 

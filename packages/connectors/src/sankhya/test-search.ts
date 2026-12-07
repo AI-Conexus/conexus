@@ -1,10 +1,8 @@
 import assert from 'node:assert/strict'
+import type { Operation } from '@conexus/connector-sdk'
+import { readToken, requestOf, tokenRequest, toRequest } from '@conexus/connector-sdk'
+import { SENT_AT } from '@conexus/connector-sdk/testing'
 import { z } from 'zod'
-import { readToken, tokenRequest } from '../kernel/auth.ts'
-import { SENT_AT } from '../kernel/conformance-declared.ts'
-import type { Operation } from '../kernel/operation.ts'
-import { requestOf } from '../kernel/operation.ts'
-import { toRequest } from '../kernel/request.ts'
 import { sankhya } from './definition.ts'
 import { sankhyaFake } from './fake.ts'
 

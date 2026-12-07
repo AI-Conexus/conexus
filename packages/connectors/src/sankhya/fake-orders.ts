@@ -1,5 +1,5 @@
+import type { RecordedRefusal } from '@conexus/connector-sdk'
 import { z } from 'zod'
-import type { RecordedRefusal } from '../kernel/definition.ts'
 import { json } from './fake-data.ts'
 import { CLIENTES, PRODUTOS } from './fake-rows.ts'
 import { MISSING_DATE_AND_HOUR, UNKNOWN_PRODUCT } from './refusals.ts'

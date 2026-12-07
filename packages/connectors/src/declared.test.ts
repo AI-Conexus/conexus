@@ -1,16 +1,15 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { z } from 'zod'
-import { sankhya as sankhyaWithWrites } from '../sankhya/definition.ts'
-import { lancarPedido } from '../sankhya/operations/vendas.ts'
+import type { ProviderAnswer } from '@conexus/connector-sdk'
+import { defineConnector, defineOperation } from '@conexus/connector-sdk'
 import {
   assertFixedExist,
   assertRefusalsRead,
   assertWriteNeedsProofToRefuse,
-} from './conformance-declared.ts'
-import { defineConnector } from './definition.ts'
-import type { ProviderAnswer } from './operation.ts'
-import { defineOperation } from './operation.ts'
+} from '@conexus/connector-sdk/testing'
+import { z } from 'zod'
+import { sankhya as sankhyaWithWrites } from './sankhya/definition.ts'
+import { lancarPedido } from './sankhya/operations/vendas.ts'
 
 /** The Sankhya connector with its one write replaced by a changed copy. */
 function withWrite(changes: Record<string, unknown>) {

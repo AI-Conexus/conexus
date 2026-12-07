@@ -74,7 +74,7 @@ export const CLOSED_TOOLS = [
 export type ClosedTool = (typeof CLOSED_TOOLS)[number]
 
 /**
- * A connector operation's id, the kit's own form (`kernel/operation.ts`); the Hub finds it in the kit
+ * A connector operation's id, the kit's own form (`connector-sdk`'s `operation.ts`); the Hub finds it in the kit
  * through the connectors' door, which alone may read the kit (security S36).
  */
 export const OperationId = z

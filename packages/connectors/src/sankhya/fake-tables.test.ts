@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { tableReachOf, walkTable } from '@conexus/connector-sdk/testing'
 import { z } from 'zod'
 import { discoverTables, readTablePage } from '../index.ts'
-import { tableReachOf, walkTable } from '../kernel/conformance-tables.ts'
 import { sankhya } from './definition.ts'
 import { sankhyaFake } from './fake.ts'
 

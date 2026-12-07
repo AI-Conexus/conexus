@@ -1,9 +1,12 @@
 import { readFileSync } from 'node:fs'
+import {
+  AccountRef,
+  defineConnector,
+  oauth2Code,
+  readSkill,
+  rfc6749Answer,
+} from '@conexus/connector-sdk'
 import { z } from 'zod'
-import { defineConnector } from '../kernel/definition.ts'
-import { oauth2Code, rfc6749Answer } from '../kernel/oauth.ts'
-import { AccountRef } from '../kernel/operation.ts'
-import { readSkill } from '../kernel/skill.ts'
 import { conta } from './operations/conta.ts'
 import { mercadoLivreOperations, mercadoLivreSubjects } from './operations/index.ts'
 

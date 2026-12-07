@@ -1,13 +1,12 @@
-import { z } from 'zod'
 import type {
   Account,
   ListRead,
   Operation,
   OperationId,
   ProviderRequest,
-} from '../../kernel/operation.ts'
-import { defineOperation, valueAt } from '../../kernel/operation.ts'
-import { Rows } from '../../kernel/rows.ts'
+} from '@conexus/connector-sdk'
+import { defineOperation, Rows, valueAt } from '@conexus/connector-sdk'
+import { z } from 'zod'
 import { rowsAnswer } from '../answers.ts'
 
 export const PathId = z.string().regex(/^[A-Za-z0-9_-]{1,40}$/)

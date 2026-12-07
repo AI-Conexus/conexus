@@ -1,5 +1,5 @@
+import { defineOperation, get, post } from '@conexus/connector-sdk'
 import { z } from 'zod'
-import { defineOperation, get, post } from '../../kernel/operation.ts'
 import { Placed, placedAnswer } from '../answers.ts'
 import { companyProbe, empresas } from './cadastros.ts'
 import { Code, DashDay, Day, defineRoute, firstCode, Page } from './route.ts'

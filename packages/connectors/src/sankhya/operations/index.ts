@@ -1,4 +1,4 @@
-import { readsOf } from '../../kernel/definition.ts'
+import { readsOf } from '@conexus/connector-sdk'
 import { sankhyaDoor } from '../door.ts'
 import { buscarParceiros, buscarProdutos, buscarVendedores } from './buscas.ts'
 import { estoqueDosProdutos } from './buscas-estoque.ts'
