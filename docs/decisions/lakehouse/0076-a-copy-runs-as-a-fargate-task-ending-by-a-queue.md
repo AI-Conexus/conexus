@@ -12,8 +12,8 @@ a run. A copy ran in the Hub under a lease ([data D25](../../guides/data.md)).
 - The Hub's clock only says when, counted from the copy's creation; the call "Rodar agora" uses
   starts one Fargate task per run. One task definition; the write role passes per run.
 - The database holds one open run per copy; a second start answers "already running".
-- The task sends its own result to an SQS queue; ECS reports the task's stop to the same queue. A
-  sweep at each start closes what was left open.
+- The task writes its result to the state bucket; ECS reports its stop to an SQS queue. A sweep
+  at each start closes what was left open.
 - The task checks its run at each batch and stops once it is closed.
 - No lease. The start token is run plus attempt, at most 64 characters.
 - The run holds the machine size: 2 vCPU, 4 GB for a first load; 1 vCPU, 2 GB later. Case: 30

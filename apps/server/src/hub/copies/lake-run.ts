@@ -56,7 +56,7 @@ export type LakeRunDeps = {
   /** The companies with a connection, read by the Hub's own login, for the queue's open rounds. */
   companies: () => Promise<readonly CompanyId[]>
   clock?: StartClock
-  /** Where the task's result and ECS's stop arrive: its consumer is the rounds' end. */
+  /** Where ECS's stop of a task arrives: its consumer is the rounds' end. */
   queue: CopyQueue
   /** The treatment, made after the copies: its rounds end through the same queue. */
   treatment?: () => TreatmentHooks

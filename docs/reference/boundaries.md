@@ -1435,6 +1435,25 @@ reference tool checks a read against its documentation.
   the counts). Not run there: the real copy image's `put_object` and the treater's new `PutObject`.
 - **Revisit when** the queue or the rule changes, or the task writes its result after it could exit.
 
+## `S3`: a running copy's progress is an object beside its result (A rodada que se vê)
+
+- **Library line.** `PutObject` replaces a key whole and a read right after it sees the new body; the
+  writer role already writes its company's folder, and the Hub already reads it. Airbyte sends its
+  counts every 10 s and saves them without closing the attempt
+  (`airbyte-platform@63d665f SyncPersistence.kt:90-104`, `AttemptHandler.kt:260`).
+- **Hand-made piece.** The copy task's `progress.py` rewrites `<company>/runs/<run>-progress.json`,
+  the result's address with `-progress`, every 10 s when it changed: each table's name, state and
+  rows read, never a row. `progressOf` (`lake-run-view.ts`) reads it when a screen asks about an
+  open round, outside the database transaction, and keeps nothing. With no object the round reads as
+  queued for 5 minutes, then unknown, as it does when AWS does not answer or the object does not
+  match `CopyTaskProgress`. A failed or hanging write never holds the round.
+- **Why.** The task may not send to the queue, and a message saved in the database every 10 s would
+  keep it awake in a round nobody watches (data D27). Another key than the result's cannot close a
+  round.
+- **Proof.** `test_progress.py` against a real round on the Sankhya double; `lake-progress.test.ts`
+  against the recorded `get-object` and `get-object-ausente` (T29). Not run on real AWS.
+- **Revisit when** the Hub needs the progress with no screen asking, or the writer loses the folder.
+
 ## dbt-athena 1.11.2: a treated table is dropped and created again (O primeiro modelo vira tabela tratada)
 
 - **Library line.** On an `S3 Tables` database, `materialized='table'` drops the table that exists

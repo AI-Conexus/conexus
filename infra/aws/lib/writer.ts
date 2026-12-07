@@ -13,8 +13,8 @@ import { BOUNDARY, RUN_PARAMETER_PREFIX, stateBucket, TAG_COMPANY, WRITER_SUFFIX
 /**
  * The writer the copy task runs as: only ECS tasks of this account assume it, with the boundary.
  * It writes this company's `raw` and `current` tables through S3 Tables and Lake Formation, reads
- * only this company's run parameters, sends only to the copy queue, keeps this company's stopping
- * points and queries in the company's workgroup (card U6, T.1, T.5).
+ * only this company's run parameters, keeps this company's stopping points, results and progress in
+ * its folder of the state bucket and queries in the company's workgroup (card U6, T.1, T.5).
  */
 export function writerRole(
   stack: Stack,
