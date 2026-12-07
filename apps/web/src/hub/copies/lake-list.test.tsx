@@ -168,3 +168,39 @@ test('quem não gerencia cópias não vê a lista do lago nem a lê', async () =
   expect(main.queryByRole('link', { name: 'Notas e pedidos' })).toBeNull()
   expect(asked).toEqual([])
 })
+
+const STATES = [
+  [{ state: 'QUEUED', read: 0 }, 'Na fila'],
+  [{ state: 'COPYING', read: 30000 }, 'Copiando · 30.000 linhas'],
+  [{ state: 'COPYING', read: 1 }, 'Copiando · 1 linha'],
+  [{ state: 'COPIED', read: 1204511 }, 'Copiada · 1.204.511 linhas'],
+  [{ state: 'UPDATING', read: 57 }, 'Atualizando o lago'],
+  [{ state: 'FAILED', read: 57 }, 'Com erro'],
+  [null, 'Rodando…'],
+] as const
+
+test.each(STATES)(
+  'Dados na rodada aberta: %o diz "%s", sem a hora do fim',
+  async (progress, said) => {
+    const lastRun = lakeRun({ outcome: 'RUNNING', progress })
+    openData(server, { tables: [lakeTable({ lastRun })] }, LIST)
+    const main = await list()
+    const row = (await main.findByRole('link', { name: 'Notas e pedidos' })).closest('tr')
+    if (row === null) throw new Error('the row')
+    expect(within(row).getByText(said)).toBeTruthy()
+    expect(row.textContent).not.toContain('—')
+  },
+)
+
+test('o título da ligação diz há quanto tempo a rodada aberta corre; fechada, não diz', async () => {
+  const startedAt = new Date(Date.now() - 370_000).toISOString()
+  openData(
+    server,
+    { tables: [lakeTable({ lastRun: lakeRun({ outcome: 'RUNNING', startedAt }) })] },
+    LIST,
+  )
+  const main = await list()
+  expect(
+    await main.findByText(/^Matriz · Lago · 1 tabela · Rodando · há 6 min 1\d s$/),
+  ).toBeTruthy()
+})

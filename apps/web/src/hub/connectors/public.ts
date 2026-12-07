@@ -5,7 +5,7 @@ export {
   INTERRUPTED,
   LINES_STAY,
   NAME_FIXED,
-  RUNNING,
+  runningForText,
   sinceOfTableText,
   UP_TO_DATE,
   WHOLE_HISTORY,
@@ -22,6 +22,7 @@ export {
   sendGrant,
   sendRevoke,
 } from './queries.ts'
+export { RunningBadge } from './running-badge.tsx'
 export { SignInReturn } from './sign-in-return.tsx'
 export {
   ASK_MANAGER,

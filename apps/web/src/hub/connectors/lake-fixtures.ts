@@ -53,6 +53,7 @@ export const RUNNING_ROUND = LakeRun.parse({
   whole: false,
   outcome: 'RUNNING',
   stopping: false,
+  progress: null,
 })
 
 const COMPLETE_ROUND = LakeRun.parse({

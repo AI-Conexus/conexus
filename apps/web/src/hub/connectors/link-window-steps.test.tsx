@@ -78,7 +78,7 @@ test('Ligado: o parágrafo diz quantas tabelas vão para o lago, como aparecem e
   fireEvent.click(await within(dialog).findByRole('button', { name: 'Ligar e copiar agora' }))
   expect(
     await within(dialog).findByText(
-      '2 tabelas estão indo para o lago da empresa. Em Dados, cada uma aparece como Rodando… e vira Em dia quando termina. No Sankhya de uma empresa grande a primeira carga leva horas; você pode fechar esta janela.',
+      '2 tabelas estão indo para o lago da empresa. Em Dados você vê onde cada tabela está, e cada uma vira Em dia quando termina. No Sankhya de uma empresa grande a primeira carga leva horas; você pode fechar esta janela.',
     ),
   ).toBeTruthy()
 })

@@ -106,6 +106,7 @@ export function LakeTables(props: {
       connectionId={props.connection.id}
       entry={props.entry}
       lake={lake}
+      readAt={read.dataUpdatedAt}
       editable={may.manageCopies}
     />
   )

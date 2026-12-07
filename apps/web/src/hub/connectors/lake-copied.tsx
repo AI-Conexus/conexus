@@ -219,7 +219,7 @@ function OtherTables(props: {
  * of the system, the interval and "Desde", "Salvar", "Rodar agora" and "Ler de novo desde a data".
  * Who does not manage copies sees the same controls turned off, with the sentence that says who can.
  */
-export function CopiedTables(props: Props & { editable: boolean }) {
+export function CopiedTables(props: Props & { editable: boolean; readAt: number }) {
   const { entry, lake } = props
   const edit = useCopyEdit(props)
   const writes = useCopyWrites(props, edit)
@@ -262,6 +262,7 @@ export function CopiedTables(props: Props & { editable: boolean }) {
       <Outcome note={dirty ? null : note} failure={failure} />
       <RunBar
         lake={lake}
+        readAt={props.readAt}
         editable={props.editable}
         running={running}
         stale={since !== savedSince}

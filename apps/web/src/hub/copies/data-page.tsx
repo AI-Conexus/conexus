@@ -4,7 +4,13 @@ import { Link } from '@tanstack/react-router'
 import { PageTitle } from '../../ui/list.tsx'
 import { Skeleton } from '../../ui/skeleton.tsx'
 import { Empty, ReadFailure } from '../../ui/states.tsx'
-import { ConnectorLogo, connectionsQuery, connectorName, stateBadge } from '../connectors/public.ts'
+import {
+  ConnectorLogo,
+  connectionsQuery,
+  connectorName,
+  runningForText,
+  stateBadge,
+} from '../connectors/public.ts'
 import { BusinessLayer, TreatedLayer } from '../treatment/public.ts'
 import { AppsLayer } from './apps-layer.tsx'
 import { connectionsOfData } from './data-systems.ts'
@@ -63,7 +69,9 @@ function SystemsLayer({ companyId }: { companyId: CompanyId }) {
             ? null
             : stateBadge(connection, entry?.auth ?? 'client_credentials')
         const state = badge?.text ?? null
-        const title = lakeGroupText(connection.name, tables.length, state)
+        const open = tables.find((table) => table.lastRun?.outcome === 'RUNNING')?.lastRun
+        const running = open ? runningForText(open.startedAt, lake.dataUpdatedAt) : null
+        const title = lakeGroupText(connection.name, tables.length, state, running)
         return (
           <section key={connection.id} className="flex flex-col gap-sm">
             <span className="flex items-center gap-sm font-medium">

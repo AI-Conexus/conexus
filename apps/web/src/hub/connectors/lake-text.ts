@@ -1,5 +1,6 @@
-import type { LakeTablesOfConnection } from '@conexus/hub-api'
+import type { LakeTableProgress, LakeTablesOfConnection } from '@conexus/hub-api'
 import { CONNECTION_LINK_MINUTES } from '@conexus/hub-api'
+import { count, lengthText } from '../../platform/dates.ts'
 import { isoDayText } from './lake-words.ts'
 
 /** The words of the window "Ligar" and of the section "Tabelas no lago" (U9). */
@@ -98,11 +99,11 @@ export function reviewSinceText(since: string): string {
 export const STARTED = 'A primeira carga começou.'
 
 export function startedText(tables: number, system: string): string {
-  const [going, each] =
+  const [going, where, each] =
     tables === 1
-      ? ['1 tabela está', 'ela aparece']
-      : [`${tables} tabelas estão`, 'cada uma aparece']
-  return `${going} indo para o lago da empresa. Em Dados, ${each} como ${RUNNING} e vira ${UP_TO_DATE} quando termina. No ${system} de uma empresa grande a primeira carga leva horas; você pode fechar esta janela.`
+      ? ['1 tabela está', 'ela está', 'ela']
+      : [`${tables} tabelas estão`, 'cada tabela está', 'cada uma']
+  return `${going} indo para o lago da empresa. Em Dados você vê onde ${where}, e ${each} vira ${UP_TO_DATE} quando termina. No ${system} de uma empresa grande a primeira carga leva horas; você pode fechar esta janela.`
 }
 export const SEE_IN_DATA = 'Ver em Dados'
 export const ASK_COPY_MANAGER = 'Peça a quem gerencia as cópias para escolher o que copiar.'
@@ -125,10 +126,38 @@ export const SAVE = 'Salvar'
 export const RUN_NOW = 'Rodar agora'
 export const READ_AGAIN = 'Ler de novo desde a data'
 export const READ_AGAIN_CONFIRM = 'Ler de novo'
-export const RUNNING = 'Rodando…'
+const RUNNING = 'Rodando…'
 export const UP_TO_DATE = 'Em dia'
 export const WITH_ERROR = 'Com erro'
 export const INTERRUPTED = 'Interrompida.'
+
+function rowsReadText(rows: number): string {
+  return rows === 1 ? '1 linha' : `${count(rows)} linhas`
+}
+
+/** Where a table of an open round is; with no progress the Hub does not know. */
+export function runningText(progress: LakeTableProgress | null): string {
+  if (progress === null) return RUNNING
+  switch (progress.state) {
+    case 'QUEUED':
+      return 'Na fila'
+    case 'COPYING':
+      return `Copiando · ${rowsReadText(progress.read)}`
+    case 'COPIED':
+      return `Copiada · ${rowsReadText(progress.read)}`
+    case 'UPDATING':
+      return 'Atualizando o lago'
+    case 'FAILED':
+      return WITH_ERROR
+    default:
+      return progress.state satisfies never
+  }
+}
+
+/** How long an open round had run when the screen last read it, so it moves with each read. */
+export function runningForText(startedAt: string, readAt: number): string {
+  return `Rodando · há ${lengthText(startedAt, new Date(readAt).toISOString())}`
+}
 
 export const STOP_COPY = 'Parar cópia'
 export const STOPPING = 'Parando…'

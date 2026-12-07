@@ -1,7 +1,7 @@
 import type { CompanyId, LakeRun, LakeTableId } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronDownIcon } from 'lucide-react'
-import { count } from '../../platform/dates.ts'
+import { count, lengthText } from '../../platform/dates.ts'
 import { Button } from '../../ui/button.tsx'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../../ui/collapsible.tsx'
 import { Fact } from '../../ui/fact.tsx'
@@ -14,7 +14,6 @@ import { RunBadge, whenText } from './lake-state.tsx'
 import { Failed } from './lake-tabs.tsx'
 import {
   cpuPeakText,
-  lengthText,
   MACHINE,
   MACHINE_CPU,
   MACHINE_LENGTH,
@@ -67,8 +66,10 @@ function Machine(props: { run: Ended; tables: number }) {
   )
 }
 
-function lengthOf(run: LakeRun): string {
-  return run.outcome === 'RUNNING' ? NO_VALUE : lengthText(run.startedAt, run.endedAt)
+/** An open round's length is the one it had when the screen last read it. */
+function lengthOf(run: LakeRun, readAt: number): string {
+  const end = run.outcome === 'RUNNING' ? new Date(readAt).toISOString() : run.endedAt
+  return lengthText(run.startedAt, end)
 }
 
 function kindOf(run: LakeRun): string {
@@ -76,10 +77,11 @@ function kindOf(run: LakeRun): string {
 }
 
 function readOf(run: LakeRun): string {
-  return run.outcome === 'RUNNING' ? NO_VALUE : count(run.read)
+  if (run.outcome !== 'RUNNING') return count(run.read)
+  return run.progress === null ? NO_VALUE : count(run.progress.read)
 }
 
-function RunRows(props: { run: LakeRun; system: string; tables: number }) {
+function RunRows(props: { run: LakeRun; readAt: number; system: string; tables: number }) {
   const { run } = props
   const phone = useIsMobile()
   const detail = run.outcome === 'RUNNING' ? null : run
@@ -91,11 +93,10 @@ function RunRows(props: { run: LakeRun; system: string; tables: number }) {
             <span className="tabular-nums">{whenText(run.startedAt)}</span>
             {phone && (
               <>
-                {detail !== null && (
-                  <span className="text-text-2">
-                    {kindOf(run)} · {readOf(run)} linhas · {lengthOf(run)}
-                  </span>
-                )}
+                <span className="text-text-2 tabular-nums">
+                  {detail === null ? '' : `${kindOf(run)} · `}
+                  {readOf(run)} linhas · {lengthOf(run, props.readAt)}
+                </span>
                 <span>
                   <RunBadge run={run} />
                 </span>
@@ -112,7 +113,7 @@ function RunRows(props: { run: LakeRun; system: string; tables: number }) {
               <span className="tabular-nums">{readOf(run)}</span>
             </TableCell>
             <TableCell className="px-sm">
-              <span className="tabular-nums">{lengthOf(run)}</span>
+              <span className="tabular-nums">{lengthOf(run, props.readAt)}</span>
             </TableCell>
             <TableCell className="px-sm">
               <RunBadge run={run} />
@@ -156,13 +157,19 @@ export function Runs(props: {
         { name: RUN_COLUMNS[1], leavesOnPhone: true, width: 'lg:w-60' },
         { name: RUN_COLUMNS[2], leavesOnPhone: true, width: 'lg:w-32' },
         { name: RUN_COLUMNS[3], leavesOnPhone: true, width: 'lg:w-28' },
-        { name: RUN_COLUMNS[4], leavesOnPhone: true, width: 'lg:w-36' },
+        { name: RUN_COLUMNS[4], leavesOnPhone: true, width: 'lg:w-52' },
       ]}
       showHeader
     >
       <TableBody>
         {runs.data.map((run) => (
-          <RunRows key={run.id} run={run} system={props.system} tables={props.tables} />
+          <RunRows
+            key={run.id}
+            run={run}
+            readAt={runs.dataUpdatedAt}
+            system={props.system}
+            tables={props.tables}
+          />
         ))}
       </TableBody>
     </FramedTable>
