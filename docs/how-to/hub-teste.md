@@ -39,7 +39,7 @@ Of [the AWS account's preparation](aws-conta-de-laboratorio.md), use only step 5
 In GitHub:
 
 1. Environment `teste`: deployment branches, only `main`.
-2. The five variables of that step 5, with `--env teste` and the test account's values.
+2. Step 5's three variables and two secrets, with `--env teste` and the test account's values.
 3. Actions, AWS platform, Run workflow on `main` with `teste`: green.
 4. After the first publish, the `conexus-hub-teste` package's Actions access: this repository, role
    Admin.
