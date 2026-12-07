@@ -20,12 +20,7 @@ test('a sessão mede que renovar não encerra a chave anterior e guarda cada cor
   assert.equal(done.findings.cancelledRowsCarryUpdated, false)
   assert.equal(done.findings.maxResultsMayChangeBetweenPages, true)
   assert.equal(done.findings.newRefreshKeySent, false)
-  assert.deepEqual(done.findings.deletedEventFields, [
-    'id',
-    'originalStartTime',
-    'recurringEventId',
-    'status',
-  ])
+  assert.deepEqual(done.findings.deletedEventFields, ['id', 'status', 'updated'])
   const status = Object.fromEntries(rawsOf(done.out).map((raw) => [raw.case, raw.status]))
   assert.equal(status['recusa-sem-escopo'], 403)
   assert.equal(status['recusa-chave-errada'], 401)

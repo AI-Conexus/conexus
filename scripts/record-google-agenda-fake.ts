@@ -96,9 +96,13 @@ function page(world: World, url: URL): Response {
   const since = url.searchParams.get('updatedMin')
   if (since !== null && Date.parse(since) < Date.parse('2026-11-15T00:00:00Z'))
     return refusal(410, 'updatedMinTooLongAgo')
-  const all = world.deleted ? [...EVENTS, { id: 'realid3', status: 'cancelled' }] : EVENTS
+  const all = world.deleted
+    ? [...EVENTS, { id: 'realid3', status: 'cancelled', updated: '2026-12-07T12:00:00.000Z' }]
+    : EVENTS
   const matching = all.filter(
-    (e) => since === null || !('updated' in e) || Date.parse(e.updated ?? '') >= Date.parse(since),
+    (e) =>
+      since === null ||
+      Date.parse(('updated' in e ? e.updated : undefined) ?? '') >= Date.parse(since),
   )
   const from = Number(url.searchParams.get('pageToken')?.slice('page-'.length) ?? 0)
   const size = Number(url.searchParams.get('maxResults') ?? 250)
