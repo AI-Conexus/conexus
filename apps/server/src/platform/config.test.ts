@@ -198,9 +198,10 @@ test('configuração: as chaves dos apps', async (t) => {
   assert.equal(read?.clientId, app.clientId)
   assert.equal(read?.clientSecret.reveal(), app.clientSecret)
   assert.equal(JSON.stringify(read).includes(app.clientSecret), false)
+  const none = readConfig('serve', { ...env, HUB_CONNECTOR_APPS_FILE: appsFile(t, '{}') })
+  assert.equal(none.connectorApps?.size, 0)
   for (const text of [
     '',
-    '{}',
     'não é JSON',
     JSON.stringify({ 'mercado-livre': { ...app, extra: 'x' } }),
     JSON.stringify({ 'mercado-livre': { ...app, clientSecret: '' } }),
