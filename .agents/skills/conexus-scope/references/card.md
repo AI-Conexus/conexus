@@ -14,8 +14,9 @@ The cartão text:
 
 **O roteiro de uso.** <o [plano de teste](use-script.md), num bloco `markdown`>
 
-**O que você faz, e quando.** Antes: <o que fornece>. No começo: aprova esta página. No fim: aprova os
-textos das telas; quem prova o roteiro é um agente.
+**O que você faz, e quando.** Antes: <o que fornece>. No começo: aprova esta página. Um agente prova o roteiro.
+
+**Os textos das telas.** <novos ou mudados, por tela; ou "nenhum">
 
 **Antes do merge.** <o que precisa existir antes do merge da nota de publicação, com cada variável
 nova do servidor escrita antes dele; cada item é conferido um a um; ou "nada">

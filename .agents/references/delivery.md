@@ -26,7 +26,7 @@ How a roadmap step moves from its card to its proof. These rules adapt
 - **L5.** A card **must** be a GitHub issue on the Projects board: its body holds the cartão, each
   unit is a sub-issue, and no pull request carries it. Tracks are the board's Trilha field and run in parallel; a milestone is when each
   track's part of it is ready. [review]
-- **L6.** The founder **must** approve the cartão in Portuguese, with his words and the date,
+- **L6.** The founder **must** approve the cartão in Portuguese, screen texts included, with his words and the date,
   recorded by the Argo in a card comment with its seal; an edit of the cartão or of a unit
   afterwards is an amendment he approves again. The same record holds amendments, his mid-step
   decisions (no new approval) and the proof's line (L17). The Argo's manager decides a reversible
@@ -110,7 +110,7 @@ How a roadmap step moves from its card to its proof. These rules adapt
 ## 5. Closing a step
 
 - **L19.** Closing **should** fold into the step's last pull request, on every track: confirm acceptance tests, settle the Fechamento list,
-  the founder's text review and the reviews' follow-ups, remove taken items from next-card issues, route each lesson by owner (product: a proposed `AGENTS.md` line; method: a guide change; both on the founder's word; operational: firstmate's notes; card-only: a card comment),
+  and the reviews' follow-ups, remove taken items from next-card issues, route each lesson by owner (product: a proposed `AGENTS.md` line; method: a guide change; both on the founder's word; operational: firstmate's notes; card-only: a card comment),
   move each remendo row of the reference table into [boundaries](../../docs/reference/boundaries.md) with
   its package version; the card closes on L17's proof. Each week, an agent
   that built none of the week's steps runs the [CI health review](../../docs/how-to/ci-health.md) and sends
