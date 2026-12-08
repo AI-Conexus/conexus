@@ -108,23 +108,37 @@ function gone() {
   return Response.json({ error: { code: 410 } }, { status: 410 })
 }
 
-test('o 410 numa leitura inteira, ou depois da primeira página, falha a tabela', async () => {
-  const { fake, round } = await calendar()
-  const failed = { code: 'COPY_SOURCE_UNREADABLE', table: 'eventos' }
+test('o 410 numa leitura inteira falha a tabela', async () => {
+  const { round } = await calendar()
   const whole = await round(FIRST, { fetch: async () => gone() })
   assert.equal(whole.code, 1)
-  assert.partialDeepStrictEqual(whole.result, failed)
+  assert.partialDeepStrictEqual(whole.result, { code: 'COPY_SOURCE_UNREADABLE', table: 'eventos' })
+})
+
+test('só o 410 na primeira página do que mudou relê tudo: depois dela, ou outro erro, falha', async () => {
+  const { fake, round } = await calendar()
   fake.switches.pageRows = 3
   const first = await round(FIRST)
-  for (const { event, at } of ids(first).map((id, at) => ({ event: { id: String(id) }, at })))
-    fake.write(event, FIRST + DAY + at)
-  const later = await round(FIRST + 2 * DAY, {
-    state: lastState(first),
-    fetch: async (request) =>
-      new URL(request.url).searchParams.has('pageToken') ? gone() : fake.handle(request),
-  })
-  assert.equal(later.code, 1)
-  assert.partialDeepStrictEqual(later.result, failed)
+  for (const [at, id] of ids(first).entries()) fake.write({ id: String(id) }, FIRST + DAY + at)
+  for (const [what, status, from] of [
+    ['410 na segunda página', 410, 2],
+    ['400 na primeira', 400, 1],
+  ] as const) {
+    const asked: URL[] = []
+    const run = await round(FIRST + 2 * DAY, {
+      state: lastState(first),
+      async fetch(request) {
+        asked.push(new URL(request.url))
+        return asked.length >= from ? Response.json({}, { status }) : fake.handle(request)
+      },
+    })
+    assert.equal(run.code, 1, what)
+    assert.equal(asked.length, from, what)
+    assert.ok(
+      asked.every((url) => url.searchParams.has('updatedMin')),
+      `${what}: sem releitura inteira`,
+    )
+  }
 })
 
 test('o cancelado sem `updated` chega como linha cancelada, com o resto vazio', async () => {
