@@ -6,7 +6,7 @@ import { owner } from './frame-replies.ts'
 import { createHarness, DESKTOP, PHONE } from './layout-harness.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
 import { DEFAULT_STATES } from './sweep-defaults-states.ts'
-import { PROJECT_ID } from './sweep-replies.ts'
+import { OWNER, PROJECT_ID, projectsPage } from './sweep-replies.ts'
 
 // The frame in a real browser (design V5, V19): the graphite round the sheet, the sheet
 // inset in it, and the current place of the sidebar.
@@ -170,5 +170,20 @@ test('em Configurações a seção aberta acende o ícone e "Voltar" não é o l
   const back = bar.getByRole('link', { name: 'Voltar' })
   assert.equal(await back.getAttribute('aria-current'), null)
   assert.deepEqual(await channelsOf(back.locator('svg'), 'color'), FRAME_TEXT_2)
+  await page.close()
+})
+
+test('no celular, com a versão publicada na Prévia, o alto do Construir não desenha uma faixa vazia', async () => {
+  const page = await harness.open(`/companies/${COMPANY.id}/projects/${PROJECT_ID}`, {
+    viewport: PHONE,
+    replies: { ...OWNER, ...projectsPage(COMPANY.id, { appVersion: 2, publishedVersion: 2 }) },
+  })
+  // The version stays for a screen reader; its line has nothing else to show.
+  const line = page.getByText('Versão 2 · publicada').locator('..')
+  // A line of no height is not visible to Playwright, so wait for it in the page.
+  await line.waitFor({ state: 'attached' })
+  await page.getByTitle('Prévia').waitFor()
+  await atRest(page)
+  assert.equal((await line.boundingBox())?.height, 0)
   await page.close()
 })

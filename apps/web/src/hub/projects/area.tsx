@@ -38,7 +38,7 @@ export function ProjectArea(props: {
         {project.name}
       </PageTitle>
       {appVersion !== null && (
-        <div className="flex h-12 items-center justify-end gap-sm border-b border-line px-md max-md:h-auto max-md:px-sm">
+        <div className="flex h-12 items-center justify-end gap-sm border-b border-line px-md max-md:h-auto max-md:px-sm max-md:not-has-[a,button]:border-0">
           <Badge
             tone={appVersion === publishedVersion ? 'success' : 'neutral'}
             className="max-md:sr-only"
