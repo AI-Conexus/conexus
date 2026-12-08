@@ -97,7 +97,7 @@ new events.Rule(stack, 'CopyStopped', {
 ```
 
 6. The Hub reads the result, closes the round as `COMPLETE`, `ERROR` with a code, or
-   `INTERRUPTED`, and deletes the parameter. A `COMPLETE` round opens a treatment run.
+   `INTERRUPTED`, and deletes the parameter. [What a pass keeps](passes.md) says which rounds treat.
    [Rodadas](../../apps/server/src/hub/copies/lake-copy-runs.ts) shows table times.
 
 A round is open until `ended_at` is set, and its `outcome` says how it closed. Nothing leases

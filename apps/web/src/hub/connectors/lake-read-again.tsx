@@ -3,6 +3,9 @@ import { Button } from '../../ui/button.tsx'
 import type { MarkedTable, Table } from './lake-pick.ts'
 import {
   CANCEL,
+  EMPTY_CONFIRM,
+  EMPTY_LEAD,
+  emptyTitle,
   LEAVE_CONFIRM,
   LEAVE_LEAD,
   leaveTitle,
@@ -98,6 +101,20 @@ export function ReadAgainDialog(
         ),
         fact: false,
       }))}
+    />
+  )
+}
+
+/** "Está vazia mesmo": the one table whose rows leave the lake if it comes back empty again. */
+export function EmptyDialog(props: Ask & { open: boolean; label: string }) {
+  return (
+    <TablesDialog
+      {...props}
+      title={emptyTitle(props.label)}
+      lead={EMPTY_LEAD}
+      confirm={EMPTY_CONFIRM}
+      others={null}
+      rows={[]}
     />
   )
 }
