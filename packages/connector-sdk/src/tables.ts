@@ -112,8 +112,13 @@ export const TableFilter = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('ALL') }),
   // the saved point, as the source writes it, or the start date
   z.object({ kind: z.literal('SINCE'), column: SourceColumn, after: z.string().min(1).max(64) }),
-  // '2026-11', or an out-of-calendar month the count found
-  z.object({ kind: z.literal('MONTH'), column: SourceColumn, month: Month }),
+  // from the first day of `from` to the day before `before`; null is no limit on that side
+  z.object({
+    kind: z.literal('MONTHS'),
+    column: SourceColumn,
+    from: Month.nullable(),
+    before: Month.nullable(),
+  }),
 ])
 export type TableFilter = z.infer<typeof TableFilter>
 

@@ -1,4 +1,4 @@
-// A whole read brings every row: text keys in byte order (#1940).
+// A whole read brings every row: text keys in byte order (#1940), and the months as cut points (#1939).
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { sankhyaFake } from '@conexus/connectors/testing'
@@ -153,4 +153,75 @@ test('a tabela mensal com ponto salvo e uma página fora da ordem: a rodada segu
   const next = await round({ streams: WINDOW, state: lastState(failed) })
   assert.equal(recordsOf(next, 'efd').length, 12)
   assert.equal(activated(next, 'efd').length, 1)
+})
+
+test('um passe mensal salvo pela imagem anterior com o filtro que saiu: a tabela lê inteira e as outras seguem', async () => {
+  const saved = JSON.parse(
+    JSON.stringify({
+      bookmarks: {
+        efd: {
+          pass: {
+            version: 1,
+            filters: [{ kind: 'MONTH', column: 'DTREF', month: '2026-08' }],
+            at: 0,
+            after: null,
+            point: null,
+            whole: true,
+          },
+        },
+      },
+    }),
+  )
+  const run = await round({ streams: WINDOW, state: saved })
+  assert.equal(run.code, 0)
+  assert.equal(recordsOf(run, 'efd').length, 12)
+})
+
+const CUTS: Readonly<Record<string, (months: unknown[][]) => unknown[][]>> = {
+  inteira: (months) => months,
+  'sem a primeira metade': (months) => months.slice(3),
+  'sem a última metade': (months) => months.slice(0, 3),
+  'sem um mês': (months) => months.toSpliced(2, 1),
+  'fora de ordem': (months) => months.toReversed(),
+  vazia: () => [],
+}
+
+test('a lista de meses incompleta: toda linha chega uma vez, com e sem data inicial', async () => {
+  for (const [name, cut] of Object.entries(CUTS)) {
+    const change: Change = { rows: (sql, rows) => (sql.includes('AS MES') ? cut(rows) : rows) }
+    const all = await round({ streams: WINDOW }, change)
+    assert.equal(all.code, 0, name)
+    assert.equal(recordsOf(all, 'efd').length, 12, name)
+    assert.equal(activated(all, 'efd').length, 1, name)
+    const since = await round({ streams: WINDOW, startDate: '2026-09-10' }, change)
+    assert.equal(recordsOf(since, 'efd').length, 8, name)
+  }
+})
+
+test('a lista de meses inteira custa o mesmo: uma página e uma contagem por mês', async () => {
+  const { asked } = await round({ streams: WINDOW })
+  const reads = asked.filter(
+    (sql) => sql.includes('FROM TGFEFDVMRSTDIA T') && !sql.includes('AS MES'),
+  )
+  const pages = reads.filter((sql) => sql.includes('FETCH NEXT'))
+  assert.deepEqual([pages.length, reads.length - pages.length], [6, 6])
+})
+
+test('um passe mensal parado em agosto e retomado em novembro: setembro vem na rodada seguinte', async () => {
+  let pages = 0
+  const fake = sankhyaFake()
+  const stopped = await tap(sankhyaDouble(fake), {
+    streams: WINDOW,
+    now: Date.parse('2026-08-20T15:00:00Z'),
+    state: { bookmarks: { efd: { replication_key_value: '2026-08', keyOrder: 'BYTES' } } },
+    fetch: async (request) => {
+      const text = await request.clone().text()
+      if (text.includes('FETCH NEXT') && ++pages > 1) return new Response('down', { status: 503 })
+      return fake.handle(request)
+    },
+  })
+  assert.equal(stopped.code, 1)
+  const resumed = await tap(sankhyaDouble(fake), { streams: WINDOW, state: lastState(stopped) })
+  const next = await tap(sankhyaDouble(fake), { streams: WINDOW, state: lastState(resumed) })
+  assert.deepEqual(monthsOf(next), ['2026-08', '2026-09', '2026-10', '2026-11'])
 })

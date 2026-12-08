@@ -8,6 +8,7 @@ packages:
 code:
   - apps/extraction/tap/src/pass.ts
   - apps/extraction/tap/src/point.ts
+  - apps/extraction/tap/src/months.ts
   - apps/extraction/tap/src/stops.ts
   - packages/connector-sdk/src/tables-read.ts
   - packages/connector-sdk/src/tables-order.ts
@@ -52,6 +53,13 @@ clock, less 10 minutes. A pass of a source table with no row does not move it, a
 more than a day ahead of the task's clock makes the next pass read the table whole. An operation's
 point is the task's clock less the same 10 minutes. It moves even when a read of what changed brings
 no row; a whole read with no row saves none, so the next round reads the table whole.
+
+A table read by month keeps the month its pass was planned in, so a pass resumed in a later month
+rereads the months between. The list of months the source gives only cuts a whole read
+([`months.ts`](../../apps/extraction/tap/src/months.ts)): the first part is open below, or starts at
+the start date, and the last is open above, so a month the list lacks is read with the part before
+it. A saved pass this image cannot read is planned again from the saved point. A monthly table's date
+is part of its key.
 
 A `COMPLETE` round opens a treatment run, and so does one that ended `COPY_PUBLISH_FAILED` or
 `COPY_SOURCE_EMPTIED`, since the lake holds what the round read

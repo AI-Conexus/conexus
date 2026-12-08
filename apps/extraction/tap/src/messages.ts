@@ -48,7 +48,8 @@ const Reread = z.object({ from: z.string(), to: z.string(), version: z.int().min
 
 const Bookmark = z.object({
   replication_key_value: z.string().optional(),
-  pass: Pass.optional(),
+  /** A pass whose shape this image does not read is planned again from the saved point. */
+  pass: Pass.optional().catch(undefined),
   reread: Reread.optional(),
   /** The order a table with text in its key was read in. Without it an older image read it, and may have skipped rows. */
   keyOrder: z.literal('BYTES').optional(),

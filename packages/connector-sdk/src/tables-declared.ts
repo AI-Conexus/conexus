@@ -142,6 +142,12 @@ function assertTable(connector: Declaring, tables: ConnectorTables, table: Table
       throw new Error(`${table.name} excludes ${name}, which it names`)
 }
 
+/** No part of the months holds an empty date, and a key column has none. */
+function assertWindowInKey({ name, key, mode }: TableDeclaration): void {
+  if (mode.kind === 'WINDOW' && !key.includes(mode.column))
+    throw new Error(`${name} windows by ${mode.column}, not of its key`)
+}
+
 /** The tables' declaration as `defineConnector` checks it at import: what needs no double to refuse. */
 export function assertTablesDeclared(connector: Declaring): void {
   const { tables } = connector
@@ -152,6 +158,9 @@ export function assertTablesDeclared(connector: Declaring): void {
   const names = tables.declared.map(({ name }) => name)
   if (new Set(names).size !== names.length)
     throw new Error(`${connector.id} suggests one lake name twice`)
-  for (const table of tables.declared) assertTable(connector, tables, table)
+  for (const table of tables.declared) {
+    assertTable(connector, tables, table)
+    assertWindowInKey(table)
+  }
   assertSourcesApart(tables)
 }

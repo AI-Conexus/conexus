@@ -235,17 +235,6 @@ function literalOf(type: TableColumnType, text: string): string {
   }
 }
 
-/** The first day of a month and of the next one: `0208-12` gives `0208-12-01` and `0209-01-01`. */
-function monthBounds(month: string): readonly [string, string] {
-  const [year = 0, at = 1] = month.split('-').map(Number)
-  const next = at === 12 ? [year + 1, 1] : [year, at + 1]
-  return [firstDay(year, at), firstDay(next[0] ?? year, next[1] ?? 1)]
-}
-
-function firstDay(year: number, month: number): string {
-  return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-01`
-}
-
 /** A column as the page reads it: a date or a timestamp as its canonical text, in Oracle (no zone: the installation's hour). */
 function selected({ name, type }: CeilingInputType['column']): string {
   if (type === 'date') return `TO_CHAR(T.${name}, 'YYYY-MM-DD') AS ${name}`
@@ -289,8 +278,11 @@ function filterOf(input: TableCountInput): string | null {
   if (filter.kind === 'ALL') return null
   const type = input.columns.find((column) => column.name === filter.column)?.type ?? 'date'
   if (filter.kind === 'SINCE') return `T.${filter.column} >= ${literalOf(type, filter.after)}`
-  const [first, next] = monthBounds(filter.month)
-  return `T.${filter.column} >= ${literalOf('date', first)} AND T.${filter.column} < ${literalOf('date', next)}`
+  const sides = [
+    filter.from && `T.${filter.column} >= ${literalOf('date', `${filter.from}-01`)}`,
+    filter.before && `T.${filter.column} < ${literalOf('date', `${filter.before}-01`)}`,
+  ].filter((side) => side !== null)
+  return sides.length === 0 ? null : sides.join(' AND ')
 }
 
 /** The rows a page and its count both ask for. */
