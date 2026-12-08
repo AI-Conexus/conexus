@@ -24,8 +24,8 @@ const BAD: Record<string, [string, string]> = {
   // A folder inside a subject has no door of its own.
   'subject-only-through-public': [`${SRC}/hub/a/nested.ts`, '../b/mail/public.ts'],
   'agents-and-apps-reach-data-only-through-the-contract': [
-    `${SRC}/harness/memory/x.ts`,
-    '../../hub/connectors/public.ts',
+    'packages/agents/src/builder/x.ts',
+    '../../../../apps/server/src/hub/connectors/public.ts',
   ],
   'data-read-only-through-the-recorder': [`${SRC}/hub/data/other.ts`, './tables.ts'],
 }
