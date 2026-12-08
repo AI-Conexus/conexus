@@ -16,7 +16,7 @@ or the others); it carries the pattern and the stage skill carries the method.
 A connector is one value of `defineConnector` in `packages/connectors/src/<id>/`: the login, the
 operations, the writes, the double and the written part of the skill of one system. The Hub runs
 every connector through one executor ([0056](../../../docs/decisions/connectors/0056-connectors-kit-and-one-executor.md)),
-so a new connector adds a folder and registrations, and no Hub code.
+so a new connector adds a folder and one registration, and no Hub code.
 
 **One source.** The kit is the only place that names a provider
 ([security S36](../../../docs/guides/security.md),
@@ -29,6 +29,18 @@ redeclares a system ([0074](../../../docs/decisions/lakehouse/0074-python-for-ex
 **What is fixed.** Operation ids and the answer `{ linhas, temMais }` are a contract read in five
 places ([live](../../../knowledge/connectors/live.md)). The founder kept them on 2026-11-24: "Okay, vamos manter então
 e continuar o desenvolvimento". Never rename an id or reshape the answer.
+
+## Your first connector
+
+Start with `pnpm run new-connector <id> "<Name>"`, never by copying another system's folder. Then, in
+the order of the work, each with its step in [add](references/add.md):
+
+1. Make the folder (step 1).
+2. Add it to `CONNECTORS` and see it in Integrações of your local Hub (step 9).
+3. Record the real answers (step 4).
+4. Replace each invented value until `catalog.test.ts` lists no line (steps 2, 3 and 5 to 8).
+5. Declare its tables, so it can appear in Dados (step 6).
+6. Check it and open the pull request.
 
 ## Read in this order
 
@@ -47,8 +59,9 @@ names. A study or card reads 6 before it promises a system.
 
 ## Rules that decide most cases
 
-- Build from `mercado-livre/` and `sankhya/`, the two folders in the pattern. `hubspot/` (reads and a
-  note on a contact) still has the shape from before the rebuild.
+- For what the template lacks, read `google-agenda/` and `mercado-livre/` (OAuth), `sankhya/`
+  (pasted login, a read door, a write, tables) and `hubspot/` (only its table from a paged read: the
+  rest has the shape from before the rebuild).
 - Record every provider shape from the real service with invented values; never type one
   ([testing T29](../../../docs/guides/testing.md), [security S40](../../../docs/guides/security.md)).
 - A credential is `EXCLUSIVE` until a measurement proves it `SHAREABLE`

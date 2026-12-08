@@ -1,7 +1,8 @@
 # Add a connector
 
-The steps below build a connector in the pattern. Copy shapes from `mercado-livre/` (OAuth, reads
-only) and `sankhya/` (pasted login, a read door, a write). A connector outside the step in
+The steps below build a connector in the pattern. Start from the template (step 1). For what it
+lacks, copy shapes from `google-agenda/` (OAuth), `sankhya/` (pasted login, a read door, a write)
+and `hubspot/` (a table). A connector outside the step in
 construction needs a card first (AGENTS.md; [delivery L1](../../../references/delivery.md)).
 
 ## Before code
@@ -17,8 +18,13 @@ construction needs a card first (AGENTS.md; [delivery L1](../../../references/de
 
 ## Steps
 
-1. **Make the folder** `packages/connectors/src/<id>/`. The id matches `^[a-z][a-z0-9-]{1,31}$`
-   (`ConnectorId`).
+1. **Make the folder** with `pnpm run new-connector <id> "<Name>"`. The id matches
+   `^[a-z][a-z0-9-]{1,31}$` (`ConnectorId`). It copies `meu-sistema/`, an invented system that passes
+   the conformance, so the later steps change files that exist. `catalog.test.ts` lists each line
+   that still holds an invented value, marked `<id>.invalid`: replace the value and put the
+   provider's page in place of the marker. The template logs in by OAuth; for pasted fields, swap the
+   login and the double as `sankhya/` does. To see the connector in the local Hub while you work, do
+   step 9 now.
 2. **Declare the login.** `clientCredentials` for pasted fields, with its token request, token
    answer and logout; or `oauth2Code` with `app: { from: 'installation' }`, PKCE `S256`, the token
    path, `revoke` when the provider has one, and the `grant` and `app` refusal lists. Both take
@@ -42,9 +48,9 @@ construction needs a card first (AGENTS.md; [delivery L1](../../../references/de
    - `list` when it pages, which makes `callLimit` required on the connector.
 4. **Record the shapes.** Every body the double sends comes from the real service, with each value
    swapped for an invented one ([testing T29](../../../../docs/guides/testing.md),
-   [security S40](../../../../docs/guides/security.md)). `pnpm run record-connector` records only
-   Mercado Livre's cases today: widen the `connector` literal in `scripts/record-connector.ts` and
-   add the cases in `scripts/record-connector-calls.ts`. Keep
+   [security S40](../../../../docs/guides/security.md)). `pnpm run record-connector` records
+   Mercado Livre and Agenda Google today: widen the `connector` list in `scripts/record-connector.ts`
+   and add the system's cases beside theirs. Keep
    refusals as `RecordedRefusal` entries in the definition's `refusals`. A library shape no recording
    holds stops the work (T26).
 5. **Declare each write**, if any, with `defineOperation` and `class: 'write'`: `idempotent: false`,
@@ -57,7 +63,9 @@ construction needs a card first (AGENTS.md; [delivery L1](../../../references/de
    `perProject` (`one` or `many`), `callLimit` (`APP` or `ACCOUNT`, as the provider counts),
    `subjects`, `operations`, `readDoor` (built with `defineReadDoor`) when each company has its own
    tables, `writes`, `refusals`, `check` (one of `operations`, with no `from` and a probe that needs
-   no earlier read) and `skill: { written: readSkill(...) }`.
+   no earlier read) and `skill: { written: readSkill(...) }`. A connector that should appear in Dados
+   also declares `tables`; [lake](lake.md#what-a-connector-author-does-for-the-lake) says what a table
+   needs and which credential copies today.
 7. **Write the skill** in `<id>/skill/`: `SKILL.md` with frontmatter (`name: conexus-<id>`, a
    description that says when to read it) and `references/` with one part per subject. Write what
    the definition cannot say: how each route pages, its caps and windows, what each refusal means,
@@ -68,12 +76,11 @@ construction needs a card first (AGENTS.md; [delivery L1](../../../references/de
    `CredentialFake` or an `OAuthFake`, with invented keys. `<id>/<id>.test.ts` calls
    `runConformance(<connector>, <fake>())` and tests each operation through the kit's public
    functions, including each refusal.
-9. **Register it.** Add it to `CONNECTORS` in `packages/connectors/src/index.ts`; the Hub lists that
-   array and nothing else. Export its double from `packages/connectors/src/testing.ts`, for the Hub's
-   tests, never from the index: `index.test.ts` fails when the index loads a double. In
-   `packages/connectors/src/calls.ts`, add its `perProject` to the value `PER_PROJECT`, which
-   `catalog.test.ts` compares with the definitions, and, when apps read it, its reads to the type
-   `ConnectorReads`.
+9. **Register it.** Add it to `CONNECTORS` in `packages/connectors/src/index.ts`, the one
+   registration. Two other lines only when needed. When apps read it, add its reads to the type
+   `ConnectorReads` and its `perProject` to the value `PER_PROJECT`, both in
+   `packages/connectors/src/calls.ts`. When a Hub test uses its double, export the double from
+   `packages/connectors/src/testing.ts`, never from the index, which `index.test.ts` refuses.
 10. **Give the installation its OAuth app**, for `oauth2Code`: the key `<id>` with `clientId` and
     `clientSecret` in the file `HUB_CONNECTOR_APPS_FILE` names
     ([0057](../../../../docs/decisions/connectors/0057-connections-by-oauth.md)). The founder holds that file.
@@ -92,5 +99,6 @@ construction needs a card first (AGENTS.md; [delivery L1](../../../references/de
 
 ## Check it
 
-Commit, then run `pnpm run check:local <the connector's test files>`. When the skill's
-frontmatter changed, update the request snapshots.
+Commit, then run `pnpm run check:local <the connector's test files> packages/connectors/src/catalog.test.ts`.
+When the skill's frontmatter changed, update the request snapshots. Then open the pull request
+([delivery](../../../references/delivery.md)).
