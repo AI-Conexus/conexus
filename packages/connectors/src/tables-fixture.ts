@@ -67,7 +67,7 @@ export const SANKHYA_DISCOVERY: readonly ExpectedTable[] = [
     ['CODPROD', 'CODEMP', 'DTATUAL', 'CODLOCAL', 'CONTROLE', 'NUNOTA', 'SEQUENCIA'],
     'CHANGED DHALTER registry',
     false,
-    null,
+    8,
   ),
   row(
     'notas_impostos',

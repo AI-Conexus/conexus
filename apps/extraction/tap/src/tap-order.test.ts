@@ -144,15 +144,29 @@ test('a tabela mensal com ponto salvo e uma página fora da ordem: a rodada segu
   const state = {
     bookmarks: { efd: { replication_key_value: '2026-11', keyOrder: 'BYTES' as const } },
   }
+  // The first row's CODEMP is past the second's: the guard judges only the columns before DTREF.
   const failed = await round(
     { streams: WINDOW, state },
-    { rows: (sql, rows) => (sql.includes('FETCH NEXT') ? rows.toReversed() : rows) },
+    {
+      rows: (sql, rows) =>
+        sql.includes('FETCH NEXT')
+          ? rows.map((row, at) => (at === 0 ? [2, ...row.slice(1)] : row))
+          : rows,
+    },
   )
   assert.equal(failed.code, 1)
   assert.partialDeepStrictEqual(failed.result, { system: { code: 'PAGE_OUT_OF_ORDER' } })
   const next = await round({ streams: WINDOW, state: lastState(failed) })
   assert.equal(recordsOf(next, 'efd').length, 12)
   assert.equal(activated(next, 'efd').length, 1)
+})
+
+test('custos com hora numa data que a página lê como dia: a página é boa e as 40 linhas chegam', async () => {
+  const run = await round({ streams: [selected('TGFCUS', 'custos')] })
+  assert.equal(run.code, 0)
+  const rows = recordsOf(run, 'custos').map((row) => `${row.codprod} ${row.codlocal}`)
+  assert.equal(new Set(rows).size, 40)
+  assert.equal(activated(run, 'custos').length, 1)
 })
 
 test('um passe mensal salvo pela imagem anterior com o filtro que saiu: a tabela lê inteira e as outras seguem', async () => {

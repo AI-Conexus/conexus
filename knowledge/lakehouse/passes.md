@@ -69,8 +69,9 @@ A `COMPLETE` round opens a treatment run, and so does one that ended `COPY_PUBLI
 
 A source that shows fewer rows for a moment in both the page and the count is copied as seen. A
 page with a row missing before its last one is not noticed, and neither is a cursor list that sends
-an empty page with no cursor by mistake. The order check does not judge a date or two characters
-past ASCII, and it does not see rows skipped between two pages that are each in order.
+an empty page with no cursor by mistake. The order check judges only the key columns before the
+first date, which may keep an hour the page does not read. It does not judge two characters past
+ASCII, and it does not see rows skipped between two pages that are each in order.
 
 ## Decisions and rules
 

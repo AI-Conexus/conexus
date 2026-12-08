@@ -14,7 +14,6 @@ function textGoesBack(before: string, next: string): boolean {
   return next.charCodeAt(at) < Math.min(before.charCodeAt(at), 128)
 }
 
-/** A date is not judged: every database sorts and compares it one way, and a year before 1 has no text order. */
 function goesBack(type: TableColumnType | undefined, before: string, next: string): boolean {
   if (type === 'text') return textGoesBack(before, next)
   return (type === 'bigint' || type === 'numeric') && Number(next) < Number(before)
@@ -32,9 +31,13 @@ export function outOfOrder(
 ): boolean {
   const types = new Map(columns.map(({ name, type }) => [name, type]))
   const first: Row = Object.fromEntries(key.map((name, at) => [name, after?.[at]]))
+  // A date may keep an hour the page does not read, so two equal cells of it may not be equal in the
+  // source: neither it nor a column after it is judged.
+  const day = key.findIndex((name) => ['date', 'timestamp'].includes(types.get(name) ?? ''))
+  const judged = day === -1 ? key : key.slice(0, day)
   return rows.some((row, at) => {
     const before = rows[at - 1] ?? first
-    const name = key.find((each) => row[each] !== before[each])
+    const name = judged.find((each) => row[each] !== before[each])
     if (name === undefined) return false
     const was = before[name]
     const is = row[name]
