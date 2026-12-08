@@ -70,6 +70,7 @@ test('a seção: marcar outra mostra o nome sugerido, que se troca; Salvar grava
     ],
     interval: '24h',
     startDate: '2021-11-24',
+    fullRead: 'WEEKLY',
   })
 })
 
@@ -86,6 +87,7 @@ test('a seção: desmarcar e mudar o intervalo, Só manual incluído, gravam por
     tables: [{ source: 'TGFCAB', name: 'sankhya_tgfcab' }],
     interval: 'MANUAL',
     startDate: '2021-11-24',
+    fullRead: 'WEEKLY',
   })
   await waitFor(() => expect(within(section).queryByText('Itens das notas')).toBeNull())
 })
@@ -125,7 +127,7 @@ test('a seção: quem não gerencia cópias vê as caixas, Salvar, Rodar agora e
   const boxes = view.getAllByRole('checkbox')
   expect(boxes).toHaveLength(2)
   for (const box of boxes) expect(box.getAttribute('aria-disabled')).toBe('true')
-  for (const name of ['Salvar', 'Rodar agora', 'Ler de novo desde a data']) {
+  for (const name of ['Salvar', 'Rodar agora', 'Ler tudo de novo']) {
     expect(view.getByRole('button', { name }).hasAttribute('disabled')).toBe(true)
   }
   expect(view.queryByRole('button', { name: /^Outras tabelas/ })).toBeNull()
@@ -170,12 +172,12 @@ test('a seção: a rodada aberta no Hub aparece como Rodando…, e a recusa por 
   ).toBeTruthy()
 })
 
-test('ler de novo desde a data: o diálogo lista as tabelas que a data limita, cada uma com o que o lago troca, e Ler de novo pede whole: true', async () => {
+test('ler tudo de novo: o diálogo lista toda tabela copiada, cada uma com o que o lago troca, e Ler de novo pede whole: true', async () => {
   const { section, sent } = await openTables(server, {
     lake: copiedLake(['TGFCAB', 'TGFITE', 'TGFPAR'], { startDate: '2021-11-24' }),
   })
-  fireEvent.click(within(section).getByRole('button', { name: 'Ler de novo desde a data' }))
-  const dialog = await screen.findByRole('alertdialog', { name: 'Ler de novo desde 24/11/2021?' })
+  fireEvent.click(within(section).getByRole('button', { name: 'Ler tudo de novo' }))
+  const dialog = await screen.findByRole('alertdialog', { name: 'Ler tudo de novo?' })
   expect(within(dialog).getByText('O lago troca o que tem destas tabelas:')).toBeTruthy()
   const rows = within(dialog)
     .getAllByRole('listitem')
@@ -183,8 +185,8 @@ test('ler de novo desde a data: o diálogo lista as tabelas que a data limita, c
   expect(rows).toEqual([
     'Notas e pedidosSó o que mudou: o que veio antes da data, ou foi apagado no Sankhya, sai do lago.',
     'Itens das notasJanela por mês: trocam-se só os meses desde o mês da data.',
+    'ParceirosVem inteira: o que foi apagado no Sankhya sai do lago.',
   ])
-  expect(within(dialog).getByText('As outras tabelas seguem como sempre.')).toBeTruthy()
   fireEvent.click(within(dialog).getByRole('button', { name: 'Ler de novo' }))
   await waitFor(() => expect(sent.some((one) => one.path.endsWith('/lake-copy/run'))).toBe(true))
   expect(sent.find((one) => one.path.endsWith('/lake-copy/run'))?.body).toEqual({ whole: true })
@@ -192,24 +194,27 @@ test('ler de novo desde a data: o diálogo lista as tabelas que a data limita, c
   expect(screen.queryByRole('alertdialog')).toBeNull()
 })
 
-test('ler de novo desde a data: sem data o título diz "desde o começo" e Cancelar não chama nada', async () => {
+test('ler tudo de novo: sem data toda tabela vem inteira, e Cancelar não chama nada', async () => {
   const { section, sent } = await openTables(server, { lake: copiedLake(COPIED) })
-  fireEvent.click(within(section).getByRole('button', { name: 'Ler de novo desde a data' }))
-  const dialog = await screen.findByRole('alertdialog', { name: 'Ler de novo desde o começo?' })
+  fireEvent.click(within(section).getByRole('button', { name: 'Ler tudo de novo' }))
+  const dialog = await screen.findByRole('alertdialog', { name: 'Ler tudo de novo?' })
+  for (const row of within(dialog).getAllByRole('listitem')) {
+    expect(row.textContent).toContain('Vem inteira')
+  }
   fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
   expect(sent.filter((one) => one.method !== 'GET')).toHaveLength(0)
 })
 
-test('ler de novo desde a data: sem tabela que a data limite o botão não aparece', async () => {
+test('ler tudo de novo: vale também sem tabela que a data limite', async () => {
   const { section } = await openTables(server, {
     lake: copiedLake(['TGFPAR', 'TGFNFE'], { startDate: '2021-11-24' }),
   })
   expect(within(section).getByText('Parceiros')).toBeTruthy()
-  expect(within(section).queryByRole('button', { name: 'Ler de novo desde a data' })).toBeNull()
+  expect(within(section).getByRole('button', { name: 'Ler tudo de novo' })).toBeTruthy()
 })
 
-test('ler de novo desde a data: com a resposta already nada muda e as tabelas seguem Rodando…', async () => {
+test('ler tudo de novo: com a resposta already nada muda e as tabelas seguem Rodando…', async () => {
   const held: { view?: View } = {}
   const { view, section, sent } = await openTables(
     server,
@@ -222,12 +227,38 @@ test('ler de novo desde a data: com a resposta already nada muda e as tabelas se
     },
   )
   held.view = view
-  fireEvent.click(within(section).getByRole('button', { name: 'Ler de novo desde a data' }))
+  fireEvent.click(within(section).getByRole('button', { name: 'Ler tudo de novo' }))
   const dialog = await screen.findByRole('alertdialog')
   fireEvent.click(within(dialog).getByRole('button', { name: 'Ler de novo' }))
   expect(await within(section).findAllByText('Rodando…')).toHaveLength(2)
   expect(sent.filter((one) => one.path.endsWith('/lake-copy/run'))).toHaveLength(1)
   expect(sent.filter((one) => one.method === 'PUT')).toHaveLength(0)
+})
+
+test('a leitura inteira: o campo mostra a próxima, e Desligada grava por Salvar', async () => {
+  const { section, sent } = await openTables(server, { lake: lake() })
+  const view = within(section)
+  const field = view.getByRole('combobox', { name: 'Leitura inteira' })
+  expect(field.textContent).toContain('Todo domingo de madrugada')
+  expect(view.getByText(/^Próxima: domingo, 13\/12, às \d\d:07$/)).toBeTruthy()
+  await choose(field, 'Desligada')
+  expect(view.queryByText(/^Próxima:/)).toBeNull()
+  fireEvent.click(view.getByRole('button', { name: 'Salvar' }))
+  await waitFor(() => expect(PUTS(sent)).toHaveLength(1))
+  expect(PUTS(sent)[0]?.body).toMatchObject({ fullRead: 'OFF', interval: '24h' })
+  await waitFor(() =>
+    expect(view.getByRole('button', { name: 'Salvar' }).hasAttribute('disabled')).toBe(true),
+  )
+  expect(view.getByRole('combobox', { name: 'Leitura inteira' }).textContent).toContain('Desligada')
+})
+
+test('a leitura inteira: com Só manual a linha diz que nada roda sozinho', async () => {
+  const { section } = await openTables(server, { lake: lake() })
+  const view = within(section)
+  expect(view.queryByText('Com Só manual, nada roda sozinho.')).toBeNull()
+  await choose(view.getByRole('combobox', { name: 'Intervalo' }), 'Só manual')
+  expect(view.getByText('Com Só manual, nada roda sozinho.')).toBeTruthy()
+  expect(view.queryByText(/^Próxima:/)).toBeNull()
 })
 
 function PUTS<Call extends { method: string }>(sent: Call[]) {

@@ -89,6 +89,13 @@ export function everyText(interval: string): string {
 }
 
 export const MANUAL_HELP = 'A ligação só copia quando você clicar em Rodar agora.'
+export const WEEKLY_HELP = 'Todo domingo de madrugada, a ligação lê tudo de novo.'
+export const FULL_READ = 'Leitura inteira'
+export const FULL_READ_MANUAL = 'Com Só manual, nada roda sozinho.'
+
+export function nextFullText(when: string): string {
+  return `Próxima: ${when}`
+}
 
 export function reviewSinceText(since: string): string {
   return since === ''
@@ -124,7 +131,7 @@ export function chooseLeadText(system: string): string {
 }
 export const SAVE = 'Salvar'
 export const RUN_NOW = 'Rodar agora'
-export const READ_AGAIN = 'Ler de novo desde a data'
+export const READ_AGAIN = 'Ler tudo de novo'
 export const READ_AGAIN_CONFIRM = 'Ler de novo'
 export const REALLY_EMPTY = 'Está vazia mesmo'
 export function emptyTitle(label: string): string {
@@ -242,20 +249,28 @@ export function lastRunText(when: string): string {
   return `Última rodada ${when}`
 }
 
-const NEWER =
-  'A data nova vale a partir da próxima rodada. As linhas de antes dela continuam no lago até você ler de novo desde a data.'
+const NEWER = 'A data nova vale a partir da próxima rodada.'
+const BY_MONTH_STAY = 'nas tabelas lidas por mês, elas ficam.'
+const CONTINUE_WHERE_STOPPED = 'As próximas rodadas continuam de onde pararam.'
 
-/** What saving another date did, said once saved; null when the date did not change. */
-export function dateEffectText(before: string, after: string): string | null {
+/**
+ * What saving another date did, said once saved; null when the date did not change. `weekly`: a
+ * whole read comes by itself, so the date applies there without the button.
+ */
+export function dateEffectText(before: string, after: string, weekly: boolean): string | null {
   if (before === after) return null
-  if (after !== '' && (before === '' || after > before)) return NEWER
+  if (after !== '' && (before === '' || after > before)) {
+    return weekly
+      ? `${NEWER} Na próxima leitura inteira, as linhas de antes dela saem do lago; ${BY_MONTH_STAY}`
+      : `${NEWER} As linhas de antes dela continuam no lago até você clicar ${READ_AGAIN}; ${BY_MONTH_STAY}`
+  }
   const since = after === '' ? 'desde o começo' : `desde ${isoDayText(after)}`
-  return `As próximas rodadas continuam de onde pararam. Para trazer as linhas ${since}, clique ${READ_AGAIN}.`
+  return weekly
+    ? `${CONTINUE_WHERE_STOPPED} As linhas ${since} entram na próxima leitura inteira. Para trazer agora, clique ${READ_AGAIN}.`
+    : `${CONTINUE_WHERE_STOPPED} Para trazer as linhas ${since}, clique ${READ_AGAIN}.`
 }
 
-export function readAgainTitle(since: string): string {
-  return `Ler de novo ${since === '' ? 'desde o começo' : `desde ${isoDayText(since)}`}?`
-}
+export const READ_AGAIN_TITLE = `${READ_AGAIN}?`
 
 export const READ_AGAIN_LEAD = 'O lago troca o que tem destas tabelas:'
 export function leaveTitle(count: number): string {
@@ -266,10 +281,19 @@ export const LEAVE_LEAD = 'O lago apaga estas tabelas e as linhas delas:'
 export const LEAVE_CONFIRM = 'Tirar do lago'
 export const OTHERS_STAY = 'As outras tabelas seguem como sempre.'
 
-export function readAgainEffectText(kind: 'CHANGED' | 'WINDOW', system: string): string {
-  return kind === 'WINDOW'
-    ? 'Janela por mês: trocam-se só os meses desde o mês da data.'
-    : `Só o que mudou: o que veio antes da data, ou foi apagado no ${system}, sai do lago.`
+/** What a whole read changes in one table; `DATE_*` where a saved start date limits it. */
+export function readAgainEffectText(
+  effect: 'DATE_CHANGED' | 'DATE_WINDOW' | 'WHOLE',
+  system: string,
+): string {
+  switch (effect) {
+    case 'DATE_WINDOW':
+      return 'Janela por mês: trocam-se só os meses desde o mês da data.'
+    case 'DATE_CHANGED':
+      return `Só o que mudou: o que veio antes da data, ou foi apagado no ${system}, sai do lago.`
+    case 'WHOLE':
+      return `Vem inteira: o que foi apagado no ${system} sai do lago.`
+  }
 }
 
 const KEYS_GO = 'O Conexus apaga as chaves que guardou'

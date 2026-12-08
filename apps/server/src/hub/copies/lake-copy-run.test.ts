@@ -14,6 +14,7 @@ import {
   specOf,
   wholeOf,
 } from './test-lake-copy.ts'
+import { fullDueIn, fullOf, NEXT_SUNDAY } from './test-lake-clock.ts'
 
 test('marcar depois: a tabela nova dispara a rodada que lê inteira só ela, e o horário não muda', async (t) => {
   const on = await lakeCopyOn(t)
@@ -108,12 +109,13 @@ test('a data de hoje é a de São Paulo, não a do relógio da máquina', async 
   assert.equal(today.statusCode, 200, today.body)
 })
 
-test('ler de novo desde a data: whole só nas tabelas que a data limita, com a data na tarefa; com rodada aberta, já está rodando', async (t) => {
+test('ler tudo de novo: toda tabela marcada vai inteira, com a data na tarefa, e a próxima leitura inteira é no domingo; com rodada aberta, já está rodando', async (t) => {
   const on = await lakeCopyOn(t)
   const connection = await on.linked()
   const marks = { tables: [NOTAS, PARCEIROS], interval: '24h' }
   assert.equal((await on.put(connection, { ...marks, startDate: '2024-03-01' })).statusCode, 200)
   await finished(on, connection, ['sankhya_notas', 'sankhya_parceiros'])
+  await fullDueIn(on, connection, '2 hours')
 
   const queued = await on.run(connection, { whole: true })
   assert.equal(queued.statusCode, 202, queued.body)
@@ -124,7 +126,8 @@ test('ler de novo desde a data: whole só nas tabelas que a data limita, com a d
   assert.equal(runs[1]?.whole, true)
   const spec = specOf(on, runs[1]?.id)
   assert.equal(spec.startDate, '2024-03-01', 'the copy date is in the spec')
-  assert.deepEqual(wholeOf(on, runs[1]?.id), { sankhya_notas: true, sankhya_parceiros: false })
+  assert.deepEqual(wholeOf(on, runs[1]?.id), { sankhya_notas: true, sankhya_parceiros: true })
+  assert.deepEqual(await fullOf(on, connection), NEXT_SUNDAY)
 
   const before = await counts(on)
   for (const body of [{ whole: true }, {}]) {

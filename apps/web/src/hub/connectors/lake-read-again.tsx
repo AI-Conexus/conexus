@@ -12,21 +12,14 @@ import {
   OTHERS_STAY,
   READ_AGAIN_CONFIRM,
   READ_AGAIN_LEAD,
+  READ_AGAIN_TITLE,
   readAgainEffectText,
-  readAgainTitle,
   STOP_COPY,
   STOP_LEAD,
   STOP_OTHERS,
   STOP_TITLE,
   stopFirstLoadLead,
 } from './lake-text.ts'
-
-/** The copied tables a start date limits: the ones "Ler de novo desde a data" replaces in the lake. */
-export function readAgainTables(tables: readonly Table[]): Table[] {
-  return tables.filter(
-    (one) => one.copy.kind === 'MARKED' && one.limited && one.mode.kind !== 'FULL',
-  )
-}
 
 type Row = { key: string; label: string; detail: string; fact: boolean }
 
@@ -81,24 +74,26 @@ function TablesDialog(props: {
 
 type Ask = { pending: boolean; onConfirm: () => void; onCancel: () => void }
 
-/** "Ler de novo desde a data": what the lake trades in each table the date limits. */
+function effectOf(table: Table, since: string) {
+  if (since === '' || !table.limited) return 'WHOLE'
+  return table.mode.kind === 'WINDOW' ? 'DATE_WINDOW' : 'DATE_CHANGED'
+}
+
+/** "Ler tudo de novo": what the lake trades in each copied table, read from the saved date. */
 export function ReadAgainDialog(
   props: Ask & { open: boolean; since: string; system: string; tables: readonly Table[] },
 ) {
   return (
     <TablesDialog
       {...props}
-      title={readAgainTitle(props.since)}
+      title={READ_AGAIN_TITLE}
       lead={READ_AGAIN_LEAD}
       confirm={READ_AGAIN_CONFIRM}
-      others={OTHERS_STAY}
+      others={null}
       rows={props.tables.map((table) => ({
         key: table.source,
         label: table.label,
-        detail: readAgainEffectText(
-          table.mode.kind === 'WINDOW' ? 'WINDOW' : 'CHANGED',
-          props.system,
-        ),
+        detail: readAgainEffectText(effectOf(table, props.since), props.system),
         fact: false,
       }))}
     />

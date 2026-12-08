@@ -317,3 +317,20 @@ export function heldStart(t: TestContext, on: LakeRunOn) {
   t.after(() => runs.queue.stop())
   return { runs, arm: held.arm, reaching: held.reaching }
 }
+
+/** A start line of its own over this Hub, with some of its ports changed. */
+export function runsWith(
+  t: TestContext,
+  on: LakeRunOn,
+  change: Partial<Parameters<typeof createLakeRuns>[0]>,
+) {
+  const runs = createLakeRuns({
+    ...{ database: on.hub.test.database, source: on.hub.connectors.copies },
+    ...{ tasks: on.ports.tasks, tables: on.ports.tables, queue: on.ports.queue },
+    ...{ log: silent, clock: testClock(), companies: on.companies },
+    publications: async () => null,
+    ...change,
+  })
+  t.after(() => runs.queue.stop())
+  return runs
+}

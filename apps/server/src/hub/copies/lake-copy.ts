@@ -57,7 +57,7 @@ export type Marker = Readonly<{
 }>
 
 type State = Readonly<{
-  copy: { interval: string; startDate: string | null } | undefined
+  copy: { interval: string; startDate: string | null; fullRead: string } | undefined
   tables: readonly Row[]
   taken: ReadonlySet<string>
   runOpen: boolean
@@ -66,7 +66,11 @@ type State = Readonly<{
 
 async function stateOf(tx: CommandTx, at: Marker): Promise<State> {
   const [copy] = await tx
-    .select({ interval: lakeCopy.interval, startDate: lakeCopy.startDate })
+    .select({
+      interval: lakeCopy.interval,
+      startDate: lakeCopy.startDate,
+      fullRead: lakeCopy.fullRead,
+    })
     .from(lakeCopy)
     .where(eq(lakeCopy.connectionId, at.connectionId))
   const all = await tx
@@ -141,7 +145,8 @@ function planOf(
   for (const { name } of add)
     if (state.taken.has(name.toLowerCase())) throw new Failure('COPY_NAME_TAKEN')
   const remove = state.tables.filter((row) => !sources.has(row.source))
-  return { add, remove, interval: body.interval, startDate: body.startDate }
+  const { interval, startDate, fullRead } = body
+  return { add, remove, interval, startDate, fullRead }
 }
 
 export function awsDown(
@@ -234,7 +239,8 @@ async function dropUnmarked(deps: LakeCopyDeps, at: Marker, state: State, plan: 
 /**
  * Writes a connection's copy in one transaction that holds the person's role (security S8): the
  * request checked, the unmarked tables dropped in AWS, then the copy, its rows and, on a new
- * interval, its next time (none under MANUAL); after it, the clock told and, if a table was born,
+ * interval, its next time (none under MANUAL), and, on a new interval or whole read, its next whole
+ * read; after it, the clock told and, if a table was born,
  * one round that reads only it whole. Changing only the date or the interval starts nothing. The
  * last table unmarked takes the copy and its next time.
  */

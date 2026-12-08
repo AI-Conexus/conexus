@@ -1,5 +1,5 @@
-import type { LakeInterval, LakeRun, LakeTablesOfConnection } from '@conexus/hub-api'
-import { LAKE_INTERVALS } from '@conexus/hub-api'
+import type { LakeFullRead, LakeInterval, LakeRun, LakeTablesOfConnection } from '@conexus/hub-api'
+import { LAKE_FULL_READS, LAKE_INTERVALS } from '@conexus/hub-api'
 
 const INTERVAL_LABELS = {
   '15m': '15 min',
@@ -19,6 +19,20 @@ export function intervalText(interval: LakeInterval): string {
 export const INTERVAL_ITEMS = LAKE_INTERVALS.map((value) => ({
   value,
   label: INTERVAL_LABELS[value],
+}))
+
+const FULL_READ_LABELS = {
+  WEEKLY: 'Todo domingo de madrugada',
+  OFF: 'Desligada',
+} as const satisfies Record<LakeFullRead, string>
+
+export function fullReadText(fullRead: LakeFullRead): string {
+  return FULL_READ_LABELS[fullRead]
+}
+
+export const FULL_READ_ITEMS = LAKE_FULL_READS.map((value) => ({
+  value,
+  label: FULL_READ_LABELS[value],
 }))
 
 type Mode = LakeTablesOfConnection['tables'][number]['mode']

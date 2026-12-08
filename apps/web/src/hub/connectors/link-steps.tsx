@@ -37,6 +37,7 @@ import {
   STARTED,
   startedText,
   TESTING_LINE,
+  WEEKLY_HELP,
 } from './lake-text.ts'
 import { intervalText } from './lake-words.ts'
 import type { Stage } from './link-flow.ts'
@@ -156,6 +157,7 @@ export function WhenStep(props: {
               {props.interval === 'MANUAL' ? MANUAL_HELP : everyText(intervalText(props.interval))}
             </p>
           </IntervalField>
+          {props.interval !== 'MANUAL' && <p className="text-text-2">{WEEKLY_HELP}</p>}
           <section aria-label={REVIEW} className="flex flex-col gap-sm">
             <SectionTitle>{REVIEW}</SectionTitle>
             <ul className="flex flex-col">

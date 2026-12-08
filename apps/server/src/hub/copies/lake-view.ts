@@ -21,7 +21,12 @@ async function stored(database: Database, scope: CompanyScope, at: OfConnection)
   return database.read(scope, async (tx) => {
     const lake = await lakeOf(tx, at.companyId)
     const [copy] = await tx
-      .select({ interval: lakeCopy.interval, startDate: lakeCopy.startDate })
+      .select({
+        interval: lakeCopy.interval,
+        startDate: lakeCopy.startDate,
+        fullRead: lakeCopy.fullRead,
+        fullDueAt: lakeCopy.fullDueAt,
+      })
       .from(lakeCopy)
       .where(eq(lakeCopy.connectionId, at.connectionId))
     const named = await tx.select({ name: lakeTable.name }).from(lakeTable)
@@ -111,6 +116,8 @@ export async function lakeTablesOf(
   const empty = {
     interval: row.copy?.interval ?? null,
     startDate: row.copy?.startDate ?? null,
+    fullRead: row.copy?.fullRead ?? null,
+    nextFull: row.copy?.fullDueAt?.toISOString() ?? null,
     lastRun: null,
   }
   if (unavailable) return LakeTablesOfConnection.parse({ lake, ...empty, tables: [] })

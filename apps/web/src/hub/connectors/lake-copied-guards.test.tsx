@@ -29,9 +29,9 @@ test('com a rodada aberta Rodar agora e Ler de novo ficam desligados', async () 
     lake: copiedLake(COPIED, { lastRun: RUNNING_ROUND, startDate: '2021-11-24' }),
   })
   expect(section.getByRole('button', { name: 'Rodar agora' }).hasAttribute('disabled')).toBe(true)
-  expect(
-    section.getByRole('button', { name: 'Ler de novo desde a data' }).hasAttribute('disabled'),
-  ).toBe(true)
+  expect(section.getByRole('button', { name: 'Ler tudo de novo' }).hasAttribute('disabled')).toBe(
+    true,
+  )
 })
 
 test('um nome digitado e recusado sai uma vez só, ao lado da tabela', async () => {

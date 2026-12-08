@@ -37,6 +37,13 @@ export function dayMonthAndHour(instant: string): string {
   return `${dayAndMonth(instant)} ${clockOf(instant)}`
 }
 
+const WEEKDAY = new Intl.DateTimeFormat('pt-BR', { weekday: 'long' })
+
+/** A coming time by its weekday, as "domingo, 13/12, às 03:07". */
+export function weekdayAndHour(instant: string): string {
+  return `${WEEKDAY.format(new Date(instant))}, ${dayAndMonth(instant)}, às ${clockOf(instant)}`
+}
+
 export type DayGroup = 'TODAY' | 'YESTERDAY' | 'WEEK' | 'BEFORE'
 
 const MS_PER_DAY = 86_400_000

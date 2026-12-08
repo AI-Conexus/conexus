@@ -2,11 +2,12 @@ import type {
   CompanyId,
   ConnectionId,
   ConnectorEntry,
+  LakeFullRead,
   LakeInterval,
   LakeTablesOfConnection,
   RunLakeCopy,
 } from '@conexus/hub-api'
-import { LAKE_INTERVAL_DEFAULT } from '@conexus/hub-api'
+import { LAKE_FULL_READ_DEFAULT, LAKE_INTERVAL_DEFAULT } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
 import { ChevronDownIcon } from 'lucide-react'
 import { useState } from 'react'
@@ -21,7 +22,7 @@ import type { Picks, Table } from './lake-pick.ts'
 import { copyBody, groupsOf, isMarked, picksOfCopied, prefixOf } from './lake-pick.ts'
 import { Group, LakePicker } from './lake-picker.tsx'
 import { sendLakeCopy, sendLakeRun, sendLakeStop } from './lake-queries.ts'
-import { LeaveDialog, ReadAgainDialog, readAgainTables } from './lake-read-again.tsx'
+import { LeaveDialog, ReadAgainDialog } from './lake-read-again.tsx'
 import {
   dateEffectText,
   LAKE_TABLES,
@@ -35,13 +36,15 @@ type Props = { companyId: CompanyId; connectionId: ConnectionId; entry: Connecto
 
 const NAME_REFUSALS: ReadonlySet<string> = new Set(['COPY_NAME_INVALID', 'COPY_NAME_TAKEN'])
 
-/** What the person has edited so far: the picks, the interval and the date, against what is saved. */
+/** What the person has edited so far: the picks, the interval, the date and the whole read, against what is saved. */
 function useCopyEdit(props: Props) {
   const { lake } = props
   const [picks, setPicks] = useState<Picks>(() => picksOfCopied(lake.tables))
   const [interval, setInterval] = useState<LakeInterval>(lake.interval ?? LAKE_INTERVAL_DEFAULT)
   const savedSince = lake.startDate ?? ''
   const [since, setSince] = useState(savedSince)
+  const savedFullRead = lake.fullRead ?? LAKE_FULL_READ_DEFAULT
+  const [fullRead, setFullRead] = useState<LakeFullRead>(savedFullRead)
   const [reading, setReading] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const copied = lake.tables.filter(isMarked)
@@ -50,21 +53,23 @@ function useCopyEdit(props: Props) {
   const dirty =
     interval !== (lake.interval ?? LAKE_INTERVAL_DEFAULT) ||
     since !== savedSince ||
+    fullRead !== savedFullRead ||
     leaving.length > 0 ||
     others.some((one) => picks.marked.has(one.source))
   return {
     ...{ picks, setPicks, interval, setInterval, since, setSince, savedSince },
+    ...{ fullRead, setFullRead, savedFullRead },
     ...{ reading, setReading, confirming, setConfirming, leaving },
-    ...{ copied, others, dirty, again: readAgainTables(lake.tables) },
+    ...{ copied, others, dirty },
   }
 }
 
 type Edit = ReturnType<typeof useCopyEdit>
 
-/** The writes of the section: "Salvar" sets the copy, "Rodar agora" and "Ler de novo" ask for a round, "Parar cópia" asks the open one to stop. */
+/** The writes of the section: "Salvar" sets the copy, "Rodar agora" and "Ler tudo de novo" ask for a round, "Parar cópia" asks the open one to stop. */
 function useCopyWrites(props: Props, edit: Edit) {
   const { companyId, connectionId, entry, lake } = props
-  const { picks, interval, since, savedSince, setReading } = edit
+  const { picks, interval, since, savedSince, fullRead, setReading } = edit
   const hasTypedName = Object.keys(picks.parts).some((source) => picks.marked.has(source))
   const [note, setNote] = useState<string | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
@@ -89,6 +94,7 @@ function useCopyWrites(props: Props, edit: Edit) {
         picks,
         interval,
         since,
+        fullRead,
       })
       await save.mutateAsync({ params, body })
     } catch (error) {
@@ -99,7 +105,8 @@ function useCopyWrites(props: Props, edit: Edit) {
       }
       return
     }
-    setNote(dateEffectText(savedSince, since))
+    const weekly = fullRead === 'WEEKLY' && interval !== 'MANUAL'
+    setNote(dateEffectText(savedSince, since, weekly))
   }
 
   async function start(body: RunLakeCopy) {
@@ -225,14 +232,16 @@ function OtherTables(props: {
 
 /**
  * The copied tables of a connection and everything that changes them: the boxes, the other tables
- * of the system, the interval and "Desde", "Salvar", "Rodar agora" and "Ler de novo desde a data".
+ * of the system, the interval, "Desde" and "Leitura inteira", "Salvar", "Rodar agora" and
+ * "Ler tudo de novo".
  * Who does not manage copies sees the same controls turned off, with the sentence that says who can.
  */
 export function CopiedTables(props: Props & { editable: boolean; readAt: number }) {
   const edit = useCopyEdit(props)
   const writes = useCopyWrites(props, edit)
   const { picks, setPicks, interval, setInterval, since, setSince, savedSince } = edit
-  const { copied, others, dirty, again, reading, setReading } = edit
+  const { copied, others, dirty, reading, setReading } = edit
+  const { fullRead, setFullRead, savedFullRead } = edit
   const { leaving, confirming, setConfirming } = edit
   const { note, failure, nameRefusal, running, submit, start } = writes
   return (
@@ -262,10 +271,13 @@ export function CopiedTables(props: Props & { editable: boolean; readAt: number 
         interval={interval}
         since={since}
         savedSince={savedSince}
+        fullRead={fullRead}
+        nextFull={fullRead === savedFullRead ? props.lake.nextFull : null}
         dirty={dirty}
         saving={writes.saving}
         onInterval={setInterval}
         onSince={setSince}
+        onFullRead={setFullRead}
         onSave={() => (leaving.length > 0 ? setConfirming(true) : void submit())}
       />
       <Outcome note={dirty ? null : note} failure={failure} />
@@ -275,7 +287,6 @@ export function CopiedTables(props: Props & { editable: boolean; readAt: number 
         editable={props.editable}
         running={running}
         stale={since !== savedSince}
-        again={again.length}
         stop={writes.stop}
         onRun={() => void start({ whole: false })}
         onReadAgain={() => setReading(true)}
@@ -284,7 +295,7 @@ export function CopiedTables(props: Props & { editable: boolean; readAt: number 
         open={reading}
         since={savedSince}
         system={props.entry.name}
-        tables={again}
+        tables={copied}
         pending={writes.pending}
         onConfirm={() => void start({ whole: true })}
         onCancel={() => setReading(false)}
