@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import type { TestContext } from 'node:test'
 import { before, describe, it } from 'node:test'
 import type { Operation, OperationId, ProviderRequest } from '@conexus/connector-sdk'
 import { readToken, requestOf, tokenRequest, toRequest } from '@conexus/connector-sdk'
@@ -7,7 +8,7 @@ import { fetchText, SENT_AT } from '@conexus/connector-sdk/testing'
 import { z } from 'zod'
 import { sankhya } from './definition.ts'
 import { sankhyaFake } from './fake.ts'
-import { downloadSpec, fieldsOf, SITE, Spec } from './spec-source.ts'
+import { downloadSpec, fieldsOf, LoginAsked, SITE, Spec } from './spec-source.ts'
 
 // The documentation is Sankhya's ("Licença Sankhya") and the repository is public, so none of it is
 // kept here. The check reads it when it runs: SANKHYA_SPEC names a file or an address of the cut
@@ -16,6 +17,7 @@ import { downloadSpec, fieldsOf, SITE, Spec } from './spec-source.ts'
 
 const SKIP =
   'opt-in: sem SANKHYA_SPEC nem SANKHYA_SPEC_ONLINE: a conferência com a documentação não rodou'
+const LOGIN = 'a documentação do Sankhya pede login: nada foi conferido'
 
 async function readSpec(): Promise<Spec | null> {
   // biome-ignore lint/style/noProcessEnv: a switch of this one check, not the app's configuration
@@ -26,6 +28,16 @@ async function readSpec(): Promise<Spec | null> {
   }
   // biome-ignore lint/style/noProcessEnv: a switch of this one check, not the app's configuration
   return process.env.SANKHYA_SPEC_ONLINE === '1' ? downloadSpec() : null
+}
+
+/** A login asked for is the one failure to read that does not block: it is warned about, and nothing is checked. */
+async function unlessLogin(read: () => Promise<Spec | null>) {
+  try {
+    return { spec: await read(), login: false }
+  } catch (error) {
+    if (!(error instanceof LoginAsked)) throw error
+    return { spec: null, login: true }
+  }
 }
 
 /** `queried` is every key of the input that `request` puts in the query, not only the ones the probe sends; `bodied`, every field of a write's input as a dotted path. */
@@ -136,19 +148,25 @@ async function samples(): Promise<Sample[]> {
 describe('a documentação do Sankhya', () => {
   // Read once for the whole file (the online source takes a minute); a failed read fails the hook.
   let loaded: Spec | null = null
+  let skipped = SKIP
   before(async () => {
-    loaded = await readSpec()
+    const { spec, login } = await unlessLogin(readSpec)
+    loaded = spec
+    if (!login) return
+    skipped = `opt-in: ${LOGIN}`
+    // A GitHub workflow command: `test:docs` runs without process isolation so this line reaches the job's log.
+    process.stdout.write(`::warning::${LOGIN}\n`)
   })
 
   it('baixou', (t) => {
     const spec = loaded
-    if (!spec) return t.skip(SKIP)
+    if (!spec) return t.skip(skipped)
     assert.ok(Object.keys(spec.routes).length > 0, `a documentação do Sankhya não baixou (${SITE})`)
   })
 
   it('cada leitura confere com a documentação do Sankhya', async (t) => {
     const spec = loaded
-    if (!spec) return t.skip(SKIP)
+    if (!spec) return t.skip(skipped)
     const all = await samples()
     assert.deepEqual(
       all.flatMap((sample) => problemsOf(spec, sample)),
@@ -164,7 +182,7 @@ describe('a documentação do Sankhya', () => {
 
   it('recusa a rota que não existe e o filtro que a rota não declara', async (t) => {
     const spec = loaded
-    if (!spec) return t.skip(SKIP)
+    if (!spec) return t.skip(skipped)
     const all = await samples()
     const clientes = all.find((sample) => sample.id === 'clientes')
     assert.ok(clientes)
@@ -173,5 +191,50 @@ describe('a documentação do Sankhya', () => {
     const extra = { ...clientes.request, query: { ...clientes.request.query, bogus: '1' } }
     assert.equal(problemsOf(spec, { ...clientes, request: extra }).length, 1)
     assert.equal(problemsOf(spec, { ...clientes, queried: ['dataInicio'] }).length, 1)
+  })
+})
+
+describe('o download da documentação do Sankhya, sem rede', () => {
+  const block = JSON.stringify({
+    paths: { '/v1/exemplo': { get: { parameters: [{ name: 'page', in: 'query' }] } } },
+  })
+  const good = `# OpenAPI definition\n\`\`\`json\n${block}\n\`\`\``
+
+  function answering(t: TestContext, url: string, body: string, status = 200) {
+    t.mock.method(globalThis, 'fetch', async () =>
+      Object.defineProperty(new Response(body, { status }), 'url', { value: url }),
+    )
+  }
+
+  function read() {
+    return unlessLogin(() => downloadSpec(['exemplo']))
+  }
+
+  it('lê a página boa', async (t) => {
+    answering(t, `${SITE}/exemplo.md`, good)
+    const { spec, login } = await read()
+    assert.equal(login, false)
+    assert.deepEqual(spec?.routes, {
+      'GET /v1/exemplo': { page: 'exemplo', query: ['page'], body: [] },
+    })
+  })
+
+  it('reconhece o login: o pedido termina em outro host', async (t) => {
+    answering(t, 'https://pass.snk.services/realms/sankhya-pass', '<html>login</html>')
+    assert.deepEqual(await read(), { spec: null, login: true })
+  })
+
+  it('falha com a página sem o bloco no host certo', async (t) => {
+    answering(t, `${SITE}/exemplo.md`, '<html>login</html>')
+    await assert.rejects(read(), { name: 'Error', message: 'no OpenAPI block' })
+  })
+
+  it('falha com a página que não existe e com o erro de rede', async (t) => {
+    answering(t, `${SITE}/exemplo.md`, '', 404)
+    await assert.rejects(read(), { name: 'Error', message: /: 404$/ })
+    t.mock.method(globalThis, 'fetch', async () => {
+      throw new TypeError('fetch failed')
+    })
+    await assert.rejects(read(), { name: 'TypeError' })
   })
 })

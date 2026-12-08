@@ -55,6 +55,14 @@ const Page = z.object({
   paths: z.record(z.string(), z.object({ get: Method.optional(), post: Method.optional() })),
 })
 
+/** The site sends a reader it wants logged in to another host; that, and only that, is no failure of the check. */
+export class LoginAsked extends Error {}
+
+function refuseLogin(response: Response): void {
+  const { host } = new URL(response.url)
+  if (host !== new URL(SITE).host) throw new LoginAsked(`${SITE} sent the request to ${host}`)
+}
+
 function openApiOf(markdown: string): unknown {
   const after = markdown.split('# OpenAPI definition')[1] ?? ''
   const block = after.match(/```json\n([\s\S]*?)\n```/)
@@ -123,10 +131,11 @@ export function fieldsOf(schema: unknown, prefix = ''): string[] {
 }
 
 /** The cut of the documentation the ready operations use: one page per route, 3 s apart. */
-export async function downloadSpec(): Promise<Spec> {
+export async function downloadSpec(pages: readonly string[] = PAGES): Promise<Spec> {
   const routes: Record<string, z.infer<typeof Route>> = {}
-  for (const page of PAGES) {
-    const document = Json.parse(openApiOf(await fetchText(`${SITE}/${page}.md`)))
+  for (const page of pages) {
+    const text = await fetchText(`${SITE}/${page}.md`, undefined, refuseLogin)
+    const document = Json.parse(openApiOf(text))
     const parsed = Page.parse({ paths: resolve(document.paths, document) })
     for (const [path, item] of Object.entries(parsed.paths)) {
       for (const [method, found] of [
