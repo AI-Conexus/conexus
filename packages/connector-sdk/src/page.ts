@@ -7,10 +7,12 @@ type Limits = Readonly<{ seconds: number; bytes: number }>
 export async function fetchText(
   url: string,
   limits: Limits = { seconds: PAGE_SECONDS, bytes: PAGE_BYTES },
+  inspect?: (response: Response) => void,
 ): Promise<string> {
   const response = await globalThis.fetch(url, {
     signal: AbortSignal.timeout(limits.seconds * 1000),
   })
+  inspect?.(response)
   if (!response.ok) throw new Error(`${url}: ${response.status}`)
   const reader = response.body?.getReader()
   const chunks: Uint8Array[] = []

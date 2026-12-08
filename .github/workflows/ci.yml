@@ -282,7 +282,9 @@ jobs:
   # The ready Sankhya reads against Sankhya's public documentation, downloaded here and kept nowhere
   # (it is Sankhya's, "Licença Sankhya"). Its own job, so a page that did not download reads as
   # "a documentação do Sankhya não baixou" and not as a mismatch. The public site is a third party,
-  # so only a pull request that touches the connectors or this workflow runs it, and it blocks.
+  # so only a pull request that touches the connectors or this workflow runs it. It blocks, with one
+  # exception: when the site asks for a login (the request ends on another host), nothing is checked,
+  # the job shows a warning and passes.
   sankhya-docs:
     name: a documentação do Sankhya
     needs: scope
