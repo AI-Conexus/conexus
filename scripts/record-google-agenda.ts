@@ -8,6 +8,7 @@ import {
   granted,
   inclusive,
   login,
+  markedThenNothing,
   read,
   recordedRead,
   refusals,
@@ -72,16 +73,36 @@ async function measured(w: World, first: Granted, findings: Findings): Promise<V
   return inTime && statuses.every((status) => status === 200) ? 'SHAREABLE' : 'INCONCLUSIVE'
 }
 
+function worldOf(s: Session, door: Awaited<ReturnType<typeof localDoor>>): World {
+  const { auth } = s.connector
+  if (auth.kind !== 'oauth2_code') throw new Error('The connector has no OAuth login.')
+  return { s, auth, door, kept: new Kept(s) }
+}
+
+/** The short session for what the copy still lacks: one login, one event, two bodies. */
+export async function agendaCopySession(s: Session): Promise<void> {
+  const door = await localDoor(s.port)
+  s.say(`Open ${door.origin} in the browser signed in to the test account.`)
+  try {
+    const w = worldOf(s, door)
+    const full = await login(w, 'troca', null, 'Sign in, TICK the calendar box, and Continue.')
+    if (!full.scope.split(' ').includes(CALENDAR_SCOPE))
+      throw new Error('The calendar box was not ticked. Run it again and tick it.')
+    await markedThenNothing(w, full.access)
+    door.tell('Done: nothing more to do here. You may close this tab.')
+  } finally {
+    door.close()
+  }
+}
+
 /**
  * The whole session. The login without the calendar comes first, so that no later login disturbs
  * the measured one, and the person has nothing to do during the wait.
  */
 export async function agendaSession(s: Session): Promise<Findings> {
-  const { auth } = s.connector
-  if (auth.kind !== 'oauth2_code') throw new Error('The connector has no OAuth login.')
   const door = await localDoor(s.port)
   s.say(`Open ${door.origin} in the browser signed in to the test account.`)
-  const w: World = { s, auth, door, kept: new Kept(s) }
+  const w = worldOf(s, door)
   const findings: Findings = {
     verdict: 'INCONCLUSIVE',
     newRefreshKeySent: false,
