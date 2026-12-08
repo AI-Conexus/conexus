@@ -43,6 +43,18 @@ export const LAKE_RUN_FAILURE_CODES = [
 export const LakeRunFailureCode = z.enum(LAKE_RUN_FAILURE_CODES)
 export type LakeRunFailureCode = z.infer<typeof LakeRunFailureCode>
 
+/** The failures that may pass by themselves: a round ended by one of them is tried again. */
+export const LAKE_RETRIED_CODES = [
+  'COPY_SOURCE_UNREACHABLE',
+  'COPY_LAKE_UNAVAILABLE',
+  'COPY_TASK_LOST',
+  'COPY_LAKE_WRITE_FAILED',
+] as const satisfies readonly LakeRunFailureCode[]
+export type LakeRetriedCode = (typeof LAKE_RETRIED_CODES)[number]
+
+/** Founder, 2026-12-08: the round and two more tries. */
+export const LAKE_ATTEMPTS = 3
+
 export const SYSTEM_CODE_MAX = 64
 export const SYSTEM_MESSAGE_MAX = 1000
 
@@ -76,6 +88,8 @@ const LakeRunBase = {
   startedAt: z.iso.datetime(),
   /** On a table's runs: the table's own, from `lake_table_run` (T.39). */
   whole: z.boolean(),
+  /** 1, or which try this is after the failed ones before it, up to `LAKE_ATTEMPTS`. */
+  attempt: z.int().min(1),
 }
 const LakeRunCounts = {
   endedAt: z.iso.datetime(),
@@ -105,6 +119,8 @@ export const LakeRun = z.discriminatedUnion('outcome', [
     hiddenTable: z.boolean(),
     /** The system's answer, only for who reads the table; on no table, for who reads every table. */
     system: SystemMessage.nullable(),
+    /** When the Hub starts the next try by itself, as this round's end set it; null: it set none. */
+    retryAt: z.iso.datetime().nullable(),
   }),
   z.object({
     ...LakeRunBase,

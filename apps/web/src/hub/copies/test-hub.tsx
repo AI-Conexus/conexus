@@ -65,6 +65,8 @@ export function lakeRun(fields: Record<string, unknown> = {}): LakeRun {
     startedAt: '2026-11-02T13:00:00.000Z',
     endedAt: '2026-11-02T13:02:14.000Z',
     whole: false,
+    attempt: 1,
+    retryAt: null,
     outcome: 'COMPLETE',
     read: 118402,
     written: 118402,

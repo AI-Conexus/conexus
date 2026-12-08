@@ -32,6 +32,7 @@ function interrupted(stoppedBy: { name: string } | null) {
     startedAt: '2026-11-24T10:00:00.000Z',
     endedAt: '2026-11-24T10:05:00.000Z',
     whole: false,
+    attempt: 1,
     outcome: 'INTERRUPTED',
     read: 0,
     written: 0,

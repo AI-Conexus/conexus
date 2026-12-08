@@ -1,5 +1,12 @@
-import type { LakeFullRead, LakeInterval, LakeRun, LakeTablesOfConnection } from '@conexus/hub-api'
-import { LAKE_FULL_READS, LAKE_INTERVALS } from '@conexus/hub-api'
+import type {
+  LakeFullRead,
+  LakeInterval,
+  LakeRetriedCode,
+  LakeRun,
+  LakeTablesOfConnection,
+} from '@conexus/hub-api'
+import { LAKE_ATTEMPTS, LAKE_FULL_READS, LAKE_INTERVALS } from '@conexus/hub-api'
+import { clockOf } from '../../platform/dates.ts'
 
 const INTERVAL_LABELS = {
   '15m': '15 min',
@@ -55,36 +62,52 @@ export function isoDayText(day: string): string {
   return `${date}/${month}/${year}`
 }
 
-type Failed = Extract<LakeRun, { outcome: 'ERROR' }>['code']
+type Failed = Extract<LakeRun, { outcome: 'ERROR' }>
+
+/** What happened, in the failures the Hub tries again; what comes next is said by the round. */
+const OUTAGES = {
+  COPY_LAKE_UNAVAILABLE: () => 'A AWS não iniciou a cópia',
+  COPY_TASK_LOST: () => 'A cópia parou antes de terminar',
+  COPY_LAKE_WRITE_FAILED: () => 'Não deu para gravar no lago',
+  COPY_SOURCE_UNREACHABLE: (system) => `${system} não respondeu`,
+} as const satisfies Record<LakeRetriedCode, (system: string) => string>
 
 const RUN_FAILURES = {
-  COPY_LAKE_UNAVAILABLE: () => 'A AWS não iniciou a cópia. A próxima rodada tenta de novo.',
-  COPY_TASK_LOST: () => 'A cópia parou antes de terminar. A próxima rodada tenta de novo.',
-  COPY_LAKE_WRITE_FAILED: () => 'Não deu para gravar no lago. A próxima rodada tenta de novo.',
   COPY_PUBLISH_FAILED: () =>
     'Não deu para entregar uma tabela a um app. O lago está em dia; a próxima rodada tenta de novo.',
   COPY_SOURCE_NEEDS_REAUTH: (system) =>
     `${system} recusou o login da ligação. Reconecte a ligação.`,
   COPY_SOURCE_REFUSED: (system) => `${system} recusou a leitura.`,
-  COPY_SOURCE_UNREACHABLE: (system) => `${system} não respondeu. A próxima rodada tenta de novo.`,
   COPY_SOURCE_UNREADABLE: (system) =>
     `${system} respondeu algo que o Conexus não entende. A próxima rodada tenta de novo.`,
   // "uma tabela": until #1702 every table of the failed round shows this sentence.
   COPY_SOURCE_EMPTIED: (system) =>
     `${system} devolveu uma tabela sem nenhuma linha. O lago guardou as linhas dela e atualizou as outras tabelas. A próxima rodada lê de novo.`,
-} as const satisfies Record<Failed, (system: string) => string>
+} as const satisfies Record<Exclude<Failed['code'], LakeRetriedCode>, (system: string) => string>
 
-/** What a round that ended with an error says, by the code the Hub wrote on it. */
-export function runFailureText(code: Failed, system: string): string {
-  return RUN_FAILURES[code](system)
+function isOutage(code: Failed['code']): code is LakeRetriedCode {
+  return code in OUTAGES
+}
+
+/** What a round that ended with an error says: its code, and whether the Hub tries again. */
+export function runFailureText(run: Failed, system: string): string {
+  const { code } = run
+  if (!isOutage(code)) return RUN_FAILURES[code](system)
+  const happened = OUTAGES[code](system)
+  if (run.retryAt !== null)
+    return `${happened}. O Conexus tenta de novo às ${clockOf(run.retryAt)}.`
+  const spent = run.attempt >= LAKE_ATTEMPTS ? ` em ${LAKE_ATTEMPTS} tentativas` : ''
+  return `${happened}${spent}. A próxima rodada tenta de novo.`
+}
+
+/** Which try a round is, for a round that follows a failed one; null on a first one. */
+export function attemptText(attempt: number): string | null {
+  return attempt > 1 ? `tentativa ${attempt} de ${LAKE_ATTEMPTS}` : null
 }
 
 /** The sentence of a failed round, after where it stopped: its table by name, or only that it was another when the viewer does not read it. */
-export function stoppedRunText(
-  run: Extract<LakeRun, { outcome: 'ERROR' }>,
-  system: string,
-): string {
+export function stoppedRunText(run: Failed, system: string): string {
   const where = run.hiddenTable ? 'outra tabela' : run.failedTable
-  const failure = runFailureText(run.code, system)
+  const failure = runFailureText(run, system)
   return where === null ? failure : `Parou em ${where}. ${failure}`
 }

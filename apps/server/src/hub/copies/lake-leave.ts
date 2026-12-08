@@ -6,10 +6,11 @@ import type { ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { MACHINE_CLOCK } from '../runs/public.ts'
 import type { CompanyScope } from './lake-close.ts'
-import { companyScope, deleteParameter, lakeOf, lastClosedOf, openRoundOf } from './lake-close.ts'
+import { companyScope, deleteParameter, lakeOf, openRoundOf } from './lake-close.ts'
 import type { LakeCopyDeps } from './lake-copy.ts'
 import { awsDown, dropTables } from './lake-copy.ts'
 import { requestTaskStop, silenceWriter } from './lake-stop.ts'
+import { lastClosedOf } from './lake-retry.ts'
 import { lakeCopy, lakeTable } from './tables.ts'
 
 type Of = Readonly<{ companyId: CompanyId; connectionId: ConnectionId }>

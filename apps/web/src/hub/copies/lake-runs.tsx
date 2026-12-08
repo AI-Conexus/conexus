@@ -107,7 +107,7 @@ function RunRows(props: { run: LakeRun; readAt: number; system: string; tables: 
         </TableCell>
         {!phone && (
           <>
-            <TableCell className="px-sm">
+            <TableCell className="whitespace-normal px-sm">
               <span className="text-text-2">{kindOf(run)}</span>
             </TableCell>
             <TableCell className="px-sm">
@@ -156,7 +156,7 @@ export function Runs(props: {
       aria-label={RUN_COLUMNS_LABEL}
       columns={[
         { name: RUN_COLUMNS[0] },
-        { name: RUN_COLUMNS[1], leavesOnPhone: true, width: 'lg:w-48' },
+        { name: RUN_COLUMNS[1], leavesOnPhone: true, width: 'lg:w-56' },
         { name: RUN_COLUMNS[2], leavesOnPhone: true, width: 'lg:w-32' },
         { name: RUN_COLUMNS[3], leavesOnPhone: true, width: 'lg:w-28' },
         { name: RUN_COLUMNS[4], leavesOnPhone: true, width: 'lg:w-52' },

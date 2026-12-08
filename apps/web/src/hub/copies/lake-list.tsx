@@ -23,7 +23,7 @@ function rowsText(rows: number | null): string {
 function Label(props: { companyId: CompanyId; table: LakeTableSummary; system: string }) {
   const { table, system } = props
   const phone = useIsMobile()
-  const failed = table.lastRun?.outcome === 'ERROR' ? table.lastRun.code : null
+  const failed = table.lastRun?.outcome === 'ERROR' ? table.lastRun : null
   return (
     <span className="flex min-w-0 flex-col gap-xs">
       <span className="flex flex-wrap items-center gap-x-md gap-y-xs">

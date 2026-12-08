@@ -8,7 +8,13 @@ export {
   sinceOfTableText,
   WHOLE_HISTORY,
 } from './lake-text.ts'
-export { intervalText, modeText, runFailureText, stoppedRunText } from './lake-words.ts'
+export {
+  attemptText,
+  intervalText,
+  modeText,
+  runFailureText,
+  stoppedRunText,
+} from './lake-words.ts'
 export { LinkGone, LinkPage } from './link-page.tsx'
 export { ConnectorLogo } from './logo.tsx'
 export {

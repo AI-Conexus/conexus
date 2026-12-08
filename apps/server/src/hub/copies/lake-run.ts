@@ -16,6 +16,7 @@ import type { CompanyScope, RunEnd, TreatmentHooks } from './lake-close.ts'
 import { closeLakeRun, deleteParameter } from './lake-close.ts'
 import { NEXT_FULL } from './lake-due.ts'
 import { createLakeQueue } from './lake-queue.ts'
+import { takeRetry } from './lake-retry.ts'
 import type { Started } from './lake-spec.ts'
 import { readCopy, specOf, writeColumns } from './lake-spec.ts'
 import { sweepCopy } from './lake-sweep.ts'
@@ -59,6 +60,8 @@ export type LakeRunDeps = {
   clock?: StartClock
   /** Where ECS's stop of a task arrives: its consumer is the rounds' end. */
   queue: CopyQueue
+  /** The copies' clock, made after the rounds: woken when a close sets a next try. */
+  retrySet?: () => void
   /** The treatment, made after the copies: its rounds end through the same queue. */
   treatment?: () => TreatmentHooks
 }
@@ -206,17 +209,25 @@ async function start(deps: LakeRunDeps, line: Line, started: Started) {
   await line.inLine(() => launched(deps, line, started, { where, writer, spec }))
 }
 
-/** The round's `started_at`, from the database's clock; null when a round is already open. */
-async function opened(write: Writer, row: Omit<typeof lakeRun.$inferInsert, 'startedAt'>) {
+type NewRound = Omit<typeof lakeRun.$inferInsert, 'startedAt' | 'attempt'> &
+  Readonly<{ connectionId: ConnectionId }>
+
+/**
+ * The round opened, its pending try taken with it; `started_at` is the database's clock. Null when a
+ * round is already open.
+ */
+async function opened(write: Writer, row: NewRound) {
   try {
-    const [inserted] = await write((tx) =>
-      tx
+    return await write(async (tx) => {
+      const retry = await takeRetry(tx, row.connectionId)
+      const whole = row.whole || retry.whole
+      const [inserted] = await tx
         .insert(lakeRun)
-        .values({ ...row, startedAt: sql`statement_timestamp()` })
-        .returning({ startedAt: lakeRun.startedAt }),
-    )
-    if (inserted === undefined) throw new Error('the insert of the round returned no row')
-    return inserted.startedAt
+        .values({ ...row, whole, attempt: retry.attempt, startedAt: sql`statement_timestamp()` })
+        .returning({ startedAt: lakeRun.startedAt })
+      if (inserted === undefined) throw new Error('the insert of the round returned no row')
+      return { startedAt: inserted.startedAt, whole }
+    })
   } catch (error) {
     if (violatedConstraint(error) === 'lake_run_open_key') return null
     throw error
@@ -253,21 +264,22 @@ export function createLakeRuns(input: LakeRunDeps) {
     const where = copy.lake?.where ?? null
     await sweepCopy(deps, { at, connection, where, starting })
     const run = LakeRunId.parse(randomUUID())
-    const row = { id: run, companyId: at.companyId, connectionId: connection, whole, attempt: 1 }
-    const startedAt = await opened(write, row)
-    if (startedAt === null) {
+    const retryable = mayEmpty === undefined && !copy.tables.some((table) => table.firstLoad)
+    const row = { id: run, companyId: at.companyId, connectionId: connection, whole, retryable }
+    const round = await opened(write, row)
+    if (round === null) {
       deps.log.info({ ...fields, reason: 'ALREADY_RUNNING' }, 'COPY_RUN_SKIPPED')
       return { kind: 'ALREADY_RUNNING' }
     }
     deps.watch.opened(at.companyId, run)
     starting.add(run)
-    const order = startedAt.getTime()
+    const order = round.startedAt.getTime()
     const job: Promise<void> = start(deps, line, {
       at,
       connection,
       run,
       order,
-      whole,
+      whole: round.whole,
       mayEmpty,
       copy,
     })
@@ -278,7 +290,8 @@ export function createLakeRuns(input: LakeRunDeps) {
         pending.delete(job)
       })
     pending.add(job)
-    deps.log.info({ ...fields, runId: run, whole, waiting: line.waiting() }, 'COPY_RUN_QUEUED')
+    const queued = { ...fields, runId: run, whole: round.whole, waiting: line.waiting() }
+    deps.log.info(queued, 'COPY_RUN_QUEUED')
     return { kind: 'QUEUED', run }
   }
 

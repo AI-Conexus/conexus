@@ -15,6 +15,8 @@ const REFUSED = LakeRun.parse({
   startedAt: '2026-11-24T10:00:00.000Z',
   endedAt: '2026-11-24T10:05:00.000Z',
   whole: false,
+  attempt: 1,
+  retryAt: null,
   outcome: 'ERROR',
   code: 'COPY_SOURCE_EMPTIED',
   failedTable: 'sankhya_tgfite',

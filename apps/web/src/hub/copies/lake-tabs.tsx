@@ -32,6 +32,7 @@ import {
   NO_HISTORY,
   NO_VALUE,
   ORIGIN_FACT,
+  retryNextText,
   runKindText,
   START_FACT,
   systemAnswered,
@@ -53,6 +54,9 @@ export function Failed(props: { run: Extract<LakeRun, { outcome: 'ERROR' }>; sys
 
 function nextText(table: LakeTableSummary): string {
   if (table.interval === 'MANUAL') return MANUAL_NEXT
+  const retry = table.lastRun?.outcome === 'ERROR' ? table.lastRun.retryAt : null
+  if (retry !== null && (table.next === null || retry <= table.next))
+    return retryNextText(whenText(retry))
   return table.next === null ? NO_VALUE : whenText(table.next)
 }
 

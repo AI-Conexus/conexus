@@ -16,6 +16,7 @@ code:
   - packages/connector-sdk/src/tables-operation.ts
   - apps/extraction/src/conexus_extraction/update.py
   - apps/server/src/hub/copies/lake-close.ts
+  - apps/server/src/hub/copies/lake-retry.ts
   - apps/server/src/hub/copies/lake-spec.ts
 ---
 
@@ -79,6 +80,13 @@ only in a whole read with no start date.
 A `COMPLETE` round opens a treatment run, and so does one that ended `COPY_PUBLISH_FAILED` or
 `COPY_SOURCE_EMPTIED`, since the lake holds what the round read
 ([`lake-close.ts`](../../apps/server/src/hub/copies/lake-close.ts)).
+
+A round that ends in a failure that may pass by itself (the source or AWS did not answer, the task
+was lost, the lake refused the write) is [tried again](../../apps/server/src/hub/copies/lake-retry.ts)
+by the clock, 3 minutes later and then 9 minutes after that. Each try is a new round with its own
+start order, because the updater applies an order once; the tap goes on from the saved places. No
+try follows a round a person asked to stop, one that carried a first load or a confirmed-empty
+table, or one of a `MANUAL` copy, and any other start drops the pending try.
 
 ## What exists today
 

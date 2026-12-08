@@ -1,5 +1,6 @@
 import type { LakeRun } from '@conexus/hub-api'
 import { count } from '../../platform/dates.ts'
+import { attemptText } from '../connectors/public.ts'
 
 /** The words of the Dados screens (Capacidade 2, U4); the founder approves them at the step's end. */
 export const DATA_TITLE = 'Dados'
@@ -100,9 +101,18 @@ type Ended = Exclude<LakeRun, { outcome: 'RUNNING' }>
 
 /** What a round read, said by how it read; only a round that ended complete says "Completa". */
 export function runKindText(run: Ended): string {
-  if (run.outcome === 'COMPLETE')
-    return run.whole ? 'Completa · inteira' : 'Completa · só o que mudou'
-  return run.whole ? 'Inteira' : 'Só o que mudou'
+  const tried = attemptText(run.attempt)
+  const kind =
+    run.outcome === 'COMPLETE'
+      ? `Completa · ${run.whole ? 'inteira' : 'só o que mudou'}`
+      : run.whole
+        ? 'Inteira'
+        : 'Só o que mudou'
+  return tried === null ? kind : `${kind} · ${tried}`
+}
+
+export function retryNextText(when: string): string {
+  return `${when} (nova tentativa)`
 }
 
 /** Whether the system of the company answered in the failure: the answer of the Hub's or the AWS's own codes is not the system's to say. */

@@ -31,7 +31,7 @@ import {
   runTablesLabel,
   tableStateText,
 } from './lake-text.ts'
-import { runFailureText, stoppedRunText } from './lake-words.ts'
+import { attemptText, runFailureText, stoppedRunText } from './lake-words.ts'
 import { RunBadge } from './run-badge.tsx'
 
 /** A span from its start; one still going is as long as when the screen last read it. */
@@ -107,7 +107,7 @@ const TABLE_WIDTHS = [undefined, 'w-16', 'w-16', 'w-28', 'w-24', 'w-44'] as cons
 function RoundTables(props: { round: LakeCopyRun; readAt: number; system: string }) {
   const phone = useIsMobile()
   const { run, tables } = props.round
-  const failure = run.outcome === 'ERROR' ? runFailureText(run.code, props.system) : null
+  const failure = run.outcome === 'ERROR' ? runFailureText(run, props.system) : null
   const failedIn = run.outcome === 'ERROR' ? run.failedTable : null
   const onItsTable = tables?.some((table) => table.name === failedIn) ?? false
   const shown = RUN_TABLE_COLUMNS.map((name, at) => ({ name, width: TABLE_WIDTHS[at] })).filter(
@@ -168,6 +168,7 @@ function Round(props: { round: LakeCopyRun; readAt: number; system: string }) {
     props.readAt,
   )
   const read = readOfRound(props.round)
+  const tried = attemptText(run.attempt)
   return (
     <Collapsible
       open={open}
@@ -186,6 +187,7 @@ function Round(props: { round: LakeCopyRun; readAt: number; system: string }) {
               />
               {dayMonthAndHour(run.startedAt)}
             </CollapsibleTrigger>
+            {tried !== null && <span className="px-sm text-text-2">{tried}</span>}
             {phone && (
               <span className="px-sm text-text-2 tabular-nums">
                 {phoneCountsText(length, read)}
