@@ -30,23 +30,7 @@ async function hubOn(t: Parameters<typeof createTestDatabase>[0]) {
     log: silent,
     sendMail,
   })
-  const {
-    projects,
-    operations,
-    lakes,
-    apps,
-    modelAccounts,
-    conversations,
-    releaseConversations,
-    notifications,
-    connectors,
-    dataReads,
-    lakeCopies,
-    network,
-    treatment,
-    audit,
-    dataGrants,
-  } = subjectsOf({
+  const subjects = subjectsOf({
     mastraPool: test.mastraPool,
     database: test.database,
     config,
@@ -55,25 +39,7 @@ async function hubOn(t: Parameters<typeof createTestDatabase>[0]) {
     ...testAppPorts(config),
     log: silent,
   })
-  const app = await createHub(config, {
-    status,
-    identity,
-    operations,
-    lakes,
-    projects,
-    apps,
-    modelAccounts,
-    conversations,
-    releaseConversations,
-    notifications,
-    connectors,
-    dataReads,
-    lakeCopies,
-    network,
-    treatment,
-    audit,
-    dataGrants,
-  })
+  const app = await createHub(config, { status, identity, ...subjects })
   t.after(() => app.close())
   return { app, status, test }
 }
@@ -168,23 +134,7 @@ async function hubWithoutDatabase(t: Parameters<typeof unreachableDatabase>[0]) 
   const config = testConfig(await unreachableDatabaseUrl())
   const sendMail = testMail(config)
   const identity = createIdentity({ database, config, log: silent, sendMail })
-  const {
-    projects,
-    operations,
-    lakes,
-    apps,
-    modelAccounts,
-    conversations,
-    releaseConversations,
-    notifications,
-    connectors,
-    dataReads,
-    lakeCopies,
-    network,
-    treatment,
-    audit,
-    dataGrants,
-  } = subjectsOf({
+  const subjects = subjectsOf({
     mastraPool: testMastraPool(t, config),
     database,
     config,
@@ -193,25 +143,7 @@ async function hubWithoutDatabase(t: Parameters<typeof unreachableDatabase>[0]) 
     ...testAppPorts(config),
     log: silent,
   })
-  const app = await createHub(config, {
-    status,
-    identity,
-    operations,
-    lakes,
-    projects,
-    apps,
-    modelAccounts,
-    conversations,
-    releaseConversations,
-    notifications,
-    connectors,
-    dataReads,
-    lakeCopies,
-    network,
-    treatment,
-    audit,
-    dataGrants,
-  })
+  const app = await createHub(config, { status, identity, ...subjects })
   t.after(() => app.close())
   return app
 }

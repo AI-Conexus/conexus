@@ -68,7 +68,6 @@ the public one for every other.
 | What | Code |
 | --- | --- |
 | Operations, schemas and failure rows, by subject | [`packages/hub-api/src/`](../../packages/hub-api/src/) |
-| The page addresses the server answers with the screens | [`pages.ts`](../../packages/hub-api/src/pages.ts) |
 | The client | [`packages/client/src/`](../../packages/client/src/) |
 | The route | [`operation-route.ts`](../../apps/server/src/platform/operation-route.ts), [`http.ts`](../../apps/server/src/platform/http.ts) |
 | The emitter | [`emit-openapi.ts`](../../scripts/emit-openapi.ts) |
