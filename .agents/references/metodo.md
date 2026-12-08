@@ -499,3 +499,9 @@ Muda, só de documentos: a skill `conexus-connector` passa a começar por `pnpm 
 Em 2026-12-07, ao cartão #1844, à pergunta se podia corrigir essa frase da skill `conexus-connector` e fazer o merge quando os testes passassem, o fundador respondeu: "Pode corrigir essa frase. e fazer o merge quando o teste passar." (L20).
 
 Muda, só de documentos: `lake.md` e `gaps.md`, na skill `conexus-connector`, deixam de dizer que nenhum login OAuth copia para o lago. Quem não copia até o #1672 é a credencial `EXCLUSIVE`; a `SHAREABLE`, como a da Agenda Google, copia. Nenhuma regra muda.
+
+## Mudança de método: o 200 do endereço sem rota na S48
+
+Em 2026-12-07, ao cartão #1929, à pergunta que trazia a frase nova da regra S48, em que um endereço errado responde 200 e não 404, o fundador respondeu: "Aprova essas duas que você trouxe. E pode construir os cards sim, se fosse seguindo nossa metodologia, né? E fechar os PRs antigos, pode." (L20).
+
+Muda, só de documentos: na S48 do guia de segurança, um endereço sem rota fora de `/api/` e `/assets/` recebe a página das telas com 200, e a própria página diz em português que não encontrou; `/api/` e `/assets/` seguem com 404.
