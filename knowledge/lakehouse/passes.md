@@ -16,6 +16,7 @@ code:
   - packages/connector-sdk/src/tables-operation.ts
   - apps/extraction/src/conexus_extraction/update.py
   - apps/server/src/hub/copies/lake-close.ts
+  - apps/server/src/hub/copies/lake-spec.ts
 ---
 
 # What a pass keeps
@@ -32,8 +33,10 @@ following rounds from where it stopped.
 A pass that read a table whole, or a window's months, removes the rows it did not bring. When it
 brought no row at all and would remove some, the [updater](../../apps/extraction/src/conexus_extraction/update.py)
 keeps them and the round ends `COPY_SOURCE_EMPTIED`; the other tables are updated and published. A
-person with `manageCopies` then confirms that the table is empty, which starts one round that may
-empty it (`mayEmpty`).
+person with `manageCopies` then confirms that the table is empty, which starts one round that
+[reads that table whole](../../apps/server/src/hub/copies/lake-spec.ts) and may empty it
+(`mayEmpty`): a read of only the recent months would leave the older ones. A
+window table read under a start date still keeps the months before that date.
 
 A short or empty page is not the end of a read by itself. For a source table, the
 [kit](../../packages/connector-sdk/src/tables-read.ts) then counts the rows from the same filter and
@@ -52,6 +55,11 @@ the key as it compares it. The Sankhya sorts and compares a text key by its byte
 [refuses a page whose key goes back](../../packages/connector-sdk/src/tables-order.ts)
 (`PAGE_OUT_OF_ORDER`, not retried), and the tap drops the saved place and point, so the next round
 reads the table whole.
+
+A table declared `FULL` is read whole on every pass and saves no point
+([`pass.ts`](../../apps/extraction/tap/src/pass.ts)). A point left from when it was read by date does
+not count: the first whole pass already removes what the source no longer has. A pass by date that
+stopped halfway ends as it was planned, and the next one reads the table whole.
 
 The tap saves where each table stopped ([`point.ts`](../../apps/extraction/tap/src/point.ts)). For a
 source table read by a change column, the point is the source's highest value not after its own

@@ -189,7 +189,7 @@ function failing(double: Double, failures: number, fail: () => Response | never)
   }
 }
 
-const VENDEDORES = [selected('TGFVEN', 'vendedores')]
+const PARCEIROS = [selected('TGFPAR', 'parceiros')]
 
 test('a consulta que cai e volta: 5xx, 429 e a rede repetidos até cinco vezes, com a espera crescendo; um 4xx não', async () => {
   const kinds: [string, () => Response][] = [
@@ -202,30 +202,30 @@ test('a consulta que cai e volta: 5xx, 429 e a rede repetidos até cinco vezes, 
       },
     ],
   ]
-  const plain = recordsOf(await tap(sankhyaDouble(), { streams: VENDEDORES }), 'vendedores')
+  const plain = recordsOf(await tap(sankhyaDouble(), { streams: PARCEIROS }), 'parceiros')
   for (const [what, fail] of kinds) {
     const double = sankhyaDouble()
     const back = failing(double, 4, fail)
-    const run = await tap(double, { streams: VENDEDORES, fetch: back.fetch })
+    const run = await tap(double, { streams: PARCEIROS, fetch: back.fetch })
     assert.equal(run.code, 0, what)
     assert.equal(run.result, null, `${what}: nenhum TapFailure`)
-    assert.deepEqual(recordsOf(run, 'vendedores'), plain, `${what}: as linhas uma vez`)
+    assert.deepEqual(recordsOf(run, 'parceiros'), plain, `${what}: as linhas uma vez`)
     const waited = what === '429' ? [1500, 1500, 1500, 1500] : [2500, 4500, 8500, 16500]
     assert.deepEqual(run.waits, waited, what)
   }
   const double = sankhyaDouble()
   const down = await tap(double, {
-    streams: VENDEDORES,
+    streams: PARCEIROS,
     fetch: failing(double, 5, () => new Response('{}', { status: 502 })).fetch,
   })
   assert.equal(down.code, 1)
   assert.partialDeepStrictEqual(down.result, {
     code: 'COPY_SOURCE_UNREACHABLE',
-    table: 'vendedores',
+    table: 'parceiros',
   })
   const refused = sankhyaDouble()
   const once = failing(refused, 1, () => new Response('{"error":"bad"}', { status: 400 }))
-  const bad = await tap(refused, { streams: VENDEDORES, fetch: once.fetch })
+  const bad = await tap(refused, { streams: PARCEIROS, fetch: once.fetch })
   assert.equal(bad.code, 1)
   assert.equal(once.count(), 3, 'o dicionário, o teto e o logout: o 4xx não se repete')
   assert.deepEqual(bad.waits, [])

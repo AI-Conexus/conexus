@@ -88,7 +88,7 @@ const CORE_TABLES: readonly Row[] = [
     group: 'precos',
     table: 'TGFEXC',
     key: ['NUTAB', 'CODPROD', 'CODLOCAL', 'CONTROLE'],
-    mode: changed('DHALTREG', true),
+    mode: FULL,
   },
   {
     name: 'parceiros',
@@ -144,7 +144,7 @@ const CORE_TABLES: readonly Row[] = [
     group: 'cadastros',
     table: 'TGFVEN',
     key: ['CODVEND'],
-    mode: changed('DTALTER', true),
+    mode: FULL,
   },
   {
     name: 'estoque',
@@ -162,7 +162,7 @@ const CORE_TABLES: readonly Row[] = [
     group: 'precos',
     table: 'TGFTAB',
     key: ['NUTAB'],
-    mode: changed('DTALTER', true),
+    mode: FULL,
   },
   {
     name: 'tipos_operacao',
@@ -190,7 +190,7 @@ const CORE_TABLES: readonly Row[] = [
     group: 'produtos',
     table: 'TGFGRU',
     key: ['CODGRUPOPROD'],
-    mode: changed('DHALTER', true),
+    mode: FULL,
     exclude: ['IMAGEM'],
   },
   {
@@ -200,7 +200,7 @@ const CORE_TABLES: readonly Row[] = [
     group: 'cadastros',
     table: 'TSIEMP',
     key: ['CODEMP'],
-    mode: changed('DHALTER', true),
+    mode: FULL,
     exclude: ['LOGOMARCA'],
   },
   {
@@ -219,7 +219,7 @@ const CORE_TABLES: readonly Row[] = [
     group: 'cadastros',
     table: 'TGFNAT',
     key: ['CODNAT'],
-    mode: changed('DHALTER', true),
+    mode: FULL,
   },
   {
     name: 'locais_estoque',
@@ -246,7 +246,7 @@ const CORE_TABLES: readonly Row[] = [
     group: 'cadastros',
     table: 'TSICID',
     key: ['CODCID'],
-    mode: changed('DTALTER', true),
+    mode: FULL,
   },
   {
     name: 'estados',
@@ -255,7 +255,7 @@ const CORE_TABLES: readonly Row[] = [
     group: 'cadastros',
     table: 'TSIUFS',
     key: ['CODUF'],
-    mode: changed('DHALTREG', true),
+    mode: FULL,
   },
   {
     name: 'custos',
@@ -265,7 +265,7 @@ const CORE_TABLES: readonly Row[] = [
     group: 'produtos',
     table: 'TGFCUS',
     key: ['CODPROD', 'CODEMP', 'DTATUAL', 'CODLOCAL', 'CONTROLE', 'NUNOTA', 'SEQUENCIA'],
-    mode: changed('DHALTER', true),
+    mode: FULL,
   },
 ]
 

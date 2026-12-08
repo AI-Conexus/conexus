@@ -6,9 +6,9 @@ description: The direction of Conexus, its 16 milestones in order, what is not d
 
 O que fazer e em que estado está cada coisa fica no
 [quadro do projeto](https://github.com/orgs/AI-Conexus/projects/1), com um cartão por passo. Esta
-página guarda a direção e a ordem dos marcos, sem lista de tarefas. O que cada marco entrega e como
-ele fecha está nos [marcos do GitHub](https://github.com/AI-Conexus/conexus/milestones); se esta
-página divergir deles, valem eles.
+página guarda a direção e a ordem dos marcos, sem lista de tarefas. O quadro diz quais cartões são de
+cada marco, e a página do marco, em `marcos/` no conexus-notes, diz como ele fecha; se esta página
+divergir deles, valem eles.
 
 ## O que o Conexus é
 
@@ -108,25 +108,25 @@ texto deles está no
 
 | Etapa antiga | Marco de hoje | Decisão sua e conhecimento que ela traz |
 | --- | --- | --- |
-| Lago, etapa 3: os agentes leem o lago | M2 ([#1647](https://github.com/AI-Conexus/conexus/issues/1647), o Hub lê) e M4 ([#1691](https://github.com/AI-Conexus/conexus/issues/1691), o agente responde) | |
-| Lago, etapa 5: a credencial exclusiva | P1 ([#1672](https://github.com/AI-Conexus/conexus/issues/1672)) | |
-| Lago, etapa 6: a tabela que o kit não declara | M2 ([#1700](https://github.com/AI-Conexus/conexus/issues/1700)) | |
-| Lago, etapa 7: a primeira carga numa tarde | M2 ([#1701](https://github.com/AI-Conexus/conexus/issues/1701)); a passada inteira, M1 ([#1460](https://github.com/AI-Conexus/conexus/issues/1460)) | |
-| Lago, a porta de fora | M2 ([#1704](https://github.com/AI-Conexus/conexus/issues/1704)) | |
-| 24.6 Workflows e automações | M7 ([#1709](https://github.com/AI-Conexus/conexus/issues/1709) as automações, [#1712](https://github.com/AI-Conexus/conexus/issues/1712) os gatilhos) | O gatilho do Sankhya. Workflows dinâmicos do Mastra |
-| 21.1 Ver o que acontece: a Atividade, o painel e o uso por empresa | M10 ([#1714](https://github.com/AI-Conexus/conexus/issues/1714), [#1715](https://github.com/AI-Conexus/conexus/issues/1715)) | O OTel ao lado do rastro do Mastra no banco dele (0068) |
-| 16 Atualizar sem cortar a conversa | M10 ([#1873](https://github.com/AI-Conexus/conexus/issues/1873)) | Consertos de execução da auditoria. Testes 9 e 10 |
-| 22 Ensaio geral: restaura tudo junto | M10 ([#1872](https://github.com/AI-Conexus/conexus/issues/1872)) | O lugar da cópia fora do Neon. Ensaios das etapas 2, 7, 9, 12 e 13 |
-| A conta oficial da AWS: o lago na sua conta | M10 ([#1718](https://github.com/AI-Conexus/conexus/issues/1718)) | Região, conta, cotas e certificado. A 0072, linha por linha |
-| 23 As outras empresas usam o Conexus | M11 ([#1723](https://github.com/AI-Conexus/conexus/issues/1723)); os riscos aceitos, M10 ([#1868](https://github.com/AI-Conexus/conexus/issues/1868)) | Os riscos aceitos. O plano pago. A seção 11 da arquitetura |
+| Lago, etapa 3: os agentes leem o lago | M2 (o Hub lê) e M4 (o agente responde) | |
+| Lago, etapa 5: a credencial exclusiva | P1 | |
+| Lago, etapa 6: a tabela que o kit não declara | M2 | |
+| Lago, etapa 7: a primeira carga numa tarde | M2; a passada inteira, M1 | |
+| Lago, a porta de fora | M2 | |
+| 24.6 Workflows e automações | M7 (as automações e os gatilhos) | O gatilho do Sankhya. Workflows dinâmicos do Mastra |
+| 21.1 Ver o que acontece: a Atividade, o painel e o uso por empresa | M10 | O OTel ao lado do rastro do Mastra no banco dele (0068) |
+| 16 Atualizar sem cortar a conversa | M10 | Consertos de execução da auditoria. Testes 9 e 10 |
+| 22 Ensaio geral: restaura tudo junto | M10 | O lugar da cópia fora do Neon. Ensaios das etapas 2, 7, 9, 12 e 13 |
+| A conta oficial da AWS: o lago na sua conta | M10 | Região, conta, cotas e certificado. A 0072, linha por linha |
+| 23 As outras empresas usam o Conexus | M11; os riscos aceitos, M10 | Os riscos aceitos. O plano pago. A seção 11 da arquitetura |
 
 **Sem lugar certo hoje.** O texto fica como era, até você decidir:
 
 - **24.6, o fluxo do orçamento.** "Monta conversando o fluxo do orçamento do Sankhya"; "Seu orçamento
   é o aceite". Nenhum cartão do M7 traz esse fluxo.
 - **24.7 Canais: o agente no Telegram.** Sem ninguém da empresa olhando, `toolApprovers:
-  'requester'`; até lá, nenhuma escrita que pergunta (`D1`). O canal do M7 é o WhatsApp
-  ([#1710](https://github.com/AI-Conexus/conexus/issues/1710)); se o Telegram continua é a pergunta do [#1757](https://github.com/AI-Conexus/conexus/issues/1757).
+  'requester'`; até lá, nenhuma escrita que pergunta (`D1`). O canal do M7 é o WhatsApp;
+  se o Telegram continua é a pergunta do [#1757](https://github.com/AI-Conexus/conexus/issues/1757).
 - **20.2 App que se atualiza com um aviso do fornecedor.** S48, num workflow do Mastra. O [#1712](https://github.com/AI-Conexus/conexus/issues/1712)
   deixa de fora o aviso que chega de um sistema de fora.
 

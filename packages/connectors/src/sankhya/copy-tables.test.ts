@@ -62,12 +62,12 @@ test('o Sankhya declara as tabelas que as sondas fecharam, e o dicionário dá a
   assert.partialDeepStrictEqual(measured, {
     TGFCUS: {
       key: ['CODPROD', 'CODEMP', 'DTATUAL', 'CODLOCAL', 'CONTROLE', 'NUNOTA', 'SEQUENCIA'],
-      mode: { kind: 'CHANGED', column: 'DHALTER', registry: true },
+      mode: { kind: 'FULL' },
     },
     TGFICM: { mode: { kind: 'FULL' } },
     TGFIPI: { key: ['CODIPI'], mode: { kind: 'FULL' } },
     TGFCFO: { key: ['CODCFO'], mode: { kind: 'FULL' } },
-    TGFAJA: { key: ['NUAJA'], mode: { kind: 'CHANGED', column: 'DTALTER', registry: true } },
+    TGFAJA: { key: ['NUAJA'], mode: { kind: 'FULL' } },
     TGFCTS: { mode: { kind: 'FULL' } },
     TCBSALEMP: {
       key: ['CODEMP', 'CODCTACTB', 'CODCENCUS', 'CODPROJ', 'REFERENCIA', 'CODEMPDEST'],
@@ -242,8 +242,6 @@ test('o que a data limita: as quatro de movimento e as de janela; os cadastros e
     ['estoque_contagens', 'DTCONTAGEM'],
     ['lancamentos_contabeis', 'REFERENCIA'],
   ])
-  for (const name of ['parceiros', 'produtos', 'vendedores', 'precos_tabelas'])
-    assert.partialDeepStrictEqual(tableOf(name).mode, { kind: 'CHANGED', registry: true }, name)
 })
 
 test('a data inicial e o ponto salvo: a página só traz o que mudou desde eles, e a linha sem data fica fora', async () => {
@@ -270,7 +268,8 @@ test('a coluna que o dicionário não lista: a descoberta a traz pelo tipo do Or
     { name: 'DHALTER', type: 'timestamp', description: 'DHALTER' },
   )
   const reach = await tableReachOf(sankhya, sankhyaFake())
-  const table = tableOf('empresas')
+  const mode = { kind: 'CHANGED', column: 'DHALTER', registry: true } as const
+  const table = { ...tableOf('empresas'), mode }
   const ceiling = await tableCeiling({ ...reach, table, columns: empresas })
   assert.deepEqual(ceiling, { kind: 'CEILING', value: '2026-11-11T08:30:00' })
   const without = empresas.filter(({ name }) => name !== 'DHALTER')
