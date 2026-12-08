@@ -3,7 +3,7 @@
 The first message of a worker session. Firstmate fills it in, and this file owns its shape. The
 founder approved this pattern on 2026-12-08 (`metodo.md`). It follows Infinitary at commit
 `a5437dc2`: there the host fills a fixed template, and no model writes it
-(`src/core/orchestrator/intentBrief.ts:24-31`). A short brief in a fixed form is better than a long
+(`intentBrief.ts:24-31`, in its folder `src/core/orchestrator`). A short brief in a fixed form is better than a long
 one. The house rules are given by pointer: `AGENTS.md`, the skill for the type and the card. A rule
 that the brief restates drifts away from its guide.
 
@@ -59,7 +59,7 @@ A build brief also says the following:
 ## The worker's first step
 
 Do this before the first edit. A reviewer, QA or a study does it before its first run. Infinitary
-`src/core/pi/piResources.ts:336-337`:
+`piResources.ts:336-337` (folder `src/core/pi`):
 
 > First brief yourself: restate the goal, derive acceptance criteria from it and the user's words,
 > and list constraints. The user's words outrank every elaboration, including yours.
@@ -79,7 +79,7 @@ report `blocked` before building, and say what can be built meanwhile.
 Before dispatch, firstmate prints the size of each brief in words, with its type, and keeps that
 count with the brief. There is no bound yet. A later test checks whether size matters (item 6 of
 the founder's approval). Infinitary bounds its fixed context with a test
-(`tests/helpers/promptBudget.ts:25-82`).
+(`promptBudget.ts:25-82`, folder `tests/helpers`).
 
 ## A change mid-task
 
@@ -87,7 +87,7 @@ Change the brief, not a pile of messages. Firstmate rewrites the goal or the fie
 leaves the founder's words untouched. Then it appends a line to an **Amendments** list at the end
 of the brief: the date, what changed and why, and the founder's words when he gave some. Infinitary
 does the same: "Goal edits amend host scope, never the captain's verbatim words"
-(`src/core/tasks/taskFieldEdits.ts:530-545`, `amendBriefGoal` at `intentBrief.ts:219-236`). The
+(`taskFieldEdits.ts:530-545`, folder `src/core/tasks`, `amendBriefGoal` at `intentBrief.ts:219-236`). The
 worker reads the brief again and repeats its first step for what changed.
 
 ## Other references

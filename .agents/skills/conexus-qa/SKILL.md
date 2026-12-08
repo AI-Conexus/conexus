@@ -17,8 +17,8 @@ An agent that built no unit of the card, on Opus or Sonnet.
 
 ## What it receives
 
-The pull request, its head commit, the card and the task folder that firstmate names, in the QA
-shape of [the brief](../../references/brief.md). Take its first step before step 1. It reads [`AGENTS.md`](../../../AGENTS.md), this skill, the card, [design](../../../docs/guides/design.md)
+The pull request, its head commit, the card and the task folder firstmate names
+([brief](../../references/brief.md): its first step comes first). It reads [`AGENTS.md`](../../../AGENTS.md), this skill, the card, [design](../../../docs/guides/design.md)
 and [testing](../../../docs/guides/testing.md).
 
 ## Steps
