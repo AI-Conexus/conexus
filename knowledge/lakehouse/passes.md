@@ -50,7 +50,7 @@ A `COMPLETE` round opens a treatment run, and so does one that ended `COPY_PUBLI
 ## What exists today
 
 A source that shows fewer rows for a moment in both the page and the count is copied as seen. A
-full page with a row missing in its middle is not noticed, and neither is a cursor list that sends
+page with a row missing before its last one is not noticed, and neither is a cursor list that sends
 an empty page with no cursor by mistake.
 
 ## Decisions and rules

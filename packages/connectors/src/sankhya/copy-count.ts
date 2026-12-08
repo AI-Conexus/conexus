@@ -1,16 +1,17 @@
 import type { TableCountInput } from '@conexus/connector-sdk'
 import {
   defineOperation,
+  ExactNumber,
   SourceTable,
   TableCountInput as TableCountInputSchema,
 } from '@conexus/connector-sdk'
 import { z } from 'zod'
 import { gatewayAnswer } from './answers.ts'
-import { Cell, fromSql, whole } from './copy-reads.ts'
+import { fromSql, whole } from './copy-reads.ts'
 import { pageQueryRequest, QueriedCells } from './door.ts'
 
 /** A count answers one row with one number. Anything else is no count: a null or a blank read as 0 would end the read. */
-const Counted = Cell.pipe(z.string().regex(/^\d+$/)).transform(Number)
+const Counted = ExactNumber.pipe(z.int().min(0))
 
 const Count = z
   .object({ linhas: z.tuple([z.tuple([Counted])]), completo: z.boolean() })

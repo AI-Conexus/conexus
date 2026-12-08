@@ -298,7 +298,7 @@ function pageSql(input: TablePageInput): string {
  * double's digits as its source text, `numbers: 'EXACT'`), a text, a CLOB and the dates the page
  * converted as text. A BLOB comes as base64 text in the double; its real form is not measured.
  */
-export const Cell = z.union([z.string(), z.number().transform(String), z.null()])
+const Cell = z.union([z.string(), z.number().transform(String), z.null()])
 
 const Page = z.object({ linhas: z.array(z.array(Cell)), completo: z.boolean() })
 
