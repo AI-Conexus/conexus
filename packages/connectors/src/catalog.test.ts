@@ -24,7 +24,7 @@ test('o que o app lê do kit diz, de cada conector que ele lê, quantas ligaçõ
     assert.equal(connectorOf(id)?.perProject, perProject, id)
 })
 
-/** Each line of a connector's folder that holds `<folder>.invalid`, the address `pnpm run new-connector` leaves in it. */
+/** Each line of a connector's folder that holds a `.invalid` address, which marks what the template invented. */
 function inventedLines(folder: string): string[] {
   const root = join(import.meta.dirname, folder)
   return readdirSync(root, { recursive: true, withFileTypes: true })
@@ -35,7 +35,7 @@ function inventedLines(folder: string): string[] {
       readFileSync(file, 'utf8')
         .split('\n')
         .flatMap((line, at) =>
-          line.includes(`${folder}.invalid`)
+          /\.invalid\b/.test(line)
             ? [`${relative(import.meta.dirname, file)}:${at + 1}`]
             : [],
         ),
@@ -44,6 +44,7 @@ function inventedLines(folder: string): string[] {
 
 test('nenhum conector guarda um endereço do modelo', () => {
   assert.notDeepEqual(inventedLines('meu-sistema'), [], 'the template holds its own')
+  assert.equal(connectorOf('meu-sistema'), undefined, 'the template is never in CONNECTORS')
   const written = readdirSync(import.meta.dirname, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && entry.name !== 'meu-sistema')
     .flatMap((entry) => inventedLines(entry.name))

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { z } from 'zod'
 
 const Recording = z.object({
-  service: z.url(),
+  service: z.string().min(1),
   recordedAt: z.iso.date(),
   status: z.number().int(),
   body: z.record(z.string(), z.unknown()),

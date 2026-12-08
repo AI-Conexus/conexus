@@ -7,7 +7,10 @@ import { ConnectorId } from '@conexus/connector-sdk'
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { into: { type: 'string', default: join(import.meta.dirname, '../src') } },
+  options: {
+    into: { type: 'string', default: join(import.meta.dirname, '../src') },
+    help: { type: 'boolean' },
+  },
 })
 const [id = '', name = ''] = positionals
 
@@ -16,7 +19,7 @@ function refuse(detail: string): never {
   process.exit(1)
 }
 
-if (positionals.length !== 2) refuse('usage: pnpm run new-connector <id> "<Name>"')
+if (values.help || positionals.length !== 2) refuse('usage: pnpm run new-connector <id> "<Name>"')
 if (!ConnectorId.safeParse(id).success)
   refuse(`"${id}" is no id: 2 to 32 of a-z, 0-9 and -, a letter first, like google-agenda`)
 if (!/^[\p{L}\p{N}][\p{L}\p{N} .&-]*$/u.test(name))

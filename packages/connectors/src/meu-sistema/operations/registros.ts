@@ -43,6 +43,7 @@ function answer(answer: ProviderAnswer): Answered<Rows> {
 // docs.meu-sistema.invalid/registros: the route, the most rows a page takes and a cursor's age.
 const PAGE_ROWS = 100
 
+// meu-sistema.invalid: the read's name, label and summary in Portuguese; the name is permanent once shipped.
 export const registros = defineOperation({
   id: 'registros',
   class: 'read',
