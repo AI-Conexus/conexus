@@ -229,12 +229,22 @@ const NoteChange = z.object({
     .optional(),
 })
 
-/** The double's own routes, which no real Sankhya has: a test changes a note, a NF-e or the columns between two reads. */
+/** Esvaziar and devolver a table's rows: whether it did, or `undefined` for another route. */
+function rowsRoute(what: string | undefined, table: string, tables: CopyTables) {
+  if (what === 'esvaziar') return tables.empty(table)
+  if (what === 'devolver') return tables.refill(table)
+  return undefined
+}
+
+/** The double's own routes, which no real Sankhya has: a test changes a note, a NF-e, the columns or what a table holds between two reads. */
 async function testRoute(request: Request, url: URL, tables: CopyTables): Promise<Response> {
   const [, , what, id] = url.pathname.split('/')
   const nunota = Number(id)
   if (request.method !== 'POST') return json({ code: 'NOT_FOUND' }, 404)
   if (what === 'colunas' && id === undefined) return json({ coluna: tables.addColumn() })
+  const changed = rowsRoute(what, id ?? '', tables)
+  if (changed !== undefined)
+    return changed ? json({ tabela: id }) : json({ code: 'NOT_FOUND' }, 404)
   if (!Number.isSafeInteger(nunota)) return json({ code: 'NOT_FOUND' }, 404)
   if (what === 'notas') {
     const { acao, dtalter } = NoteChange.parse(await request.json())
@@ -248,7 +258,8 @@ async function testRoute(request: Request, url: URL, tables: CopyTables): Promis
 /**
  * A Sankhya that answers in the shapes the real gateway sent, with invented rows. One token is one session: a
  * second call on a token while the first is unanswered gets the gateway's envelope "4" (409 on REST).
- * Its read queries run on the tables of `sales`, Padaria Sol's Matriz when none is given.
+ * Its read queries run on the tables of `sales`, Padaria Sol's Matriz when none is given, and `now`
+ * is the clock its `SYSDATE` answers.
  */
 /** A 429 while the switch counts down, with the wait it names. */
 function busyAnswer(switches: SankhyaSwitches): Response | null {
@@ -261,8 +272,8 @@ function busyAnswer(switches: SankhyaSwitches): Response | null {
   )
 }
 
-export function sankhyaFake(options: { sales?: SalesSet } = {}): SankhyaFake {
-  const { query, tables } = openSales(options.sales ?? PADARIA_SOL_MATRIZ)
+export function sankhyaFake(options: { sales?: SalesSet; now?: () => number } = {}): SankhyaFake {
+  const { query, tables } = openSales(options.sales ?? PADARIA_SOL_MATRIZ, options.now)
   const orders = orderBook()
   const switches: SankhyaSwitches = {
     refuse: new Set(),

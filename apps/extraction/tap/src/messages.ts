@@ -36,6 +36,8 @@ const Pass = z.object({
   point: z.string().nullable(),
   /** The pass reads the table from its start, so it alone ends with ACTIVATE_VERSION: the lake's `current` takes it as the whole table. */
   whole: z.boolean(),
+  /** A page of the pass brought a row; a pass saved by an image without this field counts as one that did. */
+  brought: z.boolean().default(true),
   plannedSince: z.iso.date().nullable().default(null),
   ceiling: z.int().min(1).optional(),
 })

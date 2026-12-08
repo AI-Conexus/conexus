@@ -126,6 +126,13 @@ export const SAVE = 'Salvar'
 export const RUN_NOW = 'Rodar agora'
 export const READ_AGAIN = 'Ler de novo desde a data'
 export const READ_AGAIN_CONFIRM = 'Ler de novo'
+export const REALLY_EMPTY = 'Está vazia mesmo'
+export function emptyTitle(label: string): string {
+  return `Esvaziar ${label} no lago?`
+}
+export const EMPTY_LEAD =
+  'O Conexus lê a tabela de novo agora. Se ela vier vazia outra vez, as linhas dela saem do lago.'
+export const EMPTY_CONFIRM = 'Esvaziar no lago'
 const RUNNING = 'Rodando…'
 export const UP_TO_DATE = 'Em dia'
 export const WITH_ERROR = 'Com erro'

@@ -1,10 +1,14 @@
+import { useState } from 'react'
 import { Badge } from '../../ui/badge.tsx'
+import { Button } from '../../ui/button.tsx'
 import { Checkbox } from '../../ui/checkbox.tsx'
 import type { Picks, Table } from './lake-pick.ts'
+import { EmptyDialog } from './lake-read-again.tsx'
 import {
   columnsText,
   INTERRUPTED,
   NAME_FIXED,
+  REALLY_EMPTY,
   sinceOfRowText,
   UP_TO_DATE,
   WHOLE_HISTORY_ROW,
@@ -32,6 +36,41 @@ function Status(props: { table: Table; running: boolean; system: string }) {
   return run.outcome === 'COMPLETE' ? <Badge tone="success">{UP_TO_DATE}</Badge> : null
 }
 
+/** The write that lets a table's rows leave the lake, and whether one is open or being asked. */
+export type Emptying = {
+  running: boolean
+  pending: boolean
+  send: (source: Table['source']) => Promise<void>
+}
+
+/** The last round kept this table's rows because the system answered none of them. */
+function cameBackEmpty({ copy }: Table): boolean {
+  if (copy.kind !== 'MARKED' || copy.lastRun?.outcome !== 'ERROR') return false
+  return copy.lastRun.code === 'COPY_SOURCE_EMPTIED' && copy.lastRun.failedTable === copy.name
+}
+
+function ReallyEmpty(props: { table: Table; emptying: Emptying }) {
+  const { table, emptying } = props
+  const [asking, setAsking] = useState(false)
+  return (
+    <div>
+      <Button disabled={emptying.running} onClick={() => setAsking(true)}>
+        {REALLY_EMPTY}
+      </Button>
+      <EmptyDialog
+        open={asking}
+        label={table.label}
+        pending={emptying.pending}
+        onConfirm={async () => {
+          await emptying.send(table.source)
+          setAsking(false)
+        }}
+        onCancel={() => setAsking(false)}
+      />
+    </div>
+  )
+}
+
 export function CopiedRow(props: {
   table: Table
   picks: Picks
@@ -39,6 +78,7 @@ export function CopiedRow(props: {
   running: boolean
   system: string
   editable: boolean
+  emptying: Emptying
   onPicks: (picks: Picks) => void
 }) {
   const { table, picks } = props
@@ -76,6 +116,9 @@ export function CopiedRow(props: {
         <p className="text-text-2">
           <span className="font-mono text-fact text-text">{name}</span> <span>· {NAME_FIXED}</span>
         </p>
+        {props.editable && cameBackEmpty(table) && (
+          <ReallyEmpty table={table} emptying={props.emptying} />
+        )}
       </div>
     </li>
   )

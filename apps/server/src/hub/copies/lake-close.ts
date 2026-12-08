@@ -306,9 +306,14 @@ export async function closeLakeRun(
   return { kind: 'CLOSED', parameter }
 }
 
-/** The lake took the round whole: a publish to the apps that failed after it leaves the lake as it is. */
+/** The errors that leave the lake holding what the round read: a failed delivery to the apps, a table kept for coming back empty. */
+const LAKE_TAKEN: ReadonlySet<LakeRunFailureCode> = new Set([
+  'COPY_PUBLISH_FAILED',
+  'COPY_SOURCE_EMPTIED',
+])
+
 function lakeUpToDate(end: RunEnd): boolean {
-  return end.kind === 'COMPLETE' || (end.kind === 'ERROR' && end.code === 'COPY_PUBLISH_FAILED')
+  return end.kind === 'COMPLETE' || (end.kind === 'ERROR' && LAKE_TAKEN.has(end.code))
 }
 
 /**

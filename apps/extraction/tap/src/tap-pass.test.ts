@@ -38,7 +38,8 @@ test('o ponto e a data: do ponto quando é depois da data, da data quando o pont
   const first = await tap(sankhyaDouble(), { streams: ITENS })
   const all = changedOf(first, 'itens').filter((value) => value !== null)
   const point = lastState(first).bookmarks.itens?.replication_key_value ?? assert.fail()
-  assert.equal(point, [...all].sort().at(-1), 'o ponto é a maior alteração lida')
+  assert.equal([...all].sort().at(-1), '2026-10-31T18:30:00')
+  assert.equal(point, '2026-10-31T18:20:00', 'o ponto é a maior alteração, menos 10 minutos')
   function state(value: string) {
     return { bookmarks: { itens: { replication_key_value: value } } }
   }
@@ -62,12 +63,12 @@ test('o ponto e a data: do ponto quando é depois da data, da data quando o pont
   )
   const nothing = await tap(sankhyaDouble(), {
     streams: ITENS,
-    state: state('2099-01-01T00:00:00'),
+    state: state('2026-11-24T00:00:00'),
   })
   assert.equal(changedOf(nothing, 'itens').length, 0)
   assert.deepEqual(
     lastState(nothing).bookmarks.itens,
-    { replication_key_value: '2099-01-01T00:00:00' },
+    { replication_key_value: '2026-11-24T00:00:00' },
     'a passada vazia guarda o ponto',
   )
 })

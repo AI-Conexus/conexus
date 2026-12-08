@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { SourceTableId } from '@conexus/hub-api'
 import { z } from 'zod'
 import {
   busiestSecond,
@@ -248,7 +249,7 @@ test('a data na tarefa: a especificação leva a data da cópia em toda rodada, 
     ],
   )
   await completed(on, plain)
-  const again = queued(await on.runs.iniciarRodada(on.at, connection, 'NOW', true))
+  const again = queued(await on.runs.iniciarRodada(on.at, connection, 'NOW', { whole: true }))
   await on.runs.idle()
   const second = specOf(on, again)
   assert.equal(second.startDate, '2026-01-01')
@@ -286,4 +287,26 @@ test('as colunas de novo: cada disparo relê o dicionário, e uma coluna nova da
   const columns = await columnsOf()
   assert.equal(columns.length, 451)
   assert.ok(columns.some(({ name }) => name === coluna))
+})
+
+test('esvaziar no lago vale para a tabela pedida e só naquela rodada', async (t) => {
+  const on = await lakeRunOn(t)
+  const connection = await on.copied([
+    { ...NOTAS, done: true },
+    { ...PARCEIROS, done: true },
+  ])
+  async function sentTables(ask?: { whole: boolean; mayEmpty: SourceTableId }) {
+    const run = queued(await on.runs.iniciarRodada(on.at, connection, 'NOW', ask))
+    await on.runs.idle()
+    const { tables } = specOf(on, run)
+    await completed(on, run)
+    return tables.map(({ name, whole, mayEmpty }) => ({ name, whole, mayEmpty }))
+  }
+  const notas = { name: 'sankhya_notas', whole: false, mayEmpty: undefined }
+  const parceiros = { name: 'sankhya_parceiros', whole: false, mayEmpty: undefined }
+  const asked = await sentTables({ whole: false, mayEmpty: SourceTableId.parse('TGFPAR') })
+  assert.deepEqual(asked, [notas, { ...parceiros, mayEmpty: true }])
+  assert.deepEqual(await sentTables(), [notas, parceiros])
+  const unmarked = await sentTables({ whole: false, mayEmpty: SourceTableId.parse('TGFITE') })
+  assert.deepEqual(unmarked, [notas, parceiros])
 })
