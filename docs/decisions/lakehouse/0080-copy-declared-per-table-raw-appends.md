@@ -4,9 +4,8 @@ Status: Accepted (incremental mode); Proposed (the other modes)
 
 ## Context
 
-The Sankhya's proofs put each adjustment (page size, month window, dictionary, change columns) in
-the adapter or a shared constant: the kit cannot say how a table is copied [0071]. Singer and the
-Airbyte manifest declare it per table.
+The Sankhya's proofs put page size, month window, dictionary and change columns in code: the kit
+cannot say how a table is copied [0071].
 
 ## Decision
 
@@ -19,10 +18,12 @@ Airbyte manifest declare it per table.
 - Case, the Sankhya: 5,000-row pages, the gateway's measured ceiling; a month window for the two
   large fiscal tables without a change column. Whole every round: a one-page table, one with no
   date or month, and one of 200 calls or less whose date no Sankhya document promises (#1947).
+  By date or month, plus the weekly whole read (#1460): a date a document promises, or above 200
+  calls, with the gap written.
 
 ## Criterion
 
-From the system test plan of 2026-11-19: after every load and planted failure, the current layer
+System test plan, 2026-11-19: after every load and planted failure, the current layer
 equals the source.
 
 ## Result
@@ -30,9 +31,8 @@ equals the source.
 449 of 449 tables in 15 companies matched after the current step, under 8 planted failures
 (generated data). On the founder's Sankhya the month window beat reading by key.
 
-**Not proved.** The window, full pass, deletes, keyless table and 450-column tables in the step.
-The raw layer's retention for "history off by default" (founder, 2026-11-18) is the first copy
-card's.
+**Not proved.** Window, full pass, deletes, keyless and 450-column tables in the step. Raw
+retention for "history off by default" (founder, 2026-11-18): the first copy card.
 
 ## Consequences
 
