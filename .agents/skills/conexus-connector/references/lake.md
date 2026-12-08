@@ -67,9 +67,10 @@ commit `9e1f7ca2`.
 - Declare `list` on every read that pages, with `changed` when the provider filters by a change
   instant: the `OPERATION` source reads it.
 - Keep `numbers: 'EXACT'` when the provider sends amounts with decimals.
-- Measure the credential class, or leave it `EXCLUSIVE`. An exclusive connector, every OAuth login
-  so far, is read live only, and copies nothing, until [#1672](https://github.com/AI-Conexus/conexus/issues/1672)
-  (milestone P1) designs how the task asks the Hub.
+- Measure the credential class, or leave it `EXCLUSIVE`. An exclusive connector is read live only,
+  and copies nothing, until [#1672](https://github.com/AI-Conexus/conexus/issues/1672)
+  (milestone P1) designs how the task asks the Hub. A shareable one copies, an OAuth login included,
+  as Agenda Google does.
 - Declare tables in the connector's `tables`, as the Sankhya's `copy-tables.ts` does. The adapter in
   `apps/extraction/` names no connector.
 

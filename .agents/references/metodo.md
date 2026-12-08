@@ -493,3 +493,9 @@ Muda, só de documentos: o passo 9 de `add.md`, na skill `conexus-connector`, ma
 Em 2026-12-07, ao cartão #1920, à pergunta se o código e o guia de conector podiam entrar na `main`, o fundador respondeu: "Nossa, pode fazer sim e já atualiza no package a skill que tem. Eu acho que a gente tem skill ali de criar conector, né? Deixar isso bem orientado." (L20).
 
 Muda, só de documentos: a skill `conexus-connector` passa a começar por `pnpm run new-connector`, dá o caminho de quem faz o primeiro conector e aponta as pastas de exemplo de hoje; em `add.md`, os passos 1, 4, 6 e 9 seguem o comando e o registro único em `CONNECTORS`. Nenhuma regra muda.
+
+## Mudança de método: um login OAuth compartilhável copia para o lago
+
+Em 2026-12-07, ao cartão #1844, à pergunta se podia corrigir essa frase da skill `conexus-connector` e fazer o merge quando os testes passassem, o fundador respondeu: "Pode corrigir essa frase. e fazer o merge quando o teste passar." (L20).
+
+Muda, só de documentos: `lake.md` e `gaps.md`, na skill `conexus-connector`, deixam de dizer que nenhum login OAuth copia para o lago. Quem não copia até o #1672 é a credencial `EXCLUSIVE`; a `SHAREABLE`, como a da Agenda Google, copia. Nenhuma regra muda.
