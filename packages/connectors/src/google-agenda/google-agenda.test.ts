@@ -2,12 +2,15 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { requestOf, sourceOf, toRequest } from '@conexus/connector-sdk'
 import { runConformance, tableReachOf, walkTable } from '@conexus/connector-sdk/testing'
+import { z } from 'zod'
 import { googleAgenda } from './definition.ts'
 import { googleAgendaFake } from './fake.ts'
 import { eventos } from './operations/eventos.ts'
 import { recordedEvents, recording } from './recordings.ts'
 
 runConformance(googleAgenda, googleAgendaFake())
+
+const Marked = z.object({ items: z.array(z.looseObject({ id: z.string(), updated: z.string() })) })
 
 describe('a leitura de eventos', () => {
   it('pede só os campos que guarda: nenhum convidado, organizador, criador ou descrição', () => {
@@ -41,6 +44,11 @@ describe('a leitura de eventos', () => {
       answered.value.linhas.map((row) => Reflect.get(Object(row), 'status')),
       ['cancelled'],
     )
+  })
+
+  it('lê a página sem eventos como o Google a mandou: uma lista vazia, sem página seguinte', () => {
+    const answered = eventos.answer(recording('eventos-vazia'))
+    assert.deepEqual(answered, { kind: 'OK', value: { linhas: [], temMais: false }, empty: true })
   })
 
   it('diz o motivo do Google na recusa sem o escopo da agenda', () => {
@@ -107,5 +115,16 @@ describe('a tabela Eventos', () => {
     assert.match(fields ?? '', /[(,]transparency,visibility[,)]/)
     const [first] = await rows()
     assert.deepEqual([first?.transparency, first?.visibility], [null, null])
+  })
+
+  it('o evento gravado como livre e particular chega nas duas colunas', async () => {
+    assert.ok(table)
+    const fake = googleAgendaFake()
+    const [marked] = Marked.parse(recording('eventos-livre-particular').body).items
+    assert.ok(marked)
+    fake.write(marked, Date.parse(marked.updated))
+    const all = await walkTable(await tableReachOf(googleAgenda, fake), table)
+    const row = all.find((each) => each.id === marked.id)
+    assert.deepEqual([row?.transparency, row?.visibility], ['transparent', 'private'])
   })
 })

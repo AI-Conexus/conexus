@@ -25,6 +25,8 @@ type Case =
   | 'conta'
   | `eventos-completa-${1 | 2 | 3 | 4}`
   | 'eventos-apagado'
+  | 'eventos-livre-particular'
+  | 'eventos-vazia'
   | 'troca'
   | 'troca-sem-agenda'
   | 'renovacao'

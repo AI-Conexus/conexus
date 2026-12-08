@@ -88,7 +88,7 @@ function token(world: World, request: Request): Promise<Response> {
   })
 }
 
-/** One page of the recorded calendar. A page with nothing carries an empty list: no recording holds one yet. */
+/** One page of the recorded calendar, in the envelope Google sends, which a page with no event keeps. */
 function listed(world: World, url: URL): Response {
   const since = url.searchParams.get('updatedMin')
   if (since !== null && Date.parse(since) < world.now() - KEPT_MS)
@@ -100,6 +100,7 @@ function listed(world: World, url: URL): Response {
   const asked = Number(url.searchParams.get('maxResults') ?? 250)
   const end = from + Math.min(asked, world.switches.pageRows ?? asked)
   return Response.json({
+    ...recording('eventos-vazia').body,
     ...(end < matching.length ? { nextPageToken: `pagina-${end}` } : {}),
     items: matching.slice(from, end),
   })
