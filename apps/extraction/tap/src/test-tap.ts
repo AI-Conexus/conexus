@@ -12,8 +12,8 @@ import {
   readGrant,
   toRequest,
 } from '@conexus/connectors'
-import type { Fake } from '@conexus/connectors/testing'
-import { hubspotFake, sankhyaFake } from '@conexus/connectors/testing'
+import type { Fake, OAuthFake } from '@conexus/connectors/testing'
+import { googleAgendaFake, hubspotFake, sankhyaFake } from '@conexus/connectors/testing'
 import { z } from 'zod'
 import type { TapState } from './messages.ts'
 import type { TapDeps } from './tap.ts'
@@ -21,15 +21,15 @@ import { runTap } from './tap.ts'
 
 export const SANKHYA = connectorOf('sankhya') ?? assert.fail()
 export const HUBSPOT = connectorOf('hubspot') ?? assert.fail()
+export const GOOGLE_AGENDA = connectorOf('google-agenda') ?? assert.fail()
 
 export const NOW = Date.parse('2026-11-24T15:00:00Z')
 
 export type Message = Readonly<{ type: string; stream?: string; [field: string]: unknown }>
 
-async function hubspotSecret(
-  fake: ReturnType<typeof hubspotFake>,
-): Promise<Record<string, string>> {
-  const { auth } = HUBSPOT
+/** The access key the Hub would open for a round, got from the double through its own login. */
+async function oauthSecret(connector: Connector, fake: OAuthFake): Promise<Record<string, string>> {
+  const { auth } = connector
   if (auth.kind !== 'oauth2_code') return assert.fail()
   const verifier = randomBytes(32).toString('base64url')
   const challenge = createHash('sha256').update(verifier).digest('base64url')
@@ -39,14 +39,14 @@ async function hubspotSecret(
       authorizeUrl(
         auth,
         { clientId: fake.app.clientId, redirectUri, state: 's', challenge },
-        HUBSPOT.origin,
+        connector.origin,
       ),
       { redirect: 'manual' },
     ),
   )
   const code = new URL(page.headers.get('location') ?? '').searchParams.get('code') ?? assert.fail()
   const sent = await fake.handle(
-    toRequest(HUBSPOT, codeRequest(auth, fake.app, { code, verifier, redirectUri }), null),
+    toRequest(connector, codeRequest(auth, fake.app, { code, verifier, redirectUri }), null),
   )
   const grant = readGrant(auth, {
     status: sent.status,
@@ -62,7 +62,11 @@ export function sankhyaDouble(fake = sankhyaFake()): Double {
 }
 
 export async function hubspotDouble(fake = hubspotFake()): Promise<Double> {
-  return { connector: HUBSPOT, fake, secret: await hubspotSecret(fake) }
+  return { connector: HUBSPOT, fake, secret: await oauthSecret(HUBSPOT, fake) }
+}
+
+export async function googleAgendaDouble(fake: ReturnType<typeof googleAgendaFake>): Promise<Double> {
+  return { connector: GOOGLE_AGENDA, fake, secret: await oauthSecret(GOOGLE_AGENDA, fake) }
 }
 
 export function selected(source: string, stream: string) {

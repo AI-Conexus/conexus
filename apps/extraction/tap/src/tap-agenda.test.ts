@@ -1,0 +1,142 @@
+// A table of an operation that follows what changed (#1350), read from Agenda Google's double.
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { googleAgendaFake } from '@conexus/connectors/testing'
+import type { TapState } from './messages.ts'
+import type { TapRun } from './test-tap.ts'
+import { activated, googleAgendaDouble, lastState, recordsOf, selected, tap } from './test-tap.ts'
+
+const EVENTOS = [selected('eventos', 'eventos')]
+const MINUTE = 60_000
+const DAY = 24 * 60 * MINUTE
+/** After every change the recorded calendar holds. */
+const FIRST = Date.parse('2026-12-08T12:00:00Z')
+
+/** One double and the rounds over it, each at its own instant. */
+async function calendar() {
+  let at = FIRST
+  const fake = googleAgendaFake({ now: () => at })
+  const double = await googleAgendaDouble(fake)
+  function round(
+    now: number,
+    a: Readonly<{ state?: TapState; fetch?: (request: Request) => Promise<Response> }> = {},
+  ): Promise<TapRun> {
+    at = now
+    return tap(double, { streams: EVENTOS, now, ...a })
+  }
+  return { fake, round }
+}
+
+function ids(run: TapRun) {
+  return recordsOf(run, 'eventos').map((row) => row.id)
+}
+
+function point(run: TapRun) {
+  return lastState(run).bookmarks.eventos?.replication_key_value
+}
+
+function minutesBefore(now: number, minutes = 5) {
+  return new Date(now - minutes * MINUTE).toISOString()
+}
+
+test('a primeira rodada lê tudo e guarda o instante em que foi planejada, menos 5 minutos', async () => {
+  const { round } = await calendar()
+  const first = await round(FIRST)
+  assert.equal(recordsOf(first, 'eventos').length, 8)
+  assert.equal(activated(first, 'eventos').length, 1)
+  assert.equal(point(first), minutesBefore(FIRST))
+})
+
+test('a rodada sem mudança lê 0 linhas, e depois de 35 dias parada a agenda segue copiando', async () => {
+  const { round } = await calendar()
+  let last = await round(FIRST)
+  for (let day = 1; day <= 35; day++) {
+    last = await round(FIRST + day * DAY, { state: lastState(last) })
+    assert.deepEqual([last.code, ids(last)], [0, []], `dia ${day}`)
+    assert.equal(activated(last, 'eventos').length, 0, `dia ${day}`)
+  }
+  assert.equal(point(last), minutesBefore(FIRST + 35 * DAY))
+})
+
+test('o evento mudado durante a passada, numa página já lida, chega na rodada seguinte', async () => {
+  const { fake, round } = await calendar()
+  fake.switches.pageRows = 3
+  const [early, ...rest] = ids(await round(FIRST)).map(String)
+  const late = rest.at(-1)
+  assert.ok(early !== undefined && late !== undefined)
+  let pages = 0
+  const during = await round(FIRST + DAY, {
+    async fetch(request) {
+      const answer = await fake.handle(request)
+      pages += 1
+      if (pages === 1) {
+        // The one already read changes, then one of a page still to come.
+        fake.write({ id: early, status: 'cancelled' }, FIRST + DAY + 1_000)
+        fake.write({ id: late, status: 'confirmed' }, FIRST + DAY + 2_000)
+      }
+      return answer
+    },
+  })
+  assert.equal(during.code, 0)
+  const next = await round(FIRST + DAY + 60 * MINUTE, { state: lastState(during) })
+  assert.deepEqual(ids(next).sort(), [early, late].sort())
+})
+
+test('a passada parada no meio segue depois e guarda o instante em que começou', async () => {
+  const { fake, round } = await calendar()
+  fake.switches.pageRows = 3
+  const whole = await round(FIRST)
+  const middle = whole.messages.find(({ type }) => type === 'STATE') ?? assert.fail()
+  const resumed = await round(FIRST + DAY, {
+    state: lastState({ ...whole, messages: [middle] }),
+  })
+  assert.equal(ids(resumed).length, 5)
+  assert.equal(point(resumed), minutesBefore(FIRST))
+})
+
+test('a cópia parada 40 dias lê tudo de novo e completa', async () => {
+  const { round } = await calendar()
+  const first = await round(FIRST)
+  const back = await round(FIRST + 40 * DAY, { state: lastState(first) })
+  assert.equal(back.code, 0)
+  assert.deepEqual(ids(back), ids(first))
+  assert.equal(activated(back, 'eventos').length, 1)
+  assert.equal(point(back), minutesBefore(FIRST + 40 * DAY))
+})
+
+function gone() {
+  return Response.json({ error: { code: 410 } }, { status: 410 })
+}
+
+test('o 410 numa leitura inteira, ou depois da primeira página, falha a tabela', async () => {
+  const { fake, round } = await calendar()
+  const failed = { code: 'COPY_SOURCE_UNREADABLE', table: 'eventos' }
+  const whole = await round(FIRST, { fetch: async () => gone() })
+  assert.equal(whole.code, 1)
+  assert.partialDeepStrictEqual(whole.result, failed)
+  fake.switches.pageRows = 3
+  const first = await round(FIRST)
+  for (const { event, at } of ids(first).map((id, at) => ({ event: { id: String(id) }, at })))
+    fake.write(event, FIRST + DAY + at)
+  const later = await round(FIRST + 2 * DAY, {
+    state: lastState(first),
+    fetch: async (request) =>
+      new URL(request.url).searchParams.has('pageToken') ? gone() : fake.handle(request),
+  })
+  assert.equal(later.code, 1)
+  assert.partialDeepStrictEqual(later.result, failed)
+})
+
+test('o cancelado sem `updated` chega como linha cancelada, com o resto vazio', async () => {
+  const { fake, round } = await calendar()
+  const first = await round(FIRST)
+  const [id] = ids(first)
+  fake.write({ id: String(id), status: 'cancelled' }, FIRST + 30 * MINUTE)
+  const next = await round(FIRST + 60 * MINUTE, { state: lastState(first) })
+  const [row, ...others] = recordsOf(next, 'eventos')
+  assert.deepEqual(others, [])
+  assert.deepEqual(
+    [row?.id, row?.status, row?.updated, row?.summary, row?.start_at],
+    [id, 'cancelled', null, null, null],
+  )
+})
