@@ -148,7 +148,7 @@ export const FISCAL_TABLES: readonly Row[] = [
     group: 'fiscal',
     table: 'TGFAJA',
     key: ['NUAJA'],
-    mode: changed('DTALTER', true),
+    mode: FULL,
   },
   {
     name: 'estoque_contagens_serie',

@@ -19,9 +19,11 @@ export const OUTSIDE_DICTIONARY = { table: 'TSIEMP', column: 'DHALTER' } as cons
 /** The months the window table has rows in, two of them out of the calendar (A0D). */
 export const WINDOW_MONTHS = ['0208-12', '2026-08', '2026-09', '2026-10', '2026-11', '2109-07']
 
-/** What the test routes change between two reads (criterion 16): a note, a NF-e's events, a new column, a table with no row. */
+/** What the test routes change between two reads: a note, a price, a NF-e's events, a new column, a table with no row. */
 export type CopyTables = Readonly<{
   note(nunota: number, action: 'ALTERAR' | 'CRIAR' | 'APAGAR', at?: string): boolean
+  /** A product's price in table 1, written or removed with no change date, as `TGFEXC` mostly has it. */
+  price(codprod: number, action: 'ALTERAR' | 'CRIAR' | 'APAGAR', value?: string): boolean
   nfe(nunota: number): boolean
   addColumn(): string
   /** A table that answers no row until `refill`; false when the copy has no such table. */
@@ -53,6 +55,7 @@ const DESCRIPTIONS: Readonly<Record<string, string>> = {
   TSIEMP: 'Empresas',
   TGFVOL: 'Unidades',
   TGFCUS: 'Custos',
+  TGFEXC: 'Preços',
 }
 
 /** Units as a real installation names them: one text, upper and lower case, letters and digits. */
@@ -149,6 +152,10 @@ function create(database: DatabaseSync, decimal: string): void {
     CREATE TABLE TGFCUS (CODPROD INTEGER, CODEMP INTEGER, DTATUAL DATE, CODLOCAL INTEGER,
       CONTROLE TEXT, NUNOTA INTEGER, SEQUENCIA INTEGER, DHALTER DATE,
       PRIMARY KEY (CODPROD, CODEMP, DTATUAL, CODLOCAL, CONTROLE, NUNOTA, SEQUENCIA));
+    CREATE TABLE TGFEXC (NUTAB INTEGER, CODPROD INTEGER, CODLOCAL INTEGER, CONTROLE TEXT,
+      VLRVENDA ${decimal}, DHALTREG DATE, PRIMARY KEY (NUTAB, CODPROD, CODLOCAL, CONTROLE));
+    INSERT INTO TGFEXC VALUES (1, 10, 0, ' ', '12.50', NULL), (1, 11, 0, ' ', '8.00', NULL),
+      (1, 12, 0, ' ', '30.00', '2026-11-10 08:00:00');
   `)
   database
     .prepare('UPDATE TGFPRO SET IMAGEM = ? WHERE CODPROD = 10')
@@ -225,6 +232,20 @@ function dictionary(database: DatabaseSync): (table: string) => void {
   }
 }
 
+function pricesOn(database: DatabaseSync): CopyTables['price'] {
+  return (codprod, action, value = '1.00') => {
+    const done =
+      action === 'APAGAR'
+        ? database.prepare('DELETE FROM TGFEXC WHERE CODPROD = ?').run(codprod)
+        : action === 'ALTERAR'
+          ? database.prepare('UPDATE TGFEXC SET VLRVENDA = ? WHERE CODPROD = ?').run(value, codprod)
+          : database
+              .prepare("INSERT OR IGNORE INTO TGFEXC VALUES (1, ?, 0, ' ', ?, NULL)")
+              .run(codprod, value)
+    return done.changes > 0
+  }
+}
+
 /** The copy's tables on the double's database, described in its dictionary, and the changes the test routes make. */
 export function copyTablesOn(database: DatabaseSync, decimal: string): CopyTables {
   create(database, decimal)
@@ -257,6 +278,7 @@ export function copyTablesOn(database: DatabaseSync, decimal: string): CopyTable
                 .run(nunota, nunota % 100_000, at)
       return done.changes > 0
     },
+    price: pricesOn(database),
     nfe(nunota) {
       const done = database
         .prepare('UPDATE TGFNFE SET XMLCANC = ? WHERE NUNOTA = ?')
