@@ -220,3 +220,64 @@ test('o 410 numa leitura inteira que parte da data falha, sem replanejar para se
   assert.partialDeepStrictEqual(run.result, { table: 'itens', system: { status: 410 } })
   assert.equal(calls, 4, 'the dictionary, the ceiling, the one page and the logout')
 })
+
+test('a passada parada entre páginas por mais de um mês solta a marca e relê tudo', async () => {
+  const { fake, round } = await calendar()
+  fake.switches.pageRows = 3
+  const first = await round(FIRST)
+  for (const [at, id] of ids(first).entries()) fake.write({ id: String(id) }, FIRST + DAY + at)
+  let calls = 0
+  const stopped = await round(FIRST + 2 * DAY, {
+    state: lastState(first),
+    async fetch(request) {
+      calls += 1
+      return calls === 1 ? fake.handle(request) : new Response('{}', { status: 503 })
+    },
+  })
+  const later = await round(FIRST + 42 * DAY, { state: lastState(stopped) })
+  assert.equal(later.code, 1)
+  const again = await round(FIRST + 43 * DAY, { state: lastState(later) })
+  assert.equal(again.code, 0)
+  assert.deepEqual(ids(again).sort(), ids(first).sort())
+})
+
+test('a marca repetida não fica guardada: a rodada seguinte recomeça do ponto salvo', async () => {
+  const { fake, round } = await calendar()
+  function old(request: Request): boolean {
+    return new URL(request.url).searchParams.get('pageToken') === 'marca-velha'
+  }
+  const repeated = await round(FIRST, {
+    fetch: async () => Response.json({ items: [], nextPageToken: 'marca-velha' }),
+  })
+  assert.equal(repeated.code, 1)
+  const healthy = await round(FIRST + 60 * 60_000, {
+    state: lastState(repeated),
+    fetch: async (request) =>
+      old(request) ? new Response('{}', { status: 400 }) : fake.handle(request),
+  })
+  assert.equal(healthy.code, 0)
+  assert.ok(ids(healthy).length > 0)
+})
+
+test('a marca que o sistema passou a recusar é solta; a de uma falha de rede fica', async () => {
+  const { fake, round } = await calendar()
+  fake.switches.pageRows = 3
+  const asked: (string | null)[] = []
+  function answering(status: number | null) {
+    return async (request: Request) => {
+      const marker = new URL(request.url).searchParams.get('pageToken')
+      asked.push(marker)
+      return marker === null || status === null
+        ? fake.handle(request)
+        : new Response('{}', { status })
+    }
+  }
+  const down = await round(FIRST, { fetch: answering(503) })
+  const marker = asked.at(-1)
+  asked.length = 0
+  const refused = await round(FIRST + DAY, { state: lastState(down), fetch: answering(400) })
+  assert.deepEqual([refused.code, asked], [1, [marker]], 'retomou da marca guardada')
+  asked.length = 0
+  const again = await round(FIRST + 2 * DAY, { state: lastState(refused), fetch: answering(null) })
+  assert.deepEqual([again.code, asked[0]], [0, null], 'recomeçou do início')
+})

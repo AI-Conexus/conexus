@@ -117,6 +117,17 @@ describe('a tabela Eventos', () => {
     assert.deepEqual([first?.transparency, first?.visibility], [null, null])
   })
 
+  it('o evento criado no ano 0000 chega com `created` vazio, sem parar a tabela', async () => {
+    assert.ok(table)
+    const fake = googleAgendaFake()
+    const [marked] = Marked.parse(recording('eventos-livre-particular').body).items
+    assert.ok(marked)
+    fake.write({ ...marked, created: '0000-12-29T00:00:00.000Z' }, Date.parse(marked.updated))
+    const all = await walkTable(await tableReachOf(googleAgenda, fake), table)
+    const row = all.find((each) => each.id === marked.id)
+    assert.deepEqual([row?.created, row?.updated], [null, marked.updated])
+  })
+
   it('o evento gravado como livre e particular chega nas duas colunas', async () => {
     assert.ok(table)
     const fake = googleAgendaFake()

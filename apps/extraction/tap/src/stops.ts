@@ -37,3 +37,12 @@ export function pointExpired(failed: TableReadFailed, pass: Pass): boolean {
   const first = !pass.whole && pass.after === null && pass.filters[pass.at]?.kind === 'SINCE'
   return first && failed.system?.status === 410
 }
+
+/**
+ * A cursor the source refuses or repeats serves no later round. Without its pass the next one plans
+ * again from the saved point, which only a pass that ends moves, so no row is lost.
+ */
+export function cursorLost(failed: TableReadFailed, after: TablePosition | null): boolean {
+  const lost = failed.code === 'COPY_SOURCE_UNREADABLE' || failed.code === 'COPY_SOURCE_REFUSED'
+  return after?.kind === 'CURSOR' && lost
+}

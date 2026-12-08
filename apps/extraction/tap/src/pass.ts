@@ -11,7 +11,7 @@ import { readTablePage, startDateLimits, tableCeiling, tableMonths } from '@cone
 import type { Bookmark, Pass, SingerMessage } from './messages.ts'
 import { lineOf, recordLine, schemaOf } from './messages.ts'
 import { monthAt, monthsToReread, thisMonth } from './months.ts'
-import { MARKER_REPEATED, pointExpired, repeatsMarker } from './stops.ts'
+import { cursorLost, MARKER_REPEATED, pointExpired, repeatsMarker } from './stops.ts'
 
 export type PassDeps = Readonly<{
   now: () => number
@@ -281,6 +281,13 @@ export async function readTable(
     (await newPass(reach, outdated ? { ...run, whole: true } : run, asked))
   if ('code' in started) return started
   let pass = started
+  async function stopped(after: Pass['after'], failed: TableReadFailed) {
+    if (!cursorLost(failed, after)) return failed
+    const { pass: _, ...kept } = before ?? {}
+    bookmarks[run.stream] = kept
+    await emit({ type: 'STATE', value: { bookmarks } })
+    return failed
+  }
   let done = pass.filters.length === 0
   while (!done) {
     const current: Pass = pass
@@ -298,13 +305,13 @@ export async function readTable(
       deps,
     )
     if (page.kind !== 'PAGE') {
-      if (!pointExpired(page, current)) return page
+      if (!pointExpired(page, current)) return stopped(current.after, page)
       const again = await newPass(reach, { ...run, whole: true }, asked)
       if ('code' in again) return again
       pass = again
       continue
     }
-    if (repeatsMarker(page, current.after)) return MARKER_REPEATED
+    if (repeatsMarker(page, current.after)) return stopped(current.after, MARKER_REPEATED)
     for (const row of page.rows)
       await deps.write(
         recordLine({ stream: run.stream, columns: run.columns, row, version: current.version }),
