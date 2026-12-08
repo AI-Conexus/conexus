@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { sankhyaFake } from '@conexus/connectors/testing'
+import { z } from 'zod'
 import type { TapState } from './messages.ts'
 import type { TapRun } from './test-tap.ts'
 import {
@@ -18,6 +19,7 @@ import {
 } from './test-tap.ts'
 
 const NOTAS = [selected('TGFCAB', 'notas')]
+const Rows = z.looseObject({ responseBody: z.looseObject({}) })
 
 /** One double, with what a test changes in it and a switch that answers every page with no row. */
 function sankhya() {
@@ -34,7 +36,7 @@ function sankhya() {
     const paged = (await request.clone().text()).includes('FETCH NEXT')
     const answer = await fake.handle(request)
     if (!emptied || !paged) return answer
-    const body = await answer.json()
+    const body = Rows.parse(await answer.json())
     return Response.json({ ...body, responseBody: { ...body.responseBody, rows: [] } })
   }
   function round(

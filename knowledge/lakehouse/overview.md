@@ -97,19 +97,8 @@ new events.Rule(stack, 'CopyStopped', {
 ```
 
 6. The Hub reads the result, closes the round as `COMPLETE`, `ERROR` with a code, or
-   `INTERRUPTED`, and deletes the parameter. A `COMPLETE` round opens a treatment run, and so does
-   one that ended `COPY_PUBLISH_FAILED` or `COPY_SOURCE_EMPTIED`.
+   `INTERRUPTED`, and deletes the parameter. [What a pass keeps](passes.md) says which rounds treat.
    [Rodadas](../../apps/server/src/hub/copies/lake-copy-runs.ts) shows table times.
-
-A pass that read a table whole, or a window's months, removes the rows it did not bring. When it
-brought no row at all and would remove some, the updater keeps them and the round ends
-`COPY_SOURCE_EMPTIED`; the other tables are updated and published. A person with `manageCopies`
-then confirms that the table is empty, which starts one round that may empty it (`mayEmpty`).
-
-The tap saves where each table stopped ([`pass.ts`](../../apps/extraction/tap/src/pass.ts)). For a
-table read by a change column, the point is the source's highest value not after its own clock,
-less 10 minutes. A pass of a source table with no row does not move it, and a saved point more than
-a day ahead of the task's clock makes the next pass read the table whole.
 
 A round is open until `ended_at` is set, and its `outcome` says how it closed. Nothing leases
 the task; only the queue and the sweep end a started round ([0076](../../docs/decisions/lakehouse/0076-a-copy-runs-as-a-fargate-task-ending-by-a-queue.md)).

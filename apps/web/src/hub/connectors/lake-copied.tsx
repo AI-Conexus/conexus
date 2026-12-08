@@ -133,6 +133,11 @@ function useCopyWrites(props: Props, edit: Edit) {
     pending: run.isPending,
     submit,
     start,
+    emptying: {
+      running,
+      pending: run.isPending,
+      send: (mayEmpty: Table['source']) => start({ whole: false, mayEmpty }),
+    },
   }
 }
 
@@ -224,7 +229,6 @@ function OtherTables(props: {
  * Who does not manage copies sees the same controls turned off, with the sentence that says who can.
  */
 export function CopiedTables(props: Props & { editable: boolean; readAt: number }) {
-  const { entry, lake } = props
   const edit = useCopyEdit(props)
   const writes = useCopyWrites(props, edit)
   const { picks, setPicks, interval, setInterval, since, setSince, savedSince } = edit
@@ -236,21 +240,17 @@ export function CopiedTables(props: Props & { editable: boolean; readAt: number 
       <Heading editable={props.editable} />
       <CopiedList
         tables={copied}
-        entry={entry}
+        entry={props.entry}
         picks={picks}
-        since={lake.startDate}
+        since={props.lake.startDate}
         running={running}
         editable={props.editable}
-        emptying={{
-          running,
-          pending: writes.pending,
-          send: (mayEmpty) => start({ whole: false, mayEmpty }),
-        }}
+        emptying={writes.emptying}
         onPicks={setPicks}
       />
       {props.editable && others.length > 0 && (
         <OtherTables
-          entry={entry}
+          entry={props.entry}
           others={others}
           picks={picks}
           refusal={nameRefusal}
@@ -270,7 +270,7 @@ export function CopiedTables(props: Props & { editable: boolean; readAt: number 
       />
       <Outcome note={dirty ? null : note} failure={failure} />
       <RunBar
-        lake={lake}
+        lake={props.lake}
         readAt={props.readAt}
         editable={props.editable}
         running={running}
@@ -283,7 +283,7 @@ export function CopiedTables(props: Props & { editable: boolean; readAt: number 
       <ReadAgainDialog
         open={reading}
         since={savedSince}
-        system={entry.name}
+        system={props.entry.name}
         tables={again}
         pending={writes.pending}
         onConfirm={() => void start({ whole: true })}

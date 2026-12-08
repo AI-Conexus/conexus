@@ -10,7 +10,8 @@ import type {
 import { readTablePage, startDateLimits, tableCeiling, tableMonths } from '@conexus/connectors'
 import type { Bookmark, Pass, SingerMessage } from './messages.ts'
 import { lineOf, recordLine, schemaOf } from './messages.ts'
-import { monthAt, monthsToReread, thisMonth } from './months.ts'
+import { monthsToReread } from './months.ts'
+import { CHANGE_MARGIN_MS, doneOf, inFuture, steppedBack } from './point.ts'
 import { cursorLost, MARKER_REPEATED, pointExpired, repeatsMarker } from './stops.ts'
 
 export type PassDeps = Readonly<{
@@ -27,28 +28,6 @@ export type RunTable = Readonly<{
   stream: string
   whole: boolean
 }>
-
-/**
- * How far back the saved point steps, for a row stamped before a pass and stored after it, and for
- * the difference between the clocks. Nekt's Sankhya connector reads the same 10 minutes again.
- */
-const CHANGE_MARGIN_MS = 10 * 60_000
-const DAY_MS = 24 * 60 * 60_000
-
-/** A day, or a day and hour with no zone: the forms a source table's change column is read in. */
-const STAMP = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2})?$/
-
-/** The ceiling less the margin, in its own form: a day stays a day, an hour stays without a zone. */
-function steppedBack(ceiling: string): string {
-  if (!STAMP.test(ceiling)) return ceiling
-  const at = Date.parse(ceiling.length === 10 ? ceiling : `${ceiling}Z`) - CHANGE_MARGIN_MS
-  return new Date(at).toISOString().slice(0, ceiling.length)
-}
-
-/** A saved point past any zone's tomorrow hides every change before it. */
-function inFuture(point: string, now: number): boolean {
-  return /^\d{4}-\d{2}-\d{2}/.test(point) && point > new Date(now + DAY_MS).toISOString()
-}
 
 /** The tries of one page, as singer-sdk's `RESTStream` (`backoff_max_tries`, 5). */
 const TRIES = 5
@@ -221,37 +200,15 @@ async function planOf(
   }
 }
 
-/** A whole pass has no scope here: its ACTIVATE_VERSION replaces the table. */
-function rereadOf({ whole, filters, version }: Pass): Pick<Bookmark, 'reread'> {
-  const [from, ...rest] = filters.flatMap((each) => (each.kind === 'MONTH' ? [each.month] : []))
-  if (whole || from === undefined) return {}
-  return { reread: { from, to: rest.at(-1) ?? from, version } }
-}
-
-/**
- * A source table's pass that brought no row moves no point, since an empty answer is nothing new or
- * a wrong one; a whole one keeps none, so the next round reads the table again. An operation's point
- * is the task's clock and moves: a quiet source would expire it (HTTP 410).
- */
-function doneOf(run: RunTable, pass: Pass, before: Bookmark | undefined, now: number): Bookmark {
-  const { mode, source } = run.table
-  if (mode.kind === 'FULL') return {}
-  const reached = mode.kind === 'WINDOW' ? monthAt(thisMonth(now)) : pass.point
-  const silent = source.kind === 'TABLE' && !pass.brought
-  const earlier = pass.whole ? undefined : before?.replication_key_value
-  const value = (silent ? null : reached) ?? earlier
-  const reread = mode.kind === 'WINDOW' ? rereadOf(pass) : {}
-  return value === undefined ? reread : { replication_key_value: value, ...reread }
-}
-
 function advanced(
   pass: Pass,
   page: Extract<TablePageRead, { kind: 'PAGE' }>,
 ): Readonly<{ pass: Pass; done: boolean }> {
-  if (page.next !== null) return { pass: { ...pass, after: page.next }, done: false }
-  if (pass.at + 1 < pass.filters.length)
-    return { pass: { ...pass, at: pass.at + 1, after: null }, done: false }
-  return { pass, done: true }
+  const read = { ...pass, brought: pass.brought || page.rows.length > 0 }
+  if (page.next !== null) return { pass: { ...read, after: page.next }, done: false }
+  if (read.at + 1 < read.filters.length)
+    return { pass: { ...read, at: read.at + 1, after: null }, done: false }
+  return { pass: read, done: true }
 }
 
 /** A pass from its start: what to ask, the point its end saves, and the version of its rows. */
@@ -343,8 +300,7 @@ export async function readTable(
       await deps.write(
         recordLine({ stream: run.stream, columns: run.columns, row, version: current.version }),
       )
-    const brought = current.brought || page.rows.length > 0
-    const cut = { ...current, brought, ...(ceiling === undefined ? {} : { ceiling }) }
+    const cut = ceiling === undefined ? current : { ...current, ceiling }
     ;({ pass, done } = advanced(cut, page))
     if (!done) {
       bookmarks[run.stream] = { ...before, pass }
@@ -353,7 +309,7 @@ export async function readTable(
   }
   if (pass.whole)
     await emit({ type: 'ACTIVATE_VERSION', stream: run.stream, version: pass.version })
-  bookmarks[run.stream] = doneOf(run, pass, before, deps.now())
+  bookmarks[run.stream] = doneOf(run.table, pass, before, deps.now())
   await emit({ type: 'STATE', value: { bookmarks } })
   return null
 }

@@ -41,12 +41,11 @@ function refused(lastRun: LakeRun = REFUSED) {
 test('o botão sai só na tabela que voltou vazia, pergunta antes e pede aquela tabela', async () => {
   const { section, sent } = await openTables(server, { mayManage: true, lake: refused() })
   expect(within(section).getAllByText(SENTENCE)).toHaveLength(2)
-  const [button, ...others] = within(section).getAllByRole('button', { name: ASK })
-  expect(others).toHaveLength(0)
-  const row = button?.closest('li') ?? null
-  expect(row?.textContent).toContain('Itens das notas')
+  expect(within(section).getAllByRole('button', { name: ASK })).toHaveLength(1)
+  const button = within(section).getByRole('button', { name: ASK })
+  expect(button.closest('li')?.textContent).toContain('Itens das notas')
 
-  fireEvent.click(button as HTMLElement)
+  fireEvent.click(button)
   const dialog = await screen.findByRole('alertdialog', {
     name: 'Esvaziar Itens das notas no lago?',
   })

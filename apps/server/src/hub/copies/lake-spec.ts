@@ -35,7 +35,7 @@ export type Started = Readonly<{
   run: string
   order: number
   whole: boolean
-  mayEmpty: SourceTableId | undefined
+  mayEmpty?: SourceTableId | undefined
   copy: CopyRead
 }>
 

@@ -229,16 +229,22 @@ const NoteChange = z.object({
     .optional(),
 })
 
+/** Esvaziar and devolver a table's rows: whether it did, or `undefined` for another route. */
+function rowsRoute(what: string | undefined, table: string, tables: CopyTables) {
+  if (what === 'esvaziar') return tables.empty(table)
+  if (what === 'devolver') return tables.refill(table)
+  return undefined
+}
+
 /** The double's own routes, which no real Sankhya has: a test changes a note, a NF-e, the columns or what a table holds between two reads. */
 async function testRoute(request: Request, url: URL, tables: CopyTables): Promise<Response> {
   const [, , what, id] = url.pathname.split('/')
   const nunota = Number(id)
   if (request.method !== 'POST') return json({ code: 'NOT_FOUND' }, 404)
   if (what === 'colunas' && id === undefined) return json({ coluna: tables.addColumn() })
-  if ((what === 'esvaziar' || what === 'devolver') && id !== undefined) {
-    const done = what === 'esvaziar' ? tables.empty(id) : tables.refill(id)
-    return done ? json({ tabela: id }) : json({ code: 'NOT_FOUND' }, 404)
-  }
+  const changed = rowsRoute(what, id ?? '', tables)
+  if (changed !== undefined)
+    return changed ? json({ tabela: id }) : json({ code: 'NOT_FOUND' }, 404)
   if (!Number.isSafeInteger(nunota)) return json({ code: 'NOT_FOUND' }, 404)
   if (what === 'notas') {
     const { acao, dtalter } = NoteChange.parse(await request.json())
