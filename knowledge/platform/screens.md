@@ -11,7 +11,7 @@ code:
   - apps/web/src/platform/
   - apps/web/src/main.tsx
   - apps/web/vite.config.ts
-  - packages/hub-api/src/pages.ts
+  - apps/server/src/platform/screens.ts
 ---
 
 # The screens
@@ -30,8 +30,9 @@ company, Configurações, the first entry and the Central. A route usually loads
 `loader` ([web W17](../../docs/guides/web.md)); some screens read it themselves. A screen outside
 its route file reads parameters through `getRouteApi` ([web W8](../../docs/guides/web.md)).
 
-The server answers each address in [`pages.ts`](../../packages/hub-api/src/pages.ts) with the
-screens' page, so a new route enters that list too, or it opens with 404.
+The server keeps no list of these addresses. A `GET` or `HEAD` with no route, outside `/api/` and
+`/assets/`, gets the screens' page with 200, and the router says when no screen answers the address
+([security S48](../../docs/guides/security.md)).
 
 ### Folders
 
@@ -91,8 +92,8 @@ sweep tests drive a real browser.
 
 ## How to change it
 
-Start a new piece from the one in `ui/` that does the same. A new screen adds its route file, its
-line in [screens](../../docs/reference/screens.md) and its address in `pages.ts`.
+Start a new piece from the one in `ui/` that does the same. A new screen adds its route file and its
+line in [screens](../../docs/reference/screens.md).
 
 ## Decisions and rules
 

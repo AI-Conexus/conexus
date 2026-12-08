@@ -69,7 +69,7 @@ test('passagem: um fetch ou uma moldura de outro site 403, nenhum passe; HEAD e 
     url: openPath(body),
     headers: { ...FROM_THE_APP, cookie: bruno.cookie },
   })
-  assert.equal(head.statusCode, 404)
+  assert.equal(head.statusCode, 200)
   assert.match(String(head.headers['content-type']), /^text\/html/)
   const post = await hub.app.inject({
     method: 'POST',

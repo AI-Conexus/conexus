@@ -130,42 +130,6 @@ for (const [name, type, payload] of MEDIA) {
   })
 }
 
-test('páginas: cada endereço das telas, com seus parâmetros, abre a página das telas; outro endereço, 404', async (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'conexus-web-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
-  writeFileSync(join(dir, 'index.html'), '<!doctype html><title>x</title>')
-  const app = await createServer(testConfig(await unreachableDatabaseUrl()), {
-    webRoot: dir,
-    readSession: async () => ({ kind: 'SIGNED_OUT' }),
-  })
-  t.after(() => app.close())
-  const addresses = [
-    '/',
-    '/login',
-    '/set-password',
-    '/forgot-password',
-    '/login?redirect=%2F',
-    '/set-password?redirect=%2Finvitations%2Fabc#token=t',
-    '/companies/abc',
-    '/invitations/abc',
-    '/operations/clients',
-    '/operations/clients/new',
-    '/operations/clients/abc',
-  ]
-  for (const url of addresses) {
-    const page = await app.inject({ method: 'GET', url })
-    assert.equal(page.statusCode, 200, url)
-    assert.equal(page.body, '<!doctype html><title>x</title>', url)
-  }
-  assert.equal((await app.inject({ method: 'GET', url: '/entrar' })).statusCode, 404)
-  assert.equal((await app.inject({ method: 'GET', url: '/companies' })).statusCode, 404)
-  assert.equal((await app.inject({ method: 'GET', url: '/invitations/abc/outra' })).statusCode, 404)
-  assert.equal(
-    (await app.inject({ method: 'GET', url: '/invitations/abc/acceptance' })).statusCode,
-    404,
-  )
-})
-
 test('instalação: o manifesto e os ícones saem sem sessão, com o tipo certo; HEAD também', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'conexus-web-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
@@ -194,7 +158,7 @@ test('instalação: o manifesto e os ícones saem sem sessão, com o tipo certo;
   }
 })
 
-test('endereço desconhecido: fora de /api/ e /assets/, a página das telas com 404; nelas, o JSON de 404', async (t) => {
+test('endereço sem rota: fora de /api/ e /assets/, a página das telas com 200; nelas e na escrita, o JSON de 404', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'conexus-web-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   writeFileSync(join(dir, 'index.html'), '<!doctype html><title>x</title>')
@@ -203,11 +167,18 @@ test('endereço desconhecido: fora de /api/ e /assets/, a página das telas com 
     readSession: async () => ({ kind: 'SIGNED_OUT' }),
   })
   t.after(() => app.close())
-  for (const url of ['/endereco-que-nao-existe', '/a/b?c=1']) {
-    const typed = await app.inject({ method: 'GET', url })
-    assert.equal(typed.statusCode, 404, url)
-    assert.equal(typed.body, '<!doctype html><title>x</title>', url)
-    assert.match(String(typed.headers['content-type']), /^text\/html/, url)
+  for (const url of [
+    '/',
+    '/companies/abc/data/treated/pedidos.2026',
+    '/set-password?redirect=%2Finvitations%2Fabc#token=t',
+    '/endereco-que-nao-existe',
+  ]) {
+    for (const method of ['GET', 'HEAD'] as const) {
+      const page = await app.inject({ method, url })
+      assert.equal(page.statusCode, 200, `${method} ${url}`)
+      assert.match(String(page.headers['content-type']), /^text\/html/, `${method} ${url}`)
+    }
+    assert.equal((await app.inject({ url })).body, '<!doctype html><title>x</title>', url)
   }
   for (const url of ['/api/nao-existe', '/api', '/api?x=1', '/assets/nao-existe.js']) {
     const api = await app.inject({ method: 'GET', url })

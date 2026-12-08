@@ -1,4 +1,3 @@
-import { PAGES } from '@conexus/hub-api'
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import { z } from 'zod'
 
@@ -18,15 +17,8 @@ export function sendPage(reply: FastifyReply, status: number) {
   return reply.code(status).sendFile('index.html', { maxAge: 0 })
 }
 
-/** The addresses the screens' router answers, and the files the page loads (web W1). */
-export function installPages(app: FastifyInstance): void {
-  for (const page of PAGES) {
-    app.route({
-      method: ['GET', 'HEAD'],
-      url: page.replaceAll(/\$(\w+)/g, ':$1'),
-      handler: (_request, reply) => sendPage(reply, 200),
-    })
-  }
+/** The files the screens' page loads; the page itself is the answer to an address with no route. */
+export function installPageFiles(app: FastifyInstance): void {
   app.route({
     method: ['GET', 'HEAD'],
     url: '/favicon.svg',
