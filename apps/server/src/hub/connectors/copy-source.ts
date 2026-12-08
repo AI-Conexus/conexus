@@ -39,7 +39,6 @@ import { renewedKey, sessionFor } from './tokens.ts'
 
 type Where = Readonly<{ companyId: CompanyId; connectionId: ConnectionId }>
 
-/** What one round's spec needs of its connection: the opened fields (S8) and what the start date limits. */
 /** Why a round cannot start: the source's code, and what it answered, never its body (S41). */
 type CopyRefused = Readonly<{
   kind: 'FAILED'
@@ -47,6 +46,7 @@ type CopyRefused = Readonly<{
   system: SystemMessage | null
 }>
 
+/** What one round's spec needs of its connection: the opened login (S8) and what the start date limits. */
 type CopyOpened =
   | CopyRefused
   | Readonly<{
