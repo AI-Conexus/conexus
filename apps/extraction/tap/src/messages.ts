@@ -48,8 +48,7 @@ const Reread = z.object({ from: z.string(), to: z.string(), version: z.int().min
 
 const Bookmark = z.object({
   replication_key_value: z.string().optional(),
-  /** A pass whose shape this image does not read is planned again from the saved point. */
-  pass: Pass.optional().catch(undefined),
+  pass: Pass.optional(),
   reread: Reread.optional(),
 })
 export type Bookmark = z.infer<typeof Bookmark>

@@ -57,8 +57,9 @@ A table read by month keeps the month its pass was planned in, so a pass resumed
 rereads the months between. The list of months the source gives only cuts a whole read
 ([`months.ts`](../../apps/extraction/tap/src/months.ts)): the first part is open below, or starts at
 the start date, and the last is open above, so a month the list lacks is read with the part before
-it. A saved pass this image cannot read is planned again from the saved point. A monthly table's date
-is part of its key.
+it. A first part with no start date takes the rows with an empty date too. The months a later pass
+rereads and the updater's scope under a start date never match an empty date, so such a row changes
+only in a whole read with no start date.
 
 A `COMPLETE` round opens a treatment run, and so does one that ended `COPY_PUBLISH_FAILED` or
 `COPY_SOURCE_EMPTIED`, since the lake holds what the round read

@@ -112,7 +112,8 @@ export const TableFilter = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('ALL') }),
   // the saved point, as the source writes it, or the start date
   z.object({ kind: z.literal('SINCE'), column: SourceColumn, after: z.string().min(1).max(64) }),
-  // from the first day of `from` to the day before `before`; null is no limit on that side
+  // from the first day of `from` to the day before `before`; null is no limit on that side, and a
+  // null `from` takes the rows with no date too
   z.object({
     kind: z.literal('MONTHS'),
     column: SourceColumn,

@@ -135,28 +135,6 @@ test('custos com hora numa data que a página lê como dia: a página é boa e a
   assert.equal(activated(run, 'custos').length, 1)
 })
 
-test('um passe mensal salvo pela imagem anterior com o filtro que saiu: a tabela lê inteira e as outras seguem', async () => {
-  const saved = JSON.parse(
-    JSON.stringify({
-      bookmarks: {
-        efd: {
-          pass: {
-            version: 1,
-            filters: [{ kind: 'MONTH', column: 'DTREF', month: '2026-08' }],
-            at: 0,
-            after: null,
-            point: null,
-            whole: true,
-          },
-        },
-      },
-    }),
-  )
-  const run = await round({ streams: WINDOW, state: saved })
-  assert.equal(run.code, 0)
-  assert.equal(recordsOf(run, 'efd').length, 12)
-})
-
 const CUTS: Readonly<Record<string, (months: unknown[][]) => unknown[][]>> = {
   inteira: (months) => months,
   'sem a primeira metade': (months) => months.slice(3),

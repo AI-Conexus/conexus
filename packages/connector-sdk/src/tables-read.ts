@@ -142,7 +142,7 @@ async function tablePage(ask: PageAsk, table: SourceTable): Promise<TablePageRea
   const rows = read.value.rows.map((cells) =>
     Object.fromEntries(columns.map(({ name }, at) => [name, cells[at] ?? null])),
   )
-  if (outOfOrder(from.key, columns, from.after, rows)) return PAGE_OUT_OF_ORDER
+  if (outOfOrder(from, rows)) return PAGE_OUT_OF_ORDER
   if (rows.length < limit) {
     const counted = await called(ask, readTable.count, from)
     // Not `smaller`: a page of fewer rows does not clear a count that failed.

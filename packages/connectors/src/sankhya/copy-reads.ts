@@ -278,11 +278,12 @@ function filterOf(input: TableCountInput): string | null {
   if (filter.kind === 'ALL') return null
   const type = input.columns.find((column) => column.name === filter.column)?.type ?? 'date'
   if (filter.kind === 'SINCE') return `T.${filter.column} >= ${literalOf(type, filter.after)}`
-  const sides = [
-    filter.from && `T.${filter.column} >= ${literalOf('date', `${filter.from}-01`)}`,
-    filter.before && `T.${filter.column} < ${literalOf('date', `${filter.before}-01`)}`,
-  ].filter((side) => side !== null)
-  return sides.length === 0 ? null : sides.join(' AND ')
+  const { column, from, before } = filter
+  const since = from && `T.${column} >= ${literalOf('date', `${from}-01`)}`
+  const until = before && `T.${column} < ${literalOf('date', `${before}-01`)}`
+  if (since && until) return `${since} AND ${until}`
+  // A part with no `from` takes the empty dates too, as Spark's first partition does.
+  return since || (until && `(${until} OR T.${column} IS NULL)`)
 }
 
 /** The rows a page and its count both ask for. */

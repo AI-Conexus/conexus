@@ -85,14 +85,6 @@ const REFUSED: [string, () => unknown, RegExp | typeof ZodError][] = [
     /windows by TIPMOV, which is no date/,
   ],
   [
-    'uma janela por uma data fora da chave',
-    () =>
-      withTables([
-        { ...BASE, mode: { kind: 'WINDOW', column: 'ALTERADO', step: 'MONTH', reread: 2 } },
-      ]),
-    /windows by ALTERADO, not of its key/,
-  ],
-  [
     'colunas descobertas sem o gancho',
     () =>
       withTables([{ ...BASE, columns: { kind: 'DISCOVERED', exclude: [] } }], {

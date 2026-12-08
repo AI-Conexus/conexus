@@ -1,4 +1,4 @@
-import type { TableColumn, TableColumnType } from './tables.ts'
+import type { TableColumnType, TablePageInput } from './tables.ts'
 
 type Row = Readonly<Record<string, string | null | undefined>>
 
@@ -24,9 +24,7 @@ function goesBack(type: TableColumnType | undefined, before: string, next: strin
  * included: the next page starts after its last row, so rows between the two orders are in no page.
  */
 export function outOfOrder(
-  key: readonly string[],
-  columns: readonly TableColumn[],
-  after: readonly string[] | null,
+  { key, columns, after }: Readonly<Pick<TablePageInput, 'key' | 'columns' | 'after'>>,
   rows: readonly Row[],
 ): boolean {
   const types = new Map(columns.map(({ name, type }) => [name, type]))

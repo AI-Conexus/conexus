@@ -308,9 +308,9 @@ export function openSales(
     return String(text)
   })
   database.function('WEST_EUROPEAN', { deterministic: true }, westEuropean)
-  // Oracle's bytes of a text, which SQLite's own text order already is.
+  // Oracle answers `RAW`, not text: a blob, which SQLite never compares as equal to a text.
   database.function('NLSSORT', { deterministic: true }, (text, sort) => {
-    if (sort === 'NLS_SORT=BINARY') return text
+    if (sort === 'NLS_SORT=BINARY') return text === null ? null : Buffer.from(String(text))
     throw new DoubleRefusal('The double reads only the NLSSORT form the copy writes.')
   })
   // `LIKE` as SQL Server reads it, case and all: there `[...]` is a class besides `%` and `_` (#929).
