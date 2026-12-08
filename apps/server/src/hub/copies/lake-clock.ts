@@ -93,7 +93,7 @@ async function fire(deps: Deps, { at, connection }: Copy): Promise<void> {
       return work(tx)
     })
   try {
-    const answer = await deps.start(at, connection, 'CLOCK', false, claim)
+    const answer = await deps.start(at, connection, 'CLOCK', { whole: false }, claim)
     if (answer.kind === 'QUEUED') return
   } catch (error) {
     if (taken) return

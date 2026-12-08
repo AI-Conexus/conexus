@@ -6,7 +6,7 @@ import { linkMercadoLivre, mercadoLivreOn, testOf } from '../connectors/test-con
 import { SANKHYA_DISCOVERY, SANKHYA_GROUPS } from '../connectors/test-copy-source.ts'
 import { call, personOn } from '../identity/test-hub.ts'
 import { codeOf } from '../identity/test-library.ts'
-import { DAILY, finished, lakeCopyOn, NOTAS, PARCEIROS } from './test-lake-copy.ts'
+import { DAILY, finished, lakeCopyOn, NOTAS, PARCEIROS, specOf } from './test-lake-copy.ts'
 
 function point(value: string) {
   return { replication_key: 'dtalter', replication_key_value: value }
@@ -259,4 +259,32 @@ test('ler de novo desde a data sem a AWS tirar o ponto: a rodada fecha COPY_LAKE
   const last = on.viewOf(await on.get(connection)).lastRun
   assert.equal(last?.outcome === 'ERROR' && last.code, 'COPY_LAKE_UNAVAILABLE')
   assert.equal(on.aws.calls().slice(calls).includes('RunTask'), false)
+})
+
+test('esvaziar no lago é só de quem gerencia as cópias', async (t) => {
+  const on = await lakeCopyOn(t)
+  const connection = await on.linked()
+  assert.equal((await on.put(connection, { tables: [NOTAS, PARCEIROS], ...DAILY })).statusCode, 200)
+  await finished(on, connection, ['sankhya_notas', 'sankhya_parceiros'])
+  const calls = on.aws.calls().length
+
+  const bia = await on.member('Bia', 'member')
+  const refused = await on.run(connection, { mayEmpty: 'TGFPAR' }, bia)
+  assert.deepEqual([refused.statusCode, codeOf(refused)], [404, 'NOT_FOUND'])
+  await on.hub.lakeRuns.idle()
+  assert.equal(on.aws.calls().slice(calls).includes('RunTask'), false)
+
+  assert.equal((await on.run(connection, { mayEmpty: 'TGFPAR' })).statusCode, 202)
+  await on.hub.lakeRuns.idle()
+  const [round] = await on.rows(
+    `select id from copies.lake_run where connection_id = $1 and ended_at is null`,
+    [connection],
+  )
+  assert.deepEqual(
+    specOf(on, round?.id).tables.map(({ source, mayEmpty }) => [source, mayEmpty ?? false]),
+    [
+      ['TGFCAB', false],
+      ['TGFPAR', true],
+    ],
+  )
 })

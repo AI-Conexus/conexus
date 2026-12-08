@@ -31,6 +31,7 @@ export const LAKE_RUN_FAILURE_CODES = [
   'COPY_TASK_LOST',
   'COPY_LAKE_WRITE_FAILED',
   'COPY_PUBLISH_FAILED',
+  'COPY_SOURCE_EMPTIED',
 ] as const
 export const LakeRunFailureCode = z.enum(LAKE_RUN_FAILURE_CODES)
 export type LakeRunFailureCode = z.infer<typeof LakeRunFailureCode>
@@ -198,8 +199,15 @@ export const SetLakeCopy = z.object({
 })
 export type SetLakeCopy = z.infer<typeof SetLakeCopy>
 
-/** `whole: true` is Ler de novo desde a data, whole only where `startDateLimits` (T.45). */
-export const RunLakeCopy = z.object({ whole: z.boolean().default(false) })
+/**
+ * `whole: true` is Ler de novo desde a data, whole only where `startDateLimits` (T.45). `mayEmpty`
+ * is the person saying a table is empty: in this run alone, if it comes back with no row, its rows
+ * leave the lake; a table the copy does not mark has no effect.
+ */
+export const RunLakeCopy = z.object({
+  whole: z.boolean().default(false),
+  mayEmpty: SourceTableId.optional(),
+})
 export type RunLakeCopy = z.infer<typeof RunLakeCopy>
 
 /** `already`: a run was open, so the call wrote nothing (200); otherwise the run was queued (202). */

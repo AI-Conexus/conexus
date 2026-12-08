@@ -19,6 +19,7 @@ class Mode(t.TypedDict, total=False):
     kind: t.Required[t.Literal["CHANGED", "WINDOW", "FULL"]]
     column: str
     reread: int
+    registry: bool
 
 
 class Record(t.TypedDict):
@@ -26,13 +27,25 @@ class Record(t.TypedDict):
 
     complete: int | None
     reread: dict[str, t.Any] | None
+    read: t.NotRequired[int]
 
 
 class UpdateCounts(t.NamedTuple):
-    """The rows `current` holds, and whether the pass applied read the whole table."""
+    """The rows `current` holds, whether the pass applied read the whole table, and whether it came
+    back with no row and so removed none."""
 
     rows: int
     whole: bool
+    kept: bool = False
+
+
+class Leaving(t.NamedTuple):
+    """The rows a pass removes by not bringing them: the ones older than `version` in `scope`.
+    `asked_for` narrows the ones whose leaving nobody asked for."""
+
+    version: int
+    scope: str = ""
+    asked_for: str = ""
 
 
 class UpdateFailed(Exception):
@@ -126,8 +139,23 @@ def _merges(
     ]
 
 
-def _delete_older(table: str, version: int) -> str:
-    return f"DELETE FROM {_name(CURRENT)}.{_name(table)} WHERE {VERSION} < {version}"
+def _leaving(mode: Mode, record: Record, since: str | None) -> Leaving | None:
+    """The scope is what the pass read, not what it brought: a month the source emptied leaves too
+    (dlt's `delete-insert` with `destination_scope`). A start date takes out the older rows of a
+    table it limits, so those leaving says nothing about the source."""
+    complete, reread = record["complete"], record["reread"]
+    if complete is not None:
+        if since is None or mode["kind"] == "FULL" or mode.get("registry"):
+            return Leaving(complete)
+        column = mode["column"].lower()
+        if mode["kind"] == "WINDOW":
+            return Leaving(complete, f" AND {_month_of(column)} >= '{since[:7]}'")
+        return Leaving(complete, asked_for=f" AND CAST({_name(column)} AS varchar) >= '{since}'")
+    if mode["kind"] != "WINDOW" or reread is None:
+        return None
+    month = _month_of(mode["column"].lower())
+    months = f" AND {month} >= '{reread['from']}' AND {month} <= '{reread['to']}'"
+    return Leaving(reread["version"], months)
 
 
 def _recorded(properties: Mapping[str, str]) -> list[tuple[int, Record]]:
@@ -153,9 +181,12 @@ class Updater:
         mode: Mode,
         history: bool,
         since: str | None,
+        may_empty: bool = False,
     ) -> UpdateCounts:
         try:
-            return self._update(table, key=key, mode=mode, history=history, since=since)
+            return self._update(
+                table, key=key, mode=mode, history=history, since=since, may_empty=may_empty
+            )
         except UpdateFailed:
             raise
         except Exception as error:
@@ -169,6 +200,7 @@ class Updater:
         mode: Mode,
         history: bool,
         since: str | None,
+        may_empty: bool,
     ) -> UpdateCounts:
         raw = self._catalog.load_table((RAW, table))
         with self._catalog.load_table((CURRENT, table)).update_schema() as evolving:
@@ -176,17 +208,17 @@ class Updater:
         current = self._catalog.load_table((CURRENT, table))
         columns = [field.name for field in current.schema().fields]
         applied = int(current.properties.get(APPLIED, "0"))
-        whole = False
+        whole = kept = False
         # One round at a time, the empty ones included: all pending rows in one `MERGE` lose
         # versions (the lab's P2-E, 218 of 300 histories).
         for order, record in _recorded(raw.properties):
             if order > applied:
-                self._apply(table, order, record, key, columns, mode, since)
+                kept = self._apply(table, order, record, key, columns, mode, since, may_empty)
                 whole = whole or record["complete"] is not None
             # Two commits, so a task that falls between them finds the round already applied.
             self._leave_raw(table, order, history)
         rows = self._athena.number(f"SELECT count(*) FROM {_name(CURRENT)}.{_name(table)}")
-        return UpdateCounts(rows=rows, whole=whole)
+        return UpdateCounts(rows=rows, whole=whole, kept=kept)
 
     def _apply(
         self,
@@ -197,16 +229,37 @@ class Updater:
         columns: Sequence[str],
         mode: Mode,
         since: str | None,
-    ) -> None:
+        may_empty: bool,
+    ) -> bool:
         for statement in _merges(table, key, columns, mode, order):
             self._athena.run(statement)
-        if record["complete"] is not None:
-            self._athena.run(self._delete_older_than_pass(table, mode, record["complete"], since))
-        elif mode["kind"] == "WINDOW" and record["reread"] is not None:
-            self._athena.run(self._delete_older_in_reread(table, mode, record["reread"]))
+        leaving = _leaving(mode, record, since)
+        kept = False
+        if leaving is not None:
+            # A round that read a row costs no query: its rows are in `current` by now.
+            silent = not may_empty and record.get("read", 0) == 0
+            kept = silent and self._would_only_remove(table, leaving)
+            if not kept:
+                self._athena.run(
+                    f"DELETE FROM {_name(CURRENT)}.{_name(table)} "
+                    f"WHERE {VERSION} < {leaving.version}{leaving.scope}"
+                )
         # Reloaded: the statements above moved the table, and the state goes last.
         with self._catalog.load_table((CURRENT, table)).transaction() as transaction:
             transaction.set_properties({APPLIED: str(order)})
+        return kept
+
+    def _would_only_remove(self, table: str, leaving: Leaving) -> bool:
+        """The pass brought none of `current`'s rows and some would leave. Asked of `current`, where
+        a pass resumed from an earlier round already has that round's rows."""
+        older = f"{VERSION} < {leaving.version}{leaving.scope}{leaving.asked_for}"
+        return (
+            self._athena.number(
+                f"SELECT CASE WHEN count_if({VERSION} >= {leaving.version}) = 0 "
+                f"THEN count_if({older}) ELSE 0 END FROM {_name(CURRENT)}.{_name(table)}"
+            )
+            > 0
+        )
 
     def _leave_raw(self, table: str, order: int, history: bool) -> None:
         # The record goes last: while it stands, the next task deletes the rows again.
@@ -214,20 +267,3 @@ class Updater:
             self._athena.run(f"DELETE FROM {_name(RAW)}.{_name(table)} WHERE {ROUND} <= {order}")
         with self._catalog.load_table((RAW, table)).transaction() as transaction:
             transaction.remove_properties(f"{ROUND_PREFIX}{order}")
-
-    def _delete_older_than_pass(
-        self, table: str, mode: Mode, version: int, since: str | None
-    ) -> str:
-        older = _delete_older(table, version)
-        if mode["kind"] != "WINDOW" or since is None:
-            return older
-        return f"{older} AND {_month_of(mode['column'].lower())} >= '{since[:7]}'"
-
-    def _delete_older_in_reread(self, table: str, mode: Mode, reread: Mapping[str, t.Any]) -> str:
-        """The scope is what the pass reread, not what it brought: a month the source emptied
-        leaves too (dlt's `delete-insert` with `destination_scope`)."""
-        month = _month_of(mode["column"].lower())
-        return (
-            f"{_delete_older(table, reread['version'])} "
-            f"AND {month} >= '{reread['from']}' AND {month} <= '{reread['to']}'"
-        )

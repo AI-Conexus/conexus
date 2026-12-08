@@ -83,6 +83,10 @@
             },
             "whole": {
               "type": "boolean"
+            },
+            "mayEmpty": {
+              "type": "boolean",
+              "const": true
             }
           },
           "required": ["source", "name", "whole"],
@@ -200,7 +204,8 @@
                   "COPY_LAKE_UNAVAILABLE",
                   "COPY_TASK_LOST",
                   "COPY_LAKE_WRITE_FAILED",
-                  "COPY_PUBLISH_FAILED"
+                  "COPY_PUBLISH_FAILED",
+                  "COPY_SOURCE_EMPTIED"
                 ]
               },
               "table": {

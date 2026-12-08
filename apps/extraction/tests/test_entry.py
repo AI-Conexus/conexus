@@ -423,6 +423,30 @@ def test_a_rodada_publica_aos_apps_o_que_atualizou(task: Task, company: Company)
     assert company.rows(f"SELECT obj_description('{SCHEMA}.notas'::regclass)") == [(began,)]
 
 
+def test_a_tabela_que_voltou_vazia_nao_e_publicada_e_as_outras_sao(
+    task: Task, company: Company
+) -> None:
+    """The app keeps the rows it had of the kept table, and their age."""
+    first = task.spec(NOTAS, whole=False)
+    _publishing(task, first, company.publisher)
+    assert task.run(first) == 0
+    held = company.rows(f"SELECT nunota FROM {SCHEMA}.notas ORDER BY 1")
+    aged = company.rows(f"SELECT obj_description('{SCHEMA}.notas'::regclass)")
+    task.change("esvaziar/TGFCAB")
+    emptied = task.spec(NOTAS, ITENS, whole=True, connection=first["connectionId"])
+    _publishing(task, emptied, company.publisher)
+    plan_key = emptied["publish"]["plan"].removeprefix("s3://") if emptied["publish"] else ""
+    plan = json.loads(task.aws.objects[plan_key])
+    itens = {**plan["tables"][0], "lake": "sankhya_itens", "table": "itens", "shadow": "itens__cx"}
+    itens["columns"] = ["vlrtot"]
+    task.aws.objects[plan_key] = json.dumps({"tables": [*plan["tables"], itens]})
+    assert task.run(emptied) == 0
+    assert task.aws.sent[-1]["outcome"]["code"] == "COPY_SOURCE_EMPTIED"
+    assert company.rows(f"SELECT nunota FROM {SCHEMA}.notas ORDER BY 1") == held
+    assert company.rows(f"SELECT obj_description('{SCHEMA}.notas'::regclass)") == aged
+    assert company.rows(f"SELECT count(*) > 0 FROM {SCHEMA}.itens") == [(True,)]
+
+
 def test_a_publicacao_que_falha_fecha_com_o_lago_em_dia(
     task: Task, capfd: pytest.CaptureFixture[str]
 ) -> None:

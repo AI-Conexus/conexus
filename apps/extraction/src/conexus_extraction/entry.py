@@ -262,6 +262,7 @@ def _update_unless_interrupted(
 ) -> tuple[dict[str, UpdateCounts], Failed | None] | None:
     stopping, still_open = guard
     counts: dict[str, UpdateCounts] = {}
+    emptied: Failed | None = None
     for asked in spec["tables"]:
         if asked["name"] not in safe:
             continue
@@ -276,6 +277,7 @@ def _update_unless_interrupted(
                 mode=plan["mode"],
                 history=plan["history"],
                 since=spec["startDate"],
+                may_empty=asked.get("mayEmpty", False),
             )
         except UpdateFailed as failed:
             beat.failed(asked["name"])
@@ -292,7 +294,16 @@ def _update_unless_interrupted(
                 "table": asked["name"],
                 "system": None,
             }
-    return counts, None
+        if counts[asked["name"]].kept:
+            beat.failed(asked["name"])
+            log("SOURCE_EMPTIED", runId=spec["runId"], table=asked["name"])
+            emptied = emptied or {
+                "kind": "ERROR",
+                "code": "COPY_SOURCE_EMPTIED",
+                "table": asked["name"],
+                "system": None,
+            }
+    return counts, emptied
 
 
 def _published(
@@ -301,6 +312,7 @@ def _published(
     lake: Catalog,
     plan_of: PlanOf,
     guard: tuple[Stopping, StillOpen],
+    kept: set[str],
 ) -> Failed | Interrupted | None:
     """The apps' tables from the tip the update left, stamped with when the round began."""
     publishing = spec["publish"]
@@ -312,9 +324,13 @@ def _published(
     stopping, still_open = guard
     keys = {name: plan_["key"] for name, plan_ in plans.items()}
     began = datetime.fromtimestamp(spec["order"] / 1000, UTC)
+    # A kept table is not published again: the apps' age of it stays the age of its rows.
+    fresh: PublishPlan = {"tables": [each for each in plan["tables"] if each["lake"] not in kept]}
+    if not fresh["tables"]:
+        return None
     return publish(
         publishing["database"],
-        plan,
+        fresh,
         lake,
         keys,
         began,
@@ -385,11 +401,13 @@ def copied(
     if updated is None:
         return _interrupted_if_closed(spec, report, still_open)
     counts, failed = updated
-    if failure is None and failed is None:
-        published = _published(spec, plans, lake_catalog, plan_of, guard)
+    # A table kept for coming back empty leaves the others good to publish.
+    if failure is None and (failed is None or failed["code"] == "COPY_SOURCE_EMPTIED"):
+        kept = {name for name, update in counts.items() if update.kept}
+        published = _published(spec, plans, lake_catalog, plan_of, guard, kept)
         if published is not None and published["kind"] == "INTERRUPTED":
             return _interrupted_if_closed(spec, report, still_open)
-        failed = published
+        failed = failed or published
     outcome: Complete | Failed = failure or failed or {"kind": "COMPLETE"}
     return _result(spec, outcome, report, counts)
 

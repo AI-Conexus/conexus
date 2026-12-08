@@ -313,7 +313,7 @@ export const maiorAlteracao = defineOperation({
   }),
   request: ({ table, column }) =>
     pageQueryRequest(
-      `SELECT ${selected(column)} FROM (SELECT MAX(T.${column.name}) AS ${column.name} FROM ${table} T) T`,
+      `SELECT ${selected(column)} FROM (SELECT MAX(T.${column.name}) AS ${column.name} FROM ${table} T WHERE T.${column.name} <= SYSDATE) T`,
     ),
   answer: (answer) => whole(answer, gatewayAnswer(answer, QueriedCells.pipe(Ceiling))),
 })
