@@ -30,6 +30,15 @@ redeclares a system ([0074](../../../docs/decisions/lakehouse/0074-python-for-ex
 places ([live](../../../knowledge/connectors/live.md)). The founder kept them on 2026-11-24: "Okay, vamos manter então
 e continuar o desenvolvimento". Never rename an id or reshape the answer.
 
+## The native rule
+
+A connector's rule rests on what is native to the system and on its official document, with the link.
+What one client's base shows (custom fields, triggers, settings, counts) is a measurement, never the
+rule. When no document guarantees a behaviour, choose the safer way and say so.
+
+Before a table or list goes to the lake, answer
+[four questions](references/lake.md#before-a-table-goes-to-the-lake) about it.
+
 ## Your first connector
 
 Start with `pnpm run new-connector <id> "<Name>"`, never by copying another system's folder. Then, in
@@ -42,7 +51,8 @@ the order of the work, each with its step in [add](references/add.md):
 3. Put in the real login and routes (steps 2 and 3), and get the system's app keys (step 10).
 4. Record the real answers (step 4).
 5. Replace what `catalog.test.ts` still lists (steps 5 to 8).
-6. Declare its tables, so it can appear in Dados (step 6). An `EXCLUSIVE` credential, the template's, copies nothing until #1672.
+6. Answer the [four questions](references/lake.md#before-a-table-goes-to-the-lake), then declare its
+   tables, so it can appear in Dados (step 6). An `EXCLUSIVE` credential, the template's, copies nothing until #1672.
 7. Check it and open the pull request.
 
 ## Read in this order

@@ -46,6 +46,11 @@ that fails is a finding with its file and line; the review skill labels it.
 - The Hub learns nothing of the provider from it: no Hub branch on its id or code.
 - An agent tool that writes follows [the skill](../SKILL.md), "Approval of a write tool".
 
+## Each lake table
+
+- The PR answers the [four questions](lake.md#before-a-table-goes-to-the-lake) for each table, with
+  the link to the system's document. A client's base counts only as a measurement.
+
 ## The skill
 
 - The written part names no tool (`<connector>_<operation>`) and does not list operations by bare

@@ -505,3 +505,9 @@ Muda, só de documentos: `lake.md` e `gaps.md`, na skill `conexus-connector`, de
 Em 2026-12-07, ao cartão #1929, à pergunta que trazia a frase nova da regra S48, em que um endereço errado responde 200 e não 404, o fundador respondeu: "Aprova essas duas que você trouxe. E pode construir os cards sim, se fosse seguindo nossa metodologia, né? E fechar os PRs antigos, pode." (L20).
 
 Muda, só de documentos: na S48 do guia de segurança, um endereço sem rota fora de `/api/` e `/assets/` recebe a página das telas com 200, e a própria página diz em português que não encontrou; `/api/` e `/assets/` seguem com 404.
+
+## Mudança de método: a regra do conector vem do que é nativo do sistema
+
+Em 2026-12-08, sobre como a cópia de cada sistema tem que ser estudada, o fundador disse: "Exato, nfelizmente tem que ser bem analisado o tap de cada sistema quando é assim ne, não tem o que fazer. Porém tem que utilizar principios do Sankhya nativo, porque eles podem serem personalizados e para servir de regras tem que ser o que é nativo, pela docs e etc." E em seguida: "Vamos ter que deixar isso bem claro na skill do sdk de conectores, como regra" (L20).
+
+Muda, só de documentos, na skill `conexus-connector`: a regra de um conector, para qualquer sistema, vem do que é nativo dele e do documento oficial, com o link, e o que a base de um cliente mostra é só medida. Antes de uma tabela ir ao lago, `lake.md` pede quatro respostas por tabela e a medida por contagem, e registra o limite de uma lista por offset sem total (https://github.com/AI-Conexus/conexus/pull/1938). `add.md` e `checklist.md` apontam para essa seção.
