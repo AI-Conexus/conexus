@@ -649,6 +649,7 @@ def _nfe_emptied(task: Task) -> tuple[str, int]:
 def _again(task: Task, connection: str, *, may_empty: bool = False) -> dict[str, t.Any]:
     spec = task.spec(NOTAS, NFE, whole=False, connection=connection)
     if may_empty:
+        spec["tables"][1]["whole"] = True
         spec["tables"][1]["mayEmpty"] = True
     assert task.run(spec) == 0
     return task.aws.sent[-1]
@@ -684,6 +685,23 @@ def test_a_rodada_que_a_pessoa_confirmou_esvazia_so_se_vier_vazia(task: Task) ->
     assert _again(task, connection, may_empty=True)["outcome"] == {"kind": "COMPLETE"}
     assert _counted(task, "sankhya_notas_nfe") == 0
     assert _again(task, connection)["outcome"] == {"kind": "COMPLETE"}
+
+
+def test_a_confirmacao_esvazia_a_tabela_lida_por_mes(task: Task) -> None:
+    source, name = JANELA
+    first = task.spec(JANELA, whole=False)
+    assert task.run(first) == 0
+    held = _counted(task, name)
+    task.change(f"esvaziar/{source}")
+    plain = task.spec(JANELA, whole=False, connection=first["connectionId"])
+    assert task.run(plain) == 0
+    assert task.aws.sent[-1]["outcome"] == _emptied(name)
+    assert _counted(task, name) == held
+    confirmed = task.spec(JANELA, whole=True, connection=first["connectionId"])
+    confirmed["tables"][0]["mayEmpty"] = True
+    assert task.run(confirmed) == 0
+    assert task.aws.sent[-1]["outcome"] == {"kind": "COMPLETE"}
+    assert _counted(task, name) == 0
 
 
 @pytest.mark.parametrize(
