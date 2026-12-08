@@ -14,7 +14,7 @@ import {
   unlinkConnection,
 } from '@conexus/hub-api'
 import { z } from 'zod'
-import { emitOpenApi } from '../../../scripts/emit-openapi.ts'
+import { emitOpenApi, operations } from '../../../scripts/emit-openapi.ts'
 import { hubOn } from './hub/identity/test-hub.ts'
 import { TEST_ORIGIN, WRITE_HEADERS } from './platform/test-database.ts'
 
@@ -142,4 +142,17 @@ test('rodar a cópia agora declara 202 e 200, os dois com o corpo { already }', 
     },
   }
   assert.deepEqual(schemas, [answer, answer])
+})
+
+test('cada operação do contrato tem rota: na porta pública ou, se é do despachante, só na dele', async (t) => {
+  const { app, edge } = await hubOn(t)
+  const served = operations().map((operation) => {
+    const { method } = operation
+    const url = operation.path.replaceAll(/\{(\w+)\}/g, ':$1')
+    return [operation.id, app.hasRoute({ method, url }), edge.hasRoute({ method, url })]
+  })
+  assert.deepEqual(
+    served,
+    operations().map(({ id, edge: ofEdge = false }) => [id, !ofEdge, ofEdge]),
+  )
 })
