@@ -10,6 +10,7 @@ code:
   - apps/extraction/tap/src/point.ts
   - apps/extraction/tap/src/months.ts
   - apps/extraction/tap/src/stops.ts
+  - apps/extraction/tap/src/totals.ts
   - packages/connector-sdk/src/tables-read.ts
   - packages/connector-sdk/src/tables-order.ts
   - packages/connectors/src/sankhya/copy-reads.ts
@@ -29,6 +30,13 @@ it off or is `MANUAL`. The Hub clears each table's saved place and only then giv
 Sunday ([`lake-run.ts`](../../apps/server/src/hub/copies/lake-run.ts)): a whole round that does not
 get that far is tried again at the next regular time, and one that stops later is finished by the
 following rounds from where it stopped.
+
+A whole pass of a table with a count [asks the system for it](../../apps/extraction/tap/src/totals.ts)
+before its first page and after its last, over what the pass reads; a table every round reads whole
+counts only when the Hub asks it whole. After the rows that left are gone, the updater
+[counts the lake's rows of that read](../../apps/extraction/src/conexus_extraction/update.py), and
+the three numbers close with the round for the screen. They warn and never fail the copy: a count
+that fails, or an operation's table, which has none, gives no totals.
 
 A pass that read a table whole, or a window's months, removes the rows it did not bring. When it
 brought no row at all and would remove some, the [updater](../../apps/extraction/src/conexus_extraction/update.py)

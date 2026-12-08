@@ -40,6 +40,19 @@ test('o resultado: sem machine ainda vale, com machine só o inteiro e o que cab
   assert.equal(accepted({ machine: { ...machine, allocated: { vcpu: 0, memoryMib: 1 } } }), false)
 })
 
+test('o resultado: os totais são opcionais, e quando vêm trazem os três números', () => {
+  const table = { name: 'sankhya_notas', read: 1, written: 1, rounded: 0, rows: 1, whole: true }
+  const sent = { type: 'RESULT', version: 1, runId: randomUUID(), attempt: 1 }
+  function parsed(more: object) {
+    const outcome = { kind: 'COMPLETE' }
+    return CopyTaskResult.safeParse({ ...sent, outcome, tables: [{ ...table, ...more }] }).success
+  }
+  assert.equal(parsed({}), true, 'a imagem que não conta')
+  assert.equal(parsed({ totals: null }), true)
+  assert.equal(parsed({ totals: { before: 1, after: 2, lake: 1 } }), true)
+  assert.equal(parsed({ totals: { before: 1, after: 2 } }), false)
+})
+
 test('a especificação pede ao menos uma tabela', () => {
   const spec = {
     version: 1,

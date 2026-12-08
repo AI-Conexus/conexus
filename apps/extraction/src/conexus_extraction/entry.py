@@ -220,6 +220,7 @@ def _result(
                     "whole": applied[asked["name"]].whole
                     if asked["name"] in applied
                     else asked["whole"],
+                    "totals": applied[asked["name"]].totals if asked["name"] in applied else None,
                     **times_of(times, asked["name"]),
                 }
                 for asked in spec["tables"]

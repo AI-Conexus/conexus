@@ -8,6 +8,7 @@ import {
   LakeRunMachine,
   LakeTableName,
   LakeTableProgress,
+  LakeTableTotals,
   SourceTableId,
   SystemMessage,
 } from '@conexus/hub-api'
@@ -102,6 +103,8 @@ export const CopyTaskResult = z.object({
       rounded: z.int().min(0),
       rows: z.int().min(0).nullable(),
       whole: z.boolean(),
+      /** Absent from an image that does not count. */
+      totals: LakeTableTotals.nullable().optional(),
       ...TableTimes,
     }),
   ),

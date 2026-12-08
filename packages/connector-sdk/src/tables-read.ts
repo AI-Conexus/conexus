@@ -4,6 +4,7 @@ import type {
   SourceTable,
   TableColumn,
   TableDeclaration,
+  TableFilter,
   TableReadFailed,
 } from './tables.ts'
 import { sourceOf } from './tables.ts'
@@ -120,6 +121,25 @@ export async function tableCeiling(
     column: { name: column.name, type: column.type },
   })
   return read.kind === 'READ' ? { kind: 'CEILING', value: read.value.value } : read
+}
+
+/** The rows the source says one filter of a table has: the count a short page asks, from the first key. */
+export async function tableCount(
+  reach: TableReach &
+    Readonly<{ table: TableDeclaration; columns: readonly TableColumn[]; filter: TableFilter }>,
+): Promise<Readonly<{ kind: 'COUNT'; rows: number }> | TableReadFailed> {
+  const { table, columns, filter } = reach
+  const readTable = reach.connector.tables?.readTable
+  if (table.source.kind !== 'TABLE' || readTable === undefined)
+    throw new Error(`${table.name} is no source table to count`)
+  const read = await called(reach, readTable.count, {
+    table: table.source.table,
+    columns: columns.map(({ name, type }) => ({ name, type })),
+    key: [...table.key],
+    filter,
+    after: null,
+  })
+  return read.kind === 'READ' ? { kind: 'COUNT', rows: read.value.rows } : read
 }
 
 async function tablePage(ask: PageAsk, table: SourceTable): Promise<TablePageRead> {

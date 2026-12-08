@@ -5,6 +5,7 @@ import type {
   LakeRunId,
   LakeRunMachine,
   LakeTableName,
+  LakeTableTotals,
   SystemMessage,
 } from '@conexus/hub-api'
 import { ConnectionId as ConnectionIdSchema } from '@conexus/hub-api'
@@ -48,6 +49,7 @@ export type RunTableCounts = Readonly<{
   rounded: number
   rows: number | null
   whole: boolean
+  totals?: LakeTableTotals | null | undefined
   startedAt?: string | null | undefined
   endedAt?: string | null | undefined
 }>
@@ -180,6 +182,9 @@ async function counted(
       whole: counts.whole,
       startedAt: instantOf(counts.startedAt),
       endedAt: instantOf(counts.endedAt),
+      sourceBefore: counts.totals?.before ?? null,
+      sourceAfter: counts.totals?.after ?? null,
+      sourceLake: counts.totals?.lake ?? null,
     })
   }
   const kept = tx

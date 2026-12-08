@@ -140,6 +140,7 @@ def _round(
     *,
     complete: int | None = None,
     reread: dict[str, t.Any] | None = None,
+    source: dict[str, int] | None = None,
 ) -> None:
     """What the target leaves of one round: its record, written when the table starts even with no
     row, and its rows."""
@@ -153,7 +154,7 @@ def _round(
             stamped = stamped.set_column(at, column, pa.array(values, type=pa.int64()))
         raw.append(stamped)
     with raw.transaction() as transaction:
-        mark = {"complete": complete, "reread": reread}
+        mark = {"complete": complete, "reread": reread, "source": source}
         transaction.set_properties({f"{ROUND_PREFIX}{order}": json.dumps(mark)})
 
 
@@ -768,3 +769,40 @@ def test_a_leitura_que_perde_as_paginas_no_meio_nao_tira_linha_da_atual(task: Ta
     assert task.run(again) == 0
     assert _counted(task, "sankhya_notas") == held
     assert task.aws.sent[-1]["outcome"]["code"] == "COPY_SOURCE_UNREACHABLE"
+
+
+def test_o_total_do_lago_deixa_de_fora_os_meses_guardados(task: Task) -> None:
+    first = task.spec(JANELA, whole=True)
+    assert task.run(first) == 0
+    again = task.spec(JANELA, whole=True, start_date="2026-10-10", connection=first["connectionId"])
+    assert task.run(again) == 0
+    [table] = task.aws.sent[-1]["tables"]
+    asked = [
+        row
+        for row in _rows(task, "current", "efd_st_media_diaria")
+        if row["dtref"].isoformat()[:7] >= "2026-10"
+    ]
+    assert table["rows"] > len(asked) > 0, "the older months stay in the lake"
+    assert table["totals"] == {"before": len(asked), "after": len(asked), "lake": len(asked)}
+
+
+def test_a_rodada_que_le_o_que_mudou_nao_tem_total(task: Task) -> None:
+    first = task.spec(NOTAS, whole=False)
+    assert task.run(first) == 0
+    second = task.spec(NOTAS, whole=False, connection=first["connectionId"])
+    assert task.run(second) == 0
+    totals = [result["tables"][0]["totals"] for result in task.aws.sent]
+    assert totals[0] is not None
+    assert totals[1] is None
+
+
+def test_a_contagem_de_outra_versao_nao_vira_total(task: Task) -> None:
+    assert task.run(task.spec(NFE, whole=False)) == 0
+    rows, version = _nfe(task)
+    name = NFE[1]
+    older = {"version": version - 1, "before": 1, "after": 1}
+    _round(task, name, 10**15, None, complete=version, source=older)
+    updated = _update_nfe(task)
+    assert updated.totals is None
+    _round(task, name, 10**15 + 1, None, complete=version, source={**older, "version": version})
+    assert _update_nfe(task).totals == {"before": 1, "after": 1, "lake": rows.num_rows}

@@ -40,16 +40,26 @@ const Pass = z.object({
   brought: z.boolean().default(true),
   plannedSince: z.iso.date().nullable().default(null),
   ceiling: z.int().min(1).optional(),
+  /** The system's count asked before a whole pass's first page, kept so a continued pass has it. */
+  counted: z.int().min(0).optional(),
 })
 export type Pass = z.infer<typeof Pass>
 
 /** The months an incremental pass of a window reread, empty ones included: dlt's `destination_scope`, the one the lake's `current` replaces. */
 const Reread = z.object({ from: z.string(), to: z.string(), version: z.int().min(0) })
 
+/** The system's counts around the whole pass of `version`; the lake counts its own rows of that version. */
+const SourceCounts = z.object({
+  version: z.int().min(0),
+  before: z.int().min(0),
+  after: z.int().min(0),
+})
+
 const Bookmark = z.object({
   replication_key_value: z.string().optional(),
   pass: Pass.optional(),
   reread: Reread.optional(),
+  source: SourceCounts.optional(),
 })
 export type Bookmark = z.infer<typeof Bookmark>
 

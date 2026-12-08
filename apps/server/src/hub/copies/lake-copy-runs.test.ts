@@ -121,6 +121,23 @@ test('as rodadas da ligação, a mais nova primeiro: cada tabela fechada diz cop
   ])
 })
 
+test('os totais de uma leitura inteira chegam à rodada fechada, e a tabela sem eles diz null', async (t) => {
+  const on = await lakeCopyOn(t)
+  const matriz = await opened(on, 'Matriz', [NOTAS, PARCEIROS])
+  const totals = { before: 40, after: 41, lake: 40 }
+  await closed(on, matriz, { kind: 'COMPLETE' }, [
+    { ...counted(NOTAS, 40), totals },
+    counted(PARCEIROS, 2),
+  ])
+
+  const [round] = await rounds(on, matriz)
+
+  assert.deepEqual(
+    round?.tables?.map((table) => table.totals),
+    [totals, null],
+  )
+})
+
 test('a rodada aberta diz onde cada tabela está, com as horas que a tarefa disse', async (t) => {
   const on = await lakeCopyOn(t)
   const matriz = await opened(on, 'Matriz', [NOTAS, PARCEIROS])

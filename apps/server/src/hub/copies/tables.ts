@@ -198,6 +198,10 @@ export const lakeTableRun = copies.table(
     /** The table's copy in the round; null before it began or ended, and in a round with no times. */
     startedAt: instant('started_at'),
     endedAt: instant('ended_at'),
+    /** A whole read's totals (`LakeTableTotals`); all three or none. */
+    sourceBefore: bigint('source_before', { mode: 'number' }),
+    sourceAfter: bigint('source_after', { mode: 'number' }),
+    sourceLake: bigint('source_lake', { mode: 'number' }),
   },
   (table) => [
     primaryKey({ columns: [table.runId, table.tableId] }),
@@ -214,6 +218,10 @@ export const lakeTableRun = copies.table(
     check(
       'lake_table_run_counts',
       sql`${table.read} >= 0 AND ${table.written} >= 0 AND ${table.rows} >= 0`,
+    ),
+    check(
+      'lake_table_run_totals',
+      sql`num_nulls(${table.sourceBefore}, ${table.sourceAfter}, ${table.sourceLake}) IN (0, 3)`,
     ),
     policy(SCOPE_ROLES.COMPANY, 'all', sql`company_id = ${scoped.companyId}`),
   ],

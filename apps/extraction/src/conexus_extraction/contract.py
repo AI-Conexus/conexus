@@ -102,6 +102,12 @@ class TableTimes(t.TypedDict):
     endedAt: str | None
 
 
+class Totals(t.TypedDict):
+    before: int
+    after: int
+    lake: int
+
+
 class TableCounts(TableTimes):
     name: str
     read: int
@@ -109,6 +115,7 @@ class TableCounts(TableTimes):
     rounded: int
     rows: int | None
     whole: bool
+    totals: t.NotRequired[Totals | None]
 
 
 class Allocated(t.TypedDict):

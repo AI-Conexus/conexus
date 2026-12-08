@@ -52,6 +52,7 @@ def test_um_resultado_por_rodada(task: Task, metadata: Metadata) -> None:
             "rounded": rounded,
             "rows": rows[name],
             "whole": True,
+            "totals": {"before": rows[name], "after": rows[name], "lake": rows[name]},
             "startedAt": ANY,
             "endedAt": ANY,
         }
