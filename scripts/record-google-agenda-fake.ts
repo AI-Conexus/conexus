@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { googleAgenda } from '../packages/connectors/src/google-agenda/definition.ts'
-import { agendaSession } from './record-google-agenda.ts'
+import { agendaCopySession, agendaSession } from './record-google-agenda.ts'
 import { AgendaRaw } from './record-google-agenda-wire.ts'
 
 export const APP = { clientId: 'client-invented.apps.test', clientSecret: 'secret-invented-0001' }
@@ -22,7 +22,18 @@ type Rules = Readonly<{
   boxUnticked?: boolean
   /** The person clicks "I deleted it" once before deleting. */
   clicksEarly?: boolean
+  /** The short session of the copy: one login, and the click is an event saved free and private. */
+  copy?: boolean
 }>
+
+const MARKED = {
+  id: 'realid4',
+  status: 'confirmed',
+  summary: 'consulta',
+  transparency: 'transparent',
+  visibility: 'private',
+  updated: '2026-12-07T12:00:00.000Z',
+}
 
 const EVENTS = [
   {
@@ -89,16 +100,18 @@ async function token(world: World, request: Request): Promise<Response> {
   }
   if (!form.get('code')?.startsWith('code-invented')) return oauthRefusal('invalid_grant', 400)
   world.logins += 1
-  return key(world, world.logins > 1 && !world.rules.boxUnticked, world.logins > 1)
+  const full = world.logins > 1 || world.rules.copy === true
+  return key(world, full && !world.rules.boxUnticked, full)
 }
 
 function page(world: World, url: URL): Response {
   const since = url.searchParams.get('updatedMin')
   if (since !== null && Date.parse(since) < Date.parse('2026-11-15T00:00:00Z'))
     return refusal(410, 'updatedMinTooLongAgo')
-  const all = world.deleted
-    ? [...EVENTS, { id: 'realid3', status: 'cancelled', updated: '2026-12-07T12:00:00.000Z' }]
-    : EVENTS
+  const clicked = world.rules.copy
+    ? MARKED
+    : { id: 'realid3', status: 'cancelled', updated: '2026-12-07T12:00:00.000Z' }
+  const all = world.deleted ? [...EVENTS, clicked] : EVENTS
   const matching = all.filter(
     (e) =>
       since === null ||
@@ -169,7 +182,10 @@ async function person(
   return asked
 }
 
-export async function run(rules: Rules = {}) {
+async function driven<T>(
+  rules: Rules,
+  hold: (session: Parameters<typeof agendaSession>[0]) => Promise<T>,
+) {
   const world = google(rules)
   const out = mkdtempSync(join(tmpdir(), 'agenda-raw-'))
   FOLDERS.push(out)
@@ -177,7 +193,7 @@ export async function run(rules: Rules = {}) {
   const waited: number[] = []
   let over = false
   let browser: Promise<URL[]> = Promise.resolve([])
-  const session = agendaSession({
+  const session = hold({
     fetch: world.fake,
     connector: googleAgenda,
     app: APP,
@@ -196,10 +212,19 @@ export async function run(rules: Rules = {}) {
   }).finally(() => {
     over = true
   })
-  const findings = await session
+  const held = await session
   const files = readdirSync(out)
   const text = files.map((name) => readFileSync(join(out, name), 'utf8')).join('\n')
-  return { findings, files, text, out, said, waited, world, asked: await browser }
+  return { held, files, text, out, said, waited, world, asked: await browser }
+}
+
+export async function run(rules: Rules = {}) {
+  const { held, ...done } = await driven(rules, agendaSession)
+  return { ...done, findings: held }
+}
+
+export function runCopy() {
+  return driven({ copy: true }, agendaCopySession)
 }
 
 export function rawsOf(out: string) {

@@ -2,6 +2,7 @@ import { AccountRef } from '@conexus/connectors'
 import type { CompanyId, ConnectionId, Person, TestResult } from '@conexus/hub-api'
 import { and, eq, sql } from 'drizzle-orm'
 import type { ReadTx } from '../../platform/database.ts'
+import { memberScope } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { open } from '../../platform/seal.ts'
 import type { Checked } from './check.ts'
@@ -93,7 +94,7 @@ export async function test(deps: Deps, input: OfConnection): Promise<TestResult>
   const open = await opened(deps, input)
   // The connection's turn: an app's call on it finishes first, and the Testar never shares its token with one.
   const turn = await deps.limits.inTurn(open.id, deps.callDeadlineMs, () =>
-    checked({ ...deps, session: sessionFor(deps, input, open) }, open),
+    checked({ ...deps, session: sessionFor(deps, memberScope(whoOf(input)), open) }, open),
   )
   if ('kind' in turn)
     deps.log.info(

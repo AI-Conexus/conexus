@@ -1,0 +1,21 @@
+{
+  "service": "Agenda Google",
+  "connector": "google-agenda",
+  "case": "eventos-vazia",
+  "route": {
+    "method": "GET",
+    "path": "/calendar/v3/calendars/primary/events",
+    "query": [
+      "fields",
+      "showDeleted",
+      "singleEvents",
+      "updatedMin"
+    ]
+  },
+  "recordedAt": "2026-12-08",
+  "status": 200,
+  "replaced": [],
+  "body": {
+    "items": []
+  }
+}

@@ -104,7 +104,7 @@ function once(deps: Deps, a: ReadRequest, input: unknown, endsAt: number) {
   function left() {
     return Math.max(1, Math.floor(endsAt - performance.now()))
   }
-  return sessionFor(deps, a.viewer, a.opened).call(
+  return sessionFor(deps, memberScope(whoOf(a.viewer)), a.opened).call(
     (token) => deps.executor.call(a.opened, bearerOf(token), a.operation, input, left()),
     AbortSignal.timeout(left()),
   )

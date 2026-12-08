@@ -106,6 +106,54 @@ async function finishedOnce(
 type CopyOptions = { name?: string; startDate?: string | null; interval?: string }
 type Marked = { source: string; name: string; done?: boolean }
 
+/** A connection's copy of these tables, as the marking leaves it. */
+export async function plantCopy(
+  hub: Hub,
+  a: CopyOptions & {
+    companyId: CompanyId
+    connector: string
+    connection: ConnectionId
+    tables: readonly Marked[]
+  },
+) {
+  const { companyId, connection } = a
+  await hub.test.asOwner(
+    `insert into copies.lake_copy (company_id, connector_id, connection_id, interval, start_date, created_at)
+     values ($1, $2, $3, $4, $5, now())`,
+    [companyId, a.connector, connection, a.interval ?? '24h', a.startDate ?? null],
+  )
+  for (const table of a.tables) {
+    await hub.test.asOwner(
+      `insert into copies.lake_table (id, company_id, connection_id, source_table, name, label, columns)
+       values (gen_random_uuid(), $1, $2, $3, $4, 'Rótulo', '[]'::jsonb)`,
+      [companyId, connection, table.source, table.name],
+    )
+    if (table.done === true) await finishedOnce(hub, { companyId, connection, name: table.name })
+  }
+}
+
+/** The copies' start of one company over this Hub, its AWS and a ready lake. */
+export async function runsOn(
+  t: TestContext,
+  hub: Hub,
+  a: { companyId: CompanyId; clock: StartClock; publications?: PublicationsOf },
+) {
+  const { lines, log } = capturing()
+  const ports = createAws({ config: hub.config, log, deadlines: DEADLINES })
+  async function companies() {
+    return [a.companyId]
+  }
+  const runs = createLakeRuns({
+    ...{ database: hub.test.database, source: hub.connectors.copies },
+    ...{ tasks: ports.tasks, tables: ports.tables, queue: ports.queue, log, companies },
+    clock: a.clock,
+    publications: a.publications ?? (async () => null),
+  })
+  t.after(() => runs.queue.stop())
+  await plantLake(hub, a.companyId, hub.config.aws)
+  return { lines, log, ports, companies, runs, at: companyScope(a.companyId) }
+}
+
 /**
  * Empresa Teste on a Hub whose Sankhya is the kit's double and whose AWS is the double of recorded
  * answers (T29), its lake ready; the copy's start over them, with the connectors' own seal and
@@ -127,18 +175,11 @@ export async function lakeRunOn(
   const ana = await personOn(hub, ANA_OWNER)
   const companyId = CompanyIdSchema.parse(await plantCompany(hub.test, ana.id))
   const { config } = hub
-  const { lines, log } = capturing()
-  const ports = createAws({ config, log, deadlines: DEADLINES })
-  async function companies() {
-    return [companyId]
-  }
-  const runs = createLakeRuns({
-    ...{ database: hub.test.database, source: hub.connectors.copies },
-    ...{ tasks: ports.tasks, tables: ports.tables, queue: ports.queue, log, clock, companies },
+  const { lines, ports, companies, runs } = await runsOn(t, hub, {
+    companyId,
+    clock,
     publications,
   })
-  t.after(() => runs.queue.stop())
-  await plantLake(hub, companyId, config.aws)
   const base = `/api/companies/${companyId}/connections`
 
   /** A Sankhya connection with a copy of these tables. */
@@ -147,19 +188,7 @@ export async function lakeRunOn(
     const linked = await linkSankhya(hub, ana, base, sankhya.credential, undefined, name)
     assert.equal(linked.statusCode, 201, linked.body)
     const connection = ConnectionIdSchema.parse(Object(linked.json()).connection.id)
-    await hub.test.asOwner(
-      `insert into copies.lake_copy (company_id, connector_id, connection_id, interval, start_date, created_at)
-       values ($1, 'sankhya', $2, $3, $4, now())`,
-      [companyId, connection, a.interval ?? '24h', a.startDate ?? null],
-    )
-    for (const table of tables) {
-      await hub.test.asOwner(
-        `insert into copies.lake_table (id, company_id, connection_id, source_table, name, label, columns)
-         values (gen_random_uuid(), $1, $2, $3, $4, 'Rótulo', '[]'::jsonb)`,
-        [companyId, connection, table.source, table.name],
-      )
-      if (table.done === true) await finishedOnce(hub, { companyId, connection, name: table.name })
-    }
+    await plantCopy(hub, { companyId, connector: 'sankhya', connection, tables, ...a })
     return connection
   }
 
@@ -187,7 +216,7 @@ export function queued(answer: StartAnswer): LakeRunId {
 }
 
 /** The spec the round's parameter holds, as the task reads it. */
-export function specOf(on: LakeRunOn, run: string) {
+export function specOf(on: Pick<LakeRunOn, 'aws' | 'companyId'>, run: string) {
   const value = on.aws.parameter(`/conexus/copia/${on.companyId}/${run}`)
   assert.ok(value !== undefined, 'the round has its parameter')
   return CopyTaskSpec.parse(JSON.parse(value))
@@ -210,11 +239,11 @@ export async function publishedAt(
   const where = { company: on.companyId, account, region }
   const deps = { source: on.hub.connectors.copies, publications }
   const asked = await roundSpecOf(deps, started, { where, bucket: TEST_LAKE })
-  return asked?.publish?.plan.tables ?? []
+  return asked?.kind === 'SPEC' ? (asked.publish?.plan.tables ?? []) : []
 }
 
 /** The `RunTask` requests a round sent. */
-export function sentOf(on: LakeRunOn, run: string) {
+export function sentOf(on: Pick<LakeRunOn, 'aws'>, run: string) {
   const found = on.aws.requests().map((text) => Sent.parse(JSON.parse(text)))
   return found.filter((sent) => sent.startedBy === run)
 }
@@ -227,7 +256,7 @@ export function roundsOf(on: LakeRunOn, connection: string) {
 }
 
 /** Closes a round as its task's result would. */
-export function completed(on: LakeRunOn, run: LakeRunId) {
+export function completed(on: Pick<LakeRunOn, 'runs' | 'at'>, run: LakeRunId) {
   return on.runs.closeLakeRun(on.at, {
     run,
     end: { kind: 'COMPLETE' },

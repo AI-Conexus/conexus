@@ -16,6 +16,8 @@
 // whether a renewal ends an earlier key and keeps the raw bodies. `--keys` is the "Web application"
 // JSON Google offers for download; it and the folder stay outside the repository. The session
 // runs 10 minutes by itself after the person's part.
+// With `--copy` the session is short: one login and one event the person marks free and private,
+// then a read that brings nothing. Give it a folder of its own.
 // `--connector google-agenda --out <folder> --swap` makes the recordings of every raw file there.
 // For Mercado Livre, the credential comes from the environment only and never reaches a file or the output (security
 // S40): CONEXUS_RECORD_ML_TOKEN (a seller's access token) and CONEXUS_RECORD_ML_SELLER (the
@@ -29,8 +31,9 @@ import { z } from 'zod'
 import { googleAgenda } from '../packages/connectors/src/google-agenda/definition.ts'
 import { ACCOUNT, assertOutside, CASES, planned, Raw, recorded } from './record-connector-calls.ts'
 import { swapped } from './record-connector-swap.ts'
-import { agendaSession } from './record-google-agenda.ts'
+import { agendaCopySession, agendaSession } from './record-google-agenda.ts'
 import { swappedSession } from './record-google-agenda-swap.ts'
+import type { Session } from './record-google-agenda-wire.ts'
 import { AgendaRaw, keysOf } from './record-google-agenda-wire.ts'
 
 const ROOT = join(import.meta.dirname, '..')
@@ -40,6 +43,7 @@ const Args = z.object({
   case: z.enum(CASES).optional(),
   out: z.string().min(1).optional(),
   swap: z.boolean().default(false),
+  copy: z.boolean().default(false),
   plan: z.boolean().default(false),
 })
 const Seller = z.object({ CONEXUS_RECORD_ML_SELLER: z.string().min(1) })
@@ -53,6 +57,7 @@ const { values } = parseArgs({
     case: { type: 'string' },
     out: { type: 'string' },
     swap: { type: 'boolean' },
+    copy: { type: 'boolean' },
     plan: { type: 'boolean' },
   },
 })
@@ -83,7 +88,7 @@ async function googleAgendaRun(out: string): Promise<void> {
   }
   const keys = assertOutside(z.string().min(1).parse(args.keys), ROOT)
   const redirect = `http://localhost:${AGENDA_PORT}/integrations/return`
-  const findings = await agendaSession({
+  const session: Session = {
     fetch,
     connector: googleAgenda,
     app: keysOf(readFileSync(keys, 'utf8'), redirect),
@@ -92,7 +97,12 @@ async function googleAgendaRun(out: string): Promise<void> {
     say: (line) => console.log(line),
     wait: (ms) => sleep(ms),
     now: () => new Date(),
-  })
+  }
+  if (args.copy) {
+    await agendaCopySession(session)
+    return
+  }
+  const findings = await agendaSession(session)
   console.log(`\n${JSON.stringify(findings, null, 2)}`)
 }
 

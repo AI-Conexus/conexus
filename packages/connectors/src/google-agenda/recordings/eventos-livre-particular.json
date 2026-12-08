@@ -1,0 +1,43 @@
+{
+  "service": "Agenda Google",
+  "connector": "google-agenda",
+  "case": "eventos-livre-particular",
+  "route": {
+    "method": "GET",
+    "path": "/calendar/v3/calendars/primary/events",
+    "query": [
+      "fields",
+      "showDeleted",
+      "singleEvents",
+      "updatedMin"
+    ]
+  },
+  "recordedAt": "2026-12-08",
+  "status": 200,
+  "replaced": [
+    "items.id",
+    "items.summary"
+  ],
+  "body": {
+    "items": [
+      {
+        "id": "evento000001",
+        "status": "confirmed",
+        "created": "2026-12-08T01:04:29.000Z",
+        "updated": "2026-12-08T01:04:29.793Z",
+        "summary": "Texto inventado 2",
+        "start": {
+          "dateTime": "2026-12-16T14:00:00-03:00",
+          "timeZone": "America/Sao_Paulo"
+        },
+        "end": {
+          "dateTime": "2026-12-16T15:00:00-03:00",
+          "timeZone": "America/Sao_Paulo"
+        },
+        "transparency": "transparent",
+        "visibility": "private",
+        "eventType": "default"
+      }
+    ]
+  }
+}

@@ -57,9 +57,15 @@ const Page = z.looseObject({
   nextPageToken: z.string().min(1).max(4000).optional(),
 })
 
+/** Some old events say they were created in year 0000, an instant no table holds: it is left out. */
+function dated(event: Readonly<Record<string, unknown>>): Readonly<Record<string, unknown>> {
+  const { created, ...rest } = event
+  return typeof created === 'string' && created.startsWith('0000-') ? rest : event
+}
+
 const output = Page.transform(
   (page): Rows => ({
-    linhas: page.items,
+    linhas: page.items.map(dated),
     temMais: page.nextPageToken !== undefined,
     ...(page.nextPageToken === undefined ? {} : { seguinte: page.nextPageToken }),
   }),
@@ -89,7 +95,7 @@ const CURSOR_NEVER_EXPIRES = Number.MAX_SAFE_INTEGER
  * leaves Google.
  */
 const FIELDS =
-  'items(id,status,summary,location,eventType,recurringEventId,originalStartTime,start,end,created,updated,recurrence),nextPageToken'
+  'items(id,status,summary,location,eventType,recurringEventId,originalStartTime,start,end,created,updated,recurrence,transparency,visibility),nextPageToken'
 
 export const eventos = defineOperation({
   id: 'eventos',

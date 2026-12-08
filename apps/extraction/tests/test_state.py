@@ -7,7 +7,7 @@ from decimal import Decimal
 import pytest
 
 from conexus_extraction.contract import Spec
-from tests.conftest import COMPANY, Task
+from tests.conftest import COMPANY, TAP_DOUBLE, Task
 
 NOTAS = ("TGFCAB", "sankhya_notas")
 NFE = ("TGFNFE", "sankhya_notas_nfe")
@@ -110,3 +110,24 @@ def test_o_modo_por_tabela(task: Task) -> None:
     sent = _counts(task)
     assert sent["sankhya_notas"]["read"] > 100
     assert sent["sankhya_notas"]["whole"] is True
+
+
+def test_o_estado_sem_a_passada_substitui_o_guardado_numa_rodada_que_falha(task: Task) -> None:
+    said = task.dumps / "said"
+    tap = task.plugins / "tap-conexus"
+    tap.write_text(
+        "#!/bin/sh\n"
+        f'case "$*" in *--discover*) exec node "{TAP_DOUBLE}" '
+        f'--origin "{task.double.origin}" "$@";; esac\n'
+        f'cat "{said}"\nexit 1\n'
+    )
+    point = {"replication_key_value": "2026-11-10T12:00:00.000Z"}
+    held = {**point, "pass": {"after": {"kind": "CURSOR", "cursor": "marca"}}}
+    connection = None
+    for bookmark in (held, point, held, {}):
+        spec = task.spec(NOTAS, whole=False, connection=connection)
+        connection = spec["connectionId"]
+        value = {"bookmarks": {"sankhya_notas": bookmark}}
+        said.write_text(json.dumps({"type": "STATE", "value": value}) + "\n")
+        task.run(spec)
+        assert _stopping_point(task, connection) == value["bookmarks"]

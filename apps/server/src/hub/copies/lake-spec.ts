@@ -128,23 +128,30 @@ async function publishOf(
   return { address: found.database.reveal(), key, plan }
 }
 
+type RoundSpec =
+  | Extract<Awaited<ReturnType<CopySource['open']>>, { kind: 'FAILED' }>
+  | Readonly<{
+      kind: 'SPEC'
+      spec: string
+      reread: readonly LakeTableName[]
+      publish: Readonly<{ key: string; plan: PublishPlan }> | null
+    }>
+
 /**
  * The round's spec, the one value the task receives: the tables with the name and `whole` of
  * each (a first load, or Ler de novo where the start date limits it), the start date in every
- * round, and the connection's fields opened from their seal (S8). Null: the connection left.
+ * round, and the connection's login opened from its seal (S8). Null: the connection left. FAILED:
+ * the source gave no login, so the round ends there.
  */
 export async function specOf(
   deps: { source: CopySource; publications: PublicationsOf },
   started: Started,
   lake: Readonly<{ where: Where; bucket: string }>,
-): Promise<Readonly<{
-  spec: string
-  reread: readonly LakeTableName[]
-  publish: Readonly<{ key: string; plan: PublishPlan }> | null
-}> | null> {
+): Promise<RoundSpec | null> {
   const { at, connection, copy } = started
   const opened = await deps.source.open({ companyId: at.companyId, connectionId: connection })
   if (opened.kind === 'GONE') return null
+  if (opened.kind === 'FAILED') return opened
   const publish = await publishOf(deps, started, lake.where)
   const { region, account } = lake.where
   const reread = started.whole
@@ -177,6 +184,7 @@ export async function specOf(
           },
   })
   return {
+    kind: 'SPEC',
     spec: JSON.stringify(spec),
     reread: reread.map((table) => table.name),
     publish: publish === null ? null : { key: publish.key, plan: publish.plan },

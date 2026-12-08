@@ -228,6 +228,41 @@ export async function deletedEvent(w: World, access: string): Promise<string[]> 
   return []
 }
 
+/**
+ * The two answers the copy needs, in one login (#1844): an event the person marks as free and
+ * private, then a read since just after it, which brings no event.
+ */
+export async function markedThenNothing(w: World, access: string): Promise<void> {
+  const since = new Date(w.s.now().getTime() - MINUTE_MS).toISOString()
+  let ask =
+    'Create ONE event with an invented title, set it to "Free" and "Private", save it, then click'
+  for (let attempt = 1; attempt <= DELETE_TRIES; attempt += 1) {
+    const click = w.door.click()
+    w.door.tell(`${ask} <a href="/done">I saved it</a>.`)
+    w.s.say(`\n>> In the browser (${w.door.origin}): ${ask} "I saved it".`)
+    await click
+    const got = await read(w, { updatedMin: since }, access)
+    const marked = got.events?.items.find(
+      (row) => row.transparency === 'transparent' && row.visibility === 'private',
+    )
+    if (marked?.updated === undefined) {
+      ask = 'No free and private event came yet. Check both settings and save, then click'
+      continue
+    }
+    w.kept.save('eventos-livre-particular', got.request, got.answer)
+    const after = new Date(Date.parse(marked.updated) + 1).toISOString()
+    const nothing = await read(w, { updatedMin: after }, access)
+    const rows = z
+      .looseObject({ items: z.array(z.unknown()).default([]) })
+      .parse(nothing.answer.body)
+    if (nothing.answer.status !== 200 || rows.items.length > 0)
+      throw new Error('The read after the event still brought one. Run it again.')
+    w.kept.save('eventos-vazia', nothing.request, nothing.answer)
+    return
+  }
+  throw new Error('No free and private event came. Run it again.')
+}
+
 /** The refusals the double answers with, each asked on purpose. */
 export async function refusals(w: World, access: string): Promise<void> {
   await recordedRead(w, 'recusa-chave-errada', { maxResults: 1 }, WRONG)

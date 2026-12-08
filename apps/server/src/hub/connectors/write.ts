@@ -14,6 +14,7 @@ import type { OpenedConnection } from './executor.ts'
 import { bearerOf } from './executor.ts'
 import { issuesOf } from './read.ts'
 import type { Deps } from './rows.ts'
+import { whoOf } from './rows.ts'
 import type { TurnKey } from './scope.ts'
 import { idsOf } from './scope.ts'
 import { openedIn } from './testing.ts'
@@ -159,7 +160,7 @@ async function sendOnce(
   function left() {
     return Math.max(1, Math.floor(endsAt - performance.now()))
   }
-  return sessionFor(deps, viewer, opened).once(
+  return sessionFor(deps, memberScope(whoOf(viewer)), opened).once(
     (token) => deps.executor.write(opened, bearerOf(token), operation, input, left()),
     AbortSignal.timeout(left()),
   )

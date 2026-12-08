@@ -5,14 +5,14 @@ import type { CompanyId, ConnectionId } from '@conexus/hub-api'
 import { GRANT_DEADLINE_MS } from '@conexus/hub-api'
 import { and, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm'
 import { z } from 'zod'
-import { memberScope } from '../../platform/database.ts'
+import type { CompanyScope } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { Credential, open, seal } from '../../platform/seal.ts'
 import type { OAuthConnector } from './apps.ts'
 import { appKeysOf, isOAuth } from './apps.ts'
 import type { LoginFailure, OpenedConnection } from './executor.ts'
-import type { Deps, Viewer } from './rows.ts'
-import { ofCompany, sealContext, sealedOf, whoOf } from './rows.ts'
+import type { Deps } from './rows.ts'
+import { ofCompany, sealContext, sealedOf } from './rows.ts'
 import { connection } from './tables.ts'
 
 // How long one refresh holds its connection (data D25), past the refresh's own 10 s deadline; a
@@ -61,21 +61,21 @@ function grantOf(tokens: ConnectionTokens): Grant {
 
 const UNREACHABLE = { kind: 'UNREACHABLE', native: null } as const
 
-/** One refresh's ground: the Testar's company and person, the connection, and the revision and tokens it starts from. */
+/** One refresh's ground: whose company (and person, for a live call), the connection, and the revision and tokens it starts from. */
 type Ground = Readonly<{
   deps: Deps
-  viewer: Viewer
+  scope: CompanyScope
   opened: OpenedConnection
   connector: OAuthConnector
   from: Held
 }>
 
 function ofRevision(g: Ground, revision: number) {
-  return and(ofCompany(g.viewer, g.opened.id), eq(connection.revision, revision))
+  return and(ofCompany(g.scope, g.opened.id), eq(connection.revision, revision))
 }
 
 async function reserve(g: Ground): Promise<boolean> {
-  const reserved = await g.deps.database.command(memberScope(whoOf(g.viewer)), (tx) =>
+  const reserved = await g.deps.database.command(g.scope, (tx) =>
     tx
       .update(connection)
       .set({ refreshUntil: sql`statement_timestamp() + ${`${LEASE_MS} milliseconds`}::interval` })
@@ -93,9 +93,9 @@ async function reserve(g: Ground): Promise<boolean> {
 
 /** Stores the new tokens on the revision the refresh started from; a row removed or connected again meanwhile keeps nothing. */
 async function store(g: Ground, tokens: ConnectionTokens) {
-  const row = { id: g.opened.id, companyId: g.viewer.companyId, connector: g.connector }
+  const row = { id: g.opened.id, companyId: g.scope.companyId, connector: g.connector }
   const sealed = sealTokens(g.deps, row, tokens)
-  await g.deps.database.command(memberScope(whoOf(g.viewer)), (tx) =>
+  await g.deps.database.command(g.scope, (tx) =>
     tx
       .update(connection)
       .set({
@@ -113,14 +113,14 @@ async function release(g: Ground, refused: boolean) {
   const set = refused
     ? { refreshUntil: null, state: 'NEEDS_REAUTH' as const }
     : { refreshUntil: null }
-  await g.deps.database.command(memberScope(whoOf(g.viewer)), (tx) =>
+  await g.deps.database.command(g.scope, (tx) =>
     tx.update(connection).set(set).where(ofRevision(g, g.from.revision)),
   )
 }
 
 /** The row as it is now; its seal opened only when its revision is not the one already held. */
 function reread(g: Ground) {
-  return g.deps.database.read(memberScope(whoOf(g.viewer)), async (tx) => {
+  return g.deps.database.read(g.scope, async (tx) => {
     const [row] = await tx
       .select({
         revision: connection.revision,
@@ -128,12 +128,12 @@ function reread(g: Ground) {
         leased: sql<boolean>`coalesce(${connection.refreshUntil} > now(), false)`,
       })
       .from(connection)
-      .where(ofCompany(g.viewer, g.opened.id))
+      .where(ofCompany(g.scope, g.opened.id))
     if (row === undefined) throw new Failure('CONNECTION_NOT_FOUND')
     if (row.revision === g.from.revision) return { ...row, tokens: g.from.tokens }
     const context = sealContext({
       id: g.opened.id,
-      companyId: g.viewer.companyId,
+      companyId: g.scope.companyId,
       connector: g.connector,
     })
     const credential = open(g.deps.sealKeys, context, await sealedOf(tx, g.opened.id))
@@ -141,7 +141,12 @@ function reread(g: Ground) {
   })
 }
 
-type Turned = Readonly<{ answer: Grant | TokenFailure; held: Held | null }>
+/** The provider refused this grant before the caller asked: nothing was sent now. */
+type RefusedBefore = Readonly<{ kind: 'REFUSED_BEFORE' }>
+
+type Renewed = Grant | TokenFailure | RefusedBefore
+
+type Turned = Readonly<{ answer: Renewed; held: Held | null }>
 
 /** The refresh by who holds the lease, with its own deadline: a token the provider already turned must reach `store`. */
 async function refreshed(g: Ground): Promise<Turned> {
@@ -186,51 +191,64 @@ async function refreshed(g: Ground): Promise<Turned> {
 
 /**
  * Who did not get the lease rereads until the revision changes (the new token), the provider
- * refused the grant, the lease drops with nothing stored, or its own deadline ends. `refused`: the
- * provider's answer that ended the token this caller held, null when it was renewed before its end.
+ * refused the grant, the lease drops with nothing stored, or its own deadline ends.
  */
-async function waited(g: Ground, refused: Native | null): Promise<Turned> {
+async function waited(g: Ground): Promise<Turned> {
   const endsAt = performance.now() + g.deps.callDeadlineMs
   for (;;) {
     const now = await reread(g)
     if (now.revision !== g.from.revision)
       return { answer: grantOf(now.tokens), held: { revision: now.revision, tokens: now.tokens } }
-    // Refused before this caller asked: the sealed token is still the provider's to judge, and a forced one already was.
-    if (now.state === 'NEEDS_REAUTH') {
-      const answer =
-        refused === null ? grantOf(now.tokens) : { kind: 'AUTH_REFUSED' as const, native: refused }
-      return { answer, held: null }
-    }
+    if (now.state === 'NEEDS_REAUTH') return { answer: { kind: 'REFUSED_BEFORE' }, held: null }
     if (!now.leased || performance.now() + WAIT_STEP_MS >= endsAt)
       return { answer: UNREACHABLE, held: null }
     await setTimeout(WAIT_STEP_MS)
   }
 }
 
+/** One renewal of the connection's key: this caller's, or the one of who holds the lease. */
+async function turned(g: Ground): Promise<Turned> {
+  // Before the lease: an installation without the app keys calls nothing.
+  appKeysOf(g.deps.apps, g.connector)
+  return (await reserve(g)) ? refreshed(g) : waited(g)
+}
+
+function heldBy(opened: OpenedConnection): Held {
+  return { revision: opened.revision, tokens: tokensOf(opened.credential) }
+}
+
+/** A key renewed now, whatever the sealed one still has to live: what a copy's round starts with. */
+export async function renewedKey(
+  deps: Deps,
+  scope: CompanyScope,
+  opened: OpenedConnection,
+  connector: OAuthConnector,
+): Promise<Renewed> {
+  return (await turned({ deps, scope, opened, connector, from: heldBy(opened) })).answer
+}
+
 /**
  * An OAuth connection's tokens: the sealed one while the session's margin allows it, else one
- * refresh leased in the database, since the provider serves a refresh once (an EXCLUSIVE credential,
- * 0077). Each step is a short command: no transaction open during a call (D22) and no session lock (D25).
+ * refresh leased in the database, since a provider may serve a refresh once (an EXCLUSIVE
+ * credential, 0077). Each step is a short command: no transaction open during a call (D22) and no
+ * session lock (D25).
  */
 function oauthSource(
   deps: Deps,
-  viewer: Viewer,
+  scope: CompanyScope,
   opened: OpenedConnection,
   connector: OAuthConnector,
 ): TokenSource<TokenFailure> {
-  let from: Held = { revision: opened.revision, tokens: tokensOf(opened.credential) }
+  let from = heldBy(opened)
   return {
     held: grantOf(from.tokens),
     async open({ replacing }) {
-      // Before the lease: an installation without the app keys calls nothing.
-      appKeysOf(deps.apps, connector)
-      const ground = { deps, viewer, opened, connector, from }
+      const { answer, held } = await turned({ deps, scope, opened, connector, from })
+      from = held ?? from
+      if (answer.kind !== 'REFUSED_BEFORE') return answer
+      // The sealed token is still the provider's to judge, unless this caller's was just refused.
       const refused = replacing?.ended ?? null
-      const turned = (await reserve(ground))
-        ? await refreshed(ground)
-        : await waited(ground, refused)
-      from = turned.held ?? from
-      return turned.answer
+      return refused === null ? grantOf(from.tokens) : { kind: 'AUTH_REFUSED', native: refused }
     },
     async end() {
       return undefined
@@ -240,12 +258,12 @@ function oauthSource(
 
 export function sessionFor(
   deps: Deps,
-  viewer: Viewer,
+  scope: CompanyScope,
   opened: OpenedConnection,
 ): ConnectionSession {
   const { connector } = opened
   if (!isOAuth(connector)) return deps.limits.session(opened)
-  return sessionOf(oauthSource(deps, viewer, opened, connector), Date.now)
+  return sessionOf(oauthSource(deps, scope, opened, connector), Date.now)
 }
 
 /** What the provider said, as a log may carry it: its status and code, never its body (S41). */

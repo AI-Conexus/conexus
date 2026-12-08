@@ -86,8 +86,8 @@ type Opened = Readonly<{ kind: 'AUTH_REFUSED' }>
 
 /**
  * The session of the run's credential. A login by fields signs in and renews by itself (shareable,
- * 0077); an OAuth grant is exclusive: the tap uses the token the Hub opened (`access`, as the seal
- * names it) and never renews it, so its end is the company connecting again.
+ * 0077); of an OAuth login the tap gets only the access key the Hub renewed at the round's start
+ * (`access`, as the seal names it) and never renews it, so a run reads for as long as that key lives.
  */
 export function sessionFor(
   connector: Connector,

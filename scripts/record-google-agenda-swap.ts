@@ -10,7 +10,10 @@ import type { AgendaRaw } from './record-google-agenda-wire.ts'
 import { REDACTED } from './record-google-agenda-wire.ts'
 
 /** Where Google writes a state, a scope or a token's kind, never a person's words. */
-const CODE_KEYS = new Set(['status', 'eventType', 'timeZone', 'token_type', 'scope', 'kind'])
+const CODE_KEYS = new Set([
+  ...['status', 'eventType', 'timeZone', 'transparency', 'visibility'],
+  ...['token_type', 'scope', 'kind'],
+])
 const DATE = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2}))?$/
 const RULE = /^(RRULE|EXRULE|RDATE|EXDATE)[:;]/
 const INSTANCE_SUFFIX = /_(R?\d{8}(T\d{6}Z?)?)$/

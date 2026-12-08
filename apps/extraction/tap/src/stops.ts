@@ -1,0 +1,48 @@
+// What a pass does with a page that cannot go on as asked.
+import type { TablePageRead, TablePosition, TableReadFailed } from '@conexus/connectors'
+import type { Pass } from './messages.ts'
+
+/**
+ * A cursor read whose next place is the one just asked would ask for that page without end, so it
+ * stops the table (Nekt's "Loop detected in pagination"). An empty page with a new cursor goes on.
+ */
+export const MARKER_REPEATED: TableReadFailed = {
+  kind: 'FAILED',
+  code: 'COPY_SOURCE_UNREADABLE',
+  system: {
+    status: 200,
+    code: 'PAGE_MARKER_REPEATED',
+    message: 'O sistema devolveu de novo a mesma marca de página.',
+  },
+  waitMs: null,
+  smaller: false,
+  rows: null,
+  bodyBytes: null,
+}
+
+export function repeatsMarker(
+  page: Extract<TablePageRead, { kind: 'PAGE' }>,
+  asked: TablePosition | null,
+): boolean {
+  return (
+    page.next?.kind === 'CURSOR' && asked?.kind === 'CURSOR' && page.next.cursor === asked.cursor
+  )
+}
+
+/**
+ * HTTP 410 on the first page of a read of what changed: the source no longer keeps changes as old
+ * as the saved point, so only the whole table answers.
+ */
+export function pointExpired(failed: TableReadFailed, pass: Pass): boolean {
+  const first = !pass.whole && pass.after === null && pass.filters[pass.at]?.kind === 'SINCE'
+  return first && failed.system?.status === 410
+}
+
+/**
+ * A cursor the source refuses or repeats serves no later round. Without its pass the next one plans
+ * again from the saved point, which only a pass that ends moves, so no row is lost.
+ */
+export function cursorLost(failed: TableReadFailed, after: TablePosition | null): boolean {
+  const lost = failed.code === 'COPY_SOURCE_UNREADABLE' || failed.code === 'COPY_SOURCE_REFUSED'
+  return after?.kind === 'CURSOR' && lost
+}

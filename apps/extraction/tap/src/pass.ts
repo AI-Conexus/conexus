@@ -10,6 +10,8 @@ import type {
 import { readTablePage, startDateLimits, tableCeiling, tableMonths } from '@conexus/connectors'
 import type { Bookmark, Pass, SingerMessage } from './messages.ts'
 import { lineOf, recordLine, schemaOf } from './messages.ts'
+import { monthAt, monthsToReread, thisMonth } from './months.ts'
+import { cursorLost, MARKER_REPEATED, pointExpired, repeatsMarker } from './stops.ts'
 
 export type PassDeps = Readonly<{
   now: () => number
@@ -25,6 +27,12 @@ export type RunTable = Readonly<{
   stream: string
   whole: boolean
 }>
+
+/**
+ * How far before its planning an operation's pass saves its point, for the difference between the
+ * clocks and the source's own delay in listing a change. Chosen, not measured.
+ */
+const CHANGE_MARGIN_MS = 5 * 60_000
 
 /** The tries of one page, as singer-sdk's `RESTStream` (`backoff_max_tries`, 5). */
 const TRIES = 5
@@ -140,34 +148,6 @@ async function pageOf(
   }
 }
 
-const SAO_PAULO_MONTH = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'America/Sao_Paulo',
-  year: 'numeric',
-  month: '2-digit',
-})
-
-const MONTH = /^(\d{4})-(0[1-9]|1[0-2])$/
-
-function indexOf(month: string): number | null {
-  const [, year, at] = MONTH.exec(month) ?? []
-  return year === undefined ? null : Number(year) * 12 + Number(at) - 1
-}
-
-function monthAt(index: number): string {
-  return `${String(Math.floor(index / 12)).padStart(4, '0')}-${String((index % 12) + 1).padStart(2, '0')}`
-}
-
-function thisMonth(now: number): number {
-  return indexOf(SAO_PAULO_MONTH.format(now)) ?? 0
-}
-
-/** From the saved month when it is earlier than `reread` months back: a copy stopped for months misses none. */
-function monthsToReread(now: number, point: string, reread: number): readonly string[] {
-  const last = thisMonth(now)
-  const first = Math.min(indexOf(point) ?? last, last - reread + 1)
-  return Array.from({ length: last - first + 1 }, (_, at) => monthAt(first + at))
-}
-
 /** ISO dates and instants order as text, so the latest is the last after a sort. */
 function latest(values: readonly (string | null | undefined)[]): string | undefined {
   return values
@@ -195,7 +175,12 @@ async function planOf(
     const filters: TableFilter[] = [
       since === undefined ? { kind: 'ALL' } : { kind: 'SINCE', column: mode.column, after: since },
     ]
-    if (run.table.source.kind === 'OPERATION') return { filters, point: null, whole }
+    // An operation has no ceiling to ask and no promise of order, so the pass saves the end of the
+    // window it asks (Airbyte's `DatetimeBasedCursor`): what changes while it reads comes again.
+    if (run.table.source.kind === 'OPERATION') {
+      const point = new Date(a.deps.now() - CHANGE_MARGIN_MS).toISOString()
+      return { filters, point, whole }
+    }
     const ceiling = await tried(
       () => tableCeiling({ ...reach, table: run.table, columns: run.columns }),
       a.deps,
@@ -217,13 +202,6 @@ async function planOf(
   }
 }
 
-/** An operation's table has no ceiling to ask, so its pass saves the latest change it read. */
-function readOf(run: RunTable, rows: readonly Readonly<Record<string, string | null>>[]) {
-  const { mode, source } = run.table
-  if (mode.kind !== 'CHANGED' || source.kind !== 'OPERATION') return null
-  return latest(rows.map((row) => row[mode.column])) ?? null
-}
-
 /** A whole pass has no scope here: its ACTIVATE_VERSION replaces the table. */
 function rereadOf({ whole, filters, version }: Pass): Pick<Bookmark, 'reread'> {
   const [from, ...rest] = filters.flatMap((each) => (each.kind === 'MONTH' ? [each.month] : []))
@@ -243,13 +221,30 @@ function doneOf(run: RunTable, pass: Pass, before: Bookmark | undefined, now: nu
 function advanced(
   pass: Pass,
   page: Extract<TablePageRead, { kind: 'PAGE' }>,
-  read: string | null,
 ): Readonly<{ pass: Pass; done: boolean }> {
-  const point = latest([pass.point, read]) ?? null
-  if (page.next !== null) return { pass: { ...pass, after: page.next, point }, done: false }
+  if (page.next !== null) return { pass: { ...pass, after: page.next }, done: false }
   if (pass.at + 1 < pass.filters.length)
-    return { pass: { ...pass, at: pass.at + 1, after: null, point }, done: false }
-  return { pass: { ...pass, point }, done: true }
+    return { pass: { ...pass, at: pass.at + 1, after: null }, done: false }
+  return { pass, done: true }
+}
+
+/** A pass from its start: what to ask, the point its end saves, and the version of its rows. */
+async function newPass(
+  reach: TableReach,
+  run: RunTable,
+  a: Readonly<{ bookmark: Bookmark | undefined; date: string | null; deps: PassDeps }>,
+): Promise<Pass | TableReadFailed> {
+  const plan = await planOf(reach, run, a)
+  if ('code' in plan) return plan
+  return {
+    version: a.deps.now(),
+    filters: [...plan.filters],
+    at: 0,
+    after: null,
+    point: plan.point,
+    whole: plan.whole,
+    plannedSince: a.date,
+  }
 }
 
 function wouldDropUnreadRows(pass: Pass, date: string | null): boolean {
@@ -280,20 +275,18 @@ export async function readTable(
   const date = startDateLimits(run.table.mode) ? a.startDate : null
   const saved = run.whole ? undefined : before?.pass
   const outdated = saved !== undefined && wouldDropUnreadRows(saved, date)
-  let pass = outdated ? undefined : saved
-  if (pass === undefined) {
-    const asked = outdated ? { ...run, whole: true } : run
-    const plan = await planOf(reach, asked, { bookmark: before, date, deps })
-    if ('code' in plan) return plan
-    pass = {
-      version: deps.now(),
-      filters: [...plan.filters],
-      at: 0,
-      after: null,
-      point: plan.point,
-      whole: plan.whole,
-      plannedSince: date,
-    }
+  const asked = { bookmark: before, date, deps }
+  const started =
+    (outdated ? undefined : saved) ??
+    (await newPass(reach, outdated ? { ...run, whole: true } : run, asked))
+  if ('code' in started) return started
+  let pass = started
+  async function stopped(after: Pass['after'], failed: TableReadFailed) {
+    if (!cursorLost(failed, after)) return failed
+    const { pass: _, ...kept } = before ?? {}
+    bookmarks[run.stream] = kept
+    await emit({ type: 'STATE', value: { bookmarks } })
+    return failed
   }
   let done = pass.filters.length === 0
   while (!done) {
@@ -311,13 +304,20 @@ export async function readTable(
       run.stream,
       deps,
     )
-    if (page.kind !== 'PAGE') return page
+    if (page.kind !== 'PAGE') {
+      if (!pointExpired(page, current)) return stopped(current.after, page)
+      const again = await newPass(reach, { ...run, whole: true }, asked)
+      if ('code' in again) return again
+      pass = again
+      continue
+    }
+    if (repeatsMarker(page, current.after)) return stopped(current.after, MARKER_REPEATED)
     for (const row of page.rows)
       await deps.write(
         recordLine({ stream: run.stream, columns: run.columns, row, version: current.version }),
       )
     const cut = ceiling === undefined ? current : { ...current, ceiling }
-    ;({ pass, done } = advanced(cut, page, readOf(run, page.rows)))
+    ;({ pass, done } = advanced(cut, page))
     if (!done) {
       bookmarks[run.stream] = { ...before, pass }
       await emit({ type: 'STATE', value: { bookmarks } })

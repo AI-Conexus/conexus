@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { after, test } from 'node:test'
 import { z } from 'zod'
 import { googleAgenda } from '../packages/connectors/src/google-agenda/definition.ts'
-import { APP, rawsOf, removeRawFolders, run } from './record-google-agenda-fake.ts'
+import { APP, rawsOf, removeRawFolders, run, runCopy } from './record-google-agenda-fake.ts'
 import { swappedSession } from './record-google-agenda-swap.ts'
 import { keysOf } from './record-google-agenda-wire.ts'
 
@@ -143,4 +143,21 @@ test('um endereço que sobra fora do lugar esperado recusa a troca', () => {
     recordedAt: '2026-12-07',
   }
   assert.throws(() => swappedSession([raw], googleAgenda), /nothing is saved/)
+})
+
+test('a sessão da cópia guarda o evento livre e particular e a página sem eventos', async () => {
+  const done = await runCopy()
+  const raws = rawsOf(done.out)
+  assert.deepEqual(
+    raws.map((raw) => raw.case),
+    ['eventos-livre-particular', 'eventos-vazia', 'troca'],
+  )
+  assert.equal(done.asked.length, 1, 'one login')
+  assert.deepEqual(done.waited, [], 'nothing to wait for')
+  const [marked, empty] = swappedSession(raws, googleAgenda)
+  assert.partialDeepStrictEqual(marked?.body, {
+    items: [{ transparency: 'transparent', visibility: 'private' }],
+  })
+  assert.equal(JSON.stringify(marked).includes('consulta'), false)
+  assert.deepEqual(empty?.body, { items: [] })
 })

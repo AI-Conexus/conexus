@@ -7,6 +7,11 @@
 - An event with a time carries `start.dateTime` and `end.dateTime`, each with its offset, and may carry `timeZone`.
 - An all-day event carries `start.date` and `end.date` instead. `end.date` is the day after the last one: an event on one day only starts on it and ends on the next.
 
+## Busy and private
+
+- `transparency` is `transparent` when the event does not block time. Absent means `opaque`: it does.
+- `visibility` is `public`, `private` or `confidential`. Absent means `default`.
+
 ## Repetition
 
 - A repeating event is one row, with its rule in `recurrence`. Its dates are not listed one by one.

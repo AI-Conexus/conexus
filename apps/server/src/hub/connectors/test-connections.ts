@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import type { IncomingMessage } from 'node:http'
 import { createServer } from 'node:http'
@@ -17,7 +18,8 @@ import {
 
 export { hubspotFake, MERCADO_LIVRE_FACTS, mercadoLivreFake }
 
-import { REDIRECT_PATH } from '@conexus/hub-api'
+import type { CompanyId } from '@conexus/hub-api'
+import { ConnectionId, REDIRECT_PATH } from '@conexus/hub-api'
 import { z } from 'zod'
 import type { Config } from '../../platform/config.ts'
 import { ConnectorApps } from '../../platform/config-connectors.ts'
@@ -34,6 +36,8 @@ import {
   post,
 } from '../identity/test-hub.ts'
 import { memberOn, plantCompany } from '../identity/test-library.ts'
+import { isOAuth } from './apps.ts'
+import { sealTokens } from './tokens.ts'
 
 /**
  * Empresa Teste on a Hub whose Sankhya is the kit's double on this machine: Ana its owner, Bruno an
@@ -313,4 +317,36 @@ export async function spawnedSession(port: number, companyId: string) {
     return { ...done, code: back.code ?? '' }
   }
   return { send, link, bodies }
+}
+
+/**
+ * An OAuth connection written as a link left it, for a Hub that could not make one: the keys file
+ * lost the connector's app after the company had signed in.
+ */
+export async function plantSignedIn(
+  hub: Hub,
+  a: { companyId: CompanyId; connector: string; linkedBy: string },
+): Promise<ConnectionId> {
+  const connector = connectorOf(a.connector)
+  if (connector === undefined || !isOAuth(connector)) throw new Error(`No OAuth ${a.connector}`)
+  const id = ConnectionId.parse(randomUUID())
+  const row = { id, companyId: a.companyId, connector }
+  const tokens = { access: 'chave', refresh: 'renovacao', expiresAt: Date.now() }
+  const sealed = sealTokens(hub.config, row, tokens)
+  await hub.test.asOwner(
+    `insert into connectors.connection (id, company_id, connector_id, name, connector_version,
+       state, sealed, key_id, linked_by, linked_at, attempt_key)
+     values ($1, $2, $3, 'Ligada antes', $4, 'ACTIVE', $5, $6, $7, now(), $8)`,
+    [
+      id,
+      a.companyId,
+      connector.id,
+      connector.version,
+      Buffer.from(sealed.blob),
+      sealed.keyId,
+      a.linkedBy,
+      randomUUID(),
+    ],
+  )
+  return id
 }

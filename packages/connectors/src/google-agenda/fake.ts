@@ -19,13 +19,23 @@ type Switches = {
   boxUnticked: boolean
   /** Every renewal answers `invalid_grant`, as after the person took the app's access away. */
   revoke: boolean
+  /** The most rows a page brings, under what was asked, as Google's may; null: what was asked. */
+  pageRows: number | null
 }
+
+/** An event of the calendar and when it last changed, which a cancelled one may not say itself. */
+type Kept = Readonly<{
+  event: Readonly<{ id: string; [field: string]: unknown }>
+  changedAt: number
+}>
 
 export type GoogleAgendaFake = OAuthFake &
   Readonly<{
     switches: Switches
     /** The access keys issued so far end (401); a renewal gives a good one. */
     expireAccess: () => void
+    /** Writes the event over the one with its `id`, or as a new one, changed at that instant. */
+    write: (event: Kept['event'], changedAt: number) => void
   }>
 
 type Grant = { calendar: boolean }
@@ -37,6 +47,9 @@ type World = {
   access: Map<string, Grant>
   refresh: Map<string, Grant>
   count: { issued: number }
+  calendar: Map<string, Kept>
+  /** The double's own clock, which says how old an `updatedMin` is. */
+  now: () => number
 }
 
 function recorded(name: Parameters<typeof recording>[0]): Response {
@@ -75,18 +88,19 @@ function token(world: World, request: Request): Promise<Response> {
   })
 }
 
-/** One page of the recorded calendar. A page with nothing carries an empty list: no recording holds one yet. */
-function listed(url: URL): Response {
-  const all = recordedEvents()
+/** One page of the recorded calendar, in the envelope Google sends, which a page with no event keeps. */
+function listed(world: World, url: URL): Response {
   const since = url.searchParams.get('updatedMin')
-  const newest = Math.max(...all.map((event) => Date.parse(event.updated)))
-  if (since !== null && Date.parse(since) < newest - KEPT_MS)
+  if (since !== null && Date.parse(since) < world.now() - KEPT_MS)
     return recorded('recusa-instante-antigo')
-  const matching =
-    since === null ? all : all.filter((event) => Date.parse(event.updated) >= Date.parse(since))
+  const matching = [...world.calendar.values()]
+    .filter(({ changedAt }) => since === null || changedAt >= Date.parse(since))
+    .map(({ event }) => event)
   const from = Number(url.searchParams.get('pageToken')?.replace('pagina-', '') ?? 0)
-  const end = from + Number(url.searchParams.get('maxResults') ?? 250)
+  const asked = Number(url.searchParams.get('maxResults') ?? 250)
+  const end = from + Math.min(asked, world.switches.pageRows ?? asked)
   return Response.json({
+    ...recording('eventos-vazia').body,
     ...(end < matching.length ? { nextPageToken: `pagina-${end}` } : {}),
     items: matching.slice(from, end),
   })
@@ -98,7 +112,7 @@ function api(world: World, request: Request, url: URL): Response {
   if (grant === undefined) return recorded('recusa-chave-errada')
   if (url.pathname === '/oauth2/v3/userinfo') return recorded('conta')
   if (url.pathname !== EVENTS_PATH) return new Response(null, { status: 404 })
-  return grant.calendar ? listed(url) : recorded('recusa-sem-escopo')
+  return grant.calendar ? listed(world, url) : recorded('recusa-sem-escopo')
 }
 
 async function handle(world: World, request: Request): Promise<Response> {
@@ -120,8 +134,12 @@ async function handle(world: World, request: Request): Promise<Response> {
  */
 export function googleAgendaFake({
   redirectUri = REDIRECT_URI,
-}: Readonly<{ redirectUri?: string }> = {}): GoogleAgendaFake {
-  const switches: Switches = { boxUnticked: false, revoke: false }
+  now,
+}: Readonly<{ redirectUri?: string; now?: () => number }> = {}): GoogleAgendaFake {
+  const switches: Switches = { boxUnticked: false, revoke: false, pageRows: null }
+  const calendar = new Map<string, Kept>(
+    recordedEvents().map((event) => [event.id, { event, changedAt: Date.parse(event.updated) }]),
+  )
   const world: World = {
     app: APP,
     switches,
@@ -130,6 +148,9 @@ export function googleAgendaFake({
     access: new Map(),
     refresh: new Map(),
     count: { issued: 0 },
+    calendar,
+    // Left alone, the calendar is as old as its last change, whenever the test runs.
+    now: now ?? (() => Math.max(...[...calendar.values()].map(({ changedAt }) => changedAt))),
   }
   return {
     app: APP,
@@ -138,5 +159,6 @@ export function googleAgendaFake({
     serve: () => serveOnLoopback((request) => handle(world, request)),
     switches,
     expireAccess: () => world.access.clear(),
+    write: (event, changedAt) => void calendar.set(event.id, { event, changedAt }),
   }
 }
