@@ -1,0 +1,30 @@
+# The pull request text
+
+Every pull request, in English ([delivery L23](../../../../docs/guides/delivery.md)). It names its card
+"For #N", never with Closes, Fixes or Resolves, in the text or a commit message: the merge would close
+the card before its proof.
+
+```markdown
+## For you
+<what changed, in what a person sees; how to try it; what to watch for; what was not proved>
+
+## Before and after
+<a screen: pictures at 1366 and 390 px; no screen: a number or an output, "12 of 25 units arrived,
+now 25">
+
+## References
+| Piece, stored field or guard | Reference, `file:line` at its version | Here: the same, or what differs and why |
+| --- | --- | --- |
+
+## Checked
+<each command or action and what it showed; a claim not run says "read">
+
+For #N.
+```
+
+- The rows are the ones [code C75](../../../../docs/guides/code.md) asks of what this pull request
+  builds.
+- Take the before pictures ahead of the first edit. Upload with `gh pr create --attach`, never as
+  committed files; open each first: no company data ([security S40](../../../../docs/guides/security.md)).
+- A small documents change or a one-line change needs only what changed and how it was checked; one
+  with no card keeps the reference row [AGENTS.md](../../../../AGENTS.md) asks.

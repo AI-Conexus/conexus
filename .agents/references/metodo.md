@@ -511,3 +511,18 @@ Muda, só de documentos: na S48 do guia de segurança, um endereço sem rota for
 Em 2026-12-08, sobre como a cópia de cada sistema tem que ser estudada, o fundador disse: "Exato, nfelizmente tem que ser bem analisado o tap de cada sistema quando é assim ne, não tem o que fazer. Porém tem que utilizar principios do Sankhya nativo, porque eles podem serem personalizados e para servir de regras tem que ser o que é nativo, pela docs e etc." E em seguida: "Vamos ter que deixar isso bem claro na skill do sdk de conectores, como regra" (L20).
 
 Muda, só de documentos, na skill `conexus-connector`: a regra de um conector, para qualquer sistema, vem do que é nativo dele e do documento oficial, com o link, e o que a base de um cliente mostra é só medida. Antes de uma tabela ir ao lago, `lake.md` pede quatro respostas por tabela e a medida por contagem, e registra o limite de uma lista por offset sem total (https://github.com/AI-Conexus/conexus/pull/1938). `add.md` e `checklist.md` apontam para essa seção.
+
+## Method change: the pull request explains itself, the review compares, an agent proves the card
+
+On 2026-12-08, having seen that the process was not being followed, the founder said: "sempre comparar com a referencia seja na revisão ou no registro do PR (tipo o infintiary que explicou cerinho colocou até antes e depois, imagens e etc para ficar explciado)" and "analisar nosso processo e2e apenas para adaptar o que da de improovement, guardraisl". To the proposal below, as put to him, he answered "Okay" (L20):
+
+1. A pull request that explains itself: "For you" (what changed, how to try it, what was not proved), before and after, and a reference table that says what we did differently and why. A screen change needs pictures at computer and phone width.
+2. A review that compares: the reviewer writes their own design first, opens each reference in its code, runs the new version beside the old one, publishes the result on the pull request, and then checks the fixes too. The spec answers the same question: in which reference does this piece exist?
+3. A board that can be trusted: the board command points out a closed card outside Done, a card without MoSCoW, and an open task hidden under a closed card.
+4. Each rule in one place: the method lives in conexus, and the firstmate skills point to it. This ends the contradiction about who proves a card.
+
+Not copied from Infinitary: its long instructions, its own board, or the full process for a one-line change. The program that checks a pull request before a merge comes later.
+
+On who proves a card, his word of 2026-12-07: "para de pedir pra mim fazer essas verificações ... voce ja tem acesso ao hub do teste e consegue validar como eu".
+
+Documents only, items 1, 2 and 4 on this repository's side (item 3 lives in the firstmate repository). The pull request text has one owner, `conexus-build/references/pull-request.md`, and names its card with "For #N", never a closing word. C75 asks a row for every new piece, stored field and guard. The review writes its design before reading the solution, runs the change beside the base, is incomplete without its design and its comparison, and its reviewer checks the fixes. L6, L9, L17, L19 and `conexus-qa` give the proof of a card to an agent that built none of it; approval of the spec, merges and publishing stay with a person. Text said twice in the study, brief and screen references leaves.

@@ -20,7 +20,7 @@ and the guide each unit needs.
    native table) at today's `main` and the installed version. A row that no longer holds goes back
    to the study. A card without a study gets its own parts 2 and 3 here.
 2. Write the sentence of use and the use script, as [the test plan](references/use-script.md):
-   three to six actions, as a person sees them, each with what must result, which the founder can do
+   three to six actions, as a person sees them, each with what must result, which a person could do
    on the test installation without a terminal.
 3. List what enters and stays out. Estimate each unit's changed lines; past the budget of
    [delivery L2](../../references/delivery.md), split.
@@ -33,7 +33,7 @@ and the guide each unit needs.
    module with pstack `architect`.
 6. Write each unit as a sub-issue with the six parts of [card](references/card.md), self-contained:
    its builder reads only that issue, the `AGENTS.md` of the packages in its radius and the
-   native doc it cites. The six headings are [the template's](references/card.md), nobody else's. Copy the reference table, one row per piece, each with its unit or "fica de
+   native doc it cites. The six headings are [the template's](references/card.md), nobody else's. Copy the reference table, its rows as [code C75](../../../docs/guides/code.md) says, each with its unit or "fica de
    fora" and why.
 7. For a screen, [screens](references/screens.md) and
    [Impeccable's rules](../../../docs/reference/impeccable.md); list the `ui/` pieces and the
@@ -50,7 +50,7 @@ Then firstmate. Then the founder approves the page.
 ## Stop and ask
 
 - An expensive choice lacks proof: back to the study.
-- The sentence of use does not fit a few minutes of the founder's time.
+- The sentence of use does not fit a few minutes of use.
 - A unit would need a whole file or a second implementation: split it.
 
 ## When it closes
