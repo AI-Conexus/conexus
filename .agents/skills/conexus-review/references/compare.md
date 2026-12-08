@@ -8,9 +8,6 @@ Read in steps 3, 5 and 9, for every built piece, test and finding.
   a walk, a retry, a limit), and what ours does that no reference does.
 - A built piece without a trace, or with a relay-only one, is a Bloqueia.
 - A divergence the card records and justifies holds. One it does not is a Bloqueia.
-- Parallel logic: the piece redoes, under another shape, what our own code, an installed library or
-  the reference's mechanism already does. Extends "isso já existe noutro sujeito?"
-  ([code C26](../../../../docs/guides/code.md)).
 - Unneeded: a dependency, layer, option, file or state that neither the card nor the reference
   requires. Subtract before add.
 - Tests: compare each test with its criterion's sentence; a weakened test, a special case that
@@ -27,8 +24,6 @@ Read in steps 3, 5 and 9, for every built piece, test and finding.
   and are no finding.
 - The rule a finding cites points to the founder's words, a quoted vision line, a card criterion, a
   reference with code or a guide's rule identifier; a rule with no such origin supports no finding.
-- Fill the verdict's "Comparação com as referências": one line per built piece, the reference
-  `file:line` opened, same or differs (why the card records it, or the finding).
 
 ## The fix line
 
@@ -50,19 +45,18 @@ One verdict, posted on the pull request:
 Rodada <n> de 3 (n: os vereditos que pediram mudanças, contando este se pedir). Rules read: <files> at <main commit>. Reviewed: <head commit>.
 
 ## Meu desenho
-<step 2, in lines>
-
-## Reference table
-<each row: its verdict held, or the finding>
+<required. Step 2, in lines>
 
 ## Comparação com as referências
-<one line per built piece>
+<required. One line per reference table row, and per built piece it misses: the `file:line` opened,
+same or differs (why the card records it, or the finding)>
 
 ## Testes novos sobre a base
 <each test: fails on the base, for what reason, or the finding>
 
 ## Ran
-<command or action, and what it showed>
+<the changed path on base and head, and its failure; then each other command or action, with what it
+showed>
 
 ## Sweep table e Visão
 <the checklist's table; one line per vision section>

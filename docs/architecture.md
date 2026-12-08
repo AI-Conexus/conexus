@@ -30,9 +30,9 @@ at launch.
 
 **What the product never does** is [`VISION.md`](/VISION.md).
 
-**Who has a stake.** The founder: product owner, operator, and the person who closes each step by
-using it. Company administrators and members, who use the Hub and apps. The agents that build
-Conexus, which read [`AGENTS.md`](../AGENTS.md), the skills and the guides.
+**Who has a stake.** The founder: product owner and operator, who approves each step's spec, its
+merges and its publishing. Company administrators and members, who use the Hub and apps. The agents
+that build Conexus, which read [`AGENTS.md`](../AGENTS.md), the skills and the guides.
 
 ## 3. Context and scope
 

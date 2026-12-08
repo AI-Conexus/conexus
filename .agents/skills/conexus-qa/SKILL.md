@@ -1,6 +1,6 @@
 ---
 name: conexus-qa
-description: "Tests a Conexus step's screens as a person would, at the candidate commit, as an agent that built none of it: drives the local Hub (the test Hub once it exists), runs the card's use script as a Playwright test plan with Playwright's test agents, writes a validation report, walks the state matrix with agent-browser in a real browser at 1366 and 390 px and both themes, opens every capture beside its named design, explores off the script as a first-time user, and posts one report of what it saw, read and did not prove. Reports, never fixes. Use when instructions name a step with a screen to test."
+description: "Tests a Conexus card as a person would, as an agent that built none of it: each pull request with a screen on the local Hub, and the whole card on teste.conexus.fun after its last merge; only a passed proof closes the card. Runs the use script in a real browser and posts one report of what it saw, read and did not prove. Reports, never fixes. Use when instructions name a step or card to test."
 ---
 
 # QA
@@ -8,11 +8,12 @@ description: "Tests a Conexus step's screens as a person would, at the candidate
 ## When to use
 
 Each pull request of a card's units ([delivery
-L9](../../references/delivery.md), [testing T25](../../../docs/guides/testing.md)), beside the review and at each re-review. The founder proves the whole card himself.
+L9](../../references/delivery.md), [testing T25](../../../docs/guides/testing.md)), beside the review and at
+each re-review; and the whole card after its last merge ([delivery L17](../../references/delivery.md)).
 
 ## Who
 
-An agent that built no unit of the step, on Opus or Sonnet.
+An agent that built no unit of the card, on Opus or Sonnet.
 
 ## What it receives
 
@@ -21,12 +22,14 @@ and [testing](../../../docs/guides/testing.md).
 
 ## Steps
 
+The whole card takes steps 3, 4's use script and 6, on `teste.conexus.fun` with the access the task
+names; it asks a person only for what it cannot do or judge.
+
 1. Check out the head commit detached; change none of its files. The plan and the tests of step 4
    end in the task folder.
 2. Start a disposable database as [local-database](../../../docs/how-to/local-database.md) says,
    with your own container name and a free port. Run the local Hub
-   the end-to-end journeys use (`tests/e2e/live-hub.ts`); against the test Hub once it exists,
-   use its address instead. A real connection only when the task names that exact one: Sankhya read-only, never company data. No other paid service or login.
+   the end-to-end journeys use (`tests/e2e/live-hub.ts`). A real connection only when the task names that exact one: Sankhya read-only, never company data. No other paid service or login.
 3. Check the browser: open a blank page, capture it. Use
    `agent-browser` on its own instance; when it cannot start, drive the repository's
    `playwright-core` from a runner in the task folder. Never ports 9333 or 9334.
@@ -86,8 +89,8 @@ information only: neither passes nor fails it, and there is no spend cap.
 
 ## What it produces
 
-Captures in the task folder, named `<criterion>-<state>-<width>-<theme>.png`. Captures never enter the repository (delivery L21): the PR comment names them, and the card keeps the evidence. One comment on
-the pull request:
+Captures in the task folder, named `<criterion>-<state>-<width>-<theme>.png`. They never enter the repository (delivery L21). One comment on
+the pull request, or on the card for the whole card:
 
 ```markdown
 QA of <head commit>. Captures opened: <n> of <n>, in the task folder.
@@ -112,7 +115,7 @@ QA of <head commit>. Captures opened: <n> of <n>, in the task folder.
    Breaks: <rule id, criterion or loss>. Capture: <file>.
 ```
 
-"No findings" only beside the count of captures opened.
+"No findings" only beside that count.
 
 ## Stop and ask
 
@@ -121,4 +124,4 @@ QA of <head commit>. Captures opened: <n> of <n>, in the task folder.
 
 ## When it closes
 
-The comment names the commit it tested. QA never fixes; its findings join the fix round (L9).
+The comment names the commit or version it tested. Its findings join the fix round (L9).

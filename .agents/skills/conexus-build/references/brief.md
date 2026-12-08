@@ -1,30 +1,21 @@
 # The build brief
 
-The instructions that start a build session: what firstmate writes and the builder follows. The
-failure this prevents: in the G3 of Registro e conformidade, the session whose brief said "no local
-typecheck" left a top commit that did not compile, its one Bloqueia in two blind reviews; the
-session with this brief left every commit green, in less time and fewer tokens, with one stop
-against three. One pair, under unequal conditions; the one clear difference, the typecheck, came
-from the instruction.
+The instructions that start a build session: what firstmate writes and the builder follows.
 
 ## What the brief carries
 
 1. **At the top, in at most 120 words, the goal and the done line.** The goal: the unit or group,
    the base commit and the branch. Done: each of the unit's criteria green by its test, `pnpm run
-   check:local` passed (step 7), the group's checkpoint run. The card's "Pronto quando" block is the done line
+   check:local` passed, the group's checkpoint run. The card's "Pronto quando" block is the done line
    when the card has one; the brief points to it and writes none of its own.
-2. **The verification it may run.** `pnpm run check:local` on each commit before its push
-   (step 7) and the checkpoint's batch, one heavy process at a time.
-3. **The named stops.** Criterion against criterion, criterion against the code, a shape outside
-   the contract, and a reference the builder could not open are each a `needs-decision` with the
-   evidence ("Stop and ask"), never a choice made in the code. The stops to avoid: announcing the
-   next step without doing it, and offering an alternative "se preferir".
-4. **The package and the task list.** Two or three sub-issues grouped by radius, the `AGENTS.md` of
+2. **The verification and the stops**, beyond the skill's: the checkpoint's batch, one heavy process
+   at a time; criterion against criterion or code, and a reference the builder could not open, are each
+   a `needs-decision`. The stops to avoid: announcing the next step without doing it, and offering an
+   alternative "se preferir".
+3. **The package.** Two or three sub-issues grouped by radius, the `AGENTS.md` of
    the packages in that radius, the native doc each unit cites, and this skill; the worker does not
-   search GitHub for context. The brief asks for a task list kept current (done and left, each
-   turn), and carries the line: do not special-case code to pass a test; an independent reviewer
-   will read it.
-5. **The house rules by pointer.** "The method is the repository's; this brief does not repeat it":
+   search GitHub for context.
+4. **The house rules by pointer.** "The method is the repository's; this brief does not repeat it":
    `AGENTS.md`, this skill and the card. A rule the brief restates drifts
    from its guide.
 

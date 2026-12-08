@@ -1,6 +1,6 @@
 # Delivery rules
 
-How a roadmap step moves from its card to the founder's use. These rules adapt
+How a roadmap step moves from its card to its proof. These rules adapt
 [Google's engineering practices](https://google.github.io/eng-practices/) (CC BY 3.0) and
 [DORA's small-batch capability](https://dora.dev/capabilities/), with the RFC 2119 words of
 [the delivery guide](../../docs/guides/delivery.md).
@@ -26,15 +26,15 @@ How a roadmap step moves from its card to the founder's use. These rules adapt
 - **L5.** A card **must** be a GitHub issue on the Projects board: its body holds the cartão, each
   unit is a sub-issue, and no pull request carries it. Tracks are the board's Trilha field and run in parallel; a milestone is when each
   track's part of it is ready. [review]
-- **L6.** The founder **must** approve the cartão in Portuguese, with his words and the date,
-  recorded by the Argo in a card comment with its seal; an edit of the cartão or of a unit afterwards
-  is an amendment he approves again. The same record holds amendments, his
-  mid-step decisions (no new approval) and the use line. The Argo's manager decides a reversible technical
-  call on every track, except L28, with its evidence and how to undo it, and picks the wording when
-  an approved text passes a ceiling by a few words, saying so in its report; the founder keeps product,
-  spend, security, table permissions, live use, merge words and his own decisions. The manager
-  **must** write his other decisions on a track the same day, with words and date, as a comment on
-  the card of the request. [review]
+- **L6.** The founder **must** approve the cartão in Portuguese, screen texts included, with his words and the date,
+  recorded by the Argo in a card comment with its seal; an edit of the cartão or of a unit
+  afterwards is an amendment he approves again. The same record holds amendments, his mid-step
+  decisions (no new approval) and the proof's line (L17). The Argo's manager decides a reversible
+  technical call on every track, except L28, with its evidence and how to undo it, and picks the
+  wording when an approved text passes a ceiling by a few words, saying so in its report; the
+  founder keeps product, spend, security, table permissions, merge words and his own decisions. The
+  manager **must** write his other decisions on a track the same day, with words and date, as a
+  comment on the card of the request. [review]
 - **L7.** A unit **should** follow its card's folders and contract owners, declaring direct
   consequences of an approved contract/guard in the build report rather than stopping for a missing
   path. A change to visible behavior or scope returns to the card and founder.  
@@ -45,16 +45,16 @@ How a roadmap step moves from its card to the founder's use. These rules adapt
 
 ## 3. Build and review
 
-- **L9.** Review **should** follow the approved protocol. The build groups units into the fewest pull
+- **L9.** The build **should** group units into the fewest pull
   requests L2 allows, usually two or three, one commit per unit; a unit never spans two. Beside CI, one Opus reviewer who built none of it reads each pull
   request at its exact head by [`conexus-review`](../skills/conexus-review/SKILL.md); a
-  changed head is re-reviewed ([re-review](../skills/conexus-review/references/rereview.md)). A browser agent (`agent-browser`) proves each pull request
-  of a card's units ([testing T25](../../docs/guides/testing.md)), on the local Hub until the test Hub exists; the
-  founder proves the whole card. When the last pull request is in, one reviewer reads only the
+  changed head is [re-reviewed](../skills/conexus-review/references/rereview.md). A browser agent proves each pull request
+  of a card's units on the local Hub ([testing T25](../../docs/guides/testing.md)). Every pull request's
+  [text](../skills/conexus-build/references/pull-request.md) has one shape. When the last pull request is in, one reviewer reads only the
   reference table ([code C75](../../docs/guides/code.md)) and the seams between pull requests. QA and review findings
   form one fix round: fronts that share no file, one commit each, one pull request into `main`; a
   Bloqueia that needs a contract the card lacks follows L7, then is one more front with its own
-  re-review, which one reader checks. Documents-only changes outside a card's units follow L20: check-docs and one reader once.
+  re-review. Documents-only changes outside a card's units follow L20: check-docs and one reader once.
   [review]
 - **L11.** Findings **should** cite evidence, file, line and broken rule; fixes address the cause
   and sweep its class through the whole diff. A round is each verdict asking for changes, the first included; the third
@@ -77,7 +77,7 @@ How a roadmap step moves from its card to the founder's use. These rules adapt
   guard kills; killed twice, it **may** go to CI, named in the pull request. The full typecheck
   and suites are CI's (L15). [review]
 
-## 4. Merge and use
+## 4. Merge and proof
 
 - **L13.** Each build pull request **must** enter `main` as one merge that keeps the commits. In a
   founder-approved card, the Argo merges it with a current seal, a review approving its head, green
@@ -94,24 +94,25 @@ How a roadmap step moves from its card to the founder's use. These rules adapt
   No paid or larger runner. [CI, review]
 - **L16.** CI **must** list every new dependency in the pull request, and the review asks whether one
   is on the list of expensive choices. [CI, review]
-- **L17.** After the merge, the step **must** run on `teste.conexus.fun`, where the card's
-  [use script](../skills/conexus-qa/SKILL.md#the-use-script) runs, its report on the card, before the
-  Argo hands it to the founder to use through it. His words, the date and the
-  address go in the card's approval record (L6), and only then **may** a step that depends on it start.
+- **L17.** After the card's last merge, an agent that built none of the card **must** prove it on
+  `teste.conexus.fun` with the card's [use script](../skills/conexus-qa/SKILL.md#the-use-script),
+  its report on the card; its result, the version and the address go in the approval record (L6). A
+  person is asked only for what an agent cannot do or judge. A failed proof leaves the card open for
+  a fix; only a passed one closes it and lets a dependent step start.
   Publishing, on his order only, is the merge of a pull request that changes only releases/note.md, whose first line
   names the version; Publish then creates the tag and the Release with the note on the merge commit and puts it live,
   in one run. It **may** leave at once: the ruleset merges only a head up to date with `main` (L14), so
   the green run of the merged head, its suites run, tested the tree on `main`; CI runs on no push to `main`.
   Its names: `v0.N.0` for step N, `v0.N.P` for a fix of
   it, `v1.0.0` with the first company [0035]. A proof **must not** spend a name of this scheme; the card names the
-  releases its proof creates. Failed use leaves the step open for a fix. [CI for the names and the note alone, review]
+  releases its proof creates. [CI for the names and the note alone, review]
 
 ## 5. Closing a step
 
 - **L19.** Closing **should** fold into the step's last pull request, on every track: confirm acceptance tests, settle the Fechamento list,
-  the founder's text review and the reviews' follow-ups, remove taken items from next-card issues, route each lesson by owner (product: a proposed `AGENTS.md` line; method: a guide change; both on the founder's word; operational: firstmate's notes; card-only: a card comment),
+  and the reviews' follow-ups, remove taken items from next-card issues, route each lesson by owner (product: a proposed `AGENTS.md` line; method: a guide change; both on the founder's word; operational: firstmate's notes; card-only: a card comment),
   move each remendo row of the reference table into [boundaries](../../docs/reference/boundaries.md) with
-  its package version; the card closes with the use line, after the use (L17). Each week, an agent
+  its package version; the card closes on L17's proof. Each week, an agent
   that built none of the week's steps runs the [CI health review](../../docs/how-to/ci-health.md) and sends
   firstmate its findings. [review]
 - **L20.** Skills and guides **must** change only in a step's closing, or in a documents-only

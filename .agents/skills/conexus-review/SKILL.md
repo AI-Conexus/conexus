@@ -1,6 +1,6 @@
 ---
 name: conexus-review
-description: "Reviews a Conexus pull request at its exact commit, as the one Opus reviewer that did not build it: writes its own design before opening the diff, runs the new tests on the base and shows each fails for the right reason, hunts redundancy and native workarounds (a simpler existing way is the finding), asks of every line whether it exists only because the old code had it, compares each built piece with the reference's own code, tries to break every criterion, checks the vision, labels findings Bloqueia, Fechamento or Issue futura and gives one verdict. A pull request that already has a verdict is re-reviewed. Use when instructions name a pull request to review."
+description: "Reviews a Conexus pull request at its exact commit, as the one Opus reviewer that did not build it, and posts one verdict: its own design written before the solution is read, each piece compared with the reference's own code, the change run beside the base. A pull request that already has a verdict is re-reviewed. Use when instructions name a pull request to review."
 ---
 
 # Review
@@ -18,21 +18,22 @@ conversation.
 ## Steps
 
 1. Read the rules from `main`: `AGENTS.md`, [the vision](../../../VISION.md), this skill, the
-   [checklist](references/checklist.md), the card, [code](../../../docs/guides/code.md)
+   [checklist](references/checklist.md), the card's founder page and criteria, [code](../../../docs/guides/code.md)
    and the card's guides. For code load `typescript-best-practices`, for connectors
    [`conexus-connector`](../conexus-connector/SKILL.md).
-2. **Your own design first.** From the sub-issues and the references, write in a few lines how you
-   would build it and what you would delete, before opening the diff. It is not revised after the diff opens; later evidence
+2. **Your own design first.** From the criteria (with no card, the problem) and your own search of the references, write in a few
+   lines how you would build it and what you would delete, before reading the solution: the units, the
+   reference table, the pull request's text or the diff. It is not revised afterwards; later evidence
    goes in findings.
-3. Read every file of the diff against its sub-issue and the `knowledge/` pages its `code` crosses.
+3. Read the sub-issues and the pull request. Read every file of the diff against its sub-issue and the `knowledge/` pages its `code` crosses.
    Compare each built piece with your design and the reference ([compare](references/compare.md)).
 4. **Hunt redundancy and native workarounds.** A mechanism that an installed library, our own code
    or an existing piece already does is the finding, not the individual repairs
    ([code C75](../../../docs/guides/code.md)); fewer lines or several implementation defects alone
    do not prove a better design. Walk the reference table: a nativo row uses the
-   named API, an embrulhado row adds only its line, a remendo row's native candidate was run at the
-   installed version; one that serves or has no run is a Bloqueia. A changed file no row or
-   contract explains is a Bloqueia, unless the build report declares it under L7. A row on a
+   named API, an embrulhado row adds only its line, and a remendo whose native candidate serves or was
+   not run is a Bloqueia. So is a new piece, stored field or guard with no row, and a changed file no
+   row or contract explains, unless the build report declares it under L7. A row on a
    reference that is not **mesma situação** ([sources](../conexus-study/references/sources.md)), or
    that keeps a piece of `main` the [study](../conexus-study/SKILL.md) takes out, is a finding. A
    defect fix walks its report's rows.
@@ -40,7 +41,8 @@ conversation.
    commit, record it in the verdict, and show each fails for the reason its criterion names; one that passes there does not
    catch it, a Tests finding. A probe must be able to fail.
    Code special-cased to pass a test is a Bloqueia (L12); firstmate then starts a separate test agent.
-6. Try a counterexample to each criterion and run the refusal criteria against the step on `teste.conexus.fun` or
+6. **Beside the base.** Run the changed path on the base and on the head with the same input, then
+   make it fail once. Try a counterexample to each criterion and run the refusal criteria against the step on `teste.conexus.fun` or
    a real database, saying what you ran (a claim not run is "read"). Read every CI job's log; when
    the change touches the test selector, its inputs or a dependency, confirm the plan ran
    everything. Drive the browser in doubt; read QA's report if posted.
@@ -63,6 +65,7 @@ The pull request already has a verdict and its head changed: follow
 ## What it produces
 
 One verdict posted on the pull request, in [the template](references/compare.md#the-verdict-template).
+Without "Meu desenho" and "Comparação com as referências" it is incomplete and approves no head.
 
 ## Stop and ask
 

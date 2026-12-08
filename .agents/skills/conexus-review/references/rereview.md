@@ -1,7 +1,8 @@
 # Re-review
 
 Read only when the pull request already has a verdict and its head changed (Gerrit: a vote falls
-when the code changes). Same reviewer seat, same verdict template
+when the code changes). The reviewer who gave the verdict checks the fixes; only when that session is
+gone, another Opus reviewer who built none of it. Same verdict template
 ([compare](compare.md#the-verdict-template)), three phases, after the rules of step 1.
 
 ## What it receives
