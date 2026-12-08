@@ -2,7 +2,9 @@
 // private folder become recordings that may enter the repository (security S40). The opposite default
 // of `record-connector-swap.ts`: every text is replaced unless its place is known to hold only a code,
 // a date or a repetition rule, because a calendar's title can be any single word. One map for all the
-// files, so the same event has the same invented id in every recording.
+// files, so the same event has the same invented id in every recording. Dates are kept, which holds
+// only for events made up for the session: one that was in the account before needs invented instants
+// in the raw file first.
 import { LEAK } from '../apps/server/src/platform/test-recordings.ts'
 import type { AgendaRaw } from './record-google-agenda-wire.ts'
 import { REDACTED } from './record-google-agenda-wire.ts'

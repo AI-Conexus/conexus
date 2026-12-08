@@ -26,19 +26,22 @@ test('ligar mostra o endereço da conta, e Testar diz que funciona', async (t) =
   assert.equal((await tested(on, ConnectionId.parse(connection.id))).result, 'WORKING')
 })
 
-test('sem a caixa da agenda, Testar nomeia Eventos com o motivo do Google; conectar de novo resolve', async (t) => {
+test('sem a caixa da agenda, Testar pede para conectar de novo com o motivo do Google, e isso resolve', async (t) => {
   const on = await googleAgendaOn(t)
   on.fake.switches.boxUnticked = true
   const { connection } = await link(on)
   const id = ConnectionId.parse(connection.id)
   const refused = await tested(on, id)
-  assert.notEqual(refused.result, 'WORKING')
-  const shown = JSON.stringify(refused)
-  assert.ok(shown.includes('Eventos'), shown)
-  assert.ok(shown.includes('Request had insufficient authentication scopes.'), shown)
+  // The page offers "Conectar de novo" only for this state.
+  assert.deepEqual(
+    [refused.result, refused.native.code, refused.connection.state],
+    ['AUTH_REFUSED', 'insufficientPermissions', 'NEEDS_REAUTH'],
+  )
+  assert.ok(refused.native.message.includes('Request had insufficient authentication scopes.'))
   on.fake.switches.boxUnticked = false
   const again = await link(on, { connectionId: id })
   assert.equal(again.result, 'LINKED')
   assert.equal(again.connection.id, id)
-  assert.equal((await tested(on, id)).result, 'WORKING')
+  const working = await tested(on, id)
+  assert.deepEqual([working.result, working.connection.state], ['WORKING', 'ACTIVE'])
 })

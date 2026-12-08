@@ -10,5 +10,5 @@ function refused(name: Parameters<typeof recording>[0], kind: RecordedRefusal['k
 export const refusals = [
   refused('recusa-chave-errada', 'TOKEN_EXPIRED'),
   // A login without the calendar box ticked.
-  refused('recusa-sem-escopo', 'REFUSED'),
+  refused('recusa-sem-escopo', 'AUTH_REFUSED'),
 ]

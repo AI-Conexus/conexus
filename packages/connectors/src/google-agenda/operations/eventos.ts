@@ -40,11 +40,13 @@ function located(body: unknown): Pick<Native, 'code' | 'message'> {
  */
 const RATE_REASONS = new Set(['rateLimitExceeded', 'userRateLimitExceeded'])
 
-/** A status outside 2xx: a 401 is a key ended early, the Hub renews once and repeats; a 403 for the rate is a wait; the rest is the core's table. */
+/** A status outside 2xx: a 401 is a key ended early, the Hub renews once and repeats; a missing scope asks for a new login; a 403 for the rate is a wait; the rest is the core's table. */
 function failureOf(answer: ProviderAnswer): Failure | null {
   if (isOk(answer.status)) return null
   const native = nativeOf(answer, located)
   if (answer.status === 401) return { kind: 'TOKEN_EXPIRED', native }
+  // The calendar box left unticked at the login: only a new login grants it.
+  if (native.code === 'insufficientPermissions') return { kind: 'AUTH_REFUSED', native }
   if (answer.status === 403 && native.code !== null && RATE_REASONS.has(native.code))
     return { kind: 'BUSY', native, waitMs: answer.retryAfterMs ?? null }
   return failedBy(answer, native)

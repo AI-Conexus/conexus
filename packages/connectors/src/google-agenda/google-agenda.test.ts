@@ -45,8 +45,8 @@ describe('a leitura de eventos', () => {
 
   it('diz o motivo do Google na recusa sem o escopo da agenda', () => {
     const answered = eventos.answer(recording('recusa-sem-escopo'))
-    assert.equal(answered.kind, 'REFUSED')
-    if (answered.kind !== 'REFUSED') return
+    assert.equal(answered.kind, 'AUTH_REFUSED')
+    if (answered.kind !== 'AUTH_REFUSED') return
     assert.equal(answered.native.code, 'insufficientPermissions')
   })
 
