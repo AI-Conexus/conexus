@@ -127,6 +127,14 @@ export const PAGE_MISSING: TableReadFailed = failed('COPY_SOURCE_UNREACHABLE', {
   body: null,
 })
 
+/** A page whose rows are not in the order its next page is asked by: rows between the two can be lost, so nothing read this way stands. */
+export const PAGE_OUT_OF_ORDER: TableReadFailed = failed('COPY_SOURCE_UNREADABLE', {
+  status: 200,
+  code: 'PAGE_OUT_OF_ORDER',
+  message: 'O sistema devolveu uma página fora da ordem da chave.',
+  body: null,
+})
+
 /** How the kit's table reads reach the provider: a session's token, and a sender of the kit's request to the connector's origin. */
 export type TableReach = Readonly<{
   connector: Connector

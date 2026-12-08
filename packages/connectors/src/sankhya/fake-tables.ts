@@ -51,9 +51,16 @@ const DESCRIPTIONS: Readonly<Record<string, string>> = {
   TGFEFDVMRSTDIA: 'EFD Valor Médio ICMS ST Diário',
   TGFNFE: 'Arquivos XML de NFe',
   TSIEMP: 'Empresas',
+  TGFVOL: 'Unidades',
+  TGFCUS: 'Custos',
 }
 
-const DAY_COLUMNS = new Set(['DTNEG', 'DTREF', 'DTMOV'])
+/** Units as a real installation names them: one text, upper and lower case, letters and digits. */
+const UNITS = 'Bd CJ CT CX Cx DZ FD GL KG LT M2 M3 MT PC PR Pc RL SC TB UN Un VD kg m2 un'.split(
+  ' ',
+)
+
+const DAY_COLUMNS = new Set(['DTNEG', 'DTREF', 'DTMOV', 'DTATUAL'])
 
 /** TDDCAM.TIPCAMPO from the double's declared type: a day or a day with the hour, a number, a CLOB, a BLOB, a text. */
 function tipcampo(name: string, declared: string): string {
@@ -102,6 +109,15 @@ function windowRows(): (string | number)[][] {
   )
 }
 
+/** Four costs of each product in one day: the dictionary says DTATUAL is a day, and it keeps the hour. */
+function costRows(): (string | number)[][] {
+  return Array.from({ length: 40 }, (_, at) => {
+    const hour = at % 4
+    const when = `2026-11-10 ${String(8 + hour).padStart(2, '0')}:00:00`
+    return [1 + Math.floor(at / 4), 1, when, 4 - hour, ' ', 100 + hour, 1, when]
+  })
+}
+
 function xmlOf(nunota: number, bytes: number): string {
   const head = `<nfeProc><NFe><infNFe Id="NFe${nunota}">`
   const tail = '</infNFe></NFe></nfeProc>'
@@ -129,6 +145,10 @@ function create(database: DatabaseSync, decimal: string): void {
     CREATE TABLE TGFNFE (NUNOTA INTEGER PRIMARY KEY, CHAVENFE TEXT, XML CLOB, XMLCANC CLOB);
     CREATE TABLE TSIEMP (CODEMP INTEGER PRIMARY KEY, NOMEFANTASIA TEXT, RAZAOSOCIAL TEXT,
       DHALTER DATE, LOGOMARCA BLOB);
+    CREATE TABLE TGFVOL (CODVOL TEXT PRIMARY KEY, DESCRVOL TEXT);
+    CREATE TABLE TGFCUS (CODPROD INTEGER, CODEMP INTEGER, DTATUAL DATE, CODLOCAL INTEGER,
+      CONTROLE TEXT, NUNOTA INTEGER, SEQUENCIA INTEGER, DHALTER DATE,
+      PRIMARY KEY (CODPROD, CODEMP, DTATUAL, CODLOCAL, CONTROLE, NUNOTA, SEQUENCIA));
   `)
   database
     .prepare('UPDATE TGFPRO SET IMAGEM = ? WHERE CODPROD = 10')
@@ -144,6 +164,11 @@ function create(database: DatabaseSync, decimal: string): void {
     ]),
   )
   insert('INSERT INTO TGFEFDVMRSTDIA VALUES (?, ?, ?, ?, ?, ?, ?)', windowRows())
+  insert(
+    'INSERT INTO TGFVOL VALUES (?, ?)',
+    UNITS.map((unit) => [unit, `Unidade ${unit}`]),
+  )
+  insert('INSERT INTO TGFCUS VALUES (?, ?, ?, ?, ?, ?, ?, ?)', costRows())
   const notes = database.prepare('SELECT NUNOTA FROM TGFCAB ORDER BY NUNOTA LIMIT 3').all()
   insert(
     'INSERT INTO TGFNFE (NUNOTA, CHAVENFE, XML) VALUES (?, ?, ?)',

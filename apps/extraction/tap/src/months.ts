@@ -5,6 +5,8 @@ const SAO_PAULO_MONTH = new Intl.DateTimeFormat('en-CA', {
   month: '2-digit',
 })
 
+type MonthPart = Readonly<{ from: string | null; before: string | null }>
+
 const MONTH = /^(\d{4})-(0[1-9]|1[0-2])$/
 
 function indexOf(month: string): number | null {
@@ -18,6 +20,21 @@ export function monthAt(index: number): string {
 
 export function thisMonth(now: number): number {
   return indexOf(SAO_PAULO_MONTH.format(now)) ?? 0
+}
+
+/** Each month alone, as the months a pass rereads. */
+export function eachMonth(months: readonly string[]): readonly MonthPart[] {
+  return months.map((month) => ({ from: month, before: monthAt((indexOf(month) ?? 0) + 1) }))
+}
+
+/**
+ * The whole table from `start` on, cut at the months the source listed. The list never chooses what
+ * is read: a month it lacks falls in the part before it, as Spark's `partitionColumn` cuts a table.
+ */
+export function cutAt(months: readonly string[], start: string | null): readonly MonthPart[] {
+  const listed = [...new Set(months)].sort()
+  const cuts = start === null ? listed.slice(1) : listed.filter((month) => month > start)
+  return [start, ...cuts].map((from, at) => ({ from, before: cuts[at] ?? null }))
 }
 
 /** From the saved month when it is earlier than `reread` months back: a copy stopped for months misses none. */

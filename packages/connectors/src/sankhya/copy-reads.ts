@@ -235,17 +235,6 @@ function literalOf(type: TableColumnType, text: string): string {
   }
 }
 
-/** The first day of a month and of the next one: `0208-12` gives `0208-12-01` and `0209-01-01`. */
-function monthBounds(month: string): readonly [string, string] {
-  const [year = 0, at = 1] = month.split('-').map(Number)
-  const next = at === 12 ? [year + 1, 1] : [year, at + 1]
-  return [firstDay(year, at), firstDay(next[0] ?? year, next[1] ?? 1)]
-}
-
-function firstDay(year: number, month: number): string {
-  return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-01`
-}
-
 /** A column as the page reads it: a date or a timestamp as its canonical text, in Oracle (no zone: the installation's hour). */
 function selected({ name, type }: CeilingInputType['column']): string {
   if (type === 'date') return `TO_CHAR(T.${name}, 'YYYY-MM-DD') AS ${name}`
@@ -253,17 +242,35 @@ function selected({ name, type }: CeilingInputType['column']): string {
   return `T.${name}`
 }
 
+/**
+ * A key column, or its literal, as the page sorts and compares it. Oracle sorts text by `NLS_SORT`
+ * (WEST_EUROPEAN in a Brazilian session) and compares it by `NLS_COMP` (bytes), so a row between the
+ * two orders is in no page. By bytes in both, as Estuary's `source-oracle` (`buildScanQuery`).
+ */
+function ordered(type: TableColumnType, sql: string): string {
+  return type === 'text' ? `NLSSORT(${sql}, 'NLS_SORT=BINARY')` : sql
+}
+
+/** The key's columns with the type the page reads each by. */
+function keyOf({ key, columns }: TableCountInput) {
+  const types = new Map(columns.map(({ name, type }) => [name, type]))
+  return key.map((name) => {
+    const type = types.get(name) ?? 'text'
+    return { type, sql: ordered(type, `T.${name}`) }
+  })
+}
+
 /** After the last key read: the first key column's range first, so Oracle walks the primary key's index (P3, `STOPKEY`). */
 function afterKey(input: TableCountInput, after: readonly string[]): string {
-  const types = new Map(input.columns.map(({ name, type }) => [name, type]))
-  const values = input.key.map((name, at) => literalOf(types.get(name) ?? 'text', after[at] ?? ''))
-  const branches = input.key.map((name, at) =>
+  const key = keyOf(input)
+  const values = key.map(({ type }, at) => ordered(type, literalOf(type, after[at] ?? '')))
+  const branches = key.map(({ sql }, at) =>
     [
-      ...input.key.slice(0, at).map((before, i) => `T.${before} = ${values[i]}`),
-      `T.${name} > ${values[at]}`,
+      ...key.slice(0, at).map((before, i) => `${before.sql} = ${values[i]}`),
+      `${sql} > ${values[at]}`,
     ].join(' AND '),
   )
-  return `T.${input.key[0]} >= ${values[0]} AND (${branches.map((branch) => `(${branch})`).join(' OR ')})`
+  return `${key[0]?.sql} >= ${values[0]} AND (${branches.map((branch) => `(${branch})`).join(' OR ')})`
 }
 
 function filterOf(input: TableCountInput): string | null {
@@ -271,8 +278,12 @@ function filterOf(input: TableCountInput): string | null {
   if (filter.kind === 'ALL') return null
   const type = input.columns.find((column) => column.name === filter.column)?.type ?? 'date'
   if (filter.kind === 'SINCE') return `T.${filter.column} >= ${literalOf(type, filter.after)}`
-  const [first, next] = monthBounds(filter.month)
-  return `T.${filter.column} >= ${literalOf('date', first)} AND T.${filter.column} < ${literalOf('date', next)}`
+  const { column, from, before } = filter
+  const since = from && `T.${column} >= ${literalOf('date', `${from}-01`)}`
+  const until = before && `T.${column} < ${literalOf('date', `${before}-01`)}`
+  if (since && until) return `${since} AND ${until}`
+  // A part with no `from` takes the empty dates too, as Spark's first partition does.
+  return since || (until && `(${until} OR T.${column} IS NULL)`)
 }
 
 /** The rows a page and its count both ask for. */
@@ -288,7 +299,9 @@ export function fromSql(input: TableCountInput): string {
 function pageSql(input: TablePageInput): string {
   return [
     `SELECT ${input.columns.map(selected).join(', ')} ${fromSql(input)}`,
-    `ORDER BY ${input.key.map((name) => `T.${name}`).join(', ')}`,
+    `ORDER BY ${keyOf(input)
+      .map(({ sql }) => sql)
+      .join(', ')}`,
     `OFFSET 0 ROWS FETCH NEXT ${input.limit} ROWS ONLY`,
   ].join(' ')
 }

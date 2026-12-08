@@ -8,8 +8,11 @@ packages:
 code:
   - apps/extraction/tap/src/pass.ts
   - apps/extraction/tap/src/point.ts
+  - apps/extraction/tap/src/months.ts
   - apps/extraction/tap/src/stops.ts
   - packages/connector-sdk/src/tables-read.ts
+  - packages/connector-sdk/src/tables-order.ts
+  - packages/connectors/src/sankhya/copy-reads.ts
   - packages/connector-sdk/src/tables-operation.ts
   - apps/extraction/src/conexus_extraction/update.py
   - apps/server/src/hub/copies/lake-close.ts
@@ -36,12 +39,27 @@ it is `PAGE_MISSING` too, and the tap [drops the saved place](../../apps/extract
 so the next round reads the list from its start. A list paged by cursor ends at the page with no
 cursor.
 
+A page of a source table starts after the last key of the page before it, so the source must sort
+the key as it compares it. The Sankhya sorts and compares a text key by its bytes
+([`copy-reads.ts`](../../packages/connectors/src/sankhya/copy-reads.ts)). The kit
+[refuses a page whose key goes back](../../packages/connector-sdk/src/tables-order.ts)
+(`PAGE_OUT_OF_ORDER`, not retried), and the tap drops the saved place and point, so the next round
+reads the table whole.
+
 The tap saves where each table stopped ([`point.ts`](../../apps/extraction/tap/src/point.ts)). For a
 source table read by a change column, the point is the source's highest value not after its own
 clock, less 10 minutes. A pass of a source table with no row does not move it, and a saved point
 more than a day ahead of the task's clock makes the next pass read the table whole. An operation's
 point is the task's clock less the same 10 minutes. It moves even when a read of what changed brings
 no row; a whole read with no row saves none, so the next round reads the table whole.
+
+A table read by month keeps the month its pass was planned in, so a pass resumed in a later month
+rereads the months between. The list of months the source gives only cuts a whole read
+([`months.ts`](../../apps/extraction/tap/src/months.ts)): the first part is open below, or starts at
+the start date, and the last is open above, so a month the list lacks is read with the part before
+it. A first part with no start date takes the rows with an empty date too. The months a later pass
+rereads and the updater's scope under a start date never match an empty date, so such a row changes
+only in a whole read with no start date.
 
 A `COMPLETE` round opens a treatment run, and so does one that ended `COPY_PUBLISH_FAILED` or
 `COPY_SOURCE_EMPTIED`, since the lake holds what the round read
@@ -51,7 +69,9 @@ A `COMPLETE` round opens a treatment run, and so does one that ended `COPY_PUBLI
 
 A source that shows fewer rows for a moment in both the page and the count is copied as seen. A
 page with a row missing before its last one is not noticed, and neither is a cursor list that sends
-an empty page with no cursor by mistake.
+an empty page with no cursor by mistake. The order check judges only the key columns before the
+first date, which may keep an hour the page does not read. It does not judge two characters past
+ASCII, and it does not see rows skipped between two pages that are each in order.
 
 ## Decisions and rules
 

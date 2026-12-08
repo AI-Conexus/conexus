@@ -10,9 +10,9 @@ import type {
 import { readTablePage, startDateLimits, tableCeiling, tableMonths } from '@conexus/connectors'
 import type { Bookmark, Pass, SingerMessage } from './messages.ts'
 import { lineOf, recordLine, schemaOf } from './messages.ts'
-import { monthsToReread } from './months.ts'
+import { cutAt, eachMonth, monthsToReread } from './months.ts'
 import { CHANGE_MARGIN_MS, doneOf, inFuture, steppedBack } from './point.ts'
-import { cursorLost, MARKER_REPEATED, pointExpired, repeatsMarker } from './stops.ts'
+import { cursorLost, MARKER_REPEATED, orderLost, pointExpired, repeatsMarker } from './stops.ts'
 
 export type PassDeps = Readonly<{
   now: () => number
@@ -186,18 +186,18 @@ async function planOf(
     if (ceiling.kind !== 'CEILING') return ceiling
     return { filters, point: ceiling.value === null ? null : steppedBack(ceiling.value), whole }
   }
-  const counted =
-    point === undefined
-      ? await tried(() => tableMonths({ ...reach, table: run.table }), a.deps, run.stream)
-      : { kind: 'MONTHS' as const, months: monthsToReread(a.deps.now(), point, mode.reread) }
-  if (counted.kind !== 'MONTHS') return counted
-  const first = date?.slice(0, 7) ?? ''
-  const months = counted.months.filter((month) => month >= first)
-  return {
-    filters: months.map((month) => ({ kind: 'MONTH', column: mode.column, month })),
-    point: null,
-    whole,
+  const { column } = mode
+  const start = date?.slice(0, 7) ?? null
+  function parts(months: ReturnType<typeof cutAt>): Plan {
+    const filters = months.map((part) => ({ kind: 'MONTHS' as const, column, ...part }))
+    return { filters, point: null, whole }
   }
+  if (point !== undefined) {
+    const months = monthsToReread(a.deps.now(), point, mode.reread)
+    return parts(eachMonth(months.filter((month) => start === null || month >= start)))
+  }
+  const listed = await tried(() => tableMonths({ ...reach, table: run.table }), a.deps, run.stream)
+  return listed.kind === 'MONTHS' ? parts(cutAt(listed.months, start)) : listed
 }
 
 function advanced(
@@ -266,9 +266,9 @@ export async function readTable(
   if ('code' in started) return started
   let pass = started
   async function stopped(after: Pass['after'], failed: TableReadFailed) {
-    if (!cursorLost(failed, after)) return failed
+    if (!cursorLost(failed, after) && !orderLost(failed)) return failed
     const { pass: _, ...kept } = before ?? {}
-    bookmarks[run.stream] = kept
+    bookmarks[run.stream] = orderLost(failed) ? {} : kept
     await emit({ type: 'STATE', value: { bookmarks } })
     return failed
   }
@@ -309,7 +309,7 @@ export async function readTable(
   }
   if (pass.whole)
     await emit({ type: 'ACTIVATE_VERSION', stream: run.stream, version: pass.version })
-  bookmarks[run.stream] = doneOf(run.table, pass, before, deps.now())
+  bookmarks[run.stream] = doneOf(run.table, pass, before)
   await emit({ type: 'STATE', value: { bookmarks } })
   return null
 }

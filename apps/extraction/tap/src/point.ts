@@ -26,7 +26,9 @@ export function inFuture(point: string, now: number): boolean {
 
 /** A whole pass has no scope here: its ACTIVATE_VERSION replaces the table. */
 function rereadOf({ whole, filters, version }: Pass): Pick<Bookmark, 'reread'> {
-  const [from, ...rest] = filters.flatMap((each) => (each.kind === 'MONTH' ? [each.month] : []))
+  const [from, ...rest] = filters.flatMap((each) =>
+    each.kind === 'MONTHS' && each.from !== null ? [each.from] : [],
+  )
   if (whole || from === undefined) return {}
   return { reread: { from, to: rest.at(-1) ?? from, version } }
 }
@@ -34,16 +36,17 @@ function rereadOf({ whole, filters, version }: Pass): Pick<Bookmark, 'reread'> {
 /**
  * A pass that brought no row moves no point, since an empty answer is nothing new or a wrong one; a
  * whole one keeps none, so the next round reads the table again. The exception is an operation's
- * pass by change: its point is the task's clock, and a quiet source would expire it (HTTP 410).
+ * pass by change: its point is the task's clock, and a quiet source would expire it (HTTP 410). A
+ * window saves the month its pass was planned in, not the one it ended in: the months between were
+ * not in its plan.
  */
 export function doneOf(
   { mode, source }: TableDeclaration,
   pass: Pass,
   before: Bookmark | undefined,
-  now: number,
 ): Bookmark {
   if (mode.kind === 'FULL') return {}
-  const reached = mode.kind === 'WINDOW' ? monthAt(thisMonth(now)) : pass.point
+  const reached = mode.kind === 'WINDOW' ? monthAt(thisMonth(pass.version)) : pass.point
   const silent = !pass.brought && (pass.whole || source.kind === 'TABLE')
   const earlier = pass.whole ? undefined : before?.replication_key_value
   const value = (silent ? null : reached) ?? earlier

@@ -8,8 +8,16 @@ import type {
 } from './tables.ts'
 import { sourceOf } from './tables.ts'
 import type { PageAsk, TablePageRead, TableReach } from './tables-call.ts'
-import { called, FIRST_PAGE_ROWS, PAGE_MISSING, rowsAfter, UNREADABLE } from './tables-call.ts'
+import {
+  called,
+  FIRST_PAGE_ROWS,
+  PAGE_MISSING,
+  PAGE_OUT_OF_ORDER,
+  rowsAfter,
+  UNREADABLE,
+} from './tables-call.ts'
 import { operationPage } from './tables-operation.ts'
+import { outOfOrder } from './tables-order.ts'
 
 type Discovered = Readonly<{
   found: ReadonlyMap<string, DiscoveredTable>
@@ -134,6 +142,7 @@ async function tablePage(ask: PageAsk, table: SourceTable): Promise<TablePageRea
   const rows = read.value.rows.map((cells) =>
     Object.fromEntries(columns.map(({ name }, at) => [name, cells[at] ?? null])),
   )
+  if (outOfOrder(from, rows)) return PAGE_OUT_OF_ORDER
   if (rows.length < limit) {
     const counted = await called(ask, readTable.count, from)
     // Not `smaller`: a page of fewer rows does not clear a count that failed.

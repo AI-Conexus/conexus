@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite'
 import { z } from 'zod'
 import { inserter, registerOn } from './fake-register.ts'
+import { westEuropean, withSessionSort } from './fake-sort.ts'
 import type { CopyTables } from './fake-tables.ts'
 import { copyTablesOn } from './fake-tables.ts'
 
@@ -306,6 +307,12 @@ export function openSales(
       throw new DoubleRefusal('The double reads only the TO_DATE forms the kit writes.')
     return String(text)
   })
+  database.function('WEST_EUROPEAN', { deterministic: true }, westEuropean)
+  // Oracle answers `RAW`, not text: a blob, which SQLite never compares as equal to a text.
+  database.function('NLSSORT', { deterministic: true }, (text, sort) => {
+    if (sort === 'NLS_SORT=BINARY') return text === null ? null : Buffer.from(String(text))
+    throw new DoubleRefusal('The double reads only the NLSSORT form the copy writes.')
+  })
   // `LIKE` as SQL Server reads it, case and all: there `[...]` is a class besides `%` and `_` (#929).
   database.function('like', { deterministic: true, varargs: true }, (pattern, text, escapeMark) =>
     text === null ? null : Number(likeOf(String(pattern), escapeMark).test(String(text))),
@@ -325,7 +332,7 @@ export function openSales(
   const query: Query = (sql) => {
     let statement: ReturnType<DatabaseSync['prepare']>
     try {
-      statement = database.prepare(withSysdate(withLimit(sql)))
+      statement = database.prepare(withSysdate(withLimit(withSessionSort(sql))))
     } catch (error) {
       if (error instanceof Error && 'code' in error && error.code === 'ERR_SQLITE_ERROR') {
         return undefined

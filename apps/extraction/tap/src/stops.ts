@@ -38,6 +38,11 @@ export function pointExpired(failed: TableReadFailed, pass: Pass): boolean {
   return first && failed.system?.status === 410
 }
 
+/** The source sorts as it does not compare: an earlier page or pass may have skipped rows too, so neither the pass nor the point stands, and the next round reads the table whole. */
+export function orderLost(failed: TableReadFailed): boolean {
+  return failed.system?.code === 'PAGE_OUT_OF_ORDER'
+}
+
 /**
  * A cursor the source refuses or repeats serves no later round, and neither does an offset past the
  * end of a list that shrank. Without its pass the next one plans again from the saved point, which

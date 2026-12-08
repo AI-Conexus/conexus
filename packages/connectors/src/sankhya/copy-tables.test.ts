@@ -211,12 +211,13 @@ test('os meses da contagem: os que a tabela tem, os fora do calendário incluíd
     months: WINDOW_MONTHS,
   })
   const columns = await columnsOf('efd_st_media_diaria')
-  for (const month of WINDOW_MONTHS) {
+  for (const [at, month] of WINDOW_MONTHS.entries()) {
+    const part = { column: 'DTREF', from: month, before: WINDOW_MONTHS[at + 1] ?? null }
     const page = await readTablePage({
       ...reach,
       table,
       columns,
-      filter: { kind: 'MONTH', column: 'DTREF', month },
+      filter: { kind: 'MONTHS', ...part },
       after: null,
     })
     if (page.kind !== 'PAGE') return assert.fail(page.code)
