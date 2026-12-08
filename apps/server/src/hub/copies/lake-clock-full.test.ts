@@ -164,6 +164,34 @@ test('o login que falha, ou a limpeza que falha na segunda tabela: o horário no
   assert.equal(on.aws.tasks().length, 1)
 })
 
+test('a rodada normal que termina não quita a leitura inteira que espera', async (t) => {
+  const on = await lakeRunOn(t)
+  const connection = await on.copied([NOTAS], { interval: '1h' })
+  let down = true
+  const runs = runsWith(t, on, {
+    source: {
+      ...on.hub.connectors.copies,
+      open: async (at) =>
+        down
+          ? { kind: 'FAILED', code: 'COPY_SOURCE_UNREACHABLE', system: null }
+          : on.hub.connectors.copies.open(at),
+    },
+  })
+  const clock = clockOn(t, on, { start: runs.iniciarRodada })
+  await fullDueIn(on, connection, '-1 minute')
+  await clock.start()
+  await clock.wake()
+  await runs.idle()
+  assert.deepEqual(await fullOf(on, connection), AT_REGULAR, 'the login failed')
+
+  down = false
+  const now = queued(await runs.iniciarRodada(on.at, connection, 'NOW'))
+  await runs.idle()
+  await completed(on, now)
+
+  assert.deepEqual(await fullOf(on, connection), AT_REGULAR)
+})
+
 test('dois Hubs no domingo: uma rodada inteira só', async (t) => {
   const on = await lakeRunOn(t)
   const connection = await on.copied([NOTAS], { interval: '1h' })
