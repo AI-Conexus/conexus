@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { until } from '../../platform/test-until.ts'
+import { fullDueIn, fullOf, NEXT_SUNDAY, NO_FULL } from './test-lake-clock.ts'
 import { finished, lakeCopyOn, NOTAS, nextDueOf, PARCEIROS, runsOf } from './test-lake-copy.ts'
+
 import { listed, named } from './test-lake-list.ts'
 
 type On = Awaited<ReturnType<typeof lakeCopyOn>>
@@ -64,4 +66,62 @@ test('gravar uma cópia acorda o relógio: a que estava vencida roda', async (t)
   await saved(on, filial, { tables: [own], interval: 'MANUAL', startDate: null })
 
   await until(async () => (await runsOf(on, matriz)).length === 2, 'the late round of Matriz')
+})
+
+test('gravar a cópia: sem dizer a leitura inteira ela nasce semanal com o domingo; Desligada e Só manual não têm horário', async (t) => {
+  const on = await lakeCopyOn(t)
+  const connection = await on.linked()
+  const daily = { tables: [NOTAS], interval: '24h', startDate: null }
+  async function shown() {
+    const view = on.viewOf(await on.get(connection))
+    const [row] = await on.rows(
+      `select full_due_at from copies.lake_copy where connection_id = $1`,
+      [connection],
+    )
+    const stored = row?.full_due_at instanceof Date ? row.full_due_at.toISOString() : null
+    assert.equal(view.nextFull, stored)
+    return view.fullRead
+  }
+
+  await saved(on, connection, daily)
+  assert.equal(await shown(), 'WEEKLY')
+  assert.deepEqual(await fullOf(on, connection), NEXT_SUNDAY)
+  await finished(on, connection, [NOTAS.name])
+
+  await saved(on, connection, { ...daily, fullRead: 'OFF' })
+  assert.equal(await shown(), 'OFF')
+  assert.deepEqual(await fullOf(on, connection), NO_FULL)
+
+  await saved(on, connection, { ...daily, fullRead: 'WEEKLY' })
+  assert.deepEqual(await fullOf(on, connection), NEXT_SUNDAY)
+
+  await saved(on, connection, { ...daily, interval: 'MANUAL' })
+  assert.equal(await shown(), 'WEEKLY')
+  assert.deepEqual(await fullOf(on, connection), NO_FULL)
+
+  await saved(on, connection, daily)
+  assert.deepEqual(await fullOf(on, connection), NEXT_SUNDAY)
+})
+
+test('gravar outra data inicial não move o domingo nem uma leitura inteira que espera nova tentativa', async (t) => {
+  const on = await lakeCopyOn(t)
+  const connection = await on.linked()
+  const daily = { tables: [NOTAS], interval: '24h' }
+  await saved(on, connection, { ...daily, startDate: null })
+  await finished(on, connection, [NOTAS.name])
+  async function due() {
+    const [row] = await on.rows(
+      `select full_due_at::text as at from copies.lake_copy where connection_id = $1`,
+      [connection],
+    )
+    return row?.at
+  }
+  // Another day's Sunday, and a try that waits for the regular time.
+  for (const away of ['5 days', '1 hour']) {
+    await fullDueIn(on, connection, away)
+    const planted = await due()
+    await saved(on, connection, { ...daily, startDate: '2026-01-01' })
+    await saved(on, connection, { ...daily, startDate: null })
+    assert.equal(await due(), planted, away)
+  }
 })

@@ -22,6 +22,13 @@ export type LakeInterval = z.infer<typeof LakeInterval>
 /** Founder, 2026-11-23: "24 h, como a Nekt". */
 export const LAKE_INTERVAL_DEFAULT = '24h' satisfies LakeInterval
 
+/** When a copy reads every table again by itself: each Sunday before dawn, or never. */
+export const LAKE_FULL_READS = ['WEEKLY', 'OFF'] as const
+export const LakeFullRead = z.enum(LAKE_FULL_READS)
+export type LakeFullRead = z.infer<typeof LakeFullRead>
+/** Founder, 2026-12-08: it starts on. */
+export const LAKE_FULL_READ_DEFAULT = 'WEEKLY' satisfies LakeFullRead
+
 export const LAKE_RUN_FAILURE_CODES = [
   'COPY_SOURCE_NEEDS_REAUTH',
   'COPY_SOURCE_REFUSED',
@@ -151,6 +158,9 @@ export const LakeTablesOfConnection = z.object({
   interval: LakeInterval.nullable(),
   /** The copy's; null: the whole history. */
   startDate: z.iso.date().nullable(),
+  fullRead: LakeFullRead.nullable(),
+  /** When the clock next reads every table; null under `OFF` or `MANUAL`. */
+  nextFull: z.iso.datetime().nullable(),
   tables: z.array(
     z.object({
       source: SourceTableId,
@@ -196,11 +206,12 @@ export const SetLakeCopy = z.object({
   interval: LakeInterval,
   /** Null: the whole history. After today: 422 `COPY_START_DATE_INVALID`. Saving never starts a run (T.45). */
   startDate: z.iso.date().nullable(),
+  fullRead: LakeFullRead.default(LAKE_FULL_READ_DEFAULT),
 })
 export type SetLakeCopy = z.infer<typeof SetLakeCopy>
 
 /**
- * `whole: true` is Ler de novo desde a data, whole only where `startDateLimits` (T.45). `mayEmpty`
+ * `whole: true` is Ler tudo de novo: every marked table is read whole. `mayEmpty`
  * is the person saying a table is empty: in this run alone, if it comes back with no row, its rows
  * leave the lake; a table the copy does not mark has no effect.
  */

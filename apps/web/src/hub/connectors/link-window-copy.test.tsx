@@ -154,6 +154,9 @@ test('quando copiar: vem em 24 h, com os seis intervalos e Só manual, e a revis
   expect(review.getByText('sankhya_tgfnfe')).toBeTruthy()
   expect(review.getByText('Desde 24/11/2021 nas tabelas que a data limita.')).toBeTruthy()
   expect(within(dialog).getByText('A cada 24 h, a partir de agora.')).toBeTruthy()
+  expect(
+    within(dialog).getByText('Todo domingo de madrugada, a ligação lê tudo de novo.'),
+  ).toBeTruthy()
   fireEvent.click(interval)
   const options = (await screen.findAllByRole('option')).map((one) => one.textContent)
   expect(options).toEqual(['15 min', '30 min', '1 h', '2 h', '6 h', '24 h', 'Só manual'])
@@ -169,6 +172,9 @@ test('quando copiar: sem data a revisão diz "Todo o histórico." e Só manual d
   expect(
     within(dialog).getByText('A ligação só copia quando você clicar em Rodar agora.'),
   ).toBeTruthy()
+  expect(
+    within(dialog).queryByText('Todo domingo de madrugada, a ligação lê tudo de novo.'),
+  ).toBeNull()
 })
 
 test('ligado: Ligar e copiar agora grava a cópia num pedido só, sem pedir rodada, e mostra a primeira carga e Ver em Dados', async () => {
@@ -192,6 +198,7 @@ test('ligado: Ligar e copiar agora grava a cópia num pedido só, sem pedir roda
     ],
     interval: '24h',
     startDate: '2021-11-24',
+    fullRead: 'WEEKLY',
   })
   const see = within(dialog).getByRole('link', { name: 'Ver em Dados' })
   expect(see.getAttribute('href')).toBe(`/companies/${COMPANY.id}/data`)

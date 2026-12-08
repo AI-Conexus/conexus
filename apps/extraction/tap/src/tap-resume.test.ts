@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { activated, lastState, monthsOf, NOW, sankhyaDouble, tap, WINDOW } from './test-tap.ts'
+import {
+  activated,
+  lastState,
+  monthsOf,
+  NOW,
+  recordsOf,
+  sankhyaDouble,
+  selected,
+  tap,
+  WINDOW,
+} from './test-tap.ts'
 
 test('a data que recua com uma passada inteira salva: a passada é planejada de novo, inteira, desde a data nova; a igual e a mais nova retomam', async () => {
   const run = await tap(sankhyaDouble(), { streams: WINDOW, startDate: '2026-10-01' })
@@ -33,4 +43,31 @@ test('a data que recua com uma passada inteira salva: a passada é planejada de 
     bookmarks: { efd: { pass: { ...pass, whole: false } } },
   })
   assert.equal(changed.months.includes('2026-08'), false, 'a passada que não é inteira retoma')
+})
+
+test('a leitura inteira que cai no meio segue numa rodada normal, com a mesma versão, e ativa uma vez só', async () => {
+  const streams = [selected('TGFCAB', 'notas')]
+  const double = sankhyaDouble()
+  const clean = recordsOf(await tap(sankhyaDouble(), { streams, whole: ['TGFCAB'] }), 'notas')
+  let pages = 0
+  const broken = await tap(double, {
+    streams,
+    whole: ['TGFCAB'],
+    fetch: async (request) => {
+      const body = await request.clone().text()
+      if (body.includes('"sql":"SELECT T.NUNOTA')) pages += 1
+      return pages > 1 ? new Response('{}', { status: 400 }) : double.fake.handle(request)
+    },
+  })
+  assert.notEqual(broken.code, 0)
+  assert.equal(activated(broken, 'notas').length, 0, 'a que caiu não ativa')
+  const read = recordsOf(broken, 'notas').length
+  assert.ok(read > 0 && read < clean.length, `${read} de ${clean.length}`)
+
+  const next = await tap(sankhyaDouble(), { streams, state: lastState(broken), now: NOW + 60_000 })
+  assert.deepEqual(
+    activated(next, 'notas').map((message) => message.version),
+    [NOW],
+  )
+  assert.equal(read + recordsOf(next, 'notas').length, clean.length)
 })

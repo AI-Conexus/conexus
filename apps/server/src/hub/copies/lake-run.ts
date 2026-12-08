@@ -14,11 +14,12 @@ import type { StartClock } from '../runs/public.ts'
 import { launch, MACHINE_CLOCK, tried } from '../runs/public.ts'
 import type { CompanyScope, RunEnd, TreatmentHooks } from './lake-close.ts'
 import { closeLakeRun, deleteParameter } from './lake-close.ts'
+import { NEXT_FULL } from './lake-due.ts'
 import { createLakeQueue } from './lake-queue.ts'
 import type { Started } from './lake-spec.ts'
 import { readCopy, specOf, writeColumns } from './lake-spec.ts'
 import { sweepCopy } from './lake-sweep.ts'
-import { lakeRun } from './tables.ts'
+import { lakeCopy, lakeRun } from './tables.ts'
 
 /** The Parameter Store's advanced tier, which `Intelligent-Tiering` picks past the standard 4 KB. */
 const PARAMETER_MAX_BYTES = 8 * 1_024
@@ -26,11 +27,11 @@ const PARAMETER_MAX_BYTES = 8 * 1_024
 const PARAMETER_WRITES_PER_SECOND = 3
 /**
  * Fargate's sizes, in 1/1024 vCPU and MiB: 2 vCPU and 4 GB when a round carries a table's
- * first load, 1 vCPU and 2 GB otherwise, the task definition's own.
+ * first load or reads every table, 1 vCPU and 2 GB otherwise, the task definition's own.
  */
 const MACHINES = {
-  FIRST_LOAD: { cpu: 2_048, memory: 4_096 },
-  NEXT: { cpu: 1_024, memory: 2_048 },
+  LARGE: { cpu: 2_048, memory: 4_096 },
+  SMALL: { cpu: 1_024, memory: 2_048 },
 } as const
 const SECOND_MS = 1_000
 const UNAVAILABLE: RunEnd = {
@@ -119,8 +120,8 @@ async function launched(deps: LakeRunDeps, line: Line, started: Started, a: Laun
   const spec = { name: parameter, spec: a.spec }
   const put = await tried(line.clock, () => deps.tasks.putRun(a.where, spec), line.writeTurn)
   if (put.kind !== 'DONE') return startFailed(deps, started, 'PutParameter', put)
-  const first = copy.tables.some((table) => table.firstLoad)
-  const machine = first ? MACHINES.FIRST_LOAD : MACHINES.NEXT
+  const large = started.whole || copy.tables.some((table) => table.firstLoad)
+  const machine = large ? MACHINES.LARGE : MACHINES.SMALL
   const asked = { startedBy: run, writer: a.writer, parameter, machine }
   const task = await launch({
     ...{ tasks: deps.tasks, log: deps.log, clock: line.clock, where: a.where },
@@ -163,6 +164,13 @@ async function forgotStoppingPoints(
   return true
 }
 
+/** The whole read is done being owed: the places are cleared, so any later round finishes it. */
+async function owesNoWholeRead(deps: LakeRunDeps, { at, connection }: Started) {
+  await deps.database.command(at, (tx) =>
+    tx.update(lakeCopy).set({ fullDueAt: NEXT_FULL }).where(eq(lakeCopy.connectionId, connection)),
+  )
+}
+
 async function start(deps: LakeRunDeps, line: Line, started: Started) {
   const { at, copy } = started
   const run = LakeRunId.parse(started.run)
@@ -186,6 +194,7 @@ async function start(deps: LakeRunDeps, line: Line, started: Started) {
     return unavailable()
   }
   if (!(await forgotStoppingPoints(deps, line, started, where, reread))) return
+  if (started.whole) await owesNoWholeRead(deps, started)
   if (publish !== null) {
     const body = JSON.stringify(publish.plan)
     const put = await tried(line.clock, () =>

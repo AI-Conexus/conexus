@@ -68,3 +68,41 @@ export async function dueOf(on: LakeRunOn, connection: string, step: string) {
 
 export const NEXT_STEP = { none: false, within: true, on_step: true }
 export const NO_TIME = { none: true, within: false, on_step: false }
+
+/** Moves the copy's whole read to this far from the database's now. */
+export async function fullDueIn(on: Pick<LakeRunOn, 'rows'>, connection: string, interval: string) {
+  await on.rows(
+    `update copies.lake_copy set full_due_at = statement_timestamp() + $1::interval where connection_id = $2`,
+    [interval, connection],
+  )
+}
+
+/** The time passes until the copy's next regular time: both of its times come this much closer. */
+export async function arrive(on: Pick<LakeRunOn, 'rows'>, connection: string) {
+  await on.rows(
+    `update copies.lake_copy
+        set next_due_at = next_due_at - (next_due_at - now() + interval '1 second'),
+            full_due_at = full_due_at - (next_due_at - now() + interval '1 second')
+      where connection_id = $1`,
+    [connection],
+  )
+}
+
+const FULL = `
+  select full_due_at is null as none,
+         coalesce(to_char(full_due_at at time zone 'America/Sao_Paulo', 'ID HH24:MI:SS')
+           = '7 03:' || to_char(created_at at time zone 'America/Sao_Paulo', 'MI') || ':00', false) as sunday,
+         coalesce(full_due_at > now() and full_due_at <= now() + interval '7 days', false) as within,
+         coalesce(full_due_at = next_due_at, false) as with_regular
+    from copies.lake_copy where connection_id = $1`
+
+/** The copy's whole read: none, on a Sunday at 03 and its birth minute, ahead, or with the regular time. */
+export async function fullOf(on: Pick<LakeRunOn, 'rows'>, connection: string) {
+  const [row] = await on.rows(FULL, [connection])
+  return row
+}
+
+export const NEXT_SUNDAY = { none: false, sunday: true, within: true, with_regular: false }
+export const NO_FULL = { none: true, sunday: false, within: false, with_regular: false }
+/** A try pending: the whole read waits for the next regular time. */
+export const AT_REGULAR = { none: false, sunday: false, within: true, with_regular: true }

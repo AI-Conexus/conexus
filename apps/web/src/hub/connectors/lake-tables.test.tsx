@@ -1,10 +1,9 @@
 import type { LakeTablesOfConnection } from '@conexus/hub-api'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { HttpResponse, http } from 'msw'
+import { http } from 'msw'
 import { expect, test } from 'vitest'
 import { hubServer, refusal } from '../../platform/test-hub.tsx'
 import { copiedLake, RUNNING_ROUND, readyLake } from './lake-fixtures.ts'
-import type { View } from './test-hub.tsx'
 import { choose } from './test-hub.tsx'
 import { openTables } from './test-lake.tsx'
 
@@ -70,6 +69,7 @@ test('a seção: marcar outra mostra o nome sugerido, que se troca; Salvar grava
     ],
     interval: '24h',
     startDate: '2021-11-24',
+    fullRead: 'WEEKLY',
   })
 })
 
@@ -86,6 +86,7 @@ test('a seção: desmarcar e mudar o intervalo, Só manual incluído, gravam por
     tables: [{ source: 'TGFCAB', name: 'sankhya_tgfcab' }],
     interval: 'MANUAL',
     startDate: '2021-11-24',
+    fullRead: 'WEEKLY',
   })
   await waitFor(() => expect(within(section).queryByText('Itens das notas')).toBeNull())
 })
@@ -125,7 +126,7 @@ test('a seção: quem não gerencia cópias vê as caixas, Salvar, Rodar agora e
   const boxes = view.getAllByRole('checkbox')
   expect(boxes).toHaveLength(2)
   for (const box of boxes) expect(box.getAttribute('aria-disabled')).toBe('true')
-  for (const name of ['Salvar', 'Rodar agora', 'Ler de novo desde a data']) {
+  for (const name of ['Salvar', 'Rodar agora', 'Ler tudo de novo']) {
     expect(view.getByRole('button', { name }).hasAttribute('disabled')).toBe(true)
   }
   expect(view.queryByRole('button', { name: /^Outras tabelas/ })).toBeNull()
@@ -168,66 +169,6 @@ test('a seção: a rodada aberta no Hub aparece como Rodando…, e a recusa por 
       'A ligação está copiando agora. Desmarque quando a rodada terminar.',
     ),
   ).toBeTruthy()
-})
-
-test('ler de novo desde a data: o diálogo lista as tabelas que a data limita, cada uma com o que o lago troca, e Ler de novo pede whole: true', async () => {
-  const { section, sent } = await openTables(server, {
-    lake: copiedLake(['TGFCAB', 'TGFITE', 'TGFPAR'], { startDate: '2021-11-24' }),
-  })
-  fireEvent.click(within(section).getByRole('button', { name: 'Ler de novo desde a data' }))
-  const dialog = await screen.findByRole('alertdialog', { name: 'Ler de novo desde 24/11/2021?' })
-  expect(within(dialog).getByText('O lago troca o que tem destas tabelas:')).toBeTruthy()
-  const rows = within(dialog)
-    .getAllByRole('listitem')
-    .map((one) => one.textContent)
-  expect(rows).toEqual([
-    'Notas e pedidosSó o que mudou: o que veio antes da data, ou foi apagado no Sankhya, sai do lago.',
-    'Itens das notasJanela por mês: trocam-se só os meses desde o mês da data.',
-  ])
-  expect(within(dialog).getByText('As outras tabelas seguem como sempre.')).toBeTruthy()
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Ler de novo' }))
-  await waitFor(() => expect(sent.some((one) => one.path.endsWith('/lake-copy/run'))).toBe(true))
-  expect(sent.find((one) => one.path.endsWith('/lake-copy/run'))?.body).toEqual({ whole: true })
-  expect(await within(section).findAllByText('Rodando…')).toHaveLength(3)
-  expect(screen.queryByRole('alertdialog')).toBeNull()
-})
-
-test('ler de novo desde a data: sem data o título diz "desde o começo" e Cancelar não chama nada', async () => {
-  const { section, sent } = await openTables(server, { lake: copiedLake(COPIED) })
-  fireEvent.click(within(section).getByRole('button', { name: 'Ler de novo desde a data' }))
-  const dialog = await screen.findByRole('alertdialog', { name: 'Ler de novo desde o começo?' })
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
-  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
-  expect(sent.filter((one) => one.method !== 'GET')).toHaveLength(0)
-})
-
-test('ler de novo desde a data: sem tabela que a data limite o botão não aparece', async () => {
-  const { section } = await openTables(server, {
-    lake: copiedLake(['TGFPAR', 'TGFNFE'], { startDate: '2021-11-24' }),
-  })
-  expect(within(section).getByText('Parceiros')).toBeTruthy()
-  expect(within(section).queryByRole('button', { name: 'Ler de novo desde a data' })).toBeNull()
-})
-
-test('ler de novo desde a data: com a resposta already nada muda e as tabelas seguem Rodando…', async () => {
-  const held: { view?: View } = {}
-  const { view, section, sent } = await openTables(
-    server,
-    { lake: lake() },
-    {
-      run: () => {
-        if (held.view) held.view.lake = { ...lake(), lastRun: RUNNING_ROUND }
-        return HttpResponse.json({ already: true }, { status: 200 })
-      },
-    },
-  )
-  held.view = view
-  fireEvent.click(within(section).getByRole('button', { name: 'Ler de novo desde a data' }))
-  const dialog = await screen.findByRole('alertdialog')
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Ler de novo' }))
-  expect(await within(section).findAllByText('Rodando…')).toHaveLength(2)
-  expect(sent.filter((one) => one.path.endsWith('/lake-copy/run'))).toHaveLength(1)
-  expect(sent.filter((one) => one.method === 'PUT')).toHaveLength(0)
 })
 
 function PUTS<Call extends { method: string }>(sent: Call[]) {

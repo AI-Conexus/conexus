@@ -20,7 +20,7 @@ test('a data inicial: mostra a data da cópia e, salva uma mais nova, diz que va
   fireEvent.click(within(section).getByRole('button', { name: 'Salvar' }))
   expect(
     await within(section).findByText(
-      'A data nova vale a partir da próxima rodada. As linhas de antes dela continuam no lago até você ler de novo desde a data.',
+      'A data nova vale a partir da próxima rodada. Na próxima leitura inteira, as linhas de antes dela saem do lago; nas tabelas lidas por mês, elas ficam.',
     ),
   ).toBeTruthy()
   expect(sent.find((one) => one.method === 'PUT')?.body).toMatchObject({ startDate: '2022-01-01' })
@@ -34,14 +34,14 @@ test('a data inicial: uma mais antiga, ou vazia, diz que as próximas rodadas se
   fireEvent.click(within(section).getByRole('button', { name: 'Salvar' }))
   expect(
     await within(section).findByText(
-      'As próximas rodadas continuam de onde pararam. Para trazer as linhas desde 01/01/2020, clique Ler de novo desde a data.',
+      'As próximas rodadas continuam de onde pararam. As linhas desde 01/01/2020 entram na próxima leitura inteira. Para trazer agora, clique Ler tudo de novo.',
     ),
   ).toBeTruthy()
   fireEvent.change(since, { target: { value: '' } })
   fireEvent.click(within(section).getByRole('button', { name: 'Salvar' }))
   expect(
     await within(section).findByText(
-      'As próximas rodadas continuam de onde pararam. Para trazer as linhas desde o começo, clique Ler de novo desde a data.',
+      'As próximas rodadas continuam de onde pararam. As linhas desde o começo entram na próxima leitura inteira. Para trazer agora, clique Ler tudo de novo.',
     ),
   ).toBeTruthy()
   expect(sent.filter((one) => one.method === 'PUT').map((one) => one.body)).toMatchObject([
@@ -49,6 +49,30 @@ test('a data inicial: uma mais antiga, ou vazia, diz que as próximas rodadas se
     { startDate: null },
   ])
 })
+
+test.each([
+  { without: 'a leitura inteira desligada', fields: { fullRead: 'OFF', nextFull: null } },
+  { without: 'Só manual', fields: { interval: 'MANUAL', nextFull: null } },
+] as const)(
+  'a data inicial com $without: os dois textos apontam só o botão',
+  async ({ fields }) => {
+    const { section } = await openTables(server, { lake: lake(fields) })
+    const since = within(section).getByLabelText('Desde')
+    async function saved(day: string, text: string) {
+      fireEvent.change(since, { target: { value: day } })
+      fireEvent.click(within(section).getByRole('button', { name: 'Salvar' }))
+      expect(await within(section).findByText(text)).toBeTruthy()
+    }
+    await saved(
+      '2022-01-01',
+      'A data nova vale a partir da próxima rodada. As linhas de antes dela continuam no lago até você clicar Ler tudo de novo; nas tabelas lidas por mês, elas ficam.',
+    )
+    await saved(
+      '2020-01-01',
+      'As próximas rodadas continuam de onde pararam. Para trazer as linhas desde 01/01/2020, clique Ler tudo de novo.',
+    )
+  },
+)
 
 test('a data inicial: depois de hoje recusa e desliga Salvar; sem data o campo diz Todo o histórico', async () => {
   const { section, sent } = await openTables(server, { lake: copiedLake(COPIED) })
@@ -67,8 +91,6 @@ test('a data inicial: quem não gerencia cópias vê a data sem o campo e o bot�
   expect(within(section).getAllByText(/Desde 24\/11\/2021/).length).toBeGreaterThan(0)
   expect(within(section).queryByLabelText('Desde')).toBeNull()
   expect(
-    within(section)
-      .getByRole('button', { name: 'Ler de novo desde a data' })
-      .hasAttribute('disabled'),
+    within(section).getByRole('button', { name: 'Ler tudo de novo' }).hasAttribute('disabled'),
   ).toBe(true)
 })

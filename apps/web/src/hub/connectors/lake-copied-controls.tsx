@@ -1,11 +1,13 @@
-import type { LakeInterval, LakeTablesOfConnection } from '@conexus/hub-api'
+import type { LakeFullRead, LakeInterval, LakeTablesOfConnection } from '@conexus/hub-api'
 import { useState } from 'react'
 import { clockOf, dayAndHour } from '../../platform/dates.ts'
 import { Button } from '../../ui/button.tsx'
+import { FullReadField, FullReadLine } from './full-read-field.tsx'
 import { IntervalField } from './interval-field.tsx'
 import { isFuture, isMarked } from './lake-pick.ts'
 import { StopDialog } from './lake-read-again.tsx'
 import {
+  FULL_READ,
   lastRunText,
   READ_AGAIN,
   RUN_NOW,
@@ -17,7 +19,7 @@ import {
   stoppedByText,
   WHOLE_HISTORY,
 } from './lake-text.ts'
-import { intervalText } from './lake-words.ts'
+import { fullReadText, intervalText } from './lake-words.ts'
 import { SinceField } from './since-field.tsx'
 
 export function Controls(props: {
@@ -25,19 +27,26 @@ export function Controls(props: {
   interval: LakeInterval
   since: string
   savedSince: string
+  fullRead: LakeFullRead
+  /** The saved copy's; shown only while the choice on screen is the saved one. */
+  nextFull: string | null
   dirty: boolean
   saving: boolean
   onInterval: (interval: LakeInterval) => void
   onSince: (since: string) => void
+  onFullRead: (fullRead: LakeFullRead) => void
   onSave: () => void
 }) {
+  const line = <FullReadLine manual={props.interval === 'MANUAL'} next={props.nextFull} />
   if (!props.editable) {
     return (
       <div className="flex flex-wrap items-center gap-md">
         <p className="text-text-2">
           {intervalText(props.interval)} ·{' '}
-          {props.savedSince === '' ? WHOLE_HISTORY : sinceOfTableText(props.savedSince)}
+          {props.savedSince === '' ? WHOLE_HISTORY : sinceOfTableText(props.savedSince)} ·{' '}
+          {FULL_READ}: {fullReadText(props.fullRead)}
         </p>
+        {line}
         <Button variant="primary" disabled>
           {SAVE}
         </Button>
@@ -48,6 +57,9 @@ export function Controls(props: {
     <div className="grid gap-lg md:grid-cols-2">
       <IntervalField value={props.interval} onChange={props.onInterval} />
       <SinceField value={props.since} onChange={props.onSince} help={false} />
+      <FullReadField value={props.fullRead} onChange={props.onFullRead}>
+        {line}
+      </FullReadField>
       <div className="flex flex-wrap gap-md md:col-span-2">
         <Button
           variant="primary"
@@ -69,7 +81,7 @@ function endedText(round: Ended) {
   return lastRunText(dayAndHour(round.endedAt))
 }
 
-/** "Rodar agora", "Parar cópia" while a round is open, "Ler de novo desde a data" and the round, open or last, under the controls. */
+/** "Rodar agora", "Parar cópia" while a round is open, "Ler tudo de novo" and the round, open or last, under the controls. */
 export function RunBar(props: {
   lake: LakeTablesOfConnection
   /** When the screen read `lake`. */
@@ -77,7 +89,6 @@ export function RunBar(props: {
   editable: boolean
   running: boolean
   stale: boolean
-  again: number
   stop: { stopping: boolean; pending: boolean; send: () => Promise<void> }
   onRun: () => void
   onReadAgain: () => void
@@ -98,14 +109,12 @@ export function RunBar(props: {
           {stop.stopping ? STOPPING : STOP_COPY}
         </Button>
       )}
-      {props.again > 0 && (
-        <Button
-          disabled={!props.editable || props.stale || props.running}
-          onClick={props.onReadAgain}
-        >
-          {READ_AGAIN}
-        </Button>
-      )}
+      <Button
+        disabled={!props.editable || props.stale || props.running}
+        onClick={props.onReadAgain}
+      >
+        {READ_AGAIN}
+      </Button>
       {lake.lastRun !== null && (
         <p className="text-text-2 tabular-nums">
           {lake.lastRun.outcome === 'RUNNING'

@@ -7,6 +7,8 @@ export const NO_LAKE = LakeTablesOfConnection.parse({
   lake: { kind: 'UNAVAILABLE', reason: 'NO_TABLES' },
   interval: null,
   startDate: null,
+  fullRead: null,
+  nextFull: null,
   tables: [],
   lastRun: null,
 })
@@ -73,11 +75,16 @@ export function readyLake(fields: Partial<LakeTablesOfConnection> = {}): LakeTab
     lake: { kind: 'READY' },
     interval: null,
     startDate: null,
+    fullRead: null,
+    nextFull: null,
     tables: TABLES,
     lastRun: null,
     ...fields,
   })
 }
+
+/** A Sunday, 03:07 in São Paulo. */
+const NEXT_FULL = '2026-12-13T06:07:00.000Z'
 
 /** A lake that copies the named sources, each under its suggested name, last round complete. */
 export function copiedLake(
@@ -86,6 +93,8 @@ export function copiedLake(
 ): LakeTablesOfConnection {
   return readyLake({
     interval: '24h',
+    fullRead: 'WEEKLY',
+    nextFull: NEXT_FULL,
     lastRun: COMPLETE_ROUND,
     tables: TABLES.map((table) =>
       sources.includes(table.source) && table.copy.kind === 'UNMARKED'
@@ -114,7 +123,7 @@ export function stopOpenRound(view: LakeView): boolean {
   return true
 }
 
-/** What a PUT does to the lake the Hub holds: the marks, the interval and the date; a table added opens a round. */
+/** What a PUT does to the lake the Hub holds: the marks, the interval, the date and the whole read; a table added opens a round. */
 export function applied(view: LakeView, body: SetLakeCopy): void {
   const names = new Map(body.tables.map((one) => [one.source, one.name]))
   const added = view.lake.tables.some(
@@ -125,6 +134,8 @@ export function applied(view: LakeView, body: SetLakeCopy): void {
     ...view.lake,
     interval: body.interval,
     startDate: body.startDate,
+    fullRead: body.fullRead,
+    nextFull: body.fullRead === 'WEEKLY' && body.interval !== 'MANUAL' ? NEXT_FULL : null,
     lastRun: round,
     tables: view.lake.tables.map((one) => {
       const name = names.get(one.source)

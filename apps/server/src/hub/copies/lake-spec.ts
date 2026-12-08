@@ -140,8 +140,8 @@ type RoundSpec =
 
 /**
  * The round's spec, the one value the task receives: the tables with the name and `whole` of
- * each (a first load, Ler de novo where the start date limits it, or a table a person said is
- * empty, since only a whole read can say so), the start date in every
+ * each (a first load, a round that reads every table whole, or a table a person said is empty,
+ * since only a whole read can say so), the start date in every
  * round, and the connection's login opened from its seal (S8). Null: the connection left. FAILED:
  * the source gave no login, so the round ends there.
  */
@@ -156,9 +156,6 @@ export async function specOf(
   if (opened.kind === 'FAILED') return opened
   const publish = await publishOf(deps, started, lake.where)
   const { region, account } = lake.where
-  const reread = started.whole
-    ? copy.tables.filter((table) => opened.limited.get(table.source) === true)
-    : []
   const spec = CopyTaskSpec.parse({
     version: 1,
     runId: started.run,
@@ -175,7 +172,7 @@ export async function specOf(
       return {
         source: table.source,
         name: table.name,
-        whole: table.firstLoad || reread.includes(table) || confirmedEmpty,
+        whole: started.whole || table.firstLoad || confirmedEmpty,
         ...(confirmedEmpty ? { mayEmpty: true } : {}),
       }
     }),
@@ -192,7 +189,7 @@ export async function specOf(
   return {
     kind: 'SPEC',
     spec: JSON.stringify(spec),
-    reread: reread.map((table) => table.name),
+    reread: started.whole ? copy.tables.map((table) => table.name) : [],
     publish: publish === null ? null : { key: publish.key, plan: publish.plan },
   }
 }

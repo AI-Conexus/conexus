@@ -8,7 +8,6 @@ import { clockOn, dueIn, dueOf, NEXT_STEP, NO_TIME, watchedDatabase } from './te
 import { completed, lakeRunOn, queued, roundsOf } from './test-lake-run.ts'
 
 const NOTAS = { source: 'TGFCAB', name: 'sankhya_notas', done: true }
-
 /** The rounds the clock opened: the finished round a planted table carries is a day old. */
 async function opened(on: Awaited<ReturnType<typeof lakeRunOn>>, connection: string) {
   const [row] = await on.rows(

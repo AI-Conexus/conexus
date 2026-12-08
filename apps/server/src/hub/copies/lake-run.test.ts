@@ -226,7 +226,7 @@ test('a AWS não responde: o RunTask sem resposta é repetido com o mesmo token 
   assert.equal(on.aws.tasks().length, 1)
 })
 
-test('a data na tarefa: a especificação leva a data da cópia em toda rodada, e whole só nas tabelas que a data limita', async (t) => {
+test('a data na tarefa: a especificação leva a data da cópia em toda rodada, e whole em todas só na rodada inteira', async (t) => {
   const on = await lakeRunOn(t)
   const connection = await on.copied(
     [
@@ -257,9 +257,9 @@ test('a data na tarefa: a especificação leva a data da cópia em toda rodada, 
     second.tables.map(({ name, whole }) => [name, whole]),
     [
       ['sankhya_notas', true],
-      ['sankhya_parceiros', false],
+      ['sankhya_parceiros', true],
     ],
-    'whole only where startDateLimits',
+    'every marked table',
   )
   const [round] = await on.rows(`select whole from copies.lake_run where id = $1`, [again])
   assert.deepEqual(round, { whole: true })
