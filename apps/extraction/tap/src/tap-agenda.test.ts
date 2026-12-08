@@ -1,10 +1,19 @@
-// A table of an operation that follows what changed (#1350), read from Agenda Google's double.
+// What a pass does with what changed (#1350): an operation's table, read from Agenda Google's double,
+// and the stops that hold for every source.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { googleAgendaFake } from '@conexus/connectors/testing'
 import type { TapState } from './messages.ts'
 import type { TapRun } from './test-tap.ts'
-import { activated, googleAgendaDouble, lastState, recordsOf, selected, tap } from './test-tap.ts'
+import {
+  activated,
+  googleAgendaDouble,
+  lastState,
+  recordsOf,
+  sankhyaDouble,
+  selected,
+  tap,
+} from './test-tap.ts'
 
 const EVENTOS = [selected('eventos', 'eventos')]
 const MINUTE = 60_000
@@ -191,4 +200,23 @@ test('a página vazia com uma marca nova não encerra a leitura', async () => {
   })
   assert.equal(run.code, 0)
   assert.equal(ids(run).length, 8)
+})
+
+test('o 410 numa leitura inteira que parte da data falha, sem replanejar para sempre', async () => {
+  const double = sankhyaDouble()
+  let calls = 0
+  const run = await tap(double, {
+    streams: [selected('TGFITE', 'itens')],
+    startDate: '2026-10-20',
+    async fetch(request) {
+      if (new URL(request.url).pathname === '/authenticate') return double.fake.handle(request)
+      calls += 1
+      assert.ok(calls < 10, 'the pass plans the same read without end')
+      const page = calls > 1 && calls % 2 === 1
+      return page ? new Response('{}', { status: 410 }) : double.fake.handle(request)
+    },
+  })
+  assert.equal(run.code, 1)
+  assert.partialDeepStrictEqual(run.result, { table: 'itens', system: { status: 410 } })
+  assert.equal(calls, 4, 'the dictionary, the ceiling, the one page and the logout')
 })
