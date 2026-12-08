@@ -1,6 +1,8 @@
 # @conexus/connectors
 
-The catalog of connectors: one folder per connector (`sankhya/`, `mercado-livre/`, `hubspot/`, `google-agenda/`) and `CONNECTORS`, the list the Hub reads. Each connector is written on [`@conexus/connector-sdk`](../connector-sdk/AGENTS.md). `pnpm run new-connector <id> "<Name>"` starts one from `meu-sistema/`, the template: an invented system, never in `CONNECTORS`. Decisions: [0056](../../docs/decisions/connectors/0056-connectors-kit-and-one-executor.md), [0069](../../docs/decisions/connectors/0069-connectors-one-source-the-kit.md). Skill: [`conexus-connector`](../../.agents/skills/conexus-connector/SKILL.md).
+The catalog of connectors: one folder per connector (`sankhya/`, `mercado-livre/`, `hubspot/`, `google-agenda/`) and `CONNECTORS`, the list the Hub reads. Each connector is written on [`@conexus/connector-sdk`](../connector-sdk/AGENTS.md). Decisions: [0056](../../docs/decisions/connectors/0056-connectors-kit-and-one-executor.md), [0069](../../docs/decisions/connectors/0069-connectors-one-source-the-kit.md). Skill: [`conexus-connector`](../../.agents/skills/conexus-connector/SKILL.md).
+
+New connector: `pnpm run new-connector <id> "<Name>"` copies `meu-sistema/`, the template, an invented system that is never in `CONNECTORS`. Then, in order: add the new one to `CONNECTORS`, the one registration, and see it in Integrações of the local Hub; record the real answers; replace each invented line that `src/catalog.test.ts` lists; declare its tables, so it can appear in Dados; open the pull request. The skill's [add](../../.agents/skills/conexus-connector/references/add.md) page has each step.
 
 Entry points (`exports`): `.`, `./calls` (what an app may read) and `./testing` (the doubles).
 
