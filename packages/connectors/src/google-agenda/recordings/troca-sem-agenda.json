@@ -1,0 +1,21 @@
+{
+  "service": "Agenda Google",
+  "connector": "google-agenda",
+  "case": "troca-sem-agenda",
+  "route": {
+    "method": "POST",
+    "path": "/token",
+    "query": []
+  },
+  "recordedAt": "2026-12-07",
+  "status": 200,
+  "replaced": [],
+  "body": {
+    "access_token": "REDACTED",
+    "expires_in": 3599,
+    "refresh_token": "REDACTED",
+    "scope": "openid https://www.googleapis.com/auth/userinfo.email",
+    "token_type": "Bearer",
+    "id_token": "REDACTED"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "service": "Agenda Google",
+  "connector": "google-agenda",
+  "case": "conta",
+  "route": {
+    "method": "GET",
+    "path": "/oauth2/v3/userinfo",
+    "query": []
+  },
+  "recordedAt": "2026-12-07",
+  "status": 200,
+  "replaced": [
+    "email",
+    "picture",
+    "sub"
+  ],
+  "body": {
+    "sub": "100000000000000000001",
+    "picture": "https://example.com/foto/2",
+    "email": "conta3@example.com",
+    "email_verified": true
+  }
+}

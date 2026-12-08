@@ -1,0 +1,76 @@
+{
+  "service": "Agenda Google",
+  "connector": "google-agenda",
+  "case": "eventos-completa-2",
+  "route": {
+    "method": "GET",
+    "path": "/calendar/v3/calendars/primary/events",
+    "query": [
+      "fields",
+      "maxResults",
+      "pageToken",
+      "showDeleted",
+      "singleEvents"
+    ]
+  },
+  "recordedAt": "2026-12-07",
+  "status": 200,
+  "replaced": [
+    "items.id",
+    "items.summary",
+    "nextPageToken"
+  ],
+  "body": {
+    "nextPageToken": "pagina000013",
+    "items": [
+      {
+        "id": "evento000006",
+        "status": "confirmed",
+        "created": "2026-12-07T23:20:25.000Z",
+        "updated": "2026-12-07T23:20:25.595Z",
+        "summary": "Texto inventado 7",
+        "start": {
+          "dateTime": "2026-12-11T14:00:00-03:00",
+          "timeZone": "America/Sao_Paulo"
+        },
+        "end": {
+          "dateTime": "2026-12-11T14:30:00-03:00",
+          "timeZone": "America/Sao_Paulo"
+        },
+        "eventType": "default"
+      },
+      {
+        "id": "evento000014",
+        "status": "confirmed",
+        "created": "2026-12-07T23:21:00.000Z",
+        "updated": "2026-12-07T23:21:00.543Z",
+        "summary": "Texto inventado 15",
+        "start": {
+          "dateTime": "2026-12-09T10:00:00-03:00",
+          "timeZone": "America/Sao_Paulo"
+        },
+        "end": {
+          "dateTime": "2026-12-09T11:00:00-03:00",
+          "timeZone": "America/Sao_Paulo"
+        },
+        "eventType": "default"
+      },
+      {
+        "id": "evento000016",
+        "status": "cancelled",
+        "created": "2026-12-07T23:20:10.000Z",
+        "updated": "2026-12-07T23:21:20.033Z",
+        "summary": "Texto inventado 17",
+        "start": {
+          "dateTime": "2026-12-11T09:00:00-03:00",
+          "timeZone": "America/Sao_Paulo"
+        },
+        "end": {
+          "dateTime": "2026-12-11T09:30:00-03:00",
+          "timeZone": "America/Sao_Paulo"
+        },
+        "eventType": "default"
+      }
+    ]
+  }
+}

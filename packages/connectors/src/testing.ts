@@ -1,4 +1,5 @@
 export type { CredentialFake, Fake, OAuthFake } from '@conexus/connector-sdk/testing'
+export { googleAgendaFake } from './google-agenda/fake.ts'
 export { hubspotFake } from './hubspot/fake.ts'
 export { mercadoLivreFake } from './mercado-livre/fake.ts'
 export { MERCADO_LIVRE_FACTS } from './mercado-livre/fake-facts.ts'

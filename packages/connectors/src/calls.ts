@@ -26,5 +26,10 @@ export type ConnectorReads = Readonly<{
 }>
 
 /** Each connector's `perProject`, as its definition declares it: a value, so a test holds the two equal. */
-export const PER_PROJECT = { sankhya: 'one', 'mercado-livre': 'many', hubspot: 'many' } as const
+export const PER_PROJECT = {
+  sankhya: 'one',
+  'mercado-livre': 'many',
+  hubspot: 'many',
+  'google-agenda': 'many',
+} as const
 export type PerProject = typeof PER_PROJECT
