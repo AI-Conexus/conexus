@@ -42,7 +42,7 @@ the order of the work, each with its step in [add](references/add.md):
 3. Put in the real login and routes (steps 2 and 3), and get the system's app keys (step 10).
 4. Record the real answers (step 4).
 5. Replace what `catalog.test.ts` still lists (steps 5 to 8).
-6. Declare its tables, so it can appear in Dados (step 6). An OAuth connector copies nothing yet.
+6. Declare its tables, so it can appear in Dados (step 6). An `EXCLUSIVE` credential, the template's, copies nothing until #1672.
 7. Check it and open the pull request.
 
 ## Read in this order
