@@ -27,8 +27,8 @@ import type {
 import { LAKE_TABLE_NAME_PATTERN, SYSTEM_CODE_MAX, SYSTEM_MESSAGE_MAX } from '@conexus/hub-api'
 import { and, eq } from 'drizzle-orm'
 import type { CompanyScope, ReadTx } from '../../platform/database.ts'
-import type { OAuthConnector } from './apps.ts'
 import { Failure } from '../../platform/failure.ts'
+import type { OAuthConnector } from './apps.ts'
 import type { OpenedConnection } from './executor.ts'
 import { valuesOf } from './executor.ts'
 import type { Deps } from './rows.ts'
@@ -203,9 +203,7 @@ function refusedBy(code: TableSourceFailure['code'], native?: Native | null): Co
   return { kind: 'FAILED', code, system }
 }
 
-type Login =
-  | Readonly<{ kind: 'LOGIN'; credential: Readonly<Record<string, string>> }>
-  | CopyRefused
+type Login = Readonly<{ kind: 'LOGIN'; credential: Readonly<Record<string, string>> }> | CopyRefused
 
 /**
  * The login of a company that signed in at the provider: the Hub renews it at the round's start and
@@ -240,6 +238,15 @@ async function accessLogin(
       return refusedBy('COPY_SOURCE_REFUSED')
     throw error
   }
+}
+
+/** The login a round's task gets: a pasted one's own fields, an OAuth one's access key alone. */
+async function loginOf(deps: Deps, scope: CompanyScope, opened: OpenedConnection): Promise<Login> {
+  const { connector } = opened
+  const { auth } = connector
+  if (auth.kind === 'client_credentials')
+    return { kind: 'LOGIN', credential: valuesOf(opened, auth) }
+  return accessLogin(deps, scope, opened, { ...connector, auth })
 }
 
 /**
@@ -285,11 +292,7 @@ export function createCopySource(deps: Deps): CopySource {
       const found = await opened(at)
       if (found === null) return { kind: 'GONE' }
       const { connector } = found
-      const { auth } = connector
-      const login: Login =
-        auth.kind === 'client_credentials'
-          ? { kind: 'LOGIN', credential: valuesOf(found, auth) }
-          : await accessLogin(deps, scopeOf(at), found, { ...connector, auth })
+      const login = await loginOf(deps, scopeOf(at), found)
       if (login.kind !== 'LOGIN') return login
       const declared = connector.tables?.declared ?? []
       return {

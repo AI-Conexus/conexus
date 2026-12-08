@@ -36,7 +36,12 @@ export const tables = defineTables({
           column('start_date', 'date', 'start.date', 'O primeiro dia do evento de dia inteiro'),
           column('start_time_zone', 'text', 'start.timeZone', 'O fuso do início'),
           column('end_at', 'timestamp', 'end.dateTime', 'O fim, em UTC'),
-          column('end_date', 'date', 'end.date', 'O dia seguinte ao último do evento de dia inteiro'),
+          column(
+            'end_date',
+            'date',
+            'end.date',
+            'O dia seguinte ao último do evento de dia inteiro',
+          ),
           column(
             'original_start_at',
             'timestamp',

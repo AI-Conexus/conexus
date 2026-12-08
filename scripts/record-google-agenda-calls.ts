@@ -252,7 +252,9 @@ export async function markedThenNothing(w: World, access: string): Promise<void>
     w.kept.save('eventos-livre-particular', got.request, got.answer)
     const after = new Date(Date.parse(marked.updated) + 1).toISOString()
     const nothing = await read(w, { updatedMin: after }, access)
-    const rows = z.looseObject({ items: z.array(z.unknown()).default([]) }).parse(nothing.answer.body)
+    const rows = z
+      .looseObject({ items: z.array(z.unknown()).default([]) })
+      .parse(nothing.answer.body)
     if (nothing.answer.status !== 200 || rows.items.length > 0)
       throw new Error('The read after the event still brought one. Run it again.')
     w.kept.save('eventos-vazia', nothing.request, nothing.answer)

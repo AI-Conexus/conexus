@@ -20,7 +20,6 @@ import {
 } from '../connectors/test-connections.ts'
 import { ANA_OWNER, hubWithLog, personOn } from '../identity/test-hub.ts'
 import { plantCompany } from '../identity/test-library.ts'
-import { companyScope } from './lake-close.ts'
 import { plantCopy, queued, runsOn, sentOf, specOf, testClock } from './test-lake-run.ts'
 
 type Token = {
@@ -44,8 +43,7 @@ function counting(t: TestContext, token: Token) {
           form.set('client_secret', 'outro-segredo')
           body = Buffer.from(form.toString())
         } else if (token.mode !== 'pass') {
-          const [status, answer] =
-            token.mode === 'down' ? [503, '{}'] : [200, '{"token":"?"}']
+          const [status, answer] = token.mode === 'down' ? [503, '{}'] : [200, '{"token":"?"}']
           outgoing.writeHead(status, { 'content-type': 'application/json' }).end(answer)
           return
         }
@@ -87,8 +85,7 @@ async function agendaCopyOn(t: TestContext) {
   const connection = ConnectionId.parse(Object(linked.json()).connection.id)
   const tables = [{ source: 'eventos', name: 'google_agenda_eventos' }]
   await plantCopy(hub, { companyId, connector: 'google-agenda', connection, tables })
-  const { runs, lines } = await runsOn(t, hub, { companyId, clock })
-  const at = companyScope(companyId)
+  const { runs, lines, at } = await runsOn(t, hub, { companyId, clock })
 
   /** A round as the clock starts it, with no person, to the end of its start. */
   async function round() {
@@ -107,7 +104,9 @@ async function agendaCopyOn(t: TestContext) {
     )
     return row
   }
-  const testar = async () => Object((await testOf(hub, ana, base, connection)).json())
+  async function testar() {
+    return Object((await testOf(hub, ana, base, connection)).json())
+  }
   return { hub, aws, fake, token, runs, lines, at, companyId, connection, round, stateOf, testar }
 }
 
@@ -201,8 +200,8 @@ test('sem as chaves do app na instalação, a rodada encerra como recusa da font
   const connection = await plantSignedIn(hub, { companyId, connector, linkedBy: ana.id })
   const tables = [{ source: 'eventos', name: 'google_agenda_eventos' }]
   await plantCopy(hub, { companyId, connector, connection, tables })
-  const { runs } = await runsOn(t, hub, { companyId, clock })
-  const run = queued(await runs.iniciarRodada(companyScope(companyId), connection, 'CLOCK'))
+  const { runs, at } = await runsOn(t, hub, { companyId, clock })
+  const run = queued(await runs.iniciarRodada(at, connection, 'CLOCK'))
   await runs.idle()
   const [row] = await hub.test.asOwner(`select outcome, code from copies.lake_run where id = $1`, [
     run,

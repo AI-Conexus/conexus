@@ -151,7 +151,7 @@ export async function runsOn(
   })
   t.after(() => runs.queue.stop())
   await plantLake(hub, a.companyId, hub.config.aws)
-  return { lines, log, ports, companies, runs }
+  return { lines, log, ports, companies, runs, at: companyScope(a.companyId) }
 }
 
 /**
@@ -175,7 +175,7 @@ export async function lakeRunOn(
   const ana = await personOn(hub, ANA_OWNER)
   const companyId = CompanyIdSchema.parse(await plantCompany(hub.test, ana.id))
   const { config } = hub
-  const { lines, log, ports, companies, runs } = await runsOn(t, hub, {
+  const { lines, ports, companies, runs } = await runsOn(t, hub, {
     companyId,
     clock,
     publications,

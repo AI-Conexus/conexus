@@ -308,7 +308,6 @@ test('o 410 numa leitura inteira que parte da data falha, sem replanejar para se
       if (new URL(request.url).pathname === '/authenticate') return double.fake.handle(request)
       calls += 1
       assert.ok(calls < 10, 'the pass plans the same read without end')
-      // The dictionary answers, then each ceiling; each page does not.
       const page = calls > 1 && calls % 2 === 1
       return page ? new Response('{}', { status: 410 }) : double.fake.handle(request)
     },

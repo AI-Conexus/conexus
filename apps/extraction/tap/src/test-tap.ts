@@ -12,8 +12,8 @@ import {
   readGrant,
   toRequest,
 } from '@conexus/connectors'
-import type { Fake, OAuthFake } from '@conexus/connectors/testing'
-import { googleAgendaFake, hubspotFake, sankhyaFake } from '@conexus/connectors/testing'
+import type { Fake, googleAgendaFake, OAuthFake } from '@conexus/connectors/testing'
+import { hubspotFake, sankhyaFake } from '@conexus/connectors/testing'
 import { z } from 'zod'
 import type { TapState } from './messages.ts'
 import type { TapDeps } from './tap.ts'
@@ -65,7 +65,9 @@ export async function hubspotDouble(fake = hubspotFake()): Promise<Double> {
   return { connector: HUBSPOT, fake, secret: await oauthSecret(HUBSPOT, fake) }
 }
 
-export async function googleAgendaDouble(fake: ReturnType<typeof googleAgendaFake>): Promise<Double> {
+export async function googleAgendaDouble(
+  fake: ReturnType<typeof googleAgendaFake>,
+): Promise<Double> {
   return { connector: GOOGLE_AGENDA, fake, secret: await oauthSecret(GOOGLE_AGENDA, fake) }
 }
 

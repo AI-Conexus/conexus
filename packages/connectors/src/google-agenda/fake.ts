@@ -24,7 +24,10 @@ type Switches = {
 }
 
 /** An event of the calendar and when it last changed, which a cancelled one may not say itself. */
-type Kept = Readonly<{ event: Readonly<{ id: string; [field: string]: unknown }>; changedAt: number }>
+type Kept = Readonly<{
+  event: Readonly<{ id: string; [field: string]: unknown }>
+  changedAt: number
+}>
 
 export type GoogleAgendaFake = OAuthFake &
   Readonly<{

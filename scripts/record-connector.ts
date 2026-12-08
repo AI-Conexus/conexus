@@ -33,6 +33,7 @@ import { ACCOUNT, assertOutside, CASES, planned, Raw, recorded } from './record-
 import { swapped } from './record-connector-swap.ts'
 import { agendaCopySession, agendaSession } from './record-google-agenda.ts'
 import { swappedSession } from './record-google-agenda-swap.ts'
+import type { Session } from './record-google-agenda-wire.ts'
 import { AgendaRaw, keysOf } from './record-google-agenda-wire.ts'
 
 const ROOT = join(import.meta.dirname, '..')
@@ -87,7 +88,7 @@ async function googleAgendaRun(out: string): Promise<void> {
   }
   const keys = assertOutside(z.string().min(1).parse(args.keys), ROOT)
   const redirect = `http://localhost:${AGENDA_PORT}/integrations/return`
-  const session = {
+  const session: Session = {
     fetch,
     connector: googleAgenda,
     app: keysOf(readFileSync(keys, 'utf8'), redirect),

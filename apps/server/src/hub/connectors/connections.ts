@@ -261,18 +261,21 @@ async function revokeWithToken(
   input: OfConnection,
   a: { open: OpenedConnection; declared: OAuthConnector; app: AppKeys },
 ): Promise<Sent> {
-  const answered = await sessionFor(deps, memberScope(whoOf(input)), a.open).call<Revoke>(async (token) => {
-    const sent = await deps.executor.revoke(
-      a.open,
-      a.declared,
-      bearerOf(token),
-      a.app,
-      deps.callDeadlineMs,
-    )
-    return sent?.kind === 'REFUSED' && sent.native.status === 401
-      ? { kind: 'TOKEN_EXPIRED' as const, native: sent.native }
-      : sent
-  }, AbortSignal.timeout(deps.callDeadlineMs))
+  const answered = await sessionFor(deps, memberScope(whoOf(input)), a.open).call<Revoke>(
+    async (token) => {
+      const sent = await deps.executor.revoke(
+        a.open,
+        a.declared,
+        bearerOf(token),
+        a.app,
+        deps.callDeadlineMs,
+      )
+      return sent?.kind === 'REFUSED' && sent.native.status === 401
+        ? { kind: 'TOKEN_EXPIRED' as const, native: sent.native }
+        : sent
+    },
+    AbortSignal.timeout(deps.callDeadlineMs),
+  )
   if (answered === null) return { kind: 'NONE' }
   switch (answered.kind) {
     case 'REVOKED':

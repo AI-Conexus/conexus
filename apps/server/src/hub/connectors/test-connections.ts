@@ -337,8 +337,16 @@ export async function plantSignedIn(
     `insert into connectors.connection (id, company_id, connector_id, name, connector_version,
        state, sealed, key_id, linked_by, linked_at, attempt_key)
      values ($1, $2, $3, 'Ligada antes', $4, 'ACTIVE', $5, $6, $7, now(), $8)`,
-    [id, a.companyId, connector.id, connector.version, Buffer.from(sealed.blob), sealed.keyId,
-      a.linkedBy, randomUUID()],
+    [
+      id,
+      a.companyId,
+      connector.id,
+      connector.version,
+      Buffer.from(sealed.blob),
+      sealed.keyId,
+      a.linkedBy,
+      randomUUID(),
+    ],
   )
   return id
 }
