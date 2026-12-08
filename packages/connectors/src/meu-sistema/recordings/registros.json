@@ -1,0 +1,21 @@
+{
+  "service": "https://api.meu-sistema.invalid",
+  "recordedAt": "2026-12-07",
+  "status": 200,
+  "body": {
+    "items": [
+      {
+        "id": "1",
+        "nome": "Registro 1"
+      },
+      {
+        "id": "2",
+        "nome": "Registro 2"
+      },
+      {
+        "id": "3",
+        "nome": "Registro 3"
+      }
+    ]
+  }
+}
