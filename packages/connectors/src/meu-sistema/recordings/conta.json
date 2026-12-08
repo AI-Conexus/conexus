@@ -1,0 +1,9 @@
+{
+  "service": "https://api.meu-sistema.invalid",
+  "recordedAt": "2026-12-07",
+  "status": 200,
+  "body": {
+    "id": "1001",
+    "email": "ana@exemplo.test"
+  }
+}
