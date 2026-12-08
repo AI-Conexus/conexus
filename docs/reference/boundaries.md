@@ -1521,3 +1521,16 @@ reference tool checks a read against its documentation.
 - **Why.** One index serves the clone and the site, so each link must be the repository's path.
 - **Proof.** `site/llms.test.mjs`.
 - **Revisit when** Docusaurus or the plugin gains an output at the source's path.
+
+## @mastra/code-sdk 1.14.0 and 1.18.0: the subscription sign-ins, copied
+
+- **Library line.** `dist/auth/providers/anthropic.js` and `dist/providers/claude-max.js` (1.14.0),
+  `@mastra/code-sdk/src/auth/providers/openai-codex.ts` and
+  `@mastra/code-sdk/src/providers/openai-codex.ts` (1.18.0), and the token
+  budgets of `@mastra/code-sdk/src/providers/anthropic-thinking.ts` (1.14.0). Each file's header names its source.
+- **Hand-made piece.** 781 lines in five files of `apps/server/src/harness/model-accounts/`:
+  `claude/sign-in.ts`, `claude/models.ts`, `openai/sign-in.ts`, `openai/models.ts` and
+  `thinking.ts`. The package is not a dependency.
+- **Why.** Measured on 2026-12-07: `@mastra/code-sdk` 1.21.0 with `@mastra/core` 1.86.0 installs
+  541 packages and 854 MB, 288 MB of it `onnxruntime-node`, for the sign-in alone.
+- **Revisit when** Mastra publishes the sign-in on its own.

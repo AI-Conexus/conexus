@@ -59,14 +59,9 @@ The screens reach it only through
 document from every declared operation, with the same `routeOf` the server uses. It is never
 committed. `bodyLimit` is not in it.
 
-:::warning
-A declared operation does not prove a route. The command emits every declaration that
-`@conexus/hub-api` exports, and 23 of the 136 have no `serve` call on the server: those of the
-Assistant, of automations, of a Projeto's conversations, of saved tools and of a Projeto's source.
-Calling one answers `NOT_FOUND`. Before you rely on an operation, search the server for the `serve`
-call on it: the first argument may be `app`, `scope` or `edge`, and the operation may be imported
-under another name.
-:::
+A declared operation has a route: [`openapi-contract.test.ts`](../../apps/server/src/openapi-contract.test.ts)
+fails when one has none on its listener, the dispatcher's own for an operation of the dispatcher and
+the public one for every other.
 
 ## Where it lives
 
@@ -79,8 +74,8 @@ under another name.
 
 ## What exists today
 
-136 operations on 106 paths. [`openapi-contract.test.ts`](../../apps/server/src/openapi-contract.test.ts)
-checks a real Hub's answers against the document for a success and the platform's refusals.
+114 operations on 90 paths. [`openapi-contract.test.ts`](../../apps/server/src/openapi-contract.test.ts)
+also checks a real Hub's answers against the document for a success and the platform's refusals.
 
 ## How to change it
 

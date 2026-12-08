@@ -77,7 +77,7 @@ export async function pedidosOf(s: Scenario) {
   await page.goto(`${TEST_ORIGIN}/companies/${s.companyId}`)
   await createProject(page, 'Pedidos')
   await page.getByRole('heading', { name: 'Pedidos', exact: true }).waitFor()
-  await page.getByRole('tab', { name: 'Prévia' }).waitFor()
+  await page.getByText('Ainda não há uma prévia disponível').waitFor()
   const url = page.url()
   await page
     .getByRole('navigation', { name: 'Navegação' })

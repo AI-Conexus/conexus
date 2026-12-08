@@ -1,8 +1,5 @@
 import { z } from 'zod'
-import { CompanyId, Next, Page } from './companies.ts'
 import type { FailureCode } from './failures.ts'
-import { ProjectId } from './library-ids.ts'
-import { ATTEMPT_KEY_HEADER, defineOperation } from './operation.ts'
 
 /**
  * Where the Hub serves Mastra's own session routes of the Builder, behind its guard (decision
@@ -61,74 +58,3 @@ export const TurnFailureCode = z.enum([
   'INTERNAL_UNEXPECTED',
 ] as const satisfies readonly FailureCode[])
 export type TurnFailureCode = z.infer<typeof TurnFailureCode>
-
-export const ConversationSummary = z.object({
-  id: ConversationId,
-  title: z.string().nullable(),
-  createdAt: z.iso.datetime(),
-})
-export type ConversationSummary = z.infer<typeof ConversationSummary>
-
-const InProject = z.object({ companyId: CompanyId, projectId: ProjectId })
-const OfConversation = InProject.extend({ conversationId: ConversationId })
-const BASE = '/api/companies/{companyId}/projects/{projectId}/conversations'
-const READ_FAILURES = [
-  'NOT_FOUND',
-  'SESSION_REQUIRED',
-  'DATABASE_UNAVAILABLE',
-  'CONVERSATION_NOT_FOUND',
-] as const satisfies readonly FailureCode[]
-
-export const listConversations = defineOperation({
-  id: 'listConversations',
-  summary: 'Lists the person’s own conversations of a Projeto, newest first.',
-  method: 'GET',
-  path: BASE,
-  bodyLimit: 1024,
-  input: { params: InProject, query: Page },
-  success: {
-    status: 200,
-    body: z.object({ conversations: z.array(ConversationSummary), next: Next }),
-  },
-  failures: ['NOT_FOUND', 'SESSION_REQUIRED', 'DATABASE_UNAVAILABLE'],
-})
-
-/** What a request to start a conversation may choose, and what refuses it: the Builder's and the Construtor's. */
-const StartChoice = z.object({ model: ModelId.optional(), effort: Effort.optional() })
-const START_FAILURES = [
-  ...READ_FAILURES,
-  'IDEMPOTENCY_CONFLICT',
-  'MODEL_UNKNOWN',
-  'MODEL_NO_ACCOUNT',
-  'EFFORT_UNSUPPORTED',
-] as const satisfies readonly FailureCode[]
-
-export const createConversation = defineOperation({
-  id: 'createConversation',
-  summary: `Starts a conversation of the person in a Projeto, keyed by ${ATTEMPT_KEY_HEADER}, on the model and reasoning effort chosen or the company’s default.`,
-  method: 'POST',
-  path: BASE,
-  bodyLimit: 1024,
-  input: {
-    params: InProject,
-    body: StartChoice,
-  },
-  attemptKey: true,
-  success: {
-    status: 201,
-    body: z.object({ conversation: ConversationSummary.extend({ model: ModelId }) }),
-  },
-  failures: START_FAILURES,
-})
-
-export const readConversation = defineOperation({
-  id: 'readConversation',
-  summary:
-    'Reads one of the person’s conversations: its title. Its model, effort and tasks are Mastra’s session-state route.',
-  method: 'GET',
-  path: `${BASE}/{conversationId}`,
-  bodyLimit: 1024,
-  input: { params: OfConversation },
-  success: { status: 200, body: z.object({ conversation: ConversationSummary }) },
-  failures: READ_FAILURES,
-})

@@ -505,16 +505,16 @@ Hipótese, fora do repositório até o estudo do marco (etapa do Negócio, `D4`,
 #### TA4. Construir (`projects/$projectId.tsx`)
 
 - **Para que serve.** Pedir o app em conversa, ver o que o Builder montou e publicar. A1; A2, A3 e A8 vão aqui; A7 pelas abas.
-- **Conteúdo obrigatório.** Abas Prévia, Código e Alterações (W31; hoje duas, `hub/projects/area.tsx`); versão de agora e se está publicada; "Versão ▾" (W31); Abrir app (`area.tsx`); Publicar (`area.tsx`); aviso da última falha. Plano e conferência: hipótese, fora do repositório até o estudo do marco.
-- **Ações.** Abas, tamanho da Prévia, Abrir app, quem está no Projeto. Publicar, quem publica (`publish.tsx`). Conversar, quem está no Projeto.
+- **Conteúdo obrigatório.** Abas Prévia, Código e Alterações (W31; hoje só a Prévia, sem abas, `hub/projects/area.tsx`); versão de agora e se está publicada; "Versão ▾" (W31); Abrir app (`area.tsx`); Publicar (`area.tsx`); aviso da última falha. Plano e conferência: hipótese, fora do repositório até o estudo do marco.
+- **Ações.** Tamanho da Prévia, Abrir app, quem está no Projeto. Publicar, quem publica (`publish.tsx`). Conversar, quem está no Projeto.
 - **Ação principal.** Duas áreas, uma por área (enviar na conversa, Publicar na linha de cima). Qual domina é escolha em aberto.
 - **Estados.** "Ainda não há uma prévia disponível…" (`hub/apps/preview/stage.tsx`); etiqueta de versão (`area.tsx`); Projeto não encontrado; Prévia recusada (`preview.tsx`); Safari (`preview.tsx`).
 - **Faixa de dados.** Versões sem medida.
-- **Hoje falta.** Alterações e "Versão ▾"; o nome do Projeto como título (só para leitor de tela, `area.tsx`).
+- **Hoje falta.** Código, Alterações e "Versão ▾"; o nome do Projeto como título (só para leitor de tela, `area.tsx`).
 - **Referência.** Uma plataforma de agentes mostra estado, Setup, Atividade e deploys recentes. Uma plataforma de aplicativos tem o botão de compartilhar e as mensagens de publicação.
 - **Princípios.** E3 P. E4 em parte (Publicar não diz a quem, `publish.tsx`). E5 P. E6 P. E7 F.
 
-#### TA6. Prévia (aba de Construir)
+#### TA6. Prévia (em Construir)
 
 - **Para que serve.** Ver e usar o app da versão de agora, como quem o abre. A1, E5.
 - **Conteúdo obrigatório.** Janela de navegador com Recarregar, cadeado, endereço e "versão N" (`hub/apps/preview/preview.tsx`); Computador ou Celular; o app isolado; aviso do Safari guardado na sessão.
@@ -526,17 +526,19 @@ Hipótese, fora do repositório até o estudo do marco (etapa do Negócio, `D4`,
 - **Referência.** Uma plataforma de agentes mostra "Deployed 8m ago". Uma plataforma de aplicativos tem as mensagens de prévia.
 - **Princípios.** E1 F no celular. E4 P. E5 P no computador.
 
-#### TA7. Código (aba de Construir)
+#### TA7. Código (aba de Construir, planejada)
+
+Não existe hoje: a aba saiu e a tela será desenhada de novo (fundador, 2026-12-07: "Tira").
 
 - **Para que serve.** Ler os arquivos da versão guardada. A7.
-- **Conteúdo obrigatório.** "Versão N, guardada em <dia e hora>" (`hub/apps/source/source.tsx`); árvore; arquivo com caminho e cor; "Arquivos" no celular.
+- **Conteúdo obrigatório.** "Versão N, guardada em <dia e hora>"; árvore; arquivo com caminho e cor; "Arquivos" no celular.
 - **Ações.** Escolher um arquivo. Sem copiar, baixar, procurar ou trocar de versão.
 - **Ação principal.** Escolher um arquivo.
 - **Estados.** "Nenhuma versão guardada ainda. Peça um app na Conversa."; `Loading`; erro com Tentar de novo; erro de arquivo sem repetir; "Este app ainda está vazio".
 - **Faixa de dados.** Árvore de 256 px. Arquivos sem medida.
-- **Hoje falta.** Ver outra versão e a diferença.
+- **Hoje falta.** A tela inteira. Por W31 não aparece antes da etapa.
 - **Referência.** Uma plataforma de agentes mostra o código por deploy.
-- **Princípios.** E1 P. E3 em parte. E5 P.
+- **Princípios.** Sem tela para avaliar.
 
 #### TA8. Alterações (nova, A7)
 
