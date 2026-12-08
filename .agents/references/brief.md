@@ -9,40 +9,45 @@ that the brief restates drifts away from its guide.
 
 ## The frame, in this order
 
-1. **The founder's words, verbatim**, under the line "The founder's words, verbatim: they outrank
-   everything below, your own reading included." With no words: "The founder gave no words for
-   this task; its goal stands in for them." (`intentBrief.ts:180-188`).
-2. **Goal.** One line: the card, the units or the pull request, the base commit and the branch.
-3. **Constraints**, each chosen from this closed list (`intentBrief.ts:33-39`, wording at `79-86`):
+Each field is one line that starts with its exact label, `Label: value`, so that a check can read it.
+
+1. **The founder's words, verbatim.** The lead line "The founder's words, verbatim: they outrank
+   everything below, your own reading included.", then the words as `> ` lines. With no words, only
+   the line "The founder gave no words for this task; its goal stands in for them."
+   (`intentBrief.ts:180-188`).
+2. `Type:` one of `build`, `review`, `qa`, `spec`, `study`.
+3. `Goal:` one line: the card, the units or the pull request, the base commit and the branch.
+4. `Constraints:` each kind chosen from this closed list, separated by commas
+   (`intentBrief.ts:33-39`, wording at `79-86`):
    - `read-only`: change nothing; commit nothing, push nothing, open no pull request.
    - `operation`: make the named effect and verify it; commit nothing, open no pull request.
    - `tests-required`: add or extend tests for the stated intent.
    - `no-new-deps`: add no dependency.
    - `minimal-diff`: make the smallest change that meets the goal.
    - `free`: one sentence, for a limit that the list does not cover.
-4. **Delivery.** How the work leaves: a commit on the branch and a pull request ready for review,
-   a comment on a pull request, or a file in the task folder. Add one optional note.
-5. **The required fields** below. Write "none" in a field that is empty. Never leave a field out.
+5. `Delivery:` how the work leaves: a commit on the branch and a pull request ready for review, a
+   comment on a pull request, or a file in the task folder. Add one optional note.
+6. The required fields below. Write "none" in a field that is empty. Never leave a field out.
 
 ## Required fields, for every type
 
-- **Reading:** the files to read first. Where two of them disagree, the newest wins.
-- **Access to check:** each tool, account, address and secret name that the work needs.
-- **Machine limits:** memory, ports and containers that are not the worker's, and one heavy
-  process at a time.
-- **Out of scope:** what this worker does not touch or decide.
-- **The report's first line:** the exact line that the final report starts with.
+- `Reading:` the files to read first. Where two of them disagree, the newest wins.
+- `Access to check:` each tool, account, address and secret name that the work needs.
+- `Machine limits:` memory, ports and containers that are not the worker's, and one heavy process
+  at a time.
+- `Out of scope:` what this worker does not touch or decide.
+- `Report first line:` the exact line that the final report starts with.
 
 Infinitary has no such fields. This goes beyond it.
 
 ## By type
 
-| Type | Skill | The goal names | Reading adds | Usual constraints | Report's first line |
+| `Type` | Skill | The goal names | Reading adds | Usual constraints | `Report first line` |
 | --- | --- | --- | --- | --- | --- |
-| Build | [`conexus-build`](../skills/conexus-build/SKILL.md) | 2 or 3 units of the same radius, the base, the branch | the sub-issues, the `AGENTS.md` files of the radius, the native doc that each unit cites | `tests-required` | `done: <pull request URL> at <head>` |
-| Review | [`conexus-review`](../skills/conexus-review/SKILL.md) | the pull request and its head commit | the card and its sub-issues, and nothing from the builders' conversation | `read-only` | `verdict: <Aprova \| Pede mudanças> at <head>` |
-| QA proof | [`conexus-qa`](../skills/conexus-qa/SKILL.md) | the pull request head, or the card on `teste.conexus.fun` | the card, its use script, the task folder | `read-only` | `QA of <head or version>: <n> PASS, <n> FAIL` |
-| Spec or study | [`conexus-scope`](../skills/conexus-scope/SKILL.md), [`conexus-study`](../skills/conexus-study/SKILL.md) | the card | the card's knowledge page, the reference checkouts at their commits | study `read-only`; spec `free` (the card body and its sub-issues only) | `study: <path>` or `spec: <card URL>` |
+| `build` | [`conexus-build`](../skills/conexus-build/SKILL.md) | 2 or 3 units of the same radius, the base, the branch | the sub-issues, the `AGENTS.md` files of the radius, the native doc that each unit cites | `tests-required` | `done: <pull request URL> at <head>` |
+| `review` | [`conexus-review`](../skills/conexus-review/SKILL.md) | the pull request and its head commit | the card and its sub-issues, and nothing from the builders' conversation | `read-only` | `verdict: <Aprova \| Pede mudanças> at <head>` |
+| `qa` (QA proof) | [`conexus-qa`](../skills/conexus-qa/SKILL.md) | the pull request head, or the card on `teste.conexus.fun` | the card, its use script, the task folder | `read-only` | `QA of <head or version>: <n> PASS, <n> FAIL` |
+| `spec`, `study` | [`conexus-scope`](../skills/conexus-scope/SKILL.md), [`conexus-study`](../skills/conexus-study/SKILL.md) | the card | the card's knowledge page, the reference checkouts at their commits | study `read-only`; spec `free` (the card body and its sub-issues only) | `study: <path>` or `spec: <card URL>` |
 
 A comment or a file in the task folder is the delivery of a `read-only` worker, and that
 constraint does not forbid them.
@@ -71,7 +76,9 @@ Do this before the first edit. A reviewer, QA or a study does it before its firs
 > push --dry-run, a host read or the runner's version.
 
 Write the restated goal, the criteria, the constraints and each confirmed call in `self-brief.md`
-in the task folder. Report it in one `working:` line. When only someone else can close a gap,
+in the task folder. A `read-only` worker may write outside its copy only its report and its status
+line (firstmate's scout write rule), so it puts the self-brief at the top of its report, in
+firstmate's `data/<task>/` folder. Report it in one `working:` line. When only someone else can close a gap,
 report `blocked` before building, and say what can be built meanwhile.
 
 ## Its size
