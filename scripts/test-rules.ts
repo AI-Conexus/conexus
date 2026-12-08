@@ -183,6 +183,16 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
     '../copies/public.ts',
     { 'apps/server/src/hub/copies/public.ts': PUBLIC },
   ],
+  'hub-does-not-reach-lake': [
+    'apps/server/src/hub/projects/x.ts',
+    '../copies/public.ts',
+    { 'apps/server/src/hub/copies/public.ts': PUBLIC },
+  ],
+  'knowledge-reaches-platform-and-identity-only': [
+    'apps/server/src/hub/ontology/versions/x.ts',
+    '../../connectors/public.ts',
+    { 'apps/server/src/hub/connectors/public.ts': PUBLIC },
+  ],
   'describe-lists-only-through-access': [
     'apps/server/src/hub/data/catalog.ts',
     '../connectors/public.ts',
