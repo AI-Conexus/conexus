@@ -117,3 +117,43 @@ test('a descoberta recusada diz por quê: a tabela sem colunas leva o código da
   )
   assert.deepEqual(absent, { declaration: tableOf(armazem, 'financeiro'), columns: null })
 })
+
+test('a descoberta para no primeiro lote sem resposta da fonte: os outros lotes não esperam o mesmo prazo de novo', async () => {
+  const tables = armazem.tables
+  assert.ok(tables?.discover !== undefined)
+  const oneByBatch = {
+    ...armazem,
+    tables: { ...tables, discover: { ...tables.discover, tables: 1 } },
+  }
+  const reach = await tableReachOf(oneByBatch, armazemFake())
+  let sent = 0
+  const found = await discoverTables({
+    ...reach,
+    send: async () => {
+      sent += 1
+      return { kind: 'UNREACHABLE' } as const
+    },
+  })
+  assert.equal(sent, 1)
+  for (const name of ['notas', 'financeiro']) {
+    const table = found.find(({ declaration }) => declaration.name === name)
+    assert.equal(table?.columns, null)
+    assert.partialDeepStrictEqual(table?.failed, {
+      kind: 'FAILED',
+      code: 'COPY_SOURCE_UNREACHABLE',
+    })
+  }
+
+  const answering = armazemFake()
+  const refused = await tableReachOf(oneByBatch, answering)
+  answering.switches.refuseReads = true
+  let asked = 0
+  await discoverTables({
+    ...refused,
+    send: (request, at) => {
+      asked += 1
+      return refused.send(request, at)
+    },
+  })
+  assert.equal(asked, 2, 'a source that answers is asked for every batch')
+})

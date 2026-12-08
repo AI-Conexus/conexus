@@ -24,6 +24,11 @@ type Discovered = Readonly<{
   failed: ReadonlyMap<string, TableReadFailed>
 }>
 
+/** The source said nothing (a dead network or an ended deadline): the next batch would only wait the same deadline again, so the discovery stops there. A source that answers, even with a 5xx or a 429, is asked for the next batch. */
+function silent(read: TableReadFailed): boolean {
+  return read.code === 'COPY_SOURCE_UNREACHABLE' && read.system === null
+}
+
 async function discoveredOf(reach: TableReach, tables: ConnectorTables): Promise<Discovered> {
   const found = new Map<string, DiscoveredTable>()
   const failed = new Map<string, TableReadFailed>()
@@ -42,7 +47,10 @@ async function discoveredOf(reach: TableReach, tables: ConnectorTables): Promise
     const batch = wanted.slice(at, at + discover.tables)
     const read = await called(reach, discover.operation, { tables: batch })
     if (read.kind === 'READ') for (const table of read.value.tables) found.set(table.table, table)
-    else for (const table of batch) failed.set(table, read)
+    else if (silent(read)) {
+      for (const table of wanted.slice(at)) failed.set(table, read)
+      break
+    } else for (const table of batch) failed.set(table, read)
   }
   return { found, failed }
 }
