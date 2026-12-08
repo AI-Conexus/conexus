@@ -4,6 +4,7 @@
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
+  "exports": {},
   "scripts": {
     "prestart": "pnpm run build",
     "start": "node src/main.ts",

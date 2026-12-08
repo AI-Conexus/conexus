@@ -37,7 +37,7 @@ const REFUSED: [string, string, string][] = [
   ['app-reads-kit-types-only', 'packages/app/src/core.ts', CORE],
   [
     'agents-and-apps-reach-data-only-through-the-contract',
-    'apps/server/src/harness/memory/a.ts',
+    'packages/agents/src/builder/a.ts',
     CORE,
   ],
   ['adapter-reads-only-the-kit-index', 'apps/extraction/tap/src/core.ts', CORE],

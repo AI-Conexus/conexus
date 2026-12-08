@@ -15,10 +15,12 @@ const TEST_HELPER = `${SERVER}/.*/test-[^/]+\\.ts$`
 const MASTRA_EE = 'node_modules/@mastra/(core/dist/(agent-builder|auth)/ee|editor)'
 const DRIVER_MODULES = `${SERVER}/platform/(database|migrate|test-database|test-mastra-database)\\.ts$`
 // The access contract (founder's decision 2A, 2026-11-14): the apps reach the data
-// only through packages/hub-api/src/company-data.ts. Data is the data track's code; the apps are
-// the app packages and the model accounts' memory.
+// only through packages/hub-api/src/company-data.ts. Data is the data track's code; the agents and
+// apps are their packages.
 const DATA = `^(${SERVER}/hub/(connectors|copies|ontology|data)/|packages/(connectors|connector-sdk)/)`
-const AGENTS_AND_APPS = `^(${SERVER}/harness/memory/|packages/app(-contract)?/)`
+const AGENTS_AND_APPS = '^packages/(agents|app|app-contract)/'
+// The subjects of hub/ that make the lake: they reach each other, and no other subject reaches them.
+const LAKE = `${SERVER}/hub/(copies|treatment|lake|runs)/`
 // C56: each SDK of a provider only in its adapter.
 const ADAPTERS = require('./.dependency-cruiser-adapters.cjs')
 const DOUBLES = require('./.dependency-cruiser-doubles.cjs')
@@ -62,7 +64,7 @@ module.exports = {
     {
       name: 'agents-and-apps-reach-data-only-through-the-contract',
       comment:
-        'Decision 2A: the apps import nothing of the data but the access contract in @conexus/hub-api; CONTRACT_MIGRATION lists the files still to move. Their tests drive the test Hub (T5).',
+        'Decision 2A: the agents and apps import nothing of the data but the access contract in @conexus/hub-api; CONTRACT_MIGRATION lists the files still to move. Their tests drive the test Hub (T5).',
       severity: 'error',
       from: {
         path: AGENTS_AND_APPS,
@@ -81,6 +83,28 @@ module.exports = {
       },
       // A foreign key's table object comes by public-tables.ts, which only a tables.ts imports (below).
       to: { path: `${SERVER}/hub/(connectors|copies|data)/`, pathNot: TABLE_DOOR },
+    },
+    {
+      name: 'hub-does-not-reach-lake',
+      comment:
+        "A subject of hub/ outside the lake's own does not import the lake. A foreign key's table object comes by public-tables.ts (C8).",
+      severity: 'error',
+      from: {
+        path: `${SERVER}/hub/`,
+        pathNot: [LAKE, `${SERVER}/.*\\.test\\.tsx?$`, TEST_HELPER],
+      },
+      to: { path: LAKE, pathNot: TABLE_DOOR },
+    },
+    {
+      name: 'knowledge-reaches-platform-and-identity-only',
+      comment:
+        "The company's knowledge, hub/ontology, imports of the server only platform/, hub/identity and itself.",
+      severity: 'error',
+      from: {
+        path: `${SERVER}/hub/ontology/`,
+        pathNot: [`${SERVER}/.*\\.test\\.tsx?$`, TEST_HELPER],
+      },
+      to: { path: `${SERVER}/`, pathNot: `${SERVER}/(platform|hub/identity|hub/ontology)/` },
     },
     {
       name: 'describe-lists-only-through-access',
