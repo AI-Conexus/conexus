@@ -126,10 +126,15 @@ test('o endereço antigo: cada ?lens=project leva à página nova, trocando a hi
   }
 })
 
-test('um lens que não é nosso abre a Prévia', async () => {
-  const { router } = open(`${PROJECT}?lens=codigo`)
-  expect(await screen.findByRole('tab', { name: 'Prévia' })).toBeTruthy()
-  expect(router.state.location.pathname).toBe(PROJECT)
+test('o endereço antigo da aba Código, e um lens que não é nosso, abrem a Prévia', async () => {
+  for (const lens of ['code', 'codigo']) {
+    const { router } = open(`${PROJECT}?lens=${lens}`)
+    expect(await screen.findByText(/Ainda não há uma prévia disponível/)).toBeTruthy()
+    expect(screen.queryByRole('tab')).toBeNull()
+    expect(router.state.location.pathname).toBe(PROJECT)
+    await waitFor(() => expect(router.state.status).toBe('idle'))
+    cleanup()
+  }
 })
 
 test('um Projeto que o Hub não acha, nos endereços novos: não encontrado', async () => {

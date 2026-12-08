@@ -54,8 +54,6 @@ const WITHOUT_ROUTE = [
   'deleteTool',
   'getTool',
   'listTools',
-  'readProjectFile',
-  'readProjectSource',
 ]
 
 function projectOperations(): Operation[] {

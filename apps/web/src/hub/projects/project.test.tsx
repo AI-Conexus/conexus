@@ -61,7 +61,7 @@ test('o Projeto mostra o nome e a data, e o dono vê "Apagar Projeto"', async ()
   expect(screen.getByRole('button', { name: 'Apagar Projeto' })).toBeTruthy()
 })
 
-test('o nome do Projeto é um título por largura, com o nome inteiro no title, em cada aba', async () => {
+test('o nome do Projeto é um título por largura, com o nome inteiro no title, e o Construir não tem abas', async () => {
   hub(done)
   const conexus = createConexus(createMemoryHistory({ initialEntries: [PROJECT] }))
   render(<Conexus conexus={conexus} />)
@@ -69,10 +69,8 @@ test('o nome do Projeto é um título por largura, com o nome inteiro no title, 
   const titles = await screen.findAllByRole('heading', { name: 'Pedidos' })
   expect(titles).toHaveLength(2)
   for (const title of titles) expect(title.getAttribute('title')).toBe('Pedidos')
-  expect(screen.getByRole('tablist', { name: 'Projeto' })).toBeTruthy()
-  fireEvent.click(screen.getByRole('tab', { name: 'Código' }))
+  expect(screen.queryByRole('tablist')).toBeNull()
   await waitFor(() => expect(conexus.router.state.status).toBe('idle'))
-  expect(screen.getAllByRole('heading', { name: 'Pedidos' })).toHaveLength(2)
 })
 
 test('o membro vê o Sobre sem "Apagar Projeto", e quem pode apagar', async () => {

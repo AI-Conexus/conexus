@@ -277,14 +277,6 @@ export * from './questions.ts'
 export { READER_ZONE, READER_ZONE_HEADER, ReadCut, ReaderZone } from './read-cut.ts'
 export * from './roles.ts'
 export { RunId } from './runs.ts'
-export {
-  ProjectSource,
-  readProjectFile,
-  readProjectSource,
-  SOURCE_FILE_MAX_BYTES,
-  SOURCE_MAX_FILES,
-  SourceFile,
-} from './source.ts'
 export { getStatus, HubStatus, Start, Version } from './status.ts'
 export * from './teams.ts'
 export * from './tools.ts'
