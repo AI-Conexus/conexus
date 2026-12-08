@@ -34,7 +34,8 @@ in the recommendation after.
 ## Origin on every claim
 
 `file:line` at a pin, an official doc with its date, a run's output, or the founder's word with its
-date. A claim with none is *não verificado* and reaches no verdict. Where each source is read, and
+date. A claim with none is *não verificado* and reaches no verdict,
+option or founder's page. Where each source is read, and
 the labels, are in [sources](references/sources.md).
 
 ## How to work
@@ -65,8 +66,7 @@ the labels, are in [sources](references/sources.md).
 
 ## Self-check
 
-No separate reader. Before closing, reopen every cited `file:line` and quote, as
-[sources](references/sources.md) says, and mark each row's label. Firstmate reads the study and
+No separate reader: run [sources](references/sources.md#the-self-check). Firstmate reads the study and
 takes it to the founder.
 
 ## Stop and ask

@@ -63,6 +63,10 @@ or outside the radius, is an amendment with the founder. Never decide it in the 
 typecheck, naming only tests not yet green since your last edit. A changed screen was looked at in
 its changed states (T23).
 
+## The pull request
+
+Its text follows [pull request](references/pull-request.md).
+
 ## The report
 
 What ran, with each result, and what was not proved; each criterion with its test, each row with

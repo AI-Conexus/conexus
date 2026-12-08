@@ -1,9 +1,8 @@
 # The study report
 
 Kept outside the repository ([delivery L21](../../../../docs/guides/delivery.md)); the cartão copies
-its reference table, and a one-way door leaves a decision record. Each claim carries its origin:
-`file:line` with the version or commit and a short verbatim snippet, an official doc with its date,
-or the founder's word with its date.
+its reference table, and a one-way door leaves a decision record. A cited `file:line` carries a short
+verbatim snippet.
 
 ## The template
 

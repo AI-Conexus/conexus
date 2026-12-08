@@ -14,8 +14,9 @@ The cartão text:
 
 **O roteiro de uso.** <o [plano de teste](use-script.md), num bloco `markdown`>
 
-**O que você faz, e quando.** Antes: <o que fornece>. No começo: aprova esta página. No fim: faz o
-roteiro, diz o que viu e aprova os textos das telas.
+**O que você faz, e quando.** Antes: <o que fornece>. No começo: aprova esta página. Um agente prova o roteiro.
+
+**Os textos das telas.** <novos ou mudados, por tela; ou "nenhum">
 
 **Antes do merge.** <o que precisa existir antes do merge da nota de publicação, com cada variável
 nova do servidor escrita antes dele; cada item é conferido um a um; ou "nada">
@@ -145,7 +146,7 @@ What the builder does not touch, and what stops it: the points only a test revea
   guide rule the study found resting only on "implemented so". Never a fact a run can show, a
   technical choice where the references converge, the wording of a library's output, or a
   near-hypothetical case.
-- Every piece the use script touches has its row in the reference table, and every file the units
+- Every row [code C75](../../../../docs/guides/code.md) asks is in the table, and every file the units
   change is explained by a row or a contract. A remendo row without its proof and its
   [boundaries](../../../../docs/reference/boundaries.md) entry goes back to the study.
 - Each invariant stated in prose has its criterion and named test.
@@ -173,7 +174,7 @@ The reader answers each with the card's line.
    reader? A field nobody reads leaves the contract.
 6. Does each unit's "O raio da mudança" give every shape its template asks, and the model file its
    verdict on C21, C23 and C26?
-7. Opened at the installed version, does every cell of the reference table, and every reference
+7. In which reference does each new piece, stored field and guard exist? Opened at the installed version, does every cell of the reference table, and every reference
    line a unit cites, say what the card claims? Has every row its unit or a reason to stay out, and
    every built row its trace?
 8. Has every foreign key its "ao apagar"?

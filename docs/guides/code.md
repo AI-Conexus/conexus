@@ -254,9 +254,10 @@ Owners next door: [architecture](../architecture.md) for concepts and compositio
   requires is an entry by rule: the compiler's entry point, imported by nothing. Founder,
   2026-10-15: "2. A". [knip, review]
 - **C75.** Before a custom mechanism, its author **must** compare the native public API at the
-  installed version in the step's reference table: one row per piece the use script touches, with
-  `main`'s file, the reference as `package@version` or `repo@commit` with `file:line`, how it does
-  the piece, and a verdict. **Nativo** uses the library's public API as is; **embrulhado** adds our
+  installed version in the step's reference table: one row per piece the use script touches and per new
+  piece, stored field and guard, with `main`'s file, the reference as `package@version` or `repo@commit` with `file:line`, how it does
+  the piece, and a verdict. A row with no reference names where it was searched. Code that serves one
+  transition only is not permanent: its row says what removes it. **Nativo** uses the library's public API as is; **embrulhado** adds our
   code to it, and one line says what ours adds; **remendo** is our own mechanism, and needs a
   run at the installed version proving that no native candidate serves, its
   [boundaries](../reference/boundaries.md) entry naming the package version, and its decision

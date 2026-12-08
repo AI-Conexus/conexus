@@ -6,9 +6,7 @@ Read only when the step creates or changes a screen.
    ([study screens](../../conexus-study/references/screens.md)).
 2. The card carries the images: the shots the prototype follows and the box layouts at 1280 and
    390 px, from the two or three of different organisation the study made.
-3. The summary of the `shape` interview, phase 3, becomes the card's screens part. The interview's
-   questions went to the founder through firstmate in Portuguese, never by Impeccable's own
-   interview ([delivery L23](../../../../docs/guides/delivery.md)).
+3. The summary of the `shape` interview, phase 3, becomes the card's screens part.
 4. Use `onboard` when the step has a first time, and fill the matrix's "primeira vez" and "sem
    permissão" columns for every screen.
 5. A matrix cell that declares "sem detalhe" or "não abre" for something the person sees **must**
@@ -18,6 +16,3 @@ Read only when the step creates or changes a screen.
 6. Piece before screen ([design V62](../../../../docs/guides/design.md)): the card lists the
    `ui/` pieces each screen uses and the new ones it needs. Each new piece gets its reference
    table row, its showcase entry and its `DESIGN.md` line in the unit of the screen that uses it.
-7. A finding of Impeccable never blocks alone; [delivery L12](../../../references/delivery.md)
-   judges it. Which commands, hooks and configuration Conexus allows is owned by
-   [Impeccable](../../../../docs/reference/impeccable.md).

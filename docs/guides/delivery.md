@@ -16,7 +16,7 @@ product decision, security boundary or operational prohibition.
 
 ## 6. What the repository keeps
 
-- **L21.** The repository **must** keep only what changes what the next agent does: the use line in
+- **L21.** The repository **must** keep only what changes what the next agent does: the proof's line in
   the card's approval record (L6), a proof's criterion and result in its decision record, a learned rule in its
   guide, the study's reference table in the card; and, in `knowledge/`, one page per subject that describes what `main` holds, written in the pull request that brings the code it names or the next one, never for code that is not in `main`. Study reports and proofs stay in `conexus-notes`, in `cards/<n>-<name>/` or `assuntos/<subject>/`, as `<date>-<name>.md` notes; what
   only proves a stage was done stays in the pull request. The site publishes only what `site/published.json` names; the rest of `docs/` is for agents and the team, read on GitHub. [check-docs]

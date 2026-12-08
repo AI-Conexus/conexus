@@ -59,9 +59,6 @@ match label:
   recommendation, and the founder's page never says "a referência faz" for it.
 - **não faz**: with where it was searched.
 
-A claim with no `file:line` and no quoted sentence is **não verificado** and never reaches the
-founder's page or an option table.
-
 ## The self-check
 
 The author reopens every cited `file:line`, docs quote and prototype output, and answers: does the

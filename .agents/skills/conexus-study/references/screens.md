@@ -27,12 +27,10 @@ it needs.
 ## Impeccable
 
 [Impeccable](../../../../docs/reference/impeccable.md) owns which of its commands, hooks and
-configuration Conexus allows; read it before using it.
+configuration Conexus allows, and its rules; read it before using it.
 
 - Run `critique` on today's screen and on the references' shots.
 - Take the questions of the `shape` interview, phase 1 (what the screen is for, who arrives, what
-  they do first, which states matter), to the founder through firstmate in Portuguese
-  ([delivery L23](../../../../docs/guides/delivery.md)); never run its own interview.
-- A finding of it never blocks alone; [delivery L12](../../../references/delivery.md) judges it.
+  they do first, which states matter), to the founder.
 - A card with a screen carries the box layouts, and its state matrix gains the columns "primeira
   vez" and "sem permissão" ([card](../../conexus-scope/references/card.md)).
