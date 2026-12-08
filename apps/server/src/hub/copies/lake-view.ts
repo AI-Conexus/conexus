@@ -61,6 +61,16 @@ async function stored(database: Database, scope: CompanyScope, at: OfConnection)
   })
 }
 
+/** What the copy was set to; every field null on a connection with no copy. */
+function settingsOf(copy: Awaited<ReturnType<typeof stored>>['copy']) {
+  return {
+    interval: copy?.interval ?? null,
+    startDate: copy?.startDate ?? null,
+    fullRead: copy?.fullRead ?? null,
+    nextFull: copy?.fullDueAt?.toISOString() ?? null,
+  }
+}
+
 function sumOf(carried: readonly { read: number; written: number }[]) {
   return {
     read: carried.reduce((sum, each) => sum + each.read, 0),
@@ -113,13 +123,7 @@ export async function lakeTablesOf(
     : row.lake?.ready === true
       ? ({ kind: 'READY' } as const)
       : ({ kind: 'NOT_READY' } as const)
-  const empty = {
-    interval: row.copy?.interval ?? null,
-    startDate: row.copy?.startDate ?? null,
-    fullRead: row.copy?.fullRead ?? null,
-    nextFull: row.copy?.fullDueAt?.toISOString() ?? null,
-    lastRun: null,
-  }
+  const empty = { ...settingsOf(row.copy), lastRun: null }
   if (unavailable) return LakeTablesOfConnection.parse({ lake, ...empty, tables: [] })
   const [dictionary, progress] = await Promise.all([
     deps.source.columns(at),

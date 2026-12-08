@@ -3,7 +3,7 @@ import type { CompanyId, ConnectionId, ConnectorId, SetLakeCopy } from '@conexus
 import { eq, inArray, sql } from 'drizzle-orm'
 import type { CommandTx } from '../../platform/database.ts'
 import type { CopyColumn, CopyTable } from '../connectors/public.ts'
-import { NEXT_DUE, NEXT_FULL } from './lake-clock.ts'
+import { NEXT_DUE, NEXT_FULL } from './lake-due.ts'
 import { lakeCopy, lakeTable } from './tables.ts'
 
 export type Row = Readonly<{ id: string; source: string; name: string }>

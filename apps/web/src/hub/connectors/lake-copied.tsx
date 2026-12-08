@@ -230,6 +230,35 @@ function OtherTables(props: {
   )
 }
 
+/** "Ler tudo de novo" and "Salvar" with a table unmarked, each asked before it is sent. */
+function Confirmations(props: {
+  system: string
+  edit: Edit
+  writes: ReturnType<typeof useCopyWrites>
+}) {
+  const { edit, writes } = props
+  return (
+    <>
+      <ReadAgainDialog
+        open={edit.reading}
+        since={edit.savedSince}
+        system={props.system}
+        tables={edit.copied}
+        pending={writes.pending}
+        onConfirm={() => void writes.start({ whole: true })}
+        onCancel={() => edit.setReading(false)}
+      />
+      <LeaveDialog
+        open={edit.confirming}
+        tables={edit.leaving}
+        pending={writes.saving}
+        onConfirm={() => void writes.submit().then(() => edit.setConfirming(false))}
+        onCancel={() => edit.setConfirming(false)}
+      />
+    </>
+  )
+}
+
 /**
  * The copied tables of a connection and everything that changes them: the boxes, the other tables
  * of the system, the interval, "Desde" and "Leitura inteira", "Salvar", "Rodar agora" and
@@ -240,9 +269,7 @@ export function CopiedTables(props: Props & { editable: boolean; readAt: number 
   const edit = useCopyEdit(props)
   const writes = useCopyWrites(props, edit)
   const { picks, setPicks, interval, setInterval, since, setSince, savedSince } = edit
-  const { copied, others, dirty, reading, setReading } = edit
-  const { fullRead, setFullRead, savedFullRead } = edit
-  const { leaving, confirming, setConfirming } = edit
+  const { copied, others, dirty, setReading, leaving, setConfirming } = edit
   const { note, failure, nameRefusal, running, submit, start } = writes
   return (
     <section aria-label={LAKE_TABLES} className="flex flex-col gap-lg">
@@ -271,13 +298,13 @@ export function CopiedTables(props: Props & { editable: boolean; readAt: number 
         interval={interval}
         since={since}
         savedSince={savedSince}
-        fullRead={fullRead}
-        nextFull={fullRead === savedFullRead ? props.lake.nextFull : null}
+        fullRead={edit.fullRead}
+        nextFull={edit.fullRead === edit.savedFullRead ? props.lake.nextFull : null}
         dirty={dirty}
         saving={writes.saving}
         onInterval={setInterval}
         onSince={setSince}
-        onFullRead={setFullRead}
+        onFullRead={edit.setFullRead}
         onSave={() => (leaving.length > 0 ? setConfirming(true) : void submit())}
       />
       <Outcome note={dirty ? null : note} failure={failure} />
@@ -291,22 +318,7 @@ export function CopiedTables(props: Props & { editable: boolean; readAt: number 
         onRun={() => void start({ whole: false })}
         onReadAgain={() => setReading(true)}
       />
-      <ReadAgainDialog
-        open={reading}
-        since={savedSince}
-        system={props.entry.name}
-        tables={copied}
-        pending={writes.pending}
-        onConfirm={() => void start({ whole: true })}
-        onCancel={() => setReading(false)}
-      />
-      <LeaveDialog
-        open={confirming}
-        tables={leaving}
-        pending={writes.saving}
-        onConfirm={() => void submit().then(() => setConfirming(false))}
-        onCancel={() => setConfirming(false)}
-      />
+      <Confirmations system={props.entry.name} edit={edit} writes={writes} />
     </section>
   )
 }

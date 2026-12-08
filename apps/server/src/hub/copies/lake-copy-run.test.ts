@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { bodyOfStatus, runLakeCopy } from '@conexus/hub-api'
 import { codeOf } from '../identity/test-library.ts'
+import { fullDueIn, fullOf, NEXT_SUNDAY } from './test-lake-clock.ts'
 import {
   counts,
   finished,
@@ -14,7 +15,6 @@ import {
   specOf,
   wholeOf,
 } from './test-lake-copy.ts'
-import { fullDueIn, fullOf, NEXT_SUNDAY } from './test-lake-clock.ts'
 
 test('marcar depois: a tabela nova dispara a rodada que lê inteira só ela, e o horário não muda', async (t) => {
   const on = await lakeCopyOn(t)
