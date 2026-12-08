@@ -29,10 +29,26 @@ export type RunTable = Readonly<{
 }>
 
 /**
- * How far before its planning an operation's pass saves its point, for the difference between the
- * clocks and the source's own delay in listing a change. Chosen, not measured.
+ * How far back the saved point steps, for a row stamped before a pass and stored after it, and for
+ * the difference between the clocks. Nekt's Sankhya connector reads the same 10 minutes again.
  */
-const CHANGE_MARGIN_MS = 5 * 60_000
+const CHANGE_MARGIN_MS = 10 * 60_000
+const DAY_MS = 24 * 60 * 60_000
+
+/** A day, or a day and hour with no zone: the forms a source table's change column is read in. */
+const STAMP = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2})?$/
+
+/** The ceiling less the margin, in its own form: a day stays a day, an hour stays without a zone. */
+function steppedBack(ceiling: string): string {
+  if (!STAMP.test(ceiling)) return ceiling
+  const at = Date.parse(ceiling.length === 10 ? ceiling : `${ceiling}Z`) - CHANGE_MARGIN_MS
+  return new Date(at).toISOString().slice(0, ceiling.length)
+}
+
+/** A saved point past any zone's tomorrow hides every change before it. */
+function inFuture(point: string, now: number): boolean {
+  return /^\d{4}-\d{2}-\d{2}/.test(point) && point > new Date(now + DAY_MS).toISOString()
+}
 
 /** The tries of one page, as singer-sdk's `RESTStream` (`backoff_max_tries`, 5). */
 const TRIES = 5
@@ -167,7 +183,9 @@ async function planOf(
 ): Promise<Plan> {
   const { mode } = run.table
   const { date } = a
-  const point = run.whole ? undefined : a.bookmark?.replication_key_value
+  const saved = run.whole ? undefined : a.bookmark?.replication_key_value
+  const spoiled = mode.kind === 'CHANGED' && saved !== undefined && inFuture(saved, a.deps.now())
+  const point = spoiled ? undefined : saved
   const whole = point === undefined
   if (mode.kind === 'FULL') return { filters: [{ kind: 'ALL' }], point: null, whole }
   if (mode.kind === 'CHANGED') {
@@ -186,7 +204,8 @@ async function planOf(
       a.deps,
       run.stream,
     )
-    return ceiling.kind === 'CEILING' ? { filters, point: ceiling.value, whole } : ceiling
+    if (ceiling.kind !== 'CEILING') return ceiling
+    return { filters, point: ceiling.value === null ? null : steppedBack(ceiling.value), whole }
   }
   const counted =
     point === undefined
@@ -209,13 +228,20 @@ function rereadOf({ whole, filters, version }: Pass): Pick<Bookmark, 'reread'> {
   return { reread: { from, to: rest.at(-1) ?? from, version } }
 }
 
+/**
+ * A source table's pass that brought no row moves no point, since an empty answer is nothing new or
+ * a wrong one; a whole one keeps none, so the next round reads the table again. An operation's point
+ * is the task's clock and moves: a quiet source would expire it (HTTP 410).
+ */
 function doneOf(run: RunTable, pass: Pass, before: Bookmark | undefined, now: number): Bookmark {
-  const { mode } = run.table
+  const { mode, source } = run.table
   if (mode.kind === 'FULL') return {}
-  if (mode.kind === 'WINDOW')
-    return { replication_key_value: monthAt(thisMonth(now)), ...rereadOf(pass) }
-  const value = latest([pass.point, run.whole ? null : before?.replication_key_value])
-  return value === undefined ? {} : { replication_key_value: value }
+  const reached = mode.kind === 'WINDOW' ? monthAt(thisMonth(now)) : pass.point
+  const silent = source.kind === 'TABLE' && !pass.brought
+  const earlier = pass.whole ? undefined : before?.replication_key_value
+  const value = (silent ? null : reached) ?? earlier
+  const reread = mode.kind === 'WINDOW' ? rereadOf(pass) : {}
+  return value === undefined ? reread : { replication_key_value: value, ...reread }
 }
 
 function advanced(
@@ -243,6 +269,7 @@ async function newPass(
     after: null,
     point: plan.point,
     whole: plan.whole,
+    brought: false,
     plannedSince: a.date,
   }
 }
@@ -316,7 +343,8 @@ export async function readTable(
       await deps.write(
         recordLine({ stream: run.stream, columns: run.columns, row, version: current.version }),
       )
-    const cut = ceiling === undefined ? current : { ...current, ceiling }
+    const brought = current.brought || page.rows.length > 0
+    const cut = { ...current, brought, ...(ceiling === undefined ? {} : { ceiling }) }
     ;({ pass, done } = advanced(cut, page))
     if (!done) {
       bookmarks[run.stream] = { ...before, pass }

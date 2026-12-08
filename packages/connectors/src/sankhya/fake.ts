@@ -248,7 +248,8 @@ async function testRoute(request: Request, url: URL, tables: CopyTables): Promis
 /**
  * A Sankhya that answers in the shapes the real gateway sent, with invented rows. One token is one session: a
  * second call on a token while the first is unanswered gets the gateway's envelope "4" (409 on REST).
- * Its read queries run on the tables of `sales`, Padaria Sol's Matriz when none is given.
+ * Its read queries run on the tables of `sales`, Padaria Sol's Matriz when none is given, and `now`
+ * is the clock its `SYSDATE` answers.
  */
 /** A 429 while the switch counts down, with the wait it names. */
 function busyAnswer(switches: SankhyaSwitches): Response | null {
@@ -261,8 +262,10 @@ function busyAnswer(switches: SankhyaSwitches): Response | null {
   )
 }
 
-export function sankhyaFake(options: { sales?: SalesSet } = {}): SankhyaFake {
-  const { query, tables } = openSales(options.sales ?? PADARIA_SOL_MATRIZ)
+export function sankhyaFake(
+  options: { sales?: SalesSet; now?: () => number } = {},
+): SankhyaFake {
+  const { query, tables } = openSales(options.sales ?? PADARIA_SOL_MATRIZ, options.now)
   const orders = orderBook()
   const switches: SankhyaSwitches = {
     refuse: new Set(),

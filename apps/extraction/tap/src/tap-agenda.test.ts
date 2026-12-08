@@ -44,11 +44,11 @@ function point(run: TapRun) {
   return lastState(run).bookmarks.eventos?.replication_key_value
 }
 
-function minutesBefore(now: number, minutes = 5) {
+function minutesBefore(now: number, minutes = 10) {
   return new Date(now - minutes * MINUTE).toISOString()
 }
 
-test('a primeira rodada lê tudo e guarda o instante em que foi planejada, menos 5 minutos', async () => {
+test('a primeira rodada lê tudo e guarda o instante em que foi planejada, menos 10 minutos', async () => {
   const { round } = await calendar()
   const first = await round(FIRST)
   assert.equal(recordsOf(first, 'eventos').length, 8)
