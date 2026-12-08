@@ -17,8 +17,24 @@ system's official document, and write each answer with its link in the pull requ
 4. Do the sort and the comparison of the key use the same order?
 
 Then measure, read only and by counts: the rows with no change date, and the source's total against
-the lake's. With no reliable date, read a small table whole (`FULL`). For any other, ask before you
-choose.
+the lake's. Choose the read and the delete strategy from [sync strategies](sync-strategies.md).
+
+### Read it whole or by date
+
+A date column that exists proves nothing. The founder approved on 2026-12-08, for
+[#1947](https://github.com/AI-Conexus/conexus/issues/1947):
+
+| When | The way |
+| --- | --- |
+| A whole read costs about one page | Whole |
+| A source document promises the date is filled on create and edit | By date, plus the weekly whole read |
+| No such promise, and a whole read takes about **200 calls or less** | Whole on every round |
+| No such promise, and it takes more | By date or month, plus the weekly whole read, with the gap written down |
+
+The 200 calls are for one table in one round. A table with no date and no month is read whole
+([0080](../../../../docs/decisions/lakehouse/0080-copy-declared-per-table-raw-appends.md)). The
+weekly whole read is [#1460](https://github.com/AI-Conexus/conexus/issues/1460): check that it is in
+`main` before you count on it.
 
 **An offset list needs the source's total or next mark.** In a copy, an empty page after the first is
 `PAGE_MISSING`, not the end (`nextOf` in `packages/connector-sdk/src/tables-operation.ts`). With no

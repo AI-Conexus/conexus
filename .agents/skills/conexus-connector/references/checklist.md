@@ -50,6 +50,8 @@ that fails is a finding with its file and line; the review skill labels it.
 
 - The PR answers the [four questions](lake.md#before-a-table-goes-to-the-lake) for each table, with
   the link to the system's document. A client's base counts only as a measurement.
+- Each table names its read mode, its delete strategy and, for a `CHANGED` table, the measured
+  count of rows with an empty change date ([sync strategies](sync-strategies.md)).
 
 ## The skill
 
