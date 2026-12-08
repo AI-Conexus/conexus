@@ -19,11 +19,14 @@ export const OUTSIDE_DICTIONARY = { table: 'TSIEMP', column: 'DHALTER' } as cons
 /** The months the window table has rows in, two of them out of the calendar (A0D). */
 export const WINDOW_MONTHS = ['0208-12', '2026-08', '2026-09', '2026-10', '2026-11', '2109-07']
 
-/** What the test routes change between two reads (criterion 16): a note, a NF-e's events, a new column. */
+/** What the test routes change between two reads (criterion 16): a note, a NF-e's events, a new column, a table with no row. */
 export type CopyTables = Readonly<{
   note(nunota: number, action: 'ALTERAR' | 'CRIAR' | 'APAGAR', at?: string): boolean
   nfe(nunota: number): boolean
   addColumn(): string
+  /** A table that answers no row until `refill`; false when the copy has no such table. */
+  empty(table: string): boolean
+  refill(table: string): boolean
 }>
 
 /** A column Oracle declares with a scale, as the real `TGFCAB.VLRDESCPARCERIA` is `NUMBER(18,4)`; every other number declares none. */
@@ -211,6 +214,7 @@ export function copyTablesOn(database: DatabaseSync, decimal: string): CopyTable
     )
     .run()
   let added = 0
+  const emptied = new Set<string>()
   return {
     note(nunota, action, at = CHANGED_BY_TEST) {
       if (action === 'APAGAR') database.prepare('DELETE FROM TGFNFE WHERE NUNOTA = ?').run(nunota)
@@ -240,6 +244,21 @@ export function copyTablesOn(database: DatabaseSync, decimal: string): CopyTable
       database.exec(`ALTER TABLE TGFCAB ADD COLUMN ${name} TEXT`)
       describe('TGFCAB')
       return name
+    },
+    empty(table) {
+      if (!Object.hasOwn(DESCRIPTIONS, table) || emptied.has(table)) return false
+      database.exec(
+        `CREATE TABLE GUARDADA_${table} AS SELECT * FROM ${table}; DELETE FROM ${table}`,
+      )
+      emptied.add(table)
+      return true
+    },
+    refill(table) {
+      if (!emptied.delete(table)) return false
+      database.exec(
+        `INSERT INTO ${table} SELECT * FROM GUARDADA_${table}; DROP TABLE GUARDADA_${table}`,
+      )
+      return true
     },
   }
 }

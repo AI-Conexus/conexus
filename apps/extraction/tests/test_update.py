@@ -193,15 +193,15 @@ def _rows_by_month(task: Task) -> dict[str, int]:
 
 
 @pytest.mark.parametrize(
-    ("brought", "left"),
+    ("brought", "left", "kept"),
     [
-        (["2026-09", "2026-11"], {"2026-09": 1, "2026-11": 1}),
-        ([], {}),
+        (["2026-09", "2026-11"], {"2026-09": 1, "2026-11": 1}, False),
+        ([], {"2026-09": 2, "2026-10": 2, "2026-11": 2}, True),
     ],
     ids=["um mês do meio", "a janela inteira"],
 )
 def test_o_mes_que_a_fonte_esvaziou_sai_da_janela(
-    task: Task, brought: list[str], left: dict[str, int]
+    task: Task, brought: list[str], left: dict[str, int], kept: bool
 ) -> None:
     assert task.run(task.spec(JANELA, whole=False)) == 0
     _window_pass(task, brought, "99", reread=("2026-09", "2026-11"))
@@ -210,7 +210,8 @@ def test_o_mes_que_a_fonte_esvaziou_sai_da_janela(
     )
     outside = {"0208-12": 2, "2026-08": 2, "2109-07": 2}
     assert _rows_by_month(task) == dict(sorted((outside | left).items()))
-    assert updated.rows == 6 + len(left)
+    assert updated.rows == 6 + sum(left.values())
+    assert updated.kept is kept
 
 
 def test_a_janela_troca_o_que_leu(task: Task) -> None:
@@ -624,3 +625,104 @@ def test_o_historico_nao_devolve_a_nota_apagada(task: Task) -> None:
     applied = int(task.lake.load_table(("current", "sankhya_notas")).properties[APPLIED])
     assert applied == max(raw.scan().to_arrow().column(ROUND).to_pylist())
     assert not _records(raw.refresh().properties)
+
+
+def _emptied(table: str) -> dict[str, t.Any]:
+    return {"kind": "ERROR", "code": "COPY_SOURCE_EMPTIED", "table": table, "system": None}
+
+
+def _counted(task: Task, name: str) -> int:
+    return len(_rows(task, "current", name))
+
+
+def _nfe_emptied(task: Task) -> tuple[str, int]:
+    """A copy of the notes and their NF-e, then a source that answers no NF-e."""
+    first = task.spec(NOTAS, NFE, whole=False)
+    assert task.run(first) == 0
+    held = _counted(task, "sankhya_notas_nfe")
+    assert held > 0
+    task.change("esvaziar/TGFNFE")
+    return first["connectionId"], held
+
+
+def _again(task: Task, connection: str, *, may_empty: bool = False) -> dict[str, t.Any]:
+    spec = task.spec(NOTAS, NFE, whole=False, connection=connection)
+    if may_empty:
+        spec["tables"][1]["mayEmpty"] = True
+    assert task.run(spec) == 0
+    return task.aws.sent[-1]
+
+
+def test_a_tabela_que_volta_sem_linha_fica_e_as_outras_seguem(task: Task) -> None:
+    connection, held = _nfe_emptied(task)
+    task.change("notas/100000", {"acao": "ALTERAR"})
+    result = _again(task, connection)
+    assert result["outcome"] == _emptied("sankhya_notas_nfe")
+    assert _counted(task, "sankhya_notas_nfe") == held
+    assert result["tables"][1]["rows"] == held
+    assert _note_of(task, 100000)["vlrnota"] == Decimal("1.000000000")
+
+
+def test_a_rodada_seguinte_recusa_de_novo_vazia_e_completa_com_linhas(task: Task) -> None:
+    connection, held = _nfe_emptied(task)
+    assert _again(task, connection)["outcome"] == _emptied("sankhya_notas_nfe")
+    assert _again(task, connection)["outcome"] == _emptied("sankhya_notas_nfe")
+    assert _counted(task, "sankhya_notas_nfe") == held
+    task.change("devolver/TGFNFE")
+    assert _again(task, connection)["outcome"] == {"kind": "COMPLETE"}
+    assert _counted(task, "sankhya_notas_nfe") == held
+
+
+def test_a_rodada_que_a_pessoa_confirmou_esvazia_so_se_vier_vazia(task: Task) -> None:
+    connection, held = _nfe_emptied(task)
+    assert _again(task, connection)["outcome"] == _emptied("sankhya_notas_nfe")
+    task.change("devolver/TGFNFE")
+    assert _again(task, connection, may_empty=True)["outcome"] == {"kind": "COMPLETE"}
+    assert _counted(task, "sankhya_notas_nfe") == held
+    task.change("esvaziar/TGFNFE")
+    assert _again(task, connection, may_empty=True)["outcome"] == {"kind": "COMPLETE"}
+    assert _counted(task, "sankhya_notas_nfe") == 0
+    assert _again(task, connection)["outcome"] == {"kind": "COMPLETE"}
+
+
+@pytest.mark.parametrize(
+    ("emptied", "start_date", "outcome"),
+    [
+        (False, "2026-11-23", {"kind": "COMPLETE"}),
+        (True, "2026-10-01", _emptied("sankhya_notas")),
+    ],
+    ids=["nada desde a data", "a fonte vazia com notas desde a data"],
+)
+def test_ler_de_novo_desde_uma_data(
+    task: Task, emptied: bool, start_date: str, outcome: dict[str, t.Any]
+) -> None:
+    first = task.spec(NOTAS, whole=False)
+    assert task.run(first) == 0
+    held = _counted(task, "sankhya_notas")
+    if emptied:
+        task.change("esvaziar/TGFCAB")
+    again = task.spec(NOTAS, whole=True, start_date=start_date, connection=first["connectionId"])
+    assert task.run(again) == 0
+    assert task.aws.sent[-1]["outcome"] == outcome
+    assert _counted(task, "sankhya_notas") == (held if emptied else 0)
+
+
+def test_a_inteira_retomada_que_termina_numa_pagina_vazia(task: Task) -> None:
+    nunota, order = _one_note(task)
+    version = 10**15
+    row = _note(task, nunota, _sdc_table_version=version, **{ARRIVAL: 1})
+    _round(task, "sankhya_notas", order, row)
+    _round(task, "sankhya_notas", order + 1, None, complete=version)
+    updated = _updater(task).update(
+        "sankhya_notas", key=["nunota"], mode={"kind": "FULL"}, history=False, since=None
+    )
+    assert updated == UpdateCounts(rows=1, whole=True, kept=False)
+
+
+def test_a_rodada_que_leu_linha_nao_pergunta_nada_a_mais(task: Task) -> None:
+    first = task.spec(NFE, whole=False)
+    assert task.run(first) == 0
+    task.athena.executions.clear()
+    assert task.run(task.spec(NFE, whole=False, connection=first["connectionId"])) == 0
+    asked = [sql.split(" ", 1)[0] for sql in task.athena.statements]
+    assert asked == ["MERGE", "MERGE", "DELETE", "DELETE", "SELECT"]

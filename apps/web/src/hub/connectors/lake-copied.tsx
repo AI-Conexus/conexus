@@ -4,6 +4,7 @@ import type {
   ConnectorEntry,
   LakeInterval,
   LakeTablesOfConnection,
+  RunLakeCopy,
 } from '@conexus/hub-api'
 import { LAKE_INTERVAL_DEFAULT } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
@@ -14,6 +15,7 @@ import { Alert } from '../../ui/alert.tsx'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../../ui/collapsible.tsx'
 import { SectionTitle } from '../../ui/list.tsx'
 import { Controls, RunBar } from './lake-copied-controls.tsx'
+import type { Emptying } from './lake-copied-row.tsx'
 import { CopiedRow } from './lake-copied-row.tsx'
 import type { Picks, Table } from './lake-pick.ts'
 import { copyBody, groupsOf, isMarked, picksOfCopied, prefixOf } from './lake-pick.ts'
@@ -100,10 +102,10 @@ function useCopyWrites(props: Props, edit: Edit) {
     setNote(dateEffectText(savedSince, since))
   }
 
-  async function start(whole: boolean) {
+  async function start(body: RunLakeCopy) {
     setFailure(null)
     try {
-      await run.mutateAsync({ params, body: { whole } })
+      await run.mutateAsync({ params, body })
     } catch (error) {
       setFailure(sentenceOf(error))
     }
@@ -142,6 +144,7 @@ function CopiedList(props: {
   since: string | null
   running: boolean
   editable: boolean
+  emptying: Emptying
   onPicks: (picks: Picks) => void
 }) {
   return groupsOf(props.tables, props.entry.subjects).map((group) => (
@@ -155,6 +158,7 @@ function CopiedList(props: {
           running={props.running}
           system={props.entry.name}
           editable={props.editable}
+          emptying={props.emptying}
           onPicks={props.onPicks}
         />
       ))}
@@ -237,6 +241,11 @@ export function CopiedTables(props: Props & { editable: boolean; readAt: number 
         since={lake.startDate}
         running={running}
         editable={props.editable}
+        emptying={{
+          running,
+          pending: writes.pending,
+          send: (mayEmpty) => start({ whole: false, mayEmpty }),
+        }}
         onPicks={setPicks}
       />
       {props.editable && others.length > 0 && (
@@ -268,7 +277,7 @@ export function CopiedTables(props: Props & { editable: boolean; readAt: number 
         stale={since !== savedSince}
         again={again.length}
         stop={writes.stop}
-        onRun={() => void start(false)}
+        onRun={() => void start({ whole: false })}
         onReadAgain={() => setReading(true)}
       />
       <ReadAgainDialog
@@ -277,7 +286,7 @@ export function CopiedTables(props: Props & { editable: boolean; readAt: number 
         system={entry.name}
         tables={again}
         pending={writes.pending}
-        onConfirm={() => void start(true)}
+        onConfirm={() => void start({ whole: true })}
         onCancel={() => setReading(false)}
       />
       <LeaveDialog

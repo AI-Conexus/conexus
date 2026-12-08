@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { CompanyId, ConnectionId, LakeTableName } from '@conexus/hub-api'
+import type { CompanyId, ConnectionId, LakeTableName, RunLakeCopy } from '@conexus/hub-api'
 import { LakeRunId } from '@conexus/hub-api'
 import { and, eq, isNull, sql } from 'drizzle-orm'
 import type { AwsAnswer, CopyQueue, CopyTasks, LakeTables, Where } from '../../platform/aws.ts'
@@ -232,7 +232,7 @@ export function createLakeRuns(input: LakeRunDeps) {
     at: CompanyScope,
     connection: ConnectionId,
     cause: 'CLOCK' | 'NOW',
-    whole = false,
+    { whole, mayEmpty }: RunLakeCopy = { whole: false },
     write: Writer = (work) => deps.database.command(at, work),
   ): Promise<StartAnswer> {
     const fields = { companyId: at.companyId, connectionId: connection, cause }
@@ -253,7 +253,15 @@ export function createLakeRuns(input: LakeRunDeps) {
     deps.watch.opened(at.companyId, run)
     starting.add(run)
     const order = startedAt.getTime()
-    const job: Promise<void> = start(deps, line, { at, connection, run, order, whole, copy })
+    const job: Promise<void> = start(deps, line, {
+      at,
+      connection,
+      run,
+      order,
+      whole,
+      mayEmpty,
+      copy,
+    })
       .then(() => undefined)
       .catch((error: unknown) => logFailure(deps.log, databaseFailure(error)))
       .finally(() => {

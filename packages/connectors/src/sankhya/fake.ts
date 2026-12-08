@@ -229,12 +229,16 @@ const NoteChange = z.object({
     .optional(),
 })
 
-/** The double's own routes, which no real Sankhya has: a test changes a note, a NF-e or the columns between two reads. */
+/** The double's own routes, which no real Sankhya has: a test changes a note, a NF-e, the columns or what a table holds between two reads. */
 async function testRoute(request: Request, url: URL, tables: CopyTables): Promise<Response> {
   const [, , what, id] = url.pathname.split('/')
   const nunota = Number(id)
   if (request.method !== 'POST') return json({ code: 'NOT_FOUND' }, 404)
   if (what === 'colunas' && id === undefined) return json({ coluna: tables.addColumn() })
+  if ((what === 'esvaziar' || what === 'devolver') && id !== undefined) {
+    const done = what === 'esvaziar' ? tables.empty(id) : tables.refill(id)
+    return done ? json({ tabela: id }) : json({ code: 'NOT_FOUND' }, 404)
+  }
   if (!Number.isSafeInteger(nunota)) return json({ code: 'NOT_FOUND' }, 404)
   if (what === 'notas') {
     const { acao, dtalter } = NoteChange.parse(await request.json())
@@ -262,9 +266,7 @@ function busyAnswer(switches: SankhyaSwitches): Response | null {
   )
 }
 
-export function sankhyaFake(
-  options: { sales?: SalesSet; now?: () => number } = {},
-): SankhyaFake {
+export function sankhyaFake(options: { sales?: SalesSet; now?: () => number } = {}): SankhyaFake {
   const { query, tables } = openSales(options.sales ?? PADARIA_SOL_MATRIZ, options.now)
   const orders = orderBook()
   const switches: SankhyaSwitches = {
