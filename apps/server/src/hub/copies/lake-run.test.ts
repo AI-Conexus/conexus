@@ -289,7 +289,7 @@ test('as colunas de novo: cada disparo relê o dicionário, e uma coluna nova da
   assert.ok(columns.some(({ name }) => name === coluna))
 })
 
-test('esvaziar no lago vale para a tabela pedida e só naquela rodada', async (t) => {
+test('esvaziar no lago lê inteira a tabela pedida, e só naquela rodada', async (t) => {
   const on = await lakeRunOn(t)
   const connection = await on.copied([
     { ...NOTAS, done: true },
@@ -305,7 +305,7 @@ test('esvaziar no lago vale para a tabela pedida e só naquela rodada', async (t
   const notas = { name: 'sankhya_notas', whole: false, mayEmpty: undefined }
   const parceiros = { name: 'sankhya_parceiros', whole: false, mayEmpty: undefined }
   const asked = await sentTables({ whole: false, mayEmpty: SourceTableId.parse('TGFPAR') })
-  assert.deepEqual(asked, [notas, { ...parceiros, mayEmpty: true }])
+  assert.deepEqual(asked, [notas, { ...parceiros, whole: true, mayEmpty: true }])
   assert.deepEqual(await sentTables(), [notas, parceiros])
   const unmarked = await sentTables({ whole: false, mayEmpty: SourceTableId.parse('TGFITE') })
   assert.deepEqual(unmarked, [notas, parceiros])

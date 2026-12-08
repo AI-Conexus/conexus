@@ -16,6 +16,7 @@ code:
   - packages/connector-sdk/src/tables-operation.ts
   - apps/extraction/src/conexus_extraction/update.py
   - apps/server/src/hub/copies/lake-close.ts
+  - apps/server/src/hub/copies/lake-spec.ts
 ---
 
 # What a pass keeps
@@ -25,8 +26,10 @@ code:
 A pass that read a table whole, or a window's months, removes the rows it did not bring. When it
 brought no row at all and would remove some, the [updater](../../apps/extraction/src/conexus_extraction/update.py)
 keeps them and the round ends `COPY_SOURCE_EMPTIED`; the other tables are updated and published. A
-person with `manageCopies` then confirms that the table is empty, which starts one round that may
-empty it (`mayEmpty`).
+person with `manageCopies` then confirms that the table is empty, which starts one round that
+[reads that table whole](../../apps/server/src/hub/copies/lake-spec.ts) and may empty it
+(`mayEmpty`): a read of only the recent months would leave the older ones. A
+window table read under a start date still keeps the months before that date.
 
 A short or empty page is not the end of a read by itself. For a source table, the
 [kit](../../packages/connector-sdk/src/tables-read.ts) then counts the rows from the same filter and

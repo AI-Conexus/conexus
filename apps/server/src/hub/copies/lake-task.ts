@@ -49,8 +49,8 @@ export const CopyTaskSpec = z.object({
   credential: z.record(z.string(), z.string()),
   /**
    * `whole`: the Hub asks the table read from the start. `mayEmpty`: a person said the table is
-   * empty, so a pass with no row removes its rows; sent only when true, since the parameter holds
-   * 8 KB and an older image refuses a field it does not know.
+   * empty, so a pass with no row removes its rows; the Hub asks that table `whole` too. Sent only
+   * when true, since the parameter holds 8 KB and an older image refuses a field it does not know.
    */
   tables: z
     .array(

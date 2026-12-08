@@ -140,7 +140,8 @@ type RoundSpec =
 
 /**
  * The round's spec, the one value the task receives: the tables with the name and `whole` of
- * each (a first load, or Ler de novo where the start date limits it), the start date in every
+ * each (a first load, Ler de novo where the start date limits it, or a table a person said is
+ * empty, since only a whole read can say so), the start date in every
  * round, and the connection's login opened from its seal (S8). Null: the connection left. FAILED:
  * the source gave no login, so the round ends there.
  */
@@ -169,12 +170,15 @@ export async function specOf(
     account: opened.account,
     startDate: copy.startDate,
     credential: opened.credential,
-    tables: copy.tables.map((table) => ({
-      source: table.source,
-      name: table.name,
-      whole: table.firstLoad || reread.includes(table),
-      ...(table.source === started.mayEmpty ? { mayEmpty: true } : {}),
-    })),
+    tables: copy.tables.map((table) => {
+      const confirmedEmpty = table.source === started.mayEmpty
+      return {
+        source: table.source,
+        name: table.name,
+        whole: table.firstLoad || reread.includes(table) || confirmedEmpty,
+        ...(confirmedEmpty ? { mayEmpty: true } : {}),
+      }
+    }),
     lake: { bucketArn: `arn:aws:s3tables:${region}:${account}:bucket/${lake.bucket}`, region },
     resultObject: runResultObject(lake.where, started.run),
     publish:
