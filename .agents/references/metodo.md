@@ -487,3 +487,9 @@ Muda, só de documentos: o passo 9 de `add.md`, na skill `conexus-connector`, ma
 Em 2026-12-07, ao cartão #1650, à pergunta "Posso fazer o merge do PR 1912, e depois corrigir as duas linhas do guia e fazer o merge da correção quando os testes passarem?", o fundador respondeu: "Pode fazer o merge" (L20).
 
 Muda, só de documentos: o passo 9 de `add.md`, na skill `conexus-connector`, manda pôr o `perProject` do conector no valor `PER_PROJECT` de `packages/connectors/src/calls.ts`, que o `catalog.test.ts` compara com as definições, e deixa de citar o `kernel.test.ts`, que não existe mais. Nenhuma regra muda.
+
+## Mudança de método: o conector começa por um comando
+
+Em 2026-12-07, ao cartão #1920, à pergunta se o código e o guia de conector podiam entrar na `main`, o fundador respondeu: "Nossa, pode fazer sim e já atualiza no package a skill que tem. Eu acho que a gente tem skill ali de criar conector, né? Deixar isso bem orientado." (L20).
+
+Muda, só de documentos: a skill `conexus-connector` passa a começar por `pnpm run new-connector`, dá o caminho de quem faz o primeiro conector e aponta as pastas de exemplo de hoje; em `add.md`, os passos 1, 4, 6 e 9 seguem o comando e o registro único em `CONNECTORS`. Nenhuma regra muda.
