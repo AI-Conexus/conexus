@@ -4,7 +4,7 @@ import { Button } from './button.tsx'
 import { cn } from './cn.ts'
 
 // Copied from shadcn's base-nova `code-block` (registry read with shadcn 4.23.0, 2026-10-27),
-// painted with brand tokens and cut to what the Código tab uses: the box, its header, the numbered
+// painted with brand tokens and cut to the box, its header and the numbered
 // lines. The counter reads `counter(line) / ''`, so the numbers are neither selected, copied nor read.
 export function CodeBlock({ className, ...props }: ComponentProps<'div'>) {
   return (

@@ -10,38 +10,6 @@ const PROJECT = `/companies/${COMPANY.id}/projects/${PEDIDOS.id}`
 
 afterEach(() => vi.restoreAllMocks())
 
-for (const lens of ['code']) {
-  test(`celular de verdade, aba ${lens}: o alto continua com Abrir app, que só a Prévia tira`, async () => {
-    vi.spyOn(globalThis, 'matchMedia').mockImplementation((media: string) =>
-      Object.assign(new EventTarget(), {
-        matches: true,
-        media,
-        onchange: null,
-        addListener: () => undefined,
-        removeListener: () => undefined,
-        dispatchEvent: () => true,
-      }),
-    )
-    server.use(
-      ...projectsRead({
-        projects: [PEDIDOS],
-        databaseReady: true,
-        mayDelete: true,
-        appVersion: 1,
-        publishedVersion: 1,
-      }),
-    )
-    render(
-      <Conexus
-        conexus={createConexus(
-          createMemoryHistory({ initialEntries: [`${PROJECT}?lens=${lens}`] }),
-        )}
-      />,
-    )
-    expect(await screen.findByRole('link', { name: 'Abrir app' })).toBeTruthy()
-  })
-}
-
 test('celular de verdade: a gaveta tem as mesmas entradas da barra do Projeto', async () => {
   vi.spyOn(globalThis, 'matchMedia').mockImplementation((media: string) =>
     Object.assign(new EventTarget(), {

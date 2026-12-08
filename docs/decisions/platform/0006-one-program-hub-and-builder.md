@@ -8,7 +8,7 @@ The founder asked whether the Hub and the Builder should be two programs; two st
 
 ## Decision
 
-One program at launch, two modules. The Builder reaches the Hub only through named ports; CI refuses a Builder file that reaches the Hub's database without a port, and new memory state seen by both sides. Basis: Purpose: fewer pieces for one person to publish and restore; creating a run and delivering an app stay one transaction; the way to split stays open. The bridge-cost reason leans on implemented so and is accepted because it would be new code even in an empty repository.
+One program, which mounts the Hub and `@conexus/agents`, where the Builder lives. The package reaches the Hub only through what the host hands it (`BuilderDeps`), and CI refuses an import that crosses: the server package exports nothing, and one program imports another only by name. Basis: purpose: fewer pieces for one person to publish and restore; the way to split stays open.
 
 ## Criterion
 
@@ -28,4 +28,4 @@ Updates interrupt people; a Builder defect takes the Hub down; server memory pas
 
 ## State
 
-Brought. Founder, 2026-10-12: "1 A".
+Brought. Founder, 2026-10-12: "1 A". Rewritten to the shape of today; founder, 2026-11-30: "2. Sim".

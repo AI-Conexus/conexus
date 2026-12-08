@@ -1,11 +1,10 @@
 import { z } from 'zod'
-import { CompanyId, Next, Page } from './companies.ts'
-import { CONNECTIONS_MAX, ConnectionId, OfferedRead } from './connectors.ts'
-import { ConversationId, Effort, ModelId } from './conversations.ts'
+import { CompanyId } from './companies.ts'
+import { ConnectionId, OfferedRead } from './connectors.ts'
+import { ConversationId } from './conversations.ts'
 import type { FailureCode } from './failures.ts'
-import { ProjectId } from './library-ids.ts'
+import type { ProjectId } from './library-ids.ts'
 import { MACHINE_FILE_FAILURES, MACHINE_TOOL, MachineFileQuery, SHOWN_TEXT_MAX } from './machine.ts'
-import { ATTEMPT_KEY_HEADER, defineOperation } from './operation.ts'
 
 /** The Assistant's controller, as Mastra's routes name it (`/agent-controller/assistant/…`, step 24.1). */
 export const ASSISTANT_CONTROLLER = 'assistant'
@@ -29,26 +28,6 @@ export const AutomationId = z
   .brand('AutomationId')
 export type AutomationId = z.infer<typeof AutomationId>
 
-/** The automation whose run opened the conversation, with its name at that run; kept after the automation goes. */
-const OpenedBy = z.object({ automationId: AutomationId, name: z.string() }).nullable()
-
-const ConversationHead = z.object({
-  id: ConversationId,
-  title: z.string().nullable(),
-  createdAt: z.iso.datetime(),
-  updatedAt: z.iso.datetime(),
-})
-
-/**
- * A conversation in the person's list: its Projeto with the name the row shows, or none when it
- * was born in the company. A Projeto no longer live has no name to show, so it reads as none.
- */
-export const AssistantConversationSummary = ConversationHead.extend({
-  project: z.object({ id: ProjectId, name: z.string() }).nullable(),
-  automation: OpenedBy,
-})
-export type AssistantConversationSummary = z.infer<typeof AssistantConversationSummary>
-
 /** A connection the conversation's place offers, and whether the conversation chose it. */
 export const SessionConnection = z.object({
   connectionId: ConnectionId,
@@ -57,13 +36,6 @@ export const SessionConnection = z.object({
   chosen: z.boolean(),
 })
 export type SessionConnection = z.infer<typeof SessionConnection>
-
-export const AssistantConversation = ConversationHead.extend({
-  projectId: ProjectId.nullable(),
-  automation: OpenedBy,
-  connections: z.array(SessionConnection),
-})
-export type AssistantConversation = z.infer<typeof AssistantConversation>
 
 /** The file of a conversation's machine, as a download: `GET`, the bytes with their type, for the owner alone. */
 export function assistantFilePath(ids: {
@@ -140,121 +112,17 @@ export type Overview = {
 
 const InCompany = z.object({ companyId: CompanyId })
 const OfConversation = InCompany.extend({ conversationId: ConversationId })
-const Chosen = z.array(ConnectionId).max(CONNECTIONS_MAX)
-const BASE = '/api/companies/{companyId}/assistant/conversations'
 const READ_FAILURES = [
   'NOT_FOUND',
   'SESSION_REQUIRED',
   'DATABASE_UNAVAILABLE',
 ] as const satisfies readonly FailureCode[]
 
-/** The longest text a person searches the conversation titles for. */
-export const CONVERSATION_SEARCH_MAX = 100
-
-export const listAssistantConversations = defineOperation({
-  id: 'listAssistantConversations',
-  summary:
-    'Lists the person’s own conversations with the Assistant, newest first, all of them or those of one Projeto, one place (Início or Automações) or whose title holds a text, without accent or case.',
-  method: 'GET',
-  path: BASE,
-  bodyLimit: 1024,
-  input: {
-    params: InCompany,
-    query: Page.extend({
-      projectId: ProjectId.optional(),
-      q: z.string().trim().min(1).max(CONVERSATION_SEARCH_MAX).optional(),
-      place: z.enum(['HOME', 'AUTOMATIONS']).optional(),
-    }),
-  },
-  success: {
-    status: 200,
-    body: z.object({ conversations: z.array(AssistantConversationSummary), next: Next }),
-  },
-  failures: READ_FAILURES,
-})
-
-export const createAssistantConversation = defineOperation({
-  id: 'createAssistantConversation',
-  summary: `Starts a conversation of the person with the Assistant, keyed by ${ATTEMPT_KEY_HEADER}, in the company or in one of its Projetos, with the connections it chose and the model chosen or the company’s default.`,
-  method: 'POST',
-  path: BASE,
-  bodyLimit: 4096,
-  input: {
-    params: InCompany,
-    body: z.object({
-      model: ModelId.optional(),
-      effort: Effort.optional(),
-      projectId: ProjectId.optional(),
-      connections: Chosen,
-    }),
-  },
-  attemptKey: true,
-  success: {
-    status: 201,
-    body: z.object({ conversation: AssistantConversation.extend({ model: ModelId }) }),
-  },
-  failures: [
-    ...READ_FAILURES,
-    'IDEMPOTENCY_CONFLICT',
-    'MODEL_UNKNOWN',
-    'MODEL_NO_ACCOUNT',
-    'EFFORT_UNSUPPORTED',
-  ],
-})
-
-export const readAssistantConversation = defineOperation({
-  id: 'readAssistantConversation',
-  summary:
-    'Reads one of the person’s conversations with the Assistant: its title, its Projeto and each connection its place offers, chosen or not.',
-  method: 'GET',
-  path: `${BASE}/{conversationId}`,
-  bodyLimit: 1024,
-  input: { params: OfConversation },
-  success: { status: 200, body: z.object({ conversation: AssistantConversation }) },
-  failures: [...READ_FAILURES, 'CONVERSATION_NOT_FOUND'],
-})
-
-export const setAssistantConnections = defineOperation({
-  id: 'setAssistantConnections',
-  summary:
-    'Changes the connections a conversation with the Assistant reads, for its next answers; keeps only those its place offers.',
-  method: 'PUT',
-  path: `${BASE}/{conversationId}/connections`,
-  bodyLimit: 4096,
-  input: { params: OfConversation, body: z.object({ connections: Chosen }) },
-  success: { status: 200, body: z.object({ conversation: AssistantConversation }) },
-  failures: [...READ_FAILURES, 'CONVERSATION_NOT_FOUND'],
-})
-
 /** The longest title a person gives a conversation. */
 export const CONVERSATION_TITLE_MAX = 120
 
 /** The title a person gives a conversation, as the screen's field and the Hub's guard both read it. */
 export const ConversationTitle = z.string().trim().min(1).max(CONVERSATION_TITLE_MAX)
-
-export const deleteAssistantConversation = defineOperation({
-  id: 'deleteAssistantConversation',
-  summary:
-    'Deletes one of the person’s own Assistant conversations: its answer stops, its machine is killed, its messages and files go. The Projeto, its app and its versions stay.',
-  method: 'DELETE',
-  path: `${BASE}/{conversationId}`,
-  bodyLimit: 1024,
-  input: { params: OfConversation },
-  success: { status: 204 },
-  failures: [...READ_FAILURES, 'CONVERSATION_NOT_FOUND'],
-})
-
-export const listAssistantConnections = defineOperation({
-  id: 'listAssistantConnections',
-  summary:
-    'Lists the connections a new conversation with the Assistant may choose, in the company or in one of its Projetos.',
-  method: 'GET',
-  path: '/api/companies/{companyId}/assistant/connections',
-  bodyLimit: 1024,
-  input: { params: InCompany, query: z.object({ projectId: ProjectId.optional() }) },
-  success: { status: 200, body: z.object({ connections: z.array(SessionConnection) }) },
-  failures: READ_FAILURES,
-})
 
 /**
  * The route that gives the bytes of a file of the conversation's machine, `GET` with the file's

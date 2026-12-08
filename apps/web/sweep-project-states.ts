@@ -1,6 +1,5 @@
-import { listAppVersions, readProjectFile, readProjectSource } from '@conexus/hub-api'
+import { listAppVersions } from '@conexus/hub-api'
 import type { Page } from 'playwright-core'
-import type { Replies } from './layout-harness.ts'
 import { failure, ok } from './layout-harness.ts'
 import { NO_PROJECTS_TITLE } from './src/hub/projects/project-state.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
@@ -20,41 +19,10 @@ import {
 const HOME = `/companies/${COMPANY.id}`
 const PROJECTS = `${HOME}/projects`
 const ABOUT = `${PROJECTS}/${PROJECT_ID}/about`
-const CODE = `${PROJECTS}/${PROJECT_ID}?lens=code`
-const SOURCE = `/api/companies/${COMPANY.id}/projects/${PROJECT_ID}/source`
 const VERSIONS = `${ABOUT}?part=versions`
 const OF_OWNER = { ...OWNER, ...projectsPage(COMPANY.id) }
 const NOBODY = { ...OWNER, ...projectsPage(COMPANY.id, { empty: true }), ...startsOn(COMPANY.id) }
 const OF_MEMBER = { ...OWNER, ...projectsPage(COMPANY.id, { mayDelete: false }) }
-
-/** A file with a keyword, a string, a comment and a function, over four lines. */
-const FILE_TEXT = `import { listar } from './listar'
-// as encomendas do dia
-export const encomendas = listar('hoje')
-export function total() { return encomendas.length }
-`
-
-/** The Projeto's first version, its files in the tree and the first one's text. */
-function withVersion(paths: string[], text = FILE_TEXT): Replies {
-  return {
-    ...OF_OWNER,
-    [`GET ${SOURCE}`]: ok(readProjectSource, {
-      version: 1,
-      commit: 'a'.repeat(40),
-      savedAt: '2026-10-21T12:00:00.000Z',
-      files: paths.map((path) => ({ path, bytes: 40 })),
-    }),
-    [`GET ${SOURCE}/file`]: ok(readProjectFile, { text }),
-  }
-}
-
-async function openFiles(page: Page) {
-  await waitFor(page, 'Versão 1, guardada em')
-  if ((page.viewportSize()?.width ?? 0) < 768) {
-    await page.getByRole('button', { name: 'Arquivos', exact: true }).click()
-  }
-  await page.getByRole('tree', { name: 'Arquivos do app' }).waitFor()
-}
 
 async function openDeletion(page: Page) {
   await page.getByRole('button', { name: 'Apagar Projeto', exact: true }).click()
@@ -128,23 +96,6 @@ export const PROJECT_STATES: State[] = [
       }),
     },
     settle: (p) => waitFor(p, 'Nenhuma versão ainda.'),
-  },
-  {
-    name: 'Projeto, Código com a árvore',
-    path: CODE,
-    replies: withVersion([
-      'package.json',
-      'src/router.tsx',
-      'src/pages/encomendas.tsx',
-      'src/components/ui/button.tsx',
-    ]),
-    settle: openFiles,
-  },
-  {
-    name: 'Projeto, Código de um app vazio',
-    path: CODE,
-    replies: withVersion([]),
-    settle: (p) => waitFor(p, 'Este app ainda está vazio'),
   },
   {
     name: 'apagar Projeto, a confirmação',

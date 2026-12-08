@@ -44,27 +44,13 @@ const ENTRIES: Record<string, Entry> = {
   revokeProjectConnection: { reason: 'FORBIDDEN', params: { connectionId: randomUUID() } },
 }
 
-// Declared with no route yet: when one gains a route, this test asks for its entry above.
-const WITHOUT_ROUTE = [
-  'createConversation',
-  'listConversations',
-  'readConversation',
-  'createTool',
-  'createToolVersion',
-  'deleteTool',
-  'getTool',
-  'listTools',
-  'readProjectFile',
-  'readProjectSource',
-]
-
 function projectOperations(): Operation[] {
   return Object.values(api).flatMap((value) =>
     isDeclaredOperation(value) && value.path.includes('{projectId}') ? [value] : [],
   )
 }
 
-/** The doors with `{projectId}` that have a Fastify route; each must have an entry, and the rest a reason. */
+/** The doors with `{projectId}` that have a Fastify route; each must have an entry. */
 function routedDoors(hub: Hub) {
   const routed = projectOperations().filter((operation) =>
     hub.app.hasRoute({
@@ -72,14 +58,10 @@ function routedDoors(hub: Hub) {
       url: operation.path.replaceAll(/\{(\w+)\}/g, ':$1'),
     }),
   )
-  const routedIds = routed.map((operation) => operation.id).sort()
-  assert.deepEqual(routedIds, Object.keys(ENTRIES).sort(), 'every routed door has an entry')
   assert.deepEqual(
-    projectOperations()
-      .map((operation) => operation.id)
-      .filter((id) => !routedIds.includes(id))
-      .sort(),
-    [...WITHOUT_ROUTE].sort(),
+    routed.map((operation) => operation.id).sort(),
+    Object.keys(ENTRIES).sort(),
+    'every routed door has an entry',
   )
   return routed
 }

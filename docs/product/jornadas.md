@@ -150,7 +150,7 @@ recusado, Seus apps) tem ficha na Base, porque mora na Entrada.
 
 | Faixa | Achar o Projeto | Pedir o app | Ver a prévia e conferir | Ler o código e o que mudou | Publicar e voltar a uma versão | Dar acesso | Usar o app |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| **Hoje** | Todos os projetos em cartões, 50 por página | Novo projeto (só o nome) e a Conversa de Construir | Prévia em moldura de navegador, Computador e Celular | Código: árvore e um arquivo por vez | Publicar, Versões com "Publicar esta" | Quem usa o app: papel por pessoa, convite, tirar | "Abrir app"; "Seus apps"; recusa com frase única |
+| **Hoje** | Todos os projetos em cartões, 50 por página | Novo projeto (só o nome) e a Conversa de Construir | Prévia em moldura de navegador, Computador e Celular | Nada: o código ainda não tem tela | Publicar, Versões com "Publicar esta" | Quem usa o app: papel por pessoa, convite, tirar | "Abrir app"; "Seus apps"; recusa com frase única |
 | **Marco seguinte** | (H) sem coluna de conversas (mapa 4); busca, estado e ordem (as referências) | `A3`, plano que trava e fecha; `A1`, o Builder vê o que construiu | `A3`, conferência pedido a pedido; `A2`, a cara da empresa | (H) aba Alterações (W31) | (H) "Versão ▾" no alto (W31); o que muda antes de publicar (uma referência) | O mesmo, com os papéis da versão publicada | O mesmo |
 | **Depois** | (H) Projeto sem app, para agentes (já existe, "Ainda sem app") | `A4`, segundo olhar; `A5`, `D2`, 0064: o app lê os conceitos | `A5`, prévia com o dado de verdade | (H) comparar duas versões | (H) restaurar Projeto apagado | (H) acesso por grupo (uma referência) | (H) nada sem estudo |
 

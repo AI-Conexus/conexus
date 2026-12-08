@@ -38,7 +38,7 @@ L24](../guides/delivery.md)): it grows by one line per screen.
 | Configurações: Registro de dados, the owner's tab **Administração** beside **Leituras**: who changed people, groups, invitations, access to apps, access to data, connections and publication, newest first, a page at a time: when, who (Conexus for the Operations Central) and what was done | `/companies/<c>/settings/data-reads?tab=admin` | Empresa | owner |
 | Configurações: Internet, the list that comes with Conexus, the whole internet's switch and the company's list of domains; every member reads, the owner and the administrators add and remove domains, only the owner turns the whole internet on or off | `/companies/<c>/settings/network` | Empresa | owner, administrator, developer (reads), member (reads) |
 | The owner's first entry, steps 1 to 3 | `/companies/<c>/welcome/company`, `model-account`, `team` | Empresa | owner |
-| A Projeto, with the tab Prévia or Código (`?lens=`); for whoever publishes, Publicar | `/companies/<c>/projects/<p>` | Projeto | owner, administrator, developer |
+| A Projeto's Construir: the app's Prévia, and for whoever publishes, Publicar | `/companies/<c>/projects/<p>` | Projeto | owner, administrator, developer |
 | Sobre, with its parts Sobre and Versões (`?part=`), where a version is published | `/companies/<c>/projects/<p>/about` | Projeto | owner, administrator, developer |
 | Quem usa o app | `/companies/<c>/projects/<p>/access` | Projeto | owner, administrator, developer |
 | Pessoas no Projeto: who is in the Projeto and who created it; who created it, an owner or an administrator shares it and takes people out | `/companies/<c>/projects/<p>/people` | Projeto | owner, administrator, developer |

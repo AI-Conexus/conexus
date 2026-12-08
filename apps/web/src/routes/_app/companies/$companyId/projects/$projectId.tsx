@@ -2,9 +2,7 @@ import { useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { z } from 'zod'
 import { Preview } from '../../../../../hub/apps/public-preview.tsx'
-import { Source } from '../../../../../hub/apps/public-source.tsx'
 import {
-  Lens,
   ProjectArea,
   projectParams,
   projectQuery,
@@ -14,15 +12,12 @@ import { readOrNotFound } from '../../../../../platform/hub.ts'
 import { PhoneTopContent } from '../../../../../ui/frame.tsx'
 import { PageTitle } from '../../../../../ui/list.tsx'
 
-// The tab and the Prévia's view are in the address (web W18); a value that is not one of ours is the
-// default. The address before step 20 kept Sobre, Versões and Quem usa o app under `?lens=project`
+// The Prévia's view is in the address (web W18); a value that is not one of ours is the default.
+// The address before step 20 kept Sobre, Versões and Quem usa o app under `?lens=project`
 // and `?section=`: this schema still reads them, only for `beforeLoad` to take that address to the
 // page that has them now.
 const Search = z.object({
-  lens: z
-    .union([Lens, z.literal('project')])
-    .optional()
-    .catch(undefined),
+  lens: z.literal('project').optional().catch(undefined),
   section: z.enum(['about', 'versions', 'access']).optional().catch(undefined),
   view: View.optional().catch(undefined),
 })
@@ -65,7 +60,6 @@ function ProjectPage() {
         preview={(project, reloads, reload) => (
           <Preview project={project} reloads={reloads} onReload={reload} />
         )}
-        code={<Source />}
       />
     </div>
   )

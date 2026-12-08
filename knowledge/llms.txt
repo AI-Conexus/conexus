@@ -180,7 +180,6 @@
 - [Product](/PRODUCT.md)
 
 ## Not documented yet
-- apps/server/src/harness/memory
 - apps/server/src/harness/model-accounts
 - apps/server/src/harness/network
 - apps/server/src/harness/schema
