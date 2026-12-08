@@ -4,6 +4,7 @@ import type {
   TableDeclaration,
   TableFilter,
   TablePageRead,
+  TablePosition,
   TableReach,
   TableReadFailed,
 } from '@conexus/connectors'
@@ -182,6 +183,33 @@ function latest(values: readonly (string | null | undefined)[]): string | undefi
     .at(-1)
 }
 
+/**
+ * A cursor read whose next place is the one just asked would ask for that page without end, so it
+ * stops the table (Nekt's "Loop detected in pagination"). An empty page with a new cursor goes on.
+ */
+const MARKER_REPEATED: TableReadFailed = {
+  kind: 'FAILED',
+  code: 'COPY_SOURCE_UNREADABLE',
+  system: {
+    status: 200,
+    code: 'PAGE_MARKER_REPEATED',
+    message: 'O sistema devolveu de novo a mesma marca de página.',
+  },
+  waitMs: null,
+  smaller: false,
+  rows: null,
+  bodyBytes: null,
+}
+
+function repeatsMarker(
+  page: Extract<TablePageRead, { kind: 'PAGE' }>,
+  asked: TablePosition | null,
+): boolean {
+  return (
+    page.next?.kind === 'CURSOR' && asked?.kind === 'CURSOR' && page.next.cursor === asked.cursor
+  )
+}
+
 type Plan = Readonly<
   { filters: readonly TableFilter[]; point: string | null; whole: boolean } | TableReadFailed
 >
@@ -331,6 +359,7 @@ export async function readTable(
       pass = again
       continue
     }
+    if (repeatsMarker(page, current.after)) return MARKER_REPEATED
     for (const row of page.rows)
       await deps.write(
         recordLine({ stream: run.stream, columns: run.columns, row, version: current.version }),

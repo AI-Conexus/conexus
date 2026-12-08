@@ -140,3 +140,41 @@ test('o cancelado sem `updated` chega como linha cancelada, com o resto vazio', 
     [id, 'cancelled', null, null, null],
   )
 })
+
+test('a marca de página repetida falha a tabela em vez de pedir páginas sem fim', async () => {
+  const { round } = await calendar()
+  let asked = 0
+  const run = await round(FIRST, {
+    async fetch() {
+      asked += 1
+      assert.ok(asked <= 3, 'the pass asks for pages without end')
+      return Response.json({ items: [], nextPageToken: 'a-mesma' })
+    },
+  })
+  assert.equal(run.code, 1)
+  assert.equal(asked, 2)
+  assert.partialDeepStrictEqual(run.result, {
+    code: 'COPY_SOURCE_UNREADABLE',
+    table: 'eventos',
+    system: { status: 200, code: 'PAGE_MARKER_REPEATED' },
+  })
+})
+
+test('a página vazia com uma marca nova não encerra a leitura', async () => {
+  const { fake, round } = await calendar()
+  let asked = 0
+  const run = await round(FIRST, {
+    async fetch(request) {
+      asked += 1
+      if (asked > 2) {
+        // The double knows only its own markers: past the empty pages, its list from the start.
+        const url = new URL(request.url)
+        url.searchParams.delete('pageToken')
+        return fake.handle(new Request(url, request))
+      }
+      return Response.json({ items: [], nextPageToken: `vazia-${asked}` })
+    },
+  })
+  assert.equal(run.code, 0)
+  assert.equal(ids(run).length, 8)
+})
