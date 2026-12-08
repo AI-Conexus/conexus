@@ -297,3 +297,15 @@ test('a marca que o sistema passou a recusar é solta; a de uma falha de rede fi
   const again = await round(FIRST + 2 * DAY, { state: lastState(refused), fetch: answering(null) })
   assert.deepEqual([again.code, asked[0]], [0, null], 'recomeçou do início')
 })
+
+test('a página vazia sem marca encerra a leitura', async () => {
+  const { round } = await calendar()
+  let asked = 0
+  const run = await round(FIRST, {
+    async fetch() {
+      asked += 1
+      return Response.json({ items: [] })
+    },
+  })
+  assert.deepEqual([run.code, asked, ids(run)], [0, 1, []])
+})

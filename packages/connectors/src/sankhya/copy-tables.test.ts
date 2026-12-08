@@ -126,13 +126,14 @@ test('o tipo da coluna: CLOB é texto, BLOB é binário em base64, e um tipo que
 test('a página em bytes: no máximo as linhas da página, menos linhas depois de uma resposta que passa dos bytes, e 450 colunas sem teto', async () => {
   const fake = sankhyaFake()
   const reach = await tableReachOf(sankhya, fake)
-  const asked: number[] = []
+  const asked: unknown[] = []
   const send = sendTo(sankhya, fake)
   const counting: typeof send = (request, a) => {
     const { sql } = z
       .object({ requestBody: z.object({ sql: z.string() }) })
       .parse(request.body).requestBody
-    asked.push(Number(/FETCH NEXT (\d+) ROWS ONLY$/.exec(sql)?.[1]))
+    const rows = /FETCH NEXT (\d+) ROWS ONLY$/.exec(sql)?.[1]
+    asked.push(rows ? Number(rows) : sql.slice(0, sql.indexOf(' FROM ')))
     return send(request, a)
   }
   const tables = sankhya.tables ?? assert.fail()
@@ -161,8 +162,8 @@ test('a página em bytes: no máximo as linhas da página, menos linhas depois d
   } while (after !== null)
   assert.deepEqual(
     asked,
-    [2, 1, 2],
-    'a primeira passou de 1 MiB com o XML grande; a seguinte pede uma; a linha estreita volta às duas',
+    [2, 1, 2, 'SELECT COUNT(*) AS N'],
+    'a primeira passou de 1 MiB com o XML grande; a seguinte pede uma; a linha estreita volta às duas; uma contagem só, depois da página curta',
   )
   assert.equal(rows.length, 3)
   assert.equal(rows[1]?.XML?.length, LARGE_XML_BYTES, 'o XML inteiro')

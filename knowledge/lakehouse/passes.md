@@ -8,6 +8,9 @@ packages:
 code:
   - apps/extraction/tap/src/pass.ts
   - apps/extraction/tap/src/point.ts
+  - apps/extraction/tap/src/stops.ts
+  - packages/connector-sdk/src/tables-read.ts
+  - packages/connector-sdk/src/tables-operation.ts
   - apps/extraction/src/conexus_extraction/update.py
   - apps/server/src/hub/copies/lake-close.ts
 ---
@@ -22,6 +25,17 @@ keeps them and the round ends `COPY_SOURCE_EMPTIED`; the other tables are update
 person with `manageCopies` then confirms that the table is empty, which starts one round that may
 empty it (`mayEmpty`).
 
+A short or empty page is not the end of a read by itself. For a source table, the
+[kit](../../packages/connector-sdk/src/tables-read.ts) then counts the rows from the same filter and
+the same last key, with the connector's `count`: the read ends only when the count is not higher
+than the page. A page with rows and a higher count goes on after its last key; an empty one is
+`PAGE_MISSING`, which the tap asks again up to 5 times, and then the round ends
+`COPY_SOURCE_UNREACHABLE` with the table's saved place and rows kept. For a list paged by offset, an
+empty page ends only a list with no row: after the first page, or when the source says more follow,
+it is `PAGE_MISSING` too, and the tap [drops the saved place](../../apps/extraction/tap/src/stops.ts)
+so the next round reads the list from its start. A list paged by cursor ends at the page with no
+cursor.
+
 The tap saves where each table stopped ([`point.ts`](../../apps/extraction/tap/src/point.ts)). For a
 source table read by a change column, the point is the source's highest value not after its own
 clock, less 10 minutes. A pass of a source table with no row does not move it, and a saved point
@@ -35,8 +49,9 @@ A `COMPLETE` round opens a treatment run, and so does one that ended `COPY_PUBLI
 
 ## What exists today
 
-A page that comes back empty in the middle of a long read still ends the read as complete; that is
-[#1644](https://github.com/AI-Conexus/conexus/issues/1644).
+A source that shows fewer rows for a moment in both the page and the count is copied as seen. A
+full page with a row missing in its middle is not noticed, and neither is a cursor list that sends
+an empty page with no cursor by mistake.
 
 ## Decisions and rules
 

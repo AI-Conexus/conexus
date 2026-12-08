@@ -21,7 +21,7 @@ import {
 const NOTAS = [selected('TGFCAB', 'notas')]
 const Rows = z.looseObject({ responseBody: z.looseObject({}) })
 
-/** One double, with what a test changes in it and a switch that answers every page with no row. */
+/** One double, with what a test changes in it and a switch that answers a table with no row: every page empty and every count 0. */
 function sankhya() {
   const fake = sankhyaFake({ now: () => NOW })
   const double = sankhyaDouble(fake)
@@ -33,11 +33,14 @@ function sankhya() {
     assert.equal(answer.status, 200)
   }
   async function handle(request: Request) {
-    const paged = (await request.clone().text()).includes('FETCH NEXT')
+    const sql = await request.clone().text()
+    const paged = sql.includes('FETCH NEXT')
+    const counted = sql.includes('COUNT(*) AS N FROM')
     const answer = await fake.handle(request)
-    if (!emptied || !paged) return answer
+    if (!emptied || !(paged || counted)) return answer
     const body = Rows.parse(await answer.json())
-    return Response.json({ ...body, responseBody: { ...body.responseBody, rows: [] } })
+    const rows = paged ? [] : [[0]]
+    return Response.json({ ...body, responseBody: { ...body.responseBody, rows } })
   }
   function round(
     a: Readonly<{

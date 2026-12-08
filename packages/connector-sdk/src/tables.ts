@@ -128,7 +128,11 @@ export const TablePageInput = z.object({
 })
 export type TablePageInput = z.infer<typeof TablePageInput>
 
-/** A page of a TABLE source: each row's cells in the order of the input's columns, as the type's canonical text; fewer rows than asked is the last page. */
+/** The rows a page asks for, with no limit: what its count counts. */
+export const TableCountInput = TablePageInput.omit({ limit: true })
+export type TableCountInput = z.infer<typeof TableCountInput>
+
+/** A page of a TABLE source: each row's cells in the order of the input's columns, as the type's canonical text. */
 export const TablePage = z.object({ rows: z.array(z.array(z.string().nullable())) })
 export type TablePage = z.infer<typeof TablePage>
 
@@ -166,6 +170,8 @@ export type ConnectorTables = Readonly<{
   readTable?: Readonly<{
     operation: Operation<TablePageInput, TablePage, 'read'>
     page: Readonly<{ rows: number; bytes: number }>
+    // proves the end of a read when a page comes short: a count always answers one row, so an empty answer is no proof
+    count: Operation<TableCountInput, { rows: number }, 'read'>
   }>
 }>
 

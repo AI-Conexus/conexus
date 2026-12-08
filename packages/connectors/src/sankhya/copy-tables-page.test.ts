@@ -28,7 +28,8 @@ test('a página é limitada por bytes desde a primeira: a tabela larga lê intei
     const { sql } = z
       .object({ requestBody: z.object({ sql: z.string() }) })
       .parse(request.body).requestBody
-    asked.push(Number(/FETCH NEXT (\d+) ROWS ONLY$/.exec(sql)?.[1]))
+    const rows = /FETCH NEXT (\d+) ROWS ONLY$/.exec(sql)?.[1]
+    if (rows !== undefined) asked.push(Number(rows))
     const answer = await send(request, a)
     if ('status' in answer && JSON.stringify(answer.body).length > GATEWAY_BYTES)
       return { status: 500, body: { message: 'Internal Server Error' } }

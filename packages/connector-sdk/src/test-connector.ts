@@ -14,6 +14,7 @@ import {
   post,
   Rows,
   SourceTable,
+  TableCountInput,
   TablePage,
   TablePageInput,
 } from '@conexus/connector-sdk'
@@ -171,13 +172,29 @@ const readTable = defineOperation({
   answer: reading(TablePage),
 })
 
+const Count = z.object({ rows: z.int().min(0) })
+
+const count = defineOperation({
+  id: 'contagem',
+  class: 'read',
+  subject: 'cadastros',
+  idempotent: true,
+  summary: 'Conta as linhas que uma página pede.',
+  label: 'Contagem',
+  input: TableCountInput,
+  output: Count,
+  probe: () => null,
+  request: (input) => post('/contagem', input),
+  answer: reading(Count),
+})
+
 const KEPT = { history: false, columns: { kind: 'DISCOVERED', exclude: [] } } as const
 
 const tables = defineTables({
   discover: { operation: discover, tables: 5 },
   months,
   ceiling,
-  readTable: { operation: readTable, page: { rows: 100, bytes: 1_048_576 } },
+  readTable: { operation: readTable, page: { rows: 100, bytes: 1_048_576 }, count },
   declared: [
     {
       ...KEPT,

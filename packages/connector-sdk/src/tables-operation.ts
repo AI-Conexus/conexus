@@ -6,7 +6,7 @@ import { Rows as RowsSchema } from './rows.ts'
 import type { TableColumnType, TablePosition, TableReadFailed, TableSource } from './tables.ts'
 import { OPERATION_PAGE_BYTES } from './tables.ts'
 import type { PageAsk, TablePageRead } from './tables-call.ts'
-import { called, rowsAfter, UNREADABLE } from './tables-call.ts'
+import { called, PAGE_MISSING, rowsAfter, UNREADABLE } from './tables-call.ts'
 
 type Cell = string | null | undefined // undefined: not a value of the type
 
@@ -83,7 +83,7 @@ function operationInputOf(
 
 type Next = Readonly<{ kind: 'NEXT'; place: TablePosition | null }> | TableReadFailed
 
-/** Where the walk goes after a page by the paging's own rule: an empty offset page ends it, as in Airbyte's `OffsetIncrement`. */
+/** Where the walk goes after a page by the paging's own rule. An empty offset page ends only a list with no row: the page before it, or the page itself, said more follow. */
 function nextOf(
   operation: Operation<unknown, unknown>,
   ask: PageAsk,
@@ -93,13 +93,15 @@ function nextOf(
   const paging = operation.list?.paging
   const more = rows.temMais
   if (paging === undefined || more === null) return UNREADABLE
+  const start = ask.after?.kind === 'OFFSET' ? ask.after.offset : 0
+  if (paging.kind === 'OFFSET' && rows.linhas.length === 0 && (more || start > 0))
+    return PAGE_MISSING
   if (!more) return { kind: 'NEXT', place: null }
   switch (paging.kind) {
     case 'NONE':
       return UNREADABLE
     case 'OFFSET': {
-      if (rows.linhas.length === 0) return { kind: 'NEXT', place: null }
-      const offset = (ask.after?.kind === 'OFFSET' ? ask.after.offset : 0) + rows.linhas.length
+      const offset = start + rows.linhas.length
       if (paging.ceiling !== null && offset >= paging.ceiling) return UNREADABLE
       return { kind: 'NEXT', place: { kind: 'OFFSET', offset, rows: rowsNext } }
     }
@@ -158,5 +160,5 @@ export async function operationPage(
     answered.data,
     rowsAfter(limit, rows, OPERATION_PAGE_BYTES, max),
   )
-  return next.kind === 'NEXT' ? { kind: 'PAGE', rows, next: next.place } : next
+  return next.kind === 'NEXT' ? { kind: 'PAGE', rows, next: next.place } : { ...next, rows: limit }
 }

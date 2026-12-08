@@ -98,6 +98,7 @@ export {
   TABLE_SOURCE_FAILURES,
   TableColumn,
   TableColumnType,
+  TableCountInput,
   type TableDeclaration,
   TableFilter,
   type TableMode,

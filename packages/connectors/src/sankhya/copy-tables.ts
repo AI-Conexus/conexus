@@ -1,5 +1,6 @@
 import type { TreatedColumn } from '@conexus/connector-sdk'
 import { defineTables } from '@conexus/connector-sdk'
+import { contarLinhas } from './copy-count.ts'
 import { contarMeses, descobrirTabelas, lerTabela, maiorAlteracao } from './copy-reads.ts'
 import type { Row } from './copy-tables-fiscal.ts'
 import { changed, FISCAL_TABLES, FULL } from './copy-tables-fiscal.ts'
@@ -278,5 +279,9 @@ export const sankhyaTables = defineTables({
   discover: { operation: descobrirTabelas, tables: GATEWAY_ROWS / ORACLE_COLUMNS_MAX },
   months: contarMeses,
   ceiling: maiorAlteracao,
-  readTable: { operation: lerTabela, page: { rows: GATEWAY_ROWS, bytes: 1_048_576 } },
+  readTable: {
+    operation: lerTabela,
+    page: { rows: GATEWAY_ROWS, bytes: 1_048_576 },
+    count: contarLinhas,
+  },
 })
