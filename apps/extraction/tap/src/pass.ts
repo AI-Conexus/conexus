@@ -166,7 +166,7 @@ async function planOf(
   const spoiled = mode.kind === 'CHANGED' && saved !== undefined && inFuture(saved, a.deps.now())
   const point = spoiled ? undefined : saved
   const whole = point === undefined
-  if (mode.kind === 'FULL') return { filters: [{ kind: 'ALL' }], point: null, whole }
+  if (mode.kind === 'FULL') return { filters: [{ kind: 'ALL' }], point: null, whole: true }
   if (mode.kind === 'CHANGED') {
     const since = latest([point, date])
     const filters: TableFilter[] = [

@@ -223,13 +223,36 @@ function sessionAnswer(url: URL, token: string, sessions: Sessions): Response | 
   return refused === null && isLogout(url) ? logout(sessions, token) : refused
 }
 
-const NoteChange = z.object({
+const RowChange = z.object({
   acao: z.enum(['ALTERAR', 'CRIAR', 'APAGAR']),
   dtalter: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/)
     .optional(),
+  vlrvenda: z.string().optional(),
 })
+
+/** The routes that change the row an id names: whether it did. */
+const ROW_CHANGES = new Map<
+  string,
+  (tables: CopyTables, id: number, request: Request) => Promise<boolean>
+>([
+  [
+    'notas',
+    async (tables, nunota, request) => {
+      const { acao, dtalter } = RowChange.parse(await request.json())
+      return tables.note(nunota, acao, dtalter)
+    },
+  ],
+  [
+    'precos',
+    async (tables, codprod, request) => {
+      const { acao, vlrvenda } = RowChange.parse(await request.json())
+      return tables.price(codprod, acao, vlrvenda)
+    },
+  ],
+  ['nfe', async (tables, nunota) => tables.nfe(nunota)],
+])
 
 /** Esvaziar and devolver a table's rows: whether it did, or `undefined` for another route. */
 function rowsRoute(what: string | undefined, table: string, tables: CopyTables) {
@@ -238,7 +261,7 @@ function rowsRoute(what: string | undefined, table: string, tables: CopyTables) 
   return undefined
 }
 
-/** The double's own routes, which no real Sankhya has: a test changes a note, a NF-e, the columns, what a table holds or what its pages answer between two reads. */
+/** The double's own routes, which no real Sankhya has: a test changes a note, a price, a NF-e, the columns, what a table holds or what its pages answer between two reads. */
 async function testRoute(
   request: Request,
   url: URL,
@@ -246,21 +269,16 @@ async function testRoute(
   switches: SankhyaSwitches,
 ): Promise<Response> {
   const [, , what, id] = url.pathname.split('/')
-  const nunota = Number(id)
   if (request.method !== 'POST') return json({ code: 'NOT_FOUND' }, 404)
   if (what === 'colunas' && id === undefined) return json({ coluna: tables.addColumn() })
   if (what === 'paginas') return pagesRoute(request, switches)
   const changed = rowsRoute(what, id ?? '', tables)
   if (changed !== undefined)
     return changed ? json({ tabela: id }) : json({ code: 'NOT_FOUND' }, 404)
-  if (!Number.isSafeInteger(nunota)) return json({ code: 'NOT_FOUND' }, 404)
-  if (what === 'notas') {
-    const { acao, dtalter } = NoteChange.parse(await request.json())
-    return tables.note(nunota, acao, dtalter) ? json({ nunota }) : json({ code: 'NOT_FOUND' }, 404)
-  }
-  if (what === 'nfe')
-    return tables.nfe(nunota) ? json({ nunota }) : json({ code: 'NOT_FOUND' }, 404)
-  return json({ code: 'NOT_FOUND' }, 404)
+  const change = ROW_CHANGES.get(what ?? '')
+  const row = Number(id)
+  if (change === undefined || !Number.isSafeInteger(row)) return json({ code: 'NOT_FOUND' }, 404)
+  return (await change(tables, row, request)) ? json({ id: row }) : json({ code: 'NOT_FOUND' }, 404)
 }
 
 /**

@@ -49,6 +49,11 @@ the key as it compares it. The Sankhya sorts and compares a text key by its byte
 (`PAGE_OUT_OF_ORDER`, not retried), and the tap drops the saved place and point, so the next round
 reads the table whole.
 
+A table declared `FULL` is read whole on every pass and saves no point
+([`pass.ts`](../../apps/extraction/tap/src/pass.ts)). A point left from when it was read by date does
+not count: the first whole pass already removes what the source no longer has. A pass by date that
+stopped halfway ends as it was planned, and the next one reads the table whole.
+
 The tap saves where each table stopped ([`point.ts`](../../apps/extraction/tap/src/point.ts)). For a
 source table read by a change column, the point is the source's highest value not after its own
 clock, less 10 minutes. A pass of a source table with no row does not move it, and a saved point
