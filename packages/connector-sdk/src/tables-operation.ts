@@ -160,5 +160,5 @@ export async function operationPage(
     answered.data,
     rowsAfter(limit, rows, OPERATION_PAGE_BYTES, max),
   )
-  return next.kind === 'NEXT' ? { kind: 'PAGE', rows, next: next.place } : { ...next, rows: limit }
+  return next.kind === 'NEXT' ? { kind: 'PAGE', rows, next: next.place } : next
 }
