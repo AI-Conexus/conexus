@@ -10,7 +10,8 @@ import type {
 import { readTablePage, startDateLimits, tableCeiling, tableMonths } from '@conexus/connectors'
 import type { Bookmark, Pass, SingerMessage } from './messages.ts'
 import { lineOf, recordLine, schemaOf } from './messages.ts'
-import { monthAt, monthsToReread, thisMonth } from './months.ts'
+import { monthsToReread } from './months.ts'
+import { CHANGE_MARGIN_MS, doneOf, inFuture, steppedBack } from './point.ts'
 import { cursorLost, MARKER_REPEATED, pointExpired, repeatsMarker } from './stops.ts'
 
 export type PassDeps = Readonly<{
@@ -27,12 +28,6 @@ export type RunTable = Readonly<{
   stream: string
   whole: boolean
 }>
-
-/**
- * How far before its planning an operation's pass saves its point, for the difference between the
- * clocks and the source's own delay in listing a change. Chosen, not measured.
- */
-const CHANGE_MARGIN_MS = 5 * 60_000
 
 /** The tries of one page, as singer-sdk's `RESTStream` (`backoff_max_tries`, 5). */
 const TRIES = 5
@@ -167,7 +162,9 @@ async function planOf(
 ): Promise<Plan> {
   const { mode } = run.table
   const { date } = a
-  const point = run.whole ? undefined : a.bookmark?.replication_key_value
+  const saved = run.whole ? undefined : a.bookmark?.replication_key_value
+  const spoiled = mode.kind === 'CHANGED' && saved !== undefined && inFuture(saved, a.deps.now())
+  const point = spoiled ? undefined : saved
   const whole = point === undefined
   if (mode.kind === 'FULL') return { filters: [{ kind: 'ALL' }], point: null, whole }
   if (mode.kind === 'CHANGED') {
@@ -186,7 +183,8 @@ async function planOf(
       a.deps,
       run.stream,
     )
-    return ceiling.kind === 'CEILING' ? { filters, point: ceiling.value, whole } : ceiling
+    if (ceiling.kind !== 'CEILING') return ceiling
+    return { filters, point: ceiling.value === null ? null : steppedBack(ceiling.value), whole }
   }
   const counted =
     point === undefined
@@ -202,30 +200,15 @@ async function planOf(
   }
 }
 
-/** A whole pass has no scope here: its ACTIVATE_VERSION replaces the table. */
-function rereadOf({ whole, filters, version }: Pass): Pick<Bookmark, 'reread'> {
-  const [from, ...rest] = filters.flatMap((each) => (each.kind === 'MONTH' ? [each.month] : []))
-  if (whole || from === undefined) return {}
-  return { reread: { from, to: rest.at(-1) ?? from, version } }
-}
-
-function doneOf(run: RunTable, pass: Pass, before: Bookmark | undefined, now: number): Bookmark {
-  const { mode } = run.table
-  if (mode.kind === 'FULL') return {}
-  if (mode.kind === 'WINDOW')
-    return { replication_key_value: monthAt(thisMonth(now)), ...rereadOf(pass) }
-  const value = latest([pass.point, run.whole ? null : before?.replication_key_value])
-  return value === undefined ? {} : { replication_key_value: value }
-}
-
 function advanced(
   pass: Pass,
   page: Extract<TablePageRead, { kind: 'PAGE' }>,
 ): Readonly<{ pass: Pass; done: boolean }> {
-  if (page.next !== null) return { pass: { ...pass, after: page.next }, done: false }
-  if (pass.at + 1 < pass.filters.length)
-    return { pass: { ...pass, at: pass.at + 1, after: null }, done: false }
-  return { pass, done: true }
+  const read = { ...pass, brought: pass.brought || page.rows.length > 0 }
+  if (page.next !== null) return { pass: { ...read, after: page.next }, done: false }
+  if (read.at + 1 < read.filters.length)
+    return { pass: { ...read, at: read.at + 1, after: null }, done: false }
+  return { pass: read, done: true }
 }
 
 /** A pass from its start: what to ask, the point its end saves, and the version of its rows. */
@@ -243,6 +226,7 @@ async function newPass(
     after: null,
     point: plan.point,
     whole: plan.whole,
+    brought: false,
     plannedSince: a.date,
   }
 }
@@ -325,7 +309,7 @@ export async function readTable(
   }
   if (pass.whole)
     await emit({ type: 'ACTIVATE_VERSION', stream: run.stream, version: pass.version })
-  bookmarks[run.stream] = doneOf(run, pass, before, deps.now())
+  bookmarks[run.stream] = doneOf(run.table, pass, before, deps.now())
   await emit({ type: 'STATE', value: { bookmarks } })
   return null
 }

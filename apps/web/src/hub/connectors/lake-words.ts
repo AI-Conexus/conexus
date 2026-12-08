@@ -55,6 +55,9 @@ const RUN_FAILURES = {
   COPY_SOURCE_UNREACHABLE: (system) => `${system} não respondeu. A próxima rodada tenta de novo.`,
   COPY_SOURCE_UNREADABLE: (system) =>
     `${system} respondeu algo que o Conexus não entende. A próxima rodada tenta de novo.`,
+  // "uma tabela": until #1702 every table of the failed round shows this sentence.
+  COPY_SOURCE_EMPTIED: (system) =>
+    `${system} devolveu uma tabela sem nenhuma linha. O lago guardou as linhas dela e atualizou as outras tabelas. A próxima rodada lê de novo.`,
 } as const satisfies Record<Failed, (system: string) => string>
 
 /** What a round that ended with an error says, by the code the Hub wrote on it. */

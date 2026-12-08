@@ -60,7 +60,8 @@ def test_a_passada_inteira_chega_a_bruta(task: Task) -> None:
     assert {"_sdc_sequence", "_sdc_table_version"} <= set(lake.column_names)
     [version] = set(lake.column("_sdc_table_version").to_pylist())
     assert set(lake.column(ROUND).to_pylist()) == {spec["order"]}
-    assert _when_marked(raw) == ({"complete": version, "reread": None}, len(source))
+    marked = {"complete": version, "reread": None, "read": len(source)}
+    assert _when_marked(raw) == (marked, len(source))
     assert str(lake.schema.field("vlrnota").type) == "decimal128(38, 9)"
     assert sum(lake.column("vlrnota").to_pylist()) == sum(Decimal(r["vlrnota"]) for r in source)
     assert Decimal("1234567890123.123456") in lake.column("vlrnota").to_pylist()
@@ -142,7 +143,7 @@ def test_a_rodada_fica_registrada_mesmo_sem_linha(task: Task) -> None:
     assert report["failed"] is None
     raw = task.lake.load_table(("raw", "teste_colunas"))
     assert raw.scan().to_arrow().num_rows == 0
-    assert _records(raw.properties) == [{"complete": None, "reread": None}]
+    assert _records(raw.properties) == [{"complete": None, "reread": None, "read": 0}]
     # The task's beat says the table is being copied before its first row.
     assert report["tables"] == {"teste_colunas": {"read": 0, "written": 0, "rounded": 0}}
 

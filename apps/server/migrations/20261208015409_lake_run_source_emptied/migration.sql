@@ -1,0 +1,2 @@
+-- contract: the check only widens, taking COPY_SOURCE_EMPTIED; every row it held still passes and no data changes (data D6).
+ALTER TABLE "copies"."lake_run" DROP CONSTRAINT "lake_run_code", ADD CONSTRAINT "lake_run_code" CHECK ("code" IS NULL OR ("outcome" = 'ERROR' AND "code" IN ('COPY_SOURCE_NEEDS_REAUTH', 'COPY_SOURCE_REFUSED', 'COPY_SOURCE_UNREACHABLE', 'COPY_SOURCE_UNREADABLE', 'COPY_LAKE_UNAVAILABLE', 'COPY_TASK_LOST', 'COPY_LAKE_WRITE_FAILED', 'COPY_PUBLISH_FAILED', 'COPY_SOURCE_EMPTIED')));

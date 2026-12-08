@@ -25,7 +25,8 @@ CURRENT = "current"
 # Each row says which round brought it and its place among that task's rows (0079, L2 and L5).
 ROUND = "_conexus_rodada"
 ARRIVAL = "_conexus_ordem"
-# `raw` holds one record per round not yet applied: its complete generation and its reread months.
+# `raw` holds one record per round not yet applied: its complete generation, its reread months and
+# the rows the round read.
 ROUND_PREFIX = "conexus.rodada."
 
 DECIMAL = pa.decimal128(38, 9)
@@ -186,7 +187,8 @@ class LakeSink(BatchSink):
         ):
             held = self._raw.properties.get(self._round)
             record = {"complete": None, "reread": None} if held is None else json.loads(held)
-            transaction.set_properties({self._round: json.dumps({**record, **said})})
+            read = self.lake.read_of(self.stream_name)
+            transaction.set_properties({self._round: json.dumps({**record, **said, "read": read})})
 
 
 class TargetConexus(Target):
@@ -304,6 +306,10 @@ class TargetConexus(Target):
             counts["rounded"] += rounded
             if first or written:
                 self._write_report()
+
+    def read_of(self, stream: str) -> int:
+        with self._lock:
+            return t.cast("int", self._report["tables"][stream]["read"])
 
     def ended(self, stream: str) -> None:
         with self._lock:

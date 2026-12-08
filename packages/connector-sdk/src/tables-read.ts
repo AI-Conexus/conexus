@@ -93,7 +93,9 @@ export async function tableMonths(
 /**
  * A CHANGED pass saves this ceiling, asked before its first page, not the latest value it read: a
  * row changed behind the key walk then comes again in the next pass (Airbyte's
- * `cursorUpperBoundQuery`). Columns without the mode's one are a source the copy cannot read.
+ * `cursorUpperBoundQuery`). A connector's ceiling is the highest value not after the source's own
+ * clock: one row dated ahead would hide every later change. Columns without the mode's one are a
+ * source the copy cannot read.
  */
 export async function tableCeiling(
   reach: TableReach & Readonly<{ table: TableDeclaration; columns: readonly TableColumn[] }>,

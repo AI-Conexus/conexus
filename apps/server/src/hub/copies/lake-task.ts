@@ -47,9 +47,20 @@ export const CopyTaskSpec = z.object({
   account: AccountRef.nullable(),
   startDate: z.iso.date().nullable(),
   credential: z.record(z.string(), z.string()),
-  /** `whole`: the Hub asks the table read from the start. */
+  /**
+   * `whole`: the Hub asks the table read from the start. `mayEmpty`: a person said the table is
+   * empty, so a pass with no row removes its rows; sent only when true, since the parameter holds
+   * 8 KB and an older image refuses a field it does not know.
+   */
   tables: z
-    .array(z.object({ source: SourceTableId, name: LakeTableName, whole: z.boolean() }))
+    .array(
+      z.object({
+        source: SourceTableId,
+        name: LakeTableName,
+        whole: z.boolean(),
+        mayEmpty: z.literal(true).optional(),
+      }),
+    )
     .min(1),
   lake: z.object({ bucketArn: z.string(), region: AwsRegion }),
   /** Where the task writes its result before it exits: the Hub reads it when ECS reports the stop. */

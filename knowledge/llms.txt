@@ -21,6 +21,7 @@
 
 ## Lakehouse
 - [Lakehouse](/knowledge/lakehouse/overview.md): Each company's copy of its systems on AWS, from the connector kit through a Fargate task with Meltano to Iceberg tables in its own table bucket, refreshed with Athena and treated with dbt; what reads it today and what does not.
+- [What a pass keeps](/knowledge/lakehouse/passes.md): What a copy pass removes from the lake's current tables, when a table that came back empty is kept, and where the tap saves the point the next pass starts from.
 - [Reading company data](/knowledge/lakehouse/reading.md): What the Hub's screens, a company's apps and the agents' contract read of company data, what comes from the lake and what from Neon, who may read it and what each read records.
 
 ## Agents and Mastra
