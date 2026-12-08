@@ -99,18 +99,19 @@ test('a devolução relê a nota faturada, que recebe a quantidade devolvida', a
   const order = orderOf(run)
   await invoice(double, order)
   const invoiced = await next(double, state)
-  await invoice(double, INVOICE, { nunota: INVOICE + 1, dtalter: '2026-11-21 10:00:00' })
+  const other = recordsOf(run, 'itens').find((item) => Number(item.nunota) !== order)
+  const later = { nunota: INVOICE + 1, dtalter: '2026-11-25 10:00:00' }
+  await invoice(double, Number(other?.nunota ?? assert.fail('outro pedido')), later)
+  const moved = await next(double, lastState(invoiced))
+  const point = lastState(moved).bookmarks.itens?.replication_key_value ?? assert.fail()
+  assert.ok(point > INVOICED_AT.replace(' ', 'T'), 'a nota faturada ficou fora da margem')
+  await invoice(double, INVOICE, { nunota: INVOICE + 2, dtalter: '2026-11-26 10:00:00' })
 
-  const returned = await tap(double, {
-    streams: STREAMS,
-    state: lastState(invoiced),
-    now: NOW + 120_000,
-  })
+  const returned = await next(double, lastState(moved))
 
-  assert.ok(latestItems(returned, INVOICE).length > 0)
-  assert.ok(latestItems(returned, INVOICE).every((item) => Number(item.qtdentregue) > 0))
-  // The invoice is still inside the point's margin, so its order comes again, as Sankhya has it.
-  assert.ok(latestItems(returned, order).every((item) => item.pendente === 'N'))
+  const items = latestItems(returned, INVOICE)
+  assert.ok(items.length > 0, 'a nota faturada volta pela origem da devolução')
+  assert.ok(items.every((item) => Number(item.qtdentregue) > 0))
 })
 
 test('a primeira carga e a leitura inteira não releem pai nenhum', async () => {
@@ -179,9 +180,8 @@ test('a rodada que cai na releitura a retoma, e só então move o ponto', async 
   assert.equal(stopped.replication_key_value, point)
   assert.deepEqual(stopped.pass?.filters[stopped.pass.at], {
     kind: 'KEYS',
-    column: 'NUNOTA',
-    values: [String(order)],
-    since: null,
+    columns: ['NUNOTA'],
+    values: [[String(order)]],
   })
 
   const resumed = await tap(double, { streams, state: lastState(broken), now: NOW + 120_000 })

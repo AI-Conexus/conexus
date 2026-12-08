@@ -285,6 +285,8 @@ export const sankhyaTables = defineTables({
   readTable: {
     operation: lerTabela,
     page: { rows: GATEWAY_ROWS, bytes: 1_048_576 },
+    // Oracle takes at most 1,000 expressions in one `IN` list (ORA-01795).
+    keys: 1000,
     count: contarLinhas,
   },
 })

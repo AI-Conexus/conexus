@@ -66,6 +66,28 @@ function afterKey(input: TableCountInput, after: readonly string[]): string {
   return `${key[0]?.sql} >= ${values[0]} AND (${branches.map((branch) => `(${branch})`).join(' OR ')})`
 }
 
+/** The keys asked, one `IN` list of the last column under each value of the ones before it. */
+function keysSql(
+  { columns, values }: Extract<TableCountInput['filter'], { kind: 'KEYS' }>,
+  typeOf: (name: string) => TableColumnType,
+): string {
+  const last = columns.length - 1
+  function literal(key: readonly string[], at: number) {
+    return literalOf(typeOf(columns[at] ?? ''), key[at] ?? '')
+  }
+  const groups = Map.groupBy(values, (key) =>
+    columns
+      .slice(0, last)
+      .map((name, at) => `T.${name} = ${literal(key, at)} AND `)
+      .join(''),
+  )
+  const branches = [...groups].map(
+    ([before, keys]) =>
+      `(${before}T.${columns[last]} IN (${keys.map((key) => literal(key, last)).join(', ')}))`,
+  )
+  return `(${branches.join(' OR ')})`
+}
+
 function filterOf(input: TableCountInput): string | null {
   const { filter } = input
   if (filter.kind === 'ALL') return null
@@ -77,11 +99,9 @@ function filterOf(input: TableCountInput): string | null {
   }
   if (filter.kind === 'SINCE') return sinceOf(filter.column, filter.after)
   if (filter.kind === 'KEYS') {
-    const type = typeOf(filter.column)
-    const values = filter.values.map((value) => literalOf(type, value)).join(', ')
-    const named = `T.${filter.column} IN (${values})`
+    const named = keysSql(filter, typeOf)
     const { since } = filter
-    return since === null ? named : `${named} AND ${sinceOf(since.column, since.after)}`
+    return since === undefined ? named : `${named} AND ${sinceOf(since.column, since.after)}`
   }
   const { column, from, before } = filter
   const since = from && `T.${column} >= ${literalOf('date', `${from}-01`)}`

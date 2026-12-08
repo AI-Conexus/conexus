@@ -64,12 +64,8 @@ export const contarPedidosLigados = defineOperation({
   answer: countedAnswer,
 })
 
-/** Oracle takes at most 1,000 expressions in one `IN` list (ORA-01795). */
-const IN_LIST_MAX = 1000
-
 /** A note or order, and its items, are read again when a note that came from it changed. */
 export const ORDER_OF_A_LINKED_NOTE: TableChildOf = {
   column: 'NUNOTA',
   parents: { operation: pedidosLigados, count: contarPedidosLigados },
-  values: IN_LIST_MAX,
 }

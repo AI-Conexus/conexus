@@ -103,7 +103,6 @@ export type TableChildOf = Readonly<{
     operation: Operation<ParentsInput, { keys: string[] }, 'read'>
     count: Operation<ParentsCountInput, { rows: number }, 'read'>
   }>
-  values: number // the most parents one page's filter names
 }>
 
 type TableColumns =
@@ -148,12 +147,13 @@ export const TableFilter = z.discriminatedUnion('kind', [
     from: Month.nullable(),
     before: Month.nullable(),
   }),
-  // the rows of the parents named in `values`; `since`: only those a start date lets in
+  // the rows with these keys: each entry of `values` has one cell per column of `columns`, and a
+  // filter takes at most `readTable.keys` entries; `since`: only those a start date lets in
   z.object({
     kind: z.literal('KEYS'),
-    column: SourceColumn,
-    values: z.array(z.string().min(1).max(64)).min(1),
-    since: z.object({ column: SourceColumn, after: z.string().min(1).max(64) }).nullable(),
+    columns: z.array(SourceColumn).min(1),
+    values: z.array(z.array(z.string()).min(1)).min(1),
+    since: z.object({ column: SourceColumn, after: z.string().min(1).max(64) }).optional(),
   }),
 ])
 export type TableFilter = z.infer<typeof TableFilter>
@@ -211,6 +211,7 @@ export type ConnectorTables = Readonly<{
   readTable?: Readonly<{
     operation: Operation<TablePageInput, TablePage, 'read'>
     page: Readonly<{ rows: number; bytes: number }>
+    keys: number // the most entries one `KEYS` filter takes
     // proves the end of a read when a page comes short: a count always answers one row, so an empty answer is no proof
     count: Operation<TableCountInput, { rows: number }, 'read'>
   }>

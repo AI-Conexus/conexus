@@ -41,7 +41,8 @@ async function changedParents(reach: ChildReach): Promise<Page> {
 
 /**
  * The filters a pass by change adds after its own: the rows of the parents that changed since
- * `since`, at most `values` parents in each. `limited` is the start date of a table it limits: a row
+ * `since`, as many parents in each as the connector's
+ * `KEYS` filter takes. `limited` is the start date of a table it limits: a row
  * a whole read would leave out does not come in by its parent.
  */
 export async function childFilters(
@@ -51,13 +52,15 @@ export async function childFilters(
   const { childOf, mode } = table
   if (childOf === undefined || mode.kind !== 'CHANGED')
     throw new Error(`${table.name} is no child read by change`)
+  const most = reach.connector.tables?.readTable?.keys
+  if (most === undefined) throw new Error(`${table.name} reads no source table`)
   const parents = await changedParents(reach)
   if (parents.kind !== 'PAGE') return parents
-  const since = limited === null ? null : { column: mode.column, after: limited }
+  const since = limited === null ? {} : { since: { column: mode.column, after: limited } }
   const filters: TableFilter[] = []
-  for (let at = 0; at < parents.keys.length; at += childOf.values) {
-    const values = parents.keys.slice(at, at + childOf.values)
-    filters.push({ kind: 'KEYS', column: childOf.column, values, since })
+  for (let at = 0; at < parents.keys.length; at += most) {
+    const values = parents.keys.slice(at, at + most).map((key) => [key])
+    filters.push({ kind: 'KEYS', columns: [childOf.column], values, ...since })
   }
   return { kind: 'FILTERS', filters }
 }

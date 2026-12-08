@@ -62,23 +62,23 @@ async function tokenOf(reach: Awaited<ReturnType<typeof tableReachOf>>): Promise
 function narrow() {
   const tables = sankhya.tables ?? assert.fail()
   const readTable = tables.readTable ?? assert.fail()
+  const page = { ...readTable.page, rows: 2 }
   const connector = defineConnector({
     ...sankhya,
-    tables: { ...tables, readTable: { ...readTable, page: { ...readTable.page, rows: 2 } } },
+    tables: { ...tables, readTable: { ...readTable, page, keys: 2 } },
   })
-  const table = tableOf('notas_itens')
-  const childOf = table.childOf ?? assert.fail()
-  return { connector, table: { ...table, childOf: { ...childOf, values: 2 } } }
+  return { connector, table: tableOf('notas_itens') }
 }
 
 test('o pedido e os itens dele são relidos pela nota que veio dele, e nenhuma outra tabela', () => {
   const children = (sankhya.tables?.declared ?? [])
     .filter(({ childOf }) => childOf !== undefined)
-    .map(({ name, childOf }) => [name, childOf?.column, childOf?.values])
+    .map(({ name, childOf }) => [name, childOf?.column])
   assert.deepEqual(children, [
-    ['notas', 'NUNOTA', 1000],
-    ['notas_itens', 'NUNOTA', 1000],
+    ['notas', 'NUNOTA'],
+    ['notas_itens', 'NUNOTA'],
   ])
+  assert.equal(sankhya.tables?.readTable?.keys, 1000)
 })
 
 test('as origens vêm em páginas, até a contagem fechar, e cada filtro leva só as que cabem nele', async () => {
@@ -89,9 +89,9 @@ test('as origens vêm em páginas, até a contagem fechar, e cada filtro leva s�
 
   assert.equal(found.kind, 'FILTERS')
   assert.deepEqual(found.kind === 'FILTERS' ? found.filters : [], [
-    { kind: 'KEYS', column: 'NUNOTA', values: keys.slice(0, 2), since: null },
-    { kind: 'KEYS', column: 'NUNOTA', values: keys.slice(2, 4), since: null },
-    { kind: 'KEYS', column: 'NUNOTA', values: keys.slice(4), since: null },
+    { kind: 'KEYS', columns: ['NUNOTA'], values: keys.slice(0, 2).map((key) => [key]) },
+    { kind: 'KEYS', columns: ['NUNOTA'], values: keys.slice(2, 4).map((key) => [key]) },
+    { kind: 'KEYS', columns: ['NUNOTA'], values: keys.slice(4).map((key) => [key]) },
   ])
   assert.deepEqual(
     asked.map((sql) => sql.split(' ').slice(0, 2).join(' ')),
@@ -157,7 +157,7 @@ test('o momento, a última origem e cada pai entram no SQL só como data e núme
           table: SourceTable.parse('TSIEMP'),
           columns: [{ name: 'CODEMP', type: 'bigint' }],
           key: ['CODEMP'],
-          filter: { kind: 'KEYS', column: 'CODEMP', values: ['1) OR (1=1'], since: null },
+          filter: { kind: 'KEYS', columns: ['CODEMP'], values: [['1) OR (1=1']] },
           after: null,
           limit: 1,
         },
@@ -165,6 +165,38 @@ test('o momento, a última origem e cada pai entram no SQL só como data e núme
         new Date(),
       ),
     /Not a number/,
+  )
+})
+
+test('a chave composta pede a última coluna sob cada valor das anteriores', () => {
+  const columns = ['CODEMP', 'NUNOTA'] as const
+  const request = requestOf(
+    lerTabela,
+    {
+      table: SourceTable.parse('TGFCAB'),
+      columns: columns.map((name) => ({ name, type: 'bigint' as const })),
+      key: [...columns],
+      filter: {
+        kind: 'KEYS',
+        columns: [...columns],
+        values: [
+          ['1', '10'],
+          ['2', '20'],
+          ['1', '11'],
+        ],
+        since: { column: 'NUNOTA', after: '5' },
+      },
+      after: null,
+      limit: 1,
+    },
+    ACCOUNT,
+    new Date(),
+  )
+
+  assert.ok(
+    Cell.parse(request.body).requestBody.sql.includes(
+      'WHERE ((T.CODEMP = 1 AND T.NUNOTA IN (10, 11)) OR (T.CODEMP = 2 AND T.NUNOTA IN (20))) AND T.NUNOTA >= 5',
+    ),
   )
 })
 
@@ -184,7 +216,7 @@ test('a nota ligada a ela mesma não é origem de ninguém, e a de duas notas ve
   )
   assert.deepEqual(await childFilters({ ...all, ...twice.reach }), {
     kind: 'FILTERS',
-    filters: [{ kind: 'KEYS', column: 'NUNOTA', values: [order], since: null }],
+    filters: [{ kind: 'KEYS', columns: ['NUNOTA'], values: [[order ?? '']] }],
   })
 })
 

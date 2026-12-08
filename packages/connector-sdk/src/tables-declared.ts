@@ -87,8 +87,6 @@ function assertChild(table: TableDeclaration): void {
     throw new Error(`${table.name} is a child, and no source table read by change`)
   if (childOf.column !== key[0])
     throw new Error(`${table.name} is a child by ${childOf.column}, not its first key column`)
-  if (!Number.isSafeInteger(childOf.values) || childOf.values < 1)
-    throw new Error(`${table.name} names no parent in a page`)
 }
 
 /** Two tables of one source share only key columns: a discovered one shares every column. */
@@ -120,6 +118,9 @@ function assertCounts(tables: ConnectorTables): void {
     throw new Error('A page asks rows')
   if (page !== undefined && (!Number.isSafeInteger(page.bytes) || page.bytes < 1))
     throw new Error('A page has bytes')
+  const keys = tables.readTable?.keys
+  if (keys !== undefined && (!Number.isSafeInteger(keys) || keys < 1))
+    throw new Error('A filter by keys names keys')
   const discover = tables.discover
   if (discover !== undefined && (!Number.isSafeInteger(discover.tables) || discover.tables < 1))
     throw new Error('A discovery asks tables')

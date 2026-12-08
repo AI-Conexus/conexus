@@ -61,7 +61,6 @@ const CHILD: NonNullable<Declared['childOf']> = {
       answer: () => ({ kind: 'OK', value: { rows: 0 } }),
     }),
   },
-  values: 10,
 }
 
 function withTables(
@@ -147,9 +146,16 @@ const REFUSED: [string, () => unknown, RegExp | typeof ZodError][] = [
     /is a child by TIPMOV, not its first key column/,
   ],
   [
-    'uma filha que não nomeia pai nenhum numa página',
-    () => withTables([{ ...BASE, childOf: { ...CHILD, values: 0 } }]),
-    /names no parent in a page/,
+    'um filtro por chaves que não nomeia chave nenhuma',
+    () =>
+      defineConnector({
+        ...armazem,
+        tables: {
+          ...(armazem.tables ?? assert.fail()),
+          readTable: { ...(armazem.tables?.readTable ?? assert.fail()), keys: 0 },
+        },
+      }),
+    /A filter by keys names keys/,
   ],
   [
     'uma descoberta que não pede tabela',
