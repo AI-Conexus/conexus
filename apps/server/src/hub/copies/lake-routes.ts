@@ -1,4 +1,4 @@
-import type { CompanyId, ConnectionId, PersonId } from '@conexus/hub-api'
+import type { CompanyId, ConnectionId, PersonId, RunLakeCopy } from '@conexus/hub-api'
 import {
   getLakeTablesOfConnection,
   listLakeCopyRuns,
@@ -70,16 +70,10 @@ export function createLakeCopies(deps: LakeCopyDeps) {
     return lakeTablesOf(deps, scope, at, found, { kind: 'ALL' })
   }
 
-  async function run(at: Asked, whole: boolean) {
+  async function run(at: Asked, ask: RunLakeCopy) {
     await admitted(deps, at, 'manageCopies')
     const scope = companyScope(at.companyId)
-    const started = await deps.runs.iniciarRodada(
-      scope,
-      at.connectionId,
-      'NOW',
-      whole,
-      writerOf(at),
-    )
+    const started = await deps.runs.iniciarRodada(scope, at.connectionId, 'NOW', ask, writerOf(at))
     if (started.kind === 'NO_COPY')
       throw new Failure('NOT_FOUND', { details: { reason: 'NO_COPY' } })
     return { already: started.kind === 'ALREADY_RUNNING' }
@@ -107,8 +101,8 @@ export function createLakeCopies(deps: LakeCopyDeps) {
       return answer(view)
     })
     serve(app, runLakeCopy, async ({ person, params, body, log }) => {
-      const started = await run({ person: person.id, ...params }, body.whole)
-      const fields = { by: person.id, ...params, whole: body.whole, already: started.already }
+      const started = await run({ person: person.id, ...params }, body)
+      const fields = { by: person.id, ...params, ...body, already: started.already }
       log.info(fields, 'LAKE_COPY_RUN_ASKED')
       return started.already ? answerAs(runLakeCopy, 200, started) : answer(started)
     })

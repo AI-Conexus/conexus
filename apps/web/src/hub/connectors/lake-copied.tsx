@@ -4,6 +4,7 @@ import type {
   ConnectorEntry,
   LakeInterval,
   LakeTablesOfConnection,
+  RunLakeCopy,
 } from '@conexus/hub-api'
 import { LAKE_INTERVAL_DEFAULT } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
@@ -14,6 +15,7 @@ import { Alert } from '../../ui/alert.tsx'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../../ui/collapsible.tsx'
 import { SectionTitle } from '../../ui/list.tsx'
 import { Controls, RunBar } from './lake-copied-controls.tsx'
+import type { Emptying } from './lake-copied-row.tsx'
 import { CopiedRow } from './lake-copied-row.tsx'
 import type { Picks, Table } from './lake-pick.ts'
 import { copyBody, groupsOf, isMarked, picksOfCopied, prefixOf } from './lake-pick.ts'
@@ -100,10 +102,10 @@ function useCopyWrites(props: Props, edit: Edit) {
     setNote(dateEffectText(savedSince, since))
   }
 
-  async function start(whole: boolean) {
+  async function start(body: RunLakeCopy) {
     setFailure(null)
     try {
-      await run.mutateAsync({ params, body: { whole } })
+      await run.mutateAsync({ params, body })
     } catch (error) {
       setFailure(sentenceOf(error))
     }
@@ -131,6 +133,11 @@ function useCopyWrites(props: Props, edit: Edit) {
     pending: run.isPending,
     submit,
     start,
+    emptying: {
+      running,
+      pending: run.isPending,
+      send: (mayEmpty: Table['source']) => start({ whole: false, mayEmpty }),
+    },
   }
 }
 
@@ -142,6 +149,7 @@ function CopiedList(props: {
   since: string | null
   running: boolean
   editable: boolean
+  emptying: Emptying
   onPicks: (picks: Picks) => void
 }) {
   return groupsOf(props.tables, props.entry.subjects).map((group) => (
@@ -155,6 +163,7 @@ function CopiedList(props: {
           running={props.running}
           system={props.entry.name}
           editable={props.editable}
+          emptying={props.emptying}
           onPicks={props.onPicks}
         />
       ))}
@@ -220,7 +229,6 @@ function OtherTables(props: {
  * Who does not manage copies sees the same controls turned off, with the sentence that says who can.
  */
 export function CopiedTables(props: Props & { editable: boolean; readAt: number }) {
-  const { entry, lake } = props
   const edit = useCopyEdit(props)
   const writes = useCopyWrites(props, edit)
   const { picks, setPicks, interval, setInterval, since, setSince, savedSince } = edit
@@ -232,16 +240,17 @@ export function CopiedTables(props: Props & { editable: boolean; readAt: number 
       <Heading editable={props.editable} />
       <CopiedList
         tables={copied}
-        entry={entry}
+        entry={props.entry}
         picks={picks}
-        since={lake.startDate}
+        since={props.lake.startDate}
         running={running}
         editable={props.editable}
+        emptying={writes.emptying}
         onPicks={setPicks}
       />
       {props.editable && others.length > 0 && (
         <OtherTables
-          entry={entry}
+          entry={props.entry}
           others={others}
           picks={picks}
           refusal={nameRefusal}
@@ -261,23 +270,23 @@ export function CopiedTables(props: Props & { editable: boolean; readAt: number 
       />
       <Outcome note={dirty ? null : note} failure={failure} />
       <RunBar
-        lake={lake}
+        lake={props.lake}
         readAt={props.readAt}
         editable={props.editable}
         running={running}
         stale={since !== savedSince}
         again={again.length}
         stop={writes.stop}
-        onRun={() => void start(false)}
+        onRun={() => void start({ whole: false })}
         onReadAgain={() => setReading(true)}
       />
       <ReadAgainDialog
         open={reading}
         since={savedSince}
-        system={entry.name}
+        system={props.entry.name}
         tables={again}
         pending={writes.pending}
-        onConfirm={() => void start(true)}
+        onConfirm={() => void start({ whole: true })}
         onCancel={() => setReading(false)}
       />
       <LeaveDialog

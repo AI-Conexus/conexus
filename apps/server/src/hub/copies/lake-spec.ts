@@ -28,13 +28,14 @@ export type CopyRead = Readonly<{
   lake: Awaited<ReturnType<typeof lakeOf>>
 }>
 
-/** A round being started: whose, which, and whether Ler de novo desde a data asked it. */
+/** A round being started: whose, which, and what the person asked of it (`RunLakeCopy`). */
 export type Started = Readonly<{
   at: CompanyScope
   connection: ConnectionId
   run: string
   order: number
   whole: boolean
+  mayEmpty?: SourceTableId | undefined
   copy: CopyRead
 }>
 
@@ -172,6 +173,7 @@ export async function specOf(
       source: table.source,
       name: table.name,
       whole: table.firstLoad || reread.includes(table),
+      ...(table.source === started.mayEmpty ? { mayEmpty: true } : {}),
     })),
     lake: { bucketArn: `arn:aws:s3tables:${region}:${account}:bucket/${lake.bucket}`, region },
     resultObject: runResultObject(lake.where, started.run),

@@ -157,7 +157,7 @@ test('a coluna do modo fora do dicionário: a TSIEMP inteira é lida, e o ponto 
     ['2026-11-10T08:30:00', '2026-11-11T08:30:00'],
   )
   assert.deepEqual(lastState(run).bookmarks?.empresas, {
-    replication_key_value: '2026-11-11T08:30:00',
+    replication_key_value: '2026-11-11T08:20:00',
   })
 })
 

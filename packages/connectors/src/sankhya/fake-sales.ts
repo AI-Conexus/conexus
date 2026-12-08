@@ -217,6 +217,18 @@ function withLimit(sql: string): string {
   return sql.replace(/ OFFSET 0 ROWS FETCH NEXT (\d+) ROWS ONLY$/, ' LIMIT $1')
 }
 
+/** Oracle calls `SYSDATE` with no parentheses, which SQLite would read as a column. */
+function withSysdate(sql: string): string {
+  return sql.replace(/<= SYSDATE\b/g, '<= SYSDATE()')
+}
+
+/** The installation's hour, in the form the double keeps dates. */
+const INSTALLATION = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'America/Sao_Paulo',
+  dateStyle: 'short',
+  timeStyle: 'medium',
+})
+
 /** A `DATE` column as the DbExplorer answers it, `DDMMYYYY HH24:MI:SS` (decision 0063): the double keeps `YYYY-MM-DD[ HH:MM:SS]`. */
 function asSankhyaDate(value: unknown): unknown {
   const [, year, month, day, time] =
@@ -267,8 +279,12 @@ function answeredCell(cell: unknown, dated: boolean, decimal: boolean): unknown 
 }
 
 /** The double's database: its query, and the copy's tables with the changes only a test route makes. */
-export function openSales(set: SalesSet): Readonly<{ query: Query; tables: CopyTables }> {
+export function openSales(
+  set: SalesSet,
+  now: () => number = Date.now,
+): Readonly<{ query: Query; tables: CopyTables }> {
   const database = new DatabaseSync(':memory:')
+  database.function('SYSDATE', () => INSTALLATION.format(now()))
   // Oracle's and SQL Server's `TRANSLATE`, which SQLite lacks: each letter of `from` becomes the one of `to` at its place.
   database.function('TRANSLATE', (text, from, to) => {
     const pairs = [...String(from)].map((letter, at) => [letter, [...String(to)][at] ?? ''])
@@ -309,7 +325,7 @@ export function openSales(set: SalesSet): Readonly<{ query: Query; tables: CopyT
   const query: Query = (sql) => {
     let statement: ReturnType<DatabaseSync['prepare']>
     try {
-      statement = database.prepare(withLimit(sql))
+      statement = database.prepare(withSysdate(withLimit(sql)))
     } catch (error) {
       if (error instanceof Error && 'code' in error && error.code === 'ERR_SQLITE_ERROR') {
         return undefined

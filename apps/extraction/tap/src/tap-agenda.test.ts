@@ -44,11 +44,11 @@ function point(run: TapRun) {
   return lastState(run).bookmarks.eventos?.replication_key_value
 }
 
-function minutesBefore(now: number, minutes = 5) {
+function minutesBefore(now: number, minutes = 10) {
   return new Date(now - minutes * MINUTE).toISOString()
 }
 
-test('a primeira rodada lê tudo e guarda o instante em que foi planejada, menos 5 minutos', async () => {
+test('a primeira rodada lê tudo e guarda o instante em que foi planejada, menos 10 minutos', async () => {
   const { round } = await calendar()
   const first = await round(FIRST)
   assert.equal(recordsOf(first, 'eventos').length, 8)
@@ -116,6 +116,22 @@ test('a cópia parada 40 dias lê tudo de novo e completa', async () => {
 function gone() {
   return Response.json({ error: { code: 410 } }, { status: 410 })
 }
+
+test('a releitura inteira depois do 410 que volta vazia não guarda ponto, e a rodada seguinte lê tudo', async () => {
+  const { fake, round } = await calendar()
+  const first = await round(FIRST)
+  const empty = await round(FIRST + 40 * DAY, {
+    state: lastState(first),
+    fetch: async (request) =>
+      new URL(request.url).searchParams.has('updatedMin')
+        ? fake.handle(request)
+        : Response.json({ items: [] }),
+  })
+  assert.deepEqual([empty.code, ids(empty), activated(empty, 'eventos').length], [0, [], 1])
+  assert.equal(point(empty), undefined)
+  const next = await round(FIRST + 41 * DAY, { state: lastState(empty) })
+  assert.deepEqual([ids(next), activated(next, 'eventos').length], [ids(first), 1])
+})
 
 test('o 410 numa leitura inteira falha a tabela', async () => {
   const { round } = await calendar()
