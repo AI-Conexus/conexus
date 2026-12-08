@@ -29,6 +29,7 @@ in the table is a script of the root [`package.json`](../../package.json), which
 | `pnpm run knowledge` | Writes `knowledge/llms.txt` again |
 | `pnpm run docs:site` | Installs and starts the documentation site |
 | `pnpm run openapi` | Prints the Hub's OpenAPI document |
+| `pnpm run new-connector <id> "<Name>"` | Copies the template connector into `packages/connectors/src/<id>/` |
 | `pnpm run build` | Builds the workspaces that have a build script |
 | `pnpm run e2e` | Builds the server, the screens and the test apps, then walks the journeys in a headless browser |
 | `pnpm run studio` | Opens the Mastra Studio against a running local Hub |

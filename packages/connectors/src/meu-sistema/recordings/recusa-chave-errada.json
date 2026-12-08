@@ -1,0 +1,9 @@
+{
+  "service": "https://api.meu-sistema.invalid",
+  "recordedAt": "2026-12-07",
+  "status": 401,
+  "body": {
+    "code": "invalid_token",
+    "message": "The access token ended."
+  }
+}
