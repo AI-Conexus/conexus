@@ -7,6 +7,7 @@ import {
   rfc6749Answer,
 } from '@conexus/connector-sdk'
 import { z } from 'zod'
+import { tables } from './copy-tables.ts'
 import { eventos } from './operations/eventos.ts'
 import { googleAgendaOperations, googleAgendaSubjects } from './operations/index.ts'
 import { refusals } from './refusals.ts'
@@ -25,9 +26,8 @@ export const googleAgenda = defineConnector({
   // renewal key, and `prompt=consent` makes Google send one again on a second login. Google's own
   // revoke call carries the token in a form, which the core has no shape for: Desligar forgets the keys.
   auth: oauth2Code({
-    // Measured on 2026-12-07 (#1852): a renewal ends no earlier access key. The class changes with
-    // the table that copies it (#1844).
-    credentialClass: 'EXCLUSIVE',
+    // Measured on 2026-12-07 (#1852): a renewal ends no earlier access key.
+    credentialClass: 'SHAREABLE',
     app: { from: 'installation' },
     authorize: {
       url: 'https://accounts.google.com/o/oauth2/v2/auth',
@@ -60,4 +60,5 @@ export const googleAgenda = defineConnector({
   refusals,
   check: eventos,
   skill: { written: readSkill(new URL('./skill/', import.meta.url)) },
+  tables,
 })

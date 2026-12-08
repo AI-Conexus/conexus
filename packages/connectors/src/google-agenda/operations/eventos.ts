@@ -89,7 +89,7 @@ const CURSOR_NEVER_EXPIRES = Number.MAX_SAFE_INTEGER
  * leaves Google.
  */
 const FIELDS =
-  'items(id,status,summary,location,eventType,recurringEventId,originalStartTime,start,end,created,updated,recurrence),nextPageToken'
+  'items(id,status,summary,location,eventType,recurringEventId,originalStartTime,start,end,created,updated,recurrence,transparency,visibility),nextPageToken'
 
 export const eventos = defineOperation({
   id: 'eventos',
