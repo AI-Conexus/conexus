@@ -236,7 +236,7 @@ test('a consulta do teto que cai também deixa a linha: a tabela, o filtro, a te
   const double = sankhyaDouble()
   let calls = 0
   const run = await tap(double, {
-    streams: [selected('TGFVEN', 'vendedores')],
+    streams: [selected('TGFPAR', 'parceiros')],
     fetch: async (request) => {
       if (new URL(request.url).pathname === '/authenticate') return double.fake.handle(request)
       calls += 1
@@ -256,7 +256,7 @@ test('a consulta do teto que cai também deixa a linha: a tabela, o filtro, a te
     [
       {
         event: 'QUERY_RETRIED',
-        table: 'vendedores',
+        table: 'parceiros',
         filter: null,
         attempt: 1,
         waitMs: 2500,
@@ -264,7 +264,7 @@ test('a consulta do teto que cai também deixa a linha: a tabela, o filtro, a te
       },
       {
         event: 'QUERY_RETRIED',
-        table: 'vendedores',
+        table: 'parceiros',
         filter: null,
         attempt: 2,
         waitMs: 4500,
@@ -274,7 +274,7 @@ test('a consulta do teto que cai também deixa a linha: a tabela, o filtro, a te
   )
   assert.equal(allLogs(run).includes(SECRET), false)
   const down = await tap(double, {
-    streams: [selected('TGFVEN', 'vendedores')],
+    streams: [selected('TGFPAR', 'parceiros')],
     fetch: async (request) =>
       new URL(request.url).pathname === '/authenticate'
         ? double.fake.handle(request)

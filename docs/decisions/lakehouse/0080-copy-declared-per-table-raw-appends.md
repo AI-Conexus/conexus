@@ -4,9 +4,9 @@ Status: Accepted (incremental mode); Proposed (the other modes)
 
 ## Context
 
-The Sankhya's proofs put each of its adjustments (page size, month window, dictionary, change
-columns) in the adapter or a shared constant: the kit has no place to say how
-a table is copied [0071]. Singer and the Airbyte manifest declare it per table.
+The Sankhya's proofs put each adjustment (page size, month window, dictionary, change columns) in
+the adapter or a shared constant: the kit cannot say how a table is copied [0071]. Singer and the
+Airbyte manifest declare it per table.
 
 ## Decision
 
@@ -17,8 +17,8 @@ a table is copied [0071]. Singer and the Airbyte manifest declare it per table.
   `MERGE`, update and insert; a full or window pass then deletes unrewritten rows in its scope;
   a keyless table is replaced whole.
 - Case, the Sankhya: 5,000-row pages, the gateway's measured ceiling; a month window for the two
-  large fiscal tables without a change column; incremental where one exists; a full pass for the
-  rest.
+  large fiscal tables without a change column. Whole every round: a one-page table, one with no
+  date or month, and one of 200 calls or less whose date no Sankhya document promises (#1947).
 
 ## Criterion
 
@@ -27,12 +27,12 @@ equals the source.
 
 ## Result
 
-449 of 449 tables in 15 companies with zero difference after the current step, which held under 8
-planted failures (generated data). On the founder's Sankhya the month window beat reading by key.
+449 of 449 tables in 15 companies matched after the current step, under 8 planted failures
+(generated data). On the founder's Sankhya the month window beat reading by key.
 
-**Not proved.** The window, the full pass, deletes and the keyless table; 450-column tables in the
-step. How "history off by default" (founder, 2026-11-18) becomes the raw layer's retention is the
-first copy card's.
+**Not proved.** The window, full pass, deletes, keyless table and 450-column tables in the step.
+The raw layer's retention for "history off by default" (founder, 2026-11-18) is the first copy
+card's.
 
 ## Consequences
 
@@ -44,9 +44,10 @@ A source's change cannot be declared in these modes.
 
 ## State
 
-Accepted for the incremental mode, a technical call (delivery L6) on measured proof; proposed for
-the others. Founder, 2026-11-20: "de mês em mês" (the fiscal window), A0-c "okay". Amended by
-[0082](0082-the-lake-holds-tables-and-files.md) and the first copy card.
+Incremental mode: a technical call (delivery L6) on measured proof. Founder, 2026-11-20: "de mês
+em mês" (the fiscal window), A0-c "okay". Amended by
+[0082](0082-the-lake-holds-tables-and-files.md), the first copy card and #1947 ("Pode sim",
+2026-12-08).
 
 [0063]: 0063-copy-models-proof.md
 [0071]: ../connectors/0071-connectors-kit-live-copies-singer.md

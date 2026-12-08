@@ -32,6 +32,12 @@ function sankhya() {
     const answer = await fake.handle(new Request(url, { method: 'POST', body }))
     assert.equal(answer.status, 200)
   }
+  async function price(codprod: number, acao: string, vlrvenda?: string) {
+    const url = new URL(`/__teste/precos/${codprod}`, double.connector.origin)
+    const body = JSON.stringify({ acao, vlrvenda })
+    const answer = await fake.handle(new Request(url, { method: 'POST', body }))
+    assert.equal(answer.status, 200)
+  }
   async function handle(request: Request) {
     const sql = await request.clone().text()
     const paged = sql.includes('FETCH NEXT')
@@ -54,7 +60,7 @@ function sankhya() {
     const { empty: _, streams = NOTAS, ...rest } = a
     return tap(double, { streams, fetch: handle, ...rest })
   }
-  return { note, round }
+  return { note, price, round }
 }
 
 function ids(run: TapRun) {
@@ -148,4 +154,62 @@ test('a janela relida que volta vazia mantém o mês salvo e ainda diz o que rel
     replication_key_value: '2026-09',
     reread: { from: '2026-09', to: '2026-11', version: NOW },
   })
+})
+
+const PRECOS = [selected('TGFEXC', 'precos')]
+
+test('o preço sem data chega na rodada seguinte: o novo, o mudado e, sem o apagado, a troca da versão', async () => {
+  const { price, round } = sankhya()
+  function prices(run: TapRun) {
+    return recordsOf(run, 'precos').map((row) => [row.codprod, row.vlrvenda, row.dhaltreg])
+  }
+  const first = await round({ streams: PRECOS })
+  assert.deepEqual(prices(first), [
+    [10, '12.50', null],
+    [11, '8.00', null],
+    [12, '30.00', '2026-11-10T08:00:00'],
+  ])
+  await price(13, 'CRIAR', '5.00')
+  await price(10, 'ALTERAR', '14.00')
+  await price(11, 'APAGAR')
+  const next = await round({ streams: PRECOS, state: lastState(first) })
+  assert.deepEqual(prices(next), [
+    [10, '14.00', null],
+    [12, '30.00', '2026-11-10T08:00:00'],
+    [13, '5.00', null],
+  ])
+  assert.equal(activated(next, 'precos').length, 1)
+})
+
+test('de só o que mudou para inteira: o ponto salvo não conta, e a primeira rodada troca a versão', async () => {
+  const { round } = sankhya()
+  const saved = { bookmarks: { precos: { replication_key_value: '2026-11-09T00:00:00' } } }
+  const run = await round({ streams: PRECOS, state: saved })
+  assert.equal(recordsOf(run, 'precos').length, 3)
+  assert.equal(activated(run, 'precos').length, 1)
+  assert.deepEqual(lastState(run).bookmarks.precos, {})
+})
+
+test('a leitura por data parada no meio de uma tabela agora inteira termina, e a seguinte lê tudo', async () => {
+  const { round } = sankhya()
+  const stopped = {
+    version: NOW - 1,
+    filters: [{ kind: 'SINCE' as const, column: 'DHALTREG', after: '2026-11-09T00:00:00' }],
+    at: 0,
+    after: null,
+    point: '2026-11-10T07:50:00',
+    whole: false,
+    brought: false,
+    plannedSince: null,
+  }
+  const ended = await round({
+    streams: PRECOS,
+    state: { bookmarks: { precos: { pass: stopped } } },
+  })
+  assert.equal(ended.code, 0)
+  assert.equal(recordsOf(ended, 'precos').length, 1)
+  assert.equal(activated(ended, 'precos').length, 0)
+  const next = await round({ streams: PRECOS, state: lastState(ended) })
+  assert.equal(recordsOf(next, 'precos').length, 3)
+  assert.equal(activated(next, 'precos').length, 1)
 })
