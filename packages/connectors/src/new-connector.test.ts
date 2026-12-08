@@ -1,13 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import {
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -31,7 +24,10 @@ test('o comando faz uma pasta que passa na conformidade e recusa o que não serv
   const recordings = join(into, 'agenda-2-teste/recordings')
   for (const file of readdirSync(recordings)) {
     const recorded = JSON.parse(readFileSync(join(recordings, file), 'utf8'))
-    writeFileSync(join(recordings, file), JSON.stringify({ ...recorded, service: 'Agenda & Teste' }))
+    writeFileSync(
+      join(recordings, file),
+      JSON.stringify({ ...recorded, service: 'Agenda & Teste' }),
+    )
   }
   const conformance = run('--test', join(into, 'agenda-2-teste/agenda-2-teste.test.ts'))
   assert.equal(conformance.status, 0, conformance.stdout)

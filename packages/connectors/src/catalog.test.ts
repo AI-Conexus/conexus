@@ -35,9 +35,7 @@ function inventedLines(folder: string): string[] {
       readFileSync(file, 'utf8')
         .split('\n')
         .flatMap((line, at) =>
-          /\.invalid\b/.test(line)
-            ? [`${relative(import.meta.dirname, file)}:${at + 1}`]
-            : [],
+          /\.invalid\b/.test(line) ? [`${relative(import.meta.dirname, file)}:${at + 1}`] : [],
         ),
     )
 }
