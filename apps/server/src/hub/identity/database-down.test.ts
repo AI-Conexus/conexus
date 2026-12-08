@@ -37,23 +37,7 @@ async function hubOn(t: TestContext, database: TestDatabase['database'], config:
   const status = createStatus({ version: config.version, database })
   const sendMail = testMail(config)
   const identity = createIdentity({ database, config, log: silent, sendMail })
-  const {
-    projects,
-    operations,
-    lakes,
-    apps,
-    modelAccounts,
-    conversations,
-    releaseConversations,
-    notifications,
-    connectors,
-    dataReads,
-    lakeCopies,
-    network,
-    treatment,
-    audit,
-    dataGrants,
-  } = subjectsOf({
+  const subjects = subjectsOf({
     mastraPool: testMastraPool(t, config),
     database,
     config,
@@ -63,26 +47,7 @@ async function hubOn(t: TestContext, database: TestDatabase['database'], config:
     log: silent,
   })
   const webRoot = testWebRoot(t)
-  const app = await createHub(config, {
-    status,
-    identity,
-    operations,
-    lakes,
-    projects,
-    apps,
-    modelAccounts,
-    conversations,
-    releaseConversations,
-    notifications,
-    connectors,
-    dataReads,
-    lakeCopies,
-    network,
-    treatment,
-    audit,
-    dataGrants,
-    webRoot,
-  })
+  const app = await createHub(config, { status, identity, ...subjects, webRoot })
   t.after(() => app.close())
   return app
 }
