@@ -27,16 +27,14 @@ How a roadmap step moves from its card to its proof. These rules adapt
   unit is a sub-issue, and no pull request carries it. Tracks are the board's Trilha field and run in parallel; a milestone is when each
   track's part of it is ready. [review]
 - **L6.** The founder **must** approve the cartão in Portuguese, with his words and the date,
-  recorded by the Argo in a card comment with its seal; an edit of the cartão or of a unit afterwards
-  is an amendment he approves again. The same record holds amendments, his
-  mid-step decisions (no new
-  approval) and the proof's line (L17). The Argo's manager decides a reversible technical
-  call on every track, except L28, with its evidence and how to undo it, and picks the wording when
-  an approved text passes a ceiling by a few words, saying so in its report; the founder keeps product,
-  spend, security, table permissions, merge words and
-  his own decisions. The manager
-  **must** write his other decisions on a track the same day, with words and date, as a comment on
-  the card of the request. [review]
+  recorded by the Argo in a card comment with its seal; an edit of the cartão or of a unit
+  afterwards is an amendment he approves again. The same record holds amendments, his mid-step
+  decisions (no new approval) and the proof's line (L17). The Argo's manager decides a reversible
+  technical call on every track, except L28, with its evidence and how to undo it, and picks the
+  wording when an approved text passes a ceiling by a few words, saying so in its report; the
+  founder keeps product, spend, security, table permissions, merge words and his own decisions. The
+  manager **must** write his other decisions on a track the same day, with words and date, as a
+  comment on the card of the request. [review]
 - **L7.** A unit **should** follow its card's folders and contract owners, declaring direct
   consequences of an approved contract/guard in the build report rather than stopping for a missing
   path. A change to visible behavior or scope returns to the card and founder.  
@@ -96,10 +94,11 @@ How a roadmap step moves from its card to its proof. These rules adapt
   No paid or larger runner. [CI, review]
 - **L16.** CI **must** list every new dependency in the pull request, and the review asks whether one
   is on the list of expensive choices. [CI, review]
-- **L17.** After the merge, an agent that built none of the card **must** prove it on
-  `teste.conexus.fun` with the card's [use script](../skills/conexus-qa/SKILL.md#the-use-script), its
-  report on the card. A person is asked only for what an agent cannot do or judge. A failed proof leaves
-  the card open for a fix; only a passed one closes it and lets a dependent step start.
+- **L17.** After the card's last merge, an agent that built none of the card **must** prove it on
+  `teste.conexus.fun` with the card's [use script](../skills/conexus-qa/SKILL.md#the-use-script),
+  its report on the card; its result, the version and the address go in the approval record (L6). A
+  person is asked only for what an agent cannot do or judge. A failed proof leaves the card open for
+  a fix; only a passed one closes it and lets a dependent step start.
   Publishing, on his order only, is the merge of a pull request that changes only releases/note.md, whose first line
   names the version; Publish then creates the tag and the Release with the note on the merge commit and puts it live,
   in one run. It **may** leave at once: the ruleset merges only a head up to date with `main` (L14), so

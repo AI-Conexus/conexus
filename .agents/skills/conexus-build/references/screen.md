@@ -6,6 +6,5 @@ owns which of its commands, hooks and configuration Conexus allows.
 - Use `layout`, `adapt` and `harden` on the screen unit, and `clarify` for its texts
   ([design V39](../../../../docs/guides/design.md)).
 - At the end, run `impeccable detect` on the changed files.
-
 - Build to the card's box layouts and the shots it carries; the state matrix's "primeira vez"
   and "sem permissão" columns are states to build and look at.

@@ -8,7 +8,6 @@ Read in steps 3, 5 and 9, for every built piece, test and finding.
   a walk, a retry, a limit), and what ours does that no reference does.
 - A built piece without a trace, or with a relay-only one, is a Bloqueia.
 - A divergence the card records and justifies holds. One it does not is a Bloqueia.
-
 - Unneeded: a dependency, layer, option, file or state that neither the card nor the reference
   requires. Subtract before add.
 - Tests: compare each test with its criterion's sentence; a weakened test, a special case that
@@ -25,7 +24,6 @@ Read in steps 3, 5 and 9, for every built piece, test and finding.
   and are no finding.
 - The rule a finding cites points to the founder's words, a quoted vision line, a card criterion, a
   reference with code or a guide's rule identifier; a rule with no such origin supports no finding.
-
 
 ## The fix line
 

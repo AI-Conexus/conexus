@@ -6,7 +6,8 @@ the card before its proof.
 
 ```markdown
 ## For you
-<what changed, in what a person sees; how to try it; what to watch for; what was not proved>
+<what changed, in what a person sees; how to try it; what to watch for; how to undo it; what was not
+proved>
 
 ## Before and after
 <a screen: pictures at 1366 and 390 px; no screen: a number or an output, "12 of 25 units arrived,
@@ -17,7 +18,7 @@ now 25">
 | --- | --- | --- |
 
 ## Checked
-<each command or action and what it showed; a claim not run says "read">
+<each command or action and what it showed; each claim says live, on a double, or read>
 
 For #N.
 ```
@@ -26,5 +27,6 @@ For #N.
   builds.
 - Take the before pictures ahead of the first edit. Upload with `gh pr create --attach`, never as
   committed files; open each first: no company data ([security S40](../../../../docs/guides/security.md)).
+  Each picture names its commit; a new head that changes the screen retakes it (`gh pr edit --attach`).
 - A small documents change or a one-line change needs only what changed and how it was checked; one
   with no card keeps the reference row [AGENTS.md](../../../../AGENTS.md) asks.
