@@ -19,6 +19,7 @@ from tests.conftest import REGION, Task
 NOTAS = ("TGFCAB", "sankhya_notas")
 NFE = ("TGFNFE", "sankhya_notas_nfe")
 JANELA = ("TGFEFDVMRSTDIA", "efd_st_media_diaria")
+PARCEIROS = ("TGFPAR", "sankhya_parceiros")
 WINDOW: Mode = {"kind": "WINDOW", "column": "DTREF", "reread": 2}
 KEY_OF_WINDOW = ["codemp", "dtref", "codprod", "tipimposto", "tipmedia", "dtmov"]
 
@@ -686,25 +687,37 @@ def test_a_rodada_que_a_pessoa_confirmou_esvazia_so_se_vier_vazia(task: Task) ->
 
 
 @pytest.mark.parametrize(
-    ("emptied", "start_date", "outcome"),
+    ("table", "emptied", "start_date", "outcome"),
     [
-        (False, "2026-11-23", {"kind": "COMPLETE"}),
-        (True, "2026-10-01", _emptied("sankhya_notas")),
+        (NOTAS, False, "2026-11-23", {"kind": "COMPLETE"}),
+        (NOTAS, True, "2026-10-01", _emptied("sankhya_notas")),
+        # A date does not limit a register: every row it holds would leave.
+        (PARCEIROS, True, "2099-01-01", _emptied("sankhya_parceiros")),
     ],
-    ids=["nada desde a data", "a fonte vazia com notas desde a data"],
+    ids=[
+        "nada desde a data",
+        "a fonte vazia com notas desde a data",
+        "o cadastro vazio com a data depois de tudo",
+    ],
 )
 def test_ler_de_novo_desde_uma_data(
-    task: Task, emptied: bool, start_date: str, outcome: dict[str, t.Any]
+    task: Task,
+    table: tuple[str, str],
+    emptied: bool,
+    start_date: str,
+    outcome: dict[str, t.Any],
 ) -> None:
-    first = task.spec(NOTAS, whole=False)
+    source, name = table
+    first = task.spec(table, whole=False)
     assert task.run(first) == 0
-    held = _counted(task, "sankhya_notas")
+    held = _counted(task, name)
+    assert held > 0
     if emptied:
-        task.change("esvaziar/TGFCAB")
-    again = task.spec(NOTAS, whole=True, start_date=start_date, connection=first["connectionId"])
+        task.change(f"esvaziar/{source}")
+    again = task.spec(table, whole=True, start_date=start_date, connection=first["connectionId"])
     assert task.run(again) == 0
     assert task.aws.sent[-1]["outcome"] == outcome
-    assert _counted(task, "sankhya_notas") == (held if emptied else 0)
+    assert _counted(task, name) == (held if emptied else 0)
 
 
 def test_a_inteira_retomada_que_termina_numa_pagina_vazia(task: Task) -> None:

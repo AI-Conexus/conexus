@@ -32,9 +32,9 @@ function rereadOf({ whole, filters, version }: Pass): Pick<Bookmark, 'reread'> {
 }
 
 /**
- * A source table's pass that brought no row moves no point, since an empty answer is nothing new or
- * a wrong one; a whole one keeps none, so the next round reads the table again. An operation's point
- * is the task's clock and moves: a quiet source would expire it (HTTP 410).
+ * A pass that brought no row moves no point, since an empty answer is nothing new or a wrong one; a
+ * whole one keeps none, so the next round reads the table again. The exception is an operation's
+ * pass by change: its point is the task's clock, and a quiet source would expire it (HTTP 410).
  */
 export function doneOf(
   { mode, source }: TableDeclaration,
@@ -44,7 +44,7 @@ export function doneOf(
 ): Bookmark {
   if (mode.kind === 'FULL') return {}
   const reached = mode.kind === 'WINDOW' ? monthAt(thisMonth(now)) : pass.point
-  const silent = source.kind === 'TABLE' && !pass.brought
+  const silent = !pass.brought && (pass.whole || source.kind === 'TABLE')
   const earlier = pass.whole ? undefined : before?.replication_key_value
   const value = (silent ? null : reached) ?? earlier
   const reread = mode.kind === 'WINDOW' ? rereadOf(pass) : {}

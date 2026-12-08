@@ -117,6 +117,22 @@ function gone() {
   return Response.json({ error: { code: 410 } }, { status: 410 })
 }
 
+test('a releitura inteira depois do 410 que volta vazia não guarda ponto, e a rodada seguinte lê tudo', async () => {
+  const { fake, round } = await calendar()
+  const first = await round(FIRST)
+  const empty = await round(FIRST + 40 * DAY, {
+    state: lastState(first),
+    fetch: async (request) =>
+      new URL(request.url).searchParams.has('updatedMin')
+        ? fake.handle(request)
+        : Response.json({ items: [] }),
+  })
+  assert.deepEqual([empty.code, ids(empty), activated(empty, 'eventos').length], [0, [], 1])
+  assert.equal(point(empty), undefined)
+  const next = await round(FIRST + 41 * DAY, { state: lastState(empty) })
+  assert.deepEqual([ids(next), activated(next, 'eventos').length], [ids(first), 1])
+})
+
 test('o 410 numa leitura inteira falha a tabela', async () => {
   const { round } = await calendar()
   const whole = await round(FIRST, { fetch: async () => gone() })

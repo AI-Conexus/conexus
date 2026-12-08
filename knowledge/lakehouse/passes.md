@@ -26,7 +26,8 @@ The tap saves where each table stopped ([`point.ts`](../../apps/extraction/tap/s
 source table read by a change column, the point is the source's highest value not after its own
 clock, less 10 minutes. A pass of a source table with no row does not move it, and a saved point
 more than a day ahead of the task's clock makes the next pass read the table whole. An operation's
-point is the task's clock less the same 10 minutes.
+point is the task's clock less the same 10 minutes. It moves even when a read of what changed brings
+no row; a whole read with no row saves none, so the next round reads the table whole.
 
 A `COMPLETE` round opens a treatment run, and so does one that ended `COPY_PUBLISH_FAILED` or
 `COPY_SOURCE_EMPTIED`, since the lake holds what the round read
