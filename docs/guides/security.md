@@ -108,11 +108,12 @@ choice, including the guarantee that a database copy alone opens no Hub session.
   `HUB_EDGE_PORT` listener, which only the dispatcher reaches, and that reads no session or cookie
   and does not check `Origin` or `Sec-Fetch-Site`; the public listener refuses one at boot and the
   edge listener refuses a route without it. The screens' pages sit outside the scope: a read of any
-  address outside `/api/` but `/apps/open`, where an unknown one gets the screens' page with 404,
-  shown in Portuguese (founder, 2026-10-15: "1 A 2. A"). A write to a path with no route is refused
-  before its body is read. Writes follow S24. Founder, 2026-11-29: deny by default replaces the six
-  access kinds and the boot refusal of access kinds, as Fastify, Infisical and the Better Auth
-  Fastify guide do. [`access.test.ts`, `http.test.ts`]
+  address outside `/api/` but `/apps/open`. One with no route gets the screens' page with 200, and
+  the page itself says in Portuguese that it found nothing (founder, 2026-10-15: "1 A 2. A"; the 200,
+  2026-12-07: "Aprova essas duas que você trouxe."). Under `/api/` and `/assets/` it answers 404. A
+  write to a path with no route is refused before its body is read. Writes follow S24. Founder,
+  2026-11-29: deny by default replaces the six access kinds and the boot refusal of access kinds, as
+  Fastify, Infisical and the Better Auth Fastify guide do. [`access.test.ts`, `http.test.ts`]
 
 ## 5. Abuse
 

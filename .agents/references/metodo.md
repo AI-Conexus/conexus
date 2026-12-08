@@ -493,3 +493,9 @@ Muda, só de documentos: o passo 9 de `add.md`, na skill `conexus-connector`, ma
 Em 2026-12-07, ao cartão #1920, à pergunta se o código e o guia de conector podiam entrar na `main`, o fundador respondeu: "Nossa, pode fazer sim e já atualiza no package a skill que tem. Eu acho que a gente tem skill ali de criar conector, né? Deixar isso bem orientado." (L20).
 
 Muda, só de documentos: a skill `conexus-connector` passa a começar por `pnpm run new-connector`, dá o caminho de quem faz o primeiro conector e aponta as pastas de exemplo de hoje; em `add.md`, os passos 1, 4, 6 e 9 seguem o comando e o registro único em `CONNECTORS`. Nenhuma regra muda.
+
+## Mudança de método: o 200 do endereço sem rota na S48
+
+Em 2026-12-07, ao cartão #1929, à pergunta que trazia a frase nova da regra S48, em que um endereço errado responde 200 e não 404, o fundador respondeu: "Aprova essas duas que você trouxe. E pode construir os cards sim, se fosse seguindo nossa metodologia, né? E fechar os PRs antigos, pode." (L20).
+
+Muda, só de documentos: na S48 do guia de segurança, um endereço sem rota fora de `/api/` e `/assets/` recebe a página das telas com 200, e a própria página diz em português que não encontrou; `/api/` e `/assets/` seguem com 404.
