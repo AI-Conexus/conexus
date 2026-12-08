@@ -1,4 +1,3 @@
-import { APP_OPEN_PATH, PAGES } from '@conexus/hub-api'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, test } from 'vitest'
@@ -48,9 +47,4 @@ test('dentro da moldura da empresa, um endereço que não existe mais fica no co
   ).toBeTruthy()
   expect(screen.getByRole('navigation', { name: 'Navegação' })).toBeTruthy()
   expect(screen.getByRole('link', { name: 'Voltar ao início' }).getAttribute('href')).toBe('/')
-})
-
-test('cada endereço do roteador é uma página que o Hub abre, ou a recusa da passagem, e só esses', () => {
-  const { router } = createConexus(createMemoryHistory())
-  expect(Object.keys(router.routesByPath).sort()).toEqual([...PAGES, APP_OPEN_PATH].sort())
 })

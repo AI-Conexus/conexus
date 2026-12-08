@@ -30,7 +30,7 @@ import { Failure, logFailure } from './failure.ts'
 import { logDestination } from './lifecycle.ts'
 import { routeOf } from './operation-route.ts'
 import { untilClientLeaves, whenReplyEnds } from './reply-lifetime.ts'
-import { installPages, sendPage } from './screens.ts'
+import { installPageFiles, sendPage } from './screens.ts'
 
 const REQUEST_TIMEOUT_MS = 30_000
 // How long a socket may stay silent, the wait for an answer included: above the 100 s at which
@@ -152,13 +152,13 @@ function logServed(request: FastifyRequest, reply: FastifyReply): void {
 }
 
 /**
- * A read of an unknown address outside /api/ and /assets/ gets the screens' page with 404, so the
- * person reads "Não encontramos o que você procurou." and the browser still learns it found nothing.
+ * A read of an address with no route outside /api/ and /assets/ gets the screens' page with 200:
+ * only the screens' router knows which addresses are screens, and it says when it found nothing (S48).
  */
 export function installErrorHandling(app: FastifyInstance, page: { built: boolean }): void {
   app.setNotFoundHandler((request, reply) => {
     const read = request.method === 'GET' || request.method === 'HEAD'
-    if (page.built && read && !NOT_A_PAGE.test(request.url)) return sendPage(reply, 404)
+    if (page.built && read && !NOT_A_PAGE.test(request.url)) return sendPage(reply, 200)
     throw new Failure('NOT_FOUND')
   })
   app.setErrorHandler((error, request, reply) => {
@@ -229,7 +229,7 @@ export async function createServer(
     installAccess(api, { publicOrigin, readSession: deps.readSession })
     deps.routes?.(api)
   })
-  installPages(app)
+  installPageFiles(app)
   return app
 }
 
