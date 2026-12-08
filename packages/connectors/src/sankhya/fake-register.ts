@@ -32,7 +32,7 @@ const PARCEIROS_EXTRAS: readonly Partner[] = [
   partner(201, 'SAO PAULO BEBIDAS LTDA', { cgc: '99999999000202', fornecedor: 'S', cliente: 'N' }),
   partner(202, 'MARIA APARECIDA DA SILVA', { cgc: '11122233344', tippessoa: 'F' }),
   partner(203, "D'AGUA CLARA DISTRIBUIDORA", { cgc: '99999999000303', fornecedor: 'S' }),
-  partner(204, 'FAZENDA 100% LEITE', { fornecedor: 'S', cliente: 'N' }),
+  partner(204, 'FAZENDA 100% LEITE', { cgc: '12ABC34501DE35', fornecedor: 'S', cliente: 'N' }),
   partner(205, 'LOJA_UM COMERCIO', { ativo: 'N' }),
   partner(206, 'JOÃO DA SILVA ME', { tippessoa: 'F', razaosocial: 'João da Silva Comércio ME' }),
   partner(207, 'EMPORIO [CENTRO]'),

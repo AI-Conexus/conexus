@@ -48,12 +48,22 @@ function range(key: string, from: number | undefined, to: number | undefined) {
   return [from !== undefined && `${key} >= ${from}`, to !== undefined && `${key} <= ${to}`]
 }
 
+/**
+ * A CPF, or a CNPJ, whose first 12 characters may be letters since July 2026 (Receita Federal,
+ * "CNPJ alfanumérico", questions 2 and 21). It goes into the SQL between quotes, so only ASCII
+ * letters and digits pass; the upper case comes after the test, which keeps `ſ` and `ı` refused.
+ */
+const Documento = z
+  .string()
+  .regex(
+    /^(?:\d{11}|[0-9A-Za-z]{12}\d{2})$/,
+    'O documento é o CPF, de 11 dígitos, ou o CNPJ, de 14 caracteres (12 letras ou dígitos e 2 dígitos no fim), sem ponto, barra nem traço.',
+  )
+  .toUpperCase()
+
 const ParceiroInput = z.strictObject({
   nome: SearchText.optional(),
-  documento: z
-    .string()
-    .regex(/^(?:\d{11}|\d{14})$/, 'O documento tem só os 11 dígitos do CPF ou os 14 do CNPJ.')
-    .optional(),
+  documento: Documento.optional(),
   deCodigo: NonNegative.optional(),
   ateCodigo: NonNegative.optional(),
   papel: z.enum(['cliente', 'fornecedor']).optional(),
