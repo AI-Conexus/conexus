@@ -200,19 +200,6 @@ async function planOf(
   return listed.kind === 'MONTHS' ? parts(cutAt(listed.months, start)) : listed
 }
 
-/**
- * What a table goes on from, and the mark its saved states carry. A source table with text in its
- * key is the one case where the order a page is read in is the connector's to fix: what an older
- * image saved of it, with no mark, stands for nothing, so the table is read whole again.
- */
-function standing({ table, columns }: RunTable, held: Bookmark | undefined) {
-  const text = columns.filter(({ type }) => type === 'text').map(({ name }) => name)
-  if (table.source.kind !== 'TABLE' || !table.key.some((name) => text.includes(name)))
-    return { before: held, order: {} }
-  const order = { keyOrder: 'BYTES' } as const
-  return { before: held?.keyOrder === undefined ? undefined : held, order }
-}
-
 function advanced(
   pass: Pass,
   page: Extract<TablePageRead, { kind: 'PAGE' }>,
@@ -258,7 +245,7 @@ export async function readTable(
   }>,
 ): Promise<TableReadFailed | null> {
   const { deps, bookmarks } = a
-  const { before, order } = standing(run, bookmarks[run.stream])
+  const before = bookmarks[run.stream]
   function emit(message: SingerMessage) {
     return deps.write(lineOf(message))
   }
@@ -316,13 +303,13 @@ export async function readTable(
     const cut = ceiling === undefined ? current : { ...current, ceiling }
     ;({ pass, done } = advanced(cut, page))
     if (!done) {
-      bookmarks[run.stream] = { ...before, ...order, pass }
+      bookmarks[run.stream] = { ...before, pass }
       await emit({ type: 'STATE', value: { bookmarks } })
     }
   }
   if (pass.whole)
     await emit({ type: 'ACTIVATE_VERSION', stream: run.stream, version: pass.version })
-  bookmarks[run.stream] = { ...doneOf(run.table, pass, before), ...order }
+  bookmarks[run.stream] = doneOf(run.table, pass, before)
   await emit({ type: 'STATE', value: { bookmarks } })
   return null
 }

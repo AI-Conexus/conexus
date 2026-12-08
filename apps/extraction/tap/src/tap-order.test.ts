@@ -106,43 +106,9 @@ test('uma página fora da ordem: erro, nenhuma linha sai, e a rodada seguinte l�
   assert.equal(new Set(units(next)).size, 25)
 })
 
-test('o lugar e o ponto que a imagem anterior guardou: chave com texto lê inteira, chave de número segue de onde parou', async () => {
-  const pass = {
-    version: 1,
-    filters: [{ kind: 'ALL' as const }],
-    at: 0,
-    point: null,
-    whole: true,
-    brought: true,
-    plannedSince: null,
-  }
-  const old = {
-    bookmarks: {
-      unidades: { pass: { ...pass, after: { kind: 'KEY' as const, after: ['kg'], rows: 100 } } },
-    },
-  }
-  const run = await round({ streams: UNIDADES, state: old })
-  assert.equal(new Set(units(run)).size, 25)
-  const months = await round({
-    streams: WINDOW,
-    state: { bookmarks: { efd: { replication_key_value: '2026-11' } } },
-  })
-  assert.equal(recordsOf(months, 'efd').length, 12)
-  assert.equal(activated(months, 'efd').length, 1)
-  const again = await round({ streams: WINDOW, state: lastState(months) })
-  assert.deepEqual(monthsOf(again), ['2026-10', '2026-11'])
-  assert.equal(activated(again, 'efd').length, 0)
-  const notas = [selected('TGFCAB', 'notas')]
-  const since = await round({
-    streams: notas,
-    state: { bookmarks: { notas: { replication_key_value: '2026-11-24T00:00:00' } } },
-  })
-  assert.equal(activated(since, 'notas').length, 0)
-})
-
 test('a tabela mensal com ponto salvo e uma página fora da ordem: a rodada seguinte lê inteira, não do ponto', async () => {
   const state = {
-    bookmarks: { efd: { replication_key_value: '2026-11', keyOrder: 'BYTES' as const } },
+    bookmarks: { efd: { replication_key_value: '2026-11' } },
   }
   // The first row's CODEMP is past the second's: the guard judges only the columns before DTREF.
   const failed = await round(
@@ -227,7 +193,7 @@ test('um passe mensal parado em agosto e retomado em novembro: setembro vem na r
   const stopped = await tap(sankhyaDouble(fake), {
     streams: WINDOW,
     now: Date.parse('2026-08-20T15:00:00Z'),
-    state: { bookmarks: { efd: { replication_key_value: '2026-08', keyOrder: 'BYTES' } } },
+    state: { bookmarks: { efd: { replication_key_value: '2026-08' } } },
     fetch: async (request) => {
       const text = await request.clone().text()
       if (text.includes('FETCH NEXT') && ++pages > 1) return new Response('down', { status: 503 })

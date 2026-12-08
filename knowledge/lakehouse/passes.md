@@ -44,8 +44,7 @@ the key as it compares it. The Sankhya sorts and compares a text key by its byte
 ([`copy-reads.ts`](../../packages/connectors/src/sankhya/copy-reads.ts)). The kit
 [refuses a page whose key goes back](../../packages/connector-sdk/src/tables-order.ts)
 (`PAGE_OUT_OF_ORDER`, not retried), and the tap drops the saved place and point, so the next round
-reads the table whole. A saved state of a table with text in its key counts only when it says
-`keyOrder: 'BYTES'`; without it the table is read whole.
+reads the table whole.
 
 The tap saves where each table stopped ([`point.ts`](../../apps/extraction/tap/src/point.ts)). For a
 source table read by a change column, the point is the source's highest value not after its own
