@@ -205,7 +205,8 @@ test('o documento entra na consulta: outro texto é recusado com a frase, e um C
     ...Array.from({ length: 128 }, (_, code) => String.fromCharCode(code)).filter(
       (each) => !/[0-9A-Za-z]/.test(each),
     ),
-    ...['ſ', 'ı', 'K', 'ß', 'Á', 'ç', '１', 'Ａ', '٣', '\u2028', '\u2029'],
+    // The long s, the dotless i and the Kelvin sign, then letters and digits outside ASCII.
+    ...['\u017F', '\u0131', '\u212A', 'ß', 'Á', 'ç', '１', 'Ａ', '٣', '\u2028', '\u2029'],
   ]
   const refused = [
     ...others.flatMap((each) =>
