@@ -46,7 +46,7 @@ type CopyRefused = Readonly<{
   system: SystemMessage | null
 }>
 
-/** What one round's spec needs of its connection: the opened login (S8) and what the start date limits. */
+/** What one round's spec needs of its connection: the opened login (S8). */
 type CopyOpened =
   | CopyRefused
   | Readonly<{
@@ -54,8 +54,6 @@ type CopyOpened =
       connector: ConnectorId
       account: AccountRef | null
       credential: Readonly<Record<string, string>>
-      /** Each declared table by its source, and whether the start date limits it (`startDateLimits`). */
-      limited: ReadonlyMap<string, boolean>
     }>
   | Readonly<{ kind: 'GONE' }>
 
@@ -294,13 +292,11 @@ export function createCopySource(deps: Deps): CopySource {
       const { connector } = found
       const login = await loginOf(deps, scopeOf(at), found)
       if (login.kind !== 'LOGIN') return login
-      const declared = connector.tables?.declared ?? []
       return {
         kind: 'OPENED',
         connector: connector.id,
         account: found.accountRef,
         credential: login.credential,
-        limited: new Map(declared.map((table) => [sourceOf(table), startDateLimits(table.mode)])),
       }
     },
     async columns(at) {

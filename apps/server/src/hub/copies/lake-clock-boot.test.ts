@@ -4,6 +4,7 @@ import { serveEnvironment } from '../../platform/test-database.ts'
 import { startHub } from '../../platform/test-hub-process.ts'
 import { hubPorts } from '../../platform/test-port.ts'
 import { until } from '../../platform/test-until.ts'
+import { clockOn, fullDueIn, fullOf, NEXT_SUNDAY, NO_FULL } from './test-lake-clock.ts'
 import { lakeRunOn } from './test-lake-run.ts'
 
 /** The clock's first write of a Hub's start fails, as with a database lost at that moment. */
@@ -31,4 +32,55 @@ test('a partida do relógio falha com uma rodada aberta: o Hub sai com 1, para o
   await until(() => code !== undefined, 'the Hub whose start failed ends', 30_000)
 
   assert.equal(code, 1)
+})
+
+const NOTAS = { source: 'TGFCAB', name: 'sankhya_notas', done: true }
+
+async function rounds(on: Awaited<ReturnType<typeof lakeRunOn>>, connection: string) {
+  const rows = await on.rows(
+    `select whole from copies.lake_run where connection_id = $1 and started_at > now() - interval '1 hour'`,
+    [connection],
+  )
+  return rows.map((row) => row.whole)
+}
+
+test('a partida do Hub: a cópia que já existia ganha o domingo sem rodada; Desligada e Só manual ficam sem horário', async (t) => {
+  const on = await lakeRunOn(t)
+  function copy(name: string, interval: string) {
+    return on.copied([{ ...NOTAS, name: `t_${name}` }], { name, interval })
+  }
+  const existing = await copy('existente', '24h')
+  const off = await copy('desligada', '24h')
+  const manual = await copy('manual', 'MANUAL')
+  await on.rows(`update copies.lake_copy set full_read = 'OFF' where connection_id = $1`, [off])
+  await fullDueIn(on, off, '-1 minute')
+  await fullDueIn(on, manual, '-1 minute')
+
+  const clock = clockOn(t, on)
+  await clock.start()
+  await clock.wake()
+  await on.runs.idle()
+
+  assert.deepEqual(await fullOf(on, existing), NEXT_SUNDAY)
+  assert.deepEqual(await fullOf(on, off), NO_FULL)
+  assert.deepEqual(await fullOf(on, manual), NO_FULL)
+  assert.deepEqual(await Promise.all([existing, off, manual].map((c) => rounds(on, c))), [
+    [],
+    [],
+    [],
+  ])
+})
+
+test('o Hub fora no domingo: uma rodada inteira atrasada na partida', async (t) => {
+  const on = await lakeRunOn(t)
+  const connection = await on.copied([NOTAS])
+  await fullDueIn(on, connection, '-3 days')
+
+  const clock = clockOn(t, on)
+  await clock.start()
+  await clock.wake()
+  await on.runs.idle()
+
+  assert.deepEqual(await rounds(on, connection), [true])
+  assert.deepEqual(await fullOf(on, connection), NEXT_SUNDAY)
 })

@@ -1,28 +1,22 @@
 import type { CompanyId, ConnectionId } from '@conexus/hub-api'
 import { ConnectionId as ConnectionIdSchema } from '@conexus/hub-api'
-import { and, eq, gt, isNotNull, isNull, lte, or, sql } from 'drizzle-orm'
+import { and, eq, gt, isNotNull, isNull, or, sql } from 'drizzle-orm'
 import type { CompanyScope, Database, Writer } from '../../platform/database.ts'
 import { databaseFailure } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { logFailure } from '../../platform/failure.ts'
 import { companyScope } from './lake-close.ts'
+import { NEXT_DUE, NEXT_FULL, NOW } from './lake-due.ts'
 import type { LakeRuns } from './lake-run.ts'
 import { lakeCopy } from './tables.ts'
 
-export const COPY_TIMEZONE = 'America/Sao_Paulo'
-
 const AT_A_TIME = 10
 const RETRY_MS = 60_000
-const NOW = sql`statement_timestamp()`
 
-/**
- * The copy's first due time after now, by the database's clock: whole intervals from the minute the
- * copy was born in São Paulo, so 10:07 at 15 minutes is :07, :22, :37 and :52; null under MANUAL.
- */
-export const NEXT_DUE = sql`case when ${lakeCopy.interval} <> 'MANUAL' then (
-  date_bin(${lakeCopy.interval}::interval, ${NOW} at time zone ${COPY_TIMEZONE},
-    date_trunc('minute', ${lakeCopy.createdAt} at time zone ${COPY_TIMEZONE}))
-  + ${lakeCopy.interval}::interval) at time zone ${COPY_TIMEZONE} end`
+/** The earlier of the two times; `least` passes over a null. */
+const DUE = sql`least(${lakeCopy.nextDueAt}, ${lakeCopy.fullDueAt})`
+const IS_DUE = sql`${DUE} <= ${NOW}`
+const WHOLE_DUE = sql`coalesce(${lakeCopy.fullDueAt} <= ${NOW}, false)`
 
 /** Ten at a time, and none of a ten is left running when one of them fails. */
 async function inTens<T, R>(all: readonly T[], work: (one: T) => Promise<R>): Promise<R[]> {
@@ -36,7 +30,13 @@ async function inTens<T, R>(all: readonly T[], work: (one: T) => Promise<R>): Pr
   return done
 }
 
-type Copy = Readonly<{ at: CompanyScope; connection: ConnectionId; wait: number }>
+type Copy = Readonly<{
+  at: CompanyScope
+  connection: ConnectionId
+  wait: number
+  /** Its whole read is due. */
+  whole: boolean
+}>
 type Deps = Readonly<{
   database: Database
   companies: () => Promise<readonly CompanyId[]>
@@ -46,12 +46,13 @@ type Deps = Readonly<{
 
 /**
  * At the Hub's start: the next time of a copy that has none, or one an older Hub left behind when
- * it changed the interval. A time that passed stays, and gives its late round.
+ * it changed the interval. A time that passed stays, and gives its late round. A saved whole read
+ * stays as it is, since it may be late or waiting for another try; one is only given or taken away.
  */
 async function fill(deps: Deps, companyId: CompanyId): Promise<void> {
   const ahead = or(isNull(lakeCopy.nextDueAt), gt(lakeCopy.nextDueAt, NOW))
-  await deps.database.command(companyScope(companyId), (tx) =>
-    tx
+  await deps.database.command(companyScope(companyId), async (tx) => {
+    await tx
       .update(lakeCopy)
       .set({ nextDueAt: NEXT_DUE })
       .where(
@@ -59,8 +60,12 @@ async function fill(deps: Deps, companyId: CompanyId): Promise<void> {
           or(eq(lakeCopy.interval, 'MANUAL'), ahead),
           sql`${lakeCopy.nextDueAt} is distinct from ${NEXT_DUE}`,
         ),
-      ),
-  )
+      )
+    await tx
+      .update(lakeCopy)
+      .set({ fullDueAt: NEXT_FULL })
+      .where(sql`(${lakeCopy.fullDueAt} is null) <> (${NEXT_FULL} is null)`)
+  })
 }
 
 /** The company's scheduled copies, each with the milliseconds left by the database's clock. */
@@ -70,30 +75,39 @@ async function copiesOf(deps: Deps, companyId: CompanyId): Promise<Copy[]> {
     tx
       .select({
         connection: lakeCopy.connectionId,
-        wait: sql`extract(epoch from ${lakeCopy.nextDueAt} - ${NOW}) * 1000`.mapWith(Number),
+        wait: sql`extract(epoch from ${DUE} - ${NOW}) * 1000`.mapWith(Number),
+        whole: sql<boolean>`${WHOLE_DUE}`,
       })
       .from(lakeCopy)
-      .where(isNotNull(lakeCopy.nextDueAt)),
+      .where(isNotNull(DUE)),
   )
   return rows.map((row) => ({ ...row, at, connection: ConnectionIdSchema.parse(row.connection) }))
 }
 
-/** Opens the due copy's round in the transaction that moves its time; another Hub's claim ends it. */
-async function fire(deps: Deps, { at, connection }: Copy): Promise<void> {
+/**
+ * Opens the due copy's round in the transaction that moves its times; another Hub's claim ends it,
+ * and so does a whole read that came due since the copy was read, which the next lap serves. A whole
+ * read that was due waits for the next regular time, until a start clears the saved places
+ * (`lake-run.ts`).
+ */
+async function fire(deps: Deps, { at, connection, whole }: Copy): Promise<void> {
   let taken = false
   const claim: Writer = (work) =>
     deps.database.command(at, async (tx) => {
       const moved = await tx
         .update(lakeCopy)
-        .set({ nextDueAt: NEXT_DUE })
-        .where(and(eq(lakeCopy.connectionId, connection), lte(lakeCopy.nextDueAt, NOW)))
+        .set({
+          nextDueAt: NEXT_DUE,
+          fullDueAt: sql`case when ${WHOLE_DUE} then ${NEXT_DUE} else ${lakeCopy.fullDueAt} end`,
+        })
+        .where(and(eq(lakeCopy.connectionId, connection), IS_DUE, sql`${WHOLE_DUE} = ${whole}`))
         .returning({ connection: lakeCopy.connectionId })
       taken = moved.length === 0
       if (taken) throw new Error('the due time is taken')
       return work(tx)
     })
   try {
-    const answer = await deps.start(at, connection, 'CLOCK', { whole: false }, claim)
+    const answer = await deps.start(at, connection, 'CLOCK', { whole }, claim)
     if (answer.kind === 'QUEUED') return
   } catch (error) {
     if (taken) return

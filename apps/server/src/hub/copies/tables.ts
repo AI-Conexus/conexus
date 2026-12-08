@@ -1,4 +1,6 @@
 import {
+  LAKE_FULL_READ_DEFAULT,
+  LAKE_FULL_READS,
   LAKE_INTERVALS,
   LAKE_RUN_FAILURE_CODES,
   LAKE_TABLE_NAME_PATTERN,
@@ -32,6 +34,7 @@ import { company } from '../identity/public-tables.ts'
 export const copies = pgSchema('copies')
 
 const INTERVALS = sql.raw(LAKE_INTERVALS.map((interval) => `'${interval}'`).join(', '))
+const FULL_READS = sql.raw(LAKE_FULL_READS.map((read) => `'${read}'`).join(', '))
 const OUTCOMES = ['COMPLETE', 'ERROR', 'INTERRUPTED'] as const
 const OUTCOME_LIST = sql.raw(OUTCOMES.map((outcome) => `'${outcome}'`).join(', '))
 const FAILURE_CODES = sql.raw(LAKE_RUN_FAILURE_CODES.map((code) => `'${code}'`).join(', '))
@@ -51,6 +54,11 @@ export const lakeCopy = copies.table(
     createdAt: instant('created_at').notNull(),
     /** When the copies' clock starts the next round; null under MANUAL (`lake-clock.ts`). */
     nextDueAt: instant('next_due_at'),
+    fullRead: text('full_read', { enum: LAKE_FULL_READS })
+      .notNull()
+      .default(LAKE_FULL_READ_DEFAULT),
+    /** When the clock next reads every table; a time that passed is a whole read still owed. */
+    fullDueAt: instant('full_due_at'),
   },
   (table) => [
     primaryKey({ columns: [table.companyId, table.connectionId] }),
@@ -65,6 +73,7 @@ export const lakeCopy = copies.table(
       foreignColumns: [connection.companyId, connection.connectorId, connection.id],
     }).onDelete('cascade'),
     check('lake_copy_interval', sql`${table.interval} IN (${INTERVALS})`),
+    check('lake_copy_full_read', sql`${table.fullRead} IN (${FULL_READS})`),
     policy(SCOPE_ROLES.COMPANY, 'all', sql`company_id = ${scoped.companyId}`),
   ],
 )

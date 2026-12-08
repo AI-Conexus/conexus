@@ -23,6 +23,13 @@ code:
 
 ## How it works
 
+A whole round reads every marked table on the 2 vCPU machine: a person's "Ler tudo de novo", or the
+weekly one, each Sunday at 03 and the minute the copy was born, in São Paulo, unless the copy turns
+it off or is `MANUAL`. The Hub clears each table's saved place and only then gives the copy its next
+Sunday ([`lake-run.ts`](../../apps/server/src/hub/copies/lake-run.ts)): a whole round that does not
+get that far is tried again at the next regular time, and one that stops later is finished by the
+following rounds from where it stopped.
+
 A pass that read a table whole, or a window's months, removes the rows it did not bring. When it
 brought no row at all and would remove some, the [updater](../../apps/extraction/src/conexus_extraction/update.py)
 keeps them and the round ends `COPY_SOURCE_EMPTIED`; the other tables are updated and published. A

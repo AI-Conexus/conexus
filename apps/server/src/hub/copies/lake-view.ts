@@ -21,7 +21,12 @@ async function stored(database: Database, scope: CompanyScope, at: OfConnection)
   return database.read(scope, async (tx) => {
     const lake = await lakeOf(tx, at.companyId)
     const [copy] = await tx
-      .select({ interval: lakeCopy.interval, startDate: lakeCopy.startDate })
+      .select({
+        interval: lakeCopy.interval,
+        startDate: lakeCopy.startDate,
+        fullRead: lakeCopy.fullRead,
+        fullDueAt: lakeCopy.fullDueAt,
+      })
       .from(lakeCopy)
       .where(eq(lakeCopy.connectionId, at.connectionId))
     const named = await tx.select({ name: lakeTable.name }).from(lakeTable)
@@ -54,6 +59,16 @@ async function stored(database: Database, scope: CompanyScope, at: OfConnection)
             .where(eq(lakeTableRun.runId, run.id))
     return { lake, copy, taken: named.map((row) => row.name.toLowerCase()), tables, run, carried }
   })
+}
+
+/** What the copy was set to; every field null on a connection with no copy. */
+function settingsOf(copy: Awaited<ReturnType<typeof stored>>['copy']) {
+  return {
+    interval: copy?.interval ?? null,
+    startDate: copy?.startDate ?? null,
+    fullRead: copy?.fullRead ?? null,
+    nextFull: copy?.fullDueAt?.toISOString() ?? null,
+  }
 }
 
 function sumOf(carried: readonly { read: number; written: number }[]) {
@@ -108,11 +123,7 @@ export async function lakeTablesOf(
     : row.lake?.ready === true
       ? ({ kind: 'READY' } as const)
       : ({ kind: 'NOT_READY' } as const)
-  const empty = {
-    interval: row.copy?.interval ?? null,
-    startDate: row.copy?.startDate ?? null,
-    lastRun: null,
-  }
+  const empty = { ...settingsOf(row.copy), lastRun: null }
   if (unavailable) return LakeTablesOfConnection.parse({ lake, ...empty, tables: [] })
   const [dictionary, progress] = await Promise.all([
     deps.source.columns(at),

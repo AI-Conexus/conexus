@@ -3,7 +3,7 @@ import type { CompanyId, ConnectionId, ConnectorId, SetLakeCopy } from '@conexus
 import { eq, inArray, sql } from 'drizzle-orm'
 import type { CommandTx } from '../../platform/database.ts'
 import type { CopyColumn, CopyTable } from '../connectors/public.ts'
-import { NEXT_DUE } from './lake-clock.ts'
+import { NEXT_DUE, NEXT_FULL } from './lake-due.ts'
 import { lakeCopy, lakeTable } from './tables.ts'
 
 export type Row = Readonly<{ id: string; source: string; name: string }>
@@ -13,11 +13,12 @@ export type Plan = Readonly<{
   remove: readonly Row[]
   interval: SetLakeCopy['interval']
   startDate: string | null
+  fullRead: SetLakeCopy['fullRead']
 }>
 type Written = Readonly<{
   at: Readonly<{ companyId: CompanyId; connectionId: ConnectionId }>
   plan: Plan
-  existing: Readonly<{ interval: string; startDate: string | null }> | undefined
+  existing: Readonly<{ interval: string; startDate: string | null; fullRead: string }> | undefined
   connector: ConnectorId
 }>
 
@@ -37,7 +38,8 @@ async function removeRows(tx: CommandTx, remove: readonly Row[]) {
 }
 
 async function writeCopyRow(tx: CommandTx, { at, plan, existing, connector }: Written) {
-  const values = { interval: plan.interval, startDate: plan.startDate }
+  const { interval, startDate, fullRead } = plan
+  const values = { interval, startDate, fullRead }
   const here = eq(lakeCopy.connectionId, at.connectionId)
   if (existing === undefined) {
     await tx.insert(lakeCopy).values({
@@ -47,12 +49,18 @@ async function writeCopyRow(tx: CommandTx, { at, plan, existing, connector }: Wr
       connectionId: at.connectionId,
       createdAt: sql`statement_timestamp()`,
     })
-  } else if (existing.interval !== values.interval || existing.startDate !== values.startDate) {
+  } else if (
+    existing.interval !== interval ||
+    existing.startDate !== startDate ||
+    existing.fullRead !== fullRead
+  ) {
     await tx.update(lakeCopy).set(values).where(here)
   }
   // Only a changed interval moves the next time, so a late copy saved for another reason stays due.
-  if (existing?.interval !== values.interval)
+  if (existing?.interval !== interval)
     await tx.update(lakeCopy).set({ nextDueAt: NEXT_DUE }).where(here)
+  if (existing?.interval !== interval || existing.fullRead !== fullRead)
+    await tx.update(lakeCopy).set({ fullDueAt: NEXT_FULL }).where(here)
 }
 
 async function addRows(
