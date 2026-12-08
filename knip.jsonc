@@ -10,7 +10,7 @@
     },
     "apps/server": {
       "entry": ["src/**/*.check.ts"],
-      // The Studio step's card owns the @mastra/* entries (decision D2); stryker.config.json names the command-runner.
+      // The @mastra/* entries are held for the Hub's conversation screen [0050]; stryker.config.json names the command-runner.
       "ignoreDependencies": ["@stryker-mutator/command-runner", "@mastra/server", "@mastra/evals"],
       "ignoreIssues": {
         "src/harness/model-accounts/**": ["exports", "types"]
@@ -18,7 +18,7 @@
     },
     "apps/web": {
       "entry": ["src/ui/pieces-fixture.tsx"],
-      // The Studio step's card owns these (decision D2).
+      // Held for the Hub's conversation screen [0050].
       "ignoreDependencies": [
         "@mastra/client-js",
         "mermaid",

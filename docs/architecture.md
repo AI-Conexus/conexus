@@ -66,7 +66,7 @@ flowchart LR
 ```mermaid
 flowchart TB
   subgraph VPS[Server in São Paulo]
-    S[Server program: Hub and Builder]
+    S[Server program: Hub and agents]
     G[(Git of each app)]
   end
   subgraph CF[Cloudflare]
@@ -98,7 +98,7 @@ flowchart TB
 
 | Container | Responsibility | Owns |
 | --- | --- | --- |
-| Server program | The Hub: screens' API, sign-in, companies, invitations, Projects, connectors, publishing. The Builder: the agent, the Assistant, its automations, conversations, runs, the machines, the Git of each app, model accounts [0006] | Nothing on disk but the Git |
+| Server program | The Hub: screens' API, sign-in, companies, invitations, Projects, connectors, publishing. It mounts `@conexus/agents`, the Builder [0006] | Nothing on disk but the Git |
 | Web | The Hub's screens, served by the server program | Nothing |
 | Dispatcher | Checks the session, hands the app a `db` capability bound to that app's login, calls the app or a code tool [0019] [0043] | The key app passwords derive from |
 | Outbound wall | Refuses every network call from an app | Nothing |
@@ -108,18 +108,18 @@ flowchart TB
 | Company project | One schema per Project, Prévia and published app alike; run, migration and read logins [0021] | The company's app data |
 | E2B machine | Compiles and tests the app; opens the check app in a browser; runs Assistant and agent code [0028] [0051] [0059] | Nothing after the conversation |
 
-**The Hub and the Builder.** One program, two modules, written boundaries [0006]. The Builder
-calls the Hub through named ports: admit, read a connector, store an app version,
-delete what belongs to a Project, a company or a person. A port may run inside the caller's
-transaction, so a run and its delivery stay one step. The Hub never imports the
-Builder; `main.ts` and `conversations-of.ts` wire both, and `reseal.ts` runs after each deploy's migrations.
+**The Hub and the agents.** One program, which mounts the Hub and `@conexus/agents` [0006]. The
+package holds the Builder and imports nothing of the server; the host hands it what it needs
+(`BuilderDeps`): the machine, the models, its tools, how to send the test app and the Projeto's
+address. `main.ts` and `conversations-of.ts` wire both, and `reseal.ts` runs after each deploy's
+migrations.
 
 **The tree.** "Package" is a folder with its own `package.json`; "subject" is a folder holding one
 product theme [0003].
 
 ```text
 apps/
-  server/              the program: Hub and Builder
+  server/              the program: mounts the Hub and the agents
     src/platform/      technique without a subject
     src/hub/, harness/ one folder per subject
     src/mastra/        the Mastra instance

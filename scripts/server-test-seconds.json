@@ -1,6 +1,5 @@
 {
   "src/boot.test.ts": 48.2,
-  "src/harness/memory/controller-in.test.ts": 0.1,
   "src/harness/model-accounts/auto-memory-model.test.ts": 0.1,
   "src/harness/model-accounts/claude/claude.test.ts": 4,
   "src/harness/model-accounts/model-account-kinds.test.ts": 2.7,
