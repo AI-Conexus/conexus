@@ -10,6 +10,8 @@ code:
   - apps/extraction/tap/src/point.ts
   - apps/extraction/tap/src/stops.ts
   - packages/connector-sdk/src/tables-read.ts
+  - packages/connector-sdk/src/tables-order.ts
+  - packages/connectors/src/sankhya/copy-reads.ts
   - packages/connector-sdk/src/tables-operation.ts
   - apps/extraction/src/conexus_extraction/update.py
   - apps/server/src/hub/copies/lake-close.ts
@@ -36,6 +38,14 @@ it is `PAGE_MISSING` too, and the tap [drops the saved place](../../apps/extract
 so the next round reads the list from its start. A list paged by cursor ends at the page with no
 cursor.
 
+A page of a source table starts after the last key of the page before it, so the source must sort
+the key as it compares it. The Sankhya sorts and compares a text key by its bytes
+([`copy-reads.ts`](../../packages/connectors/src/sankhya/copy-reads.ts)). The kit
+[refuses a page whose key goes back](../../packages/connector-sdk/src/tables-order.ts)
+(`PAGE_OUT_OF_ORDER`, not retried), and the tap drops the saved place and point, so the next round
+reads the table whole. A saved state of a table with text in its key counts only when it says
+`keyOrder: 'BYTES'`; without it the table is read whole.
+
 The tap saves where each table stopped ([`point.ts`](../../apps/extraction/tap/src/point.ts)). For a
 source table read by a change column, the point is the source's highest value not after its own
 clock, less 10 minutes. A pass of a source table with no row does not move it, and a saved point
@@ -51,7 +61,8 @@ A `COMPLETE` round opens a treatment run, and so does one that ended `COPY_PUBLI
 
 A source that shows fewer rows for a moment in both the page and the count is copied as seen. A
 page with a row missing before its last one is not noticed, and neither is a cursor list that sends
-an empty page with no cursor by mistake.
+an empty page with no cursor by mistake. The order check does not judge a date or two characters
+past ASCII, and it does not see rows skipped between two pages that are each in order.
 
 ## Decisions and rules
 

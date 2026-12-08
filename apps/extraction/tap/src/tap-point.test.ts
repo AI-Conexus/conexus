@@ -141,10 +141,13 @@ test('a passada que trouxe linhas e termina numa página vazia guarda o ponto', 
 
 test('a janela relida que volta vazia mantém o mês salvo e ainda diz o que releu', async () => {
   const { round } = sankhya()
-  const state = { bookmarks: { efd: { replication_key_value: '2026-09' } } }
+  const state = {
+    bookmarks: { efd: { replication_key_value: '2026-09', keyOrder: 'BYTES' as const } },
+  }
   const run = await round({ streams: WINDOW, state, empty: true })
   assert.deepEqual(monthsOf(run), [])
   assert.deepEqual(lastState(run).bookmarks.efd, {
+    keyOrder: 'BYTES',
     replication_key_value: '2026-09',
     reread: { from: '2026-09', to: '2026-11', version: NOW },
   })

@@ -12,7 +12,7 @@ import type { Bookmark, Pass, SingerMessage } from './messages.ts'
 import { lineOf, recordLine, schemaOf } from './messages.ts'
 import { monthsToReread } from './months.ts'
 import { CHANGE_MARGIN_MS, doneOf, inFuture, steppedBack } from './point.ts'
-import { cursorLost, MARKER_REPEATED, pointExpired, repeatsMarker } from './stops.ts'
+import { cursorLost, MARKER_REPEATED, orderLost, pointExpired, repeatsMarker } from './stops.ts'
 
 export type PassDeps = Readonly<{
   now: () => number
@@ -200,6 +200,19 @@ async function planOf(
   }
 }
 
+/**
+ * What a table goes on from, and the mark its saved states carry. A source table with text in its
+ * key is the one case where the order a page is read in is the connector's to fix: what an older
+ * image saved of it, with no mark, stands for nothing, so the table is read whole again.
+ */
+function standing({ table, columns }: RunTable, held: Bookmark | undefined) {
+  const text = columns.filter(({ type }) => type === 'text').map(({ name }) => name)
+  if (table.source.kind !== 'TABLE' || !table.key.some((name) => text.includes(name)))
+    return { before: held, order: {} }
+  const order = { keyOrder: 'BYTES' } as const
+  return { before: held?.keyOrder === undefined ? undefined : held, order }
+}
+
 function advanced(
   pass: Pass,
   page: Extract<TablePageRead, { kind: 'PAGE' }>,
@@ -245,7 +258,7 @@ export async function readTable(
   }>,
 ): Promise<TableReadFailed | null> {
   const { deps, bookmarks } = a
-  const before = bookmarks[run.stream]
+  const { before, order } = standing(run, bookmarks[run.stream])
   function emit(message: SingerMessage) {
     return deps.write(lineOf(message))
   }
@@ -266,9 +279,9 @@ export async function readTable(
   if ('code' in started) return started
   let pass = started
   async function stopped(after: Pass['after'], failed: TableReadFailed) {
-    if (!cursorLost(failed, after)) return failed
+    if (!cursorLost(failed, after) && !orderLost(failed)) return failed
     const { pass: _, ...kept } = before ?? {}
-    bookmarks[run.stream] = kept
+    bookmarks[run.stream] = orderLost(failed) ? {} : kept
     await emit({ type: 'STATE', value: { bookmarks } })
     return failed
   }
@@ -303,13 +316,13 @@ export async function readTable(
     const cut = ceiling === undefined ? current : { ...current, ceiling }
     ;({ pass, done } = advanced(cut, page))
     if (!done) {
-      bookmarks[run.stream] = { ...before, pass }
+      bookmarks[run.stream] = { ...before, ...order, pass }
       await emit({ type: 'STATE', value: { bookmarks } })
     }
   }
   if (pass.whole)
     await emit({ type: 'ACTIVATE_VERSION', stream: run.stream, version: pass.version })
-  bookmarks[run.stream] = doneOf(run.table, pass, before, deps.now())
+  bookmarks[run.stream] = { ...doneOf(run.table, pass, before, deps.now()), ...order }
   await emit({ type: 'STATE', value: { bookmarks } })
   return null
 }

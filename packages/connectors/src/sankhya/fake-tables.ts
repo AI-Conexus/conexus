@@ -51,7 +51,13 @@ const DESCRIPTIONS: Readonly<Record<string, string>> = {
   TGFEFDVMRSTDIA: 'EFD Valor Médio ICMS ST Diário',
   TGFNFE: 'Arquivos XML de NFe',
   TSIEMP: 'Empresas',
+  TGFVOL: 'Unidades',
 }
+
+/** Units as a real installation names them: one text, upper and lower case, letters and digits. */
+const UNITS = 'Bd CJ CT CX Cx DZ FD GL KG LT M2 M3 MT PC PR Pc RL SC TB UN Un VD kg m2 un'.split(
+  ' ',
+)
 
 const DAY_COLUMNS = new Set(['DTNEG', 'DTREF', 'DTMOV'])
 
@@ -129,6 +135,7 @@ function create(database: DatabaseSync, decimal: string): void {
     CREATE TABLE TGFNFE (NUNOTA INTEGER PRIMARY KEY, CHAVENFE TEXT, XML CLOB, XMLCANC CLOB);
     CREATE TABLE TSIEMP (CODEMP INTEGER PRIMARY KEY, NOMEFANTASIA TEXT, RAZAOSOCIAL TEXT,
       DHALTER DATE, LOGOMARCA BLOB);
+    CREATE TABLE TGFVOL (CODVOL TEXT PRIMARY KEY, DESCRVOL TEXT);
   `)
   database
     .prepare('UPDATE TGFPRO SET IMAGEM = ? WHERE CODPROD = 10')
@@ -144,6 +151,10 @@ function create(database: DatabaseSync, decimal: string): void {
     ]),
   )
   insert('INSERT INTO TGFEFDVMRSTDIA VALUES (?, ?, ?, ?, ?, ?, ?)', windowRows())
+  insert(
+    'INSERT INTO TGFVOL VALUES (?, ?)',
+    UNITS.map((unit) => [unit, `Unidade ${unit}`]),
+  )
   const notes = database.prepare('SELECT NUNOTA FROM TGFCAB ORDER BY NUNOTA LIMIT 3').all()
   insert(
     'INSERT INTO TGFNFE (NUNOTA, CHAVENFE, XML) VALUES (?, ?, ?)',

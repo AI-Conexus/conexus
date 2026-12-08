@@ -58,7 +58,7 @@ export const SANKHYA_DISCOVERY: readonly ExpectedTable[] = [
   row('centros_resultado', 'TSICUS', ['CODCENCUS'], 'FULL', false, null),
   row('naturezas', 'TGFNAT', ['CODNAT'], 'CHANGED DHALTER registry', false, null),
   row('locais_estoque', 'TGFLOC', ['CODLOCAL'], 'FULL', false, null),
-  row('unidades', 'TGFVOL', ['CODVOL'], 'FULL', false, null),
+  row('unidades', 'TGFVOL', ['CODVOL'], 'FULL', false, 2),
   row('cidades', 'TSICID', ['CODCID'], 'CHANGED DTALTER registry', false, null),
   row('estados', 'TSIUFS', ['CODUF'], 'CHANGED DHALTREG registry', false, null),
   row(

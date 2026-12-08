@@ -50,6 +50,8 @@ const Bookmark = z.object({
   replication_key_value: z.string().optional(),
   pass: Pass.optional(),
   reread: Reread.optional(),
+  /** The order a table with text in its key was read in. Without it an older image read it, and may have skipped rows. */
+  keyOrder: z.literal('BYTES').optional(),
 })
 export type Bookmark = z.infer<typeof Bookmark>
 

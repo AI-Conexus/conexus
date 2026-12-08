@@ -53,6 +53,50 @@ test('a página cheia cuja última linha tem a chave nula, ou uma linha com outr
   })
 })
 
+test('a página cuja chave volta atrás é recusada: texto por bytes, número por valor; o que a fonte ordena a seu modo passa', async () => {
+  const tables = armazem.tables ?? assert.fail()
+  const readTable = tables.readTable ?? assert.fail()
+  async function read(
+    type: 'text' | 'bigint',
+    cells: (string | null)[],
+    after: string | null = null,
+  ) {
+    const rows = cells.map((cell) => [cell])
+    const connector = defineConnector({
+      ...armazem,
+      tables: {
+        ...tables,
+        readTable: {
+          operation: { ...readTable.operation, answer: () => ({ kind: 'OK', value: { rows } }) },
+          page: { rows: cells.length, bytes: 1_048_576 },
+          count: readTable.count,
+        },
+      },
+    })
+    return readTablePage({
+      ...(await tableReachOf(connector, armazemFake())),
+      table: tableOf(connector, 'notas'),
+      columns: [{ name: 'NUNOTA', type, description: null }],
+      filter: { kind: 'ALL' },
+      after: after === null ? null : { kind: 'KEY', after: [after], rows: cells.length },
+    })
+  }
+  const outOfOrder = {
+    kind: 'FAILED',
+    code: 'COPY_SOURCE_UNREADABLE',
+    system: { status: 200, code: 'PAGE_OUT_OF_ORDER' },
+  }
+  assert.partialDeepStrictEqual(await read('text', ['KG', 'kg', 'LT']), outOfOrder)
+  assert.partialDeepStrictEqual(await read('text', ['CXA', 'CX']), outOfOrder)
+  assert.partialDeepStrictEqual(await read('bigint', ['10', '9']), outOfOrder)
+  assert.partialDeepStrictEqual(await read('text', ['KG', 'LT'], 'kg'), outOfOrder)
+  assert.equal((await read('text', ['KG', 'LT', 'kg'])).kind, 'PAGE')
+  assert.equal((await read('text', ['€', 'É'])).kind, 'PAGE')
+  assert.equal((await read('text', ['CX', 'CX', 'CXA'])).kind, 'PAGE')
+  assert.equal((await read('text', ['UN', null, 'KG', 'LT'])).kind, 'PAGE')
+  assert.equal((await read('bigint', ['9', '10'])).kind, 'PAGE')
+})
+
 test('o que a data limita: só a tabela de movimento e a de janela; o cadastro e a inteira nunca', () => {
   assert.equal(startDateLimits({ kind: 'CHANGED', column: 'DTALTER', registry: false }), true)
   assert.equal(startDateLimits({ kind: 'CHANGED', column: 'DTALTER', registry: true }), false)

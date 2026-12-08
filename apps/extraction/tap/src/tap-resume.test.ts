@@ -23,14 +23,14 @@ test('a data que recua com uma passada inteira salva: a passada é planejada de 
     assert.deepEqual(replanned.versions, [NOW + 60_000], `${startDate}`)
   }
   const withPoint = await again('2026-08-01', {
-    bookmarks: { efd: { replication_key_value: '2026-11', pass } },
+    bookmarks: { efd: { replication_key_value: '2026-11', keyOrder: 'BYTES', pass } },
   })
   assert.ok(withPoint.months.includes('2026-08'), 'replanejada inteira, não do ponto')
   for (const startDate of ['2026-10-01', '2026-11-01']) {
     assert.deepEqual((await again(startDate)).versions, [NOW], startDate)
   }
   const changed = await again('2026-08-01', {
-    bookmarks: { efd: { pass: { ...pass, whole: false } } },
+    bookmarks: { efd: { keyOrder: 'BYTES', pass: { ...pass, whole: false } } },
   })
   assert.equal(changed.months.includes('2026-08'), false, 'a passada que não é inteira retoma')
 })

@@ -253,17 +253,35 @@ function selected({ name, type }: CeilingInputType['column']): string {
   return `T.${name}`
 }
 
+/**
+ * A key column, or its literal, as the page sorts and compares it. Oracle sorts text by `NLS_SORT`
+ * (WEST_EUROPEAN in a Brazilian session) and compares it by `NLS_COMP` (bytes), so a row between the
+ * two orders is in no page. By bytes in both, as Estuary's `source-oracle` (`buildScanQuery`).
+ */
+function ordered(type: TableColumnType, sql: string): string {
+  return type === 'text' ? `NLSSORT(${sql}, 'NLS_SORT=BINARY')` : sql
+}
+
+/** The key's columns with the type the page reads each by. */
+function keyOf({ key, columns }: TableCountInput) {
+  const types = new Map(columns.map(({ name, type }) => [name, type]))
+  return key.map((name) => {
+    const type = types.get(name) ?? 'text'
+    return { type, sql: ordered(type, `T.${name}`) }
+  })
+}
+
 /** After the last key read: the first key column's range first, so Oracle walks the primary key's index (P3, `STOPKEY`). */
 function afterKey(input: TableCountInput, after: readonly string[]): string {
-  const types = new Map(input.columns.map(({ name, type }) => [name, type]))
-  const values = input.key.map((name, at) => literalOf(types.get(name) ?? 'text', after[at] ?? ''))
-  const branches = input.key.map((name, at) =>
+  const key = keyOf(input)
+  const values = key.map(({ type }, at) => ordered(type, literalOf(type, after[at] ?? '')))
+  const branches = key.map(({ sql }, at) =>
     [
-      ...input.key.slice(0, at).map((before, i) => `T.${before} = ${values[i]}`),
-      `T.${name} > ${values[at]}`,
+      ...key.slice(0, at).map((before, i) => `${before.sql} = ${values[i]}`),
+      `${sql} > ${values[at]}`,
     ].join(' AND '),
   )
-  return `T.${input.key[0]} >= ${values[0]} AND (${branches.map((branch) => `(${branch})`).join(' OR ')})`
+  return `${key[0]?.sql} >= ${values[0]} AND (${branches.map((branch) => `(${branch})`).join(' OR ')})`
 }
 
 function filterOf(input: TableCountInput): string | null {
@@ -288,7 +306,9 @@ export function fromSql(input: TableCountInput): string {
 function pageSql(input: TablePageInput): string {
   return [
     `SELECT ${input.columns.map(selected).join(', ')} ${fromSql(input)}`,
-    `ORDER BY ${input.key.map((name) => `T.${name}`).join(', ')}`,
+    `ORDER BY ${keyOf(input)
+      .map(({ sql }) => sql)
+      .join(', ')}`,
     `OFFSET 0 ROWS FETCH NEXT ${input.limit} ROWS ONLY`,
   ].join(' ')
 }
