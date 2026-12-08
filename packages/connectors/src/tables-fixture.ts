@@ -21,7 +21,7 @@ function row(
 
 export const SANKHYA_DISCOVERY: readonly ExpectedTable[] = [
   row('notas', 'TGFCAB', ['NUNOTA'], 'CHANGED DTALTER', true, 450),
-  row('notas_itens', 'TGFITE', ['NUNOTA', 'SEQUENCIA'], 'CHANGED DTALTER', true, 8),
+  row('notas_itens', 'TGFITE', ['NUNOTA', 'SEQUENCIA'], 'CHANGED DTALTER', true, 10),
   row('financeiro', 'TGFFIN', ['NUFIN'], 'CHANGED DTALTER', true, null),
   row(
     'notas_origens',

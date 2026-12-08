@@ -90,12 +90,15 @@ export {
   DiscoveredTable,
   defineTables,
   lakeNameOf,
+  ParentsCountInput,
+  ParentsInput,
   SourceColumn,
   SourceTable,
   sourceOf,
   startDateLimits,
   suggestedLakeName,
   TABLE_SOURCE_FAILURES,
+  type TableChildOf,
   TableColumn,
   TableColumnType,
   TableCountInput,
@@ -119,6 +122,7 @@ export {
   type TableStop,
   tableFailureOf,
 } from './tables-call.ts'
+export { childFilters } from './tables-child.ts'
 export { discoverTables, readTablePage, tableCeiling, tableMonths } from './tables-read.ts'
 export {
   LAKE_NAME_PATTERN,
