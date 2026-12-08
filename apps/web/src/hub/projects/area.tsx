@@ -1,7 +1,6 @@
 import type { Project } from '@conexus/hub-api'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
-import { ExternalLinkIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { Alert } from '../../ui/alert.tsx'
@@ -29,7 +28,6 @@ export function ProjectArea(props: {
     setReloads((count) => count + 1)
   }
   const { address, appVersion, publishedVersion } = project
-  const live = address !== null && appVersion !== null
   const [stale, setStale] = useState<string>()
   const isMobile = useIsMobile()
   return (
@@ -45,16 +43,14 @@ export function ProjectArea(props: {
           >
             Versão {appVersion} · {appVersion === publishedVersion ? 'publicada' : 'não publicada'}
           </Badge>
-          {address !== null && publishedVersion !== null && !(live && isMobile) && (
+          {address !== null && publishedVersion !== null && !isMobile && (
             <a
               href={`https://${address}/`}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="Abrir app"
-              className={buttonVariants({ phoneIcon: true })}
+              className={buttonVariants()}
             >
-              <ExternalLinkIcon className="md:hidden" aria-hidden="true" />
-              <span className="max-md:hidden">Abrir app</span>
+              Abrir app
             </a>
           )}
           {appVersion !== publishedVersion && (

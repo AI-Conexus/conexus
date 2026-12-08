@@ -66,7 +66,6 @@ export const ACTIONS = {
   // Every member holds this action: the model accounts and the bell admit by it, and a
   // conversation's Projeto is asked of `projectAccess` (step 12, D1 A; part 2 of access).
   useConversations: { by: 'MEMBER', statement: undefined, locks: false },
-  // Who is in the Projeto reads the files of its saved versions (step 13).
   // Who is in a Projeto reads and changes the list of its app, `projectAccess` asking whether this
   // one is theirs. Only an owner or an administrator reads who from outside uses the company's
   // apps (part 2 of access, F6) and takes a person from all of them. The operator does not manage a
