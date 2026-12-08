@@ -133,7 +133,7 @@ export function whoOf(viewer: Viewer) {
   return { personId: viewer.person.id, companyId: viewer.companyId }
 }
 
-export function ofCompany(viewer: Viewer, id: ConnectionId) {
+export function ofCompany(viewer: Pick<Viewer, 'companyId'>, id: ConnectionId) {
   return and(eq(connection.id, id), eq(connection.companyId, viewer.companyId))
 }
 

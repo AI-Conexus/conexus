@@ -174,6 +174,11 @@ async function start(deps: LakeRunDeps, line: Line, started: Started) {
   await writeColumns(deps, started)
   const asked = await specOf(deps, started, { where, bucket: bucketName(lakeId) })
   if (asked === null) return
+  if (asked.kind === 'FAILED') {
+    const { code, system } = asked
+    const end: RunEnd = { kind: 'ERROR', code, table: null, system }
+    return closeLakeRun(deps, at, { run, end, tables: [], cause: 'START' })
+  }
   const { spec, reread, publish } = asked
   const bytes = Buffer.byteLength(spec)
   if (bytes > PARAMETER_MAX_BYTES) {

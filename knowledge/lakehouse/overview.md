@@ -100,9 +100,8 @@ new events.Rule(stack, 'CopyStopped', {
    `INTERRUPTED`, and deletes the parameter. A `COMPLETE` round opens a treatment run.
    [Rodadas](../../apps/server/src/hub/copies/lake-copy-runs.ts) shows table times.
 
-A round has no state column: it is open until `ended_at` is set, and its `outcome` says how it
-closed. Nothing holds a lease on the task; the queue and the sweep are the only ways a round ends
-after it starts ([0076](../../docs/decisions/lakehouse/0076-a-copy-runs-as-a-fargate-task-ending-by-a-queue.md)).
+A round is open until `ended_at` is set, and its `outcome` says how it closed. Nothing leases
+the task; only the queue and the sweep end a started round ([0076](../../docs/decisions/lakehouse/0076-a-copy-runs-as-a-fargate-task-ending-by-a-queue.md)).
 
 ## The four areas
 
@@ -121,11 +120,11 @@ Numbers without a declared precision become `decimal(38,9)`, rounded half up pas
 
 ## Live reads and copied reads
 
-There are two ways to read a company's system. The access contract `CompanyData` describes both, and
+The access contract `CompanyData` describes both ways to read a company's system, and
 today nothing calls it: `main.ts` leaves out the `data` and `access` subjects.
 
-- **Live.** The connector executor calls the system at the moment of the read. The access contract
-  `CompanyData` gives these as `kind: 'OPERATION'`, through
+- **Live.** The connector executor calls the system at the moment of the read: `kind: 'OPERATION'`,
+  through
   [`hub/data`](../../apps/server/src/hub/data/), which records each read it is asked for.
 - **From the lake.** A `TABLE` or `QUERY` read is the copy's path, and today the contract answers
   it with `NOT_IN_CATALOG`
@@ -155,7 +154,8 @@ the app's Neon schema ([reading](reading.md)).
 - **Which connectors copy.** A connector with an exclusive credential or no declared tables is
   refused (`unavailableFor` in
   [`copy-source.ts`](../../apps/server/src/hub/connectors/copy-source.ts)). Today that leaves
-  Sankhya.
+  Sankhya and Agenda Google; the Hub renews an OAuth login at a round's start and gives the task only
+  its access key.
 
 ## What exists today
 

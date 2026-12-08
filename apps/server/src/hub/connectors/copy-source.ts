@@ -1,8 +1,10 @@
 import type {
   AccountRef,
   Connector,
+  Native,
   TableDeclaration,
   TableMode,
+  TableSourceFailure,
   TreatedTable,
 } from '@conexus/connectors'
 import {
@@ -15,10 +17,17 @@ import {
   tablePrefixOf,
   treatedSelect,
 } from '@conexus/connectors'
-import type { CompanyId, ConnectionId, ConnectorId, LakeUnavailable } from '@conexus/hub-api'
-import { LAKE_TABLE_NAME_PATTERN } from '@conexus/hub-api'
+import type {
+  CompanyId,
+  ConnectionId,
+  ConnectorId,
+  LakeUnavailable,
+  SystemMessage,
+} from '@conexus/hub-api'
+import { LAKE_TABLE_NAME_PATTERN, SYSTEM_CODE_MAX, SYSTEM_MESSAGE_MAX } from '@conexus/hub-api'
 import { and, eq } from 'drizzle-orm'
-import type { ReadTx } from '../../platform/database.ts'
+import type { CompanyScope, ReadTx } from '../../platform/database.ts'
+import type { OAuthConnector } from './apps.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { OpenedConnection } from './executor.ts'
 import { valuesOf } from './executor.ts'
@@ -26,11 +35,20 @@ import type { Deps } from './rows.ts'
 import { connectorIn } from './rows.ts'
 import { connection } from './tables.ts'
 import { openedIn } from './testing.ts'
+import { renewedKey, sessionFor } from './tokens.ts'
 
 type Where = Readonly<{ companyId: CompanyId; connectionId: ConnectionId }>
 
 /** What one round's spec needs of its connection: the opened fields (S8) and what the start date limits. */
+/** Why a round cannot start: the source's code, and what it answered, never its body (S41). */
+type CopyRefused = Readonly<{
+  kind: 'FAILED'
+  code: TableSourceFailure['code']
+  system: SystemMessage | null
+}>
+
 type CopyOpened =
+  | CopyRefused
   | Readonly<{
       kind: 'OPENED'
       connector: ConnectorId
@@ -173,16 +191,69 @@ async function treatedLookupIn(
   }
 }
 
+function refusedBy(code: TableSourceFailure['code'], native?: Native | null): CopyRefused {
+  const system =
+    native === undefined || native === null
+      ? null
+      : {
+          status: native.status,
+          code: native.code?.slice(0, SYSTEM_CODE_MAX) ?? null,
+          message: native.message?.slice(0, SYSTEM_MESSAGE_MAX) ?? null,
+        }
+  return { kind: 'FAILED', code, system }
+}
+
+type Login =
+  | Readonly<{ kind: 'LOGIN'; credential: Readonly<Record<string, string>> }>
+  | CopyRefused
+
+/**
+ * The login of a company that signed in at the provider: the Hub renews it at the round's start and
+ * hands out only the access key, so the renewal key and the app's secret never leave it (0077).
+ */
+async function accessLogin(
+  deps: Deps,
+  scope: CompanyScope,
+  opened: OpenedConnection,
+  connector: OAuthConnector,
+): Promise<Login> {
+  try {
+    const answered = await renewedKey(deps, scope, opened, connector)
+    switch (answered.kind) {
+      case 'TOKEN':
+        return { kind: 'LOGIN', credential: { access: answered.token } }
+      case 'AUTH_REFUSED':
+        return refusedBy('COPY_SOURCE_NEEDS_REAUTH', answered.native)
+      case 'REFUSED_BEFORE':
+        return refusedBy('COPY_SOURCE_NEEDS_REAUTH')
+      case 'APP_REFUSED':
+        return refusedBy('COPY_SOURCE_REFUSED', answered.native)
+      case 'UNREADABLE':
+        return refusedBy('COPY_SOURCE_UNREADABLE', answered.native)
+      case 'UNREACHABLE':
+        return refusedBy('COPY_SOURCE_UNREACHABLE', answered.native)
+      default:
+        return answered satisfies never
+    }
+  } catch (error) {
+    if (error instanceof Failure && error.code === 'CONNECTOR_NOT_CONFIGURED')
+      return refusedBy('COPY_SOURCE_REFUSED')
+    throw error
+  }
+}
+
 /**
  * The connection as the lake copy reads it (decision 0056: this subject alone opens a seal and
  * imports the kit), in a company scope with no person. The dictionary is the kit's one discovery
  * (`discoverTables`), on the connection's one session, as a live read is.
  */
 export function createCopySource(deps: Deps): CopySource {
+  function scopeOf({ companyId }: Where): CompanyScope {
+    return { kind: 'COMPANY', companyId, personId: null }
+  }
   async function opened(at: Where): Promise<OpenedConnection | null> {
-    const scope = { kind: 'COMPANY', companyId: at.companyId, personId: null } as const
     try {
-      return await deps.database.read(scope, (tx) => openedIn(deps, tx, at))
+      return await deps.database.read(scopeOf(at), (tx) => openedIn(deps, tx, at))
     } catch (error) {
       if (error instanceof Failure && error.code === 'CONNECTION_NOT_FOUND') return null
       throw error
@@ -191,8 +262,7 @@ export function createCopySource(deps: Deps): CopySource {
   return {
     treatedLookup: (tx, companyId) => treatedLookupIn(deps, tx, companyId),
     async connection(at) {
-      const scope = { kind: 'COMPANY', companyId: at.companyId, personId: null } as const
-      const [row] = await deps.database.read(scope, (tx) =>
+      const [row] = await deps.database.read(scopeOf(at), (tx) =>
         tx
           .select({ connector: connection.connectorId, name: connection.name })
           .from(connection)
@@ -215,14 +285,18 @@ export function createCopySource(deps: Deps): CopySource {
       const found = await opened(at)
       if (found === null) return { kind: 'GONE' }
       const { connector } = found
-      if (connector.auth.kind !== 'client_credentials')
-        throw new Failure('SEAL_REFUSED', { details: { reason: 'not a pasted login' } })
+      const { auth } = connector
+      const login: Login =
+        auth.kind === 'client_credentials'
+          ? { kind: 'LOGIN', credential: valuesOf(found, auth) }
+          : await accessLogin(deps, scopeOf(at), found, { ...connector, auth })
+      if (login.kind !== 'LOGIN') return login
       const declared = connector.tables?.declared ?? []
       return {
         kind: 'OPENED',
         connector: connector.id,
         account: found.accountRef,
-        credential: valuesOf(found, connector.auth),
+        credential: login.credential,
         limited: new Map(declared.map((table) => [sourceOf(table), startDateLimits(table.mode)])),
       }
     },
@@ -236,7 +310,7 @@ export function createCopySource(deps: Deps): CopySource {
       const done = await deps.limits.inTurn(found.id, deps.callDeadlineMs, () =>
         discoverTables({
           connector,
-          session: deps.limits.session(found),
+          session: sessionFor(deps, scopeOf(at), found),
           send: deps.executor.tableSend(found),
           account: { ref: found.accountRef },
           signal: AbortSignal.timeout(deps.callDeadlineMs * calls),

@@ -297,3 +297,21 @@ test('o decimal declarado: a precisão e a escala vão ao esquema ao lado do x-s
     vlrnota: { type: ['string', 'null'], format: 'x-singer.decimal' },
   })
 })
+
+test('o 410 numa leitura inteira que parte da data falha, sem replanejar para sempre', async () => {
+  const double = sankhyaDouble()
+  let calls = 0
+  const run = await tap(double, {
+    streams: ITENS,
+    startDate: '2026-10-20',
+    async fetch(request) {
+      if (new URL(request.url).pathname === '/authenticate') return double.fake.handle(request)
+      calls += 1
+      assert.ok(calls < 10, 'the pass plans the same read without end')
+      // The dictionary and the ceiling answer; the page does not.
+      return calls > 2 ? new Response('{}', { status: 410 }) : double.fake.handle(request)
+    },
+  })
+  assert.equal(run.code, 1)
+  assert.partialDeepStrictEqual(run.result, { table: 'itens', system: { status: 410 } })
+})
