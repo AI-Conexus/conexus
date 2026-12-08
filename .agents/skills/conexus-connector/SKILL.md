@@ -36,11 +36,14 @@ Start with `pnpm run new-connector <id> "<Name>"`, never by copying another syst
 the order of the work, each with its step in [add](references/add.md):
 
 1. Make the folder (step 1).
-2. Add it to `CONNECTORS` and see it in Integrações of your local Hub (step 9).
-3. Record the real answers (step 4).
-4. Replace each invented value until `catalog.test.ts` lists no line (steps 2, 3 and 5 to 8).
-5. Declare its tables, so it can appear in Dados (step 6).
-6. Check it and open the pull request.
+2. Add it to `CONNECTORS` (step 9). With a Hub you already run
+   ([run](../../../knowledge/start/run.md)), restart it and open Integrações. Without one, go on: the
+   conformance is the check.
+3. Put in the real login and routes (steps 2 and 3), and get the system's app keys (step 10).
+4. Record the real answers (step 4).
+5. Replace what `catalog.test.ts` still lists (steps 5 to 8).
+6. Declare its tables, so it can appear in Dados (step 6). An OAuth connector copies nothing yet.
+7. Check it and open the pull request.
 
 ## Read in this order
 

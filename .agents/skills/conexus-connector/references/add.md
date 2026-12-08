@@ -21,10 +21,11 @@ construction needs a card first (AGENTS.md; [delivery L1](../../../references/de
 1. **Make the folder** with `pnpm run new-connector <id> "<Name>"`. The id matches
    `^[a-z][a-z0-9-]{1,31}$` (`ConnectorId`). It copies `meu-sistema/`, an invented system that passes
    the conformance, so the later steps change files that exist. `catalog.test.ts` lists each line
-   that still holds an invented value, marked `<id>.invalid`: replace the value and put the
+   that still holds an invented value, marked with a `.invalid` address: replace the value and put the
    provider's page in place of the marker. The template logs in by OAuth; for pasted fields, swap the
-   login and the double as `sankhya/` does. To see the connector in the local Hub while you work, do
-   step 9 now.
+   login and the double as `sankhya/` does. Do step 9 now; with a Hub
+   you already run ([run](../../../../knowledge/start/run.md)), restart it and open Integrações.
+   Without one, go on: the conformance is the check.
 2. **Declare the login.** `clientCredentials` for pasted fields, with its token request, token
    answer and logout; or `oauth2Code` with `app: { from: 'installation' }`, PKCE `S256`, the token
    path, `revoke` when the provider has one, and the `grant` and `app` refusal lists. Both take
@@ -50,7 +51,8 @@ construction needs a card first (AGENTS.md; [delivery L1](../../../references/de
    swapped for an invented one ([testing T29](../../../../docs/guides/testing.md),
    [security S40](../../../../docs/guides/security.md)). `pnpm run record-connector` records
    Mercado Livre and Agenda Google today: widen the `connector` list in `scripts/record-connector.ts`
-   and add the system's cases beside theirs. Keep
+   and add the system's cases beside theirs. This is a large job: an OAuth system needs its own
+   recording session, as `scripts/record-google-agenda.ts` and the files beside it. Keep
    refusals as `RecordedRefusal` entries in the definition's `refusals`. A library shape no recording
    holds stops the work (T26).
 5. **Declare each write**, if any, with `defineOperation` and `class: 'write'`: `idempotent: false`,
@@ -99,6 +101,7 @@ construction needs a card first (AGENTS.md; [delivery L1](../../../references/de
 
 ## Check it
 
-Commit, then run `pnpm run check:local <the connector's test files> packages/connectors/src/catalog.test.ts`.
+Format with `pnpm exec biome format --write packages/connectors/src`: a new name can make a line too
+long. Commit, then run `pnpm run check:local <the connector's test files> packages/connectors/src/catalog.test.ts`.
 When the skill's frontmatter changed, update the request snapshots. Then open the pull request
 ([delivery](../../../references/delivery.md)).
