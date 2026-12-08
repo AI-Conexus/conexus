@@ -8,7 +8,7 @@ import type {
 } from './tables.ts'
 import { sourceOf } from './tables.ts'
 import type { PageAsk, TablePageRead, TableReach } from './tables-call.ts'
-import { called, FIRST_PAGE_ROWS, rowsAfter, UNREADABLE } from './tables-call.ts'
+import { called, FIRST_PAGE_ROWS, PAGE_MISSING, rowsAfter, UNREADABLE } from './tables-call.ts'
 import { operationPage } from './tables-operation.ts'
 
 type Discovered = Readonly<{
@@ -121,20 +121,26 @@ async function tablePage(ask: PageAsk, table: SourceTable): Promise<TablePageRea
   const { page } = readTable
   const max = Math.min(page.rows, ask.ceiling ?? page.rows)
   const limit = Math.min(after?.rows ?? FIRST_PAGE_ROWS, max)
-  const read = await called(ask, readTable.operation, {
+  const from = {
     table,
     columns: columns.map(({ name, type }) => ({ name, type })),
     key: [...ask.table.key],
     filter,
     after: after?.kind === 'KEY' ? after.after : null,
-    limit,
-  })
+  }
+  const read = await called(ask, readTable.operation, { ...from, limit })
   if (read.kind !== 'READ') return { ...read, rows: limit }
   if (read.value.rows.some((cells) => cells.length !== columns.length)) return UNREADABLE
   const rows = read.value.rows.map((cells) =>
     Object.fromEntries(columns.map(({ name }, at) => [name, cells[at] ?? null])),
   )
-  if (rows.length < limit) return { kind: 'PAGE', rows, next: null }
+  if (rows.length < limit) {
+    const counted = await called(ask, readTable.count, from)
+    // Not `smaller`: a page of fewer rows does not clear a count that failed.
+    if (counted.kind !== 'READ') return { ...counted, smaller: false, rows: limit }
+    if (counted.value.rows <= rows.length) return { kind: 'PAGE', rows, next: null }
+    if (rows.length === 0) return { ...PAGE_MISSING, rows: limit }
+  }
   const last = rows.at(-1)
   const key = ask.table.key.map((name) => last?.[name])
   if (!key.every((cell): cell is string => typeof cell === 'string')) return UNREADABLE

@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import { tableReachOf } from '@conexus/connector-sdk/testing'
 import { discoverTables } from '../index.ts'
 import { sankhyaFake } from '../testing.ts'
+import { contarLinhas } from './copy-count.ts'
 import { descobrirTabelas } from './copy-reads.ts'
 import { sankhya } from './definition.ts'
 import { DECLARED_DECIMAL } from './fake-tables.ts'
@@ -54,4 +55,21 @@ test('o que o Oracle declara: NUMBER(p, s) e NUMBER(*, s), o texto também; FLOA
   assert.equal(decimalOf('FLOAT', 126, null), undefined, 'a precisão do FLOAT é binária')
   assert.equal(decimalOf('NUMBER', 3, 5), undefined)
   assert.equal(decimalOf('NUMBER', 18, -2), undefined)
+})
+
+test('a contagem é uma linha com um número; sem linha, com duas, nula, em branco ou em texto não se lê', () => {
+  function counting(rows: unknown[][], burstLimit = false) {
+    return contarLinhas.answer({
+      status: 200,
+      body: {
+        status: '1',
+        responseBody: { fieldsMetadata: [{ name: 'N' }], rows, burstLimit },
+      },
+    })
+  }
+  assert.partialDeepStrictEqual(counting([[184]]), { kind: 'OK', value: { rows: 184 } })
+  assert.partialDeepStrictEqual(counting([['0']]), { kind: 'OK', value: { rows: 0 } })
+  for (const rows of [[], [[1], [2]], [[null]], [['']], [['muitas']], [[-1]], [[1.5]], [[1, 2]]])
+    assert.equal(counting(rows).kind, 'UNREADABLE', JSON.stringify(rows))
+  assert.equal(counting([[3]], true).kind, 'UNREADABLE')
 })

@@ -6,6 +6,7 @@ import type {
   SourceTable as SourceTableType,
   TableColumn,
   TableColumnType,
+  TableCountInput,
   TablePage,
   TablePageInput,
 } from '@conexus/connector-sdk'
@@ -30,7 +31,10 @@ function quoted(text: string): string {
 }
 
 /** A cut of the gateway (`burstLimit`) is no page: the rows it kept are not all the rows asked. */
-function whole<O>(answer: ProviderAnswer, read: Answered<O & { completo: boolean }>): Answered<O> {
+export function whole<O>(
+  answer: ProviderAnswer,
+  read: Answered<O & { completo: boolean }>,
+): Answered<O> {
   if (read.kind !== 'OK' || read.value.completo) return read
   return {
     kind: 'UNREADABLE',
@@ -250,7 +254,7 @@ function selected({ name, type }: CeilingInputType['column']): string {
 }
 
 /** After the last key read: the first key column's range first, so Oracle walks the primary key's index (P3, `STOPKEY`). */
-function afterKey(input: TablePageInput, after: readonly string[]): string {
+function afterKey(input: TableCountInput, after: readonly string[]): string {
   const types = new Map(input.columns.map(({ name, type }) => [name, type]))
   const values = input.key.map((name, at) => literalOf(types.get(name) ?? 'text', after[at] ?? ''))
   const branches = input.key.map((name, at) =>
@@ -262,7 +266,7 @@ function afterKey(input: TablePageInput, after: readonly string[]): string {
   return `T.${input.key[0]} >= ${values[0]} AND (${branches.map((branch) => `(${branch})`).join(' OR ')})`
 }
 
-function filterOf(input: TablePageInput): string | null {
+function filterOf(input: TableCountInput): string | null {
   const { filter } = input
   if (filter.kind === 'ALL') return null
   const type = input.columns.find((column) => column.name === filter.column)?.type ?? 'date'
@@ -271,15 +275,19 @@ function filterOf(input: TablePageInput): string | null {
   return `T.${filter.column} >= ${literalOf('date', first)} AND T.${filter.column} < ${literalOf('date', next)}`
 }
 
-/** One page of a table by its key, in key order, at most `limit` rows. */
-function pageSql(input: TablePageInput): string {
+/** The rows a page and its count both ask for. */
+export function fromSql(input: TableCountInput): string {
   const where = [
     filterOf(input),
     input.after === null ? null : afterKey(input, input.after),
   ].filter((part) => part !== null)
+  return `FROM ${input.table} T${where.length === 0 ? '' : ` WHERE ${where.join(' AND ')}`}`
+}
+
+/** One page of a table by its key, in key order, at most `limit` rows. */
+function pageSql(input: TablePageInput): string {
   return [
-    `SELECT ${input.columns.map(selected).join(', ')} FROM ${input.table} T`,
-    ...(where.length === 0 ? [] : [`WHERE ${where.join(' AND ')}`]),
+    `SELECT ${input.columns.map(selected).join(', ')} ${fromSql(input)}`,
     `ORDER BY ${input.key.map((name) => `T.${name}`).join(', ')}`,
     `OFFSET 0 ROWS FETCH NEXT ${input.limit} ROWS ONLY`,
   ].join(' ')

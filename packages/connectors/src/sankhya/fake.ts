@@ -16,13 +16,15 @@ import {
 } from './fake-data.ts'
 import type { OrderSwitches, StoredOrder } from './fake-orders.ts'
 import { ORDERS_PATH, orderBook } from './fake-orders.ts'
+import type { PageSwitches } from './fake-pages.ts'
+import { paged, pagesRoute, WHOLE_PAGES } from './fake-pages.ts'
 import { forbidden, routeOf } from './fake-rest.ts'
 import type { SalesSet } from './fake-sales.ts'
 import { openSales, PADARIA_SOL_MATRIZ } from './fake-sales.ts'
 import type { CopyTables } from './fake-tables.ts'
 
 /** What the fake can be told to do wrong, per service: the executor's tests (U3) and the QA flip these. */
-type SankhyaSwitches = {
+type SankhyaSwitches = PageSwitches & {
   /** Services that refuse: a ready operation (`empresas`, `pedidos`, `vendedores`...) answers 403, a door service (`consultar`, `carregar`) `status: "0"`. */
   refuse: Set<string>
   /** The `statusMessage` a refused door service answers; the envelope's own when null (passed on as `refuseMessage ?? undefined`, so the default of `fake-data.ts:66-70` holds). */
@@ -169,7 +171,7 @@ async function serveCall(
   const { requestBody } = DoorBody.parse(await request.json())
   if (service === 'CRUDServiceProvider.loadRecords') return loadRecords(requestBody)
   return service === 'DbExplorerSP.executeQuery'
-    ? executeQuery(requestBody, query)
+    ? executeQuery(requestBody, paged(query, switches))
     : envelope(service, '0')
 }
 
@@ -236,12 +238,18 @@ function rowsRoute(what: string | undefined, table: string, tables: CopyTables) 
   return undefined
 }
 
-/** The double's own routes, which no real Sankhya has: a test changes a note, a NF-e, the columns or what a table holds between two reads. */
-async function testRoute(request: Request, url: URL, tables: CopyTables): Promise<Response> {
+/** The double's own routes, which no real Sankhya has: a test changes a note, a NF-e, the columns, what a table holds or what its pages answer between two reads. */
+async function testRoute(
+  request: Request,
+  url: URL,
+  tables: CopyTables,
+  switches: SankhyaSwitches,
+): Promise<Response> {
   const [, , what, id] = url.pathname.split('/')
   const nunota = Number(id)
   if (request.method !== 'POST') return json({ code: 'NOT_FOUND' }, 404)
   if (what === 'colunas' && id === undefined) return json({ coluna: tables.addColumn() })
+  if (what === 'paginas') return pagesRoute(request, switches)
   const changed = rowsRoute(what, id ?? '', tables)
   if (changed !== undefined)
     return changed ? json({ tabela: id }) : json({ code: 'NOT_FOUND' }, 404)
@@ -283,6 +291,7 @@ export function sankhyaFake(options: { sales?: SalesSet; now?: () => number } = 
     malformed: false,
     notJson: false,
     nothingFound: false,
+    ...WHOLE_PAGES,
     oversize: false,
     redirect: false,
     silent: false,
@@ -303,7 +312,7 @@ export function sankhyaFake(options: { sales?: SalesSet; now?: () => number } = 
 
   async function handle(request: Request): Promise<Response> {
     const url = new URL(request.url)
-    if (url.pathname.startsWith('/__teste/')) return testRoute(request, url, tables)
+    if (url.pathname.startsWith('/__teste/')) return testRoute(request, url, tables, switches)
     if (url.pathname === '/authenticate' && request.method === 'POST') {
       await sleep(switches.loginDelayMilliseconds)
       return authenticate(request, sessions, switches)

@@ -739,3 +739,14 @@ def test_a_rodada_que_leu_linha_nao_pergunta_nada_a_mais(task: Task) -> None:
     assert task.run(task.spec(NFE, whole=False, connection=first["connectionId"])) == 0
     asked = [sql.split(" ", 1)[0] for sql in task.athena.statements]
     assert asked == ["MERGE", "MERGE", "DELETE", "DELETE", "SELECT"]
+
+
+def test_a_leitura_que_perde_as_paginas_no_meio_nao_tira_linha_da_atual(task: Task) -> None:
+    first = task.spec(NOTAS, whole=False)
+    assert task.run(first) == 0
+    held = _counted(task, "sankhya_notas")
+    task.change("paginas", {"depois": 1, "vazias": 1000})
+    again = task.spec(NOTAS, whole=True, connection=first["connectionId"])
+    assert task.run(again) == 0
+    assert _counted(task, "sankhya_notas") == held
+    assert task.aws.sent[-1]["outcome"]["code"] == "COPY_SOURCE_UNREACHABLE"

@@ -394,7 +394,7 @@ class Task:
             return {"tables": {}, "failed": None}
         return t.cast("dict[str, t.Any]", json.loads(report.read_text()))
 
-    def change(self, path: str, body: dict[str, str] | None = None) -> dict[str, t.Any]:
+    def change(self, path: str, body: dict[str, t.Any] | None = None) -> dict[str, t.Any]:
         request = urllib.request.Request(
             f"{self.double.origin}/__teste/{path}",
             data=None if body is None else json.dumps(body).encode(),

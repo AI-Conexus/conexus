@@ -287,3 +287,30 @@ test('a consulta do teto que cai também deixa a linha: a tabela, o filtro, a te
     waitMs: null,
   })
 })
+
+test('a contagem que cai com 5xx ou estoura o prazo nunca corta a página: repete até cinco vezes', async () => {
+  const double = sankhyaDouble()
+  function hung(request: Request) {
+    return new Promise<Response>((_, reject) => {
+      request.signal.addEventListener('abort', () => reject(request.signal.reason))
+    })
+  }
+  for (const fail of [async () => internalError(), hung]) {
+    const asked: number[] = []
+    const run = await tap(double, {
+      streams: [selected('TGFNFE', 'nfe')],
+      timeoutMs: 100,
+      fetch: async (request) => {
+        const sql = await request.clone().text()
+        if (sql.includes('COUNT(*) AS N FROM')) return fail(request)
+        const rows = /FETCH NEXT (\d+) ROWS ONLY/.exec(sql)?.[1]
+        if (rows) asked.push(Number(rows))
+        return double.fake.handle(request)
+      },
+    })
+    assert.equal(run.code, 1)
+    assert.partialDeepStrictEqual(run.result, { code: 'COPY_SOURCE_UNREACHABLE', table: 'nfe' })
+    assert.deepEqual(asked, [10, 10, 10, 10, 10], 'a mesma página, sem corte')
+    assert.deepEqual(run.waits, [2500, 4500, 8500, 16500])
+  }
+})

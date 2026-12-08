@@ -28,7 +28,10 @@ export const NOW = Date.parse('2026-11-24T15:00:00Z')
 export type Message = Readonly<{ type: string; stream?: string; [field: string]: unknown }>
 
 /** The access key the Hub would open for a round, got from the double through its own login. */
-async function oauthSecret(connector: Connector, fake: OAuthFake): Promise<Record<string, string>> {
+export async function oauthSecret(
+  connector: Connector,
+  fake: OAuthFake,
+): Promise<Record<string, string>> {
   const { auth } = connector
   if (auth.kind !== 'oauth2_code') return assert.fail()
   const verifier = randomBytes(32).toString('base64url')

@@ -163,8 +163,8 @@ test('a conformidade anda pelo readTablePage todas as páginas do dublê de uma 
         return handle(request)
       },
     }),
-    /lacks rows/,
-    'uma página vazia que diz ter mais termina a caminhada, sem erro e sem repetir a posição',
+    /page 1: COPY_SOURCE_UNREACHABLE/,
+    'uma página vazia depois da primeira não encerra a caminhada: ela falha, sem repetir a posição',
   )
   const things = requested.filter((search) => search.includes('limit=50'))
   assert.equal(new Set(things).size, things.length, 'nenhuma leitura repetida')

@@ -26,6 +26,7 @@ test('a página cheia cuja última linha tem a chave nula, ou uma linha com outr
         readTable: {
           operation: { ...readTable.operation, answer: () => ({ kind: 'OK', value: { rows } }) },
           page: { rows: 2, bytes: 1_048_576 },
+          count: readTable.count,
         },
       },
     })

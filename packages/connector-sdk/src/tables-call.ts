@@ -119,6 +119,14 @@ export function rowsAfter(
 
 export const UNREADABLE: TableReadFailed = failed('COPY_SOURCE_UNREADABLE')
 
+/** An empty page where the source itself says rows follow: asked again like a source out of reach, and never the end of a read. */
+export const PAGE_MISSING: TableReadFailed = failed('COPY_SOURCE_UNREACHABLE', {
+  status: 200,
+  code: 'PAGE_MISSING',
+  message: 'O sistema devolveu uma página vazia e ainda tem linhas depois dela.',
+  body: null,
+})
+
 /** How the kit's table reads reach the provider: a session's token, and a sender of the kit's request to the connector's origin. */
 export type TableReach = Readonly<{
   connector: Connector
