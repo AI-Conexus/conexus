@@ -1,6 +1,6 @@
 # @conexus/connectors
 
-The catalog of connectors: one folder per connector (`sankhya/`, `mercado-livre/`, `hubspot/`) and `CONNECTORS`, the list the Hub reads. Each connector is written on [`@conexus/connector-sdk`](../connector-sdk/AGENTS.md). Decisions: [0056](../../docs/decisions/connectors/0056-connectors-kit-and-one-executor.md), [0069](../../docs/decisions/connectors/0069-connectors-one-source-the-kit.md). Skill: [`conexus-connector`](../../.agents/skills/conexus-connector/SKILL.md).
+The catalog of connectors: one folder per connector (`sankhya/`, `mercado-livre/`, `hubspot/`, `google-agenda/`) and `CONNECTORS`, the list the Hub reads. Each connector is written on [`@conexus/connector-sdk`](../connector-sdk/AGENTS.md). `pnpm run new-connector <id> "<Name>"` starts one from `meu-sistema/`, the template: an invented system, never in `CONNECTORS`. Decisions: [0056](../../docs/decisions/connectors/0056-connectors-kit-and-one-executor.md), [0069](../../docs/decisions/connectors/0069-connectors-one-source-the-kit.md). Skill: [`conexus-connector`](../../.agents/skills/conexus-connector/SKILL.md).
 
 Entry points (`exports`): `.`, `./calls` (what an app may read) and `./testing` (the doubles).
 

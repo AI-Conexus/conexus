@@ -25,11 +25,9 @@ export type ConnectorReads = Readonly<{
   'mercado-livre': ReadsOf<typeof mercadoLivreReads>
 }>
 
-/** Each connector's `perProject`, as its definition declares it: a value, so a test holds the two equal. */
+/** The `perProject` of each connector apps read, as its definition declares it: a value, so a test holds the two equal. */
 export const PER_PROJECT = {
   sankhya: 'one',
   'mercado-livre': 'many',
-  hubspot: 'many',
-  'google-agenda': 'many',
-} as const
+} as const satisfies Record<keyof ConnectorReads, 'one' | 'many'>
 export type PerProject = typeof PER_PROJECT

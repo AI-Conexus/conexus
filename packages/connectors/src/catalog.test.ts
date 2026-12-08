@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join, relative } from 'node:path'
 import { test } from 'node:test'
 import { inProbeOrder } from '@conexus/connector-sdk'
 import { PER_PROJECT } from './calls.ts'
@@ -17,10 +19,38 @@ test('o catálogo acha cada conector pelo id, e nenhum id se repete', () => {
   assert.equal(connectorOf('nope'), undefined)
 })
 
-test('o que o app lê do kit diz, de cada conector, quantas ligações um Projeto usa', () => {
+test('o que o app lê do kit diz, de cada conector que ele lê, quantas ligações um Projeto usa', () => {
+  for (const [id, perProject] of Object.entries(PER_PROJECT))
+    assert.equal(connectorOf(id)?.perProject, perProject, id)
+})
+
+/** Each line of a connector's folder that holds `<folder>.invalid`, the address `pnpm run new-connector` leaves in it. */
+function inventedLines(folder: string): string[] {
+  const root = join(import.meta.dirname, folder)
+  return readdirSync(root, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => join(entry.parentPath, entry.name))
+    .sort()
+    .flatMap((file) =>
+      readFileSync(file, 'utf8')
+        .split('\n')
+        .flatMap((line, at) =>
+          line.includes(`${folder}.invalid`)
+            ? [`${relative(import.meta.dirname, file)}:${at + 1}`]
+            : [],
+        ),
+    )
+}
+
+test('nenhum conector guarda um endereço do modelo', () => {
+  assert.notDeepEqual(inventedLines('meu-sistema'), [], 'the template holds its own')
+  const written = readdirSync(import.meta.dirname, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && entry.name !== 'meu-sistema')
+    .flatMap((entry) => inventedLines(entry.name))
   assert.deepEqual(
-    Object.fromEntries(CONNECTORS.map(({ id, perProject }) => [id, perProject])),
-    PER_PROJECT,
+    written,
+    [],
+    'these lines still hold what the template invented: put what the real system has, with its page (.agents/skills/conexus-connector/references/add.md)',
   )
 })
 
