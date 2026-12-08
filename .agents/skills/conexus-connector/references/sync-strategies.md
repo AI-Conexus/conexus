@@ -16,19 +16,25 @@ Ask in this order and stop at the first answer that decides.
 
 1. **Does a whole read cost about one page, or is it a lookup with no change column?** `FULL`.
 2. **Can we read the source's change log** (CDC, Change Tracking, a change feed)? Change capture
-   after a first snapshot. Sankhya is read through its gateway's SQL, so no.
+   after a first snapshot. Sankhya is read through its gateway's SQL, so its database log is out of
+   reach; the deletion lists it keeps count only for deletes (below).
 3. **Does a source document promise a change column filled on every create and edit**, batch jobs
    and triggers included, and does a count find it never empty? `CHANGED`: read `>=`, take the
-   ceiling before the first page, step back a margin (`apps/extraction/tap/src/point.ts:6-20`).
+   ceiling before the first page, step back a margin (`apps/extraction/tap/src/point.ts:6-20`), plus
+   the weekly whole read ([#1460](https://github.com/AI-Conexus/conexus/issues/1460)).
 4. **No promise, and a whole read takes about 200 calls or less, or there is no date or month?**
    `FULL`.
 5. **Is it the child of a parent with such a column** (items of a note)? The child read: reread each
-   changed parent's whole set and replace it. If the parent's date does not move with the child, add
-   the child's own date. Not built.
+   changed parent's whole set and replace it (dlt's `delete-insert`, as
+   `apps/extraction/src/conexus_extraction/update.py:142-145` does for a month). If the parent's date
+   does not move with the child, add the child's own date. This departs from Meltano, which then
+   reads the parent whole: a Sankhya measurement of 2026-12-08 (evidence kept outside the
+   repository) found many items that change without their note. Not built.
 6. **Is it organised by a date that does not move once written**, with recent periods still
    changing? `WINDOW` by month.
-7. **Otherwise** by its date, plus the weekly whole read
-   ([#1460](https://github.com/AI-Conexus/conexus/issues/1460)), with the gap written down.
+7. **Otherwise** by date, month or number, plus the weekly whole read
+   ([#1460](https://github.com/AI-Conexus/conexus/issues/1460)), with the gap written down. Reading
+   by number is not built ([#1955](https://github.com/AI-Conexus/conexus/issues/1955)).
 
 ## How a deleted row leaves
 
@@ -36,9 +42,14 @@ A `FULL` table needs nothing more. For any other:
 
 1. **Does the source mark the delete in the row** (a status, `archived`)? Read it as a delete mark,
    or keep it as data for the treated layer.
-2. **Can the source list every key cheaply?** Compare a key-only snapshot with the lake and remove
+2. **Does the source keep a list of deleted keys** (Sankhya: `TGFCAN`, `TGFCAB_EXC`, `TGFITE_EXC`,
+   `TGFFIN_EXC`)? Read it on each round. A key leaves `current` only after the source confirms it is
+   gone from its table (decided 2026-12-08 for
+   [#1941](https://github.com/AI-Conexus/conexus/issues/1941)). A list may not cover every delete, so
+   keep the weekly whole read. Not built.
+3. **Can the source list every key cheaply?** Compare a key-only snapshot with the lake and remove
    what is gone. Not built.
-3. **Otherwise** a periodic whole read. Check that the weekly one (#1460) is in `main` before you
+4. **Otherwise** a periodic whole read. Check that the weekly one (#1460) is in `main` before you
    count on it.
 
 A `WINDOW` table loses rows only in the months it rereads. Say what happens to older ones.
@@ -48,21 +59,22 @@ enter by themselves).
 
 ## Sankhya examples
 
-Declared in `packages/connectors/src/sankhya/copy-tables.ts`. Counts are from one Sankhya on
-2026-12-08, so they are measurements, never the rule. Calls estimate one whole read from that base,
-as the approved spec of [#1947](https://github.com/AI-Conexus/conexus/issues/1947) lists them.
+Declared in `packages/connectors/src/sankhya/copy-tables.ts`. The facts about rows were measured on
+one Sankhya on 2026-12-08, with the evidence kept outside the repository: they are measurements,
+never the rule, and no figure from a company's base is written here.
 
 | Table | Declared | What decides | Open gap |
 | --- | --- | --- | --- |
-| `TGFCAB`, notes and orders | `CHANGED DTALTER` (`:31-33`) | 1,570 calls; required column | Native triggers change `PENDENTE` without the date: 346 of 534 orders invoiced in 30 days had a header date older than the invoice's ([#1946](https://github.com/AI-Conexus/conexus/issues/1946)). A cancelled note leaves the table ([#1941](https://github.com/AI-Conexus/conexus/issues/1941)) |
-| `TGFITE`, note items | `CHANGED DTALTER` (`:48-50`) | 3,033 calls | 12% have no date. 17,225 dated items are newer than their note (about 0.7%, strict comparison), so a child read by the note's date needs the item's own date too |
-| `TGFFIN`, titles | `CHANGED DTALTER` (`:70-72`) | 935 calls; 0 empty of 736,546 | A native trigger copies note fields to titles without the date. No document says a payment moves it |
-| `TGFEXC`, prices | `FULL` (`:89-91`) | `DHALTREG` empty in 442,744 of 445,182 (99.5%); 90 calls | None between rounds |
-| `TGFCUS`, costs | `FULL` (`:266-268`) | `DHALTER` empty in 232,187 of 249,413 (93%); 72 calls; costs are deleted | None between rounds |
+| `TGFCAB`, notes and orders | `CHANGED DTALTER` (`:31-33`) | A whole read is far past the call limit; required column | Many invoiced orders keep an older header date ([#1946](https://github.com/AI-Conexus/conexus/issues/1946)). A cancelled note leaves the table and enters the deletion lists ([#1941](https://github.com/AI-Conexus/conexus/issues/1941)) |
+| `TGFITE`, note items | `CHANGED DTALTER` (`:48-50`) | A whole read is far past the call limit | Some items have no date, and their changes return only with the weekly whole read, which is not in `main` ([#1957](https://github.com/AI-Conexus/conexus/pull/1957)). Native triggers update items without the date. Many items change without their note, so a child read by the note's date needs the item's own date too |
+| `TGFFIN`, titles | `CHANGED DTALTER` (`:70-72`) | A whole read is past the call limit; no row without the date | A native trigger copies note fields to titles without the date. No document says a payment moves it |
+| `TGFEXC`, prices | `FULL` (`:89-91`) | Almost all rows have no date (`DHALTREG`); a whole read fits the call limit | None between rounds |
+| `TGFCUS`, costs | `FULL` (`:266-268`) | Almost all rows have no date (`DHALTER`); costs are deleted; a whole read fits the call limit | None between rounds |
 
 The native triggers are read in a
-[public copy](https://github.com/shiruikhan/SQL-Sankhya/tree/4fb5243661a94bb5a6bed7bdc60cbe9bd4fd1352/nativo)
-of one Oracle base: `TRG_UPD_TGFCAB.SQL:889,912` copies the note's fields. Costs are deleted by the
+[public copy](https://github.com/shiruikhan/SQL-Sankhya/tree/4fb5243661a94bb5a6bed7bdc60cbe9bd4fd1352/nativo/triggers)
+of one Oracle base: `TRG_INC_TGFVAR.SQL:193` and `TRG_UPT_TGFVAR.SQL:117` update items;
+`TRG_UPD_TGFCAB.SQL:889,912` copies the note's fields to its titles. Costs are deleted by the
 manual's ["Excluir custos do período"](https://ajuda.sankhya.com.br/hc/pt-br/articles/360044594214).
 
 ## What the references do
@@ -100,8 +112,12 @@ EST [estuary/connectors `65b32e2b`](https://github.com/estuary/connectors/tree/6
   AB airbyte-cdk/bulk/toolkits/extract-jdbc/src/main/kotlin/io/airbyte/cdk/read/DefaultJdbcPartitionFactory.kt:47-49:
   "cursor columns cannot contain nulls". Key chunks: the same file, :231-248.
 - Parent and child: AP airbyte_cdk/sources/declarative/partition_routers/substream_partition_router.py:64-68;
-  MS docs/parent_streams.md:16-18 (a parent date that does not move with the child); DLT
-  dlt/sources/rest_api/config_setup.py:749.
+  MS docs/parent_streams.md:16-18 and singer_sdk/tap_base.py:485-498 (a parent date that does not
+  move with the child: read the parent whole); DLT dlt/sources/rest_api/config_setup.py:749, and
+  dlt/common/schema/typing.py:254 (`delete-insert`).
+- Sankhya's date: [Nekt](https://docs.nekt.com/sources/sankhya.md): incremental needs a `dtalter`
+  "column that can never be empty", and "If a table's rows change without `dtalter` being updated,
+  sync it as full table instead".
 - Change capture: DBZ documentation/modules/ROOT/pages/connectors/postgresql.adoc:198.
 - Deletes: DLT docs/website/docs/general-usage/merge-loading.md:162-166 (hard delete), :912-916
   (anti-join), :350 (SCD2); DBZ

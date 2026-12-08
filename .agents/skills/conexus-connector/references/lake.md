@@ -29,7 +29,7 @@ A date column that exists proves nothing. The founder approved on 2026-12-08, fo
 | A whole read costs about one page | Whole |
 | A source document promises the date is filled on create and edit | By date, plus the weekly whole read |
 | No such promise, and a whole read takes about **200 calls or less** | Whole on every round |
-| No such promise, and it takes more | By date or month, plus the weekly whole read, with the gap written down |
+| No such promise, and it takes more | By date, month or number, plus the weekly whole read, with the gap written down |
 
 The 200 calls are for one table in one round. A table with no date and no month is read whole
 ([0080](../../../../docs/decisions/lakehouse/0080-copy-declared-per-table-raw-appends.md)). The

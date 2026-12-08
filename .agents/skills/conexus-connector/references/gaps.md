@@ -37,6 +37,7 @@ not proved). The founder chose to prove it on TOTVS. It depends on the conforman
 | The session by `credentialClass` | The lake copy and the conformance read it; the Hub picks the live session by login kind | no card yet |
 | A reader for `callLimit` | Declared and checked, read by nothing since the old engine left | the first copy that counts by app |
 | Fiscal tables with no change column | The native log covers 89 tables and keeps 7 days (`conexus-a0-alteracao-fiscais`) | no card yet |
+| A declared delete strategy, the child read, the key snapshot and the delete mark | The kit declares only `CHANGED`, `WINDOW` and `FULL`; a row leaves only through a whole pass or a reread month ([sync strategies](sync-strategies.md)) | [#1961](https://github.com/AI-Conexus/conexus/issues/1961) |
 | One reader of an exact number back to a number | `Decimal` in `mercado-livre/operations/route.ts` and `Num` in `sankhya/search.ts` do the same thing | the kit, beside `parseExact`, with the next `EXACT` connector |
 
 ## Stays out
