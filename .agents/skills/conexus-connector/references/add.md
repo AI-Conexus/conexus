@@ -66,8 +66,10 @@ construction needs a card first (AGENTS.md; [delivery L1](../../../references/de
    `subjects`, `operations`, `readDoor` (built with `defineReadDoor`) when each company has its own
    tables, `writes`, `refusals`, `check` (one of `operations`, with no `from` and a probe that needs
    no earlier read) and `skill: { written: readSkill(...) }`. A connector that should appear in Dados
-   also declares `tables`; [lake](lake.md#what-a-connector-author-does-for-the-lake) says what a table
-   needs and which credential copies today.
+   also declares `tables`. First answer
+   [what each table needs proved](lake.md#before-a-table-goes-to-the-lake);
+   [lake](lake.md#what-a-connector-author-does-for-the-lake) says what a declaration needs and which
+   credential copies today.
 7. **Write the skill** in `<id>/skill/`: `SKILL.md` with frontmatter (`name: conexus-<id>`, a
    description that says when to read it) and `references/` with one part per subject. Write what
    the definition cannot say: how each route pages, its caps and windows, what each refusal means,

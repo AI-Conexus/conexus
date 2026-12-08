@@ -5,6 +5,35 @@ This page was written as the plan of the step [A primeira cópia chega ao
 lago](https://github.com/AI-Conexus/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/a-primeira-copia-chega-ao-lago.md) and still reads as one; where it
 and the code differ, the code wins. The step's card is in `main`'s history at commit `50aae548`.
 
+## Before a table goes to the lake
+
+[The native rule](../SKILL.md#the-native-rule) applies. Answer these for each table or list from the
+system's official document, and write each answer with its link in the pull request:
+
+1. How do a new row and an edited row show up? If a change date carries them, does the system fill it
+   on every create and edit, imports and its own automatic changes included?
+2. How does a deleted or cancelled record show up?
+3. How does the source prove that a read ended?
+4. Do the sort and the comparison of the key use the same order?
+
+Then measure, read only and by counts: the rows with no change date, and the source's total against
+the lake's. With no reliable date, read a small table whole (`FULL`). For any other, ask before you
+choose.
+
+**An offset list needs the source's total or next mark.** In a copy, an empty page after the first is
+`PAGE_MISSING`, not the end (`nextOf` in `packages/connector-sdk/src/tables-operation.ts`). With no
+total, `temMais` is a guess from a full page, so rows that fill the last page exactly end every round
+in error ([#1938](https://github.com/AI-Conexus/conexus/pull/1938)). If the source has neither, stop
+and ask.
+
+Sankhya shows why:
+
+- The price table's change date is empty in almost every row, so new prices did not arrive, under a
+  green screen ([#1947](https://github.com/AI-Conexus/conexus/issues/1947)).
+- A cancelled note leaves its table ([#1941](https://github.com/AI-Conexus/conexus/issues/1941)).
+- An invoiced order changes and its change date often does not
+  ([#1946](https://github.com/AI-Conexus/conexus/issues/1946)).
+
 ## The decisions it rests on
 
 - A copy is a Singer tap under Meltano, made from the kit by one adapter that names no connector
