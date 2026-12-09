@@ -261,7 +261,7 @@ test('a rodada que é nova tentativa diz qual, sob a hora dela; a primeira não 
   })
   await screen.findByRole('table', { name: 'Rodadas da cópia' })
   expect(screen.getAllByText(/tentativa/).map((line) => line.textContent)).toEqual([
-    'tentativa 2 de 3',
+    'tentativa\u00a02\u00a0de\u00a03',
   ])
-  expect(roundButton(8).parentElement?.textContent).toContain('tentativa 2 de 3')
+  expect(roundButton(8).parentElement?.textContent).toContain('tentativa\u00a02\u00a0de\u00a03')
 })

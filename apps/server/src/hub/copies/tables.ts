@@ -96,6 +96,10 @@ export const lakeRun = copies.table(
     systemCode: text('system_code'),
     systemMessage: text('system_message'),
     taskArn: text('task_arn'),
+    /**
+     * The round's try in its retry chain (1 to 3). Not the task's `attempt`, which stays the start
+     * attempt of this one round (decision 0076).
+     */
     attempt: integer('attempt').notNull(),
     /** What the round was asked lets its failure be tried again: no first load, no confirmed-empty table. */
     retryable: boolean('retryable').notNull().default(false),

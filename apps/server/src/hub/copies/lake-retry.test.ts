@@ -8,6 +8,9 @@ import {
   LakeTableName,
   SourceTableId,
 } from '@conexus/hub-api'
+import { sql } from 'drizzle-orm'
+import type { Writer } from '../../platform/database.ts'
+import { queued as waitingOnLock } from '../../platform/test-database.ts'
 import { call } from '../identity/test-hub.ts'
 import { AT_REGULAR, clockOn, fullDueIn, fullOf, NEXT_SUNDAY } from './test-lake-clock.ts'
 import { DAILY, finished, lakeCopyOn, NOTAS as MARKED } from './test-lake-copy.ts'
@@ -304,4 +307,27 @@ test('a tela lê a tentativa de cada rodada e a hora marcada; passar a Só manua
   assert.deepEqual(await on.rows(`select retry_due_at from copies.lake_copy`), [
     { retry_due_at: null },
   ])
+})
+
+test('o fim que marca a tentativa, enquanto o relógio abre a rodada da mesma cópia, espera a vez: nada se prende (40P01)', async (t) => {
+  const on = await lakeRunOn(t)
+  const connection = await on.copied([NOTAS])
+  const run = await started(on, connection)
+  let closing: ReturnType<typeof closed> | undefined
+  // As the clock's claim takes them: the copy's row first, then the round, in one transaction.
+  const claim: Writer = (work) =>
+    on.hub.test.database.command(on.at, async (tx) => {
+      await tx.execute(
+        sql`update copies.lake_copy set next_due_at = next_due_at where connection_id = ${connection}`,
+      )
+      closing = closed(on, run, failure('COPY_SOURCE_UNREACHABLE'))
+      await waitingOnLock(on.hub.test, 1, closing)
+      return work(tx)
+    })
+
+  const opening = await on.runs.iniciarRodada(on.at, connection, 'CLOCK', { whole: false }, claim)
+
+  assert.deepEqual(opening, { kind: 'ALREADY_RUNNING' })
+  assert.equal((await closing)?.kind, 'CLOSED')
+  assert.deepEqual(await triesOf(on, run), SET_FIRST)
 })

@@ -102,7 +102,8 @@ export function runFailureText(run: Failed, system: string): string {
 
 /** Which try a round is, for a round that follows a failed one; null on a first one. */
 export function attemptText(attempt: number): string | null {
-  return attempt > 1 ? `tentativa ${attempt} de ${LAKE_ATTEMPTS}` : null
+  // Non-breaking spaces: a narrow cell wraps before the count, never inside it.
+  return attempt > 1 ? `tentativa\u00a0${attempt}\u00a0de\u00a0${LAKE_ATTEMPTS}` : null
 }
 
 /** The sentence of a failed round, after where it stopped: its table by name, or only that it was another when the viewer does not read it. */
