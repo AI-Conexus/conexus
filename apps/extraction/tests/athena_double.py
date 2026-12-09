@@ -24,6 +24,9 @@ MERGE = re.compile(
     r'^MERGE INTO ("[a-z]+"\."[a-z0-9_]+") a USING (.*) ([a-z]) ON \((.*?)\) WHEN ', re.DOTALL
 )
 TARGET = re.compile(r'^\s*(?:MERGE INTO|DELETE FROM)\s+"(raw|current)"\."([a-z0-9_]+)"')
+CATALOG = re.compile(r'"s3tablescatalog/[a-z0-9-]+"\.')
+# Athena's DDL takes a name that starts with a digit only between backticks (U1 of #1673).
+DROP = re.compile(r"^DROP TABLE IF EXISTS `([a-z0-9_]+)`$")
 
 
 def recording(name: str) -> dict[str, t.Any]:
@@ -31,13 +34,20 @@ def recording(name: str) -> dict[str, t.Any]:
 
 
 def recorded_answer(
-    scenario: str, api: str, *, status: int = 200, state: str | None = None
+    scenario: str,
+    api: str,
+    *,
+    status: int = 200,
+    state: str | None = None,
+    statement: str | None = None,
 ) -> dict[str, t.Any]:
     for line in (U1 / f"{scenario}.jsonl").read_text().splitlines()[1:]:
         answer = t.cast("dict[str, t.Any]", json.loads(line))
-        if (answer["api"], answer["status"]) == (api, status) and (
-            state is None
-            or json.loads(answer["body"])["QueryExecution"]["Status"]["State"] == state
+        if (answer["api"], answer["status"]) != (api, status):
+            continue
+        execution = json.loads(answer["body"])["QueryExecution"] if state else {}
+        if (state is None or execution["Status"]["State"] == state) and (
+            statement is None or execution["StatementType"] == statement
         ):
             return answer
     raise AssertionError(f"{scenario} holds no {api} {status} {state}")
@@ -89,6 +99,10 @@ class AthenaDouble:
     refusals: dict[str, Refusal] = field(default_factory=dict)
     workgroups: set[str] = field(default_factory=set)
     dropped: list[str] = field(default_factory=list)
+    refuse_rename: set[tuple[str, str]] = field(default_factory=set)
+    # A rename that happens whose reply is lost: the caller's replay finds the source gone (404).
+    lose_reply: set[tuple[str, str]] = field(default_factory=set)
+    renames: list[tuple[str, str, str | None]] = field(default_factory=list)
 
     @property
     def statements(self) -> list[str]:
@@ -98,7 +112,8 @@ class AthenaDouble:
         match target.removeprefix("AmazonAthena."):
             case "StartQueryExecution":
                 self.workgroups.add(request["WorkGroup"])
-                return self._start(request["QueryString"])
+                space = request.get("QueryExecutionContext", {}).get("Database", "")
+                return self._start(request["QueryString"], space)
             case "GetQueryExecution":
                 return self._execution(self.executions[request["QueryExecutionId"]], request)
             case "GetQueryResults":
@@ -134,13 +149,44 @@ class AthenaDouble:
             case other:
                 raise AssertionError(other)
 
+    def get_table(self, space: str, name: str) -> tuple[dict[str, t.Any], str]:
+        if not self.catalog.table_exists((space, name)):
+            missing = recorded_answer("treat-swap", "GetTable", status=404)
+            return missing, missing["body"]
+        found = recorded_answer("treat-swap", "GetTable")
+        return found, json.dumps({**json.loads(found["body"]), "name": name, "namespace": [space]})
+
+    def rename_table(
+        self, space: str, name: str, new: str, token: str | None = None
+    ) -> tuple[dict[str, t.Any], str]:
+        self.renames.append((name, new, token))
+        stale = token is not None and token != self.token()
+        if stale or (name, new) in self.refuse_rename or self.catalog.table_exists((space, new)):
+            taken = recorded_answer("treat-swap", "RenameTable", status=409)
+            return taken, taken["body"]
+        if not self.catalog.table_exists((space, name)):
+            missing = recorded_answer("treat-swap", "RenameTable", status=404)
+            return missing, missing["body"]
+        self.catalog.rename_table((space, name), (space, new))
+        if (name, new) in self.lose_reply:
+            self.lose_reply.discard((name, new))
+            lost = recorded_answer("treat-swap", "RenameTable", status=404)
+            return lost, lost["body"]
+        renamed = recorded_answer("treat-swap", "RenameTable", status=204)
+        return renamed, renamed["body"]
+
+    def token(self) -> str:
+        """The version every `GetTable` answers; a rename sending another is stale (409)."""
+        found = recorded_answer("treat-swap", "GetTable")
+        return t.cast("str", json.loads(found["body"])["versionToken"])
+
     def _table(self, shape: dict[str, t.Any], space: str, name: str) -> dict[str, t.Any]:
         federated = {**shape["FederatedTable"], "DatabaseIdentifier": space, "Identifier": name}
         return {**shape, "DatabaseName": space, "Name": name, "FederatedTable": federated}
 
-    def _start(self, sql: str) -> tuple[dict[str, t.Any], str]:
+    def _start(self, sql: str, space: str) -> tuple[dict[str, t.Any], str]:
         ctas = CTAS.search(sql)
-        refusal = None if ctas is None else self.refusals.get(ctas.group(2))
+        refusal = None if ctas is None else self.refusals.get(ctas.group(2).removeprefix("0n_"))
         query_id = f"00000000-0000-4000-8000-{len(self.executions) + 1:012x}"
         if refusal is not None and refusal.recording == REFUSED_AT_START:
             self.executions[query_id] = Execution(sql, failed=True)
@@ -148,7 +194,9 @@ class AthenaDouble:
             return refused, refusal.said(refused["body"], sql)
         started = recording("start-query-execution")
         self.executions[query_id] = (
-            self._run(sql) if refusal is None else Execution(sql, failed=True, refusal=refusal)
+            self._run(sql, space)
+            if refusal is None
+            else Execution(sql, failed=True, refusal=refusal)
         )
         return started, json.dumps({**json.loads(started["body"]), "QueryExecutionId": query_id})
 
@@ -159,7 +207,11 @@ class AthenaDouble:
         if refusal is not None:
             found = recorded_answer(refusal.recording, "GetQueryExecution", state="FAILED")
         elif execution.sql.startswith(DBT) and not execution.failed:
-            found = recorded_answer("treat-first-build", "GetQueryExecution", state="SUCCEEDED")
+            # dbt-athena reads a `DDL` answer as plain text, with no header row to skip.
+            kind = "DDL" if CTAS.search(execution.sql) else "DML"
+            found = recorded_answer(
+                "treat-first-build", "GetQueryExecution", state="SUCCEEDED", statement=kind
+            )
         else:
             outcome = "failed" if execution.failed else "succeeded"
             found = recording(f"get-query-execution-{outcome}")
@@ -174,7 +226,10 @@ class AthenaDouble:
     def _results(
         self, execution: Execution, request: dict[str, t.Any]
     ) -> tuple[dict[str, t.Any], str]:
-        [[cell]] = execution.rows
+        [row] = execution.rows
+        if len(row) > 1:
+            return self._test_results(row)
+        [cell] = row
         if CTAS.search(execution.sql) is not None:
             written = recorded_answer("treat-first-build", "GetQueryResults")
             return written, json.dumps({**json.loads(written["body"]), "UpdateCount": cell})
@@ -184,9 +239,23 @@ class AthenaDouble:
         body["ResultSet"]["Rows"][1] = {"Data": [shown]}
         return found, json.dumps(body)
 
-    def _run(self, sql: str) -> Execution:
+    def _test_results(self, row: tuple[t.Any, ...]) -> tuple[dict[str, t.Any], str]:
+        """dbt's count of a test's failing rows and its two verdicts, in the recorded envelope."""
+        found = recorded_answer("treat-tests-held", "GetQueryResults")
+        body = json.loads(found["body"])
+        cells = [str(cell).lower() if isinstance(cell, bool) else str(cell) for cell in row]
+        body["ResultSet"]["Rows"][1] = {"Data": [{"VarCharValue": cell} for cell in cells]}
+        body["ResultSet"]["ResultRows"][1] = {"Data": cells}
+        return found, json.dumps(body)
+
+    def _run(self, sql: str, space: str = "") -> Execution:
         if self.refuse(sql):
             return Execution(sql, failed=True)
+        drop = DROP.match(sql)
+        if drop is not None:
+            if self.catalog.table_exists((space, drop.group(1))):
+                self.catalog.drop_table((space, drop.group(1)))
+            return Execution(sql, failed=False)
         if self.keep_raw and sql.startswith('DELETE FROM "raw"'):
             return Execution(sql, failed=False)
         connection = duckdb.connect()
@@ -199,6 +268,8 @@ class AthenaDouble:
                 connection.unregister("loaded")
         statement = sql.split("\n", 1)[1] if sql.startswith(DBT) else sql
         ctas = CTAS.search(statement)
+        # dbt names a model's relation with its catalog, which this DuckDB has not.
+        statement = CATALOG.sub("", statement)
         try:
             if ctas is not None:
                 return self._created(connection, sql, ctas)
@@ -224,6 +295,6 @@ class AthenaDouble:
         self, connection: duckdb.DuckDBPyConnection, sql: str, ctas: re.Match[str]
     ) -> Execution:
         space, name, select = ctas.groups()
-        written = connection.sql(select).to_arrow_table()
+        written = connection.sql(CATALOG.sub("", select)).to_arrow_table()
         self.catalog.create_table((space, name), schema=written.schema).append(written)
         return Execution(sql, failed=False, rows=[(written.num_rows,)])

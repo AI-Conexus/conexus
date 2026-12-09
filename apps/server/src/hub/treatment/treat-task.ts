@@ -1,5 +1,12 @@
 import { writeFileSync } from 'node:fs'
-import { CompanyId, LakeTableName, TreatmentRunId } from '@conexus/hub-api'
+import {
+  CompanyId,
+  LakeTableName,
+  NoTemplate,
+  TestId,
+  TreatmentRunId,
+  TreatTest,
+} from '@conexus/hub-api'
 import { z } from 'zod'
 import { AwsRegion } from '../../platform/config-aws.ts'
 import { LakeArea } from '../../platform/lake-areas.ts'
@@ -16,16 +23,27 @@ export function modelNameOf(layer: string, table: string) {
   return `${layer}__${table}`
 }
 
-/** A person's SQL that dbt would not read as a template. A regex, so the JSON Schema carries it and the task refuses it too. */
-const NoTemplate = /^(?![\s\S]*\{[{%#])[\s\S]+$/
+/** A table name written in `sql` that names a model of `after`; `end` is exclusive, in UTF-16 units. */
+const Read = z.object({ start: z.int().min(0), end: z.int().min(1), model: ModelName })
 
-export const TreatModel = z.object({
-  name: ModelName,
-  layer: LakeArea.extract(['tratado', 'negocio']),
-  table: LakeTableName,
-  sql: z.string().max(20_000).regex(NoTemplate),
-  after: z.array(ModelName),
-})
+export const TreatModel = z
+  .object({
+    name: ModelName,
+    layer: LakeArea.extract(['tratado', 'negocio']),
+    table: LakeTableName,
+    sql: z.string().max(20_000).regex(NoTemplate),
+    after: z.array(ModelName),
+    tests: z.array(TreatTest).max(30).default([]),
+    /** Where the task writes the candidate of a model rebuilt in the same run. */
+    reads: z.array(Read).default([]),
+  })
+  .superRefine(({ sql, after, reads }, context) => {
+    const sorted = reads.toSorted((a, b) => a.start - b.start)
+    const overlaps = sorted.some((read, at) => at > 0 && read.start < (sorted[at - 1]?.end ?? 0))
+    const outside = reads.some((read) => read.start >= read.end || read.end > sql.length)
+    if (overlaps || outside || reads.some((read) => !after.includes(read.model)))
+      context.addIssue({ code: 'custom', path: ['reads'], message: 'a read is not a name of sql' })
+  })
 export type TreatModel = z.infer<typeof TreatModel>
 
 export const TreatTaskSpec = z
@@ -55,25 +73,39 @@ export type TreatTaskSpec = z.infer<typeof TreatTaskSpec>
 /** A code only: Athena's sentence may carry a cell's value, and the result must not. */
 const TreatFailureCode = z.string().regex(/^[A-Z][A-Z_]{2,63}$/)
 
+/** A test's state and count only: Athena's sentence and the failing rows stay out (security S41). */
+const TestEnd = z.discriminatedUnion('outcome', [
+  z.object({ id: TestId, outcome: z.literal('PASS') }),
+  z.object({ id: TestId, outcome: z.literal('FAIL'), failures: z.int().min(1) }),
+  z.object({ id: TestId, outcome: z.literal('ERROR') }),
+])
+const ModelEnd = z.discriminatedUnion('status', [
+  z.object({
+    name: ModelName,
+    status: z.literal('BUILT'),
+    rows: z.int().min(0),
+    tests: z.array(TestEnd),
+  }),
+  /** A blocking test failed: the published table stays as it was. */
+  z.object({ name: ModelName, status: z.literal('HELD'), tests: z.array(TestEnd).min(1) }),
+  z.object({
+    name: ModelName,
+    status: z.literal('FAILED'),
+    /** Athena's type, or `TREAT_SWAP_FAILED` when the built table could not take the name. */
+    failure: TreatFailureCode,
+    /** The line of the person's SQL; null when the error names none inside it. */
+    line: z.int().min(1).nullable(),
+  }),
+  z.object({ name: ModelName, status: z.literal('SKIPPED') }),
+])
+
 export const TreatTaskResult = z.object({
   type: z.literal('TREAT_RESULT'),
   version: z.literal(1),
   runId: TreatmentRunId,
   attempt: z.int().min(1),
   outcome: taskOutcome({ code: z.enum(['TREAT_SPEC_INVALID', 'TREAT_ENGINE_FAILED']) }),
-  models: z.array(
-    z.discriminatedUnion('status', [
-      z.object({ name: ModelName, status: z.literal('BUILT'), rows: z.int().min(0) }),
-      z.object({
-        name: ModelName,
-        status: z.literal('FAILED'),
-        failure: TreatFailureCode,
-        /** The line of the person's SQL; null when the error names none inside it. */
-        line: z.int().min(1).nullable(),
-      }),
-      z.object({ name: ModelName, status: z.literal('SKIPPED') }),
-    ]),
-  ),
+  models: z.array(ModelEnd),
 })
 export type TreatTaskResult = z.infer<typeof TreatTaskResult>
 

@@ -59,7 +59,7 @@ async function lastOf(tx: ReadTx, lakeId: LakeId): Promise<LastStatus> {
     left join ${treatmentModelRun} model on model.run_id = run.id and model.name = chosen.name
     where run.lake_id = ${lakeId} and run.ended_at is not null
     order by chosen.name, run.started_at desc`)
-  const Row = z.object({ name: ModelName, status: z.enum(['BUILT', 'FAILED', 'SKIPPED']) })
+  const Row = z.object({ name: ModelName, status: z.enum(['BUILT', 'HELD', 'FAILED', 'SKIPPED']) })
   return new Map(found.rows.map((row) => Row.parse(row)).map((row) => [row.name, row.status]))
 }
 

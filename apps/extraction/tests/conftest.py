@@ -3,6 +3,7 @@ from __future__ import annotations
 import itertools
 import json
 import os
+import re
 import signal
 import stat
 import subprocess
@@ -39,6 +40,7 @@ STATE = f"conexus-estado-111122223333-{REGION}"
 # The schema `ensureApp` gives an app's published data (U2).
 SCHEMA = "dados_p1"
 ORDERS = itertools.count(1_000, 1_000)
+RENAME = re.compile(r"tables/arn:aws:s3tables:[^/]+/[^/]+/([a-z]+)/([0-9a-z_]+)/rename")
 
 
 def recording(name: str) -> dict[str, t.Any]:
@@ -206,12 +208,29 @@ def aws(monkeypatch: pytest.MonkeyPatch) -> Iterator[Aws]:
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:
-            path = urllib.parse.unquote(urllib.parse.urlsplit(self.path).path).lstrip("/")
+            at = urllib.parse.urlsplit(self.path)
+            path = urllib.parse.unquote(at.path).lstrip("/")
+            if path == "get-table":
+                asked = urllib.parse.parse_qs(at.query)
+                assert state.athena is not None
+                self._send(*state.athena.get_table(asked["namespace"][0], asked["name"][0]))
+                return
             self._send(*state.object(path))
 
         def do_PUT(self) -> None:
             path = urllib.parse.unquote(urllib.parse.urlsplit(self.path).path).lstrip("/")
             body = self.rfile.read(int(self.headers["Content-Length"])).decode()
+            renamed = RENAME.fullmatch(path)
+            if renamed is not None:
+                assert state.athena is not None
+                space, name = renamed.groups()
+                asked = json.loads(body)
+                self._send(
+                    *state.athena.rename_table(
+                        space, name, asked["newName"], asked.get("versionToken")
+                    )
+                )
+                return
             self._send(*state.put(path, body))
 
         def do_POST(self) -> None:
@@ -227,6 +246,8 @@ def aws(monkeypatch: pytest.MonkeyPatch) -> Iterator[Aws]:
         def _send(self, recorded: dict[str, t.Any], body: str) -> None:
             self.send_response(recorded["status"])
             self.send_header("Content-Type", recorded["contentType"])
+            if "errorType" in recorded:
+                self.send_header("x-amzn-ErrorType", recorded["errorType"])
             self.end_headers()
             self.wfile.write(body.encode())
 
@@ -242,6 +263,7 @@ def aws(monkeypatch: pytest.MonkeyPatch) -> Iterator[Aws]:
         "AWS_ENDPOINT_URL_GLUE": origin,
         "AWS_ENDPOINT_URL_STS": origin,
         "AWS_ENDPOINT_URL_S3": origin,
+        "AWS_ENDPOINT_URL_S3TABLES": origin,
         "AWS_ACCESS_KEY_ID": "AKIAINVENTED00000001",
         "AWS_SECRET_ACCESS_KEY": "invented",
         "AWS_REGION": REGION,

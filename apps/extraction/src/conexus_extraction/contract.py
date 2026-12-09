@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import itertools
 import json
 import typing as t
 from pathlib import Path
@@ -174,12 +175,78 @@ class Progress(t.TypedDict):
     tables: list[TableProgress]
 
 
+Level = t.Literal["BLOCK", "WARN"]
+
+
+class NotNull(t.TypedDict):
+    id: str
+    level: Level
+    kind: t.Literal["NOT_NULL"]
+    column: str
+
+
+class Unique(t.TypedDict):
+    id: str
+    level: Level
+    kind: t.Literal["UNIQUE"]
+    columns: list[str]
+
+
+class AcceptedValues(t.TypedDict):
+    id: str
+    level: Level
+    kind: t.Literal["ACCEPTED_VALUES"]
+    column: str
+    values: list[str]
+
+
+class Published(t.TypedDict):
+    layer: t.Literal["tratado", "negocio"]
+    table: str
+    column: str
+
+
+class Relationship(t.TypedDict):
+    id: str
+    level: Level
+    kind: t.Literal["RELATIONSHIP"]
+    column: str
+    to: Published
+
+
+class Measure(t.TypedDict):
+    kind: t.Literal["COUNT", "SUM"]
+    column: t.NotRequired[str]
+
+
+class Match(t.TypedDict):
+    id: str
+    level: Level
+    kind: t.Literal["MATCH"]
+    measure: Measure
+    control: str
+
+
+TreatTest = NotNull | Unique | AcceptedValues | Relationship | Match
+
+
+class Read(t.TypedDict):
+    """A table name in the model's SQL: the Hub parser's positions, which equal UTF-16 units for
+    every SQL the Hub accepts."""
+
+    start: int
+    end: int
+    model: str
+
+
 class TreatModel(t.TypedDict):
     name: str
     layer: t.Literal["tratado", "negocio"]
     table: str
     sql: str
     after: list[str]
+    tests: list[TreatTest]
+    reads: list[Read]
 
 
 class TreatSpec(t.TypedDict):
@@ -204,10 +271,36 @@ class TreatError(t.TypedDict):
     code: t.Literal["TREAT_SPEC_INVALID", "TREAT_ENGINE_FAILED"]
 
 
+class Passed(t.TypedDict):
+    id: str
+    outcome: t.Literal["PASS"]
+
+
+class Failing(t.TypedDict):
+    id: str
+    outcome: t.Literal["FAIL"]
+    failures: int
+
+
+class Errored(t.TypedDict):
+    id: str
+    outcome: t.Literal["ERROR"]
+
+
+TestEnd = Passed | Failing | Errored
+
+
 class Built(t.TypedDict):
     name: str
     status: t.Literal["BUILT"]
     rows: int
+    tests: list[TestEnd]
+
+
+class Held(t.TypedDict):
+    name: str
+    status: t.Literal["HELD"]
+    tests: list[TestEnd]
 
 
 class ModelFailed(t.TypedDict):
@@ -222,7 +315,7 @@ class Skipped(t.TypedDict):
     status: t.Literal["SKIPPED"]
 
 
-ModelEnd = Built | ModelFailed | Skipped
+ModelEnd = Built | Held | ModelFailed | Skipped
 
 
 class TreatResult(t.TypedDict):
@@ -265,7 +358,18 @@ def parse_treat_spec(text: str) -> TreatSpec:
         raise SpecInvalid("models")
     if not names.issuperset(spec["select"]):
         raise SpecInvalid("select")
+    if not all(_reads_in(model) for model in spec["models"]):
+        raise SpecInvalid("reads")
     return spec
+
+
+def _reads_in(model: TreatModel) -> bool:
+    """As `treat-task.ts` refines them: inside the SQL, apart, each naming a model of `after`."""
+    length = len(model["sql"].encode("utf-16-le")) // 2
+    spans = sorted((read["start"], read["end"]) for read in model["reads"])
+    apart = all(end <= start for (_, end), (start, _) in itertools.pairwise(spans))
+    inside = all(start < end <= length for start, end in spans)
+    return apart and inside and all(read["model"] in model["after"] for read in model["reads"])
 
 
 def reply_address(text: str) -> ReplyAddress | None:

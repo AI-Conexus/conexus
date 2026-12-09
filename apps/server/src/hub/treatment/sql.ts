@@ -7,8 +7,14 @@ import {
   TrinoSQL,
 } from './trino-parser.mjs'
 
+/**
+ * Where the SQL writes one table: `end` is exclusive. The parser counts code points; they equal the
+ * UTF-16 units of the SQL a `QUERY` returns for every SQL `readModelSql` accepts.
+ */
+type TableRead = TableRef & Readonly<{ start: number; end: number }>
+
 export type ModelSql =
-  | Readonly<{ kind: 'QUERY'; sql: string; inputs: TableRef[] }>
+  | Readonly<{ kind: 'QUERY'; sql: string; inputs: TableRef[]; reads: TableRead[] }>
   | Readonly<{
       kind: 'REFUSED'
       code:
@@ -43,13 +49,16 @@ function withoutEnd(sql: string, statement: Readonly<{ text: string; endIndex: n
   return sql.slice(0, statement.endIndex) + sql.slice(statement.endIndex + 1)
 }
 
-/** The tables the query reads, by area and name, or the first one written without its area. */
-function inputsOf(sql: string): ReadonlyMap<string, TableRef> | string {
+/** The tables the query reads, by area and name, and where each is written; or the first one written without its area. */
+function inputsOf(
+  sql: string,
+): Readonly<{ inputs: ReadonlyMap<string, TableRef>; reads: TableRead[] }> | string {
   // `getAllEntities` parses again without the library's error strategy and prints to the console on
   // a valid `join ... on true`, so the same collector walks the tree `parse` builds.
   const collector = new TrinoEntityCollector(sql, trino.getAllTokens(sql))
   trino.listen(collector, trino.parse(sql))
   const inputs = new Map<string, TableRef>()
+  const reads: TableRead[] = []
   for (const entity of collector.getEntities()) {
     if (entity.entityContextType !== EntityContextType.TABLE) continue
     // The collector binds a CTE by its unquoted text, so a CTE named "raw.x" would pass the real
@@ -60,8 +69,9 @@ function inputsOf(sql: string): ReadonlyMap<string, TableRef> | string {
     const input = tableRefOf(entity.text)
     if (input === undefined) return entity.text
     inputs.set(`${input.layer}.${input.table}`, input)
+    reads.push({ ...input, start: entity.position.startIndex, end: entity.position.endIndex + 1 })
   }
-  return inputs
+  return { inputs, reads }
 }
 
 export function readModelSql(sql: string): ModelSql {
@@ -75,12 +85,19 @@ export function readModelSql(sql: string): ModelSql {
   if (statement === undefined || second !== undefined || !A_QUERY.test(statement.text)) {
     return refused('TREATMENT_SQL_NOT_A_QUERY')
   }
-  const inputs = inputsOf(sql)
-  if (typeof inputs === 'string') return refused('TREATMENT_INPUT_UNQUALIFIED', { table: inputs })
-  const sorted = [...inputs].sort(([a], [b]) => a.localeCompare(b))
+  const found = inputsOf(sql)
+  if (typeof found === 'string') return refused('TREATMENT_INPUT_UNQUALIFIED', { table: found })
+  const sorted = [...found.inputs].sort(([a], [b]) => a.localeCompare(b))
   return {
     kind: 'QUERY',
     sql: withoutEnd(sql, statement),
     inputs: sorted.map(([, input]) => input),
+    reads: found.reads,
   }
+}
+
+/** Where a stored SQL, which `readModelSql` accepted, writes each table it reads. */
+export function tableReadsOf(sql: string) {
+  const read = readModelSql(sql)
+  return read.kind === 'QUERY' ? read.reads : []
 }

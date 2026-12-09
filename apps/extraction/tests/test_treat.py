@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import signal
 import typing as t
 import uuid
@@ -15,7 +16,7 @@ import pytest
 from pyiceberg.catalog import load_catalog
 
 from conexus_extraction import entry
-from conexus_extraction.contract import Lake, TreatModel, TreatSpec
+from conexus_extraction.contract import Lake, Read, TreatModel, TreatSpec, TreatTest
 from tests.athena_double import AthenaDouble, Refusal
 from tests.conftest import COMPANY, REGION, STATE, Aws
 
@@ -30,26 +31,73 @@ PER_DAY = (
 )
 
 
+OLD_PEOPLE: dict[str, list[t.Any]] = {
+    "parceiro": [9],
+    "nome": ["antigo"],
+    "limite": [Decimal("1.00")],
+    "cadastrado_em": [date(2026, 10, 1)],
+}
+SALES = 'select nunota, serie, tipmov, vlr, codparc from "current"."sankhya_vendas"'
+# U1's planted rows: the keys (4, 1) and (5, 1) repeat, every partner exists.
+SALES_ROWS: dict[str, list[t.Any]] = {
+    "nunota": [1, 2, 3, 4, 5, 5, 4],
+    "serie": [1, 1, 1, 1, 1, 1, 1],
+    "tipmov": ["V", "V", "P", "V", "V", "V", "V"],
+    "vlr": [10.0, 20.0, 30.0, 40.0, 50.0, 55.0, 45.0],
+    "codparc": [1, 2, 3, 1, 1, 1, 1],
+}
+BY_TYPE = 'select tipmov, count(*) as notas from "tratado"."vendas" group by 1'
+COUNTED = 'select \'\U0001f642\' as marca, count(*) as parceiros from "tratado"."parceiros"'
+
+
 def model(
-    layer: t.Literal["tratado", "negocio"], table: str, sql: str, after: tuple[str, ...] = ()
+    layer: t.Literal["tratado", "negocio"],
+    table: str,
+    sql: str,
+    after: tuple[str, ...] = (),
+    tests: tuple[TreatTest, ...] = (),
 ) -> TreatModel:
+    """A model as the Hub sends it: each read of a model of `after` comes with its span."""
+    reads: list[Read] = []
+    for name in after:
+        layer_of, table_of = name.split("__", 1)
+        written = f'"{layer_of}"."{table_of}"'
+        for found in re.finditer(re.escape(written), sql):
+            start = len(sql[: found.start()].encode("utf-16-le")) // 2
+            reads.append({"start": start, "end": start + len(written), "model": name})
     return {
         "name": f"{layer}__{table}",
         "layer": layer,
         "table": table,
         "sql": sql,
         "after": list(after),
+        "tests": list(tests),
+        "reads": reads,
     }
 
 
-def recorded_model_statements(scenario: str) -> list[str]:
+def recorded_statements(scenario: str) -> list[str]:
     recorded = (Path(__file__).parent / "recordings" / f"{scenario}.jsonl").read_text()
-    sent = [
+    return [
         json.loads(line["request"])["QueryString"]
         for line in map(json.loads, recorded.splitlines()[1:])
         if line["api"] == "StartQueryExecution"
     ]
-    return [statement for statement in sent if "\ncreate table " in statement]
+
+
+def recorded_model_statements(scenario: str) -> list[str]:
+    """T1's recorded statements, each table of a model under its candidate's name: U1 of #1673
+    recorded dbt-athena sending the same statement with `alias='0n_<t>'` (treat-tests-held)."""
+    return [
+        re.sub(r'"(tratado|negocio)"\."([a-z0-9_]+)"', r'"\1"."0n_\2"', statement)
+        for statement in recorded_statements(scenario)
+        if "\ncreate table " in statement
+    ]
+
+
+def body(statement: str) -> str:
+    """A statement without dbt's first line, which names the node by its generated id."""
+    return statement.split("\n", 1)[1]
 
 
 @dataclass
@@ -87,6 +135,16 @@ class Treatment:
         loaded = self.athena.catalog.load_table((space, table))
         return list(loaded.scan().to_arrow().to_pylist())
 
+    def table(self, space: str, name: str, columns: dict[str, list[t.Any]]) -> None:
+        rows = pa.table(columns)
+        self.athena.catalog.create_table((space, name), schema=rows.schema).append(rows)
+
+    def tables(self, space: str) -> set[str]:
+        return {name for _, name in self.athena.catalog.list_tables(space)}
+
+    def tests_sent(self) -> list[str]:
+        return [body(sql) for sql in self.athena.statements if "dbt_internal_test" in sql]
+
 
 def no_copy_catalog(lake: Lake) -> dict[str, str]:
     raise AssertionError("a treatment run opens no copy catalog")
@@ -117,7 +175,7 @@ def treat(aws: Aws, tmp_path: Path) -> Treatment:
     return Treatment(aws, aws.athena)
 
 
-def test_two_layers_are_built_in_order_and_rebuilt_by_dropping_each(treat: Treatment) -> None:
+def test_two_layers_are_built_beside_in_order_and_take_their_names(treat: Treatment) -> None:
     people = model("tratado", "parceiros", PEOPLE)
     per_day = model("negocio", "limite_por_dia", PER_DAY, after=(people["name"],))
     spec = treat.spec(per_day, people)
@@ -132,19 +190,19 @@ def test_two_layers_are_built_in_order_and_rebuilt_by_dropping_each(treat: Treat
         "attempt": 1,
         "outcome": {"kind": "COMPLETE"},
         "models": [
-            {"name": per_day["name"], "status": "BUILT", "rows": 2},
-            {"name": people["name"], "status": "BUILT", "rows": 3},
+            {"name": per_day["name"], "status": "BUILT", "rows": 2, "tests": []},
+            {"name": people["name"], "status": "BUILT", "rows": 3, "tests": []},
         ],
     }
     assert treat.statements() == recorded_model_statements("treat-first-build")
     assert treat.athena.workgroups == {f"{BUCKET}-tratamento"}
-    assert treat.athena.dropped == []
 
     assert treat.run(treat.spec(per_day, people)) == 0
 
-    assert treat.athena.dropped == ["tratado.parceiros", "negocio.limite_por_dia"]
+    assert treat.athena.dropped == []
     assert treat.aws.sent[1]["models"] == result["models"]
     assert len(treat.rows("negocio", "limite_por_dia")) == 2
+    assert (treat.tables("tratado"), treat.tables("negocio")) == ({"parceiros"}, {"limite_por_dia"})
 
 
 def test_a_failure_in_the_middle_skips_what_reads_it_and_builds_the_rest(
@@ -167,10 +225,10 @@ def test_a_failure_in_the_middle_skips_what_reads_it_and_builds_the_rest(
     [result] = treat.aws.sent
     assert result["outcome"] == {"kind": "COMPLETE"}
     assert result["models"] == [
-        {"name": people["name"], "status": "BUILT", "rows": 3},
+        {"name": people["name"], "status": "BUILT", "rows": 3, "tests": []},
         {"name": ratio["name"], "status": "FAILED", "failure": "DIVISION_BY_ZERO", "line": None},
         {"name": on_ratio["name"], "status": "SKIPPED"},
-        {"name": per_day["name"], "status": "BUILT", "rows": 2},
+        {"name": per_day["name"], "status": "BUILT", "rows": 2, "tests": []},
     ]
     assert "Division" not in json.dumps(result)
 
@@ -274,6 +332,32 @@ def test_a_missing_area_gives_no_athena_type(treat: Treatment) -> None:
     assert treat.statements() == recorded_model_statements("treat-area-absent")
 
 
+MATCH_TEMPLATE: TreatTest = {
+    "id": "conferencia",
+    "level": "BLOCK",
+    "kind": "MATCH",
+    "measure": {"kind": "COUNT"},
+    "control": 'select count(*) from "current"."sankhya_parceiros" {{ env_var("HOME") }}',
+}
+
+
+ENV_VALUE: TreatTest = {
+    "id": "tipo",
+    "level": "WARN",
+    "kind": "ACCEPTED_VALUES",
+    "column": "nome",
+    "values": ["env_var('AWS_SECRET_ACCESS_KEY')"],
+}
+
+
+def read_outside(end: int, after: tuple[str, ...], start: int = 0) -> list[TreatModel]:
+    """A read past the end of the SQL, one of a model the reader does not name in `after`, or one
+    that covers the reader's own read."""
+    reader = model("negocio", "limite_por_dia", PER_DAY, after=after)
+    read: Read = {"start": start, "end": end, "model": "tratado__parceiros"}
+    return [{**reader, "reads": [*reader["reads"], read]}, model("tratado", "parceiros", PEOPLE)]
+
+
 @pytest.mark.parametrize(
     ("change", "variables"),
     [
@@ -286,6 +370,11 @@ def test_a_missing_area_gives_no_athena_type(treat: Treatment) -> None:
         ),
         ({"models": [model("tratado", "parceiros", PEOPLE)] * 2}, {}),
         ({}, {entry.RUN_PARAMETER: "/conexus/copia/x/y"}),
+        ({"models": [model("tratado", "parceiros", PEOPLE, tests=(MATCH_TEMPLATE,))]}, {}),
+        ({"models": read_outside(len(PER_DAY) + 1, ("tratado__parceiros",), len(PER_DAY))}, {}),
+        ({"models": read_outside(4, ())}, {}),
+        ({"models": read_outside(len(PER_DAY), ("tratado__parceiros",), start=1)}, {}),
+        ({"models": [model("tratado", "parceiros", PEOPLE, tests=(ENV_VALUE,))]}, {}),
     ],
 )
 def test_a_refused_specification_runs_nothing_and_is_answered(
@@ -355,3 +444,293 @@ def test_a_build_dbt_cannot_start_ends_the_run_in_engine_failed(treat: Treatment
 
     assert treat.aws.sent[0]["outcome"] == {"kind": "ERROR", "code": "TREAT_ENGINE_FAILED"}
     assert treat.aws.sent[0]["models"] == []
+
+
+def check(
+    kind: str, id_: str, level: t.Literal["BLOCK", "WARN"] = "BLOCK", **rest: t.Any
+) -> TreatTest:
+    return t.cast("TreatTest", {"id": id_, "level": level, "kind": kind, **rest})
+
+
+PEOPLE_TESTS = (
+    check("NOT_NULL", "parceiro_existe", column="parceiro"),
+    check("UNIQUE", "chave", columns=["parceiro"]),
+)
+# U1's tests on its parent table, over the same planted rows.
+SALES_TESTS = (
+    check("NOT_NULL", "nota", column="nunota"),
+    check("ACCEPTED_VALUES", "tipo", column="tipmov", values=["V", "P"]),
+    check(
+        "RELATIONSHIP",
+        "parceiro",
+        "WARN",
+        column="codparc",
+        to={"layer": "tratado", "table": "parceiros", "column": "parceiro"},
+    ),
+    check("UNIQUE", "chave", columns=["nunota", "serie"]),
+    check(
+        "MATCH",
+        "soma",
+        measure={"kind": "SUM", "column": "vlr"},
+        control='select sum(vlr) from "current"."sankhya_vendas"',
+    ),
+)
+
+
+def test_with_passing_tests_the_new_table_takes_the_name_and_nothing_is_left_beside(
+    treat: Treatment,
+) -> None:
+    """Criterion 7, "troca"."""
+    treat.table("tratado", "parceiros", OLD_PEOPLE)
+    people = model("tratado", "parceiros", PEOPLE, tests=PEOPLE_TESTS)
+
+    assert treat.run(treat.spec(people)) == 0
+
+    assert treat.aws.sent[0]["models"] == [
+        {
+            "name": people["name"],
+            "status": "BUILT",
+            "rows": 3,
+            "tests": [
+                {"id": "parceiro_existe", "outcome": "PASS"},
+                {"id": "chave", "outcome": "PASS"},
+            ],
+        }
+    ]
+    assert [row["parceiro"] for row in treat.rows("tratado", "parceiros")] == [1, 2, 3]
+    assert treat.tables("tratado") == {"parceiros"}
+
+
+def test_a_model_with_no_tests_swaps(treat: Treatment) -> None:
+    """Criterion 13, "sem testes"."""
+    treat.table("tratado", "parceiros", OLD_PEOPLE)
+    people = model("tratado", "parceiros", PEOPLE)
+
+    assert treat.run(treat.spec(people)) == 0
+
+    assert treat.aws.sent[0]["models"] == [
+        {"name": people["name"], "status": "BUILT", "rows": 3, "tests": []}
+    ]
+    assert len(treat.rows("tratado", "parceiros")) == 3
+    assert treat.tables("tratado") == {"parceiros"}
+
+
+def test_a_failing_blocking_test_holds_the_table_and_skips_what_reads_it(
+    treat: Treatment,
+) -> None:
+    """Criterion 8, "trava"; criterion 2 by U1's recording of the same tests."""
+    treat.table("current", "sankhya_vendas", SALES_ROWS)
+    treat.table("tratado", "parceiros", {**OLD_PEOPLE, "parceiro": [1]})
+    treat.table("tratado", "vendas", {"nunota": [7], "serie": [1]})
+    treat.table("negocio", "0n_por_tipo", {"tipmov": ["velho"], "notas": [5]})
+    sales = model("tratado", "vendas", SALES, tests=SALES_TESTS)
+    by_type = model("negocio", "por_tipo", BY_TYPE, after=(sales["name"],))
+
+    assert treat.run(treat.spec(sales, by_type)) == 0
+
+    assert treat.aws.sent[0]["models"] == [
+        {
+            "name": sales["name"],
+            "status": "HELD",
+            "tests": [
+                {"id": "nota", "outcome": "PASS"},
+                {"id": "tipo", "outcome": "PASS"},
+                {"id": "parceiro", "outcome": "FAIL", "failures": 2},
+                {"id": "chave", "outcome": "FAIL", "failures": 2},
+                {"id": "soma", "outcome": "PASS"},
+            ],
+        },
+        {"name": by_type["name"], "status": "SKIPPED"},
+    ]
+    assert treat.rows("tratado", "vendas") == [{"nunota": 7, "serie": 1}]
+    assert treat.tables("tratado") == {"vendas", "parceiros"}
+    assert treat.tables("negocio") == set()
+    recorded = recorded_statements("treat-tests-held")
+    assert treat.statements() == [sql for sql in recorded if "\ncreate table " in sql]
+    tested = {body(sql) for sql in recorded if "dbt_internal_test" in sql}
+    assert len(tested) == 4
+    assert tested <= set(treat.tests_sent())
+
+
+@pytest.mark.parametrize(("level", "status"), [("WARN", "BUILT"), ("BLOCK", "HELD")])
+def test_a_failing_warning_swaps_and_a_test_that_cannot_run_decides_at_its_level(
+    treat: Treatment, level: t.Literal["BLOCK", "WARN"], status: str
+) -> None:
+    """Criterion 9, "avisa"; criterion 12, "só contagens"."""
+    planted = {**SALES_ROWS, "tipmov": ["V", "segredo_x", "P", "segredo_x", "V", "V", "V"]}
+    treat.table("current", "sankhya_vendas", planted)
+    treat.table("tratado", "vendas", {"nunota": [7], "serie": [1]})
+    tests = (
+        check("ACCEPTED_VALUES", "tipo", "WARN", column="tipmov", values=["V", "P", "O'Brien"]),
+        check("NOT_NULL", "sem_coluna", level, column="coluna_que_nao_existe"),
+    )
+    sales = model("tratado", "vendas", SALES, tests=tests)
+
+    assert treat.run(treat.spec(sales)) == 0
+
+    [result] = treat.aws.sent
+    ran = [
+        {"id": "tipo", "outcome": "FAIL", "failures": 1},
+        {"id": "sem_coluna", "outcome": "ERROR"},
+    ]
+    if status == "BUILT":
+        assert result["models"] == [
+            {"name": sales["name"], "status": "BUILT", "rows": 7, "tests": ran}
+        ]
+        assert len(treat.rows("tratado", "vendas")) == 7
+    else:
+        assert result["models"] == [{"name": sales["name"], "status": "HELD", "tests": ran}]
+        assert treat.rows("tratado", "vendas") == [{"nunota": 7, "serie": 1}]
+    assert treat.tables("tratado") == {"vendas"}
+    sent = json.dumps(result)
+    assert "segredo" not in sent
+    assert "coluna_que_nao_existe" not in sent
+    assert "cannot" not in sent.lower()
+
+
+def test_the_child_reads_its_parents_new_table_in_the_same_run(treat: Treatment) -> None:
+    """Criterion 10, "o filho lê o pai novo"."""
+    treat.table("tratado", "parceiros", OLD_PEOPLE)
+    people = model("tratado", "parceiros", PEOPLE, tests=PEOPLE_TESTS)
+    counted = model("negocio", "contagem", COUNTED, after=(people["name"],))
+
+    assert treat.run(treat.spec(people, counted)) == 0
+
+    assert [end["status"] for end in treat.aws.sent[0]["models"]] == ["BUILT", "BUILT"]
+    assert treat.rows("negocio", "contagem") == [{"marca": "\U0001f642", "parceiros": 3}]
+
+    treat.athena.catalog.drop_table(("tratado", "parceiros"))
+    treat.table("tratado", "parceiros", OLD_PEOPLE)
+    assert treat.run(treat.spec(people, counted, select=(counted["name"],))) == 0
+
+    assert treat.aws.sent[1]["models"] == [
+        {"name": counted["name"], "status": "BUILT", "rows": 1, "tests": []}
+    ]
+    assert treat.rows("negocio", "contagem") == [{"marca": "\U0001f642", "parceiros": 1}]
+
+
+def test_a_child_of_a_parent_whose_swap_failed_is_skipped_and_leaves_no_candidate(
+    treat: Treatment,
+) -> None:
+    """Criteria 10 and 11, "troca pela metade"."""
+    treat.table("tratado", "parceiros", OLD_PEOPLE)
+    treat.table("negocio", "contagem", {"marca": ["antes"], "parceiros": [1]})
+    people = model("tratado", "parceiros", PEOPLE)
+    counted = model("negocio", "contagem", COUNTED, after=(people["name"],))
+    treat.athena.refuse_rename.add(("0n_parceiros", "parceiros"))
+
+    assert treat.run(treat.spec(counted, people)) == 0
+
+    assert treat.aws.sent[0]["models"] == [
+        {"name": counted["name"], "status": "SKIPPED"},
+        {
+            "name": people["name"],
+            "status": "FAILED",
+            "failure": "TREAT_SWAP_FAILED",
+            "line": None,
+        },
+    ]
+    assert treat.rows("tratado", "parceiros")[0]["nome"] == "antigo"
+    assert treat.rows("negocio", "contagem") == [{"marca": "antes", "parceiros": 1}]
+    assert (treat.tables("tratado"), treat.tables("negocio")) == ({"parceiros"}, {"contagem"})
+
+
+def test_a_refused_drop_after_a_good_swap_is_built_and_the_next_run_drops_it(
+    treat: Treatment, capfd: pytest.CaptureFixture[str]
+) -> None:
+    """Criterion 11, "troca pela metade"."""
+    treat.table("tratado", "parceiros", OLD_PEOPLE)
+    people = model("tratado", "parceiros", PEOPLE)
+    treat.athena.refuse = lambda sql: sql.startswith("DROP TABLE IF EXISTS `0v_")
+
+    assert treat.run(treat.spec(people)) == 0
+
+    assert treat.aws.sent[0]["models"][0]["status"] == "BUILT"
+    assert '"event": "TREAT_SWAP_DROP_FAILED"' in capfd.readouterr().err
+    assert treat.tables("tratado") == {"parceiros", "0v_parceiros"}
+
+    treat.athena.refuse = lambda _sql: False
+    held = model("tratado", "parceiros", PEOPLE, tests=(check("NOT_NULL", "x", column="nada"),))
+    assert treat.run(treat.spec(held)) == 0
+
+    assert treat.aws.sent[1]["models"][0]["status"] == "HELD"
+    assert treat.tables("tratado") == {"parceiros"}
+    assert len(treat.rows("tratado", "parceiros")) == 3
+
+
+def test_a_table_left_aside_by_a_task_that_died_between_renames_comes_back_first(
+    treat: Treatment,
+) -> None:
+    """Criterion 11, "troca pela metade"."""
+    treat.table("tratado", "0v_parceiros", OLD_PEOPLE)
+    people = model("tratado", "parceiros", PEOPLE)
+    treat.athena.refusals["parceiros"] = Refusal("treat-ctas-failed")
+
+    assert treat.run(treat.spec(people)) == 0
+
+    assert treat.aws.sent[0]["models"][0]["status"] == "FAILED"
+    assert treat.rows("tratado", "parceiros")[0]["nome"] == "antigo"
+    assert treat.tables("tratado") == {"parceiros"}
+
+
+def test_model_and_test_results_are_told_apart_by_kind_and_owner_not_by_name(
+    treat: Treatment,
+) -> None:
+    """Criterion 11, "nomes parecidos"."""
+    treat.table("current", "sankhya_vendas", SALES_ROWS)
+    notes = model("tratado", "notas", SALES, tests=(check("NOT_NULL", "nota", column="nunota"),))
+    items = model(
+        "tratado",
+        "notas_itens",
+        SALES,
+        tests=(check("UNIQUE", "chave", columns=["nunota", "serie"]),),
+    )
+    named_like_a_test = model("tratado", "notas_itens__chave", SALES)
+
+    assert treat.run(treat.spec(notes, items, named_like_a_test)) == 0
+
+    assert treat.aws.sent[0]["models"] == [
+        {
+            "name": notes["name"],
+            "status": "BUILT",
+            "rows": 7,
+            "tests": [{"id": "nota", "outcome": "PASS"}],
+        },
+        {
+            "name": items["name"],
+            "status": "HELD",
+            "tests": [{"id": "chave", "outcome": "FAIL", "failures": 2}],
+        },
+        {"name": named_like_a_test["name"], "status": "BUILT", "rows": 7, "tests": []},
+    ]
+
+
+def test_the_swap_renames_the_version_it_read_and_a_stale_one_is_refused(treat: Treatment) -> None:
+    """Criterion 7: both renames carry the token `GetTable` answered (the optimistic lock)."""
+    treat.table("tratado", "parceiros", OLD_PEOPLE)
+    people = model("tratado", "parceiros", PEOPLE)
+
+    assert treat.run(treat.spec(people)) == 0
+
+    token = treat.athena.token()
+    assert treat.athena.renames == [
+        ("parceiros", "0v_parceiros", token),
+        ("0n_parceiros", "parceiros", token),
+    ]
+    assert (
+        treat.athena.rename_table("tratado", "parceiros", "0v_x", "outra-versao")[0]["status"]
+        == 409
+    )
+
+
+def test_a_second_rename_whose_reply_was_lost_is_a_swap_that_happened(treat: Treatment) -> None:
+    """Criterion 11: the replay finds the candidate gone and the new table standing."""
+    treat.table("tratado", "parceiros", OLD_PEOPLE)
+    people = model("tratado", "parceiros", PEOPLE)
+    treat.athena.lose_reply.add(("0n_parceiros", "parceiros"))
+
+    assert treat.run(treat.spec(people)) == 0
+
+    assert [end["status"] for end in treat.aws.sent[0]["models"]] == ["BUILT"]
+    assert treat.rows("tratado", "parceiros")[0]["nome"] != "antigo"
+    assert treat.tables("tratado") == {"parceiros"}

@@ -11,6 +11,7 @@ import { z } from 'zod'
 import { runResultKey, treatSpecKey } from '../../platform/aws.ts'
 import { stateBucketName } from '../../platform/aws-names.ts'
 import { TEST_ORIGIN } from '../../platform/test-database.ts'
+import { until } from '../../platform/test-until.ts'
 import type { LakeCopyOn } from '../copies/test-lake-copy.ts'
 import { DAILY, finished, lakeCopyOn, NOTAS, PARCEIROS } from '../copies/test-lake-copy.ts'
 import type { Person } from '../identity/test-hub.ts'
@@ -167,7 +168,7 @@ export function treatResult(
 }
 
 export function built(name: string, rows = 3) {
-  return { name, status: 'BUILT', rows }
+  return { name, status: 'BUILT', rows, tests: [] }
 }
 
 export function tableOf(view: TreatedTables, layer: 'tratado' | 'negocio', name: string) {
@@ -179,4 +180,20 @@ export function tableOf(view: TreatedTables, layer: 'tratado' | 'negocio', name:
 export function refusalOf(response: { statusCode: number; json(): unknown }) {
   const { code, table, position } = Object(response.json())
   return { status: response.statusCode, code, table, position }
+}
+
+export function linesOf(on: TreatmentOn, message: string) {
+  return on.hub.lines.filter((line) => line.message === message).map(({ fields }) => fields)
+}
+
+export async function consuming(t: TestContext, on: TreatmentOn) {
+  t.after(() => on.hub.lakeRuns.queue.stop())
+  await on.hub.lakeRuns.queue.start()
+}
+
+export async function closedRun(on: TreatmentOn, run: string) {
+  await until(async () => {
+    const [row] = await on.rows(`select ended_at from treatment.run where id = $1`, [run])
+    return row?.ended_at !== null
+  }, 'the run closed')
 }

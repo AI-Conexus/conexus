@@ -6,7 +6,7 @@ import { modelNameOf } from './treat-task.ts'
 export type ModelGraph = readonly Readonly<{ name: ModelName; inputs: readonly TableRef[] }>[]
 
 /** How each model last ended in the company's current lake; a model with no entry was never built there. */
-export type LastStatus = ReadonlyMap<ModelName, 'BUILT' | 'FAILED' | 'SKIPPED'>
+export type LastStatus = ReadonlyMap<ModelName, 'BUILT' | 'HELD' | 'FAILED' | 'SKIPPED'>
 
 function downstreamOf(
   graph: ModelGraph,

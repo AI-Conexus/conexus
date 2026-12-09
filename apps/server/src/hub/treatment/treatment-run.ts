@@ -86,7 +86,12 @@ function countsOf(end: TreatmentEnd) {
   function counted(status: string) {
     return models.filter((model) => model.status === status).length
   }
-  return { built: counted('BUILT'), failed: counted('FAILED'), skipped: counted('SKIPPED') }
+  return {
+    built: counted('BUILT'),
+    held: counted('HELD'),
+    failed: counted('FAILED'),
+    skipped: counted('SKIPPED'),
+  }
 }
 
 async function close(

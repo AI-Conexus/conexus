@@ -40,6 +40,7 @@ from conexus_extraction.contract import (
 from conexus_extraction.machine import Meter
 from conexus_extraction.progress import Beat, times_of
 from conexus_extraction.publish import publish
+from conexus_extraction.swap import Swap
 from conexus_extraction.treat import database_of, refused, treated, workgroup_of
 from conexus_extraction.update import (
     Athena,
@@ -549,8 +550,9 @@ def _treatment(environ: Mapping[str, str], stopping: Stopping) -> int:
         )
     bucket = spec["lake"]["bucketArn"].rsplit("/", 1)[-1]
     athena = Athena(aws.client("athena"), workgroup_of(bucket), database_of(bucket))
+    swap = Swap(aws.client("s3tables"), athena, spec["lake"]["bucketArn"])
     with tempfile.TemporaryDirectory(prefix="tratamento-") as work:
-        result = treated(spec, Path(work), athena, log)
+        result = treated(spec, Path(work), (athena, swap), log)
     if stopping.asked:
         log("RUN_STOPPED", runId=spec["runId"])
         return 1

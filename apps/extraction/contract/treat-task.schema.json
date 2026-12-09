@@ -69,9 +69,223 @@
                 "type": "string",
                 "pattern": "^(tratado|negocio)__[a-z][a-z0-9_]{0,59}$"
               }
+            },
+            "tests": {
+              "default": [],
+              "maxItems": 30,
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]{0,79}$"
+                      },
+                      "level": {
+                        "type": "string",
+                        "enum": ["BLOCK", "WARN"]
+                      },
+                      "kind": {
+                        "type": "string",
+                        "const": "NOT_NULL"
+                      },
+                      "column": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                      }
+                    },
+                    "required": ["id", "level", "kind", "column"],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]{0,79}$"
+                      },
+                      "level": {
+                        "type": "string",
+                        "enum": ["BLOCK", "WARN"]
+                      },
+                      "kind": {
+                        "type": "string",
+                        "const": "UNIQUE"
+                      },
+                      "columns": {
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                        }
+                      }
+                    },
+                    "required": ["id", "level", "kind", "columns"],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]{0,79}$"
+                      },
+                      "level": {
+                        "type": "string",
+                        "enum": ["BLOCK", "WARN"]
+                      },
+                      "kind": {
+                        "type": "string",
+                        "const": "ACCEPTED_VALUES"
+                      },
+                      "column": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                      },
+                      "values": {
+                        "minItems": 1,
+                        "maxItems": 100,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 100,
+                          "pattern": "^(?![\\s\\S]*\\{[{%#])(?!\\s*(?:env_var|ref|var|source|doc)\\s*\\()[\\s\\S]*$"
+                        }
+                      }
+                    },
+                    "required": ["id", "level", "kind", "column", "values"],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]{0,79}$"
+                      },
+                      "level": {
+                        "type": "string",
+                        "enum": ["BLOCK", "WARN"]
+                      },
+                      "kind": {
+                        "type": "string",
+                        "const": "RELATIONSHIP"
+                      },
+                      "column": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                      },
+                      "to": {
+                        "type": "object",
+                        "properties": {
+                          "layer": {
+                            "type": "string",
+                            "enum": ["tratado", "negocio"]
+                          },
+                          "table": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                          },
+                          "column": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                          }
+                        },
+                        "required": ["layer", "table", "column"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["id", "level", "kind", "column", "to"],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]{0,79}$"
+                      },
+                      "level": {
+                        "type": "string",
+                        "enum": ["BLOCK", "WARN"]
+                      },
+                      "kind": {
+                        "type": "string",
+                        "const": "MATCH"
+                      },
+                      "measure": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "const": "COUNT"
+                              }
+                            },
+                            "required": ["kind"],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "const": "SUM"
+                              },
+                              "column": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                              }
+                            },
+                            "required": ["kind", "column"],
+                            "additionalProperties": false
+                          }
+                        ]
+                      },
+                      "control": {
+                        "type": "string",
+                        "maxLength": 5000,
+                        "pattern": "^(?![\\s\\S]*\\{[{%#])[\\s\\S]+$"
+                      }
+                    },
+                    "required": ["id", "level", "kind", "measure", "control"],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            },
+            "reads": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "start": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "end": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "model": {
+                    "type": "string",
+                    "pattern": "^(tratado|negocio)__[a-z][a-z0-9_]{0,59}$"
+                  }
+                },
+                "required": ["start", "end", "model"],
+                "additionalProperties": false
+              }
             }
           },
-          "required": ["name", "layer", "table", "sql", "after"],
+          "required": ["name", "layer", "table", "sql", "after", "tests", "reads"],
           "additionalProperties": false
         }
       },
@@ -167,9 +381,139 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 9007199254740991
+                },
+                "tests": {
+                  "type": "array",
+                  "items": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9_]{0,79}$"
+                          },
+                          "outcome": {
+                            "type": "string",
+                            "const": "PASS"
+                          }
+                        },
+                        "required": ["id", "outcome"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9_]{0,79}$"
+                          },
+                          "outcome": {
+                            "type": "string",
+                            "const": "FAIL"
+                          },
+                          "failures": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": ["id", "outcome", "failures"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9_]{0,79}$"
+                          },
+                          "outcome": {
+                            "type": "string",
+                            "const": "ERROR"
+                          }
+                        },
+                        "required": ["id", "outcome"],
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
                 }
               },
-              "required": ["name", "status", "rows"],
+              "required": ["name", "status", "rows", "tests"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "^(tratado|negocio)__[a-z][a-z0-9_]{0,59}$"
+                },
+                "status": {
+                  "type": "string",
+                  "const": "HELD"
+                },
+                "tests": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9_]{0,79}$"
+                          },
+                          "outcome": {
+                            "type": "string",
+                            "const": "PASS"
+                          }
+                        },
+                        "required": ["id", "outcome"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9_]{0,79}$"
+                          },
+                          "outcome": {
+                            "type": "string",
+                            "const": "FAIL"
+                          },
+                          "failures": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": ["id", "outcome", "failures"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9_]{0,79}$"
+                          },
+                          "outcome": {
+                            "type": "string",
+                            "const": "ERROR"
+                          }
+                        },
+                        "required": ["id", "outcome"],
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
+                }
+              },
+              "required": ["name", "status", "tests"],
               "additionalProperties": false
             },
             {

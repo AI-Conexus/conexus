@@ -1,0 +1,2 @@
+-- contract: the status CHECK is dropped and re-added with HELD allowed, so every row and insert the previous image makes still passes (data D6).
+ALTER TABLE "treatment"."model_run" DROP CONSTRAINT "treatment_model_run_status", ADD CONSTRAINT "treatment_model_run_status" CHECK ("status" IN ('BUILT', 'HELD', 'FAILED', 'SKIPPED'));

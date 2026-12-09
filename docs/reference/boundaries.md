@@ -1454,29 +1454,36 @@ reference tool checks a read against its documentation.
   against the recorded `get-object` and `get-object-ausente` (T29). Not run on real AWS.
 - **Revisit when** the Hub needs the progress with no screen asking, or the writer loses the folder.
 
-## dbt-athena 1.11.2: a treated table is dropped and created again (O primeiro modelo vira tabela tratada)
+## dbt-athena 1.11.2: a treated table is built beside, tested, then swapped by the task (A qualidade que trava)
 
 - **Library line.** On an `S3 Tables` database, `materialized='table'` drops the table that exists
   and creates it again (`dbt-athena@1.11.2 macros/materializations/models/table/table.sql:102-112`),
   because `S3 Tables` has no `ALTER TABLE RENAME` (`:103-105`). On Glue Iceberg the same macro
-  builds beside and swaps (`:124-169`). It also creates a schema that is missing, which the
-  treatment role may not do.
-- **Hand-made piece.** None for the window. In the project `treat.py` writes, an empty
-  `athena__create_schema` macro, since the areas are the lake recipe's, and
-  `LINES_BEFORE_THE_SQL`, the lines this version sends to Athena before a model's SQL, so that a
-  failure names the line of the person's SQL.
-- **What it costs.** A table is missing to its readers while its `CREATE TABLE AS` runs: a median of
-  24.5 s and at most 28.7 s over ten builds of 450 columns and 100,000 rows, on the laboratory
-  lake. A statement that fails leaves the table out until the next good run, the one it had before
-  included.
-- **Native way out.** `S3 Tables` renames a table (`RenameTable`): build beside, drop, rename. The
-  laboratory measured a median of 675 ms between the calls; a Lake Formation grant per table does
-  not follow the new name, so the swap needs wildcard grants on the areas, or a grant again at
-  each swap. It comes with the `T2` step.
-- **Proof.** `apps/extraction/tests/test_treat.py`: a real `dbt build` sends Athena the statements
-  of the recorded build, drops each table before creating it again, and gives the line of the
-  person's SQL with no `depends_on` line and with two.
-- **Revisit when** `T2` starts, or a version of dbt-athena changes the statement it sends.
+  builds beside and swaps (`:124-169`). dbt's tests run after the node they check, so a test that
+  fails finds the table already replaced (`dbt-core@1.12.7 task/build.py:36-43`). It also creates a
+  schema that is missing, which the treatment role may not do.
+- **Hand-made piece.** `swap.py`, in dbt's own order (`dbt-adapters@1.24.6
+  include/global_project/macros/materializations/models/table.sql:28-59`): each model builds as
+  `0n_<t>` (`alias`), its tests read it, and after the one `dbt build` the task renames `<t>` to
+  `0v_<t>` and `0n_<t>` to `<t>` by `s3tables:RenameTable`, then drops `0v_<t>` by Athena, only
+  when no blocking test failed and each model it reads in the run swapped. A read of a model
+  rebuilt in the run is spliced to its candidate by the spans the Hub sends. Before the build it
+  renames back a `0v_<t>` with no `<t>` and drops one beside `<t>`. Also an empty
+  `athena__create_schema` macro, since the areas are the lake recipe's, and `LINES_BEFORE_THE_SQL`,
+  the lines this version sends to Athena before a model's SQL, so that a failure names the line of
+  the person's SQL.
+- **What it costs.** Two renames instead of a build: a reader misses the table for one or two polls,
+  at most about 0.3 s, over ten swaps of 450 columns and 100,000 rows (U1 of #1673, the AWS test
+  account). A task that dies between the renames leaves `<t>` missing until the next run, which
+  restores it first. Each table swaps alone: `S3 Tables` has no transaction over two tables.
+- **Native way out.** Built: the `RenameTable` swap with wildcard grants on the treated areas, so a
+  grant follows the new name.
+- **Proof.** `apps/extraction/tests/test_treat.py`: a real `dbt build` against the Athena and Glue
+  double sends the statements U1 recorded (`treat-tests-held.jsonl`), and the test server answers
+  `GetTable` and `RenameTable` as U1 measured them (`treat-swap.jsonl`): the swap, the hold, the
+  half swap and its recovery.
+- **Revisit when** a version of dbt-athena builds beside and swaps on `S3 Tables`, or changes the
+  statement it sends.
 
 ## GitHub Actions and the self-hosted runner hook: publish on the merge of a note (Publicar pelo merge da nota)
 
