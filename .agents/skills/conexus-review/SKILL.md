@@ -20,7 +20,8 @@ before step 1.
 
 1. Read the rules from `main`: `AGENTS.md`, [the vision](../../../VISION.md), this skill, the
    [checklist](references/checklist.md), the card's founder page and criteria, [code](../../../docs/guides/code.md)
-   and the card's guides. For code load `typescript-best-practices`, for connectors
+   and the card's guides. For code load `typescript-best-practices` and the skills the units name (a unit that calls a
+   `stack.md` row with a skill but names none is a card finding), for connectors
    [`conexus-connector`](../conexus-connector/SKILL.md).
 2. **Your own design first.** From the criteria (with no card, the problem) and your own search of the references, write in a few
    lines how you would build it and what you would delete, before reading the solution: the units, the
