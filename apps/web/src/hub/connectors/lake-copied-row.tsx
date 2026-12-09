@@ -75,12 +75,12 @@ function failedHere({ copy }: Table, code: 'COPY_SOURCE_EMPTIED' | 'COPY_COLUMN_
   return run.code === code && run.failedTable === copy.name ? run : null
 }
 
-function ReallyEmpty(props: { table: Table; asks: TableAsks }) {
+function ReallyEmpty(props: { table: Table; asks: TableAsks; editable: boolean }) {
   const { table, asks } = props
   const [asking, setAsking] = useState(false)
   return (
     <div>
-      <Button disabled={asks.running} onClick={() => setAsking(true)}>
+      <Button disabled={!props.editable || asks.running} onClick={() => setAsking(true)}>
         {REALLY_EMPTY}
       </Button>
       <EmptyDialog
@@ -183,8 +183,8 @@ export function CopiedRow(props: {
         <p className="text-text-2">
           <span className="font-mono text-fact text-text">{name}</span> <span>· {NAME_FIXED}</span>
         </p>
-        {props.editable && failedHere(table, 'COPY_SOURCE_EMPTIED') !== null && (
-          <ReallyEmpty table={table} asks={props.asks} />
+        {failedHere(table, 'COPY_SOURCE_EMPTIED') !== null && (
+          <ReallyEmpty table={table} asks={props.asks} editable={props.editable} />
         )}
         {changed !== null && (
           <ReadAgain
