@@ -252,7 +252,7 @@ test('sem versão ligada, Propor mudança abre com o SQL da proposta que espera 
 test('o campo SQL é de código: sem correção ortográfica', async () => {
   openTreatment(server, withBound())
   const form = await openForm('Propor mudança')
-  expect(form.getByRole('textbox', { name: 'SQL' })).toHaveProperty('spellcheck', false)
+  expect(form.getByRole('textbox', { name: 'SQL' }).getAttribute('spellcheck')).toBe('false')
 })
 
 test('uma proposta ao mesmo tempo diz que a versão já não é a de agora, e o que foi digitado fica', async () => {

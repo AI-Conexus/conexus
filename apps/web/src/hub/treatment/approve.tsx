@@ -17,13 +17,14 @@ import {
   PROPOSAL_CHANGED,
   READS,
   refText,
+  SQL_LABEL,
 } from './text.ts'
 
 /** The SQL of a version, read-only, line by line. */
 export function Sql({ sql }: { sql: string }) {
   return (
     <CodeBlock>
-      <CodeBlockContent>
+      <CodeBlockContent role="region" aria-label={SQL_LABEL} tabIndex={0}>
         {[...sql.split('\n').entries()].map(([at, line]) => (
           <CodeBlockLine key={at}>{line}</CodeBlockLine>
         ))}

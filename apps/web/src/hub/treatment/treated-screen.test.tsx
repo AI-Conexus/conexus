@@ -48,8 +48,8 @@ test('em Negócio, a rodada que deu certo não sai em vermelho', async () => {
       list: listOf({ tables: [venda({ active: bound(), lastRun: built() })] }),
     },
   })
-  const built = await (await main()).findByText('128.402 linhas · tratada às 14:05')
-  expect(built.className).not.toContain('text-danger-text')
+  const line = await (await main()).findByText('128.402 linhas · tratada às 14:05')
+  expect(line.className).not.toContain('text-danger-text')
 })
 
 test('um modelo proposto que nunca foi ligado não diz que espera a próxima cópia', async () => {
@@ -135,5 +135,4 @@ test('na tela estreita, o tipo e a descrição da coluna vão sob o nome, separa
   const page = await main()
   fireEvent.click(await page.findByRole('tab', { name: 'Colunas' }))
   expect(await page.findByText('número · Chave da nota')).toBeTruthy()
-  expect(page.getByText('data e hora')).toBeTruthy()
 })

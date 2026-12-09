@@ -1,5 +1,6 @@
 import type {
   CompanyId,
+  ModelRunView,
   TableRef,
   TreatedTable,
   TreatmentModel,
@@ -22,7 +23,7 @@ import { ProposeChange } from './new-treatment.tsx'
 import { copiedTablesQuery, treatmentModelQuery, useTreatedTables } from './queries.ts'
 import {
   ACTIVE,
-  activeLine,
+  activeValue,
   BACK_TO_DATA,
   LAST_RUN,
   NO_ACCESS,
@@ -37,6 +38,7 @@ import {
   TABS,
   versionLine,
 } from './text.ts'
+import { BusinessTab, TreatedTab } from './tabs.ts'
 import type { Treated } from './treated-columns.tsx'
 import { Columns } from './treated-columns.tsx'
 
@@ -60,6 +62,11 @@ function Back(props: { companyId: CompanyId; layer: Layer }) {
 }
 
 const LINK = 'underline-offset-2 hover:underline'
+
+/** The colour of a run's line: a failure is red wherever the line shows. */
+function failure(run: ModelRunView | null | undefined): string {
+  return run?.status === 'FAILED' ? 'text-danger-text' : 'tabular-nums'
+}
 
 /** A table a SQL reads, as a link to its page when the Hub lists it, plain text when it does not. */
 function RefLink(props: { companyId: CompanyId; to: TableRef }) {
@@ -114,7 +121,7 @@ function Refs(props: { companyId: CompanyId; refs: readonly TableRef[]; none: st
     <List>
       {props.refs.map((ref) => (
         <Row key={`${ref.layer}.${ref.table}`}>
-          <div className={`px-sm py-md text-fact ${ref.layer === 'tratado' ? '' : 'font-mono'}`}>
+          <div className="px-sm py-md font-mono text-fact">
             <RefLink companyId={props.companyId} to={ref} />
           </div>
         </Row>
@@ -123,13 +130,23 @@ function Refs(props: { companyId: CompanyId; refs: readonly TableRef[]; none: st
   )
 }
 
-function Tabbed(props: {
-  names: readonly (keyof typeof TABS)[]
-  panels: Record<string, ReactNode>
+/** The tabs of a page: the open one is a value of the address, so leaving the page and coming back keeps it. */
+function Tabbed<Name extends keyof typeof TABS>(props: {
+  names: readonly Name[]
+  tab: Name | undefined
+  onTab: (tab: Name) => void
+  panels: Record<Name, ReactNode>
 }) {
   const [first] = props.names
   return (
-    <Tabs compact defaultValue={first}>
+    <Tabs
+      compact
+      value={props.tab ?? first}
+      onValueChange={(value) => {
+        const next = props.names.find((name) => name === value)
+        if (next !== undefined) props.onTab(next)
+      }}
+    >
       <div className="overflow-x-auto">
         <TabsList className="min-w-full border-b border-line">
           {props.names.map((name) => (
@@ -162,16 +179,21 @@ function TabsSkeleton() {
   )
 }
 
-function Gate(props: { children: ReactNode }) {
-  return useMay().proposeTreatment ? (
-    <div className="mx-auto flex w-full max-w-page flex-col gap-xl">{props.children}</div>
-  ) : (
-    <p className="font-medium">{NO_ACCESS}</p>
+/** The page's frame: the way back to Dados always, and the page itself for who may read treatment. */
+function Gate(props: { companyId: CompanyId; layer: Layer; children: ReactNode }) {
+  const may = useMay()
+  return (
+    <div className="mx-auto flex w-full max-w-page flex-col gap-xl">
+      <Back companyId={props.companyId} layer={props.layer} />
+      {may.proposeTreatment ? props.children : <p className="font-medium">{NO_ACCESS}</p>}
+    </div>
   )
 }
 
 function TreatedBody(props: { companyId: CompanyId; table: Treated }) {
   const { companyId, table } = props
+  const { tab } = treatedRoute.useSearch()
+  const navigate = treatedRoute.useNavigate()
   return (
     <>
       <div className="flex flex-col gap-xs">
@@ -180,18 +202,14 @@ function TreatedBody(props: { companyId: CompanyId; table: Treated }) {
         {table.description !== '' && <p className="text-text-2">{table.description}</p>}
       </div>
       <Tabbed
-        names={['overview', 'columns', 'from', 'readBy']}
+        names={TreatedTab.options}
+        tab={tab}
+        onTab={(next) => void navigate({ search: { tab: next }, replace: true })}
         panels={{
           overview: (
             <dl className="flex flex-col">
               <Fact label={LAST_RUN}>
-                <span
-                  className={
-                    table.lastRun?.status === 'FAILED' ? 'text-danger-text' : 'tabular-nums'
-                  }
-                >
-                  {runText(table.lastRun)}
-                </span>
+                <span className={failure(table.lastRun)}>{runText(table.lastRun)}</span>
               </Fact>
             </dl>
           ),
@@ -218,8 +236,7 @@ export function TreatedTablePage() {
     (one): one is Treated => one.layer === 'tratado' && one.name === name,
   )
   return (
-    <Gate>
-      <Back companyId={companyId} layer="treated" />
+    <Gate companyId={companyId} layer="treated">
       {treated.isPending && <TabsSkeleton />}
       {treated.isError && <ReadFailure text={READ_FAILED} onRetry={() => void treated.refetch()} />}
       {treated.isSuccess && table === undefined && <Empty>{NOT_HERE_ANYMORE}</Empty>}
@@ -240,6 +257,8 @@ function ModelBody(props: {
   const may = useMay()
   const { active, proposal } = data
   const shown = active ?? proposal
+  const { tab } = businessRoute.useSearch()
+  const navigate = businessRoute.useNavigate()
   return (
     <>
       <div className="flex flex-wrap items-start justify-between gap-md">
@@ -254,7 +273,7 @@ function ModelBody(props: {
             <ProposeChange
               companyId={companyId}
               modelId={modelId}
-              sql={active?.sql ?? ''}
+              sql={shown?.sql ?? ''}
               description={data.description}
             />
           )}
@@ -264,15 +283,21 @@ function ModelBody(props: {
         </div>
       </div>
       <Tabbed
-        names={['overview', 'sql', 'from', 'readBy', 'versions']}
+        names={BusinessTab.options}
+        tab={tab}
+        onTab={(next) => void navigate({ search: { tab: next }, replace: true })}
         panels={{
           overview: (
             <div className="flex flex-col gap-lg">
               <dl className="flex flex-col">
-                <Fact label={ACTIVE}>{active === null ? NO_ACTIVE : activeLine(active)}</Fact>
-                <Fact label={LAST_RUN}>
-                  <span className="tabular-nums">{runText(entry?.lastRun ?? null)}</span>
-                </Fact>
+                <Fact label={ACTIVE}>{active === null ? NO_ACTIVE : activeValue(active)}</Fact>
+                {active !== null && (
+                  <Fact label={LAST_RUN}>
+                    <span className={failure(entry?.lastRun)}>
+                      {runText(entry?.lastRun ?? null)}
+                    </span>
+                  </Fact>
+                )}
               </dl>
               {proposal !== null && (
                 <div className="flex flex-col gap-sm">
@@ -318,8 +343,7 @@ export function BusinessModelPage() {
     (one): one is Model => one.layer === 'negocio' && one.id === modelId,
   )
   return (
-    <Gate>
-      <Back companyId={companyId} layer="business" />
+    <Gate companyId={companyId} layer="business">
       {model.isPending && <TabsSkeleton />}
       {model.isError && <ReadFailure text={READ_FAILED} onRetry={() => void model.refetch()} />}
       {model.isSuccess && (

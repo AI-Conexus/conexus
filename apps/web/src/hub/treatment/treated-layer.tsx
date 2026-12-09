@@ -7,6 +7,7 @@ import type {
 } from '@conexus/hub-api'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { useEffect, useRef } from 'react'
 import { sentenceOf } from '../../platform/hub.ts'
 import { Alert } from '../../ui/alert.tsx'
 import { Button } from '../../ui/button.tsx'
@@ -60,9 +61,18 @@ function RunBar(props: { companyId: CompanyId; run: TreatedTables['lastRun'] }) 
   const { companyId, run } = props
   const send = useMutation(sendTreatmentRun)
   const open = isOpen(run)
+  const runNow = useRef<HTMLButtonElement>(null)
+  const wasOpen = useRef(open)
+  // Parar leaves with the run; a focus it held goes to the button that starts the next one, not to the body.
+  useEffect(() => {
+    if (wasOpen.current && !open && document.activeElement === document.body)
+      runNow.current?.focus()
+    wasOpen.current = open
+  }, [open])
   return (
     <div className="flex flex-wrap items-center gap-md">
       <Button
+        ref={runNow}
         variant="primary"
         disabled={open || send.isPending}
         onClick={() => send.mutate({ params: { companyId } })}
