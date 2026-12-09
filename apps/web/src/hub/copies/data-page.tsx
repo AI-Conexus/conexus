@@ -95,6 +95,7 @@ function SystemsLayer({ companyId }: { companyId: CompanyId }) {
             ) : (
               <LakeList
                 companyId={companyId}
+                connectionId={connection.id}
                 tables={tables}
                 system={system}
                 name={connection.name}

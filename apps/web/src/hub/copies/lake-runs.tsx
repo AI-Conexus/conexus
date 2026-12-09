@@ -138,7 +138,7 @@ function RunRows(props: {
             className="whitespace-normal px-sm pt-0"
           >
             {detail.outcome === 'ERROR' && (
-              <Failed run={detail} system={props.system} table={props.table} />
+              <Failed run={detail} system={props.system} tables={[props.table]} />
             )}
             <div className="mt-sm">
               <Machine run={detail} tables={props.tables} />

@@ -1,4 +1,4 @@
-import type { SetLakeCopy } from '@conexus/hub-api'
+import type { LakeCopyRun, SetLakeCopy } from '@conexus/hub-api'
 import { LakeRun, LakeTablesOfConnection } from '@conexus/hub-api'
 import type { Table } from './lake-pick.ts'
 
@@ -116,7 +116,12 @@ export function copiedLake(
   })
 }
 
-export type LakeView = { lake: LakeTablesOfConnection; linkAddress?: string }
+export type LakeView = {
+  lake: LakeTablesOfConnection
+  linkAddress?: string
+  /** The rounds of the copy, with each table's state in them; none by default. */
+  rounds?: LakeCopyRun[]
+}
 
 export function stopOpenRound(view: LakeView): boolean {
   const round = view.lake.lastRun

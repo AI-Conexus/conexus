@@ -1,4 +1,4 @@
-import type { Connection } from '@conexus/hub-api'
+import type { Connection, LakeCopyRun } from '@conexus/hub-api'
 import {
   ConnectionId,
   LakeRun,
@@ -86,6 +86,8 @@ type Held = {
   tables?: LakeTableSummary[]
   treated?: TreatedTables
   runs?: Record<string, LakeRun[]>
+  /** The rounds of each connection's copy, with the state of each table in them. */
+  rounds?: LakeCopyRun[]
   answer?: () => Response | undefined
   lakeAnswer?: () => Response | undefined
   runsAnswer?: () => Response | undefined
@@ -122,6 +124,9 @@ export function openData(
     ),
     http.get(`*/api/companies/${COMPANY.id}/data/treated`, () =>
       HttpResponse.json(held.treated ?? NOTHING_TREATED),
+    ),
+    http.get(`*/api/companies/${COMPANY.id}/connections/:connectionId/lake-copy/runs`, () =>
+      HttpResponse.json(held.rounds ?? []),
     ),
     http.get(
       `*/api/companies/${COMPANY.id}/lake-tables/:tableId/runs`,

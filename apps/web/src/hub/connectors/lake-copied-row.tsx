@@ -1,7 +1,9 @@
+import type { LakeCopyRun } from '@conexus/hub-api'
 import { useState } from 'react'
 import { Badge } from '../../ui/badge.tsx'
 import { Button } from '../../ui/button.tsx'
 import { Checkbox } from '../../ui/checkbox.tsx'
+import { ownView } from './lake-own-run.ts'
 import type { MarkedTable, Picks, Table } from './lake-pick.ts'
 import { parentOf, toggled } from './lake-pick.ts'
 import { EmptyDialog, ReadTableAgainDialog } from './lake-read-again.tsx'
@@ -20,7 +22,6 @@ import {
 import { labelOf, modeText, runFailureText } from './lake-words.ts'
 import { RunningBadge } from './run-badge.tsx'
 
-/** The state of a copied table: where it is while the connection's round is open, else how its last one ended. */
 /** The lake names of the copied tables, with the labels the texts use for them. */
 function namedOf(all: readonly Table[]) {
   return all.flatMap((table) =>
@@ -28,15 +29,19 @@ function namedOf(all: readonly Table[]) {
   )
 }
 
+/** The state of a copied table: where it is while the connection's round is open, else how its last one ended, in the table's own words of that round. */
 function Status(props: {
   table: Table
   all: readonly Table[]
+  rounds: readonly LakeCopyRun[] | undefined
   running: boolean
   system: string
   weekly: boolean
 }) {
   const { copy } = props.table
-  const run = copy.kind === 'MARKED' ? copy.lastRun : null
+  const last = copy.kind === 'MARKED' ? copy.lastRun : null
+  const name = copy.kind === 'MARKED' ? copy.name : ''
+  const { run } = ownView(last, props.rounds, { name, label: props.table.label })
   if (props.running)
     return <RunningBadge progress={run?.outcome === 'RUNNING' ? run.progress : null} />
   if (run === null) return null
@@ -138,6 +143,7 @@ export function CopiedRow(props: {
   system: string
   editable: boolean
   weekly: boolean
+  rounds: readonly LakeCopyRun[] | undefined
   asks: TableAsks
   onPicks: (picks: Picks) => void
 }) {
@@ -164,6 +170,7 @@ export function CopiedRow(props: {
           <Status
             table={table}
             all={props.all}
+            rounds={props.rounds}
             running={props.running}
             system={props.system}
             weekly={props.weekly}

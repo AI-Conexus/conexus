@@ -6,7 +6,13 @@ import { PageTitle } from '../../ui/list.tsx'
 import { Skeleton } from '../../ui/skeleton.tsx'
 import { Empty, ReadFailure } from '../../ui/states.tsx'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../ui/tabs.tsx'
-import { connectionsQuery, connectorName, RunBadge } from '../connectors/public.ts'
+import {
+  connectionsQuery,
+  connectorName,
+  ownView,
+  RunBadge,
+  useLakeCopyRuns,
+} from '../connectors/public.ts'
 import { lakeTablesListQuery } from './lake-queries.ts'
 import { Runs } from './lake-runs.tsx'
 import { Columns, Details, Overview } from './lake-tabs.tsx'
@@ -54,7 +60,14 @@ function Page(props: {
   system: string
   tables: number | null
 }) {
-  const { companyId, table, system } = props
+  const { companyId, system } = props
+  const rounds = useLakeCopyRuns(
+    companyId,
+    props.table.connection.id,
+    props.table.lastRun?.outcome === 'ERROR',
+  )
+  const own = ownView(props.table.lastRun, rounds.data, props.table)
+  const table = { ...props.table, lastRun: own.run }
   return (
     <div className="mx-auto flex w-full max-w-page flex-col gap-xl">
       <Back companyId={companyId} />
@@ -68,7 +81,7 @@ function Page(props: {
           ))}
         </TabsList>
         <TabsContent value="overview">
-          <Overview table={table} system={system} />
+          <Overview table={table} tables={own.tables} system={system} />
         </TabsContent>
         <TabsContent value="columns">
           <Columns table={table} />

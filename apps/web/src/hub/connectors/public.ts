@@ -1,5 +1,8 @@
 export { ConnectionPage, ConnectionReadFailure } from './connection-page.tsx'
 export { Integrations } from './integrations.tsx'
+export type { Named } from './lake-own-run.ts'
+export { ownView } from './lake-own-run.ts'
+export { useLakeCopyRuns } from './lake-queries.ts'
 export {
   DICTIONARY_OUT,
   LINES_STAY,

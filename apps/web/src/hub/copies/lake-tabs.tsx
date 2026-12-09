@@ -44,14 +44,14 @@ import {
 export function Failed(props: {
   run: Extract<LakeRun, { outcome: 'ERROR' }>
   system: string
-  /** The table the page shows, whose label names it when the round stopped on it. */
-  table: Readonly<{ name: string; label: string }>
+  /** The tables of the round, whose labels name the one it stopped on. */
+  tables: readonly Readonly<{ name: string; label: string }>[]
 }) {
   const { run } = props
   return (
     <span role="alert" className="mt-xs flex flex-col gap-xs">
       <span className="text-danger-text">
-        {stoppedRunText(run, props.system, { label: labelOf(run, [props.table]) })}
+        {stoppedRunText(run, props.system, { label: labelOf(run, props.tables) })}
       </span>
       {run.system !== null && systemAnswered(run.code) && (
         <span className="text-text-2">{nativeText(run.system, props.system)}</span>
@@ -68,7 +68,12 @@ function nextText(table: LakeTableSummary): string {
   return table.next === null ? NO_VALUE : whenText(table.next)
 }
 
-export function Overview(props: { table: LakeTableSummary; system: string }) {
+export function Overview(props: {
+  table: LakeTableSummary
+  /** The tables of the round, whose labels its sentence names. */
+  tables: readonly Readonly<{ name: string; label: string }>[]
+  system: string
+}) {
   const { table, system } = props
   const run = table.lastRun
   return (
@@ -87,7 +92,7 @@ export function Overview(props: { table: LakeTableSummary; system: string }) {
                 </>
               )}
             </span>
-            {run.outcome === 'ERROR' && <Failed run={run} system={system} table={table} />}
+            {run.outcome === 'ERROR' && <Failed run={run} system={system} tables={props.tables} />}
           </>
         )}
       </Fact>

@@ -38,6 +38,7 @@ export type View = {
   notes?: ConnectionNote[]
   /** The lake the Hub holds for the company's connections; none copies by default. */
   lake?: LakeView['lake']
+  rounds?: LakeView['rounds']
   linkAddress?: string
 }
 
@@ -128,6 +129,7 @@ function lakeOf(view: View): LakeView & { lake: NonNullable<View['lake']> } {
       view.lake = next
     },
     linkAddress: view.linkAddress,
+    rounds: view.rounds,
   }
 }
 
@@ -142,6 +144,7 @@ function lakeHandlers(
   answers: LakeAnswers,
 ): HttpHandler[] {
   return [
+    http.get(`${BASE}/connections/:id/lake-copy/runs`, () => HttpResponse.json(view.rounds ?? [])),
     http.get(`${BASE}/connections/:connectionId/lake-tables`, () => {
       return answers.lake?.() ?? HttpResponse.json(view.lake)
     }),
