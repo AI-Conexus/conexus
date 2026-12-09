@@ -1,5 +1,5 @@
 import type { TestEnd, TestLevel, TestView, TreatedTable, TreatTest } from '@conexus/hub-api'
-import { FAILURES } from '@conexus/hub-api'
+import { FAILURES, TREATMENT_TESTS_MAX } from '@conexus/hub-api'
 import { clockOf, count } from '../../platform/dates.ts'
 import { runText } from './text.ts'
 
@@ -28,9 +28,30 @@ export function removeName(number: number): string {
   return `${REMOVE} teste ${number}`
 }
 
-/** "Confira o teste <n>: <motivo>.": the Hub's phrase for a refused test, with the test's number from 1. */
-export function testRefusal(number: number): string {
+const REASONS = {
+  REPEATED_NAME: 'outro teste já usa este nome',
+  COLUMN: 'o nome da coluna não é válido',
+  CONTROL_READS: 'a conferência só pode ler tabelas copiadas',
+  CONTROL_QUERY: 'a conferência precisa ser uma única consulta SELECT',
+} as const
+export type TestReason = keyof typeof REASONS
+
+export const TOO_MANY_TESTS = `Uma tabela pode ter até ${TREATMENT_TESTS_MAX} testes.`
+
+/** "Confira o teste <n>: <motivo>.", with the test's number from 1; with no reason to say, the Hub's own phrase. */
+export function testRefusal(number: number, reason: TestReason | null): string {
+  if (reason !== null) return `Confira o teste ${number}: ${REASONS[reason]}.`
   return FAILURES.TREATMENT_TEST_INVALID.phrase.replace('o teste:', `o teste ${number}:`)
+}
+
+/**
+ * Why the contract refuses a test, by the part of it that is wrong (`column`, `to/column`); null when
+ * no reason fits, such as a `__` in the id or an accepted value.
+ */
+export function contractReason(part: string): TestReason | null {
+  const [field, inner] = part.split('/')
+  if (field === 'column' || field === 'columns' || inner === 'column') return 'COLUMN'
+  return field === 'control' ? 'CONTROL_QUERY' : null
 }
 export const LEVELS = { BLOCK: 'Trava', WARN: 'Avisa' } as const satisfies Record<TestLevel, string>
 

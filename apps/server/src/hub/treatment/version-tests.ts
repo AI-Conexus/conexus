@@ -5,15 +5,18 @@ import type { TreatmentReads } from './models.ts'
 import { knownTablesOf, refusedUnknown } from './models.ts'
 import { readModelSql } from './sql.ts'
 
-function invalid(test: number) {
-  return new Failure('TREATMENT_TEST_INVALID', { named: { test } })
+/** `part` tells the screen which of the Hub's two rules refused the test; the pointer holds no input. */
+function invalid(test: number, part: 'id' | 'control') {
+  return new Failure('TREATMENT_TEST_INVALID', {
+    named: { test, path: `/tests/${test}/${part}` },
+  })
 }
 
 /** A control is one `SELECT` that reads only `current`: the SQL's own refusals, and a test index on each. */
 function checkedControl(control: string, test: number) {
   const read = readModelSql(control)
   if (read.kind === 'REFUSED') throw new Failure(read.code, { named: { ...read.detail, test } })
-  if (read.inputs.some(({ layer }) => layer !== 'current')) throw invalid(test)
+  if (read.inputs.some(({ layer }) => layer !== 'current')) throw invalid(test, 'control')
 }
 
 /**
@@ -28,7 +31,7 @@ export async function checkTests(
   tests: readonly TreatTest[],
 ): Promise<void> {
   const repeated = tests.findIndex(({ id }, place) => tests.findIndex((t) => t.id === id) !== place)
-  if (repeated !== -1) throw invalid(repeated)
+  if (repeated !== -1) throw invalid(repeated, 'id')
   for (const [place, test] of tests.entries()) {
     if (test.kind === 'MATCH') checkedControl(test.control, place)
   }

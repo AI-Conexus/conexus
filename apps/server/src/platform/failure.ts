@@ -29,7 +29,7 @@ export type Named = Readonly<{
   position?: ProblemPosition
   /** The place, from 0, of the test of the request that the refusal names. */
   test?: number
-  /** The part of the body a malformed request is refused for, as a JSON Pointer. */
+  /** The part of the body the refusal is for, as a JSON Pointer; never what was typed. */
   path?: string
 }>
 

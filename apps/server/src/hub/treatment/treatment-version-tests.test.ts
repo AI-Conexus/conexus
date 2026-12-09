@@ -85,7 +85,12 @@ test('testes na versão: cada recusa com o seu código e o índice do teste, sem
   const venda = await on.proposed(OF_NOTAS)
   const before = await on.saved()
   for (const [tests, status, code, named] of [
-    [[NOT_NULL, { ...UNIQUE, id: 'sem_nulo' }], 422, 'TREATMENT_TEST_INVALID', { test: 1 }],
+    [
+      [NOT_NULL, { ...UNIQUE, id: 'sem_nulo' }],
+      422,
+      'TREATMENT_TEST_INVALID',
+      { test: 1, path: '/tests/1/id' },
+    ],
     [
       [relation('sankhya_estoque')],
       422,
@@ -115,13 +120,13 @@ test('testes na versão: cada recusa com o seu código e o índice do teste, sem
       [NOT_NULL, control('select count(*) from tratado.sankhya_notas')],
       422,
       'TREATMENT_TEST_INVALID',
-      { test: 1 },
+      { test: 1, path: '/tests/1/control' },
     ],
     [
       [control('select count(*) from current.sankhya_notas n join negocio.venda v on true')],
       422,
       'TREATMENT_TEST_INVALID',
-      { test: 0 },
+      { test: 0, path: '/tests/0/control' },
     ],
   ] as const) {
     const label = JSON.stringify(tests)
@@ -134,6 +139,7 @@ test('testes na versão: cada recusa com o seu código e o índice do teste, sem
       assert.equal(refused.table, 'table' in named ? named.table : undefined, label)
       assert.deepEqual(refused.position, 'position' in named ? named.position : undefined, label)
       assert.equal(testOf(response), 'test' in named ? named.test : undefined, label)
+      assert.equal(pathOf(response), 'path' in named ? named.path : undefined, label)
     }
   }
   assert.deepEqual(await on.saved(), before)

@@ -1,7 +1,7 @@
-import { TREATMENT_TESTS_MAX } from '@conexus/hub-api'
 import { HubFailure, sentenceOf, unconfirmedText, writeFailureText } from '../../platform/hub.ts'
 import type { DraftTest } from './tests-draft.ts'
-import { testRefusal } from './tests-text.ts'
+import type { TestReason } from './tests-text.ts'
+import { contractReason, TOO_MANY_TESTS, testRefusal } from './tests-text.ts'
 import { tableSentence, UNCONFIRMED_NEXT, UNCONFIRMED_WHAT } from './text.ts'
 
 type Refusal = {
@@ -20,8 +20,11 @@ const ON_THE_SQL = new Set([
   'TREATMENT_INPUT_CYCLE',
 ])
 
-/** The path of a body the contract refused: `/tests/1/column` is the second test, `/tests` alone the list over its limit. */
-const IN_THE_TESTS = /^\/tests(?:\/(\d+))?(?:\/|$)/
+/** The control's SQL refusals that mean it is not one SELECT; the others say their own reason. */
+const NOT_ONE_SELECT = new Set(['TREATMENT_SQL_NOT_A_QUERY', 'TREATMENT_SQL_TEMPLATE'])
+
+/** A path of the body inside the tests: `/tests/1/to/column` is the second test's `to/column`. */
+const IN_A_TEST = /^\/tests\/(\d+)(?:\/(.*))?$/
 
 /** The Hub's sentence with the table and the place in the SQL it names. */
 function located(error: HubFailure): string {
@@ -33,18 +36,35 @@ function located(error: HubFailure): string {
   return `${sentenceOf(error)}${table}${place}`
 }
 
+/** The two rules only the Hub checks, told apart by the part of the test its refusal names. */
+function hubReason(part: string | undefined): TestReason | null {
+  if (part === 'id') return 'REPEATED_NAME'
+  return part === 'control' ? 'CONTROL_READS' : null
+}
+
+/** A control the Hub reads as SQL refuses with the SQL's own codes, on the control. */
+function ofTheControl(error: HubFailure, test: number): Refusal {
+  const text = NOT_ONE_SELECT.has(error.code)
+    ? testRefusal(test + 1, 'CONTROL_QUERY')
+    : located(error)
+  return { field: `tests.${test}.control`, text }
+}
+
 /** The refusal of one of the proposal's tests, on that test; null when the refusal is not of a test. */
 function ofATest(error: HubFailure, tests: readonly DraftTest[]): Refusal | null {
+  const [, place, part] = IN_A_TEST.exec(error.path ?? '') ?? []
   if (error.test !== undefined) {
-    // A control the Hub reads as SQL refuses with the SQL's own codes, on the control.
-    return ON_THE_SQL.has(error.code)
-      ? { field: `tests.${error.test}.control`, text: located(error) }
-      : { field: `tests.${error.test}`, text: testRefusal(error.test + 1) }
+    if (ON_THE_SQL.has(error.code)) return ofTheControl(error, error.test)
+    return { field: `tests.${error.test}`, text: testRefusal(error.test + 1, hubReason(part)) }
   }
-  const path = error.path === undefined ? null : IN_THE_TESTS.exec(error.path)
-  if (path !== null) {
-    const at = path[1] === undefined ? TREATMENT_TESTS_MAX : Number(path[1])
-    return { field: at < tests.length ? `tests.${at}` : null, text: testRefusal(at + 1) }
+  // The list itself is refused only for being over its limit, which no one test is to blame for.
+  if (error.path === '/tests') return { field: null, text: TOO_MANY_TESTS }
+  if (place !== undefined) {
+    const at = Number(place)
+    return {
+      field: at < tests.length ? `tests.${at}` : null,
+      text: testRefusal(at + 1, contractReason(part ?? '')),
+    }
   }
   if (error.code !== 'TREATMENT_INPUT_UNKNOWN') return null
   // The Hub checks the tests' relations before the SQL's tables and names only the table.

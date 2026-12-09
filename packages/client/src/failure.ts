@@ -28,7 +28,7 @@ export class HubFailure extends Error {
   readonly position: ProblemPosition | undefined
   /** The place, from 0, of the test of the request that a treatment refusal names. */
   readonly test: number | undefined
-  /** The part of the body a malformed request is refused for, as a JSON Pointer (`/tests/0/column`). */
+  /** The part of the body the refusal is for, as a JSON Pointer (`/tests/0/column`). */
   readonly path: string | undefined
   /** The library's own `error.code` and the sentence of its row, for the failures the library's endpoints answer. */
   readonly authCode: string | undefined
