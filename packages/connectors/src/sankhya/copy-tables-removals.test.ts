@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { defineConnector } from '@conexus/connector-sdk'
-import { tableReachOf, walkTable } from '@conexus/connector-sdk/testing'
+import type { TableDeclaration } from '@conexus/connector-sdk'
+import { defineConnector, SourceTable } from '@conexus/connector-sdk'
+import { assertRemovalColumns, tableReachOf, walkTable } from '@conexus/connector-sdk/testing'
 import { discoverTables } from '../index.ts'
 import { sankhyaFake } from '../testing.ts'
 import { sankhya } from './definition.ts'
@@ -100,4 +101,33 @@ test('a lista de exclusão se pagina pela chave que termina numa data, e a mesma
       '900001/2 2026-10-03T11:30:00',
     ],
   )
+})
+
+test('a conformidade recusa a lista cuja coluna não é a da chave da tabela dela, e o dicionário que não responde', async () => {
+  const tables = sankhya.tables ?? assert.fail()
+  function withTable(name: string, change: Partial<TableDeclaration>) {
+    const declared = tables.declared.map((table) =>
+      table.name === name ? { ...table, ...change } : table,
+    )
+    return defineConnector({ ...sankhya, tables: { ...tables, declared } })
+  }
+  function holding(column: string) {
+    return { removes: { table: tableOf('financeiro').name, key: [column] } }
+  }
+  function listing(column: string) {
+    return withTable('financeiro_excluido', holding(column))
+  }
+  const refused = [
+    [listing('SEM_COLUNA'), /financeiro_excluido lists no column SEM_COLUNA/],
+    [listing('DHEXCLUSAO'), /another type than financeiro has in NUFIN/],
+    [withTable('financeiro', { key: ['SEM_COLUNA'] }), /financeiro lists no column SEM_COLUNA/],
+    [
+      withTable('financeiro', {
+        source: { kind: 'TABLE', table: SourceTable.parse('SEM_TABELA') },
+      }),
+      /financeiro lists no column NUFIN/,
+    ],
+  ] as const
+  for (const [connector, said] of refused)
+    await assert.rejects(assertRemovalColumns(connector, sankhyaFake()), said)
 })

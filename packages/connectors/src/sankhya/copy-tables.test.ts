@@ -73,7 +73,7 @@ test('o Sankhya declara as tabelas que as sondas fecharam, e o dicionário dá a
     { name: 'XML', type: 'text', description: 'Campo xml' },
   )
   assert.equal(
-    found.find(({ declaration }) => declaration.name === 'financeiro')?.columns,
+    found.find(({ declaration }) => declaration.name === 'notas_origens')?.columns,
     null,
     'uma tabela que o dicionário não tem volta ausente, nunca inventada',
   )

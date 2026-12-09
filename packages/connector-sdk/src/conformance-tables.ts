@@ -14,6 +14,7 @@ import type {
   TableColumn,
   TableDeclaration,
   TableFilter,
+  TableName,
   TablePosition,
   TableSendFailure,
 } from './tables.ts'
@@ -149,21 +150,28 @@ async function walkList(
   assert.deepEqual(asked.map(textOfRow).sort(), later.sort(), `${operation.id} since`)
 }
 
-/** The columns a removal list names are in the double's dictionary, on the list and on the table its rows leave. */
+/**
+ * Each column a removal list names is in the double's dictionary, and so is the key column of the
+ * table its rows leave that it holds, with the same type. A dictionary that does not answer fails.
+ */
 export async function assertRemovalColumns(connector: Connector, fake: Fake): Promise<void> {
   if (!connector.tables?.declared.some(({ removes }) => removes !== undefined)) return
   const found = await discoverTables(await tableReachOf(connector, fake))
-  const columnsOf = new Map(
-    found.map(({ declaration, columns }) => [
-      declaration.name,
-      columns && new Set(columns.map(({ name }) => name)),
-    ]),
-  )
+  const tables = new Map(found.map((each) => [each.declaration.name, each]))
+  function typeOf(table: TableName, column: string | undefined): string {
+    const read = tables.get(table)?.columns?.find(({ name }) => name === column)
+    return read?.type ?? assert.fail(`${table} lists no column ${column}`)
+  }
   for (const { declaration } of found) {
     const { name, removes } = declaration
     if (removes === undefined) continue
-    for (const column of removes.key)
-      assert.ok(columnsOf.get(name)?.has(column) ?? true, `${name} lists no column ${column}`)
+    const key = tables.get(removes.table)?.declaration.key
+    for (const [at, column] of removes.key.entries())
+      assert.equal(
+        typeOf(name, column),
+        typeOf(removes.table, key?.[at]),
+        `${name} holds in ${column} another type than ${removes.table} has in ${key?.[at]}`,
+      )
   }
 }
 
