@@ -1,13 +1,13 @@
-import { randomUUID } from 'node:crypto'
-import type { CompanyId, ConnectionId, ConnectorId, SetLakeCopy } from '@conexus/hub-api'
+import type { ConnectionId, ConnectorId, SetLakeCopy } from '@conexus/hub-api'
 import { eq, inArray, sql } from 'drizzle-orm'
 import type { CommandTx } from '../../platform/database.ts'
-import type { CopyColumn, CopyTable } from '../connectors/public.ts'
+import type { CopyColumn } from '../connectors/public.ts'
+import type { Added, CopyAt } from './lake-copy-rows.ts'
+import { addRows } from './lake-copy-rows.ts'
 import { NEXT_DUE, NEXT_FULL } from './lake-due.ts'
 import { lakeCopy, lakeTable } from './tables.ts'
 
 export type Row = Readonly<{ id: string; source: string; name: string }>
-export type Added = Readonly<{ declaration: CopyTable; source: string; name: string }>
 export type Plan = Readonly<{
   add: readonly Added[]
   remove: readonly Row[]
@@ -16,7 +16,7 @@ export type Plan = Readonly<{
   fullRead: SetLakeCopy['fullRead']
 }>
 type Written = Readonly<{
-  at: Readonly<{ companyId: CompanyId; connectionId: ConnectionId }>
+  at: CopyAt
   plan: Plan
   existing: Readonly<{ interval: string; startDate: string | null; fullRead: string }> | undefined
   connector: ConnectorId
@@ -61,24 +61,6 @@ async function writeCopyRow(tx: CommandTx, { at, plan, existing, connector }: Wr
     await tx.update(lakeCopy).set({ nextDueAt: NEXT_DUE }).where(here)
   if (existing?.interval !== interval || existing.fullRead !== fullRead)
     await tx.update(lakeCopy).set({ fullDueAt: NEXT_FULL }).where(here)
-}
-
-async function addRows(
-  tx: CommandTx,
-  at: Written['at'],
-  add: readonly Added[],
-  columns: ReadonlyMap<string, readonly CopyColumn[]>,
-) {
-  for (const table of add)
-    await tx.insert(lakeTable).values({
-      id: randomUUID(),
-      companyId: at.companyId,
-      connectionId: at.connectionId,
-      sourceTable: table.source,
-      name: table.name,
-      label: table.declaration.label,
-      columns: columns.get(table.source) ?? [],
-    })
 }
 
 export async function writePlan(

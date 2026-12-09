@@ -151,6 +151,7 @@ function useCopyWrites(props: Props, edit: Edit) {
 /** The copied tables under their subjects. */
 function CopiedList(props: {
   tables: Table[]
+  all: readonly Table[]
   entry: ConnectorEntry
   picks: Picks
   since: string | null
@@ -165,6 +166,7 @@ function CopiedList(props: {
         <CopiedRow
           key={table.source}
           table={table}
+          all={props.all}
           picks={props.picks}
           since={props.since}
           running={props.running}
@@ -204,6 +206,7 @@ function Outcome(props: { note: string | null; failure: string | null }) {
 
 /** The system's other tables, folded away, to mark one more for the lake. */
 function OtherTables(props: {
+  all: readonly Table[]
   entry: ConnectorEntry
   others: Table[]
   picks: Picks
@@ -220,6 +223,7 @@ function OtherTables(props: {
         <LakePicker
           entry={props.entry}
           tables={props.others}
+          all={props.all}
           picks={props.picks}
           refusal={props.refusal}
           search={false}
@@ -271,27 +275,20 @@ export function CopiedTables(props: Props & { editable: boolean; readAt: number 
   const { picks, setPicks, interval, setInterval, since, setSince, savedSince } = edit
   const { copied, others, dirty, setReading, leaving, setConfirming } = edit
   const { note, failure, nameRefusal, running, submit, start } = writes
+  const shared = { all: props.lake.tables, entry: props.entry, picks, onPicks: setPicks }
   return (
     <section aria-label={LAKE_TABLES} className="flex flex-col gap-lg">
       <Heading editable={props.editable} />
       <CopiedList
         tables={copied}
-        entry={props.entry}
-        picks={picks}
+        {...shared}
         since={props.lake.startDate}
         running={running}
         editable={props.editable}
         emptying={writes.emptying}
-        onPicks={setPicks}
       />
       {props.editable && others.length > 0 && (
-        <OtherTables
-          entry={props.entry}
-          others={others}
-          picks={picks}
-          refusal={nameRefusal}
-          onPicks={setPicks}
-        />
+        <OtherTables {...shared} others={others} refusal={nameRefusal} />
       )}
       <Controls
         editable={props.editable}

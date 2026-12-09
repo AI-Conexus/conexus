@@ -82,6 +82,8 @@ export type CopyTable = Readonly<{
   mode: CopyMode
   /** Whether the start date limits it (`startDateLimits`). */
   limited: boolean
+  /** The source of the table whose removed rows this one lists; null for any other table. */
+  removesFrom: string | null
 }>
 
 /** The connection a copy is marked on: its connector, name and declared tables, or gone (or of a connector the catalog lacks). */
@@ -133,7 +135,8 @@ function modeOf(mode: TableMode): CopyMode {
   }
 }
 
-function tableOf(declaration: TableDeclaration): CopyTable {
+function tableOf(declaration: TableDeclaration, declared: readonly TableDeclaration[]): CopyTable {
+  const removed = declared.find((each) => each.name === declaration.removes?.table)
   return {
     source: sourceOf(declaration),
     name: declaration.name,
@@ -142,6 +145,7 @@ function tableOf(declaration: TableDeclaration): CopyTable {
     group: declaration.group,
     mode: modeOf(declaration.mode),
     limited: startDateLimits(declaration.mode),
+    removesFrom: removed === undefined ? null : sourceOf(removed),
   }
 }
 
@@ -238,6 +242,10 @@ async function accessLogin(
   }
 }
 
+function tablesOf(declared: readonly TableDeclaration[]): readonly CopyTable[] {
+  return declared.map((table) => tableOf(table, declared))
+}
+
 /** The login a round's task gets: a pasted one's own fields, an OAuth one's access key alone. */
 async function loginOf(deps: Deps, scope: CompanyScope, opened: OpenedConnection): Promise<Login> {
   const { connector } = opened
@@ -280,7 +288,7 @@ export function createCopySource(deps: Deps): CopySource {
         connector: connector.id,
         name: row.name,
         unavailable: unavailableFor(connector),
-        tables: (connector.tables?.declared ?? []).map(tableOf),
+        tables: tablesOf(connector.tables?.declared ?? []),
       }
     },
     nameIsValid,

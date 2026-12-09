@@ -5,9 +5,10 @@ import { FieldError } from '../../ui/field.tsx'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '../../ui/input-group.tsx'
 import { SearchField } from '../../ui/search-field.tsx'
 import type { Picks, Table } from './lake-pick.ts'
-import { groupsOf, nameOf, prefixOf, shownPrefix, toggled, typed } from './lake-pick.ts'
+import { groupsOf, nameOf, parentOf, prefixOf, shownPrefix, toggled, typed } from './lake-pick.ts'
 import {
   columnsText,
+  comesWithText,
   DICTIONARY_OUT,
   groupBoxText,
   LAKE_NAME,
@@ -54,6 +55,8 @@ function NameField(props: {
 
 function Row(props: {
   table: Table
+  all: readonly Table[]
+  system: string
   prefix: string
   picks: Picks
   refusal: string | null
@@ -61,14 +64,17 @@ function Row(props: {
 }) {
   const { table, picks } = props
   const id = useId()
-  const on = picks.marked.has(table.source)
+  const parent = parentOf(props.all, table)
+  const withIt = parent !== undefined && picks.marked.has(parent.source) ? parent : undefined
+  const on = withIt !== undefined || picks.marked.has(table.source)
   return (
     <li className="flex gap-md border-b border-line py-md last:border-b-0">
       <Checkbox
         id={id}
         aria-label={table.label}
         checked={on}
-        onCheckedChange={(next) => props.onPicks(toggled(picks, [table.source], next))}
+        disabled={withIt !== undefined}
+        onCheckedChange={(next) => props.onPicks(toggled(props.all, picks, [table.source], next))}
       />
       <div className="flex min-w-0 flex-1 flex-col gap-xs">
         <div className="flex flex-wrap items-center gap-x-md gap-y-xs">
@@ -84,6 +90,9 @@ function Row(props: {
           <p className="max-w-message text-text-2">{table.description}</p>
         )}
         <p className="text-text-2">{modeText(table.mode)}</p>
+        {withIt !== undefined && (
+          <p className="max-w-message text-text-2">{comesWithText(withIt.label, props.system)}</p>
+        )}
         {on && <NameField {...props} />}
       </div>
     </li>
@@ -93,7 +102,12 @@ function Row(props: {
 /** A subject of the tables: its name over its rows, and, given `marks`, a box that marks them all and how many are marked. */
 export function Group(props: {
   label: string
-  marks?: { tables: Table[]; picks: Picks; onPicks: (picks: Picks) => void }
+  marks?: {
+    tables: Table[]
+    all: readonly Table[]
+    picks: Picks
+    onPicks: (picks: Picks) => void
+  }
   children: React.ReactNode
 }) {
   const { marks } = props
@@ -110,6 +124,7 @@ export function Group(props: {
             onCheckedChange={(next) =>
               marks.onPicks(
                 toggled(
+                  marks.all,
                   marks.picks,
                   marks.tables.map((one) => one.source),
                   next,
@@ -138,6 +153,8 @@ export function Group(props: {
 export function LakePicker(props: {
   entry: ConnectorEntry
   tables: readonly Table[]
+  /** Every table of the connection, `tables` among them: a list finds its table here. */
+  all: readonly Table[]
   picks: Picks
   refusal: string | null
   search: boolean
@@ -162,12 +179,19 @@ export function LakePicker(props: {
         <Group
           key={group.id}
           label={group.label}
-          marks={{ tables: group.tables, picks: props.picks, onPicks: props.onPicks }}
+          marks={{
+            tables: group.tables,
+            all: props.all,
+            picks: props.picks,
+            onPicks: props.onPicks,
+          }}
         >
           {group.tables.map((table) => (
             <Row
               key={table.source}
               table={table}
+              all={props.all}
+              system={props.entry.name}
               prefix={prefix}
               picks={props.picks}
               refusal={props.refusal}

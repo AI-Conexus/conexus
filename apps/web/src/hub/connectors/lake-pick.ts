@@ -44,11 +44,32 @@ export function nameOf(prefix: string, table: Table, picks: Picks): string {
   return `${shown}${picks.parts[table.source] ?? partOf(shown, table.copy.suggested)}`
 }
 
-export function toggled(picks: Picks, sources: readonly string[], on: boolean): Picks {
+/** The table a removal list comes with, found by the lake name the Hub gave. */
+export function parentOf(tables: readonly Table[], table: Table): Table | undefined {
+  if (table.comesWith === null) return undefined
+  return tables.find(
+    ({ copy }) => (copy.kind === 'MARKED' ? copy.name : copy.suggested) === table.comesWith,
+  )
+}
+
+/** Marks or unmarks `sources`; a removal list follows its table, and stays marked while it is. */
+export function toggled(
+  tables: readonly Table[],
+  picks: Picks,
+  sources: readonly string[],
+  on: boolean,
+): Picks {
   const marked = new Set(picks.marked)
-  for (const source of sources) {
-    if (on) marked.add(source)
+  function set(source: string, value: boolean) {
+    if (value) marked.add(source)
     else marked.delete(source)
+  }
+  for (const source of sources) set(source, on)
+  for (const table of tables) {
+    const parent = parentOf(tables, table)
+    if (parent === undefined) continue
+    if (sources.includes(parent.source)) set(table.source, on)
+    else if (marked.has(parent.source)) marked.add(table.source)
   }
   return { ...picks, marked }
 }

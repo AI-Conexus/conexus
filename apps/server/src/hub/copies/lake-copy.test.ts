@@ -4,6 +4,7 @@ import { codeOf } from '../identity/test-library.ts'
 import {
   counts,
   DAILY,
+  EXCLUIDAS,
   finished,
   lakeCopyOn,
   NOTAS,
@@ -41,16 +42,25 @@ test('gravar a cópia: a linha, o relógio e a primeira rodada, inteira; o mesmo
   await on.hub.lakeRuns.idle()
   const [run, ...more] = await runsOf(on, connection)
   assert.deepEqual(more, [], 'the first round started')
-  assert.deepEqual(wholeOf(on, run?.id), { sankhya_notas: true }, 'the first load is whole')
+  assert.deepEqual(
+    wholeOf(on, run?.id),
+    { sankhya_notas: true, sankhya_notas_excluidas: true },
+    'the first load is whole',
+  )
 
   const before = await counts(on)
-  const again = await on.put(connection, { tables: [NOTAS], interval: '24h', startDate: null })
+  const again = await on.put(connection, {
+    tables: [NOTAS, EXCLUIDAS],
+    interval: '24h',
+    startDate: null,
+  })
   assert.equal(again.statusCode, 200, again.body)
   await on.hub.lakeRuns.idle()
   assert.deepEqual(await counts(on), before, 'the same set changes nothing')
-  const [same] = await on.rows(`select name from copies.lake_table where connection_id = $1`, [
-    connection,
-  ])
+  const [same] = await on.rows(
+    `select name from copies.lake_table where connection_id = $1 order by name`,
+    [connection],
+  )
   assert.equal(same?.name, 'sankhya_notas')
 
   const manual = await on.linked('Filial')

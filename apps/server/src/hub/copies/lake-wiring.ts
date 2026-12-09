@@ -44,7 +44,10 @@ export function lakeCopiesOf(deps: {
     ...{ queue: deps.copyQueue, companies },
     treatment: deps.treatment,
   })
-  const lakeClock = createLakeClock({ database, log, companies, start: lakeRuns.iniciarRodada })
+  const lakeClock = createLakeClock({
+    ...{ database, log, companies, source },
+    start: lakeRuns.iniciarRodada,
+  })
   const lakeCopies = createLakeCopies({
     ...{ database, log, source, identity: deps.identity, runs: lakeRuns, clock: lakeClock },
     ...{ tasks: deps.copyTasks, tables: deps.lakeTables, stacks: deps.lakeStacks },

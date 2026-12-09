@@ -21,6 +21,7 @@ function declared(fields: Record<string, unknown> & { source: string; label: str
     mode: { kind: 'CHANGED', column: 'DTALTER', registry: false },
     columns: 12,
     limited: true,
+    comesWith: null,
     copy: { kind: 'UNMARKED', suggested: `sankhya_${fields.source.toLowerCase()}` },
     ...fields,
   })

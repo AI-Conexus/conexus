@@ -1,14 +1,26 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
-import { LakeRun, LakeRunId, LakeTableSummary } from '@conexus/hub-api'
+import type { LakeRunId } from '@conexus/hub-api'
+import { LakeRun, LakeTableSummary } from '@conexus/hub-api'
 import { z } from 'zod'
 import { queued, TEST_ORIGIN, withOwnerLock } from '../../platform/test-database.ts'
 import { until } from '../../platform/test-until.ts'
 import { ANA_OWNER, call, personOn } from '../identity/test-hub.ts'
 import { codeOf } from '../identity/test-library.ts'
 import type { LakeCopyOn } from './test-lake-copy.ts'
-import { DAILY, finished, lakeCopyOn, NOTAS, PARCEIROS, runsOf, wholeOf } from './test-lake-copy.ts'
+import {
+  DAILY,
+  finished,
+  lakeCopyOn,
+  NOTAS,
+  NOTAS_E_PARCEIROS,
+  openRound,
+  rowOf,
+  runsOf,
+  wholeOf,
+  wholeWith,
+} from './test-lake-copy.ts'
 import { drained, leave, result } from './test-lake-queue.ts'
 
 const SILENT = { kind: 'NO_ANSWER' } as const
@@ -24,24 +36,6 @@ function stop(on: LakeCopyOn, connection: string, who = on.ana) {
 async function answerOf(response: ReturnType<typeof stop>) {
   const answered = await response
   return [answered.statusCode, answered.json()]
-}
-
-async function openRound(on: LakeCopyOn) {
-  const connection = await on.linked()
-  assert.equal((await on.put(connection, { tables: [NOTAS, PARCEIROS], ...DAILY })).statusCode, 200)
-  await on.hub.lakeRuns.idle()
-  const [round] = await runsOf(on, connection)
-  const [task] = on.aws.tasks()
-  assert.ok(round !== undefined && task !== undefined, 'the round is open with its task')
-  return { connection, run: LakeRunId.parse(round.id), arn: task.arn }
-}
-
-async function rowOf(on: LakeCopyOn, run: string) {
-  const [row] = await on.rows(
-    `select outcome, code, system_message, stopped_by from copies.lake_run where id = $1`,
-    [run],
-  )
-  return row
 }
 
 const OPEN = { outcome: null, code: null, system_message: null }
@@ -107,13 +101,13 @@ test('parar com a rodada aberta: 202 sem esperar a parada, o parâmetro sai ante
     const [round] = z.array(LakeRun).parse(rounds.json())
     assert.deepEqual(round?.outcome === 'INTERRUPTED' && round.stoppedBy, by, table.name)
   }
-  assert.equal(listed.length, 2)
+  assert.equal(listed.length, 3)
 })
 
 test('parar sem rodada aberta: 200, nenhuma chamada à AWS e nada escrito; a ligação sem cópia responde igual', async (t) => {
   const on = await lakeCopyOn(t)
   const { connection, run } = await openRound(on)
-  await finished(on, connection, ['sankhya_notas', 'sankhya_parceiros'])
+  await finished(on, connection, NOTAS_E_PARCEIROS)
   const bare = await on.linked('Filial')
   const calls = on.aws.calls().length
 
@@ -265,7 +259,7 @@ test('a rodada parada conta o que gravou: o resultado interrompido deixado antes
   assert.equal((await on.run(connection)).statusCode, 202)
   await on.hub.lakeRuns.idle()
   const [, next] = await runsOf(on, connection)
-  assert.deepEqual(wholeOf(on, next?.id), { sankhya_notas: true, sankhya_parceiros: true })
+  assert.deepEqual(wholeOf(on, next?.id), wholeWith(true))
 })
 
 test('o resultado deixado depois do pedido de parar vale: o erro da tarefa continua erro', async (t) => {
@@ -297,7 +291,7 @@ test('a rodada que fecha enquanto o Parar apaga o parâmetro: 200, sem quem paro
     }),
   })
   const { connection, run } = await openRound(on)
-  meanwhile.push(() => finished(on, connection, ['sankhya_notas', 'sankhya_parceiros']))
+  meanwhile.push(() => finished(on, connection, NOTAS_E_PARCEIROS))
   const calls = on.aws.calls().length
 
   assert.deepEqual(await answerOf(stop(on, connection)), [200, { stopping: false }])
@@ -338,14 +332,14 @@ test('a primeira carga: a tela avisa das mesmas tabelas que a rodada seguinte l�
       ),
     )
   }
-  assert.deepEqual(await firstLoads(), { TGFCAB: true, TGFPAR: true })
-  assert.deepEqual(wholeOf(on, run), { sankhya_notas: true, sankhya_parceiros: true })
+  assert.deepEqual(await firstLoads(), { TGFCAB: true, TGFCAB_EXC: true, TGFPAR: true })
+  assert.deepEqual(wholeOf(on, run), wholeWith(true))
 
   await finished(on, connection, ['sankhya_notas'])
   assert.equal((await on.run(connection)).statusCode, 202)
   await on.hub.lakeRuns.idle()
   const [, next] = await runsOf(on, connection)
 
-  assert.deepEqual(await firstLoads(), { TGFCAB: false, TGFPAR: true })
-  assert.deepEqual(wholeOf(on, next?.id), { sankhya_notas: false, sankhya_parceiros: true })
+  assert.deepEqual(await firstLoads(), { TGFCAB: false, TGFCAB_EXC: true, TGFPAR: true })
+  assert.deepEqual(wholeOf(on, next?.id), wholeWith(false))
 })

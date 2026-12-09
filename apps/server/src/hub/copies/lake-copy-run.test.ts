@@ -5,6 +5,7 @@ import { codeOf } from '../identity/test-library.ts'
 import { fullDueIn, fullOf, NEXT_SUNDAY } from './test-lake-clock.ts'
 import {
   counts,
+  EXCLUIDAS,
   finished,
   lakeCopyOn,
   NOTAS,
@@ -20,10 +21,11 @@ test('marcar depois: a tabela nova dispara a rodada que lê inteira só ela, e o
   const on = await lakeCopyOn(t)
   const connection = await on.linked()
   assert.equal(
-    (await on.put(connection, { tables: [NOTAS], interval: '24h', startDate: null })).statusCode,
+    (await on.put(connection, { tables: [NOTAS, EXCLUIDAS], interval: '24h', startDate: null }))
+      .statusCode,
     200,
   )
-  await finished(on, connection, ['sankhya_notas'])
+  await finished(on, connection, ['sankhya_notas', 'sankhya_notas_excluidas'])
   const first = await nextDueOf(on, connection)
   const [before] = await on.rows(
     `select c.created_at::text as created_at from copies.lake_table t join copies.lake_copy c using (connection_id) where t.connection_id = $1`,
@@ -31,7 +33,7 @@ test('marcar depois: a tabela nova dispara a rodada que lê inteira só ela, e o
   )
 
   const put = await on.put(connection, {
-    tables: [NOTAS, PARCEIROS],
+    tables: [NOTAS, EXCLUIDAS, PARCEIROS],
     interval: '1h',
     startDate: null,
   })
@@ -39,7 +41,11 @@ test('marcar depois: a tabela nova dispara a rodada que lê inteira só ela, e o
   await on.hub.lakeRuns.idle()
   const runs = await runsOf(on, connection)
   assert.equal(runs.length, 2)
-  assert.deepEqual(wholeOf(on, runs[1]?.id), { sankhya_notas: false, sankhya_parceiros: true })
+  assert.deepEqual(wholeOf(on, runs[1]?.id), {
+    sankhya_notas: false,
+    sankhya_notas_excluidas: false,
+    sankhya_parceiros: true,
+  })
 
   const second = await nextDueOf(on, connection)
   assert.ok(first !== null && second !== null)
@@ -54,7 +60,7 @@ test('marcar depois: a tabela nova dispara a rodada que lê inteira só ela, e o
   assert.equal(after?.created_at, before?.created_at)
 
   const open = await on.put(connection, {
-    tables: [NOTAS, PARCEIROS, PRODUTOS],
+    tables: [NOTAS, EXCLUIDAS, PARCEIROS, PRODUTOS],
     interval: '1h',
     startDate: null,
   })
@@ -65,18 +71,18 @@ test('marcar depois: a tabela nova dispara a rodada que lê inteira só ela, e o
     `select count(*)::int as n from copies.lake_table where connection_id = $1`,
     [connection],
   )
-  assert.equal(marked?.n, 3)
+  assert.equal(marked?.n, 4)
 })
 
 test('a data só grava: nenhuma rodada começa, nem com uma data mais antiga, e a resposta traz a data', async (t) => {
   const on = await lakeCopyOn(t)
   const connection = await on.linked()
-  const marks = { tables: [NOTAS, PARCEIROS], interval: '24h' }
+  const marks = { tables: [NOTAS, EXCLUIDAS, PARCEIROS], interval: '24h' }
   assert.equal(
     on.viewOf(await on.put(connection, { ...marks, startDate: '2025-06-01' })).startDate,
     '2025-06-01',
   )
-  await finished(on, connection, ['sankhya_notas', 'sankhya_parceiros'])
+  await finished(on, connection, ['sankhya_notas', 'sankhya_notas_excluidas', 'sankhya_parceiros'])
   const before = await counts(on)
 
   for (const startDate of ['2024-01-01', '2024-01-01', '2026-01-01', null]) {
@@ -112,9 +118,9 @@ test('a data de hoje é a de São Paulo, não a do relógio da máquina', async 
 test('ler tudo de novo: toda tabela marcada vai inteira, com a data na tarefa, e a próxima leitura inteira é no domingo; com rodada aberta, já está rodando', async (t) => {
   const on = await lakeCopyOn(t)
   const connection = await on.linked()
-  const marks = { tables: [NOTAS, PARCEIROS], interval: '24h' }
+  const marks = { tables: [NOTAS, EXCLUIDAS, PARCEIROS], interval: '24h' }
   assert.equal((await on.put(connection, { ...marks, startDate: '2024-03-01' })).statusCode, 200)
-  await finished(on, connection, ['sankhya_notas', 'sankhya_parceiros'])
+  await finished(on, connection, ['sankhya_notas', 'sankhya_notas_excluidas', 'sankhya_parceiros'])
   await fullDueIn(on, connection, '2 hours')
 
   const queued = await on.run(connection, { whole: true })
@@ -126,7 +132,11 @@ test('ler tudo de novo: toda tabela marcada vai inteira, com a data na tarefa, e
   assert.equal(runs[1]?.whole, true)
   const spec = specOf(on, runs[1]?.id)
   assert.equal(spec.startDate, '2024-03-01', 'the copy date is in the spec')
-  assert.deepEqual(wholeOf(on, runs[1]?.id), { sankhya_notas: true, sankhya_parceiros: true })
+  assert.deepEqual(wholeOf(on, runs[1]?.id), {
+    sankhya_notas: true,
+    sankhya_notas_excluidas: true,
+    sankhya_parceiros: true,
+  })
   assert.deepEqual(await fullOf(on, connection), NEXT_SUNDAY)
 
   const before = await counts(on)
@@ -138,12 +148,16 @@ test('ler tudo de novo: toda tabela marcada vai inteira, com a data na tarefa, e
   await on.hub.lakeRuns.idle()
   assert.deepEqual(await counts(on), before, 'already running writes nothing')
 
-  await finished(on, connection, ['sankhya_notas', 'sankhya_parceiros'])
+  await finished(on, connection, ['sankhya_notas', 'sankhya_notas_excluidas', 'sankhya_parceiros'])
   const plain = await on.run(connection)
   assert.equal(plain.statusCode, 202)
   await on.hub.lakeRuns.idle()
   const last = (await runsOf(on, connection)).at(-1)
-  assert.deepEqual(wholeOf(on, last?.id), { sankhya_notas: false, sankhya_parceiros: false })
+  assert.deepEqual(wholeOf(on, last?.id), {
+    sankhya_notas: false,
+    sankhya_notas_excluidas: false,
+    sankhya_parceiros: false,
+  })
 })
 
 test('rodar agora vale também sem relógio, e sem cópia não há o que rodar', async (t) => {

@@ -2,8 +2,15 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { until } from '../../platform/test-until.ts'
 import { fullDueIn, fullOf, NEXT_SUNDAY, NO_FULL } from './test-lake-clock.ts'
-import { finished, lakeCopyOn, NOTAS, nextDueOf, PARCEIROS, runsOf } from './test-lake-copy.ts'
-
+import {
+  EXCLUIDAS,
+  finished,
+  lakeCopyOn,
+  NOTAS,
+  nextDueOf,
+  PARCEIROS,
+  runsOf,
+} from './test-lake-copy.ts'
 import { listed, named } from './test-lake-list.ts'
 
 type On = Awaited<ReturnType<typeof lakeCopyOn>>
@@ -29,17 +36,21 @@ const NEXT_STEP = { on_step: true, within: true }
 test('gravar a cópia: a próxima rodada nasce com ela e só a mudança de intervalo a move', async (t) => {
   const on = await lakeCopyOn(t)
   const connection = await on.linked()
-  const daily = { tables: [NOTAS], interval: '24h', startDate: null }
+  const daily = { tables: [NOTAS, EXCLUIDAS], interval: '24h', startDate: null }
   await saved(on, connection, daily)
   assert.deepEqual(await stepsFromBirth(on, connection, '24 hours'), NEXT_STEP)
-  await finished(on, connection, [NOTAS.name])
+  await finished(on, connection, [NOTAS.name, EXCLUIDAS.name])
 
   await on.rows(`update copies.lake_copy set next_due_at = now() + interval '10 days'`)
   const planted = await nextDueOf(on, connection)
-  await saved(on, connection, { ...daily, tables: [NOTAS, PARCEIROS] })
-  await saved(on, connection, { ...daily, tables: [NOTAS, PARCEIROS], startDate: '2026-01-01' })
+  await saved(on, connection, { ...daily, tables: [NOTAS, EXCLUIDAS, PARCEIROS] })
+  await saved(on, connection, {
+    ...daily,
+    tables: [NOTAS, EXCLUIDAS, PARCEIROS],
+    startDate: '2026-01-01',
+  })
   assert.deepEqual(await nextDueOf(on, connection), planted, 'no other field moves it')
-  await finished(on, connection, [NOTAS.name, PARCEIROS.name])
+  await finished(on, connection, [NOTAS.name, EXCLUIDAS.name, PARCEIROS.name])
 
   await saved(on, connection, { ...daily, interval: '15m' })
   assert.deepEqual(await stepsFromBirth(on, connection, '15 minutes'), NEXT_STEP)

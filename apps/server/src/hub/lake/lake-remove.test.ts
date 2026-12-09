@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   DAILY,
+  EXCLUIDAS,
   finished,
   lakeCopyOn,
   NOTAS,
@@ -119,8 +120,11 @@ test('o lago com tabela: apaga as tabelas, depois a pilha, e na mesma passada as
   })
   const { operator, asked } = await clientOf(on)
   const connection = await on.linked()
-  assert.equal((await on.put(connection, { tables: [NOTAS, PARCEIROS], ...DAILY })).statusCode, 200)
-  await finished(on, connection, ['sankhya_notas', 'sankhya_parceiros'])
+  assert.equal(
+    (await on.put(connection, { tables: [NOTAS, EXCLUIDAS, PARCEIROS], ...DAILY })).statusCode,
+    200,
+  )
+  await finished(on, connection, ['sankhya_notas', 'sankhya_notas_excluidas', 'sankhya_parceiros'])
   on.aws.seedTables(
     'raw/sankhya_notas',
     'current/sankhya_notas',
@@ -135,7 +139,7 @@ test('o lago com tabela: apaga as tabelas, depois a pilha, e na mesma passada as
   assert.equal(refused.statusCode, 202, refused.body)
   assert.equal(Object(refused.json()).lake.state, 'DELETING')
   assert.equal(on.aws.tables().length, 5, 'AWS out: no table dropped')
-  assert.deepEqual(await copiesLeft(on), { copies: 1, tables: 2 }, 'AWS out: the copies stay')
+  assert.deepEqual(await copiesLeft(on), { copies: 1, tables: 3 }, 'AWS out: the copies stay')
   assert.notEqual(await nextDueOf(on, connection), null, 'AWS out: the next time stays')
   assert.equal(on.aws.stacks()[0]?.status, 'CREATE_COMPLETE', 'AWS out: the stack is not deleted')
 

@@ -12,9 +12,12 @@ import type { IdentityPorts } from '../identity/public.ts'
 import type { StartClock } from '../runs/public.ts'
 import type { LakeClock } from './lake-clock.ts'
 import { companyScope, lakeOf } from './lake-close.ts'
-import type { Added, Plan, Row } from './lake-copy-write.ts'
+import type { Added } from './lake-copy-rows.ts'
+import { copyLock } from './lake-copy-rows.ts'
+import type { Plan, Row } from './lake-copy-write.ts'
 import { dropCopy, writePlan } from './lake-copy-write.ts'
 import { COPY_TIMEZONE } from './lake-due.ts'
+import { listsFor } from './lake-lists.ts'
 import type { LakeRuns } from './lake-run.ts'
 import { lakeCopy, lakeRun, lakeTable } from './tables.ts'
 
@@ -96,8 +99,8 @@ async function stateOf(tx: CommandTx, at: Marker): Promise<State> {
   }
 }
 
-/** The connection a copy is written for: its connector and the tables the kit declares for it. */
-type Declared = Readonly<{ connector: ConnectorId; tables: readonly CopyTable[] }>
+/** The connection a copy is written for: its connector, name and the tables the kit declares for it. */
+type Declared = Readonly<{ connector: ConnectorId; name: string; tables: readonly CopyTable[] }>
 function tableOf(
   rule: Pick<CopySource, 'nameIsValid'>,
   found: Declared,
@@ -123,8 +126,39 @@ function claim(names: Set<string>, name: string): void {
   names.add(name.toLowerCase())
 }
 
+/**
+ * A removal list goes with its table: marked with it, and out of the lake with it. Taking out only
+ * the list is refused, for what the source removes would then stay in the lake.
+ */
+function paired(
+  rule: Pick<CopySource, 'suggestedName'>,
+  state: State,
+  found: Declared,
+  asked: Readonly<{ add: readonly Added[]; sources: ReadonlySet<string> }>,
+): Pick<Plan, 'add' | 'remove'> {
+  const marked = new Set(state.tables.map((row) => row.source))
+  const leaving = new Set([...marked].filter((source) => !asked.sources.has(source)))
+  const lists = found.tables.filter((table) => table.removesFrom !== null)
+  for (const { source, removesFrom } of lists) {
+    if (removesFrom !== null && leaving.has(source) && asked.sources.has(removesFrom))
+      throw new Failure('REQUEST_MALFORMED', { details: { reason: 'LIST_OF_MARKED_TABLE' } })
+  }
+  const orphaned = new Set(
+    lists.filter((list) => leaving.has(list.removesFrom ?? '')).map((list) => list.source),
+  )
+  const add = asked.add.filter((table) => !orphaned.has(table.source))
+  const names = new Set([...state.taken, ...state.tables.map((row) => row.name.toLowerCase())])
+  for (const { name } of add) names.add(name.toLowerCase())
+  const marking = new Set(add.map((table) => table.source))
+  const held = new Set([...marked, ...asked.sources])
+  return {
+    add: [...add, ...listsFor(rule, found, { marking, held, names })],
+    remove: state.tables.filter((row) => leaving.has(row.source) || orphaned.has(row.source)),
+  }
+}
+
 function planOf(
-  rule: Pick<CopySource, 'nameIsValid'>,
+  rule: Pick<CopySource, 'nameIsValid' | 'suggestedName'>,
   state: State,
   found: Declared,
   body: SetLakeCopy,
@@ -144,9 +178,9 @@ function planOf(
   }
   for (const { name } of add)
     if (state.taken.has(name.toLowerCase())) throw new Failure('COPY_NAME_TAKEN')
-  const remove = state.tables.filter((row) => !sources.has(row.source))
+  const plan = paired(rule, state, found, { add, sources })
   const { interval, startDate, fullRead } = body
-  return { add, remove, interval, startDate, fullRead }
+  return { ...plan, interval, startDate, fullRead }
 }
 
 export function awsDown(
@@ -251,7 +285,7 @@ export function createLakeCopy(deps: LakeCopyDeps) {
       const who = { personId: at.person, companyId: at.companyId }
       const plan = await refusedIfTaken(() =>
         deps.identity.commandAs(who, 'manageCopies', async (tx) => {
-          await transactionLock(tx, `conexus.lake-copy:${at.connectionId}`)
+          await transactionLock(tx, copyLock(at.connectionId))
           const state = await stateOf(tx, at)
           const plan = planOf(deps.source, state, found, body, todayOf(now()))
           if (plan.add.length > 0) await ensureReady(deps, at, state.lake)
