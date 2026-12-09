@@ -35,11 +35,10 @@ None yet.
 
 ## Consequences
 
-Amends [0071]. A column whose type changes in an existing table keeps its old type: pyiceberg
-0.12.0 accepts the union without changing it (`pyiceberg/schema.py:1700` compares a scale with
-itself). So the lab lake's two empty tables `raw.sankhya_notas` and `current.sankhya_notas` were
-dropped before the first run with data. In a table with data, a scale change is issue 1387; the count
-on the Data page is issue 1388.
+Amends [0071]. A declared scale that changes in a table is a type change (card 1943,
+closing issue 1387): refused with `COPY_COLUMN_TYPE_CHANGED` until a whole read of the table
+replaces the column. More digits, same scale, widen it in place; fewer keep the wider one.
+The count on the Data page is issue 1388.
 
 ## Reopens when
 
@@ -47,6 +46,7 @@ A rounded ninth place matters, or a declared scale differs from the lake's exist
 
 ## State
 
-Accepted 2026-11-25. Founder: "1. A2"; "1. A / 2. A / 3. A" on the review's decisions.
+Accepted 2026-11-25. Founder: "1. A2"; "1. A / 2. A / 3. A" on the review's decisions. Amended
+2026-12-09 by card 1943 (founder: "1: A, 2: b, 3. Aprovo").
 
 [0071]: ../connectors/0071-connectors-kit-live-copies-singer.md

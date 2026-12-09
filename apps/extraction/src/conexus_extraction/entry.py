@@ -20,6 +20,7 @@ from pyiceberg.catalog import Catalog, load_catalog
 
 from conexus_extraction.contract import (
     PROJECT,
+    ChangedColumn,
     Complete,
     Failed,
     Interrupted,
@@ -42,6 +43,7 @@ from conexus_extraction.publish import publish
 from conexus_extraction.treat import database_of, refused, treated, workgroup_of
 from conexus_extraction.update import (
     Athena,
+    ColumnTypeChanged,
     Mode,
     Removal,
     UpdateCounts,
@@ -53,6 +55,8 @@ MELTANO = str(Path(sys.executable).with_name("meltano"))
 RUN_PARAMETER = "CONEXUS_RUN_PARAMETER"
 TREAT_OBJECT = "CONEXUS_TREAT_OBJECT"
 TARGET_REPORT = "target-report.json"
+# The failures that hold one table and let the round update and publish the others.
+HELD = {"COPY_SOURCE_EMPTIED", "COPY_COLUMN_TYPE_CHANGED"}
 
 CatalogOf = Callable[[Lake], dict[str, str]]
 PlanOf = Callable[[str], PublishPlan | None]
@@ -177,7 +181,7 @@ class Round:
 
     def target_report(self) -> dict[str, t.Any]:
         if not self.report.exists():
-            return {"tables": {}, "closed": False, "failed": None, "ended": []}
+            return {"tables": {}, "closed": False, "failed": None, "changed": {}, "ended": []}
         return t.cast("dict[str, t.Any]", json.loads(self.report.read_text()))
 
 
@@ -207,6 +211,7 @@ def _chosen(
                 "origin": source,
                 "label": top["conexus-label"],
                 "meanings": top.get("conexus-meanings") or {},
+                "whole": asked[source]["whole"] or top["conexus-mode"]["kind"] == "FULL",
             }
             plans[asked[source]["name"]] = {
                 "key": stream["key_properties"],
@@ -276,6 +281,23 @@ def _tables_safe_to_apply(
     return names if failed is None else [name for name in names if name in report["ended"]]
 
 
+def _changed(name: str, column: ChangedColumn) -> Failed:
+    return {
+        "kind": "ERROR",
+        "code": "COPY_COLUMN_TYPE_CHANGED",
+        "table": name,
+        "system": None,
+        "column": column,
+    }
+
+
+def _refused(spec: Spec, report: Mapping[str, t.Any]) -> Failed | None:
+    """The first table of the round whose column the writer refused."""
+    changed = report.get("changed", {})
+    name = next((asked["name"] for asked in spec["tables"] if asked["name"] in changed), None)
+    return None if name is None else _changed(name, changed[name])
+
+
 def _update_unless_interrupted(
     spec: Spec,
     updater: Updater,
@@ -287,6 +309,7 @@ def _update_unless_interrupted(
     stopping, still_open = guard
     counts: dict[str, UpdateCounts] = {}
     emptied: Failed | None = None
+    changed: Failed | None = None
     removals: dict[str, list[Removal]] = {}
     # The removal lists go first, so a table gets the lists this round already applied.
     for asked in sorted(spec["tables"], key=lambda each: plans[each["name"]]["removes"] is None):
@@ -306,6 +329,11 @@ def _update_unless_interrupted(
                 may_empty=asked.get("mayEmpty", False),
                 removals=removals.get(asked["name"], []),
             )
+        except ColumnTypeChanged as refused:
+            beat.failed(asked["name"])
+            log("COLUMN_TYPE_CHANGED", runId=spec["runId"], table=asked["name"])
+            changed = changed or _changed(asked["name"], refused.column)
+            continue
         except UpdateFailed as failed:
             beat.failed(asked["name"])
             log(
@@ -340,7 +368,7 @@ def _update_unless_interrupted(
                 "table": asked["name"],
                 "system": None,
             }
-    return counts, emptied
+    return counts, changed or emptied
 
 
 def _published(
@@ -431,22 +459,42 @@ def copied(
         return None
     if failure is not None and failure["table"] is not None:
         beat.failed(failure["table"])
-    safe = _tables_safe_to_apply(spec, report, failure)
+    refused = _refused(spec, report)
+    for name in report.get("changed", {}):
+        beat.failed(name)
+    held = set(report.get("changed", {}))
+    safe = [name for name in _tables_safe_to_apply(spec, report, failure) if name not in held]
     lake_catalog = load_catalog("lake", **catalog)
     updater = Updater(lake_catalog, athena)
     updated = _update_unless_interrupted(spec, updater, plans, guard, safe, beat)
     if updated is None:
         return _interrupted_if_closed(spec, report, still_open)
     counts, failed = updated
-    # A table kept for coming back empty leaves the others good to publish.
-    if failure is None and (failed is None or failed["code"] == "COPY_SOURCE_EMPTIED"):
-        kept = {name for name, update in counts.items() if update.kept}
-        published = _published(spec, plans, lake_catalog, plan_of, guard, kept)
-        if published is not None and published["kind"] == "INTERRUPTED":
+    waiting = failed if failed is not None and failed["code"] in HELD else None
+    lost = None if waiting is not None else failed
+    published: Failed | None = None
+    # A table held, for coming back empty or for a column that changed type, leaves the others good
+    # to publish.
+    if failure is None and lost is None:
+        kept = held | {name for name, update in counts.items() if update.kept}
+        if waiting is not None and waiting["code"] == "COPY_COLUMN_TYPE_CHANGED":
+            kept.add(t.cast("str", waiting["table"]))
+        delivered = _published(spec, plans, lake_catalog, plan_of, guard, kept)
+        if delivered is not None and delivered["kind"] == "INTERRUPTED":
             return _interrupted_if_closed(spec, report, still_open)
-        failed = failed or published
-    outcome: Complete | Failed = failure or failed or {"kind": "COMPLETE"}
-    return _result(spec, outcome, report, counts)
+        published = delivered
+    return _result(spec, _outcome(failure, lost, refused or waiting, published), report, counts)
+
+
+def _outcome(
+    failure: Failed | None, lost: Failed | None, waiting: Failed | None, published: Failed | None
+) -> Complete | Failed:
+    """The one failure the round says, by what it asks next. The tap's or the writer's failure,
+    then a table the lake did not update: the Hub tries both again, and the other tables were not
+    all updated. Then a table that waits for a person (a column that changed type, a table that came
+    back empty), whose button only this code shows; the next round delivers to the apps again. Then
+    the delivery to the apps."""
+    return failure or lost or waiting or published or {"kind": "COMPLETE"}
 
 
 def run(environ: Mapping[str, str], catalog_of: CatalogOf) -> int:

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { LakeRun, LakeTableSummary } from '@conexus/hub-api'
-import { LakeCopyRun, LakeRunId, LakeTableName } from '@conexus/hub-api'
+import type { LakeCopyRun, LakeRun, LakeTableSummary } from '@conexus/hub-api'
+import { LakeRunId, LakeTableName } from '@conexus/hub-api'
 import { z } from 'zod'
 import { grantsOf, NO_LAKE } from '../access/test-grants.ts'
 import { personOn } from '../identity/test-hub.ts'
@@ -18,57 +18,20 @@ import {
 import type { On } from './test-lake-list.ts'
 import { listed, named, read, runsOf as tableRunsOf } from './test-lake-list.ts'
 import { written } from './test-lake-progress.ts'
+import {
+  again,
+  closed,
+  counted,
+  given,
+  inEveryRead,
+  opened,
+  openRun,
+  rounds,
+  T1,
+  T2,
+  urlOf,
+} from './test-lake-rounds.ts'
 
-type Close = Parameters<On['hub']['lakeRuns']['closeLakeRun']>[1]
-type RunEnd = Close['end']
-type RunTableCounts = Close['tables'][number]
-
-function urlOf(on: On, connection: string) {
-  return `${on.base}/${connection}/lake-copy/runs`
-}
-
-async function rounds(on: On, connection: string, who = on.ana) {
-  const answered = await read(on, urlOf(on, connection), who)
-  assert.equal(answered.statusCode, 200, answered.body)
-  return z.array(LakeCopyRun).parse(answered.json())
-}
-
-async function opened(on: On, name: string, tables: (typeof NOTAS)[]) {
-  const connection = await on.linked(name)
-  assert.equal((await on.put(connection, { tables, ...DAILY })).statusCode, 200)
-  await on.hub.lakeRuns.idle()
-  return connection
-}
-
-async function openRun(on: On, connection: string) {
-  await on.hub.lakeRuns.idle()
-  const row = (await runsOf(on, connection)).at(-1)
-  assert.ok(row !== undefined)
-  return LakeRunId.parse(row.id)
-}
-
-async function closed(
-  on: On,
-  connection: string,
-  end: RunEnd,
-  tables: RunTableCounts[],
-): Promise<void> {
-  const run = await openRun(on, connection)
-  await on.hub.lakeRuns.closeLakeRun(on.at, { run, end, tables, cause: 'RESULT', machine: null })
-}
-
-async function again(on: On, connection: string) {
-  assert.equal((await on.run(connection)).statusCode, 202)
-}
-
-function counted(table: typeof NOTAS, read: number, startedAt?: string, endedAt?: string) {
-  const name = LakeTableName.parse(table.name)
-  const counts = { name, read, written: read, rounded: 0, rows: read, whole: true }
-  return { ...counts, startedAt: startedAt ?? null, endedAt: endedAt ?? null }
-}
-
-const T1 = '2026-12-06T17:01:00.000Z'
-const T2 = '2026-12-06T17:03:00.000Z'
 const UNREACHABLE = {
   kind: 'ERROR',
   code: 'COPY_SOURCE_UNREACHABLE',
@@ -221,15 +184,6 @@ function stopped(run: LakeRun | null | undefined) {
   return [run.failedTable, run.hiddenTable, run.system?.message ?? null]
 }
 
-async function given(on: On, name: string, role: 'member' | 'developer', current: object) {
-  const person = await on.member(name, role)
-  const to = { kind: 'PERSON', personId: person.id }
-  const grants = grantsOf(on.hub, on.companyId)
-  const answered = await grants.lake(on.ana, to, { ...NO_LAKE, current })
-  assert.equal(answered.statusCode, 204, answered.body)
-  return person
-}
-
 /** The last round of the copy in each of the four reads, and every body they answered. */
 async function fourReads(on: On, connection: string, notas: LakeTableSummary, who: On['ana']) {
   const list = await listed(on, who)
@@ -248,10 +202,6 @@ async function fourReads(on: On, connection: string, notas: LakeTableSummary, wh
     total: view.lastRun?.outcome === 'ERROR' ? view.lastRun.read : null,
     body: [ofConnection.body, ...bodies].join('\n'),
   }
-}
-
-function inEveryRead(stop: unknown[]) {
-  return Array(5).fill(stop)
 }
 
 test('a falha de uma rodada nas quatro leituras: o nome e a resposta só a quem lê a tabela onde parou; sem tabela, a resposta só a quem administra; o total só das tabelas lidas', async (t) => {

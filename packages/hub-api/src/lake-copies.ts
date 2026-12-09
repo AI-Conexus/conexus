@@ -2,6 +2,7 @@ import { LAKE_TABLE_NAME_MAX, LAKE_TABLE_NAME_PATTERN } from '@conexus/app-contr
 import { z } from 'zod'
 import { CompanyId } from './companies.ts'
 import { ConnectionId, LakeUnavailable } from './connectors.ts'
+import { ChangedColumn } from './lake-columns.ts'
 import { defineOperation } from './operation.ts'
 
 export { LAKE_TABLE_NAME_MAX, LAKE_TABLE_NAME_PATTERN }
@@ -39,6 +40,7 @@ export const LAKE_RUN_FAILURE_CODES = [
   'COPY_LAKE_WRITE_FAILED',
   'COPY_PUBLISH_FAILED',
   'COPY_SOURCE_EMPTIED',
+  'COPY_COLUMN_TYPE_CHANGED',
 ] as const
 export const LakeRunFailureCode = z.enum(LAKE_RUN_FAILURE_CODES)
 export type LakeRunFailureCode = z.infer<typeof LakeRunFailureCode>
@@ -119,6 +121,8 @@ export const LakeRun = z.discriminatedUnion('outcome', [
     hiddenTable: z.boolean(),
     /** The system's answer, only for who reads the table; on no table, for who reads every table. */
     system: SystemMessage.nullable(),
+    /** Under `COPY_COLUMN_TYPE_CHANGED`, the column, only for who reads the table; null otherwise. */
+    changedColumn: ChangedColumn.nullable(),
     /** When the Hub starts the next try by itself, as this round's end set it; null: it set none. */
     retryAt: z.iso.datetime().nullable(),
   }),
@@ -244,11 +248,13 @@ export type SetLakeCopy = z.infer<typeof SetLakeCopy>
 /**
  * `whole: true` is Ler tudo de novo: every marked table is read whole. `mayEmpty`
  * is the person saying a table is empty: in this run alone, if it comes back with no row, its rows
- * leave the lake; a table the copy does not mark has no effect.
+ * leave the lake. `wholeTable` is Ler de novo on one table: that table alone is read whole. A table
+ * the copy does not mark has no effect.
  */
 export const RunLakeCopy = z.object({
   whole: z.boolean().default(false),
   mayEmpty: SourceTableId.optional(),
+  wholeTable: SourceTableId.optional(),
 })
 export type RunLakeCopy = z.infer<typeof RunLakeCopy>
 

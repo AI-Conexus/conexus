@@ -14,6 +14,7 @@ from unittest.mock import ANY
 
 import pyarrow as pa
 import pytest
+from pyiceberg.types import DecimalType
 
 from conexus_extraction.contract import Machine, PublishPlan, Spec
 from conexus_extraction.entry import Round
@@ -289,7 +290,7 @@ JANELA = ("TGFEFDVMRSTDIA", "efd_st_media_diaria")
 
 
 def test_a_tabela_que_falha_nao_trava_a_atual_das_que_terminaram(task: Task) -> None:
-    task.lake.create_table(("raw", "sankhya_itens"), schema=pa.schema([("nunota", pa.string())]))
+    _create_raw_the_lake_refuses(task, "sankhya_itens")
     spec = task.spec(NOTAS, ITENS, whole=False)
     assert task.run(spec) == 0
     [result] = task.aws.sent
@@ -308,7 +309,7 @@ def test_a_tabela_que_falha_nao_trava_a_atual_das_que_terminaram(task: Task) -> 
 
 
 def test_a_falha_dita_e_a_da_tabela_mesmo_se_a_atualizacao_tambem_falha(task: Task) -> None:
-    _create_raw_with_mistyped_key(task, "sankhya_itens")
+    _create_raw_the_lake_refuses(task, "sankhya_itens")
     task.athena.refuse = lambda sql: sql.startswith("MERGE")
     assert task.run(task.spec(NOTAS, ITENS, whole=False)) == 0
     assert task.aws.sent[-1]["outcome"]["table"] == "sankhya_itens"
@@ -316,7 +317,7 @@ def test_a_falha_dita_e_a_da_tabela_mesmo_se_a_atualizacao_tambem_falha(task: Ta
 
 
 def test_a_tabela_nunca_comecada_nao_trava_a_atual_das_que_terminaram(task: Task) -> None:
-    _create_raw_with_mistyped_key(task, "sankhya_itens")
+    _create_raw_the_lake_refuses(task, "sankhya_itens")
     spec = task.spec(JANELA, ITENS, NOTAS, whole=False)
     assert task.run(spec) == 0
     [result] = task.aws.sent
@@ -336,7 +337,7 @@ def test_a_tabela_que_terminou_com_linhas_no_lote_entra_inteira(
     assert task.run(first) == 0
     before = _window_keys(task)
     monkeypatch.setenv("TARGET_CONEXUS_BATCH_SIZE_ROWS", "3")
-    _create_raw_with_mistyped_key(task, "sankhya_notas_nfe")
+    _create_raw_the_lake_refuses(task, "sankhya_notas_nfe")
     second = task.spec(JANELA, NFE, whole=False, connection=first["connectionId"])
     assert task.run(second) == 0
     assert task.aws.sent[-1]["outcome"]["table"] == "sankhya_notas_nfe"
@@ -366,8 +367,10 @@ def test_a_falha_antes_do_primeiro_ponto_chega_no_resultado(task: Task) -> None:
     assert result["tables"][0]["rows"] is None
 
 
-def _create_raw_with_mistyped_key(task: Task, name: str) -> None:
-    task.lake.create_table(("raw", name), schema=pa.schema([("nunota", pa.string())]))
+def _create_raw_the_lake_refuses(task: Task, name: str) -> None:
+    """A required column the source never sends: the write fails, and no column changes type."""
+    required = pa.field("exigida", pa.int64(), nullable=False)
+    task.lake.create_table(("raw", name), schema=pa.schema([required]))
 
 
 def _window_keys(task: Task) -> list[str]:
@@ -467,7 +470,7 @@ def test_a_publicacao_que_falha_fecha_com_o_lago_em_dia(
 
 
 def test_a_falha_do_lago_vem_antes_da_publicacao(task: Task, company: Company) -> None:
-    task.lake.create_table(("raw", "sankhya_itens"), schema=pa.schema([("nunota", pa.string())]))
+    _create_raw_the_lake_refuses(task, "sankhya_itens")
     spec = task.spec(NOTAS, ITENS, whole=False)
     _publishing(task, spec, company.publisher)
     assert task.run(spec) == 0
@@ -512,6 +515,67 @@ def test_a_parada_antes_da_publicacao_com_o_parametro_no_lugar(
     assert '"event": "RUN_STOPPED"' in "".join(capfd.readouterr())
 
 
+def _publishing_itens_too(task: Task, spec: Spec, publisher: str) -> None:
+    _publishing(task, spec, publisher)
+    plan_key = spec["publish"]["plan"].removeprefix("s3://") if spec["publish"] else ""
+    plan = json.loads(task.aws.objects[plan_key])
+    itens = {**plan["tables"][0], "lake": "sankhya_itens", "table": "itens", "shadow": "itens__cx"}
+    itens["columns"] = ["vlrtot"]
+    task.aws.objects[plan_key] = json.dumps({"tables": [*plan["tables"], itens]})
+
+
+def test_a_atual_que_ainda_tem_o_tipo_antigo_nao_e_publicada_e_as_outras_sao(
+    task: Task, company: Company
+) -> None:
+    first = task.spec(NOTAS, whole=False)
+    _publishing(task, first, company.publisher)
+    assert task.run(first) == 0
+    aged = company.rows(f"SELECT obj_description('{SCHEMA}.notas'::regclass)")
+    # A whole read that replaced the column in raw and stopped before it finished.
+    with task.lake.load_table(("raw", "sankhya_notas")).update_schema() as evolving:
+        evolving.delete_column("numnota")
+    with task.lake.load_table(("raw", "sankhya_notas")).update_schema() as evolving:
+        evolving.add_column("numnota", DecimalType(12, 2))
+    task.change("tipo/TGFCAB", {"coluna": "NUMNOTA", "tipo": "F", "precisao": 12, "escala": 2})
+    changed = task.spec(NOTAS, ITENS, whole=False, connection=first["connectionId"])
+    _publishing_itens_too(task, changed, company.publisher)
+    assert task.run(changed) == 0
+    result = task.aws.sent[-1]
+    assert (result["outcome"]["code"], result["outcome"]["table"]) == (
+        "COPY_COLUMN_TYPE_CHANGED",
+        "sankhya_notas",
+    )
+    assert result["outcome"]["column"]["name"] == "numnota"
+    assert company.rows(f"SELECT obj_description('{SCHEMA}.notas'::regclass)") == aged
+    assert company.rows(f"SELECT count(*) > 0 FROM {SCHEMA}.itens") == [(True,)]
+
+
+def test_a_tabela_com_a_coluna_que_mudou_nao_e_publicada_e_as_outras_sao(
+    task: Task, company: Company
+) -> None:
+    first = task.spec(NOTAS, whole=False)
+    _publishing(task, first, company.publisher)
+    assert task.run(first) == 0
+    held = company.rows(f"SELECT nunota FROM {SCHEMA}.notas ORDER BY 1")
+    aged = company.rows(f"SELECT obj_description('{SCHEMA}.notas'::regclass)")
+    task.change("tipo/TGFCAB", {"coluna": "NUMNOTA", "tipo": "F", "precisao": 12, "escala": 2})
+    changed = task.spec(NOTAS, ITENS, whole=False, connection=first["connectionId"])
+    _publishing_itens_too(task, changed, company.publisher)
+    assert task.run(changed) == 0
+    result = task.aws.sent[-1]
+    assert (result["outcome"]["code"], result["outcome"]["table"]) == (
+        "COPY_COLUMN_TYPE_CHANGED",
+        "sankhya_notas",
+    )
+    assert result["outcome"]["column"]["name"] == "numnota"
+    by_name = {table["name"]: table for table in result["tables"]}
+    assert by_name["sankhya_notas"]["rows"] is None
+    assert by_name["sankhya_itens"]["rows"] == len(task.source(changed)["sankhya_itens"])
+    assert company.rows(f"SELECT nunota FROM {SCHEMA}.notas ORDER BY 1") == held
+    assert company.rows(f"SELECT obj_description('{SCHEMA}.notas'::regclass)") == aged
+    assert company.rows(f"SELECT count(*) > 0 FROM {SCHEMA}.itens") == [(True,)]
+
+
 EXCLUIDAS = ("TGFCAB_EXC", "minhas_notas_que_sairam")
 
 
@@ -529,7 +593,7 @@ def test_a_lista_com_erro_nao_tira_nada_e_a_tabela_dela_atualiza(task: Task) -> 
     assert task.run(task.spec(EXCLUIDAS, whole=False, connection=connection)) == 0
     task.change("notas/199999", {"acao": "CRIAR"})
     task.lake.drop_table(("raw", EXCLUIDAS[1]))
-    _create_raw_with_mistyped_key(task, EXCLUIDAS[1])
+    _create_raw_the_lake_refuses(task, EXCLUIDAS[1])
     assert task.run(task.spec(NOTAS, EXCLUIDAS, whole=False, connection=connection)) == 0
     assert task.aws.sent[-1]["outcome"]["table"] == EXCLUIDAS[1]
     assert 100000 in _notes(task, EXCLUIDAS[1])
@@ -550,3 +614,31 @@ def test_a_nota_excluida_sai_dos_apps_na_mesma_rodada(task: Task, company: Compa
     assert 100000 not in published
     assert published == _notes(task)
     assert 100000 in _notes(task, EXCLUIDAS[1])
+
+
+def test_a_tabela_que_o_lago_nao_atualizou_vem_antes_da_coluna_que_espera(task: Task) -> None:
+    """The other table's failed write is the one the round says: the Hub tries it again, and the
+    sentence of a changed column would say the other tables were updated."""
+    first = task.spec(NOTAS, ITENS, whole=False)
+    assert task.run(first) == 0
+    task.change("tipo/TGFCAB", {"coluna": "NUMNOTA", "tipo": "F", "precisao": 12, "escala": 2})
+    task.athena.refuse = lambda sql: sql.startswith("MERGE") and "sankhya_itens" in sql
+    assert task.run(task.spec(NOTAS, ITENS, whole=False, connection=first["connectionId"])) == 0
+    assert task.aws.sent[-1]["outcome"] == {
+        "kind": "ERROR",
+        "code": "COPY_LAKE_WRITE_FAILED",
+        "table": "sankhya_itens",
+        "system": None,
+    }
+
+
+def test_a_coluna_que_espera_vem_antes_da_publicacao_que_falha(task: Task) -> None:
+    """Only the code of a changed column shows "Ler de novo"; the next round delivers again."""
+    first = task.spec(NOTAS, ITENS, whole=False)
+    assert task.run(first) == 0
+    task.change("tipo/TGFCAB", {"coluna": "NUMNOTA", "tipo": "F", "precisao": 12, "escala": 2})
+    again = task.spec(NOTAS, ITENS, whole=False, connection=first["connectionId"])
+    _publishing_itens_too(task, again, "postgresql://publica:segredo@127.0.0.1:1/neondb")
+    assert task.run(again) == 0
+    outcome = task.aws.sent[-1]["outcome"]
+    assert (outcome["code"], outcome["table"]) == ("COPY_COLUMN_TYPE_CHANGED", "sankhya_notas")

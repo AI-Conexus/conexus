@@ -1,5 +1,6 @@
 import { writeFileSync } from 'node:fs'
 import {
+  ChangedColumn,
   CompanyId,
   ConnectionId,
   ConnectorId,
@@ -91,6 +92,8 @@ export const CopyTaskResult = z.object({
       code: LakeRunFailureCode,
       table: LakeTableName.nullable(),
       system: SystemMessage.nullable(),
+      /** The column whose type changed, under `COPY_COLUMN_TYPE_CHANGED`; absent from an older image. */
+      column: ChangedColumn.nullable().optional(),
     }).options,
     z.object({ kind: z.literal('INTERRUPTED') }),
   ]),

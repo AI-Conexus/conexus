@@ -183,6 +183,7 @@ test('Dados: a rodada que parou em outra tabela diz que falhou, sem o nome nem a
     failedTable: null,
     system: null,
     hiddenTable: true,
+    changedColumn: null,
   })
   openData(server, { tables: [lakeTable({ lastRun })] }, LIST, 'member')
   const main = await page()

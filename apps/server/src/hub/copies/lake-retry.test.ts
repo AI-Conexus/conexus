@@ -23,8 +23,15 @@ const LISTA = { source: 'TGFCAB_EXC', name: 'sankhya_notas_excluidas', done: tru
 type RunEnd = Parameters<LakeRunOn['runs']['closeLakeRun']>[1]['end']
 type Claim = NonNullable<Parameters<LakeRunOn['runs']['iniciarRodada']>[4]>
 
+const QTDNEG = {
+  name: 'QTDNEG',
+  from: { type: 'bigint', decimal: null },
+  to: { type: 'numeric', decimal: { precision: 12, scale: 2 } },
+} as const
+
 function failure(code: LakeRunFailureCode): RunEnd {
-  return { kind: 'ERROR', code, table: null, system: null }
+  const column = code === 'COPY_COLUMN_TYPE_CHANGED' ? { column: QTDNEG } : {}
+  return { kind: 'ERROR', code, table: null, system: null, ...column }
 }
 
 function closed(on: Pick<LakeRunOn, 'runs' | 'at'>, run: LakeRunId, end: RunEnd) {
@@ -115,6 +122,7 @@ for (const code of [
   'COPY_SOURCE_UNREADABLE',
   'COPY_SOURCE_EMPTIED',
   'COPY_PUBLISH_FAILED',
+  'COPY_COLUMN_TYPE_CHANGED',
 ] as const) {
   test(`${code} não é tentada de novo`, async (t) => {
     const on = await lakeRunOn(t)

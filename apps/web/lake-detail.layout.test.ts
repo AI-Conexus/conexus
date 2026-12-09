@@ -76,6 +76,7 @@ const replies = {
       code: 'COPY_SOURCE_UNREACHABLE',
       failedTable: null,
       hiddenTable: false,
+      changedColumn: null,
       system: null,
       retryAt: null,
       read: 0,

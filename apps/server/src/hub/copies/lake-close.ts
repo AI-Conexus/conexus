@@ -1,4 +1,5 @@
 import type {
+  ChangedColumn,
   CompanyId,
   ConnectionId,
   LakeRunFailureCode,
@@ -20,7 +21,7 @@ import type { FailureLog, Scalar } from '../../platform/failure.ts'
 import { logFailure } from '../../platform/failure.ts'
 import type { StoppedTask } from '../runs/public.ts'
 import { resultLeft } from '../runs/public.ts'
-import { lockForRetry, setRetry } from './lake-retry.ts'
+import { lakeUpToDate, lockForRetry, setRetry } from './lake-retry.ts'
 import { CopyTaskResult } from './lake-task.ts'
 import { lakeRun, lakeTable, lakeTableRun } from './tables.ts'
 
@@ -39,6 +40,8 @@ export type RunEnd =
       code: LakeRunFailureCode
       table: LakeTableName | null
       system: SystemMessage | null
+      /** Under `COPY_COLUMN_TYPE_CHANGED`, the column the round refused. */
+      column?: ChangedColumn | null | undefined
     }>
   | Readonly<{ kind: 'INTERRUPTED' }>
 
@@ -111,6 +114,9 @@ function columnsOf(end: RunEnd) {
     systemStatus: end.system?.status ?? null,
     systemCode: end.system?.code ?? null,
     systemMessage: end.system?.message ?? null,
+    changedColumn: end.column?.name ?? null,
+    changedFrom: end.column?.from ?? null,
+    changedTo: end.column?.to ?? null,
   }
 }
 
@@ -311,16 +317,6 @@ export async function closeLakeRun(
   )
   if (lakeUpToDate(end)) await toldTreatment(deps, at, close.tables)
   return { kind: 'CLOSED', parameter }
-}
-
-/** The errors that leave the lake holding what the round read: a failed delivery to the apps, a table kept for coming back empty. */
-const LAKE_TAKEN: ReadonlySet<LakeRunFailureCode> = new Set([
-  'COPY_PUBLISH_FAILED',
-  'COPY_SOURCE_EMPTIED',
-])
-
-function lakeUpToDate(end: RunEnd): boolean {
-  return end.kind === 'COMPLETE' || (end.kind === 'ERROR' && LAKE_TAKEN.has(end.code))
 }
 
 /**

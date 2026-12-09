@@ -38,6 +38,7 @@ test('a rodada é uma união por resultado: só a que terminou tem contagens, e 
     outcome: 'ERROR',
     failedTable: null,
     hiddenTable: false,
+    changedColumn: null,
     system: null,
     retryAt: null,
   }
@@ -61,7 +62,10 @@ test('a rodada fechada leva a máquina medida ou null; a parada do ECS diz a fra
   )
   const lost = { ...RUN, ...ENDED, outcome: 'ERROR', code: 'COPY_TASK_LOST', failedTable: null }
   const system = { status: null, code: null, message: 'Essential container in task exited' }
-  assert.ok(LakeRun.safeParse({ ...lost, hiddenTable: false, system, retryAt: null }).success)
+  assert.ok(
+    LakeRun.safeParse({ ...lost, hiddenTable: false, system, retryAt: null, changedColumn: null })
+      .success,
+  )
 })
 
 test('gravar a cópia aceita até 60 tabelas e uma data só em dia; rodar agora lê inteiro só se pedido', () => {

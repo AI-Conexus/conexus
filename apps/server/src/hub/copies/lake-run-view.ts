@@ -1,5 +1,5 @@
 import type { ConnectionId, LakeCopyRunTable, LakeTableProgress } from '@conexus/hub-api'
-import { LakeRun, LakeRunMachine, LakeTableId } from '@conexus/hub-api'
+import { LakeColumnKind, LakeRun, LakeRunMachine, LakeTableId } from '@conexus/hub-api'
 import { eq, getTableColumns } from 'drizzle-orm'
 import type { CopyTasks, Where } from '../../platform/aws.ts'
 import type { ReadTx } from '../../platform/database.ts'
@@ -130,10 +130,16 @@ export async function readerOf(
   return { read: await identity.mayReadTables(tx, viewer, ids), copied }
 }
 
+function changedColumnOf(row: RunRow) {
+  if (row.changedColumn === null) return null
+  const [from, to] = [row.changedFrom, row.changedTo].map((kind) => LakeColumnKind.parse(kind))
+  return { name: row.changedColumn, from, to }
+}
+
 /**
- * What of a round's failure the viewer is told (S10): its table and the system's answer go to who
- * reads that table. A failure on no table may name any of them, so its answer goes only to who reads
- * them all.
+ * What of a round's failure the viewer is told (S10): its table, the column that changed type and
+ * the system's answer go to who reads that table. A failure on no table may name any of them, so its
+ * answer goes only to who reads them all.
  */
 function stopOf(row: RunRow, { read, copied }: Reader) {
   const failed = copied.find((table) => table.name === row.failedTable)
@@ -145,6 +151,7 @@ function stopOf(row: RunRow, { read, copied }: Reader) {
     failedTable: told ? row.failedTable : null,
     hiddenTable: !told && row.failedTable !== null,
     system: told && !silent ? { status, code, message } : null,
+    changedColumn: told ? changedColumnOf(row) : null,
   }
 }
 

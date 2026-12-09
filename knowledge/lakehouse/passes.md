@@ -1,6 +1,6 @@
 ---
 title: What a pass keeps
-description: What a copy pass removes from the lake's current tables, when a table that came back empty is kept, and where the tap saves the point the next pass starts from.
+description: What a copy pass removes from the lake's current tables, when a table that came back empty or whose column changed type is kept, and where the tap saves the point the next pass starts from.
 packages:
   - "@conexus/server"
   - "@conexus/connectors"
@@ -20,6 +20,7 @@ code:
   - packages/connectors/src/sankhya/copy-where.ts
   - packages/connector-sdk/src/tables-operation.ts
   - apps/extraction/src/conexus_extraction/update.py
+  - apps/extraction/src/conexus_extraction/target.py
   - apps/server/src/hub/copies/lake-close.ts
   - apps/server/src/hub/copies/lake-retry.ts
   - apps/server/src/hub/copies/lake-spec.ts
@@ -111,8 +112,15 @@ it. A first part with no start date takes the rows with an empty date too. The m
 rereads and the updater's scope under a start date never match an empty date, so such a row changes
 only in a whole read with no start date.
 
-A `COMPLETE` round opens a treatment run, and so does one that ended `COPY_PUBLISH_FAILED` or
-`COPY_SOURCE_EMPTIED`, since the lake holds what the round read
+The [writer](../../apps/extraction/src/conexus_extraction/target.py) compares each column with
+`raw`'s: a decimal with more digits and the same scale widens in place, one with fewer keeps the
+wider type, and any other change, a new scale included, is a type change. Outside a whole read of
+the table, a type change writes nothing to it and the round ends `COPY_COLUMN_TYPE_CHANGED`; the
+other tables are updated and published. A whole read ("Ler de novo", `wholeTable`) replaces the
+column in `raw`, and the updater does so in `current` only when a pending round read it whole.
+
+A `COMPLETE` round opens a treatment run, and so does one that ended `COPY_PUBLISH_FAILED`,
+`COPY_SOURCE_EMPTIED` or `COPY_COLUMN_TYPE_CHANGED`, since the lake holds what the round read
 ([`lake-close.ts`](../../apps/server/src/hub/copies/lake-close.ts)).
 
 A round that ends in a failure that may pass by itself (the source or AWS did not answer, the task

@@ -11,6 +11,7 @@ export {
 export {
   attemptText,
   intervalText,
+  labelOf,
   modeText,
   runFailureText,
   stoppedRunText,

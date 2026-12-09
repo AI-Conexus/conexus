@@ -2,25 +2,39 @@ import { useState } from 'react'
 import { Badge } from '../../ui/badge.tsx'
 import { Button } from '../../ui/button.tsx'
 import { Checkbox } from '../../ui/checkbox.tsx'
-import type { Picks, Table } from './lake-pick.ts'
+import type { MarkedTable, Picks, Table } from './lake-pick.ts'
 import { parentOf, toggled } from './lake-pick.ts'
-import { EmptyDialog } from './lake-read-again.tsx'
+import { EmptyDialog, ReadTableAgainDialog } from './lake-read-again.tsx'
 import {
   columnsText,
   comesWithText,
   INTERRUPTED,
   NAME_FIXED,
+  READ_AGAIN_CONFIRM,
   REALLY_EMPTY,
   sinceOfRowText,
   UP_TO_DATE,
   WHOLE_HISTORY_ROW,
   WITH_ERROR,
 } from './lake-text.ts'
-import { modeText, runFailureText } from './lake-words.ts'
+import { labelOf, modeText, runFailureText } from './lake-words.ts'
 import { RunningBadge } from './run-badge.tsx'
 
 /** The state of a copied table: where it is while the connection's round is open, else how its last one ended. */
-function Status(props: { table: Table; running: boolean; system: string }) {
+/** The lake names of the copied tables, with the labels the texts use for them. */
+function namedOf(all: readonly Table[]) {
+  return all.flatMap((table) =>
+    table.copy.kind === 'MARKED' ? [{ name: table.copy.name, label: table.label }] : [],
+  )
+}
+
+function Status(props: {
+  table: Table
+  all: readonly Table[]
+  running: boolean
+  system: string
+  weekly: boolean
+}) {
   const { copy } = props.table
   const run = copy.kind === 'MARKED' ? copy.lastRun : null
   if (props.running)
@@ -31,40 +45,82 @@ function Status(props: { table: Table; running: boolean; system: string }) {
     return (
       <span className="flex flex-col gap-xs">
         <Badge tone="danger">{WITH_ERROR}</Badge>
-        <span className="text-text-2">{runFailureText(run, props.system)}</span>
+        <span className="text-text-2">
+          {runFailureText(run, props.system, {
+            weekly: props.weekly,
+            label: labelOf(run, namedOf(props.all)),
+          })}
+        </span>
       </span>
     )
   }
   return run.outcome === 'COMPLETE' ? <Badge tone="success">{UP_TO_DATE}</Badge> : null
 }
 
-/** The write that lets a table's rows leave the lake, and whether one is open or being asked. */
-export type Emptying = {
+/**
+ * The writes a table's own failure asks for: its rows leave the lake if it is really empty, or it
+ * alone is read whole again; and whether a round is open or one is being asked.
+ */
+export type TableAsks = {
   running: boolean
   pending: boolean
-  send: (source: Table['source']) => Promise<void>
+  empty: (source: Table['source']) => Promise<void>
+  readAgain: (source: Table['source']) => Promise<void>
 }
 
-/** The last round kept this table's rows because the system answered none of them. */
-function cameBackEmpty({ copy }: Table): boolean {
-  if (copy.kind !== 'MARKED' || copy.lastRun?.outcome !== 'ERROR') return false
-  return copy.lastRun.code === 'COPY_SOURCE_EMPTIED' && copy.lastRun.failedTable === copy.name
+/** The table's last round, when it ended with `code` on this very table. */
+function failedHere({ copy }: Table, code: 'COPY_SOURCE_EMPTIED' | 'COPY_COLUMN_TYPE_CHANGED') {
+  if (copy.kind !== 'MARKED' || copy.lastRun?.outcome !== 'ERROR') return null
+  const run = copy.lastRun
+  return run.code === code && run.failedTable === copy.name ? run : null
 }
 
-function ReallyEmpty(props: { table: Table; emptying: Emptying; editable: boolean }) {
-  const { table, emptying } = props
+function ReallyEmpty(props: { table: Table; asks: TableAsks; editable: boolean }) {
+  const { table, asks } = props
   const [asking, setAsking] = useState(false)
   return (
     <div>
-      <Button disabled={!props.editable || emptying.running} onClick={() => setAsking(true)}>
+      <Button disabled={!props.editable || asks.running} onClick={() => setAsking(true)}>
         {REALLY_EMPTY}
       </Button>
       <EmptyDialog
         open={asking}
         label={table.label}
-        pending={emptying.pending}
+        pending={asks.pending}
         onConfirm={async () => {
-          await emptying.send(table.source)
+          await asks.empty(table.source)
+          setAsking(false)
+        }}
+        onCancel={() => setAsking(false)}
+      />
+    </div>
+  )
+}
+
+function ReadAgain(props: {
+  table: Table
+  editable: boolean
+  run: Extract<NonNullable<MarkedTable['copy']['lastRun']>, { outcome: 'ERROR' }>
+  since: string
+  system: string
+  asks: TableAsks
+}) {
+  const { table, asks } = props
+  const [asking, setAsking] = useState(false)
+  return (
+    <div>
+      <Button disabled={!props.editable || asks.running} onClick={() => setAsking(true)}>
+        {READ_AGAIN_CONFIRM}
+      </Button>
+      <ReadTableAgainDialog
+        open={asking}
+        table={table}
+        column={props.run.changedColumn}
+        since={props.since}
+        system={props.system}
+        pending={asks.pending}
+        onConfirm={async () => {
+          await asks.readAgain(table.source)
           setAsking(false)
         }}
         onCancel={() => setAsking(false)}
@@ -81,11 +137,13 @@ export function CopiedRow(props: {
   running: boolean
   system: string
   editable: boolean
-  emptying: Emptying
+  weekly: boolean
+  asks: TableAsks
   onPicks: (picks: Picks) => void
 }) {
   const { table, picks } = props
   const name = table.copy.kind === 'MARKED' ? table.copy.name : ''
+  const changed = failedHere(table, 'COPY_COLUMN_TYPE_CHANGED')
   const parent = parentOf(props.all, table)
   const withIt = parent !== undefined && picks.marked.has(parent.source) ? parent : undefined
   return (
@@ -103,7 +161,13 @@ export function CopiedRow(props: {
             {table.source}
             {table.columns !== null && ` · ${columnsText(table.columns)}`}
           </span>
-          <Status table={table} running={props.running} system={props.system} />
+          <Status
+            table={table}
+            all={props.all}
+            running={props.running}
+            system={props.system}
+            weekly={props.weekly}
+          />
         </div>
         <p className="flex flex-col text-text-2 sm:flex-row sm:gap-x-md">
           <span>{modeText(table.mode)}</span>
@@ -119,8 +183,18 @@ export function CopiedRow(props: {
         <p className="text-text-2">
           <span className="font-mono text-fact text-text">{name}</span> <span>· {NAME_FIXED}</span>
         </p>
-        {cameBackEmpty(table) && (
-          <ReallyEmpty table={table} emptying={props.emptying} editable={props.editable} />
+        {failedHere(table, 'COPY_SOURCE_EMPTIED') !== null && (
+          <ReallyEmpty table={table} asks={props.asks} editable={props.editable} />
+        )}
+        {changed !== null && (
+          <ReadAgain
+            table={table}
+            editable={props.editable}
+            run={changed}
+            since={props.since ?? ''}
+            system={props.system}
+            asks={props.asks}
+          />
         )}
       </div>
     </li>

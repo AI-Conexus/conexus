@@ -16,7 +16,7 @@ import { Alert } from '../../ui/alert.tsx'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../../ui/collapsible.tsx'
 import { SectionTitle } from '../../ui/list.tsx'
 import { Controls, RunBar } from './lake-copied-controls.tsx'
-import type { Emptying } from './lake-copied-row.tsx'
+import type { TableAsks } from './lake-copied-row.tsx'
 import { CopiedRow } from './lake-copied-row.tsx'
 import type { Picks, Table } from './lake-pick.ts'
 import { copyBody, groupsOf, isMarked, picksOfCopied, prefixOf } from './lake-pick.ts'
@@ -140,11 +140,12 @@ function useCopyWrites(props: Props, edit: Edit) {
     pending: run.isPending,
     submit,
     start,
-    emptying: {
+    asks: {
       running,
       pending: run.isPending,
-      send: (mayEmpty: Table['source']) => start({ whole: false, mayEmpty }),
-    },
+      empty: (mayEmpty: Table['source']) => start({ whole: false, mayEmpty }),
+      readAgain: (wholeTable: Table['source']) => start({ whole: false, wholeTable }),
+    } satisfies TableAsks,
   }
 }
 
@@ -157,7 +158,8 @@ function CopiedList(props: {
   since: string | null
   running: boolean
   editable: boolean
-  emptying: Emptying
+  weekly: boolean
+  asks: TableAsks
   onPicks: (picks: Picks) => void
 }) {
   return groupsOf(props.tables, props.entry.subjects).map((group) => (
@@ -172,7 +174,8 @@ function CopiedList(props: {
           running={props.running}
           system={props.entry.name}
           editable={props.editable}
-          emptying={props.emptying}
+          weekly={props.weekly}
+          asks={props.asks}
           onPicks={props.onPicks}
         />
       ))}
@@ -285,7 +288,8 @@ export function CopiedTables(props: Props & { editable: boolean; readAt: number 
         since={props.lake.startDate}
         running={running}
         editable={props.editable}
-        emptying={writes.emptying}
+        weekly={props.lake.nextFull !== null}
+        asks={writes.asks}
       />
       {props.editable && others.length > 0 && (
         <OtherTables {...shared} others={others} refusal={nameRefusal} />

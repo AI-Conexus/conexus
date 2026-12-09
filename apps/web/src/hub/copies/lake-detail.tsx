@@ -76,7 +76,7 @@ function Page(props: {
         <TabsContent value="runs">
           <Runs
             companyId={companyId}
-            tableId={table.id}
+            table={table}
             system={system}
             tables={props.tables}
             running={table.lastRun?.outcome === 'RUNNING'}

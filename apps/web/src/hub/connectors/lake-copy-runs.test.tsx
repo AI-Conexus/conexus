@@ -54,6 +54,7 @@ function ended(id: string, day: number, fields: object, tables: object[] | null)
       code: 'COPY_SOURCE_UNREACHABLE',
       failedTable: null,
       hiddenTable: false,
+      changedColumn: null,
       system: null,
       ...fields,
     },

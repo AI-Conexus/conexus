@@ -224,6 +224,25 @@ function sessionAnswer(url: URL, token: string, sessions: Sessions): Response | 
   return refused === null && isLogout(url) ? logout(sessions, token) : refused
 }
 
+const TypeChange = z.object({
+  coluna: z.string(),
+  tipo: z.string().length(1),
+  precisao: z.int().min(1).max(38).optional(),
+  escala: z.int().min(0).max(38).optional(),
+})
+
+/** A column's declared type changed, as a Sankhya administrator changes a field in the dictionary. */
+async function typeRoute(request: Request, table: string, tables: CopyTables) {
+  const { coluna, tipo, precisao, escala } = TypeChange.parse(await request.json())
+  const decimal =
+    precisao === undefined || escala === undefined
+      ? undefined
+      : { precision: precisao, scale: escala }
+  return tables.changeType(table, coluna, tipo, decimal)
+    ? json({ tabela: table, coluna })
+    : json({ code: 'NOT_FOUND' }, 404)
+}
+
 /** Esvaziar and devolver a table's rows: whether it did, or `undefined` for another route. */
 function rowsRoute(what: string | undefined, table: string, tables: CopyTables) {
   if (what === 'esvaziar') return tables.empty(table)
@@ -231,7 +250,7 @@ function rowsRoute(what: string | undefined, table: string, tables: CopyTables) 
   return undefined
 }
 
-/** The double's own routes, which no real Sankhya has: a test changes a note, a price, a NF-e, the columns, what a table holds or what its pages answer between two reads. */
+/** The double's own routes, which no real Sankhya has: a test changes a note, a price, a NF-e, the columns or a column's type, what a table holds or what its pages answer between two reads. */
 async function testRoute(
   request: Request,
   url: URL,
@@ -241,6 +260,7 @@ async function testRoute(
   const [, , what, id] = url.pathname.split('/')
   if (request.method !== 'POST') return json({ code: 'NOT_FOUND' }, 404)
   if (what === 'colunas' && id === undefined) return json({ coluna: tables.addColumn() })
+  if (what === 'tipo') return typeRoute(request, id ?? '', tables)
   if (what === 'paginas') return pagesRoute(request, switches)
   const changed = rowsRoute(what, id ?? '', tables)
   if (changed !== undefined)
