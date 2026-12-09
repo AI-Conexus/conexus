@@ -59,7 +59,7 @@ async function lastOf(tx: ReadTx, lakeId: LakeId): Promise<LastStatus> {
     left join ${treatmentModelRun} model on model.run_id = run.id and model.name = chosen.name
     where run.lake_id = ${lakeId} and run.ended_at is not null
     order by chosen.name, run.started_at desc`)
-  const Row = z.object({ name: ModelName, status: z.enum(['BUILT', 'FAILED', 'SKIPPED']) })
+  const Row = z.object({ name: ModelName, status: z.enum(['BUILT', 'HELD', 'FAILED', 'SKIPPED']) })
   return new Map(found.rows.map((row) => Row.parse(row)).map((row) => [row.name, row.status]))
 }
 
@@ -139,8 +139,7 @@ async function modelRunsWritten(
   tx: CommandTx,
   a: Readonly<{ companyId: CompanyId; run: TreatmentRunId; result: TreatTaskResult }>,
 ) {
-  // `model_run` has no HELD status yet; no task sends one while the Hub sends no tests.
-  const recorded = a.result.models.filter((model) => model.status !== 'HELD')
+  const recorded = a.result.models
   if (recorded.length === 0) return
   const versions = await activeVersions(tx)
   await tx.insert(treatmentModelRun).values(

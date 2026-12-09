@@ -39,6 +39,7 @@ export const READS = 'Tabelas que o SQL lê'
 export const NOTHING_READ = 'Nenhuma'
 export const NO_READER = 'Nenhuma tabela lê esta ainda.'
 const NOT_RUN = 'Não rodou na última rodada'
+const HELD = 'Retida na última rodada'
 export const UNCONFIRMED_NEXT = 'Veja a lista de tratamentos antes de salvar de novo.'
 export const UNCONFIRMED_WHAT = 'a proposta'
 export const TABS = {
@@ -141,6 +142,8 @@ export function runText(run: ModelRunView | null): string {
       return rowsText(run.rows, run.at)
     case 'FAILED':
       return failedText(run.failure, run.line)
+    case 'HELD':
+      return HELD
     case 'SKIPPED':
       return NOT_RUN
     default:

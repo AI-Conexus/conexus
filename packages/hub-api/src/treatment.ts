@@ -117,6 +117,7 @@ export const ModelRunView = z.discriminatedUnion('status', [
     line: z.int().min(1).nullable(),
     at: At,
   }),
+  z.object({ status: z.literal('HELD'), at: At }),
   z.object({ status: z.literal('SKIPPED'), at: At }),
 ])
 export type ModelRunView = z.infer<typeof ModelRunView>

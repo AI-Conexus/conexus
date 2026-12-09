@@ -50,6 +50,59 @@ for (const [form, sql, inputs] of [
   })
 }
 
+function readsOf(sql: string) {
+  const read = readModelSql(sql)
+  assert.equal(read.kind, 'QUERY', `${sql} ${JSON.stringify(read)}`)
+  if (read.kind !== 'QUERY') return []
+  return read.reads.map(({ layer, table, start, end }) => [layer, table, sql.slice(start, end)])
+}
+
+for (const [form, sql, reads] of [
+  ['sem aspas', 'select * from tratado.notas', [['tratado', 'notas', 'tratado.notas']]],
+  ['com aspas', 'select * from "negocio"."venda"', [['negocio', 'venda', '"negocio"."venda"']]],
+  [
+    'em maiúsculas e minúsculas misturadas',
+    'select * from Tratado."Notas" n join CURRENT.parceiros p on p.id = n.id',
+    [
+      ['tratado', 'notas', 'Tratado."Notas"'],
+      ['current', 'parceiros', 'CURRENT.parceiros'],
+    ],
+  ],
+  [
+    'a mesma tabela duas vezes, uma posição para cada',
+    'select * from tratado.notas union all select * from "tratado"."notas"',
+    [
+      ['tratado', 'notas', 'tratado.notas'],
+      ['tratado', 'notas', '"tratado"."notas"'],
+    ],
+  ],
+  [
+    'depois de comentário e quebra de linha, com o ponto e vírgula do fim fora',
+    "-- é 'dele'\nselect *\n  from /* x */ negocio.venda v\n;",
+    [['negocio', 'venda', 'negocio.venda']],
+  ],
+  [
+    'a CTE não é uma leitura',
+    'with v as (select 1 from current.a) select * from v',
+    [['current', 'a', 'current.a']],
+  ],
+  ['consulta sem tabela', 'select 1', []],
+] as const) {
+  test(`leitor de SQL dá a posição de cada leitura: ${form}`, () => {
+    assert.deepEqual(readsOf(sql), reads)
+  })
+}
+
+test('leitor de SQL dá posições do SQL que fica, sem o ponto e vírgula do fim', () => {
+  const sql = 'select * from tratado.notas;'
+  const read = readModelSql(sql)
+  assert.equal(read.kind, 'QUERY')
+  if (read.kind !== 'QUERY') return
+  const [only] = read.reads
+  assert.ok(only !== undefined)
+  assert.equal(read.sql.slice(only.start, only.end), 'tratado.notas')
+})
+
 function sqlOf(sql: string) {
   return Object(readModelSql(sql)).sql
 }

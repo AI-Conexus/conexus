@@ -19,7 +19,7 @@ export const treatment = pgSchema('treatment')
 
 const CAUSES = ['COPY', 'NOW'] as const
 const STATES = ['STARTING', 'RUNNING', 'DONE', 'FAILED', 'STOPPED'] as const
-const MODEL_STATUSES = ['BUILT', 'FAILED', 'SKIPPED'] as const
+const MODEL_STATUSES = ['BUILT', 'HELD', 'FAILED', 'SKIPPED'] as const
 
 function listed(values: readonly string[]) {
   return sql.raw(values.map((value) => `'${value}'`).join(', '))

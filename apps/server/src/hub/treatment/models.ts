@@ -15,6 +15,7 @@ import type { CopySource } from '../connectors/public.ts'
 import { treatedColumnType } from '../connectors/public.ts'
 import { lakeOf, markedTablesOf } from '../copies/public.ts'
 import { memberNameColumn } from '../identity/public.ts'
+import { tableReadsOf } from './sql.ts'
 import { treatmentModel, treatmentModelRun, treatmentRun, treatmentVersion } from './tables.ts'
 import { modelNameOf, TreatModel } from './treat-task.ts'
 
@@ -124,6 +125,9 @@ export async function treatModelsOf(
       after: inputs
         .map(({ layer, table }) => modelNameOf(layer, table))
         .filter((name) => built.has(name)),
+      reads: tableReadsOf(model.sql)
+        .map(({ layer, table, start, end }) => ({ start, end, model: modelNameOf(layer, table) }))
+        .filter(({ model: read }) => built.has(read)),
     }),
     inputs,
   }))

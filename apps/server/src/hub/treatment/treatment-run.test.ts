@@ -7,7 +7,16 @@ import { z } from 'zod'
 import { until } from '../../platform/test-until.ts'
 import { TEST_LAKE } from '../copies/test-lake-run.ts'
 import type { TreatmentOn } from './test-treatment.ts'
-import { built, OF_NOTAS, tableOf, treatmentOn, treatResult } from './test-treatment.ts'
+import {
+  built,
+  closedRun,
+  consuming,
+  linesOf,
+  OF_NOTAS,
+  tableOf,
+  treatmentOn,
+  treatResult,
+} from './test-treatment.ts'
 
 const BOTH = ['tratado__sankhya_notas', 'tratado__sankhya_parceiros']
 const RunTask = z.object({
@@ -20,22 +29,6 @@ const RunTask = z.object({
     ),
   }),
 })
-
-function linesOf(on: TreatmentOn, message: string) {
-  return on.hub.lines.filter((line) => line.message === message).map(({ fields }) => fields)
-}
-
-async function consuming(t: TestContext, on: TreatmentOn) {
-  t.after(() => on.hub.lakeRuns.queue.stop())
-  await on.hub.lakeRuns.queue.start()
-}
-
-async function closedRun(on: TreatmentOn, run: string) {
-  await until(async () => {
-    const [row] = await on.rows(`select ended_at from treatment.run where id = $1`, [run])
-    return row?.ended_at !== null
-  }, 'the run closed')
-}
 
 /** The open run closed by its task's result, every model it asked for built. */
 async function builtAll(t: TestContext, on: TreatmentOn) {
