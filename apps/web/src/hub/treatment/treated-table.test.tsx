@@ -266,8 +266,8 @@ test('com duas versões ligadas, a página mostra a mais nova como a ligada, a q
     },
   })
   const page = await main()
-  expect(await page.findByText(/^Ligada: v2/)).toBeTruthy()
-  expect(page.queryByText(/^Ligada: v1/)).toBeNull()
+  expect(await page.findByText('v2 · ligada por Ana Lima em 25/11')).toBeTruthy()
+  expect(page.queryByText(/^v1 · ligada/)).toBeNull()
   fireEvent.click(page.getByRole('tab', { name: 'SQL' }))
   expect(await page.findByText('select nunota, vlrnota')).toBeTruthy()
 })

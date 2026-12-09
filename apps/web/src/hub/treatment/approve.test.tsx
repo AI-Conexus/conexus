@@ -46,6 +46,13 @@ async function openCard() {
   return within(await screen.findByRole('alertdialog', { name: 'Ligar venda v2?' }))
 }
 
+test('o SQL largo do cartão rola e recebe o foco do teclado', async () => {
+  openTreatment(server, waiting())
+  const card = await openCard()
+  const sql = card.getByRole('region', { name: 'SQL' })
+  expect(sql.tabIndex).toBe(0)
+})
+
 test('Ligar abre o cartão com o SQL, as tabelas que ele lê e o que acontece depois', async () => {
   openTreatment(server, waiting())
   const card = await openCard()

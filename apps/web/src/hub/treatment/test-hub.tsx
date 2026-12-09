@@ -191,7 +191,7 @@ function viewOf(fields: Partial<View> = {}): View {
   return { list: listOf(), models: {}, copied: [lakeTable()], ...fields }
 }
 
-/** Opens `path` as a person of `role`, on a Hub that holds `view`; `sent` lists the writes it received. */
+/** Opens `path` as a person of `role`, on a Hub that holds `view`; `sent` lists the writes it received and `history` is the address bar. */
 export function openTreatment(
   server: ReturnType<typeof hubServer>,
   held: {
@@ -227,12 +227,7 @@ export function openTreatment(
       role: held.role ?? 'owner',
     }),
   )
-  render(
-    <Conexus
-      conexus={createConexus(
-        createMemoryHistory({ initialEntries: [held.path ?? `${LIST}?layer=treated`] }),
-      )}
-    />,
-  )
-  return { view, sent }
+  const history = createMemoryHistory({ initialEntries: [held.path ?? `${LIST}?layer=treated`] })
+  render(<Conexus conexus={createConexus(history)} />)
+  return { view, sent, history }
 }
