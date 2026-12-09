@@ -88,7 +88,7 @@ test('o nome sugerido: o prefixo do conector, o da ligação quando o nome já e
   assert.equal(numbered.length, 60, 'o número cabe nos 60')
 })
 
-test('a lista do que saiu: defineTables recusa a que aponta tabela ou chave erradas, ou compara coluna que ninguém segue', () => {
+test('a lista do que saiu: defineTables recusa a que aponta tabela ou chave erradas, ou vem antes da tabela dela', () => {
   const columns = { kind: 'DISCOVERED', exclude: [] } as const
   const base = {
     label: 'x',

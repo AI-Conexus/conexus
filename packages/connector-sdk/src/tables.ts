@@ -145,8 +145,6 @@ export type DiscoveredTable = z.infer<typeof DiscoveredTable>
 
 const Month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/)
 
-/** How many keys one `KEYS` filter takes: Oracle's limit for an `IN` list. */
-
 export const TableFilter = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('ALL') }),
   // the saved point, as the source writes it, or the start date
