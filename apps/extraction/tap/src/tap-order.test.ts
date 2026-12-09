@@ -162,7 +162,8 @@ test('a lista de meses inteira custa o mesmo: uma página e uma contagem por mê
     (sql) => sql.includes('FROM TGFEFDVMRSTDIA T') && !sql.includes('AS MES'),
   )
   const pages = reads.filter((sql) => sql.includes('FETCH NEXT'))
-  assert.deepEqual([pages.length, reads.length - pages.length], [6, 6])
+  const totals = 2 // the whole pass's count of the system, before and after (tap-totals.test.ts)
+  assert.deepEqual([pages.length, reads.length - pages.length], [6, 6 + totals])
 })
 
 test('um passe mensal parado em agosto e retomado em novembro: setembro vem na rodada seguinte', async () => {

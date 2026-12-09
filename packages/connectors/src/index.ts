@@ -107,6 +107,7 @@ export {
   type TreatedColumn,
   type TreatedTable,
   tableCeiling,
+  tableCount,
   tableFailureOf,
   tableMonths,
   tablePrefixOf,

@@ -1,5 +1,12 @@
-import type { LakeFullRead, LakeInterval, LakeRun, LakeTablesOfConnection } from '@conexus/hub-api'
+import type {
+  LakeFullRead,
+  LakeInterval,
+  LakeRun,
+  LakeTablesOfConnection,
+  LakeTableTotals,
+} from '@conexus/hub-api'
 import { LAKE_FULL_READS, LAKE_INTERVALS } from '@conexus/hub-api'
+import { count } from '../../platform/dates.ts'
 
 const INTERVAL_LABELS = {
   '15m': '15 min',
@@ -87,4 +94,24 @@ export function stoppedRunText(
   const where = run.hiddenTable ? 'outra tabela' : run.failedTable
   const failure = runFailureText(run.code, system)
   return where === null ? failure : `Parou em ${where}. ${failure}`
+}
+
+/**
+ * A whole read's totals in words. The system keeps working during the read, so it is counted before
+ * and after: a lake between the two counts is normal, and outside them it is a warning.
+ */
+export function totalsText(
+  { before, after, lake }: LakeTableTotals,
+  system: string,
+): Readonly<{ text: string; warning: boolean }> {
+  const low = Math.min(before, after)
+  const high = Math.max(before, after)
+  const text =
+    low === high
+      ? `No ${system} ${count(low)}, no lago ${count(lake)}`
+      : `No ${system}, de ${count(low)} a ${count(high)} durante a leitura; no lago, ${count(lake)}`
+  if (lake >= low && lake <= high) return { text, warning: false }
+  const outside =
+    'Pode ser movimento durante a leitura. Se a próxima leitura inteira repetir, há linhas que não estão vindo.'
+  return { text: `${text}. ${outside}`, warning: true }
 }

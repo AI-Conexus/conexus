@@ -33,6 +33,7 @@ function lines(...tables: Line[]) {
     read,
     startedAt,
     endedAt,
+    totals: null,
   }))
 }
 
@@ -250,4 +251,37 @@ test('no celular, cada linha diz o tempo e as linhas que tem, no singular quando
     ['Itens das notas', 'Não chegou'],
   ])
   phone.mockRestore()
+})
+
+test('os totais da leitura inteira: entre as duas contagens é neutro, fora delas avisa, e sem totais não há linha', async () => {
+  const tables = lines(
+    ['Notas e pedidos', 'COPIED', 185203],
+    ['Itens', 'COPIED', 402115],
+    ['Financeiro', 'COPIED', 90380],
+    ['Parceiros', 'COPIED', 48210],
+  )
+  const totals = [
+    { before: 185203, after: 185203, lake: 185203 },
+    { before: 402118, after: 402110, lake: 402115 },
+    { before: 90412, after: 90412, lake: 90380 },
+    null,
+  ]
+  const round = ended(
+    'a1',
+    5,
+    { whole: true },
+    tables.map((table, at) => ({ ...table, totals: totals[at] })),
+  )
+  await openRuns({ rounds: [round] })
+  await screen.findByRole('table', { name: 'Rodadas da cópia' })
+  const [equal, moving, outside, none] = cellsOf(tablesOf(5)).map((cells) => cells[0])
+  expect(equal).toBe('Notas e pedidosNo Sankhya 185.203, no lago 185.203')
+  expect(moving).toBe('ItensNo Sankhya, de 402.110 a 402.118 durante a leitura; no lago, 402.115')
+  expect(outside).toBe(
+    'FinanceiroNo Sankhya 90.412, no lago 90.380. Pode ser movimento durante a leitura. Se a próxima leitura inteira repetir, há linhas que não estão vindo.',
+  )
+  expect(none).toBe('Parceiros')
+  const warned = screen.getByText(/Pode ser movimento/)
+  expect(warned.className).toContain('text-warning-text')
+  expect(screen.getByText(/de 402\.110 a/).className).not.toContain('warning')
 })

@@ -123,7 +123,13 @@ export {
   tableFailureOf,
 } from './tables-call.ts'
 export { childFilters } from './tables-child.ts'
-export { discoverTables, readTablePage, tableCeiling, tableMonths } from './tables-read.ts'
+export {
+  discoverTables,
+  readTablePage,
+  tableCeiling,
+  tableCount,
+  tableMonths,
+} from './tables-read.ts'
 export {
   LAKE_NAME_PATTERN,
   LakeTableName,

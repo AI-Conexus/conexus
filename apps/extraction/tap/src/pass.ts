@@ -12,6 +12,8 @@ import { lineOf, recordLine, schemaOf } from './messages.ts'
 import { cutAt, eachMonth, monthsToReread } from './months.ts'
 import { CHANGE_MARGIN_MS, doneOf, inFuture, steppedBack } from './point.ts'
 import { cursorLost, MARKER_REPEATED, orderLost, pointExpired, repeatsMarker } from './stops.ts'
+import type { Counting } from './totals.ts'
+import { sourceCounts, systemRows } from './totals.ts'
 import type { PassDeps } from './tries.ts'
 import { pageOf, tried } from './tries.ts'
 
@@ -113,7 +115,19 @@ function advanced(
   return { pass: read, done: true }
 }
 
-/** A pass from its start: what to ask, the point its end saves, and the version of its rows. */
+function countingOf(
+  reach: TableReach,
+  { table, columns, stream }: RunTable,
+  deps: PassDeps,
+): Counting {
+  return { reach, table, columns, retried: (read) => tried(read, deps, stream) }
+}
+
+/**
+ * A pass from its start: what to ask, the point its end saves, and the version of its rows. A whole
+ * one counts the system's rows, except a table every round reads whole, which counts only when the
+ * Hub asks it whole.
+ */
 async function newPass(
   reach: TableReach,
   run: RunTable,
@@ -121,7 +135,12 @@ async function newPass(
 ): Promise<Pass | TableReadFailed> {
   const plan = await planOf(reach, run, a)
   if ('code' in plan) return plan
+  const counts = plan.whole && (run.table.mode.kind !== 'FULL' || run.whole)
+  const counted = counts
+    ? await systemRows(countingOf(reach, run, a.deps), plan.filters)
+    : undefined
   return {
+    ...(counted === undefined ? {} : { counted }),
     version: a.deps.now(),
     filters: [...plan.filters],
     at: 0,
@@ -151,12 +170,11 @@ export async function readTable(
   function emit(message: SingerMessage) {
     return deps.write(lineOf(message))
   }
-  const key = run.table.key.map((name) => name.toLowerCase())
   await emit({
     type: 'SCHEMA',
     stream: run.stream,
     schema: schemaOf(run.columns),
-    key_properties: key,
+    key_properties: run.table.key.map((name) => name.toLowerCase()),
   })
   const date = startDateLimits(run.table.mode) ? a.startDate : null
   const saved = run.whole ? undefined : before?.pass
@@ -209,9 +227,10 @@ export async function readTable(
       await emit({ type: 'STATE', value: { bookmarks } })
     }
   }
+  const source = await sourceCounts(countingOf(reach, run, deps), pass)
   if (pass.whole)
     await emit({ type: 'ACTIVATE_VERSION', stream: run.stream, version: pass.version })
-  bookmarks[run.stream] = doneOf(run.table, pass, before)
+  bookmarks[run.stream] = { ...doneOf(run.table, pass, before), ...source }
   await emit({ type: 'STATE', value: { bookmarks } })
   return null
 }

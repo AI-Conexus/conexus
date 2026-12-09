@@ -1,5 +1,5 @@
 import type { CompanyId, ConnectionId, LakeCopyRun, LakeCopyRunTable } from '@conexus/hub-api'
-import { ChevronDownIcon } from 'lucide-react'
+import { ChevronDownIcon, TriangleAlertIcon } from 'lucide-react'
 import { useState } from 'react'
 import { clockOf, count, dayMonthAndHour, lengthText } from '../../platform/dates.ts'
 import { sentenceOf } from '../../platform/hub.ts'
@@ -31,7 +31,7 @@ import {
   runTablesLabel,
   tableStateText,
 } from './lake-text.ts'
-import { runFailureText, stoppedRunText } from './lake-words.ts'
+import { runFailureText, stoppedRunText, totalsText } from './lake-words.ts'
 import { RunBadge } from './run-badge.tsx'
 
 /** A span from its start; one still going is as long as when the screen last read it. */
@@ -59,11 +59,23 @@ function State({ state, open }: { state: LakeCopyRunTable['state']; open: boolea
   return <Badge tone={state === 'FAILED' ? 'danger' : 'neutral'}>{text}</Badge>
 }
 
+function Totals(props: { totals: NonNullable<LakeCopyRunTable['totals']>; system: string }) {
+  const { text, warning } = totalsText(props.totals, props.system)
+  if (!warning) return <span className="text-text-2 tabular-nums">{text}</span>
+  return (
+    <span className="flex gap-xs text-warning-text tabular-nums">
+      <TriangleAlertIcon className="size-4 shrink-0" aria-hidden="true" />
+      {text}
+    </span>
+  )
+}
+
 function TableLine(props: {
   table: LakeCopyRunTable
   /** When the open round was last read; null once closed. */
   readAt: number | null
   failure: string | null
+  system: string
 }) {
   const phone = useIsMobile()
   const { table, failure } = props
@@ -80,6 +92,7 @@ function TableLine(props: {
           {phone && (
             <span className="text-text-2 tabular-nums">{phoneCountsText(length, table.read)}</span>
           )}
+          {table.totals !== null && <Totals totals={table.totals} system={props.system} />}
           {failure !== null && <span className="text-danger-text">{failure}</span>}
         </span>
       </TableCell>
@@ -147,6 +160,7 @@ function RoundTables(props: { round: LakeCopyRun; readAt: number; system: string
                   table={table}
                   readAt={run.outcome === 'RUNNING' ? props.readAt : null}
                   failure={table.name === failedIn ? failure : null}
+                  system={props.system}
                 />
               ))}
             </TableBody>

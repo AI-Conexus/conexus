@@ -57,7 +57,13 @@ function openTable(table: Table, progress: ProgressOf) {
     read: said === null || said.state === 'QUEUED' ? null : said.read,
     startedAt: said?.startedAt ?? null,
     endedAt: said?.endedAt ?? null,
+    totals: null,
   }
+}
+
+function totalsOf({ sourceBefore, sourceAfter, sourceLake }: Stored['carried'][number]) {
+  if (sourceBefore === null || sourceAfter === null || sourceLake === null) return null
+  return { before: sourceBefore, after: sourceAfter, lake: sourceLake }
 }
 
 function closedRun(stored: Stored, tables: readonly Table[], run: Stored['runs'][number]) {
@@ -75,6 +81,7 @@ function closedRun(stored: Stored, tables: readonly Table[], run: Stored['runs']
         read: state === 'NOT_REACHED' ? null : own.read,
         startedAt: own.startedAt?.toISOString() ?? null,
         endedAt: own.endedAt?.toISOString() ?? null,
+        totals: totalsOf(own),
       },
     }
   })

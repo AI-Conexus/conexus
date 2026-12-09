@@ -7,6 +7,7 @@ from collections.abc import Callable, Mapping, Sequence
 
 from pyiceberg.catalog import Catalog
 
+from conexus_extraction.contract import Totals
 from conexus_extraction.target import ARRIVAL, CURRENT, RAW, ROUND, ROUND_PREFIX
 
 APPLIED = "conexus.rodada.aplicada"
@@ -27,16 +28,18 @@ class Record(t.TypedDict):
 
     complete: int | None
     reread: dict[str, t.Any] | None
+    source: t.NotRequired[dict[str, int] | None]
     read: t.NotRequired[int]
 
 
 class UpdateCounts(t.NamedTuple):
-    """The rows `current` holds, whether the pass applied read the whole table, and whether it came
-    back with no row and so removed none."""
+    """The rows `current` holds, whether the pass applied read the whole table, whether it came back
+    with no row and so removed none, and the totals of a whole pass."""
 
     rows: int
     whole: bool
     kept: bool = False
+    totals: Totals | None = None
 
 
 class Leaving(t.NamedTuple):
@@ -209,16 +212,31 @@ class Updater:
         columns = [field.name for field in current.schema().fields]
         applied = int(current.properties.get(APPLIED, "0"))
         whole = kept = False
+        totals: Totals | None = None
         # One round at a time, the empty ones included: all pending rows in one `MERGE` lose
         # versions (the lab's P2-E, 218 of 300 histories).
         for order, record in _recorded(raw.properties):
             if order > applied:
                 kept = self._apply(table, order, record, key, columns, mode, since, may_empty)
-                whole = whole or record["complete"] is not None
+                if record["complete"] is not None:
+                    whole = True
+                    # Here, before a later round's rows join the version.
+                    totals = self._totals(table, record["complete"], record.get("source"))
             # Two commits, so a task that falls between them finds the round already applied.
             self._leave_raw(table, order, history)
         rows = self._athena.number(f"SELECT count(*) FROM {_name(CURRENT)}.{_name(table)}")
-        return UpdateCounts(rows=rows, whole=whole, kept=kept)
+        return UpdateCounts(rows=rows, whole=whole, kept=kept, totals=totals)
+
+    def _totals(self, table: str, version: int, source: dict[str, int] | None) -> Totals | None:
+        """The lake's rows of the whole pass, not all of them: a table by month with a start date
+        keeps older months the system's count leaves out. A bookmark saved by an earlier pass
+        carries counts of its own version."""
+        if source is None or source["version"] != version:
+            return None
+        lake = self._athena.number(
+            f"SELECT count_if({VERSION} >= {version}) FROM {_name(CURRENT)}.{_name(table)}"
+        )
+        return {"before": source["before"], "after": source["after"], "lake": lake}
 
     def _apply(
         self,
