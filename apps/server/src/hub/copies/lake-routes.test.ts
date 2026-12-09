@@ -56,6 +56,19 @@ test('a lista da ligação: as tabelas do kit, nada marcado, com o nome sugerido
   assert.equal((await on.get(connection, bia)).statusCode, 200, 'every member reads the list')
 })
 
+test('a lista da ligação com o Sankhya fora do ar: as mesmas tabelas, sem a contagem de colunas', async (t) => {
+  const on = await lakeCopyOn(t)
+  const connection = await on.linked()
+  const reached = on.viewOf(await on.get(connection))
+  await on.served.close()
+
+  const unreached = on.viewOf(await on.get(connection))
+  assert.deepEqual(
+    unreached.tables,
+    reached.tables.map((table) => ({ ...table, columns: null })),
+  )
+})
+
 test('a lista da ligação é a descoberta: cada tabela, origem, modo e coluna da lista de todos', async (t) => {
   const on = await lakeCopyOn(t)
   const view = on.viewOf(await on.get(await on.linked()))
