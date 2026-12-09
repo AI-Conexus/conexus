@@ -4,10 +4,10 @@ import type { Connector } from '@conexus/connectors'
 import { discoverTables } from '@conexus/connectors'
 import { sankhyaFake } from '@conexus/connectors/testing'
 import type { Bookmark } from './messages.ts'
-import type { PassDeps } from './pass.ts'
 import { readTable } from './pass.ts'
 import { senderOf, sessionFor } from './source.ts'
 import { NOW, SANKHYA } from './test-tap.ts'
+import type { PassDeps } from './tries.ts'
 
 function inPagesOf100(): Connector {
   const tables = SANKHYA.tables ?? assert.fail()

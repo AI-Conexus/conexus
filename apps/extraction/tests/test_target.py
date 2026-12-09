@@ -36,14 +36,14 @@ def _records(properties: t.Mapping[str, str]) -> list[dict[str, t.Any]]:
     return [json.loads(v) for name, v in properties.items() if name.startswith(ROUND_PREFIX)]
 
 
-def _when_marked(table: Table) -> tuple[dict[str, t.Any], int] | None:
-    """The record as it first said the pass was complete, and the rows `raw` held then; the update
-    takes it off later."""
+def _when_marked(table: Table, said: str = "complete") -> tuple[dict[str, t.Any], int] | None:
+    """The record as it first said `said`, by default that the pass was complete, and the rows `raw`
+    held then; the update takes it off later."""
     log = table.metadata.metadata_log
     logged = (FromInputFile.table_metadata(table.io.new_input(e.metadata_file)) for e in log)
     for metadata in (*logged, table.metadata):
         for record in _records(metadata.properties):
-            if record["complete"] is not None:
+            if record.get(said) is not None:
                 snapshot = metadata.current_snapshot()
                 summary = None if snapshot is None else snapshot.summary
                 return record, 0 if summary is None else int(summary["total-records"] or 0)
@@ -212,3 +212,13 @@ def test_a_coluna_que_some_fica(task: Task) -> None:
     lake = task.lake.load_table(("raw", "teste_colunas")).scan().to_arrow()
     rows = {row["codigo"]: row["extra"] for row in lake.to_pylist()}
     assert rows == {1: "x", 2: None}
+
+
+def test_a_contagem_do_sistema_fica_no_registro_da_rodada(task: Task) -> None:
+    spec = task.spec(NOTAS)
+    assert task.run(spec) == 0
+    rows = len(task.source(spec)["sankhya_notas"])
+    marked = _when_marked(task.lake.load_table(("raw", "sankhya_notas")), "source")
+    assert marked is not None
+    [record, _] = marked
+    assert record["source"] == {"version": record["complete"], "before": rows, "after": rows}

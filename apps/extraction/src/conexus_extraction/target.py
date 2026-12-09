@@ -25,8 +25,8 @@ CURRENT = "current"
 # Each row says which round brought it and its place among that task's rows (0079, L2 and L5).
 ROUND = "_conexus_rodada"
 ARRIVAL = "_conexus_ordem"
-# `raw` holds one record per round not yet applied: its complete generation, its reread months and
-# the rows the round read.
+# `raw` holds one record per round not yet applied: its complete generation, its reread months, the
+# system's counts around a whole pass and the rows the round read.
 ROUND_PREFIX = "conexus.rodada."
 
 DECIMAL = pa.decimal128(38, 9)
@@ -244,9 +244,10 @@ class TargetConexus(Target):
         # round loses the point of the rows it wrote.
         self.drain_all()
         for stream in ended:
-            if "reread" in bookmarks[stream]:
-                sink = t.cast("LakeSink", self.get_sink(stream))
-                sink.mark(reread=bookmarks[stream]["reread"])
+            held = bookmarks[stream]
+            said = {name: held[name] for name in ("reread", "source") if name in held}
+            if said:
+                t.cast("LakeSink", self.get_sink(stream)).mark(**said)
             self.ended(stream)
 
     def _reset_max_record_age(self) -> None:

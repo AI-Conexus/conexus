@@ -1,4 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite'
+import { deriveOn, linksOn } from './fake-links.ts'
 import { EMPRESAS, inserter } from './fake-register.ts'
 
 const OWNER = 'CONEXUS'
@@ -11,7 +12,7 @@ const CUSTOM_COLUMNS = 10
 export const LARGE_XML_BYTES = 1_048_576 + 4_096
 
 /** A column whose dictionary type the kit's map does not know. */
-export const UNKNOWN_TYPE_COLUMN = 'CAMPO429'
+export const UNKNOWN_TYPE_COLUMN = 'CAMPO425'
 
 /** A physical column the installation's dictionary does not list, as a real TSIEMP has DHALTER (L.2). */
 export const OUTSIDE_DICTIONARY = { table: 'TSIEMP', column: 'DHALTER' } as const
@@ -26,6 +27,8 @@ export type CopyTables = Readonly<{
   price(codprod: number, action: 'ALTERAR' | 'CRIAR' | 'APAGAR', value?: string): boolean
   nfe(nunota: number): boolean
   addColumn(): string
+  /** Invoices an order, or returns a note, as Sankhya's triggers leave it; false when it cannot. */
+  derive: ReturnType<typeof deriveOn>
   /** A table that answers no row until `refill`; false when the copy has no such table. */
   empty(table: string): boolean
   refill(table: string): boolean
@@ -78,7 +81,7 @@ function tipcampo(name: string, declared: string): string {
 
 function wideColumns(decimal: string): readonly (readonly [string, string, string])[] {
   const types = ['TEXT', 'INTEGER', decimal, 'DATE'] as const
-  const plain = Array.from({ length: WIDE_COLUMNS - 11 - CUSTOM_COLUMNS }, (_, at) => {
+  const plain = Array.from({ length: WIDE_COLUMNS - 12 - CUSTOM_COLUMNS }, (_, at) => {
     const name = `CAMPO${String(at + 1).padStart(3, '0')}`
     const type = types[at % types.length] ?? 'TEXT'
     const value =
@@ -249,6 +252,7 @@ function pricesOn(database: DatabaseSync): CopyTables['price'] {
 /** The copy's tables on the double's database, described in its dictionary, and the changes the test routes make. */
 export function copyTablesOn(database: DatabaseSync, decimal: string): CopyTables {
   create(database, decimal)
+  linksOn(database)
   const describe = dictionary(database)
   for (const [table, description] of Object.entries(DESCRIPTIONS)) {
     database.prepare('INSERT INTO TDDTAB VALUES (?, ?, ?)').run(table, description, 'N')
@@ -279,6 +283,7 @@ export function copyTablesOn(database: DatabaseSync, decimal: string): CopyTable
       return done.changes > 0
     },
     price: pricesOn(database),
+    derive: deriveOn(database),
     nfe(nunota) {
       const done = database
         .prepare('UPDATE TGFNFE SET XMLCANC = ? WHERE NUNOTA = ?')

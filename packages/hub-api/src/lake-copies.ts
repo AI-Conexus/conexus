@@ -133,6 +133,17 @@ export const LakeRun = z.discriminatedUnion('outcome', [
 export type LakeRun = z.infer<typeof LakeRun>
 
 /**
+ * A whole read of one table: the system's count before its first page and after its last, and the
+ * rows of that read the lake holds.
+ */
+export const LakeTableTotals = z.object({
+  before: z.int().min(0),
+  after: z.int().min(0),
+  lake: z.int().min(0),
+})
+export type LakeTableTotals = z.infer<typeof LakeTableTotals>
+
+/**
  * How one table went in one round of its connection's copy. An open round says the states of
  * `LakeTableProgress`; a closed one says copied, failed, stopped half way or not reached.
  */
@@ -146,6 +157,8 @@ export const LakeCopyRunTable = z.object({
   read: z.int().min(0).nullable(),
   startedAt: z.iso.datetime().nullable(),
   endedAt: z.iso.datetime().nullable(),
+  /** Null: not a whole read of a system that counts, or the count failed. */
+  totals: LakeTableTotals.nullable(),
 })
 export type LakeCopyRunTable = z.infer<typeof LakeCopyRunTable>
 

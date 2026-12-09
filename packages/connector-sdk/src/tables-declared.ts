@@ -79,6 +79,16 @@ function assertSource(connector: Declaring, tables: ConnectorTables, table: Tabl
   }
 }
 
+/** A child read adds to a pass by change of a source table, and names its parent by the key's first column. */
+function assertChild(table: TableDeclaration): void {
+  const { childOf, mode, source, key } = table
+  if (childOf === undefined) return
+  if (source.kind !== 'TABLE' || mode.kind !== 'CHANGED')
+    throw new Error(`${table.name} is a child, and no source table read by change`)
+  if (childOf.column !== key[0])
+    throw new Error(`${table.name} is a child by ${childOf.column}, not its first key column`)
+}
+
 /** Two tables of one source share only key columns: a discovered one shares every column. */
 function assertSourcesApart(tables: ConnectorTables): void {
   const bySource = new Map<string, TableDeclaration[]>()
@@ -108,6 +118,9 @@ function assertCounts(tables: ConnectorTables): void {
     throw new Error('A page asks rows')
   if (page !== undefined && (!Number.isSafeInteger(page.bytes) || page.bytes < 1))
     throw new Error('A page has bytes')
+  const keys = tables.readTable?.keys
+  if (keys !== undefined && (!Number.isSafeInteger(keys) || keys < 1))
+    throw new Error('A filter by keys names keys')
   const discover = tables.discover
   if (discover !== undefined && (!Number.isSafeInteger(discover.tables) || discover.tables < 1))
     throw new Error('A discovery asks tables')
@@ -131,6 +144,7 @@ function assertTable(connector: Declaring, tables: ConnectorTables, table: Table
   if (mode.kind === 'WINDOW' && (!Number.isSafeInteger(mode.reread) || mode.reread < 1))
     throw new Error(`${table.name} rereads no month`)
   assertSource(connector, tables, table)
+  assertChild(table)
   if (columns.kind === 'DECLARED') {
     assertDeclaredColumns(table, columns.columns)
     return

@@ -12,7 +12,8 @@ request. The agent that writes it never builds it.
 
 The card (objective in the founder's words, the screen test, the track and priority), the study if
 the card had one, [the vision](../../../VISION.md), [architecture](../../../docs/architecture.md),
-and the guide each unit needs.
+and the guide each unit needs, in the spec shape of [the brief](../../references/brief.md). Take
+its first step before step 1.
 
 ## Steps
 

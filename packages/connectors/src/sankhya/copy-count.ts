@@ -1,4 +1,4 @@
-import type { TableCountInput } from '@conexus/connector-sdk'
+import type { ProviderAnswer, TableCountInput } from '@conexus/connector-sdk'
 import {
   defineOperation,
   ExactNumber,
@@ -7,15 +7,21 @@ import {
 } from '@conexus/connector-sdk'
 import { z } from 'zod'
 import { gatewayAnswer } from './answers.ts'
-import { fromSql, whole } from './copy-reads.ts'
+import { whole } from './copy-reads.ts'
+import { fromSql } from './copy-where.ts'
 import { pageQueryRequest, QueriedCells } from './door.ts'
 
 /** A count answers one row with one number. Anything else is no count: a null or a blank read as 0 would end the read. */
-const Counted = ExactNumber.pipe(z.int().min(0))
+export const Counted = ExactNumber.pipe(z.int().min(0))
 
 const Count = z
   .object({ linhas: z.tuple([z.tuple([Counted])]), completo: z.boolean() })
   .transform(({ linhas: [[rows]], completo }) => ({ rows, completo }))
+
+/** The answer of a statement that selects one `COUNT`. */
+export function countedAnswer(answer: ProviderAnswer) {
+  return whole(answer, gatewayAnswer(answer, QueriedCells.pipe(Count)))
+}
 
 export const contarLinhas = defineOperation({
   id: 'contarLinhas',
@@ -34,5 +40,5 @@ export const contarLinhas = defineOperation({
     after: null,
   }),
   request: (input) => pageQueryRequest(`SELECT COUNT(*) AS N ${fromSql(input)}`),
-  answer: (answer) => whole(answer, gatewayAnswer(answer, QueriedCells.pipe(Count))),
+  answer: countedAnswer,
 })

@@ -7,12 +7,17 @@ packages:
   - "@conexus/tap"
 code:
   - apps/extraction/tap/src/pass.ts
+  - apps/extraction/tap/src/tries.ts
   - apps/extraction/tap/src/point.ts
   - apps/extraction/tap/src/months.ts
   - apps/extraction/tap/src/stops.ts
+  - apps/extraction/tap/src/totals.ts
   - packages/connector-sdk/src/tables-read.ts
+  - packages/connector-sdk/src/tables-child.ts
+  - packages/connectors/src/sankhya/copy-children.ts
   - packages/connector-sdk/src/tables-order.ts
   - packages/connectors/src/sankhya/copy-reads.ts
+  - packages/connectors/src/sankhya/copy-where.ts
   - packages/connector-sdk/src/tables-operation.ts
   - apps/extraction/src/conexus_extraction/update.py
   - apps/server/src/hub/copies/lake-close.ts
@@ -30,6 +35,13 @@ it off or is `MANUAL`. The Hub clears each table's saved place and only then giv
 Sunday ([`lake-run.ts`](../../apps/server/src/hub/copies/lake-run.ts)): a whole round that does not
 get that far is tried again at the next regular time, and one that stops later is finished by the
 following rounds from where it stopped.
+
+A whole pass of a table with a count [asks the system for it](../../apps/extraction/tap/src/totals.ts)
+before its first page and after its last, over what the pass reads; a table every round reads whole
+counts only when the Hub asks it whole. After the rows that left are gone, the updater
+[counts the lake's rows of that read](../../apps/extraction/src/conexus_extraction/update.py), and
+the three numbers close with the round for the screen. They warn and never fail the copy: a count
+that fails, or an operation's table, which has none, gives no totals.
 
 A pass that read a table whole, or a window's months, removes the rows it did not bring. When it
 brought no row at all and would remove some, the [updater](../../apps/extraction/src/conexus_extraction/update.py)
@@ -68,6 +80,17 @@ clock, less 10 minutes. A pass of a source table with no row does not move it, a
 more than a day ahead of the task's clock makes the next pass read the table whole. An operation's
 point is the task's clock less the same 10 minutes. It moves even when a read of what changed brings
 no row; a whole read with no row saves none, so the next round reads the table whole.
+
+A table may also be a child (`childOf`, [`tables-child.ts`](../../packages/connector-sdk/src/tables-child.ts)):
+after its own pass by change, it reads every row of each parent that changed since the same point,
+whatever the row's date, since a source can change a child with neither date. The parents are part of
+the pass's saved filters, so a stopped round resumes them and the point moves only when they end;
+their rows alone do not move it. A first load and a whole read skip them, and a start date limits
+their rows as it limits the table. The Sankhya reads notes and items again by `NUNOTA` when a note
+that came from them (`TGFVAR`) changed
+([`copy-children.ts`](../../packages/connectors/src/sankhya/copy-children.ts)): that is how an
+invoiced order stops showing as open. The child read removes no row. A cancelled or deleted invoice
+leaves no link, so its order waits for the weekly whole read.
 
 A table read by month keeps the month its pass was planned in, so a pass resumed in a later month
 rereads the months between. The list of months the source gives only cuts a whole read

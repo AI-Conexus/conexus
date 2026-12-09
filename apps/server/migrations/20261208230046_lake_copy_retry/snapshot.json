@@ -1,8 +1,8 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "fad0045f-2701-42b3-ba48-183e6f9bca3c",
-  "prevIds": ["69857518-3e0c-4343-8d67-a02843564231"],
+  "id": "1b2a19f9-f645-4c22-82df-fe5cee866e4b",
+  "prevIds": ["5572bb2c-3ad0-4ab5-aade-25c6a018dc2a"],
   "ddl": [
     {
       "name": "builder",
@@ -3550,6 +3550,45 @@
       "generated": null,
       "identity": null,
       "name": "ended_at",
+      "entityType": "columns",
+      "schema": "copies",
+      "table": "lake_table_run"
+    },
+    {
+      "type": "bigint",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "source_before",
+      "entityType": "columns",
+      "schema": "copies",
+      "table": "lake_table_run"
+    },
+    {
+      "type": "bigint",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "source_after",
+      "entityType": "columns",
+      "schema": "copies",
+      "table": "lake_table_run"
+    },
+    {
+      "type": "bigint",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "source_lake",
       "entityType": "columns",
       "schema": "copies",
       "table": "lake_table_run"
@@ -10904,6 +10943,13 @@
     {
       "value": "\"read\" >= 0 AND \"written\" >= 0 AND \"rows\" >= 0",
       "name": "lake_table_run_counts",
+      "entityType": "checks",
+      "schema": "copies",
+      "table": "lake_table_run"
+    },
+    {
+      "value": "num_nulls(\"source_before\", \"source_after\", \"source_lake\") IN (0, 3)",
+      "name": "lake_table_run_totals",
       "entityType": "checks",
       "schema": "copies",
       "table": "lake_table_run"

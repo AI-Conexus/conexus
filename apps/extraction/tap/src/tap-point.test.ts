@@ -128,7 +128,9 @@ test('a leitura inteira pedida que volta vazia não guarda ponto, e a rodada seg
   const first = await round()
   const empty = await round({ state: lastState(first), whole: ['TGFCAB'], empty: true })
   assert.equal(activated(empty, 'notas').length, 1)
-  assert.deepEqual(lastState(empty).bookmarks.notas, {})
+  assert.deepEqual(lastState(empty).bookmarks.notas, {
+    source: { version: NOW, before: 0, after: 0 },
+  })
   const next = await round({ state: lastState(empty) })
   assert.equal(ids(next).length, ids(first).length)
   assert.equal(activated(next, 'notas').length, 1)

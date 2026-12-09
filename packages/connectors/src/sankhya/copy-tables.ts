@@ -1,5 +1,6 @@
 import type { TreatedColumn } from '@conexus/connector-sdk'
 import { defineTables } from '@conexus/connector-sdk'
+import { ORDER_OF_A_LINKED_NOTE } from './copy-children.ts'
 import { contarLinhas } from './copy-count.ts'
 import { contarMeses, descobrirTabelas, lerTabela, maiorAlteracao } from './copy-reads.ts'
 import type { Row } from './copy-tables-fiscal.ts'
@@ -31,6 +32,7 @@ const CORE_TABLES: readonly Row[] = [
     table: 'TGFCAB',
     key: ['NUNOTA'],
     mode: changed('DTALTER', false),
+    childOf: ORDER_OF_A_LINKED_NOTE,
     treated: {
       description: 'Notas e pedidos (TGFCAB), limpos: uma linha por nota, com os tipos de negócio.',
       columns: [
@@ -48,6 +50,7 @@ const CORE_TABLES: readonly Row[] = [
     table: 'TGFITE',
     key: ['NUNOTA', 'SEQUENCIA'],
     mode: changed('DTALTER', false),
+    childOf: ORDER_OF_A_LINKED_NOTE,
     treated: {
       description: 'Itens das notas (TGFITE), limpos: uma linha por item de nota.',
       columns: kept(
@@ -282,6 +285,8 @@ export const sankhyaTables = defineTables({
   readTable: {
     operation: lerTabela,
     page: { rows: GATEWAY_ROWS, bytes: 1_048_576 },
+    // Oracle takes at most 1,000 expressions in one `IN` list (ORA-01795).
+    keys: 1000,
     count: contarLinhas,
   },
 })
