@@ -260,6 +260,8 @@ export const Problem = z.object({
   position: ProblemPosition.optional(),
   /** The place, from 0, of the test of the request that a treatment refusal names. */
   test: z.int().min(0).optional(),
+  /** The first part of the body that a `REQUEST_MALFORMED` refuses, as a JSON Pointer (`/tests/0/column`): names and places of the contract, never a value. Only for an operation with `namesRefusedPath`. */
+  path: z.string().optional(),
 })
 export type Problem = z.infer<typeof Problem>
 

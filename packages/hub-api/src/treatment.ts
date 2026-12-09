@@ -220,6 +220,7 @@ export const proposeTreatment = defineOperation({
   path: '/api/companies/{companyId}/data/treated/models',
   bodyLimit: PROPOSAL_BODY,
   input: { params: InCompany, body: ProposeTreatment },
+  namesRefusedPath: true,
   success: { status: 201, body: ProposedTreatment },
   failures: [...PROPOSE, 'TREATMENT_NAME_TAKEN'],
 })
@@ -232,6 +233,7 @@ export const proposeTreatmentVersion = defineOperation({
   path: '/api/companies/{companyId}/data/treated/models/{modelId}/versions',
   bodyLimit: PROPOSAL_BODY,
   input: { params: OfModel, body: ProposeTreatmentVersion },
+  namesRefusedPath: true,
   success: { status: 201, body: VersionView },
   failures: [...PROPOSE, 'TREATMENT_VERSION_CHANGED'],
 })

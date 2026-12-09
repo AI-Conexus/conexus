@@ -207,6 +207,11 @@ export function testOf(response: { json(): unknown }) {
   return Object(response.json()).test
 }
 
+/** The place of the body a malformed request's refusal names. */
+export function pathOf(response: { json(): unknown }) {
+  return Object(response.json()).path
+}
+
 export function linesOf(on: TreatmentOn, message: string) {
   return on.hub.lines.filter((line) => line.message === message).map(({ fields }) => fields)
 }

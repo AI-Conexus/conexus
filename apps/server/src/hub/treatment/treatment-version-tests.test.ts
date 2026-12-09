@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { test } from 'node:test'
 import { codeOf } from '../identity/test-library.ts'
-import { OF_NOTAS, refusalOf, testOf, treatmentOn } from './test-treatment.ts'
+import { OF_NOTAS, pathOf, refusalOf, testOf, treatmentOn } from './test-treatment.ts'
 
 const NOT_NULL = { id: 'sem_nulo', level: 'BLOCK', kind: 'NOT_NULL', column: 'nunota' } as const
 const UNIQUE = { id: 'chave', level: 'WARN', kind: 'UNIQUE', columns: ['nunota'] } as const
@@ -139,19 +139,29 @@ test('testes na versão: cada recusa com o seu código e o índice do teste, sem
   assert.deepEqual(await on.saved(), before)
 })
 
-test('testes na versão: o que o contrato da proposta não aceita é recusado antes de gravar: coluna fora do padrão, __ no id, mais de 30 testes', async (t) => {
+test('testes na versão: o que o contrato da proposta não aceita é recusado antes de gravar, com o caminho do que recusou: coluna fora do padrão, __ no id, mais de 30 testes', async (t) => {
   const on = await treatmentOn(t)
+  const venda = await on.proposed(OF_NOTAS)
+  const before = await on.saved()
   const many = Array.from({ length: 31 }, (_, at) => ({ ...NOT_NULL, id: `teste_${at}` }))
-  for (const tests of [
-    [{ ...NOT_NULL, column: 'Nunota' }],
-    [{ ...NOT_NULL, column: 'nunota; drop table x' }],
-    [{ ...NOT_NULL, id: 'sem__nulo' }],
-    many,
-  ]) {
-    const refused = await on.propose(OF_NOTAS, 'nova', on.ana, 'Nova', tests)
-    assert.deepEqual([refused.statusCode, codeOf(refused)], [400, 'REQUEST_MALFORMED'])
+  for (const [tests, path] of [
+    [[{ ...NOT_NULL, column: 'Nunota' }], '/tests/0/column'],
+    [[UNIQUE, { ...NOT_NULL, column: 'nunota; drop table x' }], '/tests/1/column'],
+    [[UNIQUE, { ...NOT_NULL, id: 'sem__nulo' }], '/tests/1/id'],
+    [many, '/tests'],
+  ] as const) {
+    for (const refused of [
+      await on.propose(OF_NOTAS, 'nova', on.ana, 'Nova', tests),
+      await on.change(venda.id, OF_NOTAS, on.ana, 'Vendas', tests),
+    ]) {
+      assert.deepEqual(
+        [refused.statusCode, codeOf(refused), pathOf(refused)],
+        [400, 'REQUEST_MALFORMED', path],
+      )
+      assert.ok(!refused.body.includes('drop table'), 'the path, never what was typed')
+    }
   }
+  assert.deepEqual(await on.saved(), before)
   const accepted = await on.propose(OF_NOTAS, 'trinta', on.ana, 'Trinta', many.slice(0, 30))
   assert.equal(accepted.statusCode, 201, accepted.body)
-  assert.deepEqual(await on.saved(), [{ models: 1, versions: 1, runs: 0 }])
 })
