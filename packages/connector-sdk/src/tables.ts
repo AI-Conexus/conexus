@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { Operation, OperationId } from './operation.ts'
+import type { Native, Operation, OperationId } from './operation.ts'
 import { OperationId as OperationIdSchema } from './operation.ts'
 import type { TreatedTable } from './tables-treated.ts'
 import { LakeTableName } from './tables-treated.ts'
@@ -336,5 +336,8 @@ export type TableReadFailed = Readonly<{
 }> &
   TableSourceFailure
 
-/** Why a sender gave no answer: the network failed, its deadline ended, or the answer was not one the kit can read. */
-export type TableSendFailure = Readonly<{ kind: 'UNREACHABLE' | 'DEADLINE' | 'UNREADABLE' }>
+/** Why a sender gave no answer: the network failed, its deadline ended, or the answer was not one the kit can read. `native`: what the source said, null when it said nothing. */
+export type TableSendFailure = Readonly<{
+  kind: 'UNREACHABLE' | 'DEADLINE' | 'UNREADABLE'
+  native?: Native | null
+}>
