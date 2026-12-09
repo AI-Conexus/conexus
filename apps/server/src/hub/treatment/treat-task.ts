@@ -3,7 +3,8 @@ import {
   CompanyId,
   LakeTableName,
   NoTemplate,
-  TestId,
+  TestEnd,
+  TREATMENT_TESTS_MAX,
   TreatmentRunId,
   TreatTest,
 } from '@conexus/hub-api'
@@ -33,7 +34,7 @@ export const TreatModel = z
     table: LakeTableName,
     sql: z.string().max(20_000).regex(NoTemplate),
     after: z.array(ModelName),
-    tests: z.array(TreatTest).max(30).default([]),
+    tests: z.array(TreatTest).max(TREATMENT_TESTS_MAX).default([]),
     /** Where the task writes the candidate of a model rebuilt in the same run. */
     reads: z.array(Read).default([]),
   })
@@ -73,12 +74,6 @@ export type TreatTaskSpec = z.infer<typeof TreatTaskSpec>
 /** A code only: Athena's sentence may carry a cell's value, and the result must not. */
 const TreatFailureCode = z.string().regex(/^[A-Z][A-Z_]{2,63}$/)
 
-/** A test's state and count only: Athena's sentence and the failing rows stay out (security S41). */
-const TestEnd = z.discriminatedUnion('outcome', [
-  z.object({ id: TestId, outcome: z.literal('PASS') }),
-  z.object({ id: TestId, outcome: z.literal('FAIL'), failures: z.int().min(1) }),
-  z.object({ id: TestId, outcome: z.literal('ERROR') }),
-])
 const ModelEnd = z.discriminatedUnion('status', [
   z.object({
     name: ModelName,

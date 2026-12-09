@@ -63,6 +63,7 @@ export const treatmentVersion = treatment.table(
     number: integer('number').notNull(),
     sql: text('sql').notNull(),
     inputs: jsonb('inputs').notNull(),
+    tests: jsonb('tests').notNull().default([]),
     hash: text('hash').notNull(),
     proposedBy: text('proposed_by').notNull(),
     proposedAt: timestamp('proposed_at', { withTimezone: true }).notNull(),
@@ -80,6 +81,7 @@ export const treatmentVersion = treatment.table(
     check('treatment_version_number', sql`${table.number} >= 1`),
     check('treatment_version_sql', sql`char_length(${table.sql}) <= 20000`),
     check('treatment_version_inputs', sql`jsonb_typeof(${table.inputs}) = 'array'`),
+    check('treatment_version_tests', sql`jsonb_typeof(${table.tests}) = 'array'`),
     check('treatment_version_hash', sql`${table.hash} ~ '^[0-9a-f]{64}$'`),
     check(
       'treatment_version_approved',
@@ -143,6 +145,8 @@ export const treatmentModelRun = treatment.table(
     rows: integer('rows'),
     failure: text('failure'),
     line: integer('line'),
+    // Null before the tests existed, and on a model that failed or was skipped.
+    tests: jsonb('tests'),
   },
   (table) => [
     foreignKey({
@@ -169,6 +173,10 @@ export const treatmentModelRun = treatment.table(
     check(
       'treatment_model_run_line',
       sql`${table.line} IS NULL OR (${table.status} = 'FAILED' AND ${table.line} >= 1)`,
+    ),
+    check(
+      'treatment_model_run_tests',
+      sql`${table.tests} IS NULL OR (${table.status} IN ('BUILT', 'HELD') AND jsonb_typeof(${table.tests}) = 'array')`,
     ),
     policy(SCOPE_ROLES.COMPANY, 'all', OWN_COMPANY),
   ],

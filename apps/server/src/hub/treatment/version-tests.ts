@@ -1,0 +1,40 @@
+import type { CompanyId, LakeTableName, TreatTest } from '@conexus/hub-api'
+import type { ReadTx } from '../../platform/database.ts'
+import { Failure } from '../../platform/failure.ts'
+import type { TreatmentReads } from './models.ts'
+import { knownTablesOf, refusedUnknown } from './models.ts'
+import { readModelSql } from './sql.ts'
+
+function invalid(test: number) {
+  return new Failure('TREATMENT_TEST_INVALID', { named: { test } })
+}
+
+/** A control is one `SELECT` that reads only `current`: the SQL's own refusals, and a test index on each. */
+function checkedControl(control: string, test: number) {
+  const read = readModelSql(control)
+  if (read.kind === 'REFUSED') throw new Failure(read.code, { named: { ...read.detail, test } })
+  if (read.inputs.some(({ layer }) => layer !== 'current')) throw invalid(test)
+}
+
+/**
+ * The tests of a proposal, refused with the place of the first one that is not accepted. The shape of
+ * each (columns, ids, the count) is the contract's own; here are what it cannot say: a repeated id, a
+ * control that reads past `current`, and a relation to a table the company lacks.
+ */
+export async function checkTests(
+  reads: TreatmentReads,
+  tx: ReadTx,
+  at: Readonly<{ companyId: CompanyId; name: LakeTableName }>,
+  tests: readonly TreatTest[],
+): Promise<void> {
+  const repeated = tests.findIndex(({ id }, place) => tests.findIndex((t) => t.id === id) !== place)
+  if (repeated !== -1) throw invalid(repeated)
+  for (const [place, test] of tests.entries()) {
+    if (test.kind === 'MATCH') checkedControl(test.control, place)
+  }
+  const relations = tests.flatMap((test) => (test.kind === 'RELATIONSHIP' ? [test.to] : []))
+  if (relations.length === 0) return
+  const knows = await knownTablesOf(reads, tx, at.companyId, at.name)
+  const unknown = relations.find(({ layer, table }) => !knows({ layer, table }))
+  if (unknown !== undefined) refusedUnknown(unknown)
+}

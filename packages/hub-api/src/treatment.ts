@@ -34,9 +34,10 @@ export const NoTemplate = /^(?![\s\S]*\{[{%#])[\s\S]+$/
 /** `BLOCK` keeps the published table when the test fails; `WARN` swaps and says so. */
 export const TestLevel = z.enum(['BLOCK', 'WARN'])
 export type TestLevel = z.infer<typeof TestLevel>
+/** Never `__`: a test's node in the dbt project is `<model>__<id>`, so two pairs could name one node (#2007). */
 export const TestId = z
   .string()
-  .regex(/^[a-z][a-z0-9_]{0,79}$/)
+  .regex(/^(?!.*__)[a-z][a-z0-9_]{0,79}$/)
   .brand('TestId')
 export type TestId = z.infer<typeof TestId>
 const TestColumn = z.string().regex(/^[a-z][a-z0-9_]{0,59}$/)
@@ -88,6 +89,25 @@ export const TreatTest = z.discriminatedUnion('kind', [
 ])
 export type TreatTest = z.infer<typeof TreatTest>
 
+/** A test's state and count only: Athena's sentence and the failing rows stay out (security S41). */
+export const TestEnd = z.discriminatedUnion('outcome', [
+  z.object({ id: TestId, outcome: z.literal('PASS') }),
+  z.object({ id: TestId, outcome: z.literal('FAIL'), failures: z.int().min(1) }),
+  z.object({ id: TestId, outcome: z.literal('ERROR') }),
+])
+export type TestEnd = z.infer<typeof TestEnd>
+
+/** A test of a table and where it comes from, with its last result; null: it has not run. */
+export const TestView = z.object({
+  test: TreatTest,
+  origin: z.enum(['MOLD', 'VERSION']),
+  last: TestEnd.nullable(),
+})
+export type TestView = z.infer<typeof TestView>
+
+/** At most this many tests in one version. */
+export const TREATMENT_TESTS_MAX = 30
+
 export const TREATMENT_DESCRIPTION_MAX = 500
 export const TREATMENT_SQL_MAX = 20_000
 const Description = z.string().max(TREATMENT_DESCRIPTION_MAX)
@@ -100,6 +120,7 @@ export const VersionView = z.object({
   sql: z.string(),
   inputs: z.array(TableRef),
   hash: VersionHash,
+  tests: z.array(TreatTest),
   /** The person's name. */
   proposedBy: z.string(),
   proposedAt: At,
@@ -110,14 +131,20 @@ export const VersionView = z.object({
 export type VersionView = z.infer<typeof VersionView>
 
 export const ModelRunView = z.discriminatedUnion('status', [
-  z.object({ status: z.literal('BUILT'), rows: z.int().min(0), at: At }),
+  z.object({
+    status: z.literal('BUILT'),
+    rows: z.int().min(0),
+    /** Absent in a run written before the tests existed. */
+    tests: z.array(TestEnd).optional(),
+    at: At,
+  }),
   z.object({
     status: z.literal('FAILED'),
     failure: z.string(),
     line: z.int().min(1).nullable(),
     at: At,
   }),
-  z.object({ status: z.literal('HELD'), at: At }),
+  z.object({ status: z.literal('HELD'), tests: z.array(TestEnd), at: At }),
   z.object({ status: z.literal('SKIPPED'), at: At }),
 ])
 export type ModelRunView = z.infer<typeof ModelRunView>
@@ -152,6 +179,10 @@ export const TreatedTable = z.discriminatedUnion('layer', [
     ),
     readBy: z.array(TableRef),
     lastRun: ModelRunView.nullable(),
+    /** The mold's tests, each with its last result. */
+    tests: z.array(TestView),
+    /** While the last run is `HELD`, the end of the last run that built; else null. */
+    lastBuiltAt: At.nullable(),
   }),
   z.object({
     layer: z.literal('negocio'),
@@ -164,6 +195,10 @@ export const TreatedTable = z.discriminatedUnion('layer', [
     proposal: VersionView.nullable(),
     readBy: z.array(TableRef),
     lastRun: ModelRunView.nullable(),
+    /** The active version's tests, each with its last result. */
+    tests: z.array(TestView),
+    /** While the last run is `HELD`, the end of the last run that built; else null. */
+    lastBuiltAt: At.nullable(),
   }),
 ])
 export type TreatedTable = z.infer<typeof TreatedTable>
@@ -195,6 +230,7 @@ export const ProposeTreatment = z.object({
   name: LakeTableName,
   description: Description,
   sql: Sql,
+  tests: z.array(TreatTest).max(TREATMENT_TESTS_MAX).default([]),
 })
 export type ProposeTreatment = z.infer<typeof ProposeTreatment>
 
@@ -206,7 +242,11 @@ export const ProposedTreatment = z.object({
 })
 export type ProposedTreatment = z.infer<typeof ProposedTreatment>
 
-export const ProposeTreatmentVersion = z.object({ sql: Sql, description: Description })
+export const ProposeTreatmentVersion = z.object({
+  sql: Sql,
+  description: Description,
+  tests: z.array(TreatTest).max(TREATMENT_TESTS_MAX).default([]),
+})
 export type ProposeTreatmentVersion = z.infer<typeof ProposeTreatmentVersion>
 
 const InCompany = z.object({ companyId: CompanyId })
@@ -226,6 +266,7 @@ const PROPOSE = [
   'TREATMENT_INPUT_UNQUALIFIED',
   'TREATMENT_INPUT_UNKNOWN',
   'TREATMENT_INPUT_CYCLE',
+  'TREATMENT_TEST_INVALID',
 ] as const
 
 export const listTreatedTables = defineOperation({

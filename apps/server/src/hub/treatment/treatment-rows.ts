@@ -151,6 +151,7 @@ async function modelRunsWritten(
       rows: model.status === 'BUILT' ? model.rows : null,
       failure: model.status === 'FAILED' ? model.failure : null,
       line: model.status === 'FAILED' ? model.line : null,
+      tests: model.status === 'BUILT' || model.status === 'HELD' ? model.tests : null,
     })),
   )
 }

@@ -258,6 +258,8 @@ export const Problem = z.object({
   /** The table a treatment refusal names, as `area.table`; `TREATMENT_INPUT_UNQUALIFIED` gives it as the SQL writes it. */
   table: z.string().optional(),
   position: ProblemPosition.optional(),
+  /** The place, from 0, of the test of the request that a treatment refusal names. */
+  test: z.int().min(0).optional(),
 })
 export type Problem = z.infer<typeof Problem>
 

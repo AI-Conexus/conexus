@@ -33,6 +33,7 @@ export function version(fields: Record<string, unknown> = {}): VersionView {
     sql: 'select nunota\nfrom current.sankhya_notas',
     inputs: [{ layer: 'current', table: 'sankhya_notas' }],
     hash: HASH,
+    tests: [],
     proposedBy: 'Ana Lima',
     proposedAt: '2026-11-25T17:00:00.000Z',
     approvedBy: null,
@@ -68,6 +69,8 @@ export function notas(fields: Record<string, unknown> = {}): TreatedTable {
     ],
     readBy: [],
     lastRun: null,
+    tests: [],
+    lastBuiltAt: null,
     ...fields,
   })
 }
@@ -83,6 +86,8 @@ export function venda(fields: Record<string, unknown> = {}): TreatedTable {
     proposal: null,
     readBy: [],
     lastRun: null,
+    tests: [],
+    lastBuiltAt: null,
     ...fields,
   })
 }

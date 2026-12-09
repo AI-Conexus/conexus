@@ -207,3 +207,43 @@ test('tratamento: o banco recusa uma segunda rodada aberta, um nome repetido e u
     await assert.rejects(asOwner(statement), { constraint })
   }
 })
+
+test('tratamento: a versão nasce sem testes, a rodada já gravada fica sem testes, e o banco recusa testes que não são uma lista ou que não são de uma rodada construída ou retida', async (t) => {
+  const { asOwner } = await seeded(t)
+  assert.deepEqual(
+    await asOwner(`select tests from treatment.version where id = 'version-a'`),
+    [{ tests: [] }],
+    'a version written before has none',
+  )
+  assert.deepEqual(
+    await asOwner(`select tests from treatment.model_run where run_id = 'run-a'`),
+    [{ tests: null }],
+    'a run written before has none',
+  )
+  const list = `'[{"id":"chave","outcome":"PASS"}]'`
+  await asOwner(`update treatment.model_run set tests = ${list} where run_id = 'run-a'`)
+  await asOwner(
+    `update treatment.model_run set status = 'HELD', rows = null, tests = ${list} where run_id = 'run-a'`,
+  )
+  for (const [constraint, statement] of [
+    ['treatment_version_tests', `update treatment.version set tests = '{}' where id = 'version-a'`],
+    [
+      'treatment_version_tests',
+      `update treatment.version set tests = 'null' where id = 'version-a'`,
+    ],
+    [
+      'treatment_model_run_tests',
+      `update treatment.model_run set tests = '{}' where run_id = 'run-a'`,
+    ],
+    [
+      'treatment_model_run_tests',
+      `update treatment.model_run set status = 'SKIPPED', tests = ${list} where run_id = 'run-a'`,
+    ],
+    [
+      'treatment_model_run_tests',
+      `update treatment.model_run set status = 'FAILED', failure = 'X', tests = ${list} where run_id = 'run-a'`,
+    ],
+  ] as const) {
+    await assert.rejects(asOwner(statement), { constraint }, statement)
+  }
+})

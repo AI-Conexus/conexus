@@ -27,6 +27,8 @@ export type Named = Readonly<{
   agents?: ProblemAgents
   table?: string
   position?: ProblemPosition
+  /** The place, from 0, of the test of the request that the refusal names. */
+  test?: number
 }>
 
 export class Failure extends Error {

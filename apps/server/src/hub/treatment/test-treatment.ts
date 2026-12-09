@@ -102,19 +102,36 @@ export async function treatmentOn(t: TestContext, options: Options = {}) {
   await on.hub.lakeRuns.idle()
   const base = `/api/companies/${on.companyId}/data/treated`
   const models = `${base}/models`
-  function propose(sql: string, name = 'venda', who: Person = on.ana, description = 'Vendas') {
-    return post(on.hub, who, models, { name, description, sql })
+  function propose(
+    sql: string,
+    name = 'venda',
+    who: Person = on.ana,
+    description = 'Vendas',
+    tests: readonly object[] = [],
+  ) {
+    return post(on.hub, who, models, { name, description, sql, tests })
   }
-  async function proposed(sql: string, name = 'venda') {
-    const response = await propose(sql, name)
+  async function proposed(sql: string, name = 'venda', tests: readonly object[] = []) {
+    const response = await propose(sql, name, on.ana, 'Vendas', tests)
     assert.equal(response.statusCode, 201, response.body)
     return ProposedTreatment.parse(response.json())
   }
-  function change(id: string, sql: string, who: Person = on.ana, description = 'Vendas') {
-    return post(on.hub, who, `${models}/${id}/versions`, { sql, description })
+  function change(
+    id: string,
+    sql: string,
+    who: Person = on.ana,
+    description = 'Vendas',
+    tests: readonly object[] = [],
+  ) {
+    return post(on.hub, who, `${models}/${id}/versions`, { sql, description, tests })
   }
-  async function changed(id: string, sql: string, description?: string) {
-    const response = await change(id, sql, on.ana, description)
+  async function changed(
+    id: string,
+    sql: string,
+    description?: string,
+    tests: readonly object[] = [],
+  ) {
+    const response = await change(id, sql, on.ana, description, tests)
     assert.equal(response.statusCode, 201, response.body)
     return VersionView.parse(response.json())
   }
@@ -180,6 +197,11 @@ export function tableOf(view: TreatedTables, layer: 'tratado' | 'negocio', name:
 export function refusalOf(response: { statusCode: number; json(): unknown }) {
   const { code, table, position } = Object(response.json())
   return { status: response.statusCode, code, table, position }
+}
+
+/** The index of the test a refusal names, which `refusalOf` leaves out. */
+export function testOf(response: { json(): unknown }) {
+  return Object(response.json()).test
 }
 
 export function linesOf(on: TreatmentOn, message: string) {

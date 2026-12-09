@@ -25,6 +25,10 @@ export const TREATMENT_FAILURES = {
     ...USER_422,
     phrase: 'Este tratamento leria a própria tabela, direto ou por outro tratamento.',
   },
+  TREATMENT_TEST_INVALID: {
+    ...USER_422,
+    phrase: 'Confira o teste: o que ele diz não é aceito.',
+  },
   TREATMENT_NAME_TAKEN: { ...USER_409, phrase: 'Outro tratamento da empresa já tem este nome.' },
   TREATMENT_VERSION_CHANGED: {
     ...USER_409,

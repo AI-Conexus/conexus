@@ -1,9 +1,12 @@
 import { createHash, randomUUID } from 'node:crypto'
 import type {
   CompanyId,
+  LakeTableName,
   PersonId,
   ProposeTreatment,
   ProposeTreatmentVersion,
+  TableRef,
+  TreatTest,
 } from '@conexus/hub-api'
 import { TreatmentModelId } from '@conexus/hub-api'
 import { and, eq, isNull, max, sql } from 'drizzle-orm'
@@ -15,6 +18,7 @@ import type { TreatmentReads } from './models.ts'
 import { businessModelOf, checkInputs, treatmentLakeOf, versionOf } from './models.ts'
 import { readModelSql } from './sql.ts'
 import { treatmentModel, treatmentVersion } from './tables.ts'
+import { checkTests } from './version-tests.ts'
 
 export type VersionDeps = TreatmentReads & Readonly<{ database: Database; identity: IdentityPorts }>
 
@@ -42,14 +46,23 @@ async function refusedIfTaken<T>(work: () => Promise<T>): Promise<T> {
   }
 }
 
-async function checkedProposal(deps: VersionDeps, tx: ReadTx, at: Asked, text: string) {
+type Proposal = Pick<ProposeTreatment, 'sql' | 'tests'> & Readonly<{ name: LakeTableName }>
+
+/** `tests` joins the hash only when there are some, so a version with none keeps the hash it always had. */
+function hashOf(sql: string, inputs: readonly TableRef[], tests: readonly TreatTest[]) {
+  const hashed = tests.length === 0 ? { sql, inputs } : { sql, inputs, tests }
+  return createHash('sha256').update(JSON.stringify(hashed)).digest('hex')
+}
+
+async function checkedProposal(deps: VersionDeps, tx: ReadTx, at: Asked, body: Proposal) {
   const lake = await treatmentLakeOf(deps, tx, at.companyId)
   if (lake.state !== 'CURRENT') throw new Failure('LAKE_NOT_READY')
-  const read = readModelSql(text)
+  const read = readModelSql(body.sql)
   if (read.kind === 'REFUSED') throw new Failure(read.code, { named: read.detail })
   const { sql, inputs } = read
-  const hash = createHash('sha256').update(JSON.stringify({ sql, inputs })).digest('hex')
-  return { sql, inputs, hash }
+  const { tests, name } = body
+  await checkTests(deps, tx, { companyId: at.companyId, name }, tests)
+  return { sql, inputs, tests, hash: hashOf(sql, inputs, tests) }
 }
 
 async function insertVersion(
@@ -70,7 +83,7 @@ export function createModel(deps: VersionDeps, at: Asked, body: ProposeTreatment
   return refusedIfTaken(() =>
     deps.identity.commandAs(whoOf(at), 'proposeTreatment', async (tx) => {
       await lockCompanyProposals(tx, at.companyId)
-      const read = await checkedProposal(deps, tx, at, body.sql)
+      const read = await checkedProposal(deps, tx, at, body)
       const { name, description } = body
       const id = TreatmentModelId.parse(randomUUID())
       await tx.insert(treatmentModel).values({
@@ -90,7 +103,7 @@ export function addVersion(deps: VersionDeps, at: OfModel, body: ProposeTreatmen
     deps.identity.commandAs(whoOf(at), 'proposeTreatment', async (tx) => {
       await lockCompanyProposals(tx, at.companyId)
       const model = await businessModelOf(tx, at.modelId)
-      const read = await checkedProposal(deps, tx, at, body.sql)
+      const read = await checkedProposal(deps, tx, at, { ...body, name: model.name })
       await checkInputs(deps, tx, at.companyId, { name: model.name, inputs: read.inputs })
       const number = Math.max(0, ...model.versions.map((version) => version.number)) + 1
       await tx

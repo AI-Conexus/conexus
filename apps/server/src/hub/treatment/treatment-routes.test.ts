@@ -21,6 +21,7 @@ test('propor: o modelo e a versão 1, com as tabelas que o SQL lê, sem rodar na
         { layer: 'tratado', table: 'sankhya_notas' },
       ],
       hash: 64,
+      tests: [],
       proposedBy: 'Ana Lima',
       proposedAt: 'string',
       approvedBy: null,
