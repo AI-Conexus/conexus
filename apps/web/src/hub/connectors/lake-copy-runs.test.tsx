@@ -44,6 +44,8 @@ function ended(id: string, day: number, fields: object, tables: object[] | null)
       startedAt: at(14, 0, day),
       endedAt: at(14, 18, day),
       whole: false,
+      attempt: 1,
+      retryAt: null,
       outcome: 'COMPLETE',
       read: 0,
       written: 0,
@@ -65,6 +67,7 @@ function open(tables: object[]) {
       id: '00000000-0000-4000-8000-0000000000f1',
       startedAt: new Date(Date.now() - 370_000).toISOString(),
       whole: false,
+      attempt: 1,
       outcome: 'RUNNING',
       stopping: false,
       progress: null,
@@ -251,6 +254,17 @@ test('no celular, cada linha diz o tempo e as linhas que tem, no singular quando
     ['Itens das notas', 'Não chegou'],
   ])
   phone.mockRestore()
+})
+
+test('a rodada que é nova tentativa diz qual, sob a hora dela; a primeira não diz nada', async () => {
+  await openRuns({
+    rounds: [ended('e2', 8, { attempt: 2 }, []), ended('e1', 7, {}, [])],
+  })
+  await screen.findByRole('table', { name: 'Rodadas da cópia' })
+  expect(screen.getAllByText(/tentativa/).map((line) => line.textContent)).toEqual([
+    'tentativa\u00a02\u00a0de\u00a03',
+  ])
+  expect(roundButton(8).parentElement?.textContent).toContain('tentativa\u00a02\u00a0de\u00a03')
 })
 
 test('os totais da leitura inteira: entre as duas contagens é neutro, fora delas avisa, e sem totais não há linha', async () => {

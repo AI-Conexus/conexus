@@ -31,7 +31,7 @@ function Status(props: { table: Table; running: boolean; system: string }) {
     return (
       <span className="flex flex-col gap-xs">
         <Badge tone="danger">{WITH_ERROR}</Badge>
-        <span className="text-text-2">{runFailureText(run.code, props.system)}</span>
+        <span className="text-text-2">{runFailureText(run, props.system)}</span>
       </span>
     )
   }

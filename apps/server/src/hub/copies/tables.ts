@@ -59,6 +59,8 @@ export const lakeCopy = copies.table(
       .default(LAKE_FULL_READ_DEFAULT),
     /** When the clock next reads every table; a time that passed is a whole read still owed. */
     fullDueAt: instant('full_due_at'),
+    /** When the clock tries a failed round again; any start clears it (`lake-retry.ts`). */
+    retryDueAt: instant('retry_due_at'),
   },
   (table) => [
     primaryKey({ columns: [table.companyId, table.connectionId] }),
@@ -94,7 +96,15 @@ export const lakeRun = copies.table(
     systemCode: text('system_code'),
     systemMessage: text('system_message'),
     taskArn: text('task_arn'),
+    /**
+     * The round's try in its retry chain (1 to 3). Not the task's `attempt`, which stays the start
+     * attempt of this one round (decision 0076).
+     */
     attempt: integer('attempt').notNull(),
+    /** What the round was asked lets its failure be tried again: no first load, no confirmed-empty table. */
+    retryable: boolean('retryable').notNull().default(false),
+    /** The next try this round's failure set; cleared when it is dropped before it runs. */
+    retryAt: instant('retry_at'),
     /** The person who first asked this round to stop; it stays however the round ends. */
     stoppedBy: text('stopped_by'),
     cpuAllocated: numeric('cpu_allocated', { precision: 5, scale: 2, mode: 'number' }),
@@ -136,6 +146,7 @@ export const lakeRun = copies.table(
       sql`${table.taskArn} IS NULL OR ${table.taskArn} LIKE 'arn:aws:ecs:%'`,
     ),
     check('lake_run_attempt', sql`${table.attempt} >= 1`),
+    check('lake_run_retry', sql`${table.retryAt} IS NULL OR ${table.outcome} = 'ERROR'`),
     check(
       'lake_run_machine',
       sql`(${table.cpuAllocated} IS NULL AND ${table.memoryAllocatedMib} IS NULL AND ${table.cpuPeak} IS NULL AND ${table.memoryPeakMib} IS NULL AND ${table.machineSamples} IS NULL) OR (${table.cpuAllocated} IS NOT NULL AND ${table.memoryAllocatedMib} IS NOT NULL AND ${table.cpuPeak} >= 0 AND ${table.memoryPeakMib} >= 0 AND ${table.machineSamples} IS NOT NULL AND ${table.endedAt} IS NOT NULL)`,

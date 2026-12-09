@@ -5,6 +5,7 @@ import type { CopyColumn } from '../connectors/public.ts'
 import type { Added, CopyAt } from './lake-copy-rows.ts'
 import { addRows } from './lake-copy-rows.ts'
 import { NEXT_DUE, NEXT_FULL } from './lake-due.ts'
+import { dropRetry } from './lake-retry.ts'
 import { lakeCopy, lakeTable } from './tables.ts'
 
 export type Row = Readonly<{ id: string; source: string; name: string }>
@@ -59,6 +60,8 @@ async function writeCopyRow(tx: CommandTx, { at, plan, existing, connector }: Wr
   // Only a changed interval moves the next time, so a late copy saved for another reason stays due.
   if (existing?.interval !== interval)
     await tx.update(lakeCopy).set({ nextDueAt: NEXT_DUE }).where(here)
+  // Under MANUAL nothing runs by itself, a try that was pending included.
+  if (interval === 'MANUAL') await dropRetry(tx, at.connectionId)
   if (existing?.interval !== interval || existing.fullRead !== fullRead)
     await tx.update(lakeCopy).set({ fullDueAt: NEXT_FULL }).where(here)
 }

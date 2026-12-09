@@ -486,6 +486,25 @@ def test_o_relogio_da_tarefa_nao_decide_a_ordem(task: Task) -> None:
     assert _note_of(task, nunota)["vlrnota"] == Decimal("7")
 
 
+def test_a_segunda_escrita_na_mesma_ordem_se_perde_e_por_isso_cada_tentativa_e_outra_rodada(
+    task: Task,
+) -> None:
+    """The Hub tries a failed round again as a new round (#1942): an order is applied once."""
+    nunota, order = _one_note(task)
+
+    def write(at: int, day: int, value: str) -> Decimal:
+        dtalter = datetime(2026, 11, day, tzinfo=UTC)
+        row = _note(task, nunota, dtalter=dtalter, vlrnota=Decimal(value), **{ARRIVAL: 1})
+        _round(task, "sankhya_notas", at, row)
+        _update_notas(task)
+        return t.cast(Decimal, _note_of(task, nunota)["vlrnota"])
+
+    assert write(order, 20, "5") == Decimal("5")
+    assert write(order, 21, "7") == Decimal("5"), "the rows of an applied order are dropped"
+    assert task.lake.load_table(("raw", "sankhya_notas")).scan().to_arrow().num_rows == 0
+    assert write(order + 1, 21, "7") == Decimal("7")
+
+
 def test_as_rodadas_pendentes_sao_aplicadas_em_ordem(task: Task) -> None:
     """Two pending rounds, one cursor value: the later round wins, whatever its arrival count."""
     nunota, order = _one_note(task)

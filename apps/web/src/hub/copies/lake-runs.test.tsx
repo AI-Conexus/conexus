@@ -162,3 +162,68 @@ test('Rodadas: a rodada aberta mostra onde a tabela está, as linhas lidas e há
   expect(within(table).getByText('30.000')).toBeTruthy()
   expect(within(table).getByText(/^6 min 1\d s$/)).toBeTruthy()
 })
+
+/** The time on the screen's clock, so the assertion holds in any time zone. */
+function clock(iso: string): string {
+  return new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+}
+
+const RETRY_AT = '2026-11-02T13:04:00.000Z'
+
+test('Rodadas: a rodada com nova tentativa marcada diz a hora dela, e a terceira que falha diz que foram três', async () => {
+  const outages = [
+    ['COPY_SOURCE_UNREACHABLE', 'Sankhya não respondeu'],
+    ['COPY_LAKE_UNAVAILABLE', 'A AWS não iniciou a cópia'],
+    ['COPY_TASK_LOST', 'A cópia parou antes de terminar'],
+    ['COPY_LAKE_WRITE_FAILED', 'Não deu para gravar no lago'],
+  ] as const
+  const runs = outages.flatMap(([code], at) => [
+    lakeRun({
+      id: `55555555-5555-4555-8555-55555555556${at}`,
+      outcome: 'ERROR',
+      code,
+      failedTable: null,
+      system: null,
+      attempt: 2,
+      retryAt: RETRY_AT,
+    }),
+    lakeRun({
+      id: `55555555-5555-4555-8555-55555555557${at}`,
+      outcome: 'ERROR',
+      code,
+      failedTable: null,
+      system: null,
+      attempt: 3,
+    }),
+  ])
+  const main = await tab({ runs: { [TABLE.id]: runs } }, 'Rodadas')
+
+  const said = (await main.findAllByRole('alert')).map((alert) => alert.textContent)
+
+  expect(said).toEqual(
+    outages.flatMap(([, happened]) => [
+      `${happened}. O Conexus tenta de novo às ${clock(RETRY_AT)}.`,
+      `${happened} em 3 tentativas. A próxima rodada tenta de novo.`,
+    ]),
+  )
+  expect(main.getAllByText('Só o que mudou · tentativa 2 de 3')).toHaveLength(4)
+  expect(main.getAllByText('Só o que mudou · tentativa 3 de 3')).toHaveLength(4)
+})
+
+test('Rodadas: a tentativa que completa diz qual foi', async () => {
+  const done = lakeRun({ attempt: 3 })
+  const main = await tab({ runs: { [TABLE.id]: [done] } }, 'Rodadas')
+  expect(await main.findByText('Completa · só o que mudou · tentativa 3 de 3')).toBeTruthy()
+})
+
+test('Visão geral: a próxima rodada é a nova tentativa marcada, quando vem antes do horário normal', async () => {
+  const failed = lakeRun({
+    outcome: 'ERROR',
+    code: 'COPY_SOURCE_UNREACHABLE',
+    failedTable: null,
+    system: null,
+    retryAt: RETRY_AT,
+  })
+  const main = await page({ tables: [lakeTable({ lastRun: failed })] })
+  expect(await main.findByText(/\(nova tentativa\)$/)).toBeTruthy()
+})

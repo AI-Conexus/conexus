@@ -43,6 +43,7 @@ export function lakeCopiesOf(deps: {
     tables: deps.lakeTables,
     ...{ queue: deps.copyQueue, companies },
     treatment: deps.treatment,
+    retrySet: () => void lakeClock.wake(),
   })
   const lakeClock = createLakeClock({
     ...{ database, log, companies, source },
