@@ -3,7 +3,7 @@ import { CompanyId } from './companies.ts'
 import { ConnectionId } from './connectors.ts'
 import { LakeTableName } from './lake-copies.ts'
 import { defineOperation } from './operation.ts'
-import { TREATMENT_TESTS_MAX, TestEnd, TestView, TreatTest } from './treatment-tests.ts'
+import { TestEnd, TestView, TREATMENT_TESTS_MAX, TreatTest } from './treatment-tests.ts'
 
 export const TreatmentModelId = z.uuid().brand('TreatmentModelId')
 export type TreatmentModelId = z.infer<typeof TreatmentModelId>

@@ -225,19 +225,18 @@ test('a conformidade recusa o molde que lê uma coluna que a gravação não tem
 test('a conformidade recusa o molde sem a coluna da chave, o teste fora do molde, a relação para tabela sem molde e o id repetido', async () => {
   const nota: TreatedColumn = { column: 'nunota', as: 'nota', cast: 'KEEP' }
   const loja: TreatedColumn = { column: 'codloja', as: 'loja', cast: 'KEEP' }
-  const notNull = (id: string, column: string): TreatedTest => ({
-    id: TreatedTestId.parse(id),
-    level: 'WARN',
-    kind: 'NOT_NULL',
-    column,
-  })
-  const relates = (table: string): TreatedTest => ({
-    id: TreatedTestId.parse('loja_existe'),
-    level: 'WARN',
-    kind: 'RELATIONSHIP',
-    column: 'loja',
-    to: { table: TableName.parse(table), column: 'nota' },
-  })
+  function notNull(id: string, column: string): TreatedTest {
+    return { id: TreatedTestId.parse(id), level: 'WARN', kind: 'NOT_NULL', column }
+  }
+  function relates(table: string): TreatedTest {
+    return {
+      id: TreatedTestId.parse('loja_existe'),
+      level: 'WARN',
+      kind: 'RELATIONSHIP',
+      column: 'loja',
+      to: { table: TableName.parse(table), column: 'nota' },
+    }
+  }
   function checked(columns: readonly TreatedColumn[], tests?: readonly TreatedTest[]) {
     return assertTreatedColumns(treating('notas', columns, tests), armazemFake())
   }
