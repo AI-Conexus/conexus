@@ -66,3 +66,10 @@ test('quando a rodada fecha com o foco em outro lugar, o foco fica onde está', 
   await waitFor(() => expect(main.queryByRole('button', { name: 'Parar' })).toBeNull())
   expect(document.activeElement).toBe(link)
 })
+
+test('com nenhuma rodada aberta, a página abre sem tirar o foco de onde está', async () => {
+  openTreatment(server, { view: { list: listOf({ tables: [notas()] }) } })
+  await screen.findByRole('navigation', { name: 'Dados' })
+  await within(screen.getByRole('main')).findByRole('button', { name: 'Tratar agora' })
+  expect(document.activeElement).toBe(document.body)
+})

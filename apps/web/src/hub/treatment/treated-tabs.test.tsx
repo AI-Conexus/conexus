@@ -45,6 +45,7 @@ test('a aba fica no endereço, e um endereço com a aba abre nela', async () => 
   )
   fireEvent.click(page.getByRole('tab', { name: 'Quem lê' }))
   await waitFor(() => expect(history.location.search).toBe('?tab=readBy'))
+  expect(history.length).toBe(1)
   expect(page.getByRole('tab', { name: 'Quem lê' }).getAttribute('aria-selected')).toBe('true')
 })
 

@@ -139,14 +139,7 @@ function Tabbed<Name extends keyof typeof TABS>(props: {
 }) {
   const [first] = props.names
   return (
-    <Tabs
-      compact
-      value={props.tab ?? first}
-      onValueChange={(value) => {
-        const next = props.names.find((name) => name === value)
-        if (next !== undefined) props.onTab(next)
-      }}
-    >
+    <Tabs compact value={props.tab ?? first} onValueChange={(value: Name) => props.onTab(value)}>
       <div className="overflow-x-auto">
         <TabsList className="min-w-full border-b border-line">
           {props.names.map((name) => (
