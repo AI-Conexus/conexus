@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import functools
 import json
 import re
 import typing as t
@@ -10,14 +11,19 @@ from botocore.exceptions import BotoCoreError, ClientError
 
 from conexus_extraction.contract import (
     Complete,
+    Match,
     ModelEnd,
     ReplyAddress,
+    TestEnd,
     TreatError,
     TreatModel,
     TreatResult,
     TreatSpec,
+    TreatTest,
+    Unique,
     checked_treat,
 )
+from conexus_extraction.swap import FAILURES, Swap, SwapFailed, candidate
 from conexus_extraction.update import Athena, UpdateFailed
 
 if t.TYPE_CHECKING:
@@ -32,6 +38,10 @@ LINES_BEFORE_THE_SQL = 9
 ATHENA_CODE = re.compile(r"([A-Z][A-Z_]{2,63}):")
 ATHENA_LINE = re.compile(r"line (\d+):\d+")
 ENGINE_FAILED: t.Final = "TREAT_ENGINE_FAILED"
+SWAP_FAILED: t.Final = "TREAT_SWAP_FAILED"
+SEVERITY = {"BLOCK": "error", "WARN": "warn"}
+# dbt's `warn` is a failing test of severity warn; a test that did not run proves nothing (F6).
+OUTCOMES: dict[str, t.Literal["PASS", "FAIL"]] = {"pass": "PASS", "fail": "FAIL", "warn": "FAIL"}
 # The areas are the lake recipe's, and the treatment role may create none: dbt must not try.
 MACROS = {
     "generate_schema_name": (
@@ -84,13 +94,79 @@ def _settings(region: str, bucket: str) -> dict[str, object]:
     }
 
 
-def _model_file(model: TreatModel) -> str:
+def _spliced(model: TreatModel, rebuilt: t.Mapping[str, TreatModel]) -> str:
+    """Each read of a model rebuilt in the run names its candidate; the spans count UTF-16 units,
+    as the Hub's parser does."""
+    units = model["sql"].encode("utf-16-le")
+    parts, at = [], 0
+    for read in sorted(model["reads"], key=lambda read: read["start"]):
+        parent = rebuilt.get(read["model"])
+        if parent is not None:
+            parts += [units[2 * at : 2 * read["start"]].decode("utf-16-le")]
+            parts += [f'"{parent["layer"]}"."{candidate(parent["table"])}"']
+            at = read["end"]
+    return "".join([*parts, units[2 * at :].decode("utf-16-le")])
+
+
+def _model_file(model: TreatModel, rebuilt: t.Mapping[str, TreatModel]) -> str:
     config = (
         f"{{{{ config(materialized='table', catalog_name='{CATALOG}', "
-        f"schema='{model['layer']}', alias='{model['table']}') }}}}"
+        f"schema='{model['layer']}', alias='{candidate(model['table'])}') }}}}"
     )
     depends = [f"-- depends_on: {{{{ ref('{name}') }}}}" for name in model["after"]]
-    return "\n".join([config, *depends, model["sql"]]) + "\n"
+    return "\n".join([config, *depends, _spliced(model, rebuilt)]) + "\n"
+
+
+def _generic(test: TreatTest) -> tuple[str, str, dict[str, object]] | None:
+    """dbt's own test, its column and its arguments (`generic_test_sql/*.sql`, dbt-core 1.12.7)."""
+    if test["kind"] == "NOT_NULL":
+        return "not_null", test["column"], {}
+    if test["kind"] == "UNIQUE" and len(test["columns"]) == 1:
+        return "unique", test["columns"][0], {}
+    if test["kind"] == "ACCEPTED_VALUES":
+        quoted = [value.replace("'", "''") for value in test["values"]]
+        return "accepted_values", test["column"], {"values": quoted}
+    if test["kind"] == "RELATIONSHIP":
+        to = test["to"]
+        published = f'"{to["layer"]}"."{to["table"]}"'
+        return "relationships", test["column"], {"to": published, "field": to["column"]}
+    return None
+
+
+def _singular(test: Unique | Match, model: str) -> str:
+    """A multi-column `UNIQUE` or a `MATCH`, each a query of the rows that fail; the `ref` ties
+    the test to its model and reads the candidate."""
+    severity = f"{{{{ config(severity='{SEVERITY[test['level']]}') }}}}"
+    built = f"{{{{ ref('{model}') }}}}"
+    if test["kind"] == "UNIQUE":
+        key = ", ".join(test["columns"])
+        query = f"select {key} from {built} group by {key} having count(*) > 1"
+    else:
+        measure = test["measure"]
+        counted = "count(*)" if measure["kind"] == "COUNT" else f'sum("{measure["column"]}")'
+        query = (
+            f"select 1 as failures from (select {counted} as measure from {built}) m\n"
+            f"where m.measure is distinct from (\n{test['control']}\n)"
+        )
+    return f"{severity}\n{query}\n"
+
+
+def _schema_file(models: list[TreatModel]) -> dict[str, object]:
+    """JSON, which dbt reads as YAML: each generic test named `<model>__<id>`."""
+    described = []
+    for model in models:
+        columns: dict[str, list[object]] = {}
+        for test in model["tests"]:
+            generic = _generic(test)
+            if generic is not None:
+                kind, column, arguments = generic
+                named = {"name": f"{model['name']}__{test['id']}"}
+                severity = {"config": {"severity": SEVERITY[test["level"]]}}
+                given = {"arguments": arguments} if arguments else {}
+                columns.setdefault(column, []).append({kind: {**named, **given, **severity}})
+        listed = [{"name": name, "data_tests": tests} for name, tests in columns.items()]
+        described.append({"name": model["name"], "columns": listed})
+    return {"version": 2, "models": described}
 
 
 def _write_project(spec: TreatSpec, project: Path) -> None:
@@ -100,10 +176,22 @@ def _write_project(spec: TreatSpec, project: Path) -> None:
     (project / "macros").mkdir()
     for name, text in MACROS.items():
         (project / "macros" / f"{name}.sql").write_text(text)
+    rebuilt = {model["name"]: model for model in spec["models"] if model["name"] in spec["select"]}
+    (project / "tests").mkdir()
     for model in spec["models"]:
         folder = project / "models" / model["layer"]
         folder.mkdir(parents=True, exist_ok=True)
-        (folder / f"{model['name']}.sql").write_text(_model_file(model))
+        (folder / f"{model['name']}.sql").write_text(_model_file(model, rebuilt))
+        for test in model["tests"]:
+            if _generic(test) is None and (test["kind"] == "UNIQUE" or test["kind"] == "MATCH"):
+                singular = project / "tests" / f"{model['name']}__{test['id']}.sql"
+                singular.write_text(_singular(test, model["name"]))
+    for layer in ("tratado", "negocio"):
+        layered = [model for model in spec["models"] if model["layer"] == layer]
+        if layered:
+            (project / "models" / layer / "schema.yml").write_text(
+                json.dumps(_schema_file(layered))
+            )
 
 
 def _failure_of(message: str, model: TreatModel) -> tuple[str, int | None]:
@@ -135,19 +223,95 @@ def _rows(athena: Athena, model: TreatModel) -> int:
     return athena.number(f'SELECT count(*) FROM "{model["layer"]}"."{model["table"]}"')
 
 
-def _end(node: RunResult | None, model: TreatModel, athena: Athena, run: str, log: Log) -> ModelEnd:
-    name = model["name"]
-    if node is None or node.status == "skipped":
+def _decided(
+    model: TreatModel, node: RunResult | None, tests: list[TestEnd], inputs_swapped: bool
+) -> t.Literal["SWAP", "HELD", "SKIPPED", "FAILED"]:
+    """The one rule of the swap: a model built, no blocking test that failed or did not run,
+    and every model it reads in this run swapped."""
+    if node is None or node.status == "skipped" or not inputs_swapped:
+        return "SKIPPED"
+    if node.status != "success":
+        return "FAILED"
+    level = {test["id"]: test["level"] for test in model["tests"]}
+    if any(end["outcome"] != "PASS" and level[end["id"]] == "BLOCK" for end in tests):
+        return "HELD"
+    return "SWAP"
+
+
+def _end(
+    model: TreatModel,
+    node: RunResult | None,
+    tests: list[TestEnd],
+    inputs_swapped: bool,
+    lake: tuple[Athena, Swap],
+    log: Log,
+) -> ModelEnd:
+    athena, swap = lake
+    name, layer, table = model["name"], model["layer"], model["table"]
+    decided = _decided(model, node, tests, inputs_swapped)
+    if decided != "SWAP":
+        swap.discarded(layer, table, log)
+    if decided == "SKIPPED":
         return {"name": name, "status": "SKIPPED"}
-    if node.status == "success":
-        try:
-            return {"name": name, "status": "BUILT", "rows": _rows(athena, model)}
-        except (UpdateFailed, BotoCoreError, ClientError) as error:
-            log("TREAT_COUNT_FAILED", runId=run, model=name, error=type(error).__name__)
-            return {"name": name, "status": "FAILED", "failure": ENGINE_FAILED, "line": None}
-    code, line = _failure_of(node.message or "", model)
-    log("TREAT_MODEL_FAILED", runId=run, model=name, code=code, line=line)
-    return {"name": name, "status": "FAILED", "failure": code, "line": line}
+    if decided == "HELD":
+        failed = ",".join(end["id"] for end in tests if end["outcome"] != "PASS")
+        log("TREAT_HELD", model=name, tests=failed)
+        return {"name": name, "status": "HELD", "tests": tests}
+    if decided == "FAILED":
+        assert node is not None
+        code, line = _failure_of(node.message or "", model)
+        log("TREAT_MODEL_FAILED", model=name, code=code, line=line)
+        return {"name": name, "status": "FAILED", "failure": code, "line": line}
+    try:
+        swap.swapped(layer, table, log)
+    except SwapFailed as error:
+        log("TREAT_SWAP_FAILED", model=name, error=str(error))
+        swap.discarded(layer, table, log)
+        return {"name": name, "status": "FAILED", "failure": SWAP_FAILED, "line": None}
+    log("TREAT_SWAPPED", model=name)
+    try:
+        return {"name": name, "status": "BUILT", "rows": _rows(athena, model), "tests": tests}
+    except (UpdateFailed, BotoCoreError, ClientError) as error:
+        log("TREAT_COUNT_FAILED", model=name, error=type(error).__name__)
+        return {"name": name, "status": "FAILED", "failure": ENGINE_FAILED, "line": None}
+
+
+def _test_end(test: TreatTest, node: RunResult | None) -> TestEnd:
+    outcome = None if node is None else OUTCOMES.get(str(node.status))
+    if outcome == "PASS":
+        return {"id": test["id"], "outcome": "PASS"}
+    if outcome == "FAIL" and node is not None and node.failures:
+        return {"id": test["id"], "outcome": "FAIL", "failures": node.failures}
+    return {"id": test["id"], "outcome": "ERROR"}
+
+
+def _owner(node: RunResult) -> str | None:
+    """The model a test checks: dbt attaches a generic test to it, and a singular one depends on
+    it alone through its `ref` (`artifacts/resources/v1/generic_test.py:30`)."""
+    attached = getattr(node.node, "attached_node", None)
+    if attached:
+        return str(attached)
+    nodes: list[str] = getattr(node.node.depends_on, "nodes", [])
+    return nodes[0] if len(nodes) == 1 else None
+
+
+def _in_order(models: t.Mapping[str, TreatModel], select: list[str]) -> list[str]:
+    """The selected models, each after the selected models it reads."""
+    order: list[str] = []
+    seen: set[str] = set()
+
+    def visit(name: str) -> None:
+        if name in seen:
+            return
+        seen.add(name)
+        for parent in models[name]["after"]:
+            if parent in select:
+                visit(parent)
+        order.append(name)
+
+    for name in select:
+        visit(name)
+    return order
 
 
 def _result(
@@ -169,17 +333,41 @@ def refused(address: ReplyAddress) -> TreatResult:
     return _result(address, {"kind": "ERROR", "code": "TREAT_SPEC_INVALID"}, [])
 
 
-def treated(spec: TreatSpec, project: Path, athena: Athena, log: Log) -> TreatResult:
+def treated(spec: TreatSpec, project: Path, lake: tuple[Athena, Swap], log: Log) -> TreatResult:
+    from dbt.artifacts.resources.types import NodeType
     from dbt.artifacts.schemas.run import RunExecutionResult
 
+    log = functools.partial(log, runId=spec["runId"])
+    models = {model["name"]: model for model in spec["models"]}
+    for name in spec["select"]:
+        try:
+            lake[1].recovered(models[name]["layer"], models[name]["table"])
+        except FAILURES as error:
+            log("TREAT_SWAP_RECOVERY_FAILED", model=name, error=type(error).__name__)
     _write_project(spec, project)
     done = _built(spec, project)
     if not isinstance(done.result, RunExecutionResult):
-        log("TREAT_ENGINE_FAILED", runId=spec["runId"], error=type(done.exception).__name__)
+        log("TREAT_ENGINE_FAILED", error=type(done.exception).__name__)
         return _result(spec, {"kind": "ERROR", "code": ENGINE_FAILED}, [])
-    ended = {node.node.name: node for node in done.result.results}
-    models = {model["name"]: model for model in spec["models"]}
-    ends = [
-        _end(ended.get(name), models[name], athena, spec["runId"], log) for name in spec["select"]
-    ]
-    return _result(spec, {"kind": "COMPLETE"}, ends)
+    built = {
+        node.node.unique_id: node
+        for node in done.result.results
+        if node.node.resource_type == NodeType.Model
+    }
+    checked: dict[tuple[str, str], RunResult] = {}
+    for node in done.result.results:
+        owner = _owner(node) if node.node.resource_type == NodeType.Test else None
+        if owner in built:
+            checked[built[owner].node.name, node.node.name] = node
+    ran = {node.node.name: node for node in built.values()}
+    ends: dict[str, ModelEnd] = {}
+    for name in _in_order(models, spec["select"]):
+        model = models[name]
+        tests = [
+            _test_end(test, checked.get((name, f"{name}__{test['id']}"))) for test in model["tests"]
+        ]
+        inputs_swapped = all(
+            ends[parent]["status"] == "BUILT" for parent in model["after"] if parent in ends
+        )
+        ends[name] = _end(model, ran.get(name), tests, inputs_swapped, lake, log)
+    return _result(spec, {"kind": "COMPLETE"}, [ends[name] for name in spec["select"]])

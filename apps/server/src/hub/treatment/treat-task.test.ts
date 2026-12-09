@@ -65,20 +65,84 @@ test('recusa a especificação com um nome em select ou after fora de models, ou
   assert.equal(TreatTaskSpec.safeParse({ ...spec, models: [reader, model] }).success, true)
 })
 
+const MATCH = {
+  id: 'conferencia',
+  level: 'BLOCK',
+  kind: 'MATCH',
+  measure: { kind: 'SUM', column: 'vlrnota' },
+  control: 'select sum(vlrnota) from "current"."sankhya_notas"',
+}
+
+test('o controle da conferência com um template do dbt é recusado, e o esquema leva a recusa', () => {
+  assert.equal(TreatTaskSpec.safeParse(specWith({ tests: [MATCH] })).success, true)
+  const control = JSON.parse(readFileSync(TREAT_TASK_SCHEMA, 'utf8')).spec.properties.models.items
+    .properties.tests.items.oneOf
+  const pattern = control.find((each: { properties: object }) => 'control' in each.properties)
+    .properties.control.pattern
+  for (const template of ['{{ env_var("X") }}', '{% set x = 1 %}', '{# nota #}']) {
+    const refused = { ...MATCH, control: `select 1 ${template}` }
+    assert.equal(TreatTaskSpec.safeParse(specWith({ tests: [refused] })).success, false, template)
+    assert.equal(new RegExp(pattern).test(refused.control), false, template)
+  }
+})
+
+test('um valor aceito que o dbt leria como template ou chamada é recusado', () => {
+  const accepted = { id: 'tipo', level: 'WARN', kind: 'ACCEPTED_VALUES', column: 'tipmov' }
+  const plain = { ...accepted, values: ['V', "O'Brien", 'var', '{x}', ''] }
+  assert.equal(TreatTaskSpec.safeParse(specWith({ tests: [plain] })).success, true)
+  for (const value of ['{{ 1 }}', '{% if %}', ' env_var("X")', "ref('t')", 'var( "y" )']) {
+    const refused = { ...accepted, values: ['V', value] }
+    assert.equal(TreatTaskSpec.safeParse(specWith({ tests: [refused] })).success, false, value)
+  }
+})
+
+test('um nome lido fica dentro do SQL, nomeia um modelo de after, e não cobre outro', () => {
+  const parent = { ...MODEL, name: 'tratado__parceiros', table: 'parceiros' }
+  const sql = 'select a.x from "tratado"."parceiros" a join tratado.parceiros b on a.x = b.x'
+  function spanOf(name: string) {
+    const start = sql.indexOf(name)
+    return { start, end: start + name.length, model: parent.name }
+  }
+  const first = spanOf('"tratado"."parceiros"')
+  const second = spanOf('tratado.parceiros')
+  const reader = { ...MODEL, name: 'negocio__notas', layer: 'negocio', sql, after: [parent.name] }
+  function specOf(reads: object[]) {
+    return { ...specWith({}), models: [{ ...reader, reads }, parent], select: [reader.name] }
+  }
+  assert.equal(TreatTaskSpec.safeParse(specOf([first, second])).success, true)
+  const refused = [
+    [{ ...second, end: sql.length + 1 }],
+    [{ ...first, model: 'tratado__fora' }],
+    [first, { ...first, start: first.start + 5 }],
+    [{ ...first, start: first.end }],
+  ]
+  for (const reads of refused) {
+    assert.equal(TreatTaskSpec.safeParse(specOf(reads)).success, false, JSON.stringify(reads))
+  }
+})
+
 test('o resultado leva as linhas de quem gravou, o tipo e a linha de quem falhou, e nenhuma frase', () => {
   const result = {
     ...{ type: 'TREAT_RESULT', version: 1, runId: randomUUID(), attempt: 1 },
     outcome: { kind: 'COMPLETE' },
   }
   const name = MODEL.name
+  const passed = { id: 'chave', outcome: 'PASS' }
+  const failed = { id: 'conferencia', outcome: 'FAIL', failures: 1 }
   const ends = [
-    { name, status: 'BUILT', rows: 0 },
+    { name, status: 'BUILT', rows: 0, tests: [] },
+    { name, status: 'BUILT', rows: 0, tests: [passed, { id: 'tipo', outcome: 'ERROR' }] },
+    { name, status: 'HELD', tests: [passed, failed] },
     { name, status: 'FAILED', failure: 'COLUMN_NOT_FOUND', line: null },
+    { name, status: 'FAILED', failure: 'TREAT_SWAP_FAILED', line: null },
     { name, status: 'SKIPPED' },
   ]
   assert.equal(TreatTaskResult.safeParse({ ...result, models: ends }).success, true)
   const refused = [
-    { name, status: 'BUILT' },
+    { name, status: 'BUILT', rows: 0 },
+    { name, status: 'HELD', tests: [] },
+    { name, status: 'HELD', tests: [{ ...failed, failures: 0 }] },
+    { name, status: 'HELD', tests: [{ id: 'conferencia', outcome: 'FAIL' }] },
     { name, status: 'FAILED', failure: "Column 'x' cannot be resolved", line: 1 },
     { name, status: 'FAILED', failure: 'COLUMN_NOT_FOUND' },
   ]

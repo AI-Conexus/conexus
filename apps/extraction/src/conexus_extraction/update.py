@@ -88,11 +88,11 @@ class Athena:
         self._catalog = catalog
         self._sleep = sleep
 
-    def run(self, sql: str) -> str:
+    def run(self, sql: str, database: str = CURRENT) -> str:
         query: str = self._client.start_query_execution(
             QueryString=sql,
             WorkGroup=self._workgroup,
-            QueryExecutionContext={"Catalog": self._catalog, "Database": CURRENT},
+            QueryExecutionContext={"Catalog": self._catalog, "Database": database},
         )["QueryExecutionId"]
         self._finished(query)
         return query

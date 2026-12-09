@@ -139,10 +139,12 @@ async function modelRunsWritten(
   tx: CommandTx,
   a: Readonly<{ companyId: CompanyId; run: TreatmentRunId; result: TreatTaskResult }>,
 ) {
-  if (a.result.models.length === 0) return
+  // `model_run` has no HELD status yet; no task sends one while the Hub sends no tests.
+  const recorded = a.result.models.filter((model) => model.status !== 'HELD')
+  if (recorded.length === 0) return
   const versions = await activeVersions(tx)
   await tx.insert(treatmentModelRun).values(
-    a.result.models.map((model) => ({
+    recorded.map((model) => ({
       runId: a.run,
       companyId: a.companyId,
       name: model.name,

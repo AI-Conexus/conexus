@@ -167,7 +167,7 @@ export function treatResult(
 }
 
 export function built(name: string, rows = 3) {
-  return { name, status: 'BUILT', rows }
+  return { name, status: 'BUILT', rows, tests: [] }
 }
 
 export function tableOf(view: TreatedTables, layer: 'tratado' | 'negocio', name: string) {
