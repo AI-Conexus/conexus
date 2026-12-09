@@ -7,6 +7,7 @@ import {
   DICTIONARY_OUT,
   intervalText,
   LINES_STAY,
+  labelOf,
   modeText,
   NAME_FIXED,
   nativeText,
@@ -40,11 +41,18 @@ import {
 } from './text.ts'
 
 /** What a round that ended with an error says: the sentence of its code, where it stopped, and the system's own answer. */
-export function Failed(props: { run: Extract<LakeRun, { outcome: 'ERROR' }>; system: string }) {
+export function Failed(props: {
+  run: Extract<LakeRun, { outcome: 'ERROR' }>
+  system: string
+  /** The connection's tables, whose labels name the one the round stopped on. */
+  tables: readonly Readonly<{ name: string; label: string }>[]
+}) {
   const { run } = props
   return (
     <span role="alert" className="mt-xs flex flex-col gap-xs">
-      <span className="text-danger-text">{stoppedRunText(run, props.system)}</span>
+      <span className="text-danger-text">
+        {stoppedRunText(run, props.system, { label: labelOf(run, props.tables) })}
+      </span>
       {run.system !== null && systemAnswered(run.code) && (
         <span className="text-text-2">{nativeText(run.system, props.system)}</span>
       )}
@@ -60,7 +68,12 @@ function nextText(table: LakeTableSummary): string {
   return table.next === null ? NO_VALUE : whenText(table.next)
 }
 
-export function Overview(props: { table: LakeTableSummary; system: string }) {
+export function Overview(props: {
+  table: LakeTableSummary
+  /** The connection's tables, whose labels the round's sentence names. */
+  named: readonly Readonly<{ name: string; label: string }>[]
+  system: string
+}) {
   const { table, system } = props
   const run = table.lastRun
   return (
@@ -79,7 +92,7 @@ export function Overview(props: { table: LakeTableSummary; system: string }) {
                 </>
               )}
             </span>
-            {run.outcome === 'ERROR' && <Failed run={run} system={system} />}
+            {run.outcome === 'ERROR' && <Failed run={run} system={system} tables={props.named} />}
           </>
         )}
       </Fact>

@@ -162,6 +162,7 @@ export {
   PersonId,
   SESSION_COOKIE,
 } from './identity.ts'
+export * from './lake-columns.ts'
 export * from './lake-copies.ts'
 export { ClientLake, createClientLake, deleteClientLake, getClientLake } from './lakes.ts'
 export * from './library-ids.ts'

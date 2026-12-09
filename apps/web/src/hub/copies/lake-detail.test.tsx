@@ -198,6 +198,7 @@ test('Máquina: quem não gerencia cópias lê que é da rodada inteira, sem con
     failedTable: null,
     system: null,
     hiddenTable: true,
+    changedColumn: null,
     machine: MACHINE,
   })
   const main = await tab({ runs: { [TABLE.id]: [run] } }, 'Rodadas', 'member')

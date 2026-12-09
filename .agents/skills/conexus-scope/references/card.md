@@ -108,9 +108,9 @@ description.
 
 ### A peça nativa
 
-Each reference-table row of the unit: what to read in `main` (file, symbol, lines) and the
-reference lines to follow (`package@version` or `repo@commit`, `file:line`), with the skills from
-the `docs/reference/stack.md` rows of its folders.
+Each reference-table row of the unit: what to read in `main` (file, symbol, lines), the
+reference lines (`package@version` or `repo@commit`, `file:line`) and the skill line of the
+`docs/reference/stack.md` row it calls (`skill/path:line`), or "Skills: none".
 
 ### O teste, como comportamento
 

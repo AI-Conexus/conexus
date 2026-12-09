@@ -7,8 +7,16 @@ from collections.abc import Callable, Mapping, Sequence
 
 from pyiceberg.catalog import Catalog
 
-from conexus_extraction.contract import Totals
-from conexus_extraction.target import ARRIVAL, CURRENT, RAW, ROUND, ROUND_PREFIX
+from conexus_extraction.contract import ChangedColumn, Totals
+from conexus_extraction.target import (
+    ARRIVAL,
+    CURRENT,
+    RAW,
+    ROUND,
+    ROUND_PREFIX,
+    changed_columns,
+    replace_columns,
+)
 
 # The tap's column on a removal list: the source no longer had the row's key when asked.
 ABSENT = "_conexus_ausente"
@@ -71,6 +79,15 @@ class UpdateFailed(Exception):
         super().__init__(code, cause)
         self.code = code
         self.cause = cause
+
+
+class ColumnTypeChanged(Exception):
+    """`raw` holds a column with a new type and no pending round reads the table whole, so `current`
+    keeps the old one rather than empty it without the rows that refill it."""
+
+    def __init__(self, column: ChangedColumn) -> None:
+        super().__init__(column["name"])
+        self.column = column
 
 
 class Athena:
@@ -226,7 +243,7 @@ class Updater:
                 may_empty=may_empty,
                 removals=removals,
             )
-        except UpdateFailed:
+        except (UpdateFailed, ColumnTypeChanged):
             raise
         except Exception as error:
             raise UpdateFailed(None, type(error).__name__) from error
@@ -243,11 +260,18 @@ class Updater:
         removals: Sequence[Removal],
     ) -> UpdateCounts:
         raw = self._catalog.load_table((RAW, table))
+        current = self._catalog.load_table((CURRENT, table))
+        applied = int(current.properties.get(APPLIED, "0"))
+        replaced = changed_columns(current, raw.schema())
+        if replaced:
+            pending = [record for order, record in _recorded(raw.properties) if order > applied]
+            if all(record["complete"] is None for record in pending):
+                raise ColumnTypeChanged(replaced[0].column())
+            replace_columns(current, replaced)
         with self._catalog.load_table((CURRENT, table)).update_schema() as evolving:
             evolving.union_by_name(raw.schema())
         current = self._catalog.load_table((CURRENT, table))
         columns = [field.name for field in current.schema().fields]
-        applied = int(current.properties.get(APPLIED, "0"))
         whole = kept = False
         totals: Totals | None = None
         # One round at a time, the empty ones included: all pending rows in one `MERGE` lose

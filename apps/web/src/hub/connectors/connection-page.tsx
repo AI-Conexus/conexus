@@ -279,7 +279,12 @@ function Details(props: {
       )}
       {tabbed && (
         <TabsContent value="runs" className="pt-lg">
-          <LakeCopyRuns companyId={companyId} connectionId={connection.id} system={entry.name} />
+          <LakeCopyRuns
+            companyId={companyId}
+            connectionId={connection.id}
+            system={entry.name}
+            weekly={(lake.data?.nextFull ?? null) !== null}
+          />
         </TabsContent>
       )}
     </Tabs>

@@ -36,6 +36,8 @@ export type Started = Readonly<{
   order: number
   whole: boolean
   mayEmpty?: SourceTableId | undefined
+  /** Ler de novo on one table: it alone is read whole, from its start. */
+  wholeTable?: SourceTableId | undefined
   copy: CopyRead
 }>
 
@@ -129,6 +131,10 @@ async function publishOf(
   return { address: found.database.reveal(), key, plan }
 }
 
+function readAgain(started: Started, table: MarkedTable): boolean {
+  return table.source === started.wholeTable
+}
+
 type RoundSpec =
   | Extract<Awaited<ReturnType<CopySource['open']>>, { kind: 'FAILED' }>
   | Readonly<{
@@ -140,9 +146,9 @@ type RoundSpec =
 
 /**
  * The round's spec, the one value the task receives: the tables with the name and `whole` of
- * each (a first load, a round that reads every table whole, or a table a person said is empty,
- * since only a whole read can say so), the start date in every
- * round, and the connection's login opened from its seal (S8). Null: the connection left. FAILED:
+ * each (a first load, a round that reads every table whole, a table a person said is empty, since
+ * only a whole read can say so, or the one table a person asked to read again), the start date in
+ * every round, and the connection's login opened from its seal (S8). Null: the connection left. FAILED:
  * the source gave no login, so the round ends there.
  */
 export async function specOf(
@@ -169,10 +175,11 @@ export async function specOf(
     credential: opened.credential,
     tables: copy.tables.map((table) => {
       const confirmedEmpty = table.source === started.mayEmpty
+      const whole = started.whole || table.firstLoad || confirmedEmpty || readAgain(started, table)
       return {
         source: table.source,
         name: table.name,
-        whole: started.whole || table.firstLoad || confirmedEmpty,
+        whole,
         ...(confirmedEmpty ? { mayEmpty: true } : {}),
       }
     }),
@@ -189,7 +196,9 @@ export async function specOf(
   return {
     kind: 'SPEC',
     spec: JSON.stringify(spec),
-    reread: started.whole ? copy.tables.map((table) => table.name) : [],
+    reread: copy.tables
+      .filter((table) => started.whole || readAgain(started, table))
+      .map((table) => table.name),
     publish: publish === null ? null : { key: publish.key, plan: publish.plan },
   }
 }

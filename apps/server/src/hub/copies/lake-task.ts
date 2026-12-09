@@ -1,5 +1,6 @@
 import { writeFileSync } from 'node:fs'
 import {
+  ChangedColumn,
   CompanyId,
   ConnectionId,
   ConnectorId,
@@ -91,6 +92,8 @@ export const CopyTaskResult = z.object({
       code: LakeRunFailureCode,
       table: LakeTableName.nullable(),
       system: SystemMessage.nullable(),
+      /** The column whose type changed, under `COPY_COLUMN_TYPE_CHANGED`; absent from an older image. */
+      column: ChangedColumn.nullable().optional(),
     }).options,
     z.object({ kind: z.literal('INTERRUPTED') }),
   ]),
@@ -103,6 +106,8 @@ export const CopyTaskResult = z.object({
       rounded: z.int().min(0),
       rows: z.int().min(0).nullable(),
       whole: z.boolean(),
+      /** The lake took this table's pass whole in this round; false for a table held back by a failure, absent from an older image. */
+      applied: z.boolean().optional(),
       /** Absent from an image that does not count. */
       totals: LakeTableTotals.nullable().optional(),
       ...TableTimes,

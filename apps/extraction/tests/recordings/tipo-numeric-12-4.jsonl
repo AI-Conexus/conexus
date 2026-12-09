@@ -1,0 +1,4 @@
+{"library":"@conexus/tap (apps/extraction/tap/src/messages.ts: schemaOf, recordLine, lineOf)","version":"feat/conexus-1943-build on main 620483bf0","source":"#1943, the adapter's own emitters on invented rows: QTD as numeric-12-4, two rows (codes 1 and 2), for the type-change tests","recordedAt":"2026-12-09"}
+{"type":"SCHEMA","stream":"teste_tipo","schema":{"type":"object","properties":{"codigo":{"type":["integer","null"]},"qtd":{"type":["string","null"],"format":"x-singer.decimal","precision":12,"scale":4}}},"key_properties":["codigo"]}
+{"type":"RECORD","stream":"teste_tipo","record":{"codigo":1,"qtd":"7.5"},"version":1}
+{"type":"RECORD","stream":"teste_tipo","record":{"codigo":2,"qtd":"7.5"},"version":1}

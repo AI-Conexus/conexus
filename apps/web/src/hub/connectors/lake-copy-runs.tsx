@@ -31,7 +31,7 @@ import {
   runTablesLabel,
   tableStateText,
 } from './lake-text.ts'
-import { attemptText, runFailureText, stoppedRunText, totalsText } from './lake-words.ts'
+import { attemptText, labelOf, runFailureText, stoppedRunText, totalsText } from './lake-words.ts'
 import { RunBadge } from './run-badge.tsx'
 
 /** A span from its start; one still going is as long as when the screen last read it. */
@@ -117,10 +117,14 @@ function TableLine(props: {
 
 const TABLE_WIDTHS = [undefined, 'w-16', 'w-16', 'w-28', 'w-24', 'w-44'] as const
 
-function RoundTables(props: { round: LakeCopyRun; readAt: number; system: string }) {
+type Said = { readAt: number; system: string; weekly: boolean }
+
+function RoundTables(props: Said & { round: LakeCopyRun }) {
   const phone = useIsMobile()
   const { run, tables } = props.round
-  const failure = run.outcome === 'ERROR' ? runFailureText(run, props.system) : null
+  const label = run.outcome === 'ERROR' && tables !== null ? labelOf(run, tables) : null
+  const said = { weekly: props.weekly, label }
+  const failure = run.outcome === 'ERROR' ? runFailureText(run, props.system, said) : null
   const failedIn = run.outcome === 'ERROR' ? run.failedTable : null
   const onItsTable = tables?.some((table) => table.name === failedIn) ?? false
   const shown = RUN_TABLE_COLUMNS.map((name, at) => ({ name, width: TABLE_WIDTHS[at] })).filter(
@@ -129,7 +133,7 @@ function RoundTables(props: { round: LakeCopyRun; readAt: number; system: string
   return (
     <div className="flex flex-col gap-sm">
       {run.outcome === 'ERROR' && !onItsTable && (
-        <p className="text-danger-text">{stoppedRunText(run, props.system)}</p>
+        <p className="text-danger-text">{stoppedRunText(run, props.system, said)}</p>
       )}
       {tables === null && <p className="text-text-2">{RUN_WITHOUT_RESULT}</p>}
       {tables?.length === 0 && <p className="text-text-2">{RUN_WITHOUT_YOURS}</p>}
@@ -172,7 +176,7 @@ function RoundTables(props: { round: LakeCopyRun; readAt: number; system: string
 }
 
 /** One round as a group of the list: its line, and under it the tables when opened. */
-function Round(props: { round: LakeCopyRun; readAt: number; system: string }) {
+function Round(props: Said & { round: LakeCopyRun }) {
   const phone = useIsMobile()
   const { run } = props.round
   const [open, setOpen] = useState(run.outcome === 'RUNNING')
@@ -236,6 +240,8 @@ export function LakeCopyRuns(props: {
   companyId: CompanyId
   connectionId: ConnectionId
   system: string
+  /** The copy reads every table whole on Sunday. */
+  weekly: boolean
 }) {
   const rounds = useLakeCopyRuns(props.companyId, props.connectionId)
   if (rounds.isPending) return <Skeleton className="h-24 w-full" />
@@ -259,6 +265,7 @@ export function LakeCopyRuns(props: {
           round={round}
           readAt={rounds.dataUpdatedAt}
           system={props.system}
+          weekly={props.weekly}
         />
       ))}
     </FramedTable>

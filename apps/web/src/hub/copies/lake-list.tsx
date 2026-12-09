@@ -4,7 +4,7 @@ import { count } from '../../platform/dates.ts'
 import type { FramedColumn } from '../../ui/table.tsx'
 import { FramedTable, TableBody, TableCell, TableRow } from '../../ui/table.tsx'
 import { useIsMobile } from '../../ui/use-mobile.ts'
-import { intervalText, RunBadge, runFailureText } from '../connectors/public.ts'
+import { intervalText, labelOf, RunBadge, runFailureText } from '../connectors/public.ts'
 import { endedText } from './lake-state.tsx'
 import { LAKE_LIST_COLUMNS, NO_VALUE } from './text.ts'
 
@@ -20,7 +20,12 @@ function rowsText(rows: number | null): string {
 }
 
 /** The table's label first, as a link to its page; under it its name in the lake and where it came from. */
-function Label(props: { companyId: CompanyId; table: LakeTableSummary; system: string }) {
+function Label(props: {
+  companyId: CompanyId
+  table: LakeTableSummary
+  tables: readonly LakeTableSummary[]
+  system: string
+}) {
   const { table, system } = props
   const phone = useIsMobile()
   const failed = table.lastRun?.outcome === 'ERROR' ? table.lastRun : null
@@ -39,7 +44,11 @@ function Label(props: { companyId: CompanyId; table: LakeTableSummary; system: s
       <span className="wrap-anywhere font-mono text-fact text-text-2">
         {table.name} · {system} · {table.source}
       </span>
-      {failed !== null && <span className="text-text-2">{runFailureText(failed, system)}</span>}
+      {failed !== null && (
+        <span className="text-text-2">
+          {runFailureText(failed, system, { label: labelOf(failed, props.tables) })}
+        </span>
+      )}
       {phone && (
         <span className="text-text-2 tabular-nums">
           {table.lastRun?.outcome === 'RUNNING'
@@ -51,7 +60,12 @@ function Label(props: { companyId: CompanyId; table: LakeTableSummary; system: s
   )
 }
 
-function Row(props: { companyId: CompanyId; table: LakeTableSummary; system: string }) {
+function Row(props: {
+  companyId: CompanyId
+  table: LakeTableSummary
+  tables: readonly LakeTableSummary[]
+  system: string
+}) {
   const { table } = props
   const phone = useIsMobile()
   return (
@@ -92,7 +106,13 @@ export function LakeList(props: {
     <FramedTable aria-label={props.name} columns={COLUMNS} showHeader>
       <TableBody>
         {props.tables.map((table) => (
-          <Row key={table.id} companyId={props.companyId} table={table} system={props.system} />
+          <Row
+            key={table.id}
+            companyId={props.companyId}
+            table={table}
+            tables={props.tables}
+            system={props.system}
+          />
         ))}
       </TableBody>
     </FramedTable>

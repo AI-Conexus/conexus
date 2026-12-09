@@ -1,5 +1,5 @@
 import type { ConnectionId, LakeCopyRunTable, LakeTableProgress } from '@conexus/hub-api'
-import { LakeRun, LakeRunMachine, LakeTableId } from '@conexus/hub-api'
+import { LakeColumnKind, LakeRun, LakeRunMachine, LakeTableId } from '@conexus/hub-api'
 import { eq, getTableColumns } from 'drizzle-orm'
 import type { CopyTasks, Where } from '../../platform/aws.ts'
 import type { ReadTx } from '../../platform/database.ts'
@@ -18,7 +18,13 @@ export const RUN_COLUMNS = {
 type RunRow = typeof lakeRun.$inferSelect & Readonly<{ stoppedByName: string | null }>
 
 /** What a round carried: the sums of its tables' counts, or one table's own, and whether the read was whole. */
-export type RunCarried = Readonly<{ read: number; written: number; whole: boolean }>
+export type RunCarried = Readonly<{
+  read: number
+  written: number
+  whole: boolean
+  /** Of one table: the lake applied it in the round. */
+  applied?: boolean
+}>
 
 const MachineSamples = LakeRunMachine.pick({ everySeconds: true, samples: true })
 
@@ -96,7 +102,8 @@ export async function progressOf(
 
 /**
  * How a table of a closed round went, first match: the one the round failed on; unknown in a round
- * where no table has a time; copied; stopped half way; never reached.
+ * where no table has a time; copied; stopped half way; never reached. `COPIED` says the read of the
+ * table ended, not that the lake applied it: `tableRunViewOf` says that.
  */
 export function closedTableState(
   failedTable: string | null,
@@ -130,10 +137,16 @@ export async function readerOf(
   return { read: await identity.mayReadTables(tx, viewer, ids), copied }
 }
 
+function changedColumnOf(row: RunRow) {
+  if (row.changedColumn === null) return null
+  const [from, to] = [row.changedFrom, row.changedTo].map((kind) => LakeColumnKind.parse(kind))
+  return { name: row.changedColumn, from, to }
+}
+
 /**
- * What of a round's failure the viewer is told (S10): its table and the system's answer go to who
- * reads that table. A failure on no table may name any of them, so its answer goes only to who reads
- * them all.
+ * What of a round's failure the viewer is told (S10): its table, the column that changed type and
+ * the system's answer go to who reads that table. A failure on no table may name any of them, so its
+ * answer goes only to who reads them all.
  */
 function stopOf(row: RunRow, { read, copied }: Reader) {
   const failed = copied.find((table) => table.name === row.failedTable)
@@ -145,7 +158,25 @@ function stopOf(row: RunRow, { read, copied }: Reader) {
     failedTable: told ? row.failedTable : null,
     hiddenTable: !told && row.failedTable !== null,
     system: told && !silent ? { status, code, message } : null,
+    changedColumn: told ? changedColumnOf(row) : null,
   }
+}
+
+/**
+ * A round as one table lived it: a round that stopped on another table is the table's own complete
+ * round when the lake applied the table in it (decision 1a of #1943). The table the round stopped
+ * on, and one the lake held back, keep the round's error.
+ */
+export function tableRunViewOf(
+  row: RunRow,
+  carried: RunCarried,
+  table: Readonly<{ name: string }>,
+  reader: Reader,
+  progress: LakeTableProgress | null = null,
+): LakeRun {
+  const applied =
+    row.outcome === 'ERROR' && carried.applied === true && row.failedTable !== table.name
+  return runViewOf(applied ? { ...row, outcome: 'COMPLETE' } : row, carried, reader, progress)
 }
 
 /**

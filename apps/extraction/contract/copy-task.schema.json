@@ -205,7 +205,8 @@
                   "COPY_TASK_LOST",
                   "COPY_LAKE_WRITE_FAILED",
                   "COPY_PUBLISH_FAILED",
-                  "COPY_SOURCE_EMPTIED"
+                  "COPY_SOURCE_EMPTIED",
+                  "COPY_COLUMN_TYPE_CHANGED"
                 ]
               },
               "table": {
@@ -260,6 +261,111 @@
                       }
                     },
                     "required": ["status", "code", "message"],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "column": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60
+                      },
+                      "from": {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "text",
+                              "numeric",
+                              "bigint",
+                              "date",
+                              "timestamp",
+                              "boolean",
+                              "binary"
+                            ]
+                          },
+                          "decimal": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "precision": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 38
+                                  },
+                                  "scale": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 38
+                                  }
+                                },
+                                "required": ["precision", "scale"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["type", "decimal"],
+                        "additionalProperties": false
+                      },
+                      "to": {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "text",
+                              "numeric",
+                              "bigint",
+                              "date",
+                              "timestamp",
+                              "boolean",
+                              "binary"
+                            ]
+                          },
+                          "decimal": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "precision": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 38
+                                  },
+                                  "scale": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 38
+                                  }
+                                },
+                                "required": ["precision", "scale"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["type", "decimal"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["name", "from", "to"],
                     "additionalProperties": false
                   },
                   {
@@ -321,6 +427,9 @@
               ]
             },
             "whole": {
+              "type": "boolean"
+            },
+            "applied": {
               "type": "boolean"
             },
             "totals": {

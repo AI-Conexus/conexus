@@ -87,11 +87,26 @@ class Complete(t.TypedDict):
     kind: t.Literal["COMPLETE"]
 
 
+class Places(t.TypedDict):
+    precision: int
+    scale: int
+
+
+class ColumnKind(t.TypedDict):
+    type: t.Literal["text", "numeric", "bigint", "date", "timestamp", "boolean", "binary"]
+    decimal: Places | None
+
+
+# `from` is a keyword, so the column's type before takes the functional form.
+ChangedColumn = t.TypedDict("ChangedColumn", {"name": str, "from": ColumnKind, "to": ColumnKind})
+
+
 class Failed(t.TypedDict):
     kind: t.Literal["ERROR"]
     code: str
     table: str | None
     system: SystemMessage | None
+    column: t.NotRequired[ChangedColumn | None]
 
 
 class Interrupted(t.TypedDict):
@@ -116,6 +131,7 @@ class TableCounts(TableTimes):
     rounded: int
     rows: int | None
     whole: bool
+    applied: bool
     totals: t.NotRequired[Totals | None]
 
 

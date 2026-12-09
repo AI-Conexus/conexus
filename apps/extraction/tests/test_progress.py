@@ -114,7 +114,7 @@ def test_cada_tabela_leva_o_inicio_e_o_fim_da_copia_dela(
 
 
 def test_a_tabela_que_a_copia_nao_alcancou_nao_tem_horas(task: Task) -> None:
-    task.lake.create_table(("raw", NOTAS[1]), schema=pa.schema([("nunota", pa.bool_())]))
+    _refusing_raw(task, NOTAS[1])
     assert task.run(task.spec(NOTAS, NFE)) == 0
     [result] = task.aws.sent
     failed, never = result["tables"]
@@ -127,14 +127,19 @@ def test_a_tabela_que_falha_diz_que_falhou_e_a_anterior_segue_para_o_lago(
     task: Task, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _held_until_said(task, monkeypatch)
-    # A bruta that already holds the key as another type: the writer refuses the second table.
-    task.lake.create_table(("raw", NFE[1]), schema=pa.schema([("nunota", pa.bool_())]))
+    _refusing_raw(task, NFE[1])
     spec = task.spec(NOTAS, NFE)
     assert task.run(spec) == 0
     [result] = task.aws.sent
     assert result["outcome"]["table"] == NFE[1]
     last = _tables(task.aws.progress[-1])
     assert (last[NOTAS[1]]["state"], last[NFE[1]]["state"]) == ("UPDATING", "FAILED")
+
+
+def _refusing_raw(task: Task, name: str) -> None:
+    """A bruta with a required column the source never sends: the lake refuses the table's write."""
+    required = pa.field("exigida", pa.int64(), nullable=False)
+    task.lake.create_table(("raw", name), schema=pa.schema([required]))
 
 
 def _beat(

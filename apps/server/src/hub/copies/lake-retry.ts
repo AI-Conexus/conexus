@@ -22,6 +22,21 @@ function mayPass(end: End): boolean {
   return end.kind === 'ERROR' && RETRIED.has(end.code)
 }
 
+/**
+ * The errors that leave the lake holding what the round read: a failed delivery to the apps, a
+ * table kept for coming back empty, a table whose column changed type while the others went on.
+ */
+const LAKE_TAKEN: ReadonlySet<LakeRunFailureCode> = new Set([
+  'COPY_PUBLISH_FAILED',
+  'COPY_SOURCE_EMPTIED',
+  'COPY_COLUMN_TYPE_CHANGED',
+])
+
+/** The round's end opens the treatment: the lake holds what it read. */
+export function lakeUpToDate(end: End): boolean {
+  return end.kind === 'COMPLETE' || (end.kind === 'ERROR' && LAKE_TAKEN.has(end.code))
+}
+
 /** The connection's round closed last: the one whose retry is pending, and whose parameter is deleted again. */
 export function lastClosedOf(tx: ReadTx, connection: ConnectionId) {
   return tx

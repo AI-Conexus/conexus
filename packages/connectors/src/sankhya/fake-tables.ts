@@ -36,12 +36,16 @@ export type CopyTables = Readonly<{
   price(codprod: number, action: 'ALTERAR' | 'CRIAR' | 'APAGAR', value?: string): boolean
   nfe(nunota: number): boolean
   addColumn(): string
+  /** A column's type changed in the dictionary (TDDCAM.TIPCAMPO, and Oracle's places); false when the table has no such column. */
+  changeType(table: string, column: string, type: string, decimal?: DeclaredPlaces): boolean
   /** Invoices an order, or returns a note, as Sankhya's triggers leave it; false when it cannot. */
   derive: ReturnType<typeof deriveOn>
   /** A table that answers no row until `refill`; false when the copy has no such table. */
   empty(table: string): boolean
   refill(table: string): boolean
 }>
+
+type DeclaredPlaces = Readonly<{ precision: number; scale: number }>
 
 /** A column Oracle declares with a scale, as the real `TGFCAB.VLRDESCPARCERIA` is `NUMBER(18,4)`; every other number declares none. */
 export const DECLARED_DECIMAL = {
@@ -266,6 +270,23 @@ function pricesOn(database: DatabaseSync): CopyTables['price'] {
   }
 }
 
+function typesOn(database: DatabaseSync): CopyTables['changeType'] {
+  return (table, column, type, decimal) => {
+    const changed = database
+      .prepare('UPDATE TDDCAM SET TIPCAMPO = ? WHERE NOMETAB = ? AND NOMECAMPO = ?')
+      .run(type, table, column)
+    if (changed.changes === 0) return false
+    database
+      .prepare('DELETE FROM DECLARED_DECIMAL WHERE table_name = ? AND column_name = ?')
+      .run(table, column)
+    if (decimal !== undefined)
+      database
+        .prepare('INSERT INTO DECLARED_DECIMAL VALUES (?, ?, ?, ?)')
+        .run(table, column, decimal.precision, decimal.scale)
+    return true
+  }
+}
+
 /** The copy's tables on the double's database, described in its dictionary, and the changes the test routes make. */
 export function copyTablesOn(database: DatabaseSync, decimal: string): CopyTables {
   create(database, decimal)
@@ -316,6 +337,7 @@ export function copyTablesOn(database: DatabaseSync, decimal: string): CopyTable
       describe('TGFCAB')
       return name
     },
+    changeType: typesOn(database),
     empty(table) {
       if (!Object.hasOwn(DESCRIPTIONS, table) || emptied.has(table)) return false
       database.exec(

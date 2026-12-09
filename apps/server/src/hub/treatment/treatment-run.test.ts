@@ -97,7 +97,17 @@ test('o fim completo de uma cópia abre a rodada da empresa: os modelos nunca gr
 const LAKE_TOOK_THE_REST = [
   ['COPY_PUBLISH_FAILED', 'a publicação que falha'],
   ['COPY_SOURCE_EMPTIED', 'a tabela que voltou sem linha'],
+  ['COPY_COLUMN_TYPE_CHANGED', 'a coluna que mudou de tipo'],
 ] as const
+const QTDNEG = {
+  name: 'QTDNEG',
+  from: { type: 'bigint', decimal: null },
+  to: { type: 'numeric', decimal: { precision: 12, scale: 2 } },
+} as const
+
+function columnOf(code: (typeof LAKE_TOOK_THE_REST)[number][0]) {
+  return code === 'COPY_COLUMN_TYPE_CHANGED' ? QTDNEG : null
+}
 
 for (const [code, what] of LAKE_TOOK_THE_REST)
   test(`${what} fecha a rodada com ${code} e a tabela, e o tratamento segue como depois de uma cópia completa`, async (t) => {
@@ -112,7 +122,7 @@ for (const [code, what] of LAKE_TOOK_THE_REST)
     }))
     await on.hub.lakeRuns.closeLakeRun(on.at, {
       run: LakeRunId.parse(open?.id),
-      end: { kind: 'ERROR', code, table: notas, system: null },
+      end: { kind: 'ERROR', code, table: notas, system: null, column: columnOf(code) },
       tables,
       cause: 'RESULT',
     })

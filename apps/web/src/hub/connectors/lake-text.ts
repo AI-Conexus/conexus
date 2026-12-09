@@ -1,7 +1,7 @@
 import type { LakeCopyRunTable, LakeTableProgress, LakeTablesOfConnection } from '@conexus/hub-api'
 import { CONNECTION_LINK_MINUTES } from '@conexus/hub-api'
 import { count, lengthText } from '../../platform/dates.ts'
-import { isoDayText } from './lake-words.ts'
+import { isoDayText, READ_AGAIN_CONFIRM } from './lake-words.ts'
 
 /** The words of the window "Ligar" and of the section "Tabelas no lago" (U9). */
 export const STEPS = ['Acesso', 'Testando e lendo', 'O que copiar', 'Quando copiar'] as const
@@ -132,7 +132,7 @@ export function chooseLeadText(system: string): string {
 export const SAVE = 'Salvar'
 export const RUN_NOW = 'Rodar agora'
 export const READ_AGAIN = 'Ler tudo de novo'
-export const READ_AGAIN_CONFIRM = 'Ler de novo'
+export { READ_AGAIN_CONFIRM }
 export const REALLY_EMPTY = 'Está vazia mesmo'
 export function emptyTitle(label: string): string {
   return `Esvaziar ${label} no lago?`
@@ -140,6 +140,13 @@ export function emptyTitle(label: string): string {
 export const EMPTY_LEAD =
   'O Conexus lê a tabela de novo agora. Se ela vier vazia outra vez, as linhas dela saem do lago.'
 export const EMPTY_CONFIRM = 'Esvaziar no lago'
+export function readTableAgainTitle(label: string): string {
+  return `Ler ${label} de novo?`
+}
+export const READ_TABLE_AGAIN_LEAD = 'O lago troca o que tem desta tabela.'
+export function columnBackText(name: string, kind: string): string {
+  return `A coluna ${name} volta como ${kind}.`
+}
 const RUNNING = 'Rodando…'
 export const UP_TO_DATE = 'Em dia'
 export const WITH_ERROR = 'Com erro'
