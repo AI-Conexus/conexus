@@ -15,6 +15,8 @@ test that fails without the change, every reference row used as its verdict says
 
 ## Before code
 
+- The brief has the build shape of [the brief](../../references/brief.md). Take its first step
+  before your first edit.
 - A build brief carries `pstack:poteto-mode` (founder, 2026-12-05): load it. Redo the affected part
   as if the new requirement had been there from the start, model it in the domain (a table, a type,
   a state machine) instead of a loose condition, and hardcode nothing that belongs to config or to

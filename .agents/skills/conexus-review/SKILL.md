@@ -13,7 +13,8 @@ approved diff again ([delivery L9](../../references/delivery.md)).
 ## What it receives
 
 The pull request, its head commit, the card and its sub-issues, nothing from the builders'
-conversation.
+conversation, in the review shape of [the brief](../../references/brief.md). Take its first step
+before step 1.
 
 ## Steps
 
