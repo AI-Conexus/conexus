@@ -4,8 +4,8 @@ description: Where to read about each piece of the stack before using it.
 
 # Stack
 
-The card derives each unit's skills and reading list from the rows of the packages its folders
-use, in the order of "Read first". A row with `Skill: none` is read from its source; memory is
+The card derives each unit's skills and reading list from the rows of the packages the unit calls
+(its reference-table rows), in the order of "Read first", not from every row of its folders. A row with `Skill: none` is read from its source; memory is
 not a source. No report lists the rows it read. This file owns where to read about a piece; the
 guides own what we decided about it; [boundaries](boundaries.md) owns what we wrote over it.
 

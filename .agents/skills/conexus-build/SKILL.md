@@ -22,7 +22,8 @@ test that fails without the change, every reference row used as its verdict says
   a state machine) instead of a loose condition, and hardcode nothing that belongs to config or to
   one map. No patch.
 - Read the unit's sub-issue, the `AGENTS.md` of the packages in its radius and the native doc it
-  cites; load the skills it names and `typescript-best-practices`.
+  cites; explore the radius, then load the skills it names and `typescript-best-practices`, and no
+  other stack skill; the pull request text lists the skills loaded.
 - The unit sub-issues are the card's task list; keep your tool's own, an item per step, updated every turn. A turn ending in text is not proof of completion.
 - Open each row's `file:line` at the installed version. A library's shape comes from a `pnpm run record-*`
   recording ([testing T26](../../../docs/guides/testing.md)).
