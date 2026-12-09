@@ -13,6 +13,7 @@ import {
   MODEL_ID,
   modelOf,
   notas,
+  openTab,
   openTreatment,
   venda,
   version,
@@ -243,10 +244,7 @@ test('a aba Versões lista as versões, com quem propôs e quem ligou, e a ligad
   })
   const page = await main()
   expect(await page.findByText('Proposta, à espera do sim')).toBeTruthy()
-  fireEvent.click(page.getByRole('tab', { name: 'Versões' }))
-  await waitFor(() =>
-    expect(page.getByRole('tab', { name: 'Versões' }).getAttribute('aria-selected')).toBe('true'),
-  )
+  await openTab(page, 'Versões')
   const rows = (await page.findAllByRole('listitem')).map((row) => row.textContent)
   expect(rows).toEqual([
     'v2proposta por Bia Souza em 25/11 14:00',
@@ -292,10 +290,7 @@ test('a aba Versões marca só a versão ligada, e a proposta fica sem a marca',
     },
   })
   const page = await main()
-  fireEvent.click(await page.findByRole('tab', { name: 'Versões' }))
-  await waitFor(() =>
-    expect(page.getByRole('tab', { name: 'Versões' }).getAttribute('aria-selected')).toBe('true'),
-  )
+  await openTab(page, 'Versões')
   const marked = (await page.findAllByRole('listitem')).filter((row) =>
     row.textContent?.includes('Ligada'),
   )

@@ -21,6 +21,7 @@ import { Approve, Reads, Sql } from './approve.tsx'
 import { useMay } from './may.ts'
 import { ProposeChange } from './new-treatment.tsx'
 import { copiedTablesQuery, treatmentModelQuery, useTreatedTables } from './queries.ts'
+import { BusinessTab, TreatedTab } from './tabs.ts'
 import {
   ACTIVE,
   activeValue,
@@ -38,7 +39,6 @@ import {
   TABS,
   versionLine,
 } from './text.ts'
-import { BusinessTab, TreatedTab } from './tabs.ts'
 import type { Treated } from './treated-columns.tsx'
 import { Columns } from './treated-columns.tsx'
 

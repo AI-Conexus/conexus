@@ -10,8 +10,10 @@ import {
   VersionView,
 } from '@conexus/hub-api'
 import { createMemoryHistory } from '@tanstack/react-router'
-import { render } from '@testing-library/react'
+import type { within } from '@testing-library/react'
+import { fireEvent, render, waitFor } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
+import { expect } from 'vitest'
 import { Conexus, createConexus } from '../../main.tsx'
 import { COMPANY, problemOf } from '../../platform/fixtures.ts'
 import type { hubServer } from '../../platform/test-hub.tsx'
@@ -230,4 +232,11 @@ export function openTreatment(
   const history = createMemoryHistory({ initialEntries: [held.path ?? `${LIST}?layer=treated`] })
   render(<Conexus conexus={createConexus(history)} />)
   return { view, sent, history }
+}
+
+/** Clicks a tab and waits until it is the open one: the tab lives in the address, so it opens after the router moves. */
+export async function openTab(page: ReturnType<typeof within>, name: string) {
+  const tab = await page.findByRole('tab', { name })
+  fireEvent.click(tab)
+  await waitFor(() => expect(tab.getAttribute('aria-selected')).toBe('true'))
 }

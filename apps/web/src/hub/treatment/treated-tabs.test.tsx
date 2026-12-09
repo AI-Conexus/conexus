@@ -1,11 +1,9 @@
 // The tab of a treated table or a treatment lives in the address.
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
-import { COMPANY } from '../../platform/fixtures.ts'
 import { hubServer } from '../../platform/test-hub.tsx'
 import {
   bound,
-  built,
   failed,
   LIST,
   listOf,

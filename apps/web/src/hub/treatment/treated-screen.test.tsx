@@ -1,5 +1,5 @@
 // The screen fixes of the treated table and of the treatment page: failure colour, never-bound model, one font, the way back.
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { COMPANY } from '../../platform/fixtures.ts'
 import { hubServer } from '../../platform/test-hub.tsx'
