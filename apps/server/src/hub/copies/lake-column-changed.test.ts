@@ -90,5 +90,14 @@ test('a rodada com o código novo e sem a coluna é recusada pelo banco', async 
   } as const
   await assert.rejects(
     on.hub.lakeRuns.closeLakeRun(on.at, { run, end, tables: [], cause: 'RESULT', machine: null }),
+    (error: unknown) => {
+      const refused = error instanceof Error && error.cause instanceof Error ? error.cause : error
+      assert.ok(refused instanceof Error)
+      assert.deepEqual(
+        { code: Reflect.get(refused, 'code'), constraint: Reflect.get(refused, 'constraint') },
+        { code: '23514', constraint: 'lake_run_changed' },
+      )
+      return true
+    },
   )
 })
