@@ -169,10 +169,12 @@
                     "Ref": "CompanyId"
                   }
                 },
-                "ForAllValues:StringEquals": {
+                "ForAllValues:StringLike": {
                   "aws:TagKeys": [
                     "conexus-empresa",
-                    "conexus-leitor"
+                    "conexus-leitor",
+                    "conexus-gestor",
+                    "conexus-g-*"
                   ]
                 },
                 "Null": {
@@ -1327,6 +1329,15 @@
                 },
                 {
                   "Action": [
+                    "lakeformation:GrantPermissions",
+                    "lakeformation:BatchGrantPermissions"
+                  ],
+                  "Effect": "Allow",
+                  "Resource": "*",
+                  "Sid": "GrantTheMarks"
+                },
+                {
+                  "Action": [
                     "athena:StartQueryExecution",
                     "athena:GetQueryExecution",
                     "athena:GetQueryResults"
@@ -1576,6 +1587,246 @@
       },
       "DependsOn": [
         "Current"
+      ]
+    },
+    "DescribeTratado": {
+      "Type": "AWS::LakeFormation::PrincipalPermissions",
+      "Properties": {
+        "Permissions": [
+          "DESCRIBE"
+        ],
+        "PermissionsWithGrantOption": [],
+        "Principal": {
+          "DataLakePrincipalIdentifier": {
+            "Fn::GetAtt": [
+              "ReaderF7BF189D",
+              "Arn"
+            ]
+          }
+        },
+        "Resource": {
+          "Database": {
+            "CatalogId": {
+              "Fn::Join": [
+                "",
+                [
+                  {
+                    "Ref": "AWS::AccountId"
+                  },
+                  ":s3tablescatalog/conexus-",
+                  {
+                    "Ref": "LakeId"
+                  }
+                ]
+              ]
+            },
+            "Name": "tratado"
+          }
+        }
+      },
+      "DependsOn": [
+        "Tratado"
+      ]
+    },
+    "DescribeNegocio": {
+      "Type": "AWS::LakeFormation::PrincipalPermissions",
+      "Properties": {
+        "Permissions": [
+          "DESCRIBE"
+        ],
+        "PermissionsWithGrantOption": [],
+        "Principal": {
+          "DataLakePrincipalIdentifier": {
+            "Fn::GetAtt": [
+              "ReaderF7BF189D",
+              "Arn"
+            ]
+          }
+        },
+        "Resource": {
+          "Database": {
+            "CatalogId": {
+              "Fn::Join": [
+                "",
+                [
+                  {
+                    "Ref": "AWS::AccountId"
+                  },
+                  ":s3tablescatalog/conexus-",
+                  {
+                    "Ref": "LakeId"
+                  }
+                ]
+              ]
+            },
+            "Name": "negocio"
+          }
+        }
+      },
+      "DependsOn": [
+        "Negocio"
+      ]
+    },
+    "HubGrantsInCurrent": {
+      "Type": "AWS::LakeFormation::PrincipalPermissions",
+      "Properties": {
+        "Permissions": [
+          "SELECT",
+          "DESCRIBE"
+        ],
+        "PermissionsWithGrantOption": [
+          "SELECT",
+          "DESCRIBE"
+        ],
+        "Principal": {
+          "DataLakePrincipalIdentifier": {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition"
+                },
+                ":iam::",
+                {
+                  "Ref": "AWS::AccountId"
+                },
+                ":role/conexus-hub"
+              ]
+            ]
+          }
+        },
+        "Resource": {
+          "Table": {
+            "CatalogId": {
+              "Fn::Join": [
+                "",
+                [
+                  {
+                    "Ref": "AWS::AccountId"
+                  },
+                  ":s3tablescatalog/conexus-",
+                  {
+                    "Ref": "LakeId"
+                  }
+                ]
+              ]
+            },
+            "DatabaseName": "current",
+            "TableWildcard": {}
+          }
+        }
+      },
+      "DependsOn": [
+        "Current"
+      ]
+    },
+    "HubGrantsInTratado": {
+      "Type": "AWS::LakeFormation::PrincipalPermissions",
+      "Properties": {
+        "Permissions": [
+          "SELECT",
+          "DESCRIBE"
+        ],
+        "PermissionsWithGrantOption": [
+          "SELECT",
+          "DESCRIBE"
+        ],
+        "Principal": {
+          "DataLakePrincipalIdentifier": {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition"
+                },
+                ":iam::",
+                {
+                  "Ref": "AWS::AccountId"
+                },
+                ":role/conexus-hub"
+              ]
+            ]
+          }
+        },
+        "Resource": {
+          "Table": {
+            "CatalogId": {
+              "Fn::Join": [
+                "",
+                [
+                  {
+                    "Ref": "AWS::AccountId"
+                  },
+                  ":s3tablescatalog/conexus-",
+                  {
+                    "Ref": "LakeId"
+                  }
+                ]
+              ]
+            },
+            "DatabaseName": "tratado",
+            "TableWildcard": {}
+          }
+        }
+      },
+      "DependsOn": [
+        "Tratado"
+      ]
+    },
+    "HubGrantsInNegocio": {
+      "Type": "AWS::LakeFormation::PrincipalPermissions",
+      "Properties": {
+        "Permissions": [
+          "SELECT",
+          "DESCRIBE"
+        ],
+        "PermissionsWithGrantOption": [
+          "SELECT",
+          "DESCRIBE"
+        ],
+        "Principal": {
+          "DataLakePrincipalIdentifier": {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition"
+                },
+                ":iam::",
+                {
+                  "Ref": "AWS::AccountId"
+                },
+                ":role/conexus-hub"
+              ]
+            ]
+          }
+        },
+        "Resource": {
+          "Table": {
+            "CatalogId": {
+              "Fn::Join": [
+                "",
+                [
+                  {
+                    "Ref": "AWS::AccountId"
+                  },
+                  ":s3tablescatalog/conexus-",
+                  {
+                    "Ref": "LakeId"
+                  }
+                ]
+              ]
+            },
+            "DatabaseName": "negocio",
+            "TableWildcard": {}
+          }
+        }
+      },
+      "DependsOn": [
+        "Negocio"
       ]
     },
     "WriterDescribesRaw": {
@@ -1872,7 +2123,10 @@
           "DESCRIBE",
           "DROP"
         ],
-        "PermissionsWithGrantOption": [],
+        "PermissionsWithGrantOption": [
+          "SELECT",
+          "DESCRIBE"
+        ],
         "Principal": {
           "DataLakePrincipalIdentifier": {
             "Fn::GetAtt": [
@@ -1954,7 +2208,10 @@
           "DESCRIBE",
           "DROP"
         ],
-        "PermissionsWithGrantOption": [],
+        "PermissionsWithGrantOption": [
+          "SELECT",
+          "DESCRIBE"
+        ],
         "Principal": {
           "DataLakePrincipalIdentifier": {
             "Fn::GetAtt": [

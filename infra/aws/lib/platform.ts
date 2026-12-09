@@ -17,6 +17,7 @@ import {
   READER_ACTIONS,
   TREAT_AREAS,
   TREAT_CHANGE_ACTIONS,
+  TREAT_MARK_ACTIONS,
   TREAT_TABLE_ACTIONS,
   WRITER_TABLE_ACTIONS,
 } from './actions.ts'
@@ -130,6 +131,11 @@ function boundaryPolicy(stack: Stack, place: Place): iam.ManagedPolicy {
       new iam.PolicyStatement({ actions: READER_ACTIONS.athena, resources: [place.workGroups] }),
       new iam.PolicyStatement({ actions: READER_ACTIONS.glue, resources: ['*'] }),
       new iam.PolicyStatement({ actions: ['lakeformation:GetDataAccess'], resources: ['*'] }),
+      new iam.PolicyStatement({
+        sid: 'GrantTheMarks',
+        actions: TREAT_MARK_ACTIONS,
+        resources: ['*'],
+      }),
       new iam.PolicyStatement({
         sid: 'WriteTheLakeTables',
         actions: WRITER_TABLE_ACTIONS,

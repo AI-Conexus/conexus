@@ -15,8 +15,14 @@ export const TREATER_SUFFIX = '-tratador'
 export const TREAT_WORKGROUP_SUFFIX = '-tratamento'
 /** The company, on the Hub's session, the stack and the table bucket. */
 export const TAG_COMPANY = 'conexus-empresa'
-/** Only on a reader's session, from step 3. */
+/** On the Hub's session that works in a lake: the lake id, which fences its lake calls to that lake. */
+export const TAG_LAKE = 'conexus-lago'
+/** On a reader's session: the person who reads. */
 export const TAG_READER = 'conexus-leitor'
+/** On a reader's session of an owner or administrator, who read every table of the company. */
+export const TAG_MANAGERS = 'conexus-gestor'
+/** On a reader's session, one key per team of the person: conexus-g-<teamId>. */
+export const TAG_GROUP_PREFIX = 'conexus-g-'
 /**
  * The template version, on the stack; only the Hub sets it.
  * @public

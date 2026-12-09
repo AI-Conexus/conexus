@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { AwsEnvironment, awsConfigOf, TemplateVersion, treatableWith } from './config-aws.ts'
+import {
+  AwsEnvironment,
+  awsConfigOf,
+  readableWith,
+  TemplateVersion,
+  treatableWith,
+} from './config-aws.ts'
 import { TEST_AWS_ACCOUNT, TEST_AWS_REGION } from './test-aws.ts'
 import { serveEnvironment, unreachableDatabaseUrl } from './test-database.ts'
 
@@ -29,13 +35,24 @@ test('configuração: as saídas da plataforma da cópia entram na configuraçã
   }
 })
 
-test('F15: nenhuma receita anterior à da troca segue tratando', () => {
+/** #1673's recipe: the first with the swap's grants, before #1647 gave the Hub its grant option. */
+const SWAP_RECIPE = TemplateVersion.parse(
+  'e038502bf2db254cb3f8592fa341f5c9bbb05fa926e347fb54194a81877908ca',
+)
+
+test('F15: a receita da troca segue tratando, e nenhuma anterior a ela', () => {
   const current = TemplateVersion.parse('b'.repeat(64))
-  assert.deepEqual([...treatableWith(current)], [current])
+  assert.deepEqual([...treatableWith(current)], [current, SWAP_RECIPE])
   for (const earlier of [
     'a63dcd7263a23c9444ad0b07de74bf0655cf6c86da2789257b3140e33180393d',
     'f8562356aa6b8b99fc28be22dc1011873ee369f02861085dacf51a69c997f886',
   ]) {
     assert.equal(treatableWith(current).has(TemplateVersion.parse(earlier)), false)
   }
+})
+
+test('lê só a receita nova: o lago da receita da troca segue tratando, mas não é lido', () => {
+  const current = TemplateVersion.parse('b'.repeat(64))
+  assert.deepEqual([...readableWith(current)], [current])
+  assert.equal(readableWith(current).has(SWAP_RECIPE), false)
 })

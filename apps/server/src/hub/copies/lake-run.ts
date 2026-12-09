@@ -206,7 +206,8 @@ async function start(deps: LakeRunDeps, line: Line, started: Started) {
     if (put.kind !== 'DONE') return startFailed(deps, started, 'PutObject', put)
   }
   const writer = writerRoleArn(where.account, lakeId)
-  await line.inLine(() => launched(deps, line, started, { where, writer, spec }))
+  const inTheLake = { ...where, lake: lakeId }
+  await line.inLine(() => launched(deps, line, started, { where: inTheLake, writer, spec }))
 }
 
 type NewRound = Omit<typeof lakeRun.$inferInsert, 'startedAt' | 'attempt'> &
