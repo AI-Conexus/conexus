@@ -40,6 +40,8 @@ the labels, are in [sources](references/sources.md).
 
 ## How to work
 
+- The brief has the study shape of [the brief](../../references/brief.md). Take its first step
+  before your first run.
 - Start from the question a person asks and its premise, the card's knowledge page, and the
   maintainers' skill of each touched library ([stack](../../../docs/reference/stack.md)).
 - Native wins until a run says otherwise: a claim that the native path does not fit is settled by
