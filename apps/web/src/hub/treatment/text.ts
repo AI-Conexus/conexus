@@ -46,6 +46,7 @@ export const TABS = {
   overview: 'Visão geral',
   columns: 'Colunas',
   sql: 'SQL',
+  tests: 'Testes',
   from: 'De onde vem',
   readBy: 'Quem lê',
   versions: 'Versões',
@@ -85,7 +86,11 @@ function modelReasonText(code: string, line: number | null): string {
   return withLine(reason, line)
 }
 
+/** The one failure of a model that says what the person has, not what broke: the old table stays. */
+const SWAP_FAILED = 'A troca da tabela falhou; a versão anterior segue no ar.'
+
 function failedText(code: string, line: number | null): string {
+  if (code === 'TREAT_SWAP_FAILED') return SWAP_FAILED
   return `${RUN_FAILED}: ${modelReasonText(code, line)}`
 }
 

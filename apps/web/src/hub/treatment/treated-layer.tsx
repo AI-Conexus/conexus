@@ -17,13 +17,14 @@ import { Empty, ReadFailure } from '../../ui/states.tsx'
 import { connectionsQuery, connectorName } from '../connectors/public.ts'
 import { useMay } from './may.ts'
 import { isOpen, sendTreatmentRun, useTreatedTables } from './queries.ts'
-import { NO_TREATED, OUTDATED_LAKE, READ_FAILED, RUN_NOW, runText, runTopText } from './text.ts'
+import { isBad, rowText } from './tests-text.ts'
+import { NO_TREATED, OUTDATED_LAKE, READ_FAILED, RUN_NOW, runTopText } from './text.ts'
 import { StopRun } from './treatment-stop.tsx'
 
 type Treated = Extract<TreatedTable, { layer: 'tratado' }>
 
-function Line({ companyId, table }: { companyId: CompanyId; table: Treated }) {
-  const failed = table.lastRun?.status === 'FAILED'
+function Line(props: { companyId: CompanyId; table: Treated; tables: TreatedTables['tables'] }) {
+  const { companyId, table } = props
   return (
     <Row>
       <div className="flex flex-col gap-xs px-sm py-md">
@@ -38,8 +39,8 @@ function Line({ companyId, table }: { companyId: CompanyId; table: Treated }) {
         {table.description !== '' && (
           <span className="break-words text-text-2">{table.description}</span>
         )}
-        <span className={failed ? 'text-danger-text' : 'text-text-2 tabular-nums'}>
-          {runText(table.lastRun)}
+        <span className={isBad(table) ? 'text-danger-text' : 'text-text-2 tabular-nums'}>
+          {rowText(table, props.tables)}
         </span>
       </div>
     </Row>
@@ -120,7 +121,7 @@ export function TreatedLayer({ companyId }: { companyId: CompanyId }) {
             {rows
               .filter((table) => table.connectionId === id)
               .map((table) => (
-                <Line key={table.name} companyId={companyId} table={table} />
+                <Line key={table.name} companyId={companyId} table={table} tables={tables} />
               ))}
           </List>
         </section>

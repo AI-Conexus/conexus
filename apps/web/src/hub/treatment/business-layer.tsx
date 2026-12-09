@@ -7,19 +7,21 @@ import { Approve } from './approve.tsx'
 import { useMay } from './may.ts'
 import { NewTreatment } from './new-treatment.tsx'
 import { useTreatedTables } from './queries.ts'
-import { activeLine, NO_TREATMENT, proposalLine, READ_FAILED, runText } from './text.ts'
+import { isBad, rowText } from './tests-text.ts'
+import { activeLine, NO_TREATMENT, proposalLine, READ_FAILED } from './text.ts'
 
 type Model = Extract<TreatedTable, { layer: 'negocio' }>
 
-/** What the bound version says about itself, with the rows and the hour of its last good run. */
-function activeText(model: Model): string | null {
+/** What the bound version says about itself, with what its last run left. */
+function activeText(model: Model, tables: readonly TreatedTable[]): string | null {
   if (model.active === null) return null
-  const last = model.lastRun === null ? '' : ` · ${runText(model.lastRun)}`
+  const last = model.lastRun === null ? '' : ` · ${rowText(model, tables)}`
   return `${activeLine(model.active)}${last}`
 }
 
-function Line({ companyId, model }: { companyId: CompanyId; model: Model }) {
-  const active = activeText(model)
+function Line(props: { companyId: CompanyId; model: Model; tables: readonly TreatedTable[] }) {
+  const { companyId, model } = props
+  const active = activeText(model, props.tables)
   return (
     <Row>
       <div className="flex flex-wrap items-start justify-between gap-md px-sm py-md">
@@ -34,7 +36,11 @@ function Line({ companyId, model }: { companyId: CompanyId; model: Model }) {
           {model.description !== '' && (
             <span className="break-words text-text-2">{model.description}</span>
           )}
-          {active !== null && <span className="text-text-2 tabular-nums">{active}</span>}
+          {active !== null && (
+            <span className={isBad(model) ? 'text-danger-text' : 'text-text-2 tabular-nums'}>
+              {active}
+            </span>
+          )}
           {model.proposal !== null && (
             <span className="text-text-2">{proposalLine(model.proposal.number)}</span>
           )}
@@ -73,7 +79,7 @@ export function BusinessLayer({ companyId }: { companyId: CompanyId }) {
       ) : (
         <List>
           {models.map((model) => (
-            <Line key={model.id} companyId={companyId} model={model} />
+            <Line key={model.id} companyId={companyId} model={model} tables={treated.data.tables} />
           ))}
         </List>
       )}

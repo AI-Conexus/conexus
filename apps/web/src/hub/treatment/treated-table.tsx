@@ -22,6 +22,7 @@ import { useMay } from './may.ts'
 import { ProposeChange } from './new-treatment.tsx'
 import { copiedTablesQuery, treatmentModelQuery, useTreatedTables } from './queries.ts'
 import { BusinessTab, TreatedTab } from './tabs.ts'
+import { isBad, noteOf, swapFailed } from './tests-text.ts'
 import {
   ACTIVE,
   activeValue,
@@ -41,6 +42,7 @@ import {
 } from './text.ts'
 import type { Treated } from './treated-columns.tsx'
 import { Columns } from './treated-columns.tsx'
+import { Tests } from './treated-tests.tsx'
 
 const treatedRoute = getRouteApi('/_app/companies/$companyId/data/treated/$name')
 const businessRoute = getRouteApi('/_app/companies/$companyId/data/business/$modelId')
@@ -65,7 +67,7 @@ const LINK = 'underline-offset-2 hover:underline'
 
 /** The colour of a run's line: a failure is red wherever the line shows. */
 function failure(run: ModelRunView | null | undefined): string {
-  return run?.status === 'FAILED' ? 'text-danger-text' : 'tabular-nums'
+  return run?.status === 'FAILED' || run?.status === 'HELD' ? 'text-danger-text' : 'tabular-nums'
 }
 
 /** A table a SQL reads, as a link to its page when the Hub lists it, plain text when it does not. */
@@ -183,6 +185,14 @@ function Gate(props: { companyId: CompanyId; layer: Layer; children: ReactNode }
   )
 }
 
+/** The header's line for a table that is held, swapped with warnings or failed to swap. */
+function Note(props: { companyId: CompanyId; table: TreatedTable }) {
+  const tables = useTreatedTables(props.companyId).data?.tables ?? []
+  const note = noteOf(props.table, tables)
+  if (note === null) return null
+  return <p className={isBad(props.table) ? 'text-danger-text' : 'text-text-2'}>{note}</p>
+}
+
 function TreatedBody(props: { companyId: CompanyId; table: Treated }) {
   const { companyId, table } = props
   const { tab } = treatedRoute.useSearch()
@@ -193,6 +203,7 @@ function TreatedBody(props: { companyId: CompanyId; table: Treated }) {
         <PageTitle className="break-words">{table.label}</PageTitle>
         <span className="wrap-anywhere font-mono text-fact text-text-2">{table.name}</span>
         {table.description !== '' && <p className="text-text-2">{table.description}</p>}
+        <Note companyId={companyId} table={table} />
       </div>
       <Tabbed
         names={TreatedTab.options}
@@ -201,12 +212,20 @@ function TreatedBody(props: { companyId: CompanyId; table: Treated }) {
         panels={{
           overview: (
             <dl className="flex flex-col">
-              <Fact label={LAST_RUN}>
-                <span className={failure(table.lastRun)}>{runText(table.lastRun)}</span>
-              </Fact>
+              {!swapFailed(table) && (
+                <Fact label={LAST_RUN}>
+                  <span className={failure(table.lastRun)}>{runText(table.lastRun)}</span>
+                </Fact>
+              )}
             </dl>
           ),
           columns: <Columns table={table} />,
+          tests: (
+            <Tests
+              companyId={companyId}
+              is={(one) => one.layer === 'tratado' && one.name === table.name}
+            />
+          ),
           from: (
             <Refs
               companyId={companyId}
@@ -252,6 +271,15 @@ function ModelBody(props: {
   const shown = active ?? proposal
   const { tab } = businessRoute.useSearch()
   const navigate = businessRoute.useNavigate()
+  const propose = may.proposeTreatment && (
+    <ProposeChange
+      companyId={companyId}
+      modelId={modelId}
+      sql={shown?.sql ?? ''}
+      tests={shown?.tests ?? []}
+      description={data.description}
+    />
+  )
   return (
     <>
       <div className="flex flex-wrap items-start justify-between gap-md">
@@ -260,16 +288,10 @@ function ModelBody(props: {
             <span className="font-mono">{data.name}</span>
           </PageTitle>
           {data.description !== '' && <p className="break-words text-text-2">{data.description}</p>}
+          {entry !== undefined && <Note companyId={companyId} table={entry} />}
         </div>
         <div className="flex flex-wrap items-center gap-md">
-          {may.proposeTreatment && (
-            <ProposeChange
-              companyId={companyId}
-              modelId={modelId}
-              sql={shown?.sql ?? ''}
-              description={data.description}
-            />
-          )}
+          {propose}
           {proposal !== null && (
             <Approve companyId={companyId} modelId={modelId} name={data.name} proposal={proposal} />
           )}
@@ -284,7 +306,7 @@ function ModelBody(props: {
             <div className="flex flex-col gap-lg">
               <dl className="flex flex-col">
                 <Fact label={ACTIVE}>{active === null ? NO_ACTIVE : activeValue(active)}</Fact>
-                {active !== null && (
+                {active !== null && !(entry !== undefined && swapFailed(entry)) && (
                   <Fact label={LAST_RUN}>
                     <span className={failure(entry?.lastRun)}>
                       {runText(entry?.lastRun ?? null)}
@@ -303,6 +325,13 @@ function ModelBody(props: {
             </div>
           ),
           sql: shown === null ? null : <Sql sql={shown.sql} />,
+          tests: (
+            <Tests
+              companyId={companyId}
+              is={(one) => one.layer === 'negocio' && one.id === modelId}
+              action={propose}
+            />
+          ),
           from: <Refs companyId={companyId} refs={shown?.inputs ?? []} none={NOTHING_READ} />,
           readBy: <Refs companyId={companyId} refs={entry?.readBy ?? []} none={NO_READER} />,
           versions: (

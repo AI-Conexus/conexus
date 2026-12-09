@@ -2,17 +2,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { hubServer } from '../../platform/test-hub.tsx'
-import {
-  bound,
-  LIST,
-  listOf,
-  MODEL_ID,
-  modelOf,
-  notas,
-  openTreatment,
-  venda,
-  version,
-} from './test-hub.tsx'
+import { bound, LIST, listOf, MODEL_ID, modelOf, notas, openTreatment, venda } from './test-hub.tsx'
 
 const server = hubServer()
 const NOTAS = `${LIST}/treated/sankhya_notas`
