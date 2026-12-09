@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { TableDeclaration, TableName } from './tables.ts'
 
 export const LAKE_NAME_PATTERN = /^[a-z][a-z0-9_]{0,59}$/
 
@@ -13,7 +14,43 @@ export type TreatedColumn = Readonly<{
   cast: TreatedCast
 }>
 
-export type TreatedTable = Readonly<{ description: string; columns: readonly TreatedColumn[] }>
+export type TreatedTestLevel = 'BLOCK' | 'WARN'
+
+export const TreatedTestId = z
+  .string()
+  .regex(/^[a-z][a-z0-9_]{0,79}$/)
+  .brand('TreatedTestId')
+export type TreatedTestId = z.infer<typeof TreatedTestId>
+
+// the columns are the mold's `as`
+export type TreatedTest =
+  | Readonly<{ id: TreatedTestId; level: TreatedTestLevel; kind: 'NOT_NULL'; column: string }>
+  | Readonly<{
+      id: TreatedTestId
+      level: TreatedTestLevel
+      kind: 'UNIQUE'
+      columns: readonly string[]
+    }>
+  | Readonly<{
+      id: TreatedTestId
+      level: TreatedTestLevel
+      kind: 'ACCEPTED_VALUES'
+      column: string
+      values: readonly string[]
+    }>
+  | Readonly<{
+      id: TreatedTestId
+      level: TreatedTestLevel
+      kind: 'RELATIONSHIP'
+      column: string
+      to: Readonly<{ table: TableName; column: string }>
+    }>
+
+export type TreatedTable = Readonly<{
+  description: string
+  columns: readonly TreatedColumn[]
+  tests?: readonly TreatedTest[]
+}>
 
 // an Iceberg table takes a timestamp at the microsecond only
 const SQL_TYPES: Readonly<Record<Exclude<TreatedCast, 'KEEP'>, string>> = {
@@ -30,4 +67,34 @@ export function treatedSelect(lakeName: LakeTableName, treated: TreatedTable): s
     return `  ${read} AS "${as}"`
   })
   return `SELECT\n${columns.join(',\n')}\nFROM "current"."${lakeName}"`
+}
+
+/**
+ * The one owner of a mold's tests: the key's, then the declared ones. The key's are one NOT_NULL per
+ * key column and one UNIQUE over the key, named by the `as` of the mold column that reads the key
+ * column, ignoring case. A key column the mold does not read gives none: the conformance refuses it.
+ * No MATCH: a mold reads "current" with no filter or join, so it holds by construction.
+ */
+export function moldTests(declaration: TableDeclaration): readonly TreatedTest[] {
+  const { treated, key } = declaration
+  if (treated === undefined) return []
+  const named = key.flatMap((column) => {
+    const read = treated.columns.find((each) => each.column.toLowerCase() === column.toLowerCase())
+    return read === undefined ? [] : [read.as]
+  })
+  const notNull = named.map(
+    (as): TreatedTest => ({
+      id: TreatedTestId.parse(`chave_nao_vazia_${as}`),
+      level: 'BLOCK',
+      kind: 'NOT_NULL',
+      column: as,
+    }),
+  )
+  const unique: TreatedTest = {
+    id: TreatedTestId.parse('chave_unica'),
+    level: 'BLOCK',
+    kind: 'UNIQUE',
+    columns: named,
+  }
+  return [...notNull, unique, ...(treated.tests ?? [])]
 }

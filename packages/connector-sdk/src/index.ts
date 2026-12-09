@@ -137,6 +137,10 @@ export {
   type TreatedCast,
   type TreatedColumn,
   type TreatedTable,
+  type TreatedTest,
+  TreatedTestId,
+  type TreatedTestLevel,
   treatedSelect,
+  moldTests,
 } from './tables-treated.ts'
 export { treatedColumnType } from './tables-treated-type.ts'
