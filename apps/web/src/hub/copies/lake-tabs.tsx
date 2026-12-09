@@ -7,12 +7,12 @@ import {
   DICTIONARY_OUT,
   intervalText,
   LINES_STAY,
+  labelOf,
   modeText,
   NAME_FIXED,
   nativeText,
   RunBadge,
   sinceOfTableText,
-  labelOf,
   stoppedRunText,
   WHOLE_HISTORY,
 } from '../connectors/public.ts'
