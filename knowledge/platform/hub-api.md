@@ -46,7 +46,9 @@ and the request's `traceId`. Every operation can also answer `REQUEST_ORIGIN_REF
 
 An operation marked `namesRefusedPath` (the two treatment proposals) says in the problem's `path`
 which part of the body its `REQUEST_MALFORMED` refused, as a JSON Pointer such as
-`/tests/0/column`, never a value, so the form shows the refusal there.
+`/tests/0/column`, never a value, so the form shows the refusal there. Their
+`TREATMENT_TEST_INVALID` carries `path` too, which tells its two rules apart: `/tests/0/id` for a
+repeated id, `/tests/0/control` for a control that reads past `current`.
 
 ### The client
 
