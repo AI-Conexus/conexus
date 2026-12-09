@@ -703,3 +703,34 @@ def test_model_and_test_results_are_told_apart_by_kind_and_owner_not_by_name(
         },
         {"name": named_like_a_test["name"], "status": "BUILT", "rows": 7, "tests": []},
     ]
+
+
+def test_the_swap_renames_the_version_it_read_and_a_stale_one_is_refused(treat: Treatment) -> None:
+    """Criterion 7: both renames carry the token `GetTable` answered (the optimistic lock)."""
+    treat.table("tratado", "parceiros", OLD_PEOPLE)
+    people = model("tratado", "parceiros", PEOPLE)
+
+    assert treat.run(treat.spec(people)) == 0
+
+    token = treat.athena.token()
+    assert treat.athena.renames == [
+        ("parceiros", "0v_parceiros", token),
+        ("0n_parceiros", "parceiros", token),
+    ]
+    assert (
+        treat.athena.rename_table("tratado", "parceiros", "0v_x", "outra-versao")[0]["status"]
+        == 409
+    )
+
+
+def test_a_second_rename_whose_reply_was_lost_is_a_swap_that_happened(treat: Treatment) -> None:
+    """Criterion 11: the replay finds the candidate gone and the new table standing."""
+    treat.table("tratado", "parceiros", OLD_PEOPLE)
+    people = model("tratado", "parceiros", PEOPLE)
+    treat.athena.lose_reply.add(("0n_parceiros", "parceiros"))
+
+    assert treat.run(treat.spec(people)) == 0
+
+    assert [end["status"] for end in treat.aws.sent[0]["models"]] == ["BUILT"]
+    assert treat.rows("tratado", "parceiros")[0]["nome"] != "antigo"
+    assert treat.tables("tratado") == {"parceiros"}

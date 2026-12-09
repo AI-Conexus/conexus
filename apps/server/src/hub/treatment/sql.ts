@@ -7,7 +7,10 @@ import {
   TrinoSQL,
 } from './trino-parser.mjs'
 
-/** Where the SQL writes one table: `end` is exclusive, in UTF-16 units of the SQL a `QUERY` returns. */
+/**
+ * Where the SQL writes one table: `end` is exclusive. The parser counts code points; they equal the
+ * UTF-16 units of the SQL a `QUERY` returns for every SQL `readModelSql` accepts.
+ */
 type TableRead = TableRef & Readonly<{ start: number; end: number }>
 
 export type ModelSql =

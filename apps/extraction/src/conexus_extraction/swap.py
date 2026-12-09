@@ -64,9 +64,11 @@ class Swap:
                 raise SwapFailed("NotFoundException")
             self._renamed(layer, candidate(table), table, new)
         except FAILURES as error:
-            if old is not None:
-                self._back(layer, table, log)
-            raise SwapFailed(type(error).__name__) from error
+            # A reply lost after the rename leaves the new table published and the replay's 404.
+            if not self._published(layer, table):
+                if old is not None:
+                    self._back(layer, table, log)
+                raise SwapFailed(type(error).__name__) from error
         try:
             self._dropped(layer, ASIDE + table)
         except FAILURES as error:
@@ -86,6 +88,16 @@ class Swap:
                 self._renamed(layer, ASIDE + table, table, aside)
         except FAILURES as error:
             log("TREAT_SWAP_BACK_FAILED", table=f"{layer}.{table}", error=type(error).__name__)
+
+    def _published(self, layer: str, table: str) -> bool:
+        """The candidate is gone and the table stands: the second rename happened."""
+        try:
+            return (
+                self._token(layer, candidate(table)) is None
+                and self._token(layer, table) is not None
+            )
+        except FAILURES:
+            return False
 
     def _token(self, layer: str, table: str) -> str | None:
         """The table's version, which the rename sends so it renames that version only."""

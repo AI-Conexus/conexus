@@ -224,7 +224,12 @@ def aws(monkeypatch: pytest.MonkeyPatch) -> Iterator[Aws]:
             if renamed is not None:
                 assert state.athena is not None
                 space, name = renamed.groups()
-                self._send(*state.athena.rename_table(space, name, json.loads(body)["newName"]))
+                asked = json.loads(body)
+                self._send(
+                    *state.athena.rename_table(
+                        space, name, asked["newName"], asked.get("versionToken")
+                    )
+                )
                 return
             self._send(*state.put(path, body))
 

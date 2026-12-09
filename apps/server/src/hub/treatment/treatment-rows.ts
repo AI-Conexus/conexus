@@ -139,11 +139,10 @@ async function modelRunsWritten(
   tx: CommandTx,
   a: Readonly<{ companyId: CompanyId; run: TreatmentRunId; result: TreatTaskResult }>,
 ) {
-  const recorded = a.result.models
-  if (recorded.length === 0) return
+  if (a.result.models.length === 0) return
   const versions = await activeVersions(tx)
   await tx.insert(treatmentModelRun).values(
-    recorded.map((model) => ({
+    a.result.models.map((model) => ({
       runId: a.run,
       companyId: a.companyId,
       name: model.name,

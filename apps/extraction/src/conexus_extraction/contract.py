@@ -215,7 +215,8 @@ TreatTest = NotNull | Unique | AcceptedValues | Relationship | Match
 
 
 class Read(t.TypedDict):
-    """A table name written in the model's SQL, in UTF-16 units as the Hub's parser counts."""
+    """A table name in the model's SQL: the Hub parser's positions, which equal UTF-16 units for
+    every SQL the Hub accepts."""
 
     start: int
     end: int

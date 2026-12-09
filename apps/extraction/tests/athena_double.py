@@ -100,6 +100,9 @@ class AthenaDouble:
     workgroups: set[str] = field(default_factory=set)
     dropped: list[str] = field(default_factory=list)
     refuse_rename: set[tuple[str, str]] = field(default_factory=set)
+    # A rename that happens whose reply is lost: the caller's replay finds the source gone (404).
+    lose_reply: set[tuple[str, str]] = field(default_factory=set)
+    renames: list[tuple[str, str, str | None]] = field(default_factory=list)
 
     @property
     def statements(self) -> list[str]:
@@ -153,16 +156,29 @@ class AthenaDouble:
         found = recorded_answer("treat-swap", "GetTable")
         return found, json.dumps({**json.loads(found["body"]), "name": name, "namespace": [space]})
 
-    def rename_table(self, space: str, name: str, new: str) -> tuple[dict[str, t.Any], str]:
-        if (name, new) in self.refuse_rename or self.catalog.table_exists((space, new)):
+    def rename_table(
+        self, space: str, name: str, new: str, token: str | None = None
+    ) -> tuple[dict[str, t.Any], str]:
+        self.renames.append((name, new, token))
+        stale = token is not None and token != self.token()
+        if stale or (name, new) in self.refuse_rename or self.catalog.table_exists((space, new)):
             taken = recorded_answer("treat-swap", "RenameTable", status=409)
             return taken, taken["body"]
         if not self.catalog.table_exists((space, name)):
             missing = recorded_answer("treat-swap", "RenameTable", status=404)
             return missing, missing["body"]
         self.catalog.rename_table((space, name), (space, new))
+        if (name, new) in self.lose_reply:
+            self.lose_reply.discard((name, new))
+            lost = recorded_answer("treat-swap", "RenameTable", status=404)
+            return lost, lost["body"]
         renamed = recorded_answer("treat-swap", "RenameTable", status=204)
         return renamed, renamed["body"]
+
+    def token(self) -> str:
+        """The version every `GetTable` answers; a rename sending another is stale (409)."""
+        found = recorded_answer("treat-swap", "GetTable")
+        return t.cast("str", json.loads(found["body"])["versionToken"])
 
     def _table(self, shape: dict[str, t.Any], space: str, name: str) -> dict[str, t.Any]:
         federated = {**shape["FederatedTable"], "DatabaseIdentifier": space, "Identifier": name}

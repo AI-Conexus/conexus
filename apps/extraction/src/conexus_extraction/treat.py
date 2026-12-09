@@ -95,8 +95,8 @@ def _settings(region: str, bucket: str) -> dict[str, object]:
 
 
 def _spliced(model: TreatModel, rebuilt: t.Mapping[str, TreatModel]) -> str:
-    """Each read of a model rebuilt in the run names its candidate; the spans count UTF-16 units,
-    as the Hub's parser does."""
+    """Each read of a model rebuilt in the run names its candidate; the spans are the Hub
+    parser's positions, which equal UTF-16 units for every SQL the Hub accepts."""
     units = model["sql"].encode("utf-16-le")
     parts, at = [], 0
     for read in sorted(model["reads"], key=lambda read: read["start"]):
