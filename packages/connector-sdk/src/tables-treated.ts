@@ -1,7 +1,13 @@
 import { z } from 'zod'
-import type { TableDeclaration, TableName } from './tables.ts'
 
 export const LAKE_NAME_PATTERN = /^[a-z][a-z0-9_]{0,59}$/
+
+/** The suggested lake name after the connector prefix: Portuguese, snake_case (NT2; a suggestion, founder 2026-11-23). */
+export const TableName = z
+  .string()
+  .regex(/^[a-z][a-z0-9_]{0,39}$/)
+  .brand('TableName')
+export type TableName = z.infer<typeof TableName>
 
 export const LakeTableName = z.string().regex(LAKE_NAME_PATTERN).brand('LakeTableName')
 export type LakeTableName = z.infer<typeof LakeTableName>
@@ -75,7 +81,9 @@ export function treatedSelect(lakeName: LakeTableName, treated: TreatedTable): s
  * column, ignoring case. A key column the mold does not read gives none: the conformance refuses it.
  * No MATCH: a mold reads "current" with no filter or join, so it holds by construction.
  */
-export function moldTests(declaration: TableDeclaration): readonly TreatedTest[] {
+export function moldTests(
+  declaration: Readonly<{ key: readonly string[]; treated?: TreatedTable }>,
+): readonly TreatedTest[] {
   const { treated, key } = declaration
   if (treated === undefined) return []
   const named = key.flatMap((column) => {

@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { ListRead, TreatedColumn } from '@conexus/connector-sdk'
+import type { ListRead, TreatedColumn, TreatedTest } from '@conexus/connector-sdk'
 import {
   clientCredentials,
   defineConnector,
   defineOperation,
   get,
   Rows,
+  TableName,
+  TreatedTestId,
 } from '@conexus/connector-sdk'
 import type { CredentialFake } from '@conexus/connector-sdk/testing'
 import { assertListsWalk, assertTreatedColumns } from '@conexus/connector-sdk/testing'
@@ -183,10 +185,19 @@ test('a conformidade anda pelo readTablePage todas as páginas do dublê de uma 
   )
 })
 
-function treating(table: string, columns: readonly TreatedColumn[]) {
+function treating(
+  table: string,
+  columns: readonly TreatedColumn[],
+  tests?: readonly TreatedTest[],
+) {
   const tables = armazem.tables ?? assert.fail()
   const declared = tables.declared.map((each) =>
-    each.name === table ? { ...each, treated: { description: 'Um molde.', columns } } : each,
+    each.name === table
+      ? {
+          ...each,
+          treated: { description: 'Um molde.', columns, ...(tests === undefined ? {} : { tests }) },
+        }
+      : each,
   )
   return defineConnector({ ...armazem, tables: { ...tables, declared } })
 }
@@ -209,4 +220,43 @@ test('a conformidade recusa o molde que lê uma coluna que a gravação não tem
   )
   for (const as of ['Nota', '1nota', 'nota"', ''])
     await assert.rejects(checked([{ ...nota, as }]), /no name of a column/, as)
+})
+
+test('a conformidade recusa o molde sem a coluna da chave, o teste fora do molde, a relação para tabela sem molde e o id repetido', async () => {
+  const nota: TreatedColumn = { column: 'nunota', as: 'nota', cast: 'KEEP' }
+  const loja: TreatedColumn = { column: 'codloja', as: 'loja', cast: 'KEEP' }
+  const notNull = (id: string, column: string): TreatedTest => ({
+    id: TreatedTestId.parse(id),
+    level: 'WARN',
+    kind: 'NOT_NULL',
+    column,
+  })
+  const relates = (table: string): TreatedTest => ({
+    id: TreatedTestId.parse('loja_existe'),
+    level: 'WARN',
+    kind: 'RELATIONSHIP',
+    column: 'loja',
+    to: { table: TableName.parse(table), column: 'nota' },
+  })
+  function checked(columns: readonly TreatedColumn[], tests?: readonly TreatedTest[]) {
+    return assertTreatedColumns(treating('notas', columns, tests), armazemFake())
+  }
+  await checked([nota, loja], [notNull('loja_cheia', 'loja'), relates('notas')])
+  await assert.rejects(checked([loja]), /notas treats no column of its key NUNOTA/)
+  await assert.rejects(
+    checked([nota], [notNull('fora', 'loja')]),
+    /notas tests loja, no column of its mold/,
+  )
+  await assert.rejects(
+    checked([nota, loja], [relates('financeiro')]),
+    /notas relates to financeiro, which has no mold/,
+  )
+  await assert.rejects(
+    checked([nota, loja], [notNull('chave_unica', 'loja')]),
+    /notas repeats the test chave_unica/,
+  )
+  await assert.rejects(
+    checked([nota, loja], [notNull('igual', 'loja'), notNull('igual', 'nota')]),
+    /notas repeats the test igual/,
+  )
 })

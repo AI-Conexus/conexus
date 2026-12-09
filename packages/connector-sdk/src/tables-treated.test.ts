@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { lakeNameOf } from './tables.ts'
-import type { TableDeclaration } from './tables.ts'
+import type { TreatedColumn, TreatedTest } from './tables-treated.ts'
 import { LakeTableName, moldTests, TreatedTestId, treatedSelect } from './tables-treated.ts'
 import { treatedColumnType } from './tables-treated-type.ts'
 
@@ -59,17 +59,16 @@ test('o tipo de uma coluna tratada, em um vocabulário só: o da cópia quando o
 function molded(
   key: readonly string[],
   columns: readonly { column: string; as: string }[],
-  tests?: unknown,
+  tests?: readonly TreatedTest[],
 ) {
   return {
-    name: 'notas',
     key,
     treated: {
       description: 'Notas.',
-      columns: columns.map((each) => ({ ...each, cast: 'KEEP' })),
+      columns: columns.map((each): TreatedColumn => ({ ...each, cast: 'KEEP' })),
       ...(tests === undefined ? {} : { tests }),
     },
-  } as unknown as TableDeclaration
+  }
 }
 
 test('a chave dá os testes: um NOT_NULL por coluna da chave e um UNIQUE sobre ela, BLOCK, pelo as da coluna do molde que casa sem diferenciar caixa', () => {
@@ -91,8 +90,8 @@ test('a chave dá os testes: um NOT_NULL por coluna da chave e um UNIQUE sobre e
 })
 
 test('os testes do molde: os da chave primeiro, depois os declarados; sem molde, nenhum', () => {
-  const declared = {
-    id: 'status_aceito',
+  const declared: TreatedTest = {
+    id: TreatedTestId.parse('status_aceito'),
     level: 'WARN',
     kind: 'ACCEPTED_VALUES',
     column: 'nota',
@@ -103,7 +102,7 @@ test('os testes do molde: os da chave primeiro, depois os declarados; sem molde,
     tests.map(({ id }) => id),
     ['chave_nao_vazia_nota', 'chave_unica', 'status_aceito'],
   )
-  assert.deepEqual(moldTests({ name: 'notas', key: ['NUNOTA'] } as unknown as TableDeclaration), [])
+  assert.deepEqual(moldTests({ key: ['NUNOTA'] }), [])
 })
 
 test('o id de um teste segue o formato e é marcado ao ser lido', () => {

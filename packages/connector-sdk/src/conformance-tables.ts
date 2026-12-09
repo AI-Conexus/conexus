@@ -21,6 +21,7 @@ import type {
 import { defineTables } from './tables.ts'
 import type { TableReach } from './tables-call.ts'
 import { discoverTables, readTablePage } from './tables-read.ts'
+import { moldTests } from './tables-treated.ts'
 
 /** The double's sender: the kit's request to its `handle`, the answer read as the connector declares its numbers. */
 export function sendTo(connector: Connector, fake: Fake): ProviderSend<TableSendFailure> {
@@ -179,6 +180,11 @@ const TREATED_NAME = /^[a-z][a-z0-9_]*$/
 
 export async function assertTreatedColumns(connector: Connector, fake: Fake): Promise<void> {
   if (!connector.tables?.declared.some(({ treated }) => treated !== undefined)) return
+  const molds = new Set(
+    connector.tables.declared
+      .filter(({ treated }) => treated !== undefined)
+      .map(({ name }) => name),
+  )
   for (const { declaration, columns } of await discoverTables(
     await tableReachOf(connector, fake),
   )) {
@@ -191,6 +197,26 @@ export async function assertTreatedColumns(connector: Connector, fake: Fake): Pr
       assert.ok(!names.has(as), `${name} treats two columns as ${as}`)
       names.add(as)
     }
+    if (treated !== undefined) assertMoldTests(declaration, molds)
+  }
+}
+
+/** A mold reads each column of its key, its tests name only its own columns, a relation goes to a table with a mold, and no id repeats. */
+function assertMoldTests(declaration: TableDeclaration, molds: ReadonlySet<string>): void {
+  const { name, key, treated } = declaration
+  const read = new Set(treated?.columns.map(({ column }) => column.toLowerCase()))
+  for (const column of key)
+    assert.ok(read.has(column.toLowerCase()), `${name} treats no column of its key ${column}`)
+  const as = new Set(treated?.columns.map((each) => each.as))
+  const ids = new Set<string>()
+  for (const test of moldTests(declaration)) {
+    assert.ok(!ids.has(test.id), `${name} repeats the test ${test.id}`)
+    ids.add(test.id)
+    const columns = test.kind === 'UNIQUE' ? test.columns : [test.column]
+    for (const column of columns)
+      assert.ok(as.has(column), `${name} tests ${column}, no column of its mold`)
+    if (test.kind === 'RELATIONSHIP')
+      assert.ok(molds.has(test.to.table), `${name} relates to ${test.to.table}, which has no mold`)
   }
 }
 

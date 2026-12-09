@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { defineConnector } from '@conexus/connector-sdk'
+import { defineConnector, moldTests } from '@conexus/connector-sdk'
 import { sendTo, tableReachOf, walkTable } from '@conexus/connector-sdk/testing'
 import { z } from 'zod'
 import type { TableDeclaration, TablePosition } from '../index.ts'
@@ -304,4 +304,44 @@ test('o Sankhya trata as quatro tabelas de venda, cada coluna lida de uma que a 
   const sql = treatedSelect(lakeNameOf('sankhya_', 'notas'), notas)
   assert.ok(sql.includes('\n  CAST("dtneg" AS DATE) AS "dtneg",\n'), sql)
   assert.ok(sql.includes('\n  "vlrnota" AS "vlrnota",\n'), sql)
+})
+
+test('o Sankhya declara as três relações do molde, todas WARN, e o resto dos testes é a chave, BLOCK', () => {
+  const relations = ['notas', 'notas_itens', 'parceiros', 'produtos'].flatMap((name) =>
+    moldTests(tableOf(name)).flatMap((test) =>
+      test.kind === 'RELATIONSHIP'
+        ? [`${name}.${test.column} -> ${test.to.table}.${test.to.column} ${test.level}`]
+        : [],
+    ),
+  )
+  assert.deepEqual(relations, [
+    'notas.codparc -> parceiros.codparc WARN',
+    'notas_itens.nunota -> notas.nunota WARN',
+    'notas_itens.codprod -> produtos.codprod WARN',
+  ])
+  for (const name of ['notas', 'notas_itens', 'parceiros', 'produtos']) {
+    const mold = tableOf(name).treated ?? assert.fail(name)
+    const own = new Set(mold.columns.map(({ as }) => as))
+    for (const test of moldTests(tableOf(name))) {
+      if (test.kind === 'RELATIONSHIP') {
+        assert.equal(test.level, 'WARN', test.id)
+        const target = tableOf(test.to.table).treated ?? assert.fail(test.to.table)
+        assert.ok(
+          target.columns.some(({ as }) => as === test.to.column),
+          test.id,
+        )
+        assert.ok(own.has(test.column), test.id)
+      } else assert.equal(test.level, 'BLOCK', test.id)
+    }
+  }
+  assert.deepEqual(
+    moldTests(tableOf('notas_itens')).map(({ id }) => id),
+    [
+      'chave_nao_vazia_nunota',
+      'chave_nao_vazia_sequencia',
+      'chave_unica',
+      'nota_existe',
+      'produto_existe',
+    ],
+  )
 })
