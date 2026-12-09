@@ -1087,3 +1087,22 @@ def test_a_lista_sozinha_nao_mexe_em_nada(task: Task) -> None:
     result = _rounds(task, EXCLUIDAS, between=[lambda: None])
     assert result["sankhya_notas_excluidas"]["rows"] == 1
     assert not [sql for sql in task.athena.statements if "_conexus_saiu" in sql]
+
+
+def test_a_chave_trocada_para_decimal_ainda_sai_pela_lista_que_a_guarda_inteira(task: Task) -> None:
+    """The whole read replaces the notes' key with a decimal; the removal list keeps it as a whole
+    number, and its `MERGE` still matches the two."""
+    first = task.spec(NOTAS, EXCLUIDAS, whole=False)
+    assert task.run(first) == 0
+    connection = first["connectionId"]
+    task.change("tipo/TGFCAB", {"coluna": "NUNOTA", "tipo": "F", "precisao": 12, "escala": 0})
+    assert task.run(task.spec(NOTAS, EXCLUIDAS, whole=True, connection=connection)) == 0
+    assert task.aws.sent[-1]["outcome"] == {"kind": "COMPLETE"}
+    _note_change(task, 100000, "EXCLUIR", "2026-11-20 10:00:00")
+    assert task.run(task.spec(NOTAS, EXCLUIDAS, whole=False, connection=connection)) == 0
+    assert task.aws.sent[-1]["outcome"] == {"kind": "COMPLETE"}
+    assert _type_of(task, "current", "sankhya_notas", "nunota") == "decimal(12, 0)"
+    assert _type_of(task, "current", "sankhya_notas_excluidas", "nunota") == "long"
+    keys = _keys(task)
+    assert Decimal(100000) not in keys
+    assert Decimal(100001) in keys
