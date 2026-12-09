@@ -289,7 +289,7 @@ JANELA = ("TGFEFDVMRSTDIA", "efd_st_media_diaria")
 
 
 def test_a_tabela_que_falha_nao_trava_a_atual_das_que_terminaram(task: Task) -> None:
-    task.lake.create_table(("raw", "sankhya_itens"), schema=pa.schema([("nunota", pa.string())]))
+    _create_raw_the_lake_refuses(task, "sankhya_itens")
     spec = task.spec(NOTAS, ITENS, whole=False)
     assert task.run(spec) == 0
     [result] = task.aws.sent
@@ -308,7 +308,7 @@ def test_a_tabela_que_falha_nao_trava_a_atual_das_que_terminaram(task: Task) -> 
 
 
 def test_a_falha_dita_e_a_da_tabela_mesmo_se_a_atualizacao_tambem_falha(task: Task) -> None:
-    _create_raw_with_mistyped_key(task, "sankhya_itens")
+    _create_raw_the_lake_refuses(task, "sankhya_itens")
     task.athena.refuse = lambda sql: sql.startswith("MERGE")
     assert task.run(task.spec(NOTAS, ITENS, whole=False)) == 0
     assert task.aws.sent[-1]["outcome"]["table"] == "sankhya_itens"
@@ -316,7 +316,7 @@ def test_a_falha_dita_e_a_da_tabela_mesmo_se_a_atualizacao_tambem_falha(task: Ta
 
 
 def test_a_tabela_nunca_comecada_nao_trava_a_atual_das_que_terminaram(task: Task) -> None:
-    _create_raw_with_mistyped_key(task, "sankhya_itens")
+    _create_raw_the_lake_refuses(task, "sankhya_itens")
     spec = task.spec(JANELA, ITENS, NOTAS, whole=False)
     assert task.run(spec) == 0
     [result] = task.aws.sent
@@ -336,7 +336,7 @@ def test_a_tabela_que_terminou_com_linhas_no_lote_entra_inteira(
     assert task.run(first) == 0
     before = _window_keys(task)
     monkeypatch.setenv("TARGET_CONEXUS_BATCH_SIZE_ROWS", "3")
-    _create_raw_with_mistyped_key(task, "sankhya_notas_nfe")
+    _create_raw_the_lake_refuses(task, "sankhya_notas_nfe")
     second = task.spec(JANELA, NFE, whole=False, connection=first["connectionId"])
     assert task.run(second) == 0
     assert task.aws.sent[-1]["outcome"]["table"] == "sankhya_notas_nfe"
@@ -366,8 +366,10 @@ def test_a_falha_antes_do_primeiro_ponto_chega_no_resultado(task: Task) -> None:
     assert result["tables"][0]["rows"] is None
 
 
-def _create_raw_with_mistyped_key(task: Task, name: str) -> None:
-    task.lake.create_table(("raw", name), schema=pa.schema([("nunota", pa.string())]))
+def _create_raw_the_lake_refuses(task: Task, name: str) -> None:
+    """A required column the source never sends: the write fails, and no column changes type."""
+    required = pa.field("exigida", pa.int64(), nullable=False)
+    task.lake.create_table(("raw", name), schema=pa.schema([required]))
 
 
 def _window_keys(task: Task) -> list[str]:
@@ -467,7 +469,7 @@ def test_a_publicacao_que_falha_fecha_com_o_lago_em_dia(
 
 
 def test_a_falha_do_lago_vem_antes_da_publicacao(task: Task, company: Company) -> None:
-    task.lake.create_table(("raw", "sankhya_itens"), schema=pa.schema([("nunota", pa.string())]))
+    _create_raw_the_lake_refuses(task, "sankhya_itens")
     spec = task.spec(NOTAS, ITENS, whole=False)
     _publishing(task, spec, company.publisher)
     assert task.run(spec) == 0
