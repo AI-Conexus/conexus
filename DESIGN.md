@@ -652,6 +652,9 @@ which shadcn file it was copied from; the front matter holds their values. Their
 - **Input.** `input.height`, `body`, 16px under `md` (V18), `raised` with shadow `1` and no border.
   Focus is an ipê edge with a 3px halo at 22%, not an outline (V28). Menu search is `spacing.control`
   tall. The textarea, the select's trigger and the input group are the same.
+  **Hint** (`hint` of `ui/form.tsx`'s `TextField`): one line under the input in `label`, `text-2`,
+  tied to the input by `aria-describedby`, ahead of the error. **Code field** (`CodeField`, same
+  file): a textarea in the mono face, at least 160px tall, with no spell check, for a SQL.
 - **Composer.** One piece on the axis, `raised`, `rounded.composer`, `composer` shadow, no border
   (V60). Left: "+", the Projeto folder, the tools count. Right: model, memory, microphone, send. Send
   is a round primary button, the lit ipê. The field is 80px tall on Início and 64 on a phone. A busy

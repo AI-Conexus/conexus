@@ -52,12 +52,12 @@ export function failed(failure: string, line: number | null = 3) {
   return { status: 'FAILED', failure, line, at: '2026-11-26T17:05:00.000Z' }
 }
 
-/** A table treated from the Sankhya's: Notas, with its columns and nothing read it yet. */
+/** A table treated from the Sankhya's: Notas e pedidos, with its columns and nothing read it yet. */
 export function notas(fields: Record<string, unknown> = {}): TreatedTable {
   return TreatedTable.parse({
     layer: 'tratado',
     name: 'sankhya_notas',
-    label: 'Notas',
+    label: 'Notas e pedidos',
     connectionId: connection().id,
     description: 'Notas fiscais do Sankhya',
     columns: [

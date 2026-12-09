@@ -81,7 +81,7 @@ test('o cartão nomeia a tabela tratada pelo rótulo, como De onde vem', async (
   })
   openTreatment(server, held)
   const card = await openCard()
-  expect(card.getByText('Tratado › Notas')).toBeTruthy()
+  expect(card.getByText('Tratado › Notas e pedidos')).toBeTruthy()
   expect(card.queryByText('Tratado › sankhya_notas')).toBeNull()
 })
 

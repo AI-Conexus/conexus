@@ -13,7 +13,7 @@ import {
   ComboboxValue,
 } from '../combobox.tsx'
 import { Field, FieldError, FieldGroup, FieldLabel } from '../field.tsx'
-import { Form, FormAlert, TextField, useSchemaForm } from '../form.tsx'
+import { CodeField, Form, FormAlert, TextField, useSchemaForm } from '../form.tsx'
 import { Input } from '../input.tsx'
 import {
   InputGroup,
@@ -34,13 +34,23 @@ import { entry, FOCUS, HOVER, noop } from './kit.tsx'
 import type { ShowcaseEntry } from './types.ts'
 
 function NameForm({ invalid }: { invalid?: true }) {
-  const form = useSchemaForm(z.object({ nome: z.string().min(1, 'Escreva o nome.') }), { nome: '' })
+  const form = useSchemaForm(
+    z.object({ nome: z.string().min(1, 'Escreva o nome.'), consulta: z.string() }),
+    { nome: '', consulta: 'select nunota\nfrom current.sankhya_notas' },
+  )
   useEffect(() => {
     if (invalid) void form.trigger()
   }, [form, invalid])
   return (
     <Form form={form} onSubmit={async () => undefined}>
-      <TextField name="nome" label="Nome" type="text" autoComplete="name" />
+      <TextField
+        name="nome"
+        label="Nome"
+        type="text"
+        autoComplete="name"
+        hint="Letras minúsculas, números e _."
+      />
+      <CodeField name="consulta" label="SQL" />
       <FormAlert />
     </Form>
   )

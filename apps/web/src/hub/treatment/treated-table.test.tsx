@@ -117,7 +117,7 @@ test('a aba Quem lê lista os modelos que leem a tabela, com o link para cada um
 test('a página da tabela tem o rótulo por título e o nome no lago embaixo', async () => {
   openTreatment(server, { path: NOTAS, view: { list: listOf({ tables: [notas()] }) } })
   const page = await main()
-  const title = await page.findByRole('heading', { level: 1, name: 'Notas' })
+  const title = await page.findByRole('heading', { level: 1, name: 'Notas e pedidos' })
   expect(title.nextElementSibling?.textContent).toBe('sankhya_notas')
 })
 
@@ -143,7 +143,7 @@ test('a aba De onde vem de um tratamento mostra Tratado › com o rótulo da tab
   })
   const page = await main()
   fireEvent.click(await page.findByRole('tab', { name: 'De onde vem' }))
-  const treated = await page.findByRole('link', { name: 'Tratado › Notas' })
+  const treated = await page.findByRole('link', { name: 'Tratado › Notas e pedidos' })
   expect(treated.getAttribute('href')).toBe(`/companies/${COMPANY.id}/data/treated/sankhya_notas`)
   expect(await page.findByRole('link', { name: 'Copiado › sankhya_notas' })).toBeTruthy()
   expect(await page.findByRole('link', { name: 'Negócio › venda' })).toBeTruthy()

@@ -54,7 +54,7 @@ test('quando a rodada fecha com o foco em outro lugar, o foco fica onde está', 
   })
   await screen.findByRole('navigation', { name: 'Dados' })
   const main = within(screen.getByRole('main'))
-  const link = await main.findByRole('link', { name: 'Notas' })
+  const link = await main.findByRole('link', { name: 'Notas e pedidos' })
   link.focus()
 
   view.list = listOf({

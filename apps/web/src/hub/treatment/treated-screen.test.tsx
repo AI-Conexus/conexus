@@ -124,7 +124,7 @@ test('a leitura de uma tabela tratada em De onde vem sai na mesma fonte das outr
   })
   const page = await main()
   fireEvent.click(await page.findByRole('tab', { name: 'De onde vem' }))
-  const treated = await page.findByRole('link', { name: 'Tratado › Notas' })
+  const treated = await page.findByRole('link', { name: 'Tratado › Notas e pedidos' })
   const copied = await page.findByRole('link', { name: 'Copiado › sankhya_notas' })
   expect(treated.closest('.font-mono')).not.toBeNull()
   expect(copied.closest('.font-mono')).not.toBeNull()

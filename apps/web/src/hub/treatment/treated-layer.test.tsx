@@ -72,7 +72,7 @@ test('quem pode propor mas não ligar não vê Tratar agora', async () => {
     view: { list: listOf({ tables: [notas({ lastRun: built() })] }) },
   })
   const main = await layer()
-  expect(await main.findByRole('link', { name: 'Notas' })).toBeTruthy()
+  expect(await main.findByRole('link', { name: 'Notas e pedidos' })).toBeTruthy()
   expect(main.queryByRole('button', { name: 'Tratar agora' })).toBeNull()
 })
 
@@ -99,7 +99,7 @@ test('só as tabelas tratadas aparecem em Tratado, e as de Negócio ficam em Neg
     view: { list: listOf({ tables: [notas({ lastRun: failed('COLUMN_NOT_FOUND') }), venda()] }) },
   })
   const main = await layer()
-  expect(await main.findByRole('link', { name: 'Notas' })).toBeTruthy()
+  expect(await main.findByRole('link', { name: 'Notas e pedidos' })).toBeTruthy()
   expect(main.queryByText('venda')).toBeNull()
 })
 
@@ -107,7 +107,7 @@ test('cada tabela mostra o rótulo como o link e o nome no lago embaixo, sob o s
   openTreatment(server, { view: { list: listOf({ tables: [notas({ lastRun: built() })] }) } })
   const main = await layer()
   expect(await main.findByRole('heading', { name: 'Sankhya · Matriz' })).toBeTruthy()
-  const link = await main.findByRole('link', { name: 'Notas' })
+  const link = await main.findByRole('link', { name: 'Notas e pedidos' })
   expect(link.getAttribute('href')).toBe(`/companies/${COMPANY.id}/data/treated/sankhya_notas`)
   expect(link.nextElementSibling?.textContent).toBe('sankhya_notas')
 })
