@@ -14,7 +14,9 @@ const WAIT_BASE = 3
 
 const RETRIED: ReadonlySet<LakeRunFailureCode> = new Set(LAKE_RETRIED_CODES)
 
-type End = Readonly<{ kind: 'ERROR'; code: LakeRunFailureCode } | { kind: 'COMPLETE' | 'INTERRUPTED' }>
+type End = Readonly<
+  { kind: 'ERROR'; code: LakeRunFailureCode } | { kind: 'COMPLETE' | 'INTERRUPTED' }
+>
 
 function mayPass(end: End): boolean {
   return end.kind === 'ERROR' && RETRIED.has(end.code)
