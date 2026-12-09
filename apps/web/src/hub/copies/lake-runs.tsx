@@ -90,7 +90,7 @@ function RunRows(props: {
   readAt: number
   system: string
   tables: number | null
-  table: Named
+  named: readonly Named[]
 }) {
   const { run } = props
   const phone = useIsMobile()
@@ -138,7 +138,7 @@ function RunRows(props: {
             className="whitespace-normal px-sm pt-0"
           >
             {detail.outcome === 'ERROR' && (
-              <Failed run={detail} system={props.system} table={props.table} />
+              <Failed run={detail} system={props.system} tables={props.named} />
             )}
             <div className="mt-sm">
               <Machine run={detail} tables={props.tables} />
@@ -154,6 +154,8 @@ function RunRows(props: {
 export function Runs(props: {
   companyId: CompanyId
   table: Named & Readonly<{ id: LakeTableId }>
+  /** The connection's tables, whose labels the sentence of a round names. */
+  named: readonly Named[]
   system: string
   tables: number | null
   running: boolean
@@ -182,7 +184,7 @@ export function Runs(props: {
             readAt={runs.dataUpdatedAt}
             system={props.system}
             tables={props.tables}
-            table={props.table}
+            named={props.named}
           />
         ))}
       </TableBody>

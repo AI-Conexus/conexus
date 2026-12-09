@@ -14,7 +14,7 @@ import { readsTable } from '../identity/public.ts'
 import { lakeOf } from './lake-close.ts'
 import type { LakeCopyDeps } from './lake-copy.ts'
 import type { ProgressOf } from './lake-run-view.ts'
-import { progressOf, RUN_COLUMNS, readerOf, runViewOf } from './lake-run-view.ts'
+import { progressOf, RUN_COLUMNS, readerOf, tableRunViewOf } from './lake-run-view.ts'
 import { lakeCopy, lakeRun, lakeTable, lakeTableRun } from './tables.ts'
 
 type Viewer = Readonly<{ person: PersonId; companyId: CompanyId }>
@@ -109,9 +109,10 @@ function summaryOf(
     lastRun:
       run === undefined
         ? null
-        : runViewOf(
+        : tableRunViewOf(
             run,
             own ?? { read: 0, written: 0, whole: run.whole },
+            row,
             { read: stored.reader.read, copied },
             progress.get(run.id)?.(row.name) ?? null,
           ),
@@ -183,7 +184,7 @@ async function runsOf(deps: Deps, viewer: Viewer, tableId: LakeTableId): Promise
   return Promise.all(
     runs.map(async ({ run, counts }) => {
       const progress = await progressOf(deps, where, run)
-      return runViewOf(run, counts, reader, progress(name))
+      return tableRunViewOf(run, counts, { name }, reader, progress(name))
     }),
   )
 }

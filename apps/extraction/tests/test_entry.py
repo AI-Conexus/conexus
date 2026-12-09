@@ -53,6 +53,7 @@ def test_um_resultado_por_rodada(task: Task, metadata: Metadata) -> None:
             "rounded": rounded,
             "rows": rows[name],
             "whole": True,
+            "applied": True,
             "totals": {"before": rows[name], "after": rows[name], "lake": rows[name]},
             "startedAt": ANY,
             "endedAt": ANY,
@@ -571,6 +572,10 @@ def test_a_tabela_com_a_coluna_que_mudou_nao_e_publicada_e_as_outras_sao(
     by_name = {table["name"]: table for table in result["tables"]}
     assert by_name["sankhya_notas"]["rows"] is None
     assert by_name["sankhya_itens"]["rows"] == len(task.source(changed)["sankhya_itens"])
+    assert (by_name["sankhya_notas"]["applied"], by_name["sankhya_itens"]["applied"]) == (
+        False,
+        True,
+    )
     assert company.rows(f"SELECT nunota FROM {SCHEMA}.notas ORDER BY 1") == held
     assert company.rows(f"SELECT obj_description('{SCHEMA}.notas'::regclass)") == aged
     assert company.rows(f"SELECT count(*) > 0 FROM {SCHEMA}.itens") == [(True,)]
@@ -629,6 +634,22 @@ def test_a_tabela_que_o_lago_nao_atualizou_vem_antes_da_coluna_que_espera(task: 
         "code": "COPY_LAKE_WRITE_FAILED",
         "table": "sankhya_itens",
         "system": None,
+    }
+
+
+def test_so_a_tabela_que_o_lago_aplicou_diz_aplicada_quando_outra_falha(task: Task) -> None:
+    """A round that stops on one table says per table whether the lake took it: the Hub shows
+    "Em dia" only for a table the lake applied."""
+    first = task.spec(NOTAS, ITENS, whole=False)
+    assert task.run(first) == 0
+    assert all(table["applied"] for table in task.aws.sent[-1]["tables"])
+    task.athena.refuse = lambda sql: sql.startswith("MERGE") and "sankhya_itens" in sql
+    assert task.run(task.spec(NOTAS, ITENS, whole=False, connection=first["connectionId"])) == 0
+    result = task.aws.sent[-1]
+    assert result["outcome"]["code"] == "COPY_LAKE_WRITE_FAILED"
+    assert {table["name"]: table["applied"] for table in result["tables"]} == {
+        "sankhya_notas": True,
+        "sankhya_itens": False,
     }
 
 

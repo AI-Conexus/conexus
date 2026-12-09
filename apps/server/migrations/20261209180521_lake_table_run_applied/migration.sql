@@ -1,0 +1,1 @@
+ALTER TABLE "copies"."lake_table_run" ADD COLUMN "applied" boolean DEFAULT false NOT NULL;

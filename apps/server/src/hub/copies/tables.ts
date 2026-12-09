@@ -217,6 +217,8 @@ export const lakeTableRun = copies.table(
     /** The table's copy in the round; null before it began or ended, and in a round with no times. */
     startedAt: instant('started_at'),
     endedAt: instant('ended_at'),
+    /** The lake applied the table in this round, as the task said; false for a table it held back, never reached, or from an older image. */
+    applied: boolean('applied').notNull().default(false),
     /** A whole read's totals (`LakeTableTotals`); all three or none. */
     sourceBefore: bigint('source_before', { mode: 'number' }),
     sourceAfter: bigint('source_after', { mode: 'number' }),

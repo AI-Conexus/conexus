@@ -429,6 +429,9 @@
             "whole": {
               "type": "boolean"
             },
+            "applied": {
+              "type": "boolean"
+            },
             "totals": {
               "anyOf": [
                 {

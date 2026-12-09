@@ -51,6 +51,8 @@ const TAB_NAMES = ['overview', 'columns', 'runs', 'details'] as const
 function Page(props: {
   companyId: CompanyId
   table: LakeTableSummary
+  /** The connection's tables, whose labels the round's sentence names. */
+  named: readonly LakeTableSummary[]
   system: string
   tables: number | null
 }) {
@@ -68,7 +70,7 @@ function Page(props: {
           ))}
         </TabsList>
         <TabsContent value="overview">
-          <Overview table={table} system={system} />
+          <Overview table={table} named={props.named} system={system} />
         </TabsContent>
         <TabsContent value="columns">
           <Columns table={table} />
@@ -77,6 +79,7 @@ function Page(props: {
           <Runs
             companyId={companyId}
             table={table}
+            named={props.named}
             system={system}
             tables={props.tables}
             running={table.lastRun?.outcome === 'RUNNING'}
@@ -112,8 +115,7 @@ export function LakeDetail() {
   }
   const system = connectorName(connections.data.connectors, table.connection.connector)
   // The list holds what the person reads: it counts the round's tables only for who reads them all.
-  const tables = manageCopies
-    ? lake.data.filter((one) => one.connection.id === table.connection.id).length
-    : null
-  return <Page companyId={companyId} table={table} system={system} tables={tables} />
+  const named = lake.data.filter((one) => one.connection.id === table.connection.id)
+  const tables = manageCopies ? named.length : null
+  return <Page companyId={companyId} table={table} named={named} system={system} tables={tables} />
 }
