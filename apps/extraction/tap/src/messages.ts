@@ -78,18 +78,24 @@ export function lineOf(message: SingerMessage): string {
   return JSON.stringify(message)
 }
 
+/** The column a removal list gains in the lake: the source no longer had the row's key when asked. */
+const ABSENT = '_conexus_ausente'
+
 export function recordLine(
   a: Readonly<{
     stream: string
     columns: readonly TableColumn[]
     row: Readonly<Record<string, string | null>>
     version: number
+    /** On a removal list alone. */
+    absent?: boolean
   }>,
 ): string {
   const cells = a.columns.map(
     ({ name, type }) =>
       `${JSON.stringify(name.toLowerCase())}:${cellJson(type, a.row[name] ?? null)}`,
   )
+  if (a.absent !== undefined) cells.push(`${JSON.stringify(ABSENT)}:${a.absent}`)
   return `{"type":"RECORD","stream":${JSON.stringify(a.stream)},"record":{${cells.join(',')}},"version":${a.version}}`
 }
 
@@ -110,13 +116,35 @@ function columnSchema({ type, description, decimal }: TableColumn): ColumnSchema
   return description === null ? typed : { ...typed, description }
 }
 
-export function schemaOf(columns: readonly TableColumn[]): JsonSchema {
+export function schemaOf(columns: readonly TableColumn[], removalList = false): JsonSchema {
   const properties = columns.map((column) => [column.name.toLowerCase(), columnSchema(column)])
+  if (removalList) properties.push([ABSENT, TYPES.boolean])
   return { type: 'object', properties: Object.fromEntries(properties) }
 }
 
+/** A removal list as the task reads it: the source of the table its rows leave, and the lake's spelling of the columns. */
+function removalOf(
+  { removes }: TableDeclaration,
+  declared: readonly TableDeclaration[],
+): Readonly<{ 'conexus-removes'?: unknown }> {
+  const target = declared.find((each) => each.name === removes?.table)
+  if (removes === undefined || target === undefined) return {}
+  return {
+    'conexus-removes': {
+      source: sourceOf(target),
+      key: removes.key.map((name) => name.toLowerCase()),
+    },
+  }
+}
+
 export function catalogEntry(
-  a: Readonly<{ stream: string; table: TableDeclaration; columns: readonly TableColumn[] }>,
+  a: Readonly<{
+    stream: string
+    table: TableDeclaration
+    columns: readonly TableColumn[]
+    /** The connector's whole declaration, where a removal list finds the table it removes from. */
+    declared: readonly TableDeclaration[]
+  }>,
 ) {
   const { table, columns } = a
   const key = table.key.map((name) => name.toLowerCase())
@@ -142,6 +170,7 @@ export function catalogEntry(
           'conexus-label': table.label,
           'conexus-description': table.description,
           'conexus-meanings': table.meanings ?? {},
+          ...removalOf(table, a.declared),
         },
       },
       ...columns.map(({ name }) => ({

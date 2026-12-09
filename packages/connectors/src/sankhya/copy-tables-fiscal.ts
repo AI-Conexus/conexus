@@ -1,4 +1,4 @@
-import type { TableChildOf, TreatedTable } from '@conexus/connector-sdk'
+import type { TableChildOf, TableRemovals, TreatedTable } from '@conexus/connector-sdk'
 
 export function changed(column: string, registry: boolean) {
   return { kind: 'CHANGED', column, registry } as const
@@ -22,6 +22,7 @@ export type Row = Readonly<{
   exclude?: readonly string[]
   meanings?: Readonly<Record<string, 'NFE_XML'>>
   treated?: TreatedTable
+  removes?: Omit<TableRemovals, 'table'> & Readonly<{ table: string }>
 }>
 
 const EFD_KEY = ['CODEMP', 'DTREF', 'REGNIV1'] as const

@@ -20,6 +20,9 @@ CTAS = re.compile(
     r'create table "[^"]+"\."(tratado|negocio)"\."([a-z0-9_]+)"\s+with \([^)]*\)\s+as\s(.*)',
     re.DOTALL,
 )
+MERGE = re.compile(
+    r'^MERGE INTO ("[a-z]+"\."[a-z0-9_]+") a USING (.*) ([a-z]) ON \((.*?)\) WHEN ', re.DOTALL
+)
 TARGET = re.compile(r'^\s*(?:MERGE INTO|DELETE FROM)\s+"(raw|current)"\."([a-z0-9_]+)"')
 
 
@@ -38,6 +41,19 @@ def recorded_answer(
         ):
             return answer
     raise AssertionError(f"{scenario} holds no {api} {status} {state}")
+
+
+def _matched_twice(connection: duckdb.DuckDBPyConnection, sql: str) -> bool:
+    """Trino fails a `MERGE` in which two source rows match one target row; DuckDB does not."""
+    merge = MERGE.match(sql)
+    if merge is None:
+        return False
+    target, source, alias, on = merge.groups()
+    twice = connection.execute(
+        f"SELECT 1 FROM {target} a JOIN {source} {alias} ON ({on}) "
+        "GROUP BY a.rowid HAVING count(*) > 1 LIMIT 1"
+    )
+    return twice.fetchone() is not None
 
 
 @dataclass(frozen=True)
@@ -186,6 +202,8 @@ class AthenaDouble:
         try:
             if ctas is not None:
                 return self._created(connection, sql, ctas)
+            if _matched_twice(connection, statement):
+                return Execution(sql, failed=True)
             result = connection.execute(statement)
             rows = result.fetchall() if statement.lstrip().upper().startswith("SELECT") else []
         except duckdb.Error:

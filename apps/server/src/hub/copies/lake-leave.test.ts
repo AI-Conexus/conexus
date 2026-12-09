@@ -150,6 +150,7 @@ test('desligar espera a tarefa parar: o parâmetro sai antes do StopTask, e nenh
     'DeleteParameter',
     ...['DeleteTable', 'DeleteTable', 'DeleteTable', 'GetObject'],
     ...['DeleteTable', 'DeleteTable', 'DeleteTable', 'GetObject'],
+    ...['DeleteTable', 'DeleteTable', 'DeleteTable', 'GetObject'],
   ])
   assert.ok(clock.now() > started, 'the leave waited on its clock')
   assert.deepEqual(on.aws.tables(), [])

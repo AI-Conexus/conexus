@@ -5,7 +5,16 @@ import type { Person } from '../identity/test-hub.ts'
 import { codeOf } from '../identity/test-library.ts'
 import { demote, revokedMidway } from '../identity/test-races.ts'
 import type { LakeCopyOn } from './test-lake-copy.ts'
-import { counts, DAILY, finished, lakeCopyOn, NOTAS, PARCEIROS, runsOf } from './test-lake-copy.ts'
+import {
+  counts,
+  DAILY,
+  EXCLUIDAS,
+  finished,
+  lakeCopyOn,
+  NOTAS,
+  PARCEIROS,
+  runsOf,
+} from './test-lake-copy.ts'
 
 function stopOf(on: LakeCopyOn, connection: string, who: Person) {
   return on.hub.app.inject({
@@ -72,14 +81,19 @@ test('salvar a cópia com o papel tirado ao mesmo tempo: a retirada espera a gra
       text: 'select pg_advisory_xact_lock(hashtextextended($1, 0))',
       values: [`conexus.lake-copy:${connection}`],
     },
-    () => on.put(connection, { tables: [NOTAS, PARCEIROS], interval: '6h', startDate: null }, bia),
+    () =>
+      on.put(
+        connection,
+        { tables: [NOTAS, EXCLUIDAS, PARCEIROS], interval: '6h', startDate: null },
+        bia,
+      ),
     () => demote(on.hub, on.ana, on.companyId, bia),
   )
   assert.deepEqual([saved.statusCode, taken.statusCode], [200, 200], saved.body)
 
   const before = await counts(on)
   const calls = on.aws.calls().length
-  const refused = await on.put(connection, { tables: [NOTAS], ...DAILY }, bia)
+  const refused = await on.put(connection, { tables: [NOTAS, EXCLUIDAS], ...DAILY }, bia)
   assert.deepEqual([refused.statusCode, codeOf(refused)], [404, 'NOT_FOUND'])
   assert.deepEqual(await counts(on), before)
   assert.deepEqual(on.aws.calls().slice(calls), [], 'no table dropped in the lake')

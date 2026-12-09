@@ -5,7 +5,7 @@ import { grantsOf, NO_LAKE, usesOn } from '../access/test-grants.ts'
 import { companyForVersions, folder, plantLakeTable, send } from '../apps/test-versions.ts'
 import { call, personOn } from '../identity/test-hub.ts'
 import { codeOf, memberOn } from '../identity/test-library.ts'
-import { DAILY, finished, lakeCopyOn, NOTAS, PARCEIROS } from './test-lake-copy.ts'
+import { DAILY, EXCLUIDAS, finished, lakeCopyOn, NOTAS, PARCEIROS } from './test-lake-copy.ts'
 import { listed, named, read, runsOf, SINCE, Summaries, twoConnections } from './test-lake-list.ts'
 
 const BIA = { name: 'Bia Souza', email: 'bia@example.test' }
@@ -18,7 +18,9 @@ test('a lista de Dados: agrupada pela ligação, com o rótulo, o modo, o estado
     tables.map((table) => [table.connection.name, table.name]),
     [
       ['Filial', 'sankhya_filial_notas'],
+      ['Filial', 'sankhya_filial_notas_excluidas'],
       ['Matriz', 'sankhya_notas'],
+      ['Matriz', 'sankhya_notas_excluidas'],
       ['Matriz', 'sankhya_origens'],
       ['Matriz', 'sankhya_parceiros'],
     ],
@@ -126,16 +128,19 @@ test('a lista de Dados: a tabela desmarcada some na próxima leitura, com as rod
   const on = await lakeCopyOn(t)
   const url = `/api/companies/${on.companyId}/lake-tables`
   const connection = await on.linked()
-  assert.equal((await on.put(connection, { tables: [NOTAS, PARCEIROS], ...DAILY })).statusCode, 200)
+  assert.equal(
+    (await on.put(connection, { tables: [NOTAS, EXCLUIDAS, PARCEIROS], ...DAILY })).statusCode,
+    200,
+  )
   on.aws.seedTables(
     'raw/sankhya_notas',
     'current/sankhya_notas',
     'raw/sankhya_parceiros',
     'current/sankhya_parceiros',
   )
-  await finished(on, connection, ['sankhya_notas', 'sankhya_parceiros'])
+  await finished(on, connection, ['sankhya_notas', 'sankhya_notas_excluidas', 'sankhya_parceiros'])
   const before = Summaries.parse((await read(on, url)).json())
-  assert.equal(before.length, 2)
+  assert.equal(before.length, 3)
   const gone = before.find((table) => table.name === 'sankhya_notas')
   assert.ok(gone !== undefined)
 
@@ -152,14 +157,17 @@ test('a lista de Dados: a tabela desmarcada some na próxima leitura, com as rod
 test('a lista de Dados: a tabela cuja origem o kit deixou de declarar sai da lista com uma linha de falha, e a lista responde', async (t) => {
   const on = await lakeCopyOn(t)
   const connection = await on.linked('Matriz')
-  assert.equal((await on.put(connection, { tables: [NOTAS, PARCEIROS], ...DAILY })).statusCode, 200)
+  assert.equal(
+    (await on.put(connection, { tables: [NOTAS, EXCLUIDAS, PARCEIROS], ...DAILY })).statusCode,
+    200,
+  )
   const [row] = await on.rows(
     `update copies.lake_table set source_table = 'TGFZZZ' where name = 'sankhya_parceiros' returning id`,
   )
   const tables = await listed(on)
   assert.deepEqual(
     tables.map((table) => table.name),
-    ['sankhya_notas'],
+    ['sankhya_notas', 'sankhya_notas_excluidas'],
   )
   const said = on.hub.errors.filter(({ message }) => message === 'COPY_TABLE_UNDECLARED')
   assert.deepEqual(
@@ -172,9 +180,9 @@ test('as três portas do lago nascem fechadas: quem não administra vê só as t
   const on = await lakeCopyOn(t)
   const url = `/api/companies/${on.companyId}/lake-tables`
   const connection = await on.linked()
-  assert.equal((await on.put(connection, { tables: [NOTAS], ...DAILY })).statusCode, 200)
-  await finished(on, connection, ['sankhya_notas'])
-  const [notas] = await on.rows(`select id from copies.lake_table`)
+  assert.equal((await on.put(connection, { tables: [NOTAS, EXCLUIDAS], ...DAILY })).statusCode, 200)
+  await finished(on, connection, ['sankhya_notas', 'sankhya_notas_excluidas'])
+  const [notas] = await on.rows(`select id from copies.lake_table where name = 'sankhya_notas'`)
   assert.ok(notas !== undefined)
   const bia = await on.member('Bia', 'member')
   const runsUrl = `${url}/${notas.id}/runs`
@@ -186,7 +194,7 @@ test('as três portas do lago nascem fechadas: quem não administra vê só as t
   assert.deepEqual(Summaries.parse(list.json()), [], 'the list shows no table')
   assert.deepEqual([runs.statusCode, codeOf(runs)], [404, 'NOT_FOUND'])
   assert.deepEqual(on.viewOf(ofConnection).tables, [], 'the connection shows no table')
-  assert.equal((await listed(on)).length, 1, 'the owner reads every table without a grant')
+  assert.equal((await listed(on)).length, 2, 'the owner reads every table without a grant')
 
   const grants = grantsOf(on.hub, on.companyId)
   const toBia = { kind: 'PERSON', personId: bia.id }
@@ -204,16 +212,16 @@ test('as três portas do lago nascem fechadas: quem não administra vê só as t
   )
 
   // The layer opens what is copied after the grant; the table alone does not.
-  const after = { tables: [NOTAS, PARCEIROS], ...DAILY }
+  const after = { tables: [NOTAS, EXCLUIDAS, PARCEIROS], ...DAILY }
   assert.equal((await on.put(connection, after)).statusCode, 200)
-  await finished(on, connection, ['sankhya_notas', 'sankhya_parceiros'])
+  await finished(on, connection, ['sankhya_notas', 'sankhya_notas_excluidas', 'sankhya_parceiros'])
   async function names() {
     return Summaries.parse((await read(on, url, bia)).json()).map((table) => table.name)
   }
   assert.deepEqual(await names(), ['sankhya_notas'])
   const layer = { ...NO_LAKE, current: { kind: 'LAYER' } }
   assert.equal((await grants.lake(on.ana, toBia, layer)).statusCode, 204)
-  assert.deepEqual(await names(), ['sankhya_notas', 'sankhya_parceiros'])
+  assert.deepEqual(await names(), ['sankhya_notas', 'sankhya_notas_excluidas', 'sankhya_parceiros'])
 
   // A table that leaves takes its grants with it, with no line of its own.
   assert.equal((await grants.lake(on.ana, toBia, only)).statusCode, 204)

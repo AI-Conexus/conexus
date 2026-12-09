@@ -101,6 +101,36 @@ function lastRunOf(
   return runViewOf(row.run, carried, reader, table === undefined ? null : progress(table.name))
 }
 
+type Names = Readonly<{
+  deps: ViewDeps
+  found: Listed
+  /** The company's lake names, lower case. */
+  taken: ReadonlySet<string>
+  /** The connection's copied tables the person reads, by source. */
+  marked: ReadonlyMap<string, Readonly<{ name: string }>>
+  declared: Listed['tables']
+}>
+
+function suggestedFor(names: Names, declaration: Listed['tables'][number]) {
+  const { deps, found, taken } = names
+  return LakeTableName.parse(
+    deps.source.suggestedName({
+      connector: found.connector,
+      table: declaration,
+      connectionName: found.name,
+      taken: (name) => taken.has(name.toLowerCase()),
+    }),
+  )
+}
+
+/** The lake name of the table a removal list comes with, as this read shows that table. */
+function comesWith(names: Names, removesFrom: string | null) {
+  const table = names.declared.find((each) => each.source === removesFrom)
+  if (table === undefined) return null
+  const own = names.marked.get(table.source)
+  return own === undefined ? suggestedFor(names, table) : LakeTableName.parse(own.name)
+}
+
 /**
  * The connection's tables as the window and the section read them: the kit's
  * declaration passed through the contract's schema, the dictionary's column counts (absent when it
@@ -141,6 +171,7 @@ export async function lakeTablesOf(
     read.kind === 'ALL' ? found.tables : found.tables.filter((each) => marked.has(each.source))
   const taken = new Set(row.taken)
   const last = { row, read, progress }
+  const names = { deps, found, taken, marked, declared }
   const tables = declared.map((declaration) => {
     const source = SourceTableId.parse(declaration.source)
     const own = marked.get(source)
@@ -152,19 +183,10 @@ export async function lakeTablesOf(
       mode: declaration.mode,
       columns: counts.get(source)?.length ?? null,
       limited: declaration.limited,
+      comesWith: comesWith(names, declaration.removesFrom),
       copy:
         own === undefined
-          ? {
-              kind: 'UNMARKED' as const,
-              suggested: LakeTableName.parse(
-                deps.source.suggestedName({
-                  connector: found.connector,
-                  table: declaration,
-                  connectionName: found.name,
-                  taken: (name) => taken.has(name.toLowerCase()),
-                }),
-              ),
-            }
+          ? { kind: 'UNMARKED' as const, suggested: suggestedFor(names, declaration) }
           : {
               kind: 'MARKED' as const,
               name: LakeTableName.parse(own.name),

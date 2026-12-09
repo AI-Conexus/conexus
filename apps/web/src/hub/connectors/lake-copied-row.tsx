@@ -3,9 +3,11 @@ import { Badge } from '../../ui/badge.tsx'
 import { Button } from '../../ui/button.tsx'
 import { Checkbox } from '../../ui/checkbox.tsx'
 import type { MarkedTable, Picks, Table } from './lake-pick.ts'
+import { parentOf, toggled } from './lake-pick.ts'
 import { EmptyDialog, ReadTableAgainDialog } from './lake-read-again.tsx'
 import {
   columnsText,
+  comesWithText,
   INTERRUPTED,
   NAME_FIXED,
   READ_AGAIN_CONFIRM,
@@ -110,6 +112,7 @@ function ReadAgain(props: {
 
 export function CopiedRow(props: {
   table: Table
+  all: readonly Table[]
   picks: Picks
   since: string | null
   running: boolean
@@ -122,18 +125,15 @@ export function CopiedRow(props: {
   const { table, picks } = props
   const name = table.copy.kind === 'MARKED' ? table.copy.name : ''
   const changed = failedHere(table, 'COPY_COLUMN_TYPE_CHANGED')
+  const parent = parentOf(props.all, table)
+  const withIt = parent !== undefined && picks.marked.has(parent.source) ? parent : undefined
   return (
     <li className="flex gap-md border-b border-line py-md last:border-b-0">
       <Checkbox
         aria-label={table.label}
-        checked={picks.marked.has(table.source)}
-        disabled={!props.editable}
-        onCheckedChange={(next) => {
-          const marked = new Set(picks.marked)
-          if (next) marked.add(table.source)
-          else marked.delete(table.source)
-          props.onPicks({ ...picks, marked })
-        }}
+        checked={withIt !== undefined || picks.marked.has(table.source)}
+        disabled={!props.editable || withIt !== undefined}
+        onCheckedChange={(next) => props.onPicks(toggled(props.all, picks, [table.source], next))}
       />
       <div className="flex min-w-0 flex-1 flex-col gap-xs">
         <div className="flex flex-wrap items-center gap-x-md gap-y-xs">
@@ -157,6 +157,9 @@ export function CopiedRow(props: {
             </span>
           )}
         </p>
+        {withIt !== undefined && (
+          <p className="max-w-message text-text-2">{comesWithText(withIt.label, props.system)}</p>
+        )}
         <p className="text-text-2">
           <span className="font-mono text-fact text-text">{name}</span> <span>· {NAME_FIXED}</span>
         </p>

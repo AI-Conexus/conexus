@@ -204,6 +204,8 @@ export const LakeTablesOfConnection = z.object({
       columns: z.int().min(0).nullable(),
       /** The start date limits this table (`startDateLimits`). */
       limited: z.boolean(),
+      /** On a list of what the source removed: the lake name of the table it comes with. */
+      comesWith: LakeTableName.nullable(),
       copy: z.discriminatedUnion('kind', [
         // The kit's name, or with the connection's name when taken (T.16).
         z.object({ kind: z.literal('UNMARKED'), suggested: LakeTableName }),

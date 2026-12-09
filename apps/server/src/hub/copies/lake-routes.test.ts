@@ -6,7 +6,15 @@ import { linkMercadoLivre, mercadoLivreOn, testOf } from '../connectors/test-con
 import { SANKHYA_DISCOVERY, SANKHYA_GROUPS } from '../connectors/test-copy-source.ts'
 import { call, personOn } from '../identity/test-hub.ts'
 import { codeOf } from '../identity/test-library.ts'
-import { DAILY, finished, lakeCopyOn, NOTAS, PARCEIROS, specOf } from './test-lake-copy.ts'
+import {
+  DAILY,
+  EXCLUIDAS,
+  finished,
+  lakeCopyOn,
+  NOTAS,
+  PARCEIROS,
+  specOf,
+} from './test-lake-copy.ts'
 
 function point(value: string) {
   return { replication_key: 'dtalter', replication_key_value: value }
@@ -124,7 +132,7 @@ test('a segunda ligação: a sugestão leva o nome dela, e o nome repetido é re
   })
   assert.equal(named.statusCode, 200, named.body)
   const [row] = await on.rows(`select count(*)::int as n from copies.lake_table`)
-  assert.equal(row?.n, 2, 'one table of each connection')
+  assert.equal(row?.n, 4, 'a table and its list for each connection')
 })
 
 test('a tabela do lago fica fora do banco: nenhum esquema, login ou tabela na empresa, e nada no catálogo que o Assistente lê', async (t) => {
@@ -277,8 +285,11 @@ test('ler tudo de novo sem a AWS tirar o ponto: a rodada fecha COPY_LAKE_UNAVAIL
 test('esvaziar no lago é só de quem gerencia as cópias', async (t) => {
   const on = await lakeCopyOn(t)
   const connection = await on.linked()
-  assert.equal((await on.put(connection, { tables: [NOTAS, PARCEIROS], ...DAILY })).statusCode, 200)
-  await finished(on, connection, ['sankhya_notas', 'sankhya_parceiros'])
+  assert.equal(
+    (await on.put(connection, { tables: [NOTAS, EXCLUIDAS, PARCEIROS], ...DAILY })).statusCode,
+    200,
+  )
+  await finished(on, connection, ['sankhya_notas', 'sankhya_notas_excluidas', 'sankhya_parceiros'])
   const calls = on.aws.calls().length
 
   const bia = await on.member('Bia', 'member')
@@ -297,6 +308,7 @@ test('esvaziar no lago é só de quem gerencia as cópias', async (t) => {
     specOf(on, round?.id).tables.map(({ source, mayEmpty }) => [source, mayEmpty ?? false]),
     [
       ['TGFCAB', false],
+      ['TGFCAB_EXC', false],
       ['TGFPAR', true],
     ],
   )

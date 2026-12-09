@@ -16,6 +16,11 @@ const RowChange = z.object({
   vlrvenda: z.string().optional(),
 })
 
+/** A note also leaves by the deletion lists, or is only written to them. */
+const NoteChange = RowChange.extend({
+  acao: z.enum(['ALTERAR', 'CRIAR', 'APAGAR', 'EXCLUIR', 'LISTAR']),
+})
+
 /** The routes that change the row an id names: whether it did. */
 export const ROW_CHANGES = new Map<
   string,
@@ -24,7 +29,7 @@ export const ROW_CHANGES = new Map<
   [
     'notas',
     async (tables, nunota, request) => {
-      const { acao, dtalter } = RowChange.parse(await request.json())
+      const { acao, dtalter } = NoteChange.parse(await request.json())
       return tables.note(nunota, acao, dtalter)
     },
   ],

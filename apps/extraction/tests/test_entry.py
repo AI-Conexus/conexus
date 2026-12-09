@@ -574,3 +574,43 @@ def test_a_tabela_com_a_coluna_que_mudou_nao_e_publicada_e_as_outras_sao(
     assert company.rows(f"SELECT nunota FROM {SCHEMA}.notas ORDER BY 1") == held
     assert company.rows(f"SELECT obj_description('{SCHEMA}.notas'::regclass)") == aged
     assert company.rows(f"SELECT count(*) > 0 FROM {SCHEMA}.itens") == [(True,)]
+
+
+EXCLUIDAS = ("TGFCAB_EXC", "minhas_notas_que_sairam")
+
+
+def _notes(task: Task, name: str = "sankhya_notas") -> set[int]:
+    return set(task.lake.load_table(("current", name)).scan().to_arrow()["nunota"].to_pylist())
+
+
+def test_a_lista_com_erro_nao_tira_nada_e_a_tabela_dela_atualiza(task: Task) -> None:
+    """The lake's list holds a deletion no round applied yet; the round that fails the list keeps
+    the row."""
+    first = task.spec(NOTAS, whole=False)
+    assert task.run(first) == 0
+    connection = first["connectionId"]
+    task.change("notas/100000", {"acao": "EXCLUIR"})
+    assert task.run(task.spec(EXCLUIDAS, whole=False, connection=connection)) == 0
+    task.change("notas/199999", {"acao": "CRIAR"})
+    task.lake.drop_table(("raw", EXCLUIDAS[1]))
+    _create_raw_the_lake_refuses(task, EXCLUIDAS[1])
+    assert task.run(task.spec(NOTAS, EXCLUIDAS, whole=False, connection=connection)) == 0
+    assert task.aws.sent[-1]["outcome"]["table"] == EXCLUIDAS[1]
+    assert 100000 in _notes(task, EXCLUIDAS[1])
+    assert {100000, 199999} <= _notes(task)
+
+
+def test_a_nota_excluida_sai_dos_apps_na_mesma_rodada(task: Task, company: Company) -> None:
+    """The list goes by the name the company gave it, and the table it removes from before it."""
+    first = task.spec(NOTAS, EXCLUIDAS, whole=False)
+    _publishing(task, first, company.publisher)
+    assert task.run(first) == 0
+    task.change("notas/100000", {"acao": "EXCLUIR"})
+    second = task.spec(NOTAS, EXCLUIDAS, whole=False, connection=first["connectionId"])
+    _publishing(task, second, company.publisher)
+    assert task.run(second) == 0
+    assert task.aws.sent[-1]["outcome"] == {"kind": "COMPLETE"}
+    published = {n for (n,) in company.rows(f"SELECT nunota FROM {SCHEMA}.notas")}
+    assert 100000 not in published
+    assert published == _notes(task)
+    assert 100000 in _notes(task, EXCLUIDAS[1])

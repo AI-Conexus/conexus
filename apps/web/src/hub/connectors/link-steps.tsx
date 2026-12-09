@@ -103,6 +103,7 @@ export function ChooseStep(props: {
             <p className="text-text-2">{PREFIX_HELP}</p>
           </Field>
           <LakePicker
+            all={lake.tables}
             entry={props.entry}
             tables={lake.tables}
             picks={picks}
