@@ -82,7 +82,7 @@ test('gravar uma cópia acorda o relógio: a que estava vencida roda', async (t)
 test('gravar a cópia: sem dizer a leitura inteira ela nasce semanal com o domingo; Desligada e Só manual não têm horário', async (t) => {
   const on = await lakeCopyOn(t)
   const connection = await on.linked()
-  const daily = { tables: [NOTAS], interval: '24h', startDate: null }
+  const daily = { tables: [NOTAS, EXCLUIDAS], interval: '24h', startDate: null }
   async function shown() {
     const view = on.viewOf(await on.get(connection))
     const [row] = await on.rows(
@@ -97,7 +97,7 @@ test('gravar a cópia: sem dizer a leitura inteira ela nasce semanal com o domin
   await saved(on, connection, daily)
   assert.equal(await shown(), 'WEEKLY')
   assert.deepEqual(await fullOf(on, connection), NEXT_SUNDAY)
-  await finished(on, connection, [NOTAS.name])
+  await finished(on, connection, [NOTAS.name, EXCLUIDAS.name])
 
   await saved(on, connection, { ...daily, fullRead: 'OFF' })
   assert.equal(await shown(), 'OFF')
@@ -117,9 +117,9 @@ test('gravar a cópia: sem dizer a leitura inteira ela nasce semanal com o domin
 test('gravar outra data inicial não move o domingo nem uma leitura inteira que espera nova tentativa', async (t) => {
   const on = await lakeCopyOn(t)
   const connection = await on.linked()
-  const daily = { tables: [NOTAS], interval: '24h' }
+  const daily = { tables: [NOTAS, EXCLUIDAS], interval: '24h' }
   await saved(on, connection, { ...daily, startDate: null })
-  await finished(on, connection, [NOTAS.name])
+  await finished(on, connection, [NOTAS.name, EXCLUIDAS.name])
   async function due() {
     const [row] = await on.rows(
       `select full_due_at::text as at from copies.lake_copy where connection_id = $1`,

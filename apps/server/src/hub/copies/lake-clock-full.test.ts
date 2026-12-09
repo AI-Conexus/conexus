@@ -43,6 +43,7 @@ test('o domingo: uma rodada inteira, com todas as tabelas inteiras na máquina g
     specOf(on, id).tables.map(({ name, whole }) => [name, whole]),
     [
       ['sankhya_notas', true],
+      ['sankhya_notas_excluidas', true],
       ['sankhya_parceiros', true],
     ],
   )
