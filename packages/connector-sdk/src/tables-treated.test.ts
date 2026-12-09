@@ -106,7 +106,7 @@ test('os testes do molde: os da chave primeiro, depois os declarados; sem molde,
 })
 
 test('o id de um teste segue o formato e é marcado ao ser lido', () => {
-  for (const id of ['Chave', '1chave', 'chave-unica', '', `a${'x'.repeat(80)}`])
+  for (const id of ['Chave', 'a__b', '1chave', 'chave-unica', '', `a${'x'.repeat(80)}`])
     assert.equal(TreatedTestId.safeParse(id).success, false, id)
   assert.equal(TreatedTestId.safeParse('chave_unica').success, true)
 })

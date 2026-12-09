@@ -24,7 +24,8 @@ export type TreatedTestLevel = 'BLOCK' | 'WARN'
 
 export const TreatedTestId = z
   .string()
-  .regex(/^[a-z][a-z0-9_]{0,79}$/)
+  // no `__`: the Hub names a test's node `<model>__<id>`, and a second `__` would make two names collide
+  .regex(/^(?!.*__)[a-z][a-z0-9_]{0,79}$/)
   .brand('TreatedTestId')
 export type TreatedTestId = z.infer<typeof TreatedTestId>
 
