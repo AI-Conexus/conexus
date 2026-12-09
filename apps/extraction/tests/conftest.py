@@ -356,12 +356,16 @@ class Task:
         return rows
 
     def target_config(self, origins: dict[str, str], **extra: object) -> tuple[Path, Path]:
-        """An open round's parameter and the files of a target run outside Meltano."""
+        """An open round's parameter and the files of a target run outside Meltano; `whole` says
+        the round reads its tables whole."""
+        whole = bool(extra.pop("whole", False))
         parameter = f"/conexus/copia/{COMPANY}/{uuid.uuid4()}"
         self.aws.parameters[parameter] = "{}"
         report = self.dumps / "report.json"
         config = self.dumps / "target.json"
-        tables = {s: {"origin": o, "label": o, "meanings": {}} for s, o in origins.items()}
+        tables = {
+            s: {"origin": o, "label": o, "meanings": {}, "whole": whole} for s, o in origins.items()
+        }
         config.write_text(
             json.dumps(
                 {
@@ -382,9 +386,19 @@ class Task:
     def feed(
         self, name: str, origins: dict[str, str], *, batch_size_rows: int | None = None
     ) -> dict[str, t.Any]:
-        size = {} if batch_size_rows is None else {"batch_size_rows": batch_size_rows}
-        config, report = self.target_config(origins, **size)
         lines = (Path(__file__).parent / "recordings" / name).read_text().splitlines()[1:]
+        return self.feed_lines(lines, origins, batch_size_rows=batch_size_rows)
+
+    def feed_lines(
+        self,
+        lines: list[str],
+        origins: dict[str, str],
+        *,
+        batch_size_rows: int | None = None,
+        whole: bool = False,
+    ) -> dict[str, t.Any]:
+        size = {} if batch_size_rows is None else {"batch_size_rows": batch_size_rows}
+        config, report = self.target_config(origins, whole=whole, **size)
         target = Path(sys.executable).with_name("target-conexus")
         subprocess.run(
             [str(target), "--config", str(config)], input="\n".join(lines), text=True, check=False

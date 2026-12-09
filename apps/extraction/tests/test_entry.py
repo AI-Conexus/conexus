@@ -510,3 +510,34 @@ def test_a_parada_antes_da_publicacao_com_o_parametro_no_lugar(
     assert task.aws.sent == []
     assert company.rows(f"SELECT to_regclass('{SCHEMA}.notas')") == [(None,)]
     assert '"event": "RUN_STOPPED"' in "".join(capfd.readouterr())
+
+
+def test_a_tabela_com_a_coluna_que_mudou_nao_e_publicada_e_as_outras_sao(
+    task: Task, company: Company
+) -> None:
+    first = task.spec(NOTAS, whole=False)
+    _publishing(task, first, company.publisher)
+    assert task.run(first) == 0
+    held = company.rows(f"SELECT nunota FROM {SCHEMA}.notas ORDER BY 1")
+    aged = company.rows(f"SELECT obj_description('{SCHEMA}.notas'::regclass)")
+    task.change("tipo/TGFCAB", {"coluna": "NUMNOTA", "tipo": "F", "precisao": 12, "escala": 2})
+    changed = task.spec(NOTAS, ITENS, whole=False, connection=first["connectionId"])
+    _publishing(task, changed, company.publisher)
+    plan_key = changed["publish"]["plan"].removeprefix("s3://") if changed["publish"] else ""
+    plan = json.loads(task.aws.objects[plan_key])
+    itens = {**plan["tables"][0], "lake": "sankhya_itens", "table": "itens", "shadow": "itens__cx"}
+    itens["columns"] = ["vlrtot"]
+    task.aws.objects[plan_key] = json.dumps({"tables": [*plan["tables"], itens]})
+    assert task.run(changed) == 0
+    result = task.aws.sent[-1]
+    assert (result["outcome"]["code"], result["outcome"]["table"]) == (
+        "COPY_COLUMN_TYPE_CHANGED",
+        "sankhya_notas",
+    )
+    assert result["outcome"]["column"]["name"] == "numnota"
+    by_name = {table["name"]: table for table in result["tables"]}
+    assert by_name["sankhya_notas"]["rows"] is None
+    assert by_name["sankhya_itens"]["rows"] == len(task.source(changed)["sankhya_itens"])
+    assert company.rows(f"SELECT nunota FROM {SCHEMA}.notas ORDER BY 1") == held
+    assert company.rows(f"SELECT obj_description('{SCHEMA}.notas'::regclass)") == aged
+    assert company.rows(f"SELECT count(*) > 0 FROM {SCHEMA}.itens") == [(True,)]

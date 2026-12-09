@@ -222,3 +222,125 @@ def test_a_contagem_do_sistema_fica_no_registro_da_rodada(task: Task) -> None:
     assert marked is not None
     [record, _] = marked
     assert record["source"] == {"version": record["complete"], "before": rows, "after": rows}
+
+
+# The tap's column schemas (`tap/src/messages.ts`, TYPES) and a value of each.
+COLUMN: dict[str, tuple[dict[str, t.Any], t.Any]] = {
+    "bigint": ({"type": ["integer", "null"]}, 7),
+    "text": ({"type": ["string", "null"]}, "sete"),
+    "date": ({"type": ["string", "null"], "format": "date"}, "2026-12-01"),
+    "timestamp": ({"type": ["string", "null"], "format": "date-time"}, "2026-12-01T10:00:00"),
+    "boolean": ({"type": ["boolean", "null"]}, True),
+    "binary": ({"type": ["string", "null"], "contentEncoding": "base64"}, "AAE="),
+}
+
+
+def _numeric(precision: int, scale: int) -> tuple[dict[str, t.Any], str]:
+    shape = {"type": ["string", "null"], "format": "x-singer.decimal"}
+    return {**shape, "precision": precision, "scale": scale}, "7.5"
+
+
+def _round(kind: tuple[dict[str, t.Any], t.Any], code: int) -> list[str]:
+    schema, value = kind
+    properties = {"codigo": {"type": ["integer", "null"]}, "qtd": schema}
+    return [
+        json.dumps(
+            {
+                "type": "SCHEMA",
+                "stream": "teste_tipo",
+                "schema": {"type": "object", "properties": properties},
+                "key_properties": ["codigo"],
+            }
+        ),
+        json.dumps(
+            {"type": "RECORD", "stream": "teste_tipo", "record": {"codigo": code, "qtd": value}}
+        ),
+    ]
+
+
+def _kind(name: str, precision: int | None = None, scale: int | None = None) -> dict[str, t.Any]:
+    places = None if precision is None else {"precision": precision, "scale": scale}
+    return {"type": name, "decimal": places}
+
+
+CHANGED = [
+    ("bigint", COLUMN["bigint"], _numeric(12, 2), _kind("bigint"), _kind("numeric", 12, 2)),
+    ("numeric-bigint", _numeric(12, 2), COLUMN["bigint"], _kind("numeric", 12, 2), _kind("bigint")),
+    ("number-text", COLUMN["bigint"], COLUMN["text"], _kind("bigint"), _kind("text")),
+    ("text-date", COLUMN["text"], COLUMN["date"], _kind("text"), _kind("date")),
+    ("boolean-text", COLUMN["boolean"], COLUMN["text"], _kind("boolean"), _kind("text")),
+    ("date-timestamp", COLUMN["date"], COLUMN["timestamp"], _kind("date"), _kind("timestamp")),
+    ("timestamp-date", COLUMN["timestamp"], COLUMN["date"], _kind("timestamp"), _kind("date")),
+    ("scale", _numeric(12, 2), _numeric(12, 4), _kind("numeric", 12, 2), _kind("numeric", 12, 4)),
+    (
+        "scale-wider",
+        _numeric(12, 2),
+        _numeric(18, 4),
+        _kind("numeric", 12, 2),
+        _kind("numeric", 18, 4),
+    ),
+    ("text-binary", COLUMN["text"], COLUMN["binary"], _kind("text"), _kind("binary")),
+]
+
+
+def _lake(task: Task) -> dict[str, tuple[str, list[t.Any], dict[str, str]]]:
+    seen = {}
+    for space in ("raw", "current"):
+        table = task.lake.load_table((space, "teste_tipo"))
+        rows = table.scan().to_arrow()
+        seen[space] = (str(table.schema()), rows.to_pylist(), dict(table.properties))
+    return seen
+
+
+@pytest.mark.parametrize(
+    ("case", "before", "after", "was", "now"), CHANGED, ids=[c[0] for c in CHANGED]
+)
+def test_a_coluna_que_muda_de_tipo_e_recusada_sem_gravar_nada(
+    task: Task, case: str, before: t.Any, after: t.Any, was: t.Any, now: t.Any
+) -> None:
+    origins = {"teste_tipo": "TESTE"}
+    assert task.feed_lines(_round(before, 1), origins)["failed"] is None
+    held = _lake(task)
+    report = task.feed_lines(_round(after, 2), origins)
+    assert report["failed"] is None
+    assert report["changed"] == {"teste_tipo": {"name": "qtd", "from": was, "to": now}}
+    assert _lake(task) == held
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "type_"),
+    [
+        (_numeric(12, 2), _numeric(18, 2), "decimal(18, 2)"),
+        (_numeric(18, 2), _numeric(12, 2), "decimal(18, 2)"),
+    ],
+    ids=["widen", "keep"],
+)
+def test_o_decimal_com_mais_ou_menos_digitos_e_as_mesmas_casas_passa(
+    task: Task, before: t.Any, after: t.Any, type_: str
+) -> None:
+    origins = {"teste_tipo": "TESTE"}
+    assert task.feed_lines(_round(before, 1), origins)["failed"] is None
+    report = task.feed_lines(_round(after, 2), origins)
+    assert (report["failed"], report["changed"]) == (None, {})
+    raw = task.lake.load_table(("raw", "teste_tipo"))
+    assert str(raw.schema().find_field("qtd").field_type) == type_
+    assert sorted(raw.scan().to_arrow().column("qtd").to_pylist()) == [Decimal("7.5")] * 2
+
+
+def test_a_leitura_inteira_troca_a_coluna_na_mesma_tabela(task: Task) -> None:
+    origins = {"teste_tipo": "TESTE"}
+    assert task.feed_lines(_round(COLUMN["bigint"], 1), origins)["failed"] is None
+    raw = task.lake.load_table(("raw", "teste_tipo"))
+    held = _records(raw.properties)
+    old_id = raw.schema().find_field("qtd").field_id
+    report = task.feed_lines(_round(_numeric(12, 2), 2), origins, whole=True)
+    assert (report["failed"], report["changed"]) == (None, {})
+    raw = raw.refresh()
+    assert [field.name for field in raw.schema().fields].count("qtd") == 1
+    replaced = raw.schema().find_field("qtd")
+    assert (str(replaced.field_type), replaced.field_id != old_id) == ("decimal(12, 2)", True)
+    assert held[0] in _records(raw.properties), "the pending round records stay"
+    rows = {row["codigo"]: row["qtd"] for row in raw.scan().to_arrow().to_pylist()}
+    assert rows == {1: None, 2: Decimal("7.50")}
+    current = task.lake.load_table(("current", "teste_tipo"))
+    assert str(current.schema().find_field("qtd").field_type) == "long", "the update replaces it"

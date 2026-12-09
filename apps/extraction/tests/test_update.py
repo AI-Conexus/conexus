@@ -11,9 +11,17 @@ import boto3
 import pyarrow as pa
 import pyarrow.compute as pc
 import pytest
+from pyiceberg.types import DecimalType
 
 from conexus_extraction.target import ARRIVAL, ROUND, ROUND_PREFIX
-from conexus_extraction.update import APPLIED, Athena, Mode, UpdateCounts, Updater
+from conexus_extraction.update import (
+    APPLIED,
+    Athena,
+    ColumnTypeChanged,
+    Mode,
+    UpdateCounts,
+    Updater,
+)
 from tests.conftest import REGION, Task
 
 NOTAS = ("TGFCAB", "sankhya_notas")
@@ -825,3 +833,95 @@ def test_a_contagem_de_outra_versao_nao_vira_total(task: Task) -> None:
     assert updated.totals is None
     _round(task, name, 10**15 + 1, None, complete=version, source={**older, "version": version})
     assert _update_nfe(task).totals == {"before": 1, "after": 1, "lake": rows.num_rows}
+
+
+NUMNOTA_DECIMAL = {"coluna": "NUMNOTA", "tipo": "F", "precisao": 12, "escala": 2}
+CHANGED_NUMNOTA = {
+    "name": "numnota",
+    "from": {"type": "bigint", "decimal": None},
+    "to": {"type": "numeric", "decimal": {"precision": 12, "scale": 2}},
+}
+
+
+def _type_of(task: Task, space: str, name: str, column: str) -> str:
+    schema = task.lake.load_table((space, name)).schema()
+    assert [field.name for field in schema.fields].count(column) == 1
+    return str(schema.find_field(column).field_type)
+
+
+def test_a_coluna_que_mudou_de_tipo_trava_so_a_tabela_dela_ate_a_leitura_inteira(
+    task: Task,
+) -> None:
+    first = task.spec(NOTAS, NFE, whole=False)
+    assert task.run(first) == 0
+    held = _rows(task, "current", "sankhya_notas")
+    task.change("tipo/TGFCAB", NUMNOTA_DECIMAL)
+    [nunota, *_] = [row["nunota"] for row in _rows(task, "current", "sankhya_notas_nfe")]
+    task.change(f"nfe/{nunota}")
+    again = task.spec(NOTAS, NFE, whole=False, connection=first["connectionId"])
+    assert task.run(again) == 0
+    result = task.aws.sent[-1]
+    assert result["outcome"] == {
+        "kind": "ERROR",
+        "code": "COPY_COLUMN_TYPE_CHANGED",
+        "table": "sankhya_notas",
+        "system": None,
+        "column": CHANGED_NUMNOTA,
+    }
+    assert _type_of(task, "raw", "sankhya_notas", "numnota") == "long"
+    assert _rows(task, "current", "sankhya_notas") == held
+    nfe = {row["nunota"]: row["xmlcanc"] for row in _rows(task, "current", "sankhya_notas_nfe")}
+    assert "cancelamento" in nfe[nunota], "the round's other table is applied"
+
+    whole = task.spec(NOTAS, whole=True, connection=first["connectionId"])
+    assert task.run(whole) == 0
+    assert task.aws.sent[-1]["outcome"] == {"kind": "COMPLETE"}
+    for space in ("raw", "current"):
+        assert _type_of(task, space, "sankhya_notas", "numnota") == "decimal(12, 2)"
+    current = _rows(task, "current", "sankhya_notas")
+    source = _source(task, whole, "sankhya_notas")
+    assert {row["nunota"] for row in current} == source.keys()
+    assert all(row["numnota"] == Decimal(source[row["nunota"]]["numnota"]) for row in current)
+    assert all(row["numnota"] is not None for row in current)
+
+    assert task.run(task.spec(NOTAS, whole=False, connection=first["connectionId"])) == 0
+    assert task.aws.sent[-1]["outcome"] == {"kind": "COMPLETE"}
+
+
+def test_a_tabela_inteira_troca_ate_a_coluna_chave_na_propria_rodada(task: Task) -> None:
+    first = task.spec(NFE, whole=False)
+    assert task.run(first) == 0
+    task.change("tipo/TGFNFE", {"coluna": "NUNOTA", "tipo": "F", "precisao": 12, "escala": 0})
+    again = task.spec(NFE, whole=False, connection=first["connectionId"])
+    assert task.run(again) == 0
+    assert task.aws.sent[-1]["outcome"] == {"kind": "COMPLETE"}
+    for space in ("raw", "current"):
+        assert _type_of(task, space, "sankhya_notas_nfe", "nunota") == "decimal(12, 0)"
+    current = _rows(task, "current", "sankhya_notas_nfe")
+    source = _source(task, again, "sankhya_notas_nfe")
+    assert sorted(row["nunota"] for row in current) == sorted(Decimal(n) for n in source)
+
+
+def test_a_atual_nao_troca_a_coluna_sem_a_leitura_inteira_que_a_enche(task: Task) -> None:
+    first = task.spec(NOTAS, whole=False)
+    assert task.run(first) == 0
+    held = _rows(task, "current", "sankhya_notas")
+    task.change("tipo/TGFCAB", NUMNOTA_DECIMAL)
+    raw = task.lake.load_table(("raw", "sankhya_notas"))
+    with raw.update_schema() as update:
+        update.delete_column("numnota")
+        update.add_column("numnota", DecimalType(12, 2))
+    with raw.transaction() as transaction:
+        record = {"complete": None, "reread": None, "read": 0}
+        transaction.set_properties({f"{ROUND_PREFIX}{first['order'] + 1}": json.dumps(record)})
+    with pytest.raises(ColumnTypeChanged) as refused:
+        _updater(task).update(
+            "sankhya_notas",
+            key=["nunota"],
+            mode={"kind": "CHANGED", "column": "DTALTER"},
+            history=False,
+            since=None,
+        )
+    assert refused.value.column == CHANGED_NUMNOTA
+    assert _type_of(task, "current", "sankhya_notas", "numnota") == "long"
+    assert _rows(task, "current", "sankhya_notas") == held

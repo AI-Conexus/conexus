@@ -17,8 +17,22 @@ from types import FrameType
 import boto3
 import pyarrow as pa
 from pyiceberg.catalog import Catalog, load_catalog
+from pyiceberg.schema import Schema
+from pyiceberg.table import Table
+from pyiceberg.types import (
+    BinaryType,
+    BooleanType,
+    DateType,
+    DecimalType,
+    IcebergType,
+    LongType,
+    StringType,
+    TimestampType,
+)
 from singer_sdk import BatchSink, Target
 from singer_sdk import typing as th
+
+from conexus_extraction.contract import ChangedColumn, ColumnKind
 
 RAW = "raw"
 CURRENT = "current"
@@ -97,6 +111,68 @@ def _cell(kind: pa.DataType, value: t.Any) -> tuple[t.Any, bool]:
     return value, False
 
 
+Change = t.Literal["SAME", "WIDEN", "KEEP", "CHANGED"]
+
+
+def change_of(lake: IcebergType, incoming: IcebergType) -> Change:
+    """What a column of the lake does with the source's type: the same; a decimal with more digits
+    and the same places, which Iceberg widens in place; one with fewer, which the wider type holds,
+    as Fivetran keeps a narrowing; anything else, a change of places included, is a new column."""
+    if lake == incoming:
+        return "SAME"
+    match lake, incoming:
+        case DecimalType(), DecimalType() if lake.scale == incoming.scale:
+            return "WIDEN" if incoming.precision > lake.precision else "KEEP"
+    return "CHANGED"
+
+
+_KINDS: dict[type[IcebergType], t.Any] = {
+    LongType: "bigint",
+    StringType: "text",
+    DateType: "date",
+    TimestampType: "timestamp",
+    BooleanType: "boolean",
+    BinaryType: "binary",
+}
+
+
+def kind_of(type_: IcebergType) -> ColumnKind:
+    if not isinstance(type_, DecimalType):
+        return {"type": _KINDS[type(type_)], "decimal": None}
+    if (type_.precision, type_.scale) == (DECIMAL.precision, DECIMAL.scale):
+        return {"type": "numeric", "decimal": None}
+    return {"type": "numeric", "decimal": {"precision": type_.precision, "scale": type_.scale}}
+
+
+class Replaced(t.NamedTuple):
+    name: str
+    before: IcebergType
+    after: IcebergType
+
+    def column(self) -> ChangedColumn:
+        return {"name": self.name, "from": kind_of(self.before), "to": kind_of(self.after)}
+
+
+def changed_columns(lake: Schema, incoming: Schema | pa.Schema) -> list[Replaced]:
+    """The columns of both, in the incoming order, whose type the lake cannot take in place."""
+    held = {field.name: field.field_type for field in lake.fields}
+    return [
+        Replaced(field.name, held[field.name], field.field_type)
+        for field in Catalog._convert_schema_if_needed(incoming).fields
+        if field.name in held and change_of(held[field.name], field.field_type) == "CHANGED"
+    ]
+
+
+def replace_columns(table: Table, columns: t.Sequence[Replaced]) -> None:
+    """Each column deleted and added again with its new type, same name and a new id, in one commit:
+    Airbyte's truncate refresh into Iceberg (`IcebergTableSynchronizer.kt:147-163`). Old rows read
+    null in it until they are written again."""
+    with table.update_schema() as update:
+        for column in columns:
+            update.delete_column(column.name)
+            update.add_column(column.name, column.after)
+
+
 class Batch(t.NamedTuple):
     table: pa.Table
     rounded: int
@@ -121,6 +197,8 @@ class LakeSink(BatchSink):
         key_properties: Sequence[str] | None,
     ) -> None:
         self.lake = target
+        # A column whose type changed, outside a whole read of the table: its rows are dropped.
+        self._refused = False
         super().__init__(target, stream_name, schema, key_properties)
 
     def setup(self) -> None:
@@ -139,11 +217,19 @@ class LakeSink(BatchSink):
                     properties=properties,
                 )
             raw = catalog.load_table((RAW, self.stream_name))
-            with raw.update_schema() as update:
-                update.union_by_name(self._arrow)
+            replaced = changed_columns(raw.schema(), self._arrow)
+            self._refused = bool(replaced) and not self.lake.reads_whole(self.stream_name)
+            if self._refused:
+                # Nothing is written: the round names the first column and the others go on.
+                self.lake.refuse(self.stream_name, replaced[0].column())
+            else:
+                if replaced:
+                    replace_columns(raw, replaced)
+                with raw.update_schema() as update:
+                    update.union_by_name(self._arrow)
         self._raw = raw
         # Before any row, and with none: the update reads the round from this record.
-        if self._round not in raw.properties:
+        if not self._refused and self._round not in raw.properties:
             self.mark()
 
     @property
@@ -160,6 +246,8 @@ class LakeSink(BatchSink):
             super()._parse_timestamps_in_record(*args, **kwargs)
 
     def process_record(self, record: dict[str, t.Any], context: dict[str, t.Any]) -> None:
+        if self._refused:
+            return
         record[ROUND] = self.lake.config["order"]
         record[ARRIVAL] = next(self.lake.arrivals)
         super().process_record(record, context)
@@ -176,11 +264,15 @@ class LakeSink(BatchSink):
         self.lake.count(self.stream_name, written=len(records), rounded=batch.rounded)
 
     def activate_version(self, new_version: int) -> None:
+        if self._refused:
+            return
         # The SDK calls this without draining the sink (target_base.py:448).
         self.lake.drain_one(self)
         self.mark(complete=new_version)
 
     def mark(self, **said: t.Any) -> None:
+        if self._refused:
+            return
         with (
             self.lake.writing(self.stream_name),
             self._raw.transaction() as transaction,
@@ -204,6 +296,8 @@ class TargetConexus(Target):
                     th.Property("origin", th.StringType, required=True),
                     th.Property("label", th.StringType, required=True),
                     th.Property("meanings", th.ObjectType(additional_properties=th.StringType)),
+                    # The round reads the table from its start, so a changed column is replaced.
+                    th.Property("whole", th.BooleanType, default=False),
                 )
             ),
             required=True,
@@ -227,6 +321,7 @@ class TargetConexus(Target):
             "tables": {},
             "closed": False,
             "failed": None,
+            "changed": {},
             "ended": [],
             "times": {},
         }
@@ -287,6 +382,14 @@ class TargetConexus(Target):
             "conexus.rotulo": table["label"],
             **{f"conexus.significado.{column.lower()}": m for column, m in meanings.items()},
         }
+
+    def reads_whole(self, stream: str) -> bool:
+        return bool(self.config["tables"][stream].get("whole"))
+
+    def refuse(self, stream: str, column: ChangedColumn) -> None:
+        with self._lock:
+            self._report["changed"][stream] = column
+            self._write_report()
 
     def confirm_run(self) -> None:
         try:
