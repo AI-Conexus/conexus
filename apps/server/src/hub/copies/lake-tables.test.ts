@@ -150,8 +150,11 @@ test('a rodada: o código só com ERROR e da lista do contrato', async (t) => {
     const id = await freshRun(asOwner, A, CONNECTION_A1)
     await asOwner(`update copies.lake_run set ended_at = now(), ${set} where id = '${id}'`)
   }
+  // The column of a type change rides with its code (lake_run_changed, lake-column-changed.test.ts).
+  const column = `changed_column = 'QTDNEG', changed_from = '{}', changed_to = '{}'`
   for (const code of LakeRunFailureCode.options) {
-    await ended(`outcome = 'ERROR', code = '${code}'`)
+    const changed = code === 'COPY_COLUMN_TYPE_CHANGED' ? `, ${column}` : ''
+    await ended(`outcome = 'ERROR', code = '${code}'${changed}`)
   }
   await assert.rejects(ended(`outcome = 'ERROR', code = 'COPY_OUTRO'`), {
     code: '23514',
