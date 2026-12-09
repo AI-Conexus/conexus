@@ -54,9 +54,10 @@ export function Form<I extends FieldValues, O>(props: {
  * `invalid` when given, in the person's words, and the schema's message otherwise.
  */
 export function useFieldError(name: string, invalid?: string) {
-  const { formState } = useFormContext()
+  const { formState, getFieldState } = useFormContext()
   const id = useId()
-  const error = formState.errors[name]
+  // `getFieldState` reads a nested name, such as `tests.0.control`.
+  const { error } = getFieldState(name, formState)
   const sentence = typeof error?.message === 'string' ? error.message : undefined
   const message = error?.type === 'server' ? sentence : (invalid ?? sentence)
   const errorId = `${id}-error`

@@ -15,6 +15,7 @@ import {
   venda,
   version,
 } from './test-hub.tsx'
+import { accepted, match } from './test-tests.ts'
 
 // Ligar: the card with the SQL, the tables it reads and what happens after the yes.
 const server = hubServer()
@@ -211,4 +212,27 @@ test('quem pode propor mas não ligar vê a proposta na página do tratamento e 
   expect(await screen.findByRole('button', { name: 'Propor mudança' })).toBeTruthy()
   expect(await screen.findByText('Proposta, à espera do sim')).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Ligar' })).toBeNull()
+})
+
+test('o cartão lista os testes da proposta, com o nível e o SELECT da Conferência', async () => {
+  const tests = [
+    accepted('tipmov', ['V', 'P']),
+    match({ kind: 'SUM', column: 'vlrnota' }, 'teste_2', 'select sum(v) from current.notas'),
+  ]
+  openTreatment(server, waiting(version({ number: 2, hash: 'c'.repeat(64), tests })))
+  const card = await openCard()
+
+  const list = within(card.getByRole('list', { name: 'Testes' }))
+  expect(list.getByText('tipmov: valores aceitos V, P · Trava')).toBeTruthy()
+  expect(list.getByText('Conferência: soma de vlrnota · Trava')).toBeTruthy()
+  const control = list.getByRole('region', { name: 'A soma de vlrnota bate com' })
+  expect(control.textContent?.trim()).toBe('select sum(v) from current.notas')
+  expect(card.queryByText('Sem testes')).toBeNull()
+})
+
+test('o cartão de uma proposta sem testes diz Sem testes', async () => {
+  openTreatment(server, waiting())
+  const card = await openCard()
+
+  expect(card.getByText('Sem testes')).toBeTruthy()
 })

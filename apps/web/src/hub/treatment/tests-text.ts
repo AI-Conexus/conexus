@@ -1,4 +1,5 @@
 import type { TestEnd, TestLevel, TestView, TreatedTable, TreatTest } from '@conexus/hub-api'
+import { FAILURES } from '@conexus/hub-api'
 import { clockOf, count } from '../../platform/dates.ts'
 import { runText } from './text.ts'
 
@@ -8,6 +9,29 @@ export const NO_TESTS = 'Esta tabela não tem testes.'
 export const WITHOUT_TESTS = 'Sem testes'
 export const FROM_MOLD = 'do molde'
 export const CHECK = 'Conferência'
+export const NO_TEST = 'Nenhum teste'
+export const ADD_TEST = 'Acrescentar teste'
+export const REMOVE = 'Remover'
+export const KIND_LABEL = 'Tipo'
+export const LEVEL_LABEL = 'Nível'
+export const COLUMN_LABEL = 'Coluna'
+export const COLUMNS_LABEL = 'Colunas'
+export const ACCEPTED_LABEL = 'Valores aceitos'
+export const TABLE_LABEL = 'Tabela'
+export const TARGET_COLUMN_LABEL = 'Coluna na tabela'
+
+export function testNumber(number: number): string {
+  return `Teste ${number}`
+}
+
+export function removeName(number: number): string {
+  return `${REMOVE} teste ${number}`
+}
+
+/** "Confira o teste <n>: <motivo>.": the Hub's phrase for a refused test, with the test's number from 1. */
+export function testRefusal(number: number): string {
+  return FAILURES.TREATMENT_TEST_INVALID.phrase.replace('o teste:', `o teste ${number}:`)
+}
 export const LEVELS = { BLOCK: 'Trava', WARN: 'Avisa' } as const satisfies Record<TestLevel, string>
 
 export const KINDS = {

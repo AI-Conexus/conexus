@@ -1,4 +1,4 @@
-import type { CompanyId, TreatmentModelId } from '@conexus/hub-api'
+import type { CompanyId, TreatmentModelId, TreatTest } from '@conexus/hub-api'
 import {
   LAKE_TABLE_NAME_MAX,
   ProposeTreatment,
@@ -10,7 +10,6 @@ import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useRef, useState } from 'react'
-import { HubFailure, sentenceOf, unconfirmedText, writeFailureText } from '../../platform/hub.ts'
 import { Button } from '../../ui/button.tsx'
 import { Dialog, DialogContent, DialogTrigger } from '../../ui/dialog.tsx'
 import {
@@ -21,7 +20,10 @@ import {
   TextField,
   useSchemaForm,
 } from '../../ui/form.tsx'
+import { refusalOf } from './proposal-refusal.ts'
 import { sendProposal, sendVersion } from './queries.ts'
+import { DraftTests, draftOf } from './tests-draft.ts'
+import { TestFields } from './tests-fields.tsx'
 import {
   DESCRIPTION_LABEL,
   NAME_INVALID,
@@ -32,39 +34,12 @@ import {
   SAVING,
   SQL_LABEL,
   SQL_REQUIRED,
-  tableSentence,
-  UNCONFIRMED_NEXT,
-  UNCONFIRMED_WHAT,
 } from './text.ts'
 
-type Refusal = { field: 'name' | 'sql' | null; text: string }
+const NewProposal = ProposeTreatment.extend({ tests: DraftTests })
+const Change = ProposeTreatmentVersion.extend({ tests: DraftTests })
 
-const ON_THE_NAME = new Set(['TREATMENT_NAME_TAKEN'])
-const ON_THE_SQL = new Set([
-  'TREATMENT_SQL_INVALID',
-  'TREATMENT_SQL_NOT_A_QUERY',
-  'TREATMENT_SQL_TEMPLATE',
-  'TREATMENT_INPUT_UNQUALIFIED',
-  'TREATMENT_INPUT_UNKNOWN',
-  'TREATMENT_INPUT_CYCLE',
-])
-
-/** Where a refusal of a proposal shows: on the field it blames, with the table or the place in the SQL it names; above the button otherwise. */
-function refusalOf(error: unknown): Refusal {
-  const sentence = writeFailureText(error, unconfirmedText(UNCONFIRMED_WHAT, UNCONFIRMED_NEXT))
-  if (!(error instanceof HubFailure) || error.outcomeUnknown) return { field: null, text: sentence }
-  const place =
-    error.position === undefined
-      ? ''
-      : ` Linha ${error.position.line}, coluna ${error.position.column}.`
-  const table = error.table === undefined ? '' : tableSentence(error.table)
-  if (ON_THE_NAME.has(error.code)) return { field: 'name', text: sentenceOf(error) }
-  if (ON_THE_SQL.has(error.code))
-    return { field: 'sql', text: `${sentenceOf(error)}${table}${place}` }
-  return { field: null, text: sentence }
-}
-
-function Texts(props: { named: boolean }) {
+function Texts(props: { companyId: CompanyId; named: boolean }) {
   return (
     <>
       {props.named && (
@@ -90,16 +65,18 @@ function Texts(props: { named: boolean }) {
         invalid={SQL_REQUIRED}
         maxLength={TREATMENT_SQL_MAX}
       />
+      <TestFields companyId={props.companyId} />
     </>
   )
 }
 
 function NewForm(props: { companyId: CompanyId; onSaved: (id: TreatmentModelId) => void }) {
   const send = useMutation(sendProposal)
-  const form = useSchemaForm(ProposeTreatment, {
+  const form = useSchemaForm(NewProposal, {
     name: '',
     description: '',
     sql: '',
+    tests: [],
   })
   return (
     <Form
@@ -112,7 +89,7 @@ function NewForm(props: { companyId: CompanyId; onSaved: (id: TreatmentModelId) 
           })
           props.onSaved(saved.id)
         } catch (error) {
-          const { field, text } = refusalOf(error)
+          const { field, text } = refusalOf(error, form.getValues('tests'))
           form.setError(field ?? 'root.server', {
             type: 'server',
             message: text,
@@ -120,7 +97,7 @@ function NewForm(props: { companyId: CompanyId; onSaved: (id: TreatmentModelId) 
         }
       }}
     >
-      <Texts named />
+      <Texts companyId={props.companyId} named />
       <FormAlert />
       <SubmitButton idle={SAVE} pending={SAVING} />
     </Form>
@@ -132,12 +109,14 @@ function ChangeForm(props: {
   modelId: TreatmentModelId
   sql: string
   description: string
+  tests: readonly TreatTest[]
   onSaved: () => void
 }) {
   const send = useMutation(sendVersion)
-  const form = useSchemaForm(ProposeTreatmentVersion, {
+  const form = useSchemaForm(Change, {
     sql: props.sql,
     description: props.description,
+    tests: props.tests.map(draftOf),
   })
   return (
     <Form
@@ -150,15 +129,16 @@ function ChangeForm(props: {
           })
           props.onSaved()
         } catch (error) {
-          const { field, text } = refusalOf(error)
-          form.setError(field === 'sql' ? 'sql' : 'root.server', {
+          const { field, text } = refusalOf(error, form.getValues('tests'))
+          // A new version has no name to blame.
+          form.setError(field === null || field === 'name' ? 'root.server' : field, {
             type: 'server',
             message: text,
           })
         }
       }}
     >
-      <Texts named={false} />
+      <Texts companyId={props.companyId} named={false} />
       <FormAlert />
       <SubmitButton idle={SAVE} pending={SAVING} />
     </Form>
@@ -207,12 +187,13 @@ export function NewTreatment({ companyId }: { companyId: CompanyId }) {
   )
 }
 
-/** Propor mudança: the form with the bound version's SQL and the description, saved as a new proposal that leaves the bound version in place. */
+/** Propor mudança: the form with the bound version's SQL, tests and the description, saved as a new proposal that leaves the bound version in place. */
 export function ProposeChange(props: {
   companyId: CompanyId
   modelId: TreatmentModelId
   sql: string
   description: string
+  tests: readonly TreatTest[]
 }) {
   return (
     <Opened label={PROPOSE_CHANGE}>{(close) => <ChangeForm {...props} onSaved={close} />}</Opened>
