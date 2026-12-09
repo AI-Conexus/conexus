@@ -59,6 +59,19 @@ export const TREAT_TABLE_GRANTS = ['SELECT', 'DESCRIBE', 'DROP']
  */
 export const TREAT_MARK_GRANTS = ['SELECT', 'DESCRIBE']
 
+/**
+ * What a lake's granter calls in Lake Formation: the readers' marks, its own grant before a listing,
+ * and the listing (card #1647, U1). Lake Formation takes no resource here; the granter's own grant
+ * option, on its one lake, is what bounds it.
+ */
+export const LAKE_GRANT_ACTIONS = [
+  'lakeformation:GrantPermissions',
+  'lakeformation:RevokePermissions',
+  'lakeformation:BatchGrantPermissions',
+  'lakeformation:BatchRevokePermissions',
+  'lakeformation:ListPermissions',
+]
+
 /** What the treatment calls to grant the marks again after a swap (card #1647, U1). */
 export const TREAT_MARK_ACTIONS = [
   'lakeformation:GrantPermissions',

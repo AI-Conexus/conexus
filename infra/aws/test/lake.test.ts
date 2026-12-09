@@ -28,6 +28,7 @@ test('o modelo leva só as peças da empresa', () => {
       'AWS::IAM::Role',
       'AWS::IAM::Role',
       'AWS::IAM::Role',
+      'AWS::IAM::Role',
       ...Array(17).fill('AWS::LakeFormation::PrincipalPermissions'),
       ...Array(4).fill('AWS::S3Tables::Namespace'),
       'AWS::S3Tables::TableBucket',
@@ -68,24 +69,6 @@ test('o modelo leva só as peças da empresa', () => {
       Resource: { Database: { CatalogId: catalogId, Name: area.toLowerCase() } },
     })
   }
-})
-
-test('a opção de conceder: o Hub concede SELECT e DESCRIBE nas tabelas das áreas lidas, e nada em raw', () => {
-  const hub = { DataLakePrincipalIdentifier: `arn:aws:iam::${ACCOUNT}:role/conexus-hub` }
-  const catalogId = `${ACCOUNT}:s3tablescatalog/conexus-{LakeId}`
-  const grants = Object.values(lake)
-    .map((resource) => resource.Properties)
-    .filter((properties) => JSON.stringify(properties.Principal) === JSON.stringify(hub))
-  const read = ['SELECT', 'DESCRIBE']
-  assert.deepEqual(
-    grants,
-    ['current', 'tratado', 'negocio'].map((area) => ({
-      Permissions: read,
-      PermissionsWithGrantOption: read,
-      Principal: hub,
-      Resource: { Table: { CatalogId: catalogId, DatabaseName: area, TableWildcard: {} } },
-    })),
-  )
 })
 
 const CHANGED_BY_THE_WRITER = [

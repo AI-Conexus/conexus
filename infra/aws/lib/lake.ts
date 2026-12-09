@@ -11,6 +11,7 @@ import {
 } from 'aws-cdk-lib'
 import type { Construct } from 'constructs'
 import { READER_ACTIONS } from './actions.ts'
+import { granterGrants, granterRole } from './granter.ts'
 import {
   BOUNDARY,
   BUCKET_PREFIX,
@@ -27,18 +28,16 @@ import { writerGrants, writerRole } from './writer.ts'
 /** The most a single query may scan, 1 GiB, as the study's P1 and P3 templates measured. */
 const QUERY_BYTES_CUTOFF = 1024 ** 3
 
-/** What the Hub may grant on a lake's tables, and so what a reader may hold there (card #1647, C1). */
-const READ_GRANTS = ['SELECT', 'DESCRIBE']
-
 /** The session tags a reader may carry: the company, the person, the managers' mark, a team each. */
 const READER_TAG_KEYS = [TAG_COMPANY, TAG_READER, TAG_MANAGERS, `${TAG_GROUP_PREFIX}*`]
 
 /**
  * One company's lake, the template the Hub creates through CloudFormation's service role: the
  * table bucket, the `raw`, `current`, `tratado` and `negocio` namespaces, the reader role, the
- * Athena workgroup, the reader's `DESCRIBE` grants, the Hub's grant option on the read areas, the
- * copy task's writer with its grants on `raw` and `current`, and the treatment's role, workgroup and
- * grants (decision 0073, cards L.1, L.5, U6, the treatment card's decision 4.2, and #1647).
+ * Athena workgroup, the reader's `DESCRIBE` grants, the granter role with the grant option on the
+ * read areas, the copy task's writer with its grants on `raw` and `current`, and the treatment's
+ * role, workgroup and grants (decision 0073, cards L.1, L.5, U6, the treatment card's decision 4.2,
+ * and #1647).
  */
 export class LakeStack extends Stack {
   constructor(scope: Construct, id: string, props?: StackProps) {
@@ -75,6 +74,7 @@ export class LakeStack extends Stack {
       tableBucketArn: bucket.attrTableBucketArn,
     })
     const reader = readerRole(this, name, company)
+    const granter = granterRole(this, name, company)
     const writer = writerRole(this, name, company, bucket.attrTableBucketArn)
     const treater = treaterRole(this, name, company, bucket.attrTableBucketArn)
     treaterWorkGroup(this, name)
@@ -108,28 +108,11 @@ export class LakeStack extends Stack {
         permissionsWithGrantOption: [],
       }).addResourceDependency(area)
     }
-    hubGrants(this, catalogId, read)
+    granterGrants(this, granter, catalogId, read)
     writerGrants(this, writer, catalogId, [raw, current])
     treaterGrants(this, treater, catalogId, { reads: [current], writes: [tratado, negocio] })
 
     new CfnOutput(this, 'BucketArn', { value: bucket.attrTableBucketArn })
-  }
-}
-
-/**
- * The Hub grants the readers' marks itself, so it holds `SELECT, DESCRIBE` with grant option on every
- * table of the read areas, present and future: no data lake administrator (card #1647, C1). Lake
- * Formation refuses a grant option outside the permissions, so both lists carry the two.
- */
-function hubGrants(stack: Stack, catalogId: string, areas: s3tables.CfnNamespace[]): void {
-  const hub = `arn:${stack.partition}:iam::${stack.account}:role/${HUB_ROLE}`
-  for (const area of areas) {
-    new lakeformation.CfnPrincipalPermissions(stack, `HubGrantsIn${area.node.id}`, {
-      principal: { dataLakePrincipalIdentifier: hub },
-      resource: { table: { catalogId, databaseName: area.namespace, tableWildcard: {} } },
-      permissions: READ_GRANTS,
-      permissionsWithGrantOption: READ_GRANTS,
-    }).addResourceDependency(area)
   }
 }
 

@@ -82,15 +82,7 @@ test('o Hub tem só estas ações', () => {
     'ecs:ListTasks',
     'ecs:RunTask',
     'ecs:StopTask',
-    'glue:GetDatabase',
-    'glue:GetTable',
     'iam:PassRole',
-    'lakeformation:BatchGrantPermissions',
-    'lakeformation:BatchRevokePermissions',
-    'lakeformation:GetDataAccess',
-    'lakeformation:GrantPermissions',
-    'lakeformation:ListPermissions',
-    'lakeformation:RevokePermissions',
     's3:GetObject',
     's3:ListBucket',
     's3:PutObject',
@@ -237,7 +229,12 @@ test('o Hub entra só pela chave base, do servidor, com a empresa e, além dela,
 })
 
 test('o papel de serviço só cuida dos papéis de empresa', () => {
-  const companyRoles = [`arn:aws:iam::${ACCOUNT}:role/conexus-*-leitor`, WRITERS, TREATERS]
+  const companyRoles = [
+    `arn:aws:iam::${ACCOUNT}:role/conexus-*-leitor`,
+    WRITERS,
+    TREATERS,
+    `arn:aws:iam::${ACCOUNT}:role/conexus-*-concede`,
+  ]
   assert.deepEqual(bySid(service, 'CreateCompanyRolesOnlyWithTheBoundary'), {
     Sid: 'CreateCompanyRolesOnlyWithTheBoundary',
     Effect: 'Allow',

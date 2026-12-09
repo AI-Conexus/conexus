@@ -11,6 +11,8 @@ export const READER_SUFFIX = '-leitor'
 export const WRITER_SUFFIX = '-escritor'
 /** A company's treatment role, which the treatment task runs as: conexus-<lakeId>-tratador. */
 export const TREATER_SUFFIX = '-tratador'
+/** A company's granter role, which holds the grant option on its lake: conexus-<lakeId>-concede. */
+export const GRANTER_SUFFIX = '-concede'
 /** The treatment's own Athena workgroup: conexus-<lakeId>-tratamento. */
 export const TREAT_WORKGROUP_SUFFIX = '-tratamento'
 /** The company, on the Hub's session, the stack and the table bucket. */

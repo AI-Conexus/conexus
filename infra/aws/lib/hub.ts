@@ -1,13 +1,12 @@
 import type { Stack, aws_s3 as s3 } from 'aws-cdk-lib'
 import { Duration, aws_iam as iam } from 'aws-cdk-lib'
-import { catalogChain } from './actions.ts'
 import type { CopyPlatform } from './copy.ts'
 import {
   BUCKET_PREFIX,
   COPY_CLUSTER,
+  GRANTER_SUFFIX,
   HUB_KEY_USER,
   HUB_ROLE,
-  READER_SUFFIX,
   RUN_PARAMETER_PREFIX,
   stateBucket,
   TAG_COMPANY,
@@ -28,17 +27,6 @@ const TEMPLATE_ACTIONS = [
   'cloudformation:CreateChangeSet',
   'cloudformation:CreateStackSet',
   'cloudformation:UpdateStackSet',
-]
-
-/** What the Hub grants and lists in Lake Formation; where is Lake Formation's own decision. */
-const GRANT_ACTIONS = [
-  'lakeformation:GrantPermissions',
-  'lakeformation:RevokePermissions',
-  'lakeformation:BatchGrantPermissions',
-  'lakeformation:BatchRevokePermissions',
-  'lakeformation:ListPermissions',
-  // Every grant, revoke and list in an S3 Tables catalog reaches the catalog through it (#1647, U1).
-  'lakeformation:GetDataAccess',
 ]
 
 /** The session's company and lake, as IAM reads them in a resource or a condition. */
@@ -159,26 +147,26 @@ function hubStatements(
 }
 
 /**
- * The reader's door and the marks: the Hub enters a reader only with its session's company, grants in
- * Lake Formation, and reads in Glue only the session lake's catalog, which a grant on a table needs.
+ * The doors of a lake: the Hub enters a reader, and the granter of the lake its session carries,
+ * only with its session's company. The Hub itself holds nothing in Lake Formation: the granter
+ * grants and lists, so AWS keeps each company's grants to its own lake (card #1647, option (b)).
  */
 function lakeStatements(place: Place): iam.PolicyStatement[] {
+  const withTheSessionCompany = {
+    StringEquals: { [`aws:RequestTag/${TAG_COMPANY}`]: SESSION_COMPANY },
+  }
   return [
     new iam.PolicyStatement({
       sid: 'EnterTheReaderWithTheSessionCompany',
       actions: ['sts:AssumeRole', 'sts:TagSession'],
-      resources: [place.iam(`role/${BUCKET_PREFIX}*${READER_SUFFIX}`)],
-      conditions: { StringEquals: { [`aws:RequestTag/${TAG_COMPANY}`]: SESSION_COMPANY } },
+      resources: [place.readers],
+      conditions: withTheSessionCompany,
     }),
-    new iam.PolicyStatement({ sid: 'GrantInTheLakes', actions: GRANT_ACTIONS, resources: ['*'] }),
     new iam.PolicyStatement({
-      sid: 'SeeTheSessionLake',
-      actions: ['glue:GetDatabase', 'glue:GetTable'],
-      resources: [
-        ...catalogChain(`${BUCKET_PREFIX}${SESSION_LAKE}`),
-        `database/s3tablescatalog/${BUCKET_PREFIX}${SESSION_LAKE}/*`,
-        `table/s3tablescatalog/${BUCKET_PREFIX}${SESSION_LAKE}/*/*`,
-      ].map((resource) => place.arn('glue', resource)),
+      sid: 'EnterTheGranterOfTheSessionLake',
+      actions: ['sts:AssumeRole', 'sts:TagSession'],
+      resources: [place.iam(`role/${BUCKET_PREFIX}${SESSION_LAKE}${GRANTER_SUFFIX}`)],
+      conditions: withTheSessionCompany,
     }),
   ]
 }
