@@ -283,8 +283,7 @@ export async function closeLakeRun(
       .where(eq(lakeRun.id, close.run))
     const connectionId = ConnectionIdSchema.parse(row.connectionId)
     await counted(tx, { at, connectionId, run: close.run, end, tables: close.tables })
-    const round = { ...row, connection: connectionId, run: close.run }
-    const tried = await setRetry(tx, round, end)
+    const tried = await setRetry(tx, { ...row, connection: connectionId, run: close.run }, end)
     return { won: { connectionId, end, by, tried }, lake: await lakeOf(tx, at.companyId) }
   })
   const of = { companyId: at.companyId, runId: close.run }
