@@ -102,7 +102,7 @@ const ESTOQUE: readonly Stock[] = [
 
 /** The way the double puts rows in a table: one prepared statement, each row run through it. */
 export function inserter(database: DatabaseSync) {
-  return (sql: string, rows: readonly (readonly (string | number)[])[]) => {
+  return (sql: string, rows: readonly (readonly (string | number | null)[])[]) => {
     const statement = database.prepare(sql)
     for (const row of rows) statement.run(...row)
   }

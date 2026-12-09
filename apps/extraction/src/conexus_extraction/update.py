@@ -10,6 +10,9 @@ from pyiceberg.catalog import Catalog
 from conexus_extraction.contract import Totals
 from conexus_extraction.target import ARRIVAL, CURRENT, RAW, ROUND, ROUND_PREFIX
 
+# The tap's column on a removal list: the source no longer had the row's key when asked.
+ABSENT = "_conexus_ausente"
+
 APPLIED = "conexus.rodada.aplicada"
 VERSION = "_sdc_table_version"
 POLL_SECONDS = 0.2
@@ -32,14 +35,24 @@ class Record(t.TypedDict):
     read: t.NotRequired[int]
 
 
+class Removal(t.NamedTuple):
+    """A list the source keeps of the rows it removed from a table: `key` holds that table's key in
+    its order."""
+
+    removed_by: str
+    key: Sequence[str]
+
+
 class UpdateCounts(t.NamedTuple):
     """The rows `current` holds, whether the pass applied read the whole table, whether it came back
-    with no row and so removed none, and the totals of a whole pass."""
+    with no row and so removed none, the totals of a whole pass, and how many the removal lists
+    took."""
 
     rows: int
     whole: bool
     kept: bool = False
     totals: Totals | None = None
+    removed: int = 0
 
 
 class Leaving(t.NamedTuple):
@@ -142,6 +155,22 @@ def _merges(
     ]
 
 
+def _removes(table: str, key: Sequence[str], removal: Removal) -> str:
+    """A row leaves when the source was asked for its key and no longer had it, in the round that
+    last brought the row or a later one: a row a later round brings is the key used again. One
+    source row per key, or Athena refuses a target row two match."""
+    listed = ", ".join(_name(column) for column in removal.key)
+    on = " AND ".join(
+        f"a.{_name(own)} = e.{_name(theirs)}" for own, theirs in zip(key, removal.key, strict=True)
+    )
+    return (
+        f"MERGE INTO {_name(CURRENT)}.{_name(table)} a USING "
+        f'(SELECT {listed}, max({ROUND}) AS "_conexus_saiu" '
+        f"FROM {_name(CURRENT)}.{_name(removal.removed_by)} WHERE {ABSENT} GROUP BY {listed}) e "
+        f'ON ({on}) WHEN MATCHED AND a.{ROUND} <= e."_conexus_saiu" THEN DELETE'
+    )
+
+
 def _leaving(mode: Mode, record: Record, since: str | None) -> Leaving | None:
     """The scope is what the pass read, not what it brought: a month the source emptied leaves too
     (dlt's `delete-insert` with `destination_scope`). A start date takes out the older rows of a
@@ -185,10 +214,17 @@ class Updater:
         history: bool,
         since: str | None,
         may_empty: bool = False,
+        removals: Sequence[Removal] = (),
     ) -> UpdateCounts:
         try:
             return self._update(
-                table, key=key, mode=mode, history=history, since=since, may_empty=may_empty
+                table,
+                key=key,
+                mode=mode,
+                history=history,
+                since=since,
+                may_empty=may_empty,
+                removals=removals,
             )
         except UpdateFailed:
             raise
@@ -204,6 +240,7 @@ class Updater:
         history: bool,
         since: str | None,
         may_empty: bool,
+        removals: Sequence[Removal],
     ) -> UpdateCounts:
         raw = self._catalog.load_table((RAW, table))
         with self._catalog.load_table((CURRENT, table)).update_schema() as evolving:
@@ -224,8 +261,17 @@ class Updater:
                     totals = self._totals(table, record["complete"], record.get("source"))
             # Two commits, so a task that falls between them finds the round already applied.
             self._leave_raw(table, order, history)
-        rows = self._athena.number(f"SELECT count(*) FROM {_name(CURRENT)}.{_name(table)}")
-        return UpdateCounts(rows=rows, whole=whole, kept=kept, totals=totals)
+        rows = self._rows(table)
+        removed = 0
+        if removals:
+            for removal in removals:
+                self._athena.run(_removes(table, key, removal))
+            before, rows = rows, self._rows(table)
+            removed = before - rows
+        return UpdateCounts(rows=rows, whole=whole, kept=kept, totals=totals, removed=removed)
+
+    def _rows(self, table: str) -> int:
+        return self._athena.number(f"SELECT count(*) FROM {_name(CURRENT)}.{_name(table)}")
 
     def _totals(self, table: str, version: int, source: dict[str, int] | None) -> Totals | None:
         """The lake's rows of the whole pass, not all of them: a table by month with a start date

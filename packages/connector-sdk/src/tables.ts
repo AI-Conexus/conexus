@@ -111,6 +111,15 @@ type TableColumns =
   // path: the field in an OPERATION row; the column itself in a TABLE source
   | Readonly<{ kind: 'DECLARED'; columns: readonly DeclaredColumn[] }>
 
+/**
+ * A list the source keeps of the rows it removed from another declared table (Sankhya's TGFCAB_EXC).
+ * A key in it is only a candidate: a copy asks the source whether that table still has it.
+ */
+export type TableRemovals = Readonly<{
+  table: TableName // the kit name of the table its rows leave: 'notas'
+  key: readonly string[] // this list's columns holding that table's key, in that key's order
+}>
+
 export type TableDeclaration = Readonly<{
   name: TableName // 'notas' -> suggested sankhya_notas
   label: string
@@ -124,6 +133,7 @@ export type TableDeclaration = Readonly<{
   meanings?: Readonly<Record<string, 'NFE_XML'>> // metadata only, for the step that reads the XML in rows
   columns: TableColumns
   treated?: TreatedTable
+  removes?: TableRemovals
 }>
 
 export const DiscoveredTable = z.object({
@@ -149,12 +159,18 @@ export const TableFilter = z.discriminatedUnion('kind', [
   }),
   // the rows with these keys: each entry of `values` has one cell per column of `columns`, and a
   // filter takes at most `readTable.keys` entries; `since`: only those a start date lets in
-  z.object({
-    kind: z.literal('KEYS'),
-    columns: z.array(SourceColumn).min(1),
-    values: z.array(z.array(z.string()).min(1)).min(1),
-    since: z.object({ column: SourceColumn, after: z.string().min(1).max(64) }).optional(),
-  }),
+  z
+    .object({
+      kind: z.literal('KEYS'),
+      columns: z.array(SourceColumn).min(1),
+      values: z.array(z.array(z.string()).min(1)).min(1),
+      since: z.object({ column: SourceColumn, after: z.string().min(1).max(64) }).optional(),
+    })
+    // A missing cell would be asked as '', which matches no row and so reads as removed.
+    .refine(
+      ({ columns, values }) => values.every((key) => key.length === columns.length),
+      'Each key has one cell per column',
+    ),
 ])
 export type TableFilter = z.infer<typeof TableFilter>
 
@@ -217,11 +233,33 @@ export type ConnectorTables = Readonly<{
   }>
 }>
 
-type TableDefinition = Omit<TableDeclaration, 'name' | 'source'> & {
+type TableDefinition = Omit<TableDeclaration, 'name' | 'source' | 'removes'> & {
   name: string
+  removes?: Omit<TableRemovals, 'table'> & Readonly<{ table: string }>
   source:
     | Readonly<{ kind: 'TABLE'; table: string }>
     | Readonly<{ kind: 'OPERATION'; operation: string; input: Readonly<Record<string, Scalar>> }>
+}
+
+/**
+ * A removal list names a declared source table by its whole key, the one a copy asks the source with,
+ * and is declared after it: a copy reads in this order, and a list asked about before its table is
+ * read removes the row of a key the source used again in between.
+ */
+function assertRemovals(declared: readonly TableDeclaration[]): void {
+  for (const [at, list] of declared.entries()) {
+    const { removes } = list
+    if (removes === undefined) continue
+    const target = declared.find((each) => each.name === removes.table)
+    if (target === undefined)
+      throw new Error(`${list.name} removes from ${removes.table}, not declared`)
+    if (declared.indexOf(target) > at)
+      throw new Error(`${list.name} is declared before ${target.name}, which it removes from`)
+    if (target.source.kind !== 'TABLE')
+      throw new Error(`${list.name} removes from ${target.name}, which is no source table`)
+    if (removes.key.length !== target.key.length)
+      throw new Error(`${list.name} names ${removes.key.length} of the key of ${target.name}`)
+  }
 }
 
 /** Takes each table's name and source as plain strings and brands them; throws on a bad one. */
@@ -229,9 +267,12 @@ export function defineTables(
   tables: Omit<ConnectorTables, 'declared'> & { declared: readonly TableDefinition[] },
 ): ConnectorTables {
   const declared = tables.declared.map(
-    ({ name, source, ...rest }): TableDeclaration =>
+    ({ name, source, removes, ...rest }): TableDeclaration =>
       Object.freeze({
         ...rest,
+        ...(removes === undefined
+          ? {}
+          : { removes: { ...removes, table: TableName.parse(removes.table) } }),
         name: TableName.parse(name),
         source:
           source.kind === 'TABLE'
@@ -239,6 +280,7 @@ export function defineTables(
             : { ...source, operation: OperationIdSchema.parse(source.operation) },
       }),
   )
+  assertRemovals(declared)
   return Object.freeze({ ...tables, declared: Object.freeze(declared) })
 }
 

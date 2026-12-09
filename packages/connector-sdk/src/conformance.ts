@@ -11,7 +11,11 @@ import {
   signIn,
   verifierAndChallenge,
 } from './conformance-session.ts'
-import { assertListsWalk, assertTreatedColumns } from './conformance-tables.ts'
+import {
+  assertListsWalk,
+  assertRemovalColumns,
+  assertTreatedColumns,
+} from './conformance-tables.ts'
 import type { Connector } from './definition.ts'
 import { inProbeOrder } from './definition.ts'
 import { logoProblems } from './logo.ts'
@@ -216,6 +220,10 @@ export function runConformance(connector: Connector, fake: Fake): void {
 
     it('reads each column of a treated table from its source, under a name of its own', async () => {
       await assertTreatedColumns(connector, fake)
+    })
+
+    it('names in each removal list only columns of it and of the table its rows leave', async () => {
+      await assertRemovalColumns(connector, fake)
     })
 
     it('refuses a wrong key at the login', async () => {

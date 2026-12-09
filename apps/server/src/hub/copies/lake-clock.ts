@@ -5,8 +5,10 @@ import type { CompanyScope, Database, Writer } from '../../platform/database.ts'
 import { databaseFailure } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { logFailure } from '../../platform/failure.ts'
+import type { CopySource } from '../connectors/public.ts'
 import { companyScope } from './lake-close.ts'
 import { NEXT_DUE, NEXT_FULL, NOW } from './lake-due.ts'
+import { fillLists } from './lake-lists.ts'
 import { dropRetry } from './lake-retry.ts'
 import type { LakeRuns } from './lake-run.ts'
 import { lakeCopy } from './tables.ts'
@@ -42,6 +44,7 @@ type Deps = Readonly<{
   database: Database
   companies: () => Promise<readonly CompanyId[]>
   start: LakeRuns['iniciarRodada']
+  source: CopySource
   log: FailureLog
 }>
 
@@ -162,6 +165,7 @@ export function createLakeClock(deps: Deps) {
 
   return Object.freeze({
     async start(): Promise<void> {
+      await inTens(await deps.companies(), (id) => fillLists(deps, id))
       await inTens(await deps.companies(), (id) => fill(deps, id))
       started = true
       void wake()

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { ConnectorId } from './definition.ts'
-import { lakeNameOf, suggestedLakeName, TableName } from './tables.ts'
+import { defineTables, lakeNameOf, suggestedLakeName, TableFilter, TableName } from './tables.ts'
 
 test('o nome no lago é o prefixo mais o nome, e o da tabela só minúsculo', () => {
   assert.equal(lakeNameOf('armazem_', 'notas'), 'armazem_notas')
@@ -86,4 +86,51 @@ test('o nome sugerido: o prefixo do conector, o da ligação quando o nome já e
   })
   assert.equal(numbered, 'feira_da_vila_loja_oficial_da_empres_periodos_de_faturamen_2')
   assert.equal(numbered.length, 60, 'o número cabe nos 60')
+})
+
+test('a lista do que saiu: defineTables recusa a que aponta tabela ou chave erradas, ou vem antes da tabela dela', () => {
+  const columns = { kind: 'DISCOVERED', exclude: [] } as const
+  const base = {
+    label: 'x',
+    description: 'x',
+    group: 'x',
+    source: { kind: 'TABLE', table: 'T' },
+    history: false,
+    columns,
+  } as const
+  function follows(column: string) {
+    return { kind: 'CHANGED', column, registry: false } as const
+  }
+  const notas = { ...base, name: 'notas', key: ['NUNOTA'], mode: follows('DTALTER') }
+  const removes = { table: 'notas', key: ['NUNOTA'] }
+  const list = {
+    ...base,
+    name: 'excluidas',
+    key: ['NUNOTA', 'DHEXCLUSAO'],
+    mode: follows('DHEXCLUSAO'),
+    removes,
+  }
+  assert.deepEqual(defineTables({ declared: [notas, list] }).declared[1]?.removes, removes)
+  const refused = [
+    [[list], /not declared/],
+    [[list, notas], /declared before notas/],
+    [[notas, { ...list, removes: { ...removes, key: ['NUNOTA', 'SEQUENCIA'] } }], /2 of the key/],
+    [
+      [
+        { ...notas, source: { kind: 'OPERATION', operation: 'lerNotas', input: {} } as const },
+        list,
+      ],
+      /no source table/,
+    ],
+  ] as const
+  for (const [declared, said] of refused) assert.throws(() => defineTables({ declared }), said)
+})
+
+test('o filtro por chave recusa uma chave sem uma célula por coluna', () => {
+  function accepted(...values: string[][]) {
+    return TableFilter.safeParse({ kind: 'KEYS', columns: ['NUNOTA', 'SEQUENCIA'], values }).success
+  }
+  assert.equal(accepted(['1', '1'], ['2', '1']), true)
+  assert.equal(accepted(['1', '1'], ['2']), false)
+  assert.equal(accepted(['1', '1', '1']), false)
 })

@@ -12,11 +12,13 @@ import { sql } from 'drizzle-orm'
 import { queued as waitingOnLock } from '../../platform/test-database.ts'
 import { call } from '../identity/test-hub.ts'
 import { AT_REGULAR, clockOn, fullDueIn, fullOf, NEXT_SUNDAY } from './test-lake-clock.ts'
-import { DAILY, finished, lakeCopyOn, NOTAS as MARKED } from './test-lake-copy.ts'
+import { DAILY, EXCLUIDAS, finished, lakeCopyOn, NOTAS as MARKED } from './test-lake-copy.ts'
 import type { LakeRunOn } from './test-lake-run.ts'
 import { completed, lakeRunOn, queued, runsWith } from './test-lake-run.ts'
 
 const NOTAS = { source: 'TGFCAB', name: 'sankhya_notas', done: true }
+/** Its removal list, read once too: a table never read makes the round a first load. */
+const LISTA = { source: 'TGFCAB_EXC', name: 'sankhya_notas_excluidas', done: true }
 
 type RunEnd = Parameters<LakeRunOn['runs']['closeLakeRun']>[1]['end']
 type Claim = NonNullable<Parameters<LakeRunOn['runs']['iniciarRodada']>[4]>
@@ -91,7 +93,7 @@ for (const code of [
 ] as const) {
   test(`${code}: a segunda tentativa 3 minutos depois, a terceira 9 depois da segunda, e nenhuma quarta`, async (t) => {
     const on = await lakeRunOn(t)
-    const connection = await on.copied([NOTAS])
+    const connection = await on.copied([NOTAS, LISTA])
     const first = await started(on, connection)
     await closed(on, first, failure(code))
     assert.deepEqual(await triesOf(on, first), SET_FIRST)
@@ -116,7 +118,7 @@ for (const code of [
 ] as const) {
   test(`${code} não é tentada de novo`, async (t) => {
     const on = await lakeRunOn(t)
-    const connection = await on.copied([NOTAS])
+    const connection = await on.copied([NOTAS, LISTA])
     const run = await started(on, connection)
     await closed(on, run, failure(code))
     assert.deepEqual(await triesOf(on, run), NONE)
@@ -125,7 +127,7 @@ for (const code of [
 
 test('a rodada interrompida, e a que uma pessoa mandou parar, não são tentadas de novo', async (t) => {
   const on = await lakeRunOn(t)
-  const connection = await on.copied([NOTAS])
+  const connection = await on.copied([NOTAS, LISTA])
   const interrupted = await started(on, connection)
   await closed(on, interrupted, { kind: 'INTERRUPTED' })
   assert.deepEqual(await triesOf(on, interrupted), NONE)
@@ -144,7 +146,7 @@ test('a rodada interrompida, e a que uma pessoa mandou parar, não são tentadas
 
 test('Só manual, a primeira carga e a tabela confirmada vazia não são tentadas de novo', async (t) => {
   const on = await lakeRunOn(t)
-  const manual = await on.copied([NOTAS], { interval: 'MANUAL' })
+  const manual = await on.copied([NOTAS, LISTA], { interval: 'MANUAL' })
   const first = await on.copied([{ ...NOTAS, name: 't_nova', done: false }], { name: 'Nova' })
   const emptied = await on.copied([{ ...NOTAS, name: 't_vazia' }], { name: 'Vazia' })
 
@@ -166,7 +168,7 @@ test('Só manual, a primeira carga e a tabela confirmada vazia não são tentada
 
 test('Rodar agora antes da hora é uma rodada nova: a tentativa marcada some, também da rodada que a marcou', async (t) => {
   const on = await lakeRunOn(t)
-  const connection = await on.copied([NOTAS])
+  const connection = await on.copied([NOTAS, LISTA])
   const first = await started(on, connection)
   await closed(on, first, failure('COPY_SOURCE_UNREACHABLE'))
 
@@ -178,7 +180,7 @@ test('Rodar agora antes da hora é uma rodada nova: a tentativa marcada some, ta
 
 test('o horário que não abre rodada larga a tentativa vencida, e o relógio não fica a repeti-la', async (t) => {
   const on = await lakeRunOn(t)
-  const connection = await on.copied([NOTAS])
+  const connection = await on.copied([NOTAS, LISTA])
   const first = await started(on, connection)
   await closed(on, first, failure('COPY_SOURCE_UNREACHABLE'))
   await retryArrives(on, connection)
@@ -199,7 +201,7 @@ test('o horário que não abre rodada larga a tentativa vencida, e o relógio n�
 
 test('o fim que marca a tentativa acorda o relógio, e só ele: o segundo fim da mesma rodada não marca outra', async (t) => {
   const on = await lakeRunOn(t)
-  const connection = await on.copied([NOTAS])
+  const connection = await on.copied([NOTAS, LISTA])
   let woken = 0
   const runs = runsWith(t, on, {
     retrySet: () => {
@@ -221,7 +223,7 @@ test('o fim que marca a tentativa acorda o relógio, e só ele: o segundo fim da
 
 test('a leitura inteira que não limpou os pontos salvos é inteira também na nova tentativa', async (t) => {
   const on = await lakeRunOn(t)
-  const connection = await on.copied([NOTAS])
+  const connection = await on.copied([NOTAS, LISTA])
   let down = true
   const runs = runsWith(t, on, {
     source: {
@@ -251,7 +253,7 @@ test('a leitura inteira que não limpou os pontos salvos é inteira também na n
 
 test('a leitura inteira que já limpou os pontos salvos continua de onde parou na nova tentativa', async (t) => {
   const on = await lakeRunOn(t)
-  const connection = await on.copied([NOTAS])
+  const connection = await on.copied([NOTAS, LISTA])
   await fullDueIn(on, connection, '-1 minute')
   const clock = clockOn(t, on)
   await clock.start()
@@ -276,9 +278,10 @@ test('a leitura inteira que já limpou os pontos salvos continua de onde parou n
 test('a tela lê a tentativa de cada rodada e a hora marcada; passar a Só manual larga a tentativa', async (t) => {
   const on = await lakeCopyOn(t)
   const connection = await on.linked()
-  const copy = { ...DAILY, tables: [MARKED] }
+  const copy = { ...DAILY, tables: [MARKED, EXCLUIDAS] }
   assert.equal((await on.put(connection, copy)).statusCode, 200)
-  await finished(on, connection, [LakeTableName.parse(MARKED.name)])
+  const names = [MARKED.name, EXCLUIDAS.name].map((name) => LakeTableName.parse(name))
+  await finished(on, connection, names)
   assert.equal((await on.run(connection)).statusCode, 202)
   await on.hub.lakeRuns.idle()
   const [open] = await on.rows(`select id from copies.lake_run where ended_at is null`)
@@ -311,7 +314,7 @@ test('a tela lê a tentativa de cada rodada e a hora marcada; passar a Só manua
 
 test('o fim que marca a tentativa, enquanto o relógio abre a rodada da mesma cópia, espera a vez: nada se prende (40P01)', async (t) => {
   const on = await lakeRunOn(t)
-  const connection = await on.copied([NOTAS])
+  const connection = await on.copied([NOTAS, LISTA])
   const run = await started(on, connection)
   let closing: ReturnType<typeof closed> | undefined
   // As the clock's claim takes them: the copy's row first, then the round, in one transaction.

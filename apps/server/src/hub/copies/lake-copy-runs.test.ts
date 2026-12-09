@@ -6,7 +6,15 @@ import { z } from 'zod'
 import { grantsOf, NO_LAKE } from '../access/test-grants.ts'
 import { personOn } from '../identity/test-hub.ts'
 import { codeOf } from '../identity/test-library.ts'
-import { DAILY, lakeCopyOn, NOTAS, PARCEIROS, PRODUTOS, runsOf } from './test-lake-copy.ts'
+import {
+  DAILY,
+  EXCLUIDAS,
+  lakeCopyOn,
+  NOTAS,
+  PARCEIROS,
+  PRODUTOS,
+  runsOf,
+} from './test-lake-copy.ts'
 import type { On } from './test-lake-list.ts'
 import { listed, named, read, runsOf as tableRunsOf } from './test-lake-list.ts'
 import { written } from './test-lake-progress.ts'
@@ -145,12 +153,14 @@ test('a rodada aberta diz onde cada tabela está, com as horas que a tarefa diss
   assert.equal(queued?.run.outcome, 'RUNNING')
   assert.deepEqual(seen(queued), [
     ['sankhya_notas', 'QUEUED', null],
+    ['sankhya_notas_excluidas', 'QUEUED', null],
     ['sankhya_parceiros', 'QUEUED', null],
   ])
   const run = await openRun(on, matriz)
   on.aws.silenceObjects({ gets: 100 })
   assert.deepEqual(seen((await rounds(on, matriz))[0]), [
     ['sankhya_notas', null, null],
+    ['sankhya_notas_excluidas', null, null],
     ['sankhya_parceiros', null, null],
   ])
   on.aws.silenceObjects({ gets: 0 })
@@ -286,13 +296,13 @@ test('a falha de uma rodada nas quatro leituras: o nome e a resposta só a quem 
 
 test('a tabela onde parou que saiu da cópia fica só com quem administra, mesmo quando outra ligação passa a usar o nome dela', async (t) => {
   const on = await lakeCopyOn(t)
-  const matriz = await opened(on, 'Matriz', [NOTAS, PARCEIROS])
+  const matriz = await opened(on, 'Matriz', [NOTAS, EXCLUIDAS, PARCEIROS])
   const refused = { ...UNREACHABLE, code: 'COPY_SOURCE_REFUSED', system: SECRET } as const
   await closed(on, matriz, refused, [counted(NOTAS, 7), counted(PARCEIROS, 24_904)])
   const notas = named(await listed(on), NOTAS.name)
   const eva = await given(on, 'Eva', 'member', { kind: 'LAYER' })
   const bia = await given(on, 'Bia', 'member', { kind: 'TABLES', tables: [notas.id] })
-  assert.equal((await on.put(matriz, { tables: [NOTAS], ...DAILY })).statusCode, 200)
+  assert.equal((await on.put(matriz, { tables: [NOTAS, EXCLUIDAS], ...DAILY })).statusCode, 200)
 
   const told = inEveryRead([PARCEIROS.name, false, SECRET.message])
   assert.deepEqual((await fourReads(on, matriz, notas, on.ana)).stops, told)

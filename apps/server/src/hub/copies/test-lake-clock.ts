@@ -13,6 +13,7 @@ export function clockOn(t: TestContext, on: LakeRunOn, change: Partial<Deps> = {
     database: on.hub.test.database,
     companies: on.companies,
     start: on.runs.iniciarRodada,
+    source: on.hub.connectors.copies,
     log: silent,
     ...change,
   })

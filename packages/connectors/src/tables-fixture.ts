@@ -1,28 +1,12 @@
-/** A table as every discovery shows it: the suggested name, the source, the key, the mode, whether the start date limits it, and how many columns the double's dictionary or the declaration gives (null: the dictionary does not have the table). */
-export type ExpectedTable = Readonly<{
-  name: string
-  source: string
-  key: readonly string[]
-  mode: string // 'FULL', 'CHANGED <column>[ registry]' or 'WINDOW <column> <reread>'
-  limited: boolean
-  columns: number | null
-}>
+import type { ExpectedTable } from './tables-fixture-row.ts'
+import { row } from './tables-fixture-row.ts'
 
-function row(
-  name: string,
-  source: string,
-  key: readonly string[],
-  mode: string,
-  limited: boolean,
-  columns: number | null,
-): ExpectedTable {
-  return { name, source, key, mode, limited, columns }
-}
+export type { ExpectedTable }
 
 export const SANKHYA_DISCOVERY: readonly ExpectedTable[] = [
   row('notas', 'TGFCAB', ['NUNOTA'], 'CHANGED DTALTER', true, 450),
   row('notas_itens', 'TGFITE', ['NUNOTA', 'SEQUENCIA'], 'CHANGED DTALTER', true, 10),
-  row('financeiro', 'TGFFIN', ['NUFIN'], 'CHANGED DTALTER', true, null),
+  row('financeiro', 'TGFFIN', ['NUFIN'], 'CHANGED DTALTER', true, 3),
   row(
     'notas_origens',
     'TGFVAR',
@@ -31,6 +15,24 @@ export const SANKHYA_DISCOVERY: readonly ExpectedTable[] = [
     false,
     null,
   ),
+  row(
+    'notas_canceladas',
+    'TGFCAN',
+    ['NUMNOTA', 'CODEMP', 'SERIENOTA', 'DTNEG', 'CODMAQ'],
+    'FULL',
+    false,
+    8,
+  ),
+  row('notas_excluidas', 'TGFCAB_EXC', ['NUNOTA', 'DHEXCLUSAO'], 'CHANGED DHEXCLUSAO', true, 4),
+  row(
+    'notas_itens_excluidos',
+    'TGFITE_EXC',
+    ['NUNOTA', 'SEQUENCIA', 'DHEXCLUSAO'],
+    'CHANGED DHEXCLUSAO',
+    true,
+    3,
+  ),
+  row('financeiro_excluido', 'TGFFIN_EXC', ['NUFIN', 'DHEXCLUSAO'], 'CHANGED DHEXCLUSAO', true, 2),
   row('precos', 'TGFEXC', ['NUTAB', 'CODPROD', 'CODLOCAL', 'CONTROLE'], 'FULL', false, 6),
   row('parceiros', 'TGFPAR', ['CODPARC'], 'CHANGED DTALTER registry', false, 9),
   row('produtos', 'TGFPRO', ['CODPROD'], 'CHANGED DTALTER registry', false, 8),

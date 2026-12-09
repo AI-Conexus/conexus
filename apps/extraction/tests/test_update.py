@@ -13,7 +13,7 @@ import pyarrow.compute as pc
 import pytest
 
 from conexus_extraction.target import ARRIVAL, ROUND, ROUND_PREFIX
-from conexus_extraction.update import APPLIED, Athena, Mode, UpdateCounts, Updater
+from conexus_extraction.update import APPLIED, Athena, Mode, Removal, UpdateCounts, Updater
 from tests.conftest import REGION, Task
 
 NOTAS = ("TGFCAB", "sankhya_notas")
@@ -825,3 +825,164 @@ def test_a_contagem_de_outra_versao_nao_vira_total(task: Task) -> None:
     assert updated.totals is None
     _round(task, name, 10**15 + 1, None, complete=version, source={**older, "version": version})
     assert _update_nfe(task).totals == {"before": 1, "after": 1, "lake": rows.num_rows}
+
+
+def test_o_cancelamento_de_duas_impressoras_sao_duas_linhas(task: Task) -> None:
+    assert task.run(task.spec(("TGFCAN", "sankhya_notas_canceladas"), whole=False)) == 0
+    rows = _rows(task, "current", "sankhya_notas_canceladas")
+    assert sorted(row["codmaq"] for row in rows) == [0, 2]
+
+
+EXCLUIDAS = ("TGFCAB_EXC", "sankhya_notas_excluidas")
+ITENS = ("TGFITE", "sankhya_itens")
+ITENS_EXCLUIDOS = ("TGFITE_EXC", "sankhya_itens_excluidos")
+
+
+def _note_change(task: Task, nunota: int, action: str, at: str) -> None:
+    task.change(f"notas/{nunota}", {"acao": action, "dtalter": at})
+
+
+def _rounds(
+    task: Task, *tables: tuple[str, str], between: t.Sequence[t.Callable[[], None]]
+) -> dict[str, dict[str, t.Any]]:
+    """A first load, then a round after each change of the source; the last result by table."""
+    first = task.spec(*tables, whole=False)
+    assert task.run(first) == 0
+    for change in between:
+        change()
+        assert task.run(task.spec(*tables, whole=False, connection=first["connectionId"])) == 0
+        assert task.aws.sent[-1]["outcome"] == {"kind": "COMPLETE"}
+    return {table["name"]: table for table in task.aws.sent[-1]["tables"]}
+
+
+def test_a_nota_excluida_sai_na_rodada_da_lista(
+    task: Task, capfd: pytest.CaptureFixture[str]
+) -> None:
+    # The last edit the lake holds is of the same second as the deletion.
+    at = "2026-11-20 10:00:00"
+    result = _rounds(
+        task,
+        NOTAS,
+        EXCLUIDAS,
+        between=[
+            lambda: _note_change(task, 100000, "ALTERAR", at),
+            lambda: _note_change(task, 100000, "EXCLUIR", at),
+        ],
+    )
+    keys = _keys(task)
+    assert 100000 not in keys
+    assert 100001 in keys
+    assert 100000 in _keys(task, "sankhya_notas_excluidas"), "the list keeps the record"
+    assert result["sankhya_notas"]["rows"] == len(keys), "counted after the removal"
+    logged = [json.loads(line) for line in capfd.readouterr().err.splitlines() if "ROWS_" in line]
+    assert (logged[-1]["table"], logged[-1]["rows"]) == ("sankhya_notas", 1)
+
+
+def test_a_chave_que_voltou_fica(task: Task) -> None:
+    def deleted_and_back() -> None:
+        _note_change(task, 100000, "EXCLUIR", "2026-11-20 10:00:00")
+        _note_change(task, 100000, "CRIAR", "2026-11-20 10:00:01")
+
+    _rounds(task, NOTAS, EXCLUIDAS, between=[deleted_and_back])
+    assert 100000 in _keys(task)
+
+
+def test_a_chave_usada_de_novo_numa_rodada_seguinte_fica(task: Task) -> None:
+    """The list still says the key was gone, in an earlier round than the one that brought it. A
+    later deletion moves the list's point past this one, so it is not asked about again."""
+
+    def two_deletions() -> None:
+        _note_change(task, 100000, "EXCLUIR", "2026-11-20 10:00:00")
+        _note_change(task, 100001, "EXCLUIR", "2026-11-20 11:00:00")
+
+    _rounds(
+        task,
+        NOTAS,
+        EXCLUIDAS,
+        between=[
+            two_deletions,
+            lambda: _note_change(task, 100000, "CRIAR", "2026-11-20 12:00:00"),
+            lambda: None,
+        ],
+    )
+    assert 100000 in _keys(task)
+    listed = _rows(task, "current", "sankhya_notas_excluidas")
+    assert [row["_conexus_ausente"] for row in listed if row["nunota"] == 100000] == [True]
+
+
+def test_a_nota_excluida_entre_a_leitura_dela_e_a_da_lista_sai(task: Task) -> None:
+    """One round brings the note and, deleted before the list was read, its absent entry."""
+    first = task.spec(NOTAS, EXCLUIDAS, whole=False)
+    assert task.run(first) == 0
+    [nunota, *_], order = _keys(task), first["order"] + 1000
+    _round(task, "sankhya_notas", order, _note(task, nunota, **{ARRIVAL: 1}))
+    listed = task.lake.load_table(("current", "sankhya_notas_excluidas")).scan().to_arrow()
+    entry = _set(_set(listed.slice(0, 1), "nunota", [nunota]), ARRIVAL, [1])
+    _round(task, "sankhya_notas_excluidas", order, entry)
+    updater = _updater(task)
+    updater.update(
+        "sankhya_notas_excluidas",
+        key=["nunota", "dhexclusao"],
+        mode={"kind": "CHANGED", "column": "DHEXCLUSAO"},
+        history=False,
+        since=None,
+    )
+    updater.update(
+        "sankhya_notas",
+        key=["nunota"],
+        mode={"kind": "CHANGED", "column": "DTALTER"},
+        history=False,
+        since=None,
+        removals=[Removal("sankhya_notas_excluidas", ["nunota"])],
+    )
+    assert nunota not in _keys(task)
+
+
+def test_duas_exclusoes_da_mesma_chave_valem_pela_ultima(task: Task) -> None:
+    def deleted_and_back() -> None:
+        _note_change(task, 100000, "EXCLUIR", "2026-11-20 10:00:00")
+        _note_change(task, 100000, "CRIAR", "2026-11-20 11:00:00")
+
+    def gone_again() -> None:
+        deleted_and_back()
+        _note_change(task, 100000, "EXCLUIR", "2026-11-20 12:00:00")
+
+    # Both rows of the key reach the list as absent in one round: Athena fails the removal unless
+    # its source holds one row of them.
+    _rounds(task, NOTAS, EXCLUIDAS, between=[gone_again])
+    assert 100000 not in _keys(task)
+    assert _keys(task, "sankhya_notas_excluidas").count(100000) == 2
+
+
+def test_a_linha_viva_que_esta_na_lista_fica(task: Task) -> None:
+    """One note changed before its key's removal, and one item with no change date: the source
+    still has both."""
+    first = task.spec(NOTAS, EXCLUIDAS, ITENS, ITENS_EXCLUIDOS, whole=False)
+    assert task.run(first) == 0
+    undated = [row for row in _rows(task, "current", "sankhya_itens") if row["dtalter"] is None]
+    [(nunota, sequencia)] = [(row["nunota"], row["sequencia"]) for row in undated]
+    _note_change(task, nunota, "LISTAR", "2026-11-20 10:00:00")
+    assert (
+        task.run(
+            task.spec(
+                NOTAS,
+                EXCLUIDAS,
+                ITENS,
+                ITENS_EXCLUIDOS,
+                whole=False,
+                connection=first["connectionId"],
+            )
+        )
+        == 0
+    )
+    items = {(row["nunota"], row["sequencia"]) for row in _rows(task, "current", "sankhya_itens")}
+    assert (nunota, sequencia) in items
+    assert nunota in _keys(task)
+    listed = _rows(task, "current", "sankhya_itens_excluidos")
+    assert {row["_conexus_ausente"] for row in listed if row["nunota"] == nunota} == {False}
+
+
+def test_a_lista_sozinha_nao_mexe_em_nada(task: Task) -> None:
+    result = _rounds(task, EXCLUIDAS, between=[lambda: None])
+    assert result["sankhya_notas_excluidas"]["rows"] == 1
+    assert not [sql for sql in task.athena.statements if "_conexus_saiu" in sql]

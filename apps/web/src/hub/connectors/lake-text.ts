@@ -270,6 +270,10 @@ export function dateEffectText(before: string, after: string, weekly: boolean): 
     : `${CONTINUE_WHERE_STOPPED} Para trazer as linhas ${since}, clique ${READ_AGAIN}.`
 }
 
+export function comesWithText(label: string, system: string): string {
+  return `Vem junto com ${label}: é por ela que o que o ${system} exclui sai do lago.`
+}
+
 export const READ_AGAIN_TITLE = `${READ_AGAIN}?`
 
 export const READ_AGAIN_LEAD = 'O lago troca o que tem destas tabelas:'
