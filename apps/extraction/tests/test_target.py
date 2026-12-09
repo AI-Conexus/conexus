@@ -4,6 +4,7 @@ import json
 import typing as t
 import urllib.request
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
 from pyiceberg.serializers import FromInputFile
@@ -224,38 +225,11 @@ def test_a_contagem_do_sistema_fica_no_registro_da_rodada(task: Task) -> None:
     assert record["source"] == {"version": record["complete"], "before": rows, "after": rows}
 
 
-# The tap's column schemas (`tap/src/messages.ts`, TYPES) and a value of each.
-COLUMN: dict[str, tuple[dict[str, t.Any], t.Any]] = {
-    "bigint": ({"type": ["integer", "null"]}, 7),
-    "text": ({"type": ["string", "null"]}, "sete"),
-    "date": ({"type": ["string", "null"], "format": "date"}, "2026-12-01"),
-    "timestamp": ({"type": ["string", "null"], "format": "date-time"}, "2026-12-01T10:00:00"),
-    "boolean": ({"type": ["boolean", "null"]}, True),
-    "binary": ({"type": ["string", "null"], "contentEncoding": "base64"}, "AAE="),
-}
-
-
-def _numeric(precision: int, scale: int) -> tuple[dict[str, t.Any], str]:
-    shape = {"type": ["string", "null"], "format": "x-singer.decimal"}
-    return {**shape, "precision": precision, "scale": scale}, "7.5"
-
-
-def _round(kind: tuple[dict[str, t.Any], t.Any], code: int) -> list[str]:
-    schema, value = kind
-    properties = {"codigo": {"type": ["integer", "null"]}, "qtd": schema}
-    return [
-        json.dumps(
-            {
-                "type": "SCHEMA",
-                "stream": "teste_tipo",
-                "schema": {"type": "object", "properties": properties},
-                "key_properties": ["codigo"],
-            }
-        ),
-        json.dumps(
-            {"type": "RECORD", "stream": "teste_tipo", "record": {"codigo": code, "qtd": value}}
-        ),
-    ]
+def _round(kind: str, code: int) -> list[str]:
+    """The tap's own lines for one row whose `qtd` is `kind`: `recordings/tipo-<kind>.jsonl`."""
+    recorded = (Path(__file__).parent / "recordings" / f"tipo-{kind}.jsonl").read_text()
+    schema, *records = recorded.splitlines()[1:]
+    return [schema, records[code - 1]]
 
 
 def _kind(name: str, precision: int | None = None, scale: int | None = None) -> dict[str, t.Any]:
@@ -264,22 +238,22 @@ def _kind(name: str, precision: int | None = None, scale: int | None = None) -> 
 
 
 CHANGED = [
-    ("bigint", COLUMN["bigint"], _numeric(12, 2), _kind("bigint"), _kind("numeric", 12, 2)),
-    ("numeric-bigint", _numeric(12, 2), COLUMN["bigint"], _kind("numeric", 12, 2), _kind("bigint")),
-    ("number-text", COLUMN["bigint"], COLUMN["text"], _kind("bigint"), _kind("text")),
-    ("text-date", COLUMN["text"], COLUMN["date"], _kind("text"), _kind("date")),
-    ("boolean-text", COLUMN["boolean"], COLUMN["text"], _kind("boolean"), _kind("text")),
-    ("date-timestamp", COLUMN["date"], COLUMN["timestamp"], _kind("date"), _kind("timestamp")),
-    ("timestamp-date", COLUMN["timestamp"], COLUMN["date"], _kind("timestamp"), _kind("date")),
-    ("scale", _numeric(12, 2), _numeric(12, 4), _kind("numeric", 12, 2), _kind("numeric", 12, 4)),
+    ("bigint", "bigint", "numeric-12-2", _kind("bigint"), _kind("numeric", 12, 2)),
+    ("numeric-bigint", "numeric-12-2", "bigint", _kind("numeric", 12, 2), _kind("bigint")),
+    ("number-text", "bigint", "text", _kind("bigint"), _kind("text")),
+    ("text-date", "text", "date", _kind("text"), _kind("date")),
+    ("boolean-text", "boolean", "text", _kind("boolean"), _kind("text")),
+    ("date-timestamp", "date", "timestamp", _kind("date"), _kind("timestamp")),
+    ("timestamp-date", "timestamp", "date", _kind("timestamp"), _kind("date")),
+    ("scale", "numeric-12-2", "numeric-12-4", _kind("numeric", 12, 2), _kind("numeric", 12, 4)),
     (
         "scale-wider",
-        _numeric(12, 2),
-        _numeric(18, 4),
+        "numeric-12-2",
+        "numeric-18-4",
         _kind("numeric", 12, 2),
         _kind("numeric", 18, 4),
     ),
-    ("text-binary", COLUMN["text"], COLUMN["binary"], _kind("text"), _kind("binary")),
+    ("text-binary", "text", "binary", _kind("text"), _kind("binary")),
 ]
 
 
@@ -296,7 +270,7 @@ def _lake(task: Task) -> dict[str, tuple[str, list[t.Any], dict[str, str]]]:
     ("case", "before", "after", "was", "now"), CHANGED, ids=[c[0] for c in CHANGED]
 )
 def test_a_coluna_que_muda_de_tipo_e_recusada_sem_gravar_nada(
-    task: Task, case: str, before: t.Any, after: t.Any, was: t.Any, now: t.Any
+    task: Task, case: str, before: str, after: str, was: t.Any, now: t.Any
 ) -> None:
     origins = {"teste_tipo": "TESTE"}
     assert task.feed_lines(_round(before, 1), origins)["failed"] is None
@@ -310,13 +284,13 @@ def test_a_coluna_que_muda_de_tipo_e_recusada_sem_gravar_nada(
 @pytest.mark.parametrize(
     ("before", "after", "type_"),
     [
-        (_numeric(12, 2), _numeric(18, 2), "decimal(18, 2)"),
-        (_numeric(18, 2), _numeric(12, 2), "decimal(18, 2)"),
+        ("numeric-12-2", "numeric-18-2", "decimal(18, 2)"),
+        ("numeric-18-2", "numeric-12-2", "decimal(18, 2)"),
     ],
     ids=["widen", "keep"],
 )
 def test_o_decimal_com_mais_ou_menos_digitos_e_as_mesmas_casas_passa(
-    task: Task, before: t.Any, after: t.Any, type_: str
+    task: Task, before: str, after: str, type_: str
 ) -> None:
     origins = {"teste_tipo": "TESTE"}
     assert task.feed_lines(_round(before, 1), origins)["failed"] is None
@@ -329,11 +303,11 @@ def test_o_decimal_com_mais_ou_menos_digitos_e_as_mesmas_casas_passa(
 
 def test_a_leitura_inteira_troca_a_coluna_na_mesma_tabela(task: Task) -> None:
     origins = {"teste_tipo": "TESTE"}
-    assert task.feed_lines(_round(COLUMN["bigint"], 1), origins)["failed"] is None
+    assert task.feed_lines(_round("bigint", 1), origins)["failed"] is None
     raw = task.lake.load_table(("raw", "teste_tipo"))
     held = _records(raw.properties)
     old_id = raw.schema().find_field("qtd").field_id
-    report = task.feed_lines(_round(_numeric(12, 2), 2), origins, whole=True)
+    report = task.feed_lines(_round("numeric-12-2", 2), origins, whole=True)
     assert (report["failed"], report["changed"]) == (None, {})
     raw = raw.refresh()
     assert [field.name for field in raw.schema().fields].count("qtd") == 1
