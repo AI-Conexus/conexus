@@ -5,7 +5,6 @@ import type { TreatmentOn } from './test-treatment.ts'
 import { OF_NOTAS, tableOf, treatmentOn } from './test-treatment.ts'
 
 const NOT_NULL = { id: 'sem_nulo', level: 'BLOCK', kind: 'NOT_NULL', column: 'nunota' } as const
-const KEY_UNIQUE = { id: 'chave_unica', level: 'BLOCK', kind: 'UNIQUE', columns: ['nunota'] }
 const RELATION = {
   id: 'parceiro_existe',
   level: 'WARN',
