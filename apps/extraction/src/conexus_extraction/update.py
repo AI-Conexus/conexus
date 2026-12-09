@@ -262,7 +262,7 @@ class Updater:
         raw = self._catalog.load_table((RAW, table))
         current = self._catalog.load_table((CURRENT, table))
         applied = int(current.properties.get(APPLIED, "0"))
-        replaced = changed_columns(current.schema(), raw.schema())
+        replaced = changed_columns(current, raw.schema())
         if replaced:
             pending = [record for order, record in _recorded(raw.properties) if order > applied]
             if all(record["complete"] is None for record in pending):

@@ -17,8 +17,10 @@ from types import FrameType
 import boto3
 import pyarrow as pa
 from pyiceberg.catalog import Catalog, load_catalog
+from pyiceberg.io.pyarrow import pyarrow_to_schema
 from pyiceberg.schema import Schema
 from pyiceberg.table import Table
+from pyiceberg.table.name_mapping import create_mapping_from_schema
 from pyiceberg.types import (
     BinaryType,
     BooleanType,
@@ -153,12 +155,19 @@ class Replaced(t.NamedTuple):
         return {"name": self.name, "from": kind_of(self.before), "to": kind_of(self.after)}
 
 
-def changed_columns(lake: Schema, incoming: Schema | pa.Schema) -> list[Replaced]:
-    """The columns of both, in the incoming order, whose type the lake cannot take in place."""
-    held = {field.name: field.field_type for field in lake.fields}
+def changed_columns(lake: Table, incoming: Schema | pa.Schema) -> list[Replaced]:
+    """The columns of both, in the incoming order, whose type the lake cannot take in place. An
+    Arrow schema is read as the lake would hold it: pyiceberg's public conversion, with the lake's
+    names and format version (as `union_by_name` converts it)."""
+    schema = lake.schema()
+    held = {field.name: field.field_type for field in schema.fields}
+    if isinstance(incoming, pa.Schema):
+        shared = pa.schema([field for field in incoming if field.name in held])
+        mapping = create_mapping_from_schema(schema)
+        incoming = pyarrow_to_schema(shared, mapping, format_version=lake.format_version)
     return [
         Replaced(field.name, held[field.name], field.field_type)
-        for field in Catalog._convert_schema_if_needed(incoming).fields
+        for field in incoming.fields
         if field.name in held and change_of(held[field.name], field.field_type) == "CHANGED"
     ]
 
@@ -217,7 +226,7 @@ class LakeSink(BatchSink):
                     properties=properties,
                 )
             raw = catalog.load_table((RAW, self.stream_name))
-            replaced = changed_columns(raw.schema(), self._arrow)
+            replaced = changed_columns(raw, self._arrow)
             self._refused = bool(replaced) and not self.lake.reads_whole(self.stream_name)
             if self._refused:
                 # Nothing is written: the round names the first column and the others go on.
