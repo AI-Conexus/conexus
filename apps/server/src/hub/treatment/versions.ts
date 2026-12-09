@@ -60,8 +60,7 @@ async function checkedProposal(deps: VersionDeps, tx: ReadTx, at: Asked, body: P
   const read = readModelSql(body.sql)
   if (read.kind === 'REFUSED') throw new Failure(read.code, { named: read.detail })
   const { sql, inputs } = read
-  const { tests, name } = body
-  await checkTests(deps, tx, { companyId: at.companyId, name }, tests)
+  const tests = await checkTests(deps, tx, { companyId: at.companyId, name: body.name }, body.tests)
   return { sql, inputs, tests, hash: hashOf(sql, inputs, tests) }
 }
 

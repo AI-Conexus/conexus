@@ -80,6 +80,22 @@ test('testes na versão: o modelo novo guarda os testes da versão 1', async (t)
   assert.deepEqual(version.tests, [NOT_NULL, UNIQUE])
 })
 
+test('testes na versão: o ; no fim do controle sai antes de gravar, e o hash é o do que foi gravado', async (t) => {
+  const on = await treatmentOn(t)
+  const { id, version } = await on.proposed(OF_NOTAS, 'venda', [control(`${MATCH.control};`)])
+  const next = await on.changed(id, OF_NOTAS, undefined, [NOT_NULL, control(`${MATCH.control};`)])
+  for (const [saved, tests] of [
+    [version, [MATCH]],
+    [next, [NOT_NULL, MATCH]],
+  ] as const) {
+    assert.deepEqual(saved.tests, tests)
+    const hash = createHash('sha256')
+      .update(JSON.stringify({ sql: saved.sql, inputs: saved.inputs, tests }))
+      .digest('hex')
+    assert.equal(saved.hash, hash)
+  }
+})
+
 test('testes na versão: cada recusa com o seu código e o índice do teste, sem gravar nada', async (t) => {
   const on = await treatmentOn(t)
   const venda = await on.proposed(OF_NOTAS)
