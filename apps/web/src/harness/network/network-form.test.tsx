@@ -33,27 +33,27 @@ async function openForm() {
   return within(await screen.findByRole('dialog', { name: 'Adicionar domínio' }))
 }
 
-function describedBy(form: ReturnType<typeof within>, name: string) {
-  return (form.getByRole('textbox', { name }).getAttribute('aria-describedby') ?? '')
+function describedBy(field: HTMLElement): (string | null | undefined)[] {
+  return (field.getAttribute('aria-describedby') ?? '')
     .split(' ')
     .map((id) => document.getElementById(id)?.textContent)
 }
 
 test('o campo Domínio traz a ajuda como descrição acessível', async () => {
   const form = await openForm()
-  expect(describedBy(form, 'Domínio')).toEqual([
+  expect(describedBy(form.getByRole('textbox', { name: 'Domínio' }))).toEqual([
     'Só o nome, como loja.exemplo.com.br, ou *.cdn.exemplo.com para tudo que termina assim.',
   ])
 })
 
 test('o campo Motivo traz a ajuda, e o erro entra depois dela na mesma descrição', async () => {
   const form = await openForm()
-  expect(describedBy(form, 'Motivo')).toEqual([
+  expect(describedBy(form.getByRole('textbox', { name: 'Motivo' }))).toEqual([
     expect.stringMatching(/^Fica na lista, para quem ler depois\. Até \d+ caracteres\.$/),
   ])
   fireEvent.click(form.getByRole('button', { name: 'Adicionar' }))
   expect(await form.findByText('Escreva o motivo.')).toBeTruthy()
-  const after = describedBy(form, 'Motivo')
+  const after = describedBy(form.getByRole('textbox', { name: 'Motivo' }))
   expect(after).toHaveLength(2)
   expect(after[1]).toBe('Escreva o motivo.')
 })
