@@ -112,16 +112,12 @@ it. A first part with no start date takes the rows with an empty date too. The m
 rereads and the updater's scope under a start date never match an empty date, so such a row changes
 only in a whole read with no start date.
 
-A column whose type changed in the source is classed by the
-[writer](../../apps/extraction/src/conexus_extraction/target.py) against `raw`'s column: the same
-type, a decimal with more digits and the same scale (widened in place), one with fewer (the wider
-type stays), or any other change, a new scale included. On a round that does not read the table
-whole, the last kind writes nothing to the table, its rows are dropped and the round ends
-`COPY_COLUMN_TYPE_CHANGED` with the first such column, its type before and after; the other tables
-are updated and published. A whole read of that table (a person's "Ler de novo" on it, which asks
-`wholeTable`, the Sunday whole read, or every round of a table read whole) deletes and adds the
-column with the same name and its new type in `raw`, and the updater does the same in `current`
-before its first `MERGE`, only when a pending round of the update read the table whole.
+The [writer](../../apps/extraction/src/conexus_extraction/target.py) compares each column with
+`raw`'s: a decimal with more digits and the same scale widens in place, one with fewer keeps the
+wider type, and any other change, a new scale included, is a type change. Outside a whole read of
+the table, a type change writes nothing to it and the round ends `COPY_COLUMN_TYPE_CHANGED`; the
+other tables are updated and published. A whole read ("Ler de novo", `wholeTable`) replaces the
+column in `raw`, and the updater does so in `current` only when a pending round read it whole.
 
 A `COMPLETE` round opens a treatment run, and so does one that ended `COPY_PUBLISH_FAILED`,
 `COPY_SOURCE_EMPTIED` or `COPY_COLUMN_TYPE_CHANGED`, since the lake holds what the round read
