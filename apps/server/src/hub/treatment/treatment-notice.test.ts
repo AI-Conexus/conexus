@@ -132,10 +132,9 @@ test('só quem aprova: o Dono e o Administrador recebem "travou" e "voltou" no s
 
 test('uma por mudança: HELD, SKIPPED, HELD e HELD, FAILED, HELD avisam uma vez; HELD, SKIPPED, BUILT e HELD, FAILED, BUILT dão "voltou"', async (t) => {
   const { on, mail } = await noticing(t)
-  const both = (notas: object, parceiros: object) => [notas, parceiros]
-  await ended(on, both(held(NOTAS), held(PARCEIROS)))
-  await ended(on, both(skipped(NOTAS), failed(PARCEIROS)))
-  await ended(on, both(held(NOTAS), held(PARCEIROS)))
+  await ended(on, [held(NOTAS), held(PARCEIROS)])
+  await ended(on, [skipped(NOTAS), failed(PARCEIROS)])
+  await ended(on, [held(NOTAS), held(PARCEIROS)])
   assert.deepEqual((await bellKinds(on, on.ana)).toSorted(), [
     'TREATMENT_HELD sankhya_notas',
     'TREATMENT_HELD sankhya_parceiros',
@@ -146,8 +145,8 @@ test('uma por mudança: HELD, SKIPPED, HELD e HELD, FAILED, HELD avisam uma vez;
     'once each, to two people, though SKIPPED or FAILED came between',
   )
 
-  await ended(on, both(skipped(NOTAS), failed(PARCEIROS)))
-  await ended(on, both(built(NOTAS), built(PARCEIROS)))
+  await ended(on, [skipped(NOTAS), failed(PARCEIROS)])
+  await ended(on, [built(NOTAS), built(PARCEIROS)])
   assert.deepEqual(
     (await bellKinds(on, on.ana)).filter((line) => line.startsWith('TREATMENT_BACK')).toSorted(),
     ['TREATMENT_BACK sankhya_notas', 'TREATMENT_BACK sankhya_parceiros'],

@@ -30,7 +30,7 @@ export async function lastModelRunsOf(tx: ReadTx, lakeId: LakeId | null, names: 
 const Decided = z.enum(['BUILT', 'HELD'])
 
 /** The last `BUILT` or `HELD` status of each model in the lake: a failed or skipped run says nothing about the data. */
-export async function lastDecidedOf(tx: ReadTx, lakeId: string, names: readonly string[]) {
+export async function lastDecidedOf(tx: ReadTx, lakeId: LakeId, names: readonly string[]) {
   if (names.length === 0) return new Map<ModelName, BeforeStatus>()
   const rows = await tx
     .selectDistinctOn([treatmentModelRun.name], {

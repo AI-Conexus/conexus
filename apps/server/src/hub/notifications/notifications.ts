@@ -20,11 +20,11 @@ import { Failure, logFailure } from '../../platform/failure.ts'
 import type { SendMail } from '../../platform/mail.ts'
 import { pageOf } from '../../platform/pages.ts'
 import type { IdentityPorts } from '../identity/public.ts'
-import type { NoticedTables, NotifyTreatment } from '../treatment/public.ts'
 import { automationMail } from './mail.ts'
-import { modelOf, rowOf } from './notification-row.ts'
+import { rowOf } from './notification-row.ts'
 import { AUTOMATION_KINDS, microsOf, notification } from './tables.ts'
 import { treatmentChanged } from './treatment-notices.ts'
+import type { NoticedTables, TreatmentNews } from './treatment-ports.ts'
 
 /** A run that ended, for the person who owns its automation. */
 export type AutomationRan = {
@@ -43,7 +43,7 @@ type Notify = {
   /** One notification per run; mails the owner only for a new one fired by the schedule, or a pause. */
   automationRan(ran: AutomationRan): Promise<void>
   /** One notice per person who approves, for each model that held or came back; never throws (U7). */
-  treatmentChanged: NotifyTreatment
+  treatmentChanged(changes: readonly TreatmentNews[]): Promise<void>
 }
 
 type Deps = {
@@ -235,7 +235,7 @@ async function list(deps: Deps, input: Of & { after: NotificationId | undefined 
       .from(notification)
       .where(and(mine(input), isNull(notification.readAt)))
     const page = pageOf(rows, (row) => row.id, NOTIFICATIONS_PER_PAGE)
-    const named = page.rows.flatMap((row) => modelOf(row) ?? [])
+    const named = page.rows.flatMap((row) => row.modelName ?? [])
     const tables = await deps.noticed(tx, input.companyId, named)
     return {
       notifications: page.rows.map((row) => rowOf(row, tables)),

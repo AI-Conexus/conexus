@@ -8,9 +8,9 @@ import type { FailureLog, Scalar } from '../../platform/failure.ts'
 import { Failure, logFailure } from '../../platform/failure.ts'
 import type { SendMail } from '../../platform/mail.ts'
 import type { IdentityPorts } from '../identity/public.ts'
-import type { NoticedTables, TreatmentChange } from '../treatment/public.ts'
 import { treatmentMail } from './mail.ts'
 import { notification, TREATMENT_KINDS } from './tables.ts'
+import type { NoticedTables, TreatmentNews } from './treatment-ports.ts'
 
 type Deps = {
   database: Database
@@ -22,7 +22,7 @@ type Deps = {
 }
 
 /** A notice that was written, the one a person is mailed for. */
-type Written = Readonly<{ change: TreatmentChange; personId: PersonId }>
+type Written = Readonly<{ change: TreatmentNews; personId: PersonId }>
 
 /** The hour of a run reads in the zone of the copies' schedule, the one the Hub keeps a day in. */
 const HOUR = new Intl.DateTimeFormat('pt-BR', {
@@ -38,13 +38,13 @@ function scopeOf(companyId: CompanyId, personId: PersonId): Scope {
   return { kind: 'COMPANY', companyId, personId }
 }
 
-function fieldsOf(change: TreatmentChange) {
+function fieldsOf(change: TreatmentNews) {
   const { companyId, runId, name, kind } = change
   return { companyId, runId, model: name, kind: KINDS[kind] }
 }
 
 /** One person's notice of the change, once: whether this write is the new one (a repeated close writes nothing). */
-async function recorded(deps: Deps, change: TreatmentChange, personId: PersonId) {
+async function recorded(deps: Deps, change: TreatmentNews, personId: PersonId) {
   const [inserted] = await deps.database.command(scopeOf(change.companyId, personId), (tx) =>
     tx
       .insert(notification)
@@ -72,7 +72,7 @@ async function recorded(deps: Deps, change: TreatmentChange, personId: PersonId)
 }
 
 /** A refused e-mail, printed with the failure's own fields and never the address (security S40). */
-function mailRefused(deps: Deps, change: TreatmentChange, failure: Failure): void {
+function mailRefused(deps: Deps, change: TreatmentNews, failure: Failure): void {
   function print(fields: Record<string, Scalar>): void {
     deps.log.error(fields, 'TREATMENT_MAIL_FAILED')
   }
@@ -83,7 +83,7 @@ function mailRefused(deps: Deps, change: TreatmentChange, failure: Failure): voi
 }
 
 /** What the table is called to the person, and where it opens: a table that left is its name, and the company's page. */
-function placeOf(change: TreatmentChange, table: NoticedTable | undefined) {
+function placeOf(change: TreatmentNews, table: NoticedTable | undefined) {
   const { companyId, name } = change
   if (table === undefined)
     return { label: name.slice(name.indexOf('__') + 2), path: `/companies/${companyId}` }
@@ -130,7 +130,7 @@ async function mailed(
  */
 export async function treatmentChanged(
   deps: Deps,
-  changes: readonly TreatmentChange[],
+  changes: readonly TreatmentNews[],
 ): Promise<void> {
   const written: Written[] = []
   for (const change of changes) {

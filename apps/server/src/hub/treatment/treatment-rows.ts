@@ -3,19 +3,19 @@ import type { CompanyId, TableRef } from '@conexus/hub-api'
 import { LakeTableName, TreatmentRunId } from '@conexus/hub-api'
 import { and, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm'
 import { z } from 'zod'
-import type { LakeId } from '../../platform/aws.ts'
+import { LakeId } from '../../platform/aws.ts'
 import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'
 import { companiesWithConnections } from '../connectors/public.ts'
 import { companyScope } from '../copies/public.ts'
 import type { IdentityPorts } from '../identity/public.ts'
 import type { StoppedTask } from '../runs/public.ts'
 import { resultLeft } from '../runs/public.ts'
+import { lastDecidedOf } from './model-runs.ts'
 import type { TreatmentReads } from './models.ts'
 import { tablesAwaitingFirstCopy, treatModelsOf, treatmentLakeOf } from './models.ts'
 import type { LastStatus } from './select.ts'
 import { awaitingFirstCopy, selection } from './select.ts'
 import { treatmentModel, treatmentModelRun, treatmentRun, treatmentVersion } from './tables.ts'
-import { lastDecidedOf } from './model-runs.ts'
 import { ModelName, modelNameOf, TreatTaskResult } from './treat-task.ts'
 import type { TreatmentChange } from './treatment-notice.ts'
 import { noticesOf } from './treatment-notice.ts'
@@ -152,7 +152,7 @@ async function changesOf(
   tx: CommandTx,
   a: Readonly<{
     companyId: CompanyId
-    lakeId: string
+    lakeId: LakeId
     run: TreatmentRunId
     at: Date
     end: TreatmentEnd
@@ -279,7 +279,7 @@ export async function closedIn(
     .where(and(eq(treatmentRun.id, run), isNull(treatmentRun.endedAt)))
     .returning({ at: treatmentRun.endedAt })
   if (ended === undefined || ended.at === null) return null
-  const { lakeId } = row
+  const lakeId = LakeId.parse(row.lakeId)
   const changes = await changesOf(deps, tx, { ...{ companyId, lakeId, run, end }, at: ended.at })
   if (end.kind === 'RESULT') await modelRunsWritten(tx, { companyId, run, result: end.result })
   const next = state.state === 'STOPPED' ? null : await nextOf(deps, tx, companyId, row.pending)

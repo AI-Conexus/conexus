@@ -4,24 +4,19 @@ import type { ReadTx } from '../../platform/database.ts'
 import type { TreatmentReads } from './models.ts'
 import { markedAndTemplatesOf } from './models.ts'
 import { treatmentModel } from './tables.ts'
-import type { ModelName } from './treat-task.ts'
 import { modelNameOf } from './treat-task.ts'
 
-/** The tables a bell notice names that still exist, by model name; one that left is absent. */
-export type NoticedTables = (
-  tx: ReadTx,
-  companyId: CompanyId,
-  names: readonly ModelName[],
-) => Promise<ReadonlyMap<string, NoticedTable>>
-
-/** For each of `names`, the table the screen opens (a Tratado one by its label, a Negócio one by its id), if it exists. */
+/**
+ * For each model of `names`, the table the screen opens (a Tratado one by its label, a Negócio one
+ * by its id), if it still exists; one that left is absent. The bell's notices read it.
+ */
 export async function noticedTablesOf(
   reads: TreatmentReads,
   tx: ReadTx,
   companyId: CompanyId,
-  names: readonly ModelName[],
+  names: readonly string[],
 ): Promise<ReadonlyMap<string, NoticedTable>> {
-  const wanted = new Set<string>(names)
+  const wanted = new Set(names)
   const found = new Map<string, NoticedTable>()
   if (wanted.size === 0) return found
   const { templates } = await markedAndTemplatesOf(reads, tx, companyId)

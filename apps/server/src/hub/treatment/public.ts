@@ -1,5 +1,6 @@
+import type { CompanyId } from '@conexus/hub-api'
 import type { FastifyInstance } from 'fastify'
-import type { NoticedTables } from './noticed-tables.ts'
+import type { ReadTx } from '../../platform/database.ts'
 import { noticedTablesOf } from './noticed-tables.ts'
 import type { TreatmentRouteDeps } from './routes.ts'
 import { registerTreatmentRoutes } from './routes.ts'
@@ -7,7 +8,6 @@ import type { TreatmentRunDeps } from './treatment-run.ts'
 import { createTreatmentRuns } from './treatment-run.ts'
 
 export { deleteCompanyTreatments, treatModelsOf } from './models.ts'
-export type { NoticedTables }
 export type { LastStatus, ModelGraph } from './select.ts'
 export { selection } from './select.ts'
 export { readModelSql } from './sql.ts'
@@ -18,7 +18,6 @@ export {
   TreatTaskSpec,
   treatTaskSchema,
 } from './treat-task.ts'
-export type { NotifyTreatment, TreatmentChange } from './treatment-notice.ts'
 
 /**
  * The treatment of the Hub: its routes and its runs, which share the copies' task and queue; the
@@ -30,8 +29,8 @@ export function createTreatment(deps: Omit<TreatmentRouteDeps, 'runs'> & Treatme
     routes: (app: FastifyInstance) => registerTreatmentRoutes(app, { ...deps, runs }),
     hooks: runs.hooks,
     /** The tables a bell's notices name that still exist: the notifications read them (U7). */
-    noticed: ((tx, companyId, names) =>
-      noticedTablesOf(deps, tx, companyId, names)) satisfies NoticedTables,
+    noticed: (tx: ReadTx, companyId: CompanyId, names: readonly string[]) =>
+      noticedTablesOf(deps, tx, companyId, names),
     sweepAll: runs.sweepAll,
     idle: runs.idle,
   })
