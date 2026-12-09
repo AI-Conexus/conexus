@@ -24,7 +24,8 @@ type Deps = {
 /** A notice that was written, the one a person is mailed for. */
 type Written = Readonly<{ change: TreatmentNews; personId: PersonId }>
 
-/** The hour of a run reads in the zone of the copies' schedule, the one the Hub keeps a day in. */
+/** The hour of a run reads in the zone of the copies' schedule (`COPY_TIMEZONE`). The Hub's walls
+ * keep this subject off the lake's, so the value is written here and a test holds the two equal. */
 const HOUR = new Intl.DateTimeFormat('pt-BR', {
   hour: '2-digit',
   minute: '2-digit',

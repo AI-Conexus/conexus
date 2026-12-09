@@ -1,6 +1,7 @@
 export type { LakeClock } from './lake-clock.ts'
 export type { CompanyScope, TreatmentHooks } from './lake-close.ts'
 export { companyScope, lakeOf } from './lake-close.ts'
+export { COPY_TIMEZONE } from './lake-due.ts'
 export { markedTablesOf } from './lake-marked.ts'
 export type { LakeRuns } from './lake-run.ts'
 export { requestTaskStop } from './lake-stop.ts'

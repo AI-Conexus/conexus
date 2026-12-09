@@ -3,6 +3,7 @@ import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import { mailServer } from '../../platform/test-mail.ts'
 import { until } from '../../platform/test-until.ts'
+import { COPY_TIMEZONE } from '../copies/public.ts'
 import type { Person } from '../identity/test-hub.ts'
 import { bellOf } from '../notifications/test-notifications.ts'
 import type { TreatmentOn } from './test-treatment.ts'
@@ -128,6 +129,21 @@ test('só quem aprova: o Dono e o Administrador recebem "travou" e "voltou" no s
   await ended(on, [built(NOTAS), built(PARCEIROS)])
   assert.equal(mail.sent.length, 4, 'a table that builds again after "voltou" tells nothing')
   assert.equal((await bellOf(on.hub, on.ana, `/api/companies/${on.companyId}`)).unread, 2)
+})
+
+test('a hora do e-mail é a do fuso das cópias', async (t) => {
+  const { on, mail } = await noticing(t)
+  await ended(on, [held(NOTAS), built(PARCEIROS)])
+  await until(() => mail.sent.length === 2, 'the two e-mails of "travou"')
+  const [row] = await on.rows(`select created_at from notifications.notification limit 1`)
+  assert.ok(row?.created_at instanceof Date)
+  const hour = new Intl.DateTimeFormat('pt-BR', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZone: COPY_TIMEZONE,
+  }).format(row.created_at)
+  assert.ok(mail.sent[0]?.text.includes(`na rodada das ${hour}:`), mail.sent[0]?.text)
 })
 
 test('uma por mudança: HELD, SKIPPED, HELD e HELD, FAILED, HELD avisam uma vez; HELD, SKIPPED, BUILT e HELD, FAILED, BUILT dão "voltou"', async (t) => {
