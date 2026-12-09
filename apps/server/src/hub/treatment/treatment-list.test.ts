@@ -23,7 +23,10 @@ function renamedPartners(): readonly Connector[] {
             ...table,
             treated: {
               description: 'Parceiros, com o nome renomeado.',
-              columns: [{ column: 'nomeparc', as: 'nome_do_parceiro', cast: 'KEEP' as const }],
+              columns: [
+                { column: 'codparc', as: 'codparc', cast: 'KEEP' as const },
+                { column: 'nomeparc', as: 'nome_do_parceiro', cast: 'KEEP' as const },
+              ],
             },
           },
     )
@@ -132,13 +135,17 @@ test('lista: o molde que renomeia mostra a descrição da coluna copiada', async
   const on = await treatmentOn(t, { catalog: renamedPartners() })
   const { type, description } = await copiedColumn(on, 'sankhya_parceiros', 'nomeparc')
   assert.equal(type, 'text')
+  const key = await copiedColumn(on, 'sankhya_parceiros', 'codparc')
   const partners = tableOf(await on.listed(), 'tratado', 'sankhya_parceiros')
   assert.ok(partners.layer === 'tratado')
   assert.deepEqual(
     [partners.description, partners.columns],
     [
       'Parceiros, com o nome renomeado.',
-      [{ name: 'nome_do_parceiro', type: 'texto', description }],
+      [
+        { name: 'codparc', type: 'número', description: key.description },
+        { name: 'nome_do_parceiro', type: 'texto', description },
+      ],
     ],
   )
 })

@@ -47,6 +47,7 @@ export type {
   CopyConnection,
   CopySource,
   CopyTable,
+  MoldTest,
 } from './copy-source.ts'
 export { operationLabel } from './operation-facts.ts'
 export { TurnKey } from './scope.ts'

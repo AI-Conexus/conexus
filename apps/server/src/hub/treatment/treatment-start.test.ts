@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import type { TreatmentOn } from './test-treatment.ts'
 import { OF_NOTAS, treatmentOn } from './test-treatment.ts'
 
 const BOTH = ['tratado__sankhya_notas', 'tratado__sankhya_parceiros']
@@ -67,4 +68,57 @@ test('os nomes lidos: a especificação lida do depósito traz, por modelo, onde
     ['tratado.sankhya_notas'],
   )
   assert.deepEqual(models.get('tratado__sankhya_notas')?.reads, [], 'a template reads only current')
+})
+
+const NOT_NULL = { id: 'sem_nulo', level: 'BLOCK', kind: 'NOT_NULL', column: 'nunota' } as const
+const UNIQUE = { id: 'chave', level: 'WARN', kind: 'UNIQUE', columns: ['nunota'] } as const
+
+/** The tests the spec the task reads gives each model, by name. */
+async function testsSent(on: TreatmentOn) {
+  const [run] = await on.treatRuns()
+  assert.ok(run !== undefined)
+  const models = on.specIn(run.id).models
+  return new Map<string, (typeof models)[number]['tests']>(
+    models.map((model) => [model.name, model.tests]),
+  )
+}
+
+test('os testes na especificação: o molde dá os testes do molde, com a relação ao nome do lago da tabela da mesma conexão; o negócio dá os da versão ligada, e nunca os do molde nem os da proposta', async (t) => {
+  const on = await treatmentOn(t)
+  const venda = await on.proposed(OF_NOTAS, 'venda', [NOT_NULL])
+  await on.approved(venda.id, venda.version)
+  await on.changed(venda.id, OF_NOTAS, undefined, [UNIQUE])
+
+  await on.copyEnded()
+
+  const sent = await testsSent(on)
+  assert.deepEqual(sent.get('tratado__sankhya_notas'), [
+    { id: 'chave_nao_vazia_nunota', level: 'BLOCK', kind: 'NOT_NULL', column: 'nunota' },
+    { id: 'chave_unica', level: 'BLOCK', kind: 'UNIQUE', columns: ['nunota'] },
+    {
+      id: 'parceiro_existe',
+      level: 'WARN',
+      kind: 'RELATIONSHIP',
+      column: 'codparc',
+      to: { layer: 'tratado', table: 'sankhya_parceiros', column: 'codparc' },
+    },
+  ])
+  assert.deepEqual(
+    sent.get('tratado__sankhya_parceiros')?.map(({ id }) => id),
+    ['chave_nao_vazia_codparc', 'chave_unica'],
+  )
+  assert.deepEqual(sent.get('negocio__venda'), [NOT_NULL])
+})
+
+test('os testes na especificação: a relação do molde a uma tabela que a conexão não copia sai da especificação, e as outras ficam', async (t) => {
+  const on = await treatmentOn(t)
+  await on.rows(`delete from copies.lake_table where name = 'sankhya_parceiros'`)
+
+  await on.copyEnded(['sankhya_notas'])
+
+  const notas = (await testsSent(on)).get('tratado__sankhya_notas')
+  assert.deepEqual(
+    notas?.map(({ id }) => id),
+    ['chave_nao_vazia_nunota', 'chave_unica'],
+  )
 })
