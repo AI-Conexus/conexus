@@ -282,6 +282,25 @@ def test_o_tipo_que_alarga_no_lago_vai_pela_sombra(company: Company, lake: Catal
     ) == [("numeric(18,2)",)]
 
 
+def test_a_coluna_trocada_no_lago_vai_pela_sombra_com_o_tipo_novo(
+    company: Company, lake: Catalog
+) -> None:
+    before = pa.schema([pa.field("nunota", pa.int64()), pa.field("vlrnota", pa.decimal128(12, 2))])
+    table = _lake(lake, [{"nunota": 1, "vlrnota": Decimal("1.50")}], before)
+    assert _published(company, lake, _plan(["vlrnota"])) is None
+    with table.update_schema() as evolving:
+        evolving.delete_column("vlrnota")
+    with table.update_schema() as evolving:
+        evolving.add_column("vlrnota", DecimalType(12, 4))
+    _now(table, [{"nunota": 1, "vlrnota": Decimal("1.5025")}])
+    assert _published(company, lake, _plan(["vlrnota"])) is None
+    assert company.rows(
+        f"SELECT format_type(atttypid, atttypmod) FROM pg_attribute"
+        f" WHERE attrelid = '{SCHEMA}.notas'::regclass AND attname = 'vlrnota'"
+    ) == [("numeric(12,4)",)]
+    assert _app(company, "vlrnota") == [(Decimal("1.5025"),)]
+
+
 def test_a_sombra_esquecida_sai(company: Company, lake: Catalog) -> None:
     _lake(lake, [_nota(1)])
     with psycopg.connect(company.publisher) as fallen:
