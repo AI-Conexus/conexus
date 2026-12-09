@@ -51,12 +51,12 @@ function cameBackEmpty({ copy }: Table): boolean {
   return copy.lastRun.code === 'COPY_SOURCE_EMPTIED' && copy.lastRun.failedTable === copy.name
 }
 
-function ReallyEmpty(props: { table: Table; emptying: Emptying }) {
+function ReallyEmpty(props: { table: Table; emptying: Emptying; editable: boolean }) {
   const { table, emptying } = props
   const [asking, setAsking] = useState(false)
   return (
     <div>
-      <Button disabled={emptying.running} onClick={() => setAsking(true)}>
+      <Button disabled={!props.editable || emptying.running} onClick={() => setAsking(true)}>
         {REALLY_EMPTY}
       </Button>
       <EmptyDialog
@@ -119,8 +119,8 @@ export function CopiedRow(props: {
         <p className="text-text-2">
           <span className="font-mono text-fact text-text">{name}</span> <span>· {NAME_FIXED}</span>
         </p>
-        {props.editable && cameBackEmpty(table) && (
-          <ReallyEmpty table={table} emptying={props.emptying} />
+        {cameBackEmpty(table) && (
+          <ReallyEmpty table={table} emptying={props.emptying} editable={props.editable} />
         )}
       </div>
     </li>
