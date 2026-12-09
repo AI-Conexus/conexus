@@ -23,14 +23,19 @@ import {
   versionView,
 } from './test-tests.ts'
 
-// The Testes tab of a treated table and of a treatment: each test with its level and last result.
+// The Qualidade tab of a treated table and of a treatment: each test with its level and last result.
 const server = hubServer()
-const NOTAS = `${LIST}/treated/sankhya_notas?tab=tests`
-const VENDA = `${LIST}/business/${MODEL_ID}?tab=tests`
+const NOTAS = `${LIST}/treated/sankhya_notas?tab=quality`
+const VENDA = `${LIST}/business/${MODEL_ID}?tab=quality`
 
 async function panel() {
   await screen.findByRole('navigation', { name: 'Dados' })
   return within(await screen.findByRole('tabpanel'))
+}
+
+async function selectedTab() {
+  await panel()
+  return screen.getByRole('tab', { selected: true }).textContent
 }
 
 /** The text of each test's row, its parts apart. */
@@ -63,6 +68,7 @@ test('os testes do molde dizem o nome, o nível, do molde e o resultado, e não 
     'nunota: não vazio | Trava | do molde | Passou',
     'nunota: único | Trava | do molde | Passou',
   ])
+  expect(await selectedTab()).toBe('Qualidade')
   expect((await panel()).queryByRole('button')).toBeNull()
   expect((await panel()).queryByRole('textbox')).toBeNull()
 })
@@ -102,6 +108,7 @@ test('cada resultado tem a sua frase: passou, falhou, avisou, deu erro, não rod
     'Conferência: soma de vlrnota | Trava | Falhou: o número não bateu',
     'Conferência: contagem | Trava | Não rodou',
   ])
+  expect(await selectedTab()).toBe('Qualidade')
 })
 
 test('uma tabela sem testes diz a frase; a do Negócio oferece Propor mudança', async () => {

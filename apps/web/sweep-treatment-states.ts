@@ -220,8 +220,8 @@ export const TREATMENT_STATES: State[] = [
     },
   },
   {
-    name: 'Dados, a aba Testes de uma tabela travada',
-    path: `${PAGE}/business/${MODEL_ID}?tab=tests`,
+    name: 'Dados, a aba Qualidade de uma tabela travada',
+    path: `${PAGE}/business/${MODEL_ID}?tab=quality`,
     replies: withTreatments(),
     settle: (p) => waitFor(p, 'Falhou: o número não bateu'),
   },

@@ -46,7 +46,7 @@ export const TABS = {
   overview: 'Visão geral',
   columns: 'Colunas',
   sql: 'SQL',
-  tests: 'Testes',
+  quality: 'Qualidade',
   from: 'De onde vem',
   readBy: 'Quem lê',
   versions: 'Versões',

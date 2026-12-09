@@ -31,7 +31,7 @@ function Line(props: { view: TestView; tables: readonly TreatedTable[] }) {
 }
 
 /**
- * The Testes tab: each test of the table `is` finds, with its level and its last result. Nothing is
+ * The Qualidade tab: each test of the table `is` finds, with its level and its last result. Nothing is
  * edited here; `action` is what an empty table offers.
  */
 export function Tests(props: {

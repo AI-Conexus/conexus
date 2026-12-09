@@ -142,7 +142,8 @@ function Tabbed<Name extends keyof typeof TABS>(props: {
   const [first] = props.names
   return (
     <Tabs compact value={props.tab ?? first} onValueChange={(value: Name) => props.onTab(value)}>
-      <div className="overflow-x-auto">
+      {/* On a phone the strip takes part of the page's side padding: six tabs need it at 390px. */}
+      <div className="overflow-x-auto max-md:-mr-sm max-md:-ml-xs">
         <TabsList className="min-w-full border-b border-line">
           {props.names.map((name) => (
             <TabsTrigger key={name} value={name}>
@@ -220,7 +221,7 @@ function TreatedBody(props: { companyId: CompanyId; table: Treated }) {
             </dl>
           ),
           columns: <Columns table={table} />,
-          tests: (
+          quality: (
             <Tests
               companyId={companyId}
               is={(one) => one.layer === 'tratado' && one.name === table.name}
@@ -325,7 +326,7 @@ function ModelBody(props: {
             </div>
           ),
           sql: shown === null ? null : <Sql sql={shown.sql} />,
-          tests: (
+          quality: (
             <Tests
               companyId={companyId}
               is={(one) => one.layer === 'negocio' && one.id === modelId}

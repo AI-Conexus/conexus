@@ -3,7 +3,7 @@ import { FAILURES, TREATMENT_TESTS_MAX } from '@conexus/hub-api'
 import { clockOf, count } from '../../platform/dates.ts'
 import { runText } from './text.ts'
 
-/** The words of the tests of a table, on its row, its page, its Testes tab, the form and the Ligar card. */
+/** The words of the tests of a table, on its row, its page, its Qualidade tab, the form and the Ligar card. */
 export const TESTS = 'Testes'
 export const NO_TESTS = 'Esta tabela não tem testes.'
 export const WITHOUT_TESTS = 'Sem testes'
