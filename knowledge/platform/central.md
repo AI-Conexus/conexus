@@ -59,7 +59,7 @@ hold. A skipped or failed run changes nothing. The close commits first, then `no
 writes one row per person and model and sends one e-mail for each new row, with the table's name, the
 hour and the link, and nothing of the data. A row or e-mail that fails is printed
 (`TREATMENT_NOTICE_FAILED`, `TREATMENT_MAIL_FAILED`) and the run stays closed. The panel lists these
-rows ("<tabela> travou", "<tabela> voltou"), and tapping one opens the table, or the company's home
+rows (`<tabela> travou`, `<tabela> voltou`), and tapping one opens the table, or the company's home
 when the table no longer exists.
 
 An automation's row is one per run; a new one for a scheduled run or a pause also sends an e-mail
