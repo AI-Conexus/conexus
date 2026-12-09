@@ -943,19 +943,15 @@ def test_duas_exclusoes_da_mesma_chave_valem_pela_ultima(task: Task) -> None:
         _note_change(task, 100000, "EXCLUIR", "2026-11-20 10:00:00")
         _note_change(task, 100000, "CRIAR", "2026-11-20 11:00:00")
 
-    _rounds(
-        task,
-        NOTAS,
-        EXCLUIDAS,
-        between=[
-            deleted_and_back,
-            lambda: _note_change(task, 100000, "EXCLUIR", "2026-11-20 12:00:00"),
-        ],
-    )
+    def gone_again() -> None:
+        deleted_and_back()
+        _note_change(task, 100000, "EXCLUIR", "2026-11-20 12:00:00")
+
+    # Both rows of the key reach the list as absent in one round: Athena fails the removal unless
+    # its source holds one row of them.
+    _rounds(task, NOTAS, EXCLUIDAS, between=[gone_again])
     assert 100000 not in _keys(task)
     assert _keys(task, "sankhya_notas_excluidas").count(100000) == 2
-    [removal] = {sql for sql in task.athena.statements if "_conexus_saiu" in sql}
-    assert 'GROUP BY "nunota"' in removal, "Athena refuses a row two source rows match"
 
 
 def test_a_linha_viva_que_esta_na_lista_fica(task: Task) -> None:
