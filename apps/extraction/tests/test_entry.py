@@ -14,6 +14,7 @@ from unittest.mock import ANY
 
 import pyarrow as pa
 import pytest
+from pyiceberg.types import DecimalType
 
 from conexus_extraction.contract import Machine, PublishPlan, Spec
 from conexus_extraction.entry import Round
@@ -514,6 +515,41 @@ def test_a_parada_antes_da_publicacao_com_o_parametro_no_lugar(
     assert '"event": "RUN_STOPPED"' in "".join(capfd.readouterr())
 
 
+def _publishing_itens_too(task: Task, spec: Spec, company: Company) -> None:
+    _publishing(task, spec, company.publisher)
+    plan_key = spec["publish"]["plan"].removeprefix("s3://") if spec["publish"] else ""
+    plan = json.loads(task.aws.objects[plan_key])
+    itens = {**plan["tables"][0], "lake": "sankhya_itens", "table": "itens", "shadow": "itens__cx"}
+    itens["columns"] = ["vlrtot"]
+    task.aws.objects[plan_key] = json.dumps({"tables": [*plan["tables"], itens]})
+
+
+def test_a_atual_que_ainda_tem_o_tipo_antigo_nao_e_publicada_e_as_outras_sao(
+    task: Task, company: Company
+) -> None:
+    first = task.spec(NOTAS, whole=False)
+    _publishing(task, first, company.publisher)
+    assert task.run(first) == 0
+    aged = company.rows(f"SELECT obj_description('{SCHEMA}.notas'::regclass)")
+    # A whole read that replaced the column in raw and stopped before it finished.
+    with task.lake.load_table(("raw", "sankhya_notas")).update_schema() as evolving:
+        evolving.delete_column("numnota")
+    with task.lake.load_table(("raw", "sankhya_notas")).update_schema() as evolving:
+        evolving.add_column("numnota", DecimalType(12, 2))
+    task.change("tipo/TGFCAB", {"coluna": "NUMNOTA", "tipo": "F", "precisao": 12, "escala": 2})
+    changed = task.spec(NOTAS, ITENS, whole=False, connection=first["connectionId"])
+    _publishing_itens_too(task, changed, company)
+    assert task.run(changed) == 0
+    result = task.aws.sent[-1]
+    assert (result["outcome"]["code"], result["outcome"]["table"]) == (
+        "COPY_COLUMN_TYPE_CHANGED",
+        "sankhya_notas",
+    )
+    assert result["outcome"]["column"]["name"] == "numnota"
+    assert company.rows(f"SELECT obj_description('{SCHEMA}.notas'::regclass)") == aged
+    assert company.rows(f"SELECT count(*) > 0 FROM {SCHEMA}.itens") == [(True,)]
+
+
 def test_a_tabela_com_a_coluna_que_mudou_nao_e_publicada_e_as_outras_sao(
     task: Task, company: Company
 ) -> None:
@@ -524,12 +560,7 @@ def test_a_tabela_com_a_coluna_que_mudou_nao_e_publicada_e_as_outras_sao(
     aged = company.rows(f"SELECT obj_description('{SCHEMA}.notas'::regclass)")
     task.change("tipo/TGFCAB", {"coluna": "NUMNOTA", "tipo": "F", "precisao": 12, "escala": 2})
     changed = task.spec(NOTAS, ITENS, whole=False, connection=first["connectionId"])
-    _publishing(task, changed, company.publisher)
-    plan_key = changed["publish"]["plan"].removeprefix("s3://") if changed["publish"] else ""
-    plan = json.loads(task.aws.objects[plan_key])
-    itens = {**plan["tables"][0], "lake": "sankhya_itens", "table": "itens", "shadow": "itens__cx"}
-    itens["columns"] = ["vlrtot"]
-    task.aws.objects[plan_key] = json.dumps({"tables": [*plan["tables"], itens]})
+    _publishing_itens_too(task, changed, company)
     assert task.run(changed) == 0
     result = task.aws.sent[-1]
     assert (result["outcome"]["code"], result["outcome"]["table"]) == (
