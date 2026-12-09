@@ -240,7 +240,7 @@ async function fourReads(on: On, connection: string, notas: LakeTableSummary, wh
   }
 }
 
-function inEveryRead(stop: unknown[]) {
+function inEveryRead(stop: unknown) {
   return Array(5).fill(stop)
 }
 
