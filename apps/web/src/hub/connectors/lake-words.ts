@@ -1,4 +1,5 @@
 import type {
+  LakeColumnKind,
   LakeFullRead,
   LakeInterval,
   LakeRetriedCode,
@@ -73,6 +74,39 @@ const OUTAGES = {
   COPY_SOURCE_UNREACHABLE: (system) => `${system} não respondeu`,
 } as const satisfies Record<LakeRetriedCode, (system: string) => string>
 
+const PLAIN_TYPES = {
+  text: 'texto',
+  bigint: 'número inteiro',
+  date: 'data',
+  timestamp: 'data e hora',
+  boolean: 'sim ou não',
+  binary: 'arquivo',
+} as const satisfies Record<Exclude<LakeColumnKind['type'], 'numeric'>, string>
+
+/** A column's type as the person reads it: "número inteiro", "número com 2 casas decimais", "texto". */
+export function columnKindText({ type, decimal }: LakeColumnKind): string {
+  if (type !== 'numeric') return PLAIN_TYPES[type]
+  if (decimal === null) return 'número decimal'
+  if (decimal.scale === 0) return 'número sem casas decimais'
+  return decimal.scale === 1
+    ? 'número com 1 casa decimal'
+    : `número com ${decimal.scale} casas decimais`
+}
+
+/** The button that reads tables whole again: the confirmation of "Ler tudo de novo", and the one on a table whose column changed type. */
+export const READ_AGAIN_CONFIRM = 'Ler de novo'
+
+/** Founder, 2026-12-09 (#1943): the column, what it was and is, and the button that brings the table back. */
+function changedColumnText(run: Failed, system: string): string {
+  const others = 'As outras tabelas foram atualizadas.'
+  const { changedColumn: column, failedTable } = run
+  if (column === null || failedTable === null)
+    return `Uma coluna mudou de tipo no ${system}. ${others}`
+  const was = columnKindText(column.from)
+  const is = columnKindText(column.to)
+  return `A coluna ${column.name} mudou de tipo no ${system}: era ${was}, agora é ${is}. Para trazer a tabela com o tipo novo, clique ${READ_AGAIN_CONFIRM} em ${failedTable}. ${others}`
+}
+
 const RUN_FAILURES = {
   COPY_PUBLISH_FAILED: () =>
     'Não deu para entregar uma tabela a um app. O lago está em dia; a próxima rodada tenta de novo.',
@@ -84,16 +118,26 @@ const RUN_FAILURES = {
   // "uma tabela": until #1702 every table of the failed round shows this sentence.
   COPY_SOURCE_EMPTIED: (system) =>
     `${system} devolveu uma tabela sem nenhuma linha. O lago guardou as linhas dela e atualizou as outras tabelas. A próxima rodada lê de novo.`,
-} as const satisfies Record<Exclude<Failed['code'], LakeRetriedCode>, (system: string) => string>
+  COPY_COLUMN_TYPE_CHANGED: (system, run, weekly) => {
+    const text = changedColumnText(run, system)
+    return weekly ? `${text} A leitura inteira de domingo também resolve.` : text
+  },
+} as const satisfies Record<
+  Exclude<Failed['code'], LakeRetriedCode>,
+  (system: string, run: Failed, weekly: boolean) => string
+>
 
 function isOutage(code: Failed['code']): code is LakeRetriedCode {
   return code in OUTAGES
 }
 
-/** What a round that ended with an error says: its code, and whether the Hub tries again. */
-export function runFailureText(run: Failed, system: string): string {
+/**
+ * What a round that ended with an error says: its code, and whether the Hub tries again. `weekly`:
+ * the copy reads every table whole on Sunday, which brings back a table whose column changed type.
+ */
+export function runFailureText(run: Failed, system: string, weekly = false): string {
   const { code } = run
-  if (!isOutage(code)) return RUN_FAILURES[code](system)
+  if (!isOutage(code)) return RUN_FAILURES[code](system, run, weekly)
   const happened = OUTAGES[code](system)
   if (run.retryAt !== null)
     return `${happened}. O Conexus tenta de novo às ${clockOf(run.retryAt)}.`
@@ -108,9 +152,9 @@ export function attemptText(attempt: number): string | null {
 }
 
 /** The sentence of a failed round, after where it stopped: its table by name, or only that it was another when the viewer does not read it. */
-export function stoppedRunText(run: Failed, system: string): string {
+export function stoppedRunText(run: Failed, system: string, weekly = false): string {
   const where = run.hiddenTable ? 'outra tabela' : run.failedTable
-  const failure = runFailureText(run, system)
+  const failure = runFailureText(run, system, weekly)
   return where === null ? failure : `Parou em ${where}. ${failure}`
 }
 

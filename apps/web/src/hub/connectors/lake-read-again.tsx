@@ -1,3 +1,4 @@
+import type { ChangedColumn } from '@conexus/hub-api'
 import { AlertDialog, AlertDialogContent } from '../../ui/alert-dialog.tsx'
 import { Button } from '../../ui/button.tsx'
 import type { MarkedTable, Table } from './lake-pick.ts'
@@ -13,13 +14,17 @@ import {
   READ_AGAIN_CONFIRM,
   READ_AGAIN_LEAD,
   READ_AGAIN_TITLE,
+  READ_TABLE_AGAIN_LEAD,
   readAgainEffectText,
+  readTableAgainTitle,
+  columnBackText,
   STOP_COPY,
   STOP_LEAD,
   STOP_OTHERS,
   STOP_TITLE,
   stopFirstLoadLead,
 } from './lake-text.ts'
+import { columnKindText } from './lake-words.ts'
 
 type Row = { key: string; label: string; detail: string; fact: boolean }
 
@@ -96,6 +101,30 @@ export function ReadAgainDialog(
         detail: readAgainEffectText(effectOf(table, props.since), props.system),
         fact: false,
       }))}
+    />
+  )
+}
+
+/** "Ler de novo" on a table whose column changed type: it alone comes back whole, with the new type. */
+export function ReadTableAgainDialog(
+  props: Ask & {
+    open: boolean
+    table: Table
+    column: ChangedColumn | null
+    since: string
+    system: string
+  },
+) {
+  const { column } = props
+  const back = column === null ? '' : ` ${columnBackText(column.name, columnKindText(column.to))}`
+  return (
+    <TablesDialog
+      {...props}
+      title={readTableAgainTitle(props.table.label)}
+      lead={`${READ_TABLE_AGAIN_LEAD}${back}`}
+      confirm={READ_AGAIN_CONFIRM}
+      others={readAgainEffectText(effectOf(props.table, props.since), props.system)}
+      rows={[]}
     />
   )
 }

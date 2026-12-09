@@ -67,3 +67,29 @@ test('o registro muda entre duas leituras: a nota alterada, criada e apagada, o 
   const wide = found.find(({ declaration }) => declaration.name === 'notas')?.columns ?? []
   assert.equal(wide.at(-1)?.name, added.coluna, 'a descoberta seguinte vê a coluna da empresa')
 })
+
+test('a coluna que muda de tipo no dicionário: a descoberta seguinte traz o tipo novo com as casas, e a coluna que não existe é 404', async () => {
+  const fake = sankhyaFake()
+  const reach = await tableReachOf(sankhya, fake)
+  function route(path: string, body: unknown) {
+    const url = `${sankhya.origin}/__teste/${path}`
+    return fake.handle(new Request(url, { method: 'POST', body: JSON.stringify(body) }))
+  }
+  async function numnota() {
+    const found = await discoverTables(reach)
+    const notas = found.find(({ declaration }) => declaration.name === 'notas')?.columns ?? []
+    return notas.find(({ name }) => name === 'NUMNOTA')
+  }
+  assert.partialDeepStrictEqual(await numnota(), { type: 'bigint' })
+  const asked = { coluna: 'NUMNOTA', tipo: 'F', precisao: 12, escala: 2 }
+  assert.equal((await route('tipo/TGFCAB', asked)).status, 200)
+  assert.partialDeepStrictEqual(await numnota(), {
+    type: 'numeric',
+    decimal: { precision: 12, scale: 2 },
+  })
+  assert.equal((await route('tipo/TGFCAB', { coluna: 'NAOEXISTE', tipo: 'F' })).status, 404)
+  assert.equal((await route('tipo/TGFCAB', { coluna: 'NUMNOTA', tipo: 'I' })).status, 200)
+  const back = await numnota()
+  assert.equal(back?.type, 'bigint')
+  assert.equal(back?.decimal, undefined, 'the places leave with the number')
+})
