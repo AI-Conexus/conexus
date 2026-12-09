@@ -110,6 +110,7 @@ export {
   TablePageInput,
   TablePosition,
   type TableReadFailed,
+  type TableRemovals,
   type TableSendFailure,
   type TableSource,
   type TableSourceFailure,

@@ -5,6 +5,7 @@ import { contarLinhas } from './copy-count.ts'
 import { contarMeses, descobrirTabelas, lerTabela, maiorAlteracao } from './copy-reads.ts'
 import type { Row } from './copy-tables-fiscal.ts'
 import { changed, FISCAL_TABLES, FULL } from './copy-tables-fiscal.ts'
+import { REMOVAL_TABLES } from './copy-tables-removals.ts'
 
 /** The columns a TABLE source declares nothing of: the dictionary gives them, less the ones the copy leaves out. */
 const ALL = { kind: 'DISCOVERED', exclude: [] } as const
@@ -84,6 +85,7 @@ const CORE_TABLES: readonly Row[] = [
     key: ['NUNOTA', 'SEQUENCIA', 'NUNOTAORIG', 'SEQUENCIAORIG'],
     mode: FULL,
   },
+  ...REMOVAL_TABLES,
   {
     name: 'precos',
     label: 'Preços por produto',

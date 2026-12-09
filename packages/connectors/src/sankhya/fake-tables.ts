@@ -20,9 +20,87 @@ export const OUTSIDE_DICTIONARY = { table: 'TSIEMP', column: 'DHALTER' } as cons
 /** The months the window table has rows in, two of them out of the calendar (A0D). */
 export const WINDOW_MONTHS = ['0208-12', '2026-08', '2026-09', '2026-10', '2026-11', '2109-07']
 
+/** Who the delete triggers record, which the copy leaves out. Invented. */
+const DELETED_BY = ['operador', 'estacao-1', 'portal', 7] as const
+
+/** Notes already gone before any read: the same item key deleted twice, as `TRG_DLT_TGFITE` allows. */
+const LONG_GONE = {
+  notas: [[900_001, 'V', '2026-10-02 09:00:00', '2026-10-01 08:00:00']],
+  itens: [
+    [900_001, 1, '2026-10-02 09:00:00'],
+    [900_001, 1, '2026-10-03 11:30:00'],
+    [900_001, 2, '2026-10-03 11:30:00'],
+  ],
+  titulos: [[800_001, '2026-10-02 09:00:00']],
+} as const
+
+/** The four lists of what left the notes and the finance, with the columns the triggers' inserts name. */
+function removalLists(database: DatabaseSync): void {
+  database.exec(`
+    CREATE TABLE TGFCAN (NUMNOTA INTEGER, CODEMP INTEGER, SERIENOTA TEXT, DTNEG DATE, NUNOTA INTEGER,
+      DTCANC DATE, MOTCANCEL TEXT, CODMAQ INTEGER, PRIMARY KEY (NUMNOTA, CODEMP, SERIENOTA, DTNEG, CODMAQ));
+    CREATE TABLE TGFCAB_EXC (NUNOTA INTEGER, TIPMOV TEXT, DHEXCLUSAO DATE, DTALTER DATE,
+      NT_USERNAME TEXT, HOSTNAME TEXT, PROGRAMA TEXT, CODUSU INTEGER, PRIMARY KEY (NUNOTA, DHEXCLUSAO));
+    CREATE TABLE TGFITE_EXC (NUNOTA INTEGER, SEQUENCIA INTEGER, DHEXCLUSAO DATE, NT_USERNAME TEXT,
+      HOSTNAME TEXT, PROGRAMA TEXT, CODUSU INTEGER, USUARIO TEXT,
+      PRIMARY KEY (NUNOTA, SEQUENCIA, DHEXCLUSAO));
+    CREATE TABLE TGFFIN_EXC (NUFIN INTEGER, DHEXCLUSAO DATE, NT_USERNAME TEXT, HOSTNAME TEXT,
+      PROGRAMA TEXT, CODUSU INTEGER, PRIMARY KEY (NUFIN, DHEXCLUSAO));
+  `)
+  const insert = inserter(database)
+  // The same number, company, series and day on two printers: only CODMAQ tells them apart.
+  insert('INSERT INTO TGFCAN VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [
+    [1, 1, ' ', '2026-10-01', 900_001, '2026-10-02', 'Pedido repetido pelo cliente', 0],
+    [1, 1, ' ', '2026-10-01', null, '2026-10-02', 'Cupom refeito', 2],
+  ])
+  insert(
+    'INSERT INTO TGFCAB_EXC VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    LONG_GONE.notas.map((row) => [...row, ...DELETED_BY]),
+  )
+  insert(
+    'INSERT INTO TGFITE_EXC VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    LONG_GONE.itens.map((row) => [...row, ...DELETED_BY, 'OPERADOR']),
+  )
+  insert(
+    'INSERT INTO TGFFIN_EXC VALUES (?, ?, ?, ?, ?, ?)',
+    LONG_GONE.titulos.map((row) => [...row, ...DELETED_BY]),
+  )
+}
+
+/** A note's header and items written to the deletion lists, as when its key left once; the rows stay. */
+function listNote(database: DatabaseSync, nunota: number, at: string): boolean {
+  const kept = database
+    .prepare(
+      'INSERT INTO TGFCAB_EXC SELECT NUNOTA, TIPMOV, ?, DTALTER, ?, ?, ?, ? FROM TGFCAB WHERE NUNOTA = ?',
+    )
+    .run(at, ...DELETED_BY, nunota)
+  database
+    .prepare(
+      'INSERT INTO TGFITE_EXC SELECT NUNOTA, SEQUENCIA, ?, ?, ?, ?, ?, ? FROM TGFITE WHERE NUNOTA = ?',
+    )
+    .run(at, ...DELETED_BY, 'OPERADOR', nunota)
+  return kept.changes > 0
+}
+
+/** A confirmed note leaving as Sankhya's delete triggers record it: to the lists, then gone. */
+function removeNote(database: DatabaseSync, nunota: number, at: string): boolean {
+  const listed = listNote(database, nunota, at)
+  for (const table of ['TGFNFE', 'TGFITE', 'TGFCAB'])
+    database.prepare(`DELETE FROM ${table} WHERE NUNOTA = ?`).run(nunota)
+  return listed
+}
+
 /** What the test routes change between two reads: a note, a price, a NF-e's events, a new column, a table with no row. */
 export type CopyTables = Readonly<{
-  note(nunota: number, action: 'ALTERAR' | 'CRIAR' | 'APAGAR', at?: string): boolean
+  /**
+   * `APAGAR` leaves no trace, as a note never confirmed; `EXCLUIR` writes the deletion lists and
+   * removes; `LISTAR` writes them and removes nothing, as a live row whose key is listed.
+   */
+  note(
+    nunota: number,
+    action: 'ALTERAR' | 'CRIAR' | 'APAGAR' | 'EXCLUIR' | 'LISTAR',
+    at?: string,
+  ): boolean
   /** A product's price in table 1, written or removed with no change date, as `TGFEXC` mostly has it. */
   price(codprod: number, action: 'ALTERAR' | 'CRIAR' | 'APAGAR', value?: string): boolean
   nfe(nunota: number): boolean
@@ -59,6 +137,10 @@ const DESCRIPTIONS: Readonly<Record<string, string>> = {
   TGFVOL: 'Unidades',
   TGFCUS: 'Custos',
   TGFEXC: 'Preços',
+  TGFCAN: 'Notas Canceladas',
+  TGFCAB_EXC: 'Cabeçalhos Excluídos',
+  TGFITE_EXC: 'Itens Excluídos',
+  TGFFIN_EXC: 'Financeiro Excluído',
 }
 
 /** Units as a real installation names them: one text, upper and lower case, letters and digits. */
@@ -66,7 +148,7 @@ const UNITS = 'Bd CJ CT CX Cx DZ FD GL KG LT M2 M3 MT PC PR Pc RL SC TB UN Un VD
   ' ',
 )
 
-const DAY_COLUMNS = new Set(['DTNEG', 'DTREF', 'DTMOV', 'DTATUAL'])
+const DAY_COLUMNS = new Set(['DTNEG', 'DTREF', 'DTMOV', 'DTATUAL', 'DTCANC'])
 
 /** TDDCAM.TIPCAMPO from the double's declared type: a day or a day with the hour, a number, a CLOB, a BLOB, a text. */
 function tipcampo(name: string, declared: string): string {
@@ -160,6 +242,7 @@ function create(database: DatabaseSync, decimal: string): void {
     INSERT INTO TGFEXC VALUES (1, 10, 0, ' ', '12.50', NULL), (1, 11, 0, ' ', '8.00', NULL),
       (1, 12, 0, ' ', '30.00', '2026-11-10 08:00:00');
   `)
+  removalLists(database)
   database
     .prepare('UPDATE TGFPRO SET IMAGEM = ? WHERE CODPROD = 10')
     .run(Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0, 255))
@@ -267,6 +350,8 @@ export function copyTablesOn(database: DatabaseSync, decimal: string): CopyTable
   const emptied = new Set<string>()
   return {
     note(nunota, action, at = CHANGED_BY_TEST) {
+      if (action === 'EXCLUIR') return removeNote(database, nunota, at)
+      if (action === 'LISTAR') return listNote(database, nunota, at)
       if (action === 'APAGAR') database.prepare('DELETE FROM TGFNFE WHERE NUNOTA = ?').run(nunota)
       const done =
         action === 'APAGAR'

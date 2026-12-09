@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { defineConnector } from '@conexus/connector-sdk'
 import { sendTo, tableReachOf, walkTable } from '@conexus/connector-sdk/testing'
 import { z } from 'zod'
-import type { TableColumn, TableDeclaration, TablePosition } from '../index.ts'
+import type { TableDeclaration, TablePosition } from '../index.ts'
 import {
   discoverTables,
   lakeNameOf,
@@ -22,19 +22,11 @@ import {
   WIDE_COLUMNS,
   WINDOW_MONTHS,
 } from './fake-tables.ts'
-
-function tableOf(name: string): TableDeclaration {
-  return sankhya.tables?.declared.find((table) => table.name === name) ?? assert.fail(name)
-}
-
-async function columnsOf(name: string): Promise<readonly TableColumn[]> {
-  const found = await discoverTables(await tableReachOf(sankhya, sankhyaFake()))
-  return found.find(({ declaration }) => declaration.name === name)?.columns ?? assert.fail(name)
-}
+import { columnsOf, tableOf } from './test-copy-tables.ts'
 
 test('o Sankhya declara as tabelas que as sondas fecharam, e o dicionário dá a descrição e as colunas', async () => {
   const declared = sankhya.tables?.declared ?? []
-  assert.equal(declared.length, 49)
+  assert.equal(declared.length, 53)
   assert.partialDeepStrictEqual(tableOf('notas'), {
     label: 'Notas e pedidos',
     description:
@@ -237,6 +229,10 @@ test('o que a data limita: as quatro de movimento e as de janela; os cadastros e
     ['notas', 'DTALTER'],
     ['notas_itens', 'DTALTER'],
     ['financeiro', 'DTALTER'],
+    ...['notas_excluidas', 'notas_itens_excluidos', 'financeiro_excluido'].map((name) => [
+      name,
+      'DHEXCLUSAO',
+    ]),
     ['notas_impostos', 'DHALTER'],
     ['efd_st_media_diaria', 'DTREF'],
     ['estoque_contagens', 'DTCONTAGEM'],

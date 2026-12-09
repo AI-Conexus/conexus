@@ -14,6 +14,7 @@ export {
 } from './conformance-session.ts'
 export {
   assertListsWalk,
+  assertRemovalColumns,
   assertTreatedColumns,
   sendTo,
   tableReachOf,

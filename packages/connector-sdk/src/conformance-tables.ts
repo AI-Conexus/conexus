@@ -149,6 +149,24 @@ async function walkList(
   assert.deepEqual(asked.map(textOfRow).sort(), later.sort(), `${operation.id} since`)
 }
 
+/** The columns a removal list names are in the double's dictionary, on the list and on the table its rows leave. */
+export async function assertRemovalColumns(connector: Connector, fake: Fake): Promise<void> {
+  if (!connector.tables?.declared.some(({ removes }) => removes !== undefined)) return
+  const found = await discoverTables(await tableReachOf(connector, fake))
+  const columnsOf = new Map(
+    found.map(({ declaration, columns }) => [
+      declaration.name,
+      columns && new Set(columns.map(({ name }) => name)),
+    ]),
+  )
+  for (const { declaration } of found) {
+    const { name, removes } = declaration
+    if (removes === undefined) continue
+    for (const column of removes.key)
+      assert.ok(columnsOf.get(name)?.has(column) ?? true, `${name} lists no column ${column}`)
+  }
+}
+
 const TREATED_NAME = /^[a-z][a-z0-9_]*$/
 
 export async function assertTreatedColumns(connector: Connector, fake: Fake): Promise<void> {
