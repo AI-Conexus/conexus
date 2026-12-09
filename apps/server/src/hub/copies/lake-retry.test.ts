@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
-import type { ConnectionId, LakeRunFailureCode, LakeRunId, LakeTableName } from '@conexus/hub-api'
-import { LakeCopyRun, LakeRunId as LakeRunIdSchema, SourceTableId } from '@conexus/hub-api'
+import type { ConnectionId, LakeRunFailureCode, LakeRunId } from '@conexus/hub-api'
+import {
+  LakeCopyRun,
+  LakeRunId as LakeRunIdSchema,
+  LakeTableName,
+  SourceTableId,
+} from '@conexus/hub-api'
 import { call } from '../identity/test-hub.ts'
 import { AT_REGULAR, clockOn, fullDueIn, fullOf, NEXT_SUNDAY } from './test-lake-clock.ts'
 import { DAILY, finished, lakeCopyOn, NOTAS as MARKED } from './test-lake-copy.ts'
@@ -270,7 +275,7 @@ test('a tela lê a tentativa de cada rodada e a hora marcada; passar a Só manua
   const connection = await on.linked()
   const copy = { ...DAILY, tables: [MARKED] }
   assert.equal((await on.put(connection, copy)).statusCode, 200)
-  await finished(on, connection, [MARKED.name satisfies string as LakeTableName])
+  await finished(on, connection, [LakeTableName.parse(MARKED.name)])
   assert.equal((await on.run(connection)).statusCode, 202)
   await on.hub.lakeRuns.idle()
   const [open] = await on.rows(`select id from copies.lake_run where ended_at is null`)
@@ -290,7 +295,8 @@ test('a tela lê a tentativa de cada rodada e a hora marcada; passar a Só manua
   }
   const [stored] = await on.rows(`select retry_due_at from copies.lake_copy`)
   const run = await newest()
-  assert.deepEqual([run.attempt, run.retryAt], [1, (stored?.retry_due_at as Date).toISOString()])
+  assert.ok(stored?.retry_due_at instanceof Date)
+  assert.deepEqual([run.attempt, run.retryAt], [1, stored.retry_due_at.toISOString()])
 
   assert.equal((await on.put(connection, { ...copy, interval: 'MANUAL' })).statusCode, 200)
 

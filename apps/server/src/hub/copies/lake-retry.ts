@@ -1,6 +1,6 @@
-import type { ConnectionId, LakeRunFailureCode, LakeRunId } from '@conexus/hub-api'
-import { LAKE_ATTEMPTS, LAKE_RETRIED_CODES } from '@conexus/hub-api'
-import { and, desc, eq, isNotNull, ne, sql } from 'drizzle-orm'
+import type { LakeRunFailureCode, LakeRunId } from '@conexus/hub-api'
+import { ConnectionId, LAKE_ATTEMPTS, LAKE_RETRIED_CODES } from '@conexus/hub-api'
+import { and, desc, eq, isNotNull, isNull, ne, sql } from 'drizzle-orm'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import { NEXT_FULL, NOW } from './lake-due.ts'
 import { lakeCopy, lakeRun } from './tables.ts'
@@ -14,8 +14,10 @@ const WAIT_BASE = 3
 
 const RETRIED: ReadonlySet<LakeRunFailureCode> = new Set(LAKE_RETRIED_CODES)
 
-export function mayPass(code: LakeRunFailureCode): boolean {
-  return RETRIED.has(code)
+type End = Readonly<{ kind: 'ERROR'; code: LakeRunFailureCode } | { kind: 'COMPLETE' | 'INTERRUPTED' }>
+
+function mayPass(end: End): boolean {
+  return end.kind === 'ERROR' && RETRIED.has(end.code)
 }
 
 /** The connection's round closed last: the one whose retry is pending, and whose parameter is deleted again. */
@@ -32,7 +34,7 @@ export function lastClosedOf(tx: ReadTx, connection: ConnectionId) {
  * The copy's row, locked before any of its rounds' rows by every writer of a retry, as the clock's
  * claim already takes them, so none waits on another in a circle.
  */
-export async function lockCopy(tx: CommandTx, connection: ConnectionId) {
+async function lockCopy(tx: CommandTx, connection: ConnectionId) {
   const [copy] = await tx
     .select({
       pending: sql<boolean>`${lakeCopy.retryDueAt} is not null`,
@@ -45,14 +47,32 @@ export async function lockCopy(tx: CommandTx, connection: ConnectionId) {
   return copy
 }
 
+/** Taken by a close before it locks its round, when its end may set a try. */
+export async function lockForRetry(tx: CommandTx, run: LakeRunId, end: End): Promise<void> {
+  if (!mayPass(end)) return
+  const [open] = await tx
+    .select({ connectionId: lakeRun.connectionId })
+    .from(lakeRun)
+    .where(and(eq(lakeRun.id, run), isNull(lakeRun.endedAt)))
+  if (open !== undefined) await lockCopy(tx, ConnectionId.parse(open.connectionId))
+}
+
 /**
- * The next try of a round that failed, for the close that won it, its copy locked. None past the
- * last try, none under MANUAL.
+ * The next try of a round that failed, for the close that won it, after `lockForRetry`. None for a
+ * round a person stopped or that may not be tried, past the last try, or under MANUAL.
  */
 export async function setRetry(
   tx: CommandTx,
-  round: Readonly<{ connection: ConnectionId; run: LakeRunId; attempt: number }>,
+  round: Readonly<{
+    connection: ConnectionId
+    run: LakeRunId
+    attempt: number
+    retryable: boolean
+    stoppedBy: unknown
+  }>,
+  end: End,
 ): Promise<boolean> {
+  if (round.stoppedBy !== null || !round.retryable || !mayPass(end)) return false
   if (round.attempt >= LAKE_ATTEMPTS) return false
   const wait = FIRST_WAIT_SECONDS * WAIT_BASE ** (round.attempt - 1)
   const [set] = await tx

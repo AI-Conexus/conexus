@@ -19,7 +19,7 @@ import type { FailureLog, Scalar } from '../../platform/failure.ts'
 import { logFailure } from '../../platform/failure.ts'
 import type { StoppedTask } from '../runs/public.ts'
 import { resultLeft } from '../runs/public.ts'
-import { lockCopy, mayPass, setRetry } from './lake-retry.ts'
+import { lockForRetry, setRetry } from './lake-retry.ts'
 import { CopyTaskResult } from './lake-task.ts'
 import { lakeRun, lakeTable, lakeTableRun } from './tables.ts'
 
@@ -254,13 +254,7 @@ export async function closeLakeRun(
 ): Promise<CloseAnswer> {
   const closed = await deps.database.command(at, async (tx) => {
     const stillOpen = and(eq(lakeRun.id, close.run), isNull(lakeRun.endedAt))
-    if (close.end.kind === 'ERROR' && mayPass(close.end.code)) {
-      const [of] = await tx
-        .select({ connectionId: lakeRun.connectionId })
-        .from(lakeRun)
-        .where(stillOpen)
-      if (of !== undefined) await lockCopy(tx, ConnectionIdSchema.parse(of.connectionId))
-    }
+    await lockForRetry(tx, close.run, close.end)
     const [row] = await tx
       .select({
         connectionId: lakeRun.connectionId,
@@ -284,11 +278,8 @@ export async function closeLakeRun(
       .where(eq(lakeRun.id, close.run))
     const connectionId = ConnectionIdSchema.parse(row.connectionId)
     await counted(tx, { at, connectionId, run: close.run, end, tables: close.tables })
-    const { attempt, retryable } = row
-    const tried =
-      by === null && retryable && end.kind === 'ERROR' && mayPass(end.code)
-        ? await setRetry(tx, { connection: connectionId, run: close.run, attempt })
-        : false
+    const round = { ...row, connection: connectionId, run: close.run }
+    const tried = await setRetry(tx, round, end)
     return { won: { connectionId, end, by, tried }, lake: await lakeOf(tx, at.companyId) }
   })
   const of = { companyId: at.companyId, runId: close.run }
