@@ -4,7 +4,6 @@ import { expect, test } from 'vitest'
 import { hubServer } from '../../platform/test-hub.tsx'
 import {
   bound,
-  failed,
   LIST,
   listOf,
   MODEL_ID,
