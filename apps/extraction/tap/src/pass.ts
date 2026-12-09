@@ -268,12 +268,11 @@ export async function readTable(
   function emit(message: SingerMessage) {
     return deps.write(lineOf(message))
   }
-  const key = run.table.key.map((name) => name.toLowerCase())
   await emit({
     type: 'SCHEMA',
     stream: run.stream,
     schema: schemaOf(run.columns),
-    key_properties: key,
+    key_properties: run.table.key.map((name) => name.toLowerCase()),
   })
   const date = startDateLimits(run.table.mode) ? a.startDate : null
   const saved = run.whole ? undefined : before?.pass
