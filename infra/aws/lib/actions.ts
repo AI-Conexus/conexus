@@ -44,6 +44,15 @@ export const COPY_AREAS = ['raw', 'current'] as const
 export const TREAT_AREAS = ['tratado', 'negocio'] as const
 export const TREAT_READS = ['current'] as const
 
+/**
+ * What the treatment does to a table it swaps, through the S3 Tables API: `GetTable` for the version
+ * token and `RenameTable` for both renames (the card's U1 measured exactly these two).
+ */
+export const TREAT_TABLE_ACTIONS = ['s3tables:GetTable', 's3tables:RenameTable']
+
+/** What the treatment holds in Lake Formation on the tables of the areas it writes, as U1 measured. */
+export const TREAT_TABLE_GRANTS = ['SELECT', 'DESCRIBE', 'DROP']
+
 /** What the treatment changes in Glue: dbt drops a table and writes it again with an Athena `CREATE TABLE AS`. */
 export const TREAT_CHANGE_ACTIONS = ['glue:CreateTable', 'glue:DeleteTable', 'glue:UpdateTable']
 

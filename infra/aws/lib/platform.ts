@@ -17,6 +17,7 @@ import {
   READER_ACTIONS,
   TREAT_AREAS,
   TREAT_CHANGE_ACTIONS,
+  TREAT_TABLE_ACTIONS,
   WRITER_TABLE_ACTIONS,
 } from './actions.ts'
 import { copyPlatform } from './copy.ts'
@@ -147,6 +148,12 @@ function boundaryPolicy(stack: Stack, place: Place): iam.ManagedPolicy {
         resources: changedTableResources(`${BUCKET_PREFIX}*`, TREAT_AREAS).map((resource) =>
           place.arn('glue', resource),
         ),
+      }),
+      new iam.PolicyStatement({
+        sid: 'SwapTheTreatedTables',
+        actions: TREAT_TABLE_ACTIONS,
+        resources: [`${place.lakeTableBuckets}/table/*`],
+        conditions: { StringEquals: { 's3tables:namespace': [...TREAT_AREAS] } },
       }),
       new iam.PolicyStatement({
         sid: 'ReadTheRunParameters',

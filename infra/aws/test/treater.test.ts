@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import type { Call } from './iam.ts'
 import { allows, allowsWithin, asked, refusedGlueResources } from './iam.ts'
 import { CHANGE, lake, roleOf } from './lake-model.ts'
 import {
@@ -52,6 +53,12 @@ test('o papel que trata tem só as permissões da lista medida', () => {
         undefined,
       ],
       [
+        'SwapTheTreatedTables',
+        ['s3tables:GetTable', 's3tables:RenameTable'],
+        ['<Bucket.TableBucketARN>/table/*'],
+        { StringEquals: { 's3tables:namespace': ['tratado', 'negocio'] } },
+      ],
+      [
         'ReadTheCurrentTables',
         ['glue:GetDatabase', 'glue:GetTable'],
         [`${glue}:database/${catalog}/current`, `${glue}:table/${catalog}/current/*`],
@@ -83,7 +90,7 @@ test('o papel que trata tem só as permissões da lista medida', () => {
 test('o que trata não toca raw, não muda current, não lê parâmetro nem outra empresa', () => {
   const company = 'EmpresaTesteA0000000000000000001'
   const treater = roleOf('Treater', 'lagodeaaaaaa', company)
-  const boundary = statementsOf(find(readable('platform'), 'Boundary'))
+  const boundary = statementsOf(find(platform, 'Boundary'))
   const bucket = 'conexus-lagodeaaaaaa'
   for (const area of ['tratado', 'negocio']) {
     for (const action of CHANGE) {
@@ -122,12 +129,39 @@ test('o que trata não toca raw, não muda current, não lê parâmetro nem outr
   }
   const workgroup = `arn:aws:athena:${REGION}:${ACCOUNT}:workgroup/${bucket}`
   assert.equal(allows(treater, asked('athena:StartQueryExecution', workgroup)), false)
-  assert.ok(!treater.flatMap(actionsOf).some((action) => /^(s3tables|ssm|iam|sts):/.test(action)))
+  assert.ok(!treater.flatMap(actionsOf).some((action) => /^(ssm|iam|sts):/.test(action)))
+})
+
+const platform = readable('platform')
+const BUCKET = '<Bucket.TableBucketARN>'
+
+function onATable(action: string, namespace: string): Call {
+  const context = { 's3tables:namespace': namespace }
+  return { ...asked(action, `${BUCKET}/table/0b8f`), context }
+}
+
+test('a troca: o que trata renomeia só tabela de tratado e negocio, e o que escreve nunca', () => {
+  const treater = statementsOf(find(lake, 'Treater'))
+  const writer = statementsOf(find(lake, 'Writer'))
+  for (const action of ['s3tables:GetTable', 's3tables:RenameTable']) {
+    for (const area of ['tratado', 'negocio']) {
+      assert.equal(allows(treater, onATable(action, area)), true, `${action} ${area}`)
+    }
+    for (const area of ['raw', 'current']) {
+      assert.equal(allows(treater, onATable(action, area)), false, `${action} ${area}`)
+    }
+  }
+  for (const action of ['s3tables:DeleteTable', 's3tables:CreateTable', 's3tables:PutTableData']) {
+    assert.equal(allows(treater, onATable(action, 'tratado')), false, action)
+  }
+  for (const area of ['raw', 'current', 'tratado', 'negocio']) {
+    assert.equal(allows(writer, onATable('s3tables:RenameTable', area)), false, `escritor ${area}`)
+  }
 })
 
 test('o que trata acha o banco current, e não o raw: a tabela que falta volta como ausente, não como acesso negado', () => {
   const treater = roleOf('Treater', 'lagodeaaaaaa', 'EmpresaTesteA0000000000000000001')
-  const boundary = statementsOf(find(readable('platform'), 'Boundary'))
+  const boundary = statementsOf(find(platform, 'Boundary'))
   function database(area: string) {
     const catalog = 's3tablescatalog/conexus-lagodeaaaaaa'
     return asked(
@@ -139,7 +173,7 @@ test('o que trata acha o banco current, e não o raw: a tabela que falta volta c
   assert.equal(allows(treater, database('raw')), false)
 })
 
-test('o que trata lê current e cria em tratado e negocio pelo Lake Formation, e nada em raw', () => {
+test('o que trata lê current; cria, lê e apaga em tratado e negocio pelo Lake Formation, e nada em raw', () => {
   const principal = { DataLakePrincipalIdentifier: '<Treater.Arn>' }
   const catalogId = `${ACCOUNT}:s3tablescatalog/conexus-{LakeId}`
   const grants = Object.values(lake)
@@ -163,7 +197,17 @@ test('o que trata lê current e cria em tratado e negocio pelo Lake Formation, e
       'DESCRIBE',
     ]),
     granted(database('tratado'), ['DESCRIBE', 'CREATE_TABLE']),
+    granted({ Table: { CatalogId: catalogId, DatabaseName: 'tratado', TableWildcard: {} } }, [
+      'SELECT',
+      'DESCRIBE',
+      'DROP',
+    ]),
     granted(database('negocio'), ['DESCRIBE', 'CREATE_TABLE']),
+    granted({ Table: { CatalogId: catalogId, DatabaseName: 'negocio', TableWildcard: {} } }, [
+      'SELECT',
+      'DESCRIBE',
+      'DROP',
+    ]),
   ])
   assert.deepEqual(find(lake, 'TreatWorkGroup').Properties, {
     Name: 'conexus-{LakeId}-tratamento',
@@ -176,4 +220,48 @@ test('o que trata lê current e cria em tratado e negocio pelo Lake Formation, e
       ManagedQueryResultsConfiguration: { Enabled: true },
     },
   })
+})
+
+test('o teto deixa renomear tabela só em tratado e negocio de um lago, e nunca em raw ou current', () => {
+  const boundary = statementsOf(find(platform, 'Boundary'))
+  const table = `arn:aws:s3tables:${REGION}:${ACCOUNT}:bucket/conexus-lagodeaaaaaa/table/0b8f`
+  function renaming(namespace: string, resource = table) {
+    const context = { 's3tables:namespace': namespace }
+    return allows(boundary, { ...asked('s3tables:RenameTable', resource), context })
+  }
+  assert.equal(renaming('tratado'), true)
+  assert.equal(renaming('negocio'), true)
+  assert.equal(renaming('raw'), false)
+  assert.equal(renaming('current'), false)
+  assert.equal(renaming('tratado', table.replace('conexus-lagodeaaaaaa', 'outro-deposito')), false)
+})
+
+function inTheTreatedArea(action: string): Record<string, string> | undefined {
+  return action.startsWith('s3tables:') ? { 's3tables:namespace': 'tratado' } : undefined
+}
+
+test('o teto cobre cada permissão do papel que trata', () => {
+  const boundary = statementsOf(find(platform, 'Boundary'))
+  const treater = statementsOf(find(readable('lake'), 'Treater'))
+  const refused = treater.flatMap((statement) =>
+    actionsOf(statement).flatMap((action) =>
+      resourcesOf(statement)
+        .map((resource) =>
+          resource
+            .replaceAll(
+              '<Bucket.TableBucketARN>',
+              `arn:aws:s3tables:${REGION}:${ACCOUNT}:bucket/conexus-lagodeaaaaaa`,
+            )
+            .replaceAll('{LakeId}', 'lagodeaaaaaa')
+            .replaceAll('{CompanyId}', 'EmpresaTesteA0000000000000000001')
+            .replace(/\*$/, 'notas'),
+        )
+        .filter(
+          (resource) =>
+            !allows(boundary, { ...asked(action, resource), context: inTheTreatedArea(action) }),
+        )
+        .map((resource) => `${action} ${resource}`),
+    ),
+  )
+  assert.deepEqual(refused, [])
 })

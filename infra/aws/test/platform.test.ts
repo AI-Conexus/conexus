@@ -195,25 +195,6 @@ test('o teto recusa criar e apagar nas áreas da cópia, e deixa só mudar', () 
   }
 })
 
-test('o teto cobre cada permissão do papel que trata', () => {
-  const boundary = statementsOf(find(platform, 'Boundary'))
-  const treater = statementsOf(find(readable('lake'), 'Treater'))
-  const refused = treater.flatMap((statement) =>
-    actionsOf(statement).flatMap((action) =>
-      resourcesOf(statement)
-        .map((resource) =>
-          resource
-            .replaceAll('{LakeId}', 'lagodeaaaaaa')
-            .replaceAll('{CompanyId}', 'EmpresaTesteA0000000000000000001')
-            .replace(/\*$/, 'notas'),
-        )
-        .filter((resource) => !allows(boundary, asked(action, resource)))
-        .map((resource) => `${action} ${resource}`),
-    ),
-  )
-  assert.deepEqual(refused, [])
-})
-
 test('as ações do CloudFormation são só as cinco', () => {
   const cloudformation = allowed(hub).filter((action) => action.startsWith('cloudformation:'))
   assert.deepEqual(cloudformation.sort(), [

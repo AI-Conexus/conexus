@@ -4,7 +4,14 @@ import {
   aws_iam as iam,
   aws_lakeformation as lakeformation,
 } from 'aws-cdk-lib'
-import { catalogChain, TREAT_AREAS, TREAT_CHANGE_ACTIONS, TREAT_READS } from './actions.ts'
+import {
+  catalogChain,
+  TREAT_AREAS,
+  TREAT_CHANGE_ACTIONS,
+  TREAT_READS,
+  TREAT_TABLE_ACTIONS,
+  TREAT_TABLE_GRANTS,
+} from './actions.ts'
 import {
   RUN_RESULT_ROOT,
   stateBucket,
@@ -25,16 +32,26 @@ const TREAT_BYTES_CUTOFF = 10 * 1024 ** 3
  * The treatment task's role, with the list the laboratory proof measured (treatment card,
  * decision 4.2): it reads `current` and changes tables only in `tratado` and `negocio`.
  */
-export function treaterRole(stack: Stack, name: string, company: string): iam.Role {
+export function treaterRole(
+  stack: Stack,
+  name: string,
+  company: string,
+  bucketArn: string,
+): iam.Role {
   return companyTaskRole(stack, {
     id: 'Treater',
     roleName: `${name}${TREATER_SUFFIX}`,
     company,
-    statements: treaterStatements(stack, name, company),
+    statements: treaterStatements(stack, name, company, bucketArn),
   })
 }
 
-function treaterStatements(stack: Stack, name: string, company: string): iam.PolicyStatement[] {
+function treaterStatements(
+  stack: Stack,
+  name: string,
+  company: string,
+  bucketArn: string,
+): iam.PolicyStatement[] {
   function arn(service: string, resource: string): string {
     return `arn:${stack.partition}:${service}:${stack.region}:${stack.account}:${resource}`
   }
@@ -68,6 +85,12 @@ function treaterStatements(stack: Stack, name: string, company: string): iam.Pol
       sid: 'ChangeTheTreatedTables',
       actions: ['glue:GetTable', 'glue:GetTables', ...TREAT_CHANGE_ACTIONS],
       resources: TREAT_AREAS.map((area) => arn('glue', `table/${catalog}/${area}/*`)),
+    }),
+    new iam.PolicyStatement({
+      sid: 'SwapTheTreatedTables',
+      actions: TREAT_TABLE_ACTIONS,
+      resources: [`${bucketArn}/table/*`],
+      conditions: { StringEquals: { 's3tables:namespace': [...TREAT_AREAS] } },
     }),
     // Without `GetDatabase`, Athena answers a table missing from `current` as access denied.
     new iam.PolicyStatement({
@@ -138,9 +161,12 @@ export function treaterGrants(
     const tables = { table: { catalogId, databaseName: name, tableWildcard: {} } }
     grant(`TreaterReads${id}`, area, tables, ['SELECT', 'DESCRIBE'])
   }
-  // Whoever creates a table holds `ALL` on it, so the areas it writes grant nothing on tables.
+  // The card's U1 measured that without these three the role can neither read nor drop a table it
+  // built, so the written areas grant them on every table, present and future.
   for (const area of areas.writes) {
     const database = { database: { catalogId, name: area.namespace } }
     grant(`TreaterCreatesIn${area.node.id}`, area, database, ['DESCRIBE', 'CREATE_TABLE'])
+    const tables = { table: { catalogId, databaseName: area.namespace, tableWildcard: {} } }
+    grant(`TreaterSwapsIn${area.node.id}`, area, tables, TREAT_TABLE_GRANTS)
   }
 }

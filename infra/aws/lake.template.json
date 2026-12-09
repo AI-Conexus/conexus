@@ -1234,6 +1234,36 @@
                 },
                 {
                   "Action": [
+                    "s3tables:GetTable",
+                    "s3tables:RenameTable"
+                  ],
+                  "Condition": {
+                    "StringEquals": {
+                      "s3tables:namespace": [
+                        "tratado",
+                        "negocio"
+                      ]
+                    }
+                  },
+                  "Effect": "Allow",
+                  "Resource": {
+                    "Fn::Join": [
+                      "",
+                      [
+                        {
+                          "Fn::GetAtt": [
+                            "Bucket",
+                            "TableBucketARN"
+                          ]
+                        },
+                        "/table/*"
+                      ]
+                    ]
+                  },
+                  "Sid": "SwapTheTreatedTables"
+                },
+                {
+                  "Action": [
                     "glue:GetDatabase",
                     "glue:GetTable"
                   ],
@@ -1834,6 +1864,48 @@
         "Tratado"
       ]
     },
+    "TreaterSwapsInTratado": {
+      "Type": "AWS::LakeFormation::PrincipalPermissions",
+      "Properties": {
+        "Permissions": [
+          "SELECT",
+          "DESCRIBE",
+          "DROP"
+        ],
+        "PermissionsWithGrantOption": [],
+        "Principal": {
+          "DataLakePrincipalIdentifier": {
+            "Fn::GetAtt": [
+              "Treater77A1650D",
+              "Arn"
+            ]
+          }
+        },
+        "Resource": {
+          "Table": {
+            "CatalogId": {
+              "Fn::Join": [
+                "",
+                [
+                  {
+                    "Ref": "AWS::AccountId"
+                  },
+                  ":s3tablescatalog/conexus-",
+                  {
+                    "Ref": "LakeId"
+                  }
+                ]
+              ]
+            },
+            "DatabaseName": "tratado",
+            "TableWildcard": {}
+          }
+        }
+      },
+      "DependsOn": [
+        "Tratado"
+      ]
+    },
     "TreaterCreatesInNegocio": {
       "Type": "AWS::LakeFormation::PrincipalPermissions",
       "Properties": {
@@ -1867,6 +1939,48 @@
               ]
             },
             "Name": "negocio"
+          }
+        }
+      },
+      "DependsOn": [
+        "Negocio"
+      ]
+    },
+    "TreaterSwapsInNegocio": {
+      "Type": "AWS::LakeFormation::PrincipalPermissions",
+      "Properties": {
+        "Permissions": [
+          "SELECT",
+          "DESCRIBE",
+          "DROP"
+        ],
+        "PermissionsWithGrantOption": [],
+        "Principal": {
+          "DataLakePrincipalIdentifier": {
+            "Fn::GetAtt": [
+              "Treater77A1650D",
+              "Arn"
+            ]
+          }
+        },
+        "Resource": {
+          "Table": {
+            "CatalogId": {
+              "Fn::Join": [
+                "",
+                [
+                  {
+                    "Ref": "AWS::AccountId"
+                  },
+                  ":s3tablescatalog/conexus-",
+                  {
+                    "Ref": "LakeId"
+                  }
+                ]
+              ]
+            },
+            "DatabaseName": "negocio",
+            "TableWildcard": {}
           }
         }
       },

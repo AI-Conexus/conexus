@@ -68,7 +68,7 @@ export class LakeStack extends Stack {
     })
     const reader = readerRole(this, name, company)
     const writer = writerRole(this, name, company, bucket.attrTableBucketArn)
-    const treater = treaterRole(this, name, company)
+    const treater = treaterRole(this, name, company, bucket.attrTableBucketArn)
     treaterWorkGroup(this, name)
     new athena.CfnWorkGroup(this, 'WorkGroup', {
       name,

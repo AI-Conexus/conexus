@@ -28,7 +28,7 @@ test('o modelo leva só as peças da empresa', () => {
       'AWS::IAM::Role',
       'AWS::IAM::Role',
       'AWS::IAM::Role',
-      ...Array(10).fill('AWS::LakeFormation::PrincipalPermissions'),
+      ...Array(12).fill('AWS::LakeFormation::PrincipalPermissions'),
       ...Array(4).fill('AWS::S3Tables::Namespace'),
       'AWS::S3Tables::TableBucket',
     ],

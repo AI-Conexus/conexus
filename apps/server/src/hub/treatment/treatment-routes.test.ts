@@ -81,6 +81,14 @@ test('ciclo: a versão ligada conta mesmo depois de uma proposta que não lê ma
 
 for (const [lake, statement] of [
   ['de receita anterior', `update lake.company_lake set template = repeat('0', 64)`],
+  [
+    'da receita da v0.24.136',
+    `update lake.company_lake set template = 'a63dcd7263a23c9444ad0b07de74bf0655cf6c86da2789257b3140e33180393d'`,
+  ],
+  [
+    'da receita de antes da troca',
+    `update lake.company_lake set template = 'f8562356aa6b8b99fc28be22dc1011873ee369f02861085dacf51a69c997f886'`,
+  ],
   ['que não está pronto', `update lake.company_lake set state = 'creating'`],
   ['ausente', 'delete from lake.company_lake'],
 ] as const) {

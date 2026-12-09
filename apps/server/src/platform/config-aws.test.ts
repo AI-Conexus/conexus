@@ -29,9 +29,13 @@ test('configuração: as saídas da plataforma da cópia entram na configuraçã
   }
 })
 
-test('F15: o lago nascido da receita da v0.24.136 segue tratando depois que a receita muda', () => {
-  const published = TemplateVersion.parse(
+test('F15: nenhuma receita anterior à da troca segue tratando', () => {
+  const current = TemplateVersion.parse('b'.repeat(64))
+  assert.deepEqual([...treatableWith(current)], [current])
+  for (const earlier of [
     'a63dcd7263a23c9444ad0b07de74bf0655cf6c86da2789257b3140e33180393d',
-  )
-  assert.equal(treatableWith(TemplateVersion.parse('b'.repeat(64))).has(published), true)
+    'f8562356aa6b8b99fc28be22dc1011873ee369f02861085dacf51a69c997f886',
+  ]) {
+    assert.equal(treatableWith(current).has(TemplateVersion.parse(earlier)), false)
+  }
 })
