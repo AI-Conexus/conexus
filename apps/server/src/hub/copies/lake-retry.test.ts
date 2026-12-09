@@ -9,7 +9,6 @@ import {
   SourceTableId,
 } from '@conexus/hub-api'
 import { sql } from 'drizzle-orm'
-import type { Writer } from '../../platform/database.ts'
 import { queued as waitingOnLock } from '../../platform/test-database.ts'
 import { call } from '../identity/test-hub.ts'
 import { AT_REGULAR, clockOn, fullDueIn, fullOf, NEXT_SUNDAY } from './test-lake-clock.ts'
@@ -20,6 +19,7 @@ import { completed, lakeRunOn, queued, runsWith } from './test-lake-run.ts'
 const NOTAS = { source: 'TGFCAB', name: 'sankhya_notas', done: true }
 
 type RunEnd = Parameters<LakeRunOn['runs']['closeLakeRun']>[1]['end']
+type Claim = NonNullable<Parameters<LakeRunOn['runs']['iniciarRodada']>[4]>
 
 function failure(code: LakeRunFailureCode): RunEnd {
   return { kind: 'ERROR', code, table: null, system: null }
@@ -315,7 +315,7 @@ test('o fim que marca a tentativa, enquanto o rel√≥gio abre a rodada da mesma c√
   const run = await started(on, connection)
   let closing: ReturnType<typeof closed> | undefined
   // As the clock's claim takes them: the copy's row first, then the round, in one transaction.
-  const claim: Writer = (work) =>
+  const claim: Claim = (work) =>
     on.hub.test.database.command(on.at, async (tx) => {
       await tx.execute(
         sql`update copies.lake_copy set next_due_at = next_due_at where connection_id = ${connection}`,
