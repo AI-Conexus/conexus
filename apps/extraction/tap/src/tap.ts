@@ -14,9 +14,11 @@ import {
 import { z } from 'zod'
 import type { TapFailure } from './messages.ts'
 import { Catalog, catalogEntry, isSelected, TapState } from './messages.ts'
-import type { PassDeps, RunTable } from './pass.ts'
-import { readTable, tried } from './pass.ts'
+import type { RunTable } from './pass.ts'
+import { readTable } from './pass.ts'
 import { senderOf, sessionFor } from './source.ts'
+import type { PassDeps } from './tries.ts'
+import { tried } from './tries.ts'
 
 const Config = z.object({
   connector: z.string().min(1),

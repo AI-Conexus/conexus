@@ -26,6 +26,7 @@ test('a página cheia cuja última linha tem a chave nula, ou uma linha com outr
         readTable: {
           operation: { ...readTable.operation, answer: () => ({ kind: 'OK', value: { rows } }) },
           page: { rows: 2, bytes: 1_048_576 },
+          keys: 100,
           count: readTable.count,
         },
       },
@@ -69,6 +70,7 @@ test('a página cuja chave volta atrás é recusada: texto por bytes, número po
         readTable: {
           operation: { ...readTable.operation, answer: () => ({ kind: 'OK', value: { rows } }) },
           page: { rows: cells.length, bytes: 1_048_576 },
+          keys: 100,
           count: readTable.count,
         },
       },
