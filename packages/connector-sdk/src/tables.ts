@@ -243,14 +243,20 @@ type TableDefinition = Omit<TableDeclaration, 'name' | 'source' | 'removes'> & {
     | Readonly<{ kind: 'OPERATION'; operation: string; input: Readonly<Record<string, Scalar>> }>
 }
 
-/** A removal list names a declared source table by its whole key, the one a copy asks the source with. */
+/**
+ * A removal list names a declared source table by its whole key, the one a copy asks the source with,
+ * and is declared after it: a copy reads in this order, and a list asked about before its table is
+ * read removes the row of a key the source used again in between.
+ */
 function assertRemovals(declared: readonly TableDeclaration[]): void {
-  for (const list of declared) {
+  for (const [at, list] of declared.entries()) {
     const { removes } = list
     if (removes === undefined) continue
     const target = declared.find((each) => each.name === removes.table)
     if (target === undefined)
       throw new Error(`${list.name} removes from ${removes.table}, not declared`)
+    if (declared.indexOf(target) > at)
+      throw new Error(`${list.name} is declared before ${target.name}, which it removes from`)
     if (target.source.kind !== 'TABLE')
       throw new Error(`${list.name} removes from ${target.name}, which is no source table`)
     if (removes.key.length !== target.key.length)

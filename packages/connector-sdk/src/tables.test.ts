@@ -113,6 +113,7 @@ test('a lista do que saiu: defineTables recusa a que aponta tabela ou chave erra
   assert.deepEqual(defineTables({ declared: [notas, list] }).declared[1]?.removes, removes)
   const refused = [
     [[list], /not declared/],
+    [[list, notas], /declared before notas/],
     [[notas, { ...list, removes: { ...removes, key: ['NUNOTA', 'SEQUENCIA'] } }], /2 of the key/],
     [
       [
