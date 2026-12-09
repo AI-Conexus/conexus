@@ -21,7 +21,7 @@ import type { FailureLog, Scalar } from '../../platform/failure.ts'
 import { logFailure } from '../../platform/failure.ts'
 import type { StoppedTask } from '../runs/public.ts'
 import { resultLeft } from '../runs/public.ts'
-import { lockForRetry, setRetry } from './lake-retry.ts'
+import { lakeUpToDate, lockForRetry, setRetry } from './lake-retry.ts'
 import { CopyTaskResult } from './lake-task.ts'
 import { lakeRun, lakeTable, lakeTableRun } from './tables.ts'
 
@@ -317,20 +317,6 @@ export async function closeLakeRun(
   )
   if (lakeUpToDate(end)) await toldTreatment(deps, at, close.tables)
   return { kind: 'CLOSED', parameter }
-}
-
-/**
- * The errors that leave the lake holding what the round read: a failed delivery to the apps, a
- * table kept for coming back empty, a table whose column changed type while the others went on.
- */
-const LAKE_TAKEN: ReadonlySet<LakeRunFailureCode> = new Set([
-  'COPY_PUBLISH_FAILED',
-  'COPY_SOURCE_EMPTIED',
-  'COPY_COLUMN_TYPE_CHANGED',
-])
-
-function lakeUpToDate(end: RunEnd): boolean {
-  return end.kind === 'COMPLETE' || (end.kind === 'ERROR' && LAKE_TAKEN.has(end.code))
 }
 
 /**

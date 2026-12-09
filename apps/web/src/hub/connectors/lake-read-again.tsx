@@ -4,6 +4,7 @@ import { Button } from '../../ui/button.tsx'
 import type { MarkedTable, Table } from './lake-pick.ts'
 import {
   CANCEL,
+  columnBackText,
   EMPTY_CONFIRM,
   EMPTY_LEAD,
   emptyTitle,
@@ -17,7 +18,6 @@ import {
   READ_TABLE_AGAIN_LEAD,
   readAgainEffectText,
   readTableAgainTitle,
-  columnBackText,
   STOP_COPY,
   STOP_LEAD,
   STOP_OTHERS,

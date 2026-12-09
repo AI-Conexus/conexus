@@ -253,6 +253,23 @@ function pricesOn(database: DatabaseSync): CopyTables['price'] {
   }
 }
 
+function typesOn(database: DatabaseSync): CopyTables['changeType'] {
+  return (table, column, type, decimal) => {
+    const changed = database
+      .prepare('UPDATE TDDCAM SET TIPCAMPO = ? WHERE NOMETAB = ? AND NOMECAMPO = ?')
+      .run(type, table, column)
+    if (changed.changes === 0) return false
+    database
+      .prepare('DELETE FROM DECLARED_DECIMAL WHERE table_name = ? AND column_name = ?')
+      .run(table, column)
+    if (decimal !== undefined)
+      database
+        .prepare('INSERT INTO DECLARED_DECIMAL VALUES (?, ?, ?, ?)')
+        .run(table, column, decimal.precision, decimal.scale)
+    return true
+  }
+}
+
 /** The copy's tables on the double's database, described in its dictionary, and the changes the test routes make. */
 export function copyTablesOn(database: DatabaseSync, decimal: string): CopyTables {
   create(database, decimal)
@@ -301,20 +318,7 @@ export function copyTablesOn(database: DatabaseSync, decimal: string): CopyTable
       describe('TGFCAB')
       return name
     },
-    changeType(table, column, type, decimal) {
-      const changed = database
-        .prepare('UPDATE TDDCAM SET TIPCAMPO = ? WHERE NOMETAB = ? AND NOMECAMPO = ?')
-        .run(type, table, column)
-      if (changed.changes === 0) return false
-      database
-        .prepare('DELETE FROM DECLARED_DECIMAL WHERE table_name = ? AND column_name = ?')
-        .run(table, column)
-      if (decimal !== undefined)
-        database
-          .prepare('INSERT INTO DECLARED_DECIMAL VALUES (?, ?, ?, ?)')
-          .run(table, column, decimal.precision, decimal.scale)
-      return true
-    },
+    changeType: typesOn(database),
     empty(table) {
       if (!Object.hasOwn(DESCRIPTIONS, table) || emptied.has(table)) return false
       database.exec(

@@ -2,6 +2,7 @@ import { LAKE_TABLE_NAME_MAX, LAKE_TABLE_NAME_PATTERN } from '@conexus/app-contr
 import { z } from 'zod'
 import { CompanyId } from './companies.ts'
 import { ConnectionId, LakeUnavailable } from './connectors.ts'
+import { ChangedColumn } from './lake-columns.ts'
 import { defineOperation } from './operation.ts'
 
 export { LAKE_TABLE_NAME_MAX, LAKE_TABLE_NAME_PATTERN }
@@ -66,33 +67,6 @@ export const SystemMessage = z.object({
   message: z.string().max(SYSTEM_MESSAGE_MAX).nullable(),
 })
 export type SystemMessage = z.infer<typeof SystemMessage>
-
-/** A column's type as the lake holds it: the kit's types, with `json` held as `text`. */
-export const LAKE_COLUMN_TYPES = [
-  'text',
-  'numeric',
-  'bigint',
-  'date',
-  'timestamp',
-  'boolean',
-  'binary',
-] as const
-export const LakeColumnKind = z.object({
-  type: z.enum(LAKE_COLUMN_TYPES),
-  /** A `numeric` column's places as the source declared them; null when it declared none. */
-  decimal: z
-    .object({ precision: z.int().min(1).max(38), scale: z.int().min(0).max(38) })
-    .nullable(),
-})
-export type LakeColumnKind = z.infer<typeof LakeColumnKind>
-
-/** A column whose type changed in the source: the lake keeps `from` until a whole read of its table. */
-export const ChangedColumn = z.object({
-  name: z.string().min(1).max(60),
-  from: LakeColumnKind,
-  to: LakeColumnKind,
-})
-export type ChangedColumn = z.infer<typeof ChangedColumn>
 
 /** What the task's machine spent in a round, measured by the task itself; one for the whole round, never a table's. */
 export const LakeRunMachine = z.object({

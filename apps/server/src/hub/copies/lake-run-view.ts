@@ -132,8 +132,8 @@ export async function readerOf(
 
 function changedColumnOf(row: RunRow) {
   if (row.changedColumn === null) return null
-  const kind = (stored: unknown) => LakeColumnKind.parse(stored)
-  return { name: row.changedColumn, from: kind(row.changedFrom), to: kind(row.changedTo) }
+  const [from, to] = [row.changedFrom, row.changedTo].map((kind) => LakeColumnKind.parse(kind))
+  return { name: row.changedColumn, from, to }
 }
 
 /**
