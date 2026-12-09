@@ -72,6 +72,8 @@ names. A study or card reads 6 before it promises a system.
 
 ## Rules that decide most cases
 
+- For each lake table, choose its read mode and delete strategy from
+  [sync strategies](references/sync-strategies.md).
 - For what the template lacks, read `google-agenda/` and `mercado-livre/` (OAuth), `sankhya/`
   (pasted login, a read door, a write, tables) and `hubspot/` (only its table from a paged read: the
   rest has the shape from before the rebuild).

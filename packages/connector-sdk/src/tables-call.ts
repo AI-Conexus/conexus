@@ -42,11 +42,12 @@ function failed(
   }
 }
 
-export type TableStop = Readonly<{ kind: string; native?: Native; waitMs?: number | null }>
+export type TableStop = Readonly<{ kind: string; native?: Native | null; waitMs?: number | null }>
 
 /** A call that gave no value, as the kit's code: a 5xx, a 429, the network or a deadline is the source out of reach, which the adapter repeats; a 5xx and a deadline are also `smaller`, since fewer rows can clear them. */
 export function tableFailureOf(stop: TableStop): TableReadFailed {
-  const { kind, native } = stop
+  const { kind } = stop
+  const native = stop.native ?? undefined
   if (kind === 'AUTH_REFUSED' || kind === 'TOKEN_EXPIRED' || kind === 'NEEDS_REAUTH')
     return failed('COPY_SOURCE_NEEDS_REAUTH', native)
   if (kind === 'REFUSED') return failed('COPY_SOURCE_REFUSED', native)
