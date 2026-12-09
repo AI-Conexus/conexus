@@ -2,7 +2,6 @@ import { TestLevel, TREATMENT_TESTS_MAX, TreatTest } from '@conexus/hub-api'
 import { z } from 'zod'
 
 const KIND = z.enum(['NOT_NULL', 'UNIQUE', 'ACCEPTED_VALUES', 'RELATIONSHIP', 'MATCH'])
-export type TestKind = z.infer<typeof KIND>
 export const TEST_KINDS = KIND.options
 
 /**

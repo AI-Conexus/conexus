@@ -12,16 +12,28 @@ import { activeLine, NO_TREATMENT, proposalLine, READ_FAILED } from './text.ts'
 
 type Model = Extract<TreatedTable, { layer: 'negocio' }>
 
-/** What the bound version says about itself, with what its last run left. */
-function activeText(model: Model, tables: readonly TreatedTable[]): string | null {
+/**
+ * The bound version and what its last run left: one line when it built, the run on a line of its own,
+ * in red, when it held or failed.
+ */
+function Bound(props: { model: Model; tables: readonly TreatedTable[] }) {
+  const { model, tables } = props
   if (model.active === null) return null
-  const last = model.lastRun === null ? '' : ` · ${rowText(model, tables)}`
-  return `${activeLine(model.active)}${last}`
+  const run = model.lastRun === null ? null : rowText(model, tables)
+  const apart = isBad(model)
+  const line = activeLine(model.active)
+  return (
+    <>
+      <span className="text-text-2 tabular-nums">
+        {apart || run === null ? line : `${line} · ${run}`}
+      </span>
+      {apart && <span className="text-danger-text tabular-nums">{run}</span>}
+    </>
+  )
 }
 
 function Line(props: { companyId: CompanyId; model: Model; tables: readonly TreatedTable[] }) {
   const { companyId, model } = props
-  const active = activeText(model, props.tables)
   return (
     <Row>
       <div className="flex flex-wrap items-start justify-between gap-md px-sm py-md">
@@ -36,11 +48,7 @@ function Line(props: { companyId: CompanyId; model: Model; tables: readonly Trea
           {model.description !== '' && (
             <span className="break-words text-text-2">{model.description}</span>
           )}
-          {active !== null && (
-            <span className={isBad(model) ? 'text-danger-text' : 'text-text-2 tabular-nums'}>
-              {active}
-            </span>
-          )}
+          <Bound model={model} tables={props.tables} />
           {model.proposal !== null && (
             <span className="text-text-2">{proposalLine(model.proposal.number)}</span>
           )}
