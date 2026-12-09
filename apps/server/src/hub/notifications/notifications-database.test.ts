@@ -21,6 +21,7 @@ test('o banco do Hub fora: o aviso não sai, o processo imprime a causa e o pass
     sendMail: () => Promise.reject(new Error('no mail without a notification')),
     publicOrigin: TEST_ORIGIN,
     log,
+    noticed: () => Promise.reject(new Error('unused')),
   })
   const automationId = AutomationId.parse(`schedule_conexus-automation-${randomUUID()}`)
   await notify.automationRan({

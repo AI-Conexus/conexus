@@ -120,6 +120,7 @@ async function close(
     deps.log.info({ ...fieldsOf(companyId, closed.next), cause: 'COPY' }, 'TREATMENT_RUN_OPENED')
     launched(line, at, closed.next)
   }
+  if (closed.changes.length > 0) await deps.notify.treatmentChanged(closed.changes)
   return 'CLOSED'
 }
 

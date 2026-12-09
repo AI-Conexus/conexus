@@ -7,6 +7,7 @@ import type { LakeId } from '../../platform/aws.ts'
 import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'
 import { companiesWithConnections } from '../connectors/public.ts'
 import { companyScope } from '../copies/public.ts'
+import type { IdentityPorts } from '../identity/public.ts'
 import type { StoppedTask } from '../runs/public.ts'
 import { resultLeft } from '../runs/public.ts'
 import type { TreatmentReads } from './models.ts'
@@ -14,7 +15,10 @@ import { tablesAwaitingFirstCopy, treatModelsOf, treatmentLakeOf } from './model
 import type { LastStatus } from './select.ts'
 import { awaitingFirstCopy, selection } from './select.ts'
 import { treatmentModel, treatmentModelRun, treatmentRun, treatmentVersion } from './tables.ts'
+import { lastDecidedOf } from './model-runs.ts'
 import { ModelName, modelNameOf, TreatTaskResult } from './treat-task.ts'
+import type { TreatmentChange } from './treatment-notice.ts'
+import { noticesOf } from './treatment-notice.ts'
 
 type AfterCopy = (
   companyId: CompanyId,
@@ -135,6 +139,43 @@ async function activeVersions(tx: ReadTx) {
   return active
 }
 
+/** What a close reads besides the models: who may approve, to be told of what the close changed. */
+export type TreatmentClosing = TreatmentReads &
+  Readonly<{ identity: Pick<IdentityPorts, 'membersAllowed'> }>
+
+/**
+ * The changes this result makes to the models' standing, with who to tell, read before the result
+ * is written: "before" is the history without it.
+ */
+async function changesOf(
+  deps: TreatmentClosing,
+  tx: CommandTx,
+  a: Readonly<{
+    companyId: CompanyId
+    lakeId: string
+    run: TreatmentRunId
+    at: Date
+    end: TreatmentEnd
+  }>,
+): Promise<readonly TreatmentChange[]> {
+  if (a.end.kind !== 'RESULT') return []
+  const { models } = a.end.result
+  const before = await lastDecidedOf(
+    tx,
+    a.lakeId,
+    models.map((model) => model.name),
+  )
+  const notices = noticesOf(before, models)
+  if (notices.length === 0) return []
+  const recipients = await deps.identity.membersAllowed(tx, {
+    companyId: a.companyId,
+    action: 'approveTreatment',
+    locks: false,
+  })
+  const { companyId, run: runId, at } = a
+  return notices.map((notice) => ({ ...notice, companyId, runId, recipients, at }))
+}
+
 async function modelRunsWritten(
   tx: CommandTx,
   a: Readonly<{ companyId: CompanyId; run: TreatmentRunId; result: TreatTaskResult }>,
@@ -214,7 +255,7 @@ async function nextOf(
  * `UPDATE` repeats the open condition, so a lock that failed would still close the run once.
  */
 export async function closedIn(
-  deps: TreatmentReads,
+  deps: TreatmentClosing,
   tx: CommandTx,
   a: Readonly<{ companyId: CompanyId; run: TreatmentRunId; end: TreatmentEnd }>,
 ) {
@@ -224,6 +265,7 @@ export async function closedIn(
       attempt: treatmentRun.attempt,
       stoppedBy: treatmentRun.stoppedBy,
       pending: treatmentRun.pending,
+      lakeId: treatmentRun.lakeId,
     })
     .from(treatmentRun)
     .where(and(eq(treatmentRun.id, run), isNull(treatmentRun.endedAt)))
@@ -231,15 +273,17 @@ export async function closedIn(
   if (row === undefined) return null
   if (end.kind === 'RESULT' && end.result.attempt !== row.attempt) return null
   const state = closedOf(end, row.stoppedBy)
-  const ended = await tx
+  const [ended] = await tx
     .update(treatmentRun)
     .set({ ...state, endedAt: sql`now()` })
     .where(and(eq(treatmentRun.id, run), isNull(treatmentRun.endedAt)))
-    .returning({ id: treatmentRun.id })
-  if (ended.length === 0) return null
+    .returning({ at: treatmentRun.endedAt })
+  if (ended === undefined || ended.at === null) return null
+  const { lakeId } = row
+  const changes = await changesOf(deps, tx, { ...{ companyId, lakeId, run, end }, at: ended.at })
   if (end.kind === 'RESULT') await modelRunsWritten(tx, { companyId, run, result: end.result })
   const next = state.state === 'STOPPED' ? null : await nextOf(deps, tx, companyId, row.pending)
-  return { state, next }
+  return { state, next, changes }
 }
 
 /** Every open run, by company: the queue consumer's round on the Hub's start. */

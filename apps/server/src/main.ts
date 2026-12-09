@@ -167,7 +167,10 @@ export function subjectsOf(deps: SubjectDeps) {
   const { appsDomain, sealKeys } = config
   const appRemoval = createAppRemoval(deps)
   const network = createNetwork({ database, identity, log })
-  const notifications = notificationsOf({ ...deps, identity, publicOrigin: config.publicOrigin })
+  const notifications = notificationsOf({
+    ...{ ...deps, identity, publicOrigin: config.publicOrigin },
+    noticed: (...args) => treatment.noticed(...args),
+  })
   const conversations = conversationsOf({
     ...{ log, mastraPool: deps.mastraPool, automationClock: config.automationClock },
     ...{ lakeRuns: () => lakeRuns, lakeClock: () => lakeClock },
@@ -218,7 +221,11 @@ export function subjectsOf(deps: SubjectDeps) {
   })
   const treatment = createTreatment({
     ...{ database, identity, log, source: connectors.copies, tasks: deps.copyTasks },
-    ...{ treatable: config.aws.treatable, watch: () => lakeRuns.watch },
+    ...{
+      treatable: config.aws.treatable,
+      watch: () => lakeRuns.watch,
+      notify: notifications.notify,
+    },
   })
   const { access, dataGrants } = accessOf({ ...deps, sources: connectors.access })
   const { data, dataReads } = dataOf({

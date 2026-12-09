@@ -1,9 +1,12 @@
 import { ModelRunView, PAGE_SIZE, RunView } from '@conexus/hub-api'
 import { and, desc, eq, getTableColumns, inArray, max, ne } from 'drizzle-orm'
+import { z } from 'zod'
 import type { LakeId } from '../../platform/aws.ts'
 import type { ReadTx } from '../../platform/database.ts'
 import { memberNameColumn } from '../identity/public.ts'
 import { treatmentModelRun, treatmentRun } from './tables.ts'
+import { ModelName } from './treat-task.ts'
+import type { BeforeStatus } from './treatment-notice.ts'
 
 const RUN_COLUMNS = { ...getTableColumns(treatmentModelRun), at: treatmentRun.endedAt }
 
@@ -22,6 +25,29 @@ export async function lastModelRunsOf(tx: ReadTx, lakeId: LakeId | null, names: 
       ),
     )
     .orderBy(treatmentModelRun.name, desc(treatmentRun.startedAt))
+}
+
+const Decided = z.enum(['BUILT', 'HELD'])
+
+/** The last `BUILT` or `HELD` status of each model in the lake: a failed or skipped run says nothing about the data. */
+export async function lastDecidedOf(tx: ReadTx, lakeId: string, names: readonly string[]) {
+  if (names.length === 0) return new Map<ModelName, BeforeStatus>()
+  const rows = await tx
+    .selectDistinctOn([treatmentModelRun.name], {
+      name: treatmentModelRun.name,
+      status: treatmentModelRun.status,
+    })
+    .from(treatmentModelRun)
+    .innerJoin(treatmentRun, eq(treatmentRun.id, treatmentModelRun.runId))
+    .where(
+      and(
+        eq(treatmentRun.lakeId, lakeId),
+        inArray(treatmentModelRun.name, [...names]),
+        inArray(treatmentModelRun.status, Decided.options),
+      ),
+    )
+    .orderBy(treatmentModelRun.name, desc(treatmentRun.startedAt))
+  return new Map(rows.map((row) => [ModelName.parse(row.name), Decided.parse(row.status)]))
 }
 
 /** The end of the last run of each model that built it, by model name; a model that never built is absent. */

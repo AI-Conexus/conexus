@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
+import { CompanyId, PersonId, TreatmentRunId } from '@conexus/hub-api'
+import { ModelName } from '../treatment/public.ts'
 import { call, post } from '../identity/test-hub.ts'
 import { codeOf, memberOn, plantCompany } from '../identity/test-library.ts'
 import { bellOf, endedRun, notifying } from './test-notifications.ts'
@@ -166,4 +168,85 @@ test('o sino ordena pelo microssegundo: duas linhas do mesmo milissegundo ficam 
     bell.notifications.map((each) => each.id),
     [newer, older],
   )
+})
+
+type Changes = Parameters<
+  Awaited<ReturnType<typeof notifying>>['hub']['notify']['treatmentChanged']
+>[0]
+
+/** A treatment run's changes for these people, as the close hands them to the notices. */
+function changed(
+  on: Awaited<ReturnType<typeof notifying>>,
+  recipients: readonly string[],
+  names: readonly string[],
+  at: Date,
+  run = randomUUID(),
+): Changes {
+  return names.map((name) => ({
+    companyId: CompanyId.parse(on.companyId),
+    runId: TreatmentRunId.parse(run),
+    name: ModelName.parse(`tratado__${name}`),
+    kind: 'HELD' as const,
+    recipients: recipients.map((each) => PersonId.parse(each)),
+    at,
+  }))
+}
+
+test('avisos de tratamento: a página, o número e a marcação leem os avisos com a continuação de hoje; os de automação já gravados seguem lidos; o insert repetido não grava nada', async (t) => {
+  const on = await notifying(t)
+  const bia = await memberOn(on.hub, on.companyId, BIA, 'admin')
+  await on.hub.notify.automationRan(endedRun(on, { trigger: 'MANUAL' }))
+  const at = new Date()
+  const names = ['venda', 'compra']
+  const first = changed(on, [on.ana.id, bia.id], names, at)
+  await on.hub.notify.treatmentChanged(first)
+  await on.hub.notify.treatmentChanged(first)
+
+  const bell = await bellOf(on.hub, on.ana, on.company)
+  assert.deepEqual(
+    bell.notifications.map((each) => [each.kind, each.table ?? null, each.read]),
+    [
+      ['TREATMENT_HELD', null, false],
+      ['TREATMENT_HELD', null, false],
+      ['AUTOMATION_DONE', null, false],
+    ],
+    'the table of a notice is null once it left; the stored automation notice still reads',
+  )
+  assert.equal(bell.unread, 3)
+  assert.equal((await bellOf(on.hub, bia, on.company)).unread, 2, 'each one has their own')
+  assert.equal(on.mail.sent.length, 4, 'a repeated insert writes and mails nothing')
+
+  const [newest] = bell.notifications
+  assert.equal(
+    (await post(on.hub, on.ana, `${on.company}/notifications/read`, { ids: [newest?.id] }))
+      .statusCode,
+    204,
+  )
+  assert.equal((await bellOf(on.hub, on.ana, on.company)).unread, 2)
+  assert.equal(
+    (await post(on.hub, on.ana, `${on.company}/notifications/read`, { all: true })).statusCode,
+    204,
+  )
+  assert.equal((await bellOf(on.hub, on.ana, on.company)).unread, 0)
+  assert.equal((await bellOf(on.hub, bia, on.company)).unread, 2, 'marcar é só das dela')
+})
+
+test('#1630: 31 avisos do mesmo instante passam em páginas, sem repetir e sem pular', async (t) => {
+  const on = await notifying(t)
+  const names = Array.from({ length: 31 }, (_, index) => `tabela_${index}`)
+  await on.hub.notify.treatmentChanged(
+    changed(on, [on.ana.id], names, new Date('2026-12-09T12:00:00Z')),
+  )
+  const first = await bellOf(on.hub, on.ana, on.company)
+  assert.equal(first.notifications.length, 30)
+  assert.equal(first.next.kind, 'MORE')
+  const page = first.next.kind === 'MORE' ? first.next.page : ''
+  const second = await bellOf(on.hub, on.ana, on.company, page)
+  assert.equal(second.notifications.length, 1)
+  assert.deepEqual(second.next, { kind: 'END' })
+  const ids = [...first.notifications, ...second.notifications].map((each) => each.id)
+  assert.equal(new Set(ids).size, 31, 'no repeat')
+  const stored = await on.hub.test.asOwner('select id from notifications.notification')
+  assert.deepEqual(new Set(ids), new Set(stored.map((row) => row.id)), 'no skip')
+  assert.equal(new Set(first.notifications.map((each) => each.createdAt)).size, 1, 'one instant')
 })

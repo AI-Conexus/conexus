@@ -8,7 +8,6 @@ import {
   pgSchema,
   text,
   timestamp,
-  unique,
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
@@ -28,12 +27,16 @@ function listOf(codes: readonly string[]) {
 }
 
 const FAILURE_CODES = listOf(AutomationFailureCode.options)
+// The two families of a notification, which the partial indexes and the checks tell apart by kind.
+export const AUTOMATION_KINDS = sql`kind like 'AUTOMATION_%'`
+export const TREATMENT_KINDS = sql`kind like 'TREATMENT_%'`
 // A notification is its person's alone: the company's routes reach only their own rows.
 const OWN = sql`company_id = ${scoped.companyId} and person_id = ${scoped.personId}`
 
 /**
- * What the Hub tells a person: an automation's run ended (step 24.2, U2). One per run, by
- * `(company_id, run_id)`, so a repeated step tells nothing twice. The row leaves with its person or
+ * What the Hub tells a person: an automation's run ended (step 24.2, U2), or a treated table held or
+ * came back (#1673, U7). An automation's run tells once, by `(company_id, run_id)`; a treatment run
+ * tells each person once per model, so a repeated step tells nothing twice. The row leaves with its person or
  * its company by the foreign keys' cascade (data D17), so no release deletes it. `project_id` and
  * `automation_id` are only the place and the automation named, for the address (no foreign key:
  * the automation is Mastra's row, and a deleted Projeto or automation leaves its notification).
@@ -45,8 +48,9 @@ export const notification = notifications.table(
     companyId: text('company_id').notNull(),
     personId: text('person_id').notNull(),
     kind: text('kind').notNull(),
-    automationId: text('automation_id').notNull(),
-    automationName: text('automation_name').notNull(),
+    automationId: text('automation_id'),
+    automationName: text('automation_name'),
+    modelName: text('model_name'),
     projectId: text('project_id'),
     conversationId: uuid('conversation_id'),
     failureCode: text('failure_code'),
@@ -67,7 +71,17 @@ export const notification = notifications.table(
     }).onDelete('cascade'),
     check(
       'notification_kind',
-      sql`${table.kind} in ('AUTOMATION_DONE', 'AUTOMATION_FAILED', 'AUTOMATION_PAUSED')`,
+      sql`${table.kind} in ('AUTOMATION_DONE', 'AUTOMATION_FAILED', 'AUTOMATION_PAUSED', 'TREATMENT_HELD', 'TREATMENT_BACK')`,
+    ),
+    // The automation's two columns belong to its kinds, the model's to the treatment's.
+    check(
+      'notification_automation',
+      sql`(${AUTOMATION_KINDS}) = (${table.automationId} is not null and ${table.automationName} is not null) and (${TREATMENT_KINDS}) = (${table.automationId} is null and ${table.automationName} is null)`,
+    ),
+    check(
+      'notification_treatment',
+      sql`(${TREATMENT_KINDS}) = (${table.modelName} is not null and ${table.modelName} ~ '^(tratado|negocio)__[a-z][a-z0-9_]{0,59}$')
+        and (${AUTOMATION_KINDS} or (${table.projectId} is null and ${table.conversationId} is null and ${table.failureCode} is null))`,
     ),
     // What each kind carries, as `NotificationRow` reads it: one bad row would fail the whole bell.
     check(
@@ -82,7 +96,12 @@ export const notification = notifications.table(
       'notification_paused',
       sql`${table.kind} <> 'AUTOMATION_PAUSED' or (${table.conversationId} is null and ${table.failureCode} is null)`,
     ),
-    unique('notification_run_key').on(table.companyId, table.runId),
+    uniqueIndex('notification_automation_run_key')
+      .on(table.companyId, table.runId)
+      .where(AUTOMATION_KINDS),
+    uniqueIndex('notification_treatment_key')
+      .on(table.companyId, table.runId, table.personId, table.modelName)
+      .where(TREATMENT_KINDS),
     index('notification_person_created').on(
       table.companyId,
       table.personId,

@@ -12,6 +12,7 @@ import { z } from 'zod'
 import type { CopyTasks, LakeStacks, LakeTables, Where } from '../../platform/aws.ts'
 import { createAws, LakeId } from '../../platform/aws.ts'
 import { TemplateVersion } from '../../platform/config-aws.ts'
+import { MailApiUrl } from '../../platform/config.ts'
 import { testAws } from '../../platform/test-aws.ts'
 import { awsServer } from '../../platform/test-aws-server.ts'
 import { silent } from '../../platform/test-database.ts'
@@ -45,6 +46,8 @@ type Options = {
   catalog?: readonly Connector[]
   /** Earlier recipes whose lakes still treat, as `TREATABLE_BEFORE` lists them (card F15). */
   treatableBefore?: readonly TemplateVersion[]
+  /** The mail provider's double the Hub sends to (`mailServer`), for a test that reads the e-mails. */
+  mailUrl?: string
 }
 
 type Double = Awaited<ReturnType<typeof awsServer>>
@@ -63,6 +66,7 @@ function hubOf(t: TestContext, doubles: { aws: Double; origin: string }, options
       ...config,
       connectorOrigins: new Map([['sankhya', doubles.origin]]),
       aws: awsOf(doubles.aws, options),
+      ...(options.mailUrl === undefined ? {} : { mailApiUrl: MailApiUrl.parse(options.mailUrl) }),
     }),
     {
       ...(now === undefined ? {} : { now: () => now }),

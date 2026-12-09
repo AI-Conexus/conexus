@@ -54,7 +54,10 @@ test('duas rodadas depois de um HELD: o resultado grava o modelo como HELD sem l
   const again = TreatTaskResult.parse(
     JSON.parse(treatResult(first.id, [held, built('tratado__sankhya_parceiros', 4)])),
   )
-  const reads = { source: on.hub.connectors.copies, treatable: on.config.aws.treatable }
+  const reads = {
+    ...{ source: on.hub.connectors.copies, treatable: on.config.aws.treatable },
+    identity: on.hub.identity,
+  }
   const repeated = await on.hub.test.database.command(on.at, (tx) =>
     closedIn(reads, tx, {
       companyId: on.companyId,

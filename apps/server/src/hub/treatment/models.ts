@@ -82,7 +82,11 @@ export async function versionOf(tx: ReadTx, modelId: TreatmentModelId, number: n
   return version
 }
 
-async function markedAndTemplatesOf(reads: TreatmentReads, tx: ReadTx, companyId: CompanyId) {
+export async function markedAndTemplatesOf(
+  reads: TreatmentReads,
+  tx: ReadTx,
+  companyId: CompanyId,
+) {
   const marked = await markedTablesOf(tx)
   const treatedOf = await reads.source.treatedLookup(tx, companyId)
   const templates = marked

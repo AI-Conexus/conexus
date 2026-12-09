@@ -635,7 +635,7 @@ changes, reread the line it names.
   directly is the measured alternative of 117 packages/68,136,787 bytes, including CLI tools.
 - **Packaging.** Native esbuild 0.28.2 bundles, for us, `invitation-email.tsx` (which also exports the
   recovery template of `password-recovery-email.tsx`; both sit in the page of `mail-frame.tsx`) and
-  `automation-email.tsx` of the notifications (in the same page through
+  `notification-email.tsx` of the notifications (the automation e-mail and `treatment-email.tsx`, in the same page through
   `identity/public-mail.tsx`) as two ignored ESM artifacts, one command each, with
   React/DOM 19.2.4 pinned independently from the web. Native aliases resolve those
   versions; the build replaces the dependencies' development-mode constant. No runtime environment

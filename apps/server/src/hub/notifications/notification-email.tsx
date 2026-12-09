@@ -81,3 +81,6 @@ export async function renderAutomation(
   const html = await render(<AutomationEmail {...props} />)
   return { html, text: toPlainText(html) }
 }
+
+/** The treatment's e-mail is in this bundle too: one render artifact serves the notifications. */
+export { renderTreatment } from './treatment-email.tsx'

@@ -1,0 +1,161 @@
+import { randomUUID } from 'node:crypto'
+import type { CompanyId, NoticedTable, PersonId } from '@conexus/hub-api'
+import { noticedTablePath } from '@conexus/hub-api'
+import type { PublicOrigin } from '../../platform/config.ts'
+import type { Database, Scope } from '../../platform/database.ts'
+import { databaseFailure } from '../../platform/database.ts'
+import type { FailureLog, Scalar } from '../../platform/failure.ts'
+import { Failure, logFailure } from '../../platform/failure.ts'
+import type { SendMail } from '../../platform/mail.ts'
+import type { IdentityPorts } from '../identity/public.ts'
+import type { NoticedTables, TreatmentChange } from '../treatment/public.ts'
+import { treatmentMail } from './mail.ts'
+import { notification, TREATMENT_KINDS } from './tables.ts'
+
+type Deps = {
+  database: Database
+  identity: Pick<IdentityPorts, 'peopleNamed'>
+  sendMail: SendMail
+  publicOrigin: PublicOrigin
+  log: FailureLog
+  noticed: NoticedTables
+}
+
+/** A notice that was written, the one a person is mailed for. */
+type Written = Readonly<{ change: TreatmentChange; personId: PersonId }>
+
+/** The hour of a run reads in the zone of the copies' schedule, the one the Hub keeps a day in. */
+const HOUR = new Intl.DateTimeFormat('pt-BR', {
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+  timeZone: 'America/Sao_Paulo',
+})
+
+const KINDS = { HELD: 'TREATMENT_HELD', BACK: 'TREATMENT_BACK' } as const
+
+function scopeOf(companyId: CompanyId, personId: PersonId): Scope {
+  return { kind: 'COMPANY', companyId, personId }
+}
+
+function fieldsOf(change: TreatmentChange) {
+  const { companyId, runId, name, kind } = change
+  return { companyId, runId, model: name, kind: KINDS[kind] }
+}
+
+/** One person's notice of the change, once: whether this write is the new one (a repeated close writes nothing). */
+async function recorded(deps: Deps, change: TreatmentChange, personId: PersonId) {
+  const [inserted] = await deps.database.command(scopeOf(change.companyId, personId), (tx) =>
+    tx
+      .insert(notification)
+      .values({
+        id: randomUUID(),
+        companyId: change.companyId,
+        personId,
+        kind: KINDS[change.kind],
+        modelName: change.name,
+        runId: change.runId,
+        createdAt: change.at,
+      })
+      .onConflictDoNothing({
+        target: [
+          notification.companyId,
+          notification.runId,
+          notification.personId,
+          notification.modelName,
+        ],
+        where: TREATMENT_KINDS,
+      })
+      .returning({ id: notification.id }),
+  )
+  return inserted !== undefined
+}
+
+/** A refused e-mail, printed with the failure's own fields and never the address (security S40). */
+function mailRefused(deps: Deps, change: TreatmentChange, failure: Failure): void {
+  function print(fields: Record<string, Scalar>): void {
+    deps.log.error(fields, 'TREATMENT_MAIL_FAILED')
+  }
+  logFailure({ info: print, error: print }, failure, {
+    ...fieldsOf(change),
+    failure: failure.code,
+  })
+}
+
+/** What the table is called to the person, and where it opens: a table that left is its name, and the company's page. */
+function placeOf(change: TreatmentChange, table: NoticedTable | undefined) {
+  const { companyId, name } = change
+  if (table === undefined)
+    return { label: name.slice(name.indexOf('__') + 2), path: `/companies/${companyId}` }
+  const label = table.layer === 'tratado' ? table.label : table.name
+  return { label, path: noticedTablePath(companyId, table) }
+}
+
+async function mailed(
+  deps: Deps,
+  written: Written,
+  tables: ReadonlyMap<string, NoticedTable>,
+): Promise<void> {
+  const { change, personId } = written
+  try {
+    const named = await deps.database.read(scopeOf(change.companyId, personId), (tx) =>
+      deps.identity.peopleNamed(tx, [personId]),
+    )
+    const to = named.get(personId)?.email
+    if (to === undefined) {
+      return mailRefused(
+        deps,
+        change,
+        new Failure('INTERNAL_UNEXPECTED', { details: { reason: 'MEMBER' } }),
+      )
+    }
+    const { label, path } = placeOf(change, tables.get(change.name))
+    await deps.sendMail(
+      await treatmentMail({
+        to,
+        table: label,
+        kind: KINDS[change.kind],
+        at: HOUR.format(change.at),
+        link: `${deps.publicOrigin}${path}`,
+      }),
+    )
+  } catch (error) {
+    mailRefused(deps, change, databaseFailure(error))
+  }
+}
+
+/**
+ * The notice of each change for each person who may approve, then the e-mail of each notice that
+ * was new. It never throws: the close that told it has committed, and a refusal is printed.
+ */
+export async function treatmentChanged(
+  deps: Deps,
+  changes: readonly TreatmentChange[],
+): Promise<void> {
+  const written: Written[] = []
+  for (const change of changes) {
+    for (const personId of change.recipients) {
+      try {
+        if (!(await recorded(deps, change, personId))) continue
+        deps.log.info(fieldsOf(change), 'NOTIFICATION_CREATED')
+        written.push({ change, personId })
+      } catch (error) {
+        logFailure(deps.log, databaseFailure(error), fieldsOf(change), 'TREATMENT_NOTICE_FAILED')
+      }
+    }
+  }
+  const [first] = written
+  if (first === undefined) return
+  const { companyId } = first.change
+  const names = changes.map((change) => change.name)
+  let tables: ReadonlyMap<string, NoticedTable> = new Map()
+  try {
+    tables = await deps.database.read(scopeOf(companyId, first.personId), (tx) =>
+      deps.noticed(tx, companyId, names),
+    )
+  } catch (error) {
+    for (const each of written) mailRefused(deps, each.change, databaseFailure(error))
+    return
+  }
+  for (const each of written) await mailed(deps, each, tables)
+}

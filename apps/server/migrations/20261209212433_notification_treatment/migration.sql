@@ -1,0 +1,11 @@
+-- contract: the one unique key splits in two partial indexes and the kind check takes two kinds, so no stored row changes and the automation columns only lose NOT NULL; the previous image still reads every row, but its automation insert names the dropped key as its conflict target and is refused until the new image runs, which the notice's own try block prints and the run survives (data D6).
+ALTER TABLE "notifications"."notification" DROP CONSTRAINT "notification_run_key";--> statement-breakpoint
+ALTER TABLE "notifications"."notification" ADD COLUMN "model_name" text;--> statement-breakpoint
+ALTER TABLE "notifications"."notification" ALTER COLUMN "automation_id" DROP NOT NULL;--> statement-breakpoint
+ALTER TABLE "notifications"."notification" ALTER COLUMN "automation_name" DROP NOT NULL;--> statement-breakpoint
+CREATE UNIQUE INDEX "notification_automation_run_key" ON "notifications"."notification" ("company_id","run_id") WHERE kind like 'AUTOMATION_%';--> statement-breakpoint
+CREATE UNIQUE INDEX "notification_treatment_key" ON "notifications"."notification" ("company_id","run_id","person_id","model_name") WHERE kind like 'TREATMENT_%';--> statement-breakpoint
+ALTER TABLE "notifications"."notification" ADD CONSTRAINT "notification_automation" CHECK ((kind like 'AUTOMATION_%') = ("automation_id" is not null and "automation_name" is not null) and (kind like 'TREATMENT_%') = ("automation_id" is null and "automation_name" is null));--> statement-breakpoint
+ALTER TABLE "notifications"."notification" ADD CONSTRAINT "notification_treatment" CHECK ((kind like 'TREATMENT_%') = ("model_name" is not null and "model_name" ~ '^(tratado|negocio)__[a-z][a-z0-9_]{0,59}$')
+        and (kind like 'AUTOMATION_%' or ("project_id" is null and "conversation_id" is null and "failure_code" is null)));--> statement-breakpoint
+ALTER TABLE "notifications"."notification" DROP CONSTRAINT "notification_kind", ADD CONSTRAINT "notification_kind" CHECK ("kind" in ('AUTOMATION_DONE', 'AUTOMATION_FAILED', 'AUTOMATION_PAUSED', 'TREATMENT_HELD', 'TREATMENT_BACK'));

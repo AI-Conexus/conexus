@@ -63,6 +63,9 @@ export type Bell = {
     projectId: string | null
     conversationId?: string | null
     code?: string
+    /** A treatment notice's table; null when it left. */
+    table?: { layer: string; name: string; label?: string; id?: string } | null
+    createdAt: string
   }[]
   unread: number
   next: Next
