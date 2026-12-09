@@ -8,7 +8,7 @@ import { readsTable } from '../identity/public.ts'
 import type { CompanyScope } from './lake-close.ts'
 import { lakeOf } from './lake-close.ts'
 import type { ProgressDeps, ProgressOf } from './lake-run-view.ts'
-import { progressOf, RUN_COLUMNS, runViewOf } from './lake-run-view.ts'
+import { progressOf, RUN_COLUMNS, runViewOf, tableRunViewOf } from './lake-run-view.ts'
 import { isFirstLoad } from './lake-spec.ts'
 import { lakeCopy, lakeRun, lakeTable, lakeTableRun } from './tables.ts'
 
@@ -54,6 +54,7 @@ async function stored(database: Database, scope: CompanyScope, at: OfConnection)
               read: lakeTableRun.read,
               written: lakeTableRun.written,
               whole: lakeTableRun.whole,
+              applied: lakeTableRun.applied,
             })
             .from(lakeTableRun)
             .where(eq(lakeTableRun.runId, run.id))
@@ -92,13 +93,15 @@ function lastRunOf(
   if (row.run === undefined) return null
   const reader = { read, copied: row.tables }
   const own = row.carried.find((each) => each.table === table?.id)
-  if (own !== undefined) return runViewOf(row.run, own, reader)
+  if (own !== undefined && table !== undefined) return tableRunViewOf(row.run, own, table, reader)
   const summed =
     table === undefined
       ? row.carried.filter((each) => readsTable(read, LakeTableId.parse(each.table)))
       : []
   const carried = { ...sumOf(summed), whole: row.run.whole }
-  return runViewOf(row.run, carried, reader, table === undefined ? null : progress(table.name))
+  return table === undefined
+    ? runViewOf(row.run, carried, reader)
+    : tableRunViewOf(row.run, carried, table, reader, progress(table.name))
 }
 
 type Names = Readonly<{

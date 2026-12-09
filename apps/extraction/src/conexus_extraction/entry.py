@@ -248,6 +248,7 @@ def _result(
                     "whole": applied[asked["name"]].whole
                     if asked["name"] in applied
                     else asked["whole"],
+                    "applied": asked["name"] in applied and not applied[asked["name"]].kept,
                     "totals": applied[asked["name"]].totals if asked["name"] in applied else None,
                     **times_of(times, asked["name"]),
                 }

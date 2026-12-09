@@ -130,6 +130,7 @@ class TableCounts(TableTimes):
     rounded: int
     rows: int | None
     whole: bool
+    applied: bool
     totals: t.NotRequired[Totals | None]
 
 

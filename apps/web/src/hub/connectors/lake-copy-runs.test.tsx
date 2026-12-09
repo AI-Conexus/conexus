@@ -81,10 +81,10 @@ function open(tables: object[]) {
 async function openRuns(held: { rounds: LakeCopyRun[] }) {
   const view = viewOf({ connections: [MATRIZ], lake: copiedLake(['TGFCAB']) })
   server.use(
+    ...connectionsHub(view).handlers,
     http.get('*/api/companies/:companyId/connections/:connectionId/lake-copy/runs', () =>
       HttpResponse.json(held.rounds),
     ),
-    ...connectionsHub(view).handlers,
   )
   mount(pageOf(MATRIZ))
   fireEvent.click(await screen.findByRole('tab', { name: 'Rodadas' }))

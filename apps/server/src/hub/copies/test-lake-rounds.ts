@@ -51,9 +51,16 @@ export async function again(on: On, connection: string) {
   assert.equal((await on.run(connection)).statusCode, 202)
 }
 
-export function counted(table: typeof NOTAS, read: number, startedAt?: string, endedAt?: string) {
+/** A table's counts in a closed round; `applied` says the lake took its pass whole, as the task's result does. */
+export function counted(
+  table: typeof NOTAS,
+  read: number,
+  startedAt?: string,
+  endedAt?: string,
+  applied = false,
+) {
   const name = LakeTableName.parse(table.name)
-  const counts = { name, read, written: read, rounded: 0, rows: read, whole: true }
+  const counts = { name, read, written: read, rounded: 0, rows: read, whole: true, applied }
   return { ...counts, startedAt: startedAt ?? null, endedAt: endedAt ?? null }
 }
 

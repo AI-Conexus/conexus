@@ -6,13 +6,7 @@ import { PageTitle } from '../../ui/list.tsx'
 import { Skeleton } from '../../ui/skeleton.tsx'
 import { Empty, ReadFailure } from '../../ui/states.tsx'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../ui/tabs.tsx'
-import {
-  connectionsQuery,
-  connectorName,
-  ownView,
-  RunBadge,
-  useLakeCopyRuns,
-} from '../connectors/public.ts'
+import { connectionsQuery, connectorName, RunBadge } from '../connectors/public.ts'
 import { lakeTablesListQuery } from './lake-queries.ts'
 import { Runs } from './lake-runs.tsx'
 import { Columns, Details, Overview } from './lake-tabs.tsx'
@@ -57,17 +51,12 @@ const TAB_NAMES = ['overview', 'columns', 'runs', 'details'] as const
 function Page(props: {
   companyId: CompanyId
   table: LakeTableSummary
+  /** The connection's tables, whose labels the round's sentence names. */
+  named: readonly LakeTableSummary[]
   system: string
   tables: number | null
 }) {
-  const { companyId, system } = props
-  const rounds = useLakeCopyRuns(
-    companyId,
-    props.table.connection.id,
-    props.table.lastRun?.outcome === 'ERROR',
-  )
-  const own = ownView(props.table.lastRun, rounds.data, props.table)
-  const table = { ...props.table, lastRun: own.run }
+  const { companyId, table, system } = props
   return (
     <div className="mx-auto flex w-full max-w-page flex-col gap-xl">
       <Back companyId={companyId} />
@@ -81,7 +70,7 @@ function Page(props: {
           ))}
         </TabsList>
         <TabsContent value="overview">
-          <Overview table={table} tables={own.tables} system={system} />
+          <Overview table={table} named={props.named} system={system} />
         </TabsContent>
         <TabsContent value="columns">
           <Columns table={table} />
@@ -90,6 +79,7 @@ function Page(props: {
           <Runs
             companyId={companyId}
             table={table}
+            named={props.named}
             system={system}
             tables={props.tables}
             running={table.lastRun?.outcome === 'RUNNING'}
@@ -125,8 +115,7 @@ export function LakeDetail() {
   }
   const system = connectorName(connections.data.connectors, table.connection.connector)
   // The list holds what the person reads: it counts the round's tables only for who reads them all.
-  const tables = manageCopies
-    ? lake.data.filter((one) => one.connection.id === table.connection.id).length
-    : null
-  return <Page companyId={companyId} table={table} system={system} tables={tables} />
+  const named = lake.data.filter((one) => one.connection.id === table.connection.id)
+  const tables = manageCopies ? named.length : null
+  return <Page companyId={companyId} table={table} named={named} system={system} tables={tables} />
 }

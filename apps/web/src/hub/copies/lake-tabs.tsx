@@ -44,7 +44,7 @@ import {
 export function Failed(props: {
   run: Extract<LakeRun, { outcome: 'ERROR' }>
   system: string
-  /** The tables of the round, whose labels name the one it stopped on. */
+  /** The connection's tables, whose labels name the one the round stopped on. */
   tables: readonly Readonly<{ name: string; label: string }>[]
 }) {
   const { run } = props
@@ -70,8 +70,8 @@ function nextText(table: LakeTableSummary): string {
 
 export function Overview(props: {
   table: LakeTableSummary
-  /** The tables of the round, whose labels its sentence names. */
-  tables: readonly Readonly<{ name: string; label: string }>[]
+  /** The connection's tables, whose labels the round's sentence names. */
+  named: readonly Readonly<{ name: string; label: string }>[]
   system: string
 }) {
   const { table, system } = props
@@ -92,7 +92,7 @@ export function Overview(props: {
                 </>
               )}
             </span>
-            {run.outcome === 'ERROR' && <Failed run={run} system={system} tables={props.tables} />}
+            {run.outcome === 'ERROR' && <Failed run={run} system={system} tables={props.named} />}
           </>
         )}
       </Fact>

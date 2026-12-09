@@ -53,6 +53,7 @@ export type RunTableCounts = Readonly<{
   rounded: number
   rows: number | null
   whole: boolean
+  applied?: boolean | undefined
   totals?: LakeTableTotals | null | undefined
   startedAt?: string | null | undefined
   endedAt?: string | null | undefined
@@ -181,6 +182,7 @@ async function counted(
       whole: counts.whole,
       startedAt: instantOf(counts.startedAt),
       endedAt: instantOf(counts.endedAt),
+      applied: counts.applied ?? false,
       sourceBefore: counts.totals?.before ?? null,
       sourceAfter: counts.totals?.after ?? null,
       sourceLake: counts.totals?.lake ?? null,

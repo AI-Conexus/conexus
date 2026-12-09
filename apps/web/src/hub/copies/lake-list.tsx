@@ -1,18 +1,10 @@
-import type { CompanyId, ConnectionId, LakeTableSummary } from '@conexus/hub-api'
+import type { CompanyId, LakeTableSummary } from '@conexus/hub-api'
 import { Link } from '@tanstack/react-router'
 import { count } from '../../platform/dates.ts'
 import type { FramedColumn } from '../../ui/table.tsx'
 import { FramedTable, TableBody, TableCell, TableRow } from '../../ui/table.tsx'
 import { useIsMobile } from '../../ui/use-mobile.ts'
-import type { Named } from '../connectors/public.ts'
-import {
-  intervalText,
-  labelOf,
-  ownView,
-  RunBadge,
-  runFailureText,
-  useLakeCopyRuns,
-} from '../connectors/public.ts'
+import { intervalText, labelOf, RunBadge, runFailureText } from '../connectors/public.ts'
 import { endedText } from './lake-state.tsx'
 import { LAKE_LIST_COLUMNS, NO_VALUE } from './text.ts'
 
@@ -27,13 +19,14 @@ function rowsText(rows: number | null): string {
   return rows === null ? NO_VALUE : count(rows)
 }
 
-/** A table with the last round as it lived it, and the tables whose labels the round's sentence names. */
-type Shown = Readonly<{ table: LakeTableSummary; tables: readonly Named[] }>
-
 /** The table's label first, as a link to its page; under it its name in the lake and where it came from. */
-function Label(props: { companyId: CompanyId; shown: Shown; system: string }) {
-  const { system } = props
-  const { table, tables } = props.shown
+function Label(props: {
+  companyId: CompanyId
+  table: LakeTableSummary
+  tables: readonly LakeTableSummary[]
+  system: string
+}) {
+  const { table, system } = props
   const phone = useIsMobile()
   const failed = table.lastRun?.outcome === 'ERROR' ? table.lastRun : null
   return (
@@ -53,7 +46,7 @@ function Label(props: { companyId: CompanyId; shown: Shown; system: string }) {
       </span>
       {failed !== null && (
         <span className="text-text-2">
-          {runFailureText(failed, system, { label: labelOf(failed, tables) })}
+          {runFailureText(failed, system, { label: labelOf(failed, props.tables) })}
         </span>
       )}
       {phone && (
@@ -67,8 +60,13 @@ function Label(props: { companyId: CompanyId; shown: Shown; system: string }) {
   )
 }
 
-function Row(props: { companyId: CompanyId; shown: Shown; system: string }) {
-  const { table } = props.shown
+function Row(props: {
+  companyId: CompanyId
+  table: LakeTableSummary
+  tables: readonly LakeTableSummary[]
+  system: string
+}) {
+  const { table } = props
   const phone = useIsMobile()
   return (
     <TableRow>
@@ -100,27 +98,22 @@ function Row(props: { companyId: CompanyId; shown: Shown; system: string }) {
 /** The lake's tables of one connection in Dados: the label first, the name in the lake and the origin under it. */
 export function LakeList(props: {
   companyId: CompanyId
-  connectionId: ConnectionId
   tables: readonly LakeTableSummary[]
   system: string
   name: string
 }) {
-  const failed = props.tables.some(({ lastRun }) => lastRun?.outcome === 'ERROR')
-  const rounds = useLakeCopyRuns(props.companyId, props.connectionId, failed)
   return (
     <FramedTable aria-label={props.name} columns={COLUMNS} showHeader>
       <TableBody>
-        {props.tables.map((table) => {
-          const { run, tables } = ownView(table.lastRun, rounds.data, table)
-          return (
-            <Row
-              key={table.id}
-              companyId={props.companyId}
-              shown={{ table: { ...table, lastRun: run }, tables }}
-              system={props.system}
-            />
-          )
-        })}
+        {props.tables.map((table) => (
+          <Row
+            key={table.id}
+            companyId={props.companyId}
+            table={table}
+            tables={props.tables}
+            system={props.system}
+          />
+        ))}
       </TableBody>
     </FramedTable>
   )

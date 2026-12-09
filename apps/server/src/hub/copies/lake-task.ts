@@ -106,6 +106,8 @@ export const CopyTaskResult = z.object({
       rounded: z.int().min(0),
       rows: z.int().min(0).nullable(),
       whole: z.boolean(),
+      /** The lake took this table's pass whole in this round; false for a table held back by a failure, absent from an older image. */
+      applied: z.boolean().optional(),
       /** Absent from an image that does not count. */
       totals: LakeTableTotals.nullable().optional(),
       ...TableTimes,

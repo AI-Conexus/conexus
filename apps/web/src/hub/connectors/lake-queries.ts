@@ -43,12 +43,11 @@ function hasOpenRun(rounds: LakeCopyRun[] | undefined): boolean {
 }
 
 /** The rounds of a connection's copy, followed as its tables are. */
-export function useLakeCopyRuns(companyId: CompanyId, connectionId: ConnectionId, enabled = true) {
+export function useLakeCopyRuns(companyId: CompanyId, connectionId: ConnectionId) {
   const refetchInterval = useFollowRun(OWN_WRITES, hasOpenRun)
   return useQuery({
     ...hubQuery(listLakeCopyRuns, { params: { companyId, connectionId } }),
     refetchInterval,
-    enabled,
   })
 }
 

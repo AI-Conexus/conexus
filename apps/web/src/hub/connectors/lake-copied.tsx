@@ -2,7 +2,6 @@ import type {
   CompanyId,
   ConnectionId,
   ConnectorEntry,
-  LakeCopyRun,
   LakeFullRead,
   LakeInterval,
   LakeTablesOfConnection,
@@ -22,7 +21,7 @@ import { CopiedRow } from './lake-copied-row.tsx'
 import type { Picks, Table } from './lake-pick.ts'
 import { copyBody, groupsOf, isMarked, picksOfCopied, prefixOf } from './lake-pick.ts'
 import { Group, LakePicker } from './lake-picker.tsx'
-import { sendLakeCopy, sendLakeRun, sendLakeStop, useLakeCopyRuns } from './lake-queries.ts'
+import { sendLakeCopy, sendLakeRun, sendLakeStop } from './lake-queries.ts'
 import { LeaveDialog, ReadAgainDialog } from './lake-read-again.tsx'
 import {
   dateEffectText,
@@ -160,7 +159,6 @@ function CopiedList(props: {
   running: boolean
   editable: boolean
   weekly: boolean
-  rounds: readonly LakeCopyRun[] | undefined
   asks: TableAsks
   onPicks: (picks: Picks) => void
 }) {
@@ -177,7 +175,6 @@ function CopiedList(props: {
           system={props.entry.name}
           editable={props.editable}
           weekly={props.weekly}
-          rounds={props.rounds}
           asks={props.asks}
           onPicks={props.onPicks}
         />
@@ -281,10 +278,6 @@ export function CopiedTables(props: Props & { editable: boolean; readAt: number 
   const { picks, setPicks, interval, setInterval, since, setSince, savedSince } = edit
   const { copied, others, dirty, setReading, leaving, setConfirming } = edit
   const { note, failure, nameRefusal, running, submit, start } = writes
-  const failed = copied.some(
-    ({ copy }) => copy.kind === 'MARKED' && copy.lastRun?.outcome === 'ERROR',
-  )
-  const rounds = useLakeCopyRuns(props.companyId, props.connectionId, failed)
   const shared = { all: props.lake.tables, entry: props.entry, picks, onPicks: setPicks }
   return (
     <section aria-label={LAKE_TABLES} className="flex flex-col gap-lg">
@@ -296,7 +289,6 @@ export function CopiedTables(props: Props & { editable: boolean; readAt: number 
         running={running}
         editable={props.editable}
         weekly={props.lake.nextFull !== null}
-        rounds={rounds.data}
         asks={writes.asks}
       />
       {props.editable && others.length > 0 && (
