@@ -95,6 +95,10 @@ export const lakeRun = copies.table(
     systemStatus: integer('system_status'),
     systemCode: text('system_code'),
     systemMessage: text('system_message'),
+    /** The column whose type changed and its type before and after (`LakeColumnKind`), under `COPY_COLUMN_TYPE_CHANGED`. */
+    changedColumn: text('changed_column'),
+    changedFrom: jsonb('changed_from'),
+    changedTo: jsonb('changed_to'),
     taskArn: text('task_arn'),
     /**
      * The round's try in its retry chain (1 to 3). Not the task's `attempt`, which stays the start
@@ -144,6 +148,10 @@ export const lakeRun = copies.table(
     check(
       'lake_run_task_arn',
       sql`${table.taskArn} IS NULL OR ${table.taskArn} LIKE 'arn:aws:ecs:%'`,
+    ),
+    check(
+      'lake_run_changed',
+      sql`(${table.code} IS DISTINCT FROM 'COPY_COLUMN_TYPE_CHANGED' AND ${table.changedColumn} IS NULL AND ${table.changedFrom} IS NULL AND ${table.changedTo} IS NULL) OR (${table.code} = 'COPY_COLUMN_TYPE_CHANGED' AND ${table.changedColumn} IS NOT NULL AND ${table.changedFrom} IS NOT NULL AND ${table.changedTo} IS NOT NULL)`,
     ),
     check('lake_run_attempt', sql`${table.attempt} >= 1`),
     check('lake_run_retry', sql`${table.retryAt} IS NULL OR ${table.outcome} = 'ERROR'`),

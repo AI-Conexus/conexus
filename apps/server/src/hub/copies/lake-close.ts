@@ -1,4 +1,5 @@
 import type {
+  ChangedColumn,
   CompanyId,
   ConnectionId,
   LakeRunFailureCode,
@@ -39,6 +40,8 @@ export type RunEnd =
       code: LakeRunFailureCode
       table: LakeTableName | null
       system: SystemMessage | null
+      /** Under `COPY_COLUMN_TYPE_CHANGED`, the column the round refused. */
+      column?: ChangedColumn | null | undefined
     }>
   | Readonly<{ kind: 'INTERRUPTED' }>
 
@@ -111,6 +114,9 @@ function columnsOf(end: RunEnd) {
     systemStatus: end.system?.status ?? null,
     systemCode: end.system?.code ?? null,
     systemMessage: end.system?.message ?? null,
+    changedColumn: end.column?.name ?? null,
+    changedFrom: end.column?.from ?? null,
+    changedTo: end.column?.to ?? null,
   }
 }
 
@@ -313,10 +319,14 @@ export async function closeLakeRun(
   return { kind: 'CLOSED', parameter }
 }
 
-/** The errors that leave the lake holding what the round read: a failed delivery to the apps, a table kept for coming back empty. */
+/**
+ * The errors that leave the lake holding what the round read: a failed delivery to the apps, a
+ * table kept for coming back empty, a table whose column changed type while the others went on.
+ */
 const LAKE_TAKEN: ReadonlySet<LakeRunFailureCode> = new Set([
   'COPY_PUBLISH_FAILED',
   'COPY_SOURCE_EMPTIED',
+  'COPY_COLUMN_TYPE_CHANGED',
 ])
 
 function lakeUpToDate(end: RunEnd): boolean {

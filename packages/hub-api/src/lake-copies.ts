@@ -39,6 +39,7 @@ export const LAKE_RUN_FAILURE_CODES = [
   'COPY_LAKE_WRITE_FAILED',
   'COPY_PUBLISH_FAILED',
   'COPY_SOURCE_EMPTIED',
+  'COPY_COLUMN_TYPE_CHANGED',
 ] as const
 export const LakeRunFailureCode = z.enum(LAKE_RUN_FAILURE_CODES)
 export type LakeRunFailureCode = z.infer<typeof LakeRunFailureCode>
@@ -65,6 +66,33 @@ export const SystemMessage = z.object({
   message: z.string().max(SYSTEM_MESSAGE_MAX).nullable(),
 })
 export type SystemMessage = z.infer<typeof SystemMessage>
+
+/** A column's type as the lake holds it: the kit's types, with `json` held as `text`. */
+export const LAKE_COLUMN_TYPES = [
+  'text',
+  'numeric',
+  'bigint',
+  'date',
+  'timestamp',
+  'boolean',
+  'binary',
+] as const
+export const LakeColumnKind = z.object({
+  type: z.enum(LAKE_COLUMN_TYPES),
+  /** A `numeric` column's places as the source declared them; null when it declared none. */
+  decimal: z
+    .object({ precision: z.int().min(1).max(38), scale: z.int().min(0).max(38) })
+    .nullable(),
+})
+export type LakeColumnKind = z.infer<typeof LakeColumnKind>
+
+/** A column whose type changed in the source: the lake keeps `from` until a whole read of its table. */
+export const ChangedColumn = z.object({
+  name: z.string().min(1).max(60),
+  from: LakeColumnKind,
+  to: LakeColumnKind,
+})
+export type ChangedColumn = z.infer<typeof ChangedColumn>
 
 /** What the task's machine spent in a round, measured by the task itself; one for the whole round, never a table's. */
 export const LakeRunMachine = z.object({
@@ -119,6 +147,8 @@ export const LakeRun = z.discriminatedUnion('outcome', [
     hiddenTable: z.boolean(),
     /** The system's answer, only for who reads the table; on no table, for who reads every table. */
     system: SystemMessage.nullable(),
+    /** Under `COPY_COLUMN_TYPE_CHANGED`, the column, only for who reads the table; null otherwise. */
+    changedColumn: ChangedColumn.nullable(),
     /** When the Hub starts the next try by itself, as this round's end set it; null: it set none. */
     retryAt: z.iso.datetime().nullable(),
   }),
@@ -242,11 +272,13 @@ export type SetLakeCopy = z.infer<typeof SetLakeCopy>
 /**
  * `whole: true` is Ler tudo de novo: every marked table is read whole. `mayEmpty`
  * is the person saying a table is empty: in this run alone, if it comes back with no row, its rows
- * leave the lake; a table the copy does not mark has no effect.
+ * leave the lake. `wholeTable` is Ler de novo on one table: that table alone is read whole. A table
+ * the copy does not mark has no effect.
  */
 export const RunLakeCopy = z.object({
   whole: z.boolean().default(false),
   mayEmpty: SourceTableId.optional(),
+  wholeTable: SourceTableId.optional(),
 })
 export type RunLakeCopy = z.infer<typeof RunLakeCopy>
 

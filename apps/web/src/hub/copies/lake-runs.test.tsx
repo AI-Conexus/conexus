@@ -95,6 +95,7 @@ const ELSEWHERE = lakeRun({
   code: 'COPY_SOURCE_REFUSED',
   failedTable: null,
   hiddenTable: true,
+  changedColumn: null,
   system: null,
 })
 

@@ -252,7 +252,7 @@ export function createLakeRuns(input: LakeRunDeps) {
     at: CompanyScope,
     connection: ConnectionId,
     cause: 'CLOCK' | 'NOW',
-    { whole, mayEmpty }: RunLakeCopy = { whole: false },
+    { whole, mayEmpty, wholeTable }: RunLakeCopy = { whole: false },
     write: Writer = (work) => deps.database.command(at, work),
   ): Promise<StartAnswer> {
     const fields = { companyId: at.companyId, connectionId: connection, cause }
@@ -264,7 +264,8 @@ export function createLakeRuns(input: LakeRunDeps) {
     const where = copy.lake?.where ?? null
     await sweepCopy(deps, { at, connection, where, starting })
     const run = LakeRunId.parse(randomUUID())
-    const retryable = mayEmpty === undefined && !copy.tables.some((table) => table.firstLoad)
+    const asked = mayEmpty !== undefined || wholeTable !== undefined
+    const retryable = !asked && !copy.tables.some((table) => table.firstLoad)
     const row = { id: run, companyId: at.companyId, connectionId: connection, whole, retryable }
     const round = await opened(write, row)
     if (round === null) {
@@ -281,6 +282,7 @@ export function createLakeRuns(input: LakeRunDeps) {
       order,
       whole: round.whole,
       mayEmpty,
+      wholeTable,
       copy,
     })
       .then(() => undefined)

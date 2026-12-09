@@ -21,6 +21,7 @@ const REFUSED = LakeRun.parse({
   code: 'COPY_SOURCE_EMPTIED',
   failedTable: 'sankhya_tgfite',
   hiddenTable: false,
+  changedColumn: null,
   system: null,
   read: 10,
   written: 10,
