@@ -35,6 +35,9 @@ import {
 type Ended = Exclude<LakeRun, { outcome: 'RUNNING' }>
 
 /** What the machine spent in the round, said for the round and never for one table; a round that was not measured says so. */
+/** The table the page shows: its label names it in a round that stopped on it. */
+type Named = Readonly<{ name: string; label: string }>
+
 function MachineBody(props: { run: Ended; tables: number | null }) {
   const { machine } = props.run
   if (machine === null) return <p className="text-text-2">{NO_MACHINE}</p>
@@ -82,7 +85,13 @@ function readOf(run: LakeRun): string {
   return run.progress === null ? NO_VALUE : count(run.progress.read)
 }
 
-function RunRows(props: { run: LakeRun; readAt: number; system: string; tables: number | null }) {
+function RunRows(props: {
+  run: LakeRun
+  readAt: number
+  system: string
+  tables: number | null
+  table: Named
+}) {
   const { run } = props
   const phone = useIsMobile()
   const detail = run.outcome === 'RUNNING' ? null : run
@@ -128,7 +137,9 @@ function RunRows(props: { run: LakeRun; readAt: number; system: string; tables: 
             colSpan={phone ? 1 : RUN_COLUMNS.length}
             className="whitespace-normal px-sm pt-0"
           >
-            {detail.outcome === 'ERROR' && <Failed run={detail} system={props.system} />}
+            {detail.outcome === 'ERROR' && (
+              <Failed run={detail} system={props.system} table={props.table} />
+            )}
             <div className="mt-sm">
               <Machine run={detail} tables={props.tables} />
             </div>
@@ -142,12 +153,12 @@ function RunRows(props: { run: LakeRun; readAt: number; system: string; tables: 
 /** The rounds of the copy that carried the table, newest first as the Hub sends them. */
 export function Runs(props: {
   companyId: CompanyId
-  tableId: LakeTableId
+  table: Named & Readonly<{ id: LakeTableId }>
   system: string
   tables: number | null
   running: boolean
 }) {
-  const runs = useQuery(lakeTableRunsQuery(props.companyId, props.tableId, props.running))
+  const runs = useQuery(lakeTableRunsQuery(props.companyId, props.table.id, props.running))
   if (runs.isPending) return <Skeleton className="h-24 w-full" />
   if (runs.isError) return <ReadFailure text={RUNS_FAILED} onRetry={() => void runs.refetch()} />
   if (runs.data.length === 0) return <Empty>{NEVER_RAN}</Empty>
@@ -171,6 +182,7 @@ export function Runs(props: {
             readAt={runs.dataUpdatedAt}
             system={props.system}
             tables={props.tables}
+            table={props.table}
           />
         ))}
       </TableBody>

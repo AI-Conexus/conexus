@@ -32,7 +32,7 @@ test('Rodadas: a rodada com erro diz a frase do código, onde parou e a resposta
   const main = await tab({ runs: { [TABLE.id]: [failed] } }, 'Rodadas')
   const alert = await main.findByRole('alert')
   expect(alert.textContent).toBe(
-    'Parou em sankhya_notas. Sankhya não respondeu. A próxima rodada tenta de novo.' +
+    'Parou em Notas e pedidos. Sankhya não respondeu. A próxima rodada tenta de novo.' +
       'Sankhya respondeu 504, código GATEWAY: O gateway respondeu 504 depois de 60 s.',
   )
 })
@@ -73,7 +73,7 @@ test('Rodadas: a falha da publicação diz a tabela e que o lago está em dia, s
   })
   const main = await tab({ runs: { [TABLE.id]: [failed] } }, 'Rodadas')
   expect((await main.findByRole('alert')).textContent).toBe(
-    'Parou em sankhya_notas. Não deu para entregar uma tabela a um app. O lago está em dia; a próxima rodada tenta de novo.',
+    'Parou em Notas e pedidos. Não deu para entregar uma tabela a um app. O lago está em dia; a próxima rodada tenta de novo.',
   )
 })
 

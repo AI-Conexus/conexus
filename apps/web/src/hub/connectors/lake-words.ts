@@ -97,14 +97,32 @@ export function columnKindText({ type, decimal }: LakeColumnKind): string {
 export const READ_AGAIN_CONFIRM = 'Ler de novo'
 
 /** Founder, 2026-12-09 (#1943): the column, what it was and is, and the button that brings the table back. */
-function changedColumnText(run: Failed, system: string): string {
+function changedColumnText(run: Failed, system: string, where: string | null): string {
   const others = 'As outras tabelas foram atualizadas.'
-  const { changedColumn: column, failedTable } = run
-  if (column === null || failedTable === null)
-    return `Uma coluna mudou de tipo no ${system}. ${others}`
+  const column = run.changedColumn
+  if (column === null || where === null) return `Uma coluna mudou de tipo no ${system}. ${others}`
   const was = columnKindText(column.from)
   const is = columnKindText(column.to)
-  return `A coluna ${column.name} mudou de tipo no ${system}: era ${was}, agora é ${is}. Para trazer a tabela com o tipo novo, clique ${READ_AGAIN_CONFIRM} em ${failedTable}. ${others}`
+  return `A coluna ${column.name} mudou de tipo no ${system}: era ${was}, agora é ${is}. Para trazer a tabela com o tipo novo, clique ${READ_AGAIN_CONFIRM} em ${where}. ${others}`
+}
+
+/**
+ * What a screen knows beside the round: `weekly`, the copy reads every table whole on Sunday, which
+ * brings back a table whose column changed type; `label`, the name a person gave the table the
+ * round stopped on, which the founder's texts use in place of its lake name.
+ */
+export type Said = Readonly<{ weekly?: boolean; label?: string | null }>
+
+/** The label of the table the round stopped on, among the tables a screen shows. */
+export function labelOf(
+  run: Failed,
+  tables: readonly Readonly<{ name: string; label: string }>[],
+): string | null {
+  return tables.find((table) => table.name === run.failedTable)?.label ?? null
+}
+
+function whereOf(run: Failed, said: Said): string | null {
+  return run.failedTable === null ? null : (said.label ?? run.failedTable)
 }
 
 const RUN_FAILURES = {
@@ -118,26 +136,23 @@ const RUN_FAILURES = {
   // "uma tabela": until #1702 every table of the failed round shows this sentence.
   COPY_SOURCE_EMPTIED: (system) =>
     `${system} devolveu uma tabela sem nenhuma linha. O lago guardou as linhas dela e atualizou as outras tabelas. A próxima rodada lê de novo.`,
-  COPY_COLUMN_TYPE_CHANGED: (system, run, weekly) => {
-    const text = changedColumnText(run, system)
-    return weekly ? `${text} A leitura inteira de domingo também resolve.` : text
+  COPY_COLUMN_TYPE_CHANGED: (system, run, said) => {
+    const text = changedColumnText(run, system, whereOf(run, said))
+    return said.weekly === true ? `${text} A leitura inteira de domingo também resolve.` : text
   },
 } as const satisfies Record<
   Exclude<Failed['code'], LakeRetriedCode>,
-  (system: string, run: Failed, weekly: boolean) => string
+  (system: string, run: Failed, said: Said) => string
 >
 
 function isOutage(code: Failed['code']): code is LakeRetriedCode {
   return code in OUTAGES
 }
 
-/**
- * What a round that ended with an error says: its code, and whether the Hub tries again. `weekly`:
- * the copy reads every table whole on Sunday, which brings back a table whose column changed type.
- */
-export function runFailureText(run: Failed, system: string, weekly = false): string {
+/** What a round that ended with an error says: its code, and whether the Hub tries again. */
+export function runFailureText(run: Failed, system: string, said: Said = {}): string {
   const { code } = run
-  if (!isOutage(code)) return RUN_FAILURES[code](system, run, weekly)
+  if (!isOutage(code)) return RUN_FAILURES[code](system, run, said)
   const happened = OUTAGES[code](system)
   if (run.retryAt !== null)
     return `${happened}. O Conexus tenta de novo às ${clockOf(run.retryAt)}.`
@@ -151,10 +166,10 @@ export function attemptText(attempt: number): string | null {
   return attempt > 1 ? `tentativa\u00a0${attempt}\u00a0de\u00a0${LAKE_ATTEMPTS}` : null
 }
 
-/** The sentence of a failed round, after where it stopped: its table by name, or only that it was another when the viewer does not read it. */
-export function stoppedRunText(run: Failed, system: string, weekly = false): string {
-  const where = run.hiddenTable ? 'outra tabela' : run.failedTable
-  const failure = runFailureText(run, system, weekly)
+/** The sentence of a failed round, after where it stopped: its table by label or name, or only that it was another when the viewer does not read it. */
+export function stoppedRunText(run: Failed, system: string, said: Said = {}): string {
+  const where = run.hiddenTable ? 'outra tabela' : whereOf(run, said)
+  const failure = runFailureText(run, system, said)
   return where === null ? failure : `Parou em ${where}. ${failure}`
 }
 

@@ -4,7 +4,7 @@ import { count } from '../../platform/dates.ts'
 import type { FramedColumn } from '../../ui/table.tsx'
 import { FramedTable, TableBody, TableCell, TableRow } from '../../ui/table.tsx'
 import { useIsMobile } from '../../ui/use-mobile.ts'
-import { intervalText, RunBadge, runFailureText } from '../connectors/public.ts'
+import { intervalText, labelOf, RunBadge, runFailureText } from '../connectors/public.ts'
 import { endedText } from './lake-state.tsx'
 import { LAKE_LIST_COLUMNS, NO_VALUE } from './text.ts'
 
@@ -39,7 +39,11 @@ function Label(props: { companyId: CompanyId; table: LakeTableSummary; system: s
       <span className="wrap-anywhere font-mono text-fact text-text-2">
         {table.name} · {system} · {table.source}
       </span>
-      {failed !== null && <span className="text-text-2">{runFailureText(failed, system)}</span>}
+      {failed !== null && (
+        <span className="text-text-2">
+          {runFailureText(failed, system, { label: labelOf(failed, [table]) })}
+        </span>
+      )}
       {phone && (
         <span className="text-text-2 tabular-nums">
           {table.lastRun?.outcome === 'RUNNING'

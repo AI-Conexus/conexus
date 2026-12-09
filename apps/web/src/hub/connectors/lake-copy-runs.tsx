@@ -31,7 +31,7 @@ import {
   runTablesLabel,
   tableStateText,
 } from './lake-text.ts'
-import { attemptText, runFailureText, stoppedRunText, totalsText } from './lake-words.ts'
+import { attemptText, labelOf, runFailureText, stoppedRunText, totalsText } from './lake-words.ts'
 import { RunBadge } from './run-badge.tsx'
 
 /** A span from its start; one still going is as long as when the screen last read it. */
@@ -122,7 +122,9 @@ type Said = { readAt: number; system: string; weekly: boolean }
 function RoundTables(props: Said & { round: LakeCopyRun }) {
   const phone = useIsMobile()
   const { run, tables } = props.round
-  const failure = run.outcome === 'ERROR' ? runFailureText(run, props.system, props.weekly) : null
+  const label = run.outcome === 'ERROR' && tables !== null ? labelOf(run, tables) : null
+  const said = { weekly: props.weekly, label }
+  const failure = run.outcome === 'ERROR' ? runFailureText(run, props.system, said) : null
   const failedIn = run.outcome === 'ERROR' ? run.failedTable : null
   const onItsTable = tables?.some((table) => table.name === failedIn) ?? false
   const shown = RUN_TABLE_COLUMNS.map((name, at) => ({ name, width: TABLE_WIDTHS[at] })).filter(
@@ -131,7 +133,7 @@ function RoundTables(props: Said & { round: LakeCopyRun }) {
   return (
     <div className="flex flex-col gap-sm">
       {run.outcome === 'ERROR' && !onItsTable && (
-        <p className="text-danger-text">{stoppedRunText(run, props.system, props.weekly)}</p>
+        <p className="text-danger-text">{stoppedRunText(run, props.system, said)}</p>
       )}
       {tables === null && <p className="text-text-2">{RUN_WITHOUT_RESULT}</p>}
       {tables?.length === 0 && <p className="text-text-2">{RUN_WITHOUT_YOURS}</p>}

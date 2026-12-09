@@ -17,11 +17,24 @@ import {
   WHOLE_HISTORY_ROW,
   WITH_ERROR,
 } from './lake-text.ts'
-import { modeText, runFailureText } from './lake-words.ts'
+import { labelOf, modeText, runFailureText } from './lake-words.ts'
 import { RunningBadge } from './run-badge.tsx'
 
 /** The state of a copied table: where it is while the connection's round is open, else how its last one ended. */
-function Status(props: { table: Table; running: boolean; system: string; weekly: boolean }) {
+/** The lake names of the copied tables, with the labels the texts use for them. */
+function namedOf(all: readonly Table[]) {
+  return all.flatMap((table) =>
+    table.copy.kind === 'MARKED' ? [{ name: table.copy.name, label: table.label }] : [],
+  )
+}
+
+function Status(props: {
+  table: Table
+  all: readonly Table[]
+  running: boolean
+  system: string
+  weekly: boolean
+}) {
   const { copy } = props.table
   const run = copy.kind === 'MARKED' ? copy.lastRun : null
   if (props.running)
@@ -32,7 +45,12 @@ function Status(props: { table: Table; running: boolean; system: string; weekly:
     return (
       <span className="flex flex-col gap-xs">
         <Badge tone="danger">{WITH_ERROR}</Badge>
-        <span className="text-text-2">{runFailureText(run, props.system, props.weekly)}</span>
+        <span className="text-text-2">
+          {runFailureText(run, props.system, {
+            weekly: props.weekly,
+            label: labelOf(run, namedOf(props.all)),
+          })}
+        </span>
       </span>
     )
   }
@@ -81,6 +99,7 @@ function ReallyEmpty(props: { table: Table; asks: TableAsks }) {
 
 function ReadAgain(props: {
   table: Table
+  editable: boolean
   run: Extract<NonNullable<MarkedTable['copy']['lastRun']>, { outcome: 'ERROR' }>
   since: string
   system: string
@@ -90,7 +109,7 @@ function ReadAgain(props: {
   const [asking, setAsking] = useState(false)
   return (
     <div>
-      <Button disabled={asks.running} onClick={() => setAsking(true)}>
+      <Button disabled={!props.editable || asks.running} onClick={() => setAsking(true)}>
         {READ_AGAIN_CONFIRM}
       </Button>
       <ReadTableAgainDialog
@@ -144,6 +163,7 @@ export function CopiedRow(props: {
           </span>
           <Status
             table={table}
+            all={props.all}
             running={props.running}
             system={props.system}
             weekly={props.weekly}
@@ -166,9 +186,10 @@ export function CopiedRow(props: {
         {props.editable && failedHere(table, 'COPY_SOURCE_EMPTIED') !== null && (
           <ReallyEmpty table={table} asks={props.asks} />
         )}
-        {props.editable && changed !== null && (
+        {changed !== null && (
           <ReadAgain
             table={table}
+            editable={props.editable}
             run={changed}
             since={props.since ?? ''}
             system={props.system}

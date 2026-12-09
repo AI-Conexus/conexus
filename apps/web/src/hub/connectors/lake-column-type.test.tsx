@@ -11,8 +11,11 @@ import { MATRIZ, openTables } from './test-lake.tsx'
 
 const server = hubServer()
 const ASK = 'Ler de novo'
-const SENTENCE =
-  'A coluna QTDNEG mudou de tipo no Sankhya: era número inteiro, agora é número com 2 casas decimais. Para trazer a tabela com o tipo novo, clique Ler de novo em sankhya_tgfite. As outras tabelas foram atualizadas.'
+function sentenceIn(where: string) {
+  return `A coluna QTDNEG mudou de tipo no Sankhya: era número inteiro, agora é número com 2 casas decimais. Para trazer a tabela com o tipo novo, clique Ler de novo em ${where}. As outras tabelas foram atualizadas.`
+}
+/** The founder's text names the table by its label where the screen has it. */
+const SENTENCE = sentenceIn('Itens das notas')
 const SUNDAY = 'A leitura inteira de domingo também resolve.'
 
 const CHANGED = LakeRun.parse({
@@ -78,10 +81,14 @@ test('sem a leitura inteira de domingo a frase não fala dela', async () => {
   expect(within(section).getAllByText(SENTENCE)).toHaveLength(2)
 })
 
-test('quem não gerencia as cópias não vê o botão', async () => {
-  const { section } = await openTables(server, { mayManage: false, lake: changed() })
+test('quem não gerencia as cópias vê o botão desligado, que não abre o diálogo', async () => {
+  const { section, sent } = await openTables(server, { mayManage: false, lake: changed() })
   expect(within(section).getAllByText(`${SENTENCE} ${SUNDAY}`)).toHaveLength(2)
-  expect(within(section).queryByRole('button', { name: ASK })).toBeNull()
+  const button = within(section).getByRole('button', { name: ASK })
+  expect(button.hasAttribute('disabled')).toBe(true)
+  fireEvent.click(button)
+  expect(screen.queryByRole('alertdialog')).toBeNull()
+  expect(sent.filter((one) => one.method !== 'GET')).toHaveLength(0)
 })
 
 test('com uma rodada aberta o botão fica desligado', async () => {
@@ -95,8 +102,8 @@ test('com uma rodada aberta o botão fica desligado', async () => {
     ),
   })
   const { section } = await openTables(server, { mayManage: true, lake: running })
-  const button = within(section).queryByRole('button', { name: ASK })
-  expect(button === null || button.hasAttribute('disabled')).toBe(true)
+  const button = within(section).getByRole('button', { name: ASK })
+  expect(button.hasAttribute('disabled')).toBe(true)
 })
 
 test('outra falha não mostra o botão', async () => {
@@ -105,9 +112,9 @@ test('outra falha não mostra o botão', async () => {
   expect(within(section).queryByRole('button', { name: ASK })).toBeNull()
 })
 
-async function openRuns(run: LakeRun) {
+async function openRuns(run: LakeRun, tables: unknown[] = []) {
   const view = viewOf({ connections: [MATRIZ], lake: copiedLake(['TGFITE']) })
-  const round = LakeCopyRun.parse({ run, tables: [] })
+  const round = LakeCopyRun.parse({ run, tables })
   server.use(
     ...connectionsHub(view).handlers,
     http.get('*/api/companies/:companyId/connections/:connectionId/lake-copy/runs', () =>
@@ -123,7 +130,25 @@ async function openRuns(run: LakeRun) {
 
 test('a aba Rodadas diz onde parou e a coluna', async () => {
   const list = await openRuns(CHANGED)
-  expect(list.textContent).toContain(`Parou em sankhya_tgfite. ${SENTENCE} ${SUNDAY}`)
+  expect(list.textContent).toContain(
+    `Parou em sankhya_tgfite. ${sentenceIn('sankhya_tgfite')} ${SUNDAY}`,
+  )
+})
+
+test('a aba Rodadas diz a frase sob a tabela onde parou, pelo nome que a pessoa deu a ela', async () => {
+  const itens = {
+    id: '00000000-0000-4000-8000-000000000101',
+    name: 'sankhya_tgfite',
+    label: 'Itens das notas',
+    state: 'FAILED',
+    read: 0,
+    startedAt: '2026-12-09T11:02:00.000Z',
+    endedAt: null,
+    totals: null,
+  }
+  const list = await openRuns(CHANGED, [itens])
+  expect(within(list).getByText(`${SENTENCE} ${SUNDAY}`)).toBeTruthy()
+  expect(list.textContent).not.toContain('sankhya_tgfite')
 })
 
 test('a aba Rodadas, a quem não lê a tabela: outra tabela, sem a coluna', async () => {

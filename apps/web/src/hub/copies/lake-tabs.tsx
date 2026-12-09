@@ -12,6 +12,7 @@ import {
   nativeText,
   RunBadge,
   sinceOfTableText,
+  labelOf,
   stoppedRunText,
   WHOLE_HISTORY,
 } from '../connectors/public.ts'
@@ -40,11 +41,18 @@ import {
 } from './text.ts'
 
 /** What a round that ended with an error says: the sentence of its code, where it stopped, and the system's own answer. */
-export function Failed(props: { run: Extract<LakeRun, { outcome: 'ERROR' }>; system: string }) {
+export function Failed(props: {
+  run: Extract<LakeRun, { outcome: 'ERROR' }>
+  system: string
+  /** The table the page shows, whose label names it when the round stopped on it. */
+  table: Readonly<{ name: string; label: string }>
+}) {
   const { run } = props
   return (
     <span role="alert" className="mt-xs flex flex-col gap-xs">
-      <span className="text-danger-text">{stoppedRunText(run, props.system)}</span>
+      <span className="text-danger-text">
+        {stoppedRunText(run, props.system, { label: labelOf(run, [props.table]) })}
+      </span>
       {run.system !== null && systemAnswered(run.code) && (
         <span className="text-text-2">{nativeText(run.system, props.system)}</span>
       )}
@@ -79,7 +87,7 @@ export function Overview(props: { table: LakeTableSummary; system: string }) {
                 </>
               )}
             </span>
-            {run.outcome === 'ERROR' && <Failed run={run} system={system} />}
+            {run.outcome === 'ERROR' && <Failed run={run} system={system} table={table} />}
           </>
         )}
       </Fact>

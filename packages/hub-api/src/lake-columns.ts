@@ -1,6 +1,11 @@
 import { z } from 'zod'
 
-/** A column's type as the lake holds it: the kit's types, with `json` held as `text`. */
+/**
+ * A column's type as the lake holds it. The owner is the kit's `TableColumnType` and
+ * `DeclaredDecimal` (`packages/connector-sdk/src/tables.ts`), which hub-api does not import: the
+ * same types without `json`, which the lake holds as `text`; the writer reports only what the lake
+ * already accepted, so the kit's `scale <= precision` rule is not checked again here.
+ */
 export const LAKE_COLUMN_TYPES = [
   'text',
   'numeric',
