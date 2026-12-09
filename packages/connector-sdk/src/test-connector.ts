@@ -194,7 +194,7 @@ const tables = defineTables({
   discover: { operation: discover, tables: 5 },
   months,
   ceiling,
-  readTable: { operation: readTable, page: { rows: 100, bytes: 1_048_576 }, count },
+  readTable: { operation: readTable, page: { rows: 100, bytes: 1_048_576 }, keys: 100, count },
   declared: [
     {
       ...KEPT,

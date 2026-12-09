@@ -79,6 +79,32 @@ export function startDateLimits(mode: TableMode): boolean {
 
 export type DeclaredColumn = TableColumn & Readonly<{ path: string }>
 
+/** The parents asked since a change point, after the last one read; its count counts the same, with no limit. */
+export const ParentsInput = z.object({
+  since: z.string().min(1).max(64),
+  after: z.string().min(1).max(64).nullable(),
+  limit: z.int().min(1),
+})
+export type ParentsInput = z.infer<typeof ParentsInput>
+
+export const ParentsCountInput = ParentsInput.omit({ limit: true })
+export type ParentsCountInput = z.infer<typeof ParentsCountInput>
+
+/**
+ * A table read also as the child of another. A pass by change reads its own rows by its own date and
+ * then every row of each parent that changed since the same point, whatever the row's date: a source
+ * can change a child with neither its date nor the parent's, so neither read stands for the other.
+ * It removes nothing: a row the parent no longer has stays until a whole read.
+ */
+export type TableChildOf = Readonly<{
+  column: string // the first key column, which names the parent: 'NUNOTA'
+  // the parents that changed since the point, each once, ascending
+  parents: Readonly<{
+    operation: Operation<ParentsInput, { keys: string[] }, 'read'>
+    count: Operation<ParentsCountInput, { rows: number }, 'read'>
+  }>
+}>
+
 type TableColumns =
   // the dictionary's, less `exclude`; the type comes from the dictionary (T.36)
   | Readonly<{ kind: 'DISCOVERED'; exclude: readonly string[] }>
@@ -93,6 +119,7 @@ export type TableDeclaration = Readonly<{
   source: TableSource
   key: readonly string[] // the source's key columns, in page order
   mode: TableMode
+  childOf?: TableChildOf // only a CHANGED table of a TABLE source
   history: boolean // true keeps every version in raw; default false (decision A)
   meanings?: Readonly<Record<string, 'NFE_XML'>> // metadata only, for the step that reads the XML in rows
   columns: TableColumns
@@ -119,6 +146,14 @@ export const TableFilter = z.discriminatedUnion('kind', [
     column: SourceColumn,
     from: Month.nullable(),
     before: Month.nullable(),
+  }),
+  // the rows with these keys: each entry of `values` has one cell per column of `columns`, and a
+  // filter takes at most `readTable.keys` entries; `since`: only those a start date lets in
+  z.object({
+    kind: z.literal('KEYS'),
+    columns: z.array(SourceColumn).min(1),
+    values: z.array(z.array(z.string()).min(1)).min(1),
+    since: z.object({ column: SourceColumn, after: z.string().min(1).max(64) }).optional(),
   }),
 ])
 export type TableFilter = z.infer<typeof TableFilter>
@@ -176,6 +211,7 @@ export type ConnectorTables = Readonly<{
   readTable?: Readonly<{
     operation: Operation<TablePageInput, TablePage, 'read'>
     page: Readonly<{ rows: number; bytes: number }>
+    keys: number // the most entries one `KEYS` filter takes
     // proves the end of a read when a page comes short: a count always answers one row, so an empty answer is no proof
     count: Operation<TableCountInput, { rows: number }, 'read'>
   }>

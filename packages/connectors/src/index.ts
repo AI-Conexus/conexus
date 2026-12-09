@@ -43,6 +43,7 @@ export {
   type ConnectorTables,
   type Credential,
   CredentialClass,
+  childFilters,
   codeRequest,
   connectorSkill,
   credentialsSource,

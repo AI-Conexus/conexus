@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { defineConnector, defineTables } from '@conexus/connector-sdk'
-import { ZodError } from 'zod'
+import {
+  defineConnector,
+  defineOperation,
+  defineTables,
+  ParentsCountInput,
+  ParentsInput,
+} from '@conexus/connector-sdk'
+import { ZodError, z } from 'zod'
 import { armazem } from './test-connector.ts'
 
 type Declared = Parameters<typeof defineTables>[0]['declared'][number]
@@ -22,6 +28,38 @@ const BASE: Declared = {
       { name: 'ALTERADO', type: 'timestamp', description: null, path: 'ALTERADO' },
       { name: 'TIPMOV', type: 'text', description: null, path: 'TIPMOV' },
     ],
+  },
+}
+
+const CHILD: NonNullable<Declared['childOf']> = {
+  column: 'NUNOTA',
+  parents: {
+    operation: defineOperation({
+      id: 'pais',
+      class: 'read' as const,
+      subject: 'vendas',
+      idempotent: true,
+      summary: 'Os pais que mudaram.',
+      label: 'Pais',
+      input: ParentsInput,
+      output: z.object({ keys: z.array(z.string()) }),
+      probe: () => ({ since: '2026-01-01', after: null, limit: 1 }),
+      request: () => ({ method: 'GET', path: '/pais', query: {}, body: undefined }),
+      answer: () => ({ kind: 'OK', value: { keys: [] } }),
+    }),
+    count: defineOperation({
+      id: 'contarPais',
+      class: 'read' as const,
+      subject: 'vendas',
+      idempotent: true,
+      summary: 'Conta os pais que mudaram.',
+      label: 'Contagem dos pais',
+      input: ParentsCountInput,
+      output: z.object({ rows: z.int() }),
+      probe: () => ({ since: '2026-01-01', after: null }),
+      request: () => ({ method: 'GET', path: '/pais', query: {}, body: undefined }),
+      answer: () => ({ kind: 'OK', value: { rows: 0 } }),
+    }),
   },
 }
 
@@ -96,6 +134,28 @@ const REFUSED: [string, () => unknown, RegExp | typeof ZodError][] = [
     'uma tabela só do que mudou de uma fonte sem o teto',
     () => withTables([BASE], { ceiling: false }),
     /follows ALTERADO, and armazem asks no ceiling/,
+  ],
+  [
+    'uma filha que não é lida pelo que mudou',
+    () => withTables([{ ...BASE, mode: { kind: 'FULL' }, childOf: CHILD }]),
+    /is a child, and no source table read by change/,
+  ],
+  [
+    'uma filha pela coluna que não é a primeira da chave',
+    () => withTables([{ ...BASE, childOf: { ...CHILD, column: 'TIPMOV' } }]),
+    /is a child by TIPMOV, not its first key column/,
+  ],
+  [
+    'um filtro por chaves que não nomeia chave nenhuma',
+    () =>
+      defineConnector({
+        ...armazem,
+        tables: {
+          ...(armazem.tables ?? assert.fail()),
+          readTable: { ...(armazem.tables?.readTable ?? assert.fail()), keys: 0 },
+        },
+      }),
+    /A filter by keys names keys/,
   ],
   [
     'uma descoberta que não pede tabela',

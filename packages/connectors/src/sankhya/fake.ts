@@ -2,6 +2,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import type { CredentialFake } from '@conexus/connector-sdk/testing'
 import { serveOnLoopback } from '@conexus/connector-sdk/testing'
 import { z } from 'zod'
+import { ROW_CHANGES } from './fake-changes.ts'
 import {
   CREDENTIAL,
   DOOR_NAMES,
@@ -222,37 +223,6 @@ function sessionAnswer(url: URL, token: string, sessions: Sessions): Response | 
   const refused = refuseSession(url, token, sessions)
   return refused === null && isLogout(url) ? logout(sessions, token) : refused
 }
-
-const RowChange = z.object({
-  acao: z.enum(['ALTERAR', 'CRIAR', 'APAGAR']),
-  dtalter: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/)
-    .optional(),
-  vlrvenda: z.string().optional(),
-})
-
-/** The routes that change the row an id names: whether it did. */
-const ROW_CHANGES = new Map<
-  string,
-  (tables: CopyTables, id: number, request: Request) => Promise<boolean>
->([
-  [
-    'notas',
-    async (tables, nunota, request) => {
-      const { acao, dtalter } = RowChange.parse(await request.json())
-      return tables.note(nunota, acao, dtalter)
-    },
-  ],
-  [
-    'precos',
-    async (tables, codprod, request) => {
-      const { acao, vlrvenda } = RowChange.parse(await request.json())
-      return tables.price(codprod, acao, vlrvenda)
-    },
-  ],
-  ['nfe', async (tables, nunota) => tables.nfe(nunota)],
-])
 
 /** Esvaziar and devolver a table's rows: whether it did, or `undefined` for another route. */
 function rowsRoute(what: string | undefined, table: string, tables: CopyTables) {

@@ -1,4 +1,4 @@
-import type { TreatedTable } from '@conexus/connector-sdk'
+import type { TableChildOf, TreatedTable } from '@conexus/connector-sdk'
 
 export function changed(column: string, registry: boolean) {
   return { kind: 'CHANGED', column, registry } as const
@@ -18,6 +18,7 @@ export type Row = Readonly<{
   table: string
   key: readonly string[]
   mode: ReturnType<typeof changed> | ReturnType<typeof window> | typeof FULL
+  childOf?: TableChildOf
   exclude?: readonly string[]
   meanings?: Readonly<Record<string, 'NFE_XML'>>
   treated?: TreatedTable

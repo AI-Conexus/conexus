@@ -6,7 +6,6 @@ import type {
   SourceTable as SourceTableType,
   TableColumn,
   TableColumnType,
-  TableCountInput,
   TablePage,
   TablePageInput,
 } from '@conexus/connector-sdk'
@@ -21,14 +20,11 @@ import {
 } from '@conexus/connector-sdk'
 import { z } from 'zod'
 import { gatewayAnswer } from './answers.ts'
+import { fromSql, keyOf, quoted } from './copy-where.ts'
 import { pageQueryRequest, QueriedCells, QueriedRows } from './door.ts'
 
 const SCHEMA = "SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA')"
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/
-
-function quoted(text: string): string {
-  return `'${text.replaceAll("'", "''")}'`
-}
 
 /** A cut of the gateway (`burstLimit`) is no page: the rows it kept are not all the rows asked. */
 export function whole<O>(
@@ -205,94 +201,11 @@ export const contarMeses = defineOperation({
   answer: (answer) => whole(answer, gatewayAnswer(answer, QueriedRows.pipe(Months))),
 })
 
-const NUMBER = /^-?\d+(\.\d+)?$/
-const DAY = /^(\d{4}-\d{2}-\d{2})$/
-const STAMP = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})$/
-
-/** A value as an Oracle literal of its column's type: the key read last, the saved point, or the start date. */
-function literalOf(type: TableColumnType, text: string): string {
-  switch (type) {
-    case 'bigint':
-    case 'numeric':
-      if (!NUMBER.test(text)) throw new Error(`Not a number: ${text}`)
-      return text
-    case 'date':
-    case 'timestamp': {
-      const [, day, time] = STAMP.exec(text) ?? DAY.exec(text) ?? []
-      if (day === undefined) throw new Error(`Not a date: ${text}`)
-      return time === undefined
-        ? `TO_DATE(${quoted(day)}, 'YYYY-MM-DD')`
-        : `TO_DATE(${quoted(`${day} ${time}`)}, 'YYYY-MM-DD HH24:MI:SS')`
-    }
-    case 'text':
-      return quoted(text)
-    case 'boolean':
-    case 'json':
-    case 'binary':
-      throw new Error(`A ${type} column orders no page`)
-    default:
-      return type satisfies never
-  }
-}
-
 /** A column as the page reads it: a date or a timestamp as its canonical text, in Oracle (no zone: the installation's hour). */
 function selected({ name, type }: CeilingInputType['column']): string {
   if (type === 'date') return `TO_CHAR(T.${name}, 'YYYY-MM-DD') AS ${name}`
   if (type === 'timestamp') return `TO_CHAR(T.${name}, 'YYYY-MM-DD"T"HH24:MI:SS') AS ${name}`
   return `T.${name}`
-}
-
-/**
- * A key column, or its literal, as the page sorts and compares it. Oracle sorts text by `NLS_SORT`
- * (WEST_EUROPEAN in a Brazilian session) and compares it by `NLS_COMP` (bytes), so a row between the
- * two orders is in no page. By bytes in both, as Estuary's `source-oracle` (`buildScanQuery`).
- */
-function ordered(type: TableColumnType, sql: string): string {
-  return type === 'text' ? `NLSSORT(${sql}, 'NLS_SORT=BINARY')` : sql
-}
-
-/** The key's columns with the type the page reads each by. */
-function keyOf({ key, columns }: TableCountInput) {
-  const types = new Map(columns.map(({ name, type }) => [name, type]))
-  return key.map((name) => {
-    const type = types.get(name) ?? 'text'
-    return { type, sql: ordered(type, `T.${name}`) }
-  })
-}
-
-/** After the last key read: the first key column's range first, so Oracle walks the primary key's index (P3, `STOPKEY`). */
-function afterKey(input: TableCountInput, after: readonly string[]): string {
-  const key = keyOf(input)
-  const values = key.map(({ type }, at) => ordered(type, literalOf(type, after[at] ?? '')))
-  const branches = key.map(({ sql }, at) =>
-    [
-      ...key.slice(0, at).map((before, i) => `${before.sql} = ${values[i]}`),
-      `${sql} > ${values[at]}`,
-    ].join(' AND '),
-  )
-  return `${key[0]?.sql} >= ${values[0]} AND (${branches.map((branch) => `(${branch})`).join(' OR ')})`
-}
-
-function filterOf(input: TableCountInput): string | null {
-  const { filter } = input
-  if (filter.kind === 'ALL') return null
-  const type = input.columns.find((column) => column.name === filter.column)?.type ?? 'date'
-  if (filter.kind === 'SINCE') return `T.${filter.column} >= ${literalOf(type, filter.after)}`
-  const { column, from, before } = filter
-  const since = from && `T.${column} >= ${literalOf('date', `${from}-01`)}`
-  const until = before && `T.${column} < ${literalOf('date', `${before}-01`)}`
-  if (since && until) return `${since} AND ${until}`
-  // A part with no `from` takes the empty dates too, as Spark's first partition does.
-  return since || (until && `(${until} OR T.${column} IS NULL)`)
-}
-
-/** The rows a page and its count both ask for. */
-export function fromSql(input: TableCountInput): string {
-  const where = [
-    filterOf(input),
-    input.after === null ? null : afterKey(input, input.after),
-  ].filter((part) => part !== null)
-  return `FROM ${input.table} T${where.length === 0 ? '' : ` WHERE ${where.join(' AND ')}`}`
 }
 
 /** One page of a table by its key, in key order, at most `limit` rows. */
