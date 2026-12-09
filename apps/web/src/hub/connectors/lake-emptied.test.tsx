@@ -65,10 +65,14 @@ test('o botão sai só na tabela que voltou vazia, pergunta antes e pede aquela 
   expect(writes.map((one) => one.body)).toEqual([{ whole: false, mayEmpty: 'TGFITE' }])
 })
 
-test('quem não gerencia as cópias não vê o botão', async () => {
-  const { section } = await openTables(server, { mayManage: false, lake: refused() })
+test('quem não gerencia as cópias vê o botão desligado e ele não abre nada', async () => {
+  const { section, sent } = await openTables(server, { mayManage: false, lake: refused() })
   expect(within(section).getAllByText(SENTENCE)).toHaveLength(2)
-  expect(within(section).queryByRole('button', { name: ASK })).toBeNull()
+  const button = within(section).getByRole('button', { name: ASK })
+  expect(button).toHaveProperty('disabled', true)
+  fireEvent.click(button)
+  expect(screen.queryByRole('alertdialog')).toBeNull()
+  expect(sent.filter((one) => one.method !== 'GET')).toHaveLength(0)
 })
 
 test('com uma rodada aberta o botão fica desligado', async () => {
