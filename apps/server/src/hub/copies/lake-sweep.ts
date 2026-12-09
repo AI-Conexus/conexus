@@ -6,7 +6,8 @@ import type { Database } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { staleSince, sweep } from '../runs/public.ts'
 import type { CompanyScope } from './lake-close.ts'
-import { closeLakeRun, deleteParameter, lastClosedOf, stoppedEnd } from './lake-close.ts'
+import { closeLakeRun, deleteParameter, stoppedEnd } from './lake-close.ts'
+import { lastClosedOf } from './lake-retry.ts'
 import { lakeRun } from './tables.ts'
 
 const LOST = {

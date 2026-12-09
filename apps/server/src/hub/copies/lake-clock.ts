@@ -7,14 +7,15 @@ import type { FailureLog } from '../../platform/failure.ts'
 import { logFailure } from '../../platform/failure.ts'
 import { companyScope } from './lake-close.ts'
 import { NEXT_DUE, NEXT_FULL, NOW } from './lake-due.ts'
+import { dropRetry } from './lake-retry.ts'
 import type { LakeRuns } from './lake-run.ts'
 import { lakeCopy } from './tables.ts'
 
 const AT_A_TIME = 10
 const RETRY_MS = 60_000
 
-/** The earlier of the two times; `least` passes over a null. */
-const DUE = sql`least(${lakeCopy.nextDueAt}, ${lakeCopy.fullDueAt})`
+/** The earliest of the three times; `least` passes over a null. */
+const DUE = sql`least(${lakeCopy.nextDueAt}, ${lakeCopy.fullDueAt}, ${lakeCopy.retryDueAt})`
 const IS_DUE = sql`${DUE} <= ${NOW}`
 const WHOLE_DUE = sql`coalesce(${lakeCopy.fullDueAt} <= ${NOW}, false)`
 
@@ -116,7 +117,7 @@ async function fire(deps: Deps, { at, connection, whole }: Copy): Promise<void> 
     logFailure(deps.log, failure, { companyId: at.companyId, connectionId: connection })
   }
   // A round already open, or a failure another try does not mend: this hour passes without one.
-  await claim(async () => undefined).catch((error: unknown) => {
+  await claim((tx) => dropRetry(tx, connection)).catch((error: unknown) => {
     if (!taken) throw error
   })
 }

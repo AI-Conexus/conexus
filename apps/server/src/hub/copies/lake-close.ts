@@ -20,6 +20,7 @@ import type { FailureLog, Scalar } from '../../platform/failure.ts'
 import { logFailure } from '../../platform/failure.ts'
 import type { StoppedTask } from '../runs/public.ts'
 import { resultLeft } from '../runs/public.ts'
+import { lockForRetry, setRetry } from './lake-retry.ts'
 import { CopyTaskResult } from './lake-task.ts'
 import { lakeRun, lakeTable, lakeTableRun } from './tables.ts'
 
@@ -90,16 +91,6 @@ export async function openRoundOf(tx: ReadTx, connection: ConnectionId) {
   return open
 }
 
-/** The connection's round closed last, whose parameter the sweep and the leave delete again. */
-export function lastClosedOf(tx: ReadTx, connection: ConnectionId) {
-  return tx
-    .select({ id: lakeRun.id })
-    .from(lakeRun)
-    .where(and(eq(lakeRun.connectionId, connection), isNotNull(lakeRun.endedAt)))
-    .orderBy(desc(lakeRun.endedAt))
-    .limit(1)
-}
-
 function machineColumns(machine: LakeRunMachine | null) {
   return {
     cpuAllocated: machine?.allocated.vcpu ?? null,
@@ -143,6 +134,8 @@ export type CloseDeps = {
   database: Database
   tasks: CopyTasks
   log: FailureLog
+  /** The copies' clock, told that a close set a next try, which may come before what it sleeps on. */
+  retrySet?: () => void
   /** The queue's consumer, told of each round closed (`lake-queue.ts`). */
   watch?: Readonly<{ ended(run: LakeRunId): void }>
   /** The treatment, told of each copy that ends complete. */
@@ -265,10 +258,17 @@ export async function closeLakeRun(
   }>,
 ): Promise<CloseAnswer> {
   const closed = await deps.database.command(at, async (tx) => {
+    const stillOpen = and(eq(lakeRun.id, close.run), isNull(lakeRun.endedAt))
+    await lockForRetry(tx, close.run, close.end)
     const [row] = await tx
-      .select({ connectionId: lakeRun.connectionId, stoppedBy: lakeRun.stoppedBy })
+      .select({
+        connectionId: lakeRun.connectionId,
+        stoppedBy: lakeRun.stoppedBy,
+        attempt: lakeRun.attempt,
+        retryable: lakeRun.retryable,
+      })
       .from(lakeRun)
-      .where(and(eq(lakeRun.id, close.run), isNull(lakeRun.endedAt)))
+      .where(stillOpen)
       .for('update')
     if (row === undefined) return { won: null, lake: await lakeOf(tx, at.companyId) }
     const by = row.stoppedBy
@@ -283,7 +283,8 @@ export async function closeLakeRun(
       .where(eq(lakeRun.id, close.run))
     const connectionId = ConnectionIdSchema.parse(row.connectionId)
     await counted(tx, { at, connectionId, run: close.run, end, tables: close.tables })
-    return { won: { connectionId, end, by }, lake: await lakeOf(tx, at.companyId) }
+    const tried = await setRetry(tx, { ...row, connection: connectionId, run: close.run }, end)
+    return { won: { connectionId, end, by, tried }, lake: await lakeOf(tx, at.companyId) }
   })
   const of = { companyId: at.companyId, runId: close.run }
   if (closed.won === null) {
@@ -291,7 +292,8 @@ export async function closeLakeRun(
     return { kind: 'ALREADY_CLOSED', parameter }
   }
   deps.watch?.ended(close.run)
-  const { connectionId, end, by } = closed.won
+  const { connectionId, end, by, tried } = closed.won
+  if (tried) deps.retrySet?.()
   const fields = { ...of, connectionId, cause: close.cause }
   const parameter = await parameterGone(deps, closed.lake, fields)
   deps.log.info(

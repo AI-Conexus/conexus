@@ -159,7 +159,12 @@ export function runViewOf(
   reader: Reader,
   progress: LakeTableProgress | null = null,
 ): LakeRun {
-  const base = { id: row.id, startedAt: row.startedAt.toISOString(), whole: carried.whole }
+  const base = {
+    id: row.id,
+    startedAt: row.startedAt.toISOString(),
+    whole: carried.whole,
+    attempt: row.attempt,
+  }
   if (row.endedAt === null || row.outcome === null)
     return LakeRun.parse({
       ...base,
@@ -189,6 +194,7 @@ export function runViewOf(
         outcome: 'ERROR',
         code: row.code,
         ...stopOf(row, reader),
+        retryAt: row.retryAt?.toISOString() ?? null,
       })
     default:
       return row.outcome satisfies never

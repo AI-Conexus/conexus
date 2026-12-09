@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
-import { LakeTableSummary, listConnections, listLakeTables } from '@conexus/hub-api'
+import {
+  LakeTableSummary,
+  listConnections,
+  listLakeTableRuns,
+  listLakeTables,
+} from '@conexus/hub-api'
 import { createHarness, DESKTOP, ok, PHONE, SMALL_PHONE } from './layout-harness.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
 import { OWNER, projectsPage } from './sweep-replies.ts'
@@ -42,6 +47,7 @@ const TABLE = LakeTableSummary.parse({
     startedAt: '2026-11-02T13:00:00.000Z',
     endedAt: '2026-11-02T13:02:14.000Z',
     whole: false,
+    attempt: 1,
     outcome: 'COMPLETE',
     read: 118402,
     written: 118402,
@@ -59,7 +65,46 @@ const replies = {
     mayManage: true,
   }),
   [`GET ${API}/lake-tables`]: ok(listLakeTables, [TABLE]),
+  [`GET ${API}/lake-tables/${TABLE.id}/runs`]: ok(listLakeTableRuns, [
+    {
+      id: '33333333-3333-4333-8333-333333333333',
+      startedAt: '2026-11-02T13:12:00.000Z',
+      endedAt: '2026-11-02T13:13:00.000Z',
+      whole: false,
+      attempt: 3,
+      outcome: 'ERROR',
+      code: 'COPY_SOURCE_UNREACHABLE',
+      failedTable: null,
+      hiddenTable: false,
+      system: null,
+      retryAt: null,
+      read: 0,
+      written: 0,
+      machine: null,
+    },
+  ]),
 }
+
+test(`"tentativa 3 de 3" fica numa linha só em ${DESKTOP.width}px`, async () => {
+  const page = await harness.open(`/companies/${COMPANY.id}/data/lake/${TABLE.id}`, {
+    viewport: DESKTOP,
+    replies,
+  })
+  await page.getByRole('tab', { name: 'Rodadas' }).click()
+  const kind = page.getByText(/tentativa\s3\sde\s3$/)
+  await kind.waitFor()
+  const lines = await kind.evaluate((cell) => {
+    const text = cell.firstChild
+    if (!(text instanceof Text)) throw new Error('the round kind is not one text')
+    const count = document.createRange()
+    count.setStart(text, text.data.indexOf('tentativa'))
+    count.setEnd(text, text.length)
+    return new Set([...count.getClientRects()].map((rect) => rect.top)).size
+  })
+  assert.equal(lines, 1)
+  assert.deepEqual(page.problems, [])
+  await page.close()
+})
 
 for (const viewport of [DESKTOP, PHONE, SMALL_PHONE]) {
   test(`a faixa de abas da tabela não rola em nenhum sentido em ${viewport.width}px`, async () => {
