@@ -515,8 +515,8 @@ def test_a_parada_antes_da_publicacao_com_o_parametro_no_lugar(
     assert '"event": "RUN_STOPPED"' in "".join(capfd.readouterr())
 
 
-def _publishing_itens_too(task: Task, spec: Spec, company: Company) -> None:
-    _publishing(task, spec, company.publisher)
+def _publishing_itens_too(task: Task, spec: Spec, publisher: str) -> None:
+    _publishing(task, spec, publisher)
     plan_key = spec["publish"]["plan"].removeprefix("s3://") if spec["publish"] else ""
     plan = json.loads(task.aws.objects[plan_key])
     itens = {**plan["tables"][0], "lake": "sankhya_itens", "table": "itens", "shadow": "itens__cx"}
@@ -538,7 +538,7 @@ def test_a_atual_que_ainda_tem_o_tipo_antigo_nao_e_publicada_e_as_outras_sao(
         evolving.add_column("numnota", DecimalType(12, 2))
     task.change("tipo/TGFCAB", {"coluna": "NUMNOTA", "tipo": "F", "precisao": 12, "escala": 2})
     changed = task.spec(NOTAS, ITENS, whole=False, connection=first["connectionId"])
-    _publishing_itens_too(task, changed, company)
+    _publishing_itens_too(task, changed, company.publisher)
     assert task.run(changed) == 0
     result = task.aws.sent[-1]
     assert (result["outcome"]["code"], result["outcome"]["table"]) == (
@@ -560,7 +560,7 @@ def test_a_tabela_com_a_coluna_que_mudou_nao_e_publicada_e_as_outras_sao(
     aged = company.rows(f"SELECT obj_description('{SCHEMA}.notas'::regclass)")
     task.change("tipo/TGFCAB", {"coluna": "NUMNOTA", "tipo": "F", "precisao": 12, "escala": 2})
     changed = task.spec(NOTAS, ITENS, whole=False, connection=first["connectionId"])
-    _publishing_itens_too(task, changed, company)
+    _publishing_itens_too(task, changed, company.publisher)
     assert task.run(changed) == 0
     result = task.aws.sent[-1]
     assert (result["outcome"]["code"], result["outcome"]["table"]) == (
@@ -614,3 +614,31 @@ def test_a_nota_excluida_sai_dos_apps_na_mesma_rodada(task: Task, company: Compa
     assert 100000 not in published
     assert published == _notes(task)
     assert 100000 in _notes(task, EXCLUIDAS[1])
+
+
+def test_a_tabela_que_o_lago_nao_atualizou_vem_antes_da_coluna_que_espera(task: Task) -> None:
+    """The other table's failed write is the one the round says: the Hub tries it again, and the
+    sentence of a changed column would say the other tables were updated."""
+    first = task.spec(NOTAS, ITENS, whole=False)
+    assert task.run(first) == 0
+    task.change("tipo/TGFCAB", {"coluna": "NUMNOTA", "tipo": "F", "precisao": 12, "escala": 2})
+    task.athena.refuse = lambda sql: sql.startswith("MERGE") and "sankhya_itens" in sql
+    assert task.run(task.spec(NOTAS, ITENS, whole=False, connection=first["connectionId"])) == 0
+    assert task.aws.sent[-1]["outcome"] == {
+        "kind": "ERROR",
+        "code": "COPY_LAKE_WRITE_FAILED",
+        "table": "sankhya_itens",
+        "system": None,
+    }
+
+
+def test_a_coluna_que_espera_vem_antes_da_publicacao_que_falha(task: Task) -> None:
+    """Only the code of a changed column shows "Ler de novo"; the next round delivers again."""
+    first = task.spec(NOTAS, ITENS, whole=False)
+    assert task.run(first) == 0
+    task.change("tipo/TGFCAB", {"coluna": "NUMNOTA", "tipo": "F", "precisao": 12, "escala": 2})
+    again = task.spec(NOTAS, ITENS, whole=False, connection=first["connectionId"])
+    _publishing_itens_too(task, again, "postgresql://publica:segredo@127.0.0.1:1/neondb")
+    assert task.run(again) == 0
+    outcome = task.aws.sent[-1]["outcome"]
+    assert (outcome["code"], outcome["table"]) == ("COPY_COLUMN_TYPE_CHANGED", "sankhya_notas")

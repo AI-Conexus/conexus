@@ -470,18 +470,31 @@ def copied(
     if updated is None:
         return _interrupted_if_closed(spec, report, still_open)
     counts, failed = updated
+    waiting = failed if failed is not None and failed["code"] in HELD else None
+    lost = None if waiting is not None else failed
+    published: Failed | None = None
     # A table held, for coming back empty or for a column that changed type, leaves the others good
     # to publish.
-    if failure is None and (failed is None or failed["code"] in HELD):
+    if failure is None and lost is None:
         kept = held | {name for name, update in counts.items() if update.kept}
-        if failed is not None and failed["code"] == "COPY_COLUMN_TYPE_CHANGED":
-            kept.add(t.cast("str", failed["table"]))
-        published = _published(spec, plans, lake_catalog, plan_of, guard, kept)
-        if published is not None and published["kind"] == "INTERRUPTED":
+        if waiting is not None and waiting["code"] == "COPY_COLUMN_TYPE_CHANGED":
+            kept.add(t.cast("str", waiting["table"]))
+        delivered = _published(spec, plans, lake_catalog, plan_of, guard, kept)
+        if delivered is not None and delivered["kind"] == "INTERRUPTED":
             return _interrupted_if_closed(spec, report, still_open)
-        failed = failed or published
-    outcome: Complete | Failed = failure or refused or failed or {"kind": "COMPLETE"}
-    return _result(spec, outcome, report, counts)
+        published = delivered
+    return _result(spec, _outcome(failure, lost, refused or waiting, published), report, counts)
+
+
+def _outcome(
+    failure: Failed | None, lost: Failed | None, waiting: Failed | None, published: Failed | None
+) -> Complete | Failed:
+    """The one failure the round says, by what it asks next. The tap's or the writer's failure,
+    then a table the lake did not update: the Hub tries both again, and the other tables were not
+    all updated. Then a table that waits for a person (a column that changed type, a table that came
+    back empty), whose button only this code shows; the next round delivers to the apps again. Then
+    the delivery to the apps."""
+    return failure or lost or waiting or published or {"kind": "COMPLETE"}
 
 
 def run(environ: Mapping[str, str], catalog_of: CatalogOf) -> int:
