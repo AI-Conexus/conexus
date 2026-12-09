@@ -94,6 +94,15 @@ function runsOf(on: LakeCopyOn, connection: string, base: string) {
   return { copyEnded, treatRuns, specIn, taskOf, leaves, bare, treatNow, stopRun }
 }
 
+/** What the Hub kept of the treatments, in counts. */
+function savedOf(on: LakeCopyOn) {
+  return on.rows(
+    `select (select count(*)::int from treatment.model) as models,
+            (select count(*)::int from treatment.version) as versions,
+            (select count(*)::int from treatment.run) as runs`,
+  )
+}
+
 export async function treatmentOn(t: TestContext, options: Options = {}) {
   const on = await lakeCopyOn(t, options)
   const connection = await on.linked()
@@ -153,20 +162,14 @@ export async function treatmentOn(t: TestContext, options: Options = {}) {
     assert.equal(response.statusCode, 200, response.body)
     return TreatmentModel.parse(response.json())
   }
-  function saved() {
-    return on.rows(
-      `select (select count(*)::int from treatment.model) as models,
-              (select count(*)::int from treatment.version) as versions,
-              (select count(*)::int from treatment.run) as runs`,
-    )
-  }
   function markCopiedWithoutRun(...names: string[]) {
     return on.rows(`update copies.lake_table set rows = 3 where name = any($1)`, [names])
   }
   const runs = runsOf(on, connection, base)
   return {
     ...on,
-    ...{ base, models, propose, proposed, change, changed, approve, approved, listed, read, saved },
+    ...{ base, models, propose, proposed, change, changed, approve, approved, listed, read },
+    saved: () => savedOf(on),
     ...{ connection, markCopiedWithoutRun, ...runs },
   }
 }

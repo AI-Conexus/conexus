@@ -14,6 +14,20 @@ const MATCH = {
   control: 'select count(*) from current.sankhya_notas',
 } as const
 
+function relation(table: string, layer = 'tratado') {
+  return {
+    id: 'existe',
+    level: 'WARN',
+    kind: 'RELATIONSHIP',
+    column: 'codparc',
+    to: { layer, table, column: 'codparc' },
+  }
+}
+
+function control(text: string) {
+  return { ...MATCH, control: text }
+}
+
 test('testes na versão: a versão guarda os testes e eles entram no hash; o mesmo SQL com outro teste é outra versão; sem testes o hash é o de sempre; a ligada não muda antes do sim', async (t) => {
   const on = await treatmentOn(t)
   const { id, version: first } = await on.proposed(OF_NOTAS)
@@ -70,14 +84,6 @@ test('testes na versão: cada recusa com o seu código e o índice do teste, sem
   const on = await treatmentOn(t)
   const venda = await on.proposed(OF_NOTAS)
   const before = await on.saved()
-  const relation = (table: string, layer = 'tratado') => ({
-    id: 'existe',
-    level: 'WARN',
-    kind: 'RELATIONSHIP',
-    column: 'codparc',
-    to: { layer, table, column: 'codparc' },
-  })
-  const control = (text: string) => ({ ...MATCH, control: text })
   for (const [tests, status, code, named] of [
     [[NOT_NULL, { ...UNIQUE, id: 'sem_nulo' }], 422, 'TREATMENT_TEST_INVALID', { test: 1 }],
     [

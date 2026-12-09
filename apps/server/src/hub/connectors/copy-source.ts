@@ -191,7 +191,7 @@ async function treatedLookupIn(
     const found = declared.find((each) => sourceOf(each) === source)
     const treated = found?.treated
     if (found === undefined || treated === undefined) return null
-    const targetOf = (name: string) => {
+    function targetOf(name: string) {
       const target = declared.find((each) => each.name === name)
       return target === undefined ? null : sourceOf(target)
     }
