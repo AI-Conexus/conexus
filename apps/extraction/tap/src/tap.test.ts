@@ -87,6 +87,22 @@ test('o catálogo é a descoberta: a lista esperada do kit que o dicionário tem
   const nfe = streams.find(({ table_name }) => table_name === 'TGFNFE') ?? assert.fail()
   const top = nfe.metadata.find(({ breadcrumb }) => breadcrumb.length === 0)?.metadata
   assert.deepEqual(top?.['conexus-meanings'], { XML: 'NFE_XML' })
+  function removesOf(source: string) {
+    const entry = streams.find(({ table_name }) => table_name === source) ?? assert.fail(source)
+    return entry.metadata.find(({ breadcrumb }) => breadcrumb.length === 0)?.metadata[
+      'conexus-removes'
+    ]
+  }
+  assert.deepEqual(removesOf('TGFCAB_EXC'), {
+    source: 'TGFCAB',
+    key: ['nunota'],
+  })
+  assert.deepEqual(removesOf('TGFITE_EXC'), {
+    source: 'TGFITE',
+    key: ['nunota', 'sequencia'],
+  })
+  assert.equal(removesOf('TGFCAN'), undefined)
+  assert.equal(removesOf('TGFCAB'), undefined)
   const { streams: deals } = await catalogOf(await hubspotDouble())
   assert.equal(
     deals[0]?.table_name,

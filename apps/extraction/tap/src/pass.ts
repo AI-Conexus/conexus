@@ -7,6 +7,7 @@ import type {
   TableReadFailed,
 } from '@conexus/connectors'
 import { childFilters, startDateLimits, tableCeiling, tableMonths } from '@conexus/connectors'
+import { absentOf } from './absent.ts'
 import type { Bookmark, Pass, SingerMessage } from './messages.ts'
 import { lineOf, recordLine, schemaOf } from './messages.ts'
 import { cutAt, eachMonth, monthsToReread } from './months.ts'
@@ -152,6 +153,30 @@ async function newPass(
   }
 }
 
+/** Writes a page's records; on a removal list, each with whether the source still has its key. */
+async function writeRows(
+  reach: TableReach,
+  run: RunTable,
+  rows: Extract<TablePageRead, { kind: 'PAGE' }>['rows'],
+  a: Readonly<{ version: number; deps: PassDeps }>,
+): Promise<TableReadFailed | null> {
+  const asking = await absentOf(reach, run, rows, a.deps)
+  if (asking.kind !== 'ASKED') return asking
+  for (const [at, row] of rows.entries()) {
+    const absent = asking.absent[at]
+    await a.deps.write(
+      recordLine({
+        stream: run.stream,
+        columns: run.columns,
+        row,
+        version: a.version,
+        ...(absent === undefined ? {} : { absent }),
+      }),
+    )
+  }
+  return null
+}
+
 function wouldDropUnreadRows(pass: Pass, date: string | null): boolean {
   return pass.whole && pass.plannedSince !== null && (date === null || date < pass.plannedSince)
 }
@@ -173,7 +198,7 @@ export async function readTable(
   await emit({
     type: 'SCHEMA',
     stream: run.stream,
-    schema: schemaOf(run.columns),
+    schema: schemaOf(run.columns, run.table.removes !== undefined),
     key_properties: run.table.key.map((name) => name.toLowerCase()),
   })
   const date = startDateLimits(run.table.mode) ? a.startDate : null
@@ -216,10 +241,8 @@ export async function readTable(
       continue
     }
     if (repeatsMarker(page, current.after)) return stopped(current.after, MARKER_REPEATED)
-    for (const row of page.rows)
-      await deps.write(
-        recordLine({ stream: run.stream, columns: run.columns, row, version: current.version }),
-      )
+    const unwritten = await writeRows(reach, run, page.rows, { version: current.version, deps })
+    if (unwritten !== null) return unwritten
     const cut = ceiling === undefined ? current : { ...current, ceiling }
     ;({ pass, done } = advanced(cut, page))
     if (!done) {

@@ -50,6 +50,17 @@ person with `manageCopies` then confirms that the table is empty, which starts o
 (`mayEmpty`): a read of only the recent months would leave the older ones. A
 window table read under a start date still keeps the months before that date.
 
+A change pass does not see a row the system deleted. A table may declare a
+[removal list](../../packages/connector-sdk/src/tables.ts), the system's own record of the keys that
+left another table. A key in it is only a candidate, so as the [tap](../../apps/extraction/tap/src/pass.ts)
+reads a list it asks the source which of those keys the table still has, as many at a time as the
+connector's `KEYS` filter takes, and marks each list row. The updater then removes from `current` a
+row whose key was found gone in the
+round that last brought the row or a later one. A list in error removes nothing. Marking a table
+marks its list and taking the table out takes the list out
+([`lake-lists.ts`](../../apps/server/src/hub/copies/lake-lists.ts)); the Hub adds a missing list when
+it starts.
+
 A short or empty page is not the end of a read by itself. For a source table, the
 [kit](../../packages/connector-sdk/src/tables-read.ts) then counts the rows from the same filter and
 the same last key, with the connector's `count`: the read ends only when the count is not higher
@@ -105,7 +116,8 @@ A `COMPLETE` round opens a treatment run, and so does one that ended `COPY_PUBLI
 
 ## What exists today
 
-A source that shows fewer rows for a moment in both the page and the count is copied as seen. A
+A source that shows fewer rows for a moment in both the page and the count is copied as seen. A row
+deleted with no entry in a removal list stays until a pass reads its table whole. A
 page with a row missing before its last one is not noticed, and neither is a cursor list that sends
 an empty page with no cursor by mistake. The order check judges only the key columns before the
 first date, which may keep an hour the page does not read. It does not judge two characters past

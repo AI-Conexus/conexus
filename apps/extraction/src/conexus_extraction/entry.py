@@ -40,7 +40,14 @@ from conexus_extraction.machine import Meter
 from conexus_extraction.progress import Beat, times_of
 from conexus_extraction.publish import publish
 from conexus_extraction.treat import database_of, refused, treated, workgroup_of
-from conexus_extraction.update import Athena, Mode, UpdateCounts, UpdateFailed, Updater
+from conexus_extraction.update import (
+    Athena,
+    Mode,
+    Removal,
+    UpdateCounts,
+    UpdateFailed,
+    Updater,
+)
 
 MELTANO = str(Path(sys.executable).with_name("meltano"))
 RUN_PARAMETER = "CONEXUS_RUN_PARAMETER"
@@ -52,10 +59,18 @@ PlanOf = Callable[[str], PublishPlan | None]
 StillOpen = Callable[[], bool]
 
 
+class Removes(t.TypedDict):
+    """`table` is the lake name of the table the list removes from."""
+
+    table: str
+    key: list[str]
+
+
 class Plan(t.TypedDict):
     key: list[str]
     mode: Mode
     history: bool
+    removes: Removes | None
 
 
 def log(event: str, **fields: str | int | None) -> None:
@@ -166,6 +181,13 @@ class Round:
         return t.cast("dict[str, t.Any]", json.loads(self.report.read_text()))
 
 
+def _removes_of(listed: Mapping[str, t.Any] | None, asked: Mapping[str, t.Any]) -> Removes | None:
+    """None for a table that is no removal list, or whose table is not in the round."""
+    if listed is None or listed["source"] not in asked:
+        return None
+    return {"table": asked[listed["source"]]["name"], "key": listed["key"]}
+
+
 def _chosen(
     catalog: dict[str, t.Any], spec: Spec
 ) -> tuple[dict[str, object], dict[str, Plan], str | None]:
@@ -190,6 +212,7 @@ def _chosen(
                 "key": stream["key_properties"],
                 "mode": top["conexus-mode"],
                 "history": top["conexus-history"],
+                "removes": _removes_of(top.get("conexus-removes"), asked),
             }
     return tables, plans, missing
 
@@ -264,7 +287,9 @@ def _update_unless_interrupted(
     stopping, still_open = guard
     counts: dict[str, UpdateCounts] = {}
     emptied: Failed | None = None
-    for asked in spec["tables"]:
+    removals: dict[str, list[Removal]] = {}
+    # The removal lists go first, so a table gets the lists this round already applied.
+    for asked in sorted(spec["tables"], key=lambda each: plans[each["name"]]["removes"] is None):
         if asked["name"] not in safe:
             continue
         if stopping.asked or not still_open():
@@ -279,6 +304,7 @@ def _update_unless_interrupted(
                 history=plan["history"],
                 since=spec["startDate"],
                 may_empty=asked.get("mayEmpty", False),
+                removals=removals.get(asked["name"], []),
             )
         except UpdateFailed as failed:
             beat.failed(asked["name"])
@@ -295,6 +321,16 @@ def _update_unless_interrupted(
                 "table": asked["name"],
                 "system": None,
             }
+        removes = plan["removes"]
+        if removes is not None:
+            removals.setdefault(removes["table"], []).append(Removal(asked["name"], removes["key"]))
+        if asked["name"] in removals:
+            log(
+                "ROWS_REMOVED",
+                runId=spec["runId"],
+                table=asked["name"],
+                rows=counts[asked["name"]].removed,
+            )
         if counts[asked["name"]].kept:
             beat.failed(asked["name"])
             log("SOURCE_EMPTIED", runId=spec["runId"], table=asked["name"])

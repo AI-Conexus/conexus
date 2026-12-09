@@ -119,6 +119,7 @@ async function discover(config: Config, deps: TapDeps, reach: TableReach): Promi
             stream: lakeNameOf(prefix, declaration.name),
             table: declaration,
             columns,
+            declared: reach.connector.tables?.declared ?? [],
           }),
         ],
   )
