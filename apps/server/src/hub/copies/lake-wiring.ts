@@ -9,6 +9,7 @@ import type { IdentityPorts } from '../identity/public.ts'
 import type { StartClock } from '../runs/public.ts'
 import { createLakeClock } from './lake-clock.ts'
 import type { TreatmentHooks } from './lake-close.ts'
+import type { TreatedNames } from './lake-folders.ts'
 import { createLakeCopies } from './lake-routes.ts'
 import { createLakeRuns } from './lake-run.ts'
 
@@ -33,6 +34,7 @@ export function lakeCopiesOf(deps: {
   copyStopWait?: StartClock
   /** The treatment, made after the copies; its runs end through the copies' queue. */
   treatment: () => TreatmentHooks
+  treatedNames: TreatedNames
 }) {
   const { database, log, source } = deps
   function companies() {
@@ -55,6 +57,7 @@ export function lakeCopiesOf(deps: {
     ...{ tasks: deps.copyTasks, tables: deps.lakeTables, stacks: deps.lakeStacks },
     ...{ now: deps.tuning?.now, stopWait: deps.copyStopWait },
     treatable: deps.config.aws.treatable,
+    treatedNames: deps.treatedNames,
   })
   return { lakeRuns, lakeCopies, lakeClock }
 }

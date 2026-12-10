@@ -83,7 +83,7 @@ export async function versionOf(tx: ReadTx, modelId: TreatmentModelId, number: n
 }
 
 export async function markedAndTemplatesOf(
-  reads: TreatmentReads,
+  reads: Pick<TreatmentReads, 'source'>,
   tx: ReadTx,
   companyId: CompanyId,
 ) {

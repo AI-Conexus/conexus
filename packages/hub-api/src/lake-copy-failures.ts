@@ -35,6 +35,18 @@ export const LAKE_COPY_FAILURES = {
     ...USER_422,
     phrase: 'Use letras minúsculas sem acento, números e _, até 60.',
   },
+  LAKE_FOLDER_NAME_TAKEN: {
+    ...USER_409,
+    phrase: 'Esta camada já tem uma pasta com este nome.',
+  },
+  LAKE_FOLDER_NAME_INVALID: {
+    ...USER_422,
+    phrase: 'Use letras minúsculas sem acento, números e _, com __ antes da subpasta, até 57.',
+  },
+  LAKE_FOLDER_TOO_DEEP: {
+    ...USER_422,
+    phrase: 'Uma pasta pode ter só um nível de subpasta.',
+  },
   COPY_START_DATE_INVALID: {
     ...USER_422,
     phrase: 'A data não pode ser depois de hoje.',

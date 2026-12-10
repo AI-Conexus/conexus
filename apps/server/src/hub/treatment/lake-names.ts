@@ -1,6 +1,9 @@
+import type { CompanyId } from '@conexus/hub-api'
 import { LakeTableName, TreatmentModelId } from '@conexus/hub-api'
 import type { ReadTx } from '../../platform/database.ts'
+import type { CopySource } from '../connectors/public.ts'
 import { markedTablesOf } from '../copies/public.ts'
+import { markedAndTemplatesOf } from './models.ts'
 import { treatmentModel } from './tables.ts'
 
 /** The names of the company's copied tables and models by id, which a grant of data names them by. */
@@ -13,5 +16,15 @@ export async function lakeNamesOf(tx: ReadTx) {
     models: new Map(
       models.map(({ id, name }) => [TreatmentModelId.parse(id), LakeTableName.parse(name)]),
     ),
+  }
+}
+
+/** The `silver` tables, the copied ones with a mold, and the `gold` ones, the company's models. */
+export async function treatedNamesOf(source: CopySource, tx: ReadTx, companyId: CompanyId) {
+  const { templates } = await markedAndTemplatesOf({ source }, tx, companyId)
+  const models = await tx.select({ name: treatmentModel.name }).from(treatmentModel)
+  return {
+    silver: templates.map((table) => table.name),
+    gold: models.map(({ name }) => LakeTableName.parse(name)),
   }
 }
