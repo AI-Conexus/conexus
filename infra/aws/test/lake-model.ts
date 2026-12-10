@@ -18,3 +18,12 @@ export function roleOf(
       .replaceAll('{CompanyId}', company),
   )
 }
+
+/** What hands a Lake Formation permission to someone, takes it back, or lists who holds it. */
+export const LAKE_FORMATION_GRANTS = [
+  'lakeformation:GrantPermissions',
+  'lakeformation:RevokePermissions',
+  'lakeformation:BatchGrantPermissions',
+  'lakeformation:BatchRevokePermissions',
+  'lakeformation:ListPermissions',
+]

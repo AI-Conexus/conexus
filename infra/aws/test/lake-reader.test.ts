@@ -10,7 +10,32 @@ const HUB = `arn:aws:iam::${ACCOUNT}:role/conexus-hub`
 const A = 'EmpresaTesteA0000000000000000001'
 const B = 'EmpresaTesteB0000000000000000002'
 
-test('as etiquetas: o leitor só confia no Hub com a empresa, a pessoa e, além delas, só gestor e times', () => {
+test('lê as camadas: o leitor tem SELECT e DESCRIBE em todas as tabelas de bronze, silver e gold, e nada em raw', () => {
+  const principal = { DataLakePrincipalIdentifier: '<Reader.Arn>' }
+  const catalogId = `${ACCOUNT}:s3tablescatalog/conexus-{LakeId}`
+  const grants = Object.values(lake)
+    .map((resource) => resource.Properties)
+    .filter((properties) => JSON.stringify(properties.Principal) === JSON.stringify(principal))
+  function granted(resource: unknown, permissions: string[]) {
+    return {
+      Permissions: permissions,
+      PermissionsWithGrantOption: [],
+      Principal: principal,
+      Resource: resource,
+    }
+  }
+  assert.deepEqual(grants, [
+    granted({ Catalog: { Id: catalogId } }, ['DESCRIBE']),
+    ...['bronze', 'silver', 'gold'].map((area) =>
+      granted({ Table: { CatalogId: catalogId, DatabaseName: area, TableWildcard: {} } }, [
+        'SELECT',
+        'DESCRIBE',
+      ]),
+    ),
+  ])
+})
+
+test('as etiquetas: o leitor só confia no Hub com a empresa e a pessoa, e nenhuma outra', () => {
   const thisCompany = {
     'aws:PrincipalTag/conexus-empresa': '{CompanyId}',
     'aws:RequestTag/conexus-empresa': '{CompanyId}',
@@ -35,9 +60,7 @@ test('as etiquetas: o leitor só confia no Hub com a empresa, a pessoa e, além 
       Condition: {
         ArnEquals: { 'aws:PrincipalArn': HUB },
         StringEquals: thisCompany,
-        'ForAllValues:StringLike': {
-          'aws:TagKeys': ['conexus-empresa', 'conexus-leitor', 'conexus-gestor', 'conexus-g-*'],
-        },
+        'ForAllValues:StringEquals': { 'aws:TagKeys': ['conexus-empresa', 'conexus-leitor'] },
         Null: { 'aws:TagKeys': 'false' },
       },
     },
@@ -65,19 +88,17 @@ function assumes(identity: Statement[], calls: Call[], trust: Statement[]): bool
   return calls.every((call) => mayAssume(trust, identity, call))
 }
 
-test('a sessão de A assume só o leitor de A, com a pessoa, e além dela só gestor e times', () => {
+test('a sessão de A assume só o leitor de A, com a pessoa, e nenhuma outra etiqueta', () => {
   const hub = statementsOf(find(readable('platform'), 'HubRole'))
   const ofA = { 'conexus-empresa': A, 'conexus-leitor': 'r1' }
   const ofB = { 'conexus-empresa': B, 'conexus-leitor': 'r1' }
   assert.equal(assumes(hub, asks(A, 'lagodeaaaaaa', ofA), readerOf(A)), true)
-  const manager = { ...ofA, 'conexus-gestor': '1', 'conexus-g-t1': '1', 'conexus-g-t2': '1' }
-  assert.equal(assumes(hub, asks(A, 'lagodeaaaaaa', manager), readerOf(A)), true)
 
   assert.equal(assumes(hub, asks(A, 'lagodebbbbbb', ofB), readerOf(B)), false)
   assert.equal(assumes(hub, asks(A, 'lagodebbbbbb', ofA), readerOf(B)), false)
   assert.equal(assumes(hub, asks(A, 'lagodeaaaaaa', ofB), readerOf(A)), false)
   assert.equal(assumes(hub, asks(A, 'lagodeaaaaaa', { 'conexus-empresa': A }), readerOf(A)), false)
-  for (const third of ['conexus-outra', 'conexus-lago', 'conexus-gx', 'outra-g-t1']) {
+  for (const third of ['conexus-g-x', 'conexus-gestor', 'conexus-outra', 'conexus-lago']) {
     const tags = { ...ofA, [third]: 'x' }
     assert.equal(assumes(hub, asks(A, 'lagodeaaaaaa', tags), readerOf(A)), false, third)
   }

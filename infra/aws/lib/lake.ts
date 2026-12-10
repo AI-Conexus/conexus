@@ -11,15 +11,12 @@ import {
 } from 'aws-cdk-lib'
 import type { Construct } from 'constructs'
 import { READER_ACTIONS } from './actions.ts'
-import { granterGrants, granterRole } from './granter.ts'
 import {
   BOUNDARY,
   BUCKET_PREFIX,
   HUB_ROLE,
   READER_SUFFIX,
   TAG_COMPANY,
-  TAG_GROUP_PREFIX,
-  TAG_MANAGERS,
   TAG_READER,
 } from './names.ts'
 import { treaterGrants, treaterRole, treaterWorkGroup } from './treater.ts'
@@ -28,16 +25,15 @@ import { writerGrants, writerRole } from './writer.ts'
 /** The most a single query may scan, 1 GiB, as the study's P1 and P3 templates measured. */
 const QUERY_BYTES_CUTOFF = 1024 ** 3
 
-/** The session tags a reader may carry: the company, the person, the managers' mark, a team each. */
-const READER_TAG_KEYS = [TAG_COMPANY, TAG_READER, TAG_MANAGERS, `${TAG_GROUP_PREFIX}*`]
+/** The session tags a reader may carry: the company and the person. */
+const READER_TAG_KEYS = [TAG_COMPANY, TAG_READER]
 
 /**
  * One company's lake, the template the Hub creates through CloudFormation's service role: the
- * table bucket, the `raw`, `bronze`, `silver` and `gold` namespaces, the reader role, the
- * Athena workgroup, the reader's `DESCRIBE` grants, the granter role with the grant option on the
- * read areas, the copy task's writer with its grants on `raw` and `bronze`, and the treatment's
- * role, workgroup and grants (decision 0073, cards L.1, L.5, U6, the treatment card's decision 4.2,
- * and #1647).
+ * table bucket, the `raw`, `bronze`, `silver` and `gold` namespaces, the reader role with its read
+ * of every table of `bronze`, `silver` and `gold`, the Athena workgroup, the copy task's writer
+ * with its grants on `raw` and `bronze`, and the treatment's role, workgroup and grants (decision
+ * 0073, cards L.1, L.5, U6, the treatment card's decision 4.2, and #1647).
  */
 export class LakeStack extends Stack {
   constructor(scope: Construct, id: string, props?: StackProps) {
@@ -74,7 +70,6 @@ export class LakeStack extends Stack {
       tableBucketArn: bucket.attrTableBucketArn,
     })
     const reader = readerRole(this, name, company)
-    const granter = granterRole(this, name, company)
     const writer = writerRole(this, name, company, bucket.attrTableBucketArn)
     const treater = treaterRole(this, name, company, bucket.attrTableBucketArn)
     treaterWorkGroup(this, name)
@@ -90,7 +85,7 @@ export class LakeStack extends Stack {
       },
     })
 
-    // A grant by tag gives no DESCRIBE on the parent catalog or database, so the reader gets both by name.
+    // A grant on every table of a database implies its DESCRIBE, but not the catalog's.
     const catalogId = `${this.account}:s3tablescatalog/${name}`
     const principal = { dataLakePrincipalIdentifier: reader.roleArn }
     new lakeformation.CfnPrincipalPermissions(this, 'DescribeCatalog', {
@@ -99,16 +94,14 @@ export class LakeStack extends Stack {
       permissions: ['DESCRIBE'],
       permissionsWithGrantOption: [],
     }).addResourceDependency(bronze)
-    const read = [bronze, silver, gold]
-    for (const area of read) {
-      new lakeformation.CfnPrincipalPermissions(this, `Describe${area.node.id}`, {
+    for (const area of [bronze, silver, gold]) {
+      new lakeformation.CfnPrincipalPermissions(this, `Read${area.node.id}`, {
         principal,
-        resource: { database: { catalogId, name: area.namespace } },
-        permissions: ['DESCRIBE'],
+        resource: { table: { catalogId, databaseName: area.namespace, tableWildcard: {} } },
+        permissions: ['SELECT', 'DESCRIBE'],
         permissionsWithGrantOption: [],
       }).addResourceDependency(area)
     }
-    granterGrants(this, granter, catalogId, read)
     writerGrants(this, writer, catalogId, [raw, bronze])
     treaterGrants(this, treater, catalogId, { reads: [bronze], writes: [silver, gold] })
 
@@ -119,7 +112,7 @@ export class LakeStack extends Stack {
 /**
  * The reader trusts the account, not the Hub's role by name, so the Hub's own policy must also allow
  * the call; and only a session of the Hub's role already tagged with this company, asking for this
- * company's tag and the person's, and else only the managers' mark and the person's teams.
+ * company's tag and the person's, and no other.
  */
 function readerRole(stack: Stack, name: string, company: string): iam.Role {
   function glue(resource: string): string {
@@ -179,7 +172,7 @@ function readerRole(stack: Stack, name: string, company: string): iam.Role {
       conditions: {
         ...theHub,
         StringEquals: thisCompany,
-        'ForAllValues:StringLike': { 'aws:TagKeys': READER_TAG_KEYS },
+        'ForAllValues:StringEquals': { 'aws:TagKeys': READER_TAG_KEYS },
         Null: { 'aws:TagKeys': 'false' },
       },
     }),

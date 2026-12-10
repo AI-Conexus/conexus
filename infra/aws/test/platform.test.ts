@@ -92,6 +92,7 @@ test('o Hub tem só estas ações', () => {
     's3tables:GetTableBucket',
     's3tables:ListNamespaces',
     's3tables:ListTables',
+    's3tables:RenameTable',
     'sqs:DeleteMessage',
     'sqs:ReceiveMessage',
     'ssm:DeleteParameter',
@@ -134,8 +135,8 @@ test('os poderes do Hub', () => {
     ],
     ['HearTheCopyQueue', ['sqs:ReceiveMessage', 'sqs:DeleteMessage'], '<CopyQueue.Arn>'],
     [
-      'ListAndDeleteLakeTables',
-      ['s3tables:ListTables', 's3tables:DeleteTable'],
+      'ListMoveAndDeleteLakeTables',
+      ['s3tables:ListTables', 's3tables:RenameTable', 's3tables:DeleteTable'],
       [SESSION_BUCKET, `${SESSION_BUCKET}/table/*`],
     ],
   ]
@@ -229,12 +230,7 @@ test('o Hub entra só pela chave base, do servidor, com a empresa e, além dela,
 })
 
 test('o papel de serviço só cuida dos papéis de empresa', () => {
-  const companyRoles = [
-    `arn:aws:iam::${ACCOUNT}:role/conexus-*-leitor`,
-    WRITERS,
-    TREATERS,
-    `arn:aws:iam::${ACCOUNT}:role/conexus-*-concede`,
-  ]
+  const companyRoles = [`arn:aws:iam::${ACCOUNT}:role/conexus-*-leitor`, WRITERS, TREATERS]
   assert.deepEqual(bySid(service, 'CreateCompanyRolesOnlyWithTheBoundary'), {
     Sid: 'CreateCompanyRolesOnlyWithTheBoundary',
     Effect: 'Allow',
@@ -245,6 +241,7 @@ test('o papel de serviço só cuida dos papéis de empresa', () => {
   const iamAllowed = service.filter(
     (statement) =>
       statement.Effect === 'Allow' &&
+      statement.Sid !== 'RemoveTheGranterOfAnOlderLake' &&
       actionsOf(statement).some((action) => action.startsWith('iam:')),
   )
   for (const statement of iamAllowed) assert.deepEqual(resourcesOf(statement), companyRoles)

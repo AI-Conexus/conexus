@@ -53,31 +53,6 @@ export const TREAT_TABLE_ACTIONS = ['s3tables:GetTable', 's3tables:RenameTable']
 /** What the treatment holds in Lake Formation on the tables of the areas it writes, as U1 measured. */
 export const TREAT_TABLE_GRANTS = ['SELECT', 'DESCRIBE', 'DROP']
 
-/**
- * What the treatment may grant on a table it swaps: the readers' marks, which a rename erases
- * (card #1647, decision B1), as its U1 measured.
- */
-export const TREAT_MARK_GRANTS = ['SELECT', 'DESCRIBE']
-
-/**
- * What a lake's granter calls in Lake Formation: the readers' marks, its own grant before a listing,
- * and the listing (card #1647, U1). Lake Formation takes no resource here; the granter's own grant
- * option, on its one lake, is what bounds it.
- */
-export const LAKE_GRANT_ACTIONS = [
-  'lakeformation:GrantPermissions',
-  'lakeformation:RevokePermissions',
-  'lakeformation:BatchGrantPermissions',
-  'lakeformation:BatchRevokePermissions',
-  'lakeformation:ListPermissions',
-]
-
-/** What the treatment calls to grant the marks again after a swap (card #1647, U1). */
-export const TREAT_MARK_ACTIONS = [
-  'lakeformation:GrantPermissions',
-  'lakeformation:BatchGrantPermissions',
-]
-
 /** What the treatment changes in Glue: dbt drops a table and writes it again with an Athena `CREATE TABLE AS`. */
 export const TREAT_CHANGE_ACTIONS = ['glue:CreateTable', 'glue:DeleteTable', 'glue:UpdateTable']
 

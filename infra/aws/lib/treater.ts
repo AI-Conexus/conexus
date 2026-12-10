@@ -8,8 +8,6 @@ import {
   catalogChain,
   TREAT_AREAS,
   TREAT_CHANGE_ACTIONS,
-  TREAT_MARK_ACTIONS,
-  TREAT_MARK_GRANTS,
   TREAT_READS,
   TREAT_TABLE_ACTIONS,
   TREAT_TABLE_GRANTS,
@@ -104,12 +102,6 @@ function treaterStatements(
       ]),
     }),
     new iam.PolicyStatement({ actions: ['lakeformation:GetDataAccess'], resources: ['*'] }),
-    // Lake Formation decides where: the role holds grant option only on its own lake's treated areas.
-    new iam.PolicyStatement({
-      sid: 'GrantTheMarks',
-      actions: TREAT_MARK_ACTIONS,
-      resources: ['*'],
-    }),
     new iam.PolicyStatement({
       sid: 'QueryInTheTreatmentWorkGroup',
       actions: ['athena:StartQueryExecution', 'athena:GetQueryExecution', 'athena:GetQueryResults'],
@@ -155,13 +147,12 @@ export function treaterGrants(
     area: s3tables.CfnNamespace,
     resource: lakeformation.CfnPrincipalPermissions.ResourceProperty,
     permissions: string[],
-    permissionsWithGrantOption: string[] = [],
   ): void {
     new lakeformation.CfnPrincipalPermissions(stack, id, {
       principal,
       resource,
       permissions,
-      permissionsWithGrantOption,
+      permissionsWithGrantOption: [],
     }).addResourceDependency(area)
   }
   for (const area of areas.reads) {
@@ -171,12 +162,11 @@ export function treaterGrants(
     grant(`TreaterReads${id}`, area, tables, ['SELECT', 'DESCRIBE'])
   }
   // The card's U1 measured that without these three the role can neither read nor drop a table it
-  // built, so the written areas grant them on every table, present and future; #1647's B1 adds the
-  // grant option the role needs to put the readers' marks back on a table it swapped.
+  // built, so the written areas grant them on every table, present and future.
   for (const area of areas.writes) {
     const database = { database: { catalogId, name: area.namespace } }
     grant(`TreaterCreatesIn${area.node.id}`, area, database, ['DESCRIBE', 'CREATE_TABLE'])
     const tables = { table: { catalogId, databaseName: area.namespace, tableWildcard: {} } }
-    grant(`TreaterSwapsIn${area.node.id}`, area, tables, TREAT_TABLE_GRANTS, TREAT_MARK_GRANTS)
+    grant(`TreaterSwapsIn${area.node.id}`, area, tables, TREAT_TABLE_GRANTS)
   }
 }
