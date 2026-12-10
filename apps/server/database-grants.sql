@@ -505,6 +505,7 @@ GRANT UPDATE(granted_at) ON TABLE projects.project_member TO hub_company;
 -- The treatment of the lake, T1 (D11, founder 2026-11-26, asked "O senhor aprova essas duas permissões, no PR próprio?", answered "2. Aprovo"): the permissions of the new treatment tables.
 GRANT SELECT,INSERT ON TABLE treatment.model TO hub_company;
 GRANT SELECT,DELETE ON TABLE treatment.model TO hub_operator;
+GRANT UPDATE(name) ON TABLE treatment.model TO hub_company;
 GRANT UPDATE(description) ON TABLE treatment.model TO hub_company;
 GRANT SELECT,INSERT ON TABLE treatment.model_run TO hub_company;
 GRANT SELECT,INSERT ON TABLE treatment.run TO hub_company;
