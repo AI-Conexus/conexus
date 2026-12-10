@@ -142,11 +142,12 @@ test('aws copia: a lista que passa do prazo da chamada, antes do da requisição
   ])
 })
 
-test('aws copia: tabela fora das duas áreas, recusa e silêncio ao listar', async (t) => {
+test('aws copia: a lista leva o namespace que a AWS der; a recusa chega como recusa', async (t) => {
   const { status, body, contentType } = awsRecording('list-tables')
-  const stray = { status, contentType, body: body.replace('"raw"', '"outra"') }
-  const odd = await awsAt(t, ({ action }) => (action === 'AssumeRole' ? session() : stray))
-  assert.deepEqual(await odd.tables.list(AT, LAKE), { kind: 'NO_ANSWER' })
+  const older = { status, contentType, body: body.replace('"raw"', '"current"') }
+  const odd = await awsAt(t, ({ action }) => (action === 'AssumeRole' ? session() : older))
+  const listed = await odd.tables.list(AT, LAKE)
+  assert.equal(listed.kind === 'DONE' && listed.value[0]?.namespace, 'current')
   const refused = await awsAt(t, inOrder('list-tables-bucket-inexistente'))
   assert.deepEqual(await refused.tables.list(AT, LAKE), {
     kind: 'REFUSED',

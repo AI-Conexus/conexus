@@ -8,9 +8,9 @@ import type { Attempt, AwsAnswer, Session, Where } from './aws-session.ts'
 import { isNamed, POLL_SECONDS } from './aws-session.ts'
 import { forgetStoppingPoint } from './aws-state.ts'
 import type { AwsConfig } from './config-aws.ts'
-import { LakeArea } from './lake-areas.ts'
 
-type LakeTable = Readonly<{ namespace: LakeArea; name: string }>
+/** Any namespace AWS lists: a lake of an older recipe names its areas otherwise, and still deletes. */
+type LakeTable = Readonly<{ namespace: string; name: string }>
 
 export type CopyQueue = {
   /** One long poll, never the database. Aborting `signal` ends it with no answer. */
@@ -32,7 +32,7 @@ const ListedTables = z.object({
   tables: z
     .array(
       z.object({
-        namespace: z.tuple([LakeArea]),
+        namespace: z.tuple([z.string()]),
         name: z.string(),
       }),
     )
