@@ -244,14 +244,14 @@ test('a rodada: a máquina vem inteira ou não vem, só de rodada fechada, com p
   )
 })
 
-test('o catálogo das cópias: a segurança por linha e a política da empresa nas quatro tabelas', async (t) => {
+test('o catálogo das cópias: a segurança por linha e a política da empresa nas cinco tabelas', async (t) => {
   const { asOwner } = await createTestDatabase(t)
   assert.deepEqual(
     await asOwner(
       `select relname, relrowsecurity as secured from pg_class
         where relnamespace = 'copies'::regnamespace and relkind = 'r' order by relname`,
     ),
-    ['lake_copy', 'lake_run', 'lake_table', 'lake_table_run'].map((relname) => ({
+    ['lake_copy', 'lake_folder', 'lake_run', 'lake_table', 'lake_table_run'].map((relname) => ({
       relname,
       secured: true,
     })),
@@ -265,6 +265,7 @@ test('o catálogo das cópias: a segurança por linha e a política da empresa n
     ).map((row) => row.policy),
     [
       'lake_copy company_all {hub_company} ALL',
+      'lake_folder company_all {hub_company} ALL',
       'lake_run company_all {hub_company} ALL',
       'lake_table company_all {hub_company} ALL',
       'lake_table_run company_all {hub_company} ALL',

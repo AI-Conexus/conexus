@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { CompanyId } from './companies.ts'
 import { ConnectionId } from './connectors.ts'
 import { PersonId } from './identity.ts'
-import { LakeTableId } from './lake-copies.ts'
+import { LAKE_TABLE_NAME_MAX, LakeTableId } from './lake-copies.ts'
 import { ProjectId } from './library-ids.ts'
 import { defineOperation } from './operation.ts'
 import { TeamId } from './teams.ts'
@@ -26,14 +26,15 @@ export const ConnectionAccess = z.discriminatedUnion('kind', [
 ])
 export type ConnectionAccess = z.infer<typeof ConnectionAccess>
 
+/** A folder leaves room for `__` and a table's name inside the lake's name limit. */
+export const LAKE_FOLDER_MAX = LAKE_TABLE_NAME_MAX - '__x'.length
+export const LAKE_FOLDER_PATTERN = /^[a-z][a-z0-9]*(_[a-z0-9]+)*(__[a-z][a-z0-9]*(_[a-z0-9]+)*)?$/
+
 /**
  * A folder of a layer, which a table's name carries: one or two levels joined by `__`. A mark on it
  * covers every table whose name starts with `<folder>__`, now and later, its subfolder included.
  */
-export const LakeFolder = z
-  .string()
-  .regex(/^[a-z][a-z0-9]*(_[a-z0-9]+)*(__[a-z][a-z0-9]*(_[a-z0-9]+)*)?$/)
-  .brand('LakeFolder')
+export const LakeFolder = z.string().regex(LAKE_FOLDER_PATTERN).brand('LakeFolder')
 export type LakeFolder = z.infer<typeof LakeFolder>
 
 const Folders = z.array(LakeFolder).min(1)
