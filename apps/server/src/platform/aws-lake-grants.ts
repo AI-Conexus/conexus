@@ -36,7 +36,7 @@ export type Listing =
 /** What a batch did: the entries that held, the ones that failed, and the distinct error codes of the failures. */
 type BatchOutcome = Readonly<{ done: number; failed: number; codes: readonly string[] }>
 /** What the granter saw of each table, with the distinct error codes of the ones it could not. */
-export type Sighting = Readonly<{ sights: readonly Sight[]; codes: readonly string[] }>
+type Sighting = Readonly<{ sights: readonly Sight[]; codes: readonly string[] }>
 
 /** The Lake Formation port of the lake's marks (card #1647): every call runs as the lake's granter. */
 export type LakeGrants = Readonly<{

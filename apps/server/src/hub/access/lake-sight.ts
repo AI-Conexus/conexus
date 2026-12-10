@@ -8,7 +8,7 @@ import type {
 } from '../../platform/aws.ts'
 
 /** What the reconcile knows of a place: its grants, that the lake lacks it, or nothing it can trust. */
-export type Looked =
+type Looked =
   | Readonly<{ kind: 'LISTED'; grants: readonly ListedGrant[] }>
   | Readonly<{ kind: 'ABSENT' }>
   | Readonly<{ kind: 'BLIND' }>
