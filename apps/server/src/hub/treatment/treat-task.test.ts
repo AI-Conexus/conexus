@@ -178,6 +178,7 @@ test('as marcas de um modelo são, exatamente, as condições de um leitor da em
     [`${team} || true`],
     [`${person} || true`],
     [`${team}" || true || ("`],
+    [`${mine} && ${tags}.hasTag("conexus-g-X") || true || ${tags}.hasTag("conexus-g-Y")`],
   ]
   for (const marks of refused) {
     assert.equal(TreatTaskSpec.safeParse(specWith({ marks })).success, false, marks.join(' | '))
