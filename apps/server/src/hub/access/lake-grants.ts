@@ -189,7 +189,7 @@ async function reconcileLake(
   const read = await readMarks(deps, companyId)
   if (read === null) return 'NO_LAKE'
   const { at, marks } = read
-  const sights = await deps.grants.see(at, marks.tables)
+  const { sights, codes: unseen } = await deps.grants.see(at, marks.tables)
   const seen = marks.tables.filter((_, index) => sights[index] === 'SEEN')
   const absent = new Set(
     marks.tables.filter((_, index) => sights[index] === 'ABSENT').map(placeKey),
@@ -217,8 +217,8 @@ async function reconcileLake(
   )
   const toRevoke: ListedGrant[] = found.filter((grant) => !wantedKeys.has(grantKey(grant)))
   const [granted, revoked] = await Promise.all([
-    toGrant.length === 0 ? { done: 0, failed: 0 } : deps.grants.grant(at, toGrant),
-    toRevoke.length === 0 ? { done: 0, failed: 0 } : deps.grants.revoke(at, toRevoke),
+    toGrant.length === 0 ? { done: 0, failed: 0, codes: [] } : deps.grants.grant(at, toGrant),
+    toRevoke.length === 0 ? { done: 0, failed: 0, codes: [] } : deps.grants.revoke(at, toRevoke),
   ])
   const reconciled = {
     granted: granted.done,
@@ -230,13 +230,11 @@ async function reconcileLake(
     'LAKE_GRANTS_RECONCILED',
   )
   if (reconciled.failed > 0) {
-    // AWS's own error types are in each `AWS_CALL_FAILED` line; the count is all that comes back here.
+    const codes = [...new Set([...unseen, ...granted.codes, ...revoked.codes])].sort().join(',')
     logFailure(
       deps.log,
-      new Failure('LAKE_GRANTS_FAILED', { details: { failed: reconciled.failed } }),
-      {
-        companyId,
-      },
+      new Failure('LAKE_GRANTS_FAILED', { details: { failed: reconciled.failed, codes } }),
+      { companyId },
     )
   }
   return reconciled

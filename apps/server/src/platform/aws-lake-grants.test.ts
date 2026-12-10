@@ -39,5 +39,9 @@ test('uma revogação que a AWS recusa conta como falha, para a próxima rodada 
   )
   const expression = 'context.iam.principalTags.hasTag("conexus-empresa")'
   const grant = { place: TABLE, expression, permissions: ['SELECT', 'DESCRIBE'] } as const
-  assert.deepEqual(await aws.grants.revoke(AT, [grant]), { done: 0, failed: 1 })
+  assert.deepEqual(await aws.grants.revoke(AT, [grant]), {
+    done: 0,
+    failed: 1,
+    codes: ['InvalidInputException'],
+  })
 })

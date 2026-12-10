@@ -215,6 +215,7 @@ test('uma marca pela metade é concedida de novo, e uma tabela que o concedente 
   const [alarm] = on.hub.lines.filter(({ message }) => message === 'LAKE_GRANTS_FAILED').slice(-1)
   assert.equal(alarm?.fields.companyId, on.companyId, 'a reconcile that failed names its company')
   assert.equal(alarm?.fields.failed, 1)
+  assert.equal(alarm?.fields.codes, 'InvalidInputException', 'and says why, by AWS error code')
   assert.ok(!on.double.standing(TEST_LAKE).includes(`current.${NOTAS.name} ${company}`))
   on.double.blind(false)
   await on.marked({ kind: 'COMPANY' }, { ...NO_LAKE, current: { kind: 'TABLES', tables: [notas] } })

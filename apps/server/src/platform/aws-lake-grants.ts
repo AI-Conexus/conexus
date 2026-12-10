@@ -24,7 +24,10 @@ export type ConditionalGrant = Readonly<{ place: LakePlace; expression: string }
 export type ListedGrant = ConditionalGrant & Readonly<{ permissions: readonly ReadPermission[] }>
 /** Whether the granter sees a table's grants: `ABSENT` when the lake has no such table yet. */
 type Sight = 'SEEN' | 'ABSENT' | 'FAILED'
-type BatchOutcome = Readonly<{ done: number; failed: number }>
+/** What a batch did: the entries that held, the ones that failed, and the distinct error codes of the failures. */
+type BatchOutcome = Readonly<{ done: number; failed: number; codes: readonly string[] }>
+/** What the granter saw of each table, with the distinct error codes of the ones it could not. */
+type Sighting = Readonly<{ sights: readonly Sight[]; codes: readonly string[] }>
 
 /** The Lake Formation port of the lake's marks (card #1647): every call runs as the lake's granter. */
 export type LakeGrants = Readonly<{
@@ -32,7 +35,7 @@ export type LakeGrants = Readonly<{
    * The granter grants itself `SELECT, DESCRIBE` with grant option on each table, which is what lets
    * it list the table's grants (U1, the founder's Q1 (d)); one answer per table, in order.
    */
-  see(at: LakeWhere, tables: readonly TablePlace[]): Promise<readonly Sight[]>
+  see(at: LakeWhere, tables: readonly TablePlace[]): Promise<Sighting>
   /** The place's conditional grants to the account's IAM principals; the rest of the listing is not the marks'. */
   list(at: LakeWhere, place: LakePlace): Promise<AwsAnswer<readonly ListedGrant[]>>
   grant(at: LakeWhere, grants: readonly ConditionalGrant[]): Promise<BatchOutcome>
@@ -136,6 +139,10 @@ async function sent(
   return answer.kind === 'DONE' ? answer.value : entries.map(() => answer.kind)
 }
 
+function distinct(codes: readonly (string | undefined)[]): string[] {
+  return [...new Set(codes.filter((code) => code !== undefined))].sort()
+}
+
 async function counted(
   attempt: Attempt,
   at: LakeWhere,
@@ -144,7 +151,7 @@ async function counted(
 ): Promise<BatchOutcome> {
   const codes = (await inBatches(entries, (batch) => sent(attempt, at, kind, batch))).flat()
   const failed = codes.filter((code) => code !== undefined).length
-  return { done: codes.length - failed, failed }
+  return { done: codes.length - failed, failed, codes: distinct(codes) }
 }
 
 const Listed = z.looseObject({
@@ -210,10 +217,11 @@ export function lakeGrantsOf(attempt: Attempt): LakeGrants {
     async see(at, tables) {
       const entries = tables.map((table) => selfEntry(at, table))
       const codes = (await inBatches(entries, (batch) => sent(attempt, at, 'GRANT', batch))).flat()
-      return codes.map((code) => {
+      const sights = codes.map((code) => {
         if (code === undefined) return 'SEEN'
         return code === NO_SUCH_TABLE ? 'ABSENT' : 'FAILED'
       })
+      return { sights, codes: distinct(codes.filter((code) => code !== NO_SUCH_TABLE)) }
     },
     list: (at, place) =>
       attempt.grants('ListPermissions', at, (session) => listed(at, place, session)),

@@ -16,12 +16,25 @@ function placeKey(place: LakePlace): string {
 function lakeOfMemory() {
   const calls: { call: Call; lake: string }[] = []
   const held: PromiseWithResolvers<void>[] = []
+  const state: {
+    holding: boolean
+    failing: boolean
+    blind: string | false
+    running: number
+    mostAtOnce: number
+  } = {
+    holding: false,
+    failing: false,
+    blind: false,
+    running: 0,
+    mostAtOnce: 0,
+  }
   return {
     tables: new Set<string>(),
     grants: new Map<string, ListedGrant>(),
     calls,
     held,
-    state: { holding: false, failing: false, blind: false, running: 0, mostAtOnce: 0 },
+    state,
   }
 }
 type Memory = ReturnType<typeof lakeOfMemory>
@@ -48,12 +61,15 @@ function portOn(memory: Memory): LakeGrants {
       state.running += 1
       state.mostAtOnce = Math.max(state.mostAtOnce, state.running)
       try {
-        return await entered(memory, 'see', at, () =>
-          asked.map((table) => {
-            if (state.blind) return 'FAILED'
-            return tables.has(`${at.lake} ${placeKey(table)}`) ? 'SEEN' : 'ABSENT'
+        return await entered(memory, 'see', at, () => ({
+          sights: asked.map((table) => {
+            if (state.blind !== false) return 'FAILED' as const
+            return tables.has(`${at.lake} ${placeKey(table)}`)
+              ? ('SEEN' as const)
+              : ('ABSENT' as const)
           }),
-        )
+          codes: state.blind === false ? [] : [state.blind],
+        }))
       } finally {
         state.running -= 1
       }
@@ -69,12 +85,12 @@ function portOn(memory: Memory): LakeGrants {
       entered(memory, 'grant', at, () => {
         for (const grant of asked)
           grants.set(keyOf(at, grant), { ...grant, permissions: ['SELECT', 'DESCRIBE'] })
-        return { done: asked.length, failed: 0 }
+        return { done: asked.length, failed: 0, codes: [] }
       }),
     revoke: (at, asked) =>
       entered(memory, 'revoke', at, () => {
         for (const grant of asked) grants.delete(keyOf(at, grant))
-        return { done: asked.length, failed: 0 }
+        return { done: asked.length, failed: 0, codes: [] }
       }),
   }
 }
@@ -128,9 +144,9 @@ export function fakeLakeGrants() {
     fail(failing = true) {
       state.failing = failing
     },
-    /** The granter's own grant on a table fails, so its grants cannot be seen. */
-    blind(blind = true) {
-      state.blind = blind
+    /** The granter's own grant on a table fails with this error code, so its grants cannot be seen. */
+    blind(code: string | false = 'InvalidInputException') {
+      state.blind = code
     },
     /** The most reconciles that looked at the lake at the same time. */
     mostAtOnce: () => state.mostAtOnce,
