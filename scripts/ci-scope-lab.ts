@@ -6,6 +6,7 @@ import { parse } from 'yaml'
 type Step = { id?: string; run?: string; if?: string; env?: Record<string, string> }
 type Workflow = {
   on: Record<string, unknown>
+  env?: Record<string, string>
   jobs: Record<string, { if?: string; permissions?: Record<string, string>; steps: Step[] }>
 }
 export const workflow: Workflow = parse(
@@ -44,7 +45,7 @@ export function scope(dir: string, base: string, job = 'scope'): string {
     stdio: 'pipe',
     env: {
       PATH: process.env.PATH ?? '',
-      BASE_REF: 'main',
+      BASE: 'origin/main',
       GITHUB_OUTPUT: output,
       GITHUB_STEP_SUMMARY: '/dev/null',
     },

@@ -5,6 +5,8 @@ name: Processo
 on:
   pull_request:
     types: [opened, edited, synchronize, reopened, ready_for_review]
+  merge_group:
+    types: [checks_requested]
   push:
     branches: [main]
 
@@ -35,5 +37,5 @@ jobs:
       - name: The method changes only in a documents-only pull request with the founder's word
         if: github.event_name != 'push'
         env:
-          BASE: origin/${{ github.base_ref }}
+          BASE: ${{ github.event.merge_group.base_sha || format('origin/{0}', github.base_ref) }}
         run: node scripts/check-method-freeze.ts --base "$BASE"
