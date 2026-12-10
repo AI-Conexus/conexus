@@ -347,7 +347,12 @@ jobs:
     needs: scope
     if: ${{ !cancelled() && github.event.pull_request.draft == false && needs.scope.outputs.extraction != 'false' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # A shard runs in about 4 min. When the shards come near this, add one to the matrix.
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     services:
       postgres:
         image: postgres:18@sha256:74935e72241653ca55e0414067e6d8763aceb8a810eb51b452253ec3dcfc4336
@@ -397,10 +402,15 @@ jobs:
         with:
           port: ${{ job.services.postgres.ports['5432'] }}
       # Most tests run CPU-bound copy rounds; the public runner has 4 vCPU (GitHub-hosted runners docs).
+      # With no durations file, `least_duration` deals the tests out one by one, so a new test needs
+      # no upkeep.
       - name: Tests
         if: steps.project.outputs.present == 'true'
         working-directory: apps/extraction
-        run: uv run pytest -n 4
+        run: uv run pytest -n 4 --splits "$SHARDS" --group "$SHARD" --splitting-algorithm least_duration
+        env:
+          SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ strategy.job-total }}
 
   e2e:
     needs: scope

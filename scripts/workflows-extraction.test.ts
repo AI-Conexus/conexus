@@ -77,7 +77,9 @@ test('o trabalho de Python tem o mesmo PostgreSQL de teste do trabalho server', 
   const job = ci.jobs.extraction
   assert.deepEqual(job?.services?.postgres, ci.jobs.server?.services?.postgres)
   const database = job?.steps.findIndex((step) => step.uses === './.github/actions/test-database')
-  const tests = job?.steps.findIndex((step) => step.run === 'uv run pytest -n 4')
+  const run =
+    'uv run pytest -n 4 --splits "$SHARDS" --group "$SHARD" --splitting-algorithm least_duration'
+  const tests = job?.steps.findIndex((step) => step.run === run)
   assert.ok(database !== undefined && tests !== undefined && database >= 0 && database < tests)
   assert.match(String(job?.steps[database]?.with?.port), /job\.services\.postgres\.ports\['5432'\]/)
 })
