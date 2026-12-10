@@ -101,6 +101,11 @@ class Metadata:
         return {body["id"]: body}
 
 
+def _serve(server: ThreadingHTTPServer) -> None:
+    # `shutdown()` waits for the next poll, and the default of 0.5 s is paid at every teardown.
+    threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True).start()
+
+
 @pytest.fixture
 def metadata(monkeypatch: pytest.MonkeyPatch) -> Iterator[Metadata]:
     state = Metadata(url="")
@@ -125,7 +130,7 @@ def metadata(monkeypatch: pytest.MonkeyPatch) -> Iterator[Metadata]:
             return
 
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-    threading.Thread(target=server.serve_forever, daemon=True).start()
+    _serve(server)
     state.url = f"http://127.0.0.1:{server.server_port}"
     monkeypatch.setenv("ECS_CONTAINER_METADATA_URI_V4", state.url)
     yield state
@@ -255,7 +260,7 @@ def aws(monkeypatch: pytest.MonkeyPatch) -> Iterator[Aws]:
             return
 
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-    threading.Thread(target=server.serve_forever, daemon=True).start()
+    _serve(server)
     origin = f"http://127.0.0.1:{server.server_address[1]}"
     for name, value in {
         "AWS_ENDPOINT_URL_SSM": origin,
