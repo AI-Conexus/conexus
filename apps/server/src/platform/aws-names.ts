@@ -37,6 +37,7 @@ const RUN_RESULT_ROOT = 'runs'
 
 const WRITER_SUFFIX = '-escritor'
 const TREATER_SUFFIX = '-tratador'
+const READER_SUFFIX = '-leitor'
 const STATE_BUCKET_PREFIX = 'conexus-estado-'
 /** The id Meltano gives the copy's one pipeline: the environment, the tap and the target (`meltano run`). */
 const STATE_ID = 'copia:tap-conexus-to-target-conexus'
@@ -54,6 +55,11 @@ export function writerRoleArn(account: string, lake: LakeId): string {
 /** The lake's treatment role, which a treatment round runs as (`infra/aws/lib/names.ts` `TREATER_SUFFIX`). */
 export function treaterRoleArn(account: string, lake: LakeId): string {
   return `arn:aws:iam::${account}:role/${BUCKET_PREFIX}${lake}${TREATER_SUFFIX}`
+}
+
+/** The lake's reader role, which a person's read enters (`infra/aws/lib/names.ts` `READER_SUFFIX`). */
+export function readerRoleArn(account: string, lake: LakeId): string {
+  return `arn:aws:iam::${account}:role/${BUCKET_PREFIX}${lake}${READER_SUFFIX}`
 }
 
 export function stackName(lake: LakeId): string {

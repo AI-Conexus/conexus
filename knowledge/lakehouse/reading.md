@@ -69,7 +69,8 @@ what was published to it, and publishing checked the publisher.
 administrator every table and operation, and another person what was granted
 ([permissions](../access/permissions.md)). An agent is also held to what its version declares, and
 a published version to the declaration alone. The lake's AWS reader role
-exists in its template and nothing assumes it ([lakehouse](overview.md)).
+exists in its template; `lake-view.ts` gives the session policy a read would enter it with
+([permissions](../access/permissions.md)), and no route assumes it yet ([lakehouse](overview.md)).
 
 ### The record of reads
 

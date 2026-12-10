@@ -8,6 +8,8 @@ import { recordedData, sourcesFor } from './recorded.ts'
 import { registerDataReadRoutes } from './routes.ts'
 
 export type { DataDeps, TurnBinding } from './deps.ts'
+export type { LakeRead, ReadAccess } from './lake-view.ts'
+export { readerAccessOf } from './lake-view.ts'
 export type { ReadsDeps } from './reads.ts'
 export { recordReadOf as recordRead } from './record.ts'
 export type { DataContext } from './recorded.ts'

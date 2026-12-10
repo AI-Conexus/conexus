@@ -1,10 +1,7 @@
-import type { LakeFolder, LakeLayer, LakeTableName } from '@conexus/hub-api'
+import type { LakeLayer, LakeTableName } from '@conexus/hub-api'
+import type { LakeContainer } from '../../platform/aws.ts'
 
-/** What one mark on the lake covers: a whole layer, a folder of it, or one table. */
-export type LakeContainer =
-  | Readonly<{ kind: 'LAYER'; layer: LakeLayer }>
-  | Readonly<{ kind: 'FOLDER'; layer: LakeLayer; folder: LakeFolder }>
-  | Readonly<{ kind: 'TABLE'; layer: LakeLayer; name: LakeTableName }>
+export type { LakeContainer }
 
 /** What of the lake a person reads: all of it, for an owner or an administrator, or some containers. */
 export type LakeReach =
@@ -61,7 +58,16 @@ export function lakeReachOf(containers: readonly LakeContainer[]): LakeReach {
   }
 }
 
+/** The containers that cover the table of this name in this layer. */
+export function holding(
+  containers: readonly LakeContainer[],
+  layer: LakeLayer,
+  name: LakeTableName,
+): LakeContainer[] {
+  return containers.filter((each) => holds(each, layer, name))
+}
+
 /** Whether the reach covers the table of this name in this layer. */
 export function reachesTable(reach: LakeReach, layer: LakeLayer, name: LakeTableName): boolean {
-  return reach.kind === 'ALL' || reach.containers.some((each) => holds(each, layer, name))
+  return reach.kind === 'ALL' || holding(reach.containers, layer, name).length > 0
 }
