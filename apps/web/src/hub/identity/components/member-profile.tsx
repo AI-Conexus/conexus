@@ -1,0 +1,135 @@
+import type { CompanyId, Member } from '@conexus/hub-api'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { getRouteApi } from '@tanstack/react-router'
+import { useState } from 'react'
+import { FormProvider } from 'react-hook-form'
+import {
+  Form,
+  FormAlert,
+  SubmitButton,
+  setWriteError,
+  TextField,
+  useSchemaForm,
+} from '../../../components/form.tsx'
+import { SettingsSection } from '../../../components/settings-section.tsx'
+import { ReadFailure } from '../../../components/states.tsx'
+import { FieldGroup } from '../../../components/ui/field.tsx'
+import { Skeleton } from '../../../components/ui/skeleton.tsx'
+import { HubFailure, unconfirmedText } from '../../../platform/hub.ts'
+import { everyMemberQuery, sessionQuery, writeMemberProfile } from '../api/queries.ts'
+import { fieldsOf, ProfileFields, TOO_LONG } from '../utils/member-fields.ts'
+import { ActionDialog, isGone } from './member-actions.tsx'
+
+const route = getRouteApi('/_app/companies/$companyId_/settings/account')
+
+const ID = 'job-profile'
+const READ_FAILED = 'Não foi possível ler o seu cargo e a sua área.'
+/** The permission to change roles lost while the dialog was open (U8, the card's amendment). */
+const NOT_ALLOWED = 'Só quem pode mudar papéis muda o cargo e a área de outra pessoa.'
+const UNSAVED = unconfirmedText(
+  'se o cargo e a área foram salvos',
+  'Confira os campos e tente de novo.',
+)
+
+/** The two fields of a member, drawn by the form that holds them. */
+function Inputs() {
+  return (
+    <div className="grid gap-lg sm:grid-cols-2">
+      <TextField
+        name="jobTitle"
+        label="Cargo"
+        type="text"
+        autoComplete="organization-title"
+        invalid={TOO_LONG}
+      />
+      <TextField name="department" label="Área" type="text" autoComplete="off" invalid={TOO_LONG} />
+    </div>
+  )
+}
+
+/** The person's own fields and their button; a new text from the Hub mounts a new form, so it shows what stayed. */
+function Editor({ companyId, mine }: { companyId: CompanyId; mine: Member }) {
+  const send = useMutation(writeMemberProfile)
+  const form = useSchemaForm(ProfileFields, fieldsOf(mine))
+  async function submit(body: { jobTitle: string | null; department: string | null }) {
+    try {
+      await send.mutateAsync({ params: { companyId, personId: mine.personId }, body })
+    } catch (error) {
+      setWriteError(form, error, UNSAVED)
+    }
+  }
+  return (
+    <Form form={form} onSubmit={submit}>
+      <Inputs />
+      <FormAlert />
+      <div>
+        <SubmitButton idle="Salvar" pending="Salvando…" />
+      </div>
+    </Form>
+  )
+}
+
+/** "Cargo e área" in Sua conta: the person writes their own job title and department for the Assistant. */
+export function MyProfile() {
+  const { companyId } = route.useParams()
+  const session = useQuery(sessionQuery)
+  const read = useQuery(everyMemberQuery(companyId))
+  const me = session.data?.state === 'SIGNED_IN' ? session.data.person.id : undefined
+  const mine = read.data?.find((one) => one.personId === me)
+  return (
+    <SettingsSection
+      id={ID}
+      title="Cargo e área"
+      description="Ajuda o Conexus a entender o seu trabalho."
+    >
+      {read.isError ? (
+        <ReadFailure text={READ_FAILED} onRetry={() => void read.refetch()} />
+      ) : mine === undefined ? (
+        <div role="status" aria-label="Carregando" className="flex flex-col gap-sm">
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="w-24" />
+        </div>
+      ) : (
+        <Editor key={`${mine.jobTitle}|${mine.department}`} companyId={companyId} mine={mine} />
+      )}
+    </SettingsSection>
+  )
+}
+
+/** Another member's job title and department, in a dialog: the person who may change roles writes them. */
+export function EditProfile({ companyId, member }: { companyId: CompanyId; member: Member }) {
+  const [open, setOpen] = useState(false)
+  const send = useMutation(writeMemberProfile)
+  const form = useSchemaForm(ProfileFields, fieldsOf(member))
+  function changeOpen(next: boolean) {
+    form.reset(fieldsOf(member))
+    setOpen(next)
+  }
+  const confirm = form.handleSubmit((body) =>
+    send.mutate(
+      { params: { companyId, personId: member.personId }, body },
+      { onSuccess: () => setOpen(false), onError: (error) => isGone(error) && setOpen(false) },
+    ),
+  )
+  return (
+    <ActionDialog
+      open={open}
+      onOpenChange={changeOpen}
+      trigger={{ label: 'Cargo e área', name: `Cargo e área: ${member.name}`, danger: false }}
+      title={`Cargo e área de ${member.name}`}
+      description="O Conexus usa estes textos para entender o trabalho da pessoa."
+      confirm={{ label: 'Salvar', pending: 'Salvando…' }}
+      write={send}
+      onConfirm={() => void confirm()}
+      ownRefusal={(error) =>
+        error instanceof HubFailure && error.code === 'NOT_IN_ROLE' ? NOT_ALLOWED : undefined
+      }
+    >
+      <FormProvider {...form}>
+        <FieldGroup>
+          <Inputs />
+        </FieldGroup>
+      </FormProvider>
+    </ActionDialog>
+  )
+}

@@ -639,7 +639,7 @@ or emoji icons.
 ## Components
 
 Base: shadcn `base-nova` on Base UI (`@base-ui/react`), Tailwind 4, the tokens of
-`apps/web/src/brand/tokens.css`. The pieces live in `apps/web/src/ui` and each file's header says
+`apps/web/src/brand/tokens.css`. The pieces live in `apps/web/src/components` and each file's header says
 which shadcn file it was copied from; the front matter holds their values. Their rules:
 
 - **Button, icon button.** `spacing.control` tall, in `label`, `rounded.control`. `icon-button`,
@@ -652,7 +652,7 @@ which shadcn file it was copied from; the front matter holds their values. Their
 - **Input.** `input.height`, `body`, 16px under `md` (V18), `raised` with shadow `1` and no border.
   Focus is an ipê edge with a 3px halo at 22%, not an outline (V28). Menu search is `spacing.control`
   tall. The textarea, the select's trigger and the input group are the same.
-  **Hint** (`hint` of `ui/form.tsx`'s `TextField`): one line under the input in `label`, `text-2`,
+  **Hint** (`hint` of `components/form.tsx`'s `TextField`): one line under the input in `label`, `text-2`,
   tied to the input by `aria-describedby`, ahead of the error. **Code field** (`CodeField`, same
   file): a textarea in the mono face, at least 160px tall, with no spell check, for a SQL.
 - **Composer.** One piece on the axis, `raised`, `rounded.composer`, `composer` shadow, no border
@@ -715,7 +715,7 @@ which shadcn file it was copied from; the front matter holds their values. Their
   and its buttons do, and its first field takes the focus. Its `card` size is a card in the middle
   at every width (`containers.column`); its `page` size fills the screen under `sm` and is that card
   above it, for a text to read before the yes (the Ligar card).
-- **Dialog.** Four sizes, as `ui/dialog.tsx` names them: `form` (`containers.column`), `page`
+- **Dialog.** Four sizes, as `components/ui/dialog.tsx` names them: `form` (`containers.column`), `page`
   (`containers.page`), `fields` (`containers.wide`) and `ask` (a card under `sm`, `fields` above);
   `object` radius, `raised`, shadow `float`; `title` heading; a footer with a hairline.
 - **Step bar.** The wizard's steps in a row above the body of a window, numbered, `label` size in
@@ -726,9 +726,9 @@ which shadcn file it was copied from; the front matter holds their values. Their
 - **Table.** Header 40 in `label`, `text-2`, cells with the `table-row` padding, row hairline,
   hover on the tile's fill; its rows keep the table display at every width. A settings table sits in
   a `raised` frame with shadow `1`. A markdown table in a message has a header on the tile's fill
-  and a full hairline grid. **Columns table** (`ui/columns-table.tsx`): a table's columns in a framed
+  and a full hairline grid. **Columns table** (`components/columns-table.tsx`): a table's columns in a framed
   table, the name in mono, then the type and the description; under 768px those two go under the
-  name. **Fact** (`ui/fact.tsx`): one labelled fact of a `<dl>`, the label in `text-2` above its
+  name. **Fact** (`components/fact.tsx`): one labelled fact of a `<dl>`, the label in `text-2` above its
   value on a phone and beside it, 176px wide, from `sm`, over a row hairline.
 - **Chat messages.** The person's bubble: the tile's fill, `rounded.object`, right, 80% at most, the time as
   a fact under it. The assistant's turn is plain text on the sheet, headed by its sign (the mark, or
@@ -750,16 +750,16 @@ which shadcn file it was copied from; the front matter holds their values. Their
   motion.
 - **Search field.** An input group with a magnifier and a `search` input, `spacing.control` tall;
   the browser's clear button is not shown.
-- **Page header** (`ui/page-header.tsx`). The one header of a page: an optional path above, the
+- **Page header** (`components/page-header.tsx`). The one header of a page: an optional path above, the
   title with what it is under it, and the actions at the end; on a phone the actions go under the
   title, and a description lines them up with the top. The title is in `title`; a page of
   Configurações takes `display-narrow` (`level="settings"`), a part of a page is an `h2`
   (`section`), the Início's greeting is `display` (`display-narrow` on a phone, `hero`) and a step of
   the first entry `display`.
-- **Object page** (`ui/object-page.tsx`). The page of one object, such as a table of Dados: its
-  path above (`ui/breadcrumb.tsx`, shadcn's: Dados, the layer, the object), the page header, then the
+- **Object page** (`components/object-page.tsx`). The page of one object, such as a table of Dados: its
+  path above (`components/ui/breadcrumb.tsx`, shadcn's: Dados, the layer, the object), the page header, then the
   tabs, the open one a value of the address. A page still loading, refused or gone keeps the path.
-- **Layer list** (`ui/layer-list.tsx`). The tables of a layer in one framed table: the subject's
+- **Layer list** (`components/layer-list.tsx`). The tables of a layer in one framed table: the subject's
   columns, the subject's own notice in place of the rows, and the name in each row opens its table.
   A column that has no room on a phone leaves, and the subject says it under the name.
 - **Card, Project card.** Card radius, `raised`, shadow `1`, no border; the Início shows the
@@ -775,7 +775,7 @@ which shadcn file it was copied from; the front matter holds their values. Their
   animates while work runs (V26).
 - **Invitation e-mail.** React Email at send time with inline values and a dark media query, the
   `invitation-email` width, system fonts, no remote resource (V3).
-- **Toast.** `ui/notice.tsx`, over the Base UI Toast: `useNotice()` says what the Hub confirmed, in
+- **Toast.** `components/ui/notice.tsx`, over the Base UI Toast: `useNotice()` says what the Hub confirmed, in
   one line and at most a second under it. Inverted against the theme (`notice`, `on-notice`),
   `rounded.object`, shadow `float`, a disc in the state's colour, at the foot of the screen (its
   right corner from `sm`). It leaves by itself in 5s, by its close button or by Esc, never takes the

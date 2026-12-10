@@ -5,7 +5,7 @@ import { atRest } from './at-rest.ts'
 import { createHarness, DESKTOP, PHONE, reachOf, touching } from './layout-harness.ts'
 import { STATES } from './sweep-states.ts'
 
-// Every piece of ui/ on its showcase page (pieces.html), under the Hub's policy in a real browser.
+// Every piece of components/ on its showcase page (pieces.html), under the Hub's policy in a real browser.
 const harness = createHarness(import.meta.dirname)
 before(() => harness.start())
 after(async () => {

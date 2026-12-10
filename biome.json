@@ -11,7 +11,7 @@
       "!pnpm-lock.yaml",
       "!**/*.woff2",
       "!apps/web/src/routeTree.gen.ts",
-      "!apps/web/src/harness/model-accounts/marks",
+      "!apps/web/src/hub/model-accounts/components/marks",
       "!packages/connectors/src/*/logo.svg",
       "!packages/connectors/src/*/recordings",
       "!packages/app-authoring/starter",
@@ -120,7 +120,7 @@
   },
   "overrides": [
     {
-      "includes": ["apps/web/src/ui/**", "apps/web/src/hub/**", "apps/web/src/harness/**"],
+      "includes": ["apps/web/src/components/**", "apps/web/src/hub/**"],
       "linter": {
         "rules": {
           "nursery": {
@@ -232,8 +232,8 @@
         "apps/web/src/platform/test-hub.tsx",
         "apps/web/src/platform/test-hub-access.tsx",
         "apps/web/src/platform/test-hub-versions.tsx",
-        "apps/web/src/harness/model-accounts/test-hub.tsx",
-        "apps/web/src/harness/model-accounts/test-writes.tsx",
+        "apps/web/src/hub/model-accounts/test-hub.tsx",
+        "apps/web/src/hub/model-accounts/test-writes.tsx",
         "apps/web/src/hub/identity/test-hub.tsx",
         "apps/web/src/hub/identity/test-people.tsx",
         "apps/web/src/hub/identity/test-roles.tsx",

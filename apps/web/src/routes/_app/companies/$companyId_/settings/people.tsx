@@ -7,8 +7,8 @@ import {
   companyQuery,
   libraryInvitationsQuery,
   membersQuery,
-  People,
-} from '../../../../../hub/identity/public.ts'
+} from '../../../../../hub/identity/api/queries.ts'
+import { People } from '../../../../../hub/identity/components/people.tsx'
 import { readOrNotFound } from '../../../../../platform/hub.ts'
 
 const Search = z.object({

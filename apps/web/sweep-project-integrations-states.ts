@@ -5,7 +5,7 @@ import {
   ProjectConnections,
 } from '@conexus/hub-api'
 import { ok } from './layout-harness.ts'
-import { MERCADO_LIVRE, SANKHYA } from './src/hub/connectors/fixtures.ts'
+import { MERCADO_LIVRE, SANKHYA } from './src/hub/connectors/utils/fixtures.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
 import { connectionOf, lakeTablesPage } from './sweep-connections.ts'
 import type { State } from './sweep-kit.ts'

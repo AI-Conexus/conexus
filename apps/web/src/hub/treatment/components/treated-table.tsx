@@ -1,0 +1,346 @@
+import type {
+  CompanyId,
+  ModelRunView,
+  TreatedTable,
+  TreatmentModel,
+  TreatmentModelId,
+} from '@conexus/hub-api'
+import { useQuery } from '@tanstack/react-query'
+import { getRouteApi, Link } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
+import { Fact } from '../../../components/fact.tsx'
+import { List, Row } from '../../../components/list.tsx'
+import type { ObjectTab } from '../../../components/object-page.tsx'
+import { ObjectColumn, ObjectPage, ObjectPath } from '../../../components/object-page.tsx'
+import type { PageHeaderProps } from '../../../components/page-header.tsx'
+import { Empty, NotFound, ReadFailure } from '../../../components/states.tsx'
+import { Badge } from '../../../components/ui/badge.tsx'
+import { Separator } from '../../../components/ui/separator.tsx'
+import { Skeleton } from '../../../components/ui/skeleton.tsx'
+import { HubFailure } from '../../../platform/hub.ts'
+import { treatmentModelQuery, useTreatedTables } from '../api/queries.ts'
+import { isBad, noteOf, swapFailed } from '../tests-text.ts'
+import {
+  ACTIVE,
+  activeValue,
+  BUSINESS_LAYER,
+  DATA_PAGE,
+  LAST_RUN,
+  NO_ACCESS,
+  NO_ACTIVE,
+  NO_READER,
+  NOT_HERE_ANYMORE,
+  NOTHING_READ,
+  PROPOSAL,
+  READ_FAILED,
+  runText,
+  TABS,
+  TREATED_LAYER,
+  versionLine,
+} from '../text.ts'
+import { useMay } from '../utils/may.ts'
+import { BusinessTab, TreatedTab } from '../utils/tabs.ts'
+import { Approve, Reads, Sql } from './approve.tsx'
+import { ProposeChange } from './new-treatment.tsx'
+import { Refs } from './table-refs.tsx'
+import type { Treated } from './treated-columns.tsx'
+import { Columns } from './treated-columns.tsx'
+import { Tests } from './treated-tests.tsx'
+
+const treatedRoute = getRouteApi('/_app/companies/$companyId/data/treated/$name')
+const businessRoute = getRouteApi('/_app/companies/$companyId/data/business/$modelId')
+
+type Layer = 'treated' | 'business'
+
+/** Dados, the layer and, once it is read, the table. */
+function Path(props: { companyId: CompanyId; layer: Layer; here?: string | undefined }) {
+  const { companyId, layer } = props
+  return (
+    <ObjectPath
+      links={[
+        <Link key="data" to="/companies/$companyId/data" params={{ companyId }}>
+          {DATA_PAGE}
+        </Link>,
+        <Link key="layer" to="/companies/$companyId/data" params={{ companyId }} search={{ layer }}>
+          {layer === 'treated' ? TREATED_LAYER : BUSINESS_LAYER}
+        </Link>,
+      ]}
+      here={props.here}
+    />
+  )
+}
+
+/** The colour of a run's line: a failure is red wherever the line shows. */
+function failure(run: ModelRunView | null | undefined): string {
+  return run?.status === 'FAILED' || run?.status === 'HELD' ? 'text-danger-text' : 'tabular-nums'
+}
+
+/** The tabs of a page in the order its address names them, each with its label and its panel. */
+function tabsOf<Name extends keyof typeof TABS>(
+  names: readonly Name[],
+  panels: Record<Name, ReactNode>,
+): ObjectTab<Name>[] {
+  return names.map((id) => ({ id, label: TABS[id], content: panels[id] }))
+}
+
+/** The tabs while the page loads: the strip of tabs and the body under it. */
+function TabsSkeleton() {
+  return (
+    <div className="flex flex-col gap-md">
+      <div>
+        <div className="flex gap-md pb-sm">
+          {[0, 1, 2, 3].map((tab) => (
+            <Skeleton key={tab} className="h-6 w-20" />
+          ))}
+        </div>
+        <Separator />
+      </div>
+      <Skeleton className="h-24 w-full" />
+    </div>
+  )
+}
+
+/** The header's line for a table that is held, swapped with warnings or failed to swap. */
+function Note(props: { companyId: CompanyId; table: TreatedTable }) {
+  const tables = useTreatedTables(props.companyId).data?.tables ?? []
+  const note = noteOf(props.table, tables)
+  if (note === null) return null
+  return <p className={isBad(props.table) ? 'text-danger-text' : 'text-text-2'}>{note}</p>
+}
+
+function TreatedBody(props: { companyId: CompanyId; table: Treated; path: ReactNode }) {
+  const { companyId, table } = props
+  const { tab = 'overview' } = treatedRoute.useSearch()
+  const navigate = treatedRoute.useNavigate()
+  return (
+    <ObjectPage
+      path={props.path}
+      header={{
+        title: table.label,
+        description: (
+          <>
+            <span className="wrap-anywhere font-mono text-fact text-text-2">{table.name}</span>
+            {table.description !== '' && <p className="text-text-2">{table.description}</p>}
+            <Note companyId={companyId} table={table} />
+          </>
+        ),
+      }}
+      tabs={tabsOf(TreatedTab.options, {
+        overview: (
+          <dl className="flex flex-col">
+            {!swapFailed(table) && (
+              <Fact label={LAST_RUN}>
+                <span className={failure(table.lastRun)}>{runText(table.lastRun)}</span>
+              </Fact>
+            )}
+          </dl>
+        ),
+        columns: <Columns table={table} />,
+        quality: (
+          <Tests
+            companyId={companyId}
+            is={(one) => one.layer === 'silver' && one.name === table.name}
+          />
+        ),
+        from: (
+          <Refs
+            companyId={companyId}
+            refs={[{ layer: 'bronze', table: table.name }]}
+            none={NOTHING_READ}
+          />
+        ),
+        readBy: <Refs companyId={companyId} refs={table.readBy} none={NO_READER} />,
+      })}
+      tab={tab}
+      onTab={(next) => void navigate({ search: { tab: next }, replace: true })}
+    />
+  )
+}
+
+/** One treated table of a system: its last run and the Colunas, De onde vem and Quem lê tabs. */
+export function TreatedTablePage() {
+  const { companyId, name } = treatedRoute.useParams()
+  const may = useMay()
+  const treated = useTreatedTables(companyId)
+  const table = treated.data?.tables.find(
+    (one): one is Treated => one.layer === 'silver' && one.name === name,
+  )
+  const way = <Path companyId={companyId} layer="treated" here={table?.label} />
+  const failed = treated.isError && (
+    <ReadFailure text={READ_FAILED} onRetry={() => void treated.refetch()} />
+  )
+  if (may.proposeTreatment && table !== undefined) {
+    const path = (
+      <>
+        {way}
+        {failed}
+      </>
+    )
+    return <TreatedBody companyId={companyId} table={table} path={path} />
+  }
+  return (
+    <ObjectColumn path={way}>
+      {!may.proposeTreatment && <p className="font-medium">{NO_ACCESS}</p>}
+      {may.proposeTreatment && (
+        <>
+          {treated.isPending && <TabsSkeleton />}
+          {failed}
+          {treated.isSuccess && <Empty>{NOT_HERE_ANYMORE}</Empty>}
+        </>
+      )}
+    </ObjectColumn>
+  )
+}
+
+type Model = Extract<TreatedTable, { layer: 'gold' }>
+
+function headerOf(props: {
+  companyId: CompanyId
+  modelId: TreatmentModelId
+  data: TreatmentModel
+  entry: Model | undefined
+  /** The Propor mudança button, `false` for who may not propose. */
+  propose: ReactNode
+}): PageHeaderProps {
+  const { companyId, modelId, data, entry, propose } = props
+  const { proposal } = data
+  return {
+    title: <span className="font-mono">{data.name}</span>,
+    description: (data.description !== '' || entry !== undefined) && (
+      <>
+        {data.description !== '' && <p className="break-words text-text-2">{data.description}</p>}
+        {entry !== undefined && <Note companyId={companyId} table={entry} />}
+      </>
+    ),
+    actions: (propose || proposal !== null) && (
+      <>
+        {propose}
+        {proposal !== null && (
+          <Approve companyId={companyId} modelId={modelId} name={data.name} proposal={proposal} />
+        )}
+      </>
+    ),
+  }
+}
+
+function ModelBody(props: {
+  companyId: CompanyId
+  modelId: TreatmentModelId
+  data: TreatmentModel
+  entry: Model | undefined
+  path: ReactNode
+}) {
+  const { companyId, modelId, data, entry } = props
+  const may = useMay()
+  const { active, proposal } = data
+  const shown = active ?? proposal
+  const { tab = 'overview' } = businessRoute.useSearch()
+  const navigate = businessRoute.useNavigate()
+  const propose = may.proposeTreatment && (
+    <ProposeChange
+      companyId={companyId}
+      modelId={modelId}
+      sql={shown?.sql ?? ''}
+      tests={shown?.tests ?? []}
+      description={data.description}
+    />
+  )
+  return (
+    <ObjectPage
+      path={props.path}
+      header={headerOf({ ...props, propose })}
+      tabs={tabsOf(BusinessTab.options, {
+        overview: (
+          <div className="flex flex-col gap-lg">
+            <dl className="flex flex-col">
+              <Fact label={ACTIVE}>{active === null ? NO_ACTIVE : activeValue(active)}</Fact>
+              {active !== null && !(entry !== undefined && swapFailed(entry)) && (
+                <Fact label={LAST_RUN}>
+                  <span className={failure(entry?.lastRun)}>{runText(entry?.lastRun ?? null)}</span>
+                </Fact>
+              )}
+            </dl>
+            {proposal !== null && (
+              <div className="flex flex-col gap-sm">
+                <Badge tone="warning" className="w-fit">
+                  {PROPOSAL}
+                </Badge>
+                <Reads companyId={companyId} inputs={proposal.inputs} />
+              </div>
+            )}
+          </div>
+        ),
+        sql: shown === null ? null : <Sql sql={shown.sql} />,
+        quality: (
+          <Tests
+            companyId={companyId}
+            is={(one) => one.layer === 'gold' && one.id === modelId}
+            action={propose}
+          />
+        ),
+        from: <Refs companyId={companyId} refs={shown?.inputs ?? []} none={NOTHING_READ} />,
+        readBy: <Refs companyId={companyId} refs={entry?.readBy ?? []} none={NO_READER} />,
+        versions: (
+          <List>
+            {data.versions.map((version) => (
+              <Row key={version.number}>
+                <div className="flex flex-wrap items-center gap-x-md gap-y-xs px-sm py-md">
+                  <span className="font-medium">v{version.number}</span>
+                  {version.number === active?.number && <Badge tone="success">{ACTIVE}</Badge>}
+                  <span className="text-text-2">{versionLine(version)}</span>
+                </div>
+              </Row>
+            ))}
+          </List>
+        ),
+      })}
+      tab={tab}
+      onTab={(next) => void navigate({ search: { tab: next }, replace: true })}
+    />
+  )
+}
+
+/** One treatment of the company: its bound version, the proposal that waits, the SQL, what it reads, who reads it and the Versões tab. */
+export function BusinessModelPage() {
+  const { companyId, modelId } = businessRoute.useParams()
+  const model = useQuery(treatmentModelQuery(companyId, modelId))
+  const treated = useTreatedTables(companyId)
+  const may = useMay()
+  if (may.proposeTreatment && model.error instanceof HubFailure && model.error.code === 'NOT_FOUND')
+    return <NotFound />
+  const entry = treated.data?.tables.find(
+    (one): one is Model => one.layer === 'gold' && one.id === modelId,
+  )
+  const way = <Path companyId={companyId} layer="business" here={model.data?.name} />
+  const failed = model.isError && (
+    <ReadFailure text={READ_FAILED} onRetry={() => void model.refetch()} />
+  )
+  if (may.proposeTreatment && model.data !== undefined) {
+    const path = (
+      <>
+        {way}
+        {failed}
+      </>
+    )
+    return (
+      <ModelBody
+        companyId={companyId}
+        modelId={modelId}
+        data={model.data}
+        entry={entry}
+        path={path}
+      />
+    )
+  }
+  return (
+    <ObjectColumn path={way}>
+      {!may.proposeTreatment && <p className="font-medium">{NO_ACCESS}</p>}
+      {may.proposeTreatment && (
+        <>
+          {model.isPending && <TabsSkeleton />}
+          {failed}
+        </>
+      )}
+    </ObjectColumn>
+  )
+}

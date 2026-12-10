@@ -30,7 +30,7 @@ the database scopes, the settings and the clients of outside services.
 One page each:
 
 - [The Hub's API](hub-api.md): operations, failures, the client and the route.
-- [The screens](screens.md): routes, the pieces in `ui/` and the data layer.
+- [The screens](screens.md): routes, the pieces in `components/` and the data layer.
 - [The Central](central.md): clients, the bell, the administration record and the Hub's status.
 
 ## Where it lives

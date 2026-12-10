@@ -1,16 +1,14 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { z } from 'zod'
-import { Preview } from '../../../../../hub/apps/public-preview.tsx'
-import {
-  ProjectArea,
-  projectParams,
-  projectQuery,
-  View,
-} from '../../../../../hub/projects/public.ts'
+import { PhoneTopContent } from '../../../../../components/layouts/frame.tsx'
+import { PageHeader } from '../../../../../components/page-header.tsx'
+import { Preview } from '../../../../../hub/apps/components/preview/preview.tsx'
+import { projectQuery } from '../../../../../hub/projects/api/queries.ts'
+import { ProjectArea } from '../../../../../hub/projects/components/area.tsx'
+import { projectParams } from '../../../../../hub/projects/utils/params.ts'
+import { View } from '../../../../../hub/projects/utils/search.ts'
 import { readOrNotFound } from '../../../../../platform/hub.ts'
-import { PhoneTopContent } from '../../../../../ui/frame.tsx'
-import { PageHeader } from '../../../../../ui/page-header.tsx'
 
 // The Prévia's view is in the address (web W18); a value that is not one of ours is the default.
 // The address before step 20 kept Sobre, Versões and Quem usa o app under `?lens=project`

@@ -1,6 +1,0 @@
-export { CentralHeader } from './central-header.tsx'
-export { Client } from './client.tsx'
-export { Clients } from './clients.tsx'
-export { operatorOnly } from './guard.ts'
-export { clientLakeQuery, clientQuery, clientsQuery } from './queries.ts'
-export { RegisterClientForm } from './register-client-form.tsx'

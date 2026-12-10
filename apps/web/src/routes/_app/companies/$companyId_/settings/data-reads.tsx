@@ -4,21 +4,18 @@ import { useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute, getRouteApi, notFound, useRouter } from '@tanstack/react-router'
 import { ScrollTextIcon } from 'lucide-react'
 import { z } from 'zod'
-import { connectionsQuery } from '../../../../../hub/connectors/public.ts'
-import {
-  ADMIN_TEXT,
-  AdminEntries,
-  adminEntriesQuery,
-  DATA_READS_TEXT,
-  DataReads,
-  DataReadsPending,
-  dataReadsQuery,
-} from '../../../../../hub/data/public.ts'
-import { companyQuery, everyMemberQuery, teamsQuery } from '../../../../../hub/identity/public.ts'
-import { projectsQuery } from '../../../../../hub/projects/public.ts'
+import { ReadFailure } from '../../../../../components/states.tsx'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../../../components/ui/tabs.tsx'
+import { connectionsQuery } from '../../../../../hub/connectors/api/queries.ts'
+import { ADMIN_TEXT } from '../../../../../hub/data/admin-text.ts'
+import { adminEntriesQuery, dataReadsQuery } from '../../../../../hub/data/api/queries.ts'
+import { AdminEntries } from '../../../../../hub/data/components/admin-entries.tsx'
+import { DataReads, DataReadsPending } from '../../../../../hub/data/components/data-reads.tsx'
+import { TEXT as DATA_READS_TEXT } from '../../../../../hub/data/text.ts'
+import { companyQuery, everyMemberQuery } from '../../../../../hub/identity/api/queries.ts'
+import { teamsQuery } from '../../../../../hub/identity/api/team-queries.ts'
+import { projectsQuery } from '../../../../../hub/projects/api/queries.ts'
 import { readOrNotFound } from '../../../../../platform/hub.ts'
-import { ReadFailure } from '../../../../../ui/states.tsx'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../../../ui/tabs.tsx'
 
 const filters = listDataReads.input.query.shape
 

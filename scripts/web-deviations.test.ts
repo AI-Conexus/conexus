@@ -11,7 +11,7 @@ after(removePlanted)
 
 const WEB = resolve(import.meta.dirname, '../apps/web/src')
 /** Where the shared pieces live. */
-const PIECES = 'ui'
+const PIECES = 'components'
 
 function filesUnder(root: string): string[] {
   if (!existsSync(root)) return []
@@ -42,7 +42,7 @@ function outsidePieces(file: string): boolean {
   return !file.startsWith(`${PIECES}/`)
 }
 function inSubject(file: string): boolean {
-  return file.startsWith('hub/') || file.startsWith('harness/')
+  return file.startsWith('hub/')
 }
 
 type Tree = { files: string[]; read: (file: string) => string }
@@ -75,7 +75,7 @@ const DEVIATIONS: Deviation[] = [
   {
     item: '1',
     counts: 'files at the root of ui/',
-    ceiling: 66,
+    ceiling: 0,
     find: ({ files }) => files.filter((file) => /^ui\/[^/]+$/.test(file)),
   },
   {
@@ -94,10 +94,10 @@ const DEVIATIONS: Deviation[] = [
   {
     item: '4',
     counts: 'subjects with 25 or more files at their root',
-    ceiling: 6,
+    ceiling: 0,
     find: ({ files }) => {
       const atRoot = Map.groupBy(
-        files.filter((file) => /^(hub|harness)\/[^/]+\/[^/]+$/.test(file)),
+        files.filter((file) => /^hub\/[^/]+\/[^/]+$/.test(file)),
         (file) => file.slice(0, file.lastIndexOf('/')),
       )
       return [...atRoot].filter(([, held]) => held.length >= 25).map(([subject]) => subject)
@@ -238,8 +238,9 @@ test('cada desvio é contado, e teste, ajudante de teste e vitrine ficam de fora
       'hub/a/lake-layer.tsx': HAND_MADE,
       'hub/a/lake-layer.test.tsx': HAND_MADE,
       'hub/a/test-screen.tsx': HAND_MADE,
-      'ui/showcase/entry.tsx': HAND_MADE,
-      'ui/piece.tsx': HAND_MADE,
+      'components/showcase/entry.tsx': HAND_MADE,
+      'components/ui/piece.tsx': HAND_MADE,
+      'ui/old.ts': '',
       'hub/a/text.ts': '',
     }),
   )

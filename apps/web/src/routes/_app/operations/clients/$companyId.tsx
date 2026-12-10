@@ -1,9 +1,11 @@
 import { CompanyId, InvitationId, listInvitations, listMembers } from '@conexus/hub-api'
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
-import { AccountKinds, kindsQuery } from '../../../../harness/model-accounts/public.ts'
-import { invitationsQuery, membersQuery } from '../../../../hub/identity/public.ts'
-import { Client, clientLakeQuery, clientQuery } from '../../../../hub/operations/public.ts'
+import { invitationsQuery, membersQuery } from '../../../../hub/identity/api/queries.ts'
+import { kindsQuery } from '../../../../hub/model-accounts/api/queries.ts'
+import { AccountKinds } from '../../../../hub/model-accounts/components/account-kinds.tsx'
+import { clientLakeQuery, clientQuery } from '../../../../hub/operations/api/queries.ts'
+import { Client } from '../../../../hub/operations/components/client.tsx'
 import { idOrNotFound, readOrNotFound } from '../../../../platform/hub.ts'
 
 function ClientWithKinds() {

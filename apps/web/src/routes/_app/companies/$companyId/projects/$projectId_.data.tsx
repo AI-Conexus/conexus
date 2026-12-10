@@ -1,8 +1,9 @@
 import { createFileRoute, Outlet } from '@tanstack/react-router'
-import { appTablesQuery, DataPage } from '../../../../../hub/apps/public.ts'
-import { projectParams } from '../../../../../hub/projects/public.ts'
+import { RouteReadFailure } from '../../../../../components/states.tsx'
+import { appTablesQuery } from '../../../../../hub/apps/api/queries.ts'
+import { DataPage } from '../../../../../hub/apps/components/data.tsx'
+import { projectParams } from '../../../../../hub/projects/utils/params.ts'
 import { readOrNotFound } from '../../../../../platform/hub.ts'
-import { RouteReadFailure } from '../../../../../ui/states.tsx'
 
 /** A list read this recently is not read again when the person moves between its tables. */
 const LIST_FRESH_MS = 30_000

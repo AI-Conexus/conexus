@@ -1,6 +1,7 @@
 import { createFileRoute, Outlet, useMatches } from '@tanstack/react-router'
-import { companyEntry, enterWelcome, SignOutButton } from '../../../../../hub/identity/public.ts'
-import { WelcomeFrame } from '../../../../../ui/welcome-frame.tsx'
+import { WelcomeFrame } from '../../../../../components/layouts/welcome-frame.tsx'
+import { SignOutButton } from '../../../../../hub/identity/components/sign-out-button.tsx'
+import { companyEntry, enterWelcome } from '../../../../../hub/identity/utils/enter-company.ts'
 
 // Step 3 goes back to step 2; step 2 has no way back, as step 1 does not open again.
 const BACK = '/companies/$companyId/welcome/model-account'

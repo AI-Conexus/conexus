@@ -1,9 +1,10 @@
 import { createFileRoute, Outlet } from '@tanstack/react-router'
 import { ActivityIcon, UsersIcon } from 'lucide-react'
-import { AccountMenu } from '../../../hub/identity/public.ts'
-import { CentralHeader, operatorOnly } from '../../../hub/operations/public.ts'
-import { Frame, FrameLink } from '../../../ui/frame.tsx'
-import { SidebarGroup, SidebarMenu } from '../../../ui/sidebar.tsx'
+import { Frame, FrameLink } from '../../../components/layouts/frame.tsx'
+import { SidebarGroup, SidebarMenu } from '../../../components/ui/sidebar.tsx'
+import { AccountMenu } from '../../../hub/identity/components/account-menu.tsx'
+import { CentralHeader } from '../../../hub/operations/components/central-header.tsx'
+import { operatorOnly } from '../../../hub/operations/utils/guard.ts'
 
 /** The Central's frame, with its own sidebar; to anyone but the operator it is not found (S11). */
 export const Route = createFileRoute('/_app/operations')({

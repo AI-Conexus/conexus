@@ -1,5 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { Access, projectParams, projectQuery } from '../../../../../hub/projects/public.ts'
+import { projectQuery } from '../../../../../hub/projects/api/queries.ts'
+import { Access } from '../../../../../hub/projects/components/access.tsx'
+import { projectParams } from '../../../../../hub/projects/utils/params.ts'
 import { readOrNotFound } from '../../../../../platform/hub.ts'
 
 // Like Sobre, a page of its own beside the Construir's workbench.

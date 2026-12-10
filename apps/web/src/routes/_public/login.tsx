@@ -1,13 +1,8 @@
 import { InvitationId } from '@conexus/hub-api'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { z } from 'zod'
-import {
-  goBack,
-  receivedInvitationQuery,
-  SameOriginPath,
-  SignInForm,
-  sessionQuery,
-} from '../../hub/identity/public.ts'
+import { receivedInvitationQuery, sessionQuery } from '../../hub/identity/api/queries.ts'
+import { goBack, SameOriginPath, SignInForm } from '../../hub/identity/components/sign-in-form.tsx'
 
 const Search = z.object({
   redirect: SameOriginPath.optional().catch(undefined),

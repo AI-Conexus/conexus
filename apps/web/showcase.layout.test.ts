@@ -1,32 +1,32 @@
 import assert from 'node:assert/strict'
 import { readdirSync } from 'node:fs'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { after, before, test } from 'node:test'
 import { createHarness, DESKTOP, PHONE, SMALL_PHONE } from './layout-harness.ts'
 
-// The showcase page (pieces.html) holds every piece of ui/, under the Hub's policy in a real browser.
+// The showcase page (pieces.html) holds every piece of components/, under the Hub's policy in a real browser.
 const harness = createHarness(import.meta.dirname)
 before(() => harness.start())
 after(async () => {
   await harness.stop()
 })
 
-/** The `.tsx` files of ui/ and its folders that the showcase must hold, tests and the page itself apart. */
+/** The `.tsx` files of components/ and its folders that the showcase must hold, by name, tests and the showcase itself apart. */
 function uiPieces(): string[] {
-  const own = new Set(['pieces-fixture.tsx'])
-  return readdirSync(join(import.meta.dirname, 'src', 'ui'), { recursive: true, encoding: 'utf8' })
+  return readdirSync(join(import.meta.dirname, 'src', 'components'), {
+    recursive: true,
+    encoding: 'utf8',
+  })
     .map((file) => file.replaceAll('\\', '/'))
     .filter(
       (file) =>
-        file.endsWith('.tsx') &&
-        !file.endsWith('.test.tsx') &&
-        !own.has(file) &&
-        !file.startsWith('showcase/'),
+        file.endsWith('.tsx') && !file.endsWith('.test.tsx') && !file.startsWith('showcase/'),
     )
+    .map((file) => basename(file))
     .sort()
 }
 
-test('toda peça de ui/ tem entrada na vitrine', async () => {
+test('toda peça de components/ tem entrada na vitrine', async () => {
   const page = await harness.open('/pieces', { viewport: DESKTOP, replies: {} })
   await page.locator('[data-file]').first().waitFor()
   const shown = await page
@@ -36,12 +36,12 @@ test('toda peça de ui/ tem entrada na vitrine', async () => {
   assert.deepEqual(
     files.filter((file) => !shown.includes(file)),
     [],
-    'a piece of ui/ has no entry in the showcase',
+    'a piece of components/ has no entry in the showcase',
   )
   assert.deepEqual(
     shown.filter((file) => !files.includes(file)),
     [],
-    'an entry of the showcase names no file of ui/',
+    'an entry of the showcase names no file of components/',
   )
   await page.close()
 })

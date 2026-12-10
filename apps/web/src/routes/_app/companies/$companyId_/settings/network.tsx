@@ -1,13 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { GlobeIcon } from 'lucide-react'
+import { companyQuery } from '../../../../../hub/identity/api/queries.ts'
+import { networkDomainsQuery, openAllNetworkQuery } from '../../../../../hub/network/api/queries.ts'
 import {
   NetworkPending,
   NetworkReadFailure,
   NetworkSettings,
-  networkDomainsQuery,
-  openAllNetworkQuery,
-} from '../../../../../harness/network/public.ts'
-import { companyQuery } from '../../../../../hub/identity/public.ts'
+} from '../../../../../hub/network/components/page.tsx'
 import { readOrNotFound } from '../../../../../platform/hub.ts'
 
 export const Route = createFileRoute('/_app/companies/$companyId_/settings/network')({

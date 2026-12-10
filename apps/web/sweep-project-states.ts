@@ -1,7 +1,7 @@
 import { listAppVersions } from '@conexus/hub-api'
 import type { Page } from 'playwright-core'
 import { failure, ok } from './layout-harness.ts'
-import { NO_PROJECTS_TITLE } from './src/hub/projects/project-state.ts'
+import { NO_PROJECTS_TITLE } from './src/hub/projects/utils/project-state.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
 import type { State } from './sweep-kit.ts'
 import { createRefused, waitFor } from './sweep-kit.ts'

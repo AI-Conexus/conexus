@@ -2,22 +2,23 @@ import type { CompanyId } from '@conexus/hub-api'
 import { createFileRoute, Outlet, useMatches, useParams } from '@tanstack/react-router'
 import { DatabaseIcon, FolderIcon, HouseIcon, PlugIcon, SettingsIcon } from 'lucide-react'
 import { useEffect } from 'react'
-import { DataTree } from '../../../../hub/copies/public.ts'
+import { Frame } from '../../../../components/layouts/frame.tsx'
+import { SidebarRailButton } from '../../../../components/sidebar-rail-button.tsx'
+import { DataTree } from '../../../../hub/copies/components/data-tree.tsx'
+import { AccountMenu } from '../../../../hub/identity/components/account-menu.tsx'
+import { CompanySwitcher } from '../../../../hub/identity/components/company-switcher.tsx'
+import { companyEntry, enterHouse } from '../../../../hub/identity/utils/enter-company.ts'
 import {
-  AccountMenu,
-  CompanySwitcher,
-  companyEntry,
-  enterHouse,
-} from '../../../../hub/identity/public.ts'
-import { NotificationBell, unreadNote, useUnread } from '../../../../hub/notifications/public.ts'
+  NotificationBell,
+  unreadNote,
+  useUnread,
+} from '../../../../hub/notifications/components/bell.tsx'
+import { projectsQuery } from '../../../../hub/projects/api/queries.ts'
 import {
   ProjectRailHead,
   ProjectRailNav,
-  projectsQuery,
-  rememberProject,
-} from '../../../../hub/projects/public.ts'
-import { Frame } from '../../../../ui/frame.tsx'
-import { SidebarRailButton } from '../../../../ui/sidebar-rail-button.tsx'
+} from '../../../../hub/projects/components/project-rail.tsx'
+import { rememberProject } from '../../../../hub/projects/components/recent-projects.tsx'
 
 export const Route = createFileRoute('/_app/companies/$companyId')({
   ...companyEntry,

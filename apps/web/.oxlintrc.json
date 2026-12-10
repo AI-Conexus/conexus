@@ -9,5 +9,5 @@
     "shadcn/no-unknown-classes": "error",
     "shadcn/require-static-classes": "warn"
   },
-  "overrides": [{ "files": ["src/ui/**"], "rules": { "shadcn/no-restyle": "off" } }]
+  "overrides": [{ "files": ["src/components/**"], "rules": { "shadcn/no-restyle": "off" } }]
 }
