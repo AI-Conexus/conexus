@@ -154,6 +154,28 @@ async function recordListings({ world, grants, at }: Recorder) {
     )
 }
 
+/**
+ * What the granter's listing shows before it grants itself a table: the copied table, hidden, in
+ * its two pages; and the table `tratado` lacks, in one.
+ */
+async function recordSight({ world, grants, at }: Recorder) {
+  const hidden = await recorded(
+    world,
+    'list-permissions-tabela-oculta',
+    call('ListPermissions'),
+    () => grants.send(new ListPermissionsCommand({ Resource: at.table('current') })),
+  )
+  if (!hidden.ok) throw hidden.error
+  const next = hidden.value.NextToken
+  if (next !== undefined)
+    await recorded(world, 'list-permissions-tabela-oculta-fim', call('ListPermissions'), () =>
+      grants.send(new ListPermissionsCommand({ Resource: at.table('current'), NextToken: next })),
+    )
+  await recorded(world, 'list-permissions-tabela-ausente', call('ListPermissions'), () =>
+    grants.send(new ListPermissionsCommand({ Resource: at.table('tratado') })),
+  )
+}
+
 /** The table's listing once it holds more marks than one page shows, every page kept. */
 async function recordLongListing({ world, grants, at }: Recorder, many: Entries) {
   for (const Entries of inTwenties(many))
@@ -194,6 +216,7 @@ export async function recordGrants(): Promise<void> {
   const marks = marksOf(lake)
   const person = numbered([marks.person])
   try {
+    await recordSight(recorder)
     await recorded(
       world,
       'batch-grant-permissions-tabela-ausente',

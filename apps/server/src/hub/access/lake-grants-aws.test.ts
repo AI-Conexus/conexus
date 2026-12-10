@@ -38,55 +38,48 @@ const AREA_LISTINGS = {
   negocio: 'list-permissions-negocio',
 } as const
 
-function recordingOf({ action, body }: Received): string {
+/** What the wire's lake shows: the copied table once sighted, and the areas unless hidden. */
+type Lake = { sighted: boolean; areaHidden: boolean }
+
+/** The recorded answer to one call: the lake has only the copied `current` table, which lists its marks once the granter granted itself it. */
+function recordingOf({ action, body }: Received, lake: Lake): string {
   const ask = Ask.parse(JSON.parse(body))
   if (action === 'POST /ListPermissions') {
     const table = ask.Resource?.Table
+    if (table?.Name === undefined && lake.areaHidden) return 'list-permissions-tabela-ausente'
     if (table?.Name === undefined)
       return AREA_LISTINGS[z.enum(LAKE_LAYERS).parse(table?.DatabaseName)]
-    return ask.NextToken === undefined ? 'list-permissions-tabela' : 'list-permissions-tabela-fim'
+    if (table.DatabaseName !== 'current' || table.Name !== NOTAS.name)
+      return 'list-permissions-tabela-ausente'
+    const [page, end] = lake.sighted
+      ? ['list-permissions-tabela', 'list-permissions-tabela-fim']
+      : ['list-permissions-tabela-oculta', 'list-permissions-tabela-oculta-fim']
+    return ask.NextToken === undefined ? page : end
   }
   if (action === 'POST /BatchRevokePermissions') return 'batch-revoke-permissions'
   assert.equal(action, 'POST /BatchGrantPermissions')
   const self = ask.Entries?.[0]?.Principal.DataLakePrincipalIdentifier.endsWith('-concede')
-  return self === true ? 'batch-grant-permissions-tabela-ausente' : 'batch-grant-permissions'
-}
-
-const Failures = z.object({ Failures: z.array(z.looseObject({ RequestEntry: z.looseObject({}) })) })
-
-/** The recorded failure of a table the lake lacks, given to each treated table asked: none is built. */
-function absentTreated(received: Received, body: string): string {
-  if (received.action !== 'POST /BatchGrantPermissions') return body
-  const [failure] = Failures.parse(JSON.parse(body)).Failures
-  if (failure === undefined) return body
-  const asked = Ask.parse(JSON.parse(received.body)).Entries ?? []
-  const treated = asked.filter(({ Resource }) => Resource.Table.DatabaseName === 'tratado')
-  return JSON.stringify({
-    Failures: treated.map((entry) => ({
-      ...failure,
-      RequestEntry: { ...failure.RequestEntry, Id: entry.Id, Resource: entry.Resource },
-    })),
-  })
+  if (self === true) lake.sighted = true
+  return 'batch-grant-permissions'
 }
 
 /**
  * The Hub with the real Lake Formation adapter, its wire answered by the recordings: Lake
  * Formation's lake holds the company's mark on `current`, Carla's on the copied table, the managers'
- * on the three areas, and two that are not the company's; no treated table is built.
+ * on the three areas, and two that are not the company's; no other table is built, and the
+ * granter holds no grant of its own on the copied table until it grants itself one.
  */
 async function recordedLakeOn(t: TestContext) {
   const as = { company: '', person: '' }
+  const lake: Lake = { sighted: false, areaHidden: false }
   const wire = await awsAt(t, (received) => {
     if (received.action === 'AssumeRole') return session()
-    const { status, body, contentType } = awsRecording(recordingOf(received))
+    const { status, body, contentType } = awsRecording(recordingOf(received, lake))
     const ours = body
       .replaceAll(RECORDED.company, as.company)
       .replaceAll(RECORDED.person, as.person)
       .replaceAll(RECORDED.table, NOTAS.name)
-    return {
-      ...{ status, body: absentTreated(received, ours) },
-      ...(contentType === undefined ? {} : { contentType }),
-    }
+    return { status, body: ours, ...(contentType === undefined ? {} : { contentType }) }
   })
   const on = await lakeCopyOn(t, { lakeGrants: wire.grants })
   const carla = await on.member('Carla', 'member')
@@ -102,9 +95,11 @@ async function recordedLakeOn(t: TestContext) {
     assert.equal(answered.statusCode, 204, answered.body)
     await on.hub.lakeGrantRuns.idle()
   }
+  const from = wire.received.length
   await marked({ kind: 'COMPANY' }, { ...NO_LAKE, current: { kind: 'LAYER' }, tratado: table })
+  const first = wire.received.slice(from)
   await marked({ kind: 'PERSON', personId: carla.id }, { ...NO_LAKE, current: table })
-  return { ...on, wire, carla, marked, from: wire.received.length }
+  return { ...on, wire, lake, carla, marked, first, from: wire.received.length }
 }
 
 function lastReconcile(on: Awaited<ReturnType<typeof recordedLakeOn>>) {
@@ -118,20 +113,35 @@ function entriesOf(received: readonly Received[], action: string) {
     .flatMap((each) => Ask.parse(JSON.parse(each.body)).Entries ?? [])
 }
 
-test('nada mudou: o lago que já tem as marcas não recebe concessão nem revogação', async (t) => {
+test('uma tabela que o concedente ainda não vê: ele concede a si só ela e então lê as marcas dela', async (t) => {
+  const on = await recordedLakeOn(t)
+  const selves = entriesOf(on.first, 'POST /BatchGrantPermissions').filter(({ Principal }) =>
+    Principal.DataLakePrincipalIdentifier.endsWith('-concede'),
+  )
+  assert.deepEqual(
+    selves.map(({ Resource }) => `${Resource.Table.DatabaseName}.${Resource.Table.Name}`),
+    [`current.${NOTAS.name}`],
+    'only the copied table it did not see; the treated table the lake lacks is never asked',
+  )
+  assert.equal(lastReconcile(on)?.failed, 0)
+})
+
+test('nada mudou: o lago que já tem as marcas não recebe chamada de concessão nem de revogação', async (t) => {
   const on = await recordedLakeOn(t)
   on.hub.lakeGrantRuns.askReconcile(CompanyId.parse(on.companyId))
   await on.hub.lakeGrantRuns.idle()
   const calls = on.wire.received.slice(on.from)
-  const grantsMade = entriesOf(calls, 'POST /BatchGrantPermissions')
   assert.ok(
-    grantsMade.every(({ Principal }) => Principal.DataLakePrincipalIdentifier.endsWith('-concede')),
-    'only the granter grants itself the sight of the tables',
+    calls.some(({ action }) => action === 'POST /ListPermissions'),
+    'the reconcile ran',
   )
-  assert.deepEqual(entriesOf(calls, 'POST /BatchRevokePermissions'), [])
+  assert.deepEqual(
+    calls.filter(({ action }) => action.startsWith('POST /Batch')),
+    [],
+  )
   assert.deepEqual(lastReconcile(on), {
     ...{ companyId: on.companyId, granted: 0, revoked: 0, failed: 0 },
-    ...{ tables: 4, seen: 2 },
+    ...{ tables: 4, seen: 1 },
   })
 })
 
@@ -149,6 +159,15 @@ test('tirar a marca de uma pessoa revoga só a dela; a de outra empresa e a sem 
   )
   assert.deepEqual(lastReconcile(on), {
     ...{ companyId: on.companyId, granted: 0, revoked: 1, failed: 0 },
-    ...{ tables: 4, seen: 2 },
+    ...{ tables: 4, seen: 1 },
   })
+})
+
+test('uma área cujas marcas o concedente não vê conta como falha, e nada nela é revogado', async (t) => {
+  const on = await recordedLakeOn(t)
+  on.lake.areaHidden = true
+  on.hub.lakeGrantRuns.askReconcile(CompanyId.parse(on.companyId))
+  await on.hub.lakeGrantRuns.idle()
+  assert.equal(lastReconcile(on)?.failed, 3, 'each of the three areas')
+  assert.deepEqual(entriesOf(on.wire.received.slice(on.from), 'POST /BatchRevokePermissions'), [])
 })

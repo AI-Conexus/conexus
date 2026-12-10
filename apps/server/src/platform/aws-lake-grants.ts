@@ -22,8 +22,17 @@ export type TablePlace = Extract<LakePlace, { kind: 'TABLE' }>
 export type ConditionalGrant = Readonly<{ place: LakePlace; expression: string }>
 /** A conditional grant as Lake Formation lists it, with what it holds there. */
 export type ListedGrant = ConditionalGrant & Readonly<{ permissions: readonly ReadPermission[] }>
-/** Whether the granter sees a table's grants: `ABSENT` when the lake has no such table yet. */
+/** Whether the granter's own grant on a table took: `ABSENT` when the lake has no such table yet. */
 type Sight = 'SEEN' | 'ABSENT' | 'FAILED'
+/**
+ * What a place's listing showed the granter. Recorded (#1647 G2): a table lists its grants only to a
+ * granter holding its own grant there, and otherwise only its area's grants, at the end; a table the
+ * lake lacks lists nothing at all. So only `WHOLE` holds every grant of the place.
+ */
+export type Listing =
+  | Readonly<{ kind: 'WHOLE'; grants: readonly ListedGrant[] }>
+  | Readonly<{ kind: 'HIDDEN' }>
+  | Readonly<{ kind: 'ABSENT' }>
 type BatchOutcome = Readonly<{ done: number; failed: number }>
 
 /** The Lake Formation port of the lake's marks (card #1647): every call runs as the lake's granter. */
@@ -33,16 +42,22 @@ export type LakeGrants = Readonly<{
    * it list the table's grants (U1, the founder's Q1 (d)); one answer per table, in order.
    */
   see(at: LakeWhere, tables: readonly TablePlace[]): Promise<readonly Sight[]>
-  /** The place's conditional grants to the account's IAM principals; the rest of the listing is not the marks'. */
-  list(at: LakeWhere, place: LakePlace): Promise<AwsAnswer<readonly ListedGrant[]>>
+  /** The place's conditional grants to the account's IAM principals, when the granter sees them all. */
+  list(at: LakeWhere, place: LakePlace): Promise<AwsAnswer<Listing>>
   grant(at: LakeWhere, grants: readonly ConditionalGrant[]): Promise<BatchOutcome>
   revoke(at: LakeWhere, grants: readonly ListedGrant[]): Promise<BatchOutcome>
 }>
 
 const READ = ['SELECT', 'DESCRIBE'] as const
 type ReadPermission = (typeof READ)[number]
-// Lake Formation's batches take 20 entries; four at a time (the study's M9).
-const BATCH = 20
+type Entry = Omit<BatchPermissionsRequestEntry, 'Id'>
+type PlacedEntry = Readonly<{ place: LakePlace; entry: Entry }>
+// Each entry costs more the more grants its table holds (measured, #1647 G2): 20 marks onto a table
+// of 60 took 8.4 s, and one grant of the granter's own 1.0 s at 40 and 1.8 s at 80. So a batch
+// stays well inside the grants' request deadline (`GRANT_DEADLINES`, 15 s) on tables of 80 grants:
+// 10 marks about 5 s, 4 own grants about 7 s. Four batches at a time (the study's M9).
+const MARK_BATCH = 10
+const SIGHT_BATCH = 4
 const AT_ONCE = 4
 // A table lists in two pages, the second empty (U1); more than this is not a listing of marks.
 const LIST_PAGES = 10
@@ -70,7 +85,7 @@ function markEntry(
   at: LakeWhere,
   grant: ConditionalGrant,
   permissions: readonly ReadPermission[],
-): Omit<BatchPermissionsRequestEntry, 'Id'> {
+): Entry {
   return {
     Principal: { DataLakePrincipalIdentifier: everyone(at) },
     Resource: resourceOf(at, grant.place),
@@ -79,7 +94,7 @@ function markEntry(
   }
 }
 
-function selfEntry(at: LakeWhere, table: TablePlace): Omit<BatchPermissionsRequestEntry, 'Id'> {
+function selfEntry(at: LakeWhere, table: TablePlace): Entry {
   return {
     Principal: { DataLakePrincipalIdentifier: granterRoleArn(at.account, at.lake) },
     Resource: resourceOf(at, table),
@@ -88,24 +103,61 @@ function selfEntry(at: LakeWhere, table: TablePlace): Omit<BatchPermissionsReque
   }
 }
 
-/** Runs the batches of 20, four at a time, and keeps each batch's answer in order. */
-async function inBatches<T, R>(
-  items: readonly T[],
-  each: (batch: readonly T[]) => Promise<R>,
-): Promise<R[]> {
-  const batches: T[][] = []
-  for (let start = 0; start < items.length; start += BATCH)
-    batches.push(items.slice(start, start + BATCH))
-  const answers: R[] = []
+function placeKey(place: LakePlace): string {
+  return place.kind === 'AREA' ? place.area : `${place.area}.${place.table}`
+}
+
+/**
+ * The entries' positions in lanes of batches of `size`, one table's entries all in one lane: two
+ * batches that write one table at once fail with `ConcurrentModificationException` (measured, #1647
+ * G2: 4 and 6 of 20 at once on one table, none on two tables).
+ */
+function lanesOf(entries: readonly PlacedEntry[], size: number): number[][][] {
+  const byPlace = new Map<string, number[]>()
+  entries.forEach(({ place }, index) => {
+    const key = placeKey(place)
+    byPlace.set(key, [...(byPlace.get(key) ?? []), index])
+  })
+  const lanes: number[][][] = []
+  let packing: number[] = []
+  for (const group of byPlace.values()) {
+    if (packing.length + group.length > size && packing.length > 0) {
+      lanes.push([packing])
+      packing = []
+    }
+    if (group.length <= size) packing.push(...group)
+    else
+      lanes.push(
+        Array.from({ length: Math.ceil(group.length / size) }, (_, n) =>
+          group.slice(n * size, (n + 1) * size),
+        ),
+      )
+  }
+  if (packing.length > 0) lanes.push([packing])
+  return lanes
+}
+
+/** Each entry's failure code, in the entries' order: the lanes four at a time, each lane's batches in turn. */
+async function inLanes(
+  entries: readonly PlacedEntry[],
+  size: number,
+  send: (batch: readonly Entry[]) => Promise<readonly (string | undefined)[]>,
+): Promise<(string | undefined)[]> {
+  const lanes = lanesOf(entries, size)
+  const codes: (string | undefined)[] = []
   let next = 0
   async function worker(): Promise<void> {
-    for (let index = next++; index < batches.length; index = next++) {
-      const batch = batches[index]
-      if (batch !== undefined) answers[index] = await each(batch)
+    for (let index = next++; index < lanes.length; index = next++) {
+      for (const batch of lanes[index] ?? []) {
+        const answered = await send(batch.flatMap((at) => entries[at]?.entry ?? []))
+        batch.forEach((at, n) => {
+          codes[at] = answered[n]
+        })
+      }
     }
   }
-  await Promise.all(Array.from({ length: Math.min(AT_ONCE, batches.length) }, worker))
-  return answers
+  await Promise.all(Array.from({ length: Math.min(AT_ONCE, lanes.length) }, worker))
+  return codes
 }
 
 /** Each entry's failure code by its position in the batch; `undefined` for one that held. */
@@ -113,7 +165,7 @@ async function sent(
   attempt: Attempt,
   at: LakeWhere,
   kind: 'GRANT' | 'REVOKE',
-  entries: readonly Omit<BatchPermissionsRequestEntry, 'Id'>[],
+  entries: readonly Entry[],
 ): Promise<readonly (string | undefined)[]> {
   const Entries = entries.map((entry, index) => ({ ...entry, Id: String(index) }))
   async function work({ grants, abortSignal }: GrantSession) {
@@ -140,37 +192,45 @@ async function counted(
   attempt: Attempt,
   at: LakeWhere,
   kind: 'GRANT' | 'REVOKE',
-  entries: readonly Omit<BatchPermissionsRequestEntry, 'Id'>[],
+  entries: readonly PlacedEntry[],
 ): Promise<BatchOutcome> {
-  const codes = (await inBatches(entries, (batch) => sent(attempt, at, kind, batch))).flat()
+  const codes = await inLanes(entries, MARK_BATCH, (batch) => sent(attempt, at, kind, batch))
   const failed = codes.filter((code) => code !== undefined).length
   return { done: codes.length - failed, failed }
 }
 
 const Listed = z.looseObject({
+  Principal: z.looseObject({ DataLakePrincipalIdentifier: z.string() }),
   Resource: z.looseObject({
     Table: z.looseObject({ DatabaseName: z.string(), Name: z.string() }).nullish(),
     TableWithColumns: z.looseObject({ DatabaseName: z.string(), Name: z.string() }).nullish(),
   }),
-  Condition: z.looseObject({ Expression: z.string() }),
+  Condition: z.looseObject({ Expression: z.string() }).nullish(),
   Permissions: z.array(z.string()),
+  PermissionsWithGrantOption: z.array(z.string()).nullish(),
 })
+type Listed = z.infer<typeof Listed>
 
 /**
- * The asked place's conditional grant in one listed entry, or null for any other: no condition,
- * another place. Recorded (#1647 U3): only the account's principals take a condition (a role is
- * refused one, "Condition not supported for the given principal"); an ABAC grant
- * lists as `DESCRIBE` on `Table` and `SELECT` on `TableWithColumns`; an area's grant names its
- * table `ALL_TABLES`; and a table's listing ends with its area's grants.
+ * Whether a listed entry stands on the asked place. Recorded (#1647 U3): an ABAC grant lists as
+ * `DESCRIBE` on `Table` and `SELECT` on `TableWithColumns`; an area's grant names its table
+ * `ALL_TABLES`; and a table's listing ends with its area's grants.
  */
-function markOf(place: LakePlace, entry: unknown): ListedGrant | null {
-  const parsed = Listed.safeParse(entry)
-  if (!parsed.success) return null
-  const listed = parsed.data.Resource.Table ?? parsed.data.Resource.TableWithColumns
+function isOn(place: LakePlace, entry: Listed): boolean {
+  const listed = entry.Resource.Table ?? entry.Resource.TableWithColumns
   const name = place.kind === 'AREA' ? EVERY_TABLE : place.table
-  if (listed?.DatabaseName !== place.area || listed.Name !== name) return null
-  const permissions = READ.filter((each) => parsed.data.Permissions.includes(each))
-  return { place, expression: parsed.data.Condition.Expression, permissions }
+  return listed?.DatabaseName === place.area && listed.Name === name
+}
+
+/**
+ * The place's conditional grant in one entry of its own, or null: only the account's principals
+ * take a condition (recorded, #1647 U3: a role is refused one, "Condition not supported for the
+ * given principal").
+ */
+function markOf(place: LakePlace, entry: Listed): ListedGrant | null {
+  if (entry.Condition == null) return null
+  const permissions = READ.filter((each) => entry.Permissions.includes(each))
+  return { place, expression: entry.Condition.Expression, permissions }
 }
 
 /** The listing's two entries of one grant made one, with the permissions of both. */
@@ -186,30 +246,50 @@ function merged(grants: readonly ListedGrant[]): ListedGrant[] {
   return [...byExpression.values()]
 }
 
-async function listed(at: LakeWhere, place: LakePlace, { grants, abortSignal }: GrantSession) {
-  const found: ListedGrant[] = []
+/** Every entry of the place's listing, page after page; one cut short at its pages is refused. */
+async function entriesOf(at: LakeWhere, place: LakePlace, { grants, abortSignal }: GrantSession) {
+  const entries: unknown[] = []
   let next: string | undefined
   for (let page = 0; page < LIST_PAGES; page += 1) {
     const answer = await grants.send(
       new ListPermissionsCommand({ Resource: resourceOf(at, place), NextToken: next }),
       { abortSignal },
     )
-    for (const entry of answer.PrincipalResourcePermissions ?? []) {
-      const mark = markOf(place, entry)
-      if (mark !== null) found.push(mark)
-    }
+    entries.push(...(answer.PrincipalResourcePermissions ?? []))
     next = answer.NextToken
-    if (next === undefined) break
+    if (next === undefined) return entries
   }
-  return merged(found)
+  // A listing cut short may hide the very grants to revoke: the place is not seen.
+  throw new RangeError('listing longer than its pages')
+}
+
+async function listed(at: LakeWhere, place: LakePlace, session: GrantSession): Promise<Listing> {
+  const entries = await entriesOf(at, place, session)
+  const granter = granterRoleArn(at.account, at.lake)
+  const ours = entries.flatMap((entry) => {
+    const parsed = Listed.safeParse(entry)
+    return parsed.success && isOn(place, parsed.data) ? [parsed.data] : []
+  })
+  const own = new Set(
+    ours
+      .filter((entry) => entry.Principal.DataLakePrincipalIdentifier === granter)
+      .flatMap((entry) => entry.PermissionsWithGrantOption ?? []),
+  )
+  if (!READ.every((each) => own.has(each))) {
+    return entries.length === 0 ? { kind: 'ABSENT' } : { kind: 'HIDDEN' }
+  }
+  const found = ours.flatMap((entry) => markOf(place, entry) ?? [])
+  return { kind: 'WHOLE', grants: merged(found) }
 }
 
 /** The adapter of the lake's marks in Lake Formation, over the one door of every AWS call (C56). */
 export function lakeGrantsOf(attempt: Attempt): LakeGrants {
   return {
     async see(at, tables) {
-      const entries = tables.map((table) => selfEntry(at, table))
-      const codes = (await inBatches(entries, (batch) => sent(attempt, at, 'GRANT', batch))).flat()
+      const entries = tables.map((table) => ({ place: table, entry: selfEntry(at, table) }))
+      const codes = await inLanes(entries, SIGHT_BATCH, (batch) =>
+        sent(attempt, at, 'GRANT', batch),
+      )
       return codes.map((code) => {
         if (code === undefined) return 'SEEN'
         return code === NO_SUCH_TABLE ? 'ABSENT' : 'FAILED'
@@ -222,14 +302,17 @@ export function lakeGrantsOf(attempt: Attempt): LakeGrants {
         attempt,
         at,
         'GRANT',
-        grants.map((grant) => markEntry(at, grant, READ)),
+        grants.map((grant) => ({ place: grant.place, entry: markEntry(at, grant, READ) })),
       ),
     revoke: (at, grants) =>
       counted(
         attempt,
         at,
         'REVOKE',
-        grants.map((grant) => markEntry(at, grant, grant.permissions)),
+        grants.map((grant) => ({
+          place: grant.place,
+          entry: markEntry(at, grant, grant.permissions),
+        })),
       ),
   }
 }
