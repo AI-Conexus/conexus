@@ -28,6 +28,7 @@ the company's Neon project, where apps read them.
 | An app, a connector call | The system, now | The provider ([live](../connectors/live.md)) | The session, manifest and connection; in the preview, `reachesAppData`, role and grants too | Yes, once it reaches the read |
 | The Projeto's data screen, also the Dados screens' Apps layer | The app's own tables, not the lake tables published to it | Neon | `viewAppData` | No |
 | The Dados screens, other layers | Copied, treated and business tables: names, counts, rounds | The Hub's database | Role; copied lists, their counts and where a round stopped also filtered by grants | No |
+| The Assistant, a `TABLE` or `QUERY` read | The copied, treated and model tables the person may read | The lake, through Athena as the person | Role and grants (`mayReadLake`), then the marks in Lake Formation | Yes |
 | The agents' contract | A live operation | The provider | Grants and the turn | Yes |
 | The agents' and the Builder's app data | The app's tables and the lake tables published to it | Neon | `reachesAppData`; the Builder also `useConversations` | Yes, except the Builder's count check |
 
@@ -35,12 +36,22 @@ The last two rows have no caller on `main`.
 
 ### The adapter that queries the lake
 
-The platform holds the way to read the lake as the asker; no screen calls it yet. It enters the
-lake's reader role with the asker's tags, at most 48 teams
-([`aws-reader.ts`](../../apps/server/src/platform/aws-reader.ts)), so Lake Formation decides what
-the query sees. It runs the query in the lake's Athena workgroup, stops it at the deadline and
-returns at most 200 rows ([`aws-athena.ts`](../../apps/server/src/platform/aws-athena.ts)). A table
-the asker may not see answers as one that does not exist.
+The platform reads the lake as the asker; `lake.ts` of `hub/data` is its one caller. It enters the
+lake's reader role from the Hub's session of that company and lake, with the asker's session tags:
+the company and the person, and either `conexus-gestor` for an owner or administrator or one
+`conexus-g-<team>` tag for each team of a member
+([`aws-reader.ts`](../../apps/server/src/platform/aws-reader.ts)). STS takes 50 tags and two go to
+the company and the person, so a member of more than 48 teams gets no session: the read answers
+`NOT_GRANTED` and the Hub logs `LAKE_READER_TOO_MANY_GROUPS`. A session is kept for the same lake
+and tags, for up to 256 askers, so a change of role or team is another session at the next read.
+Lake Formation then decides what the query sees, by the marks in it
+([permissions](../access/permissions.md)).
+
+The query runs in the lake's Athena workgroup, is stopped at the deadline and brings at most 200
+rows, with `more` when there is one beyond them
+([`aws-athena.ts`](../../apps/server/src/platform/aws-athena.ts)). A table the asker may not see
+answers as one that does not exist (`NOT_FOUND`). A query Athena refuses, or a result too large,
+answers `QUERY_REFUSED`, with the reason stripped of account, lake and role names.
 
 ### From the lake to Neon
 
@@ -71,7 +82,8 @@ what was published to it, and publishing checked the publisher.
 - `lake.ts` answers a `TABLE` or `QUERY`, and `lake-view.ts` says what the person reads of the lake:
   the copied tables of `current`, the treated ones of `tratado` and the models' of `negocio`, by
   their grants (`mayReadLake`). Only the Assistant in a company place reads the lake; another
-  consumer gets `NOT_IN_CATALOG`.
+  consumer gets `NOT_IN_CATALOG` until #1691 and #1703 name theirs. The catalog says its dialect:
+  `TRINO`.
 - A `TABLE` the catalog lists is read as `select * from "<name>" limit 201` in its area. One it does
   not list answers `NOT_IN_CATALOG` and Athena is not called. A listed table the engine does not show
   answers the same, and asks the marks to be made again.
@@ -86,8 +98,8 @@ what was published to it, and publishing checked the publisher.
 [`may-use.ts`](../../apps/server/src/hub/identity/may-use.ts) gives a person who is owner or
 administrator every table and operation, and another person what was granted
 ([permissions](../access/permissions.md)). An agent is also held to what its version declares, and
-a published version to the declaration alone. The lake's AWS reader role
-exists in its template and nothing assumes it ([lakehouse](overview.md)).
+a published version to the declaration alone. The lake's AWS reader role is entered only by the
+Hub, in a session that carries the company ([lakehouse](overview.md)).
 
 ### The record of reads
 
@@ -119,9 +131,10 @@ administration record is the owner's.
 
 ## What exists today
 
-App reads from Neon, publication of lake tables to apps, live calls of apps, the metadata screens
-and the Registro run. Only the route `readCompanyData` calls the agents' contract; no agent, no
-Builder door and no screen reads the lake yet.
+App reads from Neon, publication of lake tables to apps, live calls of apps, the metadata screens,
+the Registro and the lake reads of `TABLE` and `QUERY` run. Only the route `readCompanyData` calls
+the agents' contract, for the Assistant in a company place; no agent's tool, no Builder door and no
+screen reads the lake yet.
 
 ## How to change it
 

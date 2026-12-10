@@ -210,7 +210,7 @@ table and the company carried in every transaction [0012]; row policies bound ea
 scope [0039]. One project per company and one login per app, so PostgreSQL refuses a cross read
 [0021]. An app without secret or network [0018]. The rows Mastra writes carry the company, built by
 the server, never by the browser. In the lake, a bucket and reader role per company; only the Hub
-queries Athena, under grants its marks derive [0078].
+queries Athena, with the asker's tags, under grants its marks derive and reconcile [0078].
 
 **Model accounts and calls** [0049] [0050]. One queue per provider for the company and
 each person; the credential is sealed with the installation key and opened only inside the

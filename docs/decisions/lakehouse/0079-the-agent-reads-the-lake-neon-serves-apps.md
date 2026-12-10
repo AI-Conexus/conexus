@@ -5,19 +5,18 @@ Status: Accepted
 ## Context
 
 Two readers need the lake's rows [0070]: the agents, through the access contract, and the published
-apps, which read the company's Neon project by SQL [0045]. The founder asked whether the
-operational side should move too.
+apps, which read the company's Neon project by SQL [0045].
 
 ## Decision
 
-- The agents read copied tables in the lake through Athena, under [0078]. The contract stays; the query's dialect comes from the catalog, not the tools' text.
+- The agents read tables in the lake through Athena, under [0078], by the contract, which the Hub binds as the asker. The dialect comes from the catalog, not the tools' text. The agent's tool is #1691's.
 - The company's Neon project keeps serving the apps. It receives from the lake only the tables an
   app declares, published by swapping a whole table in one transaction.
-- The Hub stays on the server in São Paulo and its database on Neon ([0007], [0008]).
+- The Hub stays on the server in São Paulo, its database on Neon ([0007], [0008]).
 
 ## Criterion
 
-From the proof plans of 2026-11-19 and 20: the contract works on Athena; questions from São Paulo fit
+Proof plans, 2026-11-19 and 20: the contract works on Athena; questions from São Paulo fit
 the agent's 5 s; an app never sees half a table.
 
 ## Result
@@ -26,8 +25,8 @@ the agent's 5 s; an app never sees half a table.
   PostgreSQL's dialect failed.
 - From the server, 8 of 10 test questions took a median 2.1 to 3.8 s, the plan read in parallel;
   São Paulo adds 0.3 to 0.56 s.
-- Two, seeking an order number in free text, never finish in 5 s anywhere; their fix, a treated
-  table, waits for treatment.
+- Two, seeking an order number in free text, never finish in 5 s; a treated table,
+  their fix, waits for treatment.
 - 0 of 50 reads during a publication saw a half table.
 
 **Not proved.** A product model writing Athena's dialect; publishing only the change.
@@ -45,7 +44,7 @@ Launch plan holds, or a client wants one cloud only.
 ## State
 
 Accepted 2026-11-20. Founder, 2026-11-19: F3 "okay" (the agent reads the lake); 2026-11-20: "3
-sim" (Neon per company and the Hub on the server stay).
+sim" (Neon per company and the Hub on the server stay). Card #1647, 2026-12-09: "D: a; P: aprovo".
 
 [0007]: ../platform/0007-one-server-compose-tunnel.md
 [0008]: ../platform/0008-neon-as-provider.md

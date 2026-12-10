@@ -88,8 +88,8 @@ or on one treatment model. Screen: Configurações, Acessos, for owners and admi
 administration record in the same transaction only if something changed, and refuses a target or
 resource that left meanwhile.
 
-Connection and tool grants are used. Of the lake grants, only the `current` layer and its tables
-reach a person today; the `tratado`, `negocio` and model rows are stored and listed.
+Connection, tool and lake grants are used. A person reads, of `current`, `tratado` and `negocio`,
+the tables their grants cover (`mayReadLake`, [reading](../lakehouse/reading.md)); `raw` is no mark's.
 
 The lake grants also stand in Lake Formation (card #1647). Each `LAYER`, `LAKE_TABLE` and
 `TREATMENT_MODEL` row is a mark: `SELECT, DESCRIBE` to the account's IAM principals under a condition
@@ -100,11 +100,19 @@ as the lake's granter role (`conexus-<lake>-concede`, entered from the company's
 grants itself on each known table so their grants list, lists, and grants and revokes the difference
 ([`aws-lake-grants.ts`](../../apps/server/src/platform/aws-lake-grants.ts)). Only grants under this
 company's clause are revoked. A change in Acessos, a copy round's close, a treatment run's close and an
-hourly clock ask a reconcile; one runs per company, and asks meanwhile give one more run. A swap's
+hourly clock ask a reconcile; one runs per company, and asks meanwhile give one more run. A reconcile
+with a failed entry logs `LAKE_GRANTS_FAILED` with the company, the count and the distinct AWS error
+codes, never a message. A swap's
 rename erases a table's grants, so the treatment spec carries each model's own marks
 (`marksOfTables`, the areas' grants stay the reconcile's) and the task grants them again right after
 the rename, before the old table is dropped
 ([`swap.py`](../../apps/extraction/src/conexus_extraction/swap.py)); a refused grant only prints.
+
+A read enforces the marks: the Hub enters the lake's reader role with the asker's session tags, the
+company and the person plus either `conexus-gestor` or one `conexus-g-<team>` tag per team, so Lake
+Formation answers only the tables whose condition the tags satisfy
+([`aws-reader.ts`](../../apps/server/src/platform/aws-reader.ts)). A member of more than 48 teams
+reads no lake. A removed mark holds from the next query that follows the reconcile's revoke.
 
 ### Who speaks
 
@@ -145,6 +153,6 @@ column checks in [`tables.ts`](../../apps/server/src/hub/access/tables.ts) with 
 - Company scope and the row policy:
   [0012](../../docs/decisions/access/0012-company-column-row-policy-later.md),
   [0039](../../docs/decisions/access/0039-company-scope-and-row-policy-in-the-hub.md).
-- Who knows who reads the lake:
+- Who knows who reads the lake, and how the marks become grants:
   [0078](../../docs/decisions/lakehouse/0078-how-the-lake-knows-who-reads.md).
 - Admission, locks and not-found: [security S6 to S13](../../docs/guides/security.md).
