@@ -118,6 +118,41 @@ the task; only the queue and the sweep end a started round ([0076](../../docs/de
 Numbers without a declared precision become `decimal(38,9)`, rounded half up past the ninth place
 ([0083](../../docs/decisions/lakehouse/0083-money-takes-the-dictionarys-scale-and-rounds-past-it.md)).
 
+## Folders, and moving a table
+
+A folder is the start of a table's name: `vendas__pedidos` is the table `pedidos` in the folder
+`vendas`, with one level of subfolder at most. A layer's folders are the ones its table names carry
+plus the empty ones a person made, which have a row in `copies.lake_folder`
+([`lake-folders.ts`](../../apps/server/src/hub/copies/lake-folders.ts)). `GET
+.../lake-layers/{layer}/folders` lists those the viewer's marks reach; `POST` there makes one.
+
+A `silver` or `gold` table moves with `POST .../lake-layers/{layer}/tables/{table}/move`
+([`table-move.ts`](../../apps/server/src/hub/treatment/table-move.ts)); `GET .../readers` lists
+first the business treatments that read it. A move renames the table:
+
+- in the lake, with S3 Tables `RenameTable`;
+- where it is written: the model's name for `gold`, `copies.lake_table.silver_name` for `silver`,
+  whose `bronze` name stays the copy's;
+- in each treatment that reads it, as a new version marked `renamed`, with only the table name
+  changed in the SQL. A read with no alias takes the old name as one. The active version's rewrite
+  is approved by who moved the table; an open proposal is written again after it.
+
+A `bronze` table stays in its connector's folder, and apps read only `bronze` names, so a move
+reaches no app. A mark names a table by id, so it holds after a move.
+
+The lake and the Hub's database share no transaction: the lake is renamed first.
+
+| What fails | What stays | How it ends |
+| --- | --- | --- |
+| AWS does not answer the rename | nothing changed | `COPY_AWS_UNAVAILABLE`; move again |
+| The lake already holds a table by the new name | nothing changed | `LAKE_TABLE_NAME_TAKEN` |
+| The rename happened and the record failed | the lake has the new name, the Hub the old one | move again: AWS finds no table by the old name, which counts as renamed, and the record is written |
+| The same, and a treatment runs before the move is repeated | the run builds the old name again beside the renamed table | moving again answers `LAKE_TABLE_NAME_TAKEN`: the operator drops one of the two in the lake |
+| A treatment writes a column as `silver.pedidos.id` | nothing changed | `LAKE_TABLE_MOVE_UNREWRITABLE`, naming the treatment |
+| A treatment run is open | nothing changed | `LAKE_TABLE_MOVE_TREATING` |
+
+A moved table's last run shows again after the next treatment, since runs are kept by model name.
+
 ## Live reads and copied reads
 
 The access contract `CompanyData` describes both ways to read a company's system, and
