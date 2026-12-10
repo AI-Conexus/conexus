@@ -253,3 +253,26 @@ test('os apps de cada recurso: o app publicado lê as ligações do Projeto que 
     'the Projeto holds the Matriz, the version declares no Sankhya',
   )
 })
+
+test('a pasta: um ou dois níveis entram e voltam na lista; `__` na ponta, `___` ou um terceiro nível são recusados', async (t) => {
+  const on = await companyOn(t)
+  const carla = { kind: 'PERSON', personId: on.carla.id }
+  function lake(folders: readonly string[]) {
+    return {
+      ...NO_LAKE,
+      silver: { kind: 'FOLDERS', folders, tables: [] },
+      gold: { kind: 'FOLDERS', folders, models: [] },
+    }
+  }
+  for (const folder of ['vendas__', '__vendas', 'vendas___norte', 'vendas__norte__sul', 'Vendas']) {
+    const refused = await on.grants.lake(on.ana, carla, lake([folder]))
+    assert.deepEqual([refused.statusCode, codeOf(refused)], [400, 'REQUEST_MALFORMED'], folder)
+  }
+  const set = await on.grants.lake(on.ana, carla, lake(['vendas__norte', 'rh']))
+  assert.equal(set.statusCode, 204, set.body)
+  const listed = await on.grants.list(on.ana)
+  assert.equal(listed.statusCode, 200, listed.body)
+  assert.deepEqual(Object(listed.json()).targets, [
+    { to: carla, connections: [], lake: lake(['rh', 'vendas__norte']) },
+  ])
+})

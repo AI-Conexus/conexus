@@ -26,19 +26,33 @@ export const ConnectionAccess = z.discriminatedUnion('kind', [
 ])
 export type ConnectionAccess = z.infer<typeof ConnectionAccess>
 
-/** What a target reads of a layer of copied tables (`bronze`, `silver`): nothing, the whole layer, or the tables chosen. */
+/**
+ * A folder of a layer, which a table's name carries: one or two levels joined by `__`. A mark on it
+ * covers every table whose name starts with `<folder>__`, now and later, its subfolder included.
+ */
+export const LakeFolder = z
+  .string()
+  .regex(/^[a-z][a-z0-9]*(_[a-z0-9]+)*(__[a-z][a-z0-9]*(_[a-z0-9]+)*)?$/)
+  .brand('LakeFolder')
+export type LakeFolder = z.infer<typeof LakeFolder>
+
+const Folders = z.array(LakeFolder).min(1)
+
+/** What a target reads of a layer of copied tables (`bronze`, `silver`): nothing, the whole layer, or the folders and tables chosen. */
 export const TableLayerAccess = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('NONE') }),
   z.object({ kind: z.literal('LAYER') }),
   z.object({ kind: z.literal('TABLES'), tables: z.array(LakeTableId).min(1) }),
+  z.object({ kind: z.literal('FOLDERS'), folders: Folders, tables: z.array(LakeTableId) }),
 ])
 export type TableLayerAccess = z.infer<typeof TableLayerAccess>
 
-/** What a target reads of the `gold` layer, whose tables are the treatment's models. */
+/** What a target reads of the `gold` layer, whose tables are the treatment's models: nothing, the whole layer, or the folders and models chosen. */
 export const ModelLayerAccess = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('NONE') }),
   z.object({ kind: z.literal('LAYER') }),
   z.object({ kind: z.literal('MODELS'), models: z.array(TreatmentModelId).min(1) }),
+  z.object({ kind: z.literal('FOLDERS'), folders: Folders, models: z.array(TreatmentModelId) }),
 ])
 export type ModelLayerAccess = z.infer<typeof ModelLayerAccess>
 

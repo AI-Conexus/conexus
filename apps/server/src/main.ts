@@ -29,7 +29,7 @@ import { createProjects } from './hub/projects/public.ts'
 import type { StartClock } from './hub/runs/public.ts'
 import type { Status } from './hub/status/public.ts'
 import { createStatus } from './hub/status/public.ts'
-import { createTreatment } from './hub/treatment/public.ts'
+import { createTreatment, lakeNamesOf } from './hub/treatment/public.ts'
 import type { BuilderDeps } from './mastra/index.ts'
 import { mountStudio } from './mastra/index.ts'
 import type { CopyQueue, CopyTasks, LakeStacks, LakeTables } from './platform/aws.ts'
@@ -209,7 +209,10 @@ export function subjectsOf(deps: SubjectDeps) {
       notify: notifications.notify,
     },
   })
-  const { access, dataGrants } = accessOf({ ...deps, sources: connectors.access })
+  const { access, dataGrants } = accessOf({
+    ...deps,
+    sources: { ...connectors.access, lakeNames: lakeNamesOf },
+  })
   const { data, dataReads } = dataOf({
     ...{ database, identity, log, access, projects: projects.ports },
     connectors: () => connectors,
