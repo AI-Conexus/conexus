@@ -1,8 +1,11 @@
-import type { CompanyId, LakeTableId, PersonId } from '@conexus/hub-api'
+import type { CompanyId, PersonId } from '@conexus/hub-api'
+import { LakeFolder, LakeTableId, TreatmentModelId } from '@conexus/hub-api'
 import { and, eq, inArray, or } from 'drizzle-orm'
 import type { ReadTx } from '../../platform/database.ts'
-import type { GrantedReach, Target } from '../identity/public.ts'
+import type { GrantedReach, LakeContainer, Target } from '../identity/public.ts'
+import { lakeReachOf, reachesTable } from '../identity/public.ts'
 import type { DataGrantDeps } from './data-grants.ts'
+import type { LakeNames } from './model.ts'
 import { dataGrant } from './tables.ts'
 
 type Row = typeof dataGrant.$inferSelect
@@ -33,11 +36,14 @@ type Folded = {
   reads: Set<string>
   writes: Set<string>
   tools: Set<string>
-  tables: Set<string>
-  currentLayer: boolean
+  marks: Row[]
 }
 
-/** What each kind of row adds to a person's reach; a model of `gold` reaches no connector. */
+function mark(folded: Folded, row: Row) {
+  folded.marks.push(row)
+}
+
+/** What each kind of row adds to a person's reach; a mark on the lake reaches no connector. */
 const FOLD: Record<Row['onKind'], (folded: Folded, row: Row) => void> = {
   CONNECTION: (folded, { connectionId, level }) => {
     if (connectionId === null || level === null) return
@@ -48,28 +54,48 @@ const FOLD: Record<Row['onKind'], (folded: Folded, row: Row) => void> = {
     if (connectionId !== null && operationId !== null)
       folded.tools.add(`${connectionId}:${operationId}`)
   },
-  LAYER: (folded, { layer }) => {
-    if (layer === 'bronze') folded.currentLayer = true
-  },
-  LAKE_TABLE: (folded, { layer, lakeTableId }) => {
-    if (layer === 'bronze' && lakeTableId !== null) folded.tables.add(lakeTableId)
-  },
-  TREATMENT_MODEL: () => undefined,
+  LAYER: mark,
+  FOLDER: mark,
+  LAKE_TABLE: mark,
+  TREATMENT_MODEL: mark,
+}
+
+const NO_NAMES: LakeNames = { tables: new Map(), models: new Map() }
+
+/** The container a mark covers; a table or model gone meanwhile covers nothing. */
+function containerOf(row: Row, names: LakeNames): LakeContainer[] {
+  const { layer } = row
+  switch (row.onKind) {
+    case 'LAYER':
+      return layer === null ? [] : [{ kind: 'LAYER', layer }]
+    case 'FOLDER':
+      return layer === null || row.folder === null
+        ? []
+        : [{ kind: 'FOLDER', layer, folder: LakeFolder.parse(row.folder) }]
+    case 'LAKE_TABLE': {
+      const name =
+        row.lakeTableId === null ? undefined : names.tables.get(LakeTableId.parse(row.lakeTableId))
+      return layer === null || name === undefined ? [] : [{ kind: 'TABLE', layer, name }]
+    }
+    case 'TREATMENT_MODEL': {
+      const id = row.treatmentModelId
+      const name = id === null ? undefined : names.models.get(TreatmentModelId.parse(id))
+      return name === undefined ? [] : [{ kind: 'TABLE', layer: 'gold', name }]
+    }
+    default:
+      return []
+  }
 }
 
 /** What one person's grants reach, read afresh in the caller's transaction (handed to identity). */
 export function reachOfOn(deps: DataGrantDeps) {
   return async (tx: ReadTx, companyId: CompanyId, personId: PersonId): Promise<GrantedReach> => {
     const rows = await rowsReaching(tx, deps, { companyId, personId })
-    const folded: Folded = {
-      reads: new Set(),
-      writes: new Set(),
-      tools: new Set(),
-      tables: new Set(),
-      currentLayer: false,
-    }
+    const folded: Folded = { reads: new Set(), writes: new Set(), tools: new Set(), marks: [] }
     for (const row of rows) FOLD[row.onKind](folded, row)
-    const { reads, writes, tools, tables } = folded
+    const { reads, writes, tools, marks } = folded
+    const names = marks.length === 0 ? NO_NAMES : await deps.sources.lakeNames(tx)
+    const lake = lakeReachOf(marks.flatMap((row) => containerOf(row, names)))
     return {
       uses(target: Target) {
         const effect = deps.sources.effectOf(target.connectorId, target.operationId)
@@ -77,7 +103,11 @@ export function reachOfOn(deps: DataGrantDeps) {
         if (tools.has(`${target.connectionId}:${target.operationId}`)) return true
         return (effect === 'READ' ? reads : writes).has(target.connectionId)
       },
-      readsTable: (tableId: LakeTableId) => folded.currentLayer || tables.has(tableId),
+      lake,
+      readsTable(tableId: LakeTableId) {
+        const name = names.tables.get(tableId)
+        return name !== undefined && reachesTable(lake, 'bronze', name)
+      },
     }
   }
 }

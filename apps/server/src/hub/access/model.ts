@@ -4,10 +4,13 @@ import type {
   CompanyId,
   ConnectionId,
   ConnectorId,
+  LakeTableId,
+  LakeTableName,
   OperationEffect,
   OperationId,
   PersonId,
   ProjectId,
+  TreatmentModelId,
 } from '@conexus/hub-api'
 import { z } from 'zod'
 import type { ReadTx } from '../../platform/database.ts'
@@ -71,6 +74,13 @@ export type AccessSources = Readonly<{
   ): Promise<readonly OperationId[] | undefined>
   /** The company's published apps that read a connection. */
   appsReading(tx: ReadTx, companyId: CompanyId): Promise<AppReading[]>
+  /** The names of the company's copied tables and models, which a mark on one names by its id. */
+  lakeNames(tx: ReadTx): Promise<LakeNames>
+}>
+
+export type LakeNames = Readonly<{
+  tables: ReadonlyMap<LakeTableId, LakeTableName>
+  models: ReadonlyMap<TreatmentModelId, LakeTableName>
 }>
 
 export type Snapshot = Readonly<{
