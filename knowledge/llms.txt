@@ -185,10 +185,10 @@
 - apps/server/src/harness/network
 - apps/server/src/harness/schema
 - apps/server/src/hub/conversations
-- apps/web/src/harness/model-accounts
-- apps/web/src/harness/network
-- apps/web/src/harness/observational-memory
 - apps/web/src/hub/apps
 - apps/web/src/hub/copies
+- apps/web/src/hub/model-accounts
+- apps/web/src/hub/network
+- apps/web/src/hub/observational-memory
 - apps/web/src/hub/projects
 - apps/web/src/hub/treatment

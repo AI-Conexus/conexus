@@ -42,7 +42,7 @@ function outsidePieces(file: string): boolean {
   return !file.startsWith(`${PIECES}/`)
 }
 function inSubject(file: string): boolean {
-  return file.startsWith('hub/') || file.startsWith('harness/')
+  return file.startsWith('hub/')
 }
 
 type Tree = { files: string[]; read: (file: string) => string }
@@ -97,7 +97,7 @@ const DEVIATIONS: Deviation[] = [
     ceiling: 6,
     find: ({ files }) => {
       const atRoot = Map.groupBy(
-        files.filter((file) => /^(hub|harness)\/[^/]+\/[^/]+$/.test(file)),
+        files.filter((file) => /^hub\/[^/]+\/[^/]+$/.test(file)),
         (file) => file.slice(0, file.lastIndexOf('/')),
       )
       return [...atRoot].filter(([, held]) => held.length >= 25).map(([subject]) => subject)

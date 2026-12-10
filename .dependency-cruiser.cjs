@@ -1,6 +1,6 @@
 // The import law of code C3 to C8, data D19, testing T5 and web W1, W4 to W7, W13. Every rule below names
 // the guide rule it enforces; scripts/rules.test.ts plants one bad file per rule.
-// A subject is one folder of hub/ or harness/ on the server, and one folder of hub/ or harness/ on the web. Revalidate by 2027-04-13.
+// A subject is one folder of hub/ or harness/ on the server, and one folder of hub/ on the web. Revalidate by 2027-04-13.
 const SERVER = '^apps/server/src'
 const WEB = '^apps/web/src'
 // The helpers a web test shares are the files named test-*, in any folder of the web: they drive a subject's inside, and a test of another subject reads them (T5).
@@ -142,10 +142,10 @@ module.exports = {
     },
     {
       name: 'hub-does-not-import-harness',
-      comment: 'C4, W4: the Hub does not import harness/; main.ts hands it over.',
+      comment: 'C4: the Hub does not import harness/; main.ts hands it over.',
       severity: 'error',
-      from: { path: '^apps/(server|web)/src/hub/' },
-      to: { path: '^apps/$1/src/harness/' },
+      from: { path: `${SERVER}/hub/` },
+      to: { path: `${SERVER}/harness/` },
     },
     {
       name: 'platform-does-not-import-subject',
@@ -200,11 +200,11 @@ module.exports = {
     {
       name: 'mastra-only-in-harness-and-its-folder',
       comment:
-        'W7, decision 0033: @mastra/* is imported only inside harness/ and mastra/ on the server and inside harness/ on the web.',
+        'Decision 0033 and 0088: @mastra/* is imported only inside harness/ and mastra/ on the server and inside hub/model-accounts/ on the web.',
       severity: 'error',
       from: {
         path: '^apps/(server|web)/src/',
-        pathNot: '^apps/(server/src/(harness|mastra)|web/src/harness)/',
+        pathNot: '^apps/(server/src/(harness|mastra)|web/src/hub/model-accounts)/',
       },
       to: { path: '(^|node_modules/)@mastra/' },
     },
@@ -229,10 +229,10 @@ module.exports = {
     {
       name: 'web-tree-shape',
       comment:
-        'W1: apps/web/src holds main.tsx, the generated routeTree.gen.ts and the folders routes, hub, harness, ui, platform, brand.',
+        'W1: apps/web/src holds main.tsx, the generated routeTree.gen.ts and the folders routes, hub, ui, platform, brand.',
       severity: 'error',
       from: {
-        path: `${WEB}/(?!(main\\.tsx|routeTree\\.gen\\.ts|routes/|hub/|harness/|ui/|platform/|brand/))`,
+        path: `${WEB}/(?!(main\\.tsx|routeTree\\.gen\\.ts|routes/|hub/|ui/|platform/|brand/))`,
       },
       to: {},
     },
@@ -241,14 +241,14 @@ module.exports = {
       comment: 'W5, W13: ui/, platform/ and brand/ import no subject and no route.',
       severity: 'error',
       from: { path: `${WEB}/(ui|platform|brand)/` },
-      to: { path: `${WEB}/(hub|harness|routes)/` },
+      to: { path: `${WEB}/(hub|routes)/` },
     },
     {
       name: 'routes-reach-subject-through-public',
       comment: 'W6: routes/ reaches a subject only through its public.ts.',
       severity: 'error',
       from: { path: `${WEB}/routes/` },
-      to: { path: `${WEB}/(hub|harness)/`, pathNot: PUBLIC_DOOR },
+      to: { path: `${WEB}/hub/`, pathNot: PUBLIC_DOOR },
     },
   ],
   options: {

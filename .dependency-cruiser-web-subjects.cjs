@@ -15,8 +15,7 @@ const ALLOWED = {
   treatment: ['connectors'],
 }
 
-// A subject keeps its name when it moves from harness/ to hub/, so both folders hold it.
-const SUBJECTS = '^apps/web/src/(?:hub|harness)'
+const SUBJECTS = '^apps/web/src/hub'
 const TESTS = ['\\.test\\.tsx?$', '/test-[^/]+\\.tsx?$']
 
 function rule(from, allowed) {

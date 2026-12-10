@@ -134,7 +134,7 @@ A Primeira entrada é do Dono, uma vez (web W33). Quem não é Dono vai ao Iníc
 #### TB9. Passo 2, Ligue uma conta de modelo (`/welcome/model-account`)
 
 - **Para que serve.** O Dono liga a conta de modelo da empresa. Atende A1, G1 e G4, que não andam sem modelo.
-- **Conteúdo obrigatório.** "O Builder usa a conta da empresa para trabalhar. Ela fica em Configurações, Contas de modelo."; "Ligar conta" abre a folha com Chave de API ou Entrar com assinatura (`harness/model-accounts/link-account.tsx`, `key-form.tsx`); a conta dita em palavras (`link-account.tsx`); "Fazer depois" ou "Continuar" (`welcome/model-account.tsx`).
+- **Conteúdo obrigatório.** "O Builder usa a conta da empresa para trabalhar. Ela fica em Configurações, Contas de modelo."; "Ligar conta" abre a folha com Chave de API ou Entrar com assinatura (`hub/model-accounts/link-account.tsx`, `key-form.tsx`); a conta dita em palavras (`link-account.tsx`); "Fazer depois" ou "Continuar" (`welcome/model-account.tsx`).
 - **Ações.** Ligar conta; Fazer depois ou Continuar; Sair. O Dono.
 - **Ação principal.** Ligar conta (`link-account.tsx`).
 - **Estados.** Primeira vez; "Ligando…"; chave recusada no campo; esperando a assinatura; com conta.
@@ -190,7 +190,7 @@ A moldura: os grupos de hoje são dois, `Você` e o nome da empresa (`ui/setting
 **Decidido.** E1 (b): a ordem das contas sai daqui e fica em Meus padrões; esta página fica só com as contas da pessoa.
 
 - **Para que serve.** A pessoa liga contas próprias, ordena, pausa e vê em que ordem o Builder as tenta. G4 e A1 pelo custo da pessoa.
-- **Conteúdo obrigatório.** "Suas contas"; "Ligar conta"; fila numerada por provedor com nome, origem ("chave …x7Qa"), estado em palavra (`harness/model-accounts/text.ts`) e menu com Subir, Descer, Renomear, Pausar ou Retomar, Remover (`account-menu.tsx`, linhas 62 a 93); "Nenhuma conta sua" (`my-accounts.tsx`). A linha "Sua ordem para <provedor>" sai daqui e vai para Meus padrões (E1 b).
+- **Conteúdo obrigatório.** "Suas contas"; "Ligar conta"; fila numerada por provedor com nome, origem ("chave …x7Qa"), estado em palavra (`hub/model-accounts/text.ts`) e menu com Subir, Descer, Renomear, Pausar ou Retomar, Remover (`account-menu.tsx`, linhas 62 a 93); "Nenhuma conta sua" (`my-accounts.tsx`). A linha "Sua ordem para <provedor>" sai daqui e vai para Meus padrões (E1 b).
 - **Ações.** Todas, só a própria pessoa (`my-accounts.tsx`). Não há "Dar a pessoas…" para conta própria.
 - **Ação principal.** Ligar conta.
 - **Estados.** Vazio com botão preto; filas; recusada, "No limite até hh:mm", desligada pela Conexus.
@@ -204,7 +204,7 @@ A moldura: os grupos de hoje são dois, `Você` e o nome da empresa (`ui/setting
 **Decidido.** E1 (b): a ordem em que o Builder tenta as contas da pessoa mora aqui, com "Mudar a ordem".
 
 - **Para que serve.** A pessoa escolhe o modelo e o raciocínio das suas conversas novas e vê por que começam ali. G1 e G3 pelo modelo.
-- **Conteúdo obrigatório.** "Conversa nova" com "Só você. Onde as suas conversas novas começam, e por quê."; onde começa; "Você segue o padrão da empresa."; o aviso de conta indisponível; "Conta usada primeiro (<provedor>)" com "Mudar a ordem"; "Meu padrão" com seletor e "Salvar padrão" (`harness/model-accounts/my-defaults.tsx`).
+- **Conteúdo obrigatório.** "Conversa nova" com "Só você. Onde as suas conversas novas começam, e por quê."; onde começa; "Você segue o padrão da empresa."; o aviso de conta indisponível; "Conta usada primeiro (<provedor>)" com "Mudar a ordem"; "Meu padrão" com seletor e "Salvar padrão" (`hub/model-accounts/my-defaults.tsx`).
 - **Ações.** Escolher, Salvar padrão, Mudar a ordem, só a própria pessoa.
 - **Ação principal.** Salvar padrão.
 - **Estados.** "Escolha um modelo" com botão desligado; com padrão; sem conta para o provedor; sem conta nenhuma; erro do servidor.
@@ -242,7 +242,7 @@ A moldura: os grupos de hoje são dois, `Você` e o nome da empresa (`ui/setting
 #### TB19. Contas da empresa e Troca automática (Empresa: Modelos; página nova do mapa 6.4)
 
 - **Para que serve.** Ligar as contas da empresa, ordenar, reservar para pessoas, e trocar de modelo quando as contas acabam. G4 e A1.
-- **Conteúdo obrigatório.** Contas da empresa: "Ligar conta"; a frase de quem pode; "Nenhuma conta ligada"; por provedor, "o Conexus e os agentes tentam nesta ordem"; por conta, lugar, nome, origem, "para todos" ou "reservada para X", estado, menu com "Dar a pessoas…" (`harness/model-accounts/company-accounts.tsx`, `account-menu.tsx`). Troca automática: a frase, o interruptor, a fila com Subir, Descer, Tirar, e "Adicionar à fila" (`model-fallback.tsx`); leitura para quem não gerencia (`company-accounts.tsx`).
+- **Conteúdo obrigatório.** Contas da empresa: "Ligar conta"; a frase de quem pode; "Nenhuma conta ligada"; por provedor, "o Conexus e os agentes tentam nesta ordem"; por conta, lugar, nome, origem, "para todos" ou "reservada para X", estado, menu com "Dar a pessoas…" (`hub/model-accounts/company-accounts.tsx`, `account-menu.tsx`). Troca automática: a frase, o interruptor, a fila com Subir, Descer, Tirar, e "Adicionar à fila" (`model-fallback.tsx`); leitura para quem não gerencia (`company-accounts.tsx`).
 - **Ações.** Todas, quem gerencia (`mayManage`). Os outros leem.
 - **Ação principal.** Ligar conta.
 - **Estados.** Vazio com a troca desligada; filas; recusada, pausada, no limite; versão que impede sobrescrever (`model-fallback.tsx`); leitura.
@@ -254,7 +254,7 @@ A moldura: os grupos de hoje são dois, `Você` e o nome da empresa (`ui/setting
 #### TB20. Padrões da empresa (Empresa: Modelos)
 
 - **Para que serve.** Escolher o modelo e o raciocínio de quem não escolheu nenhum. G1, G3 e G4 pelo padrão.
-- **Conteúdo obrigatório.** "Conversa nova" ("Toda a empresa. Onde as conversas novas começam, e por quê."); "A empresa ainda não tem padrão."; "Padrão da empresa" com seletor e "Salvar padrão" (`harness/model-accounts/company-defaults.tsx`).
+- **Conteúdo obrigatório.** "Conversa nova" ("Toda a empresa. Onde as conversas novas começam, e por quê."); "A empresa ainda não tem padrão."; "Padrão da empresa" com seletor e "Salvar padrão" (`hub/model-accounts/company-defaults.tsx`).
 - **Ações.** Escolher e salvar, quem gerencia. Os outros leem.
 - **Ação principal.** Salvar padrão.
 - **Estados.** Sem padrão; com padrão; padrão sem conta; erro; seletor desligado com a frase de quem muda.
@@ -268,7 +268,7 @@ A moldura: os grupos de hoje são dois, `Você` e o nome da empresa (`ui/setting
 **Decidido.** E2 (b): a escolha vai para um "Avançado" em Modelos, com o padrão "Automático".
 
 - **Para que serve.** Escolher os modelos que resumem e condensam as conversas longas, o que decide custo e qualidade. G1 pelo custo; infraestrutura.
-- **Conteúdo obrigatório.** "Observador" com a frase da regra; "Modelo do observador"; "Refletor" e "Modelo do refletor"; opções "Automático (o mais barato da conta)", "Segue o modelo da conversa" ou um modelo das contas da empresa (`harness/observational-memory/settings.tsx`).
+- **Conteúdo obrigatório.** "Observador" com a frase da regra; "Modelo do observador"; "Refletor" e "Modelo do refletor"; opções "Automático (o mais barato da conta)", "Segue o modelo da conversa" ou um modelo das contas da empresa (`hub/observational-memory/settings.tsx`).
 - **Ações.** Escolher cada modelo, quem gerencia. Os outros veem desligado com a frase.
 - **Ação principal.** Não há uma só (dois seletores).
 - **Estados.** Os dois em Automático; com escolha; desligado; "Não foi possível confirmar se o modelo foi salvo…". Salva ao escolher.

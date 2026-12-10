@@ -1323,6 +1323,238 @@
     {
       "from": "apps/web/src/builder/tools/tools-tab.tsx",
       "to": "apps/web/src/agents/saved-agent/tools/tools-tab.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/THIRD_PARTY_LICENSE.txt",
+      "to": "apps/web/src/hub/model-accounts/THIRD_PARTY_LICENSE.txt"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/account-dialog.tsx",
+      "to": "apps/web/src/hub/model-accounts/account-dialog.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/account-dialogs.tsx",
+      "to": "apps/web/src/hub/model-accounts/account-dialogs.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/account-kinds.tsx",
+      "to": "apps/web/src/hub/model-accounts/account-kinds.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/account-menu.test.tsx",
+      "to": "apps/web/src/hub/model-accounts/account-menu.test.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/account-menu.tsx",
+      "to": "apps/web/src/hub/model-accounts/account-menu.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/account-row.tsx",
+      "to": "apps/web/src/hub/model-accounts/account-row.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/accounts-table.tsx",
+      "to": "apps/web/src/hub/model-accounts/accounts-table.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/choice.tsx",
+      "to": "apps/web/src/hub/model-accounts/choice.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/company-accounts.test.tsx",
+      "to": "apps/web/src/hub/model-accounts/company-accounts.test.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/company-accounts.tsx",
+      "to": "apps/web/src/hub/model-accounts/company-accounts.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/company-defaults.tsx",
+      "to": "apps/web/src/hub/model-accounts/company-defaults.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/connect.test.tsx",
+      "to": "apps/web/src/hub/model-accounts/connect.test.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/default-choice.tsx",
+      "to": "apps/web/src/hub/model-accounts/default-choice.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/defaults.test.tsx",
+      "to": "apps/web/src/hub/model-accounts/defaults.test.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/key-form.tsx",
+      "to": "apps/web/src/hub/model-accounts/key-form.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/link-account.tsx",
+      "to": "apps/web/src/hub/model-accounts/link-account.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/marks/claude-spark.svg",
+      "to": "apps/web/src/hub/model-accounts/marks/claude-spark.svg"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/marks/google-g.svg",
+      "to": "apps/web/src/hub/model-accounts/marks/google-g.svg"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/mine.test.tsx",
+      "to": "apps/web/src/hub/model-accounts/mine.test.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/model-accounts.test.tsx",
+      "to": "apps/web/src/hub/model-accounts/model-accounts.test.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/model-accounts.tsx",
+      "to": "apps/web/src/hub/model-accounts/model-accounts.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/model-choices.test.tsx",
+      "to": "apps/web/src/hub/model-accounts/model-choices.test.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/model-fallback.test.tsx",
+      "to": "apps/web/src/hub/model-accounts/model-fallback.test.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/model-fallback.tsx",
+      "to": "apps/web/src/hub/model-accounts/model-fallback.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/model-label.test.ts",
+      "to": "apps/web/src/hub/model-accounts/model-label.test.ts"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/model-label.ts",
+      "to": "apps/web/src/hub/model-accounts/model-label.ts"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/model-picker.tsx",
+      "to": "apps/web/src/hub/model-accounts/model-picker.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/my-accounts.tsx",
+      "to": "apps/web/src/hub/model-accounts/my-accounts.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/my-defaults.test.tsx",
+      "to": "apps/web/src/hub/model-accounts/my-defaults.test.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/my-defaults.tsx",
+      "to": "apps/web/src/hub/model-accounts/my-defaults.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/provider-choice.tsx",
+      "to": "apps/web/src/hub/model-accounts/provider-choice.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/provider-mark.tsx",
+      "to": "apps/web/src/hub/model-accounts/provider-mark.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/public.ts",
+      "to": "apps/web/src/hub/model-accounts/public.ts"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/queries.ts",
+      "to": "apps/web/src/hub/model-accounts/queries.ts"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/queue.tsx",
+      "to": "apps/web/src/hub/model-accounts/queue.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/rename-form.tsx",
+      "to": "apps/web/src/hub/model-accounts/rename-form.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/sign-in-form.tsx",
+      "to": "apps/web/src/hub/model-accounts/sign-in-form.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/sign-in.test.tsx",
+      "to": "apps/web/src/hub/model-accounts/sign-in.test.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/test-hub.tsx",
+      "to": "apps/web/src/hub/model-accounts/test-hub.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/test-view.ts",
+      "to": "apps/web/src/hub/model-accounts/test-view.ts"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/test-writes.tsx",
+      "to": "apps/web/src/hub/model-accounts/test-writes.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/text.test.tsx",
+      "to": "apps/web/src/hub/model-accounts/text.test.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/text.ts",
+      "to": "apps/web/src/hub/model-accounts/text.ts"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/use-move-feedback.ts",
+      "to": "apps/web/src/hub/model-accounts/use-move-feedback.ts"
+    },
+    {
+      "from": "apps/web/src/harness/model-accounts/welcome-step.test.tsx",
+      "to": "apps/web/src/hub/model-accounts/welcome-step.test.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/network/add-domain.tsx",
+      "to": "apps/web/src/hub/network/add-domain.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/network/domain-words.tsx",
+      "to": "apps/web/src/hub/network/domain-words.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/network/network-form.test.tsx",
+      "to": "apps/web/src/hub/network/network-form.test.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/network/network-page.test.tsx",
+      "to": "apps/web/src/hub/network/network-page.test.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/network/open-all.tsx",
+      "to": "apps/web/src/hub/network/open-all.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/network/page.tsx",
+      "to": "apps/web/src/hub/network/page.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/network/public.ts",
+      "to": "apps/web/src/hub/network/public.ts"
+    },
+    {
+      "from": "apps/web/src/harness/network/queries.ts",
+      "to": "apps/web/src/hub/network/queries.ts"
+    },
+    {
+      "from": "apps/web/src/harness/observational-memory/public.ts",
+      "to": "apps/web/src/hub/observational-memory/public.ts"
+    },
+    {
+      "from": "apps/web/src/harness/observational-memory/queries.ts",
+      "to": "apps/web/src/hub/observational-memory/queries.ts"
+    },
+    {
+      "from": "apps/web/src/harness/observational-memory/settings.test.tsx",
+      "to": "apps/web/src/hub/observational-memory/settings.test.tsx"
+    },
+    {
+      "from": "apps/web/src/harness/observational-memory/settings.tsx",
+      "to": "apps/web/src/hub/observational-memory/settings.tsx"
     }
   ],
   "doors": {

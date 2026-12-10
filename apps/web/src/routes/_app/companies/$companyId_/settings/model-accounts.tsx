@@ -1,11 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { KeyRoundIcon } from 'lucide-react'
+import { everyMemberQuery } from '../../../../../hub/identity/public.ts'
 import {
   accountsQuery,
   ModelAccounts,
   providersQuery,
-} from '../../../../../harness/model-accounts/public.ts'
-import { everyMemberQuery } from '../../../../../hub/identity/public.ts'
+} from '../../../../../hub/model-accounts/public.ts'
 import { readOrNotFound } from '../../../../../platform/hub.ts'
 import { RouteReadFailure } from '../../../../../ui/states.tsx'
 

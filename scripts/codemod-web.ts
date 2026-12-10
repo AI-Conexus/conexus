@@ -1,34 +1,30 @@
-// Defect: apps/web/src/builder/ is split by hand, so the new tree and the import paths drift (card "Uma sala e os nomes
-// certos", U3). Run on the base it moves each file to its owner's folder, lists it in scripts/codemod-web.json and rewrites every import; run on
-// the result it finds nothing to move. `--plan` writes the list only. Revalidate by 2027-05-24, or when a step moves web files.
+// Defect: a step that moves web files by hand leaves import paths and cited paths behind. Reads a JSON list of
+// { from, to }, git-moves each file, rewrites every relative import and every citation of a moved file, and appends the
+// moves to scripts/codemod-web.json; a move already made is skipped. Revalidate by 2027-05-24, or when a step moves web
+// files.
 import { execFileSync, spawnSync } from 'node:child_process'
-import { existsSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmdirSync,
+  writeFileSync,
+} from 'node:fs'
 import { posix } from 'node:path'
 import { z } from 'zod'
-import type { Named } from './codemod-imports.ts'
-import type { Move } from './codemod-web-plan.ts'
-import {
-  againstDirection,
-  folderMoves,
-  graphOf,
-  OLD,
-  plan,
-  refuseCollisions,
-  SRC,
-} from './codemod-web-plan.ts'
-import type { Surface } from './codemod-web-rewrite.ts'
-import { doorText, rewritten } from './codemod-web-rewrite.ts'
+import { isCode, otherSpecifiers, parse, refsOf, resolved } from './codemod-imports.ts'
 
 const LIST = 'scripts/codemod-web.json'
-const Moves = z.object({
-  moves: z.array(z.object({ from: z.string(), to: z.string() })),
-})
+const Move = z.object({ from: z.string(), to: z.string() })
+type Move = z.infer<typeof Move>
+const Record_ = z.looseObject({ moves: z.array(Move) })
 // The records keep the paths they were written with; a guide and a skill change only as delivery L20 says.
-const KEPT = /^(docs\/(decisions|guides)\/|\.agents\/)/
-const BINARY = /\.(png|jpe?g|svg|ico|woff2?|zip)$/
-const WEB_DOCS = new Set(['docs/product/jornadas.md', 'docs/product/telas.md'])
-const SHORT =
-  /(?<![\w/.-])(?:builder\/)?(?:conversation|agents|assistant|automations|tools|model-accounts|observational-memory|preview|source)\/[\w.$/-]*\.\w+/g
+const KEPT = /^(docs\/(decisions|guides)\/|\.agents\/|scripts\/codemod-)/
+const BINARY = /\.(png|jpe?g|ico|woff2?|zip)$/
+// Documents of the web's screens cite a file from apps/web/src, with no prefix.
+const CITES_FROM_SRC = /^(DESIGN\.md$|docs\/product\/)/
 
 function git(...args: string[]): string {
   return execFileSync('git', args, { encoding: 'utf8', maxBuffer: 1 << 28 })
@@ -40,105 +36,119 @@ function listed(...where: string[]): string[] {
     .filter(Boolean)
 }
 
-function citedPaths(text: string, file: string, moves: ReadonlyMap<string, string>): string {
-  if (WEB_DOCS.has(file))
-    text = text.replace(SHORT, (cited) => {
-      const moved = moves.get(`${OLD}/${cited.replace(/^builder\//, '')}`)
-      return moved === undefined ? cited : moved.slice(`${SRC}/`.length)
-    })
-  const bare = file.startsWith('apps/web/') || file === 'knip.jsonc'
-  const pattern = bare
-    ? /(?:apps\/web\/)?src\/builder\/[\w.$/-]*\w/g
-    : /apps\/web\/src\/builder\/[\w.$/-]*\w/g
-  const folders = [...folderMoves()]
-  return text.replace(pattern, (cited) => {
-    const full = cited.startsWith('apps/web/') ? cited : `apps/web/${cited}`
-    const folder = folders.find(([from]) => full === from || full.startsWith(`${from}/`))
-    const moved =
-      moves.get(full) ?? (folder === undefined ? undefined : full.replace(folder[0], folder[1]))
-    if (moved === undefined) return cited
-    return cited.startsWith('apps/web/') ? moved : moved.slice('apps/web/'.length)
-  })
-}
-
-function rewriteCitations(moves: readonly Move[], doors: Iterable<string>): void {
-  const cited = new Map(moves.map((move) => [move.from, move.to]))
-  for (const file of listed('.').concat([...doors])) {
-    const skipped = KEPT.test(file) || file.startsWith('scripts/codemod-web') || BINARY.test(file)
-    if (skipped || !existsSync(file) || !lstatSync(file).isFile()) continue
-    const text = readFileSync(file, 'utf8')
-    const next = citedPaths(text, file, cited)
-    if (next !== text) writeFileSync(file, next)
+function pending(moves: readonly Move[]): Move[] {
+  const lost = moves.filter((move) => !existsSync(move.from) && !existsSync(move.to))
+  if (lost.length > 0) throw new Error(`neither side exists: ${lost[0]?.from}`)
+  const waiting = moves.filter((move) => existsSync(move.from))
+  const taken = new Set<string>()
+  for (const { to } of waiting) {
+    if (taken.has(to) || existsSync(to)) throw new Error(`two files would become ${to}`)
+    taken.add(to)
   }
+  return waiting
 }
 
-function checkApplied(): void {
-  const { moves } = Moves.parse(JSON.parse(readFileSync(LIST, 'utf8')))
-  const missing = moves.filter((move) => !existsSync(move.to))
-  if (missing.length > 0)
-    throw new Error(
-      `already moved, but ${missing.length} files of the list are missing: ${missing[0]?.to}`,
-    )
-  console.log(`${OLD}/ is gone and the ${moves.length} files of ${LIST} are in place`)
+function rewritten(file: string, text: string, newOf: (path: string) => string): string {
+  const source = parse(file, text)
+  const literals = [
+    ...refsOf(file, source).map((ref) => ref.node.moduleSpecifier),
+    ...otherSpecifiers(source),
+  ]
+  const edits = literals.flatMap((literal) => {
+    if (literal === undefined || !('text' in literal)) return []
+    const [path = '', ...query] = String(literal.text).split('?')
+    const target = resolved(file, path)
+    if (target === undefined || (newOf(file) === file && newOf(target) === target)) return []
+    const to = posix.relative(posix.dirname(newOf(file)), newOf(target))
+    const specifier = [to.startsWith('.') ? to : `./${to}`, ...query].join('?')
+    return [{ start: literal.getStart(source) + 1, end: literal.end - 1, specifier }]
+  })
+  return edits
+    .sort((a, b) => b.start - a.start)
+    .reduce((out, edit) => out.slice(0, edit.start) + edit.specifier + out.slice(edit.end), text)
 }
 
-function writeList(moves: readonly Move[], surface: Surface): void {
-  const doors = Object.fromEntries(
-    [...surface].map(([subject, names]) => [`${subject}/public.ts`, [...names.keys()].sort()]),
+function escaped(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+function cited(file: string, text: string, moves: readonly Move[]): string {
+  let out = text
+  for (const { from, to } of moves) {
+    const forms: [string, string, string][] = [['', from, to]]
+    if (file.startsWith('apps/web/') || file === 'knip.jsonc')
+      forms.push([
+        '(?<![\\w-]/|[\\w-])',
+        from.slice('apps/web/'.length),
+        to.slice('apps/web/'.length),
+      ])
+    if (CITES_FROM_SRC.test(file))
+      forms.push([
+        '(?<![\\w/.-])',
+        from.slice('apps/web/src/'.length),
+        to.slice('apps/web/src/'.length),
+      ])
+    for (const [before, old, next] of forms)
+      out = out.replace(new RegExp(`${before}${escaped(old)}(?![\\w-])`, 'g'), () => next)
+  }
+  return out
+}
+
+function removeEmpty(folder: string): void {
+  if (!existsSync(folder)) return
+  for (const entry of readdirSync(folder, { withFileTypes: true }))
+    if (entry.isDirectory()) removeEmpty(posix.join(folder, entry.name))
+  if (readdirSync(folder).length === 0) rmdirSync(folder)
+}
+
+/** Every file whose text the moves change, by the path it will have. */
+function changesOf(moves: readonly Move[]): Map<string, string> {
+  const destination = new Map(moves.map((move) => [move.from, move.to]))
+  function newOf(path: string): string {
+    return destination.get(path) ?? path
+  }
+  const changes = new Map<string, string>()
+  for (const file of listed('.')) {
+    if (BINARY.test(file) || file.startsWith('scripts/codemod-') || !lstatSync(file).isFile())
+      continue
+    const text = readFileSync(file, 'utf8')
+    const imported =
+      file.startsWith('apps/web/') && isCode(file) ? rewritten(file, text, newOf) : text
+    const next = KEPT.test(file) ? imported : cited(file, imported, moves)
+    if (next !== text) changes.set(newOf(file), next)
+  }
+  return changes
+}
+
+function recorded(moves: readonly Move[]): void {
+  const record = Record_.parse(JSON.parse(readFileSync(LIST, 'utf8')))
+  writeFileSync(
+    LIST,
+    `${JSON.stringify({ ...record, moves: [...record.moves, ...moves] }, null, 2)}\n`,
   )
-  writeFileSync(LIST, `${JSON.stringify({ moves, doors }, null, 2)}\n`)
 }
 
 function main(): void {
-  if (!existsSync(OLD)) {
-    checkApplied()
+  const input = process.argv[2]
+  if (input === undefined) throw new Error('usage: node scripts/codemod-web.ts <moves.json>')
+  const moves = pending(z.array(Move).parse(JSON.parse(readFileSync(input, 'utf8'))))
+  if (moves.length === 0) {
+    console.log('nothing to move')
     return
   }
-  const files = listed('apps/web')
-  const graph = graphOf(files)
-  const moves = plan(files)
-  const newPath = new Map(moves.map((move) => [move.from, move.to]))
-  const against = againstDirection(graph, (file) => newPath.get(file) ?? file)
-  if (against.length > 0)
-    throw new Error(`the table leaves imports against the direction:\n${against.join('\n')}`)
-  const context = {
-    graph,
-    newOf: (file: string) => newPath.get(file) ?? file,
-    surface: new Map<string, Map<string, Named>>(),
-  }
-  const changes = new Map<string, string>()
-  for (const file of graph.refs.keys()) {
-    const text = rewritten(context, file)
-    if (text !== graph.texts.get(file) || newPath.has(file)) changes.set(file, text)
-  }
-  writeList(moves, context.surface)
-  refuseCollisions(moves)
-  if (process.argv.includes('--plan')) return
+  const changes = changesOf(moves)
   for (const move of moves) {
     mkdirSync(posix.dirname(move.to), { recursive: true })
     git('mv', move.from, move.to)
   }
-  for (const door of graph.doors.keys()) git('rm', '-q', '-f', door)
-  for (const [from, text] of changes) writeFileSync(context.newOf(from), text)
-  const doors = new Map(
-    [...context.surface].map(([subject, names]) => [
-      `${subject}/public.ts`,
-      doorText(names, `${subject}/public.ts`),
-    ]),
-  )
-  for (const [door, text] of doors) {
-    mkdirSync(posix.dirname(door), { recursive: true })
-    writeFileSync(door, text)
-  }
-  rewriteCitations(moves, doors.keys())
-  rmSync(OLD, { recursive: true, force: true })
-  spawnSync(
-    'pnpm',
-    ['exec', 'biome', 'check', '--write', '--no-errors-on-unmatched', 'apps/web', LIST],
-    {
-      stdio: 'inherit',
-    },
-  )
+  for (const [file, text] of changes) writeFileSync(file, text)
+  for (const move of moves) removeEmpty(posix.dirname(move.from))
+  recorded(moves)
+  const written = [...changes.keys(), LIST]
+  spawnSync('pnpm', ['exec', 'biome', 'check', '--write', '--no-errors-on-unmatched', ...written], {
+    stdio: 'inherit',
+  })
+  console.log(`${moves.length} files moved, ${changes.size} files rewritten`)
 }
 
 main()

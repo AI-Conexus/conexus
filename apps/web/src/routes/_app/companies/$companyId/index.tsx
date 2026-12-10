@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
-import { accountsQuery } from '../../../../harness/model-accounts/public.ts'
 import { PreparationCard } from '../../../../hub/identity/public.ts'
+import { accountsQuery } from '../../../../hub/model-accounts/public.ts'
 import { Home, MyAppsBlock, ProjectsBlock } from '../../../../hub/projects/public.ts'
 import { greetingOf } from '../../../../platform/dates.ts'
 

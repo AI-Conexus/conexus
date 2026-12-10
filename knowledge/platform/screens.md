@@ -40,7 +40,6 @@ The server keeps no list of these addresses. A `GET` or `HEAD` with no route, ou
 | --- | --- |
 | `routes/` | Who enters, what loads, which screen opens |
 | `hub/<subject>/` | One folder per subject: screens and `queries.ts`, reached through `public.ts` |
-| `harness/` | Model accounts, the network and observational memory |
 | `ui/` | Pieces with no subject |
 | `platform/` | The call to the Hub, the cache, the attempt key, dates, theme |
 | `brand/` | Tokens, fonts, mark |

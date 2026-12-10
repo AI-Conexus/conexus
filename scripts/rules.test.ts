@@ -62,7 +62,7 @@ const GOOD_IMPORTS: Record<string, string> = {
   'packages/agents/src/e2b/builder-template.ts': 'e2b',
   'packages/agents/src/e2b/machines.ts': '@mastra/e2b',
   'packages/agents/src/builder/ok.test.ts': '../e2b/builder-template.ts',
-  'apps/web/src/harness/a/conversation.ts': '@mastra/client-js',
+  'apps/web/src/hub/model-accounts/conversation.ts': '@mastra/client-js',
   'apps/server/src/hub/connectors/executor.ts': '@conexus/connectors',
   'tests/e2e/live-hub.ts': '@conexus/connectors',
   'apps/extraction/tap/src/ok.ts': '@conexus/connectors',
