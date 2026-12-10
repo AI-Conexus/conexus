@@ -30,7 +30,7 @@ export function Projects() {
     <div className="mx-auto flex w-full max-w-page flex-col gap-xl">
       <PageHeader
         title="Todos os projetos"
-        intro={<p className="text-text-2">{PROJECTS_SENTENCE}</p>}
+        description={<p className="text-text-2">{PROJECTS_SENTENCE}</p>}
         actions={<NewProjectDialog companyId={companyId} labelled />}
       />
       {notice && <Notice>Projeto apagado.</Notice>}

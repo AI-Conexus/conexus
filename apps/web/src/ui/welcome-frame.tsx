@@ -4,7 +4,7 @@ import { ArrowLeftIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { ConexusWordmark } from '../brand/mark.tsx'
 import { cn } from './cn.ts'
-import { PageTitle } from './list.tsx'
+import { PageHeader } from './page-header.tsx'
 
 const STEPS = [1, 2, 3] as const
 
@@ -42,7 +42,7 @@ export function WelcomeFrame(props: {
               Voltar
             </Link>
           )}
-          <PageTitle className="text-display">{props.title}</PageTitle>
+          <PageHeader level="display" title={props.title} />
           {props.children}
         </div>
       </main>

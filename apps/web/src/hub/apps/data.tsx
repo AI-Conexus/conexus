@@ -4,7 +4,8 @@ import { useSuspenseQuery } from '@tanstack/react-query'
 import { Link, useParams } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { count } from '../../platform/dates.ts'
-import { List, PageTitle, Row } from '../../ui/list.tsx'
+import { List, Row } from '../../ui/list.tsx'
+import { PageHeader } from '../../ui/page-header.tsx'
 import { SidebarMenuButton } from '../../ui/sidebar.tsx'
 import { Empty } from '../../ui/states.tsx'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../ui/tooltip.tsx'
@@ -94,7 +95,7 @@ export function DataPage({
   const { tables, noTables } = listOf(data)
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-lg overflow-y-auto p-xl">
-      {!rowsOnly && <PageTitle>Dados</PageTitle>}
+      {!rowsOnly && <PageHeader title="Dados" />}
       {tables.length === 0 && <Empty>{noTables}</Empty>}
       {tables.length > 0 && (
         <div className="flex min-h-0 flex-1 flex-col gap-xl md:flex-row">

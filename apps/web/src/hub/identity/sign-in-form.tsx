@@ -11,8 +11,8 @@ import {
   TextField,
   useSchemaForm,
 } from '../../ui/form.tsx'
-import { PageTitle } from '../../ui/list.tsx'
 import { Notice } from '../../ui/notice.tsx'
+import { PageHeader } from '../../ui/page-header.tsx'
 import { sessionQuery, signIn } from './queries.ts'
 
 const SIGN_IN = z.object({ email: Email, password: z.string().min(1).max(PASSWORD_LENGTH.max) })
@@ -109,10 +109,10 @@ export function SignInForm(props: {
   return (
     <section className="flex w-full flex-col gap-lg">
       {props.reason && <Notice>{NOTICES[props.reason]}</Notice>}
-      <header className="flex flex-col gap-xs">
-        <PageTitle>Entrar no Conexus</PageTitle>
-        <p className="text-text-2">Use o seu e-mail de trabalho.</p>
-      </header>
+      <PageHeader
+        title="Entrar no Conexus"
+        description={<p className="text-text-2">Use o seu e-mail de trabalho.</p>}
+      />
       <Form form={form} onSubmit={submit}>
         <TextField
           name="email"

@@ -2,7 +2,7 @@ import type { CompanyId, LakeTableSummary } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { ArrowLeftIcon } from 'lucide-react'
-import { PageTitle } from '../../ui/list.tsx'
+import { PageHeader } from '../../ui/page-header.tsx'
 import { Skeleton } from '../../ui/skeleton.tsx'
 import { Empty, ReadFailure } from '../../ui/states.tsx'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../ui/tabs.tsx'
@@ -32,17 +32,19 @@ function Back({ companyId }: { companyId: CompanyId }) {
 function Head(props: { table: LakeTableSummary; system: string }) {
   const { table, system } = props
   return (
-    <div className="flex flex-col gap-xs">
-      <span className="text-text-2">{lakeOfText(table.connection.name)}</span>
-      <PageTitle className="break-words">{table.label}</PageTitle>
-      <p className="flex flex-wrap items-center gap-x-md gap-y-xs">
-        <span className="wrap-anywhere font-mono text-fact">{table.name}</span>
-        <span className="font-mono text-fact text-text-2">
-          {system} · {table.source}
-        </span>
-        <RunBadge run={table.lastRun} />
-      </p>
-    </div>
+    <PageHeader
+      path={<span className="text-text-2">{lakeOfText(table.connection.name)}</span>}
+      title={table.label}
+      description={
+        <p className="flex flex-wrap items-center gap-x-md gap-y-xs">
+          <span className="wrap-anywhere font-mono text-fact">{table.name}</span>
+          <span className="font-mono text-fact text-text-2">
+            {system} · {table.source}
+          </span>
+          <RunBadge run={table.lastRun} />
+        </p>
+      }
+    />
   )
 }
 

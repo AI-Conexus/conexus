@@ -135,6 +135,24 @@ for (const [reducedMotion, moves] of [
   })
 }
 
+test('no celular as ações do cabeçalho ficam embaixo do título; no computador, ao lado', async () => {
+  for (const viewport of [PHONE, DESKTOP]) {
+    const page = await harness.open('/pieces', { viewport, replies: {} })
+    const header = piece(page, 'page-header.tsx')
+      .locator('[data-slot=page-header]', { hasText: 'Cadastrar cliente' })
+      .first()
+    const words = await header.locator('[data-slot=page-header-words]').boundingBox()
+    const actions = await header.locator('[data-slot=page-header-actions]').boundingBox()
+    assert.ok(words && actions, 'the header is not laid out')
+    assert.equal(
+      actions.y >= words.y + words.height,
+      viewport === PHONE,
+      `the actions at ${viewport.width}px`,
+    )
+    await page.close()
+  }
+})
+
 test('a escala dos botões, no computador e no celular', async () => {
   for (const viewport of [DESKTOP, PHONE]) {
     const page = await harness.open('/pieces', { viewport, replies: {} })

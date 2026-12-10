@@ -1,7 +1,7 @@
 import type { CompanyId } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { PageTitle } from '../../ui/list.tsx'
+import { PageHeader } from '../../ui/page-header.tsx'
 import { Skeleton } from '../../ui/skeleton.tsx'
 import { Empty, ReadFailure } from '../../ui/states.tsx'
 import {
@@ -114,10 +114,10 @@ export function DataPage(props: { companyId: CompanyId; layer: DataLayer }) {
     props.layer === DataLayer.enum.apps && !may.viewAppData ? DataLayer.enum.raw : props.layer
   return (
     <div className="mx-auto flex w-full max-w-page flex-col gap-xl">
-      <div className="flex min-w-0 flex-col gap-xs">
-        <PageTitle>{DATA_TITLE}</PageTitle>
-        <p className="max-w-message text-text-2">{DATA_INTRO}</p>
-      </div>
+      <PageHeader
+        title={DATA_TITLE}
+        description={<p className="max-w-message text-text-2">{DATA_INTRO}</p>}
+      />
       {layer === DataLayer.enum.raw && <SystemsLayer companyId={companyId} />}
       {layer === DataLayer.enum.treated &&
         (may.proposeTreatment ? <TreatedLayer companyId={companyId} /> : <NoTableOfRole />)}

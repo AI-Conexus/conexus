@@ -106,14 +106,14 @@ const DEVIATIONS: Deviation[] = [
   {
     item: '7',
     counts: 'files outside the pieces that use PageTitle or SettingsPageTitle',
-    ceiling: 22,
+    ceiling: 0,
     find: (tree) =>
       containing(tree, screensOutsidePieces(tree), /\b(PageTitle|SettingsPageTitle)\b/),
   },
   {
     item: '8',
     counts: 'page headers drawn by hand outside the pieces',
-    ceiling: 5,
+    ceiling: 1,
     find: (tree) =>
       matches(
         tree,

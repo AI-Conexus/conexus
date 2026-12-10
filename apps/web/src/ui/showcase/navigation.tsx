@@ -5,7 +5,6 @@ import { Button } from '../button.tsx'
 import { DropdownMenuItem } from '../dropdown-menu.tsx'
 import { Frame, FrameLink } from '../frame.tsx'
 import { Input } from '../input.tsx'
-import { PageTitle } from '../list.tsx'
 import { PageHeader } from '../page-header.tsx'
 import { Pager } from '../pager.tsx'
 import { Separator } from '../separator.tsx'
@@ -196,7 +195,7 @@ export const NAVIGATION: readonly ShowcaseEntry[] = [
     () => (
       <Boxed tall>
         <Frame header="Comercial" nav={<Places />} compact={false}>
-          <PageTitle>Início</PageTitle>
+          <PageHeader title="Início" />
         </Frame>
       </Boxed>
     ),
@@ -236,7 +235,7 @@ export const NAVIGATION: readonly ShowcaseEntry[] = [
   entry(
     'page-header.tsx',
     'Navegação',
-    'O título de uma página com as ações dela no fim.',
+    'O cabeçalho de uma página: o caminho, o título com o que ele é, e as ações no fim.',
     () => (
       <PageHeader title="Clientes" actions={<Button variant="primary">Cadastrar cliente</Button>} />
     ),
@@ -244,13 +243,18 @@ export const NAVIGATION: readonly ShowcaseEntry[] = [
       [
         'default',
         () => (
-          <PageHeader
-            title="Todos os projetos"
-            intro={
-              <p className="text-text-2">Os projetos da empresa, do mais novo ao mais antigo.</p>
-            }
-            actions={<Button variant="primary">Novo projeto</Button>}
-          />
+          <div className="flex flex-col gap-xl">
+            <PageHeader
+              path={<span className="text-text-2">Dados</span>}
+              title="Todos os projetos"
+              description={
+                <p className="text-text-2">Os projetos da empresa, do mais novo ao mais antigo.</p>
+              }
+              actions={<Button variant="primary">Novo projeto</Button>}
+            />
+            <PageHeader level="settings" title="Pessoas e convites" />
+            <PageHeader level="section" title="Suas contas" />
+          </div>
         ),
       ],
     ],

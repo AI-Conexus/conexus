@@ -18,8 +18,8 @@ import {
   TextField,
   useSchemaForm,
 } from '../../ui/form.tsx'
-import { PageTitle } from '../../ui/list.tsx'
 import { Notice } from '../../ui/notice.tsx'
+import { PageHeader } from '../../ui/page-header.tsx'
 import { NotFound } from '../../ui/states.tsx'
 import {
   acceptCompanyInvitation,
@@ -193,7 +193,7 @@ function OtherSession({ signedInAs }: { signedInAs: string }) {
   })
   return (
     <>
-      <PageTitle>Este convite foi enviado para outro e-mail.</PageTitle>
+      <PageHeader title="Este convite foi enviado para outro e-mail." />
       <p className="text-text">Você entrou como {signedInAs}.</p>
       {send.isError && <Alert tone="danger">{sentenceOf(send.error)}</Alert>}
       <Button disabled={send.isPending} onClick={() => send.mutate(undefined)}>
@@ -218,7 +218,7 @@ function Joined(props: {
   if ('app' in invitation) {
     return (
       <>
-        <PageTitle>{`Você já usa o app ${invitation.app.projectName}.`}</PageTitle>
+        <PageHeader title={`Você já usa o app ${invitation.app.projectName}.`} />
         <a href={`https://${invitation.app.address}/`} className={buttonVariants()}>
           Abrir app
         </a>
@@ -227,7 +227,7 @@ function Joined(props: {
   }
   return (
     <>
-      <PageTitle>{`Você já faz parte de ${invitation.company.name}.`}</PageTitle>
+      <PageHeader title={`Você já faz parte de ${invitation.company.name}.`} />
       <Link
         to="/companies/$companyId"
         params={{ companyId: invitation.company.id }}
@@ -248,7 +248,7 @@ export function InvitationEntry() {
   let content: ReactNode
   switch (invitation.kind) {
     case 'CLOSED':
-      content = <PageTitle>{CLOSED[invitation.state]}</PageTitle>
+      content = <PageHeader title={CLOSED[invitation.state]} />
       break
     case 'OTHER':
       content = <OtherSession signedInAs={invitation.signedInAs} />
@@ -261,7 +261,7 @@ export function InvitationEntry() {
     case 'INVITED':
       content = (
         <>
-          <PageTitle>{invitationTitle(invitation)}</PageTitle>
+          <PageHeader title={invitationTitle(invitation)} />
           <p className="text-text-2">Válido até {dayAndHour(invitation.expiresAt)}.</p>
           {invitation.kind === 'NEW' && (
             <InvitationPassword

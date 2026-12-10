@@ -13,7 +13,8 @@ import type { ReactNode } from 'react'
 import { HubFailure } from '../../platform/hub.ts'
 import { Badge } from '../../ui/badge.tsx'
 import { Fact } from '../../ui/fact.tsx'
-import { List, PageTitle, Row } from '../../ui/list.tsx'
+import { List, Row } from '../../ui/list.tsx'
+import { PageHeader } from '../../ui/page-header.tsx'
 import { Skeleton } from '../../ui/skeleton.tsx'
 import { Empty, NotFound, ReadFailure } from '../../ui/states.tsx'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../ui/tabs.tsx'
@@ -200,12 +201,16 @@ function TreatedBody(props: { companyId: CompanyId; table: Treated }) {
   const navigate = treatedRoute.useNavigate()
   return (
     <>
-      <div className="flex flex-col gap-xs">
-        <PageTitle className="break-words">{table.label}</PageTitle>
-        <span className="wrap-anywhere font-mono text-fact text-text-2">{table.name}</span>
-        {table.description !== '' && <p className="text-text-2">{table.description}</p>}
-        <Note companyId={companyId} table={table} />
-      </div>
+      <PageHeader
+        title={table.label}
+        description={
+          <>
+            <span className="wrap-anywhere font-mono text-fact text-text-2">{table.name}</span>
+            {table.description !== '' && <p className="text-text-2">{table.description}</p>}
+            <Note companyId={companyId} table={table} />
+          </>
+        }
+      />
       <Tabbed
         names={TreatedTab.options}
         tab={tab}
@@ -260,6 +265,48 @@ export function TreatedTablePage() {
 
 type Model = Extract<TreatedTable, { layer: 'gold' }>
 
+function ModelHeader(props: {
+  companyId: CompanyId
+  modelId: TreatmentModelId
+  data: TreatmentModel
+  entry: Model | undefined
+  /** The Propor mudança button, `false` for who may not propose. */
+  propose: ReactNode
+}) {
+  const { companyId, modelId, data, entry, propose } = props
+  const { proposal } = data
+  return (
+    <PageHeader
+      title={<span className="font-mono">{data.name}</span>}
+      description={
+        (data.description !== '' || entry !== undefined) && (
+          <>
+            {data.description !== '' && (
+              <p className="break-words text-text-2">{data.description}</p>
+            )}
+            {entry !== undefined && <Note companyId={companyId} table={entry} />}
+          </>
+        )
+      }
+      actions={
+        (propose || proposal !== null) && (
+          <>
+            {propose}
+            {proposal !== null && (
+              <Approve
+                companyId={companyId}
+                modelId={modelId}
+                name={data.name}
+                proposal={proposal}
+              />
+            )}
+          </>
+        )
+      }
+    />
+  )
+}
+
 function ModelBody(props: {
   companyId: CompanyId
   modelId: TreatmentModelId
@@ -283,21 +330,7 @@ function ModelBody(props: {
   )
   return (
     <>
-      <div className="flex flex-wrap items-start justify-between gap-md">
-        <div className="flex min-w-0 flex-col gap-xs">
-          <PageTitle className="break-words">
-            <span className="font-mono">{data.name}</span>
-          </PageTitle>
-          {data.description !== '' && <p className="break-words text-text-2">{data.description}</p>}
-          {entry !== undefined && <Note companyId={companyId} table={entry} />}
-        </div>
-        <div className="flex flex-wrap items-center gap-md">
-          {propose}
-          {proposal !== null && (
-            <Approve companyId={companyId} modelId={modelId} name={data.name} proposal={proposal} />
-          )}
-        </div>
-      </div>
+      <ModelHeader {...props} propose={propose} />
       <Tabbed
         names={BusinessTab.options}
         tab={tab}

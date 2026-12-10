@@ -13,7 +13,7 @@ import {
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../collapsible.tsx'
 import { ColumnsTable } from '../columns-table.tsx'
 import { Fact } from '../fact.tsx'
-import { List, PageTitle, Row, SectionTitle, SettingsPageTitle } from '../list.tsx'
+import { List, Row, SectionTitle } from '../list.tsx'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../table.tsx'
 
 import { entry, HOVER } from './kit.tsx'
@@ -81,10 +81,8 @@ export const DATA: readonly ShowcaseEntry[] = [
       <Fact label="Última rodada">às 14:05</Fact>
     </dl>
   )),
-  entry('list.tsx', 'Dados', 'Títulos de página e de seção, e a lista de linhas simples.', () => (
+  entry('list.tsx', 'Dados', 'O título de seção e a lista de linhas simples.', () => (
     <>
-      <PageTitle>Clientes</PageTitle>
-      <SettingsPageTitle>Pessoas e convites</SettingsPageTitle>
       <SectionTitle>Recentes</SectionTitle>
       <List>
         <Row>Maria</Row>

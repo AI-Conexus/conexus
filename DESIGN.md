@@ -750,9 +750,12 @@ which shadcn file it was copied from; the front matter holds their values. Their
   motion.
 - **Search field.** An input group with a magnifier and a `search` input, `spacing.control` tall;
   the browser's clear button is not shown.
-- **Page header.** The page title with its actions at the end; the actions wrap under it when the
-  box is narrow, and an intro under the title lines them up with the top. A page of Configurações
-  is headed by `SettingsPageTitle` (`ui/list.tsx`), the page title in `display-narrow`.
+- **Page header** (`ui/page-header.tsx`). The one header of a page: an optional path above, the
+  title with what it is under it, and the actions at the end; on a phone the actions go under the
+  title, and a description lines them up with the top. The title is in `title`; a page of
+  Configurações takes `display-narrow` (`level="settings"`), a part of a page is an `h2`
+  (`section`), the Início's greeting is `display` (`display-narrow` on a phone, `hero`) and a step of
+  the first entry `display`.
 - **Card, Project card.** Card radius, `raised`, shadow `1`, no border; the Início shows the
   Projetos as block rows instead. **Settings section:** title and a sentence on the left from `md`, controls on the right,
   parts apart by a hairline (V19).

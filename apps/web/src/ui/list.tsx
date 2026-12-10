@@ -1,26 +1,5 @@
 import { cva } from 'class-variance-authority'
 import type { ReactNode } from 'react'
-import { cn } from './cn.ts'
-
-export function PageTitle({
-  children,
-  className,
-  title,
-}: {
-  children: ReactNode
-  className?: string
-  title?: string
-}) {
-  return (
-    <h1 title={title} className={cn('font-display text-title', className)}>
-      {children}
-    </h1>
-  )
-}
-
-export function SettingsPageTitle({ children }: { children: ReactNode }) {
-  return <PageTitle className="text-display-narrow">{children}</PageTitle>
-}
 
 export function SectionTitle({ children }: { children: ReactNode }) {
   return <h2 className="font-display text-title">{children}</h2>

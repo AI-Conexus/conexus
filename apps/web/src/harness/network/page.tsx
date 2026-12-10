@@ -7,7 +7,8 @@ import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { ActionDialog, companyQuery, isGone } from '../../hub/identity/public.ts'
 import { dayOf } from '../../platform/dates.ts'
-import { List, Row, rowBody, SettingsPageTitle } from '../../ui/list.tsx'
+import { List, Row, rowBody } from '../../ui/list.tsx'
+import { PageHeader } from '../../ui/page-header.tsx'
 import { SettingsSection } from '../../ui/settings-section.tsx'
 import { Empty, Loading, RouteReadFailure } from '../../ui/states.tsx'
 import { AddDomain } from './add-domain.tsx'
@@ -129,7 +130,7 @@ export function NetworkSettings() {
 function UnopenedSection({ children }: { children: ReactNode }) {
   return (
     <div className="flex flex-col gap-xl">
-      <SettingsPageTitle>Internet</SettingsPageTitle>
+      <PageHeader level="settings" title="Internet" />
       {children}
     </div>
   )
