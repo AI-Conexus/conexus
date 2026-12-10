@@ -37,9 +37,10 @@ write those.
 8. **The wiring.** `apps/server/src/main.ts` makes the subject and hands its door to the others. A job
    or a workflow is registered in `apps/server/src/conversations-of.ts` (`workflows`, `release`).
    dependency-cruiser refuses a wiring that goes around the doors.
-9. **The agents' part.** `apps/server/src/mastra/` and `apps/server/src/harness/<subject>/`, the only places `@mastra/*` may be
+9. **The agents' part.** `apps/server/src/mastra/` and `apps/server/src/hub/model-accounts/`, the only places `@mastra/*` may be
    imported. The Builder is `packages/agents/src/builder/`; a subject that reaches another agent waits for its card.
-10. **The screens.** `apps/web/src/hub/<subject>/`, its routes in `apps/web/src/routes/`, its lines in
+10. **The screens.** `apps/web/src/hub/<subject>/`, with `api/`, `components/`, `hooks/` and `utils/`
+    as it needs them and no `public.ts` (web W1, W4), its routes in `apps/web/src/routes/`, its lines in
     [the screens list](../reference/screens.md) and its layout tests. `web-tree-shape` refuses a folder
     in the wrong place, and `conexus-qa` walks the screens.
 11. **The boundary.** A mechanism written by hand, past what a library does, gets a section in

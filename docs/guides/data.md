@@ -16,7 +16,7 @@ Database roles and grants live beside the migrations, not in a second list here.
 
 ## 1. Stores
 
-- **D1.** The Hub's database **must** hold the Hub's tables and the harness's model accounts and
+- **D1.** The Hub's database **must** hold the Hub's tables and the model accounts and
   network domains in a schema of its own (`builder`, `harness/schema/tables.ts`), and Mastra's tables **must** live in a separate database under a
   login that cannot enter the Hub's. [database grants]
 - **D4.** Each owner **should** have its own schema, not `public`. Failure: unrelated migrations

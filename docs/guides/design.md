@@ -134,8 +134,9 @@ churn, not runtime style enforcement; do not extend this check to vendor-generat
   announce a title, and carries no case change. Failure: a small
   label above a heading reads as a second title and the heading loses its place. [review]
 - **V62.** Piece before screen: before writing a screen, its author **must** look for the piece in
-  `apps/web/src/ui/` and in the showcase (`/pieces`). A piece of appearance is born only in `ui/`,
-  from a native source (W21), with its showcase entry and its `DESIGN.md` line, in the same commit
+  `apps/web/src/components/` and in the showcase (`/pieces`). A piece of appearance is born only
+  in `components/ui/` (a primitive) or `components/` (a composition), never in a subject, from a
+  native source (W21), with its showcase entry and its `DESIGN.md` line, in the same commit
   as the screen that uses it. Failure: one choice made
   five times with four pieces in 14 days (the Projeto picker). [oxlint `shadcn/no-restyle` in
   warning under the ratchet, `showcase.layout.test.ts`, review]

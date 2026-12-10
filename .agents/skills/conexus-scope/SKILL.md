@@ -37,7 +37,7 @@ its first step before step 1.
    native doc it cites. The six headings are [the template's](references/card.md), nobody else's. Copy the reference table, its rows as [code C75](../../../docs/guides/code.md) says, each with its unit or "fica de
    fora" and why.
 7. For a screen, [screens](references/screens.md) and
-   [Impeccable's rules](../../../docs/reference/impeccable.md); list the `ui/` pieces and the
+   [Impeccable's rules](../../../docs/reference/impeccable.md); list the `components/` pieces and the
    reference of each new one ([design V62](../../../docs/guides/design.md)).
 8. Write the founder's page in Portuguese: what he will do at the end, the vision's lines it
    serves and only his real decisions.

@@ -33,7 +33,7 @@ test that fails without the change, every reference row used as its verdict says
 ## How to work
 
 - Delete before adding: what the card removes leaves with every caller; no shim or parallel path.
-- A screen starts from `ui/` and the showcase ([design V62](../../../docs/guides/design.md)).
+- A screen starts from `components/` and the showcase ([design V62](../../../docs/guides/design.md)).
 - Write each test first, from the unit's stated behaviour, through the public door (T5) with
   negative cases (T10) and recorded doubles (T24, T29); show it red for the reason its
   criterion names. Do not special-case code to pass a test; a reviewer will read it.

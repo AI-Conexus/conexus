@@ -20,8 +20,8 @@ product decision, security boundary or operational prohibition.
   the card's approval record (L6), a proof's criterion and result in its decision record, a learned rule in its
   guide, the study's reference table in the card; and, in `knowledge/`, one page per subject that describes what `main` holds, written in the pull request that brings the code it names or the next one, never for code that is not in `main`. Study reports and proofs stay in `conexus-notes`, in `cards/<n>-<name>/` or `assuntos/<subject>/`, as `<date>-<name>.md` notes; what
   only proves a stage was done stays in the pull request. The site publishes only what `site/published.json` names; the rest of `docs/` is for agents and the team, read on GitHub. [check-docs]
-- **L23.** The Hub's visible text, accessible names and placeholders, with Brazilian dates and
-  numbers, and the README, roadmap, cards and founder's page **should** be in Portuguese. All else,
+- **L23.** The Hub's visible text, accessible names and placeholders **must** come from the i18n
+  catalogs (web W37); the README, roadmap, cards and founder's page **should** be in Portuguese. All else,
   site documentation with `VISION.md` and `docs/product/` included, **must** be in English;
   Portuguese comes later through the site's i18n. [review]
 - **L24.** A file in `docs/`, or one the site publishes, **must** carry a one-line `description` in its front matter, except a

@@ -59,6 +59,11 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
     '../b/inner.ts',
     { 'apps/server/src/hub/b/inner.ts': PUBLIC },
   ],
+  'web-subject-imports-only-allowed-subjects': [
+    'apps/web/src/hub/status/x.ts',
+    '../identity/public.ts',
+    { 'apps/web/src/hub/identity/public.ts': PUBLIC },
+  ],
   'hub-does-not-import-harness': [
     'apps/server/src/hub/a/h.ts',
     '../../harness/c/public.ts',
