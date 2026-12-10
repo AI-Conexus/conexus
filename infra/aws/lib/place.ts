@@ -1,6 +1,8 @@
 import type { Stack } from 'aws-cdk-lib'
 import {
   BUCKET_PREFIX,
+  GRANTER_SUFFIX,
+  READER_SUFFIX,
   RUN_PARAMETER_PREFIX,
   STACK_PREFIX,
   TREATER_SUFFIX,
@@ -28,11 +30,17 @@ export class Place {
   get allTableBuckets(): string {
     return this.arn('s3tables', 'bucket/*')
   }
+  get readers(): string {
+    return this.iam(`role/${BUCKET_PREFIX}*${READER_SUFFIX}`)
+  }
   get writers(): string {
     return this.iam(`role/${BUCKET_PREFIX}*${WRITER_SUFFIX}`)
   }
   get treaters(): string {
     return this.iam(`role/${BUCKET_PREFIX}*${TREATER_SUFFIX}`)
+  }
+  get granters(): string {
+    return this.iam(`role/${BUCKET_PREFIX}*${GRANTER_SUFFIX}`)
   }
   get runParameters(): string {
     return this.arn('ssm', `parameter${RUN_PARAMETER_PREFIX}*`)

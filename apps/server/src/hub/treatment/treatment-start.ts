@@ -109,7 +109,7 @@ export async function startRun(
       undone: 'TREAT_START_UNDONE',
       left: 'TREAT_TASK_LEFT',
     },
-    start: (token) => deps.tasks.treat(where, { ...sent, token }),
+    start: (token) => deps.tasks.treat({ ...where, lake: asked.lakeId }, { ...sent, token }),
     keep: (task) =>
       deps.database.command(at, (tx) =>
         tx

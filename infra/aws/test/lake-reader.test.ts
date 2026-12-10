@@ -10,7 +10,7 @@ const HUB = `arn:aws:iam::${ACCOUNT}:role/conexus-hub`
 const A = 'EmpresaTesteA0000000000000000001'
 const B = 'EmpresaTesteB0000000000000000002'
 
-test('o leitor só confia no Hub com as duas etiquetas', () => {
+test('as etiquetas: o leitor só confia no Hub com a empresa, a pessoa e, além delas, só gestor e times', () => {
   const thisCompany = {
     'aws:PrincipalTag/conexus-empresa': '{CompanyId}',
     'aws:RequestTag/conexus-empresa': '{CompanyId}',
@@ -35,7 +35,9 @@ test('o leitor só confia no Hub com as duas etiquetas', () => {
       Condition: {
         ArnEquals: { 'aws:PrincipalArn': HUB },
         StringEquals: thisCompany,
-        'ForAllValues:StringEquals': { 'aws:TagKeys': ['conexus-empresa', 'conexus-leitor'] },
+        'ForAllValues:StringLike': {
+          'aws:TagKeys': ['conexus-empresa', 'conexus-leitor', 'conexus-gestor', 'conexus-g-*'],
+        },
         Null: { 'aws:TagKeys': 'false' },
       },
     },
@@ -63,28 +65,25 @@ function assumes(identity: Statement[], calls: Call[], trust: Statement[]): bool
   return calls.every((call) => mayAssume(trust, identity, call))
 }
 
-test('a sessão de A não assume o leitor de B, e o Hub sem sts:AssumeRole não assume nenhum', () => {
+test('a sessão de A assume só o leitor de A, com a pessoa, e além dela só gestor e times', () => {
   const hub = statementsOf(find(readable('platform'), 'HubRole'))
   const ofA = { 'conexus-empresa': A, 'conexus-leitor': 'r1' }
   const ofB = { 'conexus-empresa': B, 'conexus-leitor': 'r1' }
-  assert.equal(assumes(hub, asks(A, 'lagodeaaaaaa', ofA), readerOf(A)), false)
-  assert.equal(assumes(hub, asks(A, 'lagodebbbbbb', ofB), readerOf(B)), false)
+  assert.equal(assumes(hub, asks(A, 'lagodeaaaaaa', ofA), readerOf(A)), true)
+  const manager = { ...ofA, 'conexus-gestor': '1', 'conexus-g-t1': '1', 'conexus-g-t2': '1' }
+  assert.equal(assumes(hub, asks(A, 'lagodeaaaaaa', manager), readerOf(A)), true)
 
-  // The step that first lets the Hub read (step 3) gives its policy sts:AssumeRole on the readers.
-  const step3: Statement[] = [
-    {
-      Effect: 'Allow',
-      Action: ['sts:AssumeRole', 'sts:TagSession'],
-      Resource: `arn:aws:iam::${ACCOUNT}:role/conexus-*-leitor`,
-    },
-  ]
-  assert.equal(assumes(step3, asks(A, 'lagodeaaaaaa', ofA), readerOf(A)), true)
-  assert.equal(assumes(step3, asks(A, 'lagodebbbbbb', ofB), readerOf(B)), false)
-  assert.equal(assumes(step3, asks(A, 'lagodebbbbbb', ofA), readerOf(B)), false)
-  assert.equal(
-    assumes(step3, asks(A, 'lagodeaaaaaa', { 'conexus-empresa': A }), readerOf(A)),
-    false,
-  )
-  const third = { ...ofA, 'conexus-outra': 'x' }
-  assert.equal(assumes(step3, asks(A, 'lagodeaaaaaa', third), readerOf(A)), false)
+  assert.equal(assumes(hub, asks(A, 'lagodebbbbbb', ofB), readerOf(B)), false)
+  assert.equal(assumes(hub, asks(A, 'lagodebbbbbb', ofA), readerOf(B)), false)
+  assert.equal(assumes(hub, asks(A, 'lagodeaaaaaa', ofB), readerOf(A)), false)
+  assert.equal(assumes(hub, asks(A, 'lagodeaaaaaa', { 'conexus-empresa': A }), readerOf(A)), false)
+  for (const third of ['conexus-outra', 'conexus-lago', 'conexus-gx', 'outra-g-t1']) {
+    const tags = { ...ofA, [third]: 'x' }
+    assert.equal(assumes(hub, asks(A, 'lagodeaaaaaa', tags), readerOf(A)), false, third)
+  }
+  const writer = asks(A, 'lagodeaaaaaa', ofA).map((call) => ({
+    ...call,
+    resource: call.resource.replace('-leitor', '-escritor'),
+  }))
+  assert.equal(assumes(hub, writer, readerOf(A)), false)
 })

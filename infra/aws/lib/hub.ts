@@ -2,15 +2,21 @@ import type { Stack, aws_s3 as s3 } from 'aws-cdk-lib'
 import { Duration, aws_iam as iam } from 'aws-cdk-lib'
 import type { CopyPlatform } from './copy.ts'
 import {
+  BUCKET_PREFIX,
   COPY_CLUSTER,
+  GRANTER_SUFFIX,
   HUB_KEY_USER,
   HUB_ROLE,
+  RUN_PARAMETER_PREFIX,
   stateBucket,
   TAG_COMPANY,
+  TAG_LAKE,
   TEMPLATE_PREFIX,
   TREAT_SPEC_ROOT,
+  TREATER_SUFFIX,
   templateBucket,
   templateUrlPattern,
+  WRITER_SUFFIX,
 } from './names.ts'
 import type { Place } from './place.ts'
 
@@ -23,9 +29,14 @@ const TEMPLATE_ACTIONS = [
   'cloudformation:UpdateStackSet',
 ]
 
+/** The session's company and lake, as IAM reads them in a resource or a condition. */
+const SESSION_COMPANY = `\${aws:PrincipalTag/${TAG_COMPANY}}`
+const SESSION_LAKE = `\${aws:PrincipalTag/${TAG_LAKE}}`
+
 /**
- * The Hub's role: the base key assumes it only from the server's address, tagged with one company;
- * the session creates only from our template, through the service role, in its own company.
+ * The Hub's role: the base key assumes it only from the server's address, tagged with one company
+ * and, for a lake's calls, its lake; the session creates only from our template, through the service
+ * role, in its own company, and touches only its own lake (card #1647, the founder's Q2 and Q3).
  */
 export function hubRole(
   stack: Stack,
@@ -43,7 +54,11 @@ export function hubRole(
     }),
     inlinePolicies: {
       conexus: new iam.PolicyDocument({
-        statements: [...hubStatements(stack, place, of), ...copyStatements(stack, place, of.copy)],
+        statements: [
+          ...hubStatements(stack, place, of),
+          ...lakeStatements(place),
+          ...copyStatements(stack, place, of.copy),
+        ],
       }),
     },
   })
@@ -53,7 +68,7 @@ export function hubRole(
       principals: [keyUser],
       conditions: {
         ...fromTheServer,
-        'ForAllValues:StringEquals': { 'aws:TagKeys': [TAG_COMPANY] },
+        'ForAllValues:StringEquals': { 'aws:TagKeys': [TAG_COMPANY, TAG_LAKE] },
         Null: { 'aws:TagKeys': 'false' },
       },
     }),
@@ -66,11 +81,10 @@ function hubStatements(
   place: Place,
   of: { service: iam.Role; templates: s3.Bucket },
 ): iam.PolicyStatement[] {
-  const sessionCompany = `\${aws:PrincipalTag/${TAG_COMPANY}}`
   const ourTemplates = templateUrlPattern(templateBucket(stack.account, stack.region), stack.region)
-  const theSessionCompany = { [`aws:RequestTag/${TAG_COMPANY}`]: sessionCompany }
+  const theSessionCompany = { [`aws:RequestTag/${TAG_COMPANY}`]: SESSION_COMPANY }
   const taggedWithTheSessionCompany = {
-    StringEquals: { [`aws:ResourceTag/${TAG_COMPANY}`]: sessionCompany },
+    StringEquals: { [`aws:ResourceTag/${TAG_COMPANY}`]: SESSION_COMPANY },
   }
   return [
     new iam.PolicyStatement({
@@ -132,6 +146,31 @@ function hubStatements(
   ]
 }
 
+/**
+ * The doors of a lake: the Hub enters a reader, and the granter of the lake its session carries,
+ * only with its session's company. The Hub itself holds nothing in Lake Formation: the granter
+ * grants and lists, so AWS keeps each company's grants to its own lake (card #1647, option (b)).
+ */
+function lakeStatements(place: Place): iam.PolicyStatement[] {
+  const withTheSessionCompany = {
+    StringEquals: { [`aws:RequestTag/${TAG_COMPANY}`]: SESSION_COMPANY },
+  }
+  return [
+    new iam.PolicyStatement({
+      sid: 'EnterTheReaderWithTheSessionCompany',
+      actions: ['sts:AssumeRole', 'sts:TagSession'],
+      resources: [place.readers],
+      conditions: withTheSessionCompany,
+    }),
+    new iam.PolicyStatement({
+      sid: 'EnterTheGranterOfTheSessionLake',
+      actions: ['sts:AssumeRole', 'sts:TagSession'],
+      resources: [place.iam(`role/${BUCKET_PREFIX}${SESSION_LAKE}${GRANTER_SUFFIX}`)],
+      conditions: withTheSessionCompany,
+    }),
+  ]
+}
+
 function copyStatements(stack: Stack, place: Place, copy: CopyPlatform): iam.PolicyStatement[] {
   const inTheCluster = { ArnEquals: { 'ecs:cluster': copy.cluster.clusterArn } }
   const state = `arn:${stack.partition}:s3:::${stateBucket(stack.account, stack.region)}`
@@ -154,13 +193,17 @@ function copyStatements(stack: Stack, place: Place, copy: CopyPlatform): iam.Pol
     new iam.PolicyStatement({
       sid: 'PassOnlyTheCompanyTaskRoles',
       actions: ['iam:PassRole'],
-      resources: [place.writers, place.treaters, copy.executionRole.roleArn],
+      resources: [
+        place.iam(`role/${BUCKET_PREFIX}${SESSION_LAKE}${WRITER_SUFFIX}`),
+        place.iam(`role/${BUCKET_PREFIX}${SESSION_LAKE}${TREATER_SUFFIX}`),
+        copy.executionRole.roleArn,
+      ],
       conditions: { StringEquals: { 'iam:PassedToService': 'ecs-tasks.amazonaws.com' } },
     }),
     new iam.PolicyStatement({
       sid: 'WriteAndDeleteTheRunParameters',
       actions: ['ssm:PutParameter', 'ssm:DeleteParameter'],
-      resources: [place.runParameters],
+      resources: [place.arn('ssm', `parameter${RUN_PARAMETER_PREFIX}${SESSION_COMPANY}/*`)],
     }),
     new iam.PolicyStatement({
       sid: 'HearTheCopyQueue',
@@ -170,24 +213,27 @@ function copyStatements(stack: Stack, place: Place, copy: CopyPlatform): iam.Pol
     new iam.PolicyStatement({
       sid: 'ListAndDeleteLakeTables',
       actions: ['s3tables:ListTables', 's3tables:DeleteTable'],
-      resources: [place.lakeTableBuckets, `${place.lakeTableBuckets}/table/*`],
+      resources: [
+        place.arn('s3tables', `bucket/${BUCKET_PREFIX}${SESSION_LAKE}`),
+        place.arn('s3tables', `bucket/${BUCKET_PREFIX}${SESSION_LAKE}/table/*`),
+      ],
     }),
     new iam.PolicyStatement({
       sid: 'ReadAndWriteTheCompanyStoppingPoints',
       actions: ['s3:GetObject', 's3:PutObject'],
-      resources: [`${state}/\${aws:PrincipalTag/${TAG_COMPANY}}/*`],
+      resources: [`${state}/${SESSION_COMPANY}/*`],
     }),
     // A root of its own, outside the folder the company's writer reads, writes and deletes.
     new iam.PolicyStatement({
       sid: 'WriteTheCompanyTreatmentSpecs',
       actions: ['s3:PutObject'],
-      resources: [`${state}/${TREAT_SPEC_ROOT}/\${aws:PrincipalTag/${TAG_COMPANY}}/*`],
+      resources: [`${state}/${TREAT_SPEC_ROOT}/${SESSION_COMPANY}/*`],
     }),
     new iam.PolicyStatement({
       sid: 'ListTheCompanyStoppingPoints',
       actions: ['s3:ListBucket'],
       resources: [state],
-      conditions: { StringLike: { 's3:prefix': `\${aws:PrincipalTag/${TAG_COMPANY}}/*` } },
+      conditions: { StringLike: { 's3:prefix': `${SESSION_COMPANY}/*` } },
     }),
   ]
 }

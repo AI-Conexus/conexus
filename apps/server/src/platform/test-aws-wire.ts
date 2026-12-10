@@ -10,6 +10,8 @@ import { silent, testConfig, unreachableDatabaseUrl } from './test-database.ts'
 
 /** The lake of the recordings' company. */
 export const TEST_LAKE_ID = LakeId.parse('k3x9a0b1c2d3')
+/** Another lake of the same company, whose session is not the first one's. */
+export const TEST_OTHER_LAKE_ID = LakeId.parse('outrolago000')
 
 /** A round's parameter, as the Hub names it. */
 export function testRunParameter(company: string, run: string): RunParameter {
