@@ -1,0 +1,10 @@
+{
+  "service": "athena",
+  "api": "GetQueryResults",
+  "sdk": "@aws-sdk/client-athena 3.1175.0",
+  "recordedAt": "2026-12-10",
+  "source": "#1647 U5, scripts/record-aws.ts reads from this machine on the test account, as a reader session of a throwaway lake deleted after; account, lake and ids changed (S40)",
+  "status": 200,
+  "contentType": "application/x-amz-json-1.1",
+  "body": "{\"Output\":\"id\\nnome\",\"ResultSet\":{\"ColumnInfos\":[{\"CaseSensitive\":false,\"CatalogName\":\"hive\",\"Label\":\"field\",\"Name\":\"field\",\"Nullable\":\"UNKNOWN\",\"Precision\":0,\"Scale\":0,\"SchemaName\":\"\",\"TableName\":\"\",\"Type\":\"string\"}],\"ResultRows\":[{\"Data\":[\"id\"]},{\"Data\":[\"nome\"]}],\"ResultSetMetadata\":{\"ColumnInfo\":[{\"CaseSensitive\":false,\"CatalogName\":\"hive\",\"Label\":\"field\",\"Name\":\"field\",\"Nullable\":\"UNKNOWN\",\"Precision\":0,\"Scale\":0,\"SchemaName\":\"\",\"TableName\":\"\",\"Type\":\"string\"}]},\"Rows\":[{\"Data\":[{\"VarCharValue\":\"id\"}]},{\"Data\":[{\"VarCharValue\":\"nome\"}]}]},\"UpdateCount\":0}"
+}

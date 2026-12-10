@@ -14,6 +14,7 @@ import {
 import { copyTasks } from './aws-copy.ts'
 import { copyQueuePorts } from './aws-copy-queue.ts'
 import { lakeGrantsOf } from './aws-lake-grants.ts'
+import { lakeReadsOf } from './aws-lake-reads.ts'
 import type { LakeId, StackName } from './aws-names.ts'
 import {
   BUCKET_TYPE,
@@ -24,8 +25,15 @@ import {
   TAG_TEMPLATE,
   templateUrl,
 } from './aws-names.ts'
-import type { AwsAnswer, AwsDeadlines, GrantDeadlines, Session, Where } from './aws-session.ts'
-import { attemptsOf, DEADLINES, GRANT_DEADLINES, isNamed } from './aws-session.ts'
+import type {
+  AwsAnswer,
+  AwsDeadlines,
+  GrantDeadlines,
+  ReadDeadlines,
+  Session,
+  Where,
+} from './aws-session.ts'
+import { attemptsOf, DEADLINES, GRANT_DEADLINES, isNamed, READ_DEADLINES } from './aws-session.ts'
 import type { Config } from './config.ts'
 import type { AwsConfig, TemplateVersion } from './config-aws.ts'
 import type { FailureLog } from './failure.ts'
@@ -33,8 +41,16 @@ import type { FailureLog } from './failure.ts'
 export * from './aws-copy.ts'
 export * from './aws-copy-queue.ts'
 export * from './aws-lake-grants.ts'
+export * from './aws-lake-reads.ts'
 export * from './aws-names.ts'
-export type { AwsAnswer, AwsDeadlines, GrantDeadlines, LakeWhere, Where } from './aws-session.ts'
+export type {
+  AwsAnswer,
+  AwsDeadlines,
+  GrantDeadlines,
+  LakeWhere,
+  ReadDeadlines,
+  Where,
+} from './aws-session.ts'
 export type { StackStatus }
 
 export type FirstFailure = Readonly<{ resource: string; type: string }>
@@ -173,11 +189,13 @@ export function createAws(deps: {
   log: FailureLog
   deadlines?: AwsDeadlines
   grantDeadlines?: GrantDeadlines
+  readDeadlines?: ReadDeadlines
 }) {
   const { aws } = deps.config
   const attempt = attemptsOf({
     ...{ aws, log: deps.log, deadlines: deps.deadlines ?? DEADLINES },
     grantDeadlines: deps.grantDeadlines ?? GRANT_DEADLINES,
+    readDeadlines: deps.readDeadlines ?? READ_DEADLINES,
   })
   const stacks: LakeStacks = {
     create: (at, lake) =>
@@ -191,6 +209,7 @@ export function createAws(deps: {
   return {
     ...{ stacks, tasks: copyTasks(attempt, aws.copy), ...copyQueuePorts(attempt, aws.copy) },
     grants: lakeGrantsOf(attempt),
+    reads: lakeReadsOf(attempt, deps.log),
   }
 }
 
@@ -202,5 +221,6 @@ export function subjectPortsOf(aws: ReturnType<typeof createAws>) {
     copyQueue: aws.queue,
     lakeTables: aws.tables,
     lakeGrants: aws.grants,
+    lakeReads: aws.reads,
   }
 }

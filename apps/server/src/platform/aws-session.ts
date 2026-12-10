@@ -1,5 +1,4 @@
-import type { Readable } from 'node:stream'
-import { pipeline, Transform } from 'node:stream'
+import type { AthenaClient } from '@aws-sdk/client-athena'
 import { CloudFormationClient } from '@aws-sdk/client-cloudformation'
 import { ECSClient } from '@aws-sdk/client-ecs'
 import { LakeFormationClient } from '@aws-sdk/client-lakeformation'
@@ -9,10 +8,12 @@ import { SQSClient } from '@aws-sdk/client-sqs'
 import { SSMClient } from '@aws-sdk/client-ssm'
 import { fromIni, fromTemporaryCredentials } from '@aws-sdk/credential-providers'
 import type { CompanyId } from '@conexus/hub-api'
-import { NodeHttpHandler } from '@smithy/node-http-handler'
 import { z } from 'zod'
+import { CappedHandler, READ_REPLY_CAP_BYTES } from './aws-capped.ts'
 import type { LakeId } from './aws-names.ts'
 import { granterRoleArn, TAG_COMPANY, TAG_LAKE } from './aws-names.ts'
+import type { HubCredentials, Reader, ReaderTags } from './aws-reader.ts'
+import { readersOf } from './aws-reader.ts'
 import type { AwsAccount, AwsConfig, AwsRegion } from './config-aws.ts'
 import type { FailureLog } from './failure.ts'
 
@@ -33,7 +34,7 @@ export type Where = Readonly<{
 }>
 /** Where a Lake Formation call runs: always in one lake, whose granter the company's session enters. */
 export type LakeWhere = Where & Readonly<{ lake: LakeId }>
-type AwsCall =
+export type AwsCall =
   | 'CreateStack'
   | 'DescribeStacks'
   | 'DescribeStackEvents'
@@ -55,6 +56,10 @@ type AwsCall =
   | 'ListPermissions'
   | 'BatchGrantPermissions'
   | 'BatchRevokePermissions'
+  | 'StartQueryExecution'
+  | 'GetQueryExecution'
+  | 'GetQueryResults'
+  | 'StopQueryExecution'
 
 // The screen gives up on the Hub at 10 s (web platform/hub.ts), and a read of a moving lake makes
 // up to three calls in a row: the stack, then its first failure and the leftover, or the deletion
@@ -67,13 +72,16 @@ export type AwsDeadlines = typeof DEADLINES
 // waits on one: the reconcile runs behind the answer. So a Lake Formation call has its own deadline.
 export const GRANT_DEADLINES = { requestMs: 15_000, callMs: 20_000 }
 export type GrantDeadlines = typeof GRANT_DEADLINES
+// The screen gives up on the Hub at 10 s, and a read of the lake took 2 to 4.5 s from Brazil, results
+// included (#1647 M4): so a read has 9 s from its start to its answer, a request 5 s within it.
+export const READ_DEADLINES = { requestMs: 5_000, callMs: 9_000 }
+export type ReadDeadlines = typeof READ_DEADLINES
 /** The queue's one long poll waits this long at AWS; its request may take a little more. */
 export const POLL_SECONDS = 20
 const POLL_GRACE_MS = 5_000
 /** The shortest session AssumeRole grants; the Hub role allows an hour. */
 const SESSION_SECONDS = 900
-const REPLY_CAP_BYTES = 1024 * 1024
-const THROTTLING = new Set([
+export const THROTTLING = new Set([
   'Throttling',
   'ThrottlingException',
   'TooManyRequestsException',
@@ -81,27 +89,6 @@ const THROTTLING = new Set([
 ])
 /** The stand-in company tag the Hub role's trust policy requires of the queue's session. */
 const QUEUE_SESSION_COMPANY = 'copy-queue'
-
-/** Ends a reply that passes the cap with an error, so the SDK never holds more than it (C59). */
-function capped(body: Readable): Readable {
-  let size = 0
-  const cap = new Transform({
-    transform(chunk: Buffer, _encoding, done) {
-      size += chunk.byteLength
-      if (size > REPLY_CAP_BYTES) done(new RangeError('reply too large'))
-      else done(null, chunk)
-    },
-  })
-  return pipeline(body, cap, () => undefined)
-}
-
-class CappedHandler extends NodeHttpHandler {
-  override async handle(...args: Parameters<NodeHttpHandler['handle']>) {
-    const answer = await super.handle(...args)
-    answer.response.body = capped(answer.response.body)
-    return answer
-  }
-}
 
 const ServiceError = z.object({
   name: z.string(),
@@ -114,7 +101,7 @@ const ServiceError = z.object({
  * connection, a reply past the cap. The log takes the call, the error's name and the attempts:
  * never AWS's sentence, which names the account and the role (C51, S41).
  */
-function mapped(log: FailureLog, call: AwsCall, error: unknown): AwsAnswer<never> {
+export function mapped(log: FailureLog, call: AwsCall, error: unknown): AwsAnswer<never> {
   const answered = ServiceError.safeParse(error)
   const code = answered.success
     ? answered.data.name
@@ -148,17 +135,28 @@ export type Session = Readonly<{ clients: Clients; abortSignal: AbortSignal }>
 /** The lake's granter, entered from the company's session of that lake (card #1647, option (b)). */
 export type GrantSession = Readonly<{ grants: LakeFormationClient; abortSignal: AbortSignal }>
 
-function sessionsOf(aws: AwsConfig, deadlines: AwsDeadlines, grantDeadlines: GrantDeadlines) {
-  const requestHandler = new CappedHandler({
-    connectionTimeout: deadlines.connectionMs,
-    requestTimeout: deadlines.requestMs,
+type Deadlines = Readonly<{
+  calls: AwsDeadlines
+  grants: GrantDeadlines
+  reads: ReadDeadlines
+}>
+
+function handlerOf(connectionMs: number, requestMs: number, cap?: number) {
+  const options = {
+    connectionTimeout: connectionMs,
+    requestTimeout: requestMs,
     throwOnRequestTimeout: true,
-  })
-  const pollHandler = new CappedHandler({
-    connectionTimeout: deadlines.connectionMs,
-    requestTimeout: POLL_SECONDS * 1_000 + POLL_GRACE_MS,
-    throwOnRequestTimeout: true,
-  })
+  }
+  return new CappedHandler(options, cap)
+}
+
+function sessionsOf(
+  aws: AwsConfig,
+  { calls: deadlines, grants: grantDeadlines, reads }: Deadlines,
+  log: FailureLog,
+) {
+  const requestHandler = handlerOf(deadlines.connectionMs, deadlines.requestMs)
+  const pollHandler = handlerOf(deadlines.connectionMs, POLL_SECONDS * 1_000 + POLL_GRACE_MS)
   const endpoint = aws.endpoint === undefined ? {} : { endpoint: aws.endpoint }
   const pathStyle = aws.endpoint === undefined ? {} : { forcePathStyle: true }
   // The base key's file, as the config owner checked it, and only its default profile (S31).
@@ -206,20 +204,12 @@ function sessionsOf(aws: AwsConfig, deadlines: AwsDeadlines, grantDeadlines: Gra
     sessions.set(key, clients)
     return clients
   }
-  const grantHandler = new CappedHandler({
-    connectionTimeout: deadlines.connectionMs,
-    requestTimeout: grantDeadlines.requestMs,
-    throwOnRequestTimeout: true,
-  })
+  const grantHandler = handlerOf(deadlines.connectionMs, grantDeadlines.requestMs)
   const granterAt = grantersOf({ hubCredentials, endpoint, requestHandler, grantHandler })
-  return { clientsAt, granterAt }
+  const readHandler = handlerOf(deadlines.connectionMs, reads.requestMs, READ_REPLY_CAP_BYTES)
+  const readerAt = readersOf({ hubCredentials, endpoint, requestHandler: readHandler, log })
+  return { clientsAt, granterAt, readerAt }
 }
-
-type HubCredentials = (
-  company: string,
-  lake: LakeId | undefined,
-  region: AwsRegion,
-) => ReturnType<typeof fromTemporaryCredentials>
 
 /**
  * The granter trusts only the Hub's role in a session that carries this company and this lake, and
@@ -270,15 +260,35 @@ export type Attempt = {
     at: LakeWhere,
     work: (session: GrantSession) => Promise<T>,
   ): Promise<AwsAnswer<T>>
+  /**
+   * A read of the lake as the asker: the reader role entered with the asker's tags, and a deadline
+   * for the whole read that the caller's signal may end sooner. Its work answers for itself.
+   */
+  reads<T>(
+    at: LakeWhere,
+    tags: ReaderTags,
+    work: (session: ReadSession) => Promise<T>,
+    signal?: AbortSignal,
+  ): Promise<ReadAnswer<T>>
 }
+
+/** The asker's Athena client and the read's deadline. */
+type ReadSession = Readonly<{ athena: AthenaClient; abortSignal: AbortSignal }>
+/** What a read's work answered, or why there was no reader to run it. */
+type ReadAnswer<T> = Readonly<{ kind: 'DONE'; value: T }> | Exclude<Reader, { kind: 'READER' }>
 
 export function attemptsOf(deps: {
   aws: AwsConfig
   log: FailureLog
   deadlines: AwsDeadlines
   grantDeadlines: GrantDeadlines
+  readDeadlines: ReadDeadlines
 }): Attempt {
-  const { clientsAt, granterAt } = sessionsOf(deps.aws, deps.deadlines, deps.grantDeadlines)
+  const { clientsAt, granterAt, readerAt } = sessionsOf(
+    deps.aws,
+    { calls: deps.deadlines, grants: deps.grantDeadlines, reads: deps.readDeadlines },
+    deps.log,
+  )
   async function attempt<T>(call: AwsCall, at: Where, work: (session: Session) => Promise<T>) {
     try {
       const abortSignal = AbortSignal.timeout(deps.deadlines.callMs)
@@ -314,5 +324,17 @@ export function attemptsOf(deps: {
       return mapped(deps.log, call, error)
     }
   }
-  return Object.assign(attempt, { queue, grants })
+  async function reads<T>(
+    at: LakeWhere,
+    tags: ReaderTags,
+    work: (session: ReadSession) => Promise<T>,
+    signal?: AbortSignal,
+  ): Promise<ReadAnswer<T>> {
+    const reader = await readerAt(at, tags)
+    if (reader.kind !== 'READER') return reader
+    const deadline = AbortSignal.timeout(deps.readDeadlines.callMs)
+    const abortSignal = signal === undefined ? deadline : AbortSignal.any([deadline, signal])
+    return { kind: 'DONE', value: await work({ athena: reader.athena, abortSignal }) }
+  }
+  return Object.assign(attempt, { queue, grants, reads })
 }

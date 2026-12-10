@@ -12,6 +12,10 @@ import { OperationId } from './tools.ts'
 
 const OperationEntry = OfferedRead.omit({ allowed: true })
 
+/** A column of a lake read, as the engine names it and types it (Trino's names: `bigint`, `varchar`, `double`). */
+export const LakeColumn = z.object({ name: z.string(), type: z.string() })
+export type LakeColumn = z.infer<typeof LakeColumn>
+
 /** One connected system and what it does live: its reads and its actions, as the kit or the provider's catalog declares them. */
 export const CatalogSystem = z.object({
   connection: ConnectionId,

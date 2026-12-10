@@ -8,19 +8,23 @@ import {
   TAG_GROUP_PREFIX as PLATFORM_GROUP_PREFIX,
   TAG_MANAGERS as PLATFORM_MANAGERS,
   TAG_READER as PLATFORM_READER,
+  READER_SUFFIX,
   RUN_RESULT_ROOT,
   TREAT_SPEC_ROOT,
   TREATER_SUFFIX,
 } from '../../../../infra/aws/lib/names.ts'
 import {
+  athenaCatalogName,
   granterRoleArn,
   LakeId,
+  readerRoleArn,
   runResultKey,
   TAG_GROUP_PREFIX,
   TAG_MANAGERS,
   TAG_READER,
   treaterRoleArn,
   treatSpecKey,
+  workgroupName,
 } from './aws-names.ts'
 import { TEST_AWS_ACCOUNT } from './test-aws.ts'
 
@@ -50,6 +54,30 @@ test('aws: o papel que concede e as chaves do leitor batem com os nomes da plata
     [TAG_READER, TAG_MANAGERS, TAG_GROUP_PREFIX],
     [PLATFORM_READER, PLATFORM_MANAGERS, PLATFORM_GROUP_PREFIX],
   )
+})
+
+test('aws: o papel que lê, o grupo de trabalho e o catálogo do Athena batem com a receita', () => {
+  const template = JSON.parse(readFileSync(LAKE_TEMPLATE, 'utf8'))
+  const roleName = { 'Fn::Join': ['', [BUCKET_PREFIX, { Ref: 'LakeId' }, READER_SUFFIX]] }
+  assert.ok(
+    Object.values<{ Properties: Record<string, unknown> }>(template.Resources).some(
+      ({ Properties }) => isDeepStrictEqual(Properties.RoleName, roleName),
+    ),
+  )
+  assert.equal(
+    readerRoleArn(TEST_AWS_ACCOUNT, LAKE),
+    `arn:aws:iam::${TEST_AWS_ACCOUNT}:role/${BUCKET_PREFIX}${LAKE}${READER_SUFFIX}`,
+  )
+  const workGroup = Object.values<{ Type: string; Properties: Record<string, unknown> }>(
+    template.Resources,
+  ).filter(({ Type }) => Type === 'AWS::Athena::WorkGroup')
+  assert.ok(
+    workGroup.some(({ Properties }) =>
+      isDeepStrictEqual(Properties.Name, { 'Fn::Join': ['', [BUCKET_PREFIX, { Ref: 'LakeId' }]] }),
+    ),
+  )
+  assert.equal(workgroupName(LAKE), `${BUCKET_PREFIX}${LAKE}`)
+  assert.equal(athenaCatalogName(LAKE), `s3tablescatalog/${BUCKET_PREFIX}${LAKE}`)
 })
 
 test('aws: a especificação de uma rodada de tratamento fica na raiz que o Hub grava e o tratamento lê', () => {

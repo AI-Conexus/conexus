@@ -46,6 +46,7 @@
     "test:scripts": "node scripts/test-run.ts --test-timeout=120000 --test-reporter=./scripts/test-reporter.ts scripts/*.test.ts"
   },
   "devDependencies": {
+    "@aws-sdk/client-athena": "3.1175.0",
     "@aws-sdk/client-cloudformation": "3.1175.0",
     "@aws-sdk/client-ecs": "3.1175.0",
     "@aws-sdk/client-lakeformation": "3.1175.0",

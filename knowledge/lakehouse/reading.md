@@ -8,6 +8,8 @@ packages:
 code:
   - apps/server/src/hub/data/
   - apps/web/src/hub/data/
+  - apps/server/src/platform/aws-reader.ts
+  - apps/server/src/platform/aws-athena.ts
 ---
 
 # Reading company data
@@ -29,6 +31,15 @@ them into the app's `dados_<projectId>` schema in the company's Neon project, an
 | The agents' and the Builder's app data | The app's tables and the lake tables published to it | Neon | `reachesAppData`; the Builder also `useConversations` | Yes, except the Builder's count check |
 
 The last two rows have no caller on `main`.
+
+### The adapter that queries the lake
+
+The platform holds the way to read the lake as the asker; no screen calls it yet. It enters the
+lake's reader role with the asker's tags, at most 48 teams
+([`aws-reader.ts`](../../apps/server/src/platform/aws-reader.ts)), so Lake Formation decides what
+the query sees. It runs the query in the lake's Athena workgroup, stops it at the deadline and
+returns at most 200 rows ([`aws-athena.ts`](../../apps/server/src/platform/aws-athena.ts)). A table
+the asker may not see answers as one that does not exist.
 
 ### From the lake to Neon
 

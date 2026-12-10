@@ -13,6 +13,9 @@
 // `pnpm run record-aws state` makes one scratch bucket, keeps the answers of GetObject and PutObject
 // on a connection's state file (U10), then deletes the object and the bucket.
 //
+// `pnpm run record-aws reads` keeps the Athena answers of the lake's reads
+// (record-aws-reads.ts names the lake it needs).
+//
 // `pnpm run record-aws grants` keeps the Lake Formation answers of a lake's marks
 // (record-aws-grants.ts names the lake it needs).
 import { randomBytes } from 'node:crypto'
@@ -24,6 +27,7 @@ import { SQSClient } from '@aws-sdk/client-sqs'
 import { SSMClient } from '@aws-sdk/client-ssm'
 import { z } from 'zod'
 import { recordGrants } from './record-aws-grants.ts'
+import { recordReads } from './record-aws-reads.ts'
 import { recordState } from './record-aws-state.ts'
 import { recordQueue, recordTables, recordTasks } from './record-aws-steps.ts'
 import type { World } from './record-aws-wire.ts'
@@ -66,6 +70,7 @@ async function worldOf(): Promise<World> {
 
 async function main(): Promise<void> {
   if (process.argv[2] === 'grants') return recordGrants()
+  if (process.argv[2] === 'reads') return recordReads()
   const world = await worldOf()
   if (process.argv[2] === 'tables') return recordTables(world)
   if (process.argv[2] === 'state') return recordState(world)

@@ -42,6 +42,7 @@ const RUN_RESULT_ROOT = 'runs'
 const WRITER_SUFFIX = '-escritor'
 const TREATER_SUFFIX = '-tratador'
 const GRANTER_SUFFIX = '-concede'
+const READER_SUFFIX = '-leitor'
 const STATE_BUCKET_PREFIX = 'conexus-estado-'
 /** The id Meltano gives the copy's one pipeline: the environment, the tap and the target (`meltano run`). */
 const STATE_ID = 'copia:tap-conexus-to-target-conexus'
@@ -66,18 +67,33 @@ export function granterRoleArn(account: string, lake: LakeId): string {
   return `arn:aws:iam::${account}:role/${BUCKET_PREFIX}${lake}${GRANTER_SUFFIX}`
 }
 
+/** The lake's reader role, which the Hub enters with the asker's tags (`infra/aws/lib/names.ts` `READER_SUFFIX`). */
+export function readerRoleArn(account: string, lake: LakeId): string {
+  return `arn:aws:iam::${account}:role/${BUCKET_PREFIX}${lake}${READER_SUFFIX}`
+}
+
 /** The lake's catalog in Lake Formation, where S3 Tables registers its table bucket. */
 export function lakeCatalogId(account: string, lake: LakeId): string {
   return `${account}:s3tablescatalog/${BUCKET_PREFIX}${lake}`
+}
+
+/** The lake's catalog as Athena names it: the table bucket's catalog under `s3tablescatalog`. */
+export function athenaCatalogName(lake: LakeId): string {
+  return `s3tablescatalog/${BUCKET_PREFIX}${lake}`
 }
 
 export function stackName(lake: LakeId): string {
   return `${STACK_PREFIX}${lake}`
 }
 
-/** The lake's table bucket, as the template names it and the screen shows it. */
+/** The lake's table bucket, as the template names it and the screen shows it; its Athena workgroup has the same name. */
 export function bucketName(lake: LakeId): string {
   return `${BUCKET_PREFIX}${lake}`
+}
+
+/** The lake's Athena workgroup, which the template names as the table bucket (`infra/aws/lib/lake.ts`). */
+export function workgroupName(lake: LakeId): string {
+  return bucketName(lake)
 }
 
 /** The one form of a template's address, the bucket first, as the Hub role's policy matches it. */
