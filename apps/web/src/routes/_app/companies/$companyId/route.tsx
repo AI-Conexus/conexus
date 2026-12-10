@@ -2,14 +2,21 @@ import type { CompanyId } from '@conexus/hub-api'
 import { createFileRoute, Outlet, useMatches, useParams } from '@tanstack/react-router'
 import { DatabaseIcon, FolderIcon, HouseIcon, PlugIcon, SettingsIcon } from 'lucide-react'
 import { useEffect } from 'react'
-import { DataTree } from '../../../../hub/copies/data-tree.tsx'
-import { AccountMenu } from '../../../../hub/identity/account-menu.tsx'
-import { CompanySwitcher } from '../../../../hub/identity/company-switcher.tsx'
-import { companyEntry, enterHouse } from '../../../../hub/identity/enter-company.ts'
-import { NotificationBell, unreadNote, useUnread } from '../../../../hub/notifications/bell.tsx'
-import { ProjectRailHead, ProjectRailNav } from '../../../../hub/projects/project-rail.tsx'
-import { projectsQuery } from '../../../../hub/projects/queries.ts'
-import { rememberProject } from '../../../../hub/projects/recent-projects.tsx'
+import { DataTree } from '../../../../hub/copies/components/data-tree.tsx'
+import { AccountMenu } from '../../../../hub/identity/components/account-menu.tsx'
+import { CompanySwitcher } from '../../../../hub/identity/components/company-switcher.tsx'
+import { companyEntry, enterHouse } from '../../../../hub/identity/utils/enter-company.ts'
+import {
+  NotificationBell,
+  unreadNote,
+  useUnread,
+} from '../../../../hub/notifications/components/bell.tsx'
+import { projectsQuery } from '../../../../hub/projects/api/queries.ts'
+import {
+  ProjectRailHead,
+  ProjectRailNav,
+} from '../../../../hub/projects/components/project-rail.tsx'
+import { rememberProject } from '../../../../hub/projects/components/recent-projects.tsx'
 import { Frame } from '../../../../ui/frame.tsx'
 import { SidebarRailButton } from '../../../../ui/sidebar-rail-button.tsx'
 

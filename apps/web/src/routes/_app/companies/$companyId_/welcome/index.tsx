@@ -1,7 +1,10 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
-import { preparationOf } from '../../../../../hub/identity/preparation.ts'
-import { everyMemberQuery, libraryInvitationsQuery } from '../../../../../hub/identity/queries.ts'
-import { accountsQuery } from '../../../../../hub/model-accounts/queries.ts'
+import {
+  everyMemberQuery,
+  libraryInvitationsQuery,
+} from '../../../../../hub/identity/api/queries.ts'
+import { preparationOf } from '../../../../../hub/identity/utils/preparation.ts'
+import { accountsQuery } from '../../../../../hub/model-accounts/api/queries.ts'
 import { readOrNotFound } from '../../../../../platform/hub.ts'
 
 // The first entry opens on the step still missing; with every step done, the last. The steps'

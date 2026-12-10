@@ -32,19 +32,19 @@ Como ler uma ficha:
 #### TB1. Entrar (`/login`)
 
 - **Para que serve.** Provar quem é a pessoa para abrir a empresa dela. É a porta; não atende a um resultado só.
-- **Conteúdo obrigatório.** Aviso de motivo, quando há (4 motivos, `hub/identity/sign-in-form.tsx`); título "Entrar no Conexus"; "Use o seu e-mail de trabalho."; E-mail (preenchido quando vem de um convite, `routes/_public/login.tsx`); Senha; erro do servidor acima do botão; Entrar; "Esqueci minha senha" (`sign-in-form.tsx`).
+- **Conteúdo obrigatório.** Aviso de motivo, quando há (4 motivos, `hub/identity/components/sign-in-form.tsx`); título "Entrar no Conexus"; "Use o seu e-mail de trabalho."; E-mail (preenchido quando vem de um convite, `routes/_public/login.tsx`); Senha; erro do servidor acima do botão; Entrar; "Esqueci minha senha" (`sign-in-form.tsx`).
 - **Ações.** Entrar e Esqueci minha senha, qualquer pessoa sem sessão. Quem tem sessão é mandado adiante (`login.tsx`).
 - **Ação principal.** Entrar.
 - **Estados.** Vazio; "Entrando…"; erro "E-mail ou senha não conferem."; limite de 10 tentativas por minuto (`apps/server/src/hub/identity/auth.ts`); com aviso de motivo; com e-mail preenchido. Sem permissão não se aplica.
 - **Faixa de dados.** E-mail de 5 a cerca de 100 caracteres (hipótese, e-mail corporativo). Senha de 8 a 128 (`packages/hub-api/src/identity.ts`).
-- **Hoje falta.** Mostrar ou ocultar a senha, que só o convite tem (`hub/identity/invitation.tsx`). A tela não diz que a sessão cai com 30 min parada (`auth.ts`).
+- **Hoje falta.** Mostrar ou ocultar a senha, que só o convite tem (`hub/identity/components/invitation.tsx`). A tela não diz que a sessão cai com 30 min parada (`auth.ts`).
 - **Referência.** A demonstração do Better Auth mostra login social, passkey e "último método usado". Uma plataforma de dados, depois de entrar, cai direto na criação do espaço.
 - **Princípios.** E5 P (o aviso diz o que aconteceu). E7 P. E1 e E4 não se aplicam.
 
 #### TB2. Esqueci minha senha (`/forgot-password`)
 
 - **Para que serve.** Devolver o acesso sem revelar se o e-mail existe. A porta.
-- **Conteúdo obrigatório.** "Esqueci minha senha"; "Escreva o e-mail da sua conta para receber um link."; E-mail; "Enviar o link"; "Voltar para entrar". Depois de enviar: "Veja o seu e-mail" e "Se houver uma conta com esse e-mail, enviamos um link. Ele vale por 1 hora." (`hub/identity/forgot-password-form.tsx`).
+- **Conteúdo obrigatório.** "Esqueci minha senha"; "Escreva o e-mail da sua conta para receber um link."; E-mail; "Enviar o link"; "Voltar para entrar". Depois de enviar: "Veja o seu e-mail" e "Se houver uma conta com esse e-mail, enviamos um link. Ele vale por 1 hora." (`hub/identity/components/forgot-password-form.tsx`).
 - **Ações.** Enviar o link e Voltar, qualquer pessoa.
 - **Ação principal.** Enviar o link.
 - **Estados.** Vazio; "Enviando…"; enviado, exista ou não a conta; limite de 3 pedidos por minuto (`auth.ts`); erro de rede também aparece como enviado.
@@ -56,19 +56,19 @@ Como ler uma ficha:
 #### TB3. Criar senha e Criar senha nova (`/set-password`)
 
 - **Para que serve.** Definir a senha com o link recebido, na primeira vez ou na recuperação. A porta.
-- **Conteúdo obrigatório.** "Criar sua senha" ou "Criar senha nova" (`hub/identity/set-password-form.tsx`); "Escolha uma senha de 8 caracteres ou mais."; Senha; Repita a senha; "Criar a senha". Link morto: "Este link já foi usado ou venceu. Peça um link novo." e "Pedir outro link".
+- **Conteúdo obrigatório.** "Criar sua senha" ou "Criar senha nova" (`hub/identity/components/set-password-form.tsx`); "Escolha uma senha de 8 caracteres ou mais."; Senha; Repita a senha; "Criar a senha". Link morto: "Este link já foi usado ou venceu. Peça um link novo." e "Pedir outro link".
 - **Ações.** Criar a senha; Pedir outro link. Quem tem o link.
 - **Ação principal.** Criar a senha; no link morto, Pedir outro link.
 - **Estados.** Vazio; "Criando…"; erro de validação; link morto; sucesso leva a Entrar com o aviso "Senha criada" ou "Senha trocada".
 - **Faixa de dados.** Senha de 8 a 128; a tela diz o mínimo e não o máximo.
-- **Hoje falta.** Mostrar ou ocultar a senha (`hub/identity/invitation.tsx` tem; aqui não). Depois de criar a senha a pessoa digita tudo de novo em Entrar, enquanto o convite já a deixa entrada (`invitation.tsx`). Trocar a senha encerra as outras sessões (`auth.ts`) e a tela não diz.
+- **Hoje falta.** Mostrar ou ocultar a senha (`hub/identity/components/invitation.tsx` tem; aqui não). Depois de criar a senha a pessoa digita tudo de novo em Entrar, enquanto o convite já a deixa entrada (`invitation.tsx`). Trocar a senha encerra as outras sessões (`auth.ts`) e a tela não diz.
 - **Referência.** A demonstração do Better Auth tem a mesma forma; a documentação anuncia, como opção, encerrar as outras sessões ao trocar a senha.
 - **Princípios.** E7 F (duas peças para criar senha). E5 P.
 
 #### TB4. Convite (`/invitations/$invitationId`)
 
 - **Para que serve.** Ver quem convidou, para quê e até quando, e aceitar ou recusar; quem não tem conta cria a senha ali. A porta de toda pessoa convidada; passa por A6.
-- **Conteúdo obrigatório.** Título que diz o que o convite dá, em 4 formas (`hub/identity/invitation.tsx`); "Válido até dd/mm/aaaa hh:mm.". Por caso: pessoa nova (Nome, Senha, Confirmar, mostrar senha, Criar senha, Recusar); tem senha sem sessão (Entrar); sessão certa (Aceitar, Recusar); outro e-mail; já é membro ou já usa o app; fechado, em 4 frases. Inexistente: "Não encontramos o que você procurou.".
+- **Conteúdo obrigatório.** Título que diz o que o convite dá, em 4 formas (`hub/identity/components/invitation.tsx`); "Válido até dd/mm/aaaa hh:mm.". Por caso: pessoa nova (Nome, Senha, Confirmar, mostrar senha, Criar senha, Recusar); tem senha sem sessão (Entrar); sessão certa (Aceitar, Recusar); outro e-mail; já é membro ou já usa o app; fechado, em 4 frases. Inexistente: "Não encontramos o que você procurou.".
 - **Ações.** Criar senha, Entrar, Aceitar, Recusar (a pessoa convidada); Sair e abrir o convite; Abrir empresa ou Abrir app.
 - **Ação principal.** Uma por caso (Criar senha, ou Entrar, ou Aceitar convite).
 - **Estados.** Os seis casos acima; "Senha criada. Você já entrou."; sem permissão é o caso "outro e-mail"; carregando e erro do roteador.
@@ -82,7 +82,7 @@ Como ler uma ficha:
 **Decidido.** E3 (b): a mesma frase e mais "peça a quem administra a empresa", sem nome.
 
 - **Para que serve.** Dizer, fora do Hub, que o app não existe ou a pessoa não tem acesso, com a mesma frase nos dois casos (S10). A6 do lado de quem tenta abrir.
-- **Conteúdo obrigatório.** A marca; "Este app não existe ou você não tem acesso a ele."; "Ir para o Início" (`hub/apps/app-refused.tsx`). O Hub abre a tela só quando recusa (`routes/_public/apps/open.tsx`).
+- **Conteúdo obrigatório.** A marca; "Este app não existe ou você não tem acesso a ele."; "Ir para o Início" (`hub/apps/components/app-refused.tsx`). O Hub abre a tela só quando recusa (`routes/_public/apps/open.tsx`).
 - **Ações.** Ir para o Início, qualquer pessoa.
 - **Ação principal.** Ir para o Início.
 - **Estados.** Só a recusa. A recusa por sessão vencida: em aberto.
@@ -94,7 +94,7 @@ Como ler uma ficha:
 #### TB6. Seus apps (`/` sem empresa)
 
 - **Para que serve.** Quem não está em nenhuma empresa vê os apps que usa. Atende quem só usa um app (conceito, seção 2).
-- **Conteúdo obrigatório.** Sem apps: "Você ainda não está em nenhuma empresa."; com apps: "Seus apps" e uma linha por app com o nome do app e da empresa; sair (`hub/identity/no-company.tsx`).
+- **Conteúdo obrigatório.** Sem apps: "Você ainda não está em nenhuma empresa."; com apps: "Seus apps" e uma linha por app com o nome do app e da empresa; sair (`hub/identity/components/no-company.tsx`).
 - **Ações.** Abrir um app (quem tem o acesso); Sair.
 - **Ação principal.** Abrir um app; sem apps, nenhuma.
 - **Estados.** Vazio; lista; muitos dados sem paginação; carregando e erro do roteador.
@@ -105,7 +105,7 @@ Como ler uma ficha:
 
 ### Primeira entrada
 
-A Primeira entrada é do Dono, uma vez (web W33). Quem não é Dono vai ao Início (`hub/identity/enter-company.ts`). A moldura é `ui/welcome-frame.tsx`: "Passo n de 4", barra de progresso, "Voltar" nos passos 3 e 4, "Sair do Conexus".
+A Primeira entrada é do Dono, uma vez (web W33). Quem não é Dono vai ao Início (`hub/identity/utils/enter-company.ts`). A moldura é `ui/welcome-frame.tsx`: "Passo n de 4", barra de progresso, "Voltar" nos passos 3 e 4, "Sair do Conexus".
 
 #### TB7. Índice da primeira entrada (`/companies/$c/welcome`)
 
@@ -115,26 +115,26 @@ A Primeira entrada é do Dono, uma vez (web W33). Quem não é Dono vai ao Iníc
 - **Ação principal.** Não há.
 - **Estados.** Sem conta de modelo da empresa, passo 2; sem equipe, passo 3; com tudo, passo 4.
 - **Faixa de dados.** Não se aplica.
-- **Hoje falta.** Nada. Só a conta da **empresa** conta; a pessoal não (`hub/identity/preparation.ts`).
+- **Hoje falta.** Nada. Só a conta da **empresa** conta; a pessoal não (`hub/identity/utils/preparation.ts`).
 - **Referência.** Nenhuma.
 - **Princípios.** E5 P (o passo vem do servidor).
 
 #### TB8. Passo 1, Sua empresa (`/welcome/company`)
 
 - **Para que serve.** O Dono escolhe o apelido, que entra no endereço dos apps. Atende A1.
-- **Conteúdo obrigatório.** "O apelido vai no endereço dos apps da empresa. Depois de salvo, não dá para trocar."; Nome da empresa só leitura; Apelido sugerido; exemplo de endereço que muda ao digitar; erro no campo; "Salvar e continuar" (`hub/identity/welcome-company.tsx`).
+- **Conteúdo obrigatório.** "O apelido vai no endereço dos apps da empresa. Depois de salvo, não dá para trocar."; Nome da empresa só leitura; Apelido sugerido; exemplo de endereço que muda ao digitar; erro no campo; "Salvar e continuar" (`hub/identity/components/welcome-company.tsx`).
 - **Ações.** Salvar e continuar; Sair. O Dono.
 - **Ação principal.** Salvar e continuar.
 - **Estados.** Sugerido; "Salvando…"; apelido em uso, reservado ou inválido; já salvo segue ao passo 2.
 - **Faixa de dados.** Apelido de 3 a 30 (`address.ts`). Nome até cerca de 80 (hipótese).
-- **Hoje falta.** Dizer quais são os 4 passos. Não pede fuso (o Hub mostra horas fixas de Brasília, `hub/status/status-page.tsx`).
+- **Hoje falta.** Dizer quais são os 4 passos. Não pede fuso (o Hub mostra horas fixas de Brasília, `hub/status/components/status-page.tsx`).
 - **Referência.** Uma plataforma de dados pede nome e fuso na entrada. Uma plataforma de agentes mostra o que vai ser criado antes de criar.
 - **Princípios.** E4 em parte. E5 P. E7 P.
 
 #### TB9. Passo 2, Ligue uma conta de modelo (`/welcome/model-account`)
 
 - **Para que serve.** O Dono liga a conta de modelo da empresa. Atende A1, G1 e G4, que não andam sem modelo.
-- **Conteúdo obrigatório.** "O Builder usa a conta da empresa para trabalhar. Ela fica em Configurações, Contas de modelo."; "Ligar conta" abre a folha com Chave de API ou Entrar com assinatura (`hub/model-accounts/link-account.tsx`, `key-form.tsx`); a conta dita em palavras (`link-account.tsx`); "Fazer depois" ou "Continuar" (`welcome/model-account.tsx`).
+- **Conteúdo obrigatório.** "O Builder usa a conta da empresa para trabalhar. Ela fica em Configurações, Contas de modelo."; "Ligar conta" abre a folha com Chave de API ou Entrar com assinatura (`hub/model-accounts/components/link-account.tsx`, `key-form.tsx`); a conta dita em palavras (`link-account.tsx`); "Fazer depois" ou "Continuar" (`welcome/model-account.tsx`).
 - **Ações.** Ligar conta; Fazer depois ou Continuar; Sair. O Dono.
 - **Ação principal.** Ligar conta (`link-account.tsx`).
 - **Estados.** Primeira vez; "Ligando…"; chave recusada no campo; esperando a assinatura; com conta.
@@ -146,7 +146,7 @@ A Primeira entrada é do Dono, uma vez (web W33). Quem não é Dono vai ao Iníc
 #### TB10. Passo 3, Convide sua equipe (`/welcome/team`)
 
 - **Para que serve.** O Dono convida as primeiras pessoas, cada uma com um papel. Atende `C6`.
-- **Conteúdo obrigatório.** "Convidar pessoa"; E-mail; Papel (os que o servidor deixa, do menos privilegiado); "Enviar convite"; "Convite enviado para <e-mail>."; "Fazer depois" ou "Continuar"; "Voltar" (`hub/identity/welcome-team.tsx`, `invite-form.tsx`, `invite-fields.tsx`).
+- **Conteúdo obrigatório.** "Convidar pessoa"; E-mail; Papel (os que o servidor deixa, do menos privilegiado); "Enviar convite"; "Convite enviado para <e-mail>."; "Fazer depois" ou "Continuar"; "Voltar" (`hub/identity/components/welcome-team.tsx`, `invite-form.tsx`, `invite-fields.tsx`).
 - **Ações.** Enviar convite; Continuar ou Fazer depois; Voltar; Sair. O Dono.
 - **Ação principal.** Enviar convite.
 - **Estados.** Vazio; "Enviando…"; já está na empresa, e-mail devolvido, papel não permitido (`invite-form.tsx`); "Muitos convites seguidos"; 100 convites abertos ou 100 pessoas (`packages/hub-api/src/capacity.ts`); com equipe.
@@ -160,7 +160,7 @@ A Primeira entrada é do Dono, uma vez (web W33). Quem não é Dono vai ao Iníc
 **Decidido.** No alvo, o cartão ganha "Sistemas" e a região "Em aberto" (I1), como o cartão do PR 982.
 
 - **Para que serve.** Devolver ao Dono ou Administrador o que ele pulou nos passos 2 e 3.
-- **Conteúdo obrigatório.** Título; "Empresa: feito", "Conta de modelo: feito/falta", "Convidar equipe: feito/falta"; sem conta compartilhada, a frase de que só quem ligou a própria conversa; Continuar (`hub/identity/preparation-card.tsx`).
+- **Conteúdo obrigatório.** Título; "Empresa: feito", "Conta de modelo: feito/falta", "Convidar equipe: feito/falta"; sem conta compartilhada, a frase de que só quem ligou a própria conversa; Continuar (`hub/identity/components/preparation-card.tsx`).
 - **Ações.** Continuar, Dono e Administrador.
 - **Ação principal.** Continuar.
 - **Estados.** Some quando tudo está feito, enquanto carrega e se uma leitura falha. Não existe para os outros papéis.
@@ -176,7 +176,7 @@ A moldura: os grupos de hoje são dois, `Você` e o nome da empresa (`ui/setting
 #### TB13. Minha conta (Você)
 
 - **Para que serve.** A pessoa vê como aparece na empresa. G1 e `C4` pelo lado da pessoa.
-- **Conteúdo obrigatório.** Perfil (Nome e E-mail, só leitura, `hub/identity/my-account.tsx`); Cargo e área com Salvar (`hub/identity/member-profile.tsx`).
+- **Conteúdo obrigatório.** Perfil (Nome e E-mail, só leitura, `hub/identity/components/my-account.tsx`); Cargo e área com Salvar (`hub/identity/components/member-profile.tsx`).
 - **Ações.** Salvar cargo e área, só a própria pessoa. Mudar nome, e-mail, senha e sessões não existe.
 - **Ação principal.** Salvar cargo e área.
 - **Estados.** esqueleto (`member-profile.tsx`); erro com Tentar de novo (`member-profile.tsx`).
@@ -204,7 +204,7 @@ A moldura: os grupos de hoje são dois, `Você` e o nome da empresa (`ui/setting
 **Decidido.** E1 (b): a ordem em que o Builder tenta as contas da pessoa mora aqui, com "Mudar a ordem".
 
 - **Para que serve.** A pessoa escolhe o modelo e o raciocínio das suas conversas novas e vê por que começam ali. G1 e G3 pelo modelo.
-- **Conteúdo obrigatório.** "Conversa nova" com "Só você. Onde as suas conversas novas começam, e por quê."; onde começa; "Você segue o padrão da empresa."; o aviso de conta indisponível; "Conta usada primeiro (<provedor>)" com "Mudar a ordem"; "Meu padrão" com seletor e "Salvar padrão" (`hub/model-accounts/my-defaults.tsx`).
+- **Conteúdo obrigatório.** "Conversa nova" com "Só você. Onde as suas conversas novas começam, e por quê."; onde começa; "Você segue o padrão da empresa."; o aviso de conta indisponível; "Conta usada primeiro (<provedor>)" com "Mudar a ordem"; "Meu padrão" com seletor e "Salvar padrão" (`hub/model-accounts/components/my-defaults.tsx`).
 - **Ações.** Escolher, Salvar padrão, Mudar a ordem, só a própria pessoa.
 - **Ação principal.** Salvar padrão.
 - **Estados.** "Escolha um modelo" com botão desligado; com padrão; sem conta para o provedor; sem conta nenhuma; erro do servidor.
@@ -216,7 +216,7 @@ A moldura: os grupos de hoje são dois, `Você` e o nome da empresa (`ui/setting
 #### TB16. Geral (Empresa: Geral)
 
 - **Para que serve.** Ver o nome, o apelido e o endereço que os apps terão. A1 e A6.
-- **Conteúdo obrigatório.** Nome com "Definido pela Central."; Apelido com "Entra no endereço de cada app da empresa e não muda."; exemplo de endereço (`hub/identity/company-general.tsx`).
+- **Conteúdo obrigatório.** Nome com "Definido pela Central."; Apelido com "Entra no endereço de cada app da empresa e não muda."; exemplo de endereço (`hub/identity/components/company-general.tsx`).
 - **Ações.** Nenhuma, para todos os papéis.
 - **Ação principal.** Não há.
 - **Estados.** Com dado. Sem apelido não acontece, porque o guarda manda à Primeira entrada (`enter-company.ts`).
@@ -230,7 +230,7 @@ A moldura: os grupos de hoje são dois, `Você` e o nome da empresa (`ui/setting
 **Decidido.** E4 (a): "Quem usa os apps" fica, com o nível dito no título (todos os apps da empresa).
 
 - **Para que serve.** Ver quem está na empresa, convidar, mudar papel, tirar; e ver quem de fora usa os apps. `C6`.
-- **Conteúdo obrigatório.** Pessoas (nome, e-mail, papel, "cargo · área", "Cargo e área", "Mudar papel", "Tirar da empresa" ou "Sair da empresa", paginada, `hub/identity/people.tsx`); Convites pendentes com Reenviar e Cancelar; Convidar pessoa, ou "Só o dono ou um administrador convida pessoas."; Quem usa os apps, com "Tirar de todos" (`app-users.tsx`).
+- **Conteúdo obrigatório.** Pessoas (nome, e-mail, papel, "cargo · área", "Cargo e área", "Mudar papel", "Tirar da empresa" ou "Sair da empresa", paginada, `hub/identity/components/people.tsx`); Convites pendentes com Reenviar e Cancelar; Convidar pessoa, ou "Só o dono ou um administrador convida pessoas."; Quem usa os apps, com "Tirar de todos" (`app-users.tsx`).
 - **Ações.** Convidar, Reenviar, Cancelar, Mudar papel, Tirar, Tirar de todos, só quem gerencia (`people.tsx`). Sair da empresa, só a própria pessoa. Os outros leem.
 - **Ação principal.** Enviar convite.
 - **Estados.** Só o Dono e "Nenhum convite pendente."; lista paginada; "A empresa já tem 100 pessoas."; erros de convite no campo; leitura com a frase de quem pode; cada Tirar ou Mudar papel confirma com o efeito (`member-actions.tsx`).
@@ -242,7 +242,7 @@ A moldura: os grupos de hoje são dois, `Você` e o nome da empresa (`ui/setting
 #### TB19. Contas da empresa e Troca automática (Empresa: Modelos; página nova do mapa 6.4)
 
 - **Para que serve.** Ligar as contas da empresa, ordenar, reservar para pessoas, e trocar de modelo quando as contas acabam. G4 e A1.
-- **Conteúdo obrigatório.** Contas da empresa: "Ligar conta"; a frase de quem pode; "Nenhuma conta ligada"; por provedor, "o Conexus e os agentes tentam nesta ordem"; por conta, lugar, nome, origem, "para todos" ou "reservada para X", estado, menu com "Dar a pessoas…" (`hub/model-accounts/company-accounts.tsx`, `account-menu.tsx`). Troca automática: a frase, o interruptor, a fila com Subir, Descer, Tirar, e "Adicionar à fila" (`model-fallback.tsx`); leitura para quem não gerencia (`company-accounts.tsx`).
+- **Conteúdo obrigatório.** Contas da empresa: "Ligar conta"; a frase de quem pode; "Nenhuma conta ligada"; por provedor, "o Conexus e os agentes tentam nesta ordem"; por conta, lugar, nome, origem, "para todos" ou "reservada para X", estado, menu com "Dar a pessoas…" (`hub/model-accounts/components/company-accounts.tsx`, `account-menu.tsx`). Troca automática: a frase, o interruptor, a fila com Subir, Descer, Tirar, e "Adicionar à fila" (`model-fallback.tsx`); leitura para quem não gerencia (`company-accounts.tsx`).
 - **Ações.** Todas, quem gerencia (`mayManage`). Os outros leem.
 - **Ação principal.** Ligar conta.
 - **Estados.** Vazio com a troca desligada; filas; recusada, pausada, no limite; versão que impede sobrescrever (`model-fallback.tsx`); leitura.
@@ -254,7 +254,7 @@ A moldura: os grupos de hoje são dois, `Você` e o nome da empresa (`ui/setting
 #### TB20. Padrões da empresa (Empresa: Modelos)
 
 - **Para que serve.** Escolher o modelo e o raciocínio de quem não escolheu nenhum. G1, G3 e G4 pelo padrão.
-- **Conteúdo obrigatório.** "Conversa nova" ("Toda a empresa. Onde as conversas novas começam, e por quê."); "A empresa ainda não tem padrão."; "Padrão da empresa" com seletor e "Salvar padrão" (`hub/model-accounts/company-defaults.tsx`).
+- **Conteúdo obrigatório.** "Conversa nova" ("Toda a empresa. Onde as conversas novas começam, e por quê."); "A empresa ainda não tem padrão."; "Padrão da empresa" com seletor e "Salvar padrão" (`hub/model-accounts/components/company-defaults.tsx`).
 - **Ações.** Escolher e salvar, quem gerencia. Os outros leem.
 - **Ação principal.** Salvar padrão.
 - **Estados.** Sem padrão; com padrão; padrão sem conta; erro; seletor desligado com a frase de quem muda.
@@ -268,7 +268,7 @@ A moldura: os grupos de hoje são dois, `Você` e o nome da empresa (`ui/setting
 **Decidido.** E2 (b): a escolha vai para um "Avançado" em Modelos, com o padrão "Automático".
 
 - **Para que serve.** Escolher os modelos que resumem e condensam as conversas longas, o que decide custo e qualidade. G1 pelo custo; infraestrutura.
-- **Conteúdo obrigatório.** "Observador" com a frase da regra; "Modelo do observador"; "Refletor" e "Modelo do refletor"; opções "Automático (o mais barato da conta)", "Segue o modelo da conversa" ou um modelo das contas da empresa (`hub/observational-memory/settings.tsx`).
+- **Conteúdo obrigatório.** "Observador" com a frase da regra; "Modelo do observador"; "Refletor" e "Modelo do refletor"; opções "Automático (o mais barato da conta)", "Segue o modelo da conversa" ou um modelo das contas da empresa (`hub/observational-memory/components/settings.tsx`).
 - **Ações.** Escolher cada modelo, quem gerencia. Os outros veem desligado com a frase.
 - **Ação principal.** Não há uma só (dois seletores).
 - **Estados.** Os dois em Automático; com escolha; desligado; "Não foi possível confirmar se o modelo foi salvo…". Salva ao escolher.
@@ -301,7 +301,7 @@ Quem não opera vê "não encontrado" (`routes/_app/operations/route.tsx`). O op
 #### TB22. Clientes (`/operations/clients`)
 
 - **Para que serve.** Ver as empresas cadastradas e em que ponto estão. Atende quem opera a instalação.
-- **Conteúdo obrigatório.** "Clientes"; "Cadastrar cliente"; aviso de visita (`hub/operations/clients.tsx`); por linha, nome, razão social, CNPJ mascarado, estado em palavra e "Cadastrado em"; 50 por página.
+- **Conteúdo obrigatório.** "Clientes"; "Cadastrar cliente"; aviso de visita (`hub/operations/components/clients.tsx`); por linha, nome, razão social, CNPJ mascarado, estado em palavra e "Cadastrado em"; 50 por página.
 - **Ações.** Cadastrar cliente; abrir um cliente. O operador.
 - **Ação principal.** Cadastrar cliente.
 - **Estados.** "Nenhum cliente cadastrado."; páginas de 50; erro; "não encontrado" sem permissão.
@@ -313,7 +313,7 @@ Quem não opera vê "não encontrado" (`routes/_app/operations/route.tsx`). O op
 #### TB23. Cadastrar cliente (`/operations/clients/new`)
 
 - **Para que serve.** Criar a empresa e convidar o administrador como primeiro Dono.
-- **Conteúdo obrigatório.** CNPJ, Razão social, Nome de exibição, "E-mail do administrador", "Ele recebe um convite e entra como primeiro dono.", "Cadastrar cliente" (`hub/operations/register-client-form.tsx`); resposta que não fechou, guardada entre recargas.
+- **Conteúdo obrigatório.** CNPJ, Razão social, Nome de exibição, "E-mail do administrador", "Ele recebe um convite e entra como primeiro dono.", "Cadastrar cliente" (`hub/operations/components/register-client-form.tsx`); resposta que não fechou, guardada entre recargas.
 - **Ações.** Cadastrar cliente, o operador.
 - **Ação principal.** Cadastrar cliente.
 - **Estados.** Vazio; "Cadastrando…"; CNPJ repetido; e-mail de operador; e-mail devolvido abre o cliente com o aviso.
@@ -325,7 +325,7 @@ Quem não opera vê "não encontrado" (`routes/_app/operations/route.tsx`). O op
 #### TB24. Cliente (`/operations/clients/$companyId`)
 
 - **Para que serve.** Acompanhar um cliente (dados, convite do Dono, pessoas, tipos de conta, lago de dados, exclusão).
-- **Conteúdo obrigatório.** Nome e estado; dados; aguardando o Dono, "Corrigir dados" e o convite (Reenviar, Cancelar, "Convidar outro e-mail"); ativo, o mesmo bloco de Pessoas das Configurações (`hub/operations/client.tsx`) e Tipos de conta (`account-kinds.tsx`); aguardando ou ativo, o bloco Lago de dados (`lake.tsx`), com Criar o lago, Tentar de novo, Apagar o lago (pelo nome da empresa) e Tentar apagar de novo; Apagar cliente (`client.tsx`), que leva o banco e o lago.
+- **Conteúdo obrigatório.** Nome e estado; dados; aguardando o Dono, "Corrigir dados" e o convite (Reenviar, Cancelar, "Convidar outro e-mail"); ativo, o mesmo bloco de Pessoas das Configurações (`hub/operations/components/client.tsx`) e Tipos de conta (`account-kinds.tsx`); aguardando ou ativo, o bloco Lago de dados (`lake.tsx`), com Criar o lago, Tentar de novo, Apagar o lago (pelo nome da empresa) e Tentar apagar de novo; Apagar cliente (`client.tsx`), que leva o banco e o lago.
 - **Ações.** Todas, o operador.
 - **Ação principal.** Aguardando o Dono, Reenviar o convite; ativo, nenhuma.
 - **Estados.** Aguardando (pendente, vencido, recusado, cancelado); ativo; excluindo, retomável; não existe mais. O lago: sem lago, criando (pergunta de novo a cada 5 s), pronto, não deu para criar, apagando, não deu para apagar, e a leitura que falha, só no bloco.
@@ -337,7 +337,7 @@ Quem não opera vê "não encontrado" (`routes/_app/operations/route.tsx`). O op
 #### TB25. Estado do Hub (`/operations/status`)
 
 - **Para que serve.** Dizer se o Hub responde, a versão e os dois últimos inícios.
-- **Conteúdo obrigatório.** "Estado do Hub", "Hub do Conexus no ar.", a versão, "Último início" e "Início anterior" em hora de Brasília, ou "Nenhum início gravado" (`hub/status/status-page.tsx`).
+- **Conteúdo obrigatório.** "Estado do Hub", "Hub do Conexus no ar.", a versão, "Último início" e "Início anterior" em hora de Brasília, ou "Nenhum início gravado" (`hub/status/components/status-page.tsx`).
 - **Ações.** Nenhuma.
 - **Ação principal.** Não há.
 - **Estados.** No ar; sem início gravado; erro; carregando.
@@ -353,7 +353,7 @@ Papéis: só quem gerencia tem `manageConnections`, `manageCopies`; todo membro 
 #### TD1. Integrações (`integrations.index.tsx`)
 
 - **Para que serve.** Ligar os sistemas e ver cada um funcionando ou parado. `C1` e a base de `C2`.
-- **Conteúdo obrigatório.** Por sistema, logo, nome, categoria, contagem; por ligação, nome, "ligada por quem em que dia", conta, estado em palavra e hora do último teste (`hub/connectors/integrations.tsx`; `text.ts`); a lista do que ainda se liga, com a frase do que lê (`integrations.tsx`).
+- **Conteúdo obrigatório.** Por sistema, logo, nome, categoria, contagem; por ligação, nome, "ligada por quem em que dia", conta, estado em palavra e hora do último teste (`hub/connectors/components/integrations.tsx`; `text.ts`); a lista do que ainda se liga, com a frase do que lê (`integrations.tsx`).
 - **Ações.** Ligar, quem gerencia. Abrir, todos. Os outros veem "Só o dono ou um administrador liga, testa e desliga".
 - **Ação principal.** Ligar.
 - **Estados.** "Nenhuma integração ligada ainda." (`text.ts`); carregador da rota; erro com Tentar de novo (`integrations.index.tsx`); chaves recusadas ou conectar de novo (`text.ts`); ligação nova sem palavra. Sem paginação nem busca.
@@ -365,7 +365,7 @@ Papéis: só quem gerencia tem `manageConnections`, `manageCopies`; todo membro 
 #### TD2. Integração, a página de uma ligação (`integrations.$connectionId.tsx`)
 
 - **Para que serve.** Ver, testar e desligar uma ligação. `C1`.
-- **Conteúdo obrigatório.** Voltar; logo, conector, categoria; nome; estado; quem ligou e quando, e conta (`hub/connectors/connection-page.tsx`); último teste e quem testou; conector e versão; Caderno com conceito, mapeamento e "provado em dia por quem, com N linhas" (`notes.tsx`); o porquê e o botão de conectar de novo.
+- **Conteúdo obrigatório.** Voltar; logo, conector, categoria; nome; estado; quem ligou e quando, e conta (`hub/connectors/components/connection-page.tsx`); último teste e quem testou; conector e versão; Caderno com conceito, mapeamento e "provado em dia por quem, com N linhas" (`notes.tsx`); o porquê e o botão de conectar de novo.
 - **Ações.** Testar, Desligar, Conectar de novo, apagar anotação, só quem gerencia. Os outros leem.
 - **Ação principal.** Testar.
 - **Estados.** Abre testando; erro com Tentar de novo; já desligada; testando, funcionando, chaves recusadas, 429, 5xx, resposta não entendida, app recusado (`text.ts`); Caderno vazio.
@@ -377,7 +377,7 @@ Papéis: só quem gerencia tem `manageConnections`, `manageCopies`; todo membro 
 #### TD3. Ligar um sistema e Conectar de novo (janela)
 
 - **Para que serve.** Ligar um sistema por chaves ou por login, e refazer uma ligação recusada. `C1`.
-- **Conteúdo obrigatório.** "Ligar {sistema}" ou "Conectar de novo"; a descrição de cada fluxo; nome sugerido (`hub/connectors/link-dialog.tsx`); um campo por chave; "Antes de colar", onde achar cada campo.
+- **Conteúdo obrigatório.** "Ligar {sistema}" ou "Conectar de novo"; a descrição de cada fluxo; nome sugerido (`hub/connectors/components/link-dialog.tsx`); um campo por chave; "Antes de colar", onde achar cada campo.
 - **Ações.** "Ligar e testar" ou "Continuar no {sistema}"; Cancelar. Quem gerencia.
 - **Ação principal.** Ligar e testar.
 - **Estados.** "Ligando…"; erro por campo; erro do Hub; resultado desconhecido; saída ao provedor.
@@ -389,7 +389,7 @@ Papéis: só quem gerencia tem `manageConnections`, `manageCopies`; todo membro 
 #### TD4. Retorno do login do provedor (`_app/integrations/return.tsx`)
 
 - **Para que serve.** Terminar a autorização e levar à ligação nova. `C1`.
-- **Conteúdo obrigatório.** "Voltando da autorização…"; na falha, o que houve, o que o provedor disse e "Voltar a Integrações" (`hub/connectors/sign-in-return.tsx`).
+- **Conteúdo obrigatório.** "Voltando da autorização…"; na falha, o que houve, o que o provedor disse e "Voltar a Integrações" (`hub/connectors/components/sign-in-return.tsx`).
 - **Ações.** Voltar a Integrações. A tela completa sozinha, uma vez.
 - **Ação principal.** Nenhuma; no sucesso abre a ligação e testa.
 - **Estados.** Carregando; sucesso; recusa; app recusado; provedor fora do ar; endereço inválido; erro do Hub.
@@ -429,7 +429,7 @@ Papéis: só quem gerencia tem `manageConnections`, `manageCopies`; todo membro 
 #### TD9. Integrações do Projeto (`projects/$projectId_.integrations.tsx`)
 
 - **Para que serve.** Dizer de quais ligações da empresa o app, o Builder e os agentes do Projeto podem ler. `C1`, A5, G4.
-- **Conteúdo obrigatório.** "Integrações deste Projeto" (`text.ts`); por ligação, nome, estado, o que o Projeto faz com ela e conta (`hub/projects/project-integrations.tsx`); o remédio quando não funciona (`text.ts`).
+- **Conteúdo obrigatório.** "Integrações deste Projeto" (`text.ts`); por ligação, nome, estado, o que o Projeto faz com ela e conta (`hub/projects/components/project-integrations.tsx`); o remédio quando não funciona (`text.ts`).
 - **Ações.** Liberar para ler e Tirar (ligação, com confirmação). Quem gerencia. Os outros veem "Peça ao dono ou a um administrador" (`project-integrations.tsx`).
 - **Ação principal.** Liberar para ler.
 - **Estados.** Esqueleto; empresa sem sistema; erro; não encontrado; ligação liberada e parada; "Tire a {nome} antes" (`text.ts`).
@@ -441,7 +441,7 @@ Papéis: só quem gerencia tem `manageConnections`, `manageCopies`; todo membro 
 #### TD10. Dados do Projeto (`projects/$projectId_.data*.tsx`)
 
 - **Para que serve.** Ver o que o app guarda, só para ler. `C2`, A5.
-- **Conteúdo obrigatório.** "Dados"; "Tabelas do app" com contagem; ao abrir, colunas e linhas por página, "…" no texto cortado e "sem valor" no vazio (`hub/apps/data-rows.tsx`); contagem exata, "mais de 10.000" ou "indisponível" (`hub/apps/data.tsx`).
+- **Conteúdo obrigatório.** "Dados"; "Tabelas do app" com contagem; ao abrir, colunas e linhas por página, "…" no texto cortado e "sem valor" no vazio (`hub/apps/components/data-rows.tsx`); contagem exata, "mais de 10.000" ou "indisponível" (`hub/apps/components/data.tsx`).
 - **Ações.** Abrir e paginar, quem o Hub deixa ler (`projects/$projectId_.data.tsx`). Nenhuma escreve.
 - **Ação principal.** Abrir uma tabela.
 - **Estados.** Sem app (`data.tsx`); app sem tabela (`data.tsx`); tabela vazia (`data-rows.tsx`); erro, e tabela larga demais; no celular, uma coisa por vez (`data-rows.tsx`).
@@ -469,7 +469,7 @@ Hipótese, fora do repositório até o estudo do marco (etapa do Negócio, `D4`,
 #### TA1. Todos os projetos (`projects/index.tsx`)
 
 - **Para que serve.** Achar um Projeto e abri-lo, ou começar um novo. A1 e E3.
-- **Conteúdo obrigatório.** "Todos os projetos"; a frase do que é um Projeto (`hub/projects/project-state.ts`, hoje curta, porque o mapa inclui agentes e automações); por Projeto, nome, estado do app em uma palavra (`project-state.ts`), dia de criação (`project-cards.tsx`). Falta com fonte: dono, última mudança, busca, filtro, ordem, a página e o filtro no endereço (web W18).
+- **Conteúdo obrigatório.** "Todos os projetos"; a frase do que é um Projeto (`hub/projects/utils/project-state.ts`, hoje curta, porque o mapa inclui agentes e automações); por Projeto, nome, estado do app em uma palavra (`project-state.ts`), dia de criação (`project-cards.tsx`). Falta com fonte: dono, última mudança, busca, filtro, ordem, a página e o filtro no endereço (web W18).
 - **Ações.** Novo projeto, quem constrói: Dono, Administrador e Desenvolvedor (`projects.tsx`). Abrir (o cartão é o link, `project-cards.tsx`). Paginar.
 - **Ação principal.** Novo projeto. Hoje é um botão `ghost` (`new-project-dialog.tsx`).
 - **Estados.** "Nenhum projeto ainda" com "Novo projeto" duas vezes; lista em branco sem esqueleto; 50 por página (`packages/hub-api/src/companies.ts`); erro sem ação; "Projeto apagado." (`projects.tsx`).
@@ -481,7 +481,7 @@ Hipótese, fora do repositório até o estudo do marco (etapa do Negócio, `D4`,
 #### TA2. Novo projeto (diálogo)
 
 - **Para que serve.** Criar o Projeto que vai guardar uma conversa e um app. A1.
-- **Conteúdo obrigatório.** "Novo projeto"; "Nome do projeto" (`packages/hub-api/src/projects.ts`); o endereço do app ao digitar (`hub/projects/name-step.tsx`); criar e cancelar.
+- **Conteúdo obrigatório.** "Novo projeto"; "Nome do projeto" (`packages/hub-api/src/projects.ts`); o endereço do app ao digitar (`hub/projects/components/name-step.tsx`); criar e cancelar.
 - **Ações.** Criar, quem constrói; Cancelar; Tentar de novo; Abrir o Projeto se a abertura falhou.
 - **Ação principal.** Criar projeto.
 - **Estados.** "Preparando o banco da empresa…" no primeiro; "Criando…"; nome ou endereço repetido; falha sem confirmação.
@@ -493,7 +493,7 @@ Hipótese, fora do repositório até o estudo do marco (etapa do Negócio, `D4`,
 #### TA3. A moldura do Projeto (coluna e menu)
 
 - **Para que serve.** Dizer em qual Projeto a pessoa está e levá-la a cada parte. E6, E7.
-- **Conteúdo obrigatório.** Marca e nome do Projeto na mesma linha (mapa 5.3); seletor com 5 recentes e "Todos os projetos" (`hub/projects/project-rail.tsx`); os oito itens na ordem do mapa 5; coluna perto de 240 px, botão de recolher à vista, ícones quando recolhida, estado guardado (mapa 5.3); nada "em breve".
+- **Conteúdo obrigatório.** Marca e nome do Projeto na mesma linha (mapa 5.3); seletor com 5 recentes e "Todos os projetos" (`hub/projects/components/project-rail.tsx`); os oito itens na ordem do mapa 5; coluna perto de 240 px, botão de recolher à vista, ícones quando recolhida, estado guardado (mapa 5.3); nada "em breve".
 - **Ações.** Ir a cada parte, trocar de Projeto, recolher. Dados com `viewAppData` (`project-rail.tsx`).
 - **Ação principal.** Ir à parte escolhida.
 - **Estados.** Nome em esqueleto; falha vira "Projeto"; Projeto inexistente mostra o menu inteiro; recolhida; celular.
@@ -505,10 +505,10 @@ Hipótese, fora do repositório até o estudo do marco (etapa do Negócio, `D4`,
 #### TA4. Construir (`projects/$projectId.tsx`)
 
 - **Para que serve.** Pedir o app em conversa, ver o que o Builder montou e publicar. A1; A2, A3 e A8 vão aqui; A7 pelas abas.
-- **Conteúdo obrigatório.** Abas Prévia, Código e Alterações (W31; hoje só a Prévia, sem abas, `hub/projects/area.tsx`); versão de agora e se está publicada; "Versão ▾" (W31); Abrir app (`area.tsx`); Publicar (`area.tsx`); aviso da última falha. Plano e conferência: hipótese, fora do repositório até o estudo do marco.
+- **Conteúdo obrigatório.** Abas Prévia, Código e Alterações (W31; hoje só a Prévia, sem abas, `hub/projects/components/area.tsx`); versão de agora e se está publicada; "Versão ▾" (W31); Abrir app (`area.tsx`); Publicar (`area.tsx`); aviso da última falha. Plano e conferência: hipótese, fora do repositório até o estudo do marco.
 - **Ações.** Tamanho da Prévia, Abrir app, quem está no Projeto. Publicar, quem publica (`publish.tsx`). Conversar, quem está no Projeto.
 - **Ação principal.** Duas áreas, uma por área (enviar na conversa, Publicar na linha de cima). Qual domina é escolha em aberto.
-- **Estados.** "Ainda não há uma prévia disponível…" (`hub/apps/preview/stage.tsx`); etiqueta de versão (`area.tsx`); Projeto não encontrado; Prévia recusada (`preview.tsx`); Safari (`preview.tsx`).
+- **Estados.** "Ainda não há uma prévia disponível…" (`hub/apps/components/preview/stage.tsx`); etiqueta de versão (`area.tsx`); Projeto não encontrado; Prévia recusada (`preview.tsx`); Safari (`preview.tsx`).
 - **Faixa de dados.** Versões sem medida.
 - **Hoje falta.** Código, Alterações e "Versão ▾"; o nome do Projeto como título (só para leitor de tela, `area.tsx`).
 - **Referência.** Uma plataforma de agentes mostra estado, Setup, Atividade e deploys recentes. Uma plataforma de aplicativos tem o botão de compartilhar e as mensagens de publicação.
@@ -517,7 +517,7 @@ Hipótese, fora do repositório até o estudo do marco (etapa do Negócio, `D4`,
 #### TA6. Prévia (em Construir)
 
 - **Para que serve.** Ver e usar o app da versão de agora, como quem o abre. A1, E5.
-- **Conteúdo obrigatório.** Janela de navegador com Recarregar, cadeado, endereço e "versão N" (`hub/apps/preview/preview.tsx`); Computador ou Celular; o app isolado; aviso do Safari guardado na sessão.
+- **Conteúdo obrigatório.** Janela de navegador com Recarregar, cadeado, endereço e "versão N" (`hub/apps/components/preview/preview.tsx`); Computador ou Celular; o app isolado; aviso do Safari guardado na sessão.
 - **Ações.** Recarregar; tamanho (`?view=`); abrir em outra aba no celular com versão publicada; fechar o aviso.
 - **Ação principal.** Usar o app na moldura.
 - **Estados.** Tela de início; carregando sem indicador; passe recusado; versão de agora diferente da publicada; Safari.
@@ -557,7 +557,7 @@ Hipótese, fora do repositório até o estudo do marco. As fontes são web W31 (
 #### TA9. Sobre (`$projectId_.about.tsx`)
 
 - **Para que serve.** Dizer o que é o Projeto e, para quem pode, apagá-lo. A6 em parte, E4.
-- **Conteúdo obrigatório.** "Criado em"; "Endereço do app" (`hub/projects/project.tsx`); "Apagar Projeto" ou a frase de quem pode; abas Sobre e Versões (`about.tsx`). Falta com fonte: título com o nome do Projeto; quem criou (a API não traz, `packages/hub-api/src/projects.ts`); versão publicada e desde quando.
+- **Conteúdo obrigatório.** "Criado em"; "Endereço do app" (`hub/projects/components/project.tsx`); "Apagar Projeto" ou a frase de quem pode; abas Sobre e Versões (`about.tsx`). Falta com fonte: título com o nome do Projeto; quem criou (a API não traz, `packages/hub-api/src/projects.ts`); versão publicada e desde quando.
 - **Ações.** Apagar Projeto, Dono e Administrador (`packages/hub-api/src/projects.ts`); o diálogo pede o nome digitado (`delete-project-dialog.tsx`).
 - **Ação principal.** Nenhuma não destrutiva.
 - **Estados.** Com dado; sem endereço (`project.tsx`); apagar sem confirmação (`delete-project-dialog.tsx`); já não existe.
@@ -569,7 +569,7 @@ Hipótese, fora do repositório até o estudo do marco. As fontes são web W31 (
 #### TA10. Versões (`about?part=versions`)
 
 - **Para que serve.** Ver as versões e escolher qual vale para quem abre o app. A6, E3, E5.
-- **Conteúdo obrigatório.** Da mais nova à mais velha: "Versão N", estado em palavra (`hub/apps/versions.tsx`), dia e hora, quem enviou; a última falha.
+- **Conteúdo obrigatório.** Da mais nova à mais velha: "Versão N", estado em palavra (`hub/apps/components/versions.tsx`), dia e hora, quem enviou; a última falha.
 - **Ações.** "Publicar esta", quem publica, em versão pronta não publicada, com diálogo (`publish.tsx`). Ler, quem está no Projeto.
 - **Ação principal.** Publicar esta versão.
 - **Estados.** "Nenhuma versão ainda…"; esqueleto; sem paginação (`packages/hub-api/src/apps.ts`); erro; não encontrado; enviando; falhou; versão sumida (`publish.tsx`).
@@ -581,7 +581,7 @@ Hipótese, fora do repositório até o estudo do marco. As fontes são web W31 (
 #### TA11. Quem usa o app (`$projectId_.access.tsx`)
 
 - **Para que serve.** Decidir quem usa o app e com qual papel. A6.
-- **Conteúdo obrigatório.** "Quem usa o app"; por pessoa, nome, e-mail, "desde" (`hub/projects/access.tsx`) e papel (`packages/hub-api/src/app-access.ts`; `access.tsx`); convites com validade; "Dar acesso"; "Publique o app para dar acesso a alguém."; "Pessoa" e "Papel" para pôr quem é da empresa.
+- **Conteúdo obrigatório.** "Quem usa o app"; por pessoa, nome, e-mail, "desde" (`hub/projects/components/access.tsx`) e papel (`packages/hub-api/src/app-access.ts`; `access.tsx`); convites com validade; "Dar acesso"; "Publique o app para dar acesso a alguém."; "Pessoa" e "Papel" para pôr quem é da empresa.
 - **Ações.** Dar acesso, mudar papel, tirar (com aviso), cancelar convite, quem constrói no Projeto.
 - **Ação principal.** Dar acesso.
 - **Estados.** A frase de publicar; "Carregando quem usa o app…"; erro; recusa na linha; recusas no campo; "Salvo".
@@ -595,5 +595,5 @@ Hipótese, fora do repositório até o estudo do marco. As fontes são web W31 (
 | Defeito | Onde (fichas) | Fonte |
 | --- | --- | --- |
 | A mesma coisa em dois lugares | TB17 e TA11 (acesso a app) | `https://github.com/AI-Conexus/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/e18-entrar-num-app.md` |
-| No celular some o que a pessoa precisa | TA3, TA6, Configurações | `hub/projects/area.tsx`; `hub/apps/preview/preview.tsx` |
+| No celular some o que a pessoa precisa | TA3, TA6, Configurações | `hub/projects/components/area.tsx`; `hub/apps/components/preview/preview.tsx` |
 | Estado sem palavra | TD1 | `hub/connectors/text.ts` (`NEW` não tem palavra) |

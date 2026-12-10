@@ -1,7 +1,7 @@
 import { LakeTableId } from '@conexus/hub-api'
 import { createFileRoute } from '@tanstack/react-router'
-import { LakeDetail } from '../../../../hub/copies/lake-detail.tsx'
-import { LakeTableSearch } from '../../../../hub/copies/search.ts'
+import { LakeDetail } from '../../../../hub/copies/components/lake-detail.tsx'
+import { LakeTableSearch } from '../../../../hub/copies/utils/search.ts'
 import { idOrNotFound } from '../../../../platform/hub.ts'
 
 export const Route = createFileRoute('/_app/companies/$companyId/data/lake/$tableId')({

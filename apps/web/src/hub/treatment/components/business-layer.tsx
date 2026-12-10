@@ -1,0 +1,115 @@
+import type { CompanyId, TreatedTable } from '@conexus/hub-api'
+import { useRouter } from '@tanstack/react-router'
+import type { LayerColumn } from '../../../ui/layer-list.tsx'
+import { LayerList, RowLink } from '../../../ui/layer-list.tsx'
+import { Skeleton } from '../../../ui/skeleton.tsx'
+import { ReadFailure } from '../../../ui/states.tsx'
+import { useIsMobile } from '../../../ui/use-mobile.ts'
+import { useTreatedTables } from '../api/queries.ts'
+import { isBad, rowText } from '../tests-text.ts'
+import { activeLine, BUSINESS_LAYER, NO_TREATMENT, proposalLine, READ_FAILED } from '../text.ts'
+import { useMay } from '../utils/may.ts'
+import { Approve } from './approve.tsx'
+import { NewTreatment } from './new-treatment.tsx'
+
+type Model = Extract<TreatedTable, { layer: 'gold' }>
+
+/**
+ * The bound version and what its last run left: one line when it built, the run on a line of its own,
+ * in red, when it held or failed.
+ */
+function Bound(props: { model: Model; tables: readonly TreatedTable[] }) {
+  const { model, tables } = props
+  if (model.active === null) return null
+  const run = model.lastRun === null ? null : rowText(model, tables)
+  const apart = isBad(model)
+  const line = activeLine(model.active)
+  return (
+    <>
+      <span className="text-text-2 tabular-nums">
+        {apart || run === null ? line : `${line} · ${run}`}
+      </span>
+      {apart && <span className="text-danger-text tabular-nums">{run}</span>}
+    </>
+  )
+}
+
+function Name(props: { companyId: CompanyId; model: Model; tables: readonly TreatedTable[] }) {
+  const { model } = props
+  const phone = useIsMobile()
+  return (
+    <div className="flex min-w-0 flex-col items-start gap-xs">
+      <RowLink className="break-all font-mono text-fact font-medium">{model.name}</RowLink>
+      {model.description !== '' && (
+        <span className="break-words text-text-2">{model.description}</span>
+      )}
+      <Bound model={model} tables={props.tables} />
+      {model.proposal !== null && (
+        <span className="text-text-2">{proposalLine(model.proposal.number)}</span>
+      )}
+      {phone && <Waiting companyId={props.companyId} model={model} />}
+    </div>
+  )
+}
+
+/** The yes a proposal waits for. */
+function Waiting({ companyId, model }: { companyId: CompanyId; model: Model }) {
+  return model.proposal === null ? null : (
+    <Approve companyId={companyId} modelId={model.id} name={model.name} proposal={model.proposal} />
+  )
+}
+
+function columnsOf(
+  companyId: CompanyId,
+  tables: readonly TreatedTable[],
+): readonly LayerColumn<Model>[] {
+  return [
+    {
+      id: 'treatment',
+      header: null,
+      cell: (model) => <Name companyId={companyId} model={model} tables={tables} />,
+    },
+    {
+      id: 'approval',
+      header: null,
+      leavesOnPhone: true,
+      width: 'lg:w-52',
+      align: 'right',
+      cell: (model) => <Waiting companyId={companyId} model={model} />,
+    },
+  ]
+}
+
+/** The **Negócio** layer: the treatments of the company, each with its bound version and the proposal that waits for the yes. */
+export function BusinessLayer({ companyId }: { companyId: CompanyId }) {
+  const may = useMay()
+  const router = useRouter()
+  const treated = useTreatedTables(companyId)
+  if (treated.isPending) return <Skeleton className="h-24 w-full" />
+  if (treated.isError) {
+    return <ReadFailure text={READ_FAILED} onRetry={() => void treated.refetch()} />
+  }
+  const models = treated.data.tables.filter((table): table is Model => table.layer === 'gold')
+  return (
+    <div className="flex flex-col gap-lg">
+      {may.proposeTreatment && (
+        <div className="flex flex-wrap items-center gap-md">
+          <NewTreatment companyId={companyId} />
+        </div>
+      )}
+      <LayerList
+        label={BUSINESS_LAYER}
+        rows={models}
+        columns={columnsOf(companyId, treated.data.tables)}
+        rowKey={(model) => model.id}
+        rowHref={(model) =>
+          router.buildLocation({
+            to: '/companies/$companyId/data/business/$modelId',
+            params: { companyId, modelId: model.id },
+          }).href
+        }
+        empty={<p className="font-medium">{NO_TREATMENT}</p>}
+      />
+    </div>
+  )
+}

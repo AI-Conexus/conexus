@@ -10,7 +10,7 @@ import {
 } from '@conexus/hub-api'
 import type { z } from 'zod'
 import { ok } from './layout-harness.ts'
-import { SANKHYA } from './src/hub/connectors/fixtures.ts'
+import { SANKHYA } from './src/hub/connectors/utils/fixtures.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
 import type { State } from './sweep-kit.ts'
 import { waitFor } from './sweep-kit.ts'

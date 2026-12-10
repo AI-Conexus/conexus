@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { SlidersHorizontalIcon } from 'lucide-react'
-import { MyDefaults } from '../../../../../hub/model-accounts/my-defaults.tsx'
-import { accountsQuery, providersQuery } from '../../../../../hub/model-accounts/queries.ts'
+import { accountsQuery, providersQuery } from '../../../../../hub/model-accounts/api/queries.ts'
+import { MyDefaults } from '../../../../../hub/model-accounts/components/my-defaults.tsx'
 import { readOrNotFound } from '../../../../../platform/hub.ts'
 
 export const Route = createFileRoute('/_app/companies/$companyId_/settings/my-defaults')({

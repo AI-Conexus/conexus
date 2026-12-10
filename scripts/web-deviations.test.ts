@@ -94,7 +94,7 @@ const DEVIATIONS: Deviation[] = [
   {
     item: '4',
     counts: 'subjects with 25 or more files at their root',
-    ceiling: 6,
+    ceiling: 0,
     find: ({ files }) => {
       const atRoot = Map.groupBy(
         files.filter((file) => /^hub\/[^/]+\/[^/]+$/.test(file)),

@@ -101,7 +101,7 @@ test('um assunto sem página entra na lista e sai quando a página o cobre', () 
     'apps/server/package.json': JSON.stringify({ name: '@conexus/server' }),
     'apps/server/src/hub/lake/public.ts': '',
     'apps/server/src/hub/data/public.ts': '',
-    'apps/web/src/hub/data/queries.ts': '',
+    'apps/web/src/hub/data/api/queries.ts': '',
     'packages/kit/package.json': JSON.stringify({ name: '@conexus/kit' }),
     'site/published.json': '[]',
   }

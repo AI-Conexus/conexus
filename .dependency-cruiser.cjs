@@ -236,6 +236,17 @@ module.exports = {
       to: {},
     },
     {
+      name: 'web-subject-shape',
+      comment:
+        "W1: a file at the root of a web subject is a text file (text.ts, *-text.ts, *-words.ts, and its test) or a test-* helper; the rest goes in the subject's api/, components/, hooks/ or utils/.",
+      severity: 'error',
+      from: {
+        path: `${WEB}/hub/[^/]+/[^/]+$`,
+        pathNot: '/(test-[^/]+\\.tsx?|([^/]+-text|text|[^/]+-words)(\\.test\\.tsx?|\\.ts))$',
+      },
+      to: {},
+    },
+    {
       name: 'web-support-does-not-import-subject',
       comment: 'W5, W13: ui/, platform/ and brand/ import no subject and no route.',
       severity: 'error',

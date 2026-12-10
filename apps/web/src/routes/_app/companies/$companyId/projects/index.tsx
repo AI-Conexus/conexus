@@ -1,8 +1,8 @@
 import { listProjects } from '@conexus/hub-api'
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
-import { Projects } from '../../../../../hub/projects/projects.tsx'
-import { projectsQuery } from '../../../../../hub/projects/queries.ts'
+import { projectsQuery } from '../../../../../hub/projects/api/queries.ts'
+import { Projects } from '../../../../../hub/projects/components/projects.tsx'
 import { readOrNotFound } from '../../../../../platform/hub.ts'
 
 export const Route = createFileRoute('/_app/companies/$companyId/projects/')({

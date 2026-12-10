@@ -19,7 +19,7 @@ code:
   - apps/server/src/platform/cloudflare.ts
   - apps/server/src/hub/notifications/routes.ts
   - apps/server/src/hub/identity/member-doors.ts
-  - apps/web/src/hub/notifications/queries.ts
+  - apps/web/src/hub/notifications/api/queries.ts
   - packages/hub-api/src/operation.ts
   - infra/compose.yaml
   - apps/edge/wrangler.jsonc
@@ -103,9 +103,9 @@ sequenceDiagram
 ```
 
 The screen asks for the operation by name, in
-[`queries.ts`](../../apps/web/src/hub/notifications/queries.ts):
+[`queries.ts`](../../apps/web/src/hub/notifications/api/queries.ts):
 
-```ts title="apps/web/src/hub/notifications/queries.ts"
+```ts title="apps/web/src/hub/notifications/api/queries.ts"
 export function notificationsQuery(companyId: CompanyId) {
   return hubQuery(listNotifications, { params: { companyId }, query: {} })
 }

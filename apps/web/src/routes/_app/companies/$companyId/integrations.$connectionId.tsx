@@ -1,11 +1,11 @@
 import { ConnectionId } from '@conexus/hub-api'
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
+import { connectionQuery, connectionsQuery } from '../../../../hub/connectors/api/queries.ts'
 import {
   ConnectionPage,
   ConnectionReadFailure,
-} from '../../../../hub/connectors/connection-page.tsx'
-import { connectionQuery, connectionsQuery } from '../../../../hub/connectors/queries.ts'
+} from '../../../../hub/connectors/components/connection-page.tsx'
 import { idOrNotFound, readOrNotFound } from '../../../../platform/hub.ts'
 
 // `testar` is how "Ligar e testar" hands the new connection to its page; the page clears it.

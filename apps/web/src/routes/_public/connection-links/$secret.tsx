@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { LinkGone, LinkPage } from '../../../hub/connectors/link-page.tsx'
-import { connectionLinkQuery } from '../../../hub/connectors/queries.ts'
+import { connectionLinkQuery } from '../../../hub/connectors/api/queries.ts'
+import { LinkGone, LinkPage } from '../../../hub/connectors/components/link-page.tsx'
 import { readOrNotFound } from '../../../platform/hub.ts'
 
 export const Route = createFileRoute('/_public/connection-links/$secret')({

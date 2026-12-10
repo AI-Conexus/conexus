@@ -11,7 +11,7 @@ import type {
 import { providerOfModel, runningEffort } from '@conexus/hub-api'
 import { hourOf } from '../../platform/dates.ts'
 import { unconfirmedText, writeFailureText } from '../../platform/hub.ts'
-import { modelLabel } from './model-label.ts'
+import { modelLabel } from './utils/model-label.ts'
 
 export const KIND_NAMES = {
   api_key: 'Chave de API',

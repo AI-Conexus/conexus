@@ -1,0 +1,325 @@
+import type {
+  CompanyId,
+  ConnectionId,
+  ConnectorEntry,
+  LakeFullRead,
+  LakeInterval,
+  LakeTablesOfConnection,
+  RunLakeCopy,
+} from '@conexus/hub-api'
+import { LAKE_FULL_READ_DEFAULT, LAKE_INTERVAL_DEFAULT } from '@conexus/hub-api'
+import { useMutation } from '@tanstack/react-query'
+import { ChevronDownIcon } from 'lucide-react'
+import { useState } from 'react'
+import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
+import { Alert } from '../../../ui/alert.tsx'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../../../ui/collapsible.tsx'
+import { SectionTitle } from '../../../ui/list.tsx'
+import { sendLakeCopy, sendLakeRun, sendLakeStop } from '../api/lake-queries.ts'
+import {
+  dateEffectText,
+  LAKE_TABLES,
+  ONLY_COPY_MANAGER,
+  otherTablesText,
+  SECTION_LEAD,
+} from '../lake-text.ts'
+import type { Picks, Table } from '../utils/lake-pick.ts'
+import { copyBody, groupsOf, isMarked, picksOfCopied, prefixOf } from '../utils/lake-pick.ts'
+import { Controls, RunBar } from './lake-copied-controls.tsx'
+import type { TableAsks } from './lake-copied-row.tsx'
+import { CopiedRow } from './lake-copied-row.tsx'
+import { Group, LakePicker } from './lake-picker.tsx'
+import { LeaveDialog, ReadAgainDialog } from './lake-read-again.tsx'
+
+type Lake = LakeTablesOfConnection
+type Props = { companyId: CompanyId; connectionId: ConnectionId; entry: ConnectorEntry; lake: Lake }
+
+const NAME_REFUSALS: ReadonlySet<string> = new Set(['COPY_NAME_INVALID', 'COPY_NAME_TAKEN'])
+
+/** What the person has edited so far: the picks, the interval, the date and the whole read, against what is saved. */
+function useCopyEdit(props: Props) {
+  const { lake } = props
+  const [picks, setPicks] = useState<Picks>(() => picksOfCopied(lake.tables))
+  const [interval, setInterval] = useState<LakeInterval>(lake.interval ?? LAKE_INTERVAL_DEFAULT)
+  const savedSince = lake.startDate ?? ''
+  const [since, setSince] = useState(savedSince)
+  const savedFullRead = lake.fullRead ?? LAKE_FULL_READ_DEFAULT
+  const [fullRead, setFullRead] = useState<LakeFullRead>(savedFullRead)
+  const [reading, setReading] = useState(false)
+  const [confirming, setConfirming] = useState(false)
+  const copied = lake.tables.filter(isMarked)
+  const others = lake.tables.filter((one) => one.copy.kind === 'UNMARKED')
+  const leaving = copied.filter((one) => !picks.marked.has(one.source))
+  const dirty =
+    interval !== (lake.interval ?? LAKE_INTERVAL_DEFAULT) ||
+    since !== savedSince ||
+    fullRead !== savedFullRead ||
+    leaving.length > 0 ||
+    others.some((one) => picks.marked.has(one.source))
+  return {
+    ...{ picks, setPicks, interval, setInterval, since, setSince, savedSince },
+    ...{ fullRead, setFullRead, savedFullRead },
+    ...{ reading, setReading, confirming, setConfirming, leaving },
+    ...{ copied, others, dirty },
+  }
+}
+
+type Edit = ReturnType<typeof useCopyEdit>
+
+/** The writes of the section: "Salvar" sets the copy, "Rodar agora" and "Ler tudo de novo" ask for a round, "Parar cópia" asks the open one to stop. */
+function useCopyWrites(props: Props, edit: Edit) {
+  const { companyId, connectionId, entry, lake } = props
+  const { picks, interval, since, savedSince, fullRead, setReading } = edit
+  const hasTypedName = Object.keys(picks.parts).some((source) => picks.marked.has(source))
+  const [note, setNote] = useState<string | null>(null)
+  const [failure, setFailure] = useState<string | null>(null)
+  const [nameRefusal, setNameRefusal] = useState<string | null>(null)
+  const save = useMutation(sendLakeCopy)
+  const run = useMutation(sendLakeRun)
+  const stop = useMutation(sendLakeStop)
+  const [refusedStop, setRefusedStop] = useState<string | null>(null)
+  const params = { companyId, connectionId }
+  const round = lake.lastRun?.outcome === 'RUNNING' ? lake.lastRun : null
+  const running = round !== null || run.isPending
+  // The Hub may keep an ask whose request it refused, so that round offers the stop again.
+  const stopping = round?.stopping === true && round.id !== refusedStop
+
+  async function submit() {
+    setFailure(null)
+    setNameRefusal(null)
+    try {
+      const body = copyBody({
+        prefix: prefixOf(entry.id),
+        tables: lake.tables,
+        picks,
+        interval,
+        since,
+        fullRead,
+      })
+      await save.mutateAsync({ params, body })
+    } catch (error) {
+      if (error instanceof HubFailure && NAME_REFUSALS.has(error.code) && hasTypedName) {
+        setNameRefusal(sentenceOf(error))
+      } else {
+        setFailure(sentenceOf(error))
+      }
+      return
+    }
+    const weekly = fullRead === 'WEEKLY' && interval !== 'MANUAL'
+    setNote(dateEffectText(savedSince, since, weekly))
+  }
+
+  async function start(body: RunLakeCopy) {
+    setFailure(null)
+    try {
+      await run.mutateAsync({ params, body })
+    } catch (error) {
+      setFailure(sentenceOf(error))
+    }
+    setReading(false)
+  }
+
+  async function stopRound() {
+    setFailure(null)
+    setRefusedStop(null)
+    try {
+      await stop.mutateAsync({ params })
+    } catch (error) {
+      setRefusedStop(round?.id ?? null)
+      setFailure(sentenceOf(error))
+    }
+  }
+
+  return {
+    note,
+    failure,
+    nameRefusal,
+    running,
+    stop: { stopping, pending: stop.isPending, send: stopRound },
+    saving: save.isPending,
+    pending: run.isPending,
+    submit,
+    start,
+    asks: {
+      running,
+      pending: run.isPending,
+      empty: (mayEmpty: Table['source']) => start({ whole: false, mayEmpty }),
+      readAgain: (wholeTable: Table['source']) => start({ whole: false, wholeTable }),
+    } satisfies TableAsks,
+  }
+}
+
+/** The copied tables under their subjects. */
+function CopiedList(props: {
+  tables: Table[]
+  all: readonly Table[]
+  entry: ConnectorEntry
+  picks: Picks
+  since: string | null
+  running: boolean
+  editable: boolean
+  weekly: boolean
+  asks: TableAsks
+  onPicks: (picks: Picks) => void
+}) {
+  return groupsOf(props.tables, props.entry.subjects).map((group) => (
+    <Group key={group.id} label={group.label}>
+      {group.tables.map((table) => (
+        <CopiedRow
+          key={table.source}
+          table={table}
+          all={props.all}
+          picks={props.picks}
+          since={props.since}
+          running={props.running}
+          system={props.entry.name}
+          editable={props.editable}
+          weekly={props.weekly}
+          asks={props.asks}
+          onPicks={props.onPicks}
+        />
+      ))}
+    </Group>
+  ))
+}
+
+function Heading(props: { editable: boolean }) {
+  return (
+    <div className="flex flex-col gap-xs">
+      <SectionTitle>{LAKE_TABLES}</SectionTitle>
+      <p className="max-w-message text-text-2">{SECTION_LEAD}</p>
+      {!props.editable && <p className="max-w-message text-text-2">{ONLY_COPY_MANAGER}</p>}
+    </div>
+  )
+}
+
+/** What the last "Salvar", run or stop said: the effect of the date once saved, or why it did not go. */
+function Outcome(props: { note: string | null; failure: string | null }) {
+  return (
+    <>
+      {props.note !== null && (
+        <p role="status" className="max-w-message">
+          {props.note}
+        </p>
+      )}
+      {props.failure !== null && <Alert tone="danger">{props.failure}</Alert>}
+    </>
+  )
+}
+
+/** The system's other tables, folded away, to mark one more for the lake. */
+function OtherTables(props: {
+  all: readonly Table[]
+  entry: ConnectorEntry
+  others: Table[]
+  picks: Picks
+  refusal: string | null
+  onPicks: (picks: Picks) => void
+}) {
+  return (
+    <Collapsible>
+      <CollapsibleTrigger className="inline-flex h-control items-center gap-xs rounded-control text-label text-text-2 hover:text-text">
+        <ChevronDownIcon aria-hidden="true" className="size-4" />
+        {otherTablesText(props.entry.name, props.others.length)}
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <LakePicker
+          entry={props.entry}
+          tables={props.others}
+          all={props.all}
+          picks={props.picks}
+          refusal={props.refusal}
+          search={false}
+          onPicks={props.onPicks}
+        />
+      </CollapsibleContent>
+    </Collapsible>
+  )
+}
+
+/** "Ler tudo de novo" and "Salvar" with a table unmarked, each asked before it is sent. */
+function Confirmations(props: {
+  system: string
+  edit: Edit
+  writes: ReturnType<typeof useCopyWrites>
+}) {
+  const { edit, writes } = props
+  return (
+    <>
+      <ReadAgainDialog
+        open={edit.reading}
+        since={edit.savedSince}
+        system={props.system}
+        tables={edit.copied}
+        pending={writes.pending}
+        onConfirm={() => void writes.start({ whole: true })}
+        onCancel={() => edit.setReading(false)}
+      />
+      <LeaveDialog
+        open={edit.confirming}
+        tables={edit.leaving}
+        pending={writes.saving}
+        onConfirm={() => void writes.submit().then(() => edit.setConfirming(false))}
+        onCancel={() => edit.setConfirming(false)}
+      />
+    </>
+  )
+}
+
+/**
+ * The copied tables of a connection and everything that changes them: the boxes, the other tables
+ * of the system, the interval, "Desde" and "Leitura inteira", "Salvar", "Rodar agora" and
+ * "Ler tudo de novo".
+ * Who does not manage copies sees the same controls turned off, with the sentence that says who can.
+ */
+export function CopiedTables(props: Props & { editable: boolean; readAt: number }) {
+  const edit = useCopyEdit(props)
+  const writes = useCopyWrites(props, edit)
+  const { picks, setPicks, interval, setInterval, since, setSince, savedSince } = edit
+  const { copied, others, dirty, setReading, leaving, setConfirming } = edit
+  const { note, failure, nameRefusal, running, submit, start } = writes
+  const shared = { all: props.lake.tables, entry: props.entry, picks, onPicks: setPicks }
+  return (
+    <section aria-label={LAKE_TABLES} className="flex flex-col gap-lg">
+      <Heading editable={props.editable} />
+      <CopiedList
+        tables={copied}
+        {...shared}
+        since={props.lake.startDate}
+        running={running}
+        editable={props.editable}
+        weekly={props.lake.nextFull !== null}
+        asks={writes.asks}
+      />
+      {props.editable && others.length > 0 && (
+        <OtherTables {...shared} others={others} refusal={nameRefusal} />
+      )}
+      <Controls
+        editable={props.editable}
+        interval={interval}
+        since={since}
+        savedSince={savedSince}
+        fullRead={edit.fullRead}
+        nextFull={edit.fullRead === edit.savedFullRead ? props.lake.nextFull : null}
+        dirty={dirty}
+        saving={writes.saving}
+        onInterval={setInterval}
+        onSince={setSince}
+        onFullRead={edit.setFullRead}
+        onSave={() => (leaving.length > 0 ? setConfirming(true) : void submit())}
+      />
+      <Outcome note={dirty ? null : note} failure={failure} />
+      <RunBar
+        lake={props.lake}
+        readAt={props.readAt}
+        editable={props.editable}
+        running={running}
+        stale={since !== savedSince}
+        stop={writes.stop}
+        onRun={() => void start({ whole: false })}
+        onReadAgain={() => setReading(true)}
+      />
+      <Confirmations system={props.entry.name} edit={edit} writes={writes} />
+    </section>
+  )
+}

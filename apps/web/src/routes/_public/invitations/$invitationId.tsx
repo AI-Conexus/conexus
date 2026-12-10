@@ -1,7 +1,10 @@
 import { InvitationId } from '@conexus/hub-api'
 import { createFileRoute } from '@tanstack/react-router'
-import { InvitationEntry, InvitationNotFound } from '../../../hub/identity/invitation.tsx'
-import { receivedInvitationQuery } from '../../../hub/identity/queries.ts'
+import { receivedInvitationQuery } from '../../../hub/identity/api/queries.ts'
+import {
+  InvitationEntry,
+  InvitationNotFound,
+} from '../../../hub/identity/components/invitation.tsx'
 import { idOrNotFound, readOrNotFound } from '../../../platform/hub.ts'
 
 export const Route = createFileRoute('/_public/invitations/$invitationId')({

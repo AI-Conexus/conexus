@@ -50,10 +50,13 @@ const GOOD_IMPORTS: Record<string, string> = {
   'apps/server/src/platform/database.test.ts': './test-database.ts',
   'apps/server/src/hub/a/ok2.test.ts': '../../platform/test-database.ts',
   'apps/web/src/ui/button.ts': '../platform/hub.ts',
-  'apps/web/src/routes/ok.ts': '../hub/b/inner.ts',
+  'apps/web/src/routes/ok.ts': '../hub/b/utils/inner.ts',
   // A pair of the allowed list of web subjects.
-  'apps/web/src/hub/copies/ok.ts': '../connectors/queries.ts',
-  'apps/web/src/hub/a/queries.ts': '@conexus/hub-api',
+  'apps/web/src/hub/copies/utils/ok.ts': '../../connectors/api/queries.ts',
+  // The two kinds of file that stay at a subject's root.
+  'apps/web/src/hub/status/lake-text.ts': '../../platform/hub.ts',
+  'apps/web/src/hub/status/test-hub.ts': '../../platform/hub.ts',
+  'apps/web/src/hub/a/api/queries.ts': '@conexus/hub-api',
   'apps/web/src/platform/hub.ts': '@conexus/client',
   'apps/web/src/routeTree.gen.ts': './platform/hub.ts',
   'apps/server/src/harness/a/agent.ts': '@mastra/core/agent',
@@ -62,7 +65,7 @@ const GOOD_IMPORTS: Record<string, string> = {
   'packages/agents/src/e2b/builder-template.ts': 'e2b',
   'packages/agents/src/e2b/machines.ts': '@mastra/e2b',
   'packages/agents/src/builder/ok.test.ts': '../e2b/builder-template.ts',
-  'apps/web/src/hub/model-accounts/conversation.ts': '@mastra/client-js',
+  'apps/web/src/hub/model-accounts/api/conversation.ts': '@mastra/client-js',
   'apps/server/src/hub/connectors/executor.ts': '@conexus/connectors',
   'tests/e2e/live-hub.ts': '@conexus/connectors',
   'apps/extraction/tap/src/ok.ts': '@conexus/connectors',
@@ -104,8 +107,8 @@ before(() => {
     'apps/server/src/main.ts',
     'apps/server/src/platform/test-database.ts',
     'apps/server/src/hub/a/public.ts',
-    'apps/web/src/hub/b/inner.ts',
-    'apps/web/src/hub/connectors/queries.ts',
+    'apps/web/src/hub/b/utils/inner.ts',
+    'apps/web/src/hub/connectors/api/queries.ts',
   ]) {
     files[file] ??= PUBLIC
   }

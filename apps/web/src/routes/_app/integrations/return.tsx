@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
-import { SignInReturn } from '../../../hub/connectors/sign-in-return.tsx'
+import { SignInReturn } from '../../../hub/connectors/components/sign-in-return.tsx'
 
 // What the provider appends to the redirect address; anything else in it is ignored, and the page
 // takes all of it out of the address before it calls the Hub.

@@ -1,0 +1,201 @@
+import type { CompanyId, TreatmentModelId, TreatTest } from '@conexus/hub-api'
+import {
+  LAKE_TABLE_NAME_MAX,
+  ProposeTreatment,
+  ProposeTreatmentVersion,
+  TREATMENT_DESCRIPTION_MAX,
+  TREATMENT_SQL_MAX,
+} from '@conexus/hub-api'
+import { useMutation } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
+import { useRef, useState } from 'react'
+import { Button } from '../../../ui/button.tsx'
+import { Dialog, DialogContent, DialogTrigger } from '../../../ui/dialog.tsx'
+import {
+  CodeField,
+  Form,
+  FormAlert,
+  SubmitButton,
+  TextField,
+  useSchemaForm,
+} from '../../../ui/form.tsx'
+import { sendProposal, sendVersion } from '../api/queries.ts'
+import {
+  DESCRIPTION_LABEL,
+  NAME_INVALID,
+  NAME_LABEL,
+  NEW_TREATMENT,
+  PROPOSE_CHANGE,
+  SAVE,
+  SAVING,
+  SQL_LABEL,
+  SQL_REQUIRED,
+} from '../text.ts'
+import { refusalOf } from '../utils/proposal-refusal.ts'
+import { DraftTests, draftOf } from '../utils/tests-draft.ts'
+import { TestFields } from './tests-fields.tsx'
+
+const NewProposal = ProposeTreatment.extend({ tests: DraftTests })
+const Change = ProposeTreatmentVersion.extend({ tests: DraftTests })
+
+function Texts(props: { companyId: CompanyId; named: boolean }) {
+  return (
+    <>
+      {props.named && (
+        <TextField
+          name="name"
+          type="text"
+          autoComplete="off"
+          label={NAME_LABEL}
+          maxLength={LAKE_TABLE_NAME_MAX}
+          invalid={NAME_INVALID}
+        />
+      )}
+      <TextField
+        name="description"
+        type="text"
+        autoComplete="off"
+        label={DESCRIPTION_LABEL}
+        maxLength={TREATMENT_DESCRIPTION_MAX}
+      />
+      <CodeField
+        name="sql"
+        label={SQL_LABEL}
+        invalid={SQL_REQUIRED}
+        maxLength={TREATMENT_SQL_MAX}
+      />
+      <TestFields companyId={props.companyId} />
+    </>
+  )
+}
+
+function NewForm(props: { companyId: CompanyId; onSaved: (id: TreatmentModelId) => void }) {
+  const send = useMutation(sendProposal)
+  const form = useSchemaForm(NewProposal, {
+    name: '',
+    description: '',
+    sql: '',
+    tests: [],
+  })
+  return (
+    <Form
+      form={form}
+      onSubmit={async (values) => {
+        try {
+          const saved = await send.mutateAsync({
+            params: { companyId: props.companyId },
+            body: values,
+          })
+          props.onSaved(saved.id)
+        } catch (error) {
+          const { field, text } = refusalOf(error, form.getValues('tests'))
+          form.setError(field ?? 'root.server', {
+            type: 'server',
+            message: text,
+          })
+        }
+      }}
+    >
+      <Texts companyId={props.companyId} named />
+      <FormAlert />
+      <SubmitButton idle={SAVE} pending={SAVING} />
+    </Form>
+  )
+}
+
+function ChangeForm(props: {
+  companyId: CompanyId
+  modelId: TreatmentModelId
+  sql: string
+  description: string
+  tests: readonly TreatTest[]
+  onSaved: () => void
+}) {
+  const send = useMutation(sendVersion)
+  const form = useSchemaForm(Change, {
+    sql: props.sql,
+    description: props.description,
+    tests: props.tests.map(draftOf),
+  })
+  return (
+    <Form
+      form={form}
+      onSubmit={async (values) => {
+        try {
+          await send.mutateAsync({
+            params: { companyId: props.companyId, modelId: props.modelId },
+            body: values,
+          })
+          props.onSaved()
+        } catch (error) {
+          const { field, text } = refusalOf(error, form.getValues('tests'))
+          // A new version has no name to blame.
+          form.setError(field === null || field === 'name' ? 'root.server' : field, {
+            type: 'server',
+            message: text,
+          })
+        }
+      }}
+    >
+      <Texts companyId={props.companyId} named={false} />
+      <FormAlert />
+      <SubmitButton idle={SAVE} pending={SAVING} />
+    </Form>
+  )
+}
+
+function Opened(props: { label: string; children: (close: () => void) => ReactNode }) {
+  const [open, setOpen] = useState(false)
+  const popup = useRef<HTMLDivElement>(null)
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger render={<Button />}>{props.label}</DialogTrigger>
+      <DialogContent
+        ref={popup}
+        title={props.label}
+        size="ask"
+        initialFocus={(openedBy) =>
+          openedBy === 'touch'
+            ? popup.current
+            : popup.current?.querySelector<HTMLElement>('input, textarea')
+        }
+      >
+        {props.children(() => setOpen(false))}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** Novo tratamento: the empty form; once saved the person lands on the new treatment, which waits for the yes. */
+export function NewTreatment({ companyId }: { companyId: CompanyId }) {
+  const navigate = useNavigate()
+  return (
+    <Opened label={NEW_TREATMENT}>
+      {() => (
+        <NewForm
+          companyId={companyId}
+          onSaved={(modelId) =>
+            void navigate({
+              to: '/companies/$companyId/data/business/$modelId',
+              params: { companyId, modelId },
+            })
+          }
+        />
+      )}
+    </Opened>
+  )
+}
+
+/** Propor mudança: the form with the bound version's SQL, tests and the description, saved as a new proposal that leaves the bound version in place. */
+export function ProposeChange(props: {
+  companyId: CompanyId
+  modelId: TreatmentModelId
+  sql: string
+  description: string
+  tests: readonly TreatTest[]
+}) {
+  return (
+    <Opened label={PROPOSE_CHANGE}>{(close) => <ChangeForm {...props} onSaved={close} />}</Opened>
+  )
+}

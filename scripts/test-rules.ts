@@ -61,8 +61,8 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
   ],
   'web-subject-imports-only-allowed-subjects': [
     'apps/web/src/hub/status/x.ts',
-    '../identity/queries.ts',
-    { 'apps/web/src/hub/identity/queries.ts': PUBLIC },
+    '../identity/api/queries.ts',
+    { 'apps/web/src/hub/identity/api/queries.ts': PUBLIC },
   ],
   'hub-does-not-import-harness': [
     'apps/server/src/hub/a/h.ts',
@@ -171,6 +171,11 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
   'web-tree-shape': [
     'apps/web/src/components/button.ts',
     '../platform/hub.ts',
+    { 'apps/web/src/platform/hub.ts': PUBLIC },
+  ],
+  'web-subject-shape': [
+    'apps/web/src/hub/status/loose.ts',
+    '../../platform/hub.ts',
     { 'apps/web/src/platform/hub.ts': PUBLIC },
   ],
   'web-support-does-not-import-subject': [

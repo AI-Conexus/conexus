@@ -1,8 +1,8 @@
 import { createFileRoute, useRouter } from '@tanstack/react-router'
 import { NetworkIcon } from 'lucide-react'
-import { companyQuery, everyMemberQuery } from '../../../../../hub/identity/queries.ts'
-import { teamsQuery } from '../../../../../hub/identity/team-queries.ts'
-import { TEAMS_TEXT, Teams, TeamsPending } from '../../../../../hub/identity/teams.tsx'
+import { companyQuery, everyMemberQuery } from '../../../../../hub/identity/api/queries.ts'
+import { teamsQuery } from '../../../../../hub/identity/api/team-queries.ts'
+import { TEAMS_TEXT, Teams, TeamsPending } from '../../../../../hub/identity/components/teams.tsx'
 import { readOrNotFound } from '../../../../../platform/hub.ts'
 import { ReadFailure } from '../../../../../ui/states.tsx'
 

@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
-import { PreparationCard } from '../../../../hub/identity/preparation-card.tsx'
-import { accountsQuery } from '../../../../hub/model-accounts/queries.ts'
-import { Home } from '../../../../hub/projects/home.tsx'
-import { MyAppsBlock } from '../../../../hub/projects/my-apps-block.tsx'
-import { ProjectsBlock } from '../../../../hub/projects/projects-block.tsx'
+import { PreparationCard } from '../../../../hub/identity/components/preparation-card.tsx'
+import { accountsQuery } from '../../../../hub/model-accounts/api/queries.ts'
+import { Home } from '../../../../hub/projects/components/home.tsx'
+import { MyAppsBlock } from '../../../../hub/projects/components/my-apps-block.tsx'
+import { ProjectsBlock } from '../../../../hub/projects/components/projects-block.tsx'
 import { greetingOf } from '../../../../platform/dates.ts'
 
 /** What the company still needs, for whoever invites people (an owner or an administrator). */

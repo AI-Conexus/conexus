@@ -1555,6 +1555,1206 @@
     {
       "from": "apps/web/src/harness/observational-memory/settings.tsx",
       "to": "apps/web/src/hub/observational-memory/settings.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/access/access.test.tsx",
+      "to": "apps/web/src/hub/access/components/access.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/access/access.tsx",
+      "to": "apps/web/src/hub/access/components/access.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/access/choices.tsx",
+      "to": "apps/web/src/hub/access/components/choices.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/access/queries.ts",
+      "to": "apps/web/src/hub/access/api/queries.ts"
+    },
+    {
+      "from": "apps/web/src/hub/apps/app-refused.test.tsx",
+      "to": "apps/web/src/hub/apps/components/app-refused.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/apps/app-refused.tsx",
+      "to": "apps/web/src/hub/apps/components/app-refused.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/apps/data-rows.tsx",
+      "to": "apps/web/src/hub/apps/components/data-rows.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/apps/data.test.tsx",
+      "to": "apps/web/src/hub/apps/components/data.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/apps/data.tsx",
+      "to": "apps/web/src/hub/apps/components/data.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/apps/params.ts",
+      "to": "apps/web/src/hub/apps/utils/params.ts"
+    },
+    {
+      "from": "apps/web/src/hub/apps/preview/preview.test.tsx",
+      "to": "apps/web/src/hub/apps/components/preview/preview.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/apps/preview/preview.tsx",
+      "to": "apps/web/src/hub/apps/components/preview/preview.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/apps/preview/queries.ts",
+      "to": "apps/web/src/hub/apps/components/preview/queries.ts"
+    },
+    {
+      "from": "apps/web/src/hub/apps/preview/stage.tsx",
+      "to": "apps/web/src/hub/apps/components/preview/stage.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/apps/preview/webkit.ts",
+      "to": "apps/web/src/hub/apps/components/preview/webkit.ts"
+    },
+    {
+      "from": "apps/web/src/hub/apps/publish.tsx",
+      "to": "apps/web/src/hub/apps/components/publish.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/apps/queries.ts",
+      "to": "apps/web/src/hub/apps/api/queries.ts"
+    },
+    {
+      "from": "apps/web/src/hub/apps/versions.test.tsx",
+      "to": "apps/web/src/hub/apps/components/versions.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/apps/versions.tsx",
+      "to": "apps/web/src/hub/apps/components/versions.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/connection-page.tsx",
+      "to": "apps/web/src/hub/connectors/components/connection-page.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/fixtures.ts",
+      "to": "apps/web/src/hub/connectors/utils/fixtures.ts"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/full-read-field.tsx",
+      "to": "apps/web/src/hub/connectors/components/full-read-field.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/integrations-oauth.test.tsx",
+      "to": "apps/web/src/hub/connectors/components/integrations-oauth.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/integrations-states.test.tsx",
+      "to": "apps/web/src/hub/connectors/components/integrations-states.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/integrations-testar.test.tsx",
+      "to": "apps/web/src/hub/connectors/components/integrations-testar.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/integrations.test.tsx",
+      "to": "apps/web/src/hub/connectors/components/integrations.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/integrations.tsx",
+      "to": "apps/web/src/hub/connectors/components/integrations.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/interval-field.tsx",
+      "to": "apps/web/src/hub/connectors/components/interval-field.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/lake-column-type.test.tsx",
+      "to": "apps/web/src/hub/connectors/components/lake-column-type.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/lake-copied-controls.tsx",
+      "to": "apps/web/src/hub/connectors/components/lake-copied-controls.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/lake-copied-guards.test.tsx",
+      "to": "apps/web/src/hub/connectors/components/lake-copied-guards.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/lake-copied-row.tsx",
+      "to": "apps/web/src/hub/connectors/components/lake-copied-row.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/lake-copied.tsx",
+      "to": "apps/web/src/hub/connectors/components/lake-copied.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/lake-copy-runs.test.tsx",
+      "to": "apps/web/src/hub/connectors/components/lake-copy-runs.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/lake-copy-runs.tsx",
+      "to": "apps/web/src/hub/connectors/components/lake-copy-runs.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/lake-emptied.test.tsx",
+      "to": "apps/web/src/hub/connectors/components/lake-emptied.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/lake-fixtures.ts",
+      "to": "apps/web/src/hub/connectors/utils/lake-fixtures.ts"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/lake-follow.test.tsx",
+      "to": "apps/web/src/hub/connectors/components/lake-follow.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/lake-full-read.test.tsx",
+      "to": "apps/web/src/hub/connectors/components/lake-full-read.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/lake-lists.test.tsx",
+      "to": "apps/web/src/hub/connectors/components/lake-lists.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/lake-pick.test.tsx",
+      "to": "apps/web/src/hub/connectors/utils/lake-pick.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/lake-pick.ts",
+      "to": "apps/web/src/hub/connectors/utils/lake-pick.ts"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/lake-picker.tsx",
+      "to": "apps/web/src/hub/connectors/components/lake-picker.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/lake-progress.test.tsx",
+      "to": "apps/web/src/hub/connectors/components/lake-progress.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/lake-queries.ts",
+      "to": "apps/web/src/hub/connectors/api/lake-queries.ts"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/lake-read-again.tsx",
+      "to": "apps/web/src/hub/connectors/components/lake-read-again.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/lake-roles.test.tsx",
+      "to": "apps/web/src/hub/connectors/components/lake-roles.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/lake-rows.test.tsx",
+      "to": "apps/web/src/hub/connectors/components/lake-rows.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/lake-since.test.tsx",
+      "to": "apps/web/src/hub/connectors/components/lake-since.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/lake-stop.test.tsx",
+      "to": "apps/web/src/hub/connectors/components/lake-stop.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/lake-tables.test.tsx",
+      "to": "apps/web/src/hub/connectors/components/lake-tables.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/lake-tables.tsx",
+      "to": "apps/web/src/hub/connectors/components/lake-tables.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/lake-tabs.test.tsx",
+      "to": "apps/web/src/hub/connectors/components/lake-tabs.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/link-access.tsx",
+      "to": "apps/web/src/hub/connectors/components/link-access.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/link-dialog.tsx",
+      "to": "apps/web/src/hub/connectors/components/link-dialog.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/link-fields.tsx",
+      "to": "apps/web/src/hub/connectors/components/link-fields.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/link-flow.ts",
+      "to": "apps/web/src/hub/connectors/utils/link-flow.ts"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/link-page.test.tsx",
+      "to": "apps/web/src/hub/connectors/components/link-page.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/link-page.tsx",
+      "to": "apps/web/src/hub/connectors/components/link-page.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/link-send.tsx",
+      "to": "apps/web/src/hub/connectors/components/link-send.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/link-steps.tsx",
+      "to": "apps/web/src/hub/connectors/components/link-steps.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/link-window-copy.test.tsx",
+      "to": "apps/web/src/hub/connectors/components/link-window-copy.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/link-window-send.test.tsx",
+      "to": "apps/web/src/hub/connectors/components/link-window-send.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/link-window-steps.test.tsx",
+      "to": "apps/web/src/hub/connectors/components/link-window-steps.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/link-window.test.tsx",
+      "to": "apps/web/src/hub/connectors/components/link-window.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/link-window.tsx",
+      "to": "apps/web/src/hub/connectors/components/link-window.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/logo.tsx",
+      "to": "apps/web/src/hub/connectors/components/logo.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/may.ts",
+      "to": "apps/web/src/hub/connectors/utils/may.ts"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/notes.test.tsx",
+      "to": "apps/web/src/hub/connectors/components/notes.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/notes.tsx",
+      "to": "apps/web/src/hub/connectors/components/notes.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/queries.ts",
+      "to": "apps/web/src/hub/connectors/api/queries.ts"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/run-badge.tsx",
+      "to": "apps/web/src/hub/connectors/components/run-badge.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/said.test.tsx",
+      "to": "apps/web/src/hub/connectors/components/said.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/said.tsx",
+      "to": "apps/web/src/hub/connectors/components/said.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/sign-in-return.test.tsx",
+      "to": "apps/web/src/hub/connectors/components/sign-in-return.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/sign-in-return.tsx",
+      "to": "apps/web/src/hub/connectors/components/sign-in-return.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/since-field.tsx",
+      "to": "apps/web/src/hub/connectors/components/since-field.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/unlink-dialog.test.tsx",
+      "to": "apps/web/src/hub/connectors/components/unlink-dialog.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/connectors/unlink-dialog.tsx",
+      "to": "apps/web/src/hub/connectors/components/unlink-dialog.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/copies/apps-layer.test.tsx",
+      "to": "apps/web/src/hub/copies/components/apps-layer.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/copies/apps-layer.tsx",
+      "to": "apps/web/src/hub/copies/components/apps-layer.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/copies/data-lake-rule.test.tsx",
+      "to": "apps/web/src/hub/copies/components/data-lake-rule.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/copies/data-page.test.tsx",
+      "to": "apps/web/src/hub/copies/components/data-page.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/copies/data-page.tsx",
+      "to": "apps/web/src/hub/copies/components/data-page.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/copies/data-systems.ts",
+      "to": "apps/web/src/hub/copies/utils/data-systems.ts"
+    },
+    {
+      "from": "apps/web/src/hub/copies/data-tree.test.tsx",
+      "to": "apps/web/src/hub/copies/components/data-tree.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/copies/data-tree.tsx",
+      "to": "apps/web/src/hub/copies/components/data-tree.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/copies/lake-detail.test.tsx",
+      "to": "apps/web/src/hub/copies/components/lake-detail.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/copies/lake-detail.tsx",
+      "to": "apps/web/src/hub/copies/components/lake-detail.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/copies/lake-follow.test.tsx",
+      "to": "apps/web/src/hub/copies/components/lake-follow.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/copies/lake-label.test.tsx",
+      "to": "apps/web/src/hub/copies/components/lake-label.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/copies/lake-list.test.tsx",
+      "to": "apps/web/src/hub/copies/components/lake-list.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/copies/lake-list.tsx",
+      "to": "apps/web/src/hub/copies/components/lake-list.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/copies/lake-queries.ts",
+      "to": "apps/web/src/hub/copies/api/lake-queries.ts"
+    },
+    {
+      "from": "apps/web/src/hub/copies/lake-runs.test.tsx",
+      "to": "apps/web/src/hub/copies/components/lake-runs.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/copies/lake-runs.tsx",
+      "to": "apps/web/src/hub/copies/components/lake-runs.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/copies/lake-state.tsx",
+      "to": "apps/web/src/hub/copies/components/lake-state.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/copies/lake-tabs.tsx",
+      "to": "apps/web/src/hub/copies/components/lake-tabs.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/copies/member.ts",
+      "to": "apps/web/src/hub/copies/utils/member.ts"
+    },
+    {
+      "from": "apps/web/src/hub/copies/query-block.tsx",
+      "to": "apps/web/src/hub/copies/components/query-block.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/copies/search.ts",
+      "to": "apps/web/src/hub/copies/utils/search.ts"
+    },
+    {
+      "from": "apps/web/src/hub/data/admin-entries.test.tsx",
+      "to": "apps/web/src/hub/data/components/admin-entries.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/data/admin-entries.tsx",
+      "to": "apps/web/src/hub/data/components/admin-entries.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/data/csv.test.tsx",
+      "to": "apps/web/src/hub/data/utils/csv.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/data/csv.ts",
+      "to": "apps/web/src/hub/data/utils/csv.ts"
+    },
+    {
+      "from": "apps/web/src/hub/data/data-reads.test.tsx",
+      "to": "apps/web/src/hub/data/components/data-reads.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/data/data-reads.tsx",
+      "to": "apps/web/src/hub/data/components/data-reads.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/data/export-reads.test.tsx",
+      "to": "apps/web/src/hub/data/components/export-reads.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/data/export-reads.tsx",
+      "to": "apps/web/src/hub/data/components/export-reads.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/data/queries.ts",
+      "to": "apps/web/src/hub/data/api/queries.ts"
+    },
+    {
+      "from": "apps/web/src/hub/data/read-detail.test.tsx",
+      "to": "apps/web/src/hub/data/components/read-detail.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/data/read-detail.tsx",
+      "to": "apps/web/src/hub/data/components/read-detail.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/identity/account-menu.test.tsx",
+      "to": "apps/web/src/hub/identity/components/account-menu.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/identity/account-menu.tsx",
+      "to": "apps/web/src/hub/identity/components/account-menu.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/identity/app-users.tsx",
+      "to": "apps/web/src/hub/identity/components/app-users.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/identity/cancel-invitation-form.tsx",
+      "to": "apps/web/src/hub/identity/components/cancel-invitation-form.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/identity/company-general.test.tsx",
+      "to": "apps/web/src/hub/identity/components/company-general.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/identity/company-general.tsx",
+      "to": "apps/web/src/hub/identity/components/company-general.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/identity/company-switcher.test.tsx",
+      "to": "apps/web/src/hub/identity/components/company-switcher.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/identity/company-switcher.tsx",
+      "to": "apps/web/src/hub/identity/components/company-switcher.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/identity/enter-company.ts",
+      "to": "apps/web/src/hub/identity/utils/enter-company.ts"
+    },
+    {
+      "from": "apps/web/src/hub/identity/forgot-password-form.test.tsx",
+      "to": "apps/web/src/hub/identity/components/forgot-password-form.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/identity/forgot-password-form.tsx",
+      "to": "apps/web/src/hub/identity/components/forgot-password-form.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/identity/invitation-app.test.tsx",
+      "to": "apps/web/src/hub/identity/components/invitation-app.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/identity/invitation.test.tsx",
+      "to": "apps/web/src/hub/identity/components/invitation.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/identity/invitation.tsx",
+      "to": "apps/web/src/hub/identity/components/invitation.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/identity/invitations.test.tsx",
+      "to": "apps/web/src/hub/identity/components/invitations.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/identity/invite-fields.tsx",
+      "to": "apps/web/src/hub/identity/components/invite-fields.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/identity/invite-form.test.tsx",
+      "to": "apps/web/src/hub/identity/components/invite-form.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/identity/invite-form.tsx",
+      "to": "apps/web/src/hub/identity/components/invite-form.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/identity/member-actions.test.tsx",
+      "to": "apps/web/src/hub/identity/components/member-actions.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/identity/member-actions.tsx",
+      "to": "apps/web/src/hub/identity/components/member-actions.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/identity/member-fields.ts",
+      "to": "apps/web/src/hub/identity/utils/member-fields.ts"
+    },
+    {
+      "from": "apps/web/src/hub/identity/member-profile.test.tsx",
+      "to": "apps/web/src/hub/identity/components/member-profile.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/identity/member-profile.tsx",
+      "to": "apps/web/src/hub/identity/components/member-profile.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/identity/my-account.tsx",
+      "to": "apps/web/src/hub/identity/components/my-account.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/identity/no-company.tsx",
+      "to": "apps/web/src/hub/identity/components/no-company.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/identity/people.test.tsx",
+      "to": "apps/web/src/hub/identity/components/people.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/identity/people.tsx",
+      "to": "apps/web/src/hub/identity/components/people.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/identity/person-select.tsx",
+      "to": "apps/web/src/hub/identity/components/person-select.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/identity/preparation-card.tsx",
+      "to": "apps/web/src/hub/identity/components/preparation-card.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/identity/preparation.test.tsx",
+      "to": "apps/web/src/hub/identity/utils/preparation.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/identity/preparation.ts",
+      "to": "apps/web/src/hub/identity/utils/preparation.ts"
+    },
+    {
+      "from": "apps/web/src/hub/identity/queries.ts",
+      "to": "apps/web/src/hub/identity/api/queries.ts"
+    },
+    {
+      "from": "apps/web/src/hub/identity/role-badge.tsx",
+      "to": "apps/web/src/hub/identity/components/role-badge.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/identity/set-password-form.test.tsx",
+      "to": "apps/web/src/hub/identity/components/set-password-form.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/identity/set-password-form.tsx",
+      "to": "apps/web/src/hub/identity/components/set-password-form.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/identity/sign-in-form.test.tsx",
+      "to": "apps/web/src/hub/identity/components/sign-in-form.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/identity/sign-in-form.tsx",
+      "to": "apps/web/src/hub/identity/components/sign-in-form.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/identity/sign-out-button.tsx",
+      "to": "apps/web/src/hub/identity/components/sign-out-button.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/identity/sign-out.ts",
+      "to": "apps/web/src/hub/identity/utils/sign-out.ts"
+    },
+    {
+      "from": "apps/web/src/hub/identity/team-field.tsx",
+      "to": "apps/web/src/hub/identity/components/team-field.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/identity/team-queries.ts",
+      "to": "apps/web/src/hub/identity/api/team-queries.ts"
+    },
+    {
+      "from": "apps/web/src/hub/identity/teams.test.tsx",
+      "to": "apps/web/src/hub/identity/components/teams.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/identity/teams.tsx",
+      "to": "apps/web/src/hub/identity/components/teams.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/identity/use-companies.ts",
+      "to": "apps/web/src/hub/identity/hooks/use-companies.ts"
+    },
+    {
+      "from": "apps/web/src/hub/identity/welcome-company.tsx",
+      "to": "apps/web/src/hub/identity/components/welcome-company.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/identity/welcome-steps.test.tsx",
+      "to": "apps/web/src/hub/identity/components/welcome-steps.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/identity/welcome-team.tsx",
+      "to": "apps/web/src/hub/identity/components/welcome-team.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/identity/welcome.test.tsx",
+      "to": "apps/web/src/hub/identity/components/welcome.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/model-accounts/THIRD_PARTY_LICENSE.txt",
+      "to": "apps/web/src/hub/model-accounts/components/THIRD_PARTY_LICENSE.txt"
+    },
+    {
+      "from": "apps/web/src/hub/model-accounts/account-dialog.tsx",
+      "to": "apps/web/src/hub/model-accounts/components/account-dialog.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/model-accounts/account-dialogs.tsx",
+      "to": "apps/web/src/hub/model-accounts/components/account-dialogs.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/model-accounts/account-kinds.tsx",
+      "to": "apps/web/src/hub/model-accounts/components/account-kinds.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/model-accounts/account-menu.test.tsx",
+      "to": "apps/web/src/hub/model-accounts/components/account-menu.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/model-accounts/account-menu.tsx",
+      "to": "apps/web/src/hub/model-accounts/components/account-menu.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/model-accounts/account-row.tsx",
+      "to": "apps/web/src/hub/model-accounts/components/account-row.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/model-accounts/accounts-table.tsx",
+      "to": "apps/web/src/hub/model-accounts/components/accounts-table.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/model-accounts/choice.tsx",
+      "to": "apps/web/src/hub/model-accounts/components/choice.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/model-accounts/company-accounts.test.tsx",
+      "to": "apps/web/src/hub/model-accounts/components/company-accounts.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/model-accounts/company-accounts.tsx",
+      "to": "apps/web/src/hub/model-accounts/components/company-accounts.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/model-accounts/company-defaults.tsx",
+      "to": "apps/web/src/hub/model-accounts/components/company-defaults.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/model-accounts/connect.test.tsx",
+      "to": "apps/web/src/hub/model-accounts/components/connect.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/model-accounts/default-choice.tsx",
+      "to": "apps/web/src/hub/model-accounts/components/default-choice.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/model-accounts/defaults.test.tsx",
+      "to": "apps/web/src/hub/model-accounts/components/defaults.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/model-accounts/key-form.tsx",
+      "to": "apps/web/src/hub/model-accounts/components/key-form.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/model-accounts/link-account.tsx",
+      "to": "apps/web/src/hub/model-accounts/components/link-account.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/model-accounts/marks/claude-spark.svg",
+      "to": "apps/web/src/hub/model-accounts/components/marks/claude-spark.svg"
+    },
+    {
+      "from": "apps/web/src/hub/model-accounts/marks/google-g.svg",
+      "to": "apps/web/src/hub/model-accounts/components/marks/google-g.svg"
+    },
+    {
+      "from": "apps/web/src/hub/model-accounts/mine.test.tsx",
+      "to": "apps/web/src/hub/model-accounts/components/mine.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/model-accounts/model-accounts.test.tsx",
+      "to": "apps/web/src/hub/model-accounts/components/model-accounts.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/model-accounts/model-accounts.tsx",
+      "to": "apps/web/src/hub/model-accounts/components/model-accounts.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/model-accounts/model-choices.test.tsx",
+      "to": "apps/web/src/hub/model-accounts/components/model-choices.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/model-accounts/model-fallback.test.tsx",
+      "to": "apps/web/src/hub/model-accounts/components/model-fallback.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/model-accounts/model-fallback.tsx",
+      "to": "apps/web/src/hub/model-accounts/components/model-fallback.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/model-accounts/model-label.test.ts",
+      "to": "apps/web/src/hub/model-accounts/utils/model-label.test.ts"
+    },
+    {
+      "from": "apps/web/src/hub/model-accounts/model-label.ts",
+      "to": "apps/web/src/hub/model-accounts/utils/model-label.ts"
+    },
+    {
+      "from": "apps/web/src/hub/model-accounts/model-picker.tsx",
+      "to": "apps/web/src/hub/model-accounts/components/model-picker.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/model-accounts/my-accounts.tsx",
+      "to": "apps/web/src/hub/model-accounts/components/my-accounts.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/model-accounts/my-defaults.test.tsx",
+      "to": "apps/web/src/hub/model-accounts/components/my-defaults.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/model-accounts/my-defaults.tsx",
+      "to": "apps/web/src/hub/model-accounts/components/my-defaults.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/model-accounts/provider-choice.tsx",
+      "to": "apps/web/src/hub/model-accounts/components/provider-choice.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/model-accounts/provider-mark.tsx",
+      "to": "apps/web/src/hub/model-accounts/components/provider-mark.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/model-accounts/queries.ts",
+      "to": "apps/web/src/hub/model-accounts/api/queries.ts"
+    },
+    {
+      "from": "apps/web/src/hub/model-accounts/queue.tsx",
+      "to": "apps/web/src/hub/model-accounts/components/queue.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/model-accounts/rename-form.tsx",
+      "to": "apps/web/src/hub/model-accounts/components/rename-form.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/model-accounts/sign-in-form.tsx",
+      "to": "apps/web/src/hub/model-accounts/components/sign-in-form.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/model-accounts/sign-in.test.tsx",
+      "to": "apps/web/src/hub/model-accounts/components/sign-in.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/model-accounts/use-move-feedback.ts",
+      "to": "apps/web/src/hub/model-accounts/hooks/use-move-feedback.ts"
+    },
+    {
+      "from": "apps/web/src/hub/model-accounts/welcome-step.test.tsx",
+      "to": "apps/web/src/hub/model-accounts/components/welcome-step.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/network/add-domain.tsx",
+      "to": "apps/web/src/hub/network/components/add-domain.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/network/domain-words.tsx",
+      "to": "apps/web/src/hub/network/components/domain-words.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/network/network-form.test.tsx",
+      "to": "apps/web/src/hub/network/components/network-form.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/network/network-page.test.tsx",
+      "to": "apps/web/src/hub/network/components/network-page.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/network/open-all.tsx",
+      "to": "apps/web/src/hub/network/components/open-all.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/network/page.tsx",
+      "to": "apps/web/src/hub/network/components/page.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/network/queries.ts",
+      "to": "apps/web/src/hub/network/api/queries.ts"
+    },
+    {
+      "from": "apps/web/src/hub/notifications/bell.test.tsx",
+      "to": "apps/web/src/hub/notifications/components/bell.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/notifications/bell.tsx",
+      "to": "apps/web/src/hub/notifications/components/bell.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/notifications/queries.ts",
+      "to": "apps/web/src/hub/notifications/api/queries.ts"
+    },
+    {
+      "from": "apps/web/src/hub/observational-memory/queries.ts",
+      "to": "apps/web/src/hub/observational-memory/api/queries.ts"
+    },
+    {
+      "from": "apps/web/src/hub/observational-memory/settings.test.tsx",
+      "to": "apps/web/src/hub/observational-memory/components/settings.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/observational-memory/settings.tsx",
+      "to": "apps/web/src/hub/observational-memory/components/settings.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/operations/central-header.tsx",
+      "to": "apps/web/src/hub/operations/components/central-header.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/operations/client-fields.tsx",
+      "to": "apps/web/src/hub/operations/components/client-fields.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/operations/client.test.tsx",
+      "to": "apps/web/src/hub/operations/components/client.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/operations/client.tsx",
+      "to": "apps/web/src/hub/operations/components/client.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/operations/clients.test.tsx",
+      "to": "apps/web/src/hub/operations/components/clients.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/operations/clients.tsx",
+      "to": "apps/web/src/hub/operations/components/clients.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/operations/cnpj.ts",
+      "to": "apps/web/src/hub/operations/utils/cnpj.ts"
+    },
+    {
+      "from": "apps/web/src/hub/operations/correct-client-form.test.tsx",
+      "to": "apps/web/src/hub/operations/components/correct-client-form.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/operations/correct-client-form.tsx",
+      "to": "apps/web/src/hub/operations/components/correct-client-form.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/operations/delete-client-dialog.test.tsx",
+      "to": "apps/web/src/hub/operations/components/delete-client-dialog.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/operations/delete-client-dialog.tsx",
+      "to": "apps/web/src/hub/operations/components/delete-client-dialog.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/operations/finish-deletion.tsx",
+      "to": "apps/web/src/hub/operations/components/finish-deletion.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/operations/guard.ts",
+      "to": "apps/web/src/hub/operations/utils/guard.ts"
+    },
+    {
+      "from": "apps/web/src/hub/operations/lake.test.tsx",
+      "to": "apps/web/src/hub/operations/components/lake.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/operations/lake.tsx",
+      "to": "apps/web/src/hub/operations/components/lake.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/operations/leave-client.ts",
+      "to": "apps/web/src/hub/operations/utils/leave-client.ts"
+    },
+    {
+      "from": "apps/web/src/hub/operations/owner-invitation.tsx",
+      "to": "apps/web/src/hub/operations/components/owner-invitation.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/operations/queries.ts",
+      "to": "apps/web/src/hub/operations/api/queries.ts"
+    },
+    {
+      "from": "apps/web/src/hub/operations/register-client-form.test.tsx",
+      "to": "apps/web/src/hub/operations/components/register-client-form.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/operations/register-client-form.tsx",
+      "to": "apps/web/src/hub/operations/components/register-client-form.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/projects/about.tsx",
+      "to": "apps/web/src/hub/projects/components/about.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/projects/access.test.tsx",
+      "to": "apps/web/src/hub/projects/components/access.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/projects/access.tsx",
+      "to": "apps/web/src/hub/projects/components/access.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/projects/area.tsx",
+      "to": "apps/web/src/hub/projects/components/area.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/projects/delete-project-dialog.tsx",
+      "to": "apps/web/src/hub/projects/components/delete-project-dialog.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/projects/grant-dialog.tsx",
+      "to": "apps/web/src/hub/projects/components/grant-dialog.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/projects/home.test.tsx",
+      "to": "apps/web/src/hub/projects/components/home.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/projects/home.tsx",
+      "to": "apps/web/src/hub/projects/components/home.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/projects/my-apps-block.tsx",
+      "to": "apps/web/src/hub/projects/components/my-apps-block.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/projects/name-step.tsx",
+      "to": "apps/web/src/hub/projects/components/name-step.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/projects/new-project-dialog.tsx",
+      "to": "apps/web/src/hub/projects/components/new-project-dialog.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/projects/new-project.test.tsx",
+      "to": "apps/web/src/hub/projects/components/new-project.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/projects/params.ts",
+      "to": "apps/web/src/hub/projects/utils/params.ts"
+    },
+    {
+      "from": "apps/web/src/hub/projects/project-bar.test.tsx",
+      "to": "apps/web/src/hub/projects/components/project-bar.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/projects/project-cards.tsx",
+      "to": "apps/web/src/hub/projects/components/project-cards.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/projects/project-integrations-loader.test.tsx",
+      "to": "apps/web/src/hub/projects/components/project-integrations-loader.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/projects/project-integrations-revoke.test.tsx",
+      "to": "apps/web/src/hub/projects/components/project-integrations-revoke.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/projects/project-integrations-state.test.tsx",
+      "to": "apps/web/src/hub/projects/components/project-integrations-state.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/projects/project-integrations.test.tsx",
+      "to": "apps/web/src/hub/projects/components/project-integrations.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/projects/project-integrations.tsx",
+      "to": "apps/web/src/hub/projects/components/project-integrations.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/projects/project-people.test.tsx",
+      "to": "apps/web/src/hub/projects/components/project-people.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/projects/project-people.tsx",
+      "to": "apps/web/src/hub/projects/components/project-people.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/projects/project-phone.test.tsx",
+      "to": "apps/web/src/hub/projects/components/project-phone.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/projects/project-picker.tsx",
+      "to": "apps/web/src/hub/projects/components/project-picker.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/projects/project-rail.test.tsx",
+      "to": "apps/web/src/hub/projects/components/project-rail.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/projects/project-rail.tsx",
+      "to": "apps/web/src/hub/projects/components/project-rail.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/projects/project-state.ts",
+      "to": "apps/web/src/hub/projects/utils/project-state.ts"
+    },
+    {
+      "from": "apps/web/src/hub/projects/project.test.tsx",
+      "to": "apps/web/src/hub/projects/components/project.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/projects/project.tsx",
+      "to": "apps/web/src/hub/projects/components/project.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/projects/projects-block.tsx",
+      "to": "apps/web/src/hub/projects/components/projects-block.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/projects/projects.test.tsx",
+      "to": "apps/web/src/hub/projects/components/projects.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/projects/projects.tsx",
+      "to": "apps/web/src/hub/projects/components/projects.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/projects/publisher-left.test.tsx",
+      "to": "apps/web/src/hub/projects/components/publisher-left.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/projects/queries.ts",
+      "to": "apps/web/src/hub/projects/api/queries.ts"
+    },
+    {
+      "from": "apps/web/src/hub/projects/recent-projects.test.tsx",
+      "to": "apps/web/src/hub/projects/components/recent-projects.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/projects/recent-projects.tsx",
+      "to": "apps/web/src/hub/projects/components/recent-projects.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/projects/search.ts",
+      "to": "apps/web/src/hub/projects/utils/search.ts"
+    },
+    {
+      "from": "apps/web/src/hub/status/queries.ts",
+      "to": "apps/web/src/hub/status/api/queries.ts"
+    },
+    {
+      "from": "apps/web/src/hub/status/status-page.test.tsx",
+      "to": "apps/web/src/hub/status/components/status-page.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/status/status-page.tsx",
+      "to": "apps/web/src/hub/status/components/status-page.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/treatment/approve.test.tsx",
+      "to": "apps/web/src/hub/treatment/components/approve.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/treatment/approve.tsx",
+      "to": "apps/web/src/hub/treatment/components/approve.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/treatment/business-layer.tsx",
+      "to": "apps/web/src/hub/treatment/components/business-layer.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/treatment/may.ts",
+      "to": "apps/web/src/hub/treatment/utils/may.ts"
+    },
+    {
+      "from": "apps/web/src/hub/treatment/new-treatment-test-reasons.test.tsx",
+      "to": "apps/web/src/hub/treatment/components/new-treatment-test-reasons.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/treatment/new-treatment-tests.test.tsx",
+      "to": "apps/web/src/hub/treatment/components/new-treatment-tests.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/treatment/new-treatment.test.tsx",
+      "to": "apps/web/src/hub/treatment/components/new-treatment.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/treatment/new-treatment.tsx",
+      "to": "apps/web/src/hub/treatment/components/new-treatment.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/treatment/proposal-refusal.ts",
+      "to": "apps/web/src/hub/treatment/utils/proposal-refusal.ts"
+    },
+    {
+      "from": "apps/web/src/hub/treatment/queries.ts",
+      "to": "apps/web/src/hub/treatment/api/queries.ts"
+    },
+    {
+      "from": "apps/web/src/hub/treatment/table-refs.tsx",
+      "to": "apps/web/src/hub/treatment/components/table-refs.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/treatment/tabs.ts",
+      "to": "apps/web/src/hub/treatment/utils/tabs.ts"
+    },
+    {
+      "from": "apps/web/src/hub/treatment/tests-draft.ts",
+      "to": "apps/web/src/hub/treatment/utils/tests-draft.ts"
+    },
+    {
+      "from": "apps/web/src/hub/treatment/tests-fields.tsx",
+      "to": "apps/web/src/hub/treatment/components/tests-fields.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/treatment/treated-columns.tsx",
+      "to": "apps/web/src/hub/treatment/components/treated-columns.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/treatment/treated-follow.test.tsx",
+      "to": "apps/web/src/hub/treatment/components/treated-follow.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/treatment/treated-header.test.tsx",
+      "to": "apps/web/src/hub/treatment/components/treated-header.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/treatment/treated-layer.test.tsx",
+      "to": "apps/web/src/hub/treatment/components/treated-layer.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/treatment/treated-layer.tsx",
+      "to": "apps/web/src/hub/treatment/components/treated-layer.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/treatment/treated-screen.test.tsx",
+      "to": "apps/web/src/hub/treatment/components/treated-screen.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/treatment/treated-table.test.tsx",
+      "to": "apps/web/src/hub/treatment/components/treated-table.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/treatment/treated-table.tsx",
+      "to": "apps/web/src/hub/treatment/components/treated-table.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/treatment/treated-tabs.test.tsx",
+      "to": "apps/web/src/hub/treatment/components/treated-tabs.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/treatment/treated-tests.test.tsx",
+      "to": "apps/web/src/hub/treatment/components/treated-tests.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/treatment/treated-tests.tsx",
+      "to": "apps/web/src/hub/treatment/components/treated-tests.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/treatment/treatment-stop.test.tsx",
+      "to": "apps/web/src/hub/treatment/components/treatment-stop.test.tsx"
+    },
+    {
+      "from": "apps/web/src/hub/treatment/treatment-stop.tsx",
+      "to": "apps/web/src/hub/treatment/components/treatment-stop.tsx"
     }
   ],
   "doors": {

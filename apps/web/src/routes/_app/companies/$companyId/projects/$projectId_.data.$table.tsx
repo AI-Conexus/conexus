@@ -1,8 +1,8 @@
 import { listAppRows } from '@conexus/hub-api'
 import { createFileRoute } from '@tanstack/react-router'
-import { DataRows, RowsFailure } from '../../../../../hub/apps/data-rows.tsx'
-import { tableParams } from '../../../../../hub/apps/params.ts'
-import { appRowsQuery } from '../../../../../hub/apps/queries.ts'
+import { appRowsQuery } from '../../../../../hub/apps/api/queries.ts'
+import { DataRows, RowsFailure } from '../../../../../hub/apps/components/data-rows.tsx'
+import { tableParams } from '../../../../../hub/apps/utils/params.ts'
 import { readOrNotFound } from '../../../../../platform/hub.ts'
 import { Loading, NotFound } from '../../../../../ui/states.tsx'
 

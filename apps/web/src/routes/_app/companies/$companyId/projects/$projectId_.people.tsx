@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { projectParams } from '../../../../../hub/projects/params.ts'
-import { PeopleInProject } from '../../../../../hub/projects/project-people.tsx'
-import { projectQuery } from '../../../../../hub/projects/queries.ts'
+import { projectQuery } from '../../../../../hub/projects/api/queries.ts'
+import { PeopleInProject } from '../../../../../hub/projects/components/project-people.tsx'
+import { projectParams } from '../../../../../hub/projects/utils/params.ts'
 import { readOrNotFound } from '../../../../../platform/hub.ts'
 
 // Like Quem usa o app, a page of its own beside the Construir's workbench.

@@ -1,8 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { BrainIcon } from 'lucide-react'
-import { accountsQuery } from '../../../../../hub/model-accounts/queries.ts'
-import { observationalMemoryModelsQuery } from '../../../../../hub/observational-memory/queries.ts'
-import { ObservationalMemorySettings } from '../../../../../hub/observational-memory/settings.tsx'
+import { accountsQuery } from '../../../../../hub/model-accounts/api/queries.ts'
+import { observationalMemoryModelsQuery } from '../../../../../hub/observational-memory/api/queries.ts'
+import { ObservationalMemorySettings } from '../../../../../hub/observational-memory/components/settings.tsx'
 import { readOrNotFound } from '../../../../../platform/hub.ts'
 
 export const Route = createFileRoute('/_app/companies/$companyId_/settings/observational-memory')({

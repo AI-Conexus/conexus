@@ -1,15 +1,15 @@
 import { createFileRoute, notFound, useRouter } from '@tanstack/react-router'
 import { KeyRoundIcon } from 'lucide-react'
-import { Access, AccessPending } from '../../../../../hub/access/access.tsx'
 import {
   copiedTablesQuery,
   dataGrantsQuery,
   treatedTablesQuery,
-} from '../../../../../hub/access/queries.ts'
+} from '../../../../../hub/access/api/queries.ts'
+import { Access, AccessPending } from '../../../../../hub/access/components/access.tsx'
 import { ACCESS_TEXT } from '../../../../../hub/access/text.ts'
-import { connectionsQuery } from '../../../../../hub/connectors/queries.ts'
-import { companyQuery, everyMemberQuery } from '../../../../../hub/identity/queries.ts'
-import { teamsQuery } from '../../../../../hub/identity/team-queries.ts'
+import { connectionsQuery } from '../../../../../hub/connectors/api/queries.ts'
+import { companyQuery, everyMemberQuery } from '../../../../../hub/identity/api/queries.ts'
+import { teamsQuery } from '../../../../../hub/identity/api/team-queries.ts'
 import { readOrNotFound } from '../../../../../platform/hub.ts'
 import { ReadFailure } from '../../../../../ui/states.tsx'
 

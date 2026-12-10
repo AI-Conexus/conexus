@@ -6,8 +6,8 @@ import {
 } from '@conexus/hub-api'
 import type { Replies } from './layout-harness.ts'
 import { ok } from './layout-harness.ts'
-import { connectionOf as fixtureOf, SANKHYA } from './src/hub/connectors/fixtures.ts'
-import { readyLake } from './src/hub/connectors/lake-fixtures.ts'
+import { connectionOf as fixtureOf, SANKHYA } from './src/hub/connectors/utils/fixtures.ts'
+import { readyLake } from './src/hub/connectors/utils/lake-fixtures.ts'
 
 let made = 0
 

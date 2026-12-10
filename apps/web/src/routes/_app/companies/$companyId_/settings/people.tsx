@@ -2,13 +2,13 @@ import { listCompanyAppAccess, listMembers } from '@conexus/hub-api'
 import { createFileRoute } from '@tanstack/react-router'
 import { UsersIcon } from 'lucide-react'
 import { z } from 'zod'
-import { People } from '../../../../../hub/identity/people.tsx'
 import {
   companyAppAccessQuery,
   companyQuery,
   libraryInvitationsQuery,
   membersQuery,
-} from '../../../../../hub/identity/queries.ts'
+} from '../../../../../hub/identity/api/queries.ts'
+import { People } from '../../../../../hub/identity/components/people.tsx'
 import { readOrNotFound } from '../../../../../platform/hub.ts'
 
 const Search = z.object({
