@@ -8,7 +8,8 @@ import { SectionTitle } from '../../ui/list.tsx'
 import { Skeleton } from '../../ui/skeleton.tsx'
 import { Empty, NotFound, ReadFailure } from '../../ui/states.tsx'
 import { FramedTable, TableBody, TableCell, TableRow } from '../../ui/table.tsx'
-import { ActionDialog, isGone, PersonSelect } from '../identity/public.ts'
+import { ActionDialog, isGone } from '../identity/member-actions.tsx'
+import { PersonSelect } from '../identity/person-select.tsx'
 import { projectPeopleQuery, sendProjectShare, sendProjectUnshare } from './queries.ts'
 
 type Scope = { companyId: CompanyId; projectId: ProjectId }

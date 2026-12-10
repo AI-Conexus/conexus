@@ -221,14 +221,20 @@ function documentSections(root: string): [string, string[]][] {
   ])
 }
 
-/** Each folder with a public.ts and each workspace package that no page's `code` reaches into. */
+/** Each server folder with a public.ts, each web subject and each workspace package that no page's `code` reaches into. */
 function undocumented(root: string, pages: readonly Page[]): string[] {
   const code = pages.flatMap(({ page }) => page.code)
   // A path in code reaches a subject when it holds the subject's folder or lies inside it.
   function covered(folder: string): boolean {
     return code.some((path) => covers(path, folder) || covers(folder, path))
   }
-  const folders = found(root, 'apps/{server,web}/src/**/public.ts').map(dirname)
+  const webSubjects = found(root, 'apps/web/src/hub/*/**/*.{ts,tsx}').map((file) =>
+    file.split('/').slice(0, 5).join('/'),
+  )
+  const folders = [
+    ...found(root, 'apps/server/src/**/public.ts').map(dirname),
+    ...new Set(webSubjects),
+  ]
   const packages = workspaces(root).sort((a, b) => a.name.localeCompare(b.name))
   return [
     ...folders.filter((folder) => !covered(folder)),

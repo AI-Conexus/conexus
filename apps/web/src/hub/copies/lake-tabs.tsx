@@ -5,17 +5,14 @@ import { Fact } from '../../ui/fact.tsx'
 import { Empty } from '../../ui/states.tsx'
 import {
   DICTIONARY_OUT,
-  intervalText,
   LINES_STAY,
-  labelOf,
-  modeText,
   NAME_FIXED,
-  nativeText,
-  RunBadge,
   sinceOfTableText,
-  stoppedRunText,
   WHOLE_HISTORY,
-} from '../connectors/public.ts'
+} from '../connectors/lake-text.ts'
+import { intervalText, labelOf, modeText, stoppedRunText } from '../connectors/lake-words.ts'
+import { RunBadge } from '../connectors/run-badge.tsx'
+import { nativeText } from '../connectors/text.ts'
 import { whenText } from './lake-state.tsx'
 import {
   COLUMN_COLUMNS,

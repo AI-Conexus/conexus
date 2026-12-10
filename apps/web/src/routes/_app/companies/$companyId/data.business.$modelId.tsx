@@ -1,6 +1,7 @@
 import { TreatmentModelId } from '@conexus/hub-api'
 import { createFileRoute } from '@tanstack/react-router'
-import { BusinessModelPage, BusinessSearch } from '../../../../hub/treatment/public.ts'
+import { BusinessSearch } from '../../../../hub/treatment/tabs.ts'
+import { BusinessModelPage } from '../../../../hub/treatment/treated-table.tsx'
 import { idOrNotFound } from '../../../../platform/hub.ts'
 
 export const Route = createFileRoute('/_app/companies/$companyId/data/business/$modelId')({

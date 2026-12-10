@@ -1,10 +1,9 @@
 // The import law of code C3 to C8, data D19, testing T5 and web W1, W4 to W7, W13. Every rule below names
 // the guide rule it enforces; scripts/rules.test.ts plants one bad file per rule.
-// A subject is one folder of hub/ or harness/ on the server, and one folder of hub/ on the web. Revalidate by 2027-04-13.
+// A subject is one folder of hub/ or harness/ on the server, and one folder of hub/ on the web. The server's
+// subjects have a door; the web's are walled by .dependency-cruiser-web-subjects.cjs (W4). Revalidate by 2027-04-13.
 const SERVER = '^apps/server/src'
 const WEB = '^apps/web/src'
-// The helpers a web test shares are the files named test-*, in any folder of the web: they drive a subject's inside, and a test of another subject reads them (T5).
-const WEB_TEST_HELPER = `${WEB}/.*/test-[^/]+\\.tsx?$`
 // The door of a subject is the public.ts at its root, or a public-<name>.tsx there (Node strips no types from .tsx, so public.ts cannot re-export one); a file deeper in is the inside (C4).
 const PUBLIC_DOOR =
   '(^|/)(hub|harness)/[^/]+/public(-[a-z]+\\.tsx|\\.ts)$|^apps/server/src/mastra/index\\.ts$'
@@ -51,15 +50,15 @@ module.exports = {
     {
       name: 'subject-only-through-public',
       comment:
-        'C4, W4: another subject is reached only through its public.ts. A server test is held by T5 below, which also lets it use the test Hub.',
+        'C4: another subject of the server is reached only through its public.ts. A server test is held by T5 below, which also lets it use the test Hub.',
       severity: 'error',
       from: {
-        path: `^apps/(server|web)/src/(hub|harness)/([^/]+)/`,
-        pathNot: [`${SERVER}/.*\\.test\\.tsx?$`, TEST_HELPER, WEB_TEST_HELPER],
+        path: `${SERVER}/(hub|harness)/([^/]+)/`,
+        pathNot: [`${SERVER}/.*\\.test\\.tsx?$`, TEST_HELPER],
       },
       to: {
-        path: `^apps/$1/src/(hub|harness)/[^/]+/`,
-        pathNot: [`^apps/$1/src/$2/$3/`, PUBLIC_DOOR, TABLE_DOOR, WEB_TEST_HELPER],
+        path: `${SERVER}/(hub|harness)/[^/]+/`,
+        pathNot: [`${SERVER}/$1/$2/`, PUBLIC_DOOR, TABLE_DOOR],
       },
     },
     ...WEB_SUBJECTS,
@@ -242,13 +241,6 @@ module.exports = {
       severity: 'error',
       from: { path: `${WEB}/(ui|platform|brand)/` },
       to: { path: `${WEB}/(hub|routes)/` },
-    },
-    {
-      name: 'routes-reach-subject-through-public',
-      comment: 'W6: routes/ reaches a subject only through its public.ts.',
-      severity: 'error',
-      from: { path: `${WEB}/routes/` },
-      to: { path: `${WEB}/hub/`, pathNot: PUBLIC_DOOR },
     },
   ],
   options: {

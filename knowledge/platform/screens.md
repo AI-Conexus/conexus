@@ -39,12 +39,12 @@ The server keeps no list of these addresses. A `GET` or `HEAD` with no route, ou
 | Folder | What it holds |
 | --- | --- |
 | `routes/` | Who enters, what loads, which screen opens |
-| `hub/<subject>/` | One folder per subject: screens and `queries.ts`, reached through `public.ts` |
+| `hub/<subject>/` | One folder per subject: screens and `queries.ts`, imported file by file |
 | `ui/` | Pieces with no subject |
 | `platform/` | The call to the Hub, the cache, the attempt key, dates, theme |
 | `brand/` | Tokens, fonts, mark |
 
-[Web W1 and W4 to W6](../../docs/guides/web.md) say who may import whom.
+[Web W1 and W4 to W6](../../docs/guides/web.md) say who may import whom. A route imports any subject; a subject imports only the ones [`.dependency-cruiser-web-subjects.cjs`](../../.dependency-cruiser-web-subjects.cjs) lists for it.
 
 ### Pieces
 

@@ -50,9 +50,9 @@ const GOOD_IMPORTS: Record<string, string> = {
   'apps/server/src/platform/database.test.ts': './test-database.ts',
   'apps/server/src/hub/a/ok2.test.ts': '../../platform/test-database.ts',
   'apps/web/src/ui/button.ts': '../platform/hub.ts',
-  'apps/web/src/routes/ok.ts': '../hub/b/public.ts',
+  'apps/web/src/routes/ok.ts': '../hub/b/inner.ts',
   // A pair of the allowed list of web subjects.
-  'apps/web/src/hub/copies/ok.ts': '../connectors/public.ts',
+  'apps/web/src/hub/copies/ok.ts': '../connectors/queries.ts',
   'apps/web/src/hub/a/queries.ts': '@conexus/hub-api',
   'apps/web/src/platform/hub.ts': '@conexus/client',
   'apps/web/src/routeTree.gen.ts': './platform/hub.ts',
@@ -104,8 +104,8 @@ before(() => {
     'apps/server/src/main.ts',
     'apps/server/src/platform/test-database.ts',
     'apps/server/src/hub/a/public.ts',
-    'apps/web/src/hub/b/public.ts',
-    'apps/web/src/hub/connectors/public.ts',
+    'apps/web/src/hub/b/inner.ts',
+    'apps/web/src/hub/connectors/queries.ts',
   ]) {
     files[file] ??= PUBLIC
   }

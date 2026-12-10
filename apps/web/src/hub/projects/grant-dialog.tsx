@@ -1,8 +1,9 @@
 import type { CompanyId, ConnectionId, ProjectId } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
-import { GRANT, grantText, sendGrant } from '../connectors/public.ts'
-import { ActionDialog } from '../identity/public.ts'
+import { sendGrant } from '../connectors/queries.ts'
+import { GRANT, grantText } from '../connectors/text.ts'
+import { ActionDialog } from '../identity/member-actions.tsx'
 
 /**
  * "Liberar para ler": the confirmation says what the grant gives, the whole connection. The list is

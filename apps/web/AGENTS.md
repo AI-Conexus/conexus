@@ -1,6 +1,6 @@
 # @conexus/web
 
-The Hub's screens: React, Vite, TanStack Router and Query. `src/` holds `main.tsx`, the generated `routeTree.gen.ts` and the folders `routes/`, `hub/<subject>/` (with `api/`, `components/`, `hooks/`, `utils/` as needed), `components/ui/` (shadcn primitives), `components/` (pieces), `locales/` (the `pt-BR` and `en` catalogs), `platform/` and `brand/` (web W1). Card #2044 moves today's `harness/`, `ui/` and `public.ts` there. Screens follow [DESIGN.md](../../DESIGN.md) and [the design guide](../../docs/guides/design.md); a new piece starts from the one in `components/` that already does the same.
+The Hub's screens: React, Vite, TanStack Router and Query. `src/` holds `main.tsx`, the generated `routeTree.gen.ts` and the folders `routes/`, `hub/<subject>/` (with `api/`, `components/`, `hooks/`, `utils/` as needed), `components/ui/` (shadcn primitives), `components/` (pieces), `locales/` (the `pt-BR` and `en` catalogs), `platform/` and `brand/` (web W1). Card #2044 moves today's `ui/` there. Screens follow [DESIGN.md](../../DESIGN.md) and [the design guide](../../docs/guides/design.md); a new piece starts from the one in `components/` that already does the same.
 
 Entry: `src/main.tsx`; the showcase of pieces is `pieces.html`. `routeTree.gen.ts` is generated: never edit it.
 

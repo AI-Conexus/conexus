@@ -1,10 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { connectionsQuery, projectConnectionsQuery } from '../../../../../hub/connectors/public.ts'
-import {
-  ProjectIntegrations,
-  projectParams,
-  projectQuery,
-} from '../../../../../hub/projects/public.ts'
+import { connectionsQuery, projectConnectionsQuery } from '../../../../../hub/connectors/queries.ts'
+import { projectParams } from '../../../../../hub/projects/params.ts'
+import { ProjectIntegrations } from '../../../../../hub/projects/project-integrations.tsx'
+import { projectQuery } from '../../../../../hub/projects/queries.ts'
 import { readOrNotFound } from '../../../../../platform/hub.ts'
 import { RouteReadFailure } from '../../../../../ui/states.tsx'
 

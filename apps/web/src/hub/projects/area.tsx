@@ -10,7 +10,7 @@ import { cn } from '../../ui/cn.ts'
 import { PageHeader } from '../../ui/page-header.tsx'
 import { Separator } from '../../ui/separator.tsx'
 import { useIsMobile } from '../../ui/use-mobile.ts'
-import { Publish } from '../apps/public.ts'
+import { Publish } from '../apps/publish.tsx'
 import { projectQuery } from './queries.ts'
 
 const route = getRouteApi('/_app/companies/$companyId/projects/$projectId')

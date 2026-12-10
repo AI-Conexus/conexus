@@ -2,7 +2,7 @@ import type { DataReadEntry } from '@conexus/hub-api'
 import { count } from '../../platform/dates.ts'
 import { CodeBlockCopyButton } from '../../ui/code-block.tsx'
 import { Fact } from '../../ui/fact.tsx'
-import { QueryBlock } from '../copies/public.ts'
+import { QueryBlock } from '../copies/query-block.tsx'
 import type { ReadNames } from './text.ts'
 import { agentOf, placeOf, resultWord, whatOf, whenOf } from './text.ts'
 

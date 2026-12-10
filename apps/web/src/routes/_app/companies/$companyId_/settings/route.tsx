@@ -1,12 +1,9 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute, Link, Outlet, useMatches, useRouter } from '@tanstack/react-router'
 import { ArrowLeftIcon } from 'lucide-react'
-import {
-  AccountMenu,
-  companyEntry,
-  companyQuery,
-  enterHouse,
-} from '../../../../../hub/identity/public.ts'
+import { AccountMenu } from '../../../../../hub/identity/account-menu.tsx'
+import { companyEntry, enterHouse } from '../../../../../hub/identity/enter-company.ts'
+import { companyQuery } from '../../../../../hub/identity/queries.ts'
 import { Frame } from '../../../../../ui/frame.tsx'
 import { PageHeader } from '../../../../../ui/page-header.tsx'
 import type { SectionMeta, SettingsSection } from '../../../../../ui/settings-index.tsx'

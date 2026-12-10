@@ -6,7 +6,7 @@ import { createConexus } from '../../main.tsx'
 import { COMPANY } from '../../platform/fixtures.ts'
 import { hubServer, PEDIDOS, projectsRead } from '../../platform/test-hub.tsx'
 import { versionsRead } from '../../platform/test-hub-versions.tsx'
-import { connectionsQuery, projectConnectionsQuery } from '../connectors/public.ts'
+import { connectionsQuery, projectConnectionsQuery } from '../connectors/queries.ts'
 
 const server = hubServer()
 const API = `*/api/companies/${COMPANY.id}`

@@ -1,13 +1,11 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { z } from 'zod'
-import { Preview } from '../../../../../hub/apps/public-preview.tsx'
-import {
-  ProjectArea,
-  projectParams,
-  projectQuery,
-  View,
-} from '../../../../../hub/projects/public.ts'
+import { Preview } from '../../../../../hub/apps/preview/preview.tsx'
+import { ProjectArea } from '../../../../../hub/projects/area.tsx'
+import { projectParams } from '../../../../../hub/projects/params.ts'
+import { projectQuery } from '../../../../../hub/projects/queries.ts'
+import { View } from '../../../../../hub/projects/search.ts'
 import { readOrNotFound } from '../../../../../platform/hub.ts'
 import { PhoneTopContent } from '../../../../../ui/frame.tsx'
 import { PageHeader } from '../../../../../ui/page-header.tsx'

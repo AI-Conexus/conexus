@@ -14,7 +14,9 @@ import { Skeleton } from '../../ui/skeleton.tsx'
 import { NotFound, ReadFailure } from '../../ui/states.tsx'
 import { FramedTable, TableBody, TableCell, TableRow } from '../../ui/table.tsx'
 import { useIsMobile } from '../../ui/use-mobile.ts'
-import { ActionDialog, InviteFields, isGone, PersonSelect } from '../identity/public.ts'
+import { InviteFields } from '../identity/invite-fields.tsx'
+import { ActionDialog, isGone } from '../identity/member-actions.tsx'
+import { PersonSelect } from '../identity/person-select.tsx'
 import {
   appAccessQuery,
   sendAppInvitation,

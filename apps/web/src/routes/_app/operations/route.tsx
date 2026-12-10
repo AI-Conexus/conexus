@@ -1,7 +1,8 @@
 import { createFileRoute, Outlet } from '@tanstack/react-router'
 import { ActivityIcon, UsersIcon } from 'lucide-react'
-import { AccountMenu } from '../../../hub/identity/public.ts'
-import { CentralHeader, operatorOnly } from '../../../hub/operations/public.ts'
+import { AccountMenu } from '../../../hub/identity/account-menu.tsx'
+import { CentralHeader } from '../../../hub/operations/central-header.tsx'
+import { operatorOnly } from '../../../hub/operations/guard.ts'
 import { Frame, FrameLink } from '../../../ui/frame.tsx'
 import { SidebarGroup, SidebarMenu } from '../../../ui/sidebar.tsx'
 

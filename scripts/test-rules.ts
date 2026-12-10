@@ -61,8 +61,8 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
   ],
   'web-subject-imports-only-allowed-subjects': [
     'apps/web/src/hub/status/x.ts',
-    '../identity/public.ts',
-    { 'apps/web/src/hub/identity/public.ts': PUBLIC },
+    '../identity/queries.ts',
+    { 'apps/web/src/hub/identity/queries.ts': PUBLIC },
   ],
   'hub-does-not-import-harness': [
     'apps/server/src/hub/a/h.ts',
@@ -175,11 +175,6 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
   ],
   'web-support-does-not-import-subject': [
     'apps/web/src/ui/field.ts',
-    '../hub/a/public.ts',
-    { 'apps/web/src/hub/a/public.ts': PUBLIC },
-  ],
-  'routes-reach-subject-through-public': [
-    'apps/web/src/routes/r.ts',
     '../hub/a/inner.ts',
     { 'apps/web/src/hub/a/inner.ts': PUBLIC },
   ],

@@ -17,7 +17,7 @@ import {
   useSchemaForm,
 } from '../../ui/form.tsx'
 import { SectionTitle } from '../../ui/list.tsx'
-import { CancelInvitationForm } from '../identity/public.ts'
+import { CancelInvitationForm } from '../identity/cancel-invitation-form.tsx'
 import { fieldOf } from './client-fields.tsx'
 import { inviteOwner, renewOwnerInvitation } from './queries.ts'
 

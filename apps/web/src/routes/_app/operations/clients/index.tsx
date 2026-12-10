@@ -1,7 +1,8 @@
 import { listClients } from '@conexus/hub-api'
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
-import { Clients, clientsQuery } from '../../../../hub/operations/public.ts'
+import { Clients } from '../../../../hub/operations/clients.tsx'
+import { clientsQuery } from '../../../../hub/operations/queries.ts'
 import { readOrNotFound } from '../../../../platform/hub.ts'
 
 export const Route = createFileRoute('/_app/operations/clients/')({

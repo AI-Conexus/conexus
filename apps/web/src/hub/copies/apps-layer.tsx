@@ -9,8 +9,9 @@ import type { LayerColumn } from '../../ui/layer-list.tsx'
 import { LayerList, RowLink } from '../../ui/layer-list.tsx'
 import { Skeleton } from '../../ui/skeleton.tsx'
 import { Empty, ReadFailure } from '../../ui/states.tsx'
-import { appTablesQuery, countText } from '../apps/public.ts'
-import { projectsPagedQuery } from '../projects/public.ts'
+import { countText } from '../apps/data.tsx'
+import { appTablesQuery } from '../apps/queries.ts'
+import { projectsPagedQuery } from '../projects/queries.ts'
 import {
   APPS_COLUMNS,
   APPS_EMPTY,

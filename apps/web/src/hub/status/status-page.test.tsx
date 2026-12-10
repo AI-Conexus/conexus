@@ -7,7 +7,7 @@ import { expect, test } from 'vitest'
 import { Conexus, createConexus } from '../../main.tsx'
 import { createCache } from '../../platform/cache.ts'
 import { centralHub, homeHub, hubServer, NO_COMPANIES, refusal } from '../../platform/test-hub.tsx'
-import { StatusPage } from './public.ts'
+import { StatusPage } from './status-page.tsx'
 
 const server = hubServer()
 

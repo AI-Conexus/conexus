@@ -1,5 +1,7 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
-import { companiesQuery, lastCompanyOf, myAppsQuery, NoCompany } from '../../hub/identity/public.ts'
+import { lastCompanyOf } from '../../hub/identity/enter-company.ts'
+import { NoCompany } from '../../hub/identity/no-company.tsx'
+import { companiesQuery, myAppsQuery } from '../../hub/identity/queries.ts'
 
 /**
  * "/" opens a company (web W30): the one this browser opened last, while the Hub still lists it on

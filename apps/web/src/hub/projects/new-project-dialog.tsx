@@ -5,7 +5,7 @@ import { PlusIcon } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Button } from '../../ui/button.tsx'
 import { Dialog, DialogContent, DialogTrigger } from '../../ui/dialog.tsx'
-import { companyQuery } from '../identity/public.ts'
+import { companyQuery } from '../identity/queries.ts'
 import { NameStep } from './name-step.tsx'
 import { projectsQuery } from './queries.ts'
 

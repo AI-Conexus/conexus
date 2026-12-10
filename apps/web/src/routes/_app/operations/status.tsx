@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { StatusPage } from '../../../hub/status/public.ts'
+import { StatusPage } from '../../../hub/status/status-page.tsx'
 
 export const Route = createFileRoute('/_app/operations/status')({
   staticData: { place: 'Estado do Hub' },

@@ -9,24 +9,22 @@ import { PageHeader } from '../../ui/page-header.tsx'
 import { Separator } from '../../ui/separator.tsx'
 import { Skeleton } from '../../ui/skeleton.tsx'
 import { Empty, NotFound, ReadFailure } from '../../ui/states.tsx'
+import { ConnectorLogo } from '../connectors/logo.tsx'
+import { connectionsQuery, projectConnectionsQuery, sendRevoke } from '../connectors/queries.ts'
 import {
   ASK_MANAGER,
-  ConnectorLogo,
-  connectionsQuery,
   LINK_IN_COMPANY,
   LOADING_PROJECT_CONNECTIONS,
   NO_COMPANY_CONNECTIONS,
   oneAtATimeText,
   PROJECT_LEAD,
-  projectConnectionsQuery,
   REVOKE,
   readingText,
   remedyText,
   revokeText,
-  sendRevoke,
   stateBadge,
-} from '../connectors/public.ts'
-import { ActionDialog } from '../identity/public.ts'
+} from '../connectors/text.ts'
+import { ActionDialog } from '../identity/member-actions.tsx'
 import { GrantDialog } from './grant-dialog.tsx'
 
 type Scope = { companyId: CompanyId; projectId: ProjectId }

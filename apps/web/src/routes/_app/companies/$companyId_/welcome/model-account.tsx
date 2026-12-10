@@ -1,10 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import {
-  accountsQuery,
-  LinkAccount,
-  providersQuery,
-} from '../../../../../hub/model-accounts/public.ts'
+import { LinkAccount } from '../../../../../hub/model-accounts/link-account.tsx'
+import { accountsQuery, providersQuery } from '../../../../../hub/model-accounts/queries.ts'
 import { readOrNotFound } from '../../../../../platform/hub.ts'
 import { buttonVariants } from '../../../../../ui/button.tsx'
 

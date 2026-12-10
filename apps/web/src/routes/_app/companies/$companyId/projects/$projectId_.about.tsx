@@ -1,11 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
-import {
-  AboutPage,
-  AboutPart,
-  projectParams,
-  projectQuery,
-} from '../../../../../hub/projects/public.ts'
+import { AboutPage } from '../../../../../hub/projects/about.tsx'
+import { projectParams } from '../../../../../hub/projects/params.ts'
+import { projectQuery } from '../../../../../hub/projects/queries.ts'
+import { AboutPart } from '../../../../../hub/projects/search.ts'
 import { readOrNotFound } from '../../../../../platform/hub.ts'
 
 // Outside the Construir's workbench (a route that is not nested), Sobre has the whole page; the

@@ -1,7 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
-import type { PasswordLinkKind } from '../../hub/identity/public.ts'
-import { SameOriginPath, SetPasswordForm } from '../../hub/identity/public.ts'
+import type { PasswordLinkKind } from '../../hub/identity/set-password-form.tsx'
+import { SetPasswordForm } from '../../hub/identity/set-password-form.tsx'
+import { SameOriginPath } from '../../hub/identity/sign-in-form.tsx'
 
 /** The token rides in the fragment, which no request carries; a query token is ignored (S35). */
 function tokenOf(hash: string): string | undefined {

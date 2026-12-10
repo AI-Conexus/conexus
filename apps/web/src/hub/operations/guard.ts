@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { notFound } from '@tanstack/react-router'
-import { companiesQuery } from '../identity/public.ts'
+import { companiesQuery } from '../identity/queries.ts'
 
 /**
  * Each address of the Central opens only for the operator. It only spares a trip: the Hub refuses

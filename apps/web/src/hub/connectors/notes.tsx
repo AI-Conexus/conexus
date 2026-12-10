@@ -3,7 +3,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { SectionTitle } from '../../ui/list.tsx'
 import { Empty } from '../../ui/states.tsx'
-import { ActionDialog, isGone } from '../identity/public.ts'
+import { ActionDialog, isGone } from '../identity/member-actions.tsx'
 import { sendNoteDeletion } from './queries.ts'
 import {
   approvedText,

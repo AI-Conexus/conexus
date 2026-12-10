@@ -1,6 +1,7 @@
 import { LakeTableName } from '@conexus/hub-api'
 import { createFileRoute } from '@tanstack/react-router'
-import { TreatedSearch, TreatedTablePage } from '../../../../hub/treatment/public.ts'
+import { TreatedSearch } from '../../../../hub/treatment/tabs.ts'
+import { TreatedTablePage } from '../../../../hub/treatment/treated-table.tsx'
 import { idOrNotFound } from '../../../../platform/hub.ts'
 
 export const Route = createFileRoute('/_app/companies/$companyId/data/treated/$name')({

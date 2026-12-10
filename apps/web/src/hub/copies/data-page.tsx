@@ -4,14 +4,12 @@ import { Link } from '@tanstack/react-router'
 import { PageHeader } from '../../ui/page-header.tsx'
 import { Skeleton } from '../../ui/skeleton.tsx'
 import { Empty, ReadFailure } from '../../ui/states.tsx'
-import {
-  ConnectorLogo,
-  connectionsQuery,
-  connectorName,
-  runningForText,
-  stateBadge,
-} from '../connectors/public.ts'
-import { BusinessLayer, TreatedLayer } from '../treatment/public.ts'
+import { runningForText } from '../connectors/lake-text.ts'
+import { ConnectorLogo } from '../connectors/logo.tsx'
+import { connectionsQuery } from '../connectors/queries.ts'
+import { connectorName, stateBadge } from '../connectors/text.ts'
+import { BusinessLayer } from '../treatment/business-layer.tsx'
+import { TreatedLayer } from '../treatment/treated-layer.tsx'
 import { AppsLayer } from './apps-layer.tsx'
 import { connectionsOfData } from './data-systems.ts'
 import { LakeList } from './lake-list.tsx'

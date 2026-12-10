@@ -6,7 +6,7 @@ import {
   DropdownMenuLinkItem,
 } from '../../ui/dropdown-menu.tsx'
 import { SidebarSelector } from '../../ui/sidebar-selector.tsx'
-import { useCompanies } from '../identity/public.ts'
+import { useCompanies } from '../identity/use-companies.ts'
 
 /**
  * The head of the Central's sidebar: its name, and "Ir para uma empresa" with the operator's own

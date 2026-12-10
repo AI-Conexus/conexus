@@ -9,7 +9,7 @@ import {
   SidebarMenuSkeleton,
 } from '../../ui/sidebar.tsx'
 import { ReadFailure } from '../../ui/states.tsx'
-import { connectionsQuery } from '../connectors/public.ts'
+import { connectionsQuery } from '../connectors/queries.ts'
 import { connectionsOfData } from './data-systems.ts'
 import { lakeTablesListQuery } from './lake-queries.ts'
 import { useMay } from './member.ts'

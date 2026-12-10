@@ -4,9 +4,8 @@ import { z } from 'zod'
 import {
   ConnectionPage,
   ConnectionReadFailure,
-  connectionQuery,
-  connectionsQuery,
-} from '../../../../hub/connectors/public.ts'
+} from '../../../../hub/connectors/connection-page.tsx'
+import { connectionQuery, connectionsQuery } from '../../../../hub/connectors/queries.ts'
 import { idOrNotFound, readOrNotFound } from '../../../../platform/hub.ts'
 
 // `testar` is how "Ligar e testar" hands the new connection to its page; the page clears it.

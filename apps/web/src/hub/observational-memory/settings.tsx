@@ -5,7 +5,8 @@ import { writeFailureText } from '../../platform/hub.ts'
 import { Field, FieldError, FieldLabel } from '../../ui/field.tsx'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../ui/select.tsx'
 import { SettingsSection } from '../../ui/settings-section.tsx'
-import { accountsQuery, modelLabel } from '../model-accounts/public.ts'
+import { modelLabel } from '../model-accounts/model-label.ts'
+import { accountsQuery } from '../model-accounts/queries.ts'
 import { observationalMemoryModelsQuery, setObservationalMemoryModelMutation } from './queries.ts'
 
 const route = getRouteApi('/_app/companies/$companyId_/settings/observational-memory')

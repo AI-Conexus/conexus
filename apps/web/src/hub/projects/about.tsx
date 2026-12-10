@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi, useNavigate } from '@tanstack/react-router'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../ui/tabs.tsx'
-import { Versions } from '../apps/public.ts'
+import { Versions } from '../apps/versions.tsx'
 import { About } from './project.tsx'
 import { projectQuery } from './queries.ts'
 import { AboutPart } from './search.ts'

@@ -1,9 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
-import {
-  everyMemberQuery,
-  libraryInvitationsQuery,
-  WelcomeTeam,
-} from '../../../../../hub/identity/public.ts'
+import { everyMemberQuery, libraryInvitationsQuery } from '../../../../../hub/identity/queries.ts'
+import { WelcomeTeam } from '../../../../../hub/identity/welcome-team.tsx'
 import { readOrNotFound } from '../../../../../platform/hub.ts'
 
 export const Route = createFileRoute('/_app/companies/$companyId_/welcome/team')({
