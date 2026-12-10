@@ -141,12 +141,9 @@ test('o toque cede e volta', async () => {
 test('nada estica', async () => {
   const page = await showcase()
   const sidebar = piece(page, 'sidebar.tsx')
-  const trace = piece(page, 'trace.tsx')
-  await trace.getByRole('button', { name: /Leu 3 páginas/ }).click()
   for (const locator of [
     sidebar.locator('[data-slot=sidebar-container]'),
     sidebar.locator('[data-slot=sidebar-gap]'),
-    trace.locator('[data-slot=trace-collapsible-content]'),
   ]) {
     assert.deepEqual(
       (await movesOf(locator.first())).filter(

@@ -22,26 +22,8 @@ function piece(page: Page, file: string): Locator {
   return page.locator(`[data-file="${file}"] [data-band=light]`)
 }
 
-async function widthOf(locator: Locator): Promise<number> {
-  const box = await locator.boundingBox()
-  assert.ok(box, 'the element is not laid out')
-  return box.width
-}
-
-test('as peças sob a política do Hub: nenhum erro nem violação, arrastar o divisor incluído', async () => {
+test('as peças sob a política do Hub: nenhum erro nem violação, arrastar o controle incluído', async () => {
   const page = await open('/pieces')
-  const resizable = piece(page, 'resizable.tsx')
-  const handle = resizable.getByRole('separator', { name: 'Redimensionar' })
-  const chat = resizable.locator('[data-slot=resizable-panel]').last()
-  await handle.scrollIntoViewIfNeeded()
-  const before = await widthOf(chat)
-  const box = await handle.boundingBox()
-  assert.ok(box, 'the handle is not laid out')
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-  await page.mouse.down()
-  await page.mouse.move(box.x - 200, box.y + box.height / 2, { steps: 5 })
-  await page.mouse.up()
-  assert.ok((await widthOf(chat)) > before + 150, 'dragging the handle did not widen the chat')
   await piece(page, 'tabs.tsx').getByRole('tab', { name: 'Projeto' }).click()
   await piece(page, 'collapsible.tsx').getByRole('button', { name: 'Detalhes' }).click()
   await piece(page, 'popover.tsx').getByRole('button', { name: 'Raciocínio' }).click()
@@ -61,9 +43,6 @@ test('as peças sob a política do Hub: nenhum erro nem violação, arrastar o d
   await piece(page, 'combobox.tsx').getByRole('combobox', { name: 'Modelo' }).first().click()
   await page.getByRole('option', { name: 'Claude Opus 4.5' }).waitFor()
   await page.keyboard.press('Escape')
-  await piece(page, 'trace.tsx')
-    .getByRole('button', { name: /Leu 3 páginas/ })
-    .click()
   await piece(page, 'tooltip.tsx').getByRole('button', { name: 'Enviar' }).hover()
   await page.locator('[data-slot=tooltip-content]').waitFor()
   assert.deepEqual(page.problems, [])
@@ -152,19 +131,6 @@ for (const [reducedMotion, moves] of [
       )
     }
     assert.equal(offsets.size > 1, moves)
-    await page.close()
-  })
-}
-
-for (const [reducedMotion, name] of [
-  ['no-preference', 'shimmer'],
-  ['reduce', 'none'],
-] as const) {
-  test(`o título de uma linha em curso ${name === 'none' ? 'não brilha com prefers-reduced-motion' : 'brilha'}`, async () => {
-    const page = await open('/pieces')
-    await page.emulateMedia({ reducedMotion })
-    const title = page.locator('[data-status=running] > [data-slot=trace-title]').first()
-    assert.equal(await title.evaluate((el) => getComputedStyle(el).animationName), name)
     await page.close()
   })
 }

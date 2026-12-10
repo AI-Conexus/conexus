@@ -1,4 +1,3 @@
-import { useId } from 'react'
 import { Avatar, AvatarFallback } from '../avatar.tsx'
 import { Badge } from '../badge.tsx'
 import { Block, BlockSentence, Stamp } from '../block.tsx'
@@ -15,30 +14,10 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../collapsi
 import { ColumnsTable } from '../columns-table.tsx'
 import { Fact } from '../fact.tsx'
 import { List, PageTitle, Row, SectionTitle, SettingsPageTitle } from '../list.tsx'
-import { Meter, MeterLabel } from '../meter.tsx'
-import { Page } from '../page.tsx'
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '../resizable.tsx'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../table.tsx'
 
 import { entry, HOVER } from './kit.tsx'
 import type { ShowcaseEntry } from './types.ts'
-
-function Split() {
-  const id = useId()
-  return (
-    <div className="h-32">
-      <ResizablePanelGroup id={id}>
-        <ResizablePanel defaultSize="60%" minSize="30%">
-          Área
-        </ResizablePanel>
-        <ResizableHandle aria-label="Redimensionar" />
-        <ResizablePanel defaultSize="40%" minSize="20%">
-          Conversa
-        </ResizablePanel>
-      </ResizablePanelGroup>
-    </div>
-  )
-}
 
 export const DATA: readonly ShowcaseEntry[] = [
   entry('avatar.tsx', 'Dados', 'Quem é a pessoa, em duas letras.', () => (
@@ -113,14 +92,6 @@ export const DATA: readonly ShowcaseEntry[] = [
       </List>
     </>
   )),
-  entry('page.tsx', 'Dados', 'A coluna de uma página do Início ou de um Projeto.', () => (
-    <Page scrolls={false} gap="lg">
-      <PageTitle>Automações</PageTitle>
-      <List>
-        <Row>Resumo das vendas da semana</Row>
-      </List>
-    </Page>
-  )),
   entry('block.tsx', 'Dados', 'Um bloco de Configurações com título e linhas.', () => (
     <Block title="Equipe" action={<Stamp tone="success">Ativa</Stamp>}>
       <BlockSentence>Ninguém foi convidado ainda.</BlockSentence>
@@ -141,13 +112,5 @@ export const DATA: readonly ShowcaseEntry[] = [
       <CollapsibleTrigger>Detalhes</CollapsibleTrigger>
       <CollapsibleContent>Aberto</CollapsibleContent>
     </Collapsible>
-  )),
-  entry('meter.tsx', 'Dados', 'Quanto de um limite já foi usado.', () => (
-    <Meter value={64}>
-      <MeterLabel>Memória</MeterLabel>
-    </Meter>
-  )),
-  entry('resizable.tsx', 'Dados', 'Duas áreas lado a lado cuja largura a pessoa arrasta.', () => (
-    <Split />
   )),
 ]

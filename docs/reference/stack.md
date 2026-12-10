@@ -82,7 +82,6 @@ change.
 | `@tanstack/router-plugin` | `apps/web` | `node_modules/@tanstack/router-plugin/skills/` | `router-plugin` (in the package) | — | W8 | — |
 | `@tanstack/react-query` | `apps/web/src` | `tanstack.com/query/latest/llms.txt` (232 KB, by section) | none | Mastra 1.86 (`mastra-1.86`, shelf pending) `mastracode/factory-ui` | W10, W11, W12 | — |
 | `@base-ui/react` | `apps/web/src/ui`, `apps/web/src/main.tsx` | `node_modules/@base-ui/react/docs/`; `base-ui.com/llms.txt` | none | Mastra 1.86 (`mastra-1.86`, shelf pending) `packages/playground-ui` | 0033, W21, W22 | — |
-| `@shadcn/react` | `apps/web/src/ui` | skill; `ui.shadcn.com/llms.txt` | `shadcn` | Mastra 1.86 (`mastra-1.86`, shelf pending) `mastracode/factory-ui` chat pieces | 0033, V23 | `ui/states.tsx` `Empty` and `ui/alert.tsx` are Conexus's, not the registry's (W22, V35). Fields read `text-base md:text-body`, 16px under `md`, as shadcn's input does (PR 158, V18) |
 | `oxlint` | `apps/web` | `oxlint --help` | none | Dify packages/tooling/lint.config.ts:279-358 at dify@44b073d | design | The design lint only: Biome stays the owner of the other rules; the ratchet is `--max-warnings` in the `lint:design` script |
 | `@shadcn/lint` | `apps/web` | the package README in `node_modules/@shadcn/lint` | none | Dify packages/tooling/lint.config.ts:279-358 at dify@44b073d | design, V3, V16, V22 | The working folder must be inside a git repository, or Oxlint follows a parent `.gitignore` and says "No files found to lint"; it finds the theme through `components.json`; the count needs the full install, because without `@base-ui/react` resolvable five more `require-static-classes` warnings appear in `src/ui` and the ratchet fails; `shadcn add` can write `import { cn } from "cn"`, which resolves to the npm package `cn` that this plugin pulls in, not to `src/ui/cn.ts` with the brand's `extendTailwindMerge`, so rewrite that import to the relative one |
 | `tailwindcss` | `apps/web/src/brand` | `tailwindcss.com/docs` | none | Mastra 1.86 (`mastra-1.86`, shelf pending) `packages/playground-ui` | design | — |
@@ -101,7 +100,6 @@ change.
 | `date-fns` | `packages/app-authoring/starter`, `packages/app-authoring/skills` | `node_modules/date-fns/docs/` | none | — | — | — |
 | `react-day-picker` | `packages/app-authoring/starter` | README | none | — | — | — |
 | `recharts` | `packages/app-authoring/starter`, `packages/app-authoring/skills` | README | none | — | — | shadcn's `ChartStyle` writes a `<style>` element, which the app's policy blocks |
-| `react-resizable-panels` | `apps/web/src/ui` | README | none | OS `apps/web` | — | — |
 | `@brazilian-utils/brazilian-utils` | `packages/hub-api`, `apps/web/src/hub` | README | none | — | — | — |
 | `tldts` | `packages/hub-api` | README | none | — | C75 | `parse` without `allowPrivateDomains: true` takes `github.io` for a domain a star may open |
 | `vite` | `apps/web` | `vite.dev/llms.txt` | none | — | 0002 | — |

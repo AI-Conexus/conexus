@@ -75,7 +75,7 @@ const DEVIATIONS: Deviation[] = [
   {
     item: '1',
     counts: 'files at the root of ui/',
-    ceiling: 72,
+    ceiling: 63,
     find: ({ files }) => files.filter((file) => /^ui\/[^/]+$/.test(file)),
   },
   {
