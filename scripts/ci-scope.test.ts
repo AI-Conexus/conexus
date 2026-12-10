@@ -77,13 +77,13 @@ test('o job site roda o build só quando muda o que o site lê', () => {
   }
 })
 
-test('o CI roda só no pull request, e o processo congela o método numa etapa só, fora do push', () => {
-  assert.deepEqual(Object.keys(workflow.on), ['pull_request'])
-  assert.deepEqual(Object.keys(processo.on), ['pull_request', 'push'])
+test('o CI roda só no pull request e na fila de merge, e o processo congela o método numa etapa só, fora do push', () => {
+  assert.deepEqual(Object.keys(workflow.on), ['pull_request', 'merge_group'])
+  assert.deepEqual(Object.keys(processo.on), ['pull_request', 'merge_group', 'push'])
   const freeze = processo.jobs.processo?.steps.filter((step) =>
     /method-freeze/.test(step.run ?? ''),
   )
   assert.equal(freeze?.length, 1)
   assert.equal(freeze?.[0]?.if, "github.event_name != 'push'")
-  assert.equal(freeze?.[0]?.env?.BASE, ['origin/${{', 'github.base_ref', '}}'].join(' '))
+  assert.equal(freeze?.[0]?.env?.BASE, workflow.env?.BASE)
 })

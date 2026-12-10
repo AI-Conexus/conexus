@@ -1,12 +1,15 @@
 name: CI
 
 # The gates of the process run in processo.yml, apart from the code (delivery L15).
-# Only pull requests: the ruleset merges only a head up to date with main, so the run of the head
-# tested the tree the merge makes, and a run on main would test it again. A draft is work in
-# progress: every job asks for a ready pull request, and `ready_for_review` starts the run.
+# Pull requests and the merge queue: the queue runs `merge_group` on the tree the merge makes, so a
+# run on main would test it again. A draft is work in progress: every job asks for a pull request
+# that is not a draft (a `merge_group` event has none, and its null reads as false), and
+# `ready_for_review` starts the run.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+  merge_group:
+    types: [checks_requested]
 
 permissions:
   contents: read
@@ -20,6 +23,9 @@ concurrency:
 # takes the import from 1.8 s to 1.3 s from the second process of a job on.
 env:
   NODE_COMPILE_CACHE: /tmp/node-compile-cache
+  # What the changes are measured against: the pull request's base branch, or in the merge queue,
+  # where `github.base_ref` is empty, the parent commit of the merge group.
+  BASE: ${{ github.event.merge_group.base_sha || format('origin/{0}', github.base_ref) }}
 
 jobs:
   # Which areas the pull request changes; each suite asks for its own. `code` is false only when every
@@ -50,12 +56,10 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - id: scope
-        env:
-          BASE_REF: ${{ github.base_ref }}
         run: |
           docs='^(docs/|\.agents/|(AGENTS|CLAUDE|README|PRODUCT)\.md$)'
           code=true server=true web=true extraction=true image=true connectors=true
-          if changed="$(git diff --no-renames --name-only "origin/${BASE_REF}...HEAD")" && [ -n "$changed" ]; then
+          if changed="$(git diff --no-renames --name-only "${BASE}...HEAD")" && [ -n "$changed" ]; then
             rest="$(grep -vE "$docs" <<<"$changed")" || true
             touches() { grep -qE "$1" <<<"$rest"; }
             touches '^(packages/connector(s|-sdk)/|\.github/workflows/ci\.yml$)' || connectors=false
@@ -90,29 +94,19 @@ jobs:
       - run: pnpm run knip
       # With a base, it warns on each knowledge/ page whose code the pull request changes and not it.
       - name: The documents hold, and a knowledge page left behind is warned
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        run: pnpm run docs --base "origin/$BASE_REF"
+        run: pnpm run docs --base "$BASE"
       - name: The release note names a new version and comes alone
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        run: pnpm run release-note check --base "origin/$BASE_REF"
+        run: pnpm run release-note check --base "$BASE"
       - name: The OpenAPI document emits from the operations
         run: pnpm run openapi "$RUNNER_TEMP/openapi.json"
       - run: pnpm run suppressions
       - name: Complexity and new clones on the lines the pull request adds
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        run: pnpm run quality "origin/$BASE_REF" --fast
+        run: pnpm run quality "$BASE" --fast
       - run: pnpm run boundaries
       - name: Migrations carry no unmarked DROP or RENAME, no changed history or conflicting branches, no session state
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        run: pnpm run migrations --base "origin/$BASE_REF"
+        run: pnpm run migrations --base "$BASE"
       - name: List the new dependencies
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        run: pnpm run new-dependencies --base "origin/$BASE_REF"
+        run: pnpm run new-dependencies --base "$BASE"
       # The workflows are code a pull request from inside the organization can change, so they are
       # read by the two checkers that know them: actionlint for syntax and shell, zizmor for
       # injection, permissions and unpinned actions. Each runs from an image fixed by digest (versions
@@ -313,11 +307,9 @@ jobs:
           persist-credentials: false
       - name: Does this run touch what the site reads?
         id: scope
-        env:
-          BASE_REF: ${{ github.base_ref }}
         run: |
           read_by_site='^(site/|knowledge/|packages/[^/]+/README\.md$|VISION\.md$|docs/(architecture|start|glossary)\.md$|docs/(how-to|guides|decisions|reference|tutorials)/|DESIGN\.md$|apps/web/src/brand/fonts/|\.github/workflows/ci\.yml$)'
-          if changed="$(git diff --no-renames --name-only "origin/${BASE_REF}...HEAD")" && ! grep -qE "$read_by_site" <<<"$changed"; then
+          if changed="$(git diff --no-renames --name-only "${BASE}...HEAD")" && ! grep -qE "$read_by_site" <<<"$changed"; then
             echo "run=false" >> "$GITHUB_OUTPUT"
             echo "Nothing the site reads changed: its build is skipped." >> "$GITHUB_STEP_SUMMARY"
           else
