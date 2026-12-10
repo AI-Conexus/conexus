@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ConexusWordmark } from '../../brand/mark.tsx'
 import { HubFailure, sentenceOf } from '../../platform/hub.ts'
 import { Alert } from '../../ui/alert.tsx'
-import { buttonVariants } from '../../ui/button.tsx'
+import { ObjectPath } from '../../ui/object-page.tsx'
 import { ReadFailure } from '../../ui/states.tsx'
 import { connectionsQuery, sendSignInEnd } from './queries.ts'
 import { Said } from './said.tsx'
@@ -67,20 +67,23 @@ function Page(props: { children: React.ReactNode }) {
   )
 }
 
-function Back(props: { companyId: CompanyId | null }) {
-  return props.companyId === null ? (
-    <Link to="/" className={buttonVariants()}>
-      {BACK_TO_INTEGRATIONS}
-    </Link>
-  ) : (
-    <Link
-      to="/companies/$companyId/integrations"
-      params={{ companyId: props.companyId }}
-      className={buttonVariants()}
-    >
-      {BACK_TO_INTEGRATIONS}
-    </Link>
-  )
+/** The way back: to the company's Integrações, or to the start when the address names none. */
+function WayBack(props: { companyId: CompanyId | null }) {
+  const link =
+    props.companyId === null ? (
+      <Link key="back" to="/">
+        {BACK_TO_INTEGRATIONS}
+      </Link>
+    ) : (
+      <Link
+        key="back"
+        to="/companies/$companyId/integrations"
+        params={{ companyId: props.companyId }}
+      >
+        {BACK_TO_INTEGRATIONS}
+      </Link>
+    )
+  return <ObjectPath links={[link]} />
 }
 
 /** The catalog names the connector the Hub's answer carries by id (the Hub leaves the naming to the screen); until it is read the page keeps waiting, and a read that fails says so. */
@@ -101,7 +104,7 @@ function Ended(props: {
     return (
       <>
         <ReadFailure text={sentenceOf(catalog.error)} onRetry={() => void catalog.refetch()} />
-        <Back companyId={props.companyId} />
+        <WayBack companyId={props.companyId} />
       </>
     )
   }
@@ -110,7 +113,7 @@ function Ended(props: {
     <>
       <Alert tone="danger">{signInEndText(answer, name)}</Alert>
       {'native' in answer && answer.native !== null && <Said native={answer.native} name={name} />}
-      <Back companyId={props.companyId} />
+      <WayBack companyId={props.companyId} />
     </>
   )
 }
@@ -157,7 +160,7 @@ export function SignInReturn() {
     return (
       <Page>
         <Alert tone="danger">{NOT_A_SIGN_IN_TEXT}</Alert>
-        <Back companyId={companyId} />
+        <WayBack companyId={companyId} />
       </Page>
     )
   }
@@ -165,7 +168,7 @@ export function SignInReturn() {
     return (
       <Page>
         <Alert tone="danger">{sentenceOf(end.error)}</Alert>
-        <Back companyId={companyId} />
+        <WayBack companyId={companyId} />
       </Page>
     )
   }

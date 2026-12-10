@@ -1,5 +1,5 @@
 import { FAILURES } from '@conexus/hub-api'
-import { fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { hubServer, refusal } from '../../platform/test-hub.tsx'
 import { LIST, lakeRun, lakeTable, openData } from './test-hub.tsx'
@@ -22,6 +22,10 @@ async function page(held: Held, address = ADDRESS, role = 'owner') {
 async function tab(held: Held, name: string, role = 'owner') {
   const main = await page(held, ADDRESS, role)
   fireEvent.click(main.getByRole('tab', { name }))
+  // The tab is a value of the address, so it changes when the router has navigated.
+  await waitFor(() =>
+    expect(main.getByRole('tab', { name }).getAttribute('aria-selected')).toBe('true'),
+  )
   return main
 }
 

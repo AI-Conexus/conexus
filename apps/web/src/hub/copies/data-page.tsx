@@ -26,7 +26,6 @@ import {
   lakeGroupText,
   NO_SYSTEM,
   NO_SYSTEM_HINT,
-  NO_TABLE_COPIED,
   NO_TABLE_OF_ROLE,
 } from './text.ts'
 
@@ -90,16 +89,12 @@ function SystemsLayer({ companyId }: { companyId: CompanyId }) {
               {entry !== undefined && <ConnectorLogo entry={entry} small />}
               {title}
             </span>
-            {tables.length === 0 ? (
-              <Empty>{NO_TABLE_COPIED}</Empty>
-            ) : (
-              <LakeList
-                companyId={companyId}
-                tables={tables}
-                system={system}
-                name={connection.name}
-              />
-            )}
+            <LakeList
+              companyId={companyId}
+              tables={tables}
+              system={system}
+              name={connection.name}
+            />
           </section>
         )
       })}

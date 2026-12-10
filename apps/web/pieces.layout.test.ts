@@ -153,6 +153,20 @@ test('no celular as ações do cabeçalho ficam embaixo do título; no computado
   }
 })
 
+test('a página de objeto e a lista de camada, no computador e no celular', async () => {
+  for (const viewport of [DESKTOP, PHONE]) {
+    const page = await harness.open('/pieces', { viewport, replies: {} })
+    const object = piece(page, 'object-page.tsx')
+    await object.getByRole('tab', { name: 'Colunas' }).click()
+    await object.getByText('O nome e o tipo de cada coluna.').waitFor()
+    const list = piece(page, 'layer-list.tsx')
+    const link = list.getByRole('link', { name: 'clientes' })
+    assert.equal(await link.getAttribute('href'), '/')
+    await list.getByText('Nenhuma tabela ainda.').waitFor()
+    await page.close()
+  }
+})
+
 test('a escala dos botões, no computador e no celular', async () => {
   for (const viewport of [DESKTOP, PHONE]) {
     const page = await harness.open('/pieces', { viewport, replies: {} })

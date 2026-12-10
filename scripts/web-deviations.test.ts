@@ -75,7 +75,7 @@ const DEVIATIONS: Deviation[] = [
   {
     item: '1',
     counts: 'files at the root of ui/',
-    ceiling: 63,
+    ceiling: 66,
     find: ({ files }) => files.filter((file) => /^ui\/[^/]+$/.test(file)),
   },
   {
@@ -113,7 +113,7 @@ const DEVIATIONS: Deviation[] = [
   {
     item: '8',
     counts: 'page headers drawn by hand outside the pieces',
-    ceiling: 1,
+    ceiling: 0,
     find: (tree) =>
       matches(
         tree,
@@ -124,7 +124,7 @@ const DEVIATIONS: Deviation[] = [
   {
     item: '9',
     counts: 'subject files that declare their own Back, Head or Tabbed',
-    ceiling: 3,
+    ceiling: 0,
     find: (tree) =>
       containing(
         tree,
@@ -135,7 +135,7 @@ const DEVIATIONS: Deviation[] = [
   {
     item: '10',
     counts: 'layer lists under hub/ that do not import layer-list.tsx',
-    ceiling: 4,
+    ceiling: 0,
     find: (tree) =>
       tree.files
         .filter(isScreen)
@@ -172,7 +172,7 @@ const DEVIATIONS: Deviation[] = [
   {
     item: '13',
     counts: 'border-t and border-b outside the pieces',
-    ceiling: 33,
+    ceiling: 31,
     find: (tree) => matches(tree, screensOutsidePieces(tree), /\bborder-(t|b)\b/g),
   },
   {
@@ -195,7 +195,7 @@ const DEVIATIONS: Deviation[] = [
   {
     item: '16b',
     counts: '.tsx files with a Portuguese phrase in JSX',
-    ceiling: 29,
+    ceiling: 25,
     find: (tree) =>
       tree.files.filter(isScreen).filter((file) =>
         tree

@@ -1,13 +1,14 @@
 import type { AppTables, CompanyId, ProjectSummary } from '@conexus/hub-api'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useInfiniteQuery, useQueries } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
+import { Link, useRouter } from '@tanstack/react-router'
 import { sentenceOf } from '../../platform/hub.ts'
 import { Alert } from '../../ui/alert.tsx'
 import { Button } from '../../ui/button.tsx'
+import type { LayerColumn } from '../../ui/layer-list.tsx'
+import { LayerList, RowLink } from '../../ui/layer-list.tsx'
 import { Skeleton } from '../../ui/skeleton.tsx'
 import { Empty, ReadFailure } from '../../ui/states.tsx'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../ui/table.tsx'
 import { appTablesQuery, countText } from '../apps/public.ts'
 import { projectsPagedQuery } from '../projects/public.ts'
 import {
@@ -47,12 +48,33 @@ function GroupHead(props: { companyId: CompanyId; project: AppProject; title: st
   )
 }
 
+type AppTable = ReturnType<typeof appTablesOf>[number]
+
+function columnsOf(project: AppProject): readonly LayerColumn<AppTable>[] {
+  const [table, version, rows] = APPS_COLUMNS
+  return [
+    {
+      id: table,
+      header: table,
+      cell: (one) => <RowLink className="font-mono text-fact">{one.name}</RowLink>,
+    },
+    { id: version, header: version, cell: () => versionText(project) },
+    {
+      id: rows,
+      header: rows,
+      align: 'right',
+      cell: (one) => <span className="tabular-nums">{countText(one.rows)}</span>,
+    },
+  ]
+}
+
 function ProjectGroup(props: {
   companyId: CompanyId
   project: AppProject
   read: UseQueryResult<AppTables>
 }) {
   const { companyId, project, read } = props
+  const router = useRouter()
   if (read.isPending) return <Skeleton className="h-16 w-full" />
   if (read.isError) {
     return (
@@ -71,26 +93,20 @@ function ProjectGroup(props: {
         project={project}
         title={systemText(project.name, [], tables.length)}
       />
-      <Table>
-        <TableHeader>
-          <TableRow>
-            {APPS_COLUMNS.map((head) => (
-              <TableHead key={head} className={head === 'Linhas' ? 'text-right' : undefined}>
-                {head}
-              </TableHead>
-            ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {tables.map((table) => (
-            <TableRow key={table.name}>
-              <TableCell className="font-mono text-fact">{table.name}</TableCell>
-              <TableCell>{versionText(project)}</TableCell>
-              <TableCell className="text-right tabular-nums">{countText(table.rows)}</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+      <LayerList
+        label={project.name}
+        rows={tables}
+        columns={columnsOf(project)}
+        rowKey={(table) => table.name}
+        rowHref={(table) =>
+          router.buildLocation({
+            to: '/companies/$companyId/projects/$projectId/data/$table',
+            params: { companyId, projectId: project.id, table: table.name },
+          }).href
+        }
+        // A Projeto with no table has no group: the layer's own notice speaks for all of them.
+        empty={null}
+      />
     </section>
   )
 }

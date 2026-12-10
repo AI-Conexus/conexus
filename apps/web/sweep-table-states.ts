@@ -1,5 +1,6 @@
 import {
   AppTableName,
+  listAppRows,
   listAppTables,
   listConnections,
   listLakeTables,
@@ -72,6 +73,13 @@ function appsPage() {
         { name: AppTableName.parse('sobras'), rows: { kind: 'UNKNOWN' } },
       ],
     }),
+    // Each row opens its table, so a row that keeps focus preloads it.
+    ...Object.fromEntries(
+      ['clientes', 'sobras'].map((table) => [
+        `GET ${COMPANY_API}/projects/${PROJECT_ID}/tables/${table}/rows`,
+        ok(listAppRows, { columns: [], rows: [], next: { kind: 'END' } }),
+      ]),
+    ),
   }
 }
 

@@ -756,6 +756,12 @@ which shadcn file it was copied from; the front matter holds their values. Their
   Configurações takes `display-narrow` (`level="settings"`), a part of a page is an `h2`
   (`section`), the Início's greeting is `display` (`display-narrow` on a phone, `hero`) and a step of
   the first entry `display`.
+- **Object page** (`ui/object-page.tsx`). The page of one object, such as a table of Dados: its
+  path above (`ui/breadcrumb.tsx`, shadcn's: Dados, the layer, the object), the page header, then the
+  tabs, the open one a value of the address. A page still loading, refused or gone keeps the path.
+- **Layer list** (`ui/layer-list.tsx`). The tables of a layer in one framed table: the subject's
+  columns, the subject's own notice in place of the rows, and the name in each row opens its table.
+  A column that has no room on a phone leaves, and the subject says it under the name.
 - **Card, Project card.** Card radius, `raised`, shadow `1`, no border; the Início shows the
   Projetos as block rows instead. **Settings section:** title and a sentence on the left from `md`, controls on the right,
   parts apart by a hairline (V19).

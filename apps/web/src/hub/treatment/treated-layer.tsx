@@ -6,12 +6,13 @@ import type {
   TreatedTables,
 } from '@conexus/hub-api'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
+import { useRouter } from '@tanstack/react-router'
 import { useEffect, useRef } from 'react'
 import { sentenceOf } from '../../platform/hub.ts'
 import { Alert } from '../../ui/alert.tsx'
 import { Button } from '../../ui/button.tsx'
-import { List, Row } from '../../ui/list.tsx'
+import type { LayerColumn } from '../../ui/layer-list.tsx'
+import { LayerList, RowLink } from '../../ui/layer-list.tsx'
 import { Skeleton } from '../../ui/skeleton.tsx'
 import { Empty, ReadFailure } from '../../ui/states.tsx'
 import { connectionsQuery, connectorName } from '../connectors/public.ts'
@@ -23,28 +24,25 @@ import { StopRun } from './treatment-stop.tsx'
 
 type Treated = Extract<TreatedTable, { layer: 'silver' }>
 
-function Line(props: { companyId: CompanyId; table: Treated; tables: TreatedTables['tables'] }) {
-  const { companyId, table } = props
-  return (
-    <Row>
-      <div className="flex flex-col gap-xs px-sm py-md">
-        <Link
-          to="/companies/$companyId/data/treated/$name"
-          params={{ companyId, name: table.name }}
-          className="w-fit font-medium underline-offset-2 hover:underline"
-        >
-          {table.label}
-        </Link>
-        <span className="wrap-anywhere font-mono text-fact text-text-2">{table.name}</span>
-        {table.description !== '' && (
-          <span className="break-words text-text-2">{table.description}</span>
-        )}
-        <span className={isBad(table) ? 'text-danger-text' : 'text-text-2 tabular-nums'}>
-          {rowText(table, props.tables)}
-        </span>
-      </div>
-    </Row>
-  )
+function columnsOf(tables: TreatedTables['tables']): readonly LayerColumn<Treated>[] {
+  return [
+    {
+      id: 'table',
+      header: null,
+      cell: (table) => (
+        <div className="flex flex-col gap-xs">
+          <RowLink className="w-fit font-medium">{table.label}</RowLink>
+          <span className="wrap-anywhere font-mono text-fact text-text-2">{table.name}</span>
+          {table.description !== '' && (
+            <span className="break-words text-text-2">{table.description}</span>
+          )}
+          <span className={isBad(table) ? 'text-danger-text' : 'text-text-2 tabular-nums'}>
+            {rowText(table, tables)}
+          </span>
+        </div>
+      ),
+    },
+  ]
 }
 
 /** The system and the connection a group of tables came from: "Sankhya · Matriz". */
@@ -93,6 +91,7 @@ function RunBar(props: { companyId: CompanyId; run: TreatedTables['lastRun'] }) 
 /** The **Tratado** layer: the tables the Hub writes after each copy, by system, with the last run on top. */
 export function TreatedLayer({ companyId }: { companyId: CompanyId }) {
   const may = useMay()
+  const router = useRouter()
   const treated = useTreatedTables(companyId)
   const connections = useQuery(connectionsQuery(companyId))
   if (treated.isPending || connections.isPending) return <Skeleton className="h-24 w-full" />
@@ -117,13 +116,20 @@ export function TreatedLayer({ companyId }: { companyId: CompanyId }) {
       {[...new Set(rows.map((table) => table.connectionId))].map((id) => (
         <section key={id} className="flex flex-col gap-sm">
           <h2 className="font-medium">{groupName(connections.data, id)}</h2>
-          <List>
-            {rows
-              .filter((table) => table.connectionId === id)
-              .map((table) => (
-                <Line key={table.name} companyId={companyId} table={table} tables={tables} />
-              ))}
-          </List>
+          <LayerList
+            label={groupName(connections.data, id)}
+            rows={rows.filter((table) => table.connectionId === id)}
+            columns={columnsOf(tables)}
+            rowKey={(table) => table.name}
+            rowHref={(table) =>
+              router.buildLocation({
+                to: '/companies/$companyId/data/treated/$name',
+                params: { companyId, name: table.name },
+              }).href
+            }
+            // A group is born of its tables: with none, the layer's own notice stands above.
+            empty={null}
+          />
         </section>
       ))}
     </div>

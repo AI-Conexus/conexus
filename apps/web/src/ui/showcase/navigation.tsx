@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { HomeIcon, PlusIcon, SettingsIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
@@ -5,6 +6,8 @@ import { Button } from '../button.tsx'
 import { DropdownMenuItem } from '../dropdown-menu.tsx'
 import { Frame, FrameLink } from '../frame.tsx'
 import { Input } from '../input.tsx'
+import { LayerList, RowLink } from '../layer-list.tsx'
+import { ObjectPage, ObjectPath } from '../object-page.tsx'
 import { PageHeader } from '../page-header.tsx'
 import { Pager } from '../pager.tsx'
 import { Separator } from '../separator.tsx'
@@ -23,6 +26,7 @@ import {
 import { SidebarRailButton } from '../sidebar-rail-button.tsx'
 import { SidebarSelector } from '../sidebar-selector.tsx'
 import { SidebarTrigger } from '../sidebar-trigger.tsx'
+import { Empty } from '../states.tsx'
 import { StepBar } from '../step-bar.tsx'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../tabs.tsx'
 import { WelcomeFrame } from '../welcome-frame.tsx'
@@ -50,6 +54,56 @@ function Shell({ children }: { children: ReactNode }) {
         {children}
       </SidebarProvider>
     </Boxed>
+  )
+}
+
+function ObjectSample() {
+  const [tab, setTab] = useState<'overview' | 'columns'>('overview')
+  return (
+    <ObjectPage
+      path={
+        <ObjectPath
+          links={[
+            <Link key="data" to="/">
+              Dados
+            </Link>,
+          ]}
+          here="Notas fiscais"
+        />
+      }
+      header={{ title: 'Notas fiscais' }}
+      tabs={[
+        { id: 'overview', label: 'Visão geral', content: 'Como a última rodada terminou.' },
+        { id: 'columns', label: 'Colunas', content: 'O nome e o tipo de cada coluna.' },
+      ]}
+      tab={tab}
+      onTab={setTab}
+    />
+  )
+}
+
+const LAYER_ROWS = [
+  { name: 'notas_fiscais', rows: '118.402' },
+  { name: 'clientes', rows: '2.310' },
+]
+
+function LayerSample({ rows }: { rows: typeof LAYER_ROWS }) {
+  return (
+    <LayerList
+      label="Tabelas"
+      rows={rows}
+      columns={[
+        {
+          id: 'table',
+          header: 'Tabela',
+          cell: (row) => <RowLink className="font-mono text-fact">{row.name}</RowLink>,
+        },
+        { id: 'rows', header: 'Linhas', align: 'right', cell: (row) => row.rows },
+      ]}
+      rowKey={(row) => row.name}
+      rowHref={() => '/'}
+      empty={<Empty>Nenhuma tabela ainda.</Empty>}
+    />
   )
 }
 
@@ -258,6 +312,37 @@ export const NAVIGATION: readonly ShowcaseEntry[] = [
         ),
       ],
     ],
+  ),
+  entry(
+    'breadcrumb.tsx',
+    'Navegação',
+    'O caminho até onde a pessoa está, com um link em cada passo acima.',
+    () => (
+      <ObjectPath
+        links={[
+          <Link key="data" to="/">
+            Dados
+          </Link>,
+          <Link key="layer" to="/">
+            Tratado
+          </Link>,
+        ]}
+        here="Notas fiscais"
+      />
+    ),
+  ),
+  entry(
+    'object-page.tsx',
+    'Navegação',
+    'A página de um objeto: o caminho, o cabeçalho e as abas, com a aberta no endereço.',
+    () => <ObjectSample />,
+  ),
+  entry(
+    'layer-list.tsx',
+    'Navegação',
+    'As tabelas de uma camada: as colunas do assunto, o aviso dele no vazio, e a linha que abre a tabela.',
+    () => <LayerSample rows={LAYER_ROWS} />,
+    [['empty', () => <LayerSample rows={[]} />]],
   ),
   entry('separator.tsx', 'Navegação', 'Uma linha fina entre dois blocos de uma coluna.', () => (
     <div className="flex w-64 flex-col gap-sm">
