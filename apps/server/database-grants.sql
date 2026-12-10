@@ -80,6 +80,7 @@ ALTER TABLE connectors.connection_link OWNER TO test_owner;
 ALTER TABLE connectors.connection_sign_in OWNER TO test_owner;
 ALTER TABLE connectors.project_connection OWNER TO test_owner;
 ALTER TABLE copies.lake_copy OWNER TO test_owner;
+ALTER TABLE copies.lake_folder OWNER TO test_owner;
 ALTER TABLE copies.lake_run OWNER TO test_owner;
 ALTER TABLE copies.lake_table OWNER TO test_owner;
 ALTER TABLE copies.lake_table_run OWNER TO test_owner;
@@ -394,6 +395,7 @@ GRANT SELECT,INSERT,DELETE ON TABLE connectors.connection_sign_in TO hub_company
 GRANT SELECT,INSERT,DELETE ON TABLE connectors.project_connection TO hub_company;
 -- The lake copy, part 1 (D11, founder 2026-11-24, asked "Pode dar a palavra?", answered "Sim"): a company's routes keep the four tables of its copies.
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE copies.lake_copy TO hub_company;
+GRANT SELECT,INSERT ON TABLE copies.lake_folder TO hub_company;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE copies.lake_run TO hub_company;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE copies.lake_table TO hub_company;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE copies.lake_table_run TO hub_company;
@@ -503,6 +505,7 @@ GRANT UPDATE(granted_at) ON TABLE projects.project_member TO hub_company;
 -- The treatment of the lake, T1 (D11, founder 2026-11-26, asked "O senhor aprova essas duas permissões, no PR próprio?", answered "2. Aprovo"): the permissions of the new treatment tables.
 GRANT SELECT,INSERT ON TABLE treatment.model TO hub_company;
 GRANT SELECT,DELETE ON TABLE treatment.model TO hub_operator;
+GRANT UPDATE(name) ON TABLE treatment.model TO hub_company;
 GRANT UPDATE(description) ON TABLE treatment.model TO hub_company;
 GRANT SELECT,INSERT ON TABLE treatment.model_run TO hub_company;
 GRANT SELECT,INSERT ON TABLE treatment.run TO hub_company;

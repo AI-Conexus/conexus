@@ -1,7 +1,10 @@
 import {
+  LAKE_FOLDER_MAX,
+  LAKE_FOLDER_PATTERN,
   LAKE_FULL_READ_DEFAULT,
   LAKE_FULL_READS,
   LAKE_INTERVALS,
+  LAKE_LAYERS,
   LAKE_RUN_FAILURE_CODES,
   LAKE_TABLE_NAME_PATTERN,
   SOURCE_TABLE_ID_PATTERN,
@@ -35,6 +38,7 @@ export const copies = pgSchema('copies')
 
 const INTERVALS = sql.raw(LAKE_INTERVALS.map((interval) => `'${interval}'`).join(', '))
 const FULL_READS = sql.raw(LAKE_FULL_READS.map((read) => `'${read}'`).join(', '))
+const LAYERS = sql.raw(LAKE_LAYERS.map((layer) => `'${layer}'`).join(', '))
 const OUTCOMES = ['COMPLETE', 'ERROR', 'INTERRUPTED'] as const
 const OUTCOME_LIST = sql.raw(OUTCOMES.map((outcome) => `'${outcome}'`).join(', '))
 const FAILURE_CODES = sql.raw(LAKE_RUN_FAILURE_CODES.map((code) => `'${code}'`).join(', '))
@@ -200,6 +204,34 @@ export const lakeTable = copies.table(
       sql`${table.name} ~ ${sql.raw(`'${LAKE_TABLE_NAME_PATTERN.source}'`)}`,
     ),
     check('lake_table_columns', sql`jsonb_typeof(${table.columns}) = 'array'`),
+    policy(SCOPE_ROLES.COMPANY, 'all', sql`company_id = ${scoped.companyId}`),
+  ],
+)
+
+/**
+ * A folder a person made in a layer, so it exists while empty. A folder is also the prefix of a
+ * table's name, so the ones the names carry need no row here.
+ */
+export const lakeFolder = copies.table(
+  'lake_folder',
+  {
+    companyId: text('company_id').notNull(),
+    layer: text('layer', { enum: LAKE_LAYERS }).notNull(),
+    path: text('path').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.companyId, table.layer, table.path] }),
+    foreignKey({
+      name: 'lake_folder_company_id_fkey',
+      columns: [table.companyId],
+      foreignColumns: [company.id],
+    }).onDelete('cascade'),
+    check('lake_folder_layer', sql`${table.layer} IN (${LAYERS})`),
+    check('lake_folder_path', sql`${table.path} ~ ${sql.raw(`'${LAKE_FOLDER_PATTERN.source}'`)}`),
+    check(
+      'lake_folder_path_length',
+      sql`char_length(${table.path}) <= ${sql.raw(String(LAKE_FOLDER_MAX))}`,
+    ),
     policy(SCOPE_ROLES.COMPANY, 'all', sql`company_id = ${scoped.companyId}`),
   ],
 )
