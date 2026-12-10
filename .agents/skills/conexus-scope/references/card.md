@@ -53,7 +53,7 @@ mudança ao fundador>
 | --- | --- | --- |
 
 Uma etapa com tela leva o desenho de caixas, a 1280 e 390 px, as capturas que o protótipo seguiu
-e as peças de `ui/` que usa ([screens](screens.md)).
+e as peças de `components/` que usa ([screens](screens.md)).
 
 ### A tabela de falhas
 
