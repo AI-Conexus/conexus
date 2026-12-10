@@ -3,8 +3,6 @@ import { useMutation } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { z } from 'zod'
-import { HubFailure } from '../../../platform/hub.ts'
-import { buttonVariants } from '../../../ui/button.tsx'
 import {
   Form,
   FormAlert,
@@ -12,9 +10,11 @@ import {
   setServerError,
   TextField,
   useSchemaForm,
-} from '../../../ui/form.tsx'
-import { Notice } from '../../../ui/notice.tsx'
-import { PageHeader } from '../../../ui/page-header.tsx'
+} from '../../../components/form.tsx'
+import { PageHeader } from '../../../components/page-header.tsx'
+import { buttonVariants } from '../../../components/ui/button.tsx'
+import { Notice } from '../../../components/ui/notice.tsx'
+import { HubFailure } from '../../../platform/hub.ts'
 import { requestRecovery } from '../api/queries.ts'
 
 const RECOVERY = z.object({ email: Email })

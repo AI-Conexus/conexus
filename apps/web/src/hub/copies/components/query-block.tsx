@@ -1,4 +1,4 @@
-import { CodeBlock, CodeBlockContent, CodeBlockLine } from '../../../ui/code-block.tsx'
+import { CodeBlock, CodeBlockContent, CodeBlockLine } from '../../../components/ui/code-block.tsx'
 
 export function QueryBlock({ query }: { query: string }) {
   return (

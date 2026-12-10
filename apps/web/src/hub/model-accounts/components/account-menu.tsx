@@ -1,14 +1,14 @@
 import type { CompanyId, ModelAccount } from '@conexus/hub-api'
 import { EllipsisIcon } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { Button } from '../../../ui/button.tsx'
+import { Button } from '../../../components/ui/button.tsx'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '../../../ui/dropdown-menu.tsx'
+} from '../../../components/ui/dropdown-menu.tsx'
 import type { Move } from '../hooks/use-move-feedback.ts'
 import type { Person } from '../text.ts'
 import { AssignAccount, RemoveAccount } from './account-dialogs.tsx'

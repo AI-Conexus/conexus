@@ -1,12 +1,9 @@
 import type { Person } from '@conexus/hub-api'
 import { Link } from '@tanstack/react-router'
 import { BuildingIcon, ChevronsUpDownIcon, LogOutIcon } from 'lucide-react'
-import { sentenceOf } from '../../../platform/hub.ts'
-import { THEME_LABELS, ThemeChoice, useTheme } from '../../../platform/theme.ts'
-import { Alert } from '../../../ui/alert.tsx'
-import { Avatar, AvatarFallback } from '../../../ui/avatar.tsx'
-import { Button } from '../../../ui/button.tsx'
-import { cn } from '../../../ui/cn.ts'
+import { Alert } from '../../../components/ui/alert.tsx'
+import { Avatar, AvatarFallback } from '../../../components/ui/avatar.tsx'
+import { Button } from '../../../components/ui/button.tsx'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,13 +15,16 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '../../../ui/dropdown-menu.tsx'
+} from '../../../components/ui/dropdown-menu.tsx'
 import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
-} from '../../../ui/sidebar.tsx'
+} from '../../../components/ui/sidebar.tsx'
+import { cn } from '../../../platform/cn.ts'
+import { sentenceOf } from '../../../platform/hub.ts'
+import { THEME_LABELS, ThemeChoice, useTheme } from '../../../platform/theme.ts'
 import { useCompanies } from '../hooks/use-companies.ts'
 import { useSignOut } from '../utils/sign-out.ts'
 

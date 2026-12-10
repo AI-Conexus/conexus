@@ -17,7 +17,7 @@
       }
     },
     "apps/web": {
-      "entry": ["src/ui/pieces-fixture.tsx"],
+      "entry": ["src/components/showcase/pieces-fixture.tsx"],
       // Held for the Hub's conversation screen [0050].
       "ignoreDependencies": [
         "@mastra/client-js",

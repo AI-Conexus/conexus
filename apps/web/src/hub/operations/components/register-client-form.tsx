@@ -3,8 +3,6 @@ import { useMutation } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import type { z } from 'zod'
-import { useAttemptKey } from '../../../platform/attempt-key.ts'
-import { unconfirmedText } from '../../../platform/hub.ts'
 import {
   Form,
   FormAlert,
@@ -12,8 +10,10 @@ import {
   setServerError,
   TextField,
   useSchemaForm,
-} from '../../../ui/form.tsx'
-import { PageHeader } from '../../../ui/page-header.tsx'
+} from '../../../components/form.tsx'
+import { PageHeader } from '../../../components/page-header.tsx'
+import { useAttemptKey } from '../../../platform/attempt-key.ts'
+import { unconfirmedText } from '../../../platform/hub.ts'
 import { sendRegistration } from '../api/queries.ts'
 import { ClientFields, fieldOf, undecided } from './client-fields.tsx'
 

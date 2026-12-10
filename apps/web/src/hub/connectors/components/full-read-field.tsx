@@ -1,7 +1,7 @@
 import type { LakeFullRead } from '@conexus/hub-api'
+import { Field } from '../../../components/ui/field.tsx'
+import { ChoiceSelect } from '../../../components/ui/select.tsx'
 import { weekdayAndHour } from '../../../platform/dates.ts'
-import { Field } from '../../../ui/field.tsx'
-import { ChoiceSelect } from '../../../ui/select.tsx'
 import { FULL_READ, FULL_READ_MANUAL, nextFullText } from '../lake-text.ts'
 import { FULL_READ_ITEMS } from '../lake-words.ts'
 

@@ -1,8 +1,6 @@
 import type { CompanyId, FailureCode, ModelAccount, Owner, Provider } from '@conexus/hub-api'
 import { ACCOUNT_LABEL_MAX_LENGTH, connectModelAccount } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
-import { useAttemptKey } from '../../../platform/attempt-key.ts'
-import { unconfirmedText } from '../../../platform/hub.ts'
 import {
   Form,
   FormAlert,
@@ -10,7 +8,9 @@ import {
   setWriteError,
   TextField,
   useSchemaForm,
-} from '../../../ui/form.tsx'
+} from '../../../components/form.tsx'
+import { useAttemptKey } from '../../../platform/attempt-key.ts'
+import { unconfirmedText } from '../../../platform/hub.ts'
 import { sendConnection } from '../api/queries.ts'
 import { ProviderChoice } from './provider-choice.tsx'
 

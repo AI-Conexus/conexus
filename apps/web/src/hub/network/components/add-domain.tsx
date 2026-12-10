@@ -3,9 +3,6 @@ import { addNetworkDomain, NETWORK_LIMITS, NetworkDomain } from '@conexus/hub-ap
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import type { z } from 'zod'
-import { sentenceOfCode, unconfirmedText } from '../../../platform/hub.ts'
-import { Button } from '../../../ui/button.tsx'
-import { Dialog, DialogContent, DialogTrigger } from '../../../ui/dialog.tsx'
 import {
   Form,
   FormAlert,
@@ -13,7 +10,10 @@ import {
   setWriteError,
   TextField,
   useSchemaForm,
-} from '../../../ui/form.tsx'
+} from '../../../components/form.tsx'
+import { Button } from '../../../components/ui/button.tsx'
+import { Dialog, DialogContent, DialogTrigger } from '../../../components/ui/dialog.tsx'
+import { sentenceOfCode, unconfirmedText } from '../../../platform/hub.ts'
 import { addNetworkDomainMutation } from '../api/queries.ts'
 import { Fact } from './domain-words.tsx'
 

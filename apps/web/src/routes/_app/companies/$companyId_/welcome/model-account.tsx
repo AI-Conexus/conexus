@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
+import { buttonVariants } from '../../../../../components/ui/button.tsx'
 import { accountsQuery, providersQuery } from '../../../../../hub/model-accounts/api/queries.ts'
 import { LinkAccount } from '../../../../../hub/model-accounts/components/link-account.tsx'
 import { readOrNotFound } from '../../../../../platform/hub.ts'
-import { buttonVariants } from '../../../../../ui/button.tsx'
 
 /** Step 2: a model account for the company, in step 11's three ways, or "Fazer depois". */
 function Step() {

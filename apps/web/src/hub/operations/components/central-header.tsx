@@ -1,11 +1,11 @@
 import { Link } from '@tanstack/react-router'
 import { BuildingIcon } from 'lucide-react'
+import { SidebarSelector } from '../../../components/sidebar-selector.tsx'
 import {
   DropdownMenuGroup,
   DropdownMenuLabel,
   DropdownMenuLinkItem,
-} from '../../../ui/dropdown-menu.tsx'
-import { SidebarSelector } from '../../../ui/sidebar-selector.tsx'
+} from '../../../components/ui/dropdown-menu.tsx'
 import { useCompanies } from '../../identity/hooks/use-companies.ts'
 
 /**

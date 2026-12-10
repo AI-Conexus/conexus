@@ -11,6 +11,9 @@ const PUBLIC_DOOR =
 const TABLE_DOOR = '(^|/)(hub|harness)/[^/]+/public-tables\\.ts$'
 // The helpers a test shares are the files named test-*.ts, in any folder of the server (T5).
 const TEST_HELPER = `${SERVER}/.*/test-[^/]+\\.ts$`
+const BASE_UI = '(^|node_modules/)@base-ui/'
+// The two pages that mount Base UI's CSPProvider.
+const CSP_MOUNTS = `${WEB}/(main|components/showcase/pieces-fixture)\\.tsx$`
 const MASTRA_EE = 'node_modules/@mastra/(core/dist/(agent-builder|auth)/ee|editor)'
 const DRIVER_MODULES = `${SERVER}/platform/(database|migrate|test-database|test-mastra-database)\\.ts$`
 // The access contract (founder's decision 2A, 2026-11-14): the apps reach the data
@@ -228,12 +231,27 @@ module.exports = {
     {
       name: 'web-tree-shape',
       comment:
-        'W1: apps/web/src holds main.tsx, the generated routeTree.gen.ts and the folders routes, hub, ui, platform, brand.',
+        'W1: apps/web/src holds main.tsx, the generated routeTree.gen.ts and the folders routes, hub, components, platform, brand.',
       severity: 'error',
       from: {
-        path: `${WEB}/(?!(main\\.tsx|routeTree\\.gen\\.ts|routes/|hub/|ui/|platform/|brand/))`,
+        path: `${WEB}/(?!(main\\.tsx|routeTree\\.gen\\.ts|routes/|hub/|components/|platform/|brand/))`,
       },
       to: {},
+    },
+    {
+      name: 'base-ui-only-in-components-ui',
+      comment:
+        'W21: @base-ui/react is imported only inside components/ui/; main.tsx and the showcase page mount its CSPProvider (the rule below).',
+      severity: 'error',
+      from: { path: `${WEB}/`, pathNot: [`${WEB}/components/ui/`, CSP_MOUNTS] },
+      to: { path: BASE_UI },
+    },
+    {
+      name: 'base-ui-only-in-components-ui',
+      comment: 'W21, V3: outside components/ui/, only the CSPProvider is mounted.',
+      severity: 'error',
+      from: { path: CSP_MOUNTS },
+      to: { path: BASE_UI, pathNot: 'csp-provider' },
     },
     {
       name: 'web-subject-shape',
@@ -248,9 +266,9 @@ module.exports = {
     },
     {
       name: 'web-support-does-not-import-subject',
-      comment: 'W5, W13: ui/, platform/ and brand/ import no subject and no route.',
+      comment: 'W5, W13: components/, platform/ and brand/ import no subject and no route.',
       severity: 'error',
-      from: { path: `${WEB}/(ui|platform|brand)/` },
+      from: { path: `${WEB}/(components|platform|brand)/` },
       to: { path: `${WEB}/(hub|routes)/` },
     },
   ],
@@ -263,8 +281,10 @@ module.exports = {
       conditionNames: ['import', 'node', 'default', 'types'],
       mainFields: ['module', 'main', 'types'],
     },
-    // Packages stay out of the graph except Mastra's, each a leaf (doNotFollow), so mastra-only-in-harness-and-its-folder and no-mastra-ee see an import that resolves.
+    // Packages stay out of the graph except Mastra's and Base UI's, each a leaf (doNotFollow), so the rules that name them see an import that resolves.
     // .lab/ is a builder's scratch folder, listed in .gitignore: git does not hold it, so it stays out here too (check-suppressions reads git's list).
-    exclude: { path: '^(?!.*node_modules/@mastra/).*(^|/)(node_modules|dist|coverage)/|^\\.lab/' },
+    exclude: {
+      path: '^(?!.*node_modules/(@mastra|@base-ui)/).*(^|/)(node_modules|dist|coverage)/|^\\.lab/',
+    },
   },
 }

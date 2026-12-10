@@ -1,9 +1,9 @@
 import type { CompanyId } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
+import { List, Row, rowBody, SectionTitle } from '../../../components/list.tsx'
+import { Empty, ReadFailure } from '../../../components/states.tsx'
+import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { sentenceOf } from '../../../platform/hub.ts'
-import { List, Row, rowBody, SectionTitle } from '../../../ui/list.tsx'
-import { Skeleton } from '../../../ui/skeleton.tsx'
-import { Empty, ReadFailure } from '../../../ui/states.tsx'
 import { companyAppsQuery } from '../api/queries.ts'
 
 function AppRows({ companyId }: { companyId: CompanyId }) {

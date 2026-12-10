@@ -3,12 +3,18 @@ import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useFormContext } from 'react-hook-form'
+import {
+  Form,
+  FormAlert,
+  SubmitButton,
+  setWriteError,
+  useSchemaForm,
+} from '../../../components/form.tsx'
+import { Alert } from '../../../components/ui/alert.tsx'
+import { Button } from '../../../components/ui/button.tsx'
+import { Dialog, DialogBody, DialogContent, DialogFooter } from '../../../components/ui/dialog.tsx'
+import { cn } from '../../../platform/cn.ts'
 import { sentenceOf, unconfirmedText } from '../../../platform/hub.ts'
-import { Alert } from '../../../ui/alert.tsx'
-import { Button } from '../../../ui/button.tsx'
-import { cn } from '../../../ui/cn.ts'
-import { Dialog, DialogBody, DialogContent, DialogFooter } from '../../../ui/dialog.tsx'
-import { Form, FormAlert, SubmitButton, setWriteError, useSchemaForm } from '../../../ui/form.tsx'
 import { sendReconnect, sendSignInStart } from '../api/queries.ts'
 import { continueText, RECONNECT, signInWindowText } from '../text.ts'
 import { Fields, NAME, schemaOf, suggestedName } from './link-fields.tsx'

@@ -3,9 +3,14 @@ import { PROJECT_NAME_MAX_LENGTH, ProjectId } from '@conexus/hub-api'
 import { useInfiniteQuery, useQueries } from '@tanstack/react-query'
 import type { ReactElement } from 'react'
 import { useState } from 'react'
+import type {
+  PickerGroup,
+  PickerItem,
+  PickerMore,
+  PickerRead,
+} from '../../../components/ui/picker.tsx'
+import { matches, Picker, SEARCH_FROM } from '../../../components/ui/picker.tsx'
 import { sentenceOf } from '../../../platform/hub.ts'
-import type { PickerGroup, PickerItem, PickerMore, PickerRead } from '../../../ui/picker.tsx'
-import { matches, Picker, SEARCH_FROM } from '../../../ui/picker.tsx'
 import { projectQuery, projectsPagedQuery } from '../api/queries.ts'
 import {
   MORE_PROJECTS,

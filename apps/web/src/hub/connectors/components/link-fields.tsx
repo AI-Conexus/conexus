@@ -3,7 +3,7 @@ import { ConnectionName } from '@conexus/hub-api'
 import { ExternalLinkIcon } from 'lucide-react'
 import type { UseFormReturn } from 'react-hook-form'
 import { z } from 'zod'
-import { TextField } from '../../../ui/form.tsx'
+import { TextField } from '../../../components/form.tsx'
 import { NAME_LABEL, NAME_NEEDED } from '../lake-text.ts'
 
 export const NAME = 'name'

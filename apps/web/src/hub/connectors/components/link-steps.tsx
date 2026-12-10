@@ -5,13 +5,13 @@ import type {
   LakeTablesOfConnection,
 } from '@conexus/hub-api'
 import { Link } from '@tanstack/react-router'
-import { Alert } from '../../../ui/alert.tsx'
-import { Button } from '../../../ui/button.tsx'
-import { DialogBody, DialogFooter } from '../../../ui/dialog.tsx'
-import { Field, FieldLabel } from '../../../ui/field.tsx'
-import { Input } from '../../../ui/input.tsx'
-import { SectionTitle } from '../../../ui/list.tsx'
-import { Spinner } from '../../../ui/spinner.tsx'
+import { SectionTitle } from '../../../components/list.tsx'
+import { Alert } from '../../../components/ui/alert.tsx'
+import { Button } from '../../../components/ui/button.tsx'
+import { DialogBody, DialogFooter } from '../../../components/ui/dialog.tsx'
+import { Field, FieldLabel } from '../../../components/ui/field.tsx'
+import { Input } from '../../../components/ui/input.tsx'
+import { Spinner } from '../../../components/ui/spinner.tsx'
 import {
   ASK_COPY_MANAGER,
   BACK,

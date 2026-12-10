@@ -11,9 +11,9 @@
   },
   "iconLibrary": "lucide",
   "aliases": {
-    "components": "#web",
-    "utils": "#ui/cn",
-    "ui": "#ui",
+    "components": "#web/components",
+    "utils": "#web/platform/cn",
+    "ui": "#web/components/ui",
     "lib": "#web/platform",
     "hooks": "#web/platform"
   }

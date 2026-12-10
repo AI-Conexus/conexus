@@ -3,9 +3,6 @@ import { appHostOf, createProject, hostLabelOf, PROJECT_NAME_MAX_LENGTH } from '
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import { useEffect, useRef } from 'react'
-import { useAttemptKey } from '../../../platform/attempt-key.ts'
-import { HubFailure, sentenceOf, unconfirmedText } from '../../../platform/hub.ts'
-import { Button } from '../../../ui/button.tsx'
 import {
   Form,
   FormAlert,
@@ -14,7 +11,10 @@ import {
   setWriteError,
   TextField,
   useSchemaForm,
-} from '../../../ui/form.tsx'
+} from '../../../components/form.tsx'
+import { Button } from '../../../components/ui/button.tsx'
+import { useAttemptKey } from '../../../platform/attempt-key.ts'
+import { HubFailure, sentenceOf, unconfirmedText } from '../../../platform/hub.ts'
 import { allProjectsQueryKey, sendProject } from '../api/queries.ts'
 
 const UNCONFIRMED = unconfirmedText('a criação', 'Tente de novo.')

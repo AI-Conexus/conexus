@@ -1,8 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { RouteReadFailure } from '../../../../components/states.tsx'
 import { connectionsQuery } from '../../../../hub/connectors/api/queries.ts'
 import { Integrations } from '../../../../hub/connectors/components/integrations.tsx'
 import { readOrNotFound } from '../../../../platform/hub.ts'
-import { RouteReadFailure } from '../../../../ui/states.tsx'
 
 export const Route = createFileRoute('/_app/companies/$companyId/integrations/')({
   staticData: { place: 'Integrações' },

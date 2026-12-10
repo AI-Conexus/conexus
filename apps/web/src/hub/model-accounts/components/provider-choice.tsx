@@ -1,9 +1,9 @@
 import type { Provider } from '@conexus/hub-api'
 import { useId, useState } from 'react'
 import { useFormContext } from 'react-hook-form'
-import { Field, FieldError, FieldLabel } from '../../../ui/field.tsx'
-import { useFieldError } from '../../../ui/form.tsx'
-import { Input } from '../../../ui/input.tsx'
+import { useFieldError } from '../../../components/form.tsx'
+import { Field, FieldError, FieldLabel } from '../../../components/ui/field.tsx'
+import { Input } from '../../../components/ui/input.tsx'
 import { plain } from '../text.ts'
 import { Choice } from './choice.tsx'
 

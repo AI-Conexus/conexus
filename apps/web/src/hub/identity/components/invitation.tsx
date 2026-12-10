@@ -6,10 +6,6 @@ import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
-import { dayAndHour } from '../../../platform/dates.ts'
-import { sentenceOf } from '../../../platform/hub.ts'
-import { Alert } from '../../../ui/alert.tsx'
-import { Button, buttonVariants } from '../../../ui/button.tsx'
 import {
   Form,
   FormAlert,
@@ -17,10 +13,14 @@ import {
   setServerError,
   TextField,
   useSchemaForm,
-} from '../../../ui/form.tsx'
-import { Notice } from '../../../ui/notice.tsx'
-import { PageHeader } from '../../../ui/page-header.tsx'
-import { NotFound } from '../../../ui/states.tsx'
+} from '../../../components/form.tsx'
+import { PageHeader } from '../../../components/page-header.tsx'
+import { NotFound } from '../../../components/states.tsx'
+import { Alert } from '../../../components/ui/alert.tsx'
+import { Button, buttonVariants } from '../../../components/ui/button.tsx'
+import { Notice } from '../../../components/ui/notice.tsx'
+import { dayAndHour } from '../../../platform/dates.ts'
+import { sentenceOf } from '../../../platform/hub.ts'
 import {
   acceptCompanyInvitation,
   acceptReceivedInvitation,

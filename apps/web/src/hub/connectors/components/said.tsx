@@ -1,5 +1,9 @@
 import type { TestResult as Answer, ConnectionLinkAnswered, Native } from '@conexus/hub-api'
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../../../ui/collapsible.tsx'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '../../../components/ui/collapsible.tsx'
 import { refusedKeysText } from '../lake-text.ts'
 import {
   appRefusedText,

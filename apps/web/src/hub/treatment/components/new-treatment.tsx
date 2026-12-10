@@ -10,8 +10,6 @@ import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useRef, useState } from 'react'
-import { Button } from '../../../ui/button.tsx'
-import { Dialog, DialogContent, DialogTrigger } from '../../../ui/dialog.tsx'
 import {
   CodeField,
   Form,
@@ -19,7 +17,9 @@ import {
   SubmitButton,
   TextField,
   useSchemaForm,
-} from '../../../ui/form.tsx'
+} from '../../../components/form.tsx'
+import { Button } from '../../../components/ui/button.tsx'
+import { Dialog, DialogContent, DialogTrigger } from '../../../components/ui/dialog.tsx'
 import { sendProposal, sendVersion } from '../api/queries.ts'
 import {
   DESCRIPTION_LABEL,

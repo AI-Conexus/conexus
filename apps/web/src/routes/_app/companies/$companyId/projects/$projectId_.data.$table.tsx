@@ -1,10 +1,10 @@
 import { listAppRows } from '@conexus/hub-api'
 import { createFileRoute } from '@tanstack/react-router'
+import { Loading, NotFound } from '../../../../../components/states.tsx'
 import { appRowsQuery } from '../../../../../hub/apps/api/queries.ts'
 import { DataRows, RowsFailure } from '../../../../../hub/apps/components/data-rows.tsx'
 import { tableParams } from '../../../../../hub/apps/utils/params.ts'
 import { readOrNotFound } from '../../../../../platform/hub.ts'
-import { Loading, NotFound } from '../../../../../ui/states.tsx'
 
 // A table's rows, a page at a time, the page in the address (web W18); each read is fresh (web W12).
 export const Route = createFileRoute('/_app/companies/$companyId/projects/$projectId_/data/$table')(

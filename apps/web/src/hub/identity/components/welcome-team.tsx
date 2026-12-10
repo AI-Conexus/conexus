@@ -1,6 +1,6 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
-import { buttonVariants } from '../../../ui/button.tsx'
+import { buttonVariants } from '../../../components/ui/button.tsx'
 import { companyQuery } from '../api/queries.ts'
 import { InviteForm } from './invite-form.tsx'
 import { useTeamDone } from './preparation-card.tsx'

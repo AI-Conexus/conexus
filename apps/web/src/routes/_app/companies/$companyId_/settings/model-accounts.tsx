@@ -1,10 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { KeyRoundIcon } from 'lucide-react'
+import { RouteReadFailure } from '../../../../../components/states.tsx'
 import { everyMemberQuery } from '../../../../../hub/identity/api/queries.ts'
 import { accountsQuery, providersQuery } from '../../../../../hub/model-accounts/api/queries.ts'
 import { ModelAccounts } from '../../../../../hub/model-accounts/components/model-accounts.tsx'
 import { readOrNotFound } from '../../../../../platform/hub.ts'
-import { RouteReadFailure } from '../../../../../ui/states.tsx'
 
 export const Route = createFileRoute('/_app/companies/$companyId_/settings/model-accounts')({
   staticData: {

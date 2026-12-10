@@ -1,5 +1,6 @@
 import { createFileRoute, notFound, useRouter } from '@tanstack/react-router'
 import { KeyRoundIcon } from 'lucide-react'
+import { ReadFailure } from '../../../../../components/states.tsx'
 import {
   copiedTablesQuery,
   dataGrantsQuery,
@@ -11,7 +12,6 @@ import { connectionsQuery } from '../../../../../hub/connectors/api/queries.ts'
 import { companyQuery, everyMemberQuery } from '../../../../../hub/identity/api/queries.ts'
 import { teamsQuery } from '../../../../../hub/identity/api/team-queries.ts'
 import { readOrNotFound } from '../../../../../platform/hub.ts'
-import { ReadFailure } from '../../../../../ui/states.tsx'
 
 export const Route = createFileRoute('/_app/companies/$companyId_/settings/access')({
   staticData: {

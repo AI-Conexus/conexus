@@ -1,13 +1,13 @@
 ---
 title: The screens
-description: The Hub's screens, with one route file per address, the pieces in ui/, the data layer on TanStack Query and the build.
+description: The Hub's screens, with one route file per address, the pieces in components/, the data layer on TanStack Query and the build.
 packages:
   - "@conexus/web"
   - "@conexus/hub-api"
   - "@conexus/client"
 code:
   - apps/web/src/routes/
-  - apps/web/src/ui/
+  - apps/web/src/components/
   - apps/web/src/platform/
   - apps/web/src/main.tsx
   - apps/web/vite.config.ts
@@ -40,7 +40,7 @@ The server keeps no list of these addresses. A `GET` or `HEAD` with no route, ou
 | --- | --- |
 | `routes/` | Who enters, what loads, which screen opens |
 | `hub/<subject>/` | One folder per subject: screens and `queries.ts`, imported file by file |
-| `ui/` | Pieces with no subject |
+| `components/` | Pieces with no subject: shadcn primitives in `ui/`, frames in `layouts/`, composed pieces beside them |
 | `platform/` | The call to the Hub, the cache, the attempt key, dates, theme |
 | `brand/` | Tokens, fonts, mark |
 
@@ -48,9 +48,9 @@ The server keeps no list of these addresses. A `GET` or `HEAD` with no route, ou
 
 ### Pieces
 
-The pieces in [`ui/`](../../apps/web/src/ui/) are Conexus's shadcn pieces on Base UI and the brand
-tokens. `main.tsx` mounts Base UI's `CSPProvider` with `disableStyleElements`, because the server's
-policy allows no injected style. `ui/states.tsx` holds the loading, empty, failure and not-found
+The pieces in [`components/`](../../apps/web/src/components/) are Conexus's shadcn pieces on Base UI
+and the brand tokens; only [`components/ui/`](../../apps/web/src/components/ui/) imports Base UI. `main.tsx` mounts Base UI's `CSPProvider` with `disableStyleElements`, because the server's
+policy allows no injected style. `components/states.tsx` holds the loading, empty, failure and not-found
 states.
 
 ### Data
@@ -81,7 +81,7 @@ schema exists.
 | --- | --- |
 | The router, the cache and the providers | [`main.tsx`](../../apps/web/src/main.tsx) |
 | Routes | [`apps/web/src/routes/`](../../apps/web/src/routes/) |
-| Pieces | [`apps/web/src/ui/`](../../apps/web/src/ui/); the showcase is `apps/web/pieces.html` |
+| Pieces | [`apps/web/src/components/`](../../apps/web/src/components/); the showcase is `apps/web/pieces.html` |
 | The data layer | [`apps/web/src/platform/`](../../apps/web/src/platform/) |
 
 ## What exists today
@@ -91,7 +91,7 @@ sweep tests drive a real browser.
 
 ## How to change it
 
-Start a new piece from the one in `ui/` that does the same. A new screen adds its route file and its
+Start a new piece from the one in `components/` that does the same. A new screen adds its route file and its
 line in [screens](../../docs/reference/screens.md).
 
 ## Decisions and rules

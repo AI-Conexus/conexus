@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { RouteReadFailure } from '../../../../../components/states.tsx'
 import {
   connectionsQuery,
   projectConnectionsQuery,
@@ -7,7 +8,6 @@ import { projectQuery } from '../../../../../hub/projects/api/queries.ts'
 import { ProjectIntegrations } from '../../../../../hub/projects/components/project-integrations.tsx'
 import { projectParams } from '../../../../../hub/projects/utils/params.ts'
 import { readOrNotFound } from '../../../../../platform/hub.ts'
-import { RouteReadFailure } from '../../../../../ui/states.tsx'
 
 // Like Sobre and Quem usa o app, a page of its own beside the Construir's workbench.
 export const Route = createFileRoute(

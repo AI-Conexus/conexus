@@ -49,7 +49,9 @@ const GOOD_IMPORTS: Record<string, string> = {
   'apps/server/src/platform/migrate.ts': 'drizzle-orm/node-postgres',
   'apps/server/src/platform/database.test.ts': './test-database.ts',
   'apps/server/src/hub/a/ok2.test.ts': '../../platform/test-database.ts',
-  'apps/web/src/ui/button.ts': '../platform/hub.ts',
+  'apps/web/src/components/ui/button.ts': '../../platform/hub.ts',
+  'apps/web/src/components/ui/dialog.ts': '@base-ui/react/dialog',
+  'apps/web/src/main.tsx': '@base-ui/react/csp-provider',
   'apps/web/src/routes/ok.ts': '../hub/b/utils/inner.ts',
   // A pair of the allowed list of web subjects.
   'apps/web/src/hub/copies/utils/ok.ts': '../../connectors/api/queries.ts',
@@ -233,7 +235,7 @@ const BIOME_BAD: Record<string, [string, string, string]> = {
     'style',
   ],
   noInlineStyles: [
-    'apps/web/src/ui/inline.tsx',
+    'apps/web/src/components/ui/inline.tsx',
     'export const inline = <div style={{ color: "red" }} />\n',
     'nursery',
   ],
@@ -268,7 +270,8 @@ for (const [rule, [file, , group]] of Object.entries(BIOME_BAD)) {
 
 test('Biome aceita classe em ui e style fora das peças próprias', () => {
   const run = biomeLint({
-    'apps/web/src/ui/tokens.tsx': 'export const tokens = <div className="text-text" />\n',
+    'apps/web/src/components/ui/tokens.tsx':
+      'export const tokens = <div className="text-text" />\n',
     'apps/web/src/platform/vendor.tsx': 'export const vendor = <div style={{ color: "red" }} />\n',
   })
   assert.equal(run.status, 0, run.output)
@@ -276,14 +279,17 @@ test('Biome aceita classe em ui e style fora das peças próprias', () => {
 
 test('V23: o Biome recusa max-w-sm e w-2xl em apps/web/src, aceita min-w-48', () => {
   const run = biomeLint({
-    'apps/web/src/ui/a.tsx': 'export const a = <p className="max-w-sm" />\n',
-    'apps/web/src/ui/b.ts': `export const b = ['flex', \`w-2xl \${String(1)}\`]\n`,
-    'apps/web/src/ui/c.tsx': 'export const c = <p className="min-w-48 max-w-prose min-w-0" />\n',
+    'apps/web/src/components/ui/a.tsx': 'export const a = <p className="max-w-sm" />\n',
+    'apps/web/src/components/ui/b.ts': `export const b = ['flex', \`w-2xl \${String(1)}\`]\n`,
+    'apps/web/src/components/ui/c.tsx':
+      'export const c = <p className="min-w-48 max-w-prose min-w-0" />\n',
   })
-  const flagged = [...run.output.matchAll(/^(apps\/web\/src\/ui\/\w+\.tsx?):\d+:\d+ plugin/gm)]
+  const flagged = [
+    ...run.output.matchAll(/^(apps\/web\/src\/components\/ui\/\w+\.tsx?):\d+:\d+ plugin/gm),
+  ]
   assert.deepEqual(
     flagged.map(([, file]) => file),
-    ['apps/web/src/ui/a.tsx', 'apps/web/src/ui/b.ts'],
+    ['apps/web/src/components/ui/a.tsx', 'apps/web/src/components/ui/b.ts'],
     run.output,
   )
 })

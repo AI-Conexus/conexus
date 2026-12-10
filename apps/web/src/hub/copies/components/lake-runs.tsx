@@ -1,14 +1,18 @@
 import type { CompanyId, LakeRun, LakeTableId } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronDownIcon } from 'lucide-react'
+import { Fact } from '../../../components/fact.tsx'
+import { Empty, ReadFailure } from '../../../components/states.tsx'
+import { Button } from '../../../components/ui/button.tsx'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '../../../components/ui/collapsible.tsx'
+import { Skeleton } from '../../../components/ui/skeleton.tsx'
+import { FramedTable, TableBody, TableCell, TableRow } from '../../../components/ui/table.tsx'
 import { count, lengthText } from '../../../platform/dates.ts'
-import { Button } from '../../../ui/button.tsx'
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../../../ui/collapsible.tsx'
-import { Fact } from '../../../ui/fact.tsx'
-import { Skeleton } from '../../../ui/skeleton.tsx'
-import { Empty, ReadFailure } from '../../../ui/states.tsx'
-import { FramedTable, TableBody, TableCell, TableRow } from '../../../ui/table.tsx'
-import { useIsMobile } from '../../../ui/use-mobile.ts'
+import { useIsMobile } from '../../../platform/use-mobile.ts'
 import { RunBadge } from '../../connectors/components/run-badge.tsx'
 import { lakeTableRunsQuery } from '../api/lake-queries.ts'
 import {

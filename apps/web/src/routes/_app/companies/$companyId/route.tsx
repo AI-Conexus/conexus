@@ -2,6 +2,8 @@ import type { CompanyId } from '@conexus/hub-api'
 import { createFileRoute, Outlet, useMatches, useParams } from '@tanstack/react-router'
 import { DatabaseIcon, FolderIcon, HouseIcon, PlugIcon, SettingsIcon } from 'lucide-react'
 import { useEffect } from 'react'
+import { Frame } from '../../../../components/layouts/frame.tsx'
+import { SidebarRailButton } from '../../../../components/sidebar-rail-button.tsx'
 import { DataTree } from '../../../../hub/copies/components/data-tree.tsx'
 import { AccountMenu } from '../../../../hub/identity/components/account-menu.tsx'
 import { CompanySwitcher } from '../../../../hub/identity/components/company-switcher.tsx'
@@ -17,8 +19,6 @@ import {
   ProjectRailNav,
 } from '../../../../hub/projects/components/project-rail.tsx'
 import { rememberProject } from '../../../../hub/projects/components/recent-projects.tsx'
-import { Frame } from '../../../../ui/frame.tsx'
-import { SidebarRailButton } from '../../../../ui/sidebar-rail-button.tsx'
 
 export const Route = createFileRoute('/_app/companies/$companyId')({
   ...companyEntry,

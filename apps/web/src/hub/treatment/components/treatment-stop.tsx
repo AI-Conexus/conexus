@@ -1,10 +1,10 @@
 import type { CompanyId } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
+import { Alert } from '../../../components/ui/alert.tsx'
+import { AlertDialog, AlertDialogContent } from '../../../components/ui/alert-dialog.tsx'
+import { Button } from '../../../components/ui/button.tsx'
 import { sentenceOf } from '../../../platform/hub.ts'
-import { Alert } from '../../../ui/alert.tsx'
-import { AlertDialog, AlertDialogContent } from '../../../ui/alert-dialog.tsx'
-import { Button } from '../../../ui/button.tsx'
 import { sendTreatmentStop } from '../api/queries.ts'
 import { CANCEL, STOP, STOP_LEAD, STOP_TITLE, STOPPING } from '../text.ts'
 

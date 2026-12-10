@@ -1,5 +1,5 @@
 import type { ConnectorEntry } from '@conexus/hub-api'
-import { cn } from '../../../ui/cn.ts'
+import { cn } from '../../../platform/cn.ts'
 
 /**
  * The provider's own logo, the kit's SVG shown as an image (the Hub's CSP allows `data:` images),

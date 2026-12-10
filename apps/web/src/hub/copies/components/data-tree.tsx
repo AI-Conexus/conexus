@@ -1,14 +1,14 @@
 import type { CompanyId } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { ReadFailure } from '../../../components/states.tsx'
 import {
   SidebarGroup,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarMenuSkeleton,
-} from '../../../ui/sidebar.tsx'
-import { ReadFailure } from '../../../ui/states.tsx'
+} from '../../../components/ui/sidebar.tsx'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
 import { lakeTablesListQuery } from '../api/lake-queries.ts'
 import {

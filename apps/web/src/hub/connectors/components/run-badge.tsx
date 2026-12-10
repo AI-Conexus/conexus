@@ -1,5 +1,5 @@
 import type { LakeRun, LakeTableProgress } from '@conexus/hub-api'
-import { Badge } from '../../../ui/badge.tsx'
+import { Badge } from '../../../components/ui/badge.tsx'
 import { INTERRUPTED, runningText, UP_TO_DATE, WITH_ERROR } from '../lake-text.ts'
 
 /** The badge of a table in an open round, the same in Dados and on the connection's page. */

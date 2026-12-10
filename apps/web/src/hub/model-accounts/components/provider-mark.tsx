@@ -5,7 +5,7 @@
 // THIRD_PARTY_LICENSE.txt; Google's G keeps its four colours, as Google's brand rules require.
 
 import { SparkleIcon } from 'lucide-react'
-import { cn } from '../../../ui/cn.ts'
+import { cn } from '../../../platform/cn.ts'
 import claudeSpark from './marks/claude-spark.svg'
 import googleG from './marks/google-g.svg'
 

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { PageHeader } from '../../../ui/page-header.tsx'
+import { PageHeader } from '../../../components/page-header.tsx'
 
 /**
  * A company's Início (web W29), on one axis (design V59): `aside` first, for what the company still

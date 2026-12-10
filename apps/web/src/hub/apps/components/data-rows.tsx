@@ -2,11 +2,10 @@ import type { AppCell, AppTableName, CompanyId, ProjectId } from '@conexus/hub-a
 import { FAILURES } from '@conexus/hub-api'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
-import { Alert } from '../../../ui/alert.tsx'
-import { SectionTitle } from '../../../ui/list.tsx'
-import { Pager } from '../../../ui/pager.tsx'
-import { Empty, RouteReadFailure } from '../../../ui/states.tsx'
+import { SectionTitle } from '../../../components/list.tsx'
+import { Pager } from '../../../components/pager.tsx'
+import { Empty, RouteReadFailure } from '../../../components/states.tsx'
+import { Alert } from '../../../components/ui/alert.tsx'
 import {
   Table,
   TableBody,
@@ -14,8 +13,9 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '../../../ui/table.tsx'
-import { useIsMobile } from '../../../ui/use-mobile.ts'
+} from '../../../components/ui/table.tsx'
+import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
+import { useIsMobile } from '../../../platform/use-mobile.ts'
 import { appRowsQuery } from '../api/queries.ts'
 
 const NO_ROWS = 'Esta tabela ainda não tem linhas.'

@@ -4,10 +4,10 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link, useNavigate, useRouter } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import { ConexusWordmark } from '../../../brand/mark.tsx'
+import { ObjectPath } from '../../../components/object-page.tsx'
+import { ReadFailure } from '../../../components/states.tsx'
+import { Alert } from '../../../components/ui/alert.tsx'
 import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
-import { Alert } from '../../../ui/alert.tsx'
-import { ObjectPath } from '../../../ui/object-page.tsx'
-import { ReadFailure } from '../../../ui/states.tsx'
 import { connectionsQuery, sendSignInEnd } from '../api/queries.ts'
 import {
   BACK_TO_INTEGRATIONS,

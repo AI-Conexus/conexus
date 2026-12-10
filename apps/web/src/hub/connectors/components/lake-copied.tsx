@@ -11,10 +11,14 @@ import { LAKE_FULL_READ_DEFAULT, LAKE_INTERVAL_DEFAULT } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
 import { ChevronDownIcon } from 'lucide-react'
 import { useState } from 'react'
+import { SectionTitle } from '../../../components/list.tsx'
+import { Alert } from '../../../components/ui/alert.tsx'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '../../../components/ui/collapsible.tsx'
 import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
-import { Alert } from '../../../ui/alert.tsx'
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../../../ui/collapsible.tsx'
-import { SectionTitle } from '../../../ui/list.tsx'
 import { sendLakeCopy, sendLakeRun, sendLakeStop } from '../api/lake-queries.ts'
 import {
   dateEffectText,

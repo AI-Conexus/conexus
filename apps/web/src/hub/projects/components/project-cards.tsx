@@ -1,9 +1,9 @@
 import type { CompanyId } from '@conexus/hub-api'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { Stamp } from '../../../components/block.tsx'
+import { Card } from '../../../components/ui/card.tsx'
 import { dayOf } from '../../../platform/dates.ts'
-import { Stamp } from '../../../ui/block.tsx'
-import { Card } from '../../../ui/card.tsx'
 import { projectsQuery } from '../api/queries.ts'
 import {
   ASK_ON_HOME,

@@ -5,7 +5,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '../../../ui/select.tsx'
+} from '../../../components/ui/select.tsx'
 
 export type Option = { value: string; label: string }
 

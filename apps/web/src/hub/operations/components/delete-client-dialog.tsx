@@ -2,10 +2,14 @@ import type { Client } from '@conexus/hub-api'
 import { FAILURES } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
+import { Form, FormAlert, setServerError, TextField } from '../../../components/form.tsx'
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogTrigger,
+} from '../../../components/ui/alert-dialog.tsx'
+import { Button } from '../../../components/ui/button.tsx'
 import { HubFailure, unconfirmedText } from '../../../platform/hub.ts'
-import { AlertDialog, AlertDialogContent, AlertDialogTrigger } from '../../../ui/alert-dialog.tsx'
-import { Button } from '../../../ui/button.tsx'
-import { Form, FormAlert, setServerError, TextField } from '../../../ui/form.tsx'
 import { sendDeletion } from '../api/queries.ts'
 import { useLeaveClient } from '../utils/leave-client.ts'
 import { undecided, useNameConfirmation } from './client-fields.tsx'

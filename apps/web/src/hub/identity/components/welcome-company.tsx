@@ -9,8 +9,7 @@ import {
 } from '@conexus/hub-api'
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi, useRouter } from '@tanstack/react-router'
-import { HubFailure } from '../../../platform/hub.ts'
-import { Fact } from '../../../ui/fact.tsx'
+import { Fact } from '../../../components/fact.tsx'
 import {
   Form,
   FormAlert,
@@ -18,7 +17,8 @@ import {
   setServerError,
   TextField,
   useSchemaForm,
-} from '../../../ui/form.tsx'
+} from '../../../components/form.tsx'
+import { HubFailure } from '../../../platform/hub.ts'
 import { chooseNickname, companyQuery } from '../api/queries.ts'
 
 const route = getRouteApi('/_app/companies/$companyId_/welcome/company')

@@ -11,7 +11,7 @@ after(removePlanted)
 
 const WEB = resolve(import.meta.dirname, '../apps/web/src')
 /** Where the shared pieces live. */
-const PIECES = 'ui'
+const PIECES = 'components'
 
 function filesUnder(root: string): string[] {
   if (!existsSync(root)) return []
@@ -75,7 +75,7 @@ const DEVIATIONS: Deviation[] = [
   {
     item: '1',
     counts: 'files at the root of ui/',
-    ceiling: 66,
+    ceiling: 0,
     find: ({ files }) => files.filter((file) => /^ui\/[^/]+$/.test(file)),
   },
   {
@@ -238,8 +238,9 @@ test('cada desvio é contado, e teste, ajudante de teste e vitrine ficam de fora
       'hub/a/lake-layer.tsx': HAND_MADE,
       'hub/a/lake-layer.test.tsx': HAND_MADE,
       'hub/a/test-screen.tsx': HAND_MADE,
-      'ui/showcase/entry.tsx': HAND_MADE,
-      'ui/piece.tsx': HAND_MADE,
+      'components/showcase/entry.tsx': HAND_MADE,
+      'components/ui/piece.tsx': HAND_MADE,
+      'ui/old.ts': '',
       'hub/a/text.ts': '',
     }),
   )

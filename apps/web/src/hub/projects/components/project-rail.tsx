@@ -4,15 +4,15 @@ import type { LinkProps } from '@tanstack/react-router'
 import { getRouteApi, useNavigate } from '@tanstack/react-router'
 import type { LucideIcon } from 'lucide-react'
 import { DatabaseIcon, HammerIcon, InfoIcon, PlugIcon, UserPlusIcon, UsersIcon } from 'lucide-react'
-import { FrameLink } from '../../../ui/frame.tsx'
+import { FrameLink } from '../../../components/layouts/frame.tsx'
+import { SidebarSwitch } from '../../../components/sidebar-selector.tsx'
 import {
   SidebarGroup,
   SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuItem,
-} from '../../../ui/sidebar.tsx'
-import { SidebarSwitch } from '../../../ui/sidebar-selector.tsx'
-import { Skeleton } from '../../../ui/skeleton.tsx'
+} from '../../../components/ui/sidebar.tsx'
+import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { projectQuery } from '../api/queries.ts'
 import { PROJECT_FALLBACK } from '../text.ts'
 import { ProjectPicker } from './project-picker.tsx'

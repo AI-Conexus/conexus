@@ -1,6 +1,6 @@
 import { useId } from 'react'
-import { Field, FieldError, FieldLabel } from '../../../ui/field.tsx'
-import { Input } from '../../../ui/input.tsx'
+import { Field, FieldError, FieldLabel } from '../../../components/ui/field.tsx'
+import { Input } from '../../../components/ui/input.tsx'
 import { SINCE, SINCE_FUTURE, SINCE_HELP_EMPTY, SINCE_HELP_SET } from '../lake-text.ts'
 import { isFuture } from '../utils/lake-pick.ts'
 

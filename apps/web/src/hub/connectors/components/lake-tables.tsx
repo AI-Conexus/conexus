@@ -6,10 +6,10 @@ import type {
 } from '@conexus/hub-api'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useState } from 'react'
+import { SectionTitle } from '../../../components/list.tsx'
+import { ReadFailure } from '../../../components/states.tsx'
+import { Button } from '../../../components/ui/button.tsx'
 import { sentenceOf, sentenceOfCode } from '../../../platform/hub.ts'
-import { Button } from '../../../ui/button.tsx'
-import { SectionTitle } from '../../../ui/list.tsx'
-import { ReadFailure } from '../../../ui/states.tsx'
 import {
   CHOOSE_WHAT,
   chooseLeadText,

@@ -1,8 +1,8 @@
 import type { LakeRun, LakeTableSummary } from '@conexus/hub-api'
+import { ColumnsTable } from '../../../components/columns-table.tsx'
+import { Fact } from '../../../components/fact.tsx'
+import { Empty } from '../../../components/states.tsx'
 import { count } from '../../../platform/dates.ts'
-import { ColumnsTable } from '../../../ui/columns-table.tsx'
-import { Fact } from '../../../ui/fact.tsx'
-import { Empty } from '../../../ui/states.tsx'
 import { RunBadge } from '../../connectors/components/run-badge.tsx'
 import {
   DICTIONARY_OUT,

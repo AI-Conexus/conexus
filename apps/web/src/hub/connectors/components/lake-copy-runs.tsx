@@ -1,13 +1,15 @@
 import type { CompanyId, ConnectionId, LakeCopyRun, LakeCopyRunTable } from '@conexus/hub-api'
 import { ChevronDownIcon, TriangleAlertIcon } from 'lucide-react'
 import { useState } from 'react'
-import { clockOf, count, dayMonthAndHour, lengthText } from '../../../platform/dates.ts'
-import { sentenceOf } from '../../../platform/hub.ts'
-import { Badge } from '../../../ui/badge.tsx'
-import { Button } from '../../../ui/button.tsx'
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../../../ui/collapsible.tsx'
-import { Skeleton } from '../../../ui/skeleton.tsx'
-import { Empty, ReadFailure } from '../../../ui/states.tsx'
+import { Empty, ReadFailure } from '../../../components/states.tsx'
+import { Badge } from '../../../components/ui/badge.tsx'
+import { Button } from '../../../components/ui/button.tsx'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '../../../components/ui/collapsible.tsx'
+import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import {
   FramedTable,
   Table,
@@ -16,8 +18,10 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '../../../ui/table.tsx'
-import { useIsMobile } from '../../../ui/use-mobile.ts'
+} from '../../../components/ui/table.tsx'
+import { clockOf, count, dayMonthAndHour, lengthText } from '../../../platform/dates.ts'
+import { sentenceOf } from '../../../platform/hub.ts'
+import { useIsMobile } from '../../../platform/use-mobile.ts'
 import { useLakeCopyRuns } from '../api/lake-queries.ts'
 import {
   COPY_NEVER_RAN,

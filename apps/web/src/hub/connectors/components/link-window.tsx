@@ -4,8 +4,8 @@ import type {
   ConnectorEntry,
   LakeTablesOfConnection,
 } from '@conexus/hub-api'
-import { Dialog, DialogContent } from '../../../ui/dialog.tsx'
-import { StepBar } from '../../../ui/step-bar.tsx'
+import { StepBar } from '../../../components/step-bar.tsx'
+import { Dialog, DialogContent } from '../../../components/ui/dialog.tsx'
 import { LINKED_STEP, phoneStepText, STEP_DONE, STEPS, STEPS_LABEL } from '../lake-text.ts'
 import { barOf, useLinkFlow } from '../utils/link-flow.ts'
 import { AccessStep } from './link-access.tsx'

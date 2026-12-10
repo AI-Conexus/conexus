@@ -1,12 +1,12 @@
 import type { CompanyId } from '@conexus/hub-api'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { SidebarSelector } from '../../../components/sidebar-selector.tsx'
 import {
   DropdownMenuGroup,
   DropdownMenuLabel,
   DropdownMenuLinkItem,
-} from '../../../ui/dropdown-menu.tsx'
-import { SidebarSelector } from '../../../ui/sidebar-selector.tsx'
+} from '../../../components/ui/dropdown-menu.tsx'
 import { companyQuery } from '../api/queries.ts'
 import { useCompanies } from '../hooks/use-companies.ts'
 

@@ -49,7 +49,7 @@ three files the server loads, such as the invitation e-mail. Python serves one p
 | React and Vite | The screens, built into `apps/web/dist`, which the server serves |
 | TanStack Router | One file per route |
 | TanStack Query | Reads and writes the Hub through the typed operations |
-| Base UI, shadcn pieces and Tailwind | The pieces under `apps/web/src/ui/` and their styles |
+| Base UI, shadcn pieces and Tailwind | The pieces under `apps/web/src/components/` and their styles |
 | `react-hook-form` | Forms, checked by a zod schema, the operation's body schema where one fits |
 
 [The screens](../platform/screens.md) says how the screens are built.

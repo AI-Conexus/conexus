@@ -1,16 +1,16 @@
 import { ModelId } from '@conexus/hub-api'
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
-import { writeFailureText } from '../../../platform/hub.ts'
-import { Field, FieldError, FieldLabel } from '../../../ui/field.tsx'
+import { SettingsSection } from '../../../components/settings-section.tsx'
+import { Field, FieldError, FieldLabel } from '../../../components/ui/field.tsx'
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '../../../ui/select.tsx'
-import { SettingsSection } from '../../../ui/settings-section.tsx'
+} from '../../../components/ui/select.tsx'
+import { writeFailureText } from '../../../platform/hub.ts'
 import { accountsQuery } from '../../model-accounts/api/queries.ts'
 import { modelLabel } from '../../model-accounts/utils/model-label.ts'
 import {

@@ -3,9 +3,6 @@ import { useState } from 'react'
 import type { DefaultValues, Path } from 'react-hook-form'
 import { Controller, useFormContext } from 'react-hook-form'
 import type { z } from 'zod'
-import { useAttemptKey } from '../../../platform/attempt-key.ts'
-import { HubFailure } from '../../../platform/hub.ts'
-import { Field, FieldError, FieldLabel } from '../../../ui/field.tsx'
 import {
   Form,
   FormAlert,
@@ -14,15 +11,18 @@ import {
   TextField,
   useFieldError,
   useSchemaForm,
-} from '../../../ui/form.tsx'
-import { Notice } from '../../../ui/notice.tsx'
+} from '../../../components/form.tsx'
+import { Field, FieldError, FieldLabel } from '../../../components/ui/field.tsx'
+import { Notice } from '../../../components/ui/notice.tsx'
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '../../../ui/select.tsx'
+} from '../../../components/ui/select.tsx'
+import { useAttemptKey } from '../../../platform/attempt-key.ts'
+import { HubFailure } from '../../../platform/hub.ts'
 
 export type RoleOption = { value: string; label: string }
 

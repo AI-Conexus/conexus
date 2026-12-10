@@ -169,9 +169,14 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
     },
   ],
   'web-tree-shape': [
-    'apps/web/src/components/button.ts',
+    'apps/web/src/widgets/button.ts',
     '../platform/hub.ts',
     { 'apps/web/src/platform/hub.ts': PUBLIC },
+  ],
+  'base-ui-only-in-components-ui': [
+    'apps/web/src/hub/copies/components/x.tsx',
+    '@base-ui/react/dialog',
+    {},
   ],
   'web-subject-shape': [
     'apps/web/src/hub/status/loose.ts',
@@ -179,7 +184,7 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
     { 'apps/web/src/platform/hub.ts': PUBLIC },
   ],
   'web-support-does-not-import-subject': [
-    'apps/web/src/ui/field.ts',
+    'apps/web/src/components/field.ts',
     '../hub/a/inner.ts',
     { 'apps/web/src/hub/a/inner.ts': PUBLIC },
   ],

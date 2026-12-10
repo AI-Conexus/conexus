@@ -3,14 +3,18 @@ import { FAILURES } from '@conexus/hub-api'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ReactNode, RefObject } from 'react'
 import { useEffect, useRef, useState } from 'react'
+import { Form, FormAlert, setServerError, TextField } from '../../../components/form.tsx'
+import { SectionTitle } from '../../../components/list.tsx'
+import { Alert } from '../../../components/ui/alert.tsx'
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogTrigger,
+} from '../../../components/ui/alert-dialog.tsx'
+import { Button } from '../../../components/ui/button.tsx'
+import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { clockOf, dayOf } from '../../../platform/dates.ts'
 import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
-import { Alert } from '../../../ui/alert.tsx'
-import { AlertDialog, AlertDialogContent, AlertDialogTrigger } from '../../../ui/alert-dialog.tsx'
-import { Button } from '../../../ui/button.tsx'
-import { Form, FormAlert, setServerError, TextField } from '../../../ui/form.tsx'
-import { SectionTitle } from '../../../ui/list.tsx'
-import { Skeleton } from '../../../ui/skeleton.tsx'
 import { clientLakeQuery, sendLakeCreation, sendLakeDeletion } from '../api/queries.ts'
 import { useNameConfirmation } from './client-fields.tsx'
 

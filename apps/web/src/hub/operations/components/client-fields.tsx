@@ -1,8 +1,8 @@
 import type { FailureCode } from '@conexus/hub-api'
 import { COMPANY_NAME_MAX_LENGTH, LEGAL_NAME_MAX_LENGTH } from '@conexus/hub-api'
 import { z } from 'zod'
+import { TextField, useSchemaForm } from '../../../components/form.tsx'
 import { HubFailure } from '../../../platform/hub.ts'
-import { TextField, useSchemaForm } from '../../../ui/form.tsx'
 
 /** The refusals that belong on a field of the registration or the correction (web W23). */
 const FIELD_OF: Partial<Record<FailureCode, 'cnpj' | 'ownerEmail'>> = {

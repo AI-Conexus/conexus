@@ -1,9 +1,13 @@
 import type { ConnectorEntry } from '@conexus/hub-api'
 import { useId, useState } from 'react'
-import { Checkbox } from '../../../ui/checkbox.tsx'
-import { FieldError } from '../../../ui/field.tsx'
-import { InputGroup, InputGroupAddon, InputGroupInput } from '../../../ui/input-group.tsx'
-import { SearchField } from '../../../ui/search-field.tsx'
+import { SearchField } from '../../../components/search-field.tsx'
+import { Checkbox } from '../../../components/ui/checkbox.tsx'
+import { FieldError } from '../../../components/ui/field.tsx'
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from '../../../components/ui/input-group.tsx'
 import {
   columnsText,
   comesWithText,

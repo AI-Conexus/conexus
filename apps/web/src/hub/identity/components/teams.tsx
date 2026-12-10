@@ -4,10 +4,6 @@ import { getRouteApi } from '@tanstack/react-router'
 import type { ComponentProps } from 'react'
 import { useState } from 'react'
 import { z } from 'zod'
-import { sentenceOf } from '../../../platform/hub.ts'
-import { Alert } from '../../../ui/alert.tsx'
-import { Button } from '../../../ui/button.tsx'
-import { Dialog, DialogContent, DialogTrigger } from '../../../ui/dialog.tsx'
 import {
   Form,
   FormAlert,
@@ -15,10 +11,14 @@ import {
   setServerError,
   TextField,
   useSchemaForm,
-} from '../../../ui/form.tsx'
-import { List, Row, SectionTitle } from '../../../ui/list.tsx'
-import { Skeleton } from '../../../ui/skeleton.tsx'
-import { Empty } from '../../../ui/states.tsx'
+} from '../../../components/form.tsx'
+import { List, Row, SectionTitle } from '../../../components/list.tsx'
+import { Empty } from '../../../components/states.tsx'
+import { Alert } from '../../../components/ui/alert.tsx'
+import { Button } from '../../../components/ui/button.tsx'
+import { Dialog, DialogContent, DialogTrigger } from '../../../components/ui/dialog.tsx'
+import { Skeleton } from '../../../components/ui/skeleton.tsx'
+import { sentenceOf } from '../../../platform/hub.ts'
 import { companyQuery, everyMemberQuery } from '../api/queries.ts'
 import {
   addToGroup,

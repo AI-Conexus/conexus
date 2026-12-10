@@ -120,7 +120,7 @@
   },
   "overrides": [
     {
-      "includes": ["apps/web/src/ui/**", "apps/web/src/hub/**"],
+      "includes": ["apps/web/src/components/**", "apps/web/src/hub/**"],
       "linter": {
         "rules": {
           "nursery": {

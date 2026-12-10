@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
-import { Column } from '../../../ui/frame.tsx'
-import { List, Row, rowBody } from '../../../ui/list.tsx'
-import { PageHeader } from '../../../ui/page-header.tsx'
+import { Column } from '../../../components/layouts/frame.tsx'
+import { List, Row, rowBody } from '../../../components/list.tsx'
+import { PageHeader } from '../../../components/page-header.tsx'
 import { myAppsQuery } from '../api/queries.ts'
 import { SignOutButton } from './sign-out-button.tsx'
 

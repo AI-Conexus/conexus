@@ -3,8 +3,6 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { useState } from 'react'
 import { FormProvider } from 'react-hook-form'
-import { HubFailure, unconfirmedText } from '../../../platform/hub.ts'
-import { FieldGroup } from '../../../ui/field.tsx'
 import {
   Form,
   FormAlert,
@@ -12,10 +10,12 @@ import {
   setWriteError,
   TextField,
   useSchemaForm,
-} from '../../../ui/form.tsx'
-import { SettingsSection } from '../../../ui/settings-section.tsx'
-import { Skeleton } from '../../../ui/skeleton.tsx'
-import { ReadFailure } from '../../../ui/states.tsx'
+} from '../../../components/form.tsx'
+import { SettingsSection } from '../../../components/settings-section.tsx'
+import { ReadFailure } from '../../../components/states.tsx'
+import { FieldGroup } from '../../../components/ui/field.tsx'
+import { Skeleton } from '../../../components/ui/skeleton.tsx'
+import { HubFailure, unconfirmedText } from '../../../platform/hub.ts'
 import { everyMemberQuery, sessionQuery, writeMemberProfile } from '../api/queries.ts'
 import { fieldsOf, ProfileFields, TOO_LONG } from '../utils/member-fields.ts'
 import { ActionDialog, isGone } from './member-actions.tsx'

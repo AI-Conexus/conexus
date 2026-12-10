@@ -6,14 +6,14 @@ import type { RouterHistory } from '@tanstack/react-router'
 import { createRouter, RouterProvider, useRouter } from '@tanstack/react-router'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import type { SectionMeta } from './components/layouts/settings-index.tsx'
+import { Failure, Loading, NotFound } from './components/states.tsx'
+import { NoticeProvider } from './components/ui/notice.tsx'
 import { sessionQuery } from './hub/identity/api/queries.ts'
 import { createCache } from './platform/cache.ts'
 import { HubFailure } from './platform/hub.ts'
 import { applyChosenTheme } from './platform/theme.ts'
 import { routeTree } from './routeTree.gen.ts'
-import { NoticeProvider } from './ui/notice.tsx'
-import type { SectionMeta } from './ui/settings-index.tsx'
-import { Failure, Loading, NotFound } from './ui/states.tsx'
 
 // The router learns its routes and its static data, and the cache the `meta` a write may carry
 // (web W12), by declaration merging, which needs interfaces.

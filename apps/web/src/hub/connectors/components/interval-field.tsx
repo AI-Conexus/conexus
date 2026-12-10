@@ -1,6 +1,6 @@
 import type { LakeInterval } from '@conexus/hub-api'
-import { Field } from '../../../ui/field.tsx'
-import { ChoiceSelect } from '../../../ui/select.tsx'
+import { Field } from '../../../components/ui/field.tsx'
+import { ChoiceSelect } from '../../../components/ui/select.tsx'
 import { INTERVAL } from '../lake-text.ts'
 import { INTERVAL_ITEMS } from '../lake-words.ts'
 

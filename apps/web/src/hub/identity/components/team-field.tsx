@@ -1,7 +1,7 @@
 import type { CompanyId, TeamId } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
 import { useId } from 'react'
-import { Checkbox } from '../../../ui/checkbox.tsx'
+import { Checkbox } from '../../../components/ui/checkbox.tsx'
 import { teamsQuery } from '../api/team-queries.ts'
 
 /** The groups an invitation puts the person in when they accept; none while there is no group. */

@@ -1,9 +1,9 @@
 import type { Start } from '@conexus/hub-api'
 import { FAILURES } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
+import { Fact } from '../../../components/fact.tsx'
+import { PageHeader } from '../../../components/page-header.tsx'
 import { HubFailure } from '../../../platform/hub.ts'
-import { Fact } from '../../../ui/fact.tsx'
-import { PageHeader } from '../../../ui/page-header.tsx'
 import { statusQuery } from '../api/queries.ts'
 
 const PHRASE = 'Hub do Conexus no ar.'

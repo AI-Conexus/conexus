@@ -3,11 +3,6 @@ import { Email } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { z } from 'zod'
-import { useAttemptKey } from '../../../platform/attempt-key.ts'
-import { dayAndHour } from '../../../platform/dates.ts'
-import { sentenceOf } from '../../../platform/hub.ts'
-import { Alert } from '../../../ui/alert.tsx'
-import { Button } from '../../../ui/button.tsx'
 import {
   Form,
   FormAlert,
@@ -15,8 +10,13 @@ import {
   setServerError,
   TextField,
   useSchemaForm,
-} from '../../../ui/form.tsx'
-import { SectionTitle } from '../../../ui/list.tsx'
+} from '../../../components/form.tsx'
+import { SectionTitle } from '../../../components/list.tsx'
+import { Alert } from '../../../components/ui/alert.tsx'
+import { Button } from '../../../components/ui/button.tsx'
+import { useAttemptKey } from '../../../platform/attempt-key.ts'
+import { dayAndHour } from '../../../platform/dates.ts'
+import { sentenceOf } from '../../../platform/hub.ts'
 import { CancelInvitationForm } from '../../identity/components/cancel-invitation-form.tsx'
 import { inviteOwner, renewOwnerInvitation } from '../api/queries.ts'
 import { fieldOf } from './client-fields.tsx'

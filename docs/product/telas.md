@@ -73,7 +73,7 @@ Como ler uma ficha:
 - **Ação principal.** Uma por caso (Criar senha, ou Entrar, ou Aceitar convite).
 - **Estados.** Os seis casos acima; "Senha criada. Você já entrou."; sem permissão é o caso "outro e-mail"; carregando e erro do roteador.
 - **Faixa de dados.** Validade 2 dias (`apps/server/src/hub/identity/organization.ts`). Apelido do app de 3 a 30 (`packages/hub-api/src/address.ts`). Nomes de pessoa, empresa e app até cerca de 60 a 80 (hipótese).
-- **Hoje falta.** O convite inválido mostra duas marcas e duas frases (`ui/states.tsx` e `ui/frame.tsx`). Diz o nome do papel e não o que ele permite. Recusar vale na hora, sem confirmação. Depois de Aceitar não há frase de chegada.
+- **Hoje falta.** O convite inválido mostra duas marcas e duas frases (`components/states.tsx` e `components/layouts/frame.tsx`). Diz o nome do papel e não o que ele permite. Recusar vale na hora, sem confirmação. Depois de Aceitar não há frase de chegada.
 - **Referência.** A demonstração do Better Auth diz para qual e-mail o convite foi e tem frase de chegada ("Welcome to X!").
 - **Princípios.** E4 em parte. E6 F no convite com papel. E7 F no estado inválido. E5 P.
 
@@ -105,7 +105,7 @@ Como ler uma ficha:
 
 ### Primeira entrada
 
-A Primeira entrada é do Dono, uma vez (web W33). Quem não é Dono vai ao Início (`hub/identity/utils/enter-company.ts`). A moldura é `ui/welcome-frame.tsx`: "Passo n de 4", barra de progresso, "Voltar" nos passos 3 e 4, "Sair do Conexus".
+A Primeira entrada é do Dono, uma vez (web W33). Quem não é Dono vai ao Início (`hub/identity/utils/enter-company.ts`). A moldura é `components/layouts/welcome-frame.tsx`: "Passo n de 4", barra de progresso, "Voltar" nos passos 3 e 4, "Sair do Conexus".
 
 #### TB7. Índice da primeira entrada (`/companies/$c/welcome`)
 
@@ -171,7 +171,7 @@ A Primeira entrada é do Dono, uma vez (web W33). Quem não é Dono vai ao Iníc
 
 ### Configurações
 
-A moldura: os grupos de hoje são dois, `Você` e o nome da empresa (`ui/settings-index.tsx`); o mapa 6.4 pede Você, e na empresa Geral, Pessoas e acesso, Modelos, e Avisos e uso (este nasce com o primeiro cartão). O Registro de dados esconde a seção de quem não gerencia (2026-11-21, `"D1 a D2 a"`); as outras desligam a ação e dizem quem pode. No celular o índice não aparece a 390 px. Tudo de "Você" mora na rota da empresa.
+A moldura: os grupos de hoje são dois, `Você` e o nome da empresa (`components/layouts/settings-index.tsx`); o mapa 6.4 pede Você, e na empresa Geral, Pessoas e acesso, Modelos, e Avisos e uso (este nasce com o primeiro cartão). O Registro de dados esconde a seção de quem não gerencia (2026-11-21, `"D1 a D2 a"`); as outras desligam a ação e dizem quem pode. No celular o índice não aparece a 390 px. Tudo de "Você" mora na rota da empresa.
 
 #### TB13. Minha conta (Você)
 
@@ -497,7 +497,7 @@ Hipótese, fora do repositório até o estudo do marco (etapa do Negócio, `D4`,
 - **Ações.** Ir a cada parte, trocar de Projeto, recolher. Dados com `viewAppData` (`project-rail.tsx`).
 - **Ação principal.** Ir à parte escolhida.
 - **Estados.** Nome em esqueleto; falha vira "Projeto"; Projeto inexistente mostra o menu inteiro; recolhida; celular.
-- **Faixa de dados.** Nome 1 a 100, cortado (`ui/sidebar-selector.tsx`); 8 itens; 5 recentes.
+- **Faixa de dados.** Nome 1 a 100, cortado (`components/sidebar-selector.tsx`); 8 itens; 5 recentes.
 - **Hoje falta.** A ordem do código difere da do mapa (`project-rail.tsx`). Coluna de 272 px que some ao recolher. No celular a gaveta não traz os itens do Projeto.
 - **Referência.** Referências têm seção de detalhe do app com menu lateral; a organização liga e o projeto usa.
 - **Princípios.** E6 F no celular e no Projeto inexistente. E7 F.
@@ -586,7 +586,7 @@ Hipótese, fora do repositório até o estudo do marco. As fontes são web W31 (
 - **Ação principal.** Dar acesso.
 - **Estados.** A frase de publicar; "Carregando quem usa o app…"; erro; recusa na linha; recusas no campo; "Salvo".
 - **Faixa de dados.** Sem paginação nem busca; sem teto. Volume típico sem medida.
-- **Hoje falta.** O cabeçalho das colunas só para leitor de tela (`ui/table.tsx`). A pessoa de fora não se distingue. A mesma lista também em Pessoas e convites (`https://github.com/AI-Conexus/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/e18-entrar-num-app.md`).
+- **Hoje falta.** O cabeçalho das colunas só para leitor de tela (`components/ui/table.tsx`). A pessoa de fora não se distingue. A mesma lista também em Pessoas e convites (`https://github.com/AI-Conexus/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/e18-entrar-num-app.md`).
 - **Referência.** Uma referência controla o acesso por grupo; o modo público não serve, porque o Conexus não publica sites abertos. Uma plataforma de aplicativos convida usuários por formulário.
 - **Princípios.** E1 em parte (sem ano). E4 P. E6 P. E7 em parte.
 

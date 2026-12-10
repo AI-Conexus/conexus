@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { FramedTable } from '../../../ui/table.tsx'
+import { FramedTable } from '../../../components/ui/table.tsx'
 
 const COLUMNS = [
   { name: 'Ordem', width: 'lg:w-14' },

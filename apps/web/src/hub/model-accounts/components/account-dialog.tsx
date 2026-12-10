@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react'
-import { AlertDialog, AlertDialogContent } from '../../../ui/alert-dialog.tsx'
-import { Button } from '../../../ui/button.tsx'
-import { FieldError } from '../../../ui/field.tsx'
+import { AlertDialog, AlertDialogContent } from '../../../components/ui/alert-dialog.tsx'
+import { Button } from '../../../components/ui/button.tsx'
+import { FieldError } from '../../../components/ui/field.tsx'
 import { refusalText } from '../text.ts'
 
 type Write = { isPending: boolean; isError: boolean; error: unknown; reset: () => void }

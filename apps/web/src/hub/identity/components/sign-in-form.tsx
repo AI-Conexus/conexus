@@ -2,7 +2,6 @@ import { APP_OPEN_PATH, Email, FAILURES, PASSWORD_LENGTH } from '@conexus/hub-ap
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useRouter } from '@tanstack/react-router'
 import { z } from 'zod'
-import { buttonVariants } from '../../../ui/button.tsx'
 import {
   Form,
   FormAlert,
@@ -10,9 +9,10 @@ import {
   setServerError,
   TextField,
   useSchemaForm,
-} from '../../../ui/form.tsx'
-import { Notice } from '../../../ui/notice.tsx'
-import { PageHeader } from '../../../ui/page-header.tsx'
+} from '../../../components/form.tsx'
+import { PageHeader } from '../../../components/page-header.tsx'
+import { buttonVariants } from '../../../components/ui/button.tsx'
+import { Notice } from '../../../components/ui/notice.tsx'
 import { sessionQuery, signIn } from '../api/queries.ts'
 
 const SIGN_IN = z.object({ email: Email, password: z.string().min(1).max(PASSWORD_LENGTH.max) })

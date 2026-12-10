@@ -1,6 +1,6 @@
 import { PersonId } from '@conexus/hub-api'
-import type { FieldName } from '../../../ui/select.tsx'
-import { ChoiceSelect } from '../../../ui/select.tsx'
+import type { FieldName } from '../../../components/ui/select.tsx'
+import { ChoiceSelect } from '../../../components/ui/select.tsx'
 
 /** The choice of one of the company's people by name: a group's, a Projeto's and its app's list. */
 export function PersonSelect({

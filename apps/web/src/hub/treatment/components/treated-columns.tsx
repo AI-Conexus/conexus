@@ -1,5 +1,5 @@
 import type { TreatedTable } from '@conexus/hub-api'
-import { ColumnsTable } from '../../../ui/columns-table.tsx'
+import { ColumnsTable } from '../../../components/columns-table.tsx'
 import { COLUMN_COLUMNS, COLUMNS_LABEL } from '../text.ts'
 
 export type Treated = Extract<TreatedTable, { layer: 'silver' }>

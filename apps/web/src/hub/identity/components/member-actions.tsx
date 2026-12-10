@@ -4,18 +4,22 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useId, useState } from 'react'
-import { HubFailure, sentenceOf, unconfirmedText } from '../../../platform/hub.ts'
-import { Alert } from '../../../ui/alert.tsx'
-import { AlertDialog, AlertDialogContent, AlertDialogTrigger } from '../../../ui/alert-dialog.tsx'
-import { Button } from '../../../ui/button.tsx'
-import { Field, FieldLabel } from '../../../ui/field.tsx'
+import { Alert } from '../../../components/ui/alert.tsx'
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogTrigger,
+} from '../../../components/ui/alert-dialog.tsx'
+import { Button } from '../../../components/ui/button.tsx'
+import { Field, FieldLabel } from '../../../components/ui/field.tsx'
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '../../../ui/select.tsx'
+} from '../../../components/ui/select.tsx'
+import { HubFailure, sentenceOf, unconfirmedText } from '../../../platform/hub.ts'
 import {
   changeByOperator,
   changePersonRole,

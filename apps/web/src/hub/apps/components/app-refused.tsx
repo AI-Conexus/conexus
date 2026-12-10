@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
-import { buttonVariants } from '../../../ui/button.tsx'
-import { PageHeader } from '../../../ui/page-header.tsx'
+import { PageHeader } from '../../../components/page-header.tsx'
+import { buttonVariants } from '../../../components/ui/button.tsx'
 
 /**
  * What the Hub shows when it refuses a pass to an app: the same sentence for an app that does not

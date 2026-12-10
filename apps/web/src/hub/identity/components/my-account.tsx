@@ -1,6 +1,6 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
-import { Fact } from '../../../ui/fact.tsx'
-import { SettingsSection } from '../../../ui/settings-section.tsx'
+import { Fact } from '../../../components/fact.tsx'
+import { SettingsSection } from '../../../components/settings-section.tsx'
 import { sessionQuery } from '../api/queries.ts'
 
 /** "Minha conta": who the person is in Conexus. The Hub has no write for the name yet. */

@@ -2,9 +2,15 @@ import type { Client } from '@conexus/hub-api'
 import { correctClient } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
 import type { z } from 'zod'
-import { Button } from '../../../ui/button.tsx'
-import { Form, FormAlert, SubmitButton, setServerError, useSchemaForm } from '../../../ui/form.tsx'
-import { SectionTitle } from '../../../ui/list.tsx'
+import {
+  Form,
+  FormAlert,
+  SubmitButton,
+  setServerError,
+  useSchemaForm,
+} from '../../../components/form.tsx'
+import { SectionTitle } from '../../../components/list.tsx'
+import { Button } from '../../../components/ui/button.tsx'
 import { sendCorrection } from '../api/queries.ts'
 import { maskedCnpj } from '../utils/cnpj.ts'
 import { ClientFields, fieldOf } from './client-fields.tsx'

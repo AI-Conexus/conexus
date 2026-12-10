@@ -1,14 +1,21 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute, Link, Outlet, useMatches, useRouter } from '@tanstack/react-router'
 import { ArrowLeftIcon } from 'lucide-react'
+import { Frame } from '../../../../../components/layouts/frame.tsx'
+import type {
+  SectionMeta,
+  SettingsSection,
+} from '../../../../../components/layouts/settings-index.tsx'
+import { SettingsIndex } from '../../../../../components/layouts/settings-index.tsx'
+import { PageHeader } from '../../../../../components/page-header.tsx'
+import {
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+} from '../../../../../components/ui/sidebar.tsx'
 import { companyQuery } from '../../../../../hub/identity/api/queries.ts'
 import { AccountMenu } from '../../../../../hub/identity/components/account-menu.tsx'
 import { companyEntry, enterHouse } from '../../../../../hub/identity/utils/enter-company.ts'
-import { Frame } from '../../../../../ui/frame.tsx'
-import { PageHeader } from '../../../../../ui/page-header.tsx'
-import type { SectionMeta, SettingsSection } from '../../../../../ui/settings-index.tsx'
-import { SettingsIndex } from '../../../../../ui/settings-index.tsx'
-import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '../../../../../ui/sidebar.tsx'
 
 const SETTINGS = '/_app/companies/$companyId_/settings'
 const INDEX = '/_app/companies/$companyId_/settings/'

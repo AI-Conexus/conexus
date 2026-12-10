@@ -1,8 +1,8 @@
 import type { CompanyId, ConnectionId, ConnectionNote } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
-import { SectionTitle } from '../../../ui/list.tsx'
-import { Empty } from '../../../ui/states.tsx'
+import { SectionTitle } from '../../../components/list.tsx'
+import { Empty } from '../../../components/states.tsx'
 import { ActionDialog, isGone } from '../../identity/components/member-actions.tsx'
 import { sendNoteDeletion } from '../api/queries.ts'
 import {

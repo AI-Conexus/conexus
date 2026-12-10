@@ -1,8 +1,8 @@
 import type { LakeFullRead, LakeInterval, LakeTablesOfConnection } from '@conexus/hub-api'
 import { useState } from 'react'
+import { Button } from '../../../components/ui/button.tsx'
+import { Separator } from '../../../components/ui/separator.tsx'
 import { clockOf, dayAndHour } from '../../../platform/dates.ts'
-import { Button } from '../../../ui/button.tsx'
-import { Separator } from '../../../ui/separator.tsx'
 import {
   FULL_READ,
   lastRunText,

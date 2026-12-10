@@ -1,13 +1,13 @@
 import type { CompanyId, CompanyNetworkOpen } from '@conexus/hub-api'
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query'
 import { useState } from 'react'
+import { SettingsSection } from '../../../components/settings-section.tsx'
+import { Alert } from '../../../components/ui/alert.tsx'
+import { AlertDialog, AlertDialogContent } from '../../../components/ui/alert-dialog.tsx'
+import { Button } from '../../../components/ui/button.tsx'
+import { Switch } from '../../../components/ui/switch.tsx'
 import { dayOf } from '../../../platform/dates.ts'
 import { unconfirmedText, writeFailureText } from '../../../platform/hub.ts'
-import { Alert } from '../../../ui/alert.tsx'
-import { AlertDialog, AlertDialogContent } from '../../../ui/alert-dialog.tsx'
-import { Button } from '../../../ui/button.tsx'
-import { SettingsSection } from '../../../ui/settings-section.tsx'
-import { Switch } from '../../../ui/switch.tsx'
 import {
   closeAllNetworkMutation,
   openAllNetworkMutation,

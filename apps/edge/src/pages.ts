@@ -62,7 +62,7 @@ const STYLE = [
   'main{max-width:28rem;padding:24px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}',
   'h1{margin:0;font-size:1.05rem;line-height:1.3;font-weight:600}',
   'p{margin:8px 0 0;color:var(--text-2)}',
-  // The Hub's primary button (apps/web/src/ui/button.tsx): ink, 32 px high, 8 px corners.
+  // The Hub's primary button (apps/web/src/components/ui/button.tsx): ink, 32 px high, 8 px corners.
   'a{display:inline-flex;align-items:center;height:32px;margin-top:16px;padding:0 12px;border-radius:8px;background:var(--text);color:var(--on-ink);font-weight:500;text-decoration:none}',
 ].join('')
 

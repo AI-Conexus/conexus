@@ -39,7 +39,7 @@
 - [The Central](/knowledge/platform/central.md): The Operations Central with its clients and their deletion, the bell of notifications, the company's administration record and the Hub's status.
 - [The Hub's API](/knowledge/platform/hub-api.md): How an operation is declared once and read by the server, the client and the OpenAPI document, how a failure is a Problem, and which declared operations no route serves.
 - [Platform](/knowledge/platform/overview.md): The pieces every subject stands on, from the Hub's API and its screens to the Operations Central, and the server's shared platform folder.
-- [The screens](/knowledge/platform/screens.md): The Hub's screens, with one route file per address, the pieces in ui/, the data layer on TanStack Query and the build.
+- [The screens](/knowledge/platform/screens.md): The Hub's screens, with one route file per address, the pieces in components/, the data layer on TanStack Query and the build.
 
 ## How-to
 - [Add a subject to the Hub](/docs/how-to/add-a-subject.md): What a new Hub subject with tables, an agent tool and a screen touches, in order.

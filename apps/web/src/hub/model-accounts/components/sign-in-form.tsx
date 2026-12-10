@@ -8,10 +8,6 @@ import {
 import { useMutation } from '@tanstack/react-query'
 import { useEffect, useEffectEvent, useId, useState } from 'react'
 import { Controller, useWatch } from 'react-hook-form'
-import { dayAndHour } from '../../../platform/dates.ts'
-import { HubFailure, sentenceOf, sentenceOfCode } from '../../../platform/hub.ts'
-import { buttonVariants } from '../../../ui/button.tsx'
-import { Field, FieldError, FieldLabel } from '../../../ui/field.tsx'
 import {
   Form,
   FormAlert,
@@ -19,8 +15,12 @@ import {
   setServerError,
   TextField,
   useSchemaForm,
-} from '../../../ui/form.tsx'
-import { Spinner } from '../../../ui/spinner.tsx'
+} from '../../../components/form.tsx'
+import { buttonVariants } from '../../../components/ui/button.tsx'
+import { Field, FieldError, FieldLabel } from '../../../components/ui/field.tsx'
+import { Spinner } from '../../../components/ui/spinner.tsx'
+import { dayAndHour } from '../../../platform/dates.ts'
+import { HubFailure, sentenceOf, sentenceOfCode } from '../../../platform/hub.ts'
 import { sendSignInCompletion, sendSignInPoll, sendSignInStart } from '../api/queries.ts'
 import { KIND_NAMES } from '../text.ts'
 import { Choice } from './choice.tsx'

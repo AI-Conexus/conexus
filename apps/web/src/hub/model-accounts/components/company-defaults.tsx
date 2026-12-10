@@ -1,6 +1,6 @@
 import type { CompanyId, Defaults, Provider } from '@conexus/hub-api'
 import { getRouteApi, Link } from '@tanstack/react-router'
-import { SettingsSection } from '../../../ui/settings-section.tsx'
+import { SettingsSection } from '../../../components/settings-section.tsx'
 import { useAccountsView } from '../api/queries.ts'
 import { choiceText, modelProviderName, START_SOURCE_TEXT } from '../text.ts'
 import { DefaultChoice } from './default-choice.tsx'

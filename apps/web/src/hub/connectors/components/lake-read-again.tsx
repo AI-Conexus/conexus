@@ -1,6 +1,6 @@
 import type { ChangedColumn } from '@conexus/hub-api'
-import { AlertDialog, AlertDialogContent } from '../../../ui/alert-dialog.tsx'
-import { Button } from '../../../ui/button.tsx'
+import { AlertDialog, AlertDialogContent } from '../../../components/ui/alert-dialog.tsx'
+import { Button } from '../../../components/ui/button.tsx'
 import {
   CANCEL,
   columnBackText,

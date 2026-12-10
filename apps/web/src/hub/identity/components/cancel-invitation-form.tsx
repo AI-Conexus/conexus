@@ -1,7 +1,6 @@
 import type { CompanyId } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
 import { z } from 'zod'
-import { Button } from '../../../ui/button.tsx'
 import {
   Form,
   FormAlert,
@@ -9,7 +8,8 @@ import {
   setServerError,
   TextField,
   useSchemaForm,
-} from '../../../ui/form.tsx'
+} from '../../../components/form.tsx'
+import { Button } from '../../../components/ui/button.tsx'
 import type { ListedRow } from '../api/queries.ts'
 import { cancelCompanyInvitation, cancelThroughLibrary } from '../api/queries.ts'
 

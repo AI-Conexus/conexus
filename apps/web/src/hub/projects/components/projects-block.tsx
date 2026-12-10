@@ -1,10 +1,10 @@
 import type { CompanyId } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { BLOCK_ROWS, Block, BlockSentence, blockRow, Stamp } from '../../../components/block.tsx'
+import { ReadFailure } from '../../../components/states.tsx'
+import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { sentenceOf } from '../../../platform/hub.ts'
-import { BLOCK_ROWS, Block, BlockSentence, blockRow, Stamp } from '../../../ui/block.tsx'
-import { Skeleton } from '../../../ui/skeleton.tsx'
-import { ReadFailure } from '../../../ui/states.tsx'
 import { projectsQuery } from '../api/queries.ts'
 import {
   NO_PROJECTS,

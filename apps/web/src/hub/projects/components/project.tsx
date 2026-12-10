@@ -1,7 +1,7 @@
 import type { CompanyId, ProjectId } from '@conexus/hub-api'
 import { useSuspenseQuery } from '@tanstack/react-query'
+import { SectionTitle } from '../../../components/list.tsx'
 import { dayOf } from '../../../platform/dates.ts'
-import { SectionTitle } from '../../../ui/list.tsx'
 import { projectQuery } from '../api/queries.ts'
 import { DeleteProjectDialog } from './delete-project-dialog.tsx'
 

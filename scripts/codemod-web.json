@@ -2755,6 +2755,306 @@
     {
       "from": "apps/web/src/hub/treatment/treatment-stop.tsx",
       "to": "apps/web/src/hub/treatment/components/treatment-stop.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/alert-dialog.tsx",
+      "to": "apps/web/src/components/ui/alert-dialog.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/alert.test.tsx",
+      "to": "apps/web/src/components/ui/alert.test.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/alert.tsx",
+      "to": "apps/web/src/components/ui/alert.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/attachment.tsx",
+      "to": "apps/web/src/components/ui/attachment.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/avatar.tsx",
+      "to": "apps/web/src/components/ui/avatar.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/badge.tsx",
+      "to": "apps/web/src/components/ui/badge.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/block.tsx",
+      "to": "apps/web/src/components/block.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/breadcrumb.tsx",
+      "to": "apps/web/src/components/ui/breadcrumb.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/button.tsx",
+      "to": "apps/web/src/components/ui/button.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/card.tsx",
+      "to": "apps/web/src/components/ui/card.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/checkbox.tsx",
+      "to": "apps/web/src/components/ui/checkbox.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/cn.test.ts",
+      "to": "apps/web/src/platform/cn.test.ts"
+    },
+    {
+      "from": "apps/web/src/ui/cn.ts",
+      "to": "apps/web/src/platform/cn.ts"
+    },
+    {
+      "from": "apps/web/src/ui/code-block.tsx",
+      "to": "apps/web/src/components/ui/code-block.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/collapsible.tsx",
+      "to": "apps/web/src/components/ui/collapsible.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/columns-table.tsx",
+      "to": "apps/web/src/components/columns-table.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/combobox.tsx",
+      "to": "apps/web/src/components/ui/combobox.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/dialog.test.tsx",
+      "to": "apps/web/src/components/ui/dialog.test.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/dialog.tsx",
+      "to": "apps/web/src/components/ui/dialog.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/drawer.tsx",
+      "to": "apps/web/src/components/ui/drawer.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/dropdown-menu.tsx",
+      "to": "apps/web/src/components/ui/dropdown-menu.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/fact.tsx",
+      "to": "apps/web/src/components/fact.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/field.tsx",
+      "to": "apps/web/src/components/ui/field.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/form.tsx",
+      "to": "apps/web/src/components/form.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/frame.tsx",
+      "to": "apps/web/src/components/layouts/frame.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/input-group.tsx",
+      "to": "apps/web/src/components/ui/input-group.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/input.tsx",
+      "to": "apps/web/src/components/ui/input.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/label.tsx",
+      "to": "apps/web/src/components/ui/label.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/layer-list.tsx",
+      "to": "apps/web/src/components/layer-list.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/list.tsx",
+      "to": "apps/web/src/components/list.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/notice.tsx",
+      "to": "apps/web/src/components/ui/notice.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/object-page.tsx",
+      "to": "apps/web/src/components/object-page.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/page-header.tsx",
+      "to": "apps/web/src/components/page-header.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/pager.tsx",
+      "to": "apps/web/src/components/pager.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/picker.test.tsx",
+      "to": "apps/web/src/components/ui/picker.test.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/picker.tsx",
+      "to": "apps/web/src/components/ui/picker.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/pieces-fixture.tsx",
+      "to": "apps/web/src/components/showcase/pieces-fixture.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/popover.tsx",
+      "to": "apps/web/src/components/ui/popover.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/search-field.tsx",
+      "to": "apps/web/src/components/search-field.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/select.tsx",
+      "to": "apps/web/src/components/ui/select.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/separator.tsx",
+      "to": "apps/web/src/components/ui/separator.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/settings-index.tsx",
+      "to": "apps/web/src/components/layouts/settings-index.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/settings-section.tsx",
+      "to": "apps/web/src/components/settings-section.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/sheet.tsx",
+      "to": "apps/web/src/components/ui/sheet.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/showcase.ts",
+      "to": "apps/web/src/components/showcase/showcase.ts"
+    },
+    {
+      "from": "apps/web/src/ui/showcase/actions.tsx",
+      "to": "apps/web/src/components/showcase/actions.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/showcase/chat.tsx",
+      "to": "apps/web/src/components/showcase/chat.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/showcase/data.tsx",
+      "to": "apps/web/src/components/showcase/data.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/showcase/feedback.tsx",
+      "to": "apps/web/src/components/showcase/feedback.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/showcase/fields.tsx",
+      "to": "apps/web/src/components/showcase/fields.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/showcase/kit.tsx",
+      "to": "apps/web/src/components/showcase/kit.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/showcase/navigation.tsx",
+      "to": "apps/web/src/components/showcase/navigation.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/showcase/overlays.tsx",
+      "to": "apps/web/src/components/showcase/overlays.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/showcase/types.ts",
+      "to": "apps/web/src/components/showcase/types.ts"
+    },
+    {
+      "from": "apps/web/src/ui/sidebar-rail-button.tsx",
+      "to": "apps/web/src/components/sidebar-rail-button.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/sidebar-selector.tsx",
+      "to": "apps/web/src/components/sidebar-selector.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/sidebar-trigger.tsx",
+      "to": "apps/web/src/components/sidebar-trigger.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/sidebar.tsx",
+      "to": "apps/web/src/components/ui/sidebar.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/skeleton.tsx",
+      "to": "apps/web/src/components/ui/skeleton.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/slider.tsx",
+      "to": "apps/web/src/components/ui/slider.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/speech-input.tsx",
+      "to": "apps/web/src/components/speech-input.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/spinner.tsx",
+      "to": "apps/web/src/components/ui/spinner.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/states.test.tsx",
+      "to": "apps/web/src/components/states.test.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/states.tsx",
+      "to": "apps/web/src/components/states.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/step-bar.test.tsx",
+      "to": "apps/web/src/components/step-bar.test.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/step-bar.tsx",
+      "to": "apps/web/src/components/step-bar.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/switch.tsx",
+      "to": "apps/web/src/components/ui/switch.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/table.test.tsx",
+      "to": "apps/web/src/components/ui/table.test.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/table.tsx",
+      "to": "apps/web/src/components/ui/table.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/tabs.tsx",
+      "to": "apps/web/src/components/ui/tabs.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/textarea.tsx",
+      "to": "apps/web/src/components/ui/textarea.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/toggle-group.tsx",
+      "to": "apps/web/src/components/ui/toggle-group.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/tooltip.tsx",
+      "to": "apps/web/src/components/ui/tooltip.tsx"
+    },
+    {
+      "from": "apps/web/src/ui/use-mobile.ts",
+      "to": "apps/web/src/platform/use-mobile.ts"
+    },
+    {
+      "from": "apps/web/src/ui/welcome-frame.tsx",
+      "to": "apps/web/src/components/layouts/welcome-frame.tsx"
     }
   ],
   "doors": {

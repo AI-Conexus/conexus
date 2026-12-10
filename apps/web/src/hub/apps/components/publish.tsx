@@ -3,10 +3,14 @@ import { useMutation } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import { UploadIcon } from 'lucide-react'
 import { useState } from 'react'
+import { Alert } from '../../../components/ui/alert.tsx'
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogTrigger,
+} from '../../../components/ui/alert-dialog.tsx'
+import { Button } from '../../../components/ui/button.tsx'
 import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
-import { Alert } from '../../../ui/alert.tsx'
-import { AlertDialog, AlertDialogContent, AlertDialogTrigger } from '../../../ui/alert-dialog.tsx'
-import { Button } from '../../../ui/button.tsx'
 import { publishVersion } from '../api/queries.ts'
 
 type PublishProps = {

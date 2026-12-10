@@ -1,7 +1,7 @@
 import { appHostOf, hostLabelOf } from '@conexus/hub-api'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
-import { SettingsSection } from '../../../ui/settings-section.tsx'
+import { SettingsSection } from '../../../components/settings-section.tsx'
 import { companyQuery } from '../api/queries.ts'
 
 const route = getRouteApi('/_app/companies/$companyId_/settings/general')
