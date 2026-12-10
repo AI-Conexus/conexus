@@ -24,6 +24,7 @@ const LAKE = `${SERVER}/hub/(copies|treatment|lake|runs)/`
 // C56: each SDK of a provider only in its adapter.
 const ADAPTERS = require('./.dependency-cruiser-adapters.cjs')
 const DOUBLES = require('./.dependency-cruiser-doubles.cjs')
+const WEB_SUBJECTS = require('./.dependency-cruiser-web-subjects.cjs')
 const CONNECTOR_WALLS = require('./.dependency-cruiser-connectors.cjs')
 const MASTRA = require('./.dependency-cruiser-mastra.cjs')
 const CONTRACT_MIGRATION = require('./.dependency-cruiser-migration.cjs')
@@ -61,6 +62,7 @@ module.exports = {
         pathNot: [`^apps/$1/src/$2/$3/`, PUBLIC_DOOR, TABLE_DOOR, WEB_TEST_HELPER],
       },
     },
+    ...WEB_SUBJECTS,
     {
       name: 'agents-and-apps-reach-data-only-through-the-contract',
       comment:
