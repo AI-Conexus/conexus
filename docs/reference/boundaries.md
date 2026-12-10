@@ -1554,8 +1554,11 @@ reference tool checks a read against its documentation.
   drawn by hand, table pages or layer lists. dependency-cruiser reads imports, not file contents.
   Supabase keeps a ceiling per rule (its `ratchet-rules.json`, at `cf556ebd`).
 - **Hand-made piece.** `scripts/web-deviations.test.ts`: one ceiling per item of
-  [issue 2044](https://github.com/AI-Conexus/conexus/issues/2044), set to what `main` held and
-  lowered by hand by the change that lowers the count.
+  [issue 2044](https://github.com/AI-Conexus/conexus/issues/2044) and
+  [issue 2047](https://github.com/AI-Conexus/conexus/issues/2047), set to what `main` held and
+  lowered by hand by the change that lowers the count. Items 17 and 18 read the TypeScript parser
+  (`scripts/web-source-text.ts`): `react/jsx-no-literals` sees text in JSX and the attributes it
+  lists, not a string in a ternary, an object or a `.ts` file, nor a read of a failure's sentence.
 - **Why.** [Delivery L20](../../.agents/references/delivery.md) allows a script when no native check
   serves. The walls between the web's subjects are native, in
   `.dependency-cruiser-web-subjects.cjs`.

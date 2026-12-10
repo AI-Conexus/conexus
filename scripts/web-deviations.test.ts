@@ -3,10 +3,11 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { after, test } from 'node:test'
 import { plant, removePlanted } from './test-rules.ts'
+import { accentedStringLines, readsFailureText } from './web-source-text.ts'
 
-// The deviations of apps/web/src from the structure of issue 2044, counted where no lint rule can.
-// A ceiling only goes down: the change that lowers a count lowers its ceiling too. The items keep
-// the numbers of the card.
+// The deviations of apps/web/src from the structure of issue 2044 and from the catalogs of issue
+// 2047, counted where no lint rule can. A ceiling only goes down: the change that lowers a count
+// lowers its ceiling too. The items keep the numbers of the cards.
 after(removePlanted)
 
 const WEB = resolve(import.meta.dirname, '../apps/web/src')
@@ -34,6 +35,9 @@ function isProduct(file: string): boolean {
     !file.includes('/showcase/') &&
     name(file) !== 'pieces-fixture.tsx'
   )
+}
+function isSource(file: string): boolean {
+  return isProduct(file) && /\.tsx?$/.test(file)
 }
 function isScreen(file: string): boolean {
   return isProduct(file) && file.endsWith('.tsx')
@@ -151,7 +155,7 @@ const DEVIATIONS: Deviation[] = [
     find: (tree) =>
       containing(
         tree,
-        tree.files.filter((file) => isProduct(file) && /\.tsx?$/.test(file) && outsidePieces(file)),
+        tree.files.filter(isSource).filter(outsidePieces),
         /@base-ui\/react\/combobox|\/combobox\.tsx/,
       ),
   },
@@ -204,6 +208,26 @@ const DEVIATIONS: Deviation[] = [
           .some((line) => />[^<{}]*[ãõçáéíóúâêô][^<{}]*</.test(line)),
       ),
   },
+  {
+    item: '17',
+    counts: 'strings with a Portuguese accent outside locales/',
+    ceiling: 472,
+    find: (tree) =>
+      tree.files
+        .filter((file) => isSource(file) && !file.startsWith('locales/'))
+        .flatMap((file) =>
+          accentedStringLines(file, tree.read(file)).map((line) => `${file}:${line}`),
+        ),
+  },
+  {
+    item: '18',
+    counts: 'files that read the sentence of a failure from hub-api',
+    ceiling: 10,
+    find: (tree) =>
+      tree.files
+        .filter((file) => isSource(file) && file !== 'platform/fixtures.ts')
+        .filter((file) => readsFailureText(file, tree.read(file))),
+  },
 ]
 
 const web = treeAt(WEB)
@@ -228,6 +252,21 @@ const HAND_MADE = [
   '',
 ].join('\n')
 
+const ACCENTED = [
+  '// "Não conta: comentário"',
+  "export const a = 'Não há dados'",
+  'export const b = `Ligação`',
+  `export const c = (n: number) => \`Há \${n} cópias até \${n} às três\``,
+  'export const d = <p title="Ícone" />',
+  "export const e = 'Salvar'",
+  '',
+].join('\n')
+
+function importingFailures(names: string, use: string): string {
+  return `import { ${names} } from '@conexus/hub-api'\nexport const a = ${use}\n`
+}
+const PHRASE_READ = importingFailures('FAILURES', 'FAILURES.NOT_FOUND.phrase')
+
 test('cada desvio é contado, e teste, ajudante de teste e vitrine ficam de fora', () => {
   const crowded = Object.fromEntries(
     Array.from({ length: 25 }, (_, index) => [`hub/crowded/f${index}.ts`, '']),
@@ -242,6 +281,19 @@ test('cada desvio é contado, e teste, ajudante de teste e vitrine ficam de fora
       'components/ui/piece.tsx': HAND_MADE,
       'ui/old.ts': '',
       'hub/a/text.ts': '',
+      'hub/a/accented.tsx': ACCENTED,
+      'hub/a/accented.test.tsx': ACCENTED,
+      'hub/a/test-accented.tsx': ACCENTED,
+      'components/showcase/accented.tsx': ACCENTED,
+      'locales/accented.ts': ACCENTED,
+      'hub/a/phrase.ts': PHRASE_READ,
+      'hub/a/action.ts': importingFailures('FAILURES as rows', 'rows.NOT_FOUND.action'),
+      'hub/a/call.ts': importingFailures('phraseOf', "phraseOf('NOT_FOUND')"),
+      'hub/a/kind.ts': importingFailures('FAILURES', 'FAILURES.NOT_FOUND.actionKind'),
+      'hub/a/other.ts': 'export const a = (form: { action: string }) => form.action\n',
+      'hub/a/own.ts': PHRASE_READ.replace('@conexus/hub-api', './rows.ts'),
+      'hub/a/phrase.test.ts': PHRASE_READ,
+      'platform/fixtures.ts': PHRASE_READ,
     }),
   )
   assert.deepEqual(
@@ -262,6 +314,10 @@ test('cada desvio é contado, e teste, ajudante de teste e vitrine ficam de fora
       '16a': 1,
       // The planted screen and the planted piece.
       '16b': 2,
+      // In accented.tsx: a string, a template, the three parts of another and an attribute.
+      17: 6,
+      // phrase.ts, action.ts and call.ts.
+      18: 3,
     },
   )
 })
