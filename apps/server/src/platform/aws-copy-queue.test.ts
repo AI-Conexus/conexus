@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { CompanyId, ConnectionId } from '@conexus/hub-api'
 import { z } from 'zod'
 import { awsRecording, TEST_AWS_ACCOUNT, TEST_AWS_REGION } from './test-aws.ts'
-import { awsAt, TEST_LAKE_ID as LAKE, session } from './test-aws-wire.ts'
+import { awsAt, TEST_LAKE_ID as LAKE, session, TEST_OTHER_LAKE_ID } from './test-aws-wire.ts'
 
 const AT = {
   company: CompanyId.parse('EmpresaTesteA0000000000000000001'),
@@ -102,6 +102,28 @@ test('aws copia: listar as tabelas do lago, página por página', async (t) => {
   const [first, second] = received.filter((r) => r.action.startsWith('GET /tables/'))
   assert.ok(first?.action.startsWith(`GET /tables/${encodeURIComponent(BUCKET)}`))
   assert.match(second?.action ?? '', /continuationToken=/)
+})
+
+test('aws copia: a sessão que lista e apaga leva o lago, e cada lago tem a sua sessão', async (t) => {
+  const { tables, of } = await awsAt(
+    t,
+    inOrder('list-tables', 'list-tables', 'delete-table', 'list-tables'),
+  )
+  const other = TEST_OTHER_LAKE_ID
+  await tables.list(AT, LAKE)
+  await tables.list(AT, LAKE)
+  await tables.drop(AT, LAKE, { namespace: 'raw', name: 'tabela_a' })
+  await tables.list(AT, other)
+  const tags = of('AssumeRole').map(({ form }) => [
+    form.get('Tags.member.1.Key'),
+    form.get('Tags.member.1.Value'),
+    form.get('Tags.member.2.Key'),
+    form.get('Tags.member.2.Value'),
+  ])
+  assert.deepEqual(tags, [
+    ['conexus-empresa', AT.company, 'conexus-lago', LAKE],
+    ['conexus-empresa', AT.company, 'conexus-lago', other],
+  ])
 })
 
 test('aws copia: a lista que passa do prazo da chamada, antes do da requisição, termina sem resposta', async (t) => {

@@ -14,6 +14,7 @@ import type { Construct } from 'constructs'
 import {
   COPY_AREAS,
   changedTableResources,
+  LAKE_GRANT_ACTIONS,
   READER_ACTIONS,
   TREAT_AREAS,
   TREAT_CHANGE_ACTIONS,
@@ -28,7 +29,6 @@ import {
   HUB_KEY_USER,
   LAKE_FORMATION_ROLE,
   PLATFORM_ROLES,
-  READER_SUFFIX,
   RELEASE_ROLE,
   SERVICE_ROLE,
   stateBucket,
@@ -131,6 +131,11 @@ function boundaryPolicy(stack: Stack, place: Place): iam.ManagedPolicy {
       new iam.PolicyStatement({ actions: READER_ACTIONS.glue, resources: ['*'] }),
       new iam.PolicyStatement({ actions: ['lakeformation:GetDataAccess'], resources: ['*'] }),
       new iam.PolicyStatement({
+        sid: 'GrantInTheLakes',
+        actions: LAKE_GRANT_ACTIONS,
+        resources: ['*'],
+      }),
+      new iam.PolicyStatement({
         sid: 'WriteTheLakeTables',
         actions: WRITER_TABLE_ACTIONS,
         resources: [place.lakeTableBuckets, `${place.lakeTableBuckets}/table/*`],
@@ -176,11 +181,7 @@ function boundaryPolicy(stack: Stack, place: Place): iam.ManagedPolicy {
 
 /** CloudFormation's role for a company's stack: it tends only the company's roles, boundary held. */
 function serviceRole(stack: Stack, place: Place, boundary: iam.ManagedPolicy): iam.Role {
-  const companyRoles = [
-    place.iam(`role/${BUCKET_PREFIX}*${READER_SUFFIX}`),
-    place.writers,
-    place.treaters,
-  ]
+  const companyRoles = [place.readers, place.writers, place.treaters, place.granters]
   const statements = [
     new iam.PolicyStatement({
       sid: 'LakeTableBuckets',

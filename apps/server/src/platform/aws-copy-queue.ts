@@ -108,9 +108,10 @@ export function copyQueuePorts(
         }),
     },
     tables: {
-      list: (at, lake) => attempt('ListTables', at, (session) => listTables(session, at, lake)),
+      list: (at, lake) =>
+        attempt('ListTables', { ...at, lake }, (session) => listTables(session, at, lake)),
       drop: (at, lake, table) =>
-        attempt('DeleteTable', at, (session) => dropTable(session, at, lake, table)),
+        attempt('DeleteTable', { ...at, lake }, (session) => dropTable(session, at, lake, table)),
       forget: (at, connection, stream) =>
         attempt('ForgetStoppingPoint', at, (session) =>
           forgetStoppingPoint(session, at, connection, stream),

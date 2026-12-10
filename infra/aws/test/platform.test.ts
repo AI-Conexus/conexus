@@ -69,6 +69,9 @@ test('o Hub só cria da receita, pelo papel de serviço, na própria empresa', (
     Resource: '<ServiceRole.Arn>',
     Condition: { StringEquals: { 'iam:PassedToService': 'cloudformation.amazonaws.com' } },
   })
+})
+
+test('o Hub tem só estas ações', () => {
   assert.deepEqual([...new Set(allowed(hub))].sort(), [
     'cloudformation:CreateStack',
     'cloudformation:DeleteStack',
@@ -93,13 +96,16 @@ test('o Hub só cria da receita, pelo papel de serviço, na própria empresa', (
     'sqs:ReceiveMessage',
     'ssm:DeleteParameter',
     'ssm:PutParameter',
+    'sts:AssumeRole',
+    'sts:TagSession',
   ])
 })
 
 const ECS = `arn:aws:ecs:${REGION}:${ACCOUNT}`
-const LAKE_BUCKETS = `arn:aws:s3tables:${REGION}:${ACCOUNT}:bucket/conexus-*`
 const WRITERS = `arn:aws:iam::${ACCOUNT}:role/conexus-*-escritor`
 const TREATERS = `arn:aws:iam::${ACCOUNT}:role/conexus-*-tratador`
+const SESSION_LAKE = ['$', '{aws:PrincipalTag/conexus-lago}'].join('')
+const SESSION_BUCKET = `arn:aws:s3tables:${REGION}:${ACCOUNT}:bucket/conexus-${SESSION_LAKE}`
 
 test('os poderes do Hub', () => {
   const inTheCluster = { ArnEquals: { 'ecs:cluster': '<CopyCluster.Arn>' } }
@@ -114,37 +120,28 @@ test('os poderes do Hub', () => {
     [
       'PassOnlyTheCompanyTaskRoles',
       'iam:PassRole',
-      [WRITERS, TREATERS, '<CopyExecutionRole.Arn>'],
+      [
+        `arn:aws:iam::${ACCOUNT}:role/conexus-${SESSION_LAKE}-escritor`,
+        `arn:aws:iam::${ACCOUNT}:role/conexus-${SESSION_LAKE}-tratador`,
+        '<CopyExecutionRole.Arn>',
+      ],
       { StringEquals: { 'iam:PassedToService': 'ecs-tasks.amazonaws.com' } },
     ],
     [
       'WriteAndDeleteTheRunParameters',
       ['ssm:PutParameter', 'ssm:DeleteParameter'],
-      `arn:aws:ssm:${REGION}:${ACCOUNT}:parameter/conexus/copia/*`,
+      `arn:aws:ssm:${REGION}:${ACCOUNT}:parameter/conexus/copia/${SESSION_COMPANY}/*`,
     ],
     ['HearTheCopyQueue', ['sqs:ReceiveMessage', 'sqs:DeleteMessage'], '<CopyQueue.Arn>'],
     [
       'ListAndDeleteLakeTables',
       ['s3tables:ListTables', 's3tables:DeleteTable'],
-      [LAKE_BUCKETS, `${LAKE_BUCKETS}/table/*`],
+      [SESSION_BUCKET, `${SESSION_BUCKET}/table/*`],
     ],
   ]
   for (const [sid, action, resource, condition] of powers) {
     const expected = { Sid: sid, Effect: 'Allow', Action: action, Resource: resource }
     assert.deepEqual(bySid(hub, sid), condition ? { ...expected, Condition: condition } : expected)
-  }
-})
-
-test('o Hub passa à tarefa só o papel que escreve e o que trata', () => {
-  const context = { 'iam:PassedToService': 'ecs-tasks.amazonaws.com' }
-  for (const [role, passed] of [
-    ['conexus-lagodeaaaaaa-escritor', true],
-    ['conexus-lagodeaaaaaa-tratador', true],
-    ['conexus-lagodeaaaaaa-leitor', false],
-    ['conexus-cfn', false],
-  ] as const) {
-    const call = asked('iam:PassRole', `arn:aws:iam::${ACCOUNT}:role/${role}`)
-    assert.equal(allows(hub, { ...call, context }), passed, role)
   }
 })
 
@@ -207,7 +204,7 @@ test('as ações do CloudFormation são só as cinco', () => {
   for (const action of allowed(hub)) assert.doesNotMatch(action, /\*/)
 })
 
-test('o Hub entra só pela chave base, do servidor, com uma etiqueta só', () => {
+test('o Hub entra só pela chave base, do servidor, com a empresa e, além dela, só o lago', () => {
   const trust = trustOf(find(platform, 'HubRole'))
   const key = { AWS: `arn:aws:iam::${ACCOUNT}:user/conexus-hub-chave` }
   const fromTheServer = { 'aws:SourceIp': '{HubSourceIp}' }
@@ -224,7 +221,7 @@ test('o Hub entra só pela chave base, do servidor, com uma etiqueta só', () =>
       Principal: key,
       Condition: {
         IpAddress: fromTheServer,
-        'ForAllValues:StringEquals': { 'aws:TagKeys': ['conexus-empresa'] },
+        'ForAllValues:StringEquals': { 'aws:TagKeys': ['conexus-empresa', 'conexus-lago'] },
         Null: { 'aws:TagKeys': 'false' },
       },
     },
@@ -232,7 +229,12 @@ test('o Hub entra só pela chave base, do servidor, com uma etiqueta só', () =>
 })
 
 test('o papel de serviço só cuida dos papéis de empresa', () => {
-  const companyRoles = [`arn:aws:iam::${ACCOUNT}:role/conexus-*-leitor`, WRITERS, TREATERS]
+  const companyRoles = [
+    `arn:aws:iam::${ACCOUNT}:role/conexus-*-leitor`,
+    WRITERS,
+    TREATERS,
+    `arn:aws:iam::${ACCOUNT}:role/conexus-*-concede`,
+  ]
   assert.deepEqual(bySid(service, 'CreateCompanyRolesOnlyWithTheBoundary'), {
     Sid: 'CreateCompanyRolesOnlyWithTheBoundary',
     Effect: 'Allow',

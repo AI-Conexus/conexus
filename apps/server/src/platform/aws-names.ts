@@ -17,6 +17,7 @@ const STACK_PREFIX = 'conexus-lago-'
 const BUCKET_PREFIX = 'conexus-'
 const TEMPLATE_PREFIX = 'lago/'
 export const TAG_COMPANY = 'conexus-empresa'
+export const TAG_LAKE = 'conexus-lago'
 export const TAG_TEMPLATE = 'conexus-modelo'
 export const BUCKET_TYPE = 'AWS::S3Tables::TableBucket'
 /** A round's parameter: /conexus/copia/<companyId>/<runId>. */

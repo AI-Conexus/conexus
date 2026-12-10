@@ -3,13 +3,19 @@ import { test } from 'node:test'
 import { CompanyId, LakeRunId } from '@conexus/hub-api'
 import { z } from 'zod'
 import { TEST_AWS_ACCOUNT, TEST_AWS_REGION } from './test-aws.ts'
-import { TEST_LAKE_ID as LAKE, servedAws as served, testRunParameter } from './test-aws-wire.ts'
+import {
+  TEST_LAKE_ID as LAKE,
+  servedAws as served,
+  TEST_OTHER_LAKE_ID,
+  testRunParameter,
+} from './test-aws-wire.ts'
 
 const AT = {
   company: CompanyId.parse('EmpresaTesteA0000000000000000001'),
   account: TEST_AWS_ACCOUNT,
   region: TEST_AWS_REGION,
 }
+const IN_THE_LAKE = { ...AT, lake: LAKE }
 const RUN = LakeRunId.parse('00000000-0000-4000-8000-0000000000c1')
 const OTHER = LakeRunId.parse('00000000-0000-4000-8000-0000000000c2')
 const PARAMETER = testRunParameter(AT.company, RUN)
@@ -76,15 +82,15 @@ test('dublê da AWS: a rodada, do parâmetro à mensagem do fim', async (t) => {
     value: undefined,
   })
   assert.deepEqual(server.parameters(), [PARAMETER])
-  const first = await aws.tasks.start(AT, start(RUN))
+  const first = await aws.tasks.start(IN_THE_LAKE, start(RUN))
   assert.equal(first.kind, 'DONE')
   if (first.kind !== 'DONE') return
-  assert.deepEqual(await aws.tasks.start(AT, start(RUN)), first)
-  assert.deepEqual(await aws.tasks.start(AT, start(RUN, 1, 2048)), {
+  assert.deepEqual(await aws.tasks.start(IN_THE_LAKE, start(RUN)), first)
+  assert.deepEqual(await aws.tasks.start(IN_THE_LAKE, start(RUN, 1, 2048)), {
     kind: 'REFUSED',
     code: 'ConflictException',
   })
-  const second = await aws.tasks.start(AT, start(OTHER))
+  const second = await aws.tasks.start(IN_THE_LAKE, start(OTHER))
   assert.notDeepEqual(second, first)
   assert.deepEqual(await aws.tasks.state(AT, first.value), {
     kind: 'DONE',
@@ -135,4 +141,12 @@ test('dublê da AWS: as tabelas do lago, listadas e apagadas, e a que falta cont
   assert.deepEqual(await aws.tables.drop(AT, LAKE, { namespace: 'raw', name: 'vendas' }), done)
   assert.deepEqual(await aws.tables.drop(AT, LAKE, { namespace: 'raw', name: 'vendas' }), done)
   assert.deepEqual(server.tables(), ['current/vendas'])
+})
+
+test('dublê da AWS: a cerca do lago recusa a tarefa e a tabela fora do lago da sessão, como o IAM', async (t) => {
+  const { aws } = await served(t)
+  const refused = { kind: 'REFUSED', code: 'AccessDeniedException' }
+  assert.deepEqual(await aws.tasks.start(AT, start(RUN)), refused)
+  assert.deepEqual(await aws.tasks.start({ ...AT, lake: TEST_OTHER_LAKE_ID }, start(RUN)), refused)
+  assert.equal((await aws.tasks.start(IN_THE_LAKE, start(RUN))).kind, 'DONE')
 })

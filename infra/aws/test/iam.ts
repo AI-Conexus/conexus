@@ -70,13 +70,33 @@ function matching(statements: Statement[], call: Call, effect: 'Allow' | 'Deny')
       statement.Effect === effect &&
       actionsOf(statement).some((action) => glob(action, call.action)) &&
       (statement.Resource === undefined ||
-        resourcesOf(statement).some((resource) => glob(resource, call.resource))) &&
+        resourcesOf(statement).some((resource) => {
+          const filled = withVariables(resource, call)
+          return filled !== null && glob(filled, call.resource)
+        })) &&
       Object.entries(statement.Condition ?? {}).every(([operator, keys]) =>
-        Object.entries(keys).every(([key, expected]) =>
-          holds(operator, valuesOf(key, call), expected),
-        ),
+        Object.entries(keys).every(([key, expected]) => {
+          const wanted = [expected].flat()
+          const filled = wanted.map((value) => withVariables(value, call))
+          const known = filled.filter((value): value is string => value !== null)
+          return known.length === wanted.length && holds(operator, valuesOf(key, call), known)
+        }),
       ),
   )
+}
+
+/**
+ * A policy variable takes the session's tag; with no such tag the resource matches nothing (IAM
+ * user guide, "IAM policy elements: Variables and tags").
+ */
+function withVariables(text: string, call: Call): string | null {
+  let missing = false
+  const filled = text.replace(/\$\{aws:PrincipalTag\/([^}]+)\}/g, (_, tag: string) => {
+    const value = call.principalTags[tag]
+    if (value === undefined) missing = true
+    return value ?? ''
+  })
+  return missing ? null : filled
 }
 
 function namesThe(statement: Statement, principalArn: string): boolean {
@@ -112,6 +132,9 @@ function holds(
   if (operator === 'Null') return (actual === undefined) === (wanted[0] === 'true')
   if (operator === 'ForAllValues:StringEquals') {
     return (actual ?? []).every((value) => wanted.includes(value))
+  }
+  if (operator === 'ForAllValues:StringLike') {
+    return (actual ?? []).every((value) => wanted.some((pattern) => glob(pattern, value)))
   }
   // A negated operator holds when its key is absent, and with several values only when none matches.
   if (actual === undefined) return operator.includes('Not')

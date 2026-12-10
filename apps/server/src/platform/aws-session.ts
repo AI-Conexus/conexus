@@ -10,7 +10,8 @@ import { fromIni, fromTemporaryCredentials } from '@aws-sdk/credential-providers
 import type { CompanyId } from '@conexus/hub-api'
 import { NodeHttpHandler } from '@smithy/node-http-handler'
 import { z } from 'zod'
-import { TAG_COMPANY } from './aws-names.ts'
+import type { LakeId } from './aws-names.ts'
+import { TAG_COMPANY, TAG_LAKE } from './aws-names.ts'
 import type { AwsAccount, AwsConfig, AwsRegion } from './config-aws.ts'
 import type { FailureLog } from './failure.ts'
 
@@ -19,7 +20,16 @@ export type AwsAnswer<T> =
   | { kind: 'DONE'; value: T }
   | { kind: 'REFUSED'; code: string }
   | { kind: 'NO_ANSWER' }
-export type Where = Readonly<{ company: CompanyId; account: AwsAccount; region: AwsRegion }>
+/**
+ * Where a call runs: the company's session, and for a call the Hub role fences to one lake (passing
+ * its task roles, listing and deleting its tables) that lake, which the session then carries.
+ */
+export type Where = Readonly<{
+  company: CompanyId
+  account: AwsAccount
+  region: AwsRegion
+  lake?: LakeId
+}>
 type AwsCall =
   | 'CreateStack'
   | 'DescribeStacks'
@@ -129,7 +139,7 @@ export type Session = Readonly<{ clients: Clients; abortSignal: AbortSignal }>
 function sessionsOf(
   aws: AwsConfig,
   deadlines: AwsDeadlines,
-): (tag: string, region: AwsRegion) => Clients {
+): (company: string, lake: LakeId | undefined, region: AwsRegion) => Clients {
   const requestHandler = new CappedHandler({
     connectionTimeout: deadlines.connectionMs,
     requestTimeout: deadlines.requestMs,
@@ -149,16 +159,18 @@ function sessionsOf(
     profile: 'default',
   })
   const sessions = new Map<string, Clients>()
-  return function clientsAt(tag, region) {
-    const key = `${tag} ${region}`
+  return function clientsAt(company, lake, region) {
+    const key = `${company} ${lake ?? ''} ${region}`
     const known = sessions.get(key)
     if (known !== undefined) return known
     const shared = { region, requestHandler, ...endpoint }
+    const tags = [{ Key: TAG_COMPANY, Value: company }]
+    if (lake !== undefined) tags.push({ Key: TAG_LAKE, Value: lake })
     const credentials = fromTemporaryCredentials({
       params: {
         RoleArn: aws.hubRoleArn,
-        RoleSessionName: `hub-${tag}`,
-        Tags: [{ Key: TAG_COMPANY, Value: tag }],
+        RoleSessionName: `hub-${company}`,
+        Tags: tags,
         DurationSeconds: SESSION_SECONDS,
       },
       masterCredentials: base,
@@ -198,7 +210,7 @@ export function attemptsOf(deps: {
   async function attempt<T>(call: AwsCall, at: Where, work: (session: Session) => Promise<T>) {
     try {
       const abortSignal = AbortSignal.timeout(deps.deadlines.callMs)
-      const clients = clientsAt(at.company, at.region)
+      const clients = clientsAt(at.company, at.lake, at.region)
       return { kind: 'DONE', value: await work({ clients, abortSignal }) } as const
     } catch (error) {
       return mapped(deps.log, call, error)
@@ -211,7 +223,7 @@ export function attemptsOf(deps: {
   ): Promise<AwsAnswer<T>> {
     const abortSignal = signal ?? AbortSignal.timeout(deps.deadlines.callMs)
     try {
-      const clients = clientsAt(QUEUE_SESSION_COMPANY, deps.aws.region)
+      const clients = clientsAt(QUEUE_SESSION_COMPANY, undefined, deps.aws.region)
       return { kind: 'DONE', value: await work({ clients, abortSignal }) }
     } catch (error) {
       if (signal?.aborted === true) return { kind: 'NO_ANSWER' }

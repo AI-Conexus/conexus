@@ -126,6 +126,19 @@ test('aws copia: iniciar manda a rodada inteira e lê só o ARN da tarefa', asyn
   assert.ok(!JSON.stringify(received).includes('clientSecret'))
 })
 
+test('aws copia: a sessão que inicia a tarefa leva o lago; a que grava o parâmetro, só a empresa', async (t) => {
+  const { tasks, of } = await awsAt(t, inOrder('put-parameter', 'run-task'))
+  await tasks.putRun(AT, { name: PARAMETER, spec: '{}' })
+  await tasks.start({ ...AT, lake: LAKE }, START)
+  const tags = of('AssumeRole').map(({ form }) =>
+    [1, 2].flatMap((n) => [form.get(`Tags.member.${n}.Key`), form.get(`Tags.member.${n}.Value`)]),
+  )
+  assert.deepEqual(tags, [
+    ['conexus-empresa', AT.company, null, null],
+    ['conexus-empresa', AT.company, 'conexus-lago', LAKE],
+  ])
+})
+
 test('aws copia: tratar manda o RunTask da cópia com o papel do tratamento e o objeto da especificação no lugar do parâmetro', async (t) => {
   const { tasks, received } = await awsAt(t, inOrder('run-task', 'run-task'))
   const run = TreatmentRunId.parse('00000000-0000-4000-8000-0000000000b2')

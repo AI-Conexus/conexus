@@ -28,7 +28,8 @@ test('o modelo leva só as peças da empresa', () => {
       'AWS::IAM::Role',
       'AWS::IAM::Role',
       'AWS::IAM::Role',
-      ...Array(12).fill('AWS::LakeFormation::PrincipalPermissions'),
+      'AWS::IAM::Role',
+      ...Array(17).fill('AWS::LakeFormation::PrincipalPermissions'),
       ...Array(4).fill('AWS::S3Tables::Namespace'),
       'AWS::S3Tables::TableBucket',
     ],
@@ -60,12 +61,14 @@ test('o modelo leva só as peças da empresa', () => {
     Principal: reader,
     Resource: { Catalog: { Id: catalogId } },
   })
-  assert.deepEqual(find(lake, 'DescribeCurrent').Properties, {
-    Permissions: ['DESCRIBE'],
-    PermissionsWithGrantOption: [],
-    Principal: reader,
-    Resource: { Database: { CatalogId: catalogId, Name: 'current' } },
-  })
+  for (const area of ['Current', 'Tratado', 'Negocio']) {
+    assert.deepEqual(find(lake, `Describe${area}`).Properties, {
+      Permissions: ['DESCRIBE'],
+      PermissionsWithGrantOption: [],
+      Principal: reader,
+      Resource: { Database: { CatalogId: catalogId, Name: area.toLowerCase() } },
+    })
+  }
 })
 
 const CHANGED_BY_THE_WRITER = [

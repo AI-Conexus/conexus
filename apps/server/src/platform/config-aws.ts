@@ -54,6 +54,8 @@ export type AwsConfig = Readonly<{
   templateVersion: TemplateVersion
   /** The recipes whose lakes have `tratado` and `negocio`: this image's and `TREATABLE_BEFORE` (card F15). */
   treatable: ReadonlySet<TemplateVersion>
+  /** The recipes whose lakes are read with the asker's access: this image's only (card #1647). */
+  readable: ReadonlySet<TemplateVersion>
   copy: CopyPlatformConfig
   endpoint?: string
 }>
@@ -88,14 +90,25 @@ const KEY_VARIABLES = [
 export const LAKE_TEMPLATE = new URL('../../../../infra/aws/lake.template.json', import.meta.url)
 
 /**
- * The recipes before this image's whose lakes still treat. Empty: no earlier recipe holds the swap's
- * grants, so their lakes are created again (card #1673, decision E). A change of `lake.template.json`
- * that keeps old lakes working adds the old sha-256 here (card F15).
+ * The recipes before this image's whose lakes still treat. #1673's recipe holds the swap's grants;
+ * none before it does, so their lakes are created again (card #1673, decision E). A change of
+ * `lake.template.json` that keeps old lakes working adds the old sha-256 here (card F15).
  */
-const TREATABLE_BEFORE: readonly TemplateVersion[] = []
+const TREATABLE_BEFORE: readonly TemplateVersion[] = [
+  TemplateVersion.parse('e038502bf2db254cb3f8592fa341f5c9bbb05fa926e347fb54194a81877908ca'),
+]
 
 export function treatableWith(version: TemplateVersion): ReadonlySet<TemplateVersion> {
   return new Set([version, ...TREATABLE_BEFORE])
+}
+
+/**
+ * The recipes whose lakes the Hub reads with the asker's access: this image's only. An older lake
+ * gives the Hub no grant option and its reader no DESCRIBE on the treated areas, so it is created
+ * again before it is read (card #1647, decision D).
+ */
+export function readableWith(version: TemplateVersion): ReadonlySet<TemplateVersion> {
+  return new Set([version])
 }
 
 function templateVersionOf(template: URL): TemplateVersion {
@@ -132,6 +145,7 @@ export function awsConfigOf(
     credentialsFile: serve.AWS_SHARED_CREDENTIALS_FILE,
     templateVersion: version,
     treatable: treatableWith(version),
+    readable: readableWith(version),
     copy: {
       clusterArn: serve.HUB_AWS_COPY_CLUSTER_ARN,
       taskFamily: serve.HUB_AWS_COPY_TASK_FAMILY,

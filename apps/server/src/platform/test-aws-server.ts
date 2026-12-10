@@ -5,13 +5,13 @@ import { z } from 'zod'
 import type { Creation, ServedStack, WireAnswer } from './test-aws.ts'
 import {
   awsRecording,
-  sessionReply,
   settled,
   stackReply,
   TEST_AWS_ACCOUNT,
   TEST_AWS_REGION,
   testAwsCredentials,
 } from './test-aws.ts'
+import { LakeFence } from './test-aws-fence.ts'
 import { objectAnswer } from './test-aws-objects.ts'
 import type { ServedTask, TaskStop } from './test-aws-scripts.ts'
 import {
@@ -59,10 +59,11 @@ class AwsState {
   creation: Creation = 'SUCCEEDS'
   stopLag = 0
   readonly calls: string[] = []
+  readonly fence = new LakeFence()
 
   query(form: URLSearchParams): WireAnswer {
     const action = form.get('Action')
-    if (action === 'AssumeRole') return { status: 200, body: sessionReply() }
+    if (action === 'AssumeRole') return this.fence.assumed(form)
     if (action === 'CreateStack') return this.createStack(form)
     const asked = form.get('StackName') ?? ''
     // CloudFormation takes the stack's id or, while it exists, its name.
@@ -251,13 +252,9 @@ export async function awsServer(t: TestContext, options: { creation?: Creation }
     request.on('end', async () => {
       const text = Buffer.concat(chunks).toString('utf8')
       const target = request.headers['x-amz-target']
-      const answer = await answerOf(
-        state,
-        request.method ?? 'GET',
-        request.url ?? '/',
-        target,
-        text,
-      )
+      const answer =
+        state.fence.refused(request, text) ??
+        (await answerOf(state, request.method ?? 'GET', request.url ?? '/', target, text))
       response.writeHead(answer.status, {
         'content-type': answer.contentType ?? 'text/xml',
         ...(answer.errorType === undefined ? {} : { 'x-amzn-errortype': answer.errorType }),

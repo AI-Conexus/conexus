@@ -19,6 +19,7 @@ import {
   AwsAccount,
   AwsRegion,
   LAKE_TEMPLATE,
+  readableWith,
   TemplateVersion,
   treatableWith,
 } from './config-aws.ts'
@@ -42,6 +43,7 @@ export function testAws(endpoint = NO_AWS_SERVER, credentialsFile = '/nonexisten
     credentialsFile,
     templateVersion: version,
     treatable: treatableWith(version),
+    readable: readableWith(version),
     copy: {
       clusterArn: `arn:aws:ecs:${TEST_AWS_REGION}:${TEST_AWS_ACCOUNT}:cluster/conexus-copia`,
       taskFamily: 'conexus-copia',
