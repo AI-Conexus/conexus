@@ -4,6 +4,8 @@
     "apps/server/src/hub/access/conformance.test.ts",
     "apps/server/src/hub/access/data-grants.test.ts",
     "apps/server/src/hub/access/isolation-access.test.ts",
+    "apps/server/src/hub/access/lake-grants-aws.test.ts",
+    "apps/server/src/hub/access/lake-grants.test.ts",
     "apps/server/src/hub/access/principal.test.ts",
     "apps/server/src/hub/access/tables.test.ts",
     "apps/server/src/hub/apps/app-access-journey.test.ts",

@@ -1,11 +1,15 @@
 import type { CatalogSystem } from '@conexus/hub-api'
 import { OperationId } from '@conexus/hub-api'
 import type { FastifyInstance } from 'fastify'
+import type { LakeGrants } from '../../platform/aws.ts'
 import type { Database } from '../../platform/database.ts'
+import type { FailureLog } from '../../platform/failure.ts'
 import type { Identity, IdentityPorts } from '../identity/public.ts'
 import { personOf, withinVersion } from '../identity/public.ts'
 import type { DataGrantDeps } from './data-grants.ts'
 import { reachOfOn } from './granted-reach.ts'
+import type { LakeSources } from './lake-grants.ts'
+import { createLakeGrants } from './lake-grants.ts'
 import type { AccessSources } from './model.ts'
 import { chosenIn } from './model.ts'
 import type { Principal } from './principal.ts'
@@ -14,6 +18,8 @@ import { registerDataGrantRoutes } from './routes.ts'
 import type { AccessView } from './view.ts'
 import { viewOf } from './view.ts'
 
+export type { LakeSources } from './lake-grants.ts'
+export { conditionOf } from './lake-grants.ts'
 export type { AccessSources, Consumer, ConsumerContext, Place } from './model.ts'
 export { chosenIn } from './model.ts'
 export { Principal, principalFor } from './principal.ts'
@@ -75,16 +81,27 @@ function createDataGrants(deps: DataGrantDeps) {
   })
 }
 
-/** The door of company data and the grants, whose reach identity reads at each call. */
+/**
+ * The door of company data and the grants, whose reach identity reads at each call, and the lake's
+ * marks kept in Lake Formation (card #1647): a grant of the lake asks a reconcile, as the copies' and
+ * the treatment's closes and the Hub's clock do through `lakeGrants.askReconcile`.
+ */
 export function accessOf(deps: {
   database: Database
   identity: Pick<Identity, 'ports' | 'grantsReadBy'>
   sources: AccessDeps['sources'] & DataGrantDeps['sources']
+  lakeGrants: LakeGrants
+  lakeSources: LakeSources
+  log: FailureLog
 }) {
-  const of = { database: deps.database, identity: deps.identity.ports, sources: deps.sources }
-  const dataGrants = createDataGrants(of)
+  const { database, log } = deps
+  const lakeGrants = createLakeGrants({
+    ...{ database, log, grants: deps.lakeGrants, sources: deps.lakeSources },
+  })
+  const of = { database, identity: deps.identity.ports, sources: deps.sources }
+  const dataGrants = createDataGrants({ ...of, lakeChanged: lakeGrants.askReconcile })
   deps.identity.grantsReadBy(dataGrants.reachOf)
-  return { access: createAccess(of), dataGrants }
+  return { access: createAccess(of), dataGrants, lakeGrants }
 }
 
 export type Access = ReturnType<typeof createAccess>

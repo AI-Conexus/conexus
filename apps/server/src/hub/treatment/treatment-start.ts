@@ -28,6 +28,8 @@ export type TreatmentRunDeps = TreatmentClosing &
     /** What a close that changes a model's standing tells, after it commits (U7). */
     notify: Readonly<{ treatmentChanged: NotifyTreatment }>
     clock?: StartClock
+    /** The lake's marks, told of each run closed: a swap's rename erases its tables' grants (U1). */
+    lakeChanged?: (companyId: CompanyId) => void
   }>
 
 /** The task definition's own machine: dbt sends the SQL to Athena, which does the work. */

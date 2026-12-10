@@ -57,7 +57,17 @@ test('cada gravação tem fornecedor, API, versão do SDK e data, e nenhum cabe�
 // Only a 204 has no body (S3 Tables answers DeleteNamespace and DeleteTableBucket so), and the 200s of SQS's DeleteMessage and S3's PutObject, which are empty.
 const AwsRecording = z
   .object({
-    service: z.enum(['sts', 'cloudformation', 's3tables', 's3', 'athena', 'ssm', 'sqs', 'ecs']),
+    service: z.enum([
+      'sts',
+      'cloudformation',
+      's3tables',
+      's3',
+      'athena',
+      'ssm',
+      'sqs',
+      'ecs',
+      'lakeformation',
+    ]),
     api: z.string().min(1),
     sdk: z.string().min(1),
     recordedAt: z.iso.date(),

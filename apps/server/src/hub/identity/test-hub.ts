@@ -20,6 +20,7 @@ import {
   testWebRoot,
   WRITE_HEADERS,
 } from '../../platform/test-database.ts'
+import { fakeLakeGrants } from '../../platform/test-lake-grants.ts'
 import { mailServer, testMail } from '../../platform/test-mail.ts'
 import { fakeNeon } from '../../platform/test-neon.ts'
 import type { ConnectorTuning } from '../connectors/public.ts'
@@ -83,7 +84,8 @@ async function hubServing(
   const cloudflare = fakeCloudflare()
   const aws = { ...fakeAws(), ...(tuning.aws === undefined ? {} : { aws: tuning.aws }) }
   const postgres = heldCompanyPostgres(config)
-  const ports = testAppPorts(config, { neon, cloudflare, postgres, aws })
+  const lakeGrants = fakeLakeGrants()
+  const ports = testAppPorts(config, { neon, cloudflare, postgres, aws, lakeGrants })
   const subjects = subjectsOf({
     ...{ database: test.database, mastraPool: test.mastraPool, config, identity, sendMail },
     ...{ ...ports, log, ...tuning.outside?.(config, log) },
@@ -97,7 +99,9 @@ async function hubServing(
   // Once, whichever comes first: a test that waits for the Hub's background work, or the test's end.
   let closed: Promise<void> | undefined
   function close() {
-    closed ??= closeListeners([app], () => conversations.close())
+    closed ??= closeListeners([app], async () => {
+      await Promise.all([conversations.close(), subjects.lakeGrants.idle()])
+    })
     return closed
   }
   closing.hub = close
@@ -111,8 +115,9 @@ async function hubServing(
     edge,
     test,
     ...{ config, auth: identity.auth },
-    // The companies' lakes in AWS are of memory too (card o-lago-da-empresa-nasce-e-some).
-    ...{ neon, aws, cloudflare },
+    // The companies' lakes in AWS are of memory too (card o-lago-da-empresa-nasce-e-some), and
+    // their marks in Lake Formation (card #1647).
+    ...{ neon, aws, cloudflare, lakeGrants, lakeGrantRuns: subjects.lakeGrants },
     postgres,
     projects,
     ...{ connectors: subjects.connectors, access: subjects.access, apps },
