@@ -81,14 +81,19 @@ An owner or an administrator uses every connector operation and reads every tabl
 what the company granted to them, to one of their groups or to the whole company. A grant only adds.
 
 A grant is a row of `access.data_grant`: on a connection (`READ`, or `WRITE`, which includes `READ`),
-on one operation (a tool), on a layer of the lake, on one table of the `bronze` or `silver` layer,
-or on one treatment model. Screen: Configurações, Acessos, for owners and administrators
+on one operation (a tool), on a layer of the lake, on a folder of a layer (a name prefix of one or
+two levels, `LakeFolder`), on one table of the `bronze` or `silver` layer, or on one treatment model. Screen: Configurações, Acessos, for owners and administrators
 (`PUT .../data-grants/connection` and `/lake`, `GET .../data-grants`). A change replaces one target's rows for one connection, or all its lake rows, writes the
 administration record in the same transaction only if something changed, and refuses a target or
 resource that left meanwhile.
 
-Connection and tool grants are used. Of the lake grants, only the `bronze` layer and its tables
-reach a person today; the `silver`, `gold` and model rows are stored and listed.
+Connection and tool grants are used. The lake grants fold into one `LakeReach`
+([`granted-reach.ts`](../../apps/server/src/hub/access/granted-reach.ts),
+[`lake-reach.ts`](../../apps/server/src/hub/identity/lake-reach.ts)): containers of the three layers,
+where a layer covers its folders and tables, a folder every name under `<folder>__` (now and later,
+not a look-alike such as `vendasx__`), and a table itself; a covered container drops out.
+`mayReadLake` gives it, `ALL` for an owner or an administrator. Today only the `bronze` tables reach a
+person, through `mayReadTables`; nothing reads `silver` or `gold` by the reach yet.
 
 A lake grant lives only in the Hub's database: changing one makes no AWS call. In Lake Formation the
 lake's recipe gives the company's reader role `SELECT, DESCRIBE` on every table of `bronze`, `silver`

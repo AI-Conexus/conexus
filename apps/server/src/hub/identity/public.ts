@@ -50,6 +50,8 @@ import { teamIdsOf } from './teams.ts'
 export { createAuth, invitationExpiry } from './auth.ts'
 export { deliveredOrRefused } from './invitation-mail.ts'
 export { INVITATION_PACE } from './invitations.ts'
+export type { LakeContainer } from './lake-reach.ts'
+export { lakeReachOf, reachesTable } from './lake-reach.ts'
 export type {
   Declared,
   GrantedReach,

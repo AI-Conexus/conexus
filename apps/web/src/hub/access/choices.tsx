@@ -4,6 +4,7 @@ import type {
   ConnectionId,
   GrantTo,
   LakeAccess,
+  LakeFolder,
   LakeTableId,
   OperationId,
   TreatmentModelId,
@@ -187,8 +188,39 @@ function LayerChoice<Id extends string>(props: {
   )
 }
 
-function tablesOf(kind: LayerKind, tables: readonly LakeTableId[]): LakeAccess['bronze'] {
-  return kind === 'SOME' ? { kind: 'TABLES', tables: [...tables] } : { kind }
+/** The folders a layer's marks hold, which this screen keeps as they stand (#2046). */
+function foldersOf(access: LakeAccess[keyof LakeAccess]): LakeFolder[] {
+  return access.kind === 'FOLDERS' ? [...access.folders] : []
+}
+
+function tableIdsOf(access: LakeAccess['bronze']): LakeTableId[] {
+  return access.kind === 'TABLES' || access.kind === 'FOLDERS' ? access.tables : []
+}
+
+function modelIdsOf(access: LakeAccess['gold']): TreatmentModelId[] {
+  return access.kind === 'MODELS' || access.kind === 'FOLDERS' ? access.models : []
+}
+
+function tablesOf(
+  kind: LayerKind,
+  tables: readonly LakeTableId[],
+  folders: LakeFolder[],
+): LakeAccess['bronze'] {
+  if (kind !== 'SOME') return { kind }
+  return folders.length > 0
+    ? { kind: 'FOLDERS', folders, tables: [...tables] }
+    : { kind: 'TABLES', tables: [...tables] }
+}
+
+function modelsOf(
+  kind: LayerKind,
+  models: readonly TreatmentModelId[],
+  folders: LakeFolder[],
+): LakeAccess['gold'] {
+  if (kind !== 'SOME') return { kind }
+  return folders.length > 0
+    ? { kind: 'FOLDERS', folders, models: [...models] }
+    : { kind: 'MODELS', models: [...models] }
 }
 
 /** The lake's three layers for one target, sent as one change. */
@@ -202,24 +234,18 @@ export function LakeChoice(props: {
   const [bronze, setBronze] = useState(layerKindOf(start.bronze))
   const [silver, setSilver] = useState(layerKindOf(start.silver))
   const [gold, setGold] = useState(layerKindOf(start.gold))
-  const [bronzeIds, setBronzeIds] = useState<readonly LakeTableId[]>(
-    start.bronze.kind === 'TABLES' ? start.bronze.tables : [],
-  )
-  const [silverIds, setSilverIds] = useState<readonly LakeTableId[]>(
-    start.silver.kind === 'TABLES' ? start.silver.tables : [],
-  )
-  const [goldIds, setGoldIds] = useState<readonly TreatmentModelId[]>(
-    start.gold.kind === 'MODELS' ? start.gold.models : [],
-  )
+  const [bronzeIds, setBronzeIds] = useState<readonly LakeTableId[]>(tableIdsOf(start.bronze))
+  const [silverIds, setSilverIds] = useState<readonly LakeTableId[]>(tableIdsOf(start.silver))
+  const [goldIds, setGoldIds] = useState<readonly TreatmentModelId[]>(modelIdsOf(start.gold))
   const notice = useNotice()
   const send = useMutation({
     ...sendLakeAccess,
     onSuccess: () => notice({ title: ACCESS_TEXT.saved }),
   })
   const access: LakeAccess = {
-    bronze: tablesOf(bronze, bronzeIds),
-    silver: tablesOf(silver, silverIds),
-    gold: gold === 'SOME' ? { kind: 'MODELS', models: [...goldIds] } : { kind: gold },
+    bronze: tablesOf(bronze, bronzeIds, foldersOf(start.bronze)),
+    silver: tablesOf(silver, silverIds, foldersOf(start.silver)),
+    gold: modelsOf(gold, goldIds, foldersOf(start.gold)),
   }
   const emptyChoice =
     (bronze === 'SOME' && bronzeIds.length === 0) ||

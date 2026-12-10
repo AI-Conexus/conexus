@@ -9,6 +9,7 @@ import type {
 } from '@conexus/hub-api'
 import type { Database, ReadTx } from '../../platform/database.ts'
 import { roleOf } from './admission.ts'
+import type { LakeReach } from './lake-reach.ts'
 import { roleAllows } from './roles.ts'
 
 /** What a published version declares it reads and writes, each on one connection. */
@@ -78,7 +79,9 @@ function holdsConnectors(role: Role): boolean {
  */
 export type GrantedReach = Readonly<{
   uses(target: Target): boolean
-  /** A table of the `bronze` layer the person reads. */
+  /** The containers of the three layers the grants cover. */
+  lake: LakeReach
+  /** A table of the `bronze` layer the person reads, by the name the reach covers. */
   readsTable(tableId: LakeTableId): boolean
 }>
 
@@ -91,26 +94,30 @@ export function readsTable(read: TablesRead, tableId: LakeTableId): boolean {
   return read.kind === 'ALL' || read.tables.has(tableId)
 }
 
+type Reader = Readonly<{ companyId: CompanyId; personId: PersonId; role: Role }>
+
 export type ReachOf = (
   tx: ReadTx,
   companyId: CompanyId,
   personId: PersonId,
 ) => Promise<GrantedReach>
 
+type MayUseDeps = Readonly<{ database: Database; reachOf: () => ReachOf }>
+
+/** The grants are read in the caller's transaction when it gives one, in a short read of their own otherwise. */
+function reachIn(deps: MayUseDeps, companyId: CompanyId, personId: PersonId, tx?: ReadTx) {
+  if (tx !== undefined) return deps.reachOf()(tx, companyId, personId)
+  const scope = { kind: 'COMPANY', companyId, personId } as const
+  return deps.database.read(scope, (on) => deps.reachOf()(on, companyId, personId))
+}
+
 /**
  * Who uses what, read at each call and never kept. An owner or an administrator uses every
  * operation (`connector: use`); anyone else what the company granted them, their groups or the whole
  * company; an agent, besides, only what its version declares. A published version uses what it
- * declares. The grants are read in the caller's transaction when it gives one, in a short read of
- * their own otherwise.
+ * declares.
  */
-export function mayUseOn(deps: { database: Database; reachOf: () => ReachOf }) {
-  function reachIn(companyId: CompanyId, personId: PersonId, tx: ReadTx | undefined) {
-    if (tx !== undefined) return deps.reachOf()(tx, companyId, personId)
-    const scope = { kind: 'COMPANY', companyId, personId } as const
-    return deps.database.read(scope, (on) => deps.reachOf()(on, companyId, personId))
-  }
-
+export function mayUseOn(deps: MayUseDeps) {
   async function personUses(
     companyId: CompanyId,
     person: Readonly<{ personId: PersonId; role: Role }>,
@@ -120,7 +127,7 @@ export function mayUseOn(deps: { database: Database; reachOf: () => ReachOf }) {
   ): Promise<boolean[]> {
     if (holdsConnectors(person.role)) return [...within]
     if (!within.includes(true)) return [...within]
-    const reach = await reachIn(companyId, person.personId, tx)
+    const reach = await reachIn(deps, companyId, person.personId, tx)
     return targets.map((target, at) => within[at] === true && reach.uses(target))
   }
 
@@ -164,20 +171,23 @@ export function mayUseOn(deps: { database: Database; reachOf: () => ReachOf }) {
     return answer === true
   }
 
-  /**
-   * Which of the company's `bronze` tables the person reads: all of them, and what is not copied
-   * yet, for an owner or an administrator; for anyone else, of `tableIds`, those granted to them.
-   */
+  /** Of `tableIds`, the `bronze` tables the person reads; all, and what is not copied yet, for `ALL`. */
   async function mayReadTables(
     tx: ReadTx,
-    reader: Readonly<{ companyId: CompanyId; personId: PersonId; role: Role }>,
+    reader: Reader,
     tableIds: readonly LakeTableId[],
   ): Promise<TablesRead> {
     if (holdsConnectors(reader.role)) return { kind: 'ALL' }
     if (tableIds.length === 0) return { kind: 'SOME', tables: new Set() }
-    const reach = await reachIn(reader.companyId, reader.personId, tx)
+    const reach = await reachIn(deps, reader.companyId, reader.personId, tx)
     return { kind: 'SOME', tables: new Set(tableIds.filter((id) => reach.readsTable(id))) }
   }
 
-  return Object.freeze({ mayUseEach, mayUse, mayReadTables })
+  /** What of the lake the person reads, `ALL` as `mayReadTables`; the catalog and the read take it here (C26). */
+  async function mayReadLake(tx: ReadTx, reader: Reader): Promise<LakeReach> {
+    if (holdsConnectors(reader.role)) return { kind: 'ALL' }
+    return (await reachIn(deps, reader.companyId, reader.personId, tx)).lake
+  }
+
+  return Object.freeze({ mayUseEach, mayUse, mayReadTables, mayReadLake })
 }
