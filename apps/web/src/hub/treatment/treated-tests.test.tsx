@@ -91,6 +91,7 @@ test('cada resultado tem a sua frase: passou, falhou, avisou, deu erro, não rod
               versionView(notNull('nunota', 'teste_5'), null),
               versionView(match({ kind: 'SUM', column: 'vlrnota' }), endOf('FAIL', 1, 'teste_6')),
               versionView(match({ kind: 'COUNT' }, 'teste_7'), null),
+              versionView(notNull('vlrnota', 'teste_8'), endOf('FAIL', 1, 'teste_8')),
             ],
           }),
         ],
@@ -107,6 +108,7 @@ test('cada resultado tem a sua frase: passou, falhou, avisou, deu erro, não rod
     'nunota: não vazio | Trava | Não rodou',
     'Conferência: soma de vlrnota | Trava | Falhou: o número não bateu',
     'Conferência: contagem | Trava | Não rodou',
+    'vlrnota: não vazio | Trava | Falhou: 1 linha',
   ])
   expect(await selectedTab()).toBe('Qualidade')
 })

@@ -42,6 +42,11 @@ SWAP_FAILED: t.Final = "TREAT_SWAP_FAILED"
 SEVERITY = {"BLOCK": "error", "WARN": "warn"}
 # dbt's `warn` is a failing test of severity warn; a test that did not run proves nothing (F6).
 OUTCOMES: dict[str, t.Literal["PASS", "FAIL"]] = {"pass": "PASS", "fail": "FAIL", "warn": "FAIL"}
+# A test's `failures` is the rows that fail. dbt counts the rows its query answers, and a uniqueness
+# query or `accepted_values` answers one per bad value, with that value's rows in `n_records`. The
+# `case` is dbt's: a bare `sum` of no rows is null, which it refuses (docs, `fail_calc`).
+ROWS_OF_EACH_VALUE = "case when count(*) > 0 then sum(n_records) else 0 end"
+ONE_ROW_PER_VALUE = frozenset({"unique", "accepted_values"})
 # The areas are the lake recipe's, and the treatment role may create none: dbt must not try.
 MACROS = {
     "generate_schema_name": (
@@ -134,13 +139,16 @@ def _generic(test: TreatTest) -> tuple[str, str, dict[str, object]] | None:
 
 
 def _singular(test: Unique | Match, model: str) -> str:
-    """A multi-column `UNIQUE` or a `MATCH`, each a query of the rows that fail; the `ref` ties
-    the test to its model and reads the candidate."""
-    severity = f"{{{{ config(severity='{SEVERITY[test['level']]}') }}}}"
+    """A multi-column `UNIQUE`, one row per repeated key, or a `MATCH`; the `ref` ties the test
+    to its model and reads the candidate."""
+    config = f"severity='{SEVERITY[test['level']]}'"
     built = f"{{{{ ref('{model}') }}}}"
     if test["kind"] == "UNIQUE":
+        config += f", fail_calc='{ROWS_OF_EACH_VALUE}'"
         key = ", ".join(test["columns"])
-        query = f"select {key} from {built} group by {key} having count(*) > 1"
+        query = (
+            f"select {key}, count(*) as n_records from {built} group by {key} having count(*) > 1"
+        )
     else:
         measure = test["measure"]
         counted = "count(*)" if measure["kind"] == "COUNT" else f'sum("{measure["column"]}")'
@@ -148,7 +156,7 @@ def _singular(test: Unique | Match, model: str) -> str:
             f"select 1 as failures from (select {counted} as measure from {built}) m\n"
             f"where m.measure is distinct from (\n{test['control']}\n)"
         )
-    return f"{severity}\n{query}\n"
+    return f"{{{{ config({config}) }}}}\n{query}\n"
 
 
 def _schema_file(models: list[TreatModel]) -> dict[str, object]:
@@ -161,9 +169,11 @@ def _schema_file(models: list[TreatModel]) -> dict[str, object]:
             if generic is not None:
                 kind, column, arguments = generic
                 named = {"name": f"{model['name']}__{test['id']}"}
-                severity = {"config": {"severity": SEVERITY[test["level"]]}}
+                config = {"severity": SEVERITY[test["level"]]}
+                if kind in ONE_ROW_PER_VALUE:
+                    config["fail_calc"] = ROWS_OF_EACH_VALUE
                 given = {"arguments": arguments} if arguments else {}
-                columns.setdefault(column, []).append({kind: {**named, **given, **severity}})
+                columns.setdefault(column, []).append({kind: {**named, **given, "config": config}})
         listed = [{"name": name, "data_tests": tests} for name, tests in columns.items()]
         described.append({"name": model["name"], "columns": listed})
     return {"version": 2, "models": described}

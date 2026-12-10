@@ -99,7 +99,8 @@ export function testName(test: TreatTest, tables: readonly TreatedTable[]): stri
 function failedWith(test: TreatTest, failures: number): string {
   // The Conferência compares two numbers: there is no count of rows to say.
   if (test.kind === 'MATCH') return 'Falhou: o número não bateu'
-  return `${test.level === 'WARN' ? 'Avisou' : 'Falhou'}: ${count(failures)} linhas`
+  const said = test.level === 'WARN' ? 'Avisou' : 'Falhou'
+  return `${said}: ${count(failures)} ${failures === 1 ? 'linha' : 'linhas'}`
 }
 
 export function resultText(test: TreatTest, last: TestEnd | null): string {
