@@ -3,6 +3,7 @@
     "apps/server/src/harness/model-accounts/openai/sign-in-refusals.test.ts",
     "apps/server/src/hub/access/conformance.test.ts",
     "apps/server/src/hub/access/data-grants.test.ts",
+    "apps/server/src/hub/access/granted-reach.test.ts",
     "apps/server/src/hub/access/isolation-access.test.ts",
     "apps/server/src/hub/access/principal.test.ts",
     "apps/server/src/hub/access/tables.test.ts",

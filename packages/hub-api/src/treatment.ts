@@ -22,6 +22,7 @@ export type TreatmentRunFailure = z.infer<typeof TreatmentRunFailure>
 
 /** The layers of a company's lake whose tables a person reads (C26). */
 export const LAKE_LAYERS = ['bronze', 'silver', 'gold'] as const
+export type LakeLayer = (typeof LAKE_LAYERS)[number]
 
 /** A treatment's model, `<layer>__<table>`: the layer ends at the first `__`, and the rest, folders included, is the table. */
 export const MODEL_NAME_PATTERN = new RegExp(

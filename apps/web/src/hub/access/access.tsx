@@ -161,6 +161,9 @@ function reachesTable(lake: LakeAccess, layer: keyof LakeAccess, id: string): bo
       return access.tables.some((each) => each === id)
     case 'MODELS':
       return access.models.some((each) => each === id)
+    // A folder covers by name, which this screen does not show yet (#2046): it counts the tables chosen.
+    case 'FOLDERS':
+      return ('tables' in access ? access.tables : access.models).some((each) => each === id)
     default:
       return access satisfies never
   }

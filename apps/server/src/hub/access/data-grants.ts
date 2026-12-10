@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { AppReading, CompanyId, DataGrantTarget, GrantTo } from '@conexus/hub-api'
+import type { AppReading, CompanyId, DataGrantTarget, GrantTo, LakeLayer } from '@conexus/hub-api'
 import { ConnectionAccess, ConnectionId, LakeAccess, PersonId, TeamId } from '@conexus/hub-api'
 import type { SQL } from 'drizzle-orm'
 import { and, eq, inArray } from 'drizzle-orm'
@@ -14,14 +14,14 @@ import { dataGrant } from './tables.ts'
 export type DataGrantDeps = Readonly<{
   database: Database
   identity: Pick<IdentityPorts, 'commandAs' | 'readAs' | 'teamIdsOf'>
-  sources: Pick<AccessSources, 'effectOf' | 'operationsOf' | 'appsReading'>
+  sources: Pick<AccessSources, 'effectOf' | 'operationsOf' | 'appsReading' | 'lakeNames'>
 }>
 
 type Row = typeof dataGrant.$inferSelect
 type Who = Readonly<{ personId: PersonId; companyId: CompanyId }>
 
 const CONNECTION_KINDS = ['CONNECTION', 'TOOL'] as const
-const LAKE_KINDS = ['LAYER', 'LAKE_TABLE', 'TREATMENT_MODEL'] as const
+const LAKE_KINDS = ['LAYER', 'FOLDER', 'LAKE_TABLE', 'TREATMENT_MODEL'] as const
 
 function targetOf(row: Row): GrantTo {
   switch (row.toKind) {
@@ -78,13 +78,18 @@ function connectionAccessOf(rows: readonly Row[]): ConnectionAccess {
   )
 }
 
-function layerOf(rows: readonly Row[], layer: 'bronze' | 'silver' | 'gold') {
-  if (rows.some((row) => row.onKind === 'LAYER' && row.layer === layer)) return { kind: 'LAYER' }
+/** A layer's rows of one target: the whole layer, its folders with the tables chosen, or only tables. */
+function layerOf(rows: readonly Row[], layer: LakeLayer) {
+  const own = rows.filter((row) => row.layer === layer || (layer === 'gold' && row.layer === null))
+  if (own.some((row) => row.onKind === 'LAYER')) return { kind: 'LAYER' }
+  const folders = sorted(own.flatMap((row) => row.folder ?? []))
   if (layer === 'gold') {
-    const models = sorted(rows.flatMap((row) => row.treatmentModelId ?? []))
+    const models = sorted(own.flatMap((row) => row.treatmentModelId ?? []))
+    if (folders.length > 0) return { kind: 'FOLDERS', folders, models }
     return models.length === 0 ? { kind: 'NONE' } : { kind: 'MODELS', models }
   }
-  const tables = sorted(rows.flatMap((row) => (row.layer === layer ? (row.lakeTableId ?? []) : [])))
+  const tables = sorted(own.flatMap((row) => row.lakeTableId ?? []))
+  if (folders.length > 0) return { kind: 'FOLDERS', folders, tables }
   return tables.length === 0 ? { kind: 'NONE' } : { kind: 'TABLES', tables }
 }
 
@@ -111,6 +116,7 @@ function rowOf(granted: Granted, on: Partial<Row> & Pick<Row, 'onKind'>): Row {
     operationId: null,
     level: null,
     layer: null,
+    folder: null,
     lakeTableId: null,
     treatmentModelId: null,
     grantedBy: granted.by,
@@ -139,26 +145,44 @@ function connectionRows(
   }
 }
 
-function lakeRows(granted: Granted, lake: LakeAccess): Row[] {
-  return (['bronze', 'silver', 'gold'] as const).flatMap((layer) => {
-    const access = lake[layer]
-    switch (access.kind) {
-      case 'NONE':
-        return []
-      case 'LAYER':
-        return [rowOf(granted, { onKind: 'LAYER', layer })]
-      case 'TABLES':
-        return sorted(access.tables).map((lakeTableId) =>
-          rowOf(granted, { onKind: 'LAKE_TABLE', layer, lakeTableId }),
-        )
-      case 'MODELS':
-        return sorted(access.models).map((treatmentModelId) =>
-          rowOf(granted, { onKind: 'TREATMENT_MODEL', treatmentModelId }),
-        )
-      default:
-        return access satisfies never
+/** One row per id, each naming it in `key`, sorted. */
+function rowsOn(granted: Granted, on: Pick<Row, 'onKind' | 'layer'>, key: Ids, ids: string[]) {
+  return sorted(ids).map((id) => rowOf(granted, { ...on, [key]: id }))
+}
+type Ids = 'folder' | 'lakeTableId' | 'treatmentModelId'
+
+function layerRows(granted: Granted, layer: LakeLayer, access: LakeAccess[LakeLayer]): Row[] {
+  switch (access.kind) {
+    case 'NONE':
+      return []
+    case 'LAYER':
+      return [rowOf(granted, { onKind: 'LAYER', layer })]
+    case 'TABLES':
+      return rowsOn(granted, { onKind: 'LAKE_TABLE', layer }, 'lakeTableId', access.tables)
+    case 'MODELS':
+      return rowsOn(
+        granted,
+        { onKind: 'TREATMENT_MODEL', layer: null },
+        'treatmentModelId',
+        access.models,
+      )
+    case 'FOLDERS': {
+      const folders = rowsOn(granted, { onKind: 'FOLDER', layer }, 'folder', access.folders)
+      const chosen =
+        'tables' in access
+          ? ({ kind: 'TABLES', tables: access.tables } as const)
+          : ({ kind: 'MODELS', models: access.models } as const)
+      return [...folders, ...layerRows(granted, layer, chosen)]
     }
-  })
+    default:
+      return access satisfies never
+  }
+}
+
+function lakeRows(granted: Granted, lake: LakeAccess): Row[] {
+  return (['bronze', 'silver', 'gold'] as const).flatMap((layer) =>
+    layerRows(granted, layer, lake[layer]),
+  )
 }
 
 /** A foreign key that failed names what left meanwhile: the target, or the thing granted. */

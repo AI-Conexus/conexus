@@ -26,6 +26,7 @@ export const DATA_GRANT_ON_KINDS = [
   'CONNECTION',
   'TOOL',
   'LAYER',
+  'FOLDER',
   'LAKE_TABLE',
   'TREATMENT_MODEL',
 ] as const
@@ -50,9 +51,12 @@ export const dataGrant = access.table(
     operationId: text('operation_id'),
     // CONNECTION: WRITE includes READ.
     level: text('level', { enum: DATA_GRANT_LEVELS }),
-    // LAYER: the whole layer. LAKE_TABLE: which side of the copied table, its `bronze` one or the
-    // `silver` one made from it. A `gold` table is a treatment's model, so it carries no layer.
+    // LAYER: the whole layer. FOLDER: the folder's layer. LAKE_TABLE: which side of the copied table,
+    // its `bronze` one or the `silver` one made from it. A `gold` table is a treatment's model, so it
+    // carries no layer.
     layer: text('layer', { enum: LAKE_LAYERS }),
+    // FOLDER: the prefix of the names it covers, `LakeFolder` of the contract.
+    folder: text('folder'),
     lakeTableId: uuid('lake_table_id'),
     treatmentModelId: text('treatment_model_id'),
     // No foreign key to the person, as connector_write (data D17).
@@ -102,6 +106,7 @@ export const dataGrant = access.table(
         table.connectionId,
         table.operationId,
         table.layer,
+        table.folder,
         table.lakeTableId,
         table.treatmentModelId,
       )
@@ -123,7 +128,8 @@ export const dataGrant = access.table(
       sql`(${table.connectionId} is not null) = (${table.onKind} in ('CONNECTION', 'TOOL'))
         and (${table.operationId} is not null) = (${table.onKind} = 'TOOL')
         and (${table.level} is not null) = (${table.onKind} = 'CONNECTION')
-        and (${table.layer} is not null) = (${table.onKind} in ('LAYER', 'LAKE_TABLE'))
+        and (${table.layer} is not null) = (${table.onKind} in ('LAYER', 'FOLDER', 'LAKE_TABLE'))
+        and (${table.folder} is not null) = (${table.onKind} = 'FOLDER')
         and (${table.lakeTableId} is not null) = (${table.onKind} = 'LAKE_TABLE')
         and (${table.treatmentModelId} is not null) = (${table.onKind} = 'TREATMENT_MODEL')
         and (${table.onKind} <> 'LAKE_TABLE' or ${table.layer} in ('bronze', 'silver'))`,
