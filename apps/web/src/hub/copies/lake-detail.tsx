@@ -1,40 +1,56 @@
 import type { CompanyId, LakeTableSummary } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
-import { ArrowLeftIcon } from 'lucide-react'
-import { PageTitle } from '../../ui/list.tsx'
+import type { ReactNode } from 'react'
+import { ObjectColumn, ObjectPage, ObjectPath } from '../../ui/object-page.tsx'
+import type { PageHeaderProps } from '../../ui/page-header.tsx'
 import { Skeleton } from '../../ui/skeleton.tsx'
 import { Empty, ReadFailure } from '../../ui/states.tsx'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../ui/tabs.tsx'
 import { connectionsQuery, connectorName, RunBadge } from '../connectors/public.ts'
 import { lakeTablesListQuery } from './lake-queries.ts'
 import { Runs } from './lake-runs.tsx'
 import { Columns, Details, Overview } from './lake-tabs.tsx'
 import { useMay } from './member.ts'
-import { BACK_TO_DATA, CATALOG_FAILED, lakeOfText, NOT_COPIED_ANYMORE, TABLE_TABS } from './text.ts'
+import { LakeTab } from './search.ts'
+import {
+  CATALOG_FAILED,
+  DATA_LAYERS,
+  DATA_TITLE,
+  lakeOfText,
+  NOT_COPIED_ANYMORE,
+  TABLE_TABS,
+} from './text.ts'
 
 const route = getRouteApi('/_app/companies/$companyId/data/lake/$tableId')
 
-function Back({ companyId }: { companyId: CompanyId }) {
+/** Dados, the layer and, once it is read, the table. */
+function Path({ companyId, here }: { companyId: CompanyId; here?: string }) {
   return (
-    <Link
-      to="/companies/$companyId/data"
-      params={{ companyId }}
-      className="inline-flex w-fit items-center gap-xs text-text-2 underline underline-offset-2"
-    >
-      <ArrowLeftIcon aria-hidden="true" className="size-3.5" />
-      {BACK_TO_DATA}
-    </Link>
+    <ObjectPath
+      links={[
+        <Link key="data" to="/companies/$companyId/data" params={{ companyId }}>
+          {DATA_TITLE}
+        </Link>,
+        <Link
+          key="layer"
+          to="/companies/$companyId/data"
+          params={{ companyId }}
+          search={{ layer: 'raw' }}
+        >
+          {DATA_LAYERS.raw}
+        </Link>,
+      ]}
+      here={here}
+    />
   )
 }
 
 /** The table's label first, then its name in the lake and where it came from, then how its last round ended. */
-function Head(props: { table: LakeTableSummary; system: string }) {
-  const { table, system } = props
-  return (
-    <div className="flex flex-col gap-xs">
-      <span className="text-text-2">{lakeOfText(table.connection.name)}</span>
-      <PageTitle className="break-words">{table.label}</PageTitle>
+function headerOf(table: LakeTableSummary, system: string): PageHeaderProps {
+  return {
+    path: <span className="text-text-2">{lakeOfText(table.connection.name)}</span>,
+    title: table.label,
+    description: (
       <p className="flex flex-wrap items-center gap-x-md gap-y-xs">
         <span className="wrap-anywhere font-mono text-fact">{table.name}</span>
         <span className="font-mono text-fact text-text-2">
@@ -42,11 +58,9 @@ function Head(props: { table: LakeTableSummary; system: string }) {
         </span>
         <RunBadge run={table.lastRun} />
       </p>
-    </div>
-  )
+    ),
+  }
 }
-
-const TAB_NAMES = ['overview', 'columns', 'runs', 'details'] as const
 
 function Page(props: {
   companyId: CompanyId
@@ -57,39 +71,31 @@ function Page(props: {
   tables: number | null
 }) {
   const { companyId, table, system } = props
+  const { tab = 'overview' } = route.useSearch()
+  const navigate = route.useNavigate()
+  const content: Record<LakeTab, ReactNode> = {
+    overview: <Overview table={table} named={props.named} system={system} />,
+    columns: <Columns table={table} />,
+    runs: (
+      <Runs
+        companyId={companyId}
+        table={table}
+        named={props.named}
+        system={system}
+        tables={props.tables}
+        running={table.lastRun?.outcome === 'RUNNING'}
+      />
+    ),
+    details: <Details table={table} system={system} />,
+  }
   return (
-    <div className="mx-auto flex w-full max-w-page flex-col gap-xl">
-      <Back companyId={companyId} />
-      <Head table={table} system={system} />
-      <Tabs compact defaultValue="overview" className="gap-lg">
-        <TabsList className="w-full border-b border-line">
-          {TAB_NAMES.map((name) => (
-            <TabsTrigger key={name} value={name}>
-              {TABLE_TABS[name]}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-        <TabsContent value="overview">
-          <Overview table={table} named={props.named} system={system} />
-        </TabsContent>
-        <TabsContent value="columns">
-          <Columns table={table} />
-        </TabsContent>
-        <TabsContent value="runs">
-          <Runs
-            companyId={companyId}
-            table={table}
-            named={props.named}
-            system={system}
-            tables={props.tables}
-            running={table.lastRun?.outcome === 'RUNNING'}
-          />
-        </TabsContent>
-        <TabsContent value="details">
-          <Details table={table} system={system} />
-        </TabsContent>
-      </Tabs>
-    </div>
+    <ObjectPage
+      path={<Path companyId={companyId} here={table.label} />}
+      header={headerOf(table, system)}
+      tabs={LakeTab.options.map((id) => ({ id, label: TABLE_TABS[id], content: content[id] }))}
+      tab={tab}
+      onTab={(next) => void navigate({ search: { tab: next }, replace: true })}
+    />
   )
 }
 
@@ -107,10 +113,9 @@ export function LakeDetail() {
   const table = lake.data.find((one) => one.id === tableId)
   if (table === undefined) {
     return (
-      <div className="mx-auto flex w-full max-w-page flex-col gap-lg">
-        <Back companyId={companyId} />
+      <ObjectColumn path={<Path companyId={companyId} />}>
         <Empty>{NOT_COPIED_ANYMORE}</Empty>
-      </div>
+      </ObjectColumn>
     )
   }
   const system = connectorName(connections.data.connectors, table.connection.connector)

@@ -693,8 +693,6 @@ which shadcn file it was copied from; the front matter holds their values. Their
   `surface-4` with a ring when off, its thumb white; it saves on each change and waits disabled for
   the answer. The checkbox is `surface-4` with a ring when off and the lit ipê with the check in
   `on-accent` when on or mixed (V5).
-- **Meter.** A 4px track in `surface-4` with the lit ipê for what is used. The Memória budget is the
-  one meter in its own colour, `memory` (V5).
 - **Menus, select.** `menu`: `raised`, `rounded.object`, shadow `float`, its padding; `menu-item`
   items, highlighted on the tile's fill. A menu item that goes to an address, Base UI's `Menu.LinkItem`, is the same
   `menu-item` and closes the menu as an item does; Base UI leaves it open by default
@@ -738,13 +736,9 @@ which shadcn file it was copied from; the front matter holds their values. Their
   carries the same sign.
 - **Tool row.** A collapsed row with icon, sentence, duration in tabular figures and a chevron;
   it opens on what the tool received and returned (V39).
-- **AI pieces.** `apps/web/src/ui/ai/` holds what the agent did and asks, on `Trace` and shadcn's
-  AI recipes: the tool line and group, the reasoning line, the sign of who answers, the working line
-  (also the waiting line at the top of an open card on a phone), the plan, the tasks, the approval
-  (with one wider yes beside the yes, its answers then start the line and on a phone stack with the
-  yes on top),
-  the questions and the sources. Each takes ready data and its words as props; the conversation
-  turns events into them.
+- **AI pieces.** The pieces for what the agent did and asks (the tool line, the reasoning line, the
+  plan, the approval, the questions) are not in the code. They return with the card of the
+  conversation screen, through `shadcn add`.
 - **Empty, loading, error.** Empty is one sentence row or a centred column of 448 at most; loading is
   skeletons with a pulse (none under reduced motion) and `role="status"`; an error is `danger-text`
   with `role="alert"` and an action.
@@ -756,9 +750,18 @@ which shadcn file it was copied from; the front matter holds their values. Their
   motion.
 - **Search field.** An input group with a magnifier and a `search` input, `spacing.control` tall;
   the browser's clear button is not shown.
-- **Page header.** The page title with its actions at the end; the actions wrap under it when the
-  box is narrow, and an intro under the title lines them up with the top. A page of Configurações
-  is headed by `SettingsPageTitle` (`ui/list.tsx`), the page title in `display-narrow`.
+- **Page header** (`ui/page-header.tsx`). The one header of a page: an optional path above, the
+  title with what it is under it, and the actions at the end; on a phone the actions go under the
+  title, and a description lines them up with the top. The title is in `title`; a page of
+  Configurações takes `display-narrow` (`level="settings"`), a part of a page is an `h2`
+  (`section`), the Início's greeting is `display` (`display-narrow` on a phone, `hero`) and a step of
+  the first entry `display`.
+- **Object page** (`ui/object-page.tsx`). The page of one object, such as a table of Dados: its
+  path above (`ui/breadcrumb.tsx`, shadcn's: Dados, the layer, the object), the page header, then the
+  tabs, the open one a value of the address. A page still loading, refused or gone keeps the path.
+- **Layer list** (`ui/layer-list.tsx`). The tables of a layer in one framed table: the subject's
+  columns, the subject's own notice in place of the rows, and the name in each row opens its table.
+  A column that has no room on a phone leaves, and the subject says it under the name.
 - **Card, Project card.** Card radius, `raised`, shadow `1`, no border; the Início shows the
   Projetos as block rows instead. **Settings section:** title and a sentence on the left from `md`, controls on the right,
   parts apart by a hairline (V19).

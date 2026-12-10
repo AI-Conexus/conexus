@@ -1,7 +1,7 @@
 import { Combobox as ComboboxPrimitive } from '@base-ui/react/combobox'
 import { Select as SelectPrimitive } from '@base-ui/react/select'
 import { SearchIcon } from 'lucide-react'
-import type { ReactElement } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import { useMemo, useState } from 'react'
 import { Alert } from './alert.tsx'
 import { listRow } from './block.tsx'
@@ -28,7 +28,12 @@ export function matches(text: string, query: string): boolean {
   return text.toLocaleLowerCase('pt-BR').includes(query.trim().toLocaleLowerCase('pt-BR'))
 }
 
-export type PickerItem<V extends string> = { value: V; label: string }
+export type PickerItem<V extends string> = {
+  value: V
+  label: string
+  /** A mark before the label, such as the provider of a model. */
+  icon?: ReactNode
+}
 export type PickerGroup<V extends string> = {
   label: string | undefined
   items: readonly PickerItem<V>[]
@@ -69,6 +74,8 @@ type PickerProps<V extends string> = {
   noMatch: string
   /** The place's empty, when no group has an item: a sentence and, if any, an action. */
   empty: ReactElement
+  /** What the open list shows under its rows, such as a setting of the chosen item. */
+  footer?: ReactNode
 }
 
 const POPUP = 'w-72 min-w-0 max-w-(--available-width)'
@@ -176,6 +183,7 @@ function SelectPicker<V extends string>(
               <div className="px-md pb-sm text-label text-text-2">{props.empty}</div>
             )}
             <Under read={props.read} more={props.more} />
+            {props.footer}
           </>
         }
       >
@@ -184,6 +192,7 @@ function SelectPicker<V extends string>(
             {group.label !== undefined && <SelectLabel>{group.label}</SelectLabel>}
             {group.items.map((item) => (
               <SelectItem key={item.value} value={item.value} className={CHOSEN}>
+                {item.icon}
                 <span className="truncate">{item.label}</span>
               </SelectItem>
             ))}
@@ -251,6 +260,7 @@ function SearchPicker<V extends string>(props: PickerProps<V> & { search: Picker
               <ComboboxCollection>
                 {(item: PickerItem<V>) => (
                   <ComboboxItem key={item.value} value={item.value} className={ITEM}>
+                    {item.icon}
                     <span className="truncate">{item.label}</span>
                   </ComboboxItem>
                 )}
@@ -259,6 +269,7 @@ function SearchPicker<V extends string>(props: PickerProps<V> & { search: Picker
           )}
         </ComboboxList>
         <Under read={props.read} more={props.more} />
+        {props.footer}
       </ComboboxContent>
     </Combobox>
   )

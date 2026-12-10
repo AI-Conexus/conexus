@@ -73,7 +73,6 @@ export const TABLE_TABS = {
 } as const
 export const RUN_COLUMNS_LABEL = 'Rodadas da tabela'
 export const TABLE_COLUMNS = 'Colunas da tabela'
-export const BACK_TO_DATA = 'Dados'
 export const NOT_COPIED_ANYMORE = 'Esta tabela não é mais copiada.'
 export const NEVER_RAN = 'Esta tabela ainda não rodou.'
 export const RUNS_FAILED = 'Não deu para ler as rodadas agora. Tente de novo em instantes.'

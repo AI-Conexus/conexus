@@ -1,14 +1,16 @@
 import type { CompanyId, TreatedTable } from '@conexus/hub-api'
-import { Link } from '@tanstack/react-router'
-import { List, Row } from '../../ui/list.tsx'
+import { useRouter } from '@tanstack/react-router'
+import type { LayerColumn } from '../../ui/layer-list.tsx'
+import { LayerList, RowLink } from '../../ui/layer-list.tsx'
 import { Skeleton } from '../../ui/skeleton.tsx'
 import { ReadFailure } from '../../ui/states.tsx'
+import { useIsMobile } from '../../ui/use-mobile.ts'
 import { Approve } from './approve.tsx'
 import { useMay } from './may.ts'
 import { NewTreatment } from './new-treatment.tsx'
 import { useTreatedTables } from './queries.ts'
 import { isBad, rowText } from './tests-text.ts'
-import { activeLine, NO_TREATMENT, proposalLine, READ_FAILED } from './text.ts'
+import { activeLine, BUSINESS_LAYER, NO_TREATMENT, proposalLine, READ_FAILED } from './text.ts'
 
 type Model = Extract<TreatedTable, { layer: 'gold' }>
 
@@ -32,43 +34,56 @@ function Bound(props: { model: Model; tables: readonly TreatedTable[] }) {
   )
 }
 
-function Line(props: { companyId: CompanyId; model: Model; tables: readonly TreatedTable[] }) {
-  const { companyId, model } = props
+function Name(props: { companyId: CompanyId; model: Model; tables: readonly TreatedTable[] }) {
+  const { model } = props
+  const phone = useIsMobile()
   return (
-    <Row>
-      <div className="flex flex-wrap items-start justify-between gap-md px-sm py-md">
-        <div className="flex min-w-0 flex-col gap-xs">
-          <Link
-            to="/companies/$companyId/data/business/$modelId"
-            params={{ companyId, modelId: model.id }}
-            className="w-fit break-all font-mono text-fact font-medium underline-offset-2 hover:underline"
-          >
-            {model.name}
-          </Link>
-          {model.description !== '' && (
-            <span className="break-words text-text-2">{model.description}</span>
-          )}
-          <Bound model={model} tables={props.tables} />
-          {model.proposal !== null && (
-            <span className="text-text-2">{proposalLine(model.proposal.number)}</span>
-          )}
-        </div>
-        {model.proposal !== null && (
-          <Approve
-            companyId={companyId}
-            modelId={model.id}
-            name={model.name}
-            proposal={model.proposal}
-          />
-        )}
-      </div>
-    </Row>
+    <div className="flex min-w-0 flex-col items-start gap-xs">
+      <RowLink className="break-all font-mono text-fact font-medium">{model.name}</RowLink>
+      {model.description !== '' && (
+        <span className="break-words text-text-2">{model.description}</span>
+      )}
+      <Bound model={model} tables={props.tables} />
+      {model.proposal !== null && (
+        <span className="text-text-2">{proposalLine(model.proposal.number)}</span>
+      )}
+      {phone && <Waiting companyId={props.companyId} model={model} />}
+    </div>
   )
+}
+
+/** The yes a proposal waits for. */
+function Waiting({ companyId, model }: { companyId: CompanyId; model: Model }) {
+  return model.proposal === null ? null : (
+    <Approve companyId={companyId} modelId={model.id} name={model.name} proposal={model.proposal} />
+  )
+}
+
+function columnsOf(
+  companyId: CompanyId,
+  tables: readonly TreatedTable[],
+): readonly LayerColumn<Model>[] {
+  return [
+    {
+      id: 'treatment',
+      header: null,
+      cell: (model) => <Name companyId={companyId} model={model} tables={tables} />,
+    },
+    {
+      id: 'approval',
+      header: null,
+      leavesOnPhone: true,
+      width: 'lg:w-52',
+      align: 'right',
+      cell: (model) => <Waiting companyId={companyId} model={model} />,
+    },
+  ]
 }
 
 /** The **Negócio** layer: the treatments of the company, each with its bound version and the proposal that waits for the yes. */
 export function BusinessLayer({ companyId }: { companyId: CompanyId }) {
   const may = useMay()
+  const router = useRouter()
   const treated = useTreatedTables(companyId)
   if (treated.isPending) return <Skeleton className="h-24 w-full" />
   if (treated.isError) {
@@ -82,15 +97,19 @@ export function BusinessLayer({ companyId }: { companyId: CompanyId }) {
           <NewTreatment companyId={companyId} />
         </div>
       )}
-      {models.length === 0 ? (
-        <p className="font-medium">{NO_TREATMENT}</p>
-      ) : (
-        <List>
-          {models.map((model) => (
-            <Line key={model.id} companyId={companyId} model={model} tables={treated.data.tables} />
-          ))}
-        </List>
-      )}
+      <LayerList
+        label={BUSINESS_LAYER}
+        rows={models}
+        columns={columnsOf(companyId, treated.data.tables)}
+        rowKey={(model) => model.id}
+        rowHref={(model) =>
+          router.buildLocation({
+            to: '/companies/$companyId/data/business/$modelId',
+            params: { companyId, modelId: model.id },
+          }).href
+        }
+        empty={<p className="font-medium">{NO_TREATMENT}</p>}
+      />
     </div>
   )
 }

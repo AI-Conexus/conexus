@@ -18,6 +18,7 @@ import { Checkbox } from '../../ui/checkbox.tsx'
 import { SectionTitle } from '../../ui/list.tsx'
 import { useNotice } from '../../ui/notice.tsx'
 import { ChoiceSelect } from '../../ui/select.tsx'
+import { Separator } from '../../ui/separator.tsx'
 import { sendConnectionAccess, sendLakeAccess } from './queries.ts'
 import { ACCESS_TEXT } from './text.ts'
 
@@ -94,63 +95,66 @@ export function SystemChoice(props: {
   const access: ConnectionAccess = kind === 'TOOLS' ? { kind, operations: [...chosen] } : { kind }
   const unchanged = JSON.stringify(access) === JSON.stringify(start)
   return (
-    <section aria-label={system.name} className="flex flex-col gap-sm border-border border-b py-md">
-      <div className="flex flex-wrap items-center justify-between gap-sm">
-        <span className="wrap-anywhere">{system.name}</span>
-        <ChoiceSelect
-          label={`Acesso a ${system.name}`}
-          value={kind}
-          items={CONNECTION_CHOICES}
-          onValueChange={(value) => setKind(connectionKindOf(value))}
-          className="w-full md:w-64"
-        />
-      </div>
-      {kind === 'TOOLS' && (
-        <div className="flex flex-col gap-xs">
-          {system.subjects.map((subject) => (
-            <fieldset key={subject.id} className="flex flex-col gap-xs pt-sm">
-              <legend className="text-eyebrow text-text-2">{subject.label}</legend>
-              {subject.tools.map((tool) => (
-                <Box
-                  key={tool.id}
-                  label={tool.label}
-                  checked={chosen.includes(tool.id)}
-                  onChange={(on) => setChosen(toggled(chosen, tool.id, on))}
-                />
-              ))}
-            </fieldset>
-          ))}
-          {gone.map((operation) => (
-            <div key={operation} className="flex flex-wrap items-center gap-sm">
-              <span className="text-text-2">{ACCESS_TEXT.toolGone}</span>
-              <Button
-                size="sm"
-                variant="ghost"
-                aria-label={`Tirar a ferramenta ${operation}`}
-                onClick={() => setChosen(toggled(chosen, operation, false))}
-              >
-                Tirar
-              </Button>
-            </div>
-          ))}
+    <div>
+      <section aria-label={system.name} className="flex flex-col gap-sm py-md">
+        <div className="flex flex-wrap items-center justify-between gap-sm">
+          <span className="wrap-anywhere">{system.name}</span>
+          <ChoiceSelect
+            label={`Acesso a ${system.name}`}
+            value={kind}
+            items={CONNECTION_CHOICES}
+            onValueChange={(value) => setKind(connectionKindOf(value))}
+            className="w-full md:w-64"
+          />
         </div>
-      )}
-      <Button
-        size="sm"
-        className="self-start"
-        aria-label={`Salvar o acesso a ${system.name}`}
-        disabled={unchanged || (kind === 'TOOLS' && chosen.length === 0) || send.isPending}
-        onClick={() =>
-          send.mutate({
-            params: { companyId },
-            body: { to: target.to, connectionId: system.id, access },
-          })
-        }
-      >
-        {send.isPending ? 'Salvando…' : 'Salvar'}
-      </Button>
-      {send.isError && <Alert tone="danger">{sentenceOf(send.error)}</Alert>}
-    </section>
+        {kind === 'TOOLS' && (
+          <div className="flex flex-col gap-xs">
+            {system.subjects.map((subject) => (
+              <fieldset key={subject.id} className="flex flex-col gap-xs pt-sm">
+                <legend className="text-eyebrow text-text-2">{subject.label}</legend>
+                {subject.tools.map((tool) => (
+                  <Box
+                    key={tool.id}
+                    label={tool.label}
+                    checked={chosen.includes(tool.id)}
+                    onChange={(on) => setChosen(toggled(chosen, tool.id, on))}
+                  />
+                ))}
+              </fieldset>
+            ))}
+            {gone.map((operation) => (
+              <div key={operation} className="flex flex-wrap items-center gap-sm">
+                <span className="text-text-2">{ACCESS_TEXT.toolGone}</span>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  aria-label={`Tirar a ferramenta ${operation}`}
+                  onClick={() => setChosen(toggled(chosen, operation, false))}
+                >
+                  Tirar
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
+        <Button
+          size="sm"
+          className="self-start"
+          aria-label={`Salvar o acesso a ${system.name}`}
+          disabled={unchanged || (kind === 'TOOLS' && chosen.length === 0) || send.isPending}
+          onClick={() =>
+            send.mutate({
+              params: { companyId },
+              body: { to: target.to, connectionId: system.id, access },
+            })
+          }
+        >
+          {send.isPending ? 'Salvando…' : 'Salvar'}
+        </Button>
+        {send.isError && <Alert tone="danger">{sentenceOf(send.error)}</Alert>}
+      </section>
+      <Separator />
+    </div>
   )
 }
 

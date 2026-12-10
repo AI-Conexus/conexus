@@ -7,7 +7,7 @@ import { useState } from 'react'
 import { dayOf } from '../../platform/dates.ts'
 import { Button } from '../../ui/button.tsx'
 import { Fact } from '../../ui/fact.tsx'
-import { PageTitle } from '../../ui/list.tsx'
+import { PageHeader } from '../../ui/page-header.tsx'
 import { CompanyPeople } from '../identity/public.ts'
 import { maskedCnpj } from './cnpj.ts'
 import { CorrectClientForm } from './correct-client-form.tsx'
@@ -60,8 +60,10 @@ export function Client({ kinds }: { kinds?: ReactNode }) {
   const { state } = client
   return (
     <div className="flex flex-col gap-xl">
-      <PageTitle className="break-words">{client.name}</PageTitle>
-      <p className="text-label text-text-2">{STATE_TEXT[state.kind]}</p>
+      <PageHeader
+        title={client.name}
+        description={<p className="text-label text-text-2">{STATE_TEXT[state.kind]}</p>}
+      />
       {state.kind === 'AWAITING_OWNER' &&
         state.ownerInvitation.id === convite &&
         state.ownerInvitation.state === 'PENDING' && (

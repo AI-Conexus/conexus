@@ -1,4 +1,3 @@
-import { useId } from 'react'
 import { Avatar, AvatarFallback } from '../avatar.tsx'
 import { Badge } from '../badge.tsx'
 import { Block, BlockSentence, Stamp } from '../block.tsx'
@@ -14,31 +13,11 @@ import {
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../collapsible.tsx'
 import { ColumnsTable } from '../columns-table.tsx'
 import { Fact } from '../fact.tsx'
-import { List, PageTitle, Row, SectionTitle, SettingsPageTitle } from '../list.tsx'
-import { Meter, MeterLabel } from '../meter.tsx'
-import { Page } from '../page.tsx'
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '../resizable.tsx'
+import { List, Row, SectionTitle } from '../list.tsx'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../table.tsx'
 
 import { entry, HOVER } from './kit.tsx'
 import type { ShowcaseEntry } from './types.ts'
-
-function Split() {
-  const id = useId()
-  return (
-    <div className="h-32">
-      <ResizablePanelGroup id={id}>
-        <ResizablePanel defaultSize="60%" minSize="30%">
-          Área
-        </ResizablePanel>
-        <ResizableHandle aria-label="Redimensionar" />
-        <ResizablePanel defaultSize="40%" minSize="20%">
-          Conversa
-        </ResizablePanel>
-      </ResizablePanelGroup>
-    </div>
-  )
-}
 
 export const DATA: readonly ShowcaseEntry[] = [
   entry('avatar.tsx', 'Dados', 'Quem é a pessoa, em duas letras.', () => (
@@ -102,24 +81,14 @@ export const DATA: readonly ShowcaseEntry[] = [
       <Fact label="Última rodada">às 14:05</Fact>
     </dl>
   )),
-  entry('list.tsx', 'Dados', 'Títulos de página e de seção, e a lista de linhas simples.', () => (
+  entry('list.tsx', 'Dados', 'O título de seção e a lista de linhas simples.', () => (
     <>
-      <PageTitle>Clientes</PageTitle>
-      <SettingsPageTitle>Pessoas e convites</SettingsPageTitle>
       <SectionTitle>Recentes</SectionTitle>
       <List>
         <Row>Maria</Row>
         <Row>João</Row>
       </List>
     </>
-  )),
-  entry('page.tsx', 'Dados', 'A coluna de uma página do Início ou de um Projeto.', () => (
-    <Page scrolls={false} gap="lg">
-      <PageTitle>Automações</PageTitle>
-      <List>
-        <Row>Resumo das vendas da semana</Row>
-      </List>
-    </Page>
   )),
   entry('block.tsx', 'Dados', 'Um bloco de Configurações com título e linhas.', () => (
     <Block title="Equipe" action={<Stamp tone="success">Ativa</Stamp>}>
@@ -141,13 +110,5 @@ export const DATA: readonly ShowcaseEntry[] = [
       <CollapsibleTrigger>Detalhes</CollapsibleTrigger>
       <CollapsibleContent>Aberto</CollapsibleContent>
     </Collapsible>
-  )),
-  entry('meter.tsx', 'Dados', 'Quanto de um limite já foi usado.', () => (
-    <Meter value={64}>
-      <MeterLabel>Memória</MeterLabel>
-    </Meter>
-  )),
-  entry('resizable.tsx', 'Dados', 'Duas áreas lado a lado cuja largura a pessoa arrasta.', () => (
-    <Split />
   )),
 ]

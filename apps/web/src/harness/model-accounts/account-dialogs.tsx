@@ -1,8 +1,9 @@
 import type { CompanyId, ModelAccount, PersonId } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
 import type { ComponentProps } from 'react'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import type { AlertDialogContent } from '../../ui/alert-dialog.tsx'
+import { Checkbox } from '../../ui/checkbox.tsx'
 import { AccountDialog } from './account-dialog.tsx'
 import { sendAssignees, sendRemoval } from './queries.ts'
 import type { Person } from './text.ts'
@@ -58,8 +59,12 @@ export function AssignAccount(props: Subject & { people: readonly Person[] }) {
   const [picked, setPicked] = useState<readonly PersonId[]>(account.assignees)
   const send = useMutation(sendAssignees)
 
-  function toggle(id: PersonId) {
-    setPicked((now) => (now.includes(id) ? now.filter((one) => one !== id) : [...now, id]))
+  const id = useId()
+
+  function toggle(person: PersonId) {
+    setPicked((now) =>
+      now.includes(person) ? now.filter((one) => one !== person) : [...now, person],
+    )
   }
 
   function changeOpen(next: boolean) {
@@ -89,14 +94,14 @@ export function AssignAccount(props: Subject & { people: readonly Person[] }) {
       <ul aria-label="Pessoas da empresa" className="flex flex-col gap-xs">
         {people.map((person) => (
           <li key={person.personId}>
-            <label className="flex items-center gap-sm text-label">
-              <input
-                type="checkbox"
+            <div className="flex items-center gap-sm text-label">
+              <Checkbox
+                id={`${id}-${person.personId}`}
                 checked={picked.includes(person.personId)}
-                onChange={() => toggle(person.personId)}
+                onCheckedChange={() => toggle(person.personId)}
               />
-              {person.name}
-            </label>
+              <label htmlFor={`${id}-${person.personId}`}>{person.name}</label>
+            </div>
           </li>
         ))}
       </ul>

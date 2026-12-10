@@ -8,7 +8,7 @@ import { useInitialAction } from '../platform/initial.ts'
 import { Alert } from './alert.tsx'
 import { Button, buttonVariants } from './button.tsx'
 import { useInFrame } from './frame.tsx'
-import { PageTitle } from './list.tsx'
+import { PageHeader } from './page-header.tsx'
 import { Skeleton } from './skeleton.tsx'
 
 /** A whole page, centred; inside a frame, the content area without a second `main` (web W34). */
@@ -55,9 +55,9 @@ export function Failure({ code, onRetry }: { code: FailureCode; onRetry: () => v
   return (
     <Centred>
       {!inFrame && <ConexusWordmark />}
-      <PageTitle>
-        {inFrame ? 'Não foi possível abrir esta página' : 'Não foi possível abrir o Conexus'}
-      </PageTitle>
+      <PageHeader
+        title={inFrame ? 'Não foi possível abrir esta página' : 'Não foi possível abrir o Conexus'}
+      />
       <p role="alert">
         {row.phrase} {row.action}
       </p>
@@ -107,7 +107,7 @@ export function NotFound({ hint }: { hint?: string }) {
   return (
     <Centred>
       {!inFrame && <ConexusWordmark />}
-      <PageTitle>{FAILURES.NOT_FOUND.phrase}</PageTitle>
+      <PageHeader title={FAILURES.NOT_FOUND.phrase} />
       <p className="text-text-2">{FAILURES.NOT_FOUND.action}</p>
       {hint !== undefined && <p className="text-text-2">{hint}</p>}
       {inFrame ? (

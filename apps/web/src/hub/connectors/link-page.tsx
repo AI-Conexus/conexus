@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { HubFailure } from '../../platform/hub.ts'
 import { Button } from '../../ui/button.tsx'
 import { Form, FormAlert, setServerError, useSchemaForm } from '../../ui/form.tsx'
-import { PageTitle } from '../../ui/list.tsx'
+import { PageHeader } from '../../ui/page-header.tsx'
 import { Spinner } from '../../ui/spinner.tsx'
 import {
   LINK_GONE,
@@ -32,8 +32,7 @@ type Stage = { step: 'ASK'; refusal: Refusal | null } | { step: 'DONE' } | { ste
 export function LinkGone() {
   return (
     <div className="flex flex-col gap-md">
-      <PageTitle>{LINK_GONE}</PageTitle>
-      <p className="text-text-2">{LINK_GONE_NEXT}</p>
+      <PageHeader title={LINK_GONE} description={<p className="text-text-2">{LINK_GONE_NEXT}</p>} />
     </div>
   )
 }
@@ -41,8 +40,10 @@ export function LinkGone() {
 function Done({ page }: { page: ConnectionLinkPage }) {
   return (
     <div role="status" className="flex flex-col gap-md">
-      <PageTitle>{linkDoneTitle(page.system.name)}</PageTitle>
-      <p className="text-text-2">{linkDoneText(page.askedBy)}</p>
+      <PageHeader
+        title={linkDoneTitle(page.system.name)}
+        description={<p className="text-text-2">{linkDoneText(page.askedBy)}</p>}
+      />
     </div>
   )
 }
@@ -87,11 +88,17 @@ function AskForm(props: {
 
   return (
     <div className="flex flex-col gap-lg">
-      <div className="flex flex-col gap-sm">
-        <PageTitle>{linkPageTitle(page.system.name)}</PageTitle>
-        <p className="text-text-2">{linkAskedText(page.askedBy, page.system.name, page.company)}</p>
-        <p className="text-text-2">{linkOnceText(page.askedBy)}</p>
-      </div>
+      <PageHeader
+        title={linkPageTitle(page.system.name)}
+        description={
+          <>
+            <p className="text-text-2">
+              {linkAskedText(page.askedBy, page.system.name, page.company)}
+            </p>
+            <p className="text-text-2">{linkOnceText(page.askedBy)}</p>
+          </>
+        }
+      />
       {props.refusal !== null && <Refused answer={props.refusal} name={page.system.name} />}
       <Form form={form} onSubmit={submit}>
         <KeyFields fields={page.fields} />

@@ -14,18 +14,11 @@ export function ComboboxValue(props: ComboboxPrimitive.Value.Props) {
   return <ComboboxPrimitive.Value data-slot="combobox-value" {...props} />
 }
 
-export function ComboboxTrigger({
-  className,
-  children,
-  chevron = true,
-  ...props
-}: ComboboxPrimitive.Trigger.Props & { chevron?: boolean | undefined }) {
+function ComboboxTrigger({ className, children, ...props }: ComboboxPrimitive.Trigger.Props) {
   return (
     <ComboboxPrimitive.Trigger data-slot="combobox-trigger" className={className} {...props}>
       {children}
-      {chevron && (
-        <ChevronDownIcon aria-hidden="true" className="pointer-events-none size-4 text-text-2" />
-      )}
+      <ChevronDownIcon aria-hidden="true" className="pointer-events-none size-4 text-text-2" />
     </ComboboxPrimitive.Trigger>
   )
 }

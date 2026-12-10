@@ -10,7 +10,7 @@ import {
 } from '../../../../../hub/projects/public.ts'
 import { readOrNotFound } from '../../../../../platform/hub.ts'
 import { PhoneTopContent } from '../../../../../ui/frame.tsx'
-import { PageTitle } from '../../../../../ui/list.tsx'
+import { PageHeader } from '../../../../../ui/page-header.tsx'
 
 // The Prévia's view is in the address (web W18); a value that is not one of ours is the default.
 // The address before step 20 kept Sobre, Versões and Quem usa o app under `?lens=project`
@@ -52,9 +52,7 @@ function ProjectPage() {
   return (
     <div className="h-full min-h-0">
       <PhoneTopContent>
-        <PageTitle className="min-w-0 flex-1 truncate md:hidden" title={project.name}>
-          {project.name}
-        </PageTitle>
+        <PageHeader className="flex-1 md:hidden" title={project.name} fullTitle={project.name} />
       </PhoneTopContent>
       <ProjectArea
         preview={(project, reloads, reload) => (

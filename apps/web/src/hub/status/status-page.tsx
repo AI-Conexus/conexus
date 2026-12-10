@@ -3,7 +3,7 @@ import { FAILURES } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
 import { HubFailure } from '../../platform/hub.ts'
 import { Fact } from '../../ui/fact.tsx'
-import { PageTitle } from '../../ui/list.tsx'
+import { PageHeader } from '../../ui/page-header.tsx'
 import { statusQuery } from './queries.ts'
 
 const PHRASE = 'Hub do Conexus no ar.'
@@ -38,7 +38,7 @@ export function StatusPage() {
   const failure = status.error instanceof HubFailure ? status.error.code : 'INTERNAL_UNEXPECTED'
   return (
     <section className="flex flex-col gap-lg">
-      <PageTitle>Estado do Hub</PageTitle>
+      <PageHeader title="Estado do Hub" />
       {status.isError ? (
         <p role="alert" className="text-title">
           {FAILURES[failure].phrase}

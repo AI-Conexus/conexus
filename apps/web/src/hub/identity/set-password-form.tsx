@@ -15,7 +15,7 @@ import {
   TextField,
   useSchemaForm,
 } from '../../ui/form.tsx'
-import { PageTitle } from '../../ui/list.tsx'
+import { PageHeader } from '../../ui/page-header.tsx'
 import { choosePassword } from './queries.ts'
 
 const PASSWORD = z
@@ -52,10 +52,10 @@ function DeadLink() {
 
 function Heading({ kind }: { kind: PasswordLinkKind }) {
   return (
-    <header className="flex flex-col gap-xs">
-      <PageTitle>{kind === 'recovery' ? 'Criar senha nova' : 'Criar sua senha'}</PageTitle>
-      <p className="text-text-2">{CHOOSE}</p>
-    </header>
+    <PageHeader
+      title={kind === 'recovery' ? 'Criar senha nova' : 'Criar sua senha'}
+      description={<p className="text-text-2">{CHOOSE}</p>}
+    />
   )
 }
 

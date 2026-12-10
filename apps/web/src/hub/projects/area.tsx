@@ -6,7 +6,9 @@ import { useState } from 'react'
 import { Alert } from '../../ui/alert.tsx'
 import { Badge } from '../../ui/badge.tsx'
 import { buttonVariants } from '../../ui/button.tsx'
-import { PageTitle } from '../../ui/list.tsx'
+import { cn } from '../../ui/cn.ts'
+import { PageHeader } from '../../ui/page-header.tsx'
+import { Separator } from '../../ui/separator.tsx'
 import { useIsMobile } from '../../ui/use-mobile.ts'
 import { Publish } from '../apps/public.ts'
 import { projectQuery } from './queries.ts'
@@ -32,43 +34,49 @@ export function ProjectArea(props: {
   const isMobile = useIsMobile()
   return (
     <div className="flex h-full flex-col">
-      <PageTitle className="sr-only max-md:hidden" title={project.name}>
-        {project.name}
-      </PageTitle>
+      <PageHeader className="sr-only max-md:hidden" title={project.name} fullTitle={project.name} />
       {appVersion !== null && (
-        <div className="flex h-12 items-center justify-end gap-sm border-b border-line px-md max-md:h-auto max-md:px-sm max-md:not-has-[a,button]:border-0">
-          <Badge
-            tone={appVersion === publishedVersion ? 'success' : 'neutral'}
-            className="max-md:sr-only"
-          >
-            Versão {appVersion} · {appVersion === publishedVersion ? 'publicada' : 'não publicada'}
-          </Badge>
-          {address !== null && publishedVersion !== null && !isMobile && (
-            <a
-              href={`https://${address}/`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={buttonVariants()}
+        <>
+          <div className="flex h-12 items-center justify-end gap-sm px-md max-md:h-auto max-md:px-sm">
+            <Badge
+              tone={appVersion === publishedVersion ? 'success' : 'neutral'}
+              className="max-md:sr-only"
             >
-              Abrir app
-            </a>
-          )}
-          {appVersion !== publishedVersion && (
-            <Publish
-              companyId={companyId}
-              projectId={projectId}
-              number={appVersion}
-              label="Publicar"
-              project={project}
-              onChanged={setStale}
-            />
-          )}
-        </div>
+              Versão {appVersion} ·{' '}
+              {appVersion === publishedVersion ? 'publicada' : 'não publicada'}
+            </Badge>
+            {address !== null && publishedVersion !== null && !isMobile && (
+              <a
+                href={`https://${address}/`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={buttonVariants()}
+              >
+                Abrir app
+              </a>
+            )}
+            {appVersion !== publishedVersion && (
+              <Publish
+                companyId={companyId}
+                projectId={projectId}
+                number={appVersion}
+                label="Publicar"
+                project={project}
+                onChanged={setStale}
+              />
+            )}
+          </div>
+          {/* On a phone the bar holds only Publicar: with nothing to publish it has no line. */}
+          <Separator className={cn(appVersion === publishedVersion && 'max-md:hidden')} />
+        </>
       )}
       {stale !== undefined && (
-        <Alert tone="danger" className="border-b border-line px-md py-xs">
-          {stale}
-        </Alert>
+        <>
+          <Alert tone="danger" className="px-md py-xs">
+            {stale}
+          </Alert>
+          <Separator />
+        </>
       )}
       <div className="min-h-0 flex-1">{props.preview(project, reloads, reload)}</div>
     </div>

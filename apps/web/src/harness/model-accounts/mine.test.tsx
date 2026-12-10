@@ -132,31 +132,27 @@ test('Tipos de conta: "Chave de API" sempre ligada, e cada assinatura manda a li
   expect(await screen.findByRole('heading', { name: 'Tipos de conta' })).toBeTruthy()
   expect(screen.getByText('Chave de API · sempre ligada')).toBeTruthy()
   expect(screen.getAllByRole('checkbox')).toHaveLength(2)
-  expect(screen.getByRole('checkbox', { name: 'Assinatura ChatGPT' })).toHaveProperty(
-    'checked',
-    false,
-  )
+  expect(
+    screen.getByRole('checkbox', { name: 'Assinatura ChatGPT' }).getAttribute('aria-checked'),
+  ).toBe('false')
 
   fireEvent.click(screen.getByRole('checkbox', { name: 'Assinatura Claude' }))
   await waitFor(() =>
-    expect(screen.getByRole('checkbox', { name: 'Assinatura Claude' })).toHaveProperty(
-      'checked',
-      true,
-    ),
+    expect(
+      screen.getByRole('checkbox', { name: 'Assinatura Claude' }).getAttribute('aria-checked'),
+    ).toBe('true'),
   )
   fireEvent.click(screen.getByRole('checkbox', { name: 'Assinatura ChatGPT' }))
   await waitFor(() =>
-    expect(screen.getByRole('checkbox', { name: 'Assinatura ChatGPT' })).toHaveProperty(
-      'checked',
-      true,
-    ),
+    expect(
+      screen.getByRole('checkbox', { name: 'Assinatura ChatGPT' }).getAttribute('aria-checked'),
+    ).toBe('true'),
   )
   fireEvent.click(screen.getByRole('checkbox', { name: 'Assinatura Claude' }))
   await waitFor(() =>
-    expect(screen.getByRole('checkbox', { name: 'Assinatura Claude' })).toHaveProperty(
-      'checked',
-      false,
-    ),
+    expect(
+      screen.getByRole('checkbox', { name: 'Assinatura Claude' }).getAttribute('aria-checked'),
+    ).toBe('false'),
   )
   expect(sent.map((one) => one.body)).toEqual([
     { kinds: ['claude_subscription'] },

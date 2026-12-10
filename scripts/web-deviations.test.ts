@@ -75,7 +75,7 @@ const DEVIATIONS: Deviation[] = [
   {
     item: '1',
     counts: 'files at the root of ui/',
-    ceiling: 72,
+    ceiling: 66,
     find: ({ files }) => files.filter((file) => /^ui\/[^/]+$/.test(file)),
   },
   {
@@ -106,14 +106,14 @@ const DEVIATIONS: Deviation[] = [
   {
     item: '7',
     counts: 'files outside the pieces that use PageTitle or SettingsPageTitle',
-    ceiling: 22,
+    ceiling: 0,
     find: (tree) =>
       containing(tree, screensOutsidePieces(tree), /\b(PageTitle|SettingsPageTitle)\b/),
   },
   {
     item: '8',
     counts: 'page headers drawn by hand outside the pieces',
-    ceiling: 5,
+    ceiling: 0,
     find: (tree) =>
       matches(
         tree,
@@ -124,7 +124,7 @@ const DEVIATIONS: Deviation[] = [
   {
     item: '9',
     counts: 'subject files that declare their own Back, Head or Tabbed',
-    ceiling: 3,
+    ceiling: 0,
     find: (tree) =>
       containing(
         tree,
@@ -135,7 +135,7 @@ const DEVIATIONS: Deviation[] = [
   {
     item: '10',
     counts: 'layer lists under hub/ that do not import layer-list.tsx',
-    ceiling: 4,
+    ceiling: 0,
     find: (tree) =>
       tree.files
         .filter(isScreen)
@@ -147,7 +147,7 @@ const DEVIATIONS: Deviation[] = [
   {
     item: '11',
     counts: 'files outside the pieces that import a combobox',
-    ceiling: 1,
+    ceiling: 0,
     find: (tree) =>
       containing(
         tree,
@@ -158,7 +158,7 @@ const DEVIATIONS: Deviation[] = [
   {
     item: '12',
     counts: 'lines with a raw input, button, select or textarea outside the pieces',
-    ceiling: 3,
+    ceiling: 0,
     find: (tree) =>
       screensOutsidePieces(tree).flatMap((file) =>
         tree
@@ -172,13 +172,13 @@ const DEVIATIONS: Deviation[] = [
   {
     item: '13',
     counts: 'border-t and border-b outside the pieces',
-    ceiling: 33,
+    ceiling: 21,
     find: (tree) => matches(tree, screensOutsidePieces(tree), /\bborder-(t|b)\b/g),
   },
   {
     item: '14',
     counts: 'spacing and size values off the grid, pieces included',
-    ceiling: 9,
+    ceiling: 4,
     find: (tree) =>
       matches(
         tree,
@@ -195,7 +195,7 @@ const DEVIATIONS: Deviation[] = [
   {
     item: '16b',
     counts: '.tsx files with a Portuguese phrase in JSX',
-    ceiling: 29,
+    ceiling: 25,
     find: (tree) =>
       tree.files.filter(isScreen).filter((file) =>
         tree

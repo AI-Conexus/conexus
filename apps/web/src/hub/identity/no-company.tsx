@@ -1,6 +1,7 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { Column } from '../../ui/frame.tsx'
-import { List, PageTitle, Row, rowBody } from '../../ui/list.tsx'
+import { List, Row, rowBody } from '../../ui/list.tsx'
+import { PageHeader } from '../../ui/page-header.tsx'
 import { myAppsQuery } from './queries.ts'
 import { SignOutButton } from './sign-out-button.tsx'
 
@@ -13,10 +14,10 @@ export function NoCompany() {
   return (
     <Column>
       {apps.length === 0 ? (
-        <PageTitle className="text-center">Você ainda não está em nenhuma empresa.</PageTitle>
+        <PageHeader className="text-center" title="Você ainda não está em nenhuma empresa." />
       ) : (
         <>
-          <PageTitle className="text-center">Seus apps</PageTitle>
+          <PageHeader className="text-center" title="Seus apps" />
           <div className="w-full">
             <List>
               {apps.map((app) => (

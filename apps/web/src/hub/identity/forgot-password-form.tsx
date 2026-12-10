@@ -13,8 +13,8 @@ import {
   TextField,
   useSchemaForm,
 } from '../../ui/form.tsx'
-import { PageTitle } from '../../ui/list.tsx'
 import { Notice } from '../../ui/notice.tsx'
+import { PageHeader } from '../../ui/page-header.tsx'
 import { requestRecovery } from './queries.ts'
 
 const RECOVERY = z.object({ email: Email })
@@ -52,7 +52,7 @@ export function ForgotPasswordForm() {
   if (sent) {
     return (
       <section className="flex w-full flex-col gap-lg">
-        <PageTitle>Veja o seu e-mail</PageTitle>
+        <PageHeader title="Veja o seu e-mail" />
         <Notice>{SENT}</Notice>
         <BackToSignIn />
       </section>
@@ -60,10 +60,12 @@ export function ForgotPasswordForm() {
   }
   return (
     <section className="flex w-full flex-col gap-lg">
-      <header className="flex flex-col gap-xs">
-        <PageTitle>Esqueci minha senha</PageTitle>
-        <p className="text-text-2">Escreva o e-mail da sua conta para receber um link.</p>
-      </header>
+      <PageHeader
+        title="Esqueci minha senha"
+        description={
+          <p className="text-text-2">Escreva o e-mail da sua conta para receber um link.</p>
+        }
+      />
       <Form form={form} onSubmit={submit}>
         <TextField
           name="email"

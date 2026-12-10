@@ -143,7 +143,9 @@ test('Dar a pessoas manda a lista final; sem ninguém marcada a conta volta a se
 
   await pickFromMenu('Time 1', 'Dar a pessoas…')
   const again = await screen.findByRole('alertdialog')
-  expect(within(again).getByRole('checkbox', { name: 'Diego' })).toHaveProperty('checked', true)
+  expect(within(again).getByRole('checkbox', { name: 'Diego' }).getAttribute('aria-checked')).toBe(
+    'true',
+  )
   fireEvent.click(within(again).getByRole('checkbox', { name: 'Diego' }))
   fireEvent.click(within(again).getByRole('button', { name: 'Salvar' }))
   expect(await screen.findByText('chave …x7Qa')).toBeTruthy()

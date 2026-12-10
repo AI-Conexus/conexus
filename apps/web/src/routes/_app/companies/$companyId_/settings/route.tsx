@@ -8,7 +8,7 @@ import {
   enterHouse,
 } from '../../../../../hub/identity/public.ts'
 import { Frame } from '../../../../../ui/frame.tsx'
-import { PageTitle, SettingsPageTitle } from '../../../../../ui/list.tsx'
+import { PageHeader } from '../../../../../ui/page-header.tsx'
 import type { SectionMeta, SettingsSection } from '../../../../../ui/settings-index.tsx'
 import { SettingsIndex } from '../../../../../ui/settings-index.tsx'
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '../../../../../ui/sidebar.tsx'
@@ -90,15 +90,16 @@ function SettingsFrame() {
     >
       {opened === INDEX ? (
         <>
-          <PageTitle className="mb-lg">Configurações</PageTitle>
+          <PageHeader className="mb-lg" title="Configurações" />
           {index}
         </>
       ) : section ? (
-        <div className="mx-auto flex w-full max-w-[80rem] flex-col gap-xl">
-          <div className="flex flex-col gap-xs">
-            <SettingsPageTitle>{section.label}</SettingsPageTitle>
-            <p className="text-text-2">{section.summary}</p>
-          </div>
+        <div className="mx-auto flex w-full max-w-7xl flex-col gap-xl">
+          <PageHeader
+            level="settings"
+            title={section.label}
+            description={<p className="text-text-2">{section.summary}</p>}
+          />
           <Outlet />
         </div>
       ) : (

@@ -194,7 +194,7 @@ test('a tabela cuja cópia saiu diz que não existe mais e dá o caminho para Da
   openTreatment(server, { path: NOTAS })
   const page = await main()
   expect(await page.findByText('Esta tabela não existe mais')).toBeTruthy()
-  expect(page.getByRole('link', { name: 'Dados' }).getAttribute('href')).toBe(
+  expect(page.getByRole('link', { name: 'Tratado' }).getAttribute('href')).toBe(
     `/companies/${COMPANY.id}/data?layer=treated`,
   )
 })
@@ -245,7 +245,8 @@ test('a aba Versões lista as versões, com quem propôs e quem ligou, e a ligad
   const page = await main()
   expect(await page.findByText('Proposta, à espera do sim')).toBeTruthy()
   await openTab(page, 'Versões')
-  const rows = (await page.findAllByRole('listitem')).map((row) => row.textContent)
+  const panel = within(await page.findByRole('tabpanel'))
+  const rows = (await panel.findAllByRole('listitem')).map((row) => row.textContent)
   expect(rows).toEqual([
     'v2proposta por Bia Souza em 25/11 14:00',
     'v1Ligadaproposta por Ana Lima em 25/11 14:00, ligada por Caio Dias em 25/11 14:30',

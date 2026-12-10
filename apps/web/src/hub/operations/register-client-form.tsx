@@ -13,7 +13,7 @@ import {
   TextField,
   useSchemaForm,
 } from '../../ui/form.tsx'
-import { PageTitle } from '../../ui/list.tsx'
+import { PageHeader } from '../../ui/page-header.tsx'
 import { ClientFields, fieldOf, undecided } from './client-fields.tsx'
 import { sendRegistration } from './queries.ts'
 
@@ -84,7 +84,7 @@ export function RegisterClientForm() {
 
   return (
     <section className="flex w-full max-w-column flex-col gap-lg">
-      <PageTitle>Cadastrar cliente</PageTitle>
+      <PageHeader title="Cadastrar cliente" />
       <Form form={form} onSubmit={submit}>
         <ClientFields />
         <TextField

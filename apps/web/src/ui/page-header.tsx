@@ -1,26 +1,81 @@
 import type { ReactNode } from 'react'
 import { cn } from './cn.ts'
-import { PageTitle } from './list.tsx'
 
-// A page's title with its actions at the end; the actions wrap under the title when the box is
-// narrow. With an intro under the title, the actions line up with the top of it.
-export function PageHeader(props: { title: string; actions: ReactNode; intro?: ReactNode }) {
+export type PageHeaderProps = {
+  title: ReactNode
+  /** What the thing is, under the title: the caller draws its own lines. */
+  description?: ReactNode
+  actions?: ReactNode
+  /** A breadcrumb, drawn above the title. */
+  path?: ReactNode
+  /**
+   * `page` is a page of the frame and `settings` one of Configurações, whose title is larger (V58).
+   * `section` heads a part of a page, `hero` is the Início's greeting and `display` a step of the
+   * first entry.
+   */
+  level?: 'page' | 'settings' | 'section' | 'hero' | 'display'
+  /** A title that may be cut to one line: the whole text, kept for a hover. */
+  fullTitle?: string
+  /** Where the header sits in its page; never its type or colour. */
+  className?: string
+}
+
+function headingOf(level: NonNullable<PageHeaderProps['level']>) {
+  switch (level) {
+    case 'page':
+      return { Heading: 'h1', size: 'text-title' } as const
+    case 'settings':
+      return { Heading: 'h1', size: 'text-display-narrow' } as const
+    case 'section':
+      return { Heading: 'h2', size: 'text-title' } as const
+    case 'hero':
+      return {
+        Heading: 'h1',
+        size: 'text-balance text-display max-md:text-display-narrow',
+      } as const
+    case 'display':
+      return { Heading: 'h1', size: 'text-display' } as const
+    default:
+      return level satisfies never
+  }
+}
+
+// The one header of a page: the path, the title with what it is under it, and the actions at the
+// end. On a phone the actions go under the title.
+export function PageHeader(props: PageHeaderProps) {
+  const { title, description, actions, path, level = 'page', fullTitle, className } = props
+  const { Heading, size } = headingOf(level)
+  const words = (
+    <>
+      <Heading
+        title={fullTitle}
+        className={cn('font-display break-words', size, fullTitle !== undefined && 'truncate')}
+      >
+        {title}
+      </Heading>
+      {description}
+    </>
+  )
   return (
-    <div
-      className={cn(
-        'flex flex-wrap justify-between gap-md',
-        props.intro === undefined ? 'items-center' : 'items-start',
-      )}
-    >
-      {props.intro === undefined ? (
-        <PageTitle>{props.title}</PageTitle>
-      ) : (
-        <div className="flex min-w-0 flex-col gap-xs">
-          <PageTitle>{props.title}</PageTitle>
-          {props.intro}
+    <div data-slot="page-header" className={cn('flex min-w-0 flex-col gap-xs', className)}>
+      {path}
+      {actions ? (
+        <div
+          className={cn(
+            'flex flex-col gap-md sm:flex-row sm:flex-wrap sm:justify-between',
+            description ? 'sm:items-start' : 'sm:items-center',
+          )}
+        >
+          <div data-slot="page-header-words" className="flex min-w-0 flex-col gap-xs">
+            {words}
+          </div>
+          <div data-slot="page-header-actions" className="flex flex-wrap items-center gap-md">
+            {actions}
+          </div>
         </div>
+      ) : (
+        words
       )}
-      {props.actions}
     </div>
   )
 }

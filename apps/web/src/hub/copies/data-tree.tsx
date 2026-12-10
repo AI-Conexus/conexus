@@ -27,7 +27,7 @@ import {
 
 const ICON = '[&_svg]:size-4'
 const TAIL = 'ms-auto shrink-0 text-eyebrow tabular-nums text-text-2'
-const NOTE = 'px-[0.6rem] text-text-2'
+const NOTE = 'px-sm text-text-2'
 
 /** A layer of Dados as a line of the tree. Copiado is the page without `layer`, the layer the address means when it says none. */
 function LayerGroup(props: { companyId: CompanyId; layer: DataLayer; count?: number }) {
@@ -82,7 +82,7 @@ function NoteLoading() {
 
 function NoteFailure({ onRetry }: { onRetry: () => void }) {
   return (
-    <div className="px-[0.6rem]">
+    <div className="px-sm">
       <ReadFailure text={CATALOG_FAILED} onRetry={onRetry} />
     </div>
   )

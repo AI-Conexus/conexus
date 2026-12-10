@@ -22,7 +22,8 @@ import {
   DropdownMenuTrigger,
 } from '../../ui/dropdown-menu.tsx'
 import { Fact } from '../../ui/fact.tsx'
-import { PageTitle, SectionTitle } from '../../ui/list.tsx'
+import { SectionTitle } from '../../ui/list.tsx'
+import { PageHeader } from '../../ui/page-header.tsx'
 import { RouteReadFailure } from '../../ui/states.tsx'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../ui/tabs.tsx'
 import { LakeCopyRuns } from './lake-copy-runs.tsx'
@@ -112,15 +113,18 @@ function Header(props: {
   const badge = stateBadge(connection, entry?.auth ?? 'client_credentials')
   const account = accountText(connection)
   return (
-    <div className="flex flex-wrap items-start justify-between gap-md">
-      <div className="flex min-w-0 flex-wrap items-center gap-x-lg gap-y-sm">
-        {entry && <ConnectorLogo entry={entry} large />}
-        <div className="flex min-w-0 flex-col gap-xs">
+    <div className="flex items-start gap-lg">
+      {entry && <ConnectorLogo entry={entry} large />}
+      <PageHeader
+        className="flex-1"
+        path={
           <span className="text-text-2">
             {props.name}
             {entry && ` · ${entry.category}`}
           </span>
-          <PageTitle className="break-words">{connection.name}</PageTitle>
+        }
+        title={connection.name}
+        description={
           <span className="flex flex-wrap items-center gap-x-sm gap-y-xs">
             {badge && <Badge tone={badge.tone}>{badge.text}</Badge>}
             <span className="text-text-2">
@@ -128,9 +132,9 @@ function Header(props: {
               {account !== null && ` · ${account}`}
             </span>
           </span>
-        </div>
-      </div>
-      {props.actions}
+        }
+        actions={props.actions}
+      />
     </div>
   )
 }

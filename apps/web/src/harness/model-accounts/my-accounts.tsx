@@ -2,7 +2,7 @@ import type { ModelAccount, ProviderOrder } from '@conexus/hub-api'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { useRef } from 'react'
-import { SectionTitle } from '../../ui/list.tsx'
+import { PageHeader } from '../../ui/page-header.tsx'
 import { Empty } from '../../ui/states.tsx'
 import { AccountsTable } from './accounts-table.tsx'
 import { LinkAccount } from './link-account.tsx'
@@ -44,16 +44,19 @@ export function MyAccounts() {
       aria-label="Suas contas"
       className="flex w-full flex-col gap-lg"
     >
-      <div className="flex flex-wrap items-start justify-between gap-md">
-        <SectionTitle>Suas contas</SectionTitle>
-        <LinkAccount
-          companyId={companyId}
-          owner="me"
-          hasAccounts={mine.length > 0}
-          providers={providers}
-          kinds={accounts.kinds}
-        />
-      </div>
+      <PageHeader
+        level="section"
+        title="Suas contas"
+        actions={
+          <LinkAccount
+            companyId={companyId}
+            owner="me"
+            hasAccounts={mine.length > 0}
+            providers={providers}
+            kinds={accounts.kinds}
+          />
+        }
+      />
       {mine.length === 0 && <Empty>Nenhuma conta sua</Empty>}
       {mine.length > 0 && (
         <AccountsTable>

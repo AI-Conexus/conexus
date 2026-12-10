@@ -1,19 +1,13 @@
 import type { CompanyId, LakeTableSummary } from '@conexus/hub-api'
-import { Link } from '@tanstack/react-router'
+import { useRouter } from '@tanstack/react-router'
 import { count } from '../../platform/dates.ts'
-import type { FramedColumn } from '../../ui/table.tsx'
-import { FramedTable, TableBody, TableCell, TableRow } from '../../ui/table.tsx'
+import type { LayerColumn } from '../../ui/layer-list.tsx'
+import { LayerList, RowLink } from '../../ui/layer-list.tsx'
+import { Empty } from '../../ui/states.tsx'
 import { useIsMobile } from '../../ui/use-mobile.ts'
 import { intervalText, labelOf, RunBadge, runFailureText } from '../connectors/public.ts'
 import { endedText } from './lake-state.tsx'
-import { LAKE_LIST_COLUMNS, NO_VALUE } from './text.ts'
-
-const COLUMNS: FramedColumn[] = [
-  { name: LAKE_LIST_COLUMNS[0] },
-  { name: LAKE_LIST_COLUMNS[1], leavesOnPhone: true, width: 'lg:w-52' },
-  { name: LAKE_LIST_COLUMNS[2], leavesOnPhone: true, width: 'lg:w-28' },
-  { name: LAKE_LIST_COLUMNS[3], leavesOnPhone: true, width: 'lg:w-28' },
-]
+import { LAKE_LIST_COLUMNS, NO_TABLE_COPIED, NO_VALUE } from './text.ts'
 
 function rowsText(rows: number | null): string {
   return rows === null ? NO_VALUE : count(rows)
@@ -21,7 +15,6 @@ function rowsText(rows: number | null): string {
 
 /** The table's label first, as a link to its page; under it its name in the lake and where it came from. */
 function Label(props: {
-  companyId: CompanyId
   table: LakeTableSummary
   tables: readonly LakeTableSummary[]
   system: string
@@ -32,13 +25,7 @@ function Label(props: {
   return (
     <span className="flex min-w-0 flex-col gap-xs">
       <span className="flex flex-wrap items-center gap-x-md gap-y-xs">
-        <Link
-          to="/companies/$companyId/data/lake/$tableId"
-          params={{ companyId: props.companyId, tableId: table.id }}
-          className="font-medium underline-offset-2 hover:underline"
-        >
-          {table.label}
-        </Link>
+        <RowLink className="font-medium">{table.label}</RowLink>
         {phone && <RunBadge run={table.lastRun} />}
       </span>
       <span className="wrap-anywhere font-mono text-fact text-text-2">
@@ -60,39 +47,46 @@ function Label(props: {
   )
 }
 
-function Row(props: {
-  companyId: CompanyId
-  table: LakeTableSummary
-  tables: readonly LakeTableSummary[]
-  system: string
-}) {
-  const { table } = props
-  const phone = useIsMobile()
-  return (
-    <TableRow>
-      <TableCell className="whitespace-normal px-sm">
-        <Label {...props} />
-      </TableCell>
-      {!phone && (
-        <>
-          <TableCell className="px-sm">
-            <span className="flex flex-wrap items-center gap-sm">
-              <RunBadge run={table.lastRun} />
-              {table.lastRun?.outcome !== 'RUNNING' && (
-                <span className="text-text-2 tabular-nums">{endedText(table.lastRun)}</span>
-              )}
-            </span>
-          </TableCell>
-          <TableCell className="px-sm">
-            <span className="tabular-nums">{rowsText(table.rows)}</span>
-          </TableCell>
-          <TableCell className="px-sm">
-            <span className="tabular-nums">{intervalText(table.interval)}</span>
-          </TableCell>
-        </>
-      )}
-    </TableRow>
-  )
+function columnsOf(
+  tables: readonly LakeTableSummary[],
+  system: string,
+): readonly LayerColumn<LakeTableSummary>[] {
+  const [table, run, rows, interval] = LAKE_LIST_COLUMNS
+  return [
+    {
+      id: table,
+      header: table,
+      cell: (one) => <Label table={one} tables={tables} system={system} />,
+    },
+    {
+      id: run,
+      header: run,
+      leavesOnPhone: true,
+      width: 'lg:w-52',
+      cell: (one) => (
+        <span className="flex flex-wrap items-center gap-sm">
+          <RunBadge run={one.lastRun} />
+          {one.lastRun?.outcome !== 'RUNNING' && (
+            <span className="text-text-2 tabular-nums">{endedText(one.lastRun)}</span>
+          )}
+        </span>
+      ),
+    },
+    {
+      id: rows,
+      header: rows,
+      leavesOnPhone: true,
+      width: 'lg:w-28',
+      cell: (one) => <span className="tabular-nums">{rowsText(one.rows)}</span>,
+    },
+    {
+      id: interval,
+      header: interval,
+      leavesOnPhone: true,
+      width: 'lg:w-28',
+      cell: (one) => <span className="tabular-nums">{intervalText(one.interval)}</span>,
+    },
+  ]
 }
 
 /** The lake's tables of one connection in Dados: the label first, the name in the lake and the origin under it. */
@@ -102,19 +96,20 @@ export function LakeList(props: {
   system: string
   name: string
 }) {
+  const router = useRouter()
   return (
-    <FramedTable aria-label={props.name} columns={COLUMNS} showHeader>
-      <TableBody>
-        {props.tables.map((table) => (
-          <Row
-            key={table.id}
-            companyId={props.companyId}
-            table={table}
-            tables={props.tables}
-            system={props.system}
-          />
-        ))}
-      </TableBody>
-    </FramedTable>
+    <LayerList
+      label={props.name}
+      rows={props.tables}
+      columns={columnsOf(props.tables, props.system)}
+      rowKey={(table) => table.id}
+      rowHref={(table) =>
+        router.buildLocation({
+          to: '/companies/$companyId/data/lake/$tableId',
+          params: { companyId: props.companyId, tableId: table.id },
+        }).href
+      }
+      empty={<Empty>{NO_TABLE_COPIED}</Empty>}
+    />
   )
 }
