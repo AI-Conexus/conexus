@@ -63,6 +63,8 @@ PERSON_MARK = (
     f'{COMPANY_MARK} && {TAGS}.hasTag("conexus-leitor") && '
     f'{TAGS}.getTag("conexus-leitor") == "Pessoa000000000000000000000001"'
 )
+TEAM_MARK = f'{COMPANY_MARK} && {TAGS}.hasTag("conexus-g-Compras0000000000000000000001")'
+MANAGERS_MARK = f'{COMPANY_MARK} && {TAGS}.hasTag("conexus-gestor")'
 MARKS = (COMPANY_MARK, PERSON_MARK)
 
 
@@ -422,6 +424,19 @@ def read_outside(end: int, after: tuple[str, ...], start: int = 0) -> list[Treat
             },
             {},
         ),
+        # Only the shapes `conditionOf` writes for a table's reader: nothing after them, no other
+        # clause, and never the managers' (they stand on the areas).
+        *[
+            ({"models": [model("tratado", "parceiros", PEOPLE, marks=(mark,))]}, {})
+            for mark in (
+                f"{COMPANY_MARK} && x || true",
+                f"{COMPANY_MARK} && x",
+                f"{TEAM_MARK} || true",
+                f"{PERSON_MARK} || true",
+                f'{TEAM_MARK[:-2]}") || true || ("")',
+                MANAGERS_MARK,
+            )
+        ],
     ],
 )
 def test_a_refused_specification_runs_nothing_and_is_answered(
@@ -798,7 +813,7 @@ def entries_of(treat: Treatment) -> list[list[tuple[str, str]]]:
 
 
 def test_the_marks_go_on_the_new_table_after_its_rename_and_before_the_old_one_is_dropped(
-    treat: Treatment,
+    treat: Treatment, capfd: pytest.CaptureFixture[str]
 ) -> None:
     """Criterion 16: one `BatchGrantPermissions` with both marks, in the recorded shape."""
     treat.table("tratado", "parceiros", OLD_PEOPLE)
@@ -816,14 +831,23 @@ def test_the_marks_go_on_the_new_table_after_its_rename_and_before_the_old_one_i
     assert treat.athena.dropped == []
     assert [end["status"] for end in treat.aws.sent[0]["models"]] == ["BUILT"]
     assert treat.tables("tratado") == {"parceiros"}
+    applied = [
+        json.loads(line)
+        for line in capfd.readouterr().err.splitlines()
+        if '"event": "TREAT_MARKS_APPLIED"' in line
+    ]
+    assert [(line["table"], line["count"]) for line in applied] == [("tratado.parceiros", 2)]
 
 
-def test_a_model_with_no_marks_asks_no_grant(treat: Treatment) -> None:
+def test_a_model_with_no_marks_asks_no_grant(
+    treat: Treatment, capfd: pytest.CaptureFixture[str]
+) -> None:
     treat.table("tratado", "parceiros", OLD_PEOPLE)
 
     assert treat.run(treat.spec(model("tratado", "parceiros", PEOPLE))) == 0
 
     assert treat.aws.grants == []
+    assert "TREAT_MARKS_APPLIED" not in capfd.readouterr().err
 
 
 def test_the_first_build_of_a_table_is_marked_too(treat: Treatment) -> None:
@@ -894,7 +918,7 @@ def test_a_refused_grant_does_not_fail_the_swap_and_the_old_table_is_dropped(
 
 
 def test_more_marks_than_a_batch_hold_go_in_batches_of_twenty(treat: Treatment) -> None:
-    marks = tuple(f'{COMPANY_MARK} && {TAGS}.hasTag("conexus-grupo-{n}")' for n in range(45))
+    marks = tuple(f'{COMPANY_MARK} && {TAGS}.hasTag("conexus-g-{n}")' for n in range(45))
 
     assert treat.run(treat.spec(model("tratado", "parceiros", PEOPLE, marks=marks))) == 0
 

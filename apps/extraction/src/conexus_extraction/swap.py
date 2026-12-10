@@ -141,6 +141,7 @@ class Swap:
             return
         try:
             self._grants.granted(layer, table, marks)
+            log("TREAT_MARKS_APPLIED", table=f"{layer}.{table}", count=len(marks))
         except FAILURES as error:
             code = error.args[0] if isinstance(error, SwapFailed) else type(error).__name__
             log("TREAT_MARKS_FAILED", table=f"{layer}.{table}", error=code)

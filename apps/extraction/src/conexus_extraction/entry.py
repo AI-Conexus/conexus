@@ -3,6 +3,7 @@ from __future__ import annotations
 import functools
 import json
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -60,6 +61,15 @@ TREAT_OBJECT = "CONEXUS_TREAT_OBJECT"
 COMPANY_CLAUSE = (
     'context.iam.principalTags.hasTag("conexus-empresa") && '
     'context.iam.principalTags.getTag("conexus-empresa") == "{company}"'
+)
+# What a session tag's value may hold (STS), as the Hub's `conditionOf` quotes it.
+TAG_VALUE = r"[\w.:/=+\-@]+"
+TEAM_TAG = re.escape('context.iam.principalTags.hasTag("conexus-g-') + TAG_VALUE + re.escape('")')
+PERSON_TAG = (
+    re.escape('context.iam.principalTags.hasTag("conexus-leitor") && ')
+    + re.escape('context.iam.principalTags.getTag("conexus-leitor") == "')
+    + TAG_VALUE
+    + re.escape('"')
 )
 TARGET_REPORT = "target-report.json"
 # The failures that hold one table and let the round update and publish the others.
@@ -536,14 +546,14 @@ def _put(aws: boto3.session.Session, address: str, result: Result | TreatResult)
 
 
 def _marks_are_the_companys(spec: TreatSpec) -> bool:
-    """Each mark opens with the run's company clause (the Hub's `conditionOf`): a grant under
-    another company's clause would let that company read these tables. The schema checked the
-    shape; this checks the company."""
-    clause = COMPANY_CLAUSE.format(company=spec["companyId"])
+    """Each mark is exactly a shape the Hub's `conditionOf` writes for a reader of one table: the
+    run's company clause alone, or followed by ` && ` and one team tag or one person's tag. A
+    mark of another company, or with anything after those shapes, is refused. The managers'
+    shape is never a table's mark. The schema checked the type and the size."""
+    clause = re.escape(COMPANY_CLAUSE.format(company=spec["companyId"]))
+    shape = re.compile(f"{clause}(?: && (?:{TEAM_TAG}|{PERSON_TAG}))?")
     return all(
-        mark == clause or mark.startswith(f"{clause} && ")
-        for model in spec["models"]
-        for mark in model["marks"]
+        shape.fullmatch(mark) is not None for model in spec["models"] for mark in model["marks"]
     )
 
 

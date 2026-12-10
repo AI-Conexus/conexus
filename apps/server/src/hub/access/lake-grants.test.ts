@@ -3,6 +3,7 @@ import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { CompanyId, PersonId } from '@conexus/hub-api'
+import { silent } from '../../platform/test-database.ts'
 import { until } from '../../platform/test-until.ts'
 import type { LakeCopyOn } from '../copies/test-lake-copy.ts'
 import { DAILY, finished, lakeCopyOn, NOTAS, PARCEIROS } from '../copies/test-lake-copy.ts'
@@ -15,7 +16,7 @@ import {
   treatmentOn,
   treatResult,
 } from '../treatment/test-treatment.ts'
-import { conditionOf } from './public.ts'
+import { conditionOf, createLakeGrants } from './public.ts'
 import { grantsOf, NO_LAKE } from './test-grants.ts'
 
 const TAGS = 'context.iam.principalTags'
@@ -180,7 +181,10 @@ test('a resposta do Acessos não espera a AWS, nem quando o adaptador falha', as
   const failing = await on.grants.lake(on.ana, { kind: 'COMPANY' }, NO_LAKE)
   assert.equal(failing.statusCode, 204)
   await on.hub.lakeGrantRuns.idle()
-  assert.ok(on.hub.errors.length > 0, 'the failure is logged')
+  const failed = on.hub.lines.filter(({ message }) => message === 'LAKE_GRANTS_FAILED')
+  assert.equal(failed.length, 1, 'the failure is logged once, as the criterion names it')
+  assert.equal(failed[0]?.fields.companyId, on.companyId)
+  assert.equal(failed[0]?.fields.causes, 'Error', 'with the error type')
   on.double.fail(false)
   await on.marked({ kind: 'COMPANY' }, NO_LAKE)
   assert.deepEqual(await on.standing(), managersOf(on.companyId).sort())
@@ -208,8 +212,48 @@ test('uma marca pela metade é concedida de novo, e uma tabela que o concedente 
     .filter(({ message }) => message === 'LAKE_GRANTS_RECONCILED')
     .slice(-1)
   assert.equal(line?.fields.failed, 1, 'the unseen table counts as failed')
+  const [alarm] = on.hub.lines.filter(({ message }) => message === 'LAKE_GRANTS_FAILED').slice(-1)
+  assert.equal(alarm?.fields.companyId, on.companyId, 'a reconcile that failed names its company')
+  assert.equal(alarm?.fields.failed, 1)
   assert.ok(!on.double.standing(TEST_LAKE).includes(`current.${NOTAS.name} ${company}`))
   on.double.blind(false)
   await on.marked({ kind: 'COMPANY' }, { ...NO_LAKE, current: { kind: 'TABLES', tables: [notas] } })
   assert.ok((await on.standing()).includes(`current.${NOTAS.name} ${company}`))
+})
+
+test('o relógio de cada hora pede a rodada de toda empresa de companies(), sem gatilho', async (t) => {
+  const on = await lakeOn(t)
+  const asked: string[] = []
+  const ticks: (() => void)[] = []
+  const companies = [on.companyId, 'EmpresaTesteB0000000000000000002'].map((id) =>
+    CompanyId.parse(id),
+  )
+  const grants = createLakeGrants({
+    database: on.hub.test.database,
+    grants: on.double.grants,
+    log: silent,
+    every: (pass, ms) => {
+      assert.equal(ms, 60 * 60_000)
+      ticks.push(pass)
+    },
+    sources: {
+      lakeOf: async (_tx, companyId) => {
+        asked.push(companyId)
+        return null
+      },
+      tablesOf: async () => [],
+      modelsOf: async () => [],
+      companies: async () => companies,
+    },
+  })
+  grants.everyHour()
+  await until(() => asked.length === companies.length, 'the pass at the start asks every company')
+  await grants.idle()
+  assert.deepEqual(asked.sort(), [...companies].sort(), 'a pass at the start asks every company')
+  assert.equal(ticks.length, 1, 'the hour is armed once')
+  asked.length = 0
+  ticks[0]?.()
+  await until(() => asked.length === companies.length, 'the tick asks every company')
+  await grants.idle()
+  assert.deepEqual(asked.sort(), [...companies].sort())
 })

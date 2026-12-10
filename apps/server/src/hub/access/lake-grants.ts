@@ -17,18 +17,17 @@ import type {
   TablePlace,
   Where,
 } from '../../platform/aws.ts'
-import { TAG_COMPANY, TAG_GROUP_PREFIX, TAG_MANAGERS, TAG_READER } from '../../platform/aws.ts'
 import type { Database, ReadTx } from '../../platform/database.ts'
 import { databaseFailure } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
-import { logFailure } from '../../platform/failure.ts'
+import { Failure, logFailure } from '../../platform/failure.ts'
 import { targetOf } from './data-grants.ts'
+import type { LakeReader } from './lake-conditions.ts'
+import { conditionOf } from './lake-conditions.ts'
 import { dataGrant } from './tables.ts'
 
 /** Where a mark stands in the lake: an area's every table, or one table of it. */
 type LakeResource = LakePlace
-/** Who a grant lets read: the readers' marks, and the owners' and administrators' whole lake. */
-export type LakeReader = GrantTo | Readonly<{ kind: 'MANAGERS' }>
 type LakeGrant = Readonly<{ resource: LakeResource; reader: LakeReader }>
 /** Every lake mark of the company, and every table the Hub knows its lake may hold. */
 type LakeMarks = Readonly<{
@@ -55,11 +54,14 @@ export type LakeSources = Readonly<{
   /** The companies the clock asks for: those with a connection, so with copies that may hold marks. */
   companies(database: Database): Promise<readonly CompanyId[]>
 }>
+/** What the Hub's clock does: run `pass` now and then every `ms`; a test's clock ticks by hand. */
+type EveryClock = (pass: () => void, ms: number) => void
 export type LakeGrantDeps = Readonly<{
   database: Database
   grants: LakeGrants
   sources: LakeSources
   log: FailureLog
+  every?: EveryClock
 }>
 
 const LAKE_KINDS = ['LAYER', 'LAKE_TABLE', 'TREATMENT_MODEL'] as const
@@ -67,40 +69,10 @@ const LAKE_KINDS = ['LAYER', 'LAKE_TABLE', 'TREATMENT_MODEL'] as const
 const AT_ONCE = 4
 /** The marks are made the grants' again each hour: what a trigger missed, or AWS undid, heals. */
 const EVERY_HOUR_MS = 60 * 60_000
-const TAGS = 'context.iam.principalTags'
-/** What a session tag's value may hold (STS), and so all an expression ever quotes. */
-const TAG_VALUE = /^[\p{L}\p{N}_.:/=+\-@]+$/u
-
-function quoted(value: string): string {
-  if (!TAG_VALUE.test(value)) throw new RangeError('not a session tag value')
-  return `"${value}"`
+/** The clock that never keeps the Hub up. */
+const INTERVAL: EveryClock = (pass, ms) => {
+  setInterval(pass, ms).unref()
 }
-
-function has(key: string): string {
-  return `${TAGS}.hasTag(${quoted(key)})`
-}
-
-function is(key: string, value: string): string {
-  return `${has(key)} && ${TAGS}.getTag(${quoted(key)}) == ${quoted(value)}`
-}
-
-/** The one writer of the Lake Formation condition; the company clause first (U1's expressions). */
-export function conditionOf(companyId: CompanyId, reader: LakeReader): string {
-  const company = is(TAG_COMPANY, companyId)
-  switch (reader.kind) {
-    case 'COMPANY':
-      return company
-    case 'TEAM':
-      return `${company} && ${has(`${TAG_GROUP_PREFIX}${reader.teamId}`)}`
-    case 'PERSON':
-      return `${company} && ${is(TAG_READER, reader.personId)}`
-    case 'MANAGERS':
-      return `${company} && ${has(TAG_MANAGERS)}`
-    default:
-      return reader satisfies never
-  }
-}
-
 function placeKey(place: LakePlace): string {
   return place.kind === 'AREA' ? place.area : `${place.area}.${place.table}`
 }
@@ -257,6 +229,16 @@ async function reconcileLake(
     { companyId, ...reconciled, tables: marks.tables.length, seen: seen.length },
     'LAKE_GRANTS_RECONCILED',
   )
+  if (reconciled.failed > 0) {
+    // AWS's own error types are in each `AWS_CALL_FAILED` line; the count is all that comes back here.
+    logFailure(
+      deps.log,
+      new Failure('LAKE_GRANTS_FAILED', { details: { failed: reconciled.failed } }),
+      {
+        companyId,
+      },
+    )
+  }
   return reconciled
 }
 
@@ -267,6 +249,7 @@ async function reconcileLake(
  */
 export function createLakeGrants(deps: LakeGrantDeps) {
   const runs = new Map<CompanyId, { again: boolean; done: Promise<void> }>()
+  const every = deps.every ?? INTERVAL
   function askReconcile(companyId: CompanyId): void {
     const running = runs.get(companyId)
     if (running !== undefined) {
@@ -280,7 +263,9 @@ export function createLakeGrants(deps: LakeGrantDeps) {
         do {
           run.again = false
           await reconcileLake(deps, companyId).catch((error: unknown) =>
-            logFailure(deps.log, databaseFailure(error)),
+            logFailure(deps.log, new Failure('LAKE_GRANTS_FAILED', { cause: error }), {
+              companyId,
+            }),
           )
         } while (run.again)
       } finally {
@@ -316,9 +301,9 @@ export function createLakeGrants(deps: LakeGrantDeps) {
         askAll().catch((error: unknown) => logFailure(deps.log, databaseFailure(error)))
       }
       pass()
-      setInterval(pass, EVERY_HOUR_MS).unref()
+      every(pass, EVERY_HOUR_MS)
     },
-    /** Resolves when no reconcile runs: a test's wait, and the Hub's end. */
+    /** Resolves when no reconcile runs: a test's wait. */
     async idle(): Promise<void> {
       while (runs.size > 0) await Promise.all([...runs.values()].map(({ done }) => done))
     },

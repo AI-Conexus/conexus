@@ -13,7 +13,7 @@ import { TAG_COMPANY } from '../../platform/aws-names.ts'
 import { AwsRegion } from '../../platform/config-aws.ts'
 import { LakeArea } from '../../platform/lake-areas.ts'
 import { taskOutcome } from '../../platform/task-outcome.ts'
-import { conditionOf } from '../access/public.ts'
+import { isReadersMark } from '../access/public.ts'
 
 export const ModelName = z
   .string()
@@ -69,7 +69,6 @@ export const TreatTaskSpec = z
   })
   .superRefine(({ companyId, models, select }, context) => {
     const names = new Set(models.map((model) => model.name))
-    const company = conditionOf(companyId, { kind: 'COMPANY' })
     function refuse(field: 'models' | 'select', message: string) {
       context.addIssue({ code: 'custom', path: [field], message })
     }
@@ -79,9 +78,10 @@ export const TreatTaskSpec = z
     if (select.some((name) => !names.has(name)))
       refuse('select', 'select names a model outside models')
     function foreign({ marks }: TreatModel) {
-      return marks.some((mark) => mark !== company && !mark.startsWith(`${company} && `))
+      return marks.some((mark) => !isReadersMark(companyId, mark))
     }
-    if (models.some(foreign)) refuse('models', 'a mark is not under the company clause of the run')
+    if (models.some(foreign))
+      refuse('models', 'a mark is not a reader condition of the run company')
   })
 export type TreatTaskSpec = z.infer<typeof TreatTaskSpec>
 
