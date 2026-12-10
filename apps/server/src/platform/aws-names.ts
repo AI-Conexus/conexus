@@ -19,6 +19,12 @@ const TEMPLATE_PREFIX = 'lago/'
 export const TAG_COMPANY = 'conexus-empresa'
 export const TAG_LAKE = 'conexus-lago'
 export const TAG_TEMPLATE = 'conexus-modelo'
+/** On a reader's session: the person who reads (`infra/aws/lib/names.ts` `TAG_READER`). */
+export const TAG_READER = 'conexus-leitor'
+/** On a reader's session of an owner or administrator (`infra/aws/lib/names.ts` `TAG_MANAGERS`). */
+export const TAG_MANAGERS = 'conexus-gestor'
+/** On a reader's session, one key per team: conexus-g-<teamId> (`infra/aws/lib/names.ts` `TAG_GROUP_PREFIX`). */
+export const TAG_GROUP_PREFIX = 'conexus-g-'
 export const BUCKET_TYPE = 'AWS::S3Tables::TableBucket'
 /** A round's parameter: /conexus/copia/<companyId>/<runId>. */
 export const RUN_PARAMETER_PREFIX = '/conexus/copia/'
@@ -35,6 +41,7 @@ const RUN_RESULT_ROOT = 'runs'
 
 const WRITER_SUFFIX = '-escritor'
 const TREATER_SUFFIX = '-tratador'
+const GRANTER_SUFFIX = '-concede'
 const STATE_BUCKET_PREFIX = 'conexus-estado-'
 /** The id Meltano gives the copy's one pipeline: the environment, the tap and the target (`meltano run`). */
 const STATE_ID = 'copia:tap-conexus-to-target-conexus'
@@ -52,6 +59,16 @@ export function writerRoleArn(account: string, lake: LakeId): string {
 /** The lake's treatment role, which a treatment round runs as (`infra/aws/lib/names.ts` `TREATER_SUFFIX`). */
 export function treaterRoleArn(account: string, lake: LakeId): string {
   return `arn:aws:iam::${account}:role/${BUCKET_PREFIX}${lake}${TREATER_SUFFIX}`
+}
+
+/** The lake's granter role, the one principal with the grant option on its read areas (`infra/aws/lib/names.ts` `GRANTER_SUFFIX`). */
+export function granterRoleArn(account: string, lake: LakeId): string {
+  return `arn:aws:iam::${account}:role/${BUCKET_PREFIX}${lake}${GRANTER_SUFFIX}`
+}
+
+/** The lake's catalog in Lake Formation, where S3 Tables registers its table bucket. */
+export function lakeCatalogId(account: string, lake: LakeId): string {
+  return `${account}:s3tablescatalog/${BUCKET_PREFIX}${lake}`
 }
 
 export function stackName(lake: LakeId): string {

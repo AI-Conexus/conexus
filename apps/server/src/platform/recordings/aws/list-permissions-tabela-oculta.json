@@ -1,0 +1,10 @@
+{
+  "service": "lakeformation",
+  "api": "ListPermissions",
+  "sdk": "@aws-sdk/client-lakeformation 3.1175.0",
+  "recordedAt": "2026-12-10",
+  "source": "#1647 U3, scripts/record-aws.ts grants from this machine on the test account, in a throwaway lake deleted after; account and lake changed (S40)",
+  "status": 200,
+  "contentType": "application/json",
+  "body": "{\"NextToken\":\"invented-page-token-1\",\"PrincipalResourcePermissions\":[]}"
+}

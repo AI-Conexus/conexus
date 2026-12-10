@@ -64,6 +64,8 @@ export type LakeRunDeps = {
   retrySet?: () => void
   /** The treatment, made after the copies: its rounds end through the same queue. */
   treatment?: () => TreatmentHooks
+  /** The lake's marks, told of each round closed (access, card #1647). */
+  lakeChanged?: (companyId: CompanyId) => void
 }
 
 type Line = ReturnType<typeof startLine>

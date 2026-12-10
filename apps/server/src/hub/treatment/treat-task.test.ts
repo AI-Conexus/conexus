@@ -152,3 +152,34 @@ test('o resultado leva as linhas de quem gravou, o tipo e a linha de quem falhou
   const unexplained = { ...result, models: [], outcome: { kind: 'ERROR' } }
   assert.equal(TreatTaskResult.safeParse(unexplained).success, false)
 })
+
+function companyClause(company: string) {
+  return `context.iam.principalTags.hasTag("conexus-empresa") && context.iam.principalTags.getTag("conexus-empresa") == "${company}"`
+}
+
+test('as marcas de um modelo são, exatamente, as condições de um leitor da empresa da rodada', () => {
+  const company = 'EmpresaTesteA0000000000000000001'
+  const mine = companyClause(company)
+  const tags = 'context.iam.principalTags'
+  const team = `${mine} && ${tags}.hasTag("conexus-g-Compras0000000000000000000001")`
+  const person = `${mine} && ${tags}.hasTag("conexus-leitor") && ${tags}.getTag("conexus-leitor") == "Pessoa000000000000000000000001"`
+  assert.equal(TreatTaskSpec.safeParse(specWith({ marks: [mine, team, person] })).success, true)
+  assert.equal(TreatTaskSpec.safeParse(specWith({})).success, true, 'marks default to none')
+  const other = companyClause('EmpresaTesteB0000000000000000002')
+  const managers = `${mine} && ${tags}.hasTag("conexus-gestor")`
+  const refused = [
+    [other],
+    [mine, `${other} && ${mine}`],
+    [`${mine}x`],
+    ['true'],
+    [managers],
+    [`${mine} && x || true`],
+    [`${mine} || true`],
+    [`${team} || true`],
+    [`${person} || true`],
+    [`${team}" || true || ("`],
+  ]
+  for (const marks of refused) {
+    assert.equal(TreatTaskSpec.safeParse(specWith({ marks })).success, false, marks.join(' | '))
+  }
+})

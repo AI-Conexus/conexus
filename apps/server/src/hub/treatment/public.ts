@@ -7,6 +7,7 @@ import { registerTreatmentRoutes } from './routes.ts'
 import type { TreatmentRunDeps } from './treatment-run.ts'
 import { createTreatmentRuns } from './treatment-run.ts'
 
+export { modelNamesOf } from './model-names.ts'
 export { deleteCompanyTreatments, treatModelsOf } from './models.ts'
 export type { LastStatus, ModelGraph } from './select.ts'
 export { selection } from './select.ts'

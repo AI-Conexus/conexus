@@ -50,12 +50,31 @@ BY_TYPE = 'select tipmov, count(*) as notas from "tratado"."vendas" group by 1'
 COUNTED = 'select \'\U0001f642\' as marca, count(*) as parceiros from "tratado"."parceiros"'
 
 
+TAGS = "context.iam.principalTags"
+
+
+def company_clause(company: str = COMPANY) -> str:
+    """The Hub's `conditionOf(company, COMPANY)`, as `lake-grants.test.ts` writes it."""
+    return f'{TAGS}.hasTag("conexus-empresa") && {TAGS}.getTag("conexus-empresa") == "{company}"'
+
+
+COMPANY_MARK = company_clause()
+PERSON_MARK = (
+    f'{COMPANY_MARK} && {TAGS}.hasTag("conexus-leitor") && '
+    f'{TAGS}.getTag("conexus-leitor") == "Pessoa000000000000000000000001"'
+)
+TEAM_MARK = f'{COMPANY_MARK} && {TAGS}.hasTag("conexus-g-Compras0000000000000000000001")'
+MANAGERS_MARK = f'{COMPANY_MARK} && {TAGS}.hasTag("conexus-gestor")'
+MARKS = (COMPANY_MARK, PERSON_MARK)
+
+
 def model(
     layer: t.Literal["tratado", "negocio"],
     table: str,
     sql: str,
     after: tuple[str, ...] = (),
     tests: tuple[TreatTest, ...] = (),
+    marks: tuple[str, ...] = (),
 ) -> TreatModel:
     """A model as the Hub sends it: each read of a model of `after` comes with its span."""
     reads: list[Read] = []
@@ -73,6 +92,7 @@ def model(
         "after": list(after),
         "tests": list(tests),
         "reads": reads,
+        "marks": list(marks),
     }
 
 
@@ -390,6 +410,48 @@ def read_outside(end: int, after: tuple[str, ...], start: int = 0) -> list[Treat
         ({"models": read_outside(4, ())}, {}),
         ({"models": read_outside(len(PER_DAY), ("tratado__parceiros",), start=1)}, {}),
         ({"models": [model("tratado", "parceiros", PEOPLE, tests=(ENV_VALUE,))]}, {}),
+        # Criterion 18: the schema's shape check, then the company check of `entry.py`.
+        ({"models": [model("tratado", "parceiros", PEOPLE, marks=("true",))]}, {}),
+        (
+            {
+                "models": [
+                    model(
+                        "tratado", "parceiros", PEOPLE, marks=(company_clause("OutraEmpresa001"),)
+                    )
+                ]
+            },
+            {},
+        ),
+        (
+            {"models": [model("tratado", "parceiros", PEOPLE, marks=(COMPANY_MARK + " || true",))]},
+            {},
+        ),
+        (
+            {
+                "models": [
+                    model(
+                        "tratado",
+                        "parceiros",
+                        PEOPLE,
+                        marks=(COMPANY_MARK, company_clause("OutraEmpresa001") + " && x"),
+                    )
+                ]
+            },
+            {},
+        ),
+        # Only the shapes `conditionOf` writes for a table's reader: nothing after them, no other
+        # clause, and never the managers' (they stand on the areas).
+        *[
+            ({"models": [model("tratado", "parceiros", PEOPLE, marks=(mark,))]}, {})
+            for mark in (
+                f"{COMPANY_MARK} && x || true",
+                f"{COMPANY_MARK} && x",
+                f"{TEAM_MARK} || true",
+                f"{PERSON_MARK} || true",
+                f'{TEAM_MARK[:-2]}") || true || ("")',
+                MANAGERS_MARK,
+            )
+        ],
     ],
 )
 def test_a_refused_specification_runs_nothing_and_is_answered(
@@ -775,3 +837,134 @@ def test_a_second_rename_whose_reply_was_lost_is_a_swap_that_happened(treat: Tre
     assert [end["status"] for end in treat.aws.sent[0]["models"]] == ["BUILT"]
     assert treat.rows("tratado", "parceiros")[0]["nome"] != "antigo"
     assert treat.tables("tratado") == {"parceiros"}
+
+
+def entries_of(treat: Treatment) -> list[list[tuple[str, str]]]:
+    """Each grant sent: the conditions, with the table they stand on."""
+    return [
+        [
+            (
+                f"{entry['Resource']['Table']['DatabaseName']}.{entry['Resource']['Table']['Name']}",
+                entry["Condition"]["Expression"],
+            )
+            for entry in grant.entries
+        ]
+        for grant in treat.aws.grants
+    ]
+
+
+def test_the_marks_go_on_the_new_table_after_its_rename_and_before_the_old_one_is_dropped(
+    treat: Treatment, capfd: pytest.CaptureFixture[str]
+) -> None:
+    """Criterion 16: one `BatchGrantPermissions` with both marks, in the recorded shape."""
+    treat.table("tratado", "parceiros", OLD_PEOPLE)
+    people = model("tratado", "parceiros", PEOPLE, marks=MARKS)
+
+    assert treat.run(treat.spec(people)) == 0
+
+    [grant] = treat.aws.grants
+    assert (grant.renames, grant.drops) == (2, 0)
+    assert entries_of(treat) == [[("tratado.parceiros", mark) for mark in MARKS]]
+    [first, _] = grant.entries
+    assert first["Principal"] == {"DataLakePrincipalIdentifier": "111122223333:IAMPrincipals"}
+    assert first["Resource"]["Table"]["CatalogId"] == f"111122223333:s3tablescatalog/{BUCKET}"
+    assert first["Permissions"] == ["SELECT", "DESCRIBE"]
+    assert treat.athena.dropped == []
+    assert [end["status"] for end in treat.aws.sent[0]["models"]] == ["BUILT"]
+    assert treat.tables("tratado") == {"parceiros"}
+    applied = [
+        json.loads(line)
+        for line in capfd.readouterr().err.splitlines()
+        if '"event": "TREAT_MARKS_APPLIED"' in line
+    ]
+    assert [(line["table"], line["count"]) for line in applied] == [("tratado.parceiros", 2)]
+
+
+def test_a_model_with_no_marks_asks_no_grant(
+    treat: Treatment, capfd: pytest.CaptureFixture[str]
+) -> None:
+    treat.table("tratado", "parceiros", OLD_PEOPLE)
+
+    assert treat.run(treat.spec(model("tratado", "parceiros", PEOPLE))) == 0
+
+    assert treat.aws.grants == []
+    assert "TREAT_MARKS_APPLIED" not in capfd.readouterr().err
+
+
+def test_the_first_build_of_a_table_is_marked_too(treat: Treatment) -> None:
+    assert treat.run(treat.spec(model("tratado", "parceiros", PEOPLE, marks=MARKS))) == 0
+
+    [grant] = treat.aws.grants
+    assert (grant.renames, grant.drops) == (1, 0)
+
+
+def test_the_marks_go_back_on_the_old_table_when_the_second_rename_fails(treat: Treatment) -> None:
+    """Criterion 16, `_back`: the rename back erases the grants as the first did."""
+    treat.table("tratado", "parceiros", OLD_PEOPLE)
+    people = model("tratado", "parceiros", PEOPLE, marks=MARKS)
+    treat.athena.refuse_rename.add(("0n_parceiros", "parceiros"))
+
+    assert treat.run(treat.spec(people)) == 0
+
+    assert treat.aws.sent[0]["models"][0]["status"] == "FAILED"
+    [grant] = treat.aws.grants
+    assert grant.renames == 3
+    assert entries_of(treat) == [[("tratado.parceiros", mark) for mark in MARKS]]
+    assert treat.rows("tratado", "parceiros")[0]["nome"] == "antigo"
+
+
+def test_a_table_the_dead_task_left_aside_comes_back_with_its_marks(treat: Treatment) -> None:
+    """Criterion 16, `recovered`."""
+    treat.table("tratado", "0v_parceiros", OLD_PEOPLE)
+    people = model("tratado", "parceiros", PEOPLE, marks=MARKS)
+    treat.athena.refusals["parceiros"] = Refusal("treat-ctas-failed")
+
+    assert treat.run(treat.spec(people)) == 0
+
+    [grant] = treat.aws.grants
+    assert grant.renames == 1
+    assert entries_of(treat) == [[("tratado.parceiros", mark) for mark in MARKS]]
+
+
+def test_a_dropped_leftover_beside_a_standing_table_asks_no_grant(treat: Treatment) -> None:
+    treat.table("tratado", "0v_parceiros", OLD_PEOPLE)
+    treat.table("tratado", "parceiros", OLD_PEOPLE)
+    people = model("tratado", "parceiros", PEOPLE, marks=MARKS)
+    treat.athena.refusals["parceiros"] = Refusal("treat-ctas-failed")
+
+    assert treat.run(treat.spec(people)) == 0
+
+    assert treat.aws.grants == []
+    assert treat.tables("tratado") == {"parceiros"}
+
+
+def test_a_refused_grant_does_not_fail_the_swap_and_the_old_table_is_dropped(
+    treat: Treatment, capfd: pytest.CaptureFixture[str]
+) -> None:
+    """Criterion 17: Lake Formation's refusal comes inside an HTTP 200; the reconcile makes it."""
+    treat.table("tratado", "parceiros", OLD_PEOPLE)
+    treat.aws.refuse_grants = True
+    people = model("tratado", "parceiros", PEOPLE, marks=MARKS)
+
+    assert treat.run(treat.spec(people)) == 0
+
+    assert treat.aws.sent[0]["models"] == [
+        {"name": people["name"], "status": "BUILT", "rows": 3, "tests": []}
+    ]
+    assert treat.tables("tratado") == {"parceiros"}
+    err = capfd.readouterr().err
+    assert '"event": "TREAT_MARKS_FAILED"' in err
+    assert '"error": "AccessDeniedException"' in err
+    assert "Insufficient Glue permissions" not in err
+
+
+def test_more_marks_than_a_batch_hold_go_in_batches_of_twenty(treat: Treatment) -> None:
+    marks = tuple(f'{COMPANY_MARK} && {TAGS}.hasTag("conexus-g-{n}")' for n in range(45))
+
+    assert treat.run(treat.spec(model("tratado", "parceiros", PEOPLE, marks=marks))) == 0
+
+    assert [len(grant.entries) for grant in treat.aws.grants] == [20, 20, 5]
+    sent = [
+        entry["Condition"]["Expression"] for grant in treat.aws.grants for entry in grant.entries
+    ]
+    assert sent == list(marks)
