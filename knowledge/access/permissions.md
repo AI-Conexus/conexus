@@ -98,7 +98,14 @@ person, through `mayReadTables`; nothing reads `silver` or `gold` by the reach y
 A lake grant lives only in the Hub's database: changing one makes no AWS call. In Lake Formation the
 lake's recipe gives the company's reader role `SELECT, DESCRIBE` on every table of `bronze`, `silver`
 and `gold`, the same whatever the grants say
-([`lake.ts`](../../infra/aws/lib/lake.ts)). Nothing in the Hub reads the lake as that role yet.
+([`lake.ts`](../../infra/aws/lib/lake.ts)). The person's fence is an STS session policy:
+[`lake-view.ts`](../../apps/server/src/hub/data/lake-view.ts) `readerAccessOf` turns the reach into
+`ALL` (no policy) or the policy of its containers
+([`aws-reader.ts`](../../apps/server/src/platform/aws-reader.ts) `policyOf`, at most 2,048 characters).
+When the whole reach does not fit, a table read takes only the table asked, and a query the container
+of each table it names inside the reach; a query still too large is `QUERY_REFUSED`. `readersOf`
+keeps one Athena client per lake and policy, so a removed mark enters a new session at the next read.
+No route reads the lake as that role yet.
 
 ### Who speaks
 

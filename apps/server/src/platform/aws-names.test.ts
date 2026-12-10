@@ -5,11 +5,19 @@ import { isDeepStrictEqual } from 'node:util'
 import {
   BUCKET_PREFIX,
   TAG_READER as PLATFORM_READER,
+  READER_SUFFIX,
   RUN_RESULT_ROOT,
   TREAT_SPEC_ROOT,
   TREATER_SUFFIX,
 } from '../../../../infra/aws/lib/names.ts'
-import { LakeId, runResultKey, TAG_READER, treaterRoleArn, treatSpecKey } from './aws-names.ts'
+import {
+  LakeId,
+  readerRoleArn,
+  runResultKey,
+  TAG_READER,
+  treaterRoleArn,
+  treatSpecKey,
+} from './aws-names.ts'
 import { TEST_AWS_ACCOUNT } from './test-aws.ts'
 
 const LAKE_TEMPLATE = new URL('../../../../infra/aws/lake.template.json', import.meta.url)
@@ -31,6 +39,13 @@ test('aws: o nome do papel que trata bate com a receita', () => {
 
 test('aws: a chave do leitor bate com o nome da plataforma', () => {
   assert.equal(TAG_READER, PLATFORM_READER)
+})
+
+test('aws: o papel que lê é o que a plataforma nomeia', () => {
+  assert.equal(
+    readerRoleArn(TEST_AWS_ACCOUNT, LAKE),
+    `arn:aws:iam::${TEST_AWS_ACCOUNT}:role/${BUCKET_PREFIX}${LAKE}${READER_SUFFIX}`,
+  )
 })
 
 test('aws: a especificação de uma rodada de tratamento fica na raiz que o Hub grava e o tratamento lê', () => {

@@ -32,6 +32,7 @@ import type { FailureLog } from './failure.ts'
 export * from './aws-copy.ts'
 export * from './aws-copy-queue.ts'
 export * from './aws-names.ts'
+export * from './aws-reader.ts'
 export type { AwsAnswer, AwsDeadlines, Where } from './aws-session.ts'
 export type { StackStatus }
 
