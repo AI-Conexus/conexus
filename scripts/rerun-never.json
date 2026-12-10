@@ -594,6 +594,10 @@
       "name": "aws: o depósito sem área sai logo, e a lista de outra empresa é recusada"
     },
     {
+      "file": "apps/server/src/platform/aws-reader.test.ts",
+      "name": "leitor: sair do cache não corta a leitura em andamento de outro: quem passa do teto não derruba quem está lendo"
+    },
+    {
       "file": "apps/server/src/platform/cloudflare.test.ts",
       "name": "quem a pediu desiste"
     },

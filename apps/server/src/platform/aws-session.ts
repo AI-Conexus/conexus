@@ -72,9 +72,14 @@ export type AwsDeadlines = typeof DEADLINES
 // waits on one: the reconcile runs behind the answer. So a Lake Formation call has its own deadline.
 export const GRANT_DEADLINES = { requestMs: 15_000, callMs: 20_000 }
 export type GrantDeadlines = typeof GRANT_DEADLINES
-// The screen gives up on the Hub at 10 s, and a read of the lake took 2 to 4.5 s from Brazil, results
-// included (#1647 M4): so a read has 9 s from its start to its answer, a request 5 s within it.
-export const READ_DEADLINES = { requestMs: 5_000, callMs: 9_000 }
+// A read of the lake took 2 to 4.5 s from Brazil, results included (#1647 M4). A table's first rows
+// have 10 s from the start to the answer and a person's query 5 s (card #1647, F8); a request within
+// either has 5 s.
+export type ReadVerb = 'TABLE' | 'QUERY'
+export const READ_DEADLINES = {
+  requestMs: 5_000,
+  callMs: { TABLE: 10_000, QUERY: 5_000 } satisfies Record<ReadVerb, number>,
+}
 export type ReadDeadlines = typeof READ_DEADLINES
 /** The queue's one long poll waits this long at AWS; its request may take a little more. */
 export const POLL_SECONDS = 20
@@ -154,6 +159,7 @@ function sessionsOf(
   aws: AwsConfig,
   { calls: deadlines, grants: grantDeadlines, reads }: Deadlines,
   log: FailureLog,
+  readersKept?: number,
 ) {
   const requestHandler = handlerOf(deadlines.connectionMs, deadlines.requestMs)
   const pollHandler = handlerOf(deadlines.connectionMs, POLL_SECONDS * 1_000 + POLL_GRACE_MS)
@@ -207,7 +213,10 @@ function sessionsOf(
   const grantHandler = handlerOf(deadlines.connectionMs, grantDeadlines.requestMs)
   const granterAt = grantersOf({ hubCredentials, endpoint, requestHandler, grantHandler })
   const readHandler = handlerOf(deadlines.connectionMs, reads.requestMs, READ_REPLY_CAP_BYTES)
-  const readerAt = readersOf({ hubCredentials, endpoint, requestHandler: readHandler, log })
+  const readerAt = readersOf({
+    ...{ hubCredentials, endpoint, requestHandler: readHandler, log },
+    ...(readersKept === undefined ? {} : { kept: readersKept }),
+  })
   return { clientsAt, granterAt, readerAt }
 }
 
@@ -267,6 +276,7 @@ export type Attempt = {
   reads<T>(
     at: LakeWhere,
     tags: ReaderTags,
+    verb: ReadVerb,
     work: (session: ReadSession) => Promise<T>,
     signal?: AbortSignal,
   ): Promise<ReadAnswer<T>>
@@ -283,11 +293,13 @@ export function attemptsOf(deps: {
   deadlines: AwsDeadlines
   grantDeadlines: GrantDeadlines
   readDeadlines: ReadDeadlines
+  readersKept?: number
 }): Attempt {
   const { clientsAt, granterAt, readerAt } = sessionsOf(
     deps.aws,
     { calls: deps.deadlines, grants: deps.grantDeadlines, reads: deps.readDeadlines },
     deps.log,
+    deps.readersKept,
   )
   async function attempt<T>(call: AwsCall, at: Where, work: (session: Session) => Promise<T>) {
     try {
@@ -327,12 +339,13 @@ export function attemptsOf(deps: {
   async function reads<T>(
     at: LakeWhere,
     tags: ReaderTags,
+    verb: ReadVerb,
     work: (session: ReadSession) => Promise<T>,
     signal?: AbortSignal,
   ): Promise<ReadAnswer<T>> {
     const reader = await readerAt(at, tags)
     if (reader.kind !== 'READER') return reader
-    const deadline = AbortSignal.timeout(deps.readDeadlines.callMs)
+    const deadline = AbortSignal.timeout(deps.readDeadlines.callMs[verb])
     const abortSignal = signal === undefined ? deadline : AbortSignal.any([deadline, signal])
     return { kind: 'DONE', value: await work({ athena: reader.athena, abortSignal }) }
   }

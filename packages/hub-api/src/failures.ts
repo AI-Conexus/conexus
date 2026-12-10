@@ -164,6 +164,14 @@ export const FAILURES = {
     action: 'Espere um pouco e tente de novo.',
     actionKind: 'NONE',
   },
+  LAKE_READS_EXCEEDED: {
+    category: 'USER',
+    settles: true,
+    status: 429,
+    phrase: 'Muitas leituras do lago seguidas.',
+    action: 'Espere um minuto e tente de novo.',
+    actionKind: 'NONE',
+  },
   INVITATION_CLOSED: {
     category: 'USER',
     settles: true,

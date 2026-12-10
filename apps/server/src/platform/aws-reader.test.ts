@@ -4,6 +4,7 @@ import { CompanyId, PersonId, TeamId } from '@conexus/hub-api'
 import type { ReaderTags } from './aws-reader.ts'
 import { MAX_TEAMS } from './aws-reader.ts'
 import { awsRecording, TEST_AWS_ACCOUNT, TEST_AWS_REGION } from './test-aws.ts'
+import { OK, scripted } from './test-aws-reads.ts'
 import type { Received } from './test-aws-wire.ts'
 import { awsAt, session, TEST_LAKE_ID } from './test-aws-wire.ts'
 
@@ -16,7 +17,11 @@ const AT = {
   region: TEST_AWS_REGION,
   lake: TEST_LAKE_ID,
 }
-const READ = { database: 'current', sql: 'select * from "concedida" limit 201' }
+const READ = {
+  verb: 'TABLE',
+  database: 'current',
+  sql: 'select * from "concedida" limit 201',
+} as const
 const READER_ROLE = `arn:aws:iam::${TEST_AWS_ACCOUNT}:role/conexus-${TEST_LAKE_ID}-leitor`
 
 function team(n: number): TeamId {
@@ -135,4 +140,33 @@ test('leitor: as sessões guardadas são limitadas, e a mais antiga sai primeiro
   assert.equal(readerSessions(received).length, before, 'the newest is kept')
   await reads.read(AT, member([], people[0]), READ)
   assert.equal(readerSessions(received).length, before + 1, 'the oldest left')
+})
+
+test('leitor: sair do cache não corta a leitura em andamento de outro: quem passa do teto não derruba quem está lendo', async (t) => {
+  const release = Promise.withResolvers<void>()
+  const rest = scripted(OK)
+  let held = false
+  const { reads, of } = await awsAt(
+    t,
+    async (received) => {
+      if (received.action === 'StartQueryExecution' && !held) {
+        held = true
+        await release.promise
+      }
+      return rest(received)
+    },
+    undefined,
+    undefined,
+    1,
+  )
+  const first = reads.read(AT, MANAGER, READ)
+  await new Promise((resolve) => setTimeout(resolve, 200))
+  assert.equal(
+    (await reads.read(AT, member([]), READ)).kind,
+    'ROWS',
+    'the asker past the cap reads',
+  )
+  release.resolve()
+  assert.equal((await first).kind, 'ROWS', 'the read in flight when its client left the cache')
+  assert.equal(of('StartQueryExecution').length, 2, 'it was not cut and retried by the SDK')
 })

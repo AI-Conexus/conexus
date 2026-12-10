@@ -17,5 +17,5 @@ export const readCompanyData = defineOperation({
   bodyLimit: READ_BODY,
   input: { params: InCompany, body: LakeReadRequest },
   success: { status: 200, body: ReadAnswer },
-  failures: ['NOT_FOUND', 'SESSION_REQUIRED', 'DATABASE_UNAVAILABLE'],
+  failures: ['NOT_FOUND', 'SESSION_REQUIRED', 'LAKE_READS_EXCEEDED', 'DATABASE_UNAVAILABLE'],
 })

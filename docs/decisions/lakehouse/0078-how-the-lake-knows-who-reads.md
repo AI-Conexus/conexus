@@ -5,20 +5,21 @@ Status: Accepted
 ## Context
 
 A person reads through a Conexus role, in a Project only what it received. The agent writes free
-SQL, so the lake itself must refuse the rest.
+SQL, so the lake must refuse the rest.
 
 ## Decision
 
-In layers: the Hub decides, AWS enforces at each query.
+Layers: the Hub decides, AWS enforces each query.
 
 - The Hub decides who reads and alone reads Athena; the copy task only writes through it [0076].
-  No person gets AWS credentials.
+  No person has AWS credentials.
 - One reader IAM role per company, entered with session tags: the company, the person by id, and
   one tag per team (48 at most) or one for managers.
-- Lake Formation grants by tag, one per mark, reconciled from the Hub's marks; a swap erases them;
-  the task grants them again. The Hub holds grant option, not administration.
+- Lake Formation grants by tag, one per mark, reconciled from the marks; a swap erases them;
+  the task grants them again. The lake's granter `conexus-<lake>-concede` holds grant option; the
+  Hub only enters it.
 - A session policy cuts a Project further.
-- Reads obey only the role: no branch for personal data. A removed mark holds at the next query.
+- Reads obey only the role, no branch for personal data. A removed mark holds at the next query.
 - Platform pieces are IAM roles [0073]; the company's are tags.
 - Fallback: a role per reader.
 

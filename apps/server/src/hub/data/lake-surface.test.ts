@@ -100,3 +100,20 @@ test('só o Assistente da empresa lê o lago: o Builder de um projeto recebe NOT
   assert.deepEqual([table, query], [{ kind: 'NOT_IN_CATALOG' }, { kind: 'NOT_IN_CATALOG' }])
   assert.equal(on.wire.of('StartQueryExecution').length, 0)
 })
+
+const LAKE_READS_A_MINUTE = 30
+
+test('a leitura pela rota tem limite por pessoa e empresa: a leitura além do limite recebe 429, e outra pessoa segue lendo', async (t) => {
+  const on = await lakeReadingOn(t)
+  const url = `/api/companies/${on.companyId}/data/read`
+  const body = { kind: 'QUERY', sql: 'select 1' }
+  for (let read = 1; read <= LAKE_READS_A_MINUTE; read += 1) {
+    const reply = await post(on.hub, on.ana, url, body)
+    assert.equal(reply.statusCode, 200, `read ${read}: ${reply.body}`)
+  }
+  const over = await post(on.hub, on.ana, url, body)
+  assert.equal(over.statusCode, 429, over.body)
+  assert.equal(Object(over.json()).code, 'LAKE_READS_EXCEEDED')
+  const other = await post(on.hub, on.caio, url, body)
+  assert.equal(other.statusCode, 200, other.body)
+})

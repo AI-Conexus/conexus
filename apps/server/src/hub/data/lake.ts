@@ -7,6 +7,7 @@ import { lakeViewOf, readsLake } from './lake-view.ts'
 
 type Lake = DataSources['lake']
 type LakeReadAnswer = Awaited<ReturnType<LakeReads['read']>>
+type LakeReadOf = Parameters<LakeReads['read']>[2]
 
 /** The most rows one read brings is U5's; one more than it is asked for here, to know there are more. */
 const TABLE_LIMIT = 201
@@ -59,7 +60,7 @@ function oldestOf(named: readonly string[], listed: readonly ListedTable[]): str
 export function lakeOf(deps: Pick<DataDeps, 'identity' | 'lake'>, principal: Principal): Lake {
   async function ask(
     view: LakeView,
-    read: Readonly<{ database: string; sql: string; signal?: AbortSignal }>,
+    read: LakeReadOf,
     listed: readonly ListedTable[],
     copiedAt: string | null,
   ): Promise<LakeAnswer> {
@@ -75,7 +76,12 @@ export function lakeOf(deps: Pick<DataDeps, 'identity' | 'lake'>, principal: Pri
       const listed = view.tables.find((each) => each.table === table.table)
       if (listed === undefined) return { kind: 'NOT_IN_CATALOG' }
       const sql = `select * from "${listed.name}" limit ${TABLE_LIMIT}`
-      return ask(view, { database: listed.area, sql, signal }, [listed], listed.copiedAt)
+      return ask(
+        view,
+        { verb: 'TABLE', database: listed.area, sql, signal },
+        [listed],
+        listed.copiedAt,
+      )
     },
     async query({ sql, signal }) {
       if (!readsLake(principal)) return { kind: 'NOT_IN_CATALOG' }
@@ -84,7 +90,7 @@ export function lakeOf(deps: Pick<DataDeps, 'identity' | 'lake'>, principal: Pri
       const listed = view.tables.filter(({ table }) => named.includes(table))
       return ask(
         view,
-        { database: DEFAULT_AREA, sql, signal },
+        { verb: 'QUERY', database: DEFAULT_AREA, sql, signal },
         listed,
         oldestOf(named, view.tables),
       )

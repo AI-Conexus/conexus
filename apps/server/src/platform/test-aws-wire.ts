@@ -35,12 +35,15 @@ export type Received = {
 type Reply = WireAnswer | 'SILENT'
 
 /** AWS behind a port, as the recordings answer it (T29): each request recorded, each answer `reply`'s. */
-export async function awsWire(t: TestContext, reply: (received: Received) => Reply) {
+export async function awsWire(
+  t: TestContext,
+  reply: (received: Received) => Reply | Promise<Reply>,
+) {
   const received: Received[] = []
   const server = createServer((request, response) => {
     const chunks: Buffer[] = []
     request.on('data', (chunk: Buffer) => chunks.push(chunk))
-    request.on('end', () => {
+    request.on('end', async () => {
       const body = Buffer.concat(chunks).toString('utf8')
       const form = new URLSearchParams(body)
       const target = request.headers['x-amz-target']
@@ -54,7 +57,7 @@ export async function awsWire(t: TestContext, reply: (received: Received) => Rep
         authorization: request.headers.authorization ?? '',
       }
       received.push(entry)
-      const answer = reply(entry)
+      const answer = await reply(entry)
       if (answer === 'SILENT') return
       // CloudFormation and STS answer XML; a recording of S3 Tables names its JSON and error class.
       response.writeHead(answer.status, {
@@ -77,9 +80,10 @@ export async function awsWire(t: TestContext, reply: (received: Received) => Rep
 /** The adapter's ports against `awsWire`, under `deadlines` or production's. */
 export async function awsAt(
   t: TestContext,
-  reply: (received: Received) => Reply,
+  reply: (received: Received) => Reply | Promise<Reply>,
   deadlines?: AwsDeadlines,
   readDeadlines?: ReadDeadlines,
+  readersKept?: number,
 ) {
   const { endpoint, received } = await awsWire(t, reply)
   const lines: { fields: Record<string, unknown>; message: string }[] = []
@@ -94,6 +98,7 @@ export async function awsAt(
     log,
     ...(deadlines === undefined ? {} : { deadlines }),
     ...(readDeadlines === undefined ? {} : { readDeadlines }),
+    ...(readersKept === undefined ? {} : { readersKept }),
   })
   return {
     ...ports,

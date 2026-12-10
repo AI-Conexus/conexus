@@ -1,10 +1,4 @@
-import type {
-  CompanyId,
-  GrantTo,
-  LakeTableId,
-  LakeTableName,
-  TreatmentModelId,
-} from '@conexus/hub-api'
+import type { CompanyId, LakeTableId, LakeTableName, TreatmentModelId } from '@conexus/hub-api'
 import { LAKE_LAYERS } from '@conexus/hub-api'
 import { and, eq, inArray } from 'drizzle-orm'
 import type {

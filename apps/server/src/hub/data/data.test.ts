@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
-import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import { Catalog, ConversationId, OperationId, PersonId, ToolCallId } from '@conexus/hub-api'
+import { Catalog, OperationId, PersonId } from '@conexus/hub-api'
 import { unreachableDatabase } from '../../platform/test-database.ts'
 import type { Place } from '../access/public.ts'
 import { createAccess } from '../access/public.ts'

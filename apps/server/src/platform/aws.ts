@@ -191,12 +191,15 @@ export function createAws(deps: {
   deadlines?: AwsDeadlines
   grantDeadlines?: GrantDeadlines
   readDeadlines?: ReadDeadlines
+  /** How many askers' reader sessions are cached; the production number when absent. */
+  readersKept?: number
 }) {
   const { aws } = deps.config
   const attempt = attemptsOf({
     ...{ aws, log: deps.log, deadlines: deps.deadlines ?? DEADLINES },
     grantDeadlines: deps.grantDeadlines ?? GRANT_DEADLINES,
     readDeadlines: deps.readDeadlines ?? READ_DEADLINES,
+    ...(deps.readersKept === undefined ? {} : { readersKept: deps.readersKept }),
   })
   const stacks: LakeStacks = {
     create: (at, lake) =>

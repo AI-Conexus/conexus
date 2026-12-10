@@ -47,7 +47,8 @@ and tags, for up to 256 askers, so a change of role or team is another session a
 Lake Formation then decides what the query sees, by the marks in it
 ([permissions](../access/permissions.md)).
 
-The query runs in the lake's Athena workgroup, is stopped at the deadline and brings at most 200
+The query runs in the lake's Athena workgroup, is stopped at its verb's deadline (`TABLE` 10 s,
+`QUERY` 5 s) and brings at most 200
 rows, with `more` when there is one beyond them
 ([`aws-athena.ts`](../../apps/server/src/platform/aws-athena.ts)). A table the asker may not see
 answers as one that does not exist (`NOT_FOUND`). A query Athena refuses, or a result too large,
@@ -91,7 +92,9 @@ what was published to it, and publishing checked the publisher.
   tables it names. A company with no ready lake, or a recipe the Hub does not read, is `LAKE_NOT_READY`.
 - Each read leaves a `SAMPLE` or `QUERY` line with the tables named and the row count, never a row.
 
-`main.ts` builds it and hands it to the route `readCompanyData`, and to no agent yet.
+`main.ts` builds it and hands it to the route `readCompanyData`, and to no agent yet. The route
+allows a person 30 reads a minute in a company; the next answers 429 `LAKE_READS_EXCEEDED`, since
+every read starts an Athena query and all companies share the account's query quota.
 
 ### The roles
 

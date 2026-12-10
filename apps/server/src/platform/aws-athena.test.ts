@@ -23,9 +23,14 @@ const TAGS: Tags = {
 type World = Awaited<ReturnType<typeof awsAt>>
 type Tags = Parameters<World['reads']['read']>[1]
 type LakeReadAnswer = Awaited<ReturnType<World['reads']['read']>>
-const READ = { database: 'current', sql: 'select * from "concedida" limit 201' }
+type Read = Parameters<World['reads']['read']>[2]
+const READ: Read = {
+  verb: 'TABLE',
+  database: 'current',
+  sql: 'select * from "concedida" limit 201',
+}
 
-const SHORT = { requestMs: 2_000, callMs: 600 }
+const SHORT = { requestMs: 2_000, callMs: { TABLE: 600, QUERY: 600 } }
 
 async function asked(t: TestContext, script: Script, read = READ, deadlines?: typeof SHORT) {
   const world = await awsAt(t, scripted(script), undefined, deadlines)
@@ -39,7 +44,7 @@ function rowsOf(answer: LakeReadAnswer) {
 }
 
 test('athena: o pedido começa no workgroup e no catálogo do lago, no banco que a leitura diz', async (t) => {
-  const { of } = await asked(t, OK, { database: 'tratado', sql: 'select 1' })
+  const { of } = await asked(t, OK, { verb: 'QUERY', database: 'tratado', sql: 'select 1' })
   const [start] = of('StartQueryExecution')
   // The SDK's idempotency token makes its own repeat of the start one query.
   const { ClientRequestToken, ...sent } = JSON.parse(start?.body ?? '{}')
@@ -253,7 +258,7 @@ async function probed(t: TestContext, { start, run, result }: Probe) {
     if (action === 'GetQueryExecution') return awsRecording(run ?? 'athena-leitura-3-execucao')
     return awsRecording(result ?? 'athena-leitura-3-resultado')
   })
-  return world.reads.read(AT, TAGS, { database: 'current', sql: 'x' })
+  return world.reads.read(AT, TAGS, { verb: 'QUERY', database: 'current', sql: 'x' })
 }
 
 for (const [name, granted, withheld, missing] of PROBES)
@@ -305,4 +310,19 @@ test('athena: a recusa que não é de nome leva o texto do Athena sem a conta, o
     'INVALID_ARGUMENTS: No version history table current.concedida at or before 2020-01-01T00:00:00Z',
     'Iceberg cannot access the requested resource: Forbidden: User: <arn> is not authorized to perform: glue:DeleteTable on resource: <arn> because no identity-based policy allows the glue:DeleteTable action',
   ])
+})
+
+test('athena: cada verbo tem o seu prazo: a consulta de 5 s e a tabela de 10 s, e uma consulta parada responde DEADLINE no prazo do seu verbo', async (t) => {
+  const held = {
+    ...OK,
+    GetQueryExecution: ['athena-execucao-andamento'],
+    StopQueryExecution: ['athena-parar'],
+  }
+  const deadlines = { requestMs: 2_000, callMs: { TABLE: 5_000, QUERY: 400 } }
+  const started = performance.now()
+  const query = await asked(t, held, { ...READ, verb: 'QUERY' }, deadlines)
+  assert.deepEqual(query.answer, { kind: 'DEADLINE' })
+  assert.ok(performance.now() - started < 4_000, 'it stopped at the QUERY deadline')
+  const table = await asked(t, held, READ, { ...deadlines, callMs: { TABLE: 400, QUERY: 5_000 } })
+  assert.deepEqual(table.answer, { kind: 'DEADLINE' })
 })

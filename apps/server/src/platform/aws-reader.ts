@@ -96,8 +96,10 @@ export function readersOf(of: {
   endpoint: { endpoint?: string }
   requestHandler: NodeHttpHandler
   log: FailureLog
+  kept?: number
 }): (at: ReaderWhere, tags: ReaderTags) => Promise<Reader> {
   const readers = new Map<string, AthenaClient>()
+  const kept = of.kept ?? READERS_KEPT
   function clientOf(at: ReaderWhere, tags: ReaderTags): AthenaClient {
     const { region } = at
     const credentials = fromTemporaryCredentials({
@@ -118,8 +120,9 @@ export function readersOf(of: {
   }
   function evict(): void {
     const [oldest] = readers.keys()
-    if (readers.size <= READERS_KEPT || oldest === undefined) return
-    readers.get(oldest)?.destroy()
+    if (readers.size <= kept || oldest === undefined) return
+    // Not `destroy()`: every reader shares one handler, so it would cut the sockets of the reads
+    // other askers have in flight. The evicted client holds no socket of its own.
     readers.delete(oldest)
   }
   return async function readerOf(at, tags) {
