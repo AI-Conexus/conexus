@@ -32,7 +32,7 @@ const TREAT_BYTES_CUTOFF = 10 * 1024 ** 3
 
 /**
  * The treatment task's role, with the list the laboratory proof measured (treatment card,
- * decision 4.2): it reads `current` and changes tables only in `tratado` and `negocio`.
+ * decision 4.2): it reads `bronze` and changes tables only in `silver` and `gold`.
  */
 export function treaterRole(
   stack: Stack,
@@ -94,7 +94,7 @@ function treaterStatements(
       resources: [`${bucketArn}/table/*`],
       conditions: { StringEquals: { 's3tables:namespace': [...TREAT_AREAS] } },
     }),
-    // Without `GetDatabase`, Athena answers a table missing from `current` as access denied.
+    // Without `GetDatabase`, Athena answers a table missing from `bronze` as access denied.
     new iam.PolicyStatement({
       sid: 'ReadTheCurrentTables',
       actions: ['glue:GetDatabase', 'glue:GetTable'],

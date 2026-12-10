@@ -173,7 +173,7 @@ test('o teto não dá à plataforma nenhuma forma de o que escreve mudar o trata
   )
   const bucket = 'conexus-lagodeaaaaaa'
   for (const action of ['glue:CreateTable', 'glue:DeleteTable', 'glue:UpdateTable']) {
-    for (const area of ['tratado', 'negocio']) {
+    for (const area of ['silver', 'gold']) {
       const table = `arn:aws:glue:${REGION}:${ACCOUNT}:table/s3tablescatalog/${bucket}/${area}/notas`
       assert.equal(allowsWithin(writer, boundary, asked(action, table)), false, `${action} ${area}`)
     }
@@ -183,7 +183,7 @@ test('o teto não dá à plataforma nenhuma forma de o que escreve mudar o trata
 test('o teto recusa criar e apagar nas áreas da cópia, e deixa só mudar', () => {
   const boundary = statementsOf(find(platform, 'Boundary'))
   const kept = { 'glue:CreateTable': false, 'glue:DeleteTable': false, 'glue:UpdateTable': true }
-  for (const path of ['raw', 'raw/notas', 'current', 'current/notas']) {
+  for (const path of ['raw', 'raw/notas', 'bronze', 'bronze/notas']) {
     const kind = path.includes('/') ? 'table' : 'database'
     const arn = `arn:aws:glue:${REGION}:${ACCOUNT}:${kind}/s3tablescatalog/conexus-lagodeaaaaaa/${path}`
     for (const [action, held] of Object.entries(kept)) {

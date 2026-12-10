@@ -76,6 +76,7 @@ export function createLakeCopies(deps: LakeCopyDeps) {
     const started = await deps.runs.iniciarRodada(scope, at.connectionId, 'NOW', ask, writerOf(at))
     if (started.kind === 'NO_COPY')
       throw new Failure('NOT_FOUND', { details: { reason: 'NO_COPY' } })
+    if (started.kind === 'LAKE_OUTDATED') throw new Failure('COPY_LAKE_NOT_READY')
     return { already: started.kind === 'ALREADY_RUNNING' }
   }
 

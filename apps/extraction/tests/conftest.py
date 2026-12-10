@@ -505,7 +505,7 @@ def task(aws: Aws, double: Double, tmp_path: Path, monkeypatch: pytest.MonkeyPat
         "warehouse": f"file://{tmp_path}/warehouse",
     }
     lake = load_catalog("lake", **catalog)
-    for namespace in ("raw", "current"):
+    for namespace in ("raw", "bronze"):
         lake.create_namespace(namespace)
     aws.athena = AthenaDouble(lake)
     state = tmp_path / "state"

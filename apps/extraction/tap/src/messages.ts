@@ -34,7 +34,7 @@ const Pass = z.object({
   at: z.int().min(0),
   after: TablePosition.nullable(),
   point: z.string().nullable(),
-  /** The pass reads the table from its start, so it alone ends with ACTIVATE_VERSION: the lake's `current` takes it as the whole table. */
+  /** The pass reads the table from its start, so it alone ends with ACTIVATE_VERSION: the lake's `bronze` takes it as the whole table. */
   whole: z.boolean(),
   /** A page of the pass brought a row; a pass saved by an image without this field counts as one that did. */
   brought: z.boolean().default(true),
@@ -45,7 +45,7 @@ const Pass = z.object({
 })
 export type Pass = z.infer<typeof Pass>
 
-/** The months an incremental pass of a window reread, empty ones included: dlt's `destination_scope`, the one the lake's `current` replaces. */
+/** The months an incremental pass of a window reread, empty ones included: dlt's `destination_scope`, the one the lake's `bronze` replaces. */
 const Reread = z.object({ from: z.string(), to: z.string(), version: z.int().min(0) })
 
 /** The system's counts around the whole pass of `version`; the lake counts its own rows of that version. */

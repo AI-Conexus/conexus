@@ -34,7 +34,7 @@ function todayOf(now: Date): string {
 
 const READY_STACK = new Set<string>(['CREATE_COMPLETE', 'UPDATE_COMPLETE'])
 /** The areas that hold a table of a copy's name: the copy's two and its treated one. */
-const AREAS_OF_A_COPY = ['raw', 'current', 'tratado'] as const satisfies readonly LakeArea[]
+const AREAS_OF_A_COPY = ['raw', 'bronze', 'silver'] as const satisfies readonly LakeArea[]
 
 export type LakeCopyDeps = {
   database: Database
@@ -46,6 +46,7 @@ export type LakeCopyDeps = {
   clock: Pick<LakeClock, 'wake'>
   stacks: Pick<LakeStacks, 'status'>
   tables: LakeTables
+  treatable: ReadonlySet<string>
   log: FailureLog
   /** The machine's clock; a test's own (T20). */
   now?: () => Date
@@ -199,7 +200,8 @@ export function awsDown(
 }
 
 async function ensureReady(deps: LakeCopyDeps, at: Marker, lake: State['lake']) {
-  if (lake === null || !lake.ready) throw new Failure('COPY_LAKE_NOT_READY')
+  if (lake === null || !lake.ready || !deps.treatable.has(lake.template))
+    throw new Failure('COPY_LAKE_NOT_READY')
   const status = await deps.stacks.status(lake.where, StackName.parse(stackName(lake.lakeId)))
   if (status.kind === 'NO_ANSWER') return awsDown(deps.log, at, 'DescribeStacks', status)
   if (status.kind === 'REFUSED' || !READY_STACK.has(status.value)) {

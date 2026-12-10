@@ -23,11 +23,11 @@ from tests.conftest import COMPANY, REGION, STATE, Aws
 BUCKET = "conexus-k3x9a0b1c2d3"
 PEOPLE = (
     "select codparc as parceiro, nomeparc as nome, cast(limite as decimal(15,2)) as limite, "
-    'dtcad as cadastrado_em from "current"."sankhya_parceiros"'
+    'dtcad as cadastrado_em from "bronze"."sankhya__parceiros"'
 )
 PER_DAY = (
     "select cadastrado_em, count(*) as parceiros, sum(limite) as limite "
-    'from "tratado"."parceiros" group by 1'
+    'from "silver"."parceiros" group by 1'
 )
 
 
@@ -37,7 +37,7 @@ OLD_PEOPLE: dict[str, list[t.Any]] = {
     "limite": [Decimal("1.00")],
     "cadastrado_em": [date(2026, 10, 1)],
 }
-SALES = 'select nunota, serie, tipmov, vlr, codparc from "current"."sankhya_vendas"'
+SALES = 'select nunota, serie, tipmov, vlr, codparc from "bronze"."sankhya__vendas"'
 # U1's planted rows: the keys (4, 1) and (5, 1) repeat, every partner exists.
 SALES_ROWS: dict[str, list[t.Any]] = {
     "nunota": [1, 2, 3, 4, 5, 5, 4],
@@ -46,8 +46,8 @@ SALES_ROWS: dict[str, list[t.Any]] = {
     "vlr": [10.0, 20.0, 30.0, 40.0, 50.0, 55.0, 45.0],
     "codparc": [1, 2, 3, 1, 1, 1, 1],
 }
-BY_TYPE = 'select tipmov, count(*) as notas from "tratado"."vendas" group by 1'
-COUNTED = 'select \'\U0001f642\' as marca, count(*) as parceiros from "tratado"."parceiros"'
+BY_TYPE = 'select tipmov, count(*) as notas from "silver"."vendas" group by 1'
+COUNTED = 'select \'\U0001f642\' as marca, count(*) as parceiros from "silver"."parceiros"'
 
 
 TAGS = "context.iam.principalTags"
@@ -69,7 +69,7 @@ MARKS = (COMPANY_MARK, PERSON_MARK)
 
 
 def model(
-    layer: t.Literal["tratado", "negocio"],
+    layer: t.Literal["silver", "gold"],
     table: str,
     sql: str,
     after: tuple[str, ...] = (),
@@ -109,7 +109,7 @@ def recorded_model_statements(scenario: str) -> list[str]:
     """T1's recorded statements, each table of a model under its candidate's name: U1 of #1673
     recorded dbt-athena sending the same statement with `alias='0n_<t>'` (treat-tests-held)."""
     return [
-        re.sub(r'"(tratado|negocio)"\."([a-z0-9_]+)"', r'"\1"."0n_\2"', statement)
+        re.sub(r'"(silver|gold)"\."([a-z0-9_]+)"', r'"\1"."0n_\2"', statement)
         for statement in recorded_statements(scenario)
         if "\ncreate table " in statement
     ]
@@ -193,7 +193,7 @@ def treat(aws: Aws, tmp_path: Path) -> Treatment:
         uri=f"sqlite:///{tmp_path}/catalog.db",
         warehouse=f"file://{tmp_path}/warehouse",
     )
-    for space in ("raw", "current", "tratado", "negocio"):
+    for space in ("raw", "bronze", "silver", "gold"):
         catalog.create_namespace(space)
     people = pa.table(
         {
@@ -204,15 +204,15 @@ def treat(aws: Aws, tmp_path: Path) -> Treatment:
         }
     )
     notes = pa.table({"nunota": [1, 2], "divisor": [1, 0]})
-    for name, rows in (("sankhya_parceiros", people), ("sankhya_notas", notes)):
-        catalog.create_table(("current", name), schema=rows.schema).append(rows)
+    for name, rows in (("sankhya__parceiros", people), ("sankhya__notas", notes)):
+        catalog.create_table(("bronze", name), schema=rows.schema).append(rows)
     aws.athena = AthenaDouble(catalog)
     return Treatment(aws, aws.athena)
 
 
 def test_two_layers_are_built_beside_in_order_and_take_their_names(treat: Treatment) -> None:
-    people = model("tratado", "parceiros", PEOPLE)
-    per_day = model("negocio", "limite_por_dia", PER_DAY, after=(people["name"],))
+    people = model("silver", "parceiros", PEOPLE)
+    per_day = model("gold", "limite_por_dia", PER_DAY, after=(people["name"],))
     spec = treat.spec(per_day, people)
 
     assert treat.run(spec) == 0
@@ -236,23 +236,23 @@ def test_two_layers_are_built_beside_in_order_and_take_their_names(treat: Treatm
 
     assert treat.athena.dropped == []
     assert treat.aws.sent[1]["models"] == result["models"]
-    assert len(treat.rows("negocio", "limite_por_dia")) == 2
-    assert (treat.tables("tratado"), treat.tables("negocio")) == ({"parceiros"}, {"limite_por_dia"})
+    assert len(treat.rows("gold", "limite_por_dia")) == 2
+    assert (treat.tables("silver"), treat.tables("gold")) == ({"parceiros"}, {"limite_por_dia"})
 
 
 def test_a_failure_in_the_middle_skips_what_reads_it_and_builds_the_rest(
     treat: Treatment,
 ) -> None:
-    people = model("tratado", "parceiros", PEOPLE)
+    people = model("silver", "parceiros", PEOPLE)
     ratio = model(
-        "tratado",
+        "silver",
         "falha",
-        'select "nunota" as nota, "nunota" / "divisor" as razao from "current"."sankhya_notas"',
+        'select "nunota" as nota, "nunota" / "divisor" as razao from "bronze"."sankhya__notas"',
     )
     on_ratio = model(
-        "negocio", "razao", 'select nota from "tratado"."falha"', after=(ratio["name"],)
+        "gold", "razao", 'select nota from "silver"."falha"', after=(ratio["name"],)
     )
-    per_day = model("negocio", "limite_por_dia", PER_DAY, after=(people["name"],))
+    per_day = model("gold", "limite_por_dia", PER_DAY, after=(people["name"],))
     treat.athena.refusals["falha"] = Refusal("treat-ctas-failed")
 
     assert treat.run(treat.spec(people, ratio, on_ratio, per_day)) == 0
@@ -274,9 +274,9 @@ def test_a_failure_in_the_middle_skips_what_reads_it_and_builds_the_rest(
         (
             "treat-cast-failed",
             model(
-                "tratado",
+                "silver",
                 "conversao",
-                'select cast("nomeparc" as integer) as numero from "current"."sankhya_parceiros"',
+                'select cast("nomeparc" as integer) as numero from "bronze"."sankhya__parceiros"',
             ),
             "INVALID_CAST_ARGUMENT",
             None,
@@ -284,25 +284,25 @@ def test_a_failure_in_the_middle_skips_what_reads_it_and_builds_the_rest(
         (
             "treat-column-missing",
             model(
-                "tratado",
+                "silver",
                 "sem_coluna",
-                'select "coluna_que_nao_existe" from "current"."sankhya_parceiros"',
+                'select "coluna_que_nao_existe" from "bronze"."sankhya__parceiros"',
             ),
             "COLUMN_NOT_FOUND",
             1,
         ),
         (
             "treat-source-missing",
-            model("tratado", "sem_origem", 'select codigo from "current"."tabela_que_nao_existe"'),
+            model("silver", "sem_origem", 'select codigo from "bronze"."tabela_que_nao_existe"'),
             "TABLE_NOT_FOUND",
             1,
         ),
         (
             "treat-syntax-error",
             model(
-                "tratado",
+                "silver",
                 "sintaxe",
-                'select codparc as segredo_do_sql from "current"."sankhya_parceiros" where where',
+                'select codparc as segredo_do_sql from "bronze"."sankhya__parceiros" where where',
             ),
             "TREAT_ENGINE_FAILED",
             1,
@@ -330,12 +330,12 @@ def test_each_recorded_failure_gives_athenas_type_and_the_line_of_the_persons_sq
 def test_the_line_discounts_what_dbt_puts_before_the_sql(
     treat: Treatment, at: str, line: int | None
 ) -> None:
-    people = model("tratado", "parceiros", PEOPLE)
-    notes = model("tratado", "notas", 'select nunota from "current"."sankhya_notas"')
+    people = model("silver", "parceiros", PEOPLE)
+    notes = model("silver", "notas", 'select nunota from "bronze"."sankhya__notas"')
     lines = model(
-        "negocio",
+        "gold",
         "linhas",
-        '\nselect parceiro,\n  coluna_que_nao_existe\nfrom "tratado"."parceiros"',
+        '\nselect parceiro,\n  coluna_que_nao_existe\nfrom "silver"."parceiros"',
         after=(people["name"], notes["name"]),
     )
     treat.athena.refusals["linhas"] = Refusal("treat-column-missing", line_of=at)
@@ -352,8 +352,8 @@ def test_the_line_discounts_what_dbt_puts_before_the_sql(
 
 
 def test_a_missing_area_gives_no_athena_type(treat: Treatment) -> None:
-    people = model("tratado", "parceiros", PEOPLE)
-    per_day = model("negocio", "limite_por_dia", PER_DAY, after=(people["name"],))
+    people = model("silver", "parceiros", PEOPLE)
+    per_day = model("gold", "limite_por_dia", PER_DAY, after=(people["name"],))
     treat.athena.refusals["limite_por_dia"] = Refusal("treat-area-absent")
 
     assert treat.run(treat.spec(people, per_day)) == 0
@@ -372,7 +372,7 @@ MATCH_TEMPLATE: TreatTest = {
     "level": "BLOCK",
     "kind": "MATCH",
     "measure": {"kind": "COUNT"},
-    "control": 'select count(*) from "current"."sankhya_parceiros" {{ env_var("HOME") }}',
+    "control": 'select count(*) from "bronze"."sankhya__parceiros" {{ env_var("HOME") }}',
 }
 
 
@@ -388,49 +388,49 @@ ENV_VALUE: TreatTest = {
 def read_outside(end: int, after: tuple[str, ...], start: int = 0) -> list[TreatModel]:
     """A read past the end of the SQL, one of a model the reader does not name in `after`, or one
     that covers the reader's own read."""
-    reader = model("negocio", "limite_por_dia", PER_DAY, after=after)
-    read: Read = {"start": start, "end": end, "model": "tratado__parceiros"}
-    return [{**reader, "reads": [*reader["reads"], read]}, model("tratado", "parceiros", PEOPLE)]
+    reader = model("gold", "limite_por_dia", PER_DAY, after=after)
+    read: Read = {"start": start, "end": end, "model": "silver__parceiros"}
+    return [{**reader, "reads": [*reader["reads"], read]}, model("silver", "parceiros", PEOPLE)]
 
 
 @pytest.mark.parametrize(
     ("change", "variables"),
     [
-        ({"models": [model("tratado", "parceiros", 'select {{ env_var("HOME") }}')]}, {}),
+        ({"models": [model("silver", "parceiros", 'select {{ env_var("HOME") }}')]}, {}),
         ({"companyId": "outra"}, {}),
-        ({"select": ["tratado__que_nao_veio"]}, {}),
+        ({"select": ["silver__que_nao_veio"]}, {}),
         (
-            {"models": [model("tratado", "parceiros", PEOPLE, after=("tratado__que_nao_veio",))]},
+            {"models": [model("silver", "parceiros", PEOPLE, after=("silver__que_nao_veio",))]},
             {},
         ),
-        ({"models": [model("tratado", "parceiros", PEOPLE)] * 2}, {}),
+        ({"models": [model("silver", "parceiros", PEOPLE)] * 2}, {}),
         ({}, {entry.RUN_PARAMETER: "/conexus/copia/x/y"}),
-        ({"models": [model("tratado", "parceiros", PEOPLE, tests=(MATCH_TEMPLATE,))]}, {}),
-        ({"models": read_outside(len(PER_DAY) + 1, ("tratado__parceiros",), len(PER_DAY))}, {}),
+        ({"models": [model("silver", "parceiros", PEOPLE, tests=(MATCH_TEMPLATE,))]}, {}),
+        ({"models": read_outside(len(PER_DAY) + 1, ("silver__parceiros",), len(PER_DAY))}, {}),
         ({"models": read_outside(4, ())}, {}),
-        ({"models": read_outside(len(PER_DAY), ("tratado__parceiros",), start=1)}, {}),
-        ({"models": [model("tratado", "parceiros", PEOPLE, tests=(ENV_VALUE,))]}, {}),
+        ({"models": read_outside(len(PER_DAY), ("silver__parceiros",), start=1)}, {}),
+        ({"models": [model("silver", "parceiros", PEOPLE, tests=(ENV_VALUE,))]}, {}),
         # Criterion 18: the schema's shape check, then the company check of `entry.py`.
-        ({"models": [model("tratado", "parceiros", PEOPLE, marks=("true",))]}, {}),
+        ({"models": [model("silver", "parceiros", PEOPLE, marks=("true",))]}, {}),
         (
             {
                 "models": [
                     model(
-                        "tratado", "parceiros", PEOPLE, marks=(company_clause("OutraEmpresa001"),)
+                        "silver", "parceiros", PEOPLE, marks=(company_clause("OutraEmpresa001"),)
                     )
                 ]
             },
             {},
         ),
         (
-            {"models": [model("tratado", "parceiros", PEOPLE, marks=(COMPANY_MARK + " || true",))]},
+            {"models": [model("silver", "parceiros", PEOPLE, marks=(COMPANY_MARK + " || true",))]},
             {},
         ),
         (
             {
                 "models": [
                     model(
-                        "tratado",
+                        "silver",
                         "parceiros",
                         PEOPLE,
                         marks=(COMPANY_MARK, company_clause("OutraEmpresa001") + " && x"),
@@ -442,7 +442,7 @@ def read_outside(end: int, after: tuple[str, ...], start: int = 0) -> list[Treat
         # Only the shapes `conditionOf` writes for a table's reader: nothing after them, no other
         # clause, and never the managers' (they stand on the areas).
         *[
-            ({"models": [model("tratado", "parceiros", PEOPLE, marks=(mark,))]}, {})
+            ({"models": [model("silver", "parceiros", PEOPLE, marks=(mark,))]}, {})
             for mark in (
                 f"{COMPANY_MARK} && x || true",
                 f"{COMPANY_MARK} && x",
@@ -457,7 +457,7 @@ def read_outside(end: int, after: tuple[str, ...], start: int = 0) -> list[Treat
 def test_a_refused_specification_runs_nothing_and_is_answered(
     treat: Treatment, change: dict[str, object], variables: dict[str, str]
 ) -> None:
-    spec = {**treat.spec(model("tratado", "parceiros", PEOPLE)), **change}
+    spec = {**treat.spec(model("silver", "parceiros", PEOPLE)), **change}
 
     assert treat.run(spec, **variables) == 0
 
@@ -475,7 +475,7 @@ def test_a_refused_specification_runs_nothing_and_is_answered(
 
 
 def test_a_model_whose_rows_cannot_be_counted_is_not_reported_built(treat: Treatment) -> None:
-    people = model("tratado", "parceiros", PEOPLE)
+    people = model("silver", "parceiros", PEOPLE)
     treat.athena.refuse = lambda sql: sql.startswith("SELECT count(*)")
 
     assert treat.run(treat.spec(people)) == 0
@@ -492,7 +492,7 @@ def test_a_task_asked_to_stop_during_the_build_sends_no_result(treat: Treatment)
 
     treat.athena.refuse = stop
 
-    assert treat.run(treat.spec(model("tratado", "parceiros", PEOPLE))) == 1
+    assert treat.run(treat.spec(model("silver", "parceiros", PEOPLE))) == 1
 
     assert treat.aws.sent == []
 
@@ -500,7 +500,7 @@ def test_a_task_asked_to_stop_during_the_build_sends_no_result(treat: Treatment)
 def test_with_no_address_to_answer_the_task_only_fails(
     treat: Treatment, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    spec = treat.spec(model("tratado", "parceiros", PEOPLE))
+    spec = treat.spec(model("silver", "parceiros", PEOPLE))
 
     assert treat.run({**spec, "resultObject": None}) == 1
     treat.aws.objects.clear()
@@ -514,8 +514,8 @@ def test_with_no_address_to_answer_the_task_only_fails(
 
 
 def test_a_build_dbt_cannot_start_ends_the_run_in_engine_failed(treat: Treatment) -> None:
-    first = model("negocio", "um", "select 1 as um", after=("negocio__dois",))
-    second = model("negocio", "dois", "select 2 as dois", after=("negocio__um",))
+    first = model("gold", "um", "select 1 as um", after=("gold__dois",))
+    second = model("gold", "dois", "select 2 as dois", after=("gold__um",))
 
     assert treat.run(treat.spec(first, second)) == 0
 
@@ -542,14 +542,14 @@ SALES_TESTS = (
         "parceiro",
         "WARN",
         column="codparc",
-        to={"layer": "tratado", "table": "parceiros", "column": "parceiro"},
+        to={"layer": "silver", "table": "parceiros", "column": "parceiro"},
     ),
     check("UNIQUE", "chave", columns=["nunota", "serie"]),
     check(
         "MATCH",
         "soma",
         measure={"kind": "SUM", "column": "vlr"},
-        control='select sum(vlr) from "current"."sankhya_vendas"',
+        control='select sum(vlr) from "bronze"."sankhya__vendas"',
     ),
 )
 
@@ -558,8 +558,8 @@ def test_with_passing_tests_the_new_table_takes_the_name_and_nothing_is_left_bes
     treat: Treatment,
 ) -> None:
     """Criterion 7, "troca"."""
-    treat.table("tratado", "parceiros", OLD_PEOPLE)
-    people = model("tratado", "parceiros", PEOPLE, tests=PEOPLE_TESTS)
+    treat.table("silver", "parceiros", OLD_PEOPLE)
+    people = model("silver", "parceiros", PEOPLE, tests=PEOPLE_TESTS)
 
     assert treat.run(treat.spec(people)) == 0
 
@@ -574,34 +574,34 @@ def test_with_passing_tests_the_new_table_takes_the_name_and_nothing_is_left_bes
             ],
         }
     ]
-    assert [row["parceiro"] for row in treat.rows("tratado", "parceiros")] == [1, 2, 3]
-    assert treat.tables("tratado") == {"parceiros"}
+    assert [row["parceiro"] for row in treat.rows("silver", "parceiros")] == [1, 2, 3]
+    assert treat.tables("silver") == {"parceiros"}
 
 
 def test_a_model_with_no_tests_swaps(treat: Treatment) -> None:
     """Criterion 13, "sem testes"."""
-    treat.table("tratado", "parceiros", OLD_PEOPLE)
-    people = model("tratado", "parceiros", PEOPLE)
+    treat.table("silver", "parceiros", OLD_PEOPLE)
+    people = model("silver", "parceiros", PEOPLE)
 
     assert treat.run(treat.spec(people)) == 0
 
     assert treat.aws.sent[0]["models"] == [
         {"name": people["name"], "status": "BUILT", "rows": 3, "tests": []}
     ]
-    assert len(treat.rows("tratado", "parceiros")) == 3
-    assert treat.tables("tratado") == {"parceiros"}
+    assert len(treat.rows("silver", "parceiros")) == 3
+    assert treat.tables("silver") == {"parceiros"}
 
 
 def test_a_failing_blocking_test_holds_the_table_and_skips_what_reads_it(
     treat: Treatment,
 ) -> None:
     """Criterion 8, "trava"; criterion 2 by U1's recording of the same tests."""
-    treat.table("current", "sankhya_vendas", SALES_ROWS)
-    treat.table("tratado", "parceiros", {**OLD_PEOPLE, "parceiro": [1]})
-    treat.table("tratado", "vendas", {"nunota": [7], "serie": [1]})
-    treat.table("negocio", "0n_por_tipo", {"tipmov": ["velho"], "notas": [5]})
-    sales = model("tratado", "vendas", SALES, tests=SALES_TESTS)
-    by_type = model("negocio", "por_tipo", BY_TYPE, after=(sales["name"],))
+    treat.table("bronze", "sankhya__vendas", SALES_ROWS)
+    treat.table("silver", "parceiros", {**OLD_PEOPLE, "parceiro": [1]})
+    treat.table("silver", "vendas", {"nunota": [7], "serie": [1]})
+    treat.table("gold", "0n_por_tipo", {"tipmov": ["velho"], "notas": [5]})
+    sales = model("silver", "vendas", SALES, tests=SALES_TESTS)
+    by_type = model("gold", "por_tipo", BY_TYPE, after=(sales["name"],))
 
     assert treat.run(treat.spec(sales, by_type)) == 0
 
@@ -619,9 +619,9 @@ def test_a_failing_blocking_test_holds_the_table_and_skips_what_reads_it(
         },
         {"name": by_type["name"], "status": "SKIPPED"},
     ]
-    assert treat.rows("tratado", "vendas") == [{"nunota": 7, "serie": 1}]
-    assert treat.tables("tratado") == {"vendas", "parceiros"}
-    assert treat.tables("negocio") == set()
+    assert treat.rows("silver", "vendas") == [{"nunota": 7, "serie": 1}]
+    assert treat.tables("silver") == {"vendas", "parceiros"}
+    assert treat.tables("gold") == set()
     recorded = recorded_statements("treat-tests-held")
     assert treat.statements() == [sql for sql in recorded if "\ncreate table " in sql]
     tested = {counting_rows(body(sql)) for sql in recorded if "dbt_internal_test" in sql}
@@ -635,13 +635,13 @@ def test_a_failing_warning_swaps_and_a_test_that_cannot_run_decides_at_its_level
 ) -> None:
     """Criterion 9, "avisa"; criterion 12, "só contagens"."""
     planted = {**SALES_ROWS, "tipmov": ["V", "segredo_x", "P", "segredo_x", "V", "V", "V"]}
-    treat.table("current", "sankhya_vendas", planted)
-    treat.table("tratado", "vendas", {"nunota": [7], "serie": [1]})
+    treat.table("bronze", "sankhya__vendas", planted)
+    treat.table("silver", "vendas", {"nunota": [7], "serie": [1]})
     tests = (
         check("ACCEPTED_VALUES", "tipo", "WARN", column="tipmov", values=["V", "P", "O'Brien"]),
         check("NOT_NULL", "sem_coluna", level, column="coluna_que_nao_existe"),
     )
-    sales = model("tratado", "vendas", SALES, tests=tests)
+    sales = model("silver", "vendas", SALES, tests=tests)
 
     assert treat.run(treat.spec(sales)) == 0
 
@@ -654,11 +654,11 @@ def test_a_failing_warning_swaps_and_a_test_that_cannot_run_decides_at_its_level
         assert result["models"] == [
             {"name": sales["name"], "status": "BUILT", "rows": 7, "tests": ran}
         ]
-        assert len(treat.rows("tratado", "vendas")) == 7
+        assert len(treat.rows("silver", "vendas")) == 7
     else:
         assert result["models"] == [{"name": sales["name"], "status": "HELD", "tests": ran}]
-        assert treat.rows("tratado", "vendas") == [{"nunota": 7, "serie": 1}]
-    assert treat.tables("tratado") == {"vendas"}
+        assert treat.rows("silver", "vendas") == [{"nunota": 7, "serie": 1}]
+    assert treat.tables("silver") == {"vendas"}
     sent = json.dumps(result)
     assert "segredo" not in sent
     assert "coluna_que_nao_existe" not in sent
@@ -675,14 +675,14 @@ def test_the_count_of_a_failing_test_is_the_rows_that_fail_not_the_bad_values(
         "nunota": [1, 2, 2, 2, 3, 3, 4],
         "tipmov": ["V", "X", "X", "X", "Y", "P", "V"],
     }
-    treat.table("current", "sankhya_vendas", planted)
+    treat.table("bronze", "sankhya__vendas", planted)
     tests = (
         check("UNIQUE", "uma_coluna", "WARN", columns=["nunota"]),
         check("UNIQUE", "duas_colunas", "WARN", columns=["nunota", "serie"]),
         check("ACCEPTED_VALUES", "tipo", "WARN", column="tipmov", values=["V", "P"]),
     )
 
-    assert treat.run(treat.spec(model("tratado", "vendas", SALES, tests=tests))) == 0
+    assert treat.run(treat.spec(model("silver", "vendas", SALES, tests=tests))) == 0
 
     assert treat.aws.sent[0]["models"][0]["tests"] == [
         {"id": "uma_coluna", "outcome": "FAIL", "failures": 5},
@@ -693,33 +693,33 @@ def test_the_count_of_a_failing_test_is_the_rows_that_fail_not_the_bad_values(
 
 def test_the_child_reads_its_parents_new_table_in_the_same_run(treat: Treatment) -> None:
     """Criterion 10, "o filho lê o pai novo"."""
-    treat.table("tratado", "parceiros", OLD_PEOPLE)
-    people = model("tratado", "parceiros", PEOPLE, tests=PEOPLE_TESTS)
-    counted = model("negocio", "contagem", COUNTED, after=(people["name"],))
+    treat.table("silver", "parceiros", OLD_PEOPLE)
+    people = model("silver", "parceiros", PEOPLE, tests=PEOPLE_TESTS)
+    counted = model("gold", "contagem", COUNTED, after=(people["name"],))
 
     assert treat.run(treat.spec(people, counted)) == 0
 
     assert [end["status"] for end in treat.aws.sent[0]["models"]] == ["BUILT", "BUILT"]
-    assert treat.rows("negocio", "contagem") == [{"marca": "\U0001f642", "parceiros": 3}]
+    assert treat.rows("gold", "contagem") == [{"marca": "\U0001f642", "parceiros": 3}]
 
-    treat.athena.catalog.drop_table(("tratado", "parceiros"))
-    treat.table("tratado", "parceiros", OLD_PEOPLE)
+    treat.athena.catalog.drop_table(("silver", "parceiros"))
+    treat.table("silver", "parceiros", OLD_PEOPLE)
     assert treat.run(treat.spec(people, counted, select=(counted["name"],))) == 0
 
     assert treat.aws.sent[1]["models"] == [
         {"name": counted["name"], "status": "BUILT", "rows": 1, "tests": []}
     ]
-    assert treat.rows("negocio", "contagem") == [{"marca": "\U0001f642", "parceiros": 1}]
+    assert treat.rows("gold", "contagem") == [{"marca": "\U0001f642", "parceiros": 1}]
 
 
 def test_a_child_of_a_parent_whose_swap_failed_is_skipped_and_leaves_no_candidate(
     treat: Treatment,
 ) -> None:
     """Criteria 10 and 11, "troca pela metade"."""
-    treat.table("tratado", "parceiros", OLD_PEOPLE)
-    treat.table("negocio", "contagem", {"marca": ["antes"], "parceiros": [1]})
-    people = model("tratado", "parceiros", PEOPLE)
-    counted = model("negocio", "contagem", COUNTED, after=(people["name"],))
+    treat.table("silver", "parceiros", OLD_PEOPLE)
+    treat.table("gold", "contagem", {"marca": ["antes"], "parceiros": [1]})
+    people = model("silver", "parceiros", PEOPLE)
+    counted = model("gold", "contagem", COUNTED, after=(people["name"],))
     treat.athena.refuse_rename.add(("0n_parceiros", "parceiros"))
 
     assert treat.run(treat.spec(counted, people)) == 0
@@ -733,62 +733,62 @@ def test_a_child_of_a_parent_whose_swap_failed_is_skipped_and_leaves_no_candidat
             "line": None,
         },
     ]
-    assert treat.rows("tratado", "parceiros")[0]["nome"] == "antigo"
-    assert treat.rows("negocio", "contagem") == [{"marca": "antes", "parceiros": 1}]
-    assert (treat.tables("tratado"), treat.tables("negocio")) == ({"parceiros"}, {"contagem"})
+    assert treat.rows("silver", "parceiros")[0]["nome"] == "antigo"
+    assert treat.rows("gold", "contagem") == [{"marca": "antes", "parceiros": 1}]
+    assert (treat.tables("silver"), treat.tables("gold")) == ({"parceiros"}, {"contagem"})
 
 
 def test_a_refused_drop_after_a_good_swap_is_built_and_the_next_run_drops_it(
     treat: Treatment, capfd: pytest.CaptureFixture[str]
 ) -> None:
     """Criterion 11, "troca pela metade"."""
-    treat.table("tratado", "parceiros", OLD_PEOPLE)
-    people = model("tratado", "parceiros", PEOPLE)
+    treat.table("silver", "parceiros", OLD_PEOPLE)
+    people = model("silver", "parceiros", PEOPLE)
     treat.athena.refuse = lambda sql: sql.startswith("DROP TABLE IF EXISTS `0v_")
 
     assert treat.run(treat.spec(people)) == 0
 
     assert treat.aws.sent[0]["models"][0]["status"] == "BUILT"
     assert '"event": "TREAT_SWAP_DROP_FAILED"' in capfd.readouterr().err
-    assert treat.tables("tratado") == {"parceiros", "0v_parceiros"}
+    assert treat.tables("silver") == {"parceiros", "0v_parceiros"}
 
     treat.athena.refuse = lambda _sql: False
-    held = model("tratado", "parceiros", PEOPLE, tests=(check("NOT_NULL", "x", column="nada"),))
+    held = model("silver", "parceiros", PEOPLE, tests=(check("NOT_NULL", "x", column="nada"),))
     assert treat.run(treat.spec(held)) == 0
 
     assert treat.aws.sent[1]["models"][0]["status"] == "HELD"
-    assert treat.tables("tratado") == {"parceiros"}
-    assert len(treat.rows("tratado", "parceiros")) == 3
+    assert treat.tables("silver") == {"parceiros"}
+    assert len(treat.rows("silver", "parceiros")) == 3
 
 
 def test_a_table_left_aside_by_a_task_that_died_between_renames_comes_back_first(
     treat: Treatment,
 ) -> None:
     """Criterion 11, "troca pela metade"."""
-    treat.table("tratado", "0v_parceiros", OLD_PEOPLE)
-    people = model("tratado", "parceiros", PEOPLE)
+    treat.table("silver", "0v_parceiros", OLD_PEOPLE)
+    people = model("silver", "parceiros", PEOPLE)
     treat.athena.refusals["parceiros"] = Refusal("treat-ctas-failed")
 
     assert treat.run(treat.spec(people)) == 0
 
     assert treat.aws.sent[0]["models"][0]["status"] == "FAILED"
-    assert treat.rows("tratado", "parceiros")[0]["nome"] == "antigo"
-    assert treat.tables("tratado") == {"parceiros"}
+    assert treat.rows("silver", "parceiros")[0]["nome"] == "antigo"
+    assert treat.tables("silver") == {"parceiros"}
 
 
 def test_model_and_test_results_are_told_apart_by_kind_and_owner_not_by_name(
     treat: Treatment,
 ) -> None:
     """Criterion 11, "nomes parecidos"."""
-    treat.table("current", "sankhya_vendas", SALES_ROWS)
-    notes = model("tratado", "notas", SALES, tests=(check("NOT_NULL", "nota", column="nunota"),))
+    treat.table("bronze", "sankhya__vendas", SALES_ROWS)
+    notes = model("silver", "notas", SALES, tests=(check("NOT_NULL", "nota", column="nunota"),))
     items = model(
-        "tratado",
+        "silver",
         "notas_itens",
         SALES,
         tests=(check("UNIQUE", "chave", columns=["nunota", "serie"]),),
     )
-    named_like_a_test = model("tratado", "notas_itens__chave", SALES)
+    named_like_a_test = model("silver", "notas_itens__chave", SALES)
 
     assert treat.run(treat.spec(notes, items, named_like_a_test)) == 0
 
@@ -810,8 +810,8 @@ def test_model_and_test_results_are_told_apart_by_kind_and_owner_not_by_name(
 
 def test_the_swap_renames_the_version_it_read_and_a_stale_one_is_refused(treat: Treatment) -> None:
     """Criterion 7: both renames carry the token `GetTable` answered (the optimistic lock)."""
-    treat.table("tratado", "parceiros", OLD_PEOPLE)
-    people = model("tratado", "parceiros", PEOPLE)
+    treat.table("silver", "parceiros", OLD_PEOPLE)
+    people = model("silver", "parceiros", PEOPLE)
 
     assert treat.run(treat.spec(people)) == 0
 
@@ -821,22 +821,22 @@ def test_the_swap_renames_the_version_it_read_and_a_stale_one_is_refused(treat: 
         ("0n_parceiros", "parceiros", token),
     ]
     assert (
-        treat.athena.rename_table("tratado", "parceiros", "0v_x", "outra-versao")[0]["status"]
+        treat.athena.rename_table("silver", "parceiros", "0v_x", "outra-versao")[0]["status"]
         == 409
     )
 
 
 def test_a_second_rename_whose_reply_was_lost_is_a_swap_that_happened(treat: Treatment) -> None:
     """Criterion 11: the replay finds the candidate gone and the new table standing."""
-    treat.table("tratado", "parceiros", OLD_PEOPLE)
-    people = model("tratado", "parceiros", PEOPLE)
+    treat.table("silver", "parceiros", OLD_PEOPLE)
+    people = model("silver", "parceiros", PEOPLE)
     treat.athena.lose_reply.add(("0n_parceiros", "parceiros"))
 
     assert treat.run(treat.spec(people)) == 0
 
     assert [end["status"] for end in treat.aws.sent[0]["models"]] == ["BUILT"]
-    assert treat.rows("tratado", "parceiros")[0]["nome"] != "antigo"
-    assert treat.tables("tratado") == {"parceiros"}
+    assert treat.rows("silver", "parceiros")[0]["nome"] != "antigo"
+    assert treat.tables("silver") == {"parceiros"}
 
 
 def entries_of(treat: Treatment) -> list[list[tuple[str, str]]]:
@@ -857,42 +857,42 @@ def test_the_marks_go_on_the_new_table_after_its_rename_and_before_the_old_one_i
     treat: Treatment, capfd: pytest.CaptureFixture[str]
 ) -> None:
     """Criterion 16: one `BatchGrantPermissions` with both marks, in the recorded shape."""
-    treat.table("tratado", "parceiros", OLD_PEOPLE)
-    people = model("tratado", "parceiros", PEOPLE, marks=MARKS)
+    treat.table("silver", "parceiros", OLD_PEOPLE)
+    people = model("silver", "parceiros", PEOPLE, marks=MARKS)
 
     assert treat.run(treat.spec(people)) == 0
 
     [grant] = treat.aws.grants
     assert (grant.renames, grant.drops) == (2, 0)
-    assert entries_of(treat) == [[("tratado.parceiros", mark) for mark in MARKS]]
+    assert entries_of(treat) == [[("silver.parceiros", mark) for mark in MARKS]]
     [first, _] = grant.entries
     assert first["Principal"] == {"DataLakePrincipalIdentifier": "111122223333:IAMPrincipals"}
     assert first["Resource"]["Table"]["CatalogId"] == f"111122223333:s3tablescatalog/{BUCKET}"
     assert first["Permissions"] == ["SELECT", "DESCRIBE"]
     assert treat.athena.dropped == []
     assert [end["status"] for end in treat.aws.sent[0]["models"]] == ["BUILT"]
-    assert treat.tables("tratado") == {"parceiros"}
+    assert treat.tables("silver") == {"parceiros"}
     applied = [
         json.loads(line)
         for line in capfd.readouterr().err.splitlines()
         if '"event": "TREAT_MARKS_APPLIED"' in line
     ]
-    assert [(line["table"], line["count"]) for line in applied] == [("tratado.parceiros", 2)]
+    assert [(line["table"], line["count"]) for line in applied] == [("silver.parceiros", 2)]
 
 
 def test_a_model_with_no_marks_asks_no_grant(
     treat: Treatment, capfd: pytest.CaptureFixture[str]
 ) -> None:
-    treat.table("tratado", "parceiros", OLD_PEOPLE)
+    treat.table("silver", "parceiros", OLD_PEOPLE)
 
-    assert treat.run(treat.spec(model("tratado", "parceiros", PEOPLE))) == 0
+    assert treat.run(treat.spec(model("silver", "parceiros", PEOPLE))) == 0
 
     assert treat.aws.grants == []
     assert "TREAT_MARKS_APPLIED" not in capfd.readouterr().err
 
 
 def test_the_first_build_of_a_table_is_marked_too(treat: Treatment) -> None:
-    assert treat.run(treat.spec(model("tratado", "parceiros", PEOPLE, marks=MARKS))) == 0
+    assert treat.run(treat.spec(model("silver", "parceiros", PEOPLE, marks=MARKS))) == 0
 
     [grant] = treat.aws.grants
     assert (grant.renames, grant.drops) == (1, 0)
@@ -900,8 +900,8 @@ def test_the_first_build_of_a_table_is_marked_too(treat: Treatment) -> None:
 
 def test_the_marks_go_back_on_the_old_table_when_the_second_rename_fails(treat: Treatment) -> None:
     """Criterion 16, `_back`: the rename back erases the grants as the first did."""
-    treat.table("tratado", "parceiros", OLD_PEOPLE)
-    people = model("tratado", "parceiros", PEOPLE, marks=MARKS)
+    treat.table("silver", "parceiros", OLD_PEOPLE)
+    people = model("silver", "parceiros", PEOPLE, marks=MARKS)
     treat.athena.refuse_rename.add(("0n_parceiros", "parceiros"))
 
     assert treat.run(treat.spec(people)) == 0
@@ -909,49 +909,49 @@ def test_the_marks_go_back_on_the_old_table_when_the_second_rename_fails(treat: 
     assert treat.aws.sent[0]["models"][0]["status"] == "FAILED"
     [grant] = treat.aws.grants
     assert grant.renames == 3
-    assert entries_of(treat) == [[("tratado.parceiros", mark) for mark in MARKS]]
-    assert treat.rows("tratado", "parceiros")[0]["nome"] == "antigo"
+    assert entries_of(treat) == [[("silver.parceiros", mark) for mark in MARKS]]
+    assert treat.rows("silver", "parceiros")[0]["nome"] == "antigo"
 
 
 def test_a_table_the_dead_task_left_aside_comes_back_with_its_marks(treat: Treatment) -> None:
     """Criterion 16, `recovered`."""
-    treat.table("tratado", "0v_parceiros", OLD_PEOPLE)
-    people = model("tratado", "parceiros", PEOPLE, marks=MARKS)
+    treat.table("silver", "0v_parceiros", OLD_PEOPLE)
+    people = model("silver", "parceiros", PEOPLE, marks=MARKS)
     treat.athena.refusals["parceiros"] = Refusal("treat-ctas-failed")
 
     assert treat.run(treat.spec(people)) == 0
 
     [grant] = treat.aws.grants
     assert grant.renames == 1
-    assert entries_of(treat) == [[("tratado.parceiros", mark) for mark in MARKS]]
+    assert entries_of(treat) == [[("silver.parceiros", mark) for mark in MARKS]]
 
 
 def test_a_dropped_leftover_beside_a_standing_table_asks_no_grant(treat: Treatment) -> None:
-    treat.table("tratado", "0v_parceiros", OLD_PEOPLE)
-    treat.table("tratado", "parceiros", OLD_PEOPLE)
-    people = model("tratado", "parceiros", PEOPLE, marks=MARKS)
+    treat.table("silver", "0v_parceiros", OLD_PEOPLE)
+    treat.table("silver", "parceiros", OLD_PEOPLE)
+    people = model("silver", "parceiros", PEOPLE, marks=MARKS)
     treat.athena.refusals["parceiros"] = Refusal("treat-ctas-failed")
 
     assert treat.run(treat.spec(people)) == 0
 
     assert treat.aws.grants == []
-    assert treat.tables("tratado") == {"parceiros"}
+    assert treat.tables("silver") == {"parceiros"}
 
 
 def test_a_refused_grant_does_not_fail_the_swap_and_the_old_table_is_dropped(
     treat: Treatment, capfd: pytest.CaptureFixture[str]
 ) -> None:
     """Criterion 17: Lake Formation's refusal comes inside an HTTP 200; the reconcile makes it."""
-    treat.table("tratado", "parceiros", OLD_PEOPLE)
+    treat.table("silver", "parceiros", OLD_PEOPLE)
     treat.aws.refuse_grants = True
-    people = model("tratado", "parceiros", PEOPLE, marks=MARKS)
+    people = model("silver", "parceiros", PEOPLE, marks=MARKS)
 
     assert treat.run(treat.spec(people)) == 0
 
     assert treat.aws.sent[0]["models"] == [
         {"name": people["name"], "status": "BUILT", "rows": 3, "tests": []}
     ]
-    assert treat.tables("tratado") == {"parceiros"}
+    assert treat.tables("silver") == {"parceiros"}
     err = capfd.readouterr().err
     assert '"event": "TREAT_MARKS_FAILED"' in err
     assert '"error": "AccessDeniedException"' in err
@@ -961,7 +961,7 @@ def test_a_refused_grant_does_not_fail_the_swap_and_the_old_table_is_dropped(
 def test_more_marks_than_a_batch_hold_go_in_batches_of_twenty(treat: Treatment) -> None:
     marks = tuple(f'{COMPANY_MARK} && {TAGS}.hasTag("conexus-g-{n}")' for n in range(45))
 
-    assert treat.run(treat.spec(model("tratado", "parceiros", PEOPLE, marks=marks))) == 0
+    assert treat.run(treat.spec(model("silver", "parceiros", PEOPLE, marks=marks))) == 0
 
     assert [len(grant.entries) for grant in treat.aws.grants] == [20, 20, 5]
     sent = [

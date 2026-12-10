@@ -33,9 +33,9 @@ const READER_TAG_KEYS = [TAG_COMPANY, TAG_READER, TAG_MANAGERS, `${TAG_GROUP_PRE
 
 /**
  * One company's lake, the template the Hub creates through CloudFormation's service role: the
- * table bucket, the `raw`, `current`, `tratado` and `negocio` namespaces, the reader role, the
+ * table bucket, the `raw`, `bronze`, `silver` and `gold` namespaces, the reader role, the
  * Athena workgroup, the reader's `DESCRIBE` grants, the granter role with the grant option on the
- * read areas, the copy task's writer with its grants on `raw` and `current`, and the treatment's
+ * read areas, the copy task's writer with its grants on `raw` and `bronze`, and the treatment's
  * role, workgroup and grants (decision 0073, cards L.1, L.5, U6, the treatment card's decision 4.2,
  * and #1647).
  */
@@ -61,16 +61,16 @@ export class LakeStack extends Stack {
       namespace: 'raw',
       tableBucketArn: bucket.attrTableBucketArn,
     })
-    const current = new s3tables.CfnNamespace(this, 'Current', {
-      namespace: 'current',
+    const bronze = new s3tables.CfnNamespace(this, 'Bronze', {
+      namespace: 'bronze',
       tableBucketArn: bucket.attrTableBucketArn,
     })
-    const tratado = new s3tables.CfnNamespace(this, 'Tratado', {
-      namespace: 'tratado',
+    const silver = new s3tables.CfnNamespace(this, 'Silver', {
+      namespace: 'silver',
       tableBucketArn: bucket.attrTableBucketArn,
     })
-    const negocio = new s3tables.CfnNamespace(this, 'Negocio', {
-      namespace: 'negocio',
+    const gold = new s3tables.CfnNamespace(this, 'Gold', {
+      namespace: 'gold',
       tableBucketArn: bucket.attrTableBucketArn,
     })
     const reader = readerRole(this, name, company)
@@ -98,8 +98,8 @@ export class LakeStack extends Stack {
       resource: { catalog: { Id: catalogId } },
       permissions: ['DESCRIBE'],
       permissionsWithGrantOption: [],
-    }).addResourceDependency(current)
-    const read = [current, tratado, negocio]
+    }).addResourceDependency(bronze)
+    const read = [bronze, silver, gold]
     for (const area of read) {
       new lakeformation.CfnPrincipalPermissions(this, `Describe${area.node.id}`, {
         principal,
@@ -109,8 +109,8 @@ export class LakeStack extends Stack {
       }).addResourceDependency(area)
     }
     granterGrants(this, granter, catalogId, read)
-    writerGrants(this, writer, catalogId, [raw, current])
-    treaterGrants(this, treater, catalogId, { reads: [current], writes: [tratado, negocio] })
+    writerGrants(this, writer, catalogId, [raw, bronze])
+    treaterGrants(this, treater, catalogId, { reads: [bronze], writes: [silver, gold] })
 
     new CfnOutput(this, 'BucketArn', { value: bucket.attrTableBucketArn })
   }

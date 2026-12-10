@@ -19,8 +19,8 @@ import pytest
 
 from tests.conftest import COMPANY, Task
 
-NOTAS = ("TGFCAB", "sankhya_notas")
-STREAM = "sankhya_notas"
+NOTAS = ("TGFCAB", "sankhya__notas")
+STREAM = "sankhya__notas"
 STATE_ID = "copia:tap-conexus-to-target-conexus"
 
 
@@ -295,5 +295,5 @@ def test_a_rodada_parada_no_meio_de_uma_gravacao_nao_perde_linha(
     program.write_text(real)
     again = task.spec(NOTAS, whole=False, connection=spec["connectionId"])
     assert task.run(again) == 0
-    current = task.lake.load_table(("current", STREAM)).scan().to_arrow()
+    current = task.lake.load_table(("bronze", STREAM)).scan().to_arrow()
     assert sorted(current.column("nunota").to_pylist()) == keys

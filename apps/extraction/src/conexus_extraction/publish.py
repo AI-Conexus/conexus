@@ -1,4 +1,4 @@
-"""The apps' published data (0079): each table of the round's plan, from the tip of `current`, into
+"""The apps' published data (0079): each table of the round's plan, from the tip of `bronze`, into
 the app's `dados_<projectId>` of the company's database, one transaction per table."""
 
 from __future__ import annotations

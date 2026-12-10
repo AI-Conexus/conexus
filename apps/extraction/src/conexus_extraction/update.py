@@ -52,7 +52,7 @@ class Removal(t.NamedTuple):
 
 
 class UpdateCounts(t.NamedTuple):
-    """The rows `current` holds, whether the pass applied read the whole table, whether it came back
+    """The rows `bronze` holds, whether the pass applied read the whole table, whether it came back
     with no row and so removed none, the totals of a whole pass, and how many the removal lists
     took."""
 
@@ -82,7 +82,7 @@ class UpdateFailed(Exception):
 
 
 class ColumnTypeChanged(Exception):
-    """`raw` holds a column with a new type and no pending round reads the table whole, so `current`
+    """`raw` holds a column with a new type and no pending round reads the table whole, so `bronze`
     keeps the old one rather than empty it without the rows that refill it."""
 
     def __init__(self, column: ChangedColumn) -> None:
@@ -216,7 +216,7 @@ def _recorded(properties: Mapping[str, str]) -> list[tuple[int, Record]]:
 
 
 class Updater:
-    """`current` follows `raw` round by round at the mode's grain, then `raw` is cleaned."""
+    """`bronze` follows `raw` round by round at the mode's grain, then `raw` is cleaned."""
 
     def __init__(self, catalog: Catalog, athena: Athena) -> None:
         self._catalog = catalog
@@ -324,7 +324,7 @@ class Updater:
         leaving = _leaving(mode, record, since)
         kept = False
         if leaving is not None:
-            # A round that read a row costs no query: its rows are in `current` by now.
+            # A round that read a row costs no query: its rows are in `bronze` by now.
             silent = not may_empty and record.get("read", 0) == 0
             kept = silent and self._would_only_remove(table, leaving)
             if not kept:
@@ -338,7 +338,7 @@ class Updater:
         return kept
 
     def _would_only_remove(self, table: str, leaving: Leaving) -> bool:
-        """The pass brought none of `current`'s rows and some would leave. Asked of `current`, where
+        """The pass brought none of `bronze`'s rows and some would leave. Asked of `bronze`, where
         a pass resumed from an earlier round already has that round's rows."""
         older = f"{VERSION} < {leaving.version}{leaving.scope}{leaving.asked_for}"
         return (

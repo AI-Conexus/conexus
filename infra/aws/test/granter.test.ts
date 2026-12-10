@@ -62,7 +62,7 @@ test('o concedente concede e lista no Lake Formation, e lê no Glue só o catál
     ],
   )
   const ofA = JSON.parse(JSON.stringify(granter).replaceAll('{LakeId}', 'lagodeaaaaaa'))
-  const other = `${GLUE}:table/s3tablescatalog/conexus-lagodebbbbbb/tratado/notas`
+  const other = `${GLUE}:table/s3tablescatalog/conexus-lagodebbbbbb/silver/notas`
   assert.equal(allows(ofA, asked('glue:GetTable', other)), false)
   assert.equal(allows(ofA, asked('glue:UpdateTable', other.replace('bbbbbb', 'aaaaaa'))), false)
 })
@@ -81,7 +81,7 @@ test('a opção de conceder: só o concedente concede SELECT e DESCRIBE nas tabe
   const treater = { DataLakePrincipalIdentifier: '<Treater.Arn>' }
   assert.deepEqual(
     grantable.filter((grant) => JSON.stringify(grant.Principal) !== JSON.stringify(treater)),
-    ['current', 'tratado', 'negocio'].map((area) => ({
+    ['bronze', 'silver', 'gold'].map((area) => ({
       Permissions: read,
       PermissionsWithGrantOption: read,
       Principal: granter,

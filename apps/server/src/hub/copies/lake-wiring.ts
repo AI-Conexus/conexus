@@ -44,6 +44,7 @@ export function lakeCopiesOf(deps: {
   const lakeRuns = createLakeRuns({
     ...{ database, log, source, tasks: deps.copyTasks, publications: deps.apps.publications },
     tables: deps.lakeTables,
+    treatable: deps.config.aws.treatable,
     ...{ queue: deps.copyQueue, companies },
     ...{ treatment: deps.treatment, lakeChanged: deps.lakeChanged },
     retrySet: () => void lakeClock.wake(),
@@ -56,6 +57,7 @@ export function lakeCopiesOf(deps: {
     ...{ database, log, source, identity: deps.identity, runs: lakeRuns, clock: lakeClock },
     ...{ tasks: deps.copyTasks, tables: deps.lakeTables, stacks: deps.lakeStacks },
     ...{ now: deps.tuning?.now, stopWait: deps.copyStopWait },
+    treatable: deps.config.aws.treatable,
   })
   return { lakeRuns, lakeCopies, lakeClock }
 }

@@ -1,11 +1,14 @@
 import { z } from 'zod'
 
-export const LAKE_NAME_PATTERN = /^[a-z][a-z0-9_]{0,59}$/
+/** `LAKE_TABLE_NAME_PATTERN` of the app contract, which the kit does not import: a test keeps the two equal. */
+export const LAKE_NAME_PATTERN =
+  /^(?=.{1,60}$)[a-z][a-z0-9]*(?:_[a-z0-9]+)*(?:__[a-z][a-z0-9]*(?:_[a-z0-9]+)*){0,2}$/
 
 /** The suggested lake name after the connector prefix: Portuguese, snake_case (NT2; a suggestion, founder 2026-11-23). */
 export const TableName = z
   .string()
-  .regex(/^[a-z][a-z0-9_]{0,39}$/)
+  // no `__`, which separates a lake name's folders
+  .regex(/^(?=.{1,40}$)[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/)
   .brand('TableName')
 export type TableName = z.infer<typeof TableName>
 
@@ -67,20 +70,20 @@ const SQL_TYPES: Readonly<Record<Exclude<TreatedCast, 'KEEP'>, string>> = {
   TIMESTAMP: 'TIMESTAMP(6)',
 }
 
-/** The one owner of a treated table's SELECT: it reads "current"."<name>", with no filter and no join. */
+/** The one owner of a treated table's SELECT: it reads "bronze"."<name>", with no filter and no join. */
 export function treatedSelect(lakeName: LakeTableName, treated: TreatedTable): string {
   const columns = treated.columns.map(({ column, as, cast }) => {
     const read = cast === 'KEEP' ? `"${column}"` : `CAST("${column}" AS ${SQL_TYPES[cast]})`
     return `  ${read} AS "${as}"`
   })
-  return `SELECT\n${columns.join(',\n')}\nFROM "current"."${lakeName}"`
+  return `SELECT\n${columns.join(',\n')}\nFROM "bronze"."${lakeName}"`
 }
 
 /**
  * The one owner of a mold's tests: the key's, then the declared ones. The key's are one NOT_NULL per
  * key column and one UNIQUE over the key, named by the `as` of the mold column that reads the key
  * column, ignoring case. A key column the mold does not read gives none: the conformance refuses it.
- * No MATCH: a mold reads "current" with no filter or join, so it holds by construction.
+ * No MATCH: a mold reads "bronze" with no filter or join, so it holds by construction.
  */
 export function moldTests(
   declaration: Readonly<{ key: readonly string[]; treated?: TreatedTable }>,
