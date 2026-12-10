@@ -29,7 +29,7 @@ export function whoOf(at: Asked) {
   return { personId: at.person, companyId: at.companyId }
 }
 
-function lockCompanyProposals(tx: CommandTx, companyId: CompanyId) {
+export function lockCompanyProposals(tx: CommandTx, companyId: CompanyId) {
   return transactionLock(tx, `conexus.treatment-proposal:${companyId}`)
 }
 
@@ -49,7 +49,7 @@ async function refusedIfTaken<T>(work: () => Promise<T>): Promise<T> {
 type Proposal = Pick<ProposeTreatment, 'sql' | 'tests'> & Readonly<{ name: LakeTableName }>
 
 /** `tests` joins the hash only when there are some, so a version with none keeps the hash it always had. */
-function hashOf(sql: string, inputs: readonly TableRef[], tests: readonly TreatTest[]) {
+export function hashOf(sql: string, inputs: readonly TableRef[], tests: readonly TreatTest[]) {
   const hashed = tests.length === 0 ? { sql, inputs } : { sql, inputs, tests }
   return createHash('sha256').update(JSON.stringify(hashed)).digest('hex')
 }

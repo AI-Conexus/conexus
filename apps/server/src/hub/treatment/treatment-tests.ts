@@ -7,6 +7,7 @@ export type MoldedTable = Readonly<{
   connectionId: ConnectionId
   source: string
   name: LakeTableName
+  silverName: LakeTableName
   treated: Readonly<{ moldTests: readonly MoldTest[] }>
 }>
 
@@ -24,7 +25,7 @@ export function moldTestsOf(molded: readonly MoldedTable[], at: MoldedTable): Tr
     return [
       TreatTest.parse({
         ...test,
-        to: { layer: 'silver', table: to.name, column: test.to.column },
+        to: { layer: 'silver', table: to.silverName, column: test.to.column },
       }),
     ]
   })

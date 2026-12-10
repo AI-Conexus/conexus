@@ -20,7 +20,7 @@ export async function noticedTablesOf(
   const found = new Map<string, NoticedTable>()
   if (wanted.size === 0) return found
   const { templates } = await markedAndTemplatesOf(reads, tx, companyId)
-  for (const { name, treated } of templates) {
+  for (const { silverName: name, treated } of templates) {
     const key = modelNameOf('silver', name)
     if (wanted.has(key)) found.set(key, { layer: 'silver', name, label: treated.label })
   }

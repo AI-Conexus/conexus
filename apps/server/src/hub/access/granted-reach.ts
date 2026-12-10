@@ -73,9 +73,10 @@ function containerOf(row: Row, names: LakeNames): LakeContainer[] {
         ? []
         : [{ kind: 'FOLDER', layer, folder: LakeFolder.parse(row.folder) }]
     case 'LAKE_TABLE': {
-      const name =
-        row.lakeTableId === null ? undefined : names.tables.get(LakeTableId.parse(row.lakeTableId))
-      return layer === null || name === undefined ? [] : [{ kind: 'TABLE', layer, name }]
+      const id = row.lakeTableId
+      const table = id === null ? undefined : names.tables.get(LakeTableId.parse(id))
+      if (table === undefined || (layer !== 'bronze' && layer !== 'silver')) return []
+      return [{ kind: 'TABLE', layer, name: table[layer] }]
     }
     case 'TREATMENT_MODEL': {
       const id = row.treatmentModelId
@@ -105,7 +106,7 @@ export function reachOfOn(deps: DataGrantDeps) {
       },
       lake,
       readsTable(tableId: LakeTableId) {
-        const name = names.tables.get(tableId)
+        const name = names.tables.get(tableId)?.bronze
         return name !== undefined && reachesTable(lake, 'bronze', name)
       },
     }

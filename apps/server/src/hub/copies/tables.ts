@@ -176,6 +176,8 @@ export const lakeTable = copies.table(
     connectionId: uuid('connection_id').notNull(),
     sourceTable: text('source_table').notNull(),
     name: text('name').notNull(),
+    /** The `silver` table's own name once moved into a folder; null while it is the copy's name. */
+    silverName: text('silver_name'),
     label: text('label').notNull(),
     columns: jsonb('columns').notNull(),
     rows: bigint('rows', { mode: 'number' }),
@@ -195,6 +197,14 @@ export const lakeTable = copies.table(
     unique('lake_table_company_id_id_key').on(table.companyId, table.id),
     unique('lake_table_source_key').on(table.companyId, table.connectionId, table.sourceTable),
     uniqueIndex('lake_table_name_key').on(table.companyId, sql`lower(${table.name})`),
+    uniqueIndex('lake_table_silver_name_key').on(
+      table.companyId,
+      sql`lower(coalesce(${table.silverName}, ${table.name}))`,
+    ),
+    check(
+      'lake_table_silver_name',
+      sql`${table.silverName} ~ ${sql.raw(`'${LAKE_TABLE_NAME_PATTERN.source}'`)}`,
+    ),
     check(
       'lake_table_source_table',
       sql`${table.sourceTable} ~ ${sql.raw(`'${SOURCE_TABLE_ID_PATTERN.source}'`)}`,

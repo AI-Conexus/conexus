@@ -44,6 +44,7 @@ type VersionRow = typeof treatmentVersion.$inferSelect &
 function versionViewOf(row: VersionRow): VersionView {
   return VersionView.parse({
     ...row,
+    renamed: row.renamed ?? undefined,
     proposedBy: row.proposedByName,
     proposedAt: row.proposedAt.toISOString(),
     approvedBy: row.approvedByName,
@@ -51,7 +52,7 @@ function versionViewOf(row: VersionRow): VersionView {
   })
 }
 
-async function businessModelsOf(tx: ReadTx) {
+export async function businessModelsOf(tx: ReadTx) {
   const models = await tx.select().from(treatmentModel).orderBy(asc(treatmentModel.name))
   const rows = await tx
     .select(VERSION_COLUMNS)
@@ -118,7 +119,7 @@ export async function treatModelsOf(
   const defined = [
     ...templates.map((template) => ({
       layer: 'silver' as const,
-      table: template.name,
+      table: template.silverName,
       sql: template.treated.select(template.name),
       inputs: [TableRef.parse({ layer: 'bronze', table: template.name })],
       tests: moldTestsOf(templates, template),
@@ -174,7 +175,7 @@ export async function knownTablesOf(
   const business = await businessModelsOf(tx)
   const known = new Set([
     ...marked.map((table) => refOf('bronze', table.name)),
-    ...templates.map((table) => refOf('silver', table.name)),
+    ...templates.map((table) => refOf('silver', table.silverName)),
     ...business.map((model) => refOf('gold', model.name)),
     refOf('gold', proposed),
   ])
@@ -258,7 +259,7 @@ export async function treatedTablesOf(
   const { templates } = await markedAndTemplatesOf(reads, tx, companyId)
   const business = await businessModelsOf(tx)
   const names = [
-    ...templates.map((table) => modelNameOf('silver', table.name)),
+    ...templates.map((table) => modelNameOf('silver', table.silverName)),
     ...business.map((model) => modelNameOf('gold', model.name)),
   ]
   const standing = await standingOf(tx, lake.lakeId, business, names)
@@ -267,7 +268,7 @@ export async function treatedTablesOf(
     lastRun: await lastRunOf(tx, lake.lakeId),
     tables: [
       ...templates.map((template) => {
-        const { name, connectionId, columns, treated } = template
+        const { silverName: name, connectionId, columns, treated } = template
         return {
           layer: 'silver' as const,
           name,

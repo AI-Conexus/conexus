@@ -44,6 +44,7 @@ const Asked = z.looseObject({
   taskDefinition: z.string().optional(),
   ReceiptHandle: z.string().optional(),
 })
+const Rename = z.object({ newName: z.string() })
 const Tables = z.looseObject({ tables: z.array(z.looseObject({})) })
 
 class AwsState {
@@ -210,6 +211,8 @@ class AwsState {
 
   rest(method: string, path: string, text = ''): WireAnswer {
     if (method === 'GET' && path.startsWith('/tables/')) return this.listTables()
+    if (method === 'PUT' && path.startsWith('/tables/') && path.endsWith('/rename'))
+      return this.renameTable(path, text)
     if (method === 'DELETE' && path.startsWith('/tables/')) {
       const [namespace, name] = path.split('/').slice(-2)
       this.calls.push('DeleteTable')
@@ -224,6 +227,17 @@ class AwsState {
       )
     }
     return objectAnswer(this, method, decodeURIComponent(path.slice(1)), text)
+  }
+
+  private renameTable(path: string, text: string): WireAnswer {
+    const [namespace, name] = path.split('/').slice(-3)
+    const { newName } = Rename.parse(JSON.parse(text))
+    this.calls.push('RenameTable')
+    if (!this.tables.has(`${namespace}/${name}`)) return awsRecording('rename-table-inexistente')
+    if (this.tables.has(`${namespace}/${newName}`)) return awsRecording('rename-table-ocupado')
+    this.tables.delete(`${namespace}/${name}`)
+    this.tables.add(`${namespace}/${newName}`)
+    return awsRecording('rename-table')
   }
 
   private listTables(): WireAnswer {

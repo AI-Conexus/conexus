@@ -1,4 +1,6 @@
+import type { LakeTableName } from '@conexus/hub-api'
 import { TableRef } from '@conexus/hub-api'
+import { z } from 'zod'
 import type { Named } from '../../platform/failure.ts'
 import {
   EntityContextType,
@@ -49,18 +51,23 @@ function withoutEnd(sql: string, statement: Readonly<{ text: string; endIndex: n
   return sql.slice(0, statement.endIndex) + sql.slice(statement.endIndex + 1)
 }
 
-/** The tables the query reads, by area and name, and where each is written; or the first one written without its area. */
-function inputsOf(
-  sql: string,
-): Readonly<{ inputs: ReadonlyMap<string, TableRef>; reads: TableRead[] }> | string {
+function tableEntitiesOf(sql: string) {
   // `getAllEntities` parses again without the library's error strategy and prints to the console on
   // a valid `join ... on true`, so the same collector walks the tree `parse` builds.
   const collector = new TrinoEntityCollector(sql, trino.getAllTokens(sql))
   trino.listen(collector, trino.parse(sql))
+  return collector
+    .getEntities()
+    .filter((entity) => entity.entityContextType === EntityContextType.TABLE)
+}
+
+/** The tables the query reads, by area and name, and where each is written; or the first one written without its area. */
+function inputsOf(
+  sql: string,
+): Readonly<{ inputs: ReadonlyMap<string, TableRef>; reads: TableRead[] }> | string {
   const inputs = new Map<string, TableRef>()
   const reads: TableRead[] = []
-  for (const entity of collector.getEntities()) {
-    if (entity.entityContextType !== EntityContextType.TABLE) continue
+  for (const entity of tableEntitiesOf(sql)) {
     // The collector binds a CTE by its unquoted text, so a CTE named "raw.x" would pass the real
     // table raw.x off as itself.
     const dottedName = ONE_QUOTED_NAME.test(entity.text) && entity.text.includes('.')
@@ -100,4 +107,54 @@ export function readModelSql(sql: string): ModelSql {
 export function tableReadsOf(sql: string) {
   const read = readModelSql(sql)
   return read.kind === 'QUERY' ? read.reads : []
+}
+
+const Entity = z.object({
+  position: z.object({ startIndex: z.int() }),
+  _alias: z.object({}).optional(),
+})
+
+function unquoted(written: string) {
+  return written.replaceAll('"', '').toLowerCase()
+}
+
+/** A column written as `area.table.column`, which no alias answers to. */
+function qualifiesAColumnWithItsArea(sql: string, { layer, table }: TableRef) {
+  const words = trino
+    .getAllTokens(sql)
+    .filter((token) => token.channel === 0)
+    .map((token) => unquoted(token.text ?? ''))
+  return words.some(
+    (word, at) =>
+      word === layer && words[at + 1] === '.' && words[at + 2] === table && words[at + 3] === '.',
+  )
+}
+
+/**
+ * The SQL with each read of `from` naming `to` and not one other character changed. A read with no
+ * alias takes the old name as one, the name it already answered to, so a column qualified by it
+ * still resolves. Null where that cannot hold: a column qualified with the area too, or a read
+ * after which an alias is not valid SQL (time travel).
+ */
+export function renamedReads(sql: string, from: TableRef, to: LakeTableName): string | null {
+  const reads = tableReadsOf(sql).filter(
+    (read) => read.layer === from.layer && read.table === from.table,
+  )
+  if (reads.length === 0) return sql
+  if (qualifiesAColumnWithItsArea(sql, from)) return null
+  const aliased = new Set(
+    tableEntitiesOf(sql)
+      .map((entity) => Entity.parse(entity))
+      .filter((entity) => entity._alias !== undefined)
+      .map((entity) => entity.position.startIndex),
+  )
+  let renamed = sql
+  for (const read of reads.toSorted((a, b) => b.start - a.start)) {
+    const written = sql.slice(read.start, read.end)
+    const [, area, quote, name] = /^(.*\.)("?)(\w+)\2$/.exec(written) ?? []
+    if (area === undefined) return null
+    const alias = aliased.has(read.start) ? '' : ` AS ${quote}${name}${quote}`
+    renamed = `${renamed.slice(0, read.start)}${area}${quote}${to}${quote}${alias}${renamed.slice(read.end)}`
+  }
+  return readModelSql(renamed).kind === 'QUERY' ? renamed : null
 }

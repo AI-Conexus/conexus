@@ -1,4 +1,8 @@
-import { DeleteTableCommand, paginateListTables } from '@aws-sdk/client-s3tables'
+import {
+  DeleteTableCommand,
+  paginateListTables,
+  RenameTableCommand,
+} from '@aws-sdk/client-s3tables'
 import { DeleteMessageCommand, ReceiveMessageCommand } from '@aws-sdk/client-sqs'
 import type { ConnectionId } from '@conexus/hub-api'
 import { z } from 'zod'
@@ -19,6 +23,13 @@ export type CopyQueue = {
 }
 export type LakeTables = {
   list(at: Where, lake: LakeId): Promise<AwsAnswer<readonly LakeTable[]>>
+  /** Renamed inside its namespace; `MISSING` when AWS has no such table, `TAKEN` when it has one by the new name. */
+  rename(
+    at: Where,
+    lake: LakeId,
+    table: LakeTable,
+    to: string,
+  ): Promise<AwsAnswer<'RENAMED' | 'MISSING' | 'TAKEN'>>
   /** A table AWS does not have counts as dropped. */
   drop(at: Where, lake: LakeId, table: LakeTable): Promise<AwsAnswer<void>>
   /** A table's stopping point, its stream (the table's name in the lake) in the connection's state file; one AWS does not have counts as forgotten. */
@@ -75,6 +86,31 @@ async function dropTable(
   }
 }
 
+async function renameTable(
+  { clients, abortSignal }: Session,
+  at: Where,
+  lake: LakeId,
+  table: LakeTable,
+  to: string,
+) {
+  try {
+    await clients.tables.send(
+      new RenameTableCommand({
+        tableBucketARN: tableBucketArn(at, lake),
+        namespace: table.namespace,
+        name: table.name,
+        newName: to,
+      }),
+      { abortSignal },
+    )
+  } catch (error) {
+    if (isNamed(error, 'NotFoundException')) return 'MISSING'
+    if (isNamed(error, 'ConflictException')) return 'TAKEN'
+    throw error
+  }
+  return 'RENAMED'
+}
+
 /** The copy's end queue and the lake's tables over one `Attempt`, which owns the sessions (C56). */
 export function copyQueuePorts(
   attempt: Attempt,
@@ -110,6 +146,10 @@ export function copyQueuePorts(
     tables: {
       list: (at, lake) =>
         attempt('ListTables', { ...at, lake }, (session) => listTables(session, at, lake)),
+      rename: (at, lake, table, to) =>
+        attempt('RenameTable', { ...at, lake }, (session) =>
+          renameTable(session, at, lake, table, to),
+        ),
       drop: (at, lake, table) =>
         attempt('DeleteTable', { ...at, lake }, (session) => dropTable(session, at, lake, table)),
       forget: (at, connection, stream) =>

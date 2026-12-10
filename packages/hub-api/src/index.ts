@@ -150,6 +150,7 @@ export {
 export * from './data-grants.ts'
 export * from './data-reads.ts'
 export * from './lake-folders.ts'
+export * from './lake-moves.ts'
 export type { FailureRow } from './failure-row.ts'
 export { FAILURES, type FailureCode, PROBLEM_MEDIA_TYPE, Problem, phraseOf } from './failures.ts'
 export { getHealth, Health } from './health.ts'

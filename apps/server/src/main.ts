@@ -204,6 +204,7 @@ export function subjectsOf(deps: SubjectDeps) {
   })
   const treatment = createTreatment({
     ...{ database, identity, log, source: connectors.copies, tasks: deps.copyTasks },
+    tables: deps.lakeTables,
     ...{
       treatable: config.aws.treatable,
       watch: () => lakeRuns.watch,

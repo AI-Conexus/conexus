@@ -210,6 +210,7 @@ class MemoryAws implements LakeStacks {
 
 const EMPTY_LAKE: LakeTables = {
   list: async () => ({ kind: 'DONE', value: [] }),
+  rename: async () => ({ kind: 'DONE', value: 'MISSING' }),
   drop: async () => ({ kind: 'DONE', value: undefined }),
   forget: async () => ({ kind: 'DONE', value: undefined }),
 }

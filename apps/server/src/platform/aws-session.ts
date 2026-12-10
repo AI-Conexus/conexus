@@ -46,6 +46,7 @@ type AwsCall =
   | 'DeleteMessage'
   | 'ListTables'
   | 'DeleteTable'
+  | 'RenameTable'
   | 'ForgetStoppingPoint'
   | 'PutObject'
   | 'GetObject'

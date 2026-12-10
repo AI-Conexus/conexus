@@ -82,6 +82,7 @@ async function stateOf(tx: CommandTx, at: Marker): Promise<State> {
       id: lakeTable.id,
       source: lakeTable.sourceTable,
       name: lakeTable.name,
+      silverName: lakeTable.silverName,
       connection: lakeTable.connectionId,
     })
     .from(lakeTable)
@@ -93,7 +94,10 @@ async function stateOf(tx: CommandTx, at: Marker): Promise<State> {
     copy,
     tables: all.filter((row) => row.connection === at.connectionId),
     taken: new Set(
-      all.filter((row) => row.connection !== at.connectionId).map((row) => row.name.toLowerCase()),
+      all
+        .filter((row) => row.connection !== at.connectionId)
+        .flatMap((row) => [row.name, row.silverName ?? row.name])
+        .map((name) => name.toLowerCase()),
     ),
     runOpen: open !== undefined,
     lake: await lakeOf(tx, at.companyId),
@@ -219,11 +223,12 @@ export async function dropTables(
   deps: Pick<LakeCopyDeps, 'tables' | 'log'>,
   at: Pick<Marker, 'companyId' | 'connectionId'>,
   lake: NonNullable<State['lake']>,
-  removed: readonly Pick<Row, 'name'>[],
+  removed: readonly Pick<Row, 'name' | 'silverName'>[],
 ) {
-  for (const { name } of removed) {
+  for (const { name, silverName } of removed) {
     for (const namespace of AREAS_OF_A_COPY) {
-      const answer = await deps.tables.drop(lake.where, lake.lakeId, { namespace, name })
+      const table = { namespace, name: namespace === 'silver' ? (silverName ?? name) : name }
+      const answer = await deps.tables.drop(lake.where, lake.lakeId, table)
       if (answer.kind !== 'DONE') awsDown(deps.log, at, 'DeleteTable', answer)
     }
     const point = await deps.tables.forget(lake.where, at.connectionId, name)
@@ -240,7 +245,8 @@ async function refusedIfTaken<T>(work: () => Promise<T>): Promise<T> {
   try {
     return await work()
   } catch (error) {
-    if (violatedConstraint(error) === 'lake_table_name_key')
+    const taken = violatedConstraint(error)
+    if (taken === 'lake_table_name_key' || taken === 'lake_table_silver_name_key')
       throw new Failure('COPY_NAME_TAKEN', { cause: error })
     if (violatedReference(error) === 'lake_copy_connection_fkey')
       throw new Failure('NOT_FOUND', { details: { reason: 'CONNECTION' }, cause: error })

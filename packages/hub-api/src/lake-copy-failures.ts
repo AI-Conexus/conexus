@@ -47,6 +47,27 @@ export const LAKE_COPY_FAILURES = {
     ...USER_422,
     phrase: 'Uma pasta pode ter só um nível de subpasta.',
   },
+  LAKE_TABLE_MOVE_BRONZE: {
+    ...USER_422,
+    phrase: 'Uma tabela Bronze fica na pasta do conector.',
+  },
+  LAKE_TABLE_NAME_TOO_LONG: {
+    ...USER_422,
+    phrase: 'Nesta pasta o nome da tabela passaria de 60 caracteres.',
+  },
+  LAKE_TABLE_NAME_TAKEN: {
+    ...USER_409,
+    phrase: 'Esta pasta já tem uma tabela com este nome.',
+  },
+  LAKE_TABLE_MOVE_UNREWRITABLE: {
+    ...USER_409,
+    phrase:
+      'Um tratamento escreve uma coluna com a camada e a tabela, como silver.pedidos.id. Dê um apelido à tabela no SQL dele e mova de novo.',
+  },
+  LAKE_TABLE_MOVE_TREATING: {
+    ...USER_409,
+    phrase: 'Um tratamento está rodando. Mova a tabela quando ele terminar.',
+  },
   COPY_START_DATE_INVALID: {
     ...USER_422,
     phrase: 'A data não pode ser depois de hoje.',

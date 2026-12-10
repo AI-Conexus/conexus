@@ -50,13 +50,26 @@ async function layerOf(deps: Deps, tx: ReadTx, { companyId, layer }: InLayer) {
     layer === 'bronze'
       ? (await markedTablesOf(tx)).map((table) => table.name)
       : (await deps.treatedNames(tx, companyId))[layer]
+  return { names, folders: await foldersOf(tx, layer, names) }
+}
+
+async function foldersOf(tx: ReadTx, layer: LakeLayer, names: readonly string[]) {
   const rows = await tx
     .select({ path: lakeFolder.path })
     .from(lakeFolder)
     .where(eq(lakeFolder.layer, layer))
   const made = rows.map((row) => LakeFolder.parse(row.path))
-  const folders = new Set([...made, ...[...made, ...names].flatMap(foldersAbove)])
-  return { names, folders: [...folders].sort() }
+  return [...new Set([...made, ...[...made, ...names].flatMap(foldersAbove)])].sort()
+}
+
+/** A folder of the layer: one made, or one a table's name carries. */
+export async function lakeFolderExists(
+  tx: ReadTx,
+  layer: LakeLayer,
+  path: LakeFolder,
+  names: readonly string[],
+) {
+  return (await foldersOf(tx, layer, names)).includes(path)
 }
 
 /**

@@ -65,6 +65,8 @@ export const treatmentVersion = treatment.table(
     inputs: jsonb('inputs').notNull(),
     tests: jsonb('tests').notNull().default([]),
     hash: text('hash').notNull(),
+    // The table a move renamed, on the version the move wrote; null on a proposed one.
+    renamed: jsonb('renamed'),
     proposedBy: text('proposed_by').notNull(),
     proposedAt: timestamp('proposed_at', { withTimezone: true }).notNull(),
     approvedBy: text('approved_by'),
@@ -83,6 +85,7 @@ export const treatmentVersion = treatment.table(
     check('treatment_version_inputs', sql`jsonb_typeof(${table.inputs}) = 'array'`),
     check('treatment_version_tests', sql`jsonb_typeof(${table.tests}) = 'array'`),
     check('treatment_version_hash', sql`${table.hash} ~ '^[0-9a-f]{64}$'`),
+    check('treatment_version_renamed', sql`jsonb_typeof(${table.renamed}) = 'object'`),
     check(
       'treatment_version_approved',
       sql`(${table.approvedBy} IS NULL) = (${table.approvedAt} IS NULL)`,
