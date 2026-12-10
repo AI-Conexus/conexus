@@ -27,12 +27,18 @@ function lakeOfMemory() {
     holding: readonly Call[] | null
     failing: boolean
     blind: string | false
+    unsighted: boolean
+    silent: boolean
+    refusing: string | false
     running: number
     mostAtOnce: number
   } = {
     holding: null,
     failing: false,
     blind: false,
+    unsighted: false,
+    silent: false,
+    refusing: false,
     running: 0,
     mostAtOnce: 0,
   }
@@ -85,7 +91,7 @@ function portOn(memory: Memory): LakeGrants {
             const where = `${at.lake} ${placeKey(table)}`
             if (state.blind !== false) return 'FAILED' as const
             if (!tables.has(where)) return 'ABSENT' as const
-            sighted.add(where)
+            if (!state.unsighted) sighted.add(where)
             return 'SEEN' as const
           }),
           codes: state.blind === false ? [] : [state.blind],
@@ -95,10 +101,11 @@ function portOn(memory: Memory): LakeGrants {
       }
     },
     list: (at, place) =>
-      entered(memory, 'list', at, () => ({
-        kind: 'DONE' as const,
-        value: listingOf(memory, at, place),
-      })),
+      entered(memory, 'list', at, () =>
+        state.silent
+          ? { kind: 'NO_ANSWER' as const }
+          : { kind: 'DONE' as const, value: listingOf(memory, at, place) },
+      ),
     grant: (at, asked) =>
       entered(memory, 'grant', at, () => {
         for (const grant of asked)
@@ -107,6 +114,8 @@ function portOn(memory: Memory): LakeGrants {
       }),
     revoke: (at, asked) =>
       entered(memory, 'revoke', at, () => {
+        if (state.refusing !== false)
+          return { done: 0, failed: asked.length, codes: [state.refusing] }
         for (const grant of asked) grants.delete(keyOf(at, grant))
         return { done: asked.length, failed: 0, codes: [] }
       }),
@@ -166,6 +175,18 @@ export function fakeLakeGrants() {
     /** The granter's own grant on a table fails with this error code, so its grants cannot be seen. */
     blind(code: string | false = 'InvalidInputException') {
       state.blind = code
+    },
+    /** The granter's own grant answers seen, yet its table still lists nothing. */
+    unsighted(on = true) {
+      state.unsighted = on
+    },
+    /** Every listing gets no answer, as AWS gone silent. */
+    silent(on = true) {
+      state.silent = on
+    },
+    /** Every revoke batch is refused with this error code. */
+    refuseRevokes(code: string | false = 'AccessDeniedException') {
+      state.refusing = code
     },
   }
 }

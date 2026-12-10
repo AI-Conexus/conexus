@@ -106,8 +106,10 @@ whole counts as one failure. Batches hold 10 marks or 4 of its own grants, and o
 in one lane, since two batches writing one table at once fail. Only grants under this
 company's clause are revoked. A change in Acessos, a copy round's close, a treatment run's close and an
 hourly clock ask a reconcile; one runs per company, and asks meanwhile give one more run. A reconcile
-with a failed entry logs `LAKE_GRANTS_FAILED` with the company, the count and the distinct AWS error
-codes, never a message. A swap's
+with a failed entry logs `LAKE_GRANTS_FAILED` with the company, the count and the distinct reasons,
+never a message: the AWS error codes of the grant, revoke, self-grant and listing calls that were
+refused, and `NO_ANSWER` or `HIDDEN` for a place AWS gave no code for (a silent listing, a table still
+unlisted after the granter granted itself it), so a count never comes without a reason. A swap's
 rename erases a table's grants, so the treatment spec carries each model's own marks
 (`marksOfTables`, the areas' grants stay the reconcile's) and the task grants them again right after
 the rename, before the old table is dropped

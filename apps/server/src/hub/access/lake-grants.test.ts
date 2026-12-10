@@ -1,12 +1,10 @@
 import assert from 'node:assert/strict'
-import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { CompanyId, PersonId } from '@conexus/hub-api'
 import { silent } from '../../platform/test-database.ts'
 import { until } from '../../platform/test-until.ts'
-import type { LakeCopyOn } from '../copies/test-lake-copy.ts'
-import { DAILY, finished, lakeCopyOn, NOTAS, PARCEIROS } from '../copies/test-lake-copy.ts'
+import { finished, NOTAS, PARCEIROS } from '../copies/test-lake-copy.ts'
 import { TEST_LAKE } from '../copies/test-lake-run.ts'
 import { groupsOf } from '../identity/test-teams.ts'
 import {
@@ -18,43 +16,7 @@ import {
 } from '../treatment/test-treatment.ts'
 import { conditionOf, createLakeGrants } from './public.ts'
 import { grantsOf, NO_LAKE } from './test-grants.ts'
-
-const TAGS = 'context.iam.principalTags'
-
-function companyClause(companyId: string) {
-  return `${TAGS}.hasTag("conexus-empresa") && ${TAGS}.getTag("conexus-empresa") == "${companyId}"`
-}
-
-function managersOf(companyId: string) {
-  const managers = `${companyClause(companyId)} && ${TAGS}.hasTag("conexus-gestor")`
-  return ['current', 'tratado', 'negocio'].map((area) => `${area} ${managers}`)
-}
-
-async function lakeOn(t: TestContext) {
-  const on = await lakeCopyOn(t)
-  const grants = grantsOf(on.hub, on.companyId)
-  const double = on.hub.lakeGrants
-  async function marked(to: object, lake: object) {
-    const answered = await grants.lake(on.ana, to, lake)
-    assert.equal(answered.statusCode, 204, answered.body)
-  }
-  async function standing() {
-    await on.hub.lakeGrantRuns.idle()
-    return double.standing(TEST_LAKE)
-  }
-  return { ...on, grants, double, marked, standing }
-}
-
-async function copiedTables(on: LakeCopyOn) {
-  const connection = await on.linked()
-  const put = await on.put(connection, { tables: [NOTAS, PARCEIROS], ...DAILY })
-  assert.equal(put.statusCode, 200, put.body)
-  const rows = await on.rows(`select id, name from copies.lake_table order by name`)
-  function idOf(name: string) {
-    return String(rows.find((row) => row.name === name)?.id)
-  }
-  return { connection, notas: idOf(NOTAS.name), parceiros: idOf(PARCEIROS.name) }
-}
+import { companyClause, copiedTables, lakeOn, managersOf, TAGS } from './test-lake-marks.ts'
 
 const AREA_CURRENT = { ...NO_LAKE, current: { kind: 'LAYER' } }
 
@@ -222,28 +184,6 @@ test('uma marca pela metade é concedida de novo, e uma tabela que o concedente 
   on.double.blind(false)
   await on.marked({ kind: 'COMPANY' }, { ...NO_LAKE, current: { kind: 'TABLES', tables: [notas] } })
   assert.ok((await on.standing()).includes(`current.${NOTAS.name} ${company}`))
-})
-
-test('uma tabela que o concedente não vê, só com uma revogação a fazer, conta como falha', async (t) => {
-  const on = await lakeOn(t)
-  await copiedTables(on)
-  const company = companyClause(on.companyId)
-  on.double.seedTables(TEST_LAKE, `current.${NOTAS.name}`)
-  on.double.plant(TEST_LAKE, `current.${NOTAS.name}`, company)
-  on.double.blind()
-  on.hub.lakeGrantRuns.askReconcile(CompanyId.parse(on.companyId))
-  await on.hub.lakeGrantRuns.idle()
-  const line = on.hub.lines.filter(({ message }) => message === 'LAKE_GRANTS_RECONCILED').at(-1)
-  assert.deepEqual(
-    { failed: line?.fields.failed, revoked: line?.fields.revoked },
-    { failed: 1, revoked: 0 },
-    'the revoke it could not see is a failure, never a success',
-  )
-  assert.equal(on.hub.lines.filter(({ message }) => message === 'LAKE_GRANTS_FAILED').length, 1)
-  assert.ok(on.double.standing(TEST_LAKE).includes(`current.${NOTAS.name} ${company}`))
-  on.double.blind(false)
-  on.hub.lakeGrantRuns.askReconcile(CompanyId.parse(on.companyId))
-  assert.deepEqual(await on.standing(), managersOf(on.companyId).sort(), 'once seen, it is revoked')
 })
 
 test('nada mudou: a rodada só lista, sem a concessão do concedente a si nem outra', async (t) => {

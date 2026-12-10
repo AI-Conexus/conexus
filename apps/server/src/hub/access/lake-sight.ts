@@ -42,6 +42,13 @@ function lookedOf(place: LakePlace, answer: AwsAnswer<Listing> | undefined): Loo
   return listing.kind === 'ABSENT' ? listing : 'HIDDEN'
 }
 
+/** Why a listing left its place blind when AWS gave no error code: it was silent, or showed less than whole. */
+function reasonOf(place: LakePlace, answer: AwsAnswer<Listing> | undefined): string[] {
+  if (answer?.kind === 'NO_ANSWER') return ['NO_ANSWER']
+  const each = lookedOf(place, answer)
+  return each === 'HIDDEN' || (each.kind === 'BLIND' && answer?.kind === 'DONE') ? ['HIDDEN'] : []
+}
+
 /**
  * Each place's grants, its listing read first: the granter grants itself only the tables it does
  * not see yet and lists them again, so a lake where nothing changed takes no grant call; a table
@@ -74,5 +81,12 @@ export async function lookedAt(
     const each = first[index] === 'HIDDEN' ? after.get(place) : first[index]
     return each === undefined || each === 'HIDDEN' ? BLIND : each
   })
-  return { looked, codes: [...new Set([...codes, ...refused])].sort() }
+  const relistedAt = new Map<LakePlace, AwsAnswer<Listing> | undefined>(
+    seen.map((place, index) => [place, relisted[index]]),
+  )
+  const lastAnswers = places.map((place, index) =>
+    first[index] === 'HIDDEN' ? relistedAt.get(place) : answers[index],
+  )
+  const reasons = places.flatMap((place, index) => reasonOf(place, lastAnswers[index]))
+  return { looked, codes: [...new Set([...codes, ...refused, ...reasons])].sort() }
 }
