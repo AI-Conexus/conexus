@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { Catalog, PersonId, ProjectId } from '@conexus/hub-api'
+import { principalFor } from '../access/public.ts'
 import { readerAt } from '../access/test-principal.ts'
 import { post } from '../identity/test-hub.ts'
 import { lakeReadingOn } from './test-lake-world.ts'
@@ -87,17 +88,26 @@ test('a leitura pela rota: quem é da empresa lê, quem não é recebe NOT_FOUND
   assert.deepEqual(none.json(), { kind: 'LAKE_NOT_READY' })
 })
 
-test('só o Assistente da empresa lê o lago: o Builder de um projeto recebe NOT_IN_CATALOG e o Athena não é chamado', async (t) => {
+test('só o Assistente da empresa lê o lago: o Builder e o Assistente de um projeto recebem NOT_IN_CATALOG e o Athena não é chamado', async (t) => {
   const on = await lakeReadingOn(t)
-  const builder = readerAt({
-    ...{ companyId: on.companyId, personId: PersonId.parse(on.ana.id) },
-    place: { kind: 'PROJECT', projectId: ProjectId.parse(randomUUID().replaceAll('-', '')) },
-  })
-  const data = on.hub.data(builder, { thread: null })
-  assert.deepEqual(Catalog.parse(await data.describe()).tables, [])
-  const table = await data.read({ kind: 'TABLE', table: 'current.sankhya_parceiros' })
-  const query = await data.read({ kind: 'QUERY', sql: 'select * from current.sankhya_parceiros' })
-  assert.deepEqual([table, query], [{ kind: 'NOT_IN_CATALOG' }, { kind: 'NOT_IN_CATALOG' }])
+  const who = { companyId: on.companyId, personId: PersonId.parse(on.ana.id) }
+  const projectId = ProjectId.parse(randomUUID().replaceAll('-', ''))
+  const inProject = [
+    readerAt({ ...who, place: { kind: 'PROJECT', projectId } }),
+    principalFor({
+      consumer: 'assistant',
+      ...who,
+      place: { kind: 'PROJECT', projectId },
+      choice: { kind: 'ANY' },
+    }),
+  ]
+  for (const principal of inProject) {
+    const data = on.hub.data(principal, { thread: null })
+    assert.deepEqual(Catalog.parse(await data.describe()).tables, [], principal.consumer)
+    const table = await data.read({ kind: 'TABLE', table: 'current.sankhya_parceiros' })
+    const query = await data.read({ kind: 'QUERY', sql: 'select * from current.sankhya_parceiros' })
+    assert.deepEqual([table, query], [{ kind: 'NOT_IN_CATALOG' }, { kind: 'NOT_IN_CATALOG' }])
+  }
   assert.equal(on.wire.of('StartQueryExecution').length, 0)
 })
 
