@@ -291,8 +291,25 @@ export function createLakeGrants(deps: LakeGrantDeps) {
   async function askAll(): Promise<void> {
     for (const companyId of await deps.sources.companies(deps.database)) askReconcile(companyId)
   }
+  /**
+   * The conditions of the marks that stand on one table, company clause first: the treatment's task
+   * puts them back after a rename erased them. The managers' read stands on the areas, which the
+   * reconcile holds, so it is not here.
+   */
+  async function marksOfTables(tx: ReadTx, companyId: CompanyId) {
+    const { marks } = await lakeMarksOf(deps.sources, tx, companyId)
+    return (area: TablePlace['area'], table: LakeTableName): readonly string[] => {
+      const conditions = marks
+        .filter(
+          ({ resource }) => resource.kind === 'TABLE' && placeKey(resource) === `${area}.${table}`,
+        )
+        .map(({ reader }) => conditionOf(companyId, reader))
+      return [...new Set(conditions)].sort()
+    }
+  }
   return Object.freeze({
     askReconcile,
+    marksOfTables,
     /** The Hub's clock: a pass over every company now, then each hour; it never keeps the Hub up. */
     everyHour(): void {
       function pass() {

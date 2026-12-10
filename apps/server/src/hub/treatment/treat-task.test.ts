@@ -152,3 +152,20 @@ test('o resultado leva as linhas de quem gravou, o tipo e a linha de quem falhou
   const unexplained = { ...result, models: [], outcome: { kind: 'ERROR' } }
   assert.equal(TreatTaskResult.safeParse(unexplained).success, false)
 })
+
+function companyClause(company: string) {
+  return `context.iam.principalTags.hasTag("conexus-empresa") && context.iam.principalTags.getTag("conexus-empresa") == "${company}"`
+}
+
+test('as marcas de um modelo começam pela cláusula da empresa da rodada, e a de outra empresa é recusada', () => {
+  const company = 'EmpresaTesteA0000000000000000001'
+  const mine = companyClause(company)
+  const reader = `${mine} && context.iam.principalTags.hasTag("conexus-gestor")`
+  assert.equal(TreatTaskSpec.safeParse(specWith({ marks: [mine, reader] })).success, true)
+  assert.equal(TreatTaskSpec.safeParse(specWith({})).success, true, 'marks default to none')
+  const other = companyClause('EmpresaTesteB0000000000000000002')
+  const glued = `${mine}x`
+  for (const marks of [[other], [mine, `${other} && ${mine}`], [glued], ['true']]) {
+    assert.equal(TreatTaskSpec.safeParse(specWith({ marks })).success, false, marks.join(' | '))
+  }
+})

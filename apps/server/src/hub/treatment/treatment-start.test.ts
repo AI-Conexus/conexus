@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { grantsOf, NO_LAKE } from '../access/test-grants.ts'
+import { NOTAS } from '../copies/test-lake-copy.ts'
+import { groupsOf } from '../identity/test-teams.ts'
 import type { TreatmentOn } from './test-treatment.ts'
 import { OF_NOTAS, treatmentOn } from './test-treatment.ts'
 
@@ -121,4 +124,48 @@ test('os testes na especificação: a relação do molde a uma tabela que a cone
     notas?.map(({ id }) => id),
     ['chave_nao_vazia_nunota', 'chave_unica'],
   )
+})
+
+const TAGS = 'context.iam.principalTags'
+
+test('a especificação traz por modelo as marcas da tabela, a da empresa primeiro, e nunca as dos gestores nem as de uma tabela vizinha', async (t) => {
+  const on = await treatmentOn(t)
+  const company = `${TAGS}.hasTag("conexus-empresa") && ${TAGS}.getTag("conexus-empresa") == "${on.companyId}"`
+  const team = await groupsOf(on.hub, on.companyId).made(on.ana, 'Compras')
+  const carla = await on.member('Carla', 'member')
+  const venda = await on.proposed(OF_NOTAS)
+  await on.approved(venda.id, venda.version)
+  const [notas] = await on.rows(`select id from copies.lake_table where name = $1`, [NOTAS.name])
+  const tables = { tables: [String(notas?.id)] }
+  const onNotas = { ...NO_LAKE, tratado: { kind: 'TABLES', ...tables } }
+  const onBoth = { ...onNotas, negocio: { kind: 'MODELS', models: [venda.id] } }
+  const grants = grantsOf(on.hub, on.companyId)
+  const person = { kind: 'PERSON', personId: carla.id }
+  // A grant of a whole area stands on the area, which the reconcile holds, not on a table.
+  const onArea = { ...onNotas, current: { kind: 'LAYER' } }
+  for (const [to, lake] of [
+    [{ kind: 'COMPANY' }, onBoth],
+    [{ kind: 'TEAM', teamId: team }, onNotas],
+    [person, onArea],
+  ]) {
+    const answered = await grants.lake(on.ana, to ?? {}, lake ?? {})
+    assert.equal(answered.statusCode, 204, answered.body)
+  }
+  await on.hub.lakeGrantRuns.idle()
+
+  await on.copyEnded()
+
+  const [run] = await on.treatRuns()
+  assert.ok(run !== undefined)
+  const marks = new Map<string, string[]>(
+    on.specIn(run.id).models.map((model) => [model.name, model.marks]),
+  )
+  assert.deepEqual(marks.get('tratado__sankhya_notas'), [
+    company,
+    `${company} && ${TAGS}.hasTag("conexus-g-${team}")`,
+    `${company} && ${TAGS}.hasTag("conexus-leitor") && ${TAGS}.getTag("conexus-leitor") == "${carla.id}"`,
+  ])
+  assert.deepEqual(marks.get('negocio__venda'), [company])
+  assert.deepEqual(marks.get('tratado__sankhya_parceiros'), [])
+  assert.ok(![...marks.values()].flat().some((mark) => mark.includes('conexus-gestor')))
 })

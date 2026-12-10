@@ -100,7 +100,11 @@ as the lake's granter role (`conexus-<lake>-concede`, entered from the company's
 grants itself on each known table so their grants list, lists, and grants and revokes the difference
 ([`aws-lake-grants.ts`](../../apps/server/src/platform/aws-lake-grants.ts)). Only grants under this
 company's clause are revoked. A change in Acessos, a copy round's close, a treatment run's close and an
-hourly clock ask a reconcile; one runs per company, and asks meanwhile give one more run.
+hourly clock ask a reconcile; one runs per company, and asks meanwhile give one more run. A swap's
+rename erases a table's grants, so the treatment spec carries each model's own marks
+(`marksOfTables`, the areas' grants stay the reconcile's) and the task grants them again right after
+the rename, before the old table is dropped
+([`swap.py`](../../apps/extraction/src/conexus_extraction/swap.py)); a refused grant only prints.
 
 ### Who speaks
 

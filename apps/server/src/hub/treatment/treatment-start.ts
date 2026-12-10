@@ -1,9 +1,9 @@
-import type { CompanyId, TreatmentRunId } from '@conexus/hub-api'
+import type { CompanyId, LakeTableName, TreatmentRunId } from '@conexus/hub-api'
 import { and, eq, isNull } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CopyTasks } from '../../platform/aws.ts'
 import { bucketName, runResultObject, treaterRoleArn, treatSpecKey } from '../../platform/aws.ts'
-import type { Database } from '../../platform/database.ts'
+import type { Database, ReadTx } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import type { CompanyScope } from '../copies/public.ts'
 import { lakeOf } from '../copies/public.ts'
@@ -28,6 +28,11 @@ export type TreatmentRunDeps = TreatmentClosing &
     /** What a close that changes a model's standing tells, after it commits (U7). */
     notify: Readonly<{ treatmentChanged: NotifyTreatment }>
     clock?: StartClock
+    /** The conditions of the marks on each table of the lake, which the task puts back after a swap (U4). */
+    marksOf: (
+      tx: ReadTx,
+      companyId: CompanyId,
+    ) => Promise<(layer: 'tratado' | 'negocio', table: LakeTableName) => readonly string[]>
     /** The lake's marks, told of each run closed: a swap's rename erases its tables' grants (U1). */
     lakeChanged?: (companyId: CompanyId) => void
   }>
@@ -66,7 +71,11 @@ async function specOf(deps: TreatmentRunDeps, at: CompanyScope, run: TreatmentRu
     if (row === undefined) return 'CLOSED'
     const lake = await lakeOf(tx, at.companyId)
     if (lake === null) return null
-    const models = await treatModelsOf(deps, tx, at.companyId)
+    const marksOf = await deps.marksOf(tx, at.companyId)
+    const models = (await treatModelsOf(deps, tx, at.companyId)).map((model) => ({
+      ...model,
+      marks: marksOf(model.layer, model.table),
+    }))
     const names = new Set<string>(models.map((model) => model.name))
     const select = z.array(z.string()).parse(row.select)
     const { region, account } = lake.where

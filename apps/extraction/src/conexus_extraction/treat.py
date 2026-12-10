@@ -263,7 +263,7 @@ def _end(
         log("TREAT_MODEL_FAILED", model=name, code=code, line=line)
         return {"name": name, "status": "FAILED", "failure": code, "line": line}
     try:
-        swap.swapped(layer, table, log)
+        swap.swapped(layer, table, model["marks"], log)
     except SwapFailed as error:
         log("TREAT_SWAP_FAILED", model=name, error=str(error))
         swap.discarded(layer, table, log)
@@ -341,7 +341,9 @@ def treated(spec: TreatSpec, project: Path, lake: tuple[Athena, Swap], log: Log)
     models = {model["name"]: model for model in spec["models"]}
     for name in spec["select"]:
         try:
-            lake[1].recovered(models[name]["layer"], models[name]["table"])
+            lake[1].recovered(
+                models[name]["layer"], models[name]["table"], models[name]["marks"], log
+            )
         except FAILURES as error:
             log("TREAT_SWAP_RECOVERY_FAILED", model=name, error=type(error).__name__)
     _write_project(spec, project)

@@ -929,6 +929,10 @@
     {
       "file": "apps/web/src/hub/apps/preview/preview.test.tsx",
       "name": "entrada: uma mensagem de outra origem, de outra janela ou que não é a entrada é ignorada"
+    },
+    {
+      "file": "apps/server/src/hub/treatment/treat-task.test.ts",
+      "name": "as marcas de um modelo começam pela cláusula da empresa da rodada"
     }
   ]
 }

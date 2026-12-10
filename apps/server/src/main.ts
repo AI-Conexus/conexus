@@ -220,6 +220,7 @@ export function subjectsOf(deps: SubjectDeps) {
       watch: () => lakeRuns.watch,
       notify: notifications.notify,
       lakeChanged,
+      marksOf: (...args) => lakeGrants.marksOfTables(...args),
     },
   })
   const grants = { ...deps, sources: connectors.access, lakeSources: LAKE_SOURCES }
