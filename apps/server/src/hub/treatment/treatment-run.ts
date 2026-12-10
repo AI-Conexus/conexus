@@ -130,7 +130,7 @@ function hooksOf(line: Line): TreatmentHooks {
     afterCopy: (companyId, copied) =>
       opened(line, companyScope(companyId), {
         cause: 'COPY',
-        changed: copied.map((table) => ({ layer: 'current', table })),
+        changed: copied.map((table) => ({ layer: 'bronze', table })),
       }),
     openRuns: () => openRunsOf(line.deps.database),
     companyOf: (run) => companyOfRun(line.deps.database, run),

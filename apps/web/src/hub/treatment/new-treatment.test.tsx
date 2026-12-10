@@ -19,7 +19,7 @@ import {
 // Novo tratamento and Propor mudança: the form, what each refusal says on its field, and the proposal that waits for the yes.
 const server = hubServer()
 const BUSINESS = `${LIST}?layer=business`
-const SQL = 'select nunota\nfrom current.sankhya_notas'
+const SQL = 'select nunota\nfrom bronze.sankhya__notas'
 
 async function openForm(label = 'Novo tratamento') {
   fireEvent.click(await screen.findByRole('button', { name: label }))
@@ -56,7 +56,7 @@ test('Novo tratamento envia o nome, a descrição e o SQL, e abre a proposta à 
   fireEvent.click(form.getByRole('button', { name: 'Salvar' }))
 
   expect(await screen.findByText('Proposta, à espera do sim')).toBeTruthy()
-  expect(screen.getByText('Copiado › sankhya_notas')).toBeTruthy()
+  expect(screen.getByText('Copiado › sankhya__notas')).toBeTruthy()
   expect(sent.map(({ method, body }) => ({ method, body }))).toEqual([
     {
       method: 'POST',
@@ -118,18 +118,18 @@ const ON_THE_SQL = [
   ['TREATMENT_SQL_TEMPLATE', {}, 'Escreva só SQL, sem {{, {% ou {#.'],
   [
     'TREATMENT_INPUT_UNQUALIFIED',
-    { table: 'sankhya_notas' },
-    'Escreva cada tabela com a área na frente: current, tratado ou negocio. Tabela: sankhya_notas.',
+    { table: 'sankhya__notas' },
+    'Escreva cada tabela com a área na frente: bronze, silver ou gold. Tabela: sankhya__notas.',
   ],
   [
     'TREATMENT_INPUT_UNKNOWN',
-    { table: 'current.sankhya_notax' },
-    'A empresa não tem uma das tabelas que o SQL lê. Tabela: current.sankhya_notax.',
+    { table: 'bronze.sankhya_notax' },
+    'A empresa não tem uma das tabelas que o SQL lê. Tabela: bronze.sankhya_notax.',
   ],
   [
     'TREATMENT_INPUT_CYCLE',
-    { table: 'negocio.venda' },
-    'Este tratamento leria a própria tabela, direto ou por outro tratamento. Tabela: negocio.venda.',
+    { table: 'gold.venda' },
+    'Este tratamento leria a própria tabela, direto ou por outro tratamento. Tabela: gold.venda.',
   ],
 ] as const
 

@@ -83,7 +83,7 @@ async function agendaCopyOn(t: TestContext) {
   const linked = await completeOf(hub, ana, companyId, back.signInId, { code: back.code })
   assert.equal(linked.statusCode, 200, linked.body)
   const connection = ConnectionId.parse(Object(linked.json()).connection.id)
-  const tables = [{ source: 'eventos', name: 'google_agenda_eventos' }]
+  const tables = [{ source: 'eventos', name: 'google_agenda__eventos' }]
   await plantCopy(hub, { companyId, connector: 'google-agenda', connection, tables })
   const { runs, lines, at } = await runsOn(t, hub, { companyId, clock })
 
@@ -198,7 +198,7 @@ test('sem as chaves do app na instalação, a rodada encerra como recusa da font
   const companyId = CompanyId.parse(await plantCompany(hub.test, ana.id))
   const connector = 'google-agenda'
   const connection = await plantSignedIn(hub, { companyId, connector, linkedBy: ana.id })
-  const tables = [{ source: 'eventos', name: 'google_agenda_eventos' }]
+  const tables = [{ source: 'eventos', name: 'google_agenda__eventos' }]
   await plantCopy(hub, { companyId, connector, connection, tables })
   const { runs, at } = await runsOn(t, hub, { companyId, clock })
   const run = queued(await runs.iniciarRodada(at, connection, 'CLOCK'))

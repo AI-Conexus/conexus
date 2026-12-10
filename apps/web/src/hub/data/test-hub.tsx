@@ -28,7 +28,7 @@ const LINKED = listConnections.success.body.shape.connections.element.parse({
 })
 export const THREAD = '88888888-8888-4888-8888-888888888888'
 
-/** A read as the Hub lists it: Bruno's sample of `sankhya_vendas` through the Assistant in Início, one row. */
+/** A read as the Hub lists it: Bruno's sample of `sankhya__vendas` through the Assistant in Início, one row. */
 export function read(fields: Partial<z.input<typeof Entry>> = {}): DataReadEntry {
   return Entry.parse({
     id: crypto.randomUUID(),
@@ -39,7 +39,7 @@ export function read(fields: Partial<z.input<typeof Entry>> = {}): DataReadEntry
     agentId: null,
     threadId: null,
     verb: 'SAMPLE',
-    tables: ['sankhya_vendas'],
+    tables: ['sankhya__vendas'],
     connection: null,
     operation: null,
     query: null,

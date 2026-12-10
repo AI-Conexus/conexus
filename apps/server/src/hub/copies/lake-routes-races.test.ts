@@ -28,7 +28,7 @@ function stopOf(on: LakeCopyOn, connection: string, who: Person) {
 async function copiedWithAdmin(on: LakeCopyOn) {
   const connection = await on.linked()
   assert.equal((await on.put(connection, { tables: [NOTAS, PARCEIROS], ...DAILY })).statusCode, 200)
-  await finished(on, connection, ['sankhya_notas', 'sankhya_parceiros'])
+  await finished(on, connection, ['sankhya__notas', 'sankhya__parceiros'])
   return { connection, bia: await on.member('Bia', 'admin') }
 }
 
@@ -43,7 +43,7 @@ test('Rodar agora com o papel tirado ao mesmo tempo: a retirada espera a rodada 
   )
   assert.deepEqual([run.statusCode, taken.statusCode], [202, 200], run.body)
   await on.hub.lakeRuns.idle()
-  await finished(on, connection, ['sankhya_notas', 'sankhya_parceiros'])
+  await finished(on, connection, ['sankhya__notas', 'sankhya__parceiros'])
   const rounds = (await runsOf(on, connection)).length
 
   const refused = await on.run(connection, {}, bia)

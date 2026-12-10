@@ -179,24 +179,24 @@ test('o que o aviso de tratamento carrega: o modelo e nenhuma coluna de automaç
     checked('notification_treatment'),
   )
   await assert.rejects(
-    insert('TREATMENT_BACK', 'tratado__venda', 'automation', run),
+    insert('TREATMENT_BACK', 'silver__venda', 'automation', run),
     checked('notification_automation'),
   )
   await assert.rejects(
-    insert('AUTOMATION_PAUSED', 'tratado__venda', 'automation', run),
+    insert('AUTOMATION_PAUSED', 'silver__venda', 'automation', run),
     checked('notification_treatment'),
   )
   await assert.rejects(
     insert('AUTOMATION_PAUSED', null, null, run),
     checked('notification_automation'),
   )
-  await insert('TREATMENT_HELD', 'tratado__venda', null, run)
-  await insert('TREATMENT_HELD', 'negocio__compra', null, run)
+  await insert('TREATMENT_HELD', 'silver__venda', null, run)
+  await insert('TREATMENT_HELD', 'gold__compra', null, run)
   await assert.rejects(
-    insert('TREATMENT_HELD', 'tratado__venda', null, run),
+    insert('TREATMENT_HELD', 'silver__venda', null, run),
     checked('notification_treatment_key'),
   )
-  await insert('TREATMENT_BACK', 'tratado__venda', null, randomUUID())
+  await insert('TREATMENT_BACK', 'silver__venda', null, randomUUID())
   const shared = randomUUID()
   await insert('AUTOMATION_PAUSED', null, 'automation', shared)
   await assert.rejects(

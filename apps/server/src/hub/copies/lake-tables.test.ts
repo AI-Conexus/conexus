@@ -58,20 +58,20 @@ test('a tabela marcada: uma por fonte e ligação, um nome por empresa, o nome e
   await asOwner(copyOf(A, 'sankhya', CONNECTION_A1))
   await asOwner(copyOf(A, 'hubspot', CONNECTION_A2))
   await asOwner(copyOf(B, 'sankhya', CONNECTION_B1))
-  await asOwner(tableOf(TABLE_A1, A, CONNECTION_A1, 'TGFCAB', 'sankhya_notas'))
+  await asOwner(tableOf(TABLE_A1, A, CONNECTION_A1, 'TGFCAB', 'sankhya__notas'))
 
   await assert.rejects(
-    asOwner(tableOf(crypto.randomUUID(), A, CONNECTION_A1, 'TGFCAB', 'sankhya_outra')),
+    asOwner(tableOf(crypto.randomUUID(), A, CONNECTION_A1, 'TGFCAB', 'sankhya__outra')),
     { code: '23505', constraint: 'lake_table_source_key' },
     'a mesma fonte duas vezes',
   )
   await assert.rejects(
-    asOwner(tableOf(crypto.randomUUID(), A, CONNECTION_A2, 'deals', 'sankhya_notas')),
+    asOwner(tableOf(crypto.randomUUID(), A, CONNECTION_A2, 'deals', 'sankhya__notas')),
     { code: '23505', constraint: 'lake_table_name_key' },
     'o mesmo nome em duas ligações da empresa',
   )
   await asOwner(tableOf(TABLE_A2, A, CONNECTION_A2, 'TGFCAB', 'hubspot_notas'))
-  await asOwner(tableOf(TABLE_B1, B, CONNECTION_B1, 'TGFCAB', 'sankhya_notas'))
+  await asOwner(tableOf(TABLE_B1, B, CONNECTION_B1, 'TGFCAB', 'sankhya__notas'))
 
   assert.deepEqual(
     await asOwner(`select indexdef from pg_indexes where indexname = 'lake_table_name_key'`),
@@ -93,17 +93,17 @@ test('a tabela marcada: uma por fonte e ligação, um nome por empresa, o nome e
   await asOwner(tableOf(crypto.randomUUID(), A, CONNECTION_A1, 'TGFITE', 'a'.repeat(60)))
   for (const source of ['1TGF', '_TGF', 'TGF-CAB', '', 'T'.repeat(61)]) {
     await assert.rejects(
-      asOwner(tableOf(crypto.randomUUID(), A, CONNECTION_A1, source, 'sankhya_x')),
+      asOwner(tableOf(crypto.randomUUID(), A, CONNECTION_A1, source, 'sankhya__x')),
       { code: '23514', constraint: 'lake_table_source_table' },
       source,
     )
   }
   await assert.rejects(
-    asOwner(tableOf(crypto.randomUUID(), A, CONNECTION_A1, 'TGFPRO', 'sankhya_pro', '{}')),
+    asOwner(tableOf(crypto.randomUUID(), A, CONNECTION_A1, 'TGFPRO', 'sankhya__pro', '{}')),
     { code: '23514', constraint: 'lake_table_columns' },
   )
   await assert.rejects(
-    asOwner(tableOf(crypto.randomUUID(), A, CONNECTION_A2, 'TGFPRO', 'sankhya_pro').replace(A, B)),
+    asOwner(tableOf(crypto.randomUUID(), A, CONNECTION_A2, 'TGFPRO', 'sankhya__pro').replace(A, B)),
     { code: '23503' },
     'uma tabela sem a cópia da ligação, da empresa',
   )

@@ -31,8 +31,8 @@ const HASH = 'a'.repeat(64)
 export function version(fields: Record<string, unknown> = {}): VersionView {
   return VersionView.parse({
     number: 1,
-    sql: 'select nunota\nfrom current.sankhya_notas',
-    inputs: [{ layer: 'current', table: 'sankhya_notas' }],
+    sql: 'select nunota\nfrom bronze.sankhya__notas',
+    inputs: [{ layer: 'bronze', table: 'sankhya__notas' }],
     hash: HASH,
     tests: [],
     proposedBy: 'Ana Lima',
@@ -59,8 +59,8 @@ export function failed(failure: string, line: number | null = 3) {
 /** A table treated from the Sankhya's: Notas e pedidos, with its columns and nothing read it yet. */
 export function notas(fields: Record<string, unknown> = {}): TreatedTable {
   return TreatedTable.parse({
-    layer: 'tratado',
-    name: 'sankhya_notas',
+    layer: 'silver',
+    name: 'sankhya__notas',
     label: 'Notas e pedidos',
     connectionId: connection().id,
     description: 'Notas fiscais do Sankhya',
@@ -79,7 +79,7 @@ export function notas(fields: Record<string, unknown> = {}): TreatedTable {
 /** A treatment of the company: Venda, with nothing bound and no proposal until `fields` say so. */
 export function venda(fields: Record<string, unknown> = {}): TreatedTable {
   return TreatedTable.parse({
-    layer: 'negocio',
+    layer: 'gold',
     id: MODEL_ID,
     name: 'venda',
     description: 'O que conta como venda',

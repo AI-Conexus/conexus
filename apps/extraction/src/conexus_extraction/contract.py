@@ -201,7 +201,7 @@ class AcceptedValues(t.TypedDict):
 
 
 class Published(t.TypedDict):
-    layer: t.Literal["tratado", "negocio"]
+    layer: t.Literal["silver", "gold"]
     table: str
     column: str
 
@@ -241,7 +241,7 @@ class Read(t.TypedDict):
 
 class TreatModel(t.TypedDict):
     name: str
-    layer: t.Literal["tratado", "negocio"]
+    layer: t.Literal["silver", "gold"]
     table: str
     sql: str
     after: list[str]

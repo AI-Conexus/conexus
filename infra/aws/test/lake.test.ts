@@ -38,7 +38,7 @@ test('o modelo leva só as peças da empresa', () => {
     TableBucketName: 'conexus-{LakeId}',
     Tags: [{ Key: 'conexus-empresa', Value: '{CompanyId}' }],
   })
-  for (const area of ['Raw', 'Current', 'Tratado', 'Negocio']) {
+  for (const area of ['Raw', 'Bronze', 'Silver', 'Gold']) {
     assert.equal(find(lake, area).Properties.Namespace, area.toLowerCase())
   }
   assert.partialDeepStrictEqual(find(lake, 'Reader').Properties, {
@@ -61,7 +61,7 @@ test('o modelo leva só as peças da empresa', () => {
     Principal: reader,
     Resource: { Catalog: { Id: catalogId } },
   })
-  for (const area of ['Current', 'Tratado', 'Negocio']) {
+  for (const area of ['Bronze', 'Silver', 'Gold']) {
     assert.deepEqual(find(lake, `Describe${area}`).Properties, {
       Permissions: ['DESCRIBE'],
       PermissionsWithGrantOption: [],
@@ -77,8 +77,8 @@ const CHANGED_BY_THE_WRITER = [
   'catalog/s3tablescatalog/conexus-{LakeId}',
   'database/s3tablescatalog/conexus-{LakeId}/raw',
   'table/s3tablescatalog/conexus-{LakeId}/raw/*',
-  'database/s3tablescatalog/conexus-{LakeId}/current',
-  'table/s3tablescatalog/conexus-{LakeId}/current/*',
+  'database/s3tablescatalog/conexus-{LakeId}/bronze',
+  'table/s3tablescatalog/conexus-{LakeId}/bronze/*',
 ].map((resource) => `arn:aws:glue:${REGION}:${ACCOUNT}:${resource}`)
 
 test('o papel que escreve', () => {
@@ -106,7 +106,7 @@ test('o papel que escreve', () => {
       [
         'WriteTheCompanyTables',
         ['<Bucket.TableBucketARN>', '<Bucket.TableBucketARN>/table/*'],
-        { StringEquals: { 's3tables:namespace': ['raw', 'current'] } },
+        { StringEquals: { 's3tables:namespace': ['raw', 'bronze'] } },
       ],
       [
         'TheCompanyCatalog',
@@ -157,10 +157,10 @@ function onTheBucket(action: string, namespace?: string): Call {
 test('o que escreve só cria e grava tabela em raw e current, e abre o depósito sem área', () => {
   const writer = statementsOf(find(lake, 'Writer'))
   for (const action of TABLE_ACTIONS) {
-    for (const area of ['raw', 'current']) {
+    for (const area of ['raw', 'bronze']) {
       assert.equal(allows(writer, onTheBucket(action, area)), true, `${action} ${area}`)
     }
-    for (const area of ['tratado', 'negocio', undefined]) {
+    for (const area of ['silver', 'gold', undefined]) {
       assert.equal(allows(writer, onTheBucket(action, area)), false, `${action} ${area}`)
     }
   }
@@ -171,7 +171,7 @@ test('o que escreve só cria e grava tabela em raw e current, e abre o depósito
 
 test('o que escreve muda a tabela das duas áreas do próprio lago, em cada recurso que o Glue pede', () => {
   const writer = roleOf('Writer', 'lagodeaaaaaa')
-  for (const area of ['raw', 'current']) {
+  for (const area of ['raw', 'bronze']) {
     const of = { action: 'glue:UpdateTable', bucket: 'conexus-lagodeaaaaaa', area }
     assert.deepEqual(refusedGlueResources(writer, of), [], area)
   }
@@ -182,14 +182,14 @@ test('o que escreve não muda tabela de outro lago nem das áreas do tratamento'
   const glue = `arn:aws:glue:${REGION}:${ACCOUNT}`
   const other = 's3tablescatalog/conexus-lagodebbbbbb'
   const update = 'glue:UpdateTable'
-  const ofB = { action: update, bucket: 'conexus-lagodebbbbbb', area: 'current' }
+  const ofB = { action: update, bucket: 'conexus-lagodebbbbbb', area: 'bronze' }
   assert.deepEqual(refusedGlueResources(writer, ofB), [
     `${glue}:catalog/${other}`,
-    `${glue}:database/${other}/current`,
-    `${glue}:table/${other}/current/notas`,
+    `${glue}:database/${other}/bronze`,
+    `${glue}:table/${other}/bronze/notas`,
   ])
   const own = 's3tablescatalog/conexus-lagodeaaaaaa'
-  for (const area of ['tratado', 'negocio']) {
+  for (const area of ['silver', 'gold']) {
     const of = { action: update, bucket: 'conexus-lagodeaaaaaa', area }
     assert.deepEqual(refusedGlueResources(writer, of), [
       `${glue}:database/${own}/${area}`,
@@ -215,7 +215,7 @@ test('o que escreve grava nas duas áreas pelo Lake Formation', () => {
   const catalogId = `${ACCOUNT}:s3tablescatalog/conexus-{LakeId}`
   for (const [area, name] of [
     ['Raw', 'raw'],
-    ['Current', 'current'],
+    ['Bronze', 'bronze'],
   ]) {
     assert.deepEqual(find(lake, `WriterWrites${area}`).Properties, {
       Permissions: ['SELECT', 'INSERT', 'DELETE', 'DESCRIBE', 'ALTER'],

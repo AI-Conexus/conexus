@@ -1,4 +1,4 @@
-import { AutomationFailureCode } from '@conexus/hub-api'
+import { AutomationFailureCode, MODEL_NAME_PATTERN } from '@conexus/hub-api'
 import type { AnyColumn } from 'drizzle-orm'
 import { sql } from 'drizzle-orm'
 import {
@@ -80,7 +80,7 @@ export const notification = notifications.table(
     ),
     check(
       'notification_treatment',
-      sql`(${TREATMENT_KINDS}) = (${table.modelName} is not null and ${table.modelName} ~ '^(tratado|negocio)__[a-z][a-z0-9_]{0,59}$')
+      sql`(${TREATMENT_KINDS}) = (${table.modelName} is not null and ${table.modelName} ~ ${sql.raw(`'${MODEL_NAME_PATTERN.source}'`)})
         and (${AUTOMATION_KINDS} or (${table.projectId} is null and ${table.conversationId} is null and ${table.failureCode} is null))`,
     ),
     // What each kind carries, as `NotificationRow` reads it: one bad row would fail the whole bell.

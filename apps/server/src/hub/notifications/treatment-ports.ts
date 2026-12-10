@@ -7,7 +7,7 @@ import type { ReadTx } from '../../platform/database.ts'
 export type TreatmentNews = Readonly<{
   companyId: CompanyId
   runId: TreatmentRunId
-  /** The model's name, `tratado__<table>` or `negocio__<table>`, which the table's check keeps well formed. */
+  /** The model's name, `silver__<table>` or `gold__<table>`, which the table's check keeps well formed. */
   name: string
   kind: 'HELD' | 'BACK'
   recipients: readonly PersonId[]

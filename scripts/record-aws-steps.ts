@@ -285,7 +285,7 @@ export async function recordTables(world: World) {
   const made = await world.tables.send(new CreateTableBucketCommand({ name: bucket }))
   if (made.arn !== arn) throw new Error('the table bucket has another address than the Hub builds')
   try {
-    for (const namespace of ['raw', 'current']) {
+    for (const namespace of ['raw', 'bronze']) {
       await world.tables.send(
         new CreateNamespaceCommand({ tableBucketARN: arn, namespace: [namespace] }),
       )
@@ -315,7 +315,7 @@ async function clearBucket(world: World, arn: string) {
       new DeleteTableCommand({ tableBucketARN: arn, namespace: namespace?.[0], name }),
     )
   }
-  for (const namespace of ['raw', 'current']) {
+  for (const namespace of ['raw', 'bronze']) {
     await world.tables.send(new DeleteNamespaceCommand({ tableBucketARN: arn, namespace }))
   }
   await world.tables.send(new DeleteTableBucketCommand({ tableBucketARN: arn }))

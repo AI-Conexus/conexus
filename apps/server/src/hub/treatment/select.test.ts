@@ -9,13 +9,13 @@ function ref(layer: string, table: string) {
 }
 
 const GRAPH: ModelGraph = [
-  { name: ModelName.parse('tratado__sankhya_notas'), inputs: [ref('current', 'sankhya_notas')] },
+  { name: ModelName.parse('silver__sankhya__notas'), inputs: [ref('bronze', 'sankhya__notas')] },
   {
-    name: ModelName.parse('tratado__sankhya_parceiros'),
-    inputs: [ref('current', 'sankhya_parceiros')],
+    name: ModelName.parse('silver__sankhya__parceiros'),
+    inputs: [ref('bronze', 'sankhya__parceiros')],
   },
-  { name: ModelName.parse('negocio__venda'), inputs: [ref('tratado', 'sankhya_notas')] },
-  { name: ModelName.parse('negocio__painel'), inputs: [ref('negocio', 'venda')] },
+  { name: ModelName.parse('gold__venda'), inputs: [ref('silver', 'sankhya__notas')] },
+  { name: ModelName.parse('gold__painel'), inputs: [ref('gold', 'venda')] },
 ]
 
 function last(entries: Record<string, 'BUILT' | 'FAILED' | 'SKIPPED'>): LastStatus {
@@ -23,46 +23,46 @@ function last(entries: Record<string, 'BUILT' | 'FAILED' | 'SKIPPED'>): LastStat
 }
 
 const ALL_BUILT = last({
-  tratado__sankhya_notas: 'BUILT',
-  tratado__sankhya_parceiros: 'BUILT',
-  negocio__venda: 'BUILT',
-  negocio__painel: 'BUILT',
+  silver__sankhya__notas: 'BUILT',
+  silver__sankhya__parceiros: 'BUILT',
+  gold__venda: 'BUILT',
+  gold__painel: 'BUILT',
 })
 
 test('a seleção: os modelos abaixo da tabela copiada, até o último que a lê por outro modelo', () => {
-  assert.deepEqual(selection(GRAPH, [ref('current', 'sankhya_notas')], ALL_BUILT), [
-    'tratado__sankhya_notas',
-    'negocio__venda',
-    'negocio__painel',
+  assert.deepEqual(selection(GRAPH, [ref('bronze', 'sankhya__notas')], ALL_BUILT), [
+    'silver__sankhya__notas',
+    'gold__venda',
+    'gold__painel',
   ])
-  assert.deepEqual(selection(GRAPH, [ref('current', 'sankhya_parceiros')], ALL_BUILT), [
-    'tratado__sankhya_parceiros',
+  assert.deepEqual(selection(GRAPH, [ref('bronze', 'sankhya__parceiros')], ALL_BUILT), [
+    'silver__sankhya__parceiros',
   ])
 })
 
 test('a seleção: nada a tratar quando a tabela copiada não tem modelo e tudo foi gravado', () => {
-  assert.deepEqual(selection(GRAPH, [ref('current', 'sankhya_vendedores')], ALL_BUILT), [])
-  assert.deepEqual(selection([], [ref('current', 'sankhya_notas')], new Map()), [])
+  assert.deepEqual(selection(GRAPH, [ref('bronze', 'sankhya__vendedores')], ALL_BUILT), [])
+  assert.deepEqual(selection([], [ref('bronze', 'sankhya__notas')], new Map()), [])
 })
 
 test('a seleção: o nunca gravado e o que falhou ou pulou por último entram, com o que está abaixo deles', () => {
   assert.deepEqual(
     selection(
       GRAPH,
-      [ref('current', 'sankhya_parceiros')],
-      last({ ...Object.fromEntries(ALL_BUILT), negocio__venda: 'FAILED' }),
+      [ref('bronze', 'sankhya__parceiros')],
+      last({ ...Object.fromEntries(ALL_BUILT), gold__venda: 'FAILED' }),
     ),
-    ['tratado__sankhya_parceiros', 'negocio__venda', 'negocio__painel'],
+    ['silver__sankhya__parceiros', 'gold__venda', 'gold__painel'],
   )
   assert.deepEqual(
     selection(
       GRAPH,
-      [ref('current', 'sankhya_parceiros')],
-      last({ ...Object.fromEntries(ALL_BUILT), negocio__painel: 'SKIPPED' }),
+      [ref('bronze', 'sankhya__parceiros')],
+      last({ ...Object.fromEntries(ALL_BUILT), gold__painel: 'SKIPPED' }),
     ),
-    ['tratado__sankhya_parceiros', 'negocio__painel'],
+    ['silver__sankhya__parceiros', 'gold__painel'],
   )
-  const firstLake = selection(GRAPH, [ref('current', 'sankhya_parceiros')], new Map())
+  const firstLake = selection(GRAPH, [ref('bronze', 'sankhya__parceiros')], new Map())
   assert.deepEqual(
     firstLake,
     GRAPH.map(({ name }) => name),
@@ -70,7 +70,7 @@ test('a seleção: o nunca gravado e o que falhou ou pulou por último entram, c
 })
 
 test('a seleção: uma tabela copiada sem molde e sem leitor não junta os não gravados (critério 26)', () => {
-  const failed = last({ ...Object.fromEntries(ALL_BUILT), negocio__venda: 'FAILED' })
-  assert.deepEqual(selection(GRAPH, [ref('current', 'sankhya_vendedores')], failed), [])
-  assert.deepEqual(selection(GRAPH, [ref('current', 'sankhya_vendedores')], new Map()), [])
+  const failed = last({ ...Object.fromEntries(ALL_BUILT), gold__venda: 'FAILED' })
+  assert.deepEqual(selection(GRAPH, [ref('bronze', 'sankhya__vendedores')], failed), [])
+  assert.deepEqual(selection(GRAPH, [ref('bronze', 'sankhya__vendedores')], new Map()), [])
 })

@@ -53,7 +53,7 @@ export const TABS = {
 } as const
 export const COLUMN_COLUMNS = ['Coluna', 'Tipo', 'Descrição'] as const
 export const COLUMNS_LABEL = 'Colunas da tabela'
-const LAYER_NAMES = { current: 'Copiado', tratado: 'Tratado', negocio: 'Negócio' } as const
+const LAYER_NAMES = { bronze: 'Copiado', silver: 'Tratado', gold: 'Negócio' } as const
 export const LAST_RUN = 'Última rodada'
 export const ACTIVE = 'Ligada'
 export const NO_ACTIVE = 'Nenhuma versão ligada'
@@ -139,7 +139,7 @@ export function versionLine(version: {
 
 /** A table the SQL reads by its place: a treated table shows its label when the list gives it. */
 export function refText(ref: TableRef, label: string | null = null): string {
-  return `${LAYER_NAMES[ref.layer]} › ${ref.layer === 'tratado' ? (label ?? ref.table) : ref.table}`
+  return `${LAYER_NAMES[ref.layer]} › ${ref.layer === 'silver' ? (label ?? ref.table) : ref.table}`
 }
 
 /** The line a table shows under its name: its rows and hour, why the last round did not build it, or that it waits. */

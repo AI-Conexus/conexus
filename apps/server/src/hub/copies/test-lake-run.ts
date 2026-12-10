@@ -144,6 +144,7 @@ export async function runsOn(
     return [a.companyId]
   }
   const runs = createLakeRuns({
+    treatable: hub.config.aws.treatable,
     ...{ database: hub.test.database, source: hub.connectors.copies },
     ...{ tasks: ports.tasks, tables: ports.tables, queue: ports.queue, log, companies },
     clock: a.clock,
@@ -303,6 +304,7 @@ function heldDatabase(on: LakeRunOn) {
 export function heldStart(t: TestContext, on: LakeRunOn) {
   const held = heldDatabase(on)
   const runs = createLakeRuns({
+    treatable: on.hub.config.aws.treatable,
     ...{ database: held.database, source: on.hub.connectors.copies },
     ...{ queue: on.ports.queue, log: silent, clock: testClock(), companies: on.companies },
     ...{ tables: on.ports.tables, publications: async () => null },
@@ -325,6 +327,7 @@ export function runsWith(
   change: Partial<Parameters<typeof createLakeRuns>[0]>,
 ) {
   const runs = createLakeRuns({
+    treatable: on.hub.config.aws.treatable,
     ...{ database: on.hub.test.database, source: on.hub.connectors.copies },
     ...{ tasks: on.ports.tasks, tables: on.ports.tables, queue: on.ports.queue },
     ...{ log: silent, clock: testClock(), companies: on.companies },

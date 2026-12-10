@@ -128,19 +128,19 @@ test('dublê da AWS: a rodada, do parâmetro à mensagem do fim', async (t) => {
 
 test('dublê da AWS: as tabelas do lago, listadas e apagadas, e a que falta conta como apagada', async (t) => {
   const { aws, server } = await served(t)
-  server.seedTables('raw/vendas', 'current/vendas')
+  server.seedTables('raw/vendas', 'bronze/vendas')
   const listed = await aws.tables.list(AT, LAKE)
   assert.deepEqual(listed, {
     kind: 'DONE',
     value: [
       { namespace: 'raw', name: 'vendas' },
-      { namespace: 'current', name: 'vendas' },
+      { namespace: 'bronze', name: 'vendas' },
     ],
   })
   const done = { kind: 'DONE', value: undefined }
   assert.deepEqual(await aws.tables.drop(AT, LAKE, { namespace: 'raw', name: 'vendas' }), done)
   assert.deepEqual(await aws.tables.drop(AT, LAKE, { namespace: 'raw', name: 'vendas' }), done)
-  assert.deepEqual(server.tables(), ['current/vendas'])
+  assert.deepEqual(server.tables(), ['bronze/vendas'])
 })
 
 test('dublê da AWS: a cerca do lago recusa a tarefa e a tabela fora do lago da sessão, como o IAM', async (t) => {

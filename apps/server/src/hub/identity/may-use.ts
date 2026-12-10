@@ -78,7 +78,7 @@ function holdsConnectors(role: Role): boolean {
  */
 export type GrantedReach = Readonly<{
   uses(target: Target): boolean
-  /** A table of the `current` layer the person reads. */
+  /** A table of the `bronze` layer the person reads. */
   readsTable(tableId: LakeTableId): boolean
 }>
 
@@ -165,7 +165,7 @@ export function mayUseOn(deps: { database: Database; reachOf: () => ReachOf }) {
   }
 
   /**
-   * Which of the company's `current` tables the person reads: all of them, and what is not copied
+   * Which of the company's `bronze` tables the person reads: all of them, and what is not copied
    * yet, for an owner or an administrator; for anyone else, of `tableIds`, those granted to them.
    */
   async function mayReadTables(

@@ -12,7 +12,7 @@ test('uma empresa nunca lê nem muda acesso de outra, e não dá acesso a grupo 
   const bruno = await personOn(hub, BRUNO)
   const beta = await plantCompany(hub.test, bruno.id, 'Beta')
   const diretoria = await groupsOf(hub, beta).made(bruno, 'Diretoria')
-  const layer = { ...NO_LAKE, current: { kind: 'LAYER' } }
+  const layer = { ...NO_LAKE, bronze: { kind: 'LAYER' } }
   const inBeta = grantsOf(hub, beta)
   assert.equal(
     (await inBeta.lake(bruno, { kind: 'TEAM', teamId: diretoria }, layer)).statusCode,

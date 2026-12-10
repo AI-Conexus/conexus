@@ -110,12 +110,12 @@ const RESOURCE: Record<LakeKind, (row: Row, names: Names) => LakeResource | null
   LAYER: ({ layer }) => (layer === null ? null : { kind: 'AREA', area: layer }),
   LAKE_TABLE: ({ layer, lakeTableId }, { tables }) => {
     const table = lakeTableId === null ? undefined : tables.get(lakeTableId)
-    if (table === undefined || layer === null || layer === 'negocio') return null
+    if (table === undefined || layer === null || layer === 'gold') return null
     return { kind: 'TABLE', area: layer, table }
   },
   TREATMENT_MODEL: ({ treatmentModelId }, { models }) => {
     const table = treatmentModelId === null ? undefined : models.get(treatmentModelId)
-    return table === undefined ? null : { kind: 'TABLE', area: 'negocio', table }
+    return table === undefined ? null : { kind: 'TABLE', area: 'gold', table }
   },
 }
 
@@ -143,12 +143,10 @@ async function lakeMarksOf(
   })
   const tables: TablePlace[] = [
     ...[...names.tables.values()].flatMap((table) => [
-      { kind: 'TABLE', area: 'current', table } as const,
-      { kind: 'TABLE', area: 'tratado', table } as const,
+      { kind: 'TABLE', area: 'bronze', table } as const,
+      { kind: 'TABLE', area: 'silver', table } as const,
     ]),
-    ...[...names.models.values()].map(
-      (table) => ({ kind: 'TABLE', area: 'negocio', table }) as const,
-    ),
+    ...[...names.models.values()].map((table) => ({ kind: 'TABLE', area: 'gold', table }) as const),
   ]
   return { marks, tables }
 }

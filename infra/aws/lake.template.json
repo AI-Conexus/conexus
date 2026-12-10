@@ -46,10 +46,10 @@
         }
       }
     },
-    "Current": {
+    "Bronze": {
       "Type": "AWS::S3Tables::Namespace",
       "Properties": {
-        "Namespace": "current",
+        "Namespace": "bronze",
         "TableBucketARN": {
           "Fn::GetAtt": [
             "Bucket",
@@ -58,10 +58,10 @@
         }
       }
     },
-    "Tratado": {
+    "Silver": {
       "Type": "AWS::S3Tables::Namespace",
       "Properties": {
-        "Namespace": "tratado",
+        "Namespace": "silver",
         "TableBucketARN": {
           "Fn::GetAtt": [
             "Bucket",
@@ -70,10 +70,10 @@
         }
       }
     },
-    "Negocio": {
+    "Gold": {
       "Type": "AWS::S3Tables::Namespace",
       "Properties": {
-        "Namespace": "negocio",
+        "Namespace": "gold",
         "TableBucketARN": {
           "Fn::GetAtt": [
             "Bucket",
@@ -769,7 +769,7 @@
                     "StringEquals": {
                       "s3tables:namespace": [
                         "raw",
-                        "current"
+                        "bronze"
                       ]
                     }
                   },
@@ -1058,7 +1058,7 @@
                           {
                             "Ref": "LakeId"
                           },
-                          "/current"
+                          "/bronze"
                         ]
                       ]
                     },
@@ -1082,7 +1082,7 @@
                           {
                             "Ref": "LakeId"
                           },
-                          "/current/*"
+                          "/bronze/*"
                         ]
                       ]
                     }
@@ -1433,7 +1433,7 @@
                           {
                             "Ref": "LakeId"
                           },
-                          "/tratado"
+                          "/silver"
                         ]
                       ]
                     },
@@ -1457,7 +1457,7 @@
                           {
                             "Ref": "LakeId"
                           },
-                          "/negocio"
+                          "/gold"
                         ]
                       ]
                     }
@@ -1494,7 +1494,7 @@
                           {
                             "Ref": "LakeId"
                           },
-                          "/tratado/*"
+                          "/silver/*"
                         ]
                       ]
                     },
@@ -1518,7 +1518,7 @@
                           {
                             "Ref": "LakeId"
                           },
-                          "/negocio/*"
+                          "/gold/*"
                         ]
                       ]
                     }
@@ -1533,8 +1533,8 @@
                   "Condition": {
                     "StringEquals": {
                       "s3tables:namespace": [
-                        "tratado",
-                        "negocio"
+                        "silver",
+                        "gold"
                       ]
                     }
                   },
@@ -1582,7 +1582,7 @@
                           {
                             "Ref": "LakeId"
                           },
-                          "/current"
+                          "/bronze"
                         ]
                       ]
                     },
@@ -1606,7 +1606,7 @@
                           {
                             "Ref": "LakeId"
                           },
-                          "/current/*"
+                          "/bronze/*"
                         ]
                       ]
                     }
@@ -1838,10 +1838,10 @@
         }
       },
       "DependsOn": [
-        "Current"
+        "Bronze"
       ]
     },
-    "DescribeCurrent": {
+    "DescribeBronze": {
       "Type": "AWS::LakeFormation::PrincipalPermissions",
       "Properties": {
         "Permissions": [
@@ -1872,15 +1872,15 @@
                 ]
               ]
             },
-            "Name": "current"
+            "Name": "bronze"
           }
         }
       },
       "DependsOn": [
-        "Current"
+        "Bronze"
       ]
     },
-    "DescribeTratado": {
+    "DescribeSilver": {
       "Type": "AWS::LakeFormation::PrincipalPermissions",
       "Properties": {
         "Permissions": [
@@ -1911,15 +1911,15 @@
                 ]
               ]
             },
-            "Name": "tratado"
+            "Name": "silver"
           }
         }
       },
       "DependsOn": [
-        "Tratado"
+        "Silver"
       ]
     },
-    "DescribeNegocio": {
+    "DescribeGold": {
       "Type": "AWS::LakeFormation::PrincipalPermissions",
       "Properties": {
         "Permissions": [
@@ -1950,15 +1950,15 @@
                 ]
               ]
             },
-            "Name": "negocio"
+            "Name": "gold"
           }
         }
       },
       "DependsOn": [
-        "Negocio"
+        "Gold"
       ]
     },
-    "GranterGrantsInCurrent": {
+    "GranterGrantsInBronze": {
       "Type": "AWS::LakeFormation::PrincipalPermissions",
       "Properties": {
         "Permissions": [
@@ -1993,16 +1993,16 @@
                 ]
               ]
             },
-            "DatabaseName": "current",
+            "DatabaseName": "bronze",
             "TableWildcard": {}
           }
         }
       },
       "DependsOn": [
-        "Current"
+        "Bronze"
       ]
     },
-    "GranterGrantsInTratado": {
+    "GranterGrantsInSilver": {
       "Type": "AWS::LakeFormation::PrincipalPermissions",
       "Properties": {
         "Permissions": [
@@ -2037,16 +2037,16 @@
                 ]
               ]
             },
-            "DatabaseName": "tratado",
+            "DatabaseName": "silver",
             "TableWildcard": {}
           }
         }
       },
       "DependsOn": [
-        "Tratado"
+        "Silver"
       ]
     },
-    "GranterGrantsInNegocio": {
+    "GranterGrantsInGold": {
       "Type": "AWS::LakeFormation::PrincipalPermissions",
       "Properties": {
         "Permissions": [
@@ -2081,13 +2081,13 @@
                 ]
               ]
             },
-            "DatabaseName": "negocio",
+            "DatabaseName": "gold",
             "TableWildcard": {}
           }
         }
       },
       "DependsOn": [
-        "Negocio"
+        "Gold"
       ]
     },
     "WriterDescribesRaw": {
@@ -2173,7 +2173,7 @@
         "Raw"
       ]
     },
-    "WriterDescribesCurrent": {
+    "WriterDescribesBronze": {
       "Type": "AWS::LakeFormation::PrincipalPermissions",
       "Properties": {
         "Permissions": [
@@ -2204,15 +2204,15 @@
                 ]
               ]
             },
-            "Name": "current"
+            "Name": "bronze"
           }
         }
       },
       "DependsOn": [
-        "Current"
+        "Bronze"
       ]
     },
-    "WriterWritesCurrent": {
+    "WriterWritesBronze": {
       "Type": "AWS::LakeFormation::PrincipalPermissions",
       "Properties": {
         "Permissions": [
@@ -2247,16 +2247,16 @@
                 ]
               ]
             },
-            "DatabaseName": "current",
+            "DatabaseName": "bronze",
             "TableWildcard": {}
           }
         }
       },
       "DependsOn": [
-        "Current"
+        "Bronze"
       ]
     },
-    "TreaterDescribesCurrent": {
+    "TreaterDescribesBronze": {
       "Type": "AWS::LakeFormation::PrincipalPermissions",
       "Properties": {
         "Permissions": [
@@ -2287,15 +2287,15 @@
                 ]
               ]
             },
-            "Name": "current"
+            "Name": "bronze"
           }
         }
       },
       "DependsOn": [
-        "Current"
+        "Bronze"
       ]
     },
-    "TreaterReadsCurrent": {
+    "TreaterReadsBronze": {
       "Type": "AWS::LakeFormation::PrincipalPermissions",
       "Properties": {
         "Permissions": [
@@ -2327,16 +2327,16 @@
                 ]
               ]
             },
-            "DatabaseName": "current",
+            "DatabaseName": "bronze",
             "TableWildcard": {}
           }
         }
       },
       "DependsOn": [
-        "Current"
+        "Bronze"
       ]
     },
-    "TreaterCreatesInTratado": {
+    "TreaterCreatesInSilver": {
       "Type": "AWS::LakeFormation::PrincipalPermissions",
       "Properties": {
         "Permissions": [
@@ -2368,15 +2368,15 @@
                 ]
               ]
             },
-            "Name": "tratado"
+            "Name": "silver"
           }
         }
       },
       "DependsOn": [
-        "Tratado"
+        "Silver"
       ]
     },
-    "TreaterSwapsInTratado": {
+    "TreaterSwapsInSilver": {
       "Type": "AWS::LakeFormation::PrincipalPermissions",
       "Properties": {
         "Permissions": [
@@ -2412,16 +2412,16 @@
                 ]
               ]
             },
-            "DatabaseName": "tratado",
+            "DatabaseName": "silver",
             "TableWildcard": {}
           }
         }
       },
       "DependsOn": [
-        "Tratado"
+        "Silver"
       ]
     },
-    "TreaterCreatesInNegocio": {
+    "TreaterCreatesInGold": {
       "Type": "AWS::LakeFormation::PrincipalPermissions",
       "Properties": {
         "Permissions": [
@@ -2453,15 +2453,15 @@
                 ]
               ]
             },
-            "Name": "negocio"
+            "Name": "gold"
           }
         }
       },
       "DependsOn": [
-        "Negocio"
+        "Gold"
       ]
     },
-    "TreaterSwapsInNegocio": {
+    "TreaterSwapsInGold": {
       "Type": "AWS::LakeFormation::PrincipalPermissions",
       "Properties": {
         "Permissions": [
@@ -2497,13 +2497,13 @@
                 ]
               ]
             },
-            "DatabaseName": "negocio",
+            "DatabaseName": "gold",
             "TableWildcard": {}
           }
         }
       },
       "DependsOn": [
-        "Negocio"
+        "Gold"
       ]
     }
   },

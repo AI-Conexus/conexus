@@ -67,7 +67,7 @@ test('o que lê saiu', async (t) => {
     ['GET', `${project}/copies`],
     ['PUT', `${project}/copies/${copyId}`],
     ['DELETE', `${project}/copies/${copyId}`],
-    ['GET', `${project}/copy-tables/sankhya_vendas/rows`],
+    ['GET', `${project}/copy-tables/sankhya__vendas/rows`],
   ])
   notInContract([
     ...['listCopies', 'listCopyRuns', 'sampleCopy', 'listCopyReaders', 'setRoleCopies'],

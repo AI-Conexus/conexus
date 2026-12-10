@@ -13,8 +13,8 @@ from pyiceberg.table import Table
 from conexus_extraction.target import ARRIVAL, ROUND, ROUND_PREFIX
 from tests.conftest import Task
 
-NOTAS = ("TGFCAB", "sankhya_notas")
-NFE = ("TGFNFE", "sankhya_notas_nfe")
+NOTAS = ("TGFCAB", "sankhya__notas")
+NFE = ("TGFNFE", "sankhya__notas_nfe")
 SDC = {
     "_sdc_extracted_at",
     "_sdc_received_at",
@@ -54,8 +54,8 @@ def _when_marked(table: Table, said: str = "complete") -> tuple[dict[str, t.Any]
 def test_a_passada_inteira_chega_a_bruta(task: Task) -> None:
     spec = task.spec(NOTAS)
     assert task.run(spec) == 0
-    source = task.source(spec)["sankhya_notas"]
-    raw = task.lake.load_table(("raw", "sankhya_notas"))
+    source = task.source(spec)["sankhya__notas"]
+    raw = task.lake.load_table(("raw", "sankhya__notas"))
     lake = raw.scan().to_arrow()
     assert lake.num_rows == len(source)
     assert {"_sdc_sequence", "_sdc_table_version"} <= set(lake.column_names)
@@ -71,8 +71,8 @@ def test_a_passada_inteira_chega_a_bruta(task: Task) -> None:
 def test_a_tabela_larga(task: Task) -> None:
     spec = task.spec(NOTAS)
     assert task.run(spec) == 0
-    source = task.source(spec)["sankhya_notas"]
-    lake = task.lake.load_table(("raw", "sankhya_notas")).scan().to_arrow()
+    source = task.source(spec)["sankhya__notas"]
+    lake = task.lake.load_table(("raw", "sankhya__notas")).scan().to_arrow()
     assert len(set(lake.column_names) - SDC) == 450
     assert set(lake.column_names) - SDC == set(source[0])
     assert lake.num_rows == len(source)
@@ -80,11 +80,11 @@ def test_a_tabela_larga(task: Task) -> None:
 
 def test_a_origem_e_o_rotulo_no_catalogo(task: Task) -> None:
     assert task.run(task.spec(NOTAS, NFE)) == 0
-    for area in ("raw", "current"):
-        notas = task.lake.load_table((area, "sankhya_notas")).properties
+    for area in ("raw", "bronze"):
+        notas = task.lake.load_table((area, "sankhya__notas")).properties
         assert notas["conexus.origem"] == "TGFCAB"
         assert notas["conexus.rotulo"] == "Notas e pedidos"
-        nfe = task.lake.load_table((area, "sankhya_notas_nfe")).properties
+        nfe = task.lake.load_table((area, "sankhya__notas_nfe")).properties
         assert nfe["conexus.significado.xml"] == "NFE_XML"
         assert "conexus.significado.xml" not in notas
 
@@ -92,8 +92,8 @@ def test_a_origem_e_o_rotulo_no_catalogo(task: Task) -> None:
 def test_o_xml_inteiro(task: Task) -> None:
     spec = task.spec(NFE)
     assert task.run(spec) == 0
-    source = {row["nunota"]: row["xml"] for row in task.source(spec)["sankhya_notas_nfe"]}
-    lake = task.lake.load_table(("raw", "sankhya_notas_nfe")).scan().to_arrow()
+    source = {row["nunota"]: row["xml"] for row in task.source(spec)["sankhya__notas_nfe"]}
+    lake = task.lake.load_table(("raw", "sankhya__notas_nfe")).scan().to_arrow()
     copied = dict(
         zip(lake.column("nunota").to_pylist(), lake.column("xml").to_pylist(), strict=True)
     )
@@ -196,13 +196,13 @@ def test_o_binario_chega_igual(task: Task) -> None:
 def test_a_coluna_nova(task: Task) -> None:
     spec = task.spec(NOTAS)
     assert task.run(spec) == 0
-    before = task.lake.load_table(("raw", "sankhya_notas")).scan().to_arrow().num_rows
+    before = task.lake.load_table(("raw", "sankhya__notas")).scan().to_arrow().num_rows
     added = urllib.request.urlopen(
         urllib.request.Request(f"{task.double.origin}/__teste/colunas", method="POST")
     )
     column = json.loads(added.read())["coluna"].lower()
     assert task.run(task.spec(NOTAS)) == 0
-    lake = task.lake.load_table(("raw", "sankhya_notas")).scan().to_arrow()
+    lake = task.lake.load_table(("raw", "sankhya__notas")).scan().to_arrow()
     assert column in lake.column_names
     assert lake.column(column).to_pylist()[:before] == [None] * before
 
@@ -218,8 +218,8 @@ def test_a_coluna_que_some_fica(task: Task) -> None:
 def test_a_contagem_do_sistema_fica_no_registro_da_rodada(task: Task) -> None:
     spec = task.spec(NOTAS)
     assert task.run(spec) == 0
-    rows = len(task.source(spec)["sankhya_notas"])
-    marked = _when_marked(task.lake.load_table(("raw", "sankhya_notas")), "source")
+    rows = len(task.source(spec)["sankhya__notas"])
+    marked = _when_marked(task.lake.load_table(("raw", "sankhya__notas")), "source")
     assert marked is not None
     [record, _] = marked
     assert record["source"] == {"version": record["complete"], "before": rows, "after": rows}
@@ -259,7 +259,7 @@ CHANGED = [
 
 def _lake(task: Task) -> dict[str, tuple[str, list[t.Any], dict[str, str]]]:
     seen = {}
-    for space in ("raw", "current"):
+    for space in ("raw", "bronze"):
         table = task.lake.load_table((space, "teste_tipo"))
         rows = table.scan().to_arrow()
         seen[space] = (str(table.schema()), rows.to_pylist(), dict(table.properties))
@@ -316,5 +316,5 @@ def test_a_leitura_inteira_troca_a_coluna_na_mesma_tabela(task: Task) -> None:
     assert held[0] in _records(raw.properties), "the pending round records stay"
     rows = {row["codigo"]: row["qtd"] for row in raw.scan().to_arrow().to_pylist()}
     assert rows == {1: None, 2: Decimal("7.50")}
-    current = task.lake.load_table(("current", "teste_tipo"))
+    current = task.lake.load_table(("bronze", "teste_tipo"))
     assert str(current.schema().find_field("qtd").field_type) == "long", "the update replaces it"

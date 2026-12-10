@@ -15,7 +15,7 @@ const HELD_INSERT = `
 
 test('o Hub morto por SIGKILL entre a reserva do horário e o commit: a cópia segue vencida e outro Hub dá exatamente uma rodada', async (t) => {
   const on = await lakeRunOn(t)
-  const connection = await on.copied([{ source: 'TGFCAB', name: 'sankhya_notas' }], {
+  const connection = await on.copied([{ source: 'TGFCAB', name: 'sankhya__notas' }], {
     interval: '1h',
   })
   await dueIn(on, connection, '-1 minute')

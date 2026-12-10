@@ -18,7 +18,7 @@ import {
 } from './test-hub.tsx'
 
 const server = hubServer()
-const NOTAS = `${LIST}/treated/sankhya_notas`
+const NOTAS = `${LIST}/treated/sankhya__notas`
 const VENDA = `${LIST}/business/${MODEL_ID}`
 
 async function main() {
@@ -113,8 +113,8 @@ test('a leitura de uma tabela tratada em De onde vem sai na mesma fonte das outr
           versions: [
             bound({
               inputs: [
-                { layer: 'tratado', table: 'sankhya_notas' },
-                { layer: 'current', table: 'sankhya_notas' },
+                { layer: 'silver', table: 'sankhya__notas' },
+                { layer: 'bronze', table: 'sankhya__notas' },
               ],
             }),
           ],
@@ -125,7 +125,7 @@ test('a leitura de uma tabela tratada em De onde vem sai na mesma fonte das outr
   const page = await main()
   fireEvent.click(await page.findByRole('tab', { name: 'De onde vem' }))
   const treated = await page.findByRole('link', { name: 'Tratado › Notas e pedidos' })
-  const copied = await page.findByRole('link', { name: 'Copiado › sankhya_notas' })
+  const copied = await page.findByRole('link', { name: 'Copiado › sankhya__notas' })
   expect(treated.closest('.font-mono')).not.toBeNull()
   expect(copied.closest('.font-mono')).not.toBeNull()
 })

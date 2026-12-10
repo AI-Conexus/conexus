@@ -17,16 +17,16 @@ test('a lista de Dados: agrupada pela ligação, com o rótulo, o modo, o estado
   assert.deepEqual(
     tables.map((table) => [table.connection.name, table.name]),
     [
-      ['Filial', 'sankhya_filial_notas'],
-      ['Filial', 'sankhya_filial_notas_excluidas'],
-      ['Matriz', 'sankhya_notas'],
-      ['Matriz', 'sankhya_notas_excluidas'],
-      ['Matriz', 'sankhya_origens'],
-      ['Matriz', 'sankhya_parceiros'],
+      ['Filial', 'sankhya__filial_notas'],
+      ['Filial', 'sankhya__filial_notas_excluidas'],
+      ['Matriz', 'sankhya__notas'],
+      ['Matriz', 'sankhya__notas_excluidas'],
+      ['Matriz', 'sankhya__origens'],
+      ['Matriz', 'sankhya__parceiros'],
     ],
     'grouped by connection',
   )
-  const notas = named(tables, 'sankhya_notas')
+  const notas = named(tables, 'sankhya__notas')
   assert.deepEqual([notas.connection.id, notas.connection.connector], [matriz, 'sankhya'])
   assert.deepEqual([notas.source, notas.interval, notas.rows], ['TGFCAB', '24h', 3])
   assert.ok(notas.label.length > 0)
@@ -35,9 +35,9 @@ test('a lista de Dados: agrupada pela ligação, com o rótulo, o modo, o estado
   assert.equal(notas.columns.length, 450)
   assert.equal(notas.lastRun?.outcome, 'COMPLETE')
   assert.ok(notas.next !== null && !Number.isNaN(Date.parse(notas.next)), 'the clock says when')
-  const origens = tables.find((table) => table.name === 'sankhya_origens')
+  const origens = tables.find((table) => table.name === 'sankhya__origens')
   assert.deepEqual([origens?.startDate, origens?.mode], [null, { kind: 'FULL' }])
-  const manual = tables.find((table) => table.name === 'sankhya_filial_notas')
+  const manual = tables.find((table) => table.name === 'sankhya__filial_notas')
   assert.deepEqual([manual?.interval, manual?.next], ['MANUAL', null], 'MANUAL has no clock')
 })
 
@@ -46,7 +46,7 @@ test('a lista de Dados: a rodada aberta é RUNNING e as linhas são as da últim
   const { matriz } = await twoConnections(on)
   assert.equal((await on.run(matriz)).statusCode, 202)
   await on.hub.lakeRuns.idle()
-  const open = (await listed(on)).find((table) => table.name === 'sankhya_notas')
+  const open = (await listed(on)).find((table) => table.name === 'sankhya__notas')
   assert.deepEqual([open?.lastRun?.outcome, open?.rows], ['RUNNING', 3])
 })
 
@@ -54,15 +54,15 @@ test('as rodadas de uma tabela: as da ligação que a levaram, com as contagens 
   const on = await lakeCopyOn(t)
   const { matriz } = await twoConnections(on)
   assert.equal((await on.run(matriz)).statusCode, 202)
-  await finished(on, matriz, ['sankhya_notas'])
+  await finished(on, matriz, ['sankhya__notas'])
   await on.rows(
     `update copies.lake_table_run set read = 9, written = 7, whole = false
-     where table_id = (select id from copies.lake_table where name = 'sankhya_notas')
+     where table_id = (select id from copies.lake_table where name = 'sankhya__notas')
        and run_id = (select id from copies.lake_run where connection_id = $1 order by started_at desc limit 1)`,
     [matriz],
   )
   const tables = await listed(on)
-  const notas = await runsOf(on, named(tables, 'sankhya_notas'))
+  const notas = await runsOf(on, named(tables, 'sankhya__notas'))
   const counts = notas.map((run) =>
     run.outcome === 'COMPLETE' ? [run.whole, run.read, run.written] : [run.outcome],
   )
@@ -74,8 +74,8 @@ test('as rodadas de uma tabela: as da ligação que a levaram, com as contagens 
     ],
     'newest first, the table`s own counts',
   )
-  assert.equal((await runsOf(on, named(tables, 'sankhya_parceiros'))).length, 1)
-  assert.equal((await runsOf(on, named(tables, 'sankhya_filial_notas'))).length, 1)
+  assert.equal((await runsOf(on, named(tables, 'sankhya__parceiros'))).length, 1)
+  assert.equal((await runsOf(on, named(tables, 'sankhya__filial_notas'))).length, 1)
 })
 
 test('as rodadas de uma tabela: a máquina da rodada vai com ela, na lista e nas rodadas; a rodada sem medida leva null', async (t) => {
@@ -91,9 +91,9 @@ test('as rodadas de uma tabela: a máquina da rodada vai com ela, na lista e nas
       [0.97, 771],
     ] satisfies [number, number][],
   }
-  await finished(on, matriz, ['sankhya_notas'], machine)
+  await finished(on, matriz, ['sankhya__notas'], machine)
   const tables = await listed(on)
-  const notas = named(tables, 'sankhya_notas')
+  const notas = named(tables, 'sankhya__notas')
   assert.deepEqual(notas.lastRun?.outcome === 'COMPLETE' && notas.lastRun.machine, machine)
   const runs = await runsOf(on, notas)
   assert.deepEqual(
@@ -108,7 +108,7 @@ test('a lista de Dados: quem não lê a ligação não vê a tabela', async (t) 
   const url = `/api/companies/${on.companyId}/lake-tables`
   const connection = await on.linked()
   assert.equal((await on.put(connection, { tables: [NOTAS], ...DAILY })).statusCode, 200)
-  await finished(on, connection, ['sankhya_notas'])
+  await finished(on, connection, ['sankhya__notas'])
   const [row] = await on.rows(`select id from copies.lake_table`)
   assert.ok(row !== undefined)
 
@@ -116,7 +116,7 @@ test('a lista de Dados: quem não lê a ligação não vê a tabela', async (t) 
   for (const path of [url, `${url}/${row.id}/runs`]) {
     const refused = await read(on, path, stranger)
     assert.deepEqual([refused.statusCode, codeOf(refused)], [404, 'NOT_FOUND'], path)
-    assert.equal(refused.body.includes('sankhya_notas'), false, 'nothing of the table leaks')
+    assert.equal(refused.body.includes('sankhya__notas'), false, 'nothing of the table leaks')
   }
   const member = await on.member('Bia', 'member')
   assert.equal((await read(on, url, member)).statusCode, 200, 'every member reads')
@@ -133,22 +133,26 @@ test('a lista de Dados: a tabela desmarcada some na próxima leitura, com as rod
     200,
   )
   on.aws.seedTables(
-    'raw/sankhya_notas',
-    'current/sankhya_notas',
-    'raw/sankhya_parceiros',
-    'current/sankhya_parceiros',
+    'raw/sankhya__notas',
+    'bronze/sankhya__notas',
+    'raw/sankhya__parceiros',
+    'bronze/sankhya__parceiros',
   )
-  await finished(on, connection, ['sankhya_notas', 'sankhya_notas_excluidas', 'sankhya_parceiros'])
+  await finished(on, connection, [
+    'sankhya__notas',
+    'sankhya__notas_excluidas',
+    'sankhya__parceiros',
+  ])
   const before = Summaries.parse((await read(on, url)).json())
   assert.equal(before.length, 3)
-  const gone = before.find((table) => table.name === 'sankhya_notas')
+  const gone = before.find((table) => table.name === 'sankhya__notas')
   assert.ok(gone !== undefined)
 
   assert.equal((await on.put(connection, { tables: [PARCEIROS], ...DAILY })).statusCode, 200)
   const after = Summaries.parse((await read(on, url)).json())
   assert.deepEqual(
     after.map((table) => table.name),
-    ['sankhya_parceiros'],
+    ['sankhya__parceiros'],
   )
   const runs = await read(on, `${url}/${gone.id}/runs`)
   assert.deepEqual([runs.statusCode, codeOf(runs)], [404, 'NOT_FOUND'])
@@ -162,12 +166,12 @@ test('a lista de Dados: a tabela cuja origem o kit deixou de declarar sai da lis
     200,
   )
   const [row] = await on.rows(
-    `update copies.lake_table set source_table = 'TGFZZZ' where name = 'sankhya_parceiros' returning id`,
+    `update copies.lake_table set source_table = 'TGFZZZ' where name = 'sankhya__parceiros' returning id`,
   )
   const tables = await listed(on)
   assert.deepEqual(
     tables.map((table) => table.name),
-    ['sankhya_notas', 'sankhya_notas_excluidas'],
+    ['sankhya__notas', 'sankhya__notas_excluidas'],
   )
   const said = on.hub.errors.filter(({ message }) => message === 'COPY_TABLE_UNDECLARED')
   assert.deepEqual(
@@ -181,8 +185,8 @@ test('as três portas do lago nascem fechadas: quem não administra vê só as t
   const url = `/api/companies/${on.companyId}/lake-tables`
   const connection = await on.linked()
   assert.equal((await on.put(connection, { tables: [NOTAS, EXCLUIDAS], ...DAILY })).statusCode, 200)
-  await finished(on, connection, ['sankhya_notas', 'sankhya_notas_excluidas'])
-  const [notas] = await on.rows(`select id from copies.lake_table where name = 'sankhya_notas'`)
+  await finished(on, connection, ['sankhya__notas', 'sankhya__notas_excluidas'])
+  const [notas] = await on.rows(`select id from copies.lake_table where name = 'sankhya__notas'`)
   assert.ok(notas !== undefined)
   const bia = await on.member('Bia', 'member')
   const runsUrl = `${url}/${notas.id}/runs`
@@ -198,12 +202,12 @@ test('as três portas do lago nascem fechadas: quem não administra vê só as t
 
   const grants = grantsOf(on.hub, on.companyId)
   const toBia = { kind: 'PERSON', personId: bia.id }
-  const only = { ...NO_LAKE, current: { kind: 'TABLES', tables: [notas.id] } }
+  const only = { ...NO_LAKE, bronze: { kind: 'TABLES', tables: [notas.id] } }
   assert.equal((await grants.lake(on.ana, toBia, only)).statusCode, 204)
   const [granted, grantedRuns, grantedConnection] = await doors()
   assert.deepEqual(
     Summaries.parse(granted.json()).map((table) => table.name),
-    ['sankhya_notas'],
+    ['sankhya__notas'],
   )
   assert.equal(grantedRuns.statusCode, 200, grantedRuns.body)
   assert.deepEqual(
@@ -214,14 +218,22 @@ test('as três portas do lago nascem fechadas: quem não administra vê só as t
   // The layer opens what is copied after the grant; the table alone does not.
   const after = { tables: [NOTAS, EXCLUIDAS, PARCEIROS], ...DAILY }
   assert.equal((await on.put(connection, after)).statusCode, 200)
-  await finished(on, connection, ['sankhya_notas', 'sankhya_notas_excluidas', 'sankhya_parceiros'])
+  await finished(on, connection, [
+    'sankhya__notas',
+    'sankhya__notas_excluidas',
+    'sankhya__parceiros',
+  ])
   async function names() {
     return Summaries.parse((await read(on, url, bia)).json()).map((table) => table.name)
   }
-  assert.deepEqual(await names(), ['sankhya_notas'])
-  const layer = { ...NO_LAKE, current: { kind: 'LAYER' } }
+  assert.deepEqual(await names(), ['sankhya__notas'])
+  const layer = { ...NO_LAKE, bronze: { kind: 'LAYER' } }
   assert.equal((await grants.lake(on.ana, toBia, layer)).statusCode, 204)
-  assert.deepEqual(await names(), ['sankhya_notas', 'sankhya_notas_excluidas', 'sankhya_parceiros'])
+  assert.deepEqual(await names(), [
+    'sankhya__notas',
+    'sankhya__notas_excluidas',
+    'sankhya__parceiros',
+  ])
 
   // A table that leaves takes its grants with it, with no line of its own.
   assert.equal((await grants.lake(on.ana, toBia, only)).statusCode, 204)
@@ -231,8 +243,8 @@ test('as três portas do lago nascem fechadas: quem não administra vê só as t
 
 test('tratado e negocio não abrem a camada current', async (t) => {
   const on = await companyForVersions(t)
-  const { tableId, connectionId } = await plantLakeTable(on, 'sankhya_notas', ['nunota'])
-  const notas = { alias: 'notas', table: 'sankhya_notas', columns: ['nunota'] }
+  const { tableId, connectionId } = await plantLakeTable(on, 'sankhya__notas', ['nunota'])
+  const notas = { alias: 'notas', table: 'sankhya__notas', columns: ['nunota'] }
   await send(on, on.ana, folder({ data: [notas] }))
   const modelId = randomUUID()
   await on.hub.test.asOwner(
@@ -255,20 +267,20 @@ test('tratado e negocio não abrem a camada current', async (t) => {
   }
   const closed = { empresas: false, buscarParceiros: false, lancarPedido: false }
   for (const [label, lake] of [
-    ['a camada tratado', { tratado: { kind: 'LAYER' } }],
-    ['uma tabela de tratado', { tratado: { kind: 'TABLES', tables: [tableId] } }],
-    ['a camada negocio', { negocio: { kind: 'LAYER' } }],
-    ['um modelo', { negocio: { kind: 'MODELS', models: [modelId] } }],
+    ['a camada tratado', { silver: { kind: 'LAYER' } }],
+    ['uma tabela de tratado', { silver: { kind: 'TABLES', tables: [tableId] } }],
+    ['a camada negocio', { gold: { kind: 'LAYER' } }],
+    ['um modelo', { gold: { kind: 'MODELS', models: [modelId] } }],
   ] as const) {
     await granted(lake)
     assert.deepEqual(await listedIds(), [], label)
     const sent = await send(on, bia, folder({ data: [notas] }))
     assert.equal(Object(sent.preview).code, 'NOT_IN_ROLE', `${label}: ${sent.raw}`)
-    if ('negocio' in lake) {
+    if ('gold' in lake) {
       const who = { companyId: on.companyId, connectionId, person: bia, role: 'developer' } as const
       assert.deepEqual(await usesOn(on.hub, who), closed, label)
     }
   }
-  await granted({ current: { kind: 'LAYER' } })
+  await granted({ bronze: { kind: 'LAYER' } })
   assert.deepEqual(await listedIds(), [tableId], 'the current layer opens it')
 })

@@ -144,17 +144,17 @@ test('o teto deixa o que escreve e nada de IAM', () => {
         `arn:aws:glue:${REGION}:${ACCOUNT}:catalog/s3tablescatalog/conexus-*`,
         `arn:aws:glue:${REGION}:${ACCOUNT}:database/s3tablescatalog/conexus-*/raw`,
         `arn:aws:glue:${REGION}:${ACCOUNT}:table/s3tablescatalog/conexus-*/raw/*`,
-        `arn:aws:glue:${REGION}:${ACCOUNT}:database/s3tablescatalog/conexus-*/current`,
-        `arn:aws:glue:${REGION}:${ACCOUNT}:table/s3tablescatalog/conexus-*/current/*`,
+        `arn:aws:glue:${REGION}:${ACCOUNT}:database/s3tablescatalog/conexus-*/bronze`,
+        `arn:aws:glue:${REGION}:${ACCOUNT}:table/s3tablescatalog/conexus-*/bronze/*`,
       ],
       [
         `arn:aws:glue:${REGION}:${ACCOUNT}:catalog`,
         `arn:aws:glue:${REGION}:${ACCOUNT}:catalog/s3tablescatalog`,
         `arn:aws:glue:${REGION}:${ACCOUNT}:catalog/s3tablescatalog/conexus-*`,
-        `arn:aws:glue:${REGION}:${ACCOUNT}:database/s3tablescatalog/conexus-*/tratado`,
-        `arn:aws:glue:${REGION}:${ACCOUNT}:table/s3tablescatalog/conexus-*/tratado/*`,
-        `arn:aws:glue:${REGION}:${ACCOUNT}:database/s3tablescatalog/conexus-*/negocio`,
-        `arn:aws:glue:${REGION}:${ACCOUNT}:table/s3tablescatalog/conexus-*/negocio/*`,
+        `arn:aws:glue:${REGION}:${ACCOUNT}:database/s3tablescatalog/conexus-*/silver`,
+        `arn:aws:glue:${REGION}:${ACCOUNT}:table/s3tablescatalog/conexus-*/silver/*`,
+        `arn:aws:glue:${REGION}:${ACCOUNT}:database/s3tablescatalog/conexus-*/gold`,
+        `arn:aws:glue:${REGION}:${ACCOUNT}:table/s3tablescatalog/conexus-*/gold/*`,
       ],
       [`arn:aws:ssm:${REGION}:${ACCOUNT}:parameter/conexus/copia/*`],
       [`${state}/*`],
@@ -167,16 +167,16 @@ test('o teto deixa atualizar a tabela das quatro áreas de um lago do Conexus, e
   const boundary = statementsOf(find(platform, 'Boundary'))
   const bucket = 'conexus-lagodeaaaaaa'
   const update = 'glue:UpdateTable'
-  for (const area of ['raw', 'current', 'tratado', 'negocio']) {
+  for (const area of ['raw', 'bronze', 'silver', 'gold']) {
     assert.deepEqual(refusedGlueResources(boundary, { action: update, bucket, area }), [], area)
   }
   const glue = `arn:aws:glue:${REGION}:${ACCOUNT}`
   const own = `s3tablescatalog/${bucket}`
   for (const action of ['glue:CreateTable', 'glue:DeleteTable']) {
-    for (const area of ['tratado', 'negocio']) {
+    for (const area of ['silver', 'gold']) {
       assert.deepEqual(refusedGlueResources(boundary, { action, bucket, area }), [], area)
     }
-    for (const area of ['raw', 'current']) {
+    for (const area of ['raw', 'bronze']) {
       assert.deepEqual(refusedGlueResources(boundary, { action, bucket, area }), [
         `${glue}:database/${own}/${area}`,
         `${glue}:table/${own}/${area}/notas`,
@@ -184,11 +184,11 @@ test('o teto deixa atualizar a tabela das quatro áreas de um lago do Conexus, e
     }
   }
   const outside = 's3tablescatalog/outro-lago'
-  const ofAnother = { action: update, bucket: 'outro-lago', area: 'current' }
+  const ofAnother = { action: update, bucket: 'outro-lago', area: 'bronze' }
   assert.deepEqual(refusedGlueResources(boundary, ofAnother), [
     `${glue}:catalog/${outside}`,
-    `${glue}:database/${outside}/current`,
-    `${glue}:table/${outside}/current/notas`,
+    `${glue}:database/${outside}/bronze`,
+    `${glue}:table/${outside}/bronze/notas`,
   ])
   assert.deepEqual(refusedGlueResources(boundary, { action: update, bucket, area: 'outra' }), [
     `${glue}:database/${own}/outra`,

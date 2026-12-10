@@ -18,7 +18,7 @@ test('a seção: as tabelas copiadas com o nome fixo, o intervalo, a última rod
   const { section } = await openTables(server, { lake: lake() })
   const view = within(section)
   expect(view.getByText('Notas e pedidos')).toBeTruthy()
-  expect(view.getByText('sankhya_tgfcab')).toBeTruthy()
+  expect(view.getByText('sankhya__tgfcab')).toBeTruthy()
   expect(view.getAllByText('Em dia')).toHaveLength(2)
   expect(view.getByRole('combobox', { name: 'Intervalo' }).textContent).toContain('24 h')
   expect(view.getByText(/^Última rodada /)).toBeTruthy()
@@ -59,13 +59,13 @@ test('a seção: marcar outra mostra o nome sugerido, que se troca; Salvar grava
   expect(name.value).toBe('tgfpar')
   fireEvent.change(name, { target: { value: 'clientes' } })
   fireEvent.click(within(section).getByRole('button', { name: 'Salvar' }))
-  expect(await within(section).findByText('sankhya_clientes')).toBeTruthy()
+  expect(await within(section).findByText('sankhya__clientes')).toBeTruthy()
   expect(sent.filter((one) => one.method === 'PUT')).toHaveLength(1)
   expect(sent.find((one) => one.method === 'PUT')?.body).toEqual({
     tables: [
-      { source: 'TGFCAB', name: 'sankhya_tgfcab' },
-      { source: 'TGFITE', name: 'sankhya_tgfite' },
-      { source: 'TGFPAR', name: 'sankhya_clientes' },
+      { source: 'TGFCAB', name: 'sankhya__tgfcab' },
+      { source: 'TGFITE', name: 'sankhya__tgfite' },
+      { source: 'TGFPAR', name: 'sankhya__clientes' },
     ],
     interval: '24h',
     startDate: '2021-11-24',
@@ -83,7 +83,7 @@ test('a seção: desmarcar e mudar o intervalo, Só manual incluído, gravam por
   )
   await waitFor(() => expect(sent.some((one) => one.method === 'PUT')).toBe(true))
   expect(sent.find((one) => one.method === 'PUT')?.body).toEqual({
-    tables: [{ source: 'TGFCAB', name: 'sankhya_tgfcab' }],
+    tables: [{ source: 'TGFCAB', name: 'sankhya__tgfcab' }],
     interval: 'MANUAL',
     startDate: '2021-11-24',
     fullRead: 'WEEKLY',
@@ -121,7 +121,7 @@ test('a seção: quem não gerencia cópias vê as caixas, Salvar, Rodar agora e
   })
   const view = within(section)
   expect(view.getByText('Notas e pedidos')).toBeTruthy()
-  expect(view.getByText('sankhya_tgfcab')).toBeTruthy()
+  expect(view.getByText('sankhya__tgfcab')).toBeTruthy()
   expect(view.getAllByText('Só quem gerencia as cópias muda o que se copia.')).toHaveLength(1)
   const boxes = view.getAllByRole('checkbox')
   expect(boxes).toHaveLength(2)
@@ -185,7 +185,7 @@ test('desmarcar pede confirmação: Salvar lista as tabelas que saem, com o nome
     within(dialog)
       .getAllByRole('listitem')
       .map((one) => one.textContent),
-  ).toEqual(['Itens das notassankhya_tgfite'])
+  ).toEqual(['Itens das notassankhya__tgfite'])
   expect(within(dialog).getByText('As outras tabelas seguem como sempre.')).toBeTruthy()
   expect(PUTS(sent)).toHaveLength(0)
   fireEvent.click(within(dialog).getByRole('button', { name: 'Tirar do lago' }))

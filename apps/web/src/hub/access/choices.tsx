@@ -26,9 +26,9 @@ type Subject = Readonly<{ id: string; label: string; tools: readonly Tool[] }>
 export type System = Readonly<{ id: ConnectionId; name: string; subjects: readonly Subject[] }>
 type Choice<Id> = Readonly<{ id: Id; label: string }>
 export type Lake = Readonly<{
-  current: readonly Choice<LakeTableId>[]
-  tratado: readonly Choice<LakeTableId>[]
-  negocio: readonly Choice<TreatmentModelId>[]
+  bronze: readonly Choice<LakeTableId>[]
+  silver: readonly Choice<LakeTableId>[]
+  gold: readonly Choice<TreatmentModelId>[]
 }>
 export type LayerKind = 'NONE' | 'LAYER' | 'SOME'
 
@@ -43,7 +43,7 @@ const LAYER_CHOICES = [
   { value: 'LAYER', label: 'A camada inteira' },
   { value: 'SOME', label: 'Escolher tabelas' },
 ]
-export const LAYER_LABEL = { current: 'Cópia', tratado: 'Tratado', negocio: 'Negócio' } as const
+export const LAYER_LABEL = { bronze: 'Cópia', silver: 'Tratado', gold: 'Negócio' } as const
 
 function toggled<T>(list: readonly T[], item: T, on: boolean): T[] {
   return on ? [...list, item] : list.filter((each) => each !== item)
@@ -187,7 +187,7 @@ function LayerChoice<Id extends string>(props: {
   )
 }
 
-function tablesOf(kind: LayerKind, tables: readonly LakeTableId[]): LakeAccess['current'] {
+function tablesOf(kind: LayerKind, tables: readonly LakeTableId[]): LakeAccess['bronze'] {
   return kind === 'SOME' ? { kind: 'TABLES', tables: [...tables] } : { kind }
 }
 
@@ -199,17 +199,17 @@ export function LakeChoice(props: {
   start: LakeAccess
 }) {
   const { companyId, target, lake, start } = props
-  const [current, setCurrent] = useState(layerKindOf(start.current))
-  const [tratado, setTratado] = useState(layerKindOf(start.tratado))
-  const [negocio, setNegocio] = useState(layerKindOf(start.negocio))
-  const [currentIds, setCurrentIds] = useState<readonly LakeTableId[]>(
-    start.current.kind === 'TABLES' ? start.current.tables : [],
+  const [bronze, setBronze] = useState(layerKindOf(start.bronze))
+  const [silver, setSilver] = useState(layerKindOf(start.silver))
+  const [gold, setGold] = useState(layerKindOf(start.gold))
+  const [bronzeIds, setBronzeIds] = useState<readonly LakeTableId[]>(
+    start.bronze.kind === 'TABLES' ? start.bronze.tables : [],
   )
-  const [tratadoIds, setTratadoIds] = useState<readonly LakeTableId[]>(
-    start.tratado.kind === 'TABLES' ? start.tratado.tables : [],
+  const [silverIds, setSilverIds] = useState<readonly LakeTableId[]>(
+    start.silver.kind === 'TABLES' ? start.silver.tables : [],
   )
-  const [negocioIds, setNegocioIds] = useState<readonly TreatmentModelId[]>(
-    start.negocio.kind === 'MODELS' ? start.negocio.models : [],
+  const [goldIds, setGoldIds] = useState<readonly TreatmentModelId[]>(
+    start.gold.kind === 'MODELS' ? start.gold.models : [],
   )
   const notice = useNotice()
   const send = useMutation({
@@ -217,43 +217,43 @@ export function LakeChoice(props: {
     onSuccess: () => notice({ title: ACCESS_TEXT.saved }),
   })
   const access: LakeAccess = {
-    current: tablesOf(current, currentIds),
-    tratado: tablesOf(tratado, tratadoIds),
-    negocio: negocio === 'SOME' ? { kind: 'MODELS', models: [...negocioIds] } : { kind: negocio },
+    bronze: tablesOf(bronze, bronzeIds),
+    silver: tablesOf(silver, silverIds),
+    gold: gold === 'SOME' ? { kind: 'MODELS', models: [...goldIds] } : { kind: gold },
   }
   const emptyChoice =
-    (current === 'SOME' && currentIds.length === 0) ||
-    (tratado === 'SOME' && tratadoIds.length === 0) ||
-    (negocio === 'SOME' && negocioIds.length === 0)
+    (bronze === 'SOME' && bronzeIds.length === 0) ||
+    (silver === 'SOME' && silverIds.length === 0) ||
+    (gold === 'SOME' && goldIds.length === 0)
   const unchanged = JSON.stringify(access) === JSON.stringify(start)
-  const noTable = lake.current.length + lake.tratado.length + lake.negocio.length === 0
+  const noTable = lake.bronze.length + lake.silver.length + lake.gold.length === 0
   return (
     <section aria-label="Dados" className="flex flex-col gap-md">
       <SectionTitle>Dados</SectionTitle>
       {noTable && <p className="text-text-2">{ACCESS_TEXT.noTable}</p>}
       <LayerChoice
-        label={LAYER_LABEL.current}
-        kind={current}
-        onKind={setCurrent}
-        tables={lake.current}
-        chosen={currentIds}
-        onChosen={setCurrentIds}
+        label={LAYER_LABEL.bronze}
+        kind={bronze}
+        onKind={setBronze}
+        tables={lake.bronze}
+        chosen={bronzeIds}
+        onChosen={setBronzeIds}
       />
       <LayerChoice
-        label={LAYER_LABEL.tratado}
-        kind={tratado}
-        onKind={setTratado}
-        tables={lake.tratado}
-        chosen={tratadoIds}
-        onChosen={setTratadoIds}
+        label={LAYER_LABEL.silver}
+        kind={silver}
+        onKind={setSilver}
+        tables={lake.silver}
+        chosen={silverIds}
+        onChosen={setSilverIds}
       />
       <LayerChoice
-        label={LAYER_LABEL.negocio}
-        kind={negocio}
-        onKind={setNegocio}
-        tables={lake.negocio}
-        chosen={negocioIds}
-        onChosen={setNegocioIds}
+        label={LAYER_LABEL.gold}
+        kind={gold}
+        onKind={setGold}
+        tables={lake.gold}
+        chosen={goldIds}
+        onChosen={setGoldIds}
       />
       <Button
         size="sm"

@@ -2,17 +2,23 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { TREAT_TASK_SCHEMA, TreatTaskResult, TreatTaskSpec, treatTaskSchema } from './public.ts'
+import {
+  ModelName,
+  TREAT_TASK_SCHEMA,
+  TreatTaskResult,
+  TreatTaskSpec,
+  treatTaskSchema,
+} from './public.ts'
 
 test('o esquema guardado da tarefa que trata é o que o Zod gera hoje', () => {
   assert.deepEqual(JSON.parse(readFileSync(TREAT_TASK_SCHEMA, 'utf8')), treatTaskSchema())
 })
 
 const MODEL = {
-  name: 'tratado__sankhya_notas',
-  layer: 'tratado',
-  table: 'sankhya_notas',
-  sql: 'select nunota from "current"."sankhya_notas"',
+  name: 'silver__sankhya__notas',
+  layer: 'silver',
+  table: 'sankhya__notas',
+  sql: 'select nunota from "bronze"."sankhya__notas"',
   after: [],
 }
 
@@ -30,9 +36,20 @@ function specWith(model: object) {
   }
 }
 
+test('um modelo com duas pastas vai e volta: a camada acaba no primeiro __, e o resto é a tabela', () => {
+  const table = 'sankhya__vendas__pedidos'
+  const name = `silver__${table}`
+  const model = { name, table, layer: 'silver' }
+  const parsed = TreatTaskSpec.parse({ ...specWith(model), select: [name] })
+  const [layer, ...rest] = (parsed.models[0]?.name ?? '').split('__')
+  assert.deepEqual([layer, rest.join('__')], ['silver', table])
+  for (const refused of ['silver__a__b__c__d', 'silver___pedidos', 'bronze__pedidos'])
+    assert.equal(ModelName.safeParse(refused).success, false, refused)
+})
+
 test('o SQL com um template do dbt é recusado, e o esquema gerado leva a recusa como pattern', () => {
   assert.equal(TreatTaskSpec.safeParse(specWith({})).success, true)
-  const plain = 'select {1} as chave, \'}}\' as fim, 10 % 3 as resto -- #\nfrom "current"."x"'
+  const plain = 'select {1} as chave, \'}}\' as fim, 10 % 3 as resto -- #\nfrom "bronze"."x"'
   assert.equal(TreatTaskSpec.safeParse(specWith({ sql: plain })).success, true)
   const templates = ['{{ env_var("X") }}', '{% set x = 1 %}', '{# nota #}']
   const pattern = JSON.parse(readFileSync(TREAT_TASK_SCHEMA, 'utf8')).spec.properties.models.items
@@ -48,7 +65,7 @@ test('o SQL com um template do dbt é recusado, e o esquema gerado leva a recusa
 test('recusa a especificação com um nome em select ou after fora de models, ou um nome repetido', () => {
   const spec = specWith({})
   const [model] = spec.models
-  const outside = 'tratado__que_nao_veio'
+  const outside = 'silver__que_nao_veio'
   const refused: [string, object][] = [
     ['select', { select: [MODEL.name, outside] }],
     ['models', { models: [{ ...model, after: [outside] }] }],
@@ -61,7 +78,7 @@ test('recusa a especificação com um nome em select ou after fora de models, ou
       [[field]],
     )
   }
-  const reader = { ...model, name: 'negocio__notas', layer: 'negocio', after: [MODEL.name] }
+  const reader = { ...model, name: 'gold__notas', layer: 'gold', after: [MODEL.name] }
   assert.equal(TreatTaskSpec.safeParse({ ...spec, models: [reader, model] }).success, true)
 })
 
@@ -70,7 +87,7 @@ const MATCH = {
   level: 'BLOCK',
   kind: 'MATCH',
   measure: { kind: 'SUM', column: 'vlrnota' },
-  control: 'select sum(vlrnota) from "current"."sankhya_notas"',
+  control: 'select sum(vlrnota) from "bronze"."sankhya__notas"',
 }
 
 test('o controle da conferência com um template do dbt é recusado, e o esquema leva a recusa', () => {
@@ -97,22 +114,22 @@ test('um valor aceito que o dbt leria como template ou chamada é recusado', () 
 })
 
 test('um nome lido fica dentro do SQL, nomeia um modelo de after, e não cobre outro', () => {
-  const parent = { ...MODEL, name: 'tratado__parceiros', table: 'parceiros' }
-  const sql = 'select a.x from "tratado"."parceiros" a join tratado.parceiros b on a.x = b.x'
+  const parent = { ...MODEL, name: 'silver__parceiros', table: 'parceiros' }
+  const sql = 'select a.x from "silver"."parceiros" a join silver.parceiros b on a.x = b.x'
   function spanOf(name: string) {
     const start = sql.indexOf(name)
     return { start, end: start + name.length, model: parent.name }
   }
-  const first = spanOf('"tratado"."parceiros"')
-  const second = spanOf('tratado.parceiros')
-  const reader = { ...MODEL, name: 'negocio__notas', layer: 'negocio', sql, after: [parent.name] }
+  const first = spanOf('"silver"."parceiros"')
+  const second = spanOf('silver.parceiros')
+  const reader = { ...MODEL, name: 'gold__notas', layer: 'gold', sql, after: [parent.name] }
   function specOf(reads: object[]) {
     return { ...specWith({}), models: [{ ...reader, reads }, parent], select: [reader.name] }
   }
   assert.equal(TreatTaskSpec.safeParse(specOf([first, second])).success, true)
   const refused = [
     [{ ...second, end: sql.length + 1 }],
-    [{ ...first, model: 'tratado__fora' }],
+    [{ ...first, model: 'silver__fora' }],
     [first, { ...first, start: first.start + 5 }],
     [{ ...first, start: first.end }],
   ]

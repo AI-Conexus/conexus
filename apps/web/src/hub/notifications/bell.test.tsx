@@ -38,8 +38,8 @@ function notification(n: number, fields: Record<string, unknown> = {}): Notifica
 }
 
 const MODEL_ID = '00000000-0000-4000-8000-0000000000aa'
-const NOTAS = { layer: 'tratado', name: 'sankhya_notas', label: 'Notas e pedidos' }
-const VENDA = { layer: 'negocio', name: 'venda', id: MODEL_ID }
+const NOTAS = { layer: 'silver', name: 'sankhya__notas', label: 'Notas e pedidos' }
+const VENDA = { layer: 'gold', name: 'venda', id: MODEL_ID }
 
 /** A treatment notice, as the Hub sends it. */
 function treatment(n: number, kind: string, table: object | null, fields: object = {}) {
@@ -230,7 +230,7 @@ test('o painel lista "<tabela> travou" e "<tabela> voltou", mais novo primeiro, 
   ])
   expect(links.map((link) => link.getAttribute('href'))).toEqual([
     `/companies/${COMPANY.id}/data/business/${MODEL_ID}`,
-    `/companies/${COMPANY.id}/data/treated/sankhya_notas`,
+    `/companies/${COMPANY.id}/data/treated/sankhya__notas`,
   ])
 })
 

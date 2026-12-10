@@ -8,7 +8,7 @@ import { OF_NOTAS, refusalOf, tableOf, treatmentOn } from './test-treatment.ts'
 
 test('propor: o modelo e a versão 1, com as tabelas que o SQL lê, sem rodar nada', async (t) => {
   const on = await treatmentOn(t)
-  const sql = `${OF_NOTAS} n join current.sankhya_parceiros p on p.codparc = n.codparc`
+  const sql = `${OF_NOTAS} n join bronze.sankhya__parceiros p on p.codparc = n.codparc`
   const { id, version, ...model } = await on.proposed(sql)
   assert.deepEqual(model, { name: 'venda', description: 'Vendas' })
   assert.deepEqual(
@@ -17,8 +17,8 @@ test('propor: o modelo e a versão 1, com as tabelas que o SQL lê, sem rodar na
       number: 1,
       sql,
       inputs: [
-        { layer: 'current', table: 'sankhya_parceiros' },
-        { layer: 'tratado', table: 'sankhya_notas' },
+        { layer: 'bronze', table: 'sankhya__parceiros' },
+        { layer: 'silver', table: 'sankhya__notas' },
       ],
       hash: 64,
       tests: [],
@@ -35,25 +35,25 @@ test('propor: o modelo e a versão 1, com as tabelas que o SQL lê, sem rodar na
 test('propor: cada recusa com o seu código e o que ela nomeia, sem gravar nada', async (t) => {
   const on = await treatmentOn(t)
   const venda = await on.proposed(OF_NOTAS)
-  const outra = await on.proposed('select * from negocio.venda', 'outra')
+  const outra = await on.proposed('select * from gold.venda', 'outra')
   const before = await on.saved()
   for (const [code, sql, named] of [
     ['TREATMENT_SQL_INVALID', 'select *\nfrom (', { position: { line: 2, column: 7 } }],
-    ['TREATMENT_SQL_NOT_A_QUERY', 'delete from current.sankhya_notas', {}],
+    ['TREATMENT_SQL_NOT_A_QUERY', 'delete from bronze.sankhya__notas', {}],
     ['TREATMENT_SQL_TEMPLATE', "select * from {{ ref('notas') }}", {}],
-    ['TREATMENT_INPUT_UNQUALIFIED', 'select * from sankhya_notas', { table: 'sankhya_notas' }],
+    ['TREATMENT_INPUT_UNQUALIFIED', 'select * from sankhya__notas', { table: 'sankhya__notas' }],
     [
       'TREATMENT_INPUT_UNKNOWN',
-      'select * from current.sankhya_estoque',
-      { table: 'current.sankhya_estoque' },
+      'select * from bronze.sankhya__estoque',
+      { table: 'bronze.sankhya__estoque' },
     ],
     [
       'TREATMENT_INPUT_UNKNOWN',
-      'select * from tratado.sankhya_vendedores',
-      { table: 'tratado.sankhya_vendedores' },
+      'select * from silver.sankhya__vendedores',
+      { table: 'silver.sankhya__vendedores' },
     ],
-    ['TREATMENT_INPUT_UNKNOWN', 'select * from negocio.nada', { table: 'negocio.nada' }],
-    ['TREATMENT_INPUT_CYCLE', 'select * from negocio.nova', { table: 'negocio.nova' }],
+    ['TREATMENT_INPUT_UNKNOWN', 'select * from gold.nada', { table: 'gold.nada' }],
+    ['TREATMENT_INPUT_CYCLE', 'select * from gold.nova', { table: 'gold.nova' }],
   ] as const) {
     const refused = refusalOf(await on.propose(sql, 'nova'))
     const expected = { status: 422, code, table: undefined, position: undefined, ...named }
@@ -61,10 +61,10 @@ test('propor: cada recusa com o seu código e o que ela nomeia, sem gravar nada'
   }
   const taken = refusalOf(await on.propose(OF_NOTAS))
   assert.deepEqual([taken.status, taken.code], [409, 'TREATMENT_NAME_TAKEN'])
-  const circle = refusalOf(await on.change(venda.id, 'select * from negocio.outra'))
+  const circle = refusalOf(await on.change(venda.id, 'select * from gold.outra'))
   assert.deepEqual(
     [circle.status, circle.code, circle.table],
-    [422, 'TREATMENT_INPUT_CYCLE', 'negocio.venda'],
+    [422, 'TREATMENT_INPUT_CYCLE', 'gold.venda'],
   )
   assert.deepEqual(await on.saved(), before)
   assert.equal((await on.read(outra.id)).versions.length, 1)
@@ -73,10 +73,10 @@ test('propor: cada recusa com o seu código e o que ela nomeia, sem gravar nada'
 test('ciclo: a versão ligada conta mesmo depois de uma proposta que não lê mais o outro', async (t) => {
   const on = await treatmentOn(t)
   const a = await on.proposed(OF_NOTAS, 'a')
-  const b = await on.proposed('select * from negocio.a', 'b')
+  const b = await on.proposed('select * from gold.a', 'b')
   await on.approved(b.id, b.version)
   await on.changed(b.id, OF_NOTAS)
-  const refused = refusalOf(await on.change(a.id, 'select * from negocio.b'))
+  const refused = refusalOf(await on.change(a.id, 'select * from gold.b'))
   assert.deepEqual([refused.status, refused.code], [422, 'TREATMENT_INPUT_CYCLE'])
 })
 
@@ -111,7 +111,7 @@ test('ligar: o hash lido liga a versão, com quem e quando; outro hash ou outra 
   const on = await treatmentOn(t)
   const bruno = await memberOn(on.hub, on.companyId, BRUNO, 'admin')
   const { id, version: first } = await on.proposed(OF_NOTAS)
-  const second = await on.changed(id, 'select nunota from tratado.sankhya_notas')
+  const second = await on.changed(id, 'select nunota from silver.sankhya__notas')
   const refusals = [
     await on.approve(id, 1, first.hash),
     await on.approve(id, 2, first.hash),
@@ -138,9 +138,9 @@ test('versões: a ligada fica até a nova ser ligada, e a lista e o modelo mostr
   const on = await treatmentOn(t)
   const { id, version: first } = await on.proposed(OF_NOTAS)
   await on.approved(id, first)
-  const second = await on.changed(id, 'select nunota from tratado.sankhya_notas', 'Só notas')
-  const before = tableOf(await on.listed(), 'negocio', 'venda')
-  assert.ok(before.layer === 'negocio')
+  const second = await on.changed(id, 'select nunota from silver.sankhya__notas', 'Só notas')
+  const before = tableOf(await on.listed(), 'gold', 'venda')
+  assert.ok(before.layer === 'gold')
   assert.deepEqual(
     [before.description, before.active?.number, before.proposal?.number],
     ['Só notas', 1, 2],
@@ -155,8 +155,8 @@ test('versões: a ligada fica até a nova ser ligada, e a lista e o modelo mostr
   )
   assert.deepEqual([view.active?.number, view.proposal?.number], [1, 2])
   await on.approved(id, second)
-  const after = tableOf(await on.listed(), 'negocio', 'venda')
-  assert.ok(after.layer === 'negocio')
+  const after = tableOf(await on.listed(), 'gold', 'venda')
+  assert.ok(after.layer === 'gold')
   assert.deepEqual([after.active?.number, after.proposal], [2, null])
   const bothBound = await on.read(id)
   assert.deepEqual(
@@ -200,8 +200,8 @@ test('ciclo: duas propostas ao mesmo tempo não fecham um ciclo entre si', async
     [],
     async (release) => {
       const requests = Promise.all([
-        on.change(a.id, 'select * from negocio.b'),
-        on.change(b.id, 'select * from negocio.a', bruno),
+        on.change(a.id, 'select * from gold.b'),
+        on.change(b.id, 'select * from gold.a', bruno),
       ])
       await queued(on.hub.test, 2, requests)
       await release()
@@ -215,7 +215,7 @@ test('Tratar agora: abre uma rodada com todos os modelos da empresa e responde 2
   const on = await treatmentOn(t)
   const venda = await on.proposed(OF_NOTAS)
   await on.approved(venda.id, venda.version)
-  await on.markCopiedWithoutRun('sankhya_notas', 'sankhya_parceiros')
+  await on.markCopiedWithoutRun('sankhya__notas', 'sankhya__parceiros')
 
   const opened = await on.treatNow()
   assert.equal(opened.statusCode, 202, opened.body)
@@ -225,7 +225,7 @@ test('Tratar agora: abre uma rodada com todos os modelos da empresa e responde 2
   assert.deepEqual(opened.json(), { run: run?.id })
   assert.deepEqual(
     [run?.cause, run?.state, run?.select],
-    ['NOW', 'RUNNING', ['tratado__sankhya_notas', 'tratado__sankhya_parceiros', 'negocio__venda']],
+    ['NOW', 'RUNNING', ['silver__sankhya__notas', 'silver__sankhya__parceiros', 'gold__venda']],
   )
 
   const again = await on.treatNow()
@@ -254,23 +254,23 @@ test('Tratar agora com a primeira cópia ainda em curso recusa com TREATMENT_WAI
   assert.deepEqual([early.statusCode, codeOf(early)], [409, 'TREATMENT_WAITING_COPY'])
   assert.deepEqual(await on.treatRuns(), [])
 
-  await on.markCopiedWithoutRun('sankhya_notas')
+  await on.markCopiedWithoutRun('sankhya__notas')
   const now = await on.treatNow()
   assert.equal(now.statusCode, 202, now.body)
   await on.hub.treatment.idle()
   const [run] = await on.treatRuns()
-  assert.deepEqual(run?.select, ['tratado__sankhya_notas', 'negocio__venda'])
+  assert.deepEqual(run?.select, ['silver__sankhya__notas', 'gold__venda'])
 })
 
 test('Tratar agora: o tratamento que lê uma tabela tirada da cópia não espera por ela e entra na rodada', async (t) => {
   const on = await treatmentOn(t)
-  const vendedor = await on.proposed('select codvend from current.sankhya_vendedores', 'vendedor')
+  const vendedor = await on.proposed('select codvend from bronze.sankhya__vendedores', 'vendedor')
   await on.approved(vendedor.id, vendedor.version)
-  await on.rows(`delete from copies.lake_table where name = 'sankhya_vendedores'`)
+  await on.rows(`delete from copies.lake_table where name = 'sankhya__vendedores'`)
 
   const now = await on.treatNow()
   assert.equal(now.statusCode, 202, now.body)
   await on.hub.treatment.idle()
   const [run] = await on.treatRuns()
-  assert.deepEqual(run?.select, ['negocio__vendedor'])
+  assert.deepEqual(run?.select, ['gold__vendedor'])
 })

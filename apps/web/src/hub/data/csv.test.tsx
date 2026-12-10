@@ -9,7 +9,7 @@ function read(fields: Partial<z.input<typeof Entry>>): DataReadEntry {
   return Entry.parse({
     ...{ id: crypto.randomUUID(), at: '2026-11-21T13:02:00.000Z', agent: 'ASSISTANT' },
     ...{ person: { id: 'person-bruno', name: 'Bruno Reis' }, project: null, agentId: null },
-    ...{ threadId: null, verb: 'QUERY', tables: ['sankhya_vendas'], connection: null },
+    ...{ threadId: null, verb: 'QUERY', tables: ['sankhya__vendas'], connection: null },
     ...{ operation: null, query: null, outcome: 'QUERY', rows: 1, ms: 12 },
     ...fields,
   })
@@ -41,10 +41,10 @@ test('o CSV desarma fórmula', () => {
 })
 
 test('o CSV põe entre aspas a célula com vírgula, aspas ou quebra de linha', () => {
-  const query = 'select a,\n"b" from sync.sankhya_vendas'
+  const query = 'select a,\n"b" from sync.sankhya__vendas'
   const text = readsCsv([read({ verb: 'QUERY', query, outcome: 'QUERY' })], NAMES)
   expect(text).toContain(
-    `Bruno Reis,Conexus em Conversas,no Início,sankhya_vendas,Lida,QUERY,1,12,"select a,\n""b"" from sync.sankhya_vendas"\r\n`,
+    `Bruno Reis,Conexus em Conversas,no Início,sankhya__vendas,Lida,QUERY,1,12,"select a,\n""b"" from sync.sankhya__vendas"\r\n`,
   )
 })
 

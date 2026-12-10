@@ -116,7 +116,7 @@ export type TableRemovals = Readonly<{
 }>
 
 export type TableDeclaration = Readonly<{
-  name: TableName // 'notas' -> suggested sankhya_notas
+  name: TableName // 'notas' -> suggested sankhya__notas
   label: string
   description: string // one or two sentences; the window, Dados and the agent read it
   group: string // a key of the connector's subjects
@@ -284,12 +284,12 @@ export function sourceOf(table: TableDeclaration): string {
   return table.source.kind === 'TABLE' ? table.source.table : table.source.operation
 }
 
-/** The longest connector prefix a lake name takes: `mercado_livre_` has 14. */
-export const PREFIX_MAX = 20
+/** The longest connector prefix a lake name takes: `mercado_livre__` has 15. */
+export const PREFIX_MAX = 21
 
-/** `mercado-livre` gives `mercado_livre_`: the connector's id with `-` as `_`. */
+/** `mercado-livre` gives `mercado_livre__`, the connector's folder in the lake: its id with `-` as `_`. */
 export function tablePrefixOf(connector: string): string {
-  return `${connector.replaceAll('-', '_')}_`
+  return `${connector.replaceAll('-', '_')}__`
 }
 
 /** The prefix plus the name; throws when the two are no lake name (LAKE_NAME_PATTERN, T.16). */

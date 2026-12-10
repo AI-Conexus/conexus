@@ -72,9 +72,9 @@ type Target = Extract<TreatTest, { kind: 'RELATIONSHIP' }>['to']
 
 /** A treated table is called by its label, a business table by its name. */
 export function tableNamed(tables: readonly TreatedTable[], to: Pick<Target, 'layer' | 'table'>) {
-  if (to.layer !== 'tratado') return to.table
-  const found = tables.find((one) => one.layer === 'tratado' && one.name === to.table)
-  return found?.layer === 'tratado' ? found.label : to.table
+  if (to.layer !== 'silver') return to.table
+  const found = tables.find((one) => one.layer === 'silver' && one.name === to.table)
+  return found?.layer === 'silver' ? found.label : to.table
 }
 
 export function testName(test: TreatTest, tables: readonly TreatedTable[]): string {

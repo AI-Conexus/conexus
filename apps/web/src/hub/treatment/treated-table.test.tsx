@@ -21,7 +21,7 @@ import {
 
 // Tratado and the pages of a treated table and of a treatment: the last run, De onde vem, Quem lê, Versões.
 const server = hubServer()
-const NOTAS = `${LIST}/treated/sankhya_notas`
+const NOTAS = `${LIST}/treated/sankhya__notas`
 const VENDA = `${LIST}/business/${MODEL_ID}`
 
 async function main() {
@@ -94,7 +94,7 @@ test('a aba De onde vem lista a tabela copiada, com o link para ela', async () =
   })
   const page = await main()
   fireEvent.click(await page.findByRole('tab', { name: 'De onde vem' }))
-  const link = await page.findByRole('link', { name: 'Copiado › sankhya_notas' })
+  const link = await page.findByRole('link', { name: 'Copiado › sankhya__notas' })
   expect(link.getAttribute('href')).toBe(
     `/companies/${COMPANY.id}/data/lake/11111111-1111-4111-8111-111111111111`,
   )
@@ -105,7 +105,7 @@ test('a aba Quem lê lista os modelos que leem a tabela, com o link para cada um
     path: NOTAS,
     view: {
       list: listOf({
-        tables: [notas({ readBy: [{ layer: 'negocio', table: 'venda' }] }), venda()],
+        tables: [notas({ readBy: [{ layer: 'gold', table: 'venda' }] }), venda()],
       }),
     },
   })
@@ -119,7 +119,7 @@ test('a página da tabela tem o rótulo por título e o nome no lago embaixo', a
   openTreatment(server, { path: NOTAS, view: { list: listOf({ tables: [notas()] }) } })
   const page = await main()
   const title = await page.findByRole('heading', { level: 1, name: 'Notas e pedidos' })
-  expect(title.nextElementSibling?.textContent).toBe('sankhya_notas')
+  expect(title.nextElementSibling?.textContent).toBe('sankhya__notas')
 })
 
 test('a aba De onde vem de um tratamento mostra Tratado › com o rótulo da tabela, e Copiado › com o nome', async () => {
@@ -132,9 +132,9 @@ test('a aba De onde vem de um tratamento mostra Tratado › com o rótulo da tab
           versions: [
             bound({
               inputs: [
-                { layer: 'tratado', table: 'sankhya_notas' },
-                { layer: 'current', table: 'sankhya_notas' },
-                { layer: 'negocio', table: 'venda' },
+                { layer: 'silver', table: 'sankhya__notas' },
+                { layer: 'bronze', table: 'sankhya__notas' },
+                { layer: 'gold', table: 'venda' },
               ],
             }),
           ],
@@ -145,8 +145,8 @@ test('a aba De onde vem de um tratamento mostra Tratado › com o rótulo da tab
   const page = await main()
   fireEvent.click(await page.findByRole('tab', { name: 'De onde vem' }))
   const treated = await page.findByRole('link', { name: 'Tratado › Notas e pedidos' })
-  expect(treated.getAttribute('href')).toBe(`/companies/${COMPANY.id}/data/treated/sankhya_notas`)
-  expect(await page.findByRole('link', { name: 'Copiado › sankhya_notas' })).toBeTruthy()
+  expect(treated.getAttribute('href')).toBe(`/companies/${COMPANY.id}/data/treated/sankhya__notas`)
+  expect(await page.findByRole('link', { name: 'Copiado › sankhya__notas' })).toBeTruthy()
   expect(await page.findByRole('link', { name: 'Negócio › venda' })).toBeTruthy()
 })
 
@@ -256,7 +256,7 @@ test('com duas versões ligadas, a página mostra a mais nova como a ligada, a q
   const newer = bound({
     number: 2,
     hash: 'c'.repeat(64),
-    sql: 'select nunota, vlrnota\nfrom current.sankhya_notas',
+    sql: 'select nunota, vlrnota\nfrom bronze.sankhya__notas',
   })
   const older = bound({ approvedBy: 'Caio Dias' })
   openTreatment(server, {

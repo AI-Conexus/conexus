@@ -21,16 +21,16 @@ export async function noticedTablesOf(
   if (wanted.size === 0) return found
   const { templates } = await markedAndTemplatesOf(reads, tx, companyId)
   for (const { name, treated } of templates) {
-    const key = modelNameOf('tratado', name)
-    if (wanted.has(key)) found.set(key, { layer: 'tratado', name, label: treated.label })
+    const key = modelNameOf('silver', name)
+    if (wanted.has(key)) found.set(key, { layer: 'silver', name, label: treated.label })
   }
   for (const model of await tx
     .select({ id: treatmentModel.id, name: treatmentModel.name })
     .from(treatmentModel)) {
-    const key = modelNameOf('negocio', model.name)
+    const key = modelNameOf('gold', model.name)
     if (wanted.has(key))
       found.set(key, {
-        layer: 'negocio',
+        layer: 'gold',
         name: LakeTableName.parse(model.name),
         id: TreatmentModelId.parse(model.id),
       })

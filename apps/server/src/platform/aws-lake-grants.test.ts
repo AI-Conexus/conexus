@@ -17,7 +17,7 @@ const AT = {
 }
 const TABLE = {
   kind: 'TABLE',
-  area: 'current',
+  area: 'bronze',
   table: LakeTableName.parse('tabela_06'),
 } as const
 
@@ -46,7 +46,7 @@ test('uma tabela sem a concessão do próprio concedente esconde as marcas; uma 
   }
   const aws = await awsAt(t, recorded(pages))
   assert.deepEqual(await aws.grants.list(AT, TABLE), { kind: 'DONE', value: { kind: 'HIDDEN' } })
-  assert.deepEqual(await aws.grants.list(AT, { ...TABLE, area: 'tratado' }), {
+  assert.deepEqual(await aws.grants.list(AT, { ...TABLE, area: 'silver' }), {
     kind: 'DONE',
     value: { kind: 'ABSENT' },
   })

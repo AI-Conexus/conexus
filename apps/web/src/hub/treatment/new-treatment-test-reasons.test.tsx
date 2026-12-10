@@ -79,7 +79,7 @@ test.each([
   ['uma coluna', notNull('nunota', 'teste_2'), 'Coluna', 'Tipo Mov', COLUMN],
   [
     'uma coluna na outra tabela',
-    exists('codparc', 'tratado', 'sankhya_parceiros', 'teste_2'),
+    exists('codparc', 'silver', 'sankhya__parceiros', 'teste_2'),
     'Coluna na tabela',
     'Cod Parc',
     COLUMN,
@@ -156,9 +156,9 @@ test('mais de 30 testes no formulário dizem o limite, sem pedir nada ao Hub', a
 
 test('uma relação com uma tabela que a empresa não tem aparece no teste dela, com a tabela', async () => {
   openTreatment(server, {
-    ...withTests([notNull('nunota'), exists('codparc', 'tratado', 'sankhya_parceiros', 'teste_2')]),
+    ...withTests([notNull('nunota'), exists('codparc', 'silver', 'sankhya__parceiros', 'teste_2')]),
     answers: {
-      version: () => refused('TREATMENT_INPUT_UNKNOWN', { table: 'tratado.sankhya_parceiros' }),
+      version: () => refused('TREATMENT_INPUT_UNKNOWN', { table: 'silver.sankhya__parceiros' }),
     },
   })
   const form = await openForm('Propor mudança')
@@ -167,7 +167,7 @@ test('uma relação com uma tabela que a empresa não tem aparece no teste dela,
 
   await onTheSecond(
     form,
-    'A empresa não tem uma das tabelas que o SQL lê. Tabela: tratado.sankhya_parceiros.',
+    'A empresa não tem uma das tabelas que o SQL lê. Tabela: silver.sankhya__parceiros.',
   )
 })
 
@@ -181,8 +181,8 @@ test.each([
   ['TREATMENT_SQL_TEMPLATE', {}, QUERY],
   [
     'TREATMENT_INPUT_UNQUALIFIED',
-    { table: 'sankhya_notas' },
-    'Escreva cada tabela com a área na frente: current, tratado ou negocio. Tabela: sankhya_notas.',
+    { table: 'sankhya__notas' },
+    'Escreva cada tabela com a área na frente: bronze, silver ou gold. Tabela: sankhya__notas.',
   ],
 ] as const)('a recusa %s do controle aparece no campo dele', async (code, extra, said) => {
   openTreatment(server, {

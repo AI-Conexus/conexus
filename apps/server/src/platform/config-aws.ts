@@ -52,7 +52,7 @@ export type AwsConfig = Readonly<{
   /** The SDK's shared credentials file with the base key: the Hub only checks its mode and that it is not empty, the SDK reads the key (S31). */
   credentialsFile: string
   templateVersion: TemplateVersion
-  /** The recipes whose lakes have `tratado` and `negocio`: this image's and `TREATABLE_BEFORE` (card F15). */
+  /** The recipes whose lakes have this image's areas, so they copy and treat: this one and `TREATABLE_BEFORE` (card F15). */
   treatable: ReadonlySet<TemplateVersion>
   /** The recipes whose lakes are read with the asker's access: this image's only (card #1647). */
   readable: ReadonlySet<TemplateVersion>
@@ -90,13 +90,11 @@ const KEY_VARIABLES = [
 export const LAKE_TEMPLATE = new URL('../../../../infra/aws/lake.template.json', import.meta.url)
 
 /**
- * The recipes before this image's whose lakes still treat. #1673's recipe holds the swap's grants;
- * none before it does, so their lakes are created again (card #1673, decision E). A change of
- * `lake.template.json` that keeps old lakes working adds the old sha-256 here (card F15).
+ * The recipes before this image's whose lakes still treat and copy. None: this image's recipe renames
+ * the areas, so every earlier lake is created again (card #1983). A change of `lake.template.json`
+ * that keeps old lakes working adds the old sha-256 here (card F15).
  */
-const TREATABLE_BEFORE: readonly TemplateVersion[] = [
-  TemplateVersion.parse('e038502bf2db254cb3f8592fa341f5c9bbb05fa926e347fb54194a81877908ca'),
-]
+const TREATABLE_BEFORE: readonly TemplateVersion[] = []
 
 export function treatableWith(version: TemplateVersion): ReadonlySet<TemplateVersion> {
   return new Set([version, ...TREATABLE_BEFORE])

@@ -104,7 +104,7 @@ test('a tabela em primeira carga é nomeada como começa do zero, e a frase das 
     ),
   ).toBeTruthy()
   const rows = dialog.getAllByRole('listitem').map((row) => row.textContent)
-  expect(rows).toEqual(['Itens das notassankhya_tgfite'])
+  expect(rows).toEqual(['Itens das notassankhya__tgfite'])
   expect(dialog.getByText(OTHERS)).toBeTruthy()
   expect(dialog.queryByText(CONTINUES)).toBeNull()
 })

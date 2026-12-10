@@ -13,8 +13,8 @@ import { CopyTaskResult } from './lake-task.ts'
 import type { LakeRunOn } from './test-lake-run.ts'
 import { queued } from './test-lake-run.ts'
 
-export const NOTAS = { source: 'TGFCAB', name: 'sankhya_notas' }
-export const PARCEIROS = { source: 'TGFPAR', name: 'sankhya_parceiros' }
+export const NOTAS = { source: 'TGFCAB', name: 'sankhya__notas' }
+export const PARCEIROS = { source: 'TGFPAR', name: 'sankhya__parceiros' }
 
 /** What the task left in the state bucket before it exited, under the company's `runs/` prefix. */
 export function leave(

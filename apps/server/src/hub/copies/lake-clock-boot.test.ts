@@ -16,7 +16,7 @@ const REFUSED_UPDATE = `
 
 test('a partida do relógio falha com uma rodada aberta: o Hub sai com 1, para o Docker o subir de novo', async (t) => {
   const on = await lakeRunOn(t)
-  const connection = await on.copied([{ source: 'TGFCAB', name: 'sankhya_notas' }])
+  const connection = await on.copied([{ source: 'TGFCAB', name: 'sankhya__notas' }])
   await on.rows(
     `insert into copies.lake_run (id, company_id, connection_id, started_at, whole, attempt)
      values (gen_random_uuid(), $1, $2, now(), false, 1)`,
@@ -34,7 +34,7 @@ test('a partida do relógio falha com uma rodada aberta: o Hub sai com 1, para o
   assert.equal(code, 1)
 })
 
-const NOTAS = { source: 'TGFCAB', name: 'sankhya_notas', done: true }
+const NOTAS = { source: 'TGFCAB', name: 'sankhya__notas', done: true }
 
 async function rounds(on: Awaited<ReturnType<typeof lakeRunOn>>, connection: string) {
   const rows = await on.rows(

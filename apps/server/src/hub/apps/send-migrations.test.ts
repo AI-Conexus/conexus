@@ -45,8 +45,8 @@ test('o envio que quebraria o Voltar não entra', async (t) => {
 
 test('uma migração não toma o nome de um apelido', async (t) => {
   const subject = await companyForVersions(t)
-  await plantLakeTable(subject, 'sankhya_tgfcab', ['nunota'])
-  const data = [{ alias: 'pedidos', table: 'sankhya_tgfcab', columns: ['nunota'] }]
+  await plantLakeTable(subject, 'sankhya__tgfcab', ['nunota'])
+  const data = [{ alias: 'pedidos', table: 'sankhya__tgfcab', columns: ['nunota'] }]
   await send(subject, subject.ana, folder({ data }))
   const route = `${subject.versions.replace(/\/versions$/, '')}/published-version`
   const published = await call(subject.hub, subject.ana, 'PUT', route, { number: 1 })
@@ -66,11 +66,11 @@ test('uma migração não toma o nome de um apelido', async (t) => {
 
 test('a sequência que uma migração cria também toma o nome', async (t) => {
   const subject = await companyForVersions(t)
-  await plantLakeTable(subject, 'sankhya_tgfcab', ['nunota'])
+  await plantLakeTable(subject, 'sankhya__tgfcab', ['nunota'])
   await send(subject, subject.ana)
   // A serial column brings its sequence, named after the table and the column.
   const counted = { id: '002_pedidos', statements: ['CREATE TABLE pedidos (id serial)'] }
-  const data = [{ alias: 'pedidos_id_seq', table: 'sankhya_tgfcab', columns: ['nunota'] }]
+  const data = [{ alias: 'pedidos_id_seq', table: 'sankhya__tgfcab', columns: ['nunota'] }]
   const taken = await send(subject, subject.ana, folder({ migrations: [MIGRATION, counted], data }))
   assert.deepEqual(taken.preview, {
     state: 'failed',

@@ -85,7 +85,7 @@ test('aws: o depósito que sobrou sai; um CREATE_FAILED procura, mesmo com DELET
     assert.deepEqual(tablesCalls(left.received), [
       `GET /buckets/${arn}`,
       `GET /namespaces/${arn}`,
-      `DELETE /namespaces/${arn}/current`,
+      `DELETE /namespaces/${arn}/bronze`,
       `DELETE /namespaces/${arn}/raw`,
       `DELETE /buckets/${arn}`,
     ])

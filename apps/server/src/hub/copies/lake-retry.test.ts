@@ -16,9 +16,9 @@ import { DAILY, EXCLUIDAS, finished, lakeCopyOn, NOTAS as MARKED } from './test-
 import type { LakeRunOn } from './test-lake-run.ts'
 import { completed, lakeRunOn, queued, runsWith } from './test-lake-run.ts'
 
-const NOTAS = { source: 'TGFCAB', name: 'sankhya_notas', done: true }
+const NOTAS = { source: 'TGFCAB', name: 'sankhya__notas', done: true }
 /** Its removal list, read once too: a table never read makes the round a first load. */
-const LISTA = { source: 'TGFCAB_EXC', name: 'sankhya_notas_excluidas', done: true }
+const LISTA = { source: 'TGFCAB_EXC', name: 'sankhya__notas_excluidas', done: true }
 
 type RunEnd = Parameters<LakeRunOn['runs']['closeLakeRun']>[1]['end']
 type Claim = NonNullable<Parameters<LakeRunOn['runs']['iniciarRodada']>[4]>

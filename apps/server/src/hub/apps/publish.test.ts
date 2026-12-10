@@ -197,11 +197,11 @@ test('publicar: as recusas, e o envio em curso não atrapalha', async (t) => {
 test('quem publica precisa ler as tabelas', async (t) => {
   const subject = await companyForVersions(t)
   const { hub, ana, companyId, versions } = subject
-  await plantLakeTable(subject, 'sankhya_tgfcab', ['nunota'])
-  await plantLakeTable(subject, 'sankhya_tgfite', ['codprod'])
+  await plantLakeTable(subject, 'sankhya__tgfcab', ['nunota'])
+  await plantLakeTable(subject, 'sankhya__tgfite', ['codprod'])
   const developer = await memberOn(hub, companyId, CARLA, 'developer')
   await subject.give(developer)
-  const notas = { alias: 'notas', table: 'sankhya_tgfcab', columns: ['nunota'] }
+  const notas = { alias: 'notas', table: 'sankhya__tgfcab', columns: ['nunota'] }
   await send(subject, ana, folder({ data: [notas] }))
   const route = `${versions.replace(/\/versions$/, '')}/published-version`
   const refused = await call(hub, developer, 'PUT', route, { number: 1 })
@@ -209,11 +209,11 @@ test('quem publica precisa ler as tabelas', async (t) => {
   assert.equal(codeOf(refused), 'NOT_IN_ROLE')
   assert.deepEqual(await pointers(subject), { live: 1, published: null })
   // The Prévia moves the alias to another table: the first version has no union with it.
-  const itens = { alias: 'notas', table: 'sankhya_tgfite', columns: ['codprod'] }
+  const itens = { alias: 'notas', table: 'sankhya__tgfite', columns: ['codprod'] }
   await send(subject, ana, folder({ data: [itens] }))
   const changed = await call(hub, ana, 'PUT', route, { number: 1 })
   assert.equal(codeOf(changed), 'APP_DATA_CHANGED', changed.body)
-  await hub.test.asOwner('delete from copies.lake_table where name = $1', ['sankhya_tgfite'])
+  await hub.test.asOwner('delete from copies.lake_table where name = $1', ['sankhya__tgfite'])
   const gone = await call(hub, ana, 'PUT', route, { number: 2 })
   assert.equal(codeOf(gone), 'APP_DATA_NOT_FOUND', gone.body)
   assert.deepEqual(await pointers(subject), { live: 2, published: null })

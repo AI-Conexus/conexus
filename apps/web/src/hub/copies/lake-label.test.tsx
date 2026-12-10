@@ -10,14 +10,14 @@ const server = hubServer()
 const LABEL = 'Parceiros (clientes e fornecedores)'
 const PARTNERS = lakeTable({
   id: '66666666-6666-4666-8666-666666666666',
-  name: 'sankhya_parceiros',
+  name: 'sankhya__parceiros',
   label: LABEL,
   source: 'TGFPAR',
 })
 const STOPPED = lakeRun({
   outcome: 'ERROR',
   code: 'COPY_COLUMN_TYPE_CHANGED',
-  failedTable: 'sankhya_parceiros',
+  failedTable: 'sankhya__parceiros',
   system: null,
   changedColumn: {
     name: 'CODPARC',
@@ -34,7 +34,7 @@ test('Dados: a tabela que a rodada não alcançou nomeia a tabela onde parou pel
   const main = within(await screen.findByRole('main'))
   const row = (await main.findByRole('link', { name: 'Notas e pedidos' })).closest('tr')
   expect(row?.textContent).toContain(CLICK)
-  expect(row?.textContent).not.toContain('em sankhya_parceiros')
+  expect(row?.textContent).not.toContain('em sankhya__parceiros')
 })
 
 test('a página da outra tabela nomeia pelo rótulo na Visão geral e na aba Rodadas', async () => {
@@ -46,5 +46,5 @@ test('a página da outra tabela nomeia pelo rótulo na Visão geral e na aba Rod
   await main.findByRole('table', { name: RUN_COLUMNS_LABEL })
   const panel = main.getByRole('tabpanel').textContent
   expect(panel).toContain(CLICK)
-  expect(panel).not.toContain('em sankhya_parceiros')
+  expect(panel).not.toContain('em sankhya__parceiros')
 })

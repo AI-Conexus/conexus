@@ -33,15 +33,15 @@ const Ask = z.object({
 })
 
 const AREA_LISTINGS = {
-  current: 'list-permissions-current',
-  tratado: 'list-permissions-tratado',
-  negocio: 'list-permissions-negocio',
+  bronze: 'list-permissions-bronze',
+  silver: 'list-permissions-silver',
+  gold: 'list-permissions-gold',
 } as const
 
 /** What the wire's lake shows: the copied table once sighted, and the areas unless hidden. */
 type Lake = { sighted: boolean; areaHidden: boolean }
 
-/** The recorded answer to one call: the lake has only the copied `current` table, which lists its marks once the granter granted itself it. */
+/** The recorded answer to one call: the lake has only the copied `bronze` table, which lists its marks once the granter granted itself it. */
 function recordingOf({ action, body }: Received, lake: Lake): string {
   const ask = Ask.parse(JSON.parse(body))
   if (action === 'POST /ListPermissions') {
@@ -49,7 +49,7 @@ function recordingOf({ action, body }: Received, lake: Lake): string {
     if (table?.Name === undefined && lake.areaHidden) return 'list-permissions-tabela-ausente'
     if (table?.Name === undefined)
       return AREA_LISTINGS[z.enum(LAKE_LAYERS).parse(table?.DatabaseName)]
-    if (table.DatabaseName !== 'current' || table.Name !== NOTAS.name)
+    if (table.DatabaseName !== 'bronze' || table.Name !== NOTAS.name)
       return 'list-permissions-tabela-ausente'
     const [page, end] = lake.sighted
       ? ['list-permissions-tabela', 'list-permissions-tabela-fim']
@@ -65,7 +65,7 @@ function recordingOf({ action, body }: Received, lake: Lake): string {
 
 /**
  * The Hub with the real Lake Formation adapter, its wire answered by the recordings: Lake
- * Formation's lake holds the company's mark on `current`, Carla's on the copied table, the managers'
+ * Formation's lake holds the company's mark on `bronze`, Carla's on the copied table, the managers'
  * on the three areas, and two that are not the company's; no other table is built, and the
  * granter holds no grant of its own on the copied table until it grants itself one.
  */
@@ -96,9 +96,9 @@ async function recordedLakeOn(t: TestContext) {
     await on.hub.lakeGrantRuns.idle()
   }
   const from = wire.received.length
-  await marked({ kind: 'COMPANY' }, { ...NO_LAKE, current: { kind: 'LAYER' }, tratado: table })
+  await marked({ kind: 'COMPANY' }, { ...NO_LAKE, bronze: { kind: 'LAYER' }, silver: table })
   const first = wire.received.slice(from)
-  await marked({ kind: 'PERSON', personId: carla.id }, { ...NO_LAKE, current: table })
+  await marked({ kind: 'PERSON', personId: carla.id }, { ...NO_LAKE, bronze: table })
   return { ...on, wire, lake, carla, marked, first, from: wire.received.length }
 }
 
@@ -120,7 +120,7 @@ test('uma tabela que o concedente ainda não vê: ele concede a si só ela e ent
   )
   assert.deepEqual(
     selves.map(({ Resource }) => `${Resource.Table.DatabaseName}.${Resource.Table.Name}`),
-    [`current.${NOTAS.name}`],
+    [`bronze.${NOTAS.name}`],
     'only the copied table it did not see; the treated table the lake lacks is never asked',
   )
   assert.equal(lastReconcile(on)?.failed, 0)

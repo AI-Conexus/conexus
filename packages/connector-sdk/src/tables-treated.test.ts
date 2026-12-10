@@ -25,7 +25,7 @@ test('o SELECT de um molde lê a atual, dá a cada coluna o nome e o tipo declar
       '  CAST("codemp" AS INTEGER) AS "empresa",',
       '  CAST("dtneg" AS DATE) AS "negociada",',
       '  CAST("dtalter" AS TIMESTAMP(6)) AS "alterada"',
-      'FROM "current"."armazem_notas"',
+      'FROM "bronze"."armazem_notas"',
     ].join('\n'),
   )
 })

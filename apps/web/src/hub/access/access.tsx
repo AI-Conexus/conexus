@@ -24,9 +24,9 @@ import { ACCESS_TEXT } from './text.ts'
 const route = getRouteApi('/_app/companies/$companyId_/settings/access')
 
 const NO_LAKE: LakeAccess = {
-  current: { kind: 'NONE' },
-  tratado: { kind: 'NONE' },
-  negocio: { kind: 'NONE' },
+  bronze: { kind: 'NONE' },
+  silver: { kind: 'NONE' },
+  gold: { kind: 'NONE' },
 }
 const NO_CONNECTION: ConnectionAccess = { kind: 'NONE' }
 
@@ -81,14 +81,14 @@ function useAccessData(companyId: CompanyId) {
   // A treated table is granted by the copied table it treats.
   const copiedByName = new Map(copied.map((table) => [table.name, table.id]))
   const lake: Lake = {
-    current: copied.map((table) => ({ id: table.id, label: table.label })),
-    tratado: treated.tables.flatMap((table) => {
-      if (table.layer !== 'tratado') return []
+    bronze: copied.map((table) => ({ id: table.id, label: table.label })),
+    silver: treated.tables.flatMap((table) => {
+      if (table.layer !== 'silver') return []
       const id = copiedByName.get(table.name)
       return id === undefined ? [] : [{ id, label: table.label }]
     }),
-    negocio: treated.tables.flatMap((table) =>
-      table.layer === 'negocio' ? [{ id: table.id, label: table.name }] : [],
+    gold: treated.tables.flatMap((table) =>
+      table.layer === 'gold' ? [{ id: table.id, label: table.name }] : [],
     ),
   }
   const grantOf = new Map(granted.map((target) => [keyOf(target.to), target]))
@@ -189,13 +189,13 @@ function ByResource({ companyId }: { companyId: CompanyId }) {
       ),
       apps: apps.filter((app) => app.connectionIds.includes(system.id)).map((app) => app.name),
     })),
-    ...(['current', 'tratado', 'negocio'] as const).flatMap((layer) =>
+    ...(['bronze', 'silver', 'gold'] as const).flatMap((layer) =>
       lake[layer].map((table) => ({
         key: `${layer}:${table.id}`,
         name: `${LAYER_LABEL[layer]} · ${table.label}`,
         who: who((grant) => reachesTable(grant.lake, layer, table.id)),
         apps:
-          layer === 'current'
+          layer === 'bronze'
             ? apps
                 .filter((app) => app.tableIds.some((id) => id === table.id))
                 .map((app) => app.name)

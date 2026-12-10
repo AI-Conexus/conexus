@@ -46,11 +46,14 @@ export type StartAnswer =
   | Readonly<{ kind: 'QUEUED'; run: LakeRunId }>
   | Readonly<{ kind: 'ALREADY_RUNNING' }>
   | Readonly<{ kind: 'NO_COPY' }>
+  | Readonly<{ kind: 'LAKE_OUTDATED' }>
 
 export type LakeRunDeps = {
   database: Database
   tasks: CopyTasks
   tables: Pick<LakeTables, 'forget'>
+  /** The recipes whose lakes have the areas a round writes (`AwsConfig.treatable`). */
+  treatable: ReadonlySet<string>
   source: CopySource
   /** What the round publishes to the company's apps after the lake's update (apps). */
   publications: PublicationsOf
@@ -263,6 +266,10 @@ export function createLakeRuns(input: LakeRunDeps) {
     if (copy === null || copy.tables.length === 0) {
       deps.log.info({ ...fields, reason: 'NO_COPY' }, 'COPY_RUN_SKIPPED')
       return { kind: 'NO_COPY' }
+    }
+    if (copy.lake !== null && !deps.treatable.has(copy.lake.template)) {
+      deps.log.info({ ...fields, reason: 'LAKE_OUTDATED' }, 'COPY_RUN_SKIPPED')
+      return { kind: 'LAKE_OUTDATED' }
     }
     const where = copy.lake?.where ?? null
     await sweepCopy(deps, { at, connection, where, starting })

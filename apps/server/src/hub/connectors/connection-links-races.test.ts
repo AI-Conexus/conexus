@@ -25,7 +25,7 @@ test('remover uma ligação com o papel tirado ao mesmo tempo: a retirada espera
 
   const second = await on.linked('Filial')
   assert.equal((await on.put(second, { tables: [NOTAS], ...DAILY })).statusCode, 200)
-  await finished(on, second, ['sankhya_notas'])
+  await finished(on, second, ['sankhya__notas'])
   const before = await counts(on)
   const calls = on.aws.calls().length
   const served = on.fake.logins() + on.fake.logouts()

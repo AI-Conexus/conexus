@@ -17,13 +17,13 @@ U1 = Path(__file__).parent / "recordings"
 DBT = '-- /* {"app": "dbt"'
 REFUSED_AT_START = "treat-syntax-error"
 CTAS = re.compile(
-    r'create table "[^"]+"\."(tratado|negocio)"\."([a-z0-9_]+)"\s+with \([^)]*\)\s+as\s(.*)',
+    r'create table "[^"]+"\."(silver|gold)"\."([a-z0-9_]+)"\s+with \([^)]*\)\s+as\s(.*)',
     re.DOTALL,
 )
 MERGE = re.compile(
     r'^MERGE INTO ("[a-z]+"\."[a-z0-9_]+") a USING (.*) ([a-z]) ON \((.*?)\) WHEN ', re.DOTALL
 )
-TARGET = re.compile(r'^\s*(?:MERGE INTO|DELETE FROM)\s+"(raw|current)"\."([a-z0-9_]+)"')
+TARGET = re.compile(r'^\s*(?:MERGE INTO|DELETE FROM)\s+"(raw|bronze)"\."([a-z0-9_]+)"')
 CATALOG = re.compile(r'"s3tablescatalog/[a-z0-9-]+"\.')
 # Athena's DDL takes a name that starts with a digit only between backticks (U1 of #1673).
 DROP = re.compile(r"^DROP TABLE IF EXISTS `([a-z0-9_]+)`$")

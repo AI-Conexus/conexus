@@ -15,7 +15,7 @@ export const TREATMENT_FAILURES = {
   TREATMENT_SQL_TEMPLATE: { ...USER_422, phrase: 'Escreva só SQL, sem {{, {% ou {#.' },
   TREATMENT_INPUT_UNQUALIFIED: {
     ...USER_422,
-    phrase: 'Escreva cada tabela com a área na frente: current, tratado ou negocio.',
+    phrase: 'Escreva cada tabela com a área na frente: bronze, silver ou gold.',
   },
   TREATMENT_INPUT_UNKNOWN: {
     ...USER_422,

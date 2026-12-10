@@ -112,7 +112,7 @@ test('a cerca da empresa: o Hub grava e apaga só os parâmetros da empresa da s
 })
 
 test('o Hub não tem nada no Lake Formation nem no Glue: quem concede e lista é o concedente', () => {
-  const own = `${GLUE}:table/s3tablescatalog/conexus-lagodeaaaaaa/tratado/notas`
+  const own = `${GLUE}:table/s3tablescatalog/conexus-lagodeaaaaaa/silver/notas`
   for (const action of [
     'lakeformation:ListPermissions',
     'lakeformation:GrantPermissions',

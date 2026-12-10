@@ -208,9 +208,9 @@ const REFUSED: [string, () => unknown, RegExp | typeof ZodError][] = [
     /starts with "_", which the engine owns/,
   ],
   [
-    'um prefixo acima de 20',
+    'um prefixo acima de 21',
     () => withTables([BASE], { id: 'conector-de-nome-comprido' }),
-    /prefix of conector-de-nome-comprido passes 20/,
+    /prefix of conector-de-nome-comprido passes 21/,
   ],
 ]
 

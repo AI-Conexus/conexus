@@ -5,7 +5,7 @@ import { call } from '../identity/test-hub.ts'
 import type { lakeCopyOn } from './test-lake-copy.ts'
 import { finished, NOTAS, PARCEIROS } from './test-lake-copy.ts'
 
-const ORIGENS = { source: 'TGFVAR', name: 'sankhya_origens' }
+const ORIGENS = { source: 'TGFVAR', name: 'sankhya__origens' }
 export const Summaries = z.array(LakeTableSummary)
 const Runs = z.array(LakeRun)
 
@@ -44,9 +44,9 @@ export async function twoConnections(on: On) {
   const filial = await on.linked('Filial')
   const body = { tables: [NOTAS, PARCEIROS, ORIGENS], interval: '24h', startDate: SINCE }
   assert.equal((await on.put(matriz, body)).statusCode, 200)
-  const own = { tables: [{ source: 'TGFCAB', name: 'sankhya_filial_notas' }], interval: 'MANUAL' }
+  const own = { tables: [{ source: 'TGFCAB', name: 'sankhya__filial_notas' }], interval: 'MANUAL' }
   assert.equal((await on.put(filial, { ...own, startDate: null })).statusCode, 200)
-  await finished(on, matriz, ['sankhya_notas', 'sankhya_parceiros', 'sankhya_origens'])
-  await finished(on, filial, ['sankhya_filial_notas'])
+  await finished(on, matriz, ['sankhya__notas', 'sankhya__parceiros', 'sankhya__origens'])
+  await finished(on, filial, ['sankhya__filial_notas'])
   return { matriz, filial }
 }

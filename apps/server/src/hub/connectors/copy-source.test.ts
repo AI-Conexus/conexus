@@ -34,8 +34,8 @@ test('o id da tabela: todo nome e origem que o kit declara passam no esquema do 
 test('o nome no lago que o kit faz é o do contrato do Hub: a mesma regex e a mesma marca', () => {
   assert.equal(LAKE_NAME_PATTERN.source, LAKE_TABLE_NAME_PATTERN.source)
   assert.equal(LAKE_NAME_PATTERN.flags, LAKE_TABLE_NAME_PATTERN.flags)
-  const named: LakeTableName = lakeNameOf('sankhya_', 'notas')
-  assert.equal(named, 'sankhya_notas')
+  const named: LakeTableName = lakeNameOf('sankhya__', 'notas')
+  assert.equal(named, 'sankhya__notas')
 })
 
 test('os códigos da fonte: todo código de TABLE_SOURCE_FAILURES do kit é um código de rodada', () => {

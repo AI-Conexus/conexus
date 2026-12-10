@@ -13,13 +13,13 @@ function invalid(test: number, part: 'id' | 'control') {
 }
 
 /**
- * A control is one `SELECT` that reads only `current`: the SQL's own refusals, and a test index on
+ * A control is one `SELECT` that reads only `bronze`: the SQL's own refusals, and a test index on
  * each. Gives the SQL to keep, without the final `;` that would end the query dbt wraps it in.
  */
 function checkedControl(control: string, test: number): string {
   const read = readModelSql(control)
   if (read.kind === 'REFUSED') throw new Failure(read.code, { named: { ...read.detail, test } })
-  if (read.inputs.some(({ layer }) => layer !== 'current')) throw invalid(test, 'control')
+  if (read.inputs.some(({ layer }) => layer !== 'bronze')) throw invalid(test, 'control')
   return read.sql
 }
 
@@ -27,7 +27,7 @@ function checkedControl(control: string, test: number): string {
  * The tests of a proposal as they are stored, refused with the place of the first one that is not
  * accepted. The shape of
  * each (columns, ids, the count) is the contract's own; here are what it cannot say: a repeated id, a
- * control that reads past `current`, and a relation to a table the company lacks.
+ * control that reads past `bronze`, and a relation to a table the company lacks.
  */
 export async function checkTests(
   reads: TreatmentReads,

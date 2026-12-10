@@ -75,7 +75,7 @@ def _settings(region: str, bucket: str) -> dict[str, object]:
         "type": "athena",
         "region_name": region,
         "database": database,
-        "schema": "tratado",
+        "schema": "silver",
         "work_group": workgroup_of(bucket),
         "threads": 1,
     }
@@ -196,7 +196,7 @@ def _write_project(spec: TreatSpec, project: Path) -> None:
             if _generic(test) is None and (test["kind"] == "UNIQUE" or test["kind"] == "MATCH"):
                 singular = project / "tests" / f"{model['name']}__{test['id']}.sql"
                 singular.write_text(_singular(test, model["name"]))
-    for layer in ("tratado", "negocio"):
+    for layer in ("silver", "gold"):
         layered = [model for model in spec["models"] if model["layer"] == layer]
         if layered:
             (project / "models" / layer / "schema.yml").write_text(

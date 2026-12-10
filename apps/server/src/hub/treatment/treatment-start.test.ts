@@ -6,7 +6,7 @@ import { groupsOf } from '../identity/test-teams.ts'
 import type { TreatmentOn } from './test-treatment.ts'
 import { OF_NOTAS, treatmentOn } from './test-treatment.ts'
 
-const BOTH = ['tratado__sankhya_notas', 'tratado__sankhya_parceiros']
+const BOTH = ['silver__sankhya__notas', 'silver__sankhya__parceiros']
 
 test('a partida pede só os modelos que existem: o que some entre a abertura e a partida fica na seleção da rodada e fora da especificação', async (t) => {
   const on = await treatmentOn(t)
@@ -25,7 +25,7 @@ test('a partida pede só os modelos que existem: o que some entre a abertura e a
 
   const [run] = await on.treatRuns()
   assert.ok(run !== undefined)
-  assert.deepEqual(run.select, [...BOTH, 'negocio__venda'])
+  assert.deepEqual(run.select, [...BOTH, 'gold__venda'])
   assert.equal(run.state, 'RUNNING')
   const spec = on.specIn(run.id)
   assert.deepEqual(spec.select, BOTH)
@@ -39,10 +39,10 @@ test('os nomes lidos: a especificação lida do depósito traz, por modelo, onde
   const on = await treatmentOn(t)
   const venda = await on.proposed(OF_NOTAS)
   await on.approved(venda.id, venda.version)
-  const sql = `with n as (select * from "Negocio"."venda")
-    select * from n join Tratado."Sankhya_Parceiros" p on p.codparc = n.codparc
-    join current.sankhya_vendedores v on v.codvend = n.codvend
-    union all select * from negocio.venda`
+  const sql = `with n as (select * from "Gold"."venda")
+    select * from n join Silver."Sankhya__Parceiros" p on p.codparc = n.codparc
+    join bronze.sankhya__vendedores v on v.codvend = n.codvend
+    union all select * from gold.venda`
   const relatorio = await on.proposed(sql, 'relatorio')
   await on.approved(relatorio.id, relatorio.version)
 
@@ -56,21 +56,21 @@ test('os nomes lidos: a especificação lida do depósito traz, por modelo, onde
     const reads = models.get(name)?.reads ?? []
     return reads.map(({ start, end, model }) => [sql.slice(start, end), model])
   }
-  assert.deepEqual(readOf('negocio__relatorio'), [
-    ['"Negocio"."venda"', 'negocio__venda'],
-    ['Tratado."Sankhya_Parceiros"', 'tratado__sankhya_parceiros'],
-    ['negocio.venda', 'negocio__venda'],
+  assert.deepEqual(readOf('gold__relatorio'), [
+    ['"Gold"."venda"', 'gold__venda'],
+    ['Silver."Sankhya__Parceiros"', 'silver__sankhya__parceiros'],
+    ['gold.venda', 'gold__venda'],
   ])
-  assert.deepEqual(models.get('negocio__relatorio')?.after, [
-    'negocio__venda',
-    'tratado__sankhya_parceiros',
+  assert.deepEqual(models.get('gold__relatorio')?.after, [
+    'gold__venda',
+    'silver__sankhya__parceiros',
   ])
   const ofNotas = OF_NOTAS
   assert.deepEqual(
-    (models.get('negocio__venda')?.reads ?? []).map(({ start, end }) => ofNotas.slice(start, end)),
-    ['tratado.sankhya_notas'],
+    (models.get('gold__venda')?.reads ?? []).map(({ start, end }) => ofNotas.slice(start, end)),
+    ['silver.sankhya__notas'],
   )
-  assert.deepEqual(models.get('tratado__sankhya_notas')?.reads, [], 'a template reads only current')
+  assert.deepEqual(models.get('silver__sankhya__notas')?.reads, [], 'a template reads only current')
 })
 
 const NOT_NULL = { id: 'sem_nulo', level: 'BLOCK', kind: 'NOT_NULL', column: 'nunota' } as const
@@ -95,7 +95,7 @@ test('os testes na especificação: o molde dá os testes do molde, com a relaç
   await on.copyEnded()
 
   const sent = await testsSent(on)
-  assert.deepEqual(sent.get('tratado__sankhya_notas'), [
+  assert.deepEqual(sent.get('silver__sankhya__notas'), [
     { id: 'chave_nao_vazia_nunota', level: 'BLOCK', kind: 'NOT_NULL', column: 'nunota' },
     { id: 'chave_unica', level: 'BLOCK', kind: 'UNIQUE', columns: ['nunota'] },
     {
@@ -103,23 +103,23 @@ test('os testes na especificação: o molde dá os testes do molde, com a relaç
       level: 'WARN',
       kind: 'RELATIONSHIP',
       column: 'codparc',
-      to: { layer: 'tratado', table: 'sankhya_parceiros', column: 'codparc' },
+      to: { layer: 'silver', table: 'sankhya__parceiros', column: 'codparc' },
     },
   ])
   assert.deepEqual(
-    sent.get('tratado__sankhya_parceiros')?.map(({ id }) => id),
+    sent.get('silver__sankhya__parceiros')?.map(({ id }) => id),
     ['chave_nao_vazia_codparc', 'chave_unica'],
   )
-  assert.deepEqual(sent.get('negocio__venda'), [NOT_NULL])
+  assert.deepEqual(sent.get('gold__venda'), [NOT_NULL])
 })
 
 test('os testes na especificação: a relação do molde a uma tabela que a conexão não copia sai da especificação, e as outras ficam', async (t) => {
   const on = await treatmentOn(t)
-  await on.rows(`delete from copies.lake_table where name = 'sankhya_parceiros'`)
+  await on.rows(`delete from copies.lake_table where name = 'sankhya__parceiros'`)
 
-  await on.copyEnded(['sankhya_notas'])
+  await on.copyEnded(['sankhya__notas'])
 
-  const notas = (await testsSent(on)).get('tratado__sankhya_notas')
+  const notas = (await testsSent(on)).get('silver__sankhya__notas')
   assert.deepEqual(
     notas?.map(({ id }) => id),
     ['chave_nao_vazia_nunota', 'chave_unica'],
@@ -137,12 +137,12 @@ test('a especificação traz por modelo as marcas da tabela, a da empresa primei
   await on.approved(venda.id, venda.version)
   const [notas] = await on.rows(`select id from copies.lake_table where name = $1`, [NOTAS.name])
   const tables = { tables: [String(notas?.id)] }
-  const onNotas = { ...NO_LAKE, tratado: { kind: 'TABLES', ...tables } }
-  const onBoth = { ...onNotas, negocio: { kind: 'MODELS', models: [venda.id] } }
+  const onNotas = { ...NO_LAKE, silver: { kind: 'TABLES', ...tables } }
+  const onBoth = { ...onNotas, gold: { kind: 'MODELS', models: [venda.id] } }
   const grants = grantsOf(on.hub, on.companyId)
   const person = { kind: 'PERSON', personId: carla.id }
   // A grant of a whole area stands on the area, which the reconcile holds, not on a table.
-  const onArea = { ...onNotas, current: { kind: 'LAYER' } }
+  const onArea = { ...onNotas, bronze: { kind: 'LAYER' } }
   for (const [to, lake] of [
     [{ kind: 'COMPANY' }, onBoth],
     [{ kind: 'TEAM', teamId: team }, onNotas],
@@ -160,12 +160,12 @@ test('a especificação traz por modelo as marcas da tabela, a da empresa primei
   const marks = new Map<string, string[]>(
     on.specIn(run.id).models.map((model) => [model.name, model.marks]),
   )
-  assert.deepEqual(marks.get('tratado__sankhya_notas'), [
+  assert.deepEqual(marks.get('silver__sankhya__notas'), [
     company,
     `${company} && ${TAGS}.hasTag("conexus-g-${team}")`,
     `${company} && ${TAGS}.hasTag("conexus-leitor") && ${TAGS}.getTag("conexus-leitor") == "${carla.id}"`,
   ])
-  assert.deepEqual(marks.get('negocio__venda'), [company])
-  assert.deepEqual(marks.get('tratado__sankhya_parceiros'), [])
+  assert.deepEqual(marks.get('gold__venda'), [company])
+  assert.deepEqual(marks.get('silver__sankhya__parceiros'), [])
   assert.ok(![...marks.values()].flat().some((mark) => mark.includes('conexus-gestor')))
 })

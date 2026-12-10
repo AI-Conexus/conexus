@@ -45,25 +45,25 @@ test('o papel que trata tem só as permissões da lista medida', () => {
       [
         'OpenTheTreatedAreas',
         [...read, ...CHANGE],
-        [`${glue}:database/${catalog}/tratado`, `${glue}:database/${catalog}/negocio`],
+        [`${glue}:database/${catalog}/silver`, `${glue}:database/${catalog}/gold`],
         undefined,
       ],
       [
         'ChangeTheTreatedTables',
         ['glue:GetTable', 'glue:GetTables', ...CHANGE],
-        [`${glue}:table/${catalog}/tratado/*`, `${glue}:table/${catalog}/negocio/*`],
+        [`${glue}:table/${catalog}/silver/*`, `${glue}:table/${catalog}/gold/*`],
         undefined,
       ],
       [
         'SwapTheTreatedTables',
         ['s3tables:GetTable', 's3tables:RenameTable'],
         ['<Bucket.TableBucketARN>/table/*'],
-        { StringEquals: { 's3tables:namespace': ['tratado', 'negocio'] } },
+        { StringEquals: { 's3tables:namespace': ['silver', 'gold'] } },
       ],
       [
         'ReadTheCurrentTables',
         ['glue:GetDatabase', 'glue:GetTable'],
-        [`${glue}:database/${catalog}/current`, `${glue}:table/${catalog}/current/*`],
+        [`${glue}:database/${catalog}/bronze`, `${glue}:table/${catalog}/bronze/*`],
         undefined,
       ],
       [undefined, ['lakeformation:GetDataAccess'], ['*'], undefined],
@@ -95,7 +95,7 @@ test('o que trata não toca raw, não muda current, não lê parâmetro nem outr
   const treater = roleOf('Treater', 'lagodeaaaaaa', company)
   const boundary = statementsOf(find(platform, 'Boundary'))
   const bucket = 'conexus-lagodeaaaaaa'
-  for (const area of ['tratado', 'negocio']) {
+  for (const area of ['silver', 'gold']) {
     for (const action of CHANGE) {
       const call = { action, bucket, area }
       assert.deepEqual(refusedGlueResources(treater, call), [], `${action} ${area}`)
@@ -104,7 +104,7 @@ test('o que trata não toca raw, não muda current, não lê parâmetro nem outr
   }
   const glue = `arn:aws:glue:${REGION}:${ACCOUNT}`
   const own = `s3tablescatalog/${bucket}`
-  for (const area of ['raw', 'current']) {
+  for (const area of ['raw', 'bronze']) {
     for (const action of CHANGE) {
       assert.deepEqual(
         refusedGlueResources(treater, { action, bucket, area }),
@@ -147,17 +147,17 @@ test('a troca: o que trata renomeia só tabela de tratado e negocio, e o que esc
   const treater = statementsOf(find(lake, 'Treater'))
   const writer = statementsOf(find(lake, 'Writer'))
   for (const action of ['s3tables:GetTable', 's3tables:RenameTable']) {
-    for (const area of ['tratado', 'negocio']) {
+    for (const area of ['silver', 'gold']) {
       assert.equal(allows(treater, onATable(action, area)), true, `${action} ${area}`)
     }
-    for (const area of ['raw', 'current']) {
+    for (const area of ['raw', 'bronze']) {
       assert.equal(allows(treater, onATable(action, area)), false, `${action} ${area}`)
     }
   }
   for (const action of ['s3tables:DeleteTable', 's3tables:CreateTable', 's3tables:PutTableData']) {
-    assert.equal(allows(treater, onATable(action, 'tratado')), false, action)
+    assert.equal(allows(treater, onATable(action, 'silver')), false, action)
   }
-  for (const area of ['raw', 'current', 'tratado', 'negocio']) {
+  for (const area of ['raw', 'bronze', 'silver', 'gold']) {
     assert.equal(allows(writer, onATable('s3tables:RenameTable', area)), false, `escritor ${area}`)
   }
 })
@@ -172,7 +172,7 @@ test('o que trata acha o banco current, e não o raw: a tabela que falta volta c
       `arn:aws:glue:${REGION}:${ACCOUNT}:database/${catalog}/${area}`,
     )
   }
-  assert.equal(allowsWithin(treater, boundary, database('current')), true)
+  assert.equal(allowsWithin(treater, boundary, database('bronze')), true)
   assert.equal(allows(treater, database('raw')), false)
 })
 
@@ -195,20 +195,20 @@ test('o que trata lê current; cria, lê e apaga em tratado e negocio pelo Lake 
   }
   const marks = ['SELECT', 'DESCRIBE']
   assert.deepEqual(grants, [
-    granted(database('current'), ['DESCRIBE']),
-    granted({ Table: { CatalogId: catalogId, DatabaseName: 'current', TableWildcard: {} } }, [
+    granted(database('bronze'), ['DESCRIBE']),
+    granted({ Table: { CatalogId: catalogId, DatabaseName: 'bronze', TableWildcard: {} } }, [
       'SELECT',
       'DESCRIBE',
     ]),
-    granted(database('tratado'), ['DESCRIBE', 'CREATE_TABLE']),
+    granted(database('silver'), ['DESCRIBE', 'CREATE_TABLE']),
     granted(
-      { Table: { CatalogId: catalogId, DatabaseName: 'tratado', TableWildcard: {} } },
+      { Table: { CatalogId: catalogId, DatabaseName: 'silver', TableWildcard: {} } },
       ['SELECT', 'DESCRIBE', 'DROP'],
       marks,
     ),
-    granted(database('negocio'), ['DESCRIBE', 'CREATE_TABLE']),
+    granted(database('gold'), ['DESCRIBE', 'CREATE_TABLE']),
     granted(
-      { Table: { CatalogId: catalogId, DatabaseName: 'negocio', TableWildcard: {} } },
+      { Table: { CatalogId: catalogId, DatabaseName: 'gold', TableWildcard: {} } },
       ['SELECT', 'DESCRIBE', 'DROP'],
       marks,
     ),
@@ -233,15 +233,15 @@ test('o teto deixa renomear tabela só em tratado e negocio de um lago, e nunca 
     const context = { 's3tables:namespace': namespace }
     return allows(boundary, { ...asked('s3tables:RenameTable', resource), context })
   }
-  assert.equal(renaming('tratado'), true)
-  assert.equal(renaming('negocio'), true)
+  assert.equal(renaming('silver'), true)
+  assert.equal(renaming('gold'), true)
   assert.equal(renaming('raw'), false)
-  assert.equal(renaming('current'), false)
-  assert.equal(renaming('tratado', table.replace('conexus-lagodeaaaaaa', 'outro-deposito')), false)
+  assert.equal(renaming('bronze'), false)
+  assert.equal(renaming('silver', table.replace('conexus-lagodeaaaaaa', 'outro-deposito')), false)
 })
 
 function inTheTreatedArea(action: string): Record<string, string> | undefined {
-  return action.startsWith('s3tables:') ? { 's3tables:namespace': 'tratado' } : undefined
+  return action.startsWith('s3tables:') ? { 's3tables:namespace': 'silver' } : undefined
 }
 
 test('o teto cobre cada permissão do papel que trata', () => {

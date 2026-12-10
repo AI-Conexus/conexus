@@ -16,7 +16,7 @@ test('um erro que não é de indisponibilidade não é engolido', async (t) => {
     place: { kind: 'COMPANY' },
   })
   await assert.rejects(() =>
-    w.on.hub.data(scope, { thread: null }).read({ kind: 'TABLE', table: 'sankhya_vendas' }),
+    w.on.hub.data(scope, { thread: null }).read({ kind: 'TABLE', table: 'sankhya__vendas' }),
   )
   assert.deepEqual(
     await w.on.hub.test.asOwner('select * from data.data_read where company_id = $1', [

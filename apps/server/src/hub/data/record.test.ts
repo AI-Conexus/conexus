@@ -58,19 +58,19 @@ function unrecordedData(w: RolesWorld, silent: Awaited<ReturnType<typeof unreach
 test('a leitura de tabela deixa uma linha SAMPLE com a conversa', async (t) => {
   const w = await world(t)
   const thread = ConversationId.parse(randomUUID())
-  const answer = await bruno(w, thread).read({ kind: 'TABLE', table: 'sankhya_vendas' })
+  const answer = await bruno(w, thread).read({ kind: 'TABLE', table: 'sankhya__vendas' })
   assert.deepEqual(answer, { kind: 'NOT_IN_CATALOG' })
   const record = await onlyRecord(w.on)
   assert.equal(record.person_id, w.brunoId)
   assert.equal(record.agent, 'ASSISTANT')
   assert.equal(record.verb, 'SAMPLE')
-  assert.deepEqual(record.tables, ['sankhya_vendas'])
+  assert.deepEqual(record.tables, ['sankhya__vendas'])
   assert.equal(record.outcome, 'NOT_IN_CATALOG')
   assert.equal(record.rows, null)
   assert.equal(record.thread_id, thread)
   assert.equal(record.project_id, null)
   assert.equal(record.query, null)
-  await bruno(w, thread).read({ kind: 'TABLE', table: 'sankhya_vendas' })
+  await bruno(w, thread).read({ kind: 'TABLE', table: 'sankhya__vendas' })
   const both = await recordsOf(w.on)
   assert.equal(both.length, 2)
   assert.notEqual(both[0]?.id, both[1]?.id)
@@ -78,7 +78,7 @@ test('a leitura de tabela deixa uma linha SAMPLE com a conversa', async (t) => {
 
 test('a consulta deixa uma linha QUERY com o texto', async (t) => {
   const w = await world(t)
-  const sql = 'select count(*) from sync.sankhya_vendas'
+  const sql = 'select count(*) from sync.sankhya__vendas'
   const answer = await bruno(w, null).read({ kind: 'QUERY', sql })
   assert.deepEqual(answer, { kind: 'NOT_IN_CATALOG' })
   const record = await onlyRecord(w.on)
@@ -120,7 +120,7 @@ test('cada recusa deixa uma linha sem contagem', async (t) => {
   })
   const unavailable = await silent(scope, { thread: null }).read({
     kind: 'TABLE',
-    table: 'sankhya_vendas',
+    table: 'sankhya__vendas',
   })
   assert.equal(unavailable.kind, 'CATALOG_UNAVAILABLE')
   const records = await recordsOf(w.on)
@@ -139,8 +139,8 @@ test('sem linha no Registro, nenhuma linha de dado', async (t) => {
     place: { kind: 'COMPANY' },
   })
   const data = unrecordedData(w, await unreachableDatabase(t))(scope, { thread: null })
-  const sql = 'select count(*) from sync.sankhya_vendas'
-  assert.deepEqual(await data.read({ kind: 'TABLE', table: 'sankhya_vendas' }), {
+  const sql = 'select count(*) from sync.sankhya__vendas'
+  assert.deepEqual(await data.read({ kind: 'TABLE', table: 'sankhya__vendas' }), {
     kind: 'TABLE_UNAVAILABLE',
   })
   assert.deepEqual(await data.read({ kind: 'QUERY', sql }), { kind: 'TABLE_UNAVAILABLE' })
@@ -270,7 +270,7 @@ test('o agente e o Projeto da linha vêm do principal', async (t) => {
 
 test('a consulta no limite cabe na linha', async (t) => {
   const w = await world(t)
-  const head = 'select count(*) from sync.sankhya_vendas /*'
+  const head = 'select count(*) from sync.sankhya__vendas /*'
   const sql = `${head}${'x'.repeat(QUERY_SQL_MAX - head.length - 2)}*/`
   assert.equal(sql.length, QUERY_SQL_MAX)
   const answer = await bruno(w, null).read({ kind: 'QUERY', sql })

@@ -4,7 +4,7 @@ import { Manifest } from '@conexus/app-contract'
 import { dataSetOf } from './public.ts'
 import { folder } from './test-version-folder.ts'
 
-const NOTAS = { alias: 'notas', table: 'sankhya_tgfcab', columns: ['nunota'] }
+const NOTAS = { alias: 'notas', table: 'sankhya__tgfcab', columns: ['nunota'] }
 
 function reading(...data: object[]) {
   return Manifest.parse(folder({ data }).manifest)
@@ -43,6 +43,6 @@ test('uma versão só, ou nenhuma, dá o conjunto dela', () => {
 })
 
 test('o apelido em duas tabelas não tem união', () => {
-  const moved = reading({ ...NOTAS, table: 'sankhya_tgfite' })
+  const moved = reading({ ...NOTAS, table: 'sankhya__tgfite' })
   assert.deepEqual(dataSetOf(reading(NOTAS), moved), { kind: 'CHANGED', alias: 'notas' })
 })

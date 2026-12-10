@@ -16,7 +16,7 @@ export const ClientLake = z.discriminatedUnion('state', [
     bucket: z.string(),
     region: z.string(),
     readyAt: At,
-    /** The lake was made by a recipe without the treatment's areas, `tratado` and `negocio`. */
+    /** The lake was made by a recipe without the treatment's areas, `silver` and `gold`. */
     outdated: z.boolean(),
   }),
   z.object({ state: z.literal('FAILED'), code: z.literal('LAKE_CREATE_FAILED'), at: At }),

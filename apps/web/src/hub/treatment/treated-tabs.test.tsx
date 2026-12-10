@@ -5,7 +5,7 @@ import { hubServer } from '../../platform/test-hub.tsx'
 import { bound, LIST, listOf, MODEL_ID, modelOf, notas, openTreatment, venda } from './test-hub.tsx'
 
 const server = hubServer()
-const NOTAS = `${LIST}/treated/sankhya_notas`
+const NOTAS = `${LIST}/treated/sankhya__notas`
 const VENDA = `${LIST}/business/${MODEL_ID}`
 
 async function main() {
@@ -52,7 +52,7 @@ test('o tratamento guarda a aba no endereço, e voltar do link de Quem lê reabr
     path: NOTAS,
     view: {
       list: listOf({
-        tables: [notas({ readBy: [{ layer: 'negocio', table: 'venda' }] }), venda()],
+        tables: [notas({ readBy: [{ layer: 'gold', table: 'venda' }] }), venda()],
       }),
       models: { [MODEL_ID]: modelOf({ versions: [] }) },
     },

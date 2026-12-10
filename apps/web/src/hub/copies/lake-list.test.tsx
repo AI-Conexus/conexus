@@ -11,7 +11,7 @@ const FISCAL = '33333333-3333-4333-8333-333333333333'
 const FILIAL = ConnectionId.parse('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb')
 const NFE = lakeTable({
   id: FISCAL,
-  name: 'sankhya_notas_nfe',
+  name: 'sankhya__notas_nfe',
   label: 'Dados da NF-e',
   source: 'TGFNFE',
   mode: { kind: 'FULL' },
@@ -28,10 +28,10 @@ test('Dados mostra a tabela pelo rótulo, com o nome no lago e "<sistema> · <or
   const main = await list()
   const label = await main.findByRole('link', { name: 'Notas e pedidos' })
   expect(label.getAttribute('href')).toBe(`${LIST}/lake/11111111-1111-4111-8111-111111111111`)
-  expect(main.queryByRole('link', { name: 'sankhya_notas' })).toBeNull()
+  expect(main.queryByRole('link', { name: 'sankhya__notas' })).toBeNull()
   const row = label.closest('tr')
   if (row === null) throw new Error('the row of the table')
-  expect(row.textContent).toContain('sankhya_notas · Sankhya · TGFCAB')
+  expect(row.textContent).toContain('sankhya__notas · Sankhya · TGFCAB')
   expect(within(row).getByText('Em dia')).toBeTruthy()
   expect(within(row).getByText('02/11 10:02')).toBeTruthy()
   expect(within(row).getByText('118.402')).toBeTruthy()
@@ -61,8 +61,8 @@ test('com duas ligações do mesmo sistema, cada ligação é um grupo com o nom
   const matriz = main.getByRole('table', { name: 'Matriz' })
   const filial = main.getByRole('table', { name: 'Filial' })
   expect(within(filial).getByText(/filial_notas/)).toBeTruthy()
-  expect(within(filial).queryByText(/sankhya_notas/)).toBeNull()
-  expect(within(matriz).getByText(/sankhya_notas/)).toBeTruthy()
+  expect(within(filial).queryByText(/sankhya__notas/)).toBeNull()
+  expect(within(matriz).getByText(/sankhya__notas/)).toBeTruthy()
   expect(within(matriz).queryByText(/filial_notas/)).toBeNull()
 })
 
@@ -86,11 +86,11 @@ test('uma rodada aberta diz Rodando… e sem hora; a com erro diz Com erro e a f
   const failed = lakeTable({
     id: FISCAL,
     label: 'Dados da NF-e',
-    name: 'sankhya_notas_nfe',
+    name: 'sankhya__notas_nfe',
     lastRun: lakeRun({
       outcome: 'ERROR',
       code: 'COPY_SOURCE_UNREACHABLE',
-      failedTable: 'sankhya_notas_nfe',
+      failedTable: 'sankhya__notas_nfe',
       system: null,
     }),
   })

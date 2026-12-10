@@ -82,7 +82,7 @@ test('o catálogo é a descoberta: a lista esperada do kit que o dicionário tem
   }
   const { streams } = await catalogOf(sankhyaDouble())
   const notas = streams.find(({ table_name }) => table_name === 'TGFCAB') ?? assert.fail()
-  assert.equal(notas.stream, 'sankhya_notas')
+  assert.equal(notas.stream, 'sankhya__notas')
   assert.equal(notas.schema.properties.nunota?.description, 'Campo nunota')
   const nfe = streams.find(({ table_name }) => table_name === 'TGFNFE') ?? assert.fail()
   const top = nfe.metadata.find(({ breadcrumb }) => breadcrumb.length === 0)?.metadata
@@ -124,11 +124,11 @@ test('o nome da rodada: o fluxo leva o nome da configuração, que o Hub escreve
   const double = sankhyaDouble()
   const run = await tap(double, {
     streams: [selected('TGFVEN', 'vendedores_do_catalogo')],
-    configTables: [{ source: 'TGFVEN', name: 'sankhya_matriz_vendedores', whole: false }],
+    configTables: [{ source: 'TGFVEN', name: 'sankhya__matriz_vendedores', whole: false }],
   })
   assert.equal(run.code, 0)
   assert.equal(recordsOf(run, 'vendedores_do_catalogo').length, 0)
-  assert.ok(recordsOf(run, 'sankhya_matriz_vendedores').length > 0)
+  assert.ok(recordsOf(run, 'sankhya__matriz_vendedores').length > 0)
 })
 
 test('duas tabelas numa rodada: só as escolhidas, uma depois da outra, com o nome do catálogo e a versão da passada', async () => {
@@ -136,7 +136,7 @@ test('duas tabelas numa rodada: só as escolhidas, uma depois da outra, com o no
   const run = await tap(double, {
     streams: [
       selected('TGFCAB', 'vendas_notas'),
-      { stream: 'sankhya_parceiros', table_name: 'TGFPAR', metadata: [] },
+      { stream: 'sankhya__parceiros', table_name: 'TGFPAR', metadata: [] },
       selected('TGFITE', 'vendas_itens'),
     ],
   })
@@ -164,7 +164,7 @@ test('duas tabelas numa rodada: só as escolhidas, uma depois da outra, com o no
     [...versions],
     [run.messages.find(({ type }) => type === 'ACTIVATE_VERSION')?.version],
   )
-  assert.equal(recordsOf(run, 'sankhya_parceiros').length, 0, 'a tabela não escolhida fica fora')
+  assert.equal(recordsOf(run, 'sankhya__parceiros').length, 0, 'a tabela não escolhida fica fora')
   const first = recordsOf(run, 'vendas_notas')[0] ?? assert.fail()
   assert.equal(Object.keys(first).length, 450)
   assert.partialDeepStrictEqual(first, { nunota: 100000, dtneg: '2026-09-01', vlrnota: '353.8' })

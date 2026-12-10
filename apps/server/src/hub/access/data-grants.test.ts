@@ -175,7 +175,7 @@ test('recusas: o mesmo duas vezes, ferramenta fora do kit, alvo e dado que saír
   )
   const noTable = await on.grants.lake(on.ana, carla, {
     ...NO_LAKE,
-    current: { kind: 'TABLES', tables: [unknown] },
+    bronze: { kind: 'TABLES', tables: [unknown] },
   })
   assert.deepEqual([noTable.statusCode, codeOf(noTable)], [404, 'DATA_GRANT_RESOURCE_GONE'])
 

@@ -25,7 +25,7 @@ import {
 
 // The Qualidade tab of a treated table and of a treatment: each test with its level and last result.
 const server = hubServer()
-const NOTAS = `${LIST}/treated/sankhya_notas?tab=quality`
+const NOTAS = `${LIST}/treated/sankhya__notas?tab=quality`
 const VENDA = `${LIST}/business/${MODEL_ID}?tab=quality`
 
 async function panel() {
@@ -80,13 +80,13 @@ test('cada resultado tem a sua frase: passou, falhou, avisou, deu erro, não rod
       list: listOf({
         tables: [
           notas(),
-          { ...notas({ name: 'sankhya_parceiros', label: 'Parceiros' }) },
+          { ...notas({ name: 'sankhya__parceiros', label: 'Parceiros' }) },
           venda({
             active: bound(),
             tests: [
               versionView(accepted('tipmov', ['V', 'P']), endOf('PASS')),
               versionView(notNull('codparc', 'teste_2'), endOf('FAIL', 12)),
-              versionView(exists('codparc', 'tratado', 'sankhya_parceiros'), endOf('FAIL', 3)),
+              versionView(exists('codparc', 'silver', 'sankhya__parceiros'), endOf('FAIL', 3)),
               versionView(unique(['nunota', 'sequencia'], 'BLOCK'), endOf('ERROR')),
               versionView(notNull('nunota', 'teste_5'), null),
               versionView(match({ kind: 'SUM', column: 'vlrnota' }), endOf('FAIL', 1, 'teste_6')),

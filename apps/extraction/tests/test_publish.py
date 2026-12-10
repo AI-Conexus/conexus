@@ -71,7 +71,7 @@ def _nota(number: int, **change: t.Any) -> dict[str, t.Any]:
 
 
 def _lake(lake: Catalog, rows: list[dict[str, t.Any]], schema: pa.Schema = NOTAS) -> Table:
-    table = lake.create_table((CURRENT, "sankhya_notas"), schema=schema)
+    table = lake.create_table((CURRENT, "sankhya__notas"), schema=schema)
     table.append(pa.Table.from_pylist(rows, schema))
     return table
 
@@ -87,7 +87,7 @@ def _plan(
     schema: str = SCHEMA,
 ) -> PublishPlan:
     table: PublishTable = {
-        "lake": "sankhya_notas",
+        "lake": "sankhya__notas",
         "schema": schema,
         "table": alias,
         "shadow": f"{alias}__cx",
@@ -100,7 +100,7 @@ def _plan(
 def _published(
     company: Company, lake: Catalog, plan: PublishPlan, log: Logged | None = None, **more: t.Any
 ) -> Failed | Interrupted | None:
-    keys = {"sankhya_notas": ["nunota"], **more.pop("keys", {})}
+    keys = {"sankhya__notas": ["nunota"], **more.pop("keys", {})}
     return publish(company.publisher, plan, lake, keys, AT, log or Logged(), **more)
 
 
@@ -159,7 +159,7 @@ def test_a_tabela_do_app_fica_igual_a_janela_do_lago(
     assert _app(company) == [tuple(r[name] for name in ["nunota", *ALL]) for r in expected]
     assert log.of("PUBLISHED") == [
         {
-            "table": "sankhya_notas",
+            "table": "sankhya__notas",
             "schema": SCHEMA,
             "inserted": 1,
             "updated": 1,
@@ -184,7 +184,8 @@ def test_sem_mudanca_nada_escrito(company: Company, lake: Catalog) -> None:
     log = Logged()
     later = datetime(2026, 12, 1, 3, 0, tzinfo=UTC)
     assert (
-        publish(company.publisher, _plan(), lake, {"sankhya_notas": ["nunota"]}, later, log) is None
+        publish(company.publisher, _plan(), lake, {"sankhya__notas": ["nunota"]}, later, log)
+        is None
     )
     assert company.rows(f"SELECT nunota, xmin::text FROM {SCHEMA}.notas ORDER BY 1") == before
     assert [(f["inserted"], f["updated"], f["deleted"]) for f in log.of("PUBLISHED")] == [(0, 0, 0)]
@@ -324,7 +325,7 @@ def test_a_troca_com_leitor_longo_aberto(company: Company, lake: Catalog) -> Non
     assert failed == {
         "kind": "ERROR",
         "code": "COPY_PUBLISH_FAILED",
-        "table": "sankhya_notas",
+        "table": "sankhya__notas",
         "system": None,
     }
     assert len(pauses) == publishing.SWAP_ATTEMPTS
@@ -340,7 +341,7 @@ def test_a_chave_mudou_no_lago_fica_o_ultimo_dado_bom(company: Company, lake: Ca
     _now(table, [_nota(n, obs="nova") for n in range(1, 4)])
     log = Logged()
     failed = _published(
-        company, lake, _plan(["obs"]), log, keys={"sankhya_notas": ["nunota", "obs"]}
+        company, lake, _plan(["obs"]), log, keys={"sankhya__notas": ["nunota", "obs"]}
     )
     assert (
         failed is not None and failed["kind"] == "ERROR" and failed["code"] == "COPY_PUBLISH_FAILED"
@@ -403,20 +404,20 @@ def test_uma_tabela_falha_as_outras_publicam(company: Company, lake: Catalog) ->
     one = _plan()["tables"][0]
     plan: PublishPlan = {
         "tables": [
-            {**one, "lake": "sankhya_parceiros"},
-            {**one, "lake": "sankhya_itens"},
+            {**one, "lake": "sankhya__parceiros"},
+            {**one, "lake": "sankhya__itens"},
             {**one, "lake": "medias", "columns": ["valor"]},
             {**one, "columns": ["sumiu"]},
             {**one, "table": "outra", "shadow": "outra__cx"},
         ]
     }
     log = Logged()
-    keys = {"sankhya_itens": ["nunota"], "medias": ["valor"]}
+    keys = {"sankhya__itens": ["nunota"], "medias": ["valor"]}
     failed = _published(company, lake, plan, log, keys=keys)
     assert failed == {
         "kind": "ERROR",
         "code": "COPY_PUBLISH_FAILED",
-        "table": "sankhya_parceiros",
+        "table": "sankhya__parceiros",
         "system": None,
     }
     assert len(_app(company, table="outra")) == 1
@@ -452,7 +453,7 @@ def test_o_lago_que_falha_numa_tabela_nao_derruba_a_rodada(
     assert failed == {
         "kind": "ERROR",
         "code": "COPY_PUBLISH_FAILED",
-        "table": "sankhya_notas",
+        "table": "sankhya__notas",
         "system": None,
     }
     assert [f["reason"] for f in log.of("PUBLISH_FAILED")] == ["ServerError"]
@@ -498,7 +499,7 @@ def test_o_banco_fora_falha_a_rodada_sem_o_endereco_no_log(lake: Catalog) -> Non
     _lake(lake, [_nota(1)])
     log = Logged()
     address = "postgresql://publica:segredo-do-publicador@127.0.0.1:1/neondb"
-    failed = publish(address, _plan(), lake, {"sankhya_notas": ["nunota"]}, AT, log)
-    assert failed is not None and failed["kind"] == "ERROR" and failed["table"] == "sankhya_notas"
+    failed = publish(address, _plan(), lake, {"sankhya__notas": ["nunota"]}, AT, log)
+    assert failed is not None and failed["kind"] == "ERROR" and failed["table"] == "sankhya__notas"
     assert [f["reason"] for f in log.of("PUBLISH_FAILED")] == ["CONNECT"]
     assert "segredo-do-publicador" not in repr(log.lines)

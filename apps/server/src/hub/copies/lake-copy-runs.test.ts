@@ -69,26 +69,26 @@ test('as rodadas da ligação, a mais nova primeiro: cada tabela fechada diz cop
   const [swept, stopped, failed, old, oldFailed] = await rounds(on, matriz)
   assert.deepEqual([swept?.run.outcome, swept?.tables], ['ERROR', null])
   assert.deepEqual(seen(stopped), [
-    ['sankhya_notas', 'COPIED', 10],
-    ['sankhya_parceiros', 'STOPPED', 4],
-    ['sankhya_produtos', 'NOT_REACHED', null],
+    ['sankhya__notas', 'COPIED', 10],
+    ['sankhya__parceiros', 'STOPPED', 4],
+    ['sankhya__produtos', 'NOT_REACHED', null],
   ])
   assert.deepEqual(seen(failed), [
-    ['sankhya_notas', 'COPIED', 48_210],
-    ['sankhya_parceiros', 'FAILED', 24_904],
-    ['sankhya_produtos', 'NOT_REACHED', null],
+    ['sankhya__notas', 'COPIED', 48_210],
+    ['sankhya__parceiros', 'FAILED', 24_904],
+    ['sankhya__produtos', 'NOT_REACHED', null],
   ])
   const first = failed?.tables?.[0]
   assert.deepEqual([first?.startedAt, first?.endedAt], [T1, T2])
   assert.ok(failed?.run.outcome === 'ERROR')
-  assert.deepEqual([failed.run.read, failed.run.failedTable], [73_114, 'sankhya_parceiros'])
+  assert.deepEqual([failed.run.read, failed.run.failedTable], [73_114, 'sankhya__parceiros'])
   assert.deepEqual(seen(old), [
-    ['sankhya_notas', null, 3],
-    ['sankhya_parceiros', null, 2],
+    ['sankhya__notas', null, 3],
+    ['sankhya__parceiros', null, 2],
   ])
   assert.deepEqual(seen(oldFailed), [
-    ['sankhya_notas', null, 3],
-    ['sankhya_parceiros', 'FAILED', 2],
+    ['sankhya__notas', null, 3],
+    ['sankhya__parceiros', 'FAILED', 2],
   ])
 })
 
@@ -115,21 +115,21 @@ test('a rodada aberta diz onde cada tabela está, com as horas que a tarefa diss
   const [queued] = await rounds(on, matriz)
   assert.equal(queued?.run.outcome, 'RUNNING')
   assert.deepEqual(seen(queued), [
-    ['sankhya_notas', 'QUEUED', null],
-    ['sankhya_notas_excluidas', 'QUEUED', null],
-    ['sankhya_parceiros', 'QUEUED', null],
+    ['sankhya__notas', 'QUEUED', null],
+    ['sankhya__notas_excluidas', 'QUEUED', null],
+    ['sankhya__parceiros', 'QUEUED', null],
   ])
   const run = await openRun(on, matriz)
   on.aws.silenceObjects({ gets: 100 })
   assert.deepEqual(seen((await rounds(on, matriz))[0]), [
-    ['sankhya_notas', null, null],
-    ['sankhya_notas_excluidas', null, null],
-    ['sankhya_parceiros', null, null],
+    ['sankhya__notas', null, null],
+    ['sankhya__notas_excluidas', null, null],
+    ['sankhya__parceiros', null, null],
   ])
   on.aws.silenceObjects({ gets: 0 })
   written(on, run, [
-    ['sankhya_notas', 'COPYING', 30_000, T1, null],
-    ['sankhya_parceiros', 'QUEUED', 0],
+    ['sankhya__notas', 'COPYING', 30_000, T1, null],
+    ['sankhya__parceiros', 'QUEUED', 0],
   ])
   const [open] = await rounds(on, matriz)
   const [notas] = open?.tables ?? []
@@ -165,14 +165,14 @@ test('as rodadas recusam quem não é da empresa e a ligação que não existe; 
   assert.deepEqual(none?.tables, [])
 
   const [notas] = await on.rows(`select id from copies.lake_table where name = $1`, [NOTAS.name])
-  const only = { ...NO_LAKE, current: { kind: 'TABLES', tables: [notas?.id] } }
+  const only = { ...NO_LAKE, bronze: { kind: 'TABLES', tables: [notas?.id] } }
   const grants = grantsOf(on.hub, on.companyId)
   const granted = await grants.lake(on.ana, { kind: 'PERSON', personId: bia.id }, only)
   assert.equal(granted.statusCode, 204)
   const answered = await read(on, urlOf(on, matriz), bia)
   assert.equal(/parceiros|24904|segredo/.test(answered.body), false, answered.body)
   const [mine] = await rounds(on, matriz, bia)
-  assert.deepEqual(seen(mine), [['sankhya_notas', 'COPIED', 7]])
+  assert.deepEqual(seen(mine), [['sankhya__notas', 'COPIED', 7]])
   assert.ok(mine?.run.outcome === 'ERROR')
   assert.deepEqual([mine.run.read, mine.run.failedTable, mine.run.system], [7, null, null])
 })
@@ -226,7 +226,7 @@ test('a falha de uma rodada nas quatro leituras: o nome e a resposta só a quem 
     assert.deepEqual(answered.stops, inEveryRead([PARCEIROS.name, false, SECRET.message]))
     assert.equal(answered.total, 24_911)
   }
-  const unread = /sankhya_parceiros|TGFPAR|24904|24911|segredo/
+  const unread = /sankhya__parceiros|TGFPAR|24904|24911|segredo/
   for (const who of [bia, caio]) {
     const answered = await asked(who)
     assert.deepEqual(answered.stops, inEveryRead([null, true, null]), 'só Notas')
@@ -266,7 +266,7 @@ test('a tabela onde parou que saiu da cópia fica só com quem administra, mesmo
   const both = { kind: 'TABLES', tables: [notas.id, reused.id] }
   const grants = grantsOf(on.hub, on.companyId)
   const to = { kind: 'PERSON', personId: bia.id }
-  assert.equal((await grants.lake(on.ana, to, { ...NO_LAKE, current: both })).statusCode, 204)
+  assert.equal((await grants.lake(on.ana, to, { ...NO_LAKE, bronze: both })).statusCode, 204)
   const answered = await fourReads(on, matriz, notas, bia)
   assert.deepEqual(answered.stops, inEveryRead([null, true, null]))
   assert.equal(answered.body.includes(SECRET.message), false, answered.body)

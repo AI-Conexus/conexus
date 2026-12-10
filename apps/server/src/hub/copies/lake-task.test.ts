@@ -41,7 +41,7 @@ test('o resultado: sem machine ainda vale, com machine só o inteiro e o que cab
 })
 
 test('o resultado: os totais são opcionais, e quando vêm trazem os três números', () => {
-  const table = { name: 'sankhya_notas', read: 1, written: 1, rounded: 0, rows: 1, whole: true }
+  const table = { name: 'sankhya__notas', read: 1, written: 1, rounded: 0, rows: 1, whole: true }
   const sent = { type: 'RESULT', version: 1, runId: randomUUID(), attempt: 1 }
   function parsed(more: object) {
     const outcome = { kind: 'COMPLETE' }
@@ -65,7 +65,7 @@ test('a especificação pede ao menos uma tabela', () => {
     account: null,
     startDate: null,
     credential: { usuario: 'inventado' },
-    tables: [{ source: 'TGFCAB', name: 'sankhya_notas', whole: true }],
+    tables: [{ source: 'TGFCAB', name: 'sankhya__notas', whole: true }],
     lake: { bucketArn: 'arn:aws:s3tables:us-east-2:111122223333:bucket/x', region: 'us-east-2' },
     resultObject:
       's3://conexus-estado-111122223333-us-east-2/EmpresaTesteA0000000000000000001/runs/00000000-0000-4000-8000-000000000001.json',

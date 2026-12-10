@@ -44,7 +44,7 @@ function wireOf(draft: DraftTest): z.input<typeof TreatTest> {
     case 'RELATIONSHIP': {
       const [layer, table = ''] = draft.target.split('.')
       const to = {
-        layer: layer === 'negocio' ? ('negocio' as const) : ('tratado' as const),
+        layer: layer === 'gold' ? ('gold' as const) : ('silver' as const),
         table,
         column: draft.targetColumn.trim(),
       }

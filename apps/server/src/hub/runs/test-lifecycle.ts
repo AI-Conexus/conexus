@@ -134,7 +134,7 @@ async function treatmentLifecycle(t: TestContext, tasks?: Tasks) {
   const base = shared(t, on)
   // The copy the world saved ends here, so that the only open rounds are the treatment's.
   await on.copyEnded([])
-  await on.markCopiedWithoutRun('sankhya_notas', 'sankhya_parceiros', 'sankhya_vendedores')
+  await on.markCopiedWithoutRun('sankhya__notas', 'sankhya__parceiros', 'sankhya__vendedores')
 
   async function opening(): Promise<string> {
     const answer = await on.treatNow()
@@ -161,7 +161,7 @@ async function treatmentLifecycle(t: TestContext, tasks?: Tasks) {
     },
     leave(run: string) {
       const { account, region } = on.config.aws
-      const models = ['tratado__sankhya_notas'].map((name) => built(name))
+      const models = ['silver__sankhya__notas'].map((name) => built(name))
       on.aws.putObject(
         `conexus-estado-${account}-${region}/${on.companyId}/runs/${run}.json`,
         treatResult(run, models),

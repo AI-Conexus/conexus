@@ -82,7 +82,7 @@ test('com o lago de uma receita anterior, Tratado diz para apagar e criar de nov
   const main = await layer()
   expect(await main.findByText('Apague e crie o lago de novo na Central para tratar')).toBeTruthy()
   expect(main.queryByRole('button', { name: 'Tratar agora' })).toBeNull()
-  expect(main.queryByText('sankhya_notas')).toBeNull()
+  expect(main.queryByText('sankhya__notas')).toBeNull()
 })
 
 test('sem tabela tratada, Tratado diz a frase do vazio', async () => {
@@ -109,8 +109,8 @@ test('cada tabela mostra o rótulo como o link e o nome no lago embaixo, sob o s
   const main = await layer()
   expect(await main.findByRole('heading', { name: 'Sankhya · Matriz' })).toBeTruthy()
   const link = await main.findByRole('link', { name: 'Notas e pedidos' })
-  expect(link.getAttribute('href')).toBe(`/companies/${COMPANY.id}/data/treated/sankhya_notas`)
-  expect(link.nextElementSibling?.textContent).toBe('sankhya_notas')
+  expect(link.getAttribute('href')).toBe(`/companies/${COMPANY.id}/data/treated/sankhya__notas`)
+  expect(link.nextElementSibling?.textContent).toBe('sankhya__notas')
 })
 
 const HELD_AT = '2026-11-26T18:00:00.000Z'

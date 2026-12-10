@@ -9,8 +9,8 @@ import pytest
 from conexus_extraction.contract import Spec
 from tests.conftest import COMPANY, TAP_DOUBLE, Task
 
-NOTAS = ("TGFCAB", "sankhya_notas")
-NFE = ("TGFNFE", "sankhya_notas_nfe")
+NOTAS = ("TGFCAB", "sankhya__notas")
+NFE = ("TGFNFE", "sankhya__notas_nfe")
 STATE_ID = "copia:tap-conexus-to-target-conexus"
 
 
@@ -24,9 +24,9 @@ def _stopping_point(task: Task, connection: str) -> dict[str, t.Any]:
 
 
 def _from_point(task: Task, spec: Spec) -> int:
-    saved = _stopping_point(task, spec["connectionId"])["sankhya_notas"]["replication_key_value"]
+    saved = _stopping_point(task, spec["connectionId"])["sankhya__notas"]["replication_key_value"]
     return len(
-        [row for row in task.source(spec)["sankhya_notas"] if (row["dtalter"] or "") >= saved]
+        [row for row in task.source(spec)["sankhya__notas"] if (row["dtalter"] or "") >= saved]
     )
 
 
@@ -34,25 +34,25 @@ def test_a_segunda_rodada(task: Task) -> None:
     first = task.spec(NOTAS, NFE, whole=False)
     assert task.run(first) == 0
     before = _counts(task)
-    assert before["sankhya_notas"]["whole"] is True
-    total = before["sankhya_notas"]["read"]
+    assert before["sankhya__notas"]["whole"] is True
+    total = before["sankhya__notas"]["read"]
     assert total > 100
-    point = _stopping_point(task, first["connectionId"])["sankhya_notas"]["replication_key_value"]
+    point = _stopping_point(task, first["connectionId"])["sankhya__notas"]["replication_key_value"]
     assert point.startswith("2026-")
     task.change("notas/100000", {"acao": "ALTERAR"})
     second = task.spec(NOTAS, NFE, whole=False, connection=first["connectionId"])
     assert task.run(second) == 0
     after = _counts(task)
     reread = len(
-        [row for row in task.source(second)["sankhya_notas"] if (row["dtalter"] or "") >= point]
+        [row for row in task.source(second)["sankhya__notas"] if (row["dtalter"] or "") >= point]
     )
     assert 1 < reread < total
-    assert (after["sankhya_notas"]["read"], after["sankhya_notas"]["whole"]) == (reread, False)
-    assert after["sankhya_notas_nfe"]["read"] == before["sankhya_notas_nfe"]["read"]
-    assert after["sankhya_notas"]["rows"] == before["sankhya_notas"]["rows"] == total
-    moved = _stopping_point(task, first["connectionId"])["sankhya_notas"]["replication_key_value"]
+    assert (after["sankhya__notas"]["read"], after["sankhya__notas"]["whole"]) == (reread, False)
+    assert after["sankhya__notas_nfe"]["read"] == before["sankhya__notas_nfe"]["read"]
+    assert after["sankhya__notas"]["rows"] == before["sankhya__notas"]["rows"] == total
+    moved = _stopping_point(task, first["connectionId"])["sankhya__notas"]["replication_key_value"]
     assert moved >= point
-    current = task.lake.load_table(("current", "sankhya_notas")).scan().to_arrow().to_pylist()
+    current = task.lake.load_table(("bronze", "sankhya__notas")).scan().to_arrow().to_pylist()
     assert {row["nunota"]: row["vlrnota"] for row in current}[100000] == Decimal("1.000000000")
 
 
@@ -65,13 +65,13 @@ def test_a_rodada_parada_guarda_o_ponto_da_ultima_pagina_gravada(
     stopped = task.spec(NOTAS, whole=False)
     task.aws.refuse_after_gets = 3
     task.run(stopped)
-    written = task.lake.load_table(("raw", "sankhya_notas")).scan().to_arrow().num_rows
-    total = len(task.source(stopped)["sankhya_notas"])
+    written = task.lake.load_table(("raw", "sankhya__notas")).scan().to_arrow().num_rows
+    total = len(task.source(stopped)["sankhya__notas"])
     assert 0 < written < total
     task.aws.refuse_after_gets = None
     again = task.spec(NOTAS, whole=False, connection=stopped["connectionId"])
     assert task.run(again) == 0
-    sent = _counts(task)["sankhya_notas"]
+    sent = _counts(task)["sankhya__notas"]
     assert (sent["read"], sent["rows"]) == (total - written, total)
 
 
@@ -88,28 +88,28 @@ def test_o_modo_por_tabela(task: Task) -> None:
     first = task.spec(NOTAS, NFE, whole=False)
     assert task.run(first) == 0
     assert {name: table["whole"] for name, table in _counts(task).items()} == {
-        "sankhya_notas": True,
-        "sankhya_notas_nfe": True,
+        "sankhya__notas": True,
+        "sankhya__notas_nfe": True,
     }
     again = task.spec(NOTAS, NFE, whole=False, connection=first["connectionId"])
     assert task.run(again) == 0
     sent = _counts(task)
-    assert (sent["sankhya_notas"]["read"], sent["sankhya_notas"]["whole"]) == (
+    assert (sent["sankhya__notas"]["read"], sent["sankhya__notas"]["whole"]) == (
         _from_point(task, again),
         False,
     )
-    assert (sent["sankhya_notas_nfe"]["read"], sent["sankhya_notas_nfe"]["whole"]) == (3, True)
+    assert (sent["sankhya__notas_nfe"]["read"], sent["sankhya__notas_nfe"]["whole"]) == (3, True)
     asked = task.spec(NOTAS, NFE, whole=True, connection=first["connectionId"])
     assert task.run(asked) == 0
     sent = _counts(task)
-    assert sent["sankhya_notas"]["read"] > 100
-    assert sent["sankhya_notas"]["whole"] is True
+    assert sent["sankhya__notas"]["read"] > 100
+    assert sent["sankhya__notas"]["whole"] is True
     (task.state / COMPANY / first["connectionId"] / STATE_ID / "state.json").unlink()
     lost = task.spec(NOTAS, NFE, whole=False, connection=first["connectionId"])
     assert task.run(lost) == 0
     sent = _counts(task)
-    assert sent["sankhya_notas"]["read"] > 100
-    assert sent["sankhya_notas"]["whole"] is True
+    assert sent["sankhya__notas"]["read"] > 100
+    assert sent["sankhya__notas"]["whole"] is True
 
 
 def test_o_estado_sem_a_passada_substitui_o_guardado_numa_rodada_que_falha(task: Task) -> None:
@@ -127,7 +127,7 @@ def test_o_estado_sem_a_passada_substitui_o_guardado_numa_rodada_que_falha(task:
     for bookmark in (held, point, held, {}):
         spec = task.spec(NOTAS, whole=False, connection=connection)
         connection = spec["connectionId"]
-        value = {"bookmarks": {"sankhya_notas": bookmark}}
+        value = {"bookmarks": {"sankhya__notas": bookmark}}
         said.write_text(json.dumps({"type": "STATE", "value": value}) + "\n")
         task.run(spec)
         assert _stopping_point(task, connection) == value["bookmarks"]

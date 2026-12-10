@@ -73,7 +73,7 @@ test('gravar uma cópia acorda o relógio: a que estava vencida roda', async (t)
   await on.rows(`update copies.lake_copy set next_due_at = now() - interval '1 minute'`)
 
   const filial = await on.linked('Filial')
-  const own = { source: 'TGFCAB', name: 'sankhya_filial_notas' }
+  const own = { source: 'TGFCAB', name: 'sankhya__filial_notas' }
   await saved(on, filial, { tables: [own], interval: 'MANUAL', startDate: null })
 
   await until(async () => (await runsOf(on, matriz)).length === 2, 'the late round of Matriz')

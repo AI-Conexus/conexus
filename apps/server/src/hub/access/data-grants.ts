@@ -81,9 +81,9 @@ function connectionAccessOf(rows: readonly Row[]): ConnectionAccess {
   )
 }
 
-function layerOf(rows: readonly Row[], layer: 'current' | 'tratado' | 'negocio') {
+function layerOf(rows: readonly Row[], layer: 'bronze' | 'silver' | 'gold') {
   if (rows.some((row) => row.onKind === 'LAYER' && row.layer === layer)) return { kind: 'LAYER' }
-  if (layer === 'negocio') {
+  if (layer === 'gold') {
     const models = sorted(rows.flatMap((row) => row.treatmentModelId ?? []))
     return models.length === 0 ? { kind: 'NONE' } : { kind: 'MODELS', models }
   }
@@ -94,9 +94,9 @@ function layerOf(rows: readonly Row[], layer: 'current' | 'tratado' | 'negocio')
 /** The lake's rows of one target, layer by layer. */
 function lakeAccessOf(rows: readonly Row[]): LakeAccess {
   return LakeAccess.parse({
-    current: layerOf(rows, 'current'),
-    tratado: layerOf(rows, 'tratado'),
-    negocio: layerOf(rows, 'negocio'),
+    bronze: layerOf(rows, 'bronze'),
+    silver: layerOf(rows, 'silver'),
+    gold: layerOf(rows, 'gold'),
   })
 }
 
@@ -143,7 +143,7 @@ function connectionRows(
 }
 
 function lakeRows(granted: Granted, lake: LakeAccess): Row[] {
-  return (['current', 'tratado', 'negocio'] as const).flatMap((layer) => {
+  return (['bronze', 'silver', 'gold'] as const).flatMap((layer) => {
     const access = lake[layer]
     switch (access.kind) {
       case 'NONE':

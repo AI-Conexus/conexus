@@ -18,9 +18,9 @@ from conexus_extraction.contract import PROJECT
 from conexus_extraction.update import UpdateCounts, Updater
 from tests.conftest import COMPANY, STATE, Task
 
-NOTAS = ("TGFCAB", "sankhya_notas")
+NOTAS = ("TGFCAB", "sankhya__notas")
 NO_TIMES = {"startedAt": None, "endedAt": None}
-NFE = ("TGFNFE", "sankhya_notas_nfe")
+NFE = ("TGFNFE", "sankhya__notas_nfe")
 FORWARD = ["QUEUED", "COPYING", "COPIED", "UPDATING"]
 SCHEMA = Draft202012Validator(
     json.loads((PROJECT / "contract" / "copy-task.schema.json").read_text())["progress"]

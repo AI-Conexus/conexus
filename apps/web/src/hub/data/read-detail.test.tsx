@@ -15,7 +15,7 @@ afterEach(() => {
   else Reflect.deleteProperty(navigator, 'clipboard')
 })
 
-const SQL = 'select count(*) from sync.sankhya_vendas'
+const SQL = 'select count(*) from sync.sankhya__vendas'
 
 test('copiar a consulta leva o texto à área de transferência e diz que copiou', async () => {
   const copied: string[] = []

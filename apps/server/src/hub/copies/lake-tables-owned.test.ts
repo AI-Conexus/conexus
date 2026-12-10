@@ -25,8 +25,8 @@ test('as contagens da rodada por tabela: uma por par, não negativas, da empresa
   const { asOwner } = await seeded(t)
   await asOwner(copyOf(A, 'sankhya', CONNECTION_A1))
   await asOwner(copyOf(B, 'sankhya', CONNECTION_B1))
-  await asOwner(tableOf(TABLE_A1, A, CONNECTION_A1, 'TGFCAB', 'sankhya_notas'))
-  await asOwner(tableOf(TABLE_B1, B, CONNECTION_B1, 'TGFCAB', 'sankhya_notas'))
+  await asOwner(tableOf(TABLE_A1, A, CONNECTION_A1, 'TGFCAB', 'sankhya__notas'))
+  await asOwner(tableOf(TABLE_B1, B, CONNECTION_B1, 'TGFCAB', 'sankhya__notas'))
   await asOwner(runOf(RUN_A1, A, CONNECTION_A1))
   await asOwner(runOf(RUN_B1, B, CONNECTION_B1))
   function counted(run: string, table: string, company: string, counts = '10, 10, 100') {
@@ -67,7 +67,7 @@ test('apagar: a ligação leva a cópia, as tabelas e as rodadas; a rodada apaga
   const { asOwner } = await seeded(t)
   await asOwner(copyOf(A, 'sankhya', CONNECTION_A1))
   await asOwner(copyOf(A, 'hubspot', CONNECTION_A2))
-  await asOwner(tableOf(TABLE_A1, A, CONNECTION_A1, 'TGFCAB', 'sankhya_notas'))
+  await asOwner(tableOf(TABLE_A1, A, CONNECTION_A1, 'TGFCAB', 'sankhya__notas'))
   await asOwner(tableOf(TABLE_A2, A, CONNECTION_A2, 'deals', 'hubspot_deals'))
   await asOwner(runOf(RUN_A1, A, CONNECTION_A1, '', false))
   await asOwner(
@@ -111,7 +111,7 @@ test('apagar: a ligação leva a cópia, as tabelas e as rodadas; a rodada apaga
 test('a empresa lê e grava as quatro tabelas da sua cópia, e de nenhuma outra', async (t) => {
   const { database, asOwner } = await seeded(t)
   await asOwner(copyOf(B, 'sankhya', CONNECTION_B1))
-  await asOwner(tableOf(TABLE_B1, B, CONNECTION_B1, 'TGFCAB', 'sankhya_notas'))
+  await asOwner(tableOf(TABLE_B1, B, CONNECTION_B1, 'TGFCAB', 'sankhya__notas'))
   await asOwner(runOf(RUN_B1, B, CONNECTION_B1))
   const inA = { kind: 'COMPANY', companyId: A, personId: ANA } as const
   const inB = { kind: 'COMPANY', companyId: B, personId: BRUNO } as const
@@ -120,7 +120,7 @@ test('a empresa lê e grava as quatro tabelas da sua cópia, e de nenhuma outra'
   }
 
   await runAs(inA, copyOf(A, 'sankhya', CONNECTION_A1))
-  await runAs(inA, tableOf(TABLE_A1, A, CONNECTION_A1, 'TGFCAB', 'sankhya_notas_a'))
+  await runAs(inA, tableOf(TABLE_A1, A, CONNECTION_A1, 'TGFCAB', 'sankhya__notas_a'))
   await runAs(inA, runOf(RUN_A1, A, CONNECTION_A1))
   await runAs(
     inA,
@@ -140,7 +140,7 @@ test('a empresa lê e grava as quatro tabelas da sua cópia, e de nenhuma outra'
 
   for (const statement of [
     copyOf(B, 'sankhya', CONNECTION_B1),
-    tableOf(crypto.randomUUID(), B, CONNECTION_B1, 'TGFITE', 'sankhya_x'),
+    tableOf(crypto.randomUUID(), B, CONNECTION_B1, 'TGFITE', 'sankhya__x'),
     runOf(crypto.randomUUID(), B, CONNECTION_B1, '', false),
   ]) {
     await assert.rejects(runAs(inA, statement), refusedWith('42501'))

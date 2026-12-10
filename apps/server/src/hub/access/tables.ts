@@ -50,8 +50,8 @@ export const dataGrant = access.table(
     operationId: text('operation_id'),
     // CONNECTION: WRITE includes READ.
     level: text('level', { enum: DATA_GRANT_LEVELS }),
-    // LAYER: the whole layer. LAKE_TABLE: which side of the copied table, its `current` one or the
-    // `tratado` one made from it. A `negocio` table is a treatment's model, so it carries no layer.
+    // LAYER: the whole layer. LAKE_TABLE: which side of the copied table, its `bronze` one or the
+    // `silver` one made from it. A `gold` table is a treatment's model, so it carries no layer.
     layer: text('layer', { enum: LAKE_LAYERS }),
     lakeTableId: uuid('lake_table_id'),
     treatmentModelId: text('treatment_model_id'),
@@ -126,7 +126,7 @@ export const dataGrant = access.table(
         and (${table.layer} is not null) = (${table.onKind} in ('LAYER', 'LAKE_TABLE'))
         and (${table.lakeTableId} is not null) = (${table.onKind} = 'LAKE_TABLE')
         and (${table.treatmentModelId} is not null) = (${table.onKind} = 'TREATMENT_MODEL')
-        and (${table.onKind} <> 'LAKE_TABLE' or ${table.layer} in ('current', 'tratado'))`,
+        and (${table.onKind} <> 'LAKE_TABLE' or ${table.layer} in ('bronze', 'silver'))`,
     ),
     policy(SCOPE_ROLES.COMPANY, 'all', sql`company_id = ${scoped.companyId}`),
   ],

@@ -16,11 +16,11 @@ test('o fechamento guarda o início e o fim que o resultado trouxe; o resultado 
   leave(on, round.run, result(round.run, { kind: 'INTERRUPTED' }, tables))
   on.aws.endTask(round.arn, 'EXITED', 0)
 
-  const old = await running(on, [{ source: 'TGFVEN', name: 'sankhya_vendedores' }], 'Antiga')
+  const old = await running(on, [{ source: 'TGFVEN', name: 'sankhya__vendedores' }], 'Antiga')
   leave(
     on,
     old.run,
-    result(old.run, { kind: 'COMPLETE' }, [{ name: 'sankhya_vendedores', ...counts }]),
+    result(old.run, { kind: 'COMPLETE' }, [{ name: 'sankhya__vendedores', ...counts }]),
   )
   on.aws.endTask(old.arn, 'EXITED', 0)
 
@@ -40,7 +40,7 @@ test('o fechamento guarda o início e o fim que o resultado trouxe; o resultado 
     [NOTAS.name, new Date(startedAt), new Date(endedAt)],
     [PARCEIROS.name, new Date(endedAt), null],
   ])
-  assert.deepEqual(await timesOf(old.run), [['sankhya_vendedores', null, null]])
+  assert.deepEqual(await timesOf(old.run), [['sankhya__vendedores', null, null]])
   assert.equal((await roundOf(on, old.run))?.outcome, 'COMPLETE')
 })
 

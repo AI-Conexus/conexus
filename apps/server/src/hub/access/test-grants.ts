@@ -31,9 +31,9 @@ export function grantsOf(hub: Hub, companyId: string) {
 }
 
 export const NO_LAKE = {
-  current: { kind: 'NONE' },
-  tratado: { kind: 'NONE' },
-  negocio: { kind: 'NONE' },
+  bronze: { kind: 'NONE' },
+  silver: { kind: 'NONE' },
+  gold: { kind: 'NONE' },
 }
 
 /** Which of the Sankhya connection's operations the person uses, through identity's one door. */

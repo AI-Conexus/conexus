@@ -22,9 +22,9 @@ test('sem cópia: Descrever devolve as ligações e as leituras ao vivo, e Consu
   assert.equal(system?.connection, on.connectionId)
   assert.ok(system && system.reads.length > 0, 'the live reads')
   const refused = { kind: 'NOT_IN_CATALOG' }
-  for (const sql of ['select 1', 'select * from sync.sankhya_vendas', 'select 1; select 2'])
+  for (const sql of ['select 1', 'select * from sync.sankhya__vendas', 'select 1; select 2'])
     assert.deepEqual(await data.read({ kind: 'QUERY', sql }), refused, sql)
-  for (const table of ['sankhya_vendas', 'pedidos'])
+  for (const table of ['sankhya__vendas', 'pedidos'])
     assert.deepEqual(await data.read({ kind: 'TABLE', table }), refused, table)
 })
 

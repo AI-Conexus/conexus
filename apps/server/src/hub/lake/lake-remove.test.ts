@@ -124,13 +124,17 @@ test('o lago com tabela: apaga as tabelas, depois a pilha, e na mesma passada as
     (await on.put(connection, { tables: [NOTAS, EXCLUIDAS, PARCEIROS], ...DAILY })).statusCode,
     200,
   )
-  await finished(on, connection, ['sankhya_notas', 'sankhya_notas_excluidas', 'sankhya_parceiros'])
+  await finished(on, connection, [
+    'sankhya__notas',
+    'sankhya__notas_excluidas',
+    'sankhya__parceiros',
+  ])
   on.aws.seedTables(
-    'raw/sankhya_notas',
-    'current/sankhya_notas',
-    'raw/sankhya_parceiros',
-    'current/sankhya_parceiros',
-    'tratado/sankhya_notas',
+    'raw/sankhya__notas',
+    'bronze/sankhya__notas',
+    'raw/sankhya__parceiros',
+    'bronze/sankhya__parceiros',
+    'silver/sankhya__notas',
   )
   assert.notEqual(await nextDueOf(on, connection), null)
   const url = `/api/clients/${on.companyId}/lake`

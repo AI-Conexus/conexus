@@ -166,11 +166,11 @@ export async function lakeCopyOn(t: TestContext, options: Options = {}) {
 
 export type LakeCopyOn = Awaited<ReturnType<typeof lakeCopyOn>>
 
-export const NOTAS = { source: 'TGFCAB', name: 'sankhya_notas' }
-export const PARCEIROS = { source: 'TGFPAR', name: 'sankhya_parceiros' }
-export const PRODUTOS = { source: 'TGFPRO', name: 'sankhya_produtos' }
+export const NOTAS = { source: 'TGFCAB', name: 'sankhya__notas' }
+export const PARCEIROS = { source: 'TGFPAR', name: 'sankhya__parceiros' }
+export const PRODUTOS = { source: 'TGFPRO', name: 'sankhya__produtos' }
 /** The list of what Sankhya deleted from "Notas e pedidos": a copy that keeps `NOTAS` keeps it. */
-export const EXCLUIDAS = { source: 'TGFCAB_EXC', name: 'sankhya_notas_excluidas' }
+export const EXCLUIDAS = { source: 'TGFCAB_EXC', name: 'sankhya__notas_excluidas' }
 export const DAILY = { interval: '24h', startDate: null }
 
 export function runsOf(on: LakeCopyOn, connection: string) {
@@ -237,10 +237,14 @@ export async function finished(
   await on.hub.treatment.idle()
 }
 
-export const NOTAS_E_PARCEIROS = ['sankhya_notas', 'sankhya_notas_excluidas', 'sankhya_parceiros']
+export const NOTAS_E_PARCEIROS = [
+  'sankhya__notas',
+  'sankhya__notas_excluidas',
+  'sankhya__parceiros',
+]
 /** Whether each table of `NOTAS_E_PARCEIROS` is read whole, with this answer for the notes. */
 export function wholeWith(notas: boolean) {
-  return { sankhya_notas: notas, sankhya_notas_excluidas: true, sankhya_parceiros: true }
+  return { sankhya__notas: notas, sankhya__notas_excluidas: true, sankhya__parceiros: true }
 }
 
 export async function openRound(on: LakeCopyOn) {

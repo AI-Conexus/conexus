@@ -49,7 +49,7 @@ function of(run: TapRun, stream: string, nunota: number): readonly Row[] {
   return recordsOf(run, stream).filter((row) => Number(row.nunota) === nunota)
 }
 
-/** The lake's `current` of a round: the last record of each item. */
+/** The lake's `bronze` of a round: the last record of each item. */
 function latestItems(run: TapRun, nunota: number): readonly Row[] {
   return [...new Map(of(run, 'itens', nunota).map((row) => [row.sequencia, row])).values()]
 }

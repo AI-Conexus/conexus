@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { CompanyId } from './companies.ts'
 import { ConnectionId } from './connectors.ts'
-import { LakeTableName } from './lake-copies.ts'
+import { LAKE_TABLE_NAME_PATTERN, LakeTableName } from './lake-copies.ts'
 import { defineOperation } from './operation.ts'
 import { TestEnd, TestView, TREATMENT_TESTS_MAX, TreatTest } from './treatment-tests.ts'
 
@@ -21,7 +21,12 @@ export const TreatmentRunFailure = z.enum(TREATMENT_RUN_FAILURES)
 export type TreatmentRunFailure = z.infer<typeof TreatmentRunFailure>
 
 /** The layers of a company's lake whose tables a person reads (C26). */
-export const LAKE_LAYERS = ['current', 'tratado', 'negocio'] as const
+export const LAKE_LAYERS = ['bronze', 'silver', 'gold'] as const
+
+/** A treatment's model, `<layer>__<table>`: the layer ends at the first `__`, and the rest, folders included, is the table. */
+export const MODEL_NAME_PATTERN = new RegExp(
+  `^(silver|gold)__${LAKE_TABLE_NAME_PATTERN.source.slice(1)}`,
+)
 
 export const TableRef = z.object({
   layer: z.enum(LAKE_LAYERS),
@@ -84,7 +89,7 @@ export type RunView = z.infer<typeof RunView>
 
 export const TreatedTable = z.discriminatedUnion('layer', [
   z.object({
-    layer: z.literal('tratado'),
+    layer: z.literal('silver'),
     name: LakeTableName,
     /** The kit's label of the copied table this one belongs to. */
     label: z.string(),
@@ -106,7 +111,7 @@ export const TreatedTable = z.discriminatedUnion('layer', [
     lastBuiltAt: At.nullable(),
   }),
   z.object({
-    layer: z.literal('negocio'),
+    layer: z.literal('gold'),
     id: TreatmentModelId,
     name: LakeTableName,
     description: z.string(),
