@@ -25,25 +25,30 @@ routes/           one file per address: who enters, what loads, which screen ope
   _public/        route.tsx (the centred column); sign in, accept an invitation, recover a password
   _app/           route.tsx: beforeLoad checks the session; index.tsx opens the last company; the
                   company, Configurações, first entry and Central layouts each draw their frame
-hub/              one folder per subject
-harness/          shared: model-accounts/, network/, observational-memory/
-ui/               pieces with no subject: cn.ts, button, input, states, frame, and the rest
+hub/              one folder per subject; inside it api/, components/, hooks/, utils/ as needed
+components/       pieces with no subject, composed from components/ui/; layouts/ holds the frames
+  ui/             the shadcn primitives on Base UI, where `shadcn add` writes (aliases.ui)
+locales/          the i18n catalogs: pt-BR/ and en/, one namespace per subject
 platform/         jitless.ts, hub.ts (the only fetch), cache, attempt key, failure reader,
                   auth.ts (the Better Auth client), theme, dates
 brand/            tokens, fonts, mark
 ```
+
+The shape follows Bulletproof React's project structure and shadcn's `components.json`; model
+accounts, network and observational memory are `hub/` subjects
+([0088](../decisions/platform/0088-harness-leaves-its-subjects-join-the-hub.md)). Until card
+#2044's units land, the code still holds `harness/`, `public.ts` doors, flat subjects and `ui/`.
 
 The router plugin owns generated tree shape and route tokens. [Code C26](code.md) owns shared
 behavior and [testing T6](testing.md) tests beside the owner.
 
 ## 2. Walls
 
-- **W4.** A subject **must** reach another only through its `public.ts`, and `hub/` **must not**
-  import `harness/`. [dependency-cruiser]
-- **W5.** `ui/`, `platform/` and `brand/` **must not** import a subject or a route; `ui/` **may**
-  import `platform/`. [dependency-cruiser]
-- **W6.** `routes/` **must** reach a subject only through its `public.ts`. [dependency-cruiser]
-- **W7.** `@mastra/*` **must** be imported only inside `harness/`. [dependency-cruiser, review]
+- **W4.** A subject **must** import another only when the pair is on its allowed list, which only
+  shrinks, and then imports the file directly: no `public.ts` door. [dependency-cruiser]
+- **W5.** `components/`, `platform/` and `brand/` **must not** import a subject or a route;
+  `components/` **may** import `platform/`. [dependency-cruiser]
+- **W6.** `routes/` **must** import a subject's files directly. [dependency-cruiser]
 - **W8.** A screen **must** read route parameters and data through `getRouteApi`, never by importing
   the route. A piece drawn above the route that owns the parameter, such as the Workbench drawn by
   the Projeto route reading a conversation's id, reads it with `useParams({ strict: false, select })`; `getRouteApi` there would fail on the
@@ -94,8 +99,8 @@ second owner, so its `useSession` is not a substitute for the shared cache.
 
 ## 5. Pieces and forms
 
-- **W21.** Shared visual pieces **should** use the selected native source, adapted once in `ui/`,
-  not copied into variants per screen: Conexus's own shadcn pieces on Base UI and brand tokens
+- **W21.** Shared visual pieces **should** use the selected native source, adapted once in
+  `components/ui/`, not copied into variants per screen: Conexus's own shadcn pieces on Base UI and brand tokens
   [0033]. Read copied code; aliases do not bypass [0003]. Failure: a manual `FieldError` loses the
   alert behavior its native piece already has. [review]
 - **W22.** Shared loading/error/empty states and pieces **should** work under the actual CSP,
@@ -104,7 +109,7 @@ second owner, so its `useSession` is not a substitute for the shared cache.
   injects a style element and the browser blocks the notification. Source `noInlineStyles` does
   not inspect vendor DOM; observe uncaught errors and CSP violations in the browser, distinguishing
   expected refusals shown by the screen. [review]
-- **W23.** Forms **should** reuse `ui/` Form/Field, React Hook Form and the contract's body schema,
+- **W23.** Forms **should** reuse `components/ui/` Form/Field, React Hook Form and the contract's body schema,
   showing refusal on its field or form as appropriate. Sign-in errors stay on the form without
   disclosing which credential failed; 429 has its own status-based sentence. Failure: a message
   without alert semantics gives a screen-reader user no feedback. [review]
@@ -112,6 +117,11 @@ second owner, so its `useSession` is not a substitute for the shared cache.
   [code C37](code.md): two clicks, one request. [review, a test per form, and one on a real socket]
 - **W27.** `platform/jitless.ts` **must** set Zod's `jitless` before any schema exists, in the
   chunk that holds Zod. [`platform/cache.test.tsx`, `vite.config.test.ts`]
+- **W37.** Every visible string, accessible name and placeholder **must** come from the i18n
+  catalog, in `pt-BR` and `en`; code, keys and documents are English. Dates and numbers stay
+  Brazilian in both until a card adds a format per language. A connector's declared names follow
+  it through the kit; lake names never change. Failure: a phrase in a `.tsx` stays Portuguese in
+  an English browser. [rule to write: oxlint `react/jsx-no-literals`, #2047; review]
 
 [Design V23](design.md) owns style reuse and the width-token collision; its existing GritQL plugin
 stays enabled. [Code C37](code.md) owns attempt identity end to end, while the mixed rule above

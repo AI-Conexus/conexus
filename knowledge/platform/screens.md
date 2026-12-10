@@ -45,7 +45,7 @@ The server keeps no list of these addresses. A `GET` or `HEAD` with no route, ou
 | `platform/` | The call to the Hub, the cache, the attempt key, dates, theme |
 | `brand/` | Tokens, fonts, mark |
 
-[Web W1 and W4 to W7](../../docs/guides/web.md) say who may import whom.
+[Web W1 and W4 to W6](../../docs/guides/web.md) say who may import whom.
 
 ### Pieces
 
