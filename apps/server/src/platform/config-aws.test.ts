@@ -1,12 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import {
-  AwsEnvironment,
-  awsConfigOf,
-  readableWith,
-  TemplateVersion,
-  treatableWith,
-} from './config-aws.ts'
+import { AwsEnvironment, awsConfigOf, TemplateVersion } from './config-aws.ts'
 import { TEST_AWS_ACCOUNT, TEST_AWS_REGION } from './test-aws.ts'
 import { serveEnvironment, unreachableDatabaseUrl } from './test-database.ts'
 
@@ -35,12 +29,12 @@ test('configuração: as saídas da plataforma da cópia entram na configuraçã
   }
 })
 
-test('#1983: a receita que renomeia as áreas só trata, copia e lê o próprio lago; nenhuma anterior', () => {
-  const current = TemplateVersion.parse('b'.repeat(64))
-  const swap = TemplateVersion.parse(
-    'e038502bf2db254cb3f8592fa341f5c9bbb05fa926e347fb54194a81877908ca',
+test('lê só a receita nova: o lago da receita anterior segue tratando e copiando, e não é lido', async (t) => {
+  const env = serveEnvironment(t, await unreachableDatabaseUrl(), { port: 8080, edgePort: 8081 })
+  const { templateVersion, readable, treatable } = awsConfigOf(AwsEnvironment.parse(env), env)
+  const before = TemplateVersion.parse(
+    '9e4c4bec9dd58fa7f47ad875562893a52afeab7fa74bb0ee46e57918753bdad3',
   )
-  assert.deepEqual([...treatableWith(current)], [current])
-  assert.deepEqual([...readableWith(current)], [current])
-  assert.equal(treatableWith(current).has(swap), false)
+  assert.deepEqual([...readable], [templateVersion])
+  assert.deepEqual([...treatable], [templateVersion, before])
 })

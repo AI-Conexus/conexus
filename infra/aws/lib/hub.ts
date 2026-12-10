@@ -4,7 +4,6 @@ import type { CopyPlatform } from './copy.ts'
 import {
   BUCKET_PREFIX,
   COPY_CLUSTER,
-  GRANTER_SUFFIX,
   HUB_KEY_USER,
   HUB_ROLE,
   RUN_PARAMETER_PREFIX,
@@ -147,26 +146,16 @@ function hubStatements(
 }
 
 /**
- * The doors of a lake: the Hub enters a reader, and the granter of the lake its session carries,
- * only with its session's company. The Hub itself holds nothing in Lake Formation: the granter
- * grants and lists, so AWS keeps each company's grants to its own lake (card #1647, option (b)).
+ * The door of a lake: the Hub enters a reader only with its session's company. The Hub itself holds
+ * nothing in Lake Formation, and enters no role that grants (card #1647).
  */
 function lakeStatements(place: Place): iam.PolicyStatement[] {
-  const withTheSessionCompany = {
-    StringEquals: { [`aws:RequestTag/${TAG_COMPANY}`]: SESSION_COMPANY },
-  }
   return [
     new iam.PolicyStatement({
       sid: 'EnterTheReaderWithTheSessionCompany',
       actions: ['sts:AssumeRole', 'sts:TagSession'],
       resources: [place.readers],
-      conditions: withTheSessionCompany,
-    }),
-    new iam.PolicyStatement({
-      sid: 'EnterTheGranterOfTheSessionLake',
-      actions: ['sts:AssumeRole', 'sts:TagSession'],
-      resources: [place.iam(`role/${BUCKET_PREFIX}${SESSION_LAKE}${GRANTER_SUFFIX}`)],
-      conditions: withTheSessionCompany,
+      conditions: { StringEquals: { [`aws:RequestTag/${TAG_COMPANY}`]: SESSION_COMPANY } },
     }),
   ]
 }
@@ -211,8 +200,8 @@ function copyStatements(stack: Stack, place: Place, copy: CopyPlatform): iam.Pol
       resources: [copy.queue.queueArn],
     }),
     new iam.PolicyStatement({
-      sid: 'ListAndDeleteLakeTables',
-      actions: ['s3tables:ListTables', 's3tables:DeleteTable'],
+      sid: 'ListMoveAndDeleteLakeTables',
+      actions: ['s3tables:ListTables', 's3tables:RenameTable', 's3tables:DeleteTable'],
       resources: [
         place.arn('s3tables', `bucket/${BUCKET_PREFIX}${SESSION_LAKE}`),
         place.arn('s3tables', `bucket/${BUCKET_PREFIX}${SESSION_LAKE}/table/*`),

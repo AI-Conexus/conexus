@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Call } from './iam.ts'
 import { allows, allowsWithin, asked, refusedGlueResources } from './iam.ts'
-import { CHANGE, lake, roleOf } from './lake-model.ts'
+import { CHANGE, LAKE_FORMATION_GRANTS, lake, roleOf } from './lake-model.ts'
 import {
   ACCOUNT,
   actionsOf,
@@ -23,8 +23,6 @@ test('o papel que trata nasce com o teto, a etiqueta da empresa e a confiança d
   })
   assert.deepEqual(trustOf(treater), trustOf(find(lake, 'Writer')))
 })
-
-const GRANT_THE_MARKS = ['lakeformation:GrantPermissions', 'lakeformation:BatchGrantPermissions']
 
 test('o papel que trata tem só as permissões da lista medida', () => {
   const treater = find(lake, 'Treater')
@@ -67,7 +65,6 @@ test('o papel que trata tem só as permissões da lista medida', () => {
         undefined,
       ],
       [undefined, ['lakeformation:GetDataAccess'], ['*'], undefined],
-      ['GrantTheMarks', GRANT_THE_MARKS, ['*'], undefined],
       [
         'QueryInTheTreatmentWorkGroup',
         ['athena:StartQueryExecution', 'athena:GetQueryExecution', 'athena:GetQueryResults'],
@@ -185,15 +182,14 @@ test('o que trata lê current; cria, lê e apaga em tratado e negocio pelo Lake 
   function database(name: string) {
     return { Database: { CatalogId: catalogId, Name: name } }
   }
-  function granted(resource: unknown, permissions: string[], withGrantOption: string[] = []) {
+  function granted(resource: unknown, permissions: string[]) {
     return {
       Permissions: permissions,
-      PermissionsWithGrantOption: withGrantOption,
+      PermissionsWithGrantOption: [],
       Principal: principal,
       Resource: resource,
     }
   }
-  const marks = ['SELECT', 'DESCRIBE']
   assert.deepEqual(grants, [
     granted(database('bronze'), ['DESCRIBE']),
     granted({ Table: { CatalogId: catalogId, DatabaseName: 'bronze', TableWildcard: {} } }, [
@@ -201,17 +197,17 @@ test('o que trata lê current; cria, lê e apaga em tratado e negocio pelo Lake 
       'DESCRIBE',
     ]),
     granted(database('silver'), ['DESCRIBE', 'CREATE_TABLE']),
-    granted(
-      { Table: { CatalogId: catalogId, DatabaseName: 'silver', TableWildcard: {} } },
-      ['SELECT', 'DESCRIBE', 'DROP'],
-      marks,
-    ),
+    granted({ Table: { CatalogId: catalogId, DatabaseName: 'silver', TableWildcard: {} } }, [
+      'SELECT',
+      'DESCRIBE',
+      'DROP',
+    ]),
     granted(database('gold'), ['DESCRIBE', 'CREATE_TABLE']),
-    granted(
-      { Table: { CatalogId: catalogId, DatabaseName: 'gold', TableWildcard: {} } },
-      ['SELECT', 'DESCRIBE', 'DROP'],
-      marks,
-    ),
+    granted({ Table: { CatalogId: catalogId, DatabaseName: 'gold', TableWildcard: {} } }, [
+      'SELECT',
+      'DESCRIBE',
+      'DROP',
+    ]),
   ])
   assert.deepEqual(find(lake, 'TreatWorkGroup').Properties, {
     Name: 'conexus-{LakeId}-tratamento',
@@ -270,13 +266,9 @@ test('o teto cobre cada permissão do papel que trata', () => {
   assert.deepEqual(refused, [])
 })
 
-test('as marcas: o teto e o papel deixam o que trata conceder de novo depois da troca, e só pelo Lake Formation', () => {
-  const boundary = statementsOf(find(platform, 'Boundary'))
+test('o que trata não concede nem revoga no Lake Formation', () => {
   const treater = roleOf('Treater', 'lagodeaaaaaa', 'EmpresaTesteA0000000000000000001')
-  for (const action of GRANT_THE_MARKS) {
-    assert.equal(allowsWithin(treater, boundary, asked(action, '*')), true, action)
-  }
-  for (const action of ['lakeformation:RevokePermissions', 'lakeformation:PutDataLakeSettings']) {
+  for (const action of LAKE_FORMATION_GRANTS) {
     assert.equal(allows(treater, asked(action, '*')), false, action)
   }
 })

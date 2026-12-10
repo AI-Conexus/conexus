@@ -90,11 +90,14 @@ const KEY_VARIABLES = [
 export const LAKE_TEMPLATE = new URL('../../../../infra/aws/lake.template.json', import.meta.url)
 
 /**
- * The recipes before this image's whose lakes still treat and copy. None: this image's recipe renames
- * the areas, so every earlier lake is created again (card #1983). A change of `lake.template.json`
- * that keeps old lakes working adds the old sha-256 here (card F15).
+ * The recipes before this image's whose lakes still treat and copy: the one that named the areas
+ * `bronze`, `silver` and `gold` (card #1983), whose writer and treater have what this image asks of
+ * them. A change of `lake.template.json` that keeps old lakes working adds the old sha-256 here
+ * (card F15).
  */
-const TREATABLE_BEFORE: readonly TemplateVersion[] = []
+const TREATABLE_BEFORE: readonly TemplateVersion[] = [
+  TemplateVersion.parse('9e4c4bec9dd58fa7f47ad875562893a52afeab7fa74bb0ee46e57918753bdad3'),
+]
 
 export function treatableWith(version: TemplateVersion): ReadonlySet<TemplateVersion> {
   return new Set([version, ...TREATABLE_BEFORE])
@@ -102,8 +105,7 @@ export function treatableWith(version: TemplateVersion): ReadonlySet<TemplateVer
 
 /**
  * The recipes whose lakes the Hub reads with the asker's access: this image's only. An older lake
- * gives the Hub no grant option and its reader no DESCRIBE on the treated areas, so it is created
- * again before it is read (card #1647, decision D).
+ * gives its reader no SELECT on the layers, so it is created again before it is read (card #1647).
  */
 export function readableWith(version: TemplateVersion): ReadonlySet<TemplateVersion> {
   return new Set([version])

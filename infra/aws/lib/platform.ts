@@ -14,7 +14,6 @@ import type { Construct } from 'constructs'
 import {
   COPY_AREAS,
   changedTableResources,
-  LAKE_GRANT_ACTIONS,
   READER_ACTIONS,
   TREAT_AREAS,
   TREAT_CHANGE_ACTIONS,
@@ -51,6 +50,16 @@ const TEND_COMPANY_ROLE_ACTIONS = [
   'iam:ListAttachedRolePolicies',
   'iam:TagRole',
   'iam:UntagRole',
+]
+
+/** What CloudFormation calls to delete a role with an inline policy. */
+const REMOVE_ROLE_ACTIONS = [
+  'iam:GetRole',
+  'iam:GetRolePolicy',
+  'iam:ListRolePolicies',
+  'iam:ListAttachedRolePolicies',
+  'iam:DeleteRolePolicy',
+  'iam:DeleteRole',
 ]
 
 const WORKGROUP_ACTIONS = [
@@ -131,11 +140,6 @@ function boundaryPolicy(stack: Stack, place: Place): iam.ManagedPolicy {
       new iam.PolicyStatement({ actions: READER_ACTIONS.glue, resources: ['*'] }),
       new iam.PolicyStatement({ actions: ['lakeformation:GetDataAccess'], resources: ['*'] }),
       new iam.PolicyStatement({
-        sid: 'GrantInTheLakes',
-        actions: LAKE_GRANT_ACTIONS,
-        resources: ['*'],
-      }),
-      new iam.PolicyStatement({
         sid: 'WriteTheLakeTables',
         actions: WRITER_TABLE_ACTIONS,
         resources: [place.lakeTableBuckets, `${place.lakeTableBuckets}/table/*`],
@@ -181,7 +185,7 @@ function boundaryPolicy(stack: Stack, place: Place): iam.ManagedPolicy {
 
 /** CloudFormation's role for a company's stack: it tends only the company's roles, boundary held. */
 function serviceRole(stack: Stack, place: Place, boundary: iam.ManagedPolicy): iam.Role {
-  const companyRoles = [place.readers, place.writers, place.treaters, place.granters]
+  const companyRoles = [place.readers, place.writers, place.treaters]
   const statements = [
     new iam.PolicyStatement({
       sid: 'LakeTableBuckets',
@@ -203,6 +207,12 @@ function serviceRole(stack: Stack, place: Place, boundary: iam.ManagedPolicy): i
       sid: 'TendCompanyRoles',
       actions: TEND_COMPANY_ROLE_ACTIONS,
       resources: companyRoles,
+    }),
+    // A lake of an older recipe has a granter, and deleting its stack deletes that role.
+    new iam.PolicyStatement({
+      sid: 'RemoveTheGranterOfAnOlderLake',
+      actions: REMOVE_ROLE_ACTIONS,
+      resources: [place.granters],
     }),
     new iam.PolicyStatement({
       sid: 'NeverTouchThePlatform',

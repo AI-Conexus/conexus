@@ -28,8 +28,7 @@ test('o modelo leva só as peças da empresa', () => {
       'AWS::IAM::Role',
       'AWS::IAM::Role',
       'AWS::IAM::Role',
-      'AWS::IAM::Role',
-      ...Array(17).fill('AWS::LakeFormation::PrincipalPermissions'),
+      ...Array(14).fill('AWS::LakeFormation::PrincipalPermissions'),
       ...Array(4).fill('AWS::S3Tables::Namespace'),
       'AWS::S3Tables::TableBucket',
     ],
@@ -53,22 +52,6 @@ test('o modelo leva só as peças da empresa', () => {
       BytesScannedCutoffPerQuery: 1024 ** 3,
     },
   })
-  const reader = { DataLakePrincipalIdentifier: '<Reader.Arn>' }
-  const catalogId = `${ACCOUNT}:s3tablescatalog/conexus-{LakeId}`
-  assert.deepEqual(find(lake, 'DescribeCatalog').Properties, {
-    Permissions: ['DESCRIBE'],
-    PermissionsWithGrantOption: [],
-    Principal: reader,
-    Resource: { Catalog: { Id: catalogId } },
-  })
-  for (const area of ['Bronze', 'Silver', 'Gold']) {
-    assert.deepEqual(find(lake, `Describe${area}`).Properties, {
-      Permissions: ['DESCRIBE'],
-      PermissionsWithGrantOption: [],
-      Principal: reader,
-      Resource: { Database: { CatalogId: catalogId, Name: area.toLowerCase() } },
-    })
-  }
 })
 
 const CHANGED_BY_THE_WRITER = [
