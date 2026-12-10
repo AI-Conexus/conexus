@@ -1546,3 +1546,17 @@ reference tool checks a read against its documentation.
 - **Why.** Measured on 2026-12-07: `@mastra/code-sdk` 1.21.0 with `@mastra/core` 1.86.0 installs
   541 packages and 854 MB, 288 MB of it `onnxruntime-node`, for the sign-in alone.
 - **Revisit when** Mastra publishes the sign-in on its own.
+
+## oxlint 1.94.0 and dependency-cruiser 18.4.0: the web's deviation counter
+
+- **Library line.** `apps/web/package.json` runs `oxlint --max-warnings`, one ceiling over every
+  warning of every rule, and no rule of it or of `@shadcn/lint` 0.2.5 counts page titles, headers
+  drawn by hand, table pages or layer lists. dependency-cruiser reads imports, not file contents.
+  Supabase keeps a ceiling per rule (its `ratchet-rules.json`, at `cf556ebd`).
+- **Hand-made piece.** `scripts/web-deviations.test.ts`: one ceiling per item of
+  [issue 2044](https://github.com/AI-Conexus/conexus/issues/2044), set to what `main` held and
+  lowered by hand by the change that lowers the count.
+- **Why.** [Delivery L20](../../.agents/references/delivery.md) allows a script when no native check
+  serves. The walls between the web's subjects are native, in
+  `.dependency-cruiser-web-subjects.cjs`.
+- **Revisit when** every item reaches its target and a lint rule or a folder rule can hold it.
