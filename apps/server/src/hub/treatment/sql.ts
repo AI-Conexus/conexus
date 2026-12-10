@@ -101,3 +101,20 @@ export function tableReadsOf(sql: string) {
   const read = readModelSql(sql)
   return read.kind === 'QUERY' ? read.reads : []
 }
+
+/**
+ * The tables, as `area.name`, that a person's query names, for the Registro. None when it cannot be
+ * read or when any name is written without its area; never a refusal, since the engine decides
+ * what the person may read.
+ */
+export function tablesNamedIn(sql: string): readonly string[] {
+  try {
+    const [error] = trino.validate(sql)
+    if (error !== undefined) return []
+    const found = inputsOf(sql)
+    if (typeof found === 'string') return []
+    return [...found.inputs.keys()].sort()
+  } catch {
+    return []
+  }
+}

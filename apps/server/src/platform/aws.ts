@@ -43,6 +43,7 @@ export * from './aws-copy-queue.ts'
 export * from './aws-lake-grants.ts'
 export * from './aws-lake-reads.ts'
 export * from './aws-names.ts'
+export type { ReaderTags } from './aws-reader.ts'
 export type {
   AwsAnswer,
   AwsDeadlines,

@@ -145,3 +145,23 @@ export function withReason(recording: string, reason: string) {
   parsed.QueryExecution.Status.StateChangeReason = reason
   return { ...rest, body: JSON.stringify(parsed) }
 }
+
+/**
+ * The Athena double of a Hub test: each read answers as the probe last chosen was recorded, the
+ * recorded read of three rows before any is chosen.
+ */
+export function probing() {
+  const chosen: { probe: Probe } = { probe: {} }
+  return {
+    use(probe: Probe) {
+      chosen.probe = probe
+    },
+    reply({ action }: Received) {
+      const { start, run, result } = chosen.probe
+      if (action === 'AssumeRole') return session()
+      if (action === 'StartQueryExecution') return awsRecording(start ?? 'athena-inicio')
+      if (action === 'GetQueryExecution') return awsRecording(run ?? 'athena-leitura-3-execucao')
+      return awsRecording(result ?? 'athena-leitura-3-resultado')
+    },
+  }
+}

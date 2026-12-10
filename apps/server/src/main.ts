@@ -6,6 +6,7 @@ import { builderOf } from './builder-of.ts'
 import { centralOf } from './central-of.ts'
 import { runFirstPerson, runMigrate } from './commands.ts'
 import { conversationsOf, ownedConversationsOf } from './conversations-of.ts'
+import { dataLakeOf } from './data-lake-of.ts'
 import { createModelAccounts, signInFlows } from './harness/model-accounts/public.ts'
 import { createNetwork } from './harness/network/public.ts'
 import { accessOf } from './hub/access/public.ts'
@@ -139,6 +140,8 @@ type SubjectDeps = {
   lakeTables: LakeTables
   /** The lake's marks in Lake Formation, through each lake's granter (card #1647). */
   lakeGrants: LakeGrants
+  /** The lake's reads as the asker, through its reader role (card #1647). */
+  lakeReads: DataDeps['lake']['reads']
   /** A test's clock for a disconnection's wait on its copy task's stop (`test-lake-copy.ts`). */
   copyStopWait?: StartClock
   companyPostgres: CompanyPostgres
@@ -228,6 +231,7 @@ export function subjectsOf(deps: SubjectDeps) {
   const { data, dataReads } = dataOf({
     ...{ database, identity, log, access, projects: projects.ports },
     connectors: () => connectors,
+    lake: dataLakeOf({ config, reads: deps.lakeReads, treatment, lakeChanged }),
   })
   const audit = createAudit({ database, identity })
   return {

@@ -120,25 +120,15 @@ Numbers without a declared precision become `decimal(38,9)`, rounded half up pas
 
 ## Live reads and copied reads
 
-The access contract `CompanyData` describes both ways to read a company's system, and
-today nothing calls it: `main.ts` leaves out the `data` and `access` subjects.
+The access contract `CompanyData` describes both ways to read a company's system:
+`hub/data` binds it, and `POST /api/companies/{id}/data/read` calls it.
 
 - **Live.** The connector executor calls the system at the moment of the read: `kind: 'OPERATION'`,
-  through
-  [`hub/data`](../../apps/server/src/hub/data/), which records each read it is asked for.
-- **From the lake.** A `TABLE` or `QUERY` read is the copy's path, and today the contract answers
-  it with `NOT_IN_CATALOG`
-  ([`company-data.ts`](../../packages/hub-api/src/company-data.ts)):
-
-```ts title="packages/hub-api/src/company-data.ts"
-if (request.kind !== 'OPERATION') return NOT_IN_CATALOG
-```
-
-:::warning
-The Hub does not query the lake yet. The server has no Athena client, and the reader role exists
-in the lake's template but nothing assumes it. Only the copy and treatment tasks run Athena. The
-agents cannot read the rows.
-:::
+  through [`hub/data`](../../apps/server/src/hub/data/), which records each read it is asked for.
+- **From the lake.** A `TABLE` or `QUERY` read goes to Athena as the person, through the reader
+  role, and a table the person's marks do not cover answers as one that does not exist
+  ([reading](reading.md)). A company with no lake, or one of an older recipe, answers
+  `LAKE_NOT_READY`.
 
 Apps may declare lake tables in their manifest's `data`. The Hub checks, at each send and publish,
 that those tables and columns are marked in the company's copies, and a copy round publishes them into

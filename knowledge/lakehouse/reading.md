@@ -14,8 +14,9 @@ code:
 
 # Reading company data
 
-No code of the Hub queries the lake. Lake rows reach a reader in one way: a copy round publishes
-them into the app's `dados_<projectId>` schema in the company's Neon project, and they are read there.
+Lake rows reach a reader in two ways: the Assistant's `TABLE` and `QUERY` reads, which Athena answers
+as the person, and a copy round, which publishes them into the app's `dados_<projectId>` schema in
+the company's Neon project, where apps read them.
 
 ## How it works
 
@@ -67,12 +68,18 @@ what was published to it, and publishing checked the publisher.
   `CATALOG_UNAVAILABLE`.
 - `live.ts` reads a system through the Assistant's door, and `funnel.ts` writes through it. Both
   need a turn bound; without one the answer is `NOT_GRANTED`.
-- A `TABLE` or `QUERY` request answers `NOT_IN_CATALOG`, because the catalog lists no table. So the agent's
-  read of the lake that
-  [0079](../../docs/decisions/lakehouse/0079-the-agent-reads-the-lake-neon-serves-apps.md) decided
-  is not built.
+- `lake.ts` answers a `TABLE` or `QUERY`, and `lake-view.ts` says what the person reads of the lake:
+  the copied tables of `current`, the treated ones of `tratado` and the models' of `negocio`, by
+  their grants (`mayReadLake`). Only the Assistant in a company place reads the lake; another
+  consumer gets `NOT_IN_CATALOG`.
+- A `TABLE` the catalog lists is read as `select * from "<name>" limit 201` in its area. One it does
+  not list answers `NOT_IN_CATALOG` and Athena is not called. A listed table the engine does not show
+  answers the same, and asks the marks to be made again.
+- A `QUERY` runs in `current` as the person; its answer carries the oldest copy time of the listed
+  tables it names. A company with no ready lake, or a recipe the Hub does not read, is `LAKE_NOT_READY`.
+- Each read leaves a `SAMPLE` or `QUERY` line with the tables named and the row count, never a row.
 
-`main.ts` builds it and hands it to no route and no agent.
+`main.ts` builds it and hands it to the route `readCompanyData`, and to no agent yet.
 
 ### The roles
 
@@ -113,8 +120,8 @@ administration record is the owner's.
 ## What exists today
 
 App reads from Neon, publication of lake tables to apps, live calls of apps, the metadata screens
-and the Registro run. Nothing on `main` calls the agents' contract, the Builder's door to app data
-or the agents' read of app data. No screen shows a lake table's rows from the lake.
+and the Registro run. Only the route `readCompanyData` calls the agents' contract; no agent, no
+Builder door and no screen reads the lake yet.
 
 ## How to change it
 

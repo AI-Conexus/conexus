@@ -88,6 +88,7 @@ export {
   renewInvitation,
 } from './companies.ts'
 export * from './company-data.ts'
+export * from './company-data-route.ts'
 export {
   CONEXUS_PARTS,
   ConexusPart,

@@ -51,7 +51,7 @@ function versionViewOf(row: VersionRow): VersionView {
   })
 }
 
-async function businessModelsOf(tx: ReadTx) {
+export async function businessModelsOf(tx: ReadTx) {
   const models = await tx.select().from(treatmentModel).orderBy(asc(treatmentModel.name))
   const rows = await tx
     .select(VERSION_COLUMNS)

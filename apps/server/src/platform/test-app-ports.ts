@@ -9,6 +9,7 @@ import { fakeCloudflare } from './test-cloudflare.ts'
 import { pgTransport } from './test-company-postgres.ts'
 import { silent } from './test-database.ts'
 import { fakeLakeGrants } from './test-lake-grants.ts'
+import { fakeLakeReads } from './test-lake-reads.ts'
 import { fakeNeon } from './test-neon.ts'
 
 async function asLogin(config: Config, owner: DatabaseUrl, login: string) {
@@ -84,6 +85,8 @@ type Doubles = {
   aws?: ReturnType<typeof fakeAws>
   /** The lakes' marks in Lake Formation; one of its own when the test does not look at it. */
   lakeGrants?: ReturnType<typeof fakeLakeGrants>
+  /** The lakes' reads as the asker; one of its own, which answers nothing, when the test does not look at it. */
+  lakeReads?: ReturnType<typeof fakeLakeReads>
 }
 
 /** The ports the apps reach the outside through, as doubles: Neon and Cloudflare of memory (T14). */
@@ -104,6 +107,7 @@ export function testAppPorts(
     lakeTables: (doubles.aws ?? memoryAws).tables,
     copyQueue: copyAws.queue,
     lakeGrants: (doubles.lakeGrants ?? fakeLakeGrants()).grants,
+    lakeReads: (doubles.lakeReads ?? fakeLakeReads()).reads,
     companyPostgres: doubles.postgres.companyPostgres,
     cloudflare: doubles.cloudflare.cloudflare,
     log: silent,

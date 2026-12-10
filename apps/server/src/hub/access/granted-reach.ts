@@ -1,4 +1,4 @@
-import type { CompanyId, LakeTableId, PersonId } from '@conexus/hub-api'
+import type { CompanyId, LakeTableId, PersonId, TreatmentModelId } from '@conexus/hub-api'
 import { and, eq, inArray, or } from 'drizzle-orm'
 import type { ReadTx } from '../../platform/database.ts'
 import type { GrantedReach, Target } from '../identity/public.ts'
@@ -34,7 +34,11 @@ type Folded = {
   writes: Set<string>
   tools: Set<string>
   tables: Set<string>
-  currentLayer: boolean
+  /** The treated table of each copied table the person reads, by the copied table's id. */
+  treated: Set<string>
+  models: Set<string>
+  /** The areas the person reads whole: a mark on a layer reaches every table the area holds. */
+  layers: Set<string>
 }
 
 /** What each kind of row adds to a person's reach; a model of `negocio` reaches no connector. */
@@ -49,12 +53,16 @@ const FOLD: Record<Row['onKind'], (folded: Folded, row: Row) => void> = {
       folded.tools.add(`${connectionId}:${operationId}`)
   },
   LAYER: (folded, { layer }) => {
-    if (layer === 'current') folded.currentLayer = true
+    if (layer !== null) folded.layers.add(layer)
   },
   LAKE_TABLE: (folded, { layer, lakeTableId }) => {
-    if (layer === 'current' && lakeTableId !== null) folded.tables.add(lakeTableId)
+    if (lakeTableId === null) return
+    if (layer === 'current') folded.tables.add(lakeTableId)
+    if (layer === 'tratado') folded.treated.add(lakeTableId)
   },
-  TREATMENT_MODEL: () => undefined,
+  TREATMENT_MODEL: (folded, { treatmentModelId }) => {
+    if (treatmentModelId !== null) folded.models.add(treatmentModelId)
+  },
 }
 
 /** What one person's grants reach, read afresh in the caller's transaction (handed to identity). */
@@ -66,7 +74,7 @@ export function reachOfOn(deps: DataGrantDeps) {
       writes: new Set(),
       tools: new Set(),
       tables: new Set(),
-      currentLayer: false,
+      ...{ treated: new Set(), models: new Set(), layers: new Set() },
     }
     for (const row of rows) FOLD[row.onKind](folded, row)
     const { reads, writes, tools, tables } = folded
@@ -77,7 +85,11 @@ export function reachOfOn(deps: DataGrantDeps) {
         if (tools.has(`${target.connectionId}:${target.operationId}`)) return true
         return (effect === 'READ' ? reads : writes).has(target.connectionId)
       },
-      readsTable: (tableId: LakeTableId) => folded.currentLayer || tables.has(tableId),
+      readsTable: (tableId: LakeTableId) => folded.layers.has('current') || tables.has(tableId),
+      readsTreated: (tableId: LakeTableId) =>
+        folded.layers.has('tratado') || folded.treated.has(tableId),
+      readsModel: (modelId: TreatmentModelId) =>
+        folded.layers.has('negocio') || folded.models.has(modelId),
     }
   }
 }

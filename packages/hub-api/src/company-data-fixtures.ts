@@ -4,7 +4,7 @@ import { Described } from './company-data.ts'
 import type { DataWorld } from './company-data-world.ts'
 import { OperationId } from './tools.ts'
 
-/** A query that names a table: the catalog lists none, so it is outside the catalog. */
+/** A query that names a table the world's lake does not show the person: it answers as a table that is not there. */
 export const OUTSIDE_QUERY = 'select numero from pedidos'
 
 async function catalogOf(world: DataWorld): Promise<Catalog> {

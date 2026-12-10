@@ -11,6 +11,7 @@ import type { Principal } from '../access/public.ts'
 import { catalogOf } from './catalog.ts'
 import type { DataDeps, TurnBinding } from './deps.ts'
 import { funnelOf } from './funnel.ts'
+import { lakeOf } from './lake.ts'
 import { liveOf } from './live.ts'
 import type { ReadEntry, RecordRead, Who } from './record.ts'
 import { recordReadOf } from './record.ts'
@@ -26,17 +27,28 @@ export type DataContext = Readonly<{
 type Asked = Readonly<{ request: ReadRequest; answer: ReadAnswer; who: Who; ms: number }>
 
 const SAMPLE = { verb: 'SAMPLE', query: null, connectionId: null, operation: null } as const
+
+/** How many rows a read brought: a count, never a row; none for an answer that brought none. */
+function countOf(answer: ReadAnswer): number | null {
+  return answer.kind === 'ROWS' ? answer.rows.length : null
+}
 const LIVE = { verb: 'LIVE', query: null, tables: [], rows: null } as const
 const QUERY = { verb: 'QUERY', connectionId: null, operation: null } as const
 
 /** The row of a read, or none when another owner records it: a live read that reached the system is `readThrough`'s. */
-function entryOf({ request, answer, who, ms }: Asked): ReadEntry | undefined {
+function entryOf(
+  { request, answer, who, ms }: Asked,
+  named: (sql: string) => readonly string[],
+): ReadEntry | undefined {
   const base = { ...who, outcome: answer.kind, ms }
   switch (request.kind) {
     case 'TABLE':
-      return { ...base, ...SAMPLE, tables: [request.table], rows: null }
+      return { ...base, ...SAMPLE, tables: [request.table], rows: countOf(answer) }
     case 'QUERY':
-      return { ...base, ...QUERY, query: request.sql, tables: [], rows: null }
+      return {
+        ...{ ...base, ...QUERY, query: request.sql },
+        ...{ tables: named(request.sql), rows: countOf(answer) },
+      }
     case 'OPERATION':
       if (!BEFORE_THE_SYSTEM.includes(answer.kind)) return undefined
       return {
@@ -57,13 +69,19 @@ const BEFORE_THE_SYSTEM: readonly ReadAnswer['kind'][] = [
 ]
 
 /** A read leaves its row before its answer returns; without the row nothing returns. Describe and act pass untouched. */
-function recorded(data: CompanyData, record: RecordRead, who: Who): CompanyData {
+function recorded(
+  data: CompanyData,
+  record: RecordRead,
+  who: Who,
+  named: (sql: string) => readonly string[],
+): CompanyData {
   return {
     ...data,
     async read(request) {
       const started = performance.now()
       const answer = await data.read(request)
-      const entry = entryOf({ request, answer, who, ms: Math.round(performance.now() - started) })
+      const ms = Math.round(performance.now() - started)
+      const entry = entryOf({ request, answer, who, ms }, named)
       if (entry === undefined) return answer
       return (await record(entry)) === 'RECORDED' ? answer : { kind: 'TABLE_UNAVAILABLE' }
     },
@@ -79,7 +97,7 @@ export function recordedData(
   now: () => Date,
 ): CompanyData {
   const data = companyData({ sources, now })
-  return recorded(data, recordReadOf(deps), whoOf(principal, context))
+  return recorded(data, recordReadOf(deps), whoOf(principal, context), deps.lake.named)
 }
 
 function whoOf(principal: Principal, context: DataContext): Who {
@@ -104,6 +122,7 @@ export function sourcesFor(
     catalog: () => catalogOf(deps, principal),
     live: async (a) =>
       turn === undefined ? NOT_GRANTED : liveOf(deps, principal, { turn, thread }, a),
+    lake: lakeOf(deps, principal),
     funnel: async (a) => (turn === undefined ? NOT_GRANTED : funnelOf(deps, principal, turn, a)),
   }
 }

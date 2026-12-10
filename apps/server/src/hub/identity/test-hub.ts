@@ -21,6 +21,7 @@ import {
   WRITE_HEADERS,
 } from '../../platform/test-database.ts'
 import { fakeLakeGrants } from '../../platform/test-lake-grants.ts'
+import { fakeLakeReads } from '../../platform/test-lake-reads.ts'
 import { mailServer, testMail } from '../../platform/test-mail.ts'
 import { fakeNeon } from '../../platform/test-neon.ts'
 import type { ConnectorTuning } from '../connectors/public.ts'
@@ -85,7 +86,8 @@ async function hubServing(
   const aws = { ...fakeAws(), ...(tuning.aws === undefined ? {} : { aws: tuning.aws }) }
   const postgres = heldCompanyPostgres(config)
   const lakeGrants = fakeLakeGrants()
-  const ports = testAppPorts(config, { neon, cloudflare, postgres, aws, lakeGrants })
+  const lakeReads = fakeLakeReads()
+  const ports = testAppPorts(config, { neon, cloudflare, postgres, aws, lakeGrants, lakeReads })
   const subjects = subjectsOf({
     ...{ database: test.database, mastraPool: test.mastraPool, config, identity, sendMail },
     ...{ ...ports, log, ...tuning.outside?.(config, log) },
@@ -117,7 +119,7 @@ async function hubServing(
     ...{ config, auth: identity.auth },
     // The companies' lakes in AWS are of memory too (card o-lago-da-empresa-nasce-e-some), and
     // their marks in Lake Formation (card #1647).
-    ...{ neon, aws, cloudflare, lakeGrants, lakeGrantRuns: subjects.lakeGrants },
+    ...{ neon, aws, cloudflare, lakeGrants, lakeReads, lakeGrantRuns: subjects.lakeGrants },
     postgres,
     projects,
     ...{ connectors: subjects.connectors, access: subjects.access, apps },

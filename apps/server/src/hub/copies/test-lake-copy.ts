@@ -9,7 +9,14 @@ import {
   LakeTablesOfConnection,
 } from '@conexus/hub-api'
 import { z } from 'zod'
-import type { CopyTasks, LakeGrants, LakeStacks, LakeTables, Where } from '../../platform/aws.ts'
+import type {
+  CopyTasks,
+  LakeGrants,
+  LakeReads,
+  LakeStacks,
+  LakeTables,
+  Where,
+} from '../../platform/aws.ts'
 import { createAws, LakeId } from '../../platform/aws.ts'
 import { MailApiUrl } from '../../platform/config.ts'
 import { TemplateVersion } from '../../platform/config-aws.ts'
@@ -46,6 +53,8 @@ type Options = {
   catalog?: readonly Connector[]
   /** The Lake Formation port the Hub keeps the marks with, in place of the one of memory. */
   lakeGrants?: LakeGrants
+  /** The lake's reads as the asker, in place of the one of memory, so a test reads the engine's recorded answers. */
+  lakeReads?: LakeReads
   /** Earlier recipes whose lakes still treat, as `TREATABLE_BEFORE` lists them (card F15). */
   treatableBefore?: readonly TemplateVersion[]
   /** The mail provider's double the Hub sends to (`mailServer`), for a test that reads the e-mails. */
@@ -82,6 +91,7 @@ function hubOf(t: TestContext, doubles: { aws: Double; origin: string }, options
           lakeTables: options.tables?.(real.tables) ?? real.tables,
           ...(options.stopWait === undefined ? {} : { copyStopWait: options.stopWait }),
           ...(options.lakeGrants === undefined ? {} : { lakeGrants: options.lakeGrants }),
+          ...(options.lakeReads === undefined ? {} : { lakeReads: options.lakeReads }),
         }
       },
     },
