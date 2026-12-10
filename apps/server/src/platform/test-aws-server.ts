@@ -27,6 +27,7 @@ import {
   stoppedTask,
   TASK_PATH,
 } from './test-aws-scripts.ts'
+import { tableAnswer } from './test-aws-tables.ts'
 
 const DIARIES: Record<Creation, string> = {
   SUCCEEDS: 'describe-stack-events-pronta',
@@ -44,8 +45,6 @@ const Asked = z.looseObject({
   taskDefinition: z.string().optional(),
   ReceiptHandle: z.string().optional(),
 })
-const Rename = z.object({ newName: z.string() })
-const Tables = z.looseObject({ tables: z.array(z.looseObject({})) })
 
 class AwsState {
   readonly stacks = new Map<string, ServedStack>()
@@ -210,15 +209,7 @@ class AwsState {
   }
 
   rest(method: string, path: string, text = ''): WireAnswer {
-    if (method === 'GET' && path.startsWith('/tables/')) return this.listTables()
-    if (method === 'PUT' && path.startsWith('/tables/') && path.endsWith('/rename'))
-      return this.renameTable(path, text)
-    if (method === 'DELETE' && path.startsWith('/tables/')) {
-      const [namespace, name] = path.split('/').slice(-2)
-      this.calls.push('DeleteTable')
-      const known = this.tables.delete(`${namespace}/${name}`)
-      return awsRecording(known ? 'delete-table' : 'delete-table-inexistente')
-    }
+    if (path.startsWith('/tables/')) return tableAnswer(this, method, path, text)
     if (method === 'GET' && path.startsWith('/buckets/')) {
       return awsRecording(
         this.creation === 'NAME_HELD'
@@ -227,26 +218,6 @@ class AwsState {
       )
     }
     return objectAnswer(this, method, decodeURIComponent(path.slice(1)), text)
-  }
-
-  private renameTable(path: string, text: string): WireAnswer {
-    const [namespace, name] = path.split('/').slice(-3)
-    const { newName } = Rename.parse(JSON.parse(text))
-    this.calls.push('RenameTable')
-    if (!this.tables.has(`${namespace}/${name}`)) return awsRecording('rename-table-inexistente')
-    if (this.tables.has(`${namespace}/${newName}`)) return awsRecording('rename-table-ocupado')
-    this.tables.delete(`${namespace}/${name}`)
-    this.tables.add(`${namespace}/${newName}`)
-    return awsRecording('rename-table')
-  }
-
-  private listTables(): WireAnswer {
-    const [template] = Tables.parse(JSON.parse(awsRecording('list-tables').body)).tables
-    const tables = [...this.tables].map((key) => {
-      const [namespace, name] = key.split('/')
-      return { ...template, namespace: [namespace], name }
-    })
-    return reply('list-tables', () => JSON.stringify({ tables }))
   }
 }
 

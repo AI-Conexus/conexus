@@ -13,7 +13,9 @@ async function foldersOn(t: TestContext) {
   const marked = await on.put(connection, { tables: [NOTAS, PARCEIROS], ...DAILY })
   assert.equal(marked.statusCode, 200, marked.body)
   const company = `/api/companies/${on.companyId}`
-  const at = (layer: string) => `${company}/lake-layers/${layer}/folders`
+  function at(layer: string) {
+    return `${company}/lake-layers/${layer}/folders`
+  }
 
   function make(layer: string, path: string, who: Person = on.ana) {
     return post(on.hub, who, at(layer), { path })

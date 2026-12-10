@@ -11,7 +11,7 @@ export { lakeNamesOf, treatedNamesOf } from './lake-names.ts'
 export { deleteCompanyTreatments, treatModelsOf } from './models.ts'
 export type { LastStatus, ModelGraph } from './select.ts'
 export { selection } from './select.ts'
-export { readModelSql } from './sql.ts'
+export { readModelSql, renamedReads } from './sql.ts'
 export {
   ModelName,
   TREAT_TASK_SCHEMA,

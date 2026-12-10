@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { LakeTableName, TableRef } from '@conexus/hub-api'
-import { renamedReads } from './sql.ts'
+import { renamedReads } from './public.ts'
 
 const FROM = TableRef.parse({ layer: 'silver', table: 'pedidos' })
 const TO = LakeTableName.parse('vendas__pedidos')

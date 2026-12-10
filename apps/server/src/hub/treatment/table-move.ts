@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import type {
   CompanyId,
   LakeFolder,
@@ -6,12 +7,12 @@ import type {
   TreatTest,
   VersionView,
 } from '@conexus/hub-api'
-import { LakeTableName, TREATMENT_SQL_MAX, TableRef } from '@conexus/hub-api'
+import { LakeTableName, TableRef, TREATMENT_SQL_MAX } from '@conexus/hub-api'
 import { and, desc, eq, isNull, sql } from 'drizzle-orm'
-import { randomUUID } from 'node:crypto'
 import type { LakeTables } from '../../platform/aws.ts'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
-import { Failure, type FailureLog } from '../../platform/failure.ts'
+import type { FailureLog } from '../../platform/failure.ts'
+import { Failure } from '../../platform/failure.ts'
 import { companyScope, lakeFolderExists, lakeOf, renameSilverTable } from '../copies/public.ts'
 import { businessModelsOf, markedAndTemplatesOf, treatmentLakeOf } from './models.ts'
 import { readModelSql, renamedReads } from './sql.ts'
@@ -128,7 +129,7 @@ async function planOf(deps: MoveDeps, tx: ReadTx, at: OfTable, folder: LakeFolde
   const to = TableRef.parse({ layer: at.layer, table: name })
   const readers = []
   for (const { id, name: reader, active, proposal } of await readersOf(tx, from)) {
-    const rewriteOf = async (version: typeof active) => {
+    async function rewriteOf(version: typeof active) {
       if (version === null) return null
       const [row] = await tx
         .select({ proposedBy: treatmentVersion.proposedBy })

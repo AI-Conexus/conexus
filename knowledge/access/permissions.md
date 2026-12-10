@@ -93,7 +93,7 @@ Connection and tool grants are used. The lake grants fold into one `LakeReach`
 where a layer covers its folders and tables, a folder every name under `<folder>__` (now and later,
 not a look-alike such as `vendasx__`), and a table itself; a covered container drops out.
 `mayReadLake` gives it, `ALL` for an owner or an administrator. The reach decides which
-[folders and tables](../lakehouse/overview.md) a person lists in each layer, and, through
+[folders and tables](../lakehouse/folders.md) a person lists in each layer, and, through
 `mayReadTables`, which `bronze` tables they read. Whoever manages data grants makes a folder and moves
 a table; the mark on a moved table names it by id and holds.
 

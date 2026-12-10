@@ -14,7 +14,9 @@ const MOVED = 'select sankhya__notas.nunota from silver.vendas__notas AS sankhya
 async function moveOn(t: TestContext, options: Parameters<typeof treatmentOn>[1] = {}) {
   const on = await treatmentOn(t, options)
   const company = `/api/companies/${on.companyId}`
-  const layer = (name: string) => `${company}/lake-layers/${name}`
+  function layer(name: string) {
+    return `${company}/lake-layers/${name}`
+  }
   async function folder(area: string, path: string) {
     const answered = await post(on.hub, on.ana, `${layer(area)}/folders`, { path })
     assert.equal(answered.statusCode, 204, answered.body)
@@ -55,7 +57,9 @@ async function moveOn(t: TestContext, options: Parameters<typeof treatmentOn>[1]
       versions: await on.rows(`select sql from treatment.version order by model_id, number`),
     }
   }
-  const renames = () => on.aws.calls().filter((called) => called === 'RenameTable').length
+  function renames() {
+    return on.aws.calls().filter((called) => called === 'RenameTable').length
+  }
   return { ...on, folder, folders, readers, move, moved, mark, silverId, record, renames }
 }
 
