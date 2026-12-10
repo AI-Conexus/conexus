@@ -121,6 +121,13 @@ async function previewOf(w: RolesWorld) {
   }
 }
 
+/** The Assistant's query goes to the lake, which this world lacks; the others never reach it. */
+function refusalOf(consumer: string) {
+  return consumer === 'assistant'
+    ? ({ answer: 'LAKE_NOT_READY', outcome: 'LAKE_NOT_READY' } as const)
+    : ({ answer: 'NOT_IN_CATALOG', outcome: 'NOT_IN_CATALOG' } as const)
+}
+
 function names(systems: readonly CatalogSystem[]) {
   return operationsOf(systems).map(({ operation }) => operation)
 }
@@ -134,6 +141,8 @@ for (const [consumer, scenario] of Object.entries(SCENARIOS)) {
     assert.deepEqual(described, {
       kind: 'CATALOG',
       systems: view.list('system'),
+      tables: [],
+      dialect: 'TRINO',
     })
   })
 
@@ -180,13 +189,14 @@ for (const [consumer, scenario] of Object.entries(SCENARIOS)) {
   test(`lei (f): a consulta que lê por fora recusa e deixa linha, em ${consumer}`, async (t) => {
     const w = await rolesWorld(t)
     const data = w.on.hub.data(principalFor(await scenario.context(w)), { thread: null })
+    const refused = refusalOf(consumer)
     for (const sql of OUTSIDE)
-      assert.deepEqual(await data.read({ kind: 'QUERY', sql }), { kind: 'NOT_IN_CATALOG' }, sql)
+      assert.deepEqual(await data.read({ kind: 'QUERY', sql }), { kind: refused.answer }, sql)
     const rows = await recordsOf(w)
     assert.deepEqual(
       rows.map(({ verb, query, outcome, agent }) => ({ verb, query, outcome, agent })),
       OUTSIDE.map((query) => ({
-        ...{ verb: 'QUERY', query, outcome: 'NOT_IN_CATALOG' },
+        ...{ verb: 'QUERY', query, outcome: refused.outcome },
         agent: scenario.agent,
       })),
     )
