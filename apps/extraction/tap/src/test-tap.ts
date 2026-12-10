@@ -187,6 +187,10 @@ export async function tap(
   return { code, lines, messages, result, waits, logs }
 }
 
+export function allLogs(run: TapRun): string {
+  return JSON.stringify(run.logs)
+}
+
 export function recordsOf(run: TapRun, stream: string): readonly Record<string, unknown>[] {
   return run.messages
     .filter((message) => message.type === 'RECORD' && message.stream === stream)

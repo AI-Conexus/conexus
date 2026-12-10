@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Double, TapRun } from './test-tap.ts'
 import {
+  allLogs,
   hubspotDouble,
   lastState,
   neverAnswered,
@@ -45,10 +46,6 @@ function internalError(): Response {
     status: 500,
     headers: { 'content-type': 'application/json' },
   })
-}
-
-function allLogs(run: TapRun): string {
-  return JSON.stringify(run.logs)
 }
 
 test('um 5xx com poucas linhas: a página pede metade no mesmo ponto, o corte vale até o fim da tabela, e a cópia termina sem pular linha', async () => {
