@@ -2,6 +2,7 @@ import type { Readable } from 'node:stream'
 import { pipeline, Transform } from 'node:stream'
 import { CloudFormationClient } from '@aws-sdk/client-cloudformation'
 import { ECSClient } from '@aws-sdk/client-ecs'
+import { LakeFormationClient } from '@aws-sdk/client-lakeformation'
 import { S3Client } from '@aws-sdk/client-s3'
 import { S3TablesClient } from '@aws-sdk/client-s3tables'
 import { SQSClient } from '@aws-sdk/client-sqs'
@@ -11,7 +12,7 @@ import type { CompanyId } from '@conexus/hub-api'
 import { NodeHttpHandler } from '@smithy/node-http-handler'
 import { z } from 'zod'
 import type { LakeId } from './aws-names.ts'
-import { TAG_COMPANY, TAG_LAKE } from './aws-names.ts'
+import { granterRoleArn, TAG_COMPANY, TAG_LAKE } from './aws-names.ts'
 import type { AwsAccount, AwsConfig, AwsRegion } from './config-aws.ts'
 import type { FailureLog } from './failure.ts'
 
@@ -30,6 +31,8 @@ export type Where = Readonly<{
   region: AwsRegion
   lake?: LakeId
 }>
+/** Where a Lake Formation call runs: always in one lake, whose granter the company's session enters. */
+export type LakeWhere = Where & Readonly<{ lake: LakeId }>
 type AwsCall =
   | 'CreateStack'
   | 'DescribeStacks'
@@ -49,6 +52,9 @@ type AwsCall =
   | 'ForgetStoppingPoint'
   | 'PutObject'
   | 'GetObject'
+  | 'ListPermissions'
+  | 'BatchGrantPermissions'
+  | 'BatchRevokePermissions'
 
 // The screen gives up on the Hub at 10 s (web platform/hub.ts), and a read of a moving lake makes
 // up to three calls in a row: the stack, then its first failure and the leftover, or the deletion
@@ -57,6 +63,10 @@ type AwsCall =
 // P5); the 25 s of a creation are CloudFormation's, after CreateStack answers.
 export const DEADLINES = { connectionMs: 1_000, requestMs: 2_000, callMs: 3_000 }
 export type AwsDeadlines = typeof DEADLINES
+// A batch of 20 grants took 4.7 s in the proof (#1647 U1: 50 grants, 3 calls, 14.1 s), and no screen
+// waits on one: the reconcile runs behind the answer. So a Lake Formation call has its own deadline.
+export const GRANT_DEADLINES = { requestMs: 15_000, callMs: 20_000 }
+export type GrantDeadlines = typeof GRANT_DEADLINES
 /** The queue's one long poll waits this long at AWS; its request may take a little more. */
 export const POLL_SECONDS = 20
 const POLL_GRACE_MS = 5_000
@@ -135,11 +145,10 @@ type Clients = {
   poll: SQSClient
 }
 export type Session = Readonly<{ clients: Clients; abortSignal: AbortSignal }>
+/** The lake's granter, entered from the company's session of that lake (card #1647, option (b)). */
+export type GrantSession = Readonly<{ grants: LakeFormationClient; abortSignal: AbortSignal }>
 
-function sessionsOf(
-  aws: AwsConfig,
-  deadlines: AwsDeadlines,
-): (company: string, lake: LakeId | undefined, region: AwsRegion) => Clients {
+function sessionsOf(aws: AwsConfig, deadlines: AwsDeadlines, grantDeadlines: GrantDeadlines) {
   const requestHandler = new CappedHandler({
     connectionTimeout: deadlines.connectionMs,
     requestTimeout: deadlines.requestMs,
@@ -158,12 +167,11 @@ function sessionsOf(
     configFilepath: aws.credentialsFile,
     profile: 'default',
   })
-  const sessions = new Map<string, Clients>()
-  return function clientsAt(company, lake, region) {
+  const hubSessions = new Map<string, ReturnType<typeof fromTemporaryCredentials>>()
+  function hubCredentials(company: string, lake: LakeId | undefined, region: AwsRegion) {
     const key = `${company} ${lake ?? ''} ${region}`
-    const known = sessions.get(key)
+    const known = hubSessions.get(key)
     if (known !== undefined) return known
-    const shared = { region, requestHandler, ...endpoint }
     const tags = [{ Key: TAG_COMPANY, Value: company }]
     if (lake !== undefined) tags.push({ Key: TAG_LAKE, Value: lake })
     const credentials = fromTemporaryCredentials({
@@ -174,8 +182,18 @@ function sessionsOf(
         DurationSeconds: SESSION_SECONDS,
       },
       masterCredentials: base,
-      clientConfig: shared,
+      clientConfig: { region, requestHandler, ...endpoint },
     })
+    hubSessions.set(key, credentials)
+    return credentials
+  }
+  const sessions = new Map<string, Clients>()
+  function clientsAt(company: string, lake: LakeId | undefined, region: AwsRegion): Clients {
+    const key = `${company} ${lake ?? ''} ${region}`
+    const known = sessions.get(key)
+    if (known !== undefined) return known
+    const shared = { region, requestHandler, ...endpoint }
+    const credentials = hubCredentials(company, lake, region)
     const clients = {
       stacks: new CloudFormationClient({ ...shared, credentials }),
       tables: new S3TablesClient({ ...shared, credentials }),
@@ -188,6 +206,53 @@ function sessionsOf(
     sessions.set(key, clients)
     return clients
   }
+  const grantHandler = new CappedHandler({
+    connectionTimeout: deadlines.connectionMs,
+    requestTimeout: grantDeadlines.requestMs,
+    throwOnRequestTimeout: true,
+  })
+  const granterAt = grantersOf({ hubCredentials, endpoint, requestHandler, grantHandler })
+  return { clientsAt, granterAt }
+}
+
+type HubCredentials = (
+  company: string,
+  lake: LakeId | undefined,
+  region: AwsRegion,
+) => ReturnType<typeof fromTemporaryCredentials>
+
+/**
+ * The granter trusts only the Hub's role in a session that carries this company and this lake, and
+ * asks for the company's tag alone (`infra/aws/lib/granter.ts`): so the chain starts from that session.
+ */
+function grantersOf(of: {
+  hubCredentials: HubCredentials
+  endpoint: { endpoint?: string }
+  requestHandler: CappedHandler
+  grantHandler: CappedHandler
+}): (at: LakeWhere) => LakeFormationClient {
+  const granters = new Map<string, LakeFormationClient>()
+  return function granterAt(at) {
+    const key = `${at.company} ${at.lake} ${at.region} ${at.account}`
+    const known = granters.get(key)
+    if (known !== undefined) return known
+    const credentials = fromTemporaryCredentials({
+      params: {
+        RoleArn: granterRoleArn(at.account, at.lake),
+        RoleSessionName: `hub-${at.company}`,
+        Tags: [{ Key: TAG_COMPANY, Value: at.company }],
+        DurationSeconds: SESSION_SECONDS,
+      },
+      masterCredentials: of.hubCredentials(at.company, at.lake, at.region),
+      clientConfig: { region: at.region, requestHandler: of.requestHandler, ...of.endpoint },
+    })
+    const grants = new LakeFormationClient({
+      ...{ region: at.region, requestHandler: of.grantHandler, ...of.endpoint },
+      credentials,
+    })
+    granters.set(key, grants)
+    return grants
+  }
 }
 
 /** The one door of every call: a session of the company, a deadline for the whole call, and AWS's answer mapped. */
@@ -199,14 +264,21 @@ export type Attempt = {
     signal: AbortSignal | null,
     work: (session: Session) => Promise<T>,
   ): Promise<AwsAnswer<T>>
+  /** Lake Formation's calls: the lake's granter, under the grants' own deadline. */
+  grants<T>(
+    call: AwsCall,
+    at: LakeWhere,
+    work: (session: GrantSession) => Promise<T>,
+  ): Promise<AwsAnswer<T>>
 }
 
 export function attemptsOf(deps: {
   aws: AwsConfig
   log: FailureLog
   deadlines: AwsDeadlines
+  grantDeadlines: GrantDeadlines
 }): Attempt {
-  const clientsAt = sessionsOf(deps.aws, deps.deadlines)
+  const { clientsAt, granterAt } = sessionsOf(deps.aws, deps.deadlines, deps.grantDeadlines)
   async function attempt<T>(call: AwsCall, at: Where, work: (session: Session) => Promise<T>) {
     try {
       const abortSignal = AbortSignal.timeout(deps.deadlines.callMs)
@@ -230,5 +302,17 @@ export function attemptsOf(deps: {
       return mapped(deps.log, call, error)
     }
   }
-  return Object.assign(attempt, { queue })
+  async function grants<T>(
+    call: AwsCall,
+    at: LakeWhere,
+    work: (session: GrantSession) => Promise<T>,
+  ): Promise<AwsAnswer<T>> {
+    try {
+      const abortSignal = AbortSignal.timeout(deps.grantDeadlines.callMs)
+      return { kind: 'DONE', value: await work({ grants: granterAt(at), abortSignal }) }
+    } catch (error) {
+      return mapped(deps.log, call, error)
+    }
+  }
+  return Object.assign(attempt, { queue, grants })
 }

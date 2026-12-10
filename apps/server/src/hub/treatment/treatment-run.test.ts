@@ -259,7 +259,10 @@ test('o tratamento que falha depois do fim da cópia não desfaz o fecho: a cóp
   assert.deepEqual([copy?.outcome, copy?.ended], ['COMPLETE', true])
   assert.equal(linesOf(on, 'COPY_RUN_ENDED').filter(({ runId }) => runId === copy?.id).length, 1)
   assert.deepEqual(
-    on.hub.lines.slice(-2).map(({ message }) => message),
+    on.hub.lines
+      .map(({ message }) => message)
+      .filter((message) => message !== 'LAKE_GRANTS_RECONCILED')
+      .slice(-2),
     ['COPY_RUN_ENDED', 'INTERNAL_UNEXPECTED'],
   )
 })

@@ -14,6 +14,7 @@ code:
   - apps/web/src/hub/access/
   - packages/hub-api/src/roles.ts
   - packages/hub-api/src/data-grants.ts
+  - apps/server/src/platform/aws-lake-grants.ts
 ---
 
 # Permissions
@@ -89,6 +90,26 @@ resource that left meanwhile.
 
 Connection and tool grants are used. Of the lake grants, only the `current` layer and its tables
 reach a person today; the `tratado`, `negocio` and model rows are stored and listed.
+
+The lake grants also stand in Lake Formation (card #1647). Each `LAYER`, `LAKE_TABLE` and
+`TREATMENT_MODEL` row is a mark: `SELECT, DESCRIBE` to the account's IAM principals under a condition
+on the reader session's tags, company clause first, written only by `conditionOf`
+([`lake-grants.ts`](../../apps/server/src/hub/access/lake-grants.ts)); owners and administrators get the
+three areas by the `conexus-gestor` tag. `reconcileLake` reads the marks in one short transaction, then,
+as the lake's granter role (`conexus-<lake>-concede`, entered from the company's session of that lake),
+lists the three areas and each known table, grants itself only the tables whose listing lacks its own
+grant (a table lists its grants only to a granter holding one there; a table the lake lacks lists
+nothing) and lists those again, then grants and revokes the difference, one after the other
+([`lake-sight.ts`](../../apps/server/src/hub/access/lake-sight.ts),
+[`aws-lake-grants.ts`](../../apps/server/src/platform/aws-lake-grants.ts)). A place it still cannot see
+whole counts as one failure. Batches hold 10 marks or 4 of its own grants, and one table's entries go
+in one lane, since two batches writing one table at once fail. Only grants under this
+company's clause are revoked. A change in Acessos, a copy round's close, a treatment run's close and an
+hourly clock ask a reconcile; one runs per company, and asks meanwhile give one more run. A swap's
+rename erases a table's grants, so the treatment spec carries each model's own marks
+(`marksOfTables`, the areas' grants stay the reconcile's) and the task grants them again right after
+the rename, before the old table is dropped
+([`swap.py`](../../apps/extraction/src/conexus_extraction/swap.py)); a refused grant only prints.
 
 ### Who speaks
 

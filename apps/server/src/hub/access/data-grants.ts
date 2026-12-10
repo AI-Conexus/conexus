@@ -15,6 +15,8 @@ export type DataGrantDeps = Readonly<{
   database: Database
   identity: Pick<IdentityPorts, 'commandAs' | 'readAs' | 'teamIdsOf'>
   sources: Pick<AccessSources, 'effectOf' | 'operationsOf' | 'appsReading'>
+  /** Asks the lake's marks into Lake Formation, and returns at once (`lake-grants.ts`). */
+  lakeChanged: (companyId: CompanyId) => void
 }>
 
 type Row = typeof dataGrant.$inferSelect
@@ -23,7 +25,8 @@ type Who = Readonly<{ personId: PersonId; companyId: CompanyId }>
 const CONNECTION_KINDS = ['CONNECTION', 'TOOL'] as const
 const LAKE_KINDS = ['LAYER', 'LAKE_TABLE', 'TREATMENT_MODEL'] as const
 
-function targetOf(row: Row): GrantTo {
+/** Who a row grants to, as the screen and the lake's marks name them. */
+export function targetOf(row: Row): GrantTo {
   switch (row.toKind) {
     case 'COMPANY':
       return { kind: 'COMPANY' }
@@ -306,6 +309,8 @@ export function dataGrantsOf(deps: DataGrantDeps) {
         }),
       })
     })
+    // After the commit: the reconcile reads what committed, and the answer never waits on AWS.
+    deps.lakeChanged(who.companyId)
   }
 
   return Object.freeze({ setConnection, setLake, list: (who: Who) => listOf(deps, who) })
