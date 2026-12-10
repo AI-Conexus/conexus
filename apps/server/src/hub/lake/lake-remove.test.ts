@@ -159,6 +159,28 @@ test('o lago com tabela: apaga as tabelas, depois a pilha, e na mesma passada as
   assert.deepEqual(Object(settled.json()).lake, { state: 'NONE' })
 })
 
+test('o lago de uma receita anterior, com tabelas em current, tratado e negocio, se apaga', async (t) => {
+  const on = await lakeCopyOn(t)
+  const { operator, asked } = await clientOf(on)
+  on.aws.seedTables(
+    'raw/sankhya_notas',
+    'current/sankhya_notas',
+    'tratado/sankhya_notas',
+    'negocio/venda',
+  )
+
+  const deleting = await call(
+    on.hub,
+    operator,
+    'DELETE',
+    `/api/clients/${on.companyId}/lake`,
+    asked,
+  )
+  assert.equal(deleting.statusCode, 202, deleting.body)
+  assert.deepEqual(on.aws.tables(), [])
+  assert.equal(on.aws.stacks()[0]?.status, 'DELETE_IN_PROGRESS')
+})
+
 async function copiesLeft(on: Awaited<ReturnType<typeof lakeCopyOn>>) {
   const [row] = await on.rows(
     `select (select count(*) from copies.lake_copy)::int as copies,
