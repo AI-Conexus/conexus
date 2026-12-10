@@ -58,7 +58,6 @@ const PATTERNS = {
   vpc: /\bvpc-[0-9a-f]{8,17}\b/g,
   mac: /\b[0-9a-f]{2}(?::[0-9a-f]{2}){5}\b/g,
   ip: /\b\d{1,3}(?:\.\d{1,3}){3}\b/g,
-  pageToken: /("NextToken\\*"\s*:\s*\\*")([A-Za-z0-9+/=_-]+)/g,
 } as const
 
 /** One invented value for each real one, in the form of the real one. */
@@ -90,10 +89,6 @@ export class Inventor {
     let out = truncatedTimestamps(text)
     for (const lake of this.#lakes) out = out.replaceAll(lake, INVENTED_LAKE)
     out = out.replace(/(?<!\d)\d{12}(?!\d)/g, INVENTED_ACCOUNT)
-    // A page token is opaque base64 that carries the account and the catalog inside it.
-    out = out.replace(PATTERNS.pageToken, (_, head: string, real: string) =>
-      this.#next('page', real, (n) => `${head}invented-page-token-${n}`),
-    )
     out = out.replace(PATTERNS.uuid, (real) =>
       this.#next(
         'uuid',
@@ -147,7 +142,7 @@ function save(
   inventor: Inventor,
   entry: {
     name: string
-    service: Service
+    service: 'ecs' | 'ssm' | 'sqs' | 's3tables' | 's3'
     api: string
     sdk: string
     source: string
@@ -172,15 +167,6 @@ function save(
   writeFileSync(join(FOLDER, `${entry.name}.json`), text)
 }
 
-const COPY =
-  'U8 step 1, scripts/record-aws.ts from this machine on the laboratory account, temporary resources deleted at the end; account and ids changed (S40)'
-const SOURCES: Record<Service, string> = {
-  ...{ ecs: COPY, ssm: COPY, sqs: COPY, s3tables: COPY },
-  s3: 'U10 step 5, scripts/record-aws.ts state from this machine on the laboratory account, one scratch bucket made and deleted at the end; account and names changed (S40)',
-  lakeformation:
-    '#1647 U3, scripts/record-aws.ts grants from this machine on the test account, in a throwaway lake deleted after; account and lake changed (S40)',
-}
-type Service = 'ecs' | 'ssm' | 'sqs' | 's3tables' | 's3' | 'lakeformation'
 const SDK = '3.1175.0'
 const S3_SDK = '3.1146.0'
 export const Outputs = z.object({
@@ -209,9 +195,9 @@ const ServiceAnswer = z.looseObject({ $metadata: z.looseObject({ httpStatusCode:
 
 /** One call: its answer saved under `name` (null: made, not kept), a refusal too; anything else is the script's. */
 export async function recorded<T>(
-  world: Pick<World, 'handler' | 'inventor' | 'recordedAt'>,
+  world: World,
   name: string | null | ((value: T) => string | null),
-  call: { service: Service; api: string },
+  call: { service: 'ecs' | 'ssm' | 'sqs' | 's3tables' | 's3'; api: string },
   send: () => Promise<T>,
 ): Promise<{ ok: true; value: T } | { ok: false; error: unknown }> {
   let result: { ok: true; value: T } | { ok: false; error: unknown }
@@ -229,7 +215,10 @@ export async function recorded<T>(
       ...call,
       sdk: `@aws-sdk/client-${call.service} ${call.service === 's3' ? S3_SDK : SDK}`,
       recordedAt: world.recordedAt,
-      source: SOURCES[call.service],
+      source:
+        call.service === 's3'
+          ? 'U10 step 5, scripts/record-aws.ts state from this machine on the laboratory account, one scratch bucket made and deleted at the end; account and names changed (S40)'
+          : 'U8 step 1, scripts/record-aws.ts from this machine on the laboratory account, temporary resources deleted at the end; account and ids changed (S40)',
       captured: last,
     })
   }

@@ -3,7 +3,6 @@ from __future__ import annotations
 import functools
 import json
 import os
-import re
 import signal
 import subprocess
 import sys
@@ -32,7 +31,6 @@ from conexus_extraction.contract import (
     Spec,
     SpecInvalid,
     TreatResult,
-    TreatSpec,
     checked,
     parse_publish_plan,
     parse_spec,
@@ -42,7 +40,7 @@ from conexus_extraction.contract import (
 from conexus_extraction.machine import Meter
 from conexus_extraction.progress import Beat, times_of
 from conexus_extraction.publish import publish
-from conexus_extraction.swap import Marks, Swap
+from conexus_extraction.swap import Swap
 from conexus_extraction.treat import database_of, refused, treated, workgroup_of
 from conexus_extraction.update import (
     Athena,
@@ -57,20 +55,6 @@ from conexus_extraction.update import (
 MELTANO = str(Path(sys.executable).with_name("meltano"))
 RUN_PARAMETER = "CONEXUS_RUN_PARAMETER"
 TREAT_OBJECT = "CONEXUS_TREAT_OBJECT"
-# The Hub's `conditionOf(company, COMPANY)` with the lake's session tag (`TAG_COMPANY`).
-COMPANY_CLAUSE = (
-    'context.iam.principalTags.hasTag("conexus-empresa") && '
-    'context.iam.principalTags.getTag("conexus-empresa") == "{company}"'
-)
-# What a session tag's value may hold (STS), as the Hub's `conditionOf` quotes it.
-TAG_VALUE = r"[\w.:/=+\-@]+"
-TEAM_TAG = re.escape('context.iam.principalTags.hasTag("conexus-g-') + TAG_VALUE + re.escape('")')
-PERSON_TAG = (
-    re.escape('context.iam.principalTags.hasTag("conexus-leitor") && ')
-    + re.escape('context.iam.principalTags.getTag("conexus-leitor") == "')
-    + TAG_VALUE
-    + re.escape('"')
-)
 TARGET_REPORT = "target-report.json"
 # The failures that hold one table and let the round update and publish the others.
 HELD = {"COPY_SOURCE_EMPTIED", "COPY_COLUMN_TYPE_CHANGED"}
@@ -545,18 +529,6 @@ def _put(aws: boto3.session.Session, address: str, result: Result | TreatResult)
     return 0
 
 
-def _marks_are_the_companys(spec: TreatSpec) -> bool:
-    """Each mark is exactly a shape the Hub's `conditionOf` writes for a reader of one table: the
-    run's company clause alone, or followed by ` && ` and one team tag or one person's tag. A
-    mark of another company, or with anything after those shapes, is refused. The managers'
-    shape is never a table's mark. The schema checked the type and the size."""
-    clause = re.escape(COMPANY_CLAUSE.format(company=spec["companyId"]))
-    shape = re.compile(f"{clause}(?: && (?:{TEAM_TAG}|{PERSON_TAG}))?")
-    return all(
-        shape.fullmatch(mark) is not None for model in spec["models"] for mark in model["marks"]
-    )
-
-
 def _treatment(environ: Mapping[str, str], stopping: Stopping) -> int:
     aws = boto3.session.Session(region_name=environ["AWS_REGION"])
     address = urllib.parse.urlsplit(environ[TREAT_OBJECT])
@@ -570,8 +542,6 @@ def _treatment(environ: Mapping[str, str], stopping: Stopping) -> int:
         if RUN_PARAMETER in environ:
             raise SpecInvalid("(variable)")
         spec = parse_treat_spec(text)
-        if not _marks_are_the_companys(spec):
-            raise SpecInvalid("marks")
     except SpecInvalid as invalid:
         log("TREAT_SPEC_INVALID", field=str(invalid))
         answerable = reply_address(text)
@@ -580,8 +550,7 @@ def _treatment(environ: Mapping[str, str], stopping: Stopping) -> int:
         )
     bucket = spec["lake"]["bucketArn"].rsplit("/", 1)[-1]
     athena = Athena(aws.client("athena"), workgroup_of(bucket), database_of(bucket))
-    marks = Marks(aws.client("lakeformation"), spec["lake"]["bucketArn"])
-    swap = Swap(aws.client("s3tables"), athena, spec["lake"]["bucketArn"], marks)
+    swap = Swap(aws.client("s3tables"), athena, spec["lake"]["bucketArn"])
     with tempfile.TemporaryDirectory(prefix="tratamento-") as work:
         result = treated(spec, Path(work), (athena, swap), log)
     if stopping.asked:

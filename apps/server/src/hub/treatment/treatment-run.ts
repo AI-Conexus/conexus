@@ -107,7 +107,6 @@ async function close(
   )
   if (closed === null) return 'ALREADY_CLOSED'
   deps.watch().ended(run)
-  deps.lakeChanged?.(companyId)
   deps.log.info(
     {
       ...fieldsOf(companyId, run),

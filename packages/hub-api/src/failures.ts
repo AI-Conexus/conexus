@@ -99,14 +99,6 @@ export const FAILURES = {
     action: 'Volte o arquivo da migração ao que era e publique de novo.',
     actionKind: 'NONE',
   },
-  LAKE_GRANTS_FAILED: {
-    category: 'SYSTEM',
-    settles: false,
-    status: 500,
-    phrase: 'O Conexus não conseguiu manter as permissões do lago de uma empresa.',
-    action: 'O erro foi registrado. Avise quem cuida do Conexus.',
-    actionKind: 'NONE',
-  },
   MAIL_UNAVAILABLE: {
     category: 'THIRD_PARTY',
     settles: true,
