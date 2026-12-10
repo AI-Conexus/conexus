@@ -94,7 +94,7 @@ function SettingsFrame() {
           {index}
         </>
       ) : section ? (
-        <div className="mx-auto flex w-full max-w-[80rem] flex-col gap-xl">
+        <div className="mx-auto flex w-full max-w-7xl flex-col gap-xl">
           <PageHeader
             level="settings"
             title={section.label}

@@ -6,6 +6,7 @@ import { HubFailure, sentenceOf } from '../../platform/hub.ts'
 import { Badge } from '../../ui/badge.tsx'
 import { List, Row } from '../../ui/list.tsx'
 import { PageHeader } from '../../ui/page-header.tsx'
+import { Separator } from '../../ui/separator.tsx'
 import { Skeleton } from '../../ui/skeleton.tsx'
 import { Empty, NotFound, ReadFailure } from '../../ui/states.tsx'
 import {
@@ -186,18 +187,21 @@ export function ProjectIntegrations(scope: Scope) {
                 <span className="font-medium">{group.connector.name}</span>
                 <Badge>{group.connector.category}</Badge>
               </div>
-              <ul className="ml-md border-t border-line sm:ml-14">
-                {group.connections.map((line) => (
-                  <Connection
-                    key={line.id}
-                    {...scope}
-                    group={group}
-                    line={line}
-                    mayManage={mayManage}
-                    auth={group.connector.auth}
-                  />
-                ))}
-              </ul>
+              <div className="ml-md sm:ml-14">
+                <Separator />
+                <ul>
+                  {group.connections.map((line) => (
+                    <Connection
+                      key={line.id}
+                      {...scope}
+                      group={group}
+                      line={line}
+                      mayManage={mayManage}
+                      auth={group.connector.auth}
+                    />
+                  ))}
+                </ul>
+              </div>
             </Row>
           ))}
         </List>

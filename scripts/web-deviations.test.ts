@@ -172,13 +172,13 @@ const DEVIATIONS: Deviation[] = [
   {
     item: '13',
     counts: 'border-t and border-b outside the pieces',
-    ceiling: 31,
+    ceiling: 21,
     find: (tree) => matches(tree, screensOutsidePieces(tree), /\bborder-(t|b)\b/g),
   },
   {
     item: '14',
     counts: 'spacing and size values off the grid, pieces included',
-    ceiling: 9,
+    ceiling: 4,
     find: (tree) =>
       matches(
         tree,

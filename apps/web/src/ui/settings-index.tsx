@@ -58,7 +58,7 @@ export function SettingsIndex(props: { sections: readonly SettingsSection[]; gro
           placeholder="Buscar nas configurações"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          className="pl-[2rem]"
+          className="pl-2xl"
         />
       </div>
       {found.length === 0 && (

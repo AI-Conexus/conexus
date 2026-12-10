@@ -7,6 +7,7 @@ import { Badge } from '../../ui/badge.tsx'
 import { Button } from '../../ui/button.tsx'
 import { List, Row, rowBody, SectionTitle } from '../../ui/list.tsx'
 import { PageHeader } from '../../ui/page-header.tsx'
+import { Separator } from '../../ui/separator.tsx'
 import { Empty } from '../../ui/states.tsx'
 import { LinkDialog } from './link-dialog.tsx'
 import { LinkWindow } from './link-window.tsx'
@@ -126,17 +127,20 @@ export function Integrations() {
                       : null
                   }
                 />
-                <ul className="ml-md border-t border-line sm:ml-14">
-                  {own.map((connection) => (
-                    <Row key={connection.id}>
-                      <ConnectionLink
-                        companyId={companyId}
-                        connection={connection}
-                        auth={entry.auth}
-                      />
-                    </Row>
-                  ))}
-                </ul>
+                <div className="ml-md sm:ml-14">
+                  <Separator />
+                  <ul>
+                    {own.map((connection) => (
+                      <Row key={connection.id}>
+                        <ConnectionLink
+                          companyId={companyId}
+                          connection={connection}
+                          auth={entry.auth}
+                        />
+                      </Row>
+                    ))}
+                  </ul>
+                </div>
               </Row>
             ))}
           </List>

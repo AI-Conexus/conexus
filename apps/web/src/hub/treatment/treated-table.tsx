@@ -15,6 +15,7 @@ import { List, Row } from '../../ui/list.tsx'
 import type { ObjectTab } from '../../ui/object-page.tsx'
 import { ObjectColumn, ObjectPage, ObjectPath } from '../../ui/object-page.tsx'
 import type { PageHeaderProps } from '../../ui/page-header.tsx'
+import { Separator } from '../../ui/separator.tsx'
 import { Skeleton } from '../../ui/skeleton.tsx'
 import { Empty, NotFound, ReadFailure } from '../../ui/states.tsx'
 import { Approve, Reads, Sql } from './approve.tsx'
@@ -86,10 +87,13 @@ function tabsOf<Name extends keyof typeof TABS>(
 function TabsSkeleton() {
   return (
     <div className="flex flex-col gap-md">
-      <div className="flex gap-md border-b border-line pb-sm">
-        {[0, 1, 2, 3].map((tab) => (
-          <Skeleton key={tab} className="h-6 w-20" />
-        ))}
+      <div>
+        <div className="flex gap-md pb-sm">
+          {[0, 1, 2, 3].map((tab) => (
+            <Skeleton key={tab} className="h-6 w-20" />
+          ))}
+        </div>
+        <Separator />
       </div>
       <Skeleton className="h-24 w-full" />
     </div>

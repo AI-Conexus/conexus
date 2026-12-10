@@ -35,7 +35,7 @@ export function Slider({
           <SliderPrimitive.Indicator
             data-slot="slider-range"
             className={cn(
-              'box-content rounded-pill bg-accent pr-[11px] select-none',
+              'box-content rounded-pill bg-accent pr-md select-none',
               at === min && 'invisible',
             )}
           />

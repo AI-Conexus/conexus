@@ -2,6 +2,7 @@ import type { LakeFullRead, LakeInterval, LakeTablesOfConnection } from '@conexu
 import { useState } from 'react'
 import { clockOf, dayAndHour } from '../../platform/dates.ts'
 import { Button } from '../../ui/button.tsx'
+import { Separator } from '../../ui/separator.tsx'
 import { FullReadField, FullReadLine } from './full-read-field.tsx'
 import { IntervalField } from './interval-field.tsx'
 import { isFuture, isMarked } from './lake-pick.ts'
@@ -96,42 +97,45 @@ export function RunBar(props: {
   const { lake, stop } = props
   const [asking, setAsking] = useState(false)
   return (
-    <div className="flex flex-wrap items-center gap-md border-t border-line pt-md">
-      <Button disabled={!props.editable || props.running} onClick={props.onRun}>
-        {RUN_NOW}
-      </Button>
-      {lake.lastRun?.outcome === 'RUNNING' && (
-        <Button
-          disabled={!props.editable || stop.stopping}
-          focusableWhenDisabled={stop.stopping}
-          onClick={() => setAsking(true)}
-        >
-          {stop.stopping ? STOPPING : STOP_COPY}
+    <div className="flex flex-col gap-md">
+      <Separator />
+      <div className="flex flex-wrap items-center gap-md">
+        <Button disabled={!props.editable || props.running} onClick={props.onRun}>
+          {RUN_NOW}
         </Button>
-      )}
-      <Button
-        disabled={!props.editable || props.stale || props.running}
-        onClick={props.onReadAgain}
-      >
-        {READ_AGAIN}
-      </Button>
-      {lake.lastRun !== null && (
-        <p className="text-text-2 tabular-nums">
-          {lake.lastRun.outcome === 'RUNNING'
-            ? runningForText(lake.lastRun.startedAt, props.readAt)
-            : endedText(lake.lastRun)}
-        </p>
-      )}
-      <StopDialog
-        open={asking}
-        tables={lake.tables.filter(isMarked)}
-        pending={stop.pending}
-        onConfirm={async () => {
-          await stop.send()
-          setAsking(false)
-        }}
-        onCancel={() => setAsking(false)}
-      />
+        {lake.lastRun?.outcome === 'RUNNING' && (
+          <Button
+            disabled={!props.editable || stop.stopping}
+            focusableWhenDisabled={stop.stopping}
+            onClick={() => setAsking(true)}
+          >
+            {stop.stopping ? STOPPING : STOP_COPY}
+          </Button>
+        )}
+        <Button
+          disabled={!props.editable || props.stale || props.running}
+          onClick={props.onReadAgain}
+        >
+          {READ_AGAIN}
+        </Button>
+        {lake.lastRun !== null && (
+          <p className="text-text-2 tabular-nums">
+            {lake.lastRun.outcome === 'RUNNING'
+              ? runningForText(lake.lastRun.startedAt, props.readAt)
+              : endedText(lake.lastRun)}
+          </p>
+        )}
+        <StopDialog
+          open={asking}
+          tables={lake.tables.filter(isMarked)}
+          pending={stop.pending}
+          onConfirm={async () => {
+            await stop.send()
+            setAsking(false)
+          }}
+          onCancel={() => setAsking(false)}
+        />
+      </div>
     </div>
   )
 }

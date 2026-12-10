@@ -7,6 +7,7 @@ import { Button } from '../../ui/button.tsx'
 import { cn } from '../../ui/cn.ts'
 import type { PickerGroup } from '../../ui/picker.tsx'
 import { Picker } from '../../ui/picker.tsx'
+import { Separator } from '../../ui/separator.tsx'
 import { Slider } from '../../ui/slider.tsx'
 import { modelLabel } from './model-label.ts'
 import { ProviderMark } from './provider-mark.tsx'
@@ -163,28 +164,31 @@ function EffortLevels(props: { levels: readonly [Effort, ...Effort[]]; effort: E
   const saved = props.levels.indexOf(runningEffort(props.levels, props.effort.value))
   const shown = props.levels[dragged ?? saved]
   return (
-    <div className="flex flex-col gap-sm border-t border-line p-md">
-      <span className="text-label text-text">Raciocínio</span>
-      <span aria-hidden="true" className="self-center text-label text-accent-text">
-        {shown === undefined ? '' : EFFORT_LABELS[shown]}
-      </span>
-      <Slider
-        label="Raciocínio"
-        min={0}
-        max={props.levels.length - 1}
-        step={1}
-        value={dragged ?? saved}
-        getAriaValueText={(_text, index) => {
-          const level = props.levels[index]
-          return level === undefined ? '' : EFFORT_LABELS[level]
-        }}
-        onValueChange={(next) => setDragged(next)}
-        onValueCommitted={(next) => {
-          setDragged(null)
-          const level = props.levels[next]
-          if (level !== undefined && level !== props.effort.value) props.effort.onChange(level)
-        }}
-      />
+    <div>
+      <Separator />
+      <div className="flex flex-col gap-sm p-md">
+        <span className="text-label text-text">Raciocínio</span>
+        <span aria-hidden="true" className="self-center text-label text-accent-text">
+          {shown === undefined ? '' : EFFORT_LABELS[shown]}
+        </span>
+        <Slider
+          label="Raciocínio"
+          min={0}
+          max={props.levels.length - 1}
+          step={1}
+          value={dragged ?? saved}
+          getAriaValueText={(_text, index) => {
+            const level = props.levels[index]
+            return level === undefined ? '' : EFFORT_LABELS[level]
+          }}
+          onValueChange={(next) => setDragged(next)}
+          onValueCommitted={(next) => {
+            setDragged(null)
+            const level = props.levels[next]
+            if (level !== undefined && level !== props.effort.value) props.effort.onChange(level)
+          }}
+        />
+      </div>
     </div>
   )
 }

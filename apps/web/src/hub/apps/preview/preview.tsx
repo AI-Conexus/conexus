@@ -19,6 +19,7 @@ import { pageStorage } from '../../../platform/storage.ts'
 import { Alert } from '../../../ui/alert.tsx'
 import { Button, buttonVariants } from '../../../ui/button.tsx'
 import { cn } from '../../../ui/cn.ts'
+import { Separator } from '../../../ui/separator.tsx'
 import { ToggleGroup, ToggleGroupItem } from '../../../ui/toggle-group.tsx'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../../ui/tooltip.tsx'
 import { useIsMobile } from '../../../ui/use-mobile.ts'
@@ -180,9 +181,8 @@ export function Preview({
       >
         <div
           className={cn(
-            'grid h-11 shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-sm border-b border-line bg-canvas px-sm md:grid-cols-[1fr_minmax(0,26rem)_1fr] md:bg-transparent',
-            phone &&
-              'md:w-phone md:self-center md:border-0 md:px-0 md:grid-cols-[auto_minmax(0,1fr)_auto]',
+            'grid h-11 shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-sm bg-canvas px-sm md:grid-cols-[1fr_minmax(0,26rem)_1fr] md:bg-transparent',
+            phone && 'md:w-phone md:self-center md:px-0 md:grid-cols-[auto_minmax(0,1fr)_auto]',
           )}
         >
           <Tip label="Recarregar">
@@ -215,28 +215,33 @@ export function Preview({
             )}
           </div>
         </div>
+        <Separator className={cn(phone && 'md:hidden')} />
         {isAppleWebKitBrowser() && notice === 'open' && (
-          <div
-            role="status"
-            className={cn(
-              'flex flex-wrap items-center gap-md border-b border-line bg-accent-soft px-md py-xs text-label',
-              phone && 'md:w-phone md:max-w-full md:self-center md:rounded-control md:border',
-            )}
-          >
-            <TriangleAlertIcon className="size-4 shrink-0 text-warning" aria-hidden="true" />
-            <p className="min-w-0 flex-1">O app pode não abrir aqui dentro neste navegador.</p>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Fechar aviso"
-              onClick={() => {
-                storage.setItem(NOTICE_CLOSED, 'true')
-                setNotice('closed')
-              }}
+          <>
+            <div
+              role="status"
+              className={cn(
+                'flex flex-wrap items-center gap-md bg-accent-soft px-md py-xs text-label',
+                phone &&
+                  'md:w-phone md:max-w-full md:self-center md:rounded-control md:border md:border-line',
+              )}
             >
-              <XIcon aria-hidden="true" />
-            </Button>
-          </div>
+              <TriangleAlertIcon className="size-4 shrink-0 text-warning" aria-hidden="true" />
+              <p className="min-w-0 flex-1">O app pode não abrir aqui dentro neste navegador.</p>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Fechar aviso"
+                onClick={() => {
+                  storage.setItem(NOTICE_CLOSED, 'true')
+                  setNotice('closed')
+                }}
+              >
+                <XIcon aria-hidden="true" />
+              </Button>
+            </div>
+            <Separator className={cn(phone && 'md:hidden')} />
+          </>
         )}
         <Frame key={`${appVersion}-${reloads}`} previewAddress={previewAddress} view={view} />
       </section>
