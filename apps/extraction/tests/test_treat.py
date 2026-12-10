@@ -120,6 +120,21 @@ def body(statement: str) -> str:
     return statement.split("\n", 1)[1]
 
 
+def counting_rows(statement: str) -> str:
+    """U1 recorded dbt's default `fail_calc`, `count(*)`. A test whose query answers one row per
+    bad value now sends the one that adds up each value's rows."""
+    grouped = "count(*) as n_records" in statement
+    composite = "group by nunota, serie having" in statement
+    if not (grouped or composite):
+        return statement
+    rows = "case when count(*) > 0 then sum(n_records) else 0 end"
+    return (
+        statement.replace("count(*) as failures", f"{rows} as failures")
+        .replace("count(*) != 0 as should", f"{rows} != 0 as should")
+        .replace("select nunota, serie from", "select nunota, serie, count(*) as n_records from")
+    )
+
+
 @dataclass
 class Treatment:
     aws: Aws
@@ -598,7 +613,7 @@ def test_a_failing_blocking_test_holds_the_table_and_skips_what_reads_it(
                 {"id": "nota", "outcome": "PASS"},
                 {"id": "tipo", "outcome": "PASS"},
                 {"id": "parceiro", "outcome": "FAIL", "failures": 2},
-                {"id": "chave", "outcome": "FAIL", "failures": 2},
+                {"id": "chave", "outcome": "FAIL", "failures": 4},
                 {"id": "soma", "outcome": "PASS"},
             ],
         },
@@ -609,7 +624,7 @@ def test_a_failing_blocking_test_holds_the_table_and_skips_what_reads_it(
     assert treat.tables("negocio") == set()
     recorded = recorded_statements("treat-tests-held")
     assert treat.statements() == [sql for sql in recorded if "\ncreate table " in sql]
-    tested = {body(sql) for sql in recorded if "dbt_internal_test" in sql}
+    tested = {counting_rows(body(sql)) for sql in recorded if "dbt_internal_test" in sql}
     assert len(tested) == 4
     assert tested <= set(treat.tests_sent())
 
@@ -632,7 +647,7 @@ def test_a_failing_warning_swaps_and_a_test_that_cannot_run_decides_at_its_level
 
     [result] = treat.aws.sent
     ran = [
-        {"id": "tipo", "outcome": "FAIL", "failures": 1},
+        {"id": "tipo", "outcome": "FAIL", "failures": 2},
         {"id": "sem_coluna", "outcome": "ERROR"},
     ]
     if status == "BUILT":
@@ -648,6 +663,32 @@ def test_a_failing_warning_swaps_and_a_test_that_cannot_run_decides_at_its_level
     assert "segredo" not in sent
     assert "coluna_que_nao_existe" not in sent
     assert "cannot" not in sent.lower()
+
+
+def test_the_count_of_a_failing_test_is_the_rows_that_fail_not_the_bad_values(
+    treat: Treatment,
+) -> None:
+    """Criterion 27 counts rows: here two keys repeat over five rows, and two values outside the
+    accepted ones fill four."""
+    planted = {
+        **SALES_ROWS,
+        "nunota": [1, 2, 2, 2, 3, 3, 4],
+        "tipmov": ["V", "X", "X", "X", "Y", "P", "V"],
+    }
+    treat.table("current", "sankhya_vendas", planted)
+    tests = (
+        check("UNIQUE", "uma_coluna", "WARN", columns=["nunota"]),
+        check("UNIQUE", "duas_colunas", "WARN", columns=["nunota", "serie"]),
+        check("ACCEPTED_VALUES", "tipo", "WARN", column="tipmov", values=["V", "P"]),
+    )
+
+    assert treat.run(treat.spec(model("tratado", "vendas", SALES, tests=tests))) == 0
+
+    assert treat.aws.sent[0]["models"][0]["tests"] == [
+        {"id": "uma_coluna", "outcome": "FAIL", "failures": 5},
+        {"id": "duas_colunas", "outcome": "FAIL", "failures": 5},
+        {"id": "tipo", "outcome": "FAIL", "failures": 4},
+    ]
 
 
 def test_the_child_reads_its_parents_new_table_in_the_same_run(treat: Treatment) -> None:
@@ -761,7 +802,7 @@ def test_model_and_test_results_are_told_apart_by_kind_and_owner_not_by_name(
         {
             "name": items["name"],
             "status": "HELD",
-            "tests": [{"id": "chave", "outcome": "FAIL", "failures": 2}],
+            "tests": [{"id": "chave", "outcome": "FAIL", "failures": 4}],
         },
         {"name": named_like_a_test["name"], "status": "BUILT", "rows": 7, "tests": []},
     ]
