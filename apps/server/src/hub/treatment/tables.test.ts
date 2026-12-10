@@ -122,7 +122,10 @@ test('tratamento: a empresa não apaga linha nenhuma e só muda as colunas conce
   const { database, companiesOf } = await seeded(t)
   for (const statement of [
     ...TABLES.map((table) => sql.raw(`delete from treatment.${table}`)),
-    sql`update treatment.model set name = 'outro'`,
+    sql`update treatment.model set id = 'outro'`,
+    sql`update treatment.model set company_id = ${A}`,
+    sql`update treatment.model set created_by = 'person-b'`,
+    sql`update treatment.model set created_at = now()`,
     sql`update treatment.version set sql = 'select 2'`,
     sql`update treatment.version set hash = ${HASH}`,
     sql`update treatment.run set lake_id = 'outrolago000'`,
@@ -135,6 +138,7 @@ test('tratamento: a empresa não apaga linha nenhuma e só muda as colunas conce
     )
   }
   await database.command(IN_A, async (tx) => {
+    await tx.execute(sql`update treatment.model set name = 'outro', description = 'Outra'`)
     await tx.execute(
       sql`update treatment.version set approved_by = 'person-a', approved_at = now()`,
     )
