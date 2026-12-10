@@ -58,6 +58,24 @@ export async function oauthSecret(
   return grant.kind === 'OK' ? { access: grant.accessToken } : assert.fail()
 }
 
+const unanswered = new Set<Request>()
+
+/**
+ * A request the source never answers: it ends only with its deadline, as a `fetch` does, even one
+ * already past. The set keeps the request alive: a collected `Request` never hears its abort.
+ */
+export function neverAnswered(request: Request): Promise<Response> {
+  const { signal } = request
+  if (signal.aborted) return Promise.reject(signal.reason)
+  unanswered.add(request)
+  return new Promise((_, reject) => {
+    signal.addEventListener('abort', () => {
+      unanswered.delete(request)
+      reject(signal.reason)
+    })
+  })
+}
+
 export type Double = Readonly<{ connector: Connector; fake: Fake; secret: Record<string, string> }>
 
 export function sankhyaDouble(fake = sankhyaFake()): Double {

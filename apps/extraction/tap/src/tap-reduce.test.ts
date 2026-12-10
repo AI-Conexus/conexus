@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Double, TapRun } from './test-tap.ts'
-import { hubspotDouble, lastState, recordsOf, sankhyaDouble, selected, tap } from './test-tap.ts'
+import {
+  hubspotDouble,
+  lastState,
+  neverAnswered,
+  recordsOf,
+  sankhyaDouble,
+  selected,
+  tap,
+} from './test-tap.ts'
 
 const SECRET = 'CORPO-DO-ERRO-QUE-NAO-SAI'
 const FIRST_WAIT = 2500
@@ -170,9 +178,7 @@ test('o prazo estourado reduz como o 5xx: o pedido que não responde é cortado 
       if (!Number.isNaN(rows)) asked.push(rows)
       if (!Number.isNaN(rows) && !hung) {
         hung = true
-        return new Promise<Response>((_, reject) => {
-          request.signal.addEventListener('abort', () => reject(request.signal.reason))
-        })
+        return neverAnswered(request)
       }
       return double.fake.handle(request)
     },
@@ -290,12 +296,7 @@ test('a consulta do teto que cai também deixa a linha: a tabela, o filtro, a te
 
 test('a contagem que cai com 5xx ou estoura o prazo nunca corta a página: repete até cinco vezes', async () => {
   const double = sankhyaDouble()
-  function hung(request: Request) {
-    return new Promise<Response>((_, reject) => {
-      request.signal.addEventListener('abort', () => reject(request.signal.reason))
-    })
-  }
-  for (const fail of [async () => internalError(), hung]) {
+  for (const fail of [async () => internalError(), neverAnswered]) {
     const asked: number[] = []
     const run = await tap(double, {
       streams: [selected('TGFNFE', 'nfe')],
