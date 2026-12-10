@@ -292,13 +292,15 @@ test('a lista diz silver e gold, e a camada com o nome antigo é um pedido malfo
   await on.proposed(OF_NOTAS)
   const layers = new Set((await on.listed()).tables.map((table) => table.layer))
   assert.deepEqual([...layers].toSorted(), ['gold', 'silver'])
-  const relation = (layer: string) => ({
-    id: 'parceiro_existe',
-    level: 'WARN',
-    kind: 'RELATIONSHIP',
-    column: 'codparc',
-    to: { layer, table: 'sankhya__parceiros', column: 'codparc' },
-  })
+  function relation(layer: string) {
+    return {
+      id: 'parceiro_existe',
+      level: 'WARN',
+      kind: 'RELATIONSHIP',
+      column: 'codparc',
+      to: { layer, table: 'sankhya__parceiros', column: 'codparc' },
+    }
+  }
   const accepted = await on.propose(OF_NOTAS, 'com_silver', on.ana, 'Vendas', [relation('silver')])
   assert.equal(accepted.statusCode, 201, accepted.body)
   const refused = await on.propose(OF_NOTAS, 'com_tratado', on.ana, 'Vendas', [relation('tratado')])

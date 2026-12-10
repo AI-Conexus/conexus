@@ -249,9 +249,7 @@ def test_a_failure_in_the_middle_skips_what_reads_it_and_builds_the_rest(
         "falha",
         'select "nunota" as nota, "nunota" / "divisor" as razao from "bronze"."sankhya__notas"',
     )
-    on_ratio = model(
-        "gold", "razao", 'select nota from "silver"."falha"', after=(ratio["name"],)
-    )
+    on_ratio = model("gold", "razao", 'select nota from "silver"."falha"', after=(ratio["name"],))
     per_day = model("gold", "limite_por_dia", PER_DAY, after=(people["name"],))
     treat.athena.refusals["falha"] = Refusal("treat-ctas-failed")
 
@@ -415,9 +413,7 @@ def read_outside(end: int, after: tuple[str, ...], start: int = 0) -> list[Treat
         (
             {
                 "models": [
-                    model(
-                        "silver", "parceiros", PEOPLE, marks=(company_clause("OutraEmpresa001"),)
-                    )
+                    model("silver", "parceiros", PEOPLE, marks=(company_clause("OutraEmpresa001"),))
                 ]
             },
             {},
@@ -821,8 +817,7 @@ def test_the_swap_renames_the_version_it_read_and_a_stale_one_is_refused(treat: 
         ("0n_parceiros", "parceiros", token),
     ]
     assert (
-        treat.athena.rename_table("silver", "parceiros", "0v_x", "outra-versao")[0]["status"]
-        == 409
+        treat.athena.rename_table("silver", "parceiros", "0v_x", "outra-versao")[0]["status"] == 409
     )
 
 

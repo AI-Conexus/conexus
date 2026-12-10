@@ -184,7 +184,8 @@ def test_sem_mudanca_nada_escrito(company: Company, lake: Catalog) -> None:
     log = Logged()
     later = datetime(2026, 12, 1, 3, 0, tzinfo=UTC)
     assert (
-        publish(company.publisher, _plan(), lake, {"sankhya__notas": ["nunota"]}, later, log) is None
+        publish(company.publisher, _plan(), lake, {"sankhya__notas": ["nunota"]}, later, log)
+        is None
     )
     assert company.rows(f"SELECT nunota, xmin::text FROM {SCHEMA}.notas ORDER BY 1") == before
     assert [(f["inserted"], f["updated"], f["deleted"]) for f in log.of("PUBLISHED")] == [(0, 0, 0)]

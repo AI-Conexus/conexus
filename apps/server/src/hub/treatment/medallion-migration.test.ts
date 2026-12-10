@@ -30,8 +30,9 @@ async function beforeTheRename(on: TreatmentOn) {
     await on.rows(
       `alter table ${table} drop constraint ${check}, add constraint ${check} check (true)`,
     )
-  const old = (value: string) =>
-    `replace(replace(replace(replace(${value}, 'sankhya__', 'sankhya_'), 'silver', 'tratado'), 'gold', 'negocio'), 'bronze', 'current')`
+  function old(value: string) {
+    return `replace(replace(replace(replace(${value}, 'sankhya__', 'sankhya_'), 'silver', 'tratado'), 'gold', 'negocio'), 'bronze', 'current')`
+  }
   await on.rows(`update copies.lake_table set name = ${old('name')}`)
   await on.rows(`update access.data_grant set layer = ${old('layer')}`)
   await on.rows(`update treatment.version set inputs = ${old('inputs::text')}::jsonb,
@@ -69,15 +70,8 @@ const TESTS = [
   },
 ]
 
-test('cada SQL guardado lê as mesmas tabelas pelos novos nomes, o acesso segue o mesmo e o aviso de antes abre a tabela', async (t) => {
-  const on = await treatmentOn(t)
-  await on.proposed('select nunota from bronze.sankhya__notas', 'meta')
-  const venda = await on.proposed(
-    'select nunota, codparc from bronze.sankhya__notas',
-    'venda',
-    TESTS,
-  )
-
+/** A run that held the treated notes, so a notice names their model. */
+async function heldRun(on: TreatmentOn) {
   await on.copyEnded()
   const [run] = await on.treatRuns()
   assert.ok(run !== undefined)
@@ -91,33 +85,36 @@ test('cada SQL guardado lê as mesmas tabelas pelos novos nomes, o acesso segue 
     exitCode: 0,
     result: TreatTaskResult.parse(JSON.parse(result)),
   })
+}
 
+/** A member who reads one copied table and the whole treated layer. */
+async function readerOfNotas(on: TreatmentOn) {
   const bia = await on.member('Bia', 'member')
   const [notas] = await on.rows(`select id from copies.lake_table where name = 'sankhya__notas'`)
-  const grants = grantsOf(on.hub, on.companyId)
   const reads = {
     ...NO_LAKE,
     bronze: { kind: 'TABLES', tables: [notas?.id] },
     silver: { kind: 'LAYER' },
   }
-  const granted = await grants.lake(on.ana, { kind: 'PERSON', personId: bia.id }, reads)
+  const to = { kind: 'PERSON', personId: bia.id }
+  const granted = await grantsOf(on.hub, on.companyId).lake(on.ana, to, reads)
   assert.equal(granted.statusCode, 204, granted.body)
+}
 
-  function stored() {
-    return Promise.all(
-      [
-        `select name from copies.lake_table order by name`,
-        `select on_kind, layer, lake_table_id from access.data_grant order by on_kind, layer`,
-        `select version_id, inputs, tests, hash from (select id as version_id, inputs, tests, hash from treatment.version) v order by version_id`,
-        `select "select" from treatment.run order by started_at`,
-        `select name from treatment.model_run order by name`,
-        `select model_name from notifications.notification order by model_name`,
-      ].map((query) => on.rows(query)),
-    )
-  }
-  const today = await stored()
-  const listed = await on.listed()
+function stored(on: TreatmentOn) {
+  return Promise.all(
+    [
+      `select name from copies.lake_table order by name`,
+      `select on_kind, layer, lake_table_id from access.data_grant order by on_kind, layer`,
+      `select version_id, inputs, tests, hash from (select id as version_id, inputs, tests, hash from treatment.version) v order by version_id`,
+      `select "select" from treatment.run order by started_at`,
+      `select name from treatment.model_run order by name`,
+      `select model_name from notifications.notification order by model_name`,
+    ].map((query) => on.rows(query)),
+  )
+}
 
+async function writtenAsBefore(on: TreatmentOn, modelId: string) {
   await beforeTheRename(on)
   await on.rows(`update treatment.version set sql = $1, inputs = $2 where model_id = $3`, [
     WRITTEN,
@@ -127,14 +124,14 @@ test('cada SQL guardado lê as mesmas tabelas pelos novos nomes, o acesso segue 
       { layer: 'negocio', table: 'meta' },
       { layer: 'tratado', table: 'sankhya_parceiros' },
     ]),
-    venda.id,
+    modelId,
   ])
+}
 
-  await on.rows(await MIGRATION)
-
+async function assertSqlRewritten(on: TreatmentOn, modelId: string, hash: string) {
   const [version] = await on.rows(
     `select sql, inputs, hash from treatment.version where model_id = $1`,
-    [venda.id],
+    [modelId],
   )
   assert.equal(version?.sql, REWRITTEN)
   const read = readModelSql(String(version?.sql))
@@ -146,9 +143,31 @@ test('cada SQL guardado lê as mesmas tabelas pelos novos nomes, o acesso segue 
     { layer: 'silver', table: 'sankhya__parceiros' },
   ])
   assert.deepEqual(version?.inputs, read.inputs)
-  assert.equal(version?.hash, venda.version.hash, 'the token the screen read stays')
+  assert.equal(version?.hash, hash, 'the token the screen read stays')
+}
 
-  const after = await stored()
+test('cada SQL guardado lê as mesmas tabelas pelos novos nomes, o acesso segue o mesmo e o aviso de antes abre a tabela', async (t) => {
+  const on = await treatmentOn(t)
+  await on.proposed('select nunota from bronze.sankhya__notas', 'meta')
+  const venda = await on.proposed(
+    'select nunota, codparc from bronze.sankhya__notas',
+    'venda',
+    TESTS,
+  )
+
+  await heldRun(on)
+  await readerOfNotas(on)
+
+  const today = await stored(on)
+  const listed = await on.listed()
+
+  await writtenAsBefore(on, venda.id)
+
+  await on.rows(await MIGRATION)
+
+  await assertSqlRewritten(on, venda.id, venda.version.hash)
+
+  const after = await stored(on)
   const [tables, access, versions, runs, modelRuns, notices] = after
   assert.deepEqual(
     [tables, access, runs, modelRuns, notices],
