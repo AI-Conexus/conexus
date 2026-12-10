@@ -97,10 +97,8 @@ test('abrir o link: sem sessão, quem pediu, o sistema e só os campos pedidos; 
   assert.equal(JSON.stringify(page).includes(on.fake.credential.clientId), false)
   assert.equal(JSON.stringify(page).includes('clientId'), false)
 
-  const refusedPages = [
-    await open(on, 'x'.repeat(43)),
-    await open(on, `${link.secret.slice(0, 42)}A`),
-  ]
+  const oneCharOff = `${link.secret.slice(0, 42)}${link.secret.endsWith('A') ? 'E' : 'A'}`
+  const refusedPages = [await open(on, 'x'.repeat(43)), await open(on, oneCharOff)]
   for (const reply of refusedPages) assert.deepEqual(failed(reply), [404, 'NOT_FOUND'])
   assert.deepEqual(failed(await send(on, 'x'.repeat(43), rightFields(on))), [404, 'NOT_FOUND'])
   const expired = await made(on, on.ana, { name: 'Vencido' })
