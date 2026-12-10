@@ -37,7 +37,8 @@ construction needs a card first (AGENTS.md; [delivery L1](../../../references/de
    Operation ids match `^[a-z][a-zA-Z0-9]{1,39}$`, subject ids `^[a-z]+$`. A small local helper, like `defineRoute` in `mercado-livre/operations/route.ts`, keeps
    each read short. Each operation has:
    - an id in Portuguese, permanent once shipped ([live](../../../../knowledge/connectors/live.md));
-   - a `summary` and a `label` in Portuguese, read by the agent and by **Testar**;
+   - a `summary` and a `label` in `pt-BR` and `en` (from card #2049 on; Portuguese only before),
+     read by the agent in Portuguese and by **Testar** in the screen's language;
    - a Zod `input` that refuses what the provider would refuse, and `output`;
    - `request` with the kit's `get` or `post`, never a full URL;
    - `answer` that returns `Rows`, maps the provider's token-expiry answer to `TOKEN_EXPIRED` (the
@@ -61,7 +62,7 @@ construction needs a card first (AGENTS.md; [delivery L1](../../../references/de
    `writes`, never in `operations`.
 6. **Declare the connector** in `<id>/definition.ts` with `defineConnector`: id, name, `version`,
    `origin`, `auth`, `account` (`none`, or `reported` with the `who` read, OAuth only), `category`,
-   `summary` in Portuguese, `logo` (the provider's square symbol, an SVG beside it), `numbers`,
+   `summary` in `pt-BR` and `en` (from card #2049 on), `logo` (the provider's square symbol, an SVG beside it), `numbers`,
    `perProject` (`one` or `many`), `callLimit` (`APP` or `ACCOUNT`, as the provider counts),
    `subjects`, `operations`, `readDoor` (built with `defineReadDoor`) when each company has its own
    tables, `writes`, `refusals`, `check` (one of `operations`, with no `from` and a probe that needs

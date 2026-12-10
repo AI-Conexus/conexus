@@ -14,5 +14,5 @@ Read only when the step creates or changes a screen.
    result, error). An early card declared such a row; the build met the card and the person met
    "Usou uma ferramenta", and neither review nor QA could see it.
 6. Piece before screen ([design V62](../../../../docs/guides/design.md)): the card lists the
-   `ui/` pieces each screen uses and the new ones it needs. Each new piece gets its reference
+   `components/` pieces each screen uses and the new ones it needs. Each new piece gets its reference
    table row, its showcase entry and its `DESIGN.md` line in the unit of the screen that uses it.

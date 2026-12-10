@@ -30,7 +30,7 @@ Owner: VISION.md: the three Solutions on the Platform, and "What Conexus is not"
 What exists: knowledge/. The direction and the milestones: docs/roadmap.md.
 Web rules: docs/guides/web.md (W21 shadcn on Base UI,
 W22 strict CSP, no CDN fonts). Design rules: docs/guides/design.md (V17 no inline style, V18 390 px and
-200% zoom). Visible text is Portuguese; everything else English (delivery L23). Questions for the
+200% zoom). Visible text comes from the i18n catalogs, `pt-BR` and `en`; everything else English (delivery L23). Questions for the
 founder go through firstmate, never a direct interview.
 
 ## Brand Commitments

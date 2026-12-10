@@ -84,6 +84,10 @@ names. A study or card reads 6 before it promises a system.
 - A write declares what only its provider knows
   ([0062](../../../docs/decisions/connectors/0062-a-write-declares-its-provider-facts.md)). Whether it asks a
   person first is the agent tool's native `requireApproval` (below).
+- Each text a person reads that the connector declares (category, summary, subjects, labels,
+  descriptions, a login field's help) is written in `pt-BR` and `en`
+  ([web W37](../../../docs/guides/web.md); the kit takes both from #2049 on). Ids, the system's
+  name and lake names never change by language.
 - A piece the kit lacks enters with the first connector that needs it, on that connector's card,
   in the kit and named for no provider ([gaps](references/gaps.md)).
 

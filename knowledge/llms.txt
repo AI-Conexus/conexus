@@ -147,6 +147,7 @@
 - [0044 The release image is built on a GitHub-hosted machine](/docs/decisions/platform/0044-release-image-built-on-a-github-hosted-machine.md): Accepted
 - [0081 Publish on the merge of a release note](/docs/decisions/platform/0081-publish-on-the-merge-of-a-release-note.md): Accepted
 - [0087 The test installation beside production](/docs/decisions/platform/0087-the-test-installation.md): Accepted
+- [0088 `harness/` leaves: model accounts and network are subjects of the Hub](/docs/decisions/platform/0088-harness-leaves-its-subjects-join-the-hub.md): Accepted
 
 ## Rules
 - [Architecture](/docs/architecture.md): What Conexus is, its parts and who owns what.

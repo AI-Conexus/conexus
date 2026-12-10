@@ -66,7 +66,8 @@ Sankhya shows why:
 A new file in the kit, `tables.ts`, gives `Connector` an optional `tables`:
 
 - **A declaration per table**: the lake name after the connector prefix (Portuguese, snake_case,
-  `notas` becomes `sankhya_notas`), a label, a description, a group (a subject), the key, `history`,
+  `notas` becomes `sankhya_notas`, the same in every language), a label and a description in
+  `pt-BR` and `en` (from card #2049 on), a group (a subject), the key, `history`,
   and three unions:
   - `source`: `TABLE` (a source table read by the connector's query door, Sankhya's `TGFCAB`) or
     `OPERATION` (a paged read, HubSpot's `negocios`, read through the operation's `list`);
