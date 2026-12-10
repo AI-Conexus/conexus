@@ -48,7 +48,9 @@ test('a column written with its area and table refuses the rename, wherever it i
   assert.equal(renamed('select silver.pedidos.id from silver.pedidos'), null)
   assert.equal(renamed('select "silver" . "pedidos" . id from silver.pedidos'), null)
   assert.equal(
-    renamed('select 1 from silver.pedidos join gold.pedidos on silver.pedidos.id = gold.pedidos.id'),
+    renamed(
+      'select 1 from silver.pedidos join gold.pedidos on silver.pedidos.id = gold.pedidos.id',
+    ),
     null,
   )
 })

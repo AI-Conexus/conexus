@@ -1,6 +1,13 @@
-import type { CompanyId, LakeFolder, LakeLayer, TableReader, TreatTest } from '@conexus/hub-api'
-import { LakeTableName, TREATMENT_SQL_MAX, TableRef, TreatmentModelId } from '@conexus/hub-api'
-import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm'
+import type {
+  CompanyId,
+  LakeFolder,
+  LakeLayer,
+  TableReader,
+  TreatTest,
+  VersionView,
+} from '@conexus/hub-api'
+import { LakeTableName, TREATMENT_SQL_MAX, TableRef } from '@conexus/hub-api'
+import { and, desc, eq, isNull, sql } from 'drizzle-orm'
 import { randomUUID } from 'node:crypto'
 import type { LakeTables } from '../../platform/aws.ts'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
@@ -16,14 +23,16 @@ export type MoveDeps = VersionDeps & Readonly<{ tables: LakeTables; log: Failure
 
 export type OfTable = Asked & Readonly<{ layer: LakeLayer; table: LakeTableName }>
 
-type Version = typeof treatmentVersion.$inferSelect
 type Text = Readonly<{ sql: string; inputs: TableRef[]; tests: TreatTest[]; hash: string }>
 
 function same(a: TableRef, b: TableRef) {
   return a.layer === b.layer && a.table === b.table
 }
 
-function readsIt(version: Readonly<{ inputs: readonly TableRef[]; tests: readonly TreatTest[] }>, ref: TableRef) {
+function readsIt(
+  version: Readonly<{ inputs: readonly TableRef[]; tests: readonly TreatTest[] }>,
+  ref: TableRef,
+) {
   return (
     version.inputs.some((input) => same(input, ref)) ||
     version.tests.some((test) => test.kind === 'RELATIONSHIP' && same(test.to, ref))
@@ -62,13 +71,12 @@ export function listReaders(deps: MoveDeps, at: OfTable): Promise<TableReader[]>
 }
 
 /** The version's text reading the new name, or null where the SQL cannot take it. */
-function rewritten(version: Version, from: TableRef, to: TableRef): Text | null {
+function rewritten(version: VersionView, from: TableRef, to: TableRef): Text | null {
   const text = renamedReads(version.sql, from, to.table)
   if (text === null || text.length > TREATMENT_SQL_MAX) return null
   const read = readModelSql(text)
   if (read.kind === 'REFUSED') return null
-  const stored = version.tests as TreatTest[]
-  const tests = stored.map((test) =>
+  const tests = version.tests.map((test) =>
     test.kind === 'RELATIONSHIP' && same(test.to, from)
       ? { ...test, to: { ...test.to, table: to.table } }
       : test,
@@ -98,8 +106,7 @@ async function newNameOf(deps: MoveDeps, tx: ReadTx, at: OfTable, folder: LakeFo
     at.layer === 'silver'
       ? marked.map((table) => table.silverName)
       : business.map((model) => model.name)
-  if (name.data !== at.table && held.includes(name.data))
-    throw new Failure('LAKE_TABLE_NAME_TAKEN')
+  if (name.data !== at.table && held.includes(name.data)) throw new Failure('LAKE_TABLE_NAME_TAKEN')
   return name.data
 }
 
@@ -124,11 +131,11 @@ async function planOf(deps: MoveDeps, tx: ReadTx, at: OfTable, folder: LakeFolde
     const rewriteOf = async (version: typeof active) => {
       if (version === null) return null
       const [row] = await tx
-        .select()
+        .select({ proposedBy: treatmentVersion.proposedBy })
         .from(treatmentVersion)
         .where(and(eq(treatmentVersion.modelId, id), eq(treatmentVersion.number, version.number)))
       if (row === undefined) return null
-      const text = rewritten(row, from, to) ?? unrewritable(reader)
+      const text = rewritten(version, from, to) ?? unrewritable(reader)
       return { proposedBy: row.proposedBy, text, changes: readsIt(version, from) }
     }
     readers.push({
@@ -197,7 +204,7 @@ async function write(tx: CommandTx, at: OfTable, plan: Plan) {
   await tx
     .update(treatmentModel)
     .set({ name: plan.name })
-    .where(eq(treatmentModel.id, TreatmentModelId.parse(plan.found.id)))
+    .where(eq(treatmentModel.id, plan.found.id))
 }
 
 /**

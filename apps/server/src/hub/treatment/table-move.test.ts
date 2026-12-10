@@ -138,7 +138,9 @@ test('uma marca na tabela continua valendo depois da troca, e a Bronze fica onde
 
   await on.moved('silver', 'sankhya__notas', 'vendas')
 
-  assert.deepEqual(await on.folders('silver', caio), [{ path: 'vendas', tables: ['vendas__notas'] }])
+  assert.deepEqual(await on.folders('silver', caio), [
+    { path: 'vendas', tables: ['vendas__notas'] },
+  ])
   assert.deepEqual(await on.folders('bronze', caio), [
     { path: 'sankhya', tables: ['sankhya__notas'] },
   ])
@@ -228,6 +230,17 @@ test('um SQL que o apelido não alcança segura a troca e diz qual tratamento é
     [409, 'LAKE_TABLE_MOVE_UNREWRITABLE', 'gold.venda'],
   )
   assert.deepEqual(await on.record(), before)
+  assert.equal(on.renames(), 0)
+})
+
+test('um lago de receita antiga não recebe a troca', async (t) => {
+  const on = await moveOn(t)
+  await on.folder('silver', 'vendas')
+  await on.rows(`update lake.company_lake set template = repeat('0', 64)`)
+
+  const refused = await on.move('silver', 'sankhya__notas', 'vendas')
+
+  assert.deepEqual([refused.statusCode, codeOf(refused)], [409, 'LAKE_NOT_READY'])
   assert.equal(on.renames(), 0)
 })
 

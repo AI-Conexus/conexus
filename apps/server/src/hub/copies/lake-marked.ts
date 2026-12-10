@@ -26,7 +26,11 @@ function inLakeSpelling({ name, type, description }: z.infer<typeof Marked>['col
 }
 
 /** The `silver` table's own name; null gives it the copy's name back. */
-export async function renameSilverTable(tx: CommandTx, id: LakeTableId, name: LakeTableName | null) {
+export async function renameSilverTable(
+  tx: CommandTx,
+  id: LakeTableId,
+  name: LakeTableName | null,
+) {
   await tx.update(lakeTable).set({ silverName: name }).where(eq(lakeTable.id, id))
 }
 
