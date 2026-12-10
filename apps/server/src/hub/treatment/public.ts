@@ -1,4 +1,7 @@
+import type { CompanyId } from '@conexus/hub-api'
 import type { FastifyInstance } from 'fastify'
+import type { ReadTx } from '../../platform/database.ts'
+import { noticedTablesOf } from './noticed-tables.ts'
 import type { TreatmentRouteDeps } from './routes.ts'
 import { registerTreatmentRoutes } from './routes.ts'
 import type { TreatmentRunDeps } from './treatment-run.ts'
@@ -25,6 +28,9 @@ export function createTreatment(deps: Omit<TreatmentRouteDeps, 'runs'> & Treatme
   return Object.freeze({
     routes: (app: FastifyInstance) => registerTreatmentRoutes(app, { ...deps, runs }),
     hooks: runs.hooks,
+    /** The tables a bell's notices name that still exist: the notifications read them (U7). */
+    noticed: (tx: ReadTx, companyId: CompanyId, names: readonly string[]) =>
+      noticedTablesOf(deps, tx, companyId, names),
     sweepAll: runs.sweepAll,
     idle: runs.idle,
   })

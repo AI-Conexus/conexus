@@ -221,7 +221,7 @@ test('a aba por sistema e dado lista quem alcança cada ligação e cada tabela,
   expect(text).toEqual([
     'MatrizDono e administradores, ComprasApps que leem: Pedidos',
     'Cópia · Notas e pedidosDono e administradores, Empresa todaApps que leem: Painel',
-    'Tratado · NotasDono e administradores, Compras',
+    'Tratado · Notas e pedidosDono e administradores, Compras',
     'Negócio · vendaDono e administradores',
   ])
 })

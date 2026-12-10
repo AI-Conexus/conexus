@@ -72,8 +72,13 @@ export function routeOf(operation: Operation) {
     },
     schema: schemaOf(operation),
     errorHandler: (error: unknown) => {
-      if (hasZodFastifySchemaValidationErrors(error) && error.validationContext === 'params') {
+      if (!hasZodFastifySchemaValidationErrors(error)) throw error
+      if (error.validationContext === 'params') {
         throw new Failure('NOT_FOUND', { details: { reason: 'MALFORMED' }, cause: error })
+      }
+      const refused = error.validation[0]?.instancePath
+      if (operation.namesRefusedPath && error.validationContext === 'body' && refused) {
+        throw new Failure('REQUEST_MALFORMED', { named: { path: refused }, cause: error })
       }
       throw error
     },

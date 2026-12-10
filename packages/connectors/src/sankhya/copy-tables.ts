@@ -1,5 +1,5 @@
-import type { TreatedColumn } from '@conexus/connector-sdk'
-import { defineTables } from '@conexus/connector-sdk'
+import type { TreatedColumn, TreatedTest } from '@conexus/connector-sdk'
+import { defineTables, TableName, TreatedTestId } from '@conexus/connector-sdk'
 import { ORDER_OF_A_LINKED_NOTE } from './copy-children.ts'
 import { contarLinhas } from './copy-count.ts'
 import { contarMeses, descobrirTabelas, lerTabela, maiorAlteracao } from './copy-reads.ts'
@@ -12,6 +12,17 @@ const ALL = { kind: 'DISCOVERED', exclude: [] } as const
 
 function kept(...columns: readonly string[]): readonly TreatedColumn[] {
   return columns.map((column) => ({ column, as: column, cast: 'KEEP' }))
+}
+
+/** A relation is a warning: copies are incremental and independent, and a note can leave before its items. */
+function relation(id: string, column: string, table: string): TreatedTest {
+  return {
+    id: TreatedTestId.parse(id),
+    level: 'WARN',
+    kind: 'RELATIONSHIP',
+    column,
+    to: { table: TableName.parse(table), column },
+  }
 }
 
 function declared(rows: readonly Row[]) {
@@ -41,6 +52,7 @@ const CORE_TABLES: readonly Row[] = [
         { column: 'dtneg', as: 'dtneg', cast: 'DATE' },
         ...kept('codparc', 'codvend', 'vlrnota', 'dtalter'),
       ],
+      tests: [relation('parceiro_existe', 'codparc', 'parceiros')],
     },
   },
   {
@@ -64,6 +76,10 @@ const CORE_TABLES: readonly Row[] = [
         'codvol',
         'dtalter',
       ),
+      tests: [
+        relation('nota_existe', 'nunota', 'notas'),
+        relation('produto_existe', 'codprod', 'produtos'),
+      ],
     },
   },
   {

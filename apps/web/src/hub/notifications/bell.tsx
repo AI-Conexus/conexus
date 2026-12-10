@@ -1,10 +1,15 @@
-import type { CompanyId } from '@conexus/hub-api'
+import type { CompanyId, NotificationRow } from '@conexus/hub-api'
+import { noticedTablePath } from '@conexus/hub-api'
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { BellIcon } from 'lucide-react'
 import { useState } from 'react'
+import { dayAndHour } from '../../platform/dates.ts'
 import { sentenceOf } from '../../platform/hub.ts'
 import { Alert } from '../../ui/alert.tsx'
 import { Button } from '../../ui/button.tsx'
+import { cn } from '../../ui/cn.ts'
+import { List, Row, rowBody } from '../../ui/list.tsx'
 import { Popover, PopoverContent, PopoverTrigger } from '../../ui/popover.tsx'
 import { Skeleton } from '../../ui/skeleton.tsx'
 import { Empty, ReadFailure } from '../../ui/states.tsx'
@@ -37,17 +42,61 @@ export function unreadNote(count: number): string | undefined {
   return count === 1 ? '1 notificação não lida' : `${count} notificações não lidas`
 }
 
-/**
- * No notice has a screen any more, neither the old automations' nor the publish request's. The panel
- * keeps the count and the marking, so an old unread notice can still be cleared.
- */
-function Panel({ companyId }: { companyId: CompanyId }) {
+type TreatmentNotice = Extract<NotificationRow, { kind: 'TREATMENT_HELD' | 'TREATMENT_BACK' }>
+
+/** The kinds with a line in the panel; the old automations' notices have no screen any more. */
+function isTreatment(notice: NotificationRow): notice is TreatmentNotice {
+  return notice.kind === 'TREATMENT_HELD' || notice.kind === 'TREATMENT_BACK'
+}
+
+/** What a notice says: the table by its label in Tratado and its name in Negócio, or that it left. */
+function textOf({ kind, table }: TreatmentNotice): string {
+  if (table === null) return 'Esta tabela não existe mais'
+  const name = table.layer === 'tratado' ? table.label : table.name
+  return kind === 'TREATMENT_HELD' ? `${name} travou` : `${name} voltou`
+}
+
+function Item(props: { companyId: CompanyId; notice: TreatmentNotice; onTap: () => void }) {
+  const { companyId, notice } = props
+  return (
+    <Row>
+      <Link
+        to={
+          notice.table === null
+            ? `/companies/${companyId}`
+            : noticedTablePath(companyId, notice.table)
+        }
+        onClick={props.onTap}
+        className={cn(rowBody({ kind: 'link' }), 'justify-start')}
+      >
+        <span
+          aria-hidden="true"
+          className={cn('size-2 shrink-0 rounded-pill', !notice.read && 'bg-ink')}
+        />
+        <span className="flex min-w-0 flex-col gap-xs">
+          <span
+            className={cn('break-words', notice.read ? 'text-text-2' : 'font-medium text-text')}
+          >
+            {!notice.read && <span className="sr-only">Não lida: </span>}
+            {textOf(notice)}
+          </span>
+          <span className="text-label text-text-2">{dayAndHour(notice.createdAt)}</span>
+        </span>
+      </Link>
+    </Row>
+  )
+}
+
+/** The first page's treatment notices, newest first; tapping one opens its table and marks it read. */
+function Panel(props: { companyId: CompanyId; onTap: () => void }) {
+  const { companyId } = props
   const read = useQuery(polled(companyId))
   const mark = useMutation(sendNotificationsRead)
   if (read.isPending) return <Skeleton className="h-16 w-full" />
   if (read.isError)
     return <ReadFailure text={sentenceOf(read.error)} onRetry={() => void read.refetch()} />
   const { unread } = read.data
+  const notices = read.data.notifications.filter(isTreatment)
   return (
     <>
       {unread > 0 && (
@@ -60,14 +109,34 @@ function Panel({ companyId }: { companyId: CompanyId }) {
         </Button>
       )}
       {mark.isError && <Alert tone="danger">{sentenceOf(mark.error)}</Alert>}
-      <Empty>{NO_NOTIFICATIONS}</Empty>
+      {notices.length === 0 ? (
+        <Empty>{NO_NOTIFICATIONS}</Empty>
+      ) : (
+        <div className="max-h-96 overflow-y-auto">
+          <List>
+            {notices.map((notice) => (
+              <Item
+                key={notice.id}
+                companyId={companyId}
+                notice={notice}
+                onTap={() => {
+                  if (!notice.read)
+                    mark.mutate({ params: { companyId }, body: { ids: [notice.id] } })
+                  props.onTap()
+                }}
+              />
+            ))}
+          </List>
+        </div>
+      )}
     </>
   )
 }
 
 /**
  * The bell of the frame (step 24.2, U3; web W10): the number of notifications not yet read, read
- * again every minute while the window is visible and when the panel opens.
+ * again every minute while the window is visible and when the panel opens. Tapping a notice opens
+ * its table and marks it read.
  */
 export function NotificationBell({ companyId }: { companyId: CompanyId }) {
   const [open, setOpen] = useState(false)
@@ -96,7 +165,7 @@ export function NotificationBell({ companyId }: { companyId: CompanyId }) {
       </PopoverTrigger>
       <PopoverContent align="end" side="right" className="w-80 max-w-[calc(100vw-2rem)]">
         <h2 className="font-display text-title">Notificações</h2>
-        <Panel companyId={companyId} />
+        <Panel companyId={companyId} onTap={() => setOpen(false)} />
       </PopoverContent>
     </Popover>
   )

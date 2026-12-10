@@ -54,7 +54,10 @@ test('duas rodadas depois de um HELD: o resultado grava o modelo como HELD sem l
   const again = TreatTaskResult.parse(
     JSON.parse(treatResult(first.id, [held, built('tratado__sankhya_parceiros', 4)])),
   )
-  const reads = { source: on.hub.connectors.copies, treatable: on.config.aws.treatable }
+  const reads = {
+    ...{ source: on.hub.connectors.copies, treatable: on.config.aws.treatable },
+    identity: on.hub.identity,
+  }
   const repeated = await on.hub.test.database.command(on.at, (tx) =>
     closedIn(reads, tx, {
       companyId: on.companyId,
@@ -80,4 +83,35 @@ test('duas rodadas depois de um HELD: o resultado grava o modelo como HELD sem l
   assert.equal(answer.statusCode, 202, answer.body)
   const [, , third] = await on.treatRuns()
   assert.deepEqual([third?.cause, third?.select], ['NOW', BOTH])
+})
+
+test('os testes gravados: o resultado grava os testes do modelo construído e do retido, e nada nos outros; o que já estava gravado fica como estava', async (t) => {
+  const on = await treatmentOn(t)
+  const venda = await on.proposed('select nunota from tratado.sankhya_notas')
+  await on.approved(venda.id, venda.version)
+  await on.copyEnded()
+  const [run] = await on.treatRuns()
+  assert.ok(run !== undefined)
+  const passed = [{ id: 'chave_unica', outcome: 'PASS' }]
+  const failed = [
+    { id: 'chave_unica', outcome: 'PASS' },
+    { id: 'parceiro_existe', outcome: 'FAIL', failures: 2 },
+  ]
+  const models = [
+    { name: 'tratado__sankhya_notas', status: 'BUILT', rows: 3, tests: passed },
+    { name: 'tratado__sankhya_parceiros', status: 'HELD', tests: failed },
+    { name: 'negocio__venda', status: 'SKIPPED' },
+  ]
+  on.leaves(run.id, treatResult(run.id, models))
+  await consuming(t, on)
+  await closedRun(on, run.id)
+  await on.hub.treatment.idle()
+  assert.deepEqual(
+    await on.rows(`select name, status, tests from treatment.model_run order by name`),
+    [
+      { name: 'negocio__venda', status: 'SKIPPED', tests: null },
+      { name: 'tratado__sankhya_notas', status: 'BUILT', tests: passed },
+      { name: 'tratado__sankhya_parceiros', status: 'HELD', tests: failed },
+    ],
+  )
 })

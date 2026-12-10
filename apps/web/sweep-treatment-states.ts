@@ -1,11 +1,14 @@
+import type { TreatTest } from '@conexus/hub-api'
 import {
   getTreatmentModel,
   listConnections,
   listLakeTables,
+  listNotifications,
   listTreatedTables,
   TreatedTables,
   TreatmentModel,
 } from '@conexus/hub-api'
+import type { z } from 'zod'
 import { ok } from './layout-harness.ts'
 import { SANKHYA } from './src/hub/connectors/fixtures.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
@@ -33,7 +36,40 @@ const MATRIZ = {
 const MODEL_ID = '33333333-3333-4333-8333-333333333333'
 const AT = '2026-11-26T17:05:00.000Z'
 
+/** The tests a version of Venda runs, with the longest words a test can show. */
+const TESTS = [
+  { id: 'teste_1', level: 'BLOCK', kind: 'ACCEPTED_VALUES', column: 'tipmov', values: ['V', 'P'] },
+  {
+    id: 'teste_2',
+    level: 'BLOCK',
+    kind: 'MATCH',
+    measure: { kind: 'SUM', column: 'vlrnota' },
+    control: 'select sum(vlrnota)\nfrom current.sankhya_notas',
+  },
+  {
+    id: 'teste_3',
+    level: 'WARN',
+    kind: 'RELATIONSHIP',
+    column: 'codparc',
+    to: { layer: 'tratado', table: 'sankhya_notas', column: 'codparc' },
+  },
+] satisfies z.input<typeof TreatTest>[]
+
+const MOLD_TESTS = [
+  {
+    origin: 'MOLD',
+    test: { id: 'chave_nao_vazia_nunota', level: 'BLOCK', kind: 'NOT_NULL', column: 'nunota' },
+    last: { id: 'chave_nao_vazia_nunota', outcome: 'PASS' },
+  },
+  {
+    origin: 'MOLD',
+    test: { id: 'chave_unica', level: 'BLOCK', kind: 'UNIQUE', columns: ['nunota'] },
+    last: { id: 'chave_unica', outcome: 'PASS' },
+  },
+] as const
+
 const BOUND = {
+  tests: TESTS,
   number: 1,
   sql: 'select nunota\nfrom current.sankhya_notas',
   inputs: [{ layer: 'current', table: 'sankhya_notas' }],
@@ -65,6 +101,8 @@ const NOTAS = {
   ],
   readBy: [{ layer: 'negocio', table: 'venda' }],
   lastRun: { status: 'BUILT', rows: 128_402, at: AT },
+  tests: MOLD_TESTS,
+  lastBuiltAt: null,
 } as const
 
 const PEDIDOS = {
@@ -74,6 +112,7 @@ const PEDIDOS = {
   description: '',
   readBy: [],
   lastRun: { status: 'FAILED', failure: 'COLUMN_NOT_FOUND', line: 3, at: AT },
+  tests: [],
 } as const
 
 const VENDA = {
@@ -84,7 +123,13 @@ const VENDA = {
   active: BOUND,
   proposal: PROPOSAL,
   readBy: [],
-  lastRun: { status: 'BUILT', rows: 9_120, at: AT },
+  lastRun: { status: 'HELD', tests: [{ id: 'teste_2', outcome: 'FAIL', failures: 1 }], at: AT },
+  tests: [
+    { origin: 'VERSION', test: TESTS[0], last: { id: 'teste_1', outcome: 'PASS' } },
+    { origin: 'VERSION', test: TESTS[1], last: { id: 'teste_2', outcome: 'FAIL', failures: 1 } },
+    { origin: 'VERSION', test: TESTS[2], last: { id: 'teste_3', outcome: 'FAIL', failures: 3 } },
+  ],
+  lastBuiltAt: AT,
 } as const
 
 const TABLES = {
@@ -102,6 +147,27 @@ const MODEL = {
   proposal: PROPOSAL,
   runs: [{ status: 'BUILT', rows: 9_120, at: AT }],
 } as const
+
+const NOTICES = {
+  notifications: [
+    {
+      id: '77777777-7777-4777-8777-777777777777',
+      createdAt: AT,
+      read: false,
+      kind: 'TREATMENT_HELD',
+      table: { layer: 'negocio', name: 'venda', id: MODEL_ID },
+    },
+    {
+      id: '88888888-8888-4888-8888-888888888888',
+      createdAt: AT,
+      read: true,
+      kind: 'TREATMENT_BACK',
+      table: { layer: 'tratado', name: 'sankhya_notas', label: 'Notas e pedidos' },
+    },
+  ],
+  unread: 1,
+  next: { kind: 'END' },
+} satisfies z.input<(typeof listNotifications)['success']['body']>
 
 function withTreatments() {
   return {
@@ -151,6 +217,37 @@ export const TREATMENT_STATES: State[] = [
     settle: async (page) => {
       await page.getByRole('button', { name: 'Novo tratamento' }).click()
       await page.getByRole('dialog', { name: 'Novo tratamento' }).waitFor()
+    },
+  },
+  {
+    name: 'Dados, a aba Qualidade de uma tabela travada',
+    path: `${PAGE}/business/${MODEL_ID}?tab=quality`,
+    replies: withTreatments(),
+    settle: (p) => waitFor(p, 'Falhou: o número não bateu'),
+  },
+  {
+    name: 'Dados, Propor mudança com testes',
+    path: `${PAGE}/business/${MODEL_ID}`,
+    replies: withTreatments(),
+    settle: async (page) => {
+      await page.getByRole('button', { name: 'Propor mudança' }).click()
+      await page.getByRole('group', { name: 'Teste 3' }).waitFor()
+    },
+  },
+  {
+    name: 'Dados, o sino com os avisos do tratamento',
+    path: `${PAGE}?layer=business`,
+    replies: {
+      ...withTreatments(),
+      [`GET ${COMPANY_API}/notifications`]: ok(listNotifications, NOTICES),
+    },
+    settle: async (page) => {
+      await waitFor(page, 'Proposta: v2, à espera do sim')
+      // A phone keeps the bell inside the navigation.
+      const menu = page.getByRole('button', { name: /^Abrir navegação/ })
+      if (await menu.isVisible()) await menu.click()
+      await page.getByRole('button', { name: /^Notificações/ }).click()
+      await page.getByText('venda travou').waitFor()
     },
   },
   {

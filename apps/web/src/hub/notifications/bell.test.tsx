@@ -1,7 +1,15 @@
 import type { NotificationRow } from '@conexus/hub-api'
 import { listNotifications, NotificationId } from '@conexus/hub-api'
 import { createMemoryHistory } from '@tanstack/react-router'
-import { cleanup, fireEvent, getConfig, render, screen, within } from '@testing-library/react'
+import {
+  cleanup,
+  fireEvent,
+  getConfig,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test, vi } from 'vitest'
 import { Conexus, createConexus } from '../../main.tsx'
@@ -13,7 +21,7 @@ const server = hubServer()
 const FRAME = `/companies/${COMPANY.id}/projects`
 const ROW = listNotifications.success.body.shape.notifications.element
 
-/** An automation's notice, the one kind left; the panel has no line for it. */
+/** An automation's notice, which the panel has no line for. */
 function notification(n: number, fields: Record<string, unknown> = {}): NotificationRow {
   return ROW.parse({
     kind: 'AUTOMATION_PAUSED',
@@ -25,6 +33,22 @@ function notification(n: number, fields: Record<string, unknown> = {}): Notifica
       name: 'Resumo diário',
     },
     projectId: null,
+    ...fields,
+  })
+}
+
+const MODEL_ID = '00000000-0000-4000-8000-0000000000aa'
+const NOTAS = { layer: 'tratado', name: 'sankhya_notas', label: 'Notas e pedidos' }
+const VENDA = { layer: 'negocio', name: 'venda', id: MODEL_ID }
+
+/** A treatment notice, as the Hub sends it. */
+function treatment(n: number, kind: string, table: object | null, fields: object = {}) {
+  return ROW.parse({
+    kind,
+    id: NotificationId.parse(`00000000-0000-4000-8000-${String(n).padStart(12, '0')}`),
+    createdAt: '2026-11-01T10:00:00.000Z',
+    read: false,
+    table,
     ...fields,
   })
 }
@@ -182,4 +206,44 @@ test('com a janela escondida o número não é lido de novo', async () => {
     visibility.mockRestore()
     vi.useRealTimers()
   }
+})
+
+async function openedPanel(rows: NotificationRow[], name: string) {
+  const opened = await bell(rows)
+  fireEvent.click(await screen.findByRole('button', { name }))
+  return { ...opened, panel: await screen.findByRole('dialog') }
+}
+
+test('o painel lista "<tabela> travou" e "<tabela> voltou", mais novo primeiro, com o link para a tabela', async () => {
+  const { panel } = await openedPanel(
+    [
+      treatment(1, 'TREATMENT_BACK', VENDA),
+      notification(2),
+      treatment(3, 'TREATMENT_HELD', NOTAS, { read: true }),
+    ],
+    'Notificações: 2 não lidas',
+  )
+  const links = await within(panel).findAllByRole('link')
+  expect(links.map((link) => link.textContent?.replace(/\d.*$/, ''))).toEqual([
+    'Não lida: venda voltou',
+    'Notas e pedidos travou',
+  ])
+  expect(links.map((link) => link.getAttribute('href'))).toEqual([
+    `/companies/${COMPANY.id}/data/business/${MODEL_ID}`,
+    `/companies/${COMPANY.id}/data/treated/sankhya_notas`,
+  ])
+})
+
+test('o aviso de uma tabela que saiu diz "Esta tabela não existe mais" e abre a página da empresa; tocar marca como lida e fecha', async () => {
+  const gone = treatment(1, 'TREATMENT_HELD', null)
+  const { panel, conexus, sent } = await openedPanel([gone], 'Notificações: 1 não lida')
+  const link = await within(panel).findByRole('link', { name: /Esta tabela não existe mais/ })
+  expect(link.getAttribute('href')).toBe(`/companies/${COMPANY.id}`)
+  fireEvent.click(link)
+  await waitFor(() =>
+    expect(conexus.router.state.location.pathname).toBe(`/companies/${COMPANY.id}`),
+  )
+  await waitFor(() => expect(sent).toEqual([{ body: { ids: [gone.id] } }]))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  await waitFor(() => expect(conexus.router.state.status).toBe('idle'))
 })

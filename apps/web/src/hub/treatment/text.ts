@@ -46,6 +46,7 @@ export const TABS = {
   overview: 'Visão geral',
   columns: 'Colunas',
   sql: 'SQL',
+  quality: 'Qualidade',
   from: 'De onde vem',
   readBy: 'Quem lê',
   versions: 'Versões',
@@ -85,7 +86,11 @@ function modelReasonText(code: string, line: number | null): string {
   return withLine(reason, line)
 }
 
+/** The one failure of a model that says what the person has, not what broke: the old table stays. */
+const SWAP_FAILED = 'A troca da tabela falhou; a versão anterior segue no ar.'
+
 function failedText(code: string, line: number | null): string {
+  if (code === 'TREAT_SWAP_FAILED') return SWAP_FAILED
   return `${RUN_FAILED}: ${modelReasonText(code, line)}`
 }
 
@@ -108,14 +113,17 @@ export function proposalLine(number: number): string {
   return `Proposta: v${number}, à espera do sim`
 }
 
-export function activeLine(version: {
-  number: number
-  approvedBy: string | null
-  approvedAt: string | null
-}): string {
+type Bound = { number: number; approvedBy: string | null; approvedAt: string | null }
+
+/** The bound version without its label, for a place that already says Ligada: "v2 · ligada por Ana em 25/11". */
+export function activeValue(version: Bound): string {
   const by = version.approvedBy === null ? '' : ` · ligada por ${version.approvedBy}`
   const at = version.approvedAt === null ? '' : ` em ${dayAndMonth(version.approvedAt)}`
-  return `${ACTIVE}: v${version.number}${by}${at}`
+  return `v${version.number}${by}${at}`
+}
+
+export function activeLine(version: Bound): string {
+  return `${ACTIVE}: ${activeValue(version)}`
 }
 
 export function versionLine(version: {

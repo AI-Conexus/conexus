@@ -258,6 +258,10 @@ export const Problem = z.object({
   /** The table a treatment refusal names, as `area.table`; `TREATMENT_INPUT_UNQUALIFIED` gives it as the SQL writes it. */
   table: z.string().optional(),
   position: ProblemPosition.optional(),
+  /** The place, from 0, of the test of the request that a treatment refusal names. */
+  test: z.int().min(0).optional(),
+  /** The first part of the body that a `REQUEST_MALFORMED` refuses, as a JSON Pointer (`/tests/0/column`): names and places of the contract, never a value. Only for an operation with `namesRefusedPath`. */
+  path: z.string().optional(),
 })
 export type Problem = z.infer<typeof Problem>
 

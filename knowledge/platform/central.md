@@ -48,17 +48,27 @@ The operator also creates and deletes a client's lake there ([lakehouse](../lake
 
 ### The bell
 
-[`hub/notifications`](../../apps/server/src/hub/notifications/) stores notifications of one kind of
-event: an automation's run that ended or paused, one row per run, visible to its person only. The
-screen reads the list every minute while the window is visible, shows the unread count and marks
-them as read. The list has 30 a page. A new row for a scheduled run or a pause also sends an e-mail
+[`hub/notifications`](../../apps/server/src/hub/notifications/) stores notifications of two kinds
+of event, each row visible to its person only: a treated table that held or came back, and an
+automation's run that ended or paused. The screen reads the list every minute while the window is
+visible, shows the unread count and marks them as read. The list has 30 a page.
+
+A treatment run that closes tells who may approve treatments (owner and administrators), once per
+change: a model that holds when its last built-or-held run had not, and a model that builds after a
+hold. A skipped or failed run changes nothing. The close commits first, then `notify.treatmentChanged`
+writes one row per person and model and sends one e-mail for each new row, with the table's name, the
+hour and the link, and nothing of the data. A row or e-mail that fails is printed
+(`TREATMENT_NOTICE_FAILED`, `TREATMENT_MAIL_FAILED`) and the run stays closed. The panel lists these
+rows (`<tabela> travou`, `<tabela> voltou`), and tapping one opens the table, or the company's home
+when the table no longer exists.
+
+An automation's row is one per run; a new one for a scheduled run or a pause also sends an e-mail
 that names the automation, with none of the answer. Its link opens the run's conversation, the
 automation when there is none, or the company's home on a pause.
 
 :::warning
-Nothing on `main` calls `notify.automationRan`, because the server has no automations, so the bell
-gets no new rows. Its panel lists no row, old ones included, and always says "Nenhuma
-notificação."; old unread rows only count and can be marked read.
+Nothing on `main` calls `notify.automationRan`, because the server has no automations. The panel
+lists no automation row; old unread ones only count and can be marked read.
 :::
 
 ### The administration record
@@ -90,7 +100,7 @@ version and the last two starts. The Central's **Estado do Hub** shows them in B
 
 ## What exists today
 
-All four run. The bell has no producer, as above. Notifications also have a table of addresses for
+All four run. The treatment is the bell's one producer. Notifications also have a table of addresses for
 copy failures (`alert_recipient`) that no code reads or writes.
 
 ## How to change it

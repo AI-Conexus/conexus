@@ -2,14 +2,9 @@ import { z } from 'zod'
 import type { Native, Operation, OperationId } from './operation.ts'
 import { OperationId as OperationIdSchema } from './operation.ts'
 import type { TreatedTable } from './tables-treated.ts'
-import { LakeTableName } from './tables-treated.ts'
+import { LakeTableName, TableName } from './tables-treated.ts'
 
-/** The suggested lake name after the connector prefix: Portuguese, snake_case (NT2; a suggestion, founder 2026-11-23). */
-export const TableName = z
-  .string()
-  .regex(/^[a-z][a-z0-9_]{0,39}$/)
-  .brand('TableName')
-export type TableName = z.infer<typeof TableName>
+export { TableName }
 
 /** A table of the source as the source names it: `TGFCAB`. */
 export const SourceTable = z

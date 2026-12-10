@@ -10,7 +10,7 @@ import type {
   RunOutcome,
   RunTrigger,
 } from '@conexus/hub-api'
-import { automationPath, conversationPath, NotificationRow } from '@conexus/hub-api'
+import { automationPath, conversationPath } from '@conexus/hub-api'
 import { and, desc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm'
 import type { PublicOrigin } from '../../platform/config.ts'
 import type { Database, ReadTx, Scope } from '../../platform/database.ts'
@@ -21,7 +21,10 @@ import type { SendMail } from '../../platform/mail.ts'
 import { pageOf } from '../../platform/pages.ts'
 import type { IdentityPorts } from '../identity/public.ts'
 import { automationMail } from './mail.ts'
-import { microsOf, notification } from './tables.ts'
+import { rowOf } from './notification-row.ts'
+import { AUTOMATION_KINDS, microsOf, notification } from './tables.ts'
+import { treatmentChanged } from './treatment-notices.ts'
+import type { NoticedTables, TreatmentNews } from './treatment-ports.ts'
 
 /** A run that ended, for the person who owns its automation. */
 export type AutomationRan = {
@@ -39,6 +42,8 @@ export type AutomationRan = {
 type Notify = {
   /** One notification per run; mails the owner only for a new one fired by the schedule, or a pause. */
   automationRan(ran: AutomationRan): Promise<void>
+  /** One notice per person who approves, for each model that held or came back; never throws (U7). */
+  treatmentChanged(changes: readonly TreatmentNews[]): Promise<void>
 }
 
 type Deps = {
@@ -47,6 +52,8 @@ type Deps = {
   sendMail: SendMail
   publicOrigin: PublicOrigin
   log: FailureLog
+  /** Which of the treatment's tables a notice names still exist, and where they open. */
+  noticed: NoticedTables
 }
 
 /** What the notification says of the run: its kind, and the conversation and the code it keeps. */
@@ -118,7 +125,10 @@ async function recorded(deps: Deps, ran: AutomationRan, scope: Scope) {
         runId: ran.runId,
         createdAt: sql`statement_timestamp()`,
       })
-      .onConflictDoNothing({ target: [notification.companyId, notification.runId] })
+      .onConflictDoNothing({
+        target: [notification.companyId, notification.runId],
+        where: AUTOMATION_KINDS,
+      })
       .returning({ id: notification.id }),
   )
   return inserted === undefined ? undefined : summary
@@ -225,19 +235,10 @@ async function list(deps: Deps, input: Of & { after: NotificationId | undefined 
       .from(notification)
       .where(and(mine(input), isNull(notification.readAt)))
     const page = pageOf(rows, (row) => row.id, NOTIFICATIONS_PER_PAGE)
+    const named = page.rows.flatMap((row) => row.modelName ?? [])
+    const tables = await deps.noticed(tx, input.companyId, named)
     return {
-      notifications: page.rows.map((row) =>
-        NotificationRow.parse({
-          kind: row.kind,
-          id: row.id,
-          createdAt: row.createdAt.toISOString(),
-          read: row.readAt !== null,
-          automation: { id: row.automationId, name: row.automationName },
-          projectId: row.projectId,
-          conversationId: row.conversationId,
-          code: row.failureCode,
-        }),
-      ),
+      notifications: page.rows.map((row) => rowOf(row, tables)),
       unread: counted?.unread ?? 0,
       next: page.next,
     }
@@ -278,6 +279,7 @@ export function createNotifications(deps: Deps) {
       deps.log.info({ companyId, automationId, kind: summary.kind }, 'NOTIFICATION_CREATED')
       if (mails(ran)) await mailed(deps, ran, scope, summary)
     },
+    treatmentChanged: (changes) => treatmentChanged(deps, changes),
   }
   return Object.freeze({
     notify,

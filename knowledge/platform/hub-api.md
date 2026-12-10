@@ -44,6 +44,12 @@ sentence and action a person reads. A refusal leaves as `application/problem+jso
 and the request's `traceId`. Every operation can also answer `REQUEST_ORIGIN_REFUSED`,
 `REQUEST_MALFORMED`, `REQUEST_MEDIA_TYPE_REFUSED`, `REQUEST_TOO_LARGE` and `INTERNAL_UNEXPECTED`.
 
+An operation marked `namesRefusedPath` (the two treatment proposals) says in the problem's `path`
+which part of the body its `REQUEST_MALFORMED` refused, as a JSON Pointer such as
+`/tests/0/column`, never a value, so the form shows the refusal there. Their
+`TREATMENT_TEST_INVALID` carries `path` too, which tells its two rules apart: `/tests/0/id` for a
+repeated id, `/tests/0/control` for a control that reads past `current`.
+
 ### The client
 
 [`@conexus/client`](../../packages/client/README.md) calls an operation: it builds the address,

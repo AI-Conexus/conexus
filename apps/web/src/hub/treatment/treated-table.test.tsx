@@ -13,6 +13,7 @@ import {
   MODEL_ID,
   modelOf,
   notas,
+  openTab,
   openTreatment,
   venda,
   version,
@@ -117,7 +118,7 @@ test('a aba Quem lê lista os modelos que leem a tabela, com o link para cada um
 test('a página da tabela tem o rótulo por título e o nome no lago embaixo', async () => {
   openTreatment(server, { path: NOTAS, view: { list: listOf({ tables: [notas()] }) } })
   const page = await main()
-  const title = await page.findByRole('heading', { level: 1, name: 'Notas' })
+  const title = await page.findByRole('heading', { level: 1, name: 'Notas e pedidos' })
   expect(title.nextElementSibling?.textContent).toBe('sankhya_notas')
 })
 
@@ -143,7 +144,7 @@ test('a aba De onde vem de um tratamento mostra Tratado › com o rótulo da tab
   })
   const page = await main()
   fireEvent.click(await page.findByRole('tab', { name: 'De onde vem' }))
-  const treated = await page.findByRole('link', { name: 'Tratado › Notas' })
+  const treated = await page.findByRole('link', { name: 'Tratado › Notas e pedidos' })
   expect(treated.getAttribute('href')).toBe(`/companies/${COMPANY.id}/data/treated/sankhya_notas`)
   expect(await page.findByRole('link', { name: 'Copiado › sankhya_notas' })).toBeTruthy()
   expect(await page.findByRole('link', { name: 'Negócio › venda' })).toBeTruthy()
@@ -243,7 +244,7 @@ test('a aba Versões lista as versões, com quem propôs e quem ligou, e a ligad
   })
   const page = await main()
   expect(await page.findByText('Proposta, à espera do sim')).toBeTruthy()
-  fireEvent.click(page.getByRole('tab', { name: 'Versões' }))
+  await openTab(page, 'Versões')
   const rows = (await page.findAllByRole('listitem')).map((row) => row.textContent)
   expect(rows).toEqual([
     'v2proposta por Bia Souza em 25/11 14:00',
@@ -266,8 +267,8 @@ test('com duas versões ligadas, a página mostra a mais nova como a ligada, a q
     },
   })
   const page = await main()
-  expect(await page.findByText(/^Ligada: v2/)).toBeTruthy()
-  expect(page.queryByText(/^Ligada: v1/)).toBeNull()
+  expect(await page.findByText('v2 · ligada por Ana Lima em 25/11')).toBeTruthy()
+  expect(page.queryByText(/^v1 · ligada/)).toBeNull()
   fireEvent.click(page.getByRole('tab', { name: 'SQL' }))
   expect(await page.findByText('select nunota, vlrnota')).toBeTruthy()
 })
@@ -289,7 +290,7 @@ test('a aba Versões marca só a versão ligada, e a proposta fica sem a marca',
     },
   })
   const page = await main()
-  fireEvent.click(await page.findByRole('tab', { name: 'Versões' }))
+  await openTab(page, 'Versões')
   const marked = (await page.findAllByRole('listitem')).filter((row) =>
     row.textContent?.includes('Ligada'),
   )

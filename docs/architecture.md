@@ -174,8 +174,9 @@ Prévia em endereço próprio (`apps.app_session.environment`, `apps.handoff.env
 the G0b (the `copies` schema with its nine tables, `notifications.copy_follower`
 and `copy_notice`), or the releases without the company's own roles (`auth.organization_role`),
 the record of writes (`connectors.connector_write`) or the request to publish (`requests.request`,
-`notifications.request_notice`): each drops what older images use. The edge goes back first. Past
-v0.24.53, rerun `20261108033751_e245_active_by`'s `UPDATE`.
+`notifications.request_notice`): each drops what older images use. Once a treatment notice exists,
+no earlier image runs the bell unless the `TREATMENT_*` rows are deleted before the roll-back. The
+edge goes back first. Past v0.24.53, rerun `20261108033751_e245_active_by`'s `UPDATE`.
 
 **Restore.** Neon restores a branch to a moment: 6 hours on the free plan, 7 days on the
 paid. Both Hub databases return to one instant, every login password is set again and sessions are

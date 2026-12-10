@@ -28,7 +28,10 @@ const HELD_MS = 300
 
 /** The close of a run as its own transaction, the way each of the queue's reads makes it. */
 function closing(on: TreatmentOn, run: TreatmentRunId, end: TreatmentEnd, held?: () => void) {
-  const reads = { source: on.hub.connectors.copies, treatable: on.config.aws.treatable }
+  const reads = {
+    ...{ source: on.hub.connectors.copies, treatable: on.config.aws.treatable },
+    identity: on.hub.identity,
+  }
   return on.hub.test.database.command(on.at, async (tx) => {
     const closed = await closedIn(reads, tx, { companyId: on.companyId, run, end })
     held?.()

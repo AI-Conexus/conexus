@@ -635,7 +635,7 @@ changes, reread the line it names.
   directly is the measured alternative of 117 packages/68,136,787 bytes, including CLI tools.
 - **Packaging.** Native esbuild 0.28.2 bundles, for us, `invitation-email.tsx` (which also exports the
   recovery template of `password-recovery-email.tsx`; both sit in the page of `mail-frame.tsx`) and
-  `automation-email.tsx` of the notifications (in the same page through
+  `notification-email.tsx` of the notifications (the automation e-mail and `treatment-email.tsx`, in the same page through
   `identity/public-mail.tsx`) as two ignored ESM artifacts, one command each, with
   React/DOM 19.2.4 pinned independently from the web. Native aliases resolve those
   versions; the build replaces the dependencies' development-mode constant. No runtime environment
@@ -1476,6 +1476,11 @@ reference tool checks a read against its documentation.
   at most about 0.3 s, over ten swaps of 450 columns and 100,000 rows (U1 of #1673, the AWS test
   account). A task that dies between the renames leaves `<t>` missing until the next run, which
   restores it first. Each table swaps alone: `S3 Tables` has no transaction over two tables.
+- **Accepted debt.** `s3tables:RenameTable` also moves a table across namespaces, and IAM has no
+  condition key for the destination (Service Authorization Reference, `S3 Tables`: `s3tables:namespace`
+  and `s3tables:tableName` are the source's). So the treater role and the boundary could move a table
+  from `tratado` or `negocio` into `raw` or `current`. No code path sends a new namespace, and no
+  narrower list exists. Founder, 2026-12-09 ("A"): accepted, recorded on card #1673.
 - **Native way out.** Built: the `RenameTable` swap with wildcard grants on the treated areas, so a
   grant follows the new name.
 - **Proof.** `apps/extraction/tests/test_treat.py`: a real `dbt build` against the Athena and Glue

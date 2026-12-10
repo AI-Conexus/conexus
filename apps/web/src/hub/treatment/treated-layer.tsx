@@ -7,6 +7,7 @@ import type {
 } from '@conexus/hub-api'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { useEffect, useRef } from 'react'
 import { sentenceOf } from '../../platform/hub.ts'
 import { Alert } from '../../ui/alert.tsx'
 import { Button } from '../../ui/button.tsx'
@@ -16,13 +17,14 @@ import { Empty, ReadFailure } from '../../ui/states.tsx'
 import { connectionsQuery, connectorName } from '../connectors/public.ts'
 import { useMay } from './may.ts'
 import { isOpen, sendTreatmentRun, useTreatedTables } from './queries.ts'
-import { NO_TREATED, OUTDATED_LAKE, READ_FAILED, RUN_NOW, runText, runTopText } from './text.ts'
+import { isBad, rowText } from './tests-text.ts'
+import { NO_TREATED, OUTDATED_LAKE, READ_FAILED, RUN_NOW, runTopText } from './text.ts'
 import { StopRun } from './treatment-stop.tsx'
 
 type Treated = Extract<TreatedTable, { layer: 'tratado' }>
 
-function Line({ companyId, table }: { companyId: CompanyId; table: Treated }) {
-  const failed = table.lastRun?.status === 'FAILED'
+function Line(props: { companyId: CompanyId; table: Treated; tables: TreatedTables['tables'] }) {
+  const { companyId, table } = props
   return (
     <Row>
       <div className="flex flex-col gap-xs px-sm py-md">
@@ -37,8 +39,8 @@ function Line({ companyId, table }: { companyId: CompanyId; table: Treated }) {
         {table.description !== '' && (
           <span className="break-words text-text-2">{table.description}</span>
         )}
-        <span className={failed ? 'text-danger-text' : 'text-text-2 tabular-nums'}>
-          {runText(table.lastRun)}
+        <span className={isBad(table) ? 'text-danger-text' : 'text-text-2 tabular-nums'}>
+          {rowText(table, props.tables)}
         </span>
       </div>
     </Row>
@@ -60,9 +62,18 @@ function RunBar(props: { companyId: CompanyId; run: TreatedTables['lastRun'] }) 
   const { companyId, run } = props
   const send = useMutation(sendTreatmentRun)
   const open = isOpen(run)
+  const runNow = useRef<HTMLButtonElement>(null)
+  const wasOpen = useRef(open)
+  // Parar leaves with the run; a focus it held goes to the button that starts the next one, not to the body.
+  useEffect(() => {
+    if (wasOpen.current && !open && document.activeElement === document.body)
+      runNow.current?.focus()
+    wasOpen.current = open
+  }, [open])
   return (
     <div className="flex flex-wrap items-center gap-md">
       <Button
+        ref={runNow}
         variant="primary"
         disabled={open || send.isPending}
         onClick={() => send.mutate({ params: { companyId } })}
@@ -110,7 +121,7 @@ export function TreatedLayer({ companyId }: { companyId: CompanyId }) {
             {rows
               .filter((table) => table.connectionId === id)
               .map((table) => (
-                <Line key={table.name} companyId={companyId} table={table} />
+                <Line key={table.name} companyId={companyId} table={table} tables={tables} />
               ))}
           </List>
         </section>

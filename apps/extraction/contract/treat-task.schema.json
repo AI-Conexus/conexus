@@ -81,7 +81,7 @@
                     "properties": {
                       "id": {
                         "type": "string",
-                        "pattern": "^[a-z][a-z0-9_]{0,79}$"
+                        "pattern": "^(?!.*__)[a-z][a-z0-9_]{0,79}$"
                       },
                       "level": {
                         "type": "string",
@@ -104,7 +104,7 @@
                     "properties": {
                       "id": {
                         "type": "string",
-                        "pattern": "^[a-z][a-z0-9_]{0,79}$"
+                        "pattern": "^(?!.*__)[a-z][a-z0-9_]{0,79}$"
                       },
                       "level": {
                         "type": "string",
@@ -132,7 +132,7 @@
                     "properties": {
                       "id": {
                         "type": "string",
-                        "pattern": "^[a-z][a-z0-9_]{0,79}$"
+                        "pattern": "^(?!.*__)[a-z][a-z0-9_]{0,79}$"
                       },
                       "level": {
                         "type": "string",
@@ -165,7 +165,7 @@
                     "properties": {
                       "id": {
                         "type": "string",
-                        "pattern": "^[a-z][a-z0-9_]{0,79}$"
+                        "pattern": "^(?!.*__)[a-z][a-z0-9_]{0,79}$"
                       },
                       "level": {
                         "type": "string",
@@ -207,7 +207,7 @@
                     "properties": {
                       "id": {
                         "type": "string",
-                        "pattern": "^[a-z][a-z0-9_]{0,79}$"
+                        "pattern": "^(?!.*__)[a-z][a-z0-9_]{0,79}$"
                       },
                       "level": {
                         "type": "string",
@@ -391,7 +391,7 @@
                         "properties": {
                           "id": {
                             "type": "string",
-                            "pattern": "^[a-z][a-z0-9_]{0,79}$"
+                            "pattern": "^(?!.*__)[a-z][a-z0-9_]{0,79}$"
                           },
                           "outcome": {
                             "type": "string",
@@ -406,7 +406,7 @@
                         "properties": {
                           "id": {
                             "type": "string",
-                            "pattern": "^[a-z][a-z0-9_]{0,79}$"
+                            "pattern": "^(?!.*__)[a-z][a-z0-9_]{0,79}$"
                           },
                           "outcome": {
                             "type": "string",
@@ -426,7 +426,7 @@
                         "properties": {
                           "id": {
                             "type": "string",
-                            "pattern": "^[a-z][a-z0-9_]{0,79}$"
+                            "pattern": "^(?!.*__)[a-z][a-z0-9_]{0,79}$"
                           },
                           "outcome": {
                             "type": "string",
@@ -464,7 +464,7 @@
                         "properties": {
                           "id": {
                             "type": "string",
-                            "pattern": "^[a-z][a-z0-9_]{0,79}$"
+                            "pattern": "^(?!.*__)[a-z][a-z0-9_]{0,79}$"
                           },
                           "outcome": {
                             "type": "string",
@@ -479,7 +479,7 @@
                         "properties": {
                           "id": {
                             "type": "string",
-                            "pattern": "^[a-z][a-z0-9_]{0,79}$"
+                            "pattern": "^(?!.*__)[a-z][a-z0-9_]{0,79}$"
                           },
                           "outcome": {
                             "type": "string",
@@ -499,7 +499,7 @@
                         "properties": {
                           "id": {
                             "type": "string",
-                            "pattern": "^[a-z][a-z0-9_]{0,79}$"
+                            "pattern": "^(?!.*__)[a-z][a-z0-9_]{0,79}$"
                           },
                           "outcome": {
                             "type": "string",

@@ -71,6 +71,14 @@ test('com a rodada aberta, Parar fica ao lado de Tratar agora, confirma, envia o
   ])
 })
 
+test('o cartão do Parar abre com o foco em Cancelar, não no Parar vermelho', async () => {
+  openTreatment(server, { view: { list: running() } })
+  const dialog = await askToStop(await layer())
+  await waitFor(() =>
+    expect(document.activeElement).toBe(dialog.getByRole('button', { name: 'Cancelar' })),
+  )
+})
+
 test('Cancelar não pede nada ao Hub', async () => {
   const { sent } = openTreatment(server, { view: { list: running() } })
   const main = await layer()

@@ -9,13 +9,13 @@ import type { CompanyScope } from '../copies/public.ts'
 import { lakeOf } from '../copies/public.ts'
 import type { StartClock } from '../runs/public.ts'
 import { launch, tried } from '../runs/public.ts'
-import type { TreatmentReads } from './models.ts'
 import { treatModelsOf } from './models.ts'
 import { treatmentRun } from './tables.ts'
 import { TreatTaskSpec } from './treat-task.ts'
-import type { TreatmentEnd } from './treatment-rows.ts'
+import type { NotifyTreatment } from './treatment-notice.ts'
+import type { TreatmentClosing, TreatmentEnd } from './treatment-rows.ts'
 
-export type TreatmentRunDeps = TreatmentReads &
+export type TreatmentRunDeps = TreatmentClosing &
   Readonly<{
     database: Database
     tasks: CopyTasks
@@ -25,6 +25,8 @@ export type TreatmentRunDeps = TreatmentReads &
       opened(companyId: CompanyId, run: string, kind: 'TREATMENT'): void
       ended(run: string): void
     }>
+    /** What a close that changes a model's standing tells, after it commits (U7). */
+    notify: Readonly<{ treatmentChanged: NotifyTreatment }>
     clock?: StartClock
   }>
 

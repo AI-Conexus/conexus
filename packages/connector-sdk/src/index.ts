@@ -134,9 +134,13 @@ export {
 export {
   LAKE_NAME_PATTERN,
   LakeTableName,
+  moldTests,
   type TreatedCast,
   type TreatedColumn,
   type TreatedTable,
+  type TreatedTest,
+  TreatedTestId,
+  type TreatedTestLevel,
   treatedSelect,
 } from './tables-treated.ts'
 export { treatedColumnType } from './tables-treated-type.ts'

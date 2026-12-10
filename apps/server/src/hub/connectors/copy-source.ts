@@ -6,10 +6,12 @@ import type {
   TableMode,
   TableSourceFailure,
   TreatedTable,
+  TreatedTest,
 } from '@conexus/connectors'
 import {
   discoverTables,
   LakeTableName as KitLakeTableName,
+  moldTests,
   sourceOf,
   startDateLimits,
   suggestedLakeName,
@@ -97,7 +99,11 @@ export type CopyConnection =
     }>
   | Readonly<{ kind: 'GONE' }>
 
-type TreatedTemplate = TreatedTable & Readonly<{ label: string; select(lakeName: string): string }>
+/** A test of the mold; a relation also names the source of the declared table it points at, which the Hub turns into a lake name. */
+export type MoldTest = Readonly<{ test: TreatedTest; target: string | null }>
+
+type TreatedTemplate = TreatedTable &
+  Readonly<{ label: string; select(lakeName: string): string; moldTests: readonly MoldTest[] }>
 
 export type CopySource = {
   treatedLookup(
@@ -185,10 +191,18 @@ async function treatedLookupIn(
     const found = declared.find((each) => sourceOf(each) === source)
     const treated = found?.treated
     if (found === undefined || treated === undefined) return null
+    function targetOf(name: string) {
+      const target = declared.find((each) => each.name === name)
+      return target === undefined ? null : sourceOf(target)
+    }
     return {
       ...treated,
       label: found.label,
       select: (lakeName) => treatedSelect(KitLakeTableName.parse(lakeName), treated),
+      moldTests: moldTests(found).map((test) => ({
+        test,
+        target: test.kind === 'RELATIONSHIP' ? targetOf(test.to.table) : null,
+      })),
     }
   }
 }

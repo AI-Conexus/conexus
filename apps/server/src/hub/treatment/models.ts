@@ -1,13 +1,12 @@
-import type { CompanyId, LakeTableName, TreatedTables, TreatmentModelId } from '@conexus/hub-api'
-import {
-  ModelRunView,
-  PAGE_SIZE,
-  RunView,
-  TableRef,
-  TreatmentModel,
-  VersionView,
+import type {
+  CompanyId,
+  LakeTableName,
+  TreatedTables,
+  TreatmentModelId,
+  TreatTest,
 } from '@conexus/hub-api'
-import { and, asc, desc, eq, getTableColumns, inArray, ne } from 'drizzle-orm'
+import { TableRef, TreatmentModel, VersionView } from '@conexus/hub-api'
+import { asc, desc, eq, getTableColumns } from 'drizzle-orm'
 import type { LakeId } from '../../platform/aws.ts'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
@@ -15,9 +14,17 @@ import type { CopySource } from '../connectors/public.ts'
 import { treatedColumnType } from '../connectors/public.ts'
 import { lakeOf, markedTablesOf } from '../copies/public.ts'
 import { memberNameColumn } from '../identity/public.ts'
+import {
+  lastBuiltOf,
+  lastModelRunsOf,
+  lastRunOf,
+  modelRunsOf,
+  modelRunViewOf,
+} from './model-runs.ts'
 import { tableReadsOf } from './sql.ts'
-import { treatmentModel, treatmentModelRun, treatmentRun, treatmentVersion } from './tables.ts'
+import { treatmentModel, treatmentRun, treatmentVersion } from './tables.ts'
 import { modelNameOf, TreatModel } from './treat-task.ts'
+import { moldTestsOf, testViewsOf } from './treatment-tests.ts'
 
 export type TreatmentReads = Readonly<{
   source: CopySource
@@ -75,7 +82,11 @@ export async function versionOf(tx: ReadTx, modelId: TreatmentModelId, number: n
   return version
 }
 
-async function markedAndTemplatesOf(reads: TreatmentReads, tx: ReadTx, companyId: CompanyId) {
+export async function markedAndTemplatesOf(
+  reads: TreatmentReads,
+  tx: ReadTx,
+  companyId: CompanyId,
+) {
   const marked = await markedTablesOf(tx)
   const treatedOf = await reads.source.treatedLookup(tx, companyId)
   const templates = marked
@@ -105,16 +116,22 @@ export async function treatModelsOf(
   const { templates } = await markedAndTemplatesOf(reads, tx, companyId)
   const business = await businessModelsOf(tx)
   const defined = [
-    ...templates.map(({ name, treated }) => ({
+    ...templates.map((template) => ({
       layer: 'tratado' as const,
-      table: name,
-      sql: treated.select(name),
-      inputs: [TableRef.parse({ layer: 'current', table: name })],
+      table: template.name,
+      sql: template.treated.select(template.name),
+      inputs: [TableRef.parse({ layer: 'current', table: template.name })],
+      tests: moldTestsOf(templates, template),
     })),
     ...business.flatMap(({ name, active }) =>
       active === null
         ? []
-        : [{ layer: 'negocio' as const, table: name, sql: active.sql, inputs: active.inputs }],
+        : [
+            {
+              ...{ layer: 'negocio' as const, table: name, sql: active.sql },
+              ...{ inputs: active.inputs, tests: active.tests },
+            },
+          ],
     ),
   ]
   const built = new Set(defined.map(({ layer, table }) => modelNameOf(layer, table)))
@@ -146,25 +163,38 @@ function readsItself(name: LakeTableName, reads: ReadonlyMap<string, readonly Ta
   return false
 }
 
-export async function checkInputs(
+/** The tables a proposal may read or relate to: the copied ones, the molds, the treatments and the one being proposed. */
+export async function knownTablesOf(
   reads: TreatmentReads,
   tx: ReadTx,
   companyId: CompanyId,
-  { name, inputs }: Readonly<{ name: LakeTableName; inputs: readonly TableRef[] }>,
-): Promise<void> {
+  proposed: LakeTableName,
+) {
   const { marked, templates } = await markedAndTemplatesOf(reads, tx, companyId)
   const business = await businessModelsOf(tx)
   const known = new Set([
     ...marked.map((table) => refOf('current', table.name)),
     ...templates.map((table) => refOf('tratado', table.name)),
     ...business.map((model) => refOf('negocio', model.name)),
-    refOf('negocio', name),
+    refOf('negocio', proposed),
   ])
-  const unknown = inputs.find(({ layer, table }) => !known.has(refOf(layer, table)))
-  if (unknown !== undefined) {
-    const table = refOf(unknown.layer, unknown.table)
-    throw new Failure('TREATMENT_INPUT_UNKNOWN', { named: { table } })
-  }
+  return (ref: TableRef) => known.has(refOf(ref.layer, ref.table))
+}
+
+export function refusedUnknown(ref: TableRef): never {
+  throw new Failure('TREATMENT_INPUT_UNKNOWN', { named: { table: refOf(ref.layer, ref.table) } })
+}
+
+export async function checkInputs(
+  reads: TreatmentReads,
+  tx: ReadTx,
+  companyId: CompanyId,
+  { name, inputs }: Readonly<{ name: LakeTableName; inputs: readonly TableRef[] }>,
+): Promise<void> {
+  const knows = await knownTablesOf(reads, tx, companyId, name)
+  const unknown = inputs.find((input) => !knows(input))
+  if (unknown !== undefined) refusedUnknown(unknown)
+  const business = await businessModelsOf(tx)
   const graph = new Map(
     business.map((model) => {
       const versions = [model.active, model.proposal]
@@ -189,63 +219,34 @@ export async function treatmentLakeOf(
   return { state: lake.ready ? 'CURRENT' : 'NONE', lakeId: lake.lakeId }
 }
 
-const RUN_COLUMNS = { ...getTableColumns(treatmentModelRun), at: treatmentRun.endedAt }
-
-/** The last run of each of the models in the lake that wrote or failed: a skipped model keeps its table, and the rows of its last good run. */
-async function lastModelRunsOf(tx: ReadTx, lakeId: LakeId | null, names: readonly string[]) {
-  if (lakeId === null || names.length === 0) return []
-  return tx
-    .selectDistinctOn([treatmentModelRun.name], RUN_COLUMNS)
-    .from(treatmentModelRun)
-    .innerJoin(treatmentRun, eq(treatmentRun.id, treatmentModelRun.runId))
-    .where(
-      and(
-        eq(treatmentRun.lakeId, lakeId),
-        inArray(treatmentModelRun.name, [...names]),
-        ne(treatmentModelRun.status, 'SKIPPED'),
-      ),
-    )
-    .orderBy(treatmentModelRun.name, desc(treatmentRun.startedAt))
-}
-
-/** One model's newest page of runs in the lake. */
-async function modelRunsOf(tx: ReadTx, lakeId: LakeId | null, name: string) {
-  if (lakeId === null) return []
-  return tx
-    .select(RUN_COLUMNS)
-    .from(treatmentModelRun)
-    .innerJoin(treatmentRun, eq(treatmentRun.id, treatmentModelRun.runId))
-    .where(and(eq(treatmentRun.lakeId, lakeId), eq(treatmentModelRun.name, name)))
-    .orderBy(desc(treatmentRun.startedAt))
-    .limit(PAGE_SIZE)
-}
-
-type ModelRunRow = Awaited<ReturnType<typeof modelRunsOf>>[number]
-
-function modelRunViewOf(row: ModelRunRow): ModelRunView {
-  return ModelRunView.parse({ ...row, at: row.at?.toISOString() })
-}
-
-async function lastRunOf(tx: ReadTx, lakeId: LakeId | null): Promise<RunView | null> {
-  if (lakeId === null) return null
-  const [row] = await tx
-    .select({
-      ...getTableColumns(treatmentRun),
-      stoppedByName: memberNameColumn(treatmentRun.companyId, treatmentRun.stoppedBy),
-    })
-    .from(treatmentRun)
-    .where(eq(treatmentRun.lakeId, lakeId))
-    .orderBy(desc(treatmentRun.startedAt))
-    .limit(1)
-  if (row === undefined) return null
-  return RunView.parse({
-    state: row.state,
-    since: row.startedAt.toISOString(),
-    stopping: row.stoppedBy !== null,
-    at: row.endedAt?.toISOString(),
-    failure: row.failure,
-    stoppedBy: row.stoppedByName === null ? null : { name: row.stoppedByName },
-  })
+/** What a table shows of its runs: who reads it, its last run, its tests with their last results, and when it last built. */
+async function standingOf(
+  tx: ReadTx,
+  lakeId: LakeId | null,
+  business: Awaited<ReturnType<typeof businessModelsOf>>,
+  names: readonly string[],
+) {
+  const runs = await lastModelRunsOf(tx, lakeId, names)
+  const built = await lastBuiltOf(tx, lakeId, names)
+  return (
+    layer: 'tratado' | 'negocio',
+    name: LakeTableName,
+    tests: Readonly<{ of: readonly TreatTest[]; origin: 'MOLD' | 'VERSION' }>,
+  ) => {
+    const readBy = business
+      .filter((model) =>
+        model.active?.inputs.some((input) => input.layer === layer && input.table === name),
+      )
+      .map((model) => ({ layer: 'negocio' as const, table: model.name }))
+    const model = modelNameOf(layer, name)
+    const run = runs.find((each) => each.name === model)
+    const lastRun = run === undefined ? null : modelRunViewOf(run)
+    const builtAt = lastRun?.status === 'HELD' ? built.get(model) : undefined
+    return {
+      ...{ readBy, lastRun, tests: testViewsOf(tests.of, tests.origin, lastRun) },
+      lastBuiltAt: builtAt?.toISOString() ?? null,
+    }
+  }
 }
 
 export async function treatedTablesOf(
@@ -260,40 +261,34 @@ export async function treatedTablesOf(
     ...templates.map((table) => modelNameOf('tratado', table.name)),
     ...business.map((model) => modelNameOf('negocio', model.name)),
   ]
-  const runs = await lastModelRunsOf(tx, lake.lakeId, names)
-  function standing(layer: 'tratado' | 'negocio', name: LakeTableName) {
-    const readBy = business
-      .filter((model) =>
-        model.active?.inputs.some((input) => input.layer === layer && input.table === name),
-      )
-      .map((model) => ({ layer: 'negocio' as const, table: model.name }))
-    const run = runs.find((each) => each.name === modelNameOf(layer, name))
-    return { readBy, lastRun: run === undefined ? null : modelRunViewOf(run) }
-  }
+  const standing = await standingOf(tx, lake.lakeId, business, names)
   return {
     lake: lake.state,
     lastRun: await lastRunOf(tx, lake.lakeId),
     tables: [
-      ...templates.map(({ name, connectionId, columns, treated }) => ({
-        layer: 'tratado' as const,
-        name,
-        connectionId,
-        label: treated.label,
-        description: treated.description,
-        columns: treated.columns.map(({ column, as, cast }) => {
-          const copied = columns.find((each) => each.name === column)
-          return {
-            name: as,
-            type: treatedColumnType(cast, copied?.type ?? null),
-            description: copied?.description ?? null,
-          }
-        }),
-        ...standing('tratado', name),
-      })),
+      ...templates.map((template) => {
+        const { name, connectionId, columns, treated } = template
+        return {
+          layer: 'tratado' as const,
+          name,
+          connectionId,
+          label: treated.label,
+          description: treated.description,
+          columns: treated.columns.map(({ column, as, cast }) => {
+            const copied = columns.find((each) => each.name === column)
+            return {
+              name: as,
+              type: treatedColumnType(cast, copied?.type ?? null),
+              description: copied?.description ?? null,
+            }
+          }),
+          ...standing('tratado', name, { of: moldTestsOf(templates, template), origin: 'MOLD' }),
+        }
+      }),
       ...business.map(({ id, name, description, active, proposal }) => ({
         layer: 'negocio' as const,
         ...{ id, name, description, active, proposal },
-        ...standing('negocio', name),
+        ...standing('negocio', name, { of: active?.tests ?? [], origin: 'VERSION' }),
       })),
     ],
   }

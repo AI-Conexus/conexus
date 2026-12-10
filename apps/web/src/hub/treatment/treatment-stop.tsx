@@ -1,6 +1,6 @@
 import type { CompanyId } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { sentenceOf } from '../../platform/hub.ts'
 import { Alert } from '../../ui/alert.tsx'
 import { AlertDialog, AlertDialogContent } from '../../ui/alert-dialog.tsx'
@@ -20,6 +20,7 @@ export function StopRun(props: {
 }) {
   const { companyId, run } = props
   const stop = useMutation(sendTreatmentStop)
+  const cancel = useRef<HTMLButtonElement>(null)
   const [asking, setAsking] = useState(false)
   const [refused, setRefused] = useState<{ since: string; sentence: string } | null>(null)
   const refusal = refused?.since === run.since ? refused.sentence : null
@@ -46,12 +47,14 @@ export function StopRun(props: {
         </Alert>
       )}
       <AlertDialog open={asking} onOpenChange={(open) => open || setAsking(false)}>
-        <AlertDialogContent title={STOP_TITLE} description={STOP_LEAD}>
+        <AlertDialogContent title={STOP_TITLE} description={STOP_LEAD} initialFocus={cancel}>
           <div className="flex flex-wrap gap-md">
             <Button variant="danger-confirm" disabled={stop.isPending} onClick={() => void send()}>
               {STOP}
             </Button>
-            <Button onClick={() => setAsking(false)}>{CANCEL}</Button>
+            <Button ref={cancel} onClick={() => setAsking(false)}>
+              {CANCEL}
+            </Button>
           </div>
         </AlertDialogContent>
       </AlertDialog>

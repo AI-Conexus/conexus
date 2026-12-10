@@ -8,6 +8,7 @@ import { Button } from '../../ui/button.tsx'
 import { CodeBlock, CodeBlockContent, CodeBlockLine } from '../../ui/code-block.tsx'
 import { useMay } from './may.ts'
 import { sendApproval, useTreatedTables } from './queries.ts'
+import { LEVELS, matchSentence, TESTS, testName, WITHOUT_TESTS } from './tests-text.ts'
 import {
   APPROVE,
   APPROVE_EFFECT,
@@ -17,13 +18,14 @@ import {
   PROPOSAL_CHANGED,
   READS,
   refText,
+  SQL_LABEL,
 } from './text.ts'
 
-/** The SQL of a version, read-only, line by line. */
-export function Sql({ sql }: { sql: string }) {
+/** The SQL of a version, read-only, line by line; `label` names it where it is not the version's own. */
+export function Sql({ sql, label = SQL_LABEL }: { sql: string; label?: string }) {
   return (
     <CodeBlock>
-      <CodeBlockContent>
+      <CodeBlockContent role="region" aria-label={label} tabIndex={0}>
         {[...sql.split('\n').entries()].map(([at, line]) => (
           <CodeBlockLine key={at}>{line}</CodeBlockLine>
         ))}
@@ -49,6 +51,33 @@ export function Reads(props: { companyId: CompanyId; inputs: VersionView['inputs
         </li>
       ))}
     </ul>
+  )
+}
+
+/** The tests the version runs, each with its level, and the SELECT a Conferência compares with. */
+function VersionTests(props: { companyId: CompanyId; tests: VersionView['tests'] }) {
+  const tables = useTreatedTables(props.companyId).data?.tables ?? []
+  if (props.tests.length === 0) return <p className="text-text-2">{WITHOUT_TESTS}</p>
+  return (
+    <ul aria-label={TESTS} className="flex flex-col gap-sm">
+      {props.tests.map((test) => (
+        <li key={test.id} className="flex min-w-0 flex-col gap-xs">
+          <span className="wrap-anywhere">{`${testName(test, tables)} · ${LEVELS[test.level]}`}</span>
+          {test.kind === 'MATCH' && <Control test={test} />}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function Control({ test }: { test: Extract<VersionView['tests'][number], { kind: 'MATCH' }> }) {
+  const column = test.measure.kind === 'SUM' ? test.measure.column : ''
+  const sentence = matchSentence(test.measure.kind, column)
+  return (
+    <>
+      <span className="text-text-2">{sentence}</span>
+      <Sql sql={test.control} label={sentence} />
+    </>
   )
 }
 
@@ -117,6 +146,10 @@ export function Approve(props: {
               <div className="flex flex-col gap-sm">
                 <h3 className="font-medium">{READS}</h3>
                 <Reads companyId={companyId} inputs={shown.inputs} />
+              </div>
+              <div className="flex flex-col gap-sm">
+                <h3 className="font-medium">{TESTS}</h3>
+                <VersionTests companyId={companyId} tests={shown.tests} />
               </div>
             </>
           )}

@@ -26,6 +26,10 @@ export class HubFailure extends Error {
   /** The table a treatment refusal names, and where the SQL stops parsing, for the screen to show. */
   readonly table: string | undefined
   readonly position: ProblemPosition | undefined
+  /** The place, from 0, of the test of the request that a treatment refusal names. */
+  readonly test: number | undefined
+  /** The part of the body the refusal is for, as a JSON Pointer (`/tests/0/column`). */
+  readonly path: string | undefined
   /** The library's own `error.code` and the sentence of its row, for the failures the library's endpoints answer. */
   readonly authCode: string | undefined
   readonly text: string | undefined
@@ -42,6 +46,8 @@ export class HubFailure extends Error {
       agents?: ProblemAgents
       table?: string
       position?: ProblemPosition
+      test?: number
+      path?: string
       authCode?: string
       text?: string
     } = {},
@@ -57,6 +63,8 @@ export class HubFailure extends Error {
     this.agents = options.agents
     this.table = options.table
     this.position = options.position
+    this.test = options.test
+    this.path = options.path
     this.authCode = options.authCode
     this.text = options.text
   }
@@ -93,5 +101,7 @@ export function failureOfProblem(body: unknown): HubFailure {
     agents: problem.data.agents,
     table: problem.data.table,
     position: problem.data.position,
+    test: problem.data.test,
+    path: problem.data.path,
   })
 }

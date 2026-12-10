@@ -60,7 +60,7 @@ test('Novo tratamento envia o nome, a descrição e o SQL, e abre a proposta à 
   expect(sent.map(({ method, body }) => ({ method, body }))).toEqual([
     {
       method: 'POST',
-      body: { name: 'venda', description: 'Nota que virou venda', sql: SQL },
+      body: { name: 'venda', description: 'Nota que virou venda', sql: SQL, tests: [] },
     },
   ])
 })
@@ -234,19 +234,29 @@ test('Propor mudança abre o formulário com o SQL da versão ligada e envia a n
     {
       method: 'POST',
       path: `/api/companies/${'a'.repeat(32)}/data/treated/models/${MODEL_ID}/versions`,
-      body: { description: 'O que conta como venda', sql: `${SQL}\nwhere status <> 'C'` },
+      body: {
+        description: 'O que conta como venda',
+        sql: `${SQL}\nwhere status <> 'C'`,
+        tests: [],
+      },
     },
   ])
   expect(screen.getByRole('button', { name: 'Ligar' })).toBeTruthy()
 })
 
-test('sem versão ligada, Propor mudança abre o formulário vazio, mesmo com uma proposta esperando', async () => {
+test('sem versão ligada, Propor mudança abre com o SQL da proposta que espera o sim', async () => {
   const waiting = version({ number: 1, sql: 'select 2' })
   const { view } = openTreatment(server, { path: `${LIST}/business/${MODEL_ID}` })
   view.models[MODEL_ID] = modelOf({ versions: [waiting] })
   view.list = listOf({ tables: [venda({ proposal: waiting })] })
   const form = await openForm('Propor mudança')
-  expect(form.getByRole('textbox', { name: 'SQL' })).toHaveProperty('value', '')
+  expect(form.getByRole('textbox', { name: 'SQL' })).toHaveProperty('value', 'select 2')
+})
+
+test('o campo SQL é de código: sem correção ortográfica', async () => {
+  openTreatment(server, withBound())
+  const form = await openForm('Propor mudança')
+  expect(form.getByRole('textbox', { name: 'SQL' }).getAttribute('spellcheck')).toBe('false')
 })
 
 test('uma proposta ao mesmo tempo diz que a versão já não é a de agora, e o que foi digitado fica', async () => {

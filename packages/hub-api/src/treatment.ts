@@ -3,6 +3,7 @@ import { CompanyId } from './companies.ts'
 import { ConnectionId } from './connectors.ts'
 import { LakeTableName } from './lake-copies.ts'
 import { defineOperation } from './operation.ts'
+import { TestEnd, TestView, TREATMENT_TESTS_MAX, TreatTest } from './treatment-tests.ts'
 
 export const TreatmentModelId = z.uuid().brand('TreatmentModelId')
 export type TreatmentModelId = z.infer<typeof TreatmentModelId>
@@ -28,66 +29,6 @@ export const TableRef = z.object({
 })
 export type TableRef = z.infer<typeof TableRef>
 
-/** A person's SQL that dbt would not read as a template. A regex, so the JSON Schema carries it and the task refuses it too. */
-export const NoTemplate = /^(?![\s\S]*\{[{%#])[\s\S]+$/
-
-/** `BLOCK` keeps the published table when the test fails; `WARN` swaps and says so. */
-export const TestLevel = z.enum(['BLOCK', 'WARN'])
-export type TestLevel = z.infer<typeof TestLevel>
-export const TestId = z
-  .string()
-  .regex(/^[a-z][a-z0-9_]{0,79}$/)
-  .brand('TestId')
-export type TestId = z.infer<typeof TestId>
-const TestColumn = z.string().regex(/^[a-z][a-z0-9_]{0,59}$/)
-/** dbt renders a generic test's arguments as Jinja, and one that reads like `env_var(...)` as a
- * call (`dbt/clients/jinja.py:236-250`, dbt-core 1.12.7): a value is refused both. */
-const TestValue = z
-  .string()
-  .max(100)
-  .regex(/^(?![\s\S]*\{[{%#])(?!\s*(?:env_var|ref|var|source|doc)\s*\()[\s\S]*$/)
-
-export const TreatTest = z.discriminatedUnion('kind', [
-  z.object({ id: TestId, level: TestLevel, kind: z.literal('NOT_NULL'), column: TestColumn }),
-  z.object({
-    id: TestId,
-    level: TestLevel,
-    kind: z.literal('UNIQUE'),
-    columns: z.array(TestColumn).min(1).max(8),
-  }),
-  z.object({
-    id: TestId,
-    level: TestLevel,
-    kind: z.literal('ACCEPTED_VALUES'),
-    column: TestColumn,
-    values: z.array(TestValue).min(1).max(100),
-  }),
-  z.object({
-    id: TestId,
-    level: TestLevel,
-    kind: z.literal('RELATIONSHIP'),
-    column: TestColumn,
-    /** Checked against the published table, with no edge between the two models. */
-    to: z.object({
-      layer: z.enum(['tratado', 'negocio']),
-      table: LakeTableName,
-      column: TestColumn,
-    }),
-  }),
-  z.object({
-    id: TestId,
-    level: TestLevel,
-    kind: z.literal('MATCH'),
-    measure: z.discriminatedUnion('kind', [
-      z.object({ kind: z.literal('COUNT') }),
-      z.object({ kind: z.literal('SUM'), column: TestColumn }),
-    ]),
-    /** One SELECT over `current` that returns one number, compared with the measure. */
-    control: z.string().max(5_000).regex(NoTemplate),
-  }),
-])
-export type TreatTest = z.infer<typeof TreatTest>
-
 export const TREATMENT_DESCRIPTION_MAX = 500
 export const TREATMENT_SQL_MAX = 20_000
 const Description = z.string().max(TREATMENT_DESCRIPTION_MAX)
@@ -100,6 +41,7 @@ export const VersionView = z.object({
   sql: z.string(),
   inputs: z.array(TableRef),
   hash: VersionHash,
+  tests: z.array(TreatTest),
   /** The person's name. */
   proposedBy: z.string(),
   proposedAt: At,
@@ -110,14 +52,20 @@ export const VersionView = z.object({
 export type VersionView = z.infer<typeof VersionView>
 
 export const ModelRunView = z.discriminatedUnion('status', [
-  z.object({ status: z.literal('BUILT'), rows: z.int().min(0), at: At }),
+  z.object({
+    status: z.literal('BUILT'),
+    rows: z.int().min(0),
+    /** Absent in a run written before the tests existed. */
+    tests: z.array(TestEnd).optional(),
+    at: At,
+  }),
   z.object({
     status: z.literal('FAILED'),
     failure: z.string(),
     line: z.int().min(1).nullable(),
     at: At,
   }),
-  z.object({ status: z.literal('HELD'), at: At }),
+  z.object({ status: z.literal('HELD'), tests: z.array(TestEnd), at: At }),
   z.object({ status: z.literal('SKIPPED'), at: At }),
 ])
 export type ModelRunView = z.infer<typeof ModelRunView>
@@ -152,6 +100,10 @@ export const TreatedTable = z.discriminatedUnion('layer', [
     ),
     readBy: z.array(TableRef),
     lastRun: ModelRunView.nullable(),
+    /** The mold's tests, each with its last result. */
+    tests: z.array(TestView),
+    /** While the last run is `HELD`, the end of the last run that built; else null. */
+    lastBuiltAt: At.nullable(),
   }),
   z.object({
     layer: z.literal('negocio'),
@@ -164,6 +116,10 @@ export const TreatedTable = z.discriminatedUnion('layer', [
     proposal: VersionView.nullable(),
     readBy: z.array(TableRef),
     lastRun: ModelRunView.nullable(),
+    /** The active version's tests, each with its last result. */
+    tests: z.array(TestView),
+    /** While the last run is `HELD`, the end of the last run that built; else null. */
+    lastBuiltAt: At.nullable(),
   }),
 ])
 export type TreatedTable = z.infer<typeof TreatedTable>
@@ -195,6 +151,7 @@ export const ProposeTreatment = z.object({
   name: LakeTableName,
   description: Description,
   sql: Sql,
+  tests: z.array(TreatTest).max(TREATMENT_TESTS_MAX).default([]),
 })
 export type ProposeTreatment = z.infer<typeof ProposeTreatment>
 
@@ -206,7 +163,11 @@ export const ProposedTreatment = z.object({
 })
 export type ProposedTreatment = z.infer<typeof ProposedTreatment>
 
-export const ProposeTreatmentVersion = z.object({ sql: Sql, description: Description })
+export const ProposeTreatmentVersion = z.object({
+  sql: Sql,
+  description: Description,
+  tests: z.array(TreatTest).max(TREATMENT_TESTS_MAX).default([]),
+})
 export type ProposeTreatmentVersion = z.infer<typeof ProposeTreatmentVersion>
 
 const InCompany = z.object({ companyId: CompanyId })
@@ -226,6 +187,7 @@ const PROPOSE = [
   'TREATMENT_INPUT_UNQUALIFIED',
   'TREATMENT_INPUT_UNKNOWN',
   'TREATMENT_INPUT_CYCLE',
+  'TREATMENT_TEST_INVALID',
 ] as const
 
 export const listTreatedTables = defineOperation({
@@ -258,6 +220,7 @@ export const proposeTreatment = defineOperation({
   path: '/api/companies/{companyId}/data/treated/models',
   bodyLimit: PROPOSAL_BODY,
   input: { params: InCompany, body: ProposeTreatment },
+  namesRefusedPath: true,
   success: { status: 201, body: ProposedTreatment },
   failures: [...PROPOSE, 'TREATMENT_NAME_TAKEN'],
 })
@@ -270,6 +233,7 @@ export const proposeTreatmentVersion = defineOperation({
   path: '/api/companies/{companyId}/data/treated/models/{modelId}/versions',
   bodyLimit: PROPOSAL_BODY,
   input: { params: OfModel, body: ProposeTreatmentVersion },
+  namesRefusedPath: true,
   success: { status: 201, body: VersionView },
   failures: [...PROPOSE, 'TREATMENT_VERSION_CHANGED'],
 })

@@ -4,8 +4,10 @@ import { AutomationFailureCode } from './automations.ts'
 import { CompanyId, Next, Page } from './companies.ts'
 import { ConversationId } from './conversations.ts'
 import type { FailureCode } from './failures.ts'
+import { LakeTableName } from './lake-copies.ts'
 import { ProjectId } from './library-ids.ts'
 import { defineOperation } from './operation.ts'
+import { TreatmentModelId } from './treatment.ts'
 
 export const NotificationId = z.uuid().brand('NotificationId')
 export type NotificationId = z.infer<typeof NotificationId>
@@ -22,7 +24,17 @@ const OfAutomation = {
   projectId: ProjectId.nullable(),
 }
 
-/** What the Hub tells a person: an automation's run ended (step 24.2). */
+/** The table a treatment notice is about, as the screen opens it: the Tratado one by its name, the Negócio one by its id. */
+const NoticedTable = z.discriminatedUnion('layer', [
+  z.object({ layer: z.literal('tratado'), name: LakeTableName, label: z.string() }),
+  z.object({ layer: z.literal('negocio'), name: LakeTableName, id: TreatmentModelId }),
+])
+export type NoticedTable = z.infer<typeof NoticedTable>
+
+/** `table` is null once the table left: the notice stays and opens the company's page. */
+const OfTreatment = { ...OfNotification, table: NoticedTable.nullable() }
+
+/** What the Hub tells a person: an automation's run ended (step 24.2), or a treated table held or came back. */
 export const NotificationRow = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('AUTOMATION_DONE'),
@@ -36,6 +48,8 @@ export const NotificationRow = z.discriminatedUnion('kind', [
     conversationId: ConversationId.nullable(),
   }),
   z.object({ kind: z.literal('AUTOMATION_PAUSED'), ...OfAutomation }),
+  z.object({ kind: z.literal('TREATMENT_HELD'), ...OfTreatment }),
+  z.object({ kind: z.literal('TREATMENT_BACK'), ...OfTreatment }),
 ])
 export type NotificationRow = z.infer<typeof NotificationRow>
 
@@ -70,6 +84,18 @@ export function automationPath(
   return projectId === null
     ? `/companies/${companyId}/automations/${automationId}`
     : `/companies/${companyId}/projects/${projectId}/automations/${automationId}`
+}
+
+/** Where a treated table opens in Dados: a Tratado one by its name, a Negócio one by its id (code C26). */
+export function noticedTablePath(companyId: CompanyId, table: NoticedTable): string {
+  switch (table.layer) {
+    case 'tratado':
+      return `/companies/${companyId}/data/treated/${table.name}`
+    case 'negocio':
+      return `/companies/${companyId}/data/business/${table.id}`
+    default:
+      return table satisfies never
+  }
 }
 
 const InCompany = z.object({ companyId: CompanyId })
