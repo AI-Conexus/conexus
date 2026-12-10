@@ -145,9 +145,8 @@ export type CloseDeps = {
   retrySet?: () => void
   /** The queue's consumer, told of each round closed (`lake-queue.ts`). */
   watch?: Readonly<{ ended(run: LakeRunId): void }>
-  /** The treatment, told of each copy that ends complete; the lake's marks, of each round closed. */
+  /** The treatment, told of each copy that ends complete. */
   treatment?: () => Pick<TreatmentHooks, 'afterCopy'>
-  lakeChanged?: (companyId: CompanyId) => void
 }
 
 function instantOf(said: string | null | undefined): Date | null {
@@ -296,10 +295,11 @@ export async function closeLakeRun(
     return { won: { connectionId, end, by, tried }, lake: await lakeOf(tx, at.companyId) }
   })
   const of = { companyId: at.companyId, runId: close.run }
-  if (closed.won === null)
-    return { kind: 'ALREADY_CLOSED', parameter: await parameterGone(deps, closed.lake, of) }
+  if (closed.won === null) {
+    const parameter = await parameterGone(deps, closed.lake, of)
+    return { kind: 'ALREADY_CLOSED', parameter }
+  }
   deps.watch?.ended(close.run)
-  deps.lakeChanged?.(at.companyId)
   const { connectionId, end, by, tried } = closed.won
   if (tried) deps.retrySet?.()
   const fields = { ...of, connectionId, cause: close.cause }

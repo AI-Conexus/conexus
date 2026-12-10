@@ -1,5 +1,4 @@
 import { join } from 'node:path'
-import type { CompanyId } from '@conexus/hub-api'
 import { getStatus } from '@conexus/hub-api'
 import type { FastifyInstance } from 'fastify'
 import { builderOf } from './builder-of.ts'
@@ -19,8 +18,8 @@ import {
 } from './hub/apps/public.ts'
 import { createAudit } from './hub/audit/public.ts'
 import type { Connectors, ConnectorTuning } from './hub/connectors/public.ts'
-import { companiesWithConnections, createConnectors } from './hub/connectors/public.ts'
-import { lakeCopiesOf, lakeOf, markedTablesOf } from './hub/copies/public.ts'
+import { createConnectors } from './hub/connectors/public.ts'
+import { lakeCopiesOf, markedTablesOf } from './hub/copies/public.ts'
 import type { DataDeps } from './hub/data/public.ts'
 import { createCompanyData, createDataReads, recordRead } from './hub/data/public.ts'
 import type { Identity } from './hub/identity/public.ts'
@@ -30,10 +29,10 @@ import { createProjects } from './hub/projects/public.ts'
 import type { StartClock } from './hub/runs/public.ts'
 import type { Status } from './hub/status/public.ts'
 import { createStatus } from './hub/status/public.ts'
-import { createTreatment, modelNamesOf } from './hub/treatment/public.ts'
+import { createTreatment } from './hub/treatment/public.ts'
 import type { BuilderDeps } from './mastra/index.ts'
 import { mountStudio } from './mastra/index.ts'
-import type { CopyQueue, CopyTasks, LakeGrants, LakeStacks, LakeTables } from './platform/aws.ts'
+import type { CopyQueue, CopyTasks, LakeStacks, LakeTables } from './platform/aws.ts'
 import { createAws, subjectPortsOf } from './platform/aws.ts'
 import type { CloudflareApps } from './platform/cloudflare.ts'
 import { createCloudflareApps } from './platform/cloudflare.ts'
@@ -68,11 +67,6 @@ const WEB_ROOT = join(import.meta.dirname, '..', '..', 'web', 'dist')
 
 // Within the 15 s shutdown deadline: each live provider token's logout gets this long.
 const SHUTDOWN_LOGOUT_MS = 5_000
-/** What the lake's marks read of the copies, the treatment and the connectors (access imports none). */
-const LAKE_SOURCES = {
-  ...{ lakeOf, tablesOf: markedTablesOf, modelsOf: modelNamesOf },
-  companies: companiesWithConnections,
-}
 /** `webRoot` is where the built screens are; without them `/` answers 404. */
 export async function createHub(
   config: Config,
@@ -137,8 +131,6 @@ type SubjectDeps = {
   copyTasks: CopyTasks
   copyQueue: CopyQueue
   lakeTables: LakeTables
-  /** The lake's marks in Lake Formation, through each lake's granter (card #1647). */
-  lakeGrants: LakeGrants
   /** A test's clock for a disconnection's wait on its copy task's stop (`test-lake-copy.ts`). */
   copyStopWait?: StartClock
   companyPostgres: CompanyPostgres
@@ -204,14 +196,10 @@ export function subjectsOf(deps: SubjectDeps) {
     markedTablesOf,
   })
   const lake = { ...deps, identity, source: connectors.copies, apps }
-  // The treatment and the lake's marks come below, over the copies' queue; a copy ends long after.
-  function lakeChanged(companyId: CompanyId) {
-    lakeGrants.askReconcile(companyId)
-  }
+  // The treatment comes below, over the copies' queue; a copy ends long after.
   const { lakeRuns, lakeCopies, lakeClock } = lakeCopiesOf({
     ...lake,
     treatment: () => treatment.hooks,
-    lakeChanged,
   })
   const treatment = createTreatment({
     ...{ database, identity, log, source: connectors.copies, tasks: deps.copyTasks },
@@ -219,12 +207,9 @@ export function subjectsOf(deps: SubjectDeps) {
       treatable: config.aws.treatable,
       watch: () => lakeRuns.watch,
       notify: notifications.notify,
-      lakeChanged,
-      marksOf: (...args) => lakeGrants.marksOfTables(...args),
     },
   })
-  const grants = { ...deps, sources: connectors.access, lakeSources: LAKE_SOURCES }
-  const { access, dataGrants, lakeGrants } = accessOf(grants)
+  const { access, dataGrants } = accessOf({ ...deps, sources: connectors.access })
   const { data, dataReads } = dataOf({
     ...{ database, identity, log, access, projects: projects.ports },
     connectors: () => connectors,
@@ -234,7 +219,7 @@ export function subjectsOf(deps: SubjectDeps) {
     ...{ projects, operations, lakes, apps, modelAccounts, access, dataReads },
     ...{ conversations, notifications, connectors, data, audit, dataGrants },
     ...{ ownedConversations: owned, releaseConversations },
-    ...{ lakeRuns, lakeClock, lakeCopies, network, treatment, lakeGrants },
+    ...{ lakeRuns, lakeClock, lakeCopies, network, treatment },
   }
 }
 
@@ -291,7 +276,6 @@ async function runServer(): Promise<void> {
       // The passes at start run after the Hub answers: a Cloudflare or Neon out never keeps it down.
       void apps.repair().catch((error: unknown) => logFailure(log, databaseFailure(error)))
       void subjects.treatment.sweepAll()
-      subjects.lakeGrants.everyHour()
       void projects
         .nameDatabases()
         .catch((error: unknown) => logFailure(log, databaseFailure(error)))

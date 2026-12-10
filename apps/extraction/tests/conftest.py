@@ -132,13 +132,6 @@ def metadata(monkeypatch: pytest.MonkeyPatch) -> Iterator[Metadata]:
     server.shutdown()
 
 
-@dataclass(frozen=True)
-class Grant:
-    entries: list[dict[str, t.Any]]
-    renames: int
-    drops: int
-
-
 @dataclass
 class Aws:
     parameters: dict[str, str] = field(default_factory=dict)
@@ -152,24 +145,6 @@ class Aws:
     progress: list[str] = field(default_factory=list)
     refuse_progress: int = 0
     hang_progress: threading.Event | None = None
-    # Each `BatchGrantPermissions` as sent, with how many renames and drops had been asked by then.
-    grants: list[Grant] = field(default_factory=list)
-    refuse_grants: bool = False
-
-    def grant(self, request: dict[str, t.Any]) -> tuple[dict[str, t.Any], str]:
-        """Lake Formation answers a refused grant inside an HTTP 200 (U3's recordings)."""
-        assert self.athena is not None
-        drops = [sql for sql in self.athena.statements if sql.startswith("DROP TABLE")]
-        self.grants.append(
-            Grant(request["Entries"], renames=len(self.athena.renames), drops=len(drops))
-        )
-        name = (
-            "batch-grant-permissions-tabela-ausente"
-            if self.refuse_grants
-            else "batch-grant-permissions"
-        )
-        answer = recording(name)
-        return answer, answer["body"]
 
     def put(self, path: str, text: str) -> tuple[dict[str, t.Any], str]:
         if path.endswith("-progress.json"):
@@ -261,9 +236,7 @@ def aws(monkeypatch: pytest.MonkeyPatch) -> Iterator[Aws]:
         def do_POST(self) -> None:
             sent = self.rfile.read(int(self.headers["Content-Length"]))
             target = self.headers["X-Amz-Target"]
-            if self.path == "/BatchGrantPermissions":
-                self._send(*state.grant(json.loads(sent)))
-            elif target is None:
+            if target is None:
                 assert urllib.parse.parse_qs(sent.decode())["Action"] == ["GetCallerIdentity"]
                 caller = recorded_answer("treat-first-build", "GetCallerIdentity")
                 self._send(caller, caller["body"])
@@ -291,7 +264,6 @@ def aws(monkeypatch: pytest.MonkeyPatch) -> Iterator[Aws]:
         "AWS_ENDPOINT_URL_STS": origin,
         "AWS_ENDPOINT_URL_S3": origin,
         "AWS_ENDPOINT_URL_S3TABLES": origin,
-        "AWS_ENDPOINT_URL_LAKEFORMATION": origin,
         "AWS_ACCESS_KEY_ID": "AKIAINVENTED00000001",
         "AWS_SECRET_ACCESS_KEY": "invented",
         "AWS_REGION": REGION,

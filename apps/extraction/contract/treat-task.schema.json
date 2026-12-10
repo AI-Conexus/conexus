@@ -283,19 +283,9 @@
                 "required": ["start", "end", "model"],
                 "additionalProperties": false
               }
-            },
-            "marks": {
-              "default": [],
-              "maxItems": 500,
-              "type": "array",
-              "items": {
-                "type": "string",
-                "maxLength": 2000,
-                "pattern": "^context\\.iam\\.principalTags\\.hasTag\\(\"conexus-empresa\"\\) && "
-              }
             }
           },
-          "required": ["name", "layer", "table", "sql", "after", "tests", "reads", "marks"],
+          "required": ["name", "layer", "table", "sql", "after", "tests", "reads"],
           "additionalProperties": false
         }
       },

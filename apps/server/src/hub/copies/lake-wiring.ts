@@ -1,4 +1,3 @@
-import type { CompanyId } from '@conexus/hub-api'
 import type { CopyQueue, CopyTasks, LakeStacks, LakeTables } from '../../platform/aws.ts'
 import type { Config } from '../../platform/config.ts'
 import type { Database } from '../../platform/database.ts'
@@ -34,8 +33,6 @@ export function lakeCopiesOf(deps: {
   copyStopWait?: StartClock
   /** The treatment, made after the copies; its runs end through the copies' queue. */
   treatment: () => TreatmentHooks
-  /** The lake's marks, made after the copies, told of each round closed. */
-  lakeChanged: (companyId: CompanyId) => void
 }) {
   const { database, log, source } = deps
   function companies() {
@@ -46,7 +43,7 @@ export function lakeCopiesOf(deps: {
     tables: deps.lakeTables,
     treatable: deps.config.aws.treatable,
     ...{ queue: deps.copyQueue, companies },
-    ...{ treatment: deps.treatment, lakeChanged: deps.lakeChanged },
+    treatment: deps.treatment,
     retrySet: () => void lakeClock.wake(),
   })
   const lakeClock = createLakeClock({

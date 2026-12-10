@@ -10,11 +10,9 @@ import {
   TreatTest,
 } from '@conexus/hub-api'
 import { z } from 'zod'
-import { TAG_COMPANY } from '../../platform/aws-names.ts'
 import { AwsRegion } from '../../platform/config-aws.ts'
 import { LakeArea } from '../../platform/lake-areas.ts'
 import { taskOutcome } from '../../platform/task-outcome.ts'
-import { isReadersMark } from '../access/public.ts'
 
 export const ModelName = z.string().regex(MODEL_NAME_PATTERN).brand('ModelName')
 export type ModelName = z.infer<typeof ModelName>
@@ -23,11 +21,6 @@ export type ModelName = z.infer<typeof ModelName>
 export function modelNameOf(layer: string, table: string) {
   return `${layer}__${table}`
 }
-
-/** The shape of a mark: the company's clause first, which `entry.py` and the spec's refinement check. */
-const COMPANY_CLAUSE_FIRST = new RegExp(
-  `^context\\.iam\\.principalTags\\.hasTag\\("${TAG_COMPANY}"\\) && `,
-)
 
 /** A table name written in `sql` that names a model of `after`; `end` is exclusive, in UTF-16 units. */
 const Read = z.object({ start: z.int().min(0), end: z.int().min(1), model: ModelName })
@@ -42,8 +35,6 @@ export const TreatModel = z
     tests: z.array(TreatTest).max(TREATMENT_TESTS_MAX).default([]),
     /** Where the task writes the candidate of a model rebuilt in the same run. */
     reads: z.array(Read).default([]),
-    /** The conditions of this table's readers (`conditionOf`), which the task grants again after each swap. */
-    marks: z.array(z.string().max(2_000).regex(COMPANY_CLAUSE_FIRST)).max(500).default([]),
   })
   .superRefine(({ sql, after, reads }, context) => {
     const sorted = reads.toSorted((a, b) => a.start - b.start)
@@ -65,7 +56,7 @@ export const TreatTaskSpec = z
     models: z.array(TreatModel).min(1).max(200),
     select: z.array(ModelName).min(1),
   })
-  .superRefine(({ companyId, models, select }, context) => {
+  .superRefine(({ models, select }, context) => {
     const names = new Set(models.map((model) => model.name))
     function refuse(field: 'models' | 'select', message: string) {
       context.addIssue({ code: 'custom', path: [field], message })
@@ -75,11 +66,6 @@ export const TreatTaskSpec = z
       refuse('models', 'after names a model outside models')
     if (select.some((name) => !names.has(name)))
       refuse('select', 'select names a model outside models')
-    function foreign({ marks }: TreatModel) {
-      return marks.some((mark) => !isReadersMark(companyId, mark))
-    }
-    if (models.some(foreign))
-      refuse('models', 'a mark is not a reader condition of the run company')
   })
 export type TreatTaskSpec = z.infer<typeof TreatTaskSpec>
 

@@ -247,8 +247,6 @@ class TreatModel(t.TypedDict):
     after: list[str]
     tests: list[TreatTest]
     reads: list[Read]
-    # The Lake Formation conditions of the readers of this table, each from the Hub's `conditionOf`.
-    marks: list[str]
 
 
 class TreatSpec(t.TypedDict):
