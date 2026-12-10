@@ -33,7 +33,7 @@ const READ: Read = {
 const SHORT = { requestMs: 2_000, callMs: { TABLE: 600, QUERY: 600 } }
 
 async function asked(t: TestContext, script: Script, read = READ, deadlines?: typeof SHORT) {
-  const world = await awsAt(t, scripted(script), undefined, deadlines)
+  const world = await awsAt(t, scripted(script), undefined, undefined, deadlines)
   return { ...world, answer: await world.reads.read(AT, TAGS, read) }
 }
 

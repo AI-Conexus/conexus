@@ -18,6 +18,7 @@ import { Failure, logFailure } from '../../platform/failure.ts'
 import { targetOf } from './data-grants.ts'
 import type { LakeReader } from './lake-conditions.ts'
 import { conditionOf } from './lake-conditions.ts'
+import { lookedAt } from './lake-sight.ts'
 import { dataGrant } from './tables.ts'
 
 /** Where a mark stands in the lake: an area's every table, or one table of it. */
@@ -59,8 +60,7 @@ export type LakeGrantDeps = Readonly<{
 }>
 
 const LAKE_KINDS = ['LAYER', 'LAKE_TABLE', 'TREATMENT_MODEL'] as const
-// Lake Formation's listings run four at a time, as its batches (the study's M9).
-const AT_ONCE = 4
+const NONE = { done: 0, failed: 0, codes: [] } as const
 /** The marks are made the grants' again each hour: what a trigger missed, or AWS undid, heals. */
 const EVERY_HOUR_MS = 60 * 60_000
 /** The clock that never keeps the Hub up. */
@@ -147,19 +147,6 @@ async function lakeMarksOf(
   return { marks, tables }
 }
 
-async function eachAtMost<T, R>(items: readonly T[], work: (item: T) => Promise<R>): Promise<R[]> {
-  const answers: R[] = []
-  let next = 0
-  async function worker(): Promise<void> {
-    for (let index = next++; index < items.length; index = next++) {
-      const item = items[index]
-      if (item !== undefined) answers[index] = await work(item)
-    }
-  }
-  await Promise.all(Array.from({ length: Math.min(AT_ONCE, items.length) }, worker))
-  return answers
-}
-
 async function readMarks(deps: LakeGrantDeps, companyId: CompanyId) {
   const scope = { kind: 'COMPANY', companyId, personId: null } as const
   return deps.database.read(scope, async (tx) => {
@@ -174,7 +161,8 @@ async function readMarks(deps: LakeGrantDeps, companyId: CompanyId) {
  * The lake's grants made the marks' (dbt's `apply_grants`: diff what stands against what is wanted,
  * then grant and revoke). The marks are read in one short transaction and AWS is called outside
  * it. Only a grant under this company's clause is the marks' to revoke: the granter's own, the
- * readers' `DESCRIBE` and any other principal's stay.
+ * readers' `DESCRIBE` and any other principal's stay. A place the granter could not see whole
+ * counts as one failure, whatever is wanted or stands there: a revoke it skipped is never a success.
  */
 async function reconcileLake(
   deps: LakeGrantDeps,
@@ -183,18 +171,14 @@ async function reconcileLake(
   const read = await readMarks(deps, companyId)
   if (read === null) return 'NO_LAKE'
   const { at, marks } = read
-  const { sights, codes: unseen } = await deps.grants.see(at, marks.tables)
-  const seen = marks.tables.filter((_, index) => sights[index] === 'SEEN')
-  const absent = new Set(
-    marks.tables.filter((_, index) => sights[index] === 'ABSENT').map(placeKey),
-  )
   const areas = LAKE_LAYERS.map((area) => ({ kind: 'AREA', area }) as const)
-  const places: LakePlace[] = [...areas, ...seen]
-  const listings = await eachAtMost(places, (place) => deps.grants.list(at, place))
-  const listed = new Set(places.filter((_, i) => listings[i]?.kind === 'DONE').map(placeKey))
+  const places: LakePlace[] = [...areas, ...marks.tables]
+  const { looked, codes: unseen } = await lookedAt(deps.grants, at, places)
+  const listed = new Set(places.filter((_, i) => looked[i]?.kind === 'LISTED').map(placeKey))
+  const blind = looked.filter((each) => each.kind === 'BLIND').length
   const company = conditionOf(companyId, { kind: 'COMPANY' })
-  const found = listings
-    .flatMap((listing) => (listing?.kind === 'DONE' ? listing.value : []))
+  const found = looked
+    .flatMap((each) => (each.kind === 'LISTED' ? each.grants : []))
     .filter(({ expression }) => expression === company || expression.startsWith(`${company} && `))
   const wanted = desiredGrants(companyId, marks).map((grant) => ({
     place: grant.resource,
@@ -202,25 +186,22 @@ async function reconcileLake(
   }))
   const standing = new Map(found.map((grant) => [grantKey(grant), grant]))
   const wantedKeys = new Set(wanted.map(grantKey))
-  const unknown = wanted.filter(
-    ({ place }) => !listed.has(placeKey(place)) && !absent.has(placeKey(place)),
-  )
   const toGrant = wanted.filter(
     (grant) =>
       listed.has(placeKey(grant.place)) && standing.get(grantKey(grant))?.permissions.length !== 2,
   )
   const toRevoke: ListedGrant[] = found.filter((grant) => !wantedKeys.has(grantKey(grant)))
-  const [granted, revoked] = await Promise.all([
-    toGrant.length === 0 ? { done: 0, failed: 0, codes: [] } : deps.grants.grant(at, toGrant),
-    toRevoke.length === 0 ? { done: 0, failed: 0, codes: [] } : deps.grants.revoke(at, toRevoke),
-  ])
+  // One after the other: two batches that write one table at once fail (measured, #1647 G2).
+  const granted = toGrant.length === 0 ? NONE : await deps.grants.grant(at, toGrant)
+  const revoked = toRevoke.length === 0 ? NONE : await deps.grants.revoke(at, toRevoke)
   const reconciled = {
     granted: granted.done,
     revoked: revoked.done,
-    failed: granted.failed + revoked.failed + unknown.length,
+    failed: granted.failed + revoked.failed + blind,
   }
+  const seen = marks.tables.filter((table) => listed.has(placeKey(table))).length
   deps.log.info(
-    { companyId, ...reconciled, tables: marks.tables.length, seen: seen.length },
+    { companyId, ...reconciled, tables: marks.tables.length, seen },
     'LAKE_GRANTS_RECONCILED',
   )
   if (reconciled.failed > 0) {

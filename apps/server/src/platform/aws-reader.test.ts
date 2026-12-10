@@ -157,6 +157,7 @@ test('leitor: sair do cache não corta a leitura em andamento de outro: quem pas
     },
     undefined,
     undefined,
+    undefined,
     1,
   )
   const first = reads.read(AT, MANAGER, READ)

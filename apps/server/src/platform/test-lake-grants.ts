@@ -1,6 +1,13 @@
 import { LakeTableName } from '@conexus/hub-api'
 import { z } from 'zod'
-import type { ConditionalGrant, LakeGrants, LakePlace, LakeWhere, ListedGrant } from './aws.ts'
+import type {
+  ConditionalGrant,
+  LakeGrants,
+  LakePlace,
+  LakeWhere,
+  ListedGrant,
+  Listing,
+} from './aws.ts'
 import { GrantArea } from './aws.ts'
 
 type Call = 'see' | 'list' | 'grant' | 'revoke'
@@ -17,13 +24,13 @@ function lakeOfMemory() {
   const calls: { call: Call; lake: string }[] = []
   const held: PromiseWithResolvers<void>[] = []
   const state: {
-    holding: boolean
+    holding: readonly Call[] | null
     failing: boolean
     blind: string | false
     running: number
     mostAtOnce: number
   } = {
-    holding: false,
+    holding: null,
     failing: false,
     blind: false,
     running: 0,
@@ -31,6 +38,8 @@ function lakeOfMemory() {
   }
   return {
     tables: new Set<string>(),
+    /** The tables whose own grant the granter holds, so whose grants it lists. */
+    sighted: new Set<string>(),
     grants: new Map<string, ListedGrant>(),
     calls,
     held,
@@ -46,7 +55,7 @@ function keyOf(at: LakeWhere, grant: ConditionalGrant): string {
 async function entered<T>(memory: Memory, call: Call, at: LakeWhere, work: () => T): Promise<T> {
   memory.calls.push({ call, lake: at.lake })
   if (memory.state.failing) throw new Error('the adapter failed')
-  if (memory.state.holding) {
+  if (memory.state.holding?.includes(call) === true) {
     const wait = Promise.withResolvers<void>()
     memory.held.push(wait)
     await wait.promise
@@ -54,8 +63,18 @@ async function entered<T>(memory: Memory, call: Call, at: LakeWhere, work: () =>
   return work()
 }
 
+function listingOf(memory: Memory, at: LakeWhere, place: LakePlace): Listing {
+  const where = `${at.lake} ${placeKey(place)}`
+  if (place.kind === 'TABLE' && !memory.tables.has(where)) return { kind: 'ABSENT' }
+  if (place.kind === 'TABLE' && !memory.sighted.has(where)) return { kind: 'HIDDEN' }
+  const grants = [...memory.grants]
+    .filter(([key]) => key.startsWith(`${where} `))
+    .map(([, grant]) => grant)
+  return { kind: 'WHOLE', grants }
+}
+
 function portOn(memory: Memory): LakeGrants {
-  const { tables, grants, state } = memory
+  const { tables, sighted, grants, state } = memory
   return {
     async see(at, asked) {
       state.running += 1
@@ -63,10 +82,11 @@ function portOn(memory: Memory): LakeGrants {
       try {
         return await entered(memory, 'see', at, () => ({
           sights: asked.map((table) => {
+            const where = `${at.lake} ${placeKey(table)}`
             if (state.blind !== false) return 'FAILED' as const
-            return tables.has(`${at.lake} ${placeKey(table)}`)
-              ? ('SEEN' as const)
-              : ('ABSENT' as const)
+            if (!tables.has(where)) return 'ABSENT' as const
+            sighted.add(where)
+            return 'SEEN' as const
           }),
           codes: state.blind === false ? [] : [state.blind],
         }))
@@ -77,9 +97,7 @@ function portOn(memory: Memory): LakeGrants {
     list: (at, place) =>
       entered(memory, 'list', at, () => ({
         kind: 'DONE' as const,
-        value: [...grants]
-          .filter(([key]) => key.startsWith(`${at.lake} ${placeKey(place)} `))
-          .map(([, grant]) => grant),
+        value: listingOf(memory, at, place),
       })),
     grant: (at, asked) =>
       entered(memory, 'grant', at, () => {
@@ -96,8 +114,9 @@ function portOn(memory: Memory): LakeGrants {
 }
 
 /**
- * The Lake Formation of memory (T14) that answers as the adapter does: each lake's tables, and its
- * conditional grants by place and expression. Each call is recorded; `hold` keeps the next calls
+ * The Lake Formation of memory (T14) that answers as the adapter does: each lake's tables, which
+ * list their grants only once the granter granted itself them, and its conditional grants by place
+ * and expression. Each call is recorded; `hold` keeps the next calls
  * until released, and `fail` makes them throw, as an adapter with a defect would.
  */
 export function fakeLakeGrants() {
@@ -132,13 +151,13 @@ export function fakeLakeGrants() {
         .map((key) => key.slice(lake.length + 1))
         .sort()
     },
-    /** The next calls wait until `release`; `arrived` says how many wait. */
-    hold() {
-      state.holding = true
+    /** The next calls, or only those named, wait until `release`; `arrived` says how many wait. */
+    hold(calls: readonly Call[] = ['see', 'list', 'grant', 'revoke']) {
+      state.holding = calls
     },
     arrived: () => held.length,
     release() {
-      state.holding = false
+      state.holding = null
       for (const wait of held.splice(0)) wait.resolve()
     },
     fail(failing = true) {
@@ -148,7 +167,5 @@ export function fakeLakeGrants() {
     blind(code: string | false = 'InvalidInputException') {
       state.blind = code
     },
-    /** The most reconciles that looked at the lake at the same time. */
-    mostAtOnce: () => state.mostAtOnce,
   }
 }

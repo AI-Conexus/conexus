@@ -154,15 +154,17 @@ test('dois pedidos ao mesmo tempo e um durante a rodada: uma de cada vez, e uma 
   on.double.hold()
   on.hub.lakeGrantRuns.askReconcile(company)
   on.hub.lakeGrantRuns.askReconcile(company)
-  await until(() => on.double.arrived() === 1, 'the first reconcile reaches AWS')
+  await until(() => on.double.arrived() > 0, 'the first reconcile reaches AWS')
+  await sleep(50)
+  const first = on.double.arrived()
   await on.marked({ kind: 'COMPANY' }, AREA_CURRENT)
   on.hub.lakeGrantRuns.askReconcile(company)
   await sleep(50)
-  assert.equal(on.double.arrived(), 1, 'the second waits for the first')
+  assert.equal(on.double.arrived(), first, 'the second waits for the first')
   on.double.release()
   await on.hub.lakeGrantRuns.idle()
-  assert.equal(on.double.mostAtOnce(), 1)
-  assert.equal(on.double.calls.filter(({ call }) => call === 'see').length, 2)
+  const reconciles = on.hub.lines.filter(({ message }) => message === 'LAKE_GRANTS_RECONCILED')
+  assert.equal(reconciles.length, 2)
   assert.ok(on.double.standing(TEST_LAKE).includes(`current ${companyClause(on.companyId)}`))
 })
 
@@ -220,6 +222,61 @@ test('uma marca pela metade é concedida de novo, e uma tabela que o concedente 
   on.double.blind(false)
   await on.marked({ kind: 'COMPANY' }, { ...NO_LAKE, current: { kind: 'TABLES', tables: [notas] } })
   assert.ok((await on.standing()).includes(`current.${NOTAS.name} ${company}`))
+})
+
+test('uma tabela que o concedente não vê, só com uma revogação a fazer, conta como falha', async (t) => {
+  const on = await lakeOn(t)
+  await copiedTables(on)
+  const company = companyClause(on.companyId)
+  on.double.seedTables(TEST_LAKE, `current.${NOTAS.name}`)
+  on.double.plant(TEST_LAKE, `current.${NOTAS.name}`, company)
+  on.double.blind()
+  on.hub.lakeGrantRuns.askReconcile(CompanyId.parse(on.companyId))
+  await on.hub.lakeGrantRuns.idle()
+  const line = on.hub.lines.filter(({ message }) => message === 'LAKE_GRANTS_RECONCILED').at(-1)
+  assert.deepEqual(
+    { failed: line?.fields.failed, revoked: line?.fields.revoked },
+    { failed: 1, revoked: 0 },
+    'the revoke it could not see is a failure, never a success',
+  )
+  assert.equal(on.hub.lines.filter(({ message }) => message === 'LAKE_GRANTS_FAILED').length, 1)
+  assert.ok(on.double.standing(TEST_LAKE).includes(`current.${NOTAS.name} ${company}`))
+  on.double.blind(false)
+  on.hub.lakeGrantRuns.askReconcile(CompanyId.parse(on.companyId))
+  assert.deepEqual(await on.standing(), managersOf(on.companyId).sort(), 'once seen, it is revoked')
+})
+
+test('nada mudou: a rodada só lista, sem a concessão do concedente a si nem outra', async (t) => {
+  const on = await lakeOn(t)
+  const { notas } = await copiedTables(on)
+  on.double.seedTables(TEST_LAKE, `current.${NOTAS.name}`)
+  await on.marked({ kind: 'COMPANY' }, { ...NO_LAKE, current: { kind: 'TABLES', tables: [notas] } })
+  await on.standing()
+  const from = on.double.calls.length
+  on.hub.lakeGrantRuns.askReconcile(CompanyId.parse(on.companyId))
+  await on.hub.lakeGrantRuns.idle()
+  const calls = new Set(on.double.calls.slice(from).map(({ call }) => call))
+  assert.deepEqual([...calls], ['list'])
+})
+
+test('a concessão e a revogação vão uma depois da outra, pois duas escritas juntas na mesma tabela falham', async (t) => {
+  const on = await lakeOn(t)
+  const company = companyClause(on.companyId)
+  const team = await groupsOf(on.hub, on.companyId).made(on.ana, 'Compras')
+  on.double.plant(TEST_LAKE, 'current', `${company} && ${TAGS}.hasTag("conexus-g-antigo")`)
+  on.double.hold(['grant', 'revoke'])
+  await on.marked({ kind: 'TEAM', teamId: team }, AREA_CURRENT)
+  await until(() => on.double.arrived() > 0, 'the grant reaches AWS')
+  await sleep(50)
+  assert.equal(on.double.arrived(), 1, 'the revoke waits for the grant')
+  on.double.release()
+  assert.deepEqual(
+    await on.standing(),
+    [
+      `current ${company} && ${TAGS}.hasTag("conexus-g-${team}")`,
+      ...managersOf(on.companyId),
+    ].sort(),
+  )
 })
 
 test('o relógio de cada hora pede a rodada de toda empresa de companies(), sem gatilho', async (t) => {
