@@ -19,14 +19,14 @@ import { accepted, match } from './test-tests.ts'
 
 // Ligar: the card with the SQL, the tables it reads and what happens after the yes.
 const server = hubServer()
-const SQL_TWO = "select nunota, vlrnota\nfrom current.sankhya_notas\nwhere status <> 'C'"
+const SQL_TWO = "select nunota, vlrnota\nfrom bronze.sankhya__notas\nwhere status <> 'C'"
 const TWO = version({ number: 2, hash: 'c'.repeat(64), sql: SQL_TWO })
-const SQL_THREE = 'select nunota\nfrom tratado.sankhya_notas'
+const SQL_THREE = 'select nunota\nfrom silver.sankhya__notas'
 const THREE = version({
   number: 3,
   hash: 'd'.repeat(64),
   sql: SQL_THREE,
-  inputs: [{ layer: 'tratado', table: 'sankhya_notas' }],
+  inputs: [{ layer: 'silver', table: 'sankhya__notas' }],
 })
 function APPROVE_PATH(number: number): string {
   return `/api/companies/${COMPANY.id}/data/treated/models/${MODEL_ID}/versions/${number}/approve`
@@ -61,7 +61,7 @@ test('Ligar abre o cartão com o SQL, as tabelas que ele lê e o que acontece de
   expect(card.getByText('select nunota, vlrnota')).toBeTruthy()
   expect(card.getByText("where status <> 'C'")).toBeTruthy()
   expect(card.getByText('Tabelas que o SQL lê')).toBeTruthy()
-  expect(card.getByText('Copiado › sankhya_notas')).toBeTruthy()
+  expect(card.getByText('Copiado › sankhya__notas')).toBeTruthy()
   expect(
     card.getByText('A rodada seguinte passa a gravar esta tabela com este SQL. Nada roda agora.'),
   ).toBeTruthy()
@@ -83,7 +83,7 @@ test('o cartão nomeia a tabela tratada pelo rótulo, como De onde vem', async (
   openTreatment(server, held)
   const card = await openCard()
   expect(card.getByText('Tratado › Notas e pedidos')).toBeTruthy()
-  expect(card.queryByText('Tratado › sankhya_notas')).toBeNull()
+  expect(card.queryByText('Tratado › sankhya__notas')).toBeNull()
 })
 
 test('Ligar no cartão manda o hash que a tela leu e a versão, e fecha o cartão', async () => {
@@ -139,8 +139,8 @@ test('com a proposta mudada por Bia, o cartão diz que ela mudou, mostra a nova 
       'A proposta mudou enquanto você lia. Esta é a nova. A rodada seguinte passa a gravar esta tabela com este SQL. Nada roda agora.',
     ),
   ).toBeTruthy()
-  expect(changed.getByText('from tratado.sankhya_notas')).toBeTruthy()
-  expect(changed.getByText('Tratado › sankhya_notas')).toBeTruthy()
+  expect(changed.getByText('from silver.sankhya__notas')).toBeTruthy()
+  expect(changed.getByText('Tratado › sankhya__notas')).toBeTruthy()
   expect(changed.queryByText("where status <> 'C'")).toBeNull()
 
   fireEvent.click(changed.getByRole('button', { name: 'Ligar' }))
@@ -217,7 +217,7 @@ test('quem pode propor mas não ligar vê a proposta na página do tratamento e 
 test('o cartão lista os testes da proposta, com o nível e o SELECT da Conferência', async () => {
   const tests = [
     accepted('tipmov', ['V', 'P']),
-    match({ kind: 'SUM', column: 'vlrnota' }, 'teste_2', 'select sum(v) from current.notas'),
+    match({ kind: 'SUM', column: 'vlrnota' }, 'teste_2', 'select sum(v) from bronze.notas'),
   ]
   openTreatment(server, waiting(version({ number: 2, hash: 'c'.repeat(64), tests })))
   const card = await openCard()
@@ -226,7 +226,7 @@ test('o cartão lista os testes da proposta, com o nível e o SELECT da Conferê
   expect(list.getByText('tipmov: valores aceitos V, P · Trava')).toBeTruthy()
   expect(list.getByText('Conferência: soma de vlrnota · Trava')).toBeTruthy()
   const control = list.getByRole('region', { name: 'A soma de vlrnota bate com' })
-  expect(control.textContent?.trim()).toBe('select sum(v) from current.notas')
+  expect(control.textContent?.trim()).toBe('select sum(v) from bronze.notas')
   expect(card.queryByText('Sem testes')).toBeNull()
 })
 

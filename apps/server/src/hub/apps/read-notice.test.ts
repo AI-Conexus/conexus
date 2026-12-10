@@ -8,7 +8,7 @@ import { opened } from './test-conference.ts'
 import { companyWithApps, ESTOQUE, PEDIDOS, PEDIDOS_PREVIA, sessionOf } from './test-handoff.ts'
 import { companyForVersions } from './test-versions.ts'
 
-const QUERY = 'select count(*) from sankhya_vendas'
+const QUERY = 'select count(*) from sankhya__vendas'
 
 function notice(hub: Hub, host: string, session: string | undefined, body: object) {
   return hub.edge.inject({

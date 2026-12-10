@@ -27,7 +27,7 @@ function companyClause(companyId: string) {
 
 function managersOf(companyId: string) {
   const managers = `${companyClause(companyId)} && ${TAGS}.hasTag("conexus-gestor")`
-  return ['current', 'tratado', 'negocio'].map((area) => `${area} ${managers}`)
+  return ['bronze', 'silver', 'gold'].map((area) => `${area} ${managers}`)
 }
 
 async function lakeOn(t: TestContext) {
@@ -56,7 +56,7 @@ async function copiedTables(on: LakeCopyOn) {
   return { connection, notas: idOf(NOTAS.name), parceiros: idOf(PARCEIROS.name) }
 }
 
-const AREA_CURRENT = { ...NO_LAKE, current: { kind: 'LAYER' } }
+const AREA_CURRENT = { ...NO_LAKE, bronze: { kind: 'LAYER' } }
 
 test('cada marca vira a sua condição, a da empresa primeiro, e os gestores leem as três áreas', async (t) => {
   const on = await lakeOn(t)
@@ -64,18 +64,15 @@ test('cada marca vira a sua condição, a da empresa primeiro, e os gestores lee
   const team = await groupsOf(on.hub, on.companyId).made(on.ana, 'Compras')
   const carla = await on.member('Carla', 'member')
   await on.marked({ kind: 'COMPANY' }, AREA_CURRENT)
-  await on.marked({ kind: 'TEAM', teamId: team }, { ...NO_LAKE, tratado: { kind: 'LAYER' } })
-  await on.marked(
-    { kind: 'PERSON', personId: carla.id },
-    { ...NO_LAKE, negocio: { kind: 'LAYER' } },
-  )
+  await on.marked({ kind: 'TEAM', teamId: team }, { ...NO_LAKE, silver: { kind: 'LAYER' } })
+  await on.marked({ kind: 'PERSON', personId: carla.id }, { ...NO_LAKE, gold: { kind: 'LAYER' } })
   assert.deepEqual(
     await on.standing(),
     [
-      `current ${company}`,
+      `bronze ${company}`,
       ...managersOf(on.companyId),
-      `negocio ${company} && ${TAGS}.hasTag("conexus-leitor") && ${TAGS}.getTag("conexus-leitor") == "${carla.id}"`,
-      `tratado ${company} && ${TAGS}.hasTag("conexus-g-${team}")`,
+      `gold ${company} && ${TAGS}.hasTag("conexus-leitor") && ${TAGS}.getTag("conexus-leitor") == "${carla.id}"`,
+      `silver ${company} && ${TAGS}.hasTag("conexus-g-${team}")`,
     ].sort(),
   )
 })
@@ -89,28 +86,28 @@ test('o grupo fica grupo: entrar nele não muda a condição, que a sessão do l
   await on.marked({ kind: 'TEAM', teamId: team }, AREA_CURRENT)
   const company = companyClause(on.companyId)
   const marks = (await on.standing()).filter((grant) => !grant.includes('conexus-gestor'))
-  assert.deepEqual(marks, [`current ${company} && ${TAGS}.hasTag("conexus-g-${team}")`])
+  assert.deepEqual(marks, [`bronze ${company} && ${TAGS}.hasTag("conexus-g-${team}")`])
 })
 
 test('tirar a marca revoga; o que não é da empresa fica, e uma tabela que o lago ainda não tem espera', async (t) => {
   const on = await lakeOn(t)
   const { notas } = await copiedTables(on)
   const company = companyClause(on.companyId)
-  on.double.plant(TEST_LAKE, 'current', `${TAGS}.hasTag("conexus-leitor")`)
-  on.double.plant(TEST_LAKE, 'current', `${companyClause('OutraEmpresa000000000000000000')}`)
-  const table = { ...NO_LAKE, current: { kind: 'TABLES', tables: [notas] } }
+  on.double.plant(TEST_LAKE, 'bronze', `${TAGS}.hasTag("conexus-leitor")`)
+  on.double.plant(TEST_LAKE, 'bronze', `${companyClause('OutraEmpresa000000000000000000')}`)
+  const table = { ...NO_LAKE, bronze: { kind: 'TABLES', tables: [notas] } }
   await on.marked({ kind: 'COMPANY' }, table)
-  assert.ok(!(await on.standing()).some((grant) => grant.startsWith('current.')), 'no table yet')
-  on.double.seedTables(TEST_LAKE, `current.${NOTAS.name}`)
+  assert.ok(!(await on.standing()).some((grant) => grant.startsWith('bronze.')), 'no table yet')
+  on.double.seedTables(TEST_LAKE, `bronze.${NOTAS.name}`)
   await on.marked({ kind: 'COMPANY' }, AREA_CURRENT)
   await on.marked({ kind: 'COMPANY' }, table)
-  assert.ok((await on.standing()).includes(`current.${NOTAS.name} ${company}`))
+  assert.ok((await on.standing()).includes(`bronze.${NOTAS.name} ${company}`))
   await on.marked({ kind: 'COMPANY' }, NO_LAKE)
   assert.deepEqual(
     await on.standing(),
     [
-      `current ${TAGS}.hasTag("conexus-leitor")`,
-      `current ${companyClause('OutraEmpresa000000000000000000')}`,
+      `bronze ${TAGS}.hasTag("conexus-leitor")`,
+      `bronze ${companyClause('OutraEmpresa000000000000000000')}`,
       ...managersOf(on.companyId),
     ].sort(),
   )
@@ -120,28 +117,28 @@ test('o fim de uma cópia acerta as marcas da tabela que ela criou', async (t) =
   const on = await lakeOn(t)
   const { connection, notas } = await copiedTables(on)
   const company = companyClause(on.companyId)
-  await on.marked({ kind: 'COMPANY' }, { ...NO_LAKE, current: { kind: 'TABLES', tables: [notas] } })
-  assert.ok(!(await on.standing()).includes(`current.${NOTAS.name} ${company}`))
-  on.double.seedTables(TEST_LAKE, `current.${NOTAS.name}`)
+  await on.marked({ kind: 'COMPANY' }, { ...NO_LAKE, bronze: { kind: 'TABLES', tables: [notas] } })
+  assert.ok(!(await on.standing()).includes(`bronze.${NOTAS.name} ${company}`))
+  on.double.seedTables(TEST_LAKE, `bronze.${NOTAS.name}`)
   await finished(on, connection, [NOTAS.name, PARCEIROS.name])
-  assert.ok((await on.standing()).includes(`current.${NOTAS.name} ${company}`))
+  assert.ok((await on.standing()).includes(`bronze.${NOTAS.name} ${company}`))
 })
 
 test('o fim de um tratamento acerta as marcas da tabela tratada que ele trocou', async (t) => {
   const on = await treatmentOn(t)
   const double = on.hub.lakeGrants
   const [notas] = await on.rows(`select id from copies.lake_table where name = $1`, [NOTAS.name])
-  const lake = { ...NO_LAKE, tratado: { kind: 'TABLES', tables: [String(notas?.id)] } }
+  const lake = { ...NO_LAKE, silver: { kind: 'TABLES', tables: [String(notas?.id)] } }
   const answered = await grantsOf(on.hub, on.companyId).lake(on.ana, { kind: 'COMPANY' }, lake)
   assert.equal(answered.statusCode, 204, answered.body)
   await on.copyEnded()
   await on.hub.lakeGrantRuns.idle()
-  const mark = `tratado.${NOTAS.name} ${companyClause(on.companyId)}`
+  const mark = `silver.${NOTAS.name} ${companyClause(on.companyId)}`
   assert.ok(!double.standing(TEST_LAKE).includes(mark), 'the treated table is not built yet')
-  double.seedTables(TEST_LAKE, `tratado.${NOTAS.name}`)
+  double.seedTables(TEST_LAKE, `silver.${NOTAS.name}`)
   const [run] = await on.treatRuns()
   assert.ok(run !== undefined, 'the copy opened a treatment run')
-  on.leaves(run.id, treatResult(run.id, [built(`tratado__${NOTAS.name}`)]))
+  on.leaves(run.id, treatResult(run.id, [built(`silver__${NOTAS.name}`)]))
   await consuming(t, on)
   await closedRun(on, run.id)
   await on.hub.lakeGrantRuns.idle()
@@ -165,7 +162,7 @@ test('dois pedidos ao mesmo tempo e um durante a rodada: uma de cada vez, e uma 
   await on.hub.lakeGrantRuns.idle()
   const reconciles = on.hub.lines.filter(({ message }) => message === 'LAKE_GRANTS_RECONCILED')
   assert.equal(reconciles.length, 2)
-  assert.ok(on.double.standing(TEST_LAKE).includes(`current ${companyClause(on.companyId)}`))
+  assert.ok(on.double.standing(TEST_LAKE).includes(`bronze ${companyClause(on.companyId)}`))
 })
 
 test('a resposta do Acessos não espera a AWS, nem quando o adaptador falha', async (t) => {
@@ -202,13 +199,13 @@ test('uma marca pela metade é concedida de novo, e uma tabela que o concedente 
   const on = await lakeOn(t)
   const { notas } = await copiedTables(on)
   const company = companyClause(on.companyId)
-  on.double.plant(TEST_LAKE, 'current', company, ['DESCRIBE'])
+  on.double.plant(TEST_LAKE, 'bronze', company, ['DESCRIBE'])
   await on.marked({ kind: 'COMPANY' }, AREA_CURRENT)
   await on.hub.lakeGrantRuns.idle()
-  assert.deepEqual(on.double.permissionsOf(TEST_LAKE, `current ${company}`), ['SELECT', 'DESCRIBE'])
-  on.double.seedTables(TEST_LAKE, `current.${NOTAS.name}`)
+  assert.deepEqual(on.double.permissionsOf(TEST_LAKE, `bronze ${company}`), ['SELECT', 'DESCRIBE'])
+  on.double.seedTables(TEST_LAKE, `bronze.${NOTAS.name}`)
   on.double.blind()
-  await on.marked({ kind: 'COMPANY' }, { ...NO_LAKE, current: { kind: 'TABLES', tables: [notas] } })
+  await on.marked({ kind: 'COMPANY' }, { ...NO_LAKE, bronze: { kind: 'TABLES', tables: [notas] } })
   await on.hub.lakeGrantRuns.idle()
   const [line] = on.hub.lines
     .filter(({ message }) => message === 'LAKE_GRANTS_RECONCILED')
@@ -217,18 +214,18 @@ test('uma marca pela metade é concedida de novo, e uma tabela que o concedente 
   const [alarm] = on.hub.lines.filter(({ message }) => message === 'LAKE_GRANTS_FAILED').slice(-1)
   assert.equal(alarm?.fields.companyId, on.companyId, 'a reconcile that failed names its company')
   assert.equal(alarm?.fields.failed, 1)
-  assert.ok(!on.double.standing(TEST_LAKE).includes(`current.${NOTAS.name} ${company}`))
+  assert.ok(!on.double.standing(TEST_LAKE).includes(`bronze.${NOTAS.name} ${company}`))
   on.double.blind(false)
-  await on.marked({ kind: 'COMPANY' }, { ...NO_LAKE, current: { kind: 'TABLES', tables: [notas] } })
-  assert.ok((await on.standing()).includes(`current.${NOTAS.name} ${company}`))
+  await on.marked({ kind: 'COMPANY' }, { ...NO_LAKE, bronze: { kind: 'TABLES', tables: [notas] } })
+  assert.ok((await on.standing()).includes(`bronze.${NOTAS.name} ${company}`))
 })
 
 test('uma tabela que o concedente não vê, só com uma revogação a fazer, conta como falha', async (t) => {
   const on = await lakeOn(t)
   await copiedTables(on)
   const company = companyClause(on.companyId)
-  on.double.seedTables(TEST_LAKE, `current.${NOTAS.name}`)
-  on.double.plant(TEST_LAKE, `current.${NOTAS.name}`, company)
+  on.double.seedTables(TEST_LAKE, `bronze.${NOTAS.name}`)
+  on.double.plant(TEST_LAKE, `bronze.${NOTAS.name}`, company)
   on.double.blind()
   on.hub.lakeGrantRuns.askReconcile(CompanyId.parse(on.companyId))
   await on.hub.lakeGrantRuns.idle()
@@ -239,7 +236,7 @@ test('uma tabela que o concedente não vê, só com uma revogação a fazer, con
     'the revoke it could not see is a failure, never a success',
   )
   assert.equal(on.hub.lines.filter(({ message }) => message === 'LAKE_GRANTS_FAILED').length, 1)
-  assert.ok(on.double.standing(TEST_LAKE).includes(`current.${NOTAS.name} ${company}`))
+  assert.ok(on.double.standing(TEST_LAKE).includes(`bronze.${NOTAS.name} ${company}`))
   on.double.blind(false)
   on.hub.lakeGrantRuns.askReconcile(CompanyId.parse(on.companyId))
   assert.deepEqual(await on.standing(), managersOf(on.companyId).sort(), 'once seen, it is revoked')
@@ -248,8 +245,8 @@ test('uma tabela que o concedente não vê, só com uma revogação a fazer, con
 test('nada mudou: a rodada só lista, sem a concessão do concedente a si nem outra', async (t) => {
   const on = await lakeOn(t)
   const { notas } = await copiedTables(on)
-  on.double.seedTables(TEST_LAKE, `current.${NOTAS.name}`)
-  await on.marked({ kind: 'COMPANY' }, { ...NO_LAKE, current: { kind: 'TABLES', tables: [notas] } })
+  on.double.seedTables(TEST_LAKE, `bronze.${NOTAS.name}`)
+  await on.marked({ kind: 'COMPANY' }, { ...NO_LAKE, bronze: { kind: 'TABLES', tables: [notas] } })
   await on.standing()
   const from = on.double.calls.length
   on.hub.lakeGrantRuns.askReconcile(CompanyId.parse(on.companyId))
@@ -262,7 +259,7 @@ test('a concessão e a revogação vão uma depois da outra, pois duas escritas 
   const on = await lakeOn(t)
   const company = companyClause(on.companyId)
   const team = await groupsOf(on.hub, on.companyId).made(on.ana, 'Compras')
-  on.double.plant(TEST_LAKE, 'current', `${company} && ${TAGS}.hasTag("conexus-g-antigo")`)
+  on.double.plant(TEST_LAKE, 'bronze', `${company} && ${TAGS}.hasTag("conexus-g-antigo")`)
   on.double.hold(['grant', 'revoke'])
   await on.marked({ kind: 'TEAM', teamId: team }, AREA_CURRENT)
   await until(() => on.double.arrived() > 0, 'the grant reaches AWS')
@@ -272,7 +269,7 @@ test('a concessão e a revogação vão uma depois da outra, pois duas escritas 
   assert.deepEqual(
     await on.standing(),
     [
-      `current ${company} && ${TAGS}.hasTag("conexus-g-${team}")`,
+      `bronze ${company} && ${TAGS}.hasTag("conexus-g-${team}")`,
       ...managersOf(on.companyId),
     ].sort(),
   )

@@ -50,7 +50,7 @@ test('a máquina da rodada: o resultado grava as cinco colunas, sem machine fica
   ])
   assert.equal((await roundOf(on, measured.run))?.outcome, 'COMPLETE')
 
-  await running(on, [{ source: 'TGFITE', name: 'sankhya_itens' }], 'Outra')
+  await running(on, [{ source: 'TGFITE', name: 'sankhya__itens' }], 'Outra')
   leave(
     on,
     measured.run,

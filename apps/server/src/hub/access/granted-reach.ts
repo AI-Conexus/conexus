@@ -37,7 +37,7 @@ type Folded = {
   currentLayer: boolean
 }
 
-/** What each kind of row adds to a person's reach; a model of `negocio` reaches no connector. */
+/** What each kind of row adds to a person's reach; a model of `gold` reaches no connector. */
 const FOLD: Record<Row['onKind'], (folded: Folded, row: Row) => void> = {
   CONNECTION: (folded, { connectionId, level }) => {
     if (connectionId === null || level === null) return
@@ -49,10 +49,10 @@ const FOLD: Record<Row['onKind'], (folded: Folded, row: Row) => void> = {
       folded.tools.add(`${connectionId}:${operationId}`)
   },
   LAYER: (folded, { layer }) => {
-    if (layer === 'current') folded.currentLayer = true
+    if (layer === 'bronze') folded.currentLayer = true
   },
   LAKE_TABLE: (folded, { layer, lakeTableId }) => {
-    if (layer === 'current' && lakeTableId !== null) folded.tables.add(lakeTableId)
+    if (layer === 'bronze' && lakeTableId !== null) folded.tables.add(lakeTableId)
   },
   TREATMENT_MODEL: () => undefined,
 }

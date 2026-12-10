@@ -26,7 +26,7 @@ export const ConnectionAccess = z.discriminatedUnion('kind', [
 ])
 export type ConnectionAccess = z.infer<typeof ConnectionAccess>
 
-/** What a target reads of a layer of copied tables (`current`, `tratado`): nothing, the whole layer, or the tables chosen. */
+/** What a target reads of a layer of copied tables (`bronze`, `silver`): nothing, the whole layer, or the tables chosen. */
 export const TableLayerAccess = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('NONE') }),
   z.object({ kind: z.literal('LAYER') }),
@@ -34,7 +34,7 @@ export const TableLayerAccess = z.discriminatedUnion('kind', [
 ])
 export type TableLayerAccess = z.infer<typeof TableLayerAccess>
 
-/** What a target reads of the `negocio` layer, whose tables are the treatment's models. */
+/** What a target reads of the `gold` layer, whose tables are the treatment's models. */
 export const ModelLayerAccess = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('NONE') }),
   z.object({ kind: z.literal('LAYER') }),
@@ -44,9 +44,9 @@ export type ModelLayerAccess = z.infer<typeof ModelLayerAccess>
 
 /** What a target reads of the company's lake, layer by layer (founder, 2026-11-30, decision 1). */
 export const LakeAccess = z.object({
-  current: TableLayerAccess,
-  tratado: TableLayerAccess,
-  negocio: ModelLayerAccess,
+  bronze: TableLayerAccess,
+  silver: TableLayerAccess,
+  gold: ModelLayerAccess,
 })
 export type LakeAccess = z.infer<typeof LakeAccess>
 

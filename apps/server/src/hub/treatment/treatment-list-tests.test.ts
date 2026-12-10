@@ -10,7 +10,7 @@ const RELATION = {
   level: 'WARN',
   kind: 'RELATIONSHIP',
   column: 'codparc',
-  to: { layer: 'tratado', table: 'sankhya_parceiros', column: 'codparc' },
+  to: { layer: 'silver', table: 'sankhya__parceiros', column: 'codparc' },
 }
 
 type Planted = Readonly<{ name: string; status: 'BUILT' | 'HELD'; hours: number; tests: object[] }>
@@ -47,7 +47,7 @@ test('os testes na especificação: a lista mostra os testes do molde e os da ve
   await on.changed(venda.id, OF_NOTAS, undefined, [])
 
   const before = await on.listed()
-  const notas = tableOf(before, 'tratado', 'sankhya_notas')
+  const notas = tableOf(before, 'silver', 'sankhya__notas')
   assert.deepEqual(
     notas.tests.map(({ test: each, origin, last }) => [each.id, origin, last]),
     [
@@ -57,30 +57,30 @@ test('os testes na especificação: a lista mostra os testes do molde e os da ve
     ],
   )
   assert.deepEqual(notas.tests[2]?.test, RELATION, 'the relation names the lake table')
-  const negocio = tableOf(before, 'negocio', 'venda')
-  assert.deepEqual(negocio.tests, [{ test: NOT_NULL, origin: 'VERSION', last: null }])
-  assert.deepEqual([notas.lastBuiltAt, negocio.lastBuiltAt], [null, null])
+  const gold = tableOf(before, 'gold', 'venda')
+  assert.deepEqual(gold.tests, [{ test: NOT_NULL, origin: 'VERSION', last: null }])
+  assert.deepEqual([notas.lastBuiltAt, gold.lastBuiltAt], [null, null])
 
   await plant(on, {
-    name: 'tratado__sankhya_notas',
+    name: 'silver__sankhya__notas',
     status: 'BUILT',
     hours: 3,
     tests: [{ id: 'chave_unica', outcome: 'PASS' }],
   })
   await plant(on, {
-    name: 'negocio__venda',
+    name: 'gold__venda',
     status: 'BUILT',
     hours: 2,
     tests: [{ id: 'sem_nulo', outcome: 'FAIL', failures: 4 }],
   })
   const after = await on.listed()
-  const ran = tableOf(after, 'tratado', 'sankhya_notas')
+  const ran = tableOf(after, 'silver', 'sankhya__notas')
   assert.deepEqual(
     ran.tests.map(({ last }) => last),
     [null, { id: 'chave_unica', outcome: 'PASS' }, null],
   )
   assert.deepEqual(
-    tableOf(after, 'negocio', 'venda').tests.map(({ last }) => last),
+    tableOf(after, 'gold', 'venda').tests.map(({ last }) => last),
     [{ id: 'sem_nulo', outcome: 'FAIL', failures: 4 }],
   )
   const shown = (await on.read(venda.id)).runs[0]
@@ -91,28 +91,28 @@ test('os testes na especificação: a lista mostra os testes do molde e os da ve
 test('lastBuiltAt: com a última rodada retida, a linha traz o fim da última rodada que construiu; construída ou sem rodada boa, não traz', async (t) => {
   const on = await treatmentOn(t)
   const built = await plant(on, {
-    name: 'tratado__sankhya_notas',
+    name: 'silver__sankhya__notas',
     status: 'BUILT',
     hours: 5,
     tests: [],
   })
   await plant(on, {
-    name: 'tratado__sankhya_notas',
+    name: 'silver__sankhya__notas',
     status: 'HELD',
     hours: 1,
     tests: [{ id: 'chave_unica', outcome: 'FAIL', failures: 1 }],
   })
   await plant(on, {
-    name: 'tratado__sankhya_parceiros',
+    name: 'silver__sankhya__parceiros',
     status: 'HELD',
     hours: 1,
     tests: [{ id: 'chave_unica', outcome: 'FAIL', failures: 1 }],
   })
-  await plant(on, { name: 'negocio__venda', status: 'BUILT', hours: 4, tests: [] })
+  await plant(on, { name: 'gold__venda', status: 'BUILT', hours: 4, tests: [] })
 
   await on.proposed(OF_NOTAS)
   const view = await on.listed()
-  const notas = tableOf(view, 'tratado', 'sankhya_notas')
+  const notas = tableOf(view, 'silver', 'sankhya__notas')
   assert.equal(notas.lastRun?.status, 'HELD')
   assert.equal(notas.lastBuiltAt, built, 'the end of the BUILT run, not the HELD one')
   const held = notas.lastRun?.status === 'HELD' ? notas.lastRun.tests : null
@@ -121,8 +121,8 @@ test('lastBuiltAt: com a última rodada retida, a linha traz o fim da última ro
     notas.tests.map(({ last }) => last?.outcome ?? null),
     [null, 'FAIL', null],
   )
-  assert.equal(tableOf(view, 'tratado', 'sankhya_parceiros').lastBuiltAt, null, 'never built')
-  const venda = tableOf(view, 'negocio', 'venda')
+  assert.equal(tableOf(view, 'silver', 'sankhya__parceiros').lastBuiltAt, null, 'never built')
+  const venda = tableOf(view, 'gold', 'venda')
   assert.equal(venda.lastRun?.status, 'BUILT')
   assert.equal(venda.lastBuiltAt, null, 'the last run built')
 })

@@ -43,7 +43,7 @@ export const TreatTest = z.discriminatedUnion('kind', [
     column: TestColumn,
     /** Checked against the published table, with no edge between the two models. */
     to: z.object({
-      layer: z.enum(['tratado', 'negocio']),
+      layer: z.enum(['silver', 'gold']),
       table: LakeTableName,
       column: TestColumn,
     }),
@@ -56,7 +56,7 @@ export const TreatTest = z.discriminatedUnion('kind', [
       z.object({ kind: z.literal('COUNT') }),
       z.object({ kind: z.literal('SUM'), column: TestColumn }),
     ]),
-    /** One SELECT over `current` that returns one number, compared with the measure. */
+    /** One SELECT over `bronze` that returns one number, compared with the measure. */
     control: z.string().max(5_000).regex(NoTemplate),
   }),
 ])

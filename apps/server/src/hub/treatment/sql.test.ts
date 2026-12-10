@@ -11,37 +11,33 @@ function inputsOf(sql: string) {
 for (const [form, sql, inputs] of [
   [
     'with, sem contar o nome da CTE',
-    `with v as (select * from current.sankhya_notas), w as (select * from v)
+    `with v as (select * from bronze.sankhya__notas), w as (select * from v)
      select * from w where v in (select v from w)`,
-    ['current.sankhya_notas'],
+    ['bronze.sankhya__notas'],
   ],
   [
     'junção, com as tabelas em ordem',
-    'select * from tratado.notas n left join current.parceiros p on p.id = n.parceiro',
-    ['current.parceiros', 'tratado.notas'],
+    'select * from silver.notas n left join bronze.parceiros p on p.id = n.parceiro',
+    ['bronze.parceiros', 'silver.notas'],
   ],
   [
     'subconsulta',
-    `select * from (select * from negocio.venda) v
-     where exists (select 1 from current.itens i where i.venda = v.id)`,
-    ['current.itens', 'negocio.venda'],
+    `select * from (select * from gold.venda) v
+     where exists (select 1 from bronze.itens i where i.venda = v.id)`,
+    ['bronze.itens', 'gold.venda'],
   ],
-  ['date_trunc', "select date_trunc('month', dia) from tratado.notas", ['tratado.notas']],
-  ['try_cast', 'select try_cast(valor as decimal(10, 2)) from tratado.notas', ['tratado.notas']],
-  [
-    'expressão x -> x',
-    'select transform(itens, x -> x.valor) from tratado.notas',
-    ['tratado.notas'],
-  ],
+  ['date_trunc', "select date_trunc('month', dia) from silver.notas", ['silver.notas']],
+  ['try_cast', 'select try_cast(valor as decimal(10, 2)) from silver.notas', ['silver.notas']],
+  ['expressão x -> x', 'select transform(itens, x -> x.valor) from silver.notas', ['silver.notas']],
   [
     'a mesma tabela duas vezes, com aspas e em maiúsculas',
-    'select * from "current"."Itens" union all select * from CURRENT.itens',
-    ['current.itens'],
+    'select * from "bronze"."Itens" union all select * from BRONZE.itens',
+    ['bronze.itens'],
   ],
   [
     'comentário antes, comentário com ponto e vírgula e ponto e vírgula no fim',
-    '-- regra; da venda\n/* ; */ select * from current.itens;',
-    ['current.itens'],
+    '-- regra; da venda\n/* ; */ select * from bronze.itens;',
+    ['bronze.itens'],
   ],
   ['consulta sem tabela', 'select 1', []],
 ] as const) {
@@ -58,33 +54,33 @@ function readsOf(sql: string) {
 }
 
 for (const [form, sql, reads] of [
-  ['sem aspas', 'select * from tratado.notas', [['tratado', 'notas', 'tratado.notas']]],
-  ['com aspas', 'select * from "negocio"."venda"', [['negocio', 'venda', '"negocio"."venda"']]],
+  ['sem aspas', 'select * from silver.notas', [['silver', 'notas', 'silver.notas']]],
+  ['com aspas', 'select * from "gold"."venda"', [['gold', 'venda', '"gold"."venda"']]],
   [
     'em maiúsculas e minúsculas misturadas',
-    'select * from Tratado."Notas" n join CURRENT.parceiros p on p.id = n.id',
+    'select * from Silver."Notas" n join BRONZE.parceiros p on p.id = n.id',
     [
-      ['tratado', 'notas', 'Tratado."Notas"'],
-      ['current', 'parceiros', 'CURRENT.parceiros'],
+      ['silver', 'notas', 'Silver."Notas"'],
+      ['bronze', 'parceiros', 'BRONZE.parceiros'],
     ],
   ],
   [
     'a mesma tabela duas vezes, uma posição para cada',
-    'select * from tratado.notas union all select * from "tratado"."notas"',
+    'select * from silver.notas union all select * from "silver"."notas"',
     [
-      ['tratado', 'notas', 'tratado.notas'],
-      ['tratado', 'notas', '"tratado"."notas"'],
+      ['silver', 'notas', 'silver.notas'],
+      ['silver', 'notas', '"silver"."notas"'],
     ],
   ],
   [
     'depois de comentário e quebra de linha, com o ponto e vírgula do fim fora',
-    "-- é 'dele'\nselect *\n  from /* x */ negocio.venda v\n;",
-    [['negocio', 'venda', 'negocio.venda']],
+    "-- é 'dele'\nselect *\n  from /* x */ gold.venda v\n;",
+    [['gold', 'venda', 'gold.venda']],
   ],
   [
     'a CTE não é uma leitura',
-    'with v as (select 1 from current.a) select * from v',
-    [['current', 'a', 'current.a']],
+    'with v as (select 1 from bronze.a) select * from v',
+    [['bronze', 'a', 'bronze.a']],
   ],
   ['consulta sem tabela', 'select 1', []],
 ] as const) {
@@ -94,13 +90,13 @@ for (const [form, sql, reads] of [
 }
 
 test('leitor de SQL dá posições do SQL que fica, sem o ponto e vírgula do fim', () => {
-  const sql = 'select * from tratado.notas;'
+  const sql = 'select * from silver.notas;'
   const read = readModelSql(sql)
   assert.equal(read.kind, 'QUERY')
   if (read.kind !== 'QUERY') return
   const [only] = read.reads
   assert.ok(only !== undefined)
-  assert.equal(read.sql.slice(only.start, only.end), 'tratado.notas')
+  assert.equal(read.sql.slice(only.start, only.end), 'silver.notas')
 })
 
 function sqlOf(sql: string) {
@@ -109,8 +105,8 @@ function sqlOf(sql: string) {
 
 test('leitor de SQL tira só o ponto e vírgula do fim, que o dbt-athena deixaria dentro do create table', () => {
   assert.equal(
-    sqlOf('-- regra; da venda\n/* ; */ select * from current.itens;'),
-    '-- regra; da venda\n/* ; */ select * from current.itens',
+    sqlOf('-- regra; da venda\n/* ; */ select * from bronze.itens;'),
+    '-- regra; da venda\n/* ; */ select * from bronze.itens',
   )
   assert.equal(sqlOf('select 1 ;  \n -- fim\n'), 'select 1   \n -- fim\n')
   assert.equal(sqlOf("select ';' as x"), "select ';' as x")
@@ -120,9 +116,9 @@ test('leitor de SQL não escreve no console ao ler um join ... on true', (t) => 
   const written = (['log', 'warn', 'error'] as const).map((level) =>
     t.mock.method(console, level, () => undefined),
   )
-  assert.deepEqual(inputsOf('select * from current.a join current.b on true'), [
-    'current.a',
-    'current.b',
+  assert.deepEqual(inputsOf('select * from bronze.a join bronze.b on true'), [
+    'bronze.a',
+    'bronze.b',
   ])
   assert.deepEqual(
     written.map((method) => method.mock.callCount()),
@@ -145,7 +141,7 @@ for (const sql of [
 }
 
 test('leitor de SQL recusa o SQL que não abre, com a linha e a coluna', () => {
-  assert.deepEqual(readModelSql('select *\nfrom current.a\nwhere ('), {
+  assert.deepEqual(readModelSql('select *\nfrom bronze.a\nwhere ('), {
     kind: 'REFUSED',
     code: 'TREATMENT_SQL_INVALID',
     detail: { position: { line: 3, column: 8 } },
@@ -154,11 +150,11 @@ test('leitor de SQL recusa o SQL que não abre, com a linha e a coluna', () => {
 
 for (const sql of [
   'select 1; select 2',
-  'select * from current.a; delete from current.a',
-  'select * from current.a select * from current.b',
-  'insert into current.a select 1',
-  'table current.a',
-  '(select * from current.a)',
+  'select * from bronze.a; delete from bronze.a',
+  'select * from bronze.a select * from bronze.b',
+  'insert into bronze.a select 1',
+  'table bronze.a',
+  '(select * from bronze.a)',
   '',
   '-- só um comentário',
 ]) {
@@ -172,12 +168,12 @@ for (const sql of [
 }
 
 for (const [sql, table] of [
-  ['select * from sankhya_notas', 'sankhya_notas'],
-  ['select * from raw.sankhya_notas', 'raw.sankhya_notas'],
-  ['select * from awsdatacatalog.current.a', 'awsdatacatalog.current.a'],
-  ['select * from "current.a"', '"current.a"'],
-  ['select * from current.a union table raw.b', 'raw.b'],
-  ['select * from current.a where k in (select k from raw.b)', 'raw.b'],
+  ['select * from sankhya__notas', 'sankhya__notas'],
+  ['select * from raw.sankhya__notas', 'raw.sankhya__notas'],
+  ['select * from awsdatacatalog.bronze.a', 'awsdatacatalog.bronze.a'],
+  ['select * from "bronze.a"', '"bronze.a"'],
+  ['select * from bronze.a union table raw.b', 'raw.b'],
+  ['select * from bronze.a where k in (select k from raw.b)', 'raw.b'],
   ['with x as (select 1) select * from raw.x', 'raw.x'],
   ['with "raw.x" as (select 1) select * from raw.x', '"raw.x"'],
   ['with `raw.x` as (select 1) select * from raw.x', '`raw.x`'],

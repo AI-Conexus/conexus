@@ -37,7 +37,7 @@ test('a página mostra o rótulo primeiro, o nome no lago e a origem embaixo, e 
   const title = main.getByRole('heading', { name: 'Notas e pedidos' })
   const head = title.parentElement
   if (head === null) throw new Error('the head')
-  expect(head.textContent).toBe('Matriz · LagoNotas e pedidossankhya_notasSankhya · TGFCABEm dia')
+  expect(head.textContent).toBe('Matriz · LagoNotas e pedidossankhya__notasSankhya · TGFCABEm dia')
   expect(main.getAllByRole('tab').map((one) => one.textContent)).toEqual([
     'Visão geral',
     'Colunas',
@@ -152,7 +152,7 @@ test('Rodadas: cada rodada abre Máquina com o tamanho, a duração e os picos c
     machine: MACHINE,
   })
   const main = await tab(
-    { tables: [TABLE, lakeTable({ id: OTHER, name: 'sankhya_x' })], runs: { [TABLE.id]: [run] } },
+    { tables: [TABLE, lakeTable({ id: OTHER, name: 'sankhya__x' })], runs: { [TABLE.id]: [run] } },
     'Rodadas',
   )
   const trigger = await main.findByRole('button', { name: 'Máquina' })
@@ -221,7 +221,7 @@ test('Detalhes: o modo, a data que limita, o histórico e onde ficam as linhas; 
   expect(panel.textContent).toBe(
     [
       'Nome no lago',
-      'sankhya_notas',
+      'sankhya__notas',
       ' · o nome não muda mais',
       'Origem',
       'TGFCAB',

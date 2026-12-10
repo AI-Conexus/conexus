@@ -27,7 +27,7 @@ const CHANGED = LakeRun.parse({
   retryAt: null,
   outcome: 'ERROR',
   code: 'COPY_COLUMN_TYPE_CHANGED',
-  failedTable: 'sankhya_tgfite',
+  failedTable: 'sankhya__tgfite',
   hiddenTable: false,
   system: null,
   changedColumn: {
@@ -131,14 +131,14 @@ async function openRuns(run: LakeRun, tables: unknown[] = []) {
 test('a aba Rodadas diz onde parou e a coluna', async () => {
   const list = await openRuns(CHANGED)
   expect(list.textContent).toContain(
-    `Parou em sankhya_tgfite. ${sentenceIn('sankhya_tgfite')} ${SUNDAY}`,
+    `Parou em sankhya__tgfite. ${sentenceIn('sankhya__tgfite')} ${SUNDAY}`,
   )
 })
 
 test('a aba Rodadas diz a frase sob a tabela onde parou, pelo nome que a pessoa deu a ela', async () => {
   const itens = {
     id: '00000000-0000-4000-8000-000000000101',
-    name: 'sankhya_tgfite',
+    name: 'sankhya__tgfite',
     label: 'Itens das notas',
     state: 'FAILED',
     read: 0,
@@ -148,7 +148,7 @@ test('a aba Rodadas diz a frase sob a tabela onde parou, pelo nome que a pessoa 
   }
   const list = await openRuns(CHANGED, [itens])
   expect(within(list).getByText(`${SENTENCE} ${SUNDAY}`)).toBeTruthy()
-  expect(list.textContent).not.toContain('sankhya_tgfite')
+  expect(list.textContent).not.toContain('sankhya__tgfite')
 })
 
 test('a aba Rodadas, a quem não lê a tabela: outra tabela, sem a coluna', async () => {

@@ -24,7 +24,7 @@ export function moldTestsOf(molded: readonly MoldedTable[], at: MoldedTable): Tr
     return [
       TreatTest.parse({
         ...test,
-        to: { layer: 'tratado', table: to.name, column: test.to.column },
+        to: { layer: 'silver', table: to.name, column: test.to.column },
       }),
     ]
   })

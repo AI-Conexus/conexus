@@ -3,8 +3,8 @@ import { test } from 'node:test'
 import { TreatedTable } from './treatment.ts'
 
 const TREATED = {
-  layer: 'tratado',
-  name: 'sankhya_notas',
+  layer: 'silver',
+  name: 'sankhya__notas',
   label: 'Notas e pedidos',
   connectionId: '00000000-0000-4000-8000-0000000000a1',
   description: 'Notas.',
@@ -20,7 +20,7 @@ const TREATED = {
 
 test('a tabela tratada traz o rótulo e o tipo de cada coluna, que pode faltar; sem eles, não passa', () => {
   const parsed = TreatedTable.parse(TREATED)
-  assert.ok(parsed.layer === 'tratado')
+  assert.ok(parsed.layer === 'silver')
   assert.equal(parsed.label, 'Notas e pedidos')
   assert.deepEqual(
     parsed.columns.map((column) => column.type),

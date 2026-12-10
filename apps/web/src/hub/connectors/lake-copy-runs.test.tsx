@@ -27,7 +27,7 @@ type Line = [
 function lines(...tables: Line[]) {
   return tables.map(([label, state, read, startedAt = null, endedAt = null], index) => ({
     id: `00000000-0000-4000-8000-00000000000${index}`,
-    name: `sankhya_t${index}`,
+    name: `sankhya__t${index}`,
     label,
     state,
     read,
@@ -148,7 +148,7 @@ test('a rodada fechada abre com as tabelas: a que falhou com a frase, parou no m
       ended(
         'b1',
         6,
-        { outcome: 'ERROR', failedTable: 'sankhya_t1', read: 73114 },
+        { outcome: 'ERROR', failedTable: 'sankhya__t1', read: 73114 },
         lines(
           ['Parceiros', 'COPIED', 48210, at(14, 1, 6), at(14, 3, 6)],
           ['Notas e pedidos', 'FAILED', 24904, at(14, 3, 6)],

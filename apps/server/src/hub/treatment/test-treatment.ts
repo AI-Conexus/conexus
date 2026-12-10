@@ -36,15 +36,15 @@ const RunRow = z.object({
   attempt: z.number(),
 })
 
-const VENDEDORES = { source: 'TGFVEN', name: 'sankhya_vendedores' }
-export const OF_NOTAS = 'select nunota, codparc from tratado.sankhya_notas'
+const VENDEDORES = { source: 'TGFVEN', name: 'sankhya__vendedores' }
+export const OF_NOTAS = 'select nunota, codparc from silver.sankhya__notas'
 
 type Options = Parameters<typeof lakeCopyOn>[1]
 
 /** The treatment runs of a company with one connection: its copies' ends, the runs, their specs and tasks. */
 function runsOf(on: LakeCopyOn, connection: string, base: string) {
   /** The connection's copy round ends complete with these tables, and the treatment's start ends. */
-  async function copyEnded(names: readonly string[] = ['sankhya_notas', 'sankhya_parceiros']) {
+  async function copyEnded(names: readonly string[] = ['sankhya__notas', 'sankhya__parceiros']) {
     const [open] = await on.rows(
       `select id from copies.lake_run where connection_id = $1 and ended_at is null`,
       [connection],
@@ -191,7 +191,7 @@ export function built(name: string, rows = 3) {
   return { name, status: 'BUILT', rows, tests: [] }
 }
 
-export function tableOf(view: TreatedTables, layer: 'tratado' | 'negocio', name: string) {
+export function tableOf(view: TreatedTables, layer: 'silver' | 'gold', name: string) {
   const table = view.tables.find((each) => each.layer === layer && each.name === name)
   assert.ok(table !== undefined, `${layer}.${name}`)
   return table

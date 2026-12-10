@@ -6,5 +6,5 @@
   "source": "U10 step 5, scripts/record-aws.ts state from this machine on the laboratory account, one scratch bucket made and deleted at the end; account and names changed (S40)",
   "status": 200,
   "contentType": "application/json",
-  "body": "{\"completed\":{\"singer_state\":{\"bookmarks\":{\"sankhya_notas\":{\"replication_key\":\"dtalter\",\"replication_key_value\":\"2026-11-20\"},\"efd_st_media_diaria\":{\"replication_key\":\"dtref\",\"replication_key_value\":\"2026-11\"}}}}}"
+  "body": "{\"completed\":{\"singer_state\":{\"bookmarks\":{\"sankhya__notas\":{\"replication_key\":\"dtalter\",\"replication_key_value\":\"2026-11-20\"},\"efd_st_media_diaria\":{\"replication_key\":\"dtref\",\"replication_key_value\":\"2026-11\"}}}}}"
 }

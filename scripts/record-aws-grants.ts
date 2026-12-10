@@ -4,7 +4,7 @@
 // the Hub-shaped role tagged with the company and the lake, as the Hub enters it.
 //
 // It needs a lake made from the recipe in the test account (profile `conexus-teste`), with a table
-// in `current` that `tratado` lacks, and names it by RECORD_LAKE, RECORD_COMPANY, RECORD_HUB_ROLE
+// in `bronze` that `silver` lacks, and names it by RECORD_LAKE, RECORD_COMPANY, RECORD_HUB_ROLE
 // and RECORD_TABLE. It leaves the lake as it found it: every grant it makes, it revokes.
 import type { BatchPermissionsRequestEntry, Resource } from '@aws-sdk/client-lakeformation'
 import {
@@ -69,11 +69,11 @@ function marksOf(lake: Lake) {
       Condition: { Expression: expression },
     }
   }
-  const person = mark(at.table('current'), `${company} && ${is('conexus-leitor', PERSON)}`)
+  const person = mark(at.table('bronze'), `${company} && ${is('conexus-leitor', PERSON)}`)
   // More marks than one page of a table's listing holds (about 80 entries, two per mark).
   const many = Array.from({ length: 42 }, (_, index) =>
     mark(
-      at.table('current'),
+      at.table('bronze'),
       `${company} && ${is('conexus-leitor', `PessoaTesteM${String(index).padStart(20, '0')}`)}`,
     ),
   )
@@ -81,12 +81,12 @@ function marksOf(lake: Lake) {
     person,
     many,
     all: [
-      ...['current', 'tratado', 'negocio'].map((area) =>
+      ...['bronze', 'silver', 'gold'].map((area) =>
         mark(at.area(area), `${company} && ${TAGS}.hasTag("conexus-gestor")`),
       ),
-      mark(at.area('current'), company),
-      mark(at.area('current'), `${TAGS}.hasTag("conexus-leitor")`),
-      mark(at.table('current'), is('conexus-empresa', OTHER_COMPANY)),
+      mark(at.area('bronze'), company),
+      mark(at.area('bronze'), `${TAGS}.hasTag("conexus-leitor")`),
+      mark(at.table('bronze'), is('conexus-empresa', OTHER_COMPANY)),
       person,
     ],
   }
@@ -139,40 +139,40 @@ type Recorder = Readonly<{
 
 /** Each area's listing, and the table's in its two pages. */
 async function recordListings({ world, grants, at }: Recorder) {
-  for (const area of ['current', 'tratado', 'negocio'])
+  for (const area of ['bronze', 'silver', 'gold'])
     await recorded(world, `list-permissions-${area}`, call('ListPermissions'), () =>
       grants.send(new ListPermissionsCommand({ Resource: at.area(area) })),
     )
   const first = await recorded(world, 'list-permissions-tabela', call('ListPermissions'), () =>
-    grants.send(new ListPermissionsCommand({ Resource: at.table('current') })),
+    grants.send(new ListPermissionsCommand({ Resource: at.table('bronze') })),
   )
   if (!first.ok) throw first.error
   const next = first.value.NextToken
   if (next !== undefined)
     await recorded(world, 'list-permissions-tabela-fim', call('ListPermissions'), () =>
-      grants.send(new ListPermissionsCommand({ Resource: at.table('current'), NextToken: next })),
+      grants.send(new ListPermissionsCommand({ Resource: at.table('bronze'), NextToken: next })),
     )
 }
 
 /**
  * What the granter's listing shows before it grants itself a table: the copied table, hidden, in
- * its two pages; and the table `tratado` lacks, in one.
+ * its two pages; and the table `silver` lacks, in one.
  */
 async function recordSight({ world, grants, at }: Recorder) {
   const hidden = await recorded(
     world,
     'list-permissions-tabela-oculta',
     call('ListPermissions'),
-    () => grants.send(new ListPermissionsCommand({ Resource: at.table('current') })),
+    () => grants.send(new ListPermissionsCommand({ Resource: at.table('bronze') })),
   )
   if (!hidden.ok) throw hidden.error
   const next = hidden.value.NextToken
   if (next !== undefined)
     await recorded(world, 'list-permissions-tabela-oculta-fim', call('ListPermissions'), () =>
-      grants.send(new ListPermissionsCommand({ Resource: at.table('current'), NextToken: next })),
+      grants.send(new ListPermissionsCommand({ Resource: at.table('bronze'), NextToken: next })),
     )
   await recorded(world, 'list-permissions-tabela-ausente', call('ListPermissions'), () =>
-    grants.send(new ListPermissionsCommand({ Resource: at.table('tratado') })),
+    grants.send(new ListPermissionsCommand({ Resource: at.table('silver') })),
   )
 }
 
@@ -186,7 +186,7 @@ async function recordLongListing({ world, grants, at }: Recorder, many: Entries)
       world,
       `list-permissions-tabela-longa-${page}`,
       call('ListPermissions'),
-      () => grants.send(new ListPermissionsCommand({ Resource: at.table('current'), NextToken })),
+      () => grants.send(new ListPermissionsCommand({ Resource: at.table('bronze'), NextToken })),
     )
     if (!listed.ok) throw listed.error
     NextToken = listed.value.NextToken
@@ -207,7 +207,7 @@ export async function recordGrants(): Promise<void> {
   const granter = {
     DataLakePrincipalIdentifier: `arn:aws:iam::${lake.RECORD_ACCOUNT}:role/conexus-${lake.RECORD_LAKE}-concede`,
   }
-  const selves: Entries = ['current', 'tratado'].map((area) => ({
+  const selves: Entries = ['bronze', 'silver'].map((area) => ({
     Principal: granter,
     Resource: at.table(area),
     Permissions: ['SELECT', 'DESCRIBE'],

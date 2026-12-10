@@ -2,13 +2,30 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { ConnectorId } from './definition.ts'
 import { defineTables, lakeNameOf, suggestedLakeName, TableFilter, TableName } from './tables.ts'
+import { LakeTableName } from './tables-treated.ts'
 
 test('o nome no lago é o prefixo mais o nome, e o da tabela só minúsculo', () => {
-  assert.equal(lakeNameOf('armazem_', 'notas'), 'armazem_notas')
-  assert.throws(() => lakeNameOf('armazem_', 'x'.repeat(53)), 'até 60')
-  assert.throws(() => lakeNameOf('armazem_', 'Notas'), 'um nome com maiúscula não vira nome')
+  assert.equal(lakeNameOf('armazem__', 'notas'), 'armazem__notas')
+  assert.throws(() => lakeNameOf('armazem__', 'x'.repeat(52)), 'até 60')
+  assert.throws(() => lakeNameOf('armazem__', 'Notas'), 'um nome com maiúscula não vira nome')
   assert.throws(() => TableName.parse('Notas'), 'só minúsculas')
   assert.throws(() => TableName.parse('x'.repeat(41)), 'até 40')
+})
+
+test('o __ separa as pastas: um nome leva até duas, e o nome de uma tabela do kit não leva nenhuma', () => {
+  for (const name of ['notas', 'sankhya__notas', 'sankhya__vendas__notas_de_saida'])
+    assert.equal(LakeTableName.safeParse(name).success, true, name)
+  const refused = [
+    'sankhya__vendas__saida__notas',
+    'sankhya___notas',
+    'sankhya__notas_',
+    'sankhya__notas__',
+    '__notas',
+    'sankhya__2024',
+  ]
+  for (const name of refused) assert.equal(LakeTableName.safeParse(name).success, false, name)
+  for (const name of ['notas__de_saida', 'notas_'])
+    assert.equal(TableName.safeParse(name).success, false, name)
 })
 
 test('o corte do nome da ligação que cai num _ não deixa dois', () => {
@@ -17,9 +34,9 @@ test('o corte do nome da ligação que cai num _ não deixa dois', () => {
       connector: ConnectorId.parse('feira-da-vila'),
       table: TableName.parse('periodos_de_faturamento'),
       connectionName: 'Loja oficial da empre sa',
-      taken: (name) => name === 'feira_da_vila_periodos_de_faturamento',
+      taken: (name) => name === 'feira_da_vila__periodos_de_faturamento',
     }),
-    'feira_da_vila_loja_oficial_da_empre_periodos_de_faturamento',
+    'feira_da_vila__loja_oficial_da_empre_periodos_de_faturamento',
     'o corte que cai num _ não deixa dois',
   )
 })
@@ -37,10 +54,10 @@ test('o nome sugerido: o prefixo do conector, o da ligação quando o nome já e
       connectionName: 'Matriz',
       taken: free,
     }),
-    'armazem_notas',
+    'armazem__notas',
   )
   function taken(name: string) {
-    return name === 'armazem_notas'
+    return name === 'armazem__notas'
   }
   assert.equal(
     suggestedLakeName({
@@ -49,17 +66,17 @@ test('o nome sugerido: o prefixo do conector, o da ligação quando o nome já e
       connectionName: 'Filial São João',
       taken,
     }),
-    'armazem_filial_sao_joao_notas',
+    'armazem__filial_sao_joao_notas',
   )
   const long = suggestedLakeName({
     connector: ConnectorId.parse('feira-da-vila'),
     table: TableName.parse('periodos_de_faturamento'),
     connectionName: 'Loja oficial da empresa no marketplace',
-    taken: (name) => name === 'feira_da_vila_periodos_de_faturamento',
+    taken: (name) => name === 'feira_da_vila__periodos_de_faturamento',
   })
-  assert.equal(long, 'feira_da_vila_loja_oficial_da_empres_periodos_de_faturamento')
+  assert.equal(long, 'feira_da_vila__loja_oficial_da_empre_periodos_de_faturamento')
   assert.equal(long.length, 60)
-  const names = new Set(['armazem_notas', 'armazem_matriz_notas', 'armazem_matriz_notas_2'])
+  const names = new Set(['armazem__notas', 'armazem__matriz_notas', 'armazem__matriz_notas_2'])
   function held(name: string) {
     return names.has(name)
   }
@@ -70,12 +87,12 @@ test('o nome sugerido: o prefixo do conector, o da ligação quando o nome já e
       connectionName: 'Matriz',
       taken: held,
     }),
-    'armazem_matriz_notas_3',
+    'armazem__matriz_notas_3',
     'o nome com a ligação também tomado ganha um número',
   )
   assert.equal(
     suggestedLakeName({ connector: armazemId, table: notas, connectionName: '東京', taken: held }),
-    'armazem_notas_2',
+    'armazem__notas_2',
     'uma ligação sem letra latina não devolve o nome tomado',
   )
   const numbered = suggestedLakeName({
@@ -84,7 +101,7 @@ test('o nome sugerido: o prefixo do conector, o da ligação quando o nome já e
     connectionName: 'Loja oficial da empresa no marketplace',
     taken: (name) => !name.endsWith('_2'),
   })
-  assert.equal(numbered, 'feira_da_vila_loja_oficial_da_empres_periodos_de_faturamen_2')
+  assert.equal(numbered, 'feira_da_vila__loja_oficial_da_empre_periodos_de_faturamen_2')
   assert.equal(numbered.length, 60, 'o número cabe nos 60')
 })
 

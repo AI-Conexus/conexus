@@ -43,18 +43,18 @@ async function scene(t: Parameters<typeof lakeCopyOn>[0]) {
   const on = await lakeCopyOn(t)
   const { matriz, filial } = await twoConnections(on)
   const tables = await listed(on)
-  const notas = named(tables, 'sankhya_notas')
+  const notas = named(tables, 'sankhya__notas')
   const [first] = await runsOf(on, notas)
   assert.ok(first?.outcome === 'COMPLETE')
   function stop(connection: string, ago: string, code: string, failedTable: string | null) {
     return stoppedRun(on, connection, { ago, code, failedTable })
   }
   const lost = await stop(matriz, '2 minutes', 'COPY_TASK_LOST', null)
-  const inNotas = await stop(matriz, '1 minute', 'COPY_SOURCE_REFUSED', 'sankhya_notas')
+  const inNotas = await stop(matriz, '1 minute', 'COPY_SOURCE_REFUSED', 'sankhya__notas')
   const other = await stop(filial, '3 minutes', 'COPY_TASK_LOST', null)
   const before = await stop(matriz, '-10 days', 'COPY_TASK_LOST', null)
   await on.rows(
-    `update copies.lake_run set outcome = 'ERROR', code = 'COPY_SOURCE_REFUSED', failed_table = 'sankhya_notas' where id = $1`,
+    `update copies.lake_run set outcome = 'ERROR', code = 'COPY_SOURCE_REFUSED', failed_table = 'sankhya__notas' where id = $1`,
     [first.id],
   )
   return {
@@ -93,20 +93,20 @@ test('as rodadas de uma tabela: a rodada sem linha dela aparece, com erro, inter
     'newest first; each round once, with its outcome',
   )
   assert.equal(
-    (await idsOf(a.on, a.tables, 'sankhya_notas')).includes(a.unmarked),
+    (await idsOf(a.on, a.tables, 'sankhya__notas')).includes(a.unmarked),
     false,
     'a completed round without the table`s row is from before it was marked',
   )
   const stopped = (await runsOf(a.on, a.notas)).find((run) => run.id === a.inNotas)
   assert.deepEqual(
     stopped?.outcome === 'ERROR' && [stopped.read, stopped.written, stopped.failedTable],
-    [0, 0, 'sankhya_notas'],
+    [0, 0, 'sankhya__notas'],
   )
 })
 
 test('as rodadas de uma tabela: a rodada com erro que parou em outra tabela só aparece nela, e a da tarefa perdida em todas', async (t) => {
   const a = await scene(t)
-  const ids = await idsOf(a.on, a.tables, 'sankhya_parceiros')
+  const ids = await idsOf(a.on, a.tables, 'sankhya__parceiros')
   assert.equal(ids.includes(a.lost), true, 'the task lost every marked table`s round')
   assert.equal(ids.includes(a.inNotas), false, 'it stopped in another table')
   for (const id of [a.interrupted, a.open])
@@ -115,12 +115,12 @@ test('as rodadas de uma tabela: a rodada com erro que parou em outra tabela só 
 
 test('as rodadas de uma tabela: nenhuma rodada de outra ligação nem anterior à cópia aparece, qualquer que seja o resultado', async (t) => {
   const a = await scene(t)
-  const filialIds = await idsOf(a.on, a.tables, 'sankhya_filial_notas')
+  const filialIds = await idsOf(a.on, a.tables, 'sankhya__filial_notas')
   for (const id of [a.other, a.interruptedOther, a.openOther])
     assert.equal(filialIds.includes(id), true, 'the connection`s own rounds')
   for (const id of [a.lost, a.inNotas, a.before, a.interrupted, a.open])
     assert.equal(filialIds.includes(id), false, 'a round of another connection')
-  for (const name of ['sankhya_notas', 'sankhya_parceiros']) {
+  for (const name of ['sankhya__notas', 'sankhya__parceiros']) {
     const own = await idsOf(a.on, a.tables, name)
     for (const id of [a.other, a.interruptedOther, a.openOther, a.before, a.interruptedBefore])
       assert.equal(own.includes(id), false, 'another connection, or before the copy existed')

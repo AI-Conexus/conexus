@@ -3,8 +3,8 @@ import { test } from 'node:test'
 import { SourceTableId } from '@conexus/hub-api'
 import { completed, lakeRunOn, queued, runsWith, specOf } from './test-lake-run.ts'
 
-const NOTAS = { source: 'TGFCAB', name: 'sankhya_notas' }
-const PARCEIROS = { source: 'TGFPAR', name: 'sankhya_parceiros' }
+const NOTAS = { source: 'TGFCAB', name: 'sankhya__notas' }
+const PARCEIROS = { source: 'TGFPAR', name: 'sankhya__parceiros' }
 
 test('ler de novo uma tabela: só ela vai inteira e só o lugar dela é esquecido; a tabela que a cópia não marca não muda nada', async (t) => {
   const on = await lakeRunOn(t)
@@ -34,16 +34,16 @@ test('ler de novo uma tabela: só ela vai inteira e só o lugar dela é esquecid
 
   const asked = await sent('TGFPAR')
   assert.deepEqual(asked.tables, [
-    ['sankhya_notas', false],
-    ['sankhya_parceiros', true],
+    ['sankhya__notas', false],
+    ['sankhya__parceiros', true],
   ])
-  assert.deepEqual(forgotten, ['sankhya_parceiros'])
+  assert.deepEqual(forgotten, ['sankhya__parceiros'])
   assert.deepEqual(asked.round, { retryable: false }, 'a retry would not read it whole')
 
   const unmarked = await sent('TGFITE')
   assert.deepEqual(unmarked.tables, [
-    ['sankhya_notas', false],
-    ['sankhya_parceiros', false],
+    ['sankhya__notas', false],
+    ['sankhya__parceiros', false],
   ])
-  assert.deepEqual(forgotten, ['sankhya_parceiros'])
+  assert.deepEqual(forgotten, ['sankhya__parceiros'])
 })

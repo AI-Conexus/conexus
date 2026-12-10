@@ -38,7 +38,7 @@ test.each([
 })
 
 test('o endereço antigo das linhas de uma cópia liberada leva aos Dados do Projeto', async () => {
-  const router = open(`${PROJECT_ROOT}/data/copies/sankhya_vendas?page=NTA`)
+  const router = open(`${PROJECT_ROOT}/data/copies/sankhya__vendas?page=NTA`)
   expect(await screen.findByText('O app ainda não criou tabelas.')).toBeTruthy()
   await waitFor(() => expect(router.state.location.pathname).toBe(`${PROJECT_ROOT}/data`))
   expect(router.state.location.searchStr).toBe('')

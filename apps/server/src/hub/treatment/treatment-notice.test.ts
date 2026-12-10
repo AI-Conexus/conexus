@@ -18,8 +18,8 @@ import {
   treatResult,
 } from './test-treatment.ts'
 
-const NOTAS = 'tratado__sankhya_notas'
-const PARCEIROS = 'tratado__sankhya_parceiros'
+const NOTAS = 'silver__sankhya__notas'
+const PARCEIROS = 'silver__sankhya__parceiros'
 
 function held(name: string) {
   return { name, status: 'HELD', tests: [{ id: 'sem_nulo', outcome: 'FAIL', failures: 2 }] }
@@ -70,14 +70,14 @@ async function bellKinds(on: TreatmentOn, who: Person) {
 
 test('só quem aprova: o Dono e o Administrador recebem "travou" e "voltou" no sino e por e-mail, uma por mudança; o Desenvolvedor e o Membro, nenhum', async (t) => {
   const { on, mail, bia, davi, caio } = await noticing(t)
-  const table = tableOf(await on.listed(), 'tratado', 'sankhya_notas')
-  assert.equal(table.layer, 'tratado')
-  const label = table.layer === 'tratado' ? table.label : ''
+  const table = tableOf(await on.listed(), 'silver', 'sankhya__notas')
+  assert.equal(table.layer, 'silver')
+  const label = table.layer === 'silver' ? table.label : ''
   const origin = `${String(on.config.publicOrigin)}/companies/${on.companyId}`
 
   await endedByQueue(t, on, [held(NOTAS), built(PARCEIROS)])
   await until(() => mail.sent.length === 2, 'the two e-mails of "travou"')
-  const venda = `${origin}/data/treated/sankhya_notas`
+  const venda = `${origin}/data/treated/sankhya__notas`
   assert.deepEqual(mail.sent.map((sent) => sent.to).toSorted(), [
     'ana@example.test',
     'bia@example.test',
@@ -98,7 +98,7 @@ test('só quem aprova: o Dono e o Administrador recebem "travou" e "voltou" no s
     const bell = await bellOf(on.hub, who, `/api/companies/${on.companyId}`)
     assert.deepEqual(
       bell.notifications.map((each) => [each.kind, each.table, each.read]),
-      [['TREATMENT_HELD', { layer: 'tratado', name: 'sankhya_notas', label }, false]],
+      [['TREATMENT_HELD', { layer: 'silver', name: 'sankhya__notas', label }, false]],
     )
     assert.equal(bell.unread, 1)
   }
@@ -106,12 +106,12 @@ test('só quem aprova: o Dono e o Administrador recebem "travou" e "voltou" no s
 
   await ended(on, [held(NOTAS), built(PARCEIROS)])
   assert.equal(mail.sent.length, 2, 'two HELD in a row tell nothing more')
-  assert.deepEqual(await bellKinds(on, on.ana), ['TREATMENT_HELD sankhya_notas'])
+  assert.deepEqual(await bellKinds(on, on.ana), ['TREATMENT_HELD sankhya__notas'])
 
   await ended(on, [built(NOTAS), built(PARCEIROS)])
   assert.deepEqual(await bellKinds(on, bia), [
-    'TREATMENT_HELD sankhya_notas',
-    'TREATMENT_BACK sankhya_notas',
+    'TREATMENT_HELD sankhya__notas',
+    'TREATMENT_BACK sankhya__notas',
   ])
   assert.deepEqual(
     mail.sent
@@ -152,8 +152,8 @@ test('uma por mudança: HELD, SKIPPED, HELD e HELD, FAILED, HELD avisam uma vez;
   await ended(on, [skipped(NOTAS), failed(PARCEIROS)])
   await ended(on, [held(NOTAS), held(PARCEIROS)])
   assert.deepEqual((await bellKinds(on, on.ana)).toSorted(), [
-    'TREATMENT_HELD sankhya_notas',
-    'TREATMENT_HELD sankhya_parceiros',
+    'TREATMENT_HELD sankhya__notas',
+    'TREATMENT_HELD sankhya__parceiros',
   ])
   assert.equal(
     mail.sent.length,
@@ -165,7 +165,7 @@ test('uma por mudança: HELD, SKIPPED, HELD e HELD, FAILED, HELD avisam uma vez;
   await ended(on, [built(NOTAS), built(PARCEIROS)])
   assert.deepEqual(
     (await bellKinds(on, on.ana)).filter((line) => line.startsWith('TREATMENT_BACK')).toSorted(),
-    ['TREATMENT_BACK sankhya_notas', 'TREATMENT_BACK sankhya_parceiros'],
+    ['TREATMENT_BACK sankhya__notas', 'TREATMENT_BACK sankhya__parceiros'],
   )
   assert.equal(mail.sent.length, 8)
 })
@@ -177,7 +177,7 @@ test('um resultado repetido não avisa de novo', async (t) => {
     JSON.parse(treatResult(run.id, [held(NOTAS), built(PARCEIROS)])),
   )
   await on.hub.treatment.hooks.closeStopped(on.companyId, run.id, { exitCode: 0, result: again })
-  assert.deepEqual(await bellKinds(on, on.ana), ['TREATMENT_HELD sankhya_notas'])
+  assert.deepEqual(await bellKinds(on, on.ana), ['TREATMENT_HELD sankhya__notas'])
   assert.equal(mail.sent.length, 2)
 })
 
@@ -185,7 +185,7 @@ test('o e-mail recusado não desfaz o aviso nem a rodada; o aviso que não grava
   const { on, mail } = await noticing(t)
   mail.state.mode = 'FAIL'
   const run = await ended(on, [held(NOTAS), built(PARCEIROS)])
-  assert.deepEqual(await bellKinds(on, on.ana), ['TREATMENT_HELD sankhya_notas'])
+  assert.deepEqual(await bellKinds(on, on.ana), ['TREATMENT_HELD sankhya__notas'])
   const refused = linesOf(on, 'TREATMENT_MAIL_FAILED')
   assert.equal(refused.length, 2, 'one line per refused e-mail')
   assert.equal(refused[0]?.failure, 'MAIL_UNAVAILABLE')
@@ -208,14 +208,14 @@ test('o e-mail recusado não desfaz o aviso nem a rodada; o aviso que não grava
   ])
   assert.equal(closed?.state, 'DONE')
   assert.notEqual(closed?.ended_at, null)
-  assert.deepEqual(await bellKinds(on, on.ana), ['TREATMENT_HELD sankhya_notas'])
+  assert.deepEqual(await bellKinds(on, on.ana), ['TREATMENT_HELD sankhya__notas'])
 })
 
 test('o Negócio abre pelo id; a tabela que saiu fica sem endereço no sino', async (t) => {
   const { on, mail } = await noticing(t)
-  const venda = await on.proposed('select nunota from tratado.sankhya_notas')
+  const venda = await on.proposed('select nunota from silver.sankhya__notas')
   await on.approved(venda.id, venda.version)
-  await ended(on, [built(NOTAS), built(PARCEIROS), held('negocio__venda')])
+  await ended(on, [built(NOTAS), built(PARCEIROS), held('gold__venda')])
   await until(() => mail.sent.length === 2, 'the e-mails of "travou"')
   const link = `${String(on.config.publicOrigin)}/companies/${on.companyId}/data/business/${venda.id}`
   for (const sent of mail.sent) {
@@ -225,7 +225,7 @@ test('o Negócio abre pelo id; a tabela que saiu fica sem endereço no sino', as
   const { notifications } = await bellOf(on.hub, on.ana, `/api/companies/${on.companyId}`)
   assert.deepEqual(
     notifications.map((each) => each.table),
-    [{ layer: 'negocio', name: 'venda', id: venda.id }],
+    [{ layer: 'gold', name: 'venda', id: venda.id }],
   )
 
   await on.rows(`delete from treatment.model where id = $1`, [venda.id])

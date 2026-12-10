@@ -122,7 +122,7 @@ function declaredOf(connector: Pick<Connector, 'operations' | 'readDoor' | 'writ
   return [...inProbeOrder(connector), ...(connector.writes ?? [])]
 }
 
-/** The agent's tool for one operation of a connector (`sankhya_pedidos`): the Builder names its typed reads by it. */
+/** The agent's tool for one operation of a connector (`sankhya__pedidos`): the Builder names its typed reads by it. */
 export function toolNameOf(connector: Readonly<{ id: string }>, operation: string): string {
   return `${connector.id}_${operation}`
 }

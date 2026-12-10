@@ -35,10 +35,10 @@ async function markedWithOpenRun(on: LakeCopyOn) {
   assert.equal((await on.put(connection, { tables: [NOTAS, PARCEIROS], ...DAILY })).statusCode, 200)
   await on.hub.lakeRuns.idle()
   on.aws.seedTables(
-    'raw/sankhya_notas',
-    'current/sankhya_notas',
-    'raw/sankhya_parceiros',
-    'current/sankhya_parceiros',
+    'raw/sankhya__notas',
+    'bronze/sankhya__notas',
+    'raw/sankhya__parceiros',
+    'bronze/sankhya__parceiros',
   )
   return connection
 }
@@ -91,7 +91,7 @@ test('desligar com a AWS fora: 503 e nada muda; a AWS volta e a repetição term
     }),
   })
   const connection = await markedWithOpenRun(on)
-  await finished(on, connection, ['sankhya_notas', 'sankhya_parceiros'])
+  await finished(on, connection, ['sankhya__notas', 'sankhya__parceiros'])
   const before = await counts(on)
 
   const refused = await unlink(on, connection)

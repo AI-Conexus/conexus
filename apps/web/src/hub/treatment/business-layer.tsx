@@ -10,7 +10,7 @@ import { useTreatedTables } from './queries.ts'
 import { isBad, rowText } from './tests-text.ts'
 import { activeLine, NO_TREATMENT, proposalLine, READ_FAILED } from './text.ts'
 
-type Model = Extract<TreatedTable, { layer: 'negocio' }>
+type Model = Extract<TreatedTable, { layer: 'gold' }>
 
 /**
  * The bound version and what its last run left: one line when it built, the run on a line of its own,
@@ -74,7 +74,7 @@ export function BusinessLayer({ companyId }: { companyId: CompanyId }) {
   if (treated.isError) {
     return <ReadFailure text={READ_FAILED} onRetry={() => void treated.refetch()} />
   }
-  const models = treated.data.tables.filter((table): table is Model => table.layer === 'negocio')
+  const models = treated.data.tables.filter((table): table is Model => table.layer === 'gold')
   return (
     <div className="flex flex-col gap-lg">
       {may.proposeTreatment && (

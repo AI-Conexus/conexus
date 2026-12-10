@@ -26,7 +26,7 @@ test('Rodadas: a rodada com erro diz a frase do código, onde parou e a resposta
   const failed = lakeRun({
     outcome: 'ERROR',
     code: 'COPY_SOURCE_UNREACHABLE',
-    failedTable: 'sankhya_notas',
+    failedTable: 'sankhya__notas',
     system: { status: 504, code: 'GATEWAY', message: 'O gateway respondeu 504 depois de 60 s.' },
   })
   const main = await tab({ runs: { [TABLE.id]: [failed] } }, 'Rodadas')
@@ -68,7 +68,7 @@ test('Rodadas: a falha da publicação diz a tabela e que o lago está em dia, s
   const failed = lakeRun({
     outcome: 'ERROR',
     code: 'COPY_PUBLISH_FAILED',
-    failedTable: 'sankhya_notas',
+    failedTable: 'sankhya__notas',
     system: { status: null, code: '57014', message: null },
   })
   const main = await tab({ runs: { [TABLE.id]: [failed] } }, 'Rodadas')

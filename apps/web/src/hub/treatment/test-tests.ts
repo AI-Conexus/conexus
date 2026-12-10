@@ -17,7 +17,7 @@ export function accepted(column: string, values: string[], id = 'teste_1'): Trea
 
 export function exists(
   column: string,
-  layer: 'tratado' | 'negocio',
+  layer: 'silver' | 'gold',
   table: string,
   id = 'teste_3',
 ): TreatTest {
@@ -28,7 +28,7 @@ export function exists(
 export function match(
   measure: { kind: 'COUNT' } | { kind: 'SUM'; column: string },
   id = 'teste_6',
-  control = 'select count(*) from current.sankhya_notas',
+  control = 'select count(*) from bronze.sankhya__notas',
 ): TreatTest {
   return TreatTest.parse({ id, level: 'BLOCK', kind: 'MATCH', measure, control })
 }

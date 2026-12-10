@@ -11,7 +11,7 @@ import type { TreatmentOn } from './test-treatment.ts'
 import { built, treatmentOn, treatResult } from './test-treatment.ts'
 
 const SILENT = { kind: 'NO_ANSWER' } as const
-const BOTH = ['tratado__sankhya_notas', 'tratado__sankhya_parceiros']
+const BOTH = ['silver__sankhya__notas', 'silver__sankhya__parceiros']
 
 async function answerOf(response: ReturnType<TreatmentOn['stopRun']>) {
   const answered = await response
@@ -165,7 +165,7 @@ test('o resultado que chega depois do pedido vale; a rodada parada não abre a p
   const now = await on.treatNow()
   assert.equal(now.statusCode, 202, now.body)
   await on.hub.treatment.idle()
-  const parceiros = [LakeTableName.parse('sankhya_parceiros')]
+  const parceiros = [LakeTableName.parse('sankhya__parceiros')]
   const coalesced = await on.hub.treatment.hooks.afterCopy(on.companyId, parceiros)
   assert.equal(Object(coalesced).kind, 'COALESCED')
   const [, stopped] = await on.treatRuns()
@@ -177,9 +177,9 @@ test('o resultado que chega depois do pedido vale; a rodada parada não abre a p
   await on.hub.treatment.idle()
   assert.equal((await on.treatRuns()).length, 2, 'the pending tables open no run')
 
-  await on.copyEnded(['sankhya_vendedores'])
+  await on.copyEnded(['sankhya__vendedores'])
   assert.equal((await on.treatRuns()).length, 2, 'a table with no model opens no run')
-  await on.copyEnded(['sankhya_notas'])
+  await on.copyEnded(['sankhya__notas'])
   const [, , next] = await on.treatRuns()
   assert.deepEqual(next?.select, BOTH)
 })

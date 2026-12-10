@@ -52,7 +52,7 @@ function isTreatment(notice: NotificationRow): notice is TreatmentNotice {
 /** What a notice says: the table by its label in Tratado and its name in Negócio, or that it left. */
 function textOf({ kind, table }: TreatmentNotice): string {
   if (table === null) return 'Esta tabela não existe mais'
-  const name = table.layer === 'tratado' ? table.label : table.name
+  const name = table.layer === 'silver' ? table.label : table.name
   return kind === 'TREATMENT_HELD' ? `${name} travou` : `${name} voltou`
 }
 

@@ -17,8 +17,12 @@ export const FilePath = z
 export const RoleName = z.string().regex(/^[a-z][a-z0-9_]{0,31}$/)
 
 export const LAKE_TABLE_NAME_MAX = 60
-/** How a table is named in a company's lake. */
-export const LAKE_TABLE_NAME_PATTERN = new RegExp(`^[a-z][a-z0-9_]{0,${LAKE_TABLE_NAME_MAX - 1}}$`)
+/** A folder's or a table's own name: single `_` between words, none at an edge. */
+const SEGMENT = '[a-z][a-z0-9]*(?:_[a-z0-9]+)*'
+/** How a table is named in a company's lake: up to two folders and the table, joined by `__`. */
+export const LAKE_TABLE_NAME_PATTERN = new RegExp(
+  `^(?=.{1,${LAKE_TABLE_NAME_MAX}}$)${SEGMENT}(?:__${SEGMENT}){0,2}$`,
+)
 
 /** The name the app reads a lake table by: no `__`, which the platform keeps for its own. */
 export const DataAlias = z

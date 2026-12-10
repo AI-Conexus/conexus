@@ -18,7 +18,7 @@ import { opened } from './test-conference.ts'
 import { browser, frameHandoff, PEDIDOS, PEDIDOS_PREVIA, redeem } from './test-handoff.ts'
 import { companyForVersions, folder, plantLakeTable, send } from './test-versions.ts'
 
-const NOTAS = { alias: 'notas', table: 'sankhya_tgfcab', columns: ['nunota'] }
+const NOTAS = { alias: 'notas', table: 'sankhya__tgfcab', columns: ['nunota'] }
 const DAVI = { name: 'Davi Costa', email: 'davi@example.test' }
 const DORA = { name: 'Dora Lima', email: 'dora@example.test' }
 const RUI = { name: 'Rui Prado', email: 'rui@example.test' }
@@ -30,7 +30,7 @@ const CAIO = { name: 'Caio Mota', email: 'caio@example.test' }
  */
 async function world(t: Parameters<typeof companyForVersions>[0]) {
   const subject = await companyForVersions(t)
-  const { tableId } = await plantLakeTable(subject, 'sankhya_tgfcab', ['nunota'])
+  const { tableId } = await plantLakeTable(subject, 'sankhya__tgfcab', ['nunota'])
   const davi = await memberOn(subject.hub, subject.companyId, DAVI, 'developer')
   const shared = await call(
     subject.hub,
@@ -45,7 +45,7 @@ async function world(t: Parameters<typeof companyForVersions>[0]) {
   async function lake(person: Person, tables: string[]) {
     const current = tables.length > 0 ? { kind: 'TABLES', tables } : { kind: 'NONE' }
     const to = { kind: 'PERSON', personId: person.id }
-    const set = await grants.lake(subject.ana, to, { ...NO_LAKE, current })
+    const set = await grants.lake(subject.ana, to, { ...NO_LAKE, bronze: current })
     assert.equal(set.statusCode, 204, set.body)
   }
   return { ...subject, davi, tableId: LakeTableId.parse(tableId), lake }

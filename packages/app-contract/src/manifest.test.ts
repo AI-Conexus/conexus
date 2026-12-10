@@ -97,7 +97,7 @@ test('roles é opcional, e um papel repetido ou de nome inválido não passa', (
 
 test('data é opcional', () => {
   assert.equal(Manifest.safeParse(GOOD).success, true)
-  const pedidos = { alias: 'pedidos', table: 'sankhya_tgfcab', columns: ['nunota'] }
+  const pedidos = { alias: 'pedidos', table: 'sankhya__tgfcab', columns: ['nunota'] }
   const dated = { ...pedidos, alias: 'notas_2', window: { column: 'dtneg', months: 12 } }
   assert.equal(Manifest.safeParse({ ...GOOD, data: [pedidos, dated] }).success, true)
   const refused = [

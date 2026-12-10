@@ -26,8 +26,8 @@ const OfAutomation = {
 
 /** The table a treatment notice is about, as the screen opens it: the Tratado one by its name, the Negócio one by its id. */
 const NoticedTable = z.discriminatedUnion('layer', [
-  z.object({ layer: z.literal('tratado'), name: LakeTableName, label: z.string() }),
-  z.object({ layer: z.literal('negocio'), name: LakeTableName, id: TreatmentModelId }),
+  z.object({ layer: z.literal('silver'), name: LakeTableName, label: z.string() }),
+  z.object({ layer: z.literal('gold'), name: LakeTableName, id: TreatmentModelId }),
 ])
 export type NoticedTable = z.infer<typeof NoticedTable>
 
@@ -89,9 +89,9 @@ export function automationPath(
 /** Where a treated table opens in Dados: a Tratado one by its name, a Negócio one by its id (code C26). */
 export function noticedTablePath(companyId: CompanyId, table: NoticedTable): string {
   switch (table.layer) {
-    case 'tratado':
+    case 'silver':
       return `/companies/${companyId}/data/treated/${table.name}`
-    case 'negocio':
+    case 'gold':
       return `/companies/${companyId}/data/business/${table.id}`
     default:
       return table satisfies never

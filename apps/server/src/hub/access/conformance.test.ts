@@ -60,7 +60,7 @@ async function revoke(
 }
 
 const OUTSIDE = [
-  "select query_to_xml('select * from sync.sankhya_clientes', true, false, '')",
+  "select query_to_xml('select * from sync.sankhya__clientes', true, false, '')",
   'select relname from pg_class',
 ]
 
@@ -254,8 +254,8 @@ test('um acesso, todos os consumidores: o mesmo desenvolvedor vê o mesmo no Ass
 
 test('uma tabela, todas as portas: a mesma desenvolvedora vê a tabela em Dados, envia a versão que a lê e abre a Prévia, e sem ela nada', async (t) => {
   const w = await companyForVersions(t)
-  const { tableId } = await plantLakeTable(w, 'sankhya_tgfcab', ['nunota'])
-  const notas = { alias: 'notas', table: 'sankhya_tgfcab', columns: ['nunota'] }
+  const { tableId } = await plantLakeTable(w, 'sankhya__tgfcab', ['nunota'])
+  const notas = { alias: 'notas', table: 'sankhya__tgfcab', columns: ['nunota'] }
   assert.ok((await send(w, w.ana, folder({ data: [notas] }))).number !== undefined)
   const dora = await memberOn(w.hub, w.companyId, DORA, 'developer')
   await w.give(dora)
@@ -275,7 +275,7 @@ test('uma tabela, todas as portas: a mesma desenvolvedora vê a tabela em Dados,
   }
   assert.deepEqual(await seen(), [false, false, false], 'without a grant, no door')
   const doraOnly = { kind: 'PERSON', personId: dora.id }
-  await grants.lake(w.ana, doraOnly, { ...NO_LAKE, current: { kind: 'TABLES', tables: [tableId] } })
+  await grants.lake(w.ana, doraOnly, { ...NO_LAKE, bronze: { kind: 'TABLES', tables: [tableId] } })
   assert.deepEqual(await seen(), [true, true, true])
   await grants.lake(w.ana, doraOnly, NO_LAKE)
   assert.deepEqual(await seen(), [false, false, false], 'taken, no door again')

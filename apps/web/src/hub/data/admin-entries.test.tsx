@@ -71,14 +71,14 @@ const lines = [
       on: {
         kind: 'LAKE',
         access: {
-          current: { kind: 'LAYER' },
-          tratado: { kind: 'NONE' },
-          negocio: { kind: 'NONE' },
+          bronze: { kind: 'LAYER' },
+          silver: { kind: 'NONE' },
+          gold: { kind: 'NONE' },
         },
         previous: {
-          current: { kind: 'NONE' },
-          tratado: { kind: 'NONE' },
-          negocio: { kind: 'NONE' },
+          bronze: { kind: 'NONE' },
+          silver: { kind: 'NONE' },
+          gold: { kind: 'NONE' },
         },
       },
     },

@@ -105,7 +105,7 @@ function refOf(layer: TableRef['layer'], table: LakeTableName) {
 export async function tablesAwaitingFirstCopy(tx: ReadTx): Promise<TableRef[]> {
   return (await markedTablesOf(tx))
     .filter((table) => !table.appliedToCurrent)
-    .map((table) => TableRef.parse({ layer: 'current', table: table.name }))
+    .map((table) => TableRef.parse({ layer: 'bronze', table: table.name }))
 }
 
 export async function treatModelsOf(
@@ -117,10 +117,10 @@ export async function treatModelsOf(
   const business = await businessModelsOf(tx)
   const defined = [
     ...templates.map((template) => ({
-      layer: 'tratado' as const,
+      layer: 'silver' as const,
       table: template.name,
       sql: template.treated.select(template.name),
-      inputs: [TableRef.parse({ layer: 'current', table: template.name })],
+      inputs: [TableRef.parse({ layer: 'bronze', table: template.name })],
       tests: moldTestsOf(templates, template),
     })),
     ...business.flatMap(({ name, active }) =>
@@ -128,7 +128,7 @@ export async function treatModelsOf(
         ? []
         : [
             {
-              ...{ layer: 'negocio' as const, table: name, sql: active.sql },
+              ...{ layer: 'gold' as const, table: name, sql: active.sql },
               ...{ inputs: active.inputs, tests: active.tests },
             },
           ],
@@ -154,7 +154,7 @@ function readsItself(name: LakeTableName, reads: ReadonlyMap<string, readonly Ta
   const seen = new Set<string>()
   const next = [...(reads.get(name) ?? [])]
   for (let input = next.pop(); input !== undefined; input = next.pop()) {
-    if (input.layer !== 'negocio') continue
+    if (input.layer !== 'gold') continue
     if (input.table === name) return true
     if (seen.has(input.table)) continue
     seen.add(input.table)
@@ -173,10 +173,10 @@ export async function knownTablesOf(
   const { marked, templates } = await markedAndTemplatesOf(reads, tx, companyId)
   const business = await businessModelsOf(tx)
   const known = new Set([
-    ...marked.map((table) => refOf('current', table.name)),
-    ...templates.map((table) => refOf('tratado', table.name)),
-    ...business.map((model) => refOf('negocio', model.name)),
-    refOf('negocio', proposed),
+    ...marked.map((table) => refOf('bronze', table.name)),
+    ...templates.map((table) => refOf('silver', table.name)),
+    ...business.map((model) => refOf('gold', model.name)),
+    refOf('gold', proposed),
   ])
   return (ref: TableRef) => known.has(refOf(ref.layer, ref.table))
 }
@@ -203,7 +203,7 @@ export async function checkInputs(
   )
   graph.set(name, [...(graph.get(name) ?? []), ...inputs])
   if (readsItself(name, graph)) {
-    const table = refOf('negocio', name)
+    const table = refOf('gold', name)
     throw new Failure('TREATMENT_INPUT_CYCLE', { named: { table } })
   }
 }
@@ -229,7 +229,7 @@ async function standingOf(
   const runs = await lastModelRunsOf(tx, lakeId, names)
   const built = await lastBuiltOf(tx, lakeId, names)
   return (
-    layer: 'tratado' | 'negocio',
+    layer: 'silver' | 'gold',
     name: LakeTableName,
     tests: Readonly<{ of: readonly TreatTest[]; origin: 'MOLD' | 'VERSION' }>,
   ) => {
@@ -237,7 +237,7 @@ async function standingOf(
       .filter((model) =>
         model.active?.inputs.some((input) => input.layer === layer && input.table === name),
       )
-      .map((model) => ({ layer: 'negocio' as const, table: model.name }))
+      .map((model) => ({ layer: 'gold' as const, table: model.name }))
     const model = modelNameOf(layer, name)
     const run = runs.find((each) => each.name === model)
     const lastRun = run === undefined ? null : modelRunViewOf(run)
@@ -258,8 +258,8 @@ export async function treatedTablesOf(
   const { templates } = await markedAndTemplatesOf(reads, tx, companyId)
   const business = await businessModelsOf(tx)
   const names = [
-    ...templates.map((table) => modelNameOf('tratado', table.name)),
-    ...business.map((model) => modelNameOf('negocio', model.name)),
+    ...templates.map((table) => modelNameOf('silver', table.name)),
+    ...business.map((model) => modelNameOf('gold', model.name)),
   ]
   const standing = await standingOf(tx, lake.lakeId, business, names)
   return {
@@ -269,7 +269,7 @@ export async function treatedTablesOf(
       ...templates.map((template) => {
         const { name, connectionId, columns, treated } = template
         return {
-          layer: 'tratado' as const,
+          layer: 'silver' as const,
           name,
           connectionId,
           label: treated.label,
@@ -282,13 +282,13 @@ export async function treatedTablesOf(
               description: copied?.description ?? null,
             }
           }),
-          ...standing('tratado', name, { of: moldTestsOf(templates, template), origin: 'MOLD' }),
+          ...standing('silver', name, { of: moldTestsOf(templates, template), origin: 'MOLD' }),
         }
       }),
       ...business.map(({ id, name, description, active, proposal }) => ({
-        layer: 'negocio' as const,
+        layer: 'gold' as const,
         ...{ id, name, description, active, proposal },
-        ...standing('negocio', name, { of: active?.tests ?? [], origin: 'VERSION' }),
+        ...standing('gold', name, { of: active?.tests ?? [], origin: 'VERSION' }),
       })),
     ],
   }
@@ -302,7 +302,7 @@ export async function treatmentModelViewOf(
 ): Promise<TreatmentModel> {
   const model = await businessModelOf(tx, modelId)
   const { lakeId } = await treatmentLakeOf(reads, tx, companyId)
-  const runs = await modelRunsOf(tx, lakeId, modelNameOf('negocio', model.name))
+  const runs = await modelRunsOf(tx, lakeId, modelNameOf('gold', model.name))
   const { id, name, description, versions, active, proposal } = model
   return { id, name, description, versions, active, proposal, runs: runs.map(modelRunViewOf) }
 }

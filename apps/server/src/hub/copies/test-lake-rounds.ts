@@ -71,7 +71,7 @@ export async function given(on: On, name: string, role: 'member' | 'developer', 
   const person = await on.member(name, role)
   const to = { kind: 'PERSON', personId: person.id }
   const grants = grantsOf(on.hub, on.companyId)
-  const answered = await grants.lake(on.ana, to, { ...NO_LAKE, current })
+  const answered = await grants.lake(on.ana, to, { ...NO_LAKE, bronze: current })
   assert.equal(answered.statusCode, 204, answered.body)
   return person
 }

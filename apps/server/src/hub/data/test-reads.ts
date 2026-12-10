@@ -39,7 +39,7 @@ export const SAMPLE = { verb: 'SAMPLE', query: null, connectionId: null, operati
 export async function sampled(
   w: Registry,
   person: Person,
-  table = 'sankhya_vendas',
+  table = 'sankhya__vendas',
   outcome = 'TABLE',
 ) {
   const rows = outcome === 'TABLE' ? 1 : null

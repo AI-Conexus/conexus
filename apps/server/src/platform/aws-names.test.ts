@@ -67,5 +67,5 @@ test('aws: a receita da imagem tem as áreas do tratamento, e por isso trata (ca
   )
     .filter(({ Type }) => Type === 'AWS::S3Tables::Namespace')
     .map(({ Properties }) => Properties.Namespace)
-  assert.ok(areas.includes('tratado') && areas.includes('negocio'), String(areas))
+  assert.ok(areas.includes('silver') && areas.includes('gold'), String(areas))
 })

@@ -14,8 +14,8 @@ import {
   testClock,
 } from './test-lake-run.ts'
 
-const NOTAS = { source: 'TGFCAB', name: 'sankhya_notas' }
-const PARCEIROS = { source: 'TGFPAR', name: 'sankhya_parceiros' }
+const NOTAS = { source: 'TGFCAB', name: 'sankhya__notas' }
+const PARCEIROS = { source: 'TGFPAR', name: 'sankhya__parceiros' }
 
 test('o disparo: abre a rodada, grava o parâmetro com o selo aberto e inicia a tarefa com o papel da empresa e o token', async (t) => {
   const on = await lakeRunOn(t)
@@ -105,8 +105,8 @@ test('o tamanho da máquina: 2 vCPU e 4 GB com uma tabela na primeira carga, 1 v
   const first = await on.copied([{ ...NOTAS, done: true }, PARCEIROS])
   const next = await on.copied(
     [
-      { source: 'TGFITE', name: 'sankhya_itens', done: true },
-      { source: 'TGFPRO', name: 'sankhya_produtos', done: true },
+      { source: 'TGFITE', name: 'sankhya__itens', done: true },
+      { source: 'TGFPRO', name: 'sankhya__produtos', done: true },
     ],
     { name: 'Filial' },
   )
@@ -124,8 +124,8 @@ test('o tamanho da máquina: 2 vCPU e 4 GB com uma tabela na primeira carga, 1 v
   assert.deepEqual(
     specOf(on, firstRun).tables.map(({ name, whole }) => [name, whole]),
     [
-      ['sankhya_notas', false],
-      ['sankhya_parceiros', true],
+      ['sankhya__notas', false],
+      ['sankhya__parceiros', true],
     ],
     'only the table on its first load is read whole',
   )
@@ -137,7 +137,7 @@ test('uma partida por vez: vinte disparos de vinte ligações no mesmo segundo a
   const connections = []
   for (let at = 0; at < 20; at += 1)
     connections.push(
-      await on.copied([{ source: 'TGFPAR', name: `sankhya_parceiros_${at}`, done: true }], {
+      await on.copied([{ source: 'TGFPAR', name: `sankhya__parceiros_${at}`, done: true }], {
         name: `Ligação ${at}`,
       }),
     )
@@ -244,8 +244,8 @@ test('a data na tarefa: a especificação leva a data da cópia em toda rodada, 
   assert.deepEqual(
     first.tables.map(({ name, whole }) => [name, whole]),
     [
-      ['sankhya_notas', false],
-      ['sankhya_parceiros', false],
+      ['sankhya__notas', false],
+      ['sankhya__parceiros', false],
     ],
   )
   await completed(on, plain)
@@ -256,8 +256,8 @@ test('a data na tarefa: a especificação leva a data da cópia em toda rodada, 
   assert.deepEqual(
     second.tables.map(({ name, whole }) => [name, whole]),
     [
-      ['sankhya_notas', true],
-      ['sankhya_parceiros', true],
+      ['sankhya__notas', true],
+      ['sankhya__parceiros', true],
     ],
     'every marked table',
   )
@@ -302,8 +302,8 @@ test('esvaziar no lago lê inteira a tabela pedida, e só naquela rodada', async
     await completed(on, run)
     return tables.map(({ name, whole, mayEmpty }) => ({ name, whole, mayEmpty }))
   }
-  const notas = { name: 'sankhya_notas', whole: false, mayEmpty: undefined }
-  const parceiros = { name: 'sankhya_parceiros', whole: false, mayEmpty: undefined }
+  const notas = { name: 'sankhya__notas', whole: false, mayEmpty: undefined }
+  const parceiros = { name: 'sankhya__parceiros', whole: false, mayEmpty: undefined }
   const asked = await sentTables({ whole: false, mayEmpty: SourceTableId.parse('TGFPAR') })
   assert.deepEqual(asked, [notas, { ...parceiros, whole: true, mayEmpty: true }])
   assert.deepEqual(await sentTables(), [notas, parceiros])

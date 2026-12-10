@@ -53,7 +53,7 @@ type Closed = Readonly<{
   failure: (typeof treatmentRun.$inferSelect)['failure']
 }>
 
-const Pending = z.array(z.object({ layer: z.literal('current'), table: LakeTableName }))
+const Pending = z.array(z.object({ layer: z.literal('bronze'), table: LakeTableName }))
 
 async function lastOf(tx: ReadTx, lakeId: LakeId): Promise<LastStatus> {
   const found = await tx.execute(sql`
@@ -133,7 +133,7 @@ async function activeVersions(tx: ReadTx) {
     .orderBy(desc(treatmentVersion.number))
   const active = new Map<string, string>()
   for (const row of rows) {
-    const name = modelNameOf('negocio', row.name)
+    const name = modelNameOf('gold', row.name)
     if (!active.has(name)) active.set(name, row.id)
   }
   return active

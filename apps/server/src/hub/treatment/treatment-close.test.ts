@@ -7,7 +7,7 @@ import { until } from '../../platform/test-until.ts'
 import type { TreatmentEnd, TreatmentOn } from './test-treatment.ts'
 import { built, closedIn, TreatTaskResult, treatmentOn, treatResult } from './test-treatment.ts'
 
-const BOTH = ['tratado__sankhya_notas', 'tratado__sankhya_parceiros']
+const BOTH = ['silver__sankhya__notas', 'silver__sankhya__parceiros']
 
 async function openRun(on: TreatmentOn) {
   await on.copyEnded()
@@ -116,7 +116,7 @@ test('a parada da tarefa fecha pelo objeto: com saída 0 a rodada fecha DONE com
   )
   assert.deepEqual(await on.rows(`select name from treatment.model_run`), [])
 
-  await on.copyEnded(['sankhya_notas'])
+  await on.copyEnded(['sankhya__notas'])
   const [, run] = await on.treatRuns()
   assert.ok(run !== undefined)
   on.leaves(

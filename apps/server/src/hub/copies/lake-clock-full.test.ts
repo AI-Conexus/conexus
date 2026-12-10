@@ -14,8 +14,8 @@ import {
 } from './test-lake-clock.ts'
 import { completed, lakeRunOn, queued, runsWith, sentOf, specOf } from './test-lake-run.ts'
 
-const NOTAS = { source: 'TGFCAB', name: 'sankhya_notas', done: true }
-const PARCEIROS = { source: 'TGFPAR', name: 'sankhya_parceiros', done: true }
+const NOTAS = { source: 'TGFCAB', name: 'sankhya__notas', done: true }
+const PARCEIROS = { source: 'TGFPAR', name: 'sankhya__parceiros', done: true }
 
 /** The rounds the clock opened, each with what it asked of its task. */
 async function wholes(on: Awaited<ReturnType<typeof lakeRunOn>>, connection: string) {
@@ -42,9 +42,9 @@ test('o domingo: uma rodada inteira, com todas as tabelas inteiras na máquina g
   assert.deepEqual(
     specOf(on, id).tables.map(({ name, whole }) => [name, whole]),
     [
-      ['sankhya_notas', true],
-      ['sankhya_notas_excluidas', true],
-      ['sankhya_parceiros', true],
+      ['sankhya__notas', true],
+      ['sankhya__notas_excluidas', true],
+      ['sankhya__parceiros', true],
     ],
   )
   const [sent] = sentOf(on, id)
@@ -136,7 +136,7 @@ test('o login que falha, ou a limpeza que falha na segunda tabela: o horário no
     tables: {
       ...on.ports.tables,
       forget: async (where, of, table) =>
-        down.forget && table === 'sankhya_parceiros'
+        down.forget && table === 'sankhya__parceiros'
           ? { kind: 'NO_ANSWER' }
           : on.ports.tables.forget(where, of, table),
     },

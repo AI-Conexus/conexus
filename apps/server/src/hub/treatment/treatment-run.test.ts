@@ -18,7 +18,7 @@ import {
   treatResult,
 } from './test-treatment.ts'
 
-const BOTH = ['tratado__sankhya_notas', 'tratado__sankhya_parceiros']
+const BOTH = ['silver__sankhya__notas', 'silver__sankhya__parceiros']
 const RunTask = z.object({
   startedBy: z.string(),
   clientToken: z.string(),
@@ -116,8 +116,8 @@ for (const [code, what] of LAKE_TOOK_THE_REST)
       `select id from copies.lake_run where connection_id = $1 and ended_at is null`,
       [on.connection],
     )
-    const notas = LakeTableName.parse('sankhya_notas')
-    const tables = ['sankhya_notas', 'sankhya_parceiros'].map((name) => ({
+    const notas = LakeTableName.parse('sankhya__notas')
+    const tables = ['sankhya__notas', 'sankhya__parceiros'].map((name) => ({
       ...{ name: LakeTableName.parse(name), read: 3, written: 3, rounded: 0, rows: 3, whole: true },
     }))
     await on.hub.lakeRuns.closeLakeRun(on.at, {
@@ -143,12 +143,12 @@ test('o objeto deixado fecha a rodada e grava cada modelo; o aviso de parada rep
   const [run] = await on.treatRuns()
   assert.ok(run !== undefined)
   const failed = {
-    name: 'tratado__sankhya_parceiros',
+    name: 'silver__sankhya__parceiros',
     status: 'FAILED',
     failure: 'COLUMN_NOT_FOUND',
     line: 2,
   }
-  const sent = treatResult(run.id, [built('tratado__sankhya_notas', 7), failed])
+  const sent = treatResult(run.id, [built('silver__sankhya__notas', 7), failed])
   on.leaves(run.id, sent)
   on.aws.endTask(on.taskOf(run.id).arn, 'EXITED', 0)
   await consuming(t, on)
@@ -159,30 +159,30 @@ test('o objeto deixado fecha a rodada e grava cada modelo; o aviso de parada rep
     `select name, status, rows, failure, line from treatment.model_run order by name`,
   )
   assert.deepEqual(modelRuns, [
-    { name: 'tratado__sankhya_notas', status: 'BUILT', rows: 7, failure: null, line: null },
+    { name: 'silver__sankhya__notas', status: 'BUILT', rows: 7, failure: null, line: null },
     { ...failed, rows: null },
   ])
   const [closed] = await on.treatRuns()
   assert.deepEqual([closed?.state, closed?.failure], ['DONE', null])
   assert.equal(linesOf(on, 'TREATMENT_RUN_CLOSED').length, 1)
 
-  await on.copyEnded(['sankhya_notas'])
+  await on.copyEnded(['sankhya__notas'])
   const [, next] = await on.treatRuns()
   assert.deepEqual(next?.select, BOTH, 'the copied table, and the one that failed last')
   await builtAll(t, on)
-  await on.copyEnded(['sankhya_vendedores'])
+  await on.copyEnded(['sankhya__vendedores'])
   assert.equal((await on.treatRuns()).length, 2, 'a table with no model opens no run')
-  await on.copyEnded(['sankhya_parceiros'])
+  await on.copyEnded(['sankhya__parceiros'])
   const [, , third] = await on.treatRuns()
-  assert.deepEqual(third?.select, ['tratado__sankhya_parceiros'])
+  assert.deepEqual(third?.select, ['silver__sankhya__parceiros'])
 })
 
 test('duas ligações: as duas cópias terminam juntas, uma rodada abre e a outra cai em pending; quando a aberta fecha, a próxima roda só pelo que ficou', async (t) => {
   const on = await treatmentOn(t)
   await on.copyEnded()
   await builtAll(t, on)
-  const notas = [LakeTableName.parse('sankhya_notas')]
-  const parceiros = [LakeTableName.parse('sankhya_parceiros')]
+  const notas = [LakeTableName.parse('sankhya__notas')]
+  const parceiros = [LakeTableName.parse('sankhya__parceiros')]
 
   const answers = await Promise.all([
     on.hub.treatment.hooks.afterCopy(on.companyId, notas),
@@ -195,12 +195,12 @@ test('duas ligações: as duas cópias terminam juntas, uma rodada abre e a outr
   const [, open, ...more] = await on.treatRuns()
   assert.ok(open !== undefined)
   assert.deepEqual(more, [])
-  const coalesced = open.select[0] === 'tratado__sankhya_notas' ? parceiros : notas
-  assert.deepEqual(open.pending, [{ layer: 'current', table: coalesced[0] }])
+  const coalesced = open.select[0] === 'silver__sankhya__notas' ? parceiros : notas
+  assert.deepEqual(open.pending, [{ layer: 'bronze', table: coalesced[0] }])
 
   await builtAll(t, on)
   const [, , next] = await on.treatRuns()
-  assert.deepEqual(next?.select, [`tratado__${coalesced[0]}`])
+  assert.deepEqual(next?.select, [`silver__${coalesced[0]}`])
   assert.deepEqual([next?.cause, next?.pending], ['COPY', []])
 })
 
@@ -219,32 +219,32 @@ test('lago novo: as rodadas do lago apagado não contam, cada modelo é tratado 
     )
   const view = await on.listed()
   assert.equal(view.lastRun, null)
-  assert.equal(tableOf(view, 'tratado', 'sankhya_notas').lastRun, null)
+  assert.equal(tableOf(view, 'silver', 'sankhya__notas').lastRun, null)
 
-  await on.copyEnded(['sankhya_vendedores'])
+  await on.copyEnded(['sankhya__vendedores'])
   assert.equal(
     (await on.treatRuns()).length,
     1,
     'a table with no template and no reader opens no run',
   )
-  await on.markCopiedWithoutRun('sankhya_parceiros')
-  await on.copyEnded(['sankhya_notas'])
+  await on.markCopiedWithoutRun('sankhya__parceiros')
+  await on.copyEnded(['sankhya__notas'])
   const [, current] = await on.treatRuns()
   assert.deepEqual([current?.lake_id, current?.select], [TEST_LAKE, BOTH])
 })
 
 test('o fim de uma cópia não pede o que lê uma tabela sem a primeira cópia, direto ou por outro tratamento; a cópia dela traz os dois', async (t) => {
   const on = await treatmentOn(t)
-  const cliente = await on.proposed('select codparc from tratado.sankhya_parceiros', 'cliente')
+  const cliente = await on.proposed('select codparc from silver.sankhya__parceiros', 'cliente')
   await on.approved(cliente.id, cliente.version)
-  await on.copyEnded(['sankhya_notas'])
+  await on.copyEnded(['sankhya__notas'])
   const [first] = await on.treatRuns()
-  assert.deepEqual(first?.select, ['tratado__sankhya_notas'])
+  assert.deepEqual(first?.select, ['silver__sankhya__notas'])
   await builtAll(t, on)
 
-  await on.copyEnded(['sankhya_parceiros'])
+  await on.copyEnded(['sankhya__parceiros'])
   const [, next] = await on.treatRuns()
-  assert.deepEqual(next?.select, ['tratado__sankhya_parceiros', 'negocio__cliente'])
+  assert.deepEqual(next?.select, ['silver__sankhya__parceiros', 'gold__cliente'])
 })
 
 test('o tratamento que falha depois do fim da cópia não desfaz o fecho: a cópia segue completa, anunciada uma vez, e a falha vai para o log', async (t) => {
@@ -277,7 +277,7 @@ test('a partida recusada pela AWS fecha a rodada com TREAT_START_FAILED, e a pr�
     linesOf(on, 'TREAT_START_FAILED').map(({ call, answer }) => [call, answer]),
     [['RunTask', 'REFUSED']],
   )
-  await on.copyEnded(['sankhya_notas'])
+  await on.copyEnded(['sankhya__notas'])
   const [, again] = await on.treatRuns()
   assert.deepEqual([again?.state, again?.select], ['RUNNING', BOTH])
 })
@@ -289,7 +289,7 @@ test('a parada da tarefa do tratamento sem objeto fecha a rodada dele como TREAT
   await on.copyEnded()
   const [run] = await on.treatRuns()
   assert.ok(run !== undefined)
-  assert.deepEqual(run.select, [...BOTH, 'negocio__venda'])
+  assert.deepEqual(run.select, [...BOTH, 'gold__venda'])
   on.aws.endTask(on.taskOf(run.id).arn, 'EXITED')
   assert.equal((await on.run(on.connection)).statusCode, 202)
   await on.hub.lakeRuns.idle()

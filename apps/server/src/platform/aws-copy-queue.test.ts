@@ -97,7 +97,7 @@ test('aws copia: listar as tabelas do lago, página por página', async (t) => {
   assert.deepEqual(listed.kind === 'DONE' ? listed.value.map(({ namespace }) => namespace) : [], [
     'raw',
     'raw',
-    'current',
+    'bronze',
   ])
   const [first, second] = received.filter((r) => r.action.startsWith('GET /tables/'))
   assert.ok(first?.action.startsWith(`GET /tables/${encodeURIComponent(BUCKET)}`))
@@ -162,13 +162,13 @@ test('aws copia: apagar uma tabela; a que a AWS não tem conta como apagada', as
   const done = { kind: 'DONE', value: undefined }
   assert.deepEqual(await tables.drop(AT, LAKE, { namespace: 'raw', name: 'tabela_a' }), done)
   assert.deepEqual(await tables.drop(AT, LAKE, { namespace: 'raw', name: 'tabela_a' }), done)
-  assert.deepEqual(await tables.drop(AT, LAKE, { namespace: 'current', name: 'tabela_a' }), REFUSED)
+  assert.deepEqual(await tables.drop(AT, LAKE, { namespace: 'bronze', name: 'tabela_a' }), REFUSED)
   assert.deepEqual(
     received.filter((r) => r.action.startsWith('DELETE ')).map((r) => r.action.split('?')[0]),
     [
       `DELETE /tables/${encodeURIComponent(BUCKET)}/raw/tabela_a`,
       `DELETE /tables/${encodeURIComponent(BUCKET)}/raw/tabela_a`,
-      `DELETE /tables/${encodeURIComponent(BUCKET)}/current/tabela_a`,
+      `DELETE /tables/${encodeURIComponent(BUCKET)}/bronze/tabela_a`,
     ],
   )
 })
@@ -182,7 +182,7 @@ const Saved = z.object({
 test('aws copia: o ponto de parada de uma tabela sai do arquivo da ligação, e o das outras fica', async (t) => {
   const { tables, received } = await awsAt(t, inOrder('get-object', 'put-object'))
   const done = { kind: 'DONE', value: undefined }
-  assert.deepEqual(await tables.forget(AT, CONNECTION, 'sankhya_notas'), done)
+  assert.deepEqual(await tables.forget(AT, CONNECTION, 'sankhya__notas'), done)
   const [read, wrote] = received.filter((r) => r.action.includes('state.json'))
   assert.equal(read?.action, `GET ${STATE_PATH}?x-id=GetObject`)
   assert.equal(wrote?.action, `PUT ${STATE_PATH}?x-id=PutObject`)
@@ -195,9 +195,9 @@ test('aws copia: o ponto de parada de uma tabela sai do arquivo da ligação, e 
 test('aws copia: sem arquivo de estado ou sem o fluxo, esquecer não grava nada', async (t) => {
   const missing = await awsAt(t, inOrder('get-object-ausente'))
   const done = { kind: 'DONE', value: undefined }
-  assert.deepEqual(await missing.tables.forget(AT, CONNECTION, 'sankhya_notas'), done)
+  assert.deepEqual(await missing.tables.forget(AT, CONNECTION, 'sankhya__notas'), done)
   const other = await awsAt(t, inOrder('get-object'))
-  assert.deepEqual(await other.tables.forget(AT, CONNECTION, 'sankhya_parceiros'), done)
+  assert.deepEqual(await other.tables.forget(AT, CONNECTION, 'sankhya__parceiros'), done)
   for (const run of [missing, other])
     assert.deepEqual(run.of(`PUT ${STATE_PATH}?x-id=PutObject`), [])
 })
@@ -208,7 +208,7 @@ test('aws copia: o estado mudo não conta como esquecido', async (t) => {
     requestMs: 200,
     callMs: 300,
   })
-  assert.deepEqual(await silent.tables.forget(AT, CONNECTION, 'sankhya_notas'), {
+  assert.deepEqual(await silent.tables.forget(AT, CONNECTION, 'sankhya__notas'), {
     kind: 'NO_ANSWER',
   })
 })

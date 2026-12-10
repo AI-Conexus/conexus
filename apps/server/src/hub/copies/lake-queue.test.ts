@@ -33,13 +33,13 @@ test('o resultado e a parada: o objeto deixado antes da saída fecha com as cont
   on.aws.endTask(first.arn, 'EXITED', 0)
   on.aws.endTask(first.arn, 'EXITED', 0)
 
-  const after = await running(on, [{ source: 'TGFVEN', name: 'sankhya_vendedores' }], 'Terceira')
+  const after = await running(on, [{ source: 'TGFVEN', name: 'sankhya__vendedores' }], 'Terceira')
   on.aws.endTask(after.arn, 'EXITED', 0)
   leave(on, after.run, result(after.run))
 
-  const lost = await running(on, [{ source: 'TGFITE', name: 'sankhya_itens' }], 'Filial')
+  const lost = await running(on, [{ source: 'TGFITE', name: 'sankhya__itens' }], 'Filial')
   on.aws.endTask(lost.arn, 'EXITED')
-  const awake = await running(on, [{ source: 'TGFPRO', name: 'sankhya_produtos' }], 'Quarta')
+  const awake = await running(on, [{ source: 'TGFPRO', name: 'sankhya__produtos' }], 'Quarta')
 
   await on.queue.start()
   await drained(on)

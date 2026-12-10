@@ -37,7 +37,7 @@ test('a lista da ligação: as tabelas do kit, nada marcado, com o nome sugerido
   for (const table of view.tables) {
     const expected = SANKHYA_DISCOVERY.find((each) => each.source === table.source)
     assert.ok(expected !== undefined, table.source)
-    assert.deepEqual(table.copy, { kind: 'UNMARKED', suggested: `sankhya_${expected.name}` })
+    assert.deepEqual(table.copy, { kind: 'UNMARKED', suggested: `sankhya__${expected.name}` })
     assert.equal(table.limited, expected.limited, `${table.source} limited`)
     assert.equal(table.columns, expected.columns, `${table.source} columns`)
     assert.ok(table.label.length > 0 && (table.description ?? '').length > 0)
@@ -89,7 +89,7 @@ test('a lista da ligação é a descoberta: cada tabela, origem, modo e coluna d
       columns: table.columns,
     })),
     SANKHYA_DISCOVERY.map((each) => ({
-      name: `sankhya_${each.name}`,
+      name: `sankhya__${each.name}`,
       source: each.source,
       mode: each.mode.startsWith('WINDOW') ? each.mode.split(' ').slice(0, 2).join(' ') : each.mode,
       limited: each.limited,
@@ -120,14 +120,14 @@ test('a segunda ligação: a sugestão leva o nome dela, e o nome repetido é re
 
   const view = on.viewOf(await on.get(second))
   const notas = view.tables.find((table) => table.source === 'TGFCAB')
-  assert.deepEqual(notas?.copy, { kind: 'UNMARKED', suggested: 'sankhya_filial_sul_notas' })
+  assert.deepEqual(notas?.copy, { kind: 'UNMARKED', suggested: 'sankhya__filial_sul_notas' })
   const parceiros = view.tables.find((table) => table.source === 'TGFPAR')
-  assert.deepEqual(parceiros?.copy, { kind: 'UNMARKED', suggested: 'sankhya_parceiros' })
+  assert.deepEqual(parceiros?.copy, { kind: 'UNMARKED', suggested: 'sankhya__parceiros' })
 
   const taken = await on.put(second, { tables: [NOTAS], ...DAILY })
   assert.deepEqual([taken.statusCode, codeOf(taken)], [409, 'COPY_NAME_TAKEN'])
   const named = await on.put(second, {
-    tables: [{ source: 'TGFCAB', name: 'sankhya_filial_sul_notas' }],
+    tables: [{ source: 'TGFCAB', name: 'sankhya__filial_sul_notas' }],
     ...DAILY,
   })
   assert.equal(named.statusCode, 200, named.body)
@@ -161,7 +161,7 @@ test('a tabela do lago fica fora do banco: nenhum esquema, login ou tabela na em
     place: { kind: 'COMPANY' },
   })
   const described = JSON.stringify(await on.hub.data(scope, { thread: null }).describe())
-  for (const word of ['sankhya_notas', 'sankhya_parceiros', 'lake_table', 'lake_copy'])
+  for (const word of ['sankhya__notas', 'sankhya__parceiros', 'lake_table', 'lake_copy'])
     assert.equal(described.includes(word), false, `${word} is not in the catalog`)
 })
 
@@ -187,7 +187,7 @@ test('a skill com os nomes reais: só as marcadas, com o nome da empresa, a orig
     'nothing marked, nothing listed',
   )
 
-  const clientes = { source: 'TGFPAR', name: 'sankhya_clientes' }
+  const clientes = { source: 'TGFPAR', name: 'sankhya__clientes' }
   const put = await on.put(connection, {
     tables: [NOTAS, clientes],
     interval: '24h',
@@ -199,30 +199,30 @@ test('a skill com os nomes reais: só as marcadas, com o nome da empresa, a orig
   function line(name: string) {
     return content.split('\n').find((each) => each.startsWith(`- \`${name}\``))
   }
-  const notas = line('sankhya_notas')
+  const notas = line('sankhya__notas')
   assert.ok(notas?.includes('Origem: `TGFCAB`.') && notas.endsWith('Desde 2025-01-01.'), notas)
-  const parceiros = line('sankhya_clientes')
+  const parceiros = line('sankhya__clientes')
   assert.ok(parceiros?.includes('Origem: `TGFPAR`.'), parceiros)
   assert.equal(parceiros?.includes('Desde'), false, 'a registry table is not limited by the date')
-  assert.equal(content.includes('sankhya_produtos'), false, 'an unmarked table is not listed')
+  assert.equal(content.includes('sankhya__produtos'), false, 'an unmarked table is not listed')
 })
 
 test('o ponto de parada sai: desmarcar tira o fluxo da tabela do arquivo da ligação, e o das outras fica', async (t) => {
   const on = await lakeCopyOn(t)
   const connection = await on.linked()
   assert.equal((await on.put(connection, { tables: [NOTAS, PARCEIROS], ...DAILY })).statusCode, 200)
-  await finished(on, connection, ['sankhya_notas', 'sankhya_parceiros'])
+  await finished(on, connection, ['sankhya__notas', 'sankhya__parceiros'])
   const key = [
     `conexus-estado-${on.config.aws.account}-${on.config.aws.region}`,
     `${on.companyId}/${connection}/copia:tap-conexus-to-target-conexus/state.json`,
   ].join('/')
-  const kept = { sankhya_notas: point('2026-11-20'), sankhya_parceiros: point('2026-11-21') }
+  const kept = { sankhya__notas: point('2026-11-20'), sankhya__parceiros: point('2026-11-21') }
   on.aws.putObject(key, JSON.stringify({ completed: { singer_state: { bookmarks: kept } } }))
 
   assert.equal((await on.put(connection, { tables: [PARCEIROS], ...DAILY })).statusCode, 200)
   const saved = Object(JSON.parse(on.aws.objects().get(key) ?? ''))
   assert.deepEqual(saved.completed.singer_state.bookmarks, {
-    sankhya_parceiros: point('2026-11-21'),
+    sankhya__parceiros: point('2026-11-21'),
   })
 
   const puts = on.aws.calls().filter((call) => call === 'PutObject')
@@ -238,13 +238,13 @@ test('ler tudo de novo tira o ponto de toda tabela marcada antes de iniciar a ta
   const on = await lakeCopyOn(t)
   const connection = await on.linked()
   assert.equal((await on.put(connection, { tables: [NOTAS, PARCEIROS], ...DAILY })).statusCode, 200)
-  const names = ['sankhya_notas', 'sankhya_parceiros']
+  const names = ['sankhya__notas', 'sankhya__parceiros']
   await finished(on, connection, names)
   const key = [
     `conexus-estado-${on.config.aws.account}-${on.config.aws.region}`,
     `${on.companyId}/${connection}/copia:tap-conexus-to-target-conexus/state.json`,
   ].join('/')
-  const kept = { sankhya_notas: point('2026-11-20'), sankhya_parceiros: point('2026-11-21') }
+  const kept = { sankhya__notas: point('2026-11-20'), sankhya__parceiros: point('2026-11-21') }
   on.aws.putObject(key, JSON.stringify({ completed: { singer_state: { bookmarks: kept } } }))
   function bookmarks() {
     return Object(JSON.parse(on.aws.objects().get(key) ?? '')).completed.singer_state.bookmarks
@@ -272,7 +272,7 @@ test('ler tudo de novo sem a AWS tirar o ponto: a rodada fecha COPY_LAKE_UNAVAIL
   })
   const connection = await on.linked()
   assert.equal((await on.put(connection, { tables: [NOTAS], ...DAILY })).statusCode, 200)
-  await finished(on, connection, ['sankhya_notas'])
+  await finished(on, connection, ['sankhya__notas'])
   const calls = on.aws.calls().length
 
   assert.equal((await on.run(connection, { whole: true })).statusCode, 202)
@@ -289,7 +289,11 @@ test('esvaziar no lago é só de quem gerencia as cópias', async (t) => {
     (await on.put(connection, { tables: [NOTAS, EXCLUIDAS, PARCEIROS], ...DAILY })).statusCode,
     200,
   )
-  await finished(on, connection, ['sankhya_notas', 'sankhya_notas_excluidas', 'sankhya_parceiros'])
+  await finished(on, connection, [
+    'sankhya__notas',
+    'sankhya__notas_excluidas',
+    'sankhya__parceiros',
+  ])
   const calls = on.aws.calls().length
 
   const bia = await on.member('Bia', 'member')

@@ -11,10 +11,10 @@ const MATCH = {
   level: 'WARN',
   kind: 'MATCH',
   measure: { kind: 'COUNT' },
-  control: 'select count(*) from current.sankhya_notas',
+  control: 'select count(*) from bronze.sankhya__notas',
 } as const
 
-function relation(table: string, layer = 'tratado') {
+function relation(table: string, layer = 'silver') {
   return {
     id: 'existe',
     level: 'WARN',
@@ -108,38 +108,33 @@ test('testes na versão: cada recusa com o seu código e o índice do teste, sem
       { test: 1, path: '/tests/1/id' },
     ],
     [
-      [relation('sankhya_estoque')],
+      [relation('sankhya__estoque')],
       422,
       'TREATMENT_INPUT_UNKNOWN',
-      { table: 'tratado.sankhya_estoque' },
+      { table: 'silver.sankhya__estoque' },
     ],
-    [
-      [NOT_NULL, relation('nada', 'negocio')],
-      422,
-      'TREATMENT_INPUT_UNKNOWN',
-      { table: 'negocio.nada' },
-    ],
+    [[NOT_NULL, relation('nada', 'gold')], 422, 'TREATMENT_INPUT_UNKNOWN', { table: 'gold.nada' }],
     [
       [control('select *\nfrom (')],
       422,
       'TREATMENT_SQL_INVALID',
       { position: { line: 2, column: 7 }, test: 0 },
     ],
-    [[control('delete from current.sankhya_notas')], 422, 'TREATMENT_SQL_NOT_A_QUERY', { test: 0 }],
+    [[control('delete from bronze.sankhya__notas')], 422, 'TREATMENT_SQL_NOT_A_QUERY', { test: 0 }],
     [
-      [control('select count(*) from sankhya_notas')],
+      [control('select count(*) from sankhya__notas')],
       422,
       'TREATMENT_INPUT_UNQUALIFIED',
-      { table: 'sankhya_notas', test: 0 },
+      { table: 'sankhya__notas', test: 0 },
     ],
     [
-      [NOT_NULL, control('select count(*) from tratado.sankhya_notas')],
+      [NOT_NULL, control('select count(*) from silver.sankhya__notas')],
       422,
       'TREATMENT_TEST_INVALID',
       { test: 1, path: '/tests/1/control' },
     ],
     [
-      [control('select count(*) from current.sankhya_notas n join negocio.venda v on true')],
+      [control('select count(*) from bronze.sankhya__notas n join gold.venda v on true')],
       422,
       'TREATMENT_TEST_INVALID',
       { test: 0, path: '/tests/0/control' },

@@ -44,14 +44,14 @@ const TESTS = [
     level: 'BLOCK',
     kind: 'MATCH',
     measure: { kind: 'SUM', column: 'vlrnota' },
-    control: 'select sum(vlrnota)\nfrom current.sankhya_notas',
+    control: 'select sum(vlrnota)\nfrom bronze.sankhya__notas',
   },
   {
     id: 'teste_3',
     level: 'WARN',
     kind: 'RELATIONSHIP',
     column: 'codparc',
-    to: { layer: 'tratado', table: 'sankhya_notas', column: 'codparc' },
+    to: { layer: 'silver', table: 'sankhya__notas', column: 'codparc' },
   },
 ] satisfies z.input<typeof TreatTest>[]
 
@@ -71,8 +71,8 @@ const MOLD_TESTS = [
 const BOUND = {
   tests: TESTS,
   number: 1,
-  sql: 'select nunota\nfrom current.sankhya_notas',
-  inputs: [{ layer: 'current', table: 'sankhya_notas' }],
+  sql: 'select nunota\nfrom bronze.sankhya__notas',
+  inputs: [{ layer: 'bronze', table: 'sankhya__notas' }],
   hash: 'a'.repeat(64),
   proposedBy: 'Ana Lima',
   proposedAt: '2026-11-25T17:00:00.000Z',
@@ -83,15 +83,15 @@ const BOUND = {
 const PROPOSAL = {
   ...BOUND,
   number: 2,
-  sql: 'select nunota, vlrnota\nfrom current.sankhya_notas',
+  sql: 'select nunota, vlrnota\nfrom bronze.sankhya__notas',
   hash: 'b'.repeat(64),
   approvedBy: null,
   approvedAt: null,
 } as const
 
 const NOTAS = {
-  layer: 'tratado',
-  name: 'sankhya_notas',
+  layer: 'silver',
+  name: 'sankhya__notas',
   label: 'Notas e pedidos',
   connectionId: MATRIZ.id,
   description: 'Notas fiscais do Sankhya',
@@ -99,7 +99,7 @@ const NOTAS = {
     { name: 'nunota', type: 'número', description: 'Chave da nota' },
     { name: 'dtalter', type: 'data e hora', description: null },
   ],
-  readBy: [{ layer: 'negocio', table: 'venda' }],
+  readBy: [{ layer: 'gold', table: 'venda' }],
   lastRun: { status: 'BUILT', rows: 128_402, at: AT },
   tests: MOLD_TESTS,
   lastBuiltAt: null,
@@ -107,7 +107,7 @@ const NOTAS = {
 
 const PEDIDOS = {
   ...NOTAS,
-  name: 'sankhya_pedidos',
+  name: 'sankhya__pedidos',
   label: 'Pedidos',
   description: '',
   readBy: [],
@@ -116,7 +116,7 @@ const PEDIDOS = {
 } as const
 
 const VENDA = {
-  layer: 'negocio',
+  layer: 'gold',
   id: MODEL_ID,
   name: 'venda',
   description: 'O que conta como venda',
@@ -155,14 +155,14 @@ const NOTICES = {
       createdAt: AT,
       read: false,
       kind: 'TREATMENT_HELD',
-      table: { layer: 'negocio', name: 'venda', id: MODEL_ID },
+      table: { layer: 'gold', name: 'venda', id: MODEL_ID },
     },
     {
       id: '88888888-8888-4888-8888-888888888888',
       createdAt: AT,
       read: true,
       kind: 'TREATMENT_BACK',
-      table: { layer: 'tratado', name: 'sankhya_notas', label: 'Notas e pedidos' },
+      table: { layer: 'silver', name: 'sankhya__notas', label: 'Notas e pedidos' },
     },
   ],
   unread: 1,
@@ -200,7 +200,7 @@ export const TREATMENT_STATES: State[] = [
   },
   {
     name: 'Dados, a tabela tratada',
-    path: `${PAGE}/treated/sankhya_notas`,
+    path: `${PAGE}/treated/sankhya__notas`,
     replies: withTreatments(),
     settle: (p) => waitFor(p, 'Colunas'),
   },

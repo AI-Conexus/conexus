@@ -77,10 +77,10 @@ function RefLink(props: { companyId: CompanyId; to: TableRef }) {
   const copied = useQuery(copiedTablesQuery(companyId))
   const treated = useTreatedTables(companyId)
   const labelled = treated.data?.tables.find(
-    (one): one is Treated => one.layer === 'tratado' && one.name === table,
+    (one): one is Treated => one.layer === 'silver' && one.name === table,
   )
   const text = refText(props.to, labelled?.label ?? null)
-  if (layer === 'tratado') {
+  if (layer === 'silver') {
     return (
       <Link
         to="/companies/$companyId/data/treated/$name"
@@ -91,7 +91,7 @@ function RefLink(props: { companyId: CompanyId; to: TableRef }) {
       </Link>
     )
   }
-  if (layer === 'current') {
+  if (layer === 'bronze') {
     const copy = copied.data?.find((one) => one.name === table)
     if (copy === undefined) return text
     return (
@@ -104,8 +104,8 @@ function RefLink(props: { companyId: CompanyId; to: TableRef }) {
       </Link>
     )
   }
-  const model = treated.data?.tables.find((one) => one.layer === 'negocio' && one.name === table)
-  if (model?.layer !== 'negocio') return text
+  const model = treated.data?.tables.find((one) => one.layer === 'gold' && one.name === table)
+  if (model?.layer !== 'gold') return text
   return (
     <Link
       to="/companies/$companyId/data/business/$modelId"
@@ -224,13 +224,13 @@ function TreatedBody(props: { companyId: CompanyId; table: Treated }) {
           quality: (
             <Tests
               companyId={companyId}
-              is={(one) => one.layer === 'tratado' && one.name === table.name}
+              is={(one) => one.layer === 'silver' && one.name === table.name}
             />
           ),
           from: (
             <Refs
               companyId={companyId}
-              refs={[{ layer: 'current', table: table.name }]}
+              refs={[{ layer: 'bronze', table: table.name }]}
               none={NOTHING_READ}
             />
           ),
@@ -246,7 +246,7 @@ export function TreatedTablePage() {
   const { companyId, name } = treatedRoute.useParams()
   const treated = useTreatedTables(companyId)
   const table = treated.data?.tables.find(
-    (one): one is Treated => one.layer === 'tratado' && one.name === name,
+    (one): one is Treated => one.layer === 'silver' && one.name === name,
   )
   return (
     <Gate companyId={companyId} layer="treated">
@@ -258,7 +258,7 @@ export function TreatedTablePage() {
   )
 }
 
-type Model = Extract<TreatedTable, { layer: 'negocio' }>
+type Model = Extract<TreatedTable, { layer: 'gold' }>
 
 function ModelBody(props: {
   companyId: CompanyId
@@ -329,7 +329,7 @@ function ModelBody(props: {
           quality: (
             <Tests
               companyId={companyId}
-              is={(one) => one.layer === 'negocio' && one.id === modelId}
+              is={(one) => one.layer === 'gold' && one.id === modelId}
               action={propose}
             />
           ),
@@ -363,7 +363,7 @@ export function BusinessModelPage() {
   if (may.proposeTreatment && model.error instanceof HubFailure && model.error.code === 'NOT_FOUND')
     return <NotFound />
   const entry = treated.data?.tables.find(
-    (one): one is Model => one.layer === 'negocio' && one.id === modelId,
+    (one): one is Model => one.layer === 'gold' && one.id === modelId,
   )
   return (
     <Gate companyId={companyId} layer="business">

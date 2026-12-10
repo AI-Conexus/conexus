@@ -18,8 +18,8 @@ import { match } from './test-tests.ts'
 // The Testes section of Novo tratamento and Propor mudança.
 const server = hubServer()
 const BUSINESS = `${LIST}?layer=business`
-const SQL = 'select nunota, tipmov\nfrom current.sankhya_notas'
-const CONTROL = 'select sum(vlrnota) from current.sankhya_notas'
+const SQL = 'select nunota, tipmov\nfrom bronze.sankhya__notas'
+const CONTROL = 'select sum(vlrnota) from bronze.sankhya__notas'
 
 /** Clicks Acrescentar teste and gives the new test's part of the form. */
 async function added(form: Page, number: number) {
@@ -82,7 +82,7 @@ test('Novo tratamento envia os testes acrescentados: um de valores aceitos e a C
 test('os testes não vazio, único e existe em, com o nível que avisa, vão como o contrato diz', async () => {
   const { sent } = openTreatment(server, {
     path: BUSINESS,
-    view: { list: listOf({ tables: [notas({ name: 'sankhya_parceiros', label: 'Parceiros' })] }) },
+    view: { list: listOf({ tables: [notas({ name: 'sankhya__parceiros', label: 'Parceiros' })] }) },
   })
   const form = await openForm()
   typed(form)
@@ -109,7 +109,7 @@ test('os testes não vazio, único e existe em, com o nível que avisa, vão com
         level: 'BLOCK',
         kind: 'RELATIONSHIP',
         column: 'codparc',
-        to: { layer: 'tratado', table: 'sankhya_parceiros', column: 'codparc' },
+        to: { layer: 'silver', table: 'sankhya__parceiros', column: 'codparc' },
       },
     ],
   })

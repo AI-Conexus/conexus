@@ -16,12 +16,12 @@ function withList(sources: readonly string[]) {
     ...TABLES[0],
     source: 'TGFCAB_EXC',
     label: LIST,
-    comesWith: 'sankhya_tgfcab',
-    copy: { kind: 'UNMARKED', suggested: 'sankhya_notas_excluidas' },
+    comesWith: 'sankhya__tgfcab',
+    copy: { kind: 'UNMARKED', suggested: 'sankhya__notas_excluidas' },
   })
   const lake = copiedLake(sources)
   const copy = sources.includes('TGFCAB_EXC') ? copiedLake(['TGFCAB']).tables[0]?.copy : undefined
-  const own = copy?.kind === 'MARKED' ? { ...copy, name: 'sankhya_notas_excluidas' } : list.copy
+  const own = copy?.kind === 'MARKED' ? { ...copy, name: 'sankhya__notas_excluidas' } : list.copy
   return LakeTablesOfConnection.parse({
     ...lake,
     tables: [...lake.tables, { ...list, copy: own }],
@@ -52,9 +52,9 @@ test('marcar a tabela marca e trava a lista dela, com a linha que diz por quê; 
   await waitFor(() => expect(sent.some((one) => one.method === 'PUT')).toBe(true))
   expect(sent.find((one) => one.method === 'PUT')?.body).toMatchObject({
     tables: [
-      { source: 'TGFCAB', name: 'sankhya_tgfcab' },
-      { source: 'TGFITE', name: 'sankhya_tgfite' },
-      { source: 'TGFCAB_EXC', name: 'sankhya_notas_excluidas' },
+      { source: 'TGFCAB', name: 'sankhya__tgfcab' },
+      { source: 'TGFITE', name: 'sankhya__tgfite' },
+      { source: 'TGFCAB_EXC', name: 'sankhya__notas_excluidas' },
     ],
   })
 })

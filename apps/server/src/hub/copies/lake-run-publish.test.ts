@@ -12,8 +12,8 @@ import {
   testClock,
 } from './test-lake-run.ts'
 
-const NOTAS = { source: 'TGFCAB', name: 'sankhya_notas' }
-const PARCEIROS = { source: 'TGFPAR', name: 'sankhya_parceiros' }
+const NOTAS = { source: 'TGFCAB', name: 'sankhya__notas' }
+const PARCEIROS = { source: 'TGFPAR', name: 'sankhya__parceiros' }
 const PEDIDOS = ProjectId.parse(`P${'1'.repeat(31)}`)
 const ESTOQUE = ProjectId.parse(`P${'2'.repeat(31)}`)
 const PEDIDOS_NOTAS = {

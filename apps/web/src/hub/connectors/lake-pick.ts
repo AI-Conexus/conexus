@@ -22,9 +22,9 @@ export type Picks = {
 
 export const NO_PICKS: Picks = { marked: new Set(), parts: {} }
 
-/** The connector's prefix of every lake name: its id with `-` as `_` (`mercado-livre` gives `mercado_livre_`). */
+/** The connector's prefix of every lake name: its id with `-` as `_` (`mercado-livre` gives `mercado_livre__`). */
 export function prefixOf(connector: string): string {
-  return `${connector.replaceAll('-', '_')}_`
+  return `${connector.replaceAll('-', '_')}__`
 }
 
 /** The part a name has after the prefix; a name that does not start with it is edited whole. */

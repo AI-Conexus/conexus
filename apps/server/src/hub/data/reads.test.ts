@@ -90,7 +90,7 @@ test('só Dono e Administrador leem o Registro', async (t) => {
       const { traceId: _, ...body } = Object(refused.json())
       const { traceId: __, ...unknown } = Object(outside.json())
       assert.deepEqual(body, unknown)
-      assert.doesNotMatch(refused.body, /sankhya_vendas/)
+      assert.doesNotMatch(refused.body, /sankhya__vendas/)
     }
   }
   async function may(person: Person) {
@@ -106,12 +106,12 @@ test('só Dono e Administrador leem o Registro', async (t) => {
 test('os filtros recortam', async (t) => {
   const w = await registry(t)
   await sampled(w, w.bruno)
-  await sampled(w, w.bruno, 'sankhya_clientes', 'NOT_IN_CATALOG')
-  await sampled(w, w.ana, 'sankhya_clientes', 'TABLE_UNAVAILABLE')
-  const sql = 'select * from sync.sankhya_produtos join sync.sankhya_itens_venda using (id)'
+  await sampled(w, w.bruno, 'sankhya__clientes', 'NOT_IN_CATALOG')
+  await sampled(w, w.ana, 'sankhya__clientes', 'TABLE_UNAVAILABLE')
+  const sql = 'select * from sync.sankhya__produtos join sync.sankhya__itens_venda using (id)'
   const queried = { ...who(w, w.ana), by: 'builder' as const }
   const query = { verb: 'QUERY', query: sql, connectionId: null, operation: null } as const
-  const read = ['sankhya_produtos', 'sankhya_itens_venda']
+  const read = ['sankhya__produtos', 'sankhya__itens_venda']
   await w.record({ ...queried, ...query, tables: read, outcome: 'QUERY', rows: 3, ms: 2 })
   await w.record({ ...queried, ...query, tables: [], outcome: 'NOT_IN_ROLE', rows: null, ms: 2 })
   // An app's query: the database refused it (its SQLSTATE), and then never answered (08000).
@@ -123,28 +123,28 @@ test('os filtros recortam', async (t) => {
     return reads.map((read) => [read.outcome, ...read.tables])
   }
   assert.deepEqual(await tablesOf(`?person=${w.bruno.id}`), [
-    ['NOT_IN_CATALOG', 'sankhya_clientes'],
-    ['TABLE', 'sankhya_vendas'],
+    ['NOT_IN_CATALOG', 'sankhya__clientes'],
+    ['TABLE', 'sankhya__vendas'],
   ])
   assert.deepEqual(await tablesOf('?agent=BUILDER'), [
     ['NOT_IN_ROLE'],
-    ['QUERY', 'sankhya_produtos', 'sankhya_itens_venda'],
+    ['QUERY', 'sankhya__produtos', 'sankhya__itens_venda'],
   ])
-  assert.deepEqual(await tablesOf('?table=sankhya_itens_venda'), [
-    ['QUERY', 'sankhya_produtos', 'sankhya_itens_venda'],
+  assert.deepEqual(await tablesOf('?table=sankhya__itens_venda'), [
+    ['QUERY', 'sankhya__produtos', 'sankhya__itens_venda'],
   ])
   assert.deepEqual(await tablesOf('?outcome=READ'), [
-    ['QUERY', 'sankhya_produtos', 'sankhya_itens_venda'],
-    ['TABLE', 'sankhya_vendas'],
+    ['QUERY', 'sankhya__produtos', 'sankhya__itens_venda'],
+    ['TABLE', 'sankhya__vendas'],
   ])
-  assert.deepEqual(await tablesOf('?outcome=NOT_FOUND'), [['NOT_IN_CATALOG', 'sankhya_clientes']])
+  assert.deepEqual(await tablesOf('?outcome=NOT_FOUND'), [['NOT_IN_CATALOG', 'sankhya__clientes']])
   assert.deepEqual(await tablesOf('?outcome=REFUSED'), [['42501'], ['NOT_IN_ROLE']])
   assert.deepEqual(await tablesOf('?outcome=NOT_READ'), [
     ['08000'],
-    ['TABLE_UNAVAILABLE', 'sankhya_clientes'],
+    ['TABLE_UNAVAILABLE', 'sankhya__clientes'],
   ])
   assert.deepEqual(await tablesOf(`?person=${w.bruno.id}&outcome=READ`), [
-    ['TABLE', 'sankhya_vendas'],
+    ['TABLE', 'sankhya__vendas'],
   ])
   const malformed = await call(w.hub, w.ana, 'GET', url(w, '?outcome=OK'))
   assert.equal(malformed.statusCode, 400)
@@ -169,7 +169,7 @@ test('os nomes vêm num lote', async (t) => {
   await w.record({
     ...inProject,
     ...SAMPLE,
-    tables: ['sankhya_vendas'],
+    tables: ['sankhya__vendas'],
     outcome: 'TABLE',
     rows: 2,
     ms: 4,
@@ -211,13 +211,13 @@ test('os nomes vêm num lote', async (t) => {
 
 test('a resposta passa no esquema sem linhas', async (t) => {
   const w = await registry(t)
-  const sql = "select nome from sync.sankhya_vendas where nome = 'MARCA-1'"
+  const sql = "select nome from sync.sankhya__vendas where nome = 'MARCA-1'"
   const query = { verb: 'QUERY', connectionId: null, operation: null } as const
   await w.record({
     ...who(w, w.ana),
     ...query,
     query: sql,
-    tables: ['sankhya_vendas'],
+    tables: ['sankhya__vendas'],
     outcome: 'QUERY',
     rows: 1,
     ms: 5,

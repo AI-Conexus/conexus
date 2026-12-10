@@ -58,10 +58,10 @@ test('acessos: cada forma de alvo e de objeto entra, nas três camadas', async (
   await give({ ...TEAM, ...CONNECTION })
   await give({ to_kind: 'PERSON', person_id: 'p1', ...CONNECTION })
   await give({ ...TEAM, on_kind: 'TOOL', connection_id: MATRIZ, operation_id: 'pedidos' })
-  for (const layer of ['current', 'tratado', 'negocio']) {
+  for (const layer of ['bronze', 'silver', 'gold']) {
     await give({ ...TEAM, on_kind: 'LAYER', layer })
   }
-  for (const layer of ['current', 'tratado']) {
+  for (const layer of ['bronze', 'silver']) {
     await give({ ...TEAM, on_kind: 'LAKE_TABLE', lake_table_id: PEDIDOS, layer })
   }
   await give({ ...TEAM, on_kind: 'TREATMENT_MODEL', treatment_model_id: 'model1' })
@@ -80,13 +80,13 @@ const MALFORMED: [string, Grant][] = [
   ['uma tabela sem a camada', { ...TEAM, on_kind: 'LAKE_TABLE', lake_table_id: PEDIDOS }],
   [
     'uma tabela copiada na camada negocio',
-    { ...TEAM, on_kind: 'LAKE_TABLE', lake_table_id: PEDIDOS, layer: 'negocio' },
+    { ...TEAM, on_kind: 'LAKE_TABLE', lake_table_id: PEDIDOS, layer: 'gold' },
   ],
-  ['uma tabela sem a tabela', { ...TEAM, on_kind: 'LAKE_TABLE', layer: 'current' }],
+  ['uma tabela sem a tabela', { ...TEAM, on_kind: 'LAKE_TABLE', layer: 'bronze' }],
   ['um modelo sem o modelo', { ...TEAM, on_kind: 'TREATMENT_MODEL' }],
   [
     'uma camada com uma ligação',
-    { ...TEAM, on_kind: 'LAYER', layer: 'current', connection_id: MATRIZ },
+    { ...TEAM, on_kind: 'LAYER', layer: 'bronze', connection_id: MATRIZ },
   ],
   ['um alvo desconhecido', { to_kind: 'EVERYBODY', ...CONNECTION }],
 ]
@@ -126,7 +126,7 @@ test('acessos: o alvo e o objeto são da empresa da linha', async (t) => {
     await assert.rejects(give(row), { code: '23503', constraint }, name)
   }
   await assert.rejects(
-    give({ ...EVERYONE, on_kind: 'LAKE_TABLE', lake_table_id: PEDIDOS, layer: 'current' }, 'c2'),
+    give({ ...EVERYONE, on_kind: 'LAKE_TABLE', lake_table_id: PEDIDOS, layer: 'bronze' }, 'c2'),
     { code: '23503', constraint: 'data_grant_lake_table_fkey' },
   )
   await assert.rejects(
@@ -144,7 +144,7 @@ const LEAVES: [string, Grant, string][] = [
   ['o grupo é apagado', { ...TEAM, ...CONNECTION }, "delete from auth.team where id = 't1'"],
   [
     'a tabela copiada é apagada',
-    { ...EVERYONE, on_kind: 'LAKE_TABLE', lake_table_id: PEDIDOS, layer: 'tratado' },
+    { ...EVERYONE, on_kind: 'LAKE_TABLE', lake_table_id: PEDIDOS, layer: 'silver' },
     `delete from copies.lake_table where id = '${PEDIDOS}'`,
   ],
   [

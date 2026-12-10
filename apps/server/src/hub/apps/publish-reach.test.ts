@@ -9,13 +9,13 @@ import { call } from '../identity/test-hub.ts'
 import { codeOf, memberOn } from '../identity/test-library.ts'
 import { companyForVersions, folder, plantLakeTable, send } from './test-versions.ts'
 
-const NOTAS = { alias: 'notas', table: 'sankhya_tgfcab', columns: ['nunota'] }
+const NOTAS = { alias: 'notas', table: 'sankhya__tgfcab', columns: ['nunota'] }
 const BIA = { name: 'Bia Lima', email: 'bia@example.test' }
 
 /** Pedidos with version 1 sent by Ana with no data, and Bia a developer given it, with no grant. */
 async function world(t: TestContext) {
   const subject = await companyForVersions(t)
-  const { tableId } = await plantLakeTable(subject, 'sankhya_tgfcab', ['nunota'])
+  const { tableId } = await plantLakeTable(subject, 'sankhya__tgfcab', ['nunota'])
   const bia = await memberOn(subject.hub, subject.companyId, BIA, 'developer')
   await subject.give(bia)
   await send(subject, subject.ana)
@@ -34,7 +34,7 @@ async function world(t: TestContext) {
     const current = { kind: 'TABLES', tables: [tableId] }
     const to = { kind: 'PERSON', personId: person.id }
     const grants = grantsOf(subject.hub, subject.companyId)
-    const set = await grants.lake(subject.ana, to, { ...NO_LAKE, current })
+    const set = await grants.lake(subject.ana, to, { ...NO_LAKE, bronze: current })
     assert.equal(set.statusCode, 204, set.body)
   }
   /** The looks at the app's catalog, counted from here on; `silent` gives none of them an answer. */

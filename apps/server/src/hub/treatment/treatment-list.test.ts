@@ -68,14 +68,14 @@ test('os modelos da rodada: um por molde, com o SELECT do conector, e cada trata
   assert.deepEqual(
     models.map(({ name, layer, table, after }) => [name, layer, table, after]),
     [
-      ['tratado__sankhya_notas', 'tratado', 'sankhya_notas', []],
-      ['tratado__sankhya_parceiros', 'tratado', 'sankhya_parceiros', []],
-      ['negocio__venda', 'negocio', 'venda', ['tratado__sankhya_notas']],
+      ['silver__sankhya__notas', 'silver', 'sankhya__notas', []],
+      ['silver__sankhya__parceiros', 'silver', 'sankhya__parceiros', []],
+      ['gold__venda', 'gold', 'venda', ['silver__sankhya__notas']],
     ],
   )
   assert.match(
     models[0]?.sql ?? '',
-    /CAST\("dtneg" AS DATE\) AS "dtneg"[\s\S]*FROM "current"\."sankhya_notas"$/,
+    /CAST\("dtneg" AS DATE\) AS "dtneg"[\s\S]*FROM "bronze"\."sankhya__notas"$/,
   )
   assert.equal(models[2]?.sql, OF_NOTAS)
 })
@@ -93,51 +93,51 @@ async function copiedColumn(on: TreatmentOn, table: string, name: string) {
 test('lista: uma tabela por cópia com molde, com a descrição da coluna copiada, e quem a lê', async (t) => {
   const on = await treatmentOn(t)
   await plantHubSpot(on)
-  const { type, description } = await copiedColumn(on, 'sankhya_parceiros', 'nomeparc')
+  const { type, description } = await copiedColumn(on, 'sankhya__parceiros', 'nomeparc')
   assert.equal(type, 'text')
   const view = await on.listed()
   assert.deepEqual(
     [view.lake, view.lastRun, view.tables.map((table) => `${table.layer}.${table.name}`)],
-    ['CURRENT', null, ['tratado.sankhya_notas', 'tratado.sankhya_parceiros']],
+    ['CURRENT', null, ['silver.sankhya__notas', 'silver.sankhya__parceiros']],
   )
-  const partners = tableOf(view, 'tratado', 'sankhya_parceiros')
-  assert.ok(partners.layer === 'tratado')
+  const partners = tableOf(view, 'silver', 'sankhya__parceiros')
+  assert.ok(partners.layer === 'silver')
   assert.deepEqual(
     partners.columns.find((column) => column.name === 'nomeparc'),
     { name: 'nomeparc', type: 'texto', description },
   )
   const { id, version } = await on.proposed(OF_NOTAS)
-  assert.deepEqual(tableOf(await on.listed(), 'tratado', 'sankhya_notas').readBy, [])
+  assert.deepEqual(tableOf(await on.listed(), 'silver', 'sankhya__notas').readBy, [])
   await on.approved(id, version)
   const read = await on.listed()
-  assert.deepEqual(tableOf(read, 'tratado', 'sankhya_notas').readBy, [
-    { layer: 'negocio', table: 'venda' },
+  assert.deepEqual(tableOf(read, 'silver', 'sankhya__notas').readBy, [
+    { layer: 'gold', table: 'venda' },
   ])
-  assert.deepEqual(tableOf(read, 'tratado', 'sankhya_parceiros').readBy, [])
+  assert.deepEqual(tableOf(read, 'silver', 'sankhya__parceiros').readBy, [])
 })
 
 test('lista: a tabela diz o rótulo do kit, e cada coluna o tipo em português: o da cópia se o molde mantém, o do cast se converte', async (t) => {
   const on = await treatmentOn(t)
-  const notas = tableOf(await on.listed(), 'tratado', 'sankhya_notas')
-  assert.ok(notas.layer === 'tratado')
+  const notas = tableOf(await on.listed(), 'silver', 'sankhya__notas')
+  assert.ok(notas.layer === 'silver')
   assert.equal(notas.label, 'Notas e pedidos')
-  const kept = await copiedColumn(on, 'sankhya_notas', 'nunota')
+  const kept = await copiedColumn(on, 'sankhya__notas', 'nunota')
   const types = Object.fromEntries(notas.columns.map(({ name, type }) => [name, type]))
   assert.equal(kept.type, 'bigint')
   assert.equal(types.nunota, 'número')
   assert.equal(types.dtneg, 'data')
-  const parceiros = tableOf(await on.listed(), 'tratado', 'sankhya_parceiros')
-  assert.ok(parceiros.layer === 'tratado')
+  const parceiros = tableOf(await on.listed(), 'silver', 'sankhya__parceiros')
+  assert.ok(parceiros.layer === 'silver')
   assert.equal(parceiros.label, 'Parceiros (clientes e fornecedores)')
 })
 
 test('lista: o molde que renomeia mostra a descrição da coluna copiada', async (t) => {
   const on = await treatmentOn(t, { catalog: renamedPartners() })
-  const { type, description } = await copiedColumn(on, 'sankhya_parceiros', 'nomeparc')
+  const { type, description } = await copiedColumn(on, 'sankhya__parceiros', 'nomeparc')
   assert.equal(type, 'text')
-  const key = await copiedColumn(on, 'sankhya_parceiros', 'codparc')
-  const partners = tableOf(await on.listed(), 'tratado', 'sankhya_parceiros')
-  assert.ok(partners.layer === 'tratado')
+  const key = await copiedColumn(on, 'sankhya__parceiros', 'codparc')
+  const partners = tableOf(await on.listed(), 'silver', 'sankhya__parceiros')
+  assert.ok(partners.layer === 'silver')
   assert.deepEqual(
     [partners.description, partners.columns],
     [
@@ -162,7 +162,7 @@ test('F15: o lago de uma receita anterior que ainda trata não está desatualiza
   const on = await treatmentOn(t, { treatableBefore: [EARLIER_TEMPLATE] })
   await on.rows(`update lake.company_lake set template = $1`, [EARLIER_TEMPLATE])
   assert.equal((await on.listed()).lake, 'CURRENT')
-  await on.markCopiedWithoutRun('sankhya_notas')
+  await on.markCopiedWithoutRun('sankhya__notas')
   const now = await on.treatNow()
   assert.equal(now.statusCode, 202, now.body)
   await on.hub.treatment.idle()
@@ -194,21 +194,21 @@ test('rodadas: a lista e o modelo mostram só as do lago de agora, a mais nova p
   const { id } = await on.proposed(OF_NOTAS)
   const [lake] = await on.rows('select lake_id from lake.company_lake')
   const now = String(Object(lake).lake_id)
-  await plantRun(on, { lake: now, state: 'DONE', hours: 3, rows: 1 }, 'negocio__venda')
-  await plantRun(on, { lake: now, state: 'STOPPED', hours: 2, rows: 2 }, 'negocio__venda')
-  await plantRun(on, { lake: 'apagado', state: 'DONE', hours: 1, rows: 9 }, 'negocio__venda')
+  await plantRun(on, { lake: now, state: 'DONE', hours: 3, rows: 1 }, 'gold__venda')
+  await plantRun(on, { lake: now, state: 'STOPPED', hours: 2, rows: 2 }, 'gold__venda')
+  await plantRun(on, { lake: 'apagado', state: 'DONE', hours: 1, rows: 9 }, 'gold__venda')
   const view = await on.listed()
   assert.deepEqual(view.lastRun?.state === 'STOPPED' ? view.lastRun.stoppedBy : view.lastRun, {
     name: ANA_OWNER.name,
   })
-  const { lastRun } = tableOf(view, 'negocio', 'venda')
+  const { lastRun } = tableOf(view, 'gold', 'venda')
   assert.equal(lastRun?.status === 'BUILT' ? lastRun.rows : null, 2)
   const runs = (await on.read(id)).runs
   assert.deepEqual(
     runs.map((run) => (run.status === 'BUILT' ? run.rows : null)),
     [2, 1],
   )
-  assert.equal(tableOf(view, 'tratado', 'sankhya_notas').lastRun, null)
+  assert.equal(tableOf(view, 'silver', 'sankhya__notas').lastRun, null)
 })
 
 test('lista: o modelo pulado na última rodada mostra as linhas da última boa', async (t) => {
@@ -216,9 +216,9 @@ test('lista: o modelo pulado na última rodada mostra as linhas da última boa',
   await on.proposed(OF_NOTAS)
   const [lake] = await on.rows('select lake_id from lake.company_lake')
   const now = String(Object(lake).lake_id)
-  await plantRun(on, { lake: now, state: 'DONE', hours: 3, rows: 7 }, 'negocio__venda')
-  await plantRun(on, { lake: now, state: 'DONE', hours: 1, rows: null }, 'negocio__venda')
-  const { lastRun } = tableOf(await on.listed(), 'negocio', 'venda')
+  await plantRun(on, { lake: now, state: 'DONE', hours: 3, rows: 7 }, 'gold__venda')
+  await plantRun(on, { lake: now, state: 'DONE', hours: 1, rows: null }, 'gold__venda')
+  const { lastRun } = tableOf(await on.listed(), 'gold', 'venda')
   assert.equal(lastRun?.status === 'BUILT' ? lastRun.rows : null, 7)
 })
 
@@ -241,7 +241,7 @@ async function plantTreatment(hub: Hub, company: string, person: string) {
   )
   await hub.test.asOwner(
     `insert into treatment.model_run (run_id, company_id, name, version_id, status, rows)
-     values ($1, $2, 'negocio__venda', $3, 'BUILT', 1)`,
+     values ($1, $2, 'gold__venda', $3, 'BUILT', 1)`,
     [run, company, version],
   )
 }
@@ -281,8 +281,30 @@ test('rodadas: o modelo mostra uma página das rodadas do lago, a mais nova prim
   )
   await on.rows(
     `insert into treatment.model_run (run_id, company_id, name, status, rows)
-     select id, company_id, 'negocio__venda', 'BUILT', 1 from treatment.run`,
+     select id, company_id, 'gold__venda', 'BUILT', 1 from treatment.run`,
   )
   const runs = (await on.read(id)).runs
   assert.equal(runs.length, PAGE_SIZE)
+})
+
+test('a lista diz silver e gold, e a camada com o nome antigo é um pedido malformado', async (t) => {
+  const on = await treatmentOn(t)
+  await on.proposed(OF_NOTAS)
+  const layers = new Set((await on.listed()).tables.map((table) => table.layer))
+  assert.deepEqual([...layers].toSorted(), ['gold', 'silver'])
+  const relation = (layer: string) => ({
+    id: 'parceiro_existe',
+    level: 'WARN',
+    kind: 'RELATIONSHIP',
+    column: 'codparc',
+    to: { layer, table: 'sankhya__parceiros', column: 'codparc' },
+  })
+  const accepted = await on.propose(OF_NOTAS, 'com_silver', on.ana, 'Vendas', [relation('silver')])
+  assert.equal(accepted.statusCode, 201, accepted.body)
+  const refused = await on.propose(OF_NOTAS, 'com_tratado', on.ana, 'Vendas', [relation('tratado')])
+  const { code, path } = refused.json()
+  assert.deepEqual(
+    [refused.statusCode, code, path],
+    [400, 'REQUEST_MALFORMED', '/tests/0/to/layer'],
+  )
 })

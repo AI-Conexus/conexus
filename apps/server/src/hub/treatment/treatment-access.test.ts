@@ -118,7 +118,7 @@ test('outra empresa: o modelo dela não se lê, não muda e não se liga', async
     const refused = await asked(on, on.ana, route)
     assert.deepEqual([refused.statusCode, codeOf(refused)], [404, 'NOT_FOUND'], `${method} ${url}`)
   }
-  assert.equal((await on.listed()).tables.filter((table) => table.layer === 'negocio').length, 0)
+  assert.equal((await on.listed()).tables.filter((table) => table.layer === 'gold').length, 0)
   const [version] = await on.rows(`select approved_at from treatment.version`)
   assert.deepEqual(version, { approved_at: null })
 })
@@ -127,7 +127,7 @@ test('Tratar agora e parar com o papel tirado ao mesmo tempo: a retirada espera;
   const on = await treatmentOn(t)
   const venda = await on.proposed(OF_NOTAS)
   await on.approved(venda.id, venda.version)
-  await on.markCopiedWithoutRun('sankhya_notas', 'sankhya_parceiros')
+  await on.markCopiedWithoutRun('sankhya__notas', 'sankhya__parceiros')
   const bia = await memberOn(on.hub, on.companyId, BRUNO, 'admin')
   const caio = await memberOn(on.hub, on.companyId, CARLA, 'admin')
   const runs = { text: 'lock table treatment.run in share mode' }

@@ -37,21 +37,21 @@ async function seen(on: On, connection: string, name: string) {
 test('Dados, a página da ligação e as rodadas da tabela dizem o mesmo; a outra ligação não é tocada', async (t) => {
   const on = await lakeCopyOn(t)
   const matriz = await open(on, 'Matriz', [NOTAS, PARCEIROS])
-  const filial = await open(on, 'Filial', [{ source: 'TGFCAB', name: 'sankhya_filial_notas' }])
+  const filial = await open(on, 'Filial', [{ source: 'TGFCAB', name: 'sankhya__filial_notas' }])
   written(on, matriz.run, [
-    ['sankhya_notas', 'COPYING', 30_000],
-    ['sankhya_parceiros', 'QUEUED', 0],
+    ['sankhya__notas', 'COPYING', 30_000],
+    ['sankhya__parceiros', 'QUEUED', 0],
   ])
 
-  assert.deepEqual(await seen(on, matriz.connection, 'sankhya_notas'), {
+  assert.deepEqual(await seen(on, matriz.connection, 'sankhya__notas'), {
     state: 'COPYING',
     read: 30_000,
   })
-  assert.deepEqual(await seen(on, matriz.connection, 'sankhya_parceiros'), {
+  assert.deepEqual(await seen(on, matriz.connection, 'sankhya__parceiros'), {
     state: 'QUEUED',
     read: 0,
   })
-  assert.deepEqual(await seen(on, filial.connection, 'sankhya_filial_notas'), {
+  assert.deepEqual(await seen(on, filial.connection, 'sankhya__filial_notas'), {
     state: 'QUEUED',
     read: 0,
   })
@@ -70,8 +70,8 @@ test('o progresso não fecha a rodada, e o que chega depois do fim não muda nad
     }),
   })
   const { connection, run } = await open(on, 'Matriz', [NOTAS])
-  written(on, run, [['sankhya_notas', 'UPDATING', 184]])
-  assert.deepEqual(await seen(on, connection, 'sankhya_notas'), { state: 'UPDATING', read: 184 })
+  written(on, run, [['sankhya__notas', 'UPDATING', 184]])
+  assert.deepEqual(await seen(on, connection, 'sankhya__notas'), { state: 'UPDATING', read: 184 })
   const [row] = await on.rows(`select ended_at from copies.lake_run where id = $1`, [run])
   assert.equal(row?.ended_at, null)
 
@@ -82,10 +82,10 @@ test('o progresso não fecha a rodada, e o que chega depois do fim não muda nad
     cause: 'RESULT',
     machine: null,
   })
-  const closed = named(await listed(on), 'sankhya_notas').lastRun
-  written(on, run, [['sankhya_notas', 'COPYING', 999]])
+  const closed = named(await listed(on), 'sankhya__notas').lastRun
+  written(on, run, [['sankhya__notas', 'COPYING', 999]])
   asked.length = 0
-  assert.deepEqual(named(await listed(on), 'sankhya_notas').lastRun, closed)
+  assert.deepEqual(named(await listed(on), 'sankhya__notas').lastRun, closed)
   assert.equal(closed?.outcome, 'INTERRUPTED')
   on.viewOf(await on.get(connection))
   assert.deepEqual(asked, [], 'a closed round asks AWS nothing')
@@ -101,7 +101,7 @@ test('sem objeto a tabela espera por 5 minutos e depois não se sabe', async (t)
       run,
       minutes,
     ])
-    return seen(on, connection, 'sankhya_notas')
+    return seen(on, connection, 'sankhya__notas')
   }
   assert.deepEqual(await aged('4 minutes 30 seconds'), { state: 'QUEUED', read: 0 })
   assert.equal(await aged('5 minutes 30 seconds'), null)
@@ -110,14 +110,17 @@ test('sem objeto a tabela espera por 5 minutos e depois não se sabe', async (t)
 test('a AWS muda, ou um objeto fora do contrato: não se sabe, e as telas respondem', async (t) => {
   const on = await lakeCopyOn(t)
   const { connection, run } = await open(on, 'Matriz', [NOTAS])
-  written(on, run, [['sankhya_notas', 'COPYING', 10]])
+  written(on, run, [['sankhya__notas', 'COPYING', 10]])
 
   on.aws.silenceObjects({ gets: 100 })
-  assert.equal(await seen(on, connection, 'sankhya_notas'), null)
+  assert.equal(await seen(on, connection, 'sankhya__notas'), null)
   on.aws.silenceObjects({ gets: 0 })
 
-  for (const text of ['{"tables": [', '{"tables": [{"name": "sankhya_notas", "state": "DONE"}]}']) {
+  for (const text of [
+    '{"tables": [',
+    '{"tables": [{"name": "sankhya__notas", "state": "DONE"}]}',
+  ]) {
     said(on, run, text)
-    assert.equal(await seen(on, connection, 'sankhya_notas'), null)
+    assert.equal(await seen(on, connection, 'sankhya__notas'), null)
   }
 })

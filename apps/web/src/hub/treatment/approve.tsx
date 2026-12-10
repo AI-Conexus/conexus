@@ -39,15 +39,15 @@ export function Reads(props: { companyId: CompanyId; inputs: VersionView['inputs
   const { inputs } = props
   const treated = useTreatedTables(props.companyId)
   function labelOf(table: string): string | null {
-    const found = treated.data?.tables.find((one) => one.layer === 'tratado' && one.name === table)
-    return found?.layer === 'tratado' ? found.label : null
+    const found = treated.data?.tables.find((one) => one.layer === 'silver' && one.name === table)
+    return found?.layer === 'silver' ? found.label : null
   }
   if (inputs.length === 0) return <p className="text-text-2">{NOTHING_READ}</p>
   return (
     <ul className="flex flex-col gap-xs">
       {inputs.map((input) => (
         <li key={`${input.layer}.${input.table}`} className="font-mono text-fact">
-          {refText(input, input.layer === 'tratado' ? labelOf(input.table) : null)}
+          {refText(input, input.layer === 'silver' ? labelOf(input.table) : null)}
         </li>
       ))}
     </ul>

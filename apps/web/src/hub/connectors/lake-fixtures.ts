@@ -22,7 +22,7 @@ function declared(fields: Record<string, unknown> & { source: string; label: str
     columns: 12,
     limited: true,
     comesWith: null,
-    copy: { kind: 'UNMARKED', suggested: `sankhya_${fields.source.toLowerCase()}` },
+    copy: { kind: 'UNMARKED', suggested: `sankhya__${fields.source.toLowerCase()}` },
     ...fields,
   })
 }
@@ -145,7 +145,7 @@ export function applied(view: LakeView, body: SetLakeCopy): void {
       if (name === undefined) {
         return {
           ...one,
-          copy: { kind: 'UNMARKED', suggested: `sankhya_${one.source.toLowerCase()}` },
+          copy: { kind: 'UNMARKED', suggested: `sankhya__${one.source.toLowerCase()}` },
         }
       }
       return one.copy.kind === 'MARKED'

@@ -32,7 +32,7 @@ export type TreatmentRunDeps = TreatmentClosing &
     marksOf: (
       tx: ReadTx,
       companyId: CompanyId,
-    ) => Promise<(layer: 'tratado' | 'negocio', table: LakeTableName) => readonly string[]>
+    ) => Promise<(layer: 'silver' | 'gold', table: LakeTableName) => readonly string[]>
     /** The lake's marks, told of each run closed: a swap's rename erases its tables' grants (U1). */
     lakeChanged?: (companyId: CompanyId) => void
   }>

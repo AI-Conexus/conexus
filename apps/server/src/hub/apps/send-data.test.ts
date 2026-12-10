@@ -15,14 +15,14 @@ import {
   send,
 } from './test-versions.ts'
 
-const NOTAS: Dataset = { alias: 'notas', table: 'sankhya_tgfcab', columns: ['nunota'] }
-const ITENS: Dataset = { alias: 'itens', table: 'sankhya_tgfite', columns: ['codprod'] }
+const NOTAS: Dataset = { alias: 'notas', table: 'sankhya__tgfcab', columns: ['nunota'] }
+const ITENS: Dataset = { alias: 'itens', table: 'sankhya__tgfite', columns: ['codprod'] }
 
 /** A company whose lake has the invoices and their items, and a Projeto with no version yet. */
 async function lakeReady(t: Parameters<typeof companyForVersions>[0]) {
   const subject = await companyForVersions(t)
-  await plantLakeTable(subject, 'sankhya_tgfcab', ['nunota', 'vlrnota'])
-  await plantLakeTable(subject, 'sankhya_tgfite', ['codprod'])
+  await plantLakeTable(subject, 'sankhya__tgfcab', ['nunota', 'vlrnota'])
+  await plantLakeTable(subject, 'sankhya__tgfite', ['codprod'])
   return subject
 }
 
@@ -37,13 +37,13 @@ test('a versão que lê uma tabela ou coluna que o lago não tem', async (t) => 
   const table = await send(
     subject,
     subject.ana,
-    folder({ data: [{ ...NOTAS, table: 'sankhya_tgfpar' }] }),
+    folder({ data: [{ ...NOTAS, table: 'sankhya__tgfpar' }] }),
   )
   assert.deepEqual(table.preview, {
     state: 'failed',
     number: 1,
     code: 'APP_DATA_NOT_FOUND',
-    cause: { kind: 'data', table: 'sankhya_tgfpar' },
+    cause: { kind: 'data', table: 'sankhya__tgfpar' },
   })
   const column = await send(
     subject,
@@ -54,7 +54,7 @@ test('a versão que lê uma tabela ou coluna que o lago não tem', async (t) => 
     state: 'failed',
     number: 2,
     code: 'APP_DATA_NOT_FOUND',
-    cause: { kind: 'data', table: 'sankhya_tgfcab', column: 'codparc' },
+    cause: { kind: 'data', table: 'sankhya__tgfcab', column: 'codparc' },
   })
   const window = await send(
     subject,
@@ -65,7 +65,7 @@ test('a versão que lê uma tabela ou coluna que o lago não tem', async (t) => 
     state: 'failed',
     number: 3,
     code: 'APP_DATA_NOT_FOUND',
-    cause: { kind: 'data', table: 'sankhya_tgfcab', column: 'dtneg' },
+    cause: { kind: 'data', table: 'sankhya__tgfcab', column: 'dtneg' },
   })
   assert.deepEqual(
     await appTablesOf(subject.owner, ProjectId.parse(subject.projectId)),
@@ -84,7 +84,7 @@ test('quem não lê a tabela não a declara', async (t) => {
     state: 'failed',
     number: 1,
     code: 'NOT_IN_ROLE',
-    cause: { kind: 'data', table: 'sankhya_tgfcab' },
+    cause: { kind: 'data', table: 'sankhya__tgfcab' },
   })
   const without = await send(subject, developer)
   assert.deepEqual(without.preview, { state: 'ready', number: 2 })
@@ -92,7 +92,7 @@ test('quem não lê a tabela não a declara', async (t) => {
 
 test('quem tem a consulta da ligação não lê a tabela do lago; a tabela concedida basta', async (t) => {
   const subject = await companyForVersions(t)
-  const { tableId, connectionId } = await plantLakeTable(subject, 'sankhya_tgfcab', ['nunota'])
+  const { tableId, connectionId } = await plantLakeTable(subject, 'sankhya__tgfcab', ['nunota'])
   const developer = await subject.developerOn(CARLA)
   const grants = grantsOf(subject.hub, subject.companyId)
   const toCarla = { kind: 'PERSON', personId: developer.id }
@@ -102,12 +102,12 @@ test('quem tem a consulta da ligação não lê a tabela do lago; a tabela conce
     state: 'failed',
     number: 1,
     code: 'NOT_IN_ROLE',
-    cause: { kind: 'data', table: 'sankhya_tgfcab' },
+    cause: { kind: 'data', table: 'sankhya__tgfcab' },
   })
   await grants.set(subject.ana, toCarla, connectionId, { kind: 'NONE' })
   const granted = await grants.lake(subject.ana, toCarla, {
     ...NO_LAKE,
-    current: { kind: 'TABLES', tables: [tableId] },
+    bronze: { kind: 'TABLES', tables: [tableId] },
   })
   assert.equal(granted.statusCode, 204, granted.body)
   const ready = await send(subject, developer, folder({ data: [NOTAS] }))
@@ -116,13 +116,13 @@ test('quem tem a consulta da ligação não lê a tabela do lago; a tabela conce
 
 test('com só uma das duas tabelas do lago concedida, a outra recusa a versão', async (t) => {
   const subject = await companyForVersions(t)
-  const { tableId } = await plantLakeTable(subject, 'sankhya_tgfcab', ['nunota'])
-  await plantLakeTable(subject, 'sankhya_tgfite', ['codprod'])
+  const { tableId } = await plantLakeTable(subject, 'sankhya__tgfcab', ['nunota'])
+  await plantLakeTable(subject, 'sankhya__tgfite', ['codprod'])
   const developer = await subject.developerOn(CARLA)
   const granted = await grantsOf(subject.hub, subject.companyId).lake(
     subject.ana,
     { kind: 'PERSON', personId: developer.id },
-    { ...NO_LAKE, current: { kind: 'TABLES', tables: [tableId] } },
+    { ...NO_LAKE, bronze: { kind: 'TABLES', tables: [tableId] } },
   )
   assert.equal(granted.statusCode, 204, granted.body)
   const refused = await send(subject, developer, folder({ data: [NOTAS, ITENS] }))
@@ -130,7 +130,7 @@ test('com só uma das duas tabelas do lago concedida, a outra recusa a versão',
     state: 'failed',
     number: 1,
     code: 'NOT_IN_ROLE',
-    cause: { kind: 'data', table: 'sankhya_tgfite' },
+    cause: { kind: 'data', table: 'sankhya__tgfite' },
   })
 })
 
@@ -280,14 +280,14 @@ test('a tabela no banco do app que nenhuma versão declara fecha o envio a quem 
 
 test('quem lê a tabela envia a versão que volta a declará-la', async (t) => {
   const subject = await companyForVersions(t)
-  const { tableId } = await plantLakeTable(subject, 'sankhya_tgfcab', ['nunota'])
+  const { tableId } = await plantLakeTable(subject, 'sankhya__tgfcab', ['nunota'])
   await send(subject, subject.ana)
   await publishedTables(subject, 'notas')
   const dora = await subject.developerOn(DORA)
   const granted = await grantsOf(subject.hub, subject.companyId).lake(
     subject.ana,
     { kind: 'PERSON', personId: dora.id },
-    { ...NO_LAKE, current: { kind: 'TABLES', tables: [tableId] } },
+    { ...NO_LAKE, bronze: { kind: 'TABLES', tables: [tableId] } },
   )
   assert.equal(granted.statusCode, 204, granted.body)
   const hers = await send(subject, dora, folder({ data: [NOTAS] }))

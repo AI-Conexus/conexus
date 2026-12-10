@@ -2,6 +2,7 @@ import { writeFileSync } from 'node:fs'
 import {
   CompanyId,
   LakeTableName,
+  MODEL_NAME_PATTERN,
   NoTemplate,
   TestEnd,
   TREATMENT_TESTS_MAX,
@@ -15,10 +16,7 @@ import { LakeArea } from '../../platform/lake-areas.ts'
 import { taskOutcome } from '../../platform/task-outcome.ts'
 import { isReadersMark } from '../access/public.ts'
 
-export const ModelName = z
-  .string()
-  .regex(/^(tratado|negocio)__[a-z][a-z0-9_]{0,59}$/)
-  .brand('ModelName')
+export const ModelName = z.string().regex(MODEL_NAME_PATTERN).brand('ModelName')
 export type ModelName = z.infer<typeof ModelName>
 
 /** The dbt model of a table: the name the task builds and `model_run` records. */
@@ -37,7 +35,7 @@ const Read = z.object({ start: z.int().min(0), end: z.int().min(1), model: Model
 export const TreatModel = z
   .object({
     name: ModelName,
-    layer: LakeArea.extract(['tratado', 'negocio']),
+    layer: LakeArea.extract(['silver', 'gold']),
     table: LakeTableName,
     sql: z.string().max(20_000).regex(NoTemplate),
     after: z.array(ModelName),

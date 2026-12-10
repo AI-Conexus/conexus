@@ -28,7 +28,7 @@ test('o Sankhya trata as quatro tabelas de venda, cada coluna lida de uma que a 
     produtos: 'codprod descrprod referencia codgrupoprod codvol marca ativo dtalter',
   })
   const notas = tableOf('notas').treated ?? assert.fail()
-  const sql = treatedSelect(lakeNameOf('sankhya_', 'notas'), notas)
+  const sql = treatedSelect(lakeNameOf('sankhya__', 'notas'), notas)
   assert.ok(sql.includes('\n  CAST("dtneg" AS DATE) AS "dtneg",\n'), sql)
   assert.ok(sql.includes('\n  "vlrnota" AS "vlrnota",\n'), sql)
 })

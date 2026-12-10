@@ -20,7 +20,7 @@ function rowsOf(company: string, key: string) {
   insert into treatment.run(id, company_id, lake_id, cause, state, "select", attempt, started_at, ended_at)
     values ('run-${key}', '${company}', 'abcdefghij12', 'NOW', 'DONE', '[]', 1, now(), now());
   insert into treatment.model_run(run_id, company_id, name, version_id, status, rows)
-    values ('run-${key}', '${company}', 'negocio__venda', 'version-${key}', 'BUILT', 3);`
+    values ('run-${key}', '${company}', 'gold__venda', 'version-${key}', 'BUILT', 3);`
 }
 
 const SEED = `
@@ -72,7 +72,7 @@ test('tratamento: a empresa lê só as suas linhas nas quatro tabelas e não gra
     sql`insert into treatment.run(id, company_id, lake_id, cause, state, "select", attempt, started_at, ended_at)
       values ('run-x', ${B}, 'abcdefghij12', 'NOW', 'DONE', '[]', 1, now(), now())`,
     sql`insert into treatment.model_run(run_id, company_id, name, status)
-      values ('run-b', ${B}, 'negocio__outra', 'SKIPPED')`,
+      values ('run-b', ${B}, 'gold__outra', 'SKIPPED')`,
   ]) {
     await assert.rejects(
       database.command(IN_A, (tx) => tx.execute(insert)),
@@ -98,9 +98,9 @@ test('tratamento: a empresa não grava linha sua que aponta para o modelo, a rod
     sql`insert into treatment.version(id, model_id, company_id, number, sql, inputs, hash, proposed_by, proposed_at)
       values ('version-x', 'model-b', ${A}, 2, 'select 1', '[]', ${HASH}, 'person-a', now())`,
     sql`insert into treatment.model_run(run_id, company_id, name, status)
-      values ('run-b', ${A}, 'negocio__outra', 'SKIPPED')`,
+      values ('run-b', ${A}, 'gold__outra', 'SKIPPED')`,
     sql`insert into treatment.model_run(run_id, company_id, name, version_id, status)
-      values ('run-a', ${A}, 'negocio__outra', 'version-b', 'SKIPPED')`,
+      values ('run-a', ${A}, 'gold__outra', 'version-b', 'SKIPPED')`,
   ]) {
     await assert.rejects(
       database.command(IN_A, (tx) => tx.execute(insert)),

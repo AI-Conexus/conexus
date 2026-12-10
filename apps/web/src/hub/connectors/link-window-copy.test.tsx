@@ -43,7 +43,7 @@ test('o que copiar: as tabelas por assunto, nada marcado, com rótulo, origem, d
   const boxes = within(dialog).getAllByRole('checkbox')
   expect(boxes.filter((box) => box.getAttribute('aria-checked') === 'true')).toHaveLength(0)
   expect(within(dialog).queryByLabelText(/^Nome no lago/)).toBeNull()
-  expect(within(dialog).getByLabelText<HTMLInputElement>('Prefixo').value).toBe('sankhya_')
+  expect(within(dialog).getByLabelText<HTMLInputElement>('Prefixo').value).toBe('sankhya__')
   expect(within(dialog).getByRole('button', { name: 'Continuar' }).hasAttribute('disabled')).toBe(
     true,
   )
@@ -150,8 +150,8 @@ test('quando copiar: vem em 24 h, com os seis intervalos e Só manual, e a revis
   expect(interval.textContent).toContain('24 h')
   expect(within(dialog).getByText('Passo 4 de 4 · Quando copiar')).toBeTruthy()
   const review = within(within(dialog).getByRole('region', { name: 'Revisão' }))
-  expect(review.getByText('sankhya_tgfcab')).toBeTruthy()
-  expect(review.getByText('sankhya_tgfnfe')).toBeTruthy()
+  expect(review.getByText('sankhya__tgfcab')).toBeTruthy()
+  expect(review.getByText('sankhya__tgfnfe')).toBeTruthy()
   expect(review.getByText('Desde 24/11/2021 nas tabelas que a data limita.')).toBeTruthy()
   expect(within(dialog).getByText('A cada 24 h, a partir de agora.')).toBeTruthy()
   expect(
@@ -193,8 +193,8 @@ test('ligado: Ligar e copiar agora grava a cópia num pedido só, sem pedir roda
   ).toEqual(['PUT lake-copy'])
   expect(writes[0]?.body).toEqual({
     tables: [
-      { source: 'TGFCAB', name: 'sankhya_tgfcab' },
-      { source: 'TGFNFE', name: 'sankhya_tgfnfe' },
+      { source: 'TGFCAB', name: 'sankhya__tgfcab' },
+      { source: 'TGFNFE', name: 'sankhya__tgfnfe' },
     ],
     interval: '24h',
     startDate: '2021-11-24',

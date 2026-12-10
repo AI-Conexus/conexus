@@ -36,7 +36,7 @@ import type { ShowcaseEntry } from './types.ts'
 function NameForm({ invalid }: { invalid?: true }) {
   const form = useSchemaForm(
     z.object({ nome: z.string().min(1, 'Escreva o nome.'), consulta: z.string() }),
-    { nome: '', consulta: 'select nunota\nfrom current.sankhya_notas' },
+    { nome: '', consulta: 'select nunota\nfrom bronze.sankhya__notas' },
   )
   useEffect(() => {
     if (invalid) void form.trigger()

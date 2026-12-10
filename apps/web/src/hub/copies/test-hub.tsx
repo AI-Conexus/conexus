@@ -41,7 +41,7 @@ export function lakeTable(fields: Record<string, unknown> = {}): LakeTableSummar
   return LakeTableSummary.parse({
     id: LAKE_TABLE_ID,
     connection: { id: MATRIZ, name: 'Matriz', connector: 'sankhya' },
-    name: 'sankhya_notas',
+    name: 'sankhya__notas',
     label: 'Notas e pedidos',
     source: 'TGFCAB',
     mode: { kind: 'CHANGED', column: 'DTALTER', registry: false },

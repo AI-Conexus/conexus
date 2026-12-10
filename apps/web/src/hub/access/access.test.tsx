@@ -93,7 +93,7 @@ async function choose(label: string, option: string) {
     event(item)
 }
 
-const NO_LAKE = { current: { kind: 'NONE' }, tratado: { kind: 'NONE' }, negocio: { kind: 'NONE' } }
+const NO_LAKE = { bronze: { kind: 'NONE' }, silver: { kind: 'NONE' }, gold: { kind: 'NONE' } }
 
 test('o Dono escolhe um grupo e dá ferramentas de um sistema e tabelas do lago', async () => {
   const sent = accessHub('owner')
@@ -140,8 +140,8 @@ test('o Dono escolhe um grupo e dá ferramentas de um sistema e tabelas do lago'
         to,
         lake: {
           ...NO_LAKE,
-          current: { kind: 'TABLES', tables: [NOTAS.id] },
-          negocio: { kind: 'LAYER' },
+          bronze: { kind: 'TABLES', tables: [NOTAS.id] },
+          gold: { kind: 'LAYER' },
         },
       },
     ],
@@ -155,7 +155,7 @@ test('o que já foi dado volta marcado, e a ferramenta que saiu do kit se tira',
       connections: [
         { connectionId: MATRIZ.id, access: { kind: 'TOOLS', operations: ['pedidos', 'sumiu'] } },
       ],
-      lake: { ...NO_LAKE, negocio: { kind: 'MODELS', models: [MODEL_ID] } },
+      lake: { ...NO_LAKE, gold: { kind: 'MODELS', models: [MODEL_ID] } },
     },
   ])
   open()
@@ -194,12 +194,12 @@ test('a aba por sistema e dado lista quem alcança cada ligação e cada tabela,
       {
         to: { kind: 'TEAM', teamId: COMPRAS },
         connections: [{ connectionId: MATRIZ.id, access: { kind: 'READ' } }],
-        lake: { ...NO_LAKE, tratado: { kind: 'LAYER' } },
+        lake: { ...NO_LAKE, silver: { kind: 'LAYER' } },
       },
       {
         to: { kind: 'COMPANY' },
         connections: [],
-        lake: { ...NO_LAKE, current: { kind: 'TABLES', tables: [NOTAS.id] } },
+        lake: { ...NO_LAKE, bronze: { kind: 'TABLES', tables: [NOTAS.id] } },
       },
     ],
     // Estoque reads another connection, not the Matriz.

@@ -21,7 +21,7 @@ import { isBad, rowText } from './tests-text.ts'
 import { NO_TREATED, OUTDATED_LAKE, READ_FAILED, RUN_NOW, runTopText } from './text.ts'
 import { StopRun } from './treatment-stop.tsx'
 
-type Treated = Extract<TreatedTable, { layer: 'tratado' }>
+type Treated = Extract<TreatedTable, { layer: 'silver' }>
 
 function Line(props: { companyId: CompanyId; table: Treated; tables: TreatedTables['tables'] }) {
   const { companyId, table } = props
@@ -102,7 +102,7 @@ export function TreatedLayer({ companyId }: { companyId: CompanyId }) {
   }
   const { lake, lastRun, tables } = treated.data
   if (lake === 'OUTDATED') return <p className="font-medium">{OUTDATED_LAKE}</p>
-  const rows = tables.filter((table): table is Treated => table.layer === 'tratado')
+  const rows = tables.filter((table): table is Treated => table.layer === 'silver')
   const top = runTopText(lastRun)
   return (
     <div className="flex flex-col gap-lg">

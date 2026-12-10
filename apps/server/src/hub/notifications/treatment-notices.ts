@@ -88,7 +88,7 @@ function placeOf(change: TreatmentNews, table: NoticedTable | undefined) {
   const { companyId, name } = change
   if (table === undefined)
     return { label: name.slice(name.indexOf('__') + 2), path: `/companies/${companyId}` }
-  const label = table.layer === 'tratado' ? table.label : table.name
+  const label = table.layer === 'silver' ? table.label : table.name
   return { label, path: noticedTablePath(companyId, table) }
 }
 

@@ -17,7 +17,7 @@ import { endOf, match, versionView } from './test-tests.ts'
 
 // The header of a table's page: held, swapped with warnings, or the swap that failed.
 const server = hubServer()
-const NOTAS = `${LIST}/treated/sankhya_notas`
+const NOTAS = `${LIST}/treated/sankhya__notas`
 const VENDA = `${LIST}/business/${MODEL_ID}`
 
 async function main() {

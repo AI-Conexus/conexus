@@ -49,7 +49,7 @@ test('a lista e o filtro no endereço', async () => {
   const gone = '99999999-9999-4999-8999-999999999999'
   const reads = [
     read({ project: { id: PEDIDOS.id, name: 'Pedidos' } }),
-    read({ outcome: 'NOT_IN_CATALOG', tables: ['sankhya_clientes'], rows: null }),
+    read({ outcome: 'NOT_IN_CATALOG', tables: ['sankhya__clientes'], rows: null }),
     read({
       agent: 'BUILDER',
       verb: 'QUERY',
@@ -88,11 +88,11 @@ test('a lista e o filtro no endereço', async () => {
   await screen.findByRole('table', { name: 'Registro de dados' })
   const rows = rowTexts().map(([_, ...cells]) => cells)
   expect(rows).toEqual([
-    ['Bruno Reis', 'Conexus em Conversasno Projeto Pedidos', 'sankhya_vendas', 'Lida', '1'],
-    ['Bruno Reis', 'Conexus em Conversas', 'sankhya_clientes', 'Não encontrada', '–'],
+    ['Bruno Reis', 'Conexus em Conversasno Projeto Pedidos', 'sankhya__vendas', 'Lida', '1'],
+    ['Bruno Reis', 'Conexus em Conversas', 'sankhya__clientes', 'Não encontrada', '–'],
     ['Bruno Reis', 'Conexus em Construir', 'Consulta', 'Recusada', '–'],
-    ['Bruno Reis', 'Agentes', 'sankhya_vendas', 'Recusada', '–'],
-    ['Bruno Reis', 'Agentesnum Projeto apagado', 'sankhya_vendas', 'Lida', '1'],
+    ['Bruno Reis', 'Agentes', 'sankhya__vendas', 'Recusada', '–'],
+    ['Bruno Reis', 'Agentesnum Projeto apagado', 'sankhya__vendas', 'Lida', '1'],
     ['Bruno Reis', 'Conexus em Agentes', 'Matriz · lerPedidos', 'Não lida', '–'],
     ['Bruno Reis', 'App', 'Consulta', 'Recusada', '–'],
     ['Bruno Reis', 'App', 'Consulta', 'Não lida', '–'],
@@ -126,7 +126,7 @@ test('no computador, Limpar os filtros aparece com um filtro ligado e linhas na 
 test('a linha aberta', async () => {
   const mine = read({
     ...{ person: { id: ANA.id, name: ANA.name }, threadId: THREAD, verb: 'QUERY' },
-    ...{ query: 'select count(*) from sync.sankhya_vendas', outcome: 'QUERY', rows: 3, ms: 40 },
+    ...{ query: 'select count(*) from sync.sankhya__vendas', outcome: 'QUERY', rows: 3, ms: 40 },
   })
   const theirs = read({ threadId: THREAD, project: { id: PEDIDOS.id, name: 'Pedidos' } })
   const app = read({ agent: 'APP', verb: 'QUERY', tables: [], query: 'select 2', outcome: 'ROWS' })

@@ -13,12 +13,12 @@ export function dataGrantsQuery(companyId: CompanyId) {
   return hubQuery(listDataGrants, { params: { companyId } })
 }
 
-/** The copied tables, the `current` layer: an owner and an administrator read every one. */
+/** The copied tables, the `bronze` layer: an owner and an administrator read every one. */
 export function copiedTablesQuery(companyId: CompanyId) {
   return hubQuery(listLakeTables, { params: { companyId } })
 }
 
-/** The `tratado` and `negocio` tables. */
+/** The `silver` and `gold` tables. */
 export function treatedTablesQuery(companyId: CompanyId) {
   return hubQuery(listTreatedTables, { params: { companyId } })
 }

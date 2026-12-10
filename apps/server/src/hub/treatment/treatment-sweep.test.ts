@@ -43,7 +43,7 @@ test('o varredor: a tarefa parada com o objeto deixado fecha a rodada com o resu
     run,
     treatResult(
       run,
-      ['tratado__sankhya_notas', 'tratado__sankhya_parceiros'].map((name) => built(name)),
+      ['silver__sankhya__notas', 'silver__sankhya__parceiros'].map((name) => built(name)),
     ),
   )
   await on.hub.treatment.sweepAll()
@@ -58,7 +58,7 @@ test('o varredor não fecha pelo objeto que a AWS não respondeu: a rodada segue
     run,
     treatResult(
       run,
-      ['tratado__sankhya_notas', 'tratado__sankhya_parceiros'].map((name) => built(name)),
+      ['silver__sankhya__notas', 'silver__sankhya__parceiros'].map((name) => built(name)),
     ),
   )
   on.aws.silenceObjects({ gets: 3 })
@@ -78,10 +78,10 @@ test('o varredor: a tarefa parada sem objeto, ou com o sucesso e a saída difere
   assert.deepEqual(await stateOf(on, run), { state: 'FAILED', failure: 'TREAT_TASK_STOPPED' })
   assert.deepEqual(reasons(on), ['STOPPED'])
 
-  await on.copyEnded(['sankhya_notas'])
+  await on.copyEnded(['sankhya__notas'])
   const [, next] = await on.treatRuns()
   assert.ok(next !== undefined)
-  on.leaves(next.id, treatResult(next.id, [built('tratado__sankhya_notas')]), 1)
+  on.leaves(next.id, treatResult(next.id, [built('silver__sankhya__notas')]), 1)
   await on.hub.treatment.sweepAll()
   assert.deepEqual(await stateOf(on, next.id), { state: 'FAILED', failure: 'TREAT_TASK_STOPPED' })
 })

@@ -243,7 +243,7 @@ test('a rodada parada conta o que gravou: o resultado interrompido deixado antes
   assert.equal((await stop(on, connection)).statusCode, 202)
 
   const counts = { read: 20, written: 10, rounded: 0, rows: null, whole: true }
-  leave(on, run, result(run, { kind: 'INTERRUPTED' }, [{ name: 'sankhya_notas', ...counts }]))
+  leave(on, run, result(run, { kind: 'INTERRUPTED' }, [{ name: 'sankhya__notas', ...counts }]))
   on.aws.endTask(arn, 'STOPPED_BY_HUB')
   t.after(() => on.hub.lakeRuns.queue.stop())
   await on.hub.lakeRuns.queue.start()
@@ -335,7 +335,7 @@ test('a primeira carga: a tela avisa das mesmas tabelas que a rodada seguinte l√
   assert.deepEqual(await firstLoads(), { TGFCAB: true, TGFCAB_EXC: true, TGFPAR: true })
   assert.deepEqual(wholeOf(on, run), wholeWith(true))
 
-  await finished(on, connection, ['sankhya_notas'])
+  await finished(on, connection, ['sankhya__notas'])
   assert.equal((await on.run(connection)).statusCode, 202)
   await on.hub.lakeRuns.idle()
   const [, next] = await runsOf(on, connection)

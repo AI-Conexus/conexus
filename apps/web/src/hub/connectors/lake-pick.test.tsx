@@ -14,22 +14,22 @@ function suggested(table: Table, name: string): Table {
   return { ...table, copy: { kind: 'UNMARKED', suggested: LakeTableName.parse(name) } }
 }
 
-test('o prefixo de um conector com hífen troca o hífen por _ e termina em _', () => {
-  expect(prefixOf('mercado-livre')).toBe('mercado_livre_')
-  expect(prefixOf('sankhya')).toBe('sankhya_')
+test('o prefixo de um conector com hífen troca o hífen por _ e termina em __', () => {
+  expect(prefixOf('mercado-livre')).toBe('mercado_livre__')
+  expect(prefixOf('sankhya')).toBe('sankhya__')
 })
 
 test('o nome de uma tabela sugerida sem o prefixo é editado inteiro, sem o prefixo ao lado', () => {
   const plain = suggested(tableOf('TGFCAB'), 'notas')
-  expect(shownPrefix('sankhya_', plain)).toBe('')
+  expect(shownPrefix('sankhya__', plain)).toBe('')
   const picks = { ...NO_PICKS, marked: new Set(['TGFCAB']) }
   expect(
     copyBody({
-      ...{ prefix: 'sankhya_', tables: [plain], picks, interval: '24h', since: '' },
+      ...{ prefix: 'sankhya__', tables: [plain], picks, interval: '24h', since: '' },
       fullRead: 'WEEKLY',
     }).tables,
   ).toEqual([{ source: 'TGFCAB', name: 'notas' }])
-  expect(shownPrefix('sankhya_', tableOf('TGFCAB'))).toBe('sankhya_')
+  expect(shownPrefix('sankhya__', tableOf('TGFCAB'))).toBe('sankhya__')
 })
 
 test('a data de hoje não é futura, a de amanhã é, e vazia não é', () => {

@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { leave, PARCEIROS, result, running, silenceDelete } from './test-lake-queue.ts'
 import { completed, heldStart, lakeRunOn, queued, roundsOf } from './test-lake-run.ts'
 
-const NOTAS = { source: 'TGFCAB', name: 'sankhya_notas' }
+const NOTAS = { source: 'TGFCAB', name: 'sankhya__notas' }
 
 test('a varredura: a rodada aberta cuja tarefa parou, que a AWS não conhece ou que passou de 48 horas fecha antes da nova', async (t) => {
   const on = await lakeRunOn(t)

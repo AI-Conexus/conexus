@@ -4,11 +4,11 @@ import { grantsOf } from '../access/test-grants.ts'
 import { call } from '../identity/test-hub.ts'
 import { companyForVersions, folder, plantLakeTable, send } from './test-versions.ts'
 
-const NOTAS = { alias: 'notas', table: 'sankhya_tgfcab', columns: ['nunota'] }
+const NOTAS = { alias: 'notas', table: 'sankhya__tgfcab', columns: ['nunota'] }
 
 test('o app que só lê o lago aparece em Acessos na tabela', async (t) => {
   const w = await companyForVersions(t)
-  const { tableId } = await plantLakeTable(w, 'sankhya_tgfcab', ['nunota'])
+  const { tableId } = await plantLakeTable(w, 'sankhya__tgfcab', ['nunota'])
   const project = `/api/companies/${w.companyId}/projects/${w.projectId}`
   assert.ok((await send(w, w.ana, folder({ data: [NOTAS] }))).number !== undefined)
   const published = await call(w.hub, w.ana, 'PUT', `${project}/published-version`, { number: 1 })

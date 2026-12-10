@@ -16,7 +16,7 @@ const STATE = {
   completed: {
     singer_state: {
       bookmarks: {
-        sankhya_notas: { replication_key: 'dtalter', replication_key_value: '2026-11-20' },
+        sankhya__notas: { replication_key: 'dtalter', replication_key_value: '2026-11-20' },
         efd_st_media_diaria: { replication_key: 'dtref', replication_key_value: '2026-11' },
       },
     },

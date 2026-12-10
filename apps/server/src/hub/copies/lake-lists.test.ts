@@ -6,7 +6,7 @@ import { clockOn } from './test-lake-clock.ts'
 import { DAILY, finished, lakeCopyOn, NOTAS, PARCEIROS } from './test-lake-copy.ts'
 import { lakeRunOn } from './test-lake-run.ts'
 
-const LISTS = { source: 'TGFCAB_EXC', name: 'sankhya_notas_excluidas' }
+const LISTS = { source: 'TGFCAB_EXC', name: 'sankhya__notas_excluidas' }
 
 async function copiedSources(
   rows: (sql: string, values: unknown[]) => Promise<unknown[]>,
@@ -25,12 +25,12 @@ test('a lista entra e sai junto com a tabela dela, e sozinha ela não sai', asyn
   const put = await on.put(connection, { tables: [NOTAS], ...DAILY })
   const view = on.viewOf(put)
   const list = view.tables.find((table) => table.source === 'TGFCAB_EXC')
-  assert.equal(list?.comesWith, 'sankhya_notas')
+  assert.equal(list?.comesWith, 'sankhya__notas')
   assert.equal(list?.copy.kind, 'MARKED')
   assert.equal(view.tables.find((table) => table.source === 'TGFCAB')?.comesWith, null)
   assert.deepEqual(await copiedSources(on.rows, connection), [
-    ['TGFCAB', 'sankhya_notas'],
-    ['TGFCAB_EXC', 'sankhya_notas_excluidas'],
+    ['TGFCAB', 'sankhya__notas'],
+    ['TGFCAB_EXC', 'sankhya__notas_excluidas'],
   ])
   await on.hub.lakeRuns.idle()
   await finished(on, connection, [NOTAS.name, LISTS.name])
@@ -54,9 +54,9 @@ test('a lista entra e sai junto com a tabela dela, e sozinha ela não sai', asyn
 test('o Hub que sobe completa a cópia que já tinha a tabela, uma vez, com dois Hubs', async (t) => {
   const on = await lakeRunOn(t)
   const connection = await on.copied([
-    { source: 'TGFCAB', name: 'sankhya_notas', done: true },
-    { source: 'TGFPAR', name: 'sankhya_notas_itens_excluidos' },
-    { source: 'TGFITE', name: 'sankhya_itens' },
+    { source: 'TGFCAB', name: 'sankhya__notas', done: true },
+    { source: 'TGFPAR', name: 'sankhya__notas_itens_excluidos' },
+    { source: 'TGFITE', name: 'sankhya__itens' },
   ])
   await Promise.all([
     clockOn(t, on, { log: silent }).start(),
@@ -68,8 +68,8 @@ test('o Hub que sobe completa a cópia que já tinha a tabela, uma vez, com dois
     rows.map(([source]) => source),
     ['TGFCAB', 'TGFCAB_EXC', 'TGFITE', 'TGFITE_EXC', 'TGFPAR'],
   )
-  assert.equal(rows[1]?.[1], 'sankhya_notas_excluidas')
-  assert.notEqual(rows[3]?.[1], 'sankhya_notas_itens_excluidos', 'the name taken is not reused')
+  assert.equal(rows[1]?.[1], 'sankhya__notas_excluidas')
+  assert.notEqual(rows[3]?.[1], 'sankhya__notas_itens_excluidos', 'the name taken is not reused')
   const [fresh] = await on.rows(
     `select last_run_id from copies.lake_table where connection_id = $1 and source_table = 'TGFCAB_EXC'`,
     [connection],
