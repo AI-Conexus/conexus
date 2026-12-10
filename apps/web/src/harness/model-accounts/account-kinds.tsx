@@ -1,6 +1,8 @@
 import { SignInKind } from '@conexus/hub-api'
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
+import { useId } from 'react'
+import { Checkbox } from '../../ui/checkbox.tsx'
 import { FieldError } from '../../ui/field.tsx'
 import { SectionTitle } from '../../ui/list.tsx'
 import { kindsQuery, sendKinds } from './queries.ts'
@@ -16,6 +18,7 @@ export function AccountKinds() {
   const { companyId } = route.useParams()
   const { kinds } = useSuspenseQuery(kindsQuery(companyId)).data
   const send = useMutation(sendKinds)
+  const id = useId()
 
   function toggle(kind: SignInKind) {
     const open = kinds.includes(kind) ? kinds.filter((one) => one !== kind) : [...kinds, kind]
@@ -32,15 +35,15 @@ export function AccountKinds() {
         <li>{`${KIND_NAMES.api_key} · sempre ligada`}</li>
         {SignInKind.options.map((kind) => (
           <li key={kind}>
-            <label className="flex items-center gap-sm">
-              <input
-                type="checkbox"
+            <div className="flex items-center gap-sm">
+              <Checkbox
+                id={`${id}-${kind}`}
                 checked={kinds.includes(kind)}
                 disabled={send.isPending}
-                onChange={() => toggle(kind)}
+                onCheckedChange={() => toggle(kind)}
               />
-              {KIND_NAMES[kind]}
-            </label>
+              <label htmlFor={`${id}-${kind}`}>{KIND_NAMES[kind]}</label>
+            </div>
           </li>
         ))}
       </ul>

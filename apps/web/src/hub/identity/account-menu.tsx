@@ -5,6 +5,7 @@ import { sentenceOf } from '../../platform/hub.ts'
 import { THEME_LABELS, ThemeChoice, useTheme } from '../../platform/theme.ts'
 import { Alert } from '../../ui/alert.tsx'
 import { Avatar, AvatarFallback } from '../../ui/avatar.tsx'
+import { Button } from '../../ui/button.tsx'
 import { cn } from '../../ui/cn.ts'
 import {
   DropdownMenu,
@@ -48,9 +49,10 @@ export function AccountMenu({ person, compact = false }: { person: Person; compa
           <DropdownMenuTrigger
             render={
               compact ? (
-                <button
-                  type="button"
-                  className="flex size-10 shrink-0 items-center justify-center rounded-control hover:bg-surface-3 data-popup-open:bg-surface-4 pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:top-1/2 pointer-coarse:after:left-1/2 pointer-coarse:after:size-11 pointer-coarse:after:-translate-1/2"
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-10 data-popup-open:bg-surface-4"
                 />
               ) : (
                 <SidebarMenuButton size="lg" className="px-0" />

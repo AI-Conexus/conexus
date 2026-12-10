@@ -147,7 +147,7 @@ const DEVIATIONS: Deviation[] = [
   {
     item: '11',
     counts: 'files outside the pieces that import a combobox',
-    ceiling: 1,
+    ceiling: 0,
     find: (tree) =>
       containing(
         tree,
@@ -158,7 +158,7 @@ const DEVIATIONS: Deviation[] = [
   {
     item: '12',
     counts: 'lines with a raw input, button, select or textarea outside the pieces',
-    ceiling: 3,
+    ceiling: 0,
     find: (tree) =>
       screensOutsidePieces(tree).flatMap((file) =>
         tree

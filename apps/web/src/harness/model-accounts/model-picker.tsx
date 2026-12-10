@@ -1,22 +1,12 @@
 import type { Effort, ModelId, Provider } from '@conexus/hub-api'
 import { runningEffort } from '@conexus/hub-api'
-import { SearchIcon } from 'lucide-react'
+import { ChevronDownIcon } from 'lucide-react'
+import type { ComponentProps } from 'react'
 import { useMemo, useState } from 'react'
-import { buttonVariants } from '../../ui/button.tsx'
+import { Button } from '../../ui/button.tsx'
 import { cn } from '../../ui/cn.ts'
-import {
-  Combobox,
-  ComboboxCollection,
-  ComboboxContent,
-  ComboboxEmpty,
-  ComboboxGroup,
-  ComboboxInput,
-  ComboboxItem,
-  ComboboxLabel,
-  ComboboxList,
-  ComboboxTrigger,
-} from '../../ui/combobox.tsx'
-import { InputGroupAddon } from '../../ui/input-group.tsx'
+import type { PickerGroup } from '../../ui/picker.tsx'
+import { Picker } from '../../ui/picker.tsx'
 import { Slider } from '../../ui/slider.tsx'
 import { modelLabel } from './model-label.ts'
 import { ProviderMark } from './provider-mark.tsx'
@@ -24,9 +14,6 @@ import { EFFORT_LABELS, plain } from './text.ts'
 
 /** Models shown at once: the registry holds thousands, and a search narrows them. */
 const SHOWN = 50
-
-type Option = { value: ModelId; label: string; provider: string }
-type Group = { value: string; items: Option[] }
 
 /** The level the person reads and sets, for a model that lists more than `off`. */
 export type EffortChoice = { value: Effort; onChange: (effort: Effort) => void }
@@ -37,23 +24,16 @@ export type EffortChoice = { value: Effort; onChange: (effort: Effort) => void }
  * accepts, and none when it accepts only one. The button holds the name and, lighter beside it,
  * the level, only when there is one and only from `md`: `off` is not named, and under `md` the
  * popup holds the level. Both sit in a box one line high, so when they do not fit together the
- * level yields first and only then the name truncates. With `chevron` off the button is a pill in
- * a row, as the Claude app draws it. `name` is the button's accessible name and `heading` the
- * popup's title. Esc closes the popup and returns focus to the button.
+ * level yields first and only then the name truncates. `name` is the button's accessible name.
  */
 export function ModelPicker(props: {
   providers: readonly Provider[]
   value: ModelId | null
   name: string
-  heading?: string
-  /** A line at the foot of the popup, for what the person should know when choosing. */
-  note?: string
   id?: string
   className?: string
   onChange: (model: ModelId) => void
   effort?: EffortChoice
-  /** Off where the button is a pill in a row, as the Claude app's composer draws it. */
-  chevron?: boolean
 }) {
   const [search, setSearch] = useState('')
   const { groups, matched } = useMemo(
@@ -63,10 +43,6 @@ export function ModelPicker(props: {
   const levels = props.providers
     .flatMap((provider) => provider.models)
     .find((one) => one.id === props.value)?.efforts
-  const current: Option | null =
-    props.value === null
-      ? null
-      : { value: props.value, label: modelLabel(props.value), provider: providerOf(props.value) }
   const choice =
     props.effort !== undefined && levels !== undefined && levels.length > 1
       ? { effort: props.effort, levels }
@@ -78,84 +54,68 @@ export function ModelPicker(props: {
       : levels === undefined
         ? props.effort?.value
         : undefined
+  const none =
+    props.providers.length === 0 ? 'Conecte uma conta de modelo' : 'Nenhum modelo encontrado.'
 
   return (
-    <Combobox
-      items={groups}
-      value={current}
-      isItemEqualToValue={(a: Option, b: Option) => a.value === b.value}
-      onValueChange={(next: Option | null) => next !== null && props.onChange(next.value)}
-      inputValue={search}
-      onInputValueChange={setSearch}
-      filter={null}
-    >
-      <ComboboxTrigger
-        id={props.id}
-        aria-label={props.name}
-        chevron={props.chevron}
-        className={cn(
-          buttonVariants({ variant: 'ghost' }),
-          'max-w-full min-w-0 shrink',
-          props.className,
-        )}
-      >
-        {current !== null && <ProviderMark provider={current.provider} />}
-        <span className="flex h-lh min-w-0 flex-wrap gap-x-xs overflow-hidden">
-          <span className="truncate text-text">
-            {current !== null && (
-              <span className="@max-[26rem]:hidden">{vendorOf(current.label)}</span>
-            )}
-            {current === null ? 'Escolha um modelo' : withoutVendor(current.label)}
-          </span>
-          {running !== undefined && running !== 'off' && (
-            <span className="shrink-0 font-normal text-text-2 max-md:hidden">
-              {EFFORT_LABELS[running]}
-            </span>
+    <Picker<ModelId>
+      label={props.name}
+      trigger={
+        <Trigger id={props.id} className={props.className} model={props.value} effort={running} />
+      }
+      groups={groups}
+      value={props.value ?? undefined}
+      // The list holds only what the accounts serve; the button names the chosen model.
+      chosen={undefined}
+      onPick={props.onChange}
+      more={{ kind: 'END' }}
+      read={{ kind: 'READY' }}
+      search={{ text: search, onText: setSearch }}
+      searchLabel="Buscar modelo"
+      noMatch={none}
+      empty={<span>{none}</span>}
+      footer={
+        <>
+          {matched > SHOWN && (
+            <p className="px-md py-xs text-label text-text-2">
+              {`Mostrando ${SHOWN} de ${matched} modelos. Busque para ver os outros.`}
+            </p>
           )}
+          {choice !== null && <EffortLevels levels={choice.levels} effort={choice.effort} />}
+        </>
+      }
+    />
+  )
+}
+
+/** The button: the provider's mark, the model's name and, when there is one, its level. */
+function Trigger({
+  model,
+  effort,
+  className,
+  ...props
+}: ComponentProps<typeof Button> & {
+  model: ModelId | null
+  effort: Effort | undefined
+  className: string | undefined
+}) {
+  const label = model === null ? null : modelLabel(model)
+  return (
+    <Button {...props} variant="ghost" className={cn('max-w-full min-w-0 shrink', className)}>
+      {model !== null && <ProviderMark provider={providerOf(model)} />}
+      <span className="flex h-lh min-w-0 flex-wrap gap-x-xs overflow-hidden">
+        <span className="truncate text-text">
+          {label !== null && <span className="@max-[26rem]:hidden">{vendorOf(label)}</span>}
+          {label === null ? 'Escolha um modelo' : withoutVendor(label)}
         </span>
-      </ComboboxTrigger>
-      <ComboboxContent className="w-80 min-w-0" align="end" side="top">
-        {props.heading !== undefined && (
-          <p className="px-md pt-md text-label text-text-2">{props.heading}</p>
+        {effort !== undefined && effort !== 'off' && (
+          <span className="shrink-0 font-normal text-text-2 max-md:hidden">
+            {EFFORT_LABELS[effort]}
+          </span>
         )}
-        <div className="p-sm">
-          <ComboboxInput showTrigger={false} placeholder="Buscar modelo" aria-label="Buscar modelo">
-            <InputGroupAddon>
-              <SearchIcon aria-hidden="true" />
-            </InputGroupAddon>
-          </ComboboxInput>
-        </div>
-        <ComboboxEmpty>
-          {props.providers.length === 0
-            ? 'Conecte uma conta de modelo'
-            : 'Nenhum modelo encontrado.'}
-        </ComboboxEmpty>
-        <ComboboxList>
-          {(group: Group) => (
-            <ComboboxGroup key={group.value} items={group.items}>
-              <ComboboxLabel>{group.value}</ComboboxLabel>
-              <ComboboxCollection>
-                {(option: Option) => (
-                  <ComboboxItem key={option.value} value={option}>
-                    <ProviderMark provider={option.provider} className="text-text-2" />
-                    <span className="truncate">{option.label}</span>
-                  </ComboboxItem>
-                )}
-              </ComboboxCollection>
-            </ComboboxGroup>
-          )}
-        </ComboboxList>
-        {matched > SHOWN && (
-          <p className="px-md py-xs text-label text-text-2">
-            {`Mostrando ${SHOWN} de ${matched} modelos. Busque para ver os outros.`}
-          </p>
-        )}
-        {choice !== null && <EffortLevels levels={choice.levels} effort={choice.effort} />}
-        {props.note !== undefined && (
-          <p className="px-md py-xs text-fact text-text-2">{props.note}</p>
-        )}
-      </ComboboxContent>
-    </Combobox>
+      </span>
+      <ChevronDownIcon aria-hidden="true" className="pointer-events-none size-4 text-text-2" />
+    </Button>
   )
 }
 
@@ -178,20 +138,21 @@ function providerOf(model: ModelId): string {
 /** The models that match the search, up to what shows at once, grouped by provider. */
 function groupsOf(providers: readonly Provider[], search: string) {
   const wanted = plain(search.trim())
-  const groups: Group[] = []
+  const groups: PickerGroup<ModelId>[] = []
   let count = 0
   let matched = 0
   for (const provider of providers) {
-    const items: Option[] = []
+    const items = []
     for (const model of provider.models) {
       const label = modelLabel(model.id)
       if (!plain(label).includes(wanted) && !plain(model.id).includes(wanted)) continue
       matched += 1
       if (count >= SHOWN) continue
       count += 1
-      items.push({ value: model.id, label, provider: provider.id })
+      const icon = <ProviderMark provider={provider.id} className="text-text-2" />
+      items.push({ value: model.id, label, icon })
     }
-    if (items.length > 0) groups.push({ value: provider.name, items })
+    if (items.length > 0) groups.push({ label: provider.name, items })
   }
   return { groups, matched }
 }
