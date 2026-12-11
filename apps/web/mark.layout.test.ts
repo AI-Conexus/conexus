@@ -117,11 +117,14 @@ test('no toque, de 768px, o botão fica visível abaixo da marca', async () => {
     [nav.getByRole('link', { name: MARK }), button].map((one) => one.boundingBox()),
   )
   assert.ok(mark && below && below.y >= mark.y + mark.height, 'the button is not below the mark')
-  // `touching` turns the mouse's presses into touches; the page has no touch screen for `tap`.
-  await button.click()
+  // Under `touching` a pointer press waits on touch events that never settle, and the page has no
+  // touch screen for `tap`: the press is the button's own click event.
+  await button.dispatchEvent('click')
   await atRest(page)
   assert.equal((await nav.boundingBox())?.width, 312)
-  await nav.getByRole('button', { name: 'Recolher o painel' }).click()
+  const collapse = nav.locator('[data-sidebar=touch-toggle]')
+  assert.equal(await collapse.getAttribute('aria-label'), 'Recolher o painel')
+  await collapse.dispatchEvent('click')
   await atRest(page)
   assert.equal((await nav.boundingBox())?.width, 72)
   await page.close()
