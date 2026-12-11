@@ -19,6 +19,7 @@ import {
 } from './tables-call.ts'
 import { operationPage } from './tables-operation.ts'
 import { outOfOrder } from './tables-order.ts'
+import type { LocalizedText } from './text.ts'
 import { portugueseOf } from './text.ts'
 
 type Discovered = Readonly<{
@@ -86,6 +87,36 @@ export async function discoverTables(reach: TableReach): Promise<
     const stop = columns === null ? failed.get(sourceOf(declaration)) : undefined
     return stop === undefined ? { declaration, columns } : { declaration, columns, failed: stop }
   })
+}
+
+export type SourceServed =
+  | Readonly<{ kind: 'SERVED' }>
+  | Readonly<{ kind: 'NOT_SERVED'; reason: string; text: LocalizedText }>
+  | Readonly<{ kind: 'UNKNOWN' }>
+
+/**
+ * Whether the copy can read this source. Only an answer a probe reads as proof decides: a probe the
+ * source refused, or whose answer nothing reads, passes to the next one, and a source out of reach
+ * or a refused login ends the asking. Without proof it is `UNKNOWN`, never `NOT_SERVED`.
+ */
+export async function sourceServed(reach: TableReach): Promise<SourceServed> {
+  const served = reach.connector.tables?.served
+  if (served === undefined) return { kind: 'SERVED' }
+  for (const probe of served.probes) {
+    const read = await called(reach, probe.operation, {})
+    if (read.kind === 'FAILED') {
+      if (read.code === 'COPY_SOURCE_REFUSED' || read.code === 'COPY_SOURCE_UNREADABLE') continue
+      break
+    }
+    const verdict = probe.proves(read.value)
+    if (verdict === null) continue
+    if (verdict.kind === 'SERVED') return verdict
+    const text = served.reasons[verdict.reason]
+    if (text === undefined)
+      throw new Error(`${reach.connector.id} declares no text for ${verdict.reason}`)
+    return { ...verdict, text }
+  }
+  return { kind: 'UNKNOWN' }
 }
 
 /** The months a WINDOW table has rows in, as the source counts them: out-of-calendar ones included. */

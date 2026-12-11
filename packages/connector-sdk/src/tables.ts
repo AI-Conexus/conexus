@@ -4,6 +4,7 @@ import { OperationId as OperationIdSchema } from './operation.ts'
 import type { TreatedTable } from './tables-treated.ts'
 import { LakeTableName, TableName } from './tables-treated.ts'
 import type { LocalizedText } from './text.ts'
+import { assertLocalized } from './text.ts'
 
 export { TableName }
 
@@ -212,8 +213,24 @@ export const CeilingInput = z.object({
 })
 export type CeilingInput = z.infer<typeof CeilingInput>
 
+export type ProbeVerdict =
+  | Readonly<{ kind: 'SERVED' }>
+  | Readonly<{ kind: 'NOT_SERVED'; reason: string }>
+
+/** One question that tells whether the copy can read this source. A source that refuses it proves nothing. */
+export type SourceProbe<O = unknown> = Readonly<{
+  operation: Operation<Record<string, never>, O, 'read'>
+  /** What this answer proves; null when it proves nothing and the next probe is asked. */
+  proves(output: O): ProbeVerdict | null
+}>
+
 export type ConnectorTables = Readonly<{
   declared: readonly TableDeclaration[]
+  // the sources the copy cannot read: probes asked in order, and why each `NOT_SERVED` one is not; absent, every source is served
+  served?: Readonly<{
+    probes: readonly SourceProbe[]
+    reasons: Readonly<Record<string, LocalizedText>>
+  }>
   // tables: how many the source's dictionary answers whole in one call
   discover?: Readonly<{
     operation: Operation<{ tables: SourceTable[] }, { tables: DiscoveredTable[] }, 'read'>
@@ -279,6 +296,8 @@ export function defineTables(
       }),
   )
   assertRemovals(declared)
+  for (const [reason, text] of Object.entries(tables.served?.reasons ?? {}))
+    assertLocalized('the tables', `served.reasons.${reason}`, text)
   return Object.freeze({ ...tables, declared: Object.freeze(declared) })
 }
 

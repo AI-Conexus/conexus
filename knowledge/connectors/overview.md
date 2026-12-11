@@ -42,6 +42,13 @@ flowchart LR
 - **Lake.** A copy task reads the [kit](../../docs/glossary.md#kit)'s tables with a Singer adapter that names no connector
   ([lakehouse](../lakehouse/overview.md)).
 
+Before a copy, the kit can ask whether it reads this source at all: a connector declares probes
+and the reason of each source it does not serve (`tables.served`, `sourceServed` in
+[`tables-read.ts`](../../packages/connector-sdk/src/tables-read.ts)). A probe concludes only from an
+answer it reads as proof; a refusal proves nothing, and without proof the answer is `UNKNOWN`. The
+Sankhya's [probes](../../packages/connectors/src/sankhya/copy-engine.ts) name SQL Server and an Oracle
+older than 12c.
+
 For pasted keys, someone outside the screen can also give them: a connection link, made in the Hub,
 lets whoever opens it answer with the keys, with no session (`connection-links.ts`).
 

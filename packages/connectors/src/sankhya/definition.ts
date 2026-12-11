@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
-import { clientCredentials, defineConnector, readSkill } from '@conexus/connector-sdk'
+import { clientCredentials, defineConnector, defineTables, readSkill } from '@conexus/connector-sdk'
 import { z } from 'zod'
+import { engineProbes } from './copy-engine.ts'
 import { sankhyaTables } from './copy-tables.ts'
 import { sankhyaDoor } from './door.ts'
 import { empresas } from './operations/cadastros.ts'
@@ -97,5 +98,21 @@ export const sankhya = defineConnector({
   readDoor: sankhyaDoor,
   callLimit: { countedBy: 'ACCOUNT' },
   skill: { written: readSkill(new URL('./skill/', import.meta.url)) },
-  tables: sankhyaTables,
+  tables: defineTables({
+    ...sankhyaTables,
+    served: {
+      probes: engineProbes,
+      reasons: {
+        SQL_SERVER: {
+          'pt-BR': 'Este Sankhya roda em SQL Server; a cópia lê só Oracle 12c ou mais novo.',
+          en: 'This Sankhya runs on SQL Server; the copy reads only Oracle 12c or later.',
+        },
+        ORACLE_BEFORE_12C: {
+          'pt-BR':
+            'Este Sankhya roda num Oracle anterior ao 12c; a cópia lê só Oracle 12c ou mais novo.',
+          en: 'This Sankhya runs on an Oracle older than 12c; the copy reads only Oracle 12c or later.',
+        },
+      },
+    },
+  }),
 })

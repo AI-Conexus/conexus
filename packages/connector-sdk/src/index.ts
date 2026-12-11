@@ -92,7 +92,9 @@ export {
   lakeNameOf,
   ParentsCountInput,
   ParentsInput,
+  type ProbeVerdict,
   SourceColumn,
+  type SourceProbe,
   SourceTable,
   sourceOf,
   startDateLimits,
@@ -127,6 +129,8 @@ export { childFilters } from './tables-child.ts'
 export {
   discoverTables,
   readTablePage,
+  type SourceServed,
+  sourceServed,
   tableCeiling,
   tableCount,
   tableMonths,
