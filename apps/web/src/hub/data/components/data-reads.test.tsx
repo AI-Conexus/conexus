@@ -1,11 +1,27 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
-import { expect, test } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import { ANA, COMPANY } from '../../../platform/fixtures.ts'
 import { PEDIDOS, refusal } from '../../../platform/test-hub.tsx'
 import { BRUNO, MATRIZ, openReads, read, readsHub, server, THREAD } from '../test-hub.tsx'
 
 // Configurações, Registro de dados (`p4-04` a `p4-06`): only an owner or an administrator (D1 (a)).
+
+afterEach(() => vi.restoreAllMocks())
+
+/** A 390 px wide screen, as `matchMedia` answers it: jsdom lays nothing out. */
+function phone() {
+  vi.spyOn(globalThis, 'matchMedia').mockImplementation((media: string) =>
+    Object.assign(new EventTarget(), {
+      matches: 390 <= Number(/max-width: (\d+)px/.exec(media)?.[1] ?? Number.NEGATIVE_INFINITY),
+      media,
+      onchange: null,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      dispatchEvent: () => true,
+    }),
+  )
+}
 
 function rowTexts() {
   return within(screen.getByRole('table', { name: 'Registro de dados' }))
@@ -175,6 +191,25 @@ test('a linha aberta', async () => {
   const operated = await factsOf(live.id)
   expect(operated.terms).toEqual(['Quem', 'Agente', 'Operação', 'Resultado', 'Linhas', 'Tempo'])
   expect(operated.panel.getByText('Matriz · lerPedidos')).toBeTruthy()
+})
+
+test('no celular, a linha diz quando, quem e o agente, e o toque no quando a abre', async () => {
+  phone()
+  const query = 'select count(*) from sync.sankhya__vendas'
+  const mine = read({
+    ...{ person: { id: ANA.id, name: ANA.name }, verb: 'QUERY' },
+    ...{ query, outcome: 'QUERY', rows: 3 },
+  })
+  readsHub({ as: 'owner', reads: () => [mine] })
+  const { router } = openReads()
+  const table = await screen.findByRole('table', { name: 'Registro de dados' })
+  expect(within(table).getByRole('cell').textContent).toMatch(
+    /^hoje, \d\d:\d\d · Ana Lima · Conexus em Conversas/,
+  )
+  fireEvent.click(within(table).getByRole('link', { name: /^hoje, \d\d:\d\d$/ }))
+  const panel = await screen.findByRole('dialog')
+  expect(within(panel).getByText(query)).toBeTruthy()
+  expect(router.state.location.search).toEqual({ read: mine.id })
 })
 
 test('uma leitura que não está na página, pelo endereço: Leitura não encontrada.', async () => {

@@ -180,7 +180,11 @@ function ReadRow(props: { read: DataReadEntry; names: ReadNames; phone: boolean;
         <TableCell className="whitespace-normal px-sm">
           <span className="flex min-w-0 flex-col gap-xs">
             <span className="wrap-anywhere">
-              {[when, read.person.name, agent].join(SEPARATOR)}
+              {when}
+              {SEPARATOR}
+              {read.person.name}
+              {SEPARATOR}
+              {agent}
               {place && (
                 <span className="text-text-2">
                   {SPACE}
