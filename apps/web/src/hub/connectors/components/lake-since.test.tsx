@@ -3,7 +3,7 @@ import { fireEvent, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { hubServer } from '../../../platform/test-hub.tsx'
 import { openTables } from '../test-lake.tsx'
-import { copiedLake } from '../utils/lake-fixtures.ts'
+import { copiedLake } from '../utils/test-lake-fixtures.ts'
 
 const server = hubServer()
 
@@ -20,7 +20,7 @@ test('a data inicial: mostra a data da cópia e, salva uma mais nova, diz que va
   fireEvent.click(within(section).getByRole('button', { name: 'Salvar' }))
   expect(
     await within(section).findByText(
-      'A data nova vale a partir da próxima rodada. Na próxima leitura inteira, as linhas de antes dela saem do lago; nas tabelas lidas por mês, elas ficam.',
+      'A data nova vale a partir da próxima rodada. Na próxima leitura inteira, as linhas de antes dela saem do lake; nas tabelas lidas por mês, elas ficam.',
     ),
   ).toBeTruthy()
   expect(sent.find((one) => one.method === 'PUT')?.body).toMatchObject({ startDate: '2022-01-01' })
@@ -65,7 +65,7 @@ test.each([
     }
     await saved(
       '2022-01-01',
-      'A data nova vale a partir da próxima rodada. As linhas de antes dela continuam no lago até você clicar Ler tudo de novo; nas tabelas lidas por mês, elas ficam.',
+      'A data nova vale a partir da próxima rodada. As linhas de antes dela continuam no lake até você clicar Ler tudo de novo; nas tabelas lidas por mês, elas ficam.',
     )
     await saved(
       '2020-01-01',

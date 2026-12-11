@@ -4,8 +4,8 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { hubServer } from '../../../platform/test-hub.tsx'
 import type { Answers, View } from '../test-hub.tsx'
 import { connectionsHub, mount, pageOf, viewOf } from '../test-hub.tsx'
-import { connectionOf } from '../utils/fixtures.ts'
-import { copiedLake, RUNNING_ROUND } from '../utils/lake-fixtures.ts'
+import { connectionOf } from '../utils/test-fixtures.ts'
+import { copiedLake, RUNNING_ROUND } from '../utils/test-lake-fixtures.ts'
 
 const server = hubServer()
 const MATRIZ = connectionOf({ name: 'Matriz', state: 'ACTIVE' })
@@ -30,7 +30,7 @@ async function openSection(fields: Partial<View>, answers: Answers = {}) {
   })
   mount(pageOf(MATRIZ))
   fireEvent.click(await screen.findByRole('tab', { name: 'Tabelas' }))
-  const section = await screen.findByRole('region', { name: 'Tabelas no lago' })
+  const section = await screen.findByRole('region', { name: 'Tabelas no lake' })
   return { view, reads, section: within(section) }
 }
 

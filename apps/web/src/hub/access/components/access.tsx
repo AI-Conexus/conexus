@@ -14,13 +14,12 @@ import { Empty, Loading } from '../../../components/states.tsx'
 import { ChoiceSelect } from '../../../components/ui/select.tsx'
 import { FramedTable, TableBody, TableCell, TableRow } from '../../../components/ui/table.tsx'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../components/ui/tabs.tsx'
-import { textOf } from '../../../platform/i18n.ts'
+import { i18n, textOf } from '../../../platform/i18n.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
 import { everyMemberQuery } from '../../identity/api/queries.ts'
 import { teamsQuery } from '../../identity/api/team-queries.ts'
 import { copiedTablesQuery, dataGrantsQuery, treatedTablesQuery } from '../api/queries.ts'
-import { ACCESS_TEXT } from '../text.ts'
 import type { Lake, System, Target } from './choices.tsx'
 import { LakeChoice, SystemChoice } from './choices.tsx'
 
@@ -60,7 +59,7 @@ function useAccessData(companyId: CompanyId) {
       to: { kind: 'TEAM' as const, teamId: team.id },
       label: team.name,
     })),
-    { key: 'COMPANY', to: { kind: 'COMPANY' as const }, label: ACCESS_TEXT.company },
+    { key: 'COMPANY', to: { kind: 'COMPANY' as const }, label: i18n.t('access:wholeCompany') },
     ...members.map((member) => ({
       key: `PERSON:${member.personId}`,
       to: { kind: 'PERSON' as const, personId: member.personId },
@@ -107,21 +106,21 @@ function ByTarget({ companyId }: { companyId: CompanyId }) {
   return (
     <div className="flex max-w-column flex-col gap-lg">
       <ChoiceSelect
-        label="Grupo ou pessoa"
-        placeholder="Escolha um grupo ou uma pessoa"
+        label={i18n.t('access:groupOrPerson')}
+        placeholder={i18n.t('access:chooseGroupOrPerson')}
         value={chosen}
         items={targets.map((each) => ({ value: each.key, label: each.label }))}
         onValueChange={(value) => setChosen(value ?? '')}
         className="w-full md:w-80"
       />
       {target === undefined ? (
-        <Empty>{ACCESS_TEXT.start}</Empty>
+        <Empty>{i18n.t('access:start')}</Empty>
       ) : (
         <>
-          <section aria-label="Sistemas" className="flex flex-col">
-            <SectionTitle>Sistemas</SectionTitle>
+          <section aria-label={i18n.t('access:systems')} className="flex flex-col">
+            <SectionTitle>{i18n.t('access:systems')}</SectionTitle>
             {systems.length === 0 ? (
-              <p className="text-text-2">{ACCESS_TEXT.noSystem}</p>
+              <p className="text-text-2">{i18n.t('access:noSystem')}</p>
             ) : (
               systems.map((system) => {
                 const start =
@@ -172,15 +171,13 @@ function reachesTable(lake: LakeAccess, layer: keyof LakeAccess, id: string): bo
   }
 }
 
-const REACH_COLUMNS = [{ name: 'Sistema ou dado' }, { name: 'Quem alcança' }]
-
 /** The other tab, read only: each system and each table with who reaches it. */
 function ByResource({ companyId }: { companyId: CompanyId }) {
   const { targets, systems, lake, granted, apps } = useAccessData(companyId)
   const labelOf = new Map(targets.map((target) => [target.key, target.label]))
   function who(reaches: (grant: DataGrantTarget) => boolean) {
     return [
-      ACCESS_TEXT.managers,
+      i18n.t('access:managers'),
       ...granted.filter(reaches).flatMap((grant) => labelOf.get(keyOf(grant.to)) ?? []),
     ].join(', ')
   }
@@ -209,9 +206,15 @@ function ByResource({ companyId }: { companyId: CompanyId }) {
       })),
     ),
   ]
-  if (rows.length === 0) return <Empty>{ACCESS_TEXT.noSystem}</Empty>
+  if (rows.length === 0) return <Empty>{i18n.t('access:noSystem')}</Empty>
   return (
-    <FramedTable columns={REACH_COLUMNS} showHeader>
+    <FramedTable
+      columns={[
+        { name: i18n.t('access:columns.resource') },
+        { name: i18n.t('access:columns.who') },
+      ]}
+      showHeader
+    >
       <TableBody>
         {rows.map((row) => (
           <TableRow key={row.key}>
@@ -220,7 +223,7 @@ function ByResource({ companyId }: { companyId: CompanyId }) {
               {row.who}
               {row.apps.length > 0 && (
                 <span className="block text-text-2">
-                  {ACCESS_TEXT.apps}: {row.apps.join(', ')}
+                  {i18n.t('access:appsThatRead', { apps: row.apps.join(', ') })}
                 </span>
               )}
             </TableCell>
@@ -240,8 +243,8 @@ export function Access() {
   return (
     <Tabs defaultValue="target">
       <TabsList>
-        <TabsTrigger value="target">Por grupo ou pessoa</TabsTrigger>
-        <TabsTrigger value="resource">Por sistema e dado</TabsTrigger>
+        <TabsTrigger value="target">{i18n.t('access:tabs.target')}</TabsTrigger>
+        <TabsTrigger value="resource">{i18n.t('access:tabs.resource')}</TabsTrigger>
       </TabsList>
       <TabsContent value="target">
         <ByTarget companyId={companyId} />

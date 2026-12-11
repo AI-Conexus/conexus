@@ -6,20 +6,20 @@ import { AlertDialog, AlertDialogContent } from '../../../components/ui/alert-di
 import { Button } from '../../../components/ui/button.tsx'
 import { FieldError } from '../../../components/ui/field.tsx'
 import { unconfirmedText, writeFailureText } from '../../../platform/hub.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import { lakeTablesQuery } from '../api/lake-queries.ts'
 import { sendUnlink } from '../api/queries.ts'
-import { unlinkText } from '../lake-text.ts'
-
-const UNCONFIRMED = unconfirmedText('o desligamento', 'Veja a lista.')
+import { unlinkText } from '../utils/lake-sentences.ts'
 
 // The connection is gone either way; these say that the provider still lists the Conexus as authorized.
-const NOT_REVOKED: Partial<Record<Revocation, string>> = {
-  REFUSED:
-    'Desligamos aqui, mas o fornecedor não aceitou retirar a autorização do Conexus. Retire você mesmo na conta dele.',
-  UNREACHABLE:
-    'Desligamos aqui, mas não conseguimos avisar o fornecedor. Retire a autorização do Conexus na conta dele.',
-  NOT_SENT:
-    'Desligamos aqui, mas não conseguimos avisar o fornecedor. Retire a autorização do Conexus na conta dele.',
+const NOT_REVOKED = {
+  REFUSED: 'connectors:revocation.refused',
+  UNREACHABLE: 'connectors:revocation.unsent',
+  NOT_SENT: 'connectors:revocation.unsent',
+} as const satisfies Partial<Record<Revocation, string>>
+
+function isNotRevoked(revocation: Revocation): revocation is keyof typeof NOT_REVOKED {
+  return Object.hasOwn(NOT_REVOKED, revocation)
 }
 
 export function UnlinkDialog(props: {
@@ -49,9 +49,8 @@ export function UnlinkDialog(props: {
       { params: { companyId, connectionId: connection.id } },
       {
         onSuccess: async ({ revocation }) => {
-          const text = NOT_REVOKED[revocation]
-          if (text === undefined) await leave()
-          else setKept(text)
+          if (isNotRevoked(revocation)) setKept(i18n.t(NOT_REVOKED[revocation]))
+          else await leave()
         },
       },
     )
@@ -60,7 +59,7 @@ export function UnlinkDialog(props: {
   return (
     <AlertDialog open={props.open} onOpenChange={changeOpen}>
       <AlertDialogContent
-        title={`Desligar ${connection.name}?`}
+        title={i18n.t('connectors:connection.unlinkTitle', { name: connection.name })}
         description={unlinkText(lake.data, lake.isError)}
       >
         {kept !== undefined && (
@@ -69,7 +68,15 @@ export function UnlinkDialog(props: {
           </p>
         )}
         <FieldError>
-          {send.isError ? writeFailureText(send.error, UNCONFIRMED) : undefined}
+          {send.isError
+            ? writeFailureText(
+                send.error,
+                unconfirmedText(
+                  i18n.t('connectors:unconfirmed.unlink'),
+                  i18n.t('connectors:unconfirmed.seeList'),
+                ),
+              )
+            : undefined}
         </FieldError>
         {kept === undefined ? (
           <div className="flex flex-wrap gap-md">
@@ -78,14 +85,16 @@ export function UnlinkDialog(props: {
               disabled={send.isPending || lake.isPending}
               onClick={unlink}
             >
-              {send.isPending ? 'Desligando…' : 'Desligar'}
+              {send.isPending
+                ? i18n.t('connectors:connection.unlinking')
+                : i18n.t('connectors:connection.unlink')}
             </Button>
             <Button disabled={send.isPending} onClick={() => changeOpen(false)}>
-              Cancelar
+              {i18n.t('connectors:cancel')}
             </Button>
           </div>
         ) : (
-          <Button onClick={() => void leave()}>Fechar</Button>
+          <Button onClick={() => void leave()}>{i18n.t('connectors:close')}</Button>
         )}
       </AlertDialogContent>
     </AlertDialog>

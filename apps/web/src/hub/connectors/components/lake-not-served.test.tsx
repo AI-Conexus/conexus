@@ -4,14 +4,14 @@ import { afterEach, expect, test } from 'vitest'
 import { i18n } from '../../../platform/i18n.ts'
 import { hubServer } from '../../../platform/test-hub.tsx'
 import { openTables } from '../test-lake.tsx'
+import { isMarked } from '../utils/lake-pick.ts'
 import {
   copiedLake,
   NOT_SERVED,
   NOT_SERVED_EN,
   NOT_SERVED_PT,
   readyLake,
-} from '../utils/lake-fixtures.ts'
-import { isMarked } from '../utils/lake-pick.ts'
+} from '../utils/test-lake-fixtures.ts'
 
 // A connection whose source the copy cannot read (#1945, criterion 9).
 const server = hubServer()
@@ -23,6 +23,7 @@ afterEach(async () => {
 const MARKED_PT = 'As tabelas marcadas antes não são copiadas. Desmarque-as para parar as rodadas.'
 const MARKED_EN = 'The tables marked before are not copied. Unmark them to stop the runs.'
 const ONLY = 'Só quem gerencia as cópias muda o que se copia.'
+const IN_ENGLISH = { tab: 'Tables', section: 'Tables in the lake' }
 const NO_ROUNDS = ['Escolher o que copiar', 'Rodar agora', 'Ler tudo de novo']
 
 const bare = readyLake({ lake: NOT_SERVED, tables: [] })
@@ -53,7 +54,7 @@ test('sem cópia: as três abas, o aviso com o motivo, e nada para marcar nem ro
 
 test('em inglês o aviso e o motivo vêm em inglês', async () => {
   await i18n.changeLanguage('en')
-  const { section } = await openTables(server, { lake: bare })
+  const { section } = await openTables(server, { lake: bare }, {}, IN_ENGLISH)
   expect(within(section).getByText(NOT_SERVED_EN)).toBeTruthy()
 })
 
@@ -70,14 +71,14 @@ test('com tabelas marcadas: cada uma com a caixa para desmarcar, e Salvar sem el
   }
   fireEvent.click(within(section).getByRole('button', { name: 'Salvar' }))
   const dialog = await screen.findByRole('alertdialog')
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Tirar do lago' }))
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Tirar do lake' }))
   await waitFor(() => expect(sent.filter((one) => one.method === 'PUT')).toHaveLength(1))
   expect(sent.find((one) => one.method === 'PUT')?.body).toMatchObject({ tables: [] })
 })
 
 test('com tabelas marcadas, em inglês', async () => {
   await i18n.changeLanguage('en')
-  const { section } = await openTables(server, { lake: markedBefore() })
+  const { section } = await openTables(server, { lake: markedBefore() }, {}, IN_ENGLISH)
   expect(within(section).getByText(MARKED_EN)).toBeTruthy()
 })
 

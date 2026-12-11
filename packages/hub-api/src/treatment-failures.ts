@@ -39,7 +39,7 @@ export const TREATMENT_FAILURES = {
   },
   LAKE_NOT_READY: {
     ...USER_409,
-    phrase: 'Apague e crie o lago de novo na Central.',
+    phrase: 'Apague e crie o lake de novo na Central.',
   },
   ALREADY_RUNNING: { ...USER_409, phrase: 'Uma rodada de tratamento já está em curso.' },
   NOTHING_TO_TREAT: { ...USER_409, phrase: 'A empresa ainda não tem tratamento para rodar.' },

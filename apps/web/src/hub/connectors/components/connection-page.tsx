@@ -26,21 +26,17 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../components/ui/tabs.tsx'
 import { cn } from '../../../platform/cn.ts'
 import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
-import { textOf } from '../../../platform/i18n.ts'
+import { i18n, textOf } from '../../../platform/i18n.ts'
 import { useLakeTables } from '../api/lake-queries.ts'
 import { connectionQuery, connectionsQuery, sendTest } from '../api/queries.ts'
-import { OVERVIEW, RUNS_TAB, TABLES_TAB } from '../lake-text.ts'
 import {
   accountText,
   connectorName,
   linkedText,
-  MEMBER_SENTENCE,
   reauthText,
   stateBadge,
-  TESTING_TEXT,
   testedText,
-  WORKING_TEXT,
-} from '../text.ts'
+} from '../utils/connection-sentences.ts'
 import { LakeCopyRuns } from './lake-copy-runs.tsx'
 import { LakeTables } from './lake-tables.tsx'
 import { ReconnectButton } from './link-dialog.tsx'
@@ -59,7 +55,7 @@ function BackLink(props: { companyId: CompanyId }) {
       className="inline-flex w-fit items-center gap-xs text-text-2 underline underline-offset-2"
     >
       <ArrowLeftIcon aria-hidden="true" className="size-3.5" />
-      Integrações
+      {i18n.t('connectors:page.title')}
     </Link>
   )
 }
@@ -86,17 +82,21 @@ function Actions(props: { busy: boolean; onTest: () => void; onUnlink: () => voi
   return (
     <div className="flex gap-sm">
       <Button disabled={props.busy} onClick={props.onTest}>
-        {props.busy ? 'Testando…' : 'Testar'}
+        {props.busy
+          ? i18n.t('connectors:connection.testing')
+          : i18n.t('connectors:connection.test')}
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger
-          render={<Button variant="ghost" size="icon" aria-label="Mais ações" />}
+          render={
+            <Button variant="ghost" size="icon" aria-label={i18n.t('connectors:connection.more')} />
+          }
         >
           <MoreHorizontalIcon aria-hidden="true" />
         </DropdownMenuTrigger>
         <DropdownMenuContent>
           <DropdownMenuItem className="text-danger-text" onClick={props.onUnlink}>
-            Desligar
+            {i18n.t('connectors:connection.unlink')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -153,7 +153,7 @@ function Test(props: {
     <div className="flex flex-col gap-md">
       {props.pending && (
         <p role="status" className="text-text-2">
-          {TESTING_TEXT}
+          {i18n.t('connectors:testing')}
         </p>
       )}
       {props.error !== null && <Alert tone="danger">{sentenceOf(props.error)}</Alert>}
@@ -162,13 +162,14 @@ function Test(props: {
         <p className="flex flex-wrap items-baseline gap-x-md gap-y-xs">
           {answer?.result === 'WORKING' && (
             <span role="status" className="font-medium">
-              {WORKING_TEXT}
+              {i18n.t('connectors:working')}
             </span>
           )}
           {connection.testedAt !== null && (
             <span className="text-text-2">
               {testedText(connection.testedAt)}
-              {connection.testedBy !== null && `, por ${connection.testedBy.name}`}
+              {connection.testedBy !== null &&
+                i18n.t('connectors:testedBy', { name: connection.testedBy.name })}
             </span>
           )}
         </p>
@@ -177,13 +178,16 @@ function Test(props: {
   )
 }
 
+const SPACE = ' '
+
 function Facts(props: { name: string; connection: Connection }) {
   return (
-    <section aria-label="A ligação" className="flex flex-col gap-md">
-      <SectionTitle>A ligação</SectionTitle>
+    <section aria-label={i18n.t('connectors:connection.facts')} className="flex flex-col gap-md">
+      <SectionTitle>{i18n.t('connectors:connection.facts')}</SectionTitle>
       <dl className="flex flex-col">
-        <Fact label="Conector">
-          {props.name}{' '}
+        <Fact label={i18n.t('connectors:connection.connector')}>
+          {props.name}
+          {SPACE}
           <span className="font-mono text-fact">{props.connection.connectorVersion}</span>
         </Fact>
       </dl>
@@ -269,9 +273,9 @@ function Details(props: {
     <Tabs defaultValue="overview" className="gap-0">
       {tabbed && (
         <TabsList>
-          <TabsTrigger value="overview">{OVERVIEW}</TabsTrigger>
-          <TabsTrigger value="tables">{TABLES_TAB}</TabsTrigger>
-          <TabsTrigger value="runs">{RUNS_TAB}</TabsTrigger>
+          <TabsTrigger value="overview">{i18n.t('connectors:tabs.overview')}</TabsTrigger>
+          <TabsTrigger value="tables">{i18n.t('connectors:tabs.tables')}</TabsTrigger>
+          <TabsTrigger value="runs">{i18n.t('connectors:tabs.runs')}</TabsTrigger>
         </TabsList>
       )}
       <TabsContent value="overview" className={cn('flex flex-col gap-xl', tabbed && 'pt-lg')}>
@@ -333,7 +337,7 @@ export function ConnectionPage() {
           )
         }
       />
-      {!mayManage && <p className="text-text-2">{MEMBER_SENTENCE}</p>}
+      {!mayManage && <p className="text-text-2">{i18n.t('connectors:integrations.memberOnly')}</p>}
       {connection.state === 'NEEDS_REAUTH' && (
         <Reauth
           companyId={companyId}

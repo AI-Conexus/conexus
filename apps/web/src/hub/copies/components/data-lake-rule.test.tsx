@@ -27,7 +27,7 @@ async function open(held: Parameters<typeof openData>[1]) {
 
 test('Dados: o Mercado Livre e o HubSpot, que o servidor diz que não copiam, ficam fora; o Sankhya fica', async () => {
   const { nav, main } = await open({ connections: [SANKHYA, LOJA, CRM] })
-  expect(await main.findByText('Matriz · Lago')).toBeTruthy()
+  expect(await main.findByText('Matriz · Lake')).toBeTruthy()
   expect(main.queryByText(/Loja A/)).toBeNull()
   expect(main.queryByText(/Comercial/)).toBeNull()
   expect(main.getAllByText(NO_COPY_PHRASE)).toHaveLength(1)
@@ -45,7 +45,7 @@ test('Dados: só ligações que não copiam dizem que não há sistema, na pági
 test('Dados: uma ligação parada que ainda tem tabela no lago segue em Dados', async () => {
   const stopped = connection({ state: 'NEEDS_REAUTH' })
   const { main } = await open({ connections: [stopped, LOJA], tables: [lakeTable()] })
-  expect(await main.findByText(/^Matriz · Lago · 1 tabela/)).toBeTruthy()
+  expect(await main.findByText(/^Matriz · Lake · 1 tabela/)).toBeTruthy()
   expect(main.getByText('Notas e pedidos')).toBeTruthy()
   expect(main.queryByText(/Loja A/)).toBeNull()
 })

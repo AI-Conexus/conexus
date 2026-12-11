@@ -19,9 +19,9 @@ import { useNotice } from '../../../components/ui/notice.tsx'
 import { ChoiceSelect } from '../../../components/ui/select.tsx'
 import { Separator } from '../../../components/ui/separator.tsx'
 import { sentenceOf } from '../../../platform/hub.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
 import { sendConnectionAccess, sendLakeAccess } from '../api/queries.ts'
-import { ACCESS_TEXT } from '../text.ts'
 
 export type Target = Readonly<{ key: string; to: GrantTo; label: string }>
 type Tool = Readonly<{ id: OperationId; label: string }>
@@ -35,17 +35,21 @@ export type Lake = Readonly<{
 }>
 export type LayerKind = 'NONE' | 'LAYER' | 'SOME'
 
-const CONNECTION_CHOICES = [
-  { value: 'NONE', label: 'Nada' },
-  { value: 'READ', label: 'Lê' },
-  { value: 'WRITE', label: 'Lê e escreve' },
-  { value: 'TOOLS', label: 'Escolher ferramentas' },
-]
-const LAYER_CHOICES = [
-  { value: 'NONE', label: 'Nada' },
-  { value: 'LAYER', label: 'A camada inteira' },
-  { value: 'SOME', label: 'Escolher tabelas' },
-]
+function connectionChoices() {
+  return [
+    { value: 'NONE', label: i18n.t('access:level.none') },
+    { value: 'READ', label: i18n.t('access:level.read') },
+    { value: 'WRITE', label: i18n.t('access:level.write') },
+    { value: 'TOOLS', label: i18n.t('access:level.tools') },
+  ]
+}
+function layerChoices() {
+  return [
+    { value: 'NONE', label: i18n.t('access:level.none') },
+    { value: 'LAYER', label: i18n.t('access:level.layer') },
+    { value: 'SOME', label: i18n.t('access:level.tables') },
+  ]
+}
 
 function toggled<T>(list: readonly T[], item: T, on: boolean): T[] {
   return on ? [...list, item] : list.filter((each) => each !== item)
@@ -88,7 +92,7 @@ export function SystemChoice(props: {
   // On the write itself: the choice starts again once the Hub's list comes back.
   const send = useMutation({
     ...sendConnectionAccess,
-    onSuccess: () => notice({ title: ACCESS_TEXT.saved }),
+    onSuccess: () => notice({ title: i18n.t('access:saved') }),
   })
   const kit = new Set(system.subjects.flatMap((subject) => subject.tools.map((tool) => tool.id)))
   const gone = chosen.filter((operation) => !kit.has(operation))
@@ -100,9 +104,9 @@ export function SystemChoice(props: {
         <div className="flex flex-wrap items-center justify-between gap-sm">
           <span className="wrap-anywhere">{system.name}</span>
           <ChoiceSelect
-            label={`Acesso a ${system.name}`}
+            label={i18n.t('access:accessTo', { name: system.name })}
             value={kind}
-            items={CONNECTION_CHOICES}
+            items={connectionChoices()}
             onValueChange={(value) => setKind(connectionKindOf(value))}
             className="w-full md:w-64"
           />
@@ -124,14 +128,14 @@ export function SystemChoice(props: {
             ))}
             {gone.map((operation) => (
               <div key={operation} className="flex flex-wrap items-center gap-sm">
-                <span className="text-text-2">{ACCESS_TEXT.toolGone}</span>
+                <span className="text-text-2">{i18n.t('access:toolGone')}</span>
                 <Button
                   size="sm"
                   variant="ghost"
-                  aria-label={`Tirar a ferramenta ${operation}`}
+                  aria-label={i18n.t('access:removeTool', { operation })}
                   onClick={() => setChosen(toggled(chosen, operation, false))}
                 >
-                  Tirar
+                  {i18n.t('access:remove')}
                 </Button>
               </div>
             ))}
@@ -140,7 +144,7 @@ export function SystemChoice(props: {
         <Button
           size="sm"
           className="self-start"
-          aria-label={`Salvar o acesso a ${system.name}`}
+          aria-label={i18n.t('access:saveAccessTo', { name: system.name })}
           disabled={unchanged || (kind === 'TOOLS' && chosen.length === 0) || send.isPending}
           onClick={() =>
             send.mutate({
@@ -149,7 +153,7 @@ export function SystemChoice(props: {
             })
           }
         >
-          {send.isPending ? 'Salvando…' : 'Salvar'}
+          {send.isPending ? i18n.t('access:saving') : i18n.t('access:save')}
         </Button>
         {send.isError && <Alert tone="danger">{sentenceOf(send.error)}</Alert>}
       </section>
@@ -172,9 +176,9 @@ function LayerChoice<Id extends string>(props: {
       <div className="flex flex-wrap items-center justify-between gap-sm">
         <span>{props.label}</span>
         <ChoiceSelect
-          label={`Acesso à camada ${props.label}`}
+          label={i18n.t('access:accessToLayer', { layer: props.label })}
           value={props.kind}
-          items={LAYER_CHOICES}
+          items={layerChoices()}
           onValueChange={(value) => props.onKind(layerChoiceOf(value))}
           className="w-full md:w-64"
         />
@@ -244,7 +248,7 @@ export function LakeChoice(props: {
   const notice = useNotice()
   const send = useMutation({
     ...sendLakeAccess,
-    onSuccess: () => notice({ title: ACCESS_TEXT.saved }),
+    onSuccess: () => notice({ title: i18n.t('access:saved') }),
   })
   const access: LakeAccess = {
     bronze: tablesOf(bronze, bronzeIds, foldersOf(start.bronze)),
@@ -258,9 +262,9 @@ export function LakeChoice(props: {
   const unchanged = JSON.stringify(access) === JSON.stringify(start)
   const noTable = lake.bronze.length + lake.silver.length + lake.gold.length === 0
   return (
-    <section aria-label="Dados" className="flex flex-col gap-md">
-      <SectionTitle>Dados</SectionTitle>
-      {noTable && <p className="text-text-2">{ACCESS_TEXT.noTable}</p>}
+    <section aria-label={i18n.t('access:data')} className="flex flex-col gap-md">
+      <SectionTitle>{i18n.t('access:data')}</SectionTitle>
+      {noTable && <p className="text-text-2">{i18n.t('access:noTable')}</p>}
       <LayerChoice
         label={layerName('bronze')}
         kind={bronze}
@@ -288,13 +292,13 @@ export function LakeChoice(props: {
       <Button
         size="sm"
         className="self-start"
-        aria-label="Salvar o acesso aos dados"
+        aria-label={i18n.t('access:saveDataAccess')}
         disabled={unchanged || emptyChoice || send.isPending}
         onClick={() =>
           send.mutate({ params: { companyId }, body: { to: target.to, lake: access } })
         }
       >
-        {send.isPending ? 'Salvando…' : 'Salvar'}
+        {send.isPending ? i18n.t('access:saving') : i18n.t('access:save')}
       </Button>
       {send.isError && <Alert tone="danger">{sentenceOf(send.error)}</Alert>}
     </section>

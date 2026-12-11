@@ -401,7 +401,7 @@ Papéis: só quem gerencia tem `manageConnections`, `manageCopies`; todo membro 
 #### TD5. Dados, o índice com a árvore (`data.index.tsx`)
 
 - **Para que serve.** Ver o dado da empresa num catálogo. As tabelas são as do lago: as cópias do banco da empresa saíram na etapa 2 do lago. `C2`, e o lugar de `C3` pela pasta Negócio.
-- **Conteúdo obrigatório.** "Dados" e a frase do que é (`hub/copies/text.ts`); Copiado: quem gerencia as cópias vê cada ligação com as tabelas do lago que ela copia (`lake-list.tsx`), ou "Nenhuma tabela copiada. Escolha o que copiar na página da ligação." (`data-page.tsx`); quem não gerencia vê as tabelas que lê, ou que o papel não lê nenhuma (`text.ts`). Tratado: as tabelas tratadas por sistema e ligação, com a última rodada, Tratar agora e Parar (`treated-layer.tsx`). Negócio: os tratamentos, cada um com a versão ligada ou a proposta, Novo tratamento e Ligar, ou "Nenhum tratamento ainda" (`business-layer.tsx`). Apps: por Projeto, só leitura (`apps-layer.tsx`). Árvore com as três camadas (`data-tree.tsx`).
+- **Conteúdo obrigatório.** "Dados" e a frase do que é (`locales/pt-BR/copies.json`); Copiado: quem gerencia as cópias vê cada ligação com as tabelas do lago que ela copia (`lake-list.tsx`), ou "Nenhuma tabela copiada. Escolha o que copiar na página da ligação." (`data-page.tsx`); quem não gerencia vê as tabelas que lê, ou que o papel não lê nenhuma (`locales/pt-BR/copies.json`). Tratado: as tabelas tratadas por sistema e ligação, com a última rodada, Tratar agora e Parar (`treated-layer.tsx`). Negócio: os tratamentos, cada um com a versão ligada ou a proposta, Novo tratamento e Ligar, ou "Nenhum tratamento ainda" (`business-layer.tsx`). Apps: por Projeto, só leitura (`apps-layer.tsx`). Árvore com as três camadas (`data-tree.tsx`).
 - **Ações.** Abrir cada camada, todo membro, no limite do papel.
 - **Ação principal.** Abrir uma tabela do lago (TD6).
 - **Estados.** "Nenhum sistema ligado ainda", com o caminho para Integrações; papel sem tabela (`text.ts`); esqueleto; erro de leitura com tentar de novo (`data-page.tsx`).
@@ -458,7 +458,7 @@ Hipótese, fora do repositório até o estudo do marco (etapa do Negócio, `D4`,
 - **Conteúdo obrigatório.** Conceito com nome, significado, tabela, consulta que prova, quem aprovou e quando (mapa 3.1); a forma do conceito (decisão 0067); nomes e códigos, nunca valores (0064); propostas separadas dos fatos (0064 `B1`; 0065 `B1`); versão imutável (0064 `P1`); regra em palavras cita o conceito (0067).
 - **Ações.** Propor, qualquer membro (0064 `Q1`). Aprovar, a primeira revisão do Dono e as seguintes com "Conceitos da empresa" (`L1`); quem propôs pode aprovar e a revisão guarda os dois (`R1`). Dispensar. No Mapa, navegar por ligação.
 - **Ação principal.** Aprovar uma proposta.
-- **Estados.** Todos hipótese. Primeira vez usa "Nenhum conceito aprovado ainda" (`hub/copies/text.ts`).
+- **Estados.** Todos hipótese. Primeira vez usa "Nenhum conceito aprovado ainda" (`locales/pt-BR/copies.json`).
 - **Faixa de dados.** Hipótese, sem medida.
 - **Hoje falta.** A tela. Hoje há a pasta Negócio vazia e o Caderno de cada ligação (`notes.tsx`), que 0064 manda virar propostas.
 - **Referência.** Plataformas de dados aceitam item por item. O Mastra e outras referências mostram um grafo de conhecimento.
@@ -596,4 +596,4 @@ Hipótese, fora do repositório até o estudo do marco. As fontes são web W31 (
 | --- | --- | --- |
 | A mesma coisa em dois lugares | TB17 e TA11 (acesso a app) | `https://github.com/AI-Conexus/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/e18-entrar-num-app.md` |
 | No celular some o que a pessoa precisa | TA3, TA6, Configurações | `hub/projects/components/area.tsx`; `hub/apps/components/preview/preview.tsx` |
-| Estado sem palavra | TD1 | `hub/connectors/text.ts` (`NEW` não tem palavra) |
+| Estado sem palavra | TD1 | `hub/connectors/utils/connection-sentences.ts` (`NEW` não tem palavra) |

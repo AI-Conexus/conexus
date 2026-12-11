@@ -4,8 +4,7 @@ import { ExternalLinkIcon } from 'lucide-react'
 import type { UseFormReturn } from 'react-hook-form'
 import { z } from 'zod'
 import { TextField } from '../../../components/form.tsx'
-import { textOf } from '../../../platform/i18n.ts'
-import { NAME_LABEL, NAME_NEEDED } from '../lake-text.ts'
+import { i18n, textOf } from '../../../platform/i18n.ts'
 
 export const NAME = 'name'
 
@@ -18,8 +17,11 @@ export function fieldsShape(fields: ConnectorEntry['fields']) {
         field.name,
         z
           .string()
-          .min(1, `Cole ${label}.`)
-          .max(field.maxLength, `${label} passa de ${field.maxLength} letras.`),
+          .min(1, i18n.t('connectors:fields.paste', { field: label }))
+          .max(
+            field.maxLength,
+            i18n.t('connectors:fields.tooLong', { field: label, max: field.maxLength }),
+          ),
       ]
     }),
   )
@@ -62,25 +64,33 @@ export function KeyFields({ fields }: { fields: ConnectorEntry['fields'] }) {
   ))
 }
 
+const AFTER_LABEL = ': '
+const SPACE = ' '
+
 export function BeforePasting({ entry }: { entry: ConnectorEntry }) {
   return (
     <section
-      aria-label="Antes de colar"
+      aria-label={i18n.t('connectors:fields.beforePasting')}
       className="flex flex-col gap-sm self-start rounded-control border border-line bg-surface-3 p-md"
     >
-      <h3 className="font-medium">Antes de colar</h3>
+      <h3 className="font-medium">{i18n.t('connectors:fields.beforePasting')}</h3>
       <ol className="flex list-decimal flex-col gap-sm pl-lg">
         {helpOf(entry).map((help) => (
           <li key={help.url + help.text}>
-            <span className="font-medium">{help.labels.join(', ')}</span>: {help.text}{' '}
+            <span className="font-medium">{help.labels.join(', ')}</span>
+            {AFTER_LABEL}
+            {help.text}
+            {SPACE}
             <a
               href={help.url}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={`Onde achar ${help.labels.join(', ')}`}
+              aria-label={i18n.t('connectors:fields.whereToFindOf', {
+                fields: help.labels.join(', '),
+              })}
               className="inline-flex items-center gap-xs underline underline-offset-2"
             >
-              Onde achar
+              {i18n.t('connectors:fields.whereToFind')}
               <ExternalLinkIcon aria-hidden="true" className="size-3.5" />
             </a>
           </li>
@@ -109,10 +119,10 @@ export function Fields(props: {
         ) : (
           <TextField
             name={NAME}
-            label={NAME_LABEL}
+            label={i18n.t('connectors:name.label')}
             type="text"
             autoComplete="off"
-            invalid={NAME_NEEDED}
+            invalid={i18n.t('connectors:name.needed')}
           />
         )}
         <KeyFields fields={entry.fields} />

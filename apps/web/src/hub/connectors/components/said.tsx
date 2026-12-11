@@ -4,18 +4,8 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '../../../components/ui/collapsible.tsx'
-import { textOf } from '../../../platform/i18n.ts'
-import { refusedKeysText } from '../lake-text.ts'
-import {
-  appRefusedText,
-  busyText,
-  nativeText,
-  readRefusedText,
-  reasonText,
-  serverErrorText,
-  UNREADABLE_TEXT,
-  unreachableText,
-} from '../text.ts'
+import { i18n, textOf } from '../../../platform/i18n.ts'
+import { busyText, nativeText, reasonText } from '../utils/connection-sentences.ts'
 
 /**
  * What the provider said, as text: its status and code on one line, its message when it sent one,
@@ -33,7 +23,7 @@ export function Said(props: { native: Native; name: string }) {
       {body !== undefined && (
         <Collapsible>
           <CollapsibleTrigger className="text-text-2 underline underline-offset-2">
-            Ver a resposta inteira
+            {i18n.t('connectors:said.wholeAnswer')}
           </CollapsibleTrigger>
           <CollapsibleContent>
             <pre className="overflow-x-auto whitespace-pre-wrap break-words rounded-control border border-line bg-surface-3 p-sm font-mono text-fact">
@@ -57,15 +47,17 @@ function refusalText(answer: Refusal, name: string): string | null {
     case 'AUTH_REFUSED':
       return null
     case 'READ_REFUSED':
-      return readRefusedText(name, textOf(answer.read))
+      return i18n.t('connectors:refusal.readRefused', { name, read: textOf(answer.read) })
     case 'BUSY':
       return busyText(name, answer.waitMs)
     case 'UNREACHABLE':
-      return answer.native === null ? unreachableText(name) : serverErrorText(name)
+      return answer.native === null
+        ? i18n.t('connectors:refusal.unreachable', { name })
+        : i18n.t('connectors:refusal.serverError', { name })
     case 'UNREADABLE':
-      return UNREADABLE_TEXT
+      return i18n.t('connectors:unreadableAnswer')
     case 'APP_REFUSED':
-      return appRefusedText(name)
+      return i18n.t('connectors:refusal.appRefused', { name })
     default:
       return answer satisfies never
   }
@@ -96,7 +88,9 @@ export function Refused(props: { answer: Refusal; name: string }) {
   return (
     <div role="alert" className="flex flex-col gap-xs">
       {props.answer.result === 'AUTH_REFUSED' && (
-        <p className="text-danger-text">{refusedKeysText(props.name)}</p>
+        <p className="text-danger-text">
+          {i18n.t('connectors:refusal.keys', { name: props.name })}
+        </p>
       )}
       <RefusalBody answer={props.answer} name={props.name} />
     </div>

@@ -6,8 +6,8 @@ import {
 } from '@conexus/hub-api'
 import type { Page } from 'playwright-core'
 import { failure, ok } from './layout-harness.ts'
-import { REFUSAL, workingOf } from './src/hub/connectors/utils/fixtures.ts'
-import { copiedLake } from './src/hub/connectors/utils/lake-fixtures.ts'
+import { REFUSAL, workingOf } from './src/hub/connectors/utils/test-fixtures.ts'
+import { copiedLake } from './src/hub/connectors/utils/test-lake-fixtures.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
 import { connectionOf, connectionPage, connectionsPage } from './sweep-connections.ts'
 import type { State } from './sweep-kit.ts'
@@ -226,7 +226,7 @@ export const INTEGRATIONS_STATES: State[] = [
     },
     settle: async (p) => {
       await openUnlink(p)
-      await waitFor(p, 'Vendo se esta ligação tem tabelas no lago…')
+      await waitFor(p, 'Vendo se esta ligação tem tabelas no lake…')
     },
   },
   {

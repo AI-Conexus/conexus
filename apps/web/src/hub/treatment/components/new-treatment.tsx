@@ -20,18 +20,8 @@ import {
 } from '../../../components/form.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Dialog, DialogContent, DialogTrigger } from '../../../components/ui/dialog.tsx'
+import { i18n } from '../../../platform/i18n.ts'
 import { sendProposal, sendVersion } from '../api/queries.ts'
-import {
-  DESCRIPTION_LABEL,
-  NAME_INVALID,
-  NAME_LABEL,
-  NEW_TREATMENT,
-  PROPOSE_CHANGE,
-  SAVE,
-  SAVING,
-  SQL_LABEL,
-  SQL_REQUIRED,
-} from '../text.ts'
 import { refusalOf } from '../utils/proposal-refusal.ts'
 import { DraftTests, draftOf } from '../utils/tests-draft.ts'
 import { TestFields } from './tests-fields.tsx'
@@ -47,22 +37,22 @@ function Texts(props: { companyId: CompanyId; named: boolean }) {
           name="name"
           type="text"
           autoComplete="off"
-          label={NAME_LABEL}
+          label={i18n.t('treatment:form.name')}
           maxLength={LAKE_TABLE_NAME_MAX}
-          invalid={NAME_INVALID}
+          invalid={i18n.t('treatment:form.nameInvalid')}
         />
       )}
       <TextField
         name="description"
         type="text"
         autoComplete="off"
-        label={DESCRIPTION_LABEL}
+        label={i18n.t('treatment:form.description')}
         maxLength={TREATMENT_DESCRIPTION_MAX}
       />
       <CodeField
         name="sql"
-        label={SQL_LABEL}
-        invalid={SQL_REQUIRED}
+        label={i18n.t('treatment:form.sql')}
+        invalid={i18n.t('treatment:form.sqlRequired')}
         maxLength={TREATMENT_SQL_MAX}
       />
       <TestFields companyId={props.companyId} />
@@ -99,7 +89,7 @@ function NewForm(props: { companyId: CompanyId; onSaved: (id: TreatmentModelId) 
     >
       <Texts companyId={props.companyId} named />
       <FormAlert />
-      <SubmitButton idle={SAVE} pending={SAVING} />
+      <SubmitButton idle={i18n.t('treatment:save')} pending={i18n.t('treatment:saving')} />
     </Form>
   )
 }
@@ -140,7 +130,7 @@ function ChangeForm(props: {
     >
       <Texts companyId={props.companyId} named={false} />
       <FormAlert />
-      <SubmitButton idle={SAVE} pending={SAVING} />
+      <SubmitButton idle={i18n.t('treatment:save')} pending={i18n.t('treatment:saving')} />
     </Form>
   )
 }
@@ -171,7 +161,7 @@ function Opened(props: { label: string; children: (close: () => void) => ReactNo
 export function NewTreatment({ companyId }: { companyId: CompanyId }) {
   const navigate = useNavigate()
   return (
-    <Opened label={NEW_TREATMENT}>
+    <Opened label={i18n.t('treatment:newTreatment')}>
       {() => (
         <NewForm
           companyId={companyId}
@@ -196,6 +186,8 @@ export function ProposeChange(props: {
   tests: readonly TreatTest[]
 }) {
   return (
-    <Opened label={PROPOSE_CHANGE}>{(close) => <ChangeForm {...props} onSaved={close} />}</Opened>
+    <Opened label={i18n.t('treatment:proposeChange')}>
+      {(close) => <ChangeForm {...props} onSaved={close} />}
+    </Opened>
   )
 }

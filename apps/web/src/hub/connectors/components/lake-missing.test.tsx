@@ -5,8 +5,8 @@ import { i18n } from '../../../platform/i18n.ts'
 import { hubServer } from '../../../platform/test-hub.tsx'
 import { openIntegrations, toChoose, viewOf } from '../test-hub.tsx'
 import { openTables } from '../test-lake.tsx'
-import { copiedLake, readyLake, TABLES } from '../utils/lake-fixtures.ts'
 import type { Table } from '../utils/lake-pick.ts'
+import { copiedLake, readyLake, TABLES } from '../utils/test-lake-fixtures.ts'
 
 // A marked table the source's dictionary does not have (#1977, criteria 12 and 14).
 const server = hubServer()
@@ -16,6 +16,7 @@ afterEach(async () => {
 })
 
 const LIST = 'Notas excluídas'
+const IN_ENGLISH = { tab: 'Tables', section: 'Tables in the lake' }
 const BADGE = 'Não encontrada'
 const SUNDAY =
   'O Conexus não encontrou Notas excluídas (TGFCAB_EXC) neste Sankhya. O que for excluído de Notas e pedidos sai do lake na leitura inteira de domingo.'
@@ -83,7 +84,12 @@ test('Tabelas: a tabela comum que falta diz que a cópia segue sem ela', async (
 
 test('Tabelas em inglês: o selo e as três frases', async () => {
   await i18n.changeLanguage('en')
-  const { section } = await openTables(server, { lake: without(['TGFCAB_EXC', 'TGFPAR']) })
+  const { section } = await openTables(
+    server,
+    { lake: without(['TGFCAB_EXC', 'TGFPAR']) },
+    {},
+    IN_ENGLISH,
+  )
   expect(rowOf(section, 'Deleted invoices').getByText('Not found')).toBeTruthy()
   expect(
     rowOf(section, 'Deleted invoices').getByText(
@@ -99,9 +105,12 @@ test('Tabelas em inglês: o selo e as três frases', async () => {
 
 test('Tabelas em inglês: sem leitura de domingo', async () => {
   await i18n.changeLanguage('en')
-  const { section } = await openTables(server, {
-    lake: without(['TGFCAB_EXC'], { nextFull: null }),
-  })
+  const { section } = await openTables(
+    server,
+    { lake: without(['TGFCAB_EXC'], { nextFull: null }) },
+    {},
+    IN_ENGLISH,
+  )
   expect(
     rowOf(section, 'Deleted invoices').getByText(
       'Conexus did not find Deleted invoices (TGFCAB_EXC) in this Sankhya. What is deleted from Invoices and orders only leaves the lake when you click Read everything again.',

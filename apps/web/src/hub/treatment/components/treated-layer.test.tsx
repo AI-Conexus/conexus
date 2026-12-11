@@ -38,7 +38,7 @@ test('Tratar agora abre a rodada, sem corpo, e o botão fica desligado enquanto 
 
 test.each([
   ['ALREADY_RUNNING', 'Uma rodada de tratamento já está em curso.'],
-  ['LAKE_NOT_READY', 'Apague e crie o lago de novo na Central.'],
+  ['LAKE_NOT_READY', 'Apague e crie o lake de novo na Central.'],
   ['NOTHING_TO_TREAT', 'A empresa ainda não tem tratamento para rodar.'],
   [
     'TREATMENT_WAITING_COPY',
@@ -80,7 +80,7 @@ test('quem pode propor mas não ligar não vê Tratar agora', async () => {
 test('com o lago de uma receita anterior, Prata diz para apagar e criar de novo', async () => {
   openTreatment(server, { view: { list: listOf({ lake: 'OUTDATED', tables: [notas()] }) } })
   const main = await layer()
-  expect(await main.findByText('Apague e crie o lago de novo na Central para tratar')).toBeTruthy()
+  expect(await main.findByText('Apague e crie o lake de novo na Central para tratar')).toBeTruthy()
   expect(main.queryByRole('button', { name: 'Tratar agora' })).toBeNull()
   expect(main.queryByText('sankhya__notas')).toBeNull()
 })

@@ -4,12 +4,13 @@ import type { LayerColumn } from '../../../components/layer-list.tsx'
 import { LayerList, RowLink } from '../../../components/layer-list.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
+import { i18n } from '../../../platform/i18n.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
 import { useIsMobile } from '../../../platform/use-mobile.ts'
 import { useTreatedTables } from '../api/queries.ts'
-import { isBad, rowText } from '../tests-text.ts'
-import { activeLine, NO_TREATMENT, proposalLine, READ_FAILED } from '../text.ts'
 import { useMay } from '../utils/may.ts'
+import { isBad, rowText } from '../utils/quality-sentences.ts'
+import { activeLine, proposalLine } from '../utils/run-sentences.ts'
 import { Approve } from './approve.tsx'
 import { NewTreatment } from './new-treatment.tsx'
 
@@ -88,7 +89,9 @@ export function BusinessLayer({ companyId }: { companyId: CompanyId }) {
   const treated = useTreatedTables(companyId)
   if (treated.isPending) return <Skeleton className="h-24 w-full" />
   if (treated.isError) {
-    return <ReadFailure text={READ_FAILED} onRetry={() => void treated.refetch()} />
+    return (
+      <ReadFailure text={i18n.t('treatment:readFailed')} onRetry={() => void treated.refetch()} />
+    )
   }
   const models = treated.data.tables.filter((table): table is Model => table.layer === 'gold')
   return (
@@ -109,7 +112,7 @@ export function BusinessLayer({ companyId }: { companyId: CompanyId }) {
             params: { companyId, modelId: model.id },
           }).href
         }
-        empty={<p className="font-medium">{NO_TREATMENT}</p>}
+        empty={<p className="font-medium">{i18n.t('treatment:noTreatment')}</p>}
       />
     </div>
   )

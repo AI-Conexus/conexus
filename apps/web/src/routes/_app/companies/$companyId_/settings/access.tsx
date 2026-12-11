@@ -7,7 +7,6 @@ import {
   treatedTablesQuery,
 } from '../../../../../hub/access/api/queries.ts'
 import { Access, AccessPending } from '../../../../../hub/access/components/access.tsx'
-import { ACCESS_TEXT } from '../../../../../hub/access/text.ts'
 import { connectionsQuery } from '../../../../../hub/connectors/api/queries.ts'
 import { companyQuery, everyMemberQuery } from '../../../../../hub/identity/api/queries.ts'
 import { teamsQuery } from '../../../../../hub/identity/api/team-queries.ts'
@@ -59,6 +58,9 @@ export const Route = createFileRoute('/_app/companies/$companyId_/settings/acces
 function AccessFailure({ reset }: { reset: () => void }) {
   const router = useRouter()
   return (
-    <ReadFailure text={ACCESS_TEXT.failed} onRetry={() => void router.invalidate().then(reset)} />
+    <ReadFailure
+      text={i18n.t('access:failed')}
+      onRetry={() => void router.invalidate().then(reset)}
+    />
   )
 }

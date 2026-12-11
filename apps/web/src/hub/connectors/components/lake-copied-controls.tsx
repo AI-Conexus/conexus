@@ -3,21 +3,10 @@ import { useState } from 'react'
 import { Button } from '../../../components/ui/button.tsx'
 import { Separator } from '../../../components/ui/separator.tsx'
 import { clockOf, dayAndHour } from '../../../platform/dates.ts'
-import {
-  FULL_READ,
-  lastRunText,
-  READ_AGAIN,
-  RUN_NOW,
-  runningForText,
-  SAVE,
-  STOP_COPY,
-  STOPPING,
-  sinceOfTableText,
-  stoppedByText,
-  WHOLE_HISTORY,
-} from '../lake-text.ts'
-import { fullReadText, intervalText } from '../lake-words.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import { isFuture, isMarked } from '../utils/lake-pick.ts'
+import { fullReadText, intervalText } from '../utils/lake-run-sentences.ts'
+import { runningForText, sinceOfTableText } from '../utils/lake-sentences.ts'
 import { FullReadField, FullReadLine } from './full-read-field.tsx'
 import { IntervalField } from './interval-field.tsx'
 import { StopDialog } from './lake-read-again.tsx'
@@ -47,7 +36,7 @@ export function Controls(props: {
       disabled={!props.dirty || props.saving || isFuture(props.since)}
       onClick={props.onSave}
     >
-      {SAVE}
+      {i18n.t('connectors:save')}
     </Button>
   )
   if (!props.served) return props.editable && <div className="flex flex-wrap gap-md">{save}</div>
@@ -55,13 +44,18 @@ export function Controls(props: {
     return (
       <div className="flex flex-wrap items-center gap-md">
         <p className="text-text-2">
-          {intervalText(props.interval)} ·{' '}
-          {props.savedSince === '' ? WHOLE_HISTORY : sinceOfTableText(props.savedSince)} ·{' '}
-          {FULL_READ}: {fullReadText(props.fullRead)}
+          {i18n.t('connectors:lake.savedLine', {
+            interval: intervalText(props.interval),
+            since:
+              props.savedSince === ''
+                ? i18n.t('connectors:since.wholeHistory')
+                : sinceOfTableText(props.savedSince),
+            fullRead: fullReadText(props.fullRead),
+          })}
         </p>
         {line}
         <Button variant="primary" disabled>
-          {SAVE}
+          {i18n.t('connectors:save')}
         </Button>
       </div>
     )
@@ -82,8 +76,11 @@ type Ended = Exclude<NonNullable<LakeTablesOfConnection['lastRun']>, { outcome: 
 
 function endedText(round: Ended) {
   if (round.outcome === 'INTERRUPTED' && round.stoppedBy !== null)
-    return stoppedByText(round.stoppedBy.name, clockOf(round.endedAt))
-  return lastRunText(dayAndHour(round.endedAt))
+    return i18n.t('connectors:stop.by', {
+      name: round.stoppedBy.name,
+      time: clockOf(round.endedAt),
+    })
+  return i18n.t('connectors:runs.last', { when: dayAndHour(round.endedAt) })
 }
 
 /** "Rodar agora", "Parar cópia" while a round is open, "Ler tudo de novo" and the round, open or last, under the controls. */
@@ -105,7 +102,7 @@ export function RunBar(props: {
       <Separator />
       <div className="flex flex-wrap items-center gap-md">
         <Button disabled={!props.editable || props.running} onClick={props.onRun}>
-          {RUN_NOW}
+          {i18n.t('connectors:lake.runNow')}
         </Button>
         {lake.lastRun?.outcome === 'RUNNING' && (
           <Button
@@ -113,14 +110,14 @@ export function RunBar(props: {
             focusableWhenDisabled={stop.stopping}
             onClick={() => setAsking(true)}
           >
-            {stop.stopping ? STOPPING : STOP_COPY}
+            {stop.stopping ? i18n.t('connectors:stop.stopping') : i18n.t('connectors:stop.button')}
           </Button>
         )}
         <Button
           disabled={!props.editable || props.stale || props.running}
           onClick={props.onReadAgain}
         >
-          {READ_AGAIN}
+          {i18n.t('connectors:lake.readAll')}
         </Button>
         {lake.lastRun !== null && (
           <p className="text-text-2 tabular-nums">

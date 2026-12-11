@@ -5,7 +5,7 @@ import { List, Row } from '../../../components/list.tsx'
 import { Empty } from '../../../components/states.tsx'
 import { textOf } from '../../../platform/i18n.ts'
 import { copiedTablesQuery, useTreatedTables } from '../api/queries.ts'
-import { refText } from '../text.ts'
+import { refText } from '../utils/run-sentences.ts'
 import type { Treated } from './treated-columns.tsx'
 
 const LINK = 'underline-offset-2 hover:underline'

@@ -30,9 +30,9 @@ test('Dados sem cópias: cada sistema com a frase da matriz, sem lista nem pági
     { connections: [connection(), connection({ ...LOJA, connector: 'sankhya' })] },
     LIST,
   )
-  expect(await screen.findByText('Matriz · Lago')).toBeTruthy()
+  expect(await screen.findByText('Matriz · Lake')).toBeTruthy()
   const main = within(screen.getByRole('main'))
-  expect(main.getByText('Loja A · Lago')).toBeTruthy()
+  expect(main.getByText('Loja A · Lake')).toBeTruthy()
   expect(
     main.getAllByText('Nenhuma tabela copiada. Escolha o que copiar na página da ligação.'),
   ).toHaveLength(2)
@@ -46,9 +46,9 @@ test('Dados sem cópias: cada sistema com a frase da matriz, sem lista nem pági
       'Bronze',
       'O dado como chegou de cada sistema, uma linha por registro.',
       'No SQL: bronze',
-      'Matriz · Lago',
+      'Matriz · Lake',
       'Nenhuma tabela copiada. Escolha o que copiar na página da ligação.',
-      'Loja A · Lago',
+      'Loja A · Lake',
       'Nenhuma tabela copiada. Escolha o que copiar na página da ligação.',
     ].join(''),
   )
@@ -84,10 +84,10 @@ test('Dados: uma ligação que pede reconexão e tem tabela no lago mostra as ta
     LIST,
   )
   const main = await page()
-  expect(await main.findByText('Matriz · Lago · 1 tabela · Chaves recusadas')).toBeTruthy()
+  expect(await main.findByText('Matriz · Lake · 1 tabela · Chaves recusadas')).toBeTruthy()
   expect(main.getByRole('link', { name: /Notas e pedidos/ })).toBeTruthy()
   expect(
-    within(screen.getByRole('navigation', { name: 'Dados' })).getByText('1 tabela no lago'),
+    within(screen.getByRole('navigation', { name: 'Dados' })).getByText('1 tabela no lake'),
   ).toBeTruthy()
 })
 
@@ -99,14 +99,14 @@ test('Dados: a ligação por autorização que pede reconexão diz o estado da a
   openData(server, { connections: [sign], tables: [table] }, LIST)
   const main = await page()
   expect(
-    await main.findByText('Loja A · Lago · 1 tabela · Pede para conectar de novo'),
+    await main.findByText('Loja A · Lake · 1 tabela · Pede para conectar de novo'),
   ).toBeTruthy()
 })
 
 test('Dados: a ligação sem tabela tem o título da ligação no lago', async () => {
   openData(server, { connections: [connection()] }, LIST)
   const main = await page()
-  expect(await main.findByText('Matriz · Lago')).toBeTruthy()
+  expect(await main.findByText('Matriz · Lake')).toBeTruthy()
   expect(
     main.getByText('Nenhuma tabela copiada. Escolha o que copiar na página da ligação.'),
   ).toBeTruthy()
@@ -131,7 +131,7 @@ test('Dados: a falha da leitura das conexões tem Tentar de novo', async () => {
   ).toBeTruthy()
   fail = false
   fireEvent.click(retry)
-  expect(await main.findByText('Matriz · Lago')).toBeTruthy()
+  expect(await main.findByText('Matriz · Lake')).toBeTruthy()
 })
 
 test.each([['member'], ['developer']])(
@@ -148,7 +148,7 @@ test.each([['member'], ['developer']])(
     )
     const main = await page()
     expect(await main.findByRole('link', { name: 'Notas e pedidos' })).toBeTruthy()
-    expect(main.getByText('Matriz · Lago · 1 tabela')).toBeTruthy()
+    expect(main.getByText('Matriz · Lake · 1 tabela')).toBeTruthy()
     expect(main.queryByText(/Loja A/)).toBeNull()
     expect(main.queryByText(/Escolha o que copiar/)).toBeNull()
     expect(main.queryByText(/Seu papel ainda não lê/)).toBeNull()
@@ -157,7 +157,7 @@ test.each([['member'], ['developer']])(
     expect(within(body).queryAllByRole('button')).toEqual([])
     const nav = within(screen.getByRole('navigation', { name: 'Dados' }))
     expect(await nav.findByRole('link', { name: 'Bronze 1' })).toBeTruthy()
-    expect(nav.getByText('1 tabela no lago')).toBeTruthy()
+    expect(nav.getByText('1 tabela no lake')).toBeTruthy()
     expect(nav.queryByText(/Seu papel ainda não lê/)).toBeNull()
   },
 )
@@ -214,7 +214,7 @@ test('Dados: a falha da leitura das tabelas do membro tem Tentar de novo, na pá
   fail = false
   fireEvent.click(retry)
   expect(await main.findByRole('link', { name: 'Notas e pedidos' })).toBeTruthy()
-  expect(await nav.findByText('1 tabela no lago')).toBeTruthy()
+  expect(await nav.findByText('1 tabela no lake')).toBeTruthy()
 })
 
 test('Dados: o grupo Ouro abre a camada Ouro, sem o aviso dos conceitos', async () => {
@@ -268,7 +268,7 @@ test('Dados: com o lago numa receita anterior, Prata diz para apagar e criar de 
     `${LIST}?layer=treated`,
   )
   const main = await page()
-  expect(await main.findByText('Apague e crie o lago de novo na Central para tratar')).toBeTruthy()
+  expect(await main.findByText('Apague e crie o lake de novo na Central para tratar')).toBeTruthy()
   expect(main.queryByText(/^Nenhuma tabela tratada/)).toBeNull()
 })
 

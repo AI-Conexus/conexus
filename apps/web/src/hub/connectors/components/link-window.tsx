@@ -6,7 +6,8 @@ import type {
 } from '@conexus/hub-api'
 import { StepBar } from '../../../components/step-bar.tsx'
 import { Dialog, DialogContent } from '../../../components/ui/dialog.tsx'
-import { LINKED_STEP, phoneStepText, STEP_DONE, STEPS, STEPS_LABEL } from '../lake-text.ts'
+import { i18n } from '../../../platform/i18n.ts'
+import { phoneStepText, stepNames } from '../utils/lake-sentences.ts'
 import { barOf, useLinkFlow } from '../utils/link-flow.ts'
 import { AccessStep } from './link-access.tsx'
 import { ChooseStep, LinkedStep, TestingStep, WhenStep } from './link-steps.tsx'
@@ -102,13 +103,16 @@ export function LinkWindow(props: Props) {
   const number = barOf(flow.stage)
   return (
     <Dialog open onOpenChange={(open) => open || props.onClose()}>
-      <DialogContent title={`Ligar ${props.entry.name}`} size="fields">
+      <DialogContent
+        title={i18n.t('connectors:link.system', { name: props.entry.name })}
+        size="fields"
+      >
         <StepBar
-          label={STEPS_LABEL}
-          steps={STEPS}
+          label={i18n.t('connectors:steps.label')}
+          steps={stepNames()}
           current={number}
-          doneLabel={STEP_DONE}
-          phoneLine={number === null ? LINKED_STEP : phoneStepText(number)}
+          doneLabel={i18n.t('connectors:steps.done')}
+          phoneLine={number === null ? i18n.t('connectors:steps.linked') : phoneStepText(number)}
         />
         <Stage {...props} flow={flow} />
       </DialogContent>

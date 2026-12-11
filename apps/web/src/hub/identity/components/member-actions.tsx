@@ -174,7 +174,7 @@ function LeaveCompany({ companyId, companyName, member }: Subject) {
       trigger={{ label: t('members.leave'), name: t('members.leave'), danger: true }}
       title={t('members.leaveTitle', { companyName })}
       description={t('members.leaveText', {
-        invitationsSent: invitationsNote(member.invitationsSent, 'você'),
+        invitationsSent: invitationsNote(member.invitationsSent, t('members.you')),
       })}
       confirm={{ label: t('members.leave'), pending: t('members.leaving') }}
       write={send}

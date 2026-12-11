@@ -1,8 +1,8 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
+import { i18n } from '../../../platform/i18n.ts'
 import { hubServer } from '../../../platform/test-hub.tsx'
 import { LIST, lakeRun, lakeTable, openData } from '../test-hub.tsx'
-import { RUN_COLUMNS_LABEL } from '../text.ts'
 
 // The founder's amendment on #1943: the sentence names the table the round stopped on by its label.
 const server = hubServer()
@@ -43,7 +43,7 @@ test('a página da outra tabela nomeia pelo rótulo na Visão geral e na aba Rod
   await main.findAllByText('Com erro')
   expect(main.getByRole('tabpanel').textContent).toContain(CLICK)
   fireEvent.click(main.getByRole('tab', { name: 'Rodadas' }))
-  await main.findByRole('table', { name: RUN_COLUMNS_LABEL })
+  await main.findByRole('table', { name: i18n.t('copies:runs.label') })
   const panel = main.getByRole('tabpanel').textContent
   expect(panel).toContain(CLICK)
   expect(panel).not.toContain('em sankhya__parceiros')

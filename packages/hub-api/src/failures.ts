@@ -160,7 +160,7 @@ export const FAILURES = {
     category: 'USER',
     settles: true,
     status: 429,
-    phrase: 'Muitas leituras do lago seguidas.',
+    phrase: 'Muitas leituras do lake seguidas.',
     action: 'Espere um minuto e tente de novo.',
     actionKind: 'NONE',
   },

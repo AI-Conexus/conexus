@@ -4,7 +4,7 @@ import { within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { hubServer } from '../../../platform/test-hub.tsx'
 import { openTables } from '../test-lake.tsx'
-import { copiedLake, RUNNING_ROUND } from '../utils/lake-fixtures.ts'
+import { copiedLake, RUNNING_ROUND } from '../utils/test-lake-fixtures.ts'
 
 const server = hubServer()
 
@@ -43,7 +43,7 @@ test('a seção na rodada aberta: Na fila, Atualizando o lago e Com erro', async
     ]),
   })
   expect(within(section).getByText('Na fila')).toBeTruthy()
-  expect(within(section).getByText('Atualizando o lago')).toBeTruthy()
+  expect(within(section).getByText('Atualizando o lake')).toBeTruthy()
 })
 
 test('a seção na rodada aberta: a tabela que falhou diz Com erro e a que o Hub não sabe, Rodando…', async () => {

@@ -9,18 +9,15 @@ import { Empty } from '../../../components/states.tsx'
 import { Badge } from '../../../components/ui/badge.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Separator } from '../../../components/ui/separator.tsx'
-import { textOf } from '../../../platform/i18n.ts'
+import { i18n, textOf } from '../../../platform/i18n.ts'
 import { connectionsQuery } from '../api/queries.ts'
 import {
   accountText,
   connectionsCount,
-  LEAD,
   linkedText,
-  MEMBER_SENTENCE,
-  NO_CONNECTIONS,
   stateBadge,
   testedText,
-} from '../text.ts'
+} from '../utils/connection-sentences.ts'
 import { LinkDialog } from './link-dialog.tsx'
 import { LinkWindow } from './link-window.tsx'
 import { ConnectorLogo } from './logo.tsx'
@@ -83,7 +80,7 @@ function ConnectorHead(props: {
           onClick={props.action.onLink}
         >
           <PlusIcon aria-hidden="true" />
-          Ligar
+          {i18n.t('connectors:link')}
         </Button>
       )}
     </div>
@@ -105,12 +102,15 @@ export function Integrations() {
 
   return (
     <div className="mx-auto flex w-full max-w-page flex-col gap-xl">
-      <PageHeader title="Integrações" description={<p className="text-text-2">{LEAD}</p>} />
-      {!mayManage && <p className="text-text-2">{MEMBER_SENTENCE}</p>}
-      <section aria-label="Ligadas" className="flex flex-col gap-md">
-        <SectionTitle>Ligadas</SectionTitle>
+      <PageHeader
+        title={i18n.t('connectors:page.title')}
+        description={<p className="text-text-2">{i18n.t('connectors:integrations.lead')}</p>}
+      />
+      {!mayManage && <p className="text-text-2">{i18n.t('connectors:integrations.memberOnly')}</p>}
+      <section aria-label={i18n.t('connectors:page.linked')} className="flex flex-col gap-md">
+        <SectionTitle>{i18n.t('connectors:page.linked')}</SectionTitle>
         {groups.length === 0 ? (
-          <Empty>{NO_CONNECTIONS}</Empty>
+          <Empty>{i18n.t('connectors:integrations.none')}</Empty>
         ) : (
           <List>
             {groups.map(({ entry, own }) => (
@@ -121,7 +121,7 @@ export function Integrations() {
                   action={
                     mayManage
                       ? {
-                          ariaLabel: `Ligar outra ligação do ${entry.name}`,
+                          ariaLabel: i18n.t('connectors:link.another', { name: entry.name }),
                           ghost: true,
                           onLink: () => setLinking(entry),
                         }
@@ -147,8 +147,8 @@ export function Integrations() {
           </List>
         )}
       </section>
-      <section aria-label="Para ligar" className="flex flex-col gap-md">
-        <SectionTitle>Para ligar</SectionTitle>
+      <section aria-label={i18n.t('connectors:page.toLink')} className="flex flex-col gap-md">
+        <SectionTitle>{i18n.t('connectors:page.toLink')}</SectionTitle>
         <List>
           {connectors.map((entry) => (
             <Row key={entry.id}>
@@ -158,7 +158,7 @@ export function Integrations() {
                 action={
                   mayManage
                     ? {
-                        ariaLabel: `Ligar ${entry.name}`,
+                        ariaLabel: i18n.t('connectors:link.system', { name: entry.name }),
                         ghost: false,
                         onLink: () => setLinking(entry),
                       }

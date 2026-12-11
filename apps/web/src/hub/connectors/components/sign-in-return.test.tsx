@@ -7,7 +7,7 @@ import { ANA, COMPANY } from '../../../platform/fixtures.ts'
 import { sentenceOfCode } from '../../../platform/hub.ts'
 import { hubServer, refusal, sessionRead } from '../../../platform/test-hub.tsx'
 import { connectionsHub, viewOf } from '../test-hub.tsx'
-import { connectionOf, MERCADO_LIVRE } from '../utils/fixtures.ts'
+import { connectionOf, MERCADO_LIVRE } from '../utils/test-fixtures.ts'
 
 const server = hubServer()
 const SIGN_IN = '5c1a0f0e-3b7d-4a53-9a9e-0d2f6c1b7a11'

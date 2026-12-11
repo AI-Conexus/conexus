@@ -187,5 +187,6 @@
   "welcomeTeam.title": "Invite your team",
   "preparation.step": "{{label}}: {{state}}",
   "preparation.done": "done",
-  "preparation.missing": "missing"
+  "preparation.missing": "missing",
+  "members.you": "you"
 }

@@ -114,7 +114,7 @@ function Editor(props: Props & { refocus: RefObject<boolean> }) {
           id={pickerId}
           providers={props.providers}
           value={model}
-          name="Modelo e raciocínio"
+          name={t('default.modelAndReasoning')}
           className="justify-start border-line bg-surface"
           onChange={(next) => setModel(next)}
           effort={{ value: effort, onChange: setEffort }}

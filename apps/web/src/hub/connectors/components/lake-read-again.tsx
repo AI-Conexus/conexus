@@ -1,31 +1,10 @@
 import type { ChangedColumn } from '@conexus/hub-api'
 import { AlertDialog, AlertDialogContent } from '../../../components/ui/alert-dialog.tsx'
 import { Button } from '../../../components/ui/button.tsx'
-import { textOf } from '../../../platform/i18n.ts'
-import {
-  CANCEL,
-  columnBackText,
-  EMPTY_CONFIRM,
-  EMPTY_LEAD,
-  emptyTitle,
-  LEAVE_CONFIRM,
-  LEAVE_LEAD,
-  leaveTitle,
-  OTHERS_STAY,
-  READ_AGAIN_CONFIRM,
-  READ_AGAIN_LEAD,
-  READ_AGAIN_TITLE,
-  READ_TABLE_AGAIN_LEAD,
-  readAgainEffectText,
-  readTableAgainTitle,
-  STOP_COPY,
-  STOP_LEAD,
-  STOP_OTHERS,
-  STOP_TITLE,
-  stopFirstLoadLead,
-} from '../lake-text.ts'
-import { columnKindText } from '../lake-words.ts'
+import { i18n, textOf } from '../../../platform/i18n.ts'
 import type { MarkedTable, Table } from '../utils/lake-pick.ts'
+import { columnKindText } from '../utils/lake-run-sentences.ts'
+import { leaveTitle, readAgainEffectText, stopFirstLoadLead } from '../utils/lake-sentences.ts'
 
 type Row = { key: string; label: string; detail: string; fact: boolean }
 
@@ -71,7 +50,7 @@ function TablesDialog(props: {
           <Button variant="danger-confirm" disabled={props.pending} onClick={props.onConfirm}>
             {props.confirm}
           </Button>
-          <Button onClick={props.onCancel}>{CANCEL}</Button>
+          <Button onClick={props.onCancel}>{i18n.t('connectors:cancel')}</Button>
         </div>
       </AlertDialogContent>
     </AlertDialog>
@@ -92,9 +71,9 @@ export function ReadAgainDialog(
   return (
     <TablesDialog
       {...props}
-      title={READ_AGAIN_TITLE}
-      lead={READ_AGAIN_LEAD}
-      confirm={READ_AGAIN_CONFIRM}
+      title={i18n.t('connectors:readAgain.title')}
+      lead={i18n.t('connectors:readAgain.lead')}
+      confirm={i18n.t('connectors:lake.readAgainConfirm')}
       others={null}
       rows={props.tables.map((table) => ({
         key: table.source,
@@ -117,13 +96,16 @@ export function ReadTableAgainDialog(
   },
 ) {
   const { column } = props
-  const back = column === null ? '' : ` ${columnBackText(column.name, columnKindText(column.to))}`
+  const back =
+    column === null
+      ? ''
+      : ` ${i18n.t('connectors:readAgain.columnBack', { name: column.name, kind: columnKindText(column.to) })}`
   return (
     <TablesDialog
       {...props}
-      title={readTableAgainTitle(textOf(props.table.label))}
-      lead={`${READ_TABLE_AGAIN_LEAD}${back}`}
-      confirm={READ_AGAIN_CONFIRM}
+      title={i18n.t('connectors:readAgain.tableTitle', { label: textOf(props.table.label) })}
+      lead={`${i18n.t('connectors:readAgain.tableLead')}${back}`}
+      confirm={i18n.t('connectors:lake.readAgainConfirm')}
       others={readAgainEffectText(effectOf(props.table, props.since), props.system)}
       rows={[]}
     />
@@ -135,9 +117,9 @@ export function EmptyDialog(props: Ask & { open: boolean; label: string }) {
   return (
     <TablesDialog
       {...props}
-      title={emptyTitle(props.label)}
-      lead={EMPTY_LEAD}
-      confirm={EMPTY_CONFIRM}
+      title={i18n.t('connectors:empty.title', { label: props.label })}
+      lead={i18n.t('connectors:empty.lead')}
+      confirm={i18n.t('connectors:empty.confirm')}
       others={null}
       rows={[]}
     />
@@ -150,9 +132,9 @@ export function LeaveDialog(props: Ask & { open: boolean; tables: readonly Marke
     <TablesDialog
       {...props}
       title={leaveTitle(props.tables.length)}
-      lead={LEAVE_LEAD}
-      confirm={LEAVE_CONFIRM}
-      others={OTHERS_STAY}
+      lead={i18n.t('connectors:leave.lead')}
+      confirm={i18n.t('connectors:leave.confirm')}
+      others={i18n.t('connectors:leave.othersStay')}
       rows={props.tables.map(namedRow)}
     />
   )
@@ -164,10 +146,14 @@ export function StopDialog(props: Ask & { open: boolean; tables: readonly Marked
   return (
     <TablesDialog
       {...props}
-      title={STOP_TITLE}
-      lead={first.length === 0 ? STOP_LEAD : stopFirstLoadLead(first.length)}
-      confirm={STOP_COPY}
-      others={first.length > 0 && first.length < props.tables.length ? STOP_OTHERS : null}
+      title={i18n.t('connectors:stop.title')}
+      lead={first.length === 0 ? i18n.t('connectors:stop.lead') : stopFirstLoadLead(first.length)}
+      confirm={i18n.t('connectors:stop.button')}
+      others={
+        first.length > 0 && first.length < props.tables.length
+          ? i18n.t('connectors:stop.others')
+          : null
+      }
       rows={first.map(namedRow)}
     />
   )
