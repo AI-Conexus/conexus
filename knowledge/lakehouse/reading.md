@@ -34,8 +34,6 @@ company's Neon project, and the app reads them there.
 | The agents' contract | A live operation | The provider | Grants and the turn | Yes |
 | The agents' and the Builder's app data | The app's tables and the lake tables published to it | Neon | `reachesAppData`; the Builder also `useConversations` | Yes, except the Builder's count check |
 
-The last two rows have no caller on `main`.
-
 ### Reading the lake
 
 `GET /api/companies/{companyId}/data/catalog` lists what the person reads, and
@@ -51,7 +49,7 @@ waits 5 s for a query ([`aws-session.ts`](../../apps/server/src/platform/aws-ses
 A table is named by its layer and its name, and its [folder](folders.md) is the start of the name:
 `silver.vendas__pedidos`. The catalog lists the tables of the three layers that the person's reach
 covers ([`lake-view.ts`](../../apps/server/src/hub/data/lake-view.ts)); an owner or an administrator
-reaches all.
+reaches all. `label` names a table in Portuguese; `localizedLabel` adds English, outside `gold`.
 
 Each read enters the company's reader role with a session policy built from that reach, one Glue
 table pattern per layer, folder or table
@@ -146,7 +144,7 @@ The Explorer keeps a query by name for one member (`hub/saved-queries`); nobody 
 ## What exists today
 
 The catalog and lake read routes, app reads from Neon, publication of lake tables to apps, live calls of apps,
-the metadata screens and the Registro run. The Explorer is the one screen that calls the lake routes.
+the metadata screens and the Registro run.
 Nothing on `main` calls the Builder's door to app data or the agents' read of app data, and no agent
 calls the contract.
 

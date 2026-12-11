@@ -164,6 +164,42 @@ test('as tabelas do lago: cada uma traz a camada, o rótulo, as colunas da cópi
   assert.equal(tables.get('silver.sankhya__parceiros')?.copiedAt, null, 'no run built it yet')
 })
 
+const NOTES = { 'pt-BR': 'Notas e pedidos', en: 'Invoices and orders' }
+const PARTNERS = {
+  'pt-BR': 'Parceiros (clientes e fornecedores)',
+  en: 'Partners (customers and suppliers)',
+}
+
+test('as tabelas do lago: o membro recebe o nome nos dois idiomas da cópia e da tratada, e o rótulo dos agentes segue em português (2047)', async (t) => {
+  const on = await lakeReadingOn(t)
+  await on.giveCompras({
+    bronze: { kind: 'TABLES', tables: [on.parceiros] },
+    silver: { kind: 'TABLES', tables: [on.notas] },
+    gold: { kind: 'MODELS', models: [on.venda.id] },
+  })
+  async function named() {
+    const described = await on.hub.data(on.principalOf(on.caio), { thread: null }).describe()
+    return Catalog.parse(described).tables.map(({ table, label, localizedLabel }) => [
+      table,
+      label,
+      localizedLabel,
+    ])
+  }
+  assert.deepEqual(await named(), [
+    ['bronze.sankhya__parceiros', PARTNERS['pt-BR'], PARTNERS],
+    ['gold.venda', 'venda', null],
+    ['silver.sankhya__notas', NOTES['pt-BR'], NOTES],
+  ])
+  await on.rows(
+    `update copies.lake_table set source_table = 'GONE' where name = 'sankhya__parceiros'`,
+  )
+  assert.deepEqual(
+    (await named())[0],
+    ['bronze.sankhya__parceiros', PARTNERS['pt-BR'], null],
+    'a table the connector no longer declares has only the label the copy kept',
+  )
+})
+
 test('as tabelas do lago: a tabela movida para uma pasta aparece e se lê pelo nome novo, e a marca nela continua', async (t) => {
   const on = await lakeReadingOn(t)
   await on.giveCompras({ ...on.noLake, silver: { kind: 'TABLES', tables: [on.notas] } })

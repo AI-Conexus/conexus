@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { ConnectionId, ConnectorId, Native, OfferedRead, OperationEffect } from './connectors.ts'
 import { LAKE_LAYERS } from './lake-layers.ts'
+import { LocalizedText } from './localized-text.ts'
 import { OperationId } from './tools.ts'
 
 /**
@@ -37,7 +38,10 @@ const CatalogUnavailable = z.object({ kind: z.literal('CATALOG_UNAVAILABLE') })
 export const CatalogTable = z.object({
   table: z.string(),
   area: z.enum(LAKE_LAYERS),
+  /** The table's name in Portuguese, the language the agents read. */
   label: z.string(),
+  /** The name a screen shows in its language; null for a business table, or a copy its connector no longer declares. */
+  localizedLabel: LocalizedText.nullable(),
   columns: z.array(LakeColumn).nullable(),
   /** When the Hub's round last brought or built it; null before its first. */
   copiedAt: z.iso.datetime().nullable(),

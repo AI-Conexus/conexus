@@ -16,7 +16,8 @@ export function catalogTable(
   name: string,
   label: string,
 ): CatalogTable {
-  return { table: `${area}.${name}`, area, label, columns: null, copiedAt: COPIED_AT }
+  const table = `${area}.${name}`
+  return { table, area, label, localizedLabel: null, columns: null, copiedAt: COPIED_AT }
 }
 
 export const NOTAS = catalogTable('bronze', 'sankhya__notas', 'Notas e pedidos')

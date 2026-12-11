@@ -85,13 +85,16 @@ type TreatedTemplate = TreatedTable &
     moldTests: readonly MoldTest[]
   }>
 
+/** A copied table as the Hub keeps it, enough to find what its connector declares of it. */
+type CopiedRef = Readonly<{ connectionId: ConnectionId; source: string }>
+
 export type CopySource = {
+  /** The name the connector declares for a copied table; null for one it no longer declares. */
+  labelLookup(tx: ReadTx, companyId: CompanyId): Promise<(table: CopiedRef) => LocalizedText | null>
   treatedLookup(
     tx: ReadTx,
     companyId: CompanyId,
-  ): Promise<
-    (table: Readonly<{ connectionId: ConnectionId; source: string }>) => TreatedTemplate | null
-  >
+  ): Promise<(table: CopiedRef) => TreatedTemplate | null>
   connection(at: Where): Promise<CopyConnection>
   open(at: Where): Promise<CopyOpened>
   columns(at: Where): Promise<CopyColumns>
@@ -129,20 +132,28 @@ function nameIsValid(connector: ConnectorId, name: string): boolean {
   )
 }
 
-async function treatedLookupIn(
-  deps: Deps,
-  tx: ReadTx,
-  companyId: CompanyId,
-): ReturnType<CopySource['treatedLookup']> {
+/** What the connector of each of the company's connections declares of a copied table. */
+async function declarationsIn(deps: Deps, tx: ReadTx, companyId: CompanyId) {
   const rows = await tx
     .select({ id: connection.id, connector: connection.connectorId })
     .from(connection)
     .where(eq(connection.companyId, companyId))
   const connectors = new Map(rows.map((row) => [row.id, row.connector]))
-  return ({ connectionId, source }) => {
+  return ({ connectionId, source }: CopiedRef) => {
     const id = connectors.get(connectionId)
     const declared = id === undefined ? [] : (connectorIn(deps, id)?.tables?.declared ?? [])
-    const found = declared.find((each) => sourceOf(each) === source)
+    return { declared, found: declared.find((each) => sourceOf(each) === source) }
+  }
+}
+
+async function treatedLookupIn(
+  deps: Deps,
+  tx: ReadTx,
+  companyId: CompanyId,
+): ReturnType<CopySource['treatedLookup']> {
+  const declarationOf = await declarationsIn(deps, tx, companyId)
+  return (table) => {
+    const { declared, found } = declarationOf(table)
     const treated = found?.treated
     if (found === undefined || treated === undefined) return null
     function targetOf(name: string) {
@@ -242,6 +253,10 @@ export function createCopySource(deps: Deps): CopySource {
     }
   }
   return {
+    async labelLookup(tx, companyId) {
+      const declarationOf = await declarationsIn(deps, tx, companyId)
+      return (table) => declarationOf(table).found?.label ?? null
+    },
     treatedLookup: (tx, companyId) => treatedLookupIn(deps, tx, companyId),
     async connection(at) {
       const [row] = await deps.database.read(scopeOf(at), (tx) =>

@@ -1,3 +1,4 @@
+import type { CompanyId } from '@conexus/hub-api'
 import {
   ConnectionId,
   ConnectorId,
@@ -8,6 +9,7 @@ import {
 import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
+import type { CopySource } from '../connectors/public.ts'
 import { lakeCopy, lakeRun, lakeTable } from './tables.ts'
 
 /** A column as `lake_table.columns` stores it: its description is the Portuguese text the copy wrote. */
@@ -74,12 +76,20 @@ const ENGINE_TYPE: Readonly<Record<string, string>> = {
 }
 
 /**
- * The tables the lake holds in `bronze`: each copied table a round has applied, with its label, its
- * columns as the engine names them, and when the round that brought it last ended (`null` for none).
+ * The tables the lake holds in `bronze`: each copied table a round has applied, with its label and
+ * the name its connector declares, its columns as the engine names them, and when the round that
+ * brought it last ended (`null` for none).
  */
-export async function copiedTablesOf(tx: ReadTx) {
+export async function copiedTablesOf(
+  source: Pick<CopySource, 'labelLookup'>,
+  tx: ReadTx,
+  companyId: CompanyId,
+) {
+  const declaredLabelOf = await source.labelLookup(tx, companyId)
   const rows = await tx
     .select({
+      connectionId: lakeTable.connectionId,
+      source: lakeTable.sourceTable,
       name: lakeTable.name,
       label: lakeTable.label,
       columns: lakeTable.columns,
@@ -94,10 +104,16 @@ export async function copiedTablesOf(tx: ReadTx) {
   return rows
     .filter((row) => row.rows !== null)
     .map((row) => {
-      const { name, columns } = Marked.pick({ name: true, columns: true }).parse(row)
+      const { connectionId, source, name, columns } = Marked.pick({
+        connectionId: true,
+        source: true,
+        name: true,
+        columns: true,
+      }).parse(row)
       return {
         name,
         label: row.label,
+        localizedLabel: declaredLabelOf({ connectionId, source }),
         columns: columns.map(inLakeSpelling).map((column) => ({
           name: column.name,
           type: ENGINE_TYPE[column.type] ?? column.type,
