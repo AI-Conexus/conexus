@@ -159,3 +159,80 @@
 ::view-transition-new(root) {
   animation: none;
 }
+
+/* The rail's sections and the marker of the current one (design V26): the marker stands under the
+   item with `aria-current`, read from the item's order, the items being 40px tiles `xs` apart, and
+   it slides there by its top and bottom on the two springs; its height never moves. */
+@utility rail-sections {
+  --rail-current: 0;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-xs);
+  & > [data-slot="sidebar-marker"] {
+    position: absolute;
+    left: 50%;
+    width: 2.5rem;
+    translate: -50% 0;
+    top: calc(var(--rail-current) * 2.75rem);
+    bottom: calc(100% - var(--rail-current) * 2.75rem - 2.5rem);
+    z-index: -1;
+    border-radius: var(--radius-control);
+    background-color: var(--frame-current);
+    transition-property: top, bottom;
+    transition-duration: var(--duration-press), var(--duration-state);
+    transition-timing-function: var(--ease-spring-press), var(--ease-spring-state);
+  }
+  &:not(:has([aria-current="page"])) > [data-slot="sidebar-marker"] {
+    visibility: hidden;
+  }
+  /* The marker is the current item's fill; `:is()` outweighs the item's own. */
+  & [data-status="active"]:is([data-status]) {
+    background-color: transparent;
+  }
+  &:has(> :nth-child(2)[aria-current="page"], > :nth-child(2) [aria-current="page"]) {
+    --rail-current: 1;
+  }
+  &:has(> :nth-child(3)[aria-current="page"], > :nth-child(3) [aria-current="page"]) {
+    --rail-current: 2;
+  }
+  &:has(> :nth-child(4)[aria-current="page"], > :nth-child(4) [aria-current="page"]) {
+    --rail-current: 3;
+  }
+  &:has(> :nth-child(5)[aria-current="page"], > :nth-child(5) [aria-current="page"]) {
+    --rail-current: 4;
+  }
+  &:has(> :nth-child(6)[aria-current="page"], > :nth-child(6) [aria-current="page"]) {
+    --rail-current: 5;
+  }
+}
+
+/* The phone drawer's groups enter in steps (design V26): each 30ms after the one above, 90ms at
+   most, in the drawer's own time; under reduced motion all at once. */
+@utility drawer-steps {
+  & > * {
+    transition-property: opacity, translate;
+    transition-duration: var(--duration-move);
+    transition-timing-function: var(--ease-enter);
+  }
+  & > :nth-child(2) {
+    transition-delay: 30ms;
+  }
+  & > :nth-child(3) {
+    transition-delay: 60ms;
+  }
+  & > :nth-child(n + 4) {
+    transition-delay: 90ms;
+  }
+  [data-starting-style] & > * {
+    opacity: 0;
+    translate: calc(var(--spacing-sm) * -1) 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    & > * {
+      transition-delay: 0ms;
+    }
+  }
+}

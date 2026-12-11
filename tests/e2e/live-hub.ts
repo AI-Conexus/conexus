@@ -254,7 +254,7 @@ export async function firstEntry(page: Page) {
   await finishWelcome(page)
 }
 
-/** Início again, from any page of the company's frame, by the sidebar's first link (inside a Projeto, the way back to the company). */
+/** Início again, from any page of the company's frame, by a click on the sidebar's first link: the Conexus mark (use script 1.1.6). */
 export async function openHome(page: Page) {
   await sidebarOf(page).getByRole('link').first().click()
   await waitForHome(page)
@@ -265,9 +265,9 @@ export function sidebarOf(page: Page) {
   return page.getByRole('navigation', { name: 'Navegação' })
 }
 
-/** From any page of a company's frame: Configurações in the sidebar, then the section in its index. */
+/** From any page of a company's frame: Ajustes in the rail, then the section in its panel. */
 export async function openSettings(page: Page, section: string) {
-  await sidebarOf(page).getByRole('link', { name: 'Configurações', exact: true }).click()
+  await sidebarOf(page).getByRole('link', { name: 'Ajustes', exact: true }).click()
   await sidebarOf(page).getByRole('link', { name: section, exact: true }).click()
   await page.getByRole('heading', { name: section, exact: true }).waitFor()
 }

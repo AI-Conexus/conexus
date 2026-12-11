@@ -39,7 +39,7 @@ async function rail() {
   return within(column)
 }
 
-test('dentro do Projeto o trilho continua e a lista é a do Projeto: o nome com a troca, Construir, Integrações, Dados, Quem usa o app, Pessoas no Projeto, Sobre', async () => {
+test('dentro do Projeto o trilho continua e a lista é a do Projeto: o nome com a troca, Todos os projetos, Construir, Integrações, Dados, Quem usa o app, Pessoas no Projeto, Sobre', async () => {
   const { router } = open(PROJECT)
   const list = await bar()
   expect(
@@ -47,6 +47,7 @@ test('dentro do Projeto o trilho continua e a lista é a do Projeto: o nome com 
   ).toBeTruthy()
   const entries = list.getAllByRole('link').map((link) => link.textContent)
   expect(entries).toEqual([
+    'Todos os projetos',
     'Construir',
     'Integrações',
     'Dados',
@@ -58,7 +59,7 @@ test('dentro do Projeto o trilho continua e a lista é a do Projeto: o nome com 
   expect(list.queryByText('Projetos recentes')).toBeNull()
   expect(list.getByRole('link', { name: 'Construir' }).getAttribute('aria-current')).toBe('page')
   const places = await rail()
-  expect(places.getByRole('link', { name: 'Projetos' }).getAttribute('aria-current')).toBe('page')
+  expect(places.getByRole('link', { name: 'Apps' }).getAttribute('aria-current')).toBe('page')
   expect(places.getByRole('link', { name: 'Início' })).toBeTruthy()
   await waitFor(() => expect(router.state.status).toBe('idle'))
 })
@@ -82,10 +83,15 @@ test('as outras páginas do Projeto não marcam Construir como o lugar atual', a
   }
 })
 
-test('fora do Projeto, a lista não tem as entradas do Projeto', async () => {
+function noPanel(nav: HTMLElement) {
+  expect(nav.querySelector('[data-sidebar="sidebar"]')).toBeNull()
+}
+
+test('fora do Projeto, no Início, não há painel nem as entradas do Projeto', async () => {
   open(HOUSE)
-  expect(await (await rail()).findByRole('link', { name: 'Projetos' })).toBeTruthy()
-  expect((await bar()).queryByRole('link', { name: 'Sobre' })).toBeNull()
+  expect(await (await rail()).findByRole('link', { name: 'Apps' })).toBeTruthy()
+  noPanel(await sidebar())
+  expect(screen.queryByRole('link', { name: 'Sobre' })).toBeNull()
 })
 
 test('as entradas levam aos endereços próprios e marcam onde a pessoa está', async () => {
@@ -101,7 +107,8 @@ test('as entradas levam aos endereços próprios e marcam onde a pessoa está', 
   fireEvent.click((await rail()).getByRole('link', { name: 'Início' }))
   await waitFor(() => expect(router.state.location.pathname).toBe(HOUSE))
   await waitFor(() => expect(router.state.status).toBe('idle'))
-  expect((await bar()).queryByRole('link', { name: 'Sobre' })).toBeNull()
+  noPanel(await sidebar())
+  expect(screen.queryByRole('link', { name: 'Sobre' })).toBeNull()
 })
 
 test('o Sobre tem as duas partes e a parte fica no endereço', async () => {

@@ -7,7 +7,7 @@ import { TEAMS_TEXT, Teams, TeamsPending } from '../../../../../hub/identity/com
 import { readOrNotFound } from '../../../../../platform/hub.ts'
 import { i18n } from '../../../../../platform/i18n.ts'
 
-export const Route = createFileRoute('/_app/companies/$companyId_/settings/teams')({
+export const Route = createFileRoute('/_app/companies/$companyId/settings/teams')({
   staticData: {
     section: {
       group: 'company',

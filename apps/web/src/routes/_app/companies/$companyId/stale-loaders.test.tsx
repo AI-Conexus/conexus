@@ -1,5 +1,5 @@
 import { createMemoryHistory } from '@tanstack/react-router'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, test } from 'vitest'
 import { Conexus, createConexus } from '../../../../main.tsx'
 import { COMPANY } from '../../../../platform/fixtures.ts'
@@ -21,7 +21,8 @@ async function projectsList() {
     createMemoryHistory({ initialEntries: [`/companies/${COMPANY.id}/projects`] }),
   )
   render(<Conexus conexus={{ router, queryClient }} />)
-  const link = await screen.findByRole('link', { name: /Pedidos/ })
+  // The Apps panel's Recentes may list Pedidos too; the link is the list's, in the page.
+  const link = await within(await screen.findByRole('main')).findByRole('link', { name: /Pedidos/ })
   return { view, reads, router, queryClient, link }
 }
 

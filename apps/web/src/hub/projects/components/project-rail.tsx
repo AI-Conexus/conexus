@@ -3,10 +3,18 @@ import { useQuery } from '@tanstack/react-query'
 import type { LinkProps } from '@tanstack/react-router'
 import { getRouteApi, useNavigate } from '@tanstack/react-router'
 import type { LucideIcon } from 'lucide-react'
-import { DatabaseIcon, HammerIcon, InfoIcon, PlugIcon, UserPlusIcon, UsersIcon } from 'lucide-react'
+import {
+  DatabaseIcon,
+  HammerIcon,
+  InfoIcon,
+  LayoutGridIcon,
+  PlugIcon,
+  UserPlusIcon,
+  UsersIcon,
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { FrameLink } from '../../../components/layouts/frame.tsx'
-import { SidebarSwitch } from '../../../components/sidebar-selector.tsx'
+import { NavLink } from '../../../components/nav-main.tsx'
+import { TeamSwitcherFace } from '../../../components/team-switcher.tsx'
 import {
   SidebarGroup,
   SidebarGroupLabel,
@@ -42,8 +50,8 @@ export function ProjectRailHead({ companyId, projectId }: Scope) {
           companyId={companyId}
           label={t('rail.switch', { value: name ?? t('rail.loadingName') })}
           trigger={() => (
-            <SidebarSwitch
-              icon={(name ?? 'P').trim().charAt(0).toUpperCase()}
+            <TeamSwitcherFace
+              plate={(name ?? 'P').trim().charAt(0).toUpperCase()}
               title={name === undefined ? <Skeleton className="h-4 w-3/4" /> : name}
             />
           )}
@@ -127,14 +135,26 @@ const RAIL: readonly {
 ]
 
 /**
- * The entries of the Projeto's list, beside the rail that carries the way back to the company. Each
+ * The entries of the Projeto's list, headed by "Todos os projetos", the way back to the list. Each
  * later entry is added by its step, never as "em breve" (web W31). The address of Construir is the
  * Projeto's own, so it is current only on that exact address.
  */
 export function ProjectRailNav(scope: Scope) {
+  const { t } = useTranslation('projects')
   const { may } = company.useRouteContext()
   return (
     <>
+      <SidebarGroup>
+        <SidebarMenu>
+          <NavLink
+            to="/companies/$companyId/projects"
+            params={{ companyId: scope.companyId }}
+            activeOptions={{ exact: true }}
+            icon={LayoutGridIcon}
+            label={t('allProjects')}
+          />
+        </SidebarMenu>
+      </SidebarGroup>
       {RAIL.map(({ group, items }) => {
         const seen = items.filter((item) => item.needs === undefined || may[item.needs])
         return (
@@ -142,7 +162,7 @@ export function ProjectRailNav(scope: Scope) {
             <SidebarGroupLabel>{group}</SidebarGroupLabel>
             <SidebarMenu>
               {seen.map((item) => (
-                <FrameLink
+                <NavLink
                   key={item.label}
                   to={item.to}
                   params={scope}

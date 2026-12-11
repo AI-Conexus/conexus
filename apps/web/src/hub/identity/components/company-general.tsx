@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { SettingsSection } from '../../../components/settings-section.tsx'
 import { companyQuery } from '../api/queries.ts'
 
-const route = getRouteApi('/_app/companies/$companyId_/settings/general')
+const route = getRouteApi('/_app/companies/$companyId/settings/general')
 
 /** "Geral": the company's name, set by the Central, and its nickname, which does not change. */
 export function CompanyGeneral() {

@@ -1,9 +1,9 @@
 ---
 version: alpha
 name: Conexus Hub, Noite e ipê
-description: A graphite frame in both themes with one sheet inset in it. Graphite has no hue; ipê is the only colour, lit only on what is on, and an edge is a shadow.
+description: A frame on the canvas in light and graphite in dark, with one sheet inset in it. Graphite has no hue; ipê is the only colour, lit only on what is on, and an edge is a shadow.
 colors:
-  frame: "#181818"
+  frame: "#f1f1f1"
   canvas: "#F1F1F1"
   surface: "#FCFCFC"
   surface-3: "#F1F1F1"
@@ -152,14 +152,14 @@ spacing:
   control-sm: "28px"
   row: "32px"
 containers:
-  drawer: "20.5rem"
+  drawer: "19.5rem"
   column: "24rem"
   message: "28rem"
   page: "64rem"
   wide: "48rem"
-  sidebar-icon: "3.5rem"
-  list: "17rem"
-  sidebar: "20.5rem"
+  sidebar-icon: "4.5rem"
+  list: "15rem"
+  sidebar: "19.5rem"
   axis: "45rem"
   axis-wide: "55rem"
   half: "22rem"
@@ -275,8 +275,8 @@ components:
     rounded: "{rounded.control}"
     size: "40px"
   rail-tile-current:
-    backgroundColor: "color-mix(in oklab, {colors.frame}, white 14%)"
-    textColor: "{colors.accent-to}"
+    backgroundColor: "{colors.surface-4}"
+    textColor: "{colors.accent-text}"
   list-row:
     backgroundColor: "transparent"
     textColor: "{colors.text-2}"
@@ -287,7 +287,7 @@ components:
   list-row-hover:
     backgroundColor: "{colors.surface-3}"
   list-row-current:
-    backgroundColor: "color-mix(in oklab, {colors.frame}, white 14%)"
+    backgroundColor: "{colors.surface-4}"
     textColor: "{colors.text}"
   new-conversation:
     backgroundColor: "{colors.raised}"
@@ -347,7 +347,7 @@ components:
     textColor: "{colors.text}"
     rounded: "{rounded.object}"
     padding: "{spacing.lg}"
-    width: "75%, at most {containers.drawer}"
+    width: "{containers.drawer}, at most the screen"
   drawer-right:
     backgroundColor: "{colors.raised}"
     textColor: "{colors.text}"
@@ -411,8 +411,8 @@ conversation and see what is built and what broke. The screen is a lit sheet of 
 frame, the way a desk lamp cuts a page out of a room at night, and the one warm colour on it is the
 ipê.
 
-Two regions (V19). The frame (the sidebar and the margin around the sheet) is graphite in both
-themes; the sheet sits inset in it with a 16px corner, near white in the light theme and one step
+Two regions (V19). The frame (the sidebar and the margin around the sheet) is the canvas in the light
+theme and graphite in the dark one; the sheet sits inset in it with a 16px corner, near white in the light theme and one step
 above the frame in the dark one. Graphite has no hue, so ipê is the only colour of the screen;
 green, orange and red are held for state, and violet for the memory budget. Ipê is a lit fill with
 dark ink on it, and only on what is on: the primary button, a switch and a checkbox that are on,
@@ -435,7 +435,7 @@ inside the frame takes its dark value in both themes.
 
 | Role | Token | Use |
 | --- | --- | --- |
-| Frame | `frame` | the sidebar and the margin around the sheet, in both themes; with 14% of white it is the current place's fill |
+| Frame | `frame` | the sidebar and the margin around the sheet: the canvas in the light theme, graphite in the dark; the current place's fill is `surface-4` in the light theme and the frame with 14% of white in the dark |
 | Desk | `canvas` | the ground outside the sheet where no frame is: the public screens, the phone top bar, the overlays' backdrop |
 | Sheet | `surface` | the work sheet |
 | Tile | `surface-3` | recessed areas, hover of rows and tiles, the person's bubble, table header |
@@ -444,9 +444,9 @@ inside the frame takes its dark value in both themes.
 | Hairline | `line` | a rule between two rows or blocks of the same piece; never the edge of a white piece (V19) |
 | Hairline strong | `line-strong` | control boundaries that must be seen, the scrollbar thumb |
 | Ink | `text`, `ink` | text; the tooltip's fill |
-| Ink 2 | `text-2` | secondary text; the sidebar's text, on its dark side |
+| Ink 2 | `text-2` | secondary text; the sidebar's text |
 | On ink | `on-ink` | text on the tooltip and on the danger fill |
-| Lit ipê | `accent-from`, `accent-to` | the fill of what is on, from one to the other at 135 degrees (V5); `accent-to` is the icon of the sidebar's current place |
+| Lit ipê | `accent-from`, `accent-to` | the fill of what is on, from one to the other at 135 degrees (V5); `accent-to` is the icon of the sidebar's current place in the dark theme, `accent-text` in the light |
 | On ipê | `on-accent` | the one ink on the lit ipê, the same in both themes |
 | Ipê | `accent` | a field's focus edge and halo, the caret, a busy composer's arc (V28), the active tab's underline; never text |
 | Ipê text | `accent-text` | the only ipê that carries glyphs: the mark of the item the person chose, such as a toggle's icon and the check of the chosen Projeto (V57) |
@@ -461,7 +461,7 @@ inside the frame takes its dark value in both themes.
 
 Contrast (V8), light and dark, of the colours the browser paints; `apps/web/contrast.layout.test.ts`
 holds each pair above its minimum: text on the sheet 16.4 and 15.4 to 1, secondary text on the sheet 6.9 and 8.2, on the tile 6.3
-and 7.6, the sidebar's text on the frame 8.3 and 8.9, ink on the lit ipê 9.1 at its darker end, the
+and 7.6, the sidebar's text on the frame 6.3 and 8.9, ink on the lit ipê 9.1 at its darker end, the
 notice 15.7. A state colour reaches 3 to 1 on the sheet and on what floats, the measure of a dot and
 an icon.
 
@@ -490,21 +490,29 @@ Every figure that can change (ages, counts, versions, percentages) is set with t
 
 ## Layout
 
-**Frame, from 768px.** The rail (`sidebar-icon`) and the list (`list`) are together the `sidebar`:
-fixed, on the frame's graphite in both themes, with a hairline between the two. Closed, only the
-rail stays. The rest is the sheet, inset in the frame: `sm` (8px) of frame above, below and at its
-right, the `card` corner, and a ring for its edge (V19, W30). Below 768px the sheet takes the whole
-screen, with no margin and no corner.
+**Frame, from 768px** (the d2 shell, W30). The rail (`sidebar-icon`, 72px) and the area's panel
+(`list`, 240px) are together the `sidebar` (312px): fixed, on the frame, with a `line` between the
+two. Collapsed, only the rail stays; the width moves in `duration-move`, and a page with nothing to
+list has no panel. The rest is the sheet, inset in the frame: `sm` (8px) of frame above, below and at
+its right, the `card` corner, and a ring for its edge (V19, W30). Below 768px the sheet takes the
+whole screen, with no margin and no corner.
 
-- **Rail.** The mark tile and the place tiles are `rail-tile` with the rail icon size (V34), `xs`
-  apart; Início, Projetos, Integrações at the top, then Automações right after Integrações (only for
-  an owner or an administrator; founder, 2026-11-02, "Opção 1"); Configurações, the bell just above
-  the account, and the account (`avatar`) at the foot. The current tile takes the lighter fill (the
-  frame with 14% of white) and its icon the ipê; no tick (V5).
-- **List.** The company switcher, "Nova conversa" (a default button), then "Conversas" in day groups
-  (Hoje, Ontem, Esta semana, Antes) as `eyebrow` rows and conversation rows of `spacing.row` with the
-  age at the end. The current row takes the same lighter fill, its text in `text` and its icon, when
-  it has one, in ipê.
+- **Rail.** At its top the Conexus mark, a 44px link to Início; on a fine pointer the collapse
+  button ("Recolher o painel", Ctrl B) sits beside the mark, at the right of the open panel's top
+  line, and once the panel is collapsed ("Expandir o painel") takes the mark's place while the
+  pointer is within the mark and the 12px above it or the button has the keyboard's focus, by
+  opacity only; on touch it stays visible below the mark. Under the mark, the company's plate (`ink`),
+  then the sections, Início, Dados and, for whoever builds, Apps, `rail-tile` with the rail icon size
+  (V34), `xs` apart; at the foot Ajustes, Avisos (the bell) just above the account, and the account
+  (`avatar`). The sections and their places are declared once, in `config/places.ts` (web W36). One marker in
+  `surface-4` (light) or the frame with 14% of white (dark) stands under the current tile and slides
+  to the next by its top and bottom on the two springs; the current icon is `accent-text` in the light
+  theme and the ipê in the dark; no tick (V5).
+- **Panel.** The section's own list, under its title: Início has none; Dados is "Dados da empresa"
+  and its tree; Apps is "Todos os projetos" and "Recentes", and inside a Projeto its switcher, "Todos
+  os projetos" and its groups; Ajustes is Configurações' index: the search, the company's group,
+  Integrações on its own line, then Você. The current row takes the same fill, its text in `text` and
+  its icon, when it has one, as the rail's.
 - **Header bar.** Title centred, bottom hairline, desktop only. **Phone top bar:** the desk's
   ground, bottom hairline, the safe-area inset: menu, mark, place title. While a notification is unread the menu
   button carries a small `danger` dot, the colour of the bell's count (ipê marks no attention, it
@@ -524,8 +532,8 @@ screen, with no margin and no corner.
 | a box below 320px | the composer row wraps: the left group takes its own line |
 | a box below 416px | the composer row drops words, never controls; measured on the box, so the Builder's narrow box too (V60) |
 | below 640px | `display` becomes `display-narrow` |
-| below 768px (390 reference) | the rail and the list move together into the left drawer, graphite as the frame (V56); the sheet is not inset; no header bar; the "+" and Projeto menus become bottom drawers; Início blocks stack in one column; rows are 44 on touch |
-| 768px and up | rail and list fixed; popovers; Projetos and Ligações side by side |
+| below 768px (390 reference) | the rail and the panel move together into the left drawer, 312px, on the frame, with the mark at its top, "Fechar navegação" and no collapse button; its groups enter 30ms apart, 90ms at most (V56); the sheet is not inset; no header bar; the "+" and Projeto menus become bottom drawers; Início blocks stack in one column; rows are 44 on touch |
+| 768px and up | rail and panel fixed; from 768 to 1023px the panel opens collapsed; popovers; Projetos and Ligações side by side |
 | 1600px and up | the axis widens to `axis-wide` |
 
 ## Elevation & Depth
@@ -602,7 +610,10 @@ What moves, and how:
   goes away by itself; its height never animates, so the ones under it take its place at once.
 - **AI pieces** (tool line, trail, attachment, task panel) **and tables** move only under the
   mouse; their folding panels and new messages are at once, as below. **Skeleton** keeps its pulse.
-- **At once**: the sidebar collapsing and a place's own column, whose collapse button changes its
+- **The frame**: the sidebar's width moves in `duration-move` on `ease-enter`; the current place's
+  marker slides by its top and bottom on the two springs; the phone drawer's groups enter 30ms apart,
+  90ms at most. Nothing else in the frame stretches.
+- **At once**: a place's own column, whose collapse button changes its
   icon at once too; a folding panel (tool line, reasoning, group); a new message and arriving text
   (only the scroll to the end is smooth); a row entering or leaving a list; a page turning ready on
   the first-entry panel, whose word and dot change when the server saves, with nothing lighting up
@@ -674,9 +685,26 @@ which shadcn file it was copied from; the front matter holds their values. Their
   label; below 768px it drops "Claude " and the effort. The memory ring with "Memória N%" exists only
   where a conversation does. **(target for the memory's word)**
 - **Rail tile, list row, Nova conversa.** As in Layout: `rail-tile`, `list-row` (44 on touch) with
-  its padding, `label` in `text-2`, hover on the tile's fill, current on the lighter fill with its
-  icon in ipê and `aria-current="page"`. The account menu opens to the right of its `rail-tile`.
+  its padding, `label` in `text-2`, hover on the tile's fill, current on the current fill with its
+  icon lit and `aria-current="page"`. The account menu opens to the right of its `rail-tile`.
   **(target)**
+- **The d2 shell** (`components/layouts/hub-layout.tsx`, `HubLayout`). The frame of a page with a
+  session: the rail, the area's panel and the sheet; the route gives the mark's link, the rail's head,
+  sections and foot, and the panel, or none.
+- **App sidebar** (`components/app-sidebar.tsx`, shadcn `sidebar-07`'s `AppSidebar`). The mark, the
+  head, the sections and the foot on the rail, the panel beside them.
+- **Sidebar brand** (`components/ui/sidebar-brand.tsx`). The mark and its collapse button, and the
+  rail's sections with the sliding marker, as in Layout.
+- **Team switcher** (`components/team-switcher.tsx`, shadcn `sidebar-07`'s `TeamSwitcher`). The
+  company on the rail: the `ink` plate alone, its name read by a screen reader, opening the menu of
+  the person's companies; `TeamSwitcherFace`, wide in a panel's head, is the trigger of a Projeto's
+  picker too.
+- **Nav main** (`components/nav-main.tsx`, shadcn `sidebar-07`'s `NavMain`). `NavMain`: the rail's
+  sections, each a `rail-tile` linking to its first place, current by the section the address belongs
+  to. `NavLink`: one place of a panel's list (`nav-item`), current by the router or by `current`.
+- **Nav user** (`components/nav-user.tsx`, shadcn `sidebar-07`'s `NavUser`). The account at the
+  rail's foot: the avatar in a 40px tile, named by its label, opening to the right the menu the
+  subject gives.
 - **Block (Início).** A header row of `spacing.row` with the title in 600 and, on Projetos and
   Ligações, its way out ("Todos →"); Continuar has none, since the list beside it already holds
   every conversation. Then `block-row` rows (44 on touch) with a bottom hairline, the title at the
@@ -784,6 +812,5 @@ which shadcn file it was copied from; the front matter holds their values. Their
   focus (F6 goes to it) and at most three show. An error never goes to a toast: it stays
   beside what failed (V26). First use: "Padrão salvo", in Configurações › Modelos.
 
-The signature is the lit ipê on the graphite frame: the one fill with colour marks what is on, and
-in the sidebar the current place is a lighter tile whose icon takes the ipê, with
-`aria-current="page"`.
+The signature is the lit ipê on the frame: the one fill with colour marks what is on, and in the
+sidebar the current place is a marked tile whose icon is lit, with `aria-current="page"`.

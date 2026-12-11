@@ -1,7 +1,8 @@
 import { createFileRoute, Outlet } from '@tanstack/react-router'
 import { ActivityIcon, UsersIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Frame, FrameLink } from '../../../components/layouts/frame.tsx'
+import { Frame } from '../../../components/layouts/frame.tsx'
+import { NavLink } from '../../../components/nav-main.tsx'
 import { SidebarGroup, SidebarMenu } from '../../../components/ui/sidebar.tsx'
 import { AccountMenu } from '../../../hub/identity/components/account-menu.tsx'
 import { CentralHeader } from '../../../hub/operations/components/central-header.tsx'
@@ -22,8 +23,8 @@ function CentralFrame() {
       nav={
         <SidebarGroup>
           <SidebarMenu>
-            <FrameLink to="/operations/clients" icon={UsersIcon} label={t('list.title')} />
-            <FrameLink to="/operations/status" icon={ActivityIcon} label={t('hubStatus')} />
+            <NavLink to="/operations/clients" icon={UsersIcon} label={t('list.title')} />
+            <NavLink to="/operations/status" icon={ActivityIcon} label={t('hubStatus')} />
           </SidebarMenu>
         </SidebarGroup>
       }

@@ -254,7 +254,7 @@ export const TREATMENT_STATES: State[] = [
       // A phone keeps the bell inside the navigation.
       const menu = page.getByRole('button', { name: /^Abrir navegação/ })
       if (await menu.isVisible()) await menu.click()
-      await page.getByRole('button', { name: /^Notificações/ }).click()
+      await page.getByRole('button', { name: /^Avisos/ }).click()
       await page.getByText('venda travou').waitFor()
     },
   },

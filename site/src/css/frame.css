@@ -1,10 +1,4 @@
-/* The frame. A background keeps the page's scheme, so the frame follows the theme; what sits inside
-   it takes the dark values in both themes. */
-.navbar > *,
-.theme-doc-sidebar-container {
-  color-scheme: dark;
-}
-
+/* The frame follows the theme, and so does what sits on it (V19). */
 .navbar__title {
   font-size: 1.0625rem;
   font-weight: 650;
@@ -43,12 +37,6 @@
 
 .theme-doc-sidebar-container {
   border-right: 0 !important;
-}
-
-/* The caret is a black image; Infima inverts it only in the dark theme. */
-.theme-doc-sidebar-container,
-.navbar-sidebar {
-  --ifm-menu-link-sublist-icon-filter: invert(70%);
 }
 
 .main-wrapper main {

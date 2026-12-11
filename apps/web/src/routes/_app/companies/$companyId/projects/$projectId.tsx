@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { z } from 'zod'
-import { PhoneTopContent } from '../../../../../components/layouts/frame.tsx'
+import { PhoneTopContent } from '../../../../../components/layouts/hub-layout.tsx'
 import { PageHeader } from '../../../../../components/page-header.tsx'
 import { Preview } from '../../../../../hub/apps/components/preview/preview.tsx'
 import { projectQuery } from '../../../../../hub/projects/api/queries.ts'

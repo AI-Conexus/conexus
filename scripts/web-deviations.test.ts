@@ -182,7 +182,8 @@ const DEVIATIONS: Deviation[] = [
   {
     item: '14',
     counts: 'spacing and size values off the grid, pieces included',
-    ceiling: 4,
+    // The sidebar's edge (`after:w-[2px]`), which leaves with `Frame` (#2045, U3).
+    ceiling: 1,
     find: (tree) =>
       matches(
         tree,

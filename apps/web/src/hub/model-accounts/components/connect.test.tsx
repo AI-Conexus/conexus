@@ -94,8 +94,8 @@ test('Ligar conta: busca o fornecedor, "Ligando…", manda o corpo com a chave d
 test('"Ligando…" desliga o botão enquanto o Hub não respondeu', async () => {
   const held = Promise.withResolvers<void>()
   open([], {
-    connect: () => {
-      void held.promise
+    connect: async () => {
+      await held.promise
       return undefined
     },
   })

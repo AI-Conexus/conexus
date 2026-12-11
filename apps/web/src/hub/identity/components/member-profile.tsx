@@ -22,7 +22,7 @@ import { everyMemberQuery, sessionQuery, writeMemberProfile } from '../api/queri
 import { fieldsOf, ProfileFields, TOO_LONG } from '../utils/member-fields.ts'
 import { ActionDialog, isGone } from './member-actions.tsx'
 
-const route = getRouteApi('/_app/companies/$companyId_/settings/account')
+const route = getRouteApi('/_app/companies/$companyId/settings/account')
 
 const ID = 'job-profile'
 const READ_FAILED = i18n.t('identity:profile.unreadable')

@@ -5,7 +5,7 @@ import type { Page } from 'playwright-core'
 import { atRest } from './at-rest.ts'
 import type { Replies, Viewport } from './layout-harness.ts'
 import { DESKTOP, ok, PHONE } from './layout-harness.ts'
-import { atHome, harness, runsOf, slowed } from './motion-harness.ts'
+import { atApps, atHome, harness, runsOf, slowed } from './motion-harness.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
 import { OWNER, PROJECT_ID, PROJECT_NAME, projectsPage, startsOn } from './sweep-replies.ts'
 
@@ -31,9 +31,9 @@ function screenChange(page: Page): Promise<Record<string, number>> {
 }
 
 test('a troca de tela esmaece a folha', async () => {
-  const { page, integrations } = await atHome()
+  const { page, apps } = await atHome()
   await slowed(page)
-  await integrations.click()
+  await apps.click()
   await page.waitForFunction(() =>
     document
       .getAnimations()
@@ -47,13 +47,13 @@ test('a troca de tela esmaece a folha', async () => {
     '::view-transition-old(sheet)': 160,
     '::view-transition-new(sheet)': 160,
   })
-  assert.equal(await integrations.evaluate((one) => one === document.activeElement), true)
+  assert.equal(await apps.evaluate((one) => one === document.activeElement), true)
   assert.deepEqual(page.problems, [])
   await page.close()
 })
 
 test('uma segunda navegação por código, antes de a primeira aparecer, vale de uma vez e sem erro', async () => {
-  const { page, integrations } = await atHome()
+  const { page, apps } = await atHome()
   // The first transition's update is held while the page goes to a third screen. The click is the
   // program's: during a view transition the pointer does not reach the page.
   await page.evaluate(() => {
@@ -65,8 +65,8 @@ test('uma segunda navegação por código, antes de a primeira aparecer, vale de
       return start({
         types: types ?? [],
         update: async () => {
-          const third = document.querySelector<HTMLElement>('nav a[aria-label="Projetos"]')
-          if (third === null) throw new Error('no Projetos on the rail')
+          const third = document.querySelector<HTMLElement>('nav a[aria-label="Início"]')
+          if (third === null) throw new Error('no Início on the rail')
           third.click()
           await new Promise((done) => setTimeout(done, 200))
           await update?.()
@@ -74,9 +74,9 @@ test('uma segunda navegação por código, antes de a primeira aparecer, vale de
       })
     }
   })
-  await integrations.click()
-  await page.waitForURL((url) => url.pathname.endsWith('/projects'))
-  await page.getByRole('heading', { name: 'Projetos', level: 1 }).waitFor()
+  await apps.click()
+  await page.waitForURL((url) => url.pathname === `/companies/${COMPANY.id}`)
+  await page.getByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite)/ }).waitFor()
   await page.waitForFunction(() => !document.documentElement.matches(':active-view-transition'))
   await atRest(page)
   assert.deepEqual(page.problems, [])
@@ -86,9 +86,7 @@ test('uma segunda navegação por código, antes de a primeira aparecer, vale de
 test('com a gaveta aberta a troca é de uma vez', async () => {
   const home = await counted(PHONE)
   await home.page.getByRole('button', { name: 'Abrir navegação' }).click()
-  const link = home.page
-    .locator('[data-slot=sheet-content]')
-    .getByRole('link', { name: 'Integrações' })
+  const link = home.page.locator('[data-slot=sheet-content]').getByRole('link', { name: 'Apps' })
   await link.waitFor()
   await atRest(home.page)
   const loaded = await home.transitions()
@@ -96,7 +94,7 @@ test('com a gaveta aberta a troca é de uma vez', async () => {
   await link.click()
   const drawer = home.page.locator('[data-slot=sheet-content][data-ending-style]')
   await drawer.waitFor()
-  await home.page.getByText('Nenhuma integração ligada ainda.').waitFor()
+  await atApps(home.page)
   const leaving = await runsOf(drawer)
   assert.deepEqual([leaving.opacity?.ms, leaving.translate?.ms], [150, 150])
   assert.equal(await home.transitions(), loaded, 'the sheet fades under the drawer')
@@ -166,15 +164,15 @@ async function counted(viewport: Viewport = DESKTOP) {
   /** The control: after what must not fade, a change of area starts the first transition. */
   async function onlyTheAreaChangeFades() {
     const before = await transitions()
-    await home.integrations.click()
-    await home.page.getByText('Nenhuma integração ligada ainda.').waitFor()
+    await home.apps.click()
+    await atApps(home.page)
     assert.equal(await transitions(), before + 1)
     assert.deepEqual(home.page.problems, [])
     await home.page.close()
   }
   return {
     page: home.page,
-    integrations: home.integrations,
+    apps: home.apps,
     transitions,
     onlyTheAreaChangeFades,
   }

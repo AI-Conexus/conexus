@@ -125,7 +125,7 @@ function companyPage(role: Role, mayInviteAs: Role[], id = COMPANY.id, name = LO
       invitationsSent: 1,
     },
   ] as const
-  // The rail's Projetos link preloads its page on focus, so every company page has its Projects too.
+  // The rail's Apps link preloads its page on focus, so every company page has its Projects too.
   return {
     ...SIGNED_IN,
     ...projectsPage(id),

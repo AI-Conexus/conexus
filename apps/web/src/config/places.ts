@@ -1,0 +1,111 @@
+import type { CompanyMay } from '@conexus/hub-api'
+import type { LinkProps } from '@tanstack/react-router'
+import type { ParseKeys } from 'i18next'
+import type { LucideIcon } from 'lucide-react'
+import { DatabaseIcon, HouseIcon, LayoutGridIcon, PlugIcon, SettingsIcon } from 'lucide-react'
+
+// The Hub's places in one list (web W36), as Bulletproof React's `config/` and Mastra's nav items:
+// the rail, the drawer and the palette read them through `placesFor`, the one permission filter
+// (web W34). Configurações' sections stay in their routes (web W32). Types come from the router's
+// `LinkProps`, never from `routeTree.gen.ts`, which imports the routes that import this file.
+
+export type SectionId = 'home' | 'data' | 'apps' | 'settings'
+
+export type Place = {
+  readonly id: string
+  readonly section: SectionId
+  readonly to: LinkProps['to']
+  readonly label: ParseKeys<'common'>
+  readonly icon: LucideIcon
+  readonly needs?: keyof CompanyMay
+}
+
+export type Section = {
+  readonly id: SectionId
+  readonly slot: 'top' | 'foot'
+  readonly label: ParseKeys<'common'>
+  readonly icon: LucideIcon
+}
+
+/** The rail's sections, in their order; the foot's sit under the places, above the account. */
+export const SECTIONS: readonly Section[] = [
+  { id: 'home', slot: 'top', label: 'nav.sectionHome', icon: HouseIcon },
+  { id: 'data', slot: 'top', label: 'nav.sectionData', icon: DatabaseIcon },
+  { id: 'apps', slot: 'top', label: 'nav.sectionApps', icon: LayoutGridIcon },
+  { id: 'settings', slot: 'foot', label: 'nav.settingsShort', icon: SettingsIcon },
+]
+
+/** Each place a person reaches in the company; a section's first place is where its rail link goes. */
+export const PLACES: readonly Place[] = [
+  {
+    id: 'home',
+    section: 'home',
+    to: '/companies/$companyId',
+    label: 'nav.sectionHome',
+    icon: HouseIcon,
+  },
+  {
+    id: 'data',
+    section: 'data',
+    to: '/companies/$companyId/data',
+    label: 'nav.companyData',
+    icon: DatabaseIcon,
+  },
+  {
+    id: 'apps',
+    section: 'apps',
+    to: '/companies/$companyId/projects',
+    label: 'nav.sectionApps',
+    icon: LayoutGridIcon,
+    needs: 'build',
+  },
+  {
+    id: 'settings',
+    section: 'settings',
+    to: '/companies/$companyId/settings',
+    label: 'nav.settingsShort',
+    icon: SettingsIcon,
+  },
+  {
+    id: 'integrations',
+    section: 'settings',
+    to: '/companies/$companyId/integrations',
+    label: 'nav.integrations',
+    icon: PlugIcon,
+  },
+]
+
+/** The places this person may reach: the one permission filter (web W34, W36). */
+export function placesFor(may: CompanyMay): readonly Place[] {
+  return PLACES.filter((place) => place.needs === undefined || may[place.needs])
+}
+
+/** The sections that keep at least one place for this person. */
+export function sectionsFor(may: CompanyMay): readonly Section[] {
+  const reached = placesFor(may)
+  return SECTIONS.filter((section) => reached.some((place) => place.section === section.id))
+}
+
+/** A place's address after `/companies/$companyId`, as path segments. */
+function tailOf(place: Place): readonly string[] {
+  return (place.to ?? '').split('/').filter(Boolean).slice(2)
+}
+
+/**
+ * The place a company address belongs to: Início only for `/companies/<e>` itself, every other
+ * place by its address's prefix; undefined outside the company and for an address no place holds.
+ */
+export function placeOf(pathname: string): Place | undefined {
+  const [root, company, ...rest] = pathname.split('/').filter(Boolean)
+  if (root !== 'companies' || company === undefined) return undefined
+  if (rest.length === 0) return PLACES.find((place) => tailOf(place).length === 0)
+  return PLACES.find((place) => {
+    const tail = tailOf(place)
+    return tail.length > 0 && tail.every((segment, at) => rest[at] === segment)
+  })
+}
+
+/** The section a company address belongs to: its place's (`placeOf`). */
+export function sectionOf(pathname: string): SectionId | undefined {
+  return placeOf(pathname)?.section
+}

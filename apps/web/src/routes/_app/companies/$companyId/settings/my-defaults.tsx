@@ -5,7 +5,7 @@ import { MyDefaults } from '../../../../../hub/model-accounts/components/my-defa
 import { readOrNotFound } from '../../../../../platform/hub.ts'
 import { i18n } from '../../../../../platform/i18n.ts'
 
-export const Route = createFileRoute('/_app/companies/$companyId_/settings/my-defaults')({
+export const Route = createFileRoute('/_app/companies/$companyId/settings/my-defaults')({
   staticData: {
     section: {
       group: 'you',

@@ -41,7 +41,7 @@ export const TEAMS_TEXT = {
   onlyManager: i18n.t('identity:teams.adminOnly'),
 } as const
 
-const route = getRouteApi('/_app/companies/$companyId_/settings/teams')
+const route = getRouteApi('/_app/companies/$companyId/settings/teams')
 
 const Name = z.object({ name: z.string().trim().min(1) })
 

@@ -13,7 +13,7 @@ import { teamsQuery } from '../../../../../hub/identity/api/team-queries.ts'
 import { readOrNotFound } from '../../../../../platform/hub.ts'
 import { i18n } from '../../../../../platform/i18n.ts'
 
-export const Route = createFileRoute('/_app/companies/$companyId_/settings/access')({
+export const Route = createFileRoute('/_app/companies/$companyId/settings/access')({
   staticData: {
     section: {
       group: 'company',

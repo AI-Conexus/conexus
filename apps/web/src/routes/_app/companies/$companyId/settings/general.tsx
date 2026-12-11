@@ -3,7 +3,7 @@ import { Building2Icon } from 'lucide-react'
 import { CompanyGeneral } from '../../../../../hub/identity/components/company-general.tsx'
 import { i18n } from '../../../../../platform/i18n.ts'
 
-export const Route = createFileRoute('/_app/companies/$companyId_/settings/general')({
+export const Route = createFileRoute('/_app/companies/$companyId/settings/general')({
   staticData: {
     section: {
       group: 'company',

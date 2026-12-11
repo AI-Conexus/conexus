@@ -183,10 +183,11 @@ export const BAD_IMPORTS: Record<string, [string, string, Record<string, string>
     '../../platform/hub.ts',
     { 'apps/web/src/platform/hub.ts': PUBLIC },
   ],
+  // The newest support folder, config/ (W36): the places import no subject.
   'web-support-does-not-import-subject': [
-    'apps/web/src/components/field.ts',
-    '../hub/a/inner.ts',
-    { 'apps/web/src/hub/a/inner.ts': PUBLIC },
+    'apps/web/src/config/x.ts',
+    '../hub/identity/inner.ts',
+    { 'apps/web/src/hub/identity/inner.ts': PUBLIC },
   ],
   'access-reaches-no-owner': [
     'apps/server/src/hub/access/x.ts',

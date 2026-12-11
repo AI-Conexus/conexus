@@ -183,7 +183,7 @@
 - [Roteiro do Conexus](/docs/roadmap.md): The direction of Conexus, its 16 milestones in order, what is not done now, and where each old step went.
 - [Conexus: instructions for agents](/AGENTS.md)
 - [Conexus](/README.md)
-- [Design system: Conexus Hub, "Noite e ipê"](/DESIGN.md): A graphite frame in both themes with one sheet inset in it. Graphite has no hue; ipê is the only colour, lit only on what is on, and an edge is a shadow.
+- [Design system: Conexus Hub, "Noite e ipê"](/DESIGN.md): A frame on the canvas in light and graphite in dark, with one sheet inset in it. Graphite has no hue; ipê is the only colour, lit only on what is on, and an edge is a shadow.
 - [Product](/PRODUCT.md)
 
 ## Not documented yet

@@ -82,7 +82,7 @@ async function welcome(page: Page) {
 async function home(page: Page) {
   const bar = sidebarOf(page)
   await bar.getByText(COMPANY, { exact: true }).waitFor()
-  await bar.getByRole('link', { name: 'Configurações', exact: true }).waitFor()
+  await bar.getByRole('link', { name: 'Ajustes', exact: true }).waitFor()
   await bar.getByRole('button', { name: `Conta de ${OWNER.name}` }).waitFor()
   const card = page.getByRole('region', { name: 'Termine de preparar a empresa' })
   await card.getByText('Conta de modelo: falta').waitFor()
@@ -91,7 +91,7 @@ async function home(page: Page) {
   await page.getByRole('heading', { name: 'Encomendas', exact: true }).waitFor()
   await sidebarOf(page).getByRole('link', { name: 'Construir', exact: true }).waitFor()
   await openHome(page)
-  await page.getByRole('button', { name: 'Recolher a barra lateral' }).waitFor()
+  await page.getByRole('link', { name: 'Conexus, ir ao Início' }).waitFor()
   await page
     .getByRole('main')
     .getByRole('link', { name: /Encomendas/ })
@@ -104,7 +104,8 @@ async function settings(page: Page) {
   await page.getByRole('heading', { name: 'Contas de modelo', exact: true }).waitFor()
   const index = sidebarOf(page)
   await index.getByText('Você', { exact: true }).waitFor()
-  await index.getByText(COMPANY, { exact: true }).waitFor()
+  // The company's name is the rail's switcher too; in the index it is its group's heading.
+  await index.getByRole('heading', { name: COMPANY, exact: true }).waitFor()
   await index.getByLabel('Buscar nas configurações').fill('convite')
   await index.getByRole('link', { name: 'Pessoas e convites', exact: true }).waitFor()
   assert.equal(await index.getByRole('link', { name: 'Geral', exact: true }).count(), 0)
@@ -128,7 +129,7 @@ async function linkAccount(page: Page) {
   await page.getByRole('heading', { name: 'Contas de modelo', exact: true }).waitFor()
   await linkKey(page, 'Conta da padaria', KEY)
   await page.getByText('Conta da padaria', { exact: true }).first().waitFor()
-  await sidebarOf(page).getByRole('link', { name: 'Voltar', exact: true }).click()
+  await sidebarOf(page).getByRole('link', { name: 'Início', exact: true }).click()
   await waitForHome(page)
   assert.equal(await page.getByRole('region', { name: 'Termine de preparar a empresa' }).count(), 0)
 }
@@ -168,7 +169,7 @@ async function anaAccepts(page: Page, next: () => Promise<Parameters<typeof link
 
 /** Script step 6: the switch to Empresa A is remembered across signing out and in; then a phone. */
 async function anaSwitches(page: Page) {
-  await sidebarOf(page).getByRole('link', { name: 'Voltar', exact: true }).click()
+  await sidebarOf(page).getByRole('link', { name: 'Início', exact: true }).click()
   await waitForHome(page)
   await page.getByRole('button', { name: `Trocar de empresa. Agora: ${COMPANY}` }).click()
   await page.getByRole('menuitem', { name: 'Empresa A' }).click()

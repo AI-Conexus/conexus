@@ -14,7 +14,7 @@ import { LinkAccount } from './link-account.tsx'
 import { ModelFallbackSection } from './model-fallback.tsx'
 import { Queue } from './queue.tsx'
 
-const route = getRouteApi('/_app/companies/$companyId_/settings')
+const route = getRouteApi('/_app/companies/$companyId/settings')
 
 /** The automatic switch as a member reads it, without a way to change. */
 function ModelSettingsRead(props: { fallback: ModelFallback }) {

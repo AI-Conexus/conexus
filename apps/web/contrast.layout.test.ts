@@ -15,7 +15,7 @@ const TEXT = 4.5
 const GRAPHIC = 3
 
 /** A text token on a ground token, and the least ratio the pair must reach. */
-type Pair = { text: string; ground: string; least: number; inFrame?: true }
+type Pair = { text: string; ground: string; least: number }
 
 function on(grounds: string[], texts: string[], least: number): Pair[] {
   return grounds.flatMap((ground) => texts.map((text) => ({ text, ground, least })))
@@ -26,9 +26,10 @@ const PAIRS: Pair[] = [
   ...on(['surface', 'surface-3', 'raised'], ['accent-text'], TEXT),
   // A state's letters, on the sheet, on the tile and on what floats.
   ...on(['surface', 'surface-3', 'raised'], ['success-text', 'warning-text', 'danger-text'], TEXT),
-  // Inside the frame every colour resolves on its dark side, in both themes.
-  { text: 'text', ground: 'frame', least: TEXT, inFrame: true },
-  { text: 'text-2', ground: 'frame', least: TEXT, inFrame: true },
+  // The rail's and the panel's text on the frame, and the current place's icon on the frame and on
+  // its `surface-4` (design V19).
+  ...on(['frame'], ['text', 'text-2'], TEXT),
+  ...on(['frame', 'surface-4'], ['accent-text'], GRAPHIC),
   ...on(['accent-from', 'accent-to'], ['on-accent'], TEXT),
   { text: 'on-notice', ground: 'notice', least: TEXT },
   { text: 'on-ink', ground: 'ink', least: TEXT },
@@ -70,10 +71,7 @@ test('cada par se lê nos dois temas', async () => {
           const ground = document.createElement('div')
           const text = document.createElement('span')
           ground.style.backgroundColor = `var(--color-${pair.ground})`
-          // A text utility resolves on its own element, so the frame's text takes its dark side.
-          if (pair.inFrame) ground.className = 'scheme-dark'
-          if (pair.inFrame) text.className = `text-${pair.text}`
-          else text.style.color = `var(--color-${pair.text})`
+          text.style.color = `var(--color-${pair.text})`
           ground.append(text)
           document.body.append(ground)
           const colours = [

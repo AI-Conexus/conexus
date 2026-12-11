@@ -62,7 +62,7 @@ export function timesOf(runs: Record<string, Run>) {
   )
 }
 
-/** The owner's Início, with Integrações one click away on the rail, or in the phone's drawer. */
+/** The owner's Início, with Apps one click away on the rail, or in the phone's drawer. */
 export async function atHome(more: Replies = {}, viewport: Viewport = DESKTOP) {
   const state = INTEGRATIONS_STATES.find((one) => one.name === 'Integrações vazia do dono')
   if (state === undefined) throw new Error('the empty Integrações state is gone')
@@ -77,9 +77,14 @@ export async function atHome(more: Replies = {}, viewport: Viewport = DESKTOP) {
     },
   })
   await atRest(page)
-  const integrations = page
+  const apps = page
     .getByRole('navigation', { name: 'Navegação' })
-    .getByRole('link', { name: 'Integrações' })
-  if (viewport === DESKTOP) await integrations.waitFor()
-  return { page, integrations }
+    .getByRole('link', { name: 'Apps' })
+  if (viewport === DESKTOP) await apps.waitFor()
+  return { page, apps }
+}
+
+/** Apps opened: the company's Projetos, the page `atHome`'s link leads to. */
+export function atApps(page: Page) {
+  return page.getByRole('heading', { name: 'Projetos', level: 1 }).waitFor()
 }

@@ -23,7 +23,7 @@ import { copiedTablesQuery, dataGrantsQuery, treatedTablesQuery } from '../api/q
 import type { Lake, System, Target } from './choices.tsx'
 import { LakeChoice, SystemChoice } from './choices.tsx'
 
-const route = getRouteApi('/_app/companies/$companyId_/settings/access')
+const route = getRouteApi('/_app/companies/$companyId/settings/access')
 
 const NO_LAKE: LakeAccess = {
   bronze: { kind: 'NONE' },

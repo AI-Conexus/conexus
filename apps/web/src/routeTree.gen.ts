@@ -18,7 +18,7 @@ import { Route as PublicAppsOpenRouteImport } from './routes/_public/apps/open.t
 import { Route as PublicConnectionLinksSecretRouteImport } from './routes/_public/connection-links/$secret.tsx'
 import { Route as PublicInvitationsInvitationIdRouteImport } from './routes/_public/invitations/$invitationId.tsx'
 import { Route as AppCompaniesCompanyIdIndexRouteImport } from './routes/_app/companies/$companyId/index.tsx'
-import { Route as AppCompaniesCompanyIdSettingsRouteRouteImport } from './routes/_app/companies/$companyId_/settings/route.tsx'
+import { Route as AppCompaniesCompanyIdSettingsRouteRouteImport } from './routes/_app/companies/$companyId/settings/route.tsx'
 import { Route as AppCompaniesCompanyIdWelcomeRouteRouteImport } from './routes/_app/companies/$companyId_/welcome/route.tsx'
 import { Route as AppOperationsClientsIndexRouteImport } from './routes/_app/operations/clients/index.tsx'
 import { Route as AppOperationsClientsCompanyIdRouteImport } from './routes/_app/operations/clients/$companyId.tsx'
@@ -32,18 +32,18 @@ import { Route as AppCompaniesCompanyIdIntegrationsIndexRouteImport } from './ro
 import { Route as AppCompaniesCompanyIdIntegrationsConnectionIdRouteImport } from './routes/_app/companies/$companyId/integrations.$connectionId.tsx'
 import { Route as AppCompaniesCompanyIdProjectsIndexRouteImport } from './routes/_app/companies/$companyId/projects/index.tsx'
 import { Route as AppCompaniesCompanyIdProjectsProjectIdRouteImport } from './routes/_app/companies/$companyId/projects/$projectId.tsx'
-import { Route as AppCompaniesCompanyIdSettingsIndexRouteImport } from './routes/_app/companies/$companyId_/settings/index.tsx'
-import { Route as AppCompaniesCompanyIdSettingsAccessRouteImport } from './routes/_app/companies/$companyId_/settings/access.tsx'
-import { Route as AppCompaniesCompanyIdSettingsAccountRouteImport } from './routes/_app/companies/$companyId_/settings/account.tsx'
-import { Route as AppCompaniesCompanyIdSettingsDataReadsRouteImport } from './routes/_app/companies/$companyId_/settings/data-reads.tsx'
-import { Route as AppCompaniesCompanyIdSettingsDefaultsRouteImport } from './routes/_app/companies/$companyId_/settings/defaults.tsx'
-import { Route as AppCompaniesCompanyIdSettingsGeneralRouteImport } from './routes/_app/companies/$companyId_/settings/general.tsx'
-import { Route as AppCompaniesCompanyIdSettingsModelAccountsRouteImport } from './routes/_app/companies/$companyId_/settings/model-accounts.tsx'
-import { Route as AppCompaniesCompanyIdSettingsMyDefaultsRouteImport } from './routes/_app/companies/$companyId_/settings/my-defaults.tsx'
-import { Route as AppCompaniesCompanyIdSettingsNetworkRouteImport } from './routes/_app/companies/$companyId_/settings/network.tsx'
-import { Route as AppCompaniesCompanyIdSettingsObservationalMemoryRouteImport } from './routes/_app/companies/$companyId_/settings/observational-memory.tsx'
-import { Route as AppCompaniesCompanyIdSettingsPeopleRouteImport } from './routes/_app/companies/$companyId_/settings/people.tsx'
-import { Route as AppCompaniesCompanyIdSettingsTeamsRouteImport } from './routes/_app/companies/$companyId_/settings/teams.tsx'
+import { Route as AppCompaniesCompanyIdSettingsIndexRouteImport } from './routes/_app/companies/$companyId/settings/index.tsx'
+import { Route as AppCompaniesCompanyIdSettingsAccessRouteImport } from './routes/_app/companies/$companyId/settings/access.tsx'
+import { Route as AppCompaniesCompanyIdSettingsAccountRouteImport } from './routes/_app/companies/$companyId/settings/account.tsx'
+import { Route as AppCompaniesCompanyIdSettingsDataReadsRouteImport } from './routes/_app/companies/$companyId/settings/data-reads.tsx'
+import { Route as AppCompaniesCompanyIdSettingsDefaultsRouteImport } from './routes/_app/companies/$companyId/settings/defaults.tsx'
+import { Route as AppCompaniesCompanyIdSettingsGeneralRouteImport } from './routes/_app/companies/$companyId/settings/general.tsx'
+import { Route as AppCompaniesCompanyIdSettingsModelAccountsRouteImport } from './routes/_app/companies/$companyId/settings/model-accounts.tsx'
+import { Route as AppCompaniesCompanyIdSettingsMyDefaultsRouteImport } from './routes/_app/companies/$companyId/settings/my-defaults.tsx'
+import { Route as AppCompaniesCompanyIdSettingsNetworkRouteImport } from './routes/_app/companies/$companyId/settings/network.tsx'
+import { Route as AppCompaniesCompanyIdSettingsObservationalMemoryRouteImport } from './routes/_app/companies/$companyId/settings/observational-memory.tsx'
+import { Route as AppCompaniesCompanyIdSettingsPeopleRouteImport } from './routes/_app/companies/$companyId/settings/people.tsx'
+import { Route as AppCompaniesCompanyIdSettingsTeamsRouteImport } from './routes/_app/companies/$companyId/settings/teams.tsx'
 import { Route as AppCompaniesCompanyIdWelcomeIndexRouteImport } from './routes/_app/companies/$companyId_/welcome/index.tsx'
 import { Route as AppCompaniesCompanyIdWelcomeCompanyRouteImport } from './routes/_app/companies/$companyId_/welcome/company.tsx'
 import { Route as AppCompaniesCompanyIdWelcomeModelAccountRouteImport } from './routes/_app/companies/$companyId_/welcome/model-account.tsx'
@@ -139,9 +139,9 @@ const AppCompaniesCompanyIdIndexRoute =
   } as any)
 const AppCompaniesCompanyIdSettingsRouteRoute =
   AppCompaniesCompanyIdSettingsRouteRouteImport.update({
-    id: '/companies/$companyId_/settings',
-    path: '/companies/$companyId/settings',
-    getParentRoute: () => AppRouteRoute,
+    id: '/settings',
+    path: '/settings',
+    getParentRoute: () => AppCompaniesCompanyIdRouteRoute,
   } as any)
 const AppCompaniesCompanyIdWelcomeRouteRoute =
   AppCompaniesCompanyIdWelcomeRouteRouteImport.update({
@@ -506,7 +506,7 @@ export interface FileRoutesById {
   '/_public/connection-links/$secret': typeof PublicConnectionLinksSecretRoute
   '/_public/invitations/$invitationId': typeof PublicInvitationsInvitationIdRoute
   '/_app/operations/': typeof AppOperationsIndexRoute
-  '/_app/companies/$companyId_/settings': typeof AppCompaniesCompanyIdSettingsRouteRouteWithChildren
+  '/_app/companies/$companyId/settings': typeof AppCompaniesCompanyIdSettingsRouteRouteWithChildren
   '/_app/companies/$companyId_/welcome': typeof AppCompaniesCompanyIdWelcomeRouteRouteWithChildren
   '/_app/operations/clients/$companyId': typeof AppOperationsClientsCompanyIdRoute
   '/_app/operations/clients/new': typeof AppOperationsClientsNewRoute
@@ -517,17 +517,17 @@ export interface FileRoutesById {
   '/_app/companies/$companyId/data/explorer': typeof AppCompaniesCompanyIdDataExplorerRoute
   '/_app/companies/$companyId/integrations/$connectionId': typeof AppCompaniesCompanyIdIntegrationsConnectionIdRoute
   '/_app/companies/$companyId/projects/$projectId': typeof AppCompaniesCompanyIdProjectsProjectIdRoute
-  '/_app/companies/$companyId_/settings/access': typeof AppCompaniesCompanyIdSettingsAccessRoute
-  '/_app/companies/$companyId_/settings/account': typeof AppCompaniesCompanyIdSettingsAccountRoute
-  '/_app/companies/$companyId_/settings/data-reads': typeof AppCompaniesCompanyIdSettingsDataReadsRoute
-  '/_app/companies/$companyId_/settings/defaults': typeof AppCompaniesCompanyIdSettingsDefaultsRoute
-  '/_app/companies/$companyId_/settings/general': typeof AppCompaniesCompanyIdSettingsGeneralRoute
-  '/_app/companies/$companyId_/settings/model-accounts': typeof AppCompaniesCompanyIdSettingsModelAccountsRoute
-  '/_app/companies/$companyId_/settings/my-defaults': typeof AppCompaniesCompanyIdSettingsMyDefaultsRoute
-  '/_app/companies/$companyId_/settings/network': typeof AppCompaniesCompanyIdSettingsNetworkRoute
-  '/_app/companies/$companyId_/settings/observational-memory': typeof AppCompaniesCompanyIdSettingsObservationalMemoryRoute
-  '/_app/companies/$companyId_/settings/people': typeof AppCompaniesCompanyIdSettingsPeopleRoute
-  '/_app/companies/$companyId_/settings/teams': typeof AppCompaniesCompanyIdSettingsTeamsRoute
+  '/_app/companies/$companyId/settings/access': typeof AppCompaniesCompanyIdSettingsAccessRoute
+  '/_app/companies/$companyId/settings/account': typeof AppCompaniesCompanyIdSettingsAccountRoute
+  '/_app/companies/$companyId/settings/data-reads': typeof AppCompaniesCompanyIdSettingsDataReadsRoute
+  '/_app/companies/$companyId/settings/defaults': typeof AppCompaniesCompanyIdSettingsDefaultsRoute
+  '/_app/companies/$companyId/settings/general': typeof AppCompaniesCompanyIdSettingsGeneralRoute
+  '/_app/companies/$companyId/settings/model-accounts': typeof AppCompaniesCompanyIdSettingsModelAccountsRoute
+  '/_app/companies/$companyId/settings/my-defaults': typeof AppCompaniesCompanyIdSettingsMyDefaultsRoute
+  '/_app/companies/$companyId/settings/network': typeof AppCompaniesCompanyIdSettingsNetworkRoute
+  '/_app/companies/$companyId/settings/observational-memory': typeof AppCompaniesCompanyIdSettingsObservationalMemoryRoute
+  '/_app/companies/$companyId/settings/people': typeof AppCompaniesCompanyIdSettingsPeopleRoute
+  '/_app/companies/$companyId/settings/teams': typeof AppCompaniesCompanyIdSettingsTeamsRoute
   '/_app/companies/$companyId_/welcome/company': typeof AppCompaniesCompanyIdWelcomeCompanyRoute
   '/_app/companies/$companyId_/welcome/model-account': typeof AppCompaniesCompanyIdWelcomeModelAccountRoute
   '/_app/companies/$companyId_/welcome/team': typeof AppCompaniesCompanyIdWelcomeTeamRoute
@@ -535,7 +535,7 @@ export interface FileRoutesById {
   '/_app/companies/$companyId/data/': typeof AppCompaniesCompanyIdDataIndexRoute
   '/_app/companies/$companyId/integrations/': typeof AppCompaniesCompanyIdIntegrationsIndexRoute
   '/_app/companies/$companyId/projects/': typeof AppCompaniesCompanyIdProjectsIndexRoute
-  '/_app/companies/$companyId_/settings/': typeof AppCompaniesCompanyIdSettingsIndexRoute
+  '/_app/companies/$companyId/settings/': typeof AppCompaniesCompanyIdSettingsIndexRoute
   '/_app/companies/$companyId_/welcome/': typeof AppCompaniesCompanyIdWelcomeIndexRoute
   '/_app/companies/$companyId/data/business/$modelId': typeof AppCompaniesCompanyIdDataBusinessModelIdRoute
   '/_app/companies/$companyId/data/lake/$tableId': typeof AppCompaniesCompanyIdDataLakeTableIdRoute
@@ -673,7 +673,7 @@ export interface FileRouteTypes {
     | '/_public/connection-links/$secret'
     | '/_public/invitations/$invitationId'
     | '/_app/operations/'
-    | '/_app/companies/$companyId_/settings'
+    | '/_app/companies/$companyId/settings'
     | '/_app/companies/$companyId_/welcome'
     | '/_app/operations/clients/$companyId'
     | '/_app/operations/clients/new'
@@ -684,17 +684,17 @@ export interface FileRouteTypes {
     | '/_app/companies/$companyId/data/explorer'
     | '/_app/companies/$companyId/integrations/$connectionId'
     | '/_app/companies/$companyId/projects/$projectId'
-    | '/_app/companies/$companyId_/settings/access'
-    | '/_app/companies/$companyId_/settings/account'
-    | '/_app/companies/$companyId_/settings/data-reads'
-    | '/_app/companies/$companyId_/settings/defaults'
-    | '/_app/companies/$companyId_/settings/general'
-    | '/_app/companies/$companyId_/settings/model-accounts'
-    | '/_app/companies/$companyId_/settings/my-defaults'
-    | '/_app/companies/$companyId_/settings/network'
-    | '/_app/companies/$companyId_/settings/observational-memory'
-    | '/_app/companies/$companyId_/settings/people'
-    | '/_app/companies/$companyId_/settings/teams'
+    | '/_app/companies/$companyId/settings/access'
+    | '/_app/companies/$companyId/settings/account'
+    | '/_app/companies/$companyId/settings/data-reads'
+    | '/_app/companies/$companyId/settings/defaults'
+    | '/_app/companies/$companyId/settings/general'
+    | '/_app/companies/$companyId/settings/model-accounts'
+    | '/_app/companies/$companyId/settings/my-defaults'
+    | '/_app/companies/$companyId/settings/network'
+    | '/_app/companies/$companyId/settings/observational-memory'
+    | '/_app/companies/$companyId/settings/people'
+    | '/_app/companies/$companyId/settings/teams'
     | '/_app/companies/$companyId_/welcome/company'
     | '/_app/companies/$companyId_/welcome/model-account'
     | '/_app/companies/$companyId_/welcome/team'
@@ -702,7 +702,7 @@ export interface FileRouteTypes {
     | '/_app/companies/$companyId/data/'
     | '/_app/companies/$companyId/integrations/'
     | '/_app/companies/$companyId/projects/'
-    | '/_app/companies/$companyId_/settings/'
+    | '/_app/companies/$companyId/settings/'
     | '/_app/companies/$companyId_/welcome/'
     | '/_app/companies/$companyId/data/business/$modelId'
     | '/_app/companies/$companyId/data/lake/$tableId'
@@ -829,12 +829,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCompaniesCompanyIdIndexRouteImport
       parentRoute: typeof AppCompaniesCompanyIdRouteRoute
     }
-    '/_app/companies/$companyId_/settings': {
-      id: '/_app/companies/$companyId_/settings'
-      path: '/companies/$companyId/settings'
+    '/_app/companies/$companyId/settings': {
+      id: '/_app/companies/$companyId/settings'
+      path: '/settings'
       fullPath: '/companies/$companyId/settings'
       preLoaderRoute: typeof AppCompaniesCompanyIdSettingsRouteRouteImport
-      parentRoute: typeof AppRouteRoute
+      parentRoute: typeof AppCompaniesCompanyIdRouteRoute
     }
     '/_app/companies/$companyId_/welcome': {
       id: '/_app/companies/$companyId_/welcome'
@@ -927,85 +927,85 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCompaniesCompanyIdProjectsProjectIdRouteImport
       parentRoute: typeof AppCompaniesCompanyIdRouteRoute
     }
-    '/_app/companies/$companyId_/settings/': {
-      id: '/_app/companies/$companyId_/settings/'
+    '/_app/companies/$companyId/settings/': {
+      id: '/_app/companies/$companyId/settings/'
       path: '/'
       fullPath: '/companies/$companyId/settings/'
       preLoaderRoute: typeof AppCompaniesCompanyIdSettingsIndexRouteImport
       parentRoute: typeof AppCompaniesCompanyIdSettingsRouteRoute
     }
-    '/_app/companies/$companyId_/settings/access': {
-      id: '/_app/companies/$companyId_/settings/access'
+    '/_app/companies/$companyId/settings/access': {
+      id: '/_app/companies/$companyId/settings/access'
       path: '/access'
       fullPath: '/companies/$companyId/settings/access'
       preLoaderRoute: typeof AppCompaniesCompanyIdSettingsAccessRouteImport
       parentRoute: typeof AppCompaniesCompanyIdSettingsRouteRoute
     }
-    '/_app/companies/$companyId_/settings/account': {
-      id: '/_app/companies/$companyId_/settings/account'
+    '/_app/companies/$companyId/settings/account': {
+      id: '/_app/companies/$companyId/settings/account'
       path: '/account'
       fullPath: '/companies/$companyId/settings/account'
       preLoaderRoute: typeof AppCompaniesCompanyIdSettingsAccountRouteImport
       parentRoute: typeof AppCompaniesCompanyIdSettingsRouteRoute
     }
-    '/_app/companies/$companyId_/settings/data-reads': {
-      id: '/_app/companies/$companyId_/settings/data-reads'
+    '/_app/companies/$companyId/settings/data-reads': {
+      id: '/_app/companies/$companyId/settings/data-reads'
       path: '/data-reads'
       fullPath: '/companies/$companyId/settings/data-reads'
       preLoaderRoute: typeof AppCompaniesCompanyIdSettingsDataReadsRouteImport
       parentRoute: typeof AppCompaniesCompanyIdSettingsRouteRoute
     }
-    '/_app/companies/$companyId_/settings/defaults': {
-      id: '/_app/companies/$companyId_/settings/defaults'
+    '/_app/companies/$companyId/settings/defaults': {
+      id: '/_app/companies/$companyId/settings/defaults'
       path: '/defaults'
       fullPath: '/companies/$companyId/settings/defaults'
       preLoaderRoute: typeof AppCompaniesCompanyIdSettingsDefaultsRouteImport
       parentRoute: typeof AppCompaniesCompanyIdSettingsRouteRoute
     }
-    '/_app/companies/$companyId_/settings/general': {
-      id: '/_app/companies/$companyId_/settings/general'
+    '/_app/companies/$companyId/settings/general': {
+      id: '/_app/companies/$companyId/settings/general'
       path: '/general'
       fullPath: '/companies/$companyId/settings/general'
       preLoaderRoute: typeof AppCompaniesCompanyIdSettingsGeneralRouteImport
       parentRoute: typeof AppCompaniesCompanyIdSettingsRouteRoute
     }
-    '/_app/companies/$companyId_/settings/model-accounts': {
-      id: '/_app/companies/$companyId_/settings/model-accounts'
+    '/_app/companies/$companyId/settings/model-accounts': {
+      id: '/_app/companies/$companyId/settings/model-accounts'
       path: '/model-accounts'
       fullPath: '/companies/$companyId/settings/model-accounts'
       preLoaderRoute: typeof AppCompaniesCompanyIdSettingsModelAccountsRouteImport
       parentRoute: typeof AppCompaniesCompanyIdSettingsRouteRoute
     }
-    '/_app/companies/$companyId_/settings/my-defaults': {
-      id: '/_app/companies/$companyId_/settings/my-defaults'
+    '/_app/companies/$companyId/settings/my-defaults': {
+      id: '/_app/companies/$companyId/settings/my-defaults'
       path: '/my-defaults'
       fullPath: '/companies/$companyId/settings/my-defaults'
       preLoaderRoute: typeof AppCompaniesCompanyIdSettingsMyDefaultsRouteImport
       parentRoute: typeof AppCompaniesCompanyIdSettingsRouteRoute
     }
-    '/_app/companies/$companyId_/settings/network': {
-      id: '/_app/companies/$companyId_/settings/network'
+    '/_app/companies/$companyId/settings/network': {
+      id: '/_app/companies/$companyId/settings/network'
       path: '/network'
       fullPath: '/companies/$companyId/settings/network'
       preLoaderRoute: typeof AppCompaniesCompanyIdSettingsNetworkRouteImport
       parentRoute: typeof AppCompaniesCompanyIdSettingsRouteRoute
     }
-    '/_app/companies/$companyId_/settings/observational-memory': {
-      id: '/_app/companies/$companyId_/settings/observational-memory'
+    '/_app/companies/$companyId/settings/observational-memory': {
+      id: '/_app/companies/$companyId/settings/observational-memory'
       path: '/observational-memory'
       fullPath: '/companies/$companyId/settings/observational-memory'
       preLoaderRoute: typeof AppCompaniesCompanyIdSettingsObservationalMemoryRouteImport
       parentRoute: typeof AppCompaniesCompanyIdSettingsRouteRoute
     }
-    '/_app/companies/$companyId_/settings/people': {
-      id: '/_app/companies/$companyId_/settings/people'
+    '/_app/companies/$companyId/settings/people': {
+      id: '/_app/companies/$companyId/settings/people'
       path: '/people'
       fullPath: '/companies/$companyId/settings/people'
       preLoaderRoute: typeof AppCompaniesCompanyIdSettingsPeopleRouteImport
       parentRoute: typeof AppCompaniesCompanyIdSettingsRouteRoute
     }
-    '/_app/companies/$companyId_/settings/teams': {
-      id: '/_app/companies/$companyId_/settings/teams'
+    '/_app/companies/$companyId/settings/teams': {
+      id: '/_app/companies/$companyId/settings/teams'
       path: '/teams'
       fullPath: '/companies/$companyId/settings/teams'
       preLoaderRoute: typeof AppCompaniesCompanyIdSettingsTeamsRouteImport
@@ -1138,90 +1138,6 @@ const AppOperationsRouteRouteChildren: AppOperationsRouteRouteChildren = {
 const AppOperationsRouteRouteWithChildren =
   AppOperationsRouteRoute._addFileChildren(AppOperationsRouteRouteChildren)
 
-interface AppCompaniesCompanyIdProjectsProjectIdDataRouteChildren {
-  AppCompaniesCompanyIdProjectsProjectIdDataTableRoute: typeof AppCompaniesCompanyIdProjectsProjectIdDataTableRoute
-  AppCompaniesCompanyIdProjectsProjectIdDataIndexRoute: typeof AppCompaniesCompanyIdProjectsProjectIdDataIndexRoute
-  AppCompaniesCompanyIdProjectsProjectIdDataCopiesTableRoute: typeof AppCompaniesCompanyIdProjectsProjectIdDataCopiesTableRoute
-}
-
-const AppCompaniesCompanyIdProjectsProjectIdDataRouteChildren: AppCompaniesCompanyIdProjectsProjectIdDataRouteChildren =
-  {
-    AppCompaniesCompanyIdProjectsProjectIdDataTableRoute:
-      AppCompaniesCompanyIdProjectsProjectIdDataTableRoute,
-    AppCompaniesCompanyIdProjectsProjectIdDataIndexRoute:
-      AppCompaniesCompanyIdProjectsProjectIdDataIndexRoute,
-    AppCompaniesCompanyIdProjectsProjectIdDataCopiesTableRoute:
-      AppCompaniesCompanyIdProjectsProjectIdDataCopiesTableRoute,
-  }
-
-const AppCompaniesCompanyIdProjectsProjectIdDataRouteWithChildren =
-  AppCompaniesCompanyIdProjectsProjectIdDataRoute._addFileChildren(
-    AppCompaniesCompanyIdProjectsProjectIdDataRouteChildren,
-  )
-
-interface AppCompaniesCompanyIdRouteRouteChildren {
-  AppCompaniesCompanyIdIndexRoute: typeof AppCompaniesCompanyIdIndexRoute
-  AppCompaniesCompanyIdCopiesCopyIdRoute: typeof AppCompaniesCompanyIdCopiesCopyIdRoute
-  AppCompaniesCompanyIdDataCopyIdRoute: typeof AppCompaniesCompanyIdDataCopyIdRoute
-  AppCompaniesCompanyIdDataExplorerRoute: typeof AppCompaniesCompanyIdDataExplorerRoute
-  AppCompaniesCompanyIdIntegrationsConnectionIdRoute: typeof AppCompaniesCompanyIdIntegrationsConnectionIdRoute
-  AppCompaniesCompanyIdProjectsProjectIdRoute: typeof AppCompaniesCompanyIdProjectsProjectIdRoute
-  AppCompaniesCompanyIdCopiesIndexRoute: typeof AppCompaniesCompanyIdCopiesIndexRoute
-  AppCompaniesCompanyIdDataIndexRoute: typeof AppCompaniesCompanyIdDataIndexRoute
-  AppCompaniesCompanyIdIntegrationsIndexRoute: typeof AppCompaniesCompanyIdIntegrationsIndexRoute
-  AppCompaniesCompanyIdProjectsIndexRoute: typeof AppCompaniesCompanyIdProjectsIndexRoute
-  AppCompaniesCompanyIdDataBusinessModelIdRoute: typeof AppCompaniesCompanyIdDataBusinessModelIdRoute
-  AppCompaniesCompanyIdDataLakeTableIdRoute: typeof AppCompaniesCompanyIdDataLakeTableIdRoute
-  AppCompaniesCompanyIdDataTreatedNameRoute: typeof AppCompaniesCompanyIdDataTreatedNameRoute
-  AppCompaniesCompanyIdProjectsProjectIdAboutRoute: typeof AppCompaniesCompanyIdProjectsProjectIdAboutRoute
-  AppCompaniesCompanyIdProjectsProjectIdAccessRoute: typeof AppCompaniesCompanyIdProjectsProjectIdAccessRoute
-  AppCompaniesCompanyIdProjectsProjectIdDataRoute: typeof AppCompaniesCompanyIdProjectsProjectIdDataRouteWithChildren
-  AppCompaniesCompanyIdProjectsProjectIdIntegrationsRoute: typeof AppCompaniesCompanyIdProjectsProjectIdIntegrationsRoute
-  AppCompaniesCompanyIdProjectsProjectIdPeopleRoute: typeof AppCompaniesCompanyIdProjectsProjectIdPeopleRoute
-}
-
-const AppCompaniesCompanyIdRouteRouteChildren: AppCompaniesCompanyIdRouteRouteChildren =
-  {
-    AppCompaniesCompanyIdIndexRoute: AppCompaniesCompanyIdIndexRoute,
-    AppCompaniesCompanyIdCopiesCopyIdRoute:
-      AppCompaniesCompanyIdCopiesCopyIdRoute,
-    AppCompaniesCompanyIdDataCopyIdRoute: AppCompaniesCompanyIdDataCopyIdRoute,
-    AppCompaniesCompanyIdDataExplorerRoute:
-      AppCompaniesCompanyIdDataExplorerRoute,
-    AppCompaniesCompanyIdIntegrationsConnectionIdRoute:
-      AppCompaniesCompanyIdIntegrationsConnectionIdRoute,
-    AppCompaniesCompanyIdProjectsProjectIdRoute:
-      AppCompaniesCompanyIdProjectsProjectIdRoute,
-    AppCompaniesCompanyIdCopiesIndexRoute:
-      AppCompaniesCompanyIdCopiesIndexRoute,
-    AppCompaniesCompanyIdDataIndexRoute: AppCompaniesCompanyIdDataIndexRoute,
-    AppCompaniesCompanyIdIntegrationsIndexRoute:
-      AppCompaniesCompanyIdIntegrationsIndexRoute,
-    AppCompaniesCompanyIdProjectsIndexRoute:
-      AppCompaniesCompanyIdProjectsIndexRoute,
-    AppCompaniesCompanyIdDataBusinessModelIdRoute:
-      AppCompaniesCompanyIdDataBusinessModelIdRoute,
-    AppCompaniesCompanyIdDataLakeTableIdRoute:
-      AppCompaniesCompanyIdDataLakeTableIdRoute,
-    AppCompaniesCompanyIdDataTreatedNameRoute:
-      AppCompaniesCompanyIdDataTreatedNameRoute,
-    AppCompaniesCompanyIdProjectsProjectIdAboutRoute:
-      AppCompaniesCompanyIdProjectsProjectIdAboutRoute,
-    AppCompaniesCompanyIdProjectsProjectIdAccessRoute:
-      AppCompaniesCompanyIdProjectsProjectIdAccessRoute,
-    AppCompaniesCompanyIdProjectsProjectIdDataRoute:
-      AppCompaniesCompanyIdProjectsProjectIdDataRouteWithChildren,
-    AppCompaniesCompanyIdProjectsProjectIdIntegrationsRoute:
-      AppCompaniesCompanyIdProjectsProjectIdIntegrationsRoute,
-    AppCompaniesCompanyIdProjectsProjectIdPeopleRoute:
-      AppCompaniesCompanyIdProjectsProjectIdPeopleRoute,
-  }
-
-const AppCompaniesCompanyIdRouteRouteWithChildren =
-  AppCompaniesCompanyIdRouteRoute._addFileChildren(
-    AppCompaniesCompanyIdRouteRouteChildren,
-  )
-
 interface AppCompaniesCompanyIdSettingsRouteRouteChildren {
   AppCompaniesCompanyIdSettingsAccessRoute: typeof AppCompaniesCompanyIdSettingsAccessRoute
   AppCompaniesCompanyIdSettingsAccountRoute: typeof AppCompaniesCompanyIdSettingsAccountRoute
@@ -1270,6 +1186,93 @@ const AppCompaniesCompanyIdSettingsRouteRouteWithChildren =
     AppCompaniesCompanyIdSettingsRouteRouteChildren,
   )
 
+interface AppCompaniesCompanyIdProjectsProjectIdDataRouteChildren {
+  AppCompaniesCompanyIdProjectsProjectIdDataTableRoute: typeof AppCompaniesCompanyIdProjectsProjectIdDataTableRoute
+  AppCompaniesCompanyIdProjectsProjectIdDataIndexRoute: typeof AppCompaniesCompanyIdProjectsProjectIdDataIndexRoute
+  AppCompaniesCompanyIdProjectsProjectIdDataCopiesTableRoute: typeof AppCompaniesCompanyIdProjectsProjectIdDataCopiesTableRoute
+}
+
+const AppCompaniesCompanyIdProjectsProjectIdDataRouteChildren: AppCompaniesCompanyIdProjectsProjectIdDataRouteChildren =
+  {
+    AppCompaniesCompanyIdProjectsProjectIdDataTableRoute:
+      AppCompaniesCompanyIdProjectsProjectIdDataTableRoute,
+    AppCompaniesCompanyIdProjectsProjectIdDataIndexRoute:
+      AppCompaniesCompanyIdProjectsProjectIdDataIndexRoute,
+    AppCompaniesCompanyIdProjectsProjectIdDataCopiesTableRoute:
+      AppCompaniesCompanyIdProjectsProjectIdDataCopiesTableRoute,
+  }
+
+const AppCompaniesCompanyIdProjectsProjectIdDataRouteWithChildren =
+  AppCompaniesCompanyIdProjectsProjectIdDataRoute._addFileChildren(
+    AppCompaniesCompanyIdProjectsProjectIdDataRouteChildren,
+  )
+
+interface AppCompaniesCompanyIdRouteRouteChildren {
+  AppCompaniesCompanyIdSettingsRouteRoute: typeof AppCompaniesCompanyIdSettingsRouteRouteWithChildren
+  AppCompaniesCompanyIdIndexRoute: typeof AppCompaniesCompanyIdIndexRoute
+  AppCompaniesCompanyIdCopiesCopyIdRoute: typeof AppCompaniesCompanyIdCopiesCopyIdRoute
+  AppCompaniesCompanyIdDataCopyIdRoute: typeof AppCompaniesCompanyIdDataCopyIdRoute
+  AppCompaniesCompanyIdDataExplorerRoute: typeof AppCompaniesCompanyIdDataExplorerRoute
+  AppCompaniesCompanyIdIntegrationsConnectionIdRoute: typeof AppCompaniesCompanyIdIntegrationsConnectionIdRoute
+  AppCompaniesCompanyIdProjectsProjectIdRoute: typeof AppCompaniesCompanyIdProjectsProjectIdRoute
+  AppCompaniesCompanyIdCopiesIndexRoute: typeof AppCompaniesCompanyIdCopiesIndexRoute
+  AppCompaniesCompanyIdDataIndexRoute: typeof AppCompaniesCompanyIdDataIndexRoute
+  AppCompaniesCompanyIdIntegrationsIndexRoute: typeof AppCompaniesCompanyIdIntegrationsIndexRoute
+  AppCompaniesCompanyIdProjectsIndexRoute: typeof AppCompaniesCompanyIdProjectsIndexRoute
+  AppCompaniesCompanyIdDataBusinessModelIdRoute: typeof AppCompaniesCompanyIdDataBusinessModelIdRoute
+  AppCompaniesCompanyIdDataLakeTableIdRoute: typeof AppCompaniesCompanyIdDataLakeTableIdRoute
+  AppCompaniesCompanyIdDataTreatedNameRoute: typeof AppCompaniesCompanyIdDataTreatedNameRoute
+  AppCompaniesCompanyIdProjectsProjectIdAboutRoute: typeof AppCompaniesCompanyIdProjectsProjectIdAboutRoute
+  AppCompaniesCompanyIdProjectsProjectIdAccessRoute: typeof AppCompaniesCompanyIdProjectsProjectIdAccessRoute
+  AppCompaniesCompanyIdProjectsProjectIdDataRoute: typeof AppCompaniesCompanyIdProjectsProjectIdDataRouteWithChildren
+  AppCompaniesCompanyIdProjectsProjectIdIntegrationsRoute: typeof AppCompaniesCompanyIdProjectsProjectIdIntegrationsRoute
+  AppCompaniesCompanyIdProjectsProjectIdPeopleRoute: typeof AppCompaniesCompanyIdProjectsProjectIdPeopleRoute
+}
+
+const AppCompaniesCompanyIdRouteRouteChildren: AppCompaniesCompanyIdRouteRouteChildren =
+  {
+    AppCompaniesCompanyIdSettingsRouteRoute:
+      AppCompaniesCompanyIdSettingsRouteRouteWithChildren,
+    AppCompaniesCompanyIdIndexRoute: AppCompaniesCompanyIdIndexRoute,
+    AppCompaniesCompanyIdCopiesCopyIdRoute:
+      AppCompaniesCompanyIdCopiesCopyIdRoute,
+    AppCompaniesCompanyIdDataCopyIdRoute: AppCompaniesCompanyIdDataCopyIdRoute,
+    AppCompaniesCompanyIdDataExplorerRoute:
+      AppCompaniesCompanyIdDataExplorerRoute,
+    AppCompaniesCompanyIdIntegrationsConnectionIdRoute:
+      AppCompaniesCompanyIdIntegrationsConnectionIdRoute,
+    AppCompaniesCompanyIdProjectsProjectIdRoute:
+      AppCompaniesCompanyIdProjectsProjectIdRoute,
+    AppCompaniesCompanyIdCopiesIndexRoute:
+      AppCompaniesCompanyIdCopiesIndexRoute,
+    AppCompaniesCompanyIdDataIndexRoute: AppCompaniesCompanyIdDataIndexRoute,
+    AppCompaniesCompanyIdIntegrationsIndexRoute:
+      AppCompaniesCompanyIdIntegrationsIndexRoute,
+    AppCompaniesCompanyIdProjectsIndexRoute:
+      AppCompaniesCompanyIdProjectsIndexRoute,
+    AppCompaniesCompanyIdDataBusinessModelIdRoute:
+      AppCompaniesCompanyIdDataBusinessModelIdRoute,
+    AppCompaniesCompanyIdDataLakeTableIdRoute:
+      AppCompaniesCompanyIdDataLakeTableIdRoute,
+    AppCompaniesCompanyIdDataTreatedNameRoute:
+      AppCompaniesCompanyIdDataTreatedNameRoute,
+    AppCompaniesCompanyIdProjectsProjectIdAboutRoute:
+      AppCompaniesCompanyIdProjectsProjectIdAboutRoute,
+    AppCompaniesCompanyIdProjectsProjectIdAccessRoute:
+      AppCompaniesCompanyIdProjectsProjectIdAccessRoute,
+    AppCompaniesCompanyIdProjectsProjectIdDataRoute:
+      AppCompaniesCompanyIdProjectsProjectIdDataRouteWithChildren,
+    AppCompaniesCompanyIdProjectsProjectIdIntegrationsRoute:
+      AppCompaniesCompanyIdProjectsProjectIdIntegrationsRoute,
+    AppCompaniesCompanyIdProjectsProjectIdPeopleRoute:
+      AppCompaniesCompanyIdProjectsProjectIdPeopleRoute,
+  }
+
+const AppCompaniesCompanyIdRouteRouteWithChildren =
+  AppCompaniesCompanyIdRouteRoute._addFileChildren(
+    AppCompaniesCompanyIdRouteRouteChildren,
+  )
+
 interface AppCompaniesCompanyIdWelcomeRouteRouteChildren {
   AppCompaniesCompanyIdWelcomeCompanyRoute: typeof AppCompaniesCompanyIdWelcomeCompanyRoute
   AppCompaniesCompanyIdWelcomeModelAccountRoute: typeof AppCompaniesCompanyIdWelcomeModelAccountRoute
@@ -1299,7 +1302,6 @@ interface AppRouteRouteChildren {
   AppIndexRoute: typeof AppIndexRoute
   AppCompaniesCompanyIdRouteRoute: typeof AppCompaniesCompanyIdRouteRouteWithChildren
   AppIntegrationsReturnRoute: typeof AppIntegrationsReturnRoute
-  AppCompaniesCompanyIdSettingsRouteRoute: typeof AppCompaniesCompanyIdSettingsRouteRouteWithChildren
   AppCompaniesCompanyIdWelcomeRouteRoute: typeof AppCompaniesCompanyIdWelcomeRouteRouteWithChildren
 }
 
@@ -1308,8 +1310,6 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppIndexRoute: AppIndexRoute,
   AppCompaniesCompanyIdRouteRoute: AppCompaniesCompanyIdRouteRouteWithChildren,
   AppIntegrationsReturnRoute: AppIntegrationsReturnRoute,
-  AppCompaniesCompanyIdSettingsRouteRoute:
-    AppCompaniesCompanyIdSettingsRouteRouteWithChildren,
   AppCompaniesCompanyIdWelcomeRouteRoute:
     AppCompaniesCompanyIdWelcomeRouteRouteWithChildren,
 }

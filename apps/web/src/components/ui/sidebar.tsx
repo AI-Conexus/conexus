@@ -16,10 +16,18 @@ import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip.tsx'
 // widths are the brand's container tokens instead of a `style` attribute (design V17); it keeps no
 // cookie, the frame decides when it opens; the phone drawer is the brand's `sheet` (V56); its
 // places are `nav-item` with 18px icons (V34); a place's colour answers the pointer in the row's
-// time, and the width changes at once (V26). It is graphite in both themes (V19): the wrapper paints
-// the frame, and inside the sidebar every colour resolves on its dark side.
+// time, and the width moves in `duration-move` (V26). The wrapper paints the frame: the canvas in the
+// light theme, graphite in the dark (V19).
 
 const SHORTCUT = 'b'
+
+/** A key pressed in a field the person types in belongs to the field (design V26). */
+function typing(target: EventTarget | null): boolean {
+  return (
+    target instanceof HTMLElement &&
+    (target.isContentEditable || target.closest('input, textarea') !== null)
+  )
+}
 
 type SidebarContextValue = {
   state: 'expanded' | 'collapsed'
@@ -54,10 +62,10 @@ export function SidebarProvider({
     else onOpenChange(!open)
   }, [isMobile, open, onOpenChange])
 
-  // Ctrl+B or Cmd+B opens and closes the sidebar, as shadcn's does.
+  // Ctrl+B or Cmd+B opens and closes the sidebar, as shadcn's does, except from a text field.
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === SHORTCUT && (event.metaKey || event.ctrlKey)) {
+      if (event.key === SHORTCUT && (event.metaKey || event.ctrlKey) && !typing(event.target)) {
         event.preventDefault()
         toggleSidebar()
       }
@@ -95,11 +103,14 @@ export function SidebarProvider({
 /** The rail's two ends: the places at the top, the account and what sits above it at the foot. */
 export type RailContent = { top: ReactNode; foot: ReactNode }
 
-function RailColumn({ rail }: { rail: RailContent }) {
+function RailColumn({ rail, steps = false }: { rail: RailContent; steps?: boolean }) {
   return (
     <div
       data-slot="sidebar-rail-column"
-      className="flex w-sidebar-icon shrink-0 flex-col items-center gap-xs border-r border-line p-sm"
+      className={cn(
+        steps && 'drawer-steps',
+        'flex w-sidebar-icon shrink-0 flex-col items-center gap-xs border-r border-line p-sm',
+      )}
     >
       {rail.top}
       <div className="mt-auto flex flex-col items-center gap-xs">{rail.foot}</div>
@@ -108,18 +119,22 @@ function RailColumn({ rail }: { rail: RailContent }) {
 }
 
 /**
- * The sidebar (web W30): from 768px the rail of places beside the place's list, both fixed on the
- * frame's graphite, and only the rail once closed; on a phone the two go together into the drawer. A
- * sidebar with no `rail` is the list alone, which closes to icons.
+ * The sidebar (web W30): from 768px the rail beside the area's panel, both fixed on the frame, and
+ * only the rail once closed; on a phone the two go together into the drawer, whose groups enter in
+ * steps. A sidebar with a `rail` and no `children` has no panel. A sidebar with no `rail` is the
+ * list alone, which closes to icons. `edge` draws the thin edge that opens and closes it, for the
+ * frames that have no mark yet.
  */
 export function Sidebar({
   label,
   rail,
+  edge = false,
   children,
 }: {
   label: string
   rail?: RailContent
-  children: ReactNode
+  edge?: boolean
+  children?: ReactNode
 }) {
   const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
   if (isMobile) {
@@ -131,11 +146,13 @@ export function Sidebar({
           closeClassName="relative inset-auto order-first mt-sm mr-md self-end"
           data-sidebar="sidebar"
           data-mobile="true"
-          className="frame-ground max-w-drawer gap-0 p-0 scheme-dark"
+          className="frame-ground w-full max-w-drawer gap-0 p-0"
         >
           <div className="flex min-h-0 flex-1">
-            {rail && <RailColumn rail={rail} />}
-            <div className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
+            {rail && <RailColumn rail={rail} steps />}
+            {children !== undefined && (
+              <div className="drawer-steps flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
+            )}
           </div>
         </SheetContent>
       </Sheet>
@@ -157,19 +174,24 @@ export function Sidebar({
       <nav
         aria-label={label}
         data-slot="sidebar-container"
-        className="fixed inset-y-0 left-0 z-10 hidden h-dvh w-sidebar text-text scheme-dark group-data-[collapsible=icon]:w-sidebar-icon md:flex"
+        className={cn(
+          'fixed inset-y-0 left-0 z-10 hidden h-dvh w-sidebar text-text transition-[width] duration-move ease-enter motion-reduce:transition-none group-data-[collapsible=icon]:w-sidebar-icon md:flex',
+          !edge && 'overflow-hidden',
+        )}
       >
         {rail && <RailColumn rail={rail} />}
-        <div
-          data-sidebar="sidebar"
-          className={cn(
-            'flex min-w-0 flex-1 flex-col',
-            rail && 'group-data-[collapsible=icon]:hidden',
-          )}
-        >
-          {children}
-        </div>
-        <SidebarRail />
+        {children !== undefined && (
+          <div
+            data-sidebar="sidebar"
+            className={cn(
+              'flex min-w-0 flex-1 flex-col',
+              rail && 'w-list flex-none group-data-[collapsible=icon]:hidden',
+            )}
+          >
+            {children}
+          </div>
+        )}
+        {edge && <SidebarRail />}
       </nav>
     </div>
   )
@@ -259,7 +281,7 @@ export function SidebarGroupLabel({ className, ...props }: ComponentProps<'h2'>)
     <h2
       data-slot="sidebar-group-label"
       className={cn(
-        'flex min-h-row shrink-0 items-center px-[0.6rem] py-xs text-eyebrow text-text-2 group-data-[collapsible=icon]:hidden',
+        'flex min-h-row shrink-0 items-center px-sm py-xs text-eyebrow text-text-2 group-data-[collapsible=icon]:hidden',
         className,
       )}
       {...props}
@@ -290,7 +312,7 @@ export function SidebarMenuItem({ className, ...props }: ComponentProps<'li'>) {
 // The router marks the current place `data-status="active"`: a lighter fill and its icon in ipê
 // (design V5); a menu marks its open trigger.
 const menuButton = cva(
-  'peer/menu-button flex w-full items-center gap-sm overflow-hidden rounded-control px-[0.6rem] text-left font-body text-label text-text-2 relative transition-colors duration-row hover:bg-surface-3 hover:text-text data-popup-open:bg-surface-4 data-[status=active]:frame-current data-[status=active]:text-text data-[status=active]:[&_svg]:text-accent-to group-data-[collapsible=icon]:size-row! group-data-[collapsible=icon]:pointer-coarse:size-11! group-data-[collapsible=icon]:p-sm! [&_svg]:size-[18px] [&_svg]:shrink-0 [&>span:last-child]:truncate',
+  'peer/menu-button flex w-full items-center gap-sm overflow-hidden rounded-control px-sm text-left font-body text-label text-text-2 relative transition-colors duration-row hover:bg-surface-3 hover:text-text data-popup-open:bg-surface-4 data-[status=active]:frame-current data-[status=active]:text-text data-[status=active]:[&_svg]:text-accent-text dark:data-[status=active]:[&_svg]:text-accent-to group-data-[collapsible=icon]:size-row! group-data-[collapsible=icon]:pointer-coarse:size-11! group-data-[collapsible=icon]:p-sm! [&_svg]:size-[18px] [&_svg]:shrink-0 [&>span:last-child]:truncate',
   {
     variants: {
       size: {
@@ -334,7 +356,7 @@ export function SidebarMenuSkeleton() {
   return (
     <div
       data-slot="sidebar-menu-skeleton"
-      className="flex h-row pointer-coarse:h-11 items-center px-[0.6rem]"
+      className="flex h-row pointer-coarse:h-11 items-center px-sm"
     >
       <Skeleton className="h-4 w-3/4" />
     </div>

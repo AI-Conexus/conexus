@@ -6,7 +6,7 @@ import { useAccountsView } from '../api/queries.ts'
 import { choiceText, modelProviderName, START_SOURCE_TEXT } from '../utils/accounts.ts'
 import { DefaultChoice } from './default-choice.tsx'
 
-const route = getRouteApi('/_app/companies/$companyId_/settings/my-defaults')
+const route = getRouteApi('/_app/companies/$companyId/settings/my-defaults')
 
 type Start = ConversationStart | null
 

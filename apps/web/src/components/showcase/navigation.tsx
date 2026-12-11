@@ -1,61 +1,25 @@
 import { Link } from '@tanstack/react-router'
-import { HomeIcon, PlusIcon, SettingsIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { DatabaseIcon, HouseIcon } from 'lucide-react'
 import { useState } from 'react'
 import { LayerList, RowLink } from '../layer-list.tsx'
-import { Frame, FrameLink } from '../layouts/frame.tsx'
-import { SettingsIndex } from '../layouts/settings-index.tsx'
-import { WelcomeFrame } from '../layouts/welcome-frame.tsx'
+import { NavLink, NavMain } from '../nav-main.tsx'
+import { NavUser } from '../nav-user.tsx'
 import { ObjectPage, ObjectPath } from '../object-page.tsx'
 import { PageHeader } from '../page-header.tsx'
 import { Pager } from '../pager.tsx'
 import { SettingsSection } from '../settings-section.tsx'
-import { SidebarRailButton } from '../sidebar-rail-button.tsx'
-import { SidebarSelector } from '../sidebar-selector.tsx'
-import { SidebarTrigger } from '../sidebar-trigger.tsx'
 import { Empty } from '../states.tsx'
 import { StepBar } from '../step-bar.tsx'
 import { Button } from '../ui/button.tsx'
 import { DropdownMenuItem } from '../ui/dropdown-menu.tsx'
 import { Input } from '../ui/input.tsx'
 import { Separator } from '../ui/separator.tsx'
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarGroup,
-  SidebarGroupLabel,
-  SidebarHeader,
-  SidebarMenu,
-  SidebarMenuSkeleton,
-  SidebarProvider,
-} from '../ui/sidebar.tsx'
+import { SidebarMenu } from '../ui/sidebar.tsx'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs.tsx'
 
-import { Boxed, entry } from './kit.tsx'
+import { entry } from './kit.tsx'
+import { Shell } from './shell.tsx'
 import type { ShowcaseEntry } from './types.ts'
-
-const SECTIONS = [
-  { to: '/', group: 'you', label: 'Perfil', icon: HomeIcon, summary: 'Seu nome.', order: 1 },
-  {
-    to: '/',
-    group: 'company',
-    label: 'Convites',
-    icon: PlusIcon,
-    summary: 'Quem entra.',
-    order: 2,
-  },
-] as const
-
-function Shell({ children }: { children: ReactNode }) {
-  const [open, setOpen] = useState(true)
-  return (
-    <Boxed>
-      <SidebarProvider open={open} onOpenChange={setOpen}>
-        {children}
-      </SidebarProvider>
-    </Boxed>
-  )
-}
 
 function ObjectSample() {
   const [tab, setTab] = useState<'overview' | 'columns'>('overview')
@@ -107,16 +71,43 @@ function LayerSample({ rows }: { rows: typeof LAYER_ROWS }) {
   )
 }
 
-function Places() {
-  return (
-    <SidebarMenu>
-      <FrameLink to="/" label="Início" icon={HomeIcon} current />
-      <FrameLink to="/" label="Configurações" icon={SettingsIcon} />
-    </SidebarMenu>
-  )
-}
-
 export const NAVIGATION: readonly ShowcaseEntry[] = [
+  entry(
+    'nav-main.tsx',
+    'Navegação',
+    'As seções do trilho e um lugar da lista de um painel.',
+    () => (
+      <Shell>
+        <NavMain
+          items={[
+            { id: 'home', label: 'Início', icon: HouseIcon, link: <Link to="/" />, current: true },
+            {
+              id: 'data',
+              label: 'Dados',
+              icon: DatabaseIcon,
+              link: <Link to="/" />,
+              current: false,
+            },
+          ]}
+        />
+        <SidebarMenu>
+          <NavLink to="/" label="Dados da empresa" icon={DatabaseIcon} current />
+        </SidebarMenu>
+      </Shell>
+    ),
+  ),
+  entry(
+    'nav-user.tsx',
+    'Navegação',
+    'A conta no pé do trilho, que abre o seu menu à direita.',
+    () => (
+      <Shell>
+        <NavUser user={{ name: 'Ana Souza', email: 'ana@example.test' }} label="Conta de Ana Souza">
+          <DropdownMenuItem>Sair</DropdownMenuItem>
+        </NavUser>
+      </Shell>
+    ),
+  ),
   entry(
     'tabs.tsx',
     'Navegação',
@@ -181,101 +172,6 @@ export const NAVIGATION: readonly ShowcaseEntry[] = [
   entry('pager.tsx', 'Navegação', 'Andar por uma lista que o endereço guarda.', () => (
     <Pager next={{ kind: 'MORE', page: 'p2' }} param="pagina" page="p1" list="Clientes" />
   )),
-  entry(
-    'sidebar.tsx',
-    'Navegação',
-    'A lista de lugares ao lado da página; num celular vira gaveta.',
-    () => (
-      <Shell>
-        <Sidebar label="Navegação">
-          <SidebarHeader>Comercial</SidebarHeader>
-          <SidebarContent>
-            <SidebarGroup>
-              <SidebarGroupLabel>Lugares</SidebarGroupLabel>
-              <Places />
-            </SidebarGroup>
-          </SidebarContent>
-        </Sidebar>
-      </Shell>
-    ),
-    [
-      [
-        'loading',
-        () => (
-          <Shell>
-            <SidebarMenuSkeleton />
-          </Shell>
-        ),
-      ],
-    ],
-  ),
-  entry('sidebar-trigger.tsx', 'Navegação', 'O botão que abre e fecha a lista de lugares.', () => (
-    <Shell>
-      <SidebarTrigger label="Abrir navegação">
-        <PlusIcon aria-hidden="true" />
-      </SidebarTrigger>
-    </Shell>
-  )),
-  entry(
-    'sidebar-selector.tsx',
-    'Navegação',
-    'Trocar de empresa ou de Projeto no alto da lista.',
-    () => (
-      <Shell>
-        <SidebarSelector
-          icon={<HomeIcon aria-hidden="true" />}
-          title="Padaria Silva"
-          label="Empresa"
-        >
-          <DropdownMenuItem>Outra empresa</DropdownMenuItem>
-        </SidebarSelector>
-      </Shell>
-    ),
-  ),
-  entry(
-    'sidebar-rail-button.tsx',
-    'Navegação',
-    'Um lugar no trilho de ícones, com o nome na dica.',
-    () => (
-      <Shell>
-        <SidebarRailButton to="/" label="Início" icon={HomeIcon} />
-      </Shell>
-    ),
-  ),
-  entry(
-    'frame.tsx',
-    'Navegação',
-    'O quadro de toda página com sessão: a lista e o conteúdo.',
-    () => (
-      <Boxed tall>
-        <Frame header="Comercial" nav={<Places />} compact={false}>
-          <PageHeader title="Início" />
-        </Frame>
-      </Boxed>
-    ),
-  ),
-  entry(
-    'welcome-frame.tsx',
-    'Navegação',
-    'Os passos da primeira entrada do dono, numa coluna só.',
-    () => (
-      <Boxed tall>
-        <WelcomeFrame step={2} title="Como se chama a empresa?" exit={<Button>Sair</Button>}>
-          <Input aria-label="Empresa" />
-        </WelcomeFrame>
-      </Boxed>
-    ),
-  ),
-  entry(
-    'settings-index.tsx',
-    'Navegação',
-    'O índice de Configurações, com busca, no lugar da lista.',
-    () => (
-      <Shell>
-        <SettingsIndex sections={SECTIONS} groupName="Padaria Silva" />
-      </Shell>
-    ),
-  ),
   entry(
     'settings-section.tsx',
     'Navegação',

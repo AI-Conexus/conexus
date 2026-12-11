@@ -1,0 +1,127 @@
+import { ConnectionList } from '@conexus/hub-api'
+import { createMemoryHistory } from '@tanstack/react-router'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { NetworkIcon } from 'lucide-react'
+import { HttpResponse, http } from 'msw'
+import { afterEach, expect, test } from 'vitest'
+import { Conexus, createConexus } from '../main.tsx'
+import { COMPANY } from '../platform/fixtures.ts'
+import { i18n } from '../platform/i18n.ts'
+import { hubServer, projectsRead } from '../platform/test-hub.tsx'
+import { mayOf } from '../platform/test-may.ts'
+import type { Place } from './places.ts'
+import { PLACES, placeOf, placesFor, SECTIONS, sectionOf, sectionsFor } from './places.ts'
+
+const server = hubServer()
+const HOME = `/companies/${COMPANY.id}`
+
+const COUNT = PLACES.length
+
+afterEach(() => {
+  cleanup()
+  // A test may append a place; the list goes back to the one it had before.
+  Reflect.apply(Array.prototype.splice, PLACES, [COUNT])
+})
+
+function serve(role: string) {
+  server.use(
+    ...projectsRead({ projects: [], databaseReady: true, mayDelete: false, role }),
+    http.get(`*/api/companies/${COMPANY.id}/lake-tables`, () => HttpResponse.json([])),
+    http.get(`*/api/companies/${COMPANY.id}/connections`, () =>
+      HttpResponse.json(
+        ConnectionList.parse({ connectors: [], connections: [], mayManage: false }),
+      ),
+    ),
+  )
+}
+
+/** The rail's section names, and the addresses of every link in the rail and the panel. */
+async function seen(path: string) {
+  const conexus = createConexus(createMemoryHistory({ initialEntries: [path] }))
+  render(<Conexus conexus={conexus} />)
+  const nav = await screen.findByRole('navigation', { name: 'Navegação' })
+  await waitFor(() => expect(conexus.router.state.status).toBe('idle'))
+  const rail = nav.querySelector<HTMLElement>('[data-slot="sidebar-sections"]')
+  const names = [...(rail?.querySelectorAll('a') ?? [])].map((link) =>
+    link.getAttribute('aria-label'),
+  )
+  const foot = [...nav.querySelectorAll<HTMLElement>('[data-slot="sidebar-rail-column"] a')]
+  const panel = [...nav.querySelectorAll<HTMLElement>('[data-sidebar="sidebar"] a')]
+  const hrefs = [...foot, ...panel].map((link) => link.getAttribute('href'))
+  cleanup()
+  return { names, hrefs }
+}
+
+/** Where a place's section opens, so its panel is drawn. */
+const OPENS: Record<string, string> = {
+  home: HOME,
+  data: `${HOME}/data`,
+  apps: `${HOME}/projects`,
+  settings: `${HOME}/integrations`,
+}
+
+function hrefOf(place: Place) {
+  return (place.to ?? '').replace('$companyId', COMPANY.id)
+}
+
+for (const role of ['owner', 'member']) {
+  test(`${role}: o trilho tem as seções de sectionsFor, e cada lugar de placesFor é um link no trilho ou no painel da sua seção (critério 10)`, async () => {
+    serve(role)
+    const may = mayOf(role)
+    const top = sectionsFor(may).filter((section) => section.slot === 'top')
+    const { names } = await seen(HOME)
+    expect(names).toEqual(top.map((section) => i18n.t(section.label)))
+    for (const place of placesFor(may)) {
+      const opened = OPENS[place.section]
+      if (opened === undefined) throw new Error(`no address opens ${place.section}`)
+      expect((await seen(opened)).hrefs, place.id).toContain(hrefOf(place))
+    }
+  })
+}
+
+test('um lugar novo em PLACES aparece no painel da sua seção (critério 10)', async () => {
+  serve('owner')
+  const network: Place = {
+    id: 'network',
+    section: 'settings',
+    to: '/companies/$companyId/settings/network',
+    label: 'nav.recent',
+    icon: NetworkIcon,
+  }
+  Reflect.apply(Array.prototype.push, PLACES, [network])
+  expect((await seen(`${HOME}/integrations`)).hrefs).toContain(hrefOf(network))
+})
+
+test('sectionOf: Início só no endereço da empresa, cada outro lugar pelo prefixo (critério 12)', () => {
+  expect(sectionOf('/companies/e')).toBe('home')
+  expect(sectionOf('/companies/e/')).toBe('home')
+  expect(sectionOf('/companies/e/integrations')).toBe('settings')
+  expect(sectionOf('/companies/e/integrations/c')).toBe('settings')
+  expect(sectionOf('/companies/e/data/x')).toBe('data')
+  expect(sectionOf('/companies/e/projects/p/about')).toBe('apps')
+  expect(sectionOf('/companies/e/settings/people')).toBe('settings')
+  expect(sectionOf('/companies/e/welcome')).toBeUndefined()
+  expect(sectionOf('/operations/clients')).toBeUndefined()
+  expect(placeOf('/companies/e')?.id).toBe('home')
+  expect(placeOf('/companies/e/integrations/c')?.id).toBe('integrations')
+  expect(placeOf('/companies/e/settings/people')?.id).toBe('settings')
+})
+
+test('placesFor é o único filtro: Apps só para quem constrói', () => {
+  expect(placesFor(mayOf('member')).map((place) => place.id)).not.toContain('apps')
+  expect(placesFor(mayOf('owner')).map((place) => place.id)).toContain('apps')
+  expect(sectionsFor(mayOf('member')).map((section) => section.id)).toEqual([
+    'home',
+    'data',
+    'settings',
+  ])
+})
+
+test('cada seção de SECTIONS tem um lugar em PLACES: nenhuma seção sem tela (web W31)', () => {
+  for (const section of SECTIONS) {
+    expect(
+      PLACES.some((place) => place.section === section.id),
+      section.id,
+    ).toBe(true)
+  }
+})

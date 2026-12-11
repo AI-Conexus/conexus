@@ -56,8 +56,8 @@ for (const [viewport, field] of [
 }
 
 for (const [viewport, drawer] of [
-  [PHONE, 292.5],
-  [WIDE_PHONE, 328],
+  [PHONE, 312],
+  [WIDE_PHONE, 312],
 ] as const) {
   test(`a gaveta tem ${drawer}px numa tela de ${viewport.width}px`, async () => {
     const page = await open('/', viewport, HOUSE)
@@ -78,39 +78,40 @@ test('a mensagem de falha tem 448px de largura numa tela de 1366px', async () =>
   await page.close()
 })
 
-test('de 768px para cima não há barra no topo: a barra lateral aberta tem 328px', async () => {
-  const page = await open('/', DESKTOP, HOUSE)
+test('de 768px para cima não há barra no topo: a barra lateral aberta tem 312px', async () => {
+  const page = await open(PROJECT, DESKTOP, HOUSE)
   const nav = page.getByRole('navigation', { name: 'Navegação' })
-  await nav.getByRole('link', { name: 'Início' }).waitFor()
+  await nav.getByRole('link', { name: 'Construir' }).waitFor()
+  await atRest(page)
   assert.deepEqual(
     {
       nav: await widthOf(nav),
       opener: await page.getByRole('button', { name: 'Abrir navegação' }).isVisible(),
     },
-    { nav: 328, opener: false },
+    { nav: 312, opener: false },
   )
   await page.close()
 })
 
-test('abaixo de 1024px a barra lateral abre nos ícones, de 56px, e a pessoa a expande; de 1024px ela abre inteira', async () => {
-  const page = await open('/', { width: 800, height: 900 }, HOUSE)
+test('abaixo de 1024px a barra lateral abre no trilho, de 72px, e a pessoa a expande; de 1024px ela abre inteira', async () => {
+  const page = await open(PROJECT, { width: 800, height: 900 }, HOUSE)
   const nav = page.getByRole('navigation', { name: 'Navegação' })
-  await nav.getByRole('link', { name: 'Início' }).waitFor()
+  await nav.getByRole('link', { name: 'Início', exact: true }).waitFor()
   await atRest(page)
   const closed = await widthOf(nav)
   await page.keyboard.press('Control+b')
   await atRest(page)
-  assert.deepEqual([closed, await widthOf(nav)], [56, 328])
+  assert.deepEqual([closed, await widthOf(nav)], [72, 312])
   await page.close()
-  const wide = await open('/', { width: 1024, height: 900 }, HOUSE)
+  const wide = await open(PROJECT, { width: 1024, height: 900 }, HOUSE)
   const wideNav = wide.getByRole('navigation', { name: 'Navegação' })
-  await wideNav.getByRole('link', { name: 'Início' }).waitFor()
+  await wideNav.getByRole('link', { name: 'Início', exact: true }).waitFor()
   await atRest(wide)
-  assert.equal(await widthOf(wideNav), 328)
+  assert.equal(await widthOf(wideNav), 312)
   await wide.close()
 })
 
-test('no Projeto o trilho fica e a lista é a do Projeto, com 328px; Ctrl+B recolhe a lista e deixa o trilho de 56px com dica e, ao sair do Projeto, a lista da empresa volta', async () => {
+test('no Projeto o trilho fica e o painel é o do Projeto, com 312px; Ctrl+B recolhe o painel e deixa o trilho de 72px com dica e, no Início, só o trilho', async () => {
   const page = await open(PROJECT, DESKTOP, HOUSE)
   const nav = page.getByRole('navigation', { name: 'Navegação' })
   await nav.getByRole('link', { name: 'Construir' }).waitFor()
@@ -119,19 +120,19 @@ test('no Projeto o trilho fica e a lista é a do Projeto, com 328px; Ctrl+B reco
   await page.keyboard.press('Control+b')
   await atRest(page)
   const collapsed = await widthOf(nav)
-  const projetos = nav.getByRole('link', { name: 'Projetos' })
-  assert.equal(await projetos.getAttribute('aria-current'), 'page')
-  await projetos.hover()
+  const apps = nav.getByRole('link', { name: 'Apps' })
+  assert.equal(await apps.getAttribute('aria-current'), 'page')
+  await apps.hover()
   // Base UI's tooltip popup carries no role; the trigger names the place by its own label.
   const tip = await page.locator('[data-slot=tooltip-content]').textContent()
   await page.keyboard.press('Control+b')
   await atRest(page)
-  await nav.getByRole('link', { name: 'Início' }).click()
+  await nav.getByRole('link', { name: 'Início', exact: true }).click()
   await page.getByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite)/ }).waitFor()
   await atRest(page)
   assert.deepEqual(
     { opened, collapsed, tip, after: await widthOf(nav) },
-    { opened: 328, collapsed: 56, tip: 'Projetos', after: 328 },
+    { opened: 312, collapsed: 72, tip: 'Apps', after: 72 },
   )
   await page.close()
 })
@@ -159,17 +160,17 @@ for (const state of DEFAULT_STATES) {
   })
 }
 
-test('a gaveta tem o trilho e a lista juntos: Início, Projetos, Configurações, o sino e a conta, e a empresa', async () => {
+test('a gaveta tem o trilho e a lista juntos: Início, Apps, Avisos, Ajustes e a conta, e a empresa', async () => {
   const page = await open('/', PHONE, HOUSE)
   await page.getByRole('button', { name: 'Abrir navegação' }).click()
   const drawer = page.getByRole('dialog', { name: 'Navegação' })
-  await drawer.getByRole('link', { name: 'Início' }).waitFor()
+  await drawer.getByRole('link', { name: 'Início', exact: true }).waitFor()
   const names = await Promise.all(
     [
       drawer.getByText('Empresa Teste'),
-      drawer.getByRole('link', { name: 'Projetos' }),
-      drawer.getByRole('link', { name: 'Configurações' }),
-      drawer.getByRole('button', { name: 'Notificações' }),
+      drawer.getByRole('link', { name: 'Apps' }),
+      drawer.getByRole('link', { name: 'Ajustes' }),
+      drawer.getByRole('button', { name: 'Avisos' }),
       drawer.getByRole('button', { name: 'Conta de Ana Lima' }),
     ].map((one) => one.isVisible()),
   )
@@ -261,7 +262,7 @@ test('os ícones têm 14px na barra, 16px ao lado de um texto e 20px no trilho',
   const drawer = page.getByRole('dialog', { name: 'Navegação' })
   await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
   const close = await iconWidth(drawer.getByRole('button', { name: 'Fechar navegação' }))
-  const rail = await iconWidth(drawer.getByRole('link', { name: 'Início' }))
+  const rail = await iconWidth(drawer.getByRole('link', { name: 'Início', exact: true }))
   await drawer.getByRole('button', { name: 'Conta de Ana Lima' }).click()
   await atRest(page)
   const leave = await iconWidth(page.getByRole('menuitem', { name: 'Sair do Conexus' }))

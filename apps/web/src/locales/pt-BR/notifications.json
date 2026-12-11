@@ -4,7 +4,7 @@
   "unreadPrefix": "Não lida: ",
   "markAll": "Marcar todas como lidas",
   "title": "Notificações",
-  "titleWithCount": "Notificações: {{unread}}",
+  "noticesWithCount": "Avisos: {{unread}}",
   "unread_zero": "{{count}} não lidas",
   "unread_one": "{{count}} não lida",
   "unread_other": "{{count}} não lidas",

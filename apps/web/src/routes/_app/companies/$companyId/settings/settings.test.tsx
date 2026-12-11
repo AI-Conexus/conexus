@@ -33,8 +33,13 @@ function open(path = ACCOUNT) {
 
 type Nav = BoundFunctions<typeof queries>
 
+/** Configurações' panel, beside the rail. */
 async function index() {
-  return within(await screen.findByRole('navigation', { name: 'Navegação' }))
+  const nav = await screen.findByRole('navigation', { name: 'Navegação' })
+  await within(nav).findByRole('searchbox', { name: 'Buscar nas configurações' })
+  const panel = nav.querySelector<HTMLElement>('[data-sidebar="sidebar"]')
+  if (panel === null) throw new Error('Configurações has no panel')
+  return within(panel)
 }
 
 function linksOf(group: HTMLElement) {
@@ -49,21 +54,26 @@ function groupOf(nav: Nav, name: string) {
   return group
 }
 
-/** The index's sections, without the way back. */
+/** The index's sections, without Integrações on its own line. */
 function sections(nav: Nav) {
   return nav
     .queryAllByRole('link')
     .map((link) => link.textContent)
-    .filter((text) => text !== 'Voltar')
+    .filter((text) => text !== 'Integrações')
 }
 
-test('Configurações: Voltar, a busca, Você e a empresa, cada seção na sua ordem e nenhuma reservada', async () => {
+test('Configurações no mesmo trilho: a busca, a empresa, Integrações na sua linha, depois Você, sem Voltar (critério 11)', async () => {
   open()
   const nav = await index()
-  expect(nav.getByRole('link', { name: 'Voltar' }).getAttribute('href')).toBe(
-    `/companies/${COMPANY.id}`,
+  expect(nav.queryByRole('link', { name: 'Voltar' })).toBeNull()
+  expect(screen.queryByRole('link', { name: 'Voltar' })).toBeNull()
+  const order = nav.getAllByRole('link').map((link) => link.textContent)
+  expect(order.indexOf('Geral')).toBe(0)
+  expect(order.indexOf('Integrações')).toBe(order.indexOf('Internet') + 1)
+  expect(order.indexOf('Minha conta')).toBe(order.indexOf('Integrações') + 1)
+  expect(nav.getByRole('link', { name: 'Integrações' }).getAttribute('href')).toBe(
+    `/companies/${COMPANY.id}/integrations`,
   )
-  expect(nav.getByRole('searchbox', { name: 'Buscar nas configurações' })).toBeTruthy()
   expect(linksOf(groupOf(nav, 'Você'))).toEqual(['Minha conta', 'Contas de modelo', 'Meus padrões'])
   expect(linksOf(groupOf(nav, COMPANY.name))).toEqual([
     'Geral',
@@ -96,7 +106,7 @@ test('"raciocínio" e "modelo padrão" acham Meus padrões e Padrões da empresa
   const search = nav.getByRole('searchbox', { name: 'Buscar nas configurações' })
   for (const typed of ['raciocínio', 'raciocinio', 'modelo padrão']) {
     fireEvent.change(search, { target: { value: typed } })
-    expect(sections(nav)).toEqual(['Meus padrões', 'Padrões da empresa'])
+    expect(sections(nav)).toEqual(['Padrões da empresa', 'Meus padrões'])
   }
 })
 
@@ -193,8 +203,8 @@ test('um endereço de Configurações que não existe: só o não encontrado na 
 test('cada seção com o seu ícone: um svg dentro do link', async () => {
   open()
   const nav = await index()
-  const links = nav.getAllByRole('link').filter((link) => link.textContent !== 'Voltar')
-  expect(links).toHaveLength(11)
+  const links = nav.getAllByRole('link')
+  expect(links).toHaveLength(12)
   for (const link of links) expect(link.querySelector('svg'), link.textContent ?? '').toBeTruthy()
 })
 
@@ -229,9 +239,10 @@ test('o título e a frase da seção: o título em text-display-narrow e a frase
   expect(summary?.textContent?.length).toBeGreaterThan(0)
 })
 
-test('o menu da conta no pé de Configurações: Tema e Sair do Conexus, sem passar por Voltar', async () => {
+test('o menu da conta no pé do trilho em Configurações: Tema e Sair do Conexus', async () => {
   open()
-  const nav = await index()
+  await index()
+  const nav = within(screen.getByRole('navigation', { name: 'Navegação' }))
   fireEvent.click(await nav.findByRole('button', { name: 'Conta de Ana Lima' }))
   expect(await screen.findByRole('menuitemradio', { name: 'Escuro' })).toBeTruthy()
   expect(screen.getByRole('menuitem', { name: /Sair do Conexus/ })).toBeTruthy()
@@ -261,4 +272,20 @@ test('Aparência saiu: fora da barra, e o endereço antigo abre o não encontrad
     await main.findByRole('heading', { name: 'Não encontramos o que você procurou.' }),
   ).toBeTruthy()
   expect((await index()).queryByRole('link', { name: 'Aparência' })).toBeNull()
+})
+
+test('o membro vê só as seções que o Hub lhe permite, e um endereço direto abre a seção (critério 11)', async () => {
+  server.use(
+    sessionRead(() => ANA),
+    ...companyRead({ role: 'member' }),
+  )
+  const conexus = createConexus(
+    createMemoryHistory({ initialEntries: [`/companies/${COMPANY.id}/settings/people`] }),
+  )
+  render(<Conexus conexus={conexus} />)
+  const main = within(await screen.findByRole('main'))
+  expect(await main.findByRole('heading', { name: 'Pessoas e convites', level: 1 })).toBeTruthy()
+  const shown = sections(await index())
+  expect(shown).toContain('Minha conta')
+  expect(shown.length).toBeLessThan(11)
 })
