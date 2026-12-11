@@ -15,7 +15,7 @@ import { Spinner } from '../../../components/ui/spinner.tsx'
 import { i18n, textOf } from '../../../platform/i18n.ts'
 import type { Picks } from '../utils/lake-pick.ts'
 import { isFuture, limitedCount, nameOf, prefixOf } from '../utils/lake-pick.ts'
-import { intervalText } from '../utils/lake-run-sentences.ts'
+import { intervalText, notServedText } from '../utils/lake-run-sentences.ts'
 import { markedText, reviewSinceText, startedText } from '../utils/lake-sentences.ts'
 import type { Stage } from '../utils/link-flow.ts'
 import { IntervalField } from './interval-field.tsx'
@@ -198,6 +198,9 @@ export function LinkedStep(props: {
           )}
           {stage.outcome === 'NOT_ALLOWED' && (
             <p className="text-text-2">{i18n.t('connectors:askCopyManager')}</p>
+          )}
+          {stage.outcome === 'NOT_SERVED' && (
+            <p className="text-text-2">{notServedText(stage.reason)}</p>
           )}
         </div>
       </DialogBody>

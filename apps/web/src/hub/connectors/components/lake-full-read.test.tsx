@@ -6,7 +6,7 @@ import { hubServer } from '../../../platform/test-hub.tsx'
 import type { View } from '../test-hub.tsx'
 import { choose } from '../test-hub.tsx'
 import { openTables } from '../test-lake.tsx'
-import { copiedLake, RUNNING_ROUND } from '../utils/lake-fixtures.ts'
+import { copiedLake, RUNNING_ROUND } from '../utils/test-lake-fixtures.ts'
 
 const server = hubServer()
 

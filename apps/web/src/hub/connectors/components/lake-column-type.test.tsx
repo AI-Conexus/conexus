@@ -6,8 +6,8 @@ import { expect, test } from 'vitest'
 import { hubServer } from '../../../platform/test-hub.tsx'
 import { connectionsHub, mount, pageOf, viewOf } from '../test-hub.tsx'
 import { MATRIZ, openTables } from '../test-lake.tsx'
-import { copiedLake, RUNNING_ROUND } from '../utils/lake-fixtures.ts'
 import { columnKindText } from '../utils/lake-run-sentences.ts'
+import { copiedLake, RUNNING_ROUND } from '../utils/test-lake-fixtures.ts'
 
 const server = hubServer()
 const ASK = 'Ler de novo'

@@ -224,6 +224,7 @@
   "PROJECT_CONNECTION_TAKEN.phrase": "This Project already reads another connection of that system.",
   "PROJECT_CONNECTION_TAKEN.action": "Remove the other connection before allowing this one.",
   "COPY_LAKE_NOT_READY.phrase": "This company's lake is not ready. Ask the Conexus operator.",
+  "COPY_SOURCE_NOT_SERVED.phrase": "The lake copy does not serve this connection yet.",
   "COPY_RUN_OPEN.phrase": "The connection is copying right now. Unmark it when the run finishes.",
   "COPY_NAME_TAKEN.phrase": "Another table of the company already has this name.",
   "COPY_NAME_FIXED.phrase": "A table that was already copied keeps the name it had when it was marked.",

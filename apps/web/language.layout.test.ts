@@ -11,7 +11,7 @@ import {
 } from '@conexus/hub-api'
 import type { Replies } from './layout-harness.ts'
 import { createHarness, DESKTOP, ok, sessionReply } from './layout-harness.ts'
-import { copiedLake } from './src/hub/connectors/utils/lake-fixtures.ts'
+import { copiedLake } from './src/hub/connectors/utils/test-lake-fixtures.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
 import { mayOf } from './src/platform/test-may.ts'
 import { connectionOf, connectionPage, connectionsPage } from './sweep-connections.ts'
@@ -257,6 +257,9 @@ test('em inglês, uma tabela tratada: o título e o nome de uma coluna dela', as
   })
   await page.getByRole('heading', { name: 'Invoices and orders' }).waitFor()
   await page.getByRole('tab', { name: 'Columns' }).click()
-  await page.getByRole('table', { name: 'Table columns' }).getByText('Invoice key').waitFor()
+  await page
+    .getByRole('table', { name: 'Table columns' })
+    .getByText('Invoice key', { exact: true })
+    .waitFor()
   await page.close()
 })

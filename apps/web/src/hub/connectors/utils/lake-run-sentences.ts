@@ -132,6 +132,8 @@ const RUN_FAILURES = {
   COPY_SOURCE_UNREADABLE: (system) => i18n.t('connectors:failure.unreadable', { system }),
   // "uma tabela": until #1702 every table of the failed round shows this sentence.
   COPY_SOURCE_EMPTIED: (system) => i18n.t('connectors:failure.emptied', { system }),
+  COPY_SOURCE_NOT_SERVED: (system) =>
+    i18n.t('connectors:runNotServed', { system, tab: i18n.t('connectors:tablesTab') }),
   COPY_COLUMN_TYPE_CHANGED: (system, run, said) => {
     const text = changedColumnText(run, system, whereOf(run, said))
     return said.weekly === true ? i18n.t('connectors:changed.sunday', { text }) : text
@@ -191,6 +193,11 @@ export function totalsText(
         })
   if (lake >= low && lake <= high) return { text, warning: false }
   return { text: i18n.t('connectors:totals.outside', { totals: text }), warning: true }
+}
+
+/** What Tabelas and the link window say of a source the copy cannot read, around the connector's reason. */
+export function notServedText(reason: LocalizedText): string {
+  return `${i18n.t('connectors:notServed')} ${textOf(reason)} ${i18n.t('connectors:liveReadsUnchanged')}`
 }
 
 /** Why a marked table is not copied and what that changes: the one sentence Tabelas and Dados say. */

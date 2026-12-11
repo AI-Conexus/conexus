@@ -1,8 +1,8 @@
 import { LakeTableName } from '@conexus/hub-api'
 import { expect, test } from 'vitest'
-import { TABLES } from './lake-fixtures.ts'
 import type { Table } from './lake-pick.ts'
 import { copyBody, isFuture, NO_PICKS, prefixOf, shownPrefix } from './lake-pick.ts'
+import { TABLES } from './test-lake-fixtures.ts'
 
 function tableOf(source: string): Table {
   const found = TABLES.find((one) => one.source === source)

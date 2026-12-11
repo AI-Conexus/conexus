@@ -5,8 +5,8 @@ import { i18n } from '../../../platform/i18n.ts'
 import { hubServer } from '../../../platform/test-hub.tsx'
 import { openIntegrations, toChoose, viewOf } from '../test-hub.tsx'
 import { openTables } from '../test-lake.tsx'
-import { copiedLake, readyLake, TABLES } from '../utils/lake-fixtures.ts'
 import type { Table } from '../utils/lake-pick.ts'
+import { copiedLake, readyLake, TABLES } from '../utils/test-lake-fixtures.ts'
 
 // A marked table the source's dictionary does not have (#1977, criteria 12 and 14).
 const server = hubServer()

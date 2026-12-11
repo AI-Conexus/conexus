@@ -3,8 +3,8 @@ import { expect, test } from 'vitest'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
 import type { Answers, View } from '../test-hub.tsx'
 import { fill, openForm, openIntegrations, viewOf } from '../test-hub.tsx'
-import { readyLake } from '../utils/lake-fixtures.ts'
 import { connectionOf } from '../utils/test-fixtures.ts'
+import { readyLake } from '../utils/test-lake-fixtures.ts'
 
 const server = hubServer()
 const NEXT_STEPS =

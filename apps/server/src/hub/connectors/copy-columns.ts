@@ -1,4 +1,4 @@
-import type { discoverTables } from '@conexus/connectors'
+import type { discoverTables, SourceServed } from '@conexus/connectors'
 import { sourceOf } from '@conexus/connectors'
 
 /** A column of the dictionary, as the lake keeps it. */
@@ -6,9 +6,11 @@ export type CopyColumn = Readonly<{ name: string; type: string; description: str
 
 /**
  * The dictionary's columns of each declared table it answered, by source, and in `missing` the
- * sources it answered without; a table in neither is one the source did not answer.
+ * sources it answered without; a table in neither is one the source did not answer. `NOT_SERVED`:
+ * the copy cannot read this source, so its dictionary was not asked.
  */
 export type CopyColumns =
+  | Extract<SourceServed, { kind: 'NOT_SERVED' }>
   | Readonly<{
       kind: 'READ'
       columns: ReadonlyMap<string, readonly CopyColumn[]>

@@ -14,6 +14,8 @@ import {
   OVERSIZE,
   SERVICE_PATH,
 } from './fake-data.ts'
+import type { EngineSwitches } from './fake-engine.ts'
+import { databaseAnswer, ORACLE_19 } from './fake-engine.ts'
 import type { OrderSwitches, StoredOrder } from './fake-orders.ts'
 import { ORDERS_PATH, orderBook } from './fake-orders.ts'
 import type { PageSwitches } from './fake-pages.ts'
@@ -24,40 +26,41 @@ import { openSales, PADARIA_SOL_MATRIZ } from './fake-sales.ts'
 import { testRoute } from './fake-test-routes.ts'
 
 /** What the fake can be told to do wrong, per service: the executor's tests (U3) and the QA flip these. */
-type SankhyaSwitches = PageSwitches & {
-  /** Services that refuse: a ready operation (`empresas`, `pedidos`, `vendedores`...) answers 403, a door service (`consultar`, `carregar`) `status: "0"`. */
-  refuse: Set<string>
-  /** Source tables whose dictionary read the door refuses; a batch without them answers. */
-  refuseDictionaryOf: Set<string>
-  /** The `statusMessage` a refused door service answers; the envelope's own when null (passed on as `refuseMessage ?? undefined`, so the default of `fake-data.ts:66-70` holds). */
-  refuseMessage: string | null
-  /** The HTTP status a refused door service answers with a body that has a message and no code, instead of the envelope; null keeps the envelope. */
-  refuseStatus: number | null
-  /** Every call on a token answers 403 `GTW3403`, as an expired one does. */
-  expireToken: boolean
-  /** Answers 200 with a body no schema reads. */
-  malformed: boolean
-  /** Answers 200 with text that is not JSON. */
-  notJson: boolean
-  /** Every REST read answers the 404 the real gateway sends for a page with no rows, as a company with nothing to list does. */
-  nothingFound: boolean
-  /** Answers with a page of empresas the kit reads, above the executor's 2 MiB cap. */
-  oversize: boolean
-  /** Answers every call with a 307 to the same call on the fake, answered as without the switch. */
-  redirect: boolean
-  /** Never answers a call. */
-  silent: boolean
-  /** The next calls on a session answer 429, this many times; each is counted down. */
-  busyReads: number
-  /** The `Retry-After` header those 429s carry (`retry-after-ms` when it is a number of milliseconds), or none. */
-  busyWait: { header: 'retry-after' | 'retry-after-ms'; value: string } | null
-  /** Milliseconds each answer is held back, for the executor's deadline tests (U3). */
-  delayMilliseconds: number
-  /** Milliseconds the login is held back, for the executor's deadline tests (U3). */
-  loginDelayMilliseconds: number
-  /** The `expires_in` the login gives. */
-  expiresInSeconds: number
-}
+type SankhyaSwitches = PageSwitches &
+  EngineSwitches & {
+    /** Services that refuse: a ready operation (`empresas`, `pedidos`, `vendedores`...) answers 403, a door service (`consultar`, `carregar`) `status: "0"`. */
+    refuse: Set<string>
+    /** Source tables whose dictionary read the door refuses; a batch without them answers. */
+    refuseDictionaryOf: Set<string>
+    /** The `statusMessage` a refused door service answers; the envelope's own when null (passed on as `refuseMessage ?? undefined`, so the default of `fake-data.ts:66-70` holds). */
+    refuseMessage: string | null
+    /** The HTTP status a refused door service answers with a body that has a message and no code, instead of the envelope; null keeps the envelope. */
+    refuseStatus: number | null
+    /** Every call on a token answers 403 `GTW3403`, as an expired one does. */
+    expireToken: boolean
+    /** Answers 200 with a body no schema reads. */
+    malformed: boolean
+    /** Answers 200 with text that is not JSON. */
+    notJson: boolean
+    /** Every REST read answers the 404 the real gateway sends for a page with no rows, as a company with nothing to list does. */
+    nothingFound: boolean
+    /** Answers with a page of empresas the kit reads, above the executor's 2 MiB cap. */
+    oversize: boolean
+    /** Answers every call with a 307 to the same call on the fake, answered as without the switch. */
+    redirect: boolean
+    /** Never answers a call. */
+    silent: boolean
+    /** The next calls on a session answer 429, this many times; each is counted down. */
+    busyReads: number
+    /** The `Retry-After` header those 429s carry (`retry-after-ms` when it is a number of milliseconds), or none. */
+    busyWait: { header: 'retry-after' | 'retry-after-ms'; value: string } | null
+    /** Milliseconds each answer is held back, for the executor's deadline tests (U3). */
+    delayMilliseconds: number
+    /** Milliseconds the login is held back, for the executor's deadline tests (U3). */
+    loginDelayMilliseconds: number
+    /** The `expires_in` the login gives. */
+    expiresInSeconds: number
+  }
 
 export type SankhyaFake = CredentialFake &
   Readonly<{
@@ -174,7 +177,10 @@ async function serveCall(
   if (service === 'CRUDServiceProvider.loadRecords') return loadRecords(requestBody)
   if (service !== 'DbExplorerSP.executeQuery') return envelope(service, '0')
   if (refusedDictionary(requestBody, switches)) return doorRefusal(service, switches)
-  return executeQuery(requestBody, paged(query, switches))
+  return (
+    databaseAnswer(service, requestBody, switches, () => doorRefusal(service, switches)) ??
+    executeQuery(requestBody, paged(query, switches))
+  )
 }
 
 function refusedDictionary(requestBody: unknown, switches: SankhyaSwitches): boolean {
@@ -263,6 +269,7 @@ export function sankhyaFake(options: { sales?: SalesSet; now?: () => number } = 
     notJson: false,
     nothingFound: false,
     ...WHOLE_PAGES,
+    ...ORACLE_19,
     oversize: false,
     redirect: false,
     silent: false,

@@ -4,6 +4,7 @@ import type {
   ConnectorEntry,
   LakeInterval,
   LakeTablesOfConnection,
+  LocalizedText,
 } from '@conexus/hub-api'
 import { LAKE_FULL_READ_DEFAULT, LAKE_INTERVAL_DEFAULT } from '@conexus/hub-api'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -31,6 +32,7 @@ export type Stage =
   | { step: 'WHEN'; lake: Lake }
   | { step: 'LINKED'; outcome: 'STARTED'; tables: number }
   | { step: 'LINKED'; outcome: 'NO_COPY' | 'NOT_ALLOWED' }
+  | { step: 'LINKED'; outcome: 'NOT_SERVED'; reason: LocalizedText }
 
 const NAME_REFUSALS: ReadonlySet<string> = new Set(['COPY_NAME_INVALID', 'COPY_NAME_TAKEN'])
 
@@ -50,8 +52,11 @@ export function barOf(stage: Stage): number | null {
   }
 }
 
-/** The step that follows a working test: the tables to choose from, or "Ligado" when there is nothing to choose or no right to. */
+/** The step that follows a working test: the tables to choose from, or "Ligado" when there is nothing to choose or no right to. A source the copy cannot read is said to everyone. */
 function afterRead(lake: Lake, mayManageCopies: boolean): Stage {
+  if (lake.lake.kind === 'NOT_SERVED') {
+    return { step: 'LINKED', outcome: 'NOT_SERVED', reason: lake.lake.reason }
+  }
   if (!mayManageCopies) return { step: 'LINKED', outcome: 'NOT_ALLOWED' }
   if (lake.lake.kind === 'UNAVAILABLE' || lake.tables.length === 0) {
     return { step: 'LINKED', outcome: 'NO_COPY' }

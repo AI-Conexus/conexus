@@ -3,14 +3,17 @@ import type {
   Connection,
   ConnectorEntry,
   LakeTablesOfConnection,
+  LocalizedText,
 } from '@conexus/hub-api'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useState } from 'react'
 import { SectionTitle } from '../../../components/list.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
 import { Button } from '../../../components/ui/button.tsx'
+import { Notice } from '../../../components/ui/notice.tsx'
 import { sentenceOf, sentenceOfCode } from '../../../platform/hub.ts'
 import { i18n } from '../../../platform/i18n.ts'
+import { notServedText } from '../utils/lake-run-sentences.ts'
 import { useMay } from '../utils/may.ts'
 import { CopiedTables } from './lake-copied.tsx'
 import { LinkWindow } from './link-window.tsx'
@@ -63,6 +66,18 @@ function NoCopy(props: {
   )
 }
 
+/** A source the copy cannot read, with no copy: the notice, and nothing to choose or run. */
+function NotServed(props: { reason: LocalizedText }) {
+  return (
+    <section aria-label={i18n.t('connectors:lake.tables')} className="flex flex-col gap-md">
+      <SectionTitle>{i18n.t('connectors:lake.tables')}</SectionTitle>
+      <div className="max-w-message">
+        <Notice>{notServedText(props.reason)}</Notice>
+      </div>
+    </section>
+  )
+}
+
 /**
  * "Tabelas no lago": the aba Tabelas of a connection that copies. It reads the tables the kit
  * declares with the lake's marks, and shows what a connection with no copy, a copy and a lake not
@@ -87,6 +102,7 @@ export function LakeTables(props: {
   }
   const lake = read.data
   if (!lake.tables.some((one) => one.copy.kind === 'MARKED')) {
+    if (lake.lake.kind === 'NOT_SERVED') return <NotServed reason={lake.lake.reason} />
     return (
       <NoCopy
         companyId={props.companyId}

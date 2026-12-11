@@ -17,8 +17,8 @@ import {
   toChoose,
   viewOf,
 } from '../test-hub.tsx'
-import { readyLake, TABLES } from '../utils/lake-fixtures.ts'
 import { connectionOf } from '../utils/test-fixtures.ts'
+import { readyLake, TABLES } from '../utils/test-lake-fixtures.ts'
 
 const server = hubServer()
 

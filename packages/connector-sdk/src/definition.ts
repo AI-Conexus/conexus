@@ -154,7 +154,8 @@ function tableReadsOf(tables: Connector['tables']) {
     tables?.readTable?.operation,
     tables?.readTable?.count,
   ]
-  return [...own.filter((operation) => operation !== undefined), ...parents]
+  const probes = (tables?.served?.probes ?? []).map(({ operation }) => operation)
+  return [...own.filter((operation) => operation !== undefined), ...parents, ...probes]
 }
 
 /** Every operation the connector declares: the door's, the reads and the writes. */

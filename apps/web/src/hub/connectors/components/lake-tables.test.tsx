@@ -6,7 +6,7 @@ import { i18n } from '../../../platform/i18n.ts'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
 import { choose } from '../test-hub.tsx'
 import { openTables } from '../test-lake.tsx'
-import { copiedLake, RUNNING_ROUND, readyLake } from '../utils/lake-fixtures.ts'
+import { copiedLake, RUNNING_ROUND, readyLake } from '../utils/test-lake-fixtures.ts'
 
 const server = hubServer()
 

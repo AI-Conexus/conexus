@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import { ROW_CHANGES } from './fake-changes.ts'
 import { json } from './fake-data.ts'
+import type { EngineSwitches } from './fake-engine.ts'
+import { databaseRoute } from './fake-engine.ts'
 import type { PageSwitches } from './fake-pages.ts'
 import { pagesRoute } from './fake-pages.ts'
 import type { CopyTables } from './fake-tables.ts'
@@ -56,12 +58,13 @@ export async function testRoute(
   request: Request,
   url: URL,
   tables: CopyTables,
-  switches: PageSwitches,
+  switches: PageSwitches & EngineSwitches,
 ): Promise<Response> {
   const [, , what = '', id] = url.pathname.split('/')
   if (request.method !== 'POST') return notFound()
   if (what === 'colunas' && id === undefined) return json({ coluna: tables.addColumn() })
   if (what === 'paginas') return pagesRoute(request, switches)
+  if (what === 'banco') return databaseRoute(request, switches)
   const named = TABLE_ROUTES.get(what)
   if (named !== undefined) return named(request, id ?? '', tables)
   const change = ROW_CHANGES.get(what)

@@ -85,7 +85,7 @@ const DEVIATIONS: Deviation[] = [
   {
     item: '2',
     counts: 'lake-* and data-tree* files outside hub/lake/',
-    ceiling: 19,
+    ceiling: 18,
     find: ({ files }) =>
       files.filter(
         (file) =>
