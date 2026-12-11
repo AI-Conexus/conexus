@@ -1,4 +1,9 @@
-import { describeCompanyData, listLakeTables, readCompanyData } from '@conexus/hub-api'
+import {
+  describeCompanyData,
+  listLakeTables,
+  listSavedQueries,
+  readCompanyData,
+} from '@conexus/hub-api'
 import type { z } from 'zod'
 import { failure, ok } from './layout-harness.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
@@ -43,6 +48,22 @@ const ROWS = {
   copiedAt: AT,
 } satisfies z.input<(typeof readCompanyData)['success']['body']>
 
+const BY_SELLER = {
+  kind: 'ROWS',
+  columns: [
+    { name: 'apelido', type: 'varchar' },
+    { name: 'total', type: 'decimal(38,2)' },
+  ],
+  rows: [
+    ['Vendedor com o nome mais longo da equipe', '128402.55'],
+    ['Ana', '90310.00'],
+    ['Bia', null],
+    ['Caio', '12000.10'],
+  ],
+  more: false,
+  copiedAt: AT,
+} satisfies z.input<(typeof readCompanyData)['success']['body']>
+
 function explorer(tables: Tables = TABLES) {
   return {
     ...OWNER,
@@ -56,6 +77,16 @@ function explorer(tables: Tables = TABLES) {
       dialect: 'TRINO',
     }),
     [`POST ${API}/data/read`]: ok(readCompanyData, ROWS),
+    [`GET ${API}/data/saved-queries`]: ok(listSavedQueries, {
+      queries: [
+        {
+          id: '00000000-0000-4000-8000-000000000001',
+          name: 'Vendas por vendedor no mês, com o nome mais longo que alguém daria',
+          sql: `select * from ${NOTAS}`,
+          createdAt: AT,
+        },
+      ],
+    }),
   }
 }
 
@@ -74,6 +105,17 @@ export const EXPLORER_STATES: State[] = [
     settle: (p) => waitFor(p, 'Mostrando as primeiras 200 linhas'),
   },
   {
+    name: 'Explorer, o resultado em barras',
+    path: PAGE,
+    replies: { ...explorer(), [`POST ${API}/data/read`]: ok(readCompanyData, BY_SELLER) },
+    async settle(page) {
+      await page.getByRole('textbox', { name: 'Consulta' }).fill('select 1')
+      await page.getByRole('button', { name: 'Consultar' }).click()
+      await page.getByRole('button', { name: 'Gráfico' }).click()
+      await waitFor(page, 'Caio')
+    },
+  },
+  {
     name: 'Explorer, a consulta recusada',
     path: PAGE,
     replies: {
@@ -84,7 +126,9 @@ export const EXPLORER_STATES: State[] = [
       }),
     },
     async settle(page) {
-      await page.getByLabel('Consulta').fill('select vlr_nota_que_nao_existe from bronze.x')
+      await page
+        .getByRole('textbox', { name: 'Consulta' })
+        .fill('select vlr_nota_que_nao_existe from bronze.x')
       await page.getByRole('button', { name: 'Consultar' }).click()
       await waitFor(page, /O lake recusou a consulta/)
     },

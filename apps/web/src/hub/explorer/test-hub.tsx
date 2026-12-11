@@ -87,6 +87,9 @@ export function openExplorer(
     }),
     // Dados, where the Explorer link is, lists the lake's copies.
     http.get(`*/api/companies/${COMPANY.id}/lake-tables`, () => HttpResponse.json([])),
+    http.get(`*/api/companies/${COMPANY.id}/data/saved-queries`, () =>
+      HttpResponse.json({ queries: [] }),
+    ),
     ...projectsRead({ projects: [PEDIDOS], databaseReady: true, mayDelete: false, role }),
   )
   const history = createMemoryHistory({ initialEntries: [path] })

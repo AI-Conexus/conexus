@@ -13,6 +13,7 @@ import { useMay } from '../utils/may.ts'
 import type { TreatmentButton } from '../utils/treatment-button.ts'
 import { Answer } from './answer.tsx'
 import { QueryRows } from './query-rows.tsx'
+import { SaveQuery } from './save-query.tsx'
 
 const Written = z.object({ sql: z.string().max(QUERY_SQL_MAX) })
 
@@ -60,8 +61,14 @@ export function QueryForm(props: {
               label={t('query.label')}
               rows={rows}
               actions={
-                may.proposeTreatment &&
-                props.treatmentButton({ sql, label: t('result.saveAsTreatment') })
+                // An emptied field has nothing to keep.
+                sql.trim() !== '' && (
+                  <>
+                    <SaveQuery companyId={companyId} sql={sql} />
+                    {may.proposeTreatment &&
+                      props.treatmentButton({ sql, label: t('result.saveAsTreatment') })}
+                  </>
+                )
               }
             />
           )}

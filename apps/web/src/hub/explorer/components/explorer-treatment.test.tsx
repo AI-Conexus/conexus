@@ -2,10 +2,10 @@ import { ProposedTreatment } from '@conexus/hub-api'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
-import { COMPANY } from '../../platform/fixtures.ts'
-import { hubServer } from '../../platform/test-hub.tsx'
-import { modelOf, NEW_ID, refused, version } from '../treatment/test-hub.tsx'
-import { openExplorer, rows } from './test-hub.tsx'
+import { COMPANY } from '../../../platform/fixtures.ts'
+import { hubServer } from '../../../platform/test-hub.tsx'
+import { modelOf, NEW_ID, refused, version } from '../../treatment/test-hub.tsx'
+import { openExplorer, rows } from '../test-hub.tsx'
 
 // Salvar como tratamento: the query on screen becomes a proposal through Novo tratamento's own form.
 const server = hubServer()

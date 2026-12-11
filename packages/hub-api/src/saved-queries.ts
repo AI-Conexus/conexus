@@ -1,0 +1,65 @@
+import { z } from 'zod'
+import { CompanyId } from './companies.ts'
+import { QUERY_SQL_MAX } from './company-data.ts'
+import type { FailureCode } from './failures.ts'
+import { defineOperation } from './operation.ts'
+
+export const SavedQueryId = z.uuid().brand<'SavedQueryId'>()
+export type SavedQueryId = z.infer<typeof SavedQueryId>
+
+export const SAVED_QUERY_NAME_MAX = 80
+
+export const SavedQuery = z.object({
+  id: SavedQueryId,
+  name: z.string(),
+  sql: z.string(),
+  createdAt: z.iso.datetime({ offset: true }),
+})
+export type SavedQuery = z.infer<typeof SavedQuery>
+
+export const NewSavedQuery = z.object({
+  name: z.string().trim().min(1).max(SAVED_QUERY_NAME_MAX),
+  sql: z.string().trim().min(1).max(QUERY_SQL_MAX),
+})
+export type NewSavedQuery = z.infer<typeof NewSavedQuery>
+
+const InCompany = z.object({ companyId: CompanyId })
+const FAILURES = [
+  'NOT_FOUND',
+  'SESSION_REQUIRED',
+  'DATABASE_UNAVAILABLE',
+] as const satisfies readonly FailureCode[]
+
+export const listSavedQueries = defineOperation({
+  id: 'listSavedQueries',
+  summary: 'Lists the asking member’s saved queries in the company, newest first.',
+  method: 'GET',
+  path: '/api/companies/{companyId}/data/saved-queries',
+  bodyLimit: 1024,
+  input: { params: InCompany },
+  success: { status: 200, body: z.object({ queries: z.array(SavedQuery) }) },
+  failures: FAILURES,
+})
+
+export const saveQuery = defineOperation({
+  id: 'saveQuery',
+  summary: 'Keeps a query with a name for the asking member.',
+  method: 'POST',
+  path: '/api/companies/{companyId}/data/saved-queries',
+  // The SQL at its longest, six bytes a character in JSON, and room for the name.
+  bodyLimit: (QUERY_SQL_MAX + 1_000) * 6,
+  input: { params: InCompany, body: NewSavedQuery },
+  success: { status: 201, body: SavedQuery },
+  failures: FAILURES,
+})
+
+export const deleteSavedQuery = defineOperation({
+  id: 'deleteSavedQuery',
+  summary: 'Deletes one of the asking member’s saved queries.',
+  method: 'DELETE',
+  path: '/api/companies/{companyId}/data/saved-queries/{savedQueryId}',
+  bodyLimit: 1024,
+  input: { params: InCompany.extend({ savedQueryId: SavedQueryId }) },
+  success: { status: 204 },
+  failures: FAILURES,
+})

@@ -1,8 +1,8 @@
 import { fireEvent, screen } from '@testing-library/react'
 import { expect, test } from 'vitest'
-import { giveChartsASize } from '../../components/ui/test-chart-size.ts'
-import { hubServer } from '../../platform/test-hub.tsx'
-import { openExplorer, rows } from './test-hub.tsx'
+import { giveChartsASize } from '../../../components/ui/test-chart-size.ts'
+import { hubServer } from '../../../platform/test-hub.tsx'
+import { openExplorer, rows } from '../test-hub.tsx'
 
 // Tabela | Gráfico on a query's result: bars for one text and one number column.
 const server = hubServer()

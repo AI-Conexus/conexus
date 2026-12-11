@@ -569,6 +569,10 @@
       "name": "mesmo nome em outra caixa"
     },
     {
+      "file": "apps/server/src/hub/saved-queries/routes.test.ts",
+      "name": "a consulta de outra pessoa"
+    },
+    {
       "file": "apps/server/src/hub/saved-queries/saved-query-table.test.ts",
       "name": "a linha de outra pessoa"
     },

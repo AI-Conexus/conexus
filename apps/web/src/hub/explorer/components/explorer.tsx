@@ -1,5 +1,6 @@
 import type { CatalogTable, CompanyId } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SectionTitle } from '../../../components/list.tsx'
 import { PageHeader } from '../../../components/page-header.tsx'
@@ -12,6 +13,7 @@ import { answerSentence } from '../utils/answer-sentence.ts'
 import type { TreatmentButton } from '../utils/treatment-button.ts'
 import { Answer } from './answer.tsx'
 import { QueryForm } from './query-form.tsx'
+import { SavedQueries } from './saved-queries.tsx'
 import { TableList } from './table-list.tsx'
 
 function FirstRows({ companyId, table }: { companyId: CompanyId; table: CatalogTable }) {
@@ -29,14 +31,18 @@ function FirstRows({ companyId, table }: { companyId: CompanyId; table: CatalogT
   )
 }
 
+/** A saved query tapped while a table was chosen; `times` starts the field over at each tap. */
+type Opened = { sql: string; on: string | undefined; times: number }
+
 /** The chosen table, or what stands in its place, over the query a person writes. */
 function Pane(props: {
   companyId: CompanyId
   tables: readonly CatalogTable[]
   chosen: string | undefined
+  opened: Opened | undefined
   treatmentButton: TreatmentButton
 }) {
-  const { companyId, chosen } = props
+  const { companyId, chosen, opened } = props
   const { t } = useTranslation('explorer')
   const table = props.tables.find((one) => one.table === chosen)
   return (
@@ -47,8 +53,9 @@ function Pane(props: {
       )}
       {table !== undefined && <FirstRows companyId={companyId} table={table} />}
       <QueryForm
+        key={opened?.times ?? 0}
         companyId={companyId}
-        start={table === undefined ? '' : `select * from ${table.table} limit 200`}
+        start={opened?.sql ?? (table === undefined ? '' : `select * from ${table.table} limit 200`)}
         treatmentButton={props.treatmentButton}
       />
     </div>
@@ -63,6 +70,9 @@ function Body(props: {
   const { companyId, chosen } = props
   const { t } = useTranslation('explorer')
   const catalog = useQuery(catalogQuery(companyId))
+  const [opened, setOpened] = useState<Opened>()
+  // Choosing another table leaves the saved query behind.
+  if (opened !== undefined && opened.on !== chosen) setOpened(undefined)
   function retry() {
     void catalog.refetch()
   }
@@ -75,13 +85,20 @@ function Body(props: {
   if (tables.length === 0) return <Empty>{t('list.empty')}</Empty>
   return (
     <div className="grid grid-cols-1 gap-xl md:grid-cols-[14rem_minmax(0,1fr)]">
-      <TableList companyId={companyId} tables={tables} chosen={chosen} />
+      <div className="flex min-w-0 flex-col gap-xl">
+        <SavedQueries
+          companyId={companyId}
+          onOpen={(sql) => setOpened({ sql, on: chosen, times: (opened?.times ?? 0) + 1 })}
+        />
+        <TableList companyId={companyId} tables={tables} chosen={chosen} />
+      </div>
       {/* Another table starts its own query and result. */}
       <Pane
         key={chosen ?? ''}
         companyId={companyId}
         tables={tables}
         chosen={chosen}
+        opened={opened}
         treatmentButton={props.treatmentButton}
       />
     </div>

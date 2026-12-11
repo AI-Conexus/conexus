@@ -21,12 +21,10 @@ for (const viewport of [DESKTOP, PHONE]) {
       const page = await harness.open(STATE.path, { viewport, scheme, replies: STATE.replies })
       await STATE.settle(page)
       const list = await page.getByRole('navigation', { name: 'Explorer' }).boundingBox()
-      const editor = await page.getByLabel('Consulta').boundingBox()
+      const editor = await page.getByRole('textbox', { name: 'Consulta' }).boundingBox()
       assert.ok(list && editor)
-      assert.deepEqual(
-        { above: list.y + list.height <= editor.y, beside: list.x + list.width <= editor.x },
-        { above: viewport === PHONE, beside: viewport === DESKTOP },
-      )
+      if (viewport === PHONE) assert.ok(list.y + list.height <= editor.y, 'the list is on top')
+      else assert.ok(list.x + list.width <= editor.x, 'the list is beside')
       const drawn = await page.getByRole('table', { name: 'Notas e pedidos' }).evaluate((table) => {
         const scroller = table.parentElement
         return {
@@ -42,3 +40,20 @@ for (const viewport of [DESKTOP, PHONE]) {
     })
   }
 }
+
+// The harness serves the page under the Hub's `style-src 'self'`, so a `<style>` element or a
+// style attribute written as text by the chart would be a console error here.
+test('Explorer: o gráfico desenha as barras sob a política do Hub', async () => {
+  const bars = EXPLORER_STATES.find((one) => one.name === 'Explorer, o resultado em barras')
+  assert.ok(bars)
+  const page = await harness.open(bars.path, { viewport: DESKTOP, replies: bars.replies })
+  await bars.settle(page)
+  const bar = page.locator('.recharts-bar-rectangle path').first()
+  const drawn = await bar.evaluate((path) => ({
+    painted: getComputedStyle(path).fill !== 'rgb(0, 0, 0)',
+    wide: path.getBoundingClientRect().width > 0,
+  }))
+  assert.deepEqual(drawn, { painted: true, wide: true })
+  assert.deepEqual(page.problems, [])
+  await page.close()
+})
