@@ -41,6 +41,11 @@ export function levelName(name: LakeFolder | LakeTableName): string {
   return above === null ? name : name.slice(above.length + LEVEL.length)
 }
 
+/** The name of `level` inside `folder` (null: the layer's top): the one writer of the join. */
+export function nameIn(folder: string | null, level: string): string {
+  return folder === null ? level : `${folder}${LEVEL}${level}`
+}
+
 /** A table's whole SQL name, `silver.vendas__pedidos`: the one writer of that text. */
 export function sqlNameOf(layer: LakeLayer, name: string): string {
   return `${layer}.${name}`

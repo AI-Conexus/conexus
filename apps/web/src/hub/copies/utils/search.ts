@@ -19,16 +19,13 @@ export const DataSearch = z.object({
   folder: LakeFolder.optional().catch(undefined),
 })
 
-const DATA_LAYER_OF: Record<LakeLayer, DataLayer | undefined> = {
-  bronze: undefined,
-  silver: 'treated',
-  gold: 'business',
-}
-
 /** The address of a layer of Dados, or of a folder in it; Bronze is the one the address does not name. */
 export function dataSearchOf(lake: LakeLayer, folder?: LakeFolder): z.infer<typeof DataSearch> {
-  const layer = DATA_LAYER_OF[lake]
-  return { ...(layer !== undefined && { layer }), ...(folder !== undefined && { folder }) }
+  const layer = DataLayer.options.find((one) => LAKE_LAYER_OF[one] === lake)
+  return {
+    ...(layer !== undefined && layer !== DataLayer.enum.raw && { layer }),
+    ...(folder !== undefined && { folder }),
+  }
 }
 
 /** The tabs of a copied table's page, a value of the address each (web W18). */

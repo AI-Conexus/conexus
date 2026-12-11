@@ -24,6 +24,7 @@ import {
   folderOf,
   levelName,
   moveReach,
+  nameIn,
   sqlNameOf,
   stepsOf,
 } from '../../../platform/lake-folders.ts'
@@ -135,7 +136,7 @@ function MoveForm(props: Props & { onDone: () => void }) {
       props.onMoved?.(name)
     },
   })
-  const moved = to === null ? levelName(table) : `${to}__${levelName(table)}`
+  const moved = nameIn(to, levelName(table))
   // The warning is the condition of the move: without the list of who reads, there is no Mover.
   const ready = readers.isSuccess && !readers.isFetching && to !== from
   const failed = folders.isError ? folders : readers.isError ? readers : null
@@ -218,14 +219,22 @@ function MoveTable(
   )
 }
 
-/** A table page's "Mover", for who manages the data's access. */
+/** For who may not: who makes folders and moves tables, beside the actions they see turned off (web W34, design V29). */
+export function WhoMoves() {
+  const may = useMay()
+  if (may.manageDataGrants) return null
+  return <p className="text-text-2">{i18n.t('treatment:move.whoCan')}</p>
+}
+
+/** A table page's "Mover", off for who does not manage the data's access. */
 export function MoveButton(props: Props) {
   const may = useMay()
   const [open, setOpen] = useState(false)
-  if (!may.manageDataGrants) return null
   return (
     <>
-      <Button onClick={() => setOpen(true)}>{i18n.t('treatment:move.button')}</Button>
+      <Button disabled={!may.manageDataGrants} onClick={() => setOpen(true)}>
+        {i18n.t('treatment:move.button')}
+      </Button>
       <MoveTable {...props} open={open} onOpenChange={setOpen} />
     </>
   )
@@ -233,6 +242,7 @@ export function MoveButton(props: Props) {
 
 /** A row's menu, with "Mover para outra pasta". */
 export function RowMenu(props: Props) {
+  const may = useMay()
   const [open, setOpen] = useState(false)
   const label = i18n.t('treatment:move.more', { table: sqlNameOf(props.layer, props.table) })
   return (
@@ -242,7 +252,7 @@ export function RowMenu(props: Props) {
           <MoreHorizontalIcon aria-hidden="true" />
         </DropdownMenuTrigger>
         <DropdownMenuContent>
-          <DropdownMenuItem onClick={() => setOpen(true)}>
+          <DropdownMenuItem disabled={!may.manageDataGrants} onClick={() => setOpen(true)}>
             {i18n.t('treatment:move.menu')}
           </DropdownMenuItem>
         </DropdownMenuContent>

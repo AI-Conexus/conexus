@@ -141,5 +141,6 @@
   "version.renamed": "Só o nome da tabela trocado, ao mover: {{from}} → {{to}}",
   "version.renamedBy": "por {{name}} em {{when}}",
   "version.renamedIn": "na proposta de {{name}}",
-  "approve.renamed": "O Hub trocou o nome de uma tabela nesta proposta, ao mover: {{from}} → {{to}}."
+  "approve.renamed": "O Hub trocou o nome de uma tabela nesta proposta, ao mover: {{from}} → {{to}}.",
+  "move.whoCan": "Só o dono ou um administrador cria pastas e move tabelas."
 }

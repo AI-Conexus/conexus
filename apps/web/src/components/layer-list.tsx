@@ -1,5 +1,5 @@
 import type { LakeFolder } from '@conexus/hub-api'
-import { Link, useRouter } from '@tanstack/react-router'
+import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { createContext, useContext } from 'react'
 import { cn } from '../platform/cn.ts'
@@ -25,7 +25,9 @@ export type LayerFolder = {
   plate: ReactNode
   name: string
   count: number
-  href: string
+  /** The page's path, and the values of its address that say which folder. */
+  to: string
+  search: Readonly<Record<string, string>>
 }
 
 /** The part of a layer a list shows: its top, or one folder. */
@@ -64,14 +66,11 @@ export function RowLink(props: { className?: string; children: ReactNode }) {
 }
 
 function FolderLink({ folder }: { folder: LayerFolder }) {
-  const router = useRouter()
-  // The folder is a value of the address, which `to` alone does not carry.
-  const [path = '', query = ''] = folder.href.split('?')
   return (
     <span className="flex flex-wrap items-center justify-between gap-x-md gap-y-xs">
       <Link
-        to={path}
-        search={router.options.parseSearch(query)}
+        to={folder.to}
+        search={folder.search}
         className="flex min-w-0 items-center gap-sm font-medium underline-offset-2 hover:underline"
       >
         {folder.plate}

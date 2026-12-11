@@ -2,7 +2,15 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse } from 'msw'
 import { expect, test } from 'vitest'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
-import { LIST, listOf, notas, openTreatment } from '../../treatment/test-hub.tsx'
+import {
+  LIST,
+  listOf,
+  MODEL_ID,
+  modelOf,
+  notas,
+  openTreatment,
+  venda,
+} from '../../treatment/test-hub.tsx'
 
 // Nova pasta in Prata and Ouro (#2145).
 const server = hubServer()
@@ -27,8 +35,12 @@ function name(dialog: Dialog, value: string) {
   fireEvent.change(dialog.getByRole('textbox', { name: 'Nome' }), { target: { value } })
 }
 
+function submit(dialog: Dialog) {
+  return dialog.getByRole('button', { name: 'Criar pasta' })
+}
+
 function create(dialog: Dialog) {
-  fireEvent.click(dialog.getByRole('button', { name: 'Criar pasta' }))
+  fireEvent.click(submit(dialog))
 }
 
 test('Nova pasta em Prata, dentro de vendas', async () => {
@@ -44,8 +56,10 @@ test('Nova pasta em Prata, dentro de vendas', async () => {
   expect(dialog.getByRole('radio', { name: 'vendas' }).getAttribute('aria-checked')).toBe('true')
   name(dialog, 'financeiro')
   expect(dialog.getByText('silver.vendas__financeiro__…')).toBeTruthy()
-  create(dialog)
-  create(dialog)
+  // The same button twice: it is off while the first request is out.
+  const button = submit(dialog)
+  fireEvent.click(button)
+  fireEvent.click(button)
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(sent.map((one) => one.body)).toEqual([{ path: 'vendas__financeiro' }])
   expect(await (await main()).findByRole('link', { name: 'financeiro' })).toBeTruthy()
@@ -114,16 +128,47 @@ test('um nome vazio é recusado na tela, sem perguntar ao Hub', async () => {
   expect(sent).toEqual([])
 })
 
-test('quem não gere acessos não vê Nova pasta nem Mover', async () => {
+const WHO = 'Só o dono ou um administrador cria pastas e move tabelas.'
+
+test('um membro sem gerir acessos vê Nova pasta e Mover desligados e quem pode', async () => {
   openTreatment(server, {
     path: `${LIST}?layer=treated&folder=vendas`,
     view: { list: SILVER },
     may: { manageDataGrants: false },
   })
   const page = await main()
-  expect(await page.findByText('silver.vendas__pedidos')).toBeTruthy()
-  expect(page.queryByRole('button', { name: 'Nova pasta' })).toBeNull()
-  expect(page.queryByRole('button', { name: /^Mais ações de/ })).toBeNull()
+  expect(await page.findByText(WHO)).toBeTruthy()
+  expect(page.getByRole<HTMLButtonElement>('button', { name: 'Nova pasta' }).disabled).toBe(true)
+  fireEvent.click(await page.findByRole('button', { name: 'Mais ações de silver.vendas__pedidos' }))
+  const move = await screen.findByRole('menuitem', { name: 'Mover para outra pasta' })
+  expect(move.getAttribute('aria-disabled')).toBe('true')
+  fireEvent.click(move)
+  expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+test.each([
+  ['da Prata', `${LIST}/treated/vendas__pedidos`],
+  ['de um tratamento', `${LIST}/business/${MODEL_ID}`],
+])('a página %s mostra Mover desligado e quem pode', async (_, path) => {
+  openTreatment(server, {
+    path,
+    view: {
+      list: listOf({ tables: [notas({ name: 'vendas__pedidos' }), venda()] }),
+      models: { [MODEL_ID]: modelOf() },
+    },
+    may: { manageDataGrants: false },
+  })
+  const page = await main()
+  const move = await page.findByRole<HTMLButtonElement>('button', { name: 'Mover' })
+  expect(move.disabled).toBe(true)
+  expect(page.getByText(WHO)).toBeTruthy()
+})
+
+test('quem gere acessos não lê a frase de quem pode', async () => {
+  openTreatment(server, { path: `${LIST}?layer=treated`, view: { list: SILVER } })
+  const page = await main()
+  expect(await page.findByRole('button', { name: 'Nova pasta' })).toBeTruthy()
+  expect(page.queryByText(WHO)).toBeNull()
 })
 
 test('o Bronze não oferece Nova pasta nem Mover', async () => {

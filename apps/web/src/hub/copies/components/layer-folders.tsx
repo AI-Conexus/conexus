@@ -93,6 +93,10 @@ export function useFolderRows(
 ): readonly LayerFolder[] {
   const router = useRouter()
   if (folders.status !== 'ok') return []
+  const to = router.buildLocation({
+    to: '/companies/$companyId/data',
+    params: { companyId },
+  }).pathname
   return foldersIn(folders.listed, at).map(({ path }) => {
     const face = folders.faceOf(path)
     return {
@@ -100,11 +104,8 @@ export function useFolderRows(
       plate: <FolderPlate face={face} />,
       name: face.name,
       count: tableCount(folders.listed, path),
-      href: router.buildLocation({
-        to: '/companies/$companyId/data',
-        params: { companyId },
-        search: dataSearchOf(layer, path),
-      }).href,
+      to,
+      search: dataSearchOf(layer, path),
     }
   })
 }

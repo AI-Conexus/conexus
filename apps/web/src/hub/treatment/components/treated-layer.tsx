@@ -24,9 +24,8 @@ type Treated = Extract<TreatedTable, { layer: 'silver' }>
 function columnsOf(
   companyId: CompanyId,
   tables: TreatedTables['tables'],
-  mayMove: boolean,
 ): readonly LayerColumn<Treated>[] {
-  const columns: LayerColumn<Treated>[] = [
+  return [
     {
       id: 'table',
       header: null,
@@ -43,16 +42,14 @@ function columnsOf(
         </div>
       ),
     },
+    {
+      id: 'move',
+      header: null,
+      width: 'lg:w-16',
+      align: 'right',
+      cell: (table) => <RowMenu companyId={companyId} layer="silver" table={table.name} />,
+    },
   ]
-  if (!mayMove) return columns
-  const menu: LayerColumn<Treated> = {
-    id: 'move',
-    header: null,
-    width: 'lg:w-16',
-    align: 'right',
-    cell: (table) => <RowMenu companyId={companyId} layer="silver" table={table.name} />,
-  }
-  return [...columns, menu]
 }
 
 /** Tratar agora, and Parar beside it while a run is open; a request the Hub refuses says its sentence. */
@@ -119,7 +116,7 @@ export function TreatedLayer({ companyId, level }: { companyId: CompanyId; level
         label={layerName('silver')}
         folders={level.folders}
         rows={rows}
-        columns={columnsOf(companyId, tables, may.manageDataGrants)}
+        columns={columnsOf(companyId, tables)}
         rowKey={(table) => table.name}
         rowHref={(table) =>
           router.buildLocation({

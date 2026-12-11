@@ -141,5 +141,6 @@
   "version.renamed": "Only the table’s name changed, by a move: {{from}} → {{to}}",
   "version.renamedBy": "by {{name}} on {{when}}",
   "version.renamedIn": "in the proposal by {{name}}",
-  "approve.renamed": "The Hub changed a table’s name in this proposal, by a move: {{from}} → {{to}}."
+  "approve.renamed": "The Hub changed a table’s name in this proposal, by a move: {{from}} → {{to}}.",
+  "move.whoCan": "Only the owner or an administrator makes folders and moves tables."
 }

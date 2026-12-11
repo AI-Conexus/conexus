@@ -104,5 +104,6 @@
   "newFolder.create": "Create folder",
   "newFolder.nameRequired": "Give the folder a name.",
   "newFolder.unconfirmedWhat": "the folder",
-  "newFolder.unconfirmedNext": "Check the folders before creating it again."
+  "newFolder.unconfirmedNext": "Check the folders before creating it again.",
+  "newFolder.creating": "Creating…"
 }

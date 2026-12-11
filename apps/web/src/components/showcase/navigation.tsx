@@ -254,7 +254,8 @@ export const NAVIGATION: readonly ShowcaseEntry[] = [
                 plate: <FolderIcon aria-hidden className="size-4 shrink-0 text-text-2" />,
                 name: 'vendas',
                 count: 3,
-                href: '/',
+                to: '/',
+                search: {},
               },
             ]}
           />

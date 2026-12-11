@@ -17,6 +17,7 @@ import { ConnectorLogo } from '../../connectors/components/logo.tsx'
 import { connectorName, stateBadge } from '../../connectors/utils/connection-sentences.ts'
 import { runningForText } from '../../connectors/utils/lake-sentences.ts'
 import { BusinessLayer } from '../../treatment/components/business-layer.tsx'
+import { WhoMoves } from '../../treatment/components/move-table.tsx'
 import { TreatedLayer } from '../../treatment/components/treated-layer.tsx'
 import { lakeGroupText } from '../utils/copied-table-sentences.ts'
 import { connectionsOfData } from '../utils/data-systems.ts'
@@ -50,7 +51,7 @@ function NoTableOfRole() {
 
 function EmptyFolder({ layer, folder }: { layer: LakeLayer; folder: LakeFolder }) {
   return (
-    <div className="flex flex-col gap-xs">
+    <div className="flex flex-col gap-xs wrap-anywhere">
       <p className="font-medium">{i18n.t('copies:emptyFolder')}</p>
       {/* Bronze has no move: a Bronze table stays in its source's folder. */}
       {layer !== 'bronze' && (
@@ -230,7 +231,7 @@ function LakePage(props: { companyId: CompanyId; layer: LakeLayer; folder: LakeF
   const folders = useLayerFolders(companyId, layer)
   // A folder goes at the layer's top or inside a first-level one; Bronze's folders are its sources.
   const newFolder = layer !== 'bronze' &&
-    may.manageDataGrants &&
+    may.proposeTreatment &&
     (folder === null || stepsOf(folder).length === 1) && (
       <NewFolder key={folder ?? layer} companyId={companyId} layer={layer} inside={folder} />
     )
@@ -250,6 +251,7 @@ function LakePage(props: { companyId: CompanyId; layer: LakeLayer; folder: LakeF
           actions={newFolder}
         />
       )}
+      {layer !== 'bronze' && may.proposeTreatment && <WhoMoves />}
       {layer !== 'bronze' && !may.proposeTreatment ? (
         <NoTableOfRole />
       ) : (

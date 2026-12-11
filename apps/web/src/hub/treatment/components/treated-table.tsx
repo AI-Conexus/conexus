@@ -26,7 +26,7 @@ import { isBad, noteOf, swapFailed } from '../utils/quality-sentences.ts'
 import { activeValue, runText, tabName, versionLine } from '../utils/run-sentences.ts'
 import { BusinessTab, TreatedTab } from '../utils/tabs.ts'
 import { Approve, Reads, Sql } from './approve.tsx'
-import { MoveButton } from './move-table.tsx'
+import { MoveButton, WhoMoves } from './move-table.tsx'
 import { ProposeChange } from './new-treatment.tsx'
 import { Refs } from './table-refs.tsx'
 import type { Treated } from './treated-columns.tsx'
@@ -129,6 +129,7 @@ function TreatedBody(props: {
             <span className="wrap-anywhere font-mono text-fact text-text-2">{table.name}</span>
             <p className="text-text-2">{textOf(table.description)}</p>
             <Note companyId={companyId} table={table} />
+            <WhoMoves />
           </>
         ),
       }}
@@ -219,10 +220,11 @@ function headerOf(props: {
   const { proposal } = data
   return {
     title: <span className="font-mono">{data.name}</span>,
-    description: (data.description !== '' || entry !== undefined) && (
+    description: (
       <>
         {data.description !== '' && <p className="break-words text-text-2">{data.description}</p>}
         {entry !== undefined && <Note companyId={companyId} table={entry} />}
+        <WhoMoves />
       </>
     ),
     actions: (
