@@ -27,9 +27,9 @@
   color-scheme: dark;
 }
 
-/* light-dark() resolves where a token is used, so a piece inside the frame takes its dark value. */
+/* light-dark() resolves where a token is used: the frame is the canvas in light and graphite in dark (V19). */
 :root {
-  --cx-frame: light-dark(#181818, #101010);
+  --cx-frame: light-dark(#f1f1f1, #101010);
   --cx-canvas: light-dark(#f1f1f1, #141414);
   --cx-surface: light-dark(#fcfcfc, #191919);
   --cx-surface-3: light-dark(#f1f1f1, #222222);

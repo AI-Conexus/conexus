@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { atRest } from './at-rest.ts'
+import { owner } from './frame-replies.ts'
 import type { Replies, Viewport } from './layout-harness.ts'
 import {
   createHarness,
@@ -79,7 +80,7 @@ test('o Tab passa pela barra com contorno de 2px numa tela de 1366px, antes do c
 })
 
 test('num Projeto o segundo Tab mostra Recolher o painel no lugar da marca, com contorno de 2px', async () => {
-  const page = await open(`/companies/${COMPANY.id}/projects/${PROJECT_ID}`, DESKTOP, HOUSE)
+  const page = await open(`/companies/${COMPANY.id}/projects/${PROJECT_ID}`, DESKTOP, owner())
   await page.getByRole('link', { name: 'Construir' }).waitFor()
   assert.deepEqual(await presses(page, 'Tab', 3), [
     `${MARK} solid 2px`,

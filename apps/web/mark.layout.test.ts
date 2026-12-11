@@ -117,10 +117,11 @@ test('no toque, de 768px, o botão fica visível abaixo da marca', async () => {
     [nav.getByRole('link', { name: MARK }), button].map((one) => one.boundingBox()),
   )
   assert.ok(mark && below && below.y >= mark.y + mark.height, 'the button is not below the mark')
-  await button.tap()
+  // `touching` turns the mouse's presses into touches; the page has no touch screen for `tap`.
+  await button.click()
   await atRest(page)
   assert.equal((await nav.boundingBox())?.width, 312)
-  await nav.getByRole('button', { name: 'Recolher o painel' }).tap()
+  await nav.getByRole('button', { name: 'Recolher o painel' }).click()
   await atRest(page)
   assert.equal((await nav.boundingBox())?.width, 72)
   await page.close()

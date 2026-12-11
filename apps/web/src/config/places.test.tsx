@@ -114,6 +114,9 @@ test('placesFor é o único filtro: Apps só para quem constrói', () => {
 
 test('cada seção de SECTIONS tem um lugar em PLACES: nenhuma seção sem tela (web W31)', () => {
   for (const section of SECTIONS) {
-    expect(PLACES.some((place) => place.section === section.id), section.id).toBe(true)
+    expect(
+      PLACES.some((place) => place.section === section.id),
+      section.id,
+    ).toBe(true)
   }
 })
