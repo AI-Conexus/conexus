@@ -4,13 +4,14 @@ import type {
   LakeInterval,
   LakeRetriedCode,
   LakeRun,
+  LakeTableMissing,
   LakeTablesOfConnection,
   LakeTableTotals,
   LocalizedText,
 } from '@conexus/hub-api'
 import { LAKE_ATTEMPTS, LAKE_FULL_READS, LAKE_INTERVALS } from '@conexus/hub-api'
 import { clockOf, count } from '../../platform/dates.ts'
-import { textOf } from '../../platform/i18n.ts'
+import { i18n, textOf } from '../../platform/i18n.ts'
 
 const INTERVAL_LABELS = {
   '15m': '15 min',
@@ -194,4 +195,21 @@ export function totalsText(
   const outside =
     'Pode ser movimento durante a leitura. Se a próxima leitura inteira repetir, há linhas que não estão vindo.'
   return { text: `${text}. ${outside}`, warning: true }
+}
+
+/** Why a marked table is not copied and what that changes: the one sentence Tabelas and Dados say. */
+export function missingText(
+  missing: LakeTableMissing,
+  table: Readonly<{ label: LocalizedText; source: string }>,
+  system: string,
+): string {
+  const named = { table: textOf(table.label), source: table.source, system }
+  if (missing.kind === 'TABLE') return i18n.t('connectors:missingTable', named)
+  const list = { ...named, parent: textOf(missing.parent) }
+  return missing.weekly
+    ? i18n.t('connectors:missingListWeekly', list)
+    : i18n.t('connectors:missingListByHand', {
+        ...list,
+        button: i18n.t('connectors:readEverythingAgain'),
+      })
 }

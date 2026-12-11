@@ -79,7 +79,11 @@ test('o que copiar: o assunto marca as suas tabelas de uma vez', async () => {
 
 test('o que copiar: o dicionário fora deixa a lista com o rótulo do kit e a frase', async () => {
   const lake = readyLake({
-    tables: TABLES.map((one) => ({ ...one, columns: null, description: null })),
+    tables: TABLES.map((one) => ({
+      ...one,
+      dictionary: { kind: 'UNANSWERED' as const },
+      description: null,
+    })),
   })
   open(viewOf({ lake }))
   const dialog = await toChoose()
@@ -90,7 +94,9 @@ test('o que copiar: o dicionário fora deixa a lista com o rótulo do kit e a fr
 
 test('o que copiar: uma tabela sem o número de colunas entre outras com número não diz que o dicionário caiu', async () => {
   const lake = readyLake({
-    tables: TABLES.map((one, index) => (index === 0 ? { ...one, columns: null } : one)),
+    tables: TABLES.map((one, index) =>
+      index === 0 ? { ...one, dictionary: { kind: 'UNANSWERED' as const } } : one,
+    ),
   })
   open(viewOf({ lake }))
   const dialog = await toChoose()

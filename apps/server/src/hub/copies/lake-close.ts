@@ -6,32 +6,31 @@ import type {
   LakeRunId,
   LakeRunMachine,
   LakeTableName,
-  LakeTableTotals,
   SystemMessage,
 } from '@conexus/hub-api'
 import { ConnectionId as ConnectionIdSchema } from '@conexus/hub-api'
-import { and, desc, eq, isNotNull, isNull, notInArray, sql } from 'drizzle-orm'
+import { and, eq, isNull, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CopyTasks, Where } from '../../platform/aws.ts'
 import { LakeId, RunParameter, runParameterName } from '../../platform/aws.ts'
 import { AwsAccount, AwsRegion } from '../../platform/config-aws.ts'
-import type { CommandTx, CompanyScope, Database, ReadTx } from '../../platform/database.ts'
+import type { CompanyScope, Database, ReadTx } from '../../platform/database.ts'
 import { databaseFailure } from '../../platform/database.ts'
 import type { FailureLog, Scalar } from '../../platform/failure.ts'
 import { logFailure } from '../../platform/failure.ts'
 import type { StoppedTask } from '../runs/public.ts'
 import { resultLeft } from '../runs/public.ts'
+import type { RunTableCounts } from './lake-counted.ts'
+import { counted } from './lake-counted.ts'
 import { lakeUpToDate, lockForRetry, setRetry } from './lake-retry.ts'
 import { CopyTaskResult } from './lake-task.ts'
-import { lakeRun, lakeTable, lakeTableRun } from './tables.ts'
+import { lakeRun } from './tables.ts'
 
-export type { CompanyScope }
+export type { CompanyScope, RunTableCounts }
 
 export function companyScope(companyId: CompanyId): CompanyScope {
   return { kind: 'COMPANY', companyId, personId: null }
 }
-
-const RUNS_KEPT = 100
 
 export type RunEnd =
   | Readonly<{ kind: 'COMPLETE' }>
@@ -44,20 +43,6 @@ export type RunEnd =
       column?: ChangedColumn | null | undefined
     }>
   | Readonly<{ kind: 'INTERRUPTED' }>
-
-/** One table's counts in a round, as the task's result carries them. */
-export type RunTableCounts = Readonly<{
-  name: LakeTableName
-  read: number
-  written: number
-  rounded: number
-  rows: number | null
-  whole: boolean
-  applied?: boolean | undefined
-  totals?: LakeTableTotals | null | undefined
-  startedAt?: string | null | undefined
-  endedAt?: string | null | undefined
-}>
 
 /**
  * Who closes, for the log: the task's result, the ECS stop, the sweep, the start or the connection
@@ -149,62 +134,6 @@ export type CloseDeps = {
   treatment?: () => Pick<TreatmentHooks, 'afterCopy'>
 }
 
-function instantOf(said: string | null | undefined): Date | null {
-  return said ? new Date(said) : null
-}
-
-/** The winning close's counts on each table, and the connection's 100 newest rounds kept. */
-async function counted(
-  tx: CommandTx,
-  a: Readonly<{
-    at: CompanyScope
-    connectionId: ConnectionId
-    run: LakeRunId
-    end: RunEnd
-    tables: readonly RunTableCounts[]
-  }>,
-) {
-  const lastRunId = a.end.kind === 'INTERRUPTED' ? sql`${lakeTable.lastRunId}` : a.run
-  for (const counts of a.tables) {
-    const [table] = await tx
-      .update(lakeTable)
-      .set({ rows: sql`coalesce(${counts.rows}::bigint, ${lakeTable.rows})`, lastRunId })
-      .where(and(eq(lakeTable.connectionId, a.connectionId), eq(lakeTable.name, counts.name)))
-      .returning({ id: lakeTable.id, rows: lakeTable.rows })
-    if (table === undefined) continue
-    await tx.insert(lakeTableRun).values({
-      runId: a.run,
-      tableId: table.id,
-      companyId: a.at.companyId,
-      read: counts.read,
-      written: counts.written,
-      rows: table.rows ?? 0,
-      whole: counts.whole,
-      startedAt: instantOf(counts.startedAt),
-      endedAt: instantOf(counts.endedAt),
-      applied: counts.applied ?? false,
-      sourceBefore: counts.totals?.before ?? null,
-      sourceAfter: counts.totals?.after ?? null,
-      sourceLake: counts.totals?.lake ?? null,
-    })
-  }
-  const kept = tx
-    .select({ id: lakeRun.id })
-    .from(lakeRun)
-    .where(eq(lakeRun.connectionId, a.connectionId))
-    .orderBy(desc(lakeRun.startedAt))
-    .limit(RUNS_KEPT)
-  await tx
-    .delete(lakeRun)
-    .where(
-      and(
-        eq(lakeRun.connectionId, a.connectionId),
-        isNotNull(lakeRun.endedAt),
-        notInArray(lakeRun.id, kept),
-      ),
-    )
-}
-
 /**
  * Where the round's parameter, which holds the source's credential open, stands after a close:
  * `NO_LAKE` when the company's lake row is gone, so the Hub has no AWS to reach.
@@ -290,7 +219,13 @@ export async function closeLakeRun(
       })
       .where(eq(lakeRun.id, close.run))
     const connectionId = ConnectionIdSchema.parse(row.connectionId)
-    await counted(tx, { at, connectionId, run: close.run, end, tables: close.tables })
+    await counted(tx, {
+      at,
+      connectionId,
+      run: close.run,
+      interrupted: end.kind === 'INTERRUPTED',
+      tables: close.tables,
+    })
     const tried = await setRetry(tx, { ...row, connection: connectionId, run: close.run }, end)
     return { won: { connectionId, end, by, tried }, lake: await lakeOf(tx, at.companyId) }
   })

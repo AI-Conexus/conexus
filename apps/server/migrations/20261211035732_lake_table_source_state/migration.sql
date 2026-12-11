@@ -1,0 +1,2 @@
+ALTER TABLE "copies"."lake_table" ADD COLUMN "source_state" text;--> statement-breakpoint
+ALTER TABLE "copies"."lake_table" ADD CONSTRAINT "lake_table_source_state" CHECK ("source_state" IN ('MISSING', 'RETURNED'));

@@ -60,6 +60,7 @@ const TABLE = LakeTableSummary.parse({
     machine: null,
   },
   next: '2026-11-03T13:00:00.000Z',
+  missing: null,
 })
 const API = `/api/companies/${COMPANY.id}`
 const replies = {

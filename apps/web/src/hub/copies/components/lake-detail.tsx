@@ -9,7 +9,7 @@ import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { textOf } from '../../../platform/i18n.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
-import { RunBadge } from '../../connectors/components/run-badge.tsx'
+import { MissingBadge, RunBadge } from '../../connectors/components/run-badge.tsx'
 import { connectorName } from '../../connectors/text.ts'
 import { lakeTablesListQuery } from '../api/lake-queries.ts'
 import { CATALOG_FAILED, DATA_TITLE, lakeOfText, NOT_COPIED_ANYMORE, TABLE_TABS } from '../text.ts'
@@ -53,7 +53,7 @@ function headerOf(table: LakeTableSummary, system: string): PageHeaderProps {
         <span className="font-mono text-fact text-text-2">
           {system} · {table.source}
         </span>
-        <RunBadge run={table.lastRun} />
+        {table.missing === null ? <RunBadge run={table.lastRun} /> : <MissingBadge />}
       </p>
     ),
   }
@@ -72,7 +72,7 @@ function Page(props: {
   const navigate = route.useNavigate()
   const content: Record<LakeTab, ReactNode> = {
     overview: <Overview table={table} named={props.named} system={system} />,
-    columns: <Columns table={table} />,
+    columns: <Columns table={table} system={system} />,
     runs: (
       <Runs
         companyId={companyId}
