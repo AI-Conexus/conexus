@@ -81,16 +81,6 @@ test("in English on a phone the Explorer's top bar says Data", async () => {
   expect(within(screen.getByRole('banner')).getByText('Data', { exact: true })).toBeTruthy()
 })
 
-/** Every request for `path` the Hub receives from here on. */
-function requestsTo(...paths: string[]) {
-  const seen: string[] = []
-  server.events.on('request:start', ({ request }) => {
-    const { pathname } = new URL(request.url)
-    if (paths.some((path) => pathname.endsWith(path))) seen.push(pathname)
-  })
-  return seen
-}
-
 test.each([
   { role: 'developer', status: 404, code: 'NOT_FOUND' },
   { role: 'owner', status: 503, code: 'UNAVAILABLE' },
@@ -147,10 +137,17 @@ test('in English no Portuguese name shows before the declared names arrive', asy
 
 test('in Portuguese the Explorer makes no read for the names', async () => {
   await i18n.changeLanguage('pt-BR')
-  const reads = requestsTo('/lake-tables', '/data/treated')
   openExplorer(server, { tables: [BRONZE] })
   declaredNames()
+  // Only the treated list tells: the Data tree beside the Explorer reads the copied one itself.
+  let asked = 0
+  server.use(
+    http.get(`*/api/companies/${COMPANY.id}/data/treated`, () => {
+      asked += 1
+      return HttpResponse.json(listTreatedTables.success.body.parse(listOf({ tables: [] })))
+    }),
+  )
   expect(await screen.findByRole('link', { name: BRONZE.label })).toBeTruthy()
   await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
-  expect(reads).toEqual([])
+  expect(asked).toBe(0)
 })
