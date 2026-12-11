@@ -1,7 +1,8 @@
-import type { ModelRunView, RunView, TableRef } from '@conexus/hub-api'
+import type { ModelRunView, RunView, TableRef, VersionView } from '@conexus/hub-api'
 import { TreatmentRunFailure } from '@conexus/hub-api'
 import { clockOf, count, dayAndMonth, dayMonthAndHour } from '../../../platform/dates.ts'
 import { i18n } from '../../../platform/i18n.ts'
+import { sqlNameOf } from '../../../platform/lake-folders.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
 
 /** What a run's failure says: a closed set, so a new code of the Hub does not typecheck until it has its words (code C22). */
@@ -56,12 +57,36 @@ export function activeLine(version: Bound): string {
   return i18n.t('treatment:activeLine', { version: activeValue(version) })
 }
 
-export function versionLine(version: {
-  proposedBy: string
-  proposedAt: string
-  approvedBy: string | null
-  approvedAt: string | null
-}): string {
+/** The names a move swapped in a version, as SQL writes them. */
+export function renamedNames({ from, to }: NonNullable<VersionView['renamed']>) {
+  return { from: sqlNameOf(from.layer, from.table), to: sqlNameOf(to.layer, to.table) }
+}
+
+/**
+ * Who a version is, when a move wrote it and its only change is a table's name: the one the move
+ * approved itself, or a proposal still open. A proposal approved later carries its author's changes.
+ */
+function movedBy(
+  version: Pick<VersionView, 'proposedBy' | 'proposedAt' | 'approvedBy' | 'approvedAt'>,
+): string | null {
+  const { approvedBy, approvedAt } = version
+  if (approvedBy === null) {
+    return i18n.t('treatment:version.renamedIn', { name: version.proposedBy })
+  }
+  if (approvedAt === null || approvedAt !== version.proposedAt) return null
+  return i18n.t('treatment:version.renamedBy', {
+    name: approvedBy,
+    when: dayMonthAndHour(approvedAt),
+  })
+}
+
+export function versionLine(
+  version: Pick<VersionView, 'proposedBy' | 'proposedAt' | 'approvedBy' | 'approvedAt' | 'renamed'>,
+): string {
+  const by = version.renamed === undefined ? null : movedBy(version)
+  if (version.renamed !== undefined && by !== null) {
+    return `${i18n.t('treatment:version.renamed', renamedNames(version.renamed))} · ${by}`
+  }
   const proposed = i18n.t('treatment:version.proposed', {
     name: version.proposedBy,
     when: dayMonthAndHour(version.proposedAt),

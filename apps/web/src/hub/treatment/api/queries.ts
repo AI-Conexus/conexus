@@ -1,9 +1,18 @@
-import type { CompanyId, TreatedTables, TreatmentModelId } from '@conexus/hub-api'
+import type {
+  CompanyId,
+  LakeLayer,
+  LakeTableName,
+  TreatedTables,
+  TreatmentModelId,
+} from '@conexus/hub-api'
 import {
   approveTreatmentVersion,
   getTreatmentModel,
+  listLakeFolders,
   listLakeTables,
+  listTableReaders,
   listTreatedTables,
+  moveLakeTable,
   proposeTreatment,
   proposeTreatmentVersion,
   runTreatmentNow,
@@ -27,11 +36,11 @@ function treatedTablesQuery(companyId: CompanyId) {
 const OWN_WRITES: ReadonlySet<unknown> = new Set([runTreatmentNow.id])
 
 /** The same read, read again every 5 s while a run is open, and for a bounded time after a Tratar agora of this browser (web W12). */
-export function useTreatedTables(companyId: CompanyId) {
+export function useTreatedTables(companyId: CompanyId, enabled = true) {
   const refetchInterval = useFollowRun<TreatedTables>(OWN_WRITES, (data) =>
     isOpen(data?.lastRun ?? null),
   )
-  return useQuery({ ...treatedTablesQuery(companyId), refetchInterval })
+  return useQuery({ ...treatedTablesQuery(companyId), refetchInterval, enabled })
 }
 
 export function treatmentModelQuery(companyId: CompanyId, modelId: TreatmentModelId) {
@@ -43,6 +52,17 @@ export function copiedTablesQuery(companyId: CompanyId) {
   return queryOptions(hubQuery(listLakeTables, { params: { companyId } }))
 }
 
+/** A layer's folders, for the choice of where a table goes. */
+export function tableFoldersQuery(companyId: CompanyId, layer: LakeLayer) {
+  return queryOptions(hubQuery(listLakeFolders, { params: { companyId, layer } }))
+}
+
+/** The treatments a move of the table rewrites. */
+export function tableReadersQuery(companyId: CompanyId, layer: LakeLayer, table: LakeTableName) {
+  return queryOptions(hubQuery(listTableReaders, { params: { companyId, layer, table } }))
+}
+
+export const sendTableMove = hubMutation(moveLakeTable)
 export const sendTreatmentRun = hubMutation(runTreatmentNow)
 export const sendTreatmentStop = hubMutation(stopTreatmentRun)
 export const sendProposal = hubMutation(proposeTreatment)

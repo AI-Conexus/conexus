@@ -1,9 +1,10 @@
-import { fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
-import { connection, LIST, openData } from '../test-hub.tsx'
+import { MODEL_ID, notas, venda } from '../../treatment/test-hub.tsx'
+import { connection, LIST, lakeTable, openData, treatedOf } from '../test-hub.tsx'
 import { CATALOG } from '../test-sources.ts'
 
 // The tree of Dados in the frame's list (Requisito 1).
@@ -118,4 +119,104 @@ test('a árvore: sem sistema, Bronze 0 e a frase', async () => {
   const nav = await tree()
   expect(await nav.findByRole('link', { name: 'Bronze 0' })).toBeTruthy()
   expect(await nav.findByText('Nenhum sistema ligado ainda')).toBeTruthy()
+})
+
+const VENDAS = treatedOf([
+  notas({ name: 'vendas__pedidos' }),
+  notas({ name: 'vendas__norte__metas' }),
+  venda(),
+])
+
+test('as pastas aparecem na árvore e a da página abre sozinha', async () => {
+  openData(server, { treated: VENDAS }, `${LIST}?layer=treated&folder=vendas__norte`)
+  const nav = await tree()
+  const norte = await nav.findByRole('link', { name: 'norte' })
+  expect(norte.getAttribute('aria-current')).toBe('page')
+  expect(
+    nav.getByRole('button', { name: 'Abrir ou fechar vendas' }).getAttribute('aria-expanded'),
+  ).toBe('true')
+  expect(nav.getByRole('link', { name: 'vendas' }).getAttribute('aria-current')).toBeNull()
+  expect(nav.getByRole('link', { name: 'Prata' }).getAttribute('aria-current')).toBeNull()
+})
+
+test('a seta abre e fecha o ramo sem sair da página', async () => {
+  openData(server, { treated: VENDAS }, `${LIST}?layer=treated`)
+  const nav = await tree()
+  const arrow = await nav.findByRole('button', { name: 'Abrir ou fechar vendas' })
+  expect(arrow.getAttribute('aria-expanded')).toBe('false')
+  expect(nav.queryByRole('link', { name: 'norte' })).toBeNull()
+  fireEvent.click(arrow)
+  expect(await nav.findByRole('link', { name: 'norte' })).toBeTruthy()
+  expect(nav.getByRole('link', { name: 'Prata' }).getAttribute('aria-current')).toBe('page')
+  fireEvent.click(arrow)
+  await waitFor(() => expect(nav.queryByRole('link', { name: 'norte' })).toBeNull())
+})
+
+test('no Bronze a pasta é o conector', async () => {
+  openData(server, { tables: [lakeTable()] }, LIST)
+  const nav = await tree()
+  const folder = await nav.findByRole('link', { name: 'Sankhya' })
+  expect(folder.getAttribute('href')).toBe(`${LIST}?folder=sankhya`)
+  expect(folder.querySelector('img')).toBeTruthy()
+  expect(screen.queryByText('sankhya')).toBeNull()
+})
+
+test('as tabelas são folhas da árvore, cada uma um link para a sua página', async () => {
+  openData(
+    server,
+    { tables: [lakeTable()], treated: VENDAS },
+    `${LIST}?layer=treated&folder=vendas__norte`,
+  )
+  const nav = await tree()
+  async function hrefOf(name: string) {
+    return (await nav.findByRole('link', { name })).getAttribute('href')
+  }
+  expect(await hrefOf('metas')).toBe(`${LIST}/treated/vendas__norte__metas`)
+  expect(await hrefOf('pedidos')).toBe(`${LIST}/treated/vendas__pedidos`)
+  expect(await hrefOf('venda')).toBe(`${LIST}/business/${MODEL_ID}`)
+  fireEvent.click(nav.getByRole('button', { name: 'Abrir ou fechar Sankhya' }))
+  expect(await hrefOf('notas')).toBe(`${LIST}/lake/${lakeTable().id}`)
+})
+
+test('na página de uma tabela o ramo dela abre e ela é o lugar atual', async () => {
+  openData(server, { treated: VENDAS }, `${LIST}/treated/vendas__norte__metas`)
+  const nav = await tree()
+  const leaf = await nav.findByRole('link', { name: 'metas' })
+  expect(leaf.getAttribute('aria-current')).toBe('page')
+})
+
+function search(nav: Awaited<ReturnType<typeof tree>>, text: string) {
+  fireEvent.change(nav.getByRole('searchbox', { name: 'Buscar nos dados' }), {
+    target: { value: text },
+  })
+}
+
+test('a busca filtra pastas e tabelas pelo nome, e limpa devolve a árvore', async () => {
+  openData(server, { tables: [lakeTable()], treated: VENDAS }, LIST)
+  const nav = await tree()
+  await nav.findByRole('link', { name: 'Sankhya' })
+  search(nav, 'NORTE')
+  const found = within(await nav.findByRole('list', { name: 'Resultados da busca' }))
+  await waitFor(() =>
+    expect(found.getAllByRole('link').map((link) => link.textContent)).toEqual([
+      'Prata › vendas › norte',
+      'silver.vendas__norte__metas',
+    ]),
+  )
+  expect(nav.queryByRole('link', { name: 'Bronze 1' })).toBeNull()
+  search(nav, 'sankhya')
+  expect(found.getAllByRole('link').map((link) => link.textContent)).toEqual([
+    'Bronze › Sankhya',
+    'bronze.sankhya__notas',
+  ])
+  search(nav, '')
+  expect(nav.getByRole('link', { name: 'Bronze 1' })).toBeTruthy()
+})
+
+test('a busca sem resultado diz que nada tem esse nome', async () => {
+  openData(server, { treated: VENDAS }, LIST)
+  const nav = await tree()
+  await nav.findByRole('link', { name: 'vendas' })
+  search(nav, 'xyz')
+  expect(await nav.findByText('Nenhuma pasta ou tabela com “xyz”.')).toBeTruthy()
 })

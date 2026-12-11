@@ -63,6 +63,10 @@ and the brand tokens; only [`components/ui/`](../../apps/web/src/components/ui/)
 policy allows no injected style. `components/states.tsx` holds the loading, empty, failure and not-found
 states.
 
+A lake table's folder is the start of its name, joined by `__`. The web reads and writes that name
+only in [`platform/lake-folders.ts`](../../apps/web/src/platform/lake-folders.ts), which every subject
+that shows a folder imports. The folder open in Dados is a value of the address.
+
 ### Data
 
 [`platform/hub.ts`](../../apps/web/src/platform/hub.ts) is the one way to the Hub's [operations](../../docs/glossary.md#operation);

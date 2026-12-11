@@ -1,0 +1,256 @@
+import type { CompanyId, LakeFolder, LakeLayer, LakeTableName, TableReader } from '@conexus/hub-api'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
+import { MoreHorizontalIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
+import { FolderPicker, folderChoices } from '../../../components/folder-picker.tsx'
+import { ReadFailure } from '../../../components/states.tsx'
+import { Alert } from '../../../components/ui/alert.tsx'
+import { Button } from '../../../components/ui/button.tsx'
+import { Dialog, DialogBody, DialogContent, DialogFooter } from '../../../components/ui/dialog.tsx'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '../../../components/ui/dropdown-menu.tsx'
+import { useNotice } from '../../../components/ui/notice.tsx'
+import { Skeleton } from '../../../components/ui/skeleton.tsx'
+import { HubFailure, sentenceOf, unconfirmedText, writeFailureText } from '../../../platform/hub.ts'
+import { i18n } from '../../../platform/i18n.ts'
+import {
+  folderOf,
+  levelName,
+  moveReach,
+  nameIn,
+  sqlNameOf,
+  stepsOf,
+} from '../../../platform/lake-folders.ts'
+import { layerName } from '../../../platform/lake-layers.ts'
+import { sendTableMove, tableFoldersQuery, tableReadersQuery } from '../api/queries.ts'
+import { useMay } from '../utils/may.ts'
+
+type Props = {
+  companyId: CompanyId
+  layer: Exclude<LakeLayer, 'bronze'>
+  table: LakeTableName
+  onMoved?: ((name: LakeTableName) => void) | undefined
+}
+
+/** Who starts and who stops reading the table, by folder, never by person. */
+function reachText(from: LakeFolder | null, to: LakeFolder | null): string {
+  const { gains, loses } = moveReach(from, to)
+  function named(folders: readonly LakeFolder[]) {
+    return folders
+      .map((folder) => stepsOf(folder).map(levelName).join(' › '))
+      .join(i18n.t('treatment:move.or'))
+  }
+  return [
+    gains.length > 0 && i18n.t('treatment:move.gains', { folders: named(gains) }),
+    loses.length > 0 && i18n.t('treatment:move.loses', { folders: named(loses) }),
+    i18n.t('treatment:move.marksGo'),
+  ]
+    .filter(Boolean)
+    .join(' ')
+}
+
+function ReaderLink({ reader }: { reader: TableReader }) {
+  return (
+    <Link
+      from="/$company"
+      to="/$company/data/business/$modelId"
+      params={{ modelId: reader.id }}
+      className="break-all font-mono text-fact underline underline-offset-2"
+    >
+      {sqlNameOf('gold', reader.name)}
+    </Link>
+  )
+}
+
+function Readers({ readers }: { readers: readonly TableReader[] }) {
+  if (readers.length === 0) return null
+  return (
+    <div className="flex flex-col gap-sm">
+      <ul className="flex flex-col gap-xs">
+        {readers.map((reader) => (
+          <li key={reader.id}>
+            <ReaderLink reader={reader} />
+          </li>
+        ))}
+      </ul>
+      <p>{i18n.t('treatment:move.rewrites')}</p>
+    </div>
+  )
+}
+
+/** The Hub's refusal in words; a treatment it cannot rewrite is named and linked. */
+function Refusal(props: { error: unknown; readers: readonly TableReader[] }) {
+  const { error } = props
+  const named = error instanceof HubFailure ? error.table : undefined
+  const reader = props.readers.find((one) => sqlNameOf('gold', one.name) === named)
+  return (
+    <Alert tone="danger">
+      {named !== undefined && (
+        <span className="mr-xs">
+          {reader === undefined ? (
+            <span className="font-mono text-fact">{named}</span>
+          ) : (
+            <ReaderLink reader={reader} />
+          )}
+        </span>
+      )}
+      {error instanceof HubFailure && !error.outcomeUnknown
+        ? sentenceOf(error)
+        : writeFailureText(
+            error,
+            unconfirmedText(
+              i18n.t('treatment:move.unconfirmedWhat'),
+              i18n.t('treatment:move.unconfirmedNext'),
+            ),
+          )}
+    </Alert>
+  )
+}
+
+function MoveForm(props: Props & { onDone: () => void }) {
+  const { companyId, layer, table } = props
+  const { t } = useTranslation('treatment')
+  const notice = useNotice()
+  const from = folderOf(table)
+  const [to, setTo] = useState(from)
+  const folders = useQuery(tableFoldersQuery(companyId, layer))
+  const readers = useQuery(tableReadersQuery(companyId, layer, table))
+  // Told here, not after the call: the row or the page that opened the dialog leaves with the old name.
+  const send = useMutation({
+    ...sendTableMove,
+    onSuccess: ({ name }) => {
+      notice({ title: i18n.t('treatment:move.done', { name: sqlNameOf(layer, name) }) })
+      props.onDone()
+      props.onMoved?.(name)
+    },
+  })
+  const moved = nameIn(to, levelName(table))
+  // The warning is the condition of the move: without the list of who reads, there is no Mover.
+  const ready = readers.isSuccess && !readers.isFetching && to !== from
+  const failed = folders.isError ? folders : readers.isError ? readers : null
+  return (
+    <>
+      <DialogBody>
+        <div className="flex flex-col gap-lg">
+          {folders.isPending ? (
+            <Skeleton className="h-24 w-full" />
+          ) : (
+            <FolderPicker
+              label={t('move.to')}
+              choices={folderChoices(layerName(layer), folders.data ?? [])}
+              value={to}
+              onValueChange={(folder) => {
+                setTo(folder)
+                send.reset()
+              }}
+            />
+          )}
+          {to !== from && (
+            <div className="flex flex-col gap-sm">
+              <p>
+                <Trans
+                  t={t}
+                  i18nKey="move.rename"
+                  values={{ from: sqlNameOf(layer, table), to: sqlNameOf(layer, moved) }}
+                  components={{ fact: <code className="wrap-anywhere font-mono text-fact" /> }}
+                />
+              </p>
+              <p className="text-text-2">{reachText(from, to)}</p>
+            </div>
+          )}
+          {readers.isPending && <Skeleton className="h-6 w-48" />}
+          {readers.isSuccess && <Readers readers={readers.data} />}
+          {failed !== null && (
+            <ReadFailure text={sentenceOf(failed.error)} onRetry={() => void failed.refetch()} />
+          )}
+        </div>
+      </DialogBody>
+      <DialogFooter>
+        {send.isError && <Refusal error={send.error} readers={readers.data ?? []} />}
+        <div className="flex justify-end gap-md">
+          <Button onClick={props.onDone}>{t('cancel')}</Button>
+          <Button
+            variant="primary"
+            disabled={!ready || send.isPending}
+            onClick={() =>
+              send.mutate({ params: { companyId, layer, table }, body: { folder: to } })
+            }
+          >
+            {t('move.button')}
+          </Button>
+        </div>
+      </DialogFooter>
+    </>
+  )
+}
+
+/** The move of one Prata or Ouro table; `onMoved` gets the new name. */
+function MoveTable(
+  props: Props & { open: boolean; onOpenChange: (open: boolean) => void },
+): ReactNode {
+  const { layer, table } = props
+  return (
+    <Dialog open={props.open} onOpenChange={props.onOpenChange}>
+      <DialogContent
+        size="fields"
+        title={i18n.t('treatment:move.title')}
+        description={i18n.t('treatment:move.lead', {
+          table: sqlNameOf(layer, table),
+          layer: layerName(layer),
+        })}
+      >
+        <MoveForm {...props} onDone={() => props.onOpenChange(false)} />
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** For who may not: who makes folders and moves tables, beside the actions they see turned off (web W34, design V29). */
+export function WhoMoves() {
+  const may = useMay()
+  if (may.manageDataGrants) return null
+  return <p className="text-text-2">{i18n.t('treatment:move.whoCan')}</p>
+}
+
+/** A table page's "Mover", off for who does not manage the data's access. */
+export function MoveButton(props: Props) {
+  const may = useMay()
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Button disabled={!may.manageDataGrants} onClick={() => setOpen(true)}>
+        {i18n.t('treatment:move.button')}
+      </Button>
+      <MoveTable {...props} open={open} onOpenChange={setOpen} />
+    </>
+  )
+}
+
+/** A row's menu, with "Mover para outra pasta". */
+export function RowMenu(props: Props) {
+  const may = useMay()
+  const [open, setOpen] = useState(false)
+  const label = i18n.t('treatment:move.more', { table: sqlNameOf(props.layer, props.table) })
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={label} />}>
+          <MoreHorizontalIcon aria-hidden="true" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem disabled={!may.manageDataGrants} onClick={() => setOpen(true)}>
+            {i18n.t('treatment:move.menu')}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <MoveTable {...props} open={open} onOpenChange={setOpen} />
+    </>
+  )
+}

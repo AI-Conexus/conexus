@@ -1,10 +1,11 @@
 import type { CompanyId, TreatedTable } from '@conexus/hub-api'
 import { useParams, useRouter } from '@tanstack/react-router'
-import type { LayerColumn } from '../../../components/layer-list.tsx'
+import type { LayerColumn, LayerLevel } from '../../../components/layer-list.tsx'
 import { LayerList, RowLink } from '../../../components/layer-list.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { i18n } from '../../../platform/i18n.ts'
+import { folderOf, sqlNameOf } from '../../../platform/lake-folders.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
 import { useIsMobile } from '../../../platform/use-mobile.ts'
 import { useTreatedTables } from '../api/queries.ts'
@@ -12,6 +13,7 @@ import { useMay } from '../utils/may.ts'
 import { isBad, rowText } from '../utils/quality-sentences.ts'
 import { activeLine, proposalLine } from '../utils/run-sentences.ts'
 import { Approve } from './approve.tsx'
+import { RowMenu } from './move-table.tsx'
 import { NewTreatment } from './new-treatment.tsx'
 
 type Model = Extract<TreatedTable, { layer: 'gold' }>
@@ -41,7 +43,9 @@ function Name(props: { companyId: CompanyId; model: Model; tables: readonly Trea
   const phone = useIsMobile()
   return (
     <div className="flex min-w-0 flex-col items-start gap-xs">
-      <RowLink className="break-all font-mono text-fact font-medium">{model.name}</RowLink>
+      <RowLink className="break-all font-mono text-fact font-medium">
+        {sqlNameOf('gold', model.name)}
+      </RowLink>
       {model.description !== '' && (
         <span className="break-words text-text-2">{model.description}</span>
       )}
@@ -79,11 +83,18 @@ function columnsOf(
       align: 'right',
       cell: (model) => <Waiting companyId={companyId} model={model} />,
     },
+    {
+      id: 'move',
+      header: null,
+      width: 'lg:w-16',
+      align: 'right',
+      cell: (model) => <RowMenu companyId={companyId} layer="gold" table={model.name} />,
+    },
   ]
 }
 
-/** The **Ouro** layer: the treatments of the company, each with its bound version and the proposal that waits for the yes. */
-export function BusinessLayer({ companyId }: { companyId: CompanyId }) {
+/** The **Ouro** layer, or one of its folders: the treatments, each with its bound version and the proposal that waits for the yes. */
+export function BusinessLayer({ companyId, level }: { companyId: CompanyId; level: LayerLevel }) {
   const may = useMay()
   const router = useRouter()
   const { company } = useParams({ from: '/_app/$company' })
@@ -94,16 +105,20 @@ export function BusinessLayer({ companyId }: { companyId: CompanyId }) {
       <ReadFailure text={i18n.t('treatment:readFailed')} onRetry={() => void treated.refetch()} />
     )
   }
-  const models = treated.data.tables.filter((table): table is Model => table.layer === 'gold')
+  const models = treated.data.tables.filter(
+    (table): table is Model => table.layer === 'gold' && folderOf(table.name) === level.folder,
+  )
+  const atTop = level.folder === null
   return (
     <div className="flex flex-col gap-lg">
-      {may.proposeTreatment && (
+      {atTop && may.proposeTreatment && (
         <div className="flex flex-wrap items-center gap-md">
           <NewTreatment companyId={companyId} />
         </div>
       )}
       <LayerList
         label={layerName('gold')}
+        folders={level.folders}
         rows={models}
         columns={columnsOf(companyId, treated.data.tables)}
         rowKey={(model) => model.id}
@@ -113,7 +128,13 @@ export function BusinessLayer({ companyId }: { companyId: CompanyId }) {
             params: { company, modelId: model.id },
           }).href
         }
-        empty={<p className="font-medium">{i18n.t('treatment:noTreatment')}</p>}
+        empty={
+          atTop ? (
+            <p className="font-medium">{i18n.t('treatment:noTreatment')}</p>
+          ) : (
+            level.emptyFolder
+          )
+        }
       />
     </div>
   )

@@ -88,6 +88,12 @@ export function openExplorer(
     }),
     // Dados, where the Explorer link is, lists the lake's copies.
     http.get(`*/api/companies/${COMPANY.id}/lake-tables`, () => HttpResponse.json([])),
+    http.get(`*/api/companies/${COMPANY.id}/data/treated`, () =>
+      HttpResponse.json({ lake: 'CURRENT', lastRun: null, tables: [] }),
+    ),
+    http.get(`*/api/companies/${COMPANY.id}/lake-layers/:layer/folders`, () =>
+      HttpResponse.json([]),
+    ),
     http.get(`*/api/companies/${COMPANY.id}/data/saved-queries`, () =>
       HttpResponse.json({ queries: [] }),
     ),

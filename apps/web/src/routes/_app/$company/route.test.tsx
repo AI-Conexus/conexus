@@ -123,6 +123,14 @@ test('Apps abre o painel com Todos os projetos e os Recentes; Dados, com Dados d
   expect(apps.panel?.getByText('Recentes')).toBeTruthy()
   cleanup()
   server.use(http.get(`*/api/companies/${COMPANY.id}/lake-tables`, () => HttpResponse.json([])))
+  server.use(
+    http.get(`*/api/companies/${COMPANY.id}/data/treated`, () =>
+      HttpResponse.json({ lake: 'CURRENT', lastRun: null, tables: [] }),
+    ),
+    http.get(`*/api/companies/${COMPANY.id}/lake-layers/:layer/folders`, () =>
+      HttpResponse.json([]),
+    ),
+  )
   open(`${HOME}/data`)
   const data = await sidebar()
   expect(currentPlaces(data.rail)).toEqual(['Dados'])
@@ -227,6 +235,14 @@ test('na página de uma ligação, o painel de Ajustes segue marcando Integraç�
 
 test('fora do Projeto a barra começa aberta (critério 4)', async () => {
   server.use(http.get(`*/api/companies/${COMPANY.id}/lake-tables`, () => HttpResponse.json([])))
+  server.use(
+    http.get(`*/api/companies/${COMPANY.id}/data/treated`, () =>
+      HttpResponse.json({ lake: 'CURRENT', lastRun: null, tables: [] }),
+    ),
+    http.get(`*/api/companies/${COMPANY.id}/lake-layers/:layer/folders`, () =>
+      HttpResponse.json([]),
+    ),
+  )
   open(`${HOME}/data`)
   await screen.findByRole('link', { name: 'Conexus, ir ao Início' })
   await waitFor(() => expect(toggleLabel()).toBe('Recolher o painel'))

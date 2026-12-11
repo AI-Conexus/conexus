@@ -275,7 +275,7 @@ export function SidebarMenuItem({ className, ...props }: ComponentProps<'li'>) {
 
 // The router marks the current place `data-status="active"`: a lighter fill and its icon in ipê
 // (design V5); a menu marks its open trigger.
-const menuButton = cva(
+export const menuButton = cva(
   'peer/menu-button flex w-full items-center gap-sm overflow-hidden rounded-control px-sm text-left font-body text-label text-text-2 relative transition-colors duration-row hover:bg-surface-3 hover:text-text data-popup-open:bg-surface-4 data-[status=active]:frame-current data-[status=active]:text-text data-[status=active]:[&_svg]:text-accent-text dark:data-[status=active]:[&_svg]:text-accent-to group-data-[collapsible=icon]:size-row! group-data-[collapsible=icon]:pointer-coarse:size-11! group-data-[collapsible=icon]:p-sm! [&_svg]:size-[18px] [&_svg]:shrink-0 [&>span:last-child]:truncate',
   {
     variants: {

@@ -695,6 +695,10 @@ which shadcn file it was copied from; the front matter holds their values. Their
   head, the sections and the foot on the rail, the panel beside them.
 - **Sidebar brand** (`components/ui/sidebar-brand.tsx`). The mark and its collapse button, and the
   rail's sections with the sliding marker, as in Layout.
+- **Sidebar tree** (`components/ui/sidebar-tree.tsx`, shadcn's `SidebarMenuSub` and
+  `SidebarMenuAction`). The branches under a line of a panel's list: indented by a left hairline,
+  each a link of `spacing.control` (44 on touch), current as the list's own; a branch that holds
+  more has its arrow as a second button at the line's end, and the name leaves room for it.
 - **Team switcher** (`components/team-switcher.tsx`, shadcn `sidebar-07`'s `TeamSwitcher`). The
   company on the rail: the `ink` plate alone, its name read by a screen reader, opening the menu of
   the person's companies; `TeamSwitcherFace`, wide in a panel's head, is the trigger of a Projeto's
@@ -734,6 +738,11 @@ which shadcn file it was copied from; the front matter holds their values. Their
   `surface-4` with a ring when off, its thumb white; it saves on each change and waits disabled for
   the answer. The checkbox is `surface-4` with a ring when off and the lit ipê with the check in
   `on-accent` when on or mixed (V5).
+- **Radio group** (`components/ui/radio-group.tsx`, shadcn's base-nova). A 20px disc, `surface-4`
+  with a ring when off and the lit ipê with a dot when on (V5); disabled it is dimmed.
+- **Folder picker** (`components/folder-picker.tsx`). One folder of a layer, or its top, in a radio
+  group: a row of 44 each, indented by depth, with the folder icon; one that cannot be chosen is
+  disabled and says why at the row's end.
 - **Menus, select.** `menu`: `raised`, `rounded.object`, shadow `float`, its padding; `menu-item`
   items, highlighted on the tile's fill. A menu item that goes to an address, Base UI's `Menu.LinkItem`, is the same
   `menu-item` and closes the menu as an item does; Base UI leaves it open by default
@@ -802,9 +811,11 @@ which shadcn file it was copied from; the front matter holds their values. Their
 - **Object page** (`components/object-page.tsx`). The page of one object, such as a table of Dados: its
   path above (`components/ui/breadcrumb.tsx`, shadcn's: Dados, the layer, the object), the page header, then the
   tabs, the open one a value of the address. A page still loading, refused or gone keeps the path.
-- **Layer list** (`components/layer-list.tsx`). The tables of a layer in one framed table: the subject's
-  columns, the subject's own notice in place of the rows, and the name in each row opens its table.
-  A column that has no room on a phone leaves, and the subject says it under the name.
+- **Layer list** (`components/layer-list.tsx`). The tables of a layer, or of one of its folders, in one
+  framed table: the folders first, each a row with its plate, name and how many tables it holds, then
+  the subject's columns; the subject's own notice takes their place when there is neither. The name in
+  each row opens its folder or table. A column that has no room on a phone leaves, and the subject
+  says it under the name.
 - **Card, Project card.** Card radius, `raised`, shadow `1`, no border; the Início shows the
   Projetos as block rows instead. **Settings section:** title and a sentence on the left from `md`, controls on the right,
   parts apart by a hairline (V19).

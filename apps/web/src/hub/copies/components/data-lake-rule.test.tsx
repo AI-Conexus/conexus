@@ -2,7 +2,7 @@ import { ConnectionId } from '@conexus/hub-api'
 import { screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { hubServer } from '../../../platform/test-hub.tsx'
-import { connection, LIST, lakeTable, openData } from '../test-hub.tsx'
+import { connection, LIST, lakeTable, openData, SANKHYA_FOLDER } from '../test-hub.tsx'
 
 const server = hubServer()
 
@@ -19,18 +19,17 @@ const CRM = connection({
 })
 const NO_COPY_PHRASE = 'Nenhuma tabela copiada. Escolha o que copiar na página da ligação.'
 
-async function open(held: Parameters<typeof openData>[1]) {
-  openData(server, held, LIST)
+async function open(held: Parameters<typeof openData>[1], path = LIST) {
+  openData(server, held, path)
   const nav = within(await screen.findByRole('navigation', { name: 'Dados' }))
   return { nav, main: within(screen.getByRole('main')) }
 }
 
 test('Dados: o Mercado Livre e o HubSpot, que o servidor diz que não copiam, ficam fora; o Sankhya fica', async () => {
   const { nav, main } = await open({ connections: [SANKHYA, LOJA, CRM] })
-  expect(await main.findByText('Matriz · Lake')).toBeTruthy()
+  expect(await main.findByText(NO_COPY_PHRASE)).toBeTruthy()
   expect(main.queryByText(/Loja A/)).toBeNull()
   expect(main.queryByText(/Comercial/)).toBeNull()
-  expect(main.getAllByText(NO_COPY_PHRASE)).toHaveLength(1)
   expect(await nav.findByText(NO_COPY_PHRASE)).toBeTruthy()
 })
 
@@ -44,7 +43,10 @@ test('Dados: só ligações que não copiam dizem que não há sistema, na pági
 
 test('Dados: uma ligação parada que ainda tem tabela no lago segue em Dados', async () => {
   const stopped = connection({ state: 'NEEDS_REAUTH' })
-  const { main } = await open({ connections: [stopped, LOJA], tables: [lakeTable()] })
+  const { main } = await open(
+    { connections: [stopped, LOJA], tables: [lakeTable()] },
+    SANKHYA_FOLDER,
+  )
   expect(await main.findByText(/^Matriz · Lake · 1 tabela/)).toBeTruthy()
   expect(main.getByText('Notas e pedidos')).toBeTruthy()
   expect(main.queryByText(/Loja A/)).toBeNull()

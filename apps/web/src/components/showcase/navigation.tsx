@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
-import { DatabaseIcon, HouseIcon } from 'lucide-react'
+import { DatabaseIcon, FolderIcon, HouseIcon } from 'lucide-react'
 import { useState } from 'react'
+import type { LayerFolder } from '../layer-list.tsx'
 import { LayerList, RowLink } from '../layer-list.tsx'
 import { NavLink, NavMain } from '../nav-main.tsx'
 import { NavUser } from '../nav-user.tsx'
@@ -51,10 +52,12 @@ const LAYER_ROWS = [
   { name: 'clientes', rows: '2.310' },
 ]
 
-function LayerSample({ rows }: { rows: typeof LAYER_ROWS }) {
+function LayerSample(props: { rows: typeof LAYER_ROWS; folders?: readonly LayerFolder[] }) {
+  const { rows, folders = [] } = props
   return (
     <LayerList
       label="Tabelas"
+      folders={folders}
       rows={rows}
       columns={[
         {
@@ -238,7 +241,27 @@ export const NAVIGATION: readonly ShowcaseEntry[] = [
     'Navegação',
     'As tabelas de uma camada: as colunas do assunto, o aviso dele no vazio, e a linha que abre a tabela.',
     () => <LayerSample rows={LAYER_ROWS} />,
-    [['empty', () => <LayerSample rows={[]} />]],
+    [
+      ['empty', () => <LayerSample rows={[]} />],
+      [
+        'default',
+        () => (
+          <LayerSample
+            rows={LAYER_ROWS.slice(0, 1)}
+            folders={[
+              {
+                key: 'vendas',
+                plate: <FolderIcon aria-hidden className="size-4 shrink-0 text-text-2" />,
+                name: 'vendas',
+                count: 3,
+                to: '/',
+                search: {},
+              },
+            ]}
+          />
+        ),
+      ],
+    ],
   ),
   entry('separator.tsx', 'Navegação', 'Uma linha fina entre dois blocos de uma coluna.', () => (
     <div className="flex w-64 flex-col gap-sm">
