@@ -757,6 +757,118 @@ def test_a_child_of_a_parent_whose_swap_failed_is_skipped_and_leaves_no_candidat
     assert (treat.tables("silver"), treat.tables("gold")) == ({"parceiros"}, {"contagem"})
 
 
+def related_to(
+    table: str, column: str, of: str, level: t.Literal["BLOCK", "WARN"] = "BLOCK"
+) -> TreatTest:
+    to = {"layer": "silver", "table": table, "column": column}
+    return check("RELATIONSHIP", f"existe_em_{table}", level, column=of, to=to)
+
+
+REFUSED_NAMES = check("ACCEPTED_VALUES", "nomes", column="nome", values=["ninguem"])
+
+
+@pytest.mark.parametrize("published", [True, False], ids=["published", "first_treatment"])
+@pytest.mark.parametrize(("level", "child"), [("BLOCK", "HELD"), ("WARN", "BUILT")])
+def test_a_child_is_published_only_with_the_parent_its_blocking_relationship_checks(
+    treat: Treatment, published: bool, level: t.Literal["BLOCK", "WARN"], child: str
+) -> None:
+    treat.table("bronze", "sankhya__vendas", SALES_ROWS)
+    if published:
+        treat.table("silver", "parceiros", OLD_PEOPLE)
+        treat.table("silver", "vendas", {"nunota": [7], "serie": [1]})
+    related = related_to("parceiros", "parceiro", "codparc", level)
+    sales = model("silver", "vendas", SALES, tests=(related,))
+    people = model("silver", "parceiros", PEOPLE, tests=(REFUSED_NAMES,))
+
+    assert treat.run(treat.spec(sales, people)) == 0
+
+    [first, second] = treat.aws.sent[0]["models"]
+    assert (first["status"], second["status"]) == (child, "HELD")
+    assert first["tests"] == [{"id": related["id"], "outcome": "PASS"}]
+    if child == "BUILT":
+        assert len(treat.rows("silver", "vendas")) == 7
+    elif published:
+        assert treat.rows("silver", "vendas") == [{"nunota": 7, "serie": 1}]
+        assert treat.tables("silver") == {"vendas", "parceiros"}
+    else:
+        assert treat.tables("silver") == set()
+
+
+def test_what_waits_for_a_held_parent_holds_what_relates_to_it_and_skips_what_reads_it(
+    treat: Treatment,
+) -> None:
+    treat.table("bronze", "sankhya__vendas", SALES_ROWS)
+    sales = model(
+        "silver", "vendas", SALES, tests=(related_to("parceiros", "parceiro", "codparc"),)
+    )
+    people = model("silver", "parceiros", PEOPLE, tests=(REFUSED_NAMES,))
+    codes = model(
+        "gold",
+        "codigos",
+        'select codparc as codigo from "bronze"."sankhya__parceiros"',
+        tests=(related_to("vendas", "codparc", "codigo"),),
+    )
+    by_type = model("gold", "por_tipo", BY_TYPE, after=(sales["name"],))
+
+    assert treat.run(treat.spec(codes, by_type, sales, people)) == 0
+
+    assert [end["status"] for end in treat.aws.sent[0]["models"]] == [
+        "HELD",
+        "SKIPPED",
+        "HELD",
+        "HELD",
+    ]
+    assert (treat.tables("silver"), treat.tables("gold")) == (set(), set())
+
+
+def test_a_child_waits_for_a_parent_whose_swap_failed(treat: Treatment) -> None:
+    treat.table("bronze", "sankhya__vendas", SALES_ROWS)
+    treat.table("silver", "parceiros", OLD_PEOPLE)
+    sales = model(
+        "silver", "vendas", SALES, tests=(related_to("parceiros", "parceiro", "codparc"),)
+    )
+    people = model("silver", "parceiros", PEOPLE)
+    treat.athena.refuse_rename.add(("0n_parceiros", "parceiros"))
+
+    assert treat.run(treat.spec(sales, people)) == 0
+
+    assert [end["status"] for end in treat.aws.sent[0]["models"]] == ["HELD", "FAILED"]
+    assert treat.tables("silver") == {"parceiros"}
+
+
+@pytest.mark.parametrize("order", [(0, 1), (1, 0)])
+@pytest.mark.parametrize(
+    ("tests", "ended"), [((REFUSED_NAMES,), "HELD"), ((), "BUILT")], ids=["one_fails", "both_pass"]
+)
+def test_tables_that_relate_to_each_other_are_published_together_or_not_at_all(
+    treat: Treatment, order: tuple[int, int], tests: tuple[TreatTest, ...], ended: str
+) -> None:
+    treat.table("bronze", "sankhya__vendas", SALES_ROWS)
+    sales = model(
+        "silver", "vendas", SALES, tests=(related_to("parceiros", "parceiro", "codparc"),)
+    )
+    people = model(
+        "silver",
+        "parceiros",
+        PEOPLE,
+        tests=(related_to("vendas", "codparc", "parceiro"), *tests),
+    )
+    models = (sales, people)
+
+    assert treat.run(treat.spec(models[order[0]], models[order[1]])) == 0
+
+    assert [end["status"] for end in treat.aws.sent[0]["models"]] == [ended, ended]
+
+
+def test_a_table_that_relates_to_itself_waits_for_no_other(treat: Treatment) -> None:
+    itself = related_to("parceiros", "parceiro", "parceiro")
+    people = model("silver", "parceiros", PEOPLE, tests=(itself,))
+
+    assert treat.run(treat.spec(people)) == 0
+
+    assert treat.aws.sent[0]["models"][0]["status"] == "BUILT"
+
+
 def test_a_refused_drop_after_a_good_swap_is_built_and_the_next_run_drops_it(
     treat: Treatment, capfd: pytest.CaptureFixture[str]
 ) -> None:

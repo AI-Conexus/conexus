@@ -89,7 +89,7 @@ test('só quem aprova: o Dono e o Administrador recebem "travou" e "voltou" no s
     assert.match(
       sent.text,
       new RegExp(
-        `A tabela ${label} não trocou na rodada das \\d{2}:\\d{2}: um teste que trava falhou\\. A versão anterior segue no ar\\.`,
+        `A tabela ${label} não trocou na rodada das \\d{2}:\\d{2}: um teste que trava falhou, ou uma tabela que ela confere não trocou\\. A versão anterior segue no ar\\.`,
       ),
     )
     assert.ok(sent.text.includes('Abrir a tabela'))

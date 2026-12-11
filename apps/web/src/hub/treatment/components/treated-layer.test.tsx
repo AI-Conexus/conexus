@@ -3,7 +3,7 @@ import { expect, test } from 'vitest'
 import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
 import { bound, built, failed, LIST, listOf, notas, openTreatment, venda } from '../test-hub.tsx'
-import { endOf, match, moldView, notNull, unique, versionView } from '../test-tests.ts'
+import { endOf, exists, match, moldView, notNull, unique, versionView } from '../test-tests.ts'
 
 // Prata: the list of treated tables, and Tratar agora beside the last run.
 const server = hubServer()
@@ -171,6 +171,34 @@ test('a troca que falhou diz a frase dela, nunca o código', async () => {
   ).toBeTruthy()
   expect(main.queryByText(/TREAT_SWAP_FAILED/)).toBeNull()
 })
+
+test.each([
+  ['2026-11-26T17:05:00.000Z', 'Travada: segue a versão das 14:05 · espera Notas e pedidos'],
+  [null, 'Ainda sem versão: espera Notas e pedidos'],
+])(
+  'a tabela que passou nos testes e foi travada pela mãe diz que espera por ela: %#',
+  async (lastBuiltAt, said) => {
+    const related = exists('nunota', 'silver', 'sankhya__notas', 'teste_3', 'BLOCK')
+    openTreatment(server, {
+      path: `${LIST}?layer=business`,
+      view: {
+        list: listOf({
+          tables: [
+            notas({ lastRun: HELD, tests: HOLDING }),
+            venda({
+              active: bound(),
+              lastRun: HELD,
+              tests: [versionView(related, endOf('PASS'))],
+              lastBuiltAt,
+            }),
+          ],
+        }),
+      },
+    })
+
+    expect(await (await layer()).findByText(said)).toBeTruthy()
+  },
+)
 
 test('no Ouro a linha do tratamento diz Travada e a Conferência que não bateu', async () => {
   const check = versionView(match({ kind: 'COUNT' }), endOf('FAIL', 1))

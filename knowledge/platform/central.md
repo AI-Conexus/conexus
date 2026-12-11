@@ -55,7 +55,9 @@ visible, shows the unread count and marks them as read. The list has 30 a page.
 
 A treatment run that closes tells who may approve treatments (owner and administrators), once per
 change: a model that holds when its last built-or-held run had not, and a model that builds after a
-hold. A skipped or failed run changes nothing. The close commits first, then `notify.treatmentChanged`
+hold. A skipped or failed run changes nothing. A model holds when a blocking test of its own fails,
+or when a table of the same run that a blocking relationship of it checks against does not swap
+([`treat.py`](../../apps/extraction/src/conexus_extraction/treat.py)). The close commits first, then `notify.treatmentChanged`
 writes one row per person and model and sends one e-mail for each new row, with the table's name, the
 hour and the link, and nothing of the data. A row or e-mail that fails is printed
 (`TREATMENT_NOTICE_FAILED`, `TREATMENT_MAIL_FAILED`) and the run stays closed. The panel lists these

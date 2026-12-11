@@ -134,8 +134,32 @@ function holding(tests: readonly TestView[]): TestView | undefined {
   )
 }
 
+/** The other table a blocking relationship of this one checks against that did not swap either. */
+function awaited(table: TreatedTable, tables: readonly TreatedTable[]): string | null {
+  for (const { test } of table.tests) {
+    if (test.kind !== 'RELATIONSHIP' || test.level !== 'BLOCK') continue
+    const { to } = test
+    const target = tables.find((one) => one.layer === to.layer && one.name === to.table)
+    if (target !== undefined && target !== table && target.lastRun?.status !== 'BUILT')
+      return tableNamed(tables, to)
+  }
+  return null
+}
+
+/** A table that passed its own tests and waits for another one. */
+function waitingText(table: TreatedTable, tables: readonly TreatedTable[]): string | null {
+  const name = awaited(table, tables)
+  if (name === null) return null
+  if (table.lastBuiltAt === null)
+    return i18n.t('treatment:tests.noVersionYetWaiting', { table: name })
+  const held = i18n.t('treatment:tests.held', { clock: clockOf(table.lastBuiltAt) })
+  return i18n.t('treatment:tests.heldWaiting', { held, table: name })
+}
+
 function heldText(table: TreatedTable, tables: readonly TreatedTable[]): string | null {
   const first = holding(table.tests)
+  const waiting = first === undefined ? waitingText(table, tables) : null
+  if (waiting !== null) return waiting
   const name =
     first === undefined
       ? null
