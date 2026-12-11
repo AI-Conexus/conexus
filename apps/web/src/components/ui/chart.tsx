@@ -28,7 +28,7 @@ export function ChartContainer({
       // biome-ignore lint/nursery/noInlineStyles: the series' colours are data, and React writes them through the CSSOM, which the policy allows.
       style={{ ...colors, ...style }}
       className={cn(
-        'w-full text-label [&_.recharts-cartesian-axis-line]:stroke-line [&_.recharts-cartesian-axis-tick-line]:stroke-line [&_.recharts-cartesian-axis-tick_text]:fill-text-2 [&_.recharts-surface]:outline-hidden',
+        'w-full text-label [&_.recharts-cartesian-axis-line]:stroke-line [&_.recharts-cartesian-axis-tick-line]:stroke-line [&_.recharts-cartesian-axis-tick_text]:fill-text-2',
         className,
       )}
       {...props}
