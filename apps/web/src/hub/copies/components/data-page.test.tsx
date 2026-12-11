@@ -42,6 +42,9 @@ test('Dados sem cópias: cada sistema com a frase da matriz, sem lista nem pági
     [
       'Dados',
       'O que os agentes e os apps da empresa podem ler: cada tabela, de qual sistema veio, o que guarda e de quando é.',
+      'Bronze',
+      'O dado como chegou de cada sistema, uma linha por registro.',
+      'No SQL: bronze',
       'Matriz · Lago',
       'Nenhuma tabela copiada. Escolha o que copiar na página da ligação.',
       'Loja A · Lago',
@@ -153,7 +156,7 @@ test.each([['member'], ['developer']])(
     if (!(body instanceof HTMLElement)) throw new Error('the page under the title')
     expect(within(body).queryAllByRole('button')).toEqual([])
     const nav = within(screen.getByRole('navigation', { name: 'Dados' }))
-    expect(await nav.findByRole('link', { name: 'Copiado 1' })).toBeTruthy()
+    expect(await nav.findByRole('link', { name: 'Bronze 1' })).toBeTruthy()
     expect(nav.getByText('1 tabela no lago')).toBeTruthy()
     expect(nav.queryByText(/Seu papel ainda não lê/)).toBeNull()
   },
@@ -214,10 +217,10 @@ test('Dados: a falha da leitura das tabelas do membro tem Tentar de novo, na pá
   expect(await nav.findByText('1 tabela no lago')).toBeTruthy()
 })
 
-test('Dados: o grupo Negócio abre a camada Negócio, sem o aviso dos conceitos', async () => {
+test('Dados: o grupo Ouro abre a camada Ouro, sem o aviso dos conceitos', async () => {
   openData(server, {}, LIST)
   const nav = within(await screen.findByRole('navigation', { name: 'Dados' }))
-  fireEvent.click(await nav.findByRole('link', { name: 'Negócio' }))
+  fireEvent.click(await nav.findByRole('link', { name: 'Ouro' }))
   const main = await page()
   expect(await main.findByText('Nenhum tratamento ainda')).toBeTruthy()
   expect(screen.queryByText(/Nenhum conceito aprovado/)).toBeNull()
@@ -225,24 +228,24 @@ test('Dados: o grupo Negócio abre a camada Negócio, sem o aviso dos conceitos'
 })
 
 test.each([['owner'], ['admin']])(
-  'Dados: %s vê Copiado, Tratado e Negócio, e abre cada camada',
+  'Dados: %s vê Bronze, Prata e Ouro, e abre cada camada',
   async (role) => {
     openData(server, {}, LIST, role)
     const nav = within(await screen.findByRole('navigation', { name: 'Dados' }))
-    expect(await nav.findByRole('link', { name: 'Copiado 0' })).toBeTruthy()
-    fireEvent.click(nav.getByRole('link', { name: 'Tratado' }))
+    expect(await nav.findByRole('link', { name: 'Bronze 0' })).toBeTruthy()
+    fireEvent.click(nav.getByRole('link', { name: 'Prata' }))
     expect(
       await (await page()).findByText(/^Nenhuma tabela tratada\. As tabelas de um sistema/),
     ).toBeTruthy()
-    fireEvent.click(nav.getByRole('link', { name: 'Negócio' }))
+    fireEvent.click(nav.getByRole('link', { name: 'Ouro' }))
     expect(await (await page()).findByText('Nenhum tratamento ainda')).toBeTruthy()
     expect((await page()).queryByText(/^Seu papel ainda não lê/)).toBeNull()
   },
 )
 
 test.each([
-  ['treated', 'Tratado'],
-  ['business', 'Negócio'],
+  ['treated', 'Prata'],
+  ['business', 'Ouro'],
 ])('Dados: outro papel vê em %s a frase do papel, sem pedir os tratamentos', async (layer) => {
   const asked: string[] = []
   server.events.on('request:start', ({ request }) => {
@@ -258,7 +261,7 @@ test.each([
   expect(asked).toEqual([])
 })
 
-test('Dados: com o lago numa receita anterior, Tratado diz para apagar e criar de novo na Central', async () => {
+test('Dados: com o lago numa receita anterior, Prata diz para apagar e criar de novo na Central', async () => {
   openData(
     server,
     { treated: TreatedTables.parse({ lake: 'OUTDATED', lastRun: null, tables: [] }) },
@@ -274,7 +277,7 @@ test('Dados: a camada fica no endereço', async () => {
   const nav = within(await screen.findByRole('navigation', { name: 'Dados' }))
   expect((await nav.findByRole('link', { name: 'Apps' })).getAttribute('aria-current')).toBe('page')
   expect(await (await page()).findByText(/^As tabelas que cada app guarda/)).toBeTruthy()
-  expect(nav.getByRole('link', { name: 'Negócio' }).getAttribute('aria-current')).toBeNull()
+  expect(nav.getByRole('link', { name: 'Ouro' }).getAttribute('aria-current')).toBeNull()
 })
 
 test('Dados: sem nenhum sistema ligado não manda escolher o que copiar', async () => {
@@ -282,4 +285,39 @@ test('Dados: sem nenhum sistema ligado não manda escolher o que copiar', async 
   const main = await page()
   expect(await main.findByText('Nenhum sistema ligado ainda')).toBeTruthy()
   expect(main.queryByText(/Escolha o que copiar/)).toBeNull()
+})
+
+test.each([
+  ['', 'Bronze', 'O dado como chegou de cada sistema, uma linha por registro.', 'bronze'],
+  ['?layer=treated', 'Prata', 'O dado limpo e conferido, tabela por tabela.', 'silver'],
+  [
+    '?layer=business',
+    'Ouro',
+    'Pronto para o negócio: as tabelas dos tratamentos aprovados.',
+    'gold',
+  ],
+])('Dados%s: cada camada diz o nome, a frase e o nome no SQL', async (search, name, lead, area) => {
+  openData(server, {}, `${LIST}${search}`)
+  const main = await page()
+  const heading = await main.findByRole('heading', { level: 2, name })
+  expect([...(heading.parentElement?.children ?? [])].map((line) => line.textContent)).toEqual([
+    name,
+    lead,
+    `No SQL: ${area}`,
+  ])
+})
+
+test('Dados: o cabeçalho da camada fica para quem não lê nenhuma tabela dela', async () => {
+  openData(server, {}, `${LIST}?layer=business`, 'member')
+  const main = await page()
+  expect(await main.findByRole('heading', { level: 2, name: 'Ouro' })).toBeTruthy()
+  const nav = within(screen.getByRole('navigation', { name: 'Dados' }))
+  expect(nav.queryByRole('link', { name: /Copiado|Tratado|Negócio/ })).toBeNull()
+})
+
+test('Dados: Apps fica com a própria introdução, sem nome no SQL', async () => {
+  openData(server, {}, `${LIST}?layer=apps`)
+  const main = await page()
+  expect(await main.findByText(/^As tabelas que cada app guarda/)).toBeTruthy()
+  expect(main.queryByText(/No SQL/)).toBeNull()
 })

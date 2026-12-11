@@ -2,8 +2,9 @@ import { z } from 'zod'
 import { CompanyId } from './companies.ts'
 import { LakeFolder } from './data-grants.ts'
 import { LakeTableName } from './lake-copies.ts'
+import { LAKE_LAYERS } from './lake-layers.ts'
 import { defineOperation } from './operation.ts'
-import { LAKE_LAYERS, TreatmentModelId } from './treatment.ts'
+import { TreatmentModelId } from './treatment.ts'
 
 /** A business treatment whose SQL or tests read a table: a move of the table rewrites them. */
 export const TableReader = z.object({ id: TreatmentModelId, name: LakeTableName })

@@ -19,12 +19,12 @@ import { Separator } from '../../../components/ui/separator.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { HubFailure } from '../../../platform/hub.ts'
 import { textOf } from '../../../platform/i18n.ts'
+import { layerName } from '../../../platform/lake-layers.ts'
 import { treatmentModelQuery, useTreatedTables } from '../api/queries.ts'
 import { isBad, noteOf, swapFailed } from '../tests-text.ts'
 import {
   ACTIVE,
   activeValue,
-  BUSINESS_LAYER,
   DATA_PAGE,
   LAST_RUN,
   NO_ACCESS,
@@ -36,7 +36,6 @@ import {
   READ_FAILED,
   runText,
   TABS,
-  TREATED_LAYER,
   versionLine,
 } from '../text.ts'
 import { useMay } from '../utils/may.ts'
@@ -63,7 +62,7 @@ function Path(props: { companyId: CompanyId; layer: Layer; here?: string | undef
           {DATA_PAGE}
         </Link>,
         <Link key="layer" to="/companies/$companyId/data" params={{ companyId }} search={{ layer }}>
-          {layer === 'treated' ? TREATED_LAYER : BUSINESS_LAYER}
+          {layerName(layer === 'treated' ? 'silver' : 'gold')}
         </Link>,
       ]}
       here={props.here}

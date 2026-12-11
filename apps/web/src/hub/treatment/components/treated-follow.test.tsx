@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { hubServer } from '../../../platform/test-hub.tsx'
 import { built, listOf, notas, openTreatment } from '../test-hub.tsx'
 
-// Tratado reads on while a run is open, so the table shows its rows without a reload.
+// Prata reads on while a run is open, so the table shows its rows without a reload.
 const server = hubServer()
 
 beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }))

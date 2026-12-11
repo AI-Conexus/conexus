@@ -9,11 +9,12 @@ import {
   SidebarMenuItem,
   SidebarMenuSkeleton,
 } from '../../../components/ui/sidebar.tsx'
+import { layerName } from '../../../platform/lake-layers.ts'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
 import { lakeTablesListQuery } from '../api/lake-queries.ts'
 import {
+  APPS_LAYER,
   CATALOG_FAILED,
-  DATA_LAYERS,
   LOADING_LABEL,
   lakeTablesNoteText,
   NO_SYSTEM,
@@ -24,15 +25,17 @@ import {
 import { connectionsOfData } from '../utils/data-systems.ts'
 import { useMay } from '../utils/member.ts'
 import type { DataLayer } from '../utils/search.ts'
+import { LAKE_LAYER_OF } from '../utils/search.ts'
 
 const ICON = '[&_svg]:size-4'
 const TAIL = 'ms-auto shrink-0 text-eyebrow tabular-nums text-text-2'
 const NOTE = 'px-sm text-text-2'
 
-/** A layer of Dados as a line of the tree. Copiado is the page without `layer`, the layer the address means when it says none. */
+/** A layer of Dados as a line of the tree. Bronze is the page without `layer`, the layer the address means when it says none. */
 function LayerGroup(props: { companyId: CompanyId; layer: DataLayer; count?: number }) {
   const { companyId, layer, count } = props
   const raw = layer === 'raw'
+  const lake = LAKE_LAYER_OF[layer]
   return (
     <SidebarGroup>
       <SidebarMenu>
@@ -48,7 +51,7 @@ function LayerGroup(props: { companyId: CompanyId; layer: DataLayer; count?: num
               />
             }
           >
-            <span className="min-w-0 truncate">{DATA_LAYERS[layer]}</span>{' '}
+            <span className="min-w-0 truncate">{lake === null ? APPS_LAYER : layerName(lake)}</span>{' '}
             {count !== undefined && <span className={TAIL}>{count}</span>}
           </SidebarMenuButton>
         </SidebarMenuItem>
@@ -109,7 +112,7 @@ function NothingCopiedNote({ companyId }: { companyId: CompanyId }) {
   return <p className={NOTE}>{linked ? NO_TABLE_COPIED : NO_SYSTEM}</p>
 }
 
-/** The tree of Dados in the frame's `nav`: Copiado, Tratado, Negócio, Apps. */
+/** The tree of Dados in the frame's `nav`: Bronze, Prata, Ouro, Apps. */
 export function DataTree({ companyId }: { companyId: CompanyId }) {
   const may = useMay()
   return (

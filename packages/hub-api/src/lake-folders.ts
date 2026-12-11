@@ -2,8 +2,8 @@ import { z } from 'zod'
 import { CompanyId } from './companies.ts'
 import { LakeFolder } from './data-grants.ts'
 import { LakeTableName } from './lake-copies.ts'
+import { LAKE_LAYERS } from './lake-layers.ts'
 import { defineOperation } from './operation.ts'
-import { LAKE_LAYERS } from './treatment.ts'
 
 /** One folder of a layer, with the tables directly in it that the viewer reads; a subfolder's are in its own entry. */
 export const ListedFolder = z.object({ path: LakeFolder, tables: z.array(LakeTableName) })

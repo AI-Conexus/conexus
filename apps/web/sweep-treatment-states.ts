@@ -192,16 +192,16 @@ function withTreatments() {
   }
 }
 
-/** The screens of the Tratado and Negócio layers that hold treatments (U6), so the 320 px and focus checks cover them. */
+/** The screens of the Prata and Ouro layers that hold treatments (U6), so the 320 px and focus checks cover them. */
 export const TREATMENT_STATES: State[] = [
   {
-    name: 'Dados, a camada Tratado com tabelas',
+    name: 'Dados, a camada Prata com tabelas',
     path: `${PAGE}?layer=treated`,
     replies: withTreatments(),
     settle: (p) => waitFor(p, 'Pedidos'),
   },
   {
-    name: 'Dados, a camada Negócio com a versão ligada e a proposta',
+    name: 'Dados, a camada Ouro com a versão ligada e a proposta',
     path: `${PAGE}?layer=business`,
     replies: withTreatments(),
     settle: (p) => waitFor(p, 'Proposta: v2, à espera do sim'),

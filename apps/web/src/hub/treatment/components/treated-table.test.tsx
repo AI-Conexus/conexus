@@ -19,7 +19,7 @@ import {
   version,
 } from '../test-hub.tsx'
 
-// Tratado and the pages of a treated table and of a treatment: the last run, De onde vem, Quem lê, Versões.
+// Prata and the pages of a treated table and of a treatment: the last run, De onde vem, Quem lê, Versões.
 const server = hubServer()
 const NOTAS = `${LIST}/treated/sankhya__notas`
 const VENDA = `${LIST}/business/${MODEL_ID}`
@@ -74,7 +74,7 @@ test('sem linha no resultado, o motivo não leva a linha', async () => {
   ).toBeTruthy()
 })
 
-test('uma rodada que não terminou mostra o motivo dela no topo de Tratado', async () => {
+test('uma rodada que não terminou mostra o motivo dela no topo de Prata', async () => {
   openTreatment(server, {
     view: {
       list: listOf({
@@ -94,7 +94,7 @@ test('a aba De onde vem lista a tabela copiada, com o link para ela', async () =
   })
   const page = await main()
   fireEvent.click(await page.findByRole('tab', { name: 'De onde vem' }))
-  const link = await page.findByRole('link', { name: 'Copiado › sankhya__notas' })
+  const link = await page.findByRole('link', { name: 'Bronze › sankhya__notas' })
   expect(link.getAttribute('href')).toBe(
     `/companies/${COMPANY.id}/data/lake/11111111-1111-4111-8111-111111111111`,
   )
@@ -111,7 +111,7 @@ test('a aba Quem lê lista os modelos que leem a tabela, com o link para cada um
   })
   const page = await main()
   fireEvent.click(await page.findByRole('tab', { name: 'Quem lê' }))
-  const link = await page.findByRole('link', { name: 'Negócio › venda' })
+  const link = await page.findByRole('link', { name: 'Ouro › venda' })
   expect(link.getAttribute('href')).toBe(`/companies/${COMPANY.id}/data/business/${MODEL_ID}`)
 })
 
@@ -122,7 +122,7 @@ test('a página da tabela tem o rótulo por título e o nome no lago embaixo', a
   expect(title.nextElementSibling?.textContent).toBe('sankhya__notas')
 })
 
-test('a aba De onde vem de um tratamento mostra Tratado › com o rótulo da tabela, e Copiado › com o nome', async () => {
+test('a aba De onde vem de um tratamento mostra Prata › com o rótulo da tabela, e Bronze › com o nome', async () => {
   openTreatment(server, {
     path: VENDA,
     view: {
@@ -144,10 +144,10 @@ test('a aba De onde vem de um tratamento mostra Tratado › com o rótulo da tab
   })
   const page = await main()
   fireEvent.click(await page.findByRole('tab', { name: 'De onde vem' }))
-  const treated = await page.findByRole('link', { name: 'Tratado › Notas e pedidos' })
+  const treated = await page.findByRole('link', { name: 'Prata › Notas e pedidos' })
   expect(treated.getAttribute('href')).toBe(`/companies/${COMPANY.id}/data/treated/sankhya__notas`)
-  expect(await page.findByRole('link', { name: 'Copiado › sankhya__notas' })).toBeTruthy()
-  expect(await page.findByRole('link', { name: 'Negócio › venda' })).toBeTruthy()
+  expect(await page.findByRole('link', { name: 'Bronze › sankhya__notas' })).toBeTruthy()
+  expect(await page.findByRole('link', { name: 'Ouro › venda' })).toBeTruthy()
 })
 
 test('a aba Colunas traz o nome, o tipo e a descrição da coluna copiada, e o tipo que falta fica vazio', async () => {
@@ -194,7 +194,7 @@ test('a tabela cuja cópia saiu diz que não existe mais e dá o caminho para Da
   openTreatment(server, { path: NOTAS })
   const page = await main()
   expect(await page.findByText('Esta tabela não existe mais')).toBeTruthy()
-  expect(page.getByRole('link', { name: 'Tratado' }).getAttribute('href')).toBe(
+  expect(page.getByRole('link', { name: 'Prata' }).getAttribute('href')).toBe(
     `/companies/${COMPANY.id}/data?layer=treated`,
   )
 })
@@ -210,7 +210,7 @@ test('quem não lê tratamento vê a frase do papel na página do modelo, també
   expect(screen.queryByRole('heading', { name: FAILURES.NOT_FOUND.phrase })).toBeNull()
 })
 
-test('na lista de Negócio, o modelo ligado cuja última rodada falhou diz o motivo', async () => {
+test('na lista de Ouro, o modelo ligado cuja última rodada falhou diz o motivo', async () => {
   openTreatment(server, {
     path: `${LIST}?layer=business`,
     view: {

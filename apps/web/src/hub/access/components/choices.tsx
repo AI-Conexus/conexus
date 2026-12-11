@@ -19,6 +19,7 @@ import { useNotice } from '../../../components/ui/notice.tsx'
 import { ChoiceSelect } from '../../../components/ui/select.tsx'
 import { Separator } from '../../../components/ui/separator.tsx'
 import { sentenceOf } from '../../../platform/hub.ts'
+import { layerName } from '../../../platform/lake-layers.ts'
 import { sendConnectionAccess, sendLakeAccess } from '../api/queries.ts'
 import { ACCESS_TEXT } from '../text.ts'
 
@@ -45,7 +46,6 @@ const LAYER_CHOICES = [
   { value: 'LAYER', label: 'A camada inteira' },
   { value: 'SOME', label: 'Escolher tabelas' },
 ]
-export const LAYER_LABEL = { bronze: 'Cópia', silver: 'Tratado', gold: 'Negócio' } as const
 
 function toggled<T>(list: readonly T[], item: T, on: boolean): T[] {
   return on ? [...list, item] : list.filter((each) => each !== item)
@@ -262,7 +262,7 @@ export function LakeChoice(props: {
       <SectionTitle>Dados</SectionTitle>
       {noTable && <p className="text-text-2">{ACCESS_TEXT.noTable}</p>}
       <LayerChoice
-        label={LAYER_LABEL.bronze}
+        label={layerName('bronze')}
         kind={bronze}
         onKind={setBronze}
         tables={lake.bronze}
@@ -270,7 +270,7 @@ export function LakeChoice(props: {
         onChosen={setBronzeIds}
       />
       <LayerChoice
-        label={LAYER_LABEL.silver}
+        label={layerName('silver')}
         kind={silver}
         onKind={setSilver}
         tables={lake.silver}
@@ -278,7 +278,7 @@ export function LakeChoice(props: {
         onChosen={setSilverIds}
       />
       <LayerChoice
-        label={LAYER_LABEL.gold}
+        label={layerName('gold')}
         kind={gold}
         onKind={setGold}
         tables={lake.gold}

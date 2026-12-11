@@ -68,7 +68,7 @@ test('o tratamento guarda a aba no endereço, e voltar do link de Quem lê reabr
   })
   const page = await main()
   fireEvent.click(await page.findByRole('tab', { name: 'Quem lê' }))
-  fireEvent.click(await page.findByRole('link', { name: 'Negócio › venda' }))
+  fireEvent.click(await page.findByRole('link', { name: 'Ouro › venda' }))
   await waitFor(() => expect(history.location.pathname).toContain('/data/business/'))
   history.back()
   const back = await within(await screen.findByRole('main')).findByRole('tab', { name: 'Quem lê' })

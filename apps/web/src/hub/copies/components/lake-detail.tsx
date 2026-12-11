@@ -7,18 +7,12 @@ import type { PageHeaderProps } from '../../../components/page-header.tsx'
 import { Empty, ReadFailure } from '../../../components/states.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { textOf } from '../../../platform/i18n.ts'
+import { layerName } from '../../../platform/lake-layers.ts'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
 import { RunBadge } from '../../connectors/components/run-badge.tsx'
 import { connectorName } from '../../connectors/text.ts'
 import { lakeTablesListQuery } from '../api/lake-queries.ts'
-import {
-  CATALOG_FAILED,
-  DATA_LAYERS,
-  DATA_TITLE,
-  lakeOfText,
-  NOT_COPIED_ANYMORE,
-  TABLE_TABS,
-} from '../text.ts'
+import { CATALOG_FAILED, DATA_TITLE, lakeOfText, NOT_COPIED_ANYMORE, TABLE_TABS } from '../text.ts'
 import { useMay } from '../utils/member.ts'
 import { LakeTab } from '../utils/search.ts'
 import { Runs } from './lake-runs.tsx'
@@ -40,7 +34,7 @@ function Path({ companyId, here }: { companyId: CompanyId; here?: string }) {
           params={{ companyId }}
           search={{ layer: 'raw' }}
         >
-          {DATA_LAYERS.raw}
+          {layerName('bronze')}
         </Link>,
       ]}
       here={here}
