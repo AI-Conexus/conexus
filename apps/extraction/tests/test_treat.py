@@ -302,6 +302,39 @@ def test_each_recorded_failure_gives_athenas_type_and_the_line_of_the_persons_sq
 
 
 @pytest.mark.parametrize(
+    ("scenario", "athenas_words", "code", "line"),
+    [
+        ("treat-cast-failed", "delta peca 208", "INVALID_CAST_ARGUMENT", None),
+        ("treat-syntax-error", "mismatched input", "TREAT_ENGINE_FAILED", 1),
+    ],
+)
+def test_the_task_log_gives_the_code_and_line_and_never_athenas_words(
+    treat: Treatment,
+    capfd: pytest.CaptureFixture[str],
+    scenario: str,
+    athenas_words: str,
+    code: str,
+    line: int | None,
+) -> None:
+    """Security S41: Athena's sentence can quote a cell or the person's SQL."""
+    failed = model("silver", "conversao", 'select cast("nomeparc" as integer) from "bronze"."t"')
+    treat.athena.refusals["conversao"] = Refusal(scenario)
+    spec = treat.spec(failed)
+
+    assert treat.run(spec) == 0
+
+    printed = capfd.readouterr()
+    assert athenas_words not in printed.out + printed.err
+    assert {
+        "event": "TREAT_MODEL_FAILED",
+        "runId": spec["runId"],
+        "model": failed["name"],
+        "code": code,
+        "line": line,
+    } in [json.loads(each) for each in printed.err.splitlines()]
+
+
+@pytest.mark.parametrize(
     ("at", "line"),
     [("coluna_que_nao_existe", 3), ("format='parquet'", None)],
 )

@@ -240,7 +240,9 @@ def _built(spec: TreatSpec, project: Path) -> dbtRunnerResult:
 
     folders = ["--project-dir", str(project), "--profiles-dir", str(project)]
     outputs = ["--target-path", str(project / "target"), "--log-path", str(project / "logs")]
-    quiet = ["--no-send-anonymous-usage-stats", "--no-version-check", "--log-level-file", "none"]
+    # dbt prints Athena's error sentence, which can quote a cell (security S41): the task's log
+    # holds only the task's own lines.
+    quiet = ["--no-send-anonymous-usage-stats", "--no-version-check", "--log-level", "none"]
     return dbtRunner().invoke([*quiet, "build", "--select", *spec["select"], *folders, *outputs])
 
 
