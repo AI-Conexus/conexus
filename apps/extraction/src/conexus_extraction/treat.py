@@ -122,7 +122,18 @@ def _model_file(model: TreatModel, rebuilt: t.Mapping[str, TreatModel]) -> str:
     return "\n".join([config, *depends, _spliced(model, rebuilt)]) + "\n"
 
 
-def _generic(test: TreatTest) -> tuple[str, str, dict[str, object]] | None:
+def _target(layer: str, table: str, rebuilt: t.Mapping[str, TreatModel]) -> str:
+    """The table a relationship checks against: the one the run builds, by `ref` so dbt tests
+    after building it, or else the published one."""
+    for name, model in rebuilt.items():
+        if (model["layer"], model["table"]) == (layer, table):
+            return f"ref('{name}')"
+    return f'"{layer}"."{table}"'
+
+
+def _generic(
+    test: TreatTest, rebuilt: t.Mapping[str, TreatModel]
+) -> tuple[str, str, dict[str, object]] | None:
     """dbt's own test, its column and its arguments (`generic_test_sql/*.sql`, dbt-core 1.12.7)."""
     if test["kind"] == "NOT_NULL":
         return "not_null", test["column"], {}
@@ -133,8 +144,8 @@ def _generic(test: TreatTest) -> tuple[str, str, dict[str, object]] | None:
         return "accepted_values", test["column"], {"values": quoted}
     if test["kind"] == "RELATIONSHIP":
         to = test["to"]
-        published = f'"{to["layer"]}"."{to["table"]}"'
-        return "relationships", test["column"], {"to": published, "field": to["column"]}
+        target = _target(to["layer"], to["table"], rebuilt)
+        return "relationships", test["column"], {"to": target, "field": to["column"]}
     return None
 
 
@@ -159,13 +170,15 @@ def _singular(test: Unique | Match, model: str) -> str:
     return f"{{{{ config({config}) }}}}\n{query}\n"
 
 
-def _schema_file(models: list[TreatModel]) -> dict[str, object]:
+def _schema_file(
+    models: list[TreatModel], rebuilt: t.Mapping[str, TreatModel]
+) -> dict[str, object]:
     """JSON, which dbt reads as YAML: each generic test named `<model>__<id>`."""
     described = []
     for model in models:
         columns: dict[str, list[object]] = {}
         for test in model["tests"]:
-            generic = _generic(test)
+            generic = _generic(test, rebuilt)
             if generic is not None:
                 kind, column, arguments = generic
                 named = {"name": f"{model['name']}__{test['id']}"}
@@ -193,14 +206,16 @@ def _write_project(spec: TreatSpec, project: Path) -> None:
         folder.mkdir(parents=True, exist_ok=True)
         (folder / f"{model['name']}.sql").write_text(_model_file(model, rebuilt))
         for test in model["tests"]:
-            if _generic(test) is None and (test["kind"] == "UNIQUE" or test["kind"] == "MATCH"):
+            if _generic(test, rebuilt) is None and (
+                test["kind"] == "UNIQUE" or test["kind"] == "MATCH"
+            ):
                 singular = project / "tests" / f"{model['name']}__{test['id']}.sql"
                 singular.write_text(_singular(test, model["name"]))
     for layer in ("silver", "gold"):
         layered = [model for model in spec["models"] if model["layer"] == layer]
         if layered:
             (project / "models" / layer / "schema.yml").write_text(
-                json.dumps(_schema_file(layered))
+                json.dumps(_schema_file(layered, rebuilt))
             )
 
 
