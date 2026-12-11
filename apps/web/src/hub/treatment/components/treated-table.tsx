@@ -44,15 +44,10 @@ const businessRoute = getRouteApi('/_app/$company/data/business/$modelId')
 type Explore = (table: string) => ReactNode
 
 /** Dados, the layer, the table's folders and, once it is read, the table. */
-function Path(props: {
-  companyId: CompanyId
-  layer: LakeLayer
-  name?: string | undefined
-  here?: string | undefined
-}) {
-  const { companyId, layer, name } = props
+function Path(props: { layer: LakeLayer; name?: string | undefined; here?: string | undefined }) {
+  const { layer, name } = props
   const folder = name === undefined ? null : folderOf(name)
-  return <ObjectPath links={folderLinks({ companyId, layer, folder })} here={props.here} />
+  return <ObjectPath links={folderLinks({ layer, folder })} here={props.here} />
 }
 
 /** The colour of a run's line: a failure is red wherever the line shows. */
@@ -105,12 +100,7 @@ function TreatedBody(props: {
         actions: (
           <>
             {props.explore(sqlNameOf('silver', table.name))}
-            <AccessLink
-              may={may.manageDataGrants}
-              companyId={companyId}
-              layer="silver"
-              table={table.name}
-            />
+            <AccessLink may={may.manageDataGrants} layer="silver" table={table.name} />
             <MoveButton
               companyId={companyId}
               layer="silver"
@@ -171,9 +161,7 @@ export function TreatedTablePage({ explore }: { explore: Explore }) {
   const table = treated.data?.tables.find(
     (one): one is Treated => one.layer === 'silver' && one.name === name,
   )
-  const way = (
-    <Path companyId={companyId} layer="silver" name={name} here={table && textOf(table.label)} />
-  )
+  const way = <Path layer="silver" name={name} here={table && textOf(table.label)} />
   const failed = treated.isError && (
     <ReadFailure text={i18n.t('treatment:readFailed')} onRetry={() => void treated.refetch()} />
   )
@@ -314,12 +302,7 @@ export function BusinessModelPage({ explore }: { explore: Explore }) {
     (one): one is Model => one.layer === 'gold' && one.id === modelId,
   )
   const way = (
-    <Path
-      companyId={companyId}
-      layer="gold"
-      name={model.data?.name}
-      here={model.data && levelName(model.data.name)}
-    />
+    <Path layer="gold" name={model.data?.name} here={model.data && levelName(model.data.name)} />
   )
   const failed = model.isError && (
     <ReadFailure text={i18n.t('treatment:readFailed')} onRetry={() => void model.refetch()} />

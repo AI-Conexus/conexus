@@ -1,4 +1,4 @@
-import type { CompanyId, LakeFolder, LakeLayer } from '@conexus/hub-api'
+import type { LakeFolder, LakeLayer } from '@conexus/hub-api'
 import { Link } from '@tanstack/react-router'
 import type { ReactElement } from 'react'
 import { dataSearchOf } from '../platform/data-search.ts'
@@ -8,16 +8,15 @@ import { layerName } from '../platform/lake-layers.ts'
 
 /** The path's links above a table or a folder: Dados, the layer, then each folder (Bronze's by the connector's name). */
 export function folderLinks(props: {
-  companyId: CompanyId
   layer: LakeLayer
   folder: LakeFolder | null
   /** Bronze's folder name on screen, from the table's connector. */
   source?: string
 }): readonly ReactElement[] {
-  const { companyId, layer, folder } = props
+  const { layer, folder } = props
   function to(key: string, text: string, search: ReturnType<typeof dataSearchOf>) {
     return (
-      <Link key={key} to="/companies/$companyId/data" params={{ companyId }} search={search}>
+      <Link key={key} from="/$company" to="/$company/data" search={search}>
         {text}
       </Link>
     )

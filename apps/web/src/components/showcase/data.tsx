@@ -1,4 +1,4 @@
-import { CompanyId, LakeFolder, LakeTableName } from '@conexus/hub-api'
+import { LakeFolder, LakeTableName } from '@conexus/hub-api'
 import { Bar, BarChart, XAxis, YAxis } from 'recharts'
 import { AccessLink } from '../access-link.tsx'
 import { Block, BlockSentence, Stamp } from '../block.tsx'
@@ -26,8 +26,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 import { entry, HOVER } from './kit.tsx'
 import type { ShowcaseEntry } from './types.ts'
 
-const COMPANY = CompanyId.parse('a'.repeat(32))
-
 const SALES = [
   { name: 'Maria', total: 12 },
   { name: 'João', total: 7 },
@@ -47,7 +45,6 @@ export const DATA: readonly ShowcaseEntry[] = [
     () => (
       <ObjectPath
         links={folderLinks({
-          companyId: COMPANY,
           layer: 'silver',
           folder: LakeFolder.parse('vendas__norte'),
         })}
@@ -59,15 +56,8 @@ export const DATA: readonly ShowcaseEntry[] = [
     'access-link.tsx',
     'Dados',
     'Acessos numa página de Dados: abre Ajustes no lugar da camada, da pasta ou da tabela.',
-    () => (
-      <AccessLink
-        may
-        companyId={COMPANY}
-        layer="silver"
-        table={LakeTableName.parse('vendas__metas')}
-      />
-    ),
-    [['disabled', () => <AccessLink may={false} companyId={COMPANY} layer="silver" />]],
+    () => <AccessLink may layer="silver" table={LakeTableName.parse('vendas__metas')} />,
+    [['disabled', () => <AccessLink may={false} layer="silver" />]],
   ),
   entry('avatar.tsx', 'Dados', 'Quem é a pessoa, em duas letras.', () => (
     <Avatar>

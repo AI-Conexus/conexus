@@ -1,4 +1,4 @@
-import type { CompanyId, LakeFolder, LakeLayer } from '@conexus/hub-api'
+import type { LakeFolder, LakeLayer } from '@conexus/hub-api'
 import { LAKE_LAYERS } from '@conexus/hub-api'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
@@ -14,13 +14,13 @@ const ITEM =
   'flex min-h-row w-full min-w-0 items-center rounded-control px-sm text-label text-text-2 transition-colors duration-row hover:bg-surface-3 hover:text-text data-[status=active]:frame-current data-[status=active]:text-text'
 
 /** "Onde dar acesso": the layers, their folders and subfolders, and the table the address names. */
-export function PlaceTree(props: { companyId: CompanyId; data: AccessData; place: Place }) {
-  const { companyId, data, place } = props
+export function PlaceTree(props: { data: AccessData; place: Place }) {
+  const { data, place } = props
   function Item({ at, children }: { at: Place; children: ReactNode }) {
     return (
       <Link
-        to="/companies/$companyId/settings/access"
-        params={{ companyId }}
+        from="/$company"
+        to="/$company/settings/access"
         search={searchOf(at)}
         activeOptions={{ exact: true }}
         className={ITEM}

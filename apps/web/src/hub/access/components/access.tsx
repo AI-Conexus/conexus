@@ -155,8 +155,8 @@ function ByResource({ companyId, search }: { companyId: CompanyId; search: Acces
             key: table.id,
             name: (
               <Link
-                to="/companies/$companyId/settings/access"
-                params={{ companyId }}
+                from="/$company"
+                to="/$company/settings/access"
                 search={searchOf(table)}
                 className="underline-offset-2 hover:underline"
               >
@@ -182,7 +182,7 @@ function ByResource({ companyId, search }: { companyId: CompanyId; search: Acces
         <Reached rows={systemRows} />
       )}
       <div className="flex flex-col gap-lg md:flex-row md:items-start">
-        <PlaceTree companyId={companyId} data={data} place={place} />
+        <PlaceTree data={data} place={place} />
         <div className="flex min-w-0 flex-1 flex-col gap-md">
           <div className="flex flex-wrap items-end justify-between gap-md">
             <div className="flex min-w-0 flex-col gap-xs">

@@ -28,10 +28,9 @@ const route = getRouteApi('/_app/$company/data/lake/$tableId')
 type Explore = (table: string) => ReactNode
 
 /** Dados, Bronze, the source's folder by the connector's name and, once it is read, the table. */
-function Path(props: { companyId: CompanyId; table?: LakeTableSummary; system?: string }) {
-  const { companyId, table } = props
+function Path(props: { table?: LakeTableSummary; system?: string }) {
+  const { table } = props
   const links = folderLinks({
-    companyId,
     layer: 'bronze',
     folder: table === undefined ? null : folderOf(table.name),
     ...(props.system !== undefined && { source: props.system }),
@@ -92,18 +91,13 @@ function Page(props: {
   }
   return (
     <ObjectPage
-      path={<Path companyId={companyId} table={table} system={system} />}
+      path={<Path table={table} system={system} />}
       header={headerOf(
         table,
         system,
         <>
           {props.explore(sqlNameOf('bronze', table.name))}
-          <AccessLink
-            may={may.manageDataGrants}
-            companyId={companyId}
-            layer="bronze"
-            table={table.name}
-          />
+          <AccessLink may={may.manageDataGrants} layer="bronze" table={table.name} />
         </>,
       )}
       tabs={LakeTab.options.map((id) => ({ id, label: tableTabName(id), content: content[id] }))}

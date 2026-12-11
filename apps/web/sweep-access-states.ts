@@ -6,7 +6,7 @@ import { waitFor } from './sweep-kit.ts'
 import { withTreatments } from './sweep-treatment-states.ts'
 
 const COMPANY_API = `/api/companies/${COMPANY.id}`
-const PAGE = `/companies/${COMPANY.id}/settings/access?tab=resource&layer=silver&folder=vendas`
+const PAGE = `/${COMPANY.nickname}/settings/access?tab=resource&layer=silver&folder=vendas`
 const NO_LAKE = {
   bronze: { kind: 'NONE' },
   silver: { kind: 'NONE' },

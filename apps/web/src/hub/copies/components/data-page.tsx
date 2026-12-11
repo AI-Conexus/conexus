@@ -200,7 +200,6 @@ function FolderHeader(props: {
   const name = nameOf(folder)
   const source = nameOf(stepsOf(folder)[0] ?? folder)
   const links = folderLinks({
-    companyId,
     layer,
     folder: folderOf(folder),
     ...(source !== undefined && { source }),
@@ -233,31 +232,18 @@ function LakePage(props: { companyId: CompanyId; layer: LakeLayer; folder: LakeF
   const actions = (
     <>
       {newFolder}
-      {here && (
-        <AccessLink
-          may={may.manageDataGrants}
-          companyId={companyId}
-          layer={layer}
-          folder={folder}
-        />
-      )}
+      {here && <AccessLink may={may.manageDataGrants} layer={layer} folder={folder} />}
     </>
   )
   return (
     <>
       {folder === null ? (
         <>
-          <DataHeader companyId={companyId} actions={actions} />
+          <DataHeader actions={actions} />
           <LayerHeading layer={layer} />
         </>
       ) : (
-        <FolderHeader
-          companyId={companyId}
-          layer={layer}
-          folder={folder}
-          folders={folders}
-          actions={actions}
-        />
+        <FolderHeader layer={layer} folder={folder} folders={folders} actions={actions} />
       )}
       <WhoMoves />
       {layer !== 'bronze' && !may.proposeTreatment ? (

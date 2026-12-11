@@ -1,4 +1,4 @@
-import type { CompanyId, LakeFolder, LakeLayer, LakeTableName } from '@conexus/hub-api'
+import type { LakeFolder, LakeLayer, LakeTableName } from '@conexus/hub-api'
 import { Link } from '@tanstack/react-router'
 import { i18n } from '../platform/i18n.ts'
 import { Button, buttonVariants } from './ui/button.tsx'
@@ -10,17 +10,16 @@ import { Button, buttonVariants } from './ui/button.tsx'
 export function AccessLink(props: {
   /** Whether the person gives access to data (`may.manageDataGrants`). */
   may: boolean
-  companyId: CompanyId
   layer: LakeLayer
   folder?: LakeFolder | null
   table?: LakeTableName
 }) {
-  const { companyId, layer, folder, table } = props
+  const { layer, folder, table } = props
   if (!props.may) return <Button disabled>{i18n.t('copies:access')}</Button>
   return (
     <Link
-      to="/companies/$companyId/settings/access"
-      params={{ companyId }}
+      from="/$company"
+      to="/$company/settings/access"
       search={{
         tab: 'resource',
         layer,

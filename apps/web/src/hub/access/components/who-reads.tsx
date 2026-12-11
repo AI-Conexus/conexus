@@ -33,8 +33,8 @@ export function teamName(data: AccessData, origin: Extract<Origin, { kind: 'THRO
   return to.kind === 'TEAM' ? (data.teams.find((team) => team.id === to.teamId)?.name ?? '') : ''
 }
 
-function OriginText(props: { companyId: CompanyId; data: AccessData; origin: Origin }): ReactNode {
-  const { companyId, data, origin } = props
+function OriginText(props: { data: AccessData; origin: Origin }): ReactNode {
+  const { data, origin } = props
   switch (origin.kind) {
     case 'ROLE':
       return i18n.t('access:origin.role')
@@ -53,8 +53,8 @@ function OriginText(props: { companyId: CompanyId; data: AccessData; origin: Ori
             : i18n.t('access:origin.company', { place })
       return (
         <Link
-          to="/companies/$companyId/settings/access"
-          params={{ companyId }}
+          from="/$company"
+          to="/$company/settings/access"
           search={searchOf(origin.at)}
           className={LINK}
         >
@@ -102,7 +102,7 @@ export function WhoReads(props: { companyId: CompanyId; data: AccessData; place:
               </TableCell>
               <TableCell className="whitespace-normal">
                 <span className="flex flex-wrap items-center gap-x-md gap-y-xs text-text-2">
-                  <OriginText companyId={companyId} data={data} origin={origin} />
+                  <OriginText data={data} origin={origin} />
                   {origin.kind === 'HERE' && target !== undefined && (
                     <Button
                       size="sm"

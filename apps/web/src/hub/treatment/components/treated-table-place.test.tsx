@@ -61,7 +61,7 @@ test('Acessos abre Ajustes no lugar da tabela', async () => {
   const page = await main()
   const access = await page.findByRole('link', { name: 'Acessos' })
   expect(access.getAttribute('href')).toBe(
-    `/companies/${COMPANY.id}/settings/access?tab=resource&layer=silver&table=vendas__norte__metas`,
+    `/${COMPANY.nickname}/settings/access?tab=resource&layer=silver&table=vendas__norte__metas`,
   )
 })
 
@@ -96,7 +96,7 @@ test('o Ouro tem o nome do SQL no título, o caminho pela pasta e Acessos', asyn
       .map((one) => one.textContent),
   ).toEqual(['Dados', 'Ouro', 'vendas', 'metas'])
   expect(page.getByRole('link', { name: 'Acessos' }).getAttribute('href')).toBe(
-    `/companies/${COMPANY.id}/settings/access?tab=resource&layer=gold&table=vendas__metas`,
+    `/${COMPANY.nickname}/settings/access?tab=resource&layer=gold&table=vendas__metas`,
   )
 })
 
@@ -109,6 +109,6 @@ test('uma tabela movida continua dizendo de onde vem', async () => {
   fireEvent.click(await page.findByRole('tab', { name: 'De onde vem' }))
   const link = await page.findByRole('link', { name: 'Bronze › sankhya__notas' })
   expect(link.getAttribute('href')).toBe(
-    `/companies/${COMPANY.id}/data/lake/11111111-1111-4111-8111-111111111111`,
+    `/${COMPANY.nickname}/data/lake/11111111-1111-4111-8111-111111111111`,
   )
 })

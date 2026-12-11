@@ -7,7 +7,7 @@ import { LIST, lakeTable, openData, treatedOf } from '../test-hub.tsx'
 
 // Where Dados opens Acessos from, and the path of a copied table through its source (#2146).
 const server = hubServer()
-const ACCESS = `/companies/${COMPANY.id}/settings/access`
+const ACCESS = `/${COMPANY.nickname}/settings/access`
 const TREATED = treatedOf([notas({ name: 'vendas__norte__metas' })])
 
 async function page() {
