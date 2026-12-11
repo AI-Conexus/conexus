@@ -25,6 +25,15 @@ export async function registerClient(
 }
 
 /**
+ * The registration form reached through sign-in. The page then focuses its first field, which can
+ * happen after the form is on screen and move the focus in the middle of a later fill, so the text
+ * lands in CNPJ: type only once that focus has arrived.
+ */
+export async function waitForRegistrationForm(page: Page) {
+  await page.getByLabel('CNPJ').and(page.locator(':focus')).waitFor()
+}
+
+/**
  * The Central's rail, walked by an operator with no company of their own: Clientes, a client from
  * the panel, Estado do Hub, then the mark, which leads to `/` and so back to the Central's Clientes.
  */
