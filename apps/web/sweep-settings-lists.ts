@@ -1,4 +1,10 @@
-import { listDataReads, listTeams } from '@conexus/hub-api'
+import {
+  listDataGrants,
+  listDataReads,
+  listLakeTables,
+  listTeams,
+  listTreatedTables,
+} from '@conexus/hub-api'
 import type { Replies } from './layout-harness.ts'
 import { ok } from './layout-harness.ts'
 import { connectionsPage } from './sweep-connections.ts'
@@ -8,6 +14,22 @@ import { networkPage } from './sweep-network.ts'
 function dataReadsPage(id: string, mayManage: boolean): Replies {
   const empty = ok(listDataReads, { reads: [], next: { kind: 'END' } })
   return mayManage ? { [`GET /api/companies/${id}/data-reads`]: empty } : {}
+}
+
+/** What Acesso reads that no other list here gives, for whoever manages the company: nothing granted, no table. */
+function accessPage(id: string, mayManage: boolean): Replies {
+  const path = `/api/companies/${id}`
+  return mayManage
+    ? {
+        [`GET ${path}/data-grants`]: ok(listDataGrants, { targets: [], apps: [] }),
+        [`GET ${path}/lake-tables`]: ok(listLakeTables, []),
+        [`GET ${path}/data/treated`]: ok(listTreatedTables, {
+          lake: 'CURRENT',
+          lastRun: null,
+          tables: [],
+        }),
+      }
+    : {}
 }
 
 /** The company's groups, which every member reads: one with a long name and one with nobody. */
@@ -24,11 +46,12 @@ function teamsPage(id: string): Replies {
 }
 
 /**
- * What the company's settings read: the connections, the groups and the Registro they preload on focus,
- * each from its own page's replies.
+ * What the company's settings read: the connections, the groups, Acesso and the Registro they preload
+ * on focus, each from its own page's replies.
  */
 export function settingsLists(id: string, mayManage: boolean): Replies {
   return {
+    ...accessPage(id, mayManage),
     ...connectionsPage(id, mayManage),
     ...dataReadsPage(id, mayManage),
     ...networkPage(id),

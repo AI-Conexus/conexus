@@ -4,7 +4,7 @@
 // reruns once the tests that failed, and nothing else, with Node's own `--test-rerun-failures`.
 // A test that passes the second time is flaky: scripts/flaky-report.ts shows it in the job summary, writes its record and
 // is taken to its issue by the `flaky` job (scripts/flaky-issues.ts). The second run is skipped when a failed test is one of the classes testing T4
-// forbids rerunning (scripts/rerun-never.json), when a test file itself failed, or when the run failed
+// forbids rerunning (scripts/rerun-never.json), when a test file or a suite itself failed, or when the run failed
 // with no test failing (a reporter rule, a timeout, a crash). Options come first and use the
 // `--name=value` form, so what follows them is the list of files the second run narrows to.
 // The refusals and the rerun are proved in test-run.test.ts.
@@ -20,7 +20,12 @@ import { neverRerun } from './rerun-exempt.ts'
 import { flakyTests } from './rerun-state.ts'
 
 const ROOT = resolve(import.meta.dirname, '..')
-const Failure = z.object({ file: z.string(), name: z.string(), names: z.array(z.string()) })
+const Failure = z.object({
+  file: z.string(),
+  name: z.string(),
+  names: z.array(z.string()),
+  whole: z.enum(['file', 'suite']).optional(),
+})
 
 // A caller such as a git hook exports GIT_DIR and its kin; a test that runs `git init` or
 // `git branch` in a scratch folder would then write to the caller's repository.
@@ -75,7 +80,10 @@ function label(failure: z.infer<typeof Failure>): string {
   return `${failure.file} › ${failure.name}`
 }
 
-const wholeFile = failures.filter((failure) => failure.name === failure.file)
+// The second run skips the tests that passed, so a hook of their file or suite that judged what
+// they did would pass in it.
+const wholeFile = failures.filter((failure) => failure.whole === 'file')
+const wholeSuite = failures.filter((failure) => failure.whole === 'suite')
 const refused = failures.filter((failure) =>
   neverRerun({ file: relative(ROOT, resolve(failure.file)), names: failure.names }),
 )
@@ -84,9 +92,11 @@ const why =
     ? 'the run failed with no test failing'
     : wholeFile.length > 0
       ? `a test file failed whole: ${wholeFile.map((failure) => failure.file).join(', ')}`
-      : refused.length > 0
-        ? `a test of a class T4 forbids rerunning failed: ${refused.map(label).join('; ')}`
-        : undefined
+      : wholeSuite.length > 0
+        ? `a suite failed whole: ${wholeSuite.map(label).join('; ')}`
+        : refused.length > 0
+          ? `a test of a class T4 forbids rerunning failed: ${refused.map(label).join('; ')}`
+          : undefined
 if (why !== undefined) {
   console.error(`test-run: no second run, ${why}`)
   process.exit(first)
