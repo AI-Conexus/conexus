@@ -119,7 +119,7 @@ A Primeira entrada é do Dono, uma vez (web W33). Quem não é Dono vai ao Iníc
 - **Referência.** Nenhuma.
 - **Princípios.** E5 P (o passo vem do servidor).
 
-#### TB8. Passo 1, Sua empresa (`/welcome/company`)
+#### TB8. Passo 1, Sua empresa (`/welcome/$companyId/company`)
 
 - **Para que serve.** O Dono escolhe o apelido, que entra no endereço dos apps. Atende A1.
 - **Conteúdo obrigatório.** "O apelido vai no endereço dos apps da empresa. Depois de salvo, não dá para trocar."; Nome da empresa só leitura; Apelido sugerido; exemplo de endereço que muda ao digitar; erro no campo; "Salvar e continuar" (`hub/identity/components/welcome-company.tsx`).
@@ -131,7 +131,7 @@ A Primeira entrada é do Dono, uma vez (web W33). Quem não é Dono vai ao Iníc
 - **Referência.** Uma plataforma de dados pede nome e fuso na entrada. Uma plataforma de agentes mostra o que vai ser criado antes de criar.
 - **Princípios.** E4 em parte. E5 P. E7 P.
 
-#### TB9. Passo 2, Ligue uma conta de modelo (`/welcome/model-account`)
+#### TB9. Passo 2, Ligue uma conta de modelo (`/welcome/$companyId/model-account`)
 
 - **Para que serve.** O Dono liga a conta de modelo da empresa. Atende A1, G1 e G4, que não andam sem modelo.
 - **Conteúdo obrigatório.** "O Builder usa a conta da empresa para trabalhar. Ela fica em Configurações, Contas de modelo."; "Ligar conta" abre a folha com Chave de API ou Entrar com assinatura (`hub/model-accounts/components/link-account.tsx`, `key-form.tsx`); a conta dita em palavras (`link-account.tsx`); "Fazer depois" ou "Continuar" (`welcome/$companyId/model-account.tsx`).
@@ -143,7 +143,7 @@ A Primeira entrada é do Dono, uma vez (web W33). Quem não é Dono vai ao Iníc
 - **Referência.** Uma plataforma de agentes oferece criar o que falta e leva por link direto à geração do token.
 - **Princípios.** E4 em parte. E5 P. E7 F (aponta para a página de dois donos).
 
-#### TB10. Passo 3, Convide sua equipe (`/welcome/team`)
+#### TB10. Passo 3, Convide sua equipe (`/welcome/$companyId/team`)
 
 - **Para que serve.** O Dono convida as primeiras pessoas, cada uma com um papel. Atende `C6`.
 - **Conteúdo obrigatório.** "Convidar pessoa"; E-mail; Papel (os que o servidor deixa, do menos privilegiado); "Enviar convite"; "Convite enviado para <e-mail>."; "Fazer depois" ou "Continuar"; "Voltar" (`hub/identity/components/welcome-team.tsx`, `invite-form.tsx`, `invite-fields.tsx`).
