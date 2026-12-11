@@ -565,3 +565,9 @@ Documents only, the method pull request (M1) of card #2044, which also carries t
 - Decision 0088 records `harness/` leaving. `docs/architecture.md`, `add-a-subject.md`, `apps/server/AGENTS.md`, `apps/web/AGENTS.md`, `docs/guides/data.md` D1 and the skills that named the web's `ui/` follow.
 
 The code moves later, in the units of #2044 (U6 to U9), #2042's server pull request and #2047. Until then the guides describe the target, and web W1 says which parts the code still holds. Lines that name a file still in `harness/` (`docs/reference/stack.md`, `boundaries.md`, `docs/product/telas.md`, `knowledge/`) change with the pull request that moves the file.
+
+## Method change: a suite that failed whole gets no second run either
+
+On 2026-12-11, to the night plan's method pull request that makes testing T4 also name a suite that failed whole, the founder answered "3. Okay" (L20).
+
+Documents only, one sentence of testing T4. `scripts/test-run.ts` already refuses that second run since [PR #2111](https://github.com/AI-Conexus/conexus/pull/2111) (card #1660), whose review listed the missing sentence as a Fechamento.
