@@ -26,7 +26,7 @@ This page says how the screens are built.
 TanStack Router reads one file per address under
 [`apps/web/src/routes/`](../../apps/web/src/routes/), and its Vite plugin writes `routeTree.gen.ts`.
 `_public/` holds the screens that need no session; `_app/` checks the session and holds a
-company, Configurações, the first entry and the Central. A route usually loads its main read in its
+[company](../../docs/glossary.md#company), Configurações, the first entry and the [Central](../../docs/glossary.md#central). A route usually loads its main read in its
 `loader` ([web W17](../../docs/guides/web.md)); some screens read it themselves. A screen outside
 its route file reads parameters through `getRouteApi` ([web W8](../../docs/guides/web.md)).
 
@@ -41,7 +41,7 @@ The server keeps no list of these addresses. A `GET` or `HEAD` with no route, ou
 | `routes/` | Who enters, what loads, which screen opens |
 | `hub/<subject>/` | One folder per subject: screens and `queries.ts`, imported file by file |
 | `components/` | Pieces with no subject: shadcn primitives in `ui/`, frames in `layouts/`, composed pieces beside them |
-| `platform/` | The call to the Hub, the cache, the attempt key, dates, theme |
+| `platform/` | The call to the [Hub](../../docs/glossary.md#hub), the cache, the attempt key, dates, theme |
 | `brand/` | Tokens, fonts, mark |
 
 [Web W1 and W4 to W6](../../docs/guides/web.md) say who may import whom. A route imports any subject; a subject imports only the ones [`.dependency-cruiser-web-subjects.cjs`](../../.dependency-cruiser-web-subjects.cjs) lists for it.
@@ -55,7 +55,7 @@ states.
 
 ### Data
 
-[`platform/hub.ts`](../../apps/web/src/platform/hub.ts) is the one way to the Hub's operations;
+[`platform/hub.ts`](../../apps/web/src/platform/hub.ts) is the one way to the Hub's [operations](../../docs/glossary.md#operation);
 sign-in goes through the Better Auth client in
 [`platform/auth-client.ts`](../../apps/web/src/platform/auth-client.ts). `hubQuery` and
 `hubMutation` take an operation: the query key comes from its id and input, so no screen writes a

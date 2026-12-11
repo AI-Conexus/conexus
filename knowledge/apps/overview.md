@@ -15,14 +15,14 @@ code:
 
 ## How it works
 
-An app is code written against the platform's contract, stored by the Hub as versions and run on
-Cloudflare behind the dispatcher. The Builder is the coding agent that writes that code; a person
-can write it too, with the same skills. One page each:
+An [app](../../docs/glossary.md#app) is code written against the [platform](../../docs/glossary.md#platform)'s contract, stored by the [Hub](../../docs/glossary.md#hub) as [versions](../../docs/glossary.md#version) and run on
+Cloudflare behind the [dispatcher](../../docs/glossary.md#dispatcher). The [Builder](../../docs/glossary.md#builder) is the coding agent that writes that code; a person
+can write it too, with the same [skills](../../docs/glossary.md#skill). One page each:
 
 - [The app package](app-package.md): what an app's code imports, and what a version carries.
 - [App authoring](app-authoring.md): the skills and the starter.
 - [The app contract and the dispatcher](app-contract-and-dispatcher.md): what runs an app.
-- [The Hub side of an app](hub-apps.md): versions, the Prévia, publishing and who uses it.
+- [The Hub side of an app](hub-apps.md): versions, the [Prévia](../../docs/glossary.md#preview), publishing and who uses it.
 - [The Builder](builder.md): the coding agent.
 
 ## Where it lives

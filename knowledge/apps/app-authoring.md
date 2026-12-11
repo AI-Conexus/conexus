@@ -10,8 +10,8 @@ code:
 
 # App authoring
 
-`packages/app-authoring` (`@conexus/app-authoring`) is what an agent, or a person, writes an app
-with. The package's only door is its `"."` export, which gives the folders an agent reads from disk
+`packages/app-authoring` (`@conexus/app-authoring`) is what an agent, or a person, writes an [app](../../docs/glossary.md#app)
+with. The package's only [door](../../docs/glossary.md#door) is its `"."` export, which gives the folders an agent reads from disk
 (`packages/app-authoring/src/index.ts`). The SDK the app's code imports is another package
 ([the app package](app-package.md)).
 
@@ -19,7 +19,7 @@ with. The package's only door is its `"."` export, which gives the folders an ag
 
 ### The skills
 
-`packages/app-authoring/skills/`, `skillsDir` in the door, holds three Agent Skills:
+`packages/app-authoring/skills/`, `skillsDir` in the door, holds three Agent [Skills](../../docs/glossary.md#skill):
 
 - `conexus-app-plan` plans a new app or a change and gets it approved before any code.
 - `conexus-app-build` builds in small steps, each proved by `npm run check` and by using the app in a
@@ -27,7 +27,7 @@ with. The package's only door is its `"."` export, which gives the folders an ag
 - `conexus-app-screens` is how screens look and are built, with complete example files in
   `references/`.
 
-They name actions, such as "ask the person" or "publish", never one host's tools: the Builder names
+They name actions, such as "ask the person" or "publish", never one host's tools: the [Builder](../../docs/glossary.md#builder) names
 its own in its instructions, and Claude Code uses its own. An app saves nothing today, so the skills
 say to keep sample data in a typed module the screens read through TanStack Query. There is no skill
 for the app's server until the Builder publishes a Worker.

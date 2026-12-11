@@ -12,7 +12,7 @@ code:
 
 # Agents and Mastra
 
-The server runs one `Mastra` instance. It is where the Builder's agent is registered, where
+The server runs one `Mastra` instance. It is where the [Builder](../../docs/glossary.md#builder)'s agent is registered, where
 conversations and traces are stored and where scheduled work runs. This page says how the server
 puts it together and which parts Mastra gives and Conexus writes.
 [The Builder](../apps/builder.md) has its own page.
@@ -21,7 +21,7 @@ puts it together and which parts Mastra gives and Conexus writes.
 
 [`conversations-of.ts`](../../apps/server/src/conversations-of.ts) builds the instance through
 `createMastra` in [`mastra/index.ts`](../../apps/server/src/mastra/index.ts). It registers the
-Builder's agent and controller, the copy workflow and the retention workflow, on one storage, one
+Builder's agent and controller, the [copy](../../docs/glossary.md#copy) workflow and the retention workflow, on one storage, one
 logger and one observability setup.
 
 ### What Mastra gives and what Conexus writes
@@ -74,7 +74,7 @@ process left running: that would repeat paid model calls. A schedule whose workf
 deleted after five misses, and a publish failure is logged as `SCHEDULE_PUBLISH_FAILED`. The
 `recovery` option is typed in `dist/mastra/index.d.ts`, and the scheduler's options in
 `dist/workflows/scheduler/types.d.ts`.
-The lake's copy clock is not a Mastra workflow; [the lakehouse](../lakehouse/overview.md) has it.
+The [lake](../../docs/glossary.md#lake)'s copy clock is not a Mastra workflow; [the lakehouse](../lakehouse/overview.md) has it.
 
 ### Start and stop
 
@@ -93,15 +93,15 @@ The Builder asks for models through three functions the server supplies in
 - `memoryFor`: the two models of the memory. `conexus:follow` follows the conversation's model;
   `conexus:auto` takes the cheap model of its provider.
 
-The person and company come from the conversation's `resourceId`. The accounts themselves belong
-to the model-accounts subject.
+The person and [company](../../docs/glossary.md#company) come from the conversation's `resourceId`. The accounts themselves belong
+to the model-accounts [subject](../../docs/glossary.md#subject).
 
 ### Conversations
 
-Mastra keeps a conversation's messages and state. The Hub's database has a table for whose each
+Mastra keeps a conversation's messages and state. The [Hub](../../docs/glossary.md#hub)'s database has a table for whose each
 conversation is ([`hub/conversations`](../../apps/server/src/hub/conversations/)), but nothing in the
 running server opens a conversation through it, so a Studio conversation has no row there. The server builds the
-memory key as `company:<id>:project:<id>:person:<id>`, without the project part for a conversation
+memory key as `company:<id>:project:<id>:person:<id>`, without the [project](../../docs/glossary.md#project) part for a conversation
 of no Projeto.
 
 Removing a person, a Projeto or a company erases the conversations recorded in that table, and
