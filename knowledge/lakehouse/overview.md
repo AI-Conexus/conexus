@@ -30,7 +30,7 @@ current table per source table, and dbt builds treated and business tables on to
 [Reading](reading.md) says who reads what; [folders](folders.md), how tables are filed.
 
 The lake holds rows, never credentials: the task receives its credential in a parameter that the
-Hub deletes when the round ends. The lake also does not serve apps; a round publishes the tables they declare into
+Hub [deletes when the round ends](round-parameter.md). The lake also does not serve apps; a round publishes the tables they declare into
 the company's Neon project.
 
 ```mermaid

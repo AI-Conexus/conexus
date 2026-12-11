@@ -29,6 +29,8 @@ async function copiedWithAdmin(on: LakeCopyOn) {
   const connection = await on.linked()
   assert.equal((await on.put(connection, { tables: [NOTAS, PARCEIROS], ...DAILY })).statusCode, 200)
   await finished(on, connection, ['sankhya__notas', 'sankhya__parceiros'])
+  // Its parameter is gone, so the next start's pass has nothing to ask AWS or write.
+  await on.rows(`update copies.lake_run set parameter_left = false`)
   return { connection, bia: await on.member('Bia', 'admin') }
 }
 

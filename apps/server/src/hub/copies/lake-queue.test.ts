@@ -114,8 +114,8 @@ test('as 100 mais novas: o fim deixa as 100 rodadas mais novas da ligação, e a
   for (let day = 1; day <= 100; day += 1) {
     const old = crypto.randomUUID()
     await on.rows(
-      `insert into copies.lake_run (id, company_id, connection_id, started_at, ended_at, outcome, whole, attempt)
-       values ($1, $2, $3, now() - make_interval(days => $4), now() - make_interval(days => $4), 'COMPLETE', false, 1)`,
+      `insert into copies.lake_run (id, company_id, connection_id, started_at, ended_at, outcome, whole, attempt, parameter_left)
+       values ($1, $2, $3, now() - make_interval(days => $4), now() - make_interval(days => $4), 'COMPLETE', false, 1, false)`,
       [old, on.companyId, connection, day],
     )
     if (day === 100)

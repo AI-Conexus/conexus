@@ -19,6 +19,7 @@ import { dropCopy, writePlan } from './lake-copy-write.ts'
 import { COPY_TIMEZONE } from './lake-due.ts'
 import { listsFor } from './lake-lists.ts'
 import type { LakeRuns } from './lake-run.ts'
+import { drainForExit, leavesNothing } from './lake-sweep.ts'
 import { lakeCopy, lakeRun, lakeTable } from './tables.ts'
 
 const TODAY = new Intl.DateTimeFormat('en-CA', {
@@ -40,7 +41,7 @@ export type LakeCopyDeps = {
   database: Database
   identity: IdentityPorts
   source: CopySource
-  runs: Pick<LakeRuns, 'iniciarRodada' | 'closeLakeRun'>
+  runs: Pick<LakeRuns, 'iniciarRodada' | 'closeLakeRun' | 'starting'>
   tasks: Pick<CopyTasks, 'deleteRun' | 'stop' | 'state' | 'find' | 'progress'>
   /** Told of a saved copy, so it reads the copies' next times again. */
   clock: Pick<LakeClock, 'wake'>
@@ -258,7 +259,10 @@ async function written(
   write: Readonly<{ columns: ReadonlyMap<string, readonly CopyColumn[]>; connector: ConnectorId }>,
 ) {
   const kept = state.tables.length - plan.remove.length + plan.add.length
-  if (kept === 0) return dropCopy(tx, at.connectionId, state.copy)
+  if (kept === 0) {
+    if (state.lake !== null && state.copy !== undefined) await leavesNothing(tx, at.connectionId)
+    return dropCopy(tx, at.connectionId, state.copy)
+  }
   const existing = state.copy
   await writePlan(tx, { at, plan, existing, connector: write.connector }, write.columns)
 }
@@ -285,13 +289,21 @@ async function dropUnmarked(deps: LakeCopyDeps, at: Marker, state: State, plan: 
  * interval, its next time (none under MANUAL), and, on a new interval or whole read, its next whole
  * read; after it, the clock told and, if a table was born,
  * one round that reads only it whole. Changing only the date or the interval starts nothing. The
- * last table unmarked takes the copy and its next time.
+ * last table unmarked takes the copy and its next time, once no parameter of its rounds is left in
+ * AWS: they are deleted before that transaction.
  */
 export function createLakeCopy(deps: LakeCopyDeps) {
   const now = deps.now ?? (() => new Date())
   return Object.freeze({
     async set(at: Marker, body: SetLakeCopy, found: Declared): Promise<void> {
       const who = { personId: at.person, companyId: at.companyId }
+      if (body.tables.length === 0)
+        await drainForExit(deps, {
+          door: (work) => deps.identity.commandAs(who, 'manageCopies', work),
+          companyId: at.companyId,
+          connection: at.connectionId,
+          skip: deps.runs.starting,
+        })
       const plan = await refusedIfTaken(() =>
         deps.identity.commandAs(who, 'manageCopies', async (tx) => {
           await transactionLock(tx, copyLock(at.connectionId))

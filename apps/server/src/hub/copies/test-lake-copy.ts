@@ -43,6 +43,8 @@ type Options = {
   noLake?: boolean
   /** The clock a disconnection waits for its task's stop on. */
   stopWait?: StartClock
+  /** The clock the start's pass over the left parameters paces itself on. */
+  startPace?: StartClock
   /** The lake's reads, so a test reads the engine's recorded answers. */
   lakeReads?: LakeReads
   catalog?: readonly Connector[]
@@ -81,6 +83,7 @@ function hubOf(t: TestContext, doubles: { aws: Double; origin: string }, options
           copyQueue: real.queue,
           lakeTables: options.tables?.(real.tables) ?? real.tables,
           ...(options.stopWait === undefined ? {} : { copyStopWait: options.stopWait }),
+          ...(options.startPace === undefined ? {} : { copyStartPace: options.startPace }),
           ...(options.lakeReads === undefined ? {} : { lakeReads: options.lakeReads }),
         }
       },

@@ -22,7 +22,7 @@ export type LakeDeps = {
   /** The lake's tables, which AWS refuses to drop the stack under. */
   tables: LakeTables
   /** The company's copies, their rows and clocks, once the tables are gone (hub/copies, injected: subjects do not import each other). */
-  eraseCopies: (companyId: CompanyId) => Promise<void>
+  eraseCopies: (companyId: CompanyId) => Promise<'ERASED' | 'LEFT'>
   config: Config
   log: FailureLog
 }

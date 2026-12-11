@@ -2,15 +2,16 @@ import type { CompanyId, ConnectionId } from '@conexus/hub-api'
 import { ConnectionId as ConnectionIdSchema, LakeRunId } from '@conexus/hub-api'
 import { eq } from 'drizzle-orm'
 import type { TaskArn, Where } from '../../platform/aws.ts'
-import type { ReadTx } from '../../platform/database.ts'
+import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import { MACHINE_CLOCK } from '../runs/public.ts'
 import type { CompanyScope } from './lake-close.ts'
-import { companyScope, deleteParameter, lakeOf, openRoundOf } from './lake-close.ts'
+import { companyScope, lakeOf, openRoundOf } from './lake-close.ts'
 import type { LakeCopyDeps } from './lake-copy.ts'
 import { awsDown, dropTables } from './lake-copy.ts'
-import { lastClosedOf } from './lake-retry.ts'
 import { requestTaskStop, silenceWriter } from './lake-stop.ts'
+import type { WriteDoor } from './lake-sweep.ts'
+import { DRAIN_MS, drainForExit, drainMarked, leavesNothing } from './lake-sweep.ts'
 import { lakeCopy, lakeTable } from './tables.ts'
 
 type Of = Readonly<{ companyId: CompanyId; connectionId: ConnectionId }>
@@ -71,55 +72,110 @@ async function stopRun(
   })
 }
 
-type Rounds = Readonly<{ open: Open | undefined; last: { id: string } | undefined }>
-
-async function roundsOf(tx: ReadTx, connection: ConnectionId): Promise<Rounds> {
-  const open = await openRoundOf(tx, connection)
-  const [last] = await lastClosedOf(tx, connection)
-  return { open, last }
-}
-
 /**
- * The connection's rounds ended in AWS before its tables or rows go: the open one stopped, and the
- * parameter of the one closed last deleted again, since its close may have left it; with AWS out,
- * 503 and nothing more.
+ * The connection's open round ended in AWS before its tables or rows go, and its parameter, which
+ * its close may have left, deleted again; with AWS out, 503 and nothing more. The older rounds'
+ * parameters are drained before the transaction, not here.
  */
-async function endRounds(deps: LakeCopyDeps, at: Of, where: Where | null, rounds: Rounds) {
+async function endRounds(deps: LakeCopyDeps, at: Of, where: Where | null, open: Open | undefined) {
   const scope = companyScope(at.companyId)
-  if (rounds.open !== undefined) await stopRun(deps, at, scope, where, rounds.open)
-  if (rounds.last === undefined || where === null) return
-  const runId = LakeRunId.parse(rounds.last.id)
-  const left = await deleteParameter(deps, where, { ...at, runId })
-  if (left === 'LEFT') throw new Failure('COPY_AWS_UNAVAILABLE')
+  if (open !== undefined) await stopRun(deps, at, scope, where, open)
+  if (where === null) return
+  const drained = await drainMarked(deps, {
+    ...ofSystem(deps, scope),
+    ...{ companyId: at.companyId, connection: at.connectionId, where },
+    skip: deps.runs.starting,
+    limit: 1,
+  })
+  if (drained === 'LEFT') throw new Failure('COPY_AWS_UNAVAILABLE')
+}
+
+function ofSystem(deps: LakeCopyDeps, scope: CompanyScope) {
+  return {
+    read: <T>(work: (tx: ReadTx) => Promise<T>) => deps.database.read(scope, work),
+    write: <T>(work: (tx: CommandTx) => Promise<T>) => deps.database.command(scope, work),
+  }
+}
+
+/** The company's copies erased, or `COPY_AWS_UNAVAILABLE` with what is left of them kept. */
+async function erased(deps: LakeCopyDeps, companyId: CompanyId) {
+  const scope = companyScope(companyId)
+  const found = await deps.database.read(scope, async (tx) => {
+    const copies = await tx.select({ connectionId: lakeCopy.connectionId }).from(lakeCopy)
+    const each = []
+    for (const copy of copies) {
+      const connectionId = ConnectionIdSchema.parse(copy.connectionId)
+      each.push({ connectionId, open: await openRoundOf(tx, connectionId) })
+    }
+    return { each, lake: await lakeOf(tx, companyId) }
+  })
+  const where = found.lake?.where ?? null
+  for (const { connectionId, open } of found.each) {
+    await endRounds(deps, { companyId, connectionId }, where, open)
+  }
+  if (where !== null) await drainedAll(deps, scope, where, found.each)
+  await deps.database.command(scope, async (tx) => {
+    if (where !== null)
+      for (const { connectionId } of found.each) await leavesNothing(tx, connectionId)
+    await tx.delete(lakeCopy).where(eq(lakeCopy.companyId, companyId))
+  })
+}
+
+/** Every copy's left parameters deleted, all within one `DRAIN_MS`. */
+async function drainedAll(
+  deps: LakeCopyDeps,
+  scope: CompanyScope,
+  where: Where,
+  copies: readonly Readonly<{ connectionId: ConnectionId }>[],
+) {
+  const until = MACHINE_CLOCK.now() + DRAIN_MS
+  for (const { connectionId } of copies) {
+    const drained = await drainMarked(deps, {
+      ...ofSystem(deps, scope),
+      ...{ companyId: scope.companyId, connection: connectionId, where, until },
+      skip: deps.runs.starting,
+    })
+    if (drained !== 'CLEAN') throw new Failure('COPY_AWS_UNAVAILABLE')
+  }
 }
 
 /**
- * What a copy owes before its connection's row goes: its rounds ended in AWS and the tables dropped
- * in both areas, each AWS first and the row after, so with AWS out the call answers 503 and the row
- * stays; a connection with no copy never calls AWS. The row's key takes `lake_copy`, and the next
- * time in it.
+ * What a copy owes before its connection's row goes: its rounds ended in AWS, the tables dropped in
+ * both areas and no round's parameter left, each AWS first and the row after, so with AWS out the
+ * call answers 503 and the row stays; a connection with no copy never calls AWS. The row's key takes
+ * `lake_copy`, and the next time in it.
  */
 export function createLakeLeave(deps: LakeCopyDeps) {
   return {
-    async leave(at: Of): Promise<void> {
+    /** The left parameters, deleted through the person's door before the leave's transaction. */
+    drain(at: Of, door: WriteDoor): Promise<void> {
+      const of = { companyId: at.companyId, connection: at.connectionId }
+      return drainForExit(deps, { ...of, door, skip: deps.runs.starting })
+    },
+
+    /** Inside the transaction that deletes the connection's row. */
+    async leave(at: Of, tx: CommandTx): Promise<void> {
       const scope = companyScope(at.companyId)
-      const found = await deps.database.read(scope, async (tx) => {
-        const [copy] = await tx
+      const found = await deps.database.read(scope, async (read) => {
+        const [copy] = await read
           .select({ connectionId: lakeCopy.connectionId })
           .from(lakeCopy)
           .where(eq(lakeCopy.connectionId, at.connectionId))
         if (copy === undefined) return undefined
-        const tables = await tx
+        const tables = await read
           .select({ name: lakeTable.name, silverName: lakeTable.silverName })
           .from(lakeTable)
           .where(eq(lakeTable.connectionId, at.connectionId))
-        const rounds = await roundsOf(tx, at.connectionId)
-        return { tables, rounds, lake: await lakeOf(tx, at.companyId) }
+        const open = await openRoundOf(read, at.connectionId)
+        return { tables, open, lake: await lakeOf(read, at.companyId) }
       })
       if (found === undefined) return
       const { lake } = found
-      await endRounds(deps, at, lake?.where ?? null, found.rounds)
-      if (lake !== null) await dropTables(deps, at, lake, found.tables)
+      await endRounds(deps, at, lake?.where ?? null, found.open)
+      if (lake !== null) {
+        await dropTables(deps, at, lake, found.tables)
+        await leavesNothing(tx, at.connectionId)
+      }
       deps.log.info(
         { companyId: at.companyId, connectionId: at.connectionId, tables: found.tables.length },
         'LAKE_COPY_LEFT',
@@ -129,25 +185,17 @@ export function createLakeLeave(deps: LakeCopyDeps) {
     /**
      * The company's lake leaving, after its tables are dropped: each connection's rounds ended in
      * AWS as a leave ends them, then the copies' rows, which carry the next times, the tables and
-     * the rounds.
+     * the rounds. `LEFT` while AWS has not confirmed it all: the lake's operations answer no AWS
+     * failure, so the lake stays "Apagando…" and its next read sends this again.
      */
-    async erase(companyId: CompanyId): Promise<void> {
-      const scope = companyScope(companyId)
-      const found = await deps.database.read(scope, async (tx) => {
-        const copies = await tx.select({ connectionId: lakeCopy.connectionId }).from(lakeCopy)
-        const each = []
-        for (const copy of copies) {
-          const connectionId = ConnectionIdSchema.parse(copy.connectionId)
-          each.push({ connectionId, rounds: await roundsOf(tx, connectionId) })
-        }
-        return { each, lake: await lakeOf(tx, companyId) }
-      })
-      for (const { connectionId, rounds } of found.each) {
-        await endRounds(deps, { companyId, connectionId }, found.lake?.where ?? null, rounds)
+    async erase(companyId: CompanyId): Promise<'ERASED' | 'LEFT'> {
+      try {
+        await erased(deps, companyId)
+        return 'ERASED'
+      } catch (error) {
+        if (error instanceof Failure && error.code === 'COPY_AWS_UNAVAILABLE') return 'LEFT'
+        throw error
       }
-      await deps.database.command(scope, (tx) =>
-        tx.delete(lakeCopy).where(eq(lakeCopy.companyId, companyId)),
-      )
     },
   }
 }
