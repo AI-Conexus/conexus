@@ -147,7 +147,7 @@ test('o prazo da leitura conta as sondas: três perguntas lentas, cada uma no pr
   const on = await lakeCopyOn(t, { catalog: SANKHYA_ONE_TABLE })
   const connection = await on.linked()
   await database(on, 'ORACLE_11G')
-  // The test Hub gives a call 1 s. Three of these pass 2 s, the login's and the dictionary's share.
-  delayMs = 800
+  // The test Hub gives a call 1 s. The login and three probes pass 2 s, what the login and the dictionary alone get.
+  delayMs = 600
   assert.equal(on.viewOf(await on.get(connection)).lake.kind, 'NOT_SERVED')
 })
