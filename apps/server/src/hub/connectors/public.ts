@@ -43,8 +43,8 @@ export {
 } from '@conexus/connectors'
 export { CONNECTOR_CALLS_PER_TURN } from './builder-port.ts'
 export { connectorEntryOf, subjectsOf } from './catalog-subjects.ts'
+export type { CopyColumn } from './copy-columns.ts'
 export type {
-  CopyColumn,
   CopyConnection,
   CopySource,
   MoldTest,

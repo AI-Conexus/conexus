@@ -4,11 +4,11 @@ import { Button } from '../../../components/ui/button.tsx'
 import { Checkbox } from '../../../components/ui/checkbox.tsx'
 import { i18n, textOf } from '../../../platform/i18n.ts'
 import type { MarkedTable, Picks, Table } from '../utils/lake-pick.ts'
-import { parentOf, toggled } from '../utils/lake-pick.ts'
-import { labelOf, modeText, runFailureText } from '../utils/lake-run-sentences.ts'
+import { missingOf, parentOf, toggled } from '../utils/lake-pick.ts'
+import { labelOf, missingText, modeText, runFailureText } from '../utils/lake-run-sentences.ts'
 import { columnsText, sinceOfRowText } from '../utils/lake-sentences.ts'
 import { EmptyDialog, ReadTableAgainDialog } from './lake-read-again.tsx'
-import { RunningBadge } from './run-badge.tsx'
+import { MissingBadge, RunningBadge } from './run-badge.tsx'
 
 const SPACE = ' '
 
@@ -29,6 +29,15 @@ function Status(props: {
 }) {
   const { copy } = props.table
   const run = copy.kind === 'MARKED' ? copy.lastRun : null
+  const missing = missingOf(props.all, props.table, props.weekly)
+  if (missing !== null) {
+    return (
+      <span className="flex flex-col gap-xs">
+        <MissingBadge />
+        <span className="text-text-2">{missingText(missing, props.table, props.system)}</span>
+      </span>
+    )
+  }
   if (props.running)
     return <RunningBadge progress={run?.outcome === 'RUNNING' ? run.progress : null} />
   if (run === null) return null
@@ -153,7 +162,7 @@ export function CopiedRow(props: {
           <span className="font-medium">{textOf(table.label)}</span>
           <span className="font-mono text-fact text-text-2">
             {table.source}
-            {table.columns !== null && ` · ${columnsText(table.columns)}`}
+            {table.dictionary.kind === 'FOUND' && ` · ${columnsText(table.dictionary.columns)}`}
           </span>
           <Status
             table={table}

@@ -208,6 +208,7 @@ const COPIED = LakeTableSummary.parse({
   columns: [],
   lastRun: null,
   next: null,
+  missing: null,
 })
 
 const DATA_HUB: Replies = {

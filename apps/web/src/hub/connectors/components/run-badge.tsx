@@ -28,3 +28,8 @@ export function RunBadge({ run }: { run: LakeRun | null }) {
       return run satisfies never
   }
 }
+
+/** A marked table the source does not have, in the place of its round's state. */
+export function MissingBadge() {
+  return <Badge>{i18n.t('connectors:missingBadge')}</Badge>
+}

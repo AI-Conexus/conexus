@@ -4,6 +4,7 @@ import type {
   LakeInterval,
   LakeRetriedCode,
   LakeRun,
+  LakeTableMissing,
   LakeTablesOfConnection,
   LakeTableTotals,
   LocalizedText,
@@ -190,4 +191,21 @@ export function totalsText(
         })
   if (lake >= low && lake <= high) return { text, warning: false }
   return { text: i18n.t('connectors:totals.outside', { totals: text }), warning: true }
+}
+
+/** Why a marked table is not copied and what that changes: the one sentence Tabelas and Dados say. */
+export function missingText(
+  missing: LakeTableMissing,
+  table: Readonly<{ label: LocalizedText; source: string }>,
+  system: string,
+): string {
+  const named = { table: textOf(table.label), source: table.source, system }
+  if (missing.kind === 'TABLE') return i18n.t('connectors:missingTable', named)
+  const list = { ...named, parent: textOf(missing.parent) }
+  return missing.weekly
+    ? i18n.t('connectors:missingListWeekly', list)
+    : i18n.t('connectors:missingListByHand', {
+        ...list,
+        button: i18n.t('connectors:readEverythingAgain'),
+      })
 }

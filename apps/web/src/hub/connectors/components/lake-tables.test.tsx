@@ -59,7 +59,10 @@ for (const [language, group, table, words] of [
 }
 
 test('a seção: com o dicionário fora a tabela copiada não ganha número de colunas', async () => {
-  const dark = copiedLake(['TGFCAB']).tables.map((one) => ({ ...one, columns: null }))
+  const dark = copiedLake(['TGFCAB']).tables.map((one) => ({
+    ...one,
+    dictionary: { kind: 'UNANSWERED' as const },
+  }))
   const { section } = await openTables(server, { lake: copiedLake(['TGFCAB'], { tables: dark }) })
   const view = within(section)
   expect(view.getByText('TGFCAB')).toBeTruthy()

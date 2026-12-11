@@ -306,5 +306,10 @@
   "notebook.erasing": "Deleting…",
   "said.wholeAnswer": "See the whole answer",
   "pick.ofTotal": "{{on}} of {{total}}",
-  "lake.savedLine": "{{interval}} · {{since}} · Full read: {{fullRead}}"
+  "lake.savedLine": "{{interval}} · {{since}} · Full read: {{fullRead}}",
+  "missingBadge": "Not found",
+  "missingListWeekly": "Conexus did not find {{table}} ({{source}}) in this {{system}}. What is deleted from {{parent}} leaves the lake at Sunday's whole read.",
+  "missingListByHand": "Conexus did not find {{table}} ({{source}}) in this {{system}}. What is deleted from {{parent}} only leaves the lake when you click {{button}}.",
+  "missingTable": "Conexus did not find {{table}} ({{source}}) in this {{system}}. The copy goes on without it and reads it again when it appears.",
+  "readEverythingAgain": "Read everything again"
 }

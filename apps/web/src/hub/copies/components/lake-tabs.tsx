@@ -4,11 +4,12 @@ import { Fact } from '../../../components/fact.tsx'
 import { Empty } from '../../../components/states.tsx'
 import { count } from '../../../platform/dates.ts'
 import { i18n, textOf } from '../../../platform/i18n.ts'
-import { RunBadge } from '../../connectors/components/run-badge.tsx'
+import { MissingBadge, RunBadge } from '../../connectors/components/run-badge.tsx'
 import { nativeText } from '../../connectors/utils/connection-sentences.ts'
 import {
   intervalText,
   labelOf,
+  missingText,
   modeText,
   stoppedRunText,
 } from '../../connectors/utils/lake-run-sentences.ts'
@@ -62,7 +63,12 @@ export function Overview(props: {
   return (
     <dl className="flex flex-col">
       <Fact label={i18n.t('copies:fact.lastRun')}>
-        {run === null ? (
+        {table.missing !== null ? (
+          <span className="flex flex-col gap-xs">
+            <MissingBadge />
+            <span className="text-text-2">{missingText(table.missing, table, system)}</span>
+          </span>
+        ) : run === null ? (
           NO_VALUE
         ) : (
           <>
@@ -93,10 +99,14 @@ export function Overview(props: {
   )
 }
 
-export function Columns({ table }: { table: LakeTableSummary }) {
-  if (table.columns.length === 0) return <Empty>{i18n.t('connectors:pick.dictionaryOut')}</Empty>
+/** The columns the last read of the dictionary kept; a table the source lacks says so over them. */
+export function Columns({ table, system }: { table: LakeTableSummary; system: string }) {
+  const missing = table.missing === null ? null : missingText(table.missing, table, system)
+  if (table.columns.length === 0)
+    return <Empty>{missing ?? i18n.t('connectors:pick.dictionaryOut')}</Empty>
   return (
     <div className="flex flex-col gap-md">
+      {missing !== null && <p className="max-w-message text-text-2">{missing}</p>}
       <p className="text-text-2 tabular-nums">{columnsCountText(table.columns.length)}</p>
       <ColumnsTable
         label={i18n.t('copies:columns.label')}

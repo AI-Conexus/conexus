@@ -163,6 +163,15 @@ function stopOf(row: RunRow, { read, copied }: Reader) {
 }
 
 /**
+ * Whether a connection's round is also this table's: it has the table's row, or it stopped or is
+ * still open without one. A completed round without the row did not carry the table: it was marked
+ * later, or the source did not have it.
+ */
+export function carriedTable(run: Readonly<{ outcome: string | null }>, own: unknown): boolean {
+  return own !== undefined || run.outcome !== 'COMPLETE'
+}
+
+/**
  * A round as one table lived it: a round that stopped on another table is the table's own complete
  * round when the lake applied the table in it (decision 1a of #1943). The table the round stopped
  * on, and one the lake held back, keep the round's error.

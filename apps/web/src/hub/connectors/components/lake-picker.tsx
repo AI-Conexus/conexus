@@ -21,6 +21,7 @@ import {
 } from '../utils/lake-pick.ts'
 import { modeText } from '../utils/lake-run-sentences.ts'
 import { columnsText } from '../utils/lake-sentences.ts'
+import { MissingBadge } from './run-badge.tsx'
 
 function NameField(props: {
   table: Table
@@ -88,8 +89,9 @@ function Row(props: {
           </label>
           <span className="font-mono text-fact text-text-2">
             {table.source}
-            {table.columns !== null && ` · ${columnsText(table.columns)}`}
+            {table.dictionary.kind === 'FOUND' && ` · ${columnsText(table.dictionary.columns)}`}
           </span>
+          {table.dictionary.kind === 'MISSING' && <MissingBadge />}
         </div>
         {table.description !== null && (
           <p className="max-w-message text-text-2">{textOf(table.description)}</p>
@@ -178,11 +180,12 @@ export function LakePicker(props: {
   )
   return (
     <div className="flex min-w-0 flex-col gap-md">
-      {props.tables.length > 0 && props.tables.every((one) => one.columns === null) && (
-        <p role="status" className="text-text-2">
-          {i18n.t('connectors:pick.dictionaryOut')}
-        </p>
-      )}
+      {props.tables.length > 0 &&
+        props.tables.every((one) => one.dictionary.kind === 'UNANSWERED') && (
+          <p role="status" className="text-text-2">
+            {i18n.t('connectors:pick.dictionaryOut')}
+          </p>
+        )}
       {props.search && (
         <SearchField label={i18n.t('connectors:pick.search')} value={query} onChange={setQuery} />
       )}
