@@ -2,11 +2,12 @@ import { SignInKind } from '@conexus/hub-api'
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { useId } from 'react'
+import { useTranslation } from 'react-i18next'
 import { SectionTitle } from '../../../components/list.tsx'
 import { Checkbox } from '../../../components/ui/checkbox.tsx'
 import { FieldError } from '../../../components/ui/field.tsx'
 import { kindsQuery, sendKinds } from '../api/queries.ts'
-import { KIND_NAMES, refusalText } from '../text.ts'
+import { KIND_NAMES, refusalText } from '../utils/accounts.ts'
 
 const route = getRouteApi('/_app/operations/clients/$companyId')
 
@@ -15,6 +16,7 @@ const route = getRouteApi('/_app/operations/clients/$companyId')
  * kind is a toggle that sends the final list of open kinds.
  */
 export function AccountKinds() {
+  const { t } = useTranslation('model-accounts')
   const { companyId } = route.useParams()
   const { kinds } = useSuspenseQuery(kindsQuery(companyId)).data
   const send = useMutation(sendKinds)
@@ -29,10 +31,10 @@ export function AccountKinds() {
   }
 
   return (
-    <section aria-label="Tipos de conta" className="flex flex-col gap-lg">
-      <SectionTitle>Tipos de conta</SectionTitle>
+    <section aria-label={t('kinds.title')} className="flex flex-col gap-lg">
+      <SectionTitle>{t('kinds.title')}</SectionTitle>
       <ul className="flex flex-col gap-sm">
-        <li>{`${KIND_NAMES.api_key} · sempre ligada`}</li>
+        <li>{t('kinds.alwaysOn', { api_key: KIND_NAMES.api_key })}</li>
         {SignInKind.options.map((kind) => (
           <li key={kind}>
             <div className="flex items-center gap-sm">

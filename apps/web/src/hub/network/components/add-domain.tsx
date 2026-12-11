@@ -2,6 +2,7 @@ import type { CompanyId } from '@conexus/hub-api'
 import { addNetworkDomain, NETWORK_LIMITS, NetworkDomain } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import type { z } from 'zod'
 import {
   Form,
@@ -14,16 +15,21 @@ import {
 import { Button } from '../../../components/ui/button.tsx'
 import { Dialog, DialogContent, DialogTrigger } from '../../../components/ui/dialog.tsx'
 import { sentenceOfCode, unconfirmedText } from '../../../platform/hub.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import { addNetworkDomainMutation } from '../api/queries.ts'
 import { Fact } from './domain-words.tsx'
 
-const UNCONFIRMED = unconfirmedText('a mudança', 'Veja a lista.')
+const UNCONFIRMED = unconfirmedText(
+  i18n.t('network:unconfirmed.change'),
+  i18n.t('network:unconfirmed.seeList'),
+)
 
 const BodyWithCheckedDomain = addNetworkDomain.input.body.extend({
   domain: NetworkDomain,
 })
 
 function AddForm({ companyId, onClose }: { companyId: CompanyId; onClose: () => void }) {
+  const { t } = useTranslation('network')
   const send = useMutation(addNetworkDomainMutation)
   const form = useSchemaForm(BodyWithCheckedDomain, { domain: '', reason: '' })
 
@@ -44,29 +50,24 @@ function AddForm({ companyId, onClose }: { companyId: CompanyId; onClose: () => 
         name="domain"
         type="text"
         autoComplete="off"
-        label="Domínio"
+        label={t('add.domain')}
         invalid={sentenceOfCode('NETWORK_DOMAIN_INVALID')}
-        hint={
-          <>
-            Só o nome, como <Fact>loja.exemplo.com.br</Fact>, ou <Fact>*.cdn.exemplo.com</Fact> para
-            tudo que termina assim.
-          </>
-        }
+        hint={<Trans t={t} i18nKey="add.hint" components={{ fact: <Fact>{null}</Fact> }} />}
       />
       <TextField
         name="reason"
         type="text"
         autoComplete="off"
-        label="Motivo"
-        hint={`Fica na lista, para quem ler depois. Até ${NETWORK_LIMITS.reason} caracteres.`}
-        invalid="Escreva o motivo."
+        label={t('add.reason')}
+        hint={t('add.reasonHint', { reason: NETWORK_LIMITS.reason })}
+        invalid={t('add.reasonMissing')}
         maxLength={NETWORK_LIMITS.reason}
       />
       <FormAlert />
       <div className="flex flex-wrap gap-md">
-        <SubmitButton idle="Adicionar" pending="Adicionando…" />
+        <SubmitButton idle={t('add.add')} pending={t('add.adding')} />
         <Button type="button" disabled={form.formState.isSubmitting} onClick={onClose}>
-          Cancelar
+          {t('add.cancel')}
         </Button>
       </div>
     </Form>
@@ -74,11 +75,12 @@ function AddForm({ companyId, onClose }: { companyId: CompanyId; onClose: () => 
 }
 
 export function AddDomain({ companyId }: { companyId: CompanyId }) {
+  const { t } = useTranslation('network')
   const [open, setOpen] = useState(false)
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button variant="primary" />}>Adicionar</DialogTrigger>
-      <DialogContent title="Adicionar domínio">
+      <DialogTrigger render={<Button variant="primary" />}>{t('add.add')}</DialogTrigger>
+      <DialogContent title={t('add.title')}>
         <AddForm companyId={companyId} onClose={() => setOpen(false)} />
       </DialogContent>
     </Dialog>

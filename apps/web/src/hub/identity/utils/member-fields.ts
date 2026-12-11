@@ -1,9 +1,10 @@
 import type { Member } from '@conexus/hub-api'
 import { MEMBER_PROFILE_MAX } from '@conexus/hub-api'
 import { z } from 'zod'
+import { i18n } from '../../../platform/i18n.ts'
 
 /** The sentence under a field that holds more than the Hub keeps. */
-export const TOO_LONG = `Escreva até ${MEMBER_PROFILE_MAX} caracteres.`
+export const TOO_LONG = i18n.t('identity:profile.tooLong', { memberProfileMax: MEMBER_PROFILE_MAX })
 
 // A blank field is nothing written: the Hub keeps `null`, not an empty text.
 const Written = z

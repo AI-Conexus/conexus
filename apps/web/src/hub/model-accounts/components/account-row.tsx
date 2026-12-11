@@ -2,27 +2,36 @@ import type { CompanyId, ModelAccount } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
 import { ArrowDownIcon, ArrowUpIcon } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Badge } from '../../../components/ui/badge.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { FieldError } from '../../../components/ui/field.tsx'
 import { TableCell, TableRow } from '../../../components/ui/table.tsx'
 import { useIsMobile } from '../../../platform/use-mobile.ts'
 import { sendChange } from '../api/queries.ts'
-import type { Person } from '../text.ts'
-import { audienceText, originText, placeText, refusalText, stateText, stateTone } from '../text.ts'
+import type { Person } from '../utils/accounts.ts'
+import {
+  audienceText,
+  originText,
+  placeText,
+  refusalText,
+  stateText,
+  stateTone,
+} from '../utils/accounts.ts'
 import type { Movement, Powers } from './account-menu.tsx'
 import { AccountMenu } from './account-menu.tsx'
 import { RenameForm } from './rename-form.tsx'
 
 /** The arrows stand at both ends, the one that cannot move disabled, so the pair never shifts. */
 function MoveButtons({ account, move }: { account: ModelAccount; move: Movement }) {
+  const { t } = useTranslation('model-accounts')
   return (
     <>
       <Button
         variant="ghost"
         size="icon-sm"
         data-move={`${account.id}:up`}
-        aria-label={`Subir ${account.label}`}
+        aria-label={t('row.up', { label: account.label })}
         disabled={move.busy || !move.up}
         onClick={() => move.onMove('up')}
       >
@@ -32,7 +41,7 @@ function MoveButtons({ account, move }: { account: ModelAccount; move: Movement 
         variant="ghost"
         size="icon-sm"
         data-move={`${account.id}:down`}
-        aria-label={`Descer ${account.label}`}
+        aria-label={t('row.down', { label: account.label })}
         disabled={move.busy || !move.down}
         onClick={() => move.onMove('down')}
       >

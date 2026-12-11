@@ -2,6 +2,7 @@ import type { CompanyId, OwnerInvitation } from '@conexus/hub-api'
 import { Email } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import {
   Form,
@@ -17,19 +18,21 @@ import { Button } from '../../../components/ui/button.tsx'
 import { useAttemptKey } from '../../../platform/attempt-key.ts'
 import { dayAndHour } from '../../../platform/dates.ts'
 import { sentenceOf } from '../../../platform/hub.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import { CancelInvitationForm } from '../../identity/components/cancel-invitation-form.tsx'
 import { inviteOwner, renewOwnerInvitation } from '../api/queries.ts'
 import { fieldOf } from './client-fields.tsx'
 
 const STATE = {
-  PENDING: 'Aguardando o administrador',
-  EXPIRED: 'Convite vencido',
-  DECLINED: 'Convite recusado',
-  CANCELED: 'Convite cancelado',
+  PENDING: i18n.t('operations:state.awaiting'),
+  EXPIRED: i18n.t('operations:state.expired'),
+  DECLINED: i18n.t('operations:state.declined'),
+  CANCELED: i18n.t('operations:state.canceled'),
 } as const
 
 /** "Convidar outro e-mail": a new first owner, once no invitation of an owner is live. */
 function OtherEmailForm({ companyId, onDone }: { companyId: CompanyId; onDone: () => void }) {
+  const { t } = useTranslation('operations')
   const send = useMutation({ ...inviteOwner, onSuccess: onDone })
   const attempt = useAttemptKey()
   const form = useSchemaForm(z.object({ email: Email }), { email: '' })
@@ -47,15 +50,15 @@ function OtherEmailForm({ companyId, onDone }: { companyId: CompanyId; onDone: (
     <Form form={form} onSubmit={submit}>
       <TextField
         name="email"
-        label="E-mail do administrador"
+        label={t('administratorEmail')}
         type="email"
         autoComplete="off"
-        invalid="Escreva um e-mail."
+        invalid={t('emailMissing')}
       />
       <FormAlert />
-      <SubmitButton idle="Convidar" pending="Convidando…" />
+      <SubmitButton idle={t('invite.send')} pending={t('invite.sending')} />
       <Button type="button" disabled={send.isPending} onClick={onDone}>
-        Voltar
+        {t('back')}
       </Button>
     </Form>
   )
@@ -71,6 +74,7 @@ export function OwnerInvitationSection({
   companyId: CompanyId
   invitation: OwnerInvitation
 }) {
+  const { t } = useTranslation('operations')
   const renew = useMutation(renewOwnerInvitation)
   const reissue = useMutation(inviteOwner)
   const attempt = useAttemptKey()
@@ -101,27 +105,29 @@ export function OwnerInvitationSection({
 
   return (
     <section className="flex flex-col gap-md">
-      <SectionTitle>Convite do administrador</SectionTitle>
+      <SectionTitle>{t('invite.title')}</SectionTitle>
       <p className="break-all">{invitation.email}</p>
       <p className="text-label text-text-2">
         {STATE[state]}
         {pendingOrExpired &&
-          `, ${state === 'PENDING' ? 'vence' : 'venceu'} em ${dayAndHour(invitation.expiresAt)}`}
+          t(state === 'PENDING' ? 'invite.expiresAt' : 'invite.expiredAt', {
+            when: dayAndHour(invitation.expiresAt),
+          })}
       </p>
       <div className="flex flex-wrap gap-md">
         {pendingOrExpired && (
           <Button disabled={busy || open !== 'NONE'} onClick={sendAgain}>
-            {busy ? 'Enviando…' : state === 'PENDING' ? 'Reenviar' : 'Convidar de novo'}
+            {busy ? t('sending') : state === 'PENDING' ? t('invite.resend') : t('invite.again')}
           </Button>
         )}
         {pendingOrExpired && (
           <Button disabled={busy || open !== 'NONE'} onClick={() => setOpen('CANCEL')}>
-            Cancelar convite
+            {t('invite.cancel')}
           </Button>
         )}
         {state !== 'PENDING' && (
           <Button disabled={busy || open !== 'NONE'} onClick={() => setOpen('OTHER')}>
-            Convidar outro e-mail
+            {t('invite.other')}
           </Button>
         )}
       </div>

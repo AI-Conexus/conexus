@@ -1,6 +1,7 @@
 import type { CompanyId } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import { BLOCK_ROWS, Block, BlockSentence, blockRow, Stamp } from '../../../components/block.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
@@ -15,6 +16,7 @@ import {
 import { NewProjectDialog } from './new-project-dialog.tsx'
 
 function ProjectRows({ companyId }: { companyId: CompanyId }) {
+  const { t } = useTranslation('projects')
   const read = useQuery(projectsQuery(companyId, undefined))
   if (read.isPending) return <Skeleton className="h-24 w-full" />
   if (read.isError)
@@ -23,7 +25,7 @@ function ProjectRows({ companyId }: { companyId: CompanyId }) {
   if (projects.length === 0) return <BlockSentence>{NO_PROJECTS}</BlockSentence>
   // The page holds 50 at most: past it the count is unknown, so the row says "Mais" alone.
   const hidden = projects.length - BLOCK_ROWS
-  const more = next.kind === 'MORE' ? 'Mais' : `Mais ${hidden}`
+  const more = next.kind === 'MORE' ? t('block.more') : t('block.moreCount', { hidden })
   return (
     <ul>
       {projects.slice(0, BLOCK_ROWS).map((project) => {
@@ -61,10 +63,11 @@ function ProjectRows({ companyId }: { companyId: CompanyId }) {
  * the list holds no "+" (the owner's and the administrator's), `creates` brings "Novo projeto" here.
  */
 export function ProjectsBlock(props: { companyId: CompanyId; creates?: boolean }) {
+  const { t } = useTranslation('projects')
   const { companyId } = props
   return (
     <Block
-      title="Projetos"
+      title={t('title')}
       action={
         <span className="flex items-center gap-md">
           {props.creates && <NewProjectDialog companyId={companyId} />}
@@ -73,7 +76,7 @@ export function ProjectsBlock(props: { companyId: CompanyId; creates?: boolean }
             params={{ companyId }}
             className="text-label text-text-2 hover:text-text"
           >
-            Todos →
+            {t('block.all')}
           </Link>
         </span>
       }

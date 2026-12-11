@@ -1,0 +1,13 @@
+{
+  "automatic": "Automatic (the account's cheapest)",
+  "followsConversation": "Follows the conversation's model",
+  "saveUnconfirmed": "We couldn't confirm whether the model was saved. Check and try again.",
+  "observer.title": "Observer",
+  "observer.description": "With no choice, the observer and the reflector use the account's cheapest model. Whoever has no account for the cheapest model, or for the one chosen here, uses the conversation's.",
+  "observer.model": "Observer model",
+  "reflector.title": "Reflector",
+  "reflector.model": "Reflector model",
+  "adminOnly": "Only the owner or an administrator changes the company's settings.",
+  "title": "Observational memory",
+  "text": "The models that watch the conversations and keep what matters."
+}

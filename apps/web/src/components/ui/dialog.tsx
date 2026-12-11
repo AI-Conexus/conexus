@@ -1,6 +1,7 @@
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
 import { XIcon } from 'lucide-react'
 import type { ComponentProps, ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { cn } from '../../platform/cn.ts'
 import { Button } from './button.tsx'
 
@@ -46,6 +47,7 @@ export function DialogContent({
   size?: keyof typeof SHAPE
   children: ReactNode
 }) {
+  const { t } = useTranslation('common')
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Backdrop
@@ -66,7 +68,7 @@ export function DialogContent({
             {title}
           </DialogPrimitive.Title>
           <DialogPrimitive.Close
-            render={<Button variant="ghost" size="icon" aria-label="Fechar" />}
+            render={<Button variant="ghost" size="icon" aria-label={t('actions.close')} />}
           >
             <XIcon aria-hidden="true" />
           </DialogPrimitive.Close>

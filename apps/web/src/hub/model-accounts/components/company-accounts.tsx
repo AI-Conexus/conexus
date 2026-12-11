@@ -2,11 +2,12 @@ import type { ModelFallback } from '@conexus/hub-api'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { Empty } from '../../../components/states.tsx'
 import { everyMemberQuery } from '../../identity/api/queries.ts'
 import { accountsQuery, providersQuery } from '../api/queries.ts'
-import { providerName, providersOf, queueOf } from '../text.ts'
+import { providerName, providersOf, queueOf } from '../utils/accounts.ts'
 import { modelLabel } from '../utils/model-label.ts'
 import { AccountsTable } from './accounts-table.tsx'
 import { LinkAccount } from './link-account.tsx'
@@ -17,12 +18,13 @@ const route = getRouteApi('/_app/companies/$companyId_/settings')
 
 /** The automatic switch as a member reads it, without a way to change. */
 function ModelSettingsRead(props: { fallback: ModelFallback }) {
+  const { t } = useTranslation('model-accounts')
   const { chain, enabled } = props.fallback
   return (
     <dl className="grid w-full max-w-column grid-cols-[auto_1fr] items-baseline gap-x-lg gap-y-sm">
-      <dt className="text-label text-text-2">Troca automática</dt>
+      <dt className="text-label text-text-2">{t('fallback.title')}</dt>
       <dd>
-        {enabled ? 'Ligada' : 'Desligada'}
+        {enabled ? t('on') : t('off')}
         {chain.length > 0 && `: ${chain.map(modelLabel).join(', ')}`}
       </dd>
     </dl>
@@ -35,6 +37,7 @@ function ModelSettingsRead(props: { fallback: ModelFallback }) {
  * `mayManage`. After a removal focus moves to the section, as the row it was on is gone.
  */
 export function CompanyAccounts() {
+  const { t } = useTranslation('model-accounts')
   const { companyId } = route.useParams()
   const accounts = useSuspenseQuery(accountsQuery(companyId)).data
   const { providers } = useSuspenseQuery(providersQuery).data
@@ -45,12 +48,12 @@ export function CompanyAccounts() {
     <section
       ref={section}
       tabIndex={-1}
-      aria-label="Contas da empresa"
+      aria-label={t('company.accounts')}
       className="flex w-full flex-col gap-lg"
     >
       <PageHeader
         level="section"
-        title="Contas da empresa"
+        title={t('company.accounts')}
         actions={
           mayManage && (
             <LinkAccount
@@ -63,12 +66,8 @@ export function CompanyAccounts() {
           )
         }
       />
-      {!mayManage && (
-        <p className="text-text-2">
-          Só o dono ou um administrador muda as contas de modelo da empresa.
-        </p>
-      )}
-      {company.length === 0 && <Empty>Nenhuma conta ligada</Empty>}
+      {!mayManage && <p className="text-text-2">{t('company.adminOnly')}</p>}
+      {company.length === 0 && <Empty>{t('company.none')}</Empty>}
       {company.length > 0 && (
         <AccountsTable>
           {providersOf(company).map((provider) => (

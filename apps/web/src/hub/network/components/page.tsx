@@ -5,11 +5,13 @@ import type { ErrorComponentProps } from '@tanstack/react-router'
 import { getRouteApi } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { List, Row, rowBody } from '../../../components/list.tsx'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { SettingsSection } from '../../../components/settings-section.tsx'
 import { Empty, Loading, RouteReadFailure } from '../../../components/states.tsx'
 import { dayOf } from '../../../platform/dates.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import { companyQuery } from '../../identity/api/queries.ts'
 import { ActionDialog, isGone } from '../../identity/components/member-actions.tsx'
 import {
@@ -24,6 +26,7 @@ import { OpenAll } from './open-all.tsx'
 const route = getRouteApi('/_app/companies/$companyId_/settings/network')
 
 function RemoveDomain({ companyId, row }: { companyId: CompanyId; row: CompanyNetworkDomain }) {
+  const { t } = useTranslation('network')
   const [open, setOpen] = useState(false)
   const send = useMutation(removeNetworkDomainMutation)
   function remove() {
@@ -36,10 +39,14 @@ function RemoveDomain({ companyId, row }: { companyId: CompanyId; row: CompanyNe
     <ActionDialog
       open={open}
       onOpenChange={setOpen}
-      trigger={{ label: 'Remover', name: `Remover ${row.domain}`, danger: true }}
-      title={`Tirar ${row.domain} da lista?`}
-      description="As máquinas ligadas deixam de alcançar este domínio em segundos. Uma conversa que liberou o mesmo domínio continua alcançando."
-      confirm={{ label: 'Remover', pending: 'Removendo…' }}
+      trigger={{
+        label: t('list.remove'),
+        name: t('list.removeDomain', { domain: row.domain }),
+        danger: true,
+      }}
+      title={t('list.confirmTitle', { domain: row.domain })}
+      description={t('list.confirmText')}
+      confirm={{ label: t('list.remove'), pending: t('list.removing') }}
       write={send}
       onConfirm={remove}
     />
@@ -48,7 +55,9 @@ function RemoveDomain({ companyId, row }: { companyId: CompanyId; row: CompanyNe
 
 function grantedLine({ grantedBy, grantedAt }: CompanyNetworkDomain): string {
   const day = dayOf(grantedAt)
-  return grantedBy === null ? `Liberado em ${day}` : `Liberado por ${grantedBy} em ${day}`
+  return grantedBy === null
+    ? i18n.t('network:list.grantedOn', { day })
+    : i18n.t('network:list.grantedBy', { grantedBy, day })
 }
 
 function DomainRow(props: { companyId: CompanyId; row: CompanyNetworkDomain; may: boolean }) {
@@ -73,28 +82,25 @@ function DomainRow(props: { companyId: CompanyId; row: CompanyNetworkDomain; may
 }
 
 function CompanyDomains({ companyId, may }: { companyId: CompanyId; may: boolean }) {
+  const { t } = useTranslation('network')
   const { domains } = useSuspenseQuery(networkDomainsQuery(companyId)).data
   const { open } = useSuspenseQuery(openAllNetworkQuery(companyId)).data
   return (
     <SettingsSection
       id="company-domains"
-      title="Lista da empresa"
-      description="Sites que as máquinas alcançam além dos que vêm com o Conexus."
+      title={t('list.title')}
+      description={t('list.description')}
     >
-      {open !== null && (
-        <p className="border-warning border-l-2 pl-sm">
-          Com a internet toda ligada, esta lista não limita as máquinas.
-        </p>
-      )}
+      {open !== null && <p className="border-warning border-l-2 pl-sm">{t('list.noLimit')}</p>}
       {may ? (
         <div>
           <AddDomain companyId={companyId} />
         </div>
       ) : (
-        <p className="text-text-2">Só o dono ou um administrador adiciona ou tira domínios.</p>
+        <p className="text-text-2">{t('list.adminOnly')}</p>
       )}
       {domains.length === 0 ? (
-        <Empty>Nenhum domínio liberado.</Empty>
+        <Empty>{t('list.none')}</Empty>
       ) : (
         <List>
           {domains.map((row) => (
@@ -107,14 +113,15 @@ function CompanyDomains({ companyId, may }: { companyId: CompanyId; may: boolean
 }
 
 export function NetworkSettings() {
+  const { t } = useTranslation('network')
   const { companyId } = route.useParams()
   const { may } = useSuspenseQuery(companyQuery(companyId)).data
   return (
     <div className="flex flex-col gap-2xl">
       <SettingsSection
         id="development"
-        title="Vem com o Conexus"
-        description="Toda máquina alcança estes endereços: os registros do npm e do PyPI, o GitHub e os espelhos do Debian."
+        title={t('builtIn.title')}
+        description={t('builtIn.description')}
       >
         <List>
           {DEVELOPMENT_HOSTS.map((host) => (
@@ -133,9 +140,10 @@ export function NetworkSettings() {
 }
 
 function UnopenedSection({ children }: { children: ReactNode }) {
+  const { t } = useTranslation('network')
   return (
     <div className="flex flex-col gap-xl">
-      <PageHeader level="settings" title="Internet" />
+      <PageHeader level="settings" title={t('title')} />
       {children}
     </div>
   )

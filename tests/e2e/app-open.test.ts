@@ -197,7 +197,7 @@ async function scenario(t: TestContext, options: { bypassCSP?: boolean } = {}) {
     ],
   })
   closers.unshift(() => closeBrowser(browser))
-  const context = await browser.newContext({ ignoreHTTPSErrors: true, ...options })
+  const context = await browser.newContext({ locale: 'pt-BR', ignoreHTTPSErrors: true, ...options })
   const page = await context.newPage()
   const problems: string[] = []
   watchConsole(page, problems)

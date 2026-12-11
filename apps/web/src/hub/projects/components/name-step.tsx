@@ -3,6 +3,7 @@ import { appHostOf, createProject, hostLabelOf, PROJECT_NAME_MAX_LENGTH } from '
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import { useEffect, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Form,
   FormAlert,
@@ -15,9 +16,13 @@ import {
 import { Button } from '../../../components/ui/button.tsx'
 import { useAttemptKey } from '../../../platform/attempt-key.ts'
 import { HubFailure, sentenceOf, unconfirmedText } from '../../../platform/hub.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import { allProjectsQueryKey, sendProject } from '../api/queries.ts'
 
-const UNCONFIRMED = unconfirmedText('a criação', 'Tente de novo.')
+const UNCONFIRMED = unconfirmedText(
+  i18n.t('projects:unconfirmed.creation'),
+  i18n.t('projects:unconfirmed.retry'),
+)
 // The refusals the name is to blame for, shown on its field.
 const ON_THE_NAME = {
   PROJECT_NAME_TAKEN: 'name',
@@ -46,6 +51,7 @@ export function NameStep(props: {
   idle: string
   back: string
 }) {
+  const { t } = useTranslation('projects')
   const router = useRouter()
   const queryClient = useQueryClient()
   const send = useMutation(sendProject)
@@ -86,20 +92,20 @@ export function NameStep(props: {
         {locked === null ? (
           <TextField
             name="name"
-            label="Nome do projeto"
+            label={t('name.label')}
             type="text"
             autoComplete="off"
-            invalid={`Escreva o nome do Projeto, com até ${PROJECT_NAME_MAX_LENGTH} caracteres.`}
+            invalid={t('name.rule', { projectNameMaxLength: PROJECT_NAME_MAX_LENGTH })}
           />
         ) : (
           <p className="flex flex-col gap-xs">
-            <span className="text-label text-text-2">Nome do projeto</span>
+            <span className="text-label text-text-2">{t('name.label')}</span>
             <span className="text-text">{locked}</span>
           </p>
         )}
         {label && (
           <p className="flex flex-wrap gap-x-xs text-label text-text-2">
-            Endereço do app:
+            {t('appAddressLabel')}
             <span className="break-all font-mono text-fact text-text">
               {appHostOf({ label, appsDomain: company.appsDomain })}
             </span>
@@ -110,12 +116,12 @@ export function NameStep(props: {
       <div className="flex flex-wrap gap-sm max-md:flex-col">
         {form.formState.errors.root?.server?.type === 'retry' && (
           <Button type="button" onClick={() => void form.handleSubmit(submit)()}>
-            Tentar de novo
+            {t('retry')}
           </Button>
         )}
         <SubmitButton
-          idle={locked === null ? props.idle : 'Tentar de novo'}
-          pending={props.databaseReady ? 'Criando…' : 'Preparando o banco da empresa…'}
+          idle={locked === null ? props.idle : t('retry')}
+          pending={props.databaseReady ? t('creating') : t('name.preparingDatabase')}
         />
         {locked === null ? (
           <Button type="button" onClick={props.onBack}>
@@ -123,7 +129,7 @@ export function NameStep(props: {
           </Button>
         ) : (
           <Button type="button" onClick={props.onOpenProject}>
-            Abrir o Projeto
+            {t('name.openProject')}
           </Button>
         )}
       </div>

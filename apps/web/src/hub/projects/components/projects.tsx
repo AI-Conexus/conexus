@@ -1,6 +1,7 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { Pager } from '../../../components/pager.tsx'
 import { Notice } from '../../../components/ui/notice.tsx'
@@ -17,6 +18,7 @@ const route = getRouteApi('/_app/companies/$companyId/projects/')
  * of access): an owner and an administrator list every Projeto, a developer the ones they are in.
  */
 export function Projects() {
+  const { t } = useTranslation('projects')
   const { companyId } = route.useParams()
   const { page, notice: arrived } = route.useSearch()
   const navigate = route.useNavigate()
@@ -29,13 +31,13 @@ export function Projects() {
   return (
     <div className="mx-auto flex w-full max-w-page flex-col gap-xl">
       <PageHeader
-        title="Todos os projetos"
+        title={t('allProjects')}
         description={<p className="text-text-2">{PROJECTS_SENTENCE}</p>}
         actions={<NewProjectDialog companyId={companyId} labelled />}
       />
-      {notice && <Notice>Projeto apagado.</Notice>}
+      {notice && <Notice>{t('deleted')}</Notice>}
       <ProjectCards companyId={companyId} page={page} />
-      <Pager next={next} param="page" page={page} list="Projetos" />
+      <Pager next={next} param="page" page={page} list={t('title')} />
     </div>
   )
 }

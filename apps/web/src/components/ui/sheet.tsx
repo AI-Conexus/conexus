@@ -1,6 +1,7 @@
 import { Dialog as SheetPrimitive } from '@base-ui/react/dialog'
 import { XIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { cn } from '../../platform/cn.ts'
 import { Button } from './button.tsx'
 
@@ -26,7 +27,7 @@ export function SheetContent({
   title,
   titleClassName,
   closeClassName,
-  closeLabel = 'Fechar navegação',
+  closeLabel,
   closeDisabled = false,
   side = 'left',
   children,
@@ -43,6 +44,8 @@ export function SheetContent({
   side?: keyof typeof SIDES
   children: ReactNode
 }) {
+  const { t } = useTranslation('common')
+  const close = closeLabel ?? t('frame.closeNavigation')
   return (
     <SheetPrimitive.Portal>
       <SheetPrimitive.Backdrop
@@ -73,7 +76,7 @@ export function SheetContent({
               className={cn('absolute top-md right-md', closeClassName)}
             />
           }
-          aria-label={closeLabel}
+          aria-label={close}
           disabled={closeDisabled}
         >
           <XIcon aria-hidden="true" />

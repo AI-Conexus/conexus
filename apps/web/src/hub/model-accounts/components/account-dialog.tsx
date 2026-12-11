@@ -1,8 +1,9 @@
 import type { ComponentProps, ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { AlertDialog, AlertDialogContent } from '../../../components/ui/alert-dialog.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { FieldError } from '../../../components/ui/field.tsx'
-import { refusalText } from '../text.ts'
+import { refusalText } from '../utils/accounts.ts'
 
 type Write = { isPending: boolean; isError: boolean; error: unknown; reset: () => void }
 
@@ -23,6 +24,7 @@ export function AccountDialog(props: {
   onConfirm: () => void
   children?: ReactNode
 }) {
+  const { t } = useTranslation('model-accounts')
   const { write } = props
   function changeOpen(open: boolean) {
     write.reset()
@@ -46,7 +48,7 @@ export function AccountDialog(props: {
             {write.isPending ? props.confirm.pending : props.confirm.label}
           </Button>
           <Button disabled={write.isPending} onClick={() => changeOpen(false)}>
-            Cancelar
+            {t('cancel')}
           </Button>
         </div>
       </AlertDialogContent>

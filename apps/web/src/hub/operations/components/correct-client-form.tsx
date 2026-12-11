@@ -1,6 +1,7 @@
 import type { Client } from '@conexus/hub-api'
 import { correctClient } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import type { z } from 'zod'
 import {
   Form,
@@ -19,6 +20,7 @@ type Correction = z.output<typeof correctClient.input.body>
 
 /** "Corrigir dados": the current values, sent back with the revision they were read at (code C38). */
 export function CorrectClientForm({ client, onDone }: { client: Client; onDone: () => void }) {
+  const { t } = useTranslation('operations')
   const send = useMutation({ ...sendCorrection, onSuccess: onDone })
   const form = useSchemaForm(correctClient.input.body, {
     cnpj: maskedCnpj(client.cnpj),
@@ -38,13 +40,13 @@ export function CorrectClientForm({ client, onDone }: { client: Client; onDone: 
 
   return (
     <section className="flex w-full max-w-column flex-col gap-lg">
-      <SectionTitle>Corrigir dados</SectionTitle>
+      <SectionTitle>{t('correctData')}</SectionTitle>
       <Form form={form} onSubmit={submit}>
         <ClientFields />
         <FormAlert />
-        <SubmitButton idle="Salvar" pending="Salvando…" />
+        <SubmitButton idle={t('save')} pending={t('saving')} />
         <Button type="button" disabled={send.isPending} onClick={onDone}>
-          Voltar
+          {t('back')}
         </Button>
       </Form>
     </section>

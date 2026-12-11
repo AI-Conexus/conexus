@@ -2,6 +2,7 @@ import { registerClient } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { z } from 'zod'
 import {
   Form,
@@ -14,10 +15,14 @@ import {
 import { PageHeader } from '../../../components/page-header.tsx'
 import { useAttemptKey } from '../../../platform/attempt-key.ts'
 import { unconfirmedText } from '../../../platform/hub.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import { sendRegistration } from '../api/queries.ts'
 import { ClientFields, fieldOf, undecided } from './client-fields.tsx'
 
-const UNCONFIRMED = unconfirmedText('o cadastro', 'Veja a lista antes de tentar de novo.')
+const UNCONFIRMED = unconfirmedText(
+  i18n.t('operations:unconfirmed.registration'),
+  i18n.t('operations:unconfirmed.seeListFirst'),
+)
 // Set while a registration has no whole answer, in the tab's own storage, so a reload that loses the
 // attempt key shows the current list and asks instead of a blank form (the founder's answer J).
 const IN_FLIGHT = 'conexus-registration-in-flight'
@@ -38,6 +43,7 @@ function inFlight(set?: boolean): boolean {
  * invitation as its first owner. An answer that did not settle keeps the values and the key.
  */
 export function RegisterClientForm() {
+  const { t } = useTranslation('operations')
   const router = useRouter()
   const send = useMutation({
     ...sendRegistration,
@@ -84,19 +90,19 @@ export function RegisterClientForm() {
 
   return (
     <section className="flex w-full max-w-column flex-col gap-lg">
-      <PageHeader title="Cadastrar cliente" />
+      <PageHeader title={t('list.register')} />
       <Form form={form} onSubmit={submit}>
         <ClientFields />
         <TextField
           name="ownerEmail"
-          label="E-mail do administrador"
+          label={t('administratorEmail')}
           type="email"
           autoComplete="off"
-          invalid="Escreva um e-mail."
+          invalid={t('emailMissing')}
         />
-        <p className="text-label text-text-2">Ele recebe um convite e entra como primeiro dono.</p>
+        <p className="text-label text-text-2">{t('register.hint')}</p>
         <FormAlert />
-        <SubmitButton idle="Cadastrar cliente" pending="Cadastrando…" />
+        <SubmitButton idle={t('list.register')} pending={t('register.registering')} />
       </Form>
     </section>
   )

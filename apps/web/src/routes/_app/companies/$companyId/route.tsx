@@ -2,6 +2,7 @@ import type { CompanyId } from '@conexus/hub-api'
 import { createFileRoute, Outlet, useMatches, useParams } from '@tanstack/react-router'
 import { DatabaseIcon, FolderIcon, HouseIcon, PlugIcon, SettingsIcon } from 'lucide-react'
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Frame } from '../../../../components/layouts/frame.tsx'
 import { SidebarRailButton } from '../../../../components/sidebar-rail-button.tsx'
 import { DataTree } from '../../../../hub/copies/components/data-tree.tsx'
@@ -35,6 +36,7 @@ export const Route = createFileRoute('/_app/companies/$companyId')({
 
 /** The rail's places at the top: Início, Projetos for whoever builds, Integrações and Dados. */
 function RailPlaces(props: { companyId: CompanyId; builds: boolean }) {
+  const { t } = useTranslation('common')
   const { companyId, builds } = props
   const params = { companyId }
   return (
@@ -43,7 +45,7 @@ function RailPlaces(props: { companyId: CompanyId; builds: boolean }) {
         to="/companies/$companyId"
         params={params}
         icon={HouseIcon}
-        label="Início"
+        label={t('nav.home')}
         activeOptions={{ exact: true }}
       />
       {builds && (
@@ -51,20 +53,20 @@ function RailPlaces(props: { companyId: CompanyId; builds: boolean }) {
           to="/companies/$companyId/projects"
           params={params}
           icon={FolderIcon}
-          label="Projetos"
+          label={t('nav.projects')}
         />
       )}
       <SidebarRailButton
         to="/companies/$companyId/integrations"
         params={params}
         icon={PlugIcon}
-        label="Integrações"
+        label={t('nav.integrations')}
       />
       <SidebarRailButton
         to="/companies/$companyId/data"
         params={params}
         icon={DatabaseIcon}
-        label="Dados"
+        label={t('nav.data')}
       />
     </>
   )
@@ -72,6 +74,7 @@ function RailPlaces(props: { companyId: CompanyId; builds: boolean }) {
 
 /** The company's frame: the rail of places, and beside it the list, which inside a Projeto is the Projeto's own (web W30). */
 function HouseFrame() {
+  const { t } = useTranslation('common')
   const { companyId } = Route.useParams()
   const { person, may } = Route.useRouteContext()
   const projectId = useParams({ strict: false, select: (params) => params.projectId })
@@ -86,7 +89,7 @@ function HouseFrame() {
         to="/companies/$companyId/settings"
         params={{ companyId }}
         icon={SettingsIcon}
-        label="Configurações"
+        label={t('nav.settings')}
       />
       <NotificationBell companyId={companyId} />
       <AccountMenu person={person} compact />

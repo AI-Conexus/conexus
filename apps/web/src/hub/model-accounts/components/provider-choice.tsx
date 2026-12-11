@@ -1,10 +1,11 @@
 import type { Provider } from '@conexus/hub-api'
 import { useId, useState } from 'react'
 import { useFormContext } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { useFieldError } from '../../../components/form.tsx'
 import { Field, FieldError, FieldLabel } from '../../../components/ui/field.tsx'
 import { Input } from '../../../components/ui/input.tsx'
-import { plain } from '../text.ts'
+import { plain } from '../utils/accounts.ts'
 import { Choice } from './choice.tsx'
 
 /**
@@ -12,6 +13,7 @@ import { Choice } from './choice.tsx'
  * the choice stays said in words when the search hides it.
  */
 export function ProviderChoice({ providers }: { providers: readonly Provider[] }) {
+  const { t } = useTranslation('model-accounts')
   const { watch, setValue } = useFormContext()
   const [search, setSearch] = useState('')
   const searchId = useId()
@@ -22,7 +24,7 @@ export function ProviderChoice({ providers }: { providers: readonly Provider[] }
   return (
     <>
       <Field>
-        <FieldLabel htmlFor={searchId}>Buscar fornecedor</FieldLabel>
+        <FieldLabel htmlFor={searchId}>{t('provider.search')}</FieldLabel>
         <Input
           id={searchId}
           type="search"
@@ -32,14 +34,14 @@ export function ProviderChoice({ providers }: { providers: readonly Provider[] }
         />
       </Field>
       <Field {...shown.field}>
-        <FieldLabel htmlFor={shown.id}>Fornecedor</FieldLabel>
+        <FieldLabel htmlFor={shown.id}>{t('provider.label')}</FieldLabel>
         {matches.length === 0 ? (
-          <p className="text-text-2">Nenhum fornecedor encontrado.</p>
+          <p className="text-text-2">{t('provider.none')}</p>
         ) : (
           <Choice
             id={shown.id}
             value={chosen === '' ? null : chosen}
-            placeholder="Escolha um fornecedor"
+            placeholder={t('provider.choose')}
             options={matches.map((one) => ({ value: one.id, label: one.name }))}
             control={shown.control}
             onChange={(next) => setValue('provider', next)}
@@ -47,7 +49,9 @@ export function ProviderChoice({ providers }: { providers: readonly Provider[] }
         )}
         {chosen !== '' && (
           <p className="text-label text-text-2">
-            {`Escolhido: ${providers.find((one) => one.id === chosen)?.name ?? chosen}`}
+            {t('provider.chosen', {
+              value: providers.find((one) => one.id === chosen)?.name ?? chosen,
+            })}
           </p>
         )}
         <FieldError id={shown.errorId}>{shown.message}</FieldError>

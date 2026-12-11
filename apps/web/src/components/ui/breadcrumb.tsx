@@ -2,12 +2,14 @@ import { mergeProps } from '@base-ui/react/merge-props'
 import { useRender } from '@base-ui/react/use-render'
 import { ChevronRightIcon } from 'lucide-react'
 import type { ComponentProps } from 'react'
+import { useTranslation } from 'react-i18next'
 import { cn } from '../../platform/cn.ts'
 
 // Copied from shadcn's base-nova `breadcrumb` (`shadcn add breadcrumb`), painted with brand tokens;
 // the ellipsis is left out.
 export function Breadcrumb(props: ComponentProps<'nav'>) {
-  return <nav aria-label="breadcrumb" data-slot="breadcrumb" {...props} />
+  const { t } = useTranslation('common')
+  return <nav aria-label={t('breadcrumb.label')} data-slot="breadcrumb" {...props} />
 }
 
 export function BreadcrumbList({ className, ...props }: ComponentProps<'ol'>) {

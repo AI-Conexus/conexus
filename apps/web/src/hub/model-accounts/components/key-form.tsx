@@ -1,6 +1,7 @@
 import type { CompanyId, FailureCode, ModelAccount, Owner, Provider } from '@conexus/hub-api'
 import { ACCOUNT_LABEL_MAX_LENGTH, connectModelAccount } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import {
   Form,
   FormAlert,
@@ -11,10 +12,14 @@ import {
 } from '../../../components/form.tsx'
 import { useAttemptKey } from '../../../platform/attempt-key.ts'
 import { unconfirmedText } from '../../../platform/hub.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import { sendConnection } from '../api/queries.ts'
 import { ProviderChoice } from './provider-choice.tsx'
 
-const UNCONFIRMED = unconfirmedText('a ligação', 'Tente de novo.')
+const UNCONFIRMED = unconfirmedText(
+  i18n.t('model-accounts:unconfirmed.link'),
+  i18n.t('model-accounts:unconfirmed.retry'),
+)
 
 /** The refusals that belong on a field of the form (web W23). */
 const FIELD_OF: Partial<Record<FailureCode, 'provider' | 'label' | 'key'>> = {
@@ -34,6 +39,7 @@ export function KeyForm(props: {
   providers: readonly Provider[]
   onLinked: (account: ModelAccount) => void
 }) {
+  const { t } = useTranslation('model-accounts')
   const send = useMutation(sendConnection)
   const attempt = useAttemptKey()
   const form = useSchemaForm(connectModelAccount.input.body, {
@@ -60,20 +66,20 @@ export function KeyForm(props: {
       <ProviderChoice providers={props.providers} />
       <TextField
         name="label"
-        label="Nome da conta"
+        label={t('accountName')}
         type="text"
         autoComplete="off"
-        invalid={`Escreva o nome da conta, com até ${ACCOUNT_LABEL_MAX_LENGTH} caracteres.`}
+        invalid={t('accountNameRule', { accountLabelMaxLength: ACCOUNT_LABEL_MAX_LENGTH })}
       />
       <TextField
         name="key"
-        label="Chave de API"
+        label={t('kind.apiKey')}
         type="password"
         autoComplete="off"
-        invalid="Cole a chave."
+        invalid={t('key.paste')}
       />
       <FormAlert />
-      <SubmitButton idle="Ligar conta" pending="Ligando…" />
+      <SubmitButton idle={t('linkAccount')} pending={t('linking')} />
     </Form>
   )
 }

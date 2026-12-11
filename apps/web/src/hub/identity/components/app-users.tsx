@@ -2,6 +2,7 @@ import type { CompanyAppPerson, CompanyId } from '@conexus/hub-api'
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { SectionTitle } from '../../../components/list.tsx'
 import { Pager } from '../../../components/pager.tsx'
 import { Empty } from '../../../components/states.tsx'
@@ -13,6 +14,7 @@ import { ActionDialog, isGone } from './member-actions.tsx'
 type Person = CompanyAppPerson
 
 function RevokeEverywhere({ companyId, person }: { companyId: CompanyId; person: Person }) {
+  const { t } = useTranslation('identity')
   const [open, setOpen] = useState(false)
   const send = useMutation(revokeEveryApp)
   return (
@@ -20,13 +22,13 @@ function RevokeEverywhere({ companyId, person }: { companyId: CompanyId; person:
       open={open}
       onOpenChange={setOpen}
       trigger={{
-        label: 'Tirar de todos',
-        name: `Tirar de todos os apps: ${person.name}`,
+        label: t('appUsers.removeAll'),
+        name: t('appUsers.removeAllOf', { name: person.name }),
         danger: true,
       }}
-      title={`Tirar ${person.name} de todos os apps?`}
-      description="O próximo clique em qualquer app é recusado. A conta continua."
-      confirm={{ label: 'Tirar de todos', pending: 'Tirando…' }}
+      title={t('appUsers.confirmTitle', { name: person.name })}
+      description={t('appUsers.confirmText')}
+      confirm={{ label: t('appUsers.removeAll'), pending: t('removing') }}
       write={send}
       onConfirm={() =>
         send.mutate(
@@ -39,6 +41,7 @@ function RevokeEverywhere({ companyId, person }: { companyId: CompanyId; person:
 }
 
 function Apps({ companyId, person }: { companyId: CompanyId; person: Person }) {
+  const { t } = useTranslation('identity')
   return (
     <span className="flex flex-col gap-xs">
       {person.apps.map((app) => (
@@ -51,7 +54,7 @@ function Apps({ companyId, person }: { companyId: CompanyId; person: Person }) {
           {app.projectName}
           {app.role !== null &&
             (app.roleLabel === null ? (
-              <span className="text-danger-text"> · Papel que a versão publicada não tem mais</span>
+              <span className="text-danger-text">{t('appUsers.staleRole')}</span>
             ) : (
               ` · ${app.roleLabel}`
             ))}
@@ -66,18 +69,23 @@ function Apps({ companyId, person }: { companyId: CompanyId; person: Person }) {
  * to its Projeto's section; each person is taken from every app at once (step 18, H).
  */
 export function AppUsers(props: { companyId: CompanyId; page: string | undefined }) {
+  const { t } = useTranslation('identity')
   const { companyId, page } = props
   const { data } = useSuspenseQuery(companyAppAccessQuery(companyId, page))
   const phone = useIsMobile()
   return (
     <section className="flex flex-col gap-lg">
-      <SectionTitle>Quem usa os apps</SectionTitle>
+      <SectionTitle>{t('appUsers.title')}</SectionTitle>
       {data.people.length === 0 ? (
-        <Empty>Ninguém de fora da empresa usa os apps.</Empty>
+        <Empty>{t('appUsers.nobody')}</Empty>
       ) : (
         <FramedTable
-          aria-label="Quem usa os apps"
-          columns={[{ name: 'Pessoa' }, { name: 'Apps', leavesOnPhone: true }, { name: 'Ações' }]}
+          aria-label={t('appUsers.title')}
+          columns={[
+            { name: t('person') },
+            { name: t('appUsers.apps'), leavesOnPhone: true },
+            { name: t('actions') },
+          ]}
         >
           <TableBody>
             {data.people.map((person) => (
@@ -102,7 +110,7 @@ export function AppUsers(props: { companyId: CompanyId; page: string | undefined
           </TableBody>
         </FramedTable>
       )}
-      <Pager next={data.next} param="apps" page={page} list="Quem usa os apps" />
+      <Pager next={data.next} param="apps" page={page} list={t('appUsers.title')} />
     </section>
   )
 }

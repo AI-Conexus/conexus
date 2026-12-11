@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet } from '@tanstack/react-router'
 import { ActivityIcon, UsersIcon } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { Frame, FrameLink } from '../../../components/layouts/frame.tsx'
 import { SidebarGroup, SidebarMenu } from '../../../components/ui/sidebar.tsx'
 import { AccountMenu } from '../../../hub/identity/components/account-menu.tsx'
@@ -13,6 +14,7 @@ export const Route = createFileRoute('/_app/operations')({
 })
 
 function CentralFrame() {
+  const { t } = useTranslation('operations')
   const { person } = Route.useRouteContext()
   return (
     <Frame
@@ -20,8 +22,8 @@ function CentralFrame() {
       nav={
         <SidebarGroup>
           <SidebarMenu>
-            <FrameLink to="/operations/clients" icon={UsersIcon} label="Clientes" />
-            <FrameLink to="/operations/status" icon={ActivityIcon} label="Estado do Hub" />
+            <FrameLink to="/operations/clients" icon={UsersIcon} label={t('list.title')} />
+            <FrameLink to="/operations/status" icon={ActivityIcon} label={t('hubStatus')} />
           </SidebarMenu>
         </SidebarGroup>
       }

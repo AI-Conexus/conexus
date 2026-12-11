@@ -42,8 +42,8 @@ test('o roteiro da Central: cadastrar, o administrador cria a senha e entra como
   const { port, database } = await liveHub(t, mail.url)
   await personWithPassword(database, ANA)
   const problems: string[] = []
-  const anaContext = await browser.newContext()
-  const daviContext = await browser.newContext()
+  const anaContext = await browser.newContext({ locale: 'pt-BR' })
+  const daviContext = await browser.newContext({ locale: 'pt-BR' })
   await reachHub(anaContext, port, '198.51.100.10')
   await reachHub(daviContext, port, '203.0.113.9')
   const ana = await anaContext.newPage()

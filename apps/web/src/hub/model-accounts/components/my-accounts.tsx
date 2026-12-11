@@ -2,10 +2,11 @@ import type { ModelAccount, ProviderOrder } from '@conexus/hub-api'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { Empty } from '../../../components/states.tsx'
 import { accountsQuery, providersQuery } from '../api/queries.ts'
-import { providerName, providersOf, queueOf } from '../text.ts'
+import { providerName, providersOf, queueOf } from '../utils/accounts.ts'
 import { AccountsTable } from './accounts-table.tsx'
 import { LinkAccount } from './link-account.tsx'
 import { Queue } from './queue.tsx'
@@ -18,12 +19,15 @@ function OrderLine(props: {
   accounts: readonly ModelAccount[]
   name: string
 }) {
+  const { t } = useTranslation('model-accounts')
   const names = props.entry.accounts.flatMap(
     (id) => props.accounts.find((one) => one.id === id)?.label ?? [],
   )
   if (names.length === 0) return null
   return (
-    <li className="text-label text-text-2">{`Sua ordem para ${props.name}: ${names.join(', ')}`}</li>
+    <li className="text-label text-text-2">
+      {t('mine.order', { name: props.name, value: names.join(', ') })}
+    </li>
   )
 }
 
@@ -32,6 +36,7 @@ function OrderLine(props: {
  * and remove, and the order each provider is tried in for them.
  */
 export function MyAccounts() {
+  const { t } = useTranslation('model-accounts')
   const { companyId } = route.useParams()
   const accounts = useSuspenseQuery(accountsQuery(companyId)).data
   const { providers } = useSuspenseQuery(providersQuery).data
@@ -41,12 +46,12 @@ export function MyAccounts() {
     <section
       ref={section}
       tabIndex={-1}
-      aria-label="Suas contas"
+      aria-label={t('mine.accounts')}
       className="flex w-full flex-col gap-lg"
     >
       <PageHeader
         level="section"
-        title="Suas contas"
+        title={t('mine.accounts')}
         actions={
           <LinkAccount
             companyId={companyId}
@@ -57,7 +62,7 @@ export function MyAccounts() {
           />
         }
       />
-      {mine.length === 0 && <Empty>Nenhuma conta sua</Empty>}
+      {mine.length === 0 && <Empty>{t('mine.none')}</Empty>}
       {mine.length > 0 && (
         <AccountsTable>
           {providersOf(mine).map((provider) => (

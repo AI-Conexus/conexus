@@ -1,5 +1,6 @@
 import type { FailureCode } from '@conexus/hub-api'
 import { COMPANY_NAME_MAX_LENGTH, LEGAL_NAME_MAX_LENGTH } from '@conexus/hub-api'
+import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { TextField, useSchemaForm } from '../../../components/form.tsx'
 import { HubFailure } from '../../../platform/hub.ts'
@@ -30,28 +31,29 @@ export function undecided(error: unknown): boolean {
 
 /** The company's data, the same in the registration and the correction. */
 export function ClientFields() {
+  const { t } = useTranslation('operations')
   return (
     <>
       <TextField
         name="cnpj"
-        label="CNPJ"
+        label={t('cnpj')}
         type="text"
         autoComplete="off"
-        invalid="Confira o CNPJ: 14 posições, com os dois dígitos verificadores."
+        invalid={t('fields.cnpjInvalid')}
       />
       <TextField
         name="legalName"
-        label="Razão social"
+        label={t('fields.legalName')}
         type="text"
         autoComplete="off"
-        invalid={`Escreva a razão social, com até ${LEGAL_NAME_MAX_LENGTH} caracteres.`}
+        invalid={t('fields.legalNameRule', { legalNameMaxLength: LEGAL_NAME_MAX_LENGTH })}
       />
       <TextField
         name="name"
-        label="Nome de exibição"
+        label={t('fields.displayName')}
         type="text"
         autoComplete="off"
-        invalid={`Escreva o nome de exibição, com até ${COMPANY_NAME_MAX_LENGTH} caracteres.`}
+        invalid={t('fields.displayNameRule', { companyNameMaxLength: COMPANY_NAME_MAX_LENGTH })}
       />
     </>
   )

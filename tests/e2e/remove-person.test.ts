@@ -164,7 +164,7 @@ test('o roteiro de tirar uma pessoa: o último dono não sai, tirar, a Central c
   await personWithPassword(database, ANA)
   const problems: string[] = []
   async function window(ip: string) {
-    const context = await browser.newContext()
+    const context = await browser.newContext({ locale: 'pt-BR' })
     await reachHub(context, port, ip)
     const page = await context.newPage()
     watchConsole(page, problems)

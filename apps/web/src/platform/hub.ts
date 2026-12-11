@@ -1,12 +1,14 @@
 import type { CallVariables, Output, RequestParts } from '@conexus/client'
 import { createHubClient, failureOfProblem, HubFailure } from '@conexus/client'
 import type { FailureCode, Operation } from '@conexus/hub-api'
-import { FAILURES, Problem, phraseOf } from '@conexus/hub-api'
+import { Problem } from '@conexus/hub-api'
 import type { MutationKey, QueryFunctionContext, QueryKey } from '@tanstack/react-query'
 import { notFound } from '@tanstack/react-router'
 import type { z } from 'zod'
 import type { Sentence } from './auth-failures.ts'
 import { authTextOf, TOO_MANY } from './auth-failures.ts'
+import { failureAction, failurePhrase } from './failure-sentence.ts'
+import { i18n } from './i18n.ts'
 
 export { HubFailure }
 
@@ -104,7 +106,7 @@ export function hubMutation<O extends Operation>(
 
 /** What a person reads for a failure code: its phrase and what to do, from the failure table (V43). */
 export function sentenceOfCode(code: FailureCode, person?: string, operation?: string): string {
-  return [phraseOf(code, person, operation), FAILURES[code].action].filter(Boolean).join(' ')
+  return [failurePhrase(code, person, operation), failureAction(code)].filter(Boolean).join(' ')
 }
 
 /** What a person reads for a failure: its phrase and what to do, from the failure table (V43). */
@@ -125,7 +127,9 @@ export function writeFailureText(error: unknown, unconfirmed: string): string {
 
 /** "Não confirmamos <o quê>. <depois>": the text of a write whose end is not known (code C37, C48). */
 export function unconfirmedText(what: string | undefined, next: string): string {
-  return what === undefined ? `Não confirmamos. ${next}` : `Não confirmamos ${what}. ${next}`
+  return what === undefined
+    ? i18n.t('unconfirmed.bare', { next })
+    : i18n.t('unconfirmed.what', { what, next })
 }
 
 const NOT_FOUND_CODES: ReadonlySet<FailureCode> = new Set(['NOT_FOUND', 'CONVERSATION_NOT_FOUND'])

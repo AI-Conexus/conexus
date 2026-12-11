@@ -1,4 +1,5 @@
 import { PersonId } from '@conexus/hub-api'
+import { useTranslation } from 'react-i18next'
 import type { FieldName } from '../../../components/ui/select.tsx'
 import { ChoiceSelect } from '../../../components/ui/select.tsx'
 
@@ -15,10 +16,11 @@ export function PersonSelect({
   onChange: (person: PersonId | null) => void
   className?: string
 }) {
+  const { t } = useTranslation('identity')
   return (
     <ChoiceSelect
       {...name}
-      placeholder="Escolha uma pessoa"
+      placeholder={t('choosePerson')}
       value={value ?? ''}
       items={people.map((person) => ({ value: person.personId, label: person.name }))}
       onValueChange={(next) => onChange(next === null ? null : PersonId.parse(next))}

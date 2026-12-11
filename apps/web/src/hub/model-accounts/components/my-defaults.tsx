@@ -1,8 +1,9 @@
 import type { CompanyId, ConversationStart, ModelDefault, Provider } from '@conexus/hub-api'
 import { getRouteApi, Link } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import { SettingsSection } from '../../../components/settings-section.tsx'
 import { useAccountsView } from '../api/queries.ts'
-import { choiceText, modelProviderName, START_SOURCE_TEXT } from '../text.ts'
+import { choiceText, modelProviderName, START_SOURCE_TEXT } from '../utils/accounts.ts'
 import { DefaultChoice } from './default-choice.tsx'
 
 const route = getRouteApi('/_app/companies/$companyId_/settings/my-defaults')
@@ -11,22 +12,28 @@ type Start = ConversationStart | null
 
 /** What a new conversation of the person begins on, and where that comes from. */
 function StartLine(props: { start: Start; companyId: CompanyId }) {
+  const { t } = useTranslation('model-accounts')
   if (props.start === null) {
     return (
       <p>
-        Nenhum padrão nem modelo inicial tem conta sua disponível.{' '}
+        {t('mine.noStart')}
         <Link
           to="/companies/$companyId/settings/model-accounts"
           params={{ companyId: props.companyId }}
           className="underline"
         >
-          Minhas contas de modelo
+          {t('mine.modelAccounts')}
         </Link>
       </p>
     )
   }
   return (
-    <p>{`Uma conversa nova começa em: ${choiceText(props.start)} — ${START_SOURCE_TEXT[props.start.from]}`}</p>
+    <p>
+      {t('mine.startsAt', {
+        start: choiceText(props.start),
+        value: START_SOURCE_TEXT[props.start.from],
+      })}
+    </p>
   )
 }
 
@@ -36,6 +43,7 @@ function SkippedLine(props: {
   start: Start
   providers: readonly Provider[]
 }) {
+  const { t } = useTranslation('model-accounts')
   const { mine, company, start } = props
   const wanted = mine ?? company
   if (wanted === null || start === null || start.from === (mine === null ? 'company' : 'mine')) {
@@ -43,7 +51,9 @@ function SkippedLine(props: {
   }
   const provider = modelProviderName(props.providers, wanted.model)
   return (
-    <p className="text-text-2">{`Você não tem conta disponível para ${provider} agora: as conversas novas começam no ${START_SOURCE_TEXT[start.from]}.`}</p>
+    <p className="text-text-2">
+      {t('mine.skipped', { provider, value: START_SOURCE_TEXT[start.from] })}
+    </p>
   )
 }
 
@@ -52,18 +62,19 @@ function SkippedLine(props: {
  * of the providers they have an account for; empty, it says how to connect one.
  */
 export function MyDefaults() {
+  const { t } = useTranslation('model-accounts')
   const { companyId } = route.useParams()
   const { defaults, choices, providers } = useAccountsView(companyId)
   return (
     <div className="flex flex-col gap-2xl">
       <SettingsSection
         id="start"
-        title="Conversa nova"
-        description="Só você. Onde as suas conversas novas começam, e por quê."
+        title={t('newConversation')}
+        description={t('mine.newConversationText')}
       >
         <StartLine start={defaults.start} companyId={companyId} />
         {defaults.mine === null && defaults.company !== null && (
-          <p className="text-text-2">Você segue o padrão da empresa.</p>
+          <p className="text-text-2">{t('mine.followsCompany')}</p>
         )}
         <SkippedLine
           mine={defaults.mine}
@@ -73,22 +84,23 @@ export function MyDefaults() {
         />
         {defaults.start !== null && (
           <p className="flex flex-wrap items-baseline gap-x-md">
-            <span className="min-w-0 break-words">{`Conta usada primeiro (${modelProviderName(providers, defaults.start.model)}): ${defaults.start.account}`}</span>
+            <span className="min-w-0 break-words">
+              {t('mine.usedFirst', {
+                providers: modelProviderName(providers, defaults.start.model),
+                account: defaults.start.account,
+              })}
+            </span>
             <Link
               to="/companies/$companyId/settings/model-accounts"
               params={{ companyId }}
               className="underline"
             >
-              Mudar a ordem
+              {t('mine.changeOrder')}
             </Link>
           </p>
         )}
       </SettingsSection>
-      <SettingsSection
-        id="default"
-        title="Meu padrão"
-        description="O modelo e o raciocínio com que você começa uma conversa nova."
-      >
+      <SettingsSection id="default" title={t('mine.default')} description={t('mine.defaultText')}>
         <DefaultChoice
           companyId={companyId}
           scope="mine"

@@ -1,4 +1,5 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import { Column } from '../../../components/layouts/frame.tsx'
 import { List, Row, rowBody } from '../../../components/list.tsx'
 import { PageHeader } from '../../../components/page-header.tsx'
@@ -10,14 +11,15 @@ import { SignOutButton } from './sign-out-button.tsx'
  * they use, if any (step 18, F1), else the plain statement.
  */
 export function NoCompany() {
+  const { t } = useTranslation('identity')
   const { apps } = useSuspenseQuery(myAppsQuery).data
   return (
     <Column>
       {apps.length === 0 ? (
-        <PageHeader className="text-center" title="Você ainda não está em nenhuma empresa." />
+        <PageHeader className="text-center" title={t('noCompany.title')} />
       ) : (
         <>
-          <PageHeader className="text-center" title="Seus apps" />
+          <PageHeader className="text-center" title={t('noCompany.yourApps')} />
           <div className="w-full">
             <List>
               {apps.map((app) => (

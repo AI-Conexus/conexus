@@ -2,12 +2,13 @@ import type { CompanyId, ModelAccount, Owner, ProviderId } from '@conexus/hub-ap
 import { useMutation } from '@tanstack/react-query'
 import { FieldError } from '../../../components/ui/field.tsx'
 import { TableBody, TableCell, TableRow } from '../../../components/ui/table.tsx'
+import { i18n } from '../../../platform/i18n.ts'
 import { useIsMobile } from '../../../platform/use-mobile.ts'
 import { sendOrder } from '../api/queries.ts'
 import type { Move } from '../hooks/use-move-feedback.ts'
 import { useMoveFeedback } from '../hooks/use-move-feedback.ts'
-import type { Person } from '../text.ts'
-import { refusalText } from '../text.ts'
+import type { Person } from '../utils/accounts.ts'
+import { refusalText } from '../utils/accounts.ts'
 import type { Powers } from './account-menu.tsx'
 import { AccountRow } from './account-row.tsx'
 
@@ -59,7 +60,7 @@ export function Queue(props: Props) {
           className="whitespace-normal px-sm py-sm text-label text-text-2"
         >
           <h3 className="inline font-medium text-text">{providerName}</h3>
-          {` · ${accounts.length === 1 ? '1 conta' : `${accounts.length} contas`} · o Conexus e os agentes tentam nesta ordem`}
+          {i18n.t('model-accounts:queue.summary', { count: accounts.length })}
           <p role="status" className="sr-only">
             {feedback.said}
           </p>

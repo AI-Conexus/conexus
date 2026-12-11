@@ -1,5 +1,6 @@
 import type { Client } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import { Alert } from '../../../components/ui/alert.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
@@ -11,6 +12,7 @@ import { useLeaveClient } from '../utils/leave-client.ts'
  * request with the same body resumes it, with no name to type again (step 7, P3).
  */
 export function FinishDeletion({ client }: { client: Client }) {
+  const { t } = useTranslation('operations')
   const send = useMutation(sendDeletion)
   const leave = useLeaveClient(client.companyId)
 
@@ -28,9 +30,9 @@ export function FinishDeletion({ client }: { client: Client }) {
 
   return (
     <div className="flex flex-col items-start gap-md">
-      <p role="status">Exclusão em andamento.</p>
+      <p role="status">{t('finish.inProgress')}</p>
       <Button variant="danger" disabled={send.isPending} onClick={() => void finish()}>
-        {send.isPending ? 'Concluindo…' : 'Tentar concluir exclusão'}
+        {send.isPending ? t('finish.finishing') : t('finish.retry')}
       </Button>
       {send.isError && <Alert tone="danger">{sentenceOf(send.error)}</Alert>}
     </div>

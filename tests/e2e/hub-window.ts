@@ -70,7 +70,7 @@ export async function hubWindow(
     front.close()
     rmSync(folder, { recursive: true, force: true })
   })
-  const context = await browser.newContext({ ignoreHTTPSErrors: true })
+  const context = await browser.newContext({ locale: 'pt-BR', ignoreHTTPSErrors: true })
   const page = await anotherPage(context, problems)
   return Object.assign(page, { cutConnections: () => front.closeAllConnections() })
 }

@@ -146,7 +146,7 @@ test('o roteiro da conta de modelo: tipos, chave, assinatura Claude, fila, padr√
   }
   const problems: string[] = []
   async function window(ip: string) {
-    const context = await browser.newContext()
+    const context = await browser.newContext({ locale: 'pt-BR' })
     await reachHub(context, port, ip)
     const page = await context.newPage()
     watchConsole(page, problems)

@@ -2,6 +2,7 @@ import type { ClientSummary } from '@conexus/hub-api'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { List, Row, rowBody } from '../../../components/list.tsx'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { Pager } from '../../../components/pager.tsx'
@@ -10,6 +11,7 @@ import { buttonVariants } from '../../../components/ui/button.tsx'
 import { Notice } from '../../../components/ui/notice.tsx'
 import { cn } from '../../../platform/cn.ts'
 import { dayOf } from '../../../platform/dates.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import { clientsQuery } from '../api/queries.ts'
 import { maskedCnpj } from '../utils/cnpj.ts'
 
@@ -17,16 +19,16 @@ const route = getRouteApi('/_app/operations/clients/')
 
 // What the list says after a deletion: the dialog's, or of a client already gone (step 5).
 const NOTICES = {
-  deleted: 'Cliente apagado.',
-  gone: 'Este cliente não existe mais.',
-  unconfirmed: 'O último cadastro ficou sem resposta. O cliente está nesta lista?',
+  deleted: i18n.t('operations:list.deleted'),
+  gone: i18n.t('operations:list.gone'),
+  unconfirmed: i18n.t('operations:list.unanswered'),
 } as const
 
 const INVITATION_STATE = {
-  PENDING: 'Aguardando o administrador',
-  EXPIRED: 'Convite vencido',
-  DECLINED: 'Convite recusado',
-  CANCELED: 'Convite cancelado',
+  PENDING: i18n.t('operations:state.awaiting'),
+  EXPIRED: i18n.t('operations:state.expired'),
+  DECLINED: i18n.t('operations:state.declined'),
+  CANCELED: i18n.t('operations:state.canceled'),
 } as const
 
 /** What a client's row says of its state: who it awaits, or that it is active. */
@@ -37,15 +39,16 @@ function stateText(state: ClientSummary['state']): string {
       return `${INVITATION_STATE[ownerInvitation.state]}: ${ownerInvitation.email}`
     }
     case 'ACTIVE':
-      return 'Ativo'
+      return i18n.t('operations:state.active')
     case 'DELETING':
-      return 'Exclusão em andamento'
+      return i18n.t('operations:state.deleting')
     default:
       return state satisfies never
   }
 }
 
 function ClientRow({ client }: { client: ClientSummary }) {
+  const { t } = useTranslation('operations')
   return (
     <Row>
       <Link
@@ -57,12 +60,15 @@ function ClientRow({ client }: { client: ClientSummary }) {
         <span className="flex min-w-0 flex-col wrap-anywhere">
           <span>{client.name}</span>
           <span className="text-label text-text-2">
-            {client.legalName} · {maskedCnpj(client.cnpj)}
+            {i18n.t('operations:list.nameAndCnpj', {
+              legalName: client.legalName,
+              cnpj: maskedCnpj(client.cnpj),
+            })}
           </span>
           <span className="text-label text-text-2">{stateText(client.state)}</span>
         </span>
         <span className="shrink-0 text-label text-text-2">
-          Cadastrado em {dayOf(client.registeredAt)}
+          {t('list.registeredOn', { registeredAt: dayOf(client.registeredAt) })}
         </span>
       </Link>
     </Row>
@@ -71,6 +77,7 @@ function ClientRow({ client }: { client: ClientSummary }) {
 
 /** The Operations Central's list of clients, 50 a page, the page in the address (web W18). */
 export function Clients() {
+  const { t } = useTranslation('operations')
   const { page, notice: arrived } = route.useSearch()
   const navigate = route.useNavigate()
   // The notice is for this visit: it leaves the address, so a reload or a copied link does not repeat it.
@@ -82,16 +89,16 @@ export function Clients() {
   return (
     <div className="flex flex-col gap-xl">
       <PageHeader
-        title="Clientes"
+        title={t('list.title')}
         actions={
           <Link to="/operations/clients/new" className={buttonVariants({ variant: 'primary' })}>
-            Cadastrar cliente
+            {t('list.register')}
           </Link>
         }
       />
       {notice && <Notice>{NOTICES[notice]}</Notice>}
       {data.clients.length === 0 ? (
-        <Empty>Nenhum cliente cadastrado.</Empty>
+        <Empty>{t('list.none')}</Empty>
       ) : (
         <List>
           {data.clients.map((client) => (
@@ -99,7 +106,7 @@ export function Clients() {
           ))}
         </List>
       )}
-      <Pager next={data.next} param="page" page={page} list="Clientes" />
+      <Pager next={data.next} param="page" page={page} list={t('list.title')} />
     </div>
   )
 }

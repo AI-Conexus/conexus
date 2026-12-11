@@ -1,13 +1,16 @@
 import type { Client as ClientRecord } from '@conexus/hub-api'
-import { FAILURES, OPERATOR_INVITES_AS } from '@conexus/hub-api'
+import { OPERATOR_INVITES_AS } from '@conexus/hub-api'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Fact } from '../../../components/fact.tsx'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { dayOf } from '../../../platform/dates.ts'
+import { failurePhrase } from '../../../platform/failure-sentence.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import { CompanyPeople } from '../../identity/components/people.tsx'
 import { clientQuery } from '../api/queries.ts'
 import { maskedCnpj } from '../utils/cnpj.ts'
@@ -20,18 +23,19 @@ import { OwnerInvitationSection } from './owner-invitation.tsx'
 const route = getRouteApi('/_app/operations/clients/$companyId')
 
 const STATE_TEXT = {
-  ACTIVE: 'Ativo',
-  AWAITING_OWNER: 'Aguardando o administrador',
-  DELETING: 'Exclusão em andamento',
+  ACTIVE: i18n.t('operations:state.active'),
+  AWAITING_OWNER: i18n.t('operations:state.awaiting'),
+  DELETING: i18n.t('operations:state.deleting'),
 } as const
 
 function Data({ client }: { client: ClientRecord }) {
+  const { t } = useTranslation('operations')
   const rows: (readonly [string, string])[] = [
     ['CNPJ', maskedCnpj(client.cnpj)],
-    ['Razão social', client.legalName],
-    ['Cadastrado em', dayOf(client.registeredAt)],
+    [t('fields.legalName'), client.legalName],
+    [t('registeredOn'), dayOf(client.registeredAt)],
     ...(client.state.kind === 'ACTIVE'
-      ? [['Ativo desde', dayOf(client.state.activeSince)] as const]
+      ? [[t('activeSince'), dayOf(client.state.activeSince)] as const]
       : []),
   ]
   return (
@@ -52,6 +56,7 @@ function Data({ client }: { client: ClientRecord }) {
  * and, until its deletion starts, the company's data lake.
  */
 export function Client({ kinds }: { kinds?: ReactNode }) {
+  const { t } = useTranslation('operations')
   const { companyId } = route.useParams()
   const { convite, ...pages } = route.useSearch()
   const { data } = useSuspenseQuery(clientQuery(companyId))
@@ -68,7 +73,7 @@ export function Client({ kinds }: { kinds?: ReactNode }) {
         state.ownerInvitation.id === convite &&
         state.ownerInvitation.state === 'PENDING' && (
           <p role="status" className="text-text">
-            {`Cliente cadastrado. ${FAILURES.MAIL_BOUNCED.phrase} Cancele o convite e use Convidar outro e-mail.`}
+            {t('registeredButBounced', { value: failurePhrase('MAIL_BOUNCED') })}
           </p>
         )}
       {correcting ? (
@@ -79,7 +84,7 @@ export function Client({ kinds }: { kinds?: ReactNode }) {
       {state.kind === 'AWAITING_OWNER' && !correcting && (
         <>
           <div>
-            <Button onClick={() => setCorrecting(true)}>Corrigir dados</Button>
+            <Button onClick={() => setCorrecting(true)}>{t('correctData')}</Button>
           </div>
           <OwnerInvitationSection companyId={companyId} invitation={state.ownerInvitation} />
         </>

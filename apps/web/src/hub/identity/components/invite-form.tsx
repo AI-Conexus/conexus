@@ -1,8 +1,10 @@
 import type { CompanyId, Role, TeamId } from '@conexus/hub-api'
-import { createInvitation, FIXED_ROLES, ROLE_LABELS } from '@conexus/hub-api'
+import { createInvitation, FIXED_ROLES } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { SectionTitle } from '../../../components/list.tsx'
+import { roleLabel } from '../../../platform/role-label.ts'
 import { inviteThroughLibrary, inviteToCompany } from '../api/queries.ts'
 import { InviteFields } from './invite-fields.tsx'
 import { TeamField } from './team-field.tsx'
@@ -29,6 +31,7 @@ export function InviteForm(props: {
   roles: readonly Role[]
   door?: 'LIBRARY' | 'OPERATOR'
 }) {
+  const { t } = useTranslation('identity')
   const { companyId, roles } = props
   const operator = props.door === 'OPERATOR'
   const viaHub = useMutation(inviteToCompany)
@@ -36,7 +39,7 @@ export function InviteForm(props: {
   const [teamIds, setTeamIds] = useState<TeamId[]>([])
   return (
     <section className="flex w-full max-w-column flex-col gap-lg">
-      <SectionTitle>Convidar pessoa</SectionTitle>
+      <SectionTitle>{t('invite.person')}</SectionTitle>
       <InviteFields
         schema={BODY}
         // `FIXED_ROLES` runs from the most to the least privileged; the form starts on the least offered.
@@ -44,7 +47,7 @@ export function InviteForm(props: {
           email: '',
           role: FIXED_ROLES.findLast((role) => roles.includes(role)),
         }}
-        options={roles.map((role) => ({ value: role, label: ROLE_LABELS[role] }))}
+        options={roles.map((role) => ({ value: role, label: roleLabel(role) }))}
         fieldOf={operator ? OPERATOR_FIELD_OF : LIBRARY_FIELD_OF}
         send={async (values, attemptKey) => {
           if (operator) {
@@ -60,7 +63,7 @@ export function InviteForm(props: {
           setTeamIds([])
           return values
         }}
-        idle="Enviar convite"
+        idle={t('invite.send')}
       >
         {!operator && <TeamField companyId={companyId} chosen={teamIds} onChange={setTeamIds} />}
       </InviteFields>

@@ -7,13 +7,14 @@ import { AccountKinds } from '../../../../hub/model-accounts/components/account-
 import { clientLakeQuery, clientQuery } from '../../../../hub/operations/api/queries.ts'
 import { Client } from '../../../../hub/operations/components/client.tsx'
 import { idOrNotFound, readOrNotFound } from '../../../../platform/hub.ts'
+import { i18n } from '../../../../platform/i18n.ts'
 
 function ClientWithKinds() {
   return <Client kinds={<AccountKinds />} />
 }
 
 export const Route = createFileRoute('/_app/operations/clients/$companyId')({
-  staticData: { place: 'Cliente' },
+  staticData: { place: i18n.t('operations:client') },
   // The owner invitation whose address the provider refused at registration.
   validateSearch: z.object({
     convite: InvitationId.optional().catch(undefined),

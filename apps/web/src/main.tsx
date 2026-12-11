@@ -1,4 +1,5 @@
 import './platform/jitless.ts'
+import './platform/i18n.ts'
 import './brand/tokens.css'
 import { CSPProvider } from '@base-ui/react/csp-provider'
 import { QueryClientProvider } from '@tanstack/react-query'

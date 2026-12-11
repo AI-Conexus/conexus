@@ -11,14 +11,8 @@ import type {
 } from '../../../components/ui/picker.tsx'
 import { matches, Picker, SEARCH_FROM } from '../../../components/ui/picker.tsx'
 import { sentenceOf } from '../../../platform/hub.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import { projectQuery, projectsPagedQuery } from '../api/queries.ts'
-import {
-  MORE_PROJECTS,
-  NO_PROJECT_MATCH,
-  PROJECT_FALLBACK,
-  RECENT_PROJECTS,
-  SEARCH_PROJECT,
-} from '../text.ts'
 import { NO_PROJECTS } from '../utils/project-state.ts'
 import { useRecentProjects } from './recent-projects.tsx'
 
@@ -86,7 +80,10 @@ function Choosing<Fixed extends string>(props: Props<Fixed> & { recent: Recent }
   }
   const groups: PickerGroup<ProjectId | Fixed>[] = [
     { label: undefined, items: fixed(before) },
-    { label: RECENT_PROJECTS, items: recent.map(({ id, name }) => ({ value: id, label: name })) },
+    {
+      label: i18n.t('projects:picker.recent'),
+      items: recent.map(({ id, name }) => ({ value: id, label: name })),
+    },
     {
       label: undefined,
       items: projects
@@ -112,7 +109,7 @@ function Choosing<Fixed extends string>(props: Props<Fixed> & { recent: Recent }
     ? {
         kind: 'MORE',
         loading: read.isFetchingNextPage,
-        label: MORE_PROJECTS,
+        label: i18n.t('projects:picker.more'),
         onMore: () => void read.fetchNextPage(),
       }
     : { kind: 'END' }
@@ -136,8 +133,8 @@ function Choosing<Fixed extends string>(props: Props<Fixed> & { recent: Recent }
       search={
         searchable ? { text, onText: setText, maxLength: PROJECT_NAME_MAX_LENGTH } : undefined
       }
-      searchLabel={SEARCH_PROJECT}
-      noMatch={NO_PROJECT_MATCH}
+      searchLabel={i18n.t('projects:picker.search')}
+      noMatch={i18n.t('projects:picker.noMatch')}
       empty={props.empty ?? <span>{NO_PROJECTS}</span>}
     />
   )
@@ -162,5 +159,8 @@ function useChosen<Fixed extends string>(input: {
   if (fixed !== undefined) return fixed
   if (listed !== undefined) return { value: listed.id, label: listed.name }
   if (named === undefined || !id?.success || named.isPending) return undefined
-  return { value: id.data, label: named.isSuccess ? named.data.project.name : PROJECT_FALLBACK }
+  return {
+    value: id.data,
+    label: named.isSuccess ? named.data.project.name : i18n.t('projects:fallbackName'),
+  }
 }

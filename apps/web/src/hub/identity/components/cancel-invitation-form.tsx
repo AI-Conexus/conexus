@@ -1,5 +1,6 @@
 import type { CompanyId } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import {
   Form,
@@ -23,6 +24,7 @@ export function CancelInvitationForm({
   invitation: Pick<ListedRow, 'id' | 'email' | 'revision'>
   onClose: () => void
 }) {
+  const { t } = useTranslation('identity')
   const viaHub = useMutation(cancelCompanyInvitation)
   const viaLibrary = useMutation(cancelThroughLibrary)
   const cancel = invitation.revision === undefined ? viaLibrary : viaHub
@@ -44,27 +46,27 @@ export function CancelInvitationForm({
   }
   return (
     <Form form={form} onSubmit={submit}>
-      <p className="break-all">Para cancelar, confirme {invitation.email}.</p>
+      <p className="break-all">{t('cancelInvite.prompt', { email: invitation.email })}</p>
       <TextField
         name="email"
         type="email"
-        label="Confirmar e-mail"
+        label={t('cancelInvite.emailLabel')}
         autoComplete="off"
-        invalid="Digite o e-mail do convite."
+        invalid={t('cancelInvite.emailMissing')}
       />
       <FormAlert />
       <SubmitButton
-        idle="Confirmar cancelamento"
-        pending="Cancelando…"
-        label={`Confirmar cancelamento de convite para ${invitation.email}`}
+        idle={t('cancelInvite.confirm')}
+        pending={t('cancelInvite.cancelling')}
+        label={t('cancelInvite.confirmFor', { email: invitation.email })}
       />
       <Button
         type="button"
-        aria-label={`Voltar sem cancelar convite para ${invitation.email}`}
+        aria-label={t('cancelInvite.backFor', { email: invitation.email })}
         disabled={cancel.isPending}
         onClick={onClose}
       >
-        Voltar
+        {t('back')}
       </Button>
     </Form>
   )

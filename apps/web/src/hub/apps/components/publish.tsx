@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import { UploadIcon } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Alert } from '../../../components/ui/alert.tsx'
 import {
   AlertDialog,
@@ -17,7 +18,8 @@ type PublishProps = {
   companyId: CompanyId
   projectId: ProjectId
   number: number
-  label: 'Publicar' | 'Publicar esta'
+  /** `area` is the Projeto's bar, `row` a version of the list. */
+  place: 'area' | 'row'
   onChanged: (message?: string) => void
 }
 
@@ -35,7 +37,8 @@ export function Publish({
 }
 
 function PublishNow(props: PublishProps) {
-  const { companyId, projectId, number, label } = props
+  const { t } = useTranslation('apps')
+  const { companyId, projectId, number, place } = props
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const publish = useMutation(publishVersion)
@@ -67,33 +70,33 @@ function PublishNow(props: PublishProps) {
     >
       <AlertDialogTrigger
         render={
-          label === 'Publicar' ? (
-            <Button variant="primary" phoneIcon aria-label="Publicar" />
+          place === 'area' ? (
+            <Button variant="primary" phoneIcon aria-label={t('publish.action')} />
           ) : (
             <Button />
           )
         }
       >
-        {label === 'Publicar' ? (
+        {place === 'area' ? (
           <>
             <UploadIcon className="md:hidden" aria-hidden="true" />
-            <span className="max-md:hidden">Publicar</span>
+            <span className="max-md:hidden">{t('publish.action')}</span>
           </>
         ) : (
-          label
+          t('versions.publishThis')
         )}
       </AlertDialogTrigger>
       <AlertDialogContent
-        title={`Publicar a versão ${number}?`}
-        description="Quem abrir o app passa a ver esta versão."
+        title={t('publish.confirmTitle', { number })}
+        description={t('publish.confirmText')}
       >
         {publish.error !== null && <Alert tone="danger">{sentenceOf(publish.error)}</Alert>}
         <div className="flex flex-wrap gap-md">
           <Button variant="primary" disabled={publish.isPending} onClick={() => void confirm()}>
-            {publish.isPending ? 'Publicando…' : `Publicar a versão ${number}`}
+            {publish.isPending ? t('publish.publishing') : t('publish.version', { number })}
           </Button>
           <Button disabled={publish.isPending} onClick={() => setOpen(false)}>
-            Cancelar
+            {t('publish.cancel')}
           </Button>
         </div>
       </AlertDialogContent>

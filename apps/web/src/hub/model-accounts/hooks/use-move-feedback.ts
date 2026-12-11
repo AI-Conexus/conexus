@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { i18n } from '../../../platform/i18n.ts'
 
 export type Move = 'up' | 'down'
 
@@ -36,7 +37,9 @@ export function useMoveFeedback<Box extends HTMLElement = HTMLTableSectionElemen
     target?.focus()
     const index = items.findIndex((one) => one.id === moved.id)
     const item = items[index]
-    if (item) setSaid(`${item.label} agora é a ${index + 1}ª da fila ${queueName}.`)
+    if (item) {
+      setSaid(i18n.t('model-accounts:moved', { label: item.label, position: index + 1, queueName }))
+    }
   })
 
   return {

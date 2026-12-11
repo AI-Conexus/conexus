@@ -1,6 +1,7 @@
 import type { Person } from '@conexus/hub-api'
 import { Link } from '@tanstack/react-router'
 import { BuildingIcon, ChevronsUpDownIcon, LogOutIcon } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { Alert } from '../../../components/ui/alert.tsx'
 import { Avatar, AvatarFallback } from '../../../components/ui/avatar.tsx'
 import { Button } from '../../../components/ui/button.tsx'
@@ -40,6 +41,7 @@ function initialsOf(name: string): string {
  * `compact` is the rail's: the avatar alone in a 40px tile, its menu opening to the right.
  */
 export function AccountMenu({ person, compact = false }: { person: Person; compact?: boolean }) {
+  const { t } = useTranslation('identity')
   const { isMobile } = useSidebar()
   const { choice, choose } = useTheme()
   const signOut = useSignOut()
@@ -63,7 +65,7 @@ export function AccountMenu({ person, compact = false }: { person: Person; compa
                 <SidebarMenuButton size="lg" className="px-0" />
               )
             }
-            aria-label={`Conta de ${person.name}`}
+            aria-label={t('accountMenu.accountOf', { name: person.name })}
           >
             <Avatar className="size-8">
               <AvatarFallback>{initialsOf(person.name)}</AvatarFallback>
@@ -87,7 +89,7 @@ export function AccountMenu({ person, compact = false }: { person: Person; compa
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuLabel>Tema</DropdownMenuLabel>
+              <DropdownMenuLabel>{t('accountMenu.theme')}</DropdownMenuLabel>
               <DropdownMenuRadioGroup
                 value={choice}
                 onValueChange={(value: unknown) => choose(ThemeChoice.parse(value))}
@@ -104,7 +106,7 @@ export function AccountMenu({ person, compact = false }: { person: Person; compa
               <DropdownMenuGroup>
                 <DropdownMenuLinkItem render={<Link to="/operations" />}>
                   <BuildingIcon aria-hidden="true" />
-                  Central
+                  {t('accountMenu.central')}
                 </DropdownMenuLinkItem>
               </DropdownMenuGroup>
             )}
@@ -115,7 +117,7 @@ export function AccountMenu({ person, compact = false }: { person: Person; compa
                 onClick={signOut.leave}
               >
                 <LogOutIcon aria-hidden="true" />
-                {signOut.pending ? 'Saindo…' : 'Sair do Conexus'}
+                {signOut.pending ? t('signingOut') : t('signOut')}
               </DropdownMenuItem>
               {signOut.error !== undefined && (
                 <Alert tone="danger" className="px-sm py-xs">

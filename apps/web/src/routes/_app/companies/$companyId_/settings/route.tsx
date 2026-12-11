@@ -1,6 +1,7 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute, Link, Outlet, useMatches, useRouter } from '@tanstack/react-router'
 import { ArrowLeftIcon } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { Frame } from '../../../../../components/layouts/frame.tsx'
 import type {
   SectionMeta,
@@ -54,6 +55,7 @@ function useSections(): SettingsSection[] {
  * that takes the content, a not-found or a failure, stands alone in it (web W17, W34).
  */
 function SettingsFrame() {
+  const { t } = useTranslation('common')
   const { companyId } = Route.useParams()
   const { company } = useSuspenseQuery(companyQuery(companyId)).data
   const { person } = Route.useRouteContext()
@@ -73,7 +75,7 @@ function SettingsFrame() {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
-              tooltip="Voltar"
+              tooltip={t('actions.back')}
               render={
                 <Link
                   to="/companies/$companyId"
@@ -83,7 +85,7 @@ function SettingsFrame() {
               }
             >
               <ArrowLeftIcon aria-hidden="true" />
-              <span>Voltar</span>
+              <span>{t('actions.back')}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
@@ -94,7 +96,7 @@ function SettingsFrame() {
     >
       {opened === INDEX ? (
         <>
-          <PageHeader className="mb-lg" title="Configurações" />
+          <PageHeader className="mb-lg" title={t('nav.settings')} />
           {index}
         </>
       ) : section ? (

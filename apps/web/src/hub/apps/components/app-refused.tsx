@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { buttonVariants } from '../../../components/ui/button.tsx'
 
@@ -7,11 +8,12 @@ import { buttonVariants } from '../../../components/ui/button.tsx'
  * exist and one the person may not open (security S10), outside the Hub's frame.
  */
 export function AppRefused() {
+  const { t } = useTranslation('apps')
   return (
     <section className="flex w-full flex-col items-center gap-lg text-center">
-      <PageHeader title="Este app não existe ou você não tem acesso a ele." />
+      <PageHeader title={t('refused.title')} />
       <Link to="/" className={buttonVariants()}>
-        Ir para o Início
+        {t('refused.home')}
       </Link>
     </section>
   )

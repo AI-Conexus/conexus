@@ -1,5 +1,6 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import { buttonVariants } from '../../../components/ui/button.tsx'
 import { companyQuery } from '../api/queries.ts'
 import { InviteForm } from './invite-form.tsx'
@@ -13,6 +14,7 @@ const route = getRouteApi('/_app/companies/$companyId_/welcome/team')
  * button.
  */
 export function WelcomeTeam() {
+  const { t } = useTranslation('identity')
   const { companyId } = route.useParams()
   const { mayInviteAs } = useSuspenseQuery(companyQuery(companyId)).data
   const invited = useTeamDone(companyId) === true
@@ -25,7 +27,7 @@ export function WelcomeTeam() {
           params={{ companyId }}
           className={buttonVariants({ variant: invited ? 'default' : 'ghost' })}
         >
-          {invited ? 'Continuar' : 'Fazer depois'}
+          {invited ? t('continue') : t('welcomeTeam.later')}
         </Link>
       </div>
     </div>

@@ -6,6 +6,7 @@ import { Home } from '../../../../hub/projects/components/home.tsx'
 import { MyAppsBlock } from '../../../../hub/projects/components/my-apps-block.tsx'
 import { ProjectsBlock } from '../../../../hub/projects/components/projects-block.tsx'
 import { greetingOf } from '../../../../platform/dates.ts'
+import { i18n } from '../../../../platform/i18n.ts'
 
 /** What the company still needs, for whoever invites people (an owner or an administrator). */
 function Preparation() {
@@ -34,6 +35,6 @@ function HomePage() {
 }
 
 export const Route = createFileRoute('/_app/companies/$companyId/')({
-  staticData: { place: 'Início' },
+  staticData: { place: i18n.t('common:nav.home') },
   component: HomePage,
 })

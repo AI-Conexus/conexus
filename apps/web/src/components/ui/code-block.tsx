@@ -1,7 +1,10 @@
 import type { ComponentProps, ReactNode } from 'react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { cn } from '../../platform/cn.ts'
 import { Button } from './button.tsx'
+
+const NEWLINE = '\n'
 
 // Copied from shadcn's base-nova `code-block` (registry read with shadcn 4.23.0, 2026-10-27),
 // painted with brand tokens and cut to the box, its header and the numbered
@@ -77,7 +80,7 @@ export function CodeBlockLine({ className, children, ...props }: ComponentProps<
       {/* An empty line keeps its newline, so copying a selection keeps the blank lines. */}
       <span data-slot="code-block-line-content" className="min-w-0 whitespace-pre">
         {children}
-        {'\n'}
+        {NEWLINE}
       </span>
     </span>
   )
@@ -100,6 +103,7 @@ export function CodeBlockCopyButton({
   children: ReactNode
   done?: string
 }) {
+  const { t } = useTranslation('common')
   const [copied, setCopied] = useState<Copied>('IDLE')
   async function copy() {
     try {
@@ -116,7 +120,7 @@ export function CodeBlockCopyButton({
       </Button>
       {copied === 'FAILED' && (
         <span role="status" className="text-fact text-text-2">
-          Não deu para copiar.
+          {t('copy.failed')}
         </span>
       )}
     </>

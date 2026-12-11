@@ -1,6 +1,7 @@
 import type { CompanyId } from '@conexus/hub-api'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import { SidebarSelector } from '../../../components/sidebar-selector.tsx'
 import {
   DropdownMenuGroup,
@@ -15,6 +16,7 @@ import { useCompanies } from '../hooks/use-companies.ts'
  * to, the ones the Hub lists as open to them (web W30). Alone in one company, only its name.
  */
 export function CompanySwitcher({ current }: { current: CompanyId }) {
+  const { t } = useTranslation('identity')
   const { company } = useSuspenseQuery(companyQuery(current)).data
   const { data } = useCompanies()
   const others = data?.companies.filter((row) => row.company.id !== current) ?? []
@@ -22,11 +24,11 @@ export function CompanySwitcher({ current }: { current: CompanyId }) {
     <SidebarSelector
       icon={company.name.trim().charAt(0).toUpperCase()}
       title={company.name}
-      label={`Trocar de empresa. Agora: ${company.name}`}
+      label={t('switcher.switch', { name: company.name })}
     >
       {others.length === 0 ? undefined : (
         <DropdownMenuGroup>
-          <DropdownMenuLabel>Suas empresas</DropdownMenuLabel>
+          <DropdownMenuLabel>{t('switcher.yours')}</DropdownMenuLabel>
           {data?.companies.map((row) => (
             <DropdownMenuLinkItem
               key={row.company.id}

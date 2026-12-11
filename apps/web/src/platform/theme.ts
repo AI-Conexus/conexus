@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { z } from 'zod'
+import { i18n } from './i18n.ts'
 import { pageStorage } from './storage.ts'
 
 /** What the person picked: a theme, or to follow the system (design V9). */
@@ -8,9 +9,15 @@ export type ThemeChoice = z.infer<typeof ThemeChoice>
 
 /** The three choices' words, in the account menu's order (design V9). */
 export const THEME_LABELS: Record<ThemeChoice, string> = {
-  light: 'Claro',
-  dark: 'Escuro',
-  system: 'Como o sistema',
+  get light() {
+    return i18n.t('theme.light')
+  },
+  get dark() {
+    return i18n.t('theme.dark')
+  },
+  get system() {
+    return i18n.t('theme.system')
+  },
 }
 
 const STORAGE_KEY = 'conexus-theme'

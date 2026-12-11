@@ -1,6 +1,7 @@
 import { MicIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { cn } from '../platform/cn.ts'
 import { Button } from './ui/button.tsx'
 
@@ -54,6 +55,7 @@ export function SpeechInput(props: {
   onInterim: (text: string) => void
   onError: (error: DictationError) => void
 }): ReactNode | null {
+  const { t } = useTranslation('common')
   const [Recognition] = useState(
     () => globalThis.SpeechRecognition ?? globalThis.webkitSpeechRecognition,
   )
@@ -98,7 +100,7 @@ export function SpeechInput(props: {
     <Button
       variant="ghost"
       size="icon"
-      aria-label="Ditar"
+      aria-label={t('speech.dictate')}
       aria-pressed={listening}
       disabled={!ready}
       className={cn('aria-pressed:text-danger', className)}

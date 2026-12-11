@@ -1,6 +1,7 @@
-import { APP_OPEN_PATH, Email, FAILURES, PASSWORD_LENGTH } from '@conexus/hub-api'
+import { APP_OPEN_PATH, Email, PASSWORD_LENGTH } from '@conexus/hub-api'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useRouter } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import {
   Form,
@@ -13,6 +14,8 @@ import {
 import { PageHeader } from '../../../components/page-header.tsx'
 import { buttonVariants } from '../../../components/ui/button.tsx'
 import { Notice } from '../../../components/ui/notice.tsx'
+import { failureAction, failurePhrase } from '../../../platform/failure-sentence.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import { sessionQuery, signIn } from '../api/queries.ts'
 
 const SIGN_IN = z.object({ email: Email, password: z.string().min(1).max(PASSWORD_LENGTH.max) })
@@ -43,10 +46,12 @@ export function goBack(back: string) {
 type SignInReason = 'signed-out' | 'session-ended' | 'password-set' | 'password-changed'
 
 const NOTICES: Record<SignInReason, string> = {
-  'signed-out': 'Você saiu do Conexus.',
-  'session-ended': `${FAILURES.SESSION_REQUIRED.phrase} ${FAILURES.SESSION_REQUIRED.action}`,
-  'password-set': 'Senha criada. Entre com ela.',
-  'password-changed': 'Senha trocada. Entre com a nova senha.',
+  'signed-out': i18n.t('identity:signInForm.signedOut'),
+  get 'session-ended'() {
+    return `${failurePhrase('SESSION_REQUIRED')} ${failureAction('SESSION_REQUIRED')}`
+  },
+  'password-set': i18n.t('identity:signInForm.passwordSet'),
+  'password-changed': i18n.t('identity:signInForm.passwordChanged'),
 }
 
 // base-ui's select keeps a hidden `aria-hidden` input that hands focus to its trigger.
@@ -76,6 +81,7 @@ export function SignInForm(props: {
   redirect: string | undefined
   email?: string
 }) {
+  const { t } = useTranslation('identity')
   const queryClient = useQueryClient()
   const router = useRouter()
   const send = useMutation(signIn)
@@ -110,29 +116,29 @@ export function SignInForm(props: {
     <section className="flex w-full flex-col gap-lg">
       {props.reason && <Notice>{NOTICES[props.reason]}</Notice>}
       <PageHeader
-        title="Entrar no Conexus"
-        description={<p className="text-text-2">Use o seu e-mail de trabalho.</p>}
+        title={t('signInForm.title')}
+        description={<p className="text-text-2">{t('signInForm.text')}</p>}
       />
       <Form form={form} onSubmit={submit}>
         <TextField
           name="email"
-          label="E-mail"
+          label={t('email')}
           type="email"
           autoComplete="username"
-          invalid="Escreva um e-mail."
+          invalid={t('emailMissing')}
         />
         <TextField
           name="password"
-          label="Senha"
+          label={t('password')}
           type="password"
           autoComplete="current-password"
-          invalid="Escreva a senha."
+          invalid={t('signInForm.passwordMissing')}
         />
         <FormAlert />
-        <SubmitButton idle="Entrar" pending="Entrando…" />
+        <SubmitButton idle={t('signIn')} pending={t('signInForm.signingIn')} />
       </Form>
       <Link to="/forgot-password" className={buttonVariants({ variant: 'ghost' })}>
-        Esqueci minha senha
+        {t('forgot.title')}
       </Link>
     </section>
   )

@@ -1,5 +1,6 @@
 import type { Next } from '@conexus/hub-api'
 import { Link } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 
 /**
  * The links that move along a list kept in the address (web W18): the page that follows, and the
@@ -12,6 +13,7 @@ export function Pager(props: {
   page: string | undefined
   list: string
 }) {
+  const { t } = useTranslation('common')
   function toPage(page: string | undefined, label: string) {
     return (
       <Link
@@ -25,8 +27,8 @@ export function Pager(props: {
   }
   return (
     <div className="flex gap-lg text-label">
-      {props.page !== undefined && toPage(undefined, 'Primeira página')}
-      {props.next.kind === 'MORE' && toPage(props.next.page, 'Ver mais')}
+      {props.page !== undefined && toPage(undefined, t('pager.first'))}
+      {props.next.kind === 'MORE' && toPage(props.next.page, t('pager.more'))}
     </div>
   )
 }

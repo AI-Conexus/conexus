@@ -2,6 +2,7 @@ import type { AppCell, AppTableName, CompanyId, ProjectId } from '@conexus/hub-a
 import { FAILURES } from '@conexus/hub-api'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import { SectionTitle } from '../../../components/list.tsx'
 import { Pager } from '../../../components/pager.tsx'
 import { Empty, RouteReadFailure } from '../../../components/states.tsx'
@@ -15,17 +16,21 @@ import {
   TableRow,
 } from '../../../components/ui/table.tsx'
 import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import { useIsMobile } from '../../../platform/use-mobile.ts'
 import { appRowsQuery } from '../api/queries.ts'
 
-const NO_ROWS = 'Esta tabela ainda não tem linhas.'
+const NO_ROWS = i18n.t('apps:rows.empty')
 
 /** One cell: the text the database wrote, with "…" when it was cut, or a faint dash that a reader hears as "sem valor". */
+const NO_VALUE_MARK = '—'
+
 function Cell({ cell }: { cell: AppCell }) {
+  const { t } = useTranslation('apps')
   if (cell === null) {
     return (
-      <span role="img" aria-label="sem valor" className="text-text-2">
-        —
+      <span role="img" aria-label={t('rows.noValue')} className="text-text-2">
+        {NO_VALUE_MARK}
       </span>
     )
   }
@@ -39,6 +44,7 @@ export function DataRows(props: {
   table: AppTableName
   page: string | undefined
 }) {
+  const { t } = useTranslation('apps')
   const { companyId, projectId, table, page } = props
   const { data } = useSuspenseQuery(appRowsQuery(companyId, projectId, table, page))
   const phone = useIsMobile()
@@ -55,7 +61,7 @@ export function DataRows(props: {
           params={{ companyId, projectId }}
           className="text-label"
         >
-          ‹ Tabelas
+          {t('rows.backToTables')}
         </Link>
       )}
       <SectionTitle>{table}</SectionTitle>

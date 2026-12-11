@@ -1,6 +1,7 @@
 import type { CompanyId } from '@conexus/hub-api'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import { Stamp } from '../../../components/block.tsx'
 import { Card } from '../../../components/ui/card.tsx'
 import { dayOf } from '../../../platform/dates.ts'
@@ -20,6 +21,7 @@ import { NewProjectDialog } from './new-project-dialog.tsx'
  * it was created, each opening its Projeto, with its app's state in words.
  */
 export function ProjectCards(props: { companyId: CompanyId; page: string | undefined }) {
+  const { t } = useTranslation('projects')
   const { companyId } = props
   const { projects } = useSuspenseQuery(projectsQuery(companyId, props.page)).data
   if (projects.length === 0) return <NoProjects companyId={companyId} />
@@ -47,7 +49,7 @@ export function ProjectCards(props: { companyId: CompanyId; page: string | undef
                   </span>
                   <Stamp tone={projectStateTone(state)}>{projectStateText(state)}</Stamp>
                   <span className="text-label text-text-2">
-                    Criado em {dayOf(project.createdAt)}
+                    {t('createdOn', { createdAt: dayOf(project.createdAt) })}
                   </span>
                 </span>
               </Link>

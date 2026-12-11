@@ -8,16 +8,17 @@ import {
   NetworkSettings,
 } from '../../../../../hub/network/components/page.tsx'
 import { readOrNotFound } from '../../../../../platform/hub.ts'
+import { i18n } from '../../../../../platform/i18n.ts'
 
 export const Route = createFileRoute('/_app/companies/$companyId_/settings/network')({
   staticData: {
     section: {
       group: 'company',
-      label: 'Internet',
+      label: i18n.t('network:title'),
       icon: GlobeIcon,
-      summary: 'Os sites que as máquinas dos agentes alcançam.',
+      summary: i18n.t('network:sectionText'),
       order: 47,
-      keywords: ['internet', 'domínio', 'rede', 'site'],
+      keywords: ['internet', i18n.t('network:keywordDomain'), 'rede', 'site'],
     },
   },
   loader: async ({ context, params }) => {
