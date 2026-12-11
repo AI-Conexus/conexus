@@ -44,7 +44,10 @@ names; it asks a person only for what it cannot do or judge.
    only for a state their sweep lacks. Record console errors and CSP reports.
 6. Open every capture beside its named design or wireframe in the card. Write one entry per
    defect (screen, state, width, theme, what is wrong, what it breaks, the capture), labelled by
-   [delivery L12](../../references/delivery.md).
+   [delivery L12](../../references/delivery.md). An element of the approved capture that the build
+   lacks and the parity sheet does not put out is a finding even when no criterion names it:
+   Fechamento, or Bloqueia when it hides what the person needs to act. "The criteria do not ask for
+   it" is no verdict.
 7. Explore for up to 30 minutes as a first-time user who never read the card, on the step's
    screens and the paths into them: each field empty, spaced, 300 characters, accented, emoji and
    `<b>`; a double submit; back, refresh, a bookmark after logout; two tabs saving in turn; a slow
@@ -90,33 +93,7 @@ information only: neither passes nor fails it, and there is no spend cap.
 
 ## What it produces
 
-Captures in the task folder, named `<criterion>-<state>-<width>-<theme>.png`. They never enter the repository (delivery L21). One comment on
-the pull request, or on the card for the whole card:
-
-```markdown
-QA of <head commit>. Captures opened: <n> of <n>, in the task folder.
-
-## Use script
-<commit or version, address; the validation report's line for each scenario>
-
-## Seen
-<action or state, and what the screen showed>
-
-## Explored
-<each probe of step 7, and what happened>
-
-## Read only
-<what was checked in code or logs, not on screen>
-
-## Not proved
-<each state or criterion not induced, and why>
-
-## Findings
-1. <Bloqueia | Fechamento | Issue futura> <screen, state, width, theme>: <what is wrong>.
-   Breaks: <rule id, criterion or loss>. Capture: <file>.
-```
-
-"No findings" only beside that count.
+Captures and one comment, in the format of [the report](references/report.md).
 
 ## Stop and ask
 

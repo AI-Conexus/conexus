@@ -10,6 +10,10 @@ which of its commands, hooks and configuration Conexus allows.
   outside `apps/web/src/components/` that a piece there already draws, or a new piece without its
   showcase entry and its `DESIGN.md` line, is a finding. Open the showcase (`/pieces`) in both
   themes beside the screens.
+- Read the pull request's parity rows and open each pair of captures. A changed screen without
+  them, or an element of the sheet missing with no card line, is a finding. Drive the browser
+  where a pair leaves doubt. A replaced screen still reachable is a Bloqueia: search the route tree and the links for
+  its old path, because knip does not see routes.
 - Open the screen the founder approved (the chosen design or the proposal's prototype) beside the
   built one and compare them element by element: each element it draws (logo, name, pill,
   coloured dot, badge) is in the build, or the card records why not. A criterion's text is not the
