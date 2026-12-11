@@ -20,6 +20,7 @@ import {
   ProjectRailNav,
 } from '../../../../hub/projects/components/project-rail.tsx'
 import { rememberProject } from '../../../../hub/projects/components/recent-projects.tsx'
+import { i18n } from '../../../../platform/i18n.ts'
 
 export const Route = createFileRoute('/_app/companies/$companyId')({
   ...companyEntry,
@@ -81,7 +82,9 @@ function HouseFrame() {
   useEffect(() => {
     if (projectId !== undefined) rememberProject({ personId: person.id, companyId, projectId })
   }, [person.id, companyId, projectId])
-  const inData = useMatches({ select: (matches) => matches.at(-1)?.staticData.place === 'Dados' })
+  const inData = useMatches({
+    select: (matches) => matches.at(-1)?.staticData.place === i18n.t('copies:title'),
+  })
   const menuNote = unreadNote(useUnread(companyId))
   const foot = (
     <>

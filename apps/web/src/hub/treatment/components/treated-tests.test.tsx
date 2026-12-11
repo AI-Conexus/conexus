@@ -152,6 +152,6 @@ test('com a receita antiga a aba diz a frase de hoje, sem os testes', async () =
   })
 
   const page = await panel()
-  expect(await page.findByText('Apague e crie o lago de novo na Central para tratar')).toBeTruthy()
+  expect(await page.findByText('Apague e crie o lake de novo na Central para tratar')).toBeTruthy()
   expect(page.queryByRole('listitem')).toBeNull()
 })

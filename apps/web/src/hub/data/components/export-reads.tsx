@@ -8,10 +8,10 @@ import { Dialog, DialogContent, DialogTrigger } from '../../../components/ui/dia
 import { Field, FieldLabel } from '../../../components/ui/field.tsx'
 import { Input } from '../../../components/ui/input.tsx'
 import { sentenceOf } from '../../../platform/hub.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import { exportReads } from '../api/queries.ts'
-import type { ReadNames } from '../text.ts'
-import { TEXT } from '../text.ts'
 import { readsCsv, saveCsv } from '../utils/csv.ts'
+import type { ReadNames } from '../utils/read-sentences.ts'
 
 /** A day as the date field holds it, `YYYY-MM-DD`, in the browser's zone. */
 function dayOf(date: Date): string {
@@ -83,12 +83,12 @@ export function ExportReads(props: {
       }}
     >
       <DialogTrigger render={<Button disabled={props.disabled} />}>
-        {TEXT.exportTitle}
+        {i18n.t('data:export.title')}
       </DialogTrigger>
-      <DialogContent title={TEXT.exportTitle} description={TEXT.exportAbout}>
+      <DialogContent title={i18n.t('data:export.title')} description={i18n.t('data:export.about')}>
         <div className="grid grid-cols-2 gap-md">
           <Field>
-            <FieldLabel htmlFor="export-from">{TEXT.from}</FieldLabel>
+            <FieldLabel htmlFor="export-from">{i18n.t('data:export.from')}</FieldLabel>
             <Input
               id="export-from"
               type="date"
@@ -99,7 +99,7 @@ export function ExportReads(props: {
             />
           </Field>
           <Field>
-            <FieldLabel htmlFor="export-to">{TEXT.to}</FieldLabel>
+            <FieldLabel htmlFor="export-to">{i18n.t('data:export.to')}</FieldLabel>
             <Input
               id="export-to"
               type="date"
@@ -110,10 +110,10 @@ export function ExportReads(props: {
             />
           </Field>
         </div>
-        {send.data?.complete === false && <p>{TEXT.cut}</p>}
+        {send.data?.complete === false && <p>{i18n.t('data:export.cut')}</p>}
         <div className="flex flex-wrap items-center gap-md">
           <Button variant="primary" disabled={!valid || send.isPending} onClick={exported}>
-            {send.isPending ? TEXT.exporting : TEXT.exportTitle}
+            {send.isPending ? i18n.t('data:export.exporting') : i18n.t('data:export.title')}
           </Button>
           {send.isError && <Alert tone="danger">{sentenceOf(send.error)}</Alert>}
         </div>

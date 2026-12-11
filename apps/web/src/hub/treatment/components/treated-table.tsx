@@ -18,27 +18,12 @@ import { Badge } from '../../../components/ui/badge.tsx'
 import { Separator } from '../../../components/ui/separator.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { HubFailure } from '../../../platform/hub.ts'
-import { textOf } from '../../../platform/i18n.ts'
+import { i18n, textOf } from '../../../platform/i18n.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
 import { treatmentModelQuery, useTreatedTables } from '../api/queries.ts'
-import { isBad, noteOf, swapFailed } from '../tests-text.ts'
-import {
-  ACTIVE,
-  activeValue,
-  DATA_PAGE,
-  LAST_RUN,
-  NO_ACCESS,
-  NO_ACTIVE,
-  NO_READER,
-  NOT_HERE_ANYMORE,
-  NOTHING_READ,
-  PROPOSAL,
-  READ_FAILED,
-  runText,
-  TABS,
-  versionLine,
-} from '../text.ts'
 import { useMay } from '../utils/may.ts'
+import { isBad, noteOf, swapFailed } from '../utils/quality-sentences.ts'
+import { activeValue, runText, tabName, versionLine } from '../utils/run-sentences.ts'
 import { BusinessTab, TreatedTab } from '../utils/tabs.ts'
 import { Approve, Reads, Sql } from './approve.tsx'
 import { ProposeChange } from './new-treatment.tsx'
@@ -59,7 +44,7 @@ function Path(props: { companyId: CompanyId; layer: Layer; here?: string | undef
     <ObjectPath
       links={[
         <Link key="data" to="/companies/$companyId/data" params={{ companyId }}>
-          {DATA_PAGE}
+          {i18n.t('treatment:dataPage')}
         </Link>,
         <Link key="layer" to="/companies/$companyId/data" params={{ companyId }} search={{ layer }}>
           {layerName(layer === 'treated' ? 'silver' : 'gold')}
@@ -76,11 +61,11 @@ function failure(run: ModelRunView | null | undefined): string {
 }
 
 /** The tabs of a page in the order its address names them, each with its label and its panel. */
-function tabsOf<Name extends keyof typeof TABS>(
+function tabsOf<Name extends Parameters<typeof tabName>[0]>(
   names: readonly Name[],
   panels: Record<Name, ReactNode>,
 ): ObjectTab<Name>[] {
-  return names.map((id) => ({ id, label: TABS[id], content: panels[id] }))
+  return names.map((id) => ({ id, label: tabName(id), content: panels[id] }))
 }
 
 /** The tabs while the page loads: the strip of tabs and the body under it. */
@@ -129,7 +114,7 @@ function TreatedBody(props: { companyId: CompanyId; table: Treated; path: ReactN
         overview: (
           <dl className="flex flex-col">
             {!swapFailed(table) && (
-              <Fact label={LAST_RUN}>
+              <Fact label={i18n.t('treatment:lastRun')}>
                 <span className={failure(table.lastRun)}>{runText(table.lastRun)}</span>
               </Fact>
             )}
@@ -146,10 +131,12 @@ function TreatedBody(props: { companyId: CompanyId; table: Treated; path: ReactN
           <Refs
             companyId={companyId}
             refs={[{ layer: 'bronze', table: table.name }]}
-            none={NOTHING_READ}
+            none={i18n.t('treatment:nothingRead')}
           />
         ),
-        readBy: <Refs companyId={companyId} refs={table.readBy} none={NO_READER} />,
+        readBy: (
+          <Refs companyId={companyId} refs={table.readBy} none={i18n.t('treatment:noReader')} />
+        ),
       })}
       tab={tab}
       onTab={(next) => void navigate({ search: { tab: next }, replace: true })}
@@ -167,7 +154,7 @@ export function TreatedTablePage() {
   )
   const way = <Path companyId={companyId} layer="treated" here={table && textOf(table.label)} />
   const failed = treated.isError && (
-    <ReadFailure text={READ_FAILED} onRetry={() => void treated.refetch()} />
+    <ReadFailure text={i18n.t('treatment:readFailed')} onRetry={() => void treated.refetch()} />
   )
   if (may.proposeTreatment && table !== undefined) {
     const path = (
@@ -180,12 +167,12 @@ export function TreatedTablePage() {
   }
   return (
     <ObjectColumn path={way}>
-      {!may.proposeTreatment && <p className="font-medium">{NO_ACCESS}</p>}
+      {!may.proposeTreatment && <p className="font-medium">{i18n.t('treatment:noAccess')}</p>}
       {may.proposeTreatment && (
         <>
           {treated.isPending && <TabsSkeleton />}
           {failed}
-          {treated.isSuccess && <Empty>{NOT_HERE_ANYMORE}</Empty>}
+          {treated.isSuccess && <Empty>{i18n.t('treatment:notHereAnymore')}</Empty>}
         </>
       )}
     </ObjectColumn>
@@ -253,9 +240,11 @@ function ModelBody(props: {
         overview: (
           <div className="flex flex-col gap-lg">
             <dl className="flex flex-col">
-              <Fact label={ACTIVE}>{active === null ? NO_ACTIVE : activeValue(active)}</Fact>
+              <Fact label={i18n.t('treatment:active')}>
+                {active === null ? i18n.t('treatment:noActive') : activeValue(active)}
+              </Fact>
               {active !== null && !(entry !== undefined && swapFailed(entry)) && (
-                <Fact label={LAST_RUN}>
+                <Fact label={i18n.t('treatment:lastRun')}>
                   <span className={failure(entry?.lastRun)}>{runText(entry?.lastRun ?? null)}</span>
                 </Fact>
               )}
@@ -263,7 +252,7 @@ function ModelBody(props: {
             {proposal !== null && (
               <div className="flex flex-col gap-sm">
                 <Badge tone="warning" className="w-fit">
-                  {PROPOSAL}
+                  {i18n.t('treatment:proposal')}
                 </Badge>
                 <Reads companyId={companyId} inputs={proposal.inputs} />
               </div>
@@ -278,15 +267,31 @@ function ModelBody(props: {
             action={propose}
           />
         ),
-        from: <Refs companyId={companyId} refs={shown?.inputs ?? []} none={NOTHING_READ} />,
-        readBy: <Refs companyId={companyId} refs={entry?.readBy ?? []} none={NO_READER} />,
+        from: (
+          <Refs
+            companyId={companyId}
+            refs={shown?.inputs ?? []}
+            none={i18n.t('treatment:nothingRead')}
+          />
+        ),
+        readBy: (
+          <Refs
+            companyId={companyId}
+            refs={entry?.readBy ?? []}
+            none={i18n.t('treatment:noReader')}
+          />
+        ),
         versions: (
           <List>
             {data.versions.map((version) => (
               <Row key={version.number}>
                 <div className="flex flex-wrap items-center gap-x-md gap-y-xs px-sm py-md">
-                  <span className="font-medium">v{version.number}</span>
-                  {version.number === active?.number && <Badge tone="success">{ACTIVE}</Badge>}
+                  <span className="font-medium">
+                    {i18n.t('treatment:version.number', { number: version.number })}
+                  </span>
+                  {version.number === active?.number && (
+                    <Badge tone="success">{i18n.t('treatment:active')}</Badge>
+                  )}
                   <span className="text-text-2">{versionLine(version)}</span>
                 </div>
               </Row>
@@ -313,7 +318,7 @@ export function BusinessModelPage() {
   )
   const way = <Path companyId={companyId} layer="business" here={model.data?.name} />
   const failed = model.isError && (
-    <ReadFailure text={READ_FAILED} onRetry={() => void model.refetch()} />
+    <ReadFailure text={i18n.t('treatment:readFailed')} onRetry={() => void model.refetch()} />
   )
   if (may.proposeTreatment && model.data !== undefined) {
     const path = (
@@ -334,7 +339,7 @@ export function BusinessModelPage() {
   }
   return (
     <ObjectColumn path={way}>
-      {!may.proposeTreatment && <p className="font-medium">{NO_ACCESS}</p>}
+      {!may.proposeTreatment && <p className="font-medium">{i18n.t('treatment:noAccess')}</p>}
       {may.proposeTreatment && (
         <>
           {model.isPending && <TabsSkeleton />}

@@ -6,6 +6,7 @@ import { SectionTitle } from '../../../components/list.tsx'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { Empty, ReadFailure } from '../../../components/states.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
+import { i18n } from '../../../platform/i18n.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
 import { ConnectorLogo } from '../../connectors/components/logo.tsx'
@@ -14,16 +15,7 @@ import { runningForText } from '../../connectors/utils/lake-sentences.ts'
 import { BusinessLayer } from '../../treatment/components/business-layer.tsx'
 import { TreatedLayer } from '../../treatment/components/treated-layer.tsx'
 import { lakeTablesListQuery } from '../api/lake-queries.ts'
-import {
-  CATALOG_FAILED,
-  DATA_INTRO,
-  DATA_TITLE,
-  LINK_SYSTEM,
-  lakeGroupText,
-  NO_SYSTEM,
-  NO_SYSTEM_HINT,
-  NO_TABLE_OF_ROLE,
-} from '../text.ts'
+import { lakeGroupText } from '../utils/copied-table-sentences.ts'
 import { connectionsOfData } from '../utils/data-systems.ts'
 import { useMay } from '../utils/member.ts'
 import { DataLayer, LAKE_LAYER_OF } from '../utils/search.ts'
@@ -33,21 +25,21 @@ import { LakeList } from './lake-list.tsx'
 function NoSystem({ companyId }: { companyId: CompanyId }) {
   return (
     <div className="flex flex-col items-start gap-sm">
-      <p className="font-medium">{NO_SYSTEM}</p>
-      <Empty>{NO_SYSTEM_HINT}</Empty>
+      <p className="font-medium">{i18n.t('copies:noSystem')}</p>
+      <Empty>{i18n.t('copies:noSystemHint')}</Empty>
       <Link
         to="/companies/$companyId/integrations"
         params={{ companyId }}
         className="text-text-2 underline underline-offset-2"
       >
-        {LINK_SYSTEM}
+        {i18n.t('copies:linkSystem')}
       </Link>
     </div>
   )
 }
 
 function NoTableOfRole() {
-  return <p className="font-medium">{NO_TABLE_OF_ROLE}</p>
+  return <p className="font-medium">{i18n.t('copies:noTableOfRole')}</p>
 }
 
 /** The **Bronze** layer: the lake tables the person reads, by the connection that copies them. */
@@ -58,7 +50,9 @@ function SystemsLayer({ companyId }: { companyId: CompanyId }) {
   if (connections.isPending || lake.isPending) return <Skeleton className="h-24 w-full" />
   if (connections.isError || lake.isError) {
     const failed = connections.isError ? connections : lake
-    return <ReadFailure text={CATALOG_FAILED} onRetry={() => void failed.refetch()} />
+    return (
+      <ReadFailure text={i18n.t('copies:catalogFailed')} onRetry={() => void failed.refetch()} />
+    )
   }
   const { connectors } = connections.data
   const groups = connectionsOfData(
@@ -131,8 +125,8 @@ export function DataPage(props: { companyId: CompanyId; layer: DataLayer }) {
   return (
     <div className="mx-auto flex w-full max-w-page flex-col gap-xl">
       <PageHeader
-        title={DATA_TITLE}
-        description={<p className="max-w-message text-text-2">{DATA_INTRO}</p>}
+        title={i18n.t('copies:title')}
+        description={<p className="max-w-message text-text-2">{i18n.t('copies:intro')}</p>}
       />
       {lake !== null && <LayerHeading layer={lake} />}
       {layer === DataLayer.enum.raw && <SystemsLayer companyId={companyId} />}

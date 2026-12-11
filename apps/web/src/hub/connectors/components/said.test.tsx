@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { i18n } from '../../../platform/i18n.ts'
 import { nativeText } from '../utils/connection-sentences.ts'
-import { connectionOf, REFUSAL } from '../utils/fixtures.ts'
+import { connectionOf, REFUSAL } from '../utils/test-fixtures.ts'
 import { Refused } from './said.tsx'
 
 test('um teste recusado por chaves é um alerta só, com a frase das chaves e a resposta do sistema', () => {

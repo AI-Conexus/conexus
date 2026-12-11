@@ -6,7 +6,7 @@ import { i18n } from '../../../platform/i18n.ts'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
 import type { Answers, View } from '../test-hub.tsx'
 import { connectionsHub, mount, openIntegrations, PAGE, pageOf, viewOf } from '../test-hub.tsx'
-import { connectionOf, SANKHYA } from '../utils/fixtures.ts'
+import { connectionOf, SANKHYA } from '../utils/test-fixtures.ts'
 
 const server = hubServer()
 const MEMBER_SENTENCE = 'Só o dono ou um administrador liga, testa e desliga.'

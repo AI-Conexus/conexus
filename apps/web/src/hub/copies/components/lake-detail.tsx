@@ -6,13 +6,13 @@ import { ObjectColumn, ObjectPage, ObjectPath } from '../../../components/object
 import type { PageHeaderProps } from '../../../components/page-header.tsx'
 import { Empty, ReadFailure } from '../../../components/states.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
-import { textOf } from '../../../platform/i18n.ts'
+import { i18n, textOf } from '../../../platform/i18n.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
 import { RunBadge } from '../../connectors/components/run-badge.tsx'
 import { connectorName } from '../../connectors/utils/connection-sentences.ts'
 import { lakeTablesListQuery } from '../api/lake-queries.ts'
-import { CATALOG_FAILED, DATA_TITLE, lakeOfText, NOT_COPIED_ANYMORE, TABLE_TABS } from '../text.ts'
+import { lakeOfText, tableTabName } from '../utils/copied-table-sentences.ts'
 import { useMay } from '../utils/member.ts'
 import { LakeTab } from '../utils/search.ts'
 import { Runs } from './lake-runs.tsx'
@@ -26,7 +26,7 @@ function Path({ companyId, here }: { companyId: CompanyId; here?: string }) {
     <ObjectPath
       links={[
         <Link key="data" to="/companies/$companyId/data" params={{ companyId }}>
-          {DATA_TITLE}
+          {i18n.t('copies:title')}
         </Link>,
         <Link
           key="layer"
@@ -42,6 +42,8 @@ function Path({ companyId, here }: { companyId: CompanyId; here?: string }) {
   )
 }
 
+const SEPARATOR = ' · '
+
 /** The table's label first, then its name in the lake and where it came from, then how its last round ended. */
 function headerOf(table: LakeTableSummary, system: string): PageHeaderProps {
   return {
@@ -51,7 +53,7 @@ function headerOf(table: LakeTableSummary, system: string): PageHeaderProps {
       <p className="flex flex-wrap items-center gap-x-md gap-y-xs">
         <span className="wrap-anywhere font-mono text-fact">{table.name}</span>
         <span className="font-mono text-fact text-text-2">
-          {system} · {table.source}
+          {[system, table.source].join(SEPARATOR)}
         </span>
         <RunBadge run={table.lastRun} />
       </p>
@@ -89,7 +91,7 @@ function Page(props: {
     <ObjectPage
       path={<Path companyId={companyId} here={textOf(table.label)} />}
       header={headerOf(table, system)}
-      tabs={LakeTab.options.map((id) => ({ id, label: TABLE_TABS[id], content: content[id] }))}
+      tabs={LakeTab.options.map((id) => ({ id, label: tableTabName(id), content: content[id] }))}
       tab={tab}
       onTab={(next) => void navigate({ search: { tab: next }, replace: true })}
     />
@@ -105,13 +107,15 @@ export function LakeDetail() {
   if (lake.isPending || connections.isPending) return <Skeleton className="h-24 w-full" />
   if (lake.isError || connections.isError) {
     const retry = lake.isError ? lake : connections
-    return <ReadFailure text={CATALOG_FAILED} onRetry={() => void retry.refetch()} />
+    return (
+      <ReadFailure text={i18n.t('copies:catalogFailed')} onRetry={() => void retry.refetch()} />
+    )
   }
   const table = lake.data.find((one) => one.id === tableId)
   if (table === undefined) {
     return (
       <ObjectColumn path={<Path companyId={companyId} />}>
-        <Empty>{NOT_COPIED_ANYMORE}</Empty>
+        <Empty>{i18n.t('copies:notCopiedAnymore')}</Empty>
       </ObjectColumn>
     )
   }

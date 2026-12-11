@@ -4,12 +4,14 @@ import type { LayerColumn } from '../../../components/layer-list.tsx'
 import { LayerList, RowLink } from '../../../components/layer-list.tsx'
 import { Empty } from '../../../components/states.tsx'
 import { count } from '../../../platform/dates.ts'
-import { textOf } from '../../../platform/i18n.ts'
+import { i18n, textOf } from '../../../platform/i18n.ts'
 import { useIsMobile } from '../../../platform/use-mobile.ts'
 import { RunBadge } from '../../connectors/components/run-badge.tsx'
 import { intervalText, labelOf, runFailureText } from '../../connectors/utils/lake-run-sentences.ts'
-import { LAKE_LIST_COLUMNS, NO_TABLE_COPIED, NO_VALUE } from '../text.ts'
+import { lakeListColumns, NO_VALUE } from '../utils/copied-table-sentences.ts'
 import { endedText } from './lake-state.tsx'
+
+const SEPARATOR = ' · '
 
 function rowsText(rows: number | null): string {
   return rows === null ? NO_VALUE : count(rows)
@@ -31,7 +33,7 @@ function Label(props: {
         {phone && <RunBadge run={table.lastRun} />}
       </span>
       <span className="wrap-anywhere font-mono text-fact text-text-2">
-        {table.name} · {system} · {table.source}
+        {[table.name, system, table.source].join(SEPARATOR)}
       </span>
       {failed !== null && (
         <span className="text-text-2">
@@ -41,8 +43,11 @@ function Label(props: {
       {phone && (
         <span className="text-text-2 tabular-nums">
           {table.lastRun?.outcome === 'RUNNING'
-            ? `${rowsText(table.rows)} linhas no lago`
-            : `${endedText(table.lastRun)} · ${rowsText(table.rows)} linhas`}
+            ? i18n.t('copies:list.rowsInLake', { rows: rowsText(table.rows) })
+            : i18n.t('copies:list.endedRows', {
+                ended: endedText(table.lastRun),
+                rows: rowsText(table.rows),
+              })}
         </span>
       )}
     </span>
@@ -53,7 +58,7 @@ function columnsOf(
   tables: readonly LakeTableSummary[],
   system: string,
 ): readonly LayerColumn<LakeTableSummary>[] {
-  const [table, run, rows, interval] = LAKE_LIST_COLUMNS
+  const [table, run, rows, interval] = lakeListColumns()
   return [
     {
       id: table,
@@ -111,7 +116,7 @@ export function LakeList(props: {
           params: { companyId: props.companyId, tableId: table.id },
         }).href
       }
-      empty={<Empty>{NO_TABLE_COPIED}</Empty>}
+      empty={<Empty>{i18n.t('copies:noTableCopied')}</Empty>}
     />
   )
 }

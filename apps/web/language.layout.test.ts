@@ -3,7 +3,9 @@ import { after, before, test } from 'node:test'
 import {
   getCompany,
   getLakeTablesOfConnection,
+  LakeTableSummary,
   listDataGrants,
+  listLakeTableRuns,
   listLakeTables,
   listTreatedTables,
 } from '@conexus/hub-api'
@@ -14,6 +16,7 @@ import { COMPANY } from './src/platform/fixtures.ts'
 import { mayOf } from './src/platform/test-may.ts'
 import { connectionOf, connectionPage, connectionsPage } from './sweep-connections.ts'
 import { central, OWNER, projectsPage } from './sweep-replies.ts'
+import { TREATMENT_STATES } from './sweep-treatment-states.ts'
 
 // The built screens in a real browser, in the language the browser asks for.
 const SIGNED_OUT: Replies = {
@@ -188,5 +191,71 @@ test('em inglês, Acessos: o título, o botão e o nome de uma ferramenta do con
   await page.getByRole('option', { name: 'Whole company' }).click()
   await page.getByRole('button', { name: 'Save the access to Matriz' }).waitFor()
   await page.getByRole('checkbox', { name: 'Orders' }).waitFor()
+  await page.close()
+})
+
+// A copied table whose kit says its label in both languages.
+const COPIED = LakeTableSummary.parse({
+  id: '11111111-1111-4111-8111-111111111111',
+  connection: { id: LINKED.id, name: 'Matriz', connector: 'sankhya' },
+  name: 'sankhya__notas',
+  label: { 'pt-BR': 'Notas e pedidos', en: 'Invoices and orders' },
+  source: 'TGFCAB',
+  mode: { kind: 'CHANGED', column: 'DTALTER', registry: false },
+  interval: '24h',
+  startDate: null,
+  rows: 118_402,
+  columns: [],
+  lastRun: null,
+  next: null,
+})
+
+const DATA_HUB: Replies = {
+  ...LINKED_HUB,
+  ...projectsPage(COMPANY.id),
+  [`GET /api/companies/${COMPANY.id}/lake-tables`]: ok(listLakeTables, [COPIED]),
+  [`GET /api/companies/${COMPANY.id}/lake-tables/${COPIED.id}/runs`]: ok(listLakeTableRuns, []),
+  [`GET /api/companies/${COMPANY.id}/data/treated`]: ok(listTreatedTables, {
+    lake: 'CURRENT',
+    lastRun: null,
+    tables: [],
+  }),
+}
+
+test('em inglês, Dados: o título, uma tabela e o grupo dela', async () => {
+  const page = await harness.open(`/companies/${COMPANY.id}/data`, {
+    viewport: DESKTOP,
+    replies: DATA_HUB,
+    locale: 'en-US',
+  })
+  await page.getByRole('heading', { name: 'Data', exact: true }).first().waitFor()
+  await page.getByText('Matriz · Lake · 1 table').first().waitFor()
+  await page.getByText('Invoices and orders').first().waitFor()
+  await page.close()
+})
+
+test('em inglês, uma tabela copiada: o título, o grupo e a aba das rodadas', async () => {
+  const page = await harness.open(`/companies/${COMPANY.id}/data/lake/${COPIED.id}`, {
+    viewport: DESKTOP,
+    replies: DATA_HUB,
+    locale: 'en-US',
+  })
+  await page.getByRole('heading', { name: 'Invoices and orders' }).waitFor()
+  await page.getByText('Matriz · Lake', { exact: true }).waitFor()
+  await page.getByRole('tab', { name: 'Runs' }).waitFor()
+  await page.close()
+})
+
+test('em inglês, uma tabela tratada: o título e o nome de uma coluna dela', async () => {
+  const state = TREATMENT_STATES.find((one) => one.name === 'Dados, a tabela tratada')
+  assert.ok(state, 'no sweep state of a treated table')
+  const page = await harness.open(state.path, {
+    viewport: DESKTOP,
+    replies: state.replies,
+    locale: 'en-US',
+  })
+  await page.getByRole('heading', { name: 'Invoices and orders' }).waitFor()
+  await page.getByRole('tab', { name: 'Columns' }).click()
+  await page.getByRole('table', { name: 'Table columns' }).getByText('Invoice key').waitFor()
   await page.close()
 })

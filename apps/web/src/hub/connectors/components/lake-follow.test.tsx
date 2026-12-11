@@ -4,8 +4,8 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { hubServer } from '../../../platform/test-hub.tsx'
 import type { Answers, View } from '../test-hub.tsx'
 import { connectionsHub, mount, pageOf, viewOf } from '../test-hub.tsx'
-import { connectionOf } from '../utils/fixtures.ts'
 import { copiedLake, RUNNING_ROUND } from '../utils/lake-fixtures.ts'
+import { connectionOf } from '../utils/test-fixtures.ts'
 
 const server = hubServer()
 const MATRIZ = connectionOf({ name: 'Matriz', state: 'ACTIVE' })

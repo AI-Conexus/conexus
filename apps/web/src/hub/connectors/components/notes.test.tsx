@@ -5,7 +5,7 @@ import { expect, test } from 'vitest'
 import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer } from '../../../platform/test-hub.tsx'
 import { connectionsHub, mount, pageOf, viewOf } from '../test-hub.tsx'
-import { connectionOf } from '../utils/fixtures.ts'
+import { connectionOf } from '../utils/test-fixtures.ts'
 
 const server = hubServer()
 const NOTE: ConnectionNote = {

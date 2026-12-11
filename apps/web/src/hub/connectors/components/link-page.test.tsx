@@ -12,7 +12,7 @@ import { expect, test } from 'vitest'
 import { Conexus, createConexus } from '../../../main.tsx'
 import { i18n } from '../../../platform/i18n.ts'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
-import { REFUSAL, SANKHYA } from '../utils/fixtures.ts'
+import { REFUSAL, SANKHYA } from '../utils/test-fixtures.ts'
 
 const server = hubServer()
 const SECRET = 'segredo-do-link'

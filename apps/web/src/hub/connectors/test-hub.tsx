@@ -20,9 +20,9 @@ import { Conexus, createConexus } from '../../main.tsx'
 import { ANA, COMPANY } from '../../platform/fixtures.ts'
 import type { hubServer } from '../../platform/test-hub.tsx'
 import { companyRead, memberView, refusal, sessionRead } from '../../platform/test-hub.tsx'
-import { connectionOf, SANKHYA, workingOf } from './utils/fixtures.ts'
 import type { LakeView } from './utils/lake-fixtures.ts'
 import { applied, NO_LAKE, RUNNING_ROUND, stopOpenRound } from './utils/lake-fixtures.ts'
+import { connectionOf, SANKHYA, workingOf } from './utils/test-fixtures.ts'
 
 const LinkBody = z.object({ name: z.string() })
 const BASE = `*/api/companies/${COMPANY.id}`

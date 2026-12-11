@@ -6,7 +6,7 @@ import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer } from '../../../platform/test-hub.tsx'
 import { EDGE_CUT_MS, TEST_WAIT_MS } from '../api/queries.ts'
 import { connectionsHub, mount, pageOf, viewOf } from '../test-hub.tsx'
-import { connectionOf, MERCADO_LIVRE, REFUSAL, SANKHYA, workingOf } from '../utils/fixtures.ts'
+import { connectionOf, MERCADO_LIVRE, REFUSAL, SANKHYA, workingOf } from '../utils/test-fixtures.ts'
 
 const server = hubServer()
 const TESTED = '2026-10-29T14:02:00.000Z'

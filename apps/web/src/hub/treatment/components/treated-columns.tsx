@@ -1,7 +1,7 @@
 import type { TreatedTable } from '@conexus/hub-api'
 import { ColumnsTable } from '../../../components/columns-table.tsx'
-import { textOf } from '../../../platform/i18n.ts'
-import { COLUMN_COLUMNS, COLUMNS_LABEL } from '../text.ts'
+import { i18n, textOf } from '../../../platform/i18n.ts'
+import { columnColumns } from '../utils/run-sentences.ts'
 
 export type Treated = Extract<TreatedTable, { layer: 'silver' }>
 
@@ -12,5 +12,11 @@ export function Columns({ table }: { table: Treated }) {
     type: type && textOf(type),
     description: description && textOf(description),
   }))
-  return <ColumnsTable label={COLUMNS_LABEL} heads={COLUMN_COLUMNS} columns={columns} />
+  return (
+    <ColumnsTable
+      label={i18n.t('treatment:columns.label')}
+      heads={columnColumns()}
+      columns={columns}
+    />
+  )
 }

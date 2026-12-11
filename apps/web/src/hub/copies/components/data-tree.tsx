@@ -9,23 +9,17 @@ import {
   SidebarMenuItem,
   SidebarMenuSkeleton,
 } from '../../../components/ui/sidebar.tsx'
+import { i18n } from '../../../platform/i18n.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
 import { lakeTablesListQuery } from '../api/lake-queries.ts'
-import {
-  APPS_LAYER,
-  CATALOG_FAILED,
-  LOADING_LABEL,
-  lakeTablesNoteText,
-  NO_SYSTEM,
-  NO_TABLE_COPIED,
-  NO_TABLE_OF_ROLE_SHORT,
-  TREE_LABEL,
-} from '../text.ts'
+import { lakeTablesNoteText } from '../utils/copied-table-sentences.ts'
 import { connectionsOfData } from '../utils/data-systems.ts'
 import { useMay } from '../utils/member.ts'
 import type { DataLayer } from '../utils/search.ts'
 import { LAKE_LAYER_OF } from '../utils/search.ts'
+
+const SPACE = ' '
 
 const ICON = '[&_svg]:size-4'
 const TAIL = 'ms-auto shrink-0 text-eyebrow tabular-nums text-text-2'
@@ -51,7 +45,10 @@ function LayerGroup(props: { companyId: CompanyId; layer: DataLayer; count?: num
               />
             }
           >
-            <span className="min-w-0 truncate">{lake === null ? APPS_LAYER : layerName(lake)}</span>{' '}
+            <span className="min-w-0 truncate">
+              {lake === null ? i18n.t('copies:appsLayer') : layerName(lake)}
+            </span>
+            {SPACE}
             {count !== undefined && <span className={TAIL}>{count}</span>}
           </SidebarMenuButton>
         </SidebarMenuItem>
@@ -75,7 +72,7 @@ function RawGroup({ companyId }: { companyId: CompanyId }) {
 function NoteLoading() {
   return (
     <div role="status">
-      <span className="sr-only">{LOADING_LABEL}</span>
+      <span className="sr-only">{i18n.t('copies:loading')}</span>
       <SidebarMenuSkeleton />
       <SidebarMenuSkeleton />
       <SidebarMenuSkeleton />
@@ -86,7 +83,7 @@ function NoteLoading() {
 function NoteFailure({ onRetry }: { onRetry: () => void }) {
   return (
     <div className="px-sm">
-      <ReadFailure text={CATALOG_FAILED} onRetry={onRetry} />
+      <ReadFailure text={i18n.t('copies:catalogFailed')} onRetry={onRetry} />
     </div>
   )
 }
@@ -98,7 +95,7 @@ function RawNote({ companyId }: { companyId: CompanyId }) {
   if (lake.isPending) return <NoteLoading />
   if (lake.isError) return <NoteFailure onRetry={() => void lake.refetch()} />
   if (lake.data.length > 0) return <p className={NOTE}>{lakeTablesNoteText(lake.data.length)}</p>
-  if (!manageCopies) return <p className={NOTE}>{NO_TABLE_OF_ROLE_SHORT}</p>
+  if (!manageCopies) return <p className={NOTE}>{i18n.t('copies:noTableOfRoleShort')}</p>
   return <NothingCopiedNote companyId={companyId} />
 }
 
@@ -109,14 +106,16 @@ function NothingCopiedNote({ companyId }: { companyId: CompanyId }) {
   if (connections.isError) return <NoteFailure onRetry={() => void connections.refetch()} />
   const { connections: held, connectors } = connections.data
   const linked = connectionsOfData(held, connectors, [], true).length > 0
-  return <p className={NOTE}>{linked ? NO_TABLE_COPIED : NO_SYSTEM}</p>
+  return (
+    <p className={NOTE}>{linked ? i18n.t('copies:noTableCopied') : i18n.t('copies:noSystem')}</p>
+  )
 }
 
 /** The tree of Dados in the frame's `nav`: Bronze, Prata, Ouro, Apps. */
 export function DataTree({ companyId }: { companyId: CompanyId }) {
   const may = useMay()
   return (
-    <nav aria-label={TREE_LABEL} className="flex min-w-0 flex-col">
+    <nav aria-label={i18n.t('copies:treeLabel')} className="flex min-w-0 flex-col">
       <RawGroup companyId={companyId} />
       <LayerGroup companyId={companyId} layer="treated" />
       <LayerGroup companyId={companyId} layer="business" />

@@ -14,8 +14,8 @@ import {
   SECRETS,
   viewOf,
 } from '../test-hub.tsx'
-import { connectionOf, MERCADO_LIVRE, REFUSAL, workingOf } from '../utils/fixtures.ts'
 import { readyLake } from '../utils/lake-fixtures.ts'
+import { connectionOf, MERCADO_LIVRE, REFUSAL, workingOf } from '../utils/test-fixtures.ts'
 
 const server = hubServer()
 

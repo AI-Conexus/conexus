@@ -12,7 +12,7 @@ import {
   pageOf,
   viewOf,
 } from '../test-hub.tsx'
-import { connectionOf, MERCADO_LIVRE, SANKHYA, workingOf } from '../utils/fixtures.ts'
+import { connectionOf, MERCADO_LIVRE, SANKHYA, workingOf } from '../utils/test-fixtures.ts'
 
 const server = hubServer()
 

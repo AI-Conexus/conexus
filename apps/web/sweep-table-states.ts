@@ -8,7 +8,7 @@ import {
   listTreatedTables,
 } from '@conexus/hub-api'
 import { failure, ok } from './layout-harness.ts'
-import { SANKHYA } from './src/hub/connectors/utils/fixtures.ts'
+import { SANKHYA } from './src/hub/connectors/utils/test-fixtures.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
 import type { State } from './sweep-kit.ts'
 import { waitFor } from './sweep-kit.ts'

@@ -4,9 +4,9 @@ import { List, Row } from '../../../components/list.tsx'
 import { Empty, ReadFailure } from '../../../components/states.tsx'
 import { Badge } from '../../../components/ui/badge.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
+import { i18n } from '../../../platform/i18n.ts'
 import { useTreatedTables } from '../api/queries.ts'
-import { FROM_MOLD, LEVELS, NO_TESTS, resultText, testName } from '../tests-text.ts'
-import { OUTDATED_LAKE, READ_FAILED } from '../text.ts'
+import { levelName, resultText, testName } from '../utils/quality-sentences.ts'
 
 function toneOf({ test, last }: TestView) {
   if (last === null) return 'neutral'
@@ -22,8 +22,10 @@ function Line(props: { view: TestView; tables: readonly TreatedTable[] }) {
         <span className="min-w-0 basis-full wrap-anywhere sm:grow sm:basis-0">
           {testName(test, props.tables)}
         </span>
-        <Badge>{LEVELS[test.level]}</Badge>
-        {origin === 'MOLD' && <span className="text-text-2">{FROM_MOLD}</span>}
+        <Badge>{levelName(test.level)}</Badge>
+        {origin === 'MOLD' && (
+          <span className="text-text-2">{i18n.t('treatment:tests.fromTemplate')}</span>
+        )}
         <Badge tone={toneOf(props.view)}>{resultText(test, last)}</Badge>
       </div>
     </Row>
@@ -42,15 +44,17 @@ export function Tests(props: {
   const treated = useTreatedTables(props.companyId)
   if (treated.isPending) return <Skeleton className="h-24 w-full" />
   if (treated.isError) {
-    return <ReadFailure text={READ_FAILED} onRetry={() => void treated.refetch()} />
+    return (
+      <ReadFailure text={i18n.t('treatment:readFailed')} onRetry={() => void treated.refetch()} />
+    )
   }
   const { lake, tables } = treated.data
-  if (lake === 'OUTDATED') return <p className="font-medium">{OUTDATED_LAKE}</p>
+  if (lake === 'OUTDATED') return <p className="font-medium">{i18n.t('treatment:outdatedLake')}</p>
   const tests = tables.find(props.is)?.tests ?? []
   if (tests.length === 0) {
     return (
       <div className="flex flex-col items-start gap-md">
-        <Empty>{NO_TESTS}</Empty>
+        <Empty>{i18n.t('treatment:tests.noneOfTable')}</Empty>
         {props.action}
       </div>
     )

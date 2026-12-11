@@ -1,6 +1,6 @@
 import type { LakeRun } from '@conexus/hub-api'
 import { clockOf, dayAndMonth } from '../../../platform/dates.ts'
-import { NO_VALUE } from '../text.ts'
+import { NO_VALUE } from '../utils/copied-table-sentences.ts'
 
 /** A moment in the list's short form: "02/11 10:00". */
 export function whenText(instant: string): string {

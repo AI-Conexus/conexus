@@ -36,7 +36,7 @@ test('Dados mostra a tabela pelo rótulo, com o nome no lago e "<sistema> · <or
   expect(within(row).getByText('02/11 10:02')).toBeTruthy()
   expect(within(row).getByText('118.402')).toBeTruthy()
   expect(within(row).getByText('24 h')).toBeTruthy()
-  expect(main.getByText('Matriz · Lago · 2 tabelas')).toBeTruthy()
+  expect(main.getByText('Matriz · Lake · 2 tabelas')).toBeTruthy()
   expect(main.getByRole('link', { name: 'Dados da NF-e' })).toBeTruthy()
 })
 
@@ -55,9 +55,9 @@ test('com duas ligações do mesmo sistema, cada ligação é um grupo com o nom
     LIST,
   )
   const main = await list()
-  expect(await main.findByText('Matriz · Lago · 1 tabela')).toBeTruthy()
-  expect(main.getByText('Filial · Lago · 1 tabela')).toBeTruthy()
-  expect(main.queryByText(/Sankhya · .*Lago/)).toBeNull()
+  expect(await main.findByText('Matriz · Lake · 1 tabela')).toBeTruthy()
+  expect(main.getByText('Filial · Lake · 1 tabela')).toBeTruthy()
+  expect(main.queryByText(/Sankhya · .*Lake/)).toBeNull()
   const matriz = main.getByRole('table', { name: 'Matriz' })
   const filial = main.getByRole('table', { name: 'Filial' })
   expect(within(filial).getByText(/filial_notas/)).toBeTruthy()
@@ -78,7 +78,7 @@ test('a ligação de nome igual ao do sistema não repete o sistema no título d
     LIST,
   )
   const main = await list()
-  expect(await main.findByText('Sankhya · Lago · 1 tabela')).toBeTruthy()
+  expect(await main.findByText('Sankhya · Lake · 1 tabela')).toBeTruthy()
 })
 
 test('uma rodada aberta diz Rodando… e sem hora; a com erro diz Com erro e a frase do código; a interrompida diz Interrompida.', async () => {
@@ -123,8 +123,8 @@ test('um sistema sem tabela no lago diz a frase da matriz ao lado do que tem', a
     LIST,
   )
   const main = await list()
-  expect(await main.findByText('Matriz · Lago · 1 tabela')).toBeTruthy()
-  expect(main.getByText('Loja A · Lago')).toBeTruthy()
+  expect(await main.findByText('Matriz · Lake · 1 tabela')).toBeTruthy()
+  expect(main.getByText('Loja A · Lake')).toBeTruthy()
   expect(
     main.getAllByText('Nenhuma tabela copiada. Escolha o que copiar na página da ligação.'),
   ).toHaveLength(1)
@@ -134,7 +134,7 @@ test('a árvore conta as tabelas do lago em Bronze e diz quantas são', async ()
   openData(server, { tables: [lakeTable(), NFE] }, LIST)
   const nav = within(await screen.findByRole('navigation', { name: 'Dados' }))
   expect(await nav.findByRole('link', { name: 'Bronze 2' })).toBeTruthy()
-  expect(nav.getByText('2 tabelas no lago')).toBeTruthy()
+  expect(nav.getByText('2 tabelas no lake')).toBeTruthy()
 })
 
 test('a falha de ler as tabelas do lago diz a frase de hoje e Tentar de novo lê outra vez', async () => {
@@ -189,6 +189,6 @@ test('o título da ligação diz há quanto tempo a rodada aberta corre; fechada
   )
   const main = await list()
   expect(
-    await main.findByText(/^Matriz · Lago · 1 tabela · Rodando · há 6 min 1\d s$/),
+    await main.findByText(/^Matriz · Lake · 1 tabela · Rodando · há 6 min 1\d s$/),
   ).toBeTruthy()
 })

@@ -35,21 +35,6 @@
     {
       "files": ["src/**/*.test.tsx", "src/components/showcase/**"],
       "rules": { "react/jsx-no-literals": "off" }
-    },
-    {
-      "files": [
-        "src/hub/copies/components/data-tree.tsx",
-        "src/hub/copies/components/lake-detail.tsx",
-        "src/hub/copies/components/lake-list.tsx",
-        "src/hub/copies/components/lake-runs.tsx",
-        "src/hub/copies/components/lake-tabs.tsx",
-        "src/hub/data/components/admin-entries.tsx",
-        "src/hub/data/components/data-reads.tsx",
-        "src/hub/data/components/read-detail.tsx",
-        "src/hub/treatment/components/approve.tsx",
-        "src/hub/treatment/components/treated-table.tsx"
-      ],
-      "rules": { "react/jsx-no-literals": "off" }
     }
   ]
 }
