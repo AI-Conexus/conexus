@@ -9,18 +9,11 @@ import { Alert } from '../../../components/ui/alert.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { sentenceOf } from '../../../platform/hub.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import { appTablesQuery } from '../../apps/api/queries.ts'
 import { countText } from '../../apps/components/data.tsx'
 import { projectsPagedQuery } from '../../projects/api/queries.ts'
-import {
-  APPS_COLUMNS,
-  APPS_EMPTY,
-  APPS_INTRO,
-  MORE_PROJECTS,
-  OPEN_PROJECT,
-  systemText,
-  versionText,
-} from '../text.ts'
+import { appsColumns, systemText, versionText } from '../utils/copied-table-sentences.ts'
 
 type AppProject = ProjectSummary & { appVersion: number }
 
@@ -43,7 +36,7 @@ function GroupHead(props: { companyId: CompanyId; project: AppProject; title: st
         params={{ companyId, projectId: project.id }}
         className="text-text-2 underline underline-offset-2"
       >
-        {OPEN_PROJECT}
+        {i18n.t('copies:apps.openProject')}
       </Link>
     </div>
   )
@@ -52,7 +45,7 @@ function GroupHead(props: { companyId: CompanyId; project: AppProject; title: st
 type AppTable = ReturnType<typeof appTablesOf>[number]
 
 function columnsOf(project: AppProject): readonly LayerColumn<AppTable>[] {
-  const [table, version, rows] = APPS_COLUMNS
+  const [table, version, rows] = appsColumns()
   return [
     {
       id: table,
@@ -129,8 +122,8 @@ export function AppsLayer({ companyId }: { companyId: CompanyId }) {
   const nothing = reads.every((read) => read.isSuccess && appTablesOf(read.data).length === 0)
   return (
     <div className="flex flex-col gap-lg">
-      <p className="text-text-2">{APPS_INTRO}</p>
-      {nothing && !projects.hasNextPage && <Empty>{APPS_EMPTY}</Empty>}
+      <p className="text-text-2">{i18n.t('copies:apps.intro')}</p>
+      {nothing && !projects.hasNextPage && <Empty>{i18n.t('copies:apps.empty')}</Empty>}
       {withApp.flatMap((project, at) => {
         const read = reads[at]
         return read === undefined
@@ -143,7 +136,7 @@ export function AppsLayer({ companyId }: { companyId: CompanyId }) {
           disabled={projects.isFetchingNextPage}
           onClick={() => void projects.fetchNextPage()}
         >
-          {MORE_PROJECTS}
+          {i18n.t('copies:apps.moreProjects')}
         </Button>
       )}
       {projects.isError && <Alert tone="danger">{sentenceOf(projects.error)}</Alert>}

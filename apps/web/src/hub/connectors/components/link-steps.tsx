@@ -12,34 +12,11 @@ import { DialogBody, DialogFooter } from '../../../components/ui/dialog.tsx'
 import { Field, FieldLabel } from '../../../components/ui/field.tsx'
 import { Input } from '../../../components/ui/input.tsx'
 import { Spinner } from '../../../components/ui/spinner.tsx'
-import { textOf } from '../../../platform/i18n.ts'
-import {
-  ASK_COPY_MANAGER,
-  BACK,
-  CANCEL,
-  CLOSE,
-  CONTINUE,
-  everyText,
-  LINK_AND_COPY,
-  LINKING,
-  MANUAL_HELP,
-  markedText,
-  PICK_ONE,
-  PREFIX,
-  PREFIX_HELP,
-  REVIEW,
-  readingText,
-  reviewSinceText,
-  SEE_IN_DATA,
-  STARTED,
-  startedText,
-  TESTING_LINE,
-  WEEKLY_HELP,
-} from '../lake-text.ts'
-import { intervalText, notServedText } from '../lake-words.ts'
-import { WORKING_TEXT } from '../text.ts'
+import { i18n, textOf } from '../../../platform/i18n.ts'
 import type { Picks } from '../utils/lake-pick.ts'
 import { isFuture, limitedCount, nameOf, prefixOf } from '../utils/lake-pick.ts'
+import { intervalText, notServedText } from '../utils/lake-run-sentences.ts'
+import { markedText, reviewSinceText, startedText } from '../utils/lake-sentences.ts'
 import type { Stage } from '../utils/link-flow.ts'
 import { IntervalField } from './interval-field.tsx'
 import { LakePicker } from './lake-picker.tsx'
@@ -53,7 +30,10 @@ export function TestingStep(props: {
   system: string
   onClose: () => void
 }) {
-  const line = props.phase === 'TEST' ? TESTING_LINE : readingText(props.system)
+  const line =
+    props.phase === 'TEST'
+      ? i18n.t('connectors:testing')
+      : i18n.t('connectors:pick.reading', { name: props.system })
   return (
     <>
       <DialogBody>
@@ -64,7 +44,7 @@ export function TestingStep(props: {
       </DialogBody>
       <DialogFooter>
         <div className="flex flex-wrap gap-md">
-          <Button onClick={props.onClose}>{CANCEL}</Button>
+          <Button onClick={props.onClose}>{i18n.t('connectors:cancel')}</Button>
         </div>
       </DialogFooter>
     </>
@@ -94,14 +74,14 @@ export function ChooseStep(props: {
         <div className="flex min-w-0 flex-col gap-lg">
           {props.askSince && <SinceField value={since} onChange={props.onSince} />}
           <Field className="sm:max-w-column">
-            <FieldLabel htmlFor="lake-prefix">{PREFIX}</FieldLabel>
+            <FieldLabel htmlFor="lake-prefix">{i18n.t('connectors:pick.prefix')}</FieldLabel>
             <Input
               id="lake-prefix"
               className="font-mono text-base md:text-fact"
               value={prefixOf(props.entry.id)}
               readOnly
             />
-            <p className="text-text-2">{PREFIX_HELP}</p>
+            <p className="text-text-2">{i18n.t('connectors:pick.prefixHelp')}</p>
           </Field>
           <LakePicker
             all={lake.tables}
@@ -116,7 +96,7 @@ export function ChooseStep(props: {
       </DialogBody>
       <DialogFooter>
         <p className="text-text-2 tabular-nums">
-          {count === 0 ? PICK_ONE : markedText(count, limited)}
+          {count === 0 ? i18n.t('connectors:pick.one') : markedText(count, limited)}
         </p>
         {props.refusal !== null && <Alert tone="danger">{props.refusal}</Alert>}
         <div className="flex flex-wrap gap-md">
@@ -125,9 +105,9 @@ export function ChooseStep(props: {
             disabled={count === 0 || isFuture(since)}
             onClick={props.onNext}
           >
-            {CONTINUE}
+            {i18n.t('connectors:continue')}
           </Button>
-          {props.onBack && <Button onClick={props.onBack}>{BACK}</Button>}
+          {props.onBack && <Button onClick={props.onBack}>{i18n.t('connectors:back')}</Button>}
         </div>
       </DialogFooter>
     </>
@@ -156,12 +136,16 @@ export function WhenStep(props: {
         <div className="flex max-w-message flex-col gap-xl">
           <IntervalField value={props.interval} onChange={props.onInterval}>
             <p className="text-text-2">
-              {props.interval === 'MANUAL' ? MANUAL_HELP : everyText(intervalText(props.interval))}
+              {props.interval === 'MANUAL'
+                ? i18n.t('connectors:when.manualHelp')
+                : i18n.t('connectors:when.every', { interval: intervalText(props.interval) })}
             </p>
           </IntervalField>
-          {props.interval !== 'MANUAL' && <p className="text-text-2">{WEEKLY_HELP}</p>}
-          <section aria-label={REVIEW} className="flex flex-col gap-sm">
-            <SectionTitle>{REVIEW}</SectionTitle>
+          {props.interval !== 'MANUAL' && (
+            <p className="text-text-2">{i18n.t('connectors:when.weeklyHelp')}</p>
+          )}
+          <section aria-label={i18n.t('connectors:when.review')} className="flex flex-col gap-sm">
+            <SectionTitle>{i18n.t('connectors:when.review')}</SectionTitle>
             <ul className="flex flex-col">
               {marked.map((table) => (
                 <li
@@ -181,10 +165,10 @@ export function WhenStep(props: {
         {props.error !== null && <Alert tone="danger">{props.error}</Alert>}
         <div className="flex flex-wrap gap-md">
           <Button variant="primary" disabled={props.saving} onClick={props.onLink}>
-            {props.saving ? LINKING : LINK_AND_COPY}
+            {props.saving ? i18n.t('connectors:linking') : i18n.t('connectors:when.linkAndCopy')}
           </Button>
           <Button disabled={props.saving} onClick={props.onBack}>
-            {BACK}
+            {i18n.t('connectors:back')}
           </Button>
         </div>
       </DialogFooter>
@@ -204,11 +188,17 @@ export function LinkedStep(props: {
     <>
       <DialogBody>
         <div role="status" className="flex max-w-message flex-col gap-md">
-          <p className="font-medium">{stage.outcome === 'STARTED' ? STARTED : WORKING_TEXT}</p>
+          <p className="font-medium">
+            {stage.outcome === 'STARTED'
+              ? i18n.t('connectors:started.title')
+              : i18n.t('connectors:working')}
+          </p>
           {stage.outcome === 'STARTED' && (
             <p className="text-text-2">{startedText(stage.tables, props.system)}</p>
           )}
-          {stage.outcome === 'NOT_ALLOWED' && <p className="text-text-2">{ASK_COPY_MANAGER}</p>}
+          {stage.outcome === 'NOT_ALLOWED' && (
+            <p className="text-text-2">{i18n.t('connectors:askCopyManager')}</p>
+          )}
           {stage.outcome === 'NOT_SERVED' && (
             <p className="text-text-2">{notServedText(stage.reason)}</p>
           )}
@@ -223,14 +213,14 @@ export function LinkedStep(props: {
                 <Link to="/companies/$companyId/data" params={{ companyId: props.companyId }} />
               }
             >
-              {SEE_IN_DATA}
+              {i18n.t('connectors:started.seeInData')}
             </Button>
           )}
           <Button
             variant={stage.outcome === 'STARTED' ? 'default' : 'primary'}
             onClick={props.onClose}
           >
-            {CLOSE}
+            {i18n.t('connectors:close')}
           </Button>
         </div>
       </DialogFooter>

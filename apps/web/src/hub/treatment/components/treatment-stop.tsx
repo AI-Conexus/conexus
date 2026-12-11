@@ -5,8 +5,8 @@ import { Alert } from '../../../components/ui/alert.tsx'
 import { AlertDialog, AlertDialogContent } from '../../../components/ui/alert-dialog.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { sentenceOf } from '../../../platform/hub.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import { sendTreatmentStop } from '../api/queries.ts'
-import { CANCEL, STOP, STOP_LEAD, STOP_TITLE, STOPPING } from '../text.ts'
 
 /**
  * Parar, beside Tratar agora while a run is open: it asks first, and once the Hub keeps the request
@@ -39,7 +39,7 @@ export function StopRun(props: {
   return (
     <>
       <Button disabled={stopping} focusableWhenDisabled={stopping} onClick={() => setAsking(true)}>
-        {stopping ? STOPPING : STOP}
+        {stopping ? i18n.t('treatment:stop.stopping') : i18n.t('treatment:stop.button')}
       </Button>
       {refusal !== null && (
         <Alert tone="danger" className="basis-full">
@@ -47,13 +47,17 @@ export function StopRun(props: {
         </Alert>
       )}
       <AlertDialog open={asking} onOpenChange={(open) => open || setAsking(false)}>
-        <AlertDialogContent title={STOP_TITLE} description={STOP_LEAD} initialFocus={cancel}>
+        <AlertDialogContent
+          title={i18n.t('treatment:stop.title')}
+          description={i18n.t('treatment:stop.lead')}
+          initialFocus={cancel}
+        >
           <div className="flex flex-wrap gap-md">
             <Button variant="danger-confirm" disabled={stop.isPending} onClick={() => void send()}>
-              {STOP}
+              {i18n.t('treatment:stop.button')}
             </Button>
             <Button ref={cancel} onClick={() => setAsking(false)}>
-              {CANCEL}
+              {i18n.t('treatment:cancel')}
             </Button>
           </div>
         </AlertDialogContent>

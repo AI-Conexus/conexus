@@ -5,7 +5,7 @@ import { USER_409, USER_422 } from './failure-row.ts'
 export const LAKE_COPY_FAILURES = {
   COPY_LAKE_NOT_READY: {
     ...USER_409,
-    phrase: 'O lago desta empresa não está pronto. Peça ao operador do Conexus.',
+    phrase: 'O lake desta empresa não está pronto. Peça ao operador do Conexus.',
   },
   COPY_SOURCE_NOT_SERVED: {
     ...USER_409,

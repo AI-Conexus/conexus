@@ -3,17 +3,22 @@ import { useSuspenseQuery } from '@tanstack/react-query'
 import { Pager } from '../../../components/pager.tsx'
 import { Empty } from '../../../components/states.tsx'
 import { FramedTable, TableBody, TableCell, TableRow } from '../../../components/ui/table.tsx'
+import { i18n } from '../../../platform/i18n.ts'
 import { useIsMobile } from '../../../platform/use-mobile.ts'
-import type { AdminNames } from '../admin-text.ts'
-import { ADMIN_TEXT, actOf, actorOf } from '../admin-text.ts'
 import { adminEntriesQuery } from '../api/queries.ts'
-import { whenOf } from '../text.ts'
+import type { AdminNames } from '../utils/admin-sentences.ts'
+import { actOf, actorOf } from '../utils/admin-sentences.ts'
+import { whenOf } from '../utils/read-sentences.ts'
 
-const COLUMNS = [
-  { name: 'Quando', width: 'lg:w-36' },
-  { name: 'Quem', leavesOnPhone: true, width: 'lg:w-48' },
-  { name: 'O que fez', leavesOnPhone: true },
-] as const
+const SEPARATOR = ' · '
+
+function columns() {
+  return [
+    { name: i18n.t('data:admin.columns.when'), width: 'lg:w-36' },
+    { name: i18n.t('data:admin.columns.who'), leavesOnPhone: true, width: 'lg:w-48' },
+    { name: i18n.t('data:admin.columns.what'), leavesOnPhone: true },
+  ] as const
+}
 
 /** A phone keeps one cell of two lines, "quando · quem" over the act. */
 function EntryRow(props: { line: AdminEntryView; names: AdminNames; phone: boolean; now: Date }) {
@@ -25,9 +30,7 @@ function EntryRow(props: { line: AdminEntryView; names: AdminNames; phone: boole
       <TableRow>
         <TableCell className="whitespace-normal px-sm">
           <span className="flex min-w-0 flex-col gap-xs">
-            <span className="text-label text-text-2">
-              {when} · {actorOf(line)}
-            </span>
+            <span className="text-label text-text-2">{[when, actorOf(line)].join(SEPARATOR)}</span>
             <span className="wrap-anywhere">{act}</span>
           </span>
         </TableCell>
@@ -56,9 +59,13 @@ export function AdminEntries(props: {
   return (
     <div className="flex min-w-0 flex-col gap-lg">
       {data.entries.length === 0 ? (
-        <Empty>{ADMIN_TEXT.empty}</Empty>
+        <Empty>{i18n.t('data:admin.empty')}</Empty>
       ) : (
-        <FramedTable aria-label="Administração" columns={COLUMNS} showHeader={!phone}>
+        <FramedTable
+          aria-label={i18n.t('data:admin.label')}
+          columns={columns()}
+          showHeader={!phone}
+        >
           <TableBody>
             {data.entries.map((line) => (
               <EntryRow key={line.id} line={line} names={names} phone={phone} now={now} />
@@ -66,7 +73,7 @@ export function AdminEntries(props: {
           </TableBody>
         </FramedTable>
       )}
-      <Pager next={data.next} param="page" page={page} list="Administração" />
+      <Pager next={data.next} param="page" page={page} list={i18n.t('data:admin.label')} />
     </div>
   )
 }

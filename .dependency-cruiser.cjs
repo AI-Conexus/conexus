@@ -256,11 +256,11 @@ module.exports = {
     {
       name: 'web-subject-shape',
       comment:
-        "W1: a file at the root of a web subject is a text file (text.ts, *-text.ts, *-words.ts, and its test) or a test-* helper; the rest goes in the subject's api/, components/, hooks/ or utils/.",
+        "W1: a file at the root of a web subject is a test-* helper; the rest goes in the subject's api/, components/, hooks/ or utils/. A screen's text lives in the catalogs of locales/.",
       severity: 'error',
       from: {
         path: `${WEB}/hub/[^/]+/[^/]+$`,
-        pathNot: '/(test-[^/]+\\.tsx?|([^/]+-text|text|[^/]+-words)(\\.test\\.tsx?|\\.ts))$',
+        pathNot: '/test-[^/]+\\.tsx?$',
       },
       to: {},
     },

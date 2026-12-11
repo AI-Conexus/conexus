@@ -15,13 +15,13 @@ import { Alert } from '../../../components/ui/alert.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { sentenceOf } from '../../../platform/hub.ts'
-import { textOf } from '../../../platform/i18n.ts'
+import { i18n, textOf } from '../../../platform/i18n.ts'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
-import { connectorName } from '../../connectors/text.ts'
+import { connectorName } from '../../connectors/utils/connection-sentences.ts'
 import { isOpen, sendTreatmentRun, useTreatedTables } from '../api/queries.ts'
-import { isBad, rowText } from '../tests-text.ts'
-import { NO_TREATED, OUTDATED_LAKE, READ_FAILED, RUN_NOW, runTopText } from '../text.ts'
 import { useMay } from '../utils/may.ts'
+import { isBad, rowText } from '../utils/quality-sentences.ts'
+import { runTopText } from '../utils/run-sentences.ts'
 import { StopRun } from './treatment-stop.tsx'
 
 type Treated = Extract<TreatedTable, { layer: 'silver' }>
@@ -76,7 +76,7 @@ function RunBar(props: { companyId: CompanyId; run: TreatedTables['lastRun'] }) 
         disabled={open || send.isPending}
         onClick={() => send.mutate({ params: { companyId } })}
       >
-        {RUN_NOW}
+        {i18n.t('treatment:runNow')}
       </Button>
       {open && <StopRun companyId={companyId} run={run} />}
       {send.isError && (
@@ -97,10 +97,12 @@ export function TreatedLayer({ companyId }: { companyId: CompanyId }) {
   if (treated.isPending || connections.isPending) return <Skeleton className="h-24 w-full" />
   if (treated.isError || connections.isError) {
     const failed = treated.isError ? treated : connections
-    return <ReadFailure text={READ_FAILED} onRetry={() => void failed.refetch()} />
+    return (
+      <ReadFailure text={i18n.t('treatment:readFailed')} onRetry={() => void failed.refetch()} />
+    )
   }
   const { lake, lastRun, tables } = treated.data
-  if (lake === 'OUTDATED') return <p className="font-medium">{OUTDATED_LAKE}</p>
+  if (lake === 'OUTDATED') return <p className="font-medium">{i18n.t('treatment:outdatedLake')}</p>
   const rows = tables.filter((table): table is Treated => table.layer === 'silver')
   const top = runTopText(lastRun)
   return (
@@ -112,7 +114,7 @@ export function TreatedLayer({ companyId }: { companyId: CompanyId }) {
         ) : (
           <p className="text-text-2">{top}</p>
         ))}
-      {rows.length === 0 && <Empty>{NO_TREATED}</Empty>}
+      {rows.length === 0 && <Empty>{i18n.t('treatment:noTreated')}</Empty>}
       {[...new Set(rows.map((table) => table.connectionId))].map((id) => (
         <section key={id} className="flex flex-col gap-sm">
           <h2 className="font-medium">{groupName(connections.data, id)}</h2>

@@ -22,16 +22,10 @@ import { Notice } from '../../../components/ui/notice.tsx'
 import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import { sendLakeCopy, sendLakeRun, sendLakeStop } from '../api/lake-queries.ts'
-import {
-  dateEffectText,
-  LAKE_TABLES,
-  ONLY_COPY_MANAGER,
-  otherTablesText,
-  SECTION_LEAD,
-} from '../lake-text.ts'
-import { notServedText } from '../lake-words.ts'
 import type { Picks, Table } from '../utils/lake-pick.ts'
 import { copyBody, groupsOf, isMarked, picksOfCopied, prefixOf } from '../utils/lake-pick.ts'
+import { notServedText } from '../utils/lake-run-sentences.ts'
+import { dateEffectText } from '../utils/lake-sentences.ts'
 import { Controls, RunBar } from './lake-copied-controls.tsx'
 import type { TableAsks } from './lake-copied-row.tsx'
 import { CopiedRow } from './lake-copied-row.tsx'
@@ -194,7 +188,7 @@ function CopiedList(props: {
 function Heading(props: { editable: boolean; lake: Lake['lake'] }) {
   return (
     <div className="flex flex-col gap-xs">
-      <SectionTitle>{LAKE_TABLES}</SectionTitle>
+      <SectionTitle>{i18n.t('connectors:lake.tables')}</SectionTitle>
       {props.lake.kind === 'NOT_SERVED' ? (
         <>
           <div className="max-w-message">
@@ -203,9 +197,11 @@ function Heading(props: { editable: boolean; lake: Lake['lake'] }) {
           <p className="max-w-message text-text-2">{i18n.t('connectors:notServedMarked')}</p>
         </>
       ) : (
-        <p className="max-w-message text-text-2">{SECTION_LEAD}</p>
+        <p className="max-w-message text-text-2">{i18n.t('connectors:lake.sectionLead')}</p>
       )}
-      {!props.editable && <p className="max-w-message text-text-2">{ONLY_COPY_MANAGER}</p>}
+      {!props.editable && (
+        <p className="max-w-message text-text-2">{i18n.t('connectors:lake.onlyCopyManager')}</p>
+      )}
     </div>
   )
 }
@@ -237,7 +233,10 @@ function OtherTables(props: {
     <Collapsible>
       <CollapsibleTrigger className="inline-flex h-control items-center gap-xs rounded-control text-label text-text-2 hover:text-text">
         <ChevronDownIcon aria-hidden="true" className="size-4" />
-        {otherTablesText(props.entry.name, props.others.length)}
+        {i18n.t('connectors:pick.otherTables', {
+          name: props.entry.name,
+          count: props.others.length,
+        })}
       </CollapsibleTrigger>
       <CollapsibleContent>
         <LakePicker
@@ -299,7 +298,7 @@ export function CopiedTables(props: Props & { editable: boolean; readAt: number 
   const shared = { all: props.lake.tables, entry: props.entry, picks, onPicks: setPicks }
   const served = props.lake.lake.kind !== 'NOT_SERVED'
   return (
-    <section aria-label={LAKE_TABLES} className="flex flex-col gap-lg">
+    <section aria-label={i18n.t('connectors:lake.tables')} className="flex flex-col gap-lg">
       <Heading editable={props.editable} lake={props.lake.lake} />
       <CopiedList
         tables={copied}

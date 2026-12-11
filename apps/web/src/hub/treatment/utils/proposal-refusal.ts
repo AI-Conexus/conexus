@@ -1,7 +1,8 @@
 import { HubFailure, sentenceOf, unconfirmedText, writeFailureText } from '../../../platform/hub.ts'
-import type { TestReason } from '../tests-text.ts'
-import { contractReason, TOO_MANY_TESTS, testRefusal } from '../tests-text.ts'
-import { tableSentence, UNCONFIRMED_NEXT, UNCONFIRMED_WHAT } from '../text.ts'
+import { i18n } from '../../../platform/i18n.ts'
+import type { TestReason } from './quality-sentences.ts'
+import { contractReason, testRefusal, tooManyTests } from './quality-sentences.ts'
+import { tableSentence } from './run-sentences.ts'
 import type { DraftTest } from './tests-draft.ts'
 
 type Refusal = {
@@ -31,7 +32,10 @@ function located(error: HubFailure): string {
   const place =
     error.position === undefined
       ? ''
-      : ` Linha ${error.position.line}, coluna ${error.position.column}.`
+      : i18n.t('treatment:positionSentence', {
+          line: error.position.line,
+          column: error.position.column,
+        })
   const table = error.table === undefined ? '' : tableSentence(error.table)
   return `${sentenceOf(error)}${table}${place}`
 }
@@ -58,7 +62,7 @@ function ofATest(error: HubFailure, tests: readonly DraftTest[]): Refusal | null
     return { field: `tests.${error.test}`, text: testRefusal(error.test + 1, hubReason(part)) }
   }
   // The list itself is refused only for being over its limit, which no one test is to blame for.
-  if (error.path === '/tests') return { field: null, text: TOO_MANY_TESTS }
+  if (error.path === '/tests') return { field: null, text: tooManyTests() }
   if (place !== undefined) {
     const at = Number(place)
     return {
@@ -76,7 +80,10 @@ function ofATest(error: HubFailure, tests: readonly DraftTest[]): Refusal | null
 
 /** Where a refusal of a proposal shows: on the test or the field it blames; above the button otherwise. */
 export function refusalOf(error: unknown, tests: readonly DraftTest[]): Refusal {
-  const sentence = writeFailureText(error, unconfirmedText(UNCONFIRMED_WHAT, UNCONFIRMED_NEXT))
+  const sentence = writeFailureText(
+    error,
+    unconfirmedText(i18n.t('treatment:unconfirmed.what'), i18n.t('treatment:unconfirmed.next')),
+  )
   if (!(error instanceof HubFailure) || error.outcomeUnknown) return { field: null, text: sentence }
   const test = ofATest(error, tests)
   if (test !== null) return test

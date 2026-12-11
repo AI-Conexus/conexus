@@ -29,13 +29,13 @@ export const LAKE_STATES: State[] = [
     name: 'lago, sem lago',
     path: CLIENT,
     replies: withLake({ state: 'NONE' }),
-    settle: (p) => waitFor(p, 'Esta empresa ainda não tem lago.'),
+    settle: (p) => waitFor(p, 'Esta empresa ainda não tem lake.'),
   },
   {
     name: 'lago, criando',
     path: CLIENT,
     replies: withLake({ state: 'CREATING', since: AT }),
-    settle: (p) => waitFor(p, 'Criando o lago…'),
+    settle: (p) => waitFor(p, 'Criando o lake…'),
   },
   {
     name: 'lago, pronto',
@@ -47,31 +47,31 @@ export const LAKE_STATES: State[] = [
     name: 'lago, pronto de receita anterior',
     path: CLIENT,
     replies: withLake({ ...READY, outdated: true }),
-    settle: (p) => waitFor(p, /Este lago é de uma receita anterior\./),
+    settle: (p) => waitFor(p, /Este lake é de uma receita anterior\./),
   },
   {
     name: 'lago, não deu para criar',
     path: CLIENT,
     replies: withLake({ state: 'FAILED', code: 'LAKE_CREATE_FAILED', at: AT }),
-    settle: (p) => waitFor(p, 'Não deu para criar o lago. A AWS desfez o que tinha começado.'),
+    settle: (p) => waitFor(p, 'Não deu para criar o lake. A AWS desfez o que tinha começado.'),
   },
   {
     name: 'lago, apagando',
     path: CLIENT,
     replies: withLake({ state: 'DELETING', since: AT }),
-    settle: (p) => waitFor(p, 'Apagando o lago…'),
+    settle: (p) => waitFor(p, 'Apagando o lake…'),
   },
   {
     name: 'lago, não deu para apagar',
     path: CLIENT,
     replies: withLake({ state: 'DELETE_FAILED', at: AT }),
-    settle: (p) => waitFor(p, 'Não deu para apagar o lago.'),
+    settle: (p) => waitFor(p, 'Não deu para apagar o lake.'),
   },
   {
     name: 'lago, a leitura falhou',
     path: CLIENT,
     replies: { ...central('ACTIVE'), [LAKE]: failure('DATABASE_UNAVAILABLE') },
-    settle: (p) => waitFor(p, 'Não deu para ler o lago agora.'),
+    settle: (p) => waitFor(p, 'Não deu para ler o lake agora.'),
   },
   {
     name: 'lago, criar recusado',
@@ -81,8 +81,8 @@ export const LAKE_STATES: State[] = [
       [`POST /api/clients/${CLIENT_ID}/lake`]: failure('LAKE_BUSY'),
     },
     settle: async (page) => {
-      await page.getByRole('button', { name: 'Criar o lago' }).click()
-      await waitFor(page, 'O lago está mudando agora. Espere terminar.')
+      await page.getByRole('button', { name: 'Criar o lake' }).click()
+      await waitFor(page, 'O lake está mudando agora. Espere terminar.')
     },
   },
   {
@@ -90,7 +90,7 @@ export const LAKE_STATES: State[] = [
     path: CLIENT,
     replies: withLake(READY),
     settle: async (page) => {
-      await page.getByRole('button', { name: 'Apagar o lago' }).click()
+      await page.getByRole('button', { name: 'Apagar o lake' }).click()
       await page.getByRole('alertdialog').waitFor()
     },
   },

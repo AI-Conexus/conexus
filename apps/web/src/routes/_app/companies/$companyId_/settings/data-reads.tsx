@@ -8,11 +8,9 @@ import { z } from 'zod'
 import { ReadFailure } from '../../../../../components/states.tsx'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../../../components/ui/tabs.tsx'
 import { connectionsQuery } from '../../../../../hub/connectors/api/queries.ts'
-import { ADMIN_TEXT } from '../../../../../hub/data/admin-text.ts'
 import { adminEntriesQuery, dataReadsQuery } from '../../../../../hub/data/api/queries.ts'
 import { AdminEntries } from '../../../../../hub/data/components/admin-entries.tsx'
 import { DataReads, DataReadsPending } from '../../../../../hub/data/components/data-reads.tsx'
-import { TEXT as DATA_READS_TEXT } from '../../../../../hub/data/text.ts'
 import { companyQuery, everyMemberQuery } from '../../../../../hub/identity/api/queries.ts'
 import { teamsQuery } from '../../../../../hub/identity/api/team-queries.ts'
 import { projectsQuery } from '../../../../../hub/projects/api/queries.ts'
@@ -83,7 +81,7 @@ function DataReadsFailure({ reset }: { reset: () => void }) {
   const { tab } = route.useSearch()
   return (
     <ReadFailure
-      text={tab === 'admin' ? ADMIN_TEXT.failed : DATA_READS_TEXT.failed}
+      text={tab === 'admin' ? i18n.t('data:admin.failed') : i18n.t('data:reads.failed')}
       onRetry={() => void router.invalidate().then(reset)}
     />
   )

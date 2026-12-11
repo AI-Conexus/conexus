@@ -3,8 +3,8 @@ import { expect, test } from 'vitest'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
 import type { Answers, View } from '../test-hub.tsx'
 import { connectionsHub, mount, pageOf, viewOf } from '../test-hub.tsx'
-import { connectionOf } from '../utils/fixtures.ts'
-import { copiedLake, RUNNING_ROUND, readyLake } from '../utils/lake-fixtures.ts'
+import { connectionOf } from '../utils/test-fixtures.ts'
+import { copiedLake, RUNNING_ROUND, readyLake } from '../utils/test-lake-fixtures.ts'
 
 const server = hubServer()
 const MATRIZ = connectionOf({ name: 'Matriz', state: 'ACTIVE' })
@@ -16,7 +16,7 @@ async function openTables(fields: Partial<View>, answers: Answers = {}) {
   server.use(...hub.handlers)
   mount(pageOf(MATRIZ))
   fireEvent.click(await screen.findByRole('tab', { name: 'Tabelas' }))
-  return within(await screen.findByRole('region', { name: 'Tabelas no lago' }))
+  return within(await screen.findByRole('region', { name: 'Tabelas no lake' }))
 }
 
 async function markPartners(section: ReturnType<typeof within>) {
@@ -40,12 +40,12 @@ test('um nome digitado e recusado sai uma vez só, ao lado da tabela', async () 
     { copy: () => refusal('COPY_NAME_TAKEN') },
   )
   await markPartners(section)
-  fireEvent.change(section.getByLabelText('Nome no lago: Parceiros'), {
+  fireEvent.change(section.getByLabelText('Nome no lake: Parceiros'), {
     target: { value: 'repetido' },
   })
   fireEvent.click(section.getByRole('button', { name: 'Salvar' }))
   await waitFor(() =>
-    expect(section.getByLabelText('Nome no lago: Parceiros').getAttribute('aria-invalid')).toBe(
+    expect(section.getByLabelText('Nome no lake: Parceiros').getAttribute('aria-invalid')).toBe(
       'true',
     ),
   )

@@ -17,19 +17,7 @@ import {
   sendRevoke,
 } from '../../connectors/api/queries.ts'
 import { ConnectorLogo } from '../../connectors/components/logo.tsx'
-import {
-  ASK_MANAGER,
-  LINK_IN_COMPANY,
-  LOADING_PROJECT_CONNECTIONS,
-  NO_COMPANY_CONNECTIONS,
-  oneAtATimeText,
-  PROJECT_LEAD,
-  REVOKE,
-  readingText,
-  remedyText,
-  revokeText,
-  stateBadge,
-} from '../../connectors/text.ts'
+import { readingText, remedyText, stateBadge } from '../../connectors/utils/connection-sentences.ts'
 import { ActionDialog } from '../../identity/components/member-actions.tsx'
 import { GrantDialog } from './grant-dialog.tsx'
 
@@ -47,10 +35,14 @@ function Revoke(props: Scope & { line: Line; connectorName: string }) {
     <ActionDialog
       open={open}
       onOpenChange={setOpen}
-      trigger={{ label: REVOKE, name: `${REVOKE}: ${line.name}`, danger: true }}
+      trigger={{
+        label: i18n.t('connectors:project.revoke'),
+        name: `${i18n.t('connectors:project.revoke')}: ${line.name}`,
+        danger: true,
+      }}
       title={t('integrations.revokeTitle', { name: line.name })}
-      description={revokeText(props.connectorName)}
-      confirm={{ label: REVOKE, pending: t('removing') }}
+      description={i18n.t('connectors:project.revokeConfirm', { name: props.connectorName })}
+      confirm={{ label: i18n.t('connectors:project.revoke'), pending: t('removing') }}
       write={revoke}
       onConfirm={() =>
         revoke.mutate(
@@ -79,7 +71,14 @@ function Action(props: Scope & { group: Group; line: Line; mayManage: boolean })
   const taken =
     group.perProject === 'one' ? group.connections.find((one) => 'grant' in one.access) : undefined
   if (taken !== undefined) {
-    return <span className="text-text-2">{oneAtATimeText(group.connector.name, taken.name)}</span>
+    return (
+      <span className="text-text-2">
+        {i18n.t('connectors:project.oneAtATime', {
+          connector: group.connector.name,
+          taken: taken.name,
+        })}
+      </span>
+    )
   }
   return (
     <GrantDialog
@@ -134,7 +133,7 @@ function Loading() {
   return (
     <div className="flex flex-col gap-md">
       <span className="sr-only" role="status">
-        {LOADING_PROJECT_CONNECTIONS}
+        {i18n.t('connectors:project.loading')}
       </span>
       <Skeleton className="h-12" />
       <Skeleton className="h-12" />
@@ -161,8 +160,8 @@ export function ProjectIntegrations(scope: Scope) {
   const groups = read.data?.connectors.filter((group) => group.connections.length > 0)
   return (
     <section className="mx-auto flex w-full max-w-page flex-col gap-lg">
-      <PageHeader title={PROJECT_LEAD} />
-      {shown && !mayManage && <p className="text-text-2">{ASK_MANAGER}</p>}
+      <PageHeader title={i18n.t('connectors:project.lead')} />
+      {shown && !mayManage && <p className="text-text-2">{i18n.t('connectors:askManager')}</p>}
       {failure === undefined && !shown && <Loading />}
       {failure !== undefined && (
         <ReadFailure
@@ -172,14 +171,14 @@ export function ProjectIntegrations(scope: Scope) {
       )}
       {shown && groups?.length === 0 && (
         <div className="flex flex-col items-start gap-sm">
-          <Empty>{NO_COMPANY_CONNECTIONS}</Empty>
+          <Empty>{i18n.t('connectors:project.noCompanyConnections')}</Empty>
           {mayManage && (
             <Link
               to="/companies/$companyId/integrations"
               params={{ companyId }}
               className="text-text-2 underline underline-offset-2"
             >
-              {LINK_IN_COMPANY}
+              {i18n.t('connectors:project.linkInCompany')}
             </Link>
           )}
         </div>

@@ -2,24 +2,15 @@ import { useState } from 'react'
 import { Badge } from '../../../components/ui/badge.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Checkbox } from '../../../components/ui/checkbox.tsx'
-import { textOf } from '../../../platform/i18n.ts'
-import {
-  columnsText,
-  comesWithText,
-  INTERRUPTED,
-  NAME_FIXED,
-  READ_AGAIN_CONFIRM,
-  REALLY_EMPTY,
-  sinceOfRowText,
-  UP_TO_DATE,
-  WHOLE_HISTORY_ROW,
-  WITH_ERROR,
-} from '../lake-text.ts'
-import { labelOf, missingText, modeText, runFailureText } from '../lake-words.ts'
+import { i18n, textOf } from '../../../platform/i18n.ts'
 import type { MarkedTable, Picks, Table } from '../utils/lake-pick.ts'
 import { missingOf, parentOf, toggled } from '../utils/lake-pick.ts'
+import { labelOf, missingText, modeText, runFailureText } from '../utils/lake-run-sentences.ts'
+import { columnsText, sinceOfRowText } from '../utils/lake-sentences.ts'
 import { EmptyDialog, ReadTableAgainDialog } from './lake-read-again.tsx'
 import { MissingBadge, RunningBadge } from './run-badge.tsx'
+
+const SPACE = ' '
 
 /** The state of a copied table: where it is while the connection's round is open, else how its last one ended. */
 /** The lake names of the copied tables, with the labels the texts use for them. */
@@ -50,11 +41,11 @@ function Status(props: {
   if (props.running)
     return <RunningBadge progress={run?.outcome === 'RUNNING' ? run.progress : null} />
   if (run === null) return null
-  if (run.outcome === 'INTERRUPTED') return <Badge>{INTERRUPTED}</Badge>
+  if (run.outcome === 'INTERRUPTED') return <Badge>{i18n.t('connectors:run.interrupted')}</Badge>
   if (run.outcome === 'ERROR') {
     return (
       <span className="flex flex-col gap-xs">
-        <Badge tone="danger">{WITH_ERROR}</Badge>
+        <Badge tone="danger">{i18n.t('connectors:run.withError')}</Badge>
         <span className="text-text-2">
           {runFailureText(run, props.system, {
             weekly: props.weekly,
@@ -64,7 +55,9 @@ function Status(props: {
       </span>
     )
   }
-  return run.outcome === 'COMPLETE' ? <Badge tone="success">{UP_TO_DATE}</Badge> : null
+  return run.outcome === 'COMPLETE' ? (
+    <Badge tone="success">{i18n.t('connectors:run.upToDate')}</Badge>
+  ) : null
 }
 
 /**
@@ -91,7 +84,7 @@ function ReallyEmpty(props: { table: Table; asks: TableAsks; editable: boolean }
   return (
     <div>
       <Button disabled={!props.editable || asks.running} onClick={() => setAsking(true)}>
-        {REALLY_EMPTY}
+        {i18n.t('connectors:empty.really')}
       </Button>
       <EmptyDialog
         open={asking}
@@ -120,7 +113,7 @@ function ReadAgain(props: {
   return (
     <div>
       <Button disabled={!props.editable || asks.running} onClick={() => setAsking(true)}>
-        {READ_AGAIN_CONFIRM}
+        {i18n.t('connectors:lake.readAgainConfirm')}
       </Button>
       <ReadTableAgainDialog
         open={asking}
@@ -183,17 +176,24 @@ export function CopiedRow(props: {
           <span>{modeText(table.mode)}</span>
           {props.since !== null && (
             <span className="tabular-nums">
-              {table.limited ? sinceOfRowText(props.since) : WHOLE_HISTORY_ROW}
+              {table.limited
+                ? sinceOfRowText(props.since)
+                : i18n.t('connectors:since.wholeHistoryRow')}
             </span>
           )}
         </p>
         {withIt !== undefined && (
           <p className="max-w-message text-text-2">
-            {comesWithText(textOf(withIt.label), props.system)}
+            {i18n.t('connectors:lake.comesWith', {
+              label: textOf(withIt.label),
+              system: props.system,
+            })}
           </p>
         )}
         <p className="text-text-2">
-          <span className="font-mono text-fact text-text">{name}</span> <span>· {NAME_FIXED}</span>
+          <span className="font-mono text-fact text-text">{name}</span>
+          {SPACE}
+          <span>{i18n.t('connectors:lake.nameFixed')}</span>
         </p>
         {failedHere(table, 'COPY_SOURCE_EMPTIED') !== null && (
           <ReallyEmpty table={table} asks={props.asks} editable={props.editable} />

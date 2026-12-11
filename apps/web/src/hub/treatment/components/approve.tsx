@@ -6,24 +6,20 @@ import { AlertDialog, AlertDialogContent } from '../../../components/ui/alert-di
 import { Button } from '../../../components/ui/button.tsx'
 import { CodeBlock, CodeBlockContent, CodeBlockLine } from '../../../components/ui/code-block.tsx'
 import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
-import { textOf } from '../../../platform/i18n.ts'
+import { i18n, textOf } from '../../../platform/i18n.ts'
 import { sendApproval, useTreatedTables } from '../api/queries.ts'
-import { LEVELS, matchSentence, TESTS, testName, WITHOUT_TESTS } from '../tests-text.ts'
-import {
-  APPROVE,
-  APPROVE_EFFECT,
-  APPROVING,
-  CANCEL,
-  NOTHING_READ,
-  PROPOSAL_CHANGED,
-  READS,
-  refText,
-  SQL_LABEL,
-} from '../text.ts'
 import { useMay } from '../utils/may.ts'
+import { levelName, matchSentence, testName } from '../utils/quality-sentences.ts'
+import { refText } from '../utils/run-sentences.ts'
 
 /** The SQL of a version, read-only, line by line; `label` names it where it is not the version's own. */
-export function Sql({ sql, label = SQL_LABEL }: { sql: string; label?: string }) {
+export function Sql({
+  sql,
+  label = i18n.t('treatment:form.sql'),
+}: {
+  sql: string
+  label?: string
+}) {
   return (
     <CodeBlock>
       <CodeBlockContent role="region" aria-label={label} tabIndex={0}>
@@ -43,7 +39,7 @@ export function Reads(props: { companyId: CompanyId; inputs: VersionView['inputs
     const found = treated.data?.tables.find((one) => one.layer === 'silver' && one.name === table)
     return found?.layer === 'silver' ? textOf(found.label) : null
   }
-  if (inputs.length === 0) return <p className="text-text-2">{NOTHING_READ}</p>
+  if (inputs.length === 0) return <p className="text-text-2">{i18n.t('treatment:nothingRead')}</p>
   return (
     <ul className="flex flex-col gap-xs">
       {inputs.map((input) => (
@@ -56,14 +52,19 @@ export function Reads(props: { companyId: CompanyId; inputs: VersionView['inputs
 }
 
 /** The tests the version runs, each with its level, and the SELECT a Conferência compares with. */
+const SEPARATOR = ' · '
+
 function VersionTests(props: { companyId: CompanyId; tests: VersionView['tests'] }) {
   const tables = useTreatedTables(props.companyId).data?.tables ?? []
-  if (props.tests.length === 0) return <p className="text-text-2">{WITHOUT_TESTS}</p>
+  if (props.tests.length === 0)
+    return <p className="text-text-2">{i18n.t('treatment:tests.without')}</p>
   return (
-    <ul aria-label={TESTS} className="flex flex-col gap-sm">
+    <ul aria-label={i18n.t('treatment:tests.title')} className="flex flex-col gap-sm">
       {props.tests.map((test) => (
         <li key={test.id} className="flex min-w-0 flex-col gap-xs">
-          <span className="wrap-anywhere">{`${testName(test, tables)} · ${LEVELS[test.level]}`}</span>
+          <span className="wrap-anywhere">
+            {[testName(test, tables), levelName(test.level)].join(SEPARATOR)}
+          </span>
           {test.kind === 'MATCH' && <Control test={test} />}
         </li>
       ))}
@@ -83,7 +84,9 @@ function Control({ test }: { test: Extract<VersionView['tests'][number], { kind:
 }
 
 function titleOf(name: string, version: VersionView | null): string {
-  return version === null ? `${APPROVE} ${name}?` : `${APPROVE} ${name} v${version.number}?`
+  return version === null
+    ? `${i18n.t('treatment:approve.button')} ${name}?`
+    : `${i18n.t('treatment:approve.button')} ${name} v${version.number}?`
 }
 
 /**
@@ -133,23 +136,27 @@ export function Approve(props: {
   return (
     <>
       <Button variant="primary" disabled={props.proposal === null} onClick={open}>
-        {APPROVE}
+        {i18n.t('treatment:approve.button')}
       </Button>
       <AlertDialog open={asking} onOpenChange={(next) => next || setAsking(false)}>
         <AlertDialogContent
           title={titleOf(name, shown)}
           size="page"
-          description={changed ? `${PROPOSAL_CHANGED} ${APPROVE_EFFECT}` : APPROVE_EFFECT}
+          description={
+            changed
+              ? `${i18n.t('treatment:approve.proposalChanged')} ${i18n.t('treatment:approve.effect')}`
+              : i18n.t('treatment:approve.effect')
+          }
         >
           {shown !== null && (
             <>
               <Sql sql={shown.sql} />
               <div className="flex flex-col gap-sm">
-                <h3 className="font-medium">{READS}</h3>
+                <h3 className="font-medium">{i18n.t('treatment:reads')}</h3>
                 <Reads companyId={companyId} inputs={shown.inputs} />
               </div>
               <div className="flex flex-col gap-sm">
-                <h3 className="font-medium">{TESTS}</h3>
+                <h3 className="font-medium">{i18n.t('treatment:tests.title')}</h3>
                 <VersionTests companyId={companyId} tests={shown.tests} />
               </div>
             </>
@@ -161,9 +168,11 @@ export function Approve(props: {
               disabled={shown === null || send.isPending}
               onClick={() => void approve()}
             >
-              {send.isPending ? APPROVING : APPROVE}
+              {send.isPending
+                ? i18n.t('treatment:approve.approving')
+                : i18n.t('treatment:approve.button')}
             </Button>
-            <Button onClick={() => setAsking(false)}>{CANCEL}</Button>
+            <Button onClick={() => setAsking(false)}>{i18n.t('treatment:cancel')}</Button>
           </div>
         </AlertDialogContent>
       </AlertDialog>

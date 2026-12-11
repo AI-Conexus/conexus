@@ -3,16 +3,10 @@ import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { SectionTitle } from '../../../components/list.tsx'
 import { Empty } from '../../../components/states.tsx'
+import { i18n } from '../../../platform/i18n.ts'
 import { ActionDialog, isGone } from '../../identity/components/member-actions.tsx'
 import { sendNoteDeletion } from '../api/queries.ts'
-import {
-  approvedText,
-  EMPTY_NOTEBOOK,
-  ERASE,
-  ERASE_NOTE_DESCRIPTION,
-  NOTEBOOK,
-  provedText,
-} from '../text.ts'
+import { approvedText, provedText } from '../utils/connection-sentences.ts'
 
 function Entry(props: {
   companyId: CompanyId
@@ -35,10 +29,17 @@ function Entry(props: {
         <ActionDialog
           open={open}
           onOpenChange={setOpen}
-          trigger={{ label: ERASE, name: `${ERASE}: ${note.concept}`, danger: true }}
-          title={`Apagar a anotação "${note.concept}"?`}
-          description={ERASE_NOTE_DESCRIPTION}
-          confirm={{ label: ERASE, pending: 'Apagando…' }}
+          trigger={{
+            label: i18n.t('connectors:notebook.erase'),
+            name: `${i18n.t('connectors:notebook.erase')}: ${note.concept}`,
+            danger: true,
+          }}
+          title={i18n.t('connectors:notebook.eraseTitle', { concept: note.concept })}
+          description={i18n.t('connectors:notebook.eraseDescription')}
+          confirm={{
+            label: i18n.t('connectors:notebook.erase'),
+            pending: i18n.t('connectors:notebook.erasing'),
+          }}
           write={erase}
           onConfirm={() =>
             erase.mutate(
@@ -60,10 +61,10 @@ export function Notebook(props: {
   mayManage: boolean
 }) {
   return (
-    <section aria-label={NOTEBOOK} className="flex flex-col gap-md">
-      <SectionTitle>{NOTEBOOK}</SectionTitle>
+    <section aria-label={i18n.t('connectors:notebook.title')} className="flex flex-col gap-md">
+      <SectionTitle>{i18n.t('connectors:notebook.title')}</SectionTitle>
       {props.notes.length === 0 ? (
-        <Empty>{EMPTY_NOTEBOOK}</Empty>
+        <Empty>{i18n.t('connectors:notebook.empty')}</Empty>
       ) : (
         <ul className="flex flex-col border-y border-line">
           {props.notes.map((note) => (

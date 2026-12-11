@@ -3,11 +3,11 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { hubServer } from '../../../platform/test-hub.tsx'
 import { openTables } from '../test-lake.tsx'
-import { copiedLake, TABLES } from '../utils/lake-fixtures.ts'
+import { copiedLake, TABLES } from '../utils/test-lake-fixtures.ts'
 
 const server = hubServer()
 
-const LINE = 'Vem junto com Notas e pedidos: é por ela que o que o Sankhya exclui sai do lago.'
+const LINE = 'Vem junto com Notas e pedidos: é por ela que o que o Sankhya exclui sai do lake.'
 const LIST = 'Notas excluídas'
 
 /** The fixtures' lake with the deletion list of "Notas e pedidos", copying `sources`. */
@@ -69,8 +69,8 @@ test('desmarcar a tabela copiada tira a lista junto, e a confirmação nomeia as
   fireEvent.click(box(section, 'Notas e pedidos').found)
   expect(box(section, LIST)).toMatchObject({ checked: false, locked: false })
   fireEvent.click(within(section).getByRole('button', { name: 'Salvar' }))
-  const dialog = await screen.findByRole('alertdialog', { name: 'Tirar 2 tabelas do lago?' })
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Tirar do lago' }))
+  const dialog = await screen.findByRole('alertdialog', { name: 'Tirar 2 tabelas do lake?' })
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Tirar do lake' }))
   await waitFor(() => expect(sent.some((one) => one.method === 'PUT')).toBe(true))
   expect(sent.find((one) => one.method === 'PUT')?.body).toMatchObject({
     tables: [{ source: 'TGFITE' }],

@@ -20,9 +20,9 @@ import { Conexus, createConexus } from '../../main.tsx'
 import { ANA, COMPANY } from '../../platform/fixtures.ts'
 import type { hubServer } from '../../platform/test-hub.tsx'
 import { companyRead, memberView, refusal, sessionRead } from '../../platform/test-hub.tsx'
-import { connectionOf, SANKHYA, workingOf } from './utils/fixtures.ts'
-import type { LakeView } from './utils/lake-fixtures.ts'
-import { applied, NO_LAKE, RUNNING_ROUND, stopOpenRound } from './utils/lake-fixtures.ts'
+import { connectionOf, SANKHYA, workingOf } from './utils/test-fixtures.ts'
+import type { LakeView } from './utils/test-lake-fixtures.ts'
+import { applied, NO_LAKE, RUNNING_ROUND, stopOpenRound } from './utils/test-lake-fixtures.ts'
 
 const LinkBody = z.object({ name: z.string() })
 const BASE = `*/api/companies/${COMPANY.id}`
@@ -294,9 +294,9 @@ export function fill(name?: string) {
 }
 
 /** Opens the window "Ligar" of the first connector (the catalog's Sankhya). */
-export async function openForm() {
-  fireEvent.click(await screen.findByRole('button', { name: 'Ligar Sankhya' }))
-  return screen.findByRole('dialog', { name: 'Ligar Sankhya' })
+export async function openForm(name = 'Ligar Sankhya') {
+  fireEvent.click(await screen.findByRole('button', { name }))
+  return screen.findByRole('dialog', { name })
 }
 
 /** Opens a select and picks the option the person reads. */

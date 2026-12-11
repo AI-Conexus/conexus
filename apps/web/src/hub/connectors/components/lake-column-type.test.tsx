@@ -4,10 +4,10 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import { hubServer } from '../../../platform/test-hub.tsx'
-import { columnKindText } from '../lake-words.ts'
 import { connectionsHub, mount, pageOf, viewOf } from '../test-hub.tsx'
 import { MATRIZ, openTables } from '../test-lake.tsx'
-import { copiedLake, RUNNING_ROUND } from '../utils/lake-fixtures.ts'
+import { columnKindText } from '../utils/lake-run-sentences.ts'
+import { copiedLake, RUNNING_ROUND } from '../utils/test-lake-fixtures.ts'
 
 const server = hubServer()
 const ASK = 'Ler de novo'
@@ -60,9 +60,9 @@ test('a tabela diz a coluna, o que era e o que é; o botão sai só nela, pergun
   fireEvent.click(button)
   const dialog = await screen.findByRole('alertdialog', { name: 'Ler Itens das notas de novo?' })
   expect(dialog.textContent).toContain(
-    'O lago troca o que tem desta tabela. A coluna QTDNEG volta como número com 2 casas decimais.',
+    'O lake troca o que tem desta tabela. A coluna QTDNEG volta como número com 2 casas decimais.',
   )
-  expect(dialog.textContent).toContain('Vem inteira: o que foi apagado no Sankhya sai do lago.')
+  expect(dialog.textContent).toContain('Vem inteira: o que foi apagado no Sankhya sai do lake.')
   fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
   expect(sent.filter((one) => one.method !== 'GET')).toHaveLength(0)

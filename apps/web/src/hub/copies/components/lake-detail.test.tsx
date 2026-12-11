@@ -41,7 +41,7 @@ test('a página mostra o rótulo primeiro, o nome no lago e a origem embaixo, e 
   const title = main.getByRole('heading', { name: 'Notas e pedidos' })
   const head = title.closest('[data-slot="page-header"]')
   if (head === null) throw new Error('the head')
-  expect(head.textContent).toBe('Matriz · LagoNotas e pedidossankhya__notasSankhya · TGFCABEm dia')
+  expect(head.textContent).toBe('Matriz · LakeNotas e pedidossankhya__notasSankhya · TGFCABEm dia')
   expect(main.getAllByRole('tab').map((one) => one.textContent)).toEqual([
     'Visão geral',
     'Colunas',
@@ -60,7 +60,7 @@ test('Visão geral: a última rodada pelo tipo, as linhas, as colunas e a próxi
       'Em dia',
       '02/11 10:02',
       'Completa · inteira',
-      'Linhas no lago',
+      'Linhas no lake',
       '118.402',
       'Colunas',
       '2',
@@ -224,7 +224,7 @@ test('Detalhes: o modo, a data que limita, o histórico e onde ficam as linhas; 
   const panel = main.getByRole('tabpanel')
   expect(panel.textContent).toBe(
     [
-      'Nome no lago',
+      'Nome no lake',
       'sankhya__notas',
       ' · o nome não muda mais',
       'Origem',
@@ -238,7 +238,7 @@ test('Detalhes: o modo, a data que limita, o histórico e onde ficam as linhas; 
       'Desde 24/11/2021',
       'Histórico',
       'Só a versão de hoje',
-      'As linhas ficam no lago da empresa.',
+      'As linhas ficam no lake da empresa.',
     ].join(''),
   )
   for (const absent of ['Amostra', 'Quem lê', 'Projetos']) {

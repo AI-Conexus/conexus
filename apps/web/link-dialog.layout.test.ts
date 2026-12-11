@@ -97,7 +97,7 @@ test('no celular o prefixo e o nome no lago têm 16 px, abaixo disso o navegador
   await dialog.getByRole('checkbox', { name: 'Notas e pedidos' }).click()
   for (const field of [
     dialog.getByLabel('Prefixo'),
-    dialog.getByLabel('Nome no lago: Notas e pedidos'),
+    dialog.getByLabel('Nome no lake: Notas e pedidos'),
   ]) {
     const size = await field.evaluate((one) => getComputedStyle(one).fontSize)
     assert.equal(size, '16px')

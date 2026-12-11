@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Form, FormAlert } from '../../../components/form.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { DialogBody, DialogFooter } from '../../../components/ui/dialog.tsx'
-import { CONTINUE, SEND_LEAD, SEND_LINK, SEND_TITLE } from '../lake-text.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import { isFuture } from '../utils/lake-pick.ts'
 import type { AccessForm } from './link-fields.tsx'
 import { BeforePasting, Fields, NAME } from './link-fields.tsx'
@@ -17,11 +17,11 @@ type Values = Record<string, string>
 function SendBox(props: { onSend: () => void }) {
   return (
     <div className="flex flex-col items-start gap-sm rounded-control border border-line p-md">
-      <p className="font-medium">{SEND_TITLE}</p>
-      <p className="text-text-2">{SEND_LEAD}</p>
+      <p className="font-medium">{i18n.t('connectors:send.title')}</p>
+      <p className="text-text-2">{i18n.t('connectors:send.lead')}</p>
       <Button size="sm" onClick={props.onSend}>
         <LinkIcon aria-hidden="true" />
-        {SEND_LINK}
+        {i18n.t('connectors:send.link')}
       </Button>
     </div>
   )
@@ -88,7 +88,7 @@ export function AccessStep(props: {
         <FormAlert />
         <div className="flex flex-wrap gap-md">
           <Button type="submit" variant="primary" disabled={busy || isFuture(props.since)}>
-            {CONTINUE}
+            {i18n.t('connectors:continue')}
           </Button>
         </div>
       </DialogFooter>

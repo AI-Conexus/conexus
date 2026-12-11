@@ -6,7 +6,7 @@ import { i18n } from '../../../platform/i18n.ts'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
 import { choose } from '../test-hub.tsx'
 import { openTables } from '../test-lake.tsx'
-import { copiedLake, RUNNING_ROUND, readyLake } from '../utils/lake-fixtures.ts'
+import { copiedLake, RUNNING_ROUND, readyLake } from '../utils/test-lake-fixtures.ts'
 
 const server = hubServer()
 
@@ -44,13 +44,13 @@ test('a seção: as tabelas copiadas ficam sob o assunto, com o número de colun
   expect(view.queryByRole('checkbox', { name: /^Marcar o grupo/ })).toBeNull()
 })
 
-for (const [language, group, table] of [
-  ['en', 'Sales', 'Invoices and orders'],
-  ['pt-BR', 'Vendas', 'Notas e pedidos'],
+for (const [language, group, table, words] of [
+  ['en', 'Sales', 'Invoices and orders', { tab: 'Tables', section: 'Tables in the lake' }],
+  ['pt-BR', 'Vendas', 'Notas e pedidos', { tab: 'Tabelas', section: 'Tabelas no lake' }],
 ] as const) {
   test(`a tabela copiada e o assunto dela na língua da tela: ${language}`, async () => {
     await i18n.changeLanguage(language)
-    const { section } = await openTables(server, { lake: copiedLake(['TGFCAB']) })
+    const { section } = await openTables(server, { lake: copiedLake(['TGFCAB']) }, {}, words)
     const subject = within(within(section).getByRole('region', { name: group }))
     expect(subject.getByText(table)).toBeTruthy()
     expect(subject.getByRole('checkbox', { name: table })).toBeTruthy()
@@ -73,7 +73,7 @@ test('a seção: marcar outra mostra o nome sugerido, que se troca; Salvar grava
   const { section, sent } = await openTables(server, { lake: lake() })
   fireEvent.click(within(section).getByRole('button', { name: /^Outras tabelas do Sankhya \(2\)/ }))
   fireEvent.click(await within(section).findByRole('checkbox', { name: 'Parceiros' }))
-  const name = within(section).getByLabelText<HTMLInputElement>('Nome no lago: Parceiros')
+  const name = within(section).getByLabelText<HTMLInputElement>('Nome no lake: Parceiros')
   expect(name.value).toBe('tgfpar')
   fireEvent.change(name, { target: { value: 'clientes' } })
   fireEvent.click(within(section).getByRole('button', { name: 'Salvar' }))
@@ -97,7 +97,7 @@ test('a seção: desmarcar e mudar o intervalo, Só manual incluído, gravam por
   await choose(within(section).getByRole('combobox', { name: 'Intervalo' }), 'Só manual')
   fireEvent.click(within(section).getByRole('button', { name: 'Salvar' }))
   fireEvent.click(
-    within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Tirar do lago' }),
+    within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Tirar do lake' }),
   )
   await waitFor(() => expect(sent.some((one) => one.method === 'PUT')).toBe(true))
   expect(sent.find((one) => one.method === 'PUT')?.body).toEqual({
@@ -119,14 +119,14 @@ test('a seção: Rodar agora pede a rodada sem relê-la inteira', async () => {
 
 test('a seção: sem cópia diz que nada é copiado e oferece Escolher o que copiar', async () => {
   const { section } = await openTables(server, { lake: readyLake() })
-  expect(within(section).getByText('Nada desta ligação é copiado para o lago.')).toBeTruthy()
+  expect(within(section).getByText('Nada desta ligação é copiado para o lake.')).toBeTruthy()
   expect(within(section).getByRole('button', { name: 'Escolher o que copiar' })).toBeTruthy()
 })
 
 test('a seção: sem lago pronto diz a frase da matriz e não oferece escolher', async () => {
   const { section } = await openTables(server, { lake: readyLake({ lake: { kind: 'NOT_READY' } }) })
   expect(
-    within(section).getByText('O lago desta empresa não está pronto. Peça ao operador do Conexus.'),
+    within(section).getByText('O lake desta empresa não está pronto. Peça ao operador do Conexus.'),
   ).toBeTruthy()
   expect(within(section).queryByRole('button', { name: 'Escolher o que copiar' })).toBeNull()
 })
@@ -180,7 +180,7 @@ test('a seção: a rodada aberta no Hub aparece como Rodando…, e a recusa por 
   fireEvent.click(within(section).getByRole('checkbox', { name: 'Itens das notas' }))
   fireEvent.click(within(section).getByRole('button', { name: 'Salvar' }))
   fireEvent.click(
-    within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Tirar do lago' }),
+    within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Tirar do lake' }),
   )
   expect(
     await within(section).findByText(
@@ -197,8 +197,8 @@ test('desmarcar pede confirmação: Salvar lista as tabelas que saem, com o nome
   const { section, sent } = await openTables(server, { lake: lake() })
   fireEvent.click(within(section).getByRole('checkbox', { name: 'Itens das notas' }))
   fireEvent.click(within(section).getByRole('button', { name: 'Salvar' }))
-  const dialog = await screen.findByRole('alertdialog', { name: 'Tirar 1 tabela do lago?' })
-  expect(within(dialog).getByText('O lago apaga estas tabelas e as linhas delas:')).toBeTruthy()
+  const dialog = await screen.findByRole('alertdialog', { name: 'Tirar 1 tabela do lake?' })
+  expect(within(dialog).getByText('O lake apaga estas tabelas e as linhas delas:')).toBeTruthy()
   expect(
     within(dialog)
       .getAllByRole('listitem')
@@ -206,7 +206,7 @@ test('desmarcar pede confirmação: Salvar lista as tabelas que saem, com o nome
   ).toEqual(['Itens das notassankhya__tgfite'])
   expect(within(dialog).getByText('As outras tabelas seguem como sempre.')).toBeTruthy()
   expect(PUTS(sent)).toHaveLength(0)
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Tirar do lago' }))
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Tirar do lake' }))
   await waitFor(() => expect(PUTS(sent)).toHaveLength(1))
   expect(PUTS(sent)[0]?.body).toMatchObject({ tables: [{ source: 'TGFCAB' }] })
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
@@ -229,10 +229,10 @@ test('desmarcar pede confirmação: com a gravação em andamento o diálogo seg
   fireEvent.click(within(section).getByRole('checkbox', { name: 'Itens das notas' }))
   fireEvent.click(within(section).getByRole('button', { name: 'Salvar' }))
   const dialog = await screen.findByRole('alertdialog')
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Tirar do lago' }))
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Tirar do lake' }))
   await waitFor(() =>
     expect(
-      within(dialog).getByRole('button', { name: 'Tirar do lago' }).hasAttribute('disabled'),
+      within(dialog).getByRole('button', { name: 'Tirar do lake' }).hasAttribute('disabled'),
     ).toBe(true),
   )
   expect(screen.getByRole('alertdialog')).toBeTruthy()
@@ -246,7 +246,7 @@ test('desmarcar pede confirmação: com duas saindo o título diz o plural, e Ca
   fireEvent.click(within(section).getByRole('checkbox', { name: 'Itens das notas' }))
   fireEvent.click(within(section).getByRole('checkbox', { name: 'Notas e pedidos' }))
   fireEvent.click(within(section).getByRole('button', { name: 'Salvar' }))
-  const dialog = await screen.findByRole('alertdialog', { name: 'Tirar 2 tabelas do lago?' })
+  const dialog = await screen.findByRole('alertdialog', { name: 'Tirar 2 tabelas do lake?' })
   expect(within(dialog).getAllByRole('listitem')).toHaveLength(2)
   fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
@@ -272,7 +272,7 @@ test('desmarcar pede confirmação: marcar outra e desmarcar uma juntas também 
   fireEvent.click(await within(section).findByRole('checkbox', { name: 'Parceiros' }))
   fireEvent.click(within(section).getByRole('checkbox', { name: 'Itens das notas' }))
   fireEvent.click(within(section).getByRole('button', { name: 'Salvar' }))
-  const dialog = await screen.findByRole('alertdialog', { name: 'Tirar 1 tabela do lago?' })
+  const dialog = await screen.findByRole('alertdialog', { name: 'Tirar 1 tabela do lake?' })
   expect(within(dialog).queryByText('Parceiros')).toBeNull()
   expect(within(dialog).getByText('Itens das notas')).toBeTruthy()
   expect(PUTS(sent)).toHaveLength(0)

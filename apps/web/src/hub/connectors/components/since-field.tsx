@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { Field, FieldError, FieldLabel } from '../../../components/ui/field.tsx'
 import { Input } from '../../../components/ui/input.tsx'
-import { SINCE, SINCE_FUTURE, SINCE_HELP_EMPTY, SINCE_HELP_SET } from '../lake-text.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import { isFuture } from '../utils/lake-pick.ts'
 
 /** "Desde": the day the copy starts from, empty for the whole history; a day after today is refused where it is typed. */
@@ -15,7 +15,7 @@ export function SinceField(props: {
   const future = isFuture(props.value)
   return (
     <Field className="sm:max-w-column">
-      <FieldLabel htmlFor={id}>{SINCE}</FieldLabel>
+      <FieldLabel htmlFor={id}>{i18n.t('connectors:since.label')}</FieldLabel>
       <Input
         id={id}
         type="date"
@@ -24,9 +24,13 @@ export function SinceField(props: {
         value={props.value}
         onChange={(event) => props.onChange(event.target.value)}
       />
-      <FieldError>{future ? SINCE_FUTURE : ''}</FieldError>
+      <FieldError>{future ? i18n.t('connectors:since.future') : ''}</FieldError>
       {!future && props.help !== false && (
-        <p className="text-text-2">{props.value === '' ? SINCE_HELP_EMPTY : SINCE_HELP_SET}</p>
+        <p className="text-text-2">
+          {props.value === ''
+            ? i18n.t('connectors:since.helpEmpty')
+            : i18n.t('connectors:since.helpSet')}
+        </p>
       )}
     </Field>
   )

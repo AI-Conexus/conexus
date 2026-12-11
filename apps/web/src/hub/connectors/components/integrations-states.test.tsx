@@ -7,7 +7,7 @@ import { sentenceOfCode } from '../../../platform/hub.ts'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
 import type { Answers, View } from '../test-hub.tsx'
 import { connectionsHub, mount, openIntegrations, pageOf, viewOf } from '../test-hub.tsx'
-import { connectionOf } from '../utils/fixtures.ts'
+import { connectionOf } from '../utils/test-fixtures.ts'
 
 const server = hubServer()
 

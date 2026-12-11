@@ -2,8 +2,8 @@ import type { CompanyId, ConnectionId, ProjectId } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { i18n } from '../../../platform/i18n.ts'
 import { sendGrant } from '../../connectors/api/queries.ts'
-import { GRANT, grantText } from '../../connectors/text.ts'
 import { ActionDialog } from '../../identity/components/member-actions.tsx'
 
 /**
@@ -25,9 +25,13 @@ export function GrantDialog(props: {
     <ActionDialog
       open={open}
       onOpenChange={setOpen}
-      trigger={{ label: GRANT, name: `${GRANT}: ${props.connectionName}`, danger: false }}
+      trigger={{
+        label: i18n.t('connectors:project.grant'),
+        name: `${i18n.t('connectors:project.grant')}: ${props.connectionName}`,
+        danger: false,
+      }}
       title={t('grant.title', { connectionName: props.connectionName })}
-      description={grantText(props.connectorName)}
+      description={i18n.t('connectors:project.grantConfirm', { name: props.connectorName })}
       confirm={{ label: t('grant.allow'), pending: t('grant.allowing') }}
       write={grant}
       onConfirm={() =>

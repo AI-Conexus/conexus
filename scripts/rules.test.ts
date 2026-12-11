@@ -55,8 +55,7 @@ const GOOD_IMPORTS: Record<string, string> = {
   'apps/web/src/routes/ok.ts': '../hub/b/utils/inner.ts',
   // A pair of the allowed list of web subjects.
   'apps/web/src/hub/copies/utils/ok.ts': '../../connectors/api/queries.ts',
-  // The two kinds of file that stay at a subject's root.
-  'apps/web/src/hub/status/lake-text.ts': '../../platform/hub.ts',
+  // The one kind of file that stays at a subject's root.
   'apps/web/src/hub/status/test-hub.ts': '../../platform/hub.ts',
   'apps/web/src/hub/a/api/queries.ts': '@conexus/hub-api',
   'apps/web/src/platform/hub.ts': '@conexus/client',
@@ -74,6 +73,12 @@ const GOOD_IMPORTS: Record<string, string> = {
   'apps/extraction/tap/src/ok.test.ts': '@conexus/connectors/testing',
   'apps/extraction/tap/src/test-ok.ts': '@conexus/connectors/testing',
 }
+
+/** A screen's text lives in the catalogs: no text file comes back to a subject's root. */
+const TEXT_FILES_AT_A_SUBJECT_ROOT = [
+  'apps/web/src/hub/status/text.ts',
+  'apps/web/src/hub/status/lake-text.ts',
+]
 
 const AGENT_REACHES_THE_HUB = 'packages/agents/src/builder/reaches-the-hub.ts'
 
@@ -102,6 +107,9 @@ before(() => {
   for (const [file, target] of Object.entries(GOOD_IMPORTS)) files[file] = importing(target)
   files[AGENT_REACHES_THE_HUB] = importing('../../../../apps/server/src/hub/a/public.ts')
   for (const [file, target] of Object.entries(MASTRA_EE)) files[file] = importing(target)
+  for (const file of TEXT_FILES_AT_A_SUBJECT_ROOT) {
+    files[file] = importing('../../platform/hub.ts')
+  }
   for (const file of [
     'apps/server/src/hub/b/public.ts',
     'apps/server/src/platform/health.ts',
@@ -134,6 +142,17 @@ for (const [file, target] of Object.entries(MASTRA_EE)) {
         (violation) => violation.rule.name === 'no-mastra-ee' && violation.from === file,
       ),
       `no-mastra-ee did not fire on ${file}; got ${JSON.stringify(violations.map((v) => `${v.rule.name} ${v.from}`))}`,
+    )
+  })
+}
+
+for (const file of TEXT_FILES_AT_A_SUBJECT_ROOT) {
+  test(`dependency-cruiser recusa o arquivo de texto ${file}`, () => {
+    assert.ok(
+      violations.some(
+        (violation) => violation.rule.name === 'web-subject-shape' && violation.from === file,
+      ),
+      `web-subject-shape did not fire on ${file}`,
     )
   })
 }

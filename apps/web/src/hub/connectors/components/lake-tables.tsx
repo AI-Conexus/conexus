@@ -12,16 +12,8 @@ import { ReadFailure } from '../../../components/states.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Notice } from '../../../components/ui/notice.tsx'
 import { sentenceOf, sentenceOfCode } from '../../../platform/hub.ts'
-import {
-  CHOOSE_WHAT,
-  chooseLeadText,
-  LAKE_TABLES,
-  LINES_STAY,
-  NOTHING_COPIED,
-  ONLY_COPY_MANAGER,
-  readingDictionaryText,
-} from '../lake-text.ts'
-import { notServedText } from '../lake-words.ts'
+import { i18n } from '../../../platform/i18n.ts'
+import { notServedText } from '../utils/lake-run-sentences.ts'
 import { useMay } from '../utils/may.ts'
 import { CopiedTables } from './lake-copied.tsx'
 import { LinkWindow } from './link-window.tsx'
@@ -39,22 +31,26 @@ function NoCopy(props: {
   const may = useMay()
   const notReady = props.lake.lake.kind === 'NOT_READY'
   return (
-    <section aria-label={LAKE_TABLES} className="flex flex-col gap-md">
-      <SectionTitle>{LAKE_TABLES}</SectionTitle>
-      <p className="font-medium">{NOTHING_COPIED}</p>
+    <section aria-label={i18n.t('connectors:lake.tables')} className="flex flex-col gap-md">
+      <SectionTitle>{i18n.t('connectors:lake.tables')}</SectionTitle>
+      <p className="font-medium">{i18n.t('connectors:lake.nothingCopied')}</p>
       {notReady ? (
         <p className="max-w-message text-text-2">{sentenceOfCode('COPY_LAKE_NOT_READY')}</p>
       ) : (
         <p className="max-w-message text-text-2">
-          {may.manageCopies ? chooseLeadText(props.entry.name) : LINES_STAY}
+          {may.manageCopies
+            ? i18n.t('connectors:lake.chooseLead', { system: props.entry.name })
+            : i18n.t('connectors:lake.rowsStay')}
         </p>
       )}
       {!notReady && (
         <div className="flex flex-col items-start gap-sm">
           <Button variant="primary" disabled={!may.manageCopies} onClick={() => setChoosing(true)}>
-            {CHOOSE_WHAT}
+            {i18n.t('connectors:lake.chooseWhat')}
           </Button>
-          {!may.manageCopies && <p className="max-w-message text-text-2">{ONLY_COPY_MANAGER}</p>}
+          {!may.manageCopies && (
+            <p className="max-w-message text-text-2">{i18n.t('connectors:lake.onlyCopyManager')}</p>
+          )}
         </div>
       )}
       {choosing && (
@@ -73,8 +69,8 @@ function NoCopy(props: {
 /** A source the copy cannot read, with no copy: the notice, and nothing to choose or run. */
 function NotServed(props: { reason: LocalizedText }) {
   return (
-    <section aria-label={LAKE_TABLES} className="flex flex-col gap-md">
-      <SectionTitle>{LAKE_TABLES}</SectionTitle>
+    <section aria-label={i18n.t('connectors:lake.tables')} className="flex flex-col gap-md">
+      <SectionTitle>{i18n.t('connectors:lake.tables')}</SectionTitle>
       <div className="max-w-message">
         <Notice>{notServedText(props.reason)}</Notice>
       </div>
@@ -100,7 +96,7 @@ export function LakeTables(props: {
   if (read.data === undefined) {
     return (
       <p role="status" className="text-text-2">
-        {readingDictionaryText(props.entry.name)}
+        {i18n.t('connectors:pick.readingDictionary', { name: props.entry.name })}
       </p>
     )
   }

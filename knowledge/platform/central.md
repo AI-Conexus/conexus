@@ -108,7 +108,8 @@ All four run. The treatment is the bell's one producer. Notifications also have 
 A new act in the record adds its kind to `ADMIN_ENTRY_KINDS` and its shape to `AdminEntry` in
 [`admin-entries.ts`](../../packages/hub-api/src/admin-entries.ts), calls `recordAdmin` where the act
 commits (`recordAfterLibrary` for a library's act), writes its sentence in
-[`admin-text.ts`](../../apps/web/src/hub/data/admin-text.ts) and takes a migration for the table's
+[`admin-sentences.ts`](../../apps/web/src/hub/data/utils/admin-sentences.ts), with its words in the
+`data` catalogs, and takes a migration for the table's
 check.
 
 ## Decisions and rules

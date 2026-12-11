@@ -5,14 +5,14 @@ import { delay, http } from 'msw'
 import { expect, test } from 'vitest'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
 import { openTables } from '../test-lake.tsx'
-import { copiedLake, RUNNING_ROUND } from '../utils/lake-fixtures.ts'
+import { copiedLake, RUNNING_ROUND } from '../utils/test-lake-fixtures.ts'
 
 const server = hubServer()
 const COPIED = ['TGFCAB', 'TGFITE']
 const STOP_PATH = '/lake-copy/run/stop'
-const CONTINUES = 'As linhas já lidas ficam no lago; a próxima cópia continua de onde parou.'
+const CONTINUES = 'As linhas já lidas ficam no lake; a próxima cópia continua de onde parou.'
 const OTHERS =
-  'Nas outras tabelas, as linhas já lidas ficam no lago e a próxima cópia continua de onde parou.'
+  'Nas outras tabelas, as linhas já lidas ficam no lake e a próxima cópia continua de onde parou.'
 
 function running(firstLoad: readonly string[] = [], round: object = {}): LakeTablesOfConnection {
   const lake = copiedLake(COPIED, { lastRun: LakeRun.parse({ ...RUNNING_ROUND, ...round }) })

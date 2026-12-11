@@ -3,12 +3,12 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { hubServer } from '../../../platform/test-hub.tsx'
 import { openTables } from '../test-lake.tsx'
-import { copiedLake, RUNNING_ROUND } from '../utils/lake-fixtures.ts'
+import { copiedLake, RUNNING_ROUND } from '../utils/test-lake-fixtures.ts'
 
 const server = hubServer()
 const ASK = 'Está vazia mesmo'
 const SENTENCE =
-  'Sankhya devolveu uma tabela sem nenhuma linha. O lago guardou as linhas dela e atualizou as outras tabelas. A próxima rodada lê de novo.'
+  'Sankhya devolveu uma tabela sem nenhuma linha. O lake guardou as linhas dela e atualizou as outras tabelas. A próxima rodada lê de novo.'
 
 const REFUSED = LakeRun.parse({
   id: '00000000-0000-4000-8000-0000000000a3',
@@ -50,17 +50,17 @@ test('o botão sai só na tabela que voltou vazia, pergunta antes e pede aquela 
 
   fireEvent.click(button)
   const dialog = await screen.findByRole('alertdialog', {
-    name: 'Esvaziar Itens das notas no lago?',
+    name: 'Esvaziar Itens das notas no lake?',
   })
   expect(dialog.textContent).toContain(
-    'O Conexus lê a tabela de novo agora. Se ela vier vazia outra vez, as linhas dela saem do lago.',
+    'O Conexus lê a tabela de novo agora. Se ela vier vazia outra vez, as linhas dela saem do lake.',
   )
   fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
   expect(sent.filter((one) => one.method !== 'GET')).toHaveLength(0)
 
   fireEvent.click(within(section).getByRole('button', { name: ASK }))
-  fireEvent.click(await screen.findByRole('button', { name: 'Esvaziar no lago' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Esvaziar no lake' }))
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
   const writes = sent.filter((one) => one.method !== 'GET')
   expect(writes.map((one) => one.body)).toEqual([{ whole: false, mayEmpty: 'TGFITE' }])

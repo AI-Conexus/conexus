@@ -38,7 +38,7 @@ export const CLIENT_FAILURES = {
     category: 'USER',
     settles: true,
     status: 409,
-    phrase: 'O lago está mudando agora. Espere terminar.',
+    phrase: 'O lake está mudando agora. Espere terminar.',
     action: '',
     actionKind: 'NONE',
   },

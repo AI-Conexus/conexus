@@ -1,7 +1,8 @@
 import type { DataReadEntry } from '@conexus/hub-api'
 import { saveBlob } from '../../../platform/download.ts'
-import type { ReadNames } from '../text.ts'
-import { agentOf, placeOf, resultWord, whatOf } from '../text.ts'
+import { i18n } from '../../../platform/i18n.ts'
+import type { ReadNames } from './read-sentences.ts'
+import { agentOf, placeOf, resultWord, whatOf } from './read-sentences.ts'
 
 /**
  * A cell a spreadsheet would run as a formula starts with one of these; an apostrophe in front
@@ -30,18 +31,20 @@ function localStamp(at: string): string {
   return `${day}T${clock}${offset}`
 }
 
-const HEADER = [
-  'Quando',
-  'Quem',
-  'Agente',
-  'Onde',
-  'O que foi lido',
-  'Resultado',
-  'Código',
-  'Linhas',
-  'Tempo (ms)',
-  'Consulta',
-]
+function header(): string[] {
+  return [
+    i18n.t('data:columns.when'),
+    i18n.t('data:columns.who'),
+    i18n.t('data:columns.agent'),
+    i18n.t('data:columns.where'),
+    i18n.t('data:columns.what'),
+    i18n.t('data:columns.result'),
+    i18n.t('data:columns.code'),
+    i18n.t('data:columns.rows'),
+    i18n.t('data:columns.milliseconds'),
+    i18n.t('data:columns.query'),
+  ]
+}
 
 /**
  * The reads as a CSV file's text: one line each, in the table's columns, the hour in the viewer's
@@ -60,7 +63,7 @@ export function readsCsv(reads: readonly DataReadEntry[], names: ReadNames): str
     String(read.ms),
     read.query ?? '',
   ])
-  const text = [HEADER, ...lines].map((line) => line.map(cellOf).join(',')).join('\r\n')
+  const text = [header(), ...lines].map((line) => line.map(cellOf).join(',')).join('\r\n')
   return `﻿${text}\r\n`
 }
 

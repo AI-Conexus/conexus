@@ -13,20 +13,20 @@ import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { FramedTable, TableBody, TableCell, TableRow } from '../../../components/ui/table.tsx'
 import { cn } from '../../../platform/cn.ts'
 import { count } from '../../../platform/dates.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import { useIsMobile } from '../../../platform/use-mobile.ts'
 import { dataReadsQuery } from '../api/queries.ts'
-import type { ReadNames } from '../text.ts'
+import type { ReadNames } from '../utils/read-sentences.ts'
 import {
-  AGENT_WORD,
   agentOf,
+  agentWord,
   filtersLabel,
   placeOf,
-  RESULT_WORD,
+  resultName,
   resultWord,
-  TEXT,
   whatOf,
   whenOf,
-} from '../text.ts'
+} from '../utils/read-sentences.ts'
 import { ExportReads } from './export-reads.tsx'
 import { ReadDetail, readTitle } from './read-detail.tsx'
 
@@ -34,6 +34,8 @@ const route = getRouteApi('/_app/companies/$companyId_/settings/data-reads')
 
 /** What a filter's menu shows for no filter; the select holds no empty value. */
 const ANY = '*'
+const SEPARATOR = ' · '
+const SPACE = ' '
 
 type Choice = { value: string; label: string }
 
@@ -45,14 +47,16 @@ export type DataReadsLists = Readonly<{
   viewer: PersonId
 }>
 
-const COLUMNS = [
-  { name: 'Quando', width: 'lg:w-36' },
-  { name: 'Quem', leavesOnPhone: true, width: 'lg:w-40' },
-  { name: 'Agente', leavesOnPhone: true, width: 'lg:w-44' },
-  { name: 'O que foi lido', leavesOnPhone: true },
-  { name: 'Resultado', leavesOnPhone: true, width: 'lg:w-36' },
-  { name: 'Linhas', leavesOnPhone: true, width: 'lg:w-20' },
-] as const
+function columns() {
+  return [
+    { name: i18n.t('data:columns.when'), width: 'lg:w-36' },
+    { name: i18n.t('data:columns.who'), leavesOnPhone: true, width: 'lg:w-40' },
+    { name: i18n.t('data:columns.agent'), leavesOnPhone: true, width: 'lg:w-44' },
+    { name: i18n.t('data:columns.what'), leavesOnPhone: true },
+    { name: i18n.t('data:columns.result'), leavesOnPhone: true, width: 'lg:w-36' },
+    { name: i18n.t('data:columns.rows'), leavesOnPhone: true, width: 'lg:w-20' },
+  ] as const
+}
 
 function filtersOf(search: ReturnType<typeof route.useSearch>): DataReadFilters {
   const { person, agent, table, outcome } = search
@@ -72,34 +76,34 @@ function Filters({ lists, filters }: { lists: DataReadsLists; filters: DataReadF
   const menus = [
     {
       name: 'person' as const,
-      label: 'Pessoa',
+      label: i18n.t('data:filters.person'),
       items: all(
-        TEXT.every,
+        i18n.t('data:reads.every'),
         lists.people.map(({ id, name }) => ({ value: id, label: name })),
       ),
     },
     {
       name: 'agent' as const,
-      label: 'Agente',
+      label: i18n.t('data:filters.agent'),
       items: all(
-        TEXT.everyone,
-        DataReadAgent.options.map((agent) => ({ value: agent, label: AGENT_WORD[agent] })),
+        i18n.t('data:reads.everyone'),
+        DataReadAgent.options.map((agent) => ({ value: agent, label: agentWord(agent) })),
       ),
     },
     {
       name: 'table' as const,
-      label: 'Tabela',
+      label: i18n.t('data:filters.table'),
       items: all(
-        TEXT.every,
+        i18n.t('data:reads.every'),
         lists.tables.map((table) => ({ value: table, label: table })),
       ),
     },
     {
       name: 'outcome' as const,
-      label: 'Resultado',
+      label: i18n.t('data:filters.result'),
       items: all(
-        TEXT.everyone,
-        DataReadResult.options.map((result) => ({ value: result, label: RESULT_WORD[result] })),
+        i18n.t('data:reads.everyone'),
+        DataReadResult.options.map((result) => ({ value: result, label: resultName(result) })),
       ),
     },
   ]
@@ -129,12 +133,12 @@ function PhoneFilters(props: { lists: DataReadsLists; filters: DataReadFilters }
   return (
     <Drawer open={open} onOpenChange={setOpen}>
       <DrawerTrigger render={<Button />}>{filtersLabel(onCount(props.filters))}</DrawerTrigger>
-      <DrawerContent title="Filtros">
+      <DrawerContent title={i18n.t('data:filters.title')}>
         <div className="flex flex-col gap-md pb-md">
           <Filters {...props} />
           <ClearFilters />
           <Button variant="primary" onClick={() => setOpen(false)}>
-            {TEXT.sheet}
+            {i18n.t('data:reads.sheet')}
           </Button>
         </div>
       </DrawerContent>
@@ -152,7 +156,7 @@ function ClearFilters({ inRow = false }: { inRow?: boolean }) {
       to="."
       search={(old) => ({ ...old, ...NO_FILTERS, page: undefined, read: undefined })}
     >
-      {TEXT.clear}
+      {i18n.t('data:reads.clear')}
     </Link>
   )
 }
@@ -176,11 +180,20 @@ function ReadRow(props: { read: DataReadEntry; names: ReadNames; phone: boolean;
         <TableCell className="whitespace-normal px-sm">
           <span className="flex min-w-0 flex-col gap-xs">
             <span className="wrap-anywhere">
-              {when} · {read.person.name} · {agent}
-              {place && <span className="text-text-2"> {place}</span>}
+              {[when, read.person.name, agent].join(SEPARATOR)}
+              {place && (
+                <span className="text-text-2">
+                  {SPACE}
+                  {place}
+                </span>
+              )}
             </span>
             <span className="wrap-anywhere text-label text-text-2">
-              {what} · {result} · {rows}
+              {what}
+              {SEPARATOR}
+              {result}
+              {SEPARATOR}
+              {rows}
             </span>
           </span>
         </TableCell>
@@ -223,8 +236,8 @@ function OpenRead(props: {
     >
       <SheetContent
         side="right"
-        closeLabel="Fechar"
-        title={read === undefined ? TEXT.notFound : readTitle(read, props.now)}
+        closeLabel={i18n.t('data:reads.close')}
+        title={read === undefined ? i18n.t('data:reads.notFound') : readTitle(read, props.now)}
       >
         {read !== undefined && <ReadDetail read={read} names={props.lists.names} />}
       </SheetContent>
@@ -268,11 +281,21 @@ export function DataReads({ lists }: { lists: DataReadsLists }) {
       </div>
       {data.reads.length === 0 ? (
         <div className="flex flex-col items-start gap-sm">
-          <Empty>{filtered ? TEXT.emptyFiltered : TEXT.empty}</Empty>
-          {filtered ? <ClearFilters /> : <p className="text-text-2">{TEXT.emptyMore}</p>}
+          <Empty>
+            {filtered ? i18n.t('data:reads.emptyFiltered') : i18n.t('data:reads.empty')}
+          </Empty>
+          {filtered ? (
+            <ClearFilters />
+          ) : (
+            <p className="text-text-2">{i18n.t('data:reads.emptyMore')}</p>
+          )}
         </div>
       ) : (
-        <FramedTable aria-label="Registro de dados" columns={COLUMNS} showHeader={!phone}>
+        <FramedTable
+          aria-label={i18n.t('data:reads.label')}
+          columns={columns()}
+          showHeader={!phone}
+        >
           <TableBody>
             {data.reads.map((read) => (
               <ReadRow key={read.id} read={read} names={lists.names} phone={phone} now={now} />
@@ -280,7 +303,7 @@ export function DataReads({ lists }: { lists: DataReadsLists }) {
           </TableBody>
         </FramedTable>
       )}
-      <Pager next={data.next} param="page" page={search.page} list="Registro de dados" />
+      <Pager next={data.next} param="page" page={search.page} list={i18n.t('data:reads.label')} />
       <OpenRead reads={data.reads} companyId={companyId} lists={lists} now={now} />
     </section>
   )
@@ -289,7 +312,7 @@ export function DataReads({ lists }: { lists: DataReadsLists }) {
 /** The page while it loads: the frame stays, and the rows are skeletons (web W17). */
 export function DataReadsPending() {
   return (
-    <div role="status" aria-label="Carregando" className="flex flex-col gap-md">
+    <div role="status" aria-label={i18n.t('data:reads.loading')} className="flex flex-col gap-md">
       <Skeleton className="h-9 w-2/3" />
       {['a', 'b', 'c', 'd', 'e'].map((row) => (
         <Skeleton key={row} className="h-10 w-full" />

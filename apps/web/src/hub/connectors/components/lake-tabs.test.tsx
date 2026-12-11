@@ -5,8 +5,8 @@ import { expect, test } from 'vitest'
 import { hubServer } from '../../../platform/test-hub.tsx'
 import { connectionsHub, mount, pageOf, viewOf } from '../test-hub.tsx'
 import { MATRIZ } from '../test-lake.tsx'
-import { connectionOf, MERCADO_LIVRE } from '../utils/fixtures.ts'
-import { copiedLake, NO_LAKE, NOT_SERVED, readyLake } from '../utils/lake-fixtures.ts'
+import { connectionOf, MERCADO_LIVRE } from '../utils/test-fixtures.ts'
+import { copiedLake, NO_LAKE, NOT_SERVED, readyLake } from '../utils/test-lake-fixtures.ts'
 
 const server = hubServer()
 
@@ -45,7 +45,7 @@ test('uma ligação de outro sistema não tem abas nem a seção', async () => {
   expect(screen.getByRole('region', { name: 'Caderno' })).toBeTruthy()
   expect(screen.queryByRole('tab', { name: 'Tabelas' })).toBeNull()
   expect(screen.queryByRole('tab', { name: 'Visão geral' })).toBeNull()
-  expect(screen.queryByRole('region', { name: 'Tabelas no lago' })).toBeNull()
+  expect(screen.queryByRole('region', { name: 'Tabelas no lake' })).toBeNull()
 })
 
 test('a ligação que a cópia não lê continua com as três abas', async () => {
