@@ -15,11 +15,11 @@ async function page() {
   return within(screen.getByRole('main'))
 }
 
-async function accessOf(address: string, role = 'owner') {
-  openData(server, { tables: [lakeTable()], treated: TREATED }, address, role)
+async function accessOf(address: string) {
+  openData(server, { tables: [lakeTable()], treated: TREATED }, address)
   const main = await page()
-  await main.findByRole('heading', { level: 1 })
-  return main.queryByRole('link', { name: 'Acessos' })?.getAttribute('href')
+  // A folder's actions wait for the list that says the folder is there.
+  return (await main.findByRole('link', { name: 'Acessos' })).getAttribute('href')
 }
 
 test('o Bronze passa pela fonte', async () => {

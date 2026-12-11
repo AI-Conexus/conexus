@@ -8,7 +8,8 @@ import { CI_RETRY, FlakyReporter } from '../../scripts/vitest-flaky-reporter.ts'
 const noRetry = [
   ...new Set([...NEVER_RERUN.files, ...NEVER_RERUN.tests.map((entry) => entry.file)]),
 ]
-  .filter((file) => file.startsWith('apps/web/src/'))
+  // Only Vitest's own files: a `.test.ts` under src/ is node:test's, which test:browser runs.
+  .filter((file) => file.startsWith('apps/web/src/') && file.endsWith('.test.tsx'))
   .map((file) => file.slice('apps/web/'.length))
 
 const shared: TestUserConfig = {

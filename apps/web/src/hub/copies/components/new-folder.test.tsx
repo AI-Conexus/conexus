@@ -202,7 +202,9 @@ test('um membro sem gerir acessos vê Nova pasta e Mover desligados e quem pode'
   })
   const page = await main()
   expect(await page.findByText(WHO)).toBeTruthy()
-  expect(page.getByRole<HTMLButtonElement>('button', { name: 'Nova pasta' }).disabled).toBe(true)
+  // The folder's actions wait for the list that says the folder is there.
+  const newFolder = await page.findByRole<HTMLButtonElement>('button', { name: 'Nova pasta' })
+  expect(newFolder.disabled).toBe(true)
   fireEvent.click(await page.findByRole('button', { name: 'Mais ações de silver.vendas__pedidos' }))
   const move = await screen.findByRole('menuitem', { name: 'Mover para outra pasta' })
   expect(move.getAttribute('aria-disabled')).toBe('true')
