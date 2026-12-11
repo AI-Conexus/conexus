@@ -80,7 +80,12 @@ test('cada resultado tem a sua frase: passou, falhou, avisou, deu erro, não rod
       list: listOf({
         tables: [
           notas(),
-          { ...notas({ name: 'sankhya__parceiros', label: 'Parceiros' }) },
+          {
+            ...notas({
+              name: 'sankhya__parceiros',
+              label: { 'pt-BR': 'Parceiros', en: 'Partners' },
+            }),
+          },
           venda({
             active: bound(),
             tests: [

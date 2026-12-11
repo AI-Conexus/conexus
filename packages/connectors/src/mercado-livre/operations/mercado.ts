@@ -7,8 +7,12 @@ export const tendencias = defineRoute({
   id: 'tendencias',
   subject: 'mercado',
   docs: 'tendencias',
-  summary: 'Lista as buscas em alta no Mercado Livre Brasil, com a palavra e o endereço da busca.',
-  label: 'Tendências',
+  summary: {
+    'pt-BR':
+      'Lista as buscas em alta no Mercado Livre Brasil, com a palavra e o endereço da busca.',
+    en: 'Lists the trending searches on Mercado Livre Brazil, with the keyword and the search address.',
+  },
+  label: { 'pt-BR': 'Tendências', en: 'Trends' },
   input: z.object({}),
   rowsAt: null,
   probe: () => ({}),
@@ -19,9 +23,12 @@ export const maisVendidos = defineRoute({
   id: 'maisVendidos',
   subject: 'mercado',
   docs: 'mais-vendidos-no-mercado-livre',
-  summary:
-    'Lista os mais vendidos de uma categoria do Mercado Livre Brasil, na ordem, com o id e o tipo de cada um.',
-  label: 'Mais vendidos',
+  summary: {
+    'pt-BR':
+      'Lista os mais vendidos de uma categoria do Mercado Livre Brasil, na ordem, com o id e o tipo de cada um.',
+    en: 'Lists the best sellers of a Mercado Livre Brazil category, in order, with the id and type of each.',
+  },
+  label: { 'pt-BR': 'Mais vendidos', en: 'Best sellers' },
   input: z.object({ categoryId: PathId }),
   rowsAt: 'content',
   from: [anunciosDetalhe.id],
@@ -35,9 +42,12 @@ export const tarifaDeVenda = defineRoute({
   id: 'tarifaDeVenda',
   subject: 'mercado',
   docs: 'comissao-por-vender',
-  summary:
-    'Calcula a tarifa de venda de um preço numa categoria e tipo de anúncio: o valor e a parte percentual e fixa.',
-  label: 'Tarifa de venda',
+  summary: {
+    'pt-BR':
+      'Calcula a tarifa de venda de um preço numa categoria e tipo de anúncio: o valor e a parte percentual e fixa.',
+    en: 'Calculates the sale fee of a price in a category and listing type: the amount and its percentage and fixed parts.',
+  },
+  label: { 'pt-BR': 'Tarifa de venda', en: 'Sale fee' },
   input: z.object({
     price: z.number().positive().max(1_000_000_000),
     categoryId: PathId,

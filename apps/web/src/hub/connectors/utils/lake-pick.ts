@@ -6,6 +6,7 @@ import type {
   LakeTablesOfConnection,
   SetLakeCopy,
 } from '@conexus/hub-api'
+import { textOf } from '../../../platform/i18n.ts'
 
 export type Table = LakeTablesOfConnection['tables'][number]
 /** A table the lake already copies: its name in the lake is fixed. */
@@ -61,7 +62,8 @@ export function missingOf(
 ): LakeTableMissing | null {
   if (table.dictionary.kind !== 'MISSING') return null
   if (table.comesWith === null) return { kind: 'TABLE' }
-  const parent = parentOf(tables, table)?.label ?? table.comesWith
+  const unnamed = { 'pt-BR': table.comesWith, en: table.comesWith }
+  const parent = parentOf(tables, table)?.label ?? unnamed
   return { kind: 'LIST', parent, weekly }
 }
 
@@ -106,11 +108,10 @@ export function groupsOf(
 ): { id: string; label: string; tables: Table[] }[] {
   const groups = new Map<string, Table[]>()
   for (const table of tables) groups.set(table.group, [...(groups.get(table.group) ?? []), table])
-  return [...groups].map(([id, own]) => ({
-    id,
-    label: subjects.find((one) => one.id === id)?.label ?? id,
-    tables: own,
-  }))
+  return [...groups].map(([id, own]) => {
+    const subject = subjects.find((one) => one.id === id)
+    return { id, label: subject ? textOf(subject.label) : id, tables: own }
+  })
 }
 
 /** How many marked tables the date limits; with no date, none. */

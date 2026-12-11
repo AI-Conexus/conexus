@@ -14,6 +14,7 @@ import { Empty, Loading } from '../../../components/states.tsx'
 import { ChoiceSelect } from '../../../components/ui/select.tsx'
 import { FramedTable, TableBody, TableCell, TableRow } from '../../../components/ui/table.tsx'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../components/ui/tabs.tsx'
+import { textOf } from '../../../platform/i18n.ts'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
 import { everyMemberQuery } from '../../identity/api/queries.ts'
 import { teamsQuery } from '../../identity/api/team-queries.ts'
@@ -73,20 +74,20 @@ function useAccessData(companyId: CompanyId) {
       subjects: subjects.flatMap((subject) => {
         const tools = subject.operations.flatMap((operation) => {
           const id = OperationIdSchema.safeParse(operation.id)
-          return id.success ? [{ id: id.data, label: operation.label }] : []
+          return id.success ? [{ id: id.data, label: textOf(operation.label) }] : []
         })
-        return tools.length === 0 ? [] : [{ id: subject.id, label: subject.label, tools }]
+        return tools.length === 0 ? [] : [{ id: subject.id, label: textOf(subject.label), tools }]
       }),
     }
   })
   // A treated table is granted by the copied table it treats.
   const copiedByName = new Map(copied.map((table) => [table.name, table.id]))
   const lake: Lake = {
-    bronze: copied.map((table) => ({ id: table.id, label: table.label })),
+    bronze: copied.map((table) => ({ id: table.id, label: textOf(table.label) })),
     silver: treated.tables.flatMap((table) => {
       if (table.layer !== 'silver') return []
       const id = copiedByName.get(table.name)
-      return id === undefined ? [] : [{ id, label: table.label }]
+      return id === undefined ? [] : [{ id, label: textOf(table.label) }]
     }),
     gold: treated.tables.flatMap((table) =>
       table.layer === 'gold' ? [{ id: table.id, label: table.name }] : [],

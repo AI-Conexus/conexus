@@ -1,4 +1,5 @@
-import type { Connector } from '@conexus/connectors'
+import type { Connector, Operation } from '@conexus/connectors'
+import { portugueseOf } from '@conexus/connectors'
 import type { CatalogSystem, ConnectionId, ConnectorEntry } from '@conexus/hub-api'
 import { ConnectorId } from '@conexus/hub-api'
 import { unavailableFor } from './copy-source.ts'
@@ -29,8 +30,8 @@ export function subjectsOf(connector: Connector): ConnectorEntry['subjects'] {
   }))
 }
 
-function entryOf({ id, label, summary }: { id: string; label: string; summary: string }) {
-  return { operation: id, label, summary }
+function entryOf({ id, label, summary }: Operation<unknown, unknown>) {
+  return { operation: id, label: portugueseOf(label), summary: portugueseOf(summary) }
 }
 
 /** A connection as the data contract states it: what the system reads and what it does, by the kit's declaration. */

@@ -6,6 +6,7 @@ import { ObjectColumn, ObjectPage, ObjectPath } from '../../../components/object
 import type { PageHeaderProps } from '../../../components/page-header.tsx'
 import { Empty, ReadFailure } from '../../../components/states.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
+import { textOf } from '../../../platform/i18n.ts'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
 import { MissingBadge, RunBadge } from '../../connectors/components/run-badge.tsx'
 import { connectorName } from '../../connectors/text.ts'
@@ -51,7 +52,7 @@ function Path({ companyId, here }: { companyId: CompanyId; here?: string }) {
 function headerOf(table: LakeTableSummary, system: string): PageHeaderProps {
   return {
     path: <span className="text-text-2">{lakeOfText(table.connection.name)}</span>,
-    title: table.label,
+    title: textOf(table.label),
     description: (
       <p className="flex flex-wrap items-center gap-x-md gap-y-xs">
         <span className="wrap-anywhere font-mono text-fact">{table.name}</span>
@@ -92,7 +93,7 @@ function Page(props: {
   }
   return (
     <ObjectPage
-      path={<Path companyId={companyId} here={table.label} />}
+      path={<Path companyId={companyId} here={textOf(table.label)} />}
       header={headerOf(table, system)}
       tabs={LakeTab.options.map((id) => ({ id, label: TABLE_TABS[id], content: content[id] }))}
       tab={tab}

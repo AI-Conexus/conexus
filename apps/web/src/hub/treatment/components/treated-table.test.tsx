@@ -158,7 +158,7 @@ test('a aba Colunas traz o nome, o tipo e a descrição da coluna copiada, e o t
         tables: [
           notas({
             columns: [
-              { name: 'nunota', type: 'número', description: 'Chave da nota' },
+              { name: 'nunota', type: { 'pt-BR': 'número', en: 'number' }, description: null },
               { name: 'dtalter', type: null, description: null },
             ],
           }),

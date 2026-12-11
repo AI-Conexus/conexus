@@ -10,7 +10,7 @@ export const hubspotOperations = Object.values(ready)
 
 /** The subjects and their labels; each has a part of the skill. */
 export const hubspotSubjects = {
-  contatos: 'Contatos',
-  empresas: 'Empresas',
-  negocios: 'Negócios',
+  contatos: { 'pt-BR': 'Contatos', en: 'Contacts' },
+  empresas: { 'pt-BR': 'Empresas', en: 'Companies' },
+  negocios: { 'pt-BR': 'Negócios', en: 'Deals' },
 } as const

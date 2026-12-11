@@ -6,9 +6,12 @@ export const reclamacoes = defineRoute({
   id: 'reclamacoes',
   subject: 'reclamacoes',
   docs: 'gerenciar-reclamacoes',
-  summary:
-    'Lista as reclamações em que o vendedor é o reclamado, por status (abertas por padrão), uma página por chamada (até 30).',
-  label: 'Reclamações',
+  summary: {
+    'pt-BR':
+      'Lista as reclamações em que o vendedor é o reclamado, por status (abertas por padrão), uma página por chamada (até 30).',
+    en: 'Lists the claims filed against the seller, by status (open by default), one page per call (up to 30).',
+  },
+  label: { 'pt-BR': 'Reclamações', en: 'Claims' },
   input: z.object({
     status: z.enum(['opened', 'closed']).default('opened'),
     offset: Offset,
@@ -41,8 +44,11 @@ export const reclamacao = defineRoute({
   id: 'reclamacao',
   subject: 'reclamacoes',
   docs: 'gerenciar-reclamacoes',
-  summary: 'Mostra uma reclamação pelo id: tipo, etapa, motivo, datas e a resolução quando há.',
-  label: 'Reclamação',
+  summary: {
+    'pt-BR': 'Mostra uma reclamação pelo id: tipo, etapa, motivo, datas e a resolução quando há.',
+    en: 'Shows a claim by its id: type, stage, reason, dates and the resolution when there is one.',
+  },
+  label: { 'pt-BR': 'Reclamação', en: 'Claim' },
   ...ofClaim,
   request: (input) => get(`/post-purchase/v1/claims/${input.claimId}`),
 })
@@ -51,8 +57,11 @@ export const devolucao = defineRoute({
   id: 'devolucao',
   subject: 'reclamacoes',
   docs: 'gerenciar-devolucoes',
-  summary: 'Mostra a devolução ligada a uma reclamação: status, tipo e datas.',
-  label: 'Devolução',
+  summary: {
+    'pt-BR': 'Mostra a devolução ligada a uma reclamação: status, tipo e datas.',
+    en: 'Shows the return linked to a claim: status, type and dates.',
+  },
+  label: { 'pt-BR': 'Devolução', en: 'Return' },
   ...ofClaim,
   request: (input) => get(`/post-purchase/v2/claims/${input.claimId}/returns`),
 })

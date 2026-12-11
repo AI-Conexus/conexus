@@ -32,7 +32,7 @@ function without(missing: readonly string[], fields: Partial<LakeTablesOfConnect
   const list: Table = {
     ...notas,
     source: LakeTablesOfConnection.shape.tables.element.shape.source.parse('TGFCAB_EXC'),
-    label: LIST,
+    label: { 'pt-BR': LIST, en: 'Deleted invoices' },
     comesWith: notas.copy.name,
     copy: {
       ...notas.copy,
@@ -84,15 +84,15 @@ test('Tabelas: a tabela comum que falta diz que a cópia segue sem ela', async (
 test('Tabelas em inglês: o selo e as três frases', async () => {
   await i18n.changeLanguage('en')
   const { section } = await openTables(server, { lake: without(['TGFCAB_EXC', 'TGFPAR']) })
-  expect(rowOf(section, LIST).getByText('Not found')).toBeTruthy()
+  expect(rowOf(section, 'Deleted invoices').getByText('Not found')).toBeTruthy()
   expect(
-    rowOf(section, LIST).getByText(
-      "Conexus did not find Notas excluídas (TGFCAB_EXC) in this Sankhya. What is deleted from Notas e pedidos leaves the lake at Sunday's whole read.",
+    rowOf(section, 'Deleted invoices').getByText(
+      "Conexus did not find Deleted invoices (TGFCAB_EXC) in this Sankhya. What is deleted from Invoices and orders leaves the lake at Sunday's whole read.",
     ),
   ).toBeTruthy()
   expect(
-    rowOf(section, 'Parceiros').getByText(
-      'Conexus did not find Parceiros (TGFPAR) in this Sankhya. The copy goes on without it and reads it again when it appears.',
+    rowOf(section, 'Partners').getByText(
+      'Conexus did not find Partners (TGFPAR) in this Sankhya. The copy goes on without it and reads it again when it appears.',
     ),
   ).toBeTruthy()
 })
@@ -103,8 +103,8 @@ test('Tabelas em inglês: sem leitura de domingo', async () => {
     lake: without(['TGFCAB_EXC'], { nextFull: null }),
   })
   expect(
-    rowOf(section, LIST).getByText(
-      'Conexus did not find Notas excluídas (TGFCAB_EXC) in this Sankhya. What is deleted from Notas e pedidos only leaves the lake when you click Read everything again.',
+    rowOf(section, 'Deleted invoices').getByText(
+      'Conexus did not find Deleted invoices (TGFCAB_EXC) in this Sankhya. What is deleted from Invoices and orders only leaves the lake when you click Read everything again.',
     ),
   ).toBeTruthy()
 })

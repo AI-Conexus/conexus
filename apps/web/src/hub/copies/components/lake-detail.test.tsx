@@ -15,7 +15,7 @@ type Held = Parameters<typeof openData>[1]
 
 async function page(held: Held, address = ADDRESS, role = 'owner') {
   openData(server, { tables: [TABLE], ...held }, address, role)
-  await screen.findByRole('heading', { name: TABLE.label })
+  await screen.findByRole('heading', { name: TABLE.label['pt-BR'] })
   return within(screen.getByRole('main'))
 }
 
@@ -266,10 +266,11 @@ test('um endereço que não é de uma tabela é a página que não existe', asyn
   expect(await screen.findByText(FAILURES.NOT_FOUND.phrase)).toBeTruthy()
 })
 
+const PARENT = { 'pt-BR': 'Notas e pedidos', en: 'Invoices and orders' }
 const GONE = lakeTable({
-  label: 'Notas excluídas',
+  label: { 'pt-BR': 'Notas excluídas', en: 'Deleted invoices' },
   source: 'TGFCAB_EXC',
-  missing: { kind: 'LIST', parent: 'Notas e pedidos', weekly: true },
+  missing: { kind: 'LIST', parent: PARENT, weekly: true },
   lastRun: null,
   columns: [],
 })
@@ -282,13 +283,13 @@ const COMMON =
 
 async function gonePage(table = GONE) {
   openData(server, { tables: [table] }, ADDRESS)
-  await screen.findByRole('heading', { name: table.label })
+  await screen.findByRole('heading', { name: table.label['pt-BR'] })
   return within(screen.getByRole('main'))
 }
 
 test.each([
   { missing: GONE.missing, sentence: SUNDAY },
-  { missing: { kind: 'LIST', parent: 'Notas e pedidos', weekly: false }, sentence: BY_HAND },
+  { missing: { kind: 'LIST', parent: PARENT, weekly: false }, sentence: BY_HAND },
   { missing: { kind: 'TABLE' }, sentence: COMMON },
 ])('a página da tabela que falta diz o selo e a frase: $missing', async ({ missing, sentence }) => {
   const main = await gonePage(lakeTable({ ...GONE, missing }))

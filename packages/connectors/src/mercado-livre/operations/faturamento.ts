@@ -9,9 +9,12 @@ export const periodosDeFaturamento = defineRoute({
   id: 'periodosDeFaturamento',
   subject: 'faturamento',
   docs: 'relatorios-de-faturamento',
-  summary:
-    'Lista os períodos mensais de faturamento do Mercado Livre para o vendedor: a chave, as datas e os valores.',
-  label: 'Períodos de faturamento',
+  summary: {
+    'pt-BR':
+      'Lista os períodos mensais de faturamento do Mercado Livre para o vendedor: a chave, as datas e os valores.',
+    en: "Lists the seller's monthly Mercado Livre billing periods: the key, the dates and the amounts.",
+  },
+  label: { 'pt-BR': 'Períodos de faturamento', en: 'Billing periods' },
   input: z.object({
     documentType: DocumentType.optional(),
     offset: Offset.optional(),
@@ -36,9 +39,12 @@ export const cobrancasDoPeriodo = defineRoute({
   id: 'cobrancasDoPeriodo',
   subject: 'faturamento',
   docs: 'relatorios-de-faturamento',
-  summary:
-    'Mostra o resumo de um período de faturamento numa linha: o período, o total, as cobranças e bonificações com o tipo e o valor, e o que foi pago.',
-  label: 'Cobranças do período',
+  summary: {
+    'pt-BR':
+      'Mostra o resumo de um período de faturamento numa linha: o período, o total, as cobranças e bonificações com o tipo e o valor, e o que foi pago.',
+    en: 'Shows the summary of a billing period in one row: the period, the total, the charges and bonuses with type and amount, and what was paid.',
+  },
+  label: { 'pt-BR': 'Cobranças do período', en: 'Period charges' },
   input: z.object({ key: PathId, documentType: DocumentType.optional() }),
   rowsAt: null,
   from: [periodosDeFaturamento.id],
@@ -54,9 +60,12 @@ export const notaFiscalDoPedido = defineRoute({
   id: 'notaFiscalDoPedido',
   subject: 'faturamento',
   docs: 'obtendo-nota-fiscal',
-  summary:
-    'Mostra a nota fiscal emitida para um pedido: série, número, status, data e o destinatário.',
-  label: 'Nota fiscal do pedido',
+  summary: {
+    'pt-BR':
+      'Mostra a nota fiscal emitida para um pedido: série, número, status, data e o destinatário.',
+    en: 'Shows the invoice issued for an order: series, number, status, date and the recipient.',
+  },
+  label: { 'pt-BR': 'Nota fiscal do pedido', en: 'Order invoice' },
   input: z.object({ orderId: PathId }),
   rowsAt: null,
   from: [pedidos.id],

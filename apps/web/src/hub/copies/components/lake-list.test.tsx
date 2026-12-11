@@ -12,7 +12,7 @@ const FILIAL = ConnectionId.parse('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb')
 const NFE = lakeTable({
   id: FISCAL,
   name: 'sankhya__notas_nfe',
-  label: 'Dados da NF-e',
+  label: { 'pt-BR': 'Dados da NF-e', en: 'NF-e data' },
   source: 'TGFNFE',
   mode: { kind: 'FULL' },
   rows: 9210,
@@ -85,7 +85,7 @@ test('uma rodada aberta diz Rodando… e sem hora; a com erro diz Com erro e a f
   const running = lakeTable({ lastRun: lakeRun({ outcome: 'RUNNING', endedAt: undefined }) })
   const failed = lakeTable({
     id: FISCAL,
-    label: 'Dados da NF-e',
+    label: { 'pt-BR': 'Dados da NF-e', en: 'NF-e data' },
     name: 'sankhya__notas_nfe',
     lastRun: lakeRun({
       outcome: 'ERROR',
@@ -193,16 +193,17 @@ test('o título da ligação diz há quanto tempo a rodada aberta corre; fechada
   ).toBeTruthy()
 })
 
+const PARENT = { 'pt-BR': 'Notas e pedidos', en: 'Invoices and orders' }
 const MISSING = [
   {
-    missing: { kind: 'LIST', parent: 'Notas e pedidos', weekly: true },
+    missing: { kind: 'LIST', parent: PARENT, weekly: true },
     label: 'Notas excluídas',
     source: 'TGFCAB_EXC',
     sentence:
       'O Conexus não encontrou Notas excluídas (TGFCAB_EXC) neste Sankhya. O que for excluído de Notas e pedidos sai do lake na leitura inteira de domingo.',
   },
   {
-    missing: { kind: 'LIST', parent: 'Notas e pedidos', weekly: false },
+    missing: { kind: 'LIST', parent: PARENT, weekly: false },
     label: 'Notas excluídas',
     source: 'TGFCAB_EXC',
     sentence:
@@ -220,7 +221,13 @@ const MISSING = [
 test.each(MISSING)(
   'a lista de Dados mostra a tabela que falta com o selo e a frase: $missing',
   async ({ missing, label, source, sentence }) => {
-    openData(server, { tables: [lakeTable({ missing, label, source, lastRun: null })] }, LIST)
+    const table = lakeTable({
+      missing,
+      label: { 'pt-BR': label, en: label },
+      source,
+      lastRun: null,
+    })
+    openData(server, { tables: [table] }, LIST)
     const main = await list()
     const row = (await main.findByRole('link', { name: label })).closest('tr')
     if (row === null) throw new Error('the row of the table')

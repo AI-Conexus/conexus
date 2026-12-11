@@ -1,3 +1,4 @@
+import type { LocalizedText } from '@conexus/hub-api'
 import type { i18n as I18nInstance } from 'i18next'
 import { createInstance } from 'i18next'
 import LanguageDetector from 'i18next-browser-languagedetector'
@@ -39,6 +40,6 @@ void i18n.use(initReactI18next).init({
 })
 
 /** A text a server declaration carries in both languages, shown in the language of the screen. */
-export function textOf(text: Readonly<Record<Language, string>>): string {
+export function textOf(text: LocalizedText): string {
   return text[i18n.language === 'en' ? 'en' : FALLBACK]
 }

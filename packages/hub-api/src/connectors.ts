@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { CompanyId } from './companies.ts'
 import { PersonId } from './identity.ts'
+import { LocalizedText } from './localized-text.ts'
 import { defineOperation } from './operation.ts'
 
 /** A connector's id, the kit's own form (`packages/connector-sdk/src/definition.ts`); the server checks it against the kit. */
@@ -34,12 +35,12 @@ export type OperationEffect = z.infer<typeof OperationEffect>
  */
 const ConnectorSubject = z.object({
   id: z.string(),
-  label: z.string(),
+  label: LocalizedText,
   operations: z.array(
     z.object({
       id: z.string(),
-      label: z.string(),
-      summary: z.string(),
+      label: LocalizedText,
+      summary: LocalizedText,
       effect: OperationEffect,
       door: z.boolean(),
     }),
@@ -64,8 +65,8 @@ export const ConnectorEntry = z.object({
   id: z.string(),
   name: z.string(),
   version: z.string(),
-  category: z.string(),
-  summary: z.string(),
+  category: LocalizedText,
+  summary: LocalizedText,
   // The kit's SVG, shown by the screen as a data: image.
   logo: z.string(),
   // What the kit offers to choose among: a role's screen and an agent's tools read it.
@@ -77,9 +78,9 @@ export const ConnectorEntry = z.object({
   fields: z.array(
     z.object({
       name: z.string(),
-      label: z.string(),
+      label: LocalizedText,
       maxLength: z.number().int(),
-      help: z.object({ text: z.string(), url: z.url() }),
+      help: z.object({ text: LocalizedText, url: z.url() }),
       visible: z.boolean(),
     }),
   ),
@@ -142,7 +143,7 @@ export const TestResult = z.discriminatedUnion('result', [
   // The key was taken and the check read was refused: `read` is its label ("Empresas").
   z.object({
     result: z.literal('READ_REFUSED'),
-    read: z.string(),
+    read: LocalizedText,
     native: Native,
     connection: Connection,
   }),

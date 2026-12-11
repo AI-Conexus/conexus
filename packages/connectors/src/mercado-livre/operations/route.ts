@@ -1,6 +1,7 @@
 import type {
   Account,
   ListRead,
+  LocalizedText,
   Operation,
   OperationId,
   ProviderRequest,
@@ -51,8 +52,8 @@ export function defineRoute<I>(route: {
   id: string
   subject: string
   docs: string
-  summary: string
-  label: string
+  summary: LocalizedText
+  label: LocalizedText
   input: z.ZodType<I>
   rowsAt: string | null
   list?: ListRead

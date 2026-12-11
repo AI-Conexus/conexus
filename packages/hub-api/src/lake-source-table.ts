@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { LocalizedText } from './localized-text.ts'
 
 export const LakeMode = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('CHANGED'), column: z.string(), registry: z.boolean() }),
@@ -22,7 +23,7 @@ export const LakeTableDictionary = z.discriminatedUnion('kind', [
  */
 export const LakeTableMissing = z.discriminatedUnion('kind', [
   /** A removal list: `parent` is the label of the table it removes from; `weekly`: a Sunday whole read is on the clock. */
-  z.object({ kind: z.literal('LIST'), parent: z.string(), weekly: z.boolean() }),
+  z.object({ kind: z.literal('LIST'), parent: LocalizedText, weekly: z.boolean() }),
   z.object({ kind: z.literal('TABLE') }),
 ])
 export type LakeTableMissing = z.infer<typeof LakeTableMissing>

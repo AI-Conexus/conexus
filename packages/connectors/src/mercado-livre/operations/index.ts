@@ -50,15 +50,15 @@ export const mercadoLivreReads = ready
 
 /** The subjects and their labels; each has a part of the skill. */
 export const mercadoLivreSubjects = {
-  conta: 'Conta',
-  anuncios: 'Anúncios',
-  vendas: 'Vendas',
-  envios: 'Envios',
-  perguntas: 'Perguntas',
-  mensagens: 'Mensagens',
-  reclamacoes: 'Reclamações',
-  promocoes: 'Promoções',
-  metricas: 'Métricas',
-  faturamento: 'Faturamento',
-  mercado: 'Mercado',
+  conta: { 'pt-BR': 'Conta', en: 'Account' },
+  anuncios: { 'pt-BR': 'Anúncios', en: 'Listings' },
+  vendas: { 'pt-BR': 'Vendas', en: 'Sales' },
+  envios: { 'pt-BR': 'Envios', en: 'Shipments' },
+  perguntas: { 'pt-BR': 'Perguntas', en: 'Questions' },
+  mensagens: { 'pt-BR': 'Mensagens', en: 'Messages' },
+  reclamacoes: { 'pt-BR': 'Reclamações', en: 'Claims' },
+  promocoes: { 'pt-BR': 'Promoções', en: 'Promotions' },
+  metricas: { 'pt-BR': 'Métricas', en: 'Metrics' },
+  faturamento: { 'pt-BR': 'Faturamento', en: 'Billing' },
+  mercado: { 'pt-BR': 'Mercado', en: 'Market' },
 } as const

@@ -1,4 +1,4 @@
-import type { CompanyId, LakeRun, LakeTableId } from '@conexus/hub-api'
+import type { CompanyId, LakeRun, LakeTableId, LocalizedText } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronDownIcon } from 'lucide-react'
 import { Fact } from '../../../components/fact.tsx'
@@ -40,7 +40,7 @@ type Ended = Exclude<LakeRun, { outcome: 'RUNNING' }>
 
 /** What the machine spent in the round, said for the round and never for one table; a round that was not measured says so. */
 /** The table the page shows: its label names it in a round that stopped on it. */
-type Named = Readonly<{ name: string; label: string }>
+type Named = Readonly<{ name: string; label: LocalizedText }>
 
 function MachineBody(props: { run: Ended; tables: number | null }) {
   const { machine } = props.run

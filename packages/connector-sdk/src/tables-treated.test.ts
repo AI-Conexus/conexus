@@ -7,7 +7,7 @@ import { treatedColumnType } from './tables-treated-type.ts'
 
 test('o SELECT de um molde lê a atual, dá a cada coluna o nome e o tipo declarados, sem filtro nem junção', () => {
   const sql = treatedSelect(lakeNameOf('armazem_', 'notas'), {
-    description: 'Notas.',
+    description: { 'pt-BR': 'Notas.', en: 'Invoices.' },
     columns: [
       { column: 'nunota', as: 'nota', cast: 'KEEP' },
       { column: 'numnota', as: 'numero', cast: 'TEXT' },
@@ -36,24 +36,31 @@ test('um nome no lago fora do formato não vira nome', () => {
 })
 
 test('o tipo de uma coluna tratada, em um vocabulário só: o da cópia quando o molde mantém, o do cast quando converte', () => {
+  function words(portuguese: string, english: string) {
+    return { 'pt-BR': portuguese, en: english }
+  }
+  const text = words('texto', 'text')
+  const number = words('número', 'number')
+  const date = words('data', 'date')
+  const moment = words('data e hora', 'date and time')
   const kept = {
-    text: 'texto',
-    numeric: 'número',
-    bigint: 'número',
-    date: 'data',
-    timestamp: 'data e hora',
-    boolean: 'verdadeiro ou falso',
-    json: 'JSON',
-    binary: 'binário',
+    text,
+    numeric: number,
+    bigint: number,
+    date,
+    timestamp: moment,
+    boolean: words('verdadeiro ou falso', 'true or false'),
+    json: words('JSON', 'JSON'),
+    binary: words('binário', 'binary'),
   }
   for (const [copied, word] of Object.entries(kept))
-    assert.equal(treatedColumnType('KEEP', copied), word, copied)
+    assert.deepEqual(treatedColumnType('KEEP', copied), word, copied)
   assert.equal(treatedColumnType('KEEP', null), null)
   assert.equal(treatedColumnType('KEEP', 'inventado'), null)
-  assert.equal(treatedColumnType('TEXT', 'bigint'), 'texto')
-  assert.equal(treatedColumnType('INTEGER', null), 'número')
-  assert.equal(treatedColumnType('DATE', 'text'), 'data')
-  assert.equal(treatedColumnType('TIMESTAMP', 'text'), 'data e hora')
+  assert.deepEqual(treatedColumnType('TEXT', 'bigint'), text)
+  assert.deepEqual(treatedColumnType('INTEGER', null), number)
+  assert.deepEqual(treatedColumnType('DATE', 'text'), date)
+  assert.deepEqual(treatedColumnType('TIMESTAMP', 'text'), moment)
 })
 
 function molded(
@@ -64,7 +71,7 @@ function molded(
   return {
     key,
     treated: {
-      description: 'Notas.',
+      description: { 'pt-BR': 'Notas.', en: 'Invoices.' },
       columns: columns.map((each): TreatedColumn => ({ ...each, cast: 'KEEP' })),
       ...(tests === undefined ? {} : { tests }),
     },

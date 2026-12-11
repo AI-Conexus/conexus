@@ -6,6 +6,7 @@ import type {
   TableDeclaration,
 } from './tables.ts'
 import { PREFIX_MAX, SourceColumn, TableName, tablePrefixOf } from './tables.ts'
+import { assertLocalized } from './text.ts'
 
 /** The engine's columns start with `_` (the `_sdc_*` and the 3a's), so a declared one never does (T.41). */
 function assertColumn(name: string, table: TableName): void {
@@ -129,13 +130,24 @@ function assertCounts(tables: ConnectorTables): void {
 /** The part of a connector its tables' declaration reads. */
 type Declaring = Readonly<{
   id: string
-  subjects: Readonly<Record<string, string>>
+  subjects: Readonly<Record<string, unknown>>
   operations: readonly Operation<unknown, unknown>[]
   tables?: ConnectorTables
 }>
 
+function assertTextsOf(owner: string, table: TableDeclaration): void {
+  assertLocalized(owner, 'label', table.label)
+  assertLocalized(owner, 'description', table.description)
+  if (table.treated !== undefined)
+    assertLocalized(owner, 'treated.description', table.treated.description)
+  if (table.columns.kind !== 'DECLARED') return
+  for (const { name, description } of table.columns.columns)
+    if (description !== null) assertLocalized(owner, `columns.${name}.description`, description)
+}
+
 function assertTable(connector: Declaring, tables: ConnectorTables, table: TableDeclaration): void {
   TableName.parse(table.name)
+  assertTextsOf(`${connector.id}.${table.name}`, table)
   if (!(table.group in connector.subjects))
     throw new Error(`${table.name} is grouped under ${table.group}, no subject of ${connector.id}`)
   if (table.key.length === 0 || new Set(table.key).size !== table.key.length)

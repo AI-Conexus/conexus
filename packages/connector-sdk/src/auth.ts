@@ -3,15 +3,16 @@ import type { CredentialClass } from './credential-class.ts'
 import type { OAuth2CodeAuth } from './oauth.ts'
 import type { Native, ProviderAnswer, ProviderRequest, TokenRequest } from './operation.ts'
 import { isOk, locateOf } from './operation.ts'
+import type { LocalizedText } from './text.ts'
 
 /** `help`: one line and a public page on where the key comes from, shown in Ligar; `visible`: shown while pasted (an id), else masked. */
 type Fields = Readonly<
   Record<
     string,
     Readonly<{
-      label: string
+      label: LocalizedText
       maxLength: number
-      help: Readonly<{ text: string; url: `https://${string}` }>
+      help: Readonly<{ text: LocalizedText; url: `https://${string}` }>
       visible: boolean
     }>
   >

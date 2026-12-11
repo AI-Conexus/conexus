@@ -59,8 +59,8 @@ function listingConnector(list: ListRead) {
     class: 'read',
     subject: 'things',
     idempotent: true,
-    summary: 'Lista as coisas.',
-    label: 'Coisas',
+    summary: { 'pt-BR': 'Lista as coisas.', en: 'Lists the things.' },
+    label: { 'pt-BR': 'Coisas', en: 'Things' },
     input: Asked,
     output: Body,
     list,
@@ -78,9 +78,12 @@ function listingConnector(list: ListRead) {
       credentialClass: 'SHAREABLE',
       fields: {
         key: {
-          label: 'Key',
+          label: { 'pt-BR': 'Chave', en: 'Key' },
           maxLength: 40,
-          help: { text: 'A chave.', url: 'https://listing.test/keys' },
+          help: {
+            text: { 'pt-BR': 'A chave.', en: 'The key.' },
+            url: 'https://listing.test/keys',
+          },
           visible: false,
         },
       },
@@ -91,11 +94,11 @@ function listingConnector(list: ListRead) {
       })),
     }),
     account: { kind: 'none' },
-    category: 'Teste',
-    summary: 'Um conector de teste.',
+    category: { 'pt-BR': 'Teste', en: 'Test' },
+    summary: { 'pt-BR': 'Um conector de teste.', en: 'A test connector.' },
     logo: '',
     perProject: 'one',
-    subjects: { things: 'Coisas' },
+    subjects: { things: { 'pt-BR': 'Coisas', en: 'Things' } },
     operations: [things],
     callLimit: { countedBy: 'ACCOUNT' },
     check: things,
@@ -195,7 +198,11 @@ function treating(
     each.name === table
       ? {
           ...each,
-          treated: { description: 'Um molde.', columns, ...(tests === undefined ? {} : { tests }) },
+          treated: {
+            description: { 'pt-BR': 'Um molde.', en: 'A mold.' },
+            columns,
+            ...(tests === undefined ? {} : { tests }),
+          },
         }
       : each,
   )

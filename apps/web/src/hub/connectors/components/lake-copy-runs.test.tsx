@@ -28,7 +28,7 @@ function lines(...tables: Line[]) {
   return tables.map(([label, state, read, startedAt = null, endedAt = null], index) => ({
     id: `00000000-0000-4000-8000-00000000000${index}`,
     name: `sankhya__t${index}`,
-    label,
+    label: { 'pt-BR': label, en: label },
     state,
     read,
     startedAt,

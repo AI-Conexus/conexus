@@ -22,7 +22,10 @@ function renamedPartners(): readonly Connector[] {
         : {
             ...table,
             treated: {
-              description: 'Parceiros, com o nome renomeado.',
+              description: {
+                'pt-BR': 'Parceiros, com o nome renomeado.',
+                en: 'Partners, with the name renamed.',
+              },
               columns: [
                 { column: 'codparc', as: 'codparc', cast: 'KEEP' as const },
                 { column: 'nomeparc', as: 'nome_do_parceiro', cast: 'KEEP' as const },
@@ -80,6 +83,13 @@ test('os modelos da rodada: um por molde, com o SELECT do conector, e cada trata
   assert.equal(models[2]?.sql, OF_NOTAS)
 })
 
+function both(portuguese: string, english = portuguese) {
+  return { 'pt-BR': portuguese, en: english }
+}
+
+const TEXT = both('texto', 'text')
+const NUMBER = both('número', 'number')
+
 async function copiedColumn(on: TreatmentOn, table: string, name: string) {
   const [copied] = await on.rows(`select columns from copies.lake_table where name = $1`, [table])
   const column = Object(copied).columns.find(
@@ -104,7 +114,7 @@ test('lista: uma tabela por cópia com molde, com a descrição da coluna copiad
   assert.ok(partners.layer === 'silver')
   assert.deepEqual(
     partners.columns.find((column) => column.name === 'nomeparc'),
-    { name: 'nomeparc', type: 'texto', description },
+    { name: 'nomeparc', type: TEXT, description: both(description) },
   )
   const { id, version } = await on.proposed(OF_NOTAS)
   assert.deepEqual(tableOf(await on.listed(), 'silver', 'sankhya__notas').readBy, [])
@@ -116,19 +126,29 @@ test('lista: uma tabela por cópia com molde, com a descrição da coluna copiad
   assert.deepEqual(tableOf(read, 'silver', 'sankhya__parceiros').readBy, [])
 })
 
-test('lista: a tabela diz o rótulo do kit, e cada coluna o tipo em português: o da cópia se o molde mantém, o do cast se converte', async (t) => {
+test('lista: a tabela diz o rótulo do kit, e a descrição e cada coluna o tipo nos dois idiomas: o da cópia se o molde mantém, o do cast se converte', async (t) => {
   const on = await treatmentOn(t)
   const notas = tableOf(await on.listed(), 'silver', 'sankhya__notas')
   assert.ok(notas.layer === 'silver')
-  assert.equal(notas.label, 'Notas e pedidos')
+  assert.deepEqual(notas.label, both('Notas e pedidos', 'Invoices and orders'))
+  assert.deepEqual(
+    notas.description,
+    both(
+      'Notas e pedidos (TGFCAB), limpos: uma linha por nota, com os tipos de negócio.',
+      'Invoices and orders (TGFCAB), cleaned: one row per invoice, with the business types.',
+    ),
+  )
   const kept = await copiedColumn(on, 'sankhya__notas', 'nunota')
   const types = Object.fromEntries(notas.columns.map(({ name, type }) => [name, type]))
   assert.equal(kept.type, 'bigint')
-  assert.equal(types.nunota, 'número')
-  assert.equal(types.dtneg, 'data')
+  assert.deepEqual(types.nunota, NUMBER)
+  assert.deepEqual(types.dtneg, both('data', 'date'))
   const parceiros = tableOf(await on.listed(), 'silver', 'sankhya__parceiros')
   assert.ok(parceiros.layer === 'silver')
-  assert.equal(parceiros.label, 'Parceiros (clientes e fornecedores)')
+  assert.deepEqual(
+    parceiros.label,
+    both('Parceiros (clientes e fornecedores)', 'Partners (customers and suppliers)'),
+  )
 })
 
 test('lista: o molde que renomeia mostra a descrição da coluna copiada', async (t) => {
@@ -141,10 +161,10 @@ test('lista: o molde que renomeia mostra a descrição da coluna copiada', async
   assert.deepEqual(
     [partners.description, partners.columns],
     [
-      'Parceiros, com o nome renomeado.',
+      both('Parceiros, com o nome renomeado.', 'Partners, with the name renamed.'),
       [
-        { name: 'codparc', type: 'número', description: key.description },
-        { name: 'nome_do_parceiro', type: 'texto', description },
+        { name: 'codparc', type: NUMBER, description: both(key.description) },
+        { name: 'nome_do_parceiro', type: TEXT, description: both(description) },
       ],
     ],
   )

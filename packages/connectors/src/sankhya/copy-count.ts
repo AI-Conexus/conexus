@@ -28,8 +28,11 @@ export const contarLinhas = defineOperation({
   class: 'read' as const,
   subject: 'porta',
   idempotent: true,
-  summary: 'Conta as linhas que uma página da cópia pede ao Sankhya, sem o limite dela.',
-  label: 'Contagem da página',
+  summary: {
+    'pt-BR': 'Conta as linhas que uma página da cópia pede ao Sankhya, sem o limite dela.',
+    en: 'Counts the rows a page of the copy asks Sankhya for, without its limit.',
+  },
+  label: { 'pt-BR': 'Contagem da página', en: 'Page count' },
   input: TableCountInputSchema,
   output: z.object({ rows: z.int().min(0) }),
   probe: (): TableCountInput => ({

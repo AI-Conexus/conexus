@@ -29,7 +29,7 @@ test('a lista de Dados: agrupada pela ligação, com o rótulo, o modo, o estado
   const notas = named(tables, 'sankhya__notas')
   assert.deepEqual([notas.connection.id, notas.connection.connector], [matriz, 'sankhya'])
   assert.deepEqual([notas.source, notas.interval, notas.rows], ['TGFCAB', '24h', 3])
-  assert.ok(notas.label.length > 0)
+  assert.deepEqual(notas.label, { 'pt-BR': 'Notas e pedidos', en: 'Invoices and orders' })
   assert.deepEqual(notas.mode, { kind: 'CHANGED', column: 'DTALTER', registry: false })
   assert.equal(notas.startDate, SINCE, 'the date limits this table')
   assert.equal(notas.columns.length, 450)
@@ -303,7 +303,8 @@ test('a lista de Dados diz o que falta: a lista com a mãe e a leitura de doming
     const found = await listed(on)
     return [NOTAS, EXCLUIDAS, PARCEIROS].map((table) => named(found, table.name).missing)
   }
-  const list = { kind: 'LIST', parent: 'Notas e pedidos' }
+  const parent = { 'pt-BR': 'Notas e pedidos', en: 'Invoices and orders' }
+  const list = { kind: 'LIST', parent }
   assert.deepEqual(await missing(), [null, { ...list, weekly: true }, { kind: 'TABLE' }])
   assert.equal(named(await listed(on), EXCLUIDAS.name).lastRun, null)
 

@@ -139,7 +139,7 @@ test('a aba Rodadas diz a frase sob a tabela onde parou, pelo nome que a pessoa 
   const itens = {
     id: '00000000-0000-4000-8000-000000000101',
     name: 'sankhya__tgfite',
-    label: 'Itens das notas',
+    label: { 'pt-BR': 'Itens das notas', en: 'Invoice items' },
     state: 'FAILED',
     read: 0,
     startedAt: '2026-12-09T11:02:00.000Z',

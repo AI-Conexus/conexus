@@ -14,6 +14,7 @@ import { HttpResponse, http } from 'msw'
 import { expect, test, vi } from 'vitest'
 import { Conexus, createConexus } from '../../../main.tsx'
 import { COMPANY } from '../../../platform/fixtures.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import { hubServer, PEDIDOS, projectsRead, refusal } from '../../../platform/test-hub.tsx'
 
 // O sino: o número de não lidas e o painel (step 24.2, criterion 21).
@@ -38,7 +39,11 @@ function notification(n: number, fields: Record<string, unknown> = {}): Notifica
 }
 
 const MODEL_ID = '00000000-0000-4000-8000-0000000000aa'
-const NOTAS = { layer: 'silver', name: 'sankhya__notas', label: 'Notas e pedidos' }
+const NOTAS = {
+  layer: 'silver',
+  name: 'sankhya__notas',
+  label: { 'pt-BR': 'Notas e pedidos', en: 'Invoices and orders' },
+}
 const VENDA = { layer: 'gold', name: 'venda', id: MODEL_ID }
 
 /** A treatment notice, as the Hub sends it. */
@@ -94,6 +99,21 @@ test('sem aviso, o sino não tem número e o painel diz que não há notificaç�
   fireEvent.click(trigger)
   expect(await screen.findByText('Nenhuma notificação.')).toBeTruthy()
 })
+
+for (const [language, name] of [
+  ['en', 'Invoices and orders'],
+  ['pt-BR', 'Notas e pedidos'],
+] as const) {
+  test(`o aviso nomeia a tabela tratada na língua da tela: ${language}`, async () => {
+    await i18n.changeLanguage(language)
+    await bell([treatment(1, 'TREATMENT_HELD', NOTAS)])
+    const unread = i18n.t('notifications:unread', { count: 1 })
+    const trigger = i18n.t('notifications:titleWithCount', { unread })
+    fireEvent.click(await screen.findByRole('button', { name: trigger }))
+    expect(await screen.findByText(i18n.t('notifications:held', { name }))).toBeTruthy()
+    await i18n.changeLanguage('pt-BR')
+  })
+}
 
 test('Marcar todas como lidas zera o número', async () => {
   const { sent } = await bell([notification(1), notification(2)])

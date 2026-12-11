@@ -1,5 +1,5 @@
 import type { Connector } from '@conexus/connectors'
-import { connectorOf } from '@conexus/connectors'
+import { connectorOf, portugueseOf } from '@conexus/connectors'
 import { operationsOf } from './catalog-subjects.ts'
 
 /** Every operation the kit gives a connector: the read door's and the reads (`operationsOf`) and the writes. */
@@ -18,5 +18,5 @@ export function operationLabel(connector: string, operation: string): string {
   const kit = connectorOf(connector)
   const found =
     kit === undefined ? undefined : kitOperationsOf(kit).find((each) => each.id === operation)
-  return found?.label ?? operation
+  return found === undefined ? operation : portugueseOf(found.label)
 }

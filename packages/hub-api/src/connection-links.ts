@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { CompanyId } from './companies.ts'
 import { ConnectorEntry, Native, READ_FAILURES } from './connectors.ts'
+import { LocalizedText } from './localized-text.ts'
 import { defineOperation } from './operation.ts'
 
 /** How long a link for another person lives: the `connect_link` of Nango's 30 minutes. */
@@ -35,7 +36,7 @@ export type ConnectionLinkPage = z.infer<typeof ConnectionLinkPage>
 export const ConnectionLinkAnswered = z.discriminatedUnion('result', [
   z.object({ result: z.literal('WORKING') }),
   z.object({ result: z.enum(['AUTH_REFUSED', 'UNREADABLE', 'APP_REFUSED']), native: Native }),
-  z.object({ result: z.literal('READ_REFUSED'), read: z.string(), native: Native }),
+  z.object({ result: z.literal('READ_REFUSED'), read: LocalizedText, native: Native }),
   z.object({ result: z.literal('UNREACHABLE'), native: Native.nullable() }),
   z.object({
     result: z.literal('BUSY'),

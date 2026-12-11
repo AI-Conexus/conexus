@@ -17,11 +17,11 @@ const LOGO =
 const sankhya = ConnectorEntry.parse({
   id: 'sankhya',
   name: 'Sankhya',
-  category: 'ERP',
+  category: { 'pt-BR': 'ERP', en: 'Business system' },
   auth: 'client_credentials',
   lakeUnavailable: null,
   version: '1.0.0',
-  summary: 'Resumo.',
+  summary: { 'pt-BR': 'Resumo.', en: 'Summary.' },
   logo: LOGO,
   subjects: [],
   fields: [],

@@ -21,6 +21,7 @@ import {
 } from '../../../components/ui/table.tsx'
 import { clockOf, count, dayMonthAndHour, lengthText } from '../../../platform/dates.ts'
 import { sentenceOf } from '../../../platform/hub.ts'
+import { textOf } from '../../../platform/i18n.ts'
 import { useIsMobile } from '../../../platform/use-mobile.ts'
 import { useLakeCopyRuns } from '../api/lake-queries.ts'
 import {
@@ -92,7 +93,7 @@ function TableLine(props: {
     <TableRow>
       <TableCell className="whitespace-normal px-sm">
         <span className="flex flex-col gap-xs">
-          <span>{table.label}</span>
+          <span>{textOf(table.label)}</span>
           {phone && (
             <span className="text-text-2 tabular-nums">{phoneCountsText(length, table.read)}</span>
           )}

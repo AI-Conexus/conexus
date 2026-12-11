@@ -1,3 +1,4 @@
+import { TEXT_LANGUAGES } from '@conexus/hub-api'
 import { afterEach, expect, test, vi } from 'vitest'
 
 afterEach(() => vi.restoreAllMocks())
@@ -28,3 +29,8 @@ for (const [asked, shown, retry] of [
     expect(document.cookie).toBe('')
   })
 }
+
+test('os idiomas da tela são os que os conectores declaram', async () => {
+  const { LANGUAGES } = await openedBy(['pt-BR'])
+  expect(LANGUAGES).toEqual(TEXT_LANGUAGES)
+})

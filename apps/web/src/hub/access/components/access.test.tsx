@@ -5,6 +5,7 @@ import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import { Conexus, createConexus } from '../../../main.tsx'
 import { ANA, COMPANY } from '../../../platform/fixtures.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import {
   companyRead,
   hubServer,
@@ -251,3 +252,28 @@ test('a leitura que falhou diz o que houve e lê de novo', async () => {
   fireEvent.click(screen.getByRole('button', { name: /Tentar de novo/ }))
   await waitFor(() => expect(reads).toBe(2))
 })
+
+for (const [language, shown, hidden, tool] of [
+  ['en', 'Sales', 'Vendas', 'Orders'],
+  ['pt-BR', 'Vendas', 'Sales', 'Pedidos'],
+] as const) {
+  test(`os assuntos e as ferramentas de um sistema na língua da tela: ${language}`, async () => {
+    await i18n.changeLanguage(language)
+    accessHub('admin', [
+      {
+        to: { kind: 'PERSON', personId: GIL.personId },
+        connections: [
+          { connectionId: MATRIZ.id, access: { kind: 'TOOLS', operations: ['pedidos'] } },
+        ],
+        lake: NO_LAKE,
+      },
+    ])
+    open()
+    await choose('Grupo ou pessoa', 'Gil Souza')
+    const matriz = within(await screen.findByRole('region', { name: 'Matriz' }))
+    expect(matriz.getByRole('group', { name: shown })).toBeTruthy()
+    expect(matriz.queryByRole('group', { name: hidden })).toBeNull()
+    expect(matriz.getByRole('checkbox', { name: tool })).toBeTruthy()
+    await i18n.changeLanguage('pt-BR')
+  })
+}

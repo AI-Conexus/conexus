@@ -11,6 +11,7 @@ import { Field, FieldError, FieldLabel } from '../../../components/ui/field.tsx'
 import { Input } from '../../../components/ui/input.tsx'
 import { clockOf } from '../../../platform/dates.ts'
 import { sentenceOf, sentenceOfCode } from '../../../platform/hub.ts'
+import { textOf } from '../../../platform/i18n.ts'
 import { sendConnectionLink } from '../api/queries.ts'
 import {
   BACK,
@@ -116,12 +117,12 @@ export function SendPanel(props: {
           <li key={field.name} className="flex h-row items-center gap-md border-b border-line">
             <Checkbox
               id={`asked-${field.name}`}
-              aria-label={field.label}
+              aria-label={textOf(field.label)}
               checked={asked.has(field.name)}
               disabled={link !== undefined || make.isPending}
               onCheckedChange={(on) => toggle(field.name, on)}
             />
-            <label htmlFor={`asked-${field.name}`}>{field.label}</label>
+            <label htmlFor={`asked-${field.name}`}>{textOf(field.label)}</label>
           </li>
         ))}
       </ul>

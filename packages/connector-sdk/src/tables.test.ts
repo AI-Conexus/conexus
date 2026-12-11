@@ -108,8 +108,8 @@ test('o nome sugerido: o prefixo do conector, o da ligação quando o nome já e
 test('a lista do que saiu: defineTables recusa a que aponta tabela ou chave erradas, ou vem antes da tabela dela', () => {
   const columns = { kind: 'DISCOVERED', exclude: [] } as const
   const base = {
-    label: 'x',
-    description: 'x',
+    label: { 'pt-BR': 'x', en: 'x' },
+    description: { 'pt-BR': 'x', en: 'x' },
     group: 'x',
     source: { kind: 'TABLE', table: 'T' },
     history: false,

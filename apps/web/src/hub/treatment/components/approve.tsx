@@ -6,6 +6,7 @@ import { AlertDialog, AlertDialogContent } from '../../../components/ui/alert-di
 import { Button } from '../../../components/ui/button.tsx'
 import { CodeBlock, CodeBlockContent, CodeBlockLine } from '../../../components/ui/code-block.tsx'
 import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
+import { textOf } from '../../../platform/i18n.ts'
 import { sendApproval, useTreatedTables } from '../api/queries.ts'
 import { LEVELS, matchSentence, TESTS, testName, WITHOUT_TESTS } from '../tests-text.ts'
 import {
@@ -40,7 +41,7 @@ export function Reads(props: { companyId: CompanyId; inputs: VersionView['inputs
   const treated = useTreatedTables(props.companyId)
   function labelOf(table: string): string | null {
     const found = treated.data?.tables.find((one) => one.layer === 'silver' && one.name === table)
-    return found?.layer === 'silver' ? found.label : null
+    return found?.layer === 'silver' ? textOf(found.label) : null
   }
   if (inputs.length === 0) return <p className="text-text-2">{NOTHING_READ}</p>
   return (

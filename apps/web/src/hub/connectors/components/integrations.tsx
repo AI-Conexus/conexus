@@ -9,6 +9,7 @@ import { Empty } from '../../../components/states.tsx'
 import { Badge } from '../../../components/ui/badge.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Separator } from '../../../components/ui/separator.tsx'
+import { textOf } from '../../../platform/i18n.ts'
 import { connectionsQuery } from '../api/queries.ts'
 import {
   accountText,
@@ -70,7 +71,7 @@ function ConnectorHead(props: {
       <div className="flex min-w-0 flex-1 flex-col gap-xs">
         <span className="flex flex-wrap items-center gap-x-sm gap-y-xs">
           <span className="font-medium">{entry.name}</span>
-          <Badge>{entry.category}</Badge>
+          <Badge>{textOf(entry.category)}</Badge>
         </span>
         <span className="text-text-2">{props.detail}</span>
       </div>
@@ -153,7 +154,7 @@ export function Integrations() {
             <Row key={entry.id}>
               <ConnectorHead
                 entry={entry}
-                detail={entry.summary}
+                detail={textOf(entry.summary)}
                 action={
                   mayManage
                     ? {

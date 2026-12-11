@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { List, Row } from '../../../components/list.tsx'
 import { Empty } from '../../../components/states.tsx'
+import { textOf } from '../../../platform/i18n.ts'
 import { copiedTablesQuery, useTreatedTables } from '../api/queries.ts'
 import { refText } from '../text.ts'
 import type { Treated } from './treated-columns.tsx'
@@ -18,7 +19,7 @@ function RefLink(props: { companyId: CompanyId; to: TableRef }) {
   const labelled = treated.data?.tables.find(
     (one): one is Treated => one.layer === 'silver' && one.name === table,
   )
-  const text = refText(props.to, labelled?.label ?? null)
+  const text = refText(props.to, labelled === undefined ? null : textOf(labelled.label))
   if (layer === 'silver') {
     return (
       <Link

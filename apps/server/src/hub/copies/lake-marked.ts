@@ -3,13 +3,17 @@ import {
   ConnectorId,
   LakeTableId,
   LakeTableName,
-  LakeTableSummary,
   SourceTableId,
 } from '@conexus/hub-api'
 import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CommandTx, ReadTx } from '../../platform/database.ts'
 import { lakeCopy, lakeRun, lakeTable } from './tables.ts'
+
+/** A column as `lake_table.columns` stores it: its description is the Portuguese text the copy wrote. */
+export const StoredColumns = z.array(
+  z.object({ name: z.string(), type: z.string(), description: z.string().nullable() }),
+)
 
 const Marked = z.object({
   id: LakeTableId,
@@ -18,7 +22,7 @@ const Marked = z.object({
   source: SourceTableId,
   name: LakeTableName,
   silverName: LakeTableName.nullable(),
-  columns: LakeTableSummary.shape.columns,
+  columns: StoredColumns,
 })
 
 function inLakeSpelling({ name, type, description }: z.infer<typeof Marked>['columns'][number]) {

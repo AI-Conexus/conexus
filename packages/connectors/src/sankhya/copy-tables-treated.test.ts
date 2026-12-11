@@ -11,7 +11,7 @@ test('o Sankhya trata as quatro tabelas de venda, cada coluna lida de uma que a 
   const found = await discoverTables(await tableReachOf(sankhya, sankhyaFake()))
   const treated = found.flatMap(({ declaration: { name, treated }, columns }) => {
     if (treated === undefined) return []
-    assert.ok(treated.description.length > 0, name)
+    assert.ok(treated.description['pt-BR'] !== treated.description.en, name)
     const source = new Set(columns?.map((column) => column.name.toLowerCase()))
     const read = treated.columns.map(({ column, as, cast }) => {
       assert.ok(source.has(column), `${name}: ${column}`)

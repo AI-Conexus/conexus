@@ -4,7 +4,13 @@ import type {
   TableDeclaration,
   TableSourceFailure,
 } from '@conexus/connectors'
-import { sourceOf, startDateLimits, TableFilter, TablePosition } from '@conexus/connectors'
+import {
+  portugueseOf,
+  sourceOf,
+  startDateLimits,
+  TableFilter,
+  TablePosition,
+} from '@conexus/connectors'
 import { z } from 'zod'
 
 type ColumnSchema = Readonly<{
@@ -167,8 +173,8 @@ export function catalogEntry(
           'conexus-mode': table.mode,
           'conexus-limited': startDateLimits(table.mode),
           'conexus-history': table.history,
-          'conexus-label': table.label,
-          'conexus-description': table.description,
+          'conexus-label': portugueseOf(table.label),
+          'conexus-description': portugueseOf(table.description),
           'conexus-meanings': table.meanings ?? {},
           ...removalOf(table, a.declared),
         },

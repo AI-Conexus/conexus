@@ -19,7 +19,10 @@ test('a parte gerada: depois do cabeçalho, se a ligação escreve ou só lê, e
     assert.ok(generated.includes(writes ? WRITES : READS_ONLY), connector.id)
     assert.ok(!generated.includes(writes ? READS_ONLY : WRITES), connector.id)
     for (const [subject, label] of Object.entries(connector.subjects))
-      assert.ok(generated.includes(`- ${label} (\`${subject}\`)`), `${connector.id} ${subject}`)
+      assert.ok(
+        generated.includes(`- ${label['pt-BR']} (\`${subject}\`)`),
+        `${connector.id} ${subject}`,
+      )
     for (const operation of [...connector.operations, ...(connector.writes ?? [])])
       assert.ok(!content.includes(toolNameOf(connector, operation.id)), `names ${operation.id}`)
     assert.deepEqual(references, connector.skill.written.references)
