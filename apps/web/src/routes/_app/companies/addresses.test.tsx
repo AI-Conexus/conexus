@@ -22,6 +22,13 @@ function open(path: string) {
   return conexus.router
 }
 
+/** The paths the page asks the Hub for, from now on. */
+function asked(): string[] {
+  const paths: string[] = []
+  server.events.on('request:start', ({ request }) => paths.push(new URL(request.url).pathname))
+  return paths
+}
+
 function withProjects(projects = [PEDIDOS, SEM_NOME]) {
   server.use(...projectsRead({ projects, databaseReady: true, mayDelete: false }))
 }
@@ -63,10 +70,13 @@ test('a empresa ainda sem apelido abre pela primeira entrada', async () => {
 
 test('um apelido que não é de nenhuma empresa não é uma página', async () => {
   withProjects()
+  const paths = asked()
   open('/outra-empresa/projects')
   expect(
     await screen.findByRole('heading', { name: 'Não encontramos o que você procurou.' }),
   ).toBeTruthy()
+  // The first word is read as a nickname, and the Hub has no company by it.
+  expect(paths).toContain('/api/companies/by-nickname/outra-empresa')
 })
 
 test('o Projeto abre pelo nome e fica nele', async () => {
@@ -85,10 +95,13 @@ test('o Projeto sem nome de endereço abre pelo id e fica nele', async () => {
 
 test('um nome que não é de nenhum Projeto não é uma página', async () => {
   withProjects()
+  const paths = asked()
   open(`${HOUSE}/projects/compras`)
   expect(
     await screen.findByRole('heading', { name: 'Não encontramos o que você procurou.' }),
   ).toBeTruthy()
+  // The company opened by its nickname, and the Hub has no Projeto by the name.
+  expect(paths).toContain(`/api/companies/${COMPANY.id}/projects/by-name/compras`)
 })
 
 test('a ligação abre pelo nome primeiro, mesmo um nome com a forma de um id', async () => {
