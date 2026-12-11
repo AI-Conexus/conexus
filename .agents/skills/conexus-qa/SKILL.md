@@ -43,8 +43,10 @@ names; it asks a person only for what it cannot do or judge.
    ([design V18](../../../docs/guides/design.md)) are the browser checks' (T25); measure by hand
    only for a state their sweep lacks. Record console errors and CSP reports.
 6. Open every capture beside its named design or wireframe in the card. Write one entry per
-   defect (screen, state, width, theme, what is wrong, what it breaks, the capture), labelled by
-   [delivery L12](../../references/delivery.md).
+   defect, labelled by
+   [delivery L12](../../references/delivery.md). An approved-capture element the build lacks, and
+   the parity sheet does not put out, is a finding though no criterion names it: Fechamento, or
+   Bloqueia when it hides what the person needs to act.
 7. Explore for up to 30 minutes as a first-time user who never read the card, on the step's
    screens and the paths into them: each field empty, spaced, 300 characters, accented, emoji and
    `<b>`; a double submit; back, refresh, a bookmark after logout; two tabs saving in turn; a slow
@@ -54,12 +56,12 @@ names; it asks a person only for what it cannot do or judge.
 
 ## The use script
 
-The card's use script is a [Playwright test plan](../conexus-scope/references/use-script.md),
-run with [Playwright's test agents](https://playwright.dev/docs/test-agents) as Playwright
-documents them, on Playwright Test, with the agent definitions its `init-agents` command writes.
+The card's use script is a [Playwright test plan](../conexus-scope/references/use-script.md), run
+with [Playwright's test agents](https://playwright.dev/docs/test-agents) on Playwright Test, with
+the agent definitions its `init-agents` command writes.
 
 1. Save the card's plan unchanged as `specs/<name>.md`. Only when the card has none, the planner
-   writes it, from the card's use script and criteria.
+   writes it from the card.
 2. The generator turns the plan into tests as it writes them: one test per scenario, the steps as
    comments. QA does not reshape them. Each expected result is an assertion, data that arrived
    included, read through the app's public surface ([testing T5](../../../docs/guides/testing.md)).
@@ -68,13 +70,13 @@ documents them, on Playwright Test, with the agent definitions its `init-agents`
    or leave a test skipped: any other failure is a failed scenario, reported as a finding.
 
 QA commits nothing. The plan and the tests stay in the task folder, named by path in the comment,
-until the pull request that sets up Playwright Test, which also decides the tests folder. From then
-on the card's next pull request (the fix round's when there is one), or one of their own, carries
-them into the repository, as its [unit contract](../conexus-scope/references/card.md) says.
+until the pull request that sets up Playwright Test, which also decides the tests folder. Then the
+card's next pull request, or one of their own, carries them into the repository, as its [unit
+contract](../conexus-scope/references/card.md) says.
 
 Until the repository has Playwright Test, its config, the seed test and the agent definitions,
-walk each scenario's steps and expected results with `agent-browser` and write the report's lines
-by hand, each with its capture; say so under "Not proved".
+walk each scenario with `agent-browser` and write the report's lines by hand, each with its
+capture; say so under "Not proved".
 
 ### The validation report
 
