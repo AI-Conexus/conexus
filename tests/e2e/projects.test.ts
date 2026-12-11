@@ -116,7 +116,10 @@ async function deletePedidos(w: Windows, neon: Neon) {
 /** The Central deletes the company: its Projects and its database go, and the developer finds nothing. */
 async function deleteCompany(w: Windows, neon: Neon) {
   await w.ana.goto(`${TEST_ORIGIN}/operations/clients`)
-  await w.ana.getByRole('link', { name: new RegExp(COMPANY) }).click()
+  await w.ana
+    .getByRole('main')
+    .getByRole('link', { name: new RegExp(COMPANY) })
+    .click()
   await w.ana.getByRole('button', { name: 'Apagar cliente' }).click()
   const dialog = w.ana.getByRole('alertdialog')
   await dialog

@@ -14,7 +14,7 @@ import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from './u
 type Face = { plate: ReactNode; title: ReactNode; compact?: boolean }
 
 /** The `ink` plate and the title, with nothing to press; with `compact` the title is only read. */
-export function TeamSwitcherHead({ plate, title, compact = false }: Face) {
+function TeamSwitcherHead({ plate, title, compact = false }: Face) {
   return (
     <>
       <span

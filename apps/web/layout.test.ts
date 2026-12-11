@@ -48,9 +48,11 @@ for (const [viewport, field] of [
   [DESKTOP, 384],
   [PHONE, 358],
 ] as const) {
-  test(`o formulário de entrada tem ${field}px de largura numa tela de ${viewport.width}px`, async () => {
+  test(`o formulário de entrada tem ${field}px de largura numa tela de ${viewport.width}px, sem barra e com a marca`, async () => {
     const page = await open('/login', viewport, SIGNED_OUT)
     assert.equal(await widthOf(page.getByRole('textbox', { name: 'E-mail' })), field)
+    assert.equal(await page.getByRole('navigation').count(), 0)
+    assert.equal(await page.getByRole('img', { name: 'Conexus' }).isVisible(), true)
     await page.close()
   })
 }

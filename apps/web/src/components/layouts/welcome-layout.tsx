@@ -9,17 +9,20 @@ import { PageHeader } from '../page-header.tsx'
 
 const STEPS = [1, 2, 3] as const
 
-/**
- * The frame of an owner's first entry (web W33): the mark and "Passo n de 3" with `exit` above, the
- * progress, an optional "Voltar", and the step's title over its content, in one column.
- */
-export function WelcomeFrame(props: {
+export type WelcomeLayoutProps = {
   step: 1 | 2 | 3
   title: string
   back?: Pick<LinkProps, 'to' | 'params'>
   exit: ReactNode
   children: ReactNode
-}) {
+}
+
+/**
+ * The layout of an owner's first entry, without a sidebar (web W33): the mark and "Passo n de 3"
+ * with `exit` above, the progress, an optional "Voltar", and the step's title over its content, in
+ * one column.
+ */
+export function WelcomeLayout(props: WelcomeLayoutProps) {
   const { t } = useTranslation('common')
   return (
     <div className="flex min-h-dvh flex-col bg-canvas [--ground:var(--color-canvas)]">

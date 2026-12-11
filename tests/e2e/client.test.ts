@@ -8,6 +8,7 @@ import {
   createPassword,
   ownerInvitationLink,
   registerClient,
+  walkCentral,
 } from './central-journey.ts'
 import {
   closeBrowser,
@@ -53,7 +54,7 @@ test('o roteiro da Central: cadastrar, o administrador cria a senha e entra como
 
   await ana.goto(`${TEST_ORIGIN}/`)
   await signIn(ana, ANA.email, PASSWORD)
-  await ana.getByRole('heading', { name: 'Clientes', exact: true }).waitFor()
+  await ana.getByRole('main').getByRole('heading', { name: 'Clientes', exact: true }).waitFor()
   await registerClient(
     ana,
     { cnpj: '12.ABC.345/01DE-35', legalName: 'Empresa Teste Ltda', name: 'Empresa Teste' },
@@ -78,10 +79,12 @@ test('o roteiro da Central: cadastrar, o administrador cria a senha e entra como
   }
 
   await ana.goto(`${TEST_ORIGIN}/operations/clients`)
-  await ana.getByText('Ativo', { exact: true }).nth(1).waitFor()
-  assert.equal(await ana.getByText('Ativo', { exact: true }).count(), 2)
+  const list = ana.getByRole('main')
+  await list.getByText('Ativo', { exact: true }).nth(1).waitFor()
+  assert.equal(await list.getByText('Ativo', { exact: true }).count(), 2)
   await ana.goto(`${TEST_ORIGIN}/`)
-  await ana.getByRole('heading', { name: 'Clientes', exact: true }).waitFor()
+  await list.getByRole('heading', { name: 'Clientes', exact: true }).waitFor()
   assert.equal(await ana.getByRole('button', { name: /Ir para uma empresa/ }).count(), 0)
+  await walkCentral(ana, 'Outra Empresa')
   assert.deepEqual(problems, [])
 })

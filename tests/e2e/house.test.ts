@@ -49,7 +49,7 @@ async function ownerArrives(
 ) {
   await operator.goto(`${TEST_ORIGIN}/`)
   await signIn(operator, OPERATOR.email, PASSWORD)
-  await operator.getByRole('heading', { name: 'Clientes', exact: true }).waitFor()
+  await operator.getByRole('main').getByRole('heading', { name: 'Clientes', exact: true }).waitFor()
   await registerClient(
     operator,
     { cnpj: '12.ABC.345/01DE-35', legalName: 'Padaria Teste Ltda', name: COMPANY },

@@ -1,32 +1,27 @@
 import { Link } from '@tanstack/react-router'
 import { BuildingIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { SidebarSelector } from '../../../components/sidebar-selector.tsx'
-import {
-  DropdownMenuGroup,
-  DropdownMenuLabel,
-  DropdownMenuLinkItem,
-} from '../../../components/ui/dropdown-menu.tsx'
+import { TeamSwitcher } from '../../../components/team-switcher.tsx'
+import { DropdownMenuLinkItem } from '../../../components/ui/dropdown-menu.tsx'
 import { useCompanies } from '../../identity/hooks/use-companies.ts'
 
 /**
- * The head of the Central's sidebar: its name, and "Ir para uma empresa" with the operator's own
- * companies, when they have any (web W29).
+ * The Central's plate on the rail, in the company's place (web W30), named "Central. Ir para uma
+ * empresa": the operator's own companies, when they have any; without them, the plate alone.
  */
 export function CentralHeader() {
   const { t } = useTranslation('operations')
   const { data } = useCompanies()
-  const hasCompanies = data !== undefined && data.companies.length > 0
+  const companies = data?.companies ?? []
   return (
-    <SidebarSelector
-      icon={<BuildingIcon />}
-      title={t('central')}
+    <TeamSwitcher
       label={t('header.goToCompanyLabel')}
+      current={{ name: t('central'), icon: BuildingIcon }}
+      heading={t('header.goToCompany')}
     >
-      {hasCompanies ? (
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>{t('header.goToCompany')}</DropdownMenuLabel>
-          {data.companies.map((row) => (
+      {companies.length === 0
+        ? undefined
+        : companies.map((row) => (
             <DropdownMenuLinkItem
               key={row.company.id}
               render={<Link to="/companies/$companyId" params={{ companyId: row.company.id }} />}
@@ -34,8 +29,6 @@ export function CentralHeader() {
               <span className="truncate">{row.company.name}</span>
             </DropdownMenuLinkItem>
           ))}
-        </DropdownMenuGroup>
-      ) : undefined}
-    </SidebarSelector>
+    </TeamSwitcher>
   )
 }

@@ -4,15 +4,12 @@ import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { ConexusMark } from '../../brand/mark.tsx'
 import { AppSidebar } from '../app-sidebar.tsx'
-import { Frame } from '../layouts/frame.tsx'
+import { AuthLayout } from '../layouts/auth-layout.tsx'
 import { HubLayout } from '../layouts/hub-layout.tsx'
 import { SettingsIndex } from '../layouts/settings-index.tsx'
-import { WelcomeFrame } from '../layouts/welcome-frame.tsx'
-import { NavLink } from '../nav-main.tsx'
+import { WelcomeLayout } from '../layouts/welcome-layout.tsx'
+import { NavLink, NavMain } from '../nav-main.tsx'
 import { PageHeader } from '../page-header.tsx'
-import { SidebarRailButton } from '../sidebar-rail-button.tsx'
-import { SidebarSelector } from '../sidebar-selector.tsx'
-import { SidebarTrigger } from '../sidebar-trigger.tsx'
 import { TeamSwitcher, TeamSwitcherFace } from '../team-switcher.tsx'
 import { Button } from '../ui/button.tsx'
 import { DropdownMenuItem } from '../ui/dropdown-menu.tsx'
@@ -55,6 +52,11 @@ export function Shell({ children }: { children: ReactNode }) {
   )
 }
 
+/** A rail section, as a route gives it to `NavMain`. */
+function section(label: string, icon: typeof HomeIcon, current = false) {
+  return { id: label, label, icon, link: <Link to="/" />, current }
+}
+
 function Mark() {
   return <ConexusMark size={24} />
 }
@@ -70,10 +72,8 @@ function shellSlots() {
         heading="Suas empresas"
       />
     ),
-    sections: (
-      <SidebarRailButton to="/" label="Início" icon={HomeIcon} activeOptions={{ exact: true }} />
-    ),
-    foot: <SidebarRailButton to="/" label="Ajustes" icon={SettingsIcon} />,
+    sections: <NavMain items={[section('Início', HomeIcon, true)]} />,
+    foot: <NavMain items={[section('Ajustes', SettingsIcon)]} />,
   }
 }
 
@@ -126,7 +126,7 @@ export const SHELL: readonly ShowcaseEntry[] = [
           <Mark />
         </SidebarBrand>
         <SidebarSections>
-          <SidebarRailButton to="/" label="Início" icon={HomeIcon} />
+          <NavMain items={[section('Início', HomeIcon, true)]} />
         </SidebarSections>
       </Shell>
     ),
@@ -209,60 +209,27 @@ export const SHELL: readonly ShowcaseEntry[] = [
       </Boxed>
     ),
   ),
-  entry('sidebar-trigger.tsx', 'Navegação', 'O botão que abre e fecha a lista de lugares.', () => (
-    <Shell>
-      <SidebarTrigger label="Abrir navegação">
-        <PlusIcon aria-hidden="true" />
-      </SidebarTrigger>
-    </Shell>
-  )),
   entry(
-    'sidebar-selector.tsx',
+    'auth-layout.tsx',
     'Navegação',
-    'Trocar de empresa ou de Projeto no alto da lista.',
-    () => (
-      <Shell>
-        <SidebarSelector
-          icon={<HomeIcon aria-hidden="true" />}
-          title="Padaria Silva"
-          label="Empresa"
-        >
-          <DropdownMenuItem>Outra empresa</DropdownMenuItem>
-        </SidebarSelector>
-      </Shell>
-    ),
-  ),
-  entry(
-    'sidebar-rail-button.tsx',
-    'Navegação',
-    'Um lugar no trilho de ícones, com o nome na dica.',
-    () => (
-      <Shell>
-        <SidebarRailButton to="/" label="Início" icon={HomeIcon} />
-      </Shell>
-    ),
-  ),
-  entry(
-    'frame.tsx',
-    'Navegação',
-    'O quadro da Central até ir para a casca: a lista e o conteúdo.',
+    'As páginas sem barra (entrar, convite, sem empresa): a coluna sob a marca.',
     () => (
       <Boxed tall>
-        <Frame header="Comercial" nav={<Places />} compact={false}>
-          <PageHeader title="Início" />
-        </Frame>
+        <AuthLayout>
+          <PageHeader className="text-center" title="Entrar" />
+        </AuthLayout>
       </Boxed>
     ),
   ),
   entry(
-    'welcome-frame.tsx',
+    'welcome-layout.tsx',
     'Navegação',
-    'Os passos da primeira entrada do dono, numa coluna só.',
+    'Os passos da primeira entrada do dono, sem barra, numa coluna só.',
     () => (
       <Boxed tall>
-        <WelcomeFrame step={2} title="Como se chama a empresa?" exit={<Button>Sair</Button>}>
+        <WelcomeLayout step={2} title="Como se chama a empresa?" exit={<Button>Sair</Button>}>
           <Input aria-label="Empresa" />
-        </WelcomeFrame>
+        </WelcomeLayout>
       </Boxed>
     ),
   ),

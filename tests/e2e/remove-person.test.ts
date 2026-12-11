@@ -106,7 +106,10 @@ async function takeOut(w: Windows) {
 /** The Central invites Carla as owner, she accepts, and the Central makes Davi an administrator. */
 async function centralChanges(w: Windows, mail: Mailbox) {
   await w.ana.goto(`${TEST_ORIGIN}/operations/clients`)
-  await w.ana.getByRole('link', { name: new RegExp(COMPANY) }).click()
+  await w.ana
+    .getByRole('main')
+    .getByRole('link', { name: new RegExp(COMPANY) })
+    .click()
   await w.ana.getByRole('heading', { name: 'Pessoas' }).waitFor()
   await w.ana.getByRole('main').getByRole('row').filter({ hasText: DAVI.email }).waitFor()
   await invite(w.ana, CARLA.email, 'Dono')

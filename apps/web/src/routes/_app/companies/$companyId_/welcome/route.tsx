@@ -1,5 +1,5 @@
 import { createFileRoute, Outlet, useMatches } from '@tanstack/react-router'
-import { WelcomeFrame } from '../../../../../components/layouts/welcome-frame.tsx'
+import { WelcomeLayout } from '../../../../../components/layouts/welcome-layout.tsx'
 import { SignOutButton } from '../../../../../hub/identity/components/sign-out-button.tsx'
 import { companyEntry, enterWelcome } from '../../../../../hub/identity/utils/enter-company.ts'
 
@@ -21,14 +21,14 @@ function Steps() {
   if (step?.step === undefined || step.place === undefined) return <Outlet />
   const back = step.step === 3 ? BACK : undefined
   return (
-    <WelcomeFrame
+    <WelcomeLayout
       step={step.step}
       title={step.place}
       back={back && { to: back, params }}
       exit={<SignOutButton />}
     >
       <Outlet />
-    </WelcomeFrame>
+    </WelcomeLayout>
   )
 }
 

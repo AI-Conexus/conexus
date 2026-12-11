@@ -701,10 +701,16 @@ which shadcn file it was copied from; the front matter holds their values. Their
   picker too.
 - **Nav main** (`components/nav-main.tsx`, shadcn `sidebar-07`'s `NavMain`). `NavMain`: the rail's
   sections, each a `rail-tile` linking to its first place, current by the section the address belongs
-  to. `NavLink`: one place of a panel's list (`nav-item`), current by the router or by `current`.
+  to. `NavLink`: one place of a panel's list (`nav-item`), current by the router or by `current`;
+  a `detail` goes on a second line in `fact`, as a client's state under its name.
 - **Nav user** (`components/nav-user.tsx`, shadcn `sidebar-07`'s `NavUser`). The account at the
   rail's foot: the avatar in a 40px tile, named by its label, opening to the right the menu the
   subject gives.
+- **Auth layout** (`components/layouts/auth-layout.tsx`, Bulletproof React's `auth-layout`). The
+  pages without a sidebar (sign-in, set password, invitation, no company): the public column under
+  the arriving wordmark.
+- **Welcome layout** (`components/layouts/welcome-layout.tsx`). An owner's first entry, without a
+  sidebar: the wordmark and "Passo n de 3" above, the progress, and the step in one column.
 - **Block (Início).** A header row of `spacing.row` with the title in 600 and, on Projetos and
   Ligações, its way out ("Todos →"); Continuar has none, since the list beside it already holds
   every conversation. Then `block-row` rows (44 on touch) with a bottom hairline, the title at the
@@ -795,8 +801,8 @@ which shadcn file it was copied from; the front matter holds their values. Their
 - **Card, Project card.** Card radius, `raised`, shadow `1`, no border; the Início shows the
   Projetos as block rows instead. **Settings section:** title and a sentence on the left from `md`, controls on the right,
   parts apart by a hairline (V19).
-- **Public column, message column.** The screens outside the frame (sign-in, invitation) sit in a
-  `canvas` column of `containers.column` at most; a short message screen in `containers.message`. The
+- **Public column, message column.** The screens outside the frame (sign-in, invitation) sit in
+  `AuthLayout`'s `canvas` column of `containers.column` at most; a short message screen in `containers.message`. The
   `initial-action` of the root route's loading state is a default button link, "Entrar" or "Voltar
   ao início". The Project card's preview is a `surface-3` tile of 112px from `sm` (a 64px square at
   the card's start on a phone) holding the name's first letter in `display` until a Projeto has a

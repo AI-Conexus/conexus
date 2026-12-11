@@ -13,13 +13,14 @@ function save(nickname: string) {
   fireEvent.click(screen.getByRole('button', { name: 'Salvar e continuar' }))
 }
 
-test('dono, empresa sem apelido: todo endereço dela leva ao Passo 1 de 3, Sua empresa', async () => {
+test('dono, empresa sem apelido: todo endereço dela leva ao Passo 1 de 3, Sua empresa, sem barra e com a marca (critério 14)', async () => {
   server.use(...companyHub(companyView()).handlers)
   const router = openAt(`${COMPANY_PATH}/projects`)
   expect(await screen.findByRole('heading', { name: 'Sua empresa' })).toBeTruthy()
   expect(screen.getByText('Passo 1 de 3')).toBeTruthy()
   expect(router.state.location.pathname).toBe(`${WELCOME}/company`)
-  expect(screen.queryByRole('navigation', { name: 'Navegação' })).toBeNull()
+  expect(screen.queryByRole('navigation')).toBeNull()
+  expect(screen.getByRole('img', { name: 'Conexus' })).toBeTruthy()
 })
 
 test('o nome da empresa é só leitura, o apelido vem sugerido e o endereço acompanha o que se digita', async () => {
