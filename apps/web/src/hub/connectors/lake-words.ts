@@ -140,6 +140,8 @@ const RUN_FAILURES = {
   // "uma tabela": until #1702 every table of the failed round shows this sentence.
   COPY_SOURCE_EMPTIED: (system) =>
     `${system} devolveu uma tabela sem nenhuma linha. O lago guardou as linhas dela e atualizou as outras tabelas. A próxima rodada lê de novo.`,
+  COPY_SOURCE_NOT_SERVED: (system) =>
+    i18n.t('connectors:runNotServed', { system, tab: i18n.t('connectors:tablesTab') }),
   COPY_COLUMN_TYPE_CHANGED: (system, run, said) => {
     const text = changedColumnText(run, system, whereOf(run, said))
     return said.weekly === true ? `${text} A leitura inteira de domingo também resolve.` : text
@@ -195,6 +197,11 @@ export function totalsText(
   const outside =
     'Pode ser movimento durante a leitura. Se a próxima leitura inteira repetir, há linhas que não estão vindo.'
   return { text: `${text}. ${outside}`, warning: true }
+}
+
+/** What Tabelas and the link window say of a source the copy cannot read, around the connector's reason. */
+export function notServedText(reason: LocalizedText): string {
+  return `${i18n.t('connectors:notServed')} ${textOf(reason)} ${i18n.t('connectors:liveReadsUnchanged')}`
 }
 
 /** Why a marked table is not copied and what that changes: the one sentence Tabelas and Dados say. */

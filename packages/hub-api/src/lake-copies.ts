@@ -43,6 +43,7 @@ export const LAKE_RUN_FAILURE_CODES = [
   'COPY_PUBLISH_FAILED',
   'COPY_SOURCE_EMPTIED',
   'COPY_COLUMN_TYPE_CHANGED',
+  'COPY_SOURCE_NOT_SERVED',
 ] as const
 export const LakeRunFailureCode = z.enum(LAKE_RUN_FAILURE_CODES)
 export type LakeRunFailureCode = z.infer<typeof LakeRunFailureCode>
@@ -180,6 +181,8 @@ export const LakeTablesOfConnection = z.object({
     z.object({ kind: z.literal('READY') }),
     z.object({ kind: z.literal('NOT_READY') }),
     z.object({ kind: z.literal('UNAVAILABLE'), reason: LakeUnavailable }),
+    // The source answered something that proves the copy cannot read it; `tables` then holds only the copied ones.
+    z.object({ kind: z.literal('NOT_SERVED'), reason: LocalizedText }),
   ]),
   interval: LakeInterval.nullable(),
   /** The copy's; null: the whole history. */
@@ -310,6 +313,7 @@ export const setLakeCopy = defineOperation({
   failures: [
     ...READ,
     'COPY_LAKE_NOT_READY',
+    'COPY_SOURCE_NOT_SERVED',
     'COPY_RUN_OPEN',
     'COPY_NAME_TAKEN',
     'COPY_NAME_FIXED',

@@ -236,10 +236,6 @@ export async function dropTables(
   }
 }
 
-function dictionaryColumns(read: Awaited<ReturnType<CopySource['columns']>>) {
-  return read.kind === 'READ' ? read.columns : new Map<string, readonly CopyColumn[]>()
-}
-
 /** A name another of the company's tables holds, and a connection gone meanwhile, as a person reads them. */
 async function refusedIfTaken<T>(work: () => Promise<T>): Promise<T> {
   try {
@@ -267,9 +263,13 @@ async function written(
   await writePlan(tx, { at, plan, existing, connector: write.connector }, write.columns)
 }
 
+/** The columns of the tables the plan marks; a source the copy cannot read takes none. */
 async function dictionaryOf(deps: LakeCopyDeps, at: Marker, plan: Plan) {
-  if (plan.add.length === 0) return new Map<string, readonly CopyColumn[]>()
-  return dictionaryColumns(await deps.source.columns(at))
+  const none = new Map<string, readonly CopyColumn[]>()
+  if (plan.add.length === 0) return none
+  const read = await deps.source.columns(at)
+  if (read.kind === 'NOT_SERVED') throw new Failure('COPY_SOURCE_NOT_SERVED')
+  return read.kind === 'READ' ? read.columns : none
 }
 
 async function dropUnmarked(deps: LakeCopyDeps, at: Marker, state: State, plan: Plan) {
@@ -280,7 +280,8 @@ async function dropUnmarked(deps: LakeCopyDeps, at: Marker, state: State, plan: 
 
 /**
  * Writes a connection's copy in one transaction that holds the person's role (security S8): the
- * request checked, the unmarked tables dropped in AWS, then the copy, its rows and, on a new
+ * request checked, the dictionary read for what it marks (before anything is dropped, so a
+ * refusal leaves AWS and the copy as they were), the unmarked tables dropped in AWS, then the copy, its rows and, on a new
  * interval, its next time (none under MANUAL), and, on a new interval or whole read, its next whole
  * read; after it, the clock told and, if a table was born,
  * one round that reads only it whole. Changing only the date or the interval starts nothing. The
@@ -297,8 +298,8 @@ export function createLakeCopy(deps: LakeCopyDeps) {
           const state = await stateOf(tx, at)
           const plan = planOf(deps.source, state, found, body, todayOf(now()))
           if (plan.add.length > 0) await ensureReady(deps, at, state.lake)
-          await dropUnmarked(deps, at, state, plan)
           const columns = await dictionaryOf(deps, at, plan)
+          await dropUnmarked(deps, at, state, plan)
           await written(tx, at, plan, state, { columns, connector: found.connector })
           return plan
         }),

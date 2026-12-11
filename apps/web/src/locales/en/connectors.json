@@ -3,5 +3,10 @@
   "missingListWeekly": "Conexus did not find {{table}} ({{source}}) in this {{system}}. What is deleted from {{parent}} leaves the lake at Sunday's whole read.",
   "missingListByHand": "Conexus did not find {{table}} ({{source}}) in this {{system}}. What is deleted from {{parent}} only leaves the lake when you click {{button}}.",
   "missingTable": "Conexus did not find {{table}} ({{source}}) in this {{system}}. The copy goes on without it and reads it again when it appears.",
-  "readEverythingAgain": "Read everything again"
+  "readEverythingAgain": "Read everything again",
+  "notServed": "The lake copy does not serve this connection yet.",
+  "liveReadsUnchanged": "Live reads do not change.",
+  "notServedMarked": "The tables marked before are not copied. Unmark them to stop the runs.",
+  "runNotServed": "The lake copy does not serve this {{system}} yet. See the {{tab}} tab.",
+  "tablesTab": "Tables"
 }

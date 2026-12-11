@@ -7,6 +7,10 @@ export const LAKE_COPY_FAILURES = {
     ...USER_409,
     phrase: 'O lago desta empresa não está pronto. Peça ao operador do Conexus.',
   },
+  COPY_SOURCE_NOT_SERVED: {
+    ...USER_409,
+    phrase: 'A cópia para o lake ainda não serve a esta ligação.',
+  },
   COPY_RUN_OPEN: {
     ...USER_409,
     phrase: 'A ligação está copiando agora. Desmarque quando a rodada terminar.',

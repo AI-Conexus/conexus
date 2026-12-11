@@ -24,6 +24,8 @@ import { StopDialog } from './lake-read-again.tsx'
 import { SinceField } from './since-field.tsx'
 
 export function Controls(props: {
+  /** False: the copy cannot read the source, so only "Salvar" is left, to unmark, for who may. */
+  served: boolean
   editable: boolean
   interval: LakeInterval
   since: string
@@ -39,6 +41,16 @@ export function Controls(props: {
   onSave: () => void
 }) {
   const line = <FullReadLine manual={props.interval === 'MANUAL'} next={props.nextFull} />
+  const save = (
+    <Button
+      variant="primary"
+      disabled={!props.dirty || props.saving || isFuture(props.since)}
+      onClick={props.onSave}
+    >
+      {SAVE}
+    </Button>
+  )
+  if (!props.served) return props.editable && <div className="flex flex-wrap gap-md">{save}</div>
   if (!props.editable) {
     return (
       <div className="flex flex-wrap items-center gap-md">
@@ -61,15 +73,7 @@ export function Controls(props: {
       <FullReadField value={props.fullRead} onChange={props.onFullRead}>
         {line}
       </FullReadField>
-      <div className="flex flex-wrap gap-md md:col-span-2">
-        <Button
-          variant="primary"
-          disabled={!props.dirty || props.saving || isFuture(props.since)}
-          onClick={props.onSave}
-        >
-          {SAVE}
-        </Button>
-      </div>
+      <div className="flex flex-wrap gap-md md:col-span-2">{save}</div>
     </div>
   )
 }
