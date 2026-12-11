@@ -49,7 +49,7 @@ A proof above fails; the fallback covers it.
 
 Accepted 2026-11-21. Founder, 2026-11-20: F-C "okay" (fallback: an IAM role per role);
 2026-11-21: "p1 a"; on API keys, "p2 foi apenas um exemplo que vi da Nekt de permissao, por agora
-nem vamos utilizar isso". Amended by [0082](0082-the-lake-holds-tables-and-files.md), and
+nem vamos utilizar isso". Amended by [0082](0082-the-lake-holds-tables-and-files.md), [0089](0089-the-hub-decides-each-read.md), and
 2026-12-05: "Não quero ter essas lógicas, essas ramificações" (2026-11-15).
 
 [0073]: 0073-platform-by-cdk-one-stack-per-company.md

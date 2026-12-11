@@ -161,7 +161,7 @@ and tests, and a `public.ts` with what others may use. The import law is
 | Cloudflare | Tunnel, dispatcher, outbound wall, and a Workers for Platforms namespace for the apps, on a second domain, one host per app | [0018] [0023] [0024] |
 | Neon | Two organizations of Conexus's own: the Hub's, one project with two databases; the companies', one project each, under a key that cannot reach the Hub's | [0008] [0009] [0021] [0040] |
 | E2B | Build, Assistant and agent machines behind a domain list, under the founder's free-account key | [0028] [0051] [0059] |
-| AWS, a lab account for now [0072] | The lakes, read by the agents [0079]; Fargate copy tasks; the Hub's stack per company; the CDK platform | [0070] [0073] [0075] [0076] |
+| AWS, a lab account for now [0072] | The lakes, read through the Hub [0079]; Fargate copy tasks; the Hub's stack per company; the CDK platform | [0070] [0073] [0075] [0076] |
 
 **Publish.** Merging a release note tags `main`, builds the image and puts it live with no command
 on the server [0035] [0044] [0081]; a merge of code publishes only the test Hub [0087]. Migrations
@@ -210,8 +210,8 @@ Conexus's own; an app session lives inside the Hub's, with no sign-out of its ow
 table and the company carried in every transaction [0012]; row policies bound each transaction's
 scope [0039]. One project per company and one login per app, so PostgreSQL refuses a cross read
 [0021]. An app without secret or network [0018]. The rows Mastra writes carry the company, built by
-the server, never by the browser. In the lake, a bucket and reader role per company; only the Hub
-queries Athena, under grants its marks derive [0078].
+the server, never by the browser. Each company's lake has a bucket and reader role, cut per read
+by session policy to marked layers, folders, tables; no reconcile [0089].
 
 **Model accounts and calls** [0049] [0050]. One queue per provider for the company and
 each person; the credential is sealed with the installation key and opened only inside the

@@ -10,7 +10,8 @@ operational side should move too.
 
 ## Decision
 
-- The agents read copied tables in the lake through Athena, under [0078]. The contract stays; the query's dialect comes from the catalog, not the tools' text.
+- Agents read lake tables through Athena, by per-read session policy [0089]. The contract stays;
+  the query's dialect comes from the catalog, not the tools' text.
 - The company's Neon project keeps serving the apps. It receives from the lake only the tables an
   app declares, published by swapping a whole table in one transaction.
 - The Hub stays on the server in São Paulo and its database on Neon ([0007], [0008]).
@@ -45,10 +46,10 @@ Launch plan holds, or a client wants one cloud only.
 ## State
 
 Accepted 2026-11-20. Founder, 2026-11-19: F3 "okay" (the agent reads the lake); 2026-11-20: "3
-sim" (Neon per company and the Hub on the server stay).
+sim" (Neon per company and the Hub on the server stay). Amended by [0089].
 
 [0007]: ../platform/0007-one-server-compose-tunnel.md
 [0008]: ../platform/0008-neon-as-provider.md
 [0045]: ../apps/0045-app-reads-by-query-writes-by-one-batch.md
 [0070]: 0070-copied-company-data-lives-in-a-lake-on-aws.md
-[0078]: 0078-how-the-lake-knows-who-reads.md
+[0089]: 0089-the-hub-decides-each-read.md

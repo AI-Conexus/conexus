@@ -125,6 +125,7 @@
 - [0080 A copy is declared per table; the raw layer appends, the current one follows the mode](/docs/decisions/lakehouse/0080-copy-declared-per-table-raw-appends.md): Accepted (incremental mode); Proposed (the other modes)
 - [0082 The lake holds tables and files](/docs/decisions/lakehouse/0082-the-lake-holds-tables-and-files.md): Accepted
 - [0083 Money takes the dictionary's scale, and rounds at the ninth place without one](/docs/decisions/lakehouse/0083-money-takes-the-dictionarys-scale-and-rounds-past-it.md): Accepted
+- [0089 The Hub decides each read; Lake Formation holds only the layers](/docs/decisions/lakehouse/0089-the-hub-decides-each-read.md): Accepted
 - [0064 The company's Ontologia in Hub tables, grown by approved proposals](/docs/decisions/memory/0064-company-ontology-in-hub-tables-by-approved-proposals.md): Accepted
 - [0065 The Brain on Mastra Knowledge, behind our isolation](/docs/decisions/memory/0065-brain-on-mastra-knowledge-behind-our-isolation.md): Accepted
 - [0067 The Ontologia's metamodel: Palantir's core, roles and named links](/docs/decisions/memory/0067-ontology-metamodel-palantir-core-roles-and-named-links.md): Accepted
