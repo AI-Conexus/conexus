@@ -23,6 +23,7 @@ import type { Replies } from './layout-harness.ts'
 import { ok, sessionReply } from './layout-harness.ts'
 import { ANA, COMPANY, FUTURE, PAST } from './src/platform/fixtures.ts'
 import { mayOf } from './src/platform/test-may.ts'
+import { dataTreeReplies } from './sweep-data-tree-replies.ts'
 import { modelAccountsPage } from './sweep-model-accounts.ts'
 import { projectPreloadsPage } from './sweep-project-preloads.ts'
 import { settingsLists } from './sweep-settings-lists.ts'
@@ -237,6 +238,7 @@ export function projectsPage(
         publishedVersion: view.publishedVersion ?? null,
       },
     }),
+    ...dataTreeReplies(id),
     // A table page of Dados asks the catalog for its Explorar; here the person reads no lake table.
     [`GET /api/companies/${id}/data/catalog`]: ok(describeCompanyData, {
       kind: 'CATALOG',

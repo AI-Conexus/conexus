@@ -1,7 +1,10 @@
 import type { TreatTest } from '@conexus/hub-api'
 import {
   getTreatmentModel,
+  LakeTableSummary,
+  ListedFolder,
   listConnections,
+  listLakeFolders,
   listLakeTables,
   listNotifications,
   listTreatedTables,
@@ -143,6 +146,28 @@ const TABLES = {
   tables: [NOTAS, PEDIDOS, VENDA],
 } as const
 
+const SILVER_FOLDERS = [
+  { path: 'sankhya', tables: [NOTAS.name, PEDIDOS.name] },
+  { path: 'vendas', tables: [] },
+  { path: 'vendas__regiao_com_o_nome_mais_comprido_da_empresa', tables: [] },
+]
+
+const COPIED = LakeTableSummary.parse({
+  id: '11111111-1111-4111-8111-111111111111',
+  connection: { id: MATRIZ.id, name: MATRIZ.name, connector: MATRIZ.connector },
+  name: 'sankhya__notas',
+  label: { 'pt-BR': 'Notas e pedidos', en: 'Invoices and orders' },
+  source: 'TGFCAB',
+  mode: { kind: 'CHANGED', column: 'DTALTER', registry: false },
+  interval: '24h',
+  startDate: null,
+  rows: 118_402,
+  columns: [],
+  lastRun: null,
+  next: null,
+  missing: null,
+})
+
 const MODEL = {
   id: MODEL_ID,
   name: 'venda',
@@ -187,7 +212,14 @@ function withTreatments() {
       connections: [MATRIZ],
       mayManage: true,
     }),
-    [`GET ${COMPANY_API}/lake-tables`]: ok(listLakeTables, []),
+    [`GET ${COMPANY_API}/lake-tables`]: ok(listLakeTables, [COPIED]),
+    [`GET ${COMPANY_API}/lake-layers/bronze/folders`]: ok(listLakeFolders, [
+      ListedFolder.parse({ path: 'sankhya', tables: [COPIED.name] }),
+    ]),
+    [`GET ${COMPANY_API}/lake-layers/silver/folders`]: ok(
+      listLakeFolders,
+      SILVER_FOLDERS.map((folder) => ListedFolder.parse(folder)),
+    ),
     [`GET ${TREATED}`]: ok(listTreatedTables, TreatedTables.parse(TABLES)),
     [`GET ${TREATED}/models/${MODEL_ID}`]: ok(getTreatmentModel, TreatmentModel.parse(MODEL)),
   }
@@ -196,10 +228,28 @@ function withTreatments() {
 /** The screens of the Prata and Ouro layers that hold treatments (U6), so the 320 px and focus checks cover them. */
 export const TREATMENT_STATES: State[] = [
   {
-    name: 'Dados, a camada Prata com tabelas',
+    name: 'Dados, a camada Prata com pastas',
     path: `${PAGE}?layer=treated`,
     replies: withTreatments(),
-    settle: (p) => waitFor(p, 'Pedidos'),
+    settle: (p) => waitFor(p, '2 tabelas'),
+  },
+  {
+    name: 'Dados, uma pasta da Prata com tabelas',
+    path: `${PAGE}?layer=treated&folder=sankhya`,
+    replies: withTreatments(),
+    settle: (p) => waitFor(p, 'silver.sankhya__pedidos'),
+  },
+  {
+    name: 'Dados, uma pasta vazia',
+    path: `${PAGE}?layer=treated&folder=vendas__regiao_com_o_nome_mais_comprido_da_empresa`,
+    replies: withTreatments(),
+    settle: (p) => waitFor(p, 'Pasta vazia'),
+  },
+  {
+    name: 'Dados, uma pasta do Bronze',
+    path: `${PAGE}?folder=sankhya`,
+    replies: withTreatments(),
+    settle: (p) => waitFor(p, 'bronze.sankhya__notas'),
   },
   {
     name: 'Dados, a camada Ouro com a versão ligada e a proposta',

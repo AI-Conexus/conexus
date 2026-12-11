@@ -15,6 +15,7 @@ import {
   notas,
   openTab,
   openTreatment,
+  SANKHYA_FOLDER,
   venda,
   version,
 } from '../test-hub.tsx'
@@ -29,24 +30,26 @@ async function main() {
   return within(screen.getByRole('main'))
 }
 
+/** Prata's folder of the Sankhya, holding `table`. */
+function openInFolder(table: ReturnType<typeof notas>) {
+  openTreatment(server, { path: SANKHYA_FOLDER, view: { list: listOf({ tables: [table] }) } })
+}
+
 test('a tabela tratada mostra as linhas e a hora da última rodada boa', async () => {
-  openTreatment(server, { view: { list: listOf({ tables: [notas({ lastRun: built() })] }) } })
+  openInFolder(notas({ lastRun: built() }))
   const page = await main()
   expect(await page.findByText('128.402 linhas · tratada às 14:05')).toBeTruthy()
   expect(page.queryByText('Esperando a próxima cópia')).toBeNull()
   expect(page.getByText('Notas fiscais do Sankhya')).toBeTruthy()
-  expect(page.getByRole('heading', { name: 'Sankhya · Matriz' })).toBeTruthy()
 })
 
 test('antes da primeira rodada a tabela diz Esperando a próxima cópia', async () => {
-  openTreatment(server, { view: { list: listOf({ tables: [notas()] }) } })
+  openInFolder(notas())
   expect(await (await main()).findByText('Esperando a próxima cópia')).toBeTruthy()
 })
 
 test('a rodada que falhou diz o motivo pelo código e a linha do SQL, e a tabela fica sem linhas', async () => {
-  openTreatment(server, {
-    view: { list: listOf({ tables: [notas({ lastRun: failed('COLUMN_NOT_FOUND', 3) })] }) },
-  })
+  openInFolder(notas({ lastRun: failed('COLUMN_NOT_FOUND', 3) }))
   const page = await main()
   expect(
     await page.findByText('A última rodada falhou: coluna que não existe, na linha 3'),
@@ -55,9 +58,7 @@ test('a rodada que falhou diz o motivo pelo código e a linha do SQL, e a tabela
 })
 
 test('um código que a tela não conhece diz que o Athena recusou o SQL, com o código e a linha', async () => {
-  openTreatment(server, {
-    view: { list: listOf({ tables: [notas({ lastRun: failed('TABLE_NOT_FOUND', 7) })] }) },
-  })
+  openInFolder(notas({ lastRun: failed('TABLE_NOT_FOUND', 7) }))
   expect(
     await (await main()).findByText(
       'A última rodada falhou: o Athena recusou o SQL (TABLE_NOT_FOUND), na linha 7',
@@ -66,9 +67,7 @@ test('um código que a tela não conhece diz que o Athena recusou o SQL, com o c
 })
 
 test('sem linha no resultado, o motivo não leva a linha', async () => {
-  openTreatment(server, {
-    view: { list: listOf({ tables: [notas({ lastRun: failed('TREAT_ENGINE_FAILED', null) })] }) },
-  })
+  openInFolder(notas({ lastRun: failed('TREAT_ENGINE_FAILED', null) }))
   expect(
     await (await main()).findByText('A última rodada falhou: o motor de tratamento falhou'),
   ).toBeTruthy()

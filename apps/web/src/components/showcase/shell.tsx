@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { HomeIcon, PlugIcon, PlusIcon, SettingsIcon } from 'lucide-react'
+import { ChevronRightIcon, HomeIcon, PlugIcon, PlusIcon, SettingsIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { ConexusMark } from '../../brand/mark.tsx'
@@ -12,6 +12,7 @@ import { NavLink, NavMain } from '../nav-main.tsx'
 import { PageHeader } from '../page-header.tsx'
 import { TeamSwitcher, TeamSwitcherFace } from '../team-switcher.tsx'
 import { Button } from '../ui/button.tsx'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../ui/collapsible.tsx'
 import { DropdownMenuItem } from '../ui/dropdown-menu.tsx'
 import { Input } from '../ui/input.tsx'
 import {
@@ -25,6 +26,12 @@ import {
   SidebarProvider,
 } from '../ui/sidebar.tsx'
 import { SidebarBrand, SidebarSections } from '../ui/sidebar-brand.tsx'
+import {
+  SidebarMenuAction,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
+} from '../ui/sidebar-tree.tsx'
 
 import { Boxed, entry } from './kit.tsx'
 import type { ShowcaseEntry } from './types.ts'
@@ -86,6 +93,29 @@ function Places() {
   )
 }
 
+/** A folder open in a tree: its name is a link, and the arrow beside it closes the branch. */
+function OpenBranch() {
+  return (
+    <SidebarMenu>
+      <SidebarMenuSub>
+        <Collapsible defaultOpen render={<SidebarMenuSubItem />}>
+          <SidebarMenuSubButton render={<Link to="/" />}>vendas</SidebarMenuSubButton>
+          <CollapsibleTrigger render={<SidebarMenuAction />} aria-label="Abrir ou fechar vendas">
+            <ChevronRightIcon aria-hidden className="rotate-90" />
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <SidebarMenuSub>
+              <SidebarMenuSubItem>
+                <SidebarMenuSubButton render={<Link to="/" />}>norte</SidebarMenuSubButton>
+              </SidebarMenuSubItem>
+            </SidebarMenuSub>
+          </CollapsibleContent>
+        </Collapsible>
+      </SidebarMenuSub>
+    </SidebarMenu>
+  )
+}
+
 /** The frame and the pieces of its sidebar. */
 export const SHELL: readonly ShowcaseEntry[] = [
   entry(
@@ -115,6 +145,16 @@ export const SHELL: readonly ShowcaseEntry[] = [
         ),
       ],
     ],
+  ),
+  entry(
+    'sidebar-tree.tsx',
+    'Navegação',
+    'Um ramo de árvore na barra: o nome leva à página, e a seta ao lado abre e fecha o que há dentro.',
+    () => (
+      <Shell>
+        <OpenBranch />
+      </Shell>
+    ),
   ),
   entry(
     'sidebar-brand.tsx',

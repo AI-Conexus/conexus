@@ -2,7 +2,7 @@ import { ConnectionId } from '@conexus/hub-api'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
-import { connection, LIST, lakeRun, lakeTable, openData } from '../test-hub.tsx'
+import { connection, LIST, lakeRun, lakeTable, openData, SANKHYA_FOLDER } from '../test-hub.tsx'
 
 // Dados, the lake's tables grouped by the connection that copies them (criterion 55).
 const server = hubServer()
@@ -24,14 +24,14 @@ async function list() {
 }
 
 test('Dados mostra a tabela pelo rótulo, com o nome no lago e "<sistema> · <origem>" embaixo, e Em dia (critério 55)', async () => {
-  openData(server, { tables: [lakeTable(), NFE] }, LIST)
+  openData(server, { tables: [lakeTable(), NFE] }, SANKHYA_FOLDER)
   const main = await list()
   const label = await main.findByRole('link', { name: 'Notas e pedidos' })
   expect(label.getAttribute('href')).toBe(`${LIST}/lake/11111111-1111-4111-8111-111111111111`)
   expect(main.queryByRole('link', { name: 'sankhya__notas' })).toBeNull()
   const row = label.closest('tr')
   if (row === null) throw new Error('the row of the table')
-  expect(row.textContent).toContain('sankhya__notas · Sankhya · TGFCAB')
+  expect(row.textContent).toContain('bronze.sankhya__notas · Sankhya · TGFCAB')
   expect(within(row).getByText('Em dia')).toBeTruthy()
   expect(within(row).getByText('02/11 10:02')).toBeTruthy()
   expect(within(row).getByText('118.402')).toBeTruthy()
@@ -44,7 +44,7 @@ test('com duas ligações do mesmo sistema, cada ligação é um grupo com o nom
   const other = lakeTable({
     id: FISCAL,
     connection: { id: FILIAL, name: 'Filial', connector: 'sankhya' },
-    name: 'filial_notas',
+    name: 'sankhya__filial',
   })
   openData(
     server,
@@ -52,7 +52,7 @@ test('com duas ligações do mesmo sistema, cada ligação é um grupo com o nom
       connections: [connection(), connection({ id: FILIAL, name: 'Filial' })],
       tables: [lakeTable(), other],
     },
-    LIST,
+    SANKHYA_FOLDER,
   )
   const main = await list()
   expect(await main.findByText('Matriz · Lake · 1 tabela')).toBeTruthy()
@@ -60,10 +60,10 @@ test('com duas ligações do mesmo sistema, cada ligação é um grupo com o nom
   expect(main.queryByText(/Sankhya · .*Lake/)).toBeNull()
   const matriz = main.getByRole('table', { name: 'Matriz' })
   const filial = main.getByRole('table', { name: 'Filial' })
-  expect(within(filial).getByText(/filial_notas/)).toBeTruthy()
+  expect(within(filial).getByText(/sankhya__filial/)).toBeTruthy()
   expect(within(filial).queryByText(/sankhya__notas/)).toBeNull()
   expect(within(matriz).getByText(/sankhya__notas/)).toBeTruthy()
-  expect(within(matriz).queryByText(/filial_notas/)).toBeNull()
+  expect(within(matriz).queryByText(/sankhya__filial/)).toBeNull()
 })
 
 test('a ligação de nome igual ao do sistema não repete o sistema no título do grupo', async () => {
@@ -75,7 +75,7 @@ test('a ligação de nome igual ao do sistema não repete o sistema no título d
         lakeTable({ connection: { id: connection().id, name: 'Sankhya', connector: 'sankhya' } }),
       ],
     },
-    LIST,
+    SANKHYA_FOLDER,
   )
   const main = await list()
   expect(await main.findByText('Sankhya · Lake · 1 tabela')).toBeTruthy()
@@ -94,7 +94,7 @@ test('uma rodada aberta diz Rodando… e sem hora; a com erro diz Com erro e a f
       system: null,
     }),
   })
-  openData(server, { tables: [running, failed] }, LIST)
+  openData(server, { tables: [running, failed] }, SANKHYA_FOLDER)
   const main = await list()
   const first = (await main.findByRole('link', { name: 'Notas e pedidos' })).closest('tr')
   const second = main.getByRole('link', { name: 'Dados da NF-e' }).closest('tr')
@@ -108,30 +108,31 @@ test('uma rodada aberta diz Rodando… e sem hora; a com erro diz Com erro e a f
 })
 
 test('a rodada interrompida diz Interrompida. na lista', async () => {
-  openData(server, { tables: [lakeTable({ lastRun: lakeRun({ outcome: 'INTERRUPTED' }) })] }, LIST)
+  openData(
+    server,
+    { tables: [lakeTable({ lastRun: lakeRun({ outcome: 'INTERRUPTED' }) })] },
+    SANKHYA_FOLDER,
+  )
   const main = await list()
   expect(await main.findByText('Interrompida.')).toBeTruthy()
 })
 
-test('um sistema sem tabela no lago diz a frase da matriz ao lado do que tem', async () => {
+test('a pasta da fonte mostra só a ligação que tem tabela nela', async () => {
   openData(
     server,
     {
       connections: [connection(), connection({ id: FILIAL, name: 'Loja A' })],
       tables: [lakeTable()],
     },
-    LIST,
+    SANKHYA_FOLDER,
   )
   const main = await list()
   expect(await main.findByText('Matriz · Lake · 1 tabela')).toBeTruthy()
-  expect(main.getByText('Loja A · Lake')).toBeTruthy()
-  expect(
-    main.getAllByText('Nenhuma tabela copiada. Escolha o que copiar na página da ligação.'),
-  ).toHaveLength(1)
+  expect(main.queryByText(/Loja A/)).toBeNull()
 })
 
 test('a árvore conta as tabelas do lago em Bronze e diz quantas são', async () => {
-  openData(server, { tables: [lakeTable(), NFE] }, LIST)
+  openData(server, { tables: [lakeTable(), NFE] }, SANKHYA_FOLDER)
   const nav = within(await screen.findByRole('navigation', { name: 'Dados' }))
   expect(await nav.findByRole('link', { name: 'Bronze 2' })).toBeTruthy()
   expect(nav.getByText('2 tabelas no lake')).toBeTruthy()
@@ -145,7 +146,7 @@ test('a falha de ler as tabelas do lago diz a frase de hoje e Tentar de novo lê
       tables: [lakeTable()],
       lakeAnswer: () => (fail ? refusal('DATABASE_UNAVAILABLE') : undefined),
     },
-    LIST,
+    SANKHYA_FOLDER,
   )
   const main = await list()
   const alert = await main.findByRole('alert')
@@ -171,7 +172,7 @@ test.each(STATES)(
   'Dados na rodada aberta: %o diz "%s", sem a hora do fim',
   async (progress, said) => {
     const lastRun = lakeRun({ outcome: 'RUNNING', progress })
-    openData(server, { tables: [lakeTable({ lastRun })] }, LIST)
+    openData(server, { tables: [lakeTable({ lastRun })] }, SANKHYA_FOLDER)
     const main = await list()
     const row = (await main.findByRole('link', { name: 'Notas e pedidos' })).closest('tr')
     if (row === null) throw new Error('the row')
@@ -185,7 +186,7 @@ test('o título da ligação diz há quanto tempo a rodada aberta corre; fechada
   openData(
     server,
     { tables: [lakeTable({ lastRun: lakeRun({ outcome: 'RUNNING', startedAt }) })] },
-    LIST,
+    SANKHYA_FOLDER,
   )
   const main = await list()
   expect(
@@ -227,7 +228,7 @@ test.each(MISSING)(
       source,
       lastRun: null,
     })
-    openData(server, { tables: [table] }, LIST)
+    openData(server, { tables: [table] }, SANKHYA_FOLDER)
     const main = await list()
     const row = (await main.findByRole('link', { name: label })).closest('tr')
     if (row === null) throw new Error('the row of the table')

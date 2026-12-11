@@ -3,7 +3,7 @@ import { fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
-import { connection, LIST, lakeRun, lakeTable, openData } from '../test-hub.tsx'
+import { connection, LIST, lakeRun, lakeTable, openData, SANKHYA_FOLDER } from '../test-hub.tsx'
 
 // Dados: the systems of the connections, the empty sentence, the layers in the address.
 const server = hubServer()
@@ -30,12 +30,10 @@ test('Dados sem cópias: cada sistema com a frase da matriz, sem lista nem pági
     { connections: [connection(), connection({ ...LOJA, connector: 'sankhya' })] },
     LIST,
   )
-  expect(await screen.findByText('Matriz · Lake')).toBeTruthy()
-  const main = within(screen.getByRole('main'))
-  expect(main.getByText('Loja A · Lake')).toBeTruthy()
+  const main = await page()
   expect(
-    main.getAllByText('Nenhuma tabela copiada. Escolha o que copiar na página da ligação.'),
-  ).toHaveLength(2)
+    await main.findByText('Nenhuma tabela copiada. Escolha o que copiar na página da ligação.'),
+  ).toBeTruthy()
   const body = main.getByRole('heading', { name: 'Dados' }).closest('.max-w-page')
   if (!(body instanceof HTMLElement)) throw new Error('the page under the title')
   expect(body.textContent).toBe(
@@ -46,9 +44,6 @@ test('Dados sem cópias: cada sistema com a frase da matriz, sem lista nem pági
       'Bronze',
       'O dado como chegou de cada sistema, uma linha por registro.',
       'No SQL: bronze',
-      'Matriz · Lake',
-      'Nenhuma tabela copiada. Escolha o que copiar na página da ligação.',
-      'Loja A · Lake',
       'Nenhuma tabela copiada. Escolha o que copiar na página da ligação.',
     ].join(''),
   )
@@ -81,7 +76,7 @@ test('Dados: uma ligação que pede reconexão e tem tabela no lago mostra as ta
   openData(
     server,
     { connections: [connection({ state: 'NEEDS_REAUTH' })], tables: [lakeTable()] },
-    LIST,
+    SANKHYA_FOLDER,
   )
   const main = await page()
   expect(await main.findByText('Matriz · Lake · 1 tabela · Chaves recusadas')).toBeTruthy()
@@ -96,19 +91,10 @@ test('Dados: a ligação por autorização que pede reconexão diz o estado da a
   const table = lakeTable({
     connection: { id: sign.id, name: 'Loja A', connector: 'mercado-livre' },
   })
-  openData(server, { connections: [sign], tables: [table] }, LIST)
+  openData(server, { connections: [sign], tables: [table] }, SANKHYA_FOLDER)
   const main = await page()
   expect(
     await main.findByText('Loja A · Lake · 1 tabela · Pede para conectar de novo'),
-  ).toBeTruthy()
-})
-
-test('Dados: a ligação sem tabela tem o título da ligação no lago', async () => {
-  openData(server, { connections: [connection()] }, LIST)
-  const main = await page()
-  expect(await main.findByText('Matriz · Lake')).toBeTruthy()
-  expect(
-    main.getByText('Nenhuma tabela copiada. Escolha o que copiar na página da ligação.'),
   ).toBeTruthy()
 })
 
@@ -131,7 +117,9 @@ test('Dados: a falha da leitura das conexões tem Tentar de novo', async () => {
   ).toBeTruthy()
   fail = false
   fireEvent.click(retry)
-  expect(await main.findByText('Matriz · Lake')).toBeTruthy()
+  expect(
+    await main.findByText('Nenhuma tabela copiada. Escolha o que copiar na página da ligação.'),
+  ).toBeTruthy()
 })
 
 test.each([['member'], ['developer']])(
@@ -143,7 +131,7 @@ test.each([['member'], ['developer']])(
         connections: [connection(), connection({ ...LOJA, connector: 'sankhya' })],
         tables: [lakeTable()],
       },
-      LIST,
+      SANKHYA_FOLDER,
       role,
     )
     const main = await page()
@@ -152,8 +140,8 @@ test.each([['member'], ['developer']])(
     expect(main.queryByText(/Loja A/)).toBeNull()
     expect(main.queryByText(/Escolha o que copiar/)).toBeNull()
     expect(main.queryByText(/Seu papel ainda não lê/)).toBeNull()
-    const body = main.getByRole('heading', { name: 'Dados' }).parentElement?.parentElement
-    if (!(body instanceof HTMLElement)) throw new Error('the page under the title')
+    const body = main.getByRole('heading', { name: 'Sankhya' }).closest('.max-w-page')
+    if (!(body instanceof HTMLElement)) throw new Error('the page of the folder')
     expect(within(body).queryAllByRole('button')).toEqual([])
     const nav = within(screen.getByRole('navigation', { name: 'Dados' }))
     expect(await nav.findByRole('link', { name: 'Bronze 1' })).toBeTruthy()
@@ -188,7 +176,7 @@ test('Dados: a rodada que parou em outra tabela diz que falhou, sem o nome nem a
     hiddenTable: true,
     changedColumn: null,
   })
-  openData(server, { tables: [lakeTable({ lastRun })] }, LIST, 'member')
+  openData(server, { tables: [lakeTable({ lastRun })] }, SANKHYA_FOLDER, 'member')
   const main = await page()
   const row = (await main.findByRole('link', { name: 'Notas e pedidos' })).closest('tr')
   expect(row?.textContent).toContain('Com erro')
@@ -203,7 +191,7 @@ test('Dados: a falha da leitura das tabelas do membro tem Tentar de novo, na pá
       tables: [lakeTable()],
       lakeAnswer: () => (fail ? refusal('DATABASE_UNAVAILABLE') : undefined),
     },
-    LIST,
+    SANKHYA_FOLDER,
     'member',
   )
   const main = await page()

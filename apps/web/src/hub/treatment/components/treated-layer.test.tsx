@@ -2,7 +2,17 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
-import { bound, built, failed, LIST, listOf, notas, openTreatment, venda } from '../test-hub.tsx'
+import {
+  bound,
+  built,
+  failed,
+  LIST,
+  listOf,
+  notas,
+  openTreatment,
+  SANKHYA_FOLDER,
+  venda,
+} from '../test-hub.tsx'
 import { endOf, exists, match, moldView, notNull, unique, versionView } from '../test-tests.ts'
 
 // Prata: the list of treated tables, and Tratar agora beside the last run.
@@ -73,7 +83,7 @@ test('quem pode propor mas não ligar não vê Tratar agora', async () => {
     view: { list: listOf({ tables: [notas({ lastRun: built() })] }) },
   })
   const main = await layer()
-  expect(await main.findByRole('link', { name: 'Notas e pedidos' })).toBeTruthy()
+  expect(await main.findByRole('link', { name: 'sankhya' })).toBeTruthy()
   expect(main.queryByRole('button', { name: 'Tratar agora' })).toBeNull()
 })
 
@@ -97,6 +107,7 @@ test('sem tabela tratada, Prata diz a frase do vazio', async () => {
 
 test('só as tabelas tratadas aparecem em Prata, e as de Ouro ficam em Ouro', async () => {
   openTreatment(server, {
+    path: SANKHYA_FOLDER,
     view: { list: listOf({ tables: [notas({ lastRun: failed('COLUMN_NOT_FOUND') }), venda()] }) },
   })
   const main = await layer()
@@ -104,13 +115,15 @@ test('só as tabelas tratadas aparecem em Prata, e as de Ouro ficam em Ouro', as
   expect(main.queryByText('venda')).toBeNull()
 })
 
-test('cada tabela mostra o rótulo como o link e o nome no lago embaixo, sob o sistema e a conexão', async () => {
-  openTreatment(server, { view: { list: listOf({ tables: [notas({ lastRun: built() })] }) } })
+test('cada tabela mostra o rótulo como o link e o nome no lago embaixo, com o nome inteiro no SQL', async () => {
+  openTreatment(server, {
+    path: SANKHYA_FOLDER,
+    view: { list: listOf({ tables: [notas({ lastRun: built() })] }) },
+  })
   const main = await layer()
-  expect(await main.findByRole('heading', { name: 'Sankhya · Matriz' })).toBeTruthy()
   const link = await main.findByRole('link', { name: 'Notas e pedidos' })
   expect(link.getAttribute('href')).toBe(`/companies/${COMPANY.id}/data/treated/sankhya__notas`)
-  expect(link.nextElementSibling?.textContent).toBe('sankhya__notas')
+  expect(link.nextElementSibling?.textContent).toBe('silver.sankhya__notas')
 })
 
 const HELD_AT = '2026-11-26T18:00:00.000Z'
@@ -125,6 +138,7 @@ const HOLDING = [
 
 test('a tabela travada diz a hora da versão que segue e o primeiro teste que a travou', async () => {
   openTreatment(server, {
+    path: SANKHYA_FOLDER,
     view: {
       list: listOf({
         tables: [notas({ lastRun: HELD, tests: HOLDING, lastBuiltAt: '2026-11-26T17:05:00.000Z' })],
@@ -140,6 +154,7 @@ test('a tabela travada diz a hora da versão que segue e o primeiro teste que a 
 
 test('a tabela que nunca trocou diz que ainda não tem versão, e o primeiro teste que falhou', async () => {
   openTreatment(server, {
+    path: SANKHYA_FOLDER,
     view: { list: listOf({ tables: [notas({ lastRun: HELD, tests: HOLDING })] }) },
   })
 
@@ -152,6 +167,7 @@ test.each([
 ])('a tabela que trocou com %s teste que avisa e falhou diz %s', async (count, said) => {
   const ends = [0, 1].map((at) => endOf(at < count ? 'FAIL' : 'PASS', 3, `teste_${at}`))
   openTreatment(server, {
+    path: SANKHYA_FOLDER,
     view: { list: listOf({ tables: [notas({ lastRun: { ...built(), tests: ends } })] }) },
   })
 
@@ -162,6 +178,7 @@ test.each([
 
 test('a troca que falhou diz a frase dela, nunca o código', async () => {
   openTreatment(server, {
+    path: SANKHYA_FOLDER,
     view: { list: listOf({ tables: [notas({ lastRun: failed('TREAT_SWAP_FAILED', null) })] }) },
   })
 

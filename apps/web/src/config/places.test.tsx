@@ -27,6 +27,12 @@ function serve(role: string) {
   server.use(
     ...projectsRead({ projects: [], databaseReady: true, mayDelete: false, role }),
     http.get(`*/api/companies/${COMPANY.id}/lake-tables`, () => HttpResponse.json([])),
+    http.get(`*/api/companies/${COMPANY.id}/data/treated`, () =>
+      HttpResponse.json({ lake: 'CURRENT', lastRun: null, tables: [] }),
+    ),
+    http.get(`*/api/companies/${COMPANY.id}/lake-layers/:layer/folders`, () =>
+      HttpResponse.json([]),
+    ),
     http.get(`*/api/companies/${COMPANY.id}/connections`, () =>
       HttpResponse.json(
         ConnectionList.parse({ connectors: [], connections: [], mayManage: false }),

@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { hubServer } from '../../../platform/test-hub.tsx'
-import { LIST, lakeRun, lakeTable, openData } from '../test-hub.tsx'
+import { LIST, lakeRun, lakeTable, openData, SANKHYA_FOLDER } from '../test-hub.tsx'
 
 const server = hubServer()
 
@@ -17,7 +17,7 @@ async function tick() {
 
 test('Dados: a rodada aberta é seguida e a lista passa a Em dia quando o Hub a fecha', async () => {
   const held = { tables: [lakeTable({ lastRun: lakeRun(OPEN) })] }
-  openData(server, held, LIST)
+  openData(server, held, SANKHYA_FOLDER)
   expect(await screen.findByText('Rodando…')).toBeTruthy()
   held.tables = [TABLE]
   await tick()
@@ -42,7 +42,7 @@ test('Rodadas da tabela: a rodada aberta é seguida e a linha passa a Completa q
 const MINUTE = 60_000
 
 /** Dados on a Hub that counts its reads of the list, each copy's next time `inMs` from now. */
-function openScheduled(inMs: number | null, path = LIST) {
+function openScheduled(inMs: number | null, path = SANKHYA_FOLDER) {
   const next = inMs === null ? null : new Date(Date.now() + inMs).toISOString()
   const held = {
     asked: 0,

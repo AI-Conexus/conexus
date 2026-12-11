@@ -5,6 +5,7 @@ import { LayerList, RowLink } from '../../../components/layer-list.tsx'
 import { Empty } from '../../../components/states.tsx'
 import { count } from '../../../platform/dates.ts'
 import { i18n, textOf } from '../../../platform/i18n.ts'
+import { sqlNameOf } from '../../../platform/lake-folders.ts'
 import { useIsMobile } from '../../../platform/use-mobile.ts'
 import { MissingBadge, RunBadge } from '../../connectors/components/run-badge.tsx'
 import {
@@ -43,7 +44,7 @@ function Label(props: {
         {phone && <State table={table} />}
       </span>
       <span className="wrap-anywhere font-mono text-fact text-text-2">
-        {[table.name, system, table.source].join(SEPARATOR)}
+        {[sqlNameOf('bronze', table.name), system, table.source].join(SEPARATOR)}
       </span>
       {table.missing !== null && (
         <span className="text-text-2">{missingText(table.missing, table, system)}</span>

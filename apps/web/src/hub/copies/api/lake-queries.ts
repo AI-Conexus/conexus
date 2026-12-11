@@ -1,5 +1,5 @@
-import type { CompanyId, LakeTableId, LakeTableSummary } from '@conexus/hub-api'
-import { listLakeTableRuns, listLakeTables } from '@conexus/hub-api'
+import type { CompanyId, LakeLayer, LakeTableId, LakeTableSummary } from '@conexus/hub-api'
+import { listLakeFolders, listLakeTableRuns, listLakeTables } from '@conexus/hub-api'
 import { queryOptions } from '@tanstack/react-query'
 import { hubQuery } from '../../../platform/hub.ts'
 
@@ -32,6 +32,11 @@ export function lakeTablesListQuery(companyId: CompanyId) {
     ...hubQuery(listLakeTables, { params: { companyId } }),
     refetchInterval: (query) => nextReadIn(query.state.data ?? [], Date.now()),
   })
+}
+
+/** The folders of one layer that the person reaches: the tree and the layer's lists read it. */
+export function lakeFoldersQuery(companyId: CompanyId, layer: LakeLayer) {
+  return hubQuery(listLakeFolders, { params: { companyId, layer } })
 }
 
 /**

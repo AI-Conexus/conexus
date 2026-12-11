@@ -4,7 +4,9 @@ import {
   getCompany,
   getLakeTablesOfConnection,
   LakeTableSummary,
+  ListedFolder,
   listDataGrants,
+  listLakeFolders,
   listLakeTableRuns,
   listLakeTables,
   listTreatedTables,
@@ -215,6 +217,9 @@ const DATA_HUB: Replies = {
   ...LINKED_HUB,
   ...projectsPage(COMPANY.id),
   [`GET /api/companies/${COMPANY.id}/lake-tables`]: ok(listLakeTables, [COPIED]),
+  [`GET /api/companies/${COMPANY.id}/lake-layers/bronze/folders`]: ok(listLakeFolders, [
+    ListedFolder.parse({ path: 'sankhya', tables: [COPIED.name] }),
+  ]),
   [`GET /api/companies/${COMPANY.id}/lake-tables/${COPIED.id}/runs`]: ok(listLakeTableRuns, []),
   [`GET /api/companies/${COMPANY.id}/data/treated`]: ok(listTreatedTables, {
     lake: 'CURRENT',
@@ -230,6 +235,7 @@ test('em inglês, Dados: o título, uma tabela e o grupo dela', async () => {
     locale: 'en-US',
   })
   await page.getByRole('heading', { name: 'Data', exact: true }).first().waitFor()
+  await page.getByRole('main').getByRole('link', { name: 'Sankhya' }).click()
   await page.getByText('Matriz · Lake · 1 table').first().waitFor()
   await page.getByText('Invoices and orders').first().waitFor()
   await page.close()
