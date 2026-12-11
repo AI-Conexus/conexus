@@ -42,18 +42,23 @@ export function lakeTable(fields: Record<string, unknown> = {}): LakeTableSummar
     id: LAKE_TABLE_ID,
     connection: { id: MATRIZ, name: 'Matriz', connector: 'sankhya' },
     name: 'sankhya__notas',
-    label: 'Notas e pedidos',
+    label: { 'pt-BR': 'Notas e pedidos', en: 'Invoices and orders' },
     source: 'TGFCAB',
     mode: { kind: 'CHANGED', column: 'DTALTER', registry: false },
     interval: '24h',
     startDate: null,
     rows: 118402,
     columns: [
-      { name: 'NUNOTA', type: 'inteiro', description: 'Chave da nota' },
+      {
+        name: 'NUNOTA',
+        type: 'inteiro',
+        description: { 'pt-BR': 'Chave da nota', en: 'Invoice key' },
+      },
       { name: 'DTALTER', type: 'data e hora', description: null },
     ],
     lastRun: lakeRun({}),
     next: '2026-11-03T13:00:00.000Z',
+    missing: null,
     ...fields,
   })
 }

@@ -1,10 +1,13 @@
 import { z } from 'zod'
 import type { FailureRow } from './failure-row.ts'
 import { USER_409, USER_422 } from './failure-row.ts'
+import { LAKE_LAYERS } from './lake-layers.ts'
 
 /** Where a SQL stops parsing, both counted from 1 (`TREATMENT_SQL_INVALID`). */
 export const ProblemPosition = z.object({ line: z.int().min(1), column: z.int().min(1) })
 export type ProblemPosition = z.infer<typeof ProblemPosition>
+
+const AREAS = `${LAKE_LAYERS.slice(0, -1).join(', ')} ou ${LAKE_LAYERS.at(-1)}`
 
 export const TREATMENT_FAILURES = {
   TREATMENT_SQL_INVALID: { ...USER_422, phrase: 'O SQL tem um erro de escrita.' },
@@ -15,7 +18,7 @@ export const TREATMENT_FAILURES = {
   TREATMENT_SQL_TEMPLATE: { ...USER_422, phrase: 'Escreva só SQL, sem {{, {% ou {#.' },
   TREATMENT_INPUT_UNQUALIFIED: {
     ...USER_422,
-    phrase: 'Escreva cada tabela com a área na frente: bronze, silver ou gold.',
+    phrase: `Escreva cada tabela com a camada na frente: ${AREAS}.`,
   },
   TREATMENT_INPUT_UNKNOWN: {
     ...USER_422,

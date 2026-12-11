@@ -10,7 +10,7 @@ import { Badge } from '../../../components/ui/badge.tsx'
 import { Separator } from '../../../components/ui/separator.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
-import { i18n } from '../../../platform/i18n.ts'
+import { i18n, textOf } from '../../../platform/i18n.ts'
 import {
   connectionsQuery,
   projectConnectionsQuery,
@@ -191,7 +191,7 @@ export function ProjectIntegrations(scope: Scope) {
               <div className="flex items-center gap-md px-sm py-md">
                 <ConnectorLogo entry={group.connector} />
                 <span className="font-medium">{group.connector.name}</span>
-                <Badge>{group.connector.category}</Badge>
+                <Badge>{textOf(group.connector.category)}</Badge>
               </div>
               <div className="ml-md sm:ml-14">
                 <Separator />

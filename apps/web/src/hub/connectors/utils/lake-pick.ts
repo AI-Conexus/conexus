@@ -2,9 +2,11 @@ import type {
   ConnectorEntry,
   LakeFullRead,
   LakeInterval,
+  LakeTableMissing,
   LakeTablesOfConnection,
   SetLakeCopy,
 } from '@conexus/hub-api'
+import { textOf } from '../../../platform/i18n.ts'
 
 export type Table = LakeTablesOfConnection['tables'][number]
 /** A table the lake already copies: its name in the lake is fixed. */
@@ -52,6 +54,19 @@ export function parentOf(tables: readonly Table[], table: Table): Table | undefi
   )
 }
 
+/** What Tabelas says of a table the dictionary lacks now, in the shape Dados receives it. */
+export function missingOf(
+  tables: readonly Table[],
+  table: Table,
+  weekly: boolean,
+): LakeTableMissing | null {
+  if (table.dictionary.kind !== 'MISSING') return null
+  if (table.comesWith === null) return { kind: 'TABLE' }
+  const unnamed = { 'pt-BR': table.comesWith, en: table.comesWith }
+  const parent = parentOf(tables, table)?.label ?? unnamed
+  return { kind: 'LIST', parent, weekly }
+}
+
 /** Marks or unmarks `sources`; a removal list follows its table, and stays marked while it is. */
 export function toggled(
   tables: readonly Table[],
@@ -93,11 +108,10 @@ export function groupsOf(
 ): { id: string; label: string; tables: Table[] }[] {
   const groups = new Map<string, Table[]>()
   for (const table of tables) groups.set(table.group, [...(groups.get(table.group) ?? []), table])
-  return [...groups].map(([id, own]) => ({
-    id,
-    label: subjects.find((one) => one.id === id)?.label ?? id,
-    tables: own,
-  }))
+  return [...groups].map(([id, own]) => {
+    const subject = subjects.find((one) => one.id === id)
+    return { id, label: subject ? textOf(subject.label) : id, tables: own }
+  })
 }
 
 /** How many marked tables the date limits; with no date, none. */

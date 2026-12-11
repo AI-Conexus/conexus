@@ -12,15 +12,27 @@ const PROJECT = `/companies/${COMPANY.id}/projects/${PEDIDOS.id}`
 export const API = `*/api/companies/${COMPANY.id}`
 const LOGO =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28"><rect width="28" height="28"/></svg>'
-const SHARED = { version: '1.0.0', summary: 'Resumo.', logo: LOGO, subjects: [], fields: [] }
+const SHARED = {
+  version: '1.0.0',
+  summary: { 'pt-BR': 'Resumo.', en: 'Summary.' },
+  logo: LOGO,
+  subjects: [],
+  fields: [],
+}
 export const ASK = 'Peça ao dono ou a um administrador.'
 
 const catalog = [
-  { id: 'sankhya', name: 'Sankhya', category: 'ERP', auth: 'client_credentials', lake: null },
+  {
+    id: 'sankhya',
+    name: 'Sankhya',
+    category: { 'pt-BR': 'ERP', en: 'Business system' },
+    auth: 'client_credentials',
+    lake: null,
+  },
   {
     id: 'mercado-livre',
     name: 'Mercado Livre',
-    category: 'Marketplace',
+    category: { 'pt-BR': 'Marketplace', en: 'Online marketplace' },
     auth: 'oauth2_code',
     lake: 'EXCLUSIVE_CREDENTIAL',
   },

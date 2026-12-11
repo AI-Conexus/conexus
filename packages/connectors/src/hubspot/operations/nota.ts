@@ -44,9 +44,12 @@ export const notaNoContato = defineOperation({
   class: 'write' as const,
   subject: 'contatos',
   idempotent: false,
-  summary:
-    'Cria uma nota no contato do HubSpot: o id do contato (leia em `contatos`) e o texto da nota, até 65.536 caracteres. Devolve o id da nota.',
-  label: 'Nota no contato',
+  summary: {
+    'pt-BR':
+      'Cria uma nota no contato do HubSpot: o id do contato (leia em `contatos`) e o texto da nota, até 65.536 caracteres. Devolve o id da nota.',
+    en: 'Creates a note on a HubSpot contact: the contact id (read it in `contatos`) and the note text, up to 65,536 characters. Returns the note id.',
+  },
+  label: { 'pt-BR': 'Nota no contato', en: 'Note on a contact' },
   input: NotaInput,
   output: Created,
   probe: () => ({ contactId: '1', body: 'Nota de teste.' }),

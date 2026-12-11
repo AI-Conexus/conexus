@@ -6,18 +6,13 @@ import { ObjectColumn, ObjectPage, ObjectPath } from '../../../components/object
 import type { PageHeaderProps } from '../../../components/page-header.tsx'
 import { Empty, ReadFailure } from '../../../components/states.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
+import { textOf } from '../../../platform/i18n.ts'
+import { layerName } from '../../../platform/lake-layers.ts'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
-import { RunBadge } from '../../connectors/components/run-badge.tsx'
+import { MissingBadge, RunBadge } from '../../connectors/components/run-badge.tsx'
 import { connectorName } from '../../connectors/text.ts'
 import { lakeTablesListQuery } from '../api/lake-queries.ts'
-import {
-  CATALOG_FAILED,
-  DATA_LAYERS,
-  DATA_TITLE,
-  lakeOfText,
-  NOT_COPIED_ANYMORE,
-  TABLE_TABS,
-} from '../text.ts'
+import { CATALOG_FAILED, DATA_TITLE, lakeOfText, NOT_COPIED_ANYMORE, TABLE_TABS } from '../text.ts'
 import { useMay } from '../utils/member.ts'
 import { LakeTab } from '../utils/search.ts'
 import { Runs } from './lake-runs.tsx'
@@ -39,7 +34,7 @@ function Path({ companyId, here }: { companyId: CompanyId; here?: string }) {
           params={{ companyId }}
           search={{ layer: 'raw' }}
         >
-          {DATA_LAYERS.raw}
+          {layerName('bronze')}
         </Link>,
       ]}
       here={here}
@@ -51,14 +46,14 @@ function Path({ companyId, here }: { companyId: CompanyId; here?: string }) {
 function headerOf(table: LakeTableSummary, system: string): PageHeaderProps {
   return {
     path: <span className="text-text-2">{lakeOfText(table.connection.name)}</span>,
-    title: table.label,
+    title: textOf(table.label),
     description: (
       <p className="flex flex-wrap items-center gap-x-md gap-y-xs">
         <span className="wrap-anywhere font-mono text-fact">{table.name}</span>
         <span className="font-mono text-fact text-text-2">
           {system} · {table.source}
         </span>
-        <RunBadge run={table.lastRun} />
+        {table.missing === null ? <RunBadge run={table.lastRun} /> : <MissingBadge />}
       </p>
     ),
   }
@@ -77,7 +72,7 @@ function Page(props: {
   const navigate = route.useNavigate()
   const content: Record<LakeTab, ReactNode> = {
     overview: <Overview table={table} named={props.named} system={system} />,
-    columns: <Columns table={table} />,
+    columns: <Columns table={table} system={system} />,
     runs: (
       <Runs
         companyId={companyId}
@@ -92,7 +87,7 @@ function Page(props: {
   }
   return (
     <ObjectPage
-      path={<Path companyId={companyId} here={table.label} />}
+      path={<Path companyId={companyId} here={textOf(table.label)} />}
       header={headerOf(table, system)}
       tabs={LakeTab.options.map((id) => ({ id, label: TABLE_TABS[id], content: content[id] }))}
       tab={tab}

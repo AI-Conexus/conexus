@@ -243,7 +243,7 @@
   "TREATMENT_SQL_INVALID.phrase": "O SQL tem um erro de escrita.",
   "TREATMENT_SQL_NOT_A_QUERY.phrase": "Escreva um só comando, que comece com SELECT ou WITH.",
   "TREATMENT_SQL_TEMPLATE.phrase": "Escreva só SQL, sem {{, {% ou {#.",
-  "TREATMENT_INPUT_UNQUALIFIED.phrase": "Escreva cada tabela com a área na frente: bronze, silver ou gold.",
+  "TREATMENT_INPUT_UNQUALIFIED.phrase": "Escreva cada tabela com a camada na frente: bronze, silver ou gold.",
   "TREATMENT_INPUT_UNKNOWN.phrase": "A empresa não tem uma das tabelas que o SQL lê.",
   "TREATMENT_INPUT_CYCLE.phrase": "Este tratamento leria a própria tabela, direto ou por outro tratamento.",
   "TREATMENT_TEST_INVALID.phrase": "Confira o teste: o que ele diz não é aceito.",

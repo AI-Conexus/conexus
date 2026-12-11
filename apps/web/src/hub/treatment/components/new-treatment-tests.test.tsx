@@ -82,7 +82,13 @@ test('Novo tratamento envia os testes acrescentados: um de valores aceitos e a C
 test('os testes não vazio, único e existe em, com o nível que avisa, vão como o contrato diz', async () => {
   const { sent } = openTreatment(server, {
     path: BUSINESS,
-    view: { list: listOf({ tables: [notas({ name: 'sankhya__parceiros', label: 'Parceiros' })] }) },
+    view: {
+      list: listOf({
+        tables: [
+          notas({ name: 'sankhya__parceiros', label: { 'pt-BR': 'Parceiros', en: 'Partners' } }),
+        ],
+      }),
+    },
   })
   const form = await openForm()
   typed(form)

@@ -38,17 +38,18 @@ export type { Connector } from '@conexus/connectors'
 export {
   AccountRef,
   CONNECTORS,
+  portugueseOf,
   treatedColumnType,
 } from '@conexus/connectors'
 export { CONNECTOR_CALLS_PER_TURN } from './builder-port.ts'
 export { connectorEntryOf, subjectsOf } from './catalog-subjects.ts'
+export type { CopyColumn } from './copy-columns.ts'
 export type {
-  CopyColumn,
   CopyConnection,
   CopySource,
-  CopyTable,
   MoldTest,
 } from './copy-source.ts'
+export type { CopyTable } from './copy-table.ts'
 export { operationLabel } from './operation-facts.ts'
 export { TurnKey } from './scope.ts'
 export type { LiveToolCall } from './tool-door.ts'

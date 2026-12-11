@@ -2,6 +2,7 @@ import type { LakeTablesOfConnection } from '@conexus/hub-api'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { http } from 'msw'
 import { expect, test } from 'vitest'
+import { i18n } from '../../../platform/i18n.ts'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
 import { choose } from '../test-hub.tsx'
 import { openTables } from '../test-lake.tsx'
@@ -43,8 +44,25 @@ test('a seção: as tabelas copiadas ficam sob o assunto, com o número de colun
   expect(view.queryByRole('checkbox', { name: /^Marcar o grupo/ })).toBeNull()
 })
 
+for (const [language, group, table] of [
+  ['en', 'Sales', 'Invoices and orders'],
+  ['pt-BR', 'Vendas', 'Notas e pedidos'],
+] as const) {
+  test(`a tabela copiada e o assunto dela na língua da tela: ${language}`, async () => {
+    await i18n.changeLanguage(language)
+    const { section } = await openTables(server, { lake: copiedLake(['TGFCAB']) })
+    const subject = within(within(section).getByRole('region', { name: group }))
+    expect(subject.getByText(table)).toBeTruthy()
+    expect(subject.getByRole('checkbox', { name: table })).toBeTruthy()
+    await i18n.changeLanguage('pt-BR')
+  })
+}
+
 test('a seção: com o dicionário fora a tabela copiada não ganha número de colunas', async () => {
-  const dark = copiedLake(['TGFCAB']).tables.map((one) => ({ ...one, columns: null }))
+  const dark = copiedLake(['TGFCAB']).tables.map((one) => ({
+    ...one,
+    dictionary: { kind: 'UNANSWERED' as const },
+  }))
   const { section } = await openTables(server, { lake: copiedLake(['TGFCAB'], { tables: dark }) })
   const view = within(section)
   expect(view.getByText('TGFCAB')).toBeTruthy()

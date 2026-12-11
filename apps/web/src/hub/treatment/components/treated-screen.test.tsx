@@ -34,13 +34,13 @@ const FAILING = {
   },
 }
 
-test('em Negócio, a frase de falha do modelo ligado sai em vermelho, como em Tratado', async () => {
+test('em Ouro, a frase de falha do modelo ligado sai em vermelho, como em Prata', async () => {
   openTreatment(server, FAILING)
   const failure = await (await main()).findByText(/^A última rodada falhou/)
   expect(failure.className).toContain('text-danger-text')
 })
 
-test('em Negócio, a rodada que deu certo não sai em vermelho', async () => {
+test('em Ouro, a rodada que deu certo não sai em vermelho', async () => {
   openTreatment(server, {
     ...FAILING,
     view: {
@@ -92,7 +92,7 @@ test('quem não lê tratamento tem o caminho de volta a Dados, na tabela e no mo
   expect(page.getByRole('link', { name: 'Dados' }).getAttribute('href')).toBe(
     `/companies/${COMPANY.id}/data`,
   )
-  expect(page.getByRole('link', { name: 'Tratado' }).getAttribute('href')).toBe(
+  expect(page.getByRole('link', { name: 'Prata' }).getAttribute('href')).toBe(
     `/companies/${COMPANY.id}/data?layer=treated`,
   )
 })
@@ -104,7 +104,7 @@ test('quem não lê tratamento tem o caminho de volta a Dados na página do mode
   expect(page.getByRole('link', { name: 'Dados' }).getAttribute('href')).toBe(
     `/companies/${COMPANY.id}/data`,
   )
-  expect(page.getByRole('link', { name: 'Negócio' }).getAttribute('href')).toBe(
+  expect(page.getByRole('link', { name: 'Ouro' }).getAttribute('href')).toBe(
     `/companies/${COMPANY.id}/data?layer=business`,
   )
 })
@@ -130,8 +130,8 @@ test('a leitura de uma tabela tratada em De onde vem sai na mesma fonte das outr
   })
   const page = await main()
   fireEvent.click(await page.findByRole('tab', { name: 'De onde vem' }))
-  const treated = await page.findByRole('link', { name: 'Tratado › Notas e pedidos' })
-  const copied = await page.findByRole('link', { name: 'Copiado › sankhya__notas' })
+  const treated = await page.findByRole('link', { name: 'Prata › Notas e pedidos' })
+  const copied = await page.findByRole('link', { name: 'Bronze › sankhya__notas' })
   expect(treated.closest('.font-mono')).not.toBeNull()
   expect(copied.closest('.font-mono')).not.toBeNull()
 })

@@ -43,6 +43,8 @@ export type CopyTables = Readonly<{
   /** A table that answers no row until `refill`; false when the copy has no such table. */
   empty(table: string): boolean
   refill(table: string): boolean
+  /** The table leaves the dictionary (TDDTAB) or comes back; false when the double has no such table. */
+  inDictionary(table: string, has: boolean): boolean
 }>
 
 type DeclaredPlaces = Readonly<{ precision: number; scale: number }>
@@ -287,6 +289,17 @@ function typesOn(database: DatabaseSync): CopyTables['changeType'] {
   }
 }
 
+function dictionaryOn(database: DatabaseSync): CopyTables['inDictionary'] {
+  return (table, has) => {
+    const description = DESCRIPTIONS[table]
+    if (description === undefined) return false
+    if (has)
+      database.prepare('INSERT OR IGNORE INTO TDDTAB VALUES (?, ?, ?)').run(table, description, 'N')
+    else database.prepare('DELETE FROM TDDTAB WHERE NOMETAB = ?').run(table)
+    return true
+  }
+}
+
 /** The copy's tables on the double's database, described in its dictionary, and the changes the test routes make. */
 export function copyTablesOn(database: DatabaseSync, decimal: string): CopyTables {
   create(database, decimal)
@@ -338,6 +351,7 @@ export function copyTablesOn(database: DatabaseSync, decimal: string): CopyTable
       return name
     },
     changeType: typesOn(database),
+    inDictionary: dictionaryOn(database),
     empty(table) {
       if (!Object.hasOwn(DESCRIPTIONS, table) || emptied.has(table)) return false
       database.exec(

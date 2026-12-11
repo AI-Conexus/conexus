@@ -4,10 +4,11 @@ import type { LayerColumn } from '../../../components/layer-list.tsx'
 import { LayerList, RowLink } from '../../../components/layer-list.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
+import { layerName } from '../../../platform/lake-layers.ts'
 import { useIsMobile } from '../../../platform/use-mobile.ts'
 import { useTreatedTables } from '../api/queries.ts'
 import { isBad, rowText } from '../tests-text.ts'
-import { activeLine, BUSINESS_LAYER, NO_TREATMENT, proposalLine, READ_FAILED } from '../text.ts'
+import { activeLine, NO_TREATMENT, proposalLine, READ_FAILED } from '../text.ts'
 import { useMay } from '../utils/may.ts'
 import { Approve } from './approve.tsx'
 import { NewTreatment } from './new-treatment.tsx'
@@ -80,7 +81,7 @@ function columnsOf(
   ]
 }
 
-/** The **Negócio** layer: the treatments of the company, each with its bound version and the proposal that waits for the yes. */
+/** The **Ouro** layer: the treatments of the company, each with its bound version and the proposal that waits for the yes. */
 export function BusinessLayer({ companyId }: { companyId: CompanyId }) {
   const may = useMay()
   const router = useRouter()
@@ -98,7 +99,7 @@ export function BusinessLayer({ companyId }: { companyId: CompanyId }) {
         </div>
       )}
       <LayerList
-        label={BUSINESS_LAYER}
+        label={layerName('gold')}
         rows={models}
         columns={columnsOf(companyId, treated.data.tables)}
         rowKey={(model) => model.id}

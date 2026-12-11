@@ -1,7 +1,7 @@
 import type { TestEnd, TestLevel, TestView, TreatedTable, TreatTest } from '@conexus/hub-api'
 import { TREATMENT_TESTS_MAX } from '@conexus/hub-api'
 import { clockOf, count } from '../../platform/dates.ts'
-import { i18n } from '../../platform/i18n.ts'
+import { i18n, textOf } from '../../platform/i18n.ts'
 import { runText } from './text.ts'
 
 /** The words of the tests of a table, on its row, its page, its Qualidade tab, the form and the Ligar card. */
@@ -32,7 +32,7 @@ export function removeName(number: number): string {
 const REASONS = {
   REPEATED_NAME: 'outro teste já usa este nome',
   COLUMN: 'o nome da coluna não é válido',
-  CONTROL_READS: 'a conferência só pode ler tabelas copiadas',
+  CONTROL_READS: 'a conferência só pode ler tabelas do Bronze',
   CONTROL_QUERY: 'a conferência precisa ser uma única consulta SELECT',
 } as const
 export type TestReason = keyof typeof REASONS
@@ -75,7 +75,7 @@ type Target = Extract<TreatTest, { kind: 'RELATIONSHIP' }>['to']
 export function tableNamed(tables: readonly TreatedTable[], to: Pick<Target, 'layer' | 'table'>) {
   if (to.layer !== 'silver') return to.table
   const found = tables.find((one) => one.layer === 'silver' && one.name === to.table)
-  return found?.layer === 'silver' ? found.label : to.table
+  return found?.layer === 'silver' ? textOf(found.label) : to.table
 }
 
 export function testName(test: TreatTest, tables: readonly TreatedTable[]): string {

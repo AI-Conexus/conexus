@@ -25,6 +25,10 @@ function modeText(mode: { kind: string; column?: string; registry?: boolean }): 
   return `${mode.kind} ${mode.column}${mode.registry === true ? ' registry' : ''}`
 }
 
+function columnCount(table: { dictionary: { kind: string; columns?: number } }) {
+  return table.dictionary.columns ?? null
+}
+
 test('a lista da ligação: as tabelas do kit, nada marcado, com o nome sugerido e o dicionário', async (t) => {
   const on = await lakeCopyOn(t)
   const connection = await on.linked('Matriz')
@@ -39,15 +43,15 @@ test('a lista da ligação: as tabelas do kit, nada marcado, com o nome sugerido
     assert.ok(expected !== undefined, table.source)
     assert.deepEqual(table.copy, { kind: 'UNMARKED', suggested: `sankhya__${expected.name}` })
     assert.equal(table.limited, expected.limited, `${table.source} limited`)
-    assert.equal(table.columns, expected.columns, `${table.source} columns`)
-    assert.ok(table.label.length > 0 && (table.description ?? '').length > 0)
+    assert.equal(columnCount(table), expected.columns, `${table.source} columns`)
+    assert.ok(table.description !== null, `${table.source} description`)
     assert.ok(SANKHYA_GROUPS.has(table.group), `${table.source} group`)
   }
 
   on.fake.switches.notJson = true
   const without = on.viewOf(await on.get(connection))
   assert.equal(without.tables.length, view.tables.length)
-  assert.ok(without.tables.every((table) => table.columns === null))
+  assert.ok(without.tables.every((table) => table.dictionary.kind === 'UNANSWERED'))
   assert.deepEqual(
     without.tables.map(({ label, description }) => [label, description]),
     view.tables.map(({ label, description }) => [label, description]),
@@ -73,7 +77,7 @@ test('a lista da ligação com o Sankhya fora do ar: as mesmas tabelas, sem a co
   const unreached = on.viewOf(await on.get(connection))
   assert.deepEqual(
     unreached.tables,
-    reached.tables.map((table) => ({ ...table, columns: null })),
+    reached.tables.map((table) => ({ ...table, dictionary: { kind: 'UNANSWERED' } })),
   )
 })
 
@@ -86,7 +90,7 @@ test('a lista da ligação é a descoberta: cada tabela, origem, modo e coluna d
       source: table.source,
       mode: modeText(table.mode),
       limited: table.limited,
-      columns: table.columns,
+      columns: columnCount(table),
     })),
     SANKHYA_DISCOVERY.map((each) => ({
       name: `sankhya__${each.name}`,

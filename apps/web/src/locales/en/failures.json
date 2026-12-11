@@ -243,7 +243,7 @@
   "TREATMENT_SQL_INVALID.phrase": "The SQL has a syntax error.",
   "TREATMENT_SQL_NOT_A_QUERY.phrase": "Write a single statement that starts with SELECT or WITH.",
   "TREATMENT_SQL_TEMPLATE.phrase": "Write only SQL, without {{, {% or {#.",
-  "TREATMENT_INPUT_UNQUALIFIED.phrase": "Write each table with its area in front: bronze, silver or gold.",
+  "TREATMENT_INPUT_UNQUALIFIED.phrase": "Write each table with its layer in front: bronze, silver or gold.",
   "TREATMENT_INPUT_UNKNOWN.phrase": "The company doesn't have one of the tables the SQL reads.",
   "TREATMENT_INPUT_CYCLE.phrase": "This treatment would read its own table, directly or through another treatment.",
   "TREATMENT_TEST_INVALID.phrase": "Check the test: what it says is not accepted.",

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Badge } from '../../../components/ui/badge.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Checkbox } from '../../../components/ui/checkbox.tsx'
+import { textOf } from '../../../platform/i18n.ts'
 import {
   columnsText,
   comesWithText,
@@ -14,11 +15,11 @@ import {
   WHOLE_HISTORY_ROW,
   WITH_ERROR,
 } from '../lake-text.ts'
-import { labelOf, modeText, runFailureText } from '../lake-words.ts'
+import { labelOf, missingText, modeText, runFailureText } from '../lake-words.ts'
 import type { MarkedTable, Picks, Table } from '../utils/lake-pick.ts'
-import { parentOf, toggled } from '../utils/lake-pick.ts'
+import { missingOf, parentOf, toggled } from '../utils/lake-pick.ts'
 import { EmptyDialog, ReadTableAgainDialog } from './lake-read-again.tsx'
-import { RunningBadge } from './run-badge.tsx'
+import { MissingBadge, RunningBadge } from './run-badge.tsx'
 
 /** The state of a copied table: where it is while the connection's round is open, else how its last one ended. */
 /** The lake names of the copied tables, with the labels the texts use for them. */
@@ -37,6 +38,15 @@ function Status(props: {
 }) {
   const { copy } = props.table
   const run = copy.kind === 'MARKED' ? copy.lastRun : null
+  const missing = missingOf(props.all, props.table, props.weekly)
+  if (missing !== null) {
+    return (
+      <span className="flex flex-col gap-xs">
+        <MissingBadge />
+        <span className="text-text-2">{missingText(missing, props.table, props.system)}</span>
+      </span>
+    )
+  }
   if (props.running)
     return <RunningBadge progress={run?.outcome === 'RUNNING' ? run.progress : null} />
   if (run === null) return null
@@ -85,7 +95,7 @@ function ReallyEmpty(props: { table: Table; asks: TableAsks; editable: boolean }
       </Button>
       <EmptyDialog
         open={asking}
-        label={table.label}
+        label={textOf(table.label)}
         pending={asks.pending}
         onConfirm={async () => {
           await asks.empty(table.source)
@@ -149,17 +159,17 @@ export function CopiedRow(props: {
   return (
     <li className="flex gap-md border-b border-line py-md last:border-b-0">
       <Checkbox
-        aria-label={table.label}
+        aria-label={textOf(table.label)}
         checked={withIt !== undefined || picks.marked.has(table.source)}
         disabled={!props.editable || withIt !== undefined}
         onCheckedChange={(next) => props.onPicks(toggled(props.all, picks, [table.source], next))}
       />
       <div className="flex min-w-0 flex-1 flex-col gap-xs">
         <div className="flex flex-wrap items-center gap-x-md gap-y-xs">
-          <span className="font-medium">{table.label}</span>
+          <span className="font-medium">{textOf(table.label)}</span>
           <span className="font-mono text-fact text-text-2">
             {table.source}
-            {table.columns !== null && ` · ${columnsText(table.columns)}`}
+            {table.dictionary.kind === 'FOUND' && ` · ${columnsText(table.dictionary.columns)}`}
           </span>
           <Status
             table={table}
@@ -178,7 +188,9 @@ export function CopiedRow(props: {
           )}
         </p>
         {withIt !== undefined && (
-          <p className="max-w-message text-text-2">{comesWithText(withIt.label, props.system)}</p>
+          <p className="max-w-message text-text-2">
+            {comesWithText(textOf(withIt.label), props.system)}
+          </p>
         )}
         <p className="text-text-2">
           <span className="font-mono text-fact text-text">{name}</span> <span>· {NAME_FIXED}</span>

@@ -5,7 +5,7 @@ import { hubServer, refusal } from '../../../platform/test-hub.tsx'
 import { bound, built, failed, LIST, listOf, notas, openTreatment, venda } from '../test-hub.tsx'
 import { endOf, match, moldView, notNull, unique, versionView } from '../test-tests.ts'
 
-// Tratado: the list of treated tables, and Tratar agora beside the last run.
+// Prata: the list of treated tables, and Tratar agora beside the last run.
 const server = hubServer()
 
 async function layer() {
@@ -77,7 +77,7 @@ test('quem pode propor mas não ligar não vê Tratar agora', async () => {
   expect(main.queryByRole('button', { name: 'Tratar agora' })).toBeNull()
 })
 
-test('com o lago de uma receita anterior, Tratado diz para apagar e criar de novo', async () => {
+test('com o lago de uma receita anterior, Prata diz para apagar e criar de novo', async () => {
   openTreatment(server, { view: { list: listOf({ lake: 'OUTDATED', tables: [notas()] }) } })
   const main = await layer()
   expect(await main.findByText('Apague e crie o lago de novo na Central para tratar')).toBeTruthy()
@@ -85,7 +85,7 @@ test('com o lago de uma receita anterior, Tratado diz para apagar e criar de nov
   expect(main.queryByText('sankhya__notas')).toBeNull()
 })
 
-test('sem tabela tratada, Tratado diz a frase do vazio', async () => {
+test('sem tabela tratada, Prata diz a frase do vazio', async () => {
   openTreatment(server)
   const main = await layer()
   expect(
@@ -95,7 +95,7 @@ test('sem tabela tratada, Tratado diz a frase do vazio', async () => {
   ).toBeTruthy()
 })
 
-test('só as tabelas tratadas aparecem em Tratado, e as de Negócio ficam em Negócio', async () => {
+test('só as tabelas tratadas aparecem em Prata, e as de Ouro ficam em Ouro', async () => {
   openTreatment(server, {
     view: { list: listOf({ tables: [notas({ lastRun: failed('COLUMN_NOT_FOUND') }), venda()] }) },
   })
@@ -172,7 +172,7 @@ test('a troca que falhou diz a frase dela, nunca o código', async () => {
   expect(main.queryByText(/TREAT_SWAP_FAILED/)).toBeNull()
 })
 
-test('no Negócio a linha do tratamento diz Travada e a Conferência que não bateu', async () => {
+test('no Ouro a linha do tratamento diz Travada e a Conferência que não bateu', async () => {
   const check = versionView(match({ kind: 'COUNT' }), endOf('FAIL', 1))
   openTreatment(server, {
     path: `${LIST}?layer=business`,

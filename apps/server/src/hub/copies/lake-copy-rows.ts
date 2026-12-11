@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { CompanyId, ConnectionId } from '@conexus/hub-api'
 import type { CommandTx } from '../../platform/database.ts'
 import type { CopyColumn, CopyTable } from '../connectors/public.ts'
+import { portugueseOf } from '../connectors/public.ts'
 import { lakeTable } from './tables.ts'
 
 export type Added = Readonly<{ declaration: CopyTable; source: string; name: string }>
@@ -25,7 +26,7 @@ export async function addRows(
       connectionId: at.connectionId,
       sourceTable: table.source,
       name: table.name,
-      label: table.declaration.label,
+      label: portugueseOf(table.declaration.label),
       columns: columns.get(table.source) ?? [],
     })
 }

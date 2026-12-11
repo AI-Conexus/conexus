@@ -10,8 +10,11 @@ export const SANKHYA = ConnectorEntry.parse({
   id: 'sankhya',
   name: 'Sankhya',
   version: '1.0.0',
-  category: 'ERP',
-  summary: 'O sistema de gestão da empresa: pedidos, estoque, financeiro e cadastros.',
+  category: { 'pt-BR': 'ERP', en: 'Business system' },
+  summary: {
+    'pt-BR': 'O sistema de gestão da empresa: pedidos, estoque, financeiro e cadastros.',
+    en: 'The management system of the company: orders, inventory, finance and master data.',
+  },
   logo: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28"><rect width="28" height="28" rx="6" fill="#66CB66"/></svg>',
   auth: 'client_credentials',
   lakeUnavailable: null,
@@ -19,23 +22,41 @@ export const SANKHYA = ConnectorEntry.parse({
   fields: [
     {
       name: 'clientId',
-      label: 'Client ID',
+      label: { 'pt-BR': 'Client ID', en: 'Client ID' },
       maxLength: 200,
-      help: { text: 'Gerado na Área do Desenvolvedor.', url: KEYS_GUIDE },
+      help: {
+        text: {
+          'pt-BR': 'Gerado na Área do Desenvolvedor.',
+          en: 'Generated in the Developer Area.',
+        },
+        url: KEYS_GUIDE,
+      },
       visible: true,
     },
     {
       name: 'clientSecret',
-      label: 'Client Secret',
+      label: { 'pt-BR': 'Client Secret', en: 'Client Secret' },
       maxLength: 200,
-      help: { text: 'Gerado na Área do Desenvolvedor.', url: KEYS_GUIDE },
+      help: {
+        text: {
+          'pt-BR': 'Gerado na Área do Desenvolvedor.',
+          en: 'Generated in the Developer Area.',
+        },
+        url: KEYS_GUIDE,
+      },
       visible: false,
     },
     {
       name: 'xToken',
-      label: 'X-Token',
+      label: { 'pt-BR': 'X-Token', en: 'Gateway X-Token' },
       maxLength: 4096,
-      help: { text: 'Gerado na tela Configurações Gateway.', url: `${KEYS_GUIDE}/x-token` },
+      help: {
+        text: {
+          'pt-BR': 'Gerado na tela Configurações Gateway.',
+          en: 'Generated on the Gateway Settings screen.',
+        },
+        url: `${KEYS_GUIDE}/x-token`,
+      },
       visible: false,
     },
   ],
@@ -46,8 +67,11 @@ export const MERCADO_LIVRE = ConnectorEntry.parse({
   id: 'mercado-livre',
   name: 'Mercado Livre',
   version: '1.0.0',
-  category: 'Marketplace',
-  summary: 'O marketplace da loja: anúncios, vendas, envios e perguntas.',
+  category: { 'pt-BR': 'Marketplace', en: 'Online marketplace' },
+  summary: {
+    'pt-BR': 'O marketplace da loja: anúncios, vendas, envios e perguntas.',
+    en: 'The marketplace of the store: listings, sales, shipments and questions.',
+  },
   logo: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28"><circle cx="14" cy="14" r="14" fill="#FFE600"/></svg>',
   auth: 'oauth2_code',
   lakeUnavailable: 'EXCLUSIVE_CREDENTIAL',

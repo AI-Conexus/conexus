@@ -144,3 +144,4 @@ export {
   treatedSelect,
 } from './tables-treated.ts'
 export { treatedColumnType } from './tables-treated-type.ts'
+export { LocalizedText, portugueseOf, TEXT_LANGUAGES, type TextLanguage } from './text.ts'

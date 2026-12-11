@@ -49,9 +49,12 @@ export const registros = defineOperation({
   class: 'read',
   subject: 'registros',
   idempotent: true,
-  summary:
-    'Lista os registros, uma página por chamada; `cursor` traz a página seguinte, devolvida em `seguinte`.',
-  label: 'Registros',
+  summary: {
+    'pt-BR':
+      'Lista os registros, uma página por chamada; `cursor` traz a página seguinte, devolvida em `seguinte`.',
+    en: 'Lists the records, one page per call; `cursor` brings the next page, returned in `seguinte`.',
+  },
+  label: { 'pt-BR': 'Registros', en: 'Records' },
   input: z.object({
     cursor: z.string().min(1).max(4000).optional(),
     limit: z.number().int().min(1).max(PAGE_ROWS).optional(),

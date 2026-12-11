@@ -12,7 +12,7 @@ const FILIAL = ConnectionId.parse('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb')
 const NFE = lakeTable({
   id: FISCAL,
   name: 'sankhya__notas_nfe',
-  label: 'Dados da NF-e',
+  label: { 'pt-BR': 'Dados da NF-e', en: 'NF-e data' },
   source: 'TGFNFE',
   mode: { kind: 'FULL' },
   rows: 9210,
@@ -85,7 +85,7 @@ test('uma rodada aberta diz Rodando… e sem hora; a com erro diz Com erro e a f
   const running = lakeTable({ lastRun: lakeRun({ outcome: 'RUNNING', endedAt: undefined }) })
   const failed = lakeTable({
     id: FISCAL,
-    label: 'Dados da NF-e',
+    label: { 'pt-BR': 'Dados da NF-e', en: 'NF-e data' },
     name: 'sankhya__notas_nfe',
     lastRun: lakeRun({
       outcome: 'ERROR',
@@ -130,10 +130,10 @@ test('um sistema sem tabela no lago diz a frase da matriz ao lado do que tem', a
   ).toHaveLength(1)
 })
 
-test('a árvore conta as tabelas do lago em Copiado e diz quantas são', async () => {
+test('a árvore conta as tabelas do lago em Bronze e diz quantas são', async () => {
   openData(server, { tables: [lakeTable(), NFE] }, LIST)
   const nav = within(await screen.findByRole('navigation', { name: 'Dados' }))
-  expect(await nav.findByRole('link', { name: 'Copiado 2' })).toBeTruthy()
+  expect(await nav.findByRole('link', { name: 'Bronze 2' })).toBeTruthy()
   expect(nav.getByText('2 tabelas no lago')).toBeTruthy()
 })
 
@@ -192,3 +192,47 @@ test('o título da ligação diz há quanto tempo a rodada aberta corre; fechada
     await main.findByText(/^Matriz · Lago · 1 tabela · Rodando · há 6 min 1\d s$/),
   ).toBeTruthy()
 })
+
+const PARENT = { 'pt-BR': 'Notas e pedidos', en: 'Invoices and orders' }
+const MISSING = [
+  {
+    missing: { kind: 'LIST', parent: PARENT, weekly: true },
+    label: 'Notas excluídas',
+    source: 'TGFCAB_EXC',
+    sentence:
+      'O Conexus não encontrou Notas excluídas (TGFCAB_EXC) neste Sankhya. O que for excluído de Notas e pedidos sai do lake na leitura inteira de domingo.',
+  },
+  {
+    missing: { kind: 'LIST', parent: PARENT, weekly: false },
+    label: 'Notas excluídas',
+    source: 'TGFCAB_EXC',
+    sentence:
+      'O Conexus não encontrou Notas excluídas (TGFCAB_EXC) neste Sankhya. O que for excluído de Notas e pedidos só sai do lake quando você clicar Ler tudo de novo.',
+  },
+  {
+    missing: { kind: 'TABLE' },
+    label: 'Notas canceladas',
+    source: 'TGFCAN',
+    sentence:
+      'O Conexus não encontrou Notas canceladas (TGFCAN) neste Sankhya. A cópia segue sem ela e volta a lê-la quando ela aparecer.',
+  },
+]
+
+test.each(MISSING)(
+  'a lista de Dados mostra a tabela que falta com o selo e a frase: $missing',
+  async ({ missing, label, source, sentence }) => {
+    const table = lakeTable({
+      missing,
+      label: { 'pt-BR': label, en: label },
+      source,
+      lastRun: null,
+    })
+    openData(server, { tables: [table] }, LIST)
+    const main = await list()
+    const row = (await main.findByRole('link', { name: label })).closest('tr')
+    if (row === null) throw new Error('the row of the table')
+    expect(within(row).getByText('Não encontrada')).toBeTruthy()
+    expect(within(row).getByText(sentence)).toBeTruthy()
+    expect(within(row).queryByText('Em dia')).toBeNull()
+  },
+)

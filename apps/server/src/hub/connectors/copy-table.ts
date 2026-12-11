@@ -1,0 +1,78 @@
+import type { TableDeclaration, TableMode } from '@conexus/connectors'
+import { sourceOf, startDateLimits } from '@conexus/connectors'
+import type { LocalizedText } from '@conexus/hub-api'
+
+/** A copied column's description as a screen shows it, from the column as the copy stored it. */
+export type ColumnDescription = (
+  column: Readonly<{ name: string; description: string | null }>,
+) => LocalizedText | null
+
+/**
+ * A column the connector declares says its description in both languages, found by name whatever the
+ * spelling; any other is the source's own stored text, the same in both.
+ */
+export function columnDescriptionOf({ columns }: TableDeclaration): ColumnDescription {
+  const declared = new Map(
+    columns.kind === 'DECLARED'
+      ? columns.columns.map((column) => [column.name.toLowerCase(), column.description])
+      : [],
+  )
+  return ({ name, description }) => {
+    const own = declared.get(name.toLowerCase())
+    if (own !== undefined) return own
+    return description ? { 'pt-BR': description, en: description } : null
+  }
+}
+
+/** How a table is read, as the contract shows it. */
+type CopyMode =
+  | Readonly<{ kind: 'CHANGED'; column: string; registry: boolean }>
+  | Readonly<{ kind: 'WINDOW'; column: string }>
+  | Readonly<{ kind: 'FULL' }>
+
+/** One table the kit declares for the connection's connector, in the Hub's plain words. */
+export type CopyTable = Readonly<{
+  source: string
+  /** The kit's name of the table, the part after the connector's prefix. */
+  name: string
+  label: LocalizedText
+  description: LocalizedText
+  columnDescription: ColumnDescription
+  group: string
+  mode: CopyMode
+  /** Whether the start date limits it (`startDateLimits`). */
+  limited: boolean
+  /** The source of the table whose removed rows this one lists; null for any other table. */
+  removesFrom: string | null
+}>
+
+function modeOf(mode: TableMode): CopyMode {
+  switch (mode.kind) {
+    case 'CHANGED':
+      return { kind: 'CHANGED', column: mode.column, registry: mode.registry }
+    case 'WINDOW':
+      return { kind: 'WINDOW', column: mode.column }
+    case 'FULL':
+      return { kind: 'FULL' }
+    default:
+      return mode satisfies never
+  }
+}
+
+export function tableOf(
+  declaration: TableDeclaration,
+  declared: readonly TableDeclaration[],
+): CopyTable {
+  const removed = declared.find((each) => each.name === declaration.removes?.table)
+  return {
+    source: sourceOf(declaration),
+    name: declaration.name,
+    label: declaration.label,
+    description: declaration.description,
+    columnDescription: columnDescriptionOf(declaration),
+    group: declaration.group,
+    mode: modeOf(declaration.mode),
+    limited: startDateLimits(declaration.mode),
+    removesFrom: removed === undefined ? null : sourceOf(removed),
+  }
+}

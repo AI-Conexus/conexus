@@ -1,4 +1,11 @@
-import type { Answered, Failure, Native, ProviderAnswer, Rows } from '@conexus/connector-sdk'
+import type {
+  Answered,
+  Failure,
+  LocalizedText,
+  Native,
+  ProviderAnswer,
+  Rows,
+} from '@conexus/connector-sdk'
 import { defineOperation, failedBy, get, isOk, nativeOf, shapeOf } from '@conexus/connector-sdk'
 import { z } from 'zod'
 
@@ -69,8 +76,8 @@ export function listRead(spec: {
   id: string
   object: 'contacts' | 'companies' | 'deals'
   subject: string
-  summary: string
-  label: string
+  summary: LocalizedText
+  label: LocalizedText
   properties: readonly string[]
 }) {
   return defineOperation({

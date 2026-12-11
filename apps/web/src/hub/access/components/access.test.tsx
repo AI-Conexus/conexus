@@ -5,6 +5,7 @@ import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import { Conexus, createConexus } from '../../../main.tsx'
 import { ANA, COMPANY } from '../../../platform/fixtures.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import {
   companyRead,
   hubServer,
@@ -117,8 +118,8 @@ test('o Dono escolhe um grupo e dá ferramentas de um sistema e tabelas do lago'
   await waitFor(() => expect(sent).toHaveLength(1))
   expect(await screen.findByText('Acesso salvo.')).toBeTruthy()
 
-  await choose('Acesso à camada Cópia', 'Escolher tabelas')
-  await choose('Acesso à camada Negócio', 'A camada inteira')
+  await choose('Acesso à camada Bronze', 'Escolher tabelas')
+  await choose('Acesso à camada Ouro', 'A camada inteira')
   const dados = within(screen.getByRole('region', { name: 'Dados' }))
   fireEvent.click(dados.getByRole('checkbox', { name: 'Notas e pedidos' }))
   fireEvent.click(dados.getByRole('button', { name: 'Salvar o acesso aos dados' }))
@@ -220,9 +221,9 @@ test('a aba por sistema e dado lista quem alcança cada ligação e cada tabela,
   const text = rows.slice(1).map((row) => row.textContent)
   expect(text).toEqual([
     'MatrizDono e administradores, ComprasApps que leem: Pedidos',
-    'Cópia · Notas e pedidosDono e administradores, Empresa todaApps que leem: Painel',
-    'Tratado · Notas e pedidosDono e administradores, Compras',
-    'Negócio · vendaDono e administradores',
+    'Bronze · Notas e pedidosDono e administradores, Empresa todaApps que leem: Painel',
+    'Prata · Notas e pedidosDono e administradores, Compras',
+    'Ouro · vendaDono e administradores',
   ])
 })
 
@@ -251,3 +252,28 @@ test('a leitura que falhou diz o que houve e lê de novo', async () => {
   fireEvent.click(screen.getByRole('button', { name: /Tentar de novo/ }))
   await waitFor(() => expect(reads).toBe(2))
 })
+
+for (const [language, shown, hidden, tool] of [
+  ['en', 'Sales', 'Vendas', 'Orders'],
+  ['pt-BR', 'Vendas', 'Sales', 'Pedidos'],
+] as const) {
+  test(`os assuntos e as ferramentas de um sistema na língua da tela: ${language}`, async () => {
+    await i18n.changeLanguage(language)
+    accessHub('admin', [
+      {
+        to: { kind: 'PERSON', personId: GIL.personId },
+        connections: [
+          { connectionId: MATRIZ.id, access: { kind: 'TOOLS', operations: ['pedidos'] } },
+        ],
+        lake: NO_LAKE,
+      },
+    ])
+    open()
+    await choose('Grupo ou pessoa', 'Gil Souza')
+    const matriz = within(await screen.findByRole('region', { name: 'Matriz' }))
+    expect(matriz.getByRole('group', { name: shown })).toBeTruthy()
+    expect(matriz.queryByRole('group', { name: hidden })).toBeNull()
+    expect(matriz.getByRole('checkbox', { name: tool })).toBeTruthy()
+    await i18n.changeLanguage('pt-BR')
+  })
+}

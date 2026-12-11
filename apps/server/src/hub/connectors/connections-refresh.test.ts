@@ -127,7 +127,12 @@ test('testar: a conta, uma leitura só; a conta recusada ou o Mercado Livre pedi
   const refused = (await tested(on, id)).body
   assert.deepEqual(
     [refused.result, refused.read, refused.native.status, refused.native.code],
-    ['READ_REFUSED', 'Conta', 403, 'PA_UNAUTHORIZED_RESULT_FROM_POLICIES'],
+    [
+      'READ_REFUSED',
+      { 'pt-BR': 'Conta', en: 'Account' },
+      403,
+      'PA_UNAUTHORIZED_RESULT_FROM_POLICIES',
+    ],
   )
   assert.deepEqual(refused.connection, working.connection)
 

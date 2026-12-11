@@ -25,6 +25,7 @@ import type { Account, Operation, OperationId } from './operation.ts'
 import { OPERATION_CLASSES, requestOf } from './operation.ts'
 import { toRequest } from './request.ts'
 import { connectorSkill } from './skill.ts'
+import { TEXT_LANGUAGES } from './text.ts'
 
 /** Every request the probes build, as text: the URL, the headers and the body. */
 async function textOf(request: Request): Promise<string> {
@@ -98,13 +99,23 @@ function assertWrites(connector: Connector): void {
 /** The account, the catalog's facts, the logo and, for pasted fields, where each key comes from. */
 function assertShown(connector: Connector): void {
   assert.ok(connector.account.kind, 'the account')
-  assert.ok(connector.category.length > 0, 'a category')
-  assert.ok(connector.summary.length > 0 && !connector.summary.includes('\n'), 'a summary line')
+  for (const language of TEXT_LANGUAGES) {
+    assert.ok(connector.category[language].length > 0, `a category in ${language}`)
+    const summary = connector.summary[language]
+    assert.ok(summary.length > 0 && !summary.includes('\n'), `a summary line in ${language}`)
+  }
   assert.deepEqual(logoProblems(connector.logo), [], 'the logo')
   if (connector.auth.kind !== 'client_credentials') return
   for (const [name, field] of Object.entries(connector.auth.fields)) {
     const { text, url } = field.help
-    assert.ok(text.length > 0 && !text.includes('\n'), `${name} has a line of help`)
+    for (const language of TEXT_LANGUAGES) {
+      assert.ok(field.label[language].length > 0, `${name} has a label in ${language}`)
+      const line = text[language]
+      assert.ok(
+        line.length > 0 && !line.includes('\n'),
+        `${name} has a line of help in ${language}`,
+      )
+    }
     assert.ok(URL.canParse(url) && new URL(url).protocol === 'https:', `${name} help url`)
   }
 }
@@ -196,7 +207,11 @@ export function runConformance(connector: Connector, fake: Fake): void {
     it('gives each operation a class, a summary and a probe, and each read idempotent', () => {
       for (const operation of inProbeOrder(connector)) {
         assert.ok(OPERATION_CLASSES.includes(operation.class), operation.id)
-        assert.ok(operation.summary.length > 0 && operation.label.length > 0, operation.id)
+        for (const language of TEXT_LANGUAGES)
+          assert.ok(
+            operation.summary[language].length > 0 && operation.label[language].length > 0,
+            `${operation.id} in ${language}`,
+          )
         assert.equal(typeof operation.probe, 'function', operation.id)
         if (operation.class === 'read') assert.equal(operation.idempotent, true, operation.id)
       }

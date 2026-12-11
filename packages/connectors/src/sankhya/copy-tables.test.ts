@@ -26,9 +26,12 @@ test('o Sankhya declara as tabelas que as sondas fecharam, e o dicionário dá a
   const declared = sankhya.tables?.declared ?? []
   assert.equal(declared.length, 53)
   assert.partialDeepStrictEqual(tableOf('notas'), {
-    label: 'Notas e pedidos',
-    description:
-      'Cabeçalho de toda nota e pedido do Sankhya: venda, compra, devolução e transferência. O tipo de cada uma vem em TIPMOV.',
+    label: { 'pt-BR': 'Notas e pedidos', en: 'Invoices and orders' },
+    description: {
+      'pt-BR':
+        'Cabeçalho de toda nota e pedido do Sankhya: venda, compra, devolução e transferência. O tipo de cada uma vem em TIPMOV.',
+      en: 'Header of every Sankhya invoice and order: sale, purchase, return and transfer. The type of each one is in TIPMOV.',
+    },
     group: 'vendas',
     source: { kind: 'TABLE', table: 'TGFCAB' },
     key: ['NUNOTA'],

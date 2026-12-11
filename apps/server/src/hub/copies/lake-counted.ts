@@ -1,0 +1,84 @@
+import type { ConnectionId, LakeRunId, LakeTableName, LakeTableTotals } from '@conexus/hub-api'
+import { and, desc, eq, isNotNull, notInArray, sql } from 'drizzle-orm'
+import type { CommandTx, CompanyScope } from '../../platform/database.ts'
+import { lakeRun, lakeTable, lakeTableRun } from './tables.ts'
+
+/** One table's counts in a round, as the task's result carries them. */
+export type RunTableCounts = Readonly<{
+  name: LakeTableName
+  read: number
+  written: number
+  rounded: number
+  rows: number | null
+  whole: boolean
+  applied?: boolean | undefined
+  totals?: LakeTableTotals | null | undefined
+  startedAt?: string | null | undefined
+  endedAt?: string | null | undefined
+}>
+
+const RUNS_KEPT = 100
+
+function instantOf(said: string | null | undefined): Date | null {
+  return said ? new Date(said) : null
+}
+
+/** The winning close's counts on each table, and the connection's 100 newest rounds kept. */
+export async function counted(
+  tx: CommandTx,
+  a: Readonly<{
+    at: CompanyScope
+    connectionId: ConnectionId
+    run: LakeRunId
+    /** An interrupted round is not a table's last round. */
+    interrupted: boolean
+    tables: readonly RunTableCounts[]
+  }>,
+) {
+  const lastRunId = a.interrupted ? sql`${lakeTable.lastRunId}` : a.run
+  for (const counts of a.tables) {
+    const [table] = await tx
+      .update(lakeTable)
+      .set({
+        rows: sql`coalesce(${counts.rows}::bigint, ${lakeTable.rows})`,
+        lastRunId,
+        // The whole read a returned table owes is done once the lake applied it.
+        ...(counts.applied === true
+          ? { sourceState: sql`nullif(${lakeTable.sourceState}, 'RETURNED')` }
+          : {}),
+      })
+      .where(and(eq(lakeTable.connectionId, a.connectionId), eq(lakeTable.name, counts.name)))
+      .returning({ id: lakeTable.id, rows: lakeTable.rows })
+    if (table === undefined) continue
+    await tx.insert(lakeTableRun).values({
+      runId: a.run,
+      tableId: table.id,
+      companyId: a.at.companyId,
+      read: counts.read,
+      written: counts.written,
+      rows: table.rows ?? 0,
+      whole: counts.whole,
+      startedAt: instantOf(counts.startedAt),
+      endedAt: instantOf(counts.endedAt),
+      applied: counts.applied ?? false,
+      sourceBefore: counts.totals?.before ?? null,
+      sourceAfter: counts.totals?.after ?? null,
+      sourceLake: counts.totals?.lake ?? null,
+    })
+  }
+  const kept = tx
+    .select({ id: lakeRun.id })
+    .from(lakeRun)
+    .where(eq(lakeRun.connectionId, a.connectionId))
+    .orderBy(desc(lakeRun.startedAt))
+    .limit(RUNS_KEPT)
+  await tx
+    .delete(lakeRun)
+    .where(
+      and(
+        eq(lakeRun.connectionId, a.connectionId),
+        isNotNull(lakeRun.endedAt),
+        notInArray(lakeRun.id, kept),
+      ),
+    )
+}

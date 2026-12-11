@@ -239,7 +239,8 @@ export async function publishedAt(
   const { account, region } = on.config.aws
   const where = { company: on.companyId, account, region }
   const deps = { source: on.hub.connectors.copies, publications }
-  const asked = await roundSpecOf(deps, started, { where, bucket: TEST_LAKE })
+  const carried = copy.tables.map((table) => ({ ...table, returned: false }))
+  const asked = await roundSpecOf(deps, started, carried, { where, bucket: TEST_LAKE })
   return asked?.kind === 'SPEC' ? (asked.publish?.plan.tables ?? []) : []
 }
 

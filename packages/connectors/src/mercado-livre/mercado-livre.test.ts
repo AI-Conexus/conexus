@@ -141,7 +141,7 @@ test('só anuncios e perguntas nomeiam o cursor de varredura, no resumo, na entr
       `${operation.id} input`,
     )
     assert.equal(
-      cursor.test(operation.summary),
+      cursor.test(operation.summary['pt-BR']),
       scanning.has(operation.id),
       `${operation.id} summary`,
     )

@@ -12,6 +12,7 @@ import { DialogBody, DialogFooter } from '../../../components/ui/dialog.tsx'
 import { Field, FieldLabel } from '../../../components/ui/field.tsx'
 import { Input } from '../../../components/ui/input.tsx'
 import { Spinner } from '../../../components/ui/spinner.tsx'
+import { textOf } from '../../../platform/i18n.ts'
 import {
   ASK_COPY_MANAGER,
   BACK,
@@ -167,7 +168,7 @@ export function WhenStep(props: {
                   key={table.source}
                   className="flex flex-col gap-xs border-b border-line py-sm first:border-t sm:flex-row sm:items-baseline sm:justify-between"
                 >
-                  <span className="font-medium">{table.label}</span>
+                  <span className="font-medium">{textOf(table.label)}</span>
                   <span className="font-mono text-fact">{nameOf(prefix, table, picks)}</span>
                 </li>
               ))}

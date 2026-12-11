@@ -15,7 +15,7 @@ function withList(sources: readonly string[]) {
   const list = LakeTablesOfConnection.shape.tables.element.parse({
     ...TABLES[0],
     source: 'TGFCAB_EXC',
-    label: LIST,
+    label: { 'pt-BR': LIST, en: LIST },
     comesWith: 'sankhya__tgfcab',
     copy: { kind: 'UNMARKED', suggested: 'sankhya__notas_excluidas' },
   })

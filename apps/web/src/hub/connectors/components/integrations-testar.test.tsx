@@ -75,7 +75,7 @@ test.each([
   [
     'READ_REFUSED',
     SANKHYA,
-    { result: 'READ_REFUSED', read: 'Empresas', native: REFUSAL },
+    { result: 'READ_REFUSED', read: { 'pt-BR': 'Empresas', en: 'Companies' }, native: REFUSAL },
     READ_REFUSED_TEXT,
     'Sankhya respondeu 403, código SEM_ACESSO: Sem acesso à tela',
   ],
@@ -177,7 +177,7 @@ test('o que o provedor disse: o código e a mensagem, a resposta inteira fechada
   const view = viewOf({ connections: [connection] })
   const hub = connectionsHub(view, {}, (one) => ({
     result: 'READ_REFUSED',
-    read: 'Empresas',
+    read: { 'pt-BR': 'Empresas', en: 'Companies' },
     native: REFUSAL,
     connection: one,
   }))
@@ -199,7 +199,7 @@ test('depois de recarregar, nada do Testar fica: nem a frase nem o que o provedo
   const view = viewOf({ connections: [connection] })
   const hub = connectionsHub(view, {}, (one) => ({
     result: 'READ_REFUSED',
-    read: 'Empresas',
+    read: { 'pt-BR': 'Empresas', en: 'Companies' },
     native: REFUSAL,
     connection: one,
   }))

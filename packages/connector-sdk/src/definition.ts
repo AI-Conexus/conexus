@@ -5,6 +5,8 @@ import { Numbers } from './exact-json.ts'
 import type { AccountOf, Failure, Operation, OperationId, WriteOperation } from './operation.ts'
 import type { ConnectorTables } from './tables.ts'
 import { assertTablesDeclared } from './tables-declared.ts'
+import type { LocalizedText } from './text.ts'
+import { assertLocalized } from './text.ts'
 
 export const ConnectorId = z
   .string()
@@ -54,12 +56,12 @@ export type Connector = Readonly<{
   origin: `https://${string}` // the one published origin
   auth: Auth
   account: AccountIdentity // required, no default
-  category: string // "ERP": the catalog and the list group show it
-  summary: string // one line, Portuguese: what the system is
+  category: LocalizedText // "ERP": the catalog and the list group show it
+  summary: LocalizedText // one line: what the system is
   logo: string // the provider's official logo, an SVG read from the connector's folder; the screen shows it as a data: image
   // How many of this connector's connections one Projeto may use (founder, 2026-10-29): a key, not code.
   perProject: PerProject // required, no default
-  subjects: Readonly<Record<string, string>> // subject id → label ("vendas" → "Vendas"); each has an operation or groups a table
+  subjects: Readonly<Record<string, LocalizedText>> // subject id → label ("vendas" → Vendas / Sales); each has an operation or groups a table
   operations: readonly Operation<unknown, unknown>[] // typed, the same for every company
   readDoor?: ReadDoor // for what each company has of its own
   // Where the provider counts its call limit: by the Conexus app, one for every company, or by each account. Required when an operation declares `list`.
@@ -87,7 +89,7 @@ const Origin = z
       URL.canParse(value) && new URL(value).origin === value && value.startsWith('https://'),
   )
 
-/** Takes `id` as a plain string and brands it; throws on a `perProject` other than 'one' or 'many', a login without its credential class, a `numbers` other than 'EXACT' or 'DOUBLE', a reported account with a login that is not OAuth, a repeated operation id, a bad version or origin, a door entry that is not 'read', a list read in a connector with no `callLimit`, a write that is not 'write' or repeats an id, an operation of a subject the connector lacks, a subject with no operation nor table, a `from` that is not an earlier operation, a check that is not one of its operations or needs an earlier one, a written skill that names one of its tools, or a table declaration `assertTablesDeclared` refuses. */
+/** Takes `id` as a plain string and brands it; throws on a text empty in one of its languages, a `perProject` other than 'one' or 'many', a login without its credential class, a `numbers` other than 'EXACT' or 'DOUBLE', a reported account with a login that is not OAuth, a repeated operation id, a bad version or origin, a door entry that is not 'read', a list read in a connector with no `callLimit`, a write that is not 'write' or repeats an id, an operation of a subject the connector lacks, a subject with no operation nor table, a `from` that is not an earlier operation, a check that is not one of its operations or needs an earlier one, a written skill that names one of its tools, or a table declaration `assertTablesDeclared` refuses. */
 export function defineConnector<A extends Auth>(
   connector: Omit<Connector, 'id' | 'auth'> & { id: string; auth: A },
 ): Connector & Readonly<{ auth: A }> {
@@ -98,6 +100,7 @@ export function defineConnector<A extends Auth>(
   Numbers.parse(connector.numbers)
   if (connector.account.kind === 'reported' && connector.auth.kind !== 'oauth2_code')
     throw new Error(`Reported account without an OAuth login in ${connector.id}`)
+  assertTextsDeclared(connector)
   const all = inProbeOrder(connector)
   const declared = declaredOf(connector)
   const ids = declared.map((operation) => operation.id)
@@ -115,6 +118,43 @@ export function defineConnector<A extends Auth>(
   const defined = Object.freeze({ ...connector, id: ConnectorId.parse(connector.id) })
   assertTablesDeclared(defined)
   return defined
+}
+
+function assertTextsDeclared(
+  connector: Pick<
+    Connector,
+    'category' | 'summary' | 'subjects' | 'auth' | 'operations' | 'readDoor' | 'writes' | 'tables'
+  > & { id: string },
+): void {
+  assertLocalized(connector.id, 'category', connector.category)
+  assertLocalized(connector.id, 'summary', connector.summary)
+  for (const [subject, label] of Object.entries(connector.subjects))
+    assertLocalized(connector.id, `subjects.${subject}`, label)
+  const { auth } = connector
+  const fields = auth.kind === 'client_credentials' ? Object.entries(auth.fields) : []
+  for (const [name, { label, help }] of fields) {
+    assertLocalized(connector.id, `fields.${name}.label`, label)
+    assertLocalized(connector.id, `fields.${name}.help.text`, help.text)
+  }
+  for (const operation of [...declaredOf(connector), ...tableReadsOf(connector.tables)]) {
+    assertLocalized(`${connector.id}.${operation.id}`, 'label', operation.label)
+    assertLocalized(`${connector.id}.${operation.id}`, 'summary', operation.summary)
+  }
+}
+
+/** The reads only a copy calls, which are none of the connector's `operations`. */
+function tableReadsOf(tables: Connector['tables']) {
+  const parents = (tables?.declared ?? []).flatMap(({ childOf }) =>
+    childOf === undefined ? [] : [childOf.parents.operation, childOf.parents.count],
+  )
+  const own = [
+    tables?.discover?.operation,
+    tables?.months,
+    tables?.ceiling,
+    tables?.readTable?.operation,
+    tables?.readTable?.count,
+  ]
+  return [...own.filter((operation) => operation !== undefined), ...parents]
 }
 
 /** Every operation the connector declares: the door's, the reads and the writes. */

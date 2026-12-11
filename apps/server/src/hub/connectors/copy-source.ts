@@ -3,7 +3,6 @@ import type {
   Connector,
   Native,
   TableDeclaration,
-  TableMode,
   TableSourceFailure,
   TreatedTable,
   TreatedTest,
@@ -13,7 +12,6 @@ import {
   LakeTableName as KitLakeTableName,
   moldTests,
   sourceOf,
-  startDateLimits,
   suggestedLakeName,
   TableName,
   tablePrefixOf,
@@ -24,6 +22,7 @@ import type {
   ConnectionId,
   ConnectorId,
   LakeUnavailable,
+  LocalizedText,
   SystemMessage,
 } from '@conexus/hub-api'
 import { LAKE_TABLE_NAME_PATTERN, SYSTEM_CODE_MAX, SYSTEM_MESSAGE_MAX } from '@conexus/hub-api'
@@ -31,6 +30,10 @@ import { and, eq } from 'drizzle-orm'
 import type { CompanyScope, ReadTx } from '../../platform/database.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { OAuthConnector } from './apps.ts'
+import type { CopyColumns } from './copy-columns.ts'
+import { copyColumnsOf } from './copy-columns.ts'
+import type { ColumnDescription, CopyTable } from './copy-table.ts'
+import { columnDescriptionOf, tableOf } from './copy-table.ts'
 import type { OpenedConnection } from './executor.ts'
 import { valuesOf } from './executor.ts'
 import type { Deps } from './rows.ts'
@@ -59,35 +62,6 @@ type CopyOpened =
     }>
   | Readonly<{ kind: 'GONE' }>
 
-/** A column of the dictionary, as the lake keeps it. */
-export type CopyColumn = Readonly<{ name: string; type: string; description: string | null }>
-
-/** The dictionary's columns of each declared table it answered, by source; a table it did not answer is absent. */
-type CopyColumns =
-  | Readonly<{ kind: 'READ'; columns: ReadonlyMap<string, readonly CopyColumn[]> }>
-  | Readonly<{ kind: 'UNAVAILABLE' }>
-
-/** How a table is read, as the contract shows it. */
-type CopyMode =
-  | Readonly<{ kind: 'CHANGED'; column: string; registry: boolean }>
-  | Readonly<{ kind: 'WINDOW'; column: string }>
-  | Readonly<{ kind: 'FULL' }>
-
-/** One table the kit declares for the connection's connector, in the Hub's plain words. */
-export type CopyTable = Readonly<{
-  source: string
-  /** The kit's name of the table, the part after the connector's prefix. */
-  name: string
-  label: string
-  description: string
-  group: string
-  mode: CopyMode
-  /** Whether the start date limits it (`startDateLimits`). */
-  limited: boolean
-  /** The source of the table whose removed rows this one lists; null for any other table. */
-  removesFrom: string | null
-}>
-
 /** The connection a copy is marked on: its connector, name and declared tables, or gone (or of a connector the catalog lacks). */
 export type CopyConnection =
   | Readonly<{
@@ -103,7 +77,12 @@ export type CopyConnection =
 export type MoldTest = Readonly<{ test: TreatedTest; target: string | null }>
 
 type TreatedTemplate = TreatedTable &
-  Readonly<{ label: string; select(lakeName: string): string; moldTests: readonly MoldTest[] }>
+  Readonly<{
+    label: LocalizedText
+    columnDescription: ColumnDescription
+    select(lakeName: string): string
+    moldTests: readonly MoldTest[]
+  }>
 
 export type CopySource = {
   treatedLookup(
@@ -126,33 +105,6 @@ export type CopySource = {
       taken: (name: string) => boolean
     }>,
   ): string
-}
-
-function modeOf(mode: TableMode): CopyMode {
-  switch (mode.kind) {
-    case 'CHANGED':
-      return { kind: 'CHANGED', column: mode.column, registry: mode.registry }
-    case 'WINDOW':
-      return { kind: 'WINDOW', column: mode.column }
-    case 'FULL':
-      return { kind: 'FULL' }
-    default:
-      return mode satisfies never
-  }
-}
-
-function tableOf(declaration: TableDeclaration, declared: readonly TableDeclaration[]): CopyTable {
-  const removed = declared.find((each) => each.name === declaration.removes?.table)
-  return {
-    source: sourceOf(declaration),
-    name: declaration.name,
-    label: declaration.label,
-    description: declaration.description,
-    group: declaration.group,
-    mode: modeOf(declaration.mode),
-    limited: startDateLimits(declaration.mode),
-    removesFrom: removed === undefined ? null : sourceOf(removed),
-  }
 }
 
 function readsFor(tables: NonNullable<Connector['tables']>): number {
@@ -198,6 +150,7 @@ async function treatedLookupIn(
     return {
       ...treated,
       label: found.label,
+      columnDescription: columnDescriptionOf(found),
       select: (lakeName) => treatedSelect(KitLakeTableName.parse(lakeName), treated),
       moldTests: moldTests(found).map((test) => ({
         test,
@@ -326,7 +279,7 @@ export function createCopySource(deps: Deps): CopySource {
       if (found === null) return { kind: 'UNAVAILABLE' }
       const { connector } = found
       const tables = connector.tables
-      if (tables === undefined) return { kind: 'READ', columns: new Map() }
+      if (tables === undefined) return { kind: 'READ', columns: new Map(), missing: new Set() }
       const calls = readsFor(tables)
       const done = await deps.limits.inTurn(found.id, deps.callDeadlineMs, () =>
         discoverTables({
@@ -338,10 +291,7 @@ export function createCopySource(deps: Deps): CopySource {
         }),
       )
       if ('kind' in done) return { kind: 'UNAVAILABLE' }
-      const columns = new Map<string, readonly CopyColumn[]>()
-      for (const { declaration, columns: answered } of done)
-        if (answered !== null) columns.set(sourceOf(declaration), answered)
-      return { kind: 'READ', columns }
+      return copyColumnsOf(done)
     },
   }
 }

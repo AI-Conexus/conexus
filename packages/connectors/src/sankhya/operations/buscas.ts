@@ -73,8 +73,11 @@ const ParceiroInput = z.strictObject({
 export const buscarParceiros = defineSearch({
   id: 'buscarParceiros',
   subject: 'cadastros',
-  summary: `Busca parceiros (clientes e fornecedores) do Sankhya por parte do nome ou da razão social, sem diferença de maiúscula nem de acento, por CPF/CNPJ, por lista ou faixa de códigos, por papel (cliente ou fornecedor) e por ativo, tudo combinável. Devolve até ${SEARCH_PAGE_ROWS} linhas em ordem de código (\`limite\` até 100) e \`temMais\`; para as próximas, passe o último código lido em \`depoisDe\`.`,
-  label: 'Buscar parceiros',
+  summary: {
+    'pt-BR': `Busca parceiros (clientes e fornecedores) do Sankhya por parte do nome ou da razão social, sem diferença de maiúscula nem de acento, por CPF/CNPJ, por lista ou faixa de códigos, por papel (cliente ou fornecedor) e por ativo, tudo combinável. Devolve até ${SEARCH_PAGE_ROWS} linhas em ordem de código (\`limite\` até 100) e \`temMais\`; para as próximas, passe o último código lido em \`depoisDe\`.`,
+    en: `Searches Sankhya partners (customers and suppliers) by part of the name or legal name, ignoring case and accents, by CPF/CNPJ, by a list or range of codes, by role (customer or supplier) and by active status, all combinable. Returns up to ${SEARCH_PAGE_ROWS} rows ordered by code (\`limite\` up to 100) and \`temMais\`; for the next ones, pass the last code read in \`depoisDe\`.`,
+  },
+  label: { 'pt-BR': 'Buscar parceiros', en: 'Search partners' },
   input: ParceiroInput,
   row: z.object({
     codigoParceiro: Whole,
@@ -118,8 +121,11 @@ const ProdutoInput = z.strictObject({
 export const buscarProdutos = defineSearch({
   id: 'buscarProdutos',
   subject: 'produtos',
-  summary: `Busca produtos do Sankhya por parte do nome ou da referência, sem diferença de maiúscula nem de acento, por lista ou faixa de códigos, por grupo e por ativo, tudo combinável. Devolve até ${SEARCH_PAGE_ROWS} linhas em ordem de código (\`limite\` até 100), com o grupo e a unidade, e \`temMais\`; para as próximas, passe o último código lido em \`depoisDe\`.`,
-  label: 'Buscar produtos',
+  summary: {
+    'pt-BR': `Busca produtos do Sankhya por parte do nome ou da referência, sem diferença de maiúscula nem de acento, por lista ou faixa de códigos, por grupo e por ativo, tudo combinável. Devolve até ${SEARCH_PAGE_ROWS} linhas em ordem de código (\`limite\` até 100), com o grupo e a unidade, e \`temMais\`; para as próximas, passe o último código lido em \`depoisDe\`.`,
+    en: `Searches Sankhya products by part of the name or reference, ignoring case and accents, by a list or range of codes, by group and by active status, all combinable. Returns up to ${SEARCH_PAGE_ROWS} rows ordered by code (\`limite\` up to 100), with the group and the unit, and \`temMais\`; for the next ones, pass the last code read in \`depoisDe\`.`,
+  },
+  label: { 'pt-BR': 'Buscar produtos', en: 'Search products' },
   input: ProdutoInput,
   row: z.object({
     codigoProduto: Whole,
@@ -159,8 +165,11 @@ export const buscarProdutos = defineSearch({
 export const buscarVendedores = defineSearch({
   id: 'buscarVendedores',
   subject: 'cadastros',
-  summary: `Busca vendedores do Sankhya por parte do apelido, sem diferença de maiúscula nem de acento, por lista de códigos e por ativo, tudo combinável. Devolve até ${SEARCH_PAGE_ROWS} linhas em ordem de código (\`limite\` até 100) e \`temMais\`; para as próximas, passe o último código lido em \`depoisDe\`.`,
-  label: 'Buscar vendedores',
+  summary: {
+    'pt-BR': `Busca vendedores do Sankhya por parte do apelido, sem diferença de maiúscula nem de acento, por lista de códigos e por ativo, tudo combinável. Devolve até ${SEARCH_PAGE_ROWS} linhas em ordem de código (\`limite\` até 100) e \`temMais\`; para as próximas, passe o último código lido em \`depoisDe\`.`,
+    en: `Searches Sankhya salespeople by part of the nickname, ignoring case and accents, by a list of codes and by active status, all combinable. Returns up to ${SEARCH_PAGE_ROWS} rows ordered by code (\`limite\` up to 100) and \`temMais\`; for the next ones, pass the last code read in \`depoisDe\`.`,
+  },
+  label: { 'pt-BR': 'Buscar vendedores', en: 'Search salespeople' },
   input: z.strictObject({ nome: SearchText.optional(), ...ByCode }),
   row: z.object({ codigoVendedor: Whole, apelido: Text, ativo: Flag }),
   columns: { codigoVendedor: 'CODVEND', apelido: 'APELIDO', ativo: 'ATIVO' },

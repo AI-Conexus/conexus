@@ -1,4 +1,4 @@
-import type { CompanyId, LakeRun, PersonId } from '@conexus/hub-api'
+import type { CompanyId, LakeRun, LakeTableMissing, PersonId } from '@conexus/hub-api'
 import {
   ConnectionId,
   LakeTableId,
@@ -13,8 +13,9 @@ import { answer, serve } from '../../platform/http.ts'
 import { readsTable } from '../identity/public.ts'
 import { lakeOf } from './lake-close.ts'
 import type { LakeCopyDeps } from './lake-copy.ts'
+import { StoredColumns } from './lake-marked.ts'
 import type { ProgressOf } from './lake-run-view.ts'
-import { progressOf, RUN_COLUMNS, readerOf, tableRunViewOf } from './lake-run-view.ts'
+import { carriedTable, progressOf, RUN_COLUMNS, readerOf, tableRunViewOf } from './lake-run-view.ts'
 import { lakeCopy, lakeRun, lakeTable, lakeTableRun } from './tables.ts'
 
 type Viewer = Readonly<{ person: PersonId; companyId: CompanyId }>
@@ -38,6 +39,8 @@ function storedOf(deps: Deps, viewer: Viewer) {
         interval: lakeCopy.interval,
         startDate: lakeCopy.startDate,
         next: lakeCopy.nextDueAt,
+        fullDue: lakeCopy.fullDueAt,
+        sourceState: lakeTable.sourceState,
       })
       .from(lakeTable)
       .innerJoin(
@@ -84,6 +87,18 @@ async function progressByRun(deps: Deps, stored: Stored) {
   return new Map(await Promise.all(read))
 }
 
+/** What the last dictionary read found missing, said as the screen needs it; null once it is back. */
+function missingOf(
+  row: Stored['marked'][number],
+  declaration: Found['tables'][number],
+  found: Found,
+): LakeTableMissing | null {
+  if (row.sourceState !== 'MISSING') return null
+  const parent = found.tables.find((each) => each.source === declaration.removesFrom)
+  if (parent === undefined) return { kind: 'TABLE' }
+  return { kind: 'LIST', parent: parent.label, weekly: row.fullDue !== null }
+}
+
 function summaryOf(
   stored: Stored,
   progress: ReadonlyMap<string, ProgressOf>,
@@ -105,9 +120,13 @@ function summaryOf(
     interval: row.interval,
     startDate: declaration.limited ? row.startDate : null,
     rows: row.rows,
-    columns: row.columns,
+    columns: StoredColumns.parse(row.columns).map((column) => ({
+      ...column,
+      description: declaration.columnDescription(column),
+    })),
+    missing: missingOf(row, declaration, found),
     lastRun:
-      run === undefined
+      run === undefined || !carriedTable(run, own)
         ? null
         : tableRunViewOf(
             run,
@@ -124,8 +143,8 @@ function summaryOf(
  * A round that stopped before its table gave a result (an error, an interruption) or is still open
  * has no `lake_table_run` row of that table, yet it is the table's round: it stopped in this table, or
  * in none (the task was lost, the Hub stopped it). A completed round without the table's row is not
- * its round: the table was marked later. The table has no mark date of its own, so the copy's
- * creation bounds how far back such rounds count.
+ * its round (`carriedTable`). The table has no mark date of its own, so the copy's creation bounds
+ * how far back such rounds count.
  */
 function carriedRunsOf(deps: Deps, viewer: Viewer, tableId: LakeTableId) {
   return deps.identity.readAs(whoOf(viewer), 'readConnections', async (tx, proof) => {

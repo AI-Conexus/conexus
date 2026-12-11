@@ -1,5 +1,6 @@
 import type { LakeRun, LakeTableProgress } from '@conexus/hub-api'
 import { Badge } from '../../../components/ui/badge.tsx'
+import { i18n } from '../../../platform/i18n.ts'
 import { INTERRUPTED, runningText, UP_TO_DATE, WITH_ERROR } from '../lake-text.ts'
 
 /** The badge of a table in an open round, the same in Dados and on the connection's page. */
@@ -26,4 +27,9 @@ export function RunBadge({ run }: { run: LakeRun | null }) {
     default:
       return run satisfies never
   }
+}
+
+/** A marked table the source does not have, in the place of its round's state. */
+export function MissingBadge() {
+  return <Badge>{i18n.t('connectors:missingBadge')}</Badge>
 }

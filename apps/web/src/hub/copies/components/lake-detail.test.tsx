@@ -15,7 +15,7 @@ type Held = Parameters<typeof openData>[1]
 
 async function page(held: Held, address = ADDRESS, role = 'owner') {
   openData(server, { tables: [TABLE], ...held }, address, role)
-  await screen.findByRole('heading', { name: TABLE.label })
+  await screen.findByRole('heading', { name: TABLE.label['pt-BR'] })
   return within(screen.getByRole('main'))
 }
 
@@ -264,4 +264,50 @@ test('uma tabela que saiu da lista diz que não é mais copiada', async () => {
 test('um endereço que não é de uma tabela é a página que não existe', async () => {
   openData(server, { tables: [TABLE] }, `${LIST}/lake/nao-e-um-id`)
   expect(await screen.findByText(FAILURES.NOT_FOUND.phrase)).toBeTruthy()
+})
+
+const PARENT = { 'pt-BR': 'Notas e pedidos', en: 'Invoices and orders' }
+const GONE = lakeTable({
+  label: { 'pt-BR': 'Notas excluídas', en: 'Deleted invoices' },
+  source: 'TGFCAB_EXC',
+  missing: { kind: 'LIST', parent: PARENT, weekly: true },
+  lastRun: null,
+  columns: [],
+})
+const SUNDAY =
+  'O Conexus não encontrou Notas excluídas (TGFCAB_EXC) neste Sankhya. O que for excluído de Notas e pedidos sai do lake na leitura inteira de domingo.'
+const BY_HAND =
+  'O Conexus não encontrou Notas excluídas (TGFCAB_EXC) neste Sankhya. O que for excluído de Notas e pedidos só sai do lake quando você clicar Ler tudo de novo.'
+const COMMON =
+  'O Conexus não encontrou Notas excluídas (TGFCAB_EXC) neste Sankhya. A cópia segue sem ela e volta a lê-la quando ela aparecer.'
+
+async function gonePage(table = GONE) {
+  openData(server, { tables: [table] }, ADDRESS)
+  await screen.findByRole('heading', { name: table.label['pt-BR'] })
+  return within(screen.getByRole('main'))
+}
+
+test.each([
+  { missing: GONE.missing, sentence: SUNDAY },
+  { missing: { kind: 'LIST', parent: PARENT, weekly: false }, sentence: BY_HAND },
+  { missing: { kind: 'TABLE' }, sentence: COMMON },
+])('a página da tabela que falta diz o selo e a frase: $missing', async ({ missing, sentence }) => {
+  const main = await gonePage(lakeTable({ ...GONE, missing }))
+  expect(main.getAllByText('Não encontrada').length).toBeGreaterThan(0)
+  expect(main.getByText(sentence)).toBeTruthy()
+  expect(main.queryByText('Em dia')).toBeNull()
+})
+
+test('Colunas da tabela que falta, sem colunas guardadas: a frase, e não a do dicionário', async () => {
+  const main = await gonePage()
+  fireEvent.click(main.getByRole('tab', { name: 'Colunas' }))
+  expect(await main.findByText(SUNDAY)).toBeTruthy()
+  expect(main.queryByText('Não deu para ler o dicionário agora.')).toBeNull()
+})
+
+test('Colunas da tabela que falta, com colunas guardadas: a frase e as colunas de antes', async () => {
+  const main = await gonePage(lakeTable({ ...GONE, columns: TABLE.columns }))
+  fireEvent.click(main.getByRole('tab', { name: 'Colunas' }))
+  expect(await main.findByText(SUNDAY)).toBeTruthy()
+  expect(main.getByRole('table', { name: 'Colunas da tabela' })).toBeTruthy()
 })

@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { expect, test } from 'vitest'
+import { i18n } from '../../../platform/i18n.ts'
 import { nativeText } from '../text.ts'
 import { connectionOf, REFUSAL } from '../utils/fixtures.ts'
 import { Refused } from './said.tsx'
@@ -29,3 +30,21 @@ test('a frase do que o sistema respondeu aceita status nulo, sem inventar númer
     'Sankhya respondeu: Parou',
   )
 })
+
+for (const [language, read] of [
+  ['en', 'Companies'],
+  ['pt-BR', 'Empresas'],
+] as const) {
+  test(`a leitura recusada é nomeada na língua da tela: ${language}`, async () => {
+    await i18n.changeLanguage(language)
+    const answer = {
+      result: 'READ_REFUSED',
+      read: { 'pt-BR': 'Empresas', en: 'Companies' },
+      native: REFUSAL,
+      connection: connectionOf(),
+    } as const
+    render(<Refused answer={answer} name="Sankhya" />)
+    expect(screen.getByRole('alert').textContent).toContain(`não deixou ler ${read}.`)
+    await i18n.changeLanguage('pt-BR')
+  })
+}

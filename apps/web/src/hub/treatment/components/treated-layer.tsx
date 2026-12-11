@@ -15,6 +15,7 @@ import { Alert } from '../../../components/ui/alert.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { sentenceOf } from '../../../platform/hub.ts'
+import { textOf } from '../../../platform/i18n.ts'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
 import { connectorName } from '../../connectors/text.ts'
 import { isOpen, sendTreatmentRun, useTreatedTables } from '../api/queries.ts'
@@ -32,11 +33,9 @@ function columnsOf(tables: TreatedTables['tables']): readonly LayerColumn<Treate
       header: null,
       cell: (table) => (
         <div className="flex flex-col gap-xs">
-          <RowLink className="w-fit font-medium">{table.label}</RowLink>
+          <RowLink className="w-fit font-medium">{textOf(table.label)}</RowLink>
           <span className="wrap-anywhere font-mono text-fact text-text-2">{table.name}</span>
-          {table.description !== '' && (
-            <span className="break-words text-text-2">{table.description}</span>
-          )}
+          <span className="break-words text-text-2">{textOf(table.description)}</span>
           <span className={isBad(table) ? 'text-danger-text' : 'text-text-2 tabular-nums'}>
             {rowText(table, tables)}
           </span>
@@ -89,7 +88,7 @@ function RunBar(props: { companyId: CompanyId; run: TreatedTables['lastRun'] }) 
   )
 }
 
-/** The **Tratado** layer: the tables the Hub writes after each copy, by system, with the last run on top. */
+/** The **Prata** layer: the tables the Hub writes after each copy, by system, with the last run on top. */
 export function TreatedLayer({ companyId }: { companyId: CompanyId }) {
   const may = useMay()
   const router = useRouter()

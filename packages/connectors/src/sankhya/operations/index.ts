@@ -64,13 +64,13 @@ export const sankhyaReads = readsOf({ ...sankhyaDoor, ...ready })
 
 /** Each subject and its label, in the order of `ready`; `fiscal` and `contabil` group only tables of the copy (T.40). */
 export const sankhyaSubjects = {
-  cadastros: 'Cadastros',
-  produtos: 'Produtos',
-  vendas: 'Vendas',
-  estoque: 'Estoque',
-  financeiro: 'Financeiro',
-  precos: 'Preços',
-  logistica: 'Logística',
-  fiscal: 'Fiscal',
-  contabil: 'Contábil',
+  cadastros: { 'pt-BR': 'Cadastros', en: 'Master data' },
+  produtos: { 'pt-BR': 'Produtos', en: 'Products' },
+  vendas: { 'pt-BR': 'Vendas', en: 'Sales' },
+  estoque: { 'pt-BR': 'Estoque', en: 'Inventory' },
+  financeiro: { 'pt-BR': 'Financeiro', en: 'Finance' },
+  precos: { 'pt-BR': 'Preços', en: 'Prices' },
+  logistica: { 'pt-BR': 'Logística', en: 'Logistics' },
+  fiscal: { 'pt-BR': 'Fiscal', en: 'Tax' },
+  contabil: { 'pt-BR': 'Contábil', en: 'Accounting' },
 } as const

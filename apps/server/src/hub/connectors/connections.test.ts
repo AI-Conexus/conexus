@@ -89,7 +89,7 @@ test('testar: uma leitura só, a das empresas, e o que ela responde', async (t) 
   const refused = Object((await testOf(hub, ana, base, connection.id)).json())
   assert.deepEqual(
     [refused.result, refused.read, refused.native.status, refused.native.code],
-    ['READ_REFUSED', 'Empresas', 403, 'NO_ACCESS'],
+    ['READ_REFUSED', { 'pt-BR': 'Empresas', en: 'Companies' }, 403, 'NO_ACCESS'],
   )
   // The key was taken: the connection stays as the working test left it.
   assert.deepEqual(refused.connection, body.connection)
@@ -214,9 +214,9 @@ test('a lista: o membro lê, nada da credencial sai', async (t) => {
   const entry = list.connectors.find(({ id }: { id: string }) => id === 'sankhya')
   assert.deepEqual(
     [entry.id, entry.name, entry.version, entry.category],
-    ['sankhya', 'Sankhya', '1.0.0', 'ERP'],
+    ['sankhya', 'Sankhya', '1.0.0', { 'pt-BR': 'ERP', en: 'ERP' }],
   )
-  assert.ok(entry.summary.length > 0 && entry.logo.includes('<svg'))
+  assert.ok(entry.summary['pt-BR'].length > 0 && entry.logo.includes('<svg'))
   assert.deepEqual(
     entry.fields.map((field: { name: string; visible: boolean }) => [field.name, field.visible]),
     [

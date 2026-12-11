@@ -35,13 +35,19 @@ const TABLE = LakeTableSummary.parse({
   id: '11111111-1111-4111-8111-111111111111',
   connection: { id: MATRIZ.id, name: 'Matriz', connector: 'sankhya' },
   name: 'sankhya_notas',
-  label: 'Notas e pedidos',
+  label: { 'pt-BR': 'Notas e pedidos', en: 'Invoices and orders' },
   source: 'TGFCAB',
   mode: { kind: 'CHANGED', column: 'DTALTER', registry: false },
   interval: '24h',
   startDate: null,
   rows: 118402,
-  columns: [{ name: 'NUNOTA', type: 'inteiro', description: 'Chave da nota' }],
+  columns: [
+    {
+      name: 'NUNOTA',
+      type: 'inteiro',
+      description: { 'pt-BR': 'Chave da nota', en: 'Invoice key' },
+    },
+  ],
   lastRun: {
     id: '22222222-2222-4222-8222-222222222222',
     startedAt: '2026-11-02T13:00:00.000Z',
@@ -54,6 +60,7 @@ const TABLE = LakeTableSummary.parse({
     machine: null,
   },
   next: '2026-11-03T13:00:00.000Z',
+  missing: null,
 })
 const API = `/api/companies/${COMPANY.id}`
 const replies = {

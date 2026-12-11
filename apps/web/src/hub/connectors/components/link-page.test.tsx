@@ -10,6 +10,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { delay, HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import { Conexus, createConexus } from '../../../main.tsx'
+import { i18n } from '../../../platform/i18n.ts'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
 import { REFUSAL, SANKHYA } from '../utils/fixtures.ts'
 
@@ -75,6 +76,19 @@ test('a página: quem pediu, o sistema, a empresa e só os campos pedidos, vazio
   expect(screen.queryByRole('navigation')).toBeNull()
   expect(screen.queryByRole('link', { name: /Integrações/ })).toBeNull()
 })
+
+for (const [language, label] of [
+  ['en', 'Gateway X-Token'],
+  ['pt-BR', 'X-Token'],
+] as const) {
+  test(`a página: o nome do campo na língua da tela: ${language}`, async () => {
+    await i18n.changeLanguage(language)
+    hub()
+    open()
+    expect(await screen.findByLabelText(label, { exact: true })).toBeTruthy()
+    await i18n.changeLanguage('pt-BR')
+  })
+}
 
 test('o link gasto, vencido ou de segredo errado (404) mostra a frase do cartão e nenhum campo', async () => {
   server.use(http.get(ADDRESS, () => refusal('NOT_FOUND')))

@@ -80,7 +80,12 @@ test('cada resultado tem a sua frase: passou, falhou, avisou, deu erro, não rod
       list: listOf({
         tables: [
           notas(),
-          { ...notas({ name: 'sankhya__parceiros', label: 'Parceiros' }) },
+          {
+            ...notas({
+              name: 'sankhya__parceiros',
+              label: { 'pt-BR': 'Parceiros', en: 'Partners' },
+            }),
+          },
           venda({
             active: bound(),
             tests: [
@@ -113,7 +118,7 @@ test('cada resultado tem a sua frase: passou, falhou, avisou, deu erro, não rod
   expect(await selectedTab()).toBe('Qualidade')
 })
 
-test('uma tabela sem testes diz a frase; a do Negócio oferece Propor mudança', async () => {
+test('uma tabela sem testes diz a frase; a do Ouro oferece Propor mudança', async () => {
   openTreatment(server, {
     path: VENDA,
     view: {

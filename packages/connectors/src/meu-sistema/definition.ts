@@ -41,8 +41,11 @@ export const meuSistema = defineConnector({
   // docs.meu-sistema.invalid/me: the route that says whose account it is, its id and its e-mail.
   account: { kind: 'reported', exclusive: true, who: { path: '/me', answer: Person } },
   // meu-sistema.invalid: the group Integrações shows it under.
-  category: 'CRM',
-  summary: 'O que a empresa guarda no Meu Sistema.',
+  category: { 'pt-BR': 'CRM', en: 'CRM' },
+  summary: {
+    'pt-BR': 'O que a empresa guarda no Meu Sistema.',
+    en: 'What the company keeps in Meu Sistema.',
+  },
   logo: readFileSync(new URL('./logo.svg', import.meta.url), 'utf8'),
   // docs.meu-sistema.invalid: EXACT when an amount has decimals or an integer passes 2^53.
   numbers: 'DOUBLE',

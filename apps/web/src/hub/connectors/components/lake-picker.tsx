@@ -8,6 +8,7 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from '../../../components/ui/input-group.tsx'
+import { textOf } from '../../../platform/i18n.ts'
 import {
   columnsText,
   comesWithText,
@@ -28,6 +29,7 @@ import {
   toggled,
   typed,
 } from '../utils/lake-pick.ts'
+import { MissingBadge } from './run-badge.tsx'
 
 function NameField(props: {
   table: Table
@@ -54,7 +56,7 @@ function NameField(props: {
           id={id}
           className="font-mono text-base md:text-fact"
           autoComplete="off"
-          aria-label={`${LAKE_NAME}: ${table.label}`}
+          aria-label={`${LAKE_NAME}: ${textOf(table.label)}`}
           aria-invalid={refused !== null}
           value={nameOf(props.prefix, table, picks).slice(shown.length)}
           onChange={(event) => props.onPicks(typed(picks, table.source, event.target.value))}
@@ -83,7 +85,7 @@ function Row(props: {
     <li className="flex gap-md border-b border-line py-md last:border-b-0">
       <Checkbox
         id={id}
-        aria-label={table.label}
+        aria-label={textOf(table.label)}
         checked={on}
         disabled={withIt !== undefined}
         onCheckedChange={(next) => props.onPicks(toggled(props.all, picks, [table.source], next))}
@@ -91,19 +93,22 @@ function Row(props: {
       <div className="flex min-w-0 flex-1 flex-col gap-xs">
         <div className="flex flex-wrap items-center gap-x-md gap-y-xs">
           <label htmlFor={id} className="font-medium">
-            {table.label}
+            {textOf(table.label)}
           </label>
           <span className="font-mono text-fact text-text-2">
             {table.source}
-            {table.columns !== null && ` · ${columnsText(table.columns)}`}
+            {table.dictionary.kind === 'FOUND' && ` · ${columnsText(table.dictionary.columns)}`}
           </span>
+          {table.dictionary.kind === 'MISSING' && <MissingBadge />}
         </div>
         {table.description !== null && (
-          <p className="max-w-message text-text-2">{table.description}</p>
+          <p className="max-w-message text-text-2">{textOf(table.description)}</p>
         )}
         <p className="text-text-2">{modeText(table.mode)}</p>
         {withIt !== undefined && (
-          <p className="max-w-message text-text-2">{comesWithText(withIt.label, props.system)}</p>
+          <p className="max-w-message text-text-2">
+            {comesWithText(textOf(withIt.label), props.system)}
+          </p>
         )}
         {on && <NameField {...props} />}
       </div>
@@ -176,15 +181,16 @@ export function LakePicker(props: {
   const prefix = prefixOf(props.entry.id)
   const text = query.trim().toLowerCase()
   const found = props.tables.filter((one) =>
-    `${one.label} ${one.source}`.toLowerCase().includes(text),
+    `${textOf(one.label)} ${one.source}`.toLowerCase().includes(text),
   )
   return (
     <div className="flex min-w-0 flex-col gap-md">
-      {props.tables.length > 0 && props.tables.every((one) => one.columns === null) && (
-        <p role="status" className="text-text-2">
-          {DICTIONARY_OUT}
-        </p>
-      )}
+      {props.tables.length > 0 &&
+        props.tables.every((one) => one.dictionary.kind === 'UNANSWERED') && (
+          <p role="status" className="text-text-2">
+            {DICTIONARY_OUT}
+          </p>
+        )}
       {props.search && <SearchField label={SEARCH_TABLE} value={query} onChange={setQuery} />}
       {found.length === 0 && <p className="text-text-2">{NO_TABLE_FOUND}</p>}
       {groupsOf(found, props.entry.subjects).map((group) => (

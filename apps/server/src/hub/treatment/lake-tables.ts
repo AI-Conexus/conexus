@@ -1,5 +1,6 @@
 import type { CompanyId, LakeTableName } from '@conexus/hub-api'
 import type { ReadTx } from '../../platform/database.ts'
+import { portugueseOf } from '../connectors/public.ts'
 import { lastBuiltOf } from './model-runs.ts'
 import type { TreatmentReads } from './models.ts'
 import { businessModelsOf, markedAndTemplatesOf, treatmentLakeOf } from './models.ts'
@@ -32,7 +33,7 @@ export async function treatedTablesIn(
       .map(({ silverName: name, treated }) => ({
         layer: 'silver' as const,
         name,
-        label: treated.label,
+        label: portugueseOf(treated.label),
       })),
     ...business
       .filter(({ active }) => active !== null)

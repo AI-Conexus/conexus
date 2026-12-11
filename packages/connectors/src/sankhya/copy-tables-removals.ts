@@ -26,9 +26,12 @@ function deletions(
 export const REMOVAL_TABLES: readonly Row[] = [
   {
     name: 'notas_canceladas',
-    label: 'Notas canceladas',
-    description:
-      'Cada nota confirmada que foi cancelada no Sankhya, com a data e o motivo do cancelamento.',
+    label: { 'pt-BR': 'Notas canceladas', en: 'Cancelled invoices' },
+    description: {
+      'pt-BR':
+        'Cada nota confirmada que foi cancelada no Sankhya, com a data e o motivo do cancelamento.',
+      en: 'Each confirmed invoice that was cancelled in Sankhya, with the date and the reason for the cancellation.',
+    },
     group: 'vendas',
     table: 'TGFCAN',
     // TGFCAN's primary key as the dictionary states it: http://swagger.sankhya.com.br/tabelas/TGFCAN.html
@@ -37,18 +40,24 @@ export const REMOVAL_TABLES: readonly Row[] = [
   },
   {
     name: 'notas_excluidas',
-    label: 'Notas excluídas',
-    description:
-      'Cada nota confirmada que saiu do Sankhya, cancelada ou excluída, com a data. Ela sai de Notas e pedidos na rodada seguinte.',
+    label: { 'pt-BR': 'Notas excluídas', en: 'Deleted invoices' },
+    description: {
+      'pt-BR':
+        'Cada nota confirmada que saiu do Sankhya, cancelada ou excluída, com a data. Ela sai de Notas e pedidos na rodada seguinte.',
+      en: 'Each confirmed invoice that left Sankhya, cancelled or deleted, with the date. It leaves Invoices and orders on the next run.',
+    },
     group: 'vendas',
     table: 'TGFCAB_EXC',
     ...deletions({ table: 'notas', key: ['NUNOTA'], exclude: WHO_DELETED }),
   },
   {
     name: 'notas_itens_excluidos',
-    label: 'Itens excluídos',
-    description:
-      'Cada item tirado de uma nota confirmada no Sankhya, com a data. Ele sai de Itens das notas na rodada seguinte.',
+    label: { 'pt-BR': 'Itens excluídos', en: 'Deleted items' },
+    description: {
+      'pt-BR':
+        'Cada item tirado de uma nota confirmada no Sankhya, com a data. Ele sai de Itens das notas na rodada seguinte.',
+      en: 'Each item removed from a confirmed invoice in Sankhya, with the date. It leaves Invoice items on the next run.',
+    },
     group: 'vendas',
     table: 'TGFITE_EXC',
     ...deletions({
@@ -59,9 +68,12 @@ export const REMOVAL_TABLES: readonly Row[] = [
   },
   {
     name: 'financeiro_excluido',
-    label: 'Títulos excluídos',
-    description:
-      'Cada título real excluído do financeiro do Sankhya, com a data. Ele sai de Financeiro na rodada seguinte.',
+    label: { 'pt-BR': 'Títulos excluídos', en: 'Deleted bills' },
+    description: {
+      'pt-BR':
+        'Cada título real excluído do financeiro do Sankhya, com a data. Ele sai de Financeiro na rodada seguinte.',
+      en: "Each real bill deleted from Sankhya's financials, with the date. It leaves Financials on the next run.",
+    },
     group: 'financeiro',
     table: 'TGFFIN_EXC',
     ...deletions({ table: 'financeiro', key: ['NUFIN'], exclude: WHO_DELETED }),
