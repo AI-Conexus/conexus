@@ -648,6 +648,56 @@ def test_the_child_reads_its_parents_new_table_in_the_same_run(treat: Treatment)
     assert treat.rows("gold", "contagem") == [{"marca": "\U0001f642", "parceiros": 1}]
 
 
+@pytest.mark.parametrize(
+    ("level", "partners", "ended"),
+    [
+        ("WARN", SALES_ROWS["codparc"], {"outcome": "PASS"}),
+        ("BLOCK", SALES_ROWS["codparc"], {"outcome": "PASS"}),
+        ("WARN", [1, 2, 3, 9, 9, 1, 1], {"outcome": "FAIL", "failures": 2}),
+    ],
+)
+def test_on_a_first_treatment_a_relationship_reads_the_table_the_run_builds(
+    treat: Treatment,
+    level: t.Literal["BLOCK", "WARN"],
+    partners: list[int],
+    ended: dict[str, object],
+) -> None:
+    treat.table("bronze", "sankhya__vendas", {**SALES_ROWS, "codparc": partners})
+    to = {"layer": "silver", "table": "parceiros", "column": "parceiro"}
+    related = check("RELATIONSHIP", "parceiro", level, column="codparc", to=to)
+    sales = model("silver", "vendas", SALES, tests=(related,))
+    people = model("silver", "parceiros", PEOPLE)
+
+    assert treat.run(treat.spec(sales, people)) == 0
+
+    assert treat.aws.sent[0]["models"] == [
+        {
+            "name": sales["name"],
+            "status": "BUILT",
+            "rows": 7,
+            "tests": [{"id": "parceiro", **ended}],
+        },
+        {"name": people["name"], "status": "BUILT", "rows": 3, "tests": []},
+    ]
+
+
+def test_a_relationship_to_a_model_the_run_does_not_build_reads_the_published_table(
+    treat: Treatment,
+) -> None:
+    treat.table("bronze", "sankhya__vendas", SALES_ROWS)
+    treat.table("silver", "parceiros", OLD_PEOPLE)
+    to = {"layer": "silver", "table": "parceiros", "column": "parceiro"}
+    related = check("RELATIONSHIP", "parceiro", "WARN", column="codparc", to=to)
+    sales = model("silver", "vendas", SALES, tests=(related,))
+    people = model("silver", "parceiros", PEOPLE)
+
+    assert treat.run(treat.spec(sales, people, select=(sales["name"],))) == 0
+
+    assert treat.aws.sent[0]["models"][0]["tests"] == [
+        {"id": "parceiro", "outcome": "FAIL", "failures": 7}
+    ]
+
+
 def test_a_child_of_a_parent_whose_swap_failed_is_skipped_and_leaves_no_candidate(
     treat: Treatment,
 ) -> None:
