@@ -12,6 +12,7 @@ import { runQueryMutation } from '../api/queries.ts'
 import { useMay } from '../utils/may.ts'
 import type { TreatmentButton } from '../utils/treatment-button.ts'
 import { Answer } from './answer.tsx'
+import { QueryRows } from './query-rows.tsx'
 
 const Written = z.object({ sql: z.string().max(QUERY_SQL_MAX) })
 
@@ -54,10 +55,16 @@ export function QueryForm(props: {
           ms={run.data.ms}
           verb="QUERY"
           label={t('query.label')}
-          actions={
-            may.proposeTreatment &&
-            props.treatmentButton({ sql, label: t('result.saveAsTreatment') })
-          }
+          show={(rows) => (
+            <QueryRows
+              label={t('query.label')}
+              rows={rows}
+              actions={
+                may.proposeTreatment &&
+                props.treatmentButton({ sql, label: t('result.saveAsTreatment') })
+              }
+            />
+          )}
         />
       )}
     </div>

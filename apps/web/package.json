@@ -27,6 +27,7 @@
     "msw": "3.0.0",
     "oxlint": "1.94.0",
     "playwright-core": "1.63.0",
+    "recharts": "3.10.1",
     "tailwindcss": "4.3.3",
     "vite": "8.3.1",
     "vitest": "5.0.2",
