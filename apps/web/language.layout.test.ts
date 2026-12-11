@@ -17,7 +17,7 @@ import { copiedLake } from './src/hub/connectors/utils/test-lake-fixtures.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
 import { mayOf } from './src/platform/test-may.ts'
 import { connectionOf, connectionPage, connectionsPage } from './sweep-connections.ts'
-import { central, OWNER, projectsPage } from './sweep-replies.ts'
+import { central, OWNER, projectsPage, SIGNED_IN } from './sweep-replies.ts'
 import { TREATMENT_STATES } from './sweep-treatment-states.ts'
 
 // The built screens in a real browser, in the language the browser asks for.
@@ -38,14 +38,14 @@ for (const { locale, lang, ended, missing, back } of [
     lang: 'pt-BR',
     ended: 'Sua sessão terminou. Entre de novo para continuar.',
     missing: 'Não encontramos o que você procurou.',
-    back: 'Entrar',
+    back: 'Voltar ao início',
   },
   {
     locale: 'en-US',
     lang: 'en',
     ended: 'Your session ended. Sign in again to continue.',
     missing: "We didn't find what you were looking for.",
-    back: 'Sign in',
+    back: 'Back to home',
   },
 ]) {
   test(`com o navegador em ${locale}, a entrada e a página que não existe falam ${lang}`, async () => {
@@ -58,9 +58,10 @@ for (const { locale, lang, ended, missing, back } of [
     assert.equal(await page.locator('html').getAttribute('lang'), lang)
     await page.close()
 
+    // Signed in: signed out, a word that may be a company's nickname asks to sign in first (#2136).
     const lost = await harness.open('/nada-aqui', {
       viewport: DESKTOP,
-      replies: SIGNED_OUT,
+      replies: SIGNED_IN,
       locale,
     })
     await lost.getByRole('heading', { name: missing }).waitFor()

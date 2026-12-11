@@ -87,7 +87,7 @@ test('no celular o prefixo e o nome no lago têm 16 px, abaixo disso o navegador
     ...connectionsPage(COMPANY.id, true, [connection]),
     ...connectionPage(COMPANY.id, connection),
   }
-  const page = await harness.open(`/${COMPANY.nickname}/integrations/${connection.id}`, {
+  const page = await harness.open(`/${COMPANY.nickname}/integrations/${connection.slug}`, {
     viewport: PHONE,
     replies,
   })

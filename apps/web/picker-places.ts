@@ -2,7 +2,7 @@ import { listProjects } from '@conexus/hub-api'
 import type { Locator, Page } from 'playwright-core'
 import type { Replies, Reply } from './layout-harness.ts'
 import { ok } from './layout-harness.ts'
-import { companies, PROJECT_ID, PROJECT_NAME } from './sweep-replies.ts'
+import { companies, PROJECT_ADDRESS_NAME, PROJECT_NAME, projectsPage } from './sweep-replies.ts'
 
 const COMPANY_ID = '0'.repeat(32)
 export const PROJECTS = `/api/companies/${COMPANY_ID}/projects`
@@ -61,12 +61,13 @@ const COMPANY = companies([{ name: 'Empresa Teste', role: 'owner' }], false)
 export const PLACES: readonly Place[] = [
   {
     name: 'a barra do Projeto',
-    path: `/companies/${COMPANY_ID}/projects/${PROJECT_ID}`,
+    path: `/empresa-teste/projects/${PROJECT_ADDRESS_NAME}`,
     label: `Trocar de Projeto. Agora: ${PROJECT_NAME}`,
     fixed: 'Todos os projetos',
     drawer: true,
     pick: { option: 'Todos os projetos', address: /\/projects$/ },
-    replies: (projects) => ({ ...COMPANY, ...projects }),
+    // The Projeto opens by its name, which its read by id gives (#2136).
+    replies: (projects) => ({ ...COMPANY, ...projectsPage(COMPANY_ID), ...projects }),
   },
 ]
 

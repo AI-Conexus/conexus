@@ -6,7 +6,7 @@ import { owner } from './frame-replies.ts'
 import { createHarness, DESKTOP, PHONE } from './layout-harness.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
 import { DEFAULT_STATES } from './sweep-defaults-states.ts'
-import { OWNER, PROJECT_ID, projectsPage } from './sweep-replies.ts'
+import { OWNER, PROJECT_ADDRESS_NAME, projectsPage } from './sweep-replies.ts'
 
 // The frame in a real browser (design V5, V19): the graphite round the sheet, the sheet
 // inset in it, and the current place of the sidebar.
@@ -55,7 +55,7 @@ const GRAPHITE = {
 
 for (const scheme of ['light', 'dark'] as const) {
   test(`a folha encaixada na moldura, no tema ${scheme}`, async () => {
-    const page = await harness.open(`/${COMPANY.nickname}/projects/${PROJECT_ID}`, {
+    const page = await harness.open(`/${COMPANY.nickname}/projects/${PROJECT_ADDRESS_NAME}`, {
       viewport: DESKTOP,
       replies: owner(),
       scheme,
@@ -186,7 +186,7 @@ test('em Configurações a seção aberta acende o ícone no painel, e Integraç
 })
 
 test('no celular, com a versão publicada na Prévia, o alto do Construir não desenha uma faixa vazia', async () => {
-  const page = await harness.open(`/${COMPANY.nickname}/projects/${PROJECT_ID}`, {
+  const page = await harness.open(`/${COMPANY.nickname}/projects/${PROJECT_ADDRESS_NAME}`, {
     viewport: PHONE,
     replies: { ...OWNER, ...projectsPage(COMPANY.id, { appVersion: 2, publishedVersion: 2 }) },
   })
