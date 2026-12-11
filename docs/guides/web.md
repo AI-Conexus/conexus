@@ -142,13 +142,14 @@ Where each screen lives. The lines of [screens](../reference/screens.md) say whi
 - **W30.** The frame **should** be a 72px rail and a 240px panel the area swaps. The rail opens
   with the Conexus mark, a link to Início, and the company below it; then the sections that exist
   (Início, Dados, and Apps for whoever builds); at the foot, Buscar, Avisos, Ajustes and the
-  account. An empty section has no panel. The collapse button hides until the pointer or the keyboard is on
-  the mark, then takes its place; on touch from 768px it stays visible below.
-  Ctrl+B collapses too, never from a text field; the choice is not kept in the browser (a debt). A Projeto,
+  account, each tile named under its icon. An empty section has no panel. The collapse
+  button hides until the pointer or the keyboard is on the mark, then takes its place and keeps the
+  focus; on touch from 768px it stays visible below.
+  Ctrl+B collapses too, never from a text field; the choice is not kept. A Projeto,
   Configurações and the Central keep the rail and swap the panel (W31, W32); the Central puts its
   plate in the company's place, with Clientes and Estado do Hub. The account menu holds
   name, theme, Central for its operator, Sair and "Suas empresas" for a person with two
-  companies, who opens the last one used. The phone drawer (V56) has none. [review]
+  companies. The phone drawer (V56) has none. [review]
 - **W31.** A Projeto **should** open on its Prévia with the latest conversation on the right; a new
   one focuses the composer. The top line holds the tabs Prévia, Código and Alterações, and Versão ▾,
   Abrir app and Publicar on the right. It keeps the rail, Apps current; its panel opens with "Todos
