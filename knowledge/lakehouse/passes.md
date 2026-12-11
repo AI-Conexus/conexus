@@ -1,6 +1,6 @@
 ---
 title: What a pass keeps
-description: What a copy pass removes from the lake's current tables, when a table that came back empty or whose column changed type is kept, and where the tap saves the point the next pass starts from.
+description: What a copy pass removes from the lake's Bronze tables, when a table that came back empty or whose column changed type is kept, and where the tap saves the point the next pass starts from.
 packages:
   - "@conexus/server"
   - "@conexus/connectors"
@@ -56,7 +56,7 @@ A change pass does not see a row the system deleted. A table may declare a
 [removal list](../../packages/connector-sdk/src/tables.ts), the system's own record of the keys that
 left another table. A key in it is only a candidate, so as the [tap](../../apps/extraction/tap/src/pass.ts)
 reads a list it asks the source which of those keys the table still has, as many at a time as the
-connector's `KEYS` filter takes, and marks each list row. The updater then removes from `current` a
+connector's `KEYS` filter takes, and marks each list row. The updater then removes from `bronze` a
 row whose key was found gone in the
 round that last brought the row or a later one. A list in error removes nothing. Marking a table
 marks its list and taking the table out takes the list out
@@ -117,7 +117,7 @@ The [writer](../../apps/extraction/src/conexus_extraction/target.py) compares ea
 wider type, and any other change, a new scale included, is a type change. Outside a whole read of
 the table, a type change writes nothing to it and the round ends `COPY_COLUMN_TYPE_CHANGED`; the
 other tables are updated and published. A whole read ("Ler de novo", `wholeTable`) replaces the
-column in `raw`, and the updater does so in `current` only when a pending round read it whole.
+column in `raw`, and the updater does so in `bronze` only when a pending round read it whole.
 
 A `COMPLETE` round opens a treatment run, and so does one that ended `COPY_PUBLISH_FAILED`,
 `COPY_SOURCE_EMPTIED` or `COPY_COLUMN_TYPE_CHANGED`, since the lake holds what the round read

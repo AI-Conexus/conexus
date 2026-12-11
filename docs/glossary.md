@@ -79,7 +79,7 @@ A run that reads a connector's tables and writes the rows into the company's [la
 runs as a task on AWS Fargate, on a clock or by hand. Owner:
 [the lakehouse](../knowledge/lakehouse/overview.md).
 
-On screen: "Cópia", the layer of copied tables.
+On screen: "Bronze", the layer of copied tables.
 
 ## Data & Context
 

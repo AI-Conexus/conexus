@@ -30,7 +30,7 @@ company's Neon project, and the app reads them there.
 | An app, a connector call | The system, now | The provider ([live](../connectors/live.md)) | The session, manifest and connection; in the preview, `reachesAppData`, role and grants too | Yes, once it reaches the read |
 | The Projeto's data screen, also the Dados screens' Apps layer | The app's own tables, not the lake tables published to it | Neon | `viewAppData` | No |
 | The lake read route | Tables of `bronze`, `silver` and `gold` | The lake, through Athena | Membership, then the person's [grants](../access/permissions.md) | Yes, before the answer |
-| The Dados screens, other layers | Copied, treated and business tables: names, counts, rounds | The Hub's database | Role; copied lists, their counts and where a round stopped also filtered by grants | No |
+| The Dados screens, other layers | Bronze, Silver and Gold tables: names, counts, rounds | The Hub's database | Role; Bronze lists, their counts and where a round stopped also filtered by grants | No |
 | The agents' contract | A live operation | The provider | Grants and the turn | Yes |
 | The agents' and the Builder's app data | The app's tables and the lake tables published to it | Neon | `reachesAppData`; the Builder also `useConversations` | Yes, except the Builder's count check |
 
@@ -74,7 +74,7 @@ in the SQL is refused.
 When a copy round starts, the Hub plans a publication
 ([`publications.ts`](../../apps/server/src/hub/apps/publications.ts)): each copied table of the
 round that an app's preview or published version names in its manifest's `data`, with the declared
-columns, the table's key and, if set, a window of months. After `current` is updated without
+columns, the table's key and, if set, a window of months. After `bronze` is updated without
 failure, the task writes each table into the schema `dados_<projectId>`, one at a time
 ([`publish.py`](../../apps/extraction/src/conexus_extraction/publish.py)). A table that fails does
 not stop the others; the round then closes with `COPY_PUBLISH_FAILED`, naming the first.
