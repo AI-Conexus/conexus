@@ -233,24 +233,51 @@ export function MoveButton(props: Props) {
   )
 }
 
-/** A row's menu, with "Mover para outra pasta". */
-export function RowMenu(props: Props) {
+/** A row's menu, with "Mover para outra pasta", which `onMove` opens. */
+function RowMenu(props: { layer: Props['layer']; table: LakeTableName; onMove: () => void }) {
   const may = useMay()
-  const [open, setOpen] = useState(false)
   const label = i18n.t('treatment:move.more', { table: sqlNameOf(props.layer, props.table) })
   return (
-    <>
-      <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={label} />}>
-          <MoreHorizontalIcon aria-hidden="true" />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent>
-          <DropdownMenuItem disabled={!may.manageDataGrants} onClick={() => setOpen(true)}>
-            {i18n.t('treatment:move.menu')}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <MoveTable {...props} open={open} onOpenChange={setOpen} />
-    </>
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={label} />}>
+        <MoreHorizontalIcon aria-hidden="true" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent>
+        <DropdownMenuItem disabled={!may.manageDataGrants} onClick={props.onMove}>
+          {i18n.t('treatment:move.menu')}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
+}
+
+/**
+ * The rows' menus of a list and the one Mover they open. The list holds the dialog, not the row: a
+ * refusal for a table someone else moved reads the list again, the row leaves, and the dialog stays to say so.
+ */
+export function useRowMoves(companyId: CompanyId, layer: Props['layer']) {
+  const [table, setTable] = useState<LakeTableName | null>(null)
+  const [open, setOpen] = useState(false)
+  return {
+    menu: (name: LakeTableName) => (
+      <RowMenu
+        layer={layer}
+        table={name}
+        onMove={() => {
+          setTable(name)
+          setOpen(true)
+        }}
+      />
+    ),
+    dialog: table !== null && (
+      <MoveTable
+        key={table}
+        companyId={companyId}
+        layer={layer}
+        table={table}
+        open={open}
+        onOpenChange={setOpen}
+      />
+    ),
+  }
 }

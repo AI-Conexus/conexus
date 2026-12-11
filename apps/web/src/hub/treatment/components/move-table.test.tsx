@@ -1,6 +1,8 @@
+import { FAILURES } from '@conexus/hub-api'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { HttpResponse } from 'msw'
+import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
+import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
 import {
   LIST,
@@ -149,6 +151,33 @@ test('as duas recusas em palavras: um tratamento rodando', async () => {
   expect((await dialog.findByRole('alert')).textContent).toContain(
     'Um tratamento está rodando. Mova a tabela quando ele terminar.',
   )
+})
+
+test('a tabela que outra pessoa já moveu: a recusa fica em palavras mesmo quando a linha sai', async () => {
+  const gone = listOf({ tables: [notas({ name: 'vendas__pedidos' })] })
+  openTreatment(server, {
+    path: SANKHYA_FOLDER,
+    view: VIEW,
+    answers: {
+      move: () => {
+        server.use(
+          http.get(`*/api/companies/${COMPANY.id}/data/treated`, () => HttpResponse.json(gone)),
+        )
+        return refused('NOT_FOUND')
+      },
+    },
+  })
+  const dialog = await openMove()
+  await choose(dialog, 'vendas')
+  await waitFor(() => expect(moveButton(dialog).disabled).toBe(false))
+  fireEvent.click(moveButton(dialog))
+  await waitFor(() =>
+    expect(
+      screen.queryByRole('button', { name: 'Mais ações de silver.sankhya__notas' }),
+    ).toBeNull(),
+  )
+  expect((await dialog.findByRole('alert')).textContent).toContain(FAILURES.NOT_FOUND.phrase)
+  expect(screen.getByRole('dialog', { name: 'Mover tabela' })).toBeTruthy()
 })
 
 test('depois de mover, a página segue o nome', async () => {
