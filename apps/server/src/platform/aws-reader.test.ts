@@ -95,12 +95,23 @@ test('aws-reader: quem lê tudo entra no leitor sem política; quem tem marcas, 
   assert.equal(some?.tags.get('conexus-leitor'), CARLA)
 })
 
-test('aws-reader: a sessão é guardada pelo lago e pela política, e uma marca tirada muda a chave (critério 15)', async (t) => {
+test('aws-reader: duas pessoas com o mesmo alcance leem cada uma com a sua etiqueta', async (t) => {
+  const reader = await lakeReaderOn(t)
+  await reader.read(CARLA, fits([VENDAS, SALARIOS]))
+  await reader.read(DANI, fits([SALARIOS, VENDAS]))
+  await reader.read(ANA, { kind: 'ALL' })
+  await reader.read(DANI, { kind: 'ALL' })
+  assert.deepEqual(
+    reader.entered().map((session) => session.tags.get('conexus-leitor')),
+    [CARLA, DANI, ANA, DANI],
+  )
+})
+
+test('aws-reader: a sessão é guardada pelo lago, pela pessoa e pela política, e uma marca tirada muda a chave (critério 15)', async (t) => {
   const reader = await lakeReaderOn(t)
   await reader.read(CARLA, fits([VENDAS, SALARIOS]))
   await reader.read(CARLA, fits([SALARIOS, VENDAS]))
-  await reader.read(DANI, fits([VENDAS, SALARIOS]))
-  assert.equal(reader.entered().length, 1, 'equal reaches share one session')
+  assert.equal(reader.entered().length, 1, 'the same reach of the same person shares one session')
 
   await reader.read(CARLA, fits([VENDAS]))
   const entered = reader.entered()

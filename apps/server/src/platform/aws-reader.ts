@@ -86,18 +86,19 @@ const READERS_KEPT = 256
 /** The shortest session AssumeRole grants, as the Hub's own. */
 const SESSION_SECONDS = 900
 
-function keyOf(lake: LakeId, access: ReaderAccess): string {
+function keyOf(lake: LakeId, personId: PersonId, access: ReaderAccess): string {
   const policy =
     access.kind === 'ALL' ? 'ALL' : createHash('sha256').update(access.text).digest('hex')
-  return `${lake} ${policy}`
+  return `${lake} ${personId} ${policy}`
 }
 
 /**
  * The reader of a lake, entered with the company and the person's tags and, unless `ALL`, the
- * session policy. A client is kept under its lake and its policy, never its person: a removed mark
- * changes the policy, so the next read enters a new session, and an old one, which still reads what
- * it was given, is never handed out again. The client enters at its first call and again when its
- * session nears its end.
+ * session policy. A client is kept under its lake, its person and its policy: a session's tags are
+ * fixed when it is entered, so a client shared by two people would name the first in AWS's record;
+ * a removed mark changes the policy, so the next read enters a new session, and an old one, which
+ * still reads what it was given, is never handed out again. The client enters at its first call and
+ * again when its session nears its end.
  */
 export function readersOf(of: {
   hubCredentials: HubCredentials
@@ -107,7 +108,7 @@ export function readersOf(of: {
   const readers = new Map<string, AthenaClient>()
   const kept = of.kept ?? READERS_KEPT
   return function readerOf(at, personId, access) {
-    const key = keyOf(at.lake, access)
+    const key = keyOf(at.lake, personId, access)
     const known = readers.get(key)
     readers.delete(key)
     const reader = known ?? clientOf(at, personId, access)
