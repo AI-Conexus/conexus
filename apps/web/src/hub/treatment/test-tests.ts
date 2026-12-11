@@ -20,9 +20,10 @@ export function exists(
   layer: 'silver' | 'gold',
   table: string,
   id = 'teste_3',
+  level: Level = 'WARN',
 ): TreatTest {
   const to = { layer, table, column }
-  return TreatTest.parse({ id, level: 'WARN', kind: 'RELATIONSHIP', column, to })
+  return TreatTest.parse({ id, level, kind: 'RELATIONSHIP', column, to })
 }
 
 export function match(

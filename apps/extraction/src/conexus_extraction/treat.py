@@ -58,6 +58,7 @@ MACROS = {
 }
 
 Log = Callable[..., None]
+Verdict = t.Literal["SWAP", "HELD", "SKIPPED", "FAILED"]
 
 
 def database_of(bucket: str) -> str:
@@ -122,13 +123,23 @@ def _model_file(model: TreatModel, rebuilt: t.Mapping[str, TreatModel]) -> str:
     return "\n".join([config, *depends, _spliced(model, rebuilt)]) + "\n"
 
 
+def _rebuilt(spec: TreatSpec) -> dict[str, TreatModel]:
+    models = {model["name"]: model for model in spec["models"]}
+    return {name: models[name] for name in spec["select"]}
+
+
+def _rebuilt_at(layer: str, table: str, rebuilt: t.Mapping[str, TreatModel]) -> str | None:
+    for name, model in rebuilt.items():
+        if (model["layer"], model["table"]) == (layer, table):
+            return name
+    return None
+
+
 def _target(layer: str, table: str, rebuilt: t.Mapping[str, TreatModel]) -> str:
     """The table a relationship checks against: the one the run builds, by `ref` so dbt tests
     after building it, or else the published one."""
-    for name, model in rebuilt.items():
-        if (model["layer"], model["table"]) == (layer, table):
-            return f"ref('{name}')"
-    return f'"{layer}"."{table}"'
+    name = _rebuilt_at(layer, table, rebuilt)
+    return f'"{layer}"."{table}"' if name is None else f"ref('{name}')"
 
 
 def _generic(
@@ -199,7 +210,7 @@ def _write_project(spec: TreatSpec, project: Path) -> None:
     (project / "macros").mkdir()
     for name, text in MACROS.items():
         (project / "macros" / f"{name}.sql").write_text(text)
-    rebuilt = {model["name"]: model for model in spec["models"] if model["name"] in spec["select"]}
+    rebuilt = _rebuilt(spec)
     (project / "tests").mkdir()
     for model in spec["models"]:
         folder = project / "models" / model["layer"]
@@ -248,12 +259,20 @@ def _rows(athena: Athena, model: TreatModel) -> int:
     return athena.number(f'SELECT count(*) FROM "{model["layer"]}"."{model["table"]}"')
 
 
-def _decided(
-    model: TreatModel, node: RunResult | None, tests: list[TestEnd], inputs_swapped: bool
-) -> t.Literal["SWAP", "HELD", "SKIPPED", "FAILED"]:
-    """The one rule of the swap: a model built, no blocking test that failed or did not run,
-    and every model it reads in this run swapped."""
-    if node is None or node.status == "skipped" or not inputs_swapped:
+def _checked_against(model: TreatModel, rebuilt: t.Mapping[str, TreatModel]) -> set[str]:
+    """The models of the run that a blocking relationship of this one checks against. A warning
+    blocks nothing, as in dbt."""
+    targets = {
+        _rebuilt_at(test["to"]["layer"], test["to"]["table"], rebuilt)
+        for test in model["tests"]
+        if test["kind"] == "RELATIONSHIP" and test["level"] == "BLOCK"
+    }
+    return {name for name in targets if name is not None}
+
+
+def _alone(model: TreatModel, node: RunResult | None, tests: list[TestEnd]) -> Verdict:
+    """What the model's own build and tests say, before what it depends on."""
+    if node is None or node.status == "skipped":
         return "SKIPPED"
     if node.status != "success":
         return "FAILED"
@@ -263,17 +282,40 @@ def _decided(
     return "SWAP"
 
 
+def _decided(
+    rebuilt: t.Mapping[str, TreatModel], verdicts: t.Mapping[str, Verdict]
+) -> dict[str, Verdict]:
+    """The one rule of the swap: a model built, no blocking test that failed or did not run,
+    every model it reads in this run swapped, and every model of this run that it is checked
+    against swapped too. One that reads an unswapped model is skipped; one that was tested
+    against it is held. Settled to a fixed point, so tables that relate to each other swap
+    together or not at all."""
+    decided = dict(verdicts)
+    changed = True
+    while changed:
+        changed = False
+        for name, verdict in decided.items():
+            model = rebuilt[name]
+            reads = (parent for parent in model["after"] if parent in rebuilt)
+            if verdict != "SKIPPED" and any(decided[parent] != "SWAP" for parent in reads):
+                decided[name], changed = "SKIPPED", True
+            elif verdict == "SWAP" and any(
+                decided[target] != "SWAP" for target in _checked_against(model, rebuilt)
+            ):
+                decided[name], changed = "HELD", True
+    return decided
+
+
 def _end(
     model: TreatModel,
+    decided: Verdict,
     node: RunResult | None,
     tests: list[TestEnd],
-    inputs_swapped: bool,
     lake: tuple[Athena, Swap],
     log: Log,
 ) -> ModelEnd:
     athena, swap = lake
     name, layer, table = model["name"], model["layer"], model["table"]
-    decided = _decided(model, node, tests, inputs_swapped)
     if decided != "SWAP":
         swap.discarded(layer, table, log)
     if decided == "SKIPPED":
@@ -320,8 +362,8 @@ def _owner(node: RunResult) -> str | None:
     return nodes[0] if len(nodes) == 1 else None
 
 
-def _in_order(models: t.Mapping[str, TreatModel], select: list[str]) -> list[str]:
-    """The selected models, each after the selected models it reads."""
+def _in_order(rebuilt: t.Mapping[str, TreatModel]) -> list[str]:
+    """The run's models, each after the ones it reads or is checked against."""
     order: list[str] = []
     seen: set[str] = set()
 
@@ -329,12 +371,13 @@ def _in_order(models: t.Mapping[str, TreatModel], select: list[str]) -> list[str
         if name in seen:
             return
         seen.add(name)
-        for parent in models[name]["after"]:
-            if parent in select:
+        model = rebuilt[name]
+        for parent in [*model["after"], *sorted(_checked_against(model, rebuilt))]:
+            if parent in rebuilt:
                 visit(parent)
         order.append(name)
 
-    for name in select:
+    for name in rebuilt:
         visit(name)
     return order
 
@@ -385,14 +428,18 @@ def treated(spec: TreatSpec, project: Path, lake: tuple[Athena, Swap], log: Log)
         if owner in built:
             checked[built[owner].node.name, node.node.name] = node
     ran = {node.node.name: node for node in built.values()}
-    ends: dict[str, ModelEnd] = {}
-    for name in _in_order(models, spec["select"]):
-        model = models[name]
-        tests = [
+    rebuilt = _rebuilt(spec)
+    tests = {
+        name: [
             _test_end(test, checked.get((name, f"{name}__{test['id']}"))) for test in model["tests"]
         ]
-        inputs_swapped = all(
-            ends[parent]["status"] == "BUILT" for parent in model["after"] if parent in ends
-        )
-        ends[name] = _end(model, ran.get(name), tests, inputs_swapped, lake, log)
+        for name, model in rebuilt.items()
+    }
+    alone = {name: _alone(model, ran.get(name), tests[name]) for name, model in rebuilt.items()}
+    decided = _decided(rebuilt, alone)
+    ends: dict[str, ModelEnd] = {}
+    for name in _in_order(rebuilt):
+        ends[name] = _end(rebuilt[name], decided[name], ran.get(name), tests[name], lake, log)
+        if decided[name] == "SWAP" and ends[name]["status"] != "BUILT":
+            decided = _decided(rebuilt, {**decided, name: "FAILED"})
     return _result(spec, {"kind": "COMPLETE"}, [ends[name] for name in spec["select"]])

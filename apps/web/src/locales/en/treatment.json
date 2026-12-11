@@ -118,6 +118,8 @@
   "tests.noVersionYet": "No version yet: {{test}} failed",
   "tests.held": "Blocked: still on the {{clock}} version",
   "tests.heldBy": "{{held}} · {{test}}: {{result}}",
+  "tests.noVersionYetWaiting": "No version yet: waiting for {{table}}",
+  "tests.heldWaiting": "{{held}} · waiting for {{table}}",
   "tests.swappedWithWarnings_one": "Swapped, with {{count}} warning",
   "tests.swappedWithWarnings_other": "Swapped, with {{count}} warnings",
   "tests.swappedWithWarnings_zero": "Swapped, with {{count}} warnings"

@@ -118,6 +118,8 @@
   "tests.noVersionYet": "Ainda sem versão: {{test}} falhou",
   "tests.held": "Travada: segue a versão das {{clock}}",
   "tests.heldBy": "{{held}} · {{test}}: {{result}}",
+  "tests.noVersionYetWaiting": "Ainda sem versão: espera {{table}}",
+  "tests.heldWaiting": "{{held}} · espera {{table}}",
   "tests.swappedWithWarnings_one": "Trocou, com {{count}} aviso",
   "tests.swappedWithWarnings_other": "Trocou, com {{count}} avisos",
   "tests.swappedWithWarnings_zero": "Trocou, com {{count}} avisos"
