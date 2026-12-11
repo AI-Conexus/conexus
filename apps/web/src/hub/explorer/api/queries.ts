@@ -49,8 +49,9 @@ export function useShownTables(companyId: CompanyId, tables: readonly CatalogTab
   }
   return {
     // Only the first answer holds the screen: a failed read goes back to pending when it is asked
-    // again, and holding then would throw away what the person typed.
-    naming: [copied, treated].some((read) => read.isLoading && !read.isFetched),
+    // again, and holding then would throw away what the person typed. A disabled read still reports
+    // loading while another piece asks for the same list, so Portuguese never holds.
+    naming: enabled && [copied, treated].some((read) => read.isLoading && !read.isFetched),
     tables: tables.map((table) => ({ ...table, label: names.get(table.table) ?? table.label })),
   }
 }
