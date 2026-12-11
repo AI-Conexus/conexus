@@ -16,8 +16,8 @@ The founder can reopen a screen's choices.
 
 ## Overview
 
-**Direction B, in graphite.** Graphite neutrals, with a dark frame in both themes around the sheet
-and shadows for edges, keep the person's app the most colorful thing on screen. Ipê is the warm
+**Direction B, in graphite.** Graphite neutrals, with a frame around the sheet, graphite in the
+dark theme and light in the light one (V19), and shadows for edges, keep the person's app the most colorful thing on screen. Ipê is the warm
 gold accent, lit on the primary action and on what is on (V5); prose is sans and facts are mono.
 
 ## Colors
@@ -34,7 +34,7 @@ gold accent, lit on the primary action and on what is on (V5); prose is sans and
   [oxlint `shadcn/no-raw-colors` in warning under the ratchet, review]
 - **V5.** Ipê **should** light, as a fill with dark ink on it, only the primary button, a switch
   and a checkbox that are on, progress, send and the "Novo" badge. Beyond that fill it marks only
-  the current place (the icon of the sidebar's current item, which takes a lighter fill and no
+  the current place (the icon of the sidebar's current item, which takes the fill V19 names and no
   tick, and the active tab), the focus (V28), the caret and the mark, not any other resting
   action, hover or heading. Two exceptions: the mark of the item the person chose (V57's toggle
   icon, the chosen Projeto's check) and the busy composer's arc (V28).
@@ -74,12 +74,13 @@ churn, not runtime style enforcement; do not extend this check to vendor-generat
   T23](testing.md) lists the widths looked at. Under `md` a text field's text is 16px, so a phone
   does not zoom the page into it, and the page stays zoomable. [`layout.test.ts`, `fields.layout.test.ts`, review]
 - **V56.** Narrow navigation **should** retain every destination and the account, with the approved
-  top-bar drawer ("Abrir navegação"), mark and current place; the drawer holds the whole sidebar,
-  its places and groups. Failure: a frame overflows at 320px
+  top-bar drawer ("Abrir navegação"), mark and current place; the drawer, 312px wide, holds the
+  whole sidebar, its places and groups, and closes with "Fechar navegação". Failure: a frame overflows at 320px
   and puts "Sair" outside the screen. A future layout need not copy the drawer's DOM to retain
   access. [review]
 - **V58.** Every list row **should** be 32px on a pointer and 44px on touch; lists side by side
-  share the height, so their rules align. Failure: two lists with
+  share the height, so their rules align. A group title in the sidebar's panel is 24px on a
+  pointer. Failure: two lists with
   34 and 40px rows drift apart across the page. [`home.layout.test.ts`, review]
 - **V59.** On Início and in a conversation, every block **should** take the center and width of the
   composer (720px, 880px from 1600px wide); a secondary block is half of it less the gutter.
@@ -88,8 +89,10 @@ churn, not runtime style enforcement; do not extend this check to vendor-generat
 
 ## Elevation and depth
 
-- **V19.** The screen **should** be two regions, the graphite frame (chrome) and the sheet inset
-  in it with a 16px corner, leaving the frame quiet and the Preview as content. An edge is a
+- **V19.** The screen **should** be two regions, the frame (chrome) and the sheet inset in it with
+  a 16px corner, leaving the frame quiet and the Preview as content. The frame is graphite in the
+  dark theme; in the light one it is `canvas`, with the current place in `surface-4` and its icon
+  in `accent-text`. An edge is a
   shadow, not a hairline: what is white (button, field, row, card) draws no border. What floats
   (menu, popover, composer) casts the higher shadow; resting pieces do not float. Failure: raised shadows on every panel look like overlapping windows
   competing with the Preview. [review]
@@ -146,7 +149,10 @@ churn, not runtime style enforcement; do not extend this check to vendor-generat
 The brand piece retains Encaixe, the mark's pieces separating and fitting while work runs.
 
 - **V26.** Motion **should** follow [DESIGN.md, Motion](../../DESIGN.md): a short scale,
-  two springs (the press and the change of a switch or checkbox), and no animated width or height.
+  two springs (the press and the change of a switch or checkbox), and no animated width or height,
+  with these exceptions in the frame: the sidebar's width moves in `--duration-move`; the current
+  place's marker slides by `top` and `bottom` on the two springs; the drawer's groups enter 30ms
+  apart, 90ms at most. Nothing else stretches.
   Under `prefers-reduced-motion` nothing animates, not even a fade, copied library pieces
   included, and the final state stays comprehensible. Failure: the drawer still animates
   under reduced-motion preference. Finding a `motion-reduce` class cannot prove transitive library

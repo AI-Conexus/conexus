@@ -31,15 +31,16 @@ components/       pieces with no subject, composed from components/ui/; layouts/
 locales/          the i18n catalogs: pt-BR/ and en/, one namespace per subject
 platform/         jitless.ts, hub.ts (the only fetch), cache, attempt key, failure reader,
                   auth.ts (the Better Auth client), theme, dates
+config/           the Hub's places, read by the sidebar, the drawer and the palette; imports no
+                  subject and no route
 brand/            tokens, fonts, mark
 ```
 
-The shape follows Bulletproof React's project structure and shadcn's `components.json`; model
-accounts, network and observational memory are `hub/` subjects
-([0088](../decisions/platform/0088-harness-leaves-its-subjects-join-the-hub.md)). Until card
-#2044's units land, the code still holds `harness/`, `public.ts` doors, flat subjects and `ui/`.
+The shape follows Bulletproof React's project structure and shadcn's `components.json`
+([0088](../decisions/platform/0088-harness-leaves-its-subjects-join-the-hub.md)). `config/` arrives
+with card #2045.
 
-The router plugin owns generated tree shape and route tokens. [Code C26](code.md) owns shared
+The router plugin owns the generated tree and route tokens. [Code C26](code.md) owns shared
 behavior and [testing T6](testing.md) tests beside the owner.
 
 ## 2. Walls
@@ -138,29 +139,34 @@ Where each screen lives. The lines of [screens](../reference/screens.md) say whi
   with its conversations with the Assistant); Configurações
   (`/companies/<e>/settings/<section>`); Central (`/operations/…`). A person who only uses an app
   sees only "Seus apps" at `/` and never enters them. [review]
-- **W30.** The frame **should** be one sidebar: Nova conversa on top; Início and Conversas; then
-  titled groups: Dados e contexto (Integrações, Dados, Conhecimento), Agentes (Agentes, Automações)
-  and Apps (Projetos), Agentes and Automações for whoever manages them (W34); then Recentes,
-  the person's last conversations; Avisos, Configurações and the account at the foot, the company
-  under the person's name. Nova conversa, Conversas and Recentes are for every role. No list sits
-  beside it: Conversas is a page, and Dados and Conhecimento show their layers and pages inside the
-  page. A visible button or Ctrl+B collapses it to icons, the choice kept in the browser. A Projeto, Configurações and the
-  Central swap it for their own (W31, W32), without Nova conversa and Recentes. The account menu
-  holds the name, theme, Central for whoever operates it, Sair and "Suas empresas" for a person with
-  two companies, who opens the last one used. On a phone it goes into a drawer (design V56). [review]
+- **W30.** The frame **should** be a 72px rail and a 240px panel the area swaps. The rail opens
+  with the Conexus mark, a link to Início, and the company below it; then the sections that exist
+  (Início, Dados, and Apps for whoever builds); at the foot, Buscar, Avisos, Ajustes and the
+  account. An empty section has no panel. On a fine pointer the collapse button takes
+  the mark's place; on touch from 768px it is always visible below the mark. Ctrl+B collapses too,
+  never from a text field; the choice is not kept in the browser (a debt). A Projeto,
+  Configurações and the Central keep the rail and swap the panel (W31, W32); the Central puts its
+  plate in the company's place, with Clientes and Estado do Hub. The account menu holds
+  name, theme, Central for its operator, Sair and "Suas empresas" for a person with two
+  companies, who opens the last one used. The phone drawer (design V56) has no collapse
+  button. [review]
 - **W31.** A Projeto **should** open on its Prévia with the latest conversation on the right; a new
   one focuses the composer. The top line holds the tabs Prévia, Código and Alterações, and Versão ▾,
-  Abrir app and Publicar on the right; its sidebar opens with "← Todos os projetos" and the Projeto's name with the switcher, the app's state below, in groups: Construir; Conversas, Agentes, Automações; Integrações, Dados; Quem usa o app, Sobre. A control appears
-  only when its step exists, never as "em breve". Sobre lists its parts, each added by its step:
+  Abrir app and Publicar on the right. It keeps the rail, Apps current; its panel opens with "Todos
+  os projetos" and the Projeto's name with the switcher, the app's state below, in groups:
+  Construir; Conversas, Agentes, Automações; Integrações, Dados; Quem usa o app, Sobre. A control
+  appears only when its step exists, never as "em breve". Sobre's parts, each added by its step:
   Sobre, Versões, Publicação. [review]
-- **W36.** The Hub's places, Configurações' sections apart (W32), **must** be declared in one file, read by the sidebar, the drawer and
-  the command palette through one permission filter (W34). Failure: a place enters the sidebar and
-  the search forgets it. [review]
-- **W32.** Configurações **should** swap the sidebar for an index with "← Voltar" and a search, in
-  groups by owner, the company's by task: Você (Minha conta, Suas contas de modelo, Meus padrões) and, under the company's name, Geral, Pessoas e acesso, Modelos (Contas da empresa, Padrões da empresa, a collapsed Avançado with Memória observacional) and Avisos. Integrações is not
-  there. Owner and administrator change the company's group; a developer or a member
-  reads Pessoas. Registro de dados: owner and administrator only, after Papéis.
-  Atividade and Uso are reserved there and appear only when a card asks. [review]
+- **W36.** The rail's sections and places **must** be declared in `places.ts`, in `config/`, which
+  the rail, drawer and palette read through `placesFor`, one permission filter (W34);
+  Configurações' sections stay in their routes. Failure: the search forgets a place the rail has. [Vitest: the places test, review]
+- **W32.** Configurações **should** keep the rail, Ajustes current, with no "← Voltar". Its panel
+  holds a search; the company's group, under its name and by task: Geral, Pessoas e acesso, Modelos
+  (Contas da empresa, Padrões da empresa, a collapsed Avançado with Memória observacional) and
+  Avisos; then Integrações on its own line, which opens there; then Você (Minha conta, Suas contas
+  de modelo, Meus padrões). Owner and administrator change the company's group; a developer or a
+  member reads Pessoas. Registro de dados: owner and administrator only, after Papéis. Atividade
+  and Uso appear only when a card asks. [review]
 - **W33.** An owner's first entry **should** be four steps with progress, "Voltar" and "Sair":
   Sua empresa, Ligue uma conta de modelo, Convide sua equipe, O que vamos construir primeiro? Steps
   two and three are skippable; what was skipped becomes the card "Termine de preparar a empresa" on

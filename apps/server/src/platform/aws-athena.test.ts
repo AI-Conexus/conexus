@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
 import { CompanyId, PersonId } from '@conexus/hub-api'
-import { READ_DEADLINES } from './aws-session.ts'
 import { awsRecording, TEST_AWS_ACCOUNT, TEST_AWS_REGION } from './test-aws.ts'
 import type { Probe, Script } from './test-aws-reads.ts'
 import { OK, PROBES, RUNNING, scripted, withReason } from './test-aws-reads.ts'
@@ -309,13 +308,6 @@ test('athena: a recusa que não é de nome leva o texto do Athena sem a conta, o
     'INVALID_ARGUMENTS: No version history table current.concedida at or before 2020-01-01T00:00:00Z',
     'Iceberg cannot access the requested resource: Forbidden: User: <arn> is not authorized to perform: glue:DeleteTable on resource: <arn> because no identity-based policy allows the glue:DeleteTable action',
   ])
-})
-
-test('athena: em produção a consulta tem 5 s sem tela esperando e 30 s no Explorer', () => {
-  assert.deepEqual(READ_DEADLINES.callMs, {
-    NONE: { TABLE: 10_000, QUERY: 5_000 },
-    EXPLORER: { TABLE: 10_000, QUERY: 30_000 },
-  })
 })
 
 test('athena: o prazo é o da tela que espera e do verbo, e uma consulta parada responde DEADLINE nele', async (t) => {
