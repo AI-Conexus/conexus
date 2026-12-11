@@ -5,7 +5,8 @@ packages:
   - "@conexus/server"
 code:
   - apps/server/src/hub/copies/lake-spec.ts
-  - apps/server/src/hub/connectors/copy-source.ts
+  - apps/server/src/hub/copies/lake-counted.ts
+  - apps/server/src/hub/connectors/copy-columns.ts
 ---
 
 # A table the source does not have
@@ -39,9 +40,9 @@ last start kept.
 
 | What | Code |
 | --- | --- |
-| The dictionary's three answers | [`copy-source.ts`](../../apps/server/src/hub/connectors/copy-source.ts) |
+| Found and missing, as the Hub reads the dictionary | [`copy-columns.ts`](../../apps/server/src/hub/connectors/copy-columns.ts) |
 | The state and the round's plan | [`lake-spec.ts`](../../apps/server/src/hub/copies/lake-spec.ts) |
-| The close that clears `RETURNED` | [`lake-close.ts`](../../apps/server/src/hub/copies/lake-close.ts) |
+| What a close writes on each table, `RETURNED` cleared included | [`lake-counted.ts`](../../apps/server/src/hub/copies/lake-counted.ts) |
 | What Dados is told | [`lake-list.ts`](../../apps/server/src/hub/copies/lake-list.ts) |
 
 ## What exists today

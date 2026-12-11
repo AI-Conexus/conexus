@@ -132,6 +132,13 @@ test('seletor: a tabela não marcada que falta mostra o selo no lugar do número
   expect(within(dialog).getByText('1 tabela marcada')).toBeTruthy()
 })
 
+test('seletor: nenhuma tabela respondida diz que o dicionário caiu', async () => {
+  const lake = missingInPicker([], ['TGFCAB', 'TGFITE', 'TGFPAR', 'TGFNFE'])
+  openIntegrations(server, viewOf({ lake }))
+  await toChoose()
+  expect(screen.getByText(DICTIONARY_OUT)).toBeTruthy()
+})
+
 test('seletor: nenhuma tabela encontrada, mas uma respondida como ausente, não diz que o dicionário caiu', async () => {
   const lake = missingInPicker(['TGFCAB'], ['TGFITE', 'TGFPAR', 'TGFNFE'])
   openIntegrations(server, viewOf({ lake }))

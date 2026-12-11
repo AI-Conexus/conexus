@@ -163,6 +163,17 @@ test('a volta que falha ainda deve a leitura inteira: o resultado que não aplic
   await stillOwed(on, ports, connection)
 })
 
+test('a tabela que volta e some de novo antes de ser aplicada fica fora da rodada', async (t) => {
+  const { on, connection } = await owing(t)
+  const back = await ran(on, connection)
+  await closed(on, back, { held: [EXCLUIDAS.name], end: UNREACHABLE })
+  await inDictionary(on.fake, LISTA, false)
+
+  const gone = await ran(on, connection)
+  assert.deepEqual(wholeOf(on, gone), { [NOTAS.name]: false })
+  assert.equal((await statesOf(on, connection))[LISTA], 'MISSING')
+})
+
 test('sem tabela para ler, a rodada não sobe tarefa', async (t) => {
   const { on } = await copyOn(t)
   await inDictionary(on.fake, NOTAS.source, false)
