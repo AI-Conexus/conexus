@@ -42,7 +42,16 @@ function opened(revoked: () => Response) {
             {
               connector: sankhya,
               perProject: 'one',
-              connections: [{ id: MATRIZ, name: 'Matriz', state: 'ACTIVE', account: null, access }],
+              connections: [
+                {
+                  id: MATRIZ,
+                  slug: 'matriz',
+                  name: 'Matriz',
+                  state: 'ACTIVE',
+                  account: null,
+                  access,
+                },
+              ],
             },
           ],
         }),

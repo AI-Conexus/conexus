@@ -1,6 +1,6 @@
 import { ConnectorAnswer } from '@conexus/app-contract'
 import { z } from 'zod'
-import { AppHost } from './address.ts'
+import { AppHost, ConnectionSlug } from './address.ts'
 import { ToolVersionId } from './agent-ids.ts'
 import { InCompany } from './companies.ts'
 import {
@@ -47,6 +47,8 @@ export const ProjectConnections = z.object({
       connections: z.array(
         z.object({
           id: ConnectionId,
+          /** Its address in the Hub (#2136), the one its page opens by. */
+          slug: ConnectionSlug,
           name: z.string(),
           state: z.enum(CONNECTION_STATES),
           account: z.object({ label: z.string() }).nullable(),

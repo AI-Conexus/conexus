@@ -45,6 +45,7 @@ export function line(name: string, fields: Partial<Line> = {}): Line {
   made += 1
   return LineShape.parse({
     id: `00000000-0000-4000-8000-${String(made).padStart(12, '0')}`,
+    slug: `conexao-${made}`,
     name,
     state: 'ACTIVE',
     account: null,

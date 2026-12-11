@@ -20,10 +20,16 @@ const CATALOG = [SANKHYA, MERCADO_LIVRE]
 
 const LineShape = ProjectConnections.shape.connectors.element.shape.connections.element
 
+/** A connection's address in the Hub, from its name, as a new connection's is (#2136). */
+function slugOf(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+}
+
 function line(name: string, fields: Record<string, unknown> = {}) {
   const { id } = connectionOf()
   return LineShape.parse({
     id,
+    slug: slugOf(name),
     name,
     state: 'ACTIVE',
     account: null,

@@ -1,6 +1,6 @@
 import { RoleName } from '@conexus/app-contract'
 import { z } from 'zod'
-import { AppEntry } from './address.ts'
+import { AppEntry, ProjectAddressName } from './address.ts'
 import { CompanyId, InvitationId, Next, Page } from './companies.ts'
 import { Email, PersonId } from './identity.ts'
 import { ProjectId } from './library-ids.ts'
@@ -55,6 +55,8 @@ export const CompanyAppPerson = z.object({
     z.object({
       projectId: ProjectId,
       projectName: z.string().min(1),
+      /** The Projeto's address name (#2136), its page's address; null for one made with no app address. */
+      projectAddressName: ProjectAddressName.nullable(),
       role: RoleName.nullable(),
       // Null with a role: the published version no longer declares it.
       roleLabel: z.string().nullable(),

@@ -93,6 +93,7 @@ export function list(deps: Deps, input: Viewer & OfProject): Promise<ProjectConn
               const view = viewOf(row)
               return {
                 id: view.id,
+                slug: view.slug,
                 name: view.name,
                 state: view.state,
                 account: view.account,

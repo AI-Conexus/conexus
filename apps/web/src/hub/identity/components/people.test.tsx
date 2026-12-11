@@ -143,8 +143,8 @@ test('Quem usa os apps: a pessoa de fora com o app e o papel, o app leva à seç
     'Carla Souzacarla@example.testPedidos · GerenteTirar de todos',
   ])
   expect(apps.getByRole('link', { name: 'Pedidos · Gerente' }).getAttribute('href')).toBe(
-    // The row carries the Projeto's id, whose address goes on to its name's (#2136).
-    `/${COMPANY.nickname}/projects/${PEDIDOS.id}/access`,
+    // The row carries the Projeto's address name, which its page opens by (#2136).
+    `/${COMPANY.nickname}/projects/${PEDIDOS.addressName}/access`,
   )
   fireEvent.click(apps.getByRole('button', { name: 'Tirar de todos os apps: Carla Souza' }))
   const dialog = await screen.findByRole('alertdialog')

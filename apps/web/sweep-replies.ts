@@ -160,6 +160,7 @@ function companyPage(role: Role, mayInviteAs: Role[], id = COMPANY.id, name = LO
             {
               projectId: PROJECT.id,
               projectName: PROJECT.name,
+              projectAddressName: PROJECT.addressName,
               role: 'gerente',
               roleLabel: 'Gerente',
             },

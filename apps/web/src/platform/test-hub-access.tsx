@@ -91,7 +91,13 @@ export function carlaOfCompany() {
     name: CARLA.name,
     email: CARLA.email,
     apps: [
-      { projectId: PEDIDOS.id, projectName: 'Pedidos', role: 'gerente', roleLabel: 'Gerente' },
+      {
+        projectId: PEDIDOS.id,
+        projectName: 'Pedidos',
+        projectAddressName: PEDIDOS.addressName,
+        role: 'gerente',
+        roleLabel: 'Gerente',
+      },
     ],
   }
 }

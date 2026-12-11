@@ -49,7 +49,7 @@ function Apps({ person }: { person: Person }) {
           key={app.projectId}
           from="/$company"
           to="/$company/projects/$project/access"
-          params={{ project: app.projectId }}
+          params={{ project: app.projectAddressName ?? app.projectId }}
           className="wrap-anywhere underline"
         >
           {app.projectName}

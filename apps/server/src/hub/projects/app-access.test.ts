@@ -207,12 +207,15 @@ test('a lista da empresa e o tirar de todos', async (t) => {
   assert.equal(read.statusCode, 200, read.body)
   const mine = Object((await call(hub, carla, 'GET', '/api/apps')).json())
   assert.equal(mine.apps[0].projectName, 'Pedidos')
+  // Each app links its Projeto by the name its page opens by (#2136).
+  const pedidos = Object((await call(hub, ana, 'GET', `${projects}/${projectId}`)).json()).project
+  const app = { projectId, projectName: 'Pedidos', role: 'vendedor', roleLabel: 'Vendedor' }
   assert.deepEqual(Object(read.json()).people, [
     {
       personId: carla.id,
       name: CARLA.name,
       email: CARLA.email,
-      apps: [{ projectId, projectName: 'Pedidos', role: 'vendedor', roleLabel: 'Vendedor' }],
+      apps: [{ ...app, projectAddressName: pedidos.addressName }],
     },
   ])
   const kept = 'select count(*)::int as n from projects.app_access where person_id = $1'
