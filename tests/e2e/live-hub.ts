@@ -254,9 +254,12 @@ export async function firstEntry(page: Page) {
   await finishWelcome(page)
 }
 
-/** Início again, from any page of the company's frame, by the sidebar's first link (inside a Projeto, the way back to the company). */
+/**
+ * Início again, from any page of the company's frame, by the rail's Início. Not by the mark: with
+ * a mouse over it, the collapse button takes its place.
+ */
 export async function openHome(page: Page) {
-  await sidebarOf(page).getByRole('link').first().click()
+  await sidebarOf(page).getByRole('link', { name: 'Início', exact: true }).click()
   await waitForHome(page)
 }
 
