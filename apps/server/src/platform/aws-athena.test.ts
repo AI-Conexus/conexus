@@ -21,12 +21,14 @@ type World = Awaited<ReturnType<typeof awsAt>>
 type LakeReadAnswer = Awaited<ReturnType<World['reads']['read']>>
 type Read = Parameters<World['reads']['read']>[3]
 const READ: Read = {
+  waiter: 'AGENT',
   verb: 'TABLE',
   database: 'bronze',
   sql: 'select * from "concedida" limit 201',
 }
 
-const SHORT = { requestMs: 2_000, callMs: { TABLE: 600, QUERY: 600 } }
+const BRIEF = { TABLE: 600, QUERY: 600 }
+const SHORT = { requestMs: 2_000, callMs: { AGENT: BRIEF, EXPLORER: BRIEF } }
 
 async function asked(t: TestContext, script: Script, read = READ, deadlines?: typeof SHORT) {
   const world = await awsAt(t, scripted(script), undefined, deadlines)
@@ -40,7 +42,7 @@ function rowsOf(answer: LakeReadAnswer) {
 }
 
 test('athena: o pedido começa no workgroup e no catálogo do lago, no banco que a leitura diz', async (t) => {
-  const { of } = await asked(t, OK, { verb: 'QUERY', database: 'silver', sql: 'select 1' })
+  const { of } = await asked(t, OK, { ...READ, verb: 'QUERY', database: 'silver', sql: 'select 1' })
   const [start] = of('StartQueryExecution')
   // The SDK's idempotency token makes its own repeat of the start one query.
   const { ClientRequestToken, ...sent } = JSON.parse(start?.body ?? '{}')
@@ -254,7 +256,7 @@ async function probed(t: TestContext, { start, run, result }: Probe) {
     if (action === 'GetQueryExecution') return awsRecording(run ?? 'athena-leitura-3-execucao')
     return awsRecording(result ?? 'athena-leitura-3-resultado')
   })
-  return world.reads.read(AT, PERSON, ALL, { verb: 'QUERY', database: 'bronze', sql: 'x' })
+  return world.reads.read(AT, PERSON, ALL, { ...READ, verb: 'QUERY', sql: 'x' })
 }
 
 for (const [name, granted, withheld, missing] of PROBES)
@@ -308,17 +310,17 @@ test('athena: a recusa que não é de nome leva o texto do Athena sem a conta, o
   ])
 })
 
-test('athena: cada verbo tem o seu prazo: a consulta de 5 s e a tabela de 10 s, e uma consulta parada responde DEADLINE no prazo do seu verbo', async (t) => {
+test('athena: o prazo é o de quem espera e do verbo, e uma consulta parada responde DEADLINE nele', async (t) => {
   const held = {
     ...OK,
     GetQueryExecution: ['athena-execucao-andamento'],
     StopQueryExecution: ['athena-parar'],
   }
-  const deadlines = { requestMs: 2_000, callMs: { TABLE: 5_000, QUERY: 400 } }
+  const callMs = { AGENT: { TABLE: 5_000, QUERY: 400 }, EXPLORER: { TABLE: 400, QUERY: 5_000 } }
+  const deadlines = { requestMs: 2_000, callMs }
   const started = performance.now()
   const query = await asked(t, held, { ...READ, verb: 'QUERY' }, deadlines)
-  assert.deepEqual(query.answer, { kind: 'DEADLINE' })
-  assert.ok(performance.now() - started < 4_000, 'it stopped at the QUERY deadline')
-  const table = await asked(t, held, READ, { ...deadlines, callMs: { TABLE: 400, QUERY: 5_000 } })
-  assert.deepEqual(table.answer, { kind: 'DEADLINE' })
+  const table = await asked(t, held, { ...READ, waiter: 'EXPLORER' }, deadlines)
+  assert.deepEqual([query.answer, table.answer], [{ kind: 'DEADLINE' }, { kind: 'DEADLINE' }])
+  assert.ok(performance.now() - started < 4_000, 'each stopped at its own deadline')
 })

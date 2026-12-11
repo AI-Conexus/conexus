@@ -232,3 +232,14 @@ test('carregando: o quadro fica e as linhas são esqueletos', async () => {
   answer([read()])
   expect(await screen.findByRole('table', { name: 'Registro de dados' })).toBeTruthy()
 })
+
+test('o agente Explorer: a linha e o filtro dizem Explorer', async () => {
+  const asked: string[] = []
+  readsHub({ as: 'owner', reads: () => [read({ agent: 'EXPLORER' })], asked })
+  const { router } = openReads()
+  await screen.findByRole('table', { name: 'Registro de dados' })
+  expect(rowTexts()[0]?.[2]).toBe('Explorer')
+  await choose('Agente', 'Explorer')
+  await waitFor(() => expect(router.state.location.search).toEqual({ agent: 'EXPLORER' }))
+  await waitFor(() => expect(asked.at(-1)).toBe('?agent=EXPLORER'))
+})

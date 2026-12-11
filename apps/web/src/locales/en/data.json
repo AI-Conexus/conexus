@@ -22,6 +22,7 @@
   "agent.construtor": "Conexus in Agents",
   "agent.agent": "Agents",
   "agent.app": "App",
+  "agent.explorer": "Explorer",
   "result.read": "Read",
   "result.notFound": "Not found",
   "result.refused": "Refused",

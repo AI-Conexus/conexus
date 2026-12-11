@@ -35,7 +35,7 @@ export * from './aws-copy.ts'
 export * from './aws-copy-queue.ts'
 export * from './aws-names.ts'
 export * from './aws-reader.ts'
-export type { AwsAnswer, AwsDeadlines, ReadDeadlines, Where } from './aws-session.ts'
+export type { AwsAnswer, AwsDeadlines, ReadDeadlines, ReadWaiter, Where } from './aws-session.ts'
 export type { StackStatus }
 
 export type FirstFailure = Readonly<{ resource: string; type: string }>

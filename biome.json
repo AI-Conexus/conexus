@@ -243,6 +243,7 @@
         "apps/web/src/hub/treatment/test-hub.tsx",
         "apps/web/src/hub/copies/test-reads.tsx",
         "apps/web/src/hub/data/test-hub.tsx",
+        "apps/web/src/hub/explorer/test-hub.tsx",
         "apps/web/src/hub/projects/test-hub.tsx",
         "apps/web/src/hub/apps/test-data.tsx",
         "apps/web/vitest.*",

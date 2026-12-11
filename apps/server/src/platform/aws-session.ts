@@ -63,12 +63,17 @@ export type AwsCall =
 export const DEADLINES = { connectionMs: 1_000, requestMs: 2_000, callMs: 3_000 }
 export type AwsDeadlines = typeof DEADLINES
 // A read of the lake took 2 to 4.5 s from Brazil, results included (#1647 M4). A table's first rows
-// have 10 s from the start to the answer and a person's query 5 s (card #1647, F8); a request within
-// either has 5 s.
+// have 10 s from the start to the answer. A query has 5 s when an agent waits for it (card #1647,
+// F8) and 30 s when a person waits at the Explorer (card #1703, row 9); a request within either has
+// 5 s.
 export type ReadVerb = 'TABLE' | 'QUERY'
+export type ReadWaiter = 'AGENT' | 'EXPLORER'
 export const READ_DEADLINES = {
   requestMs: 5_000,
-  callMs: { TABLE: 10_000, QUERY: 5_000 } satisfies Record<ReadVerb, number>,
+  callMs: {
+    AGENT: { TABLE: 10_000, QUERY: 5_000 },
+    EXPLORER: { TABLE: 10_000, QUERY: 30_000 },
+  } satisfies Record<ReadWaiter, Record<ReadVerb, number>>,
 }
 export type ReadDeadlines = typeof READ_DEADLINES
 /** The queue's one long poll waits this long at AWS; its request may take a little more. */

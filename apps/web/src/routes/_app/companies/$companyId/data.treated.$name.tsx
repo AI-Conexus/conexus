@@ -1,5 +1,6 @@
 import { LakeTableName } from '@conexus/hub-api'
 import { createFileRoute } from '@tanstack/react-router'
+import { ExploreLink } from '../../../../hub/explorer/components/explore-link.tsx'
 import { TreatedTablePage } from '../../../../hub/treatment/components/treated-table.tsx'
 import { TreatedSearch } from '../../../../hub/treatment/utils/tabs.ts'
 import { idOrNotFound } from '../../../../platform/hub.ts'
@@ -12,5 +13,12 @@ export const Route = createFileRoute('/_app/companies/$companyId/data/treated/$n
     stringify: (p) => p,
   },
   validateSearch: TreatedSearch,
-  component: TreatedTablePage,
+  component: TreatedRoute,
 })
+
+function TreatedRoute() {
+  const { companyId } = Route.useParams()
+  return (
+    <TreatedTablePage explore={(table) => <ExploreLink companyId={companyId} table={table} />} />
+  )
+}

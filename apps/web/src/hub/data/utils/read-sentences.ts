@@ -9,6 +9,7 @@ const AGENT_WORDS = {
   CONSTRUTOR: 'data:agent.construtor',
   AGENT: 'data:agent.agent',
   APP: 'data:agent.app',
+  EXPLORER: 'data:agent.explorer',
 } as const satisfies Record<DataReadAgent, string>
 
 /** Each agent of a read, as the filter and a row without the saved agent's name say it. */

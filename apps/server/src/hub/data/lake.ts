@@ -1,5 +1,5 @@
 import type { DataSources, LakeAnswer, TableRef } from '@conexus/hub-api'
-import type { LakeQueryAnswer } from '../../platform/aws.ts'
+import type { LakeQueryAnswer, ReadWaiter } from '../../platform/aws.ts'
 import type { Principal } from '../access/public.ts'
 import type { DataDeps } from './deps.ts'
 import type { LakeRead, LakeView, ListedTable } from './lake-view.ts'
@@ -57,6 +57,7 @@ function oldestOf(named: readonly TableRef[], tables: readonly ListedTable[]): s
 export function lakeOf(
   deps: Pick<DataDeps, 'identity' | 'lake'>,
   principal: Principal,
+  waiter: ReadWaiter,
 ): DataSources['lake'] {
   async function ask(view: LakeView, asked: Asked, copiedAt: string | null): Promise<LakeAnswer> {
     if (view.reading.kind === 'NOT_READY') return { kind: 'LAKE_NOT_READY' }
@@ -65,7 +66,7 @@ export function lakeOf(
     const entry = readerAccessOf(reach, asked.read)
     if (entry.kind === 'QUERY_REFUSED') return { kind: 'QUERY_REFUSED', message: TOO_MANY_TABLES }
     const { database, sql, signal } = asked
-    const read = { verb: asked.read.kind, database, sql, signal }
+    const read = { waiter, verb: asked.read.kind, database, sql, signal }
     return answerOf(
       await deps.lake.reads.read(at, principal.personId, entry.access, read),
       copiedAt,
