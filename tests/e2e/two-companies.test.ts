@@ -75,7 +75,7 @@ test('o roteiro de duas empresas: a recusa cruzada, apagar B, o dono de B ainda 
 
   await ana.goto(`${TEST_ORIGIN}/`)
   await signIn(ana, ANA.email, PASSWORD)
-  await ana.getByRole('heading', { name: 'Clientes', exact: true }).waitFor()
+  await ana.getByRole('main').getByRole('heading', { name: 'Clientes', exact: true }).waitFor()
   await register(ana, CNPJ.A, OWNERS.A.company, OWNERS.A.email)
   await join(davi, mail.next, OWNERS.A)
   await register(ana, CNPJ.B, OWNERS.B.company, OWNERS.B.email)

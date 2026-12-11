@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import type { Browser, Page } from 'playwright-core'
 import { chromium } from 'playwright-core'
 import { TEST_ORIGIN } from '../../apps/server/src/platform/test-database.ts'
+import { waitForRegistrationForm } from './central-journey.ts'
 import type { Mail } from './live-hub.ts'
 import {
   closeBrowser,
@@ -52,6 +53,7 @@ type Neon = { projects(): unknown[] }
 async function setUp(w: Windows, mail: Mailbox) {
   await w.ana.goto(`${TEST_ORIGIN}/operations/clients/new`)
   await signIn(w.ana, ANA.email, PASSWORD)
+  await waitForRegistrationForm(w.ana)
   await w.ana.getByLabel('CNPJ').fill('12.ABC.345/01DE-35')
   await w.ana.getByLabel('Razão social').fill(`${COMPANY} Ltda`)
   await w.ana.getByLabel('Nome de exibição').fill(COMPANY)
