@@ -90,7 +90,7 @@ function Body(props: {
           companyId={companyId}
           onOpen={(sql) => setOpened({ sql, on: chosen, times: (opened?.times ?? 0) + 1 })}
         />
-        <TableList companyId={companyId} tables={tables} chosen={chosen} />
+        <TableList tables={tables} chosen={chosen} />
       </div>
       {/* Another table starts its own query and result. */}
       <Pane

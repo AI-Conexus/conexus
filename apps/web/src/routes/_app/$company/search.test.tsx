@@ -13,6 +13,7 @@ const HOME = `/${COMPANY.nickname}`
 const PROJECT = ProjectSummary.parse({
   id: '3'.repeat(32),
   name: 'Projeto 3',
+  addressName: 'projeto-3',
   createdAt: '2026-10-17T12:00:00.000Z',
   appVersion: null,
   publishedVersion: null,

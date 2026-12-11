@@ -1,7 +1,11 @@
 import { createFileRoute, Outlet, useMatches } from '@tanstack/react-router'
 import { WelcomeLayout } from '../../../../components/layouts/welcome-layout.tsx'
 import { SignOutButton } from '../../../../hub/identity/components/sign-out-button.tsx'
-import { companyEntry, enterWelcome } from '../../../../hub/identity/utils/enter-company.ts'
+import {
+  companyIdParams,
+  enterWelcome,
+  rememberCompany,
+} from '../../../../hub/identity/utils/enter-company.ts'
 
 // Step 3 goes back to step 2; step 2 has no way back, as step 1 does not open again.
 const BACK = '/welcome/$companyId/model-account'
@@ -34,7 +38,9 @@ function Steps() {
 
 // The owner's first entry, outside the company's frame: anyone else goes to Início.
 export const Route = createFileRoute('/_app/welcome/$companyId')({
-  ...companyEntry,
+  params: companyIdParams,
+  onEnter: ({ context, params }) => rememberCompany({ personId: context.person.id, ...params }),
+  onStay: ({ context, params }) => rememberCompany({ personId: context.person.id, ...params }),
   // Inline, so the router types `matches`; the guard returns nothing for the context to carry.
   beforeLoad: async ({ context, params, matches }) => {
     const atStepOne = matches.some((match) => match.routeId === '/_app/welcome/$companyId/company')

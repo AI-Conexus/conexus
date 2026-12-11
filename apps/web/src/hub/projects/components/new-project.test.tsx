@@ -87,9 +87,12 @@ test('Novo projeto: abre o diálogo, o nome cria o Projeto e a pessoa chega na p
   name(dialog, 'Estoque')
   expect(await dialog.findByText('estoque--empresa-teste.apps.example.test')).toBeTruthy()
   fireEvent.click(dialog.getByRole('button', { name: 'Criar projeto' }))
-  await waitFor(() => expect(router.state.location.pathname).toBe(`${HOME}/projects/${NOVO.id}`), {
-    timeout: 5000,
-  })
+  await waitFor(
+    () => expect(router.state.location.pathname).toBe(`${HOME}/projects/${NOVO.addressName}`),
+    {
+      timeout: 5000,
+    },
+  )
   expect(sent).toEqual([{ name: 'Estoque' }])
   await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Novo projeto' })).toBeNull(), {
     timeout: 5000,

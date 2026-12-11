@@ -1,5 +1,5 @@
 import type { CompanyId, TreatedTable } from '@conexus/hub-api'
-import { useRouter } from '@tanstack/react-router'
+import { useParams, useRouter } from '@tanstack/react-router'
 import type { LayerColumn } from '../../../components/layer-list.tsx'
 import { LayerList, RowLink } from '../../../components/layer-list.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
@@ -86,6 +86,7 @@ function columnsOf(
 export function BusinessLayer({ companyId }: { companyId: CompanyId }) {
   const may = useMay()
   const router = useRouter()
+  const { company } = useParams({ from: '/_app/$company' })
   const treated = useTreatedTables(companyId)
   if (treated.isPending) return <Skeleton className="h-24 w-full" />
   if (treated.isError) {
@@ -108,9 +109,8 @@ export function BusinessLayer({ companyId }: { companyId: CompanyId }) {
         rowKey={(model) => model.id}
         rowHref={(model) =>
           router.buildLocation({
-            from: '/$company',
             to: '/$company/data/business/$modelId',
-            params: { modelId: model.id },
+            params: { company, modelId: model.id },
           }).href
         }
         empty={<p className="font-medium">{i18n.t('treatment:noTreatment')}</p>}

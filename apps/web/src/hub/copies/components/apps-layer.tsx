@@ -1,7 +1,7 @@
 import type { AppTables, CompanyId, ProjectSummary } from '@conexus/hub-api'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useInfiniteQuery, useQueries } from '@tanstack/react-query'
-import { Link, useRouter } from '@tanstack/react-router'
+import { Link, useParams, useRouter } from '@tanstack/react-router'
 import type { LayerColumn } from '../../../components/layer-list.tsx'
 import { LayerList, RowLink } from '../../../components/layer-list.tsx'
 import { Empty, ReadFailure } from '../../../components/states.tsx'
@@ -26,8 +26,8 @@ function appTablesOf(data: AppTables) {
   return data.kind === 'NO_APP' ? [] : data.tables
 }
 
-function GroupHead(props: { companyId: CompanyId; project: AppProject; title: string }) {
-  const { companyId, project, title } = props
+function GroupHead(props: { project: AppProject; title: string }) {
+  const { project, title } = props
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-md">
       <h2 className="font-medium">{title}</h2>
@@ -63,18 +63,15 @@ function columnsOf(project: AppProject): readonly LayerColumn<AppTable>[] {
   ]
 }
 
-function ProjectGroup(props: {
-  companyId: CompanyId
-  project: AppProject
-  read: UseQueryResult<AppTables>
-}) {
-  const { companyId, project, read } = props
+function ProjectGroup(props: { project: AppProject; read: UseQueryResult<AppTables> }) {
+  const { project, read } = props
   const router = useRouter()
+  const { company } = useParams({ from: '/_app/$company' })
   if (read.isPending) return <Skeleton className="h-16 w-full" />
   if (read.isError) {
     return (
       <section aria-label={project.name} className="flex flex-col gap-sm">
-        <GroupHead companyId={companyId} project={project} title={project.name} />
+        <GroupHead project={project} title={project.name} />
         <ReadFailure text={sentenceOf(read.error)} onRetry={() => void read.refetch()} />
       </section>
     )
@@ -83,11 +80,7 @@ function ProjectGroup(props: {
   if (tables.length === 0) return null
   return (
     <section aria-label={project.name} className="flex flex-col gap-sm">
-      <GroupHead
-        companyId={companyId}
-        project={project}
-        title={systemText(project.name, [], tables.length)}
-      />
+      <GroupHead project={project} title={systemText(project.name, [], tables.length)} />
       <LayerList
         label={project.name}
         rows={tables}
@@ -95,9 +88,8 @@ function ProjectGroup(props: {
         rowKey={(table) => table.name}
         rowHref={(table) =>
           router.buildLocation({
-            from: '/$company',
             to: '/$company/projects/$project/data/$table',
-            params: { project: project.addressName ?? project.id, table: table.name },
+            params: { company, project: project.addressName ?? project.id, table: table.name },
           }).href
         }
         // A Projeto with no table has no group: the layer's own notice speaks for all of them.
@@ -130,7 +122,7 @@ export function AppsLayer({ companyId }: { companyId: CompanyId }) {
         const read = reads[at]
         return read === undefined
           ? []
-          : [<ProjectGroup key={project.id} companyId={companyId} project={project} read={read} />]
+          : [<ProjectGroup key={project.id} project={project} read={read} />]
       })}
       {projects.hasNextPage && (
         <Button

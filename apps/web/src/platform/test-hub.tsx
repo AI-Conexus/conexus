@@ -18,6 +18,7 @@ import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll } from 'vitest'
 import type { LibraryRow } from './fixtures.ts'
 import { ANA, COMPANY, FUTURE, PAST, problemOf } from './fixtures.ts'
+import { readsByName } from './test-hub-names.tsx'
 import { mayOf } from './test-may.ts'
 
 export const NO_COMPANIES = listCompanies.success.body.parse({
@@ -221,6 +222,7 @@ export function libraryInvitations(rows: () => readonly LibraryRow[], onRead?: (
  */
 export function hubServer() {
   const server = setupServer(
+    ...readsByName(() => server.listHandlers()),
     sessionRead(() => undefined),
     http.get('*/api/companies', () => HttpResponse.json(NO_COMPANIES)),
     http.get('*/api/apps', () => HttpResponse.json({ apps: [] })),
@@ -297,8 +299,7 @@ export const PEDIDOS_PREVIEW_ADDRESS = 'pedidos--empresa-teste--previa.apps.exam
 export const PEDIDOS = ProjectSummary.parse({
   ...{ id: 'p'.repeat(32), name: 'Pedidos', addressName: 'pedidos' },
   createdAt: '2026-10-17T12:00:00.000Z',
-  appVersion: null,
-  publishedVersion: null,
+  ...{ appVersion: null, publishedVersion: null },
 })
 
 /** What the Hub shows of Empresa Teste's Projects; a test changes it between reads. */

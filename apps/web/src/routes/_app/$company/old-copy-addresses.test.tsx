@@ -11,7 +11,7 @@ import { hubServer, PEDIDOS, projectsRead } from '../../../platform/test-hub.tsx
 const server = hubServer()
 
 const COMPANY_ROOT = `/${COMPANY.nickname}`
-const PROJECT_ROOT = `${COMPANY_ROOT}/projects/${PEDIDOS.id}`
+const PROJECT_ROOT = `${COMPANY_ROOT}/projects/${PEDIDOS.addressName}`
 const COPY = '11111111-1111-4111-8111-111111111111'
 
 function open(path: string) {

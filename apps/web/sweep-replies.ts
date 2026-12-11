@@ -202,6 +202,7 @@ const ADDRESS = 'projeto-com-um-nome-muito-comprido--empresa-teste.apps.example.
 const PROJECT = {
   id: 'r'.repeat(32),
   name: `Projeto com um nome muito comprido que não cabe em uma linha de telefone pequeno`,
+  addressName: 'projeto-com-um-nome-muito-comprido',
   createdAt: '2026-10-17T12:00:00.000Z',
   appVersion: null,
   publishedVersion: null,

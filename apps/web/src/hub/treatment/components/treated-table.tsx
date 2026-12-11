@@ -41,8 +41,8 @@ type Layer = 'treated' | 'business'
 type Explore = (table: string) => ReactNode
 
 /** Dados, the layer and, once it is read, the table. */
-function Path(props: { companyId: CompanyId; layer: Layer; here?: string | undefined }) {
-  const { companyId, layer } = props
+function Path(props: { layer: Layer; here?: string | undefined }) {
+  const { layer } = props
   return (
     <ObjectPath
       links={[
@@ -162,7 +162,7 @@ export function TreatedTablePage({ explore }: { explore: Explore }) {
   const table = treated.data?.tables.find(
     (one): one is Treated => one.layer === 'silver' && one.name === name,
   )
-  const way = <Path companyId={companyId} layer="treated" here={table && textOf(table.label)} />
+  const way = <Path layer="treated" here={table && textOf(table.label)} />
   const failed = treated.isError && (
     <ReadFailure text={i18n.t('treatment:readFailed')} onRetry={() => void treated.refetch()} />
   )
@@ -330,7 +330,7 @@ export function BusinessModelPage({ explore }: { explore: Explore }) {
   const entry = treated.data?.tables.find(
     (one): one is Model => one.layer === 'gold' && one.id === modelId,
   )
-  const way = <Path companyId={companyId} layer="business" here={model.data?.name} />
+  const way = <Path layer="business" here={model.data?.name} />
   const failed = model.isError && (
     <ReadFailure text={i18n.t('treatment:readFailed')} onRetry={() => void model.refetch()} />
   )

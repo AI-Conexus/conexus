@@ -54,6 +54,7 @@ function dataPage(connections: (typeof MATRIZ)[]) {
 const WITH_APP = {
   id: PROJECT_ID,
   name: 'Vendedores',
+  addressName: 'vendedores',
   createdAt: '2026-10-17T12:00:00.000Z',
   appVersion: 2,
   publishedVersion: 2,

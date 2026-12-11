@@ -74,8 +74,8 @@ export function PreparationCard(props: { companyId: CompanyId; companyAccounts: 
         {done.modelAccount ? null : <p className="text-label text-text-2">{NO_SHARED_ACCOUNT}</p>}
       </div>
       <Link
+        from="/$company"
         to={missing}
-        params={{ companyId }}
         className={cn(
           buttonVariants({ variant: 'ghost' }),
           'max-md:border-line max-md:bg-surface max-md:text-text',

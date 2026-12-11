@@ -84,7 +84,7 @@ test('o bloco Projetos: a linha abre o Projeto', async () => {
   const block = within(await screen.findByRole('region', { name: 'Projetos' }))
   fireEvent.click(await block.findByRole('link', { name: /Pedidos/ }))
   expect(await screen.findAllByRole('heading', { name: 'Pedidos' })).not.toHaveLength(0)
-  expect(router.state.location.pathname).toBe(`${PROJECTS}/${PEDIDOS.id}`)
+  expect(router.state.location.pathname).toBe(`${PROJECTS}/${PEDIDOS.addressName}`)
 })
 
 test('o bloco Projetos mostra cinco linhas e "Mais N"; "Todos →" abre todos os Projetos', async () => {

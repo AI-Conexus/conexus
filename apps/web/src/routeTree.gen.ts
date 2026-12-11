@@ -13,6 +13,7 @@ import { Route as PublicLoginRouteImport } from './routes/_public/login.tsx'
 import { Route as PublicSetPasswordRouteImport } from './routes/_public/set-password.tsx'
 import { Route as AppCompanyIndexRouteImport } from './routes/_app/$company/index.tsx'
 import { Route as AppCompanySettingsRouteRouteImport } from './routes/_app/$company/settings/route.tsx'
+import { Route as AppCompaniesCompanyIdRouteImport } from './routes/_app/companies/$companyId.tsx'
 import { Route as AppIntegrationsReturnRouteImport } from './routes/_app/integrations/return.tsx'
 import { Route as AppOperationsIndexRouteImport } from './routes/_app/operations/index.tsx'
 import { Route as AppOperationsStatusRouteImport } from './routes/_app/operations/status.tsx'
@@ -41,6 +42,7 @@ import { Route as AppCompanySettingsNetworkRouteImport } from './routes/_app/$co
 import { Route as AppCompanySettingsObservationalMemoryRouteImport } from './routes/_app/$company/settings/observational-memory.tsx'
 import { Route as AppCompanySettingsPeopleRouteImport } from './routes/_app/$company/settings/people.tsx'
 import { Route as AppCompanySettingsTeamsRouteImport } from './routes/_app/$company/settings/teams.tsx'
+import { Route as AppCompaniesCompanyIdSplatRouteImport } from './routes/_app/companies/$companyId/$.tsx'
 import { Route as AppOperationsClientsIndexRouteImport } from './routes/_app/operations/clients/index.tsx'
 import { Route as AppOperationsClientsCompanyIdRouteImport } from './routes/_app/operations/clients/$companyId.tsx'
 import { Route as AppOperationsClientsNewRouteImport } from './routes/_app/operations/clients/new.tsx'
@@ -107,6 +109,11 @@ const AppCompanySettingsRouteRoute = AppCompanySettingsRouteRouteImport.update({
   id: '/settings',
   path: '/settings',
   getParentRoute: () => AppCompanyRouteRoute,
+} as any)
+const AppCompaniesCompanyIdRoute = AppCompaniesCompanyIdRouteImport.update({
+  id: '/companies/$companyId',
+  path: '/companies/$companyId',
+  getParentRoute: () => AppRouteRoute,
 } as any)
 const AppIntegrationsReturnRoute = AppIntegrationsReturnRouteImport.update({
   id: '/integrations/return',
@@ -264,6 +271,12 @@ const AppCompanySettingsTeamsRoute = AppCompanySettingsTeamsRouteImport.update({
   path: '/teams',
   getParentRoute: () => AppCompanySettingsRouteRoute,
 } as any)
+const AppCompaniesCompanyIdSplatRoute =
+  AppCompaniesCompanyIdSplatRouteImport.update({
+    id: '/$',
+    path: '/$',
+    getParentRoute: () => AppCompaniesCompanyIdRoute,
+  } as any)
 const AppOperationsClientsIndexRoute =
   AppOperationsClientsIndexRouteImport.update({
     id: '/clients/',
@@ -380,6 +393,7 @@ export interface FileRoutesByFullPath {
   '/set-password': typeof PublicSetPasswordRoute
   '/$company/settings': typeof AppCompanySettingsRouteRouteWithChildren
   '/welcome/$companyId': typeof AppWelcomeCompanyIdRouteRouteWithChildren
+  '/companies/$companyId': typeof AppCompaniesCompanyIdRouteWithChildren
   '/integrations/return': typeof AppIntegrationsReturnRoute
   '/operations/status': typeof AppOperationsStatusRoute
   '/apps/open': typeof PublicAppsOpenRoute
@@ -403,6 +417,7 @@ export interface FileRoutesByFullPath {
   '/$company/settings/observational-memory': typeof AppCompanySettingsObservationalMemoryRoute
   '/$company/settings/people': typeof AppCompanySettingsPeopleRoute
   '/$company/settings/teams': typeof AppCompanySettingsTeamsRoute
+  '/companies/$companyId/$': typeof AppCompaniesCompanyIdSplatRoute
   '/operations/clients/$companyId': typeof AppOperationsClientsCompanyIdRoute
   '/operations/clients/new': typeof AppOperationsClientsNewRoute
   '/welcome/$companyId/company': typeof AppWelcomeCompanyIdCompanyRoute
@@ -432,6 +447,7 @@ export interface FileRoutesByTo {
   '/forgot-password': typeof PublicForgotPasswordRoute
   '/login': typeof PublicLoginRoute
   '/set-password': typeof PublicSetPasswordRoute
+  '/companies/$companyId': typeof AppCompaniesCompanyIdRouteWithChildren
   '/integrations/return': typeof AppIntegrationsReturnRoute
   '/operations/status': typeof AppOperationsStatusRoute
   '/apps/open': typeof PublicAppsOpenRoute
@@ -455,6 +471,7 @@ export interface FileRoutesByTo {
   '/$company/settings/observational-memory': typeof AppCompanySettingsObservationalMemoryRoute
   '/$company/settings/people': typeof AppCompanySettingsPeopleRoute
   '/$company/settings/teams': typeof AppCompanySettingsTeamsRoute
+  '/companies/$companyId/$': typeof AppCompaniesCompanyIdSplatRoute
   '/operations/clients/$companyId': typeof AppOperationsClientsCompanyIdRoute
   '/operations/clients/new': typeof AppOperationsClientsNewRoute
   '/welcome/$companyId/company': typeof AppWelcomeCompanyIdCompanyRoute
@@ -490,6 +507,7 @@ export interface FileRoutesById {
   '/_app/': typeof AppIndexRoute
   '/_app/$company/settings': typeof AppCompanySettingsRouteRouteWithChildren
   '/_app/welcome/$companyId': typeof AppWelcomeCompanyIdRouteRouteWithChildren
+  '/_app/companies/$companyId': typeof AppCompaniesCompanyIdRouteWithChildren
   '/_app/integrations/return': typeof AppIntegrationsReturnRoute
   '/_app/operations/status': typeof AppOperationsStatusRoute
   '/_public/apps/open': typeof PublicAppsOpenRoute
@@ -513,6 +531,7 @@ export interface FileRoutesById {
   '/_app/$company/settings/observational-memory': typeof AppCompanySettingsObservationalMemoryRoute
   '/_app/$company/settings/people': typeof AppCompanySettingsPeopleRoute
   '/_app/$company/settings/teams': typeof AppCompanySettingsTeamsRoute
+  '/_app/companies/$companyId/$': typeof AppCompaniesCompanyIdSplatRoute
   '/_app/operations/clients/$companyId': typeof AppOperationsClientsCompanyIdRoute
   '/_app/operations/clients/new': typeof AppOperationsClientsNewRoute
   '/_app/welcome/$companyId/company': typeof AppWelcomeCompanyIdCompanyRoute
@@ -548,6 +567,7 @@ export interface FileRouteTypes {
     | '/set-password'
     | '/$company/settings'
     | '/welcome/$companyId'
+    | '/companies/$companyId'
     | '/integrations/return'
     | '/operations/status'
     | '/apps/open'
@@ -571,6 +591,7 @@ export interface FileRouteTypes {
     | '/$company/settings/observational-memory'
     | '/$company/settings/people'
     | '/$company/settings/teams'
+    | '/companies/$companyId/$'
     | '/operations/clients/$companyId'
     | '/operations/clients/new'
     | '/welcome/$companyId/company'
@@ -600,6 +621,7 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/login'
     | '/set-password'
+    | '/companies/$companyId'
     | '/integrations/return'
     | '/operations/status'
     | '/apps/open'
@@ -623,6 +645,7 @@ export interface FileRouteTypes {
     | '/$company/settings/observational-memory'
     | '/$company/settings/people'
     | '/$company/settings/teams'
+    | '/companies/$companyId/$'
     | '/operations/clients/$companyId'
     | '/operations/clients/new'
     | '/welcome/$companyId/company'
@@ -657,6 +680,7 @@ export interface FileRouteTypes {
     | '/_app/'
     | '/_app/$company/settings'
     | '/_app/welcome/$companyId'
+    | '/_app/companies/$companyId'
     | '/_app/integrations/return'
     | '/_app/operations/status'
     | '/_public/apps/open'
@@ -680,6 +704,7 @@ export interface FileRouteTypes {
     | '/_app/$company/settings/observational-memory'
     | '/_app/$company/settings/people'
     | '/_app/$company/settings/teams'
+    | '/_app/companies/$companyId/$'
     | '/_app/operations/clients/$companyId'
     | '/_app/operations/clients/new'
     | '/_app/welcome/$companyId/company'
@@ -781,6 +806,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/$company/settings'
       preLoaderRoute: typeof AppCompanySettingsRouteRouteImport
       parentRoute: typeof AppCompanyRouteRoute
+    }
+    '/_app/companies/$companyId': {
+      id: '/_app/companies/$companyId'
+      path: '/companies/$companyId'
+      fullPath: '/companies/$companyId'
+      preLoaderRoute: typeof AppCompaniesCompanyIdRouteImport
+      parentRoute: typeof AppRouteRoute
     }
     '/_app/integrations/return': {
       id: '/_app/integrations/return'
@@ -977,6 +1009,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/$company/settings/teams'
       preLoaderRoute: typeof AppCompanySettingsTeamsRouteImport
       parentRoute: typeof AppCompanySettingsRouteRoute
+    }
+    '/_app/companies/$companyId/$': {
+      id: '/_app/companies/$companyId/$'
+      path: '/$'
+      fullPath: '/companies/$companyId/$'
+      preLoaderRoute: typeof AppCompaniesCompanyIdSplatRouteImport
+      parentRoute: typeof AppCompaniesCompanyIdRoute
     }
     '/_app/operations/clients/': {
       id: '/_app/operations/clients/'
@@ -1254,11 +1293,25 @@ const AppWelcomeCompanyIdRouteRouteWithChildren =
     AppWelcomeCompanyIdRouteRouteChildren,
   )
 
+interface AppCompaniesCompanyIdRouteChildren {
+  AppCompaniesCompanyIdSplatRoute: typeof AppCompaniesCompanyIdSplatRoute
+}
+
+const AppCompaniesCompanyIdRouteChildren: AppCompaniesCompanyIdRouteChildren = {
+  AppCompaniesCompanyIdSplatRoute: AppCompaniesCompanyIdSplatRoute,
+}
+
+const AppCompaniesCompanyIdRouteWithChildren =
+  AppCompaniesCompanyIdRoute._addFileChildren(
+    AppCompaniesCompanyIdRouteChildren,
+  )
+
 interface AppRouteRouteChildren {
   AppCompanyRouteRoute: typeof AppCompanyRouteRouteWithChildren
   AppOperationsRouteRoute: typeof AppOperationsRouteRouteWithChildren
   AppIndexRoute: typeof AppIndexRoute
   AppWelcomeCompanyIdRouteRoute: typeof AppWelcomeCompanyIdRouteRouteWithChildren
+  AppCompaniesCompanyIdRoute: typeof AppCompaniesCompanyIdRouteWithChildren
   AppIntegrationsReturnRoute: typeof AppIntegrationsReturnRoute
 }
 
@@ -1267,6 +1320,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppOperationsRouteRoute: AppOperationsRouteRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
   AppWelcomeCompanyIdRouteRoute: AppWelcomeCompanyIdRouteRouteWithChildren,
+  AppCompaniesCompanyIdRoute: AppCompaniesCompanyIdRouteWithChildren,
   AppIntegrationsReturnRoute: AppIntegrationsReturnRoute,
 }
 

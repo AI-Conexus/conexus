@@ -252,7 +252,7 @@ export function connectionsHub(
 
 export const PAGE = `/${COMPANY.nickname}/integrations`
 export function pageOf(connection: Connection) {
-  return `${PAGE}/${connection.id}`
+  return `${PAGE}/${connection.slug}`
 }
 export const SECRETS = {
   'Client ID': 'id-plantado-1',

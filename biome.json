@@ -231,6 +231,7 @@
         "apps/web/**/*.test.tsx",
         "apps/web/src/platform/test-hub.tsx",
         "apps/web/src/platform/test-hub-access.tsx",
+        "apps/web/src/platform/test-hub-names.tsx",
         "apps/web/src/platform/test-hub-versions.tsx",
         "apps/web/src/hub/model-accounts/test-hub.tsx",
         "apps/web/src/hub/model-accounts/test-writes.tsx",

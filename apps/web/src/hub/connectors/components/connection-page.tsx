@@ -47,7 +47,7 @@ import { UnlinkDialog } from './unlink-dialog.tsx'
 
 const route = getRouteApi('/_app/$company/integrations/$connection')
 
-function BackLink(props: { companyId: CompanyId }) {
+function BackLink() {
   return (
     <Link
       from="/$company"
@@ -66,12 +66,11 @@ function isGone(error: unknown) {
 
 /** The page's `errorComponent`: a connection that is gone says so and leads back to the list. */
 export function ConnectionReadFailure(props: { error: unknown; reset: () => void }) {
-  const { companyId } = route.useRouteContext()
   if (isGone(props.error)) {
     return (
       <div className="flex flex-col items-start gap-md">
         <Alert tone="danger">{sentenceOf(props.error)}</Alert>
-        <BackLink companyId={companyId} />
+        <BackLink />
       </div>
     )
   }
@@ -325,7 +324,7 @@ export function ConnectionPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-page flex-col gap-xl">
-      <BackLink companyId={companyId} />
+      <BackLink />
       <Header
         entry={entry}
         name={name}

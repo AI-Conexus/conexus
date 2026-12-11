@@ -1,4 +1,5 @@
 import type { CompanyMay } from '@conexus/hub-api'
+import { CompanyNickname, isReservedNickname } from '@conexus/hub-api'
 import type { LinkProps } from '@tanstack/react-router'
 import type { ParseKeys } from 'i18next'
 import type { LucideIcon } from 'lucide-react'
@@ -110,16 +111,22 @@ export function sectionsFor(may: CompanyMay): readonly Section[] {
 
 /** A place's address after `/$company`, as path segments. */
 function tailOf(place: Place): readonly string[] {
-  return (place.to ?? '').split('/').filter(Boolean).slice(2)
+  return (place.to ?? '').split('/').filter(Boolean).slice(1)
+}
+
+/** Whether an address's first word names a company: a nickname, and none of the Hub's own words. */
+function isCompanyWord(word: string | undefined): boolean {
+  const nickname = CompanyNickname.safeParse(word)
+  return nickname.success && !isReservedNickname(nickname.data)
 }
 
 /**
- * The place a company address belongs to: Início only for `/companies/<e>` itself, every other
+ * The place a company address belongs to: Início only for `/<nickname>` itself, every other
  * place by its address's prefix; undefined outside the company and for an address no place holds.
  */
 export function placeOf(pathname: string): Place | undefined {
-  const [root, company, ...rest] = pathname.split('/').filter(Boolean)
-  if (root !== 'companies' || company === undefined) return undefined
+  const [company, ...rest] = pathname.split('/').filter(Boolean)
+  if (!isCompanyWord(company)) return undefined
   if (rest.length === 0) return PLACES.find((place) => tailOf(place).length === 0)
   return PLACES.find((place) => {
     const tail = tailOf(place)

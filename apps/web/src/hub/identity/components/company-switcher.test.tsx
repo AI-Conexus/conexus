@@ -69,7 +69,7 @@ test('com mais de uma empresa, a troca lista todas; escolher uma abre o Início 
   expect(
     await screen.findByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite)/ }),
   ).toBeTruthy()
-  expect(router.state.location.pathname).toBe(`/companies/${OTHER.id}`)
+  await waitFor(() => expect(router.state.location.pathname).toBe(`/${OTHER.nickname}`))
   expect(
     await screen.findByRole('button', { name: 'Trocar de empresa. Agora: Outra Empresa' }),
   ).toBeTruthy()

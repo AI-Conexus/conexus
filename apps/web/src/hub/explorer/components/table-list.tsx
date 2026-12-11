@@ -1,4 +1,4 @@
-import type { CatalogTable, CompanyId } from '@conexus/hub-api'
+import type { CatalogTable } from '@conexus/hub-api'
 import { LAKE_LAYERS } from '@conexus/hub-api'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
@@ -13,12 +13,8 @@ function matches(table: CatalogTable, text: string): boolean {
 }
 
 /** The tables the person reads, by layer, filtered by what is typed against the label and the name. */
-export function TableList(props: {
-  companyId: CompanyId
-  tables: readonly CatalogTable[]
-  chosen: string | undefined
-}) {
-  const { companyId, chosen } = props
+export function TableList(props: { tables: readonly CatalogTable[]; chosen: string | undefined }) {
+  const { chosen } = props
   const { t } = useTranslation('explorer')
   const [search, setSearch] = useState('')
   const text = search.trim().toLocaleLowerCase()

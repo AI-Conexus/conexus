@@ -14,6 +14,7 @@ export function project(n: number) {
   return {
     id: `p${number}`.padEnd(32, 'x'),
     name: `Projeto ${number}`,
+    addressName: `projeto-${number}`,
     createdAt: NOW,
     appVersion: null,
     publishedVersion: null,

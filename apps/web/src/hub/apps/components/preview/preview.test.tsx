@@ -133,7 +133,8 @@ test('Celular: a visão fica no endereço e volta com Computador', async () => {
   await waitFor(() =>
     expect(conexus.router.state.location.search).toMatchObject({ view: 'computer' }),
   )
-  expect(iframe().className).not.toContain('w-phone')
+  // The Projeto's guard reads its name on each visit, so the page follows the address a beat later.
+  await waitFor(() => expect(iframe().className).not.toContain('w-phone'))
 })
 
 test('celular de verdade: Recarregar, o endereço da Prévia e Abrir app ao publicado na barra; sem Computador e Celular', async () => {

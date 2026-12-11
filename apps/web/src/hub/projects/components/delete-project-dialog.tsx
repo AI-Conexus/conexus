@@ -1,6 +1,6 @@
 import type { CompanyId, Project } from '@conexus/hub-api'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useRouter } from '@tanstack/react-router'
+import { useParams, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
@@ -42,6 +42,7 @@ function DeleteForm(props: { companyId: CompanyId; project: Project; onCancel: (
   const { t } = useTranslation('projects')
   const { companyId, project } = props
   const router = useRouter()
+  const { company } = useParams({ from: '/_app/$company' })
   const queryClient = useQueryClient()
   const send = useMutation(sendProjectDeletion)
   const form = useSchemaForm(z.object({ name: z.literal(project.name) }), { name: '' })
@@ -49,11 +50,7 @@ function DeleteForm(props: { companyId: CompanyId; project: Project; onCancel: (
 
   // The Project is gone, deleted now or before: its page leaves, and the list's loader reads it fresh.
   async function leave(notice?: 'deleted') {
-    await router.navigate({
-      from: '/$company',
-      to: '/$company/projects',
-      search: { notice },
-    })
+    await router.navigate({ to: '/$company/projects', params: { company }, search: { notice } })
     queryClient.removeQueries({ queryKey: projectQuery(companyId, project.id).queryKey })
   }
 

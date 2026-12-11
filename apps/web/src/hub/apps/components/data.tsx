@@ -50,8 +50,8 @@ function CountCell({ rows }: { rows: RowCount }) {
 }
 
 /** One table of the list: a link to its rows, with its count beside it. */
-function TableLink(props: { companyId: CompanyId; projectId: ProjectId; table: AppTableSummary }) {
-  const { companyId, projectId, table } = props
+function TableLink(props: { table: AppTableSummary }) {
+  const { table } = props
   return (
     <Row>
       <SidebarMenuButton
@@ -111,12 +111,7 @@ export function DataPage({
                 </h2>
                 <List>
                   {tables.map((table) => (
-                    <TableLink
-                      key={table.name}
-                      table={table}
-                      companyId={companyId}
-                      projectId={projectId}
-                    />
+                    <TableLink key={table.name} table={table} />
                   ))}
                 </List>
               </section>

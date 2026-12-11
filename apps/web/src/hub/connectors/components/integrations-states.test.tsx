@@ -88,8 +88,8 @@ test('a página de uma ligação que não existe (desligada ou de outra empresa)
   expect(back()).toBeTruthy()
 })
 
-test('o endereço com um id que não existe no contrato não é uma página', async () => {
-  openIntegrations(server, viewOf(), {}, `/${COMPANY.nickname}/integrations/nao-e-um-id`)
+test('o endereço que não é nome nem id de uma ligação não é uma página', async () => {
+  openIntegrations(server, viewOf(), {}, `/${COMPANY.nickname}/integrations/Nao_E_Um_Nome`)
   expect(await screen.findByRole('heading', { name: FAILURES.NOT_FOUND.phrase })).toBeTruthy()
 })
 

@@ -6,7 +6,7 @@ import { PageHeader } from '../../../../components/page-header.tsx'
 import { Preview } from '../../../../hub/apps/components/preview/preview.tsx'
 import { projectQuery } from '../../../../hub/projects/api/queries.ts'
 import { ProjectArea } from '../../../../hub/projects/components/area.tsx'
-import { projectParams } from '../../../../hub/projects/utils/params.ts'
+import { enterProject, projectEntry } from '../../../../hub/projects/utils/params.ts'
 import { View } from '../../../../hub/projects/utils/search.ts'
 import { readOrNotFound } from '../../../../platform/hub.ts'
 
@@ -21,10 +21,11 @@ const Search = z.object({
 })
 
 export const Route = createFileRoute('/_app/$company/projects/$project')({
-  params: projectParams,
+  ...projectEntry,
   validateSearch: Search,
-  beforeLoad: ({ params, search }) => {
-    if (search.lens !== 'project') return
+  beforeLoad: async ({ context, params, search, location }) => {
+    const entered = await enterProject({ context, params, location })
+    if (search.lens !== 'project') return entered
     if (search.section === 'access') {
       throw redirect({
         to: '/$company/projects/$project/access',

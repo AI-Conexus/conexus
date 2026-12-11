@@ -24,7 +24,7 @@ const route = getRouteApi('/_app/$company/data/lake/$tableId')
 type Explore = (table: string) => ReactNode
 
 /** Dados, the layer and, once it is read, the table. */
-function Path({ companyId, here }: { companyId: CompanyId; here?: string }) {
+function Path({ here }: { here?: string }) {
   return (
     <ObjectPath
       links={[
@@ -89,7 +89,7 @@ function Page(props: {
   }
   return (
     <ObjectPage
-      path={<Path companyId={companyId} here={textOf(table.label)} />}
+      path={<Path here={textOf(table.label)} />}
       header={headerOf(table, system, props.explore(`bronze.${table.name}`))}
       tabs={LakeTab.options.map((id) => ({ id, label: tableTabName(id), content: content[id] }))}
       tab={tab}
@@ -115,7 +115,7 @@ export function LakeDetail({ explore }: { explore: Explore }) {
   const table = lake.data.find((one) => one.id === tableId)
   if (table === undefined) {
     return (
-      <ObjectColumn path={<Path companyId={companyId} />}>
+      <ObjectColumn path={<Path />}>
         <Empty>{i18n.t('copies:notCopiedAnymore')}</Empty>
       </ObjectColumn>
     )

@@ -39,7 +39,7 @@ test('cada cartão: o nome, "Criado em" e o link para o Projeto', async () => {
   expect(link.textContent).toContain('Criado em 17/10/2026')
   fireEvent.click(link)
   expect(await screen.findByText(/Ainda não há uma prévia disponível/)).toBeTruthy()
-  expect(router.state.location.pathname).toBe(`${PROJECTS}/${PEDIDOS.id}`)
+  expect(router.state.location.pathname).toBe(`${PROJECTS}/${PEDIDOS.addressName}`)
 })
 
 test('a página fica no endereço: "Ver mais" pede a que segue', async () => {

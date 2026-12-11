@@ -40,7 +40,7 @@ test('o painel de Apps: Todos os projetos, depois os Recentes que a pessoa abriu
   expect(apps.getByRole('link', { name: 'Todos os projetos' }).getAttribute('href')).toBe(PROJECTS)
   expect(await apps.findByText('Recentes')).toBeTruthy()
   expect(apps.getByRole('link', { name: 'Pedidos' }).getAttribute('href')).toBe(
-    `${PROJECTS}/${PEDIDOS.id}`,
+    `${PROJECTS}/${PEDIDOS.addressName}`,
   )
 })
 

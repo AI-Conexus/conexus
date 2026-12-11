@@ -1,38 +1,57 @@
 import type { CompanyDetail, CompanyMay, PersonId } from '@conexus/hub-api'
-import { CompanyId } from '@conexus/hub-api'
+import { CompanyId, CompanyNickname } from '@conexus/hub-api'
 import type { QueryClient } from '@tanstack/react-query'
+import type { ParsedLocation } from '@tanstack/react-router'
 import { redirect } from '@tanstack/react-router'
 import { idOrNotFound, readOrNotFound } from '../../../platform/hub.ts'
 import type { RememberedList } from '../../../platform/remembered.ts'
 import { recall, remember } from '../../../platform/remembered.ts'
-import { companyQuery } from '../api/queries.ts'
+import { companyByNicknameQuery, companyQuery } from '../api/queries.ts'
 
-/** A company's address parameter, parsed; an id the Hub would never issue is not found. */
-const companyParams = {
-  parse: (raw: { companyId: string }) => ({ companyId: idOrNotFound(CompanyId, raw.companyId) }),
-  stringify: (params: { companyId: CompanyId }) => params,
-}
+type Context = { queryClient: QueryClient }
 
-async function readCompany(context: { queryClient: QueryClient }, companyId: CompanyId) {
+async function readCompany(context: Context, companyId: CompanyId) {
   return readOrNotFound(context.queryClient.query(companyQuery(companyId)))
 }
 
 /**
- * The guard of a company's house and Configurações. The Hub answers 404 for a company the person
- * cannot open, which is not found here too. The route context gets what the Hub says the person may
- * do (`may`, and whether they invite), never the role (web W34). A company without its nickname opens its first entry,
- * which only its owner sees (web W33).
+ * The guard of a company's house and Configurações, at `/<nickname>` (#2136). The nickname names one
+ * company for good (decision 0024), so it is resolved once and the screens read the id from the
+ * route's context; the company itself is read again at each entry. The Hub answers 404 for a
+ * company the person cannot open, which is not found here too. The route context gets what the Hub
+ * says the person may do (`may`, and whether they invite), never the role (web W34).
  */
 export async function enterHouse(input: {
-  context: { queryClient: QueryClient }
+  context: Context
+  nickname: CompanyNickname
+}): Promise<{ companyId: CompanyId; company: CompanyDetail; may: CompanyMay; mayInvite: boolean }> {
+  const { queryClient } = input.context
+  const named = await readOrNotFound(
+    queryClient.ensureQueryData(companyByNicknameQuery(input.nickname)),
+  )
+  const { company, may, mayInviteAs } = await readCompany(input.context, named.company.id)
+  return { companyId: company.id, company, may, mayInvite: mayInviteAs.length > 0 }
+}
+
+/**
+ * A company opened by its id: every address from before #2136, `/companies/<id>/...`, and a link to
+ * a company whose nickname the page does not have (another company, an invitation). It goes, with
+ * the rest of the address, to the company's nickname; a company without one yet to its first
+ * entry, which only its owner sees (web W33).
+ */
+export async function leaveCompanyId(input: {
+  context: Context
   companyId: CompanyId
-}): Promise<{ company: CompanyDetail; may: CompanyMay; mayInvite: boolean }> {
-  const { company, may, mayInviteAs } = await readCompany(input.context, input.companyId)
-  if (company.nickname === null) {
-    const params = { companyId: input.companyId }
-    throw redirect({ to: '/welcome/$companyId', params, replace: true })
+  location: ParsedLocation
+}): Promise<never> {
+  const { company } = await readCompany(input.context, input.companyId)
+  const rest = input.location.href.slice(`/companies/${input.companyId}`.length)
+  const welcome = /^\/welcome(?=[/?#]|$)/
+  if (company.nickname === null || welcome.test(rest)) {
+    const step = welcome.test(rest) ? rest.replace(welcome, '') : ''
+    throw redirect({ href: `/welcome/${company.id}${step}`, replace: true })
   }
-  return { company, may, mayInvite: mayInviteAs.length > 0 }
+  throw redirect({ href: `/${company.nickname}${rest}`, replace: true })
 }
 
 /**
@@ -41,7 +60,7 @@ export async function enterHouse(input: {
  * whether the navigation ends at step 1's route.
  */
 export async function enterWelcome(input: {
-  context: { queryClient: QueryClient }
+  context: Context
   companyId: CompanyId
   atStepOne: boolean
 }): Promise<void> {
@@ -64,20 +83,22 @@ export function lastCompanyOf(personId: PersonId): CompanyId | undefined {
   return recall({ list: COMPANIES, personId })[0]
 }
 
-function rememberCompany(input: {
-  context: { person: { id: PersonId } }
-  params: { companyId: CompanyId }
-}): void {
-  remember({ list: COMPANIES, personId: input.context.person.id, id: input.params.companyId })
+/**
+ * The company a frame route remembers as the last one opened, on entering and on staying (web W30):
+ * a switch only changes the company in the address, which the router calls staying.
+ */
+export function rememberCompany(input: { personId: PersonId; companyId: CompanyId }): void {
+  remember({ list: COMPANIES, personId: input.personId, id: input.companyId })
 }
 
-/**
- * The options a company's frame route spreads: its parsed parameter and the company remembered as
- * the last one opened (web W30). A switch only changes the company in the address, which the router
- * calls staying, so staying remembers too. Each route adds its guard, `enterHouse` or `enterWelcome`.
- */
-export const companyEntry = {
-  params: companyParams,
-  onEnter: rememberCompany,
-  onStay: rememberCompany,
+/** The address parameter of a company's frame: a nickname; a word no nickname can be is not found. */
+export const houseParams = {
+  parse: (raw: { company: string }) => ({ company: idOrNotFound(CompanyNickname, raw.company) }),
+  stringify: (params: { company: CompanyNickname }) => params,
+}
+
+/** The address parameter of a company opened by its id: one the Hub would never issue is not found. */
+export const companyIdParams = {
+  parse: (raw: { companyId: string }) => ({ companyId: idOrNotFound(CompanyId, raw.companyId) }),
+  stringify: (params: { companyId: CompanyId }) => params,
 }

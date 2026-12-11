@@ -6,7 +6,7 @@ import type {
   TreatedTables,
 } from '@conexus/hub-api'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { useRouter } from '@tanstack/react-router'
+import { useParams, useRouter } from '@tanstack/react-router'
 import { useEffect, useRef } from 'react'
 import type { LayerColumn } from '../../../components/layer-list.tsx'
 import { LayerList, RowLink } from '../../../components/layer-list.tsx'
@@ -92,6 +92,7 @@ function RunBar(props: { companyId: CompanyId; run: TreatedTables['lastRun'] }) 
 export function TreatedLayer({ companyId }: { companyId: CompanyId }) {
   const may = useMay()
   const router = useRouter()
+  const { company } = useParams({ from: '/_app/$company' })
   const treated = useTreatedTables(companyId)
   const connections = useQuery(connectionsQuery(companyId))
   if (treated.isPending || connections.isPending) return <Skeleton className="h-24 w-full" />
@@ -125,9 +126,8 @@ export function TreatedLayer({ companyId }: { companyId: CompanyId }) {
             rowKey={(table) => table.name}
             rowHref={(table) =>
               router.buildLocation({
-                from: '/$company',
                 to: '/$company/data/treated/$name',
-                params: { name: table.name },
+                params: { company, name: table.name },
               }).href
             }
             // A group is born of its tables: with none, the layer's own notice stands above.

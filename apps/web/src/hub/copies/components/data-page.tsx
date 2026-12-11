@@ -23,7 +23,7 @@ import { DataLayer, LAKE_LAYER_OF } from '../utils/search.ts'
 import { AppsLayer } from './apps-layer.tsx'
 import { LakeList } from './lake-list.tsx'
 
-function NoSystem({ companyId }: { companyId: CompanyId }) {
+function NoSystem() {
   return (
     <div className="flex flex-col items-start gap-sm">
       <p className="font-medium">{i18n.t('copies:noSystem')}</p>
@@ -63,7 +63,7 @@ function SystemsLayer({ companyId }: { companyId: CompanyId }) {
     manageCopies,
   )
   if (groups.length === 0) {
-    return manageCopies ? <NoSystem companyId={companyId} /> : <NoTableOfRole />
+    return manageCopies ? <NoSystem /> : <NoTableOfRole />
   }
   return (
     <div className="flex flex-col gap-lg">

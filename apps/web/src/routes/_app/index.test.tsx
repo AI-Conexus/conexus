@@ -19,10 +19,10 @@ import { mayOf } from '../../platform/test-may.ts'
 const server = hubServer()
 
 const GREETING = /^(Bom dia|Boa tarde|Boa noite)/
-const FIRST = { id: 'a'.repeat(32), name: 'Empresa Teste' }
-const SECOND = { id: 'b'.repeat(32), name: 'Outra Empresa' }
+const FIRST = { id: 'a'.repeat(32), name: 'Empresa Teste', nickname: 'empresa-teste' }
+const SECOND = { id: 'b'.repeat(32), name: 'Outra Empresa', nickname: 'outra-empresa' }
 
-function listed(...companies: { id: string; name: string }[]) {
+function listed(...companies: { id: string; name: string; nickname: string }[]) {
   return listCompanies.success.body.parse({
     companies: companies.map((company) => ({ company, role: 'member' })),
     mayOperate: false,
@@ -30,7 +30,7 @@ function listed(...companies: { id: string; name: string }[]) {
   })
 }
 
-function companyHandlers(...companies: { id: string; name: string }[]) {
+function companyHandlers(...companies: { id: string; name: string; nickname: string }[]) {
   return [
     http.get('*/api/companies/:companyId', ({ params }) => {
       const company = companies.find(({ id }) => id === params.companyId)
@@ -121,7 +121,7 @@ test('com uma empresa, / abre o Início dela (critério 2)', async () => {
   expect(
     await screen.findByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite)/ }),
   ).toBeTruthy()
-  expect(router.state.location.pathname).toBe(`/companies/${FIRST.id}`)
+  expect(router.state.location.pathname).toBe(`/${FIRST.nickname}`)
   expect(screen.getByRole('link', { name: 'Início' })).toBeTruthy()
 })
 
@@ -131,7 +131,7 @@ test('com duas empresas e nenhuma lembrada, / abre a primeira da lista (critéri
   expect(
     await screen.findByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite)/ }),
   ).toBeTruthy()
-  expect(router.state.location.pathname).toBe(`/companies/${FIRST.id}`)
+  expect(router.state.location.pathname).toBe(`/${FIRST.nickname}`)
 })
 
 test('com duas empresas, / abre a que este navegador abriu por último (critério 2)', async () => {
@@ -141,7 +141,7 @@ test('com duas empresas, / abre a que este navegador abriu por último (critéri
   expect(
     await screen.findByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite)/ }),
   ).toBeTruthy()
-  expect(router.state.location.pathname).toBe(`/companies/${SECOND.id}`)
+  expect(router.state.location.pathname).toBe(`/${SECOND.nickname}`)
 })
 
 test('abrir uma empresa a lembra para o próximo / deste navegador (critério 2)', async () => {
@@ -151,7 +151,7 @@ test('abrir uma empresa a lembra para o próximo / deste navegador (critério 2)
     await screen.findByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite)/ }),
   ).toBeTruthy()
   await router.navigate({ to: '/' })
-  await waitFor(() => expect(router.state.location.pathname).toBe(`/companies/${SECOND.id}`))
+  await waitFor(() => expect(router.state.location.pathname).toBe(`/${SECOND.nickname}`))
 })
 
 test('a empresa lembrada que o Hub não lista mais: / abre a primeira (critério 2)', async () => {
@@ -161,7 +161,7 @@ test('a empresa lembrada que o Hub não lista mais: / abre a primeira (critério
   expect(
     await screen.findByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite)/ }),
   ).toBeTruthy()
-  expect(router.state.location.pathname).toBe(`/companies/${FIRST.id}`)
+  expect(router.state.location.pathname).toBe(`/${FIRST.nickname}`)
 })
 
 test('sem empresa, / diz que a pessoa não está em nenhuma e oferece "Sair do Conexus" (critério 2)', async () => {
@@ -260,7 +260,7 @@ test('depois de entrar, abre a página pedida, não a primeira empresa', async (
   expect(
     await screen.findByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite)/ }),
   ).toBeTruthy()
-  expect(router.state.location.pathname).toBe(`/companies/${SECOND.id}`)
+  await waitFor(() => expect(router.state.location.pathname).toBe(`/${SECOND.nickname}`))
   await waitFor(() => expect(router.state.status).toBe('idle'))
 })
 

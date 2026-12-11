@@ -1,7 +1,7 @@
-import type { CompanyId, CompanyMay, PersonId, ProjectId } from '@conexus/hub-api'
+import type { CompanyId, CompanyMay, CompanyNickname, PersonId, ProjectId } from '@conexus/hub-api'
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import type { LinkProps } from '@tanstack/react-router'
-import { createFileRoute, Link, Outlet, useLocation, useParams } from '@tanstack/react-router'
+import { createFileRoute, Link, Outlet, useLocation, useMatches } from '@tanstack/react-router'
 import { BuildingIcon, FolderIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -19,7 +19,11 @@ import { AccountMenu } from '../../../hub/identity/components/account-menu.tsx'
 import { CompanySwitcher } from '../../../hub/identity/components/company-switcher.tsx'
 import { useCompanies } from '../../../hub/identity/hooks/use-companies.ts'
 import { useSettingsSections } from '../../../hub/identity/hooks/use-settings-sections.ts'
-import { companyEntry, enterHouse } from '../../../hub/identity/utils/enter-company.ts'
+import {
+  enterHouse,
+  houseParams,
+  rememberCompany,
+} from '../../../hub/identity/utils/enter-company.ts'
 import {
   NotificationBell,
   unreadNote,
@@ -34,8 +38,8 @@ import {
 import { RecentProjectsList } from '../../../hub/projects/components/recent-projects-list.tsx'
 
 export const Route = createFileRoute('/_app/$company')({
-  ...companyEntry,
-  beforeLoad: ({ context }) => enterHouse({ context, companyId: context.companyId }),
+  params: houseParams,
+  beforeLoad: ({ context, params }) => enterHouse({ context, nickname: params.company }),
   // The sidebar's recent Projects read the first page before the frame mounts, so a page's loader
   // reading it too never has its fetch cancelled by the sidebar's observer coming and going. A
   // failure here is the sidebar's to show: its group goes away.
@@ -43,6 +47,10 @@ export const Route = createFileRoute('/_app/$company')({
     if (!context.may.build) return
     await context.queryClient.prefetchQuery(projectsQuery(context.companyId, undefined))
   },
+  onEnter: ({ context }) =>
+    rememberCompany({ personId: context.person.id, companyId: context.companyId }),
+  onStay: ({ context }) =>
+    rememberCompany({ personId: context.person.id, companyId: context.companyId }),
   component: HouseFrame,
 })
 
@@ -57,7 +65,7 @@ function placeLink(link: Pick<LinkProps, 'to' | 'params'>) {
 
 /** The rail's sections of one slot, each a link to its first place for this person (web W36). */
 function useSections(props: {
-  companyId: CompanyId
+  company: CompanyNickname
   may: CompanyMay
   current: SectionId | undefined
   slot: 'top' | 'foot'
@@ -74,7 +82,7 @@ function useSections(props: {
           id: section.id,
           label: t(section.label),
           icon: section.icon,
-          link: placeLink({ to: entry.to, params: { companyId: props.companyId } }),
+          link: placeLink({ to: entry.to, params: { company: props.company } }),
           current: section.id === props.current,
         },
       ]
@@ -82,7 +90,12 @@ function useSections(props: {
 }
 
 /** Configurações' panel: its index, with Integrações on its own line between the groups. */
-function SettingsPanel(props: { companyId: CompanyId; may: CompanyMay; pathname: string }) {
+function SettingsPanel(props: {
+  companyId: CompanyId
+  company: CompanyNickname
+  may: CompanyMay
+  pathname: string
+}) {
   const { t } = useTranslation('common')
   const { companyId, may, pathname } = props
   const { company } = useSuspenseQuery(companyQuery(companyId)).data
@@ -94,7 +107,7 @@ function SettingsPanel(props: { companyId: CompanyId; may: CompanyMay; pathname:
       id: place.id,
       label: t(place.label),
       icon: place.icon,
-      link: placeLink({ to: place.to, params: { companyId } }),
+      link: placeLink({ to: place.to, params: { company: props.company } }),
       current: place.id === here,
     }))
   return <SettingsIndex sections={sections} groupName={company.name} loose={loose} />
@@ -104,6 +117,7 @@ function SettingsPanel(props: { companyId: CompanyId; may: CompanyMay; pathname:
 function usePanel(props: {
   section: SectionId | undefined
   companyId: CompanyId
+  company: CompanyNickname
   personId: PersonId
   projectId: ProjectId | undefined
   may: CompanyMay
@@ -114,7 +128,7 @@ function usePanel(props: {
   if (section === 'apps' && projectId !== undefined) {
     return {
       head: <ProjectRailHead companyId={companyId} projectId={projectId} />,
-      body: <ProjectRailNav companyId={companyId} projectId={projectId} />,
+      body: <ProjectRailNav />,
     }
   }
   if (section === 'apps') {
@@ -132,7 +146,14 @@ function usePanel(props: {
   if (section === 'settings') {
     return {
       head: <PanelTitle>{t('nav.settingsShort')}</PanelTitle>,
-      body: <SettingsPanel companyId={companyId} may={props.may} pathname={props.pathname} />,
+      body: (
+        <SettingsPanel
+          companyId={companyId}
+          company={props.company}
+          may={props.may}
+          pathname={props.pathname}
+        />
+      ),
     }
   }
   return undefined
@@ -144,6 +165,7 @@ function usePanel(props: {
  */
 function useSearch(props: {
   companyId: CompanyId
+  company: CompanyNickname
   personId: PersonId
   may: CompanyMay
   /** The recent Projetos are read only while the palette is open. */
@@ -166,7 +188,7 @@ function useSearch(props: {
         id: place.id,
         label: t(place.label),
         icon: place.icon,
-        link: placeLink({ to: place.to, params: { companyId } }),
+        link: placeLink({ to: place.to, params: { company: props.company } }),
       })),
     },
     {
@@ -216,19 +238,26 @@ function useSearch(props: {
 
 /** The company's frame: the rail of sections, and beside it the current section's panel (web W30). */
 function HouseFrame() {
-  const { companyId } = Route.useRouteContext()
-  const { person, may } = Route.useRouteContext()
-  const projectId = useParams({ strict: false, select: (params) => context.projectId })
+  const { company } = Route.useParams()
+  const { companyId, person, may } = Route.useRouteContext()
+  // The Projeto open below, as its route resolved it from its address name.
+  const projectId = useMatches({
+    select: (matches) => {
+      const context = matches.at(-1)?.context
+      return context !== undefined && 'projectId' in context ? context.projectId : undefined
+    },
+  })
   useEffect(() => {
     if (projectId !== undefined) rememberProject({ personId: person.id, companyId, projectId })
   }, [person.id, companyId, projectId])
   const pathname = useLocation({ select: (location) => location.pathname })
   const current = sectionOf(pathname)
-  const top = useSections({ companyId, may, current, slot: 'top' })
-  const foot = useSections({ companyId, may, current, slot: 'foot' })
+  const top = useSections({ company, may, current, slot: 'top' })
+  const foot = useSections({ company, may, current, slot: 'foot' })
   const panel = usePanel({
     section: current,
     companyId,
+    company,
     personId: person.id,
     projectId,
     may,
@@ -236,7 +265,7 @@ function HouseFrame() {
   })
   const menuNote = unreadNote(useUnread(companyId))
   const [searching, setSearching] = useState(false)
-  const groups = useSearch({ companyId, personId: person.id, may, open: searching })
+  const groups = useSearch({ companyId, company, personId: person.id, may, open: searching })
   return (
     <HubLayout
       home={<Link from="/$company" to="/$company" activeOptions={{ exact: true }} />}

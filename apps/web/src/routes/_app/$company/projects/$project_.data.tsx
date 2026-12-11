@@ -2,7 +2,7 @@ import { createFileRoute, Outlet } from '@tanstack/react-router'
 import { RouteReadFailure } from '../../../../components/states.tsx'
 import { appTablesQuery } from '../../../../hub/apps/api/queries.ts'
 import { DataPage } from '../../../../hub/apps/components/data.tsx'
-import { projectParams } from '../../../../hub/projects/utils/params.ts'
+import { projectEntry } from '../../../../hub/projects/utils/params.ts'
 import { readOrNotFound } from '../../../../platform/hub.ts'
 import { i18n } from '../../../../platform/i18n.ts'
 
@@ -13,7 +13,7 @@ const LIST_FRESH_MS = 30_000
 // table's rows in the child route.
 export const Route = createFileRoute('/_app/$company/projects/$project_/data')({
   staticData: { place: i18n.t('projects:rail.data') },
-  params: projectParams,
+  ...projectEntry,
   // The one read: a 404 of it is a Projeto, or a person, the page is not for; the rail reads the Projeto.
   loader: ({ context }) =>
     readOrNotFound(

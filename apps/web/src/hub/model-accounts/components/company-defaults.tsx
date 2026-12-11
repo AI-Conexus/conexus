@@ -1,4 +1,4 @@
-import type { CompanyId, Defaults, Provider } from '@conexus/hub-api'
+import type { Defaults, Provider } from '@conexus/hub-api'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { SettingsSection } from '../../../components/settings-section.tsx'
@@ -9,14 +9,13 @@ import { DefaultChoice } from './default-choice.tsx'
 const route = getRouteApi('/_app/$company/settings/defaults')
 
 type Line = {
-  companyId: CompanyId
   start: Defaults['companyStart']
   defaults: Defaults
   providers: readonly Provider[]
 }
 
 /** Where the company's conversations begin, and why when the company's default is not it. */
-function StartLine({ companyId, start, defaults, providers }: Line) {
+function StartLine({ start, defaults, providers }: Line) {
   const { t } = useTranslation('model-accounts')
   if (start === null) {
     return (
@@ -63,12 +62,7 @@ export function CompanyDefaults() {
         title={t('newConversation')}
         description={t('company.newConversationText')}
       >
-        <StartLine
-          companyId={companyId}
-          start={defaults.companyStart}
-          defaults={defaults}
-          providers={providers}
-        />
+        <StartLine start={defaults.companyStart} defaults={defaults} providers={providers} />
       </SettingsSection>
       <SettingsSection
         id="default"

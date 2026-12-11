@@ -26,8 +26,8 @@ const TAIL = 'ms-auto shrink-0 text-eyebrow tabular-nums text-text-2'
 const NOTE = 'px-sm text-text-2'
 
 /** A layer of Dados as a line of the tree. Bronze is the page without `layer`, the layer the address means when it says none. */
-function LayerGroup(props: { companyId: CompanyId; layer: DataLayer; count?: number }) {
-  const { companyId, layer, count } = props
+function LayerGroup(props: { layer: DataLayer; count?: number }) {
+  const { layer, count } = props
   const raw = layer === 'raw'
   const lake = LAKE_LAYER_OF[layer]
   return (
@@ -61,7 +61,7 @@ function RawGroup({ companyId }: { companyId: CompanyId }) {
   const lake = useQuery(lakeTablesListQuery(companyId))
   return (
     <>
-      <LayerGroup companyId={companyId} layer="raw" count={lake.data?.length ?? 0} />
+      <LayerGroup layer="raw" count={lake.data?.length ?? 0} />
       <SidebarGroup className="pt-0">
         <RawNote companyId={companyId} />
       </SidebarGroup>
@@ -117,9 +117,9 @@ export function DataTree({ companyId }: { companyId: CompanyId }) {
   return (
     <nav aria-label={i18n.t('copies:treeLabel')} className="flex min-w-0 flex-col">
       <RawGroup companyId={companyId} />
-      <LayerGroup companyId={companyId} layer="treated" />
-      <LayerGroup companyId={companyId} layer="business" />
-      {may.viewAppData && <LayerGroup companyId={companyId} layer="apps" />}
+      <LayerGroup layer="treated" />
+      <LayerGroup layer="business" />
+      {may.viewAppData && <LayerGroup layer="apps" />}
     </nav>
   )
 }

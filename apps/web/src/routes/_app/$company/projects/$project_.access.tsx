@@ -1,14 +1,14 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { projectQuery } from '../../../../hub/projects/api/queries.ts'
 import { Access } from '../../../../hub/projects/components/access.tsx'
-import { projectParams } from '../../../../hub/projects/utils/params.ts'
+import { projectEntry } from '../../../../hub/projects/utils/params.ts'
 import { readOrNotFound } from '../../../../platform/hub.ts'
 import { i18n } from '../../../../platform/i18n.ts'
 
 // Like Sobre, a page of its own beside the Construir's workbench.
 export const Route = createFileRoute('/_app/$company/projects/$project_/access')({
   staticData: { place: i18n.t('projects:whoUsesApp') },
-  params: projectParams,
+  ...projectEntry,
   loader: ({ context }) =>
     readOrNotFound(context.queryClient.query(projectQuery(context.companyId, context.projectId))),
   component: AccessPage,

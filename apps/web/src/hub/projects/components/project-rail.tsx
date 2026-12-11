@@ -140,7 +140,7 @@ const RAIL: readonly {
  * later entry is added by its step, never as "em breve" (web W31). The address of Construir is the
  * Projeto's own, so it is current only on that exact address.
  */
-export function ProjectRailNav(scope: Scope) {
+export function ProjectRailNav() {
   const { t } = useTranslation('projects')
   const { may } = company.useRouteContext()
   return (
@@ -165,8 +165,8 @@ export function ProjectRailNav(scope: Scope) {
               {seen.map((item) => (
                 <NavLink
                   key={item.label}
+                  from="/$company/projects/$project"
                   to={item.to}
-                  params={scope}
                   icon={item.icon}
                   label={item.label}
                   activeOptions={item.exact && { exact: true }}

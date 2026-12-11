@@ -118,7 +118,7 @@ function Connection(
           <Link
             from="/$company"
             to="/$company/integrations/$connection"
-            params={{ connection: line.slug }}
+            params={{ connection: line.id }}
             className="w-fit text-text-2 underline underline-offset-2"
           >
             {remedy}
