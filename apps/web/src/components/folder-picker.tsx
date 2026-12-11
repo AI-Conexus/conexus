@@ -1,0 +1,88 @@
+import type { LakeFolder, ListedFolder } from '@conexus/hub-api'
+import { FolderIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { useId } from 'react'
+import { cn } from '../platform/cn.ts'
+import { i18n } from '../platform/i18n.ts'
+import { foldersIn, levelName, stepsOf } from '../platform/lake-folders.ts'
+import { RadioGroup, RadioGroupItem } from './ui/radio-group.tsx'
+
+export type FolderChoice = {
+  /** null: the layer's top ("Prata, sem pasta"). */
+  folder: LakeFolder | null
+  name: string
+  depth: 0 | 1 | 2
+  /** Why this one cannot be chosen, shown beside it; absent, it can. */
+  refusal?: string
+}
+
+/** The layer's top, then each folder followed by the folders inside it. */
+export function folderChoices(layer: string, listed: readonly ListedFolder[]): FolderChoice[] {
+  function inside(at: LakeFolder | null): FolderChoice[] {
+    return foldersIn(listed, at).flatMap(({ path }) => [
+      { folder: path, name: levelName(path), depth: stepsOf(path).length > 1 ? 2 : 1 },
+      ...inside(path),
+    ])
+  }
+  return [{ folder: null, name: i18n.t('common:folderTop', { layer }), depth: 0 }, ...inside(null)]
+}
+
+const INDENT = { 0: '', 1: 'pl-lg', 2: 'pl-2xl' } as const
+
+function Choice({ choice }: { choice: FolderChoice }) {
+  const id = useId()
+  const refused = choice.refusal !== undefined
+  return (
+    <div className={cn('flex min-h-11 items-center gap-sm', INDENT[choice.depth])}>
+      <RadioGroupItem
+        id={id}
+        value={choice.folder ?? ''}
+        disabled={refused}
+        aria-labelledby={`${id}-name`}
+        aria-describedby={refused ? `${id}-refusal` : undefined}
+      />
+      <label
+        id={`${id}-name`}
+        htmlFor={id}
+        className={cn('flex min-w-0 items-center gap-sm', refused && 'text-text-2')}
+      >
+        {choice.depth > 0 && <FolderIcon aria-hidden="true" className="size-4 shrink-0" />}
+        <span className="wrap-anywhere">{choice.name}</span>
+      </label>
+      {refused && (
+        <span id={`${id}-refusal`} className="ml-auto text-label text-text-2">
+          {choice.refusal}
+        </span>
+      )}
+    </div>
+  )
+}
+
+/** One folder of a layer, or its top, among the choices given. */
+export function FolderPicker(props: {
+  label: string
+  choices: readonly FolderChoice[]
+  value: LakeFolder | null
+  onValueChange: (folder: LakeFolder | null) => void
+}): ReactNode {
+  const id = useId()
+  return (
+    <div className="flex flex-col gap-sm">
+      <span id={id} className="text-label font-medium">
+        {props.label}
+      </span>
+      <RadioGroup
+        aria-labelledby={id}
+        value={props.value ?? ''}
+        onValueChange={(value) => {
+          const chosen = props.choices.find(({ folder }) => (folder ?? '') === value)
+          if (chosen !== undefined) props.onValueChange(chosen.folder)
+        }}
+      >
+        {props.choices.map((choice) => (
+          <Choice key={choice.folder ?? ''} choice={choice} />
+        ))}
+      </RadioGroup>
+    </div>
+  )
+}

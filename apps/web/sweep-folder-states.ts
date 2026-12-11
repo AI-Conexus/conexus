@@ -1,0 +1,110 @@
+import { getTreatmentModel, listTableReaders, TreatmentModel } from '@conexus/hub-api'
+import type { Page } from 'playwright-core'
+import { failure, ok } from './layout-harness.ts'
+import { COMPANY } from './src/platform/fixtures.ts'
+import type { State } from './sweep-kit.ts'
+import { waitFor } from './sweep-kit.ts'
+import { MODEL_ID, withTreatments } from './sweep-treatment-states.ts'
+
+const COMPANY_API = `/api/companies/${COMPANY.id}`
+const PAGE = `/companies/${COMPANY.id}/data`
+const TABLE = `${COMPANY_API}/lake-layers/silver/tables/sankhya__notas`
+const AT = '2026-12-11T17:05:00.000Z'
+
+function withReaders() {
+  return {
+    ...withTreatments(),
+    [`GET ${TABLE}/readers`]: ok(listTableReaders, [{ id: MODEL_ID, name: 'venda' }]),
+  }
+}
+
+/** The Mover dialog of the Prata row, with another folder chosen. */
+async function chooseFolder(page: Page) {
+  await page.getByRole('button', { name: 'Mais ações de silver.sankhya__notas' }).click()
+  await page.getByRole('menuitem', { name: 'Mover para outra pasta' }).click()
+  await page.getByRole('radio', { name: 'vendas', exact: true }).click()
+  await waitFor(page, 'Marcas na própria tabela vão junto')
+}
+
+const moved = {
+  number: 1,
+  sql: 'select nunota\nfrom silver.vendas__notas',
+  inputs: [{ layer: 'silver', table: 'vendas__notas' }],
+  tests: [],
+  hash: 'a'.repeat(64),
+  proposedBy: 'Ana Lima',
+  proposedAt: AT,
+  approvedBy: 'Ana Lima',
+  approvedAt: AT,
+  renamed: {
+    from: { layer: 'silver', table: 'sankhya__notas' },
+    to: { layer: 'silver', table: 'vendas__notas' },
+  },
+} as const
+
+/** The folders, Nova pasta, Mover and a version a move wrote, so the 320 px and focus checks cover them. */
+export const FOLDER_STATES: State[] = [
+  {
+    name: 'Dados, uma pasta da Prata com tabelas',
+    path: `${PAGE}?layer=treated&folder=sankhya`,
+    replies: withTreatments(),
+    settle: (p) => waitFor(p, 'silver.sankhya__pedidos'),
+  },
+  {
+    name: 'Dados, uma pasta vazia',
+    path: `${PAGE}?layer=treated&folder=vendas__regiao_com_o_nome_mais_comprido_da_empresa`,
+    replies: withTreatments(),
+    settle: (p) => waitFor(p, 'Pasta vazia'),
+  },
+  {
+    name: 'Dados, uma pasta do Bronze',
+    path: `${PAGE}?folder=sankhya`,
+    replies: withTreatments(),
+    settle: (p) => waitFor(p, 'bronze.sankhya__notas'),
+  },
+  {
+    name: 'Dados, Nova pasta aberta',
+    path: `${PAGE}?layer=treated`,
+    replies: withTreatments(),
+    settle: async (page) => {
+      await page.getByRole('button', { name: 'Nova pasta' }).click()
+      await page.getByRole('dialog', { name: 'Nova pasta' }).waitFor()
+    },
+  },
+  {
+    name: 'Dados, Mover com quem lê e o alcance',
+    path: `${PAGE}?layer=treated&folder=sankhya`,
+    replies: withReaders(),
+    settle: chooseFolder,
+  },
+  {
+    name: 'Dados, Mover recusado',
+    path: `${PAGE}?layer=treated&folder=sankhya`,
+    replies: { ...withReaders(), [`POST ${TABLE}/move`]: failure('LAKE_TABLE_MOVE_TREATING') },
+    settle: async (page) => {
+      await chooseFolder(page)
+      await page.getByRole('button', { name: 'Mover', exact: true }).click()
+      await waitFor(page, 'Um tratamento está rodando')
+    },
+  },
+  {
+    name: 'Dados, Versões com a que o mover gravou',
+    path: `${PAGE}/business/${MODEL_ID}?tab=versions`,
+    replies: {
+      ...withTreatments(),
+      [`GET ${COMPANY_API}/data/treated/models/${MODEL_ID}`]: ok(
+        getTreatmentModel,
+        TreatmentModel.parse({
+          id: MODEL_ID,
+          name: 'venda',
+          description: 'O que conta como venda',
+          versions: [moved],
+          active: moved,
+          proposal: null,
+          runs: [],
+        }),
+      ),
+    },
+    settle: (p) => waitFor(p, 'Só o nome da tabela trocado'),
+  },
+]

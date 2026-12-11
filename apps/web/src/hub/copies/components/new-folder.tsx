@@ -1,0 +1,135 @@
+import type { CompanyId, LakeFolder, LakeLayer } from '@conexus/hub-api'
+import { createLakeFolder } from '@conexus/hub-api'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
+import { useState } from 'react'
+import { useWatch } from 'react-hook-form'
+import { Trans, useTranslation } from 'react-i18next'
+import { z } from 'zod'
+import { FolderPicker, folderChoices } from '../../../components/folder-picker.tsx'
+import {
+  Form,
+  FormAlert,
+  SubmitButton,
+  setWriteError,
+  TextField,
+  useSchemaForm,
+} from '../../../components/form.tsx'
+import { Button } from '../../../components/ui/button.tsx'
+import { Dialog, DialogBody, DialogContent, DialogFooter } from '../../../components/ui/dialog.tsx'
+import { HubFailure, unconfirmedText } from '../../../platform/hub.ts'
+import { i18n } from '../../../platform/i18n.ts'
+import { nameIn, sqlNameOf } from '../../../platform/lake-folders.ts'
+import { layerName } from '../../../platform/lake-layers.ts'
+import { lakeFoldersQuery, sendLakeFolder } from '../api/lake-queries.ts'
+import { useMay } from '../utils/member.ts'
+
+/** The folder's own name; the Hub judges the whole path, and says why one is no folder. */
+const Named = z.object({ name: createLakeFolder.input.body.shape.path.trim().min(1) })
+
+const ON_THE_NAME = {
+  LAKE_FOLDER_NAME_INVALID: 'name',
+  LAKE_FOLDER_TOO_DEEP: 'name',
+  LAKE_FOLDER_NAME_TAKEN: 'name',
+} as const
+
+type Props = {
+  companyId: CompanyId
+  layer: Exclude<LakeLayer, 'bronze'>
+  inside: LakeFolder | null
+}
+
+function NewFolderForm(props: Props & { onDone: () => void }) {
+  const { companyId, layer } = props
+  const { t } = useTranslation('copies')
+  const folders = useQuery(lakeFoldersQuery(companyId, layer))
+  const send = useMutation(sendLakeFolder)
+  const form = useSchemaForm(Named, { name: '' })
+  const typed = useWatch({ control: form.control, name: 'name' }).trim()
+  const [inside, setInside] = useState(props.inside)
+  const choices = folderChoices(layerName(layer), folders.data ?? []).map((choice) =>
+    choice.depth === 2 ? { ...choice, refusal: t('newFolder.secondLevel') } : choice,
+  )
+  const prefix = nameIn(inside, typed || t('newFolder.placeholderName'))
+
+  async function create({ name }: z.infer<typeof Named>) {
+    const path = nameIn(inside, name)
+    try {
+      await send.mutateAsync({ params: { companyId, layer }, body: { path } })
+      props.onDone()
+    } catch (error) {
+      // An answer that did not settle may have made the folder: the list says whether it is there.
+      const unsettled = error instanceof HubFailure && error.outcomeUnknown
+      const made = unsettled && (await folders.refetch()).data?.some((one) => one.path === path)
+      if (made) return props.onDone()
+      const unconfirmed = unconfirmedText(
+        t('newFolder.unconfirmedWhat'),
+        t('newFolder.unconfirmedNext'),
+      )
+      setWriteError(form, error, unconfirmed, ON_THE_NAME)
+    }
+  }
+
+  return (
+    <Form form={form} onSubmit={create} fill>
+      <DialogBody>
+        <div className="flex flex-col gap-lg">
+          <TextField
+            name="name"
+            label={t('newFolder.name')}
+            type="text"
+            autoComplete="off"
+            invalid={t('newFolder.nameRequired')}
+          />
+          <FolderPicker
+            label={t('newFolder.inside')}
+            choices={choices}
+            value={inside}
+            onValueChange={(folder) => {
+              setInside(folder)
+              form.clearErrors()
+            }}
+          />
+          <p className="text-text-2">
+            <Trans
+              t={t}
+              i18nKey="newFolder.effect"
+              values={{ name: sqlNameOf(layer, nameIn(prefix, '…')) }}
+              components={{ fact: <code className="wrap-anywhere font-mono text-fact" /> }}
+            />
+          </p>
+        </div>
+      </DialogBody>
+      <DialogFooter>
+        <FormAlert />
+        <div className="flex justify-end gap-md">
+          <Button onClick={props.onDone}>{i18n.t('treatment:cancel')}</Button>
+          <SubmitButton idle={t('newFolder.create')} pending={t('newFolder.creating')} />
+        </div>
+      </DialogFooter>
+    </Form>
+  )
+}
+
+/** "Nova pasta" and its dialog; `inside` is the folder chosen first (null: the layer's top). Off for who does not manage the data's access. */
+export function NewFolder(props: Props): ReactNode {
+  const { t } = useTranslation('copies')
+  const may = useMay()
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Button disabled={!may.manageDataGrants} onClick={() => setOpen(true)}>
+        {t('newFolder.button')}
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent
+          size="fields"
+          title={t('newFolder.button')}
+          description={t('newFolder.lead', { layer: layerName(props.layer) })}
+        >
+          <NewFolderForm {...props} onDone={() => setOpen(false)} />
+        </DialogContent>
+      </Dialog>
+    </>
+  )
+}

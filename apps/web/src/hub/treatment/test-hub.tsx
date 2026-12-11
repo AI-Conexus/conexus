@@ -2,6 +2,7 @@ import type { FailureCode, LakeTableSummary } from '@conexus/hub-api'
 import {
   FAILURES,
   getCompany,
+  listLakeFolders,
   PROBLEM_MEDIA_TYPE,
   ProposedTreatment,
   TreatedTable,
@@ -19,11 +20,15 @@ import type { hubServer } from '../../platform/test-hub.tsx'
 import { PEDIDOS, projectsRead } from '../../platform/test-hub.tsx'
 import { pickOption } from '../../platform/test-hub-access.tsx'
 import { mayOf } from '../../platform/test-may.ts'
-import { connection, lakeTable } from '../copies/test-hub.tsx'
+import { connection, foldersOf, lakeTable } from '../copies/test-hub.tsx'
 import { CATALOG } from '../copies/test-sources.ts'
+import type { FolderView, MoveAnswers } from './test-hub-moves.tsx'
+import { moveHandlers } from './test-hub-moves.tsx'
 import { accepted, notNull } from './test-tests.ts'
 
 export const LIST = `/companies/${COMPANY.id}/data`
+/** The Prata folder of the Sankhya, where `notas` sits. */
+export const SANKHYA_FOLDER = `${LIST}?layer=treated&folder=sankhya`
 export const MODEL_ID = '33333333-3333-4333-8333-333333333333'
 export const NEW_ID = '44444444-4444-4444-8444-444444444444'
 const HASH = 'a'.repeat(64)
@@ -123,11 +128,11 @@ type Sent = { method: string; path: string; body: unknown }
 type Answer = () => Response | undefined | Promise<Response | undefined>
 type Answers = Partial<
   Record<'run' | 'stop' | 'propose' | 'version' | 'approve' | 'model' | 'list', Answer>
->
+> &
+  MoveAnswers
 
 /** What a test holds on the Hub of the treatments, and changes while it runs. */
-type View = {
-  list: TreatedTables
+type View = FolderView & {
   models: Record<string, TreatmentModel>
   copied: LakeTableSummary[]
 }
@@ -218,6 +223,18 @@ export function openTreatment(
   const sent: Sent[] = []
   server.use(
     ...handlers(view, held.answers ?? {}, sent),
+    ...moveHandlers(view, held.answers ?? {}, sent),
+    http.get(`*/api/companies/${COMPANY.id}/lake-layers/:layer/folders`, ({ params }) => {
+      const layer = listLakeFolders.input.params.shape.layer.parse(params.layer)
+      const tables =
+        layer === 'bronze' ? view.copied : view.list.tables.filter((one) => one.layer === layer)
+      return HttpResponse.json(
+        foldersOf(
+          tables.map((one) => one.name),
+          view.made?.[layer],
+        ),
+      )
+    }),
     http.get(`*/api/companies/${COMPANY.id}/connections`, () =>
       HttpResponse.json({ connectors: CATALOG, connections: [connection()], mayManage: true }),
     ),

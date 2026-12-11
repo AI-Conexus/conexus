@@ -26,6 +26,7 @@ import { isBad, noteOf, swapFailed } from '../utils/quality-sentences.ts'
 import { activeValue, runText, tabName, versionLine } from '../utils/run-sentences.ts'
 import { BusinessTab, TreatedTab } from '../utils/tabs.ts'
 import { Approve, Reads, Sql } from './approve.tsx'
+import { MoveButton, WhoMoves } from './move-table.tsx'
 import { ProposeChange } from './new-treatment.tsx'
 import { Refs } from './table-refs.tsx'
 import type { Treated } from './treated-columns.tsx'
@@ -110,12 +111,25 @@ function TreatedBody(props: {
       path={props.path}
       header={{
         title: textOf(table.label),
-        actions: props.explore(`silver.${table.name}`),
+        actions: (
+          <>
+            {props.explore(`silver.${table.name}`)}
+            <MoveButton
+              companyId={companyId}
+              layer="silver"
+              table={table.name}
+              onMoved={(name) =>
+                void navigate({ params: { companyId, name }, search: {}, replace: true })
+              }
+            />
+          </>
+        ),
         description: (
           <>
             <span className="wrap-anywhere font-mono text-fact text-text-2">{table.name}</span>
             <p className="text-text-2">{textOf(table.description)}</p>
             <Note companyId={companyId} table={table} />
+            <WhoMoves />
           </>
         ),
       }}
@@ -179,9 +193,12 @@ export function TreatedTablePage({ explore }: { explore: Explore }) {
       {!may.proposeTreatment && <p className="font-medium">{i18n.t('treatment:noAccess')}</p>}
       {may.proposeTreatment && (
         <>
-          {treated.isPending && <TabsSkeleton />}
+          {/* A table just moved is not in the list until it is read again. */}
+          {(treated.isPending || treated.isFetching) && <TabsSkeleton />}
           {failed}
-          {treated.isSuccess && <Empty>{i18n.t('treatment:notHereAnymore')}</Empty>}
+          {treated.isSuccess && !treated.isFetching && (
+            <Empty>{i18n.t('treatment:notHereAnymore')}</Empty>
+          )}
         </>
       )}
     </ObjectColumn>
@@ -203,16 +220,18 @@ function headerOf(props: {
   const { proposal } = data
   return {
     title: <span className="font-mono">{data.name}</span>,
-    description: (data.description !== '' || entry !== undefined) && (
+    description: (
       <>
         {data.description !== '' && <p className="break-words text-text-2">{data.description}</p>}
         {entry !== undefined && <Note companyId={companyId} table={entry} />}
+        <WhoMoves />
       </>
     ),
     actions: (
       <>
         {props.explore(`gold.${data.name}`)}
         {propose}
+        <MoveButton companyId={companyId} layer="gold" table={data.name} />
         {proposal !== null && (
           <Approve companyId={companyId} modelId={modelId} name={data.name} proposal={proposal} />
         )}

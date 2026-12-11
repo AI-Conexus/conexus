@@ -1,7 +1,9 @@
+import type { LakeFolder } from '@conexus/hub-api'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { createContext, useContext } from 'react'
 import { cn } from '../platform/cn.ts'
+import { i18n } from '../platform/i18n.ts'
 import { useIsMobile } from '../platform/use-mobile.ts'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table.tsx'
 
@@ -17,6 +19,27 @@ export type LayerColumn<Row> = {
   align?: 'right'
 }
 
+export type LayerFolder = {
+  key: string
+  /** The folder's plate: a folder icon, or the connector's logo in Bronze. */
+  plate: ReactNode
+  name: string
+  count: number
+  /** The page's path, and the values of its address that say which folder. */
+  to: string
+  search: Readonly<Record<string, string>>
+}
+
+/** The part of a layer a list shows: its top, or one folder. */
+export type LayerLevel = {
+  /** Null at the top. */
+  folder: LakeFolder | null
+  /** The folders directly here. */
+  folders: readonly LayerFolder[]
+  /** The notice of an empty folder; the top has the layer's own. */
+  emptyFolder: ReactNode
+}
+
 export type LayerListProps<Row> = {
   /** The name of the table for a screen reader. */
   label: string
@@ -24,8 +47,10 @@ export type LayerListProps<Row> = {
   columns: readonly LayerColumn<Row>[]
   rowKey: (row: Row) => string
   rowHref: (row: Row) => string
-  /** The subject's own notice, in place of the rows. */
+  /** The subject's own notice, in place of the rows, when there is no folder either. */
   empty: ReactNode
+  /** Drawn before the rows. */
+  folders?: readonly LayerFolder[]
 }
 
 const RowHref = createContext<string | undefined>(undefined)
@@ -40,10 +65,29 @@ export function RowLink(props: { className?: string; children: ReactNode }) {
   )
 }
 
-/** The tables of one layer: a framed table whose rows open their table. */
+function FolderLink({ folder }: { folder: LayerFolder }) {
+  return (
+    <span className="flex flex-wrap items-center justify-between gap-x-md gap-y-xs">
+      <Link
+        to={folder.to}
+        search={folder.search}
+        className="flex min-w-0 items-center gap-sm font-medium underline-offset-2 hover:underline"
+      >
+        {folder.plate}
+        <span className="wrap-anywhere">{folder.name}</span>
+      </Link>
+      <span className="text-text-2 tabular-nums">
+        {i18n.t('copies:folderCount', { count: folder.count })}
+      </span>
+    </span>
+  )
+}
+
+/** One layer, or one folder of it: a framed table, folders first, whose rows open their folder or table. */
 export function LayerList<Row>(props: LayerListProps<Row>) {
   const phone = useIsMobile()
-  if (props.rows.length === 0) return props.empty
+  const folders = props.folders ?? []
+  if (props.rows.length === 0 && folders.length === 0) return props.empty
   const columns = props.columns.filter((column) => !(phone && column.leavesOnPhone))
   return (
     <div className="overflow-hidden rounded-object border border-transparent bg-raised shadow-1">
@@ -65,6 +109,13 @@ export function LayerList<Row>(props: LayerListProps<Row>) {
           </TableHeader>
         )}
         <TableBody>
+          {folders.map((folder) => (
+            <TableRow key={folder.key}>
+              <TableCell colSpan={Math.max(columns.length, 1)} className="whitespace-normal">
+                <FolderLink folder={folder} />
+              </TableCell>
+            </TableRow>
+          ))}
           {props.rows.map((row) => (
             <RowHref.Provider key={props.rowKey(row)} value={props.rowHref(row)}>
               <TableRow>

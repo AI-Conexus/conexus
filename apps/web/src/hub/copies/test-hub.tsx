@@ -1,9 +1,11 @@
-import type { Connection } from '@conexus/hub-api'
+import type { Connection, LakeLayer } from '@conexus/hub-api'
 import {
   ConnectionId,
   LakeRun,
   LakeTableSummary,
+  ListedFolder,
   listConnections,
+  listLakeFolders,
   TreatedTables,
 } from '@conexus/hub-api'
 import { createMemoryHistory } from '@tanstack/react-router'
@@ -86,12 +88,27 @@ export function lakeRun(fields: Record<string, unknown> = {}): LakeRun {
   })
 }
 
+/** The folders a layer's table names carry, each with the tables directly in it, as the Hub lists them; `made` adds empty ones. */
+export function foldersOf(names: readonly string[], made: readonly string[] = []): ListedFolder[] {
+  function above(name: string) {
+    const levels = name.split('__').slice(0, -1)
+    return levels.map((_, at) => levels.slice(0, at + 1).join('__'))
+  }
+  const paths = [...new Set([...made, ...[...made, ...names].flatMap(above)])].sort()
+  return paths.map((path) =>
+    ListedFolder.parse({ path, tables: names.filter((name) => above(name).at(-1) === path) }),
+  )
+}
+
 /** What a test holds on the Hub of Dados: the connections, the lake's tables and each table's rounds, or another answer to a read. */
 type Held = {
   connections?: Connection[]
   tables?: LakeTableSummary[]
   treated?: TreatedTables
   runs?: Record<string, LakeRun[]>
+  /** The folders a person made in a layer, beside the ones its tables' names carry. */
+  made?: Partial<Record<LakeLayer, string[]>>
+  foldersAnswer?: () => Response | undefined
   answer?: () => Response | undefined
   lakeAnswer?: () => Response | undefined
   runsAnswer?: () => Response | undefined
@@ -100,8 +117,15 @@ type Held = {
 /** A company whose lake treats and that has nothing treated yet. */
 const NOTHING_TREATED = TreatedTables.parse({ lake: 'CURRENT', lastRun: null, tables: [] })
 
+/** The treated and business tables of a lake that treats, with no run. */
+export function treatedOf(tables: TreatedTables['tables']): TreatedTables {
+  return TreatedTables.parse({ lake: 'CURRENT', lastRun: null, tables })
+}
+
 const COMPANY_ROOT = `/companies/${COMPANY.id}`
 export const LIST = `${COMPANY_ROOT}/data`
+/** The Bronze folder of the Sankhya, where `lakeTable` sits. */
+export const SANKHYA_FOLDER = `${LIST}?folder=sankhya`
 
 /** Opens `path` as a person of `role`: the session, the company, the Projetos and the connections. */
 export function openData(
@@ -126,6 +150,16 @@ export function openData(
       `*/api/companies/${COMPANY.id}/lake-tables`,
       () => held.lakeAnswer?.() ?? HttpResponse.json(held.tables ?? []),
     ),
+    http.get(`*/api/companies/${COMPANY.id}/lake-layers/:layer/folders`, ({ params }) => {
+      const layer = listLakeFolders.input.params.shape.layer.parse(params.layer)
+      const names =
+        layer === 'bronze'
+          ? (held.tables ?? []).map((table) => table.name)
+          : (held.treated ?? NOTHING_TREATED).tables
+              .filter((table) => table.layer === layer)
+              .map((table) => table.name)
+      return held.foldersAnswer?.() ?? HttpResponse.json(foldersOf(names, held.made?.[layer]))
+    }),
     http.get(`*/api/companies/${COMPANY.id}/data/treated`, () =>
       HttpResponse.json(held.treated ?? NOTHING_TREATED),
     ),

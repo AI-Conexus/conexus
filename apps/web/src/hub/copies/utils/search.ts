@@ -1,4 +1,5 @@
 import type { LakeLayer } from '@conexus/hub-api'
+import { LakeFolder } from '@conexus/hub-api'
 import { z } from 'zod'
 
 /** The layer of the Dados page, a value of the address (web W18). */
@@ -15,7 +16,17 @@ export const LAKE_LAYER_OF: Record<DataLayer, LakeLayer | null> = {
 
 export const DataSearch = z.object({
   layer: DataLayer.optional().catch(undefined),
+  folder: LakeFolder.optional().catch(undefined),
 })
+
+/** The address of a layer of Dados, or of a folder in it; Bronze is the one the address does not name. */
+export function dataSearchOf(lake: LakeLayer, folder?: LakeFolder): z.infer<typeof DataSearch> {
+  const layer = DataLayer.options.find((one) => LAKE_LAYER_OF[one] === lake)
+  return {
+    ...(layer !== undefined && layer !== DataLayer.enum.raw && { layer }),
+    ...(folder !== undefined && { folder }),
+  }
+}
 
 /** The tabs of a copied table's page, a value of the address each (web W18). */
 export const LakeTab = z.enum(['overview', 'columns', 'runs', 'details'])

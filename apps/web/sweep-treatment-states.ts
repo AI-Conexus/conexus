@@ -1,7 +1,10 @@
 import type { TreatTest } from '@conexus/hub-api'
 import {
   getTreatmentModel,
+  LakeTableSummary,
+  ListedFolder,
   listConnections,
+  listLakeFolders,
   listLakeTables,
   listNotifications,
   listTreatedTables,
@@ -34,7 +37,7 @@ const MATRIZ = {
   account: null,
 } as const
 
-const MODEL_ID = '33333333-3333-4333-8333-333333333333'
+export const MODEL_ID = '33333333-3333-4333-8333-333333333333'
 const AT = '2026-11-26T17:05:00.000Z'
 
 /** The tests a version of Venda runs, with the longest words a test can show. */
@@ -143,6 +146,28 @@ const TABLES = {
   tables: [NOTAS, PEDIDOS, VENDA],
 } as const
 
+const SILVER_FOLDERS = [
+  { path: 'sankhya', tables: [NOTAS.name, PEDIDOS.name] },
+  { path: 'vendas', tables: [] },
+  { path: 'vendas__regiao_com_o_nome_mais_comprido_da_empresa', tables: [] },
+]
+
+const COPIED = LakeTableSummary.parse({
+  id: '11111111-1111-4111-8111-111111111111',
+  connection: { id: MATRIZ.id, name: MATRIZ.name, connector: MATRIZ.connector },
+  name: 'sankhya__notas',
+  label: { 'pt-BR': 'Notas e pedidos', en: 'Invoices and orders' },
+  source: 'TGFCAB',
+  mode: { kind: 'CHANGED', column: 'DTALTER', registry: false },
+  interval: '24h',
+  startDate: null,
+  rows: 118_402,
+  columns: [],
+  lastRun: null,
+  next: null,
+  missing: null,
+})
+
 const MODEL = {
   id: MODEL_ID,
   name: 'venda',
@@ -178,7 +203,7 @@ const NOTICES = {
   next: { kind: 'END' },
 } satisfies z.input<(typeof listNotifications)['success']['body']>
 
-function withTreatments() {
+export function withTreatments() {
   return {
     ...OWNER,
     ...projectsPage(COMPANY.id),
@@ -187,7 +212,14 @@ function withTreatments() {
       connections: [MATRIZ],
       mayManage: true,
     }),
-    [`GET ${COMPANY_API}/lake-tables`]: ok(listLakeTables, []),
+    [`GET ${COMPANY_API}/lake-tables`]: ok(listLakeTables, [COPIED]),
+    [`GET ${COMPANY_API}/lake-layers/bronze/folders`]: ok(listLakeFolders, [
+      ListedFolder.parse({ path: 'sankhya', tables: [COPIED.name] }),
+    ]),
+    [`GET ${COMPANY_API}/lake-layers/silver/folders`]: ok(
+      listLakeFolders,
+      SILVER_FOLDERS.map((folder) => ListedFolder.parse(folder)),
+    ),
     [`GET ${TREATED}`]: ok(listTreatedTables, TreatedTables.parse(TABLES)),
     [`GET ${TREATED}/models/${MODEL_ID}`]: ok(getTreatmentModel, TreatmentModel.parse(MODEL)),
   }
@@ -196,10 +228,10 @@ function withTreatments() {
 /** The screens of the Prata and Ouro layers that hold treatments (U6), so the 320 px and focus checks cover them. */
 export const TREATMENT_STATES: State[] = [
   {
-    name: 'Dados, a camada Prata com tabelas',
+    name: 'Dados, a camada Prata com pastas',
     path: `${PAGE}?layer=treated`,
     replies: withTreatments(),
-    settle: (p) => waitFor(p, 'Pedidos'),
+    settle: (p) => waitFor(p, '2 tabelas'),
   },
   {
     name: 'Dados, a camada Ouro com a versão ligada e a proposta',
