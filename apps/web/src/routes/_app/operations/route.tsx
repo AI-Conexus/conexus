@@ -1,5 +1,6 @@
 import { createFileRoute, Link, Outlet, useLocation } from '@tanstack/react-router'
 import { BuildingIcon } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PanelTitle } from '../../../components/app-sidebar.tsx'
 import { HubLayout } from '../../../components/layouts/hub-layout.tsx'
@@ -74,7 +75,8 @@ function CentralFrame() {
     here?.id === 'clients'
       ? { head: <PanelTitle>{t(here.label)}</PanelTitle>, body: <ClientsPanel /> }
       : undefined
-  const search = useSearch()
+  const [searching, setSearching] = useState(false)
+  const groups = useSearch()
   return (
     <HubLayout
       home={<Link to="/" activeOptions={{ exact: true }} />}
@@ -82,7 +84,7 @@ function CentralFrame() {
       sections={<NavMain items={items} />}
       foot={<AccountMenu person={person} compact />}
       panel={panel}
-      search={search}
+      search={{ open: searching, onOpenChange: setSearching, groups }}
       compact={false}
     >
       <Outlet />

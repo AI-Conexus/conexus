@@ -105,6 +105,14 @@ test('num grupo com outras entradas, só as que a busca acha ficam (critério 16
   )
 })
 
+test('a busca ignora acentos e caixa: "INICIO" acha Início (critério 16)', async () => {
+  const { field } = await opened()
+  type(field, 'INICIO')
+  await waitFor(() =>
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Início']),
+  )
+})
+
 test('as setas descem e Enter segue a entrada destacada; uma palavra-chave também acha (critério 16)', async () => {
   const { field, followed } = await opened()
   fireEvent.keyDown(field, { key: 'ArrowDown' })

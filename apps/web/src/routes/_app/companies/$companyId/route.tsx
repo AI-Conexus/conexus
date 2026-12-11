@@ -3,7 +3,7 @@ import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import type { LinkProps } from '@tanstack/react-router'
 import { createFileRoute, Link, Outlet, useLocation, useParams } from '@tanstack/react-router'
 import { BuildingIcon, FolderIcon } from 'lucide-react'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PanelTitle } from '../../../../components/app-sidebar.tsx'
 import { HubLayout } from '../../../../components/layouts/hub-layout.tsx'
@@ -149,11 +149,16 @@ function useSearch(props: {
   companyId: CompanyId
   personId: PersonId
   may: CompanyMay
+  /** The recent Projetos are read only while the palette is open. */
+  open: boolean
 }): PaletteGroup[] {
   const { t } = useTranslation('common')
   const { companyId, may } = props
   const sections = useSettingsSections(companyId)
-  const first = useQuery({ ...projectsQuery(companyId, undefined), enabled: may.build })
+  const first = useQuery({
+    ...projectsQuery(companyId, undefined),
+    enabled: may.build && props.open,
+  })
   const recent = useRecentProjects(companyId, props.personId, first.data?.projects)
   const { data } = useCompanies()
   const groups: PaletteGroup[] = [
@@ -232,7 +237,8 @@ function HouseFrame() {
     pathname,
   })
   const menuNote = unreadNote(useUnread(companyId))
-  const search = useSearch({ companyId, personId: person.id, may })
+  const [searching, setSearching] = useState(false)
+  const groups = useSearch({ companyId, personId: person.id, may, open: searching })
   return (
     <HubLayout
       home={
@@ -249,7 +255,7 @@ function HouseFrame() {
       }
       panel={panel}
       menuNote={menuNote}
-      search={search}
+      search={{ open: searching, onOpenChange: setSearching, groups }}
       compact={projectId !== undefined}
     >
       <Outlet />

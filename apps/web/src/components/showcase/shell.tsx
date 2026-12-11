@@ -206,7 +206,7 @@ export const SHELL: readonly ShowcaseEntry[] = [
         <HubLayout
           {...shellSlots()}
           panel={{ head: 'Comercial', body: <Places /> }}
-          search={[]}
+          search={{ open: false, onOpenChange: () => undefined, groups: [] }}
           compact={false}
         >
           <PageHeader title="Início" />

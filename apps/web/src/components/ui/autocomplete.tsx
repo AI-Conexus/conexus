@@ -8,6 +8,8 @@ import { cn } from '../../platform/cn.ts'
 // hover fill (design V5).
 export const Autocomplete = AutocompletePrimitive.Root
 export const AutocompleteCollection = AutocompletePrimitive.Collection
+/** Base UI's matching: `contains` compares through `Intl.Collator`, ignoring case and accents. */
+export const useAutocompleteFilter = AutocompletePrimitive.useFilter
 
 /** The field's line: an icon before the input, with a hairline under it. */
 export function AutocompleteInputGroup({

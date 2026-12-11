@@ -142,8 +142,11 @@ function HubSheet(props: { menuNote?: string; compact: boolean; children: ReactN
 export type HubLayoutProps = AppSidebarProps & {
   /** Words for what waits in the drawer, shown as a dot on the phone's menu button. */
   menuNote?: string
-  /** The palette's groups, built by the layout route; `HubLayout` holds `open`, and Ctrl K or Cmd K and "Buscar" open it. */
-  search: readonly PaletteGroup[]
+  /**
+   * The palette, held by the layout route so that what it reads waits for `open`; Ctrl K or Cmd K
+   * and "Buscar" open it.
+   */
+  search: { open: boolean; onOpenChange: (open: boolean) => void; groups: readonly PaletteGroup[] }
   /** The page fills the rest of the screen edge to edge, for a Projeto's two regions. */
   compact: boolean
   children: ReactNode
@@ -157,8 +160,8 @@ export type HubLayoutProps = AppSidebarProps & {
  */
 export function HubLayout({ menuNote, compact, search, children, ...sidebar }: HubLayoutProps) {
   const [open, setOpen] = useState(opensWide)
-  const [searching, setSearching] = useState(false)
-  const openSearch = useCallback(() => setSearching(true), [])
+  const { onOpenChange } = search
+  const openSearch = useCallback(() => onOpenChange(true), [onOpenChange])
   // Ctrl K or Cmd K opens the palette from anywhere, as shadcn's Ctrl B opens the sidebar.
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -187,7 +190,7 @@ export function HubLayout({ menuNote, compact, search, children, ...sidebar }: H
       <HubSheet menuNote={menuNote} compact={compact}>
         {children}
       </HubSheet>
-      <Palette open={searching} onOpenChange={setSearching} groups={search} />
+      <Palette open={search.open} onOpenChange={onOpenChange} groups={search.groups} />
     </SidebarProvider>
   )
 }

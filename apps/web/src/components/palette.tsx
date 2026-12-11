@@ -13,6 +13,7 @@ import {
   AutocompleteInputGroup,
   AutocompleteItem,
   AutocompleteList,
+  useAutocompleteFilter,
 } from './ui/autocomplete.tsx'
 import { Dialog, DialogContent } from './ui/dialog.tsx'
 
@@ -37,20 +38,6 @@ export type PaletteProps = {
 /** A group as Base UI hands it back: `items` holds only the entries the typed words find. */
 type Shown = PaletteGroup & { items: readonly PaletteEntry[] }
 
-/** Lower case without accents, so "configuracoes" finds "Configurações". */
-function folded(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-}
-
-/** Whether the typed words are in the entry's name or in one of its keywords. */
-function matches(entry: PaletteEntry, query: string): boolean {
-  const wanted = folded(query.trim())
-  return [entry.label, ...(entry.keywords ?? [])].some((words) => folded(words).includes(wanted))
-}
-
 /**
  * The search of places (Ctrl K): a field over the groups the layout route gives, filtered as the
  * person types; arrows move, Enter follows the first match or the highlighted one, Esc closes and
@@ -60,6 +47,11 @@ export function Palette({ open, onOpenChange, groups }: PaletteProps): ReactNode
   const { t } = useTranslation('common')
   const hint = useId()
   const field = useRef<HTMLInputElement>(null)
+  const { contains } = useAutocompleteFilter()
+  // An entry is found by its name or by one of its keywords, with Base UI's own matching.
+  function matches(entry: PaletteEntry, query: string) {
+    return [entry.label, ...(entry.keywords ?? [])].some((words) => contains(words, query))
+  }
   // Base UI reads a group's entries from `items`, and draws no group left without one.
   const items = useMemo(
     (): Shown[] => groups.map((group) => ({ ...group, items: group.entries })),
