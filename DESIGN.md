@@ -741,8 +741,9 @@ which shadcn file it was copied from; the front matter holds their values. Their
 - **Radio group** (`components/ui/radio-group.tsx`, shadcn's base-nova). A 20px disc, `surface-4`
   with a ring when off and the lit ipê with a dot when on (V5); disabled it is dimmed.
 - **Folder picker** (`components/folder-picker.tsx`). One folder of a layer, or its top, in a radio
-  group: a row of 44 each, indented by depth, with the folder icon; one that cannot be chosen is
-  disabled and says why at the row's end.
+  group inside a `surface-3` box that scrolls past 16rem: a row of 44 each, indented by depth, with
+  the folder icon, the chosen one `raised` with shadow `1`; one that cannot be chosen is disabled and
+  says why at the row's end.
 - **Menus, select.** `menu`: `raised`, `rounded.object`, shadow `float`, its padding; `menu-item`
   items, highlighted on the tile's fill. A menu item that goes to an address, Base UI's `Menu.LinkItem`, is the same
   `menu-item` and closes the menu as an item does; Base UI leaves it open by default
@@ -811,6 +812,14 @@ which shadcn file it was copied from; the front matter holds their values. Their
 - **Object page** (`components/object-page.tsx`). The page of one object, such as a table of Dados: its
   path above (`components/ui/breadcrumb.tsx`, shadcn's: Dados, the layer, the object), the page header, then the
   tabs, the open one a value of the address. A page still loading, refused or gone keeps the path.
+- **Folder path** (`components/folder-links.tsx`). The links of an object page's path in Dados:
+  Dados, the layer, then each folder by its last level (a Bronze source's by its connector's name),
+  each opening that folder's list.
+- **SQL name** (`components/sql-name.tsx`). A table's whole name in SQL, `silver.vendas__metas`, in
+  mono `fact` that breaks anywhere, with the code block's quiet copy button at its end (44 of touch
+  area), which says "Copiado" or the code block's refusal.
+- **Access link** (`components/access-link.tsx`). "Acessos" on a layer's, a folder's or a table's page
+  in Dados: a default button that opens Settings › Acessos at that place.
 - **Layer list** (`components/layer-list.tsx`). The tables of a layer, or of one of its folders, in one
   framed table: the folders first, each a row with its plate, name and how many tables it holds, then
   the subject's columns; the subject's own notice takes their place when there is neither. The name in

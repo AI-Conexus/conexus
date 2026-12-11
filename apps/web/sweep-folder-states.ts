@@ -27,7 +27,7 @@ function withReaders() {
 }
 
 /** A Prata table of 60 characters two folders down, for the path and the SQL name on a phone (#2146). */
-export const LONG_NAME = 'vendas__norte__metas_de_venda_por_vendedor_e_por_mes_corrente'
+export const LONG_NAME = 'vendas__norte__metas_de_vendas_por_vendedor_por_mes_corrente'
 
 function withLongName() {
   return {
