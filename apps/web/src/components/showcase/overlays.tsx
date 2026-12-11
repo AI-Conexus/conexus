@@ -1,5 +1,17 @@
-import { PlusIcon } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
+import { DatabaseIcon, HouseIcon, PlusIcon, SearchIcon, UsersIcon } from 'lucide-react'
+import { useState } from 'react'
+import type { PaletteGroup } from '../palette.tsx'
+import { Palette } from '../palette.tsx'
 import { AlertDialog, AlertDialogContent, AlertDialogTrigger } from '../ui/alert-dialog.tsx'
+import {
+  Autocomplete,
+  AutocompleteEmpty,
+  AutocompleteInput,
+  AutocompleteInputGroup,
+  AutocompleteItem,
+  AutocompleteList,
+} from '../ui/autocomplete.tsx'
 import { Button } from '../ui/button.tsx'
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogTrigger } from '../ui/dialog.tsx'
 import { Drawer, DrawerContent, DrawerTrigger } from '../ui/drawer.tsx'
@@ -20,7 +32,67 @@ import type { ShowcaseEntry } from './types.ts'
 
 const OVERLAY_TEXT = 'Isto abre por cima da página.'
 
+const PALETTE: readonly PaletteGroup[] = [
+  {
+    id: 'places',
+    heading: 'Ir para',
+    entries: [
+      { id: 'home', label: 'Início', icon: HouseIcon, link: <Link to="/" /> },
+      { id: 'data', label: 'Dados', icon: DatabaseIcon, link: <Link to="/" /> },
+    ],
+  },
+  {
+    id: 'settings',
+    heading: 'Configurações',
+    entries: [
+      { id: 'people', label: 'Pessoas e convites', icon: UsersIcon, link: <Link to="/" /> },
+    ],
+  },
+]
+
+function OpensPalette() {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Buscar</Button>
+      <Palette open={open} onOpenChange={setOpen} groups={PALETTE} />
+    </>
+  )
+}
+
+function Places({ items }: { items: readonly string[] }) {
+  return (
+    <Autocomplete open inline items={items}>
+      <AutocompleteInputGroup>
+        <SearchIcon aria-hidden="true" />
+        <AutocompleteInput aria-label="Buscar" placeholder="Buscar ou ir para…" />
+      </AutocompleteInputGroup>
+      <AutocompleteEmpty>Nada encontrado.</AutocompleteEmpty>
+      <AutocompleteList>
+        {(item: string) => (
+          <AutocompleteItem key={item} value={item}>
+            {item}
+          </AutocompleteItem>
+        )}
+      </AutocompleteList>
+    </Autocomplete>
+  )
+}
+
 export const OVERLAYS: readonly ShowcaseEntry[] = [
+  entry(
+    'palette.tsx',
+    'Sobreposições',
+    'Ir a um lugar pelo teclado: Ctrl K ou "Buscar" no pé do trilho.',
+    () => <OpensPalette />,
+  ),
+  entry(
+    'autocomplete.tsx',
+    'Sobreposições',
+    'Um campo que filtra a lista abaixo dele enquanto se digita, como na busca dos lugares.',
+    () => <Places items={['Início', 'Dados', 'Pessoas e convites']} />,
+    [['empty', () => <Places items={[]} />]],
+  ),
   entry('dialog.tsx', 'Sobreposições', 'Uma tarefa curta que pede a atenção inteira.', () => (
     <Dialog>
       <DialogTrigger render={<Button />}>Abrir caixa</DialogTrigger>

@@ -47,6 +47,29 @@ test('um pedido que ninguém responde continua recusado: 500 e registrado como s
   await page.close()
 })
 
+test('a busca dos lugares pelo teclado: Ctrl K, as setas, Enter abre Configurações › Pessoas e Esc fecha, sob a CSP do Hub (critério 16)', async () => {
+  const page = await harness.open(`/companies/${COMPANY.id}`, { viewport: DESKTOP, replies: OWNER })
+  await waitFor(page, /^(Bom dia|Boa tarde|Boa noite)/)
+  await page.keyboard.press('Control+k')
+  const field = page.getByPlaceholder('Buscar ou ir para…')
+  await field.waitFor()
+  assert.equal(await field.evaluate((one) => one === document.activeElement), true)
+  await page.keyboard.type('pessoas')
+  await page.getByRole('option', { name: 'Pessoas e convites' }).waitFor()
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('Enter')
+  await page.getByRole('heading', { name: 'Pessoas e convites' }).waitFor()
+  assert.equal(new URL(page.url()).pathname, `/companies/${COMPANY.id}/settings/people`)
+  await page.getByRole('dialog', { name: 'Buscar' }).waitFor({ state: 'detached' })
+  await page.keyboard.press('Control+k')
+  await field.waitFor()
+  await page.keyboard.press('Escape')
+  await page.getByRole('dialog', { name: 'Buscar' }).waitFor({ state: 'detached' })
+  assert.deepEqual(page.problems, [])
+  await page.close()
+})
+
 test('o popup do papel, aberto pelo teclado, mostra o contorno de 2px inteiro dentro da lista', async () => {
   const page = await harness.open(`/companies/${COMPANY.id}/settings/people`, {
     viewport: DESKTOP,

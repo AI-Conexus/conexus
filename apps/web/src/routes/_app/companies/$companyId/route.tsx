@@ -1,7 +1,8 @@
 import type { CompanyId, CompanyMay, PersonId, ProjectId } from '@conexus/hub-api'
-import { useSuspenseQuery } from '@tanstack/react-query'
+import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import type { LinkProps } from '@tanstack/react-router'
 import { createFileRoute, Link, Outlet, useLocation, useParams } from '@tanstack/react-router'
+import { BuildingIcon, FolderIcon } from 'lucide-react'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PanelTitle } from '../../../../components/app-sidebar.tsx'
@@ -9,12 +10,14 @@ import { HubLayout } from '../../../../components/layouts/hub-layout.tsx'
 import { SettingsIndex } from '../../../../components/layouts/settings-index.tsx'
 import type { NavMainItem } from '../../../../components/nav-main.tsx'
 import { NavMain } from '../../../../components/nav-main.tsx'
+import type { PaletteGroup } from '../../../../components/palette.tsx'
 import type { SectionId } from '../../../../config/places.ts'
 import { placeOf, placesFor, sectionOf, sectionsFor } from '../../../../config/places.ts'
 import { DataTree } from '../../../../hub/copies/components/data-tree.tsx'
 import { companyQuery } from '../../../../hub/identity/api/queries.ts'
 import { AccountMenu } from '../../../../hub/identity/components/account-menu.tsx'
 import { CompanySwitcher } from '../../../../hub/identity/components/company-switcher.tsx'
+import { useCompanies } from '../../../../hub/identity/hooks/use-companies.ts'
 import { useSettingsSections } from '../../../../hub/identity/hooks/use-settings-sections.ts'
 import { companyEntry, enterHouse } from '../../../../hub/identity/utils/enter-company.ts'
 import {
@@ -27,7 +30,10 @@ import {
   ProjectRailHead,
   ProjectRailNav,
 } from '../../../../hub/projects/components/project-rail.tsx'
-import { rememberProject } from '../../../../hub/projects/components/recent-projects.tsx'
+import {
+  rememberProject,
+  useRecentProjects,
+} from '../../../../hub/projects/components/recent-projects.tsx'
 import { RecentProjectsList } from '../../../../hub/projects/components/recent-projects-list.tsx'
 
 export const Route = createFileRoute('/_app/companies/$companyId')({
@@ -135,6 +141,76 @@ function usePanel(props: {
   return undefined
 }
 
+/**
+ * The palette's groups (web W36): the person's places from `placesFor`, the one filter the rail
+ * reads; Configurações' sections; the recent Projetos, for whoever builds; and the other companies.
+ */
+function useSearch(props: {
+  companyId: CompanyId
+  personId: PersonId
+  may: CompanyMay
+}): PaletteGroup[] {
+  const { t } = useTranslation('common')
+  const { companyId, may } = props
+  const sections = useSettingsSections(companyId)
+  const first = useQuery({ ...projectsQuery(companyId, undefined), enabled: may.build })
+  const recent = useRecentProjects(companyId, props.personId, first.data?.projects)
+  const { data } = useCompanies()
+  const groups: PaletteGroup[] = [
+    {
+      id: 'places',
+      heading: t('palette.goTo'),
+      entries: placesFor(may).map((place) => ({
+        id: place.id,
+        label: t(place.label),
+        icon: place.icon,
+        link: placeLink({ to: place.to, params: { companyId } }),
+      })),
+    },
+    {
+      id: 'settings',
+      heading: t('nav.settings'),
+      entries: sections.map((section) => ({
+        id: section.to ?? section.label,
+        label: section.label,
+        icon: section.icon,
+        keywords: section.keywords,
+        link: <Link to={section.to} params={section.params} />,
+      })),
+    },
+  ]
+  if (first.isSuccess) {
+    groups.push({
+      id: 'projects',
+      heading: t('nav.projects'),
+      entries: recent.map((project) => ({
+        id: project.id,
+        label: project.name,
+        icon: FolderIcon,
+        link: (
+          <Link
+            to="/companies/$companyId/projects/$projectId"
+            params={{ companyId, projectId: project.id }}
+          />
+        ),
+      })),
+    })
+  }
+  groups.push({
+    id: 'companies',
+    heading: t('palette.companies'),
+    entries: (data?.companies ?? [])
+      .filter((row) => row.company.id !== companyId)
+      .map((row) => ({
+        id: row.company.id,
+        label: row.company.name,
+        icon: BuildingIcon,
+        link: <Link to="/companies/$companyId" params={{ companyId: row.company.id }} />,
+      })),
+  })
+  return groups
+}
+
 /** The company's frame: the rail of sections, and beside it the current section's panel (web W30). */
 function HouseFrame() {
   const { companyId } = Route.useParams()
@@ -156,6 +232,7 @@ function HouseFrame() {
     pathname,
   })
   const menuNote = unreadNote(useUnread(companyId))
+  const search = useSearch({ companyId, personId: person.id, may })
   return (
     <HubLayout
       home={
@@ -172,6 +249,7 @@ function HouseFrame() {
       }
       panel={panel}
       menuNote={menuNote}
+      search={search}
       compact={projectId !== undefined}
     >
       <Outlet />

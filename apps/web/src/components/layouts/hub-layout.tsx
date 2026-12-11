@@ -8,8 +8,12 @@ import { ConexusWordmark } from '../../brand/mark.tsx'
 import { cn } from '../../platform/cn.ts'
 import type { AppSidebarProps } from '../app-sidebar.tsx'
 import { AppSidebar } from '../app-sidebar.tsx'
+import type { PaletteGroup } from '../palette.tsx'
+import { Palette } from '../palette.tsx'
 import { touchArea } from '../ui/button.tsx'
 import { SidebarInset, SidebarProvider, useSidebar } from '../ui/sidebar.tsx'
+
+const PALETTE_SHORTCUT = 'k'
 
 const InFrame = createContext(false)
 
@@ -138,6 +142,8 @@ function HubSheet(props: { menuNote?: string; compact: boolean; children: ReactN
 export type HubLayoutProps = AppSidebarProps & {
   /** Words for what waits in the drawer, shown as a dot on the phone's menu button. */
   menuNote?: string
+  /** The palette's groups, built by the layout route; `HubLayout` holds `open`, and Ctrl K or Cmd K and "Buscar" open it. */
+  search: readonly PaletteGroup[]
   /** The page fills the rest of the screen edge to edge, for a Projeto's two regions. */
   compact: boolean
   children: ReactNode
@@ -149,8 +155,21 @@ export type HubLayoutProps = AppSidebarProps & {
  * no panel has the rail alone. On a phone the two are a drawer under a top line naming the place
  * (design V56).
  */
-export function HubLayout({ menuNote, compact, children, ...sidebar }: HubLayoutProps) {
+export function HubLayout({ menuNote, compact, search, children, ...sidebar }: HubLayoutProps) {
   const [open, setOpen] = useState(opensWide)
+  const [searching, setSearching] = useState(false)
+  const openSearch = useCallback(() => setSearching(true), [])
+  // Ctrl K or Cmd K opens the palette from anywhere, as shadcn's Ctrl B opens the sidebar.
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === PALETTE_SHORTCUT && (event.metaKey || event.ctrlKey)) {
+        event.preventDefault()
+        openSearch()
+      }
+    }
+    globalThis.addEventListener('keydown', onKeyDown)
+    return () => globalThis.removeEventListener('keydown', onKeyDown)
+  }, [openSearch])
   const panelled = sidebar.panel !== undefined
   const change = useCallback(
     (next: boolean) => {
@@ -164,10 +183,11 @@ export function HubLayout({ menuNote, compact, children, ...sidebar }: HubLayout
       onOpenChange={change}
       className={cn(compact && 'h-dvh')}
     >
-      <AppSidebar {...sidebar} />
+      <AppSidebar {...sidebar} onSearch={openSearch} />
       <HubSheet menuNote={menuNote} compact={compact}>
         {children}
       </HubSheet>
+      <Palette open={searching} onOpenChange={setSearching} groups={search} />
     </SidebarProvider>
   )
 }

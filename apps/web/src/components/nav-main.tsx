@@ -41,6 +41,30 @@ export function NavMain({ items }: { items: readonly NavMainItem[] }) {
   ))
 }
 
+/** A rail tile that acts instead of going somewhere, as "Buscar": its name is the tooltip too. */
+export function NavAction(props: {
+  label: string
+  icon: LucideIcon
+  keyshortcuts?: string
+  onClick: () => void
+}) {
+  const { label, icon: Icon } = props
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={<button type="button" />}
+        aria-label={label}
+        aria-keyshortcuts={props.keyshortcuts}
+        className={railTile}
+        onClick={props.onClick}
+      >
+        <Icon aria-hidden="true" />
+      </TooltipTrigger>
+      <TooltipContent side="right">{label}</TooltipContent>
+    </Tooltip>
+  )
+}
+
 /**
  * One place of a panel's list (design `nav-item`); the router marks the current one. A `detail`
  * goes on a second line, as a client's state under its name.

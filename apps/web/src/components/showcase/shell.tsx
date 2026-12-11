@@ -150,7 +150,11 @@ export const SHELL: readonly ShowcaseEntry[] = [
     () => (
       <Boxed tall>
         <Shell>
-          <AppSidebar {...shellSlots()} panel={{ head: 'Comercial', body: <Places /> }} />
+          <AppSidebar
+            {...shellSlots()}
+            panel={{ head: 'Comercial', body: <Places /> }}
+            onSearch={() => undefined}
+          />
         </Shell>
       </Boxed>
     ),
@@ -160,7 +164,7 @@ export const SHELL: readonly ShowcaseEntry[] = [
         () => (
           <Boxed tall>
             <Shell>
-              <AppSidebar {...shellSlots()} />
+              <AppSidebar {...shellSlots()} onSearch={() => undefined} />
             </Shell>
           </Boxed>
         ),
@@ -202,6 +206,7 @@ export const SHELL: readonly ShowcaseEntry[] = [
         <HubLayout
           {...shellSlots()}
           panel={{ head: 'Comercial', body: <Places /> }}
+          search={[]}
           compact={false}
         >
           <PageHeader title="Início" />

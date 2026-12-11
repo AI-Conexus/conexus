@@ -706,6 +706,13 @@ which shadcn file it was copied from; the front matter holds their values. Their
 - **Nav user** (`components/nav-user.tsx`, shadcn `sidebar-07`'s `NavUser`). The account at the
   rail's foot: the avatar in a 40px tile, named by its label, opening to the right the menu the
   subject gives.
+- **Autocomplete** (`components/ui/autocomplete.tsx`, Base UI's `Autocomplete`, part by part as
+  shadcn's Base UI `combobox`). A field over a list it filters as the person types; each entry a
+  list row, the highlighted one on the row's hover fill.
+- **Palette** (`components/palette.tsx`). The search of places, opened by Ctrl K or Cmd K and by
+  "Buscar" at the rail's foot: a `raised` card with shadow `float`, high on the screen, fading in
+  `duration-window`; "Buscar ou ir para…" over the groups the layout route gives, "Nada encontrado."
+  when nothing matches.
 - **Auth layout** (`components/layouts/auth-layout.tsx`, Bulletproof React's `auth-layout`). The
   pages without a sidebar (sign-in, set password, invitation, no company): the public column under
   the arriving wordmark.

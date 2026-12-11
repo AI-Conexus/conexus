@@ -1,11 +1,14 @@
 import { createFileRoute, Link, Outlet, useLocation } from '@tanstack/react-router'
+import { BuildingIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { PanelTitle } from '../../../components/app-sidebar.tsx'
 import { HubLayout } from '../../../components/layouts/hub-layout.tsx'
 import { NavMain } from '../../../components/nav-main.tsx'
+import type { PaletteGroup } from '../../../components/palette.tsx'
 import type { CentralPlace } from '../../../config/places.ts'
 import { CENTRAL_PLACES } from '../../../config/places.ts'
 import { AccountMenu } from '../../../hub/identity/components/account-menu.tsx'
+import { useCompanies } from '../../../hub/identity/hooks/use-companies.ts'
 import { CentralHeader } from '../../../hub/operations/components/central-header.tsx'
 import { ClientsPanel } from '../../../hub/operations/components/clients-panel.tsx'
 import { operatorOnly } from '../../../hub/operations/utils/guard.ts'
@@ -21,6 +24,34 @@ function placeOf(pathname: string): CentralPlace | undefined {
   return CENTRAL_PLACES.find(
     (place) => pathname === place.to || pathname.startsWith(`${place.to}/`),
   )
+}
+
+/** The palette's groups in the Central: its places, and the operator's own companies (web W36). */
+function useSearch(): PaletteGroup[] {
+  const { t } = useTranslation('common')
+  const { data } = useCompanies()
+  return [
+    {
+      id: 'places',
+      heading: t('palette.goTo'),
+      entries: CENTRAL_PLACES.map((place) => ({
+        id: place.id,
+        label: t(place.label),
+        icon: place.icon,
+        link: <Link to={place.to} />,
+      })),
+    },
+    {
+      id: 'companies',
+      heading: t('palette.companies'),
+      entries: (data?.companies ?? []).map((row) => ({
+        id: row.company.id,
+        label: row.company.name,
+        icon: BuildingIcon,
+        link: <Link to="/companies/$companyId" params={{ companyId: row.company.id }} />,
+      })),
+    },
+  ]
 }
 
 /**
@@ -43,6 +74,7 @@ function CentralFrame() {
     here?.id === 'clients'
       ? { head: <PanelTitle>{t(here.label)}</PanelTitle>, body: <ClientsPanel /> }
       : undefined
+  const search = useSearch()
   return (
     <HubLayout
       home={<Link to="/" activeOptions={{ exact: true }} />}
@@ -50,6 +82,7 @@ function CentralFrame() {
       sections={<NavMain items={items} />}
       foot={<AccountMenu person={person} compact />}
       panel={panel}
+      search={search}
       compact={false}
     >
       <Outlet />
