@@ -76,13 +76,13 @@ function List(props: { companyId: CompanyId; onOpen: (sql: string) => void }) {
     <ul aria-label={t('saved.title')} className="flex flex-col">
       {saved.data.queries.map((query) => (
         <li key={query.id} className="flex items-center gap-xs">
-          <button
-            type="button"
-            className="min-w-0 flex-1 rounded-control px-md py-sm text-left wrap-anywhere hover:bg-surface-3"
+          <Button
+            variant="ghost"
+            className="h-auto min-w-0 flex-1 justify-start text-left whitespace-normal wrap-anywhere"
             onClick={() => props.onOpen(query.sql)}
           >
-            {query.name}
-          </button>
+            <span className="py-sm">{query.name}</span>
+          </Button>
           <DeleteQuery companyId={props.companyId} query={query} />
         </li>
       ))}
