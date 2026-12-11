@@ -37,36 +37,42 @@ function open(path: string, projects = PROJECTS, role = 'developer') {
   return conexus.router
 }
 
+/** The button in the mark's place (the touch one below it comes second, with the same name). */
 function toggle() {
-  return screen.getByRole('button', { name: /barra lateral/ })
+  const [inMark] = screen.getAllByRole('button', { name: /o painel$/ })
+  if (inMark === undefined) throw new Error('the rail has no collapse button')
+  return inMark
 }
 
 function toggleLabel() {
   return toggle().getAttribute('aria-label')
 }
 
-/** The rail of places and the list beside it, once the list has what the role reads. */
+/** The rail, and the panel beside it when the page has one. */
 async function sidebar() {
   const nav = await screen.findByRole('navigation', { name: 'Navegação' })
   const column = nav.querySelector<HTMLElement>('[data-slot="sidebar-rail-column"]')
-  const list = nav.querySelector<HTMLElement>('[data-sidebar="sidebar"]')
-  if (column === null || list === null) throw new Error('the sidebar has no rail or no list')
-  const within_ = { rail: within(column), list: within(list) }
-  await within_.rail.findByRole('link', { name: 'Início' })
-  return within_
+  if (column === null) throw new Error('the sidebar has no rail')
+  const rail = within(column)
+  await rail.findByRole('link', { name: 'Início' })
+  const panel = nav.querySelector<HTMLElement>('[data-sidebar="sidebar"]')
+  return { rail, panel: panel === null ? null : within(panel) }
 }
 
+/** The places of the rail, after the mark. */
 function linkNames(scope: BoundFunctions<typeof queries>) {
-  return scope
+  const [mark, ...places] = scope
     .getAllByRole('link')
     .map((link) => link.getAttribute('aria-label') ?? link.textContent)
+  expect(mark).toBe('Conexus, ir ao Início')
+  return places
 }
 
 test('o membro: o trilho tem Início, Integrações, Dados, Configurações e a conta, sem Projetos nem a leitura deles; a lista é a da dona, sem Projetos recentes (critérios 3, 5 e 9)', async () => {
   const asked: string[] = []
   server.events.on('request:start', ({ request }) => asked.push(new URL(request.url).pathname))
   open(HOME, PROJECTS, 'member')
-  const { rail, list } = await sidebar()
+  const { rail, panel } = await sidebar()
   expect(linkNames(rail)).toEqual(['Início', 'Integrações', 'Dados', 'Configurações'])
   expect(await screen.findByText(/^Nenhum app ainda\./)).toBeTruthy()
   expect(asked).not.toContain(`/api/companies/${COMPANY.id}/projects`)
@@ -75,8 +81,10 @@ test('o membro: o trilho tem Início, Integrações, Dados, Configurações e a 
   expect(rail.getByRole('link', { name: 'Configurações' }).getAttribute('href')).toBe(
     `${HOME}/settings`,
   )
-  expect(list.getByText('Empresa Teste')).toBeTruthy()
-  expect(list.queryByText('Projetos recentes')).toBeNull()
+  expect(rail.getByText('Empresa Teste')).toBeTruthy()
+  expect(panel).toBeNull()
+  expect(screen.queryByRole('button', { name: /o painel$/ })).toBeNull()
+  expect(screen.queryByText('Projetos recentes')).toBeNull()
   expect(screen.getByRole('main')).toBeTruthy()
 })
 
@@ -102,7 +110,8 @@ test('o trilho da dona tem Dados logo depois de Integrações, e o membro també
     'Dados',
     'Configurações',
   ])
-  expect(owner.list.queryByText('Projetos recentes')).toBeNull()
+  expect(owner.panel).toBeNull()
+  expect(screen.queryByText('Projetos recentes')).toBeNull()
   cleanup()
   open(HOME, PROJECTS, 'member')
   const member = await sidebar()
@@ -152,20 +161,20 @@ test('um Projeto lembrado que o Hub já não acha fica de fora, e o que existe f
 test('dentro de um Projeto o trilho fica e a lista é a do Projeto; Ctrl+B a recolhe e, ao sair, a da empresa volta (critérios 4 e 11)', async () => {
   const router = open(`${HOME}/projects/${PROJECTS[0]?.id}`)
   await screen.findAllByRole('heading', { name: 'Projeto 1' })
-  const { rail, list } = await sidebar()
-  expect(toggleLabel()).toBe('Recolher a barra lateral')
-  expect(list.getByRole('link', { name: 'Construir' })).toBeTruthy()
+  const { rail, panel } = await sidebar()
+  expect(toggleLabel()).toBe('Recolher o painel')
+  expect(panel?.getByRole('link', { name: 'Construir' })).toBeTruthy()
   expect(rail.getByRole('link', { name: 'Projetos' }).getAttribute('aria-current')).toBe('page')
 
   fireEvent.keyDown(globalThis.window, { key: 'b', ctrlKey: true })
-  await waitFor(() => expect(toggleLabel()).toBe('Abrir a barra lateral'))
+  await waitFor(() => expect(toggleLabel()).toBe('Expandir o painel'))
   fireEvent.click(toggle())
-  await waitFor(() => expect(toggleLabel()).toBe('Recolher a barra lateral'))
+  await waitFor(() => expect(toggleLabel()).toBe('Recolher o painel'))
 
   fireEvent.click(rail.getByRole('link', { name: 'Início' }))
   await screen.findByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite)/ })
   expect(router.state.location.pathname).toBe(HOME)
-  expect(list.queryByRole('link', { name: 'Construir' })).toBeNull()
+  expect(screen.queryByRole('link', { name: 'Construir' })).toBeNull()
 })
 
 test('Integrações no trilho: depois de Projetos, ativa na página, e Configurações não (critérios 5 e 19)', async () => {
@@ -190,7 +199,20 @@ test('Integrações no trilho: depois de Projetos, ativa na página, e Configura
 })
 
 test('fora do Projeto a barra começa aberta (critério 4)', async () => {
-  open(HOME)
+  server.use(http.get(`*/api/companies/${COMPANY.id}/lake-tables`, () => HttpResponse.json([])))
+  open(`${HOME}/data`)
+  await screen.findByRole('link', { name: 'Conexus, ir ao Início' })
+  await waitFor(() => expect(toggleLabel()).toBe('Recolher o painel'))
+})
+
+test('Ctrl B num campo de texto não recolhe o painel; fora dele, recolhe (critério 2)', async () => {
+  open(`${HOME}/projects/${PROJECTS[0]?.id}`)
   await sidebar()
-  expect(toggleLabel()).toBe('Recolher a barra lateral')
+  const field = document.createElement('input')
+  document.body.append(field)
+  fireEvent.keyDown(field, { key: 'b', ctrlKey: true })
+  expect(toggleLabel()).toBe('Recolher o painel')
+  field.remove()
+  fireEvent.keyDown(globalThis.window, { key: 'b', ctrlKey: true })
+  await waitFor(() => expect(toggleLabel()).toBe('Expandir o painel'))
 })

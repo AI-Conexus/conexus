@@ -1,9 +1,9 @@
 import type { CompanyId } from '@conexus/hub-api'
-import { createFileRoute, Outlet, useMatches, useParams } from '@tanstack/react-router'
+import { createFileRoute, Link, Outlet, useMatches, useParams } from '@tanstack/react-router'
 import { DatabaseIcon, FolderIcon, HouseIcon, PlugIcon, SettingsIcon } from 'lucide-react'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Frame } from '../../../../components/layouts/frame.tsx'
+import { HubLayout } from '../../../../components/layouts/hub-layout.tsx'
 import { SidebarRailButton } from '../../../../components/sidebar-rail-button.tsx'
 import { DataTree } from '../../../../hub/copies/components/data-tree.tsx'
 import { AccountMenu } from '../../../../hub/identity/components/account-menu.tsx'
@@ -73,7 +73,7 @@ function RailPlaces(props: { companyId: CompanyId; builds: boolean }) {
   )
 }
 
-/** The company's frame: the rail of places, and beside it the list, which inside a Projeto is the Projeto's own (web W30). */
+/** The company's frame: the rail of places, and beside it the panel, which inside a Projeto is the Projeto's own (web W30). */
 function HouseFrame() {
   const { t } = useTranslation('common')
   const { companyId } = Route.useParams()
@@ -98,27 +98,28 @@ function HouseFrame() {
       <AccountMenu person={person} compact />
     </>
   )
+  const panel =
+    projectId !== undefined
+      ? {
+          head: <ProjectRailHead companyId={companyId} projectId={projectId} />,
+          body: <ProjectRailNav companyId={companyId} projectId={projectId} />,
+        }
+      : inData
+        ? { head: null, body: <DataTree companyId={companyId} /> }
+        : undefined
   return (
-    <Frame
-      header={
-        projectId === undefined ? (
-          <CompanySwitcher current={companyId} />
-        ) : (
-          <ProjectRailHead companyId={companyId} projectId={projectId} />
-        )
+    <HubLayout
+      home={
+        <Link to="/companies/$companyId" params={{ companyId }} activeOptions={{ exact: true }} />
       }
-      rail={{ top: <RailPlaces companyId={companyId} builds={may.build} />, foot }}
+      head={<CompanySwitcher current={companyId} />}
+      sections={<RailPlaces companyId={companyId} builds={may.build} />}
+      foot={foot}
+      panel={panel}
       menuNote={menuNote}
-      nav={
-        projectId !== undefined ? (
-          <ProjectRailNav companyId={companyId} projectId={projectId} />
-        ) : inData ? (
-          <DataTree companyId={companyId} />
-        ) : null
-      }
       compact={projectId !== undefined}
     >
       <Outlet />
-    </Frame>
+    </HubLayout>
   )
 }

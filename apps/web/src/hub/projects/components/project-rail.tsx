@@ -6,7 +6,7 @@ import type { LucideIcon } from 'lucide-react'
 import { DatabaseIcon, HammerIcon, InfoIcon, PlugIcon, UserPlusIcon, UsersIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { FrameLink } from '../../../components/layouts/frame.tsx'
-import { SidebarSwitch } from '../../../components/sidebar-selector.tsx'
+import { TeamSwitcherFace } from '../../../components/team-switcher.tsx'
 import {
   SidebarGroup,
   SidebarGroupLabel,
@@ -42,8 +42,8 @@ export function ProjectRailHead({ companyId, projectId }: Scope) {
           companyId={companyId}
           label={t('rail.switch', { value: name ?? t('rail.loadingName') })}
           trigger={() => (
-            <SidebarSwitch
-              icon={(name ?? 'P').trim().charAt(0).toUpperCase()}
+            <TeamSwitcherFace
+              plate={(name ?? 'P').trim().charAt(0).toUpperCase()}
               title={name === undefined ? <Skeleton className="h-4 w-3/4" /> : name}
             />
           )}

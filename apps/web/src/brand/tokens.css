@@ -108,14 +108,14 @@
 
   /* Widths take names the spacing scale does not use: max-w-* reads --spacing-* before
      --container-*, so max-w-sm would be --spacing-sm, 0.5rem. */
-  --container-drawer: 20.5rem;
+  --container-drawer: 19.5rem;
   --container-column: 24rem;
   --container-message: 28rem;
   --container-page: 64rem;
   --container-wide: 48rem;
-  --container-sidebar-icon: 3.5rem;
-  --container-list: 17rem;
-  --container-sidebar: 20.5rem;
+  --container-sidebar-icon: 4.5rem;
+  --container-list: 15rem;
+  --container-sidebar: 19.5rem;
   --container-axis: 45rem;
   --container-axis-wide: 55rem;
   --container-half: 22rem;

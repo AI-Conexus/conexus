@@ -91,7 +91,7 @@ async function home(page: Page) {
   await page.getByRole('heading', { name: 'Encomendas', exact: true }).waitFor()
   await sidebarOf(page).getByRole('link', { name: 'Construir', exact: true }).waitFor()
   await openHome(page)
-  await page.getByRole('button', { name: 'Recolher a barra lateral' }).waitFor()
+  await page.getByRole('link', { name: 'Conexus, ir ao Início' }).waitFor()
   await page
     .getByRole('main')
     .getByRole('link', { name: /Encomendas/ })

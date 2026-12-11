@@ -1,0 +1,101 @@
+import { mergeProps } from '@base-ui/react/merge-props'
+import { useRender } from '@base-ui/react/use-render'
+import { PanelLeftCloseIcon, PanelLeftOpenIcon } from 'lucide-react'
+import type { ReactElement, ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { cn } from '../../platform/cn.ts'
+import { useSidebar } from './sidebar.tsx'
+
+// The top of the sidebar's rail, beside `sidebar.tsx`, whose length the lint caps: the mark that
+// collapses (Mastra's `Sidebar.Header`, logo and toggle in one cell, the toggle shown on the group's
+// hover and on `focus-visible`) and the sections with the current place's marker (design V26).
+
+function BrandToggle(props: { sidebar: string; className: string }) {
+  const { t } = useTranslation('common')
+  const { open, toggleSidebar } = useSidebar()
+  return (
+    <button
+      type="button"
+      data-sidebar={props.sidebar}
+      aria-label={open ? t('frame.collapsePanel') : t('frame.expandPanel')}
+      aria-keyshortcuts="Control+B"
+      title={t('frame.collapseShortcut')}
+      onClick={toggleSidebar}
+      className={cn(
+        'size-11 place-items-center rounded-control text-text-2 transition-[opacity,background-color,color] duration-row ease-enter hover:text-text [&_svg]:size-[18px]',
+        props.className,
+      )}
+    >
+      {open ? <PanelLeftCloseIcon aria-hidden="true" /> : <PanelLeftOpenIcon aria-hidden="true" />}
+    </button>
+  )
+}
+
+/**
+ * The mark at the rail's top: `render` is the link to Início, `children` the mark. With a panel
+ * (`collapsible`), on a fine pointer the collapse button takes the mark's place while the pointer is
+ * within the mark and the 12px above it, or while the button has the keyboard's focus; on touch it
+ * stays visible below the mark (web W30). The phone's drawer has neither.
+ */
+export function SidebarBrand({
+  render,
+  children,
+  collapsible,
+}: {
+  render: ReactElement
+  children: ReactNode
+  collapsible: boolean
+}) {
+  const { t } = useTranslation('common')
+  const { isMobile } = useSidebar()
+  const toggles = collapsible && !isMobile
+  const link = useRender({
+    defaultTagName: 'a',
+    render,
+    props: mergeProps<'a'>(
+      {
+        'aria-label': t('frame.brandHome'),
+        className:
+          'grid size-11 place-items-center rounded-control transition-[opacity,background-color] duration-row ease-enter hover:bg-surface-3 md:pointer-fine:group-hover/brand:not-focus-visible:opacity-0 md:pointer-fine:group-has-[[data-sidebar=toggle]:focus-visible]/brand:opacity-0',
+      },
+      { children },
+    ),
+  })
+  return (
+    <>
+      <div
+        data-slot="sidebar-brand"
+        className="group/brand relative -mx-sm -mt-3 grid place-items-center self-stretch pt-3 pb-1"
+      >
+        {link}
+        {toggles && (
+          <BrandToggle
+            sidebar="toggle"
+            className="pointer-events-none absolute inset-x-0 top-3 mx-auto grid bg-text/7 opacity-0 focus-visible:pointer-events-auto focus-visible:opacity-100 pointer-coarse:hidden md:pointer-fine:group-hover/brand:pointer-events-auto md:pointer-fine:group-hover/brand:opacity-100"
+          />
+        )}
+      </div>
+      {toggles && (
+        <BrandToggle
+          sidebar="touch-toggle"
+          className="hidden hover:bg-surface-3 pointer-coarse:grid"
+        />
+      )}
+    </>
+  )
+}
+
+/**
+ * The rail's sections, with one marker on the current one (design V26): the marker slides by its
+ * `top` and `bottom` on the two springs to the place of the item with `aria-current`, which the
+ * stylesheet reads from the item's order (`rail-sections`, `brand/motion.css`), so nothing is
+ * measured.
+ */
+export function SidebarSections({ children }: { children: ReactNode }) {
+  return (
+    <div data-slot="sidebar-sections" className="rail-sections">
+      {children}
+      <span aria-hidden="true" data-slot="sidebar-marker" />
+    </div>
+  )
+}

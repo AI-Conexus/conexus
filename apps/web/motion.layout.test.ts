@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import type { Locator, Page } from 'playwright-core'
-import { atHome, curveOf, harness, piece, showcase, slowed } from './motion-harness.ts'
+import { PHONE } from './layout-harness.ts'
+import { atHome, curveOf, harness, piece, runsOf, showcase, slowed } from './motion-harness.ts'
 
 // Motion in a real browser (design V26, DESIGN.md Motion): which properties of a piece
 // move, for how long and on which curve; jsdom computes no transition.
@@ -138,21 +139,66 @@ test('o toque cede e volta', async () => {
   await page.close()
 })
 
-test('nada estica', async () => {
+/** The moves that change a width or a height over time. */
+function stretches(moves: Move[]): Move[] {
+  return moves.filter(
+    (move) => /^(width|height|all)$/.test(move.property) && move.duration !== '0s',
+  )
+}
+
+test('nada estica: só a largura da barra se move, no tempo de duration-move', async () => {
   const page = await showcase()
   const sidebar = piece(page, 'sidebar.tsx')
+  const enter = await curveOf(page, '--ease-enter')
+  assert.deepEqual(
+    stretches(await movesOf(sidebar.locator('[data-slot=sidebar-container]').first())),
+    [{ property: 'width', duration: '0.2s', easing: enter }],
+  )
   for (const locator of [
-    sidebar.locator('[data-slot=sidebar-container]'),
     sidebar.locator('[data-slot=sidebar-gap]'),
+    piece(page, 'sidebar-brand.tsx').locator('[data-slot=sidebar-marker]'),
   ]) {
-    assert.deepEqual(
-      (await movesOf(locator.first())).filter(
-        (move) => /^(width|height|all)$/.test(move.property) && move.duration !== '0s',
-      ),
-      [],
-    )
+    assert.deepEqual(stretches(await movesOf(locator.first())), [])
   }
   assert.deepEqual(page.problems, [])
+  await page.close()
+})
+
+test('a marca do ativo desliza pelo topo e pela base, nas duas molas', async () => {
+  const { page, integrations } = await atHome()
+  const marker = page.locator('[data-slot=sidebar-marker]')
+  const [press, state] = [
+    await curveOf(page, '--ease-spring-press'),
+    await curveOf(page, '--ease-spring-state'),
+  ]
+  assert.deepEqual(await movesOf(marker), [
+    { property: 'top', duration: '0.42s', easing: press },
+    { property: 'bottom', duration: '0.56s', easing: state },
+  ])
+  const before = await marker.boundingBox()
+  await slowed(page)
+  await integrations.click()
+  assert.deepEqual(Object.keys(await runsOf(marker)).sort(), ['bottom', 'top'])
+  await marker.evaluate((one) => {
+    for (const run of one.getAnimations()) run.finish()
+  })
+  const after = await marker.boundingBox()
+  assert.ok(before && after && after.y > before.y, 'the marker did not move down to Integrações')
+  assert.equal(after.height, before.height)
+  await page.close()
+})
+
+test('a gaveta entra em escada: 30 ms entre os grupos, 90 ms no máximo', async () => {
+  const { page } = await atHome({}, PHONE)
+  await page.getByRole('button', { name: 'Abrir navegação' }).click()
+  const rail = page
+    .getByRole('dialog', { name: 'Navegação' })
+    .locator('[data-slot=sidebar-rail-column]')
+  await rail.waitFor()
+  const delays = await rail.evaluate((column) =>
+    [...column.children].map((group) => getComputedStyle(group).transitionDelay.split(', ')[0]),
+  )
+  assert.deepEqual(delays, ['0s', '0.03s', '0.06s', '0.09s'])
   await page.close()
 })
 

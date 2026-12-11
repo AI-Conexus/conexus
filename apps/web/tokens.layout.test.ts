@@ -14,7 +14,7 @@ after(async () => {
 
 // Light then dark, as DESIGN.md writes them.
 const PALETTE = {
-  frame: ['#181818', '#101010'],
+  frame: ['#f1f1f1', '#101010'],
   canvas: ['#f1f1f1', '#141414'],
   surface: ['#fcfcfc', '#191919'],
   'surface-3': ['#f1f1f1', '#222222'],

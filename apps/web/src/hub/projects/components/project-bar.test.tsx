@@ -82,10 +82,15 @@ test('as outras páginas do Projeto não marcam Construir como o lugar atual', a
   }
 })
 
-test('fora do Projeto, a lista não tem as entradas do Projeto', async () => {
+function noPanel(nav: HTMLElement) {
+  expect(nav.querySelector('[data-sidebar="sidebar"]')).toBeNull()
+}
+
+test('fora do Projeto, no Início, não há painel nem as entradas do Projeto', async () => {
   open(HOUSE)
   expect(await (await rail()).findByRole('link', { name: 'Projetos' })).toBeTruthy()
-  expect((await bar()).queryByRole('link', { name: 'Sobre' })).toBeNull()
+  noPanel(await sidebar())
+  expect(screen.queryByRole('link', { name: 'Sobre' })).toBeNull()
 })
 
 test('as entradas levam aos endereços próprios e marcam onde a pessoa está', async () => {
@@ -101,7 +106,8 @@ test('as entradas levam aos endereços próprios e marcam onde a pessoa está', 
   fireEvent.click((await rail()).getByRole('link', { name: 'Início' }))
   await waitFor(() => expect(router.state.location.pathname).toBe(HOUSE))
   await waitFor(() => expect(router.state.status).toBe('idle'))
-  expect((await bar()).queryByRole('link', { name: 'Sobre' })).toBeNull()
+  noPanel(await sidebar())
+  expect(screen.queryByRole('link', { name: 'Sobre' })).toBeNull()
 })
 
 test('o Sobre tem as duas partes e a parte fica no endereço', async () => {

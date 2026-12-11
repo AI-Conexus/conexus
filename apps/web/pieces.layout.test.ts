@@ -301,7 +301,8 @@ test('num toque as linhas e os itens têm 44 px; com o mouse ficam em 32 (V58)',
     replies: home.replies,
   })
   await home.settle(rail)
-  const tile = rail.locator('[data-slot=sidebar-rail-column]').getByRole('link').first()
+  const column = rail.locator('[data-slot=sidebar-rail-column]')
+  const tile = column.getByRole('link', { name: 'Início', exact: true })
   await tile.waitFor()
   const fineBox = await tile.boundingBox()
   assert.equal(fineBox?.height, 40, 'the collapsed rail has no 40 px tile with a mouse')

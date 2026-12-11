@@ -10,8 +10,8 @@ import { ANA, COMPANY } from './src/platform/fixtures.ts'
 import { INTEGRATIONS_STATES } from './sweep-integrations-states.ts'
 import { PROJECT_ID } from './sweep-replies.ts'
 
-// The company's frame in a real browser: the rail and the list, the axis of Início, the drawer
-// (step 13.3, criteria 5, 7 and 10).
+// The company's frame in a real browser: the rail opened by the mark and the panel, the axis of
+// Início, the drawer (card #2045, criteria 1, 2, 4, 6, 17 and 18).
 const harness = createHarness(import.meta.dirname)
 before(() => harness.start())
 after(async () => {
@@ -38,22 +38,28 @@ async function centreOf(locator: Locator): Promise<number> {
   return (left + right) / 2
 }
 
-test('a moldura: a 1366 px o trilho tem 56, a lista 272, e o lugar atual tem aria-current', async () => {
-  const page = await open(`/companies/${COMPANY.id}`, DESKTOP, owner())
+const PROJECT = `/companies/${COMPANY.id}/projects/${PROJECT_ID}`
+const MARK = 'Conexus, ir ao Início'
+
+test('a moldura: a 1366 px o trilho tem 72, o painel 240, a marca abre o trilho e o lugar atual tem aria-current', async () => {
+  const page = await open(PROJECT, DESKTOP, owner())
   const nav = page.getByRole('navigation', { name: 'Navegação' })
-  const list = nav.locator('[data-sidebar=sidebar]')
-  await nav.getByRole('link', { name: 'Início' }).waitFor()
+  const panel = nav.locator('[data-sidebar=sidebar]')
+  await nav.getByRole('link', { name: 'Construir' }).waitFor()
   await atRest(page)
   const rail = await nav.locator('[data-slot=sidebar-rail-column]').boundingBox()
-  const column = await list.boundingBox()
-  assert.deepEqual([rail?.width, column?.width], [56, 272])
+  const column = await panel.boundingBox()
+  assert.deepEqual([rail?.width, column?.width], [72, 240])
   const places = await nav
     .locator('[data-slot=sidebar-rail-column] a')
     .evaluateAll((all) => all.map((one) => one.getAttribute('aria-label')))
-  assert.deepEqual(places, ['Início', 'Projetos', 'Integrações', 'Dados', 'Configurações'])
-  const home = nav.getByRole('link', { name: 'Início' })
-  assert.equal(await home.getAttribute('aria-current'), 'page')
-  assert.equal(await nav.getByRole('link', { name: 'Projetos' }).getAttribute('aria-current'), null)
+  assert.deepEqual(places, [MARK, 'Início', 'Projetos', 'Integrações', 'Dados', 'Configurações'])
+  const projetos = nav.getByRole('link', { name: 'Projetos' })
+  assert.equal(await projetos.getAttribute('aria-current'), 'page')
+  assert.equal(
+    await nav.getByRole('link', { name: 'Início', exact: true }).getAttribute('aria-current'),
+    null,
+  )
   await page.close()
 })
 
@@ -92,13 +98,13 @@ for (const [viewport, axis] of [
 }
 
 for (const viewport of [PHONE, ZOOMED_PHONE]) {
-  test(`a gaveta: a ${viewport.width}px o trilho e a lista abrem juntos, a barra do topo tem 52 e nada rola de lado`, async () => {
-    const page = await open(`/companies/${COMPANY.id}/projects/${PROJECT_ID}`, viewport, owner())
+  test(`a gaveta: a ${viewport.width}px o trilho e o painel abrem juntos, com a marca no alto e sem botão de recolher, a barra do topo tem 52, nada rola de lado e Fechar devolve o foco`, async () => {
+    const page = await open(PROJECT, viewport, owner())
     const top = await page.locator('header').first().boundingBox()
     assert.equal(top?.height, 52, 'the top bar is not 52 px')
     await page.getByRole('button', { name: 'Abrir navegação' }).click()
     const drawer = page.getByRole('dialog', { name: 'Navegação' })
-    const home = drawer.getByRole('link', { name: 'Início' })
+    const home = drawer.getByRole('link', { name: 'Início', exact: true })
     const create = drawer.getByRole('link', { name: 'Construir' })
     await create.waitFor()
     await page.waitForFunction(() =>
@@ -109,7 +115,10 @@ for (const viewport of [PHONE, ZOOMED_PHONE]) {
     )
     assert.ok(rail && list && panel, 'the drawer is not laid out')
     assert.ok(rail.x + rail.width <= list.x, 'the rail and the list are not side by side')
-    assert.ok(panel.width <= 328, `the drawer is ${panel.width}px wide`)
+    assert.equal(panel.width, Math.min(312, viewport.width), `the drawer is ${panel.width}px wide`)
+    const mark = await drawer.getByRole('link', { name: MARK }).boundingBox()
+    assert.ok(mark && mark.y < rail.y, 'the mark is not at the top of the drawer')
+    assert.equal(await drawer.getByRole('button', { name: /o painel$/ }).count(), 0)
     const close = await drawer.getByRole('button', { name: 'Fechar navegação' }).boundingBox()
     assert.ok(close, 'the drawer has no close')
     const under = await drawer.locator('a, button').evaluateAll((all) =>
@@ -129,6 +138,14 @@ for (const viewport of [PHONE, ZOOMED_PHONE]) {
       assert.ok(apart, `the close covers "${one.name}"`)
     }
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), viewport.width)
+    await drawer.getByRole('button', { name: 'Fechar navegação' }).click()
+    await drawer.waitFor({ state: 'detached' })
+    assert.equal(
+      await page
+        .getByRole('button', { name: 'Abrir navegação' })
+        .evaluate((button) => button === document.activeElement),
+      true,
+    )
     await page.close()
   })
 }

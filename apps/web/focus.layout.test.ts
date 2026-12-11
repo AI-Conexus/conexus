@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
+import { atRest } from './at-rest.ts'
 import type { Replies, Viewport } from './layout-harness.ts'
 import {
   createHarness,
@@ -10,7 +11,7 @@ import {
   sessionReply,
 } from './layout-harness.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
-import { central, companies, OWNER, projectsPage } from './sweep-replies.ts'
+import { central, companies, OWNER, PROJECT_ID, projectsPage } from './sweep-replies.ts'
 
 const SIGNED_OUT: Replies = {
   'GET /api/auth/get-session': sessionReply(undefined),
@@ -61,8 +62,12 @@ test('o contorno não vai ao título focado pelo programa', async () => {
   await page.close()
 })
 
-// The owner's sidebar: the rail from the top (places, Configurações, the bell, the account) and then the list, empty in Início. On a phone the drawer holds the same, and the bell is in it.
+// The owner's sidebar: the rail from the top (the mark, then in a page with a panel the button that
+// collapses it, the places, Configurações, the bell, the account) and then the panel, none in
+// Início. On a phone the drawer holds the same, without the button, and the bell is in it.
+const MARK = 'Conexus, ir ao Início'
 const RAIL_STOPS = [
+  MARK,
   'Início',
   'Projetos',
   'Integrações',
@@ -79,6 +84,25 @@ test('o Tab passa pela barra com contorno de 2px numa tela de 1366px, antes do c
   const page = await open('/', DESKTOP, HOUSE)
   await page.getByRole('button', { name: 'Conta de Ana Lima' }).waitFor()
   assert.deepEqual(await presses(page, 'Tab', RAIL.length), RAIL)
+  await page.close()
+})
+
+test('num Projeto o segundo Tab mostra Recolher o painel no lugar da marca, com contorno de 2px', async () => {
+  const page = await open(`/companies/${COMPANY.id}/projects/${PROJECT_ID}`, DESKTOP, HOUSE)
+  await page.getByRole('link', { name: 'Construir' }).waitFor()
+  assert.deepEqual(await presses(page, 'Tab', 3), [
+    `${MARK} solid 2px`,
+    'Recolher o painel solid 2px',
+    'Início solid 2px',
+  ])
+  await page.keyboard.press('Shift+Tab')
+  await atRest(page)
+  const opacities = await page.evaluate(() =>
+    [document.activeElement, document.querySelector('[data-slot=sidebar-brand] a')].map(
+      (element) => (element ? getComputedStyle(element).opacity : 'none'),
+    ),
+  )
+  assert.deepEqual(opacities, ['1', '0'])
   await page.close()
 })
 
@@ -107,7 +131,7 @@ test('a gaveta aberta pelo teclado prende o Tab, com contorno em cada parada', a
   await page.getByRole('button', { name: 'Abrir navegação' }).focus()
   assert.deepEqual(
     [...(await presses(page, 'Enter', 1)), ...(await presses(page, 'Tab', NAV.length + 1))],
-    [...DRAWER, 'Fechar navegação solid 2px', 'Início solid 2px'].map((stop) => `${stop} inside`),
+    [...DRAWER, 'Fechar navegação solid 2px', `${MARK} solid 2px`].map((stop) => `${stop} inside`),
   )
   await page.close()
 })

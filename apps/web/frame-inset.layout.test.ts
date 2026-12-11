@@ -34,13 +34,24 @@ function channelsOf(locator: Locator, property: 'backgroundColor' | 'color'): Pr
   }, property)
 }
 
+// The frame is the canvas in the light theme, with the current place in `surface-4` and its icon in
+// `accent-text`, and graphite in the dark one, as before (design V19).
 const GRAPHITE = {
-  light: { frame: [24, 24, 24], sheet: [252, 252, 252], current: [51, 51, 51] },
-  dark: { frame: [16, 16, 16], sheet: [25, 25, 25], current: [43, 43, 43] },
+  light: {
+    frame: [241, 241, 241],
+    sheet: [252, 252, 252],
+    current: [230, 230, 230],
+    text2: [88, 88, 88],
+    icon: [138, 96, 6],
+  },
+  dark: {
+    frame: [16, 16, 16],
+    sheet: [25, 25, 25],
+    current: [43, 43, 43],
+    text2: [177, 177, 177],
+    icon: [255, 215, 102],
+  },
 }
-// Inside the frame a colour resolves on its dark side in both themes.
-const FRAME_TEXT_2 = [177, 177, 177]
-const IPE = [255, 215, 102]
 
 for (const scheme of ['light', 'dark'] as const) {
   test(`a folha encaixada na moldura, no tema ${scheme}`, async () => {
@@ -62,7 +73,7 @@ for (const scheme of ['light', 'dark'] as const) {
       'rgba(0, 0, 0, 0)',
       'the sidebar paints a ground of its own over the frame',
     )
-    assert.deepEqual(await channelsOf(label, 'color'), FRAME_TEXT_2)
+    assert.deepEqual(await channelsOf(label, 'color'), GRAPHITE[scheme].text2)
     const [around, inset, bar] = await Promise.all([
       frame.boundingBox(),
       sheet.boundingBox(),
@@ -120,36 +131,34 @@ test('a folha encaixada na moldura: a 768 px tem a margem e o canto, a 390 px oc
 })
 
 for (const scheme of ['light', 'dark'] as const) {
-  test(`o item atual acende o ícone, com a barra aberta e recolhida, no tema ${scheme}`, async () => {
+  test(`o lugar atual do trilho: a marca desliza sob ele e o ícone acende, no tema ${scheme}`, async () => {
     const page = await harness.open(`/companies/${COMPANY.id}`, {
       viewport: DESKTOP,
       replies: owner(),
       scheme,
     })
     const nav = page.getByRole('navigation', { name: 'Navegação' })
-    const home = nav.getByRole('link', { name: 'Início' })
+    const home = nav.getByRole('link', { name: 'Início', exact: true })
     const other = nav.getByRole('link', { name: 'Projetos' })
+    const marker = nav.locator('[data-slot=sidebar-marker]')
     await home.waitFor()
-    for (const state of ['expanded', 'collapsed']) {
-      await page.locator(`[data-slot=sidebar][data-state=${state}]`).waitFor()
-      await atRest(page)
-      assert.equal(await home.getAttribute('aria-current'), 'page', state)
-      assert.deepEqual(await channelsOf(home, 'backgroundColor'), GRAPHITE[scheme].current, state)
-      assert.deepEqual(await channelsOf(home.locator('svg'), 'color'), IPE, state)
-      assert.equal(
-        await home.evaluate(tickDrawn),
-        false,
-        `${state}: the current place draws a tick`,
-      )
-      assert.equal(await other.getAttribute('aria-current'), null, state)
-      assert.deepEqual(await channelsOf(other.locator('svg'), 'color'), FRAME_TEXT_2, state)
-      assert.equal(
-        await other.evaluate((element) => getComputedStyle(element).backgroundColor),
-        'rgba(0, 0, 0, 0)',
-        state,
-      )
-      await page.keyboard.press('Control+b')
-    }
+    await atRest(page)
+    assert.equal(await home.getAttribute('aria-current'), 'page')
+    assert.deepEqual(await channelsOf(marker, 'backgroundColor'), GRAPHITE[scheme].current)
+    assert.deepEqual(await marker.boundingBox(), await home.boundingBox())
+    assert.equal(
+      await home.evaluate((element) => getComputedStyle(element).backgroundColor),
+      'rgba(0, 0, 0, 0)',
+      'the current place paints a fill of its own over the marker',
+    )
+    assert.deepEqual(await channelsOf(home.locator('svg'), 'color'), GRAPHITE[scheme].icon)
+    assert.equal(await home.evaluate(tickDrawn), false, 'the current place draws a tick')
+    assert.equal(await other.getAttribute('aria-current'), null)
+    assert.deepEqual(await channelsOf(other.locator('svg'), 'color'), GRAPHITE[scheme].text2)
+    assert.equal(
+      await other.evaluate((element) => getComputedStyle(element).backgroundColor),
+      'rgba(0, 0, 0, 0)',
+    )
     await page.close()
   })
 }
@@ -166,10 +175,10 @@ test('em Configurações a seção aberta acende o ícone e "Voltar" não é o l
   const current = bar.locator('a[aria-current=page]')
   assert.equal(await current.count(), 1, 'the sidebar marks more than one current place')
   assert.deepEqual(await channelsOf(current, 'backgroundColor'), GRAPHITE.light.current)
-  assert.deepEqual(await channelsOf(current.locator('svg'), 'color'), IPE)
+  assert.deepEqual(await channelsOf(current.locator('svg'), 'color'), GRAPHITE.light.icon)
   const back = bar.getByRole('link', { name: 'Voltar' })
   assert.equal(await back.getAttribute('aria-current'), null)
-  assert.deepEqual(await channelsOf(back.locator('svg'), 'color'), FRAME_TEXT_2)
+  assert.deepEqual(await channelsOf(back.locator('svg'), 'color'), GRAPHITE.light.text2)
   await page.close()
 })
 
