@@ -27,13 +27,18 @@ export function folderChoices(layer: string, listed: readonly ListedFolder[]): F
   return [{ folder: null, name: i18n.t('common:folderTop', { layer }), depth: 0 }, ...inside(null)]
 }
 
-const INDENT = { 0: '', 1: 'pl-lg', 2: 'pl-2xl' } as const
+const INDENT = { 0: '', 1: 'pl-xl', 2: 'pl-2xl' } as const
 
 function Choice({ choice }: { choice: FolderChoice }) {
   const id = useId()
   const refused = choice.refusal !== undefined
   return (
-    <div className={cn('flex min-h-11 items-center gap-sm', INDENT[choice.depth])}>
+    <div
+      className={cn(
+        'flex min-h-11 items-center gap-sm rounded-control px-sm has-data-checked:bg-raised has-data-checked:shadow-1',
+        INDENT[choice.depth],
+      )}
+    >
       <RadioGroupItem
         id={id}
         value={choice.folder ?? ''}
@@ -73,6 +78,7 @@ export function FolderPicker(props: {
       </span>
       <RadioGroup
         aria-labelledby={id}
+        className="max-h-64 gap-0 overflow-y-auto rounded-control bg-surface-3 p-xs"
         value={props.value ?? ''}
         onValueChange={(value) => {
           const chosen = props.choices.find(({ folder }) => (folder ?? '') === value)

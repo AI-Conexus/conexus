@@ -39,8 +39,14 @@
     "apps/server/src/platform/isolation-versions.test.ts",
     "apps/server/src/platform/isolation.test.ts",
     "apps/server/src/platform/secret.test.ts",
+    "apps/web/src/hub/access/components/access-places.test.tsx",
     "apps/web/src/hub/access/components/access.test.tsx",
+    "apps/web/src/hub/access/components/choices.test.tsx",
+    "apps/web/src/hub/access/components/give-access.test.tsx",
+    "apps/web/src/hub/access/utils/marks.test.ts",
+    "apps/web/src/hub/access/utils/reach.test.ts",
     "apps/web/src/hub/apps/components/app-refused.test.tsx",
+    "apps/web/src/hub/copies/components/data-access.test.tsx",
     "apps/web/src/hub/projects/components/access.test.tsx",
     "apps/web/src/hub/projects/components/project-integrations-revoke.test.tsx",
     "scripts/workflows-server.test.ts",
@@ -939,6 +945,10 @@
     {
       "file": "apps/web/src/hub/apps/components/preview/preview.test.tsx",
       "name": "entrada: uma mensagem de outra origem, de outra janela ou que não é a entrada é ignorada"
+    },
+    {
+      "file": "apps/web/src/hub/treatment/components/move-table.test.tsx",
+      "name": "a tabela que outra pessoa já moveu: a recusa fica em palavras mesmo quando a linha sai"
     }
   ]
 }

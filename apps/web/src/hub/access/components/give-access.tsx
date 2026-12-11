@@ -1,0 +1,145 @@
+import type { CompanyId } from '@conexus/hub-api'
+import { useMutation, useSuspenseQuery } from '@tanstack/react-query'
+import { PlusIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { useState } from 'react'
+import { Alert } from '../../../components/ui/alert.tsx'
+import { Button } from '../../../components/ui/button.tsx'
+import { Checkbox } from '../../../components/ui/checkbox.tsx'
+import { Dialog, DialogBody, DialogContent, DialogFooter } from '../../../components/ui/dialog.tsx'
+import { sentenceOf } from '../../../platform/hub.ts'
+import { i18n } from '../../../platform/i18n.ts'
+import { dataGrantsQuery, sendLakeAccess } from '../api/queries.ts'
+import type { AccessData } from '../hooks/use-access-data.ts'
+import { NO_LAKE, useAccessData } from '../hooks/use-access-data.ts'
+import { withMark } from '../utils/marks.ts'
+import type { Origin, Place } from '../utils/reach.ts'
+import { originOf } from '../utils/reach.ts'
+import { receivers, teamName } from './who-reads.tsx'
+
+/** Why a target already reads the place, beside its box. */
+function already(data: AccessData, origin: Origin): string | undefined {
+  switch (origin.kind) {
+    case 'NONE':
+    case 'ROLE':
+      return undefined
+    case 'HERE':
+      return i18n.t('access:give.already.here')
+    case 'ABOVE':
+      return i18n.t('access:give.already.above', { place: data.placeName(origin.at) })
+    case 'THROUGH':
+      return origin.to.kind === 'TEAM'
+        ? i18n.t('access:give.already.team', { team: teamName(data, origin) })
+        : i18n.t('access:give.already.company')
+    default:
+      return origin satisfies never
+  }
+}
+
+function GiveForm(props: { companyId: CompanyId; place: Place; onDone: () => void }) {
+  const { companyId, place } = props
+  const data = useAccessData(companyId)
+  const send = useMutation(sendLakeAccess)
+  const [chosen, setChosen] = useState<readonly string[]>([])
+  const [giving, setGiving] = useState(false)
+  const rows = receivers(data).map((target) => ({
+    target,
+    note: already(data, originOf(target.to, place, data.granted, data.teams, data.names)),
+  }))
+
+  // Each target's lake is replaced whole, from the grants this screen read: one change per target,
+  // in order, and the first refusal stops the rest.
+  async function give() {
+    setGiving(true)
+    for (const { target } of rows.filter((row) => chosen.includes(row.target.key))) {
+      const lake = withMark(data.grantOf.get(target.key)?.lake ?? NO_LAKE, place)
+      try {
+        await send.mutateAsync({ params: { companyId }, body: { to: target.to, lake } })
+        setChosen((before) => before.filter((key) => key !== target.key))
+      } catch {
+        // Every write, refused or not, has the grants read again (platform/cache.ts): who was given shows given.
+        setGiving(false)
+        return
+      }
+    }
+    setGiving(false)
+    props.onDone()
+  }
+
+  return (
+    <>
+      <DialogBody>
+        <div className="flex flex-col gap-md">
+          <ul className="flex flex-col divide-y divide-line">
+            {rows.map(({ target, note }) => (
+              <li key={target.key} className="flex min-h-row items-center gap-sm">
+                <Checkbox
+                  aria-label={target.label}
+                  checked={note !== undefined || chosen.includes(target.key)}
+                  disabled={note !== undefined || giving}
+                  onCheckedChange={(on) =>
+                    setChosen((before) =>
+                      on ? [...before, target.key] : before.filter((key) => key !== target.key),
+                    )
+                  }
+                />
+                <span className={note === undefined ? 'flex-1' : 'flex-1 text-text-2'}>
+                  {target.label}
+                </span>
+                {note !== undefined && <span className="text-eyebrow text-text-2">{note}</span>}
+              </li>
+            ))}
+          </ul>
+          <p className="text-text-2">{i18n.t('access:give.note')}</p>
+        </div>
+      </DialogBody>
+      <DialogFooter>
+        {send.isError && <Alert tone="danger">{sentenceOf(send.error)}</Alert>}
+        <div className="flex justify-end gap-md">
+          <Button onClick={props.onDone}>{i18n.t('identity:cancel')}</Button>
+          <Button
+            variant="primary"
+            disabled={chosen.length === 0 || giving}
+            onClick={() => void give()}
+          >
+            {i18n.t('access:give.button')}
+          </Button>
+        </div>
+      </DialogFooter>
+    </>
+  )
+}
+
+/** "Dar acesso" and its dialog for one place. */
+export function GiveAccess(props: { companyId: CompanyId; place: Place }): ReactNode {
+  const { companyId, place } = props
+  const data = useAccessData(companyId)
+  const grants = useSuspenseQuery(dataGrantsQuery(companyId))
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Button
+        variant="primary"
+        onClick={() => {
+          // Another administrator may have changed someone's grants since the page was read.
+          void grants.refetch()
+          setOpen(true)
+        }}
+      >
+        <PlusIcon aria-hidden />
+        {i18n.t('access:give.button')}
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent
+          size="fields"
+          title={i18n.t('access:give.title', { place: data.placeName(place) })}
+          description={i18n.t(
+            place.kind === 'TABLE' ? 'access:give.thisTable' : 'access:give.insideToo',
+          )}
+        >
+          <GiveForm companyId={companyId} place={place} onDone={() => setOpen(false)} />
+        </DialogContent>
+      </Dialog>
+    </>
+  )
+}

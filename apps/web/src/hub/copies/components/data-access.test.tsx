@@ -1,0 +1,67 @@
+import { screen, within } from '@testing-library/react'
+import { expect, test } from 'vitest'
+import { COMPANY } from '../../../platform/fixtures.ts'
+import { hubServer } from '../../../platform/test-hub.tsx'
+import { notas } from '../../treatment/test-hub.tsx'
+import { LIST, lakeTable, openData, treatedOf } from '../test-hub.tsx'
+
+// Where Dados opens Acessos from, and the path of a copied table through its source (#2146).
+const server = hubServer()
+const ACCESS = `/${COMPANY.nickname}/settings/access`
+const TREATED = treatedOf([notas({ name: 'vendas__norte__metas' })])
+
+async function page() {
+  await screen.findByRole('navigation', { name: 'Dados' })
+  return within(screen.getByRole('main'))
+}
+
+async function accessOf(address: string) {
+  openData(server, { tables: [lakeTable()], treated: TREATED }, address)
+  const main = await page()
+  // A folder's actions wait for the list that says the folder is there.
+  return (await main.findByRole('link', { name: 'Acessos' })).getAttribute('href')
+}
+
+test('o Bronze passa pela fonte', async () => {
+  const table = lakeTable()
+  openData(server, { tables: [table] }, `${LIST}/lake/${table.id}`)
+  const main = await page()
+  await main.findByRole('heading', { level: 1, name: 'Notas e pedidos' })
+  const path = main.getByRole('navigation', { name: 'breadcrumb' })
+  expect(
+    within(path)
+      .getAllByRole('listitem')
+      .map((one) => one.textContent),
+  ).toEqual(['Dados', 'Bronze', 'Sankhya', 'Notas e pedidos'])
+  expect(within(path).getByRole('link', { name: 'Sankhya' }).getAttribute('href')).toBe(
+    `${LIST}?folder=sankhya`,
+  )
+  expect(main.getByRole('link', { name: 'Acessos' }).getAttribute('href')).toBe(
+    `${ACCESS}?tab=resource&layer=bronze&table=sankhya__notas`,
+  )
+})
+
+test.each([
+  ['a pasta da Prata', '?layer=treated&folder=vendas__norte', '&layer=silver&folder=vendas__norte'],
+  ['a camada Prata', '?layer=treated', '&layer=silver'],
+  ['a pasta do Bronze', '?folder=sankhya', '&layer=bronze&folder=sankhya'],
+  ['a camada Bronze', '', '&layer=bronze'],
+])('Acessos na pasta e na camada: %s', async (_, search, place) => {
+  expect(await accessOf(`${LIST}${search}`)).toBe(`${ACCESS}?tab=resource${place}`)
+})
+
+test.each([
+  ['a pasta do Bronze', `${LIST}?folder=sankhya`],
+  ['a camada Prata', `${LIST}?layer=treated`],
+  ['a tabela do Bronze', `${LIST}/lake/${lakeTable().id}`],
+])('um membro sem gerir acessos vê Acessos desligado e quem pode: %s', async (_, address) => {
+  openData(server, { tables: [lakeTable()], treated: TREATED }, address, 'developer')
+  const main = await page()
+  const access = await main.findByRole('button', { name: 'Acessos' })
+  expect(access.hasAttribute('disabled')).toBe(true)
+  expect(
+    main.getByText(
+      'Só o dono ou um administrador cria pastas, move tabelas e dá acesso aos dados.',
+    ),
+  ).toBeTruthy()
+})

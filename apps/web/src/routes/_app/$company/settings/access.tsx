@@ -1,12 +1,15 @@
+import { LAKE_LAYERS } from '@conexus/hub-api'
 import { createFileRoute, notFound, useRouter } from '@tanstack/react-router'
 import { KeyRoundIcon } from 'lucide-react'
 import { ReadFailure } from '../../../../components/states.tsx'
 import {
   copiedTablesQuery,
   dataGrantsQuery,
+  lakeFoldersQuery,
   treatedTablesQuery,
 } from '../../../../hub/access/api/queries.ts'
 import { Access, AccessPending } from '../../../../hub/access/components/access.tsx'
+import { AccessSearch } from '../../../../hub/access/utils/search.ts'
 import { connectionsQuery } from '../../../../hub/connectors/api/queries.ts'
 import { companyQuery, everyMemberQuery } from '../../../../hub/identity/api/queries.ts'
 import { teamsQuery } from '../../../../hub/identity/api/team-queries.ts'
@@ -33,6 +36,7 @@ export const Route = createFileRoute('/_app/$company/settings/access')({
       needs: 'manageDataGrants',
     },
   },
+  validateSearch: AccessSearch,
   loader: async ({ context }) => {
     const { queryClient } = context
     const { companyId } = context
@@ -46,6 +50,7 @@ export const Route = createFileRoute('/_app/$company/settings/access')({
         queryClient.query(connectionsQuery(companyId)),
         queryClient.query(copiedTablesQuery(companyId)),
         queryClient.query(treatedTablesQuery(companyId)),
+        ...LAKE_LAYERS.map((layer) => queryClient.query(lakeFoldersQuery(companyId, layer))),
       ]),
     )
   },

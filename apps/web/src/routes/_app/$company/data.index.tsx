@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { DataPage } from '../../../hub/copies/components/data-page.tsx'
-import { DataLayer, DataSearch } from '../../../hub/copies/utils/search.ts'
+import { DataLayer, DataSearch } from '../../../platform/data-search.ts'
 import { i18n } from '../../../platform/i18n.ts'
 
 // The company's data, with its layer and folder in the address (web W18).

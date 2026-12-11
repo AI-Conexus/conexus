@@ -1,0 +1,314 @@
+import type {
+  CompanyId,
+  LakeAccess,
+  LakeFolder,
+  LakeLayer,
+  LakeTableId,
+  ListedFolder,
+  TreatmentModelId,
+} from '@conexus/hub-api'
+import { useMutation } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
+import { useState } from 'react'
+import { SectionTitle } from '../../../components/list.tsx'
+import { Alert } from '../../../components/ui/alert.tsx'
+import { Button } from '../../../components/ui/button.tsx'
+import { useNotice } from '../../../components/ui/notice.tsx'
+import { ChoiceSelect } from '../../../components/ui/select.tsx'
+import { sentenceOf } from '../../../platform/hub.ts'
+import { i18n } from '../../../platform/i18n.ts'
+import { foldersIn } from '../../../platform/lake-folders.ts'
+import { layerName } from '../../../platform/lake-layers.ts'
+import { sendLakeAccess } from '../api/queries.ts'
+import type { AccessData, Choice, Target } from '../hooks/use-access-data.ts'
+import { keyOf, tablesIn } from '../hooks/use-access-data.ts'
+import type { Place } from '../utils/reach.ts'
+import { holds, originOf, samePlace } from '../utils/reach.ts'
+import { Box, toggled } from './choices.tsx'
+
+type LayerKind = 'NONE' | 'LAYER' | 'SOME'
+
+/** What one layer's tree marks: the folders, and the tables or models outside them. */
+type Marked<Id> = Readonly<{ folders: readonly LakeFolder[]; ids: readonly Id[] }>
+
+/** The tree of one layer for one target: a folder marked marks what is inside, and what the company or a group gives shows as given. */
+function MarkTree<Id extends LakeTableId | TreatmentModelId>(props: {
+  layer: LakeLayer
+  data: AccessData
+  target: Target
+  listed: readonly ListedFolder[]
+  tables: readonly Choice<Id>[]
+  marked: Marked<Id>
+  onMarked: (marked: Marked<Id>) => void
+  placeOf: (table: Choice<Id>) => Place
+}) {
+  const { layer, data, target, marked } = props
+  const others = data.granted.filter((grant) => keyOf(grant.to) !== target.key)
+  function folderPlace(folder: LakeFolder): Place {
+    return { kind: 'FOLDER', layer, folder }
+  }
+  const chosen = [
+    ...marked.folders.map(folderPlace),
+    ...props.tables.filter((table) => marked.ids.includes(table.id)).map(props.placeOf),
+  ]
+  /** Why `place` reads without its own box: a folder marked above it, or the company or a group. */
+  function given(place: Place): string | undefined {
+    const above = chosen.find(
+      (mark) => mark.kind === 'FOLDER' && holds(mark, place) && !samePlace(mark, place),
+    )
+    if (above?.kind === 'FOLDER')
+      return i18n.t('access:byFolder', { folder: data.folderName(layer, above.folder) })
+    const origin = originOf(target.to, place, others, data.teams, data.names)
+    if (origin.kind !== 'THROUGH') return undefined
+    if (origin.to.kind !== 'TEAM') return i18n.t('access:byCompany')
+    const { teamId } = origin.to
+    return i18n.t('access:byTeam', { team: data.teams.find((team) => team.id === teamId)?.name })
+  }
+  function Branch({ at }: { at: LakeFolder | null }): ReactNode {
+    return (
+      <>
+        {foldersIn(props.listed, at).map(({ path }) => {
+          const place = folderPlace(path)
+          const note = given(place)
+          const own = marked.folders.includes(path)
+          const inside = chosen.some((mark) => holds(place, mark) && !samePlace(place, mark))
+          return (
+            <li key={path} className="flex flex-col">
+              <Box
+                label={data.folderName(layer, path)}
+                checked={own || note !== undefined}
+                disabled={note !== undefined}
+                note={note}
+                partial={!own && note === undefined && inside}
+                onChange={(on) =>
+                  props.onMarked({
+                    ...marked,
+                    folders: on
+                      ? [...marked.folders, path]
+                      : marked.folders.filter((one) => one !== path),
+                  })
+                }
+              />
+              <ul className="flex flex-col pl-lg">
+                <Branch at={path} />
+              </ul>
+            </li>
+          )
+        })}
+        {tablesIn(props.tables, at).map((table) => {
+          const note = given(props.placeOf(table))
+          return (
+            <li key={table.id}>
+              <Box
+                label={table.label}
+                checked={marked.ids.includes(table.id) || note !== undefined}
+                disabled={note !== undefined}
+                note={note}
+                onChange={(on) =>
+                  props.onMarked({ ...marked, ids: toggled(marked.ids, table.id, on) })
+                }
+              />
+            </li>
+          )
+        })}
+      </>
+    )
+  }
+  return (
+    <ul aria-label={layerName(layer)} className="flex flex-col">
+      <Branch at={null} />
+    </ul>
+  )
+}
+
+/** One layer's choice: nothing, the whole layer, or what is marked in its tree. */
+type LayerState<Id> = Readonly<{ kind: LayerKind; marked: Marked<Id> }>
+
+function layerChoices() {
+  return [
+    { value: 'NONE', label: i18n.t('access:level.none') },
+    { value: 'LAYER', label: i18n.t('access:level.layer') },
+    { value: 'SOME', label: i18n.t('access:level.tables') },
+  ]
+}
+
+function layerChoiceOf(value: string | null): LayerKind {
+  return value === 'LAYER' || value === 'SOME' ? value : 'NONE'
+}
+
+function stateOf(access: LakeAccess['bronze']): LayerState<LakeTableId> {
+  const kind = access.kind === 'NONE' || access.kind === 'LAYER' ? access.kind : 'SOME'
+  const folders = access.kind === 'FOLDERS' ? access.folders : []
+  const ids = access.kind === 'TABLES' || access.kind === 'FOLDERS' ? access.tables : []
+  return { kind, marked: { folders, ids } }
+}
+
+function goldStateOf(access: LakeAccess['gold']): LayerState<TreatmentModelId> {
+  const kind = access.kind === 'NONE' || access.kind === 'LAYER' ? access.kind : 'SOME'
+  const folders = access.kind === 'FOLDERS' ? access.folders : []
+  const ids = access.kind === 'MODELS' || access.kind === 'FOLDERS' ? access.models : []
+  return { kind, marked: { folders, ids } }
+}
+
+function LayerChoice<Id extends LakeTableId | TreatmentModelId>(props: {
+  layer: LakeLayer
+  data: AccessData
+  target: Target
+  tables: readonly Choice<Id>[]
+  placeOf: (table: Choice<Id>) => Place
+  value: LayerState<Id>
+  onValue: (value: LayerState<Id>) => void
+}) {
+  const { layer, value } = props
+  const label = layerName(layer)
+  return (
+    <div className="flex flex-col gap-sm">
+      <div className="flex flex-wrap items-center justify-between gap-sm">
+        <span>{label}</span>
+        <ChoiceSelect
+          label={i18n.t('access:accessToLayer', { layer: label })}
+          value={value.kind}
+          items={layerChoices()}
+          onValueChange={(kind) => props.onValue({ ...value, kind: layerChoiceOf(kind) })}
+          className="w-full md:w-64"
+        />
+      </div>
+      {value.kind === 'SOME' && (
+        <MarkTree
+          layer={layer}
+          data={props.data}
+          target={props.target}
+          listed={props.data.folders[layer]}
+          tables={props.tables}
+          placeOf={props.placeOf}
+          marked={value.marked}
+          onMarked={(marked) => props.onValue({ ...value, marked })}
+        />
+      )}
+    </div>
+  )
+}
+
+/** The marks to send: a folder inside another marked folder, and a table a marked folder holds, go with it. */
+function sentOf<Id>(
+  layer: LakeLayer,
+  { kind, marked }: LayerState<Id>,
+  placeOf: (id: Id) => Place | undefined,
+): LayerState<Id> {
+  const folders = marked.folders.map((folder): Place => ({ kind: 'FOLDER', layer, folder }))
+  function inside(place: Place) {
+    return folders.some((wider) => holds(wider, place) && !samePlace(wider, place))
+  }
+  return {
+    kind,
+    marked: {
+      folders: marked.folders.filter((folder) => !inside({ kind: 'FOLDER', layer, folder })),
+      ids: marked.ids.filter((id) => {
+        const place = placeOf(id)
+        return place === undefined || !inside(place)
+      }),
+    },
+  }
+}
+
+function tablesOf({ kind, marked }: LayerState<LakeTableId>): LakeAccess['bronze'] {
+  if (kind !== 'SOME') return { kind }
+  return marked.folders.length > 0
+    ? { kind: 'FOLDERS', folders: [...marked.folders], tables: [...marked.ids] }
+    : { kind: 'TABLES', tables: [...marked.ids] }
+}
+
+function modelsOf({ kind, marked }: LayerState<TreatmentModelId>): LakeAccess['gold'] {
+  if (kind !== 'SOME') return { kind }
+  return marked.folders.length > 0
+    ? { kind: 'FOLDERS', folders: [...marked.folders], models: [...marked.ids] }
+    : { kind: 'MODELS', models: [...marked.ids] }
+}
+
+function isEmpty({ kind, marked }: LayerState<unknown>): boolean {
+  return kind === 'SOME' && marked.folders.length + marked.ids.length === 0
+}
+
+function copiedPlace(layer: 'bronze' | 'silver') {
+  return (table: Choice<LakeTableId>): Place => ({ kind: 'TABLE', layer, ...table })
+}
+
+function modelPlace(table: Choice<TreatmentModelId>): Place {
+  return { kind: 'TABLE', layer: 'gold', ...table }
+}
+
+function byId<Id>(tables: readonly Choice<Id>[], placeOf: (table: Choice<Id>) => Place) {
+  return (id: Id) => {
+    const table = tables.find((one) => one.id === id)
+    return table === undefined ? undefined : placeOf(table)
+  }
+}
+
+/** The lake's three layers for one target, sent as one change. */
+export function LakeChoice(props: {
+  companyId: CompanyId
+  data: AccessData
+  target: Target
+  start: LakeAccess
+}) {
+  const { companyId, data, target, start } = props
+  const { lake } = data
+  const [bronze, setBronze] = useState(stateOf(start.bronze))
+  const [silver, setSilver] = useState(stateOf(start.silver))
+  const [gold, setGold] = useState(goldStateOf(start.gold))
+  const notice = useNotice()
+  const send = useMutation({
+    ...sendLakeAccess,
+    onSuccess: () => notice({ title: i18n.t('access:saved') }),
+  })
+  const access: LakeAccess = {
+    bronze: tablesOf(sentOf('bronze', bronze, byId(lake.bronze, copiedPlace('bronze')))),
+    silver: tablesOf(sentOf('silver', silver, byId(lake.silver, copiedPlace('silver')))),
+    gold: modelsOf(sentOf('gold', gold, byId(lake.gold, modelPlace))),
+  }
+  const unchanged = JSON.stringify(access) === JSON.stringify(start)
+  const noTable = lake.bronze.length + lake.silver.length + lake.gold.length === 0
+  const each = { data, target }
+  return (
+    <section aria-label={i18n.t('access:data')} className="flex flex-col gap-md">
+      <SectionTitle>{i18n.t('access:data')}</SectionTitle>
+      {noTable && <p className="text-text-2">{i18n.t('access:noTable')}</p>}
+      <LayerChoice
+        {...each}
+        layer="bronze"
+        tables={lake.bronze}
+        placeOf={copiedPlace('bronze')}
+        value={bronze}
+        onValue={setBronze}
+      />
+      <LayerChoice
+        {...each}
+        layer="silver"
+        tables={lake.silver}
+        placeOf={copiedPlace('silver')}
+        value={silver}
+        onValue={setSilver}
+      />
+      <LayerChoice
+        {...each}
+        layer="gold"
+        tables={lake.gold}
+        placeOf={modelPlace}
+        value={gold}
+        onValue={setGold}
+      />
+      <Button
+        size="sm"
+        className="self-start"
+        aria-label={i18n.t('access:saveDataAccess')}
+        disabled={unchanged || [bronze, silver, gold].some(isEmpty) || send.isPending}
+        onClick={() =>
+          send.mutate({ params: { companyId }, body: { to: target.to, lake: access } })
+        }
+      >
+        {send.isPending ? i18n.t('access:saving') : i18n.t('access:save')}
+      </Button>
+      {send.isError && <Alert tone="danger">{sentenceOf(send.error)}</Alert>}
+    </section>
+  )
+}

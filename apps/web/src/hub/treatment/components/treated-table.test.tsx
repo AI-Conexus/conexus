@@ -114,13 +114,6 @@ test('a aba Quem lê lista os modelos que leem a tabela, com o link para cada um
   expect(link.getAttribute('href')).toBe(`/${COMPANY.nickname}/data/business/${MODEL_ID}`)
 })
 
-test('a página da tabela tem o rótulo por título e o nome no lago embaixo', async () => {
-  openTreatment(server, { path: NOTAS, view: { list: listOf({ tables: [notas()] }) } })
-  const page = await main()
-  const title = await page.findByRole('heading', { level: 1, name: 'Notas e pedidos' })
-  expect(title.nextElementSibling?.textContent).toBe('sankhya__notas')
-})
-
 test('a aba De onde vem de um tratamento mostra Prata › com o rótulo da tabela, e Bronze › com o nome', async () => {
   openTreatment(server, {
     path: VENDA,

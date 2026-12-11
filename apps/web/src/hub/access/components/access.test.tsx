@@ -1,104 +1,27 @@
-import { listConnections, listDataGrants, listTeams } from '@conexus/hub-api'
-import { createMemoryHistory } from '@tanstack/react-router'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { HttpResponse, http } from 'msw'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
-import { Conexus, createConexus } from '../../../main.tsx'
-import { ANA, COMPANY } from '../../../platform/fixtures.ts'
 import { i18n } from '../../../platform/i18n.ts'
+import { hubServer, refusal } from '../../../platform/test-hub.tsx'
+import { MODEL_ID } from '../../treatment/test-hub.tsx'
 import {
-  companyRead,
-  hubServer,
-  memberView,
-  refusal,
-  sessionRead,
-} from '../../../platform/test-hub.tsx'
-import { KIT_SANKHYA } from '../../../platform/test-kit.ts'
-import { connection, lakeTable } from '../../copies/test-hub.tsx'
-import { listOf, MODEL_ID, notas, venda } from '../../treatment/test-hub.tsx'
+  accessHub,
+  COMPRAS,
+  choose,
+  GIL,
+  MATRIZ,
+  NO_LAKE,
+  NOTAS,
+  openAccess,
+  rowTexts,
+} from '../test-hub.tsx'
 
 // Configurações, Acessos (card of step C, C3.14 and C3.15).
 
 const server = hubServer()
-const BASE = `*/api/companies/${COMPANY.id}`
-const COMPRAS = 'c'.repeat(32)
-const GIL = { personId: 'person-gil', name: 'Gil Souza', email: 'gil@example.test', role: 'member' }
-const MATRIZ = connection()
-const NOTAS = lakeTable()
-
-type Grants = unknown[]
-
-function accessHub(
-  role: string,
-  grants: Grants | (() => Response) = [],
-  apps: { projectId: string; name: string; connectionIds: string[]; tableIds: string[] }[] = [],
-) {
-  const sent: [string, unknown][] = []
-  server.use(
-    sessionRead(() => ANA),
-    ...companyRead({
-      role,
-      members: [
-        memberView({ personId: ANA.id, name: ANA.name, email: ANA.email, role: 'owner' }),
-        memberView(GIL),
-      ],
-    }),
-    http.get(`${BASE}/teams`, () =>
-      HttpResponse.json(
-        listTeams.success.body.parse({ teams: [{ id: COMPRAS, name: 'Compras', members: [] }] }),
-      ),
-    ),
-    http.get(`${BASE}/connections`, () =>
-      HttpResponse.json(
-        listConnections.success.body.parse({
-          connectors: [KIT_SANKHYA],
-          connections: [MATRIZ],
-          mayManage: true,
-        }),
-      ),
-    ),
-    http.get(`${BASE}/lake-tables`, () => HttpResponse.json([NOTAS])),
-    http.get(`${BASE}/data/treated`, () =>
-      HttpResponse.json(listOf({ tables: [notas(), venda()] })),
-    ),
-    http.get(`${BASE}/data-grants`, () =>
-      typeof grants === 'function'
-        ? grants()
-        : HttpResponse.json(listDataGrants.success.body.parse({ targets: grants, apps })),
-    ),
-    http.put(`${BASE}/data-grants/:what`, async ({ params, request }) => {
-      sent.push([String(params.what), await request.json()])
-      return new HttpResponse(null, { status: 204 })
-    }),
-  )
-  return sent
-}
-
-function open() {
-  const path = `/${COMPANY.nickname}/settings/access`
-  return render(
-    <Conexus conexus={createConexus(createMemoryHistory({ initialEntries: [path] }))} />,
-  )
-}
-
-async function choose(label: string, option: string) {
-  fireEvent.click(await screen.findByRole('combobox', { name: label }))
-  const item = await screen.findByRole('option', { name: option })
-  for (const event of [
-    fireEvent.pointerDown,
-    fireEvent.mouseDown,
-    fireEvent.pointerUp,
-    fireEvent.mouseUp,
-    fireEvent.click,
-  ])
-    event(item)
-}
-
-const NO_LAKE = { bronze: { kind: 'NONE' }, silver: { kind: 'NONE' }, gold: { kind: 'NONE' } }
 
 test('o Dono escolhe um grupo e dá ferramentas de um sistema e tabelas do lago', async () => {
-  const sent = accessHub('owner')
-  open()
+  const sent = accessHub(server, 'owner')
+  openAccess()
   expect(
     await screen.findByText(
       'Só o Dono e os administradores usam os sistemas e os dados. Escolha um grupo para começar.',
@@ -150,7 +73,7 @@ test('o Dono escolhe um grupo e dá ferramentas de um sistema e tabelas do lago'
 })
 
 test('o que já foi dado volta marcado, e a ferramenta que saiu do kit se tira', async () => {
-  const sent = accessHub('admin', [
+  const sent = accessHub(server, 'admin', [
     {
       to: { kind: 'PERSON', personId: GIL.personId },
       connections: [
@@ -159,7 +82,7 @@ test('o que já foi dado volta marcado, e a ferramenta que saiu do kit se tira',
       lake: { ...NO_LAKE, gold: { kind: 'MODELS', models: [MODEL_ID] } },
     },
   ])
-  open()
+  openAccess()
   await choose('Grupo ou pessoa', 'Gil Souza')
   const matriz = within(await screen.findByRole('region', { name: 'Matriz' }))
   expect(matriz.getByRole('checkbox', { name: 'Pedidos' }).getAttribute('aria-checked')).toBe(
@@ -190,6 +113,7 @@ test('a aba por sistema e dado lista quem alcança cada ligação e cada tabela,
     tableIds: [NOTAS.id],
   }
   accessHub(
+    server,
     'owner',
     [
       {
@@ -215,22 +139,29 @@ test('a aba por sistema e dado lista quem alcança cada ligação e cada tabela,
       painel,
     ],
   )
-  open()
+  openAccess()
   fireEvent.click(await screen.findByRole('tab', { name: 'Por sistema e dado' }))
-  const rows = await screen.findAllByRole('row')
-  const text = rows.slice(1).map((row) => row.textContent)
-  expect(text).toEqual([
-    'MatrizDono e administradores, ComprasApps que leem: Pedidos',
-    'Bronze · Notas e pedidosDono e administradores, Empresa todaApps que leem: Painel',
-    'Prata · Notas e pedidosDono e administradores, Compras',
-    'Ouro · vendaDono e administradores',
-  ])
+  await screen.findByRole('navigation', { name: 'Onde dar acesso' })
+  expect(rowTexts()).toContain('MatrizDono e administradores, ComprasApps que leem: Pedidos')
+  const places = within(screen.getByRole('navigation', { name: 'Onde dar acesso' }))
+  fireEvent.click(places.getByRole('link', { name: 'Sankhya' }))
+  await waitFor(() =>
+    expect(rowTexts()).toContain(
+      'Bronze · Notas e pedidosDono e administradores, Empresa todaApps que leem: Painel',
+    ),
+  )
+  fireEvent.click(places.getByRole('link', { name: 'sankhya' }))
+  await waitFor(() =>
+    expect(rowTexts()).toContain('Prata · Notas e pedidosDono e administradores, Compras'),
+  )
+  fireEvent.click(places.getByRole('link', { name: 'Ouro' }))
+  await waitFor(() => expect(rowTexts()).toContain('Ouro · vendaDono e administradores'))
 })
 
 test('quem não administra não vê o item e o endereço responde não encontrado', async () => {
   for (const role of ['member', 'developer']) {
-    accessHub(role)
-    const view = open()
+    accessHub(server, role)
+    const view = openAccess()
     const main = within(await screen.findByRole('main'))
     expect(
       await main.findByRole('heading', { name: 'Não encontramos o que você procurou.' }),
@@ -243,11 +174,11 @@ test('quem não administra não vê o item e o endereço responde não encontrad
 
 test('a leitura que falhou diz o que houve e lê de novo', async () => {
   let reads = 0
-  accessHub('owner', () => {
+  accessHub(server, 'owner', () => {
     reads += 1
     return refusal('DATABASE_UNAVAILABLE')
   })
-  open()
+  openAccess()
   expect(await screen.findByText('Não deu para ler os acessos. Tente de novo.')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: /Tentar de novo/ }))
   await waitFor(() => expect(reads).toBe(2))
@@ -259,7 +190,7 @@ for (const [language, shown, hidden, tool, picker, save] of [
 ] as const) {
   test(`os assuntos e as ferramentas de um sistema na língua da tela: ${language}`, async () => {
     await i18n.changeLanguage(language)
-    accessHub('admin', [
+    accessHub(server, 'admin', [
       {
         to: { kind: 'PERSON', personId: GIL.personId },
         connections: [
@@ -268,7 +199,7 @@ for (const [language, shown, hidden, tool, picker, save] of [
         lake: NO_LAKE,
       },
     ])
-    open()
+    openAccess()
     await choose(picker, 'Gil Souza')
     const matriz = within(await screen.findByRole('region', { name: 'Matriz' }))
     expect(matriz.getByRole('button', { name: save })).toBeTruthy()

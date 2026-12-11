@@ -1,5 +1,6 @@
-import type { CompanyId, TreatedTable } from '@conexus/hub-api'
+import type { CompanyId, LakeTableName, TreatedTable } from '@conexus/hub-api'
 import { useParams, useRouter } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
 import type { LayerColumn, LayerLevel } from '../../../components/layer-list.tsx'
 import { LayerList, RowLink } from '../../../components/layer-list.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
@@ -13,7 +14,7 @@ import { useMay } from '../utils/may.ts'
 import { isBad, rowText } from '../utils/quality-sentences.ts'
 import { activeLine, proposalLine } from '../utils/run-sentences.ts'
 import { Approve } from './approve.tsx'
-import { RowMenu } from './move-table.tsx'
+import { useRowMoves } from './move-table.tsx'
 import { NewTreatment } from './new-treatment.tsx'
 
 type Model = Extract<TreatedTable, { layer: 'gold' }>
@@ -67,6 +68,7 @@ function Waiting({ companyId, model }: { companyId: CompanyId; model: Model }) {
 
 function columnsOf(
   companyId: CompanyId,
+  menu: (name: LakeTableName) => ReactNode,
   tables: readonly TreatedTable[],
 ): readonly LayerColumn<Model>[] {
   return [
@@ -88,7 +90,7 @@ function columnsOf(
       header: null,
       width: 'lg:w-16',
       align: 'right',
-      cell: (model) => <RowMenu companyId={companyId} layer="gold" table={model.name} />,
+      cell: (model) => menu(model.name),
     },
   ]
 }
@@ -99,6 +101,7 @@ export function BusinessLayer({ companyId, level }: { companyId: CompanyId; leve
   const router = useRouter()
   const { company } = useParams({ from: '/_app/$company' })
   const treated = useTreatedTables(companyId)
+  const moves = useRowMoves(companyId, 'gold')
   if (treated.isPending) return <Skeleton className="h-24 w-full" />
   if (treated.isError) {
     return (
@@ -116,11 +119,12 @@ export function BusinessLayer({ companyId, level }: { companyId: CompanyId; leve
           <NewTreatment companyId={companyId} />
         </div>
       )}
+      {moves.dialog}
       <LayerList
         label={layerName('gold')}
         folders={level.folders}
         rows={models}
-        columns={columnsOf(companyId, treated.data.tables)}
+        columns={columnsOf(companyId, moves.menu, treated.data.tables)}
         rowKey={(model) => model.id}
         rowHref={(model) =>
           router.buildLocation({

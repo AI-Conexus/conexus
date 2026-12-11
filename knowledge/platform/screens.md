@@ -65,7 +65,11 @@ states.
 
 A lake table's folder is the start of its name, joined by `__`. The web reads and writes that name
 only in [`platform/lake-folders.ts`](../../apps/web/src/platform/lake-folders.ts), which every subject
-that shows a folder imports. The folder open in Dados is a value of the address.
+that shows a folder imports. The folder open in Dados is a value of the address, written by
+[`platform/data-search.ts`](../../apps/web/src/platform/data-search.ts). A table's page builds its path
+through the folders with `components/folder-links.tsx`, shows its whole SQL name with copy with
+`components/sql-name.tsx`, and links Settings › Acessos at a layer, a folder or a table with
+`components/access-link.tsx`, whose address names the layer by the lake's word (`silver`).
 
 ### Data
 

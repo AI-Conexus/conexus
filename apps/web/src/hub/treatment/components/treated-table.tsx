@@ -1,31 +1,35 @@
 import type {
   CompanyId,
+  LakeLayer,
   ModelRunView,
   TreatedTable,
   TreatmentModel,
   TreatmentModelId,
 } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
-import { getRouteApi, Link } from '@tanstack/react-router'
+import { getRouteApi } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
+import { AccessLink } from '../../../components/access-link.tsx'
 import { Fact } from '../../../components/fact.tsx'
+import { folderLinks } from '../../../components/folder-links.tsx'
 import { List, Row } from '../../../components/list.tsx'
 import type { ObjectTab } from '../../../components/object-page.tsx'
 import { ObjectColumn, ObjectPage, ObjectPath } from '../../../components/object-page.tsx'
-import type { PageHeaderProps } from '../../../components/page-header.tsx'
+import { SqlName } from '../../../components/sql-name.tsx'
 import { Empty, NotFound, ReadFailure } from '../../../components/states.tsx'
 import { Badge } from '../../../components/ui/badge.tsx'
 import { Separator } from '../../../components/ui/separator.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
 import { HubFailure } from '../../../platform/hub.ts'
 import { i18n, textOf } from '../../../platform/i18n.ts'
-import { layerName } from '../../../platform/lake-layers.ts'
-import { treatmentModelQuery, useTreatedTables } from '../api/queries.ts'
+import { folderOf, levelName, sqlNameOf } from '../../../platform/lake-folders.ts'
+import { copiedTablesQuery, treatmentModelQuery, useTreatedTables } from '../api/queries.ts'
 import { useMay } from '../utils/may.ts'
-import { isBad, noteOf, swapFailed } from '../utils/quality-sentences.ts'
+import { swapFailed } from '../utils/quality-sentences.ts'
 import { activeValue, runText, tabName, versionLine } from '../utils/run-sentences.ts'
 import { BusinessTab, TreatedTab } from '../utils/tabs.ts'
-import { Approve, Reads, Sql } from './approve.tsx'
+import { Reads, Sql } from './approve.tsx'
+import { Note, useModelHeader } from './model-header.tsx'
 import { MoveButton, WhoMoves } from './move-table.tsx'
 import { ProposeChange } from './new-treatment.tsx'
 import { Refs } from './table-refs.tsx'
@@ -36,27 +40,14 @@ import { Tests } from './treated-tests.tsx'
 const treatedRoute = getRouteApi('/_app/$company/data/treated/$name')
 const businessRoute = getRouteApi('/_app/$company/data/business/$modelId')
 
-type Layer = 'treated' | 'business'
-
 /** The Explorar link of a table (`<area>.<name>`), which the route file gives (web W6). */
 type Explore = (table: string) => ReactNode
 
-/** Dados, the layer and, once it is read, the table. */
-function Path(props: { layer: Layer; here?: string | undefined }) {
-  const { layer } = props
-  return (
-    <ObjectPath
-      links={[
-        <Link key="data" from="/$company" to="/$company/data">
-          {i18n.t('treatment:dataPage')}
-        </Link>,
-        <Link key="layer" from="/$company" to="/$company/data" search={{ layer }}>
-          {layerName(layer === 'treated' ? 'silver' : 'gold')}
-        </Link>,
-      ]}
-      here={props.here}
-    />
-  )
+/** Dados, the layer, the table's folders and, once it is read, the table. */
+function Path(props: { layer: LakeLayer; name?: string | undefined; here?: string | undefined }) {
+  const { layer, name } = props
+  const folder = name === undefined ? null : folderOf(name)
+  return <ObjectPath links={folderLinks({ layer, folder })} here={props.here} />
 }
 
 /** The colour of a run's line: a failure is red wherever the line shows. */
@@ -89,14 +80,6 @@ function TabsSkeleton() {
   )
 }
 
-/** The header's line for a table that is held, swapped with warnings or failed to swap. */
-function Note(props: { companyId: CompanyId; table: TreatedTable }) {
-  const tables = useTreatedTables(props.companyId).data?.tables ?? []
-  const note = noteOf(props.table, tables)
-  if (note === null) return null
-  return <p className={isBad(props.table) ? 'text-danger-text' : 'text-text-2'}>{note}</p>
-}
-
 function TreatedBody(props: {
   companyId: CompanyId
   table: Treated
@@ -104,8 +87,11 @@ function TreatedBody(props: {
   explore: Explore
 }) {
   const { companyId, table } = props
+  const may = useMay()
   const { tab = 'overview' } = treatedRoute.useSearch()
   const navigate = treatedRoute.useNavigate()
+  // The copy keeps its name when the table moves: it is found by the id the entry carries.
+  const copy = useQuery(copiedTablesQuery(companyId)).data?.find((one) => one.id === table.id)
   return (
     <ObjectPage
       path={props.path}
@@ -113,7 +99,8 @@ function TreatedBody(props: {
         title: textOf(table.label),
         actions: (
           <>
-            {props.explore(`silver.${table.name}`)}
+            {props.explore(sqlNameOf('silver', table.name))}
+            <AccessLink may={may.manageDataGrants} layer="silver" table={table.name} />
             <MoveButton
               companyId={companyId}
               layer="silver"
@@ -124,7 +111,7 @@ function TreatedBody(props: {
         ),
         description: (
           <>
-            <span className="wrap-anywhere font-mono text-fact text-text-2">{table.name}</span>
+            <SqlName name={sqlNameOf('silver', table.name)} />
             <p className="text-text-2">{textOf(table.description)}</p>
             <Note companyId={companyId} table={table} />
             <WhoMoves />
@@ -151,7 +138,7 @@ function TreatedBody(props: {
         from: (
           <Refs
             companyId={companyId}
-            refs={[{ layer: 'bronze', table: table.name }]}
+            refs={copy === undefined ? [] : [{ layer: 'bronze', table: copy.name }]}
             none={i18n.t('treatment:nothingRead')}
           />
         ),
@@ -174,7 +161,7 @@ export function TreatedTablePage({ explore }: { explore: Explore }) {
   const table = treated.data?.tables.find(
     (one): one is Treated => one.layer === 'silver' && one.name === name,
   )
-  const way = <Path layer="treated" here={table && textOf(table.label)} />
+  const way = <Path layer="silver" name={name} here={table && textOf(table.label)} />
   const failed = treated.isError && (
     <ReadFailure text={i18n.t('treatment:readFailed')} onRetry={() => void treated.refetch()} />
   )
@@ -206,39 +193,6 @@ export function TreatedTablePage({ explore }: { explore: Explore }) {
 
 type Model = Extract<TreatedTable, { layer: 'gold' }>
 
-function headerOf(props: {
-  companyId: CompanyId
-  modelId: TreatmentModelId
-  data: TreatmentModel
-  entry: Model | undefined
-  /** The Propor mudança button, `false` for who may not propose. */
-  propose: ReactNode
-  explore: Explore
-}): PageHeaderProps {
-  const { companyId, modelId, data, entry, propose } = props
-  const { proposal } = data
-  return {
-    title: <span className="font-mono">{data.name}</span>,
-    description: (
-      <>
-        {data.description !== '' && <p className="break-words text-text-2">{data.description}</p>}
-        {entry !== undefined && <Note companyId={companyId} table={entry} />}
-        <WhoMoves />
-      </>
-    ),
-    actions: (
-      <>
-        {props.explore(`gold.${data.name}`)}
-        {propose}
-        <MoveButton companyId={companyId} layer="gold" table={data.name} />
-        {proposal !== null && (
-          <Approve companyId={companyId} modelId={modelId} name={data.name} proposal={proposal} />
-        )}
-      </>
-    ),
-  }
-}
-
 function ModelBody(props: {
   companyId: CompanyId
   modelId: TreatmentModelId
@@ -265,7 +219,7 @@ function ModelBody(props: {
   return (
     <ObjectPage
       path={props.path}
-      header={headerOf({ ...props, propose })}
+      header={useModelHeader({ ...props, propose, grants: may.manageDataGrants })}
       tabs={tabsOf(BusinessTab.options, {
         overview: (
           <div className="flex flex-col gap-lg">
@@ -347,7 +301,9 @@ export function BusinessModelPage({ explore }: { explore: Explore }) {
   const entry = treated.data?.tables.find(
     (one): one is Model => one.layer === 'gold' && one.id === modelId,
   )
-  const way = <Path layer="business" here={model.data?.name} />
+  const way = (
+    <Path layer="gold" name={model.data?.name} here={model.data && levelName(model.data.name)} />
+  )
   const failed = model.isError && (
     <ReadFailure text={i18n.t('treatment:readFailed')} onRetry={() => void model.refetch()} />
   )

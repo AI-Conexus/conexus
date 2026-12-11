@@ -23,6 +23,8 @@ import {
   SidebarMenuSubButton,
   SidebarMenuSubItem,
 } from '../../../components/ui/sidebar-tree.tsx'
+import type { DataLayer } from '../../../platform/data-search.ts'
+import { DataSearch, dataSearchOf, LAKE_LAYER_OF } from '../../../platform/data-search.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import {
   folderOf,
@@ -39,8 +41,6 @@ import { useTreeLayers } from '../hooks/use-tree-layers.ts'
 import { lakeTablesNoteText } from '../utils/copied-table-sentences.ts'
 import { connectionsOfData } from '../utils/data-systems.ts'
 import { useMay } from '../utils/member.ts'
-import type { DataLayer } from '../utils/search.ts'
-import { DataSearch, dataSearchOf, LAKE_LAYER_OF } from '../utils/search.ts'
 import type { LayerFolders } from './layer-folders.tsx'
 import { FolderPlate } from './layer-folders.tsx'
 

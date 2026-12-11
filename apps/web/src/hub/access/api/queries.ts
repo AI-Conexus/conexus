@@ -1,6 +1,7 @@
-import type { CompanyId } from '@conexus/hub-api'
+import type { CompanyId, LakeLayer } from '@conexus/hub-api'
 import {
   listDataGrants,
+  listLakeFolders,
   listLakeTables,
   listTreatedTables,
   setConnectionAccess,
@@ -21,6 +22,11 @@ export function copiedTablesQuery(companyId: CompanyId) {
 /** The `silver` and `gold` tables. */
 export function treatedTablesQuery(companyId: CompanyId) {
   return hubQuery(listTreatedTables, { params: { companyId } })
+}
+
+/** One layer's folders, each with the tables directly in it: an owner and an administrator read every one. */
+export function lakeFoldersQuery(companyId: CompanyId, layer: LakeLayer) {
+  return hubQuery(listLakeFolders, { params: { companyId, layer } })
 }
 
 export const sendConnectionAccess = hubMutation(setConnectionAccess)

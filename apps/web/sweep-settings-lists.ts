@@ -1,6 +1,8 @@
 import {
+  LAKE_LAYERS,
   listDataGrants,
   listDataReads,
+  listLakeFolders,
   listLakeTables,
   listTeams,
   listTreatedTables,
@@ -16,7 +18,7 @@ function dataReadsPage(id: string, mayManage: boolean): Replies {
   return mayManage ? { [`GET /api/companies/${id}/data-reads`]: empty } : {}
 }
 
-/** What Acesso reads that no other list here gives, for whoever manages the company: nothing granted, no table. */
+/** What Acesso reads that no other list here gives, for whoever manages the company: nothing granted, no table, no folder. */
 function accessPage(id: string, mayManage: boolean): Replies {
   const path = `/api/companies/${id}`
   return mayManage
@@ -28,6 +30,12 @@ function accessPage(id: string, mayManage: boolean): Replies {
           lastRun: null,
           tables: [],
         }),
+        ...Object.fromEntries(
+          LAKE_LAYERS.map((layer) => [
+            `GET ${path}/lake-layers/${layer}/folders`,
+            ok(listLakeFolders, []),
+          ]),
+        ),
       }
     : {}
 }

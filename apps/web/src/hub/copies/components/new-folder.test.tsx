@@ -65,6 +65,14 @@ test('Nova pasta em Prata, dentro de vendas', async () => {
   expect(await (await main()).findByRole('link', { name: 'financeiro' })).toBeTruthy()
 })
 
+test('Nova pasta abre com o foco no Nome', async () => {
+  openTreatment(server, { path: `${LIST}?layer=treated`, view: { list: SILVER } })
+  const dialog = await openDialog()
+  await waitFor(() =>
+    expect(document.activeElement).toBe(dialog.getByRole('textbox', { name: 'Nome' })),
+  )
+})
+
 test('a camada oferece Nova pasta no topo; a pasta de segundo nível não', async () => {
   openTreatment(server, { path: `${LIST}?layer=treated`, view: { list: SILVER } })
   const dialog = await openDialog()
@@ -80,6 +88,13 @@ test('uma pasta de segundo nível não tem Nova pasta', async () => {
   })
   const page = await main()
   expect(await page.findByText('silver.vendas__norte__metas')).toBeTruthy()
+  expect(page.queryByRole('button', { name: 'Nova pasta' })).toBeNull()
+})
+
+test('uma pasta que não existe não tem Nova pasta', async () => {
+  openTreatment(server, { path: `${LIST}?layer=treated&folder=nada`, view: { list: SILVER } })
+  const page = await main()
+  expect(await page.findByText('Esta pasta não existe ou você não a vê.')).toBeTruthy()
   expect(page.queryByRole('button', { name: 'Nova pasta' })).toBeNull()
 })
 
@@ -128,7 +143,56 @@ test('um nome vazio é recusado na tela, sem perguntar ao Hub', async () => {
   expect(sent).toEqual([])
 })
 
-const WHO = 'Só o dono ou um administrador cria pastas e move tabelas.'
+test('um nome com __ é recusado na tela: a pasta de cima se escolhe em Dentro de', async () => {
+  const { sent } = openTreatment(server, { path: `${LIST}?layer=treated`, view: { list: SILVER } })
+  const dialog = await openDialog()
+  name(dialog, 'a__b')
+  create(dialog)
+  expect(
+    await dialog.findByText('Escreva um nome só; a pasta de cima se escolhe em Dentro de.'),
+  ).toBeTruthy()
+  expect(sent).toEqual([])
+})
+
+test('um nome comprido demais diz a regra do Hub, não que falta o nome', async () => {
+  const { sent } = openTreatment(server, { path: `${LIST}?layer=treated`, view: { list: SILVER } })
+  const dialog = await openDialog()
+  name(dialog, 'a'.repeat(300))
+  create(dialog)
+  expect(
+    await dialog.findByText(/^Use letras minúsculas sem acento, números e _/, { exact: false }),
+  ).toBeTruthy()
+  expect(dialog.queryByText('Dê um nome à pasta.')).toBeNull()
+  expect(sent).toEqual([])
+})
+
+test('trocar a pasta de dentro apaga a recusa do nome', async () => {
+  openTreatment(server, {
+    path: `${LIST}?layer=treated`,
+    view: { list: SILVER },
+    answers: { folder: () => refusal('LAKE_FOLDER_NAME_TAKEN') },
+  })
+  const dialog = await openDialog()
+  name(dialog, 'vendas')
+  create(dialog)
+  const field = dialog.getByRole('textbox', { name: 'Nome' })
+  await waitFor(() => expect(field.getAttribute('aria-invalid')).toBe('true'))
+  fireEvent.click(dialog.getByRole('radio', { name: 'vendas' }))
+  await waitFor(() => expect(field.getAttribute('aria-invalid')).toBeNull())
+})
+
+test('quem não propõe tratamento não tem Nova pasta', async () => {
+  openTreatment(server, {
+    path: `${LIST}?layer=treated`,
+    view: { list: SILVER },
+    may: { proposeTreatment: false },
+  })
+  const page = await main()
+  expect(await page.findByRole('heading', { level: 1, name: 'Dados' })).toBeTruthy()
+  expect(page.queryByRole('button', { name: 'Nova pasta' })).toBeNull()
+})
+
+const WHO = 'Só o dono ou um administrador cria pastas, move tabelas e dá acesso aos dados.'
 
 test('um membro sem gerir acessos vê Nova pasta e Mover desligados e quem pode', async () => {
   openTreatment(server, {
@@ -138,7 +202,9 @@ test('um membro sem gerir acessos vê Nova pasta e Mover desligados e quem pode'
   })
   const page = await main()
   expect(await page.findByText(WHO)).toBeTruthy()
-  expect(page.getByRole<HTMLButtonElement>('button', { name: 'Nova pasta' }).disabled).toBe(true)
+  // The folder's actions wait for the list that says the folder is there.
+  const newFolder = await page.findByRole<HTMLButtonElement>('button', { name: 'Nova pasta' })
+  expect(newFolder.disabled).toBe(true)
   fireEvent.click(await page.findByRole('button', { name: 'Mais ações de silver.vendas__pedidos' }))
   const move = await screen.findByRole('menuitem', { name: 'Mover para outra pasta' })
   expect(move.getAttribute('aria-disabled')).toBe('true')

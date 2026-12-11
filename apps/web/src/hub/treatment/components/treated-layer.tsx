@@ -1,6 +1,7 @@
-import type { CompanyId, TreatedTable, TreatedTables } from '@conexus/hub-api'
+import type { CompanyId, LakeTableName, TreatedTable, TreatedTables } from '@conexus/hub-api'
 import { useMutation } from '@tanstack/react-query'
 import { useParams, useRouter } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
 import { useEffect, useRef } from 'react'
 import type { LayerColumn, LayerLevel } from '../../../components/layer-list.tsx'
 import { LayerList, RowLink } from '../../../components/layer-list.tsx'
@@ -16,13 +17,13 @@ import { isOpen, sendTreatmentRun, useTreatedTables } from '../api/queries.ts'
 import { useMay } from '../utils/may.ts'
 import { isBad, rowText } from '../utils/quality-sentences.ts'
 import { runTopText } from '../utils/run-sentences.ts'
-import { RowMenu } from './move-table.tsx'
+import { useRowMoves } from './move-table.tsx'
 import { StopRun } from './treatment-stop.tsx'
 
 type Treated = Extract<TreatedTable, { layer: 'silver' }>
 
 function columnsOf(
-  companyId: CompanyId,
+  menu: (name: LakeTableName) => ReactNode,
   tables: TreatedTables['tables'],
 ): readonly LayerColumn<Treated>[] {
   return [
@@ -47,7 +48,7 @@ function columnsOf(
       header: null,
       width: 'lg:w-16',
       align: 'right',
-      cell: (table) => <RowMenu companyId={companyId} layer="silver" table={table.name} />,
+      cell: (table) => menu(table.name),
     },
   ]
 }
@@ -91,6 +92,7 @@ export function TreatedLayer({ companyId, level }: { companyId: CompanyId; level
   const router = useRouter()
   const { company } = useParams({ from: '/_app/$company' })
   const treated = useTreatedTables(companyId)
+  const moves = useRowMoves(companyId, 'silver')
   if (treated.isPending) return <Skeleton className="h-24 w-full" />
   if (treated.isError) {
     return (
@@ -113,11 +115,12 @@ export function TreatedLayer({ companyId, level }: { companyId: CompanyId; level
         ) : (
           <p className="text-text-2">{top}</p>
         ))}
+      {moves.dialog}
       <LayerList
         label={layerName('silver')}
         folders={level.folders}
         rows={rows}
-        columns={columnsOf(companyId, tables)}
+        columns={columnsOf(moves.menu, tables)}
         rowKey={(table) => table.name}
         rowHref={(table) =>
           router.buildLocation({

@@ -93,8 +93,9 @@ const PROPOSAL = {
   approvedAt: null,
 } as const
 
-const NOTAS = {
+export const NOTAS = {
   layer: 'silver',
+  id: '11111111-1111-4111-8111-111111111111',
   name: 'sankhya__notas',
   label: { 'pt-BR': 'Notas e pedidos', en: 'Invoices and orders' },
   connectionId: MATRIZ.id,
@@ -140,7 +141,7 @@ const VENDA = {
   lastBuiltAt: AT,
 } as const
 
-const TABLES = {
+export const TABLES = {
   lake: 'CURRENT',
   lastRun: { state: 'DONE', at: AT },
   tables: [NOTAS, PEDIDOS, VENDA],
@@ -168,7 +169,7 @@ const COPIED = LakeTableSummary.parse({
   missing: null,
 })
 
-const MODEL = {
+export const MODEL = {
   id: MODEL_ID,
   name: 'venda',
   description: 'O que conta como venda',

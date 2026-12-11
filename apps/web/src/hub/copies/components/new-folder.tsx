@@ -1,8 +1,8 @@
 import type { CompanyId, LakeFolder, LakeLayer } from '@conexus/hub-api'
-import { createLakeFolder } from '@conexus/hub-api'
+import { LAKE_FOLDER_MAX } from '@conexus/hub-api'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useWatch } from 'react-hook-form'
 import { Trans, useTranslation } from 'react-i18next'
 import { z } from 'zod'
@@ -17,15 +17,21 @@ import {
 } from '../../../components/form.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Dialog, DialogBody, DialogContent, DialogFooter } from '../../../components/ui/dialog.tsx'
-import { HubFailure, unconfirmedText } from '../../../platform/hub.ts'
+import { HubFailure, sentenceOfCode, unconfirmedText } from '../../../platform/hub.ts'
 import { i18n } from '../../../platform/i18n.ts'
-import { nameIn, sqlNameOf } from '../../../platform/lake-folders.ts'
+import { isOneLevel, nameIn, sqlNameOf } from '../../../platform/lake-folders.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
 import { lakeFoldersQuery, sendLakeFolder } from '../api/lake-queries.ts'
 import { useMay } from '../utils/member.ts'
 
-/** The folder's own name; the Hub judges the whole path, and says why one is no folder. */
-const Named = z.object({ name: createLakeFolder.input.body.shape.path.trim().min(1) })
+/** The folder's own name, one level; the Hub judges the whole path, and says why one is no folder. */
+const Named = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, { error: () => i18n.t('copies:newFolder.nameRequired') })
+    .refine(isOneLevel, { error: () => i18n.t('copies:newFolder.oneLevel') }),
+})
 
 const ON_THE_NAME = {
   LAKE_FOLDER_NAME_INVALID: 'name',
@@ -54,6 +60,11 @@ function NewFolderForm(props: Props & { onDone: () => void }) {
 
   async function create({ name }: z.infer<typeof Named>) {
     const path = nameIn(inside, name)
+    // Past the request's cap the Hub refuses to read it at all: the field says the Hub's rule instead.
+    if (path.length > LAKE_FOLDER_MAX) {
+      form.setError('name', { type: 'server', message: sentenceOfCode('LAKE_FOLDER_NAME_INVALID') })
+      return
+    }
     try {
       await send.mutateAsync({ params: { companyId, layer }, body: { path } })
       props.onDone()
@@ -74,13 +85,7 @@ function NewFolderForm(props: Props & { onDone: () => void }) {
     <Form form={form} onSubmit={create} fill>
       <DialogBody>
         <div className="flex flex-col gap-lg">
-          <TextField
-            name="name"
-            label={t('newFolder.name')}
-            type="text"
-            autoComplete="off"
-            invalid={t('newFolder.nameRequired')}
-          />
+          <TextField name="name" label={t('newFolder.name')} type="text" autoComplete="off" />
           <FolderPicker
             label={t('newFolder.inside')}
             choices={choices}
@@ -116,6 +121,7 @@ export function NewFolder(props: Props): ReactNode {
   const { t } = useTranslation('copies')
   const may = useMay()
   const [open, setOpen] = useState(false)
+  const popup = useRef<HTMLDivElement>(null)
   return (
     <>
       <Button disabled={!may.manageDataGrants} onClick={() => setOpen(true)}>
@@ -123,8 +129,15 @@ export function NewFolder(props: Props): ReactNode {
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
+          ref={popup}
           size="fields"
           title={t('newFolder.button')}
+          // A finger gets no keyboard over the dialog it just opened; a keyboard starts typing the name.
+          initialFocus={(openedBy) =>
+            openedBy === 'touch'
+              ? popup.current
+              : popup.current?.querySelector<HTMLElement>('input')
+          }
           description={t('newFolder.lead', { layer: layerName(props.layer) })}
         >
           <NewFolderForm {...props} onDone={() => setOpen(false)} />

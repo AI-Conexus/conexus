@@ -3,6 +3,7 @@ import { after, before, test } from 'node:test'
 import {
   getCompany,
   getLakeTablesOfConnection,
+  LAKE_LAYERS,
   LakeTableSummary,
   ListedFolder,
   listDataGrants,
@@ -186,6 +187,12 @@ test('em inglês, Acessos: o título, o botão e o nome de uma ferramenta do con
         lastRun: null,
         tables: [],
       }),
+      ...Object.fromEntries(
+        LAKE_LAYERS.map((layer) => [
+          `GET /api/companies/${COMPANY.id}/lake-layers/${layer}/folders`,
+          ok(listLakeFolders, []),
+        ]),
+      ),
     },
     locale: 'en-US',
   })

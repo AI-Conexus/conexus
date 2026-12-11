@@ -1,6 +1,8 @@
+import { FAILURES } from '@conexus/hub-api'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { HttpResponse } from 'msw'
+import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
+import { COMPANY } from '../../../platform/fixtures.ts'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
 import {
   LIST,
@@ -73,6 +75,16 @@ test('o aviso nomeia quem lê, com o link para o tratamento', async () => {
   expect(dialog.getByRole('link', { name: 'gold.metas' }).getAttribute('href')).toBe(
     `${LIST}/business/${MODEL_ID}`,
   )
+})
+
+test('a frase que explica vem antes do tratamento que ela nomeia', async () => {
+  openTreatment(server, { path: SANKHYA_FOLDER, view: { ...VIEW, readers: [reader('metas')] } })
+  const dialog = await openMove()
+  const lead = await dialog.findByText(
+    'Um tratamento lê esta tabela pelo nome, e o Conexus troca o nome no SQL dele:',
+  )
+  const link = dialog.getByRole('link', { name: 'gold.metas' })
+  expect(lead.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 })
 
 test('sem quem leia, não há aviso', async () => {
@@ -149,6 +161,33 @@ test('as duas recusas em palavras: um tratamento rodando', async () => {
   expect((await dialog.findByRole('alert')).textContent).toContain(
     'Um tratamento está rodando. Mova a tabela quando ele terminar.',
   )
+})
+
+test('a tabela que outra pessoa já moveu: a recusa fica em palavras mesmo quando a linha sai', async () => {
+  const gone = listOf({ tables: [notas({ name: 'vendas__pedidos' })] })
+  openTreatment(server, {
+    path: SANKHYA_FOLDER,
+    view: VIEW,
+    answers: {
+      move: () => {
+        server.use(
+          http.get(`*/api/companies/${COMPANY.id}/data/treated`, () => HttpResponse.json(gone)),
+        )
+        return refused('NOT_FOUND')
+      },
+    },
+  })
+  const dialog = await openMove()
+  await choose(dialog, 'vendas')
+  await waitFor(() => expect(moveButton(dialog).disabled).toBe(false))
+  fireEvent.click(moveButton(dialog))
+  await waitFor(() =>
+    expect(
+      screen.queryByRole('button', { name: 'Mais ações de silver.sankhya__notas' }),
+    ).toBeNull(),
+  )
+  expect((await dialog.findByRole('alert')).textContent).toContain(FAILURES.NOT_FOUND.phrase)
+  expect(screen.getByRole('dialog', { name: 'Mover tabela' })).toBeTruthy()
 })
 
 test('depois de mover, a página segue o nome', async () => {

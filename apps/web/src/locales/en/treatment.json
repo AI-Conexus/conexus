@@ -5,7 +5,6 @@
   "noTreated": "No treated table. The tables of a system with a template show up here when it copies.",
   "noTreatment": "No treatment yet",
   "notHereAnymore": "This table no longer exists",
-  "dataPage": "Data",
   "runNow": "Treat now",
   "stop.button": "Stop",
   "stop.stopping": "Stopping…",
@@ -142,5 +141,7 @@
   "version.renamedBy": "by {{name}} on {{when}}",
   "version.renamedIn": "in the proposal by {{name}}",
   "approve.renamed": "The Hub changed a table’s name in this proposal, by a move: {{from}} → {{to}}.",
-  "move.whoCan": "Only the owner or an administrator makes folders and moves tables."
+  "move.whoCan": "Only the owner or an administrator makes folders, moves tables and gives access to data.",
+  "move.readers_one": "One treatment reads this table by its name, and Conexus changes the name in its SQL:",
+  "move.readers_other": "{{count}} treatments read this table by its name, and Conexus changes the name in the SQL of each:"
 }

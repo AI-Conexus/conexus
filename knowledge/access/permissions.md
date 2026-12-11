@@ -84,7 +84,12 @@ A grant is a row of `access.data_grant`: on a connection (`READ`, or `WRITE`, wh
 on one operation (a tool), on a layer of the lake, on a folder of a layer (a name prefix of one or
 two levels, `LakeFolder`), on one table of the `bronze` or `silver` layer, or on one treatment model
 (its `gold` table). A lake grant has one level, read. Screen: Configurações, Acessos, for owners and administrators
-(`PUT .../data-grants/connection` and `/lake`, `GET .../data-grants`). A change replaces one target's rows for one connection, or all its lake rows, writes the
+(`PUT .../data-grants/connection` and `/lake`, `GET .../data-grants`): by group or person, a tree of each
+layer's folders and tables to mark; by place (`?tab=resource&layer=…&folder=…` or `&table=…`), who reads a
+layer, folder or table and where it comes from, with "Dar acesso" and "Tirar". The web keeps its own copy of
+the reach rule ([`reach.ts`](../../apps/web/src/hub/access/utils/reach.ts), tested on the server's cases)
+and one editor of a target's lake from a place ([`marks.ts`](../../apps/web/src/hub/access/utils/marks.ts));
+a `silver` table is found by the `id` of the copy its `listTreatedTables` entry carries, never by name. A change replaces one target's rows for one connection, or all its lake rows, writes the
 administration record in the same transaction only if something changed, and refuses a target or
 resource that left meanwhile.
 

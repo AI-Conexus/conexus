@@ -124,5 +124,7 @@
   "layers.gold.name": "Ouro",
   "layers.gold.lead": "Pronto para o negócio: as tabelas dos tratamentos aprovados.",
   "layers.inSql": "No SQL: <fact>{{area}}</fact>",
-  "folderTop": "{{layer}}, sem pasta"
+  "folderTop": "{{layer}}, sem pasta",
+  "copy.name": "Copiar {{name}}",
+  "copy.done": "Copiado"
 }
