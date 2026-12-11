@@ -80,7 +80,11 @@ test('a página padrão: sem limite, cada busca traz as linhas que o kit exporta
       assert.deepEqual([page.linhas.length, page.temMais], [SEARCH_PAGE_ROWS, true], operation.id)
     }
     for (const operation of BY_NAME)
-      assert.match(operation.summary, new RegExp(`até ${SEARCH_PAGE_ROWS} linhas`), operation.id)
+      assert.match(
+        operation.summary['pt-BR'],
+        new RegExp(`até ${SEARCH_PAGE_ROWS} linhas`),
+        operation.id,
+      )
   })
 })
 

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { LocalizedText } from './text.ts'
 
 /** `LAKE_TABLE_NAME_PATTERN` of the app contract, which the kit does not import: a test keeps the two equal. */
 export const LAKE_NAME_PATTERN =
@@ -57,7 +58,7 @@ export type TreatedTest =
     }>
 
 export type TreatedTable = Readonly<{
-  description: string
+  description: LocalizedText
   columns: readonly TreatedColumn[]
   tests?: readonly TreatedTest[]
 }>

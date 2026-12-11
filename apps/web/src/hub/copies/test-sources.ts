@@ -4,18 +4,24 @@ const LOGO =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28"><rect width="28" height="28"/></svg>'
 /** The catalog the connections list carries, which names each connector on the screens. */
 export const CATALOG = [
-  { id: 'sankhya', name: 'Sankhya', category: 'ERP', auth: 'client_credentials', lake: null },
+  {
+    id: 'sankhya',
+    name: 'Sankhya',
+    category: { 'pt-BR': 'ERP', en: 'Business system' },
+    auth: 'client_credentials',
+    lake: null,
+  },
   {
     id: 'mercado-livre',
     name: 'Mercado Livre',
-    category: 'Marketplace',
+    category: { 'pt-BR': 'Marketplace', en: 'Online marketplace' },
     auth: 'oauth2_code',
     lake: 'EXCLUSIVE_CREDENTIAL',
   },
   {
     id: 'hubspot',
     name: 'HubSpot',
-    category: 'CRM',
+    category: { 'pt-BR': 'CRM', en: 'Sales CRM' },
     auth: 'oauth2_code',
     lake: 'EXCLUSIVE_CREDENTIAL',
   },
@@ -24,7 +30,7 @@ export const CATALOG = [
     ...one,
     lakeUnavailable: one.lake,
     version: '1.0.0',
-    summary: 'Resumo.',
+    summary: { 'pt-BR': 'Resumo.', en: 'Summary.' },
     logo: LOGO,
     subjects: [],
     fields: [],

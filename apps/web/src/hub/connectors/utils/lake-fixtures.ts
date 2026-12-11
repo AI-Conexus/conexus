@@ -14,9 +14,14 @@ export const NO_LAKE = LakeTablesOfConnection.parse({
 })
 
 /** One table of the Sankhya's kit, not marked yet, with the name the Hub suggests. */
-function declared(fields: Record<string, unknown> & { source: string; label: string }): Table {
+function declared({
+  label,
+  en,
+  ...fields
+}: Record<string, unknown> & { source: string; label: string; en: string }): Table {
   return LakeTablesOfConnection.shape.tables.element.parse({
-    description: `O que guarda ${fields.label}.`,
+    label: { 'pt-BR': label, en },
+    description: { 'pt-BR': `O que guarda ${label}.`, en: `What ${en} holds.` },
     group: 'vendas',
     mode: { kind: 'CHANGED', column: 'DTALTER', registry: false },
     columns: 12,
@@ -29,21 +34,24 @@ function declared(fields: Record<string, unknown> & { source: string; label: str
 
 /** Four tables: two the date limits (a change column and a window), a register and a whole one. */
 export const TABLES: Table[] = [
-  declared({ source: 'TGFCAB', label: 'Notas e pedidos' }),
+  declared({ source: 'TGFCAB', label: 'Notas e pedidos', en: 'Invoices and orders' }),
   declared({
     source: 'TGFITE',
     label: 'Itens das notas',
+    en: 'Invoice items',
     mode: { kind: 'WINDOW', column: 'DTNEG' },
   }),
   declared({
     source: 'TGFPAR',
     label: 'Parceiros',
+    en: 'Partners',
     mode: { kind: 'CHANGED', column: 'DTALTER', registry: true },
     limited: false,
   }),
   declared({
     source: 'TGFNFE',
     label: 'Dados da NF-e',
+    en: 'NF-e data',
     group: 'financeiro',
     mode: { kind: 'FULL' },
     limited: false,

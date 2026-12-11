@@ -4,6 +4,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '../../../components/ui/collapsible.tsx'
+import { textOf } from '../../../platform/i18n.ts'
 import { refusedKeysText } from '../lake-text.ts'
 import {
   appRefusedText,
@@ -56,7 +57,7 @@ function refusalText(answer: Refusal, name: string): string | null {
     case 'AUTH_REFUSED':
       return null
     case 'READ_REFUSED':
-      return readRefusedText(name, answer.read)
+      return readRefusedText(name, textOf(answer.read))
     case 'BUSY':
       return busyText(name, answer.waitMs)
     case 'UNREACHABLE':

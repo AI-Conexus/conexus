@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import type { LocalizedText } from '@conexus/connector-sdk'
 import {
   AccountRef,
   defineConnector,
@@ -16,7 +17,11 @@ const SKILL = new URL('./skill/', import.meta.url)
 
 const LOGO = readFileSync(new URL('./logo.svg', import.meta.url), 'utf8')
 
-function property(name: string, type: 'text' | 'numeric' | 'timestamp', description: string) {
+function property(
+  name: string,
+  type: 'text' | 'numeric' | 'timestamp',
+  description: LocalizedText,
+) {
   return { name, type, description, path: `properties.${name}` }
 }
 
@@ -25,8 +30,11 @@ const tables = defineTables({
   declared: [
     {
       name: 'negocios',
-      label: 'Negócios',
-      description: 'Cada negócio do HubSpot: o nome, a etapa, o funil, o valor e as datas.',
+      label: { 'pt-BR': 'Negócios', en: 'Deals' },
+      description: {
+        'pt-BR': 'Cada negócio do HubSpot: o nome, a etapa, o funil, o valor e as datas.',
+        en: 'Each HubSpot deal: the name, the stage, the pipeline, the amount and the dates.',
+      },
       group: 'negocios',
       source: { kind: 'OPERATION', operation: 'negocios', input: {} },
       key: ['id'],
@@ -35,14 +43,31 @@ const tables = defineTables({
       columns: {
         kind: 'DECLARED',
         columns: [
-          { name: 'id', type: 'text', description: 'O id do negócio no HubSpot', path: 'id' },
-          property('dealname', 'text', 'O nome do negócio'),
-          property('dealstage', 'text', 'A etapa do negócio no funil'),
-          property('pipeline', 'text', 'O funil'),
-          property('amount', 'numeric', 'O valor'),
-          property('closedate', 'timestamp', 'A data de fechamento'),
-          property('createdate', 'timestamp', 'A data de criação'),
-          property('hs_lastmodifieddate', 'timestamp', 'A última alteração'),
+          {
+            name: 'id',
+            type: 'text',
+            description: { 'pt-BR': 'O id do negócio no HubSpot', en: 'The deal id in HubSpot' },
+            path: 'id',
+          },
+          property('dealname', 'text', { 'pt-BR': 'O nome do negócio', en: 'The deal name' }),
+          property('dealstage', 'text', {
+            'pt-BR': 'A etapa do negócio no funil',
+            en: "The deal's stage in the pipeline",
+          }),
+          property('pipeline', 'text', { 'pt-BR': 'O funil', en: 'The pipeline' }),
+          property('amount', 'numeric', { 'pt-BR': 'O valor', en: 'The amount' }),
+          property('closedate', 'timestamp', {
+            'pt-BR': 'A data de fechamento',
+            en: 'The close date',
+          }),
+          property('createdate', 'timestamp', {
+            'pt-BR': 'A data de criação',
+            en: 'The creation date',
+          }),
+          property('hs_lastmodifieddate', 'timestamp', {
+            'pt-BR': 'A última alteração',
+            en: 'The last change',
+          }),
         ],
       },
     },
@@ -83,8 +108,11 @@ export const hubspot = defineConnector({
       })),
     },
   },
-  category: 'CRM',
-  summary: 'O CRM onde a empresa guarda contatos, empresas e negócios.',
+  category: { 'pt-BR': 'CRM', en: 'CRM' },
+  summary: {
+    'pt-BR': 'O CRM onde a empresa guarda contatos, empresas e negócios.',
+    en: 'The CRM where the company keeps contacts, companies and deals.',
+  },
   logo: LOGO,
   numbers: 'DOUBLE',
   perProject: 'many',

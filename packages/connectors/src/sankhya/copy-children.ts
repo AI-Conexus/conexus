@@ -37,8 +37,11 @@ export const pedidosLigados = defineOperation({
   class: 'read' as const,
   subject: 'porta',
   idempotent: true,
-  summary: 'Lê de que notas e pedidos vieram os itens das notas alteradas desde um momento.',
-  label: 'Origens das notas alteradas',
+  summary: {
+    'pt-BR': 'Lê de que notas e pedidos vieram os itens das notas alteradas desde um momento.',
+    en: 'Reads which invoices and orders the items of the invoices changed since a given moment came from.',
+  },
+  label: { 'pt-BR': 'Origens das notas alteradas', en: 'Origins of changed invoices' },
   input: ParentsInputSchema,
   output: z.object({ keys: z.array(z.string()) }),
   probe: () => ({ ...PROBE, limit: 1 }),
@@ -54,8 +57,12 @@ export const contarPedidosLigados = defineOperation({
   class: 'read' as const,
   subject: 'porta',
   idempotent: true,
-  summary: 'Conta as origens que a leitura das notas alteradas pede ao Sankhya, sem o limite dela.',
-  label: 'Contagem das origens',
+  summary: {
+    'pt-BR':
+      'Conta as origens que a leitura das notas alteradas pede ao Sankhya, sem o limite dela.',
+    en: 'Counts the origins that the read of changed invoices asks Sankhya for, without its limit.',
+  },
+  label: { 'pt-BR': 'Contagem das origens', en: 'Origin count' },
   input: ParentsCountInputSchema,
   output: z.object({ rows: z.int().min(0) }),
   probe: () => PROBE,

@@ -6,6 +6,7 @@ import { ConversationId } from './conversations.ts'
 import type { FailureCode } from './failures.ts'
 import { LakeTableName } from './lake-copies.ts'
 import { ProjectId } from './library-ids.ts'
+import { LocalizedText } from './localized-text.ts'
 import { defineOperation } from './operation.ts'
 import { TreatmentModelId } from './treatment.ts'
 
@@ -26,7 +27,7 @@ const OfAutomation = {
 
 /** The table a treatment notice is about, as the screen opens it: the Tratado one by its name, the Negócio one by its id. */
 const NoticedTable = z.discriminatedUnion('layer', [
-  z.object({ layer: z.literal('silver'), name: LakeTableName, label: z.string() }),
+  z.object({ layer: z.literal('silver'), name: LakeTableName, label: LocalizedText }),
   z.object({ layer: z.literal('gold'), name: LakeTableName, id: TreatmentModelId }),
 ])
 export type NoticedTable = z.infer<typeof NoticedTable>

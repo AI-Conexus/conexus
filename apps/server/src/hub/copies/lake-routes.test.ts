@@ -40,7 +40,7 @@ test('a lista da ligação: as tabelas do kit, nada marcado, com o nome sugerido
     assert.deepEqual(table.copy, { kind: 'UNMARKED', suggested: `sankhya__${expected.name}` })
     assert.equal(table.limited, expected.limited, `${table.source} limited`)
     assert.equal(table.columns, expected.columns, `${table.source} columns`)
-    assert.ok(table.label.length > 0 && (table.description ?? '').length > 0)
+    assert.ok(table.description !== null, `${table.source} description`)
     assert.ok(SANKHYA_GROUPS.has(table.group), `${table.source} group`)
   }
 

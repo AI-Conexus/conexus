@@ -26,6 +26,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../components/ui/tabs.tsx'
 import { cn } from '../../../platform/cn.ts'
 import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
+import { textOf } from '../../../platform/i18n.ts'
 import { useLakeTables } from '../api/lake-queries.ts'
 import { connectionQuery, connectionsQuery, sendTest } from '../api/queries.ts'
 import { OVERVIEW, RUNS_TAB, TABLES_TAB } from '../lake-text.ts'
@@ -120,7 +121,7 @@ function Header(props: {
         path={
           <span className="text-text-2">
             {props.name}
-            {entry && ` · ${entry.category}`}
+            {entry && ` · ${textOf(entry.category)}`}
           </span>
         }
         title={connection.name}

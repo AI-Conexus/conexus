@@ -5,11 +5,11 @@ import { TreatedTable } from './treatment.ts'
 const TREATED = {
   layer: 'silver',
   name: 'sankhya__notas',
-  label: 'Notas e pedidos',
+  label: { 'pt-BR': 'Notas e pedidos', en: 'Invoices and orders' },
   connectionId: '00000000-0000-4000-8000-0000000000a1',
-  description: 'Notas.',
+  description: { 'pt-BR': 'Notas.', en: 'Invoices.' },
   columns: [
-    { name: 'nunota', type: 'bigint', description: null },
+    { name: 'nunota', type: { 'pt-BR': 'número', en: 'number' }, description: null },
     { name: 'dtneg', type: null, description: null },
   ],
   readBy: [],
@@ -21,10 +21,10 @@ const TREATED = {
 test('a tabela tratada traz o rótulo e o tipo de cada coluna, que pode faltar; sem eles, não passa', () => {
   const parsed = TreatedTable.parse(TREATED)
   assert.ok(parsed.layer === 'silver')
-  assert.equal(parsed.label, 'Notas e pedidos')
+  assert.deepEqual(parsed.label, TREATED.label)
   assert.deepEqual(
     parsed.columns.map((column) => column.type),
-    ['bigint', null],
+    [{ 'pt-BR': 'número', en: 'number' }, null],
   )
   const { label: _label, ...unlabelled } = TREATED
   assert.equal(TreatedTable.safeParse(unlabelled).success, false)

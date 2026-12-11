@@ -1,4 +1,4 @@
-import { connectorOf } from '@conexus/connectors'
+import { connectorOf, portugueseOf } from '@conexus/connectors'
 import type { ConnectionId } from '@conexus/hub-api'
 import { ConnectionId as ConnectionIdSchema, OperationId } from '@conexus/hub-api'
 import { z } from 'zod'
@@ -19,7 +19,7 @@ export function kitReadsOf(rows: readonly { id: string; connector: string }[]): 
             {
               connectionId: ConnectionIdSchema.parse(row.id),
               operation: OperationId.parse(operation.id),
-              summary: operation.summary,
+              summary: portugueseOf(operation.summary),
               open: Object.keys(operation.input.shape),
             },
           ]

@@ -1,6 +1,7 @@
 import type { ChangedColumn } from '@conexus/hub-api'
 import { AlertDialog, AlertDialogContent } from '../../../components/ui/alert-dialog.tsx'
 import { Button } from '../../../components/ui/button.tsx'
+import { textOf } from '../../../platform/i18n.ts'
 import {
   CANCEL,
   columnBackText,
@@ -29,7 +30,7 @@ import type { MarkedTable, Table } from '../utils/lake-pick.ts'
 type Row = { key: string; label: string; detail: string; fact: boolean }
 
 function namedRow(table: MarkedTable): Row {
-  return { key: table.source, label: table.label, detail: table.copy.name, fact: true }
+  return { key: table.source, label: textOf(table.label), detail: table.copy.name, fact: true }
 }
 
 /**
@@ -97,7 +98,7 @@ export function ReadAgainDialog(
       others={null}
       rows={props.tables.map((table) => ({
         key: table.source,
-        label: table.label,
+        label: textOf(table.label),
         detail: readAgainEffectText(effectOf(table, props.since), props.system),
         fact: false,
       }))}
@@ -120,7 +121,7 @@ export function ReadTableAgainDialog(
   return (
     <TablesDialog
       {...props}
-      title={readTableAgainTitle(props.table.label)}
+      title={readTableAgainTitle(textOf(props.table.label))}
       lead={`${READ_TABLE_AGAIN_LEAD}${back}`}
       confirm={READ_AGAIN_CONFIRM}
       others={readAgainEffectText(effectOf(props.table, props.since), props.system)}

@@ -67,7 +67,7 @@ test('as listas do que saiu: a chave termina na data da exclusão, quem excluiu 
     .filter(({ declaration }) => lists.includes(declaration.name))
     .map(({ declaration: { name, label, group, source, key, mode, removes }, columns }) => ({
       name,
-      label,
+      label: label['pt-BR'],
       group,
       source: source.kind === 'TABLE' ? source.table : '',
       key,

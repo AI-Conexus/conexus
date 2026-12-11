@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import type { Connector, ConnectorSkill } from './definition.ts'
+import { portugueseOf } from './text.ts'
 
 /** The skill as its folder holds it: `SKILL.md`, and each part of `references/` by file name. */
 export function readSkill(folder: URL): ConnectorSkill {
@@ -40,7 +41,7 @@ function tablesOf(tables: readonly SkillTable[]): readonly string[] {
 function generatedOf(connector: Connector, tables: readonly SkillTable[]): string {
   const writes = (connector.writes ?? []).length > 0 ? WRITES : READS_ONLY
   const subjects = Object.entries(connector.subjects).map(
-    ([subject, label]) => `- ${label} (\`${subject}\`)`,
+    ([subject, label]) => `- ${portugueseOf(label)} (\`${subject}\`)`,
   )
   return [
     '## A ligação',

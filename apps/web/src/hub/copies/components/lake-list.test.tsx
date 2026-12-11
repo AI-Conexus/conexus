@@ -12,7 +12,7 @@ const FILIAL = ConnectionId.parse('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb')
 const NFE = lakeTable({
   id: FISCAL,
   name: 'sankhya__notas_nfe',
-  label: 'Dados da NF-e',
+  label: { 'pt-BR': 'Dados da NF-e', en: 'NF-e data' },
   source: 'TGFNFE',
   mode: { kind: 'FULL' },
   rows: 9210,
@@ -85,7 +85,7 @@ test('uma rodada aberta diz Rodando… e sem hora; a com erro diz Com erro e a f
   const running = lakeTable({ lastRun: lakeRun({ outcome: 'RUNNING', endedAt: undefined }) })
   const failed = lakeTable({
     id: FISCAL,
-    label: 'Dados da NF-e',
+    label: { 'pt-BR': 'Dados da NF-e', en: 'NF-e data' },
     name: 'sankhya__notas_nfe',
     lastRun: lakeRun({
       outcome: 'ERROR',

@@ -3,6 +3,7 @@ import type { Native, Operation, OperationId } from './operation.ts'
 import { OperationId as OperationIdSchema } from './operation.ts'
 import type { TreatedTable } from './tables-treated.ts'
 import { LakeTableName, TableName } from './tables-treated.ts'
+import type { LocalizedText } from './text.ts'
 
 export { TableName }
 
@@ -72,7 +73,9 @@ export function startDateLimits(mode: TableMode): boolean {
   }
 }
 
-export type DeclaredColumn = TableColumn & Readonly<{ path: string }>
+/** A column the connector declares: its description is in both languages; a discovered one is the source's own text. */
+export type DeclaredColumn = Omit<TableColumn, 'description'> &
+  Readonly<{ description: LocalizedText | null; path: string }>
 
 /** The parents asked since a change point, after the last one read; its count counts the same, with no limit. */
 export const ParentsInput = z.object({
@@ -117,8 +120,8 @@ export type TableRemovals = Readonly<{
 
 export type TableDeclaration = Readonly<{
   name: TableName // 'notas' -> suggested sankhya__notas
-  label: string
-  description: string // one or two sentences; the window, Dados and the agent read it
+  label: LocalizedText
+  description: LocalizedText // one or two sentences; the window, Dados and the agent read it
   group: string // a key of the connector's subjects
   source: TableSource
   key: readonly string[] // the source's key columns, in page order

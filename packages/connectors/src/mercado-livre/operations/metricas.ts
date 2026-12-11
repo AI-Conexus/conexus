@@ -10,8 +10,11 @@ export const visitas = defineRoute({
   id: 'visitas',
   subject: 'metricas',
   docs: 'recurso-visits',
-  summary: `Soma as visitas aos anúncios do vendedor numa janela de datas, de no máximo ${DAYS} dias.`,
-  label: 'Visitas',
+  summary: {
+    'pt-BR': `Soma as visitas aos anúncios do vendedor numa janela de datas, de no máximo ${DAYS} dias.`,
+    en: `Adds up the visits to the seller's listings in a date window of at most ${DAYS} days.`,
+  },
+  label: { 'pt-BR': 'Visitas', en: 'Visits' },
   input: z.object({ dateFrom: Day, dateTo: Day }).refine(({ dateFrom, dateTo }) => {
     const days = (Date.parse(dateTo) - Date.parse(dateFrom)) / 86_400_000
     return days >= 0 && days <= DAYS

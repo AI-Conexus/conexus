@@ -10,7 +10,11 @@ import { refusals } from './refusals.ts'
 const GATEWAY_SERVICE = '/gateway/v1/mge/service.sbr'
 
 const DEVELOPER_AREA = {
-  text: 'Gerado na Área do Desenvolvedor do Sankhya, no Componente de Integração (Gerar novas chaves).',
+  text: {
+    'pt-BR':
+      'Gerado na Área do Desenvolvedor do Sankhya, no Componente de Integração (Gerar novas chaves).',
+    en: 'Generated in the Sankhya Developer Area, in the Integration Component (Generate new keys).',
+  },
   url: 'https://developer.sankhya.com.br/reference/guia-de-conversao-do-componente-de-integracao-appkey-oauth2',
 } as const
 
@@ -22,18 +26,27 @@ export const sankhya = defineConnector({
   auth: clientCredentials({
     credentialClass: 'SHAREABLE',
     fields: {
-      clientId: { label: 'Client ID', maxLength: 200, help: DEVELOPER_AREA, visible: true },
+      clientId: {
+        label: { 'pt-BR': 'Client ID', en: 'Client ID' },
+        maxLength: 200,
+        help: DEVELOPER_AREA,
+        visible: true,
+      },
       clientSecret: {
-        label: 'Client Secret',
+        label: { 'pt-BR': 'Client Secret', en: 'Client Secret' },
         maxLength: 200,
         help: DEVELOPER_AREA,
         visible: false,
       },
       xToken: {
-        label: 'X-Token',
+        label: { 'pt-BR': 'X-Token', en: 'X-Token' },
         maxLength: 4096,
         help: {
-          text: 'Gerado no Sankhya Om, na tela Configurações Gateway, para o usuário de integração.',
+          text: {
+            'pt-BR':
+              'Gerado no Sankhya Om, na tela Configurações Gateway, para o usuário de integração.',
+            en: 'Generated in Sankhya Om, on the Configurações Gateway screen, for the integration user.',
+          },
           url: 'https://developer.sankhya.com.br/reference/gerando-tokens-de-integração-no-sankhyaom',
         },
         visible: false,
@@ -67,13 +80,16 @@ export const sankhya = defineConnector({
       })),
   }),
   account: { kind: 'none' }, // the documented login answer names no account
-  category: 'ERP',
-  summary: 'O sistema de gestão da empresa: pedidos, estoque, financeiro e cadastros.',
+  category: { 'pt-BR': 'ERP', en: 'ERP' },
+  summary: {
+    'pt-BR': 'O sistema de gestão da empresa: pedidos, estoque, financeiro e cadastros.',
+    en: 'The company’s management system: orders, inventory, finance and master data.',
+  },
   // The official logo, from Sankhya's brand page ("Nossas Marcas", sankhya.com.br).
   logo: readFileSync(new URL('./logo.svg', import.meta.url), 'utf8'),
   numbers: 'EXACT', // the DbExplorer answers decimals as JSON numbers past a double's digits
   perProject: 'one', // a Projeto reads one Sankhya (founder, 2026-10-29)
-  subjects: { porta: 'Porta de leitura', ...sankhyaSubjects },
+  subjects: { porta: { 'pt-BR': 'Porta de leitura', en: 'Read door' }, ...sankhyaSubjects },
   operations: sankhyaOperations,
   writes: sankhyaWrites,
   refusals,

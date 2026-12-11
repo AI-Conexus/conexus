@@ -11,7 +11,7 @@ const LABEL = 'Parceiros (clientes e fornecedores)'
 const PARTNERS = lakeTable({
   id: '66666666-6666-4666-8666-666666666666',
   name: 'sankhya__parceiros',
-  label: LABEL,
+  label: { 'pt-BR': LABEL, en: LABEL },
   source: 'TGFPAR',
 })
 const STOPPED = lakeRun({

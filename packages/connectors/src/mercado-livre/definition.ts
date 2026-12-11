@@ -51,8 +51,11 @@ export const mercadoLivre = defineConnector({
     exclusive: true,
     who: { path: '/users/me', answer: Seller },
   },
-  category: 'Marketplace',
-  summary: 'O marketplace onde a loja vende: anúncios, pedidos, envios, perguntas e reclamações.',
+  category: { 'pt-BR': 'Marketplace', en: 'Marketplace' },
+  summary: {
+    'pt-BR': 'O marketplace onde a loja vende: anúncios, pedidos, envios, perguntas e reclamações.',
+    en: 'The marketplace where the store sells: listings, orders, shipments, questions and claims.',
+  },
   // The provider's official symbol, without the written name (founder, 2026-10-29).
   logo: readFileSync(new URL('./logo.svg', import.meta.url), 'utf8'),
   numbers: 'EXACT',

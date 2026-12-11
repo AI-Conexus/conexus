@@ -2,6 +2,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import { http } from 'msw'
 import { expect, test } from 'vitest'
 import { sentenceOfCode } from '../../../platform/hub.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import { hubServer, refusal } from '../../../platform/test-hub.tsx'
 import type { Answers, View } from '../test-hub.tsx'
 import { connectionsHub, mount, openIntegrations, PAGE, pageOf, viewOf } from '../test-hub.tsx'
@@ -23,7 +24,7 @@ test('a primeira vez: a frase, o logotipo e o resumo do conector, e Ligar para q
   const toLink = within(screen.getByRole('region', { name: 'Para ligar' }))
   expect(toLink.getByText('Sankhya')).toBeTruthy()
   expect(toLink.getByText('ERP')).toBeTruthy()
-  expect(toLink.getByText(SANKHYA.summary)).toBeTruthy()
+  expect(toLink.getByText(SANKHYA.summary['pt-BR'])).toBeTruthy()
   const logo = toLink.getByRole('presentation', { hidden: true })
   expect(logo.getAttribute('src')?.startsWith('data:image/svg+xml;utf8,')).toBe(true)
   expect(screen.queryByText(MEMBER_SENTENCE)).toBeNull()
@@ -63,7 +64,7 @@ test('duas ligações do mesmo conector: um grupo com o logotipo, a conta e cada
   expect(links).toEqual([pageOf(tested), pageOf(refused)].map((one) => one))
   // The connector stays under "Para ligar" too: another account of it can be linked.
   expect(
-    within(screen.getByRole('region', { name: 'Para ligar' })).getByText(SANKHYA.summary),
+    within(screen.getByRole('region', { name: 'Para ligar' })).getByText(SANKHYA.summary['pt-BR']),
   ).toBeTruthy()
 })
 
@@ -89,7 +90,7 @@ test('o membro lê; vazio e erro: a lista sem Ligar, e a frase de quem pode', as
   cleanup()
   open(viewOf({ mayManage: false }))
   expect(await screen.findByText('Nenhuma integração ligada ainda.')).toBeTruthy()
-  expect(screen.getByText(SANKHYA.summary)).toBeTruthy()
+  expect(screen.getByText(SANKHYA.summary['pt-BR'])).toBeTruthy()
   expect(screen.queryByRole('button', { name: /^Ligar/ })).toBeNull()
   // Erro: a leitura que falha mostra a frase do Hub e "Tentar de novo" lê outra vez.
   cleanup()
@@ -145,3 +146,19 @@ test('o membro lê a página com quem testou, sem Testar nem Desligar', async ()
   }
   expect(sent).toHaveLength(0)
 })
+
+for (const [language, other] of [
+  ['en', 'pt-BR'],
+  ['pt-BR', 'en'],
+] as const) {
+  test(`a categoria e o resumo do conector na língua da tela: ${language}`, async () => {
+    await i18n.changeLanguage(language)
+    open()
+    const toLink = within(await screen.findByRole('region', { name: 'Para ligar' }))
+    expect(toLink.getByText(SANKHYA.category[language])).toBeTruthy()
+    expect(toLink.getByText(SANKHYA.summary[language])).toBeTruthy()
+    expect(toLink.queryByText(SANKHYA.category[other])).toBeNull()
+    expect(toLink.queryByText(SANKHYA.summary[other])).toBeNull()
+    await i18n.changeLanguage('pt-BR')
+  })
+}

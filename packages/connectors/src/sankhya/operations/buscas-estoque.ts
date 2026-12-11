@@ -14,9 +14,12 @@ const EstoqueInput = z.strictObject({
 export const estoqueDosProdutos = defineSearch({
   id: 'estoqueDosProdutos',
   subject: 'estoque',
-  summary:
-    'Lê o saldo de estoque de vários produtos de uma vez (até 50 códigos), por empresa, local e controle, com o reservado e o disponível; `codigoEmpresa` e `codigoLocal` restringem. Cada linha traz `tipo` e `codigoParceiro`, que dizem se o saldo é próprio ou de terceiros. Devolve até 200 linhas em ordem de produto, empresa, local, controle, tipo e parceiro, e `temMais`; se houver mais, peça menos produtos.',
-  label: 'Estoque de vários produtos',
+  summary: {
+    'pt-BR':
+      'Lê o saldo de estoque de vários produtos de uma vez (até 50 códigos), por empresa, local e controle, com o reservado e o disponível; `codigoEmpresa` e `codigoLocal` restringem. Cada linha traz `tipo` e `codigoParceiro`, que dizem se o saldo é próprio ou de terceiros. Devolve até 200 linhas em ordem de produto, empresa, local, controle, tipo e parceiro, e `temMais`; se houver mais, peça menos produtos.',
+    en: "Reads the stock balance of several products at once (up to 50 codes), by company, location and control, with the reserved and the available; `codigoEmpresa` and `codigoLocal` narrow it. Each row brings `tipo` and `codigoParceiro`, which say whether the balance is the company's own or a third party's. Returns up to 200 rows ordered by product, company, location, control, type and partner, and `temMais`; if there is more, ask for fewer products.",
+  },
+  label: { 'pt-BR': 'Estoque de vários produtos', en: 'Stock of several products' },
   input: EstoqueInput,
   row: z.object({
     codigoProduto: Whole,

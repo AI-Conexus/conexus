@@ -7,6 +7,7 @@ import { databaseFailure } from '../../platform/database.ts'
 import type { FailureLog, Scalar } from '../../platform/failure.ts'
 import { Failure, logFailure } from '../../platform/failure.ts'
 import type { SendMail } from '../../platform/mail.ts'
+import { portugueseOf } from '../connectors/public.ts'
 import type { IdentityPorts } from '../identity/public.ts'
 import { treatmentMail } from './mail.ts'
 import { notification, TREATMENT_KINDS } from './tables.ts'
@@ -88,7 +89,7 @@ function placeOf(change: TreatmentNews, table: NoticedTable | undefined) {
   const { companyId, name } = change
   if (table === undefined)
     return { label: name.slice(name.indexOf('__') + 2), path: `/companies/${companyId}` }
-  const label = table.layer === 'silver' ? table.label : table.name
+  const label = table.layer === 'silver' ? portugueseOf(table.label) : table.name
   return { label, path: noticedTablePath(companyId, table) }
 }
 

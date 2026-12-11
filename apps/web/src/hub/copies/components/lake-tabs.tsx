@@ -1,8 +1,9 @@
-import type { LakeRun, LakeTableSummary } from '@conexus/hub-api'
+import type { LakeRun, LakeTableSummary, LocalizedText } from '@conexus/hub-api'
 import { ColumnsTable } from '../../../components/columns-table.tsx'
 import { Fact } from '../../../components/fact.tsx'
 import { Empty } from '../../../components/states.tsx'
 import { count } from '../../../platform/dates.ts'
+import { textOf } from '../../../platform/i18n.ts'
 import { RunBadge } from '../../connectors/components/run-badge.tsx'
 import {
   DICTIONARY_OUT,
@@ -42,7 +43,7 @@ export function Failed(props: {
   run: Extract<LakeRun, { outcome: 'ERROR' }>
   system: string
   /** The connection's tables, whose labels name the one the round stopped on. */
-  tables: readonly Readonly<{ name: string; label: string }>[]
+  tables: readonly Readonly<{ name: string; label: LocalizedText }>[]
 }) {
   const { run } = props
   return (
@@ -68,7 +69,7 @@ function nextText(table: LakeTableSummary): string {
 export function Overview(props: {
   table: LakeTableSummary
   /** The connection's tables, whose labels the round's sentence names. */
-  named: readonly Readonly<{ name: string; label: string }>[]
+  named: readonly Readonly<{ name: string; label: LocalizedText }>[]
   system: string
 }) {
   const { table, system } = props
@@ -112,7 +113,15 @@ export function Columns({ table }: { table: LakeTableSummary }) {
   return (
     <div className="flex flex-col gap-md">
       <p className="text-text-2 tabular-nums">{columnsCountText(table.columns.length)}</p>
-      <ColumnsTable label={TABLE_COLUMNS} heads={COLUMN_COLUMNS} columns={table.columns} padded />
+      <ColumnsTable
+        label={TABLE_COLUMNS}
+        heads={COLUMN_COLUMNS}
+        columns={table.columns.map((column) => ({
+          ...column,
+          description: column.description && textOf(column.description),
+        }))}
+        padded
+      />
     </div>
   )
 }

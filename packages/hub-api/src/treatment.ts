@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { CompanyId } from './companies.ts'
 import { ConnectionId } from './connectors.ts'
 import { LAKE_TABLE_NAME_PATTERN, LakeTableName } from './lake-copies.ts'
+import { LocalizedText } from './localized-text.ts'
 import { defineOperation } from './operation.ts'
 import { TestEnd, TestView, TREATMENT_TESTS_MAX, TreatTest } from './treatment-tests.ts'
 
@@ -95,15 +96,15 @@ export const TreatedTable = z.discriminatedUnion('layer', [
     layer: z.literal('silver'),
     name: LakeTableName,
     /** The kit's label of the copied table this one belongs to. */
-    label: z.string(),
+    label: LocalizedText,
     connectionId: ConnectionId,
-    description: z.string(),
+    description: LocalizedText,
     columns: z.array(
       z.object({
         name: z.string(),
         /** The column's type in the treated table; null while a kept column's copied type is not known. */
-        type: z.string().nullable(),
-        description: z.string().nullable(),
+        type: LocalizedText.nullable(),
+        description: LocalizedText.nullable(),
       }),
     ),
     readBy: z.array(TableRef),

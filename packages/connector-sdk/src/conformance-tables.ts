@@ -22,6 +22,7 @@ import { defineTables } from './tables.ts'
 import type { TableReach } from './tables-call.ts'
 import { discoverTables, readTablePage } from './tables-read.ts'
 import { moldTests } from './tables-treated.ts'
+import { portugueseOf } from './text.ts'
 
 /** The double's sender: the kit's request to its `handle`, the answer read as the connector declares its numbers. */
 export function sendTo(connector: Connector, fake: Fake): ProviderSend<TableSendFailure> {
@@ -57,7 +58,11 @@ export async function walkTable(
 ): Promise<readonly Readonly<Record<string, string | null>>[]> {
   const columns =
     table.columns.kind === 'DECLARED'
-      ? table.columns.columns.map(({ name, type, description }) => ({ name, type, description }))
+      ? table.columns.columns.map(({ name, type, description }) => ({
+          name,
+          type,
+          description: description === null ? null : portugueseOf(description),
+        }))
       : (discovered ?? assert.fail(`${table.name} declares its columns for the walk`))
   const rows: Readonly<Record<string, string | null>>[] = []
   let after: TablePosition | null = null
@@ -97,7 +102,7 @@ function walkDeclaration(
       {
         name: 'walk',
         label: operation.label,
-        description: 'A caminhada da conformidade.',
+        description: { 'pt-BR': 'A caminhada da conformidade.', en: 'The conformance walk.' },
         group: operation.subject,
         source: {
           kind: 'OPERATION',

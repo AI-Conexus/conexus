@@ -102,9 +102,12 @@ export const eventos = defineOperation({
   class: 'read',
   subject: 'eventos',
   idempotent: true,
-  summary:
-    'Lista os eventos da agenda principal (título, local, datas, situação e repetição), cancelados inclusive, uma página por chamada; `pageToken` traz a página seguinte, devolvida em `seguinte`, e `updatedMin` traz só o que mudou desde um instante.',
-  label: 'Eventos',
+  summary: {
+    'pt-BR':
+      'Lista os eventos da agenda principal (título, local, datas, situação e repetição), cancelados inclusive, uma página por chamada; `pageToken` traz a página seguinte, devolvida em `seguinte`, e `updatedMin` traz só o que mudou desde um instante.',
+    en: 'Lists the events of the primary calendar (title, location, dates, status and recurrence), cancelled ones included, one page per call; `pageToken` brings the next page, returned in `seguinte`, and `updatedMin` brings only what changed since a given instant.',
+  },
+  label: { 'pt-BR': 'Eventos', en: 'Events' },
   input: z.object({
     pageToken: z.string().min(1).max(4000).optional(),
     maxResults: z.number().int().min(1).max(PAGE_ROWS).optional(),
