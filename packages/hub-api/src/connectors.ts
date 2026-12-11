@@ -78,9 +78,9 @@ export const ConnectorEntry = z.object({
   fields: z.array(
     z.object({
       name: z.string(),
-      label: z.string(),
+      label: LocalizedText,
       maxLength: z.number().int(),
-      help: z.object({ text: z.string(), url: z.url() }),
+      help: z.object({ text: LocalizedText, url: z.url() }),
       visible: z.boolean(),
     }),
   ),

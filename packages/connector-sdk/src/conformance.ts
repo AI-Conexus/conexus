@@ -108,7 +108,14 @@ function assertShown(connector: Connector): void {
   if (connector.auth.kind !== 'client_credentials') return
   for (const [name, field] of Object.entries(connector.auth.fields)) {
     const { text, url } = field.help
-    assert.ok(text.length > 0 && !text.includes('\n'), `${name} has a line of help`)
+    for (const language of TEXT_LANGUAGES) {
+      assert.ok(field.label[language].length > 0, `${name} has a label in ${language}`)
+      const line = text[language]
+      assert.ok(
+        line.length > 0 && !line.includes('\n'),
+        `${name} has a line of help in ${language}`,
+      )
+    }
     assert.ok(URL.canParse(url) && new URL(url).protocol === 'https:', `${name} help url`)
   }
 }

@@ -123,13 +123,19 @@ export function defineConnector<A extends Auth>(
 function assertTextsDeclared(
   connector: Pick<
     Connector,
-    'category' | 'summary' | 'subjects' | 'operations' | 'readDoor' | 'writes' | 'tables'
+    'category' | 'summary' | 'subjects' | 'auth' | 'operations' | 'readDoor' | 'writes' | 'tables'
   > & { id: string },
 ): void {
   assertLocalized(connector.id, 'category', connector.category)
   assertLocalized(connector.id, 'summary', connector.summary)
   for (const [subject, label] of Object.entries(connector.subjects))
     assertLocalized(connector.id, `subjects.${subject}`, label)
+  const { auth } = connector
+  const fields = auth.kind === 'client_credentials' ? Object.entries(auth.fields) : []
+  for (const [name, { label, help }] of fields) {
+    assertLocalized(connector.id, `fields.${name}.label`, label)
+    assertLocalized(connector.id, `fields.${name}.help.text`, help.text)
+  }
   for (const operation of [...declaredOf(connector), ...tableReadsOf(connector.tables)]) {
     assertLocalized(`${connector.id}.${operation.id}`, 'label', operation.label)
     assertLocalized(`${connector.id}.${operation.id}`, 'summary', operation.summary)

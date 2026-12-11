@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { delay, http } from 'msw'
 import { expect, test } from 'vitest'
+import { i18n } from '../../../platform/i18n.ts'
 import { hubServer, refusal, undecided } from '../../../platform/test-hub.tsx'
 import type { Answers, View } from '../test-hub.tsx'
 import {
@@ -59,6 +60,23 @@ test('acesso: a barra de passos, os campos do kit com a ajuda, Desde depois do X
   expect(within(dialog).getByRole('button', { name: 'Continuar' })).toBeTruthy()
   expect(within(dialog).queryByRole('button', { name: 'Ligar e testar' })).toBeNull()
 })
+
+for (const [language, label, help] of [
+  ['en', 'Gateway X-Token', 'Generated on the Gateway Settings screen.'],
+  ['pt-BR', 'X-Token', 'Gerado na tela Configurações Gateway.'],
+] as const) {
+  test(`acesso: o nome e a ajuda de cada campo na língua da tela: ${language}`, async () => {
+    await i18n.changeLanguage(language)
+    open()
+    const dialog = await openForm()
+    expect(within(dialog).getByLabelText(label, { exact: true })).toBeTruthy()
+    const before = within(dialog).getByRole('region', { name: 'Antes de colar' })
+    expect(before.textContent).toContain(`${label}: ${help}`)
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Enviar link' }))
+    expect(await within(dialog).findByRole('checkbox', { name: label })).toBeTruthy()
+    await i18n.changeLanguage('pt-BR')
+  })
+}
 
 test('acesso: só Continuar e o X, sem Cancelar; o X fecha a janela', async () => {
   open()

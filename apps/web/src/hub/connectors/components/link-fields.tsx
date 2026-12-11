@@ -4,6 +4,7 @@ import { ExternalLinkIcon } from 'lucide-react'
 import type { UseFormReturn } from 'react-hook-form'
 import { z } from 'zod'
 import { TextField } from '../../../components/form.tsx'
+import { textOf } from '../../../platform/i18n.ts'
 import { NAME_LABEL, NAME_NEEDED } from '../lake-text.ts'
 
 export const NAME = 'name'
@@ -11,13 +12,16 @@ export const NAME = 'name'
 /** Each field of the connector pasted whole, checked by the length the kit declares. */
 export function fieldsShape(fields: ConnectorEntry['fields']) {
   return Object.fromEntries(
-    fields.map((field) => [
-      field.name,
-      z
-        .string()
-        .min(1, `Cole ${field.label}.`)
-        .max(field.maxLength, `${field.label} passa de ${field.maxLength} letras.`),
-    ]),
+    fields.map((field) => {
+      const label = textOf(field.label)
+      return [
+        field.name,
+        z
+          .string()
+          .min(1, `Cole ${label}.`)
+          .max(field.maxLength, `${label} passa de ${field.maxLength} letras.`),
+      ]
+    }),
   )
 }
 
@@ -36,9 +40,10 @@ export function suggestedName(entry: ConnectorEntry, connections: readonly Conne
 function helpOf(entry: ConnectorEntry) {
   const helps = new Map<string, { text: string; url: string; labels: string[] }>()
   for (const field of entry.fields) {
-    const { text, url } = field.help
+    const { url } = field.help
+    const text = textOf(field.help.text)
     const same = helps.get(`${text}\n${url}`) ?? { text, url, labels: [] }
-    same.labels.push(field.label)
+    same.labels.push(textOf(field.label))
     helps.set(`${text}\n${url}`, same)
   }
   return [...helps.values()]
@@ -50,7 +55,7 @@ export function KeyFields({ fields }: { fields: ConnectorEntry['fields'] }) {
     <TextField
       key={field.name}
       name={field.name}
-      label={field.label}
+      label={textOf(field.label)}
       type={field.visible ? 'text' : 'password'}
       autoComplete="off"
     />

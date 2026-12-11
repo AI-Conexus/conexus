@@ -10,7 +10,11 @@ import { refusals } from './refusals.ts'
 const GATEWAY_SERVICE = '/gateway/v1/mge/service.sbr'
 
 const DEVELOPER_AREA = {
-  text: 'Gerado na Área do Desenvolvedor do Sankhya, no Componente de Integração (Gerar novas chaves).',
+  text: {
+    'pt-BR':
+      'Gerado na Área do Desenvolvedor do Sankhya, no Componente de Integração (Gerar novas chaves).',
+    en: 'Generated in the Sankhya Developer Area, in the Integration Component (Generate new keys).',
+  },
   url: 'https://developer.sankhya.com.br/reference/guia-de-conversao-do-componente-de-integracao-appkey-oauth2',
 } as const
 
@@ -22,18 +26,27 @@ export const sankhya = defineConnector({
   auth: clientCredentials({
     credentialClass: 'SHAREABLE',
     fields: {
-      clientId: { label: 'Client ID', maxLength: 200, help: DEVELOPER_AREA, visible: true },
+      clientId: {
+        label: { 'pt-BR': 'Client ID', en: 'Client ID' },
+        maxLength: 200,
+        help: DEVELOPER_AREA,
+        visible: true,
+      },
       clientSecret: {
-        label: 'Client Secret',
+        label: { 'pt-BR': 'Client Secret', en: 'Client Secret' },
         maxLength: 200,
         help: DEVELOPER_AREA,
         visible: false,
       },
       xToken: {
-        label: 'X-Token',
+        label: { 'pt-BR': 'X-Token', en: 'X-Token' },
         maxLength: 4096,
         help: {
-          text: 'Gerado no Sankhya Om, na tela Configurações Gateway, para o usuário de integração.',
+          text: {
+            'pt-BR':
+              'Gerado no Sankhya Om, na tela Configurações Gateway, para o usuário de integração.',
+            en: 'Generated in Sankhya Om, on the Configurações Gateway screen, for the integration user.',
+          },
           url: 'https://developer.sankhya.com.br/reference/gerando-tokens-de-integração-no-sankhyaom',
         },
         visible: false,

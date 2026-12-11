@@ -38,3 +38,26 @@ test('uma leitura ou escrita sem o nome ou o resumo num dos idiomas é recusada,
     /armazem\.lancarPedido: summary\.pt-BR$/,
   )
 })
+
+test('um campo colado sem o nome ou a ajuda num dos idiomas é recusado, dizendo o campo', () => {
+  const { auth } = armazem
+  assert.ok(auth.kind === 'client_credentials')
+  const { appKey } = auth.fields
+  assert.ok(appKey)
+  function withAppKey(field: NonNullable<typeof appKey>) {
+    return () =>
+      defineConnector({
+        ...armazem,
+        auth: { ...auth, fields: { ...auth.fields, appKey: field } },
+      })
+  }
+  const { help } = appKey
+  assert.throws(
+    withAppKey({ ...appKey, help: { ...help, text: { 'pt-BR': 'Na tela.', en: '' } } }),
+    /armazem: fields\.appKey\.help\.text\.en$/,
+  )
+  assert.throws(
+    withAppKey({ ...appKey, label: { 'pt-BR': ' ', en: 'Application key' } }),
+    /armazem: fields\.appKey\.label\.pt-BR$/,
+  )
+})

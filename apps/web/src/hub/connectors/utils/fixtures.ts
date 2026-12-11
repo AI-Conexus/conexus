@@ -22,23 +22,41 @@ export const SANKHYA = ConnectorEntry.parse({
   fields: [
     {
       name: 'clientId',
-      label: 'Client ID',
+      label: { 'pt-BR': 'Client ID', en: 'Client ID' },
       maxLength: 200,
-      help: { text: 'Gerado na Área do Desenvolvedor.', url: KEYS_GUIDE },
+      help: {
+        text: {
+          'pt-BR': 'Gerado na Área do Desenvolvedor.',
+          en: 'Generated in the Developer Area.',
+        },
+        url: KEYS_GUIDE,
+      },
       visible: true,
     },
     {
       name: 'clientSecret',
-      label: 'Client Secret',
+      label: { 'pt-BR': 'Client Secret', en: 'Client Secret' },
       maxLength: 200,
-      help: { text: 'Gerado na Área do Desenvolvedor.', url: KEYS_GUIDE },
+      help: {
+        text: {
+          'pt-BR': 'Gerado na Área do Desenvolvedor.',
+          en: 'Generated in the Developer Area.',
+        },
+        url: KEYS_GUIDE,
+      },
       visible: false,
     },
     {
       name: 'xToken',
-      label: 'X-Token',
+      label: { 'pt-BR': 'X-Token', en: 'Gateway X-Token' },
       maxLength: 4096,
-      help: { text: 'Gerado na tela Configurações Gateway.', url: `${KEYS_GUIDE}/x-token` },
+      help: {
+        text: {
+          'pt-BR': 'Gerado na tela Configurações Gateway.',
+          en: 'Generated on the Gateway Settings screen.',
+        },
+        url: `${KEYS_GUIDE}/x-token`,
+      },
       visible: false,
     },
   ],

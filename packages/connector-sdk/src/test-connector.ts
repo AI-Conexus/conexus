@@ -236,21 +236,30 @@ export const armazem = defineConnector({
     credentialClass: 'SHAREABLE',
     fields: {
       clientId: {
-        label: 'Client ID',
+        label: { 'pt-BR': 'Client ID', en: 'Client ID' },
         maxLength: 200,
-        help: { text: 'Na área do desenvolvedor.', url: 'https://armazem.test/chaves' },
+        help: {
+          text: { 'pt-BR': 'Na área do desenvolvedor.', en: 'In the developer area.' },
+          url: 'https://armazem.test/chaves',
+        },
         visible: true,
       },
       clientSecret: {
-        label: 'Client Secret',
+        label: { 'pt-BR': 'Client Secret', en: 'Client Secret' },
         maxLength: 200,
-        help: { text: 'Na área do desenvolvedor.', url: 'https://armazem.test/chaves' },
+        help: {
+          text: { 'pt-BR': 'Na área do desenvolvedor.', en: 'In the developer area.' },
+          url: 'https://armazem.test/chaves',
+        },
         visible: false,
       },
       appKey: {
-        label: 'Chave do aplicativo',
+        label: { 'pt-BR': 'Chave do aplicativo', en: 'Application key' },
         maxLength: 200,
-        help: { text: 'Na tela de integrações.', url: 'https://armazem.test/integracoes' },
+        help: {
+          text: { 'pt-BR': 'Na tela de integrações.', en: 'On the integrations screen.' },
+          url: 'https://armazem.test/integracoes',
+        },
         visible: false,
       },
     },

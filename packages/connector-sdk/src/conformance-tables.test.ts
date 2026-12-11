@@ -78,9 +78,12 @@ function listingConnector(list: ListRead) {
       credentialClass: 'SHAREABLE',
       fields: {
         key: {
-          label: 'Key',
+          label: { 'pt-BR': 'Chave', en: 'Key' },
           maxLength: 40,
-          help: { text: 'A chave.', url: 'https://listing.test/keys' },
+          help: {
+            text: { 'pt-BR': 'A chave.', en: 'The key.' },
+            url: 'https://listing.test/keys',
+          },
           visible: false,
         },
       },

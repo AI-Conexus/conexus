@@ -282,7 +282,7 @@ test('o conector sem conta, ou o campo sem ajuda, não compila', () => {
   assert.throws(() => {
     // @ts-expect-error a field's help is required
     const auth = clientCredentials({ ...armazem.auth, fields })
-    return auth.fields.a?.help.text.length
+    return auth.fields.a?.help.text.en
   })
 })
 
