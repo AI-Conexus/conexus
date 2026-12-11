@@ -93,5 +93,16 @@
   "round.unknown": "Da rodada inteira.",
   "round.tables_one": "Da rodada inteira, com a única tabela dela.",
   "round.tables_other": "Da rodada inteira, com as {{count}} tabelas dela.",
-  "round.tables_zero": "Da rodada inteira, com as {{count}} tabelas dela."
+  "round.tables_zero": "Da rodada inteira, com as {{count}} tabelas dela.",
+  "newFolder.button": "Nova pasta",
+  "newFolder.lead": "Em {{layer}}. A pasta entra no nome das tabelas dela.",
+  "newFolder.name": "Nome",
+  "newFolder.inside": "Dentro de",
+  "newFolder.secondLevel": "Já é o segundo nível",
+  "newFolder.placeholderName": "nome",
+  "newFolder.effect": "As tabelas daqui vão se chamar <fact>{{name}}</fact>",
+  "newFolder.create": "Criar pasta",
+  "newFolder.nameRequired": "Dê um nome à pasta.",
+  "newFolder.unconfirmedWhat": "a pasta",
+  "newFolder.unconfirmedNext": "Veja as pastas antes de criar de novo."
 }

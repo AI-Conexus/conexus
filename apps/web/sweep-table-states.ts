@@ -10,6 +10,7 @@ import {
 import { failure, ok } from './layout-harness.ts'
 import { SANKHYA } from './src/hub/connectors/utils/test-fixtures.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
+import { FOLDER_STATES } from './sweep-folder-states.ts'
 import type { State } from './sweep-kit.ts'
 import { waitFor } from './sweep-kit.ts'
 import { MEMBER, OWNER, PROJECT_ID, projectsPage } from './sweep-replies.ts'
@@ -132,4 +133,5 @@ export const LAYER_STATES: State[] = [
     settle: (p) => waitFor(p, 'Seu papel ainda não lê nenhuma tabela.'),
   },
   ...TREATMENT_STATES,
+  ...FOLDER_STATES,
 ]

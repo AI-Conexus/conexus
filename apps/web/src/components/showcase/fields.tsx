@@ -1,6 +1,8 @@
+import { LakeFolder } from '@conexus/hub-api'
 import { PlusIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { z } from 'zod'
+import { FolderPicker } from '../folder-picker.tsx'
 import { CodeField, Form, FormAlert, TextField, useSchemaForm } from '../form.tsx'
 import { SearchField } from '../search-field.tsx'
 import { Button } from '../ui/button.tsx'
@@ -25,6 +27,7 @@ import {
 import { Label } from '../ui/label.tsx'
 import type { PickerMore, PickerRead } from '../ui/picker.tsx'
 import { matches, Picker, SEARCH_FROM } from '../ui/picker.tsx'
+import { RadioGroup, RadioGroupItem } from '../ui/radio-group.tsx'
 import { ChoiceSelect } from '../ui/select.tsx'
 import { Slider } from '../ui/slider.tsx'
 import { Switch } from '../ui/switch.tsx'
@@ -168,6 +171,43 @@ export const FIELDS: readonly ShowcaseEntry[] = [
       ['disabled', () => <Checkbox aria-label="Receber avisos" disabled />],
     ],
   ),
+  entry(
+    'radio-group.tsx',
+    'Campos',
+    'Escolher uma entre poucas, todas à vista.',
+    () => (
+      <RadioGroup aria-label="Aviso" defaultValue="email">
+        <RadioGroupItem aria-label="Por e-mail" value="email" />
+        <RadioGroupItem aria-label="Na tela" value="screen" />
+      </RadioGroup>
+    ),
+    [
+      [
+        'disabled',
+        () => (
+          <RadioGroup aria-label="Aviso">
+            <RadioGroupItem aria-label="Por e-mail" value="email" disabled />
+          </RadioGroup>
+        ),
+      ],
+    ],
+  ),
+  entry('folder-picker.tsx', 'Campos', 'Escolher a pasta de uma tabela numa camada.', () => (
+    <FolderPicker
+      label="Para onde"
+      choices={[
+        { folder: null, name: 'Prata, sem pasta', depth: 0 },
+        {
+          folder: LakeFolder.parse('vendas__norte'),
+          name: 'norte',
+          depth: 2,
+          refusal: 'Já é o segundo nível',
+        },
+      ]}
+      value={null}
+      onValueChange={() => undefined}
+    />
+  )),
   entry(
     'switch.tsx',
     'Campos',

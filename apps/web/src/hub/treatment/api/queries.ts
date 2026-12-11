@@ -1,9 +1,18 @@
-import type { CompanyId, TreatedTables, TreatmentModelId } from '@conexus/hub-api'
+import type {
+  CompanyId,
+  LakeLayer,
+  LakeTableName,
+  TreatedTables,
+  TreatmentModelId,
+} from '@conexus/hub-api'
 import {
   approveTreatmentVersion,
   getTreatmentModel,
+  listLakeFolders,
   listLakeTables,
+  listTableReaders,
   listTreatedTables,
+  moveLakeTable,
   proposeTreatment,
   proposeTreatmentVersion,
   runTreatmentNow,
@@ -43,6 +52,17 @@ export function copiedTablesQuery(companyId: CompanyId) {
   return queryOptions(hubQuery(listLakeTables, { params: { companyId } }))
 }
 
+/** A layer's folders, for the choice of where a table goes. */
+export function tableFoldersQuery(companyId: CompanyId, layer: LakeLayer) {
+  return queryOptions(hubQuery(listLakeFolders, { params: { companyId, layer } }))
+}
+
+/** The treatments a move of the table rewrites. */
+export function tableReadersQuery(companyId: CompanyId, layer: LakeLayer, table: LakeTableName) {
+  return queryOptions(hubQuery(listTableReaders, { params: { companyId, layer, table } }))
+}
+
+export const sendTableMove = hubMutation(moveLakeTable)
 export const sendTreatmentRun = hubMutation(runTreatmentNow)
 export const sendTreatmentStop = hubMutation(stopTreatmentRun)
 export const sendProposal = hubMutation(proposeTreatment)

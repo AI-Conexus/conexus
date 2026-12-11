@@ -37,7 +37,7 @@ const MATRIZ = {
   account: null,
 } as const
 
-const MODEL_ID = '33333333-3333-4333-8333-333333333333'
+export const MODEL_ID = '33333333-3333-4333-8333-333333333333'
 const AT = '2026-11-26T17:05:00.000Z'
 
 /** The tests a version of Venda runs, with the longest words a test can show. */
@@ -203,7 +203,7 @@ const NOTICES = {
   next: { kind: 'END' },
 } satisfies z.input<(typeof listNotifications)['success']['body']>
 
-function withTreatments() {
+export function withTreatments() {
   return {
     ...OWNER,
     ...projectsPage(COMPANY.id),
@@ -232,24 +232,6 @@ export const TREATMENT_STATES: State[] = [
     path: `${PAGE}?layer=treated`,
     replies: withTreatments(),
     settle: (p) => waitFor(p, '2 tabelas'),
-  },
-  {
-    name: 'Dados, uma pasta da Prata com tabelas',
-    path: `${PAGE}?layer=treated&folder=sankhya`,
-    replies: withTreatments(),
-    settle: (p) => waitFor(p, 'silver.sankhya__pedidos'),
-  },
-  {
-    name: 'Dados, uma pasta vazia',
-    path: `${PAGE}?layer=treated&folder=vendas__regiao_com_o_nome_mais_comprido_da_empresa`,
-    replies: withTreatments(),
-    settle: (p) => waitFor(p, 'Pasta vazia'),
-  },
-  {
-    name: 'Dados, uma pasta do Bronze',
-    path: `${PAGE}?folder=sankhya`,
-    replies: withTreatments(),
-    settle: (p) => waitFor(p, 'bronze.sankhya__notas'),
   },
   {
     name: 'Dados, a camada Ouro com a versão ligada e a proposta',

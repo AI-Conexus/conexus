@@ -1,7 +1,12 @@
 import type { CompanyId, LakeLayer, LakeTableId, LakeTableSummary } from '@conexus/hub-api'
-import { listLakeFolders, listLakeTableRuns, listLakeTables } from '@conexus/hub-api'
+import {
+  createLakeFolder,
+  listLakeFolders,
+  listLakeTableRuns,
+  listLakeTables,
+} from '@conexus/hub-api'
 import { queryOptions } from '@tanstack/react-query'
-import { hubQuery } from '../../../platform/hub.ts'
+import { hubMutation, hubQuery } from '../../../platform/hub.ts'
 
 const WHILE_RUNNING = 5_000
 /** The copies' clock opens a round at its time; the screen asks this long after. */
@@ -38,6 +43,8 @@ export function lakeTablesListQuery(companyId: CompanyId) {
 export function lakeFoldersQuery(companyId: CompanyId, layer: LakeLayer) {
   return hubQuery(listLakeFolders, { params: { companyId, layer } })
 }
+
+export const sendLakeFolder = hubMutation(createLakeFolder)
 
 /**
  * The rounds of the copy that carried one table, read again every 5 s while one runs: in its own

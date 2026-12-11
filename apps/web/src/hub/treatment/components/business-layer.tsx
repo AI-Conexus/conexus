@@ -13,6 +13,7 @@ import { useMay } from '../utils/may.ts'
 import { isBad, rowText } from '../utils/quality-sentences.ts'
 import { activeLine, proposalLine } from '../utils/run-sentences.ts'
 import { Approve } from './approve.tsx'
+import { RowMenu } from './move-table.tsx'
 import { NewTreatment } from './new-treatment.tsx'
 
 type Model = Extract<TreatedTable, { layer: 'gold' }>
@@ -67,8 +68,9 @@ function Waiting({ companyId, model }: { companyId: CompanyId; model: Model }) {
 function columnsOf(
   companyId: CompanyId,
   tables: readonly TreatedTable[],
+  mayMove: boolean,
 ): readonly LayerColumn<Model>[] {
-  return [
+  const columns: LayerColumn<Model>[] = [
     {
       id: 'treatment',
       header: null,
@@ -83,6 +85,15 @@ function columnsOf(
       cell: (model) => <Waiting companyId={companyId} model={model} />,
     },
   ]
+  if (!mayMove) return columns
+  const menu: LayerColumn<Model> = {
+    id: 'move',
+    header: null,
+    width: 'lg:w-16',
+    align: 'right',
+    cell: (model) => <RowMenu companyId={companyId} layer="gold" table={model.name} />,
+  }
+  return [...columns, menu]
 }
 
 /** The **Ouro** layer, or one of its folders: the treatments, each with its bound version and the proposal that waits for the yes. */
@@ -111,7 +122,7 @@ export function BusinessLayer({ companyId, level }: { companyId: CompanyId; leve
         label={layerName('gold')}
         folders={level.folders}
         rows={models}
-        columns={columnsOf(companyId, treated.data.tables)}
+        columns={columnsOf(companyId, treated.data.tables, may.manageDataGrants)}
         rowKey={(model) => model.id}
         rowHref={(model) =>
           router.buildLocation({

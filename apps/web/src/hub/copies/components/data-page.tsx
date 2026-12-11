@@ -1,5 +1,6 @@
 import type { CompanyId, LakeFolder, LakeLayer } from '@conexus/hub-api'
 import { Link } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import type { LayerFolder, LayerLevel } from '../../../components/layer-list.tsx'
 import { LayerList } from '../../../components/layer-list.tsx'
@@ -25,6 +26,7 @@ import { AppsLayer } from './apps-layer.tsx'
 import { LakeList } from './lake-list.tsx'
 import type { BronzeSources, LayerFolders } from './layer-folders.tsx'
 import { useFolderRows, useLayerFolders } from './layer-folders.tsx'
+import { NewFolder } from './new-folder.tsx'
 
 function NoSystem({ companyId }: { companyId: CompanyId }) {
   return (
@@ -186,6 +188,7 @@ function FolderHeader(props: {
   layer: LakeLayer
   folder: LakeFolder
   folders: LayerFolders
+  actions: ReactNode
 }) {
   const { companyId, layer, folder, folders } = props
   function nameOf(step: LakeFolder) {
@@ -215,6 +218,7 @@ function FolderHeader(props: {
         />
       }
       title={name ?? <Skeleton className="h-7 w-48" />}
+      actions={props.actions}
     />
   )
 }
@@ -224,15 +228,27 @@ function LakePage(props: { companyId: CompanyId; layer: LakeLayer; folder: LakeF
   const { companyId, layer, folder } = props
   const may = useMay()
   const folders = useLayerFolders(companyId, layer)
+  // A folder goes at the layer's top or inside a first-level one; Bronze's folders are its sources.
+  const newFolder = layer !== 'bronze' &&
+    may.manageDataGrants &&
+    (folder === null || stepsOf(folder).length === 1) && (
+      <NewFolder key={folder ?? layer} companyId={companyId} layer={layer} inside={folder} />
+    )
   return (
     <>
       {folder === null ? (
         <>
-          <DataHeader companyId={companyId} />
+          <DataHeader companyId={companyId} actions={newFolder} />
           <LayerHeading layer={layer} />
         </>
       ) : (
-        <FolderHeader companyId={companyId} layer={layer} folder={folder} folders={folders} />
+        <FolderHeader
+          companyId={companyId}
+          layer={layer}
+          folder={folder}
+          folders={folders}
+          actions={newFolder}
+        />
       )}
       {layer !== 'bronze' && !may.proposeTreatment ? (
         <NoTableOfRole />
@@ -243,20 +259,23 @@ function LakePage(props: { companyId: CompanyId; layer: LakeLayer; folder: LakeF
   )
 }
 
-function DataHeader({ companyId }: { companyId: CompanyId }) {
+function DataHeader({ companyId, actions }: { companyId: CompanyId; actions?: ReactNode }) {
   const { t } = useTranslation('explorer')
   return (
     <PageHeader
       title={i18n.t('copies:title')}
       description={<p className="max-w-message text-text-2">{i18n.t('copies:intro')}</p>}
       actions={
-        <Link
-          to="/companies/$companyId/data/explorer"
-          params={{ companyId }}
-          className={buttonVariants()}
-        >
-          {t('title')}
-        </Link>
+        <>
+          {actions}
+          <Link
+            to="/companies/$companyId/data/explorer"
+            params={{ companyId }}
+            className={buttonVariants()}
+          >
+            {t('title')}
+          </Link>
+        </>
       }
     />
   )

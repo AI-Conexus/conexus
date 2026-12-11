@@ -93,5 +93,16 @@
   "round.unknown": "Of the whole run.",
   "round.tables_one": "Of the whole run, with its only table.",
   "round.tables_other": "Of the whole run, with its {{count}} tables.",
-  "round.tables_zero": "Of the whole run, with its {{count}} tables."
+  "round.tables_zero": "Of the whole run, with its {{count}} tables.",
+  "newFolder.button": "New folder",
+  "newFolder.lead": "In {{layer}}. The folder becomes part of its tables’ names.",
+  "newFolder.name": "Name",
+  "newFolder.inside": "Inside",
+  "newFolder.secondLevel": "Already the second level",
+  "newFolder.placeholderName": "name",
+  "newFolder.effect": "Tables here will be named <fact>{{name}}</fact>",
+  "newFolder.create": "Create folder",
+  "newFolder.nameRequired": "Give the folder a name.",
+  "newFolder.unconfirmedWhat": "the folder",
+  "newFolder.unconfirmedNext": "Check the folders before creating it again."
 }

@@ -1,0 +1,197 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { HttpResponse } from 'msw'
+import { expect, test } from 'vitest'
+import { hubServer, refusal } from '../../../platform/test-hub.tsx'
+import {
+  LIST,
+  listOf,
+  MODEL_ID,
+  modelOf,
+  notas,
+  openTreatment,
+  refused,
+  SANKHYA_FOLDER,
+  venda,
+} from '../test-hub.tsx'
+import { reader } from '../test-hub-moves.tsx'
+
+// Mover: the new name, who reads after it, the treatments it rewrites and its refusals (#2145).
+const server = hubServer()
+
+const VIEW = {
+  list: listOf({ tables: [notas(), notas({ name: 'vendas__pedidos' })] }),
+}
+
+async function openMove() {
+  await screen.findByRole('navigation', { name: 'Dados' })
+  const main = within(screen.getByRole('main'))
+  fireEvent.click(await main.findByRole('button', { name: 'Mais ações de silver.sankhya__notas' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Mover para outra pasta' }))
+  return within(await screen.findByRole('dialog', { name: 'Mover tabela' }))
+}
+
+type Dialog = Awaited<ReturnType<typeof openMove>>
+
+function moveButton(dialog: Dialog) {
+  return dialog.getByRole<HTMLButtonElement>('button', { name: 'Mover' })
+}
+
+async function choose(dialog: Dialog, name: string) {
+  fireEvent.click(await dialog.findByRole('radio', { name }))
+}
+
+const WARNING = 'Cada um ganha uma versão nova, só com o nome da tabela trocado, aprovada por você.'
+
+test('Mover para vendas mostra o nome novo e quem passa a ler', async () => {
+  openTreatment(server, { path: SANKHYA_FOLDER, view: VIEW })
+  const dialog = await openMove()
+  expect(moveButton(dialog).disabled).toBe(true)
+  await choose(dialog, 'vendas')
+  await waitFor(() => expect(moveButton(dialog).disabled).toBe(false))
+  const said = screen.getByRole('dialog').textContent
+  expect(said).toContain('O nome passa de silver.sankhya__notas para silver.vendas__notas.')
+  expect(said).toContain(
+    'Quem lê vendas passa a ler esta tabela. Quem lia só por sankhya deixa de ler. Marcas na própria tabela vão junto.',
+  )
+})
+
+test('sair de toda pasta diz só quem deixa de ler e as marcas', async () => {
+  openTreatment(server, { path: SANKHYA_FOLDER, view: VIEW })
+  const dialog = await openMove()
+  await choose(dialog, 'Prata, sem pasta')
+  const said = screen.getByRole('dialog').textContent
+  expect(said).toContain(
+    'Quem lia só por sankhya deixa de ler. Marcas na própria tabela vão junto.',
+  )
+  expect(said).not.toContain('passa a ler')
+})
+
+test('o aviso nomeia quem lê, com o link para o tratamento', async () => {
+  openTreatment(server, { path: SANKHYA_FOLDER, view: { ...VIEW, readers: [reader('metas')] } })
+  const dialog = await openMove()
+  expect(await dialog.findByText(WARNING)).toBeTruthy()
+  expect(dialog.getByRole('link', { name: 'gold.metas' }).getAttribute('href')).toBe(
+    `${LIST}/business/${MODEL_ID}`,
+  )
+})
+
+test('sem quem leia, não há aviso', async () => {
+  openTreatment(server, { path: SANKHYA_FOLDER, view: VIEW })
+  const dialog = await openMove()
+  await choose(dialog, 'vendas')
+  await waitFor(() => expect(moveButton(dialog).disabled).toBe(false))
+  expect(dialog.queryByText(WARNING)).toBeNull()
+})
+
+test('Mover espera a lista de quem lê', async () => {
+  const held = Promise.withResolvers<void>()
+  openTreatment(server, {
+    path: SANKHYA_FOLDER,
+    view: VIEW,
+    answers: {
+      readers: async () => {
+        await held.promise
+        return HttpResponse.json([])
+      },
+    },
+  })
+  const dialog = await openMove()
+  await choose(dialog, 'vendas')
+  expect(moveButton(dialog).disabled).toBe(true)
+  held.resolve()
+  await waitFor(() => expect(moveButton(dialog).disabled).toBe(false))
+})
+
+test('a lista de quem lê que não carrega oferece Tentar de novo, e Mover fica desligado', async () => {
+  let fail = true
+  openTreatment(server, {
+    path: SANKHYA_FOLDER,
+    view: VIEW,
+    answers: { readers: () => (fail ? refusal('DATABASE_UNAVAILABLE') : undefined) },
+  })
+  const dialog = await openMove()
+  await choose(dialog, 'vendas')
+  const retry = await dialog.findByRole('button', { name: 'Tentar de novo' })
+  expect(moveButton(dialog).disabled).toBe(true)
+  fail = false
+  fireEvent.click(retry)
+  await waitFor(() => expect(moveButton(dialog).disabled).toBe(false))
+})
+
+test('as duas recusas em palavras: o tratamento que não dá para reescrever é nomeado', async () => {
+  openTreatment(server, {
+    path: SANKHYA_FOLDER,
+    view: { ...VIEW, readers: [reader('metas')] },
+    answers: { move: () => refused('LAKE_TABLE_MOVE_UNREWRITABLE', { table: 'gold.metas' }) },
+  })
+  const dialog = await openMove()
+  await choose(dialog, 'vendas')
+  await waitFor(() => expect(moveButton(dialog).disabled).toBe(false))
+  fireEvent.click(moveButton(dialog))
+  const alert = within(await dialog.findByRole('alert'))
+  expect(alert.getByRole('link', { name: 'gold.metas' })).toBeTruthy()
+  expect(screen.getByRole('alert').textContent).toContain(
+    'Um tratamento escreve uma coluna com a camada e a tabela',
+  )
+  expect(screen.getByRole('dialog', { name: 'Mover tabela' })).toBeTruthy()
+})
+
+test('as duas recusas em palavras: um tratamento rodando', async () => {
+  openTreatment(server, {
+    path: SANKHYA_FOLDER,
+    view: VIEW,
+    answers: { move: () => refused('LAKE_TABLE_MOVE_TREATING') },
+  })
+  const dialog = await openMove()
+  await choose(dialog, 'vendas')
+  await waitFor(() => expect(moveButton(dialog).disabled).toBe(false))
+  fireEvent.click(moveButton(dialog))
+  expect((await dialog.findByRole('alert')).textContent).toContain(
+    'Um tratamento está rodando. Mova a tabela quando ele terminar.',
+  )
+})
+
+test('depois de mover, a página segue o nome', async () => {
+  const { history, sent } = openTreatment(server, {
+    path: `${LIST}/treated/sankhya__notas`,
+    view: VIEW,
+  })
+  await screen.findByRole('navigation', { name: 'Dados' })
+  const main = within(screen.getByRole('main'))
+  fireEvent.click(await main.findByRole('button', { name: 'Mover' }))
+  const dialog = within(await screen.findByRole('dialog', { name: 'Mover tabela' }))
+  await choose(dialog, 'vendas')
+  await waitFor(() => expect(moveButton(dialog).disabled).toBe(false))
+  const before = history.length
+  fireEvent.click(moveButton(dialog))
+  await waitFor(() => expect(history.location.pathname).toBe(`${LIST}/treated/vendas__notas`))
+  expect(history.length).toBe(before)
+  expect(sent.map((one) => one.body)).toEqual([{ folder: 'vendas' }])
+  expect(
+    await screen.findByText('Tabela movida. Agora se chama silver.vendas__notas.'),
+  ).toBeTruthy()
+})
+
+test('a página de um tratamento tem Mover e fica no endereço depois dele', async () => {
+  const { history, sent } = openTreatment(server, {
+    path: `${LIST}/business/${MODEL_ID}`,
+    view: {
+      list: listOf({ tables: [venda()] }),
+      made: { gold: ['vendas'] },
+      models: { [MODEL_ID]: modelOf() },
+    },
+  })
+  await screen.findByRole('navigation', { name: 'Dados' })
+  const main = within(screen.getByRole('main'))
+  fireEvent.click(await main.findByRole('button', { name: 'Mover' }))
+  const dialog = within(await screen.findByRole('dialog', { name: 'Mover tabela' }))
+  expect(screen.getByRole('dialog').textContent).toContain(
+    'gold.venda, dentro de Ouro. Mover muda o nome da tabela.',
+  )
+  await choose(dialog, 'vendas')
+  await waitFor(() => expect(moveButton(dialog).disabled).toBe(false))
+  fireEvent.click(moveButton(dialog))
+  expect(await screen.findByText('Tabela movida. Agora se chama gold.vendas__venda.')).toBeTruthy()
+  expect(history.location.pathname).toBe(`${LIST}/business/${MODEL_ID}`)
+  expect(sent.map((one) => one.body)).toEqual([{ folder: 'vendas' }])
+})

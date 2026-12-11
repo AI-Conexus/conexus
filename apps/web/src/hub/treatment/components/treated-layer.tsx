@@ -16,12 +16,17 @@ import { isOpen, sendTreatmentRun, useTreatedTables } from '../api/queries.ts'
 import { useMay } from '../utils/may.ts'
 import { isBad, rowText } from '../utils/quality-sentences.ts'
 import { runTopText } from '../utils/run-sentences.ts'
+import { RowMenu } from './move-table.tsx'
 import { StopRun } from './treatment-stop.tsx'
 
 type Treated = Extract<TreatedTable, { layer: 'silver' }>
 
-function columnsOf(tables: TreatedTables['tables']): readonly LayerColumn<Treated>[] {
-  return [
+function columnsOf(
+  companyId: CompanyId,
+  tables: TreatedTables['tables'],
+  mayMove: boolean,
+): readonly LayerColumn<Treated>[] {
+  const columns: LayerColumn<Treated>[] = [
     {
       id: 'table',
       header: null,
@@ -39,6 +44,15 @@ function columnsOf(tables: TreatedTables['tables']): readonly LayerColumn<Treate
       ),
     },
   ]
+  if (!mayMove) return columns
+  const menu: LayerColumn<Treated> = {
+    id: 'move',
+    header: null,
+    width: 'lg:w-16',
+    align: 'right',
+    cell: (table) => <RowMenu companyId={companyId} layer="silver" table={table.name} />,
+  }
+  return [...columns, menu]
 }
 
 /** Tratar agora, and Parar beside it while a run is open; a request the Hub refuses says its sentence. */
@@ -105,7 +119,7 @@ export function TreatedLayer({ companyId, level }: { companyId: CompanyId; level
         label={layerName('silver')}
         folders={level.folders}
         rows={rows}
-        columns={columnsOf(tables)}
+        columns={columnsOf(companyId, tables, may.manageDataGrants)}
         rowKey={(table) => table.name}
         rowHref={(table) =>
           router.buildLocation({

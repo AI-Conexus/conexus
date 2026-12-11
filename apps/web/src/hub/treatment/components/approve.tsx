@@ -10,7 +10,7 @@ import { i18n, textOf } from '../../../platform/i18n.ts'
 import { sendApproval, useTreatedTables } from '../api/queries.ts'
 import { useMay } from '../utils/may.ts'
 import { levelName, matchSentence, testName } from '../utils/quality-sentences.ts'
-import { refText } from '../utils/run-sentences.ts'
+import { refText, renamedNames } from '../utils/run-sentences.ts'
 
 /** The SQL of a version, read-only, line by line; `label` names it where it is not the version's own. */
 export function Sql({
@@ -83,6 +83,17 @@ function Control({ test }: { test: Extract<VersionView['tests'][number], { kind:
   )
 }
 
+/** What the dialog says above the SQL: what changed since it opened, what a move wrote, and the effect. */
+function leadOf(changed: boolean, renamed: VersionView['renamed']): string {
+  return [
+    changed && i18n.t('treatment:approve.proposalChanged'),
+    renamed !== undefined && i18n.t('treatment:approve.renamed', renamedNames(renamed)),
+    i18n.t('treatment:approve.effect'),
+  ]
+    .filter(Boolean)
+    .join(' ')
+}
+
 function titleOf(name: string, version: VersionView | null): string {
   return version === null
     ? `${i18n.t('treatment:approve.button')} ${name}?`
@@ -142,11 +153,7 @@ export function Approve(props: {
         <AlertDialogContent
           title={titleOf(name, shown)}
           size="page"
-          description={
-            changed
-              ? `${i18n.t('treatment:approve.proposalChanged')} ${i18n.t('treatment:approve.effect')}`
-              : i18n.t('treatment:approve.effect')
-          }
+          description={leadOf(changed, shown?.renamed)}
         >
           {shown !== null && (
             <>
