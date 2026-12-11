@@ -8,15 +8,18 @@ type Engine = z.infer<typeof Engine>
 export type EngineSwitches = {
   /** The database under this Sankhya, which decides what each engine probe answers. */
   engine: Engine
-  /** The version an Oracle one says it is, in place of its engine's own. */
-  oracleVersion: string | null
+  /** The version rows an Oracle one answers, in place of its engine's own. */
+  oracleVersions: readonly string[] | null
+  /** What `@@VERSION` answers on a SQL Server one, in place of its own. */
+  sqlServerVersion: string | null
   /** The next queries are refused with status "0", this many times; each is counted down. */
   refusedReads: number
 }
 
 export const ORACLE_19: Readonly<EngineSwitches> = {
   engine: 'ORACLE',
-  oracleVersion: null,
+  oracleVersions: null,
+  sqlServerVersion: null,
   refusedReads: 0,
 }
 
@@ -26,15 +29,17 @@ const SQL_SERVER_VERSION = 'Microsoft SQL Server 2019 (invented by the double)'
 const ENGINE_REFUSAL = 'Consulta que este banco não roda (invented by the double)'
 
 /** The statements that ask which database this is; undefined for any other, null when this database refuses it. */
-function probed(sql: string, { engine, oracleVersion }: EngineSwitches) {
+function probed(sql: string, { engine, oracleVersions, sqlServerVersion }: EngineSwitches) {
   if (/ FROM DUAL OFFSET 0 ROWS FETCH NEXT 1 ROWS ONLY$/.test(sql))
-    return engine === 'ORACLE' ? { name: 'N', value: 1 } : null
+    return engine === 'ORACLE' ? { name: 'N', values: [1] } : null
   if (sql === 'SELECT @@VERSION AS V')
-    return engine === 'SQL_SERVER' ? { name: 'V', value: SQL_SERVER_VERSION } : null
+    return engine === 'SQL_SERVER'
+      ? { name: 'V', values: [sqlServerVersion ?? SQL_SERVER_VERSION] }
+      : null
   if (/ FROM PRODUCT_COMPONENT_VERSION$/.test(sql))
     return engine === 'SQL_SERVER'
       ? null
-      : { name: 'V', value: oracleVersion ?? ORACLE_VERSIONS[engine] }
+      : { name: 'V', values: oracleVersions ?? [ORACLE_VERSIONS[engine]] }
   return undefined
 }
 
@@ -56,7 +61,7 @@ export function databaseAnswer(
   if (answered === null) return envelope(service, '0', undefined, ENGINE_REFUSAL)
   return envelope(service, '1', {
     fieldsMetadata: [{ name: answered.name }],
-    rows: [[answered.value]],
+    rows: answered.values.map((value) => [value]),
     burstLimit: false,
   })
 }

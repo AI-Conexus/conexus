@@ -4,8 +4,7 @@ import { i18n } from '../../../platform/i18n.ts'
 import { hubServer } from '../../../platform/test-hub.tsx'
 import type { Answers, View } from '../test-hub.tsx'
 import { fill, mark, next, openForm, openIntegrations, toChoose, viewOf } from '../test-hub.tsx'
-import { readyLake } from '../utils/lake-fixtures.ts'
-import { NOT_SERVED, NOT_SERVED_EN, NOT_SERVED_PT } from '../utils/lake-not-served-fixtures.ts'
+import { NOT_SERVED, NOT_SERVED_EN, NOT_SERVED_PT, readyLake } from '../utils/lake-fixtures.ts'
 
 const server = hubServer()
 

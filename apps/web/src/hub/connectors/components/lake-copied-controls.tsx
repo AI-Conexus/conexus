@@ -24,7 +24,7 @@ import { StopDialog } from './lake-read-again.tsx'
 import { SinceField } from './since-field.tsx'
 
 export function Controls(props: {
-  /** False: the copy cannot read the source, so only "Salvar" is left, to unmark. */
+  /** False: the copy cannot read the source, so only "Salvar" is left, to unmark, for who may. */
   served: boolean
   editable: boolean
   interval: LakeInterval
@@ -50,7 +50,7 @@ export function Controls(props: {
       {SAVE}
     </Button>
   )
-  if (!props.served) return <div className="flex flex-wrap gap-md">{save}</div>
+  if (!props.served) return props.editable && <div className="flex flex-wrap gap-md">{save}</div>
   if (!props.editable) {
     return (
       <div className="flex flex-wrap items-center gap-md">

@@ -4,8 +4,13 @@ import { afterEach, expect, test } from 'vitest'
 import { i18n } from '../../../platform/i18n.ts'
 import { hubServer } from '../../../platform/test-hub.tsx'
 import { openTables } from '../test-lake.tsx'
-import { copiedLake, readyLake } from '../utils/lake-fixtures.ts'
-import { NOT_SERVED, NOT_SERVED_EN, NOT_SERVED_PT } from '../utils/lake-not-served-fixtures.ts'
+import {
+  copiedLake,
+  NOT_SERVED,
+  NOT_SERVED_EN,
+  NOT_SERVED_PT,
+  readyLake,
+} from '../utils/lake-fixtures.ts'
 import { isMarked } from '../utils/lake-pick.ts'
 
 // A connection whose source the copy cannot read (#1945, criterion 9).
@@ -86,5 +91,6 @@ test('quem não gerencia cópias vê o aviso, as caixas desligadas e quem pode',
   expect(within(section).getByText(ONLY)).toBeTruthy()
   const box = within(section).getByRole('checkbox', { name: 'Parceiros' })
   expect(box.hasAttribute('data-disabled')).toBe(true)
+  expect(within(section).queryByRole('button', { name: 'Salvar' })).toBeNull()
   expectNoRounds(section)
 })

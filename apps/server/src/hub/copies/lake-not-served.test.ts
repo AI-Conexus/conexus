@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 import { test } from 'node:test'
+import { setTimeout } from 'node:timers/promises'
+import { SANKHYA_ONE_TABLE } from '../connectors/test-copy-source.ts'
 import { codeOf } from '../identity/test-library.ts'
 import type { LakeCopyOn } from './test-lake-copy.ts'
 import { counts, DAILY, finished, lakeCopyOn, NOTAS, PARCEIROS, runsOf } from './test-lake-copy.ts'
@@ -11,7 +13,7 @@ const REASON = {
   en: 'This Sankhya runs on SQL Server; the copy reads only Oracle 12c or later.',
 }
 
-async function database(on: LakeCopyOn, banco: 'ORACLE' | 'SQL_SERVER') {
+async function database(on: LakeCopyOn, banco: 'ORACLE' | 'ORACLE_11G' | 'SQL_SERVER') {
   const request = new Request('http://sankhya.test/__teste/banco', {
     method: 'POST',
     body: JSON.stringify({ banco }),
@@ -133,4 +135,19 @@ test('num Oracle que serve, a lista pergunta o banco uma vez só, antes do dicio
   assert.match(sql[0] ?? '', /FROM DUAL OFFSET 0 ROWS/)
   assert.ok(sql.length > 1)
   for (const body of sql.slice(1)) assert.match(body, /TDDTAB/)
+})
+
+test('o prazo da leitura conta as sondas: três perguntas lentas, cada uma no prazo, ainda dizem por quê', async (t) => {
+  let delayMs = 0
+  const real = globalThis.fetch
+  t.mock.method(globalThis, 'fetch', async (...asked: Parameters<typeof fetch>) => {
+    await setTimeout(delayMs)
+    return real(...asked)
+  })
+  const on = await lakeCopyOn(t, { catalog: SANKHYA_ONE_TABLE })
+  const connection = await on.linked()
+  await database(on, 'ORACLE_11G')
+  // The test Hub gives a call 1 s. Three of these pass 2 s, the login's and the dictionary's share.
+  delayMs = 800
+  assert.equal(on.viewOf(await on.get(connection)).lake.kind, 'NOT_SERVED')
 })

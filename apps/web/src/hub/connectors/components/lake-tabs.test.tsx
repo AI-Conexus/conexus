@@ -6,8 +6,7 @@ import { hubServer } from '../../../platform/test-hub.tsx'
 import { connectionsHub, mount, pageOf, viewOf } from '../test-hub.tsx'
 import { MATRIZ } from '../test-lake.tsx'
 import { connectionOf, MERCADO_LIVRE } from '../utils/fixtures.ts'
-import { copiedLake, NO_LAKE, readyLake } from '../utils/lake-fixtures.ts'
-import { NOT_SERVED } from '../utils/lake-not-served-fixtures.ts'
+import { copiedLake, NO_LAKE, NOT_SERVED, readyLake } from '../utils/lake-fixtures.ts'
 
 const server = hubServer()
 

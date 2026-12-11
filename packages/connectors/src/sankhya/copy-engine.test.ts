@@ -62,7 +62,7 @@ test('um Oracle novo que recusou uma pergunta não vira antigo: a versão lida �
   for (const version of [null, '12.2.0.1.0']) {
     const answered = await asked((fake) => {
       fake.switches.refusedReads = 1
-      fake.switches.oracleVersion = version
+      fake.switches.oracleVersions = version === null ? null : [version]
     })
     assert.deepEqual(answered, { served: { kind: 'UNKNOWN' }, calls: 3 }, String(version))
   }
@@ -72,6 +72,22 @@ test('um Oracle 11g cuja versão não se lê não é dado como antigo', async ()
   const answered = await asked((fake) => {
     fake.switches.engine = 'ORACLE_11G'
     fake.switches.refusedReads = 3
+  })
+  assert.deepEqual(answered, { served: { kind: 'UNKNOWN' }, calls: 3 })
+})
+
+test('um banco cujo @@VERSION não diz Microsoft SQL Server não é dado como SQL Server', async () => {
+  const answered = await asked((fake) => {
+    fake.switches.engine = 'SQL_SERVER'
+    fake.switches.sqlServerVersion = 'Another database 1.0 (invented)'
+  })
+  assert.deepEqual(answered, { served: { kind: 'UNKNOWN' }, calls: 3 })
+})
+
+test('com versões de antes e de depois do 12c na mesma resposta, o Oracle não é dado como antigo', async () => {
+  const answered = await asked((fake) => {
+    fake.switches.refusedReads = 1
+    fake.switches.oracleVersions = ['11.2.0.4.0', '19.0.0.0.0']
   })
   assert.deepEqual(answered, { served: { kind: 'UNKNOWN' }, calls: 3 })
 })

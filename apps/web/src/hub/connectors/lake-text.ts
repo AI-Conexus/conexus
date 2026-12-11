@@ -118,7 +118,7 @@ export const ASK_COPY_MANAGER = 'Peça a quem gerencia as cópias para escolher 
 
 export const LAKE_TABLES = 'Tabelas no lago'
 export const OVERVIEW = 'Visão geral'
-export const TABLES_TAB = i18n.t('connectors:tablesTab')
+export const TABLES_TAB = 'Tabelas'
 export const NOTHING_COPIED = 'Nada desta ligação é copiado para o lago.'
 export const CHOOSE_WHAT = 'Escolher o que copiar'
 export const NAME_FIXED = 'o nome não muda mais'
