@@ -226,7 +226,7 @@ export function subjectsOf(deps: SubjectDeps) {
   const { data, dataReads } = dataOf({
     ...{ database, identity, log, access, projects: projects.ports },
     connectors: () => connectors,
-    lake: dataLakeOf({ config, reads: deps.lakeReads, treatment }),
+    lake: dataLakeOf({ config, reads: deps.lakeReads, source: connectors.copies, treatment }),
   })
   const audit = createAudit({ database, identity })
   const savedQueries = savedQueriesOf({ database, identity })

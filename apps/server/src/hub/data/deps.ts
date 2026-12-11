@@ -1,4 +1,11 @@
-import type { AgentId, CompanyId, LakeColumn, LakeTableName, TableRef } from '@conexus/hub-api'
+import type {
+  AgentId,
+  CompanyId,
+  LakeColumn,
+  LakeTableName,
+  LocalizedText,
+  TableRef,
+} from '@conexus/hub-api'
 import type { LakeId, LakeReads, Where } from '../../platform/aws.ts'
 import type { Database, ReadTx } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
@@ -11,6 +18,7 @@ import type { ProjectPorts } from '../projects/public.ts'
 type CopiedTable = Readonly<{
   name: LakeTableName
   label: string
+  localizedLabel: LocalizedText | null
   columns: readonly LakeColumn[]
   copiedAt: Date | null
 }>
@@ -20,6 +28,7 @@ type TreatedTable = Readonly<{
   layer: 'silver' | 'gold'
   name: LakeTableName
   label: string
+  localizedLabel: LocalizedText | null
   builtAt: Date | null
 }>
 
@@ -34,7 +43,7 @@ type LakeDeps = Readonly<{
   ): Promise<Readonly<{ where: Where; lakeId: LakeId; template: string; ready: boolean }> | null>
   /** The recipes whose lakes the Hub reads. */
   readable: ReadonlySet<string>
-  copied(tx: ReadTx): Promise<readonly CopiedTable[]>
+  copied(tx: ReadTx, companyId: CompanyId): Promise<readonly CopiedTable[]>
   treated(tx: ReadTx, companyId: CompanyId): Promise<readonly TreatedTable[]>
   reads: LakeReads
   /** The tables a SQL names: the treatment's reading of SQL. */

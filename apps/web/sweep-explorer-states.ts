@@ -19,16 +19,18 @@ const NOTAS = 'bronze.sankhya__notas'
 type Described = z.input<(typeof describeCompanyData)['success']['body']>
 type Tables = Extract<Described, { kind: 'CATALOG' }>['tables']
 
+function listed(table: string, area: Tables[number]['area'], label: string): Tables[number] {
+  return { table, area, label, localizedLabel: null, columns: null, copiedAt: AT }
+}
+
 const TABLES: Tables = [
-  { table: NOTAS, area: 'bronze', label: 'Notas e pedidos', columns: null, copiedAt: AT },
-  {
-    table: 'bronze.sankhya__notas_itens',
-    area: 'bronze',
-    label: 'Itens das notas e dos pedidos de venda com o nome mais longo da empresa',
-    columns: null,
-    copiedAt: AT,
-  },
-  { table: 'silver.sankhya__notas', area: 'silver', label: 'Venda', columns: null, copiedAt: AT },
+  listed(NOTAS, 'bronze', 'Notas e pedidos'),
+  listed(
+    'bronze.sankhya__notas_itens',
+    'bronze',
+    'Itens das notas e dos pedidos de venda com o nome mais longo da empresa',
+  ),
+  listed('silver.sankhya__notas', 'silver', 'Venda'),
 ]
 const COLUMNS = ['nunota', 'dtneg', 'codparc', 'codvend', 'vlrnota', 'observacao_da_nota']
 

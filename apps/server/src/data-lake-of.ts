@@ -1,3 +1,4 @@
+import type { CopySource } from './hub/connectors/public.ts'
 import { copiedTablesOf, lakeOf } from './hub/copies/public.ts'
 import type { DataDeps } from './hub/data/public.ts'
 import type { createTreatment } from './hub/treatment/public.ts'
@@ -10,12 +11,14 @@ export function dataLakeOf(
   from: Readonly<{
     config: Config
     reads: LakeReads
+    source: CopySource
     treatment: Pick<ReturnType<typeof createTreatment>, 'tables'>
   }>,
 ): DataDeps['lake'] {
-  const { config, reads, treatment } = from
+  const { config, reads, source, treatment } = from
   return {
-    ...{ lakeOf, readable: config.aws.readable, copied: copiedTablesOf, reads },
+    ...{ lakeOf, readable: config.aws.readable, reads },
+    copied: (tx, companyId) => copiedTablesOf(source, tx, companyId),
     ...{ treated: treatment.tables, named: tablesNamedIn },
   }
 }

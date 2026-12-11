@@ -1,4 +1,4 @@
-import type { CompanyId, LakeTableName } from '@conexus/hub-api'
+import type { CompanyId, LakeTableName, LocalizedText } from '@conexus/hub-api'
 import type { ReadTx } from '../../platform/database.ts'
 import { portugueseOf } from '../connectors/public.ts'
 import { lastBuiltOf } from './model-runs.ts'
@@ -11,6 +11,8 @@ export type TreatedTable = Readonly<{
   layer: 'silver' | 'gold'
   name: LakeTableName
   label: string
+  /** Null for a business table: a person gave it one name. */
+  localizedLabel: LocalizedText | null
   builtAt: Date | null
 }>
 
@@ -34,10 +36,11 @@ export async function treatedTablesIn(
         layer: 'silver' as const,
         name,
         label: portugueseOf(treated.label),
+        localizedLabel: treated.label,
       })),
     ...business
       .filter(({ active }) => active !== null)
-      .map(({ name }) => ({ layer: 'gold' as const, name, label: name })),
+      .map(({ name }) => ({ layer: 'gold' as const, name, label: name, localizedLabel: null })),
   ]
   const names = tables.map(({ layer, name }) => modelNameOf(layer, name))
   const built = await lastBuiltOf(tx, lakeId, names)

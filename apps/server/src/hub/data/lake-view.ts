@@ -24,12 +24,13 @@ export function readsLake(principal: Principal): boolean {
 
 function listed(
   layer: LakeLayer,
-  { name, label }: Readonly<{ name: LakeTableName; label: string }>,
+  { name, label, localizedLabel }: Pick<ListedTable, 'name' | 'label' | 'localizedLabel'>,
   columns: CatalogTable['columns'],
   at: Date | null,
 ): ListedTable {
   const copiedAt = at?.toISOString() ?? null
-  return { table: `${layer}.${name}`, area: layer, name, label, columns, copiedAt }
+  const table = `${layer}.${name}`
+  return { table, area: layer, name, label, localizedLabel, columns, copiedAt }
 }
 
 /**
@@ -45,7 +46,7 @@ export async function lakeViewOf(
   const { companyId, personId } = principal
   return deps.identity.readAs({ companyId, personId }, 'readCompany', async (tx, proof) => {
     const reach = await deps.identity.mayReadLake(tx, proof)
-    const copied = await deps.lake.copied(tx)
+    const copied = await deps.lake.copied(tx, companyId)
     const treated = await deps.lake.treated(tx, companyId)
     const tables = [
       ...copied.map((table) => listed('bronze', table, [...table.columns], table.copiedAt)),

@@ -168,7 +168,8 @@ function depsOf(w: RolesWorld, down: { catalog: boolean }): DataDeps {
     },
     ...{ projects: hub.projects.ports, connectors: () => hub.connectors },
     lake: {
-      ...{ lakeOf, readable: hub.config.aws.readable, copied: copiedTablesOf },
+      ...{ lakeOf, readable: hub.config.aws.readable },
+      copied: (tx, companyId) => copiedTablesOf(hub.connectors.copies, tx, companyId),
       ...{ treated: hub.treatment.tables, named: tablesNamedIn },
       reads: NO_LAKE.reads,
     },
