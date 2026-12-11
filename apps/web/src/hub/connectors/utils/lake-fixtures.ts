@@ -24,7 +24,7 @@ function declared({
     description: { 'pt-BR': `O que guarda ${label}.`, en: `What ${en} holds.` },
     group: 'vendas',
     mode: { kind: 'CHANGED', column: 'DTALTER', registry: false },
-    columns: 12,
+    dictionary: { kind: 'FOUND', columns: 12 },
     limited: true,
     comesWith: null,
     copy: { kind: 'UNMARKED', suggested: `sankhya__${fields.source.toLowerCase()}` },

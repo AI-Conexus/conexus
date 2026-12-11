@@ -2,7 +2,6 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import type { CredentialFake } from '@conexus/connector-sdk/testing'
 import { serveOnLoopback } from '@conexus/connector-sdk/testing'
 import { z } from 'zod'
-import { ROW_CHANGES } from './fake-changes.ts'
 import {
   CREDENTIAL,
   DOOR_NAMES,
@@ -16,21 +15,23 @@ import {
   SERVICE_PATH,
 } from './fake-data.ts'
 import type { EngineSwitches } from './fake-engine.ts'
-import { databaseRoute, engineAnswer, ORACLE_19 } from './fake-engine.ts'
+import { engineAnswer, ORACLE_19 } from './fake-engine.ts'
 import type { OrderSwitches, StoredOrder } from './fake-orders.ts'
 import { ORDERS_PATH, orderBook } from './fake-orders.ts'
 import type { PageSwitches } from './fake-pages.ts'
-import { paged, pagesRoute, WHOLE_PAGES } from './fake-pages.ts'
+import { paged, WHOLE_PAGES } from './fake-pages.ts'
 import { forbidden, routeOf } from './fake-rest.ts'
 import type { SalesSet } from './fake-sales.ts'
 import { openSales, PADARIA_SOL_MATRIZ } from './fake-sales.ts'
-import type { CopyTables } from './fake-tables.ts'
+import { testRoute } from './fake-test-routes.ts'
 
 /** What the fake can be told to do wrong, per service: the executor's tests (U3) and the QA flip these. */
 type SankhyaSwitches = PageSwitches &
   EngineSwitches & {
     /** Services that refuse: a ready operation (`empresas`, `pedidos`, `vendedores`...) answers 403, a door service (`consultar`, `carregar`) `status: "0"`. */
     refuse: Set<string>
+    /** Source tables whose dictionary read the door refuses; a batch without them answers. */
+    refuseDictionaryOf: Set<string>
     /** The `statusMessage` a refused door service answers; the envelope's own when null (passed on as `refuseMessage ?? undefined`, so the default of `fake-data.ts:66-70` holds). */
     refuseMessage: string | null
     /** The HTTP status a refused door service answers with a body that has a message and no code, instead of the envelope; null keeps the envelope. */
@@ -175,6 +176,7 @@ async function serveCall(
   const { requestBody } = DoorBody.parse(await request.json())
   if (service === 'CRUDServiceProvider.loadRecords') return loadRecords(requestBody)
   if (service !== 'DbExplorerSP.executeQuery') return envelope(service, '0')
+  if (refusedDictionary(requestBody, switches)) return doorRefusal(service, switches)
   if (switches.refusedReads > 0) {
     switches.refusedReads -= 1
     return doorRefusal(service, switches)
@@ -182,6 +184,14 @@ async function serveCall(
   return (
     engineAnswer(service, requestBody, switches) ??
     executeQuery(requestBody, paged(query, switches))
+  )
+}
+
+function refusedDictionary(requestBody: unknown, switches: SankhyaSwitches): boolean {
+  const asked = JSON.stringify(requestBody)
+  return (
+    asked.includes('TDDTAB') &&
+    [...switches.refuseDictionaryOf].some((table) => asked.includes(`'${table}'`))
   )
 }
 
@@ -233,54 +243,6 @@ function sessionAnswer(url: URL, token: string, sessions: Sessions): Response | 
   return refused === null && isLogout(url) ? logout(sessions, token) : refused
 }
 
-const TypeChange = z.object({
-  coluna: z.string(),
-  tipo: z.string().length(1),
-  precisao: z.int().min(1).max(38).optional(),
-  escala: z.int().min(0).max(38).optional(),
-})
-
-/** A column's declared type changed, as a Sankhya administrator changes a field in the dictionary. */
-async function typeRoute(request: Request, table: string, tables: CopyTables) {
-  const { coluna, tipo, precisao, escala } = TypeChange.parse(await request.json())
-  const decimal =
-    precisao === undefined || escala === undefined
-      ? undefined
-      : { precision: precisao, scale: escala }
-  return tables.changeType(table, coluna, tipo, decimal)
-    ? json({ tabela: table, coluna })
-    : json({ code: 'NOT_FOUND' }, 404)
-}
-
-/** Esvaziar and devolver a table's rows: whether it did, or `undefined` for another route. */
-function rowsRoute(what: string | undefined, table: string, tables: CopyTables) {
-  if (what === 'esvaziar') return tables.empty(table)
-  if (what === 'devolver') return tables.refill(table)
-  return undefined
-}
-
-/** The double's own routes, which no real Sankhya has: a test changes a note, a price, a NF-e, the columns or a column's type, what a table holds or what its pages answer between two reads. */
-async function testRoute(
-  request: Request,
-  url: URL,
-  tables: CopyTables,
-  switches: SankhyaSwitches,
-): Promise<Response> {
-  const [, , what, id] = url.pathname.split('/')
-  if (request.method !== 'POST') return json({ code: 'NOT_FOUND' }, 404)
-  if (what === 'colunas' && id === undefined) return json({ coluna: tables.addColumn() })
-  if (what === 'tipo') return typeRoute(request, id ?? '', tables)
-  if (what === 'paginas') return pagesRoute(request, switches)
-  if (what === 'banco') return databaseRoute(request, switches)
-  const changed = rowsRoute(what, id ?? '', tables)
-  if (changed !== undefined)
-    return changed ? json({ tabela: id }) : json({ code: 'NOT_FOUND' }, 404)
-  const change = ROW_CHANGES.get(what ?? '')
-  const row = Number(id)
-  if (change === undefined || !Number.isSafeInteger(row)) return json({ code: 'NOT_FOUND' }, 404)
-  return (await change(tables, row, request)) ? json({ id: row }) : json({ code: 'NOT_FOUND' }, 404)
-}
-
 /**
  * A Sankhya that answers in the shapes the real gateway sent, with invented rows. One token is one session: a
  * second call on a token while the first is unanswered gets the gateway's envelope "4" (409 on REST).
@@ -303,6 +265,7 @@ export function sankhyaFake(options: { sales?: SalesSet; now?: () => number } = 
   const orders = orderBook()
   const switches: SankhyaSwitches = {
     refuse: new Set(),
+    refuseDictionaryOf: new Set(),
     refuseMessage: null,
     refuseStatus: null,
     expireToken: false,

@@ -663,3 +663,16 @@ def test_a_coluna_que_espera_vem_antes_da_publicacao_que_falha(task: Task) -> No
     assert task.run(again) == 0
     outcome = task.aws.sent[-1]["outcome"]
     assert (outcome["code"], outcome["table"]) == ("COPY_COLUMN_TYPE_CHANGED", "sankhya__notas")
+
+
+def test_a_tabela_pedida_que_a_descoberta_nao_tem_fecha_a_rodada(task: Task) -> None:
+    """The Hub leaves out what its dictionary read lacks; a table gone between that read and the
+    task's discovery still fails the round, by name."""
+    assert task.run(task.spec(NOTAS, ("TGFSUMIDA", "sankhya__sumida"))) == 0
+    [result] = task.aws.sent
+    assert result["outcome"] == {
+        "kind": "ERROR",
+        "code": "COPY_SOURCE_UNREADABLE",
+        "table": "sankhya__sumida",
+        "system": None,
+    }

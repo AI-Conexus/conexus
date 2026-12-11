@@ -8,8 +8,14 @@ import { readsTable } from '../identity/public.ts'
 import type { CompanyScope } from './lake-close.ts'
 import { lakeOf } from './lake-close.ts'
 import type { ProgressDeps, ProgressOf } from './lake-run-view.ts'
-import { progressOf, RUN_COLUMNS, runViewOf, tableRunViewOf } from './lake-run-view.ts'
-import { isFirstLoad } from './lake-spec.ts'
+import {
+  carriedTable,
+  progressOf,
+  RUN_COLUMNS,
+  runViewOf,
+  tableRunViewOf,
+} from './lake-run-view.ts'
+import { dictionaryAnswer, isFirstLoad } from './lake-spec.ts'
 import { lakeCopy, lakeRun, lakeTable, lakeTableRun } from './tables.ts'
 
 export type ViewDeps = ProgressDeps & { database: Database; source: CopySource }
@@ -94,6 +100,7 @@ function lastRunOf(
   const reader = { read, copied: row.tables }
   const own = row.carried.find((each) => each.table === table?.id)
   if (own !== undefined && table !== undefined) return tableRunViewOf(row.run, own, table, reader)
+  if (table !== undefined && !carriedTable(row.run, own)) return null
   const summed =
     table === undefined
       ? row.carried.filter((each) => readsTable(read, LakeTableId.parse(each.table)))
@@ -126,6 +133,13 @@ function suggestedFor(names: Names, declaration: Listed['tables'][number]) {
   )
 }
 
+function dictionaryView(read: Awaited<ReturnType<CopySource['columns']>>, source: string) {
+  const answer = dictionaryAnswer(read, source)
+  return answer.kind === 'FOUND'
+    ? { kind: answer.kind, columns: answer.columns.length }
+    : { kind: answer.kind }
+}
+
 /** The lake name of the table a removal list comes with, as this read shows that table. */
 function comesWith(names: Names, removesFrom: string | null) {
   const table = names.declared.find((each) => each.source === removesFrom)
@@ -136,8 +150,8 @@ function comesWith(names: Names, removesFrom: string | null) {
 
 /**
  * The connection's tables as the window and the section read them: the kit's
- * declaration passed through the contract's schema, the dictionary's column counts (absent when it
- * does not answer), the company's names for each suggestion, and the copy's marks with the
+ * declaration passed through the contract's schema, what the dictionary says of each now (its
+ * column count, that it has no such table, or no answer), the company's names for each suggestion, and the copy's marks with the
  * last round. Read in the company's own login; the caller has admitted the person and says which
  * tables they read. Who does not read every table gets only the copied ones they read, and a last
  * round that counts only those.
@@ -164,7 +178,6 @@ export async function lakeTablesOf(
       ? Promise.resolve<ProgressOf>(() => null)
       : progressOf(deps, row.lake?.where ?? null, row.run),
   ])
-  const counts = dictionary.kind === 'READ' ? dictionary.columns : new Map()
   const marked = new Map(
     row.tables
       .filter((table) => readsTable(read, LakeTableId.parse(table.id)))
@@ -184,7 +197,7 @@ export async function lakeTablesOf(
       description: declaration.description,
       group: declaration.group,
       mode: declaration.mode,
-      columns: counts.get(source)?.length ?? null,
+      dictionary: dictionaryView(dictionary, source),
       limited: declaration.limited,
       comesWith: comesWith(names, declaration.removesFrom),
       copy:

@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { CompanyId } from './companies.ts'
 import { ConnectionId, LakeUnavailable } from './connectors.ts'
 import { ChangedColumn } from './lake-columns.ts'
+import { LakeMode, LakeTableDictionary, LakeTableMissing } from './lake-source-table.ts'
 import { LocalizedText } from './localized-text.ts'
 import { defineOperation } from './operation.ts'
 
@@ -174,12 +175,6 @@ export const LakeCopyRun = z.object({
 })
 export type LakeCopyRun = z.infer<typeof LakeCopyRun>
 
-const LakeMode = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('CHANGED'), column: z.string(), registry: z.boolean() }),
-  z.object({ kind: z.literal('WINDOW'), column: z.string() }),
-  z.object({ kind: z.literal('FULL') }),
-])
-
 export const LakeTablesOfConnection = z.object({
   lake: z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('READY') }),
@@ -199,7 +194,7 @@ export const LakeTablesOfConnection = z.object({
       description: LocalizedText.nullable(),
       group: z.string(),
       mode: LakeMode,
-      columns: z.int().min(0).nullable(),
+      dictionary: LakeTableDictionary,
       /** The start date limits this table (`startDateLimits`). */
       limited: z.boolean(),
       /** On a list of what the source removed: the lake name of the table it comes with. */
@@ -280,6 +275,7 @@ export const LakeTableSummary = z.object({
   ),
   lastRun: LakeRun.nullable(),
   next: z.iso.datetime().nullable(),
+  missing: LakeTableMissing.nullable(),
 })
 export type LakeTableSummary = z.infer<typeof LakeTableSummary>
 

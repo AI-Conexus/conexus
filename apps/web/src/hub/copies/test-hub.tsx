@@ -58,6 +58,7 @@ export function lakeTable(fields: Record<string, unknown> = {}): LakeTableSummar
     ],
     lastRun: lakeRun({}),
     next: '2026-11-03T13:00:00.000Z',
+    missing: null,
     ...fields,
   })
 }

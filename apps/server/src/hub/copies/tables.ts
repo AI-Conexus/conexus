@@ -41,6 +41,14 @@ const FULL_READS = sql.raw(LAKE_FULL_READS.map((read) => `'${read}'`).join(', ')
 const LAYERS = sql.raw(LAKE_LAYERS.map((layer) => `'${layer}'`).join(', '))
 const OUTCOMES = ['COMPLETE', 'ERROR', 'INTERRUPTED'] as const
 const OUTCOME_LIST = sql.raw(OUTCOMES.map((outcome) => `'${outcome}'`).join(', '))
+/**
+ * What the last answered dictionary read left owed on a marked table; null: found, nothing owed.
+ * `MISSING`: the dictionary answered without it. `RETURNED`: it is back and owes a whole read,
+ * until a round's close applies it.
+ */
+export const LAKE_TABLE_SOURCE_STATES = ['MISSING', 'RETURNED'] as const
+export type LakeTableSourceState = (typeof LAKE_TABLE_SOURCE_STATES)[number]
+const SOURCE_STATES = sql.raw(LAKE_TABLE_SOURCE_STATES.map((state) => `'${state}'`).join(', '))
 const FAILURE_CODES = sql.raw(LAKE_RUN_FAILURE_CODES.map((code) => `'${code}'`).join(', '))
 
 function instant(name: string) {
@@ -182,6 +190,7 @@ export const lakeTable = copies.table(
     columns: jsonb('columns').notNull(),
     rows: bigint('rows', { mode: 'number' }),
     lastRunId: uuid('last_run_id'),
+    sourceState: text('source_state', { enum: LAKE_TABLE_SOURCE_STATES }),
   },
   (table) => [
     foreignKey({
@@ -214,6 +223,7 @@ export const lakeTable = copies.table(
       sql`${table.name} ~ ${sql.raw(`'${LAKE_TABLE_NAME_PATTERN.source}'`)}`,
     ),
     check('lake_table_columns', sql`jsonb_typeof(${table.columns}) = 'array'`),
+    check('lake_table_source_state', sql`${table.sourceState} IN (${SOURCE_STATES})`),
     policy(SCOPE_ROLES.COMPANY, 'all', sql`company_id = ${scoped.companyId}`),
   ],
 )

@@ -4,7 +4,7 @@ import { Fact } from '../../../components/fact.tsx'
 import { Empty } from '../../../components/states.tsx'
 import { count } from '../../../platform/dates.ts'
 import { textOf } from '../../../platform/i18n.ts'
-import { RunBadge } from '../../connectors/components/run-badge.tsx'
+import { MissingBadge, RunBadge } from '../../connectors/components/run-badge.tsx'
 import {
   DICTIONARY_OUT,
   LINES_STAY,
@@ -12,7 +12,13 @@ import {
   sinceOfTableText,
   WHOLE_HISTORY,
 } from '../../connectors/lake-text.ts'
-import { intervalText, labelOf, modeText, stoppedRunText } from '../../connectors/lake-words.ts'
+import {
+  intervalText,
+  labelOf,
+  missingText,
+  modeText,
+  stoppedRunText,
+} from '../../connectors/lake-words.ts'
 import { nativeText } from '../../connectors/text.ts'
 import {
   COLUMN_COLUMNS,
@@ -77,7 +83,12 @@ export function Overview(props: {
   return (
     <dl className="flex flex-col">
       <Fact label={LAST_RUN}>
-        {run === null ? (
+        {table.missing !== null ? (
+          <span className="flex flex-col gap-xs">
+            <MissingBadge />
+            <span className="text-text-2">{missingText(table.missing, table, system)}</span>
+          </span>
+        ) : run === null ? (
           NO_VALUE
         ) : (
           <>
@@ -108,10 +119,13 @@ export function Overview(props: {
   )
 }
 
-export function Columns({ table }: { table: LakeTableSummary }) {
-  if (table.columns.length === 0) return <Empty>{DICTIONARY_OUT}</Empty>
+/** The columns the last read of the dictionary kept; a table the source lacks says so over them. */
+export function Columns({ table, system }: { table: LakeTableSummary; system: string }) {
+  const missing = table.missing === null ? null : missingText(table.missing, table, system)
+  if (table.columns.length === 0) return <Empty>{missing ?? DICTIONARY_OUT}</Empty>
   return (
     <div className="flex flex-col gap-md">
+      {missing !== null && <p className="max-w-message text-text-2">{missing}</p>}
       <p className="text-text-2 tabular-nums">{columnsCountText(table.columns.length)}</p>
       <ColumnsTable
         label={TABLE_COLUMNS}
