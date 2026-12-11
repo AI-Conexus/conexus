@@ -1,8 +1,9 @@
 import type { ModelRunView, RunView, TableRef } from '@conexus/hub-api'
 import { TreatmentRunFailure } from '@conexus/hub-api'
 import { clockOf, count, dayAndMonth, dayMonthAndHour } from '../../platform/dates.ts'
+import { layerName } from '../../platform/lake-layers.ts'
 
-/** The words of the Tratado and Negócio screens; the founder approves them at the step's end. */
+/** The words of the Prata and Ouro screens; the founder approves them at the step's end. */
 export const READ_FAILED =
   'Não deu para ler o catálogo agora. Nada foi apagado. Tente de novo em instantes.'
 export const NO_ACCESS = 'Seu papel ainda não lê nenhuma tabela. Peça a quem administra a empresa.'
@@ -53,9 +54,6 @@ export const TABS = {
 } as const
 export const COLUMN_COLUMNS = ['Coluna', 'Tipo', 'Descrição'] as const
 export const COLUMNS_LABEL = 'Colunas da tabela'
-const LAYER_NAMES = { bronze: 'Copiado', silver: 'Tratado', gold: 'Negócio' } as const
-export const TREATED_LAYER = LAYER_NAMES.silver
-export const BUSINESS_LAYER = LAYER_NAMES.gold
 export const LAST_RUN = 'Última rodada'
 export const ACTIVE = 'Ligada'
 export const NO_ACTIVE = 'Nenhuma versão ligada'
@@ -141,7 +139,7 @@ export function versionLine(version: {
 
 /** A table the SQL reads by its place: a treated table shows its label when the list gives it. */
 export function refText(ref: TableRef, label: string | null = null): string {
-  return `${LAYER_NAMES[ref.layer]} › ${ref.layer === 'silver' ? (label ?? ref.table) : ref.table}`
+  return `${layerName(ref.layer)} › ${ref.layer === 'silver' ? (label ?? ref.table) : ref.table}`
 }
 
 /** The line a table shows under its name: its rows and hour, why the last round did not build it, or that it waits. */
@@ -161,7 +159,7 @@ export function runText(run: ModelRunView | null): string {
   }
 }
 
-/** The line at the top of Tratado for a run that did not end well; null for one open or done. */
+/** The line at the top of Prata for a run that did not end well; null for one open or done. */
 export function runTopText(run: RunView | null): string | null {
   if (run === null) return null
   switch (run.state) {

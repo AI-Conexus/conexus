@@ -166,6 +166,7 @@ export {
 export * from './lake-columns.ts'
 export * from './lake-copies.ts'
 export * from './lake-folders.ts'
+export * from './lake-layers.ts'
 export * from './lake-moves.ts'
 export { LakeTableMissing } from './lake-source-table.ts'
 export { ClientLake, createClientLake, deleteClientLake, getClientLake } from './lakes.ts'

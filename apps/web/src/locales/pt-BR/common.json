@@ -98,5 +98,12 @@
   "section.dataReadsText": "Cada leitura que um agente ou um app fez, sem o resultado.",
   "section.reads": "Leituras",
   "section.administration": "Administração",
-  "stepBar.done": ", {{label}}"
+  "stepBar.done": ", {{label}}",
+  "layers.bronze.name": "Bronze",
+  "layers.bronze.lead": "O dado como chegou de cada sistema, uma linha por registro.",
+  "layers.silver.name": "Prata",
+  "layers.silver.lead": "O dado limpo e conferido, tabela por tabela.",
+  "layers.gold.name": "Ouro",
+  "layers.gold.lead": "Pronto para o negócio: as tabelas dos tratamentos aprovados.",
+  "layers.inSql": "No SQL: <fact>{{area}}</fact>"
 }

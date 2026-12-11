@@ -70,6 +70,18 @@ test('propor: cada recusa com o seu código e o que ela nomeia, sem gravar nada'
   assert.equal((await on.read(outra.id)).versions.length, 1)
 })
 
+test('uma tabela sem a camada é recusada com a frase das camadas', async (t) => {
+  const on = await treatmentOn(t)
+  const venda = await on.proposed(OF_NOTAS)
+  const sql = 'select * from sankhya__notas'
+  for (const response of [await on.propose(sql, 'nova'), await on.change(venda.id, sql)]) {
+    assert.equal(
+      Object(response.json()).title,
+      'Escreva cada tabela com a camada na frente: bronze, silver ou gold.',
+    )
+  }
+})
+
 test('ciclo: a versão ligada conta mesmo depois de uma proposta que não lê mais o outro', async (t) => {
   const on = await treatmentOn(t)
   const a = await on.proposed(OF_NOTAS, 'a')

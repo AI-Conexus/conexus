@@ -118,8 +118,8 @@ test('o Dono escolhe um grupo e dá ferramentas de um sistema e tabelas do lago'
   await waitFor(() => expect(sent).toHaveLength(1))
   expect(await screen.findByText('Acesso salvo.')).toBeTruthy()
 
-  await choose('Acesso à camada Cópia', 'Escolher tabelas')
-  await choose('Acesso à camada Negócio', 'A camada inteira')
+  await choose('Acesso à camada Bronze', 'Escolher tabelas')
+  await choose('Acesso à camada Ouro', 'A camada inteira')
   const dados = within(screen.getByRole('region', { name: 'Dados' }))
   fireEvent.click(dados.getByRole('checkbox', { name: 'Notas e pedidos' }))
   fireEvent.click(dados.getByRole('button', { name: 'Salvar o acesso aos dados' }))
@@ -221,9 +221,9 @@ test('a aba por sistema e dado lista quem alcança cada ligação e cada tabela,
   const text = rows.slice(1).map((row) => row.textContent)
   expect(text).toEqual([
     'MatrizDono e administradores, ComprasApps que leem: Pedidos',
-    'Cópia · Notas e pedidosDono e administradores, Empresa todaApps que leem: Painel',
-    'Tratado · Notas e pedidosDono e administradores, Compras',
-    'Negócio · vendaDono e administradores',
+    'Bronze · Notas e pedidosDono e administradores, Empresa todaApps que leem: Painel',
+    'Prata · Notas e pedidosDono e administradores, Compras',
+    'Ouro · vendaDono e administradores',
   ])
 })
 

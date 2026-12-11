@@ -1,9 +1,12 @@
-import type { CompanyId } from '@conexus/hub-api'
+import type { CompanyId, LakeLayer } from '@conexus/hub-api'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { Trans, useTranslation } from 'react-i18next'
+import { SectionTitle } from '../../../components/list.tsx'
 import { PageHeader } from '../../../components/page-header.tsx'
 import { Empty, ReadFailure } from '../../../components/states.tsx'
 import { Skeleton } from '../../../components/ui/skeleton.tsx'
+import { layerName } from '../../../platform/lake-layers.ts'
 import { connectionsQuery } from '../../connectors/api/queries.ts'
 import { ConnectorLogo } from '../../connectors/components/logo.tsx'
 import { runningForText } from '../../connectors/lake-text.ts'
@@ -23,7 +26,7 @@ import {
 } from '../text.ts'
 import { connectionsOfData } from '../utils/data-systems.ts'
 import { useMay } from '../utils/member.ts'
-import { DataLayer } from '../utils/search.ts'
+import { DataLayer, LAKE_LAYER_OF } from '../utils/search.ts'
 import { AppsLayer } from './apps-layer.tsx'
 import { LakeList } from './lake-list.tsx'
 
@@ -47,7 +50,7 @@ function NoTableOfRole() {
   return <p className="font-medium">{NO_TABLE_OF_ROLE}</p>
 }
 
-/** The **Copiado** layer: the lake tables the person reads, by the connection that copies them. */
+/** The **Bronze** layer: the lake tables the person reads, by the connection that copies them. */
 function SystemsLayer({ companyId }: { companyId: CompanyId }) {
   const connections = useQuery(connectionsQuery(companyId))
   const lake = useQuery(lakeTablesListQuery(companyId))
@@ -100,17 +103,38 @@ function SystemsLayer({ companyId }: { companyId: CompanyId }) {
   )
 }
 
+/** What the open layer holds, and the name a person writes for it in SQL. */
+function LayerHeading({ layer }: { layer: LakeLayer }) {
+  const { t } = useTranslation('common')
+  return (
+    <div className="flex flex-col gap-xs">
+      <SectionTitle>{layerName(layer)}</SectionTitle>
+      <p className="max-w-message text-text-2">{t(`layers.${layer}.lead`)}</p>
+      <p className="text-text-2">
+        <Trans
+          t={t}
+          i18nKey="layers.inSql"
+          values={{ area: layer }}
+          components={{ fact: <code className="font-mono text-fact" /> }}
+        />
+      </p>
+    </div>
+  )
+}
+
 export function DataPage(props: { companyId: CompanyId; layer: DataLayer }) {
   const { companyId } = props
   const may = useMay()
   const layer =
     props.layer === DataLayer.enum.apps && !may.viewAppData ? DataLayer.enum.raw : props.layer
+  const lake = LAKE_LAYER_OF[layer]
   return (
     <div className="mx-auto flex w-full max-w-page flex-col gap-xl">
       <PageHeader
         title={DATA_TITLE}
         description={<p className="max-w-message text-text-2">{DATA_INTRO}</p>}
       />
+      {lake !== null && <LayerHeading layer={lake} />}
       {layer === DataLayer.enum.raw && <SystemsLayer companyId={companyId} />}
       {layer === DataLayer.enum.treated &&
         (may.proposeTreatment ? <TreatedLayer companyId={companyId} /> : <NoTableOfRole />)}

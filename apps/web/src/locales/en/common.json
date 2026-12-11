@@ -98,5 +98,12 @@
   "section.dataReadsText": "Every read an agent or an app made, without the result.",
   "section.reads": "Reads",
   "section.administration": "Administration",
-  "stepBar.done": ", {{label}}"
+  "stepBar.done": ", {{label}}",
+  "layers.bronze.name": "Bronze",
+  "layers.bronze.lead": "The data as it arrived from each system, one row per record.",
+  "layers.silver.name": "Silver",
+  "layers.silver.lead": "The data cleaned and checked, table by table.",
+  "layers.gold.name": "Gold",
+  "layers.gold.lead": "Ready for the business: the tables of the approved treatments.",
+  "layers.inSql": "In SQL: <fact>{{area}}</fact>"
 }

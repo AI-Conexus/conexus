@@ -101,13 +101,13 @@ export const LAYER_STATES: State[] = [
     settle: (p) => waitFor(p, 'Tentar de novo'),
   },
   {
-    name: 'Dados, a camada Tratado vazia',
+    name: 'Dados, a camada Prata vazia',
     path: `${PAGE}?layer=treated`,
     replies: dataPage([MATRIZ]),
     settle: (p) => waitFor(p, 'Tratar agora'),
   },
   {
-    name: 'Dados, a camada Negócio vazia',
+    name: 'Dados, a camada Ouro vazia',
     path: `${PAGE}?layer=business`,
     replies: dataPage([MATRIZ]),
     settle: (p) => waitFor(p, 'Nenhum tratamento ainda'),

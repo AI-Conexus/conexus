@@ -324,7 +324,7 @@ export const NAVIGATION: readonly ShowcaseEntry[] = [
             Dados
           </Link>,
           <Link key="layer" to="/">
-            Tratado
+            Prata
           </Link>,
         ]}
         here="Notas fiscais"
