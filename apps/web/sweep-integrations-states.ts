@@ -134,7 +134,7 @@ export const INTEGRATIONS_STATES: State[] = [
   {
     ...testedPage(
       'Página da ligação com a leitura recusada',
-      { result: 'READ_REFUSED', read: 'Empresas', native: REFUSAL },
+      { result: 'READ_REFUSED', read: { 'pt-BR': 'Empresas', en: 'Companies' }, native: REFUSAL },
       'Sankhya respondeu 403, código SEM_ACESSO: Sem acesso à tela',
     ),
     settle: async (p) => {
