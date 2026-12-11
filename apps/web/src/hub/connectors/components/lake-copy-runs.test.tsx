@@ -139,7 +139,7 @@ test('a aba lista as rodadas, a mais nova primeiro, com a aberta já aberta e re
 
   held.rounds = [open(lines(['Parceiros', 'UPDATING', 48210]))]
   await vi.advanceTimersByTimeAsync(5_100)
-  expect(await screen.findByText('Atualizando o lago')).toBeTruthy()
+  expect(await screen.findByText('Atualizando o lake')).toBeTruthy()
 })
 
 test('a rodada fechada abre com as tabelas: a que falhou com a frase, parou no meio, não chegou', async () => {
@@ -290,10 +290,10 @@ test('os totais da leitura inteira: entre as duas contagens é neutro, fora dela
   await openRuns({ rounds: [round] })
   await screen.findByRole('table', { name: 'Rodadas da cópia' })
   const [equal, moving, outside, none] = cellsOf(tablesOf(5)).map((cells) => cells[0])
-  expect(equal).toBe('Notas e pedidosNo Sankhya 185.203, no lago 185.203')
-  expect(moving).toBe('ItensNo Sankhya, de 402.110 a 402.118 durante a leitura; no lago, 402.115')
+  expect(equal).toBe('Notas e pedidosNo Sankhya 185.203, no lake 185.203')
+  expect(moving).toBe('ItensNo Sankhya, de 402.110 a 402.118 durante a leitura; no lake, 402.115')
   expect(outside).toBe(
-    'FinanceiroNo Sankhya 90.412, no lago 90.380. Pode ser movimento durante a leitura. Se a próxima leitura inteira repetir, há linhas que não estão vindo.',
+    'FinanceiroNo Sankhya 90.412, no lake 90.380. Pode ser movimento durante a leitura. Se a próxima leitura inteira repetir, há linhas que não estão vindo.',
   )
   expect(none).toBe('Parceiros')
   const warned = screen.getByText(/Pode ser movimento/)

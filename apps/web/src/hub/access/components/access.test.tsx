@@ -253,9 +253,9 @@ test('a leitura que falhou diz o que houve e lê de novo', async () => {
   await waitFor(() => expect(reads).toBe(2))
 })
 
-for (const [language, shown, hidden, tool] of [
-  ['en', 'Sales', 'Vendas', 'Orders'],
-  ['pt-BR', 'Vendas', 'Sales', 'Pedidos'],
+for (const [language, shown, hidden, tool, picker, save] of [
+  ['en', 'Sales', 'Vendas', 'Orders', 'Group or person', 'Save the access to Matriz'],
+  ['pt-BR', 'Vendas', 'Sales', 'Pedidos', 'Grupo ou pessoa', 'Salvar o acesso a Matriz'],
 ] as const) {
   test(`os assuntos e as ferramentas de um sistema na língua da tela: ${language}`, async () => {
     await i18n.changeLanguage(language)
@@ -269,8 +269,9 @@ for (const [language, shown, hidden, tool] of [
       },
     ])
     open()
-    await choose('Grupo ou pessoa', 'Gil Souza')
+    await choose(picker, 'Gil Souza')
     const matriz = within(await screen.findByRole('region', { name: 'Matriz' }))
+    expect(matriz.getByRole('button', { name: save })).toBeTruthy()
     expect(matriz.getByRole('group', { name: shown })).toBeTruthy()
     expect(matriz.queryByRole('group', { name: hidden })).toBeNull()
     expect(matriz.getByRole('checkbox', { name: tool })).toBeTruthy()

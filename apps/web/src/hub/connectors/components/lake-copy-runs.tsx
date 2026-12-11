@@ -21,22 +21,23 @@ import {
 } from '../../../components/ui/table.tsx'
 import { clockOf, count, dayMonthAndHour, lengthText } from '../../../platform/dates.ts'
 import { sentenceOf } from '../../../platform/hub.ts'
-import { textOf } from '../../../platform/i18n.ts'
+import { i18n, textOf } from '../../../platform/i18n.ts'
 import { useIsMobile } from '../../../platform/use-mobile.ts'
 import { useLakeCopyRuns } from '../api/lake-queries.ts'
 import {
-  COPY_NEVER_RAN,
+  attemptText,
+  labelOf,
+  runFailureText,
+  stoppedRunText,
+  totalsText,
+} from '../utils/lake-run-sentences.ts'
+import {
   NO_VALUE,
   phoneCountsText,
-  RUN_TABLE_COLUMNS,
-  RUN_WITHOUT_RESULT,
-  RUN_WITHOUT_YOURS,
-  RUNS_COLUMNS,
-  RUNS_LABEL,
-  runTablesLabel,
+  runsColumns,
+  runTableColumns,
   tableStateText,
-} from '../lake-text.ts'
-import { attemptText, labelOf, runFailureText, stoppedRunText, totalsText } from '../lake-words.ts'
+} from '../utils/lake-sentences.ts'
 import { RunBadge } from './run-badge.tsx'
 
 /** A span from its start; one still going is as long as when the screen last read it. */
@@ -132,20 +133,25 @@ function RoundTables(props: Said & { round: LakeCopyRun }) {
   const failure = run.outcome === 'ERROR' ? runFailureText(run, props.system, said) : null
   const failedIn = run.outcome === 'ERROR' ? run.failedTable : null
   const onItsTable = tables?.some((table) => table.name === failedIn) ?? false
-  const shown = RUN_TABLE_COLUMNS.map((name, at) => ({ name, width: TABLE_WIDTHS[at] })).filter(
-    (_, at) => !phone || at === 0 || at === RUN_TABLE_COLUMNS.length - 1,
-  )
+  const columns = runTableColumns()
+  const shown = columns
+    .map((name, at) => ({ name, width: TABLE_WIDTHS[at] }))
+    .filter((_, at) => !phone || at === 0 || at === columns.length - 1)
   return (
     <div className="flex flex-col gap-sm">
       {run.outcome === 'ERROR' && !onItsTable && (
         <p className="text-danger-text">{stoppedRunText(run, props.system, said)}</p>
       )}
-      {tables === null && <p className="text-text-2">{RUN_WITHOUT_RESULT}</p>}
-      {tables?.length === 0 && <p className="text-text-2">{RUN_WITHOUT_YOURS}</p>}
+      {tables === null && <p className="text-text-2">{i18n.t('connectors:runs.withoutResult')}</p>}
+      {tables?.length === 0 && (
+        <p className="text-text-2">{i18n.t('connectors:runs.withoutYours')}</p>
+      )}
       {tables !== null && tables.length > 0 && (
         <div className="rounded-object bg-surface-3">
           <Table
-            aria-label={runTablesLabel(dayMonthAndHour(run.startedAt))}
+            aria-label={i18n.t('connectors:runs.tablesOf', {
+              startedAt: dayMonthAndHour(run.startedAt),
+            })}
             className="table-fixed"
           >
             <colgroup>
@@ -230,7 +236,7 @@ function Round(props: Said & { round: LakeCopyRun }) {
       </tr>
       <CollapsibleContent render={<tr />}>
         <TableCell
-          colSpan={phone ? 2 : RUNS_COLUMNS.length}
+          colSpan={phone ? 2 : runsColumns().length}
           className="whitespace-normal px-sm pt-0"
         >
           <RoundTables {...props} />
@@ -252,15 +258,15 @@ export function LakeCopyRuns(props: {
   if (rounds.isPending) return <Skeleton className="h-24 w-full" />
   if (rounds.isError)
     return <ReadFailure text={sentenceOf(rounds.error)} onRetry={() => void rounds.refetch()} />
-  if (rounds.data.length === 0) return <Empty>{COPY_NEVER_RAN}</Empty>
+  if (rounds.data.length === 0) return <Empty>{i18n.t('connectors:runs.never')}</Empty>
   return (
     <FramedTable
-      aria-label={RUNS_LABEL}
+      aria-label={i18n.t('connectors:runs.label')}
       columns={[
-        { name: RUNS_COLUMNS[0] },
-        { name: RUNS_COLUMNS[1], leavesOnPhone: true, width: 'lg:w-32' },
-        { name: RUNS_COLUMNS[2], leavesOnPhone: true, width: 'lg:w-32' },
-        { name: RUNS_COLUMNS[3], width: 'w-36 lg:w-40' },
+        { name: runsColumns()[0] },
+        { name: runsColumns()[1], leavesOnPhone: true, width: 'lg:w-32' },
+        { name: runsColumns()[2], leavesOnPhone: true, width: 'lg:w-32' },
+        { name: runsColumns()[3], width: 'w-36 lg:w-40' },
       ]}
       showHeader
     >

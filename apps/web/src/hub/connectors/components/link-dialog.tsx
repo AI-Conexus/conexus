@@ -15,11 +15,9 @@ import { Button } from '../../../components/ui/button.tsx'
 import { Dialog, DialogBody, DialogContent, DialogFooter } from '../../../components/ui/dialog.tsx'
 import { cn } from '../../../platform/cn.ts'
 import { sentenceOf, unconfirmedText } from '../../../platform/hub.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import { sendReconnect, sendSignInStart } from '../api/queries.ts'
-import { continueText, RECONNECT, signInWindowText } from '../text.ts'
 import { Fields, NAME, schemaOf, suggestedName } from './link-fields.tsx'
-
-const UNCONFIRMED = unconfirmedText('a ligação', 'Tente de novo.')
 
 function Buttons(props: { entry: ConnectorEntry; leaving: boolean; onClose: () => void }) {
   const { entry, leaving } = props
@@ -29,13 +27,16 @@ function Buttons(props: { entry: ConnectorEntry; leaving: boolean; onClose: () =
     <div className="flex flex-wrap gap-md">
       {entry.auth === 'oauth2_code' ? (
         <Button type="submit" variant="primary" disabled={busy}>
-          {continueText(entry.name)}
+          {i18n.t('connectors:signIn.continue', { name: entry.name })}
         </Button>
       ) : (
-        <SubmitButton idle={RECONNECT} pending="Ligando…" />
+        <SubmitButton
+          idle={i18n.t('connectors:reconnect')}
+          pending={i18n.t('connectors:linking')}
+        />
       )}
       <Button type="button" disabled={busy} onClick={props.onClose}>
-        Cancelar
+        {i18n.t('connectors:cancel')}
       </Button>
     </div>
   )
@@ -92,10 +93,18 @@ function LinkForm(props: {
         throw new RangeError('A first link by keys opens the window Ligar')
       await reconnect(reconnecting, credential)
     } catch (error) {
-      setWriteError(form, error, UNCONFIRMED, {
-        CONNECTION_NAME_INVALID: NAME,
-        CONNECTION_NAME_TAKEN: NAME,
-      })
+      setWriteError(
+        form,
+        error,
+        unconfirmedText(
+          i18n.t('connectors:unconfirmed.link'),
+          i18n.t('connectors:unconfirmed.retry'),
+        ),
+        {
+          CONNECTION_NAME_INVALID: NAME,
+          CONNECTION_NAME_TAKEN: NAME,
+        },
+      )
     }
   }
 
@@ -143,11 +152,15 @@ export function LinkDialog(props: {
   return (
     <Dialog open onOpenChange={(open) => open || props.onClose()}>
       <DialogContent
-        title={props.reconnecting ? RECONNECT : `Ligar ${props.entry.name}`}
+        title={
+          props.reconnecting
+            ? i18n.t('connectors:reconnect')
+            : i18n.t('connectors:link.system', { name: props.entry.name })
+        }
         description={
           oauth
-            ? signInWindowText(props.entry.name)
-            : 'As chaves ficam guardadas no Hub e não aparecem de novo.'
+            ? i18n.t('connectors:signIn.window', { name: props.entry.name })
+            : i18n.t('connectors:link.keysStored')
         }
         size={oauth ? 'ask' : 'fields'}
       >
@@ -189,7 +202,7 @@ export function ReconnectButton(props: {
         disabled={busy}
         onClick={entry.auth === 'oauth2_code' ? () => void reconnect() : () => setKeys(true)}
       >
-        {RECONNECT}
+        {i18n.t('connectors:reconnect')}
       </Button>
       {failure !== null && <Alert tone="danger">{sentenceOf(failure)}</Alert>}
       {keys && (

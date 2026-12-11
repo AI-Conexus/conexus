@@ -226,7 +226,7 @@ export const INTEGRATIONS_STATES: State[] = [
     },
     settle: async (p) => {
       await openUnlink(p)
-      await waitFor(p, 'Vendo se esta ligação tem tabelas no lago…')
+      await waitFor(p, 'Vendo se esta ligação tem tabelas no lake…')
     },
   },
   {

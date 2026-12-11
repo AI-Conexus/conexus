@@ -16,7 +16,7 @@ test('a seção abre com a frase inteira do protótipo', async () => {
   const { section } = await openTables(server, { lake: copiedLake(['TGFCAB', 'TGFITE']) })
   expect(
     within(section).getByText(
-      'As linhas ficam no lago da empresa. Marque outra tabela e salve: ela começa inteira, numa rodada só dela. O nome das que já existem não muda mais.',
+      'As linhas ficam no lake da empresa. Marque outra tabela e salve: ela começa inteira, numa rodada só dela. O nome das que já existem não muda mais.',
     ),
   ).toBeTruthy()
 })

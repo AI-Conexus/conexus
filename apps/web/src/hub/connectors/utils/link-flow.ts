@@ -11,6 +11,7 @@ import { useState } from 'react'
 import { setServerError, setWriteError, useSchemaForm } from '../../../components/form.tsx'
 import { useAttemptKey } from '../../../platform/attempt-key.ts'
 import { HubFailure, sentenceOf, unconfirmedText } from '../../../platform/hub.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import { lakeTablesQuery, sendLakeCopy } from '../api/lake-queries.ts'
 import { sendLink, sendReconnect, sendTest } from '../api/queries.ts'
 import { NAME, schemaOf, suggestedName } from '../components/link-fields.tsx'
@@ -31,7 +32,6 @@ export type Stage =
   | { step: 'LINKED'; outcome: 'STARTED'; tables: number }
   | { step: 'LINKED'; outcome: 'NO_COPY' | 'NOT_ALLOWED' }
 
-const UNCONFIRMED = unconfirmedText('a ligação', 'Tente de novo.')
 const NAME_REFUSALS: ReadonlySet<string> = new Set(['COPY_NAME_INVALID', 'COPY_NAME_TAKEN'])
 
 export function barOf(stage: Stage): number | null {
@@ -135,10 +135,18 @@ function useAccess(props: Props, state: State) {
     try {
       target = await keys(values)
     } catch (failure) {
-      setWriteError(form, failure, UNCONFIRMED, {
-        CONNECTION_NAME_INVALID: NAME,
-        CONNECTION_NAME_TAKEN: NAME,
-      })
+      setWriteError(
+        form,
+        failure,
+        unconfirmedText(
+          i18n.t('connectors:unconfirmed.link'),
+          i18n.t('connectors:unconfirmed.retry'),
+        ),
+        {
+          CONNECTION_NAME_INVALID: NAME,
+          CONNECTION_NAME_TAKEN: NAME,
+        },
+      )
       return
     }
     setConnection(target)

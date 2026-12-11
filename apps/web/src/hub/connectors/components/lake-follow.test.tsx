@@ -30,7 +30,7 @@ async function openSection(fields: Partial<View>, answers: Answers = {}) {
   })
   mount(pageOf(MATRIZ))
   fireEvent.click(await screen.findByRole('tab', { name: 'Tabelas' }))
-  const section = await screen.findByRole('region', { name: 'Tabelas no lago' })
+  const section = await screen.findByRole('region', { name: 'Tabelas no lake' })
   return { view, reads, section: within(section) }
 }
 

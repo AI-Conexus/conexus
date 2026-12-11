@@ -11,20 +11,9 @@ import { Field, FieldError, FieldLabel } from '../../../components/ui/field.tsx'
 import { Input } from '../../../components/ui/input.tsx'
 import { clockOf } from '../../../platform/dates.ts'
 import { sentenceOf, sentenceOfCode } from '../../../platform/hub.ts'
-import { textOf } from '../../../platform/i18n.ts'
+import { i18n, textOf } from '../../../platform/i18n.ts'
 import { sendConnectionLink } from '../api/queries.ts'
-import {
-  BACK,
-  BACK_TO_ACCESS,
-  COPY_LINK,
-  linkNextText,
-  linkValidText,
-  MAKE_LINK,
-  MAKING_LINK,
-  NAME_LABEL,
-  NAME_NEEDED,
-  SEND_PICK,
-} from '../lake-text.ts'
+import { linkNextText, linkValidText } from '../utils/lake-sentences.ts'
 import { useMay } from '../utils/may.ts'
 
 /** The address the other person opens, given once, with the time it stops working. */
@@ -36,7 +25,7 @@ function Made(props: { link: ConnectionLink }) {
       <p className="flex flex-wrap items-center gap-x-md gap-y-xs">
         <CodeBlockCopyButton value={props.link.url} size="sm">
           <CopyIcon aria-hidden="true" />
-          {COPY_LINK}
+          {i18n.t('connectors:send.copy')}
         </CodeBlockCopyButton>
         <span className="text-text-2 tabular-nums">
           {linkValidText(props.link.expiresAt, clockOf)}
@@ -53,7 +42,7 @@ function refusalOfName(
   entry: ConnectorEntry,
   connections: readonly Connection[],
 ): string {
-  if (!ConnectionName.safeParse(name).success) return NAME_NEEDED
+  if (!ConnectionName.safeParse(name).success) return i18n.t('connectors:name.needed')
   const taken = connections.some((one) => one.connector === entry.id && one.name === name.trim())
   return taken ? sentenceOfCode('CONNECTION_NAME_TAKEN') : ''
 }
@@ -100,7 +89,7 @@ export function SendPanel(props: {
   return (
     <div className="flex max-w-message flex-col gap-lg">
       <Field>
-        <FieldLabel htmlFor="link-name">{NAME_LABEL}</FieldLabel>
+        <FieldLabel htmlFor="link-name">{i18n.t('connectors:name.label')}</FieldLabel>
         <Input
           id="link-name"
           autoComplete="off"
@@ -111,7 +100,7 @@ export function SendPanel(props: {
         />
         <FieldError>{nameRefusal}</FieldError>
       </Field>
-      <p className="text-text-2">{SEND_PICK}</p>
+      <p className="text-text-2">{i18n.t('connectors:send.pick')}</p>
       <ul className="flex flex-col">
         {entry.fields.map((field) => (
           <li key={field.name} className="flex h-row items-center gap-md border-b border-line">
@@ -136,13 +125,13 @@ export function SendPanel(props: {
               disabled={asked.size === 0 || nameRefusal !== '' || make.isPending}
               onClick={submit}
             >
-              {make.isPending ? MAKING_LINK : MAKE_LINK}
+              {make.isPending ? i18n.t('connectors:send.making') : i18n.t('connectors:send.make')}
             </Button>
-            <Button onClick={() => props.onBack(name)}>{BACK}</Button>
+            <Button onClick={() => props.onBack(name)}>{i18n.t('connectors:back')}</Button>
           </>
         ) : (
           <Button variant="primary" onClick={() => props.onBack(name)}>
-            {BACK_TO_ACCESS}
+            {i18n.t('connectors:send.back')}
           </Button>
         )}
       </div>

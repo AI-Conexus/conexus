@@ -1,6 +1,6 @@
 import type { LakeRun } from '@conexus/hub-api'
 import { count } from '../../platform/dates.ts'
-import { attemptText } from '../connectors/lake-words.ts'
+import { attemptText } from '../connectors/utils/lake-run-sentences.ts'
 
 /** The words of the Dados screens (Capacidade 2, U4); the founder approves them at the step's end. */
 export const DATA_TITLE = 'Dados'

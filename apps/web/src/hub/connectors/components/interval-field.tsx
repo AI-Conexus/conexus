@@ -1,8 +1,8 @@
 import type { LakeInterval } from '@conexus/hub-api'
 import { Field } from '../../../components/ui/field.tsx'
 import { ChoiceSelect } from '../../../components/ui/select.tsx'
-import { INTERVAL } from '../lake-text.ts'
-import { INTERVAL_ITEMS } from '../lake-words.ts'
+import { i18n } from '../../../platform/i18n.ts'
+import { intervalItems } from '../utils/lake-run-sentences.ts'
 
 /** The interval of the rounds, chosen from the seven the Hub accepts. */
 export function IntervalField(props: {
@@ -12,13 +12,13 @@ export function IntervalField(props: {
 }) {
   return (
     <Field>
-      <span className="font-body text-label text-text">{INTERVAL}</span>
+      <span className="font-body text-label text-text">{i18n.t('connectors:when.interval')}</span>
       <ChoiceSelect
-        label={INTERVAL}
+        label={i18n.t('connectors:when.interval')}
         value={props.value}
-        items={INTERVAL_ITEMS}
+        items={intervalItems()}
         onValueChange={(next) => {
-          const chosen = INTERVAL_ITEMS.find((one) => one.value === next)
+          const chosen = intervalItems().find((one) => one.value === next)
           if (chosen) props.onChange(chosen.value)
         }}
         className="w-full sm:w-48"

@@ -8,14 +8,9 @@ import { ObjectPath } from '../../../components/object-page.tsx'
 import { ReadFailure } from '../../../components/states.tsx'
 import { Alert } from '../../../components/ui/alert.tsx'
 import { HubFailure, sentenceOf } from '../../../platform/hub.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import { connectionsQuery, sendSignInEnd } from '../api/queries.ts'
-import {
-  BACK_TO_INTEGRATIONS,
-  connectorName,
-  NOT_A_SIGN_IN_TEXT,
-  RETURNING_TEXT,
-  signInEndText,
-} from '../text.ts'
+import { connectorName, signInEndText } from '../utils/connection-sentences.ts'
 import { Said } from './said.tsx'
 
 const route = getRouteApi('/_app/integrations/return')
@@ -72,7 +67,7 @@ function WayBack(props: { companyId: CompanyId | null }) {
   const link =
     props.companyId === null ? (
       <Link key="back" to="/">
-        {BACK_TO_INTEGRATIONS}
+        {i18n.t('connectors:signIn.back')}
       </Link>
     ) : (
       <Link
@@ -80,7 +75,7 @@ function WayBack(props: { companyId: CompanyId | null }) {
         to="/companies/$companyId/integrations"
         params={{ companyId: props.companyId }}
       >
-        {BACK_TO_INTEGRATIONS}
+        {i18n.t('connectors:signIn.back')}
       </Link>
     )
   return <ObjectPath links={[link]} />
@@ -96,7 +91,7 @@ function Ended(props: {
   if (catalog.isPending) {
     return (
       <p role="status" className="text-text-2">
-        {RETURNING_TEXT}
+        {i18n.t('connectors:signIn.returning')}
       </p>
     )
   }
@@ -159,7 +154,7 @@ export function SignInReturn() {
   if (arrival.kind === 'UNKNOWN' || isNotOurs(end.error)) {
     return (
       <Page>
-        <Alert tone="danger">{NOT_A_SIGN_IN_TEXT}</Alert>
+        <Alert tone="danger">{i18n.t('connectors:signIn.notASignIn')}</Alert>
         <WayBack companyId={companyId} />
       </Page>
     )
@@ -182,7 +177,7 @@ export function SignInReturn() {
   return (
     <Page>
       <p role="status" className="text-text-2">
-        {RETURNING_TEXT}
+        {i18n.t('connectors:signIn.returning')}
       </p>
     </Page>
   )

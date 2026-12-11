@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { busyText, reasonText } from './text.ts'
+import { busyText, reasonText } from './utils/connection-sentences.ts'
 
 test('a causa de um 2xx que não leu: onde e que tipo veio, ou o tamanho', () => {
   expect(

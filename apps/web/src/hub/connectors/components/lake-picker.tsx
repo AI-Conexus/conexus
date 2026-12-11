@@ -8,17 +8,7 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from '../../../components/ui/input-group.tsx'
-import { textOf } from '../../../platform/i18n.ts'
-import {
-  columnsText,
-  comesWithText,
-  DICTIONARY_OUT,
-  groupBoxText,
-  LAKE_NAME,
-  NO_TABLE_FOUND,
-  SEARCH_TABLE,
-} from '../lake-text.ts'
-import { modeText } from '../lake-words.ts'
+import { i18n, textOf } from '../../../platform/i18n.ts'
 import type { Picks, Table } from '../utils/lake-pick.ts'
 import {
   groupsOf,
@@ -29,6 +19,8 @@ import {
   toggled,
   typed,
 } from '../utils/lake-pick.ts'
+import { modeText } from '../utils/lake-run-sentences.ts'
+import { columnsText } from '../utils/lake-sentences.ts'
 
 function NameField(props: {
   table: Table
@@ -45,7 +37,7 @@ function NameField(props: {
   return (
     <div className="flex min-w-0 flex-col gap-xs sm:max-w-column">
       <label htmlFor={id} className="text-eyebrow text-text-2">
-        {LAKE_NAME}
+        {i18n.t('connectors:pick.lakeName')}
       </label>
       <InputGroup aria-invalid={refused !== null}>
         {shown !== '' && (
@@ -55,7 +47,7 @@ function NameField(props: {
           id={id}
           className="font-mono text-base md:text-fact"
           autoComplete="off"
-          aria-label={`${LAKE_NAME}: ${textOf(table.label)}`}
+          aria-label={`${i18n.t('connectors:pick.lakeName')}: ${textOf(table.label)}`}
           aria-invalid={refused !== null}
           value={nameOf(props.prefix, table, picks).slice(shown.length)}
           onChange={(event) => props.onPicks(typed(picks, table.source, event.target.value))}
@@ -105,7 +97,10 @@ function Row(props: {
         <p className="text-text-2">{modeText(table.mode)}</p>
         {withIt !== undefined && (
           <p className="max-w-message text-text-2">
-            {comesWithText(textOf(withIt.label), props.system)}
+            {i18n.t('connectors:lake.comesWith', {
+              label: textOf(withIt.label),
+              system: props.system,
+            })}
           </p>
         )}
         {on && <NameField {...props} />}
@@ -133,7 +128,7 @@ export function Group(props: {
       <div className="flex h-row items-center gap-md border-b border-line">
         {marks && (
           <Checkbox
-            aria-label={groupBoxText(props.label)}
+            aria-label={i18n.t('connectors:pick.group', { group: props.label })}
             checked={on === total}
             indeterminate={on > 0 && on < total}
             onCheckedChange={(next) =>
@@ -151,7 +146,7 @@ export function Group(props: {
         <h3 className="font-display text-label">{props.label}</h3>
         {marks && (
           <span className="text-eyebrow tabular-nums text-text-2">
-            {on} de {total}
+            {i18n.t('connectors:pick.ofTotal', { on, total })}
           </span>
         )}
       </div>
@@ -185,11 +180,13 @@ export function LakePicker(props: {
     <div className="flex min-w-0 flex-col gap-md">
       {props.tables.length > 0 && props.tables.every((one) => one.columns === null) && (
         <p role="status" className="text-text-2">
-          {DICTIONARY_OUT}
+          {i18n.t('connectors:pick.dictionaryOut')}
         </p>
       )}
-      {props.search && <SearchField label={SEARCH_TABLE} value={query} onChange={setQuery} />}
-      {found.length === 0 && <p className="text-text-2">{NO_TABLE_FOUND}</p>}
+      {props.search && (
+        <SearchField label={i18n.t('connectors:pick.search')} value={query} onChange={setQuery} />
+      )}
+      {found.length === 0 && <p className="text-text-2">{i18n.t('connectors:pick.noneFound')}</p>}
       {groupsOf(found, props.entry.subjects).map((group) => (
         <Group
           key={group.id}

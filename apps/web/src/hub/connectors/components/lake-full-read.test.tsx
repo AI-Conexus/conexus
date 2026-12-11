@@ -21,14 +21,14 @@ test('ler tudo de novo: o diálogo lista toda tabela copiada, cada uma com o que
   })
   fireEvent.click(within(section).getByRole('button', { name: 'Ler tudo de novo' }))
   const dialog = await screen.findByRole('alertdialog', { name: 'Ler tudo de novo?' })
-  expect(within(dialog).getByText('O lago troca o que tem destas tabelas:')).toBeTruthy()
+  expect(within(dialog).getByText('O lake troca o que tem destas tabelas:')).toBeTruthy()
   const rows = within(dialog)
     .getAllByRole('listitem')
     .map((one) => one.textContent)
   expect(rows).toEqual([
-    'Notas e pedidosSó o que mudou: o que veio antes da data, ou foi apagado no Sankhya, sai do lago.',
+    'Notas e pedidosSó o que mudou: o que veio antes da data, ou foi apagado no Sankhya, sai do lake.',
     'Itens das notasJanela por mês: trocam-se só os meses desde o mês da data.',
-    'ParceirosVem inteira: o que foi apagado no Sankhya sai do lago.',
+    'ParceirosVem inteira: o que foi apagado no Sankhya sai do lake.',
   ])
   fireEvent.click(within(dialog).getByRole('button', { name: 'Ler de novo' }))
   await waitFor(() => expect(sent.some((one) => one.path.endsWith('/lake-copy/run'))).toBe(true))

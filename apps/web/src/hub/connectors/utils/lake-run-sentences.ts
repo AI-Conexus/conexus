@@ -9,42 +9,40 @@ import type {
   LocalizedText,
 } from '@conexus/hub-api'
 import { LAKE_ATTEMPTS, LAKE_FULL_READS, LAKE_INTERVALS } from '@conexus/hub-api'
-import { clockOf, count } from '../../platform/dates.ts'
-import { textOf } from '../../platform/i18n.ts'
+import { clockOf, count } from '../../../platform/dates.ts'
+import { i18n, textOf } from '../../../platform/i18n.ts'
 
-const INTERVAL_LABELS = {
+// The hours and minutes read the same in both languages.
+const INTERVAL_HOURS = {
   '15m': '15 min',
   '30m': '30 min',
   '1h': '1 h',
   '2h': '2 h',
   '6h': '6 h',
   '24h': '24 h',
-  MANUAL: 'Só manual',
-} as const satisfies Record<LakeInterval, string>
+} as const satisfies Record<Exclude<LakeInterval, 'MANUAL'>, string>
 
 export function intervalText(interval: LakeInterval): string {
-  return INTERVAL_LABELS[interval]
+  return interval === 'MANUAL' ? i18n.t('connectors:interval.manual') : INTERVAL_HOURS[interval]
 }
 
 /** The choices of the interval select, "Só manual" last. */
-export const INTERVAL_ITEMS = LAKE_INTERVALS.map((value) => ({
-  value,
-  label: INTERVAL_LABELS[value],
-}))
+export function intervalItems() {
+  return LAKE_INTERVALS.map((value) => ({ value, label: intervalText(value) }))
+}
 
 const FULL_READ_LABELS = {
-  WEEKLY: 'Todo domingo de madrugada',
-  OFF: 'Desligada',
+  WEEKLY: 'connectors:fullRead.weekly',
+  OFF: 'connectors:fullRead.off',
 } as const satisfies Record<LakeFullRead, string>
 
 export function fullReadText(fullRead: LakeFullRead): string {
-  return FULL_READ_LABELS[fullRead]
+  return i18n.t(FULL_READ_LABELS[fullRead])
 }
 
-export const FULL_READ_ITEMS = LAKE_FULL_READS.map((value) => ({
-  value,
-  label: FULL_READ_LABELS[value],
-}))
+export function fullReadItems() {
+  return LAKE_FULL_READS.map((value) => ({ value, label: fullReadText(value) }))
+}
 
 type Mode = LakeTablesOfConnection['tables'][number]['mode']
 
@@ -52,11 +50,11 @@ type Mode = LakeTablesOfConnection['tables'][number]['mode']
 export function modeText(mode: Mode): string {
   switch (mode.kind) {
     case 'CHANGED':
-      return `Só o que mudou, por ${mode.column}`
+      return i18n.t('connectors:mode.changed', { column: mode.column })
     case 'WINDOW':
-      return `Janela por mês, por ${mode.column}`
+      return i18n.t('connectors:mode.window', { column: mode.column })
     case 'FULL':
-      return 'Inteira'
+      return i18n.t('connectors:mode.full')
   }
 }
 
@@ -70,42 +68,40 @@ type Failed = Extract<LakeRun, { outcome: 'ERROR' }>
 
 /** What happened, in the failures the Hub tries again; what comes next is said by the round. */
 const OUTAGES = {
-  COPY_LAKE_UNAVAILABLE: () => 'A AWS não iniciou a cópia',
-  COPY_TASK_LOST: () => 'A cópia parou antes de terminar',
-  COPY_LAKE_WRITE_FAILED: () => 'Não deu para gravar no lago',
-  COPY_SOURCE_UNREACHABLE: (system) => `${system} não respondeu`,
-} as const satisfies Record<LakeRetriedCode, (system: string) => string>
+  COPY_LAKE_UNAVAILABLE: 'connectors:failure.cloudDidNotStart',
+  COPY_TASK_LOST: 'connectors:failure.taskLost',
+  COPY_LAKE_WRITE_FAILED: 'connectors:failure.writeFailed',
+  COPY_SOURCE_UNREACHABLE: 'connectors:failure.unreachable',
+} as const satisfies Record<LakeRetriedCode, string>
 
 const PLAIN_TYPES = {
-  text: 'texto',
-  bigint: 'número inteiro',
-  date: 'data',
-  timestamp: 'data e hora',
-  boolean: 'sim ou não',
-  binary: 'arquivo',
+  text: 'connectors:column.text',
+  bigint: 'connectors:column.bigint',
+  date: 'connectors:column.date',
+  timestamp: 'connectors:column.timestamp',
+  boolean: 'connectors:column.boolean',
+  binary: 'connectors:column.binary',
 } as const satisfies Record<Exclude<LakeColumnKind['type'], 'numeric'>, string>
 
 /** A column's type as the person reads it: "número inteiro", "número com 2 casas decimais", "texto". */
 export function columnKindText({ type, decimal }: LakeColumnKind): string {
-  if (type !== 'numeric') return PLAIN_TYPES[type]
-  if (decimal === null) return 'número decimal'
-  if (decimal.scale === 0) return 'número sem casas decimais'
-  return decimal.scale === 1
-    ? 'número com 1 casa decimal'
-    : `número com ${decimal.scale} casas decimais`
+  if (type !== 'numeric') return i18n.t(PLAIN_TYPES[type])
+  if (decimal === null) return i18n.t('connectors:column.decimal')
+  if (decimal.scale === 0) return i18n.t('connectors:column.noPlaces')
+  return i18n.t('connectors:column.places', { count: decimal.scale })
 }
-
-/** The button that reads tables whole again: the confirmation of "Ler tudo de novo", and the one on a table whose column changed type. */
-export const READ_AGAIN_CONFIRM = 'Ler de novo'
 
 /** Founder, 2026-12-09 (#1943): the column, what it was and is, and the button that brings the table back. */
 function changedColumnText(run: Failed, system: string, where: string | null): string {
-  const others = 'As outras tabelas foram atualizadas.'
   const column = run.changedColumn
-  if (column === null || where === null) return `Uma coluna mudou de tipo no ${system}. ${others}`
-  const was = columnKindText(column.from)
-  const is = columnKindText(column.to)
-  return `A coluna ${column.name} mudou de tipo no ${system}: era ${was}, agora é ${is}. Para trazer a tabela com o tipo novo, clique ${READ_AGAIN_CONFIRM} em ${where}. ${others}`
+  if (column === null || where === null) return i18n.t('connectors:changed.unknown', { system })
+  return i18n.t('connectors:changed.column', {
+    column: column.name,
+    system,
+    was: columnKindText(column.from),
+    is: columnKindText(column.to),
+    where,
+  })
 }
 
 /**
@@ -129,19 +125,15 @@ function whereOf(run: Failed, said: Said): string | null {
 }
 
 const RUN_FAILURES = {
-  COPY_PUBLISH_FAILED: () =>
-    'Não deu para entregar uma tabela a um app. O lago está em dia; a próxima rodada tenta de novo.',
-  COPY_SOURCE_NEEDS_REAUTH: (system) =>
-    `${system} recusou o login da ligação. Reconecte a ligação.`,
-  COPY_SOURCE_REFUSED: (system) => `${system} recusou a leitura.`,
-  COPY_SOURCE_UNREADABLE: (system) =>
-    `${system} respondeu algo que o Conexus não entende. A próxima rodada tenta de novo.`,
+  COPY_PUBLISH_FAILED: () => i18n.t('connectors:failure.publish'),
+  COPY_SOURCE_NEEDS_REAUTH: (system) => i18n.t('connectors:failure.needsReauth', { system }),
+  COPY_SOURCE_REFUSED: (system) => i18n.t('connectors:failure.refused', { system }),
+  COPY_SOURCE_UNREADABLE: (system) => i18n.t('connectors:failure.unreadable', { system }),
   // "uma tabela": until #1702 every table of the failed round shows this sentence.
-  COPY_SOURCE_EMPTIED: (system) =>
-    `${system} devolveu uma tabela sem nenhuma linha. O lago guardou as linhas dela e atualizou as outras tabelas. A próxima rodada lê de novo.`,
+  COPY_SOURCE_EMPTIED: (system) => i18n.t('connectors:failure.emptied', { system }),
   COPY_COLUMN_TYPE_CHANGED: (system, run, said) => {
     const text = changedColumnText(run, system, whereOf(run, said))
-    return said.weekly === true ? `${text} A leitura inteira de domingo também resolve.` : text
+    return said.weekly === true ? i18n.t('connectors:changed.sunday', { text }) : text
   },
 } as const satisfies Record<
   Exclude<Failed['code'], LakeRetriedCode>,
@@ -156,24 +148,25 @@ function isOutage(code: Failed['code']): code is LakeRetriedCode {
 export function runFailureText(run: Failed, system: string, said: Said = {}): string {
   const { code } = run
   if (!isOutage(code)) return RUN_FAILURES[code](system, run, said)
-  const happened = OUTAGES[code](system)
+  const happened = i18n.t(OUTAGES[code], { system })
   if (run.retryAt !== null)
-    return `${happened}. O Conexus tenta de novo às ${clockOf(run.retryAt)}.`
-  const spent = run.attempt >= LAKE_ATTEMPTS ? ` em ${LAKE_ATTEMPTS} tentativas` : ''
-  return `${happened}${spent}. A próxima rodada tenta de novo.`
+    return i18n.t('connectors:failure.retryAt', { happened, clock: clockOf(run.retryAt) })
+  return run.attempt >= LAKE_ATTEMPTS
+    ? i18n.t('connectors:failure.spent', { happened, attempts: LAKE_ATTEMPTS })
+    : i18n.t('connectors:failure.nextRun', { happened })
 }
 
 /** Which try a round is, for a round that follows a failed one; null on a first one. */
 export function attemptText(attempt: number): string | null {
-  // Non-breaking spaces: a narrow cell wraps before the count, never inside it.
-  return attempt > 1 ? `tentativa\u00a0${attempt}\u00a0de\u00a0${LAKE_ATTEMPTS}` : null
+  // The catalogs join it with non-breaking spaces: a narrow cell wraps before it, never inside it.
+  return attempt > 1 ? i18n.t('connectors:attempt', { attempt, attempts: LAKE_ATTEMPTS }) : null
 }
 
 /** The sentence of a failed round, after where it stopped: its table by label or name, or only that it was another when the viewer does not read it. */
 export function stoppedRunText(run: Failed, system: string, said: Said = {}): string {
-  const where = run.hiddenTable ? 'outra tabela' : whereOf(run, said)
+  const where = run.hiddenTable ? i18n.t('connectors:stoppedRun.otherTable') : whereOf(run, said)
   const failure = runFailureText(run, system, said)
-  return where === null ? failure : `Parou em ${where}. ${failure}`
+  return where === null ? failure : i18n.t('connectors:stoppedRun.text', { where, failure })
 }
 
 /**
@@ -188,10 +181,13 @@ export function totalsText(
   const high = Math.max(before, after)
   const text =
     low === high
-      ? `No ${system} ${count(low)}, no lago ${count(lake)}`
-      : `No ${system}, de ${count(low)} a ${count(high)} durante a leitura; no lago, ${count(lake)}`
+      ? i18n.t('connectors:totals.same', { system, source: count(low), lake: count(lake) })
+      : i18n.t('connectors:totals.range', {
+          system,
+          low: count(low),
+          high: count(high),
+          lake: count(lake),
+        })
   if (lake >= low && lake <= high) return { text, warning: false }
-  const outside =
-    'Pode ser movimento durante a leitura. Se a próxima leitura inteira repetir, há linhas que não estão vindo.'
-  return { text: `${text}. ${outside}`, warning: true }
+  return { text: i18n.t('connectors:totals.outside', { totals: text }), warning: true }
 }

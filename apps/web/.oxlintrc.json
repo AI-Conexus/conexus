@@ -38,18 +38,6 @@
     },
     {
       "files": [
-        "src/hub/access/components/access.tsx",
-        "src/hub/access/components/choices.tsx",
-        "src/hub/connectors/components/connection-page.tsx",
-        "src/hub/connectors/components/integrations.tsx",
-        "src/hub/connectors/components/lake-copied-controls.tsx",
-        "src/hub/connectors/components/lake-copied-row.tsx",
-        "src/hub/connectors/components/lake-picker.tsx",
-        "src/hub/connectors/components/link-dialog.tsx",
-        "src/hub/connectors/components/link-fields.tsx",
-        "src/hub/connectors/components/logo.tsx",
-        "src/hub/connectors/components/said.tsx",
-        "src/hub/connectors/components/unlink-dialog.tsx",
         "src/hub/copies/components/data-tree.tsx",
         "src/hub/copies/components/lake-detail.tsx",
         "src/hub/copies/components/lake-list.tsx",

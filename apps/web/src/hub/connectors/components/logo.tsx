@@ -6,6 +6,9 @@ import { cn } from '../../../platform/cn.ts'
  * a square symbol without the written name (the name stays as text beside it). It sits in a square
  * tile on the `logo-plate` token, light in both themes (design V3), so it reads on the dark surface.
  */
+// The connector's name stands beside the logo.
+const DECORATIVE = ''
+
 export function ConnectorLogo(props: {
   entry: Pick<ConnectorEntry, 'logo'>
   large?: boolean
@@ -20,7 +23,7 @@ export function ConnectorLogo(props: {
       )}
     >
       <img
-        alt=""
+        alt={DECORATIVE}
         src={`data:image/svg+xml;utf8,${encodeURIComponent(props.entry.logo)}`}
         className={cn(
           'object-contain',

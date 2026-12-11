@@ -596,4 +596,4 @@ Hipótese, fora do repositório até o estudo do marco. As fontes são web W31 (
 | --- | --- | --- |
 | A mesma coisa em dois lugares | TB17 e TA11 (acesso a app) | `https://github.com/AI-Conexus/conexus/blob/643e6a5d505e26689c2f80193b15f9395d829804/docs/approvals/e18-entrar-num-app.md` |
 | No celular some o que a pessoa precisa | TA3, TA6, Configurações | `hub/projects/components/area.tsx`; `hub/apps/components/preview/preview.tsx` |
-| Estado sem palavra | TD1 | `hub/connectors/text.ts` (`NEW` não tem palavra) |
+| Estado sem palavra | TD1 | `hub/connectors/utils/connection-sentences.ts` (`NEW` não tem palavra) |

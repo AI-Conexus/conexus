@@ -7,7 +7,7 @@ import { count } from '../../../platform/dates.ts'
 import { textOf } from '../../../platform/i18n.ts'
 import { useIsMobile } from '../../../platform/use-mobile.ts'
 import { RunBadge } from '../../connectors/components/run-badge.tsx'
-import { intervalText, labelOf, runFailureText } from '../../connectors/lake-words.ts'
+import { intervalText, labelOf, runFailureText } from '../../connectors/utils/lake-run-sentences.ts'
 import { LAKE_LIST_COLUMNS, NO_TABLE_COPIED, NO_VALUE } from '../text.ts'
 import { endedText } from './lake-state.tsx'
 

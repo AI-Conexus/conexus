@@ -162,7 +162,7 @@ const STATES = [
   [{ state: 'COPYING', read: 30000 }, 'Copiando · 30.000 linhas'],
   [{ state: 'COPYING', read: 1 }, 'Copiando · 1 linha'],
   [{ state: 'COPIED', read: 1204511 }, 'Copiada · 1.204.511 linhas'],
-  [{ state: 'UPDATING', read: 57 }, 'Atualizando o lago'],
+  [{ state: 'UPDATING', read: 57 }, 'Atualizando o lake'],
   [{ state: 'FAILED', read: 57 }, 'Com erro'],
   [null, 'Rodando…'],
 ] as const

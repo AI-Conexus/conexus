@@ -294,9 +294,9 @@ export function fill(name?: string) {
 }
 
 /** Opens the window "Ligar" of the first connector (the catalog's Sankhya). */
-export async function openForm() {
-  fireEvent.click(await screen.findByRole('button', { name: 'Ligar Sankhya' }))
-  return screen.findByRole('dialog', { name: 'Ligar Sankhya' })
+export async function openForm(name = 'Ligar Sankhya') {
+  fireEvent.click(await screen.findByRole('button', { name }))
+  return screen.findByRole('dialog', { name })
 }
 
 /** Opens a select and picks the option the person reads. */

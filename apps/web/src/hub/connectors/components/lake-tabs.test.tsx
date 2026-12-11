@@ -45,5 +45,5 @@ test('uma ligação de outro sistema não tem abas nem a seção', async () => {
   expect(screen.getByRole('region', { name: 'Caderno' })).toBeTruthy()
   expect(screen.queryByRole('tab', { name: 'Tabelas' })).toBeNull()
   expect(screen.queryByRole('tab', { name: 'Visão geral' })).toBeNull()
-  expect(screen.queryByRole('region', { name: 'Tabelas no lago' })).toBeNull()
+  expect(screen.queryByRole('region', { name: 'Tabelas no lake' })).toBeNull()
 })

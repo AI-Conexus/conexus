@@ -238,7 +238,7 @@ test('Detalhes: o modo, a data que limita, o histórico e onde ficam as linhas; 
       'Desde 24/11/2021',
       'Histórico',
       'Só a versão de hoje',
-      'As linhas ficam no lago da empresa.',
+      'As linhas ficam no lake da empresa.',
     ].join(''),
   )
   for (const absent of ['Amostra', 'Quem lê', 'Projetos']) {

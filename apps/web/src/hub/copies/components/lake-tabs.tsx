@@ -3,17 +3,16 @@ import { ColumnsTable } from '../../../components/columns-table.tsx'
 import { Fact } from '../../../components/fact.tsx'
 import { Empty } from '../../../components/states.tsx'
 import { count } from '../../../platform/dates.ts'
-import { textOf } from '../../../platform/i18n.ts'
+import { i18n, textOf } from '../../../platform/i18n.ts'
 import { RunBadge } from '../../connectors/components/run-badge.tsx'
+import { nativeText } from '../../connectors/utils/connection-sentences.ts'
 import {
-  DICTIONARY_OUT,
-  LINES_STAY,
-  NAME_FIXED,
-  sinceOfTableText,
-  WHOLE_HISTORY,
-} from '../../connectors/lake-text.ts'
-import { intervalText, labelOf, modeText, stoppedRunText } from '../../connectors/lake-words.ts'
-import { nativeText } from '../../connectors/text.ts'
+  intervalText,
+  labelOf,
+  modeText,
+  stoppedRunText,
+} from '../../connectors/utils/lake-run-sentences.ts'
+import { sinceOfTableText } from '../../connectors/utils/lake-sentences.ts'
 import {
   COLUMN_COLUMNS,
   COLUMNS_FACT,
@@ -109,7 +108,7 @@ export function Overview(props: {
 }
 
 export function Columns({ table }: { table: LakeTableSummary }) {
-  if (table.columns.length === 0) return <Empty>{DICTIONARY_OUT}</Empty>
+  if (table.columns.length === 0) return <Empty>{i18n.t('connectors:pick.dictionaryOut')}</Empty>
   return (
     <div className="flex flex-col gap-md">
       <p className="text-text-2 tabular-nums">{columnsCountText(table.columns.length)}</p>
@@ -133,7 +132,7 @@ export function Details(props: { table: LakeTableSummary; system: string }) {
       <dl className="flex flex-col">
         <Fact label={LAKE_NAME_FACT}>
           <span className="font-mono text-fact">{table.name}</span>{' '}
-          <span className="text-text-2">· {NAME_FIXED}</span>
+          <span className="text-text-2">{i18n.t('connectors:lake.nameFixed')}</span>
         </Fact>
         <Fact label={ORIGIN_FACT}>
           <span className="font-mono text-fact">{table.source}</span>
@@ -142,11 +141,13 @@ export function Details(props: { table: LakeTableSummary; system: string }) {
         <Fact label={CONNECTION_FACT}>{table.connection.name}</Fact>
         <Fact label={MODE_FACT}>{modeText(table.mode)}</Fact>
         <Fact label={START_FACT}>
-          {table.startDate === null ? WHOLE_HISTORY : sinceOfTableText(table.startDate)}
+          {table.startDate === null
+            ? i18n.t('connectors:since.wholeHistory')
+            : sinceOfTableText(table.startDate)}
         </Fact>
         <Fact label={HISTORY_FACT}>{NO_HISTORY}</Fact>
       </dl>
-      <p className="text-text-2">{LINES_STAY}</p>
+      <p className="text-text-2">{i18n.t('connectors:lake.rowsStay')}</p>
     </div>
   )
 }

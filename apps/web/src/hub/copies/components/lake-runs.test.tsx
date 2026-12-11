@@ -60,7 +60,7 @@ test('Rodadas: o código da AWS que não grava no lago também não mostra o sys
   })
   const main = await tab({ runs: { [TABLE.id]: [failed] } }, 'Rodadas')
   expect((await main.findByRole('alert')).textContent).toBe(
-    'Não deu para gravar no lago. A próxima rodada tenta de novo.',
+    'Não deu para gravar no lake. A próxima rodada tenta de novo.',
   )
 })
 
@@ -73,7 +73,7 @@ test('Rodadas: a falha da publicação diz a tabela e que o lago está em dia, s
   })
   const main = await tab({ runs: { [TABLE.id]: [failed] } }, 'Rodadas')
   expect((await main.findByRole('alert')).textContent).toBe(
-    'Parou em Notas e pedidos. Não deu para entregar uma tabela a um app. O lago está em dia; a próxima rodada tenta de novo.',
+    'Parou em Notas e pedidos. Não deu para entregar uma tabela a um app. O lake está em dia; a próxima rodada tenta de novo.',
   )
 })
 
@@ -176,7 +176,7 @@ test('Rodadas: a rodada com nova tentativa marcada diz a hora dela, e a terceira
     ['COPY_SOURCE_UNREACHABLE', 'Sankhya não respondeu'],
     ['COPY_LAKE_UNAVAILABLE', 'A AWS não iniciou a cópia'],
     ['COPY_TASK_LOST', 'A cópia parou antes de terminar'],
-    ['COPY_LAKE_WRITE_FAILED', 'Não deu para gravar no lago'],
+    ['COPY_LAKE_WRITE_FAILED', 'Não deu para gravar no lake'],
   ] as const
   const runs = outages.flatMap(([code], at) => [
     lakeRun({

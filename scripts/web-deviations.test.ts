@@ -193,13 +193,13 @@ const DEVIATIONS: Deviation[] = [
   {
     item: '16a',
     counts: 'text files (text.ts, *-text.ts, *-words.ts)',
-    ceiling: 9,
+    ceiling: 5,
     find: ({ files }) => files.filter((file) => /^(.*-)?(text|words)\.ts$/.test(name(file))),
   },
   {
     item: '16b',
     counts: '.tsx files with a Portuguese phrase in JSX',
-    ceiling: 1,
+    ceiling: 0,
     find: (tree) =>
       tree.files.filter(isScreen).filter((file) =>
         tree
@@ -211,7 +211,7 @@ const DEVIATIONS: Deviation[] = [
   {
     item: '17',
     counts: 'strings with a Portuguese accent outside locales/',
-    ceiling: 259,
+    ceiling: 104,
     find: (tree) =>
       tree.files
         .filter((file) => isSource(file) && !file.startsWith('locales/'))

@@ -42,7 +42,7 @@ test('o que copiar: as tabelas por assunto, nada marcado, com rótulo, origem, d
   expect(within(dialog).getByText('Inteira')).toBeTruthy()
   const boxes = within(dialog).getAllByRole('checkbox')
   expect(boxes.filter((box) => box.getAttribute('aria-checked') === 'true')).toHaveLength(0)
-  expect(within(dialog).queryByLabelText(/^Nome no lago/)).toBeNull()
+  expect(within(dialog).queryByLabelText(/^Nome no lake/)).toBeNull()
   expect(within(dialog).getByLabelText<HTMLInputElement>('Prefixo').value).toBe('sankhya__')
   expect(within(dialog).getByRole('button', { name: 'Continuar' }).hasAttribute('disabled')).toBe(
     true,
@@ -54,7 +54,7 @@ test('o que copiar: marcar mostra o nome sugerido, que se troca; o rodapé conta
   const dialog = await toChoose('2021-11-24')
   mark(dialog, 'Notas e pedidos')
   mark(dialog, 'Itens das notas')
-  const name = within(dialog).getByLabelText<HTMLInputElement>('Nome no lago: Notas e pedidos')
+  const name = within(dialog).getByLabelText<HTMLInputElement>('Nome no lake: Notas e pedidos')
   expect(name.value).toBe('tgfcab')
   fireEvent.change(name, { target: { value: 'notas' } })
   expect(name.value).toBe('notas')
@@ -103,12 +103,12 @@ test('o que copiar: um nome recusado volta a este passo com a frase do código a
   open(viewOf({ lake: readyLake() }), { copy: () => refusal('COPY_NAME_TAKEN') })
   const dialog = await toChoose()
   mark(dialog, 'Notas e pedidos')
-  fireEvent.change(within(dialog).getByLabelText('Nome no lago: Notas e pedidos'), {
+  fireEvent.change(within(dialog).getByLabelText('Nome no lake: Notas e pedidos'), {
     target: { value: 'repetido' },
   })
   next(dialog)
   fireEvent.click(await within(dialog).findByRole('button', { name: 'Ligar e copiar agora' }))
-  const field = await within(dialog).findByLabelText('Nome no lago: Notas e pedidos')
+  const field = await within(dialog).findByLabelText('Nome no lake: Notas e pedidos')
   expect(field.getAttribute('aria-invalid')).toBe('true')
   expect(
     within(dialog).getAllByText('Outra tabela da empresa já tem este nome.').length,

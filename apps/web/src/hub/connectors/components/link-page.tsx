@@ -8,18 +8,9 @@ import { PageHeader } from '../../../components/page-header.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Spinner } from '../../../components/ui/spinner.tsx'
 import { HubFailure } from '../../../platform/hub.ts'
+import { i18n } from '../../../platform/i18n.ts'
 import { sendLinkAnswer } from '../api/queries.ts'
-import {
-  LINK_GONE,
-  LINK_GONE_NEXT,
-  linkAskedText,
-  linkDoneText,
-  linkDoneTitle,
-  linkOnceText,
-  linkPageTitle,
-  SEND_KEYS,
-  TESTING_LINE,
-} from '../lake-text.ts'
+import { linkOnceText } from '../utils/lake-sentences.ts'
 import { fieldsShape, KeyFields } from './link-fields.tsx'
 import type { Refusal } from './said.tsx'
 import { Refused } from './said.tsx'
@@ -32,7 +23,10 @@ type Stage = { step: 'ASK'; refusal: Refusal | null } | { step: 'DONE' } | { ste
 export function LinkGone() {
   return (
     <div className="flex flex-col gap-md">
-      <PageHeader title={LINK_GONE} description={<p className="text-text-2">{LINK_GONE_NEXT}</p>} />
+      <PageHeader
+        title={i18n.t('connectors:linkPage.gone')}
+        description={<p className="text-text-2">{i18n.t('connectors:linkPage.goneNext')}</p>}
+      />
     </div>
   )
 }
@@ -41,8 +35,12 @@ function Done({ page }: { page: ConnectionLinkPage }) {
   return (
     <div role="status" className="flex flex-col gap-md">
       <PageHeader
-        title={linkDoneTitle(page.system.name)}
-        description={<p className="text-text-2">{linkDoneText(page.askedBy)}</p>}
+        title={i18n.t('connectors:linkPage.doneTitle', { system: page.system.name })}
+        description={
+          <p className="text-text-2">
+            {i18n.t('connectors:linkPage.done', { askedBy: page.askedBy })}
+          </p>
+        }
       />
     </div>
   )
@@ -51,8 +49,8 @@ function Done({ page }: { page: ConnectionLinkPage }) {
 function Testing() {
   return (
     <p role="status" className="flex items-center gap-sm">
-      <Spinner label={TESTING_LINE} />
-      <span>{TESTING_LINE}</span>
+      <Spinner label={i18n.t('connectors:testing')} />
+      <span>{i18n.t('connectors:testing')}</span>
     </p>
   )
 }
@@ -89,11 +87,15 @@ function AskForm(props: {
   return (
     <div className="flex flex-col gap-lg">
       <PageHeader
-        title={linkPageTitle(page.system.name)}
+        title={i18n.t('connectors:linkPage.title', { system: page.system.name })}
         description={
           <>
             <p className="text-text-2">
-              {linkAskedText(page.askedBy, page.system.name, page.company)}
+              {i18n.t('connectors:linkPage.asked', {
+                askedBy: page.askedBy,
+                system: page.system.name,
+                company: page.company,
+              })}
             </p>
             <p className="text-text-2">{linkOnceText(page.askedBy)}</p>
           </>
@@ -108,7 +110,7 @@ function AskForm(props: {
         ) : (
           <div>
             <Button type="submit" variant="primary">
-              {SEND_KEYS}
+              {i18n.t('connectors:linkPage.send')}
             </Button>
           </div>
         )}

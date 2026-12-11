@@ -1,6 +1,7 @@
 import type { LakeRun, LakeTableProgress } from '@conexus/hub-api'
 import { Badge } from '../../../components/ui/badge.tsx'
-import { INTERRUPTED, runningText, UP_TO_DATE, WITH_ERROR } from '../lake-text.ts'
+import { i18n } from '../../../platform/i18n.ts'
+import { runningText } from '../utils/lake-sentences.ts'
 
 /** The badge of a table in an open round, the same in Dados and on the connection's page. */
 export function RunningBadge({ progress }: { progress: LakeTableProgress | null }) {
@@ -18,11 +19,11 @@ export function RunBadge({ run }: { run: LakeRun | null }) {
     case 'RUNNING':
       return <RunningBadge progress={run.progress} />
     case 'COMPLETE':
-      return <Badge tone="success">{UP_TO_DATE}</Badge>
+      return <Badge tone="success">{i18n.t('connectors:run.upToDate')}</Badge>
     case 'ERROR':
-      return <Badge tone="danger">{WITH_ERROR}</Badge>
+      return <Badge tone="danger">{i18n.t('connectors:run.withError')}</Badge>
     case 'INTERRUPTED':
-      return <Badge>{INTERRUPTED}</Badge>
+      return <Badge>{i18n.t('connectors:run.interrupted')}</Badge>
     default:
       return run satisfies never
   }

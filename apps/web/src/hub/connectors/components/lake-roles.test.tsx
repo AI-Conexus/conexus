@@ -7,8 +7,8 @@ import { copiedLake, readyLake } from '../utils/lake-fixtures.ts'
 const server = hubServer()
 
 const LEAD =
-  'Escolha as tabelas do Sankhya, quando copiar e desde que data. As linhas ficam no lago da empresa.'
-const STAY = 'As linhas ficam no lago da empresa.'
+  'Escolha as tabelas do Sankhya, quando copiar e desde que data. As linhas ficam no lake da empresa.'
+const STAY = 'As linhas ficam no lake da empresa.'
 const ONLY = 'Só quem gerencia as cópias muda o que se copia.'
 const ROLES = [
   { role: 'owner', mayManage: true, may: true },

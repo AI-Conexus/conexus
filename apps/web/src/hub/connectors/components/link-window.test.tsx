@@ -61,18 +61,32 @@ test('acesso: a barra de passos, os campos do kit com a ajuda, Desde depois do X
   expect(within(dialog).queryByRole('button', { name: 'Ligar e testar' })).toBeNull()
 })
 
-for (const [language, label, help] of [
-  ['en', 'Gateway X-Token', 'Generated on the Gateway Settings screen.'],
-  ['pt-BR', 'X-Token', 'Gerado na tela Configurações Gateway.'],
+for (const [language, label, help, link, beforePasting, send] of [
+  [
+    'en',
+    'Gateway X-Token',
+    'Generated on the Gateway Settings screen.',
+    'Connect Sankhya',
+    'Before pasting',
+    'Send link',
+  ],
+  [
+    'pt-BR',
+    'X-Token',
+    'Gerado na tela Configurações Gateway.',
+    'Ligar Sankhya',
+    'Antes de colar',
+    'Enviar link',
+  ],
 ] as const) {
   test(`acesso: o nome e a ajuda de cada campo na língua da tela: ${language}`, async () => {
     await i18n.changeLanguage(language)
     open()
-    const dialog = await openForm()
+    const dialog = await openForm(link)
     expect(within(dialog).getByLabelText(label, { exact: true })).toBeTruthy()
-    const before = within(dialog).getByRole('region', { name: 'Antes de colar' })
+    const before = within(dialog).getByRole('region', { name: beforePasting })
     expect(before.textContent).toContain(`${label}: ${help}`)
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Enviar link' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: send }))
     expect(await within(dialog).findByRole('checkbox', { name: label })).toBeTruthy()
     await i18n.changeLanguage('pt-BR')
   })

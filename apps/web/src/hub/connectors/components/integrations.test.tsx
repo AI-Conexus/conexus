@@ -147,18 +147,24 @@ test('o membro lê a página com quem testou, sem Testar nem Desligar', async ()
   expect(sent).toHaveLength(0)
 })
 
-for (const [language, other] of [
-  ['en', 'pt-BR'],
-  ['pt-BR', 'en'],
+for (const [language, other, heading, region] of [
+  ['en', 'pt-BR', 'Integrations', 'Available to connect'],
+  ['pt-BR', 'en', 'Integrações', 'Para ligar'],
 ] as const) {
   test(`a categoria e o resumo do conector na língua da tela: ${language}`, async () => {
     await i18n.changeLanguage(language)
     open()
-    const toLink = within(await screen.findByRole('region', { name: 'Para ligar' }))
+    const toLink = within(await screen.findByRole('region', { name: region }))
+    expect(screen.getByRole('heading', { level: 1, name: heading })).toBeTruthy()
     expect(toLink.getByText(SANKHYA.category[language])).toBeTruthy()
     expect(toLink.getByText(SANKHYA.summary[language])).toBeTruthy()
     expect(toLink.queryByText(SANKHYA.category[other])).toBeNull()
     expect(toLink.queryByText(SANKHYA.summary[other])).toBeNull()
+    expect(
+      toLink.getByRole('button', {
+        name: language === 'en' ? 'Connect Sankhya' : 'Ligar Sankhya',
+      }),
+    ).toBeTruthy()
     await i18n.changeLanguage('pt-BR')
   })
 }
