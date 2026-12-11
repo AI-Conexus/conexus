@@ -300,17 +300,19 @@ function whereOf(input: OfConnection, connector: Connector) {
 
 /**
  * Removes a connection and its seal; removing one already gone answers the same (criterion 13).
- * One transaction holds the person's role through it all (security S8): the lake copy leaves first
+ * The parameters the lake copy left in AWS go first, a short admitted transaction each; then one
+ * transaction holds the person's role through the rest (security S8): the lake copy leaves
  * (criterion 47; AWS out is a 503), then the provider is asked to take the authorization back, and
  * its refusal never stops the removal.
  */
 export async function unlink(deps: Deps, input: Viewer & { connectionId: ConnectionId }) {
   const who = { personId: input.person.id, companyId: input.companyId }
+  await deps.drainCopy(input, (work) => deps.identity.commandAs(who, 'manageConnections', work))
   const { removed, revocation } = await deps.identity.commandAs(
     who,
     'manageConnections',
     async (tx) => {
-      await deps.leaveCopy(input)
+      await deps.leaveCopy(input, tx)
       const revocation = await revoked(deps, input)
       const rows = await tx
         .delete(connection)

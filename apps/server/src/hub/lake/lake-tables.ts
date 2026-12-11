@@ -4,13 +4,14 @@ import type { AwsAnswer, LakeId, LakeTables, Where } from '../../platform/aws.ts
 type Dropping = {
   tables: LakeTables
   /** The company's copies and clocks (hub/copies, injected: subjects do not import each other). */
-  eraseCopies: (companyId: CompanyId) => Promise<void>
+  eraseCopies: (companyId: CompanyId) => Promise<'ERASED' | 'LEFT'>
 }
 
 /**
  * The lake's tables dropped from AWS's own list, never the Hub's rows (a table AWS lacks counts as
  * dropped), then the company's copies and clocks: so a repeat ends what an
- * interrupted try began. Gives the answer AWS failed with, or null when the lake holds no table.
+ * interrupted try began. Gives the answer AWS failed with, `NO_ANSWER` too while the copies keep
+ * something AWS has not confirmed gone, or null when the lake holds no table and no copy.
  */
 export async function dropTables(
   deps: Dropping,
@@ -25,6 +26,6 @@ export async function dropTables(
     said('DeleteTable', dropped)
     if (dropped.kind !== 'DONE') return dropped
   }
-  await deps.eraseCopies(lake.at.company)
+  if ((await deps.eraseCopies(lake.at.company)) === 'LEFT') return { kind: 'NO_ANSWER' }
   return null
 }

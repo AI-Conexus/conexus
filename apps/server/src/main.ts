@@ -195,7 +195,8 @@ export function subjectsOf(deps: SubjectDeps) {
   })
   const connectors = createConnectors({
     ...{ ...deps, identity, door: apps.connectorCall, recordRead: recordRead(deps) },
-    leaveCopy: (at) => lakeCopies.leave(at),
+    leaveCopy: (at, tx) => lakeCopies.leave(at, tx),
+    drainCopy: (at, door) => lakeCopies.drain(at, door),
     markedTablesOf,
   })
   const lake = { ...deps, identity, source: connectors.copies, apps }

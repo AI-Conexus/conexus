@@ -4,10 +4,11 @@ import { and, desc, eq, isNotNull, isNull, notInArray } from 'drizzle-orm'
 import type { CopyTasks, Where } from '../../platform/aws.ts'
 import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
-import { staleSince, sweep } from '../runs/public.ts'
+import { Failure } from '../../platform/failure.ts'
+import { MACHINE_CLOCK, staleSince, sweep } from '../runs/public.ts'
 import type { CompanyScope } from './lake-close.ts'
-import { closeLakeRun, deleteParameter, stoppedEnd } from './lake-close.ts'
-import { lakeRun } from './tables.ts'
+import { closeLakeRun, deleteParameter, lakeOf, stoppedEnd } from './lake-close.ts'
+import { lakeCopy, lakeRun } from './tables.ts'
 
 const LOST = {
   end: { kind: 'ERROR', code: 'COPY_TASK_LOST', table: null, system: null },
@@ -21,6 +22,9 @@ export type SweepDeps = {
   log: FailureLog
 }
 
+/** What deleting a left parameter needs. */
+type DrainDeps = Readonly<{ tasks: Pick<CopyTasks, 'deleteRun'>; log: FailureLog }>
+
 type Sweeping = Readonly<{
   at: CompanyScope
   connection: ConnectionId
@@ -31,6 +35,11 @@ type Sweeping = Readonly<{
 /** How many left parameters a start's pass deletes: AWS takes 3 `DeleteParameter` a second. */
 const SWEPT_PER_ROUND = 3
 const PAGE = 10
+/**
+ * How long an exit of a copy deletes before it answers: the screen gives up at 10 s
+ * (`@conexus/client`), and the rest of the request needs the other half.
+ */
+export const DRAIN_MS = 5_000
 
 type ReadDoor = <T>(work: (tx: ReadTx) => Promise<T>) => Promise<T>
 export type WriteDoor = <T>(work: (tx: CommandTx) => Promise<T>) => Promise<T>
@@ -70,24 +79,23 @@ type Drain = Readonly<{
    */
   skip: ReadonlySet<string>
   limit?: number
+  /** The machine's instant past which no other delete begins. */
+  until?: number
 }>
 
 /**
  * The parameters the connection's closed rounds left in AWS, deleted one by one, each mark cleared
  * once AWS confirms its delete: `CLEAN` when none is left but the skipped, `LEFT` at the first
- * delete AWS did not confirm, `MORE` at the limit.
+ * delete AWS did not confirm, `MORE` at the limit or the deadline.
  */
-export async function drainMarked(
-  deps: Pick<SweepDeps, 'tasks' | 'log'>,
-  a: Drain,
-): Promise<'CLEAN' | 'LEFT' | 'MORE'> {
+export async function drainMarked(deps: DrainDeps, a: Drain): Promise<'CLEAN' | 'LEFT' | 'MORE'> {
   let room = a.limit ?? Number.POSITIVE_INFINITY
   for (;;) {
     const page = { skip: a.skip, limit: PAGE }
     const marked = await a.read((tx) => markedOf(tx, a.connection, page))
     if (marked.length === 0) return 'CLEAN'
     for (const round of marked) {
-      if (room === 0) return 'MORE'
+      if (room === 0 || MACHINE_CLOCK.now() >= (a.until ?? Number.POSITIVE_INFINITY)) return 'MORE'
       room -= 1
       const runId = LakeRunId.parse(round.id)
       const fields = { companyId: a.companyId, connectionId: a.connection, runId }
@@ -97,6 +105,49 @@ export async function drainMarked(
       )
     }
   }
+}
+
+type Exit = Readonly<{
+  /** The person's own door: each page and each mark is admitted again (security S7). */
+  door: WriteDoor
+  companyId: CompanyId
+  connection: ConnectionId
+  skip: ReadonlySet<string>
+}>
+
+/**
+ * What an exit of a copy deletes before the transaction that takes it, since AWS's pace does not fit
+ * inside one: for at most `DRAIN_MS`, then `COPY_AWS_UNAVAILABLE`, and a repeat goes on from where
+ * it stopped.
+ */
+export async function drainForExit(deps: DrainDeps, a: Exit): Promise<void> {
+  const lake = await a.door((tx) => lakeOf(tx, a.companyId))
+  if (lake === null) return
+  const { door, ...of } = a
+  const until = MACHINE_CLOCK.now() + DRAIN_MS
+  const drained = await drainMarked(deps, {
+    ...{ ...of, read: door, write: door, where: lake.where, until },
+  })
+  if (drained !== 'CLEAN') throw new Failure('COPY_AWS_UNAVAILABLE')
+}
+
+/**
+ * The last word before a copy's rows go, in the transaction that takes them: the copy locked, so no
+ * round opens meanwhile, and none of its rounds still marked, open or closed; else
+ * `COPY_AWS_UNAVAILABLE` and the transaction is undone.
+ */
+export async function leavesNothing(tx: CommandTx, connection: ConnectionId): Promise<void> {
+  await tx
+    .select({ connectionId: lakeCopy.connectionId })
+    .from(lakeCopy)
+    .where(eq(lakeCopy.connectionId, connection))
+    .for('update')
+  const [left] = await tx
+    .select({ id: lakeRun.id })
+    .from(lakeRun)
+    .where(and(eq(lakeRun.connectionId, connection), eq(lakeRun.parameterLeft, true)))
+    .limit(1)
+  if (left !== undefined) throw new Failure('COPY_AWS_UNAVAILABLE')
 }
 
 /**

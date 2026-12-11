@@ -83,6 +83,7 @@ export function createConnectors(deps: {
   /** The Registro's one writer, which every live read leaves its line through. */
   recordRead: Deps['recordRead']
   leaveCopy: Deps['leaveCopy']
+  drainCopy: Deps['drainCopy']
   /** The lake's marked tables, for who reads them through an app. */
   markedTablesOf: MarkedTablesOf
   tuning?: ConnectorTuning

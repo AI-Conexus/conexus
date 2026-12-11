@@ -38,7 +38,7 @@ export function lakeUpToDate(end: End): boolean {
 }
 
 /** The connection's round closed last: the one whose retry is pending, and whose parameter is deleted again. */
-export function lastClosedOf(tx: ReadTx, connection: ConnectionId) {
+function lastClosedOf(tx: ReadTx, connection: ConnectionId) {
   return tx
     .select({ id: lakeRun.id, attempt: lakeRun.attempt, whole: lakeRun.whole })
     .from(lakeRun)

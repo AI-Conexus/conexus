@@ -262,6 +262,7 @@ export function createLakeRuns(input: LakeRunDeps) {
   const deps = { ...input, watch: consumer.watch }
   const line = startLine(deps.clock ?? MACHINE_CLOCK)
   const starting = new Set<string>()
+  const readOnly: ReadonlySet<string> = starting
   const pending = new Set<Promise<void>>()
 
   async function iniciarRodada(
@@ -325,6 +326,8 @@ export function createLakeRuns(input: LakeRunDeps) {
     queue: { start: consumer.start, stop: consumer.stop, reading: consumer.reading },
     /** The consumer told of a treatment round opened and closed, so it reads the queue meanwhile. */
     watch: consumer.watch,
+    /** The rounds whose start is still in the line: their parameter may be written again. */
+    starting: readOnly,
     /** Resolves when every start in the line has ended: a test's wait, and the Hub's end. */
     async idle(): Promise<void> {
       while (pending.size > 0) await Promise.all(pending)

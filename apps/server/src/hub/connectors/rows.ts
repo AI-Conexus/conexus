@@ -10,7 +10,7 @@ import type {
 import { CONNECTION_STATES, ConnectionId, PersonId } from '@conexus/hub-api'
 import { and, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
-import type { Database, ReadTx } from '../../platform/database.ts'
+import type { CommandTx, Database, ReadTx } from '../../platform/database.ts'
 import type { FailureLog } from '../../platform/failure.ts'
 import { Failure } from '../../platform/failure.ts'
 import type { SealKeys } from '../../platform/seal.ts'
@@ -57,8 +57,16 @@ export type Deps = {
   catalog: readonly Connector[]
   /** The machine's clock; a test injects its own (T20). */
   now: () => Date
-  /** What the connection's lake copy owes before the connection goes, handed in by `main.ts` (a subject does not import another's inside). */
-  leaveCopy: (at: { companyId: CompanyId; connectionId: ConnectionId }) => Promise<void>
+  /** What the connection's lake copy owes before the connection goes, inside the transaction that deletes it; handed in by `main.ts` (a subject does not import another's inside). */
+  leaveCopy: (
+    at: { companyId: CompanyId; connectionId: ConnectionId },
+    tx: CommandTx,
+  ) => Promise<void>
+  /** What the copy owes AWS before that transaction, through the person's own door. */
+  drainCopy: (
+    at: { companyId: CompanyId; connectionId: ConnectionId },
+    door: <T>(work: (tx: CommandTx) => Promise<T>) => Promise<T>,
+  ) => Promise<void>
   /** The one writer of the Registro (`hub/data`), handed in by `main.ts`. */
   recordRead: (line: LiveReadLine) => Promise<'RECORDED' | 'UNRECORDED'>
 }

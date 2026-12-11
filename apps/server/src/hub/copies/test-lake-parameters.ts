@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import type { CompanyId } from '@conexus/hub-api'
 import { LakeRunId } from '@conexus/hub-api'
+import type { CopyTasks } from '../../platform/aws.ts'
 import { createAws, RunParameter, runParameterName } from '../../platform/aws.ts'
 import type { Config } from '../../platform/config.ts'
 import { silent } from '../../platform/test-database.ts'
@@ -54,4 +55,15 @@ export async function marksOf(on: On, connection: string): Promise<number> {
     [connection],
   )
   return Number(row?.n)
+}
+
+/** The Hub's tasks port with `before` run ahead of each delete of a parameter. */
+export function beforeEachDelete(before: () => void | Promise<void>) {
+  return (real: CopyTasks): CopyTasks => ({
+    ...real,
+    async deleteRun(...asked) {
+      await before()
+      return real.deleteRun(...asked)
+    },
+  })
 }

@@ -148,6 +148,8 @@ test('desligar espera a tarefa parar: o parâmetro sai antes do StopTask, e nenh
     'DescribeTasks',
     'DescribeTasks',
     'DescribeTasks',
+    // The close's delete, then the leave's own: only that one's answer clears the round's mark.
+    'DeleteParameter',
     'DeleteParameter',
     ...['DeleteTable', 'DeleteTable', 'DeleteTable', 'GetObject'],
     ...['DeleteTable', 'DeleteTable', 'DeleteTable', 'GetObject'],
@@ -179,7 +181,7 @@ test('desligar: o limite da espera vence sem STOPPED, 503, as tabelas ficam, e a
   assert.equal(await connectionRows(on, connection), 0)
 })
 
-test('desligar durante a partida: a partida que perde a corrida para a tarefa que iniciou e apaga o parâmetro que regravou', async (t) => {
+test('desligar durante a partida: 503 enquanto a partida está na fila; ela para a tarefa que iniciou, e a repetição não deixa parâmetro', async (t) => {
   const on = await lakeCopyOn(t)
   const connection = await on.linked()
   // The SDK repeats a silent request inside the call: both are held, and the start tries again.
@@ -188,16 +190,20 @@ test('desligar durante a partida: a partida que perde a corrida para a tarefa qu
   assert.equal((await on.put(connection, { tables: [NOTAS], ...DAILY })).statusCode, 200)
   await until(() => on.aws.parameters().length === 1, 'the start wrote its parameter')
 
-  const answered = await unlink(on, connection)
-  assert.equal(answered.statusCode, 200, answered.body)
+  const refused = await unlink(on, connection)
+  assert.deepEqual([refused.statusCode, codeOf(refused)], [503, 'COPY_AWS_UNAVAILABLE'])
   assert.deepEqual(on.aws.tasks(), [], 'the leave found no task to stop')
   await on.hub.lakeRuns.idle()
 
   const tasks = on.aws.tasks()
   assert.equal(tasks.length, 1, 'the start began its task after the leave')
   assert.equal(tasks[0]?.stopped, true, 'and stopped it')
-  assert.deepEqual(on.aws.parameters(), [])
   assert.ok(on.hub.lines.some(({ message }) => message === 'COPY_START_UNDONE'))
+
+  const answered = await unlink(on, connection)
+  assert.equal(answered.statusCode, 200, answered.body)
+  assert.deepEqual(on.aws.parameters(), [])
+  assert.equal(await connectionRows(on, connection), 0)
 })
 
 test('desligar apaga o parâmetro que o fecho da última rodada deixou', async (t) => {
