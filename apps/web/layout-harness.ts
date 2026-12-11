@@ -8,6 +8,7 @@ import type { Browser, LaunchOptions, Locator, Page } from 'playwright-core'
 import { chromium } from 'playwright-core'
 import { build } from 'vite'
 import type { z } from 'zod'
+import { byName } from './layout-names.ts'
 import { APPS_DOMAIN, fileOf, headersFor } from './layout-served.ts'
 import { problemOf } from './src/platform/fixtures.ts'
 
@@ -190,7 +191,10 @@ export function createHarness(
           search: url.search,
           body: request.postData(),
         })
-        const reply = options.replies[`${key}${url.search}`] ?? options.replies[key]
+        const reply: Reply | undefined =
+          options.replies[`${key}${url.search}`] ??
+          options.replies[key] ??
+          (request.method() === 'GET' ? byName(options.replies, url.pathname) : undefined)
         if (!reply) {
           unanswered.push(key)
           return route.fulfill({ status: 500, json: failure('INTERNAL_UNEXPECTED').json })

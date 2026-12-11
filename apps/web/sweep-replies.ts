@@ -231,7 +231,6 @@ export function projectsPage(
       project: {
         ...PROJECT,
         ...{ mayDelete: view.mayDelete ?? true, mayPublish: view.mayDelete ?? true },
-        addressName: 'pedidos',
         address: ADDRESS,
         previewAddress: ADDRESS.replace('.', '--previa.'),
         appVersion: view.appVersion ?? null,
@@ -251,6 +250,7 @@ export function projectsPage(
 
 export const PROJECT_ID = PROJECT.id
 export const PROJECT_NAME = PROJECT.name
+export const PROJECT_ADDRESS_NAME = PROJECT.addressName
 
 export const INVITATION_DETAILS = {
   company: { id: COMPANY.id, name: LONG_NAME },

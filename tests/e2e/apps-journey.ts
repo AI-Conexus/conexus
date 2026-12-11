@@ -104,13 +104,23 @@ function filesOf(folder: string): string[] {
     .map((path) => path.split('\\').join('/'))
 }
 
+/** The id of the Projeto at `pedidos`, whose address holds its name (#2136): its app's host label's first part. */
+export async function projectIdOf(s: Scenario, pedidos: string): Promise<ProjectId> {
+  const [, name] = new URL(pedidos).pathname.match(/\/projects\/([\w-]+)/) ?? []
+  const [row] = await s.hub.database.asOwner(
+    `select id from projects.project where company_id = $1 and split_part(host_label, '--', 1) = $2`,
+    [s.companyId, name],
+  )
+  return ProjectId.parse(row?.id)
+}
+
 /**
  * Sends the packed app `folder` (`npm run app:pack`) to Pedidos as Ana, the next number of the
  * Projeto, through the apps' door a Builder turn's end called. Returns once the Prévia has it.
  */
 export async function sendPacked(s: Scenario, pedidos: string, folder: string) {
-  const [, companyId, projectId] =
-    new URL(pedidos).pathname.match(/companies\/(\w+)\/projects\/(\w+)/) ?? []
+  const companyId = s.companyId
+  const projectId = await projectIdOf(s, pedidos)
   const root = join(FOLDERS, folder)
   const manifest = Manifest.parse(JSON.parse(readFileSync(join(root, 'manifest.json'), 'utf8')))
   const files = filesOf(root)
@@ -127,7 +137,7 @@ export async function sendPacked(s: Scenario, pedidos: string, folder: string) {
   const number = Number(last?.number) + 1
   const sent = await s.hub.apps.sendFromBuilder({
     companyId: CompanyId.parse(companyId),
-    projectId: ProjectId.parse(projectId),
+    projectId,
     personId: PersonId.parse(s.anaId),
     runId: RunId.parse(randomUUID()),
     number,
@@ -151,8 +161,8 @@ async function handoff(s: Scenario, context: BrowserContext, open: URL) {
  * Prévia's versions are no longer what a tab gets (step 17).
  */
 export async function publishVersion(s: Scenario, pedidos: string, number: number) {
-  const [, companyId, projectId] =
-    new URL(pedidos).pathname.match(/companies\/(\w+)\/projects\/(\w+)/) ?? []
+  const companyId = s.companyId
+  const projectId = await projectIdOf(s, pedidos)
   const cookies = await s.owner.context.cookies(TEST_ORIGIN)
   const answered = await send(
     `http://127.0.0.1:${s.hub.port}/api/companies/${companyId}/projects/${projectId}/published-version`,

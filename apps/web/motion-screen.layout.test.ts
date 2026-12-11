@@ -7,7 +7,14 @@ import type { Replies, Viewport } from './layout-harness.ts'
 import { DESKTOP, ok, PHONE } from './layout-harness.ts'
 import { atApps, atHome, harness, runsOf, slowed } from './motion-harness.ts'
 import { COMPANY } from './src/platform/fixtures.ts'
-import { OWNER, PROJECT_ID, PROJECT_NAME, projectsPage, startsOn } from './sweep-replies.ts'
+import {
+  OWNER,
+  PROJECT_ADDRESS_NAME,
+  PROJECT_ID,
+  PROJECT_NAME,
+  projectsPage,
+  startsOn,
+} from './sweep-replies.ts'
 
 // The change of screen, in a real browser: when the sheet fades and when it changes at once (design V26).
 before(() => harness.start())
@@ -132,7 +139,8 @@ const CREATED: Replies = {
       createdAt: '2026-10-27T12:00:00.000Z',
       mayDelete: true,
       mayPublish: true,
-      addressName: 'pedidos',
+      // The name the list gives it, which the page opens it by (#2136).
+      addressName: PROJECT_ADDRESS_NAME,
       address: 'pedidos--empresa-teste.apps.example.test',
       previewAddress: 'pedidos--empresa-teste--previa.apps.example.test',
       appVersion: null,
