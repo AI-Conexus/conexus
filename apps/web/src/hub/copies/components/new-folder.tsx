@@ -1,5 +1,5 @@
 import type { CompanyId, LakeFolder, LakeLayer } from '@conexus/hub-api'
-import { createLakeFolder } from '@conexus/hub-api'
+import { LAKE_FOLDER_MAX } from '@conexus/hub-api'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
@@ -17,7 +17,7 @@ import {
 } from '../../../components/form.tsx'
 import { Button } from '../../../components/ui/button.tsx'
 import { Dialog, DialogBody, DialogContent, DialogFooter } from '../../../components/ui/dialog.tsx'
-import { HubFailure, unconfirmedText } from '../../../platform/hub.ts'
+import { HubFailure, sentenceOfCode, unconfirmedText } from '../../../platform/hub.ts'
 import { i18n } from '../../../platform/i18n.ts'
 import { isOneLevel, nameIn, sqlNameOf } from '../../../platform/lake-folders.ts'
 import { layerName } from '../../../platform/lake-layers.ts'
@@ -26,7 +26,8 @@ import { useMay } from '../utils/member.ts'
 
 /** The folder's own name, one level; the Hub judges the whole path, and says why one is no folder. */
 const Named = z.object({
-  name: createLakeFolder.input.body.shape.path
+  name: z
+    .string()
     .trim()
     .min(1, { error: () => i18n.t('copies:newFolder.nameRequired') })
     .refine(isOneLevel, { error: () => i18n.t('copies:newFolder.oneLevel') }),
@@ -59,6 +60,11 @@ function NewFolderForm(props: Props & { onDone: () => void }) {
 
   async function create({ name }: z.infer<typeof Named>) {
     const path = nameIn(inside, name)
+    // Past the request's cap the Hub refuses to read it at all: the field says the Hub's rule instead.
+    if (path.length > LAKE_FOLDER_MAX) {
+      form.setError('name', { type: 'server', message: sentenceOfCode('LAKE_FOLDER_NAME_INVALID') })
+      return
+    }
     try {
       await send.mutateAsync({ params: { companyId, layer }, body: { path } })
       props.onDone()
