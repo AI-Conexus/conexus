@@ -142,6 +142,34 @@ test('um arquivo que quebrou inteiro não ganha a segunda rodada', () => {
   assert.match(result.stderr, /no second run, a test file failed whole: x\.test\.ts/)
 })
 
+test('um after de arquivo que falhou não ganha a segunda rodada: nela os testes não rodam e ele passaria', () => {
+  const source = [
+    "import assert from 'node:assert/strict'",
+    "import { after, test } from 'node:test'",
+    'const asked = []',
+    "after(() => assert.deepEqual(asked, [], 'pedido sem resposta'))",
+    "test('ok', () => { asked.push('data-grants') })",
+  ].join('\n')
+  const { result } = run(setup(source), { CI: 'true' })
+  assert.equal(result.status, 1, result.stderr)
+  assert.match(result.stderr, /no second run, a test file failed whole: x\.test\.ts/)
+})
+
+test('um after de suíte que falhou também não ganha a segunda rodada', () => {
+  const source = [
+    "import assert from 'node:assert/strict'",
+    "import { after, describe, test } from 'node:test'",
+    "describe('um grupo', () => {",
+    '  const asked = []',
+    "  after(() => assert.deepEqual(asked, [], 'pedido sem resposta'))",
+    "  test('ok', () => { asked.push('data-grants') })",
+    '})',
+  ].join('\n')
+  const { result } = run(setup(source), { CI: 'true' })
+  assert.equal(result.status, 1, result.stderr)
+  assert.match(result.stderr, /no second run, a suite failed whole: x\.test\.ts › um grupo/)
+})
+
 test('uma falha da regra do reporter, sem teste vermelho, não ganha a segunda rodada', () => {
   const dir = setup(
     "import test from 'node:test'\ntest('a', () => { console.log('saída solta') })\n",
