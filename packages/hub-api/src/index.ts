@@ -105,6 +105,7 @@ export {
   VersionCheck,
   VersionData,
 } from './conexus-parts.ts'
+export { getConnectionBySlug } from './connection-by-slug.ts'
 export * from './connection-links.ts'
 export {
   CALL_DEADLINE_MS,

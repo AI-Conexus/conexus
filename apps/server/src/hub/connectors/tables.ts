@@ -39,6 +39,9 @@ export const connection = connectors.table(
     // The name the company gives at Ligar ("Matriz"), stored as typed: what tells two connections
     // of a connector apart.
     name: text('name').notNull(),
+    // The connection's name in the company's addresses, minted at Ligar and fixed (#2136). The
+    // default is for an image that does not write it, so a roll back still links.
+    slug: text('slug').notNull().default(sql`gen_random_uuid()::text`),
     // The kit's version at linking (founder, L1): a grant compares it from step 20.
     connectorVersion: text('connector_version').notNull(),
     state: text('state', { enum: CONNECTION_STATES }).notNull(),
@@ -83,6 +86,11 @@ export const connection = connectors.table(
       sql`lower(${table.name} collate "und-x-icu")`,
     ),
     unique('connection_attempt_key').on(table.companyId, table.attemptKey),
+    unique('connection_slug_key').on(table.companyId, table.slug),
+    check(
+      'connection_slug',
+      sql`${table.slug} ~ '^[a-z0-9]+(-[a-z0-9]+)*$' AND char_length(${table.slug}) <= 40`,
+    ),
     // The target of connection_sign_in's composite key: a row about a connection is the connection's
     // company's and connector's.
     unique('connection_company_connector_id_key').on(table.companyId, table.connectorId, table.id),

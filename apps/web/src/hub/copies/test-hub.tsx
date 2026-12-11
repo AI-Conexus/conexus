@@ -23,6 +23,7 @@ export function connection(fields: Partial<Connection> = {}): Connection {
     id: MATRIZ,
     connector: 'sankhya',
     name: 'Matriz',
+    slug: 'matriz',
     connectorVersion: '1',
     state: 'ACTIVE',
     linkedBy: null,

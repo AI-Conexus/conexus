@@ -26,6 +26,10 @@ credential. **Testar** sends only the connector's `check`. A connection is relea
 what a person may use of it follows the [role](../../docs/glossary.md#role) and the company's [grants](../../docs/glossary.md#grant)
 ([permissions](../access/permissions.md)).
 
+At Ligar the Hub mints the connection's `slug` from its name, unique in the company and never
+changed (`connectionSlugOf` in `packages/hub-api/src/address.ts`; `slugs.ts` takes a company lock).
+`getConnectionBySlug` reads a connection by it, with the answer of the read by id.
+
 ```mermaid
 flowchart LR
   accTitle: The two paths of a connector

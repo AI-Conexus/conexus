@@ -23,6 +23,7 @@ const MATRIZ = {
   id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
   connector: 'sankhya',
   name: 'Matriz',
+  slug: 'matriz',
   connectorVersion: '1',
   state: 'ACTIVE',
   linkedBy: null,

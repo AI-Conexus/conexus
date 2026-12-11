@@ -378,6 +378,8 @@ GRANT SELECT(account_label),UPDATE(account_label) ON TABLE connectors.connection
 -- Step 20 (D11, founder 2026-10-30, "1 aprovo"): a company's routes grant a Projeto a connection and
 -- take it back, and read and change a connection's notes.
 GRANT SELECT(notes),UPDATE(notes) ON TABLE connectors.connection TO hub_company;
+-- Readable addresses (#2136, D11, founder 2026-12-11: "2. Sim"): a company's routes read a connection's slug.
+GRANT SELECT(slug) ON TABLE connectors.connection TO hub_company;
 -- The lake copy, part 1 (D11, founder 2026-11-24, asked "Pode dar a palavra?", answered "Sim"): a company's routes make, read and spend their links, and never read the digest of a secret; hub_links reads the columns link_of returns and filters by.
 GRANT INSERT,DELETE ON TABLE connectors.connection_link TO hub_company;
 GRANT SELECT(id) ON TABLE connectors.connection_link TO hub_company;
